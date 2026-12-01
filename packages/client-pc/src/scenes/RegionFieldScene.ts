@@ -92,10 +92,10 @@ import { RegionLight, RegionBuilding,
   type CastWeatherEffect,
   type VitalsActivity,
 } from '@tra/core';
-import { SeamlessChunks, type OccluderObj, PROP_DEFS, propFootprint, type PropDef } from './SeamlessChunks.js';
+import { SeamlessChunks, type OccluderObj, PROP_DEFS, propFootprint, mapArtScale, type PropDef } from './SeamlessChunks.js';
 import { ForageGamePanel } from '../ui/ForageGamePanel.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
-import { AmbientNpcSystem, StoryNpcActor, type NpcFieldHost } from './field/FieldNpcSystem.js';
+import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './field/FieldNpcSystem.js';
 import { TrapFieldSystem } from './field/TrapFieldSystem.js';
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
@@ -390,6 +390,8 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 지금 반투명 상태인 프리팹 — 이력(hysteresis)에 쓴다 */
   private faded = new Set<OccluderObj>();
   private occludeAt = 0;
+  /** 338차 — 지금 비쳐 보이게 한 산 나무 */
+  private fadedTrees = new Set<Phaser.GameObjects.Image>();
   /** 차도 중심선 벡터 (roads.json) — 차선·중앙선 마킹 */
   private regionRoads: RegionRoad[] = [];
   /** dev 편집 패치 (patch.json — 타일/프롭/지붕 오버라이드). 편집기가 수정·저장 */
@@ -676,6 +678,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.seamlessDef = dataIn.legacy ? undefined : seamlessRegionOf(this.region, dataIn.mapId);   // 265차 — legacy = 구 맵 강제(캡처 전용)
     TR = this.seamlessDef ? SEAMLESS_TR : 20;
     setYSortTile(TR);   // 336 — y-정렬 깊이 계수는 타일 크기에 반비례(밤 · 날씨 막 40 ~ 46을 넘지 않게)
+    NPC_PACE.k = TR >= 48 ? TUNING.vitals.bigMapWalkMult : 1;   // 338 — 마을 사람 걸음도 큰 지도에 맞춘다
     this.mapId = this.seamlessDef
       ? `${this.seamlessDef.dataRegion}_seamless`
       : (dataIn.mapId ?? this.graph!.entryMapId);
@@ -692,6 +695,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.poiObjects = new Map();
     this.occludersByChunk = new Map();
     this.faded = new Set();
+    this.fadedTrees = new Set();
     // 234차 — 장소 도착은 「들어선 순간」만 본다. 새 게임 · 다른 슬롯 · 지역 이동 때 비운다(구 `firedPlaces`는 세션 내내 남았다)
     this.insidePlaces.clear();
     this.placeActionSent.clear();
@@ -855,6 +859,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.poiObjects.clear();
     this.occludersByChunk.clear();
     this.faded.clear();
+    this.fadedTrees.clear();
     this.synthBuildings = [];
     this.synthTiles.clear();
     this.legacyUnits = [];
@@ -1821,8 +1826,16 @@ export class RegionFieldScene extends Phaser.Scene {
     const ok = (c: number, r: number): boolean =>
       c >= 1 && r >= 1 && c <= this.cols - 2 && r <= this.rows - 2 && this.isWalkable(c, r)
       && this.offRoadAt(c * TR + TR / 2, r * TR + TR / 2) && this.offRoadAt(c * TR + TR / 2, r * TR + TR - 2);
+    // 338차 — 건물 그림 뒤에 가려지지 않는 칸을 먼저 찾고(큰 지도), 없으면 옛 기준
+    return this.ringSearch(c0, r0, 6, (c, r) => ok(c, r) && !this.hiddenBehindBuilding(c, r))
+      ?? this.ringSearch(c0, r0, 6, ok)
+      ?? this.nearestWalkable(c0, r0);
+  }
+
+  /** (c0, r0)에서 가까운 순으로 `ok`인 칸 — 반지름 `maxR` 칸까지. 없으면 null */
+  private ringSearch(c0: number, r0: number, maxR: number, ok: (c: number, r: number) => boolean): { col: number; row: number } | null {
     if (ok(c0, r0)) return { col: c0, row: r0 };
-    for (let radius = 1; radius <= 6; radius++) {
+    for (let radius = 1; radius <= maxR; radius++) {
       let best: { col: number; row: number; d: number } | null = null;
       for (let dc = -radius; dc <= radius; dc++) {
         for (let dr = -radius; dr <= radius; dr++) {
@@ -1834,7 +1847,23 @@ export class RegionFieldScene extends Phaser.Scene {
       }
       if (best) return { col: best.col, row: best.row };
     }
-    return this.nearestWalkable(c0, r0);
+    return null;
+  }
+
+  /**
+   * 338차 — 그 칸에 선 사람(발 = 칸 아래 가운데)이 건물 그림 뒤에 가려지는가.
+   * 큰 지도(타일 64px)는 벽이 캐릭터 키만큼 높아 건물 북쪽 한두 칸이 지붕에 가린다 — 말을 걸 사람 · 표식은 그 자리에 세우지 않는다.
+   */
+  private hiddenBehindBuilding(c: number, r: number): boolean {
+    return mapArtScale(TR) > 1 && !!this.chunks?.behindBuildingArt(c * TR + TR / 2, r * TR + TR);
+  }
+
+  /** 338차 — 걷는 칸 가운데 건물 그림 뒤에 가려지지 않는 가장 가까운 칸(표식 · 장면 인물 자리) */
+  private nearestVisibleWalkable(c0: number, r0: number): { col: number; row: number } {
+    const w = this.nearestWalkable(c0, r0);
+    if (!this.hiddenBehindBuilding(w.col, w.row)) return w;
+    const inMap = (c: number, r: number): boolean => c >= 1 && r >= 1 && c <= this.cols - 2 && r <= this.rows - 2;
+    return this.ringSearch(w.col, w.row, 6, (c, r) => inMap(c, r) && this.isWalkable(c, r) && !this.hiddenBehindBuilding(c, r)) ?? w;
   }
 
   /** (c,r)에서 가장 가까운 걷기 가능 타일을 나선형 탐색 (테두리 제외) */
@@ -2264,9 +2293,14 @@ export class RegionFieldScene extends Phaser.Scene {
    * 사용자 리포트(백운포) — 차도 위에 선 가게 사람 · [F] 자리 옆으로 차가 멈추고 엉켰다.
    */
   private poiNpcSpot(door: { x: number; y: number }, side: 1 | -1): { x: number; y: number } | null {
-    const cands: [number, number][] = [[side * 18, 8], [-side * 18, 8], [side * 18, -4], [-side * 18, -4], [side * 30, 8], [-side * 30, 8]];
+    // 337 — 큰 지도는 문이 32px라 문 옆 자리도 그만큼 벌린다 · 지붕 뒤(가려지는 자리)는 건너뛰고 더 위쪽 자리도 본다
+    const big = mapArtScale(TR) > 1;
+    const a = big ? 34 : 18, b = big ? 60 : 30;
+    const cands: [number, number][] = [[side * a, 8], [-side * a, 8], [side * a, -4], [-side * a, -4], [side * b, 8], [-side * b, 8]];
+    if (big) for (const up of [-70, -120, -180]) cands.push([side * a, up], [-side * a, up]);
     for (const [dx, dy] of cands) {
       const x = door.x + dx, y = door.y + dy;
+      if (big && this.chunks?.behindBuildingArt(x, y)) continue;
       const t = this.terrainAt(Math.floor(x / TR), Math.floor(y / TR));
       if (t === undefined || t === 'water' || t === 'building' || t === 'cliff') continue;
       if (!this.offRoadAt(x, y) || !this.offRoadAt(x, y - 10)) continue;
@@ -2423,7 +2457,9 @@ export class RegionFieldScene extends Phaser.Scene {
         const nx = npcAt.x, ny = npcAt.y;
         // 깊이 = max(자기 y, 소속 건물 하단 y) — 문이 건물 북쪽이면 지붕 RT 뒤로 숨던 것(리포트 6)
         const bb = this.chunks?.buildingBoundsAt(poi.tx, poi.ty);
-        const depthY = Math.max(ny, bb ? (bb.r1 + 1) * TR + 1 : 0);
+        // 337 — 벽이 캐릭터 키만큼 높은 큰 지도에서는 건물 앞으로 끌어내지 않는다(지붕 위에 선 것처럼 보였다 — 사용자 리포트).
+        //   건물 뒤(북쪽)면 가려진다. 그래서 서는 자리를 고를 때 지붕 뒤를 피한다(`poiNpcSpot`).
+        const depthY = mapArtScale(TR) > 1 ? ny : Math.max(ny, bb ? (bb.r1 + 1) * TR + 1 : 0);
         const sheet = ensureCharSheet(this, characterOf(`poi_${poi.osmId}`, { role }), CHAR_SCALE);
         const pad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * CHAR_SCALE;
         // 좌판 상인은 손님(앞)을 본다
@@ -2744,7 +2780,7 @@ export class RegionFieldScene extends Phaser.Scene {
         this.editDirty.set(r * this.cols + c, { c: -1, r: -1 });
       }
       this.editDirty.set(key, { c: -1, r: -1 });
-      this.chunks?.setLevels(levels, this.regionPatch.stairs ?? []);
+      this.chunks?.setLevels(levels, this.regionPatch.stairs ?? [], true, false);   // 338차 — 자동 층은 붓을 뗄 때 한 번(`editFinishStroke`)
       const lv = levels.find((l) => l[0] === tc && l[1] === trw)?.[2] ?? 0;
       setMapEditorStatus(`층 ${st.levelDelta > 0 ? '+1' : '−1'} → (${tc}, ${trw}) = ${lv}층 · 층 지정 ${levels.length}칸`);
       return;
@@ -3126,8 +3162,10 @@ export class RegionFieldScene extends Phaser.Scene {
       this.editSyncTilePatch();
     }
     const dirty = [...this.editDirty.values()].filter((d) => d.c >= 0);
+    const levelStroke = this.editDirty.has(-2);   // 층 붓 스트로크였다(183차 — 되돌리기 표시 키)
     this.editDirty.clear();
     if (dirty.length > 0) this.chunks?.invalidateTiles(dirty);
+    else if (levelStroke) this.chunks?.setLevels(this.regionPatch.levels ?? [], this.regionPatch.stairs ?? []);   // 338차 — 손 지정 둘레의 자동 층을 다시
   }
 
   /** 패치의 tiles = 원본(seamless.json) 대비 현재 지형 차이 — 패치 자체를 원본 기준으로 재구성 */
@@ -4791,7 +4829,8 @@ export class RegionFieldScene extends Phaser.Scene {
     const titleTxt = this.add.text(GAME_WIDTH / 2, 26, this.node.name, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#2A1F0E', fontStyle: 'bold',   // 335차 — 황동 명판 위의 어두운 글자
     }).setOrigin(0.5, 0.5).setScrollFactor(0).setDepth(101);
-    // 335차 — 황동 명판 위의 어두운 글자에는 그림자를 두지 않는다
+    // 337차 — 굵게: 갈무리는 15px에 굵은 판이 없어 `bold`가 먹지 않는다. 같은 글자를 1px 옆에 한 번 더 찍는다(픽셀 글꼴의 굵게 — 번지지 않는다)
+    titleTxt.setShadow(1, 0, '#2A1F0E', 0, false, true);
     const plateG = this.add.graphics().setScrollFactor(0).setDepth(100);
     this.titleTxt = titleTxt; this.titlePlateG = plateG;
     this.layoutTitlePlate();
@@ -6101,7 +6140,7 @@ export class RegionFieldScene extends Phaser.Scene {
     for (const def of STORY_FIELD_TRIGGERS) {
       if (def.regionId !== this.region || def.viaNpc) continue;   // viaNpc = 대화창 행으로만 닿는다
       if (def.dataRegion && def.dataRegion !== this.seamlessDef?.dataRegion) continue;   // 263차
-      const { col, row } = this.nearestWalkable(def.tx, def.ty);
+      const { col, row } = this.nearestVisibleWalkable(def.tx, def.ty);
       const x = col * TR + TR / 2, y = row * TR + TR;
       const mark = this.add.graphics().setDepth(20 + y * Y_SORT.k + 0.001);
       mark.fillStyle(0xb89b55, 0.92).fillCircle(x, y - 28, 5);
@@ -6317,9 +6356,10 @@ export class RegionFieldScene extends Phaser.Scene {
     const q: [number, number][] = [[pc, pr]];
     for (let h = 0; h < q.length; h++) {
       const [c, r] = q[h];
-      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      for (const [dc, dr, edge] of [[1, 0, 'e'], [-1, 0, 'w'], [0, 1, 's'], [0, -1, 'n']] as const) {
         const nc = c + dc, nr = r + dr;
         if (!inBox(nc, nr) || dist[idx(nc, nr)] >= 0 || !ok(nc, nr)) continue;
+        if (this.chunks && !this.chunks.stepOk(c, r, edge)) continue;   // 338차 — 층 경계(절벽)를 가로질러 걷지 않는다
         dist[idx(nc, nr)] = dist[idx(c, r)] + 1; parent[idx(nc, nr)] = idx(c, r);
         q.push([nc, nr]);
       }
@@ -6462,7 +6502,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const pc = Math.floor(this.playerBody.x / TR), pr = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET - 1) / TR);
     const want = extra.tx !== undefined && extra.ty !== undefined
       ? { c: extra.tx, r: extra.ty } : { c: pc + (extra.dx ?? 2), r: pr + (extra.dy ?? 0) };
-    const { col, row } = this.nearestWalkable(want.c, want.r);
+    const { col, row } = this.nearestVisibleWalkable(want.c, want.r);
     const x = col * TR + TR / 2, y = row * TR + TR;
     const cfg = extra.npcId ? characterOf(extra.npcId)
       : characterOf(`extra:${extra.key}:${extra.nameKo}`, { role: extra.role, sex: extra.sex, age: extra.age });
@@ -6607,6 +6647,9 @@ export class RegionFieldScene extends Phaser.Scene {
       terrainAt: (c, r) => this.terrainAt(c, r),
       isWalkable: (c, r) => this.isWalkable(c, r),
       offRoad: (c, r) => this.offRoadAt(c * TR + TR / 2, r * TR + TR / 2) && this.offRoadAt(c * TR + TR / 2, r * TR + TR - 2),
+      inView: (c, r) => !this.hiddenBehindBuilding(c, r),
+      canStep: (c0, r0, c1, r1) => !this.chunks
+        || this.chunks.stepOk(c0, r0, c1 > c0 ? 'e' : c1 < c0 ? 'w' : r1 > r0 ? 's' : 'n'),
     };
   }
 
@@ -7571,6 +7614,43 @@ export class RegionFieldScene extends Phaser.Scene {
       });
     }
 
+    // 338차 — 산의 나무(촘촘한 숲): 내 앞(남쪽)에 서서 나를 덮는 나무는 비쳐 보인다.
+    //  수가 많아 경계 상자를 만들지 않는다 — 나무는 바닥 가운데가 원점이라 폭 · 키만으로 본다.
+    const near = this.chunks?.canopiesNear(px, py, 140);
+    if (near) {
+      const hit = new Set<Phaser.GameObjects.Image>();
+      /** (fx, fy) = 발 자리 · `tall` = 그 위로 가려지면 안 되는 높이. 밑동이 그 발보다 아래(앞에 그려진다)고 수관이 몸에 걸치는 나무 */
+      const mark = (list: Phaser.GameObjects.Image[], fx: number, fy: number, tall: number): void => {
+        for (const img of list) {
+          if (!img.active) continue;
+          const pad = this.fadedTrees.has(img) ? RegionFieldScene.OCCLUDE_HYSTERESIS : 0;
+          if (img.y > fy - pad && img.y - img.displayHeight < fy - tall + pad && Math.abs(img.x - fx) < img.displayWidth * 0.42 + pad) hit.add(img);
+        }
+      };
+      mark(near, px, py, 20);
+      // 산나물 포기(299차 — 칸 바닥에 선 작은 그림)가 나무에 덮이면 찾을 수 없다 — 화면 둘레의 포기를 덮는 나무도 비친다
+      if (this.forage && this.chunks) {
+        for (const sp of this.forage.allSpots()) {
+          const sx = sp.tx * TR + TR / 2, sy = sp.ty * TR + TR - 1;
+          if (Math.abs(sx - px) > 760 || Math.abs(sy - py) > 480) continue;
+          mark(this.chunks.canopiesNear(sx, sy, 110), sx, sy, 6);
+        }
+      }
+      for (const img of hit) {
+        if (this.fadedTrees.has(img)) continue;
+        this.fadedTrees.add(img);
+        this.tweens.killTweensOf(img);
+        this.tweens.add({ targets: img, alpha: RegionFieldScene.CANOPY_ALPHA, duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
+      }
+      for (const img of [...this.fadedTrees]) {
+        if (hit.has(img)) continue;
+        this.fadedTrees.delete(img);
+        if (!img.active) continue;
+        this.tweens.killTweensOf(img);
+        this.tweens.add({ targets: img, alpha: 1, duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
+      }
+    }
+
     // 청크가 내려가면 그 그림은 파괴된다 — 죽은 참조를 걷어낸다.
     if (this.faded.size > 64) {
       for (const img of [...this.faded]) if (!img.active) this.faded.delete(img);
@@ -7579,6 +7659,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
   /** 건물 뒤에 섰을 때 지붕 알파 */
   private static readonly OCCLUDE_ALPHA = 0.38;
+  /** 338차 — 나를 덮은 산 나무의 알파(줄기는 보이고 몸이 비친다) */
+  private static readonly CANOPY_ALPHA = 0.34;
   /** 페이드 시간 (ms) — 딱 끊기면 튀어 보인다 */
   private static readonly OCCLUDE_MS = 200;
   /** 나가는 판정 여유 (px) — 경계를 따라 걸을 때 깜빡임 방지 */
@@ -8873,7 +8955,8 @@ export class RegionFieldScene extends Phaser.Scene {
     // 심리스는 타일 32px라 같은 px/s면 타일 체감이 느려진다 → 1.4배 보정 (동서 횡단 ≈ 3분 유지)
     // 스킬 트리(122차): 달리기 배율 · 자전거 배율
     // 125차: 허기·수분 임계(−20%)와 상태이상(골절 등) 배율을 곱한다
-    const speed = (this.seamless ? 210 : 150) * GameState.skillMult('run_speed')
+    const speed = (this.seamless ? 210 : 150) * (TR >= 48 ? TUNING.vitals.bigMapWalkMult : 1)   // 337 — 지도 2배면 걸음도 빠르게
+      * GameState.skillMult('run_speed')
       * (GameState.isMounted ? 2 * GameState.skillMult('bike_speed') : 1)
       * this.runSpeedFactor()
       * GameState.moveSpeedMult
@@ -8949,8 +9032,10 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!this.charSprite) return;
     this.charSprite.setDir(this.playerFacing);
     // 탑승 중엔 걷기 프레임 대신 대기 고정 (다리는 페달링으로 자전거에 가린다)
+    // 337 — 큰 지도에서는 걸음이 빨라진 만큼 다리도 조금 빨리 돈다(발이 미끄러져 보이지 않게 — 제곱근만큼)
+    const mapPace = TR >= 48 ? Math.sqrt(TUNING.vitals.bigMapWalkMult) : 1;
     this.charSprite.update(this.game.loop.delta, moving && !GameState.isMounted,
-      this.running ? TUNING.vitals.runSpeedMult : 1);
+      (this.running ? TUNING.vitals.runSpeedMult : 1) * mapPace);
     if (moving && GameState.isMounted) GameState.noteRiding(this.game.loop.delta);   // 140차 — 자전거 숙련
   }
 

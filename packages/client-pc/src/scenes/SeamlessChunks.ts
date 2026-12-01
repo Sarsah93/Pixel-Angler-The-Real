@@ -18,12 +18,13 @@
 
 import Phaser from 'phaser';
 import { propArtTexture } from './field/PropArt.js';
+import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
 import {
-  seamBetween, terrainClass, terrainPaint, terrainGroup, reliefHeight, castsReliefShadow, terrainDef, isRockTerrain,
+  seamBetween, terrainClass, terrainPaint, terrainGroup, reliefHeight, castsReliefShadow, terrainDef, isRockTerrain, computeAutoLevels,
   canStep, stairHighEdges,
 } from '@tra/core';
 import { GRASS_EDGE_SUFFIXES, PAVED_EDGE_SUFFIXES, TTP_EDGE_TILES, TTP_UNITS, COAST_DECKS, COAST_RUBBLE, COAST_EDGE_SRC, COAST_ROCK_COUNT } from '../data/TilesetManifest.js';
@@ -43,6 +44,8 @@ export interface PropDef {
   water?: boolean;
   /** 앵커 — 기본 bottom(발밑 = 타일 하단 중앙). center = 타일 중앙 (지형 패치류) */
   anchor?: 'bottom' | 'center';
+  /** 338차 — `tex`가 이미 화면 px로 구운 그림이다(지도 배율을 곱하지 않는다) */
+  native?: boolean;
   /** 충돌 없음 (기본은 전부 충돌 — 101차 후속 4 "캐릭터가 오브젝트를 관통"). 지붕 연장 조각 등 장식만 false */
   passable?: boolean;
 }
@@ -54,6 +57,9 @@ export interface PropTransform {
   fy?: boolean;
   /** 겹침 허용 배치 — 충돌 바디 생략 */
   free?: boolean;
+  /** 338차 — 칸 안에서 비켜 세우는 px(짝수 — 도트 입자 2px). 산의 나무가 격자로 서지 않게 */
+  ox?: number;
+  oy?: number;
 }
 
 /** 프롭 풋프린트 (타일) — 텍스처 표시 크기 기준. 편집기 격자 표시·겹침 방지·충돌 바디가 공유 */
@@ -69,8 +75,9 @@ export function mapArtScale(tr: number): number { return tr >= 48 ? Math.round(t
  */
 export function propLook(scene: Phaser.Scene, def: PropDef, tr: number): { tex: string; scale: number } {
   const mk = mapArtScale(tr);
+  if (def.native) return { tex: def.tex, scale: 1 };   // 338차 — 이미 화면 px로 구운 그림(코드로 찍은 주차 차량)
   if (mk > 1) {
-    const art = propArtTexture(scene, def.id);
+    const art = propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);
     if (art) return { tex: art, scale: 1 };
   }
   return { tex: def.tex, scale: (def.scale ?? 1) * mk };
@@ -88,7 +95,8 @@ export function propFootprint(scene: Phaser.Scene, def: PropDef, tr: number): { 
     return { w, h, bodyH: h * tr };
   }
   // 바닥 앵커 — 발밑 띠만 충돌(상단은 2.5D로 뒤가 가려지는 영역). 키 큰 오브젝트도 최대 2타일 깊이
-  const bodyH = Phaser.Math.Clamp(dh * 0.35, tr * 0.5, tr * 2);
+  //   338차 — 위에서 본 차(큰 지도의 코드 그림)는 「뒤」가 없다 → 차체 대부분(0.8)이 막는다
+  const bodyH = Phaser.Math.Clamp(dh * (mapArtScale(tr) > 1 && def.cat === '차량' ? 0.8 : 0.35), tr * 0.5, tr * 2);
   return { w, h: Math.max(1, Math.round(bodyH / tr)), bodyH };
 }
 
@@ -184,6 +192,8 @@ export interface SeamlessChunksConfig {
   tileTex?: RegionTileTex[];
   /** 항로표지 등대·등주 (lights.json — 114차). 방파제 두부 등에 프롭으로 선다 */
   lights?: RegionLight[];
+  /** 338차 — 자동 층(산 단계 · 방파제 물가 −1 · 비탈)을 끈다(기본 켬) */
+  autoLevels?: boolean;
   /** 고도 층(183차 — patch.levels) · 계단 · 방파제 피복 지정 */
   levels?: [number, number, number][];
   stairs?: RegionStair[];
@@ -229,6 +239,11 @@ interface ChunkSlot {
    * 씬이 뒤로 들어간 플레이어를 보고 반투명하게 만든다(`deco`의 부분집합, 파괴는 deco가 담당).
    */
   occluders: OccluderObj[];
+  /**
+   * 338차 — 산의 나무(촘촘한 숲). 뒤에 선 플레이어를 가리면 씬이 비쳐 보이게 한다(`deco`의 부분집합).
+   * 건물(`occluders`)과 따로 둔다 — 수가 많아 경계 상자 대신 발밑 가운데 기준의 싼 판정을 쓴다.
+   */
+  canopies: Phaser.GameObjects.Image[];
 }
 
 /** 반투명 대상이 될 수 있는 그림 — 알파와 경계 상자를 갖는다 */
@@ -471,7 +486,19 @@ export class SeamlessChunks {
   /** 181차 — 방파제 스프라이트(테트라포드·돌) 준비 완료 */
   private armorReady = false;
   /** 183차 — 고도 층(타일마다 0~) · 계단(키 = r*cols+c) · 피복 지정 · 성분 셀의 피복 여부(0 = 안벽 쪽) */
-  private levelGrid: Uint8Array = new Uint8Array(0);
+  private levelGrid: Int8Array = new Int8Array(0);
+  /**
+   * 338차 — 자동 층(core `computeAutoLevels`): 산(녹지)은 안쪽으로 한 층씩 · 방파제 물가 띠는 −1층.
+   * 손으로 지정한 층(`patch.levels`)이 그 위에 덮인다. `rampMask` = 비탈(계단 없이 한 층을 오르내리는 칸) ·
+   * `trailMask` = 봉우리에서 산 밖까지 난 오솔길(그림 · 나무 비우기).
+   */
+  private autoLevel: Int8Array = new Int8Array(0);
+  private rampMask: Uint8Array = new Uint8Array(0);
+  private trailMask: Uint8Array = new Uint8Array(0);
+  /** 338차 — 산 칸(2 = 층이 있는 녹지 · 1 = 산자락). 나무를 촘촘히 심는 자리 */
+  private woodMask: Uint8Array = new Uint8Array(0);
+  private hasAutoLevels = false;
+  private autoReady = false;
   private stairMap = new Map<number, RegionStair>();
   private armorSpec: RegionArmor[] = [];
   private bwArm: Uint8Array = new Uint8Array(0);
@@ -493,7 +520,7 @@ export class SeamlessChunks {
     this.walls = scene.physics.add.staticGroup();
     this.wadeWalls = scene.physics.add.staticGroup();
     this.armorSpec = cfg.armor ?? [];
-    this.levelGrid = new Uint8Array(cfg.cols * cfg.rows);
+    this.levelGrid = new Int8Array(cfg.cols * cfg.rows);
     this.setLevels(cfg.levels ?? [], cfg.stairs ?? [], false);
     this.waterDist = this.computeWaterDistance();
     this.islet = this.computeIslets();
@@ -502,6 +529,8 @@ export class SeamlessChunks {
     this.harbor = this.computeHarbor();
     this.bwClass = this.computeBreakwaters();       // harbor 뒤 (항 내측/외해 구분에 쓴다)
     this.wade = this.computeWade();                  // 224차 — bwClass · harbor · islet 뒤
+    this.autoReady = true;                           // 338차 — 자동 층은 bwClass · islet 뒤(방파제 띠 · 섬 제외)
+    this.setLevels(cfg.levels ?? [], cfg.stairs ?? [], false);
     this.compOf = new Int32Array(cfg.cols * cfg.rows).fill(-1);
     this.labelBuildings();
     this.planUnits();
@@ -2115,19 +2144,39 @@ export class SeamlessChunks {
   }
 
   /** 프롭 스프라이트 생성 공용 — 텍스처 미로드면 null (타일셋 미배포 환경 방어) */
+  /** 338차 — 큰 지도의 주차 차량 그림(코드로 찍은 것 · 방향대로). 32px 지도 · 굽기 실패면 null → 옛 그림 */
+  private parkedArt(h: number, dir: CarDir): string | null {
+    if (mapArtScale(this.cfg.tr) <= 1) return null;
+    return vehicleTexture(this.scene, PARKED_LOOKS[Math.floor(h * PARKED_LOOKS.length) % PARKED_LOOKS.length], dir);
+  }
+
+  /**
+   * 338차 — 그 칸(바닥 가운데)에 세운 차가 건물 그림에 가리는가(큰 지도 — 벽이 높아 건물 북쪽 · 옆 칸이 지붕에 덮인다).
+   * 차 폭만큼 좌 · 중 · 우 세 점을 본다. 가리는 칸에는 차를 세우지 않는다.
+   */
+  private parkedHidden(c: number, r: number, halfW: number): boolean {
+    const tr = this.cfg.tr;
+    if (mapArtScale(tr) <= 1) return false;
+    const x = c * tr + tr / 2, y = r * tr + tr;
+    for (const dx of [-halfW, 0, halfW]) {
+      if (this.behindBuildingArt(x + dx, y) || this.insideBuildingArt(x + dx, y - 4) || this.insideBuildingArt(x + dx, y - 40)) return true;
+    }
+    return false;
+  }
+
   spawnProp(def: PropDef, tx: number, ty: number, slot?: ChunkSlot, tf?: PropTransform): Phaser.GameObjects.Image | null {
     if (!this.scene.textures.exists(def.tex)) return null;
     const tr = this.cfg.tr;
     const rot = tf?.rot ?? 0;
     // 회전본은 **중앙 앵커** — 바닥 앵커(0.5,1)로 돌리면 발밑을 축으로 휘둘러져 자리를 벗어난다
     const center = def.anchor === 'center' || rot !== 0;
-    const x = tx * tr + tr / 2;
-    const y = center ? ty * tr + tr / 2 : ty * tr + tr;
+    const x = tx * tr + tr / 2 + (tf?.ox ?? 0);
+    const y = (center ? ty * tr + tr / 2 : ty * tr + tr) + (tf?.oy ?? 0);
     const look = propLook(this.scene, def, tr);
     const img = this.scene.add.image(x, y, look.tex)
       .setOrigin(0.5, center ? 0.5 : 1)
       .setScale(look.scale)
-      .setDepth(def.anchor === 'center' ? 5 : 20 + (ty * tr + tr) * Y_SORT.k);
+      .setDepth(def.anchor === 'center' ? 5 : 20 + (ty * tr + tr + (tf?.oy ?? 0)) * Y_SORT.k);
     if (rot) img.setAngle(rot * 90);
     if (tf?.fx) img.setFlipX(true);
     if (tf?.fy) img.setFlipY(true);
@@ -2138,7 +2187,7 @@ export class SeamlessChunks {
     if (slot && !def.passable && !tf?.free) {
       const fp = propFootprint(this.scene, def, tr);
       const bw = Math.max(tr * 0.5, img.displayWidth * 0.85);
-      const body = this.scene.add.rectangle(x, def.anchor === 'center' ? y : y - fp.bodyH / 2, bw, fp.bodyH, 0x000000, 0);
+      const body = this.scene.add.rectangle(x, def.anchor === 'center' ? y : y - fp.bodyH / 2, bw, fp.bodyH, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);
       slot.bodies.push(body);
@@ -2147,7 +2196,7 @@ export class SeamlessChunks {
       //   사용자: "오브젝트 통과하는 것 방지". 173차가 전부 free로 둔 이유(1타일 보도가 통째로 막힘)는
       //   10×8px(플레이어 바디 14px)라 보도 한 칸은 막혀도 옆 차도·맨땅으로 돌아간다.
       const mk = mapArtScale(tr);
-      const body = this.scene.add.rectangle(x, y - 4 * mk, 10 * mk, 8 * mk, 0x000000, 0);
+      const body = this.scene.add.rectangle(x, y - 4 * mk, 10 * mk, 8 * mk, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);
       slot.bodies.push(body);
@@ -2186,7 +2235,11 @@ export class SeamlessChunks {
         affected.add(cr * this.chunkCols + cc);
       }
     }
-    this.rebakeChunks(affected);
+    // 338차 — 자동 층은 지형 문자에서 나온다(산 단계 · 물가 띠). 지형을 고쳤으면 다시 계산하고,
+    //   층은 고친 칸 밖으로도 번지므로(등고선 · 비탈 자리) 상주 청크를 통째로 다시 굽는다
+    const hadAuto = this.hasAutoLevels;
+    this.setLevels(this.cfg.levels ?? [], this.cfg.stairs ?? [], false);
+    if (hadAuto || this.hasAutoLevels) this.rebakeResident(); else this.rebakeChunks(affected);
   }
 
   /** 상주 청크 전체 재베이킹 (프롭/지붕 오버라이드 변경 후) */
@@ -2292,14 +2345,17 @@ export class SeamlessChunks {
    * 층·계단 목록 교체 (patch.levels / patch.stairs). 편집기가 부르면 상주 청크를 다시 굽는다 —
    * 층 경계 벽은 충돌 바디라 재베이킹(buildChunkCollision)까지 가야 반영된다.
    */
-  setLevels(levels: [number, number, number][], stairs: RegionStair[], rebake = true): void {
+  setLevels(levels: [number, number, number][], stairs: RegionStair[], rebake = true, recomputeAuto = true): void {
     const { cols, rows } = this.cfg;
     this.cfg.levels = levels;
     this.cfg.stairs = stairs;
-    this.levelGrid.fill(0);
+    // 338차 — 바탕은 자동 층(산 단계 · 방파제 물가 −1) · 손 지정 층이 그 위에 덮인다.
+    //   `recomputeAuto` = false: 편집기 층 붓을 끄는 동안(칸마다 온 지도를 다시 계산하면 0.1 ~ 0.4초씩 멈춘다) — 붓을 떼면 한 번 다시 한다
+    if (this.autoReady && recomputeAuto) this.computeAutoLevelLayer();
+    if (this.autoLevel.length === this.levelGrid.length) this.levelGrid.set(this.autoLevel); else this.levelGrid.fill(0);
     for (const [c, r, l] of levels) {
       if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
-      this.levelGrid[r * cols + c] = Math.max(0, Math.min(255, l | 0));
+      this.levelGrid[r * cols + c] = Math.max(-8, Math.min(120, l | 0));
     }
     this.stairMap.clear();
     for (const s of stairs) {
@@ -2315,7 +2371,75 @@ export class SeamlessChunks {
     this.cfg.armor = armor;
     this.bwClass = this.computeBreakwaters();
     this.wade = this.computeWade();
+    this.setLevels(this.cfg.levels ?? [], this.cfg.stairs ?? [], false);   // 338차 — 물가 띠(−1층)가 피복을 따른다
     this.rebakeResident();
+  }
+
+  /**
+   * 338차 — 자동 층을 다시 계산한다(사용자 규칙: 평지 0 · 산은 봉우리 쪽으로 한 층씩 · 방파제 물가 띠 −1 · 비탈로 오르내린다).
+   *  - 산 = 잔디 `,` · 숲 `f`(섬 사진 타일 제외). 실측 고도가 없어 녹지 안쪽 거리로 단을 올린다(core `computeAutoLevels`)
+   *  - 물가 띠 = 방파제 사석 · 테트라포드 피복(`bwClass` 2 · 3)
+   *  - 손으로 지정한 층 · 계단 둘레 8칸에는 자동 층을 내지 않는다(183차 영금정 — 손으로 짠 통로를 건드리지 않는다)
+   */
+  private computeAutoLevelLayer(): void {
+    const { cols, rows } = this.cfg;
+    const n = cols * rows;
+    if (this.cfg.autoLevels === false) {
+      this.autoLevel = new Int8Array(n); this.rampMask = new Uint8Array(n); this.trailMask = new Uint8Array(n); this.woodMask = new Uint8Array(n);
+      this.hasAutoLevels = false;
+      return;
+    }
+    const green = new Uint8Array(n), shelf = new Uint8Array(n), walkable = new Uint8Array(n);
+    for (let r = 0; r < rows; r++) {
+      const line = this.cfg.terrainRows[r]!;
+      for (let c = 0; c < cols; c++) {
+        const i = r * cols + c, ch = line[c] ?? '.';
+        walkable[i] = terrainDef(ch)?.walkable === false ? 0 : 1;
+        if ((ch === ',' || ch === 'f') && !this.islet[i]) green[i] = 1;
+        if (ch !== '~' && this.bwClass[i]! >= 2) shelf[i] = 1;
+      }
+    }
+    const KEEP = 8;
+    const keepOut = (c: number, r: number): void => {
+      for (let rr = Math.max(0, r - KEEP); rr <= Math.min(rows - 1, r + KEEP); rr++) {
+        for (let cc = Math.max(0, c - KEEP); cc <= Math.min(cols - 1, c + KEEP); cc++) { green[rr * cols + cc] = 0; shelf[rr * cols + cc] = 0; }
+      }
+    };
+    for (const [c, r] of this.cfg.levels ?? []) keepOut(c, r);
+    for (const st of this.cfg.stairs ?? []) keepOut(st.tx, st.ty);
+    const out = computeAutoLevels({ cols, rows, green, shelf, walkable, seed: this.cfg.seed });
+    this.autoLevel = out.level; this.rampMask = out.ramp; this.trailMask = out.trail;
+    this.hasAutoLevels = out.cells > 0;
+    // 산 칸 — 2 = 층이 있는 녹지(산) · 1 = 산자락(층 둘레 3칸 안의 녹지). 나무를 심는 판정
+    const wood = new Uint8Array(n), near = new Uint8Array(n);
+    for (let i = 0; i < n; i++) if (out.level[i]! > 0) wood[i] = 2;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {          // 가로 3칸 번짐
+      for (let dc = -3; dc <= 3; dc++) { const cc = c + dc; if (cc >= 0 && cc < cols && wood[r * cols + cc] === 2) { near[r * cols + c] = 1; break; } }
+    }
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {          // 세로 3칸 번짐
+      const i = r * cols + c;
+      if (wood[i] || !green[i]) continue;
+      for (let dr = -3; dr <= 3; dr++) { const rr = r + dr; if (rr >= 0 && rr < rows && near[rr * cols + c]) { wood[i] = 1; break; } }
+    }
+    this.woodMask = wood;
+    if (import.meta.env.DEV) console.info(`[고도] 자동 층 ${out.cells}칸 · 봉우리 ${out.peaks} · 비탈 ${out.ramp.reduce((a, v) => a + v, 0)} · 뚫은 비탈 ${out.repaired}`);
+  }
+
+  /** 338차 — 그 칸이나 여덟 이웃에 오솔길 · 비탈이 있는가(나무 · 소품을 비우는 판정) */
+  private nearPath(c: number, r: number): boolean {
+    if (!this.hasAutoLevels) return false;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (this.trailAt(c + dc, r + dr) || this.rampAt(c + dc, r + dr)) return true;
+    return false;
+  }
+
+  /** 338차 — 비탈 칸인가(계단 없이 한 층을 오르내린다) · 오솔길 칸인가 */
+  rampAt(c: number, r: number): boolean {
+    if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return false;
+    return this.rampMask[r * this.cfg.cols + c] === 1;
+  }
+  trailAt(c: number, r: number): boolean {
+    if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return false;
+    return this.trailMask[r * this.cfg.cols + c] === 1;
   }
 
   /** 방파제 성분 id (편집기 피복 지정) — 성분 밖 −1 */
@@ -2337,7 +2461,7 @@ export class SeamlessChunks {
   private levelCell(c: number, r: number): LevelCell {
     const ch = this.tileAt(c, r);
     const walkable = !(terrainDef(ch)?.walkable === false) && !this.isBlockedAt(c, r);
-    return { walkable, level: this.levelAt(c, r), stair: this.stairAt(c, r) };
+    return { walkable, level: this.levelAt(c, r), stair: this.stairAt(c, r), ramp: this.rampAt(c, r) };
   }
 
   /** (c, r)에서 `edge` 방향 이웃으로 한 칸 옮길 수 있는가 — 층·계단 규칙(core canStep) */
@@ -2354,11 +2478,12 @@ export class SeamlessChunks {
    * 계단 옆벽도 같은 규칙에서 나온다. 물·건물·절벽 자체는 타일 바디(buildChunkCollision 상단)가 맡는다.
    */
   private buildLevelWalls(c0: number, r0: number, c1: number, r1: number, slot: ChunkSlot): void {
-    if (this.stairMap.size === 0 && (this.cfg.levels?.length ?? 0) === 0) return;
+    if (this.stairMap.size === 0 && (this.cfg.levels?.length ?? 0) === 0 && !this.hasAutoLevels) return;
     const tr = this.cfg.tr;
-    const T = 6;                                       // 벽 두께(px) — 캐릭터 바디(≈20px)보다 훨씬 얇다
+    const T = 6 + 2 * (mapArtScale(tr) - 1);           // 벽 두께(px) — 캐릭터 바디(14px)보다 얇다
     const add = (x: number, y: number, w: number, h: number): void => {
-      const rect = this.scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0x000000, 0);
+      // 그리지 않는다(setVisible(false)) — 알파 0 사각형도 렌더러는 매 프레임 한 장씩 보낸다. 층 벽은 산 하나에 수백 개다
+      const rect = this.scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(rect, true);
       this.walls.add(rect);
       slot.bodies.push(rect);
@@ -3374,8 +3499,23 @@ export class SeamlessChunks {
    *  - 데크 남쪽이 물이면 물 위에 기둥·그림자
    */
   private drawLevelLayer(g: Phaser.GameObjects.Graphics, c0: number, r0: number, c1: number, r1: number): void {
-    const hasLevels = (this.cfg.levels?.length ?? 0) > 0 || this.stairMap.size > 0;
+    const hasLevels = (this.cfg.levels?.length ?? 0) > 0 || this.stairMap.size > 0 || this.hasAutoLevels;
     const tr = this.cfg.tr;
+    // 338차 — 층 빛(높을수록 밝게 · 물가 띠는 젖은 빛) → 오솔길 → 단차 순으로 얹는다
+    if (this.hasAutoLevels) {
+      for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) {
+          const lv = this.levelAt(c, r);
+          const lx = (c - c0) * tr, ly = (r - r0) * tr;
+          if (lv > 0 && this.tileAt(c, r) !== '~') { g.fillStyle(0xfff3c4, Math.min(0.2, 0.035 * lv)); g.fillRect(lx, ly, tr, tr); }
+          else if (lv < 0 && this.tileAt(c, r) !== '~') { g.fillStyle(0x0b1a26, 0.16); g.fillRect(lx, ly, tr, tr); }
+          if (this.trailAt(c, r) && lv >= 0) {
+            const tch = this.tileAt(c, r);
+            if (tch === ',' || tch === 'f' || tch === '.' || tch === 'd') this.drawTrail(g, lx, ly, c, r);   // 차도 · 보도 위에는 흙을 얹지 않는다
+          }
+        }
+      }
+    }
     for (let r = r0; r < r1; r++) {
       for (let c = c0; c < c1; c++) {
         const ch = this.tileAt(c, r);
@@ -3402,7 +3542,15 @@ export class SeamlessChunks {
     const hMe = me.level;
     const ch = this.tileAt(c, r);
     const rock = isRockTerrain(ch) || this.islet[r * cols + c] === 1;
-    const FACE = rock ? 0x7a6f61 : 0x8c7350, FACE_LO = rock ? 0x574f45 : 0x6a5538, TOP = rock ? 0xd9d0bf : 0xcbb98d;
+    // 338차 — 재질: 갯바위 / 방파제 콘크리트 / 흙 비탈(녹지 — 위 끝은 풀빛) / 그 밖(흙)
+    const conc = !rock && (ch === 'b' || this.bwClass[r * cols + c]! > 0);
+    const turf = !rock && !conc && (ch === ',' || ch === 'f');
+    const FACE = rock ? 0x7a6f61 : conc ? 0x8e9296 : turf ? 0x7d6444 : 0x8c7350;
+    const FACE_LO = rock ? 0x574f45 : conc ? 0x5c6064 : turf ? 0x5b4630 : 0x6a5538;
+    const TOP = rock ? 0xd9d0bf : conc ? 0xdadbd6 : turf ? 0x9ccf6a : 0xcbb98d;
+    const mk = mapArtScale(tr);
+    /** 한 층의 옆면 높이(px) — 큰 지도는 캐릭터 무릎 높이쯤 */
+    const FACE_PX = mk > 1 ? 18 : 6, FACE_MAX = mk > 1 ? 44 : 14;
     const sd = this.cfg.seed ^ 0x1e7e;
     const DIRS: [number, number, TileEdge][] = [[0, -1, 'n'], [1, 0, 'e'], [0, 1, 's'], [-1, 0, 'w']];
     for (const [dc, dr, edge] of DIRS) {
@@ -3416,25 +3564,31 @@ export class SeamlessChunks {
       // 계단이 잇는 변은 계단 그림이 담당
       if ((me.stair || nb.stair) && canStep(me, nb, edge)) continue;
       const dh = Math.abs(hN - hMe);
+      // 338차 — 비탈이 잇는 변: 옆면 대신 흙 비탈(콘크리트면 디딤단). 높은 쪽 칸의 그 변 띠에 그린다
+      if (dh === 1 && !me.stair && !nb.stair && me.walkable && nb.walkable && (me.ramp || nb.ramp)) {
+        if (hN < hMe) this.drawRampPiece(g, lx, ly, c, r, edge, conc || (nch === 'b'), FACE_PX, this.trailAt(c, r) && this.trailAt(nc, nr));
+        continue;
+      }
       if (hN < hMe) {
         if (edge === 's') {
-          const face = Math.min(14, 6 * dh);
+          const face = Math.min(FACE_MAX, FACE_PX * dh);
+          const lip = 2 * mk, base = 3 * mk;
           g.fillStyle(FACE, 1); g.fillRect(lx, ly + tr - face, tr, face);
-          g.fillStyle(FACE_LO, 1); g.fillRect(lx, ly + tr - 3, tr, 3);
-          // 옆면 결(2px 세로 균열)
-          for (let x = 0; x < tr; x += 2) {
-            if (hash2(sd, c * tr + x, r) > 0.8) { g.fillStyle(FACE_LO, 0.8); g.fillRect(lx + x, ly + tr - face + 2, 2, face - 4); }
+          g.fillStyle(FACE_LO, 1); g.fillRect(lx, ly + tr - base, tr, base);
+          // 옆면 결(세로 균열)
+          for (let x = 0; x < tr; x += 2 * mk) {
+            if (hash2(sd, c * tr + x, r) > 0.8) { g.fillStyle(FACE_LO, 0.8); g.fillRect(lx + x, ly + tr - face + lip, 2 * mk, face - lip * 2); }
           }
-          g.fillStyle(TOP, 0.7); g.fillRect(lx, ly + tr - face - 2, tr, 2);
+          g.fillStyle(TOP, turf ? 0.95 : 0.7); g.fillRect(lx, ly + tr - face - lip, tr, lip);
         } else if (edge === 'e') {
-          g.fillStyle(FACE_LO, 0.9); g.fillRect(lx + tr - 3, ly, 3, tr);
+          g.fillStyle(FACE_LO, 0.9); g.fillRect(lx + tr - 3 * mk, ly, 3 * mk, tr);
         } else {
           g.fillStyle(TOP, 0.65);
-          if (edge === 'n') g.fillRect(lx, ly, tr, 2); else g.fillRect(lx, ly, 2, tr);
+          if (edge === 'n') g.fillRect(lx, ly, tr, 2 * mk); else g.fillRect(lx, ly, 2 * mk, tr);
         }
       } else if (edge === 'n' || edge === 'w') {
         // 높은 이웃이 북·서 — 내 타일에 그림자(높이차만큼 넓게)
-        const w = Math.min(14, 5 * dh);
+        const w = Math.min(14 * mk, 5 * mk * dh);
         for (let a = 0; a < tr; a += 2) {
           for (let b = 0; b < w; b += 2) {
             const px = edge === 'w' ? b : a, py = edge === 'n' ? b : a;
@@ -3444,6 +3598,90 @@ export class SeamlessChunks {
             g.fillRect(lx + px, ly + py, 2, 2);
           }
         }
+      }
+    }
+  }
+
+  /**
+   * 338차 — 비탈 한 조각. 높은 쪽 칸의 `edge` 변 띠(옆면이 설 자리)에 그린다.
+   *  - 오솔길이 넘는 자리(`smooth`) = 줄무늬 없는 흙 비탈(계단이 아닌 길)
+   *  - 그 밖 = 디딤단: 산은 통나무 단(밝은 흙 + 결 세 줄) · 방파제는 콘크리트 단. 양 끝은 둑이 깎인 그늘
+   */
+  private drawRampPiece(g: Phaser.GameObjects.Graphics, lx: number, ly: number, c: number, r: number, edge: TileEdge, conc: boolean, facePx: number, smooth = false): void {
+    const tr = this.cfg.tr, mk = mapArtScale(tr);
+    const band = Math.max(facePx, 10 * mk);
+    const BASE = conc ? 0xb9bbb6 : 0xb5935f, LINE = conc ? 0x7d8185 : 0x8f7147, HI = conc ? 0xdfe0db : 0xcdb07c, WING = conc ? 0x5c6064 : 0x5b4630;
+    const horiz = edge === 'n' || edge === 's';
+    let x0 = edge === 'e' ? lx + tr - band : lx, y0 = edge === 's' ? ly + tr - band : ly;
+    let w = horiz ? tr : band, h = horiz ? band : tr;
+    if (smooth && !conc) {
+      // 오솔길이 넘는 자리 — 줄무늬 없는 흙 비탈(오솔길 폭 · 길과 이어진다). 아래쪽 반은 조금 어둡게(내리막 그늘)
+      const inset = Math.round(tr * 0.2 / (2 * mk)) * 2 * mk;
+      if (horiz) { x0 += inset; w -= inset * 2; } else { y0 += inset; h -= inset * 2; }
+      g.fillStyle(BASE, 1); g.fillRect(x0, y0, w, h);
+      g.fillStyle(LINE, 0.45);
+      if (edge === 's') g.fillRect(x0, y0 + h / 2, w, h / 2); else if (edge === 'n') g.fillRect(x0, y0, w, h / 2);
+      else if (edge === 'e') g.fillRect(x0 + w / 2, y0, w / 2, h); else g.fillRect(x0, y0, w / 2, h);
+    } else {
+      // 디딤단 — 통나무(흙) · 콘크리트(방파제) 줄무늬
+      g.fillStyle(BASE, 1); g.fillRect(x0, y0, w, h);
+      const step = Math.max(2 * mk, Math.round(band / 4));
+      for (let k = step; k < band; k += step) {
+        g.fillStyle(LINE, 0.9);
+        if (horiz) g.fillRect(x0, y0 + k - mk, w, mk); else g.fillRect(x0 + k - mk, y0, mk, h);
+        g.fillStyle(HI, 0.8);
+        if (horiz) g.fillRect(x0, y0 + k, w, mk); else g.fillRect(x0 + k, y0, mk, h);
+      }
+    }
+    // 흙 알갱이
+    if (!conc) {
+      const sd = this.cfg.seed ^ 0x4a3f;
+      for (let k = 0; k < 10; k++) {
+        const px = Math.floor(hash2(sd, c * 31 + k, r) * (w / (2 * mk))) * 2 * mk, py = Math.floor(hash2(sd ^ 9, c, r * 31 + k) * (h / (2 * mk))) * 2 * mk;
+        g.fillStyle(k % 2 ? LINE : HI, 0.7); g.fillRect(x0 + px, y0 + py, 2 * mk, 2 * mk);
+      }
+    }
+    // 양 끝 — 이웃 칸이 같은 비탈로 이어지지 않으면 둑 그늘
+    g.fillStyle(WING, 0.85);
+    const side = (dc: number, dr: number): boolean => {
+      const a = this.levelCell(c + dc, r + dr);
+      const nb = this.levelCell(c + dc + (edge === 'e' ? 1 : edge === 'w' ? -1 : 0), r + dr + (edge === 's' ? 1 : edge === 'n' ? -1 : 0));
+      return a.walkable && nb.walkable && a.level - nb.level === 1 && (a.ramp === true || nb.ramp === true);
+    };
+    if (horiz) {
+      if (!side(-1, 0)) g.fillRect(x0, y0, 2 * mk, h);
+      if (!side(1, 0)) g.fillRect(x0 + w - 2 * mk, y0, 2 * mk, h);
+    } else {
+      if (!side(0, -1)) g.fillRect(x0, y0, w, 2 * mk);
+      if (!side(0, 1)) g.fillRect(x0, y0 + h - 2 * mk, w, 2 * mk);
+    }
+  }
+
+  /**
+   * 338차 — 오솔길 한 칸. 칸 가운데 흙 뭉치 + 이웃 오솔길 칸 쪽으로 팔. 가장자리는 해시로 들쭉날쭉(도트 4px).
+   * 봉우리에서 산 밖까지 이어져 「어디로 오르는가」를 그림으로 알린다(R11 — 글자로 설명하지 않는다).
+   */
+  private drawTrail(g: Phaser.GameObjects.Graphics, lx: number, ly: number, c: number, r: number): void {
+    const tr = this.cfg.tr, mk = mapArtScale(tr);
+    const cell = 2 * mk, half = tr / 2, wHalf = tr * 0.24;
+    const arms: [number, number][] = [];
+    for (const [dc, dr] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) if (this.trailAt(c + dc, r + dr)) arms.push([dc, dr]);
+    const sd = this.cfg.seed ^ 0x7ea1;
+    const DIRT = [0xb5935f, 0xa88655, 0xc2a26e] as const;
+    for (let y = 0; y < tr; y += cell) {
+      for (let x = 0; x < tr; x += cell) {
+        const px = x + cell / 2 - half, py = y + cell / 2 - half;
+        let dmin = Math.hypot(px, py);
+        for (const [dc, dr] of arms) {
+          // 가운데 → 그 변 가운데까지의 선분 거리
+          const t = Math.max(0, Math.min(half, px * dc + py * dr));
+          dmin = Math.min(dmin, Math.hypot(px - dc * t, py - dr * t));
+        }
+        const jit = (hash2(sd, c * tr + x, r * tr + y) - 0.5) * cell * 2.2;
+        if (dmin > wHalf + jit) continue;
+        const v = hash2(sd ^ 5, c * tr + x, r * tr + y);
+        g.fillStyle(DIRT[v > 0.86 ? 2 : v < 0.16 ? 1 : 0], dmin > wHalf - cell ? 0.75 : 0.95);
+        g.fillRect(lx + x, ly + y, cell, cell);
       }
     }
   }
@@ -3555,6 +3793,24 @@ export class SeamlessChunks {
       }
     }
     this.fitsMemo = new Uint8Array(cols * rows);
+  }
+
+  /**
+   * 337차 — 발이 (x, y)인 캐릭터가 어느 건물 그림 **뒤**에 가려지는가.
+   * 건물 그림은 바닥 윤곽을 벽 높이만큼 위로 민 것이라, 건물 북쪽 「벽 높이」 안에 서면 지붕 · 벽에 가린다.
+   * 발 · 허리(−28px) 두 점을 벽 높이만큼 아래로 훑어 윤곽에 닿으면 가려진 것으로 본다.
+   */
+  behindBuildingArt(x: number, y: number): boolean {
+    const k = Math.floor(y / this.chunkPx) * this.chunkCols + Math.floor(x / this.chunkPx);
+    for (const u of this.unitsByChunk.get(k) ?? []) {
+      if (x < u.x0 || x > u.x1 || y < u.y0 || y >= u.bottomY) continue;
+      const reach = u.wallH + 10;   // 처마가 윤곽보다 조금 나온다
+      for (const py of [y, y - 28]) {
+        for (let h = 4; h <= reach; h += 8) if (pointInPoly(x, py + h, u.poly)) return true;
+        if (pointInPoly(x, py + reach, u.poly)) return true;
+      }
+    }
+    return false;
   }
 
   /** 258차 — 점이 건물 그림 윤곽(바닥) 안인가 */
@@ -3913,7 +4169,7 @@ export class SeamlessChunks {
     const rt = this.acquireRt();
     rt.setPosition((best % this.chunkCols) * this.chunkPx, Math.floor(best / this.chunkCols) * this.chunkPx);
     rt.setVisible(false);
-    const slot: ChunkSlot = { rt, baked: false, decoBuilt: false, bodies: [], deco: [], roofKeys: [], occluders: [] };
+    const slot: ChunkSlot = { rt, baked: false, decoBuilt: false, bodies: [], deco: [], roofKeys: [], occluders: [], canopies: [] };
     this.warm.set(best, slot);
     this.bakeChunk(best, slot);
     return true;
@@ -3956,7 +4212,7 @@ export class SeamlessChunks {
       const rt = this.acquireRt();
       rt.setPosition(cc * this.chunkPx, cr * this.chunkPx);
       rt.setVisible(true);
-      slot = { rt, baked: false, decoBuilt: true, bodies: [], deco: [], roofKeys: [], occluders: [] };
+      slot = { rt, baked: false, decoBuilt: true, bodies: [], deco: [], roofKeys: [], occluders: [], canopies: [] };
       this.buildChunkCollision(cc, cr, slot);
       this.buildChunkDeco(cc, cr, slot);
     }
@@ -3972,6 +4228,17 @@ export class SeamlessChunks {
   listOccluders(): OccluderObj[] {
     const out: OccluderObj[] = [];
     for (const slot of this.resident.values()) out.push(...slot.occluders);
+    return out;
+  }
+
+  /** 338차 — (x, y) 둘레 `reach`px 안의 산 나무(상주 청크) — 씬이 가리는 나무를 비쳐 보이게 할 때 쓴다 */
+  canopiesNear(x: number, y: number, reach: number): Phaser.GameObjects.Image[] {
+    const out: Phaser.GameObjects.Image[] = [];
+    for (const slot of this.resident.values()) {
+      for (const img of slot.canopies) {
+        if (Math.abs(img.x - x) < reach && img.y - y > -reach && img.y - y < reach * 2) out.push(img);
+      }
+    }
     return out;
   }
 
@@ -4003,6 +4270,7 @@ export class SeamlessChunks {
     for (const d of slot.deco) d.destroy();
     slot.deco = [];
     slot.occluders = [];
+    slot.canopies = [];
     // 지붕 이미지를 모두 파괴한 **뒤에** 아틀라스를 버린다(프레임을 쥔 이미지가 남지 않게)
     slot.roofAtlas?.destroy();
     slot.roofAtlas = undefined;
@@ -4162,6 +4430,7 @@ export class SeamlessChunks {
       for (let c = c0; c < c1; c++) {
         if (this.tileAt(c, r) !== ',') continue;
         if (hash2(seed, c, r) < 0.982) continue;
+        if (this.hasAutoLevels && this.woodMask[r * this.cfg.cols + c]) continue;   // 338차 — 산 칸은 아래 「산의 나무」가 심는다
         let clear = true;
         for (let dr = -1; dr <= 1 && clear; dr++) {
           for (let dc = -1; dc <= 1; dc++) {
@@ -4179,6 +4448,55 @@ export class SeamlessChunks {
         else {
           const x = c * tr + tr / 2, y = r * tr + tr;
           slot.deco.push(this.scene.add.image(x, y, `smx_tree_${v < 0.5 ? 0 : 1}`).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k));
+        }
+      }
+    }
+
+    // ── 338차 — 산의 나무 (사용자 지시 「산에 나무들 많이 넣어줘」) ──
+    //    2차 지시 「나무 더 많이 넣어줘. 아예 산이잖아」 — 수관이 땅을 덮는 숲으로:
+    //    층이 있는 녹지(산)는 칸의 62% + 층마다 5%(최고 82%) · 산자락(층 둘레 3칸)은 34%.
+    //    소나무가 절반 · 활엽수 · 관목이 섞인다. 칸 안에서 조금씩 비켜 세워 격자로 보이지 않게 한다.
+    //    ⚠ 전부 free(큰 나무만 줄기 크기 몸체) — 큰 몸체를 세우면 산이 통째로 막힌다. 오솔길 · 디딤단 둘레 한 칸은 비운다.
+    if (hasTs && this.hasAutoLevels) {
+      const cols = this.cfg.cols;
+      const wsd = this.cfg.seed ^ 0x338a;
+      const base = { tree: def('tree'), pine: def('pine'), bush: def('bush'), tree2: def('tree2'), pine2: def('pine2') };
+      // 줄기가 막는 것은 큰 나무 둘(큰 소나무 · 큰 활엽수 — 약 36%)뿐이다. 어린 나무 · 관목은 헤치고 지나간다 —
+      //  이 밀도에서 전부 막으면 숲이 미로가 된다(곧게 걸으면 세 칸마다 줄기에 걸린다).
+      const variant = (id: string, like: PropDef | undefined, big = false): PropDef | undefined =>
+        like && { ...like, id, label: '산 나무', passable: !big };
+      const mix: [number, PropDef | undefined][] = [
+        [0.20, variant('pine', base.pine)], [0.42, variant('pine_m', base.pine, true)], [0.56, variant('tree', base.tree)],
+        [0.70, variant('tree_m1', base.tree)], [0.84, variant('tree_m2', base.tree, true)], [0.92, variant('bush', base.bush)],
+        [0.97, variant('tree2', base.tree2)], [1.01, variant('pine2', base.pine2 ?? base.pine)],
+      ];
+      for (let r = r0; r < r1; r++) {
+        for (let c = c0; c < c1; c++) {
+          const wood = this.woodMask[r * cols + c];
+          if (!wood) continue;
+          const ch = this.tileAt(c, r);
+          if (ch !== ',' && ch !== 'f') continue;
+          const dens = wood === 1 ? 0.34 : Math.min(0.82, 0.62 + 0.05 * this.levelAt(c, r));
+          if (hash2(wsd, c, r) >= dens) continue;
+          if (this.nearPath(c, r) || this.islet[r * cols + c]) continue;
+          let clear = true;
+          for (let dr = -1; dr <= 1 && clear; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const t = this.tileAt(c + dc, r + dr);
+              if (t === '#' || t === 'r' || t === 'w' || t === '~') { clear = false; break; }
+            }
+          }
+          if (!clear) continue;
+          const v = hash2(wsd ^ 0x11, c, r);
+          const d = mix.find(([p]) => v < p)?.[1];
+          if (!d) continue;
+          // 비키는 폭 — 옆 칸 나무와 줄기 사이가 늘 몸(14px)보다 넓게 남는다: (칸 − 줄기 − 16) ÷ 2
+          const j = Math.max(2, Math.round(tr / 32) * 2);                       // 비키는 단위(짝수 px — 도트 입자)
+          const steps = Math.max(0, Math.floor((tr - 10 * mapArtScale(tr) - 16) / 2 / j));
+          const ox = (Math.floor(hash2(wsd ^ 0x22, c, r) * (steps * 2 + 1)) - steps) * j;
+          const oy = -Math.floor(hash2(wsd ^ 0x33, c, r) * (steps + 2)) * j;    // 칸 안쪽으로
+          const img = this.spawnProp(d, c, r, slot, { free: true, ox, oy });
+          if (img) slot.canopies.push(img);   // 뒤에 선 플레이어를 가리면 비쳐 보인다(씬 `updateOccluders`)
         }
       }
     }
@@ -4211,10 +4529,13 @@ export class SeamlessChunks {
           if (!okNeighbor) continue;
           const [kind, color] = kinds[Math.floor(hash2(seed ^ 0xc4, c, r) * kinds.length) % kinds.length];
           // 3/4 시점 스프라이트는 회전하지 않는다 — 벽 방향에 맞는 프레임: 북/남 벽 = 후면·정면, 동/서 벽 = 측면
-          const dir = bN ? 'up' : bS ? 'down' : bW ? 'right' : 'left';
+          const dir: CarDir = bN ? 'up' : bS ? 'down' : bW ? 'right' : 'left';
           const tex = `ts_td_${kind}_${color}_${dir}`;
           if (!this.scene.textures.exists(tex)) continue;
-          this.spawnProp({ id: `park_${kind}`, label: '주차 차량', tex, cat: '차량', scale: PARKED_CAR_SCALE }, c, vertical ? r + (bN ? 1 : 0) : r, slot);
+          const art = this.parkedArt(hash2(seed ^ 0xc4, c, r), dir);
+          if (art && this.parkedHidden(c, vertical ? r + (bN ? 1 : 0) : r, vertical ? 18 : 38)) continue;
+          if (art) this.spawnProp({ id: `park_${kind}`, label: '주차 차량', tex: art, cat: '차량', native: true }, c, vertical ? r + (bN ? 1 : 0) : r, slot);
+          else this.spawnProp({ id: `park_${kind}`, label: '주차 차량', tex, cat: '차량', scale: PARKED_CAR_SCALE }, c, vertical ? r + (bN ? 1 : 0) : r, slot);
         }
       }
     }
@@ -4236,7 +4557,10 @@ export class SeamlessChunks {
           // 열 주축(112차 — computeLotAxis): 세로로 긴 주차장은 세로 행(가로 주차·측면 프레임),
           //   그 외는 가로 행(세로 주차·정면/후면 프레임). 위상은 전역 좌표 기준 = 청크 경계 정합.
           const vertical = this.lotAxis[r * cols + c] === 2;
-          if (vertical) {
+          if (mapArtScale(this.cfg.tr) > 1) {
+            // 338차 — 큰 지도(한 칸 64px): 줄 간격 3칸(차 76px + 통로) · 칸마다 한 대(차 폭 36 ~ 40px)
+            if ((((vertical ? c : r) % 3) + 3) % 3 !== 1) continue;
+          } else if (vertical) {
             if (((c % 4) + 4) % 4 !== 1 || ((r % 2) + 2) % 2 !== 0) continue;   // 열 간격 4 · 칸 간격 2
           } else {
             if (((r % 4) + 4) % 4 !== 1 || ((c % 2) + 2) % 2 !== 0) continue;   // 행 간격 4 · 칸 간격 2
@@ -4257,7 +4581,10 @@ export class SeamlessChunks {
           const dir = vertical ? (hv < 0.5 ? 'left' : 'right') : (hv < 0.5 ? 'up' : 'down');
           const tex = `ts_td_${kind}_${color}_${dir}`;
           if (!this.scene.textures.exists(tex)) continue;
-          this.spawnProp({ id: 'park_lot', label: '주차 차량', tex, cat: '차량', scale: PARKED_CAR_SCALE }, c, r, slot);
+          const art = this.parkedArt(hash2(seed ^ 0x9a7d, c, r), dir as CarDir);
+          if (art && this.parkedHidden(c, r, vertical ? 38 : 18)) continue;
+          if (art) this.spawnProp({ id: 'park_lot', label: '주차 차량', tex: art, cat: '차량', native: true }, c, r, slot);
+          else this.spawnProp({ id: 'park_lot', label: '주차 차량', tex, cat: '차량', scale: PARKED_CAR_SCALE }, c, r, slot);
         }
       }
     }

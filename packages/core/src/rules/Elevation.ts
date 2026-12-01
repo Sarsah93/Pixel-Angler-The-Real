@@ -85,6 +85,11 @@ export interface LevelCell {
   walkable: boolean;
   level: number;
   stair?: RegionStair | undefined;
+  /**
+   * 338차 — 비탈(흙길 · 낮은 디딤단). 이 칸은 한 층 차이 나는 이웃과 이어진다(계단이 아닌 오르내리는 길).
+   * 어느 한쪽이 비탈이면 된다 — 방향이 없어 네 변이 모두 열린다.
+   */
+  ramp?: boolean | undefined;
 }
 
 /**
@@ -110,6 +115,8 @@ export function canStep(a: LevelCell, b: LevelCell, edge: TileEdge, opts?: StepO
   const lb = levelAtEdge(b, OPP[edge]);
   if (lb === null) return false;
   if (la === lb) return true;
+  // 338차 — 비탈: 한 층 차이는 그냥 걸어 오르내린다(계단 칸의 옆벽은 그대로 막힌다)
+  if ((a.ramp || b.ramp) && !a.stair && !b.stair && Math.abs(la - lb) === 1) return true;
   // 계단 없는 단차 — 기본은 못 넘는다. 사다리 같은 장비가 생기면 `climbLevels`로 열어 준다(사용자 2026-09-28:
   // "특정 장비가 없는 한 이동하지 못하도록 … 나중에 사다리 같은 장비가 있다면"). 계단 타일 자체는 넘지 않는다.
   const climb = opts?.climbLevels ?? 0;
@@ -124,12 +131,13 @@ export interface StepOptions {
 }
 
 /** 단차 변의 종류 — 렌더가 옆면/그림자/계단을 고를 때 쓴다 */
-export type LevelSeam = 'none' | 'cliff' | 'stair';
+export type LevelSeam = 'none' | 'cliff' | 'stair' | 'ramp';
 
 /**
  * `a`의 `edge` 변이 이웃 `b`와 어떤 관계인가.
  *  - `stair` 한쪽이 계단이고 그 변으로 이어진다
  *  - `cliff` 층이 달라 넘을 수 없다(또는 계단 옆벽)
+ *  - `ramp`  층이 한 칸 다르지만 비탈이 잇는다(338차)
  *  - `none`  같은 층 · 물/건물 등 통상 경계
  */
 export function levelSeam(a: LevelCell, b: LevelCell, edge: TileEdge): LevelSeam {
@@ -137,5 +145,6 @@ export function levelSeam(a: LevelCell, b: LevelCell, edge: TileEdge): LevelSeam
     return canStep(a, b, edge) ? 'stair' : (a.walkable && b.walkable ? 'cliff' : 'none');
   }
   if (!a.walkable || !b.walkable) return 'none';
-  return a.level === b.level ? 'none' : 'cliff';
+  if (a.level === b.level) return 'none';
+  return canStep(a, b, edge) ? 'ramp' : 'cliff';   // 338차 — 비탈이 잇는 변
 }

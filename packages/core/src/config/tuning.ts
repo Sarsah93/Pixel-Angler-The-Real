@@ -1057,6 +1057,11 @@ export interface TuningConfig {
      * (탈것의 우위를 지키기 위함 — 달리기가 자전거를 대체하면 자전거 스킬 계통이 죽는다).
      */
     runSpeedMult: number;
+    /**
+     * 337차 — 지도가 2배(타일 64px)일 때 걷는 속도 배율. 같은 길이 화면에서 두 배라 그대로 두면 걷는 시간이 2배다.
+     * 2배로 다 메우면 화면에서 너무 빨라 보여 그 사이 값으로 둔다(달리기 · 자전거 배율은 이 위에 곱해진다).
+     */
+    bigMapWalkMult: number;
     /** 피로도가 이 % 이상이면 달릴 수 없다(숨이 차서 걷기로 강등) */
     runFatigueGatePct: number;
     /** 허기·수분 임계(lowPct) 미만이면 달리기 금지 */
@@ -1801,6 +1806,7 @@ export const TUNING: TuningConfig = {
     hotC: 28, hotHydrationMult: 1.5, coldC: 5, coldHungerMult: 1.3, coldResistBufferC: 2,
     sleepFatigueTo: 0, sleepHpPct: 0.5, sleepHungerCost: 10, sleepHydrationCost: 10,
     runSpeedMult: 1.55, runFatigueGatePct: 85, runBlockWhenLow: true,
+    bigMapWalkMult: 1.4,
   },
   craft: {
     failLossChance: 0.5, benchOfflineCapH: 8, cancelFullUpTo: 0.25, cancelHalfUpTo: 0.5,
@@ -2203,6 +2209,7 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'rep.seaReleaseUndersize', min: 0, max: 3, step: 0.1, category: 'balance', label: '바다 평판 +/준법 방생' },
   // 144차 — 달리기
   { path: 'vitals.runSpeedMult', min: 1.1, max: 2.0, step: 0.05, category: 'feel', label: '달리기 속도 배율' },
+  { path: 'vitals.bigMapWalkMult', min: 1.0, max: 2.0, step: 0.05, category: 'feel', label: '큰 지도 걷기 속도 배율' },
   { path: 'encumbrance.freeKg', min: 10, max: 80, step: 1, category: 'balance', label: '과적 2단계 시작(kg)' },
   { path: 'encumbrance.heavyKg', min: 20, max: 100, step: 1, category: 'balance', label: '과적 3단계 시작(kg)' },
   { path: 'encumbrance.maxKg', min: 30, max: 150, step: 1, category: 'balance', label: '과적 4단계 시작(kg)' },

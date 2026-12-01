@@ -17,26 +17,26 @@
 
 import Phaser from 'phaser';
 
-type Cell = number | null;
+export type Cell = number | null;
 
-function mix(a: number, b: number, t: number): number {
+export function mix(a: number, b: number, t: number): number {
   const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
   const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
   return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
 }
 
 /** 바탕색 → [밝음, 바탕, 그늘] */
-function ramp(base: number): [number, number, number] {
+export function ramp(base: number): [number, number, number] {
   return [mix(base, 0xfff2c8, 0.30), base, mix(base, 0x3a2a4a, 0.34)];
 }
 
 /** 씨앗으로 굴리는 난수(같은 씨앗 = 같은 그림) */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let s = seed >>> 0 || 1;
   return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-class Grid {
+export class Grid {
   readonly c: Cell[][];
   constructor(readonly w: number, readonly h: number) {
     this.c = Array.from({ length: h }, () => new Array<Cell>(w).fill(null));
@@ -157,6 +157,25 @@ function bench(o: BenchOpts): Grid {
   return g;
 }
 
+/** 신호등 — 기둥 + 가로 팔 + 가로로 늘어선 삼색등(우리 길의 신호등은 가로형이다) */
+export interface SignalOpts { poleH: number; arm: number; metal?: number }
+
+function signal(o: SignalOpts): Grid {
+  const W = o.arm + 12, H = o.poleH + 8;
+  const g = new Grid(W, H);
+  const [hi, mid, lo] = ramp(o.metal ?? 0x565c68);
+  const px = 4;
+  g.rect(px - 2, H - 4, 6, 3, mid); g.rect(px - 2, H - 4, 6, 1, hi); g.put(px + 3, H - 2, lo);          // 받침
+  for (let y = 5; y < H - 4; y++) { g.put(px, y, hi); g.put(px + 1, y, lo); }                           // 기둥
+  for (let i = 0; i < o.arm; i++) { g.put(px + 2 + i, 6, mid); g.put(px + 2 + i, 7, lo); }             // 팔
+  const hx = px + o.arm - 9, hy = 3;                                                                   // 등 상자
+  g.rect(hx, hy, 12, 6, 0x23262d); g.rect(hx, hy, 12, 1, 0x3a3f4a);
+  const lamps: [number, number][] = [[0xd94a3a, 0xf28a7a], [0xe8b23a, 0xf6d98a], [0x4fbf6a, 0x9be3a9]];
+  lamps.forEach(([c, h], i) => { g.rect(hx + 1 + i * 4, hy + 2, 2, 2, c); g.put(hx + 1 + i * 4, hy + 2, h); });
+  g.outline();
+  return g;
+}
+
 /** 소품 id → 그리는 법. 값만 바꾸면 그림이 바뀐다 */
 const RECIPES: Record<string, () => Grid> = {
   tree: () => tree({ canopyR: 17, trunkH: 14, leaf: 0x4f9a4a, seed: 7 }),                       // 활엽수
@@ -164,13 +183,18 @@ const RECIPES: Record<string, () => Grid> = {
   bush: () => tree({ canopyR: 13, trunkH: 11, leaf: 0x58a04c, seed: 5 }),                       // 둥근 나무
   pine: () => tree({ canopyR: 9, trunkH: 9, leaf: 0x3f8a52, seed: 3, shape: 'cone' }),          // 측백(초록)
   pine2: () => tree({ canopyR: 9, trunkH: 9, leaf: 0xc98a3a, seed: 9, shape: 'cone' }),         // 측백(단풍)
+  // 338차 — 산의 나무(촘촘히 심을 때 같은 그림이 되풀이되지 않게 셋 더)
+  pine_m: () => tree({ canopyR: 13, trunkH: 12, leaf: 0x2f7a4a, seed: 13, shape: 'cone' }),     // 큰 소나무(짙은)
+  tree_m1: () => tree({ canopyR: 15, trunkH: 12, leaf: 0x3f8a45, seed: 21 }),                   // 산 활엽수(짙은)
+  tree_m2: () => tree({ canopyR: 19, trunkH: 17, leaf: 0x5aa04a, seed: 33 }),                   // 큰 활엽수
   lamp: () => lamp({ poleH: 42, arm: 8 }),
   lamp2: () => lamp({ poleH: 38, arm: 6, metal: 0x5a5148 }),
   bench: () => bench({ width: 26 }),
+  traffic: () => signal({ poleH: 46, arm: 16 }),                                                // 338차 — 신호등
 };
 
 /** 아트 한 칸의 화면 px(캐릭터 입자와 같다) */
-const CELL = 2;
+export const CELL = 2;
 
 /**
  * 소품 id의 코드 그림 텍스처 키(없으면 굽는다). 그 id의 그림법이 없으면 null — 부르는 쪽이 옛 그림을 쓴다.

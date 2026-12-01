@@ -27,12 +27,15 @@ import Phaser from 'phaser';
 import { Y_SORT } from './field/YSort.js';
 import { mpRng, type RegionRoad, isUndrivableRoadClass } from '@tra/core';
 import { CAR_TOPDOWN_KEYS } from '../data/TilesetManifest.js';
+import { TRAFFIC_LOOKS, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 
 /**
  * 주행 차량 배율 (150차) — 원본 22×29px.
  * 329(2) — 캐릭터 키가 52 → 56px로 자라 1.82(차 길이 52.8px)가 다시 캐릭터보다 짧아졌다 → 정수 2배(58px · R8).
  */
 const CAR_SCALE = 2;
+/** 338차 — 회전 0 · 90 · 180 · 270도에 맞는 방향 그림(코드 차) */
+const FACINGS = ['up', 'right', 'down', 'left'] as const;
 /** 277차 — 캐릭터와 부딪힌 차의 정지 시간(초). 옛 180초는 사거리 한가운데 선 차가 3분 동안 길을 막았다 */
 const ACCIDENT_HALT_SEC = 20;
 /** 277차 — 다른 도로의 차를 앞에 두고 이만큼(초) 넘게 막히면 사라졌다 다시 나온다(교착 풀기) */
@@ -57,6 +60,9 @@ interface Car {
   latTarget: number;
   /** 277차 — 다른 도로의 차에 막혀 기다린 초(교착 풀기) */
   jam?: number;
+  /** 338차 — 코드로 찍은 차(큰 지도): 방향 넷 + 돌려 쓰는 그림의 텍스처 키 · 지금 쓰는 키 */
+  art?: Record<CarDir | 'rot', string>;
+  artNow?: string;
 }
 
 export interface TrafficHit {
@@ -101,7 +107,17 @@ export class TrafficSystem {
     this.drivableList = roads.map((_r, i) => (this.drivable[i] ? i : -1)).filter((i) => i >= 0);
     if (this.drivableList.length === 0) return;
     for (let n = 0; n < count; n++) {
-      const tex = CAR_TOPDOWN_KEYS[Math.floor(this.rnd() * CAR_TOPDOWN_KEYS.length)];
+      const pick = this.rnd();   // 그림 고르기 — 난수 한 번(옛 그림 · 코드 그림이 같은 순서를 쓴다)
+      // 338차 — 큰 지도(타일 64px)는 코드로 찍은 차를 1배로. 방향 넷은 미리 굽고, 비스듬한 길에서만 돌린다
+      const art = tr >= 48 ? this.bakeArt(scene, pick) : undefined;
+      if (art) {
+        const sprite = scene.add.image(0, 0, art.up).setOrigin(0.5, 0.5).setVisible(false);
+        const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, art, artNow: art.up };
+        this.respawn(car);
+        this.cars.push(car);
+        continue;
+      }
+      const tex = CAR_TOPDOWN_KEYS[Math.floor(pick * CAR_TOPDOWN_KEYS.length)];
       if (!scene.textures.exists(tex)) continue;
       // 크기(150차) — 구 1.3은 차 길이 29×1.3 = 37.7px로 **캐릭터(52px)보다 작아** 이질감이 났다.
       //   ×1.4 = 1.82 → 52.8px로 가장 작은 차가 캐릭터 세로를 넘어선다(사용자 지정 1.2~1.4배 밴드 상단).
@@ -111,6 +127,14 @@ export class TrafficSystem {
       this.respawn(car);
       this.cars.push(car);
     }
+  }
+
+  /** 338차 — 난수 하나로 차 모습을 고르고 방향 넷 + 돌려 쓰는 그림을 굽는다(이미 구운 것은 키만 돌려준다) */
+  private bakeArt(scene: Phaser.Scene, pick: number): Record<CarDir | 'rot', string> | undefined {
+    const look = TRAFFIC_LOOKS[Math.floor(pick * TRAFFIC_LOOKS.length) % TRAFFIC_LOOKS.length];
+    const keys = (['up', 'down', 'left', 'right', 'rot'] as const).map((d) => vehicleTexture(scene, look, d));
+    if (keys.some((k) => !k)) return undefined;
+    return { up: keys[0]!, down: keys[1]!, left: keys[2]!, right: keys[3]!, rot: keys[4]! };
   }
 
   private isOneway(ri: number): boolean {
@@ -194,7 +218,16 @@ export class TrafficSystem {
     car.px = x; car.py = y; car.ux = ux; car.uy = uy;
     // 184차 — 고가 위 차량은 상판(30) 위에, 밑을 지나는 차량은 지면 깊이에 그린다
     car.deck = this.elevatedAt?.(x, y) ?? false;
-    car.sprite.setPosition(x * this.tr, y * this.tr).setRotation(Math.atan2(uy, ux) + Math.PI / 2)
+    let rot = Math.atan2(uy, ux) + Math.PI / 2;
+    if (car.art) {
+      // 가로 · 세로에 가까운 길(±12도)은 그 방향 그림을 돌리지 않고 쓴다 — 칸이 또렷하고 빛이 늘 왼쪽 위다
+      const q = Math.round(rot / (Math.PI / 2));
+      const near = Math.abs(rot - q * (Math.PI / 2)) < 0.21;
+      const want = near ? car.art[FACINGS[((q % 4) + 4) % 4]!] : car.art.rot;
+      if (want !== car.artNow) { car.sprite.setTexture(want); car.artNow = want; }
+      if (near) rot = 0;
+    }
+    car.sprite.setPosition(x * this.tr, y * this.tr).setRotation(rot)
       .setDepth(car.deck ? this.deckDepth + 0.3 + y * this.tr * (Y_SORT.k * 0.01) : 20 + y * this.tr * Y_SORT.k);
   }
 

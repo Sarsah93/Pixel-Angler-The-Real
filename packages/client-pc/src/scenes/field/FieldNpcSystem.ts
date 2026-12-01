@@ -36,7 +36,20 @@ export interface NpcFieldHost {
    * 차는 플레이어만 알아서 차도 위 사람을 그대로 지나간다. 없으면 지형 'road'만 본다.
    */
   offRoad?(c: number, r: number): boolean;
+  /**
+   * 338차 — 그 칸에 선 사람이 건물 그림 뒤에 가려지지 않는가(큰 지도 — 벽이 사람 키만큼 높다).
+   * 말을 거는 사람(스토리 인물)은 가려지는 칸으로 걸어 들어가지 않는다. 지나다니는 사람은 그대로 건물 뒤를 지난다.
+   */
+  inView?(c: number, r: number): boolean;
+  /**
+   * 338차 — 맞닿은 두 칸 사이를 걸어 넘을 수 있는가(층 규칙 — 같은 층 · 계단 · 비탈). 없으면 층을 보지 않는다.
+   * 플레이어는 층 경계 벽(물리)이 막지만 마을 사람은 칸 단위로 걷는다 — 같은 규칙을 여기서 본다.
+   */
+  canStep?(c0: number, r0: number, c1: number, r1: number): boolean;
 }
+
+/** 337차 — 마을 사람 걸음 배율(큰 지도에서 주인공 걸음과 같이 올린다 — 씬이 타일 크기를 정할 때 넣는다) */
+export const NPC_PACE = { k: 1 };
 
 /** y-sort 깊이 — 씬의 캐릭터 규약(`20 + y*0.001 + 0.0006`)과 동일 */
 export function actorDepth(feetY: number): number { return 20 + feetY * Y_SORT.k + 0.0006; }
@@ -125,18 +138,29 @@ export class NpcWalker {
    * 반환 = 실제로 걸을 칸이 하나라도 있는가.
    */
   walkToTile(tc: number, tr: number): boolean {
+    const { path } = this.planTo(tc, tr);
+    this.path = path;
+    return path.length > 0;
+  }
+
+  /** 338차 — 지금 자리에서 그 칸까지 걸어서 닿는가(가로 먼저 · 세로 다음 — `walkToTile`과 같은 길). 걷지는 않는다 */
+  canReach(tc: number, tr: number): boolean {
+    return this.planTo(tc, tr).reached;
+  }
+
+  private planTo(tc: number, tr: number): { path: { x: number; y: number }[]; reached: boolean } {
     const path: { x: number; y: number }[] = [];
     let c = this.col, r = this.row;
     const push = (nc: number, nr: number): boolean => {
       if (!this.host.isWalkable(nc, nr) || (this.canStand && !this.canStand(nc, nr))) return false;
+      if (this.host.canStep && !this.host.canStep(c, r, nc, nr)) return false;   // 338차 — 층 경계(절벽)는 사람도 넘지 않는다
       c = nc; r = nr;
       path.push({ x: c * this.host.tr + this.host.tr / 2, y: r * this.host.tr + this.host.tr });
       return true;
     };
     while (c !== tc) if (!push(c + Math.sign(tc - c), r)) break;
     if (c === tc) while (r !== tr) if (!push(c, r + Math.sign(tr - r))) break;
-    this.path = path;
-    return path.length > 0;
+    return { path, reached: c === tc && r === tr };
   }
 
   stop(): void {
@@ -153,7 +177,7 @@ export class NpcWalker {
     const t = this.path[0];
     const dx = t.x - this.x, dy = t.y - this.y;
     const dist = Math.hypot(dx, dy);
-    const stepLen = this.speed * dtMs / 1000;
+    const stepLen = this.speed * NPC_PACE.k * dtMs / 1000;
     this.dir = dirFromVelocity(dx, dy, this.dir);
     this.spr.setDir(this.dir);
     if (dist <= stepLen) {
@@ -334,21 +358,27 @@ export class StoryNpcActor {
     private readonly scene: Phaser.Scene,
     private readonly host: NpcFieldHost,
     cfg: CharConfig,
-    readonly anchorC: number,
-    readonly anchorR: number,
+    public anchorC: number,
+    public anchorR: number,
     public behavior: StoryNpcBehavior,
     facing: CharDir = 'down',
   ) {
     this.walker = new NpcWalker(scene, host, cfg, anchorC, anchorR);
     this.walker.speed = 58;
     // 277차 — 이야기 인물도 배회하다 차도로 내려서지 않는다(앵커는 씬이 차도 밖으로 잡는다 — `nearestStandable`)
-    if (host.offRoad) this.walker.canStand = (c, r) => host.offRoad!(c, r);
+    if (host.offRoad || host.inView) this.walker.canStand = (c, r) => (host.offRoad?.(c, r) ?? true) && (host.inView?.(c, r) ?? true);
     this.walker.face(facing);
     this.timer = rnd(1000, 3000);
     if (behavior === 'fishing') {
       this.fishSpot = this.findFishingSpot();
       // 물가가 3x3(→ 5x5) 안에 없으면 낚시를 흉내 내지 않는다 — 배회로 내린다
       if (!this.fishSpot) this.behavior = 'wander';
+      else if (!this.walker.canReach(this.fishSpot.c, this.fishSpot.r)) {
+        // 338차 — 물가가 한 층 아래(방파제 피복 띠 −1층)라 걸어 내려갈 수 없으면 처음부터 그 자리에 선다.
+        //   옛 자리(상판)에 두면 내려가려다 층 경계에 막혀 영영 쉬기만 한다(낚시꾼이 낚시를 안 한다).
+        this.anchorC = this.fishSpot.c; this.anchorR = this.fishSpot.r;
+        this.walker.teleportTo(this.anchorC, this.anchorR);
+      }
     }
   }
 
@@ -365,6 +395,11 @@ export class StoryNpcActor {
 
   /** 3x3(없으면 5x5) 안에서 4방 이웃에 바다가 닿는 걸을 수 있는 칸 — 가장 앵커에 가까운 것 */
   private findFishingSpot(): { c: number; r: number; dir: CharDir } | null {
+    // 338차 — 걸어서 닿는 자리를 먼저(층 경계 너머 자리는 그다음 — 생성자가 그 자리에 바로 세운다)
+    return this.findFishingSpotWhere(true) ?? this.findFishingSpotWhere(false);
+  }
+
+  private findFishingSpotWhere(needReach: boolean): { c: number; r: number; dir: CharDir } | null {
     const nb: [number, number, CharDir][] = [[0, 1, 'down'], [1, 0, 'right'], [-1, 0, 'left'], [0, -1, 'up']];
     for (const radius of [1, 2]) {
       let best: { c: number; r: number; dir: CharDir; d: number } | null = null;
@@ -372,6 +407,7 @@ export class StoryNpcActor {
         for (let dc = -radius; dc <= radius; dc++) {
           const c = this.anchorC + dc, r = this.anchorR + dr;
           if (!this.host.isWalkable(c, r)) continue;
+          if (needReach && !this.walker.canReach(c, r)) continue;
           for (const [nc, nr, dir] of nb) {
             if (this.host.terrainAt(c + nc, r + nr) !== 'water') continue;
             // 그 방향으로 2칸 이상 물이 이어져야 찌를 던질 자리가 된다
