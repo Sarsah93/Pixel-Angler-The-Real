@@ -95,10 +95,10 @@ export class ProcessPanel extends DraggablePanel {
 
   private btn(x: number, y: number, w: number, h: number, label: string, on: boolean, run: () => void, tone: 'go' | 'plain' | 'warn' = 'plain'): void {
     const sc = this.scene;
-    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x1f3a5a;
-    const line = !on ? 0x3a4a5a : tone === 'go' ? 0x4af2a1 : tone === 'warn' ? 0xff9a7a : 0x5cb0ff;
+    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x343a45;
+    const line = !on ? 0x3a4a5a : tone === 'go' ? 0xe5a93b : tone === 'warn' ? 0xff9a7a : 0x8a93a3;
     const r = sc.add.rectangle(x, y, w, h, fill, 1).setOrigin(0, 0).setStrokeStyle(1, line, 1);
-    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#eef8ff' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#F0ECE1' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     clampTextWidth(tx, w - 8);
     if (on) {
       r.setInteractive({ useHandCursor: true });
@@ -112,7 +112,7 @@ export class ProcessPanel extends DraggablePanel {
     this.content.removeAll(true);
     this.lastKey = this.stateKey();
     const top = this.contentTop + 4;
-    const txt = (x: number, y: number, s: string, size = 12, color = '#e8f4fd', bold = false, wrap?: number): Phaser.GameObjects.Text => {
+    const txt = (x: number, y: number, s: string, size = 12, color = '#F0ECE1', bold = false, wrap?: number): Phaser.GameObjects.Text => {
       const o = sc.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal', ...(wrap ? { wordWrap: { width: wrap } } : {}), lineSpacing: 2 });
       this.content.add(o);
       return o;
@@ -120,17 +120,17 @@ export class ProcessPanel extends DraggablePanel {
 
     // ── 왼쪽: 이 지역의 가공 ──
     let y = top;
-    if (this.recipes.length === 0) txt(22, y, '이 고장에서 맡길 가공이 없다', 12, '#8fa8c0');
+    if (this.recipes.length === 0) txt(22, y, '이 고장에서 맡길 가공이 없다', 12, '#9DA4B2');
     for (const r of this.recipes) {
       const have = processStock(r);
       const isSel = r.id === this.sel;
-      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 2, isSel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0x5cd0ff : 0x2a3a4a, 1);
+      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => { this.sel = r.id; this.status = ''; this.fitBatches(); this.render(); restoreHandCursor(sc); });
       this.content.add(bg);
-      const name = txt(22, y + 3, r.nameKo, 12, '#e8f4fd', true);
+      const name = txt(22, y + 3, r.nameKo, 12, '#F0ECE1', true);
       clampTextWidth(name, LIST_W - 16);
-      const sub = txt(22, y + 20, `가방 ${r.input.nameKo} ${have}개`, 10, have > 0 ? '#9fd5ff' : '#6a7a8a');
+      const sub = txt(22, y + 20, `가방 ${r.input.nameKo} ${have}개`, 10, have > 0 ? '#F6D58A' : '#6B7589');
       clampTextWidth(sub, LIST_W - 16);
       y += ROW_H;
     }
@@ -146,13 +146,13 @@ export class ProcessPanel extends DraggablePanel {
       const title = txt(RIGHT_X, ry, r.stationKo, 13, '#ffe28a', true);
       clampTextWidth(title, RIGHT_W);
       ry += 20;
-      const how = txt(RIGHT_X, ry, r.howKo, 11, '#b8ccdc', false, RIGHT_W);
+      const how = txt(RIGHT_X, ry, r.howKo, 11, '#DCD8CE', false, RIGHT_W);
       ry += how.height + 8;
       // 묶음 수
       this.rectAmount.setTo(RIGHT_X, ry, RIGHT_W, 30);
-      txt(RIGHT_X, ry + 6, `묶음 수 (한 묶음 = ${r.input.nameKo} ${r.input.qty}개)`, 11, '#9fd5ff');
+      txt(RIGHT_X, ry + 6, `묶음 수 (한 묶음 = ${r.input.nameKo} ${r.input.qty}개)`, 11, '#F6D58A');
       this.btn(RIGHT_X + RIGHT_W - 112, ry, 30, 26, '−', this.batches > 1, () => { this.batches = Math.max(1, this.batches - 1); });
-      const cnt = txt(RIGHT_X + RIGHT_W - 78, ry + 5, `${this.batches}`, 13, '#eef8ff', true);
+      const cnt = txt(RIGHT_X + RIGHT_W - 78, ry + 5, `${this.batches}`, 13, '#F0ECE1', true);
       cnt.setOrigin(0.5, 0).setX(RIGHT_X + RIGHT_W - 60);
       this.btn(RIGHT_X + RIGHT_W - 42, ry, 30, 26, '+', this.batches < max, () => { this.batches = Math.min(max, this.batches + 1); });
       ry += 34;
@@ -164,7 +164,7 @@ export class ProcessPanel extends DraggablePanel {
         `공임  ${q.feeWon.toLocaleString()}원 (가진 돈 ${GameState.player.inventory.coins.toLocaleString()}원)`,
         `찾는 때  ${q.waitMin}분 뒤`,
       ];
-      for (const l of lines) { const o = txt(RIGHT_X, ry, l, 11, '#e8f4fd'); clampTextWidth(o, RIGHT_W); ry += 16; }
+      for (const l of lines) { const o = txt(RIGHT_X, ry, l, 11, '#F0ECE1'); clampTextWidth(o, RIGHT_W); ry += 16; }
       ry += 4;
       const can = max >= 1 && GameState.player.inventory.coins >= q.feeWon;
       this.rectGo.setTo(RIGHT_X, ry, RIGHT_W, 28);
@@ -182,9 +182,9 @@ export class ProcessPanel extends DraggablePanel {
     txt(14, pendY, '맡긴 것', 12, '#ffe28a', true);
     const mine = ProcessQueue.pending.filter((o) => o.shopName === this.shopName || o.regionId === this.regionId);
     let py = pendY + 18;
-    if (mine.length === 0) txt(22, py + 4, '아직 맡긴 것이 없다', 11, '#6a7a8a');
+    if (mine.length === 0) txt(22, py + 4, '아직 맡긴 것이 없다', 11, '#6B7589');
     for (const o of mine.slice(0, PENDING_ROWS)) { this.pendingRow(o, py, now); py += 28; }
-    if (mine.length > PENDING_ROWS) txt(22, py + 2, `… ${mine.length - PENDING_ROWS}건 더`, 10, '#8fa8c0');
+    if (mine.length > PENDING_ROWS) txt(22, py + 2, `… ${mine.length - PENDING_ROWS}건 더`, 10, '#9DA4B2');
     this.rectPending.setTo(14, pendY, PANEL_W - 28, Math.max(30, 18 + 28 * Math.min(PENDING_ROWS, Math.max(1, mine.length))));
 
     // ── 상태 줄 ──
@@ -200,10 +200,10 @@ export class ProcessPanel extends DraggablePanel {
     const sc = this.scene;
     const r = processRecipe(o.recipeId);
     const ready = o.readyAtMs <= now;
-    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x4af2a1 : 0x2a3a4a, 1);
+    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x52b788 : 0x323742, 1);
     this.content.add(bg);
     const outName = processedItemTemplate(o.output.itemId)?.name ?? o.output.itemId;
-    const name = sc.add.text(22, y + 5, `${r?.nameKo ?? ''} — ${outName} ${o.output.qty}개`, { fontFamily: FONT, fontSize: '12px', color: '#e8f4fd' });
+    const name = sc.add.text(22, y + 5, `${r?.nameKo ?? ''} — ${outName} ${o.output.qty}개`, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' });
     clampTextWidth(name, PANEL_W - 28 - 230);
     this.content.add(name);
     const left = Math.max(1, Math.ceil((o.readyAtMs - now) / 60_000));

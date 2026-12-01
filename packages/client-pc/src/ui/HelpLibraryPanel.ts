@@ -100,17 +100,17 @@ export class HelpLibraryPanel extends DraggablePanel {
   // ── 정적 프레임 (트리/본문 구분선 · 브레드크럼 · 스크롤바 그래픽) ──
   private buildStatic(): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0a1b2d, 0.6);
-    g.fillRoundedRect(8, this.contentTop - 4, TREE_W - 12, PANEL_H - this.contentTop - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1);
-    g.strokeRoundedRect(8, this.contentTop - 4, TREE_W - 12, PANEL_H - this.contentTop - 8, 6);
-    g.fillStyle(0x0c1e30, 0.55);
-    g.fillRoundedRect(CONTENT_X - 6, this.contentTop - 4, CONTENT_W + 12, PANEL_H - this.contentTop - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1);
-    g.strokeRoundedRect(CONTENT_X - 6, this.contentTop - 4, CONTENT_W + 12, PANEL_H - this.contentTop - 8, 6);
+    g.fillStyle(0x181a1f, 0.6);
+    g.fillRect(8, this.contentTop - 4, TREE_W - 12, PANEL_H - this.contentTop - 8);
+    g.lineStyle(1, 0x333843, 1);
+    g.strokeRect(8, this.contentTop - 4, TREE_W - 12, PANEL_H - this.contentTop - 8);
+    g.fillStyle(0x1a1d22, 0.55);
+    g.fillRect(CONTENT_X - 6, this.contentTop - 4, CONTENT_W + 12, PANEL_H - this.contentTop - 8);
+    g.lineStyle(1, 0x333843, 1);
+    g.strokeRect(CONTENT_X - 6, this.contentTop - 4, CONTENT_W + 12, PANEL_H - this.contentTop - 8);
     this.add(g);
     this.crumb = this.scene.add.text(CONTENT_X + 6, this.contentTop + 4, '', {
-      fontFamily: BODY_FONT, fontSize: '11px', color: '#7fb8d8',
+      fontFamily: BODY_FONT, fontSize: '11px', color: '#F6D58A',
     });
     this.add(this.crumb);
     this.treeBarG = this.scene.add.graphics();
@@ -163,8 +163,8 @@ export class HelpLibraryPanel extends DraggablePanel {
         : row.kind === 'sec' ? this.expanded.has(`${row.cat.id}/${row.sec.id}`) : false;
       if (sel) {
         const bg = this.scene.add.graphics();
-        bg.fillStyle(0xffce54, 0.18); bg.fillRoundedRect(12, ry, rowW, ROW_H - 2, 4);
-        bg.lineStyle(1, 0xffce54, 0.6); bg.strokeRoundedRect(12, ry, rowW, ROW_H - 2, 4);
+        bg.fillStyle(0xffce54, 0.18); bg.fillRect(12, ry, rowW, ROW_H - 2);
+        bg.lineStyle(1, 0xffce54, 0.6); bg.strokeRect(12, ry, rowW, ROW_H - 2);
         c.add(bg);
       }
       const glyph = row.kind === 'topic' ? '·' : open ? '▾' : '▸';
@@ -173,7 +173,7 @@ export class HelpLibraryPanel extends DraggablePanel {
       const t = this.scene.add.text(indent, ry + ROW_H / 2, `${glyph} ${label}${planned ? '  (준비 중)' : ''}`, {
         fontFamily: BODY_FONT,
         fontSize: row.kind === 'cat' ? '13px' : row.kind === 'sec' ? '12px' : '12px',
-        color: sel ? '#ffe9b0' : row.kind === 'cat' ? '#e8f4fd' : row.kind === 'sec' ? '#bcd6e8' : planned ? '#7a8a96' : '#9fc0d4',
+        color: sel ? '#ffe9b0' : row.kind === 'cat' ? '#F0ECE1' : row.kind === 'sec' ? '#DCD8CE' : planned ? '#7a8a96' : '#B1B7C2',
         fontStyle: row.kind === 'cat' ? 'bold' : 'normal',
       }).setOrigin(0, 0.5);
       if (t.width > rowW - (indent - 12)) t.setScale((rowW - (indent - 12)) / t.width);
@@ -181,7 +181,7 @@ export class HelpLibraryPanel extends DraggablePanel {
       const hit = this.scene.add.rectangle(12 + rowW / 2, ry + ROW_H / 2 - 1, rowW, ROW_H - 2, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => { if (!sel) t.setColor('#ffffff'); });
-      hit.on('pointerout', () => { if (!sel) t.setColor(row.kind === 'cat' ? '#e8f4fd' : row.kind === 'sec' ? '#bcd6e8' : planned ? '#7a8a96' : '#9fc0d4'); });
+      hit.on('pointerout', () => { if (!sel) t.setColor(row.kind === 'cat' ? '#F0ECE1' : row.kind === 'sec' ? '#DCD8CE' : planned ? '#7a8a96' : '#B1B7C2'); });
       hit.on('pointerdown', () => {
         if (row.kind === 'cat') {
           if (this.expanded.has(row.cat.id)) this.expanded.delete(row.cat.id); else this.expanded.add(row.cat.id);
@@ -201,10 +201,10 @@ export class HelpLibraryPanel extends DraggablePanel {
     this.treeBarG.clear();
     if (maxScroll > 0) {
       const trackX = TREE_W - 12, trackY = y0, trackH = vis * ROW_H;
-      this.treeBarG.fillStyle(0x000000, 0.28); this.treeBarG.fillRoundedRect(trackX, trackY, 5, trackH, 2);
+      this.treeBarG.fillStyle(0x000000, 0.28); this.treeBarG.fillRect(trackX, trackY, 5, trackH);
       const thumbH = Math.max(22, trackH * vis / rows.length);
       const thumbY = trackY + (trackH - thumbH) * (this.treeScroll / maxScroll);
-      this.treeBarG.fillStyle(0x7fb8d8, 0.6); this.treeBarG.fillRoundedRect(trackX, thumbY, 5, thumbH, 2);
+      this.treeBarG.fillStyle(0x8a93a3, 0.6); this.treeBarG.fillRect(trackX, thumbY, 5, thumbH);
     }
     applyScreenFixed(this);
   }
@@ -228,10 +228,10 @@ export class HelpLibraryPanel extends DraggablePanel {
     const max = Math.max(0, this.contentH - viewH);
     if (max <= 0) return;
     const trackX = PANEL_W - 14, trackY = this.contentTop + 24;
-    g.fillStyle(0x000000, 0.28); g.fillRoundedRect(trackX, trackY, 5, viewH, 2);
+    g.fillStyle(0x000000, 0.28); g.fillRect(trackX, trackY, 5, viewH);
     const thumbH = Math.max(22, viewH * Math.min(1, viewH / this.contentH));
     const thumbY = trackY + (viewH - thumbH) * (this.contentScroll / max);
-    g.fillStyle(0x7fb8d8, 0.6); g.fillRoundedRect(trackX, thumbY, 5, thumbH, 2);
+    g.fillStyle(0x8a93a3, 0.6); g.fillRect(trackX, thumbY, 5, thumbH);
   }
 
   private renderContent(): void {
@@ -264,25 +264,25 @@ export class HelpLibraryPanel extends DraggablePanel {
           const sc = Math.min(1, IMG_W / src.width);
           const dw = Math.round(src.width * sc), dh = Math.round(src.height * sc);
           const frame = this.scene.add.graphics();
-          frame.fillStyle(0x0c1e30, 1); frame.fillRoundedRect(4, y - 2, dw + 4, dh + 4, 4);
-          frame.lineStyle(1.2, 0x1c3d5a, 1); frame.strokeRoundedRect(4, y - 2, dw + 4, dh + 4, 4);
+          frame.fillStyle(0x1a1d22, 1); frame.fillRect(4, y - 2, dw + 4, dh + 4);
+          frame.lineStyle(1.2, 0x333843, 1); frame.strokeRect(4, y - 2, dw + 4, dh + 4);
           const img = this.scene.add.image(6, y, key).setOrigin(0, 0).setDisplaySize(dw, dh);
           inner.add([frame, img]);
           y += dh + 6;
         } else {
           const ph = 120;
           const frame = this.scene.add.graphics();
-          frame.fillStyle(0x0c1e30, 0.8); frame.fillRoundedRect(6, y, IMG_W, ph, 4);
-          frame.lineStyle(1, 0x2a4a63, 1); frame.strokeRoundedRect(6, y, IMG_W, ph, 4);
+          frame.fillStyle(0x1a1d22, 0.8); frame.fillRect(6, y, IMG_W, ph);
+          frame.lineStyle(1, 0x3d4350, 1); frame.strokeRect(6, y, IMG_W, ph);
           const t = this.scene.add.text(6 + IMG_W / 2, y + ph / 2, '캡처 이미지 준비 중', {
-            fontFamily: BODY_FONT, fontSize: '12px', color: '#546a7c',
+            fontFamily: BODY_FONT, fontSize: '12px', color: '#5C6474',
           }).setOrigin(0.5);
           inner.add([frame, t]);
           y += ph + 6;
         }
         if (pg.imageCaption) {
           const cap = this.scene.add.text(6, y, pg.imageCaption, {
-            fontFamily: BODY_FONT, fontSize: '11px', color: '#9fc0d4', wordWrap: { width: CONTENT_W - 30 },
+            fontFamily: BODY_FONT, fontSize: '11px', color: '#B1B7C2', wordWrap: { width: CONTENT_W - 30 },
           });
           inner.add(cap);
           y += cap.height + 10;
@@ -290,7 +290,7 @@ export class HelpLibraryPanel extends DraggablePanel {
       }
       for (const para of pg.body) {
         const t = this.scene.add.text(6, y, para, {
-          fontFamily: BODY_FONT, fontSize: '13px', color: '#e8f4fd', lineSpacing: 5, wordWrap: { width: CONTENT_W - 30 },
+          fontFamily: BODY_FONT, fontSize: '13px', color: '#F0ECE1', lineSpacing: 5, wordWrap: { width: CONTENT_W - 30 },
         });
         inner.add(t);
         y += t.height + 10;
@@ -302,7 +302,7 @@ export class HelpLibraryPanel extends DraggablePanel {
             backgroundColor: '#ffce54', padding: { x: 6, y: 2 },
           });
           const desc = this.scene.add.text(160, y + 1, k.desc, {
-            fontFamily: BODY_FONT, fontSize: '12px', color: '#d0e8f5', wordWrap: { width: CONTENT_W - 190 },
+            fontFamily: BODY_FONT, fontSize: '12px', color: '#F0ECE1', wordWrap: { width: CONTENT_W - 190 },
           });
           if (chip.width > 146) chip.setScale(146 / chip.width);
           inner.add([chip, desc]);
@@ -323,7 +323,7 @@ export class HelpLibraryPanel extends DraggablePanel {
       }
       if (idx < pages.length - 1) {
         const line = this.scene.add.graphics();
-        line.lineStyle(1, 0x1c3d5a, 1); line.lineBetween(6, y + 4, CONTENT_W - 30, y + 4);
+        line.lineStyle(1, 0x333843, 1); line.lineBetween(6, y + 4, CONTENT_W - 30, y + 4);
         inner.add(line);
         y += 16;
       }

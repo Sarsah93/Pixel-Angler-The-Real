@@ -49,13 +49,13 @@ export function openContextMenu(
   menu.add(catcher);
 
   const bg = scene.add.graphics().setScrollFactor(0);
-  bg.fillStyle(0x081422, 0.98); bg.fillRoundedRect(mx, my, menuW, menuH, 5);
-  bg.lineStyle(1.5, 0xc8a060, 0.95); bg.strokeRoundedRect(mx, my, menuW, menuH, 5);
+  bg.fillStyle(0x121418, 0.98); bg.fillRect(mx, my, menuW, menuH);
+  bg.lineStyle(1.5, 0xc8a060, 0.95); bg.strokeRect(mx, my, menuW, menuH);
   menu.add(bg);
 
   actions.forEach((a, i) => {
     const ry = my + 5 + i * rowH;
-    const base = a.disabled ? '#5a6b78' : (a.color ?? '#d0e8f5');
+    const base = a.disabled ? '#5C6576' : (a.color ?? '#F0ECE1');
     const hover = a.disabled ? base : (a.hoverColor ?? '#ffe28a');
     const rowBg = scene.add.graphics().setScrollFactor(0);
     const label = scene.add.text(mx + menuW / 2, ry + rowH / 2, a.label, {
@@ -66,7 +66,7 @@ export function openContextMenu(
       .setInteractive({ useHandCursor: !a.disabled }).setScrollFactor(0);
     hit.on('pointerover', () => {
       if (a.disabled) return;
-      rowBg.clear(); rowBg.fillStyle(0xc8a060, 0.25); rowBg.fillRoundedRect(mx + 5, ry, menuW - 10, rowH - 2, 3);
+      rowBg.clear(); rowBg.fillStyle(0xc8a060, 0.25); rowBg.fillRect(mx + 5, ry, menuW - 10, rowH - 2);
       label.setColor(hover);
     });
     hit.on('pointerout', () => { rowBg.clear(); label.setColor(base); });

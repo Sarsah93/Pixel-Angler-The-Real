@@ -7,6 +7,7 @@
  */
 
 import Phaser from 'phaser';
+import { paintPixelClose } from '../ui/HudPanelStyle.js';
 import { GameState } from '../store/GameState.js';
 import {
   FISH_DATABASE, getSpotById, SHORE_CREATURE_DATABASE,
@@ -84,7 +85,7 @@ function codexFishTexture(speciesId: string): string | undefined {
  * 300차 — 미발견 실루엣 한 벌(어종 도감 기준 · 사용자 지시 「어종도감처럼 다른 카테고리들도 전부 실루엣 형태로 통일」):
  * 그림의 알파만 남겨 한 색으로 채운다. 어종 · 갯것 · 아이템 · 요리 · 특산이 같은 색 · 같은 흐림이다.
  */
-const SIL_COLOR = 0x152538;
+const SIL_COLOR = 0x21252c;
 const SIL_ALPHA = 0.9;
 
 export class AnglerLogScene extends Phaser.Scene {
@@ -127,13 +128,13 @@ export class AnglerLogScene extends Phaser.Scene {
     if (DiscoveryStore.countByKind('fish') + DiscoveryStore.countByKind('creature') >= 40) StoryStore.emitActionOrigin('codex-40');
 
     // 전체 다크 배경
-    this.add.rectangle(0, 0, width, height, 0x050b14).setOrigin(0, 0);
+    this.add.rectangle(0, 0, width, height, 0x0b0c0e).setOrigin(0, 0);
 
     // 타이틀
     this.add.text(40, 30, '도감 & 조과첩 (Angler\'s Log)', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '24px',
-      color: '#4af2a1',
+      color: '#F6D58A',
       fontStyle: 'bold',
     });
 
@@ -148,12 +149,12 @@ export class AnglerLogScene extends Phaser.Scene {
       new Phaser.Geom.Rectangle(-14, -14, 28, 28), Phaser.Geom.Rectangle.Contains,
     );
     const closeBg = this.add.graphics();
-    closeBg.lineStyle(2, 0x4a6a8a, 0.8); closeBg.strokeCircle(0, 0, 12);
-    const closeTxt = this.add.text(0, 0, '✕', { fontFamily: 'monospace', fontSize: '14px', color: '#8faabf' }).setOrigin(0.5);
-    closeBtn.add([closeBg, closeTxt]);
+    const paintClose = (hot: boolean): void => { closeBg.clear(); paintPixelClose(closeBg, -1, 0, hot ? 0xff8a78 : 0x9ea5b4); };   // 336차 — 픽셀 X
+    paintClose(false);
+    closeBtn.add(closeBg);
     closeBtn.on('pointerdown', () => this.onBack());
-    closeBtn.on('pointerover', () => closeTxt.setColor('#ff6b6b'));
-    closeBtn.on('pointerout', () => closeTxt.setColor('#8faabf'));
+    closeBtn.on('pointerover', () => paintClose(true));
+    closeBtn.on('pointerout', () => paintClose(false));
 
     // ─────────────────────────────────────────────
     // [UI] 탭 버튼 영역 (배열 기반 4탭)
@@ -166,11 +167,11 @@ export class AnglerLogScene extends Phaser.Scene {
         new Phaser.Geom.Rectangle(-tab.w / 2, -16, tab.w, 32),
         Phaser.Geom.Rectangle.Contains
       );
-      const bg = this.add.rectangle(0, 0, tab.w, 32, 0x0e1c2d).setStrokeStyle(1.5, 0x2a5a8a);
+      const bg = this.add.rectangle(0, 0, tab.w, 32, 0x191c22).setStrokeStyle(1.5, 0x4d5667);
       const txt = this.add.text(0, 0, tab.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '14px',
-        color: '#e8f4fd',
+        color: '#F0ECE1',
         fontStyle: 'bold',
       }).setOrigin(0.5);
       btn.add([bg, txt]);
@@ -276,7 +277,9 @@ export class AnglerLogScene extends Phaser.Scene {
 
     // 활성 탭 버튼 시각적 효과 설정
     for (const [key, bg] of Object.entries(this.tabBtnBgs)) {
-      bg?.setFillStyle(key === tab ? 0x2a5a8a : 0x0e1c2d);
+      // 336차 — 고른 탭 = 황동 테 + 한 단 밝은 바탕
+      bg?.setFillStyle(key === tab ? 0x303746 : 0x191c22);
+      bg?.setStrokeStyle(1.5, key === tab ? 0xe5a93b : 0x4d5667);
     }
 
     this.renderCurrentTab();
@@ -404,8 +407,8 @@ export class AnglerLogScene extends Phaser.Scene {
     const S = 30;                                   // 판 한 변
     const bx = right - S, by = bottom - S;
     const g = this.add.graphics();
-    g.fillStyle(0x24301f, 0.95); g.fillRoundedRect(bx, by, S, S, 3);   // 흙빛 바탕 — 필드 땅 위에 선 모습
-    g.lineStyle(1, 0x5a7a48, 0.9); g.strokeRoundedRect(bx, by, S, S, 3);
+    g.fillStyle(0x24301f, 0.95); g.fillRect(bx, by, S, S);   // 흙빛 바탕 — 필드 땅 위에 선 모습
+    g.lineStyle(1, 0x5a7a48, 0.9); g.strokeRect(bx, by, S, S);
     const img = this.add.image(bx + S / 2, by + S / 2, dot).setOrigin(0.5);
     const raw = Math.max(1, img.width, img.height);
     img.setScale(Math.max(1, Math.floor((S - 6) / raw)));   // 도트는 정수 배율(§8)
@@ -460,7 +463,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const found = FISH_DATABASE.filter((f) => DiscoveryStore.isDiscovered('fish', f.id)).length;
     const summary = this.add.text(width - 40, startY - 26,
       `${found} / ${FISH_DATABASE.length}`, {   // 300차 — 수만(「발견 … 종」 같은 설명 말 없이)
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9CA3B2',
       }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
@@ -473,10 +476,10 @@ export class AnglerLogScene extends Phaser.Scene {
 
       // 카드 배경
       const card = this.add.graphics();
-      card.fillStyle(0x0e1c2d);
-      card.fillRoundedRect(x, y, itemW, itemH, 4);
-      card.lineStyle(1.5, 0x2a5a8a, 0.8);
-      card.strokeRoundedRect(x, y, itemW, itemH, 4);
+      card.fillStyle(0x191c22);
+      card.fillRect(x, y, itemW, itemH);
+      card.lineStyle(1.5, 0x4d5667, 0.8);
+      card.strokeRect(x, y, itemW, itemH);
       this.tabContainer?.add(card);
 
       const caughtCount = records.filter(r => r.fishSpeciesId === fish.id).length;
@@ -488,13 +491,13 @@ export class AnglerLogScene extends Phaser.Scene {
         const nameText = clampTextWidth(this.add.text(x + 15, y + 12, fish.nameKo, {
           fontFamily: '"Noto Sans KR", sans-serif',
           fontSize: '15px',
-          color: '#4af2a1',
+          color: '#7FD6A8',
           fontStyle: 'bold'
         }), itemW - 27);
         const sciText = clampTextWidth(this.add.text(x + 15, y + 32, fish.scientificName, {
           fontFamily: 'monospace',
           fontSize: '9px',
-          color: '#5a8fab',
+          color: '#747E91',
           fontStyle: 'italic'
         }), itemW - 27);
         this.tabContainer?.add([nameText, sciText]);
@@ -524,15 +527,15 @@ export class AnglerLogScene extends Phaser.Scene {
         const discLine = this.discoveryLine('fish', fish.id);
         const rows: [string, string][] = caughtCount > 0
           ? [
-              [`최대어 ${bestRecord} cm`, '#e8f4fd'],
-              [`누적 ${caughtCount} 수`, '#e8f4fd'],
-              [season, '#8faabf'],
+              [`최대어 ${bestRecord} cm`, '#F0ECE1'],
+              [`누적 ${caughtCount} 수`, '#F0ECE1'],
+              [season, '#9CA3B2'],
               [`kg당 ${fish.sashimiValuePerKg.toLocaleString()}원`, '#c8a060'],
             ]
           : [
               [discLine ?? '발견', '#8fd4b8'],
-              ['낚시 기록 없음', '#607b8e'],
-              [season, '#8faabf'],
+              ['낚시 기록 없음', '#697285'],
+              [season, '#9CA3B2'],
               [`kg당 ${fish.sashimiValuePerKg.toLocaleString()}원`, '#c8a060'],
             ];
         // 205차 — 잘 무는 물때에 잡아 본 어종만 「물때」 줄이 생긴다(미리 보여 주지 않는다 — R2).
@@ -540,7 +543,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const tideLabel = TideLoreStore.favoredLabel(fish.id);
         if (tideLabel) {
           const tt = clampTextWidth(this.add.text(x + 15, y + 126, `물때 · ${tideLabel}`, {
-            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#7fc8ff',
+            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F6D58A',
           }), itemW - 27);
           this.tabContainer?.add(tt);
         }
@@ -557,7 +560,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const secretText = this.add.text(x + itemW / 2, y + 96, '???', {
           fontFamily: '"Press Start 2P", monospace',
           fontSize: '14px',
-          color: '#2a5a8a'
+          color: '#4F5665'
         }).setOrigin(0.5);
         // 서식 힌트 — 수심대·수층 (이름은 숨긴 채 조우 조건만)
         const LAYER_LABEL = { surface: '표층', mid: '중층', bottom: '바닥층' } as const;
@@ -565,7 +568,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const descText = clampTextWidth(this.add.text(x + itemW / 2, y + 120, hint, {
           fontFamily: '"Noto Sans KR", sans-serif',
           fontSize: '10px',
-          color: '#3a5a78'
+          color: '#4E5564'
         }).setOrigin(0.5), itemW - 24);
 
         this.tabContainer?.add([secretText, descText]);
@@ -585,9 +588,9 @@ export class AnglerLogScene extends Phaser.Scene {
       const legal = resolveLegal(cr, GameState.currentRegionId);
       const closed = legal.closedSeasons.length > 0 ? `금어기 ${formatSeasons(legal.closedSeasons)}` : '금어기 없음';
       return [
-        [CREATURE_CAT_LABEL[cr.category] ?? cr.category, '#8faabf'],
+        [CREATURE_CAT_LABEL[cr.category] ?? cr.category, '#9CA3B2'],
         [`kg당 ${cr.marketValuePerKg.toLocaleString()}원`, '#c8a060'],
-        [closed, legal.closedSeasons.length > 0 ? '#d47a6a' : '#607b8e'],
+        [closed, legal.closedSeasons.length > 0 ? '#d47a6a' : '#697285'],
       ];
     });
   }
@@ -598,7 +601,7 @@ export class AnglerLogScene extends Phaser.Scene {
       const absent = new Set(cr.absentMonths ?? []);
       const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((m) => !absent.has(m));
       return [
-        [WILD_GREEN_HOW_KO[forageBehaviorOf(cr)] ?? '산나물', '#8faabf'],
+        [WILD_GREEN_HOW_KO[forageBehaviorOf(cr)] ?? '산나물', '#9CA3B2'],
         [`kg당 ${cr.marketValuePerKg.toLocaleString()}원`, '#c8a060'],
         [`나는 달 ${monthRangeKo(months)}`, '#7fae7a'],
       ];
@@ -622,7 +625,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const found = all.filter((c) => DiscoveryStore.isDiscovered('creature', c.id)).length;
     const summary = this.add.text(width - 40, startY - 26,
       `${found} / ${all.length}`, {   // 300차 — 수만
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9CA3B2',
       }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
@@ -634,18 +637,18 @@ export class AnglerLogScene extends Phaser.Scene {
       const y = startY + row * (itemH + GAP);
 
       const card = this.add.graphics();
-      card.fillStyle(0x0e1c2d);
-      card.fillRoundedRect(x, y, itemW, itemH, 4);
-      card.lineStyle(1.5, 0x2a5a8a, 0.8);
-      card.strokeRoundedRect(x, y, itemW, itemH, 4);
+      card.fillStyle(0x191c22);
+      card.fillRect(x, y, itemW, itemH);
+      card.lineStyle(1.5, 0x4d5667, 0.8);
+      card.strokeRect(x, y, itemW, itemH);
       this.tabContainer?.add(card);
 
       if (DiscoveryStore.isDiscovered('creature', cr.id)) {
         const nameText = clampTextWidth(this.add.text(x + 15, y + 12, cr.nameKo, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#4af2a1', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#7FD6A8', fontStyle: 'bold',
         }), itemW - 27);
         const sciText = clampTextWidth(this.add.text(x + 15, y + 32, cr.scientificName, {
-          fontFamily: 'monospace', fontSize: '9px', color: '#5a8fab', fontStyle: 'italic',
+          fontFamily: 'monospace', fontSize: '9px', color: '#747E91', fontStyle: 'italic',
         }), itemW - 27);
         // 생물 그림 — 실사 도트(아이템 아이콘)가 있으면 그것, 없으면 필드 스팟 도트 (188차 — 이모지 대체)
         const pic = this.creaturePic(cr, x + 44, y + 84, 64);
@@ -671,12 +674,12 @@ export class AnglerLogScene extends Phaser.Scene {
         const sil = this.addSilhouette(this.creaturePicKey(cr), x + itemW / 2, y + 52, 120, 60);
         if (sil) this.tabContainer?.add(sil);
         const secretText = this.add.text(x + itemW / 2, y + 96, '???', {
-          fontFamily: '"Press Start 2P", monospace', fontSize: '14px', color: '#2a5a8a',
+          fontFamily: '"Press Start 2P", monospace', fontSize: '14px', color: '#4F5665',
         }).setOrigin(0.5);
         const timeHint = cr.discoveryTime === 'night' ? '야간' : cr.discoveryTime === 'day' ? '주간' : '주야';
         const place = isWildGreen(cr) ? '산자락' : cr.trapOnly ? '통발' : '물가';   // 300차 — 방법 · 면허 글 대신 때 · 자리
         const hint = clampTextWidth(this.add.text(x + itemW / 2, y + 120, `${timeHint} · ${place}`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#3a5a78',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
         }).setOrigin(0.5), itemW - 24);
         this.tabContainer?.add([secretText, hint]);
       }
@@ -708,7 +711,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const found = all.filter((d) => DiscoveryStore.isDiscovered('specialty', d.id)).length;
     const summary = this.add.text(width - 40, startY - 26,
       `${found} / ${all.length}`, {   // 300차 — 수만
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9CA3B2',
       }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
@@ -721,10 +724,10 @@ export class AnglerLogScene extends Phaser.Scene {
       const regionShort = d.regionIds.map((r) => getRegionById(r)?.shortNameKo ?? r).join(' · ');
 
       const card = this.add.graphics();
-      card.fillStyle(0x0e1c2d);
-      card.fillRoundedRect(x, y, itemW, itemH, 4);
-      card.lineStyle(1.5, 0x2a5a8a, 0.8);
-      card.strokeRoundedRect(x, y, itemW, itemH, 4);
+      card.fillStyle(0x191c22);
+      card.fillRect(x, y, itemW, itemH);
+      card.lineStyle(1.5, 0x4d5667, 0.8);
+      card.strokeRect(x, y, itemW, itemH);
       this.tabContainer?.add(card);
 
       if (DiscoveryStore.isDiscovered('specialty', d.id)) {
@@ -744,14 +747,14 @@ export class AnglerLogScene extends Phaser.Scene {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#ffd93b', fontStyle: 'bold',
         }), textW);
         const sub = clampTextWidth(this.add.text(x + 15, y + 32, `${regionShort} · ${KIND_KO[d.kind]}${d.gi ? ' · 지리적 표시' : ''}`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#5a8fab',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#747E91',
         }), textW);
         const months = d.months && d.months.length ? `제철 ${d.months.join('·')}월` : '제철 연중';
         const discLine = this.discoveryLine('specialty', d.id);
         const fest = festivalsOfSpecialty(d.id)[0];   // 298차 — 축제 달력의 축제가 있으면 그 기간, 없으면 표의 축제 글
         const festLine = fest ? `${fest.nameKo} ${festivalPeriodLabel(fest)}` : d.festivalKo ?? '';
         const rows: [string, string][] = [
-          [months, '#8faabf'],
+          [months, '#9CA3B2'],
           [`값 ×${d.priceMult}${festLine ? ` · ${festLine}` : ''}`, '#c8a060'],
           [discLine ?? '얻어 봄', '#8fd4b8'],
         ];
@@ -762,7 +765,7 @@ export class AnglerLogScene extends Phaser.Scene {
           this.tabContainer?.add(t);
         });
         const note = this.add.text(x + 15, y + 106, d.noteKo, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#a8c4d8', wordWrap: { width: itemW - 27 }, lineSpacing: 1,
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#B8BDC8', wordWrap: { width: itemW - 27 }, lineSpacing: 1,
         });
         // 두 줄까지만(카드 아래 테를 넘지 않게)
         while (note.getWrappedText().length > 2 && note.text.length > 4) note.setText(note.text.slice(0, -4).trimEnd() + '…');
@@ -772,10 +775,10 @@ export class AnglerLogScene extends Phaser.Scene {
         const sil = this.addSilhouette(this.specialtyPicKey(d), x + itemW / 2, y + 52, 120, 60);
         if (sil) this.tabContainer?.add(sil);
         const secretText = this.add.text(x + itemW / 2, y + 96, '???', {
-          fontFamily: '"Press Start 2P", monospace', fontSize: '14px', color: '#2a5a8a',
+          fontFamily: '"Press Start 2P", monospace', fontSize: '14px', color: '#4F5665',
         }).setOrigin(0.5);
         const hint = clampTextWidth(this.add.text(x + itemW / 2, y + 120, `${regionShort} · ${KIND_KO[d.kind]}`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#3a5a78',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
         }).setOrigin(0.5), itemW - 24);
         this.tabContainer?.add([secretText, hint]);
       }
@@ -808,10 +811,10 @@ export class AnglerLogScene extends Phaser.Scene {
         new Phaser.Geom.Rectangle(-bw / 2, -12, bw, 24),
         Phaser.Geom.Rectangle.Contains
       );
-      const bg = this.add.rectangle(0, 0, bw, 24, selected ? 0x2a5a8a : 0x0e1c2d).setStrokeStyle(1, 0x1f3d5a);
+      const bg = this.add.rectangle(0, 0, bw, 24, selected ? 0x4d5667 : 0x191c22).setStrokeStyle(1, 0x343a45);
       const t = this.add.text(0, 0, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px',
-        color: selected ? '#4af2a1' : '#a0b8c8',
+        color: selected ? '#E5A93B' : '#ABB1BD',
       }).setOrigin(0.5);
       btn.add([bg, t]);
       btn.on('pointerdown', () => {
@@ -831,7 +834,7 @@ export class AnglerLogScene extends Phaser.Scene {
 
     const foundAll = entries.filter((e) => DiscoveryStore.isDiscovered('item', e.id)).length;
     const summary = this.add.text(width - 40, filterY, `${foundAll} / ${entries.length}`, {   // 300차 — 수만
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9CA3B2',
     }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
@@ -843,35 +846,35 @@ export class AnglerLogScene extends Phaser.Scene {
       const y = startY + row * (itemH + GAP);
 
       const card = this.add.graphics();
-      card.fillStyle(0x0e1c2d);
-      card.fillRoundedRect(x, y, itemW, itemH, 4);
-      card.lineStyle(1, 0x1f3d5a, 0.9);
-      card.strokeRoundedRect(x, y, itemW, itemH, 4);
+      card.fillStyle(0x191c22);
+      card.fillRect(x, y, itemW, itemH);
+      card.lineStyle(1, 0x343a45, 0.9);
+      card.strokeRect(x, y, itemW, itemH);
       this.tabContainer?.add(card);
 
       if (DiscoveryStore.isDiscovered('item', entry.id)) {
         // 240차 — 카드 전체가 단추: 누르면 상세(가방 [상세보기]와 같은 창)
         const hit = this.add.zone(x, y, itemW, itemH).setOrigin(0, 0).setInteractive({ useHandCursor: true });
         hit.on('pointerdown', () => this.openItemDetail(entry));
-        hit.on('pointerover', () => { card.clear(); card.fillStyle(0x16304a); card.fillRoundedRect(x, y, itemW, itemH, 4); card.lineStyle(1, 0x4af2a1, 0.9); card.strokeRoundedRect(x, y, itemW, itemH, 4); });
-        hit.on('pointerout', () => { card.clear(); card.fillStyle(0x0e1c2d); card.fillRoundedRect(x, y, itemW, itemH, 4); card.lineStyle(1, 0x1f3d5a, 0.9); card.strokeRoundedRect(x, y, itemW, itemH, 4); });
+        hit.on('pointerover', () => { card.clear(); card.fillStyle(0x292e37); card.fillRect(x, y, itemW, itemH); card.lineStyle(1, 0x52b788, 0.9); card.strokeRect(x, y, itemW, itemH); });
+        hit.on('pointerout', () => { card.clear(); card.fillStyle(0x191c22); card.fillRect(x, y, itemW, itemH); card.lineStyle(1, 0x343a45, 0.9); card.strokeRect(x, y, itemW, itemH); });
         this.tabContainer?.add(hit);
         // 아이콘 (이미지 아이콘 있으면 이미지, 없으면 이모지)
         const icon = createItemIcon(this, x + 26, y + 26, entry, 30);
         this.tabContainer?.add(icon);
 
         const nameText = clampTextWidth(this.add.text(x + 48, y + 12, entry.name, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4fd', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1', fontStyle: 'bold',
         }), itemW - 60);
         const subText = clampTextWidth(this.add.text(x + 48, y + 30, `${entry.subCategory} · ${entry.basePrice.toLocaleString()}원`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8faabf',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2',
         }), itemW - 60);
         this.tabContainer?.add([nameText, subText]);
 
         // 설명 (2줄 워드랩 — 카드 밖 금지)
         if (entry.desc) {
           const desc = this.add.text(x + 12, y + 50, entry.desc, {
-            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#a0b8c8',
+            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#ABB1BD',
             wordWrap: { width: itemW - 24 }, maxLines: 2,
           });
           this.tabContainer?.add(desc);
@@ -887,10 +890,10 @@ export class AnglerLogScene extends Phaser.Scene {
         //   (사용자 지시 — 「가방 — 플레이로 입수」 · 「직판장에서 구매」는 로직 경로를 글로 보여 준 것이다)
         const sil = this.silhouetteOf(createItemIcon(this, x + itemW / 2, y + 36, entry, 44));
         const secretText = this.add.text(x + itemW / 2, y + 70, '???', {
-          fontFamily: '"Press Start 2P", monospace', fontSize: '13px', color: '#2a5a8a',
+          fontFamily: '"Press Start 2P", monospace', fontSize: '13px', color: '#4F5665',
         }).setOrigin(0.5);
         const hint = clampTextWidth(this.add.text(x + itemW / 2, y + 94, entry.soldAt.length > 0 ? '???에서 구매' : '???로 입수', {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#3a5a78',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
         }).setOrigin(0.5), itemW - 24);
         this.tabContainer?.add([sil, secretText, hint]);
       }
@@ -898,7 +901,7 @@ export class AnglerLogScene extends Phaser.Scene {
 
     if (entries.length === 0) {
       const empty = this.add.text(width / 2, startY + 120, '이 카테고리에 등록된 품목이 없습니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#697285',
       }).setOrigin(0.5);
       this.tabContainer?.add(empty);
     }
@@ -940,7 +943,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const known = FIRE_RECIPES.filter(recipeKnown);   // 295차 — 모르는 지역 레시피는 숨긴다(R2)
     for (const r of known) { const p = this.dishProgressOf(r.id); foundAll += p.found; totalAll += p.total; }
     const summary = this.add.text(width - 40, listY - 28, `${foundAll} / ${totalAll}`, {   // 300차 — 수만
-      fontFamily: font, fontSize: '12px', color: '#8faabf',
+      fontFamily: font, fontSize: '12px', color: '#9CA3B2',
     }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
@@ -952,16 +955,16 @@ export class AnglerLogScene extends Phaser.Scene {
       const btn = this.add.container(listX + listW / 2, y + rowH / 2).setInteractive(
         new Phaser.Geom.Rectangle(-listW / 2, -rowH / 2, listW, rowH), Phaser.Geom.Rectangle.Contains,
       );
-      const bg = this.add.rectangle(0, 0, listW, rowH, sel ? 0x2a5a8a : 0x0e1c2d).setStrokeStyle(1, sel ? 0x4af2a1 : 0x1f3d5a);
+      const bg = this.add.rectangle(0, 0, listW, rowH, sel ? 0x4d5667 : 0x191c22).setStrokeStyle(1, sel ? 0xe5a93b : 0x343a45);
       const name = clampTextWidth(this.add.text(-listW / 2 + 12, -8, r.nameKo, {
-        fontFamily: font, fontSize: '13px', color: sel ? '#e8f4fd' : '#c8d8e8', fontStyle: 'bold',
+        fontFamily: font, fontSize: '13px', color: sel ? '#F0ECE1' : '#DCD8CE', fontStyle: 'bold',
       }).setOrigin(0, 0.5), listW - 90);
       const cnt = this.add.text(listW / 2 - 12, -8, `${p.found} / ${p.total}`, {
-        fontFamily: font, fontSize: '11px', color: p.found > 0 ? '#4af2a1' : '#607b8e',
+        fontFamily: font, fontSize: '11px', color: p.found > 0 ? '#7FD6A8' : '#697285',
       }).setOrigin(1, 0.5);
       const kind = dishVariantKind(r.id);
       const sub = clampTextWidth(this.add.text(-listW / 2 + 12, 10, kind ? DISH_KIND_SUB[kind] : (r.family === 'stew_clear' ? '탕 · 국' : ''), {
-        fontFamily: font, fontSize: '10px', color: '#8faabf',
+        fontFamily: font, fontSize: '10px', color: '#9CA3B2',
       }).setOrigin(0, 0.5), listW - 24);
       btn.add([bg, name, cnt, sub]);
       btn.on('pointerdown', () => { if (this.dishRecipeSel !== r.id) this.dishPage = 0; this.dishRecipeSel = r.id; this.renderCurrentTab(); });
@@ -971,13 +974,13 @@ export class AnglerLogScene extends Phaser.Scene {
     // 우: 상세
     const r = known.find((x) => x.id === this.dishRecipeSel) ?? known[0];
     const pane = this.add.graphics();
-    pane.fillStyle(0x0e1c2d); pane.fillRoundedRect(paneX, paneY, paneW, paneH, 4);
-    pane.lineStyle(1, 0x1f3d5a, 0.9); pane.strokeRoundedRect(paneX, paneY, paneW, paneH, 4);
+    pane.fillStyle(0x191c22); pane.fillRect(paneX, paneY, paneW, paneH);
+    pane.lineStyle(1, 0x343a45, 0.9); pane.strokeRect(paneX, paneY, paneW, paneH);
     this.tabContainer?.add(pane);
     const lore = RECIPE_LORE[r.id];
-    const title = this.add.text(paneX + 16, paneY + 14, r.nameKo, { fontFamily: font, fontSize: '18px', color: '#e8f4fd', fontStyle: 'bold' });
+    const title = this.add.text(paneX + 16, paneY + 14, r.nameKo, { fontFamily: font, fontSize: '18px', color: '#F0ECE1', fontStyle: 'bold' });
     const descT = this.add.text(paneX + 16, title.y + title.height + 8, lore?.shortDescriptionKo ?? r.descKo, {
-      fontFamily: font, fontSize: '12px', color: '#a0b8c8', wordWrap: { width: paneW - 32 },
+      fontFamily: font, fontSize: '12px', color: '#ABB1BD', wordWrap: { width: paneW - 32 },
     });
     this.tabContainer?.add([title, descT]);
     let cy = descT.y + descT.height + 10;
@@ -990,7 +993,7 @@ export class AnglerLogScene extends Phaser.Scene {
       cy = t.y + t.height + 4;
     }
     cy += 8;
-    const hdr = this.add.text(paneX + 16, cy, isVariantRecipe(r.id) ? '발견한 변형' : '발견 기록', { fontFamily: font, fontSize: '13px', color: '#e8f4fd', fontStyle: 'bold' });
+    const hdr = this.add.text(paneX + 16, cy, isVariantRecipe(r.id) ? '발견한 변형' : '발견 기록', { fontFamily: font, fontSize: '13px', color: '#F0ECE1', fontStyle: 'bold' });
     this.tabContainer?.add(hdr);
     cy = hdr.y + hdr.height + 6;
 
@@ -1031,8 +1034,8 @@ export class AnglerLogScene extends Phaser.Scene {
       const col = i % 2, row = Math.floor(i / 2);
       const x = paneX + 16 + col * (colW + 12), y = cy + row * (eh + 6);
       const g = this.add.graphics();
-      g.fillStyle(e.found ? 0x142a40 : 0x0a1522); g.fillRoundedRect(x, y, colW, eh, 3);
-      g.lineStyle(1, e.found ? 0x2a5a8a : 0x1a2f45, 0.9); g.strokeRoundedRect(x, y, colW, eh, 3);
+      g.fillStyle(e.found ? 0x242830 : 0x131519); g.fillRect(x, y, colW, eh);
+      g.lineStyle(1, e.found ? 0x4d5667 : 0x292d36, 0.9); g.strokeRect(x, y, colW, eh);
       this.tabContainer?.add(g);   // 303차 — 칸 바탕을 먼저 넣는다(그림 뒤에 넣으면 바탕이 그림을 덮는다 — 300차부터 행 그림이 안 보였다)
       if (dishPic) {
         const pic = e.found
@@ -1043,11 +1046,11 @@ export class AnglerLogScene extends Phaser.Scene {
       const tx = x + 10 + (dishPic ? PIC + 4 : 0);
       const nm = clampTextWidth(this.add.text(tx, y + 8, e.name, {
         fontFamily: e.found ? font : '"Press Start 2P", monospace', fontSize: e.found ? '13px' : '10px',
-        color: e.found ? '#e8f4fd' : '#2a5a8a', fontStyle: e.found ? 'bold' : 'normal',
+        color: e.found ? '#F0ECE1' : '#4F5665', fontStyle: e.found ? 'bold' : 'normal',
       }), colW - 20 - (dishPic ? PIC + 4 : 0));
       // 300차 — 「다른 어종을 사용해 보세요」(안내 말) 대신 「주재료 ???」
       const ft = clampTextWidth(this.add.text(tx, y + 25, e.found ? (e.foot ?? '만듦') : '주재료 ???', {
-        fontFamily: font, fontSize: '10px', color: e.found ? '#8fd4b8' : '#3a5a78',
+        fontFamily: font, fontSize: '10px', color: e.found ? '#8fd4b8' : '#4E5564',
       }), colW - 20 - (dishPic ? PIC + 4 : 0));
       this.tabContainer?.add([nm, ft]);
     });
@@ -1058,20 +1061,20 @@ export class AnglerLogScene extends Phaser.Scene {
     const font = '"Noto Sans KR", sans-serif';
     const mk = (x: number, label: string, enabled: boolean, onClick: () => void): void => {
       const btn = this.add.container(x, cy).setSize(26, 20);
-      const bg = this.add.rectangle(0, 0, 26, 20, 0x1f3d5a).setStrokeStyle(1, 0x2a5a8a);
-      const t = this.add.text(0, 0, label, { fontFamily: font, fontSize: '11px', color: enabled ? '#ffffff' : '#607b8e' }).setOrigin(0.5);
+      const bg = this.add.rectangle(0, 0, 26, 20, 0x343a45).setStrokeStyle(1, 0x4d5667);
+      const t = this.add.text(0, 0, label, { fontFamily: font, fontSize: '11px', color: enabled ? '#ffffff' : '#697285' }).setOrigin(0.5);
       btn.add([bg, t]);
       if (enabled) {
         btn.setInteractive({ hitArea: new Phaser.Geom.Rectangle(-13, -10, 26, 20), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: true });
         btn.on('pointerdown', onClick);
-        btn.on('pointerover', () => bg.setFillStyle(0x2a5a8a));
-        btn.on('pointerout', () => bg.setFillStyle(0x1f3d5a));
+        btn.on('pointerover', () => bg.setFillStyle(0x4d5667));
+        btn.on('pointerout', () => bg.setFillStyle(0x343a45));
       }
       this.tabContainer?.add(btn);
     };
     const nextX = right - 13;
     const label = this.add.text(nextX - 21, cy, `${this.dishPage + 1} / ${maxPage + 1}`, {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e8f4fd',
+      fontFamily: 'monospace', fontSize: '12px', color: '#F0ECE1',
     }).setOrigin(1, 0.5);
     this.tabContainer?.add(label);
     // 다시 그리면 누른 단추가 사라져 손 커서가 풀린다 — 같은 자리 단추가 아직 눌리면 되살린다
@@ -1094,7 +1097,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const filterLabel = this.add.text(40, controlY, '출조지 필터:', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '12px',
-      color: '#8faabf',
+      color: '#9CA3B2',
     });
     this.tabContainer?.add(filterLabel);
 
@@ -1117,7 +1120,7 @@ export class AnglerLogScene extends Phaser.Scene {
       const text = this.add.text(0, 0, filter.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '9px',
-        color: isSelected ? '#4af2a1' : '#a0b8c8',
+        color: isSelected ? '#E5A93B' : '#ABB1BD',
       }).setOrigin(0.5);
       // 버튼 폭 = 라벨 실측 + 패딩 (122차 — 영문 'Geoje Breakwater'·'Yangyang Naksan'이 고정 70px 테두리에 닿았다)
       const w = Math.max(70, Math.ceil(text.width) + 14);
@@ -1125,7 +1128,7 @@ export class AnglerLogScene extends Phaser.Scene {
         new Phaser.Geom.Rectangle(-w / 2, -10, w, 20),
         Phaser.Geom.Rectangle.Contains
       );
-      const bg = this.add.rectangle(0, 0, w, 20, isSelected ? 0x2a5a8a : 0x0e1c2d).setStrokeStyle(1, 0x1f3d5a);
+      const bg = this.add.rectangle(0, 0, w, 20, isSelected ? 0x4d5667 : 0x191c22).setStrokeStyle(1, 0x343a45);
 
       btn.add([bg, text]);
       btn.on('pointerdown', () => {
@@ -1141,7 +1144,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const sortLabel = this.add.text(width - 320, controlY, '정렬 방식:', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '12px',
-      color: '#8faabf',
+      color: '#9CA3B2',
     });
     this.tabContainer?.add(sortLabel);
 
@@ -1161,11 +1164,11 @@ export class AnglerLogScene extends Phaser.Scene {
         new Phaser.Geom.Rectangle(-30, -10, 60, 20),
         Phaser.Geom.Rectangle.Contains
       );
-      const bg = this.add.rectangle(0, 0, 60, 20, isSelected ? 0x2a5a8a : 0x0e1c2d).setStrokeStyle(1, 0x1f3d5a);
+      const bg = this.add.rectangle(0, 0, 60, 20, isSelected ? 0x4d5667 : 0x191c22).setStrokeStyle(1, 0x343a45);
       const text = this.add.text(0, 0, sort.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '9px',
-        color: isSelected ? '#4af2a1' : '#a0b8c8',
+        color: isSelected ? '#E5A93B' : '#ABB1BD',
       }).setOrigin(0.5);
 
       btn.add([bg, text]);
@@ -1180,7 +1183,7 @@ export class AnglerLogScene extends Phaser.Scene {
 
     // 구분선
     const divider = this.add.graphics();
-    divider.lineStyle(1.5, 0x1f3d5a, 0.6);
+    divider.lineStyle(1.5, 0x343a45, 0.6);
     divider.lineBetween(40, 195, width - 40, 195);
     this.tabContainer?.add(divider);
 
@@ -1218,7 +1221,7 @@ export class AnglerLogScene extends Phaser.Scene {
       const emptyText = this.add.text(width / 2, logStartY + 100, '기록된 조과 정보가 없습니다.', {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '14px',
-        color: '#607b8e',
+        color: '#697285',
       }).setOrigin(0.5);
       this.tabContainer?.add(emptyText);
     } else {
@@ -1227,7 +1230,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const fish = FISH_DATABASE.find(f => f.id === log.fishSpeciesId);
         const spotName = this.locationLabel(log.locationId);
 
-        const rowBg = this.add.rectangle(width / 2, itemY + logH / 2, width - 80, logH, 0x0e1c2d).setStrokeStyle(1.0, 0x1f3d5a);
+        const rowBg = this.add.rectangle(width / 2, itemY + logH / 2, width - 80, logH, 0x191c22).setStrokeStyle(1.0, 0x343a45);
         this.tabContainer?.add(rowBg);
 
         // 어종명 및 크기 정보
@@ -1235,7 +1238,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const nameTextObj = clampTextWidth(this.add.text(60, itemY + 10, nameTxt, {
           fontFamily: '"Noto Sans KR", sans-serif',
           fontSize: '14px',
-          color: log.isBestRecord ? '#ffeeaa' : '#e8f4fd',
+          color: log.isBestRecord ? '#ffeeaa' : '#F0ECE1',
           fontStyle: log.isBestRecord ? 'bold' : 'normal',
         }), width - 200);   // 우측 왕관 배지 자리 확보
         this.tabContainer?.add(nameTextObj);
@@ -1257,7 +1260,7 @@ export class AnglerLogScene extends Phaser.Scene {
         const subTextObj = clampTextWidth(this.add.text(60, itemY + 30, subTxt, {
           fontFamily: '"Noto Sans KR", sans-serif',
           fontSize: '11px',
-          color: '#8faabf',
+          color: '#9CA3B2',
         }), width - 120);   // 행 배경(width-80) 안쪽
         this.tabContainer?.add(subTextObj);
       });
@@ -1278,24 +1281,24 @@ export class AnglerLogScene extends Phaser.Scene {
         new Phaser.Geom.Rectangle(-40, -12, 80, 24),
         Phaser.Geom.Rectangle.Contains,
       );
-      const bg = this.add.rectangle(0, 0, 80, 24, 0x1f3d5a).setStrokeStyle(1.0, 0x2a5a8a);
+      const bg = this.add.rectangle(0, 0, 80, 24, 0x343a45).setStrokeStyle(1.0, 0x4d5667);
       const t = this.add.text(0, 0, label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '11px',
-        color: enabled ? '#ffffff' : '#607b8e',
+        color: enabled ? '#ffffff' : '#697285',
       }).setOrigin(0.5);
       btn.add([bg, t]);
       if (enabled) {
         btn.on('pointerdown', onClick);
-        btn.on('pointerover', () => bg.setFillStyle(0x2a5a8a));
-        btn.on('pointerout', () => bg.setFillStyle(0x1f3d5a));
+        btn.on('pointerover', () => bg.setFillStyle(0x4d5667));
+        btn.on('pointerout', () => bg.setFillStyle(0x343a45));
       }
       this.tabContainer?.add(btn);
     };
 
     mkBtn(-80, '◀ 이전', this.currentPage > 0, () => { this.currentPage--; this.renderCurrentTab(); });
     const pageIndexText = this.add.text(width / 2, navY, `${this.currentPage + 1} / ${maxPage + 1}`, {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e8f4fd',
+      fontFamily: 'monospace', fontSize: '12px', color: '#F0ECE1',
     }).setOrigin(0.5);
     this.tabContainer?.add(pageIndexText);
     mkBtn(80, '다음 ▶', this.currentPage < maxPage, () => { this.currentPage++; this.renderCurrentTab(); });

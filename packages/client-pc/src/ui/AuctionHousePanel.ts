@@ -58,26 +58,26 @@ export class AuctionHousePanel extends DraggablePanel {
 
     const head = scene.add.text(16, t + 2,
       `출품 ${session.lots.length}건 · 위판 수수료 ${(session.feeRate * 100).toFixed(1)}%`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
       });
     this.add(head);
 
     // 현재 로트 카드
     const card = scene.add.graphics();
-    card.fillStyle(0x0e1c2d, 0.95);
-    card.fillRoundedRect(16, t + 24, PANEL_W - 32, 108, 5);
-    card.lineStyle(1.5, 0x1f3d5a, 0.95);
-    card.strokeRoundedRect(16, t + 24, PANEL_W - 32, 108, 5);
+    card.fillStyle(0x191c22, 0.95);
+    card.fillRect(16, t + 24, PANEL_W - 32, 108);
+    card.lineStyle(1.5, 0x343a45, 0.95);
+    card.strokeRect(16, t + 24, PANEL_W - 32, 108);
     this.add(card);
 
     this.lotText = scene.add.text(30, t + 36, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#e8f4ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#F0ECE1', fontStyle: 'bold',
       wordWrap: { width: PANEL_W - 60 },
     });
     this.add(this.lotText);
 
     this.metaText = scene.add.text(30, t + 58, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
       wordWrap: { width: PANEL_W - 60 },
     });
     this.add(this.metaText);
@@ -89,13 +89,13 @@ export class AuctionHousePanel extends DraggablePanel {
 
     // 진행 로그
     this.logText = scene.add.text(16, t + 144, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#BABFC9',
       lineSpacing: 4, wordWrap: { width: PANEL_W - 32 },
     });
     this.add(this.logText);
 
     this.hintText = scene.add.text(PANEL_W / 2, PANEL_H - 76, '경매가 진행 중입니다.', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#BABFC9',
       wordWrap: { width: PANEL_W - 40 }, align: 'center',
     }).setOrigin(0.5);
     this.add(this.hintText);
@@ -165,7 +165,7 @@ export class AuctionHousePanel extends DraggablePanel {
     );
     const suffix = lot.status === 'sold' ? '  낙찰' : lot.status === 'unsold' ? '  유찰' : '';
     this.bidText.setText(`${lot.currentBidPerKg.toLocaleString()} 원/kg${suffix}`);
-    this.bidText.setColor(lot.status === 'unsold' ? '#ff9a8a' : lot.status === 'sold' ? '#4af2a1' : '#ffe28a');
+    this.bidText.setColor(lot.status === 'unsold' ? '#ff9a8a' : lot.status === 'sold' ? '#E5A93B' : '#ffe28a');
   }
 
   /** 전 로트 종료 → 정산 요약 */
@@ -182,7 +182,7 @@ export class AuctionHousePanel extends DraggablePanel {
     this.lotText.setText('경매가 끝났습니다.');
     this.metaText.setText(`낙찰 ${result.soldLots}건 · 유찰 ${result.unsoldLots}건`);
     this.bidText.setText(`${result.netWon.toLocaleString()} 원`);
-    this.bidText.setColor('#4af2a1');
+    this.bidText.setColor('#7FD6A8');
 
     const lines = result.perLot.map((r) => r.status === 'sold'
       ? `${r.nameKo} (${r.origin}) ${r.weightKg.toFixed(1)}kg  ${r.hammerPerKg.toLocaleString()}원/kg → ${r.grossWon.toLocaleString()}원`
@@ -206,16 +206,16 @@ export class AuctionHousePanel extends DraggablePanel {
     const c = this.scene.add.container(0, 0);
     const bg = this.scene.add.graphics();
     bg.fillStyle(0x0d4a2e, 0.95);
-    bg.fillRoundedRect(cx - 95, cy - 18, 190, 36, 5);
-    bg.lineStyle(2, 0x4af2a1, 0.95);
-    bg.strokeRoundedRect(cx - 95, cy - 18, 190, 36, 5);
+    bg.fillRect(cx - 95, cy - 18, 190, 36);
+    bg.lineStyle(2, 0x52b788, 0.95);
+    bg.strokeRect(cx - 95, cy - 18, 190, 36);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 190, 36, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor('#4af2a1'));
+    hit.on('pointerout', () => txt.setColor('#7FD6A8'));
     hit.on('pointerdown', onClick);
     c.add([bg, txt, hit]);
     this.add(c);

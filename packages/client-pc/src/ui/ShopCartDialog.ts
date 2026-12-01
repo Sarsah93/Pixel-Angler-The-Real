@@ -89,7 +89,7 @@ export class ShopCartDialog extends DraggablePanel {
 
     if (lines.length === 0) {
       this.rows.add(this.scene.add.text(W / 2, top + ROW_H / 2, t(mode === 'buy' ? '담은 물건이 없다.' : '팔 물건을 고르지 않았다.'), {
-        fontFamily: FONT, fontSize: '13px', color: '#8faabf',
+        fontFamily: FONT, fontSize: '13px', color: '#9CA3B2',
       }).setOrigin(0.5));
     }
     for (let r = 0; r < this.rowsShown; r++) {
@@ -101,7 +101,7 @@ export class ShopCartDialog extends DraggablePanel {
     if (max > 0) {
       this.rows.add(this.scene.add.text(W - 14, top + this.rowsShown * ROW_H - 2,
         `${this.scroll + 1}–${this.scroll + this.rowsShown} / ${lines.length}`, {
-          fontFamily: 'monospace', fontSize: '9px', color: '#5f8ba6',
+          fontFamily: 'monospace', fontSize: '9px', color: '#747E91',
         }).setOrigin(1, 0));
     }
 
@@ -111,14 +111,14 @@ export class ShopCartDialog extends DraggablePanel {
     const after = mode === 'buy' ? coins - total : coins + total;
     const short = mode === 'buy' && after < 0;
     const sep = this.scene.add.graphics();
-    sep.lineStyle(1, 0x1f3d5a, 1); sep.lineBetween(14, sumY - 6, W - 14, sumY - 6);
+    sep.lineStyle(1, 0x343a45, 1); sep.lineBetween(14, sumY - 6, W - 14, sumY - 6);
     this.rows.add(sep);
     const won = (n: number): string => (getLocale() === 'en' ? `₩${n.toLocaleString()}` : `${n.toLocaleString()}원`);
     this.rows.add(this.scene.add.text(16, sumY, `${t('합계')}  ${won(total)}`, {
       fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color: short ? '#ff8a7a' : '#ffe28a',
     }));
     this.rows.add(this.scene.add.text(W - 16, sumY + 2, `${t('보유')} ${won(coins)}  →  ${won(Math.max(0, after))}`, {
-      fontFamily: FONT, fontSize: '11px', color: short ? '#ff8a7a' : '#9fd0e4',
+      fontFamily: FONT, fontSize: '11px', color: short ? '#ff8a7a' : '#BABFC9',
     }).setOrigin(1, 0));
     if (short) {
       this.rows.add(this.scene.add.text(W / 2, sumY + 22, t('가진 돈이 모자라다 — 수량을 줄이거나 빼자.'), {
@@ -139,17 +139,17 @@ export class ShopCartDialog extends DraggablePanel {
 
   private renderRow(line: CartLine, y: number): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0e1c2d, 0.9); g.fillRoundedRect(12, y + 2, W - 24, ROW_H - 4, 4);
+    g.fillStyle(0x191c22, 0.9); g.fillRect(12, y + 2, W - 24, ROW_H - 4);
     this.rows.add(g);
     this.rows.add(createItemIcon(this.scene, 32, y + ROW_H / 2, line, 26));
-    const name = this.scene.add.text(52, y + 6, line.name, { fontFamily: FONT, fontSize: '12px', color: '#e8f4fd' });
+    const name = this.scene.add.text(52, y + 6, line.name, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' });
     clampTextWidth(name, 170);
     this.rows.add(name);
     const pack = line.pack ?? 1;
     const each = pack > 1
       ? (getLocale() === 'en' ? `₩${line.unit.toLocaleString()} per pack of ${pack}` : `묶음당 ${line.unit.toLocaleString()}원 · ${pack}개입`)
       : (getLocale() === 'en' ? `₩${line.unit.toLocaleString()} each` : `개당 ${line.unit.toLocaleString()}원`);
-    this.rows.add(this.scene.add.text(52, y + 23, each, { fontFamily: FONT, fontSize: '10px', color: '#8faabf' }));
+    this.rows.add(this.scene.add.text(52, y + 23, each, { fontFamily: FONT, fontSize: '10px', color: '#9CA3B2' }));
 
     // 수량 −  n  +
     const cy = y + ROW_H / 2;
@@ -171,10 +171,10 @@ export class ShopCartDialog extends DraggablePanel {
       fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#ffe28a',
     }).setOrigin(1, 0.5));
     // 빼기
-    const x = this.scene.add.text(W - 28, cy, '✕', { fontFamily: 'sans-serif', fontSize: '13px', color: '#8faabf' })
+    const x = this.scene.add.text(W - 28, cy, '✕', { fontFamily: 'sans-serif', fontSize: '13px', color: '#9CA3B2' })
       .setOrigin(0.5).setInteractive({ useHandCursor: true });
     x.on('pointerover', () => x.setColor('#ff6b6b'));
-    x.on('pointerout', () => x.setColor('#8faabf'));
+    x.on('pointerout', () => x.setColor('#9CA3B2'));
     x.on('pointerdown', () => {
       const i = this.opts.lines.indexOf(line);
       if (i >= 0) this.opts.lines.splice(i, 1);
@@ -186,10 +186,10 @@ export class ShopCartDialog extends DraggablePanel {
 
   private addMini(cx: number, cy: number, label: string, onClick: () => void, disabled: boolean): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(disabled ? 0x15202c : 0x16324a, 1); g.fillRoundedRect(cx - 11, cy - 11, 22, 22, 3);
-    g.lineStyle(1, disabled ? 0x2a3a4a : 0x5cd0ff, 0.9); g.strokeRoundedRect(cx - 11, cy - 11, 22, 22, 3);
+    g.fillStyle(disabled ? 0x1c1f25 : 0x292e37, 1); g.fillRect(cx - 11, cy - 11, 22, 22);
+    g.lineStyle(1, disabled ? 0x323742 : 0xe5a93b, 0.9); g.strokeRect(cx - 11, cy - 11, 22, 22);
     const tx = this.scene.add.text(cx, cy, label, {
-      fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: disabled ? '#4a5a6a' : '#bfe9ff',
+      fontFamily: 'sans-serif', fontSize: '14px', fontStyle: 'bold', color: disabled ? '#4F5665' : '#F0ECE1',
     }).setOrigin(0.5);
     this.rows.add([g, tx]);
     if (disabled) return;
@@ -200,11 +200,11 @@ export class ShopCartDialog extends DraggablePanel {
 
   private addBtn(cx: number, cy: number, label: string, primary: boolean, onClick: () => void, disabled = false): void {
     const g = this.scene.add.graphics();
-    const fill = disabled ? 0x15202c : primary ? 0x0d4a2e : 0x1f3045;
-    const stroke = disabled ? 0x2a3a4a : primary ? 0x4af2a1 : 0x4a6a8a;
-    const color = disabled ? '#4a5a6a' : primary ? '#4af2a1' : '#8faabf';
-    g.fillStyle(fill, 0.95); g.fillRoundedRect(cx - 80, cy - 18, 160, 36, 4);
-    g.lineStyle(1.5, stroke, 0.95); g.strokeRoundedRect(cx - 80, cy - 18, 160, 36, 4);
+    const fill = disabled ? 0x1c1f25 : primary ? 0x0d4a2e : 0x2b3039;
+    const stroke = disabled ? 0x323742 : primary ? 0x52b788 : 0x5b6579;
+    const color = disabled ? '#4F5665' : primary ? '#7FD6A8' : '#9CA3B2';
+    g.fillStyle(fill, 0.95); g.fillRect(cx - 80, cy - 18, 160, 36);
+    g.lineStyle(1.5, stroke, 0.95); g.strokeRect(cx - 80, cy - 18, 160, 36);
     const tx = this.scene.add.text(cx, cy, label, { fontFamily: FONT, fontSize: '14px', fontStyle: 'bold', color }).setOrigin(0.5);
     this.rows.add([g, tx]);
     if (disabled) return;

@@ -70,7 +70,7 @@ export class GiftPickerPanel extends DraggablePanel {
     const s = this.scene;
     const top = this.contentTop + 10;
     const items = this.cfg.items;
-    c.add(s.add.text(PAD, top, items.length ? `${this.cfg.npcName} — 무엇을 드릴까.` : '줄 수 있는 것이 없다.', { fontFamily: FONT, fontSize: '13px', color: '#9fb8cc' }));
+    c.add(s.add.text(PAD, top, items.length ? `${this.cfg.npcName} — 무엇을 드릴까.` : '줄 수 있는 것이 없다.', { fontFamily: FONT, fontSize: '13px', color: '#ADB3BE' }));
     const gridY = top + 24;
     this.rectGrid.setTo(PAD, gridY, COLS * CELL + (COLS - 1) * GAP, ROWS_VIS * (CELL + GAP) - GAP);
     const start = this.scroll * COLS;
@@ -80,8 +80,8 @@ export class GiftPickerPanel extends DraggablePanel {
       const x = PAD + col * (CELL + GAP), y = gridY + row * (CELL + GAP);
       const selected = it.id === this.sel;
       const g = s.add.graphics();
-      g.fillStyle(selected ? 0x1f4d3a : 0x16263a, 1); g.fillRoundedRect(x, y, CELL, CELL, 4);
-      g.lineStyle(selected ? 2 : 1, selected ? 0x7df0b0 : 0x2d4d6a, 1); g.strokeRoundedRect(x, y, CELL, CELL, 4);
+      g.fillStyle(selected ? 0x1f4d3a : 0x22262e, 1); g.fillRect(x, y, CELL, CELL);
+      g.lineStyle(selected ? 2 : 1, selected ? 0x7df0b0 : 0x414856, 1); g.strokeRect(x, y, CELL, CELL);
       c.add(g);
       c.add(createItemIcon(s, x + CELL / 2, y + CELL / 2 - 4, it, 36));
       if (it.qty > 1) {
@@ -93,7 +93,7 @@ export class GiftPickerPanel extends DraggablePanel {
     });
     const rows = Math.ceil(items.length / COLS);
     if (rows > ROWS_VIS) {
-      c.add(s.add.text(W - PAD, gridY + ROWS_VIS * (CELL + GAP) - 2, `${this.scroll + 1}–${Math.min(rows, this.scroll + ROWS_VIS)} / ${rows}`, { fontFamily: FONT, fontSize: '10px', color: '#6a8aa0' }).setOrigin(1, 1));
+      c.add(s.add.text(W - PAD, gridY + ROWS_VIS * (CELL + GAP) - 2, `${this.scroll + 1}–${Math.min(rows, this.scroll + ROWS_VIS)} / ${rows}`, { fontFamily: FONT, fontSize: '10px', color: '#768094' }).setOrigin(1, 1));
     }
     // 아래 — 고른 것 이름 + 단추
     const by = gridY + ROWS_VIS * (CELL + GAP) + 6;
@@ -114,9 +114,9 @@ export class GiftPickerPanel extends DraggablePanel {
     const s = this.scene;
     const c = s.add.container(0, 0);
     const bg = s.add.graphics();
-    bg.fillStyle(primary ? 0x1f4d3a : 0x1f3045, 0.95); bg.fillRoundedRect(x, y, w, h, 4);
-    bg.lineStyle(1, primary ? 0x7df0b0 : 0x5cd0ff, 0.9); bg.strokeRoundedRect(x, y, w, h, 4);
-    const t = s.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: primary ? '#d8ffe8' : '#bfe9ff', fontStyle: 'bold' }).setOrigin(0.5);
+    bg.fillStyle(primary ? 0x1f4d3a : 0x2b3039, 0.95); bg.fillRect(x, y, w, h);
+    bg.lineStyle(1, primary ? 0x7df0b0 : 0xe5a93b, 0.9); bg.strokeRect(x, y, w, h);
+    const t = s.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: primary ? '#d8ffe8' : '#F0ECE1', fontStyle: 'bold' }).setOrigin(0.5);
     const hit = s.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', onClick);
     c.add([bg, t, hit]);

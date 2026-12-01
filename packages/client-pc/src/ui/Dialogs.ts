@@ -104,17 +104,17 @@ export class QuantityDialog extends DraggablePanel {
     this.qty = Phaser.Math.Clamp(Math.round(cfg.initialQty ?? 1), 1, Math.max(1, cfg.maxQty));
 
     const name = scene.add.text(w / 2, this.contentTop + 12, cfg.itemName, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const sub = scene.add.text(w / 2, this.contentTop + 34, cfg.subText ?? `개당 ${cfg.unitPrice.toLocaleString()} 원 · 최대 ${cfg.maxQty}개`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2',
     }).setOrigin(0.5);
     this.add([name, sub]);
 
     // 수량 표시 + -/+ 버튼
     const qy = this.contentTop + 82;
     this.qtyText = scene.add.text(w / 2, qy, String(this.qty), {
-      fontFamily: 'monospace', fontSize: '30px', color: '#e8f4fd', fontStyle: 'bold',
+      fontFamily: 'monospace', fontSize: '30px', color: '#F0ECE1', fontStyle: 'bold',
     }).setOrigin(0.5);
     this.add(this.qtyText);
 
@@ -132,8 +132,8 @@ export class QuantityDialog extends DraggablePanel {
 
     // 하단 버튼
     const btnY = h - 34;
-    this.addActionButton(w / 2 - 90, btnY, '취소', 0x1f3045, 0x4a6a8a, '#8faabf', cfg.onCancel);
-    this.addActionButton(w / 2 + 90, btnY, cfg.confirmLabel ?? `${cfg.actionLabel} 확인`, 0x0d4a2e, 0x4af2a1, '#4af2a1', () => cfg.onConfirm(this.qty));
+    this.addActionButton(w / 2 - 90, btnY, '취소', 0x2b3039, 0x5b6579, '#9CA3B2', cfg.onCancel);
+    this.addActionButton(w / 2 + 90, btnY, cfg.confirmLabel ?? `${cfg.actionLabel} 확인`, 0x0d4a2e, 0x52b788, '#7FD6A8', () => cfg.onConfirm(this.qty));
 
     // 숫자 직접 입력
     this.keyHandler = (ev: KeyboardEvent) => {
@@ -156,12 +156,12 @@ export class QuantityDialog extends DraggablePanel {
 
   private addStepButton(cx: number, cy: number, label: string, delta: number): void {
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x155a7c, 0.95);
-    bg.fillRoundedRect(cx - 24, cy - 20, 48, 40, 5);
-    bg.lineStyle(1.5, 0x33b0e0, 0.95);
-    bg.strokeRoundedRect(cx - 24, cy - 20, 48, 40, 5);
+    bg.fillStyle(0x3e4553, 0.95);
+    bg.fillRect(cx - 24, cy - 20, 48, 40);
+    bg.lineStyle(1.5, 0xc9973f, 0.95);
+    bg.strokeRect(cx - 24, cy - 20, 48, 40);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: 'monospace', fontSize: '22px', color: '#aee8ff', fontStyle: 'bold',
+      fontFamily: 'monospace', fontSize: '22px', color: '#F6D58A', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 48, 40, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
@@ -175,14 +175,14 @@ export class QuantityDialog extends DraggablePanel {
 
   private addJumpChip(cx: number, cy: number, label: string, to: () => number): void {
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x0e1c2d, 0.95); bg.fillRoundedRect(cx - 22, cy - 13, 44, 26, 4);
-    bg.lineStyle(1.2, 0x2a5070, 0.95); bg.strokeRoundedRect(cx - 22, cy - 13, 44, 26, 4);
+    bg.fillStyle(0x191c22, 0.95); bg.fillRect(cx - 22, cy - 13, 44, 26);
+    bg.lineStyle(1.2, 0x424958, 0.95); bg.strokeRect(cx - 22, cy - 13, 44, 26);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fc0d4', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#B1B7C2', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 44, 26, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor('#9fc0d4'));
+    hit.on('pointerout', () => txt.setColor('#B1B7C2'));
     hit.on('pointerdown', () => {
       this.typedBuffer = '';
       this.qty = Phaser.Math.Clamp(to(), 1, Math.max(1, this.cfg.maxQty));
@@ -194,9 +194,9 @@ export class QuantityDialog extends DraggablePanel {
   private addActionButton(cx: number, cy: number, label: string, fill: number, stroke: number, color: string, onClick: () => void): void {
     const bg = this.scene.add.graphics();
     bg.fillStyle(fill, 0.95);
-    bg.fillRoundedRect(cx - 80, cy - 18, 160, 36, 4);
+    bg.fillRect(cx - 80, cy - 18, 160, 36);
     bg.lineStyle(1.5, stroke, 0.95);
-    bg.strokeRoundedRect(cx - 80, cy - 18, 160, 36, 4);
+    bg.strokeRect(cx - 80, cy - 18, 160, 36);
     const txt = this.scene.add.text(cx, cy, label, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color, fontStyle: 'bold',
     }).setOrigin(0.5);

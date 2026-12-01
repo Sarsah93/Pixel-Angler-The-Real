@@ -110,7 +110,7 @@ export class MailboxPanel extends DraggablePanel {
     // ── 머리 줄 — 편지 수 · 모두 받기
     const withItems = MailboxStore.withItemsCount;
     const head = s.add.text(PAD + 2, top + 2, list.length ? `편지 ${list.length}통${MailboxStore.unreadCount ? ` · 안 읽음 ${MailboxStore.unreadCount}` : ''}` : '편지가 없다.', {
-      fontFamily: FONT, fontSize: '12px', color: '#9fb8cc',
+      fontFamily: FONT, fontSize: '12px', color: '#ADB3BE',
     });
     c.add(head);
     if (withItems > 0) {
@@ -130,19 +130,19 @@ export class MailboxPanel extends DraggablePanel {
       const y = listY + (i - this.scroll) * ROW_H;
       const selected = l.id === this.sel;
       const g = s.add.graphics();
-      g.fillStyle(selected ? 0x16304a : 0x0e1c2a, 0.85); g.fillRoundedRect(PAD, y, W - PAD * 2, ROW_H - 6, 4);
-      g.lineStyle(1, selected ? 0x5cd0ff : 0x1c3d5a, 1); g.strokeRoundedRect(PAD, y, W - PAD * 2, ROW_H - 6, 4);
+      g.fillStyle(selected ? 0x292e37 : 0x181b20, 0.85); g.fillRect(PAD, y, W - PAD * 2, ROW_H - 6);
+      g.lineStyle(1, selected ? 0xe5a93b : 0x333843, 1); g.strokeRect(PAD, y, W - PAD * 2, ROW_H - 6);
       if (!l.read) { g.fillStyle(0xffd257, 1); g.fillCircle(PAD + 12, y + (ROW_H - 6) / 2, 3); }   // 안 읽음 점
       c.add(g);
-      const from = s.add.text(PAD + 24, y + 5, l.from, { fontFamily: FONT, fontSize: '11px', color: '#8fb3c9' });
-      const title = s.add.text(PAD + 24, y + 20, l.title, { fontFamily: FONT, fontSize: '13px', color: l.read ? '#cfe3f5' : '#ffffff', fontStyle: l.read ? 'normal' : 'bold' });
-      const when = s.add.text(W - PAD - 10, y + 5, this.whenText(l.atMs), { fontFamily: FONT, fontSize: '10px', color: '#6f8ea4' }).setOrigin(1, 0);
+      const from = s.add.text(PAD + 24, y + 5, l.from, { fontFamily: FONT, fontSize: '11px', color: '#A2A9B6' });
+      const title = s.add.text(PAD + 24, y + 20, l.title, { fontFamily: FONT, fontSize: '13px', color: l.read ? '#F0ECE1' : '#ffffff', fontStyle: l.read ? 'normal' : 'bold' });
+      const when = s.add.text(W - PAD - 10, y + 5, this.whenText(l.atMs), { fontFamily: FONT, fontSize: '10px', color: '#7B8598' }).setOrigin(1, 0);
       c.add([from, title, when]);
       let rightW = when.width + 12;
       if (l.items.length) {
         const chipW = 56;
         const cg = s.add.graphics();
-        cg.fillStyle(0x1f5a3a, 1); cg.fillRoundedRect(W - PAD - 10 - chipW, y + 20, chipW, 16, 3);
+        cg.fillStyle(0x1f5a3a, 1); cg.fillRect(W - PAD - 10 - chipW, y + 20, chipW, 16);
         const ct = s.add.text(W - PAD - 10 - chipW / 2, y + 28, `물건 ${l.items.length}`, { fontFamily: FONT, fontSize: '10px', color: '#b8f5d0', fontStyle: 'bold' }).setOrigin(0.5);
         c.add([cg, ct]);
         rightW = Math.max(rightW, chipW + 12);
@@ -157,7 +157,7 @@ export class MailboxPanel extends DraggablePanel {
       c.add(hit);
     }
     if (list.length > MAX_ROWS) {
-      const pos = s.add.text(W - PAD, listY + MAX_ROWS * ROW_H - 4, `${this.scroll + 1}–${end} / ${list.length}`, { fontFamily: FONT, fontSize: '10px', color: '#6a8aa0' }).setOrigin(1, 1);
+      const pos = s.add.text(W - PAD, listY + MAX_ROWS * ROW_H - 4, `${this.scroll + 1}–${end} / ${list.length}`, { fontFamily: FONT, fontSize: '10px', color: '#768094' }).setOrigin(1, 1);
       c.add(pos);
     }
 
@@ -165,18 +165,18 @@ export class MailboxPanel extends DraggablePanel {
     const dy = listY + MAX_ROWS * ROW_H + 8;
     this.rectDetail.setTo(PAD, dy, W - PAD * 2, DETAIL_H);
     const dg = s.add.graphics();
-    dg.fillStyle(0x0b1620, 0.9); dg.fillRoundedRect(PAD, dy, W - PAD * 2, DETAIL_H, 4);
-    dg.lineStyle(1, 0x1c3d5a, 1); dg.strokeRoundedRect(PAD, dy, W - PAD * 2, DETAIL_H, 4);
+    dg.fillStyle(0x121419, 0.9); dg.fillRect(PAD, dy, W - PAD * 2, DETAIL_H);
+    dg.lineStyle(1, 0x333843, 1); dg.strokeRect(PAD, dy, W - PAD * 2, DETAIL_H);
     c.add(dg);
     const l = this.sel ? MailboxStore.byId(this.sel) : undefined;
     if (!l) {
-      const t = s.add.text(W / 2, dy + DETAIL_H / 2, '편지를 고르면 여기에 내용이 보인다.', { fontFamily: FONT, fontSize: '12px', color: '#6f8ea4' }).setOrigin(0.5);
+      const t = s.add.text(W / 2, dy + DETAIL_H / 2, '편지를 고르면 여기에 내용이 보인다.', { fontFamily: FONT, fontSize: '12px', color: '#7B8598' }).setOrigin(0.5);
       c.add(t);
     } else {
-      const fromT = s.add.text(PAD + 10, dy + 8, `${l.from} · ${this.whenText(l.atMs)}`, { fontFamily: FONT, fontSize: '11px', color: '#8fb3c9' });
+      const fromT = s.add.text(PAD + 10, dy + 8, `${l.from} · ${this.whenText(l.atMs)}`, { fontFamily: FONT, fontSize: '11px', color: '#A2A9B6' });
       const titleT = s.add.text(PAD + 10, dy + 24, l.title, { fontFamily: FONT, fontSize: '14px', color: '#ffffff', fontStyle: 'bold' });
       clampTextWidth(fromT, W - PAD * 2 - 20); clampTextWidth(titleT, W - PAD * 2 - 20);
-      const body = s.add.text(PAD + 10, dy + 46, l.body, { fontFamily: FONT, fontSize: '12px', color: '#dbe9f4', lineSpacing: 4, wordWrap: { width: W - PAD * 2 - 20 } });
+      const body = s.add.text(PAD + 10, dy + 46, l.body, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', lineSpacing: 4, wordWrap: { width: W - PAD * 2 - 20 } });
       c.add([fromT, titleT, body]);
       // 본문이 길면 첨부 줄 위까지만(세로 넘침 금지 — 아래로는 잘라 낼 수 없으니 줄을 줄인다)
       const attachY = dy + DETAIL_H - 54;
@@ -186,8 +186,8 @@ export class MailboxPanel extends DraggablePanel {
       let ix = PAD + 10;
       for (const a of icons) {
         const ig = s.add.graphics();
-        ig.fillStyle(0x16263a, 1); ig.fillRoundedRect(ix, attachY, 36, 36, 3);
-        ig.lineStyle(1, 0x2d4d6a, 1); ig.strokeRoundedRect(ix, attachY, 36, 36, 3);
+        ig.fillStyle(0x22262e, 1); ig.fillRect(ix, attachY, 36, 36);
+        ig.lineStyle(1, 0x414856, 1); ig.strokeRect(ix, attachY, 36, 36);
         c.add(ig);
         c.add(createItemIcon(s, ix + 18, attachY + 18, a.tpl, 28));
         if (a.qty > 1) {
@@ -197,11 +197,11 @@ export class MailboxPanel extends DraggablePanel {
         ix += 40;
       }
       if (l.items.length > icons.length) {
-        const more = s.add.text(ix + 2, attachY + 18, `+${l.items.length - icons.length}`, { fontFamily: FONT, fontSize: '12px', color: '#9fb8cc' }).setOrigin(0, 0.5);
+        const more = s.add.text(ix + 2, attachY + 18, `+${l.items.length - icons.length}`, { fontFamily: FONT, fontSize: '12px', color: '#ADB3BE' }).setOrigin(0, 0.5);
         c.add(more);
       }
       if (!l.items.length && l.kind !== 'notice') {
-        const none = s.add.text(PAD + 10, attachY + 18, '붙어 온 물건은 다 받았다.', { fontFamily: FONT, fontSize: '11px', color: '#6f8ea4' }).setOrigin(0, 0.5);
+        const none = s.add.text(PAD + 10, attachY + 18, '붙어 온 물건은 다 받았다.', { fontFamily: FONT, fontSize: '11px', color: '#7B8598' }).setOrigin(0, 0.5);
         c.add(none);
       }
       // 단추 — 받기(첨부가 있을 때) · 지우기(첨부가 없을 때)
@@ -241,9 +241,9 @@ export class MailboxPanel extends DraggablePanel {
     const s = this.scene;
     const c = s.add.container(0, 0);
     const bg = s.add.graphics();
-    bg.fillStyle(primary ? 0x1f4d3a : 0x1f3045, 0.95); bg.fillRoundedRect(x, y, w, h, 4);
-    bg.lineStyle(1, primary ? 0x7df0b0 : 0x5cd0ff, 0.9); bg.strokeRoundedRect(x, y, w, h, 4);
-    const t = s.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: primary ? '#d8ffe8' : '#bfe9ff', fontStyle: 'bold' }).setOrigin(0.5);
+    bg.fillStyle(primary ? 0x1f4d3a : 0x2b3039, 0.95); bg.fillRect(x, y, w, h);
+    bg.lineStyle(1, primary ? 0x7df0b0 : 0xe5a93b, 0.9); bg.strokeRect(x, y, w, h);
+    const t = s.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: primary ? '#d8ffe8' : '#F0ECE1', fontStyle: 'bold' }).setOrigin(0.5);
     const hit = s.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', onClick);
     c.add([bg, t, hit]);

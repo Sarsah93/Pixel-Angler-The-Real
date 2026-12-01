@@ -23,7 +23,7 @@ export class PeerInfoPanel extends DraggablePanel {
     super(scene, { x, y, width: W, height: h, title: `${peer.name} 님의 정보`, onClose, depth: 830 });
 
     let cy = this.contentTop + 10;
-    const line = (text: string, color = '#d8ecff', size = 12, bold = false): void => {
+    const line = (text: string, color = '#F0ECE1', size = 12, bold = false): void => {
       const t = scene.add.text(16, cy, text, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal' });
       clampTextWidth(t, W - 32);
       this.add(t);
@@ -31,25 +31,25 @@ export class PeerInfoPanel extends DraggablePanel {
     };
     const head = (text: string): void => { cy += 4; line(text, '#ffe28a', 12, true); };
 
-    line(`${peer.name} · Lv.${p.level} · 출조 ${p.trips}회`, '#e8f4fd', 13, true);
+    line(`${peer.name} · Lv.${p.level} · 출조 ${p.trips}회`, '#F0ECE1', 13, true);
     // 203차 — 단 타이틀(이름 · 레어도). 효과·얻는 법은 보여 주지 않는다(히든 — 위키에서 찾는 재미)
     if (title) line(`${title.nameKo} · ${TITLE_RARITY_LABEL_KO[title.rarity]}`, TITLE_RARITY_COLOR[title.rarity], 11, true);
     head('착용 장비');
-    if (!p.gear.length) line('  (착용 중인 장비 없음)', '#8fa9bd');
+    if (!p.gear.length) line('  (착용 중인 장비 없음)', '#9BA2B1');
     for (const g of p.gear) line(`  ${g.slot} — ${g.name}`);
     head('면허');
-    if (!p.licenses.length) line('  (보유 면허 없음)', '#8fa9bd');
+    if (!p.licenses.length) line('  (보유 면허 없음)', '#9BA2B1');
     for (const id of p.licenses) {
       const def = LICENSE_DATABASE.find((l) => l.type === id);
       line(`  ${def?.nameKo ?? id}`);
     }
     head('최대어');
-    if (!p.records.length) line('  (기록 없음)', '#8fa9bd');
+    if (!p.records.length) line('  (기록 없음)', '#9BA2B1');
     for (const r of p.records) {
       const f = FISH_DATABASE.find((x) => x.id === r.speciesId);
       line(`  ${f?.nameKo ?? r.speciesId} ${r.cm}cm`);
     }
     cy += 2;
-    line('재화·가방·할 일은 본인만 볼 수 있습니다', '#607b8e', 10);
+    line('재화·가방·할 일은 본인만 볼 수 있습니다', '#697285', 10);
   }
 }

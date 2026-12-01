@@ -78,20 +78,20 @@ export class GuidePanel extends DraggablePanel {
       const sel = g.key === this.catKey;
       const w = 86;
       const tabG = this.scene.add.graphics();
-      tabG.fillStyle(sel ? 0xffce54 : 0x0c2036, 0.97);
-      tabG.fillRoundedRect(tx, TABS_Y - 14, w, 28, { tl: 7, tr: 7, bl: 2, br: 2 });
-      tabG.lineStyle(1.2, sel ? 0xffce54 : 0x2a5a8a, 1);
-      tabG.strokeRoundedRect(tx, TABS_Y - 14, w, 28, { tl: 7, tr: 7, bl: 2, br: 2 });
+      tabG.fillStyle(sel ? 0xffce54 : 0x1c1f26, 0.97);
+      tabG.fillRect(tx, TABS_Y - 14, w, 28);
+      tabG.lineStyle(1.2, sel ? 0xffce54 : 0x4d5667, 1);
+      tabG.strokeRect(tx, TABS_Y - 14, w, 28);
       const tabT = this.scene.add.text(tx + w / 2, TABS_Y, g.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px',
-        color: sel ? '#0b1620' : '#9fc0d4', fontStyle: sel ? 'bold' : 'normal',
+        color: sel ? '#0b1620' : '#B1B7C2', fontStyle: sel ? 'bold' : 'normal',
       }).setOrigin(0.5);
       c.add([tabG, tabT]);
       if (!sel) {
         const hit = this.scene.add.rectangle(tx + w / 2, TABS_Y, w, 28, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
-        hit.on('pointerover', () => tabT.setColor('#e8f4fd'));
-        hit.on('pointerout', () => tabT.setColor('#9fc0d4'));
+        hit.on('pointerover', () => tabT.setColor('#F0ECE1'));
+        hit.on('pointerout', () => tabT.setColor('#B1B7C2'));
         hit.on('pointerdown', () => this.showCategory(g.key));
         c.add(hit);
       }
@@ -101,10 +101,10 @@ export class GuidePanel extends DraggablePanel {
     // ── 삽화 프레임 + 이미지 (640×300) ──
     const artX = (PANEL_W - ART_W) / 2;
     const frame = this.scene.add.graphics();
-    frame.fillStyle(0x0c1e30, 1);
-    frame.fillRoundedRect(artX - 2, ART_Y - 2, ART_W + 4, ART_H + 4, 6);
-    frame.lineStyle(1.5, 0x1c3d5a, 1);
-    frame.strokeRoundedRect(artX - 2, ART_Y - 2, ART_W + 4, ART_H + 4, 6);
+    frame.fillStyle(0x1a1d22, 1);
+    frame.fillRect(artX - 2, ART_Y - 2, ART_W + 4, ART_H + 4);
+    frame.lineStyle(1.5, 0x333843, 1);
+    frame.strokeRect(artX - 2, ART_Y - 2, ART_W + 4, ART_H + 4);
     c.add(frame);
     // 영어 로케일이면 영문 삽화(`<key>_en`)를 쓰고, 없으면 한국어판으로 폴백 (119차)
     const enArt = `${pg.textureKey}_en`;
@@ -121,11 +121,11 @@ export class GuidePanel extends DraggablePanel {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#7fe0b0', fontStyle: 'bold',
     });
     const body = this.scene.add.text(artX, capY + 26, pg.body, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4fd', lineSpacing: 6,
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1', lineSpacing: 6,
       wordWrap: { width: ART_W },
     });
     const tip = this.scene.add.text(artX, capY + 26 + Math.max(44, body.height + 8), `팁 — ${pg.tip}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9fc0d4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#B1B7C2',
       wordWrap: { width: ART_W },
     });
     c.add([h2, body, tip]);
@@ -135,7 +135,7 @@ export class GuidePanel extends DraggablePanel {
     const dotGap = 18;
     const dotsX = 30;
     cat.pages.forEach((_, k) => {
-      const dot = this.scene.add.circle(dotsX + k * dotGap, footY, 4.5, k === this.page ? 0xffce54 : 0x2a4a63)
+      const dot = this.scene.add.circle(dotsX + k * dotGap, footY, 4.5, k === this.page ? 0xffce54 : 0x3d4350)
         .setInteractive({ useHandCursor: true });
       dot.on('pointerdown', () => { this.page = k; this.renderPage(); });
       c.add(dot);
@@ -143,20 +143,20 @@ export class GuidePanel extends DraggablePanel {
 
     const mkNav = (bx: number, label: string, enabled: boolean, onClick: () => void): void => {
       const g = this.scene.add.graphics();
-      g.fillStyle(enabled ? 0x153050 : 0x101d2c, 0.95);
-      g.fillRoundedRect(bx - 44, footY - 15, 88, 30, 6);
-      g.lineStyle(1.2, enabled ? 0x2a5a8a : 0x1c2c3c, 1);
-      g.strokeRoundedRect(bx - 44, footY - 15, 88, 30, 6);
+      g.fillStyle(enabled ? 0x2b303a : 0x1a1d22, 0.95);
+      g.fillRect(bx - 44, footY - 15, 88, 30);
+      g.lineStyle(1.2, enabled ? 0x4d5667 : 0x262a32, 1);
+      g.strokeRect(bx - 44, footY - 15, 88, 30);
       const t = this.scene.add.text(bx, footY, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px',
-        color: enabled ? '#e8f4fd' : '#546a7c', fontStyle: 'bold',
+        color: enabled ? '#F0ECE1' : '#5C6474', fontStyle: 'bold',
       }).setOrigin(0.5);
       c.add([g, t]);
       if (!enabled) return;
       const hit = this.scene.add.rectangle(bx, footY, 88, 30, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => t.setColor('#ffffff'));
-      hit.on('pointerout', () => t.setColor('#e8f4fd'));
+      hit.on('pointerout', () => t.setColor('#F0ECE1'));
       hit.on('pointerdown', onClick);
       c.add(hit);
     };
@@ -174,13 +174,13 @@ export class GuidePanel extends DraggablePanel {
       const box = this.scene.add.graphics();
       const drawBox = (): void => {
         box.clear();
-        box.fillStyle(0x0c2036, 1); box.fillRoundedRect(cbX, cbY - 7, 14, 14, 3);
-        box.lineStyle(1.2, 0x7fb8d8, 1); box.strokeRoundedRect(cbX, cbY - 7, 14, 14, 3);
-        if (this.dontShowAgain) { box.fillStyle(0xffce54, 1); box.fillRoundedRect(cbX + 3, cbY - 4, 8, 8, 2); }
+        box.fillStyle(0x1c1f26, 1); box.fillRect(cbX, cbY - 7, 14, 14);
+        box.lineStyle(1.2, 0x8a93a3, 1); box.strokeRect(cbX, cbY - 7, 14, 14);
+        if (this.dontShowAgain) { box.fillStyle(0xffce54, 1); box.fillRect(cbX + 3, cbY - 4, 8, 8); }
       };
       drawBox();
       const lab = this.scene.add.text(cbX + 20, cbY, '다시 표시하지 않기', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#cfe3f2',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1',
       }).setOrigin(0, 0.5);
       const hit = this.scene.add.rectangle(cbX + 70, cbY, 150, 20, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => { this.dontShowAgain = !this.dontShowAgain; drawBox(); });

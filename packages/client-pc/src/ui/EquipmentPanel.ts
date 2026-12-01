@@ -141,7 +141,7 @@ export class EquipmentPanel extends DraggablePanel {
     // 188차 — 타이틀바의 조작 안내 글(「인벤토리에서 드래그 = 장착 · 우클릭 = 해제」)은 지웠다.
     //   기능을 글로 적지 않는다 — 처음 열 때 체험 가이드가 직접 해 보게 한다.
     this.statusText = scene.add.text(PANEL_W / 2, PANEL_H - 24, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#BABFC9',
       wordWrap: { width: PANEL_W - 32 }, align: 'center',
     }).setOrigin(0.5);
     this.add(this.statusText);
@@ -184,19 +184,19 @@ export class EquipmentPanel extends DraggablePanel {
   private drawCharacterBox(): void {
     const g = this.scene.add.graphics();
     // 은은한 수직 그라데이션 대용 — 3겹 라운드 박스
-    g.fillStyle(0x0b1524, 0.96);
-    g.fillRoundedRect(CENTER_X, BODY_Y, CENTER_W, COL_H, 8);
-    g.fillStyle(0x11233a, 0.55);
-    g.fillRoundedRect(CENTER_X + 6, BODY_Y + 6, CENTER_W - 12, COL_H * 0.55, 8);
-    g.lineStyle(1.5, 0x2a5a8a, 0.9);
-    g.strokeRoundedRect(CENTER_X, BODY_Y, CENTER_W, COL_H, 8);
+    g.fillStyle(0x14161b, 0.96);
+    g.fillRect(CENTER_X, BODY_Y, CENTER_W, COL_H);
+    g.fillStyle(0x20242b, 0.55);
+    g.fillRect(CENTER_X + 6, BODY_Y + 6, CENTER_W - 12, COL_H * 0.55);
+    g.lineStyle(1.5, 0x4d5667, 0.9);
+    g.strokeRect(CENTER_X, BODY_Y, CENTER_W, COL_H);
     this.bodyC.add(g);
 
     const cx = CENTER_X + CENTER_W / 2;
     const groundY = BODY_Y + COL_H - 54;
 
     // 발밑 광원 + 그림자
-    const glow = this.scene.add.ellipse(cx, groundY + 6, 132, 34, 0x2a5a8a, 0.35);
+    const glow = this.scene.add.ellipse(cx, groundY + 6, 132, 34, 0x4d5667, 0.35);
     const shadow = this.scene.add.ellipse(cx, groundY + 8, 74, 18, 0x000000, 0.45);
     this.bodyC.add([glow, shadow]);
 
@@ -212,7 +212,7 @@ export class EquipmentPanel extends DraggablePanel {
     }
 
     const nameTxt = clampTextWidth(this.scene.add.text(cx, BODY_Y + 12, '착용 현황', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
     }).setOrigin(0.5, 0), CENTER_W - 24);
     this.bodyC.add(nameTxt);
 
@@ -249,7 +249,7 @@ export class EquipmentPanel extends DraggablePanel {
       ghost.setAlpha(def.part || def.hand ? 0.34 : 0.17);
       const lbl = clampTextWidth(this.scene.add.text(sx + S / 2, sy + S - 13, def.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px',
-        color: def.part || def.hand ? '#4a6a80' : '#33475a',
+        color: def.part || def.hand ? '#596171' : '#33475a',
       }).setOrigin(0.5, 0), S - 6);
       this.bodyC.add([ghost, lbl]);
     }
@@ -275,11 +275,11 @@ export class EquipmentPanel extends DraggablePanel {
 
   private paintBox(g: Phaser.GameObjects.Graphics, sx: number, sy: number, filled: boolean, hover: boolean): void {
     g.clear();
-    g.fillStyle(hover ? 0x16324a : (filled ? 0x0e2a1e : 0x0e1c2d), filled || hover ? 0.96 : 0.9);
-    g.fillRoundedRect(sx, sy, S, S, 5);
-    const stroke = hover ? 0x5cd0ff : (filled ? 0x2f7d5a : 0x1f3d5a);
+    g.fillStyle(hover ? 0x292e37 : (filled ? 0x0e2a1e : 0x191c22), filled || hover ? 0.96 : 0.9);
+    g.fillRect(sx, sy, S, S);
+    const stroke = hover ? 0xe5a93b : (filled ? 0x2f7d5a : 0x343a45);
     g.lineStyle(hover ? 1.8 : 1.2, stroke, filled || hover ? 1 : 0.75);
-    g.strokeRoundedRect(sx, sy, S, S, 5);
+    g.strokeRect(sx, sy, S, S);
   }
 
   /** 슬롯에 해당하는 착용 아이템 */
@@ -307,11 +307,11 @@ export class EquipmentPanel extends DraggablePanel {
     const tc = this.scene.add.container(0, 0);
     const t = this.scene.add.text(10, 8, title, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px',
-      color: item ? '#e8f4fd' : '#8faabf', fontStyle: 'bold',
+      color: item ? '#F0ECE1' : '#9CA3B2', fontStyle: 'bold',
       wordWrap: { width: W - 20 },
     });
     const b = this.scene.add.text(10, 10 + t.height + 4, lines.join('\n'), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#9fc0d4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#B1B7C2',
       lineSpacing: 4, wordWrap: { width: W - 20 },
     });
     const H = 18 + t.height + 4 + b.height;
@@ -323,10 +323,10 @@ export class EquipmentPanel extends DraggablePanel {
     if (this.y + ty + H > 712) ty = 712 - this.y - H;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.98);
-    bg.fillRoundedRect(0, 0, W, H, 5);
+    bg.fillStyle(0x121418, 0.98);
+    bg.fillRect(0, 0, W, H);
     bg.lineStyle(1.2, 0xc8a060, 0.9);
-    bg.strokeRoundedRect(0, 0, W, H, 5);
+    bg.strokeRect(0, 0, W, H);
 
     tc.add([bg, t, b]);
     tc.setPosition(tx, ty);

@@ -129,7 +129,7 @@ export class DayReportPanel extends DraggablePanel {
     if (!p) return;
     // 불투명 바탕 — 패널 바탕이 반투명이라 집 안 창빛 · 조명이 두 톤으로 비쳤다
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x0c1823, 1).fillRect(2, this.contentTop - 6, W - 4, H - this.contentTop + 4);
+    bg.fillStyle(0x14161b, 1).fillRect(2, this.contentTop - 6, W - 4, H - this.contentTop + 4);
     this.bodyC.add(bg);
     this.cards = buildLedgerCards(p, {
       region: (id) => (id === 'hometown' ? '고향 집' : REGION_DATABASE.find((r) => r.id === id)?.shortNameKo ?? id),
@@ -143,7 +143,7 @@ export class DayReportPanel extends DraggablePanel {
     }).setOrigin(0.5, 0);
     const how = p.closedBy === 'sleep' ? '잠들며 마친 하루' : p.closedBy === 'midnight' ? '새벽 4시를 넘긴 하루' : '아직 이어지는 하루';
     const sub = this.scene.add.text(W / 2, top + 32, `${how} · ${playTimeText(p.playMs)} 머묾`, {
-      fontFamily: FONT, fontSize: '12px', color: '#9fb8c8',
+      fontFamily: FONT, fontSize: '12px', color: '#AAB0BD',
     }).setOrigin(0.5, 0);
     this.bodyC.add([dateText, sub]);
     if (this.pages.length > 1) {
@@ -154,7 +154,7 @@ export class DayReportPanel extends DraggablePanel {
     // ── 카드 ──
     if (this.cards.length === 0) {
       const quiet = this.scene.add.text(W / 2, CARDS_TOP + 150, '조용한 하루였다.', {
-        fontFamily: FONT, fontSize: '22px', color: '#c8d8e4',
+        fontFamily: FONT, fontSize: '22px', color: '#DCD8CE',
       }).setOrigin(0.5);
       this.bodyC.add(quiet);
     }
@@ -183,15 +183,15 @@ export class DayReportPanel extends DraggablePanel {
     if (this.cardPages > 1) {
       this.arrowBtn(W / 2 - 60, by, '◀', this.cardPage > 0, () => this.flipCards(-1), 'cardPrev');
       const pg = this.scene.add.text(W / 2, by, `${this.cardPage + 1} / ${this.cardPages}`, {
-        fontFamily: FONT, fontSize: '13px', color: '#c8d8e4',
+        fontFamily: FONT, fontSize: '13px', color: '#DCD8CE',
       }).setOrigin(0.5);
       this.bodyC.add(pg);
       this.arrowBtn(W / 2 + 60, by, '▶', this.cardPage < this.cardPages - 1, () => this.flipCards(1), 'cardNext');
     }
     const okW = 110, okH = 32, okX = W - 24 - okW, okY = by - okH / 2;
     const okG = this.scene.add.graphics();
-    okG.fillStyle(0x2f6f58, 1).fillRoundedRect(okX, okY, okW, okH, 6);
-    okG.lineStyle(1, 0x7fe6b0, 0.8).strokeRoundedRect(okX, okY, okW, okH, 6);
+    okG.fillStyle(0x2f6f58, 1).fillRect(okX, okY, okW, okH);
+    okG.lineStyle(1, 0x7fe6b0, 0.8).strokeRect(okX, okY, okW, okH);
     const okT = this.scene.add.text(okX + okW / 2, by, '확인', { fontFamily: FONT, fontSize: '15px', color: '#eafff4', fontStyle: 'bold' }).setOrigin(0.5);
     const okHit = this.scene.add.rectangle(okX + okW / 2, by, okW, okH, 0, 0).setInteractive({ useHandCursor: true });
     okHit.on('pointerdown', () => { playUiClick(); this.requestClose(); });
@@ -203,7 +203,7 @@ export class DayReportPanel extends DraggablePanel {
 
   private arrowBtn(cx: number, cy: number, glyph: string, enabled: boolean, onClick: () => void, name: string): void {
     const t2 = this.scene.add.text(cx, cy, glyph, {
-      fontFamily: FONT, fontSize: '18px', color: enabled ? '#f2ead0' : '#4a5a66',
+      fontFamily: FONT, fontSize: '18px', color: enabled ? '#f2ead0' : '#4D5463',
     }).setOrigin(0.5).setName(name);
     this.bodyC.add(t2);
     if (!enabled) return;
@@ -216,14 +216,14 @@ export class DayReportPanel extends DraggablePanel {
   private drawHint(h: NextDayHint): void {
     const x = 24, w = W - 48;
     const g = this.scene.add.graphics();
-    g.fillStyle(0x132a3c, 1).fillRoundedRect(x, HINT_Y, w, HINT_H, 6);
-    g.lineStyle(1, 0xf2d98a, 0.45).strokeRoundedRect(x, HINT_Y, w, HINT_H, 6);
+    g.fillStyle(0x22262d, 1).fillRect(x, HINT_Y, w, HINT_H);
+    g.lineStyle(1, 0xf2d98a, 0.45).strokeRect(x, HINT_Y, w, HINT_H);
     const label = this.scene.add.text(x + 14, HINT_Y + HINT_H / 2, h.label, {
       fontFamily: FONT, fontSize: '14px', color: '#f2d98a', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     const tx = x + 14 + Math.max(44, label.width + 14);
     const body = this.scene.add.text(tx, HINT_Y + HINT_H / 2, h.text, {
-      fontFamily: FONT, fontSize: '12px', color: '#d8e4ec', lineSpacing: 2,
+      fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', lineSpacing: 2,
       wordWrap: { width: x + w - 12 - tx, useAdvancedWrap: true },
     }).setOrigin(0, 0.5).setName('nextDayHint');
     this.bodyC.add([g, label, body]);
@@ -233,12 +233,12 @@ export class DayReportPanel extends DraggablePanel {
     const box = this.scene.add.container(x, y);
     const accent = CARD_COLOR[c.key];
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0f1d2b, 0.96).fillRoundedRect(0, 0, CARD_W, CARD_H, 8);
-    g.lineStyle(1, accent, 0.55).strokeRoundedRect(0, 0, CARD_W, CARD_H, 8);
+    g.fillStyle(0x191c21, 0.96).fillRect(0, 0, CARD_W, CARD_H);
+    g.lineStyle(1, accent, 0.55).strokeRect(0, 0, CARD_W, CARD_H);
     g.fillStyle(accent, 0.9).fillRect(10, 12, 4, 16);   // 갈래 색 표지(카드마다 같은 자리)
     box.add(g);
 
-    const title = this.scene.add.text(20, 10, c.titleKo, { fontFamily: FONT, fontSize: '14px', color: '#e8eef4', fontStyle: 'bold' });
+    const title = this.scene.add.text(20, 10, c.titleKo, { fontFamily: FONT, fontSize: '14px', color: '#F0ECE1', fontStyle: 'bold' });
     box.add(title);
     const rightEdge = CARD_W - 12;
     // 본문 줄의 오른쪽 끝 — 고기 그림이 있으면 그 앞까지
@@ -267,7 +267,7 @@ export class DayReportPanel extends DraggablePanel {
     let ly = 38;
     for (const line of c.lines) {
       if (ly > CARD_H - 16) break;
-      const tx = this.scene.add.text(20, ly, line, { fontFamily: FONT, fontSize: '12px', color: '#b8c8d4' });
+      const tx = this.scene.add.text(20, ly, line, { fontFamily: FONT, fontSize: '12px', color: '#DCD8CE' });
       clampTextWidth(tx, lineEdge - 20);
       box.add(tx);
       ly += 15;

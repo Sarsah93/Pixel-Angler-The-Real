@@ -28,12 +28,12 @@ function reportLines(r: CraftReport): { text: string; color: string }[] {
     if (r.great > 0) extra.push(`훌륭함 ${r.great}`);
     if (r.good > 0) extra.push(`좋음 ${r.good}`);
     if (r.bonus > 0) extra.push(`덤 ${r.bonus}개`);
-    out.push({ text: `성공 ${r.ok}번${extra.length ? ` (${extra.join(' · ')})` : ''}`, color: '#4af2a1' });
+    out.push({ text: `성공 ${r.ok}번${extra.length ? ` (${extra.join(' · ')})` : ''}`, color: '#7FD6A8' });
   }
   if (r.fail > 0) out.push({ text: `실패 ${r.fail}번 — 잃은 재료 ${r.lost}개`, color: '#ff8a7a' });
-  if (r.reason === 'cancel') out.push({ text: `돌려받은 재료 ${r.refunded ?? 0}개 · 잃은 재료 ${r.forfeited ?? 0}개`, color: '#9fd0e4' });
+  if (r.reason === 'cancel') out.push({ text: `돌려받은 재료 ${r.refunded ?? 0}개 · 잃은 재료 ${r.forfeited ?? 0}개`, color: '#BABFC9' });
   if (r.stored > 0) out.push({ text: `가방이 차서 ${r.stored}개는 제작 보관함에 두었다`, color: '#ffb37a' });
-  if (r.xp > 0) out.push({ text: `경험치 +${r.xp}`, color: '#cfe3f2' });
+  if (r.xp > 0) out.push({ text: `경험치 +${r.xp}`, color: '#F0ECE1' });
   return out;
 }
 
@@ -54,9 +54,9 @@ export class CraftResultDialog extends DraggablePanel {
     }
     const bx = W / 2, by = h - 28;
     const g = scene.add.graphics();
-    g.fillStyle(0x0d4a2e, 0.95); g.fillRoundedRect(bx - 70, by - 16, 140, 32, 4);
-    g.lineStyle(1.5, 0x4af2a1, 0.95); g.strokeRoundedRect(bx - 70, by - 16, 140, 32, 4);
-    const tx = scene.add.text(bx, by, t('확인'), { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#4af2a1' }).setOrigin(0.5);
+    g.fillStyle(0x0d4a2e, 0.95); g.fillRect(bx - 70, by - 16, 140, 32);
+    g.lineStyle(1.5, 0x52b788, 0.95); g.strokeRect(bx - 70, by - 16, 140, 32);
+    const tx = scene.add.text(bx, by, t('확인'), { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#7FD6A8' }).setOrigin(0.5);
     const hit = scene.add.rectangle(bx, by, 140, 32, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', () => onClose());
     this.add([g, tx, hit]);

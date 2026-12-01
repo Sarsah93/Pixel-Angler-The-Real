@@ -165,13 +165,13 @@ function buildPopup(
 
   const padX = 24, padY = 18, maxW = 320;
   const title = scene.add.text(padX, padY, TITLE[kind], {
-    fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#f2f8ff', fontStyle: 'bold',
+    fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#F0ECE1', fontStyle: 'bold',
   }).setScrollFactor(0);
   c.add(title);
   let y = title.y + title.height + 10;
   if (opts.detail) {
     const d = scene.add.text(padX, y, opts.detail, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#cfe3f2',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1',
       wordWrap: { width: maxW }, lineSpacing: 4,
     }).setScrollFactor(0);
     c.add(d);
@@ -191,10 +191,10 @@ function buildPopup(
 
   const w = padX * 2 + Math.max(title.width, bw, opts.detail ? maxW : 0);
   const h = y + bh + padY;
-  g.fillStyle(0x06101e, 0.97);
-  g.fillRoundedRect(0, 0, w, h, 8);
+  g.fillStyle(0x0f1115, 0.97);
+  g.fillRect(0, 0, w, h);
   g.lineStyle(2, ACCENT[kind], 0.95);
-  g.strokeRoundedRect(0, 0, w, h, 8);
+  g.strokeRect(0, 0, w, h);
   c.setSize(w, h);
   c.setPosition(Math.round((GAME_WIDTH - w) / 2), Math.round((GAME_HEIGHT - h) / 2));
   return c;

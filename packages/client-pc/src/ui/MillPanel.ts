@@ -113,10 +113,10 @@ export class MillPanel extends DraggablePanel {
 
   private btn(x: number, y: number, w: number, h: number, label: string, on: boolean, run: () => void, tone: 'go' | 'plain' | 'warn' = 'plain'): void {
     const sc = this.scene;
-    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x1f3a5a;
-    const line = !on ? 0x3a4a5a : tone === 'go' ? 0x4af2a1 : tone === 'warn' ? 0xff9a7a : 0x5cb0ff;
+    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x343a45;
+    const line = !on ? 0x3a4a5a : tone === 'go' ? 0xe5a93b : tone === 'warn' ? 0xff9a7a : 0x8a93a3;
     const r = sc.add.rectangle(x, y, w, h, fill, 1).setOrigin(0, 0).setStrokeStyle(1, line, 1);
-    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#eef8ff' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#F0ECE1' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     clampTextWidth(tx, w - 8);
     if (on) {
       r.setInteractive({ useHandCursor: true });
@@ -130,7 +130,7 @@ export class MillPanel extends DraggablePanel {
     this.content.removeAll(true);
     this.lastKey = this.stateKey();
     const top = this.contentTop + 4;
-    const txt = (x: number, y: number, s: string, size = 12, color = '#e8f4fd', bold = false, wrap?: number): Phaser.GameObjects.Text => {
+    const txt = (x: number, y: number, s: string, size = 12, color = '#F0ECE1', bold = false, wrap?: number): Phaser.GameObjects.Text => {
       const o = sc.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal', ...(wrap ? { wordWrap: { width: wrap } } : {}), lineSpacing: 2 });
       this.content.add(o);
       return o;
@@ -141,14 +141,14 @@ export class MillPanel extends DraggablePanel {
     MILL_SERVICES.forEach((s) => {
       const have = seedStockG(s.seedItemId);
       const isSel = s.id === this.sel;
-      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 2, isSel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0x5cd0ff : 0x2a3a4a, 1);
+      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => { this.sel = s.id; this.status = ''; this.fitAmounts(); this.render(); restoreHandCursor(sc); });
       this.content.add(bg);
-      const name = txt(22, y + 2, s.nameKo, 12, '#e8f4fd', true);
+      const name = txt(22, y + 2, s.nameKo, 12, '#F0ECE1', true);
       clampTextWidth(name, LIST_W - 16);
       const seed = millOutputTemplate(s.seedItemId)?.name.replace(/\s*·.*$/, '') ?? '';
-      const sub = txt(22, y + 16, `가방 ${seed} ${gramsText(have)}`, 10, have > 0 ? '#9fd5ff' : '#6a7a8a');
+      const sub = txt(22, y + 16, `가방 ${seed} ${gramsText(have)}`, 10, have > 0 ? '#F6D58A' : '#6B7589');
       clampTextWidth(sub, LIST_W - 16);
       y += ROW_H;
     });
@@ -158,7 +158,7 @@ export class MillPanel extends DraggablePanel {
     const s = MILL_SERVICES.find((x) => x.id === this.sel)!;
     const have = seedStockG(s.seedItemId);
     let ry = top;
-    const how = txt(RIGHT_X, ry, s.howKo, 11, '#a8c0d4', false, RIGHT_W);
+    const how = txt(RIGHT_X, ry, s.howKo, 11, '#B6BBC6', false, RIGHT_W);
     ry += how.height + 10;
     const amountTop = ry;
     if (s.kind === 'oil') {
@@ -167,7 +167,7 @@ export class MillPanel extends DraggablePanel {
         const lbl = txt(RIGHT_X, ry + 6, `${ml}ml 병`, 13, '#ffe28a', true);
         // 흐름 배치 — 영어(「180ml bottle」)는 이름이 길어 고정 x면 겹친다
         const perX = Math.max(RIGHT_X + 76, lbl.x + lbl.width + 8);
-        const perT = txt(perX, ry + 8, `한 병에 ${gramsText(per)}`, 11, '#8fa8bf');
+        const perT = txt(perX, ry + 8, `한 병에 ${gramsText(per)}`, 11, '#9CA3B2');
         clampTextWidth(perT, Math.max(40, RIGHT_X + 200 - perX));
         const n = this.bottles[ml];
         const room = maxBottles(this.sel, ml, have - (millQuoteOf(this.sel, { bottles: { ...this.bottles, [ml]: 0 } })?.seedG ?? 0));
@@ -207,8 +207,8 @@ export class MillPanel extends DraggablePanel {
       lines.push({ label: `드는 ${s.inputKo ?? '깨'}`, value: s.kind === 'oil' ? '병을 고른다' : `${gramsText(millStepG(s))} 단위` });
     }
     for (const l of lines) {
-      txt(RIGHT_X, ry, l.label, 11, '#8fa8bf');
-      const v = txt(RIGHT_X + 76, ry, l.value, 12, l.color ?? '#e8f4fd', false, RIGHT_W - 80);
+      txt(RIGHT_X, ry, l.label, 11, '#9CA3B2');
+      const v = txt(RIGHT_X + 76, ry, l.value, 12, l.color ?? '#F0ECE1', false, RIGHT_W - 80);
       ry += Math.max(18, v.height + 4);
     }
     this.rectQuote.setTo(RIGHT_X - 4, quoteTop - 2, RIGHT_W + 8, ry - quoteTop + 4);
@@ -224,19 +224,19 @@ export class MillPanel extends DraggablePanel {
 
     // ── 아래: 맡겨 둔 것 ──
     const listTop = Math.max(top + ROW_H * MILL_SERVICES.length + 10, ry);
-    txt(14, listTop, '맡겨 둔 것', 12, '#9fd5ff', true);
+    txt(14, listTop, '맡겨 둔 것', 12, '#F6D58A', true);
     let py = listTop + 20;
     const now = Date.now();
     const pending = MillQueue.pending;
     if (pending.length === 0) {
-      txt(22, py, '없음', 11, '#6a7a8a');
+      txt(22, py, '없음', 11, '#6B7589');
       py += 22;
     }
     for (const o of pending.slice(0, PENDING_ROWS)) {
       this.pendingRow(o, py, now);
       py += 30;
     }
-    if (pending.length > PENDING_ROWS) { txt(22, py, `외 ${pending.length - PENDING_ROWS}건`, 11, '#8fa8bf'); py += 18; }
+    if (pending.length > PENDING_ROWS) { txt(22, py, `외 ${pending.length - PENDING_ROWS}건`, 11, '#9CA3B2'); py += 18; }
     this.rectPending.setTo(10, listTop - 2, PANEL_W - 20, py - listTop + 4);
 
     // 상태 줄 — 패널 안쪽 아래(R6)
@@ -252,11 +252,11 @@ export class MillPanel extends DraggablePanel {
     const sc = this.scene;
     const s = MILL_SERVICES.find((x) => x.id === o.service);
     const ready = o.readyAtMs <= now;
-    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x4af2a1 : 0x2a3a4a, 1);
+    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x52b788 : 0x323742, 1);
     this.content.add(bg);
     const outs = o.outputs.filter((x) => !millOutputTemplate(x.itemId)?.unitG)
       .map((x) => { const tpl = millOutputTemplate(x.itemId); return `${tpl?.name ?? x.itemId} ${x.qty}${s?.kind === 'oil' ? '병' : '개'}`; }).join(' · ');
-    const name = sc.add.text(22, y + 5, `${s?.nameKo ?? ''} — ${outs}`, { fontFamily: FONT, fontSize: '12px', color: '#e8f4fd' });
+    const name = sc.add.text(22, y + 5, `${s?.nameKo ?? ''} — ${outs}`, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' });
     clampTextWidth(name, PANEL_W - 28 - 230);
     this.content.add(name);
     const left = Math.max(1, Math.ceil((o.readyAtMs - now) / 60_000));

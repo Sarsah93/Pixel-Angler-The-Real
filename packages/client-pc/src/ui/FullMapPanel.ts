@@ -116,11 +116,11 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     this.add(xt);
     // 배율 칸은 가장 넓은 값(×8.0) 폭으로 자리를 잡아 두고 오른쪽 정렬 — 값이 바뀌어도 옆 단추가 움직이지 않는다
     const zoomRight = xt.x - xt.width - 14;
-    this.zoomText = scene.add.text(zoomRight, midY, '×8.0', { fontFamily: FONT, fontSize: '11px', color: '#9fc0d4' }).setOrigin(1, 0.5);
+    this.zoomText = scene.add.text(zoomRight, midY, '×8.0', { fontFamily: FONT, fontSize: '11px', color: '#B1B7C2' }).setOrigin(1, 0.5);
     const zoomSlotW = this.zoomText.width;
     this.add(this.zoomText);
     this.pinBtn = scene.add.text(zoomRight - zoomSlotW - 12, midY, '핀 제거', {
-      fontFamily: FONT, fontSize: '11px', color: '#9fe8ff', backgroundColor: '#0a1628', padding: { x: 6, y: 2 },
+      fontFamily: FONT, fontSize: '11px', color: '#F6D58A', backgroundColor: '#0a1628', padding: { x: 6, y: 2 },
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
     this.pinBtn.on('pointerdown', () => { MapPinStore.clear(cfg.regionId); this.drawMarkers(); });
     this.add(this.pinBtn);
@@ -141,8 +141,8 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     const legendY = this.view.y + this.view.h + 8;
     this.legendRect = new Phaser.Geom.Rectangle(PAD, legendY, GAME_WIDTH - PAD * 2, 52);
     const legendBg = scene.add.graphics();
-    legendBg.fillStyle(0x0a1628, 0.85); legendBg.fillRoundedRect(PAD, legendY, GAME_WIDTH - PAD * 2, 52, 4);
-    legendBg.lineStyle(1, 0x2a5a8a, 1); legendBg.strokeRoundedRect(PAD, legendY, GAME_WIDTH - PAD * 2, 52, 4);
+    legendBg.fillStyle(0x16181d, 0.85); legendBg.fillRoundedRect(PAD, legendY, GAME_WIDTH - PAD * 2, 52, 4);
+    legendBg.lineStyle(1, 0x4d5667, 1); legendBg.strokeRoundedRect(PAD, legendY, GAME_WIDTH - PAD * 2, 52, 4);
     this.add(legendBg);
     const LEGEND: { icon?: string; dot?: number; ring?: number; pin?: boolean; label: string }[] = [
       { icon: 'mm_market', label: '직판장' }, { icon: 'mm_mart', label: '식자재마트' }, { icon: 'mm_daily', label: '생활용품점' }, { icon: 'mm_tackle', label: '낚시용품점' }, { icon: 'mm_nursery', label: '종묘사' }, { icon: 'mm_mill', label: '방앗간' }, { icon: 'mm_hardware', label: '철물점' },
@@ -155,7 +155,7 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     const rowW = GAME_WIDTH - PAD * 2 - 20;
     for (const it of LEGEND) {
       // 187차 — 폭은 **그려진 글자**로 잰다(구: 한국어 글자 수 × 11 — 영어에서 「Convenience Store」가 「Pharmacy」를 덮었다)
-      const t = scene.add.text(0, 0, it.label, { fontFamily: FONT, fontSize: '10px', color: '#c6d8e6' }).setOrigin(0, 0.5);
+      const t = scene.add.text(0, 0, it.label, { fontFamily: FONT, fontSize: '10px', color: '#DCD8CE' }).setOrigin(0, 0.5);
       const w = 20 + Math.ceil(t.width) + 16;
       if (lx + w > PAD + 10 + rowW) { lx = PAD + 10; ly += 22; }
       if (it.icon) { const ic = addPixelIcon(scene, it.icon, lx + 8, ly, 12); if (ic) this.add(ic); }
@@ -359,9 +359,9 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
 
   private drawPinShape(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
     // 핀 — 끝이 아래를 향하는 물방울
-    g.fillStyle(0x0a1628, 0.9); g.fillTriangle(x - 6, y - 8, x + 6, y - 8, x, y + 2); g.fillCircle(x, y - 9, 6.5);
+    g.fillStyle(0x16181d, 0.9); g.fillTriangle(x - 6, y - 8, x + 6, y - 8, x, y + 2); g.fillCircle(x, y - 9, 6.5);
     g.fillStyle(0x5cd0ff, 1); g.fillTriangle(x - 4.5, y - 8, x + 4.5, y - 8, x, y); g.fillCircle(x, y - 9, 5);
-    g.fillStyle(0x0a1628, 1); g.fillCircle(x, y - 9, 2);
+    g.fillStyle(0x16181d, 1); g.fillCircle(x, y - 9, 2);
   }
 
   /**
@@ -385,7 +385,7 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       new Phaser.Geom.Rectangle(this.view.x + 2, this.view.y + 2, this.view.w - 4, this.view.h - 4));
     const ring = this.scene.add.graphics();
     ring.lineStyle(2, 0xffffff, 0.95); ring.strokeCircle(ax, ay, 9);
-    ring.lineStyle(1, 0x0a1628, 0.9); ring.strokeCircle(ax, ay, 10.5);
+    ring.lineStyle(1, 0x16181d, 0.9); ring.strokeCircle(ax, ay, 10.5);
     this.add([ring, c]);
     this.markerTip = c;
     this.markerRing = ring;

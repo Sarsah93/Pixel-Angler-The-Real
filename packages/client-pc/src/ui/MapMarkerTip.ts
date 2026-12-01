@@ -63,9 +63,9 @@ const HOURS_COLOR = { open: '#7ee08a', soon: '#ffce54', closed: '#ff8a7a' } as c
 /** 핀 모양(미니맵 핀과 같은 청록 물방울) — (0,0)이 뾰족한 끝. 픽셀 아이콘이 없어 도형으로 그린다 */
 function pinGlyph(scene: Phaser.Scene, s = 1): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  g.fillStyle(0x0a1628, 0.9); g.fillTriangle(-5 * s, -6 * s, 5 * s, -6 * s, 0, 2 * s); g.fillCircle(0, -7 * s, 5 * s);
-  g.fillStyle(0x5cd0ff, 1); g.fillTriangle(-3.5 * s, -6 * s, 3.5 * s, -6 * s, 0, 0); g.fillCircle(0, -7 * s, 3.5 * s);
-  g.fillStyle(0x0a1628, 1); g.fillCircle(0, -7 * s, 1.4 * s);
+  g.fillStyle(0x16181d, 0.9); g.fillTriangle(-5 * s, -6 * s, 5 * s, -6 * s, 0, 2 * s); g.fillCircle(0, -7 * s, 5 * s);
+  g.fillStyle(0xe5a93b, 1); g.fillTriangle(-3.5 * s, -6 * s, 3.5 * s, -6 * s, 0, 0); g.fillCircle(0, -7 * s, 3.5 * s);
+  g.fillStyle(0x16181d, 1); g.fillCircle(0, -7 * s, 1.4 * s);
   return g;
 }
 
@@ -144,10 +144,10 @@ export function buildMarkerTip(
     const m = head;
     if (m.shape === 'pin') { const g = pinGlyph(scene, 1.3); g.setPosition(PAD + ICON / 2, y + ICON + 1); c.add(g); }
     else { const ic = addPixelIcon(scene, m.icon, PAD + ICON / 2, y + ICON / 2 + 1, ICON); if (ic) c.add(ic); }
-    const title = text(PAD + ICON + 6, m.label ?? '', 13, '#eef7ff', true);
+    const title = text(PAD + ICON + 6, m.label ?? '', 13, '#F0ECE1', true);
     y += Math.max(ICON + 2, title.height) + 3;
-    if (m.sub) { const t = text(PAD, m.sub, 11, '#9fd0ff'); y += t.height + 2; }
-    if (m.goods) { const t = text(PAD, m.goods, 11, '#b4c6d4'); y += t.height + 2; }
+    if (m.sub) { const t = text(PAD, m.sub, 11, '#F6D58A'); y += t.height + 2; }
+    if (m.goods) { const t = text(PAD, m.goods, 11, '#DCD8CE'); y += t.height + 2; }
     if (m.status) {
       const st = STATUS_STYLE[m.status];
       const sic = addPixelIcon(scene, st.icon, PAD + 6, y + 8, 12);
@@ -167,7 +167,7 @@ export function buildMarkerTip(
     }
     picks.push({ m, y0: 0, y1: -1 });   // -1 = 카드 끝까지
   } else {
-    const hdr = text(PAD, `이 자리에 ${items.length}곳`, 10, '#7fa6c0');
+    const hdr = text(PAD, `이 자리에 ${items.length}곳`, 10, '#949CAB');
     y += hdr.height + 4;
     for (const m of items.slice(0, LIST_MAX)) {
       const rowY0 = y - 2;
@@ -175,14 +175,14 @@ export function buildMarkerTip(
       if (ic) c.add(ic);
       // 핀이 꽂힌 줄은 오른쪽 끝에 핀 표시 자리(14px)를 비워 둔다
       const reserve = isPinnedAt(m, opts.pinnedAt) ? 14 : 0;
-      const t = text(PAD + 16, m.label ?? '', 12, '#eef7ff', true, MAX_W - (PAD + 16) - PAD - reserve);
+      const t = text(PAD + 16, m.label ?? '', 12, '#F0ECE1', true, MAX_W - (PAD + 16) - PAD - reserve);
       w = Math.max(w, PAD + 16 + t.width + PAD + reserve);
       let rowH = Math.max(14, t.height);
       // 오른쪽에 종류(가게 종류·직업)를 흐린 글씨로 — 이름과 같은 줄, 넘치면 다음 줄.
       //  의뢰가 있으면 의뢰 상태, 문 닫은 가게면 「영업 종료」류가 종류 대신 선다(지금 갈 수 있는지가 먼저다).
       const hs = hoursOf(m);
       const kind = m.status ? STATUS_STYLE[m.status].text : hs && hs.tone === 'closed' ? hs.text.split(' · ')[0] : m.sub;
-      const kindColor = m.status ? STATUS_STYLE[m.status].color : hs && hs.tone === 'closed' ? HOURS_COLOR.closed : '#8fb2c8';
+      const kindColor = m.status ? STATUS_STYLE[m.status].color : hs && hs.tone === 'closed' ? HOURS_COLOR.closed : '#A1A8B6';
       if (kind) {
         const kx = PAD + 16 + t.width + 6;
         const k = scene.add.text(kx, y + 1, kind, {
@@ -206,7 +206,7 @@ export function buildMarkerTip(
       y += rowH + 3;
       picks.push({ m, y0: rowY0, y1: y - 1 });
     }
-    if (items.length > LIST_MAX) { const t = text(PAD + 16, `외 ${items.length - LIST_MAX}곳`, 10, '#7fa6c0'); y += t.height + 2; }
+    if (items.length > LIST_MAX) { const t = text(PAD + 16, `외 ${items.length - LIST_MAX}곳`, 10, '#949CAB'); y += t.height + 2; }
   }
 
   let divY = -1;
@@ -215,10 +215,10 @@ export function buildMarkerTip(
     y += 3;
     divY = y - 2;
     if (from && head) {
-      const t = text(PAD, distanceLine(from, head.wx, head.wy), 10, '#8fb2c8');
+      const t = text(PAD, distanceLine(from, head.wx, head.wy), 10, '#A1A8B6');
       if (pinnedHead) {
         // 같은 줄 오른쪽에 「핀을 꽂은 곳」(청록 — 필드 핀 화살표와 같은 색)
-        const p = scene.add.text(0, y, '핀을 꽂은 곳', { fontFamily: FONT, fontSize: '10px', color: '#5cd0ff', fontStyle: 'bold' });
+        const p = scene.add.text(0, y, '핀을 꽂은 곳', { fontFamily: FONT, fontSize: '10px', color: '#F6D58A', fontStyle: 'bold' });
         c.add(p);
         w = Math.max(w, t.width + p.width + PAD * 2 + 40);
         p.setData('alignRight', true);
@@ -228,7 +228,7 @@ export function buildMarkerTip(
       }
       y += t.height;
     } else {
-      const p = text(PAD, '핀을 꽂은 곳', 10, '#5cd0ff', true);
+      const p = text(PAD, '핀을 꽂은 곳', 10, '#F6D58A', true);
       y += p.height;
     }
   }
@@ -245,12 +245,12 @@ export function buildMarkerTip(
     const before = g.getData?.('pinBefore') as Phaser.GameObjects.Text | undefined;
     if (before) g.setX(before.x - 8);
   }
-  bg.fillStyle(0x0a1628, 0.95);
-  bg.fillRoundedRect(0, 0, w, y, 5);
-  bg.lineStyle(1, pinnedHead ? 0x5cd0ff : 0x4a8ac0, 1);
-  bg.strokeRoundedRect(0, 0, w, y, 5);
+  bg.fillStyle(0x16181d, 0.95);
+  bg.fillRect(0, 0, w, y);
+  bg.lineStyle(1, pinnedHead ? 0xe5a93b : 0x4a8ac0, 1);
+  bg.strokeRect(0, 0, w, y);
   if (divY >= 0) {
-    bg.lineStyle(1, 0x2a5a8a, 0.8);
+    bg.lineStyle(1, 0x4d5667, 0.8);
     bg.lineBetween(PAD, divY, w - PAD, divY);
   }
 
@@ -260,8 +260,8 @@ export function buildMarkerTip(
     for (const pk of picks) {
       const y1 = pk.y1 < 0 ? y : pk.y1;
       const glow = scene.add.graphics();
-      glow.fillStyle(0x5cd0ff, 0.12);
-      glow.fillRoundedRect(2, pk.y0 + 2, w - 4, Math.max(8, y1 - pk.y0 - 4), 4);
+      glow.fillStyle(0xe5a93b, 0.12);
+      glow.fillRect(2, pk.y0 + 2, w - 4, Math.max(8, y1 - pk.y0 - 4));
       glow.setVisible(false);
       const z = scene.add.rectangle(w / 2, (pk.y0 + y1) / 2, w, Math.max(10, y1 - pk.y0), 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });

@@ -74,7 +74,7 @@ export class TrayPullPanel extends DraggablePanel {
     // 트레이 판(검은 플라스틱 · 구멍 50)
     const g = scene.add.graphics();
     const w = COLS * HOLE, h = ROWS * HOLE;
-    g.fillStyle(0x15181c, 1); g.fillRoundedRect(GRID_X - 6, this.gridTop - 6, w + 12, h + 12, 4);
+    g.fillStyle(0x15181c, 1); g.fillRect(GRID_X - 6, this.gridTop - 6, w + 12, h + 12);
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const x = GRID_X + c * HOLE, y = this.gridTop + r * HOLE;
       g.fillStyle(0x23282e, 1); g.fillRect(x + 2, y + 2, HOLE - 4, HOLE - 4);
@@ -85,8 +85,8 @@ export class TrayPullPanel extends DraggablePanel {
     for (let r = 0; r < ROWS; r++) {
       const y = this.gridTop + r * HOLE + HOLE / 2;
       const hg = scene.add.graphics();
-      hg.fillStyle(0x2a3a4a, 1); hg.fillRoundedRect(GRID_X - 32, y - 10, 22, 20, 4);
-      hg.lineStyle(1, 0x4af2a1, 0.8); hg.strokeRoundedRect(GRID_X - 32, y - 10, 22, 20, 4);
+      hg.fillStyle(0x323742, 1); hg.fillRect(GRID_X - 32, y - 10, 22, 20);
+      hg.lineStyle(1, 0x52b788, 0.8); hg.strokeRect(GRID_X - 32, y - 10, 22, 20);
       hg.lineStyle(1, 0xc8d8e4, 0.9); hg.lineBetween(GRID_X - 26, y - 4, GRID_X - 16, y + 4); hg.lineBetween(GRID_X - 26, y + 4, GRID_X - 16, y - 4);
       this.add(hg);
       const hit = scene.add.rectangle(GRID_X - 21, y, 24, 22, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
@@ -112,25 +112,25 @@ export class TrayPullPanel extends DraggablePanel {
     }
     // 오른쪽 — 가방(꺼낸 수)
     const bg = scene.add.graphics();
-    bg.fillStyle(0x10283a, 0.95); bg.fillRoundedRect(BIN_X, this.gridTop - 6, PANEL_W - BIN_X - 18, h + 12, 6);
-    bg.lineStyle(1, 0x2f5a80, 1); bg.strokeRoundedRect(BIN_X, this.gridTop - 6, PANEL_W - BIN_X - 18, h + 12, 6);
+    bg.fillStyle(0x20232a, 0.95); bg.fillRect(BIN_X, this.gridTop - 6, PANEL_W - BIN_X - 18, h + 12);
+    bg.lineStyle(1, 0x4b5364, 1); bg.strokeRect(BIN_X, this.gridTop - 6, PANEL_W - BIN_X - 18, h + 12);
     this.add(bg);
     const binCx = BIN_X + (PANEL_W - BIN_X - 18) / 2;
     const ic = addPixelIcon(scene, this.itemId, binCx, this.gridTop + 34, 32);
     if (ic) this.add(ic);
-    this.add(scene.add.text(binCx, this.gridTop + 60, t('가방에'), { fontFamily: FONT, fontSize: '11px', color: '#8fb4cc' }).setOrigin(0.5, 0));
+    this.add(scene.add.text(binCx, this.gridTop + 60, t('가방에'), { fontFamily: FONT, fontSize: '11px', color: '#A4AAB7' }).setOrigin(0.5, 0));
     this.countText = scene.add.text(binCx, this.gridTop + 78, '0', { fontFamily: FONT, fontSize: '18px', color: '#8affb0', fontStyle: 'bold' }).setOrigin(0.5, 0);
     this.add(this.countText);
     // 아래 — 상태 줄 · 다 꺼내기
     const by = this.gridTop + h + 16;
-    this.statusText = scene.add.text(20, by + 4, '', { fontFamily: FONT, fontSize: '12px', color: '#9fd0e4', wordWrap: { width: PANEL_W - 170 } });
+    this.statusText = scene.add.text(20, by + 4, '', { fontFamily: FONT, fontSize: '12px', color: '#BABFC9', wordWrap: { width: PANEL_W - 170 } });
     this.add(this.statusText);
     this.setLeftStatus();
     const bw = 120, bx = PANEL_W - 18 - bw;
     const btn = scene.add.graphics();
-    btn.fillStyle(0x0d4a2e, 0.95); btn.fillRoundedRect(bx, by, bw, 28, 4);
-    btn.lineStyle(1.2, 0x4af2a1, 0.95); btn.strokeRoundedRect(bx, by, bw, 28, 4);
-    const bt = scene.add.text(bx + bw / 2, by + 14, t('다 꺼내기'), { fontFamily: FONT, fontSize: '12px', color: '#4af2a1', fontStyle: 'bold' }).setOrigin(0.5);
+    btn.fillStyle(0x0d4a2e, 0.95); btn.fillRect(bx, by, bw, 28);
+    btn.lineStyle(1.2, 0x52b788, 0.95); btn.strokeRect(bx, by, bw, 28);
+    const bt = scene.add.text(bx + bw / 2, by + 14, t('다 꺼내기'), { fontFamily: FONT, fontSize: '12px', color: '#7FD6A8', fontStyle: 'bold' }).setOrigin(0.5);
     const bh = scene.add.rectangle(bx + bw / 2, by + 14, bw, 28, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     bh.on('pointerdown', () => this.pullAll());
     this.add([btn, bt, bh]);
@@ -147,7 +147,7 @@ export class TrayPullPanel extends DraggablePanel {
   }
 
   private setLeftStatus(): void {
-    this.statusText.setColor('#9fd0e4').setText(`${t('트레이에 남은 모종')} ${this.leftCount}`);
+    this.statusText.setColor('#BABFC9').setText(`${t('트레이에 남은 모종')} ${this.leftCount}`);
   }
 
   /** 뽑힌 모종 그림 — 위로 들렸다가 가방으로 */

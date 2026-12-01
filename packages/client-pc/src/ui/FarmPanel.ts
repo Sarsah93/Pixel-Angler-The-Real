@@ -139,7 +139,7 @@ export class FarmPanel extends DraggablePanel {
     this.content = scene.add.container(0, 0);
     this.add(this.content);
     this.statusText = scene.add.text(GRID_X, (indoor ? PANEL_H_INDOOR : PANEL_H) - 28, '', {
-      fontFamily: FONT, fontSize: '12px', color: '#9fd0e4', wordWrap: { width: PANE_X - GRID_X - 8 },
+      fontFamily: FONT, fontSize: '12px', color: '#BABFC9', wordWrap: { width: PANE_X - GRID_X - 8 },
     });
     this.add(this.statusText);
     this.wheelFn = (p, _o, _dx, dy) => {
@@ -194,7 +194,7 @@ export class FarmPanel extends DraggablePanel {
   private get gridY(): number { return this.contentTop + 40; }
 
   private setStatus(msg: string, ok = true): void {
-    this.statusText.setColor(ok ? '#9fd0e4' : '#ff9a7a').setText(t(msg));
+    this.statusText.setColor(ok ? '#BABFC9' : '#ff9a7a').setText(t(msg));
   }
 
   /** 285차 — 갈무리 창(걸대 · 장독) */
@@ -249,8 +249,8 @@ export class FarmPanel extends DraggablePanel {
       // 236차 — 전기료가 밀려 단전이면 재배기 칩을 붉은 테 · 흐린 그림으로(멈췄다는 표시)
       const off = f === 'hydroRack' && GameState.powerCut();
       const chip = scene.add.graphics();
-      chip.fillStyle(off ? 0x2a1414 : 0x10233a, 0.95); chip.fillRoundedRect(x, y, 26, 26, 4);
-      chip.lineStyle(1, off ? 0xd65a4a : 0x2f5a80, 0.9); chip.strokeRoundedRect(x, y, 26, 26, 4);
+      chip.fillStyle(off ? 0x2a1414 : 0x20232a, 0.95); chip.fillRect(x, y, 26, 26);
+      chip.lineStyle(1, off ? 0xd65a4a : 0x4b5364, 0.9); chip.strokeRect(x, y, 26, 26);
       this.content.add(chip);
       const ic = addPixelIcon(scene, FACILITY_ICON[f], x + 13, y + 13, 16);
       if (ic) { if (off) ic.setAlpha(0.35); this.content.add(ic); }
@@ -262,7 +262,7 @@ export class FarmPanel extends DraggablePanel {
       if (cure) {
         hit.on('pointerdown', () => this.openCure());
         const ready = CureQueue.at(this.opts.plotId).some((b) => b.readyAtMs <= Date.now() && CURE_STATION_FACILITY[b.station] === f);
-        if (ready) { const dot = scene.add.circle(x + 22, y + 4, 4, 0x4af2a1, 1).setStrokeStyle(1, 0x0b1a10, 1); this.content.add(dot); }
+        if (ready) { const dot = scene.add.circle(x + 22, y + 4, 4, 0x52b788, 1).setStrokeStyle(1, 0x0b1a10, 1); this.content.add(dot); }
       }
       this.content.add(hit);
       x += 30;
@@ -304,7 +304,7 @@ export class FarmPanel extends DraggablePanel {
       const cy = this.gridY + Math.floor(i / this.cols) * (CELL + GAP);
       const g = scene.add.graphics();
       this.paintSoil(g, cx, cy, c);
-      if (i === this.sel) { g.lineStyle(2, 0xffd257, 1); g.strokeRoundedRect(cx - 1, cy - 1, CELL + 2, CELL + 2, 5); }
+      if (i === this.sel) { g.lineStyle(2, 0xffd257, 1); g.strokeRect(cx - 1, cy - 1, CELL + 2, CELL + 2); }
       this.content.add(g);
       const stage = cellStage(c);
       const crop = c.cropId ? getCrop(c.cropId) : undefined;
@@ -343,7 +343,7 @@ export class FarmPanel extends DraggablePanel {
         this.content.add(scene.add.rectangle(cx + CELL / 2, cy + CELL / 2, CELL - 4, CELL - 4, cv(0x2a5aa0), 0.22));
       }
       if (crop && !c.resting && seasonFactor(crop, kstMonthOf(now), p) === 0) {
-        const fog = scene.add.rectangle(cx + CELL / 2, cy + CELL / 2, CELL, CELL, 0x0a1220, 0.35);
+        const fog = scene.add.rectangle(cx + CELL / 2, cy + CELL / 2, CELL, CELL, 0x121418, 0.35);
         this.content.add(fog);
       }
       const hit = scene.add.rectangle(cx + CELL / 2, cy + CELL / 2, CELL, CELL, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
@@ -373,19 +373,19 @@ export class FarmPanel extends DraggablePanel {
   /** 흙 — 일구지 않은 땅 · 이랑 · 젖은 흙(픽셀 점 무늬 — 둥근 사각형 위에) */
   private paintSoil(g: Phaser.GameObjects.Graphics, x: number, y: number, c: FarmCellState): void {
     if (this.indoor) {
-      g.fillStyle(0x3a3f48, 1); g.fillRoundedRect(x, y, CELL, CELL, 4);
+      g.fillStyle(0x3a3f48, 1); g.fillRect(x, y, CELL, CELL);
       g.fillStyle(0x4c535e, 1); g.fillRect(x + 4, y + CELL - 14, CELL - 8, 8);
       return;
     }
     if (!c.tilled) {
-      g.fillStyle(0x4f6a34, 1); g.fillRoundedRect(x, y, CELL, CELL, 4);
+      g.fillStyle(0x4f6a34, 1); g.fillRect(x, y, CELL, CELL);
       for (let yy = 4; yy < CELL - 2; yy += 6) for (let xx = 4 + ((yy / 6) % 2) * 3; xx < CELL - 2; xx += 7) {
         g.fillStyle(0x6a8a44, 1); g.fillRect(x + xx, y + yy, 2, 2);
       }
       return;
     }
     const wet = c.moisture >= 0.6;
-    g.fillStyle(wet ? 0x4a3220 : 0x6a4a2c, 1); g.fillRoundedRect(x, y, CELL, CELL, 4);
+    g.fillStyle(wet ? 0x4a3220 : 0x6a4a2c, 1); g.fillRect(x, y, CELL, CELL);
     for (let yy = 6; yy < CELL - 4; yy += 12) {
       g.fillStyle(wet ? 0x3a2616 : 0x553a22, 1); g.fillRect(x + 3, y + yy + 6, CELL - 6, 4);
       g.fillStyle(wet ? 0x5c4028 : 0x8a6038, 1); g.fillRect(x + 3, y + yy, CELL - 6, 2);
@@ -405,21 +405,21 @@ export class FarmPanel extends DraggablePanel {
     const title = unknown ? '이름 모를 싹' : crop ? crop.nameKo : c.tilled ? '빈 칸' : '일구지 않은 땅';
     this.content.add(scene.add.text(PANE_X, y, title, { fontFamily: FONT, fontSize: '16px', color: '#ffe28a', fontStyle: 'bold' }));
     y += 30;
-    const row = (label: string, value: string, color = '#e8f2fa'): void => {
-      this.content.add(scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc' }));
+    const row = (label: string, value: string, color = '#F0ECE1'): void => {
+      this.content.add(scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7' }));
       const v = scene.add.text(PANE_X + 92, y, value, { fontFamily: FONT, fontSize: '12px', color, wordWrap: { width: PANE_W - 96 } });
       this.content.add(v);
       y += Math.max(20, v.height + 4);
     };
     const bar = (label: string, v01: number, col: number, tail: string): void => {
-      this.content.add(scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc' }));
+      this.content.add(scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7' }));
       const bw = PANE_W - 92 - 70;
       const g = scene.add.graphics();
-      g.fillStyle(0x0d1a28, 1); g.fillRect(PANE_X + 92, y + 4, bw, 9);
+      g.fillStyle(0x17191e, 1); g.fillRect(PANE_X + 92, y + 4, bw, 9);
       g.fillStyle(col, 1); g.fillRect(PANE_X + 92, y + 4, Math.round(bw * Math.max(0, Math.min(1, v01))), 9);
-      g.lineStyle(1, 0x2a4a66, 1); g.strokeRect(PANE_X + 92, y + 4, bw, 9);
+      g.lineStyle(1, 0x3e4552, 1); g.strokeRect(PANE_X + 92, y + 4, bw, 9);
       this.content.add(g);
-      this.content.add(scene.add.text(PANE_X + 92 + bw + 8, y, tail, { fontFamily: FONT, fontSize: '12px', color: '#c8dceb' }));
+      this.content.add(scene.add.text(PANE_X + 92 + bw + 8, y, tail, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }));
       y += 22;
     };
 
@@ -431,9 +431,9 @@ export class FarmPanel extends DraggablePanel {
     if (crop && unknown) {
       // 247차 — 이름 모를 싹: 묵힌 칸에 저절로 났다(바람 · 새가 옮긴 씨 · 지난해 떨어진 씨)
       const days = c.plantedAt ? Math.floor((Date.now() - c.plantedAt) / 86_400_000) : 0;
-      row('지금', `묵힌 흙에서 저절로 싹이 텄다 · ${days > 0 ? `${days}일 전` : '오늘'}`, '#c8dceb');
+      row('지금', `묵힌 흙에서 저절로 싹이 텄다 · ${days > 0 ? `${days}일 전` : '오늘'}`, '#F0ECE1');
       bar('자람', c.growth, 0x6ac46a, `${Math.round(c.growth * 100)}%`);
-      row('무엇인가', '조금 더 자라면 잎 모양으로 알아본다', '#9fb8c8');
+      row('무엇인가', '조금 더 자라면 잎 모양으로 알아본다', '#AAB0BD');
     } else if (crop && c.process) {
       // 247차 — 베어(캐어) 밭에서 말리는 중 · 다 말랐다
       const def = cultivationOf(crop).process;
@@ -441,7 +441,7 @@ export class FarmPanel extends DraggablePanel {
         const left = processHoursLeft(c);
         const total = (def?.dryDays ?? 1) * 24;
         bar('말리는 중', 1 - left / total, 0xd8b860, `${Math.max(1, Math.ceil(left / 24))}일 남음`);
-        row('지금', '밭에 눕혀 말린다 — 비 오는 동안은 마르지 않는다', '#c8dceb');
+        row('지금', '밭에 눕혀 말린다 — 비 오는 동안은 마르지 않는다', '#F0ECE1');
       } else {
         const overDays = (Date.now() - c.process.dryAt) / 86_400_000;
         const late = def?.shatterDays !== undefined && overDays > def.shatterDays;
@@ -467,7 +467,7 @@ export class FarmPanel extends DraggablePanel {
         bar(c.picks > 0 ? '다시 자람' : '자람', prog, 0x6ac46a, `${Math.round(prog * 100)}%`);
         const readyText = c.nursery ? '모종이 됐다 — 거둬서 밭에 옮겨 심는다' : c.frostedAt ? '서리 맞은 끝물 — 지금 거두면 끝' : '지금 거둘 수 있다';
         row('거둘 때', cellReady(c) ? readyText : c.frostedAt ? '서리를 맞았다 — 더 자라지 않는다' : left === null ? '철이 아니다 — 철이 오면 다시 자란다' : `약 ${Math.max(1, Math.ceil(left))}일 뒤`,
-          cellReady(c) ? '#8affb0' : left === null ? '#c8b890' : '#e8f2fa');
+          cellReady(c) ? '#8affb0' : left === null ? '#c8b890' : '#F0ECE1');
         // 238차 — 익는 단계(풋고추 · 검붉게 익는 중 · 홍고추)
         const ripe = ripeStageOf(c, crop);
         if (ripe) row('익음', ripe === 'turning' ? `${RIPE_STAGE_KO[ripe]} — 꼭지 끝까지 빨개지면 홍고추` : RIPE_STAGE_KO[ripe], ripe === 'green' ? '#8affb0' : ripe === 'turning' ? '#ff9a5a' : '#ff6a5a');
@@ -518,7 +518,7 @@ export class FarmPanel extends DraggablePanel {
       if (ws?.stopping) row('물 끊기', '거두기 전이다 — 물을 끊어야 맛이 들고 오래 간다', '#ffb070');
       // 이 칸만 물 주기(양)
       if (!c.process) {
-        this.content.add(scene.add.text(PANE_X, y + 6, t('이 칸 물'), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc' }));
+        this.content.add(scene.add.text(PANE_X, y + 6, t('이 칸 물'), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7' }));
         let wx = PANE_X + 92;
         const can = this.indoor || !!InventoryStore.find(WATERING_CAN_ID);
         for (const a of ['light', 'normal', 'deep'] as WaterAmount[]) {
@@ -615,17 +615,17 @@ export class FarmPanel extends DraggablePanel {
    * 245차 — 방아다리 · 착과는 열매 작물 말이다. 잎 · 뿌리 · 버섯 · 시루는 「자라는 중」 · 「수확기」로만.
    */
   private stageLine(c: FarmCellState, crop: ReturnType<typeof getCrop> & object): { text: string; color: string } | null {
-    if (c.nursery) return { text: '육묘 중 — 집 안 트레이에서 모종을 키운다', color: '#8fd4ff' };
+    if (c.nursery) return { text: '육묘 중 — 집 안 트레이에서 모종을 키운다', color: '#F6D58A' };
     if (!hasCarePlan(crop)) return null;
-    if (c.frostedAt) return { text: '서리 — 끝물', color: '#9fb8ff' };
+    if (c.frostedAt) return { text: '서리 — 끝물', color: '#F6D58A' };
     if (c.resting) return null;
     const ready = cellReady(c) || c.picks > 0;
-    if (FarmStore.establishment(this.opts.plotId, this.sel)) return { text: '활착기 — 뿌리를 내리는 2주', color: '#9fd0e4' };
+    if (FarmStore.establishment(this.opts.plotId, this.sel)) return { text: '활착기 — 뿌리를 내리는 2주', color: '#BABFC9' };
     if (crop.category !== 'fruit') return ready ? { text: '수확기 — 다 자란 것부터 거둔다', color: '#8affb0' } : null;
     if (ready) return { text: '수확기 — 익는 대로 거둔다', color: '#8affb0' };
     // 「방아다리」(첫 Y자 갈림)는 고추 말 — 다른 열매 작물은 줄기 · 잎을 키우는 때로
     const pepper = crop.id === 'chili' || crop.variant?.of === 'chili';
-    if (cellDay(c, Date.now()) < 14 || c.growth < 0.55) return { text: pepper ? '초기 생장 — 방아다리가 갈라진다' : '초기 생장 — 줄기와 잎을 키운다', color: '#c8dceb' };
+    if (cellDay(c, Date.now()) < 14 || c.growth < 0.55) return { text: pepper ? '초기 생장 — 방아다리가 갈라진다' : '초기 생장 — 줄기와 잎을 키운다', color: '#F0ECE1' };
     return { text: '개화 · 착과 — 꽃이 피고 열매가 든다', color: '#ffe28a' };
   }
 
@@ -643,10 +643,10 @@ export class FarmPanel extends DraggablePanel {
     // 245차 — 「다음」은 날 · 달력 일 중 가장 가까운 것, 없으면 거둔 뒤 일
     const upcoming = rows.filter((r) => r.st.status === 'upcoming');
     const next = upcoming.filter((r) => r.st.daysLeft >= 0).sort((a, b) => a.st.daysLeft - b.st.daysLeft)[0] ?? upcoming[0];
-    this.content.add(scene.add.text(PANE_X, y, t('할 일'), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc' }));
+    this.content.add(scene.add.text(PANE_X, y, t('할 일'), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7' }));
     if (!due.length) {
       const msg = next ? `${CARE_TASK_KO[next.st.def.id]} — ${this.nextWhen(next)}` : '지금은 없다';
-      this.content.add(scene.add.text(PANE_X + 92, y, t(msg), { fontFamily: FONT, fontSize: '12px', color: '#c8dceb' }));
+      this.content.add(scene.add.text(PANE_X + 92, y, t(msg), { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }));
       return y + 22;
     }
     let bx = PANE_X + 92;
@@ -672,7 +672,7 @@ export class FarmPanel extends DraggablePanel {
     }
     ry += 34;
     if (next) {
-      this.content.add(scene.add.text(PANE_X + 92, ry, t(`다음: ${CARE_TASK_KO[next.st.def.id]} — ${this.nextWhen(next)}`), { fontFamily: FONT, fontSize: '11px', color: '#7f93a3' }));
+      this.content.add(scene.add.text(PANE_X + 92, ry, t(`다음: ${CARE_TASK_KO[next.st.def.id]} — ${this.nextWhen(next)}`), { fontFamily: FONT, fontSize: '11px', color: '#848D9E' }));
       ry += 18;
     }
     return ry + 4;
@@ -712,7 +712,7 @@ export class FarmPanel extends DraggablePanel {
     const items = this.plantables();
     if (items.length === 0) {
       this.content.add(scene.add.text(PANE_X, y, t('가방에 심을 것이 없다 — 씨앗은 생활용품점 · 종묘사, 모종은 종묘사에서 판다'), {
-        fontFamily: FONT, fontSize: '12px', color: '#8fa8b8', wordWrap: { width: PANE_W },
+        fontFamily: FONT, fontSize: '12px', color: '#99A0AE', wordWrap: { width: PANE_W },
       }));
       return;
     }
@@ -722,10 +722,10 @@ export class FarmPanel extends DraggablePanel {
       const ry = y + k * ROW_H;
       const chk = FarmStore.plantCheck(this.opts.plotId, this.sel, it.id);
       const g = scene.add.graphics();
-      g.fillStyle(chk.ok ? 0x10283a : 0x141c26, 0.95); g.fillRoundedRect(PANE_X, ry, PANE_W, ROW_H - 4, 4);
+      g.fillStyle(chk.ok ? 0x20232a : 0x191c21, 0.95); g.fillRect(PANE_X, ry, PANE_W, ROW_H - 4);
       this.content.add(g);
       this.content.add(createItemIcon(scene, PANE_X + 18, ry + (ROW_H - 4) / 2, it, 24));
-      const name = scene.add.text(PANE_X + 38, ry + 3, `${it.name}  ${qtyWord(it, it.qty)}`, { fontFamily: FONT, fontSize: '12px', color: chk.ok ? '#e8f2fa' : '#7f93a3', fontStyle: 'bold' });
+      const name = scene.add.text(PANE_X + 38, ry + 3, `${it.name}  ${qtyWord(it, it.qty)}`, { fontFamily: FONT, fontSize: '12px', color: chk.ok ? '#F0ECE1' : '#848D9E', fontStyle: 'bold' });
       // 300차 — 빌린 밭에서 그 고장 특산이 되는 씨앗 · 모종은 오른쪽에 「특산」
       const sp = this.specialtyOfStart(it.id);
       if (sp) this.content.add(scene.add.text(PANE_X + PANE_W - 8, ry + 4, t('특산'), { fontFamily: FONT, fontSize: '11px', color: '#ffe28a', fontStyle: 'bold' }).setOrigin(1, 0));
@@ -748,7 +748,7 @@ export class FarmPanel extends DraggablePanel {
     });
     if (items.length > rows) {
       this.content.add(scene.add.text(PANE_X + PANE_W, this.ph - 22, `${this.scroll + 1}–${Math.min(items.length, this.scroll + rows)} / ${items.length}`, {
-        fontFamily: FONT, fontSize: '11px', color: '#7f93a3',
+        fontFamily: FONT, fontSize: '11px', color: '#848D9E',
       }).setOrigin(1, 0));
     }
   }
@@ -770,8 +770,8 @@ export class FarmPanel extends DraggablePanel {
     this.content.add(bg);
     this.content.add(scene.add.text(x0 + 6, y, t('이 밭'), { fontFamily: FONT, fontSize: '13px', color: '#ffe28a', fontStyle: 'bold' }));
     y += 24;
-    const row = (label: string, value: string, color = '#e8f2fa'): void => {
-      this.content.add(scene.add.text(x0 + 6, y, t(label), { fontFamily: FONT, fontSize: '11px', color: '#8fb4cc' }));
+    const row = (label: string, value: string, color = '#F0ECE1'): void => {
+      this.content.add(scene.add.text(x0 + 6, y, t(label), { fontFamily: FONT, fontSize: '11px', color: '#A4AAB7' }));
       const v = scene.add.text(x0 + 72, y, value, { fontFamily: FONT, fontSize: '11px', color, wordWrap: { width: w - 78 } });
       this.content.add(v);
       y += Math.max(18, v.height + 3);
@@ -788,8 +788,8 @@ export class FarmPanel extends DraggablePanel {
     if (due > 0) this.button('payrent', x0 + 2, y, 100, 24, '사용료 내기', () => this.payRent());
     this.button('return', x0 + w - 102, y, 100, 24, '밭 돌려주기', () => this.returnPlot());
     y += 30;
-    bg.fillStyle(0x0b1620, 0.9); bg.fillRoundedRect(x0 - 4, top, w + 8, y - top, 4);
-    bg.lineStyle(1, 0x1c3d5a, 1); bg.strokeRoundedRect(x0 - 4, top, w + 8, y - top, 4);
+    bg.fillStyle(0x121419, 0.9); bg.fillRect(x0 - 4, top, w + 8, y - top);
+    bg.lineStyle(1, 0x333843, 1); bg.strokeRect(x0 - 4, top, w + 8, y - top);
     this.rentBox.setTo(x0 - 4, top, w + 8, y - top);
   }
 
@@ -852,14 +852,14 @@ export class FarmPanel extends DraggablePanel {
     for (const [label, value] of lines) {
       if (!value) continue;
       // 이름 칸은 70px — 영어 이름이 길면 줄을 바꾸고, 줄 높이는 이름 · 값 가운데 큰 쪽(겹침 방지)
-      const k = scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc', wordWrap: { width: 70 } });
+      const k = scene.add.text(PANE_X, y, t(label), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7', wordWrap: { width: 70 } });
       this.content.add(k);
-      const v = scene.add.text(PANE_X + 76, y, value, { fontFamily: FONT, fontSize: '12px', color: '#e8f2fa', wordWrap: { width: PANE_W - 80 }, lineSpacing: 2 });
+      const v = scene.add.text(PANE_X + 76, y, value, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', wordWrap: { width: PANE_W - 80 }, lineSpacing: 2 });
       this.content.add(v);
       y += Math.max(k.height, v.height) + 8;
     }
     y += 4;
-    const note = scene.add.text(PANE_X, y, crop.noteKo, { fontFamily: FONT, fontSize: '12px', color: '#9fb8c8', wordWrap: { width: PANE_W }, lineSpacing: 3 });
+    const note = scene.add.text(PANE_X, y, crop.noteKo, { fontFamily: FONT, fontSize: '12px', color: '#AAB0BD', wordWrap: { width: PANE_W }, lineSpacing: 3 });
     this.content.add(note);
   }
 
@@ -891,21 +891,21 @@ export class FarmPanel extends DraggablePanel {
     }
     if (rows.length === 0) {
       this.content.add(scene.add.text(PANE_X, y, t('놓을 설비가 없다 — 빗물통 · 차광막 · 비닐 터널은 생활용품점에서 판다'), {
-        fontFamily: FONT, fontSize: '12px', color: '#8fa8b8', wordWrap: { width: PANE_W },
+        fontFamily: FONT, fontSize: '12px', color: '#99A0AE', wordWrap: { width: PANE_W },
       }));
       return;
     }
     for (const r of rows) {
       // 285차 — 설명 줄 수로 칸 높이를 잰다(단추 둘이면 설명 폭이 좁아 줄이 는다 — 흐름 배치)
-      const d = scene.add.text(PANE_X + 44, y + 22, r.desc, { fontFamily: FONT, fontSize: '11px', color: '#9fb8c8', wordWrap: { width: PANE_W - 44 - (r.act2 ? 156 : 84) } });
+      const d = scene.add.text(PANE_X + 44, y + 22, r.desc, { fontFamily: FONT, fontSize: '11px', color: '#AAB0BD', wordWrap: { width: PANE_W - 44 - (r.act2 ? 156 : 84) } });
       const h = Math.max(58, Math.ceil(d.height) + 28);
       if (y + h > this.ph - 40) { d.destroy(); break; }
       const g = scene.add.graphics();
-      g.fillStyle(0x10283a, 0.95); g.fillRoundedRect(PANE_X, y, PANE_W, h, 4);
+      g.fillStyle(0x20232a, 0.95); g.fillRect(PANE_X, y, PANE_W, h);
       this.content.add(g);
       const ic = addPixelIcon(scene, r.icon, PANE_X + 20, y + h / 2, 32);
       if (ic) this.content.add(ic);
-      this.content.add(scene.add.text(PANE_X + 44, y + 5, r.name, { fontFamily: FONT, fontSize: '12px', color: '#e8f2fa', fontStyle: 'bold' }));
+      this.content.add(scene.add.text(PANE_X + 44, y + 5, r.name, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold' }));
       this.content.add(d);
       this.button(`fac_${r.name}`, PANE_X + PANE_W - 74, y + h / 2 - 13, 66, 26, r.act, r.run, r.on);
       if (r.act2 && r.run2) this.button(`fac2_${r.name}`, PANE_X + PANE_W - 146, y + h / 2 - 13, 66, 26, r.act2, r.run2, true);
@@ -924,7 +924,7 @@ export class FarmPanel extends DraggablePanel {
     const month = kstMonthOf(Date.now());
     for (let m = 1; m <= 12; m++) {
       const mx = PANE_X + nameW + (m - 1) * cw;
-      this.content.add(scene.add.text(mx + cw / 2, y, String(m), { fontFamily: FONT, fontSize: '10px', color: m === month ? '#ffd257' : '#7f93a3' }).setOrigin(0.5, 0));
+      this.content.add(scene.add.text(mx + cw / 2, y, String(m), { fontFamily: FONT, fontSize: '10px', color: m === month ? '#ffd257' : '#848D9E' }).setOrigin(0.5, 0));
     }
     y += 16;
     const crops = CROP_DATABASE.filter((c) => c.site === (this.indoor ? 'indoor' : 'plot') || (this.indoor && c.category === 'leaf' && c.speedClass === 'leafy'));
@@ -933,7 +933,7 @@ export class FarmPanel extends DraggablePanel {
     // 넘치는 줄은 휠로 — 몇 번째인지 늘 보인다(조용히 잘리지 않게)
     if (crops.length > rows) {
       this.content.add(scene.add.text(PANE_X + PANE_W, this.ph - 22, `${this.scroll + 1}–${Math.min(crops.length, this.scroll + rows)} / ${crops.length}`, {
-        fontFamily: FONT, fontSize: '11px', color: '#7f93a3',
+        fontFamily: FONT, fontSize: '11px', color: '#848D9E',
       }).setOrigin(1, 0));
     }
     // 237차 — 아직 못 기르는 단계(레벨 · 유기농업기능사)는 이름을 흐리게(가장 쉬운 심는 방법 기준)
@@ -944,14 +944,14 @@ export class FarmPanel extends DraggablePanel {
     });
     crops.slice(this.scroll, this.scroll + rows).forEach((c, k) => {
       const ry = y + k * 20;
-      const nm = scene.add.text(PANE_X, ry + 2, c.nameKo, { fontFamily: FONT, fontSize: '11px', color: growable(c) ? '#c8dceb' : '#5f7080' });
+      const nm = scene.add.text(PANE_X, ry + 2, c.nameKo, { fontFamily: FONT, fontSize: '11px', color: growable(c) ? '#F0ECE1' : '#626B7D' });
       clampTextWidth(nm, nameW - 4);
       this.content.add(nm);
       const sow = new Set(c.starts.flatMap((s) => s.months));
       const g = scene.add.graphics();
       for (let m = 1; m <= 12; m++) {
         const mx = PANE_X + nameW + (m - 1) * cw;
-        const col = sow.has(m) ? 0x5cb84a : c.growMonths.includes(m) ? 0x2f5a3a : 0x18222e;
+        const col = sow.has(m) ? 0x5cb84a : c.growMonths.includes(m) ? 0x2f5a3a : 0x1e2128;
         g.fillStyle(col, 1); g.fillRect(mx + 1, ry + 3, cw - 2, 12);
         if (m === month) { g.lineStyle(1, 0xffd257, 0.9); g.strokeRect(mx + 0.5, ry + 2.5, cw - 1, 13); }
       }
@@ -964,12 +964,12 @@ export class FarmPanel extends DraggablePanel {
   private button(key: string, x: number, y: number, w: number, h: number, label: string, onClick: () => void, on = true, danger = false): void {
     const scene = this.scene;
     const g = scene.add.graphics();
-    const fill = !on ? 0x15202c : danger ? 0x3a1a16 : 0x0d4a2e;
-    const stroke = !on ? 0x2a3a4a : danger ? 0xc86a5a : 0x4af2a1;
-    g.fillStyle(fill, 0.95); g.fillRoundedRect(x, y, w, h, 4);
-    g.lineStyle(1.2, stroke, 0.95); g.strokeRoundedRect(x, y, w, h, 4);
+    const fill = !on ? 0x1c1f25 : danger ? 0x3a1a16 : 0x0d4a2e;
+    const stroke = !on ? 0x323742 : danger ? 0xc86a5a : 0x52b788;
+    g.fillStyle(fill, 0.95); g.fillRect(x, y, w, h);
+    g.lineStyle(1.2, stroke, 0.95); g.strokeRect(x, y, w, h);
     const txt = scene.add.text(x + w / 2, y + h / 2, t(label), {
-      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: !on ? '#4a5a6a' : danger ? '#ffb0a4' : '#4af2a1',
+      fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: !on ? '#4F5665' : danger ? '#ffb0a4' : '#7FD6A8',
     }).setOrigin(0.5);
     clampTextWidth(txt, w - 8);
     this.content.add([g, txt]);
@@ -977,7 +977,7 @@ export class FarmPanel extends DraggablePanel {
     if (!on) return;
     const hit = scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor(danger ? '#ffb0a4' : '#4af2a1'));
+    hit.on('pointerout', () => txt.setColor(danger ? '#ffb0a4' : '#7FD6A8'));
     hit.on('pointerdown', onClick);
     this.content.add(hit);
   }

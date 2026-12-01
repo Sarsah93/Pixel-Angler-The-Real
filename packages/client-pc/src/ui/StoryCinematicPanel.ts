@@ -149,21 +149,21 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
     // 필드를 가리지 않는 얇은 색 보정막 + 포인터 흡수 (조작 봉쇄)
     // ⚠ 컨테이너의 scrollFactor 0 은 렌더에만 적용된다 — 히트 판정은 자식 자신의 scrollFactor 를 쓰므로
     //   여기서 0 을 걸지 않으면 스크롤된 필드에서 클릭 판정이 카메라 이동량만큼 어긋난다(177차).
-    const veil = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x050b12, 0.10)
+    const veil = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x0a0b0d, 0.10)
       .setScrollFactor(0)
       .setInteractive();
     veil.on('pointerdown', () => this.advanceSay());
     this.add(veil);
 
     // 레터박스 — 위/아래에서 밀려 들어온다
-    this.barTop = scene.add.rectangle(GAME_WIDTH / 2, -BAR_TOP / 2, GAME_WIDTH, BAR_TOP, 0x04080d, 0.95).setOrigin(0.5);
-    this.barBottom = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT + BAR_BOTTOM / 2, GAME_WIDTH, BAR_BOTTOM, 0x04080d, 0.95).setOrigin(0.5);
+    this.barTop = scene.add.rectangle(GAME_WIDTH / 2, -BAR_TOP / 2, GAME_WIDTH, BAR_TOP, 0x07080a, 0.95).setOrigin(0.5);
+    this.barBottom = scene.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT + BAR_BOTTOM / 2, GAME_WIDTH, BAR_BOTTOM, 0x07080a, 0.95).setOrigin(0.5);
     this.add([this.barTop, this.barBottom]);
     scene.tweens.add({ targets: this.barTop, y: BAR_TOP / 2, duration: 320, ease: 'Sine.easeOut' });
     scene.tweens.add({ targets: this.barBottom, y: GAME_HEIGHT - BAR_BOTTOM / 2, duration: 320, ease: 'Sine.easeOut' });
 
     this.placeText = scene.add.text(24, 20, cfg.script.placeKo, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#cfe4f2',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
     }).setAlpha(0);
     this.add(this.placeText);
     scene.tweens.add({ targets: this.placeText, alpha: 1, duration: 420, delay: 240 });
@@ -176,11 +176,11 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#ffe9a0', fontStyle: 'bold',
     });
     this.bodyText = scene.add.text(40, BODY_Y, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#f2f8fd',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#F0ECE1',
       wordWrap: { width: GAME_WIDTH - 108 }, lineSpacing: 4,
     });
     this.skipHint = scene.add.text(GAME_WIDTH - 40, boxY + 5, '클릭 = 다음 · [ESC] 건너뛰기', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#7fa0b8',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9098A7',
     }).setOrigin(1, 0);
     // 단락이 끝났음을 알리는 흰 역삼각형 (§4 R3)
     this.caret = scene.add.text(GAME_WIDTH - 44, boxY + boxH - 22, '▼', {
@@ -326,13 +326,13 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
     const h = this.bubbleText.height + 14;
     this.bubbleG.clear();
     this.bubbleG.fillStyle(0xf3f8fb, 0.97);
-    this.bubbleG.fillRoundedRect(-w / 2, -h / 2, w, h, 7);
-    this.bubbleG.lineStyle(2, 0x1d3b52, 0.9);
-    this.bubbleG.strokeRoundedRect(-w / 2, -h / 2, w, h, 7);
+    this.bubbleG.fillRect(-w / 2, -h / 2, w, h);
+    this.bubbleG.lineStyle(2, 0x30353f, 0.9);
+    this.bubbleG.strokeRect(-w / 2, -h / 2, w, h);
     // 꼬리 — 아래 중앙
     this.bubbleG.fillStyle(0xf3f8fb, 0.97);
     this.bubbleG.fillTriangle(-6, h / 2 - 1, 6, h / 2 - 1, 0, h / 2 + 9);
-    this.bubbleG.lineStyle(2, 0x1d3b52, 0.9);
+    this.bubbleG.lineStyle(2, 0x30353f, 0.9);
     this.bubbleG.lineBetween(-6, h / 2, 0, h / 2 + 9);
     this.bubbleG.lineBetween(6, h / 2, 0, h / 2 + 9);
     (this.bubbleC as Phaser.GameObjects.Container).setData('h', h);

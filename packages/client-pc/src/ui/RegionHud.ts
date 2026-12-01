@@ -293,7 +293,7 @@ const TIDE_CHIP = { h: 22, padX: 6, icon: 16, gap: 4 } as const;
 /** 입질도 별 → 칩 테두리 색 (스킬 있을 때만) */
 function tideStarColor(stars: number): number {
   if (stars >= 4.5) return 0xffcc44;
-  if (stars >= 3.5) return 0x4af2a1;
+  if (stars >= 3.5) return 0x52b788;
   if (stars >= 3) return 0x6fb8e0;
   return 0x8fa4b8;
 }
@@ -577,7 +577,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
       // 경험치 라벨은 `Lv.n`이라 updateStatus에서 매초 갱신한다(생성 시엔 빈 문자열)
       const label = this.scene.add.text(r.labelX, r.y + r.h / 2,
         r.key === 'xp' ? '' : this.vitalLabelText(r.key), {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#a0b8c8', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#ABB1BD', fontStyle: 'bold',
         }).setOrigin(0, 0.5);
       this.vitalLabels.set(r.key, label);
       this.statusC.add(label);
@@ -590,7 +590,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
         if (r.key === 'xp') continue;
         const num = this.scene.add.text(r.x + Math.round(r.w / 2), r.y + Math.round(r.h / 2), '', {
           fontFamily: 'monospace', fontSize: '10px', color: '#ffffff',
-        }).setOrigin(0.5).setStroke('#0a0c0f', 3);
+        }).setOrigin(0.5).setStroke('#0a0c0f', 2);   // 테는 한 칸씩만 — 픽셀 글꼴에 두꺼운 테를 두르면 뭉친다
         this.vitalNums.set(r.key, num);
         this.statusC.add(num);
       }
@@ -776,10 +776,10 @@ export class RegionHud extends Phaser.GameObjects.Container {
     c.add(g);
     const padX = 10, padY = 7;
     const label = this.scene.add.text(padX, padY, this.vitalLabelText(key), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#cfe3f2', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1', fontStyle: 'bold',
     });
     const value = this.scene.add.text(padX, padY + 16, valueStr, {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e8f4fd',
+      fontFamily: 'monospace', fontSize: '12px', color: '#F0ECE1',
     });
     c.add([label, value]);
     let h = padY * 2 + 32;
@@ -792,7 +792,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
       w = Math.max(w, padX * 2 + ex.width);
       h += 16;
     }
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
     g.lineStyle(1.2, d.color, 0.9);
     g.strokeRoundedRect(0, 0, w, h, 5);
@@ -929,14 +929,14 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const icon = addPixelIcon(this.scene, 'tide', x + TIDE_CHIP.padX + TIDE_CHIP.icon / 2, y + TIDE_CHIP.h / 2, TIDE_CHIP.icon);
     const textX = x + TIDE_CHIP.padX + TIDE_CHIP.icon + TIDE_CHIP.gap;
     const t = this.scene.add.text(textX, y + TIDE_CHIP.h / 2, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#e8f4ff',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1',
     }).setOrigin(0, 0.5);
     const avail = maxW - (textX - x) - TIDE_CHIP.padX;
     // 좁은 단계에서 넘치면 다음 단계 이름을 빼고 남은 분만 남긴다(말줄임이 숫자를 먹지 않게)
     if (skilled && t.width > avail) t.setText(`${TIDE_FLOW_LABEL_KO[st.phase]} · ${remain}분`);
     clampTextWidth(t, avail);
     const w = Math.min(maxW, Math.ceil(textX - x + t.width + TIDE_CHIP.padX));
-    g.fillStyle(0x06101e, 0.82);
+    g.fillStyle(0x0f1115, 0.82);
     g.fillRoundedRect(x, y, w, TIDE_CHIP.h, 4);
     g.lineStyle(1.2, color, 0.95);
     g.strokeRoundedRect(x, y, w, TIDE_CHIP.h, 4);
@@ -985,7 +985,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
       const w = this.statusLayout.w;
       const c = this.scene.add.container(0, 0);
       const g = this.scene.add.graphics();
-      g.fillStyle(0x06101e, 0.82);
+      g.fillStyle(0x0f1115, 0.82);
       g.fillRoundedRect(x, y, w, TIDE_CHIP.h, 4);
       g.lineStyle(1.2, 0xd8a656, 0.95);
       g.strokeRoundedRect(x, y, w, TIDE_CHIP.h, 4);
@@ -1021,9 +1021,9 @@ export class RegionHud extends Phaser.GameObjects.Container {
     // 지금 1개 진행 막대 — 칩 아래 테두리 안쪽 2px
     const p = CraftingStore.progressOf(job);
     this.craftBar.clear();
-    this.craftBar.fillStyle(0x2a3a4a, 1);
+    this.craftBar.fillStyle(0x323742, 1);
     this.craftBar.fillRect(b.x + 3, b.y + b.h - 4, b.w - 6, 2);
-    this.craftBar.fillStyle(0x4af2a1, 1);
+    this.craftBar.fillStyle(0x52b788, 1);
     this.craftBar.fillRect(b.x + 3, b.y + b.h - 4, Math.round((b.w - 6) * p), 2);
   }
 
@@ -1055,17 +1055,17 @@ export class RegionHud extends Phaser.GameObjects.Container {
         const name = bp?.nameKo ?? '';
         if (i === 0) {
           const pct = Math.round(CraftingStore.progressOf(j) * 100);
-          line(`${name} ${j.done + 1}/${j.qty} · ${pct}% · 남은 시간 ${durText(CraftingStore.remainingMs(j))}`, '#f2f8ff', '11px');
-          if (j.stopAfterUnit) line('지금 것까지만 만들고 멈춘다', '#9fb4c6', '10px');
+          line(`${name} ${j.done + 1}/${j.qty} · ${pct}% · 남은 시간 ${durText(CraftingStore.remainingMs(j))}`, '#F0ECE1', '11px');
+          if (j.stopAfterUnit) line('지금 것까지만 만들고 멈춘다', '#A9AFBC', '10px');
         } else {
-          line(`기다리는 중 — ${name} ${j.qty}개`, '#9fb4c6', '10px');
+          line(`기다리는 중 — ${name} ${j.qty}개`, '#A9AFBC', '10px');
         }
       });
     }
     c.add(parts);
     const w = padX * 2 + Math.max(...parts.map((p) => p.width));
     const h = yy - 3 + padY;
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
     g.lineStyle(1.2, 0xd8a656, 0.95);
     g.strokeRoundedRect(0, 0, w, h, 5);
@@ -1091,7 +1091,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     if (tipIcon) c.add(tipIcon);
     const nameX = tipIcon ? padX + 24 : padX;
     const name = this.scene.add.text(nameX, padY + 2, TIDE_FLOW_LABEL_KO[st.phase], {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#f2f8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     });
     const parts: Phaser.GameObjects.Text[] = [name];
     let yy = Math.max(name.y + name.height, padY + 18) + 4;
@@ -1103,7 +1103,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
       yy = tx.y + tx.height + 4;
     };
     // 스킬이 있으면 단계 한마디가 물 방향까지 말한다(같은 말 두 번 금지)
-    if (!skilled) line(dir, '#cfe3f2', '11px');
+    if (!skilled) line(dir, '#F0ECE1', '11px');
     else {
       line(TIDE_FLOW_NOTE_KO[st.phase], '#e8ddc0', '10px');
       line(`${Math.max(1, st.minutesToPhaseEnd)}분 뒤 ${TIDE_FLOW_LABEL_KO[st.nextPhase]}`, '#ffcc44', '11px');
@@ -1112,7 +1112,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const w = padX * 2 + Math.max(nameX - padX + name.width, ...parts.slice(1).map((p) => p.width));
     const h = yy - 4 + padY;
     const color = skilled ? cv(tideStarColor(TIDE_FLOW_PROFILE[st.phase].stars)) : 0x8fa4b8;
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
     g.lineStyle(1.2, color, 0.95);
     g.strokeRoundedRect(0, 0, w, h, 5);
@@ -1148,7 +1148,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     if (tipIcon) c.add(tipIcon);
     const nameX = tipIcon ? padX + 24 : padX;
     const name = this.scene.add.text(nameX, padY + 2, en ? def.nameEn : def.nameKo, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#f2f8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     });
     // wordWrap 아래는 고정 y 금지 — 실측 흐름 배치 (119차 규칙)
     const subT = this.scene.add.text(padX, name.y + name.height + 4, sub, {
@@ -1156,13 +1156,13 @@ export class RegionHud extends Phaser.GameObjects.Container {
       wordWrap: { width: maxW },
     });
     const desc = this.scene.add.text(padX, subT.y + subT.height + 4, en ? def.descEn : def.descKo, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#cfe3f2',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#F0ECE1',
       wordWrap: { width: maxW },
     });
     c.add([name, subT, desc]);
     const w = padX * 2 + Math.max(nameX - padX + name.width, subT.width, desc.width);
     const h = desc.y + desc.height + padY;
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
     g.lineStyle(1.2, def.badge.color, 0.95);
     g.strokeRoundedRect(0, 0, w, h, 5);
@@ -1191,7 +1191,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     // 이름은 상태를 가리키는 말로 — 「짐 무거움」 · 「짐 매우 무거움」 · 「움직일 수 없음」(「짐이 움직일 수 없다」는 짐이 주어가 돼 틀린 말이다)
     const label = en ? ENCUMBRANCE_LABEL[enc.stage].en : enc.immobile ? ENCUMBRANCE_LABEL[4].ko : `짐 ${ENCUMBRANCE_LABEL[enc.stage].ko}`;
     const name = this.scene.add.text(nameX, padY + 2, `${label} · ${carryWeightText(GameState.carriedWeightG)}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#f2f8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     });
     const pct = (m: number): string => `${Math.round((1 - m) * 100)}%`;
     const more = (m: number): string => `${Math.round((m - 1) * 100)}%`;
@@ -1211,13 +1211,13 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const desc = this.scene.add.text(padX, subT.y + subT.height + 4,
       en ? 'Up to 40kg is fine. Over 40kg you slow down, over 55kg much more, over 70kg you cannot move.'
         : '40kg까지는 평소와 같다. 40kg을 넘으면 느려지고, 55kg을 넘으면 훨씬 심해지며, 70kg을 넘으면 움직일 수 없다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#cfe3f2',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#F0ECE1',
         wordWrap: { width: maxW },
       });
     c.add([name, subT, desc]);
     const w = padX * 2 + Math.max(nameX - padX + name.width, subT.width, desc.width);
     const h = desc.y + desc.height + padY;
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
     g.lineStyle(1.2, color, 0.95);
     g.strokeRoundedRect(0, 0, w, h, 5);
@@ -1247,21 +1247,21 @@ export class RegionHud extends Phaser.GameObjects.Container {
       const glyph = addPixelIcon(this.scene, row.icon, padX + r, cy, BADGE_ICON);
       glyph?.setAlpha(row.active ? 1 : 0.4);
       const cap = this.scene.add.text(padX + r * 2 + 6, cy, row.caption, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: row.active ? '#cfe3f2' : '#7d8f9e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: row.active ? '#F0ECE1' : '#80899B',
       }).setOrigin(0, 0.5);
       maxTextW = Math.max(maxTextW, cap.width);
       c.add(glyph ? [glyph, cap] : [cap]);
     });
     const w = padX * 2 + r * 2 + 6 + maxTextW;
     const h = padY * 2 + rows.length * rowH;
-    g.fillStyle(0x06101e, 0.96);
+    g.fillStyle(0x0f1115, 0.96);
     g.fillRoundedRect(0, 0, w, h, 5);
-    g.lineStyle(1.2, 0x2a5a8a, 0.95);
+    g.lineStyle(1.2, 0x4d5667, 0.95);
     g.strokeRoundedRect(0, 0, w, h, 5);
     // 배지 원 (아이콘 뒤)
     rows.forEach((row, idx) => {
       const cy = padY + rowH / 2 + idx * rowH;
-      g.fillStyle(row.active ? row.color : 0x24323e, row.active ? 0.28 : 0.5);
+      g.fillStyle(row.active ? row.color : 0x2a2f38, row.active ? 0.28 : 0.5);
       g.fillCircle(padX + r, cy, r);
       g.lineStyle(1.2, row.active ? row.color : 0x3a4a58, row.active ? 0.95 : 0.7);
       g.strokeCircle(padX + r, cy, r);
@@ -1341,13 +1341,13 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const tex = ensurePixelIcon(this.scene, icon, 1);
 
     const { x: bx, y: by } = badgePos(this.statusLayout, idx);
-    this.badgeG.fillStyle(active ? color : 0x24323e, active ? 0.28 : 0.5);
+    this.badgeG.fillStyle(active ? color : 0x2a2f38, active ? 0.28 : 0.5);
     this.badgeG.fillCircle(bx, by, BADGE_R);
     this.badgeG.lineStyle(1.5, active ? color : 0x3a4a58, active ? 0.95 : 0.7);
     this.badgeG.strokeCircle(bx, by, BADGE_R);
 
     if (tex) this.badgeGlyphs[idx]?.setTexture(tex).setAlpha(active ? 1 : 0.4);
-    this.badgeCaptions[idx]?.setText(caption).setColor(active ? '#cfe3f2' : '#5d6f7e');
+    this.badgeCaptions[idx]?.setText(caption).setColor(active ? '#F0ECE1' : '#60697B');
   }
 
   private updateStatus = (): void => {
@@ -1374,7 +1374,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     }
     // 허기·수분 임계 시 라벨을 붉게 (감속·피로 가중이 걸린 상태)
     for (const key of ['hunger', 'hydration'] as const) {
-      this.vitalLabels.get(key)?.setColor(low ? '#ff9a8a' : '#a0b8c8');
+      this.vitalLabels.get(key)?.setColor(low ? '#ff9a8a' : '#ABB1BD');
     }
 
     // ── 물때 칩 · 상태이상 스트립 (패널 밖 — 칩이 위, 스트립이 그 아래) ──
@@ -1400,7 +1400,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.clockText.setText(`${kst.hh}:${kst.mi}:${kst.ss}`);
 
     const night = isNightHour(Number(kst.hh));
-    this.dayNightText.setText(`${night ? '야간' : '주간'}${fullL ? ddayTxt : ''}`).setColor(night ? '#8fa9d0' : '#ffcc44');
+    this.dayNightText.setText(`${night ? '야간' : '주간'}${fullL ? ddayTxt : ''}`).setColor(night ? '#A6ACB9' : '#ffcc44');
     // 시계 폭은 **텍스트가 채워진 뒤에야** 확정된다 — 생성 시점(빈 문자열, width 0)에 잡으면 시계 위에 겹친다
     if (!fullL) this.dayNightText.setX(SP.x + SP.pad + this.clockText.width + 8);
 
@@ -1505,12 +1505,12 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const mkBtn = (x: number, glyph: string, onClick: () => void): void => {
       const top = -5 - HDR + 2;
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0a1628, 0.92); g.fillRoundedRect(x, top, 14, 14, 3);
-      g.lineStyle(1, 0x2a5a8a, 1); g.strokeRoundedRect(x, top, 14, 14, 3);
-      const t = this.scene.add.text(x + 7, top + 7, glyph, { fontFamily: 'sans-serif', fontSize: '11px', color: '#9fc0d4', fontStyle: 'bold' }).setOrigin(0.5);
+      g.fillStyle(0x16181d, 0.92); g.fillRoundedRect(x, top, 14, 14, 3);
+      g.lineStyle(1, 0x4d5667, 1); g.strokeRoundedRect(x, top, 14, 14, 3);
+      const t = this.scene.add.text(x + 7, top + 7, glyph, { fontFamily: 'sans-serif', fontSize: '11px', color: '#B1B7C2', fontStyle: 'bold' }).setOrigin(0.5);
       const hit = this.scene.add.rectangle(x + 7, top + 7, 16, 16, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => t.setColor('#ffffff'));
-      hit.on('pointerout', () => t.setColor('#9fc0d4'));
+      hit.on('pointerout', () => t.setColor('#B1B7C2'));
       // 클릭 핸들러 안에서 미니맵을 재생성하면 입력 디스패치 중 오브젝트가 사라진다 — 다음 틱으로
       hit.on('pointerdown', () => { this.scene.time.delayedCall(0, () => { onClick(); restoreHandCursor(this.scene); }); });
       this.miniContainer.add([g, t, hit]);
@@ -1538,7 +1538,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.miniContainer.add(img);
 
     const hint = this.scene.add.text(this.miniDispW / 2, this.miniDispH + 6, 'M 전체 지도', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#868FA0',
     }).setOrigin(0.5, 0);
     this.miniContainer.add(hint);
 
@@ -1621,7 +1621,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     ordered.forEach((e, i) => {
       if (i > 0) {
         const sep = this.scene.add.graphics();
-        sep.lineStyle(1, 0x2a5a8a, 0.7).lineBetween(PADX, cy, W - PADX, cy);
+        sep.lineStyle(1, 0x4d5667, 0.7).lineBetween(PADX, cy, W - PADX, cy);
         parts.push(sep);
         cy += 7;
       }
@@ -1631,8 +1631,8 @@ export class RegionHud extends Phaser.GameObjects.Container {
       chip.fillStyle(cv(e.kind === 'main' ? 0xffd257 : 0x7fc4ec), 1);
       chip.fillRoundedRect(PADX, titleT.y + 2, 4, Math.max(10, titleT.height - 4), 1);
       parts.push(chip);
-      mk(e.objective, 11, '#e8f4fd', false, 4);
-      if (e.howTo) mk(e.howTo, 10, '#9fc0d4', false, 4);
+      mk(e.objective, 11, '#F0ECE1', false, 4);
+      if (e.howTo) mk(e.howTo, 10, '#B1B7C2', false, 4);
       if (e.distance) mk(e.distance, 10, '#7fe0b0', true, 4);
     });
     const H = Math.max(cy + 10, QUEST_TRACKER_HEIGHTS[this.trackerSizeIdx]);
@@ -1641,22 +1641,22 @@ export class RegionHud extends Phaser.GameObjects.Container {
     paintHudPanel(bg, 0, 0, W, H, { alpha: 0.92, headerH: HDR });
     const head = hudTitlePlate(this.scene, 12, hudHeaderMidY(0, HDR), '지금 할 일');
     const badge = this.scene.add.text(W - PADX - 48, 3, 'J 일지', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#868FA0',
     }).setOrigin(1, 0);
     c.add(bg);
     c.add(this.dragHeader('quest', 0, 0, W - 52, HDR));
     const mkBtn = (bx: number, glyph: string, onClick: () => void): void => {
       const top = 2;
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0a1628, 0.92); g.fillRoundedRect(bx, top, 14, 14, 3);
-      g.lineStyle(1, 0x2a5a8a, 1); g.strokeRoundedRect(bx, top, 14, 14, 3);
+      g.fillStyle(0x16181d, 0.92); g.fillRoundedRect(bx, top, 14, 14, 3);
+      g.lineStyle(1, 0x4d5667, 1); g.strokeRoundedRect(bx, top, 14, 14, 3);
       const t = this.scene.add.text(bx + 7, top + 7, glyph, {
-        fontFamily: 'sans-serif', fontSize: '11px', color: '#9fc0d4', fontStyle: 'bold',
+        fontFamily: 'sans-serif', fontSize: '11px', color: '#B1B7C2', fontStyle: 'bold',
       }).setOrigin(0.5);
       const hit = this.scene.add.rectangle(bx + 7, top + 7, 16, 16, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => t.setColor('#ffffff'));
-      hit.on('pointerout', () => t.setColor('#9fc0d4'));
+      hit.on('pointerout', () => t.setColor('#B1B7C2'));
       // 입력 디스패치 중 현재 컨테이너를 파괴하지 않도록 다음 틱에서 재구성한다.
       hit.on('pointerdown', () => {
         this.scene.time.delayedCall(0, () => { onClick(); restoreHandCursor(this.scene); });
@@ -1701,13 +1701,13 @@ export class RegionHud extends Phaser.GameObjects.Container {
       if (ic) c.add(ic);
     }
     const head = this.scene.add.text(46, 7, t.kind === 'quest' ? '할 일 보상' : t.kind === 'coin' ? '재화' : t.bound ? '이야기가 준 물건' : '획득', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: gold ? '#ffd257' : '#7a98ac', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: gold ? '#ffd257' : '#868FA0', fontStyle: 'bold',
     });
     // 284차 — 무게로 세는 물건(털어 낸 낱알 · 밭 부산물 · 깻묵)은 g으로(「×725」가 아니라 「725g」)
     const unitG = (t.item as { unitG?: number } | undefined)?.unitG;
     const qtyTxt = unitG ? gramsText(t.qty * unitG) : t.qty > 1 ? `×${t.qty}` : '';
     const name = this.scene.add.text(46, 21, qtyTxt ? `${t.name}  ${qtyTxt}` : t.name, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#e8f4fd', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     });
     clampTextWidth(name, W - 46 - 24);   // ✕ 버튼 자리를 비워 둔다
     c.add([head, name]);
@@ -1717,12 +1717,12 @@ export class RegionHud extends Phaser.GameObjects.Container {
       .setInteractive({ useHandCursor: true });
     body.on('pointerdown', () => this.dismissToast(c));
     const x = this.scene.add.text(W - 11, 10, '✕', {
-      fontFamily: 'sans-serif', fontSize: '11px', color: '#7a98ac', fontStyle: 'bold',
+      fontFamily: 'sans-serif', fontSize: '11px', color: '#868FA0', fontStyle: 'bold',
     }).setOrigin(0.5);
     const xHit = this.scene.add.rectangle(W - 11, 10, 18, 18, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     xHit.on('pointerover', () => x.setColor('#ffffff'));
-    xHit.on('pointerout', () => x.setColor('#7a98ac'));
+    xHit.on('pointerout', () => x.setColor('#868FA0'));
     xHit.on('pointerdown', () => this.dismissToast(c));
     c.add([body, x, xHit]);
     c.setAlpha(0);
@@ -1769,12 +1769,12 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const bg = this.scene.add.graphics();
     paintHudPanel(bg, 0, 0, W, H, { alpha: 0.9 });
     const t = this.scene.add.text(W / 2, H / 2, `모두 닫기 (${this.toasts.length})`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fc0d4', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#B1B7C2', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(W / 2, H / 2, W, H, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => t.setColor('#ffffff'));
-    hit.on('pointerout', () => t.setColor('#9fc0d4'));
+    hit.on('pointerout', () => t.setColor('#B1B7C2'));
     hit.on('pointerdown', () => {
       // 입력 디스패치 중 자기 자신을 파괴하지 않도록 다음 틱에서 정리한다.
       this.scene.time.delayedCall(0, () => {
@@ -1828,7 +1828,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     for (const { x, y, m } of picked) {
       if (m.shape === 'pin') {
         const g = this.scene.add.graphics();
-        g.fillStyle(0x0a1628, 0.9); g.fillTriangle(x - 5, y - 6, x + 5, y - 6, x, y + 2); g.fillCircle(x, y - 7, 5);
+        g.fillStyle(0x16181d, 0.9); g.fillTriangle(x - 5, y - 6, x + 5, y - 6, x, y + 2); g.fillCircle(x, y - 7, 5);
         g.fillStyle(0x5cd0ff, 1); g.fillTriangle(x - 3.5, y - 6, x + 3.5, y - 6, x, y); g.fillCircle(x, y - 7, 3.5);
         c.add(g);
         continue;
@@ -1888,7 +1888,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.bringToTop(c);
     const ring = this.scene.add.graphics();
     ring.lineStyle(2, 0xffffff, 0.95); ring.strokeCircle(hit.x, hit.y, 7);
-    ring.lineStyle(1, 0x0a1628, 0.9); ring.strokeCircle(hit.x, hit.y, 8.5);
+    ring.lineStyle(1, 0x16181d, 0.9); ring.strokeCircle(hit.x, hit.y, 8.5);
     this.miniContainer.add(ring);
     this.miniTip = c;
     this.miniTipRing = ring;
@@ -1963,7 +1963,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
       sc.add(box);
 
       const keyLabel = this.scene.add.text(-slotW / 2 + 4, -slotH / 2 + 3, String(i + 1), {
-        fontFamily: 'monospace', fontSize: '9px', color: '#8faabf',
+        fontFamily: 'monospace', fontSize: '9px', color: '#9CA3B2',
       });
       sc.add(keyLabel);
 
@@ -2062,7 +2062,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const logContainer = this.scene.add.container(this.logRect.x, this.logRect.y);
     this.addLogPart(logContainer);
     this.logText = this.scene.add.text(0, 0, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: fs(9), color: '#ccddee', lineSpacing: Math.round(4 * k),
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: fs(9), color: '#F0ECE1', lineSpacing: Math.round(4 * k),
       wordWrap: { width: this.logRect.w - 12 },   // 우측 스크롤바 폭 제외
     });
     logContainer.add(this.logText);
@@ -2100,10 +2100,10 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.scene.input.on('wheel', this.logWheelHandler);
 
     // ── 채팅 입력 (145차 — 목업에서 실채팅으로) ──
-    const inputBg = this.scene.add.rectangle(px + 10, py + h - Math.round(24 * k), w - 20, Math.round(17 * k), 0x050f1e)
-      .setOrigin(0, 0).setStrokeStyle(1, 0x1f3d5a);
+    const inputBg = this.scene.add.rectangle(px + 10, py + h - Math.round(24 * k), w - 20, Math.round(17 * k), 0x0f1114)
+      .setOrigin(0, 0).setStrokeStyle(1, 0x343a45);
     const inputText = this.scene.add.text(px + 14, py + h - Math.round(21 * k), '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: fs(8), color: '#607b8e',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: fs(8), color: '#697285',
     });
     this.chatInputBg = inputBg;
     this.chatInputText = inputText;
@@ -2275,14 +2275,14 @@ export class RegionHud extends Phaser.GameObjects.Container {
     store.length = 0;
     const mk = (x: number, glyph: string, onClick: () => void, hot: boolean): void => {
       const g = this.scene.add.graphics();
-      g.fillStyle(hot ? 0x3a2a08 : 0x0a1628, 0.92); g.fillRoundedRect(x, top, 16, 16, 4);
-      g.lineStyle(1, hot ? 0xffce54 : 0x2a5a8a, 1); g.strokeRoundedRect(x, top, 16, 16, 4);
+      g.fillStyle(hot ? 0x3a2a08 : 0x16181d, 0.92); g.fillRoundedRect(x, top, 16, 16, 4);
+      g.lineStyle(1, hot ? 0xffce54 : 0x4d5667, 1); g.strokeRoundedRect(x, top, 16, 16, 4);
       const t = this.scene.add.text(x + 8, top + 8, glyph, {
-        fontFamily: 'sans-serif', fontSize: '10px', color: hot ? '#ffce54' : '#9fc0d4',
+        fontFamily: 'sans-serif', fontSize: '10px', color: hot ? '#ffce54' : '#B1B7C2',
       }).setOrigin(0.5);
       const hit = this.scene.add.rectangle(x + 8, top + 8, 18, 18, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => t.setColor('#ffffff'));
-      hit.on('pointerout', () => t.setColor(hot ? '#ffce54' : '#9fc0d4'));
+      hit.on('pointerout', () => t.setColor(hot ? '#ffce54' : '#B1B7C2'));
       // 클릭 핸들러 안에서 버튼 자신을 destroy/재생성하면 입력 디스패치 도중 오브젝트가 사라진다 —
       //   다음 틱으로 미룬다(실측: 즉시 재생성 시 렌더러 탭 크래시)
       hit.on('pointerdown', () => {
@@ -2355,7 +2355,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     g.fillRoundedRect(trackX, this.logRect.y, 5, this.logRect.h, 2);
     const thumbH = this.logThumbH();
     const thumbY = this.logRect.y + (this.logRect.h - thumbH) * (this.logScrollY / max);
-    g.fillStyle(0x7fb8d8, 0.6);
+    g.fillStyle(0x8a93a3, 0.6);
     g.fillRoundedRect(trackX, thumbY, 5, thumbH, 2);
   }
 
@@ -2410,14 +2410,14 @@ export class RegionHud extends Phaser.GameObjects.Container {
   private refreshChatInput(): void {
     if (!this.chatInputText) return;
     if (this.composing) {
-      this.chatInputText.setText(`> ${this.draft}_`).setColor('#d8ecff');
+      this.chatInputText.setText(`> ${this.draft}_`).setColor('#F0ECE1');
       this.chatInputBg?.setStrokeStyle(1, 0x4a9fd8);
     } else {
       const ready = MultiplayerClient.isConnected;
       this.chatInputText
         .setText(ready ? '[ENTER] 대화 입력' : '[ENTER] 대화 입력 (혼자 하는 중)')
-        .setColor(ready ? '#8fa9bd' : '#607b8e');
-      this.chatInputBg?.setStrokeStyle(1, 0x1f3d5a);
+        .setColor(ready ? '#9BA2B1' : '#697285');
+      this.chatInputBg?.setStrokeStyle(1, 0x343a45);
     }
   }
 

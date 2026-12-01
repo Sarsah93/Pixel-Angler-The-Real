@@ -88,10 +88,10 @@ export class CurePanel extends DraggablePanel {
 
   private btn(x: number, y: number, w: number, h: number, label: string, on: boolean, run: () => void, tone: 'go' | 'plain' | 'warn' = 'plain'): void {
     const sc = this.scene;
-    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x1f3a5a;
-    const line = !on ? 0x3a4a5a : tone === 'go' ? 0x4af2a1 : tone === 'warn' ? 0xff9a7a : 0x5cb0ff;
+    const fill = !on ? 0x2a3340 : tone === 'go' ? 0x1f5a3a : tone === 'warn' ? 0x5a2a2a : 0x343a45;
+    const line = !on ? 0x3a4a5a : tone === 'go' ? 0xe5a93b : tone === 'warn' ? 0xff9a7a : 0x8a93a3;
     const r = sc.add.rectangle(x, y, w, h, fill, 1).setOrigin(0, 0).setStrokeStyle(1, line, 1);
-    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#eef8ff' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+    const tx = sc.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '12px', color: on ? '#F0ECE1' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     clampTextWidth(tx, w - 8);
     if (on) {
       r.setInteractive({ useHandCursor: true });
@@ -105,7 +105,7 @@ export class CurePanel extends DraggablePanel {
     this.content.removeAll(true);
     this.lastKey = this.stateKey();
     const top = this.contentTop + 4;
-    const txt = (x: number, y: number, s: string, size = 12, color = '#e8f4fd', bold = false, wrap?: number): Phaser.GameObjects.Text => {
+    const txt = (x: number, y: number, s: string, size = 12, color = '#F0ECE1', bold = false, wrap?: number): Phaser.GameObjects.Text => {
       const o = sc.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, fontStyle: bold ? 'bold' : 'normal', ...(wrap ? { wordWrap: { width: wrap } } : {}), lineSpacing: 2 });
       this.content.add(o);
       return o;
@@ -117,7 +117,7 @@ export class CurePanel extends DraggablePanel {
       if (!hasCureStation(this.plotId, st)) continue;
       seats.push(`${CURE_STATION_LABEL[st].ko} ${CURE_TUNING.slots[st] - cureSlotsLeft(this.plotId, st)}/${CURE_TUNING.slots[st]}`);
     }
-    const seatT = txt(14, top, seats.join(' · ') || '놓인 설비가 없다', 12, '#9fd5ff', true);
+    const seatT = txt(14, top, seats.join(' · ') || '놓인 설비가 없다', 12, '#F6D58A', true);
     clampTextWidth(seatT, PANEL_W - 28);
 
     // ── 왼쪽: 할 일 ──
@@ -127,34 +127,34 @@ export class CurePanel extends DraggablePanel {
     for (const r of list) {
       const isSel = r.id === this.sel;
       const ready = !cureBlockKo(this.plotId, r);
-      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 4, isSel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0x5cd0ff : 0x2a3a4a, 1);
+      const bg = sc.add.rectangle(14, y, LIST_W, ROW_H - 4, isSel ? 0x3b414e : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => { this.sel = r.id; this.status = ''; this.render(); restoreHandCursor(sc); });
       this.content.add(bg);
       const icon = createItemIcon(sc, 32, y + (ROW_H - 4) / 2, cureOutputTemplate(r.output.itemId) ?? { id: r.output.itemId, icon: '' }, 26);
       this.content.add(icon);
-      const name = txt(52, y + 3, r.nameKo, 12, '#e8f4fd', true);
+      const name = txt(52, y + 3, r.nameKo, 12, '#F0ECE1', true);
       clampTextWidth(name, LIST_W - 46);
       const main = r.inputs[0];
       const have = main ? cureInputStock(main) : 0;
-      const sub = txt(52, y + 19, `${CURE_STATION_LABEL[r.station].ko} · 가방 ${have}`, 10, ready ? '#8affb0' : '#6a8aa0');
+      const sub = txt(52, y + 19, `${CURE_STATION_LABEL[r.station].ko} · 가방 ${have}`, 10, ready ? '#8affb0' : '#768094');
       clampTextWidth(sub, LIST_W - 46);
       y += ROW_H;
     }
-    if (list.length === 0) { txt(22, y, '건조 걸대나 장독을 놓으면 여기서 건다', 11, '#8fa8bf', false, LIST_W - 16); y += 36; }
+    if (list.length === 0) { txt(22, y, '건조 걸대나 장독을 놓으면 여기서 건다', 11, '#9CA3B2', false, LIST_W - 16); y += 36; }
     this.rectList.setTo(14, listTop, LIST_W, Math.max(ROW_H, y - listTop));
 
     // ── 오른쪽: 고른 일 ──
     const r: CureRecipeDef | undefined = cureRecipe(this.sel);
     let ry = listTop;
     if (r) {
-      const how = txt(RIGHT_X, ry, r.howKo, 11, '#a8c0d4', false, RIGHT_W);
+      const how = txt(RIGHT_X, ry, r.howKo, 11, '#B6BBC6', false, RIGHT_W);
       ry += how.height + 10;
-      txt(RIGHT_X, ry, '드는 것', 11, '#8fa8bf');
+      txt(RIGHT_X, ry, '드는 것', 11, '#9CA3B2');
       ry += 18;
       for (const inp of r.inputs) {
         const have = cureInputStock(inp);
-        const v = txt(RIGHT_X + 10, ry, `${inp.nameKo}  —  가방 ${have}/${inp.qty}`, 12, have >= inp.qty ? '#e8f4fd' : '#ff9a7a', false, RIGHT_W - 14);
+        const v = txt(RIGHT_X + 10, ry, `${inp.nameKo}  —  가방 ${have}/${inp.qty}`, 12, have >= inp.qty ? '#F0ECE1' : '#ff9a7a', false, RIGHT_W - 14);
         ry += Math.max(18, v.height + 3);
       }
       ry += 4;
@@ -164,8 +164,8 @@ export class CurePanel extends DraggablePanel {
         ['나오는 것', `${out?.name ?? r.output.itemId} ${r.output.qty}개`],
       ];
       for (const [k, val] of lines) {
-        txt(RIGHT_X, ry, k, 11, '#8fa8bf');
-        const v = txt(RIGHT_X + 76, ry, val, 12, '#e8f4fd', false, RIGHT_W - 80);
+        txt(RIGHT_X, ry, k, 11, '#9CA3B2');
+        const v = txt(RIGHT_X + 76, ry, val, 12, '#F0ECE1', false, RIGHT_W - 80);
         ry += Math.max(18, v.height + 4);
       }
       ry += 6;
@@ -183,13 +183,13 @@ export class CurePanel extends DraggablePanel {
 
     // ── 아래: 걸어 둔 것 ──
     const pTop = Math.max(y + 8, ry);
-    txt(14, pTop, '걸어 둔 것', 12, '#9fd5ff', true);
+    txt(14, pTop, '걸어 둔 것', 12, '#F6D58A', true);
     let py = pTop + 20;
     const now = Date.now();
     const mine = CureQueue.at(this.plotId);
-    if (mine.length === 0) { txt(22, py, '없음', 11, '#6a7a8a'); py += 22; }
+    if (mine.length === 0) { txt(22, py, '없음', 11, '#6B7589'); py += 22; }
     for (const b of mine.slice(0, PENDING_ROWS)) { this.pendingRow(b, py, now); py += 30; }
-    if (mine.length > PENDING_ROWS) { txt(22, py, `외 ${mine.length - PENDING_ROWS}건`, 11, '#8fa8bf'); py += 18; }
+    if (mine.length > PENDING_ROWS) { txt(22, py, `외 ${mine.length - PENDING_ROWS}건`, 11, '#9CA3B2'); py += 18; }
     this.rectPending.setTo(10, pTop - 2, PANEL_W - 20, py - pTop + 4);
 
     if (this.status) {
@@ -204,9 +204,9 @@ export class CurePanel extends DraggablePanel {
     const sc = this.scene;
     const r = cureRecipe(b.recipeId);
     const ready = b.readyAtMs <= now;
-    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x4af2a1 : 0x2a3a4a, 1);
+    const bg = sc.add.rectangle(14, y, PANEL_W - 28, 26, ready ? 0x173a26 : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, ready ? 0x52b788 : 0x323742, 1);
     this.content.add(bg);
-    const name = sc.add.text(22, y + 5, `${CURE_STATION_LABEL[b.station].ko} — ${r?.nameKo ?? ''}`, { fontFamily: FONT, fontSize: '12px', color: '#e8f4fd' });
+    const name = sc.add.text(22, y + 5, `${CURE_STATION_LABEL[b.station].ko} — ${r?.nameKo ?? ''}`, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' });
     clampTextWidth(name, PANEL_W - 28 - 240);
     this.content.add(name);
     const left = cureLeftKo(b.readyAtMs, now);

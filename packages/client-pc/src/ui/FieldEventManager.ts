@@ -454,7 +454,7 @@ export class FieldEventManager {
       const fish = this.scene.add.ellipse(
         Math.cos(a) * rr, Math.sin(a) * rr,
         7 + Math.random() * 5, 2.6 + Math.random() * 1.6,
-        0x0a1e30, 0.32,
+        0x191c21, 0.32,
       ).setRotation(a + Math.PI / 2);
       c.add(fish);
       this.scene.tweens.add({

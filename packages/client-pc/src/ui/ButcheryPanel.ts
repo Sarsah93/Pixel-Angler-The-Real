@@ -1485,7 +1485,7 @@ export class ButcheryPanel extends DraggablePanel {
     const c = scene.add.container(GAME_WIDTH / 2, GAME_HEIGHT / 2).setDepth(1600);
     const dim = scene.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55).setInteractive();
     const bg = scene.add.graphics();
-    bg.fillStyle(0x0a1628, 0.98); bg.fillRoundedRect(-W / 2, -H / 2, W, H, 8);
+    bg.fillStyle(0x16181d, 0.98); bg.fillRoundedRect(-W / 2, -H / 2, W, H, 8);
     bg.lineStyle(2, 0xc8a060, 1); bg.strokeRoundedRect(-W / 2, -H / 2, W, H, 8);
     const title = scene.add.text(0, -H / 2 + 24, `부산물 발생 — ${label.replace(/ \(.*\)$/, '')}`, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#ffe28a', fontStyle: 'bold',
@@ -1501,7 +1501,7 @@ export class ButcheryPanel extends DraggablePanel {
         c.add(img);
       }
       const nameT = scene.add.text(-W / 2 + 62, ry + 12, `${row.tpl.name}${row.qty > 1 ? `  x${row.qty}` : ''}`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#d0e8f5',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1',
       }).setOrigin(0, 0.5);
       if (nameT.width > W - 240) nameT.setScale((W - 240) / nameT.width);
       // [보관] [버리기] — **선택형 2버튼** (선택된 쪽만 강조).
@@ -1517,17 +1517,17 @@ export class ButcheryPanel extends DraggablePanel {
       const paint = (): void => {
         tg.clear();
         // 보관 버튼 (좌)
-        tg.fillStyle(keep[i] ? 0x0d4a2e : 0x14202e, keep[i] ? 0.95 : 0.7);
+        tg.fillStyle(keep[i] ? 0x0d4a2e : 0x1c1f26, keep[i] ? 0.95 : 0.7);
         tg.fillRoundedRect(W / 2 - 158, ry, 60, 24, 4);
-        tg.lineStyle(1.4, keep[i] ? cv(0x4af2a1) : 0x39505e, 0.95);
+        tg.lineStyle(1.4, keep[i] ? cv(0x4af2a1) : 0x414856, 0.95);
         tg.strokeRoundedRect(W / 2 - 158, ry, 60, 24, 4);
         // 버리기 버튼 (우)
-        tg.fillStyle(!keep[i] ? 0x4a1d1d : 0x14202e, !keep[i] ? 0.95 : 0.7);
+        tg.fillStyle(!keep[i] ? 0x4a1d1d : 0x1c1f26, !keep[i] ? 0.95 : 0.7);
         tg.fillRoundedRect(W / 2 - 92, ry, 68, 24, 4);
-        tg.lineStyle(1.4, !keep[i] ? cv(0xff6b6b) : 0x39505e, 0.95);
+        tg.lineStyle(1.4, !keep[i] ? cv(0xff6b6b) : 0x414856, 0.95);
         tg.strokeRoundedRect(W / 2 - 92, ry, 68, 24, 4);
-        keepT.setColor(keep[i] ? cvCss('#7fe6b0') : '#5f7d8e');
-        dropT.setColor(!keep[i] ? cvCss('#ff9a9a') : '#5f7d8e');
+        keepT.setColor(keep[i] ? cvCss('#7fe6b0') : '#687285');
+        dropT.setColor(!keep[i] ? cvCss('#ff9a9a') : '#687285');
       };
       paint();
       const keepHit = scene.add.rectangle(W / 2 - 128, ry + 12, 60, 24, 0xffffff, 0.001)
@@ -1541,7 +1541,7 @@ export class ButcheryPanel extends DraggablePanel {
 
     const mkBtn = (y: number, label: string, color: string, stroke: number, onClick: () => void): void => {
       const g = scene.add.graphics();
-      g.fillStyle(0x14283c, 0.98); g.fillRoundedRect(-150, y - 16, 300, 32, 5);
+      g.fillStyle(0x22262e, 0.98); g.fillRoundedRect(-150, y - 16, 300, 32, 5);
       g.lineStyle(1.5, stroke, 0.95); g.strokeRoundedRect(-150, y - 16, 300, 32, 5);
       const t = scene.add.text(0, y, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color, fontStyle: 'bold',
@@ -1551,7 +1551,7 @@ export class ButcheryPanel extends DraggablePanel {
       c.add([g, t, hit]);
     };
     const by0 = H / 2 - (exitBtn ? 66 : 32);
-    mkBtn(by0, '확인 후 계속 (Enter)', '#aee8ff', 0x33b0e0, () => this.confirmByproductPopup(false));
+    mkBtn(by0, '확인 후 계속 (Enter)', '#F6D58A', 0xc9973f, () => this.confirmByproductPopup(false));
     if (exitBtn) {
       mkBtn(by0 + 38, '보관 후 손질 마치기 (필렛 저장)', '#ffd257', 0xc8a060, () => this.confirmByproductPopup(true));
     }
@@ -1682,7 +1682,7 @@ export class ButcheryPanel extends DraggablePanel {
     const BX = this.boardX, BY = this.boardY, BW = this.boardW, BH = this.boardH;
     const c = this.scene.add.container(0, 0);
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.96);
+    bg.fillStyle(0x121418, 0.96);
     bg.fillRoundedRect(BX + 40, BY + 20, BW - 80, BH - 40, 8);
     bg.lineStyle(2, 0xffd257, 0.95);
     bg.strokeRoundedRect(BX + 40, BY + 20, BW - 80, BH - 40, 8);
@@ -1692,15 +1692,15 @@ export class ButcheryPanel extends DraggablePanel {
     const desc = this.scene.add.text(BX + BW / 2, BY + 92,
       `보관 선택한 부산물이 인벤토리에 지급되었습니다. (+${xp} XP · Lv.${lv.level})\n`
       + '필렛은 나중에 도마에 다시 올려 이어서 손질할 수 있습니다 (추후 재장착 지원).', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#d0e8f5', align: 'center', lineSpacing: 6,
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', align: 'center', lineSpacing: 6,
       }).setOrigin(0.5, 0);
     const btnBg = this.scene.add.graphics();
-    btnBg.fillStyle(0x14425e, 0.98);
+    btnBg.fillStyle(0x313641, 0.98);
     btnBg.fillRoundedRect(BX + BW / 2 - 70, BY + BH - 66, 140, 34, 5);
-    btnBg.lineStyle(1.5, 0x33b0e0, 1);
+    btnBg.lineStyle(1.5, 0xc9973f, 1);
     btnBg.strokeRoundedRect(BX + BW / 2 - 70, BY + BH - 66, 140, 34, 5);
     const btnTxt = this.scene.add.text(BX + BW / 2, BY + BH - 49, '확인', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#aee8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F6D58A', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(BX + BW / 2, BY + BH - 49, 140, 34, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
@@ -2232,7 +2232,7 @@ export class ButcheryPanel extends DraggablePanel {
   private drawKnifeLock(): void {
     const X = this.boardX, Y = this.boardY, W = this.boardW, H = this.boardH;   // 고정 도마 rect
     const g = this.scene.add.graphics();
-    g.fillStyle(0x081422, 0.9);
+    g.fillStyle(0x121418, 0.9);
     g.fillRoundedRect(X + 20, Y - 6, W - 40, H + 12, 8);
     g.lineStyle(2, 0xffb454, 0.95);
     g.strokeRoundedRect(X + 20, Y - 6, W - 40, H + 12, 8);
@@ -2290,7 +2290,7 @@ export class ButcheryPanel extends DraggablePanel {
     const BX = this.boardX, BY = this.boardY, BW = this.boardW, BH = this.boardH;
     const c = this.scene.add.container(0, 0);
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.96);
+    bg.fillStyle(0x121418, 0.96);
     bg.fillRoundedRect(BX + 40, BY - 10, BW - 80, BH + 20, 8);
     bg.lineStyle(2, 0xffb454, 0.95);
     bg.strokeRoundedRect(BX + 40, BY - 10, BW - 80, BH + 20, 8);
@@ -3016,7 +3016,7 @@ export class ButcheryPanel extends DraggablePanel {
       : this.flipHintFor(this.process.orientation, stage.orientation);
     const g = this.guideG;
     const cx = this.fishX + this.fishW / 2, cy = this.fishY + this.fishH / 2;
-    g.fillStyle(0x0a1420, 0.8);
+    g.fillStyle(0x121418, 0.8);
     g.fillRoundedRect(cx - 186, cy - 28, 372, 56, 8);
     g.lineStyle(2, 0xffd257, 0.95);
     g.strokeRoundedRect(cx - 186, cy - 28, 372, 56, 8);
@@ -3464,14 +3464,14 @@ export class ButcheryPanel extends DraggablePanel {
     const bx = this.boardX, by = this.boardY + this.boardH + 84;   // 고정 도마 rect — 상태줄(466) 아래
     const bh = (PANEL_H - 36) - by;          // dev 항법 버튼(PANEL_H-30) 바로 위까지
     const box = this.scene.add.graphics();
-    box.fillStyle(0x0a1420, 0.94); box.fillRoundedRect(bx, by, bw, bh, 5);
+    box.fillStyle(0x121418, 0.94); box.fillRoundedRect(bx, by, bw, bh, 5);
     box.lineStyle(1.2, this.editDraw ? 0x00e0ff : 0x00c8e0, 0.9); box.strokeRoundedRect(bx, by, bw, bh, 5);
     this.uiC.add(box);
 
     // 좌표 로그 — 넘치면 잘라 보여주고 우측(버튼 앞)에 세로 스크롤바
     this.editLogRect = { x: bx + 8, y: by + 6, w: 252, h: bh - 30 };   // 315 — 단추 4열([확정] 열)에 자리를 내줌
     this.editReadout = this.scene.add.text(this.editLogRect.x, this.editLogRect.y, '', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#bfe8ff', lineSpacing: 2,
+      fontFamily: 'monospace', fontSize: '10px', color: '#F0ECE1', lineSpacing: 2,
     });
     this.uiC.add(this.editReadout);
     this.editLogBarG = this.scene.add.graphics();
@@ -3485,11 +3485,11 @@ export class ButcheryPanel extends DraggablePanel {
       const w = 66, h = 26;
       const x = bx + 278 + col * 70, y = by + 6 + row * 30;
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x14505e : dim ? 0x18242e : 0x1a3a4a, 0.98); g.fillRoundedRect(x, y, w, h, 4);
-      g.lineStyle(1.2, on ? 0x00e0ff : dim ? 0x39505e : 0x33d0e8, 1); g.strokeRoundedRect(x, y, w, h, 4);
+      g.fillStyle(on ? 0x313641 : dim ? 0x1e2128 : 0x2b3039, 0.98); g.fillRoundedRect(x, y, w, h, 4);
+      g.lineStyle(1.2, on ? 0x00e0ff : dim ? 0x414856 : 0x33d0e8, 1); g.strokeRoundedRect(x, y, w, h, 4);
       const t = this.scene.add.text(x + w / 2, y + h / 2, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px',
-        color: on ? '#ffffff' : dim ? '#6f8595' : '#aef0ff', fontStyle: 'bold',
+        color: on ? '#ffffff' : dim ? '#737D91' : '#F6D58A', fontStyle: 'bold',
       }).setOrigin(0.5);
       if (t.width > w - 6) t.setScale((w - 6) / t.width);
       const hit = this.scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001)
@@ -3516,7 +3516,7 @@ export class ButcheryPanel extends DraggablePanel {
       const selY = by + 78, selX = bx + 278;
       const mkArrow = (ax: number, label: string, dir: -1 | 1): void => {
         const t = this.scene.add.text(ax, selY, label, {
-          fontFamily: 'monospace', fontSize: '13px', color: '#aef0ff', fontStyle: 'bold',
+          fontFamily: 'monospace', fontSize: '13px', color: '#F6D58A', fontStyle: 'bold',
         }).setOrigin(0.5);
         const hit = this.scene.add.rectangle(ax, selY, 20, 18, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
@@ -3536,7 +3536,7 @@ export class ButcheryPanel extends DraggablePanel {
       this.editDraw
         ? '드래그 = 자유곡선 그리기 (놓으면 현재 선에 적용) · 우클릭 = 점 삭제'
         : '핸들 드래그 = 이동 · 우클릭 = 점 삭제 · [+ 선]으로 유도선 추가 (지느러미 3곳 등)', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#6f8ba0',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#798396',
       });
     this.uiC.add(hint);
   }
@@ -3567,10 +3567,10 @@ export class ButcheryPanel extends DraggablePanel {
     g.clear();
     if (this.editLogMax <= 0) return;
     const barX = r.x + r.w + 6;                  // 로그와 우측 버튼(bx+348) 사이
-    g.fillStyle(0x14324a, 0.9); g.fillRoundedRect(barX, r.y, 5, r.h, 2);
+    g.fillStyle(0x282d36, 0.9); g.fillRoundedRect(barX, r.y, 5, r.h, 2);
     const thumbH = Math.max(20, (r.h * visible) / lines.length);
     const prog = this.editLogScroll / this.editLogMax;
-    g.fillStyle(0x33d0e8, 0.95);
+    g.fillStyle(0x8a93a3, 0.95);
     g.fillRoundedRect(barX, r.y + (r.h - thumbH) * prog, 5, thumbH, 2);
   }
 
@@ -3601,7 +3601,7 @@ export class ButcheryPanel extends DraggablePanel {
       g.lineStyle(2 * rk, 0x00e0ff, this.editDraw ? 0.5 : 1); g.strokeCircle(h.sx, h.sy, 8.5 * rk);
       // 중간점 번호 (곡선 다듬기 시 어느 점인지 식별)
       if (!single && !this.editDraw && i > 0 && i < this.editHandles.length - 1) {
-        g.fillStyle(0x0a1420, 0.85); g.fillCircle(h.sx + 10, h.sy - 10, 6.5);
+        g.fillStyle(0x121418, 0.85); g.fillCircle(h.sx + 10, h.sy - 10, 6.5);
         g.lineStyle(1, 0xffd257, 0.9); g.strokeCircle(h.sx + 10, h.sy - 10, 6.5);
       }
     });
@@ -3792,11 +3792,11 @@ export class ButcheryPanel extends DraggablePanel {
     const mkBtn = (bx: number, by: number, w: number, h: number, label: string,
       on: boolean, onClick: () => void): void => {
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x143a4a : 0x1a2230, 0.96); g.fillRoundedRect(bx, by, w, h, 4);
-      g.lineStyle(1.2, on ? 0x33d0e8 : 0x546074, 0.9); g.strokeRoundedRect(bx, by, w, h, 4);
+      g.fillStyle(on ? 0x282d36 : 0x20232a, 0.96); g.fillRoundedRect(bx, by, w, h, 4);
+      g.lineStyle(1.2, on ? 0xe5a93b : 0x546074, 0.9); g.strokeRoundedRect(bx, by, w, h, 4);
       const t = this.scene.add.text(bx + w / 2, by + h / 2, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px',
-        color: on ? '#aef0ff' : '#8a97a8',
+        color: on ? '#F6D58A' : '#8D95A5',
       }).setOrigin(0.5);
       const hit = this.scene.add.rectangle(bx + w / 2, by + h / 2, w, h, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
@@ -3820,8 +3820,8 @@ export class ButcheryPanel extends DraggablePanel {
     //    무한정 우측으로 흘러넘쳐 사이드바·HUD를 덮었다 (사용자 리포트 2026-08-06).
     const LX = 20, LY = this.boardY + this.boardH + 80, LW = 660, LH = PANEL_H - 36 - LY;
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081420, 0.96); bg.fillRoundedRect(LX, LY, LW, LH, 6);
-    bg.lineStyle(1.4, 0x33d0e8, 0.7); bg.strokeRoundedRect(LX, LY, LW, LH, 6);
+    bg.fillStyle(0x111317, 0.96); bg.fillRoundedRect(LX, LY, LW, LH, 6);
+    bg.lineStyle(1.4, 0x4d5667, 0.7); bg.strokeRoundedRect(LX, LY, LW, LH, 6);
     this.uiC.add(bg);
     const head = this.scene.add.text(LX + 10, LY + 6,
       'dev 개별 작업 — 클릭 시 그 작업으로 점프 (앞 단계는 모두 완료 처리)', {
@@ -3865,12 +3865,12 @@ export class ButcheryPanel extends DraggablePanel {
         const cur = this.sectionIdx === si && this.activeTaskId === t.id;
         const label = clampTextWidth(this.scene.add.text(cx + 6, y, `${doneMark}${t.label}`, {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px',
-          color: cur ? '#4af2a1' : this.doneTasks.has(t.id) ? '#5f7d8e' : '#d0e8f5',
+          color: cur ? '#E5A93B' : this.doneTasks.has(t.id) ? '#687285' : '#F0ECE1',
         }), COLW - 18);
         const hit = this.scene.add.rectangle(cx + COLW / 2 - 4, y + 6, COLW - 12, TASK_H, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
         hit.on('pointerover', () => label.setColor('#ffd257'));
-        hit.on('pointerout', () => label.setColor(cur ? '#4af2a1' : this.doneTasks.has(t.id) ? '#5f7d8e' : '#d0e8f5'));
+        hit.on('pointerout', () => label.setColor(cur ? '#E5A93B' : this.doneTasks.has(t.id) ? '#687285' : '#F0ECE1'));
         hit.on('pointerdown', () => this.devJumpToTask(si, t.id));
         this.uiC.add([label, hit]);
         y += TASK_H;
@@ -3883,10 +3883,10 @@ export class ButcheryPanel extends DraggablePanel {
   private drawEditToggle(): void {
     const bx = 916, by = PANEL_H - 30, w = 150, h = 22;
     const g = this.scene.add.graphics();
-    g.fillStyle(this.editMode ? 0x143a4a : 0x1a2230, 0.96); g.fillRoundedRect(bx, by, w, h, 4);
-    g.lineStyle(1.2, this.editMode ? 0x33d0e8 : 0x546074, 0.9); g.strokeRoundedRect(bx, by, w, h, 4);
+    g.fillStyle(this.editMode ? 0x282d36 : 0x20232a, 0.96); g.fillRoundedRect(bx, by, w, h, 4);
+    g.lineStyle(1.2, this.editMode ? 0xe5a93b : 0x546074, 0.9); g.strokeRoundedRect(bx, by, w, h, 4);
     const t = this.scene.add.text(bx + w / 2, by + h / 2, this.editMode ? '가이드선 편집 ON·[F9]' : 'dev: 가이드선 편집·[F9]', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: this.editMode ? '#aef0ff' : '#8a97a8',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: this.editMode ? '#F6D58A' : '#8D95A5',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(bx + w / 2, by + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', () => this.toggleEditMode());
@@ -4358,7 +4358,7 @@ export class ButcheryPanel extends DraggablePanel {
     if (!this.process.finished && stage) {
       mkText(sx, this.contentTop + 42,
         this.awaitingSelect ? '우측 상단 작업 목록에서 다음 작업을 선택하세요' : stage.guide,
-        12, this.awaitingSelect ? '#ffd257' : '#d0e8f5');
+        12, this.awaitingSelect ? '#ffd257' : '#F0ECE1');
 
       // 방향 게이트 상태
       const ok = this.process.canAct();
@@ -4372,15 +4372,15 @@ export class ButcheryPanel extends DraggablePanel {
         const nLines = stage.cut?.guidePaths?.length ?? 0;
         if (primitiveInput(stage.primitive) === 'path' && nLines > 1 && stage.cut?.ordered) {
           // 328 — 순서가 있는 선(지아이뼈 위 → 아래)은 칼집 수로 적는다
-          mkText(sx, this.contentTop + 124, `남은 칼집: ${this.process.currentStrokesLeft}회`, 11, '#9fd0e4');
+          mkText(sx, this.contentTop + 124, `남은 칼집: ${this.process.currentStrokesLeft}회`, 11, '#BABFC9');
         } else if (primitiveInput(stage.primitive) === 'path' && nLines > 1) {
           mkText(sx, this.contentTop + 124,
-            `남은 절단선: ${this.process.currentStrokesLeft} / ${nLines}곳 (순서 자유)`, 11, '#9fd0e4');
+            `남은 절단선: ${this.process.currentStrokesLeft} / ${nLines}곳 (순서 자유)`, 11, '#BABFC9');
         } else if (primitiveInput(stage.primitive) === 'path' && this.process.currentStrokesLeft > 1) {
-          mkText(sx, this.contentTop + 124, `남은 칼집: ${this.process.currentStrokesLeft}회`, 11, '#9fd0e4');
+          mkText(sx, this.contentTop + 124, `남은 칼집: ${this.process.currentStrokesLeft}회`, 11, '#BABFC9');
         }
         if (stage.primitive === 'peel') {
-          mkText(sx, this.contentTop + 124, `남은 장: ${this.process.currentPullsLeft}`, 11, '#9fd0e4');
+          mkText(sx, this.contentTop + 124, `남은 장: ${this.process.currentPullsLeft}`, 11, '#BABFC9');
         }
       }
 
@@ -4403,13 +4403,13 @@ export class ButcheryPanel extends DraggablePanel {
         const bx = sx + (i % 2) * 170;
         const by = this.contentTop + 160 + Math.floor(i / 2) * 40;
         const bg = this.scene.add.graphics();
-        bg.fillStyle(dim ? 0x101820 : (isRotate ? 0x175f4a : 0x155a7c), 0.95);
+        bg.fillStyle(dim ? 0x15171b : (isRotate ? 0x175f4a : 0x3e4553), 0.95);
         bg.fillRoundedRect(bx, by, 160, 34, 4);
-        bg.lineStyle(1.5, dim ? 0x2a3a48 : (isRotate ? 0x5fe0a8 : 0x5cd0ff), 0.95);
+        bg.lineStyle(1.5, dim ? 0x313641 : (isRotate ? 0x5fe0a8 : 0xe5a93b), 0.95);
         bg.strokeRoundedRect(bx, by, 160, 34, 4);
         const t = this.scene.add.text(bx + 80, by + 17, fd.label, {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px',
-          color: dim ? '#4a5a68' : (isRotate ? '#aef2d4' : '#aee8ff'), fontStyle: 'bold',
+          color: dim ? '#4E5564' : (isRotate ? '#aef2d4' : '#F6D58A'), fontStyle: 'bold',
         }).setOrigin(0.5);
         if (!dim) {
           const hit = this.scene.add.rectangle(bx + 80, by + 17, 160, 34, 0xffffff, 0.001)
@@ -4422,21 +4422,21 @@ export class ButcheryPanel extends DraggablePanel {
       // 현재 배치 상태 표기 — 요구 회전과 어긋나면 강조
       if (this.isEel) {
         mkText(sx, this.contentTop + 168, this.doneStages.has('eel_spread') ? '뷰: 펼친 살 (껍질이 도마에)' : '뷰: 도마에 눕힌 그대로', 11, '#7fd8c0');
-        mkText(sx, this.contentTop + 188, '송곳에 박은 그대로 — 뒤집기 없음', 10, '#607b8e');
+        mkText(sx, this.contentTop + 188, '송곳에 박은 그대로 — 뒤집기 없음', 10, '#697285');
       } else if (this.process.cephalopod) {
         mkText(sx, this.contentTop + 168, `뷰: ${this.orientLabel(this.renderedOrientation)}`, 11, '#7fd8c0');
-        mkText(sx, this.contentTop + 188, '공정에 따라 자동 전환됩니다 (뒤집기 없음)', 10, '#607b8e');
+        mkText(sx, this.contentTop + 188, '공정에 따라 자동 전환됩니다 (뒤집기 없음)', 10, '#697285');
       } else {
         const rotWant = this.process.stage?.rotationRequired ?? 0;
         const rotOk = this.process.rotation === rotWant;
         mkText(sx, this.contentTop + 240,
           rotOk ? `배치: ${ROTATION_LABEL[this.process.rotation]}`
             : `배치 필요: ${ROTATION_LABEL[rotWant]} — R로 회전`,
-          11, rotOk ? '#7fa8c0' : '#ffd257', !rotOk);
+          11, rotOk ? '#949CAB' : '#ffd257', !rotOk);
       }
       if (filletView) {
         // 328 — 회전 단추 둘째 줄(+200 ~ +234) 뒤에 깔려 있던 글을 「배치」 줄 아래로
-        mkText(sx, this.contentTop + 258, '필렛 뷰 — 뒤집기 없음 (살 위)', 10, '#607b8e');
+        mkText(sx, this.contentTop + 258, '필렛 뷰 — 뒤집기 없음 (살 위)', 10, '#697285');
       }
 
       // 버튼형 스테이지 — 세척/얼음물 + 두족류 `result`(결과 확인, 조작 없음 §0.5.4)
@@ -4445,12 +4445,12 @@ export class ButcheryPanel extends DraggablePanel {
         const label = stage.primitive === 'result' ? '확인'
           : stage.id === 'bleed_ice' ? '얼음물에 담그기' : '물로 세척하기';
         const bg = this.scene.add.graphics();
-        bg.fillStyle(0x14425e, 0.98);
+        bg.fillStyle(0x313641, 0.98);
         bg.fillRoundedRect(sx, by, 200, 40, 6);
-        bg.lineStyle(2, 0x33b0e0, 1);
+        bg.lineStyle(2, 0xc9973f, 1);
         bg.strokeRoundedRect(sx, by, 200, 40, 6);
         const t = this.scene.add.text(sx + 100, by + 20, label, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#aee8ff', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F6D58A', fontStyle: 'bold',
         }).setOrigin(0.5);
         const hit = this.scene.add.rectangle(sx + 100, by + 20, 200, 40, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
@@ -4493,11 +4493,11 @@ export class ButcheryPanel extends DraggablePanel {
     mkText(sx, PANEL_H - 120,
       `${this.isLoin ? '덩어리' : '필렛'} ${this.process.filletsDone} / ${this.process.profile.filletCount}`
       + `   시메 ${this.process.ikejimeDone ? 'O' : 'X'} · 방혈 ${this.process.bledDone ? 'O' : 'X'} · 세척 ${this.washCount}회`,
-      12, '#9fd0e4');
+      12, '#BABFC9');
     mkText(sx, PANEL_H - 96,
       this.isLoin ? '4덩어리 해체 (등살 2 · 뱃살 2 + 중골)'
         : this.process.profile.bodyShape === 'flat' ? '광어 5장뜨기 (4필렛 + 중골)' : '삼면뜨기 (양살 2필렛 + 중골)',
-      11, '#7a98ac');
+      11, '#868FA0');
     // 손질 스킬 레벨 + XP 진행 (상시 표시 — 상한 Lv.20)
     const fl = GameState.skills.filleting;
     const skillLine = fl.level >= 20
@@ -4540,9 +4540,9 @@ export class ButcheryPanel extends DraggablePanel {
     const H = 26 + rows * rowH + 6;
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x0a1628, 0.94);
+    bg.fillStyle(0x16181d, 0.94);
     bg.fillRoundedRect(px, py, W, H, 6);
-    bg.lineStyle(1.5, this.awaitingSelect ? 0xffd257 : 0x2a5a8a, 0.95);
+    bg.lineStyle(1.5, this.awaitingSelect ? 0xffd257 : 0x4d5667, 0.95);
     bg.strokeRoundedRect(px, py, W, H, 6);
     const hdr = this.scene.add.text(px + 8, py + 6, `${sec.label}${sec.anyOrder ? ' — 작업 선택' : ''}`, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ffe28a', fontStyle: 'bold',
@@ -4562,9 +4562,9 @@ export class ButcheryPanel extends DraggablePanel {
       const stepDone = task.stageIds.filter((id) => this.doneStages.has(id)).length;
 
       const rg = this.scene.add.graphics();
-      rg.fillStyle(done ? 0x0d2a1a : active ? 0x155a7c : 0x0e1c2d, done ? 0.6 : 0.95);
+      rg.fillStyle(done ? 0x0d2a1a : active ? 0x3e4553 : 0x191c22, done ? 0.6 : 0.95);
       rg.fillRoundedRect(rx, ry, colW - 12, rowH - 4, 4);
-      rg.lineStyle(1.2, done ? 0x2e7a58 : active ? 0x5cd0ff : selectable ? 0xffd257 : 0x1f3d5a, done ? 0.6 : 0.9);
+      rg.lineStyle(1.2, done ? 0x2e7a58 : active ? 0xe5a93b : selectable ? 0xffd257 : 0x343a45, done ? 0.6 : 0.9);
       rg.strokeRoundedRect(rx, ry, colW - 12, rowH - 4, 4);
       const label = done
         ? `${task.label} — 완료됨 (${this.doneTasks.get(task.id)}%)`
@@ -4573,7 +4573,7 @@ export class ButcheryPanel extends DraggablePanel {
           : task.label;
       const t = this.scene.add.text(rx + 6, ry + (rowH - 4) / 2, label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px',
-        color: done ? '#5f8f78' : active ? '#aee8ff' : selectable ? '#ffd257' : '#8faabf',
+        color: done ? '#5f8f78' : active ? '#F6D58A' : selectable ? '#ffd257' : '#9CA3B2',
         fontStyle: done || active ? 'bold' : 'normal',
       }).setOrigin(0, 0.5);
       if (t.width > colW - 24) t.setScale((colW - 24) / t.width);
@@ -4637,12 +4637,12 @@ export class ButcheryPanel extends DraggablePanel {
 
     const bx = 700, by = PANEL_H - 238;
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x14283c, 0.96);
+    bg.fillStyle(0x22262e, 0.96);
     bg.fillRoundedRect(bx, by, 152, 26, 4);
-    bg.lineStyle(1.2, 0x33b0e0, 0.9);
+    bg.lineStyle(1.2, 0xc9973f, 0.9);
     bg.strokeRoundedRect(bx, by, 152, 26, 4);
     const bt = this.scene.add.text(bx + 76, by + 13, '가이드 시트 (47컷)', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#aee8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#F6D58A', fontStyle: 'bold',
     }).setOrigin(0.5);
     const bhit = this.scene.add.rectangle(bx + 76, by + 13, 152, 26, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
@@ -4664,9 +4664,9 @@ export class ButcheryPanel extends DraggablePanel {
 
     // 뷰포트 프레임
     const frame = scene.add.graphics();
-    frame.fillStyle(0x0a1628, 0.97);
+    frame.fillStyle(0x16181d, 0.97);
     frame.fillRoundedRect(vx - 6, vy - 6, vw + 12, vh + 12, 8);
-    frame.lineStyle(2, 0x2a5a8a, 1);
+    frame.lineStyle(2, 0x4d5667, 1);
     frame.strokeRoundedRect(vx - 6, vy - 6, vw + 12, vh + 12, 8);
     c.add(frame);
 
@@ -4712,7 +4712,7 @@ export class ButcheryPanel extends DraggablePanel {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#ffe28a', fontStyle: 'bold',
       backgroundColor: '#0a1628dd', padding: { x: 6, y: 3 },
     });
-    const closeBg = scene.add.circle(vx + vw - 16, vy + 16, 14, 0x14283c, 0.98).setStrokeStyle(1.5, 0x4a6a8a);
+    const closeBg = scene.add.circle(vx + vw - 16, vy + 16, 14, 0x22262e, 0.98).setStrokeStyle(1.5, 0x5b6579);
     const closeTxt = scene.add.text(vx + vw - 16, vy + 16, '✕', {
       fontFamily: 'monospace', fontSize: '14px', color: '#ff9a9a', fontStyle: 'bold',
     }).setOrigin(0.5);
@@ -4799,10 +4799,10 @@ export class ButcheryPanel extends DraggablePanel {
     // 317 — 도마 **아래**(사용자 리포트 「비늘치기 게이지바 위치가 손질 단계 창과 겹쳐지고 있어」 — 도마 위 40px는 오른쪽 위
     //  작업 목록 창 자리였다). 도마 틀 아래 끝(+26)과 안내 글(+66 가운데 · 위 끝 약 +58) 사이 — 외곽 화살표 큐(+16)도 피한다.
     const bx = this.boardX, by = this.boardY + this.boardH + ButcheryPanel.FILL_BAR_DY, bw = this.boardW;
-    this.traceG.fillStyle(0x101820, 0.9);
+    this.traceG.fillStyle(0x15171b, 0.9);
     this.traceG.fillRoundedRect(bx, by, bw, ButcheryPanel.FILL_BAR_H, 4);
     if (progress > 0) {
-      this.traceG.fillStyle(0x4af2a1, 0.95);
+      this.traceG.fillStyle(0x52b788, 0.95);
       this.traceG.fillRoundedRect(bx, by, Math.max(8, bw * Math.min(1, progress)), ButcheryPanel.FILL_BAR_H, 4);
     }
   }
@@ -4948,15 +4948,15 @@ export class ButcheryPanel extends DraggablePanel {
     // 결과 오버레이 — 고정 도마 rect 기준 (생선 회전 상태와 무관)
     const BX = this.boardX, BY = this.boardY, BW = this.boardW, BH = this.boardH;
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.96);
+    bg.fillStyle(0x121418, 0.96);
     bg.fillRoundedRect(BX + 40, BY - 10, BW - 80, BH + 20, 8);
-    bg.lineStyle(2, 0x4af2a1, 0.95);
+    bg.lineStyle(2, 0x52b788, 0.95);
     bg.strokeRoundedRect(BX + 40, BY - 10, BW - 80, BH + 20, 8);
     c.add(bg);
     // 317 — 해체 덩어리를 다시 올린 세션은 그 덩어리에 적힌 등급(시메 · 방혈은 해체 때 했다)
     const shownGrade = loin ? this.loinGradeNow() : yieldRes.grade;
     const title = this.scene.add.text(BX + BW / 2, BY + 30, `손질 완료 — ${shownGrade}등급`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '22px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '22px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const knifeName = this.knife ? this.knife.nameKo : '막칼(폴백)';
     const skinNote = this.kamaResume ? '' : loin ? ` · 껍질 x${single ? 1 : 4}` : bp.skinPieces > 0 ? ` · 껍질 x${bp.skinPieces}` : '';
@@ -4981,7 +4981,7 @@ export class ButcheryPanel extends DraggablePanel {
         : yieldRes.undersizedForFillet ? '체장이 작아 회뜨기 비효율 — 통마리 판매/조림 권장' : '인벤토리(음식 탭)에 지급되었습니다.',
     ].join('\n'), {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px',
-      color: yieldRes.undersizedForFillet ? '#ffce9a' : '#d0e8f5', align: 'center', lineSpacing: 4,
+      color: yieldRes.undersizedForFillet ? '#ffce9a' : '#F0ECE1', align: 'center', lineSpacing: 4,
       // 긴 칼 이름·레벨업 문구가 결과 박스(boardW-80) 밖으로 나가지 않게 줄바꿈
       wordWrap: { width: BW - 140 },
     }).setOrigin(0.5, 0);
@@ -5015,10 +5015,10 @@ export class ButcheryPanel extends DraggablePanel {
     };
     const cxm = BX + BW / 2;
     if (hasNext) {
-      mkResultBtn(cxm - 92, 168, '다음 생선 손질', 0x14425e, 0x33b0e0, '#aee8ff', () => this.cbs.onNext!());
-      mkResultBtn(cxm + 92, 150, '확인', 0x0d4a2e, 0x4af2a1, '#4af2a1', () => this.cbs.onComplete());
+      mkResultBtn(cxm - 92, 168, '다음 생선 손질', 0x313641, 0xc9973f, '#F6D58A', () => this.cbs.onNext!());
+      mkResultBtn(cxm + 92, 150, '확인', 0x0d4a2e, 0x52b788, '#7FD6A8', () => this.cbs.onComplete());
     } else {
-      mkResultBtn(cxm, 160, '확인', 0x0d4a2e, 0x4af2a1, '#4af2a1', () => this.cbs.onComplete());
+      mkResultBtn(cxm, 160, '확인', 0x0d4a2e, 0x52b788, '#7FD6A8', () => this.cbs.onComplete());
     }
     this.add(c);
     this.applyFix();

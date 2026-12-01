@@ -127,9 +127,9 @@ export class MonologuePanel extends DraggablePanel {
     const boxX = PORTRAIT_LAYOUT.outerInset, boxY = 4;
     const boxW = PORTRAIT_W - PORTRAIT_LAYOUT.outerInset * 2;
     const boxH = this.panelH - this.contentTop - 12;
-    g.fillStyle(0x08121c, 0.96); g.fillRoundedRect(boxX, boxY, boxW, boxH, 12);
-    g.lineStyle(2, 0x356b8f, 0.9); g.strokeRoundedRect(boxX, boxY, boxW, boxH, 12);
-    g.lineStyle(1, 0x18344c, 1); g.strokeRoundedRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 9);
+    g.fillStyle(0x0f1115, 0.96); g.fillRect(boxX, boxY, boxW, boxH);
+    g.lineStyle(2, 0x545d70, 0.9); g.strokeRect(boxX, boxY, boxW, boxH);
+    g.lineStyle(1, 0x2b3039, 1); g.strokeRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10);
     // 구성 순서: 초상화 프레임 → 호감도 예약 슬롯 → 이름 슬롯.
     // 혼잣말은 상대가 없으므로 호감도 텍스트는 비워 두되, NPC 대화와
     // 동일한 기본 구조를 유지해 두 화면의 이름 위치가 달라지지 않게 한다.
@@ -139,8 +139,8 @@ export class MonologuePanel extends DraggablePanel {
     const stackH = PORTRAIT_FRAME_H + affinitySlotH + nameGap + nameH;
     const top = boxY + Math.max(6, Math.floor((boxH - stackH) / 2));
     const frameX = PORTRAIT_W / 2 - PORTRAIT_FRAME_W / 2;
-    g.fillStyle(0x12263a, 1); g.fillRoundedRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H, PORTRAIT_LAYOUT.frameRadius);
-    g.lineStyle(2, 0x6b9fbc, 0.95); g.strokeRoundedRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H, PORTRAIT_LAYOUT.frameRadius);
+    g.fillStyle(0x21242b, 1); g.fillRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H);
+    g.lineStyle(2, 0xa87b2e, 0.95); g.strokeRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H);
     c.add(g);
     const key = this.voice?.portraitKey ?? ensureFacePortrait(this.scene, characterLook(), FACE_SCALE, 'player');
     // 32×32 초상 전체(얼굴·목·어깨)를 프레임 안에 넣고 상하 여백을 확보한다.
@@ -166,8 +166,8 @@ export class MonologuePanel extends DraggablePanel {
     const nameY = top + PORTRAIT_FRAME_H + affinitySlotH + nameGap;
     const nameX = PORTRAIT_W / 2 - (PORTRAIT_FRAME_W - 8) / 2;
     const nameW = PORTRAIT_FRAME_W - 8;
-    g.fillStyle(0x08121c, 0.96); g.fillRoundedRect(nameX, nameY, nameW, nameH, 5);
-    g.lineStyle(1, 0x356b8f, 0.9); g.strokeRoundedRect(nameX, nameY, nameW, nameH, 5);
+    g.fillStyle(0x0f1115, 0.96); g.fillRect(nameX, nameY, nameW, nameH);
+    g.lineStyle(1, 0x545d70, 0.9); g.strokeRect(nameX, nameY, nameW, nameH);
     const nm = this.scene.add.text(PORTRAIT_W / 2, nameY + nameH / 2, this.voice?.name ?? (GameState.player.nickname || '나'), {
       fontFamily: FONT, fontSize: '12px', color: '#ffe9a0', fontStyle: 'bold',
     }).setOrigin(0.5);
@@ -175,8 +175,8 @@ export class MonologuePanel extends DraggablePanel {
 
     // 대사 박스
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x08121c, 0.82); bg.fillRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
-    bg.lineStyle(1, 0x2c5878, 0.9); bg.strokeRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
+    bg.fillStyle(0x0f1115, 0.82); bg.fillRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
+    bg.lineStyle(1, 0x474e5d, 0.9); bg.strokeRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
     c.add(bg);
 
     const inner = this.scene.add.container(0, 0);
@@ -199,7 +199,7 @@ export class MonologuePanel extends DraggablePanel {
     this.caret = car; c.add(car);
 
     this.hintText = this.scene.add.text(TEXT_X + TEXT_W / 2, LOG_H + 34, '', {
-      fontFamily: FONT, fontSize: '12px', color: '#7f95aa',
+      fontFamily: FONT, fontSize: '12px', color: '#8890A1',
     }).setOrigin(0.5, 0.5);
     c.add(this.hintText);
 

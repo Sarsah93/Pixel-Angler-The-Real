@@ -109,7 +109,7 @@ export class ConsignListPanel extends DraggablePanel {
 
     if (list.length === 0) {
       const t = this.scene.add.text(W / 2, top + 60, '맡겨 둔 물건이 없다.', {
-        fontFamily: FONT, fontSize: '13px', color: '#8fa8bc',
+        fontFamily: FONT, fontSize: '13px', color: '#9BA2B0',
       }).setOrigin(0.5, 0);
       c.add(t);
     }
@@ -119,23 +119,23 @@ export class ConsignListPanel extends DraggablePanel {
       const b = list[i]!;
       const y = top + (i - this.scroll) * ROW_H;
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0e1c2a, 0.75); g.fillRoundedRect(12, y, W - 24, ROW_H - 6, 4);
-      g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(12, y, W - 24, ROW_H - 6, 4);
+      g.fillStyle(0x181b20, 0.75); g.fillRect(12, y, W - 24, ROW_H - 6);
+      g.lineStyle(1, 0x333843, 1); g.strokeRect(12, y, W - 24, ROW_H - 6);
       // 갈래 칩(활어 · 선어)
       const live = b.category === 'fish_live';
-      g.fillStyle(live ? 0x1f5a3a : 0x34506a, 1); g.fillRoundedRect(20, y + 10, 40, 20, 3);
+      g.fillStyle(live ? 0x1f5a3a : 0x444b5a, 1); g.fillRect(20, y + 10, 40, 20);
       c.add(g);
       const chip = this.scene.add.text(40, y + 20, CAT_LABEL[b.category] ?? b.category, {
-        fontFamily: FONT, fontSize: '11px', color: live ? '#b8f5d0' : '#cfe3f5', fontStyle: 'bold',
+        fontFamily: FONT, fontSize: '11px', color: live ? '#b8f5d0' : '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(0.5);
       const name = this.scene.add.text(70, y + 6, this.batchTitle(b), {
-        fontFamily: FONT, fontSize: '13px', color: '#e8f4fd',
+        fontFamily: FONT, fontSize: '13px', color: '#F0ECE1',
       });
       const btnW = 84;
       const nameMax = W - 24 - 70 - (this.cfg.canRetrieve ? btnW + 16 : 8);
       clampTextWidth(name, nameMax);
       const when = this.scene.add.text(70, y + 23, `다음 경매 ${this.whenText(b.dueAtMs)}`, {
-        fontFamily: FONT, fontSize: '11px', color: '#9fd0e4',
+        fontFamily: FONT, fontSize: '11px', color: '#BABFC9',
       });
       clampTextWidth(when, nameMax);
       c.add([chip, name, when]);
@@ -144,10 +144,10 @@ export class ConsignListPanel extends DraggablePanel {
       if (this.cfg.canRetrieve) {
         const bx = W - 20 - btnW, by = y + 7;
         const bg = this.scene.add.graphics();
-        bg.fillStyle(0x1f3045, 0.95); bg.fillRoundedRect(bx, by, btnW, 26, 4);
-        bg.lineStyle(1, 0x5cd0ff, 0.9); bg.strokeRoundedRect(bx, by, btnW, 26, 4);
+        bg.fillStyle(0x2b3039, 0.95); bg.fillRect(bx, by, btnW, 26);
+        bg.lineStyle(1, 0xe5a93b, 0.9); bg.strokeRect(bx, by, btnW, 26);
         const bt = this.scene.add.text(bx + btnW / 2, by + 13, '찾아오기', {
-          fontFamily: FONT, fontSize: '12px', color: '#bfe9ff', fontStyle: 'bold',
+          fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
         }).setOrigin(0.5);
         const hit = this.scene.add.rectangle(bx + btnW / 2, by + 13, btnW, 26, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
         hit.on('pointerdown', () => {
@@ -166,14 +166,14 @@ export class ConsignListPanel extends DraggablePanel {
     // 넘치면 위치 표기(조용한 잘림 금지)
     if (list.length > MAX_ROWS) {
       const pos = this.scene.add.text(W - 16, top + MAX_ROWS * ROW_H - 4, `${this.scroll + 1}–${end} / ${list.length}`, {
-        fontFamily: FONT, fontSize: '10px', color: '#6a8aa0',
+        fontFamily: FONT, fontSize: '10px', color: '#768094',
       }).setOrigin(1, 0);
       c.add(pos);
     }
     // 창구 밖에서 열었으면 어디서 찾을 수 있는지 한 줄(조작 안내가 아니라 장소)
     if (!this.cfg.canRetrieve && list.length > 0) {
       const note = this.scene.add.text(W / 2, this.height - 26, '경매 전에 도로 가져오려면 위판장 창구로.', {
-        fontFamily: FONT, fontSize: '11px', color: '#8fa8bc',
+        fontFamily: FONT, fontSize: '11px', color: '#9BA2B0',
       }).setOrigin(0.5, 0);
       c.add(note);
     }

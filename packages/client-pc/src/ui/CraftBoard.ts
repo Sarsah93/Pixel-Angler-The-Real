@@ -81,7 +81,7 @@ export class CraftBoard {
   private qty = 1;
   private scrollRow = 0;
   private status = '';
-  private statusColor = '#4af2a1';
+  private statusColor = '#7FD6A8';
   private wheelHandler: ((p: Phaser.Input.Pointer, o: unknown[], dx: number, dy: number) => void) | null = null;
   private qtyInput?: TextInput;
   private unsub?: () => void;
@@ -153,12 +153,12 @@ export class CraftBoard {
     for (const c of chips) {
       const on = this.group === c;
       const label = this.scene.add.text(0, 0, c === 'all' ? '전체' : CRAFT_GROUP_LABEL[c].ko, {
-        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#0b1f14' : '#9fc0d4',
+        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#0b1f14' : '#B1B7C2',
       }).setOrigin(0.5);
       const cw = Math.ceil(label.width) + 18;
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x4af2a1 : 0x0e1c2d, on ? 0.95 : 0.9); g.fillRoundedRect(cx, y, cw, TAB_H, 11);
-      g.lineStyle(1, on ? 0x4af2a1 : 0x2a5070, 0.95); g.strokeRoundedRect(cx, y, cw, TAB_H, 11);
+      g.fillStyle(on ? 0xe5a93b : 0x191c22, on ? 0.95 : 0.9); g.fillRect(cx, y, cw, TAB_H);
+      g.lineStyle(1, on ? 0xe5a93b : 0x424958, 0.95); g.strokeRect(cx, y, cw, TAB_H);
       label.setPosition(cx + cw / 2, y + TAB_H / 2);
       const hit = this.scene.add.rectangle(cx + cw / 2, y + TAB_H / 2, cw, TAB_H, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => { this.group = c; this.scrollRow = 0; this.redraw(); });
@@ -171,12 +171,12 @@ export class CraftBoard {
     const rx = x + w;
     const box = 14;
     const ready = this.scene.add.text(rx, y + TAB_H / 2, '만들 수 있는 것만', {
-      fontFamily: FONT, fontSize: '11px', color: this.onlyReady ? '#aee8ff' : '#8faabf',
+      fontFamily: FONT, fontSize: '11px', color: this.onlyReady ? '#F6D58A' : '#9CA3B2',
     }).setOrigin(1, 0.5);
     const bx = rx - ready.width - box - 6;
     const bg = this.scene.add.graphics();
-    bg.lineStyle(1.4, this.onlyReady ? 0x5cd0ff : 0x4a6a86, 1); bg.strokeRect(bx, y + (TAB_H - box) / 2, box, box);
-    if (this.onlyReady) { bg.fillStyle(0x5cd0ff, 1); bg.fillRect(bx + 3, y + (TAB_H - box) / 2 + 3, box - 6, box - 6); }
+    bg.lineStyle(1.4, this.onlyReady ? 0xe5a93b : 0x596377, 1); bg.strokeRect(bx, y + (TAB_H - box) / 2, box, box);
+    if (this.onlyReady) { bg.fillStyle(0xe5a93b, 1); bg.fillRect(bx + 3, y + (TAB_H - box) / 2 + 3, box - 6, box - 6); }
     const rhit = this.scene.add.rectangle(bx + (rx - bx) / 2, y + TAB_H / 2, rx - bx, TAB_H, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     rhit.on('pointerdown', () => { this.onlyReady = !this.onlyReady; this.scrollRow = 0; this.redraw(); });
     this.container.add([bg, ready, rhit]);
@@ -202,11 +202,11 @@ export class CraftBoard {
     });
     const c = this.scene.add.container(x, y);
     const txt = this.scene.add.text(10, 8, lines.map((l) => t(l)).join('\n'), {
-      fontFamily: FONT, fontSize: '11px', color: '#e8f4fd', lineSpacing: 4,
+      fontFamily: FONT, fontSize: '11px', color: '#F0ECE1', lineSpacing: 4,
     });
     const g = this.scene.add.graphics();
-    g.fillStyle(0x050f1e, 0.97); g.fillRoundedRect(0, 0, txt.width + 20, txt.height + 16, 4);
-    g.lineStyle(1, 0xffd98a, 0.9); g.strokeRoundedRect(0, 0, txt.width + 20, txt.height + 16, 4);
+    g.fillStyle(0x0f1114, 0.97); g.fillRect(0, 0, txt.width + 20, txt.height + 16);
+    g.lineStyle(1, 0xffd98a, 0.9); g.strokeRect(0, 0, txt.width + 20, txt.height + 16);
     c.add([g, txt]);
     // 보드 오른쪽 끝을 넘지 않게
     const maxX = this.o.x + this.o.w - (txt.width + 20);
@@ -234,7 +234,7 @@ export class CraftBoard {
     this.scrollRow = Phaser.Math.Clamp(this.scrollRow, 0, maxScroll);
     if (rows.length === 0) {
       this.container.add(this.scene.add.text(x + 14, top + 10, '지금 만들 수 있는 도면이 없다.', {
-        fontFamily: FONT, fontSize: '12px', color: '#6f8ba3', wordWrap: { width: w - 28 },
+        fontFamily: FONT, fontSize: '12px', color: '#7B8497', wordWrap: { width: w - 28 },
       }));
     }
 
@@ -244,7 +244,7 @@ export class CraftBoard {
       const ry = top + i * ROW_H;
       if (r.kind === 'head') {
         this.container.add(this.scene.add.text(x + 12, ry + 8, r.label, {
-          fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#6f8ba3',
+          fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#7B8497',
         }));
         continue;
       }
@@ -252,7 +252,7 @@ export class CraftBoard {
       const chk = CraftingStore.check(bp, 1, this.o.station);
       const selected = bp.id === this.selectedId;
       const g = this.scene.add.graphics();
-      if (selected) { g.fillStyle(0x155a7c, 0.85); g.fillRoundedRect(x + 6, ry + 1, w - 12, ROW_H - 3, 3); }
+      if (selected) { g.fillStyle(0x3e4553, 0.85); g.fillRect(x + 6, ry + 1, w - 12, ROW_H - 3); }
       // 상태 칩 — 초록 = 가능 · 노랑 = 재료 · 자리 · 회색 = 조건 미달(색으로만, 글자 배지 금지)
       // 251차 — 색 구분 보정 · 「모양으로도 표시」면 칩 모양도 가른다(가능 = 꽉 찬 네모 · 재료 · 자리 = 빈 네모 · 조건 미달 = X)
       const chip = cv(chk.ok ? 0x4af2a1 : chk.locked ? 0x5a6a78 : 0xffc857);
@@ -265,14 +265,14 @@ export class CraftBoard {
       const job = CraftingStore.allJobs().find((j) => j.bpId === bp.id);
       const label = this.scene.add.text(x + 26, ry + 6, bp.nameKo, {
         fontFamily: FONT, fontSize: '12px',
-        color: selected ? '#aee8ff' : chk.ok ? '#d8e6f2' : chk.locked ? '#6a7c8c' : cvCss('#c8b88a'),
+        color: selected ? '#F6D58A' : chk.ok ? '#F0ECE1' : chk.locked ? '#6C768A' : cvCss('#c8b88a'),
       });
       clampTextWidth(label, w - 40 - (job ? 26 : 0));
       this.container.add(label);
       if (job) {
         const pg = this.scene.add.graphics();
-        pg.fillStyle(0x14324a, 1); pg.fillRect(x + w - 34, ry + ROW_H / 2 - 2, 22, 4);
-        pg.fillStyle(0x4af2a1, 1); pg.fillRect(x + w - 34, ry + ROW_H / 2 - 2, 22 * CraftingStore.progressOf(job), 4);
+        pg.fillStyle(0x282d36, 1); pg.fillRect(x + w - 34, ry + ROW_H / 2 - 2, 22, 4);
+        pg.fillStyle(0x52b788, 1); pg.fillRect(x + w - 34, ry + ROW_H / 2 - 2, 22 * CraftingStore.progressOf(job), 4);
         this.container.add(pg);
       }
       const hit = this.scene.add.rectangle(x + w / 2, ry + ROW_H / 2, w - 12, ROW_H - 2, 0xffffff, 0.001)
@@ -289,7 +289,7 @@ export class CraftBoard {
     if (maxScroll > 0) {
       this.container.add(this.scene.add.text(x + w - 10, y + h - 16,
         `${this.scrollRow + 1}–${Math.min(rows.length, this.scrollRow + visible)} / ${rows.length}`, {
-          fontFamily: 'monospace', fontSize: '9px', color: '#5f8ba6',
+          fontFamily: 'monospace', fontSize: '9px', color: '#747E91',
         }).setOrigin(1, 0));
     }
     if (!this.wheelHandler) {
@@ -309,7 +309,7 @@ export class CraftBoard {
   private renderDetail(bp: CraftBlueprint | null, x: number, y: number, w: number, h: number): void {
     if (!bp) {
       this.container.add(this.scene.add.text(x + 16, y + 20, '도면을 고르면 여기에 자세히 나온다.', {
-        fontFamily: FONT, fontSize: '12px', color: '#6f8ba3',
+        fontFamily: FONT, fontSize: '12px', color: '#7B8497',
       }));
       return;
     }
@@ -322,25 +322,25 @@ export class CraftBoard {
     // 머리: 결과 그림 · 이름 · 갈래 · 위치
     const icon = createItemIcon(this.scene, x + pad + 26, cy + 26, tpl ?? { icon: '' }, 44);
     const ibox = this.scene.add.graphics();
-    ibox.fillStyle(0x0e1c2d, 0.95); ibox.fillRoundedRect(x + pad, cy, 52, 52, 4);
-    ibox.lineStyle(1, 0x2a5070, 1); ibox.strokeRoundedRect(x + pad, cy, 52, 52, 4);
+    ibox.fillStyle(0x191c22, 0.95); ibox.fillRect(x + pad, cy, 52, 52);
+    ibox.lineStyle(1, 0x424958, 1); ibox.strokeRect(x + pad, cy, 52, 52);
     this.container.add([ibox, icon]);
     const nx = x + pad + 64;
     const title = this.scene.add.text(nx, cy + 2, bp.nameKo, { fontFamily: FONT, fontSize: '15px', fontStyle: 'bold', color: '#ffe28a' });
     clampTextWidth(title, w - (nx - x) - pad);
     const sub = this.scene.add.text(nx, cy + 24,
       `${CRAFT_GROUP_LABEL[bp.group].ko} · ${CRAFT_STATION_LABEL[bp.station].ko} · 한 번에 ${bp.outputQty}개`, {
-        fontFamily: FONT, fontSize: '11px', color: '#8fb0c4',
+        fontFamily: FONT, fontSize: '11px', color: '#9FA6B4',
       });
     clampTextWidth(sub, w - (nx - x) - pad);
-    const outName = this.scene.add.text(nx, cy + 40, tpl ? tpl.name : '', { fontFamily: FONT, fontSize: '11px', color: '#6f8ba3' });
+    const outName = this.scene.add.text(nx, cy + 40, tpl ? tpl.name : '', { fontFamily: FONT, fontSize: '11px', color: '#7B8497' });
     clampTextWidth(outName, w - (nx - x) - pad);
     this.container.add([title, sub, outName]);
     cy += 60;
 
     // 설명 — wordWrap 아래는 흐름 배치(§4)
     const desc = this.scene.add.text(x + pad, cy, bp.descKo, {
-      fontFamily: FONT, fontSize: '12px', color: '#b9cad8', lineSpacing: 3, wordWrap: { width: w - pad * 2 },
+      fontFamily: FONT, fontSize: '12px', color: '#DCD8CE', lineSpacing: 3, wordWrap: { width: w - pad * 2 },
     });
     this.container.add(desc);
     cy += desc.height + 8;
@@ -355,7 +355,7 @@ export class CraftBoard {
     if (bp.station === 'advanced') conds.push({ text: '로드 빌딩 공구 세트', ok: CraftingStore.hasAdvancedTools() });
     if (conds.length) {
       let ccx = x + pad;
-      const lab = this.scene.add.text(ccx, cy, '조건', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#6f8ba3' });
+      const lab = this.scene.add.text(ccx, cy, '조건', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#7B8497' });
       this.container.add(lab);
       ccx += lab.width + 10;
       for (const c of conds) {
@@ -374,7 +374,7 @@ export class CraftBoard {
     }
 
     // 재료 — 그림 · 이름 · 가진 수 / 필요 수
-    this.container.add(this.scene.add.text(x + pad, cy, '재료', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#6f8ba3' }));
+    this.container.add(this.scene.add.text(x + pad, cy, '재료', { fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#7B8497' }));
     cy += 18;
     const half = (w - pad * 2) / 2;
     chk.materials.forEach((m, i) => {
@@ -383,7 +383,7 @@ export class CraftBoard {
       // 259차 — 재료 그림 20 → 24px(줄 26px 안) — 어두운 장비 그림의 흰 테(카드 굽기 2px)가 20px에선 점선으로 끊겼다
       this.container.add(createItemIcon(this.scene, mx + 12, my + 11, materialLook(m.material), 24));
       const tt = this.scene.add.text(mx + 28, my + 3, `${m.material.nameKo}  ${m.have}/${m.need}`, {
-        fontFamily: FONT, fontSize: '11px', color: m.ok ? '#d8e6f2' : '#ff8a7a',
+        fontFamily: FONT, fontSize: '11px', color: m.ok ? '#F0ECE1' : '#ff8a7a',
       });
       clampTextWidth(tt, half - 32);
       this.container.add(tt);
@@ -399,8 +399,8 @@ export class CraftBoard {
     // 숫자 칸 — 누르면 직접 입력(숨김 DOM 입력)
     const qbx = x + pad + 32, qbw = 46;
     const qg = this.scene.add.graphics();
-    qg.fillStyle(0x07121e, 0.95); qg.fillRoundedRect(qbx, qy, qbw, 28, 4);
-    qg.lineStyle(1.2, this.qtyInput ? 0x5cd0ff : 0x2a5070, 1); qg.strokeRoundedRect(qbx, qy, qbw, 28, 4);
+    qg.fillStyle(0x101215, 0.95); qg.fillRect(qbx, qy, qbw, 28);
+    qg.lineStyle(1.2, this.qtyInput ? 0xe5a93b : 0x424958, 1); qg.strokeRect(qbx, qy, qbw, 28);
     const qt = this.scene.add.text(qbx + qbw / 2, qy + 14, `${this.qty}${this.qtyInput ? '|' : ''}`, {
       fontFamily: 'monospace', fontSize: '14px', fontStyle: 'bold', color: '#ffffff',
     }).setOrigin(0.5);
@@ -422,7 +422,7 @@ export class CraftBoard {
     const ix = qbx + qbw + 96;
     let iy = qy - 2;
     for (const line of info) {
-      const it = this.scene.add.text(ix, iy, line, { fontFamily: FONT, fontSize: '11px', color: '#8fd9ff' });
+      const it = this.scene.add.text(ix, iy, line, { fontFamily: FONT, fontSize: '11px', color: '#F6D58A' });
       clampTextWidth(it, x + w - pad - ix);
       this.container.add(it);
       iy += 16;
@@ -446,11 +446,11 @@ export class CraftBoard {
       const jb = CraftingStore.blueprints(this.o.station).find((b) => b.id === job.bpId) ?? null;
       const head = this.scene.add.text(x + pad, progY, `만드는 중  ${jb ? jb.nameKo : ''}  ${Math.min(job.qty, job.done + 1)} / ${job.qty}`
         + (job.stopAfterUnit ? '  · 이것만 마치고 멈춤' : '') + (queued > 0 ? `  · 예약 ${queued}` : ''), {
-        fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#cfe3f2',
+        fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: '#F0ECE1',
       });
       clampTextWidth(head, w - pad * 2);
       const pg = this.scene.add.graphics();
-      const plabel = this.scene.add.text(x + w - pad, progY + 22, '', { fontFamily: FONT, fontSize: '11px', color: '#9fd0e4' }).setOrigin(1, 0);
+      const plabel = this.scene.add.text(x + w - pad, progY + 22, '', { fontFamily: FONT, fontSize: '11px', color: '#BABFC9' }).setOrigin(1, 0);
       this.container.add([head, pg, plabel]);
       this.prog = { g: pg, label: plabel, x: x + pad, y: progY + 24, w: w - pad * 2 - 130, jobId: job.id, done: job.done };
       this.updateProgress();
@@ -459,7 +459,7 @@ export class CraftBoard {
       const bj = CraftingStore.activeJob('bench')!;
       const bbp = CraftingStore.blueprints('workbench').find((b) => b.id === bj.bpId);
       this.container.add(this.scene.add.text(x + pad, progY + 14, `작업대에서 만드는 중  ${bbp?.nameKo ?? ''} — ${durText(CraftingStore.remainingMs(bj))}`, {
-        fontFamily: FONT, fontSize: '11px', color: '#6f8ba3',
+        fontFamily: FONT, fontSize: '11px', color: '#7B8497',
       }));
     }
     this.rects.prog = new Phaser.Geom.Rectangle(x + pad, progY, w - pad * 2, 48);
@@ -502,8 +502,8 @@ export class CraftBoard {
     if (job.id !== p.jobId || job.done !== p.done) { this.redraw(); return; }
     const pr = CraftingStore.progressOf(job);
     p.g.clear();
-    p.g.fillStyle(0x14324a, 1); p.g.fillRoundedRect(p.x, p.y, p.w, 10, 4);
-    p.g.fillStyle(0x4af2a1, 1); p.g.fillRoundedRect(p.x, p.y, Math.max(4, p.w * pr), 10, 4);
+    p.g.fillStyle(0x282d36, 1); p.g.fillRect(p.x, p.y, p.w, 10);
+    p.g.fillStyle(0x52b788, 1); p.g.fillRect(p.x, p.y, Math.max(4, p.w * pr), 10);
     p.label.setText(`${Math.round(pr * 100)}%  ·  남은 시간 ${durText(CraftingStore.remainingMs(job))}`);
   }
 
@@ -526,7 +526,7 @@ export class CraftBoard {
 
   private setStatus(msg: string, good: boolean): void {
     this.status = msg;
-    this.statusColor = good ? '#4af2a1' : '#ff8a7a';
+    this.statusColor = good ? '#7FD6A8' : '#ff8a7a';
     this.redraw();
   }
 
@@ -554,14 +554,14 @@ export class CraftBoard {
   private mkButton(x: number, y: number, w: number, label: string, run: () => void, enabled = true, primary = false): void {
     const H = primary ? 30 : 28;
     const g = this.scene.add.graphics();
-    const fill = !enabled ? 0x22303c : primary ? 0x0d4a2e : 0x155a7c;
-    const line = !enabled ? 0x33414d : primary ? 0x4af2a1 : 0x5cd0ff;
-    g.fillStyle(fill, enabled ? 0.95 : 0.7); g.fillRoundedRect(x, y, w, H, 4);
-    g.lineStyle(1.2, line, 0.9); g.strokeRoundedRect(x, y, w, H, 4);
+    const fill = !enabled ? 0x282d36 : primary ? 0x0d4a2e : 0x3e4553;
+    const line = !enabled ? 0x33414d : primary ? 0x52b788 : 0xe5a93b;
+    g.fillStyle(fill, enabled ? 0.95 : 0.7); g.fillRect(x, y, w, H);
+    g.lineStyle(1.2, line, 0.9); g.strokeRect(x, y, w, H);
     this.container.add(g);
     const tx = this.scene.add.text(x + w / 2, y + H / 2, label, {
       fontFamily: FONT, fontSize: '12px', fontStyle: 'bold',
-      color: !enabled ? '#5a6a78' : primary ? '#4af2a1' : '#aee8ff',
+      color: !enabled ? '#5C6576' : primary ? '#7FD6A8' : '#F6D58A',
     }).setOrigin(0.5);
     clampTextWidth(tx, w - 8);
     this.container.add(tx);
@@ -573,8 +573,8 @@ export class CraftBoard {
 
   private drawFrame(x: number, y: number, w: number, h: number): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0b1520, 0.9); g.fillRoundedRect(x, y, w, h, 6);
-    g.lineStyle(1.5, 0x1f3d5a, 0.95); g.strokeRoundedRect(x, y, w, h, 6);
+    g.fillStyle(0x121419, 0.9); g.fillRect(x, y, w, h);
+    g.lineStyle(1.5, 0x343a45, 0.95); g.strokeRect(x, y, w, h);
     this.container.add(g);
   }
 

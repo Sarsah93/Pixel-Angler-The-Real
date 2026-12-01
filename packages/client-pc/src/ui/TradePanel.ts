@@ -135,8 +135,8 @@ export class TradePanel extends DraggablePanel {
     // ── 내 가방 ──
     const bagTop = top + 218;
     const g = this.scene.add.graphics();
-    g.fillStyle(0x050f1e, 0.9); g.fillRect(PAD, bagTop, W - PAD * 2, BAG_ROWS * ROW_H + 30);
-    g.lineStyle(1, 0x1f3d5a, 1); g.strokeRect(PAD, bagTop, W - PAD * 2, BAG_ROWS * ROW_H + 30);
+    g.fillStyle(0x0f1114, 0.9); g.fillRect(PAD, bagTop, W - PAD * 2, BAG_ROWS * ROW_H + 30);
+    g.lineStyle(1, 0x343a45, 1); g.strokeRect(PAD, bagTop, W - PAD * 2, BAG_ROWS * ROW_H + 30);
     b.add(g);
     b.add(this.scene.add.text(PAD + 8, bagTop + 6, '내 가방', { fontFamily: FONT, fontSize: '11px', color: '#ffe28a', fontStyle: 'bold' }));
     const tradable = this.tradableItems();
@@ -149,7 +149,7 @@ export class TradePanel extends DraggablePanel {
       const icon = createItemIcon(this.scene, PAD + 20, ry + ROW_H / 2, item, 16);
       if (icon) b.add(icon);
       const label = this.scene.add.text(PAD + 36, ry + ROW_H / 2, `${item.name}  ${qtyWord(item, remain)}${inOffer ? `  (제안 ${qtyWord(item, inOffer.qty, '')})` : ''}`, {
-        fontFamily: FONT, fontSize: '11px', color: remain > 0 ? '#d0e8f5' : '#5a6b78',
+        fontFamily: FONT, fontSize: '11px', color: remain > 0 ? '#F0ECE1' : '#5C6576',
       }).setOrigin(0, 0.5);
       clampTextWidth(label, W - PAD * 2 - 60);
       b.add(label);
@@ -157,15 +157,15 @@ export class TradePanel extends DraggablePanel {
         const hit = this.scene.add.rectangle(PAD + (W - PAD * 2) / 2, ry + ROW_H / 2, W - PAD * 2 - 8, ROW_H - 2, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
         hit.on('pointerover', () => label.setColor('#ffe28a'));
-        hit.on('pointerout', () => label.setColor('#d0e8f5'));
+        hit.on('pointerout', () => label.setColor('#F0ECE1'));
         hit.on('pointerdown', () => this.pickItem(item, remain));
         b.add(hit);
       }
     });
     if (tradable.length > BAG_ROWS) {
-      b.add(this.scene.add.text(W - PAD - 8, bagTop + 6, `${this.bagScroll + 1}–${Math.min(tradable.length, this.bagScroll + BAG_ROWS)} / ${tradable.length}`, { fontFamily: FONT, fontSize: '10px', color: '#8fa9bd' }).setOrigin(1, 0));
+      b.add(this.scene.add.text(W - PAD - 8, bagTop + 6, `${this.bagScroll + 1}–${Math.min(tradable.length, this.bagScroll + BAG_ROWS)} / ${tradable.length}`, { fontFamily: FONT, fontSize: '10px', color: '#9BA2B1' }).setOrigin(1, 0));
     }
-    if (!tradable.length) b.add(this.scene.add.text(PAD + 8, bagTop + 30, '양도할 수 있는 물건이 없습니다 (귀속·착용 중은 제외)', { fontFamily: FONT, fontSize: '11px', color: '#8fa9bd' }));
+    if (!tradable.length) b.add(this.scene.add.text(PAD + 8, bagTop + 30, '양도할 수 있는 물건이 없습니다 (귀속·착용 중은 제외)', { fontFamily: FONT, fontSize: '11px', color: '#9BA2B1' }));
 
     // ── 푸터 버튼 ──
     const fy = H - 40;
@@ -180,7 +180,7 @@ export class TradePanel extends DraggablePanel {
     const st = this.scene.add.text(W / 2, fy - 24, this.status || (
       me.offer.locked && other.offer.locked ? '양쪽이 잠갔습니다 — 확정하면 되돌릴 수 없습니다'
         : me.offer.locked ? '상대의 잠금을 기다리는 중' : ''),
-    { fontFamily: FONT, fontSize: '11px', color: this.status ? '#ff9a9a' : '#8fa9bd' }).setOrigin(0.5);
+    { fontFamily: FONT, fontSize: '11px', color: this.status ? '#ff9a9a' : '#9BA2B1' }).setOrigin(0.5);
     b.add(st);
     this.applyFix();
   }
@@ -188,13 +188,13 @@ export class TradePanel extends DraggablePanel {
   private column(b: Phaser.GameObjects.Container, x: number, y: number, title: string, side: MpTradeState['from'], mine: boolean): void {
     const h = 210;
     const g = this.scene.add.graphics();
-    g.fillStyle(0x050f1e, 0.9); g.fillRect(x, y, COL_W, h);
-    g.lineStyle(1, side.offer.confirmed ? 0x4af2a1 : side.offer.locked ? 0x4a9fd8 : 0x1f3d5a, 1); g.strokeRect(x, y, COL_W, h);
+    g.fillStyle(0x0f1114, 0.9); g.fillRect(x, y, COL_W, h);
+    g.lineStyle(1, side.offer.confirmed ? 0x52b788 : side.offer.locked ? 0x4a9fd8 : 0x343a45, 1); g.strokeRect(x, y, COL_W, h);
     b.add(g);
     b.add(this.scene.add.text(x + 8, y + 6, title, { fontFamily: FONT, fontSize: '12px', color: '#ffe28a', fontStyle: 'bold' }));
     const badge = side.offer.confirmed ? '확정' : side.offer.locked ? '잠금' : '편집 중';
     b.add(this.scene.add.text(x + COL_W - 8, y + 6, badge, {
-      fontFamily: FONT, fontSize: '11px', color: side.offer.confirmed ? '#4af2a1' : side.offer.locked ? '#9fd8ff' : '#8fa9bd', fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '11px', color: side.offer.confirmed ? '#7FD6A8' : side.offer.locked ? '#F6D58A' : '#9BA2B1', fontStyle: 'bold',
     }).setOrigin(1, 0));
 
     const items = mine ? this.draft.items : side.offer.items;
@@ -205,7 +205,7 @@ export class TradePanel extends DraggablePanel {
       const icon = createItemIcon(this.scene, x + 18, ry + ROW_H / 2, { id: it.srcId, icon: '', iconTexture: tex, name: it.name, category: 'etc', subCategory: '' } as unknown as InvItem, 16);
       if (icon) b.add(icon);
       const note = InventoryStore.tradeNoteOf(it);
-      const t = this.scene.add.text(x + 34, ry + ROW_H / 2, `${it.name}  ${qtyWord({ unitG: InventoryStore.find(it.srcId)?.unitG }, it.qty)}${note ? `  · ${note}` : ''}`, { fontFamily: FONT, fontSize: '11px', color: '#d0e8f5' }).setOrigin(0, 0.5);
+      const t = this.scene.add.text(x + 34, ry + ROW_H / 2, `${it.name}  ${qtyWord({ unitG: InventoryStore.find(it.srcId)?.unitG }, it.qty)}${note ? `  · ${note}` : ''}`, { fontFamily: FONT, fontSize: '11px', color: '#F0ECE1' }).setOrigin(0, 0.5);
       clampTextWidth(t, COL_W - 70);
       b.add(t);
       if (mine && !side.offer.locked) {
@@ -214,15 +214,15 @@ export class TradePanel extends DraggablePanel {
         b.add(rm);
       }
     });
-    if (!items.length) b.add(this.scene.add.text(x + 12, y + 32, '(아이템 없음)', { fontFamily: FONT, fontSize: '11px', color: '#5a6b78' }));
-    b.add(this.scene.add.text(x + 8, y + h - 22, `재화  ${coins.toLocaleString()} 원`, { fontFamily: FONT, fontSize: '12px', color: coins > 0 ? '#ffe9b0' : '#8fa9bd', fontStyle: 'bold' }));
+    if (!items.length) b.add(this.scene.add.text(x + 12, y + 32, '(아이템 없음)', { fontFamily: FONT, fontSize: '11px', color: '#5C6576' }));
+    b.add(this.scene.add.text(x + 8, y + h - 22, `재화  ${coins.toLocaleString()} 원`, { fontFamily: FONT, fontSize: '12px', color: coins > 0 ? '#ffe9b0' : '#9BA2B1', fontStyle: 'bold' }));
   }
 
-  private button(b: Phaser.GameObjects.Container, cx: number, cy: number, w: number, label: string, enabled: boolean, run: () => void, color = '#e8f4fd'): void {
+  private button(b: Phaser.GameObjects.Container, cx: number, cy: number, w: number, label: string, enabled: boolean, run: () => void, color = '#F0ECE1'): void {
     const g = this.scene.add.graphics();
     paintHudSlot(g, cx, cy, w, 30, enabled);
     b.add(g);
-    const t = this.scene.add.text(cx, cy, label, { fontFamily: FONT, fontSize: '12px', color: enabled ? color : '#5a6b78', fontStyle: 'bold' }).setOrigin(0.5);
+    const t = this.scene.add.text(cx, cy, label, { fontFamily: FONT, fontSize: '12px', color: enabled ? color : '#5C6576', fontStyle: 'bold' }).setOrigin(0.5);
     b.add(t);
     if (!enabled) return;
     const hit = this.scene.add.rectangle(cx, cy, w, 30, 0xffffff, 0.001).setInteractive({ useHandCursor: true });

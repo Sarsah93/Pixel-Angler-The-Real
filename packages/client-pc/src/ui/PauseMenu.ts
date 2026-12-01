@@ -6,13 +6,16 @@
  * 다른 가게나 직판장, 마트 등에서도 esc는 밖으로 나가질 게 아니라, 환경설정, 집으로가기 등 pause menu가 나오도록」.
  * 필드(`RegionFieldScene`)에만 있던 메뉴 그림을 이 파일로 옮겨 집 안(`HomeInteriorScene`)도 같은 메뉴를 띄운다.
  *
- * 목재 · 양피지 톤 도트 메뉴(Traveler's Rest 풍). 화면 가운데 · depth 1000 · 뒤 클릭은 딤이 막는다.
+ * 336차 — 다른 창과 같은 틀(중성 남회색 판 · 황동 명판 · 돋은 단추). 옛 목재 · 양피지 톤은 「실제로 나무 · 종이인 물건」에만 쓰기로 해서 걷었다.
+ * 화면 가운데 · depth 1000 · 뒤 클릭은 딤이 막는다.
  * 키(↑↓ · Enter)는 부르는 씬이 `move` · `activate`로 넘긴다 — 씬마다 키 처리 순서가 달라서다.
  */
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { applyScreenFixed } from './DraggablePanel.js';
+import { paintHudPanel, paintBrassPlate, paintOptionButton } from './HudPanelStyle.js';
+import { UI_TEXT } from './UiTheme.js';
 
 /** 메뉴 한 줄 */
 export interface PauseMenuItem {
@@ -29,6 +32,7 @@ const FONT = '"Noto Sans KR", sans-serif';
 export class PauseMenu {
   private readonly root: Phaser.GameObjects.Container;
   private readonly rowBgs: Phaser.GameObjects.Graphics[] = [];
+  private readonly rowLabels: Phaser.GameObjects.Text[] = [];
   private sel = 0;
   private closed = false;
   private readonly px: number;
@@ -46,29 +50,23 @@ export class PauseMenu {
     // 반투명 딤 — 뒤 클릭 차단
     menu.add(scene.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55).setInteractive());
 
-    // 도트 이중 테두리 패널
     const panel = scene.add.graphics();
-    panel.fillStyle(0x2a1c12, 1);
-    panel.fillRoundedRect(px - 6, py - 6, PANEL_W + 12, panelH + 12, 10);
-    panel.fillStyle(0x6b4a2e, 1);
-    panel.fillRoundedRect(px, py, PANEL_W, panelH, 8);
-    panel.fillStyle(0x8a6a44, 1);
-    panel.fillRoundedRect(px + 6, py + 6, PANEL_W - 12, panelH - 12, 6);
-    panel.lineStyle(2, 0x3d2817, 1);
-    panel.strokeRoundedRect(px + 6, py + 6, PANEL_W - 12, panelH - 12, 6);
-    menu.add(panel);
-
-    menu.add(scene.add.text(cx, py + 26, '일시정지', {
-      fontFamily: FONT, fontSize: '18px', color: '#3d2817', fontStyle: 'bold',
-    }).setOrigin(0.5));
+    paintHudPanel(panel, px, py, PANEL_W, panelH, { alpha: 0.97 });
+    const title = scene.add.text(cx, py + 28, '일시정지', {
+      fontFamily: FONT, fontSize: '15px', color: UI_TEXT.onBrass, fontStyle: 'bold',
+    }).setOrigin(0.5);
+    const plateW = Math.ceil(title.width) + 28;
+    paintBrassPlate(panel, Math.round(cx - plateW / 2), py + 16, plateW, 24, true);
+    menu.add([panel, title]);
 
     items.forEach((item, i) => {
       const ry = py + HEAD_H + i * (ROW_H + ROW_GAP);
       const rowBg = scene.add.graphics();
       this.rowBgs.push(rowBg);
       const label = scene.add.text(cx, ry + ROW_H / 2, item.label, {
-        fontFamily: FONT, fontSize: '16px', color: '#33220f', fontStyle: 'bold',
+        fontFamily: FONT, fontSize: '16px', color: '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(0.5);
+      this.rowLabels.push(label);
       const hit = scene.add.rectangle(cx, ry + ROW_H / 2, PANEL_W - 44, ROW_H, 0xffffff, 0)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => { this.sel = i; this.paintRows(); });
@@ -78,7 +76,7 @@ export class PauseMenu {
     this.paintRows();
 
     menu.add(scene.add.text(cx, py + panelH - 4, '↑↓ 이동 · Enter 선택 · ESC 닫기', {
-      fontFamily: FONT, fontSize: '10px', color: '#4a3322',
+      fontFamily: FONT, fontSize: '10px', color: '#697285',
     }).setOrigin(0.5, 1));
 
     applyScreenFixed(menu);   // 카메라가 스크롤해도 히트 판정이 어긋나지 않게
@@ -124,16 +122,8 @@ export class PauseMenu {
       const y = this.py + HEAD_H + i * (ROW_H + ROW_GAP);
       const w = PANEL_W - 44;
       g.clear();
-      if (i === this.sel) {
-        g.fillStyle(0xd9b779, 1);
-        g.fillRoundedRect(x, y, w, ROW_H, 5);
-        g.lineStyle(2, 0xffe9b0, 1);
-      } else {
-        g.fillStyle(0xb8945f, 1);
-        g.fillRoundedRect(x, y, w, ROW_H, 5);
-        g.lineStyle(2, 0x6b4a2e, 1);
-      }
-      g.strokeRoundedRect(x, y, w, ROW_H, 5);
+      paintOptionButton(g, x, y, w, ROW_H, i === this.sel);
+      this.rowLabels[i]?.setColor(i === this.sel ? '#F6D58A' : '#F0ECE1');
     });
   }
 }

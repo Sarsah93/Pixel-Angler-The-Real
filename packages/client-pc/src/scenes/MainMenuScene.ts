@@ -28,6 +28,8 @@ import { ensureTitleLogo } from '../ui/TitleLogo.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { playUiClick } from '../audio/Sfx.js';
 import { worldLabelStyle } from '../ui/WorldLabel.js';
+import { paintHudPanel, paintBrassPlate, paintInsetSlot } from '../ui/HudPanelStyle.js';
+import { UI, UI_TEXT } from '../ui/UiTheme.js';
 
 type MenuView = 'main' | 'mode' | 'start' | 'slots';
 type SlotMode = 'new' | 'load';
@@ -332,7 +334,7 @@ export class MainMenuScene extends Phaser.Scene {
       if (!entry.sub) return undefined;
       return this.add.text(0, 0, entry.sub, {
         fontFamily: '\"Noto Sans KR\", sans-serif', fontSize: '10px',
-        color: entry.disabled ? '#3a4652' : '#7f9ab0', lineSpacing: 3,
+        color: entry.disabled ? '#3a4652' : '#8B93A4', lineSpacing: 3,
         wordWrap: { width: PANEL_W - 68 },
       }).setOrigin(0, 0);
     });
@@ -346,15 +348,13 @@ export class MainMenuScene extends Phaser.Scene {
     rowHs.forEach((h) => { rowTops.push(flowY); flowY += h + 8; });
     const panelH = (flowY - 8) - PANEL_Y + 18;
 
-    // 패널 프레임
+    // 패널 프레임 — 336차: 다른 창과 같은 틀(각진 판 + 황동 가는 줄 + 리벳) · 제목은 황동 명판
     const frame = this.add.graphics();
-    frame.fillStyle(0x081422, 0.88);
-    frame.fillRoundedRect(PANEL_X, PANEL_Y, PANEL_W, panelH, 8);
-    frame.lineStyle(1.5, 0x2a5a8a, 0.9);
-    frame.strokeRoundedRect(PANEL_X, PANEL_Y, PANEL_W, panelH, 8);
-    // 상단 포인트 라인
-    frame.lineStyle(2, 0x5fe8c8, 0.7);
-    frame.lineBetween(PANEL_X + 16, PANEL_Y + 40, PANEL_X + PANEL_W - 16, PANEL_Y + 40);
+    paintHudPanel(frame, PANEL_X, PANEL_Y, PANEL_W, panelH, { alpha: 0.94 });
+    frame.fillStyle(UI.edge, 0.9);
+    frame.fillRect(PANEL_X + 12, PANEL_Y + 40, PANEL_W - 24, 1);
+    frame.fillStyle(UI.bevelHi, 0.5);
+    frame.fillRect(PANEL_X + 12, PANEL_Y + 41, PANEL_W - 24, 1);
     this.panelContainer.add(frame);
 
     // 뷰 타이틀
@@ -362,9 +362,11 @@ export class MainMenuScene extends Phaser.Scene {
       : this.view === 'mode' ? '플레이 방식'
       : this.view === 'start' ? '게임 시작'
       : this.slotMode === 'new' ? '새로 시작 — 슬롯 고르기' : '이어하기 — 슬롯 고르기';
-    const titleText = this.add.text(PANEL_X + 20, PANEL_Y + 18, viewTitle, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#7fb8d8', fontStyle: 'bold',
+    const titleText = this.add.text(PANEL_X + 24, PANEL_Y + 22, viewTitle, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold',
     }).setOrigin(0, 0.5);
+    const plateW = Math.ceil(titleText.width) + 16;
+    paintBrassPlate(frame, PANEL_X + 16, PANEL_Y + 13, plateW, 18);
     this.panelContainer.add(titleText);
 
     // 항목 행
@@ -380,7 +382,7 @@ export class MainMenuScene extends Phaser.Scene {
 
       const label = this.add.text(PANEL_X + 34, stackTop + LABEL_H / 2, entry.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '16px', fontStyle: 'bold',
-        color: entry.disabled ? '#4a5a68' : '#d0e8f5',
+        color: entry.disabled ? '#4E5564' : '#F0ECE1',
       }).setOrigin(0, 0.5);
       sub?.setPosition(PANEL_X + 34, stackTop + LABEL_H + SUB_GAP);
 
@@ -411,7 +413,7 @@ export class MainMenuScene extends Phaser.Scene {
     // 하단 조작 힌트
     const hint = this.add.text(PANEL_X + PANEL_W / 2, PANEL_Y + panelH + 14,
       this.view === 'main' ? '↑↓ 이동 · Enter 선택' : '↑↓ 이동 · Enter 선택 · ESC 뒤로',
-      { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#5a7a94' },
+      { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#697285' },
     ).setOrigin(0.5, 0);
     this.panelContainer.add(hint);
 
@@ -434,9 +436,9 @@ export class MainMenuScene extends Phaser.Scene {
     const paint = (confirming: boolean): void => {
       bg.clear();
       bg.fillStyle(confirming ? 0x7a2020 : 0x3a2020, 0.95);
-      bg.fillRoundedRect(bx - 28, by - 15, 56, 30, 4);
+      bg.fillRect(bx - 28, by - 15, 56, 30);
       bg.lineStyle(1.5, confirming ? 0xff6a5a : 0x8a4a4a, 1);
-      bg.strokeRoundedRect(bx - 28, by - 15, 56, 30, 4);
+      bg.strokeRect(bx - 28, by - 15, 56, 30);
       label.setText(confirming ? '확인' : '삭제');
       label.setColor(confirming ? '#ffffff' : '#ff9a9a');
     };
@@ -469,16 +471,20 @@ export class MainMenuScene extends Phaser.Scene {
       const entry = this.entries[i];
       const selected = i === this.selectedIndex && !entry.disabled;
       row.bg.clear();
+      // 336차 — 고른 줄 = 돋은 판 + 황동 띠 · 나머지 = 파인 칸
       if (selected) {
-        row.bg.fillStyle(0x123448, 0.9);
-        row.bg.fillRoundedRect(PANEL_X + 12, row.y, PANEL_W - 24, row.h, 5);
-        row.bg.fillStyle(0x5fe8c8, 1);
-        row.bg.fillRoundedRect(PANEL_X + 12, row.y + 6, 4, row.h - 12, 2);
+        row.bg.fillStyle(UI.edge, 1);
+        row.bg.fillRect(PANEL_X + 12, row.y, PANEL_W - 24, row.h);
+        row.bg.fillStyle(UI.brassDark, 1);
+        row.bg.fillRect(PANEL_X + 13, row.y + 1, PANEL_W - 26, row.h - 2);
+        row.bg.fillStyle(0x303746, 1);
+        row.bg.fillRect(PANEL_X + 14, row.y + 2, PANEL_W - 28, row.h - 4);
+        row.bg.fillStyle(UI.brass, 1);
+        row.bg.fillRect(PANEL_X + 14, row.y + 2, 4, row.h - 4);
       } else {
-        row.bg.fillStyle(0x0c1c2c, 0.55);
-        row.bg.fillRoundedRect(PANEL_X + 12, row.y, PANEL_W - 24, row.h, 5);
+        paintInsetSlot(row.bg, PANEL_X + 12, row.y, PANEL_W - 24, row.h, { alpha: entry.disabled ? 0.6 : 0.9 });
       }
-      row.label.setColor(entry.disabled ? '#4a5a68' : selected ? '#5fe8c8' : '#d0e8f5');
+      row.label.setColor(entry.disabled ? '#4E5564' : selected ? '#F6D58A' : '#F0ECE1');
     });
   }
 
@@ -697,11 +703,11 @@ export class MainMenuScene extends Phaser.Scene {
   private drawBottomBar(): void {
     const barY = GAME_HEIGHT - 26;
     const bg = this.add.graphics().setDepth(40);
-    bg.fillStyle(0x04101e, 0.85);
+    bg.fillStyle(0x0f1013, 0.85);
     bg.fillRect(0, barY - 6, GAME_WIDTH, 32);
 
     const timeText = this.add.text(16, barY, '', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#5fe8c8',
+      fontFamily: 'monospace', fontSize: '11px', color: '#F6D58A',
     }).setDepth(41);
     const tick = (): void => {
       const now = new Date();
@@ -711,11 +717,11 @@ export class MainMenuScene extends Phaser.Scene {
     this.time.addEvent({ delay: 1000, loop: true, callback: tick });
 
     this.environmentText = this.add.text(GAME_WIDTH / 2, barY, '실황 환경 데이터 로드 중...', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#5a7a94',
+      fontFamily: 'monospace', fontSize: '11px', color: '#697285',
     }).setOrigin(0.5, 0).setDepth(41);
 
     this.add.text(GAME_WIDTH - 16, barY, 'v0.7 dev', {
-      fontFamily: 'monospace', fontSize: '11px', color: '#3a5a74',
+      fontFamily: 'monospace', fontSize: '11px', color: '#4D5461',
     }).setOrigin(1, 0).setDepth(41);
 
     // ── 리소스 저작권 푸터 (2026-09-02 사용자 지시 — "리소스 사용은 메인화면에서 남겨야") ──
@@ -724,7 +730,7 @@ export class MainMenuScene extends Phaser.Scene {
     //    (Sentinel-2는 이용약관상 출처 표기 의무 — 래스터 보강 스펙 §7).
     this.add.text(GAME_WIDTH / 2, barY - 17,
       '지도 © OpenStreetMap contributors (ODbL) · © Copernicus Sentinel data 2026 · 에셋 Kenney (CC0) · FisherG · 기상청/해양수산부/MAFRA/KOSIS 공공데이터 — 전체 출처: 메뉴 [데이터 출처]', {
-        fontFamily: 'monospace', fontSize: '9px', color: '#41627e',
+        fontFamily: 'monospace', fontSize: '9px', color: '#545C6B',
       }).setOrigin(0.5, 0).setDepth(41);
   }
 
@@ -741,20 +747,17 @@ export class MainMenuScene extends Phaser.Scene {
     const y = GAME_HEIGHT - 26 - 12 - panelH;
 
     const bg = this.add.graphics().setDepth(40);
-    bg.fillStyle(0x04101e, 0.72);
-    bg.fillRoundedRect(x, y, panelW, panelH, 4);
-    bg.lineStyle(1, 0x1e3a54, 0.9);
-    bg.strokeRoundedRect(x, y, panelW, panelH, 4);
+    paintHudPanel(bg, x, y, panelW, panelH, { alpha: 0.8, studs: false, shadow: false });
 
     this.add.text(x + 10, y + 7, '실시간 데이터 연동', {
-      fontFamily: 'monospace', fontSize: '10px', color: '#7fb8d8',
+      fontFamily: 'monospace', fontSize: '10px', color: '#F6D58A',
     }).setDepth(41);
 
     for (let i = 0; i < list.length; i++) {
       const ry = y + 24 + i * rowH + 5;
       const dot = this.add.circle(x + 14, ry, 3, 0x5a6a78, 1).setDepth(41);
       const text = this.add.text(x + 24, ry - 5, '', {
-        fontFamily: 'monospace', fontSize: '10px', color: '#5a7a94',
+        fontFamily: 'monospace', fontSize: '10px', color: '#697285',
       }).setDepth(41);
       this.apiStatusRows.push({ dot, text });
     }
@@ -771,7 +774,7 @@ export class MainMenuScene extends Phaser.Scene {
       const pending = s.detail === '수집 중';
       row.dot.setFillStyle(pending ? 0x5a6a78 : s.live ? 0x3ade7e : 0xe8963a, 1);
       row.text.setText(`${s.name}  ${s.detail}`);
-      row.text.setColor(pending ? '#5a7a94' : s.live ? '#8fd8ae' : '#d8a878');
+      row.text.setColor(pending ? '#697285' : s.live ? '#8fd8ae' : '#d8a878');
     }
   }
 
@@ -860,7 +863,7 @@ export class MainMenuScene extends Phaser.Scene {
     const apply = (msg: string): void => {
       if (!text.active) return;
       text.setText(msg);
-      text.setColor('#7fb8d8');
+      text.setColor('#F6D58A');
       // 긴 메시지(시세 TOP5 등)가 좌측 시계/우측 버전 표기와 겹치지 않도록 축소
       text.setScale(1);
       if (text.width > 1060) text.setScale(1060 / text.width);

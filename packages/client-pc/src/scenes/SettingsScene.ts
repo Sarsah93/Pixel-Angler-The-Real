@@ -22,6 +22,7 @@ import { DEFAULT_CURSOR_OPTIONS, applyCursorOptions, type CursorEdge, type Curso
 import { renderAccessTab } from '../ui/AccessSettingsTab.js';
 import { cv, cvCss, setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
 import { UI, UI_TEXT, loadUiFonts, setUiFontMode } from '../ui/UiTheme.js';
+import { setSharpPresent } from '../ui/SharpPresent.js';
 import { paintBrassPlate, paintHudPanel, paintInsetSlot, paintOptionButton, paintPixelCheck, paintPixelClose, paintPixelSwitch } from '../ui/HudPanelStyle.js';
 import { setGuideTipsEnabled } from '../ui/GuideTour.js';
 
@@ -49,6 +50,8 @@ export interface GameSettings {
    * 바꾸면 다음에 만드는 글자부터 따른다(다시 켜면 전부). 옛 설정본에는 없다 → `pixel`.
    */
   uiFont: 'pixel' | 'system';
+  /** 336차 — 창이 정수 배가 아닐 때 또렷하게 보이기(정수 배로 키운 뒤 줄임). 옛 설정본에는 없다 → 켬 */
+  sharpScale: boolean;
   language: 'ko' | 'en';
   /** 1인칭 낚시 뷰 낚싯대(로드) 화면 위치 — 화면 중앙 기준 좌/우 */
   rodSide: 'left' | 'right';
@@ -94,6 +97,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.7, bgmVolume: 0.5, ambVolume: 0.5, voiceVolume: 0.6, language: 'ko',
   sfxOn: true, bgmOn: true, ambOn: true, voiceOn: true,
   uiFont: 'pixel',
+  sharpScale: true,
   rodSide: 'right', reelHandle: 'left',
   hudStatusSize: 0, hudStatusAlpha: 0, hudChatSize: 0, hudChatAlpha: 0,
   showFieldLabels: false,
@@ -505,6 +509,35 @@ export class SettingsScene extends Phaser.Scene {
       });
       this.contentContainer.add([bg, txt, hit]);
     });
+
+    // ── 또렷한 확대 (336차) — 창이 게임 화면의 정수 배가 아닐 때 글자 · 도트가 번지던 것:
+    //    정수 배로 키운 뒤 창 크기에 맞춘다(`ui/SharpPresent.ts`). 자리가 없어 「안내 말풍선」 제목 줄 오른쪽에 둔다.
+    {
+      const sLabel = this.add.text(fx, ty + 10, '또렷한 확대', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const swX = fx + Math.ceil(sLabel.width) + 14, swW = 34, swH = 16, midY = ty + 10;
+      const swG = this.add.graphics();
+      const swText = this.add.text(swX + swW + 8, midY, '', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const paint = (): void => {
+        const on = this.settings.sharpScale !== false;
+        swG.clear();
+        paintPixelSwitch(swG, swX, midY - swH / 2, swW, swH, on, cv(0x52b788));
+        swText.setText(on ? '켬' : '끔').setColor(on ? cvCss('#7fd6a8') : UI_TEXT.muted);
+      };
+      paint();
+      const swHit = this.add.rectangle(swX + swW / 2 + 16, midY, swW + 44, 26, 0xffffff, 0)
+        .setInteractive({ useHandCursor: true });
+      swHit.on('pointerdown', () => {
+        this.settings.sharpScale = this.settings.sharpScale === false;
+        saveSettings(this.settings);
+        setSharpPresent(this.settings.sharpScale);
+        paint();
+      });
+      this.contentContainer.add([sLabel, swG, swText, swHit]);
+    }
   }
 
   // ── 낚시 탭 (1인칭 로드/릴 위치) ──────────────────────

@@ -156,8 +156,8 @@ export class FarmWorkPanel extends DraggablePanel {
     // 왼쪽 — 작업 무대
     const bg = scene.add.graphics();
     const indoor = CONTAINER.has(this.shape);
-    bg.fillStyle(indoor ? 0x161a20 : 0x0b1a10, 1); bg.fillRoundedRect(STAGE_X, top, STAGE_W, STAGE_H, 6);
-    bg.lineStyle(1, indoor ? 0x3a4a5a : 0x2f5a3a, 1); bg.strokeRoundedRect(STAGE_X, top, STAGE_W, STAGE_H, 6);
+    bg.fillStyle(indoor ? 0x161a20 : 0x0b1a10, 1); bg.fillRect(STAGE_X, top, STAGE_W, STAGE_H);
+    bg.lineStyle(1, indoor ? 0x3a4a5a : 0x2f5a3a, 1); bg.strokeRect(STAGE_X, top, STAGE_W, STAGE_H);
     this.add(bg);
     this.stage = scene.add.container(STAGE_X, top);
     this.add(this.stage);
@@ -166,7 +166,7 @@ export class FarmWorkPanel extends DraggablePanel {
     const head = scene.add.text(INFO_X, y, t(HEAD_BY_ID[this.def.id] ?? CARE_WORK_KO[this.def.work]), { fontFamily: FONT, fontSize: '13px', color: '#ffe28a', fontStyle: 'bold', wordWrap: { width: INFO_W } });
     this.add(head);
     y += head.height + 8;
-    const how = scene.add.text(INFO_X, y, t(this.def.howKo), { fontFamily: FONT, fontSize: '12px', color: '#c8dceb', wordWrap: { width: INFO_W }, lineSpacing: 3 });
+    const how = scene.add.text(INFO_X, y, t(this.def.howKo), { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1', wordWrap: { width: INFO_W }, lineSpacing: 3 });
     this.add(how);
     y += how.height + 10;
     const cells = Math.max(1, this.opts.cells ?? 1);
@@ -178,25 +178,25 @@ export class FarmWorkPanel extends DraggablePanel {
       ...(this.opts.uses ?? []).map((n) => t(n)),
     ];
     if (uses.length) {
-      const needs = scene.add.text(INFO_X, y, `${t('쓰는 것')}: ${uses.join(' · ')}`, { fontFamily: FONT, fontSize: '11px', color: '#9fb8c8', wordWrap: { width: INFO_W } });
+      const needs = scene.add.text(INFO_X, y, `${t('쓰는 것')}: ${uses.join(' · ')}`, { fontFamily: FONT, fontSize: '11px', color: '#AAB0BD', wordWrap: { width: INFO_W } });
       this.add(needs);
       y += needs.height + 6;
     }
     if (cells > 1) {
-      const together = scene.add.text(INFO_X, y, `${t('함께 하는 칸')}: ${cells}`, { fontFamily: FONT, fontSize: '11px', color: '#9fd0e4', wordWrap: { width: INFO_W } });
+      const together = scene.add.text(INFO_X, y, `${t('함께 하는 칸')}: ${cells}`, { fontFamily: FONT, fontSize: '11px', color: '#BABFC9', wordWrap: { width: INFO_W } });
       this.add(together);
       y += together.height + 6;
     }
     y += 4;
-    this.add(scene.add.text(INFO_X, y, t('걸리는 시간'), { fontFamily: FONT, fontSize: '12px', color: '#8fb4cc' }));
+    this.add(scene.add.text(INFO_X, y, t('걸리는 시간'), { fontFamily: FONT, fontSize: '12px', color: '#A4AAB7' }));
     y += 18;
     this.timeBar = scene.add.graphics();
     this.add(this.timeBar);
-    this.timeText = scene.add.text(INFO_X + INFO_W, y - 18, '', { fontFamily: FONT, fontSize: '12px', color: '#c8dceb' }).setOrigin(1, 0);
+    this.timeText = scene.add.text(INFO_X + INFO_W, y - 18, '', { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }).setOrigin(1, 0);
     this.add(this.timeText);
     this.timeBarY = y;
     y += 24;
-    this.statusText = scene.add.text(INFO_X, y, '', { fontFamily: FONT, fontSize: '12px', color: '#9fd0e4', wordWrap: { width: INFO_W }, lineSpacing: 3 });
+    this.statusText = scene.add.text(INFO_X, y, '', { fontFamily: FONT, fontSize: '12px', color: '#BABFC9', wordWrap: { width: INFO_W }, lineSpacing: 3 });
     this.add(this.statusText);
     // 그만두기
     this.button('quit', INFO_X, top + STAGE_H - 30, 96, 28, '그만두기', () => this.opts.onClose(), true, true);
@@ -213,15 +213,15 @@ export class FarmWorkPanel extends DraggablePanel {
     g.clear();
     const w = INFO_W;
     const k = Math.min(1, this.elapsed / Math.max(0.1, this.total));
-    g.fillStyle(0x0d1a28, 1); g.fillRect(INFO_X, this.timeBarY, w, 10);
-    g.fillStyle(k >= 1 ? 0x4af2a1 : 0x6ac46a, 1); g.fillRect(INFO_X, this.timeBarY, Math.round(w * k), 10);
-    g.lineStyle(1, 0x2a4a66, 1); g.strokeRect(INFO_X, this.timeBarY, w, 10);
+    g.fillStyle(0x17191e, 1); g.fillRect(INFO_X, this.timeBarY, w, 10);
+    g.fillStyle(k >= 1 ? 0x52b788 : 0x6ac46a, 1); g.fillRect(INFO_X, this.timeBarY, Math.round(w * k), 10);
+    g.lineStyle(1, 0x3e4552, 1); g.strokeRect(INFO_X, this.timeBarY, w, 10);
     this.timeText.setText(`${Math.min(this.total, Math.floor(this.elapsed))} / ${this.total}${t('초')}`);
   }
 
   private setStatus(msg: string, ok = true): void {
     if (!ok) playSfx('work_miss');   // 252차 — 실수 · 빗나감은 모두 여기로 온다
-    this.statusText.setColor(ok ? '#9fd0e4' : '#ff9a7a').setText(t(msg));
+    this.statusText.setColor(ok ? '#BABFC9' : '#ff9a7a').setText(t(msg));
   }
 
   // ── 무대 — 작물 그림(245차 — 모양별) ─────────
@@ -344,7 +344,7 @@ export class FarmWorkPanel extends DraggablePanel {
         return { top: { x, y: baseY - 22 }, fork: { x, y: baseY - 6 }, base: { x, y: baseY }, leaves: [{ x: x - 8, y: baseY - 14 }, { x: x + 8, y: baseY - 14 }], fruit, tips: [] };
       }
       case 'jar': {
-        g.fillStyle(0x7a4a2a, 1); g.fillRoundedRect(x - 34, baseY - 90, 68, 90, 10);
+        g.fillStyle(0x7a4a2a, 1); g.fillRect(x - 34, baseY - 90, 68, 90);
         g.fillStyle(0x5a3420, 1); g.fillRect(x - 36, baseY - 92, 72, 6);
         g.fillStyle(0xe8d070, 1); for (let i = -4; i <= 4; i++) g.fillCircle(x + i * 7, baseY - 96, 3);
         return { top: { x, y: baseY - 96 }, fork: { x, y: baseY - 60 }, base: { x, y: baseY }, leaves: [], fruit: [], tips: [{ x: x - 30, y: baseY - 94 }, { x: x + 30, y: baseY - 94 }] };
@@ -356,7 +356,7 @@ export class FarmWorkPanel extends DraggablePanel {
         return { top: { x, y: baseY - 34 }, fork: { x, y: baseY - 18 }, base: { x, y: baseY }, leaves: [], fruit: [], tips: [{ x: x - 60, y: baseY - 40 }, { x: x + 60, y: baseY - 40 }] };
       }
       case 'bag': {
-        g.fillStyle(0xd8ccb0, 1); g.fillRoundedRect(x - 32, baseY - 110, 64, 110, 8);
+        g.fillStyle(0xd8ccb0, 1); g.fillRect(x - 32, baseY - 110, 64, 110);
         g.fillStyle(0xeee6d4, 0.6); g.fillRect(x - 26, baseY - 104, 8, 96);
         const mc = crop.id === 'wood_ear' ? 0x5a3424 : crop.id === 'lions_mane' ? 0xf4f0e6 : 0x8a8478;
         const fruit: P[] = [{ x: x + 30, y: baseY - 70 }, { x: x - 30, y: baseY - 44 }];
@@ -507,7 +507,7 @@ export class FarmWorkPanel extends DraggablePanel {
       } else {
         // 두둑 · 덮개 띠 4칸(멀칭 · 방충망 · 새 그물 · 부직포 · 짚)
         drawAll({ fruits: 0 });
-        g.fillStyle(0x6a4a2c, 0.5); g.fillRoundedRect(20, baseY - 40, STAGE_W - 40, 34, 6);
+        g.fillStyle(0x6a4a2c, 0.5); g.fillRect(20, baseY - 40, STAGE_W - 40, 34);
         const n = 4, cw = (STAGE_W - 48) / n;
         for (let i = 0; i < n; i++) this.addTarget(24 + cw * (i + 0.5), baseY - 23, cw / 2 - 2, 0x101010, 'cell');
       }
@@ -517,7 +517,7 @@ export class FarmWorkPanel extends DraggablePanel {
       const head = id === 'tie_head';
       drawAll({ h: 160, fruits: 2 });
       // 띠 = 지주의 중간 높이(배추는 포기 허리). 표시가 위아래로 흔들린다
-      this.addTarget(px(0) + (head ? 0 : 10), head ? baseY - 24 : baseY - 100, 14, 0x4af2a1, 'band');
+      this.addTarget(px(0) + (head ? 0 : 10), head ? baseY - 24 : baseY - 100, 14, 0x52b788, 'band');
       this.marker = scene.add.graphics();
       this.stage.add(this.marker);
       this.setStatus(`${t('묶은 포기')} 0 / ${plants}`);
@@ -540,7 +540,7 @@ export class FarmWorkPanel extends DraggablePanel {
       anchors.forEach((a, i) => {
         const dest = { x: a.base.x, y: baseY - 6, r: 14 };
         const gg = scene.add.graphics();
-        gg.lineStyle(1, 0x4af2a1, 0.7); gg.strokeEllipse(dest.x, dest.y, dest.r * 2, 12);
+        gg.lineStyle(1, 0x52b788, 0.7); gg.strokeEllipse(dest.x, dest.y, dest.r * 2, 12);
         this.stage.add(gg);
         this.addTarget(px(i) + Math.min(28, gap * 0.36), baseY + 14, 7, 0, 'soil', { dest });
       });
@@ -572,8 +572,8 @@ export class FarmWorkPanel extends DraggablePanel {
       this.setStatus(`${t('맺어 준 꽃')} 0 / ${pairs}`);
     } else {
       // tray — 왼쪽 작은 트레이(싹 6) → 오른쪽 넓은 트레이
-      g.fillStyle(0x14181c, 1); g.fillRoundedRect(16, 60, 120, 150, 4);
-      g.fillStyle(0x14181c, 1); g.fillRoundedRect(190, 40, 134, 190, 4);
+      g.fillStyle(0x14181c, 1); g.fillRect(16, 60, 120, 150);
+      g.fillStyle(0x14181c, 1); g.fillRect(190, 40, 134, 190);
       g.fillStyle(0x2a3036, 1);
       for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) g.fillRect(198 + c * 42, 48 + r * 46, 36, 40);
       for (let i = 0; i < 6; i++) this.addTarget(36 + (i % 3) * 40, 84 + Math.floor(i / 3) * 56, 7, 0x8fd16a, 'bud');
@@ -698,7 +698,7 @@ export class FarmWorkPanel extends DraggablePanel {
     g.fillStyle(0x3a5a2a, 1); g.fillRect(8, 40, STAGE_W - 16, STAGE_H - 48);
     const cx = STAGE_W / 2 - 30;
     // 키(대나무 — 앞이 넓다)
-    g.fillStyle(0xc8a860, 1); g.fillRoundedRect(cx - 60, baseY - 30, 120, 34, 14);
+    g.fillStyle(0xc8a860, 1); g.fillRect(cx - 60, baseY - 30, 120, 34);
     g.lineStyle(1, 0x8a6a30, 1);
     for (let x = cx - 54; x < cx + 56; x += 8) g.lineBetween(x, baseY - 28, x + 4, baseY + 2);
     // 알 · 검불
@@ -707,7 +707,7 @@ export class FarmWorkPanel extends DraggablePanel {
     this.drawChaff(cx, baseY - 26, 1);
     this.chaffAt = { x: cx, y: baseY - 26 };
     this.roundsNeeded = 3;
-    this.addTarget(cx, baseY - 120, 16, 0x4af2a1, 'band');
+    this.addTarget(cx, baseY - 120, 16, 0x52b788, 'band');
     this.marker = this.scene.add.graphics();
     this.stage.add(this.marker);
     this.setStatus(`${t('까부른 번')} 0 / 3`);
@@ -896,7 +896,7 @@ export class FarmWorkPanel extends DraggablePanel {
         for (const o of band.obj) o.destroy();
         band.obj = [];
         const ng = this.scene.add.graphics();
-        ng.fillStyle(0x4af2a1, 0.35); ng.fillRect(band.x - band.r, band.y - 6, band.r * 2, 12);
+        ng.fillStyle(0x52b788, 0.35); ng.fillRect(band.x - band.r, band.y - 6, band.r * 2, 12);
         ng.lineStyle(1, 0xffd257, 0.8); ng.strokeRect(band.x - band.r, band.y - 6, band.r * 2, 12);
         this.stage.add(ng);
         band.obj.push(ng);
@@ -935,7 +935,7 @@ export class FarmWorkPanel extends DraggablePanel {
     if (tg.role === 'male') {
       this.pairSel = tg;
       this.pairRing?.clear();
-      this.pairRing?.lineStyle(2, 0x4af2a1, 1).strokeCircle(tg.x, tg.y, tg.r + 4);
+      this.pairRing?.lineStyle(2, 0x52b788, 1).strokeCircle(tg.x, tg.y, tg.r + 4);
       this.setStatus('수꽃을 땄다 — 암꽃 암술에 묻힌다');
       return;
     }
@@ -1004,7 +1004,7 @@ export class FarmWorkPanel extends DraggablePanel {
     if (!g) return;
     g.clear();
     const x = STAGE_W - 40, y0 = 30, h = STAGE_H - 90;
-    g.fillStyle(0x0d1a28, 1); g.fillRect(x, y0, 16, h);
+    g.fillStyle(0x17191e, 1); g.fillRect(x, y0, 16, h);
     g.fillStyle(cv(0x4af2a1), 0.3); g.fillRect(x, y0 + h * (1 - 0.85), 16, h * 0.25);
     g.fillStyle(cv(0x3a8ad0), 1); g.fillRect(x, y0 + h * (1 - this.gauge), 16, h * this.gauge);
     // 251차 — 「모양으로도 표시」: 알맞은 띠(60~85%) 경계 눈금 — 채움이 띠를 덮어도 보이게
@@ -1012,7 +1012,7 @@ export class FarmWorkPanel extends DraggablePanel {
       g.lineStyle(2, 0xffffff, 0.95);
       for (const k of [0.6, 0.85]) g.lineBetween(x - 4, y0 + h * (1 - k), x + 20, y0 + h * (1 - k));
     }
-    g.lineStyle(1, 0x2a4a66, 1); g.strokeRect(x, y0, 16, h);
+    g.lineStyle(1, 0x3e4552, 1); g.strokeRect(x, y0, 16, h);
   }
 
   private handFinished(): void {
@@ -1086,9 +1086,9 @@ export class FarmWorkPanel extends DraggablePanel {
   private button(key: string, x: number, y: number, w: number, h: number, label: string, onClick: () => void, on = true, danger = false): void {
     const scene = this.scene;
     const g = scene.add.graphics();
-    g.fillStyle(!on ? 0x15202c : danger ? 0x3a1a16 : 0x0d4a2e, 0.95); g.fillRoundedRect(x, y, w, h, 4);
-    g.lineStyle(1.2, !on ? 0x2a3a4a : danger ? 0xc86a5a : 0x4af2a1, 0.95); g.strokeRoundedRect(x, y, w, h, 4);
-    const txt = scene.add.text(x + w / 2, y + h / 2, t(label), { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: danger ? '#ffb0a4' : '#4af2a1' }).setOrigin(0.5);
+    g.fillStyle(!on ? 0x1c1f25 : danger ? 0x3a1a16 : 0x0d4a2e, 0.95); g.fillRect(x, y, w, h);
+    g.lineStyle(1.2, !on ? 0x323742 : danger ? 0xc86a5a : 0x52b788, 0.95); g.strokeRect(x, y, w, h);
+    const txt = scene.add.text(x + w / 2, y + h / 2, t(label), { fontFamily: FONT, fontSize: '12px', fontStyle: 'bold', color: danger ? '#ffb0a4' : '#7FD6A8' }).setOrigin(0.5);
     this.add([g, txt]);
     if (!on) return;
     const hit = scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });

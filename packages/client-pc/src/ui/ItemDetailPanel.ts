@@ -96,7 +96,7 @@ const ratingStars = (rating: number): string => {
 /** 235차 — 채소 출처 한 줄(직접 기른 채소 / 가게 채소) — 없으면 null */
 function produceRow(dish: { produce?: 'store' | 'homegrown' | 'none' }): ItemDetailRow | null {
   if (dish.produce === 'homegrown') return { label: '채소', value: '직접 기른 채소', color: '#8affb0' };
-  if (dish.produce === 'store') return { label: '채소', value: '가게에서 산 채소', color: '#c8d0d8' };
+  if (dish.produce === 'store') return { label: '채소', value: '가게에서 산 채소', color: '#DCD8CE' };
   return null;
 }
 
@@ -117,8 +117,8 @@ function spoolLeftLabel(total: number, used?: number): string {
 
 /** 235차 — 작물 구하기 어려운 정도(가게 재고 · 출처) */
 const CROP_RARITY: Record<CropRarity, { ko: string; color: string }> = {
-  common: { ko: '흔하다', color: '#c8d0d8' },
-  uncommon: { ko: '드물다', color: '#8fd4ff' },
+  common: { ko: '흔하다', color: '#DCD8CE' },
+  uncommon: { ko: '드물다', color: '#F6D58A' },
   rare: { ko: '귀하다', color: '#d7a6ff' },
   very_rare: { ko: '아주 귀하다', color: '#ffd257' },
 };
@@ -134,7 +134,7 @@ function cropNeedsKo(crop: CropDef): string | null {
 }
 
 /** 237차 — 난이도 단계 색(쉬움 초록 → 아주 까다로움 주황) */
-const TIER_COLOR: Record<CropDifficulty, string> = { 1: '#8affb0', 2: '#8fd4ff', 3: '#ffd257', 4: '#ff9a5a' };
+const TIER_COLOR: Record<CropDifficulty, string> = { 1: '#8affb0', 2: '#F6D58A', 3: '#ffd257', 4: '#ff9a5a' };
 
 /**
  * 237차 — 난이도 · 기를 자격 · 까다로운 점 줄.
@@ -186,7 +186,7 @@ function cropStartDetail(item: Pick<InvItem, 'name' | 'qty' | 'basePrice'>, crop
   // 247차 — 재배 요소: 물의 양 · 알맞은 흙 · 넘치면 · 거둔 뒤 손질(긴 설명은 본문 [기르는 법])
   if (!st.nursery && crop.site === 'plot') {
     const w = cultivationOf(crop).water;
-    rows.push({ label: '물', value: `${WATER_AMOUNT_KO[w.amount]}씩 · 알맞은 흙 ${Math.round(w.band[0] * 100)}~${Math.round(w.band[1] * 100)}%${w.over !== 'none' ? ` · 넘치면 ${OVERWATER_KO[w.over]}` : ''}`, color: '#8fd4ff' });
+    rows.push({ label: '물', value: `${WATER_AMOUNT_KO[w.amount]}씩 · 알맞은 흙 ${Math.round(w.band[0] * 100)}~${Math.round(w.band[1] * 100)}%${w.over !== 'none' ? ` · 넘치면 ${OVERWATER_KO[w.over]}` : ''}`, color: '#F6D58A' });
     const proc = processLineKo(crop);
     if (proc) rows.push({ label: '거둔 뒤 손질', value: proc, color: '#ffd257' });
   }
@@ -220,11 +220,11 @@ function cultivationDesc(crop: CropDef, st: CropStart): string {
 function variantRows(crop: CropDef): ItemDetailRow[] {
   const rows: ItemDetailRow[] = [];
   const base = baseCropOf(crop);
-  if (base) rows.push({ label: '원종', value: base.nameKo, color: '#8fd4ff' });
+  if (base) rows.push({ label: '원종', value: base.nameKo, color: '#F6D58A' });
   const vs = variantsOf(crop.id);
   if (vs.length) {
     const n = FarmStore.harvestsOf(crop.id);
-    rows.push({ label: '개량종', value: vs.map((v) => n >= (v.variant?.afterHarvests ?? 3) ? `${v.nameKo} — 종묘사에 있다` : `${v.nameKo} — 지금 ${n}/${v.variant?.afterHarvests ?? 3}번`).join(' · '), color: '#8fd4ff' });
+    rows.push({ label: '개량종', value: vs.map((v) => n >= (v.variant?.afterHarvests ?? 3) ? `${v.nameKo} — 종묘사에 있다` : `${v.nameKo} — 지금 ${n}/${v.variant?.afterHarvests ?? 3}번`).join(' · '), color: '#F6D58A' });
   }
   return rows;
 }
@@ -245,13 +245,13 @@ function rawEatRow(itemId: string): { row: ItemDetailRow | null; desc: string } 
   if (raw.kind === 'eat') return { row: { label: '날로 먹기', value: rawEatLineKo(raw.def).split(' — ')[0], color: '#8affb0' }, desc: `\n[날로 먹기] ${raw.def.noteKo}` };
   if (raw.kind === 'split') {
     const p = raw.def.pieces!;
-    return { row: { label: '날로 먹기', value: `나눠서 먹는다 (${p.count}조각)`, color: '#8fd4ff' }, desc: `\n[날로 먹기] 「나누기」로 ${p.labelKo} ${p.count}개 — ${raw.def.noteKo}` };
+    return { row: { label: '날로 먹기', value: `나눠서 먹는다 (${p.count}조각)`, color: '#F6D58A' }, desc: `\n[날로 먹기] 「나누기」로 ${p.labelKo} ${p.count}개 — ${raw.def.noteKo}` };
   }
   // 243차 — 포장한 팩: 뜯어야 먹는다(뜯으면 같은 등급 낱개 · 용기는 버린다)
   if (raw.kind === 'pack') {
     const loose = produceBaseName(raw.looseBaseId);
     return raw.edible
-      ? { row: { label: '날로 먹기', value: '포장을 뜯어 낱개로 먹는다', color: '#8fd4ff' }, desc: '' }
+      ? { row: { label: '날로 먹기', value: '포장을 뜯어 낱개로 먹는다', color: '#F6D58A' }, desc: '' }
       : { row: { label: '날로 먹기', value: '못 먹는다 — 익혀야', color: '#ff9a5a' }, desc: `\n[익혀야] 뜯어도 ${looseShortName(loose)} 날것은 먹지 않는다.` };
   }
   return { row: { label: '날로 먹기', value: '못 먹는다 — 익혀야', color: '#ff9a5a' }, desc: `\n[익혀야] ${raw.why.whyKo}` };
@@ -277,7 +277,7 @@ function pieceDetail(item: Pick<InvItem, 'id' | 'name' | 'qty' | 'condition'> & 
 function produceDetail(item: Pick<InvItem, 'id' | 'name' | 'qty' | 'basePrice' | 'condition'> & Partial<InvItem>, crop: CropDef): ItemDetailData {
   const rows: ItemDetailRow[] = [];
   const { grade } = parseProduceId(item.id);
-  const gradeColor = grade === 'special' ? '#ffd257' : grade === 'good' ? '#8fd4ff' : '#c8d0d8';
+  const gradeColor = grade === 'special' ? '#ffd257' : grade === 'good' ? '#F6D58A' : '#DCD8CE';
   rows.push({ label: '등급', value: GRADE_KO[grade], color: gradeColor });
   rows.push({ label: '작물', value: crop.nameKo });
   rows.push(...variantRows(crop));   // 241차
@@ -331,7 +331,7 @@ function packRows(itemId: string): { rows: ItemDetailRow[]; desc: string } {
   if (p) {
     const cut = Math.round((1 - FARM_TUNING_243.looseSellMult) * 100);
     return {
-      rows: [{ label: '포장', value: `${looseCountKo(itemId, p.pack.units)} + 용기 1개 → ${p.pack.nameKo}`, color: '#8fd4ff' }],
+      rows: [{ label: '포장', value: `${looseCountKo(itemId, p.pack.units)} + 용기 1개 → ${p.pack.nameKo}`, color: '#F6D58A' }],
       desc: `\n[포장] 낱개로 팔면 가게가 다시 담아야 해서 ${cut}%를 깎는다. 포장 용기(생활용품점)에 담아 팩으로 팔면 제값이다.`,
     };
   }
@@ -346,7 +346,7 @@ function packRows(itemId: string): { rows: ItemDetailRow[]; desc: string } {
   const bags = bagsOfLoose(itemId);
   if (bags.length) {
     return {
-      rows: [{ label: '봉지 담기', value: bags.map((b) => gramsText(b.bag.grams)).join(' · ') + ' (곡물 봉투 1장)', color: '#8fd4ff' }],
+      rows: [{ label: '봉지 담기', value: bags.map((b) => gramsText(b.bag.grams)).join(' · ') + ' (곡물 봉투 1장)', color: '#F6D58A' }],
       desc: '\n[봉지] 털어 낸 낱알은 가게가 사지 않는다. 가방에서 「봉지 담기」로 곡물 봉투(생활용품점 · 방앗간)에 담아 판다. 방앗간에 맡기면 기름 · 가루가 된다.',
     };
   }
@@ -384,7 +384,7 @@ function oilBottleDetail(item: Pick<InvItem, 'id' | 'name' | 'qty'>): ItemDetail
   return {
     title: item.name, subtitle: '양념', rows: [
       { label: '병', value: `${def.ml}ml` },
-      { label: '병 따기', value: `${sesame ? '참기름' : '들기름'} 1큰술 ${def.spoons}개`, color: '#8fd4ff' },
+      { label: '병 따기', value: `${sesame ? '참기름' : '들기름'} 1큰술 ${def.spoons}개`, color: '#F6D58A' },
       { label: '파는 값 (오늘)', value: `${InventoryStore.getSellPrice({ ...item, qty: 1 } as InvItem).toLocaleString()}원` },
       { label: '사 주는 곳', value: '식자재 마트 · 식당 (따지 않은 병)' },
       { label: '보유 수량', value: `${item.qty}병` },
@@ -516,7 +516,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
   if (item.tool === 'rod') {
     const sp = rodSpecFor(item.id, item.name, item.basePrice);
     const lineUnit = sp.lineBasis === 'pe' ? 'PE ' : '';
-    rows.push({ label: '용도', value: ROD_USE_LABEL[sp.use].ko, color: '#8fd4ff' });
+    rows.push({ label: '용도', value: ROD_USE_LABEL[sp.use].ko, color: '#F6D58A' });
     rows.push({ label: '길이', value: `${sp.lengthM.toFixed(2)}m · ${sp.pieces}절${sp.telescopic ? ' 뽑기식' : ' 꽂기식'}` });
     rows.push({ label: '호수 · 파워', value: sp.grade });
     rows.push({ label: '적합 원줄', value: `${lineUnit}${sp.lineNo[0]}~${sp.lineNo[1]}호` });
@@ -588,7 +588,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       rows.push({ label: '풍미', value: flavorLabel(ip.flavorStrength) });
       rows.push({ label: '영양', value: `허기 +${inst.result.hungerRestore} · 수분 +${inst.result.hydrationRestore}` });
       if (inst.result.effects.length) {
-        for (const e of inst.result.effects) rows.push({ label: `효과 · ${e.nameKo}`, value: e.descKo, color: '#8fd4ff' });
+        for (const e of inst.result.effects) rows.push({ label: `효과 · ${e.nameKo}`, value: e.descKo, color: '#F6D58A' });
       } else {
         rows.push({ label: '효과', value: inst.modifier === 'burnt' ? '없음 — 탄 요리' : '없음 — 품질이 낮습니다' });
       }
@@ -658,7 +658,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     const species = new Set(item.plateWip.quads.flat().map((q) => q.speciesId).filter(Boolean));
     rows.push(
       { label: '접시 크기', value: `${item.plateWip.size} (방위당 ${pr.total / 4}점)` },
-      { label: '플레이팅 진행', value: `${pr.placed} / ${pr.total}점 (${pr.pct}%)`, color: pr.pct >= 100 ? '#4af2a1' : '#ffd257' },
+      { label: '플레이팅 진행', value: `${pr.placed} / ${pr.total}점 (${pr.pct}%)`, color: pr.pct >= 100 ? '#7FD6A8' : '#ffd257' },
       { label: '담긴 어종', value: species.size ? `${species.size}종` : '없음' },
       { label: '판매', value: '불가 — 완성해야 값이 매겨집니다', color: '#ff9a5a' },
     );
@@ -829,7 +829,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
         rows.push({
           label: '구제 수매',
           value: nu.cullPricePerKg > 0 ? `${nu.cullPricePerKg.toLocaleString()}원/kg` : '수매 대상 아님 — 방생 권장',
-          color: nu.cullPricePerKg > 0 ? '#ffd93b' : '#8fa3b8',
+          color: nu.cullPricePerKg > 0 ? '#ffd93b' : '#99A0AE',
         });
         rows.push({ label: '식용', value: nu.edible ? '가능 (염장)' : '불가' });
         desc = nu.descKo;
@@ -844,11 +844,11 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       if (cr && isCrabCreature(cr) && item.sex) {
         rows.push(item.sex === 'F'
           ? { label: '암수', value: '암컷 — 배딱지가 둥글고 넓다', color: '#ff9ad0', icon: 'sex_f' }
-          : { label: '암수', value: '수컷 — 배딱지가 좁고 뾰족하다', color: '#8fd4ff', icon: 'sex_m' });
+          : { label: '암수', value: '수컷 — 배딱지가 좁고 뾰족하다', color: '#F6D58A', icon: 'sex_m' });
       }
       if (cr) {
         rows.push({ label: '영문명', value: cr.nameEn });
-        rows.push({ label: '판매', value: '불가 — 직접 먹거나 요리한다 (조례)', color: '#8fa3b8' });
+        rows.push({ label: '판매', value: '불가 — 직접 먹거나 요리한다 (조례)', color: '#99A0AE' });
       }
       desc = cr?.description ?? '직접 캔 갯것. 팔 수는 없고 먹거나 요리에 쓴다.';
       break;
@@ -880,7 +880,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
           rows.push({
             label: '비만도',
             value: `${Math.round(pct * 100)}% · ${fat}`,
-            color: pct >= 1.04 ? '#ffd93b' : '#8fa3b8',
+            color: pct >= 1.04 ? '#ffd93b' : '#99A0AE',
           });
         }
       }
@@ -1161,11 +1161,11 @@ export class ItemDetailPanel extends DraggablePanel {
     //  줄 수만큼 아래 요소 전체를 내린다(hShift — 흐름 배치. 겹침 수정 2026-08-03)
     const icon = createItemIcon(scene, 42, this.contentTop + 22, item, 36);
     const name = scene.add.text(70, this.contentTop + 12, detail.title, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#e8f4fd', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#F0ECE1', fontStyle: 'bold',
       wordWrap: { width: 172 },
     });
     const sub = scene.add.text(70, this.contentTop + 12 + name.height + 4, detail.subtitle, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2',
     });
     body.add([icon, name, sub]);
     /** 제목 줄바꿈으로 늘어난 만큼 이후 요소 전체가 내려간다 */
@@ -1183,7 +1183,7 @@ export class ItemDetailPanel extends DraggablePanel {
 
     // 구분선
     const div = scene.add.graphics();
-    div.lineStyle(1, 0x1f3d5a, 0.8);
+    div.lineStyle(1, 0x343a45, 0.8);
     div.lineBetween(16, this.contentTop + 52 + hShift, W - 16, this.contentTop + 52 + hShift);
     body.add(div);
 
@@ -1209,7 +1209,7 @@ export class ItemDetailPanel extends DraggablePanel {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#c8a060', fontStyle: 'bold',
       });
       const val = scene.add.text(W - 22, ry, row.value, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: row.color ?? '#e8f4fd',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: row.color ?? '#F0ECE1',
         fontStyle: row.color ? 'bold' : 'normal',
       }).setOrigin(1, 0);
       // 값이 라벨을 넘어 왼쪽 밖으로 나가지 않게 (154차 실측 — 요리 재료 구성 행이 패널 왼쪽으로 삐져나갔다)
@@ -1236,7 +1236,7 @@ export class ItemDetailPanel extends DraggablePanel {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#c8a060', fontStyle: 'bold',
       });
       this.remainValueText = scene.add.text(W - 22, fy + 40, '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#e8f4fd', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(1, 0);
       body.add([condLbl, this.condValueText, remainLbl, this.remainValueText]);
 
@@ -1248,7 +1248,7 @@ export class ItemDetailPanel extends DraggablePanel {
     // 설명
     const descY = this.contentTop + 68 + hShift + imgH + detail.rows.length * 24 + condExtra;
     const descText = scene.add.text(22, descY, detail.desc, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fc0d4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#B1B7C2',
       wordWrap: { width: W - 44 }, lineSpacing: 4,
     });
     body.add(descText);
@@ -1287,12 +1287,12 @@ export class ItemDetailPanel extends DraggablePanel {
       this.add(bar);
       const drawBar = (): void => {
         bar.clear();
-        bar.fillStyle(0x14324a, 0.9);
-        bar.fillRoundedRect(barX, vpTop, 4, vpH, 2);
+        bar.fillStyle(0x282d36, 0.9);
+        bar.fillRect(barX, vpTop, 4, vpH);
         const thumbH = Math.max(24, (vpH * vpH) / (contentBottom - vpTop));
         const prog = scrollRange === 0 ? 0 : -body.y / scrollRange;
-        bar.fillStyle(0x5cd0ff, 0.95);
-        bar.fillRoundedRect(barX, vpTop + (vpH - thumbH) * prog, 4, thumbH, 2);
+        bar.fillStyle(0xe5a93b, 0.95);
+        bar.fillRect(barX, vpTop + (vpH - thumbH) * prog, 4, thumbH);
       };
       drawBar();
 

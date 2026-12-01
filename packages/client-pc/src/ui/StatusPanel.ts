@@ -56,14 +56,14 @@ export class StatusPanel extends DraggablePanel {
 
     // ── 기본 정보 ──
     const nick = scene.add.text(20, cy, p.nickname, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '16px', color: '#e8f4fd', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '16px', color: '#F0ECE1', fontStyle: 'bold',
     });
     // 188차 — 임계는 실제 성장 곡선(`xpToNext`)으로. 구 `level × 100`은 124차에 폐기된 공식이라
     //   바(RegionHud)와 이 창의 분모가 서로 달랐다. 만렙은 분모 없이 누적치만.
     const xd = GameState.xpDisplay();
     const expLabel = xd.maxed ? `EXP ${Math.round(xd.cur).toLocaleString()} (MAX)` : `EXP ${Math.round(xd.cur).toLocaleString()}/${(xd.max ?? 0).toLocaleString()}`;
     const lvl = scene.add.text(PANEL_W - 20, cy + 2, `Lv.${p.level}  ·  ${expLabel}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
     }).setOrigin(1, 0);
     this.add([nick, lvl]);
     cy += 32;
@@ -73,27 +73,27 @@ export class StatusPanel extends DraggablePanel {
     const bars = scene.add.graphics();
     const barX = 92, barW = PANEL_W - barX - 24;
     const drawBar = (yy: number, ratio: number, color: number): void => {
-      bars.fillStyle(0x101820, 0.9);
+      bars.fillStyle(0x15171b, 0.9);
       bars.fillRect(barX, yy, barW, 12);
       bars.fillStyle(color, 0.95);
       bars.fillRect(barX, yy, barW * Phaser.Math.Clamp(ratio, 0, 1), 12);
-      bars.lineStyle(1, 0x2a5a8a, 0.9);
+      bars.lineStyle(1, 0x4d5667, 0.9);
       bars.strokeRect(barX, yy, barW, 12);
     };
     drawBar(cy + 2, p.stamina / 100, 0x37d97b);
     drawBar(cy + 26, p.fatigue / 100, 0xff8a3d);
     const hpLbl = scene.add.text(20, cy, `HP  ${Math.round(p.stamina)}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#a0b8c8', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ABB1BD', fontStyle: 'bold',
     });
     const ftLbl = scene.add.text(20, cy + 24, `피로도  ${Math.round(p.fatigue)}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#a0b8c8', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ABB1BD', fontStyle: 'bold',
     });
     this.add([bars, hpLbl, ftLbl]);
     cy += 56;
 
     // 구분선
     const div = scene.add.graphics();
-    div.lineStyle(1, 0x1f3d5a, 0.8);
+    div.lineStyle(1, 0x343a45, 0.8);
     div.lineBetween(16, cy, PANEL_W - 16, cy);
     this.add(div);
     cy += 12;
@@ -109,24 +109,24 @@ export class StatusPanel extends DraggablePanel {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#c8a060', fontStyle: 'bold',
       });
       const valText = scene.add.text(PANEL_W - 20, cy, String(value), {
-        fontFamily: 'monospace', fontSize: '13px', color: '#4af2a1', fontStyle: 'bold',
+        fontFamily: 'monospace', fontSize: '13px', color: '#7FD6A8', fontStyle: 'bold',
       }).setOrigin(1, 0);
       this.add([label, valText]);
       cy += 20;
 
       // 게이지 (기준 20)
       const g = scene.add.graphics();
-      g.fillStyle(0x101820, 0.9);
+      g.fillStyle(0x15171b, 0.9);
       g.fillRect(20, cy, PANEL_W - 40, 8);
       g.fillStyle(0x33b0e0, 0.9);
       g.fillRect(20, cy, (PANEL_W - 40) * Phaser.Math.Clamp(value / 20, 0, 1), 8);
-      g.lineStyle(1, 0x1f3d5a, 0.9);
+      g.lineStyle(1, 0x343a45, 0.9);
       g.strokeRect(20, cy, PANEL_W - 40, 8);
       this.add(g);
       cy += 14;
 
       const desc = scene.add.text(20, cy, info.desc, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#868FA0',
         wordWrap: { width: PANEL_W - 40 }, lineSpacing: 3,
       });
       this.add(desc);
@@ -137,7 +137,7 @@ export class StatusPanel extends DraggablePanel {
 
     // ── 203차 — 타이틀 칸 ──
     const colDiv = scene.add.graphics();
-    colDiv.lineStyle(1, 0x1f3d5a, 0.8);
+    colDiv.lineStyle(1, 0x343a45, 0.8);
     colDiv.lineBetween(PANEL_W, this.contentTop + 4, PANEL_W, PANEL_H - 12);
     this.add(colDiv);
     this.titleC = scene.add.container(PANEL_W, 0);
@@ -176,7 +176,7 @@ export class StatusPanel extends DraggablePanel {
     const card = scene.add.graphics();
     c.add(card);
     const tx = L + 10;
-    const cap = scene.add.text(tx, cy + 8, '단 타이틀', { fontFamily: FONT, fontSize: '9px', color: '#7a98ac', fontStyle: 'bold' });
+    const cap = scene.add.text(tx, cy + 8, '단 타이틀', { fontFamily: FONT, fontSize: '9px', color: '#868FA0', fontStyle: 'bold' });
     c.add(cap);
     let inner = cap.y + cap.height + 3;
     if (eq) {
@@ -186,7 +186,7 @@ export class StatusPanel extends DraggablePanel {
       const nm = scene.add.text(tx, inner, eq.nameKo, { fontFamily: FONT, fontSize: '16px', color: TITLE_RARITY_COLOR[eq.rarity], fontStyle: 'bold' });
       clampTextWidth(nm, IW - 20 - 54);
       const story = scene.add.text(tx, nm.y + nm.height + 4, eq.storyKo, {
-        fontFamily: FONT, fontSize: '10px', color: '#a8c0d0', lineSpacing: 2, wordWrap: { width: IW - 20 },
+        fontFamily: FONT, fontSize: '10px', color: '#B4B9C4', lineSpacing: 2, wordWrap: { width: IW - 20 },
       });
       const eff = scene.add.text(tx, story.y + story.height + 4, titleEffectLabelKo(eq), { fontFamily: FONT, fontSize: '10px', color: '#9fd8a8' });
       clampTextWidth(eff, IW - 20);
@@ -196,11 +196,11 @@ export class StatusPanel extends DraggablePanel {
       const btnG = scene.add.graphics();
       const paintBtn = (hover: boolean): void => {
         btnG.clear();
-        btnG.fillStyle(hover ? 0x2a4a66 : 0x173247, 1).fillRect(bx, by, bw, bh);
-        btnG.lineStyle(1, 0x3d6a8f, 1).strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+        btnG.fillStyle(hover ? 0x3e4552 : 0x282d36, 1).fillRect(bx, by, bw, bh);
+        btnG.lineStyle(1, 0x586174, 1).strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
       };
       paintBtn(false);
-      const bt = scene.add.text(bx + bw / 2, by + bh / 2, '떼기', { fontFamily: FONT, fontSize: '10px', color: '#d0e2ee' }).setOrigin(0.5);
+      const bt = scene.add.text(bx + bw / 2, by + bh / 2, '떼기', { fontFamily: FONT, fontSize: '10px', color: '#F0ECE1' }).setOrigin(0.5);
       clampTextWidth(bt, bw - 6);
       const bhit = scene.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       bhit.on('pointerover', () => paintBtn(true));
@@ -209,21 +209,21 @@ export class StatusPanel extends DraggablePanel {
       c.add([btnG, bt, bhit]);
       inner = eff.y + eff.height;
     } else {
-      const none = scene.add.text(tx, inner, '아직 단 타이틀이 없다', { fontFamily: FONT, fontSize: '12px', color: '#6f8a9c' });
+      const none = scene.add.text(tx, inner, '아직 단 타이틀이 없다', { fontFamily: FONT, fontSize: '12px', color: '#778194' });
       clampTextWidth(none, IW - 20);
       c.add(none);
       inner = none.y + none.height;
     }
     const cardH = Math.ceil(inner - cy + 10);
     this.tSec.cardH = cardH;
-    card.fillStyle(0x0b1c2b, 0.9).fillRect(L, cy, IW, cardH);
-    card.lineStyle(1, eq ? TITLE_RARITY_HEX[eq.rarity] : 0x2c5878, eq ? 0.7 : 0.8).strokeRect(L + 0.5, cy + 0.5, IW - 1, cardH - 1);
+    card.fillStyle(0x171a1f, 0.9).fillRect(L, cy, IW, cardH);
+    card.lineStyle(1, eq ? TITLE_RARITY_HEX[eq.rarity] : 0x474e5d, eq ? 0.7 : 0.8).strokeRect(L + 0.5, cy + 0.5, IW - 1, cardH - 1);
     cy += cardH + 12;
 
     // ── 얻은 타이틀 목록 + 숨은 타이틀 한 줄 ──
     const owned = TitleStore.ownedDefs();
     const hidden = TitleStore.hiddenCount();
-    const sub = scene.add.text(L, cy, `얻은 타이틀  ${owned.length}`, { fontFamily: FONT, fontSize: '11px', color: '#8faabf', fontStyle: 'bold' });
+    const sub = scene.add.text(L, cy, `얻은 타이틀  ${owned.length}`, { fontFamily: FONT, fontSize: '11px', color: '#9CA3B2', fontStyle: 'bold' });
     c.add(sub);
     cy += sub.height + 6;
     const listTop = cy;
@@ -242,10 +242,10 @@ export class StatusPanel extends DraggablePanel {
       const g = scene.add.graphics();
       c.add(g);
       if ('hidden' in r) {
-        g.fillStyle(0x0b1c2b, 0.6).fillRect(L, ry, rowW, ROW_H - 4);
-        g.lineStyle(1, 0x2c4558, 1);
+        g.fillStyle(0x171a1f, 0.6).fillRect(L, ry, rowW, ROW_H - 4);
+        g.lineStyle(1, 0x393f4b, 1);
         for (let dx = 0; dx < rowW; dx += 6) { g.lineBetween(L + dx, ry + 0.5, L + Math.min(rowW, dx + 3), ry + 0.5); g.lineBetween(L + dx, ry + ROW_H - 4.5, L + Math.min(rowW, dx + 3), ry + ROW_H - 4.5); }
-        const t = scene.add.text(L + 12, ry + (ROW_H - 4) / 2, `???  × ${r.hidden}`, { fontFamily: FONT, fontSize: '12px', color: '#5f7a8c', fontStyle: 'bold' }).setOrigin(0, 0.5);
+        const t = scene.add.text(L + 12, ry + (ROW_H - 4) / 2, `???  × ${r.hidden}`, { fontFamily: FONT, fontSize: '12px', color: '#677184', fontStyle: 'bold' }).setOrigin(0, 0.5);
         c.add(t);
         return;
       }
@@ -253,8 +253,8 @@ export class StatusPanel extends DraggablePanel {
       const on = TitleStore.equippedId() === d.id;
       const paint = (hover: boolean): void => {
         g.clear();
-        g.fillStyle(on ? 0x1d3a52 : hover ? 0x16314a : 0x0f2436, 0.95).fillRect(L, ry, rowW, ROW_H - 4);
-        g.lineStyle(1, on ? 0xffd257 : 0x23455f, on ? 0.9 : 1).strokeRect(L + 0.5, ry + 0.5, rowW - 1, ROW_H - 5);
+        g.fillStyle(on ? 0x30353f : hover ? 0x292e37 : 0x1e2127, 0.95).fillRect(L, ry, rowW, ROW_H - 4);
+        g.lineStyle(1, on ? 0xffd257 : 0x383e4a, on ? 0.9 : 1).strokeRect(L + 0.5, ry + 0.5, rowW - 1, ROW_H - 5);
         g.fillStyle(TITLE_RARITY_HEX[d.rarity], 1).fillRect(L + 6, ry + 6, 4, ROW_H - 16);
       };
       paint(false);
@@ -262,7 +262,7 @@ export class StatusPanel extends DraggablePanel {
       clampTextWidth(nm, rowW - 16 - 40);
       const ef = scene.add.text(L + 16, ry + 17, titleEffectLabelKo(d), { fontFamily: FONT, fontSize: '9px', color: '#7fa894' });
       clampTextWidth(ef, rowW - 24);
-      const rar = scene.add.text(L + rowW - 6, ry + 4, TITLE_RARITY_LABEL_KO[d.rarity], { fontFamily: FONT, fontSize: '9px', color: '#7a98ac' }).setOrigin(1, 0);
+      const rar = scene.add.text(L + rowW - 6, ry + 4, TITLE_RARITY_LABEL_KO[d.rarity], { fontFamily: FONT, fontSize: '9px', color: '#868FA0' }).setOrigin(1, 0);
       const hit = scene.add.rectangle(L + rowW / 2, ry + (ROW_H - 4) / 2, rowW, ROW_H - 4, 0xffffff, 0.001).setInteractive({ useHandCursor: !on });
       hit.on('pointerover', () => { if (!on) paint(true); });
       hit.on('pointerout', () => paint(false));
@@ -275,8 +275,8 @@ export class StatusPanel extends DraggablePanel {
       const thumbH = Math.max(16, Math.round(trackH * fit / rows.length));
       const ty = listTop + Math.round((trackH - thumbH) * this.titleScroll / this.titleMaxScroll);
       const sg = scene.add.graphics();
-      sg.fillStyle(0x0b1c2b, 1).fillRect(L + IW - 4, listTop, 4, trackH);
-      sg.fillStyle(0x3d6a8f, 1).fillRect(L + IW - 4, ty, 4, thumbH);
+      sg.fillStyle(0x171a1f, 1).fillRect(L + IW - 4, listTop, 4, trackH);
+      sg.fillStyle(0x586174, 1).fillRect(L + IW - 4, ty, 4, thumbH);
       c.add(sg);
     }
     enforceTextBounds(c, TITLE_W - 12, 'StatusPanel.titles');

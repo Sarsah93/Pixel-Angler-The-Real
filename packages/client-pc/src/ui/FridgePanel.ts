@@ -55,7 +55,7 @@ export class FridgePanel extends DraggablePanel {
     this.add(this.gridC);
 
     this.statusText = scene.add.text(PANEL_W / 2, PANEL_H - 18, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4', align: 'center',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#BABFC9', align: 'center',
       wordWrap: { width: PANEL_W - 30 },
     }).setOrigin(0.5);
     this.add(this.statusText);
@@ -131,7 +131,7 @@ export class FridgePanel extends DraggablePanel {
     let y = this.contentTop + 8;
 
     // ── 냉동고 (4×2) ──
-    y = this.renderSection('freezer', '냉동고', leftX, y, FREEZER_SLOTS, 0x2a4a66);
+    y = this.renderSection('freezer', '냉동고', leftX, y, FREEZER_SLOTS, 0x3e4552);
     y += 10;
     // ── 냉장고 (4×4) ──
     this.renderSection('fridge', '냉장고', leftX, y, FRIDGE_SLOTS, 0x1d4a30);
@@ -149,14 +149,14 @@ export class FridgePanel extends DraggablePanel {
 
     // 헤더 (보관 구획 선택 토글)
     const hdrBg = scene.add.graphics();
-    hdrBg.fillStyle(selected ? tone : 0x0e1c2d, selected ? 0.95 : 0.85);
-    hdrBg.fillRoundedRect(x0, y0, cols * (CELL + CELL_GAP) - CELL_GAP, 20, 4);
-    hdrBg.lineStyle(1.2, selected ? 0x5cd0ff : 0x2a5a8a, 0.9);
-    hdrBg.strokeRoundedRect(x0, y0, cols * (CELL + CELL_GAP) - CELL_GAP, 20, 4);
+    hdrBg.fillStyle(selected ? tone : 0x191c22, selected ? 0.95 : 0.85);
+    hdrBg.fillRect(x0, y0, cols * (CELL + CELL_GAP) - CELL_GAP, 20);
+    hdrBg.lineStyle(1.2, selected ? 0xe5a93b : 0x4d5667, 0.9);
+    hdrBg.strokeRect(x0, y0, cols * (CELL + CELL_GAP) - CELL_GAP, 20);
     const filled = FridgeStore.filledCount(section);
     const hdr = scene.add.text(x0 + 8, y0 + 10, `${label}  ${filled}/${count}${selected ? '  ◀ 보관 대상' : ''}`, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px',
-      color: selected ? '#aee8ff' : '#8faabf', fontStyle: 'bold',
+      color: selected ? '#F6D58A' : '#9CA3B2', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     const hHit = scene.add.rectangle(x0 + (cols * (CELL + CELL_GAP)) / 2, y0 + 10, cols * (CELL + CELL_GAP), 20, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
@@ -171,10 +171,10 @@ export class FridgePanel extends DraggablePanel {
       const item = FridgeStore.get(section, idx);
 
       const box = scene.add.graphics();
-      box.fillStyle(0x0e1c2d, 0.92);
-      box.fillRoundedRect(sx, sy, CELL, CELL, 4);
-      box.lineStyle(1.2, 0x1f3d5a, 0.8);
-      box.strokeRoundedRect(sx, sy, CELL, CELL, 4);
+      box.fillStyle(0x191c22, 0.92);
+      box.fillRect(sx, sy, CELL, CELL);
+      box.lineStyle(1.2, 0x343a45, 0.8);
+      box.strokeRect(sx, sy, CELL, CELL);
       this.gridC.add(box);
 
       if (item) {
@@ -213,7 +213,7 @@ export class FridgePanel extends DraggablePanel {
     this.listScroll = Phaser.Math.Clamp(this.listScroll, 0, Math.max(0, items.length - maxRows));
     if (items.length === 0) {
       this.gridC.add(scene.add.text(x0, listY, '보관할 음식/어획물이 없습니다', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#697285',
       }));
       return;
     }
@@ -221,14 +221,14 @@ export class FridgePanel extends DraggablePanel {
       refreshCondition(item);
       const ry = listY + i * rowH;
       const rowBg = scene.add.graphics();
-      rowBg.fillStyle(0x0e1c2d, 0.85);
-      rowBg.fillRoundedRect(x0, ry, LIST_W, rowH - 3, 4);
-      rowBg.lineStyle(1, 0x1f3d5a, 0.7);
-      rowBg.strokeRoundedRect(x0, ry, LIST_W, rowH - 3, 4);
+      rowBg.fillStyle(0x191c22, 0.85);
+      rowBg.fillRect(x0, ry, LIST_W, rowH - 3);
+      rowBg.lineStyle(1, 0x343a45, 0.7);
+      rowBg.strokeRect(x0, ry, LIST_W, rowH - 3);
       const icon = createItemIcon(scene, x0 + 15, ry + (rowH - 3) / 2, item, 20);
       // 188차 — 글씨 축소(setScale) 대신 이름 축약 (수량 꼬리는 지킨다)
       const nameTxt = setSlotLabel(scene.add.text(x0 + 30, ry + (rowH - 3) / 2, '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#c8dceb',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#F0ECE1',
       }).setOrigin(0, 0.5), item.name, 150, qtyBadge(item) ? ` ${qtyBadge(item)}` : '');
       const hit = scene.add.rectangle(x0 + LIST_W / 2, ry + (rowH - 3) / 2, LIST_W, rowH - 3, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
@@ -243,12 +243,12 @@ export class FridgePanel extends DraggablePanel {
       const thumbH = Math.max(18, trackH * (maxRows / items.length));
       const thumbY = listY + (trackH - thumbH) * (this.listScroll / Math.max(1, items.length - maxRows));
       const sb = scene.add.graphics();
-      sb.fillStyle(0x1f3d5a, 0.6); sb.fillRoundedRect(tx, listY, 4, trackH, 2);
-      sb.fillStyle(0x5cd0ff, 0.9); sb.fillRoundedRect(tx, thumbY, 4, thumbH, 2);
+      sb.fillStyle(0x343a45, 0.6); sb.fillRect(tx, listY, 4, trackH);
+      sb.fillStyle(0xe5a93b, 0.9); sb.fillRect(tx, thumbY, 4, thumbH);
       this.gridC.add(sb);
       this.gridC.add(scene.add.text(x0 + LIST_W, listY + maxRows * rowH,
         `${this.listScroll + 1}–${Math.min(items.length, this.listScroll + maxRows)} / ${items.length}`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#7f97ab',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8891A2',
         }).setOrigin(1, 0));
     }
   }

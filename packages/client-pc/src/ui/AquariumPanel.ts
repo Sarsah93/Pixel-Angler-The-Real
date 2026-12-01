@@ -66,7 +66,7 @@ export class AquariumPanel extends DraggablePanel {
     this.content = scene.add.container(0, 0);
     this.add(this.content);
     this.statusText = scene.add.text(PANEL_W / 2, PANEL_H - 20, '', {
-      fontFamily: FONT, fontSize: '12px', color: '#9fd0e4', align: 'center', wordWrap: { width: PANEL_W - 40 },
+      fontFamily: FONT, fontSize: '12px', color: '#BABFC9', align: 'center', wordWrap: { width: PANEL_W - 40 },
     }).setOrigin(0.5);
     this.add(this.statusText);
     this.wheelFn = (p, _o, _dx, dy) => {
@@ -134,7 +134,7 @@ export class AquariumPanel extends DraggablePanel {
     };
   }
 
-  private setStatus(msg: string, color = '#9fd0e4'): void { this.statusText.setColor(color).setText(msg); }
+  private setStatus(msg: string, color = '#BABFC9'): void { this.statusText.setColor(color).setText(msg); }
 
   // ── 그리기 ────────────────────────────────────────────
 
@@ -175,15 +175,15 @@ export class AquariumPanel extends DraggablePanel {
     });
     if (!tank.length) {
       this.content.add(scene.add.text(tx + TANK_W / 2, ty + TANK_H / 2 - 10, '수조가 비어 있다', {
-        fontFamily: FONT, fontSize: '13px', color: '#cfe8f0',
+        fontFamily: FONT, fontSize: '13px', color: '#F0ECE1',
       }).setOrigin(0.5));
     }
     // 4칸
     for (let i = 0; i < TANK_SLOTS; i++) {
       const cw = (TANK_W - 3 * 8) / 4, cx = tx + i * (cw + 8), cy = this.slotsY;
       const box = scene.add.graphics();
-      box.fillStyle(0x0e1c2d, 0.92); box.fillRoundedRect(cx, cy, cw, 84, 5);
-      box.lineStyle(1.2, 0x1f3d5a, 0.8); box.strokeRoundedRect(cx, cy, cw, 84, 5);
+      box.fillStyle(0x191c22, 0.92); box.fillRect(cx, cy, cw, 84);
+      box.lineStyle(1.2, 0x343a45, 0.8); box.strokeRect(cx, cy, cw, 84);
       this.content.add(box);
       const f = tank[i];
       if (!f) continue;
@@ -191,10 +191,10 @@ export class AquariumPanel extends DraggablePanel {
       // 234차 — 패류독소 표지(가방 칸과 같은 그림)
       const tx12 = f.toxin ? addPixelIcon(scene, 'toxin', cx + cw - 12, cy + 12, 12) : null;
       if (tx12) this.content.add(tx12);
-      this.content.add(scene.add.text(cx + cw / 2, cy + 52, f.nameKo, { fontFamily: FONT, fontSize: '11px', color: '#e8f2fa' }).setOrigin(0.5, 0));
-      this.content.add(scene.add.text(cx + cw / 2, cy + 67, `${f.lengthCm} cm`, { fontFamily: FONT, fontSize: '10px', color: '#9fd0e4' }).setOrigin(0.5, 0));
+      this.content.add(scene.add.text(cx + cw / 2, cy + 52, f.nameKo, { fontFamily: FONT, fontSize: '11px', color: '#F0ECE1' }).setOrigin(0.5, 0));
+      this.content.add(scene.add.text(cx + cw / 2, cy + 67, `${f.lengthCm} cm`, { fontFamily: FONT, fontSize: '10px', color: '#BABFC9' }).setOrigin(0.5, 0));
       const hit = scene.add.rectangle(cx + cw / 2, cy + 42, cw, 84, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-      hit.on('pointerover', () => this.setStatus(`${f.nameKo} ${f.lengthCm}cm`, '#c8dceb'));
+      hit.on('pointerover', () => this.setStatus(`${f.nameKo} ${f.lengthCm}cm`, '#F0ECE1'));
       hit.on('pointerdown', () => this.takeOut(i));
       this.content.add(hit);
     }
@@ -206,18 +206,18 @@ export class AquariumPanel extends DraggablePanel {
     const ly0 = this.contentTop + 34;
     if (!list.length) {
       this.content.add(scene.add.text(this.listX, ly0 + 4, '가방과 쿨러에 살아 있는 고기가 없다', {
-        fontFamily: FONT, fontSize: '12px', color: '#607b8e', wordWrap: { width: LIST_W },
+        fontFamily: FONT, fontSize: '12px', color: '#697285', wordWrap: { width: LIST_W },
       }));
     }
     list.slice(this.scroll, this.scroll + rows).forEach((c, k) => {
       const ry = ly0 + k * ROW_H;
       const bg = scene.add.graphics();
-      bg.fillStyle(0x0e1c2d, 0.85); bg.fillRoundedRect(this.listX, ry, LIST_W - 10, ROW_H - 4, 4);
-      bg.lineStyle(1, 0x1f3d5a, 0.7); bg.strokeRoundedRect(this.listX, ry, LIST_W - 10, ROW_H - 4, 4);
+      bg.fillStyle(0x191c22, 0.85); bg.fillRect(this.listX, ry, LIST_W - 10, ROW_H - 4);
+      bg.lineStyle(1, 0x343a45, 0.7); bg.strokeRect(this.listX, ry, LIST_W - 10, ROW_H - 4);
       const icon = createItemIcon(scene, this.listX + 17, ry + (ROW_H - 4) / 2, { icon: '', iconTexture: tankFishTexture(c.fish, scene), name: c.fish.nameKo }, 24);
-      const name = scene.add.text(this.listX + 34, ry + (ROW_H - 4) / 2, c.fish.nameKo, { fontFamily: FONT, fontSize: '12px', color: '#e8f2fa' }).setOrigin(0, 0.5);
-      const len = scene.add.text(this.listX + LIST_W - 70, ry + (ROW_H - 4) / 2, `${c.fish.lengthCm} cm`, { fontFamily: FONT, fontSize: '11px', color: '#9fd0e4' }).setOrigin(1, 0.5);
-      const src = scene.add.text(this.listX + LIST_W - 18, ry + (ROW_H - 4) / 2, c.from === 'bag' ? '가방' : '쿨러', { fontFamily: FONT, fontSize: '10px', color: '#7f97ab' }).setOrigin(1, 0.5);
+      const name = scene.add.text(this.listX + 34, ry + (ROW_H - 4) / 2, c.fish.nameKo, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }).setOrigin(0, 0.5);
+      const len = scene.add.text(this.listX + LIST_W - 70, ry + (ROW_H - 4) / 2, `${c.fish.lengthCm} cm`, { fontFamily: FONT, fontSize: '11px', color: '#BABFC9' }).setOrigin(1, 0.5);
+      const src = scene.add.text(this.listX + LIST_W - 18, ry + (ROW_H - 4) / 2, c.from === 'bag' ? '가방' : '쿨러', { fontFamily: FONT, fontSize: '10px', color: '#8891A2' }).setOrigin(1, 0.5);
       const hit = scene.add.rectangle(this.listX + (LIST_W - 10) / 2, ry + (ROW_H - 4) / 2, LIST_W - 10, ROW_H - 4, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => this.putIn(c));
       this.content.add([bg, icon, name, len, src, hit]);
@@ -227,7 +227,7 @@ export class AquariumPanel extends DraggablePanel {
     });
     if (list.length > rows) {
       this.content.add(scene.add.text(this.listX + LIST_W - 10, this.contentTop + 10,
-        `${this.scroll + 1}–${Math.min(list.length, this.scroll + rows)} / ${list.length}`, { fontFamily: FONT, fontSize: '11px', color: '#7f97ab' }).setOrigin(1, 0));
+        `${this.scroll + 1}–${Math.min(list.length, this.scroll + rows)} / ${list.length}`, { fontFamily: FONT, fontSize: '11px', color: '#8891A2' }).setOrigin(1, 0));
     }
     enforceTextBounds(this, PANEL_W - 16, 'AquariumPanel');
     this.applyFix();

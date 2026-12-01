@@ -43,6 +43,11 @@
          */
         image-rendering: auto !important;
       }
+      /*
+       * 336차 — 창이 게임 화면의 정수 배(2배 · 3배)면 가장 가까운 이웃으로 늘린다(또렷). 정수 배가 아니면
+       * src/ui/SharpPresent.ts가 정수 배로 키운 캔버스를 덧씌우고, 그 캔버스를 브라우저가 부드럽게 줄인다.
+       */
+      canvas.crisp { image-rendering: pixelated !important; }
       /* 219차 — 로딩 가림막(ui/LoadingOverlay.ts). 페이지를 열자마자 보이고, 메인 화면이 그려지면 걷힌다 */
       #loading-overlay {
         position: fixed; inset: 0; z-index: 10;

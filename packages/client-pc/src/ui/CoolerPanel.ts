@@ -125,7 +125,7 @@ export class CoolerPanel extends DraggablePanel {
 
     // 하단 상태 메시지 (이송 실패 등)
     this.statusText = scene.add.text(PANEL_W / 2, PANEL_H - 16, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#BABFC9',
     }).setOrigin(0.5);
     this.add(this.statusText);
 
@@ -253,7 +253,7 @@ export class CoolerPanel extends DraggablePanel {
         : `보관 ${CoolerStore.count()} / ${COOLER_CAPACITY}마리 · ${this.mediumInfoLine()}`,
       {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', fontStyle: 'bold',
-        color: this.selectMode ? '#ffb0a4' : this.cfg.force ? (need > 0 ? '#ff9a6a' : '#4af2a1') : '#9fd0e4',
+        color: this.selectMode ? '#ffb0a4' : this.cfg.force ? (need > 0 ? '#ff9a6a' : '#7FD6A8') : '#BABFC9',
       }).setOrigin(0.5);
     clampTextWidth(info, PANEL_W - 20);   // 188차 — 영문 매질 안내가 창 좌우로 넘치던 것
     this.content.add(info);
@@ -267,19 +267,19 @@ export class CoolerPanel extends DraggablePanel {
 
       const sel = !!fish && this.selectMode && this.selected.has(i);
       const sg = this.scene.add.graphics();
-      sg.fillStyle(sel ? 0x123a56 : fish ? 0x0e2a3e : 0x0e1c2d, 0.95);
-      sg.fillRoundedRect(cx, cy, CELL, CELL, 6);
-      sg.lineStyle(sel ? 3 : 1.5, sel ? 0x5cd0ff : fish ? 0x2f6d9a : 0x22384e, sel ? 1 : 0.9);
-      sg.strokeRoundedRect(cx, cy, CELL, CELL, 6);
+      sg.fillStyle(sel ? 0x2d323b : fish ? 0x21242b : 0x191c22, 0.95);
+      sg.fillRect(cx, cy, CELL, CELL);
+      sg.lineStyle(sel ? 3 : 1.5, sel ? 0xe5a93b : fish ? 0x566073 : 0x303540, sel ? 1 : 0.9);
+      sg.strokeRect(cx, cy, CELL, CELL);
       this.content.add(sg);
       if (!fish) continue;
 
       this.content.add(createItemIcon(this.scene, cx + CELL / 2, cy + CELL / 2 - 12, this.toInvItem(i, fish), 52));
       const nm = setSlotLabel(this.scene.add.text(cx + CELL / 2, cy + CELL - 22, '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#cfe3f2', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(0.5), specialtyDisplayName({ id: '', name: fish.nameKo, speciesId: fish.speciesId, subCategory: '어획물', originRegion: fish.originRegion }), CELL - 8);   // 188차 — 이름 축약 · 295차 명산지
       const sz = this.scene.add.text(cx + CELL / 2, cy + CELL - 10, `${fish.lengthCm}cm · ${(fish.weightG / 1000).toFixed(1)}kg`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px', color: '#8fb8d0',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px', color: '#A6ACB9',
       }).setOrigin(0.5);
       // 신선도 배지 (점 + 상태 라벨)
       const condColor = cvCss(CONDITION_COLOR[fish.condition]);
@@ -317,11 +317,11 @@ export class CoolerPanel extends DraggablePanel {
         const by = PANEL_H - 34;
         const bg = this.scene.add.graphics();
         bg.fillStyle(0x0d4a2e, 0.95);
-        bg.fillRoundedRect(PANEL_W / 2 - 90, by - 18, 180, 36, 5);
-        bg.lineStyle(1.5, 0x4af2a1, 0.95);
-        bg.strokeRoundedRect(PANEL_W / 2 - 90, by - 18, 180, 36, 5);
+        bg.fillRect(PANEL_W / 2 - 90, by - 18, 180, 36);
+        bg.lineStyle(1.5, 0x52b788, 0.95);
+        bg.strokeRect(PANEL_W / 2 - 90, by - 18, 180, 36);
         const txt = this.scene.add.text(PANEL_W / 2, by, '계속하기', {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#4af2a1', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#7FD6A8', fontStyle: 'bold',
         }).setOrigin(0.5);
         const hit = this.scene.add.rectangle(PANEL_W / 2, by, 180, 36, 0xffffff, 0.001)
           .setInteractive({ useHandCursor: true });
@@ -402,19 +402,19 @@ export class CoolerPanel extends DraggablePanel {
     label: string, enabled: boolean, disabledReason: string, onClick: () => void,
   ): void {
     const bg = this.scene.add.graphics();
-    bg.fillStyle(enabled ? 0x14425e : 0x101a26, 0.95);
-    bg.fillRoundedRect(bx, by, bw, bh, 5);
-    bg.lineStyle(1.5, enabled ? 0x33b0e0 : 0x2a3846, 0.95);
-    bg.strokeRoundedRect(bx, by, bw, bh, 5);
+    bg.fillStyle(enabled ? 0x313641 : 0x171a1f, 0.95);
+    bg.fillRect(bx, by, bw, bh);
+    bg.lineStyle(1.5, enabled ? 0xc9973f : 0x303540, 0.95);
+    bg.strokeRect(bx, by, bw, bh);
     const txt = this.scene.add.text(bx + bw / 2, by + bh / 2, label, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold',
-      color: enabled ? '#aee8ff' : '#546a7c',
+      color: enabled ? '#F6D58A' : '#5C6474',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: enabled });
     if (enabled) {
       hit.on('pointerover', () => txt.setColor('#ffffff'));
-      hit.on('pointerout', () => txt.setColor('#aee8ff'));
+      hit.on('pointerout', () => txt.setColor('#F6D58A'));
       hit.on('pointerdown', onClick);
     } else {
       // 비활성 버튼 — 호버 시 사유 툴팁
@@ -481,10 +481,10 @@ export class CoolerPanel extends DraggablePanel {
     backdrop.on('pointerdown', () => this.closeCtxMenu());
     menu.add(backdrop);
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x0d2236, 0.98);
-    bg.fillRoundedRect(0, 0, mw, mh, 5);
-    bg.lineStyle(1.5, 0x2a5a8a, 1);
-    bg.strokeRoundedRect(0, 0, mw, mh, 5);
+    bg.fillStyle(0x1d2026, 0.98);
+    bg.fillRect(0, 0, mw, mh);
+    bg.lineStyle(1.5, 0x4d5667, 1);
+    bg.strokeRect(0, 0, mw, mh);
     menu.add(bg);
 
     const header = this.scene.add.text(mw / 2, 4 + headerH / 2, headerInfo, {
@@ -497,14 +497,14 @@ export class CoolerPanel extends DraggablePanel {
       const ry = headerH + 6 + r * rowH + rowH / 2;
       const txt = this.scene.add.text(12, ry, row.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px',
-        color: row.enabled ? '#d0e8f5' : '#546a7c',
+        color: row.enabled ? '#F0ECE1' : '#5C6474',
       }).setOrigin(0, 0.5);
       menu.add(txt);
       if (!row.enabled) return;
       const hit = this.scene.add.rectangle(mw / 2, ry, mw - 8, rowH - 2, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => txt.setColor('#ffffff'));
-      hit.on('pointerout', () => txt.setColor('#d0e8f5'));
+      hit.on('pointerout', () => txt.setColor('#F0ECE1'));
       hit.on('pointerdown', () => { this.closeCtxMenu(); row.onClick?.(); });
       menu.add(hit);
     });
@@ -622,10 +622,10 @@ export class CoolerPanel extends DraggablePanel {
     const n = this.selected.size;
     const mk = (bx: number, label: string, on: boolean, fill: number, stroke: number, color: string, onClick: () => void): void => {
       const bg = this.scene.add.graphics();
-      bg.fillStyle(on ? fill : 0x101a26, 0.95); bg.fillRoundedRect(bx, by, bw, bh, 5);
-      bg.lineStyle(1.5, on ? stroke : 0x2a3846, 0.95); bg.strokeRoundedRect(bx, by, bw, bh, 5);
+      bg.fillStyle(on ? fill : 0x171a1f, 0.95); bg.fillRect(bx, by, bw, bh);
+      bg.lineStyle(1.5, on ? stroke : 0x303540, 0.95); bg.strokeRect(bx, by, bw, bh);
       const txt = this.scene.add.text(bx + bw / 2, by + bh / 2, label, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: on ? color : '#546a7c',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: on ? color : '#5C6474',
       }).setOrigin(0.5);
       const hit = this.scene.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, 0xffffff, 0.001).setInteractive({ useHandCursor: on });
       if (on) {
@@ -636,7 +636,7 @@ export class CoolerPanel extends DraggablePanel {
       this.content.add([bg, txt, hit]);
     };
     mk(x0, n > 0 ? `놓아주기 (${n})` : '놓아주기', n > 0, 0x4a1a14, 0xff7a6a, '#ffb0a4', () => this.confirmReleaseSelected());
-    mk(x0 + bw + gap, '취소', true, 0x1f3045, 0x4a6a8a, '#9fd0e4', () => this.exitSelect());
+    mk(x0 + bw + gap, '취소', true, 0x2b3039, 0x5b6579, '#BABFC9', () => this.exitSelect());
   }
 
   /** 고른 고기 이름 목록 — 한 줄에 둘 · 최대 여섯 마리 + 「외 N마리」(정리 창과 같은 모양) */

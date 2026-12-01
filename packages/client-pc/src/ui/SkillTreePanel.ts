@@ -435,8 +435,8 @@ export class SkillTreePanel extends DraggablePanel {
       // 이름 — 슬롯 아래
       const name = this.scene.add.text(p.x + S / 2, p.y + S + LABEL_GAP, secret ? '???' : d.nameKo, {
         fontFamily: FONT, fontSize: '12px',
-        color: secret ? '#b49ae8' : dim ? '#7d8594' : r > 0 ? '#bff2d8' : UI_TEXT.body,
-        fontStyle: 'bold',
+        color: secret ? '#b49ae8' : dim ? '#8a93a3' : r > 0 ? '#bff2d8' : UI_TEXT.body,
+        // 336차 — 굵게를 뺐다(사용자 「스킬 아이콘 아래 글자가 너무 굵고 깨진다」). 픽셀 글꼴의 굵은 획(2px)은 좁은 이름 칸에서 뭉친다
       }).setOrigin(0.5, 0);
       clampTextWidth(name, LABEL_W);
       // 이름 뒤 바탕 — 열을 건너뛰는 연결선이 글자 위로 지나가지 않게 가린다

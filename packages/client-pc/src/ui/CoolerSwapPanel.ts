@@ -54,7 +54,7 @@ const H = 470;
 const CARD = 58;
 const GAP = 8;
 /** 고른 카드 테두리 */
-const SEL = 0x5cd0ff;
+const SEL = 0xe5a93b;
 /** 자리에 넣어 둔(확정 전) 새 고기 테두리 */
 const PLACED = 0xffd84a;
 
@@ -133,16 +133,16 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
     const bg = sc.add.graphics();
     bg.fillStyle(0x000000, 0.45);
     bg.fillRect(-GAME_WIDTH, -GAME_HEIGHT, GAME_WIDTH * 2, GAME_HEIGHT * 2);
-    bg.fillStyle(0x0a1628, 0.98);
-    bg.fillRoundedRect(-W / 2, -H / 2, W, H, 8);
-    bg.lineStyle(2, 0x2a5a8a, 1);
-    bg.strokeRoundedRect(-W / 2, -H / 2, W, H, 8);
+    bg.fillStyle(0x16181d, 0.98);
+    bg.fillRect(-W / 2, -H / 2, W, H);
+    bg.lineStyle(2, 0x4d5667, 1);
+    bg.strokeRect(-W / 2, -H / 2, W, H);
     this.add(bg);
     // 바깥 입력 흡수 — 아래 결정 패널·낚시 화면이 눌리지 않게
     this.add(sc.add.rectangle(0, 0, GAME_WIDTH * 2, GAME_HEIGHT * 2, 0x000000, 0.001).setInteractive());
 
     this.add(sc.add.text(0, -H / 2 + 22, '쿨러 정리', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '17px', color: '#aee8ff', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '17px', color: '#F6D58A', fontStyle: 'bold',
     }).setOrigin(0.5));
 
     // ── 방금 낚은 고기 ── (자리에 넣었거나 놓아준 고기는 빈 틀)
@@ -206,7 +206,7 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
     const cy = gy0 + 3 * CARD + 2 * GAP + 18;
     const cnt = sc.add.text(0, cy, `넣을 고기 ${need}마리 · 빈 자리 ${free}칸`, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', fontStyle: 'bold',
-      color: need > free ? '#ff7a6a' : '#4af2a1',
+      color: need > free ? '#ff7a6a' : '#7FD6A8',
     }).setOrigin(0.5);
     this.add(cnt);
     this.countRect = this.screenRect(-cnt.width / 2 - 6, cy - 12, cnt.width + 12, 24);
@@ -217,8 +217,8 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
     const nSel = this.sel.size;
     this.addButton(-bw - 10, by, bw, nSel > 0 ? `놓아주기 (${nSel})` : '놓아주기', nSel > 0,
       0x4a1a14, 0xff7a6a, '#ffb0a4', () => this.askRelease());
-    this.addButton(0, by, bw, '넣고 마치기', true, 0x0d4a2e, 0x4af2a1, '#4af2a1', () => this.finish());
-    this.addButton(bw + 10, by, bw, '돌아가기', true, 0x123a52, 0x5cd0ff, '#9fd0e4', () => this.cancel());
+    this.addButton(0, by, bw, '넣고 마치기', true, 0x0d4a2e, 0x52b788, '#7FD6A8', () => this.finish());
+    this.addButton(bw + 10, by, bw, '돌아가기', true, 0x2b3039, 0xe5a93b, '#BABFC9', () => this.cancel());
     this.releaseBtnRect = this.screenRect(-bw * 1.5 - 14, by - 21, bw + 8, 42);
     this.doneBtnRect = this.screenRect(-bw / 2 - 4, by - 21, bw + 8, 42);
     applyScreenFixed(this);
@@ -337,14 +337,14 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
 
   private label(x: number, y: number, s: string): Phaser.GameObjects.Text {
     return this.scene.add.text(x, y, s, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
   }
 
   /** 자리를 비운 틀(위 줄 — 넣었거나 놓아준 고기) */
   private addFrame(x: number, y: number): void {
     const g = this.scene.add.graphics();
-    g.lineStyle(1, 0x1f3d5a, 0.6); g.strokeRoundedRect(x, y, CARD, CARD, 4);
+    g.lineStyle(1, 0x343a45, 0.6); g.strokeRect(x, y, CARD, CARD);
     this.add(g);
   }
 
@@ -355,10 +355,10 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
     const paint = (hover: boolean): void => {
       g.clear();
       if (ready) {
-        g.fillStyle(hover ? 0x14402c : 0x0e2a20, 0.9); g.fillRoundedRect(x, y, CARD, CARD, 4);
-        g.lineStyle(hover ? 2 : 1.5, 0x4af2a1, hover ? 1 : 0.7); g.strokeRoundedRect(x, y, CARD, CARD, 4);
+        g.fillStyle(hover ? 0x14402c : 0x0e2a20, 0.9); g.fillRect(x, y, CARD, CARD);
+        g.lineStyle(hover ? 2 : 1.5, 0x52b788, hover ? 1 : 0.7); g.strokeRect(x, y, CARD, CARD);
       } else {
-        g.lineStyle(1, 0x1f3d5a, 0.9); g.strokeRoundedRect(x, y, CARD, CARD, 4);
+        g.lineStyle(1, 0x343a45, 0.9); g.strokeRect(x, y, CARD, CARD);
       }
     };
     paint(false);
@@ -379,10 +379,10 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
     const g = sc.add.graphics();
     const paint = (hover: boolean): void => {
       g.clear();
-      g.fillStyle(ring === SEL ? 0x123a56 : hover ? 0x162a40 : 0x0e1c2d, 0.96);
-      g.fillRoundedRect(x, y, CARD, CARD, 4);
-      g.lineStyle(ring !== null ? 2.5 : 1.2, ring ?? (hover ? 0x5cd0ff : 0x1f3d5a), 0.95);
-      g.strokeRoundedRect(x, y, CARD, CARD, 4);
+      g.fillStyle(ring === SEL ? 0x2d323b : hover ? 0x252931 : 0x191c22, 0.96);
+      g.fillRect(x, y, CARD, CARD);
+      g.lineStyle(ring !== null ? 2.5 : 1.2, ring ?? (hover ? 0xe5a93b : 0x343a45), 0.95);
+      g.strokeRect(x, y, CARD, CARD);
     };
     paint(false);
     this.add(g);
@@ -408,10 +408,10 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
   ): void {
     const sc = this.scene;
     const g = sc.add.graphics();
-    g.fillStyle(enabled ? fill : 0x18222e, 0.95); g.fillRoundedRect(cx - bw / 2, cy - 19, bw, 38, 5);
-    g.lineStyle(2, enabled ? stroke : 0x2a3846, 1); g.strokeRoundedRect(cx - bw / 2, cy - 19, bw, 38, 5);
+    g.fillStyle(enabled ? fill : 0x1e2128, 0.95); g.fillRect(cx - bw / 2, cy - 19, bw, 38);
+    g.lineStyle(2, enabled ? stroke : 0x303540, 1); g.strokeRect(cx - bw / 2, cy - 19, bw, 38);
     const txt = sc.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: enabled ? color : '#546a7c',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: enabled ? color : '#5C6474',
     }).setOrigin(0.5);
     if (txt.width > bw - 10) txt.setScale((bw - 10) / txt.width);
     const hit = sc.add.rectangle(cx, cy, bw, 38, 0xffffff, 0.001).setInteractive({ useHandCursor: enabled });

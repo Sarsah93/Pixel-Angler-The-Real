@@ -51,7 +51,7 @@ export class StoveDeployPanel extends DraggablePanel {
     const wares = InventoryStore.items.filter((i) => i.cookwareId && i.qty > 0);
 
     const head = (x: number, label: string): void => {
-      const t = sc.add.text(x, top, label, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9fd5ff', fontStyle: 'bold' });
+      const t = sc.add.text(x, top, label, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F6D58A', fontStyle: 'bold' });
       this.content.add(t);
     };
     head(14, '화구');
@@ -62,23 +62,23 @@ export class StoveDeployPanel extends DraggablePanel {
       let y = top + 22;
       if (allowNone) {
         const isSel = sel === null;
-        const bg = sc.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0x5cd0ff : 0x2a3a4a, 1);
-        const name = sc.add.text(x + 6, y + 3, '나중에 올린다', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#c8d8e8' });
+        const bg = sc.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
+        const name = sc.add.text(x + 6, y + 3, '나중에 올린다', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#DCD8CE' });
         bg.setInteractive({ useHandCursor: true }); bg.on('pointerdown', () => { onSel(null); this.render(); });
         this.content.add([bg, name]);
         y += ROW_H;
       }
       if (items.length === 0) {
-        const t = sc.add.text(x, y, emptyMsg, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8a97a8', wordWrap: { width: COL_W } });
+        const t = sc.add.text(x, y, emptyMsg, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8D95A5', wordWrap: { width: COL_W } });
         this.content.add(t);
         return;
       }
       for (const it of items.slice(0, 6)) {
         const isSel = sel?.id === it.id;
-        const bg = sc.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0x5cd0ff : 0x2a3a4a, 1);
-        const name = sc.add.text(x + 6, y + 3, it.name, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#e8f4fd' });
+        const bg = sc.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
+        const name = sc.add.text(x + 6, y + 3, it.name, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1' });
         clampTextWidth(name, COL_W - 66);
-        const right = sc.add.text(x + COL_W - 6, y + 3, `${sub(it)} x${it.qty}`, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8fbfd8' }).setOrigin(1, 0);
+        const right = sc.add.text(x + COL_W - 6, y + 3, `${sub(it)} x${it.qty}`, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#AAB0BD' }).setOrigin(1, 0);
         bg.setInteractive({ useHandCursor: true }); bg.on('pointerdown', () => { onSel(it); this.render(); });
         this.content.add([bg, name, right]);
         y += ROW_H;
@@ -96,14 +96,14 @@ export class StoveDeployPanel extends DraggablePanel {
     lines.push('캐니스터는 끼우는 순간 소모된다 — 화구를 회수해도 남은 연료는 돌아오지 않는다.');
     lines.push('약불은 보온(끓지도 졸지도 않음) · 중불은 끓이기 · 강불은 빨리 끓이되 방치하면 졸아붙어 탄다.');
     const info = sc.add.text(14, infoY, lines.join('\n'), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8fa8bf', wordWrap: { width: PANEL_W - 28 }, lineSpacing: 3,
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2', wordWrap: { width: PANEL_W - 28 }, lineSpacing: 3,
     });
     this.content.add(info);
 
     const canGo = !!this.selStove && !!this.selFuel;
     const by = PANEL_H - 30;
-    const btn = sc.add.rectangle(PANEL_W / 2, by, 220, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x4af2a1 : 0x3a4a5a, 1);
-    const bt = sc.add.text(PANEL_W / 2, by, '설치 위치 고르기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: canGo ? '#e8fff0' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+    const btn = sc.add.rectangle(PANEL_W / 2, by, 220, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x52b788 : 0x3a4a5a, 1);
+    const bt = sc.add.text(PANEL_W / 2, by, '설치 위치 고르기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: canGo ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     if (canGo) {
       btn.setInteractive({ useHandCursor: true });
       btn.on('pointerdown', () => { const s = this.selStove!, f = this.selFuel!, w = this.selWare; this.cbs.onClose(); this.cbs.onPick(s, f, w); });

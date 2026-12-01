@@ -73,17 +73,17 @@ const C_NAME = (LIST_W - 8) - 12 - 30 - C_TRACK - C_FACE - C_REGION - C_STATE - 
 
 const ROW_H = 40;
 
-const C_TEXT = '#e8f4fd';
-const C_DIM = '#8fa8bc';
+const C_TEXT = '#F0ECE1';
+const C_DIM = '#9BA2B0';
 
 /** 152차 — 난이도 색. 대화는 조용한 회색, 손이 많이 갈수록 주황으로 간다. */
 const DIFF_COLOR: Record<QuestDifficultyTier, string> = {
-  talk: '#6f8ba1', light: '#7fb27f', normal: '#cbb26a', hard: '#e0913f', severe: '#df6a4a',
+  talk: '#7A8396', light: '#7fb27f', normal: '#cbb26a', hard: '#e0913f', severe: '#df6a4a',
 };
 const C_GOLD = '#ffd98a';
 const C_OK = '#7fe0b0';
 const C_ACT = '#ffb26b';
-const C_LOCK = '#63737f';
+const C_LOCK = '#636C7F';
 
 const REGION_LABEL: Record<string, string> = {
   gangwon_sokcho: '속초', busan: '부산', ulsan: '울산', gyeongbuk_pohang: '포항',
@@ -290,14 +290,14 @@ export class JournalPanel extends DraggablePanel {
     const top = this.contentTop + 26;
     const h = PANEL_H - top - 10;
     if (this.tab === 'chain' || this.tab === 'days' || this.tab === 'notes') {
-      g.fillStyle(0x0a1b2d, 0.6); g.fillRoundedRect(LIST_X - 4, top, PANEL_W - LIST_X - 8, h, 6);
-      g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(LIST_X - 4, top, PANEL_W - LIST_X - 8, h, 6);
+      g.fillStyle(0x181a1f, 0.6); g.fillRect(LIST_X - 4, top, PANEL_W - LIST_X - 8, h);
+      g.lineStyle(1, 0x333843, 1); g.strokeRect(LIST_X - 4, top, PANEL_W - LIST_X - 8, h);
       return;
     }
-    g.fillStyle(0x0a1b2d, 0.6); g.fillRoundedRect(LIST_X - 4, top, LIST_W + 8, h, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(LIST_X - 4, top, LIST_W + 8, h, 6);
-    g.fillStyle(0x0c1e30, 0.55); g.fillRoundedRect(DET_X - 6, top, DET_W + 12, h, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(DET_X - 6, top, DET_W + 12, h, 6);
+    g.fillStyle(0x181a1f, 0.6); g.fillRect(LIST_X - 4, top, LIST_W + 8, h);
+    g.lineStyle(1, 0x333843, 1); g.strokeRect(LIST_X - 4, top, LIST_W + 8, h);
+    g.fillStyle(0x1a1d22, 0.55); g.fillRect(DET_X - 6, top, DET_W + 12, h);
+    g.lineStyle(1, 0x333843, 1); g.strokeRect(DET_X - 6, top, DET_W + 12, h);
   }
 
   /** 토글 2종 — 기본은 둘 다 꺼져 있다 */
@@ -310,8 +310,8 @@ export class JournalPanel extends DraggablePanel {
     this.hdrRects = {};
     const toggle = (key: string, x: number, on: boolean, label: string, hit: () => void): number => {
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x1f5a3a : 0x14243a, 1); g.fillRect(x, y - 7, 14, 14);
-      g.lineStyle(1, on ? 0x4af2a1 : 0x2c5878, 1); g.strokeRect(x, y - 7, 14, 14);
+      g.fillStyle(on ? 0x1f5a3a : 0x22252c, 1); g.fillRect(x, y - 7, 14, 14);
+      g.lineStyle(1, on ? 0xe5a93b : 0x474e5d, 1); g.strokeRect(x, y - 7, 14, 14);
       if (on) { g.lineStyle(2, 0xd8ffe8, 1); g.lineBetween(x + 3, y, x + 6, y + 4); g.lineBetween(x + 6, y + 4, x + 11, y - 4); }
       const t = this.scene.add.text(x + 20, y, label, {
         fontFamily: FONT, fontSize: '11px', color: on ? C_TEXT : C_DIM,
@@ -332,7 +332,7 @@ export class JournalPanel extends DraggablePanel {
         fontFamily: FONT, fontSize: '12px', color: on ? C_GOLD : C_DIM, fontStyle: on ? 'bold' : 'normal',
       }).setOrigin(0.5, 0.5);
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x1b3a52 : 0x0e1c2a, on ? 0.95 : 0.5); g.fillRect(tx, y - 11, 52, 22);
+      g.fillStyle(on ? 0x2f343e : 0x181b20, on ? 0.95 : 0.5); g.fillRect(tx, y - 11, 52, 22);
       if (on) { g.fillStyle(0xd8b25f, 1); g.fillRect(tx, y + 9, 52, 2); }
       this.hdrRects[key] = new Phaser.Geom.Rectangle(tx, y - 11, 52, 22);
       const h = this.scene.add.rectangle(tx + 26, y, 52, 22, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
@@ -360,8 +360,8 @@ export class JournalPanel extends DraggablePanel {
         const w = Math.max(58, t.width + 20);
         t.setX(x + w / 2);
         const g = this.scene.add.graphics();
-        g.fillStyle(on ? 0x1f5a3a : 0x14243a, 1); g.fillRoundedRect(x, y - 10, w, 20, 4);
-        g.lineStyle(1, on ? 0x4af2a1 : 0x2c5878, 1); g.strokeRoundedRect(x, y - 10, w, 20, 4);
+        g.fillStyle(on ? 0x1f5a3a : 0x22252c, 1); g.fillRect(x, y - 10, w, 20);
+        g.lineStyle(1, on ? 0xe5a93b : 0x474e5d, 1); g.strokeRect(x, y - 10, w, 20);
         this.hdrRects[key] = new Phaser.Geom.Rectangle(x, y - 10, w, 20);
         const h = this.scene.add.rectangle(x + w / 2, y, w, 20, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
         h.on('pointerdown', () => { this.storyView = key; this.rebuild(); restoreHandCursor(this.scene); });
@@ -401,7 +401,7 @@ export class JournalPanel extends DraggablePanel {
     const hy = top + 14;
     const head = (x: number, w: number, s: string, align: 0 | 0.5 | 1 = 0): void => {
       const t = this.scene.add.text(x + (align === 1 ? w : align === 0.5 ? w / 2 : 0), hy, s, {
-        fontFamily: FONT, fontSize: '11px', color: '#8aa7bd',
+        fontFamily: FONT, fontSize: '11px', color: '#99A0AE',
       }).setOrigin(align, 0.5);
       c.add(t);
     };
@@ -414,7 +414,7 @@ export class JournalPanel extends DraggablePanel {
     head(cx, C_PROG, '진행률', 0.5);
 
     const line = this.scene.add.graphics();
-    line.lineStyle(1, 0x1c3d5a, 1); line.lineBetween(LIST_X, hy + 10, LIST_X + LIST_W, hy + 10);
+    line.lineStyle(1, 0x333843, 1); line.lineBetween(LIST_X, hy + 10, LIST_X + LIST_W, hy + 10);
     c.add(line);
 
     if (this.rows.length === 0) {
@@ -442,10 +442,10 @@ export class JournalPanel extends DraggablePanel {
       const trackY = hy + 14, trackH = vis * ROW_H;
       const bx = LIST_X + LIST_W - 4;
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0d1c2c, 1); g.fillRect(bx, trackY, 5, trackH);
+      g.fillStyle(0x191b20, 1); g.fillRect(bx, trackY, 5, trackH);
       const th = Math.max(22, trackH * (vis / this.rows.length));
       const ty = trackY + (trackH - th) * (start / Math.max(1, this.rows.length - vis));
-      g.fillStyle(this.listDrag ? 0x5a93bf : 0x3d6f96, 1); g.fillRect(bx, ty, 5, th);
+      g.fillStyle(this.listDrag ? 0x5a93bf : 0x5b6578, 1); g.fillRect(bx, ty, 5, th);
       c.add(g);
       // 286차 — 사용자 「리스트가 늘어나면 상하 스크롤바로 내릴 수 있도록」: 휠뿐 아니라 막대를 누르거나 끌어도 내려간다.
       //  잡는 폭은 그림(5px)보다 넓게(14px) — 행 칸(LIST_W − 8)과 겹치지 않는 오른쪽 끝 띠
@@ -455,7 +455,7 @@ export class JournalPanel extends DraggablePanel {
       hit.on('pointerdown', (p: Phaser.Input.Pointer) => { this.listDrag = true; this.scrollListTo(p.y - this.y); });
       c.add(hit);
       const pos = this.scene.add.text(LIST_X + LIST_W - 12, PANEL_H - 16,
-        `${start + 1}–${end} / ${this.rows.length}`, { fontFamily: FONT, fontSize: '9px', color: '#6a8aa0' })
+        `${start + 1}–${end} / ${this.rows.length}`, { fontFamily: FONT, fontSize: '9px', color: '#768094' })
         .setOrigin(1, 1);
       c.add(pos);
     }
@@ -467,7 +467,7 @@ export class JournalPanel extends DraggablePanel {
     const sel = q.id === this.selId;
     const locked = st === 'locked' || st === 'declined';
     const g = this.scene.add.graphics();
-    g.fillStyle(sel ? 0x1b3a52 : 0x0e1c2a, sel ? 0.95 : 0.55);
+    g.fillStyle(sel ? 0x2f343e : 0x181b20, sel ? 0.95 : 0.55);
     g.fillRect(LIST_X, y - ROW_H / 2, LIST_W - 8, ROW_H - 3);
     if (sel) { g.fillStyle(0xd8b25f, 1); g.fillRect(LIST_X, y - ROW_H / 2, 3, ROW_H - 3); }
     c.add(g);
@@ -479,8 +479,8 @@ export class JournalPanel extends DraggablePanel {
     const box = this.scene.add.graphics();
     const bxp = cx + C_TRACK / 2 - 7, byp = y - 7;
     box.setAlpha(canPin ? 1 : 0.35);
-    box.fillStyle(pinned ? 0x2c6f52 : 0x0d1c2c, 1); box.fillRect(bxp, byp, 14, 14);
-    box.lineStyle(1, canPin ? 0x3d6f96 : 0x27384a, 1); box.strokeRect(bxp, byp, 14, 14);
+    box.fillStyle(pinned ? 0x2c6f52 : 0x191b20, 1); box.fillRect(bxp, byp, 14, 14);
+    box.lineStyle(1, canPin ? 0x5b6578 : 0x313640, 1); box.strokeRect(bxp, byp, 14, 14);
     if (pinned) {
       box.lineStyle(2, 0x7fe0b0, 1);
       box.lineBetween(bxp + 3, byp + 7, bxp + 6, byp + 11);
@@ -497,8 +497,8 @@ export class JournalPanel extends DraggablePanel {
       const key = ensureFacePortrait(this.scene, cfg, 2, q.giver || 'player');
       const fx = cx + C_FACE / 2;
       const plate = this.scene.add.graphics();
-      plate.fillStyle(0x0b1a28, 1); plate.fillRect(fx - 15, y - 15, 30, 30);
-      plate.lineStyle(1, sel ? 0x4d7ea6 : 0x24455f, 1); plate.strokeRect(fx - 15, y - 15, 30, 30);
+      plate.fillStyle(0x16181d, 1); plate.fillRect(fx - 15, y - 15, 30, 30);
+      plate.lineStyle(1, sel ? 0x4d7ea6 : 0x383e4b, 1); plate.strokeRect(fx - 15, y - 15, 30, 30);
       c.add(plate);
       const img = this.scene.add.image(fx, y, key).setOrigin(0.5).setDisplaySize(28, 28);
       c.add(img);
@@ -540,9 +540,9 @@ export class JournalPanel extends DraggablePanel {
       const bg = this.scene.add.graphics();
       // 행 배경 오른쪽 끝(LIST_X + LIST_W - 8) 안으로 가둔다 — 넘치면 패널 밖으로 삐져나온다
       const bx = cx + 6, bw = Math.max(20, Math.min(C_PROG - 12, LIST_X + LIST_W - 8 - 6 - bx));
-      bg.fillStyle(0x0d1c2c, 1); bg.fillRect(bx, y + 5, bw, 5);
-      bg.fillStyle(pct >= 100 ? 0x4af2a1 : 0xffb26b, 1); bg.fillRect(bx, y + 5, (bw * pct) / 100, 5);
-      bg.lineStyle(1, 0x24455f, 1); bg.strokeRect(bx, y + 5, bw, 5);
+      bg.fillStyle(0x191b20, 1); bg.fillRect(bx, y + 5, bw, 5);
+      bg.fillStyle(pct >= 100 ? 0x52b788 : 0xffb26b, 1); bg.fillRect(bx, y + 5, (bw * pct) / 100, 5);
+      bg.lineStyle(1, 0x383e4b, 1); bg.strokeRect(bx, y + 5, bw, 5);
       c.add(bg);
     }
 
@@ -727,7 +727,7 @@ export class JournalPanel extends DraggablePanel {
       const sel = tp.id === this.notesSel;
       const n = heardOf(tp.id).length;
       const g = this.scene.add.graphics();
-      g.fillStyle(sel ? 0x1b3a52 : 0x0e1c2a, sel ? 0.95 : 0.6); g.fillRect(L, y, listW, RH - 4);
+      g.fillStyle(sel ? 0x2f343e : 0x181b20, sel ? 0.95 : 0.6); g.fillRect(L, y, listW, RH - 4);
       if (sel) { g.fillStyle(0xd8b25f, 1); g.fillRect(L, y, 3, RH - 4); }
       const right = this.scene.add.text(L + listW - 8, y + (RH - 4) / 2, n ? `${INQUIRY_KIND_LABEL[tp.kind].ko} · 들은 이야기 ${n}` : INQUIRY_KIND_LABEL[tp.kind].ko, {
         fontFamily: FONT, fontSize: '10px', color: C_DIM,
@@ -757,7 +757,7 @@ export class JournalPanel extends DraggablePanel {
     c.add([head, kind, note]);
     let yy = note.y + note.height + 14;
     const sep = this.scene.add.graphics();
-    sep.lineStyle(1, 0x1c3d5a, 1); sep.lineBetween(detX, yy - 6, R, yy - 6);
+    sep.lineStyle(1, 0x333843, 1); sep.lineBetween(detX, yy - 6, R, yy - 6);
     c.add(sep);
     if (tp.id === '__gifts') {
       // 297차 — 사람마다 한 줄씩: 「정옥선 씨 — 막걸리를 아주 좋아함」
@@ -823,7 +823,7 @@ export class JournalPanel extends DraggablePanel {
     c.add([big, realT]);
     this.daysRects.head = new Phaser.Geom.Rectangle(L, top + 8, Math.max(big.width, realT.width) + 16, 72);
     const sep = this.scene.add.graphics();
-    sep.lineStyle(1, 0x1c3d5a, 1);
+    sep.lineStyle(1, 0x333843, 1);
     sep.lineBetween(L, top + 88, R, top + 88);
     sep.lineBetween(midX, top + 96, midX, PANEL_H - 18);
     c.add(sep);
@@ -831,7 +831,7 @@ export class JournalPanel extends DraggablePanel {
     // ── 왼쪽 「앞으로」 ──
     const colTop = top + 100;
     const head = (x: number, label: string): void => {
-      c.add(this.scene.add.text(x, colTop, label, { fontFamily: FONT, fontSize: '12px', color: '#8aa7bd', fontStyle: 'bold' }));
+      c.add(this.scene.add.text(x, colTop, label, { fontFamily: FONT, fontSize: '12px', color: '#99A0AE', fontStyle: 'bold' }));
     };
     head(L, '앞으로');
     type Ahead = { name: string; sub?: string; right: string; color: string; onClick?: () => void };
@@ -858,7 +858,7 @@ export class JournalPanel extends DraggablePanel {
       const hm = `${String(kd.getUTCHours()).padStart(2, '0')}:${String(kd.getUTCMinutes()).padStart(2, '0')}`;
       const day = kstYmd(new Date(due)) === kstYmd(new Date()) ? '오늘' : '내일';
       const lots = pend.reduce((n, b) => n + b.items.length, 0);
-      ahead.push({ name: `위판장에 맡긴 물건 ${lots}개`, sub: `다음 경매 ${day} ${hm}`, right: '목록 보기', color: '#bfe9ff', onClick: this.cfg.onOpenConsign });
+      ahead.push({ name: `위판장에 맡긴 물건 ${lots}개`, sub: `다음 경매 ${day} ${hm}`, right: '목록 보기', color: '#F0ECE1', onClick: this.cfg.onOpenConsign });
     }
     // 298차 — 지역 축제(열린 지역만 · 진행 중이 먼저 · 가까운 순 · 넷까지)
     const chNow = StoryStore.currentChapter();
@@ -879,7 +879,7 @@ export class JournalPanel extends DraggablePanel {
     }
     for (const a of ahead.slice(0, maxAhead)) {
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0e1c2a, 0.6); g.fillRect(L, y, colW, RH - 4);
+      g.fillStyle(0x181b20, 0.6); g.fillRect(L, y, colW, RH - 4);
       c.add(g);
       const rt = this.scene.add.text(L + colW - 8, y + (RH - 4) / 2, a.right, {
         fontFamily: FONT, fontSize: '12px', color: a.color, fontStyle: 'bold',
@@ -928,11 +928,11 @@ export class JournalPanel extends DraggablePanel {
     if (order.length > vis) {
       const trackY = colTop + 24, trackH = vis * RH - 4;
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0d1c2c, 1); g.fillRect(R - 4, trackY, 4, trackH);
+      g.fillStyle(0x191b20, 1); g.fillRect(R - 4, trackY, 4, trackH);
       const th = Math.max(20, trackH * (vis / order.length));
-      g.fillStyle(0x3d6f96, 1); g.fillRect(R - 4, trackY + (trackH - th) * (this.daysScroll / Math.max(1, order.length - vis)), 4, th);
+      g.fillStyle(0x5b6578, 1); g.fillRect(R - 4, trackY + (trackH - th) * (this.daysScroll / Math.max(1, order.length - vis)), 4, th);
       c.add(g);
-      c.add(this.scene.add.text(R, PANEL_H - 16, `${this.daysScroll + 1}–${end} / ${order.length}`, { fontFamily: FONT, fontSize: '9px', color: '#6a8aa0' }).setOrigin(1, 1));
+      c.add(this.scene.add.text(R, PANEL_H - 16, `${this.daysScroll + 1}–${end} / ${order.length}`, { fontFamily: FONT, fontSize: '9px', color: '#768094' }).setOrigin(1, 1));
     }
     enforceTextBounds(c, PANEL_W - 20, 'JournalPanel.days');
     applyScreenFixed(this);
@@ -943,7 +943,7 @@ export class JournalPanel extends DraggablePanel {
     const RH = JournalPanel.DAYS_ROW_H;
     const en = getLocale() === 'en';
     const g = this.scene.add.graphics();
-    g.fillStyle(0x0e1c2a, 0.6); g.fillRect(x, y, w, RH - 4);
+    g.fillStyle(0x181b20, 0.6); g.fillRect(x, y, w, RH - 4);
     c.add(g);
     const ymd = p.openedYmd;
     const d = new Date(Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))));
@@ -962,8 +962,8 @@ export class JournalPanel extends DraggablePanel {
     clampTextWidth(dt, w - rt.width - 28);
     clampTextWidth(st, w - rt.width - 28);
     const hit = this.scene.add.rectangle(x + w / 2, y + (RH - 4) / 2, w, RH - 4, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => { g.clear(); g.fillStyle(0x1b3a52, 0.9); g.fillRect(x, y, w, RH - 4); });
-    hit.on('pointerout', () => { g.clear(); g.fillStyle(0x0e1c2a, 0.6); g.fillRect(x, y, w, RH - 4); });
+    hit.on('pointerover', () => { g.clear(); g.fillStyle(0x2f343e, 0.9); g.fillRect(x, y, w, RH - 4); });
+    hit.on('pointerout', () => { g.clear(); g.fillStyle(0x181b20, 0.6); g.fillRect(x, y, w, RH - 4); });
     hit.on('pointerdown', () => { onClick(); restoreHandCursor(this.scene); });
     c.add([rt, dt, st, hit]);
   }
@@ -1026,12 +1026,12 @@ export class JournalPanel extends DraggablePanel {
 
     // 챕터 배너
     const g = this.scene.add.graphics();
-    g.fillStyle(0x12263a, 0.95); g.fillRect(bx, top + 8, bw, 56);
-    g.lineStyle(1, 0x3c6f95, 1); g.strokeRect(bx, top + 8, bw, 56);
+    g.fillStyle(0x21242b, 0.95); g.fillRect(bx, top + 8, bw, 56);
+    g.lineStyle(1, 0x5a6477, 1); g.strokeRect(bx, top + 8, bw, 56);
     g.fillStyle(0xd8b25f, 1); g.fillRect(bx, top + 8, 4, 56);
     c.add(g);
     const eyebrow = this.scene.add.text(bx + 16, top + 22, '제 ' + ch + ' 장', {
-      fontFamily: FONT, fontSize: '10px', color: '#6f8ba1',
+      fontFamily: FONT, fontSize: '10px', color: '#7A8396',
     }).setOrigin(0, 0.5);
     const title = this.scene.add.text(bx + 16, top + 42, def?.titleKo ?? '', {
       fontFamily: FONT, fontSize: '18px', color: C_TEXT, fontStyle: 'bold',
@@ -1054,7 +1054,7 @@ export class JournalPanel extends DraggablePanel {
     c.add(quote);
 
     let y = top + 76 + quote.height + 16;
-    const hd = this.scene.add.text(bx + 4, y, '목표', { fontFamily: FONT, fontSize: '12px', color: '#6f8ba1' });
+    const hd = this.scene.add.text(bx + 4, y, '목표', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(hd); y += hd.height + 8;
 
     // 283차 — 진행 레일(사용자 「삼각형과 점선을 합친 도형 … 좀 더 세련된 도형으로」 — 옛 붉은 점선 + ▼).
@@ -1069,8 +1069,8 @@ export class JournalPanel extends DraggablePanel {
       if (y + 26 > PANEL_H - this.contentTop - 12) break;
       // 체크박스
       const box = this.scene.add.graphics();
-      box.fillStyle(r.done ? 0x14352c : 0x0e1c2a, 1); box.fillRect(spineX + 14, y + 2, 13, 13);
-      box.lineStyle(1, r.done ? 0x4af2a1 : 0x3c6f95, 1); box.strokeRect(spineX + 14, y + 2, 13, 13);
+      box.fillStyle(r.done ? 0x14352c : 0x181b20, 1); box.fillRect(spineX + 14, y + 2, 13, 13);
+      box.lineStyle(1, r.done ? 0x52b788 : 0x5a6477, 1); box.strokeRect(spineX + 14, y + 2, 13, 13);
       if (r.done) {
         box.lineStyle(2, 0xd8ffe8, 1);
         box.lineBetween(spineX + 17, y + 8, spineX + 20, y + 12);
@@ -1085,7 +1085,7 @@ export class JournalPanel extends DraggablePanel {
       c.add(t);
       if (r.note) {
         const n = this.scene.add.text(spineX + 36, y + 24, r.note, {
-          fontFamily: FONT, fontSize: '10px', color: '#6a7f92',
+          fontFamily: FONT, fontSize: '10px', color: '#6F798D',
         }).setOrigin(0, 0);
         clampTextWidth(n, bw - 130);
         c.add(n);
@@ -1096,7 +1096,7 @@ export class JournalPanel extends DraggablePanel {
         }).setOrigin(1, 0.5);
         const bg = this.scene.add.graphics();
         const pw = 54, px = bx + bw - 8 - 44 - pw;
-        bg.fillStyle(0x0d1c2c, 1); bg.fillRect(px, y + 6, pw, 6);
+        bg.fillStyle(0x191b20, 1); bg.fillRect(px, y + 6, pw, 6);
         bg.fillStyle(0xffb26b, 1); bg.fillRect(px, y + 6, (pw * r.cur) / Math.max(1, r.target), 6);
         c.add([bg, p2]);
       }
@@ -1109,7 +1109,7 @@ export class JournalPanel extends DraggablePanel {
 
     const tail = this.scene.add.text(bx + 4, y + 10,
       '다음 할 일은 그 사람과 이야기해야 열립니다.', {
-        fontFamily: FONT, fontSize: '11px', color: '#6a7f92',
+        fontFamily: FONT, fontSize: '11px', color: '#6F798D',
       });
     c.add(tail);
 
@@ -1126,13 +1126,13 @@ export class JournalPanel extends DraggablePanel {
    */
   private drawProgressRail(c: Phaser.GameObjects.Container, x: number, nodes: { y: number; done: boolean; cur: boolean }[], right: number): void {
     if (!nodes.length) return;
-    const RAIL = 0x2f9a72, DONE = 0x4af2a1, NOW = 0xd8b25f, HOLE = 0x0e1c2a;
+    const RAIL = 0x2f9a72, DONE = 0x52b788, NOW = 0xd8b25f, HOLE = 0x181b20;
     const now0 = nodes.find((n) => n.cur);
     if (now0) {
       // 지금 할 일 줄 — 은은한 금빛 바탕(글 아래에 깔리게 컨테이너 맨 아래로)
       const band = this.scene.add.graphics();
-      band.fillStyle(NOW, 0.07); band.fillRoundedRect(x + 10, now0.y - 11, right - x - 10, 22, 4);
-      band.lineStyle(1, NOW, 0.22); band.strokeRoundedRect(x + 10, now0.y - 11, right - x - 10, 22, 4);
+      band.fillStyle(NOW, 0.07); band.fillRect(x + 10, now0.y - 11, right - x - 10, 22);
+      band.lineStyle(1, NOW, 0.22); band.strokeRect(x + 10, now0.y - 11, right - x - 10, 22);
       c.addAt(band, 0);
     }
     const g = this.scene.add.graphics();
@@ -1149,7 +1149,7 @@ export class JournalPanel extends DraggablePanel {
     for (const n of nodes) {
       if (n.cur) continue;
       g.fillStyle(HOLE, 1); g.fillCircle(x, n.y, 5);
-      g.fillStyle(n.done ? DONE : 0x3c6f95, 1); g.fillCircle(x, n.y, 3);
+      g.fillStyle(n.done ? DONE : 0x5a6477, 1); g.fillCircle(x, n.y, 3);
     }
     c.add(g);
     if (!now) return;
@@ -1185,8 +1185,8 @@ export class JournalPanel extends DraggablePanel {
 
     // 배너
     const g = this.scene.add.graphics();
-    g.fillStyle(0x12263a, 0.95); g.fillRect(bx, top + 8, bw, 44);
-    g.lineStyle(1, 0x3c6f95, 1); g.strokeRect(bx, top + 8, bw, 44);
+    g.fillStyle(0x21242b, 0.95); g.fillRect(bx, top + 8, bw, 44);
+    g.lineStyle(1, 0x5a6477, 1); g.strokeRect(bx, top + 8, bw, 44);
     g.fillStyle(0xd8b25f, 1); g.fillRect(bx, top + 8, 4, 44);
     const title = this.scene.add.text(bx + 16, top + 30, '동명 조행록', {
       fontFamily: FONT, fontSize: '17px', color: C_TEXT, fontStyle: 'bold',
@@ -1200,7 +1200,7 @@ export class JournalPanel extends DraggablePanel {
     // 지나온 장 — 지금 장까지만
     let y = top + 64;
     const cur = StoryStore.currentChapter();
-    const hd = this.scene.add.text(bx + 4, y, '지나온 장', { fontFamily: FONT, fontSize: '12px', color: '#6f8ba1' });
+    const hd = this.scene.add.text(bx + 4, y, '지나온 장', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(hd); y += hd.height + 6;
     const chs = STORY_CHAPTERS.filter((d) => d.chapter <= cur);
     // 데이터에 영문이 있으므로 조립 문장은 로케일별로 만든다(합성 문자열은 사전을 비껴간다 — 131차)
@@ -1214,7 +1214,7 @@ export class JournalPanel extends DraggablePanel {
     c.add(chT); y += chT.height + 14;
 
     // 조행록 장 — 손이 닿은 것만 (2열 카드)
-    const hd2 = this.scene.add.text(bx + 4, y, '채워 가는 장', { fontFamily: FONT, fontSize: '12px', color: '#6f8ba1' });
+    const hd2 = this.scene.add.text(bx + 4, y, '채워 가는 장', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(hd2); y += hd2.height + 8;
     const open = states.filter((st) => st.caught || st.arcDone);
     if (open.length === 0) {
@@ -1239,8 +1239,8 @@ export class JournalPanel extends DraggablePanel {
       if (cy + cardH > bottom) return;   // 넘치는 카드는 그리지 않는다(17장 · 2열이면 들어간다)
       const full = st.caught && st.arcDone;
       const cg = this.scene.add.graphics();
-      cg.fillStyle(full ? 0x14352c : 0x0e1c2a, 0.95); cg.fillRoundedRect(cx, cy, colW, cardH, 5);
-      cg.lineStyle(1, full ? 0x4af2a1 : 0x2c5878, 1); cg.strokeRoundedRect(cx, cy, colW, cardH, 5);
+      cg.fillStyle(full ? 0x14352c : 0x181b20, 0.95); cg.fillRect(cx, cy, colW, cardH);
+      cg.lineStyle(1, full ? 0x52b788 : 0x474e5d, 1); cg.strokeRect(cx, cy, colW, cardH);
       c.add(cg);
       const head = this.scene.add.text(cx + 10, cy + 8, en ? `Page ${def.page} · ${def.labelEn}` : `${def.page}장 · ${def.labelKo}`, {
         fontFamily: FONT, fontSize: '13px', color: full ? C_OK : C_TEXT, fontStyle: 'bold',
@@ -1258,8 +1258,8 @@ export class JournalPanel extends DraggablePanel {
       let kx = cx + 10;
       for (const [ok, label] of [[st.caught, '잡았다'], [st.arcDone, '이야기를 마쳤다']] as const) {
         const box = this.scene.add.graphics();
-        box.fillStyle(ok ? 0x1f5a3a : 0x14243a, 1); box.fillRect(kx, cy + 42, 10, 10);
-        box.lineStyle(1, ok ? 0x4af2a1 : 0x2c5878, 1); box.strokeRect(kx, cy + 42, 10, 10);
+        box.fillStyle(ok ? 0x1f5a3a : 0x22252c, 1); box.fillRect(kx, cy + 42, 10, 10);
+        box.lineStyle(1, ok ? 0x52b788 : 0x474e5d, 1); box.strokeRect(kx, cy + 42, 10, 10);
         if (ok) { box.lineStyle(2, 0xd8ffe8, 1); box.lineBetween(kx + 2, cy + 47, kx + 4, cy + 50); box.lineBetween(kx + 4, cy + 50, kx + 8, cy + 44); }
         const lt = this.scene.add.text(kx + 14, cy + 47, label, {
           fontFamily: FONT, fontSize: '10px', color: ok ? C_TEXT : C_DIM,
@@ -1327,7 +1327,7 @@ export class JournalPanel extends DraggablePanel {
       }).setOrigin(1, 0.5);
     c.add([title, meta]);
     const hr = this.scene.add.graphics();
-    hr.lineStyle(1, 0x1c3d5a, 1); hr.lineBetween(DET_X, top + 30, DET_X + DET_W, top + 30);
+    hr.lineStyle(1, 0x333843, 1); hr.lineBetween(DET_X, top + 30, DET_X + DET_W, top + 30);
     c.add(hr);
     // 165차 — 고정 조작은 목록 첫 칸(고정 체크)이 전담한다. 여기서는 상태만 알린다.
     const pinChip = st === 'active' && StoryStore.isPinned(q.id);
@@ -1360,8 +1360,8 @@ export class JournalPanel extends DraggablePanel {
     {
       // 177차 — 발주자가 없으면 주인공 얼굴. 초상 칸을 비워 두지 않는다.
       const g = this.scene.add.graphics();
-      g.fillStyle(0x12263a, 1); g.fillRect(DET_X + 4, py, faceW, faceW);
-      g.lineStyle(1, 0x3c6f95, 1); g.strokeRect(DET_X + 4, py, faceW, faceW);
+      g.fillStyle(0x21242b, 1); g.fillRect(DET_X + 4, py, faceW, faceW);
+      g.lineStyle(1, 0x5a6477, 1); g.strokeRect(DET_X + 4, py, faceW, faceW);
       c.add(g);
       const key = ensureFacePortrait(this.scene, q.giver ? characterOf(q.giver) : characterLook(), FACE, q.giver || 'player');   // 283차 — 빈 의뢰인 = 주인공
       c.add(this.scene.add.image(DET_X + 4, py, key).setOrigin(0, 0).setDisplaySize(faceW, faceW));   // 267차 — 그림 초상(192px)도 칸에 맞춘다
@@ -1380,7 +1380,7 @@ export class JournalPanel extends DraggablePanel {
 
     // ── 목표 ──
     let y = py + nh + 14;
-    const oh = this.scene.add.text(DET_X + 4, y, '목표', { fontFamily: FONT, fontSize: '12px', color: '#6f8ba1' });
+    const oh = this.scene.add.text(DET_X + 4, y, '목표', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(oh);
     // 152차 — 클리어 난이도. "무엇을 실제로 해야 하는가"를 목표 바로 위에서 알려 준다.
     const diff = questDifficulty(q);
@@ -1418,16 +1418,16 @@ export class JournalPanel extends DraggablePanel {
         ? StoryStore.actionStep(q.id, i)
         : (StoryStore.progress(q.id)?.obj[i] ?? 0));
       const g = this.scene.add.graphics();
-      g.fillStyle(done ? 0x14352c : 0x14243a, 0.92);
+      g.fillStyle(done ? 0x14352c : 0x22252c, 0.92);
       g.fillRect(DET_X + 4, y, DET_W - 8, 30);
-      g.lineStyle(1, done ? 0x2f7a5c : 0x24455f, 1);
+      g.lineStyle(1, done ? 0x2f7a5c : 0x383e4b, 1);
       g.strokeRect(DET_X + 4, y, DET_W - 8, 30);
       c.add(g);
       const label = narrativeOf(q.id)?.objectives?.[i] ?? o.labelKo;
       // 155차 — 진행 중인 첫 목표에는 **조작법 한 줄**을 붙인다(테스터: "얼음을 어떻게 운반해야 하는지 모르겠다")
       const showHow = !done && StoryStore.status(q) === 'active' && q.objectives.findIndex((_x, k) => !StoryStore.objectiveDone(q, k)) === i;
       const rowH = showHow ? 46 : 30;
-      if (showHow) { g.clear(); g.fillStyle(0x14243a, 0.92); g.fillRect(DET_X + 4, y, DET_W - 8, rowH); g.lineStyle(1, 0x3c6f95, 1); g.strokeRect(DET_X + 4, y, DET_W - 8, rowH); }
+      if (showHow) { g.clear(); g.fillStyle(0x22252c, 0.92); g.fillRect(DET_X + 4, y, DET_W - 8, rowH); g.lineStyle(1, 0x5a6477, 1); g.strokeRect(DET_X + 4, y, DET_W - 8, rowH); }
       const t = this.scene.add.text(DET_X + 16, y + 15, label, {
         fontFamily: FONT, fontSize: '12px', color: done ? C_OK : C_TEXT,
       }).setOrigin(0, 0.5);
@@ -1437,7 +1437,7 @@ export class JournalPanel extends DraggablePanel {
         // 235차 — 행동 목표는 지금 단계의 출처가 방법을 정한다(현장 지점 · 의뢰인 · 창)
         const howKo = actionStepGuide(q, i, JOURNAL_GUIDE_NAMES.npcName)?.howToKo ?? objectiveHowToKo(q, o, JOURNAL_GUIDE_NAMES);
         const how = this.scene.add.text(DET_X + 16, y + 30, `방법 · ${howKo}`, {
-          fontFamily: FONT, fontSize: '10px', color: '#9fc0d4',
+          fontFamily: FONT, fontSize: '10px', color: '#B1B7C2',
         }).setOrigin(0, 0);
         clampTextWidth(how, DET_W - 30);
         c.add(how);
@@ -1461,7 +1461,7 @@ export class JournalPanel extends DraggablePanel {
 
     // ── 보상 (완료 후에만 전부 드러난다 — 141차 규칙) ──
     y += 6;
-    const rh = this.scene.add.text(DET_X + 4, y, '보상', { fontFamily: FONT, fontSize: '12px', color: '#6f8ba1' });
+    const rh = this.scene.add.text(DET_X + 4, y, '보상', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(rh); y += rh.height + 6;
     this.drawRewards(c, q, st, y);
 
@@ -1477,8 +1477,8 @@ export class JournalPanel extends DraggablePanel {
     c: Phaser.GameObjects.Container, q: StoryQuestDef, x: number, y: number, w: number, h: number,
   ): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x08121c, 0.8); g.fillRect(x, y, w, h);
-    g.lineStyle(1, 0x24455f, 1); g.strokeRect(x, y, w, h);
+    g.fillStyle(0x0f1115, 0.8); g.fillRect(x, y, w, h);
+    g.lineStyle(1, 0x383e4b, 1); g.strokeRect(x, y, w, h);
     c.add(g);
 
     const n = narrativeOf(q.id);
@@ -1551,10 +1551,10 @@ export class JournalPanel extends DraggablePanel {
     if (!g || !r || this.narrMax <= 0) return;
     g.clear();
     const bx = r.x + r.width - 8;
-    g.fillStyle(0x0d1c2c, 1); g.fillRect(bx, r.y + 2, 5, r.height - 4);
+    g.fillStyle(0x191b20, 1); g.fillRect(bx, r.y + 2, 5, r.height - 4);
     const th = Math.max(20, (r.height - 4) * (r.height / (r.height + this.narrMax)));
     const ty = r.y + 2 + (r.height - 4 - th) * (this.narrScroll / this.narrMax);
-    g.fillStyle(0x3d6f96, 1); g.fillRect(bx, ty, 5, th);
+    g.fillStyle(0x5b6578, 1); g.fillRect(bx, ty, 5, th);
   }
 
   private applyNarrScroll(): void {
@@ -1602,8 +1602,8 @@ export class JournalPanel extends DraggablePanel {
       const x = DET_X + 4 + col * (CW + 4);
       const y = y0 + rowI * (CH + 6);
       const g = this.scene.add.graphics();
-      g.fillStyle(0x14243a, 0.92); g.fillRect(x, y, CW, CH);
-      g.lineStyle(1, 0x24455f, 1); g.strokeRect(x, y, CW, CH);
+      g.fillStyle(0x22252c, 0.92); g.fillRect(x, y, CW, CH);
+      g.lineStyle(1, 0x383e4b, 1); g.strokeRect(x, y, CW, CH);
       c.add(g);
       const secret = hide && card.label !== '경험치' && card.label !== '재화';
       // 286차 — 18px(16px 손그림을 비정수로 늘림) → 32px 그린 아이콘 · 물건은 그 물건 그림

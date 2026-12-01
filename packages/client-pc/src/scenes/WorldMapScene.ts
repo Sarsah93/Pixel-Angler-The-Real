@@ -140,7 +140,7 @@ export class WorldMapScene extends Phaser.Scene {
     this.tooltipContainer = undefined;
 
     // 배경 (어두운 해양 색조)
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x050b14).setOrigin(0, 0);
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x0b0c0e).setOrigin(0, 0);
 
     // ── 픽셀 지도 배경 이미지 ────────────────────────────
     this.placeMapImage();
@@ -163,15 +163,15 @@ export class WorldMapScene extends Phaser.Scene {
     {
       const bx = 16, by = 14, bw = 150, bh = 34;
       const g = this.add.graphics().setDepth(120);
-      g.fillStyle(0x0d2a40, 0.95); g.fillRoundedRect(bx, by, bw, bh, 6);
-      g.lineStyle(1.5, 0x33b0e0, 0.95); g.strokeRoundedRect(bx, by, bw, bh, 6);
+      g.fillStyle(0x21252c, 0.95); g.fillRoundedRect(bx, by, bw, bh, 6);
+      g.lineStyle(1.5, 0xc9973f, 0.95); g.strokeRoundedRect(bx, by, bw, bh, 6);
       const t = this.add.text(bx + bw / 2, by + bh / 2, '집으로 돌아가기', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#aee8ff', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F6D58A', fontStyle: 'bold',
       }).setOrigin(0.5).setDepth(121);
       const hit = this.add.rectangle(bx + bw / 2, by + bh / 2, bw, bh, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true }).setDepth(122);
       hit.on('pointerover', () => t.setColor('#ffffff'));
-      hit.on('pointerout', () => t.setColor('#aee8ff'));
+      hit.on('pointerout', () => t.setColor('#F6D58A'));
       hit.on('pointerdown', () => this.goHome());
       // 부품을 보관해 **전국 지도 뷰에서만** 표시한다 (119차 ③):
       // 지역/스팟 뷰의 '← 전국 지도'·'← 지역 지도' 버튼이 같은 좌상단 자리라, 그대로 두면
@@ -287,7 +287,7 @@ export class WorldMapScene extends Phaser.Scene {
       {
         fontFamily: 'monospace',
         fontSize: '11px',
-        color: '#88ddff',
+        color: '#F6D58A',
         backgroundColor: '#060f1eee',
         padding: { x: 6, y: 3 },
       });
@@ -395,7 +395,7 @@ export class WorldMapScene extends Phaser.Scene {
         // 원래 노드 색으로 복원
         const node = WORLD_NODE_DATABASE.find((n: FishingSpotNode) => n.id === nodeId);
         const primaryType = node?.availableTypes[0];
-        const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x4af2a1;
+        const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x52b788;
         dot.setFillStyle(baseColor);
         ring.setAlpha(1);
       });
@@ -440,11 +440,11 @@ export class WorldMapScene extends Phaser.Scene {
       if (!node) return;
       const { x, y } = this.nodeToPinXY(node);
       const primaryType = node.availableTypes[0];
-      const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x4af2a1;
+      const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x52b788;
 
       dot.setPosition(x, y).setFillStyle(baseColor);
       ring.setPosition(x, y);
-      label.setPosition(x, y + 14).setText(node.shortName).setFontSize(9).setColor('#c8e8ff');
+      label.setPosition(x, y + 14).setText(node.shortName).setFontSize(9).setColor('#F0ECE1');
 
       // 편집 모드 종료 후 원래 클릭 핸들러 복원
       dot.setInteractive(new Phaser.Geom.Circle(0, 0, 14), Phaser.Geom.Circle.Contains);
@@ -578,7 +578,7 @@ export class WorldMapScene extends Phaser.Scene {
     const title = this.add.text(20, 56, '출조지 선택', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '20px',
-      color: '#4af2a1',
+      color: '#F6D58A',
       fontStyle: 'bold',
     });
     // 188차 — 조작 안내 줄('지역을 클릭하거나 … [ESC] 메인 메뉴')은 지웠다. 첫 방문 가이드가 짚는다.
@@ -626,8 +626,8 @@ export class WorldMapScene extends Phaser.Scene {
     const unlocked = this.regionOpen(region.id);
     const btn = this.add.container(0, 0);
 
-    const baseFill = unlocked ? 0x0e1c2d : 0x0c0f14;
-    const baseStroke = unlocked ? 0x1f3d5a : 0x2a2f38;
+    const baseFill = unlocked ? 0x191c22 : 0x0e0f12;
+    const baseStroke = unlocked ? 0x343a45 : 0x2a2f38;
 
     const bg = this.add.graphics();
     bg.fillStyle(baseFill, 0.9);
@@ -638,7 +638,7 @@ export class WorldMapScene extends Phaser.Scene {
     const nameText = this.add.text(40, itemY + 8, region.nameKo, {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '15px',
-      color: unlocked ? '#d0e8f5' : '#5a6472',
+      color: unlocked ? '#F0ECE1' : '#5a6472',
       fontStyle: 'bold',
     });
     const subText = this.add.text(40, itemY + 26,
@@ -648,7 +648,7 @@ export class WorldMapScene extends Phaser.Scene {
       {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '9px',
-        color: unlocked ? '#607b8e' : '#4a525e',
+        color: unlocked ? '#697285' : '#4a525e',
       });
 
     btn.add([bg, nameText, subText]);
@@ -663,11 +663,11 @@ export class WorldMapScene extends Phaser.Scene {
 
     hit.on('pointerover', () => {
       bg.clear();
-      bg.fillStyle(unlocked ? 0x162a40 : 0x14181f, 0.95);
+      bg.fillStyle(unlocked ? 0x252931 : 0x14181f, 0.95);
       bg.fillRoundedRect(16, itemY, 340, 44, 4);
-      bg.lineStyle(1.5, unlocked ? 0x2a5a8a : 0x3a414c, 1);
+      bg.lineStyle(1.5, unlocked ? 0x4d5667 : 0x3a414c, 1);
       bg.strokeRoundedRect(16, itemY, 340, 44, 4);
-      nameText.setColor(unlocked ? '#4af2a1' : '#7a8494');
+      nameText.setColor(unlocked ? '#7FD6A8' : '#7a8494');
       // 지도 마커 하이라이트
       if (unlocked && node) this.highlightPin(node.id, true);
     });
@@ -677,7 +677,7 @@ export class WorldMapScene extends Phaser.Scene {
       bg.fillRoundedRect(16, itemY, 340, 44, 4);
       bg.lineStyle(1.5, baseStroke, 0.8);
       bg.strokeRoundedRect(16, itemY, 340, 44, 4);
-      nameText.setColor(unlocked ? '#d0e8f5' : '#5a6472');
+      nameText.setColor(unlocked ? '#F0ECE1' : '#5a6472');
       // 하이라이트 해제
       if (unlocked && node) this.highlightPin(node.id, false);
       this.hideTooltip();
@@ -725,7 +725,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     // 259차 — 지점 이름도 바탕 상자 없이 흰 테 글자(R14). 잠긴 곳은 글자만 회색
     const label = this.add.text(x, y + 14, unlocked ? node.shortName : `${node.shortName} (잠금)`,
-      worldLabelStyle(9, unlocked ? {} : { ink: '#4a5563' })).setOrigin(0.5, 0);
+      worldLabelStyle(9, unlocked ? {} : { ink: '#4C5361' })).setOrigin(0.5, 0);
 
     // 핀 인터랙션
     dot.setInteractive(new Phaser.Geom.Circle(0, 0, 14), Phaser.Geom.Circle.Contains);
@@ -765,16 +765,16 @@ export class WorldMapScene extends Phaser.Scene {
     if (!marker) return;
     const node = WORLD_NODE_DATABASE.find((n: FishingSpotNode) => n.id === nodeId);
     const primaryType = node?.availableTypes[0];
-    const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x4af2a1;
+    const baseColor = LEGEND_ITEMS.find((l) => l.type === primaryType)?.color ?? 0x52b788;
 
     if (on) {
       marker.dot.setFillStyle(0xffffff);
       marker.dot.setRadius(9);
-      marker.label.setColor('#4af2a1');
+      marker.label.setColor('#7FD6A8');
     } else {
       marker.dot.setFillStyle(baseColor);
       marker.dot.setRadius(6);
-      marker.label.setColor('#c8e8ff');
+      marker.label.setColor('#F0ECE1');
     }
   }
 
@@ -839,7 +839,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     // ── 지도 프레임 (테두리) ─────────────────────────────
     const frame = this.add.graphics();
-    frame.lineStyle(2, 0x1f3d5a, 0.9);
+    frame.lineStyle(2, 0x343a45, 0.9);
     frame.strokeRect(cx - mapSize / 2 - 2, cy - mapSize / 2 - 2, mapSize + 4, mapSize + 4);
     this.spotContainer.add(frame);
 
@@ -863,16 +863,16 @@ export class WorldMapScene extends Phaser.Scene {
     } else {
       // 지도 미준비 지역 (예: 태안) — 플레이스홀더
       const ph = this.add.graphics();
-      ph.fillStyle(0x0a1826, 0.95);
+      ph.fillStyle(0x15171b, 0.95);
       ph.fillRect(cx - mapSize / 2, cy - mapSize / 2, mapSize, mapSize);
-      ph.lineStyle(1, 0x24435f, 0.8);
+      ph.lineStyle(1, 0x383e4b, 0.8);
       for (let gx = -mapSize / 2; gx <= mapSize / 2; gx += 40) {
         ph.lineBetween(cx + gx, cy - mapSize / 2, cx + gx, cy + mapSize / 2);
         ph.lineBetween(cx - mapSize / 2, cy + gx, cx + mapSize / 2, cy + gx);
       }
       const phText = this.add.text(cx, cy, `${region.nameKo}\n지도 준비중`, {
         fontFamily: '"Noto Sans KR", sans-serif',
-        fontSize: '16px', color: '#5f7d92', align: 'center', lineSpacing: 8,
+        fontSize: '16px', color: '#6A7487', align: 'center', lineSpacing: 8,
       }).setOrigin(0.5);
       this.spotContainer.add([ph, phText]);
     }
@@ -881,30 +881,30 @@ export class WorldMapScene extends Phaser.Scene {
     // 뒤로가기 버튼
     const backBtn = this.add.container(0, 0);
     const backBg = this.add.graphics();
-    backBg.fillStyle(0x1f3045, 0.9);
+    backBg.fillStyle(0x2b3039, 0.9);
     backBg.fillRoundedRect(16, 14, 130, 30, 4);
-    backBg.lineStyle(1, 0x2a5a8a, 0.8);
+    backBg.lineStyle(1, 0x4d5667, 0.8);
     backBg.strokeRoundedRect(16, 14, 130, 30, 4);
     const backText = this.add.text(81, 29, '← 전국 지도', {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '11px', color: '#8faabf', fontStyle: 'bold',
+      fontSize: '11px', color: '#9CA3B2', fontStyle: 'bold',
     }).setOrigin(0.5);
     backBtn.add([backBg, backText]);
     const backHit = this.add.rectangle(81, 29, 130, 30, 0xffffff, 0).setInteractive({ useHandCursor: true });
     backHit.on('pointerdown', () => this.switchToRegionView());
-    backHit.on('pointerover', () => backText.setColor('#4af2a1'));
-    backHit.on('pointerout', () => backText.setColor('#8faabf'));
+    backHit.on('pointerover', () => backText.setColor('#F6D58A'));
+    backHit.on('pointerout', () => backText.setColor('#9CA3B2'));
     backBtn.add(backHit);
     this.spotContainer.add(backBtn);
 
     // 지역 타이틀
     const title = this.add.text(20, 62, region.nameKo, {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '22px', color: '#4af2a1', fontStyle: 'bold',
+      fontSize: '22px', color: '#F6D58A', fontStyle: 'bold',
     });
     const desc = this.add.text(20, 96, region.description, {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '11px', color: '#8faabf', lineSpacing: 5,
+      fontSize: '11px', color: '#9CA3B2', lineSpacing: 5,
       wordWrap: { width: 320 },
     });
     this.spotContainer.add([title, desc]);
@@ -918,7 +918,7 @@ export class WorldMapScene extends Phaser.Scene {
         ? ''
         : '이 지역의 세부 낚시 포인트는\n준비중입니다 (타일맵 에셋 제작 예정).', {
         fontFamily: '"Noto Sans KR", sans-serif',
-        fontSize: '11px', color: hasFieldMap ? '#7fe6b0' : '#607b8e', lineSpacing: 6,
+        fontSize: '11px', color: hasFieldMap ? '#7fe6b0' : '#697285', lineSpacing: 6,
       });
     this.spotContainer.add(note);
 
@@ -927,33 +927,33 @@ export class WorldMapScene extends Phaser.Scene {
       const ay = 236 + idx * 60;
       const aBtn = this.add.container(0, 0);
       const aBg = this.add.graphics();
-      aBg.fillStyle(0x0e3a52, 0.92);
+      aBg.fillStyle(0x292e37, 0.92);
       aBg.fillRoundedRect(16, ay, 330, 50, 5);
-      aBg.lineStyle(1.5, 0x33b0e0, 0.9);
+      aBg.lineStyle(1.5, 0xc9973f, 0.9);
       aBg.strokeRoundedRect(16, ay, 330, 50, 5);
       const aName = this.add.text(30, ay + 8, area.name, {
         fontFamily: '"Noto Sans KR", sans-serif',
-        fontSize: '15px', color: '#9fe4ff', fontStyle: 'bold',
+        fontSize: '15px', color: '#F6D58A', fontStyle: 'bold',
       });
       const aDesc = this.add.text(30, ay + 30, area.desc, {
         fontFamily: '"Noto Sans KR", sans-serif',
-        fontSize: '9px', color: '#7fb8d4',
+        fontSize: '9px', color: '#F6D58A',
       });
       aBtn.add([aBg, aName, aDesc]);
       const aHit = this.add.rectangle(181, ay + 25, 330, 50, 0xffffff, 0).setInteractive({ useHandCursor: true });
       aHit.on('pointerover', () => {
         aBg.clear();
-        aBg.fillStyle(0x155a7c, 0.95);
+        aBg.fillStyle(0x3e4553, 0.95);
         aBg.fillRoundedRect(16, ay, 330, 50, 5);
-        aBg.lineStyle(2, 0x5cd0ff, 1);
+        aBg.lineStyle(2, 0xe5a93b, 1);
         aBg.strokeRoundedRect(16, ay, 330, 50, 5);
         this.highlightAreaPin(area.id, true);
       });
       aHit.on('pointerout', () => {
         aBg.clear();
-        aBg.fillStyle(0x0e3a52, 0.92);
+        aBg.fillStyle(0x292e37, 0.92);
         aBg.fillRoundedRect(16, ay, 330, 50, 5);
-        aBg.lineStyle(1.5, 0x33b0e0, 0.9);
+        aBg.lineStyle(1.5, 0xc9973f, 0.9);
         aBg.strokeRoundedRect(16, ay, 330, 50, 5);
         this.highlightAreaPin(area.id, false);
       });
@@ -1001,7 +1001,7 @@ export class WorldMapScene extends Phaser.Scene {
         fontSize: '13px', color: '#ffffff', fontStyle: 'bold',
       }).setOrigin(0.5);
       const w = lblText.width + 16;
-      lblBg.fillStyle(0x0a1628, 0.92);
+      lblBg.fillStyle(0x16181d, 0.92);
       lblBg.fillRoundedRect(-w / 2, -12, w, 24, 4);
       lblBg.lineStyle(1.5, color, 0.9);
       lblBg.strokeRoundedRect(-w / 2, -12, w, 24, 4);
@@ -1058,7 +1058,7 @@ export class WorldMapScene extends Phaser.Scene {
     // 먼저 텍스트를 만들어 **실측 높이**로 카드 높이를 산출한다 (119차 ③).
     const DETAIL_GAP = 6;
     const detailTexts = detailLines.map((line) => this.add.text(0, 0, `· ${line}`, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#c4dcea',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#DCD8CE',
       wordWrap: { width: cardW - 56 },
     }));
     const detailH = detailTexts.length > 0
@@ -1068,19 +1068,19 @@ export class WorldMapScene extends Phaser.Scene {
     const cardH = headerH + detailH + footerH;
     const cardX = W / 2 - cardW / 2, cardY = H / 2 - cardH / 2;
     const card = this.add.graphics();
-    card.fillStyle(0x081422, 0.98);
+    card.fillStyle(0x121418, 0.98);
     card.fillRoundedRect(cardX, cardY, cardW, cardH, 8);
-    card.lineStyle(2, canEnter ? 0x33b0e0 : 0x8a6a2a, 1);
+    card.lineStyle(2, canEnter ? 0xc9973f : 0x8a6a2a, 1);
     card.strokeRoundedRect(cardX, cardY, cardW, cardH, 8);
     c.add(card);
 
     // 이름 + 한 줄 설명
     const q1 = this.add.text(W / 2, cardY + 30, area.name, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '22px',
-      color: canEnter ? '#4af2a1' : '#ffcc44', fontStyle: 'bold',
+      color: canEnter ? '#7FD6A8' : '#ffcc44', fontStyle: 'bold',
     }).setOrigin(0.5);
     const q1b = this.add.text(W / 2, cardY + 56, area.desc, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#BABFC9',
     }).setOrigin(0.5);
     c.add([q1, q1b]);
 
@@ -1099,7 +1099,7 @@ export class WorldMapScene extends Phaser.Scene {
     // 특성 상세 (리서치 기반 낚시터 설명)
     if (detailTexts.length > 0) {
       const sep = this.add.graphics();
-      sep.lineStyle(1, 0x2a5a8a, 0.6);
+      sep.lineStyle(1, 0x4d5667, 0.6);
       sep.lineBetween(cardX + 24, cardY + headerH - 2, cardX + cardW - 24, cardY + headerH - 2);
       c.add(sep);
       let dy = cardY + headerH + 10;
@@ -1113,22 +1113,22 @@ export class WorldMapScene extends Phaser.Scene {
     const q2 = this.add.text(W / 2, cardY + headerH + detailH + 14,
       canEnter ? '해당 구역으로 출조하시겠습니까?' : '필드 지도 준비중 — 타일맵 제작 후 출조할 수 있습니다.', {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px',
-        color: canEnter ? '#d0e8f5' : '#c8a060',
+        color: canEnter ? '#F0ECE1' : '#c8a060',
       }).setOrigin(0.5);
     c.add(q2);
 
     // [아니오] 버튼
     const noBtn = this.add.container(W / 2 - 90, cardY + cardH - 40);
     const noBg = this.add.graphics();
-    noBg.fillStyle(0x1f3045, 0.95); noBg.fillRoundedRect(-72, -20, 144, 40, 5);
-    noBg.lineStyle(1.5, 0x4a6a8a, 0.9); noBg.strokeRoundedRect(-72, -20, 144, 40, 5);
+    noBg.fillStyle(0x2b3039, 0.95); noBg.fillRoundedRect(-72, -20, 144, 40, 5);
+    noBg.lineStyle(1.5, 0x5b6579, 0.9); noBg.strokeRoundedRect(-72, -20, 144, 40, 5);
     const noText = this.add.text(0, 0, '아니오', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#8faabf', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#9CA3B2', fontStyle: 'bold',
     }).setOrigin(0.5);
     noBtn.add([noBg, noText]);
     noBtn.setInteractive(new Phaser.Geom.Rectangle(-72, -20, 144, 40), Phaser.Geom.Rectangle.Contains);
-    noBtn.on('pointerover', () => noText.setColor('#d0e8f5'));
-    noBtn.on('pointerout', () => noText.setColor('#8faabf'));
+    noBtn.on('pointerover', () => noText.setColor('#F0ECE1'));
+    noBtn.on('pointerout', () => noText.setColor('#9CA3B2'));
     noBtn.on('pointerdown', () => this.closeAreaConfirm());
     c.add(noBtn);
 
@@ -1137,25 +1137,25 @@ export class WorldMapScene extends Phaser.Scene {
     const yesBg = this.add.graphics();
     if (canEnter) {
       yesBg.fillStyle(0x0d4a2e, 0.97); yesBg.fillRoundedRect(-72, -20, 144, 40, 5);
-      yesBg.lineStyle(2, 0x4af2a1, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
+      yesBg.lineStyle(2, 0x52b788, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
     } else {
-      yesBg.fillStyle(0x1c2836, 0.95); yesBg.fillRoundedRect(-72, -20, 144, 40, 5);
+      yesBg.fillStyle(0x23272f, 0.95); yesBg.fillRoundedRect(-72, -20, 144, 40, 5);
       yesBg.lineStyle(1.5, 0x3a4a58, 0.9); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
     }
     const yesText = this.add.text(0, 0, canEnter ? '예, 출조하기 ▶' : '준비중', {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px',
-      color: canEnter ? '#4af2a1' : '#5d6f7e', fontStyle: 'bold',
+      color: canEnter ? '#7FD6A8' : '#60697B', fontStyle: 'bold',
     }).setOrigin(0.5);
     yesBtn.add([yesBg, yesText]);
     if (canEnter) {
       yesBtn.setInteractive(new Phaser.Geom.Rectangle(-72, -20, 144, 40), Phaser.Geom.Rectangle.Contains);
       yesBtn.on('pointerover', () => {
         yesBg.clear(); yesBg.fillStyle(0x1a6a3e, 0.97); yesBg.fillRoundedRect(-72, -20, 144, 40, 5);
-        yesBg.lineStyle(2, 0x4af2a1, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
+        yesBg.lineStyle(2, 0x52b788, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
       });
       yesBtn.on('pointerout', () => {
         yesBg.clear(); yesBg.fillStyle(0x0d4a2e, 0.97); yesBg.fillRoundedRect(-72, -20, 144, 40, 5);
-        yesBg.lineStyle(2, 0x4af2a1, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
+        yesBg.lineStyle(2, 0x52b788, 1); yesBg.strokeRoundedRect(-72, -20, 144, 40, 5);
       });
       yesBtn.on('pointerdown', () => this.enterFieldArea(region, area));
     }
@@ -1249,7 +1249,7 @@ export class WorldMapScene extends Phaser.Scene {
     g.fillRect(4, -2, 4, 2);                                   // 고리 윗변
     g.fillRect(2, 2, 2, 2); g.fillRect(8, 2, 2, 2);
     g.fillRect(0, 4, 12, 9);                                   // 몸통
-    g.fillStyle(0x0d1620, 1);
+    g.fillStyle(0x13151a, 1);
     g.fillRect(5, 7, 2, 3);                                    // 열쇠구멍
     return g;
   }
@@ -1268,15 +1268,15 @@ export class WorldMapScene extends Phaser.Scene {
 
     // 198차 — 제목이 판 윗변에 걸쳐 있었다(겹침 감사) → 판을 제목 띠(14px)만큼 위로 늘린다
     const bgG = this.add.graphics();
-    bgG.fillStyle(0x06111e, 0.88);
+    bgG.fillStyle(0x0f1115, 0.88);
     bgG.fillRoundedRect(lx - 10, LEGEND_TOP_Y, 132, LEGEND_ITEMS.length * 22 + 38, 4);
-    bgG.lineStyle(1, 0x1f3d5a, 0.7);
+    bgG.lineStyle(1, 0x343a45, 0.7);
     bgG.strokeRoundedRect(lx - 10, LEGEND_TOP_Y, 132, LEGEND_ITEMS.length * 22 + 38, 4);
     tagUiRect(bgG, 'worldmap.legend', lx - 10, LEGEND_TOP_Y, 132, LEGEND_ITEMS.length * 22 + 38);   // 199차 — 겹침 감사
 
     const legendTitle = this.add.text(lx + 50, ly - 4, '낚시 유형', {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '9px', color: '#4af2a1', fontStyle: 'bold',
+      fontSize: '9px', color: '#F6D58A', fontStyle: 'bold',
     }).setOrigin(0.5, 1);
 
     this.regionContainer.add([bgG, legendTitle]);
@@ -1286,7 +1286,7 @@ export class WorldMapScene extends Phaser.Scene {
       drawMark(dot, shapeCuesOn() ? item.shape : 'circle', lx + 6, ly + i * 22 + 6, 5, cv(item.color));
       const label = this.add.text(lx + 18, ly + i * 22 - 1, item.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
-        fontSize: '10px', color: '#a0b8c8',
+        fontSize: '10px', color: '#ABB1BD',
       });
       this.regionContainer.add([dot, label]);
     });
@@ -1301,17 +1301,17 @@ export class WorldMapScene extends Phaser.Scene {
     const bg = this.add.graphics();
     const titleTxt = this.add.text(12, 10, '', {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '13px', color: '#4af2a1', fontStyle: 'bold',
+      fontSize: '13px', color: '#F6D58A', fontStyle: 'bold',
     });
     const bodyTxt = this.add.text(12, 30, '', {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '10px', color: '#ccddee', lineSpacing: 4,
+      fontSize: '10px', color: '#F0ECE1', lineSpacing: 4,
       wordWrap: { width: 200 },
     });
     // 본문(bodyTxt)이 3~4줄로 늘어나면 고정 y=76은 겹친다 — showXxxTooltip에서 흐름 배치한다
     const typeLine = this.add.text(12, 76, '', {
       fontFamily: '"Noto Sans KR", sans-serif',
-      fontSize: '10px', color: '#8faabf',
+      fontSize: '10px', color: '#9CA3B2',
     });
     this.tooltipContainer.add([bg, titleTxt, bodyTxt, typeLine]);
   }
@@ -1328,9 +1328,9 @@ export class WorldMapScene extends Phaser.Scene {
 
     const bg = this.tooltipContainer.getAt(0) as Phaser.GameObjects.Graphics;
     bg.clear();
-    bg.fillStyle(0x050f1e, 0.96);
+    bg.fillStyle(0x0f1114, 0.96);
     bg.fillRoundedRect(0, 0, 230, 100, 4);
-    bg.lineStyle(1.5, 0x4af2a1, 0.9);
+    bg.lineStyle(1.5, 0x52b788, 0.9);
     bg.strokeRoundedRect(0, 0, 230, 100, 4);
 
     (this.tooltipContainer.getAt(1) as Phaser.GameObjects.Text).setText(node.name);
@@ -1360,7 +1360,7 @@ export class WorldMapScene extends Phaser.Scene {
     this._devToolBtnText = this.add.text(bx + bw / 2, by + bh / 2, 'Dev Tool (P)', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '11px',
-      color: '#a0b8c8',
+      color: '#ABB1BD',
       fontStyle: 'bold'
     }).setOrigin(0.5).setDepth(251);
 
@@ -1405,9 +1405,9 @@ export class WorldMapScene extends Phaser.Scene {
       this._devToolBtnText.setText('Dev Tool ON');
     } else {
       // 비활성화 상태 (일반 버튼)
-      const bgColor = hover ? 0x162a40 : 0x0f253d;
-      const strokeColor = hover ? 0x4af2a1 : 0x2a5a8a;
-      const textColor = hover ? '#4af2a1' : '#a0b8c8';
+      const bgColor = hover ? 0x252931 : 0x21242b;
+      const strokeColor = hover ? 0xe5a93b : 0x4d5667;
+      const textColor = hover ? '#E5A93B' : '#ABB1BD';
 
       this._devToolBtnBg.fillStyle(bgColor, 0.9);
       this._devToolBtnBg.fillRoundedRect(bx, by, bw, bh, 4);

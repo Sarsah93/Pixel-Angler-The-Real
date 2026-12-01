@@ -33,14 +33,14 @@ function bodyLines(regionId: string): { text: string; color: string }[] {
   const cap = fr.capWon.toLocaleString();
   const toxin = toxinBanLabel(regionId, new Date());
   return [
-    { text: '이 바다는 어촌계가 가꾸는 마을어장입니다. 어업인이 아닌 분은 전복 · 해삼 · 성게 · 홍합 · 문어를 잡을 수 없습니다.', color: '#e8f4fd' },
+    { text: '이 바다는 어촌계가 가꾸는 마을어장입니다. 어업인이 아닌 분은 전복 · 해삼 · 성게 · 홍합 · 문어를 잡을 수 없습니다.', color: '#F0ECE1' },
     { text: `어기면 잡은 것을 빼앗기고 벌금을 뭅니다 — 적게는 ${base}원, 가진 것이 많으면 ${cap}원까지입니다. 벌금을 내지 못하면 더는 이 바다에 설 수 없습니다.`, color: '#ffb0a4' },
-    { text: '민꽃게(돌게) · 보말 · 거북손 · 갯지렁이 · 갯강구는 허가 없이 잡아도 됩니다. 알을 품은 암컷 게는 놓아주십시오.', color: '#cfe3f2' },
+    { text: '민꽃게(돌게) · 보말 · 거북손 · 갯지렁이 · 갯강구는 허가 없이 잡아도 됩니다. 알을 품은 암컷 게는 놓아주십시오.', color: '#F0ECE1' },
     {
       text: toxin
         ? `패류독소 채취 금지 발령 중(${toxin}) — 홍합 · 바지락 · 굴을 먹지 마십시오. 익혀도 독은 남습니다.`
         : '봄(3~6월)에는 패류독소 채취 금지가 내릴 수 있습니다 — 그때 캔 홍합 · 바지락 · 굴은 익혀도 독이 남습니다. 라디오 방송을 들으십시오.',
-      color: toxin ? '#e2a6ff' : '#cfe3f2',
+      color: toxin ? '#e2a6ff' : '#F0ECE1',
     },
   ];
 }
@@ -95,7 +95,7 @@ export class SignboardPanel extends DraggablePanel {
       y += t.height + 10;
     }
     const sig = scene.add.text(W - PAD, y, '어촌계장 · 강원특별자치도', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
     }).setOrigin(1, 0);
     this.add(sig);
     y += sig.height + 14;
@@ -104,14 +104,14 @@ export class SignboardPanel extends DraggablePanel {
     if (cfg.onHelp) {
       const bw = 170, bh = 32, bx = (W - bw) / 2;
       const bg = scene.add.graphics();
-      bg.fillStyle(0x1f3045, 0.95); bg.fillRoundedRect(bx, y, bw, bh, 4);
-      bg.lineStyle(1.5, 0x4a6a8a, 0.95); bg.strokeRoundedRect(bx, y, bw, bh, 4);
+      bg.fillStyle(0x2b3039, 0.95); bg.fillRect(bx, y, bw, bh);
+      bg.lineStyle(1.5, 0x5b6579, 0.95); bg.strokeRect(bx, y, bw, bh);
       const lbl = scene.add.text(bx + bw / 2, y + bh / 2, '도움말에서 더 보기', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#8faabf', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#9CA3B2', fontStyle: 'bold',
       }).setOrigin(0.5);
       const hit = scene.add.rectangle(bx + bw / 2, y + bh / 2, bw, bh, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerover', () => lbl.setColor('#ffffff'));
-      hit.on('pointerout', () => lbl.setColor('#8faabf'));
+      hit.on('pointerout', () => lbl.setColor('#9CA3B2'));
       hit.on('pointerdown', () => cfg.onHelp?.());
       this.add([bg, lbl, hit]);
       this.helpRect = new Phaser.Geom.Rectangle(bx, y, bw, bh);

@@ -51,13 +51,13 @@ export class GeneralMeetingPanel extends DraggablePanel {
     const t = this.contentTop;
     const agenda = scene.add.text(16, t + 4,
       '안건 — 예비계원의 정계원 승격 건', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4ff', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1', fontStyle: 'bold',
       });
     this.add(agenda);
 
     const sub = scene.add.text(16, t + 24,
       '계장이 서류 네 장을 확인하고 이름을 읽는다. 찬성하시는 분은 손을 들어 주십시오.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
         wordWrap: { width: PANEL_W - 32 },
       });
     this.add(sub);
@@ -71,7 +71,7 @@ export class GeneralMeetingPanel extends DraggablePanel {
     this.add(this.tallyText);
 
     this.lineText = scene.add.text(PANEL_W / 2, PANEL_H - 96, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#BABFC9',
       wordWrap: { width: PANEL_W - 48 }, align: 'center',
     }).setOrigin(0.5);
     this.add(this.lineText);
@@ -105,11 +105,11 @@ export class GeneralMeetingPanel extends DraggablePanel {
       const cx = x0 + (i % cols) * cell;
       const cy = y0 + Math.floor(i / cols) * 34;
       const raised = i < this.shown;
-      g.fillStyle(raised ? 0x4af2a1 : 0x1f3d5a, raised ? 0.95 : 0.7);
+      g.fillStyle(raised ? 0x52b788 : 0x343a45, raised ? 0.95 : 0.7);
       g.fillCircle(cx, cy, 8);
       if (raised) {
         // 든 손 — 머리 위로 뻗은 짧은 막대
-        g.fillStyle(0x4af2a1, 0.95);
+        g.fillStyle(0x52b788, 0.95);
         g.fillRect(cx - 1.5, cy - 18, 3, 9);
       }
     }
@@ -123,7 +123,7 @@ export class GeneralMeetingPanel extends DraggablePanel {
 
     const pct = Math.round(this.vote.ratio * 100);
     this.tallyText.setText(`찬성 ${this.vote.yes} / ${this.vote.total}  (${pct}%)`);
-    this.tallyText.setColor('#4af2a1');
+    this.tallyText.setColor('#7FD6A8');
     this.lineText.setText(
       `가결되었습니다. ${this.vote.repGain > 0
         ? `과반을 크게 넘겼습니다 — 항구 신뢰 +${this.vote.repGain}`
@@ -139,16 +139,16 @@ export class GeneralMeetingPanel extends DraggablePanel {
   private addButton(cx: number, cy: number, label: string, onClick: () => void): void {
     const bg = this.scene.add.graphics();
     bg.fillStyle(0x0d4a2e, 0.95);
-    bg.fillRoundedRect(cx - 100, cy - 18, 200, 36, 5);
-    bg.lineStyle(2, 0x4af2a1, 0.95);
-    bg.strokeRoundedRect(cx - 100, cy - 18, 200, 36, 5);
+    bg.fillRect(cx - 100, cy - 18, 200, 36);
+    bg.lineStyle(2, 0x52b788, 0.95);
+    bg.strokeRect(cx - 100, cy - 18, 200, 36);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 200, 36, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor('#4af2a1'));
+    hit.on('pointerout', () => txt.setColor('#7FD6A8'));
     hit.on('pointerdown', onClick);
     this.add([bg, txt, hit]);
   }

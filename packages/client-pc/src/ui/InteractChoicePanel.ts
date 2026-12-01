@@ -85,7 +85,7 @@ export class InteractChoicePanel extends DraggablePanel {
     this.renderRows();
     if (opts.length > MAX_ROWS) {
       const more = scene.add.text(PAD, panelHeightFor(opts.length) - 16, `그 밖에 ${opts.length - MAX_ROWS}가지`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#868FA0',
       });
       this.add(more);
     }
@@ -112,10 +112,10 @@ export class InteractChoicePanel extends DraggablePanel {
       const ry = HDR + PAD + i * ROW_H;
       const sel = i === this.cursor;
       const g = this.scene.add.graphics();
-      g.fillStyle(sel ? 0x17324c : 0x0e1c2d, sel ? 0.95 : 0.82);
-      g.fillRoundedRect(PAD, ry, PANEL_W - PAD * 2, ROW_H - 4, 4);
+      g.fillStyle(sel ? 0x2b2f38 : 0x191c22, sel ? 0.95 : 0.82);
+      g.fillRect(PAD, ry, PANEL_W - PAD * 2, ROW_H - 4);
       if (sel) {
-        g.fillStyle(0x4af2a1, 1);
+        g.fillStyle(0xe5a93b, 1);
         g.fillRect(PAD, ry, 3, ROW_H - 4);   // 선택 강조 = 색 + 좌측 바 (메인 메뉴 관례)
       }
       this.rowsC.add(g);
@@ -128,13 +128,13 @@ export class InteractChoicePanel extends DraggablePanel {
       const hasNote = !!o.note;
       const label = this.scene.add.text(tx, ry + (hasNote ? 4 : 9), o.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px',
-        color: sel ? '#ffffff' : '#d0e8f5', fontStyle: 'bold',
+        color: sel ? '#ffffff' : '#F0ECE1', fontStyle: 'bold',
       });
       clampTextWidth(label, PANEL_W - PAD * 2 - (tx - PAD) - (o.sub ? 20 : 8));
       this.rowsC.add(label);
       if (hasNote) {
         const note = this.scene.add.text(tx, ry + 19, o.note!, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: sel ? '#9fe8ff' : '#7a98ac',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: sel ? '#F6D58A' : '#868FA0',
         });
         clampTextWidth(note, PANEL_W - PAD * 2 - (tx - PAD) - (o.sub ? 20 : 8));
         this.rowsC.add(note);
@@ -142,7 +142,7 @@ export class InteractChoicePanel extends DraggablePanel {
       if (o.sub) {
         // 우측으로 펼쳐진다는 표시 (확립된 조작 글리프)
         const arrow = this.scene.add.text(PANEL_W - PAD - 6, ry + (ROW_H - 4) / 2, '▶', {
-          fontFamily: 'sans-serif', fontSize: '10px', color: sel ? '#ffd257' : '#6e8ba0',
+          fontFamily: 'sans-serif', fontSize: '10px', color: sel ? '#ffd257' : '#798295',
         }).setOrigin(1, 0.5);
         this.rowsC.add(arrow);
       }

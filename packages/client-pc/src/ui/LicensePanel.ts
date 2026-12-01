@@ -79,10 +79,10 @@ export class LicensePanel extends DraggablePanel {
     StoryStore.emitActionOrigin('license-open');   // 235차 — 시험 접수 · 안전 점검표 · 관광업 서류(행동 목표 첫 단계)
     const g = scene.add.graphics();
     const top = this.contentTop;
-    g.fillStyle(0x0a1b2d, 0.6); g.fillRoundedRect(8, top - 4, LIST_W + 4, PANEL_H - top - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(8, top - 4, LIST_W + 4, PANEL_H - top - 8, 6);
-    g.fillStyle(0x0c1e30, 0.55); g.fillRoundedRect(DETAIL_X - 6, top - 4, DETAIL_W + 12, PANEL_H - top - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(DETAIL_X - 6, top - 4, DETAIL_W + 12, PANEL_H - top - 8, 6);
+    g.fillStyle(0x181a1f, 0.6); g.fillRect(8, top - 4, LIST_W + 4, PANEL_H - top - 8);
+    g.lineStyle(1, 0x333843, 1); g.strokeRect(8, top - 4, LIST_W + 4, PANEL_H - top - 8);
+    g.fillStyle(0x1a1d22, 0.55); g.fillRect(DETAIL_X - 6, top - 4, DETAIL_W + 12, PANEL_H - top - 8);
+    g.lineStyle(1, 0x333843, 1); g.strokeRect(DETAIL_X - 6, top - 4, DETAIL_W + 12, PANEL_H - top - 8);
     this.add(g);
     this.barG = scene.add.graphics();
     this.add(this.barG);
@@ -200,33 +200,33 @@ export class LicensePanel extends DraggablePanel {
     rows.slice(this.scroll, this.scroll + vis).forEach((row, i) => {
       const y = y0 + i * ROW_H;
       if (row.kind === 'head') {
-        const t = this.scene.add.text(16, y + 7, row.label, { fontFamily: FONT, fontSize: '11px', color: '#9fd5ff', fontStyle: 'bold' });
+        const t = this.scene.add.text(16, y + 7, row.label, { fontFamily: FONT, fontSize: '11px', color: '#F6D58A', fontStyle: 'bold' });
         c.add(t);
         return;
       }
       if (row.kind === 'fee') {
         const f = row.item;
         const selF = this.selectedFee === f.key;
-        const bgF = this.scene.add.rectangle(14, y + 1, rowW, ROW_H - 3, selF ? 0x1f4a6a : f.overdue ? 0x3a1a1a : 0x122236, 0.95).setOrigin(0, 0);
-        bgF.setStrokeStyle(1, selF ? 0x5cd0ff : f.overdue ? 0xc05050 : 0x2a3a4a, 1);
+        const bgF = this.scene.add.rectangle(14, y + 1, rowW, ROW_H - 3, selF ? 0x3b414e : f.overdue ? 0x3a1a1a : 0x1f2229, 0.95).setOrigin(0, 0);
+        bgF.setStrokeStyle(1, selF ? 0xe5a93b : f.overdue ? 0xc05050 : 0x323742, 1);
         bgF.setInteractive({ useHandCursor: true });
         bgF.on('pointerdown', () => { this.tourPicks++; this.selectedFee = f.key; this.selected = null; this.renderList(); this.renderDetail(); restoreHandCursor(this.scene); });
-        const nm = this.scene.add.text(24, y + 6, f.nameKo, { fontFamily: FONT, fontSize: '11px', color: f.overdue ? '#ff9a9a' : '#e8f4fd' });
+        const nm = this.scene.add.text(24, y + 6, f.nameKo, { fontFamily: FONT, fontSize: '11px', color: f.overdue ? '#ff9a9a' : '#F0ECE1' });
         clampTextWidth(nm, rowW - 100);
         const due = this.scene.add.text(14 + rowW - 8, y + 6,
           f.overdue ? `${f.overdueDays}일 연체` : `D-${f.daysLeft}`,
-          { fontFamily: 'monospace', fontSize: '10px', color: f.overdue ? '#ff8a8a' : f.daysLeft <= 14 ? '#ffd93b' : '#8aa8bd' }).setOrigin(1, 0);
+          { fontFamily: 'monospace', fontSize: '10px', color: f.overdue ? '#ff8a8a' : f.daysLeft <= 14 ? '#ffd93b' : '#99A0AE' }).setOrigin(1, 0);
         c.add([bgF, nm, due]);
         return;
       }
       const held = GameState.hasLicense(row.def.type);
       const sel = this.selected === row.def.type;
-      const bg = this.scene.add.rectangle(14, y + 1, rowW, ROW_H - 3, sel ? 0x1f4a6a : held ? 0x0f3326 : 0x122236, 0.95).setOrigin(0, 0);
-      bg.setStrokeStyle(1, sel ? 0x5cd0ff : held ? cv(0x2f8a5a) : 0x2a3a4a, 1);
+      const bg = this.scene.add.rectangle(14, y + 1, rowW, ROW_H - 3, sel ? 0x3b414e : held ? 0x0f3326 : 0x1f2229, 0.95).setOrigin(0, 0);
+      bg.setStrokeStyle(1, sel ? 0xe5a93b : held ? cv(0x2f8a5a) : 0x323742, 1);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => { this.tourPicks++; this.selected = row.def.type; this.selectedFee = null; this.renderList(); this.renderDetail(); restoreHandCursor(this.scene); });
       // 188차 — ✓ 글리프 제거(§8-8). 보유는 초록 글자색·행 배경이 이미 알린다
-      const name = this.scene.add.text(24, y + 6, row.def.nameKo, { fontFamily: FONT, fontSize: '11px', color: held ? cvCss('#aaffcc') : '#e8f4fd' });
+      const name = this.scene.add.text(24, y + 6, row.def.nameKo, { fontFamily: FONT, fontSize: '11px', color: held ? cvCss('#aaffcc') : '#F0ECE1' });
       clampTextWidth(name, rowW - 90);
       const rowTerms = this.storyTerms(row.def);
       const costLabel = held ? '보유' : rowTerms.done && rowTerms.cost === 0 ? '면제' : `₩${rowTerms.cost.toLocaleString()}`;
@@ -237,11 +237,11 @@ export class LicensePanel extends DraggablePanel {
     this.barG.clear();
     if (max > 0) {
       const trackX = LIST_W - 2, trackY = y0, trackH = vis * ROW_H;
-      this.barG.fillStyle(0x000000, 0.28); this.barG.fillRoundedRect(trackX, trackY, 5, trackH, 2);
+      this.barG.fillStyle(0x000000, 0.28); this.barG.fillRect(trackX, trackY, 5, trackH);
       const thumbH = Math.max(20, trackH * (vis / rows.length));
       const thumbY = trackY + (trackH - thumbH) * (this.scroll / max);
-      this.barG.fillStyle(0x7fb8d8, 0.6); this.barG.fillRoundedRect(trackX, thumbY, 5, thumbH, 2);
-      const pos = this.scene.add.text(LIST_W - 8, PANEL_H - 12, `${this.scroll + 1}–${Math.min(rows.length, this.scroll + vis)} / ${rows.length}`, { fontFamily: FONT, fontSize: '9px', color: '#6a8aa0' }).setOrigin(1, 1);
+      this.barG.fillStyle(0x8a93a3, 0.6); this.barG.fillRect(trackX, thumbY, 5, thumbH);
+      const pos = this.scene.add.text(LIST_W - 8, PANEL_H - 12, `${this.scroll + 1}–${Math.min(rows.length, this.scroll + vis)} / ${rows.length}`, { fontFamily: FONT, fontSize: '9px', color: '#768094' }).setOrigin(1, 1);
       c.add(pos);
     }
     applyScreenFixed(this);
@@ -263,16 +263,16 @@ export class LicensePanel extends DraggablePanel {
     const held = GameState.hasLicense(lic.type);
     let y = 4;
     const name = this.scene.add.text(0, y, lic.nameKo, { fontFamily: FONT, fontSize: '15px', color: '#ffeeaa', fontStyle: 'bold', wordWrap: { width: DETAIL_W - 70 } });
-    const chip = this.scene.add.text(DETAIL_W - 4, y + 2, held ? '보유' : '미보유', { fontFamily: FONT, fontSize: '10px', color: '#0b1620', fontStyle: 'bold', backgroundColor: held ? '#7fe0b0' : '#8a97a8', padding: { x: 5, y: 1 } }).setOrigin(1, 0);
+    const chip = this.scene.add.text(DETAIL_W - 4, y + 2, held ? '보유' : '미보유', { fontFamily: FONT, fontSize: '10px', color: '#0b1620', fontStyle: 'bold', backgroundColor: held ? '#7fe0b0' : '#8D95A5', padding: { x: 5, y: 1 } }).setOrigin(1, 0);
     y += name.height + 6;
-    const cat = this.scene.add.text(0, y, LICENSE_CATEGORY_LABEL[lic.category], { fontFamily: FONT, fontSize: '10px', color: '#7fb8d8' });
+    const cat = this.scene.add.text(0, y, LICENSE_CATEGORY_LABEL[lic.category], { fontFamily: FONT, fontSize: '10px', color: '#F6D58A' });
     y += cat.height + 6;
-    const desc = this.scene.add.text(0, y, lic.description, { fontFamily: FONT, fontSize: '11px', color: '#ccddee', wordWrap: { width: DETAIL_W }, lineSpacing: 3 });
+    const desc = this.scene.add.text(0, y, lic.description, { fontFamily: FONT, fontSize: '11px', color: '#F0ECE1', wordWrap: { width: DETAIL_W }, lineSpacing: 3 });
     y += desc.height + 10;
     c.add([name, chip, cat, desc]);
 
     // 요건
-    const reqTitle = this.scene.add.text(0, y, '해금 요구사항', { fontFamily: FONT, fontSize: '12px', color: '#88aacc', fontStyle: 'bold' });
+    const reqTitle = this.scene.add.text(0, y, '해금 요구사항', { fontFamily: FONT, fontSize: '12px', color: '#A0A7B4', fontStyle: 'bold' });
     y += reqTitle.height + 4; c.add(reqTitle);
     const ctx = this.reqContext();
     const terms = this.storyTerms(lic);
@@ -307,7 +307,7 @@ export class LicensePanel extends DraggablePanel {
       y += 4;
       const head = this.scene.add.text(0, y, terms.done ? '추천을 받았습니다' : '추천을 받을 수 있습니다', { fontFamily: FONT, fontSize: '11px', color: terms.done ? '#7fe0b0' : '#ffd93b', fontStyle: 'bold' });
       y += head.height + 3; c.add(head);
-      const note = this.scene.add.text(0, y, terms.noteKo, { fontFamily: FONT, fontSize: '11px', color: '#ccddee', wordWrap: { width: DETAIL_W }, lineSpacing: 2 });
+      const note = this.scene.add.text(0, y, terms.noteKo, { fontFamily: FONT, fontSize: '11px', color: '#F0ECE1', wordWrap: { width: DETAIL_W }, lineSpacing: 2 });
       y += note.height + 6; c.add(note);
     }
 
@@ -315,7 +315,7 @@ export class LicensePanel extends DraggablePanel {
     if (lic.unlocksFeatures.length) {
       y += 6;
       // 187차 — 구: 내부 id(`trap_deployment`)가 그대로 보였다(R1). 사람이 읽는 말로 바꾼다.
-      const ft = this.scene.add.text(0, y, `해금: ${lic.unlocksFeatures.map((f) => FEATURE_KO[f] ?? f).join(' · ')}`, { fontFamily: FONT, fontSize: '10px', color: '#6a8aa0', wordWrap: { width: DETAIL_W } });
+      const ft = this.scene.add.text(0, y, `해금: ${lic.unlocksFeatures.map((f) => FEATURE_KO[f] ?? f).join(' · ')}`, { fontFamily: FONT, fontSize: '10px', color: '#768094', wordWrap: { width: DETAIL_W } });
       y += ft.height + 4; c.add(ft);
     }
     if (lic.plannedNote) {
@@ -342,9 +342,9 @@ export class LicensePanel extends DraggablePanel {
           ren.overdue
             ? `갱신이 ${ren.overdueDays}일 밀렸습니다 — 위판을 받지 않습니다`
             : `다음 갱신까지 ${ren.daysLeft}일 · ${ren.intervalDays}일마다`,
-          { fontFamily: FONT, fontSize: '11px', color: ren.overdue ? '#ff9a9a' : '#aaccdd', wordWrap: { width: DETAIL_W } }).setOrigin(0.5, 0);
-        const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x4af2a1 : 0x3a4a5a, 1);
-        const bt = this.scene.add.text(DETAIL_W / 2, by + 16, `갱신하기 (₩${ren.costKrw.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+          { fontFamily: FONT, fontSize: '11px', color: ren.overdue ? '#ff9a9a' : '#DCD8CE', wordWrap: { width: DETAIL_W } }).setOrigin(0.5, 0);
+        const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x52b788 : 0x3a4a5a, 1);
+        const bt = this.scene.add.text(DETAIL_W / 2, by + 16, `갱신하기 (₩${ren.costKrw.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
         const why = this.scene.add.text(DETAIL_W / 2, by - 7, ok ? '' : !payable ? '아직 갱신일이 아닙니다' : '재화가 부족합니다', { fontFamily: FONT, fontSize: '10px', color: '#c88a5a' }).setOrigin(0.5, 1);
         // 187차 — 안내 줄(by−22 위쪽 기준)과 사유 줄(by−7 아래쪽 기준)이 같은 띠에 겹쳐 그려졌다(실측 12px 겹침).
         //   안내 줄을 사유 줄 **위**로 흐름 배치한다(두 줄로 감겨도 버튼·사유를 침범하지 않게 아래쪽 기준).
@@ -363,8 +363,8 @@ export class LicensePanel extends DraggablePanel {
       const preOk = lic.prerequisites.every((p) => GameState.hasLicense(p));
       const coinsOk = GameState.player.inventory.coins >= terms.cost;
       const ok = met && preOk && coinsOk;
-      const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x4af2a1 : 0x3a4a5a, 1);
-      const bt = this.scene.add.text(DETAIL_W / 2, by + 16, terms.cost === 0 ? '면허 발급 (수수료 면제)' : `면허 발급 (₩${terms.cost.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+      const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x52b788 : 0x3a4a5a, 1);
+      const bt = this.scene.add.text(DETAIL_W / 2, by + 16, terms.cost === 0 ? '면허 발급 (수수료 면제)' : `면허 발급 (₩${terms.cost.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
       const why = this.scene.add.text(DETAIL_W / 2, by - 7, ok ? '' : !preOk ? '선행 면허가 필요합니다' : !met ? '조건 미충족' : '코인 부족', { fontFamily: FONT, fontSize: '10px', color: '#c88a5a' }).setOrigin(0.5, 1);
       if (ok) {
         btn.setInteractive({ useHandCursor: true });
@@ -412,11 +412,11 @@ export class LicensePanel extends DraggablePanel {
         : `상태    다음 납부까지 ${item.daysLeft}일`,
     ];
     for (const r of rows) {
-      const t = this.scene.add.text(0, y, r, { fontFamily: 'monospace', fontSize: '11px', color: '#ccddee' });
+      const t = this.scene.add.text(0, y, r, { fontFamily: 'monospace', fontSize: '11px', color: '#F0ECE1' });
       y += t.height + 4; c.add(t);
     }
     y += 4;
-    const note = this.scene.add.text(0, y, NOTE[item.key] ?? '', { fontFamily: FONT, fontSize: '11px', color: '#9fc4dd', wordWrap: { width: DETAIL_W }, lineSpacing: 3 });
+    const note = this.scene.add.text(0, y, NOTE[item.key] ?? '', { fontFamily: FONT, fontSize: '11px', color: '#B6BBC6', wordWrap: { width: DETAIL_W }, lineSpacing: 3 });
     y += note.height + 6;
     c.add([name, chip, note]);
 
@@ -424,8 +424,8 @@ export class LicensePanel extends DraggablePanel {
     const payable = item.daysLeft <= 14;
     const afford = GameState.player.inventory.coins >= item.costKrw;
     const ok = payable && afford;
-    const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x4af2a1 : 0x3a4a5a, 1);
-    const bt = this.scene.add.text(DETAIL_W / 2, by + 16, `납부하기 (₩${item.costKrw.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6a7a8a', fontStyle: 'bold' }).setOrigin(0.5);
+    const btn = this.scene.add.rectangle(DETAIL_W / 2 - 100, by, 200, 32, ok ? 0x1f5a3a : 0x2a3340, 1).setOrigin(0, 0).setStrokeStyle(1, ok ? 0x52b788 : 0x3a4a5a, 1);
+    const bt = this.scene.add.text(DETAIL_W / 2, by + 16, `납부하기 (₩${item.costKrw.toLocaleString()})`, { fontFamily: FONT, fontSize: '12px', color: ok ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     const why = this.scene.add.text(DETAIL_W / 2, by - 7, this.feeNote ?? (ok ? '' : !payable ? '아직 납부일이 아닙니다' : '재화가 부족합니다'), { fontFamily: FONT, fontSize: '10px', color: this.feeNote ? '#ffd93b' : '#c88a5a', wordWrap: { width: DETAIL_W } }).setOrigin(0.5, 1);
     if (ok) {
       btn.setInteractive({ useHandCursor: true });

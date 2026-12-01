@@ -45,7 +45,7 @@ const PAGER_H = 24;
 const TRAY_MIN_H = 42 + SLOT_H + PAGER_H + 56;
 /** 279차 — 배치 중 어둠 막: 방(벽 · 문틀 포함) 둘레 여유 · 색 · 세기 · depth(가구 · 캐릭터 20대 위, 입력 판 55 · 들고 있는 그림 57 아래) */
 const VEIL_PAD = 22;
-const VEIL_COLOR = 0x040812;
+const VEIL_COLOR = 0x090a0d;
 const VEIL_ALPHA = 0.6;
 const VEIL_DEPTH = 50;
 /** 손 아래 가구를 밝힐 때 발자국 위로 더 여는 높이(px) — 스탠드 갓처럼 발자국 위로 조금 솟은 그림 */
@@ -368,7 +368,7 @@ export class HomeDecorMode {
       if (!f || !hover) return;
       const { w, h } = footprint(f.kind, f.dir);
       this.hoverG.lineStyle(2, 0xffd257, 1);
-      this.hoverG.strokeRoundedRect(ox + f.tx * IT - 2, oy + f.ty * IT - 2, w * IT + 4, h * IT + 4, 5);
+      this.hoverG.strokeRect(ox + f.tx * IT - 2, oy + f.ty * IT - 2, w * IT + 4, h * IT + 4);
       this.drawUseMarks(this.hoverG, f, HomeStore.placed);
       this.nameText.setText(FURN_DEFS[f.kind].nameKo).setPosition(ox + (f.tx + w / 2) * IT, oy + f.ty * IT - 6).setVisible(true);
       return;
@@ -494,10 +494,10 @@ export class HomeDecorMode {
     const g = this.trayFrame;
     g.clear();
     const h = this.trayH();
-    g.fillStyle(0x0a1628, 0.94); g.fillRoundedRect(0, 0, TRAY_W, h, 8);
-    let edge = 0x2a5a8a;
+    g.fillStyle(0x16181d, 0.94); g.fillRect(0, 0, TRAY_W, h);
+    let edge = 0x4d5667;
     if (this.holding && this.overTray) edge = cv(FURN_DEFS[this.holding.f.kind].storable ? 0x4af2a1 : 0xff6a5a);
-    g.lineStyle(2, edge, 1); g.strokeRoundedRect(0, 0, TRAY_W, h, 8);
+    g.lineStyle(2, edge, 1); g.strokeRect(0, 0, TRAY_W, h);
   }
 
   private renderTray(): void {
@@ -524,8 +524,8 @@ export class HomeDecorMode {
       const sx = x0 + (i % TRAY_COLS) * (SLOT_W + SLOT_GAP);
       const sy = 42 + Math.floor(i / TRAY_COLS) * (SLOT_H + SLOT_GAP);
       const box = scene.add.graphics();
-      box.fillStyle(0x0e1c2d, 0.92); box.fillRoundedRect(sx, sy, SLOT_W, SLOT_H, 5);
-      box.lineStyle(1.2, 0x1f3d5a, 0.8); box.strokeRoundedRect(sx, sy, SLOT_W, SLOT_H, 5);
+      box.fillStyle(0x191c22, 0.92); box.fillRect(sx, sy, SLOT_W, SLOT_H);
+      box.lineStyle(1.2, 0x343a45, 0.8); box.strokeRect(sx, sy, SLOT_W, SLOT_H);
       this.trayBody.add(box);
       const grp = list[first + i];
       if (!grp) continue;
@@ -536,7 +536,7 @@ export class HomeDecorMode {
       const s = Math.min((SLOT_W - 16) / (w * IT), (SLOT_H - 26) / (h * IT), 1);
       art.setScale(s).setPosition(sx + (SLOT_W - w * IT * s) / 2, sy + 6 + (SLOT_H - 26 - h * IT * s) / 2);
       const label = scene.add.text(sx + SLOT_W / 2, sy + SLOT_H - 4, FURN_DEFS[f.kind].nameKo, {
-        fontFamily: FONT, fontSize: '11px', color: '#c8dceb',
+        fontFamily: FONT, fontSize: '11px', color: '#F0ECE1',
       }).setOrigin(0.5, 1);
       const hit = scene.add.rectangle(sx, sy, SLOT_W, SLOT_H, 0xffffff, 0.001).setOrigin(0, 0).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => this.takeFromTray(f));
@@ -556,10 +556,10 @@ export class HomeDecorMode {
     // [완료]
     const by = this.trayH() - 48;
     const bg = scene.add.graphics();
-    bg.fillStyle(0x14283c, 0.95); bg.fillRoundedRect(12, by, TRAY_W - 24, 36, 6);
-    bg.lineStyle(1.5, 0x4af2a1, 0.95); bg.strokeRoundedRect(12, by, TRAY_W - 24, 36, 6);
+    bg.fillStyle(0x22262e, 0.95); bg.fillRect(12, by, TRAY_W - 24, 36);
+    bg.lineStyle(1.5, 0x52b788, 0.95); bg.strokeRect(12, by, TRAY_W - 24, 36);
     const tx = scene.add.text(TRAY_W / 2, by + 18, '완료', {
-      fontFamily: FONT, fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '14px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = scene.add.rectangle(12, by, TRAY_W - 24, 36, 0xffffff, 0.001).setOrigin(0, 0).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', () => this.exit());
@@ -570,7 +570,7 @@ export class HomeDecorMode {
   private addPager(y: number, pages: number): void {
     const scene = this.scene;
     const mid = scene.add.text(TRAY_W / 2, y + PAGER_H / 2 - 2, `${this.trayPage + 1} / ${pages}`, {
-      fontFamily: FONT, fontSize: '12px', color: '#9fc0d4', fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '12px', color: '#B1B7C2', fontStyle: 'bold',
     }).setOrigin(0.5);
     this.trayBody.add(mid);
     const arrow = (x: number, glyph: string, d: number): void => {

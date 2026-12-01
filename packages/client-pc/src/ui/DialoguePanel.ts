@@ -102,8 +102,8 @@ const TYPE_MS = 18;
 const CHARS_PER_TICK = 1;
 
 const COL = {
-  text: '#e8f4fd', dim: '#8fa6bd', accent: '#ffe9a0', ok: '#7fe0b0',
-  warn: '#ffb45a', hint: '#7f95aa', narr: '#d6c9a8',
+  text: '#F0ECE1', dim: '#9BA2B1', accent: '#ffe9a0', ok: '#7fe0b0',
+  warn: '#ffb45a', hint: '#8890A1', narr: '#d6c9a8',
 };
 /** 267차 — 주의 단락(영업시간 등) 글자색 — 사용자 「빨간색 텍스트로 단서 주기」 */
 const COL_CAUTION = '#ff8f7f';
@@ -329,8 +329,8 @@ export class DialoguePanel extends DraggablePanel {
 
     // 대사 박스
     const g = this.scene.add.graphics();
-    g.fillStyle(0x08121c, 0.82); g.fillRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
-    g.lineStyle(1, 0x2c5878, 0.9); g.strokeRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
+    g.fillStyle(0x0f1115, 0.82); g.fillRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
+    g.lineStyle(1, 0x474e5d, 0.9); g.strokeRect(TEXT_X - 8, 4, TEXT_W + 16, LOG_H + 12);
     c.add(g);
 
     // 로그 — 마스크로 잘리는 컨테이너 안에서 위로 밀린다
@@ -388,9 +388,9 @@ export class DialoguePanel extends DraggablePanel {
     const boxX = PORTRAIT_LAYOUT.outerInset, boxY = 4;
     const boxW = PORTRAIT_W - PORTRAIT_LAYOUT.outerInset * 2;
     const boxH = this.panelH - this.contentTop - 12;
-    g.fillStyle(0x08121c, 0.96); g.fillRoundedRect(boxX, boxY, boxW, boxH, 12);
-    g.lineStyle(2, 0x356b8f, 0.9); g.strokeRoundedRect(boxX, boxY, boxW, boxH, 12);
-    g.lineStyle(1, 0x18344c, 1); g.strokeRoundedRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10, 9);
+    g.fillStyle(0x0f1115, 0.96); g.fillRect(boxX, boxY, boxW, boxH);
+    g.lineStyle(2, 0x545d70, 0.9); g.strokeRect(boxX, boxY, boxW, boxH);
+    g.lineStyle(1, 0x2b3039, 1); g.strokeRect(boxX + 5, boxY + 5, boxW - 10, boxH - 10);
     c.add(g);
 
     // 구성 순서: 초상화 → 호감도 막대/상태 → 이름 슬롯.
@@ -410,10 +410,10 @@ export class DialoguePanel extends DraggablePanel {
     const frameX = PORTRAIT_W / 2 - PORTRAIT_FRAME_W / 2;
 
     // 얼굴 뒤 배경 — 증명사진 톤
-    g.fillStyle(0x12263a, 1);
-    g.fillRoundedRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H, PORTRAIT_LAYOUT.frameRadius);
-    g.lineStyle(2, 0x6b9fbc, 0.95);
-    g.strokeRoundedRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H, PORTRAIT_LAYOUT.frameRadius);
+    g.fillStyle(0x21242b, 1);
+    g.fillRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H);
+    g.lineStyle(2, 0xa87b2e, 0.95);
+    g.strokeRect(frameX, top, PORTRAIT_FRAME_W, PORTRAIT_FRAME_H);
 
     const key = isPlayer ? ensureFacePortrait(this.scene, characterLook(), FACE_SCALE, 'player')
       : ensureFacePortrait(this.scene, characterOf(who), FACE_SCALE, who);
@@ -444,7 +444,7 @@ export class DialoguePanel extends DraggablePanel {
       const lab = AFFINITY_TIER_LABEL[tier];
       const pips = affinityPips(aff);
       const barY = top + PORTRAIT_FRAME_H + BAR_GAP;
-      g.lineStyle(1, 0x284b68, 0.9);
+      g.lineStyle(1, 0x3e4552, 0.9);
       g.lineBetween(boxX + 12, barY - 6, boxX + boxW - 12, barY - 6);
       const pipW = 12, gap = 2, x0 = PORTRAIT_W / 2 - (11 * pipW + 10 * gap) / 2;
       this.affinityBar = { x: x0 - 4, y: this.contentTop + barY - 4, w: 11 * pipW + 10 * gap + 8, h: BAR_H + AFFINITY_GAP + AFFINITY_H + 8 };
@@ -453,9 +453,9 @@ export class DialoguePanel extends DraggablePanel {
         const x = x0 + (i + 5) * (pipW + gap);
         const on = i === 0 ? true : i < 0 ? pips <= i : pips >= i;
         const col = i === 0 ? 0x9fb4c8 : i < 0 ? 0xe0605a : 0xffd257;
-        bar.fillStyle(on ? col : 0x1b2a3a, on ? 1 : 0.9);
-        bar.fillRoundedRect(x, barY, pipW, BAR_H, 2);
-        bar.lineStyle(1, 0x06090f, 1); bar.strokeRoundedRect(x, barY, pipW, BAR_H, 2);
+        bar.fillStyle(on ? col : 0x252930, on ? 1 : 0.9);
+        bar.fillRect(x, barY, pipW, BAR_H);
+        bar.lineStyle(1, 0x090a0c, 1); bar.strokeRect(x, barY, pipW, BAR_H);
       }
       c.add(bar);
       const affinityText = this.scene.add.text(
@@ -471,10 +471,10 @@ export class DialoguePanel extends DraggablePanel {
     // 플레이트로 사용하고, 초상화/호감도 텍스트와 겹치지 않게 배치한다.
     const nameX = PORTRAIT_W / 2 - (PORTRAIT_FRAME_W - 8) / 2;
     const nameW = PORTRAIT_FRAME_W - 8;
-    g.fillStyle(0x08121c, 0.96);
-    g.fillRoundedRect(nameX, nameY, nameW, NAME_H, 5);
-    g.lineStyle(1, 0x356b8f, 0.9);
-    g.strokeRoundedRect(nameX, nameY, nameW, NAME_H, 5);
+    g.fillStyle(0x0f1115, 0.96);
+    g.fillRect(nameX, nameY, nameW, NAME_H);
+    g.lineStyle(1, 0x545d70, 0.9);
+    g.strokeRect(nameX, nameY, nameW, NAME_H);
     const t = this.scene.add.text(PORTRAIT_W / 2, nameY + NAME_H / 2, isPlayer ? (GameState.player.nickname || '나') : (npc?.nameKo ?? who), {
       fontFamily: FONT, fontSize: '12px', color: COL.accent, fontStyle: 'bold',
     }).setOrigin(0.5);
@@ -1441,10 +1441,10 @@ export class DialoguePanel extends DraggablePanel {
     this.rowObjs.forEach((o, i) => {
       const sel = i === this.cursor;
       o.g.clear();
-      o.g.fillStyle(sel ? 0x1b3a52 : 0x0e1c2a, sel ? 0.95 : 0.7);
+      o.g.fillStyle(sel ? 0x2f343e : 0x181b20, sel ? 0.95 : 0.7);
       o.g.fillRect(o.x, o.cy - o.rh / 2, o.w, o.rh);
       if (sel) { o.g.fillStyle(0xd8b25f, 1); o.g.fillRect(o.x, o.cy - o.rh / 2, 3, o.rh); }
-      o.t.setColor(o.row.disabled ? '#5a6a78' : sel ? '#ffffff' : o.row.dim ? COL.dim : COL.text);
+      o.t.setColor(o.row.disabled ? '#5C6576' : sel ? '#ffffff' : o.row.dim ? COL.dim : COL.text);
     });
   }
 }

@@ -514,21 +514,21 @@ export class SashimiPanel extends DraggablePanel {
       this.ceph ? '유도선을 벗어나면 실패 — 다시 그으면 됩니다.' : '노란 유도선을 위 → 아래로 드래그해 썰어냅니다.',
       this.ceph ? '' : '유도선을 벗어나면 실패 — 다시 그으면 됩니다.',
     ].filter(Boolean).join('\n'), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9fc0d4', lineSpacing: 6,
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#B1B7C2', lineSpacing: 6,
       wordWrap: { width: PANEL_W - sx - 30 },
     });
     this.progressTxt = this.scene.add.text(sx, 260, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#cfe3f2', lineSpacing: 8,
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#F0ECE1', lineSpacing: 8,
     });
     const escHint = this.scene.add.text(sx, PANEL_H - 48, 'ESC / X = 중단 (필렛은 그대로 보존)', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#5a6a78',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#5C6576',
     });
     this.uiC.add([head, sub, this.progressTxt, escHint]);
 
     // dev: 유도선 편집 토글 버튼 (F9 동일 — 프로덕션 미렌더)
     if (import.meta.env.DEV) {
       const devBtn = this.scene.add.text(70, PANEL_H - 48, '[dev: 유도선 편집·F9]', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#66e2ff',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F6D58A',
       }).setInteractive({ useHandCursor: true });
       devBtn.on('pointerdown', () => this.toggleEdit());
       this.uiC.add(devBtn);
@@ -554,10 +554,10 @@ export class SashimiPanel extends DraggablePanel {
       const label = this.scene.add.text(70, PANEL_H - 76, `편집 중: '${this.overrideKey()}' — 끝점 드래그 · 썰기 입력 잠금`, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ffd257',
       });
-      const copyBg = this.scene.add.rectangle(320, PANEL_H - 42, 64, 22, 0x1a3a52)
+      const copyBg = this.scene.add.rectangle(320, PANEL_H - 42, 64, 22, 0x2e333e)
         .setOrigin(0, 0.5).setStrokeStyle(1, 0x66e2ff).setInteractive({ useHandCursor: true });
       const copyTx = this.scene.add.text(352, PANEL_H - 42, '복사', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#cfe9f7',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1',
       }).setOrigin(0.5);
       copyBg.on('pointerdown', () => this.copyEditSnippet());
       this.editC.add([label, copyBg, copyTx]);
@@ -1173,26 +1173,26 @@ export class SashimiPanel extends DraggablePanel {
     const bx = this.fr.x + this.fr.w / 2 - bw / 2;
     const by = this.fr.y - 30, bh = Math.max(240, this.fr.h + 60);
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.96);
+    bg.fillStyle(0x121418, 0.96);
     bg.fillRoundedRect(bx, by, bw, bh, 8);
-    bg.lineStyle(2, 0x4af2a1, 0.95);
+    bg.lineStyle(2, 0x52b788, 0.95);
     bg.strokeRoundedRect(bx, by, bw, bh, 8);
     c.add(bg);
     const title = this.scene.add.text(bx + bw / 2, by + 34, titleTxt, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#ffd257', fontStyle: 'bold',
     }).setOrigin(0.5);
     const body = this.scene.add.text(bx + bw / 2, by + 64, lines.filter(Boolean).join('\n'), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#cfe3f2',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
       lineSpacing: 8, align: 'center', wordWrap: { width: bw - 60 },
     }).setOrigin(0.5, 0);
     c.add([title, body]);
     const okBg = this.scene.add.graphics();
     okBg.fillStyle(0x0d4a2e, 0.96);
     okBg.fillRoundedRect(bx + bw / 2 - 60, by + bh - 52, 120, 32, 6);
-    okBg.lineStyle(1.5, 0x4af2a1, 0.95);
+    okBg.lineStyle(1.5, 0x52b788, 0.95);
     okBg.strokeRoundedRect(bx + bw / 2 - 60, by + bh - 52, 120, 32, 6);
     const okTxt = this.scene.add.text(bx + bw / 2, by + bh - 36, '확인', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const okHit = this.scene.add.rectangle(bx + bw / 2, by + bh - 36, 120, 32, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });

@@ -46,7 +46,7 @@ export class HomeStoragePanel extends DraggablePanel {
     this.content = scene.add.container(0, 0);
     this.add(this.content);
     this.statusText = scene.add.text(PANEL_W / 2, PANEL_H - 20, '', {
-      fontFamily: FONT, fontSize: '12px', color: '#9fd0e4', align: 'center', wordWrap: { width: PANEL_W - 40 },
+      fontFamily: FONT, fontSize: '12px', color: '#BABFC9', align: 'center', wordWrap: { width: PANEL_W - 40 },
     }).setOrigin(0.5);
     this.add(this.statusText);
     this.wheelFn = (p, _o, _dx, dy) => {
@@ -90,7 +90,7 @@ export class HomeStoragePanel extends DraggablePanel {
     return InventoryStore.items.filter((i) => HomeStore.accepts(this.kind, i));
   }
 
-  private setStatus(msg: string, color = '#9fd0e4'): void {
+  private setStatus(msg: string, color = '#BABFC9'): void {
     this.statusText.setColor(color).setText(msg);
   }
 
@@ -109,19 +109,19 @@ export class HomeStoragePanel extends DraggablePanel {
       const cx = this.gridX + (i % st.cols) * (CELL + GAP);
       const cy = this.gridY + Math.floor(i / st.cols) * (CELL + GAP);
       const box = scene.add.graphics();
-      box.fillStyle(0x0e1c2d, 0.92); box.fillRoundedRect(cx, cy, CELL, CELL, 4);
-      box.lineStyle(1.2, 0x1f3d5a, 0.8); box.strokeRoundedRect(cx, cy, CELL, CELL, 4);
+      box.fillStyle(0x191c22, 0.92); box.fillRect(cx, cy, CELL, CELL);
+      box.lineStyle(1.2, 0x343a45, 0.8); box.strokeRect(cx, cy, CELL, CELL);
       this.content.add(box);
       const it = slots[i];
       if (!it) continue;
       this.content.add(createItemIcon(scene, cx + CELL / 2, cy + CELL / 2 - 4, it, 28));
       if (it.qty > 1 || it.unitG) {
         this.content.add(scene.add.text(cx + CELL - 3, cy + CELL - 2, qtyBadge(it), {
-          fontFamily: FONT, fontSize: '10px', color: '#e8f2fa', fontStyle: 'bold',
+          fontFamily: FONT, fontSize: '10px', color: '#F0ECE1', fontStyle: 'bold',
         }).setOrigin(1, 1));
       }
       const hit = scene.add.rectangle(cx + CELL / 2, cy + CELL / 2, CELL, CELL, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-      hit.on('pointerover', () => this.setStatus(it.name, '#c8dceb'));
+      hit.on('pointerover', () => this.setStatus(it.name, '#F0ECE1'));
       hit.on('pointerdown', () => this.withdraw(i));
       this.content.add(hit);
     }
@@ -136,21 +136,21 @@ export class HomeStoragePanel extends DraggablePanel {
     if (items.length === 0) {
       this.content.add(scene.add.text(this.listX, this.gridY + 4,
         this.kind === 'wardrobe' ? '가방에 넣어 둘 장비가 없다' : '가방에 올려 둘 물건이 없다', {
-          fontFamily: FONT, fontSize: '12px', color: '#607b8e', wordWrap: { width: LIST_W },
+          fontFamily: FONT, fontSize: '12px', color: '#697285', wordWrap: { width: LIST_W },
         }));
     }
     items.slice(this.scroll, this.scroll + rows).forEach((item, k) => {
       const ry = this.gridY + k * ROW_H;
       const bg = scene.add.graphics();
-      bg.fillStyle(0x0e1c2d, 0.85); bg.fillRoundedRect(this.listX, ry, LIST_W - 10, ROW_H - 3, 4);
-      bg.lineStyle(1, 0x1f3d5a, 0.7); bg.strokeRoundedRect(this.listX, ry, LIST_W - 10, ROW_H - 3, 4);
+      bg.fillStyle(0x191c22, 0.85); bg.fillRect(this.listX, ry, LIST_W - 10, ROW_H - 3);
+      bg.lineStyle(1, 0x343a45, 0.7); bg.strokeRect(this.listX, ry, LIST_W - 10, ROW_H - 3);
       const icon = createItemIcon(scene, this.listX + 15, ry + (ROW_H - 3) / 2, item, 20);
       const name = setSlotLabel(scene.add.text(this.listX + 30, ry + (ROW_H - 3) / 2, '', {
-        fontFamily: FONT, fontSize: `${SLOT_LABEL_PX}px`, color: '#c8dceb',
+        fontFamily: FONT, fontSize: `${SLOT_LABEL_PX}px`, color: '#F0ECE1',
       }).setOrigin(0, 0.5), item.name, LIST_W - 50, qtyBadge(item) ? ` ${qtyBadge(item)}` : '');
       const hit = scene.add.rectangle(this.listX + (LIST_W - 10) / 2, ry + (ROW_H - 3) / 2, LIST_W - 10, ROW_H - 3, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
-      hit.on('pointerover', () => this.setStatus(item.name, '#c8dceb'));
+      hit.on('pointerover', () => this.setStatus(item.name, '#F0ECE1'));
       hit.on('pointerdown', () => this.deposit(item));
       this.content.add([bg, icon, name, hit]);
     });
@@ -161,12 +161,12 @@ export class HomeStoragePanel extends DraggablePanel {
       const thumbH = Math.max(18, trackH * (rows / items.length));
       const thumbY = this.gridY + (trackH - thumbH) * (this.scroll / Math.max(1, items.length - rows));
       const sb = scene.add.graphics();
-      sb.fillStyle(0x1f3d5a, 0.6); sb.fillRoundedRect(tx, this.gridY, 4, trackH, 2);
-      sb.fillStyle(0x5cd0ff, 0.9); sb.fillRoundedRect(tx, thumbY, 4, thumbH, 2);
+      sb.fillStyle(0x343a45, 0.6); sb.fillRect(tx, this.gridY, 4, trackH);
+      sb.fillStyle(0xe5a93b, 0.9); sb.fillRect(tx, thumbY, 4, thumbH);
       this.content.add(sb);
       this.content.add(scene.add.text(this.listX + LIST_W - 10, this.contentTop + 12,
         `${this.scroll + 1}–${Math.min(items.length, this.scroll + rows)} / ${items.length}`, {
-          fontFamily: FONT, fontSize: '11px', color: '#7f97ab',
+          fontFamily: FONT, fontSize: '11px', color: '#8891A2',
         }).setOrigin(1, 0));
     }
     this.applyFix();

@@ -11,12 +11,13 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { paintHudPanel, paintHudSlot } from '../ui/HudPanelStyle.js';
+import { paintHudPanel, paintInsetSlot, paintOptionButton, paintBrassPlate } from '../ui/HudPanelStyle.js';
+import { UI_TEXT } from '../ui/UiTheme.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { SESSION_CODE_LEN } from '@tra/core';
 
 const FONT = '"Noto Sans KR", sans-serif';
-const COL = { text: '#d0e8f5', dim: '#8fa6bd', accent: '#ffe9a0', ok: '#7fe0b0', warn: '#ff8a7a' };
+const COL = { text: '#F0ECE1', dim: '#9BA2B1', accent: '#F6D58A', ok: '#7FD6A8', warn: '#ff8a7a' };
 
 type Field = 'server' | 'code';
 
@@ -31,6 +32,8 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
   private codeBuf = '';
   private busy = false;
   private ready = false;
+  private fieldG: Partial<Record<Field, Phaser.GameObjects.Graphics>> = {};
+  private fieldY: Record<Field, number> = { server: 0, code: 0 };
 
   constructor() { super({ key: 'MultiplayerLobbyScene' }); }
 
@@ -38,14 +41,16 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
     this.editing = null;
     this.busy = false;
     this.ready = false;
+    this.fieldG = {};
     this.serverBuf = MultiplayerClient.server;
     this.codeBuf = MultiplayerClient.code;
 
-    this.cameras.main.setBackgroundColor('#050a12');
+    // 336차 — 다른 창과 같은 틀: 중성 남회색 바탕 · 황동 제목 명판 · 파인 입력 칸 · 돋은 단추
+    this.cameras.main.setBackgroundColor('#0c0e12');
     const g = this.add.graphics();
-    paintHudPanel(g, 300, 120, 680, 470, { headerH: 30 });
-
-    this.add.text(320, 128, '여럿이 하기', { fontFamily: FONT, fontSize: '16px', color: '#4af2a1', fontStyle: 'bold' });
+    paintHudPanel(g, 300, 120, 680, 470, { headerH: 30, alpha: 0.96 });
+    const title = this.add.text(322, 138, '여럿이 하기', { fontFamily: FONT, fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold' }).setOrigin(0, 0.5);
+    paintBrassPlate(g, 314, 129, Math.ceil(title.width) + 16, 18);
     this.add.text(340, 176,
       '한 사람이 방을 열고 코드를 알려주면, 같은 코드로 들어온 사람들이 같은 바다에서 놉니다.\n같은 지역에 있으면 서로의 이름이 머리 위에 보입니다.', {
         fontFamily: FONT, fontSize: '12px', color: COL.dim, lineSpacing: 4, wordWrap: { width: 600 },
@@ -68,7 +73,7 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
 
     this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 42,
       '칸을 눌러 직접 입력합니다 · Enter 확정 · ESC 뒤로', {
-        fontFamily: FONT, fontSize: '11px', color: '#4e6678',
+        fontFamily: FONT, fontSize: '11px', color: '#575F6F',
       }).setOrigin(0.5, 0);
 
     this.input.keyboard?.on('keydown', this.onKey, this);
@@ -86,7 +91,8 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
   private row(label: string, y: number, value: () => string, field: Field): void {
     this.add.text(340, y + 10, label, { fontFamily: FONT, fontSize: '13px', color: COL.text });
     const g = this.add.graphics();
-    paintHudSlot(g, 660, y + 18, 440, 34, false);
+    this.fieldG[field] = g;
+    this.paintField(field, y);
     const t = this.add.text(660, y + 18, value(), { fontFamily: FONT, fontSize: '13px', color: COL.accent }).setOrigin(0.5);
     if (field === 'server') this.serverText = t; else this.codeText = t;
     this.add.rectangle(660, y + 18, 440, 34, 0xffffff, 0.001)
@@ -94,23 +100,42 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
       .on('pointerdown', () => this.startEdit(field));
   }
 
+  /** 입력 칸 — 고르는 중인 칸은 황동 테 */
+  private paintField(field: Field, y: number): void {
+    const g = this.fieldG[field];
+    if (!g) return;
+    this.fieldY[field] = y;
+    g.clear();
+    paintInsetSlot(g, 440, y + 1, 440, 34, { hover: this.editing === field });
+  }
+
   private button(
     x: number, y: number, w: number, h: number, label: string, onClick: () => void,
   ): { g: Phaser.GameObjects.Graphics; t: Phaser.GameObjects.Text; hit: Phaser.GameObjects.Rectangle } {
     const g = this.add.graphics();
-    paintHudSlot(g, x + w / 2, y + h / 2, w, h, false);
+    paintOptionButton(g, x, y, w, h, false);
     const t = this.add.text(x + w / 2, y + h / 2, label, { fontFamily: FONT, fontSize: '14px', color: COL.text }).setOrigin(0.5);
     const hit = this.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => t.setColor('#4af2a1'));
-    hit.on('pointerout', () => t.setColor(COL.text));
+    const paint = (hover: boolean): void => {
+      if (!hit.input?.enabled) return;
+      g.clear(); paintOptionButton(g, x, y, w, h, hover);
+      t.setColor(hover ? '#F6D58A' : COL.text);
+    };
+    hit.on('pointerover', () => paint(true));
+    hit.on('pointerout', () => paint(false));
     hit.on('pointerdown', () => { if (!this.busy) onClick(); });
     return { g, t, hit };
   }
 
+  /** 「이 방으로 들어가기」 — 준비되면 황동 테의 단추, 아니면 흐린 판 */
   private setEnterEnabled(on: boolean): void {
-    this.enterBtn.t.setColor(on ? COL.ok : '#4a5a68');
-    this.enterBtn.hit.setInteractive({ useHandCursor: on });
-    this.enterBtn.hit.input!.enabled = on;
+    const b = this.enterBtn;
+    b.hit.setInteractive({ useHandCursor: on });
+    b.hit.input!.enabled = on;
+    b.g.clear();
+    paintOptionButton(b.g, b.hit.x - b.hit.width / 2, b.hit.y - b.hit.height / 2, b.hit.width, b.hit.height, on);
+    b.g.setAlpha(on ? 1 : 0.55);
+    b.t.setColor(on ? '#F6D58A' : '#4E5564');
   }
 
   // ── 입력 ──────────────────────────────────────────
@@ -153,6 +178,7 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
   }
 
   private refresh(): void {
+    for (const f of ['server', 'code'] as const) this.paintField(f, this.fieldY[f]);
     this.serverText.setText((this.serverBuf || '(비어 있음)') + (this.editing === 'server' ? '_' : ''));
     this.codeText.setText((this.codeBuf || '(없음)') + (this.editing === 'code' ? '_' : ''));
   }

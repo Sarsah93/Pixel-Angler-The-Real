@@ -61,7 +61,7 @@ const TAB_BAR: Record<InvCategory, number> = {
 };
 
 /** 324차 — 과적 단계 색(가벼움 흰 · 무거움 노랑 · 매우 무거움 주황 · 움직일 수 없음 빨강) */
-export const ENCUMBRANCE_COLOR: Record<EncumbranceStage, string> = { 1: '#d0e8f5', 2: '#ffd257', 3: '#ff9a3c', 4: '#ff5a4a' };
+export const ENCUMBRANCE_COLOR: Record<EncumbranceStage, string> = { 1: '#F0ECE1', 2: '#ffd257', 3: '#ff9a3c', 4: '#ff5a4a' };
 
 const PANEL_W = 440;
 const PANEL_H = 596;
@@ -449,9 +449,9 @@ export class InventoryPanel extends DraggablePanel {
     const occupied = !!InventoryStore.itemAtSlot(this.currentTab, idx);
     const color = cv(locked ? 0xffb45a : occupied && idx !== drag.fromSlot ? 0xffd257 : 0x4af2a1);
     g.fillStyle(color, locked ? 0.10 : 0.16);
-    g.fillRoundedRect(r.x, r.y, SLOT, SLOT, 4);
+    g.fillRect(r.x, r.y, SLOT, SLOT);
     g.lineStyle(2.5, color, 0.95);
-    g.strokeRoundedRect(r.x - 1, r.y - 1, SLOT + 2, SLOT + 2, 5);
+    g.strokeRect(r.x - 1, r.y - 1, SLOT + 2, SLOT + 2);
     // 네 귀 브래킷 — 프레임만으로는 호버 테두리와 구별이 안 된다
     const L = 11;
     g.lineStyle(3, color, 1);
@@ -494,7 +494,7 @@ export class InventoryPanel extends DraggablePanel {
       this.tabBgs.set(tab, g);
 
       const t = this.scene.add.text(tx + tabW / 2, ty + tabH / 2, CATEGORY_LABEL[tab], {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#d0e8f5', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(0.5);
       this.tabTexts.set(tab, t);
 
@@ -622,7 +622,7 @@ export class InventoryPanel extends DraggablePanel {
         const pr = plateWipProgress(item.plateWip);
         const prTxt = this.scene.add.text(sx + 4, sy + SLOT - 30, `${pr.pct}%`, {
           fontFamily: 'monospace', fontSize: '9px',
-          color: pr.pct >= 100 ? '#4af2a1' : '#ffd257', fontStyle: 'bold',
+          color: pr.pct >= 100 ? '#7FD6A8' : '#ffd257', fontStyle: 'bold',
           backgroundColor: '#050f1ecc', padding: { x: 2, y: 1 },
         });
         this.gridContainer.add(prTxt);
@@ -647,7 +647,7 @@ export class InventoryPanel extends DraggablePanel {
       // (착용 배지 없음 — 착용 아이템은 그리드에서 빠져 장비창(E)에 표시된다. 2026-08-05)
       // 188차 — 글씨 축소(7px·setScale) 대신 이름 축약. 하단 기준 배치(10px 높이가 칸 아래 테를 넘지 않게)
       const nameTxt = setSlotLabel(this.scene.add.text(sx + SLOT / 2, sy + SLOT - 2, '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#a8c4d8',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${SLOT_LABEL_PX}px`, color: '#B8BDC8',
       }).setOrigin(0.5, 1), specialtyDisplayName(item), SLOT - 4);   // 295차 — 「부산 고등어 (32cm)」
       this.gridContainer.add(nameTxt);
 
@@ -728,7 +728,7 @@ export class InventoryPanel extends DraggablePanel {
     // 뷰포트 **아래** 13px 띠에 우측 정렬 — 중앙 정렬 선택 요약(최대 2줄·상단 517)과 세로로 겹치지 않는다.
     const info = this.scene.add.text(BAR_X + 5, GRID_VP_BOTTOM + 1,
       `${this.scrollRow + 1}–${Math.min(totalRows, this.scrollRow + this.rowsVisible)} / ${totalRows}행`, {
-        fontFamily: 'monospace', fontSize: '8px', color: '#5f8ba6',
+        fontFamily: 'monospace', fontSize: '8px', color: '#747E91',
       }).setOrigin(1, 0);
     this.gridContainer.add(info);
   }
@@ -808,7 +808,7 @@ export class InventoryPanel extends DraggablePanel {
     if (usable) {
       actions.push({
         label: '사용하기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => {
           if (this.protectedNow(item)) return;
           // 127차 P5 — 리스펙(조업 재교육 이수증): 되돌릴 수 없으니 확인창을 거친다
@@ -879,7 +879,7 @@ export class InventoryPanel extends DraggablePanel {
     if (pk) {
       actions.push({
         label: '포장하기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => this.askPack(item),
       });
     }
@@ -888,7 +888,7 @@ export class InventoryPanel extends DraggablePanel {
       for (const b of bagsOfLoose(item.id)) {
         actions.push({
           label: `봉지 담기 (${gramsText(b.bag.grams)})`,
-          color: '#4af2a1', hoverColor: '#8dffce',
+          color: '#7FD6A8', hoverColor: '#8dffce',
           run: () => this.askBag(item, b.bag.itemId, b.bag.grams, b.bag.nameKo),
         });
       }
@@ -899,7 +899,7 @@ export class InventoryPanel extends DraggablePanel {
       for (const n of seedInfo.packets >= 5 ? [1, 5] : [1]) {
         actions.push({
           label: `씨앗으로 덜기 (${n}칸 분)`,
-          color: '#4af2a1', hoverColor: '#8dffce',
+          color: '#7FD6A8', hoverColor: '#8dffce',
           run: () => {
             const r = FarmStore.grainToSeeds(item.id, n);
             this.setStatus(r.message);
@@ -917,7 +917,7 @@ export class InventoryPanel extends DraggablePanel {
       const outG = cropItemTemplate(item.unpack.id)?.unitG;
       actions.push({
         label: bottle ? '병 따기' : bag ? '봉지 뜯기' : split ? '나누기' : item.subCategory === PRODUCE_SUB ? '포장 뜯기' : '열기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => {
           const r = InventoryStore.unpack(item.id);
           const what = outG ? gramsText((r.qty ?? 0) * outG) : `${r.qty}개`;
@@ -931,7 +931,7 @@ export class InventoryPanel extends DraggablePanel {
     if (isBundlePack(item.id)) {
       actions.push({
         label: '열기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => {
           const r = InventoryStore.openBundle(item.id);
           this.setStatus(r.ok ? `열었다 — ${r.name} ${r.qty}개` : (r.reason ?? '열 수 없다'));
@@ -943,7 +943,7 @@ export class InventoryPanel extends DraggablePanel {
     if (item.blueprintId) {
       actions.push({
         label: '도면 읽기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => {
           const r = CraftingStore.readPaper(item);
           this.setStatus(r.message);
@@ -1059,7 +1059,7 @@ export class InventoryPanel extends DraggablePanel {
     if (item.byproductKind === 'viscera') {
       actions.push({
         label: '만들기',
-        color: '#4af2a1', hoverColor: '#8dffce',
+        color: '#7FD6A8', hoverColor: '#8dffce',
         run: () => {
           const made = InventoryStore.makeChumFromViscera(item.id);
           this.setStatus(made
@@ -1167,15 +1167,15 @@ export class InventoryPanel extends DraggablePanel {
     menu.add(outsideCatcher);
 
     const bg = this.scene.add.graphics();
-    bg.fillStyle(0x081422, 0.98);
-    bg.fillRoundedRect(mx, my, menuW, menuH, 5);
+    bg.fillStyle(0x121418, 0.98);
+    bg.fillRect(mx, my, menuW, menuH);
     bg.lineStyle(1.5, 0xc8a060, 0.95);
-    bg.strokeRoundedRect(mx, my, menuW, menuH, 5);
+    bg.strokeRect(mx, my, menuW, menuH);
     menu.add(bg);
 
     actions.forEach((action, i) => {
       const ry = my + 5 + i * rowH;
-      const baseColor = action.color ?? '#d0e8f5';
+      const baseColor = action.color ?? '#F0ECE1';
       const hoverColor = action.hoverColor ?? '#ffe28a';
       const rowBg = this.scene.add.graphics();
       const label = this.scene.add.text(mx + menuW / 2, ry + rowH / 2, action.label, {
@@ -1187,7 +1187,7 @@ export class InventoryPanel extends DraggablePanel {
       hit.on('pointerover', () => {
         rowBg.clear();
         rowBg.fillStyle(0xc8a060, 0.25);
-        rowBg.fillRoundedRect(mx + 5, ry, menuW - 10, rowH - 2, 3);
+        rowBg.fillRect(mx + 5, ry, menuW - 10, rowH - 2);
         label.setColor(hoverColor);
       });
       hit.on('pointerout', () => {
@@ -1597,7 +1597,7 @@ export class InventoryPanel extends DraggablePanel {
   // ═══════════════════════════════════════════════════
   private buildFooter(): void {
     this.statusText = this.scene.add.text(PANEL_W / 2, PANEL_H - 66, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#BABFC9',
       wordWrap: { width: PANEL_W - 40 }, align: 'center',
     }).setOrigin(0.5);
     this.add(this.statusText);
@@ -1616,7 +1616,7 @@ export class InventoryPanel extends DraggablePanel {
     this.add(this.footerText);
     // 324차 — 짐 무게: 재화 줄(금테 띠) 왼쪽 안쪽. 40 · 55 · 70kg을 넘을 때마다 색이 바뀐다(흰 → 노랑 → 주황 → 빨강)
     this.weightText = this.scene.add.text(24, fy + 16, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#d0e8f5', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     this.add(this.weightText);
     this.refreshWeight();
@@ -1669,12 +1669,12 @@ export class InventoryPanel extends DraggablePanel {
     };
     paint(false);
     const label = this.scene.add.text(x + w / 2, y + h / 2, '정리', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#d0e8f5', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => { paint(true); label.setColor('#ffffff'); });
-    hit.on('pointerout', () => { paint(false); label.setColor('#d0e8f5'); });
+    hit.on('pointerout', () => { paint(false); label.setColor('#F0ECE1'); });
     hit.on('pointerdown', () => this.openSortMenu());
     this.add([g, label, hit]);
   }

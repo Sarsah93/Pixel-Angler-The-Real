@@ -64,9 +64,9 @@ const MOTION_KO: Record<PreviewMotion, string> = { idle: '정지', walk: '걷기
 const FONT = '"Noto Sans KR", sans-serif';
 const COL = {
   accent: '#ffe9a0',
-  text: '#cfe0ef',
-  dim: '#8fa6bd',
-  muted: '#6f8399',
+  text: '#F0ECE1',
+  dim: '#9BA2B1',
+  muted: '#757F93',
   ok: '#a8e6b0',
   warn: '#e8a8a8',
   /** 생성 실패 — 사용자 지정 '빨간 폰트' */
@@ -199,7 +199,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     this.starterShirt = 0;
     this.starterPants = 1;
     this.nickname = GameState.player.nickname || '한여름';
-    this.cameras.main.setBackgroundColor('#0b1420');
+    this.cameras.main.setBackgroundColor('#0c0e12');
     this.cameras.main.fadeIn(260, 1, 8, 18);
 
     this.drawBackdrop();
@@ -223,7 +223,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     for (let i = 0; i < 16; i++) {
       const t = i / 15;
       bg.fillStyle(Phaser.Display.Color.GetColor(
-        Math.round(9 + t * 11), Math.round(17 + t * 23), Math.round(28 + t * 36)), 1);
+        Math.round(12 + t * 16), Math.round(14 + t * 18), Math.round(18 + t * 24)), 1);   // 336차 — 남색 → 중성 남회색
       bg.fillRect(0, (H / 16) * i, W, H / 16 + 1);
     }
     // 배경 도트 그레인 (2px — 맵 격자와 같은 입자)
@@ -252,11 +252,11 @@ export class CharacterCreateScene extends Phaser.Scene {
 
   /** 패널 안 얕은 홈 (스테이지·안내 박스) */
   private inset(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number): void {
-    g.fillStyle(0x06090f, 0.55);
+    g.fillStyle(0x090a0c, 0.55);
     g.fillRect(x, y, w, h);
-    g.fillStyle(0x0e1f2e, 0.75);
+    g.fillStyle(0x1a1d22, 0.75);
     g.fillRect(x + 1, y + 1, w - 2, h - 2);
-    g.fillStyle(0x2c5878, 0.45);
+    g.fillStyle(0x474e5d, 0.45);
     g.fillRect(x + 1, y + h - 2, w - 2, 1);
     g.fillRect(x + 1, y + 1, w - 2, 1);
   }
@@ -269,7 +269,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     // 바닥 그림자 + 발판 라인
     g.fillStyle(0x000000, 0.35);
     g.fillEllipse(255, STAGE_FOOT_Y + 2, 140, 22);
-    g.fillStyle(0x2c5878, 0.30);
+    g.fillStyle(0x474e5d, 0.30);
     g.fillRect(120, STAGE_FOOT_Y + 1, 270, 1);
 
     // 원점이 그림 아래 끝이라 발바닥 아래 남는 줄만큼 내려 놓는다 — 줄 수는 core 상수에서(몸 줄 수가 바뀌어도 발이 제자리에 선다)
@@ -367,10 +367,10 @@ export class CharacterCreateScene extends Phaser.Scene {
     if (!g) return;
     g.clear();
     const x = FACE_RIGHT - px, y = FACE_TOP;
-    g.fillStyle(0x12263a, 1);
-    g.fillRoundedRect(x - 3, y - 3, px + 6, px + 6, 6);
-    g.lineStyle(2, this.faceBig ? 0xd8b25f : 0x6b9fbc, 0.95);
-    g.strokeRoundedRect(x - 3, y - 3, px + 6, px + 6, 6);
+    g.fillStyle(0x21242b, 1);
+    g.fillRect(x - 3, y - 3, px + 6, px + 6);
+    g.lineStyle(2, this.faceBig ? 0xd8b25f : 0x586174, 0.95);
+    g.strokeRect(x - 3, y - 3, px + 6, px + 6);
   }
 
   /** 마우스를 올리면 두 배(192px · 원본 크기)로 — 오른쪽 위 모서리를 붙박이로 두고 왼쪽 · 아래로 자란다 */
@@ -603,7 +603,7 @@ export class CharacterCreateScene extends Phaser.Scene {
       const sel = i === this.cursor;
       // 선택 강조 — 색 + 좌측 바 (메인 메뉴와 같은 문법)
       if (sel) {
-        this.rowG.fillStyle(0x1b3a52, 0.55);
+        this.rowG.fillStyle(0x2f343e, 0.55);
         this.rowG.fillRect(v.x - 12, v.y - 7, COL_W + 16, 32);
         this.rowG.fillStyle(0xd8b25f, 1);
         this.rowG.fillRect(v.x - 12, v.y - 7, 3, 32);
@@ -614,8 +614,8 @@ export class CharacterCreateScene extends Phaser.Scene {
         v.value?.setText(v.row.value?.() ?? '');
         if (v.value) clampTextWidth(v.value, CTRL_W - 40);
         v.value?.setColor(sel ? '#ffffff' : COL.accent);
-        v.arrowL?.setColor(sel ? COL.accent : '#41586d');
-        v.arrowR?.setColor(sel ? COL.accent : '#41586d');
+        v.arrowL?.setColor(sel ? COL.accent : '#4D5461');
+        v.arrowR?.setColor(sel ? COL.accent : '#4D5461');
       } else {
         this.paintSwatch(v, sel);
       }
@@ -639,11 +639,11 @@ export class CharacterCreateScene extends Phaser.Scene {
       const pi = row.none ? i - 1 : i;
       const cx = ctrlX + i * cw;
       const on = pi === cur;
-      g.fillStyle(0x06090f, 0.9);
+      g.fillStyle(0x090a0c, 0.9);
       g.fillRect(cx, v.y - 3, cw - 2, 24);
       if (pi < 0) {
         // '없음' 칸 — 대각 사선
-        g.fillStyle(0x1b3a52, 1);
+        g.fillStyle(0x2f343e, 1);
         g.fillRect(cx + 1, v.y - 2, cw - 4, 22);
         g.fillStyle(0x6f8399, 1);
         for (let k = 0; k < 18; k += 2) g.fillRect(cx + 2 + k, v.y - 1 + (18 - k), 2, 2);

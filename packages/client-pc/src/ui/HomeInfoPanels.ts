@@ -49,8 +49,8 @@ export class TideTablePanel extends DraggablePanel {
       const noon = new Date(Date.UTC(Number(p.y), Number(p.mo) - 1, Number(p.d), 3, 0, 0));
       const t = calculateTideInfo(noon);
       const bg = scene.add.graphics();
-      bg.fillStyle(i === 0 ? 0x173350 : 0x0e1c2d, 0.9); bg.fillRoundedRect(14, ry - 4, TT_W - 28, rowH - 6, 5);
-      if (i === 0) { bg.lineStyle(1.5, 0xffd257, 0.9); bg.strokeRoundedRect(14, ry - 4, TT_W - 28, rowH - 6, 5); }
+      bg.fillStyle(i === 0 ? 0x2c313b : 0x191c22, 0.9); bg.fillRect(14, ry - 4, TT_W - 28, rowH - 6);
+      if (i === 0) { bg.lineStyle(1.5, 0xffd257, 0.9); bg.strokeRect(14, ry - 4, TT_W - 28, rowH - 6); }
       // 사리 무렵은 물살 띠를 붉게 — 글자 대신 색으로 읽힌다
       const strong = t.currentStrength >= 0.85, weak = t.currentStrength < 0.5;
       bg.fillStyle(cv(strong ? 0xff7a5a : weak ? 0x5ab0ff : 0x4af2a1), 0.9);
@@ -60,11 +60,11 @@ export class TideTablePanel extends DraggablePanel {
       this.add(bg);
       const date = en ? `${p.mo}/${p.d} ${DOW_EN[p.dow] ?? ''}` : `${p.mo}/${p.d} (${p.dow})`;
       const cells: [number, string, string][] = [
-        [22, date, i === 0 ? '#ffe9b0' : '#c8dceb'],
-        [120, `${getLunarDayDisplay(noon)}`, '#9fb7c8'],
-        [182, t.tidePhaseLabel, strong ? cvCss('#ffb39a') : '#e8f2fa'],
-        [430, t.highTideTimes.map(hm).join('  '), '#9fd0e4'],
-        [548, t.lowTideTimes.map(hm).join('  '), '#9fd0e4'],
+        [22, date, i === 0 ? '#ffe9b0' : '#F0ECE1'],
+        [120, `${getLunarDayDisplay(noon)}`, '#AAB0BD'],
+        [182, t.tidePhaseLabel, strong ? cvCss('#ffb39a') : '#F0ECE1'],
+        [430, t.highTideTimes.map(hm).join('  '), '#BABFC9'],
+        [548, t.lowTideTimes.map(hm).join('  '), '#BABFC9'],
       ];
       for (const [cx, txt, col] of cells) {
         const tx = scene.add.text(cx, ry + (rowH - 6) / 2 - 4, txt, { fontFamily: FONT, fontSize: '13px', color: col, fontStyle: i === 0 ? 'bold' : 'normal' }).setOrigin(0, 0.5);
@@ -104,7 +104,7 @@ export class CalendarPanel extends DraggablePanel {
     const days = new Date(Date.UTC(yr, mo, 0)).getUTCDate();
     const gx = 22, cw = 38, ch = 34;
     const page = scene.add.graphics();
-    page.fillStyle(0xf4ead2, 1); page.fillRoundedRect(gx - 8, top, cw * 7 + 16, ch * 7 + 26, 4);
+    page.fillStyle(0xf4ead2, 1); page.fillRect(gx - 8, top, cw * 7 + 16, ch * 7 + 26);
     page.fillStyle(0xb04a3a, 1); page.fillRect(gx - 8, top, cw * 7 + 16, 30);
     this.add(page);
     this.add(scene.add.text(gx + (cw * 7) / 2, top + 15, en ? `${yr} / ${mo}` : `${yr}년 ${mo}월`, {
@@ -129,22 +129,22 @@ export class CalendarPanel extends DraggablePanel {
     // ── 오른쪽: 다가오는 납부 ──
     const lx = gx + cw * 7 + 34, lw = CAL_W - lx - 20;
     this.add(scene.add.text(lx, top + 2, '다가오는 납부', { fontFamily: FONT, fontSize: '14px', color: '#ffd9a0', fontStyle: 'bold' }));
-    this.add(scene.add.text(lx, top + 26, `오늘은 ${StoryStore.storyDay}일째`, { fontFamily: FONT, fontSize: '12px', color: '#9fb7c8' }));
+    this.add(scene.add.text(lx, top + 26, `오늘은 ${StoryStore.storyDay}일째`, { fontFamily: FONT, fontSize: '12px', color: '#AAB0BD' }));
     const items = GameState.upkeepItems().slice(0, 6);
     let ry = top + 54;
     if (!items.length) {
-      this.add(scene.add.text(lx, ry, '적어 둔 납부일이 없다', { fontFamily: FONT, fontSize: '13px', color: '#607b8e', wordWrap: { width: lw } }));
+      this.add(scene.add.text(lx, ry, '적어 둔 납부일이 없다', { fontFamily: FONT, fontSize: '13px', color: '#697285', wordWrap: { width: lw } }));
     }
     for (const it of items) {
       const due = it.overdue ? `${it.overdueDays}일 연체` : `D-${it.daysLeft}`;
-      const col = it.overdue ? '#ff8a8a' : it.daysLeft <= 3 ? '#ffb070' : it.daysLeft <= 14 ? '#ffd93b' : '#8aa8bd';
+      const col = it.overdue ? '#ff8a8a' : it.daysLeft <= 3 ? '#ffb070' : it.daysLeft <= 14 ? '#ffd93b' : '#99A0AE';
       const bg = scene.add.graphics();
-      bg.fillStyle(0x0e1c2d, 0.9); bg.fillRoundedRect(lx - 6, ry - 4, lw + 6, 42, 5);
+      bg.fillStyle(0x191c22, 0.9); bg.fillRect(lx - 6, ry - 4, lw + 6, 42);
       bg.fillStyle(Phaser.Display.Color.HexStringToColor(col).color, 1); bg.fillRect(lx - 6, ry - 4, 3, 42);
       this.add(bg);
-      this.add(scene.add.text(lx + 4, ry, en ? it.nameEn : it.nameKo, { fontFamily: FONT, fontSize: '13px', color: '#e8f2fa', fontStyle: 'bold' }));
+      this.add(scene.add.text(lx + 4, ry, en ? it.nameEn : it.nameKo, { fontFamily: FONT, fontSize: '13px', color: '#F0ECE1', fontStyle: 'bold' }));
       this.add(scene.add.text(lx + lw - 6, ry, due, { fontFamily: FONT, fontSize: '12px', color: col, fontStyle: 'bold' }).setOrigin(1, 0));
-      this.add(scene.add.text(lx + 4, ry + 19, `${it.costKrw.toLocaleString()}원`, { fontFamily: FONT, fontSize: '11px', color: '#9fb7c8' }));
+      this.add(scene.add.text(lx + 4, ry + 19, `${it.costKrw.toLocaleString()}원`, { fontFamily: FONT, fontSize: '11px', color: '#AAB0BD' }));
       ry += 46;
     }
     enforceTextBounds(this, CAL_W - 16, 'CalendarPanel');
@@ -176,8 +176,8 @@ export class FishRecordPanel extends DraggablePanel {
     const best = [...hist].sort((a, b) => b.lengthCm - a.lengthCm)[0];
     // ── 어탁 한 장 (먹으로 뜬 그림) ──
     const paper = scene.add.graphics();
-    paper.fillStyle(0xf2ead8, 1); paper.fillRoundedRect(18, top, FR_W - 36, 150, 4);
-    paper.lineStyle(3, 0x5a3c22, 1); paper.strokeRoundedRect(18, top, FR_W - 36, 150, 4);
+    paper.fillStyle(0xf2ead8, 1); paper.fillRect(18, top, FR_W - 36, 150);
+    paper.lineStyle(3, 0x5a3c22, 1); paper.strokeRect(18, top, FR_W - 36, 150);
     this.add(paper);
     if (!best) {
       this.add(scene.add.text(FR_W / 2, top + 75, '아직 어탁을 뜰 만한 고기를 낚지 못했다', {
@@ -216,8 +216,8 @@ export class FishRecordPanel extends DraggablePanel {
     this.add(scene.add.text(22, ly, '어종별 최대어', { fontFamily: FONT, fontSize: '13px', color: '#ffd9a0', fontStyle: 'bold' }));
     rows.filter(([sp]) => !!getFishById(sp)).forEach(([sp, r], i) => {
       const cx = 22 + (i % 2) * ((FR_W - 44) / 2), cy = ly + 26 + Math.floor(i / 2) * 28;
-      this.add(scene.add.text(cx, cy, getFishById(sp)?.nameKo ?? sp, { fontFamily: FONT, fontSize: '13px', color: '#e8f2fa' }));
-      this.add(scene.add.text(cx + (FR_W - 44) / 2 - 16, cy, `${r.len} cm`, { fontFamily: FONT, fontSize: '13px', color: '#9fd0e4' }).setOrigin(1, 0));
+      this.add(scene.add.text(cx, cy, getFishById(sp)?.nameKo ?? sp, { fontFamily: FONT, fontSize: '13px', color: '#F0ECE1' }));
+      this.add(scene.add.text(cx + (FR_W - 44) / 2 - 16, cy, `${r.len} cm`, { fontFamily: FONT, fontSize: '13px', color: '#BABFC9' }).setOrigin(1, 0));
     });
     enforceTextBounds(this, FR_W - 16, 'FishRecordPanel');
     this.applyFix();

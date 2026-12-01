@@ -346,7 +346,7 @@ export class ShopPanel extends DraggablePanel {
     const npcMods = npcShopMods(this.ctx.key);
     const greeting = scene.add.text(14, this.contentTop + 2, npcMods.npcId ? npcShopLine(npcMods) : shop.greeting, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px',
-      color: npcMods.noHaggle || npcMods.terms.rare === 'none' ? '#ffb45a' : '#8faabf',
+      color: npcMods.noHaggle || npcMods.terms.rare === 'none' ? '#ffb45a' : '#9CA3B2',
     });
     clampTextWidth(greeting, PANEL_W - 28);
     this.add(greeting);
@@ -624,7 +624,7 @@ export class ShopPanel extends DraggablePanel {
       const g = this.scene.add.graphics();
       this.tabBgs.set(def.id, g);
       const t = this.scene.add.text(tx + tabW / 2, ty + tabH / 2, def.label, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#8faabf',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#9CA3B2',
       }).setOrigin(0.5);
       this.tabTexts.set(def.id, t);
       const hit = this.scene.add.rectangle(tx + tabW / 2, ty + tabH / 2, tabW, tabH, 0xffffff, 0.001)
@@ -659,11 +659,11 @@ export class ShopPanel extends DraggablePanel {
       const g = this.tabBgs.get(id)!;
       const selected = id === this.currentTab;
       g.clear();
-      g.fillStyle(selected ? 0x155a7c : 0x0e1c2d, selected ? 0.98 : 0.9);
-      g.fillRoundedRect(tx, ty, tabW, tabH, 4);
-      g.lineStyle(1.5, selected ? 0x5cd0ff : 0x1f3d5a, 0.95);
-      g.strokeRoundedRect(tx, ty, tabW, tabH, 4);
-      this.tabTexts.get(id)!.setColor(selected ? '#aee8ff' : '#8faabf');
+      g.fillStyle(selected ? 0x3e4553 : 0x191c22, selected ? 0.98 : 0.9);
+      g.fillRect(tx, ty, tabW, tabH);
+      g.lineStyle(1.5, selected ? 0xe5a93b : 0x343a45, 0.95);
+      g.strokeRect(tx, ty, tabW, tabH);
+      this.tabTexts.get(id)!.setColor(selected ? '#F6D58A' : '#9CA3B2');
     });
     this.footerRight?.setText(
       this.currentTab === 'repair' ? '수리' : this.currentTab === 'consign' ? (this.auctionOpenNow() ? '출품하기' : '맡겨 두기') : '판매');
@@ -917,7 +917,7 @@ export class ShopPanel extends DraggablePanel {
   private renderFavHeader(favs: ShopEntry[]): number {
     const y = this.contentTop + 56, h = 24;
     const label = this.scene.add.text(14, y + h / 2, `${t('즐겨찾기')} ${favs.length}`, {
-      fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#9fc0d4',
+      fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: '#B1B7C2',
     }).setOrigin(0, 0.5);
     this.gridContainer.add(label);
     const addable = favs.filter((e) => this.remainingOf(e) !== 0 && !this.buyCart.has(entryKey(e)));
@@ -925,10 +925,10 @@ export class ShopPanel extends DraggablePanel {
       const w = 96, x = PANEL_W - 14 - w;
       const on = addable.length > 0;
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x0d4a2e : 0x15202c, 0.95); g.fillRoundedRect(x, y, w, h, 4);
-      g.lineStyle(1.2, on ? 0x4af2a1 : 0x2a3a4a, 0.95); g.strokeRoundedRect(x, y, w, h, 4);
+      g.fillStyle(on ? 0x0d4a2e : 0x1c1f25, 0.95); g.fillRect(x, y, w, h);
+      g.lineStyle(1.2, on ? 0xe5a93b : 0x323742, 0.95); g.strokeRect(x, y, w, h);
       const txt = this.scene.add.text(x + w / 2, y + h / 2, '모두 담기', {
-        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#4af2a1' : '#4a5a6a',
+        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#E5A93B' : '#4F5665',
       }).setOrigin(0.5);
       this.gridContainer.add([g, txt]);
       if (on) {
@@ -967,13 +967,13 @@ export class ShopPanel extends DraggablePanel {
     for (const c of chips) {
       const on = this.catFilter[tab] === c;
       const label = this.scene.add.text(0, 0, c === 'all' ? '전체' : CATEGORY_LABEL[c], {
-        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#0b1f14' : '#9fc0d4',
+        fontFamily: FONT, fontSize: '11px', fontStyle: 'bold', color: on ? '#0b1f14' : '#B1B7C2',
       }).setOrigin(0.5);
       const w = Math.ceil(label.width) + 18;
       if (x + w > xMax) { x = x0; y += chipH + 4; }
       const g = this.scene.add.graphics();
-      g.fillStyle(on ? 0x4af2a1 : 0x0e1c2d, on ? 0.95 : 0.9); g.fillRoundedRect(x, y, w, chipH, 11);
-      g.lineStyle(1, on ? 0x4af2a1 : 0x2a5070, 0.95); g.strokeRoundedRect(x, y, w, chipH, 11);
+      g.fillStyle(on ? 0xe5a93b : 0x191c22, on ? 0.95 : 0.9); g.fillRect(x, y, w, chipH);
+      g.lineStyle(1, on ? 0xe5a93b : 0x424958, 0.95); g.strokeRect(x, y, w, chipH);
       label.setPosition(x + w / 2, y + chipH / 2);
       const hit = this.scene.add.rectangle(x + w / 2, y + chipH / 2, w, chipH, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => { this.catFilter[tab] = c; this.scrollRow = 0; this.renderGrid(); });
@@ -996,8 +996,8 @@ export class ShopPanel extends DraggablePanel {
   private renderSortButton(tab: 'buy' | 'sell', x: number, y: number): void {
     const on = shopSortPref[tab] !== 'default';
     const g = this.scene.add.graphics();
-    g.fillStyle(on ? 0x4af2a1 : 0x0e1c2d, on ? 0.95 : 0.9); g.fillRoundedRect(x, y, SORT_BTN, SORT_BTN, 4);
-    g.lineStyle(1, on ? 0x4af2a1 : 0x2a5070, 0.95); g.strokeRoundedRect(x, y, SORT_BTN, SORT_BTN, 4);
+    g.fillStyle(on ? 0xe5a93b : 0x191c22, on ? 0.95 : 0.9); g.fillRect(x, y, SORT_BTN, SORT_BTN);
+    g.lineStyle(1, on ? 0xe5a93b : 0x424958, 0.95); g.strokeRect(x, y, SORT_BTN, SORT_BTN);
     this.gridContainer.add(g);
     const ic = addPixelIcon(this.scene, on ? 'ui_sort_on' : 'ui_sort', x + SORT_BTN / 2, y + SORT_BTN / 2, 16);
     if (ic) this.gridContainer.add(ic);
@@ -1016,7 +1016,7 @@ export class ShopPanel extends DraggablePanel {
     const MENU_W = 150;
     this.sortMenu = openContextMenu(this.scene, this.x + r.right - MENU_W - 6, this.y + r.bottom - 4, SHOP_SORTS.map((o) => ({
       label: t(o.label),
-      color: shopSortPref[tab] === o.id ? cvText('#4af2a1', '#5cb8ff') : undefined,
+      color: shopSortPref[tab] === o.id ? cvText('#7FD6A8', '#F6D58A') : undefined,
       run: () => {
         this.sortMenu = null;
         if (shopSortPref[tab] === o.id) return;
@@ -1037,8 +1037,8 @@ export class ShopPanel extends DraggablePanel {
   private renderSearch(x: number, y: number, w: number, h: number): void {
     const editing = !!this.searchInput;
     const g = this.scene.add.graphics();
-    g.fillStyle(0x07121e, 0.95); g.fillRoundedRect(x, y, w, h, 4);
-    g.lineStyle(1.2, editing ? 0x5cd0ff : 0x2a5070, 0.95); g.strokeRoundedRect(x, y, w, h, 4);
+    g.fillStyle(0x101215, 0.95); g.fillRect(x, y, w, h);
+    g.lineStyle(1.2, editing ? 0xe5a93b : 0x424958, 0.95); g.strokeRect(x, y, w, h);
     // 돋보기(절차 그림 — 이모지 금지)
     g.lineStyle(1.6, editing ? 0x9fe8ff : 0x6f93ad, 1);
     g.strokeCircle(x + 11, y + h / 2 - 1, 4.5);
@@ -1047,7 +1047,7 @@ export class ShopPanel extends DraggablePanel {
     const hasQ = this.query.length > 0;
     const shown = hasQ ? this.query : (editing ? '' : t('이름으로 찾기'));
     const txt = this.scene.add.text(x + 24, y + h / 2, shown + (editing ? '|' : ''), {
-      fontFamily: FONT, fontSize: '11px', color: hasQ || editing ? '#e8f4fd' : '#56708a',
+      fontFamily: FONT, fontSize: '11px', color: hasQ || editing ? '#F0ECE1' : '#636C7D',
     }).setOrigin(0, 0.5);
     clampTextWidth(txt, w - 24 - (hasQ ? 22 : 6));
     this.gridContainer.add(txt);
@@ -1056,7 +1056,7 @@ export class ShopPanel extends DraggablePanel {
     this.gridContainer.add(hit);
     this.searchRect = new Phaser.Geom.Rectangle(x, y, w, h);
     if (hasQ) {
-      const cx = this.scene.add.text(x + w - 11, y + h / 2, '✕', { fontFamily: 'sans-serif', fontSize: '11px', color: '#8faabf' })
+      const cx = this.scene.add.text(x + w - 11, y + h / 2, '✕', { fontFamily: 'sans-serif', fontSize: '11px', color: '#9CA3B2' })
         .setOrigin(0.5).setInteractive({ useHandCursor: true });
       cx.on('pointerdown', () => { this.query = ''; this.searchInput?.setValue(''); this.scrollRow = 0; this.renderGrid(); });
       this.gridContainer.add(cx);
@@ -1193,7 +1193,7 @@ export class ShopPanel extends DraggablePanel {
     const info = this.scene.add.text(16, y0,
       `${openLabel}   ·   ${t('위판 수수료')} ${(fee * 100).toFixed(1)}%${crated ? '   ·   ' + t('규격 상자 보유') : ''}`, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px',
-        color: (liveOpen || freshOpen) ? '#4af2a1' : '#ffb27a',
+        color: (liveOpen || freshOpen) ? '#7FD6A8' : '#ffb27a',
         wordWrap: { width: PANEL_W - 32 },
       });
     this.gridContainer.add(info);
@@ -1201,7 +1201,7 @@ export class ShopPanel extends DraggablePanel {
     const picked = count > 0 ? this.consignSel.size : 0;
     const sel = this.scene.add.text(16, y0 + 17,
       `${t('출품 선택')} ${picked} / ${count}${getLocale() === 'en' ? '' : '건'}`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fd0e4',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#BABFC9',
       });
     this.gridContainer.add(sel);
 
@@ -1209,11 +1209,11 @@ export class ShopPanel extends DraggablePanel {
     if (held > 0) {
       const hx = 16 + sel.width + 18;
       const hl = this.scene.add.text(hx + 8, y0 + 17, `${t('맡겨 둔 물건')} ${held}${getLocale() === 'en' ? '' : '건'}`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#bfe9ff',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1',
       });
       const hg = this.scene.add.graphics();
-      hg.fillStyle(0x16324a, 0.95); hg.fillRoundedRect(hx, y0 + 14, hl.width + 16, hl.height + 6, 3);
-      hg.lineStyle(1, 0x5cd0ff, 0.8); hg.strokeRoundedRect(hx, y0 + 14, hl.width + 16, hl.height + 6, 3);
+      hg.fillStyle(0x292e37, 0.95); hg.fillRect(hx, y0 + 14, hl.width + 16, hl.height + 6);
+      hg.lineStyle(1, 0xe5a93b, 0.8); hg.strokeRect(hx, y0 + 14, hl.width + 16, hl.height + 6);
       const hh = this.scene.add.rectangle(hx + (hl.width + 16) / 2, y0 + 17 + hl.height / 2, hl.width + 16, hl.height + 6, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: true });
       hh.on('pointerdown', () => this.cbs.onShowConsigned?.());
@@ -1257,12 +1257,12 @@ export class ShopPanel extends DraggablePanel {
     if (this.maxScrollRow <= 0) { this.barGeom = null; return; }
 
     const g = this.scene.add.graphics();
-    g.fillStyle(0x14324a, 0.9);
-    g.fillRoundedRect(BAR_X, gy0, 5, vpH, 2);
+    g.fillStyle(0x282d36, 0.9);
+    g.fillRect(BAR_X, gy0, 5, vpH);
     const thumbH = Math.max(26, (vpH * rowsVisible) / totalRows);
     const prog = this.scrollRow / this.maxScrollRow;
-    g.fillStyle(0x5cd0ff, 0.95);
-    g.fillRoundedRect(BAR_X, gy0 + (vpH - thumbH) * prog, 5, thumbH, 2);
+    g.fillStyle(0xe5a93b, 0.95);
+    g.fillRect(BAR_X, gy0 + (vpH - thumbH) * prog, 5, thumbH);
     this.gridContainer.add(g);
 
     const hit = this.scene.add.rectangle(BAR_X + 2.5, gy0 + vpH / 2, 18, vpH, 0xffffff, 0.001)
@@ -1278,7 +1278,7 @@ export class ShopPanel extends DraggablePanel {
     // 뷰포트 **안쪽** 하단에 둔다 — 아래(PANEL_H-104)의 안내문과 세로로 겹치지 않게.
     const info = this.scene.add.text(BAR_X + 2.5, GRID_VP_BOTTOM - 12,
       `${this.scrollRow + 1}–${Math.min(totalRows, this.scrollRow + rowsVisible)} / ${totalRows}행`, {
-        fontFamily: 'monospace', fontSize: '8px', color: '#5f8ba6',
+        fontFamily: 'monospace', fontSize: '8px', color: '#747E91',
       }).setOrigin(1, 0);
     this.gridContainer.add(info);
   }
@@ -1290,7 +1290,7 @@ export class ShopPanel extends DraggablePanel {
 
   private renderEmptyNote(gy0: number, msg: string): void {
     const note = this.scene.add.text(PANEL_W / 2, gy0 + 120, msg, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#607b8e',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#697285',
     }).setOrigin(0.5);
     this.gridContainer.add(note);
   }
@@ -1307,12 +1307,12 @@ export class ShopPanel extends DraggablePanel {
     const box = this.scene.add.graphics();
     const paint = (hover: boolean): void => {
       box.clear();
-      box.fillStyle(cell.selected ? 0x155a3c : (hover ? 0x162a40 : 0x0e1c2d), 0.95);
-      box.fillRoundedRect(sx, sy, SLOT, SLOT, 4);
+      box.fillStyle(cell.selected ? 0x155a3c : (hover ? 0x252931 : 0x191c22), 0.95);
+      box.fillRect(sx, sy, SLOT, SLOT);
       // 추천 아이템은 금색 테두리로 강조
-      const stroke = cell.selected ? cv(0x4af2a1) : cell.recommended ? cv(0xffd257) : (hover ? 0x5cd0ff : 0x1f3d5a);   // 251차 색 구분 보정
+      const stroke = cell.selected ? cv(0x4af2a1) : cell.recommended ? cv(0xffd257) : (hover ? 0xe5a93b : 0x343a45);   // 251차 색 구분 보정
       box.lineStyle(cell.selected || cell.recommended ? 2 : 1.2, stroke, 0.95);
-      box.strokeRoundedRect(sx, sy, SLOT, SLOT, 4);
+      box.strokeRect(sx, sy, SLOT, SLOT);
     };
     paint(false);
     this.gridContainer.add(box);
@@ -1331,14 +1331,14 @@ export class ShopPanel extends DraggablePanel {
     // 272차 — 묶음 판매는 칸에서도 보인다(「10개입」 — 값은 묶음 값이라 글자 없이는 낱개 값으로 읽힌다)
     if (cell.packLabel) {
       const pk = this.scene.add.text(sx + 4, sy + (cell.recommended ? 13 : 3), cell.packLabel, {
-        fontFamily: FONT, fontSize: '8px', color: '#9fd3ff', fontStyle: 'bold',
+        fontFamily: FONT, fontSize: '8px', color: '#F6D58A', fontStyle: 'bold',
       }).setOrigin(0, 0);
       this.gridContainer.add(pk);
     }
     // 221차 — 남은 수 · 품절(값 바로 위 — 넉넉하면 비운다)
     if (cell.stock) {
       const st = this.scene.add.text(sx + SLOT / 2, sy + SLOT - 27, cell.stock, {
-        fontFamily: FONT, fontSize: '8px', color: cell.soldOut ? '#ff8a7a' : '#8fb0c4', fontStyle: 'bold',
+        fontFamily: FONT, fontSize: '8px', color: cell.soldOut ? '#ff8a7a' : '#9FA6B4', fontStyle: 'bold',
       }).setOrigin(0.5, 0);
       clampTextWidth(st, SLOT - 6);
       this.gridContainer.add(st);
@@ -1352,7 +1352,7 @@ export class ShopPanel extends DraggablePanel {
     if (cell.qtyLabel) {
       // 221차 — 별(오른쪽 위)이 있으면 담은 수는 그 아래
       const qty = this.scene.add.text(sx + SLOT - 4, sy + (cell.onFav ? 19 : 3), cell.qtyLabel, {
-        fontFamily: 'monospace', fontSize: '9px', color: '#aee8ff', fontStyle: 'bold',
+        fontFamily: 'monospace', fontSize: '9px', color: '#F6D58A', fontStyle: 'bold',
       }).setOrigin(1, 0);
       this.gridContainer.add(qty);
     }
@@ -1363,7 +1363,7 @@ export class ShopPanel extends DraggablePanel {
 
     if (cell.condition) {
       const badge = this.scene.add.text(sx + 3, sy + 3, CONDITION_LABEL[cell.condition], {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '7px', color: '#4af2a1', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '7px', color: '#7FD6A8', fontStyle: 'bold',
         backgroundColor: '#050f1ecc', padding: { x: 2, y: 1 },
       });
       this.gridContainer.add(badge);
@@ -1387,7 +1387,7 @@ export class ShopPanel extends DraggablePanel {
         star.clear();
         const pts = starPoints(sx + SLOT - 10, sy + 9, 6, 2.6);
         if (cell.fav) { star.fillStyle(0xffd257, 1); star.fillPoints(pts, true); }
-        star.lineStyle(1.2, cell.fav ? 0xffe9a0 : hover ? 0xffd257 : 0x4a6a86, 1);
+        star.lineStyle(1.2, cell.fav ? 0xffe9a0 : hover ? 0xffd257 : 0x596377, 1);
         star.strokePoints(pts, true);
       };
       paintStar(false);
@@ -1405,7 +1405,7 @@ export class ShopPanel extends DraggablePanel {
     const bg = this.scene.add.graphics();
     bg.name = 'bg';
     this.tooltipText = this.scene.add.text(8, 6, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#e8f4fd', lineSpacing: 4,
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#F0ECE1', lineSpacing: 4,
       wordWrap: { width: 200 },
     });
     this.tooltip.add([bg, this.tooltipText]);
@@ -1418,10 +1418,10 @@ export class ShopPanel extends DraggablePanel {
     const w = this.tooltipText.width + 16;
     const h = this.tooltipText.height + 12;
     bg.clear();
-    bg.fillStyle(0x050f1e, 0.97);
-    bg.fillRoundedRect(0, 0, w, h, 4);
-    bg.lineStyle(1, 0x4af2a1, 0.9);
-    bg.strokeRoundedRect(0, 0, w, h, 4);
+    bg.fillStyle(0x0f1114, 0.97);
+    bg.fillRect(0, 0, w, h);
+    bg.lineStyle(1, 0x52b788, 0.9);
+    bg.strokeRect(0, 0, w, h);
     // 패널 로컬 좌표
     let lx = p.x - this.x + 14;
     let ly = p.y - this.y + 14;
@@ -1439,7 +1439,7 @@ export class ShopPanel extends DraggablePanel {
   private buildFooter(): void {
     // 188차 — 조작 안내 문구('아이콘 클릭: 선택 · 우클릭: 상세보기')는 지웠다. 첫 방문 가이드가 직접 해 보게 한다.
     this.statusText = this.scene.add.text(PANEL_W / 2, PANEL_H - 104, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#BABFC9',
       wordWrap: { width: PANEL_W - 30 }, align: 'center',
     }).setOrigin(0.5);
     this.add(this.statusText);
@@ -1495,16 +1495,16 @@ export class ShopPanel extends DraggablePanel {
   private addFooterButton(cx: number, cy: number, label: string, onClick: () => void): Phaser.GameObjects.Text {
     const bg = this.scene.add.graphics();
     bg.fillStyle(0x0d4a2e, 0.95);
-    bg.fillRoundedRect(cx - 95, cy - 20, 190, 40, 5);
-    bg.lineStyle(2, 0x4af2a1, 0.95);
-    bg.strokeRoundedRect(cx - 95, cy - 20, 190, 40, 5);
+    bg.fillRect(cx - 95, cy - 20, 190, 40);
+    bg.lineStyle(2, 0x52b788, 0.95);
+    bg.strokeRect(cx - 95, cy - 20, 190, 40);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#4af2a1', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#7FD6A8', fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 190, 40, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor('#4af2a1'));
+    hit.on('pointerout', () => txt.setColor('#7FD6A8'));
     hit.on('pointerdown', onClick);
     this.add([bg, txt, hit]);
     return txt;
