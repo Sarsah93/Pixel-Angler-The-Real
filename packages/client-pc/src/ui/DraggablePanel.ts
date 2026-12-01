@@ -20,7 +20,8 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { paintHudPanel } from './HudPanelStyle.js';
+import { paintBrassPlate, paintHudPanel, paintPixelClose } from './HudPanelStyle.js';
+import { UI_TEXT, type UiSkin } from './UiTheme.js';
 import { auditTextBottom } from './TextFit.js';
 import { handCursorCss } from './GameCursor.js';
 import { playSfx } from '../audio/SfxBank.js';
@@ -84,6 +85,8 @@ export interface DraggablePanelConfig {
   depth?: number;
   /** 헤더 우측 X 버튼 숨김 (기본 표시) */
   hideClose?: boolean;
+  /** 335차 — 창 재질(기본 금속). 종이 · 나무는 그 창 안쪽 글자색도 함께 맞춘 창만 쓴다 */
+  skin?: UiSkin;
   /** 252차 — 열기 · 닫기 소리(기본 켬). 대화창처럼 제 소리를 따로 내는 창은 끈다 */
   sound?: boolean;
 }
@@ -104,6 +107,8 @@ function panelClosed(): void {
 }
 
 const HEADER_H = 32;
+/** 335차 — 제목 띠의 세로 가운데(띠는 테두리 3px 안쪽에서 29px) */
+const TITLE_MID_Y = 17;
 
 /**
  * 팝업 depth 밴드 — 정적 depth는 "처음 열릴 때의 초기 서열"일 뿐이고,
@@ -126,6 +131,8 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
   protected requestClose: () => void;
   /** 헤더 타이틀 텍스트 — setTitle()로 동적 갱신 가능 */
   protected titleText!: Phaser.GameObjects.Text;
+  /** 335차 — 제목 뒤 황동 명판 */
+  private titlePlateG!: Phaser.GameObjects.Graphics;
 
   private dimRect?: Phaser.GameObjects.Rectangle;
   /** 생성 시 지정된 기준 depth — 밴드 판정 기준 (동적 최상단은 이 밴드 안에서만 이동) */
@@ -171,7 +178,7 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
     //  구 구현은 팝업만 둥근 남색 사각형이라 HUD(상태/미니맵/퀵슬롯)와 문법이 달랐다.
     //  paintHudPanel 하나로 그리면 모든 창이 같은 프레임·베벨·스터드를 쓴다.
     const bg = scene.add.graphics();
-    paintHudPanel(bg, 0, 0, this.panelW, this.panelH, { alpha: 0.95, headerH: HEADER_H - 3 });
+    paintHudPanel(bg, 0, 0, this.panelW, this.panelH, { alpha: 0.95, headerH: HEADER_H - 3, skin: cfg.skin });
     this.add(bg);
 
     // 패널 빈 공간 클릭 → 최상단으로 (자식 인터랙션 요소가 우선 처리됨)
@@ -181,10 +188,16 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
     this.add(basePlate);
 
     // ── 헤더 (드래그 존) — 밴드는 paintHudPanel이 그렸다 ──
-    this.titleText = scene.add.text(14, HEADER_H / 2, cfg.title, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#4af2a1', fontStyle: 'bold',
+    //  335차 — 제목은 황동 명판 위의 어두운 글자다(명판 너비는 글자를 따라간다 — 언어를 바꿔도)
+    this.titlePlateG = scene.add.graphics();
+    this.add(this.titlePlateG);
+    this.titleText = scene.add.text(18, TITLE_MID_Y, cfg.title, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     this.add(this.titleText);
+    const setTitleText = this.titleText.setText.bind(this.titleText);
+    this.titleText.setText = (value: string | string[]) => { const r = setTitleText(value); this.paintTitlePlate(); return r; };
+    this.paintTitlePlate();
 
     const dragZone = scene.add.rectangle((this.panelW - 44) / 2, HEADER_H / 2, this.panelW - 44, HEADER_H, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });
@@ -198,13 +211,16 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
 
     // ── 닫기 버튼 ──
     if (!cfg.hideClose) {
-      const closeTxt = scene.add.text(this.panelW - 20, HEADER_H / 2, '✕', {
-        fontFamily: 'monospace', fontSize: '14px', color: '#8faabf',
-      }).setOrigin(0.5).setInteractive({ useHandCursor: true });
-      closeTxt.on('pointerover', () => closeTxt.setColor('#ff6b6b'));
-      closeTxt.on('pointerout', () => closeTxt.setColor('#8faabf'));
-      closeTxt.on('pointerdown', () => this.requestClose());
-      this.add(closeTxt);
+      //  335차 — 닫기는 픽셀 X(글자 「✕」는 글꼴마다 굵기가 달랐다). 누르는 자리는 22 × 22
+      const cx = this.panelW - 20, cy = TITLE_MID_Y;
+      const closeG = scene.add.graphics();
+      const paintClose = (hot: boolean): void => { closeG.clear(); paintPixelClose(closeG, cx - 1, cy, hot ? 0xff8a78 : (cfg.skin === 'paper' ? 0x6a5840 : 0x9ea5b4)); };
+      paintClose(false);
+      const closeHit = scene.add.rectangle(cx, cy, 22, 22, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+      closeHit.on('pointerover', () => paintClose(true));
+      closeHit.on('pointerout', () => paintClose(false));
+      closeHit.on('pointerdown', () => this.requestClose());
+      this.add([closeG, closeHit]);
     }
 
     // ── 드래그 이동 핸들러 (씬 레벨) ──
@@ -262,6 +278,15 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
   /** 헤더 타이틀 갱신 (쿨러 매질 상태 등 동적 표기용) */
   protected setTitle(title: string): void {
     this.titleText.setText(title);
+  }
+
+  /** 335차 — 제목 명판을 글자 너비에 맞춰 다시 그린다 */
+  private paintTitlePlate(): void {
+    const g = this.titlePlateG;
+    if (!g?.active || !this.titleText?.active) return;
+    g.clear();
+    const w = Math.ceil(this.titleText.width) + 16;
+    if (this.titleText.text.length) paintBrassPlate(g, 10, TITLE_MID_Y - 9, w, 18);
   }
 
   /**

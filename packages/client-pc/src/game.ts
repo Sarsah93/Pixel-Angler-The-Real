@@ -30,6 +30,7 @@ import { GameState } from './store/GameState.js';
 import { initDevTuningPanel } from './dev/DevTuningPanel.js';
 import { initDevConsolePanel } from './dev/DevConsolePanel.js';
 import { installI18n } from './i18n/I18n.js';
+import { installUiFontPolicy, loadUiFonts } from './ui/UiTheme.js';
 import { installTextQuality } from './ui/TextQuality.js';
 import { installGameCursor } from './ui/GameCursor.js';
 import { installLeaveGuard } from './LeaveGuard.js';
@@ -60,6 +61,9 @@ export function createGame(): Phaser.Game {
   applyColorAssist(loadSettings());
   // 277차 — 안내 말풍선 켜고 끄기(설정 「화면」 탭)
   setGuideTipsEnabled(loadSettings().showGuideTips !== false);
+  // 335차 — 글꼴 정책(픽셀 글꼴의 제 크기로 옮긴다)도 Text 생성 전에. 글꼴 파일은 지금부터 싣고 BootScene이 끝나기를 기다린다
+  installUiFontPolicy(loadSettings().uiFont === 'system' ? 'system' : 'pixel');
+  if (loadSettings().uiFont !== 'system') void loadUiFonts();
   // 다국어 훅 — Phaser Text 생성 전에 설치해야 모든 텍스트가 사전을 탄다 (117차)
   installI18n(loadSettings().language === 'en' ? 'en' : 'ko');
   // dev 전용 튜닝 슬라이더 오버레이 (F8) — 프로덕션에서는 즉시 반환/데드코드 제거

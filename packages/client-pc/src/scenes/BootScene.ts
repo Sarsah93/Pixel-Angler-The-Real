@@ -7,6 +7,7 @@
  */
 
 import { CROP_PORTRAITS } from '../data/CropPortraits.js';
+import { loadUiFonts, uiFontMode } from '../ui/UiTheme.js';
 import { FISH_IMAGE_FILES, fishIconKey } from '../data/FishTextures.js';
 import { FORAGE_IMAGE_FILES, FARM_WORM_TEX } from '../data/ForageTextures.js';
 import { SHORE_CREATURE_DATABASE } from '@tra/core';
@@ -40,8 +41,16 @@ export class BootScene extends Phaser.Scene {
     for (const e of FURNITURE_SALES) if (e.furnKind) ensureFurnitureIcon(this, e.furnKind);
     // 삼면뜨기 픽셀 가이드 시트 → 47컷 그리드 프레임 등록 (지오메트리 = core 단일 소스)
     registerSashimiGuideFrames(this);
-    hideLoadingAfterRender(this.game, 3);   // 219차 — 메인 화면이 그려진 뒤 가림막을 걷는다
-    this.scene.start('MainMenuScene');
+    // 335차 — 픽셀 글꼴이 실린 뒤에 첫 글자를 그린다(Text는 한 번 그린 그림을 글꼴이 실린 뒤 다시 그리지 않는다). 못 실어도 5초 뒤 넘어간다
+    //  ⚠ `scene.isActive()`로 막지 않는다 — create() 안에서는 아직 RUNNING이 아니라, 곧바로 부르는 길(기본 글꼴)이 멈춘다
+    let started = false;
+    const go = (): void => {
+      if (started || !this.sys || this.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
+      started = true;
+      hideLoadingAfterRender(this.game, 3);   // 219차 — 메인 화면이 그려진 뒤 가림막을 걷는다
+      this.scene.start('MainMenuScene');
+    };
+    if (uiFontMode() === 'pixel') void loadUiFonts().then(go); else go();
   }
 
   /**

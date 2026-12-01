@@ -30,7 +30,8 @@ import { setSlotLabel, SLOT_LABEL_PX } from './SlotLabel.js';
 import { clampTextWidth } from './TextFit.js';
 import { gramsText } from './QtyLabel.js';
 import { addPixelIcon, ensurePixelIcon } from './PixelIcon.js';
-import { paintHudPanel, paintHudSlot } from './HudPanelStyle.js';
+import { hudHeaderMidY, paintBrassPlate, paintGauge, paintHudPanel, paintHudSlot } from './HudPanelStyle.js';
+import { UI, UI_TEXT } from './UiTheme.js';
 import { a11ySig, cv, cvCss, drawHatch, shapeCuesOn } from './ColorAssist.js';
 import { buildMarkerTip, placeTip, tipSignature, tipHolds, tipItems, isPinnedAt } from './MapMarkerTip.js';
 import type { ShopHours } from '../data/ShopCatalog.js';
@@ -147,7 +148,7 @@ type HudRect = { x: number; y: number; w: number; h: number };
 // 텍스트가 패널 밖으로 밀려나지 않도록 모든 요소를 이 상수 기준으로 배치한다.
 // (기존 236px 패널에 날씨 문자열이 x=110부터 그려져 우측으로 넘치던 버그 수정)
 const SP = {
-  x: 16, y: 16, w: 320, h: 176,
+  x: 16, y: 16, w: 300, h: 112,   // 335차 — 320 × 176에서 줄였다(게이지 14px · 날씨 한 줄 — 넓이 35% 줄임)
   pad: 10,
   /** 게이지 라벨 폭 */
   labelW: 48,
@@ -164,6 +165,29 @@ const HUD_HEADER_H = 20;
 const HUD_CTRL_INSET = 2;
 /** 상태 패널 컨텐츠 시작 y — 타이틀바 아래 */
 const SP_CONTENT_Y = SP.y + HUD_HEADER_H;
+
+/**
+ * 335차 — HUD 패널 제목 = **황동 명판**(어두운 글자). 옛 = 민트색 글자만.
+ * `x`는 명판 왼쪽, `midY`는 제목 띠 세로 가운데(`hudHeaderMidY`). 글이 바뀌면(로케일) 명판 폭도 다시 잰다.
+ */
+function hudTitlePlate(scene: Phaser.Scene, x: number, midY: number, title: string, px = 10): Phaser.GameObjects.Container {
+  const c = scene.add.container(x, midY);
+  const g = scene.add.graphics();
+  const t = scene.add.text(6, 0, title, {
+    fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${px}px`, color: UI_TEXT.onBrass, fontStyle: 'bold',
+  }).setOrigin(0, 0.5);
+  const paint = (): void => {
+    if (!g.active || !t.active) return;
+    g.clear();
+    const h = Math.max(14, Math.ceil(t.height) + 2);
+    paintBrassPlate(g, 0, -Math.floor(h / 2), Math.ceil(t.width) + 12, h);
+  };
+  const setText = t.setText.bind(t);
+  t.setText = (value: string | string[]) => { const r = setText(value); paint(); return r; };
+  paint();
+  c.add([g, t]);
+  return c;
+}
 
 /**
  * 지역 채널 로그 1줄 — 표시 형식이 크기 단계마다 달라서 **시각·머리말·본문을 분리 보관**한다 (119차 ②).
@@ -195,21 +219,15 @@ const BADGE_R = 13;
 const HUD_SCALES = [1, 0.75, 0.5];
 const HUD_ALPHAS = [1, 0.7, 0.4, 0.05];   // 최저 = 뒤 배경이 거의 그대로 비친다 (117차 피드백)
 /**
- * 배지는 2열 × 2행 배치.
- * 한 줄에 4개를 넣으면 '맑음 25.9°C' 같은 캡션이 슬롯에 안 들어가
- * 잘리거나 패널 밖으로 밀려난다 — 2열로 나눠 캡션 폭을 충분히 확보한다.
+ * 335차 — '대' 단계의 날씨 배지는 **한 줄**이다(옛 2열 × 2행). 캡션 폭이 제각각이라 왼쪽부터 흘려 놓는다
+ * (`drawBadge`가 앞 배지의 캡션 폭만큼 밀어 놓는다). 캡션은 짧은 꼴(「11.7m/s」)이고 아이콘이 종류를 말한다.
  */
-const BADGE_COLS = 2;
-const BADGE_STEP_X = (SP.w - SP.pad * 2) / BADGE_COLS;
-const BADGE_STEP_Y = 30;
-/**
- * 배지 첫 행 y — '대' 단계 전용.
- * 126차에 경험치 바(+52)가 끼면서 날짜·시계가 각각 14px씩 밀렸다.
- * 시계(18px, y +82)의 실제 하단이 +106이므로 첫 행 중심은 +122(= 배지 상단 +109)에 둔다.
- */
-const BADGE_ROW0_Y = SP_CONTENT_Y + 122;
-/** 캡션 최대 폭 — 이 값을 넘으면 줄바꿈되므로 패널 밖으로는 절대 못 나간다 */
-const CAPTION_MAX_W = BADGE_STEP_X - BADGE_R * 2 - 8;
+const FULL_BADGE_R = 10;
+const FULL_BADGE_Y = SP_CONTENT_Y + 95;
+const FULL_BADGE_GAP = 9;
+/** '대' 단계 오른쪽 시계 칸 폭 · 게이지 라벨 폭 */
+const FULL_CLOCK_W = 98;
+const FULL_LABEL_W = 38;
 
 /**
  * 상태 패널 3단계 레이아웃 (118차 피드백 1) — **축소 = 정보량 축소**이지 글씨 축소가 아니다.
@@ -233,12 +251,12 @@ type VitalKey = 'hp' | 'fatigue' | 'xp' | 'hunger' | 'hydration';
 
 /** 게이지 라벨 Ko/En — 이 텍스트만 사전을 타고, 수치는 숫자만이라 번역 대상이 아니다 (119차 규칙) */
 const VITAL_LABEL: Record<VitalKey, { ko: string; en: string; color: number; icon?: string }> = {
-  hp: { ko: '체력', en: 'HP', color: 0x37d97b },
-  fatigue: { ko: '피로도', en: 'Fatigue', color: 0xff8a3d },
+  hp: { ko: '체력', en: 'HP', color: UI.hp },
+  fatigue: { ko: '피로도', en: 'Fatigue', color: UI.fatigue },
   xp: { ko: '경험치', en: 'EXP', color: 0xe8ddc0 },
   // 허기·수분은 **라벨 텍스트 대신 픽셀 아이콘**(빵·물방울) — 로케일과 무관해 폭이 흔들리지 않는다
-  hunger: { ko: '허기', en: 'Hunger', color: 0xd8a24a, icon: 'hunger' },
-  hydration: { ko: '수분', en: 'Water', color: 0x4fb8e0, icon: 'hydration' },
+  hunger: { ko: '허기', en: 'Hunger', color: UI.hunger, icon: 'hunger' },
+  hydration: { ko: '수분', en: 'Water', color: UI.water, icon: 'hydration' },
 };
 
 /** 생존 지표 아이콘 표시 크기(px) */
@@ -295,12 +313,8 @@ function badgePos(layout: StatusLayout, idx: number): { x: number; y: number } {
     const step = (layout.w - SP.pad * 2) / 4;
     return { x: SP.x + SP.pad + step / 2 + idx * step, y: SP_CONTENT_Y + 108 };
   }
-  const col = idx % BADGE_COLS;
-  const row = Math.floor(idx / BADGE_COLS);
-  return {
-    x: SP.x + SP.pad + BADGE_R + col * BADGE_STEP_X,
-    y: BADGE_ROW0_Y + row * BADGE_STEP_Y,
-  };
+  // '대' — 한 줄 흐름 배치의 처음 자리(실제 x는 `drawBadge`가 캡션 폭대로 민다)
+  return { x: SP.x + SP.pad + FULL_BADGE_R + idx * 70, y: FULL_BADGE_Y };
 }
 
 // ── 날씨 종류 → 원형 배지 아이콘/색/라벨 ─────────────
@@ -346,6 +360,8 @@ export class RegionHud extends Phaser.GameObjects.Container {
   // ── 생존 지표 UI (126차 P3) ──
   /** 게이지 라벨(체력/피로도/경험치/허기/수분) — 로케일 전환 시 setText 훅이 처리 */
   private vitalLabels = new Map<VitalKey, Phaser.GameObjects.Text>();
+  /** 335차 — '대' 단계 게이지 안 숫자(체력 · 피로도 · 허기 · 수분) */
+  private vitalNums = new Map<VitalKey, Phaser.GameObjects.Text>();
   /** 열려 있는 호버 팝업의 매초 갱신 훅 (없으면 팝업 없음) */
   private tipRefresh?: () => void;
   /** 게이지 호버 히트 — 수치는 상시 표기하지 않고 호버 팝업으로만 (118차 방향) */
@@ -537,10 +553,12 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.statusC.add(bg);
 
     // 타이틀바 — 제목은 좌측, 조절 버튼(◱ ◐)은 우측(rebuildCtrl). 아래 컨텐츠와 겹치지 않는다.
-    const titleT = this.scene.add.text(SP.x + SP.pad, SP.y + 4, '상태', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#4af2a1', fontStyle: 'bold',
-    });
-    this.statusC.add(titleT);
+    this.statusC.add(hudTitlePlate(this.scene, SP.x + 12, hudHeaderMidY(SP.y, HUD_HEADER_H), '상태'));
+    if (L.badges === 'full') {
+      // 335차 — 게이지와 날씨 줄 사이 가는 금
+      bg.fillStyle(UI.edge, 0.9); bg.fillRect(SP.x + 8, SP_CONTENT_Y + 80, L.w - 16, 1);
+      bg.fillStyle(UI.bevelHi, 0.45); bg.fillRect(SP.x + 8, SP_CONTENT_Y + 81, L.w - 16, 1);
+    }
 
     const lx = SP.x + SP.pad;
     const full = L.badges === 'full';
@@ -565,29 +583,43 @@ export class RegionHud extends Phaser.GameObjects.Container {
       this.statusC.add(label);
     }
     this.statusC.add(this.barsG);
+    // 335차 — '대' 단계는 숫자를 게이지 안에 적는다(체력 · 피로도 = 「지금 / 최대」 · 허기 · 수분 = 지금 값)
+    this.vitalNums.clear();
+    if (full) {
+      for (const r of this.barRects()) {
+        if (r.key === 'xp') continue;
+        const num = this.scene.add.text(r.x + Math.round(r.w / 2), r.y + Math.round(r.h / 2), '', {
+          fontFamily: 'monospace', fontSize: '10px', color: '#ffffff',
+        }).setOrigin(0.5).setStroke('#0a0c0f', 3);
+        this.vitalNums.set(r.key, num);
+        this.statusC.add(num);
+      }
+    }
     this.createVitalHits();
 
     // ── 날짜 / 시각 (KST 명시) — 최소 단계는 시각만 ──
     // '대'는 경험치 바(+52)가 끼어 날짜·시계가 14px 아래로 밀린다. '중/소'는 무변경.
+    //  335차 — '대'는 오른쪽 칸에 시계(위) · 날짜 · 주야(아래)를 오른쪽 맞춤으로 쌓는다. '중/소'는 옛 자리 그대로.
+    const rightX = SP.x + L.w - SP.pad;
     if (L.date) {
-      this.dateText = this.scene.add.text(lx, SP_CONTENT_Y + (full ? 66 : 52), '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9fd0e4',
-      });
+      this.dateText = full
+        ? this.scene.add.text(rightX, SP_CONTENT_Y + 34, '', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: UI_TEXT.muted }).setOrigin(1, 0)
+        : this.scene.add.text(lx, SP_CONTENT_Y + 52, '', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted });
       this.statusC.add(this.dateText);
     } else {
       this.dateText = undefined;
     }
 
-    const clockY = L.date ? SP_CONTENT_Y + (full ? 82 : 68) : SP_CONTENT_Y + 50;
-    this.clockText = this.scene.add.text(lx, clockY, '', {
-      fontFamily: 'monospace', fontSize: '18px', color: '#e8f4fd', fontStyle: 'bold',
-    });
+    const clockY = full ? SP_CONTENT_Y + 8 : L.date ? SP_CONTENT_Y + 68 : SP_CONTENT_Y + 50;
+    this.clockText = this.scene.add.text(full ? rightX : lx, clockY, '', {
+      fontFamily: 'monospace', fontSize: '18px', color: UI_TEXT.body, fontStyle: 'bold',
+    }).setOrigin(full ? 1 : 0, 0);
     this.statusC.add(this.clockText);
 
-    // x는 updateStatus에서 시계 실폭 기준으로 다시 잡는다(생성 시점엔 시계가 비어 있다)
-    this.dayNightText = this.scene.add.text(lx + 92, clockY + 5, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ffcc44',
-    });
+    // '중/소'의 x는 updateStatus에서 시계 실폭 기준으로 다시 잡는다(생성 시점엔 시계가 비어 있다)
+    this.dayNightText = full
+      ? this.scene.add.text(rightX, SP_CONTENT_Y + 48, '', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#ffcc44' }).setOrigin(1, 0)
+      : this.scene.add.text(lx + 92, clockY + 5, '', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#ffcc44' });
     this.statusC.add(this.dayNightText);
 
     // ── 원형 날씨 배지 (주야간 / 날씨 / 안개 / 바람) ──
@@ -606,9 +638,8 @@ export class RegionHud extends Phaser.GameObjects.Container {
         if (L.badges === 'full') {
           // wordWrap으로 슬롯 폭을 넘지 못하게 한다 (maxLines는 쓰지 않는다 —
           // 값이 잘려 '맑음 25.9°C'가 '맑음'이 되어버린다)
-          const cap = this.scene.add.text(bx + BADGE_R + 5, by, '', {
-            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#cfe3f2',
-            wordWrap: { width: CAPTION_MAX_W },
+          const cap = this.scene.add.text(bx + FULL_BADGE_R + 4, by, '', {
+            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: UI_TEXT.body,
           }).setOrigin(0, 0.5);
           this.badgeCaptions.push(cap);
           this.statusC.add(cap);
@@ -622,6 +653,16 @@ export class RegionHud extends Phaser.GameObjects.Container {
           this.badgeHits.push(hit);
           this.statusC.add(hit);
         }
+      }
+      if (L.badges === 'full') {
+        // 335차 — 캡션이 짧은 꼴이라 날씨 줄에 올리면 네 가지 전체 설명을 띄운다
+        const hit = this.scene.add.rectangle(SP.x + L.w / 2, FULL_BADGE_Y, L.w - 12, FULL_BADGE_R * 2 + 6, 0xffffff, 0.001)
+          .setInteractive({ useHandCursor: false });
+        hit.on('pointerover', (p: Phaser.Input.Pointer) => this.showWeatherTip([0, 1, 2, 3], p));
+        hit.on('pointermove', (p: Phaser.Input.Pointer) => this.moveWeatherTip(p));
+        hit.on('pointerout', () => this.hideWeatherTip());
+        this.badgeHits.push(hit);
+        this.statusC.add(hit);
       }
     } else {
       // 최소 단계 — 패널 어디든 호버하면 날씨 4종 전체를 커서 우측 하단에 띄운다
@@ -658,20 +699,24 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const lx = SP.x + SP.pad;
     const bx = lx + SP.labelW;
     const bw = L.w - SP.pad * 2 - SP.labelW;
-    const rows: VitalRect[] = [
-      { key: 'hp', labelX: lx, x: bx, y: SP_CONTENT_Y + 12, w: bw, h: 10 },
-      { key: 'fatigue', labelX: lx, x: bx, y: SP_CONTENT_Y + 32, w: bw, h: 10 },
+    if (L.badges !== 'full') {
+      return [
+        { key: 'hp', labelX: lx, x: bx, y: SP_CONTENT_Y + 12, w: bw, h: 10 },
+        { key: 'fatigue', labelX: lx, x: bx, y: SP_CONTENT_Y + 32, w: bw, h: 10 },
+      ];
+    }
+    // 335차 '대' — 왼쪽에 게이지 넉 줄(14px · 숫자는 게이지 안), 오른쪽 칸(`FULL_CLOCK_W`)은 시계 · 날짜.
+    //   체력 +8 / 피로도 +26 / 경험치 +45(얇게 6px · 라벨 `Lv.n`) / 허기 · 수분 +58 한 줄(라벨은 픽셀 아이콘)
+    const fx = lx + FULL_LABEL_W;
+    const fw = L.w - SP.pad * 2 - FULL_LABEL_W - FULL_CLOCK_W - 6;
+    const half = Math.floor((fx + fw - lx - 8) / 2);   // 허기 · 수분 한 칸(아이콘 20 + 바)
+    return [
+      { key: 'hp', labelX: lx, x: fx, y: SP_CONTENT_Y + 8, w: fw, h: 14 },
+      { key: 'fatigue', labelX: lx, x: fx, y: SP_CONTENT_Y + 26, w: fw, h: 14 },
+      { key: 'xp', labelX: lx, x: fx, y: SP_CONTENT_Y + 45, w: fw, h: 6 },
+      { key: 'hunger', labelX: lx, x: lx + 20, y: SP_CONTENT_Y + 58, w: half - 20, h: 14 },
+      { key: 'hydration', labelX: lx + half + 8, x: lx + half + 28, y: SP_CONTENT_Y + 58, w: half - 20, h: 14 },
     ];
-    if (L.badges !== 'full') return rows;
-    // 경험치 — 피로도보다 얇게(6px), 좌측 라벨은 `Lv.n`
-    rows.push({ key: 'xp', labelX: lx, x: bx, y: SP_CONTENT_Y + 52, w: bw, h: 6 });
-    // 허기·수분 — 우측 컬럼 컴팩트 바. 라벨은 픽셀 아이콘(빵·물방울)이라 로케일 폭 문제가 없다.
-    // 아이콘(16px) 컬럼 — 행 간격 22px라 위아래 아이콘이 맞닿지 않는다(실측 6px 여유).
-    // 바는 아이콘 우측 224에서 시작해 324에서 끝난다(패널 컨텐츠 우측 한계 326).
-    const rx = SP.x + SP.pad + 176;
-    rows.push({ key: 'hunger', labelX: rx, x: rx + 22, y: SP_CONTENT_Y + 62, w: 100, h: 8 });
-    rows.push({ key: 'hydration', labelX: rx, x: rx + 22, y: SP_CONTENT_Y + 84, w: 100, h: 8 });
-    return rows;
   }
 
   /** 게이지 호버 히트 — 라벨~바 전체를 덮는다(얇은 바를 정확히 겨냥하지 않아도 뜨게) */
@@ -1245,6 +1290,41 @@ export class RegionHud extends Phaser.GameObjects.Container {
   }
 
   /**
+   * 335차 — '대' 단계 날씨 줄: 날씨 · 시정 · 바람을 **한 줄**로 흘려 놓는다(사각 배지 20px + 캡션).
+   * 낮 · 밤(0번)은 그리지 않는다 — 오른쪽 칸 글(「주간 · 야간」)이 말하고, 해 아이콘이 둘 나란히 서지 않는다(툴팁에는 남는다).
+   * 캡션이 길어 줄을 넘으면 이름을 뗀 꼴(「바람 11.7m/s」 → 「11.7m/s」)로 다시 놓는다 — 아이콘이 종류를 말한다.
+   */
+  private paintFullBadges(): void {
+    const R = FULL_BADGE_R, by = FULL_BADGE_Y;
+    const limit = SP.x + this.statusLayout.w - SP.pad;
+    this.badgeGlyphs[0]?.setVisible(false);
+    this.badgeCaptions[0]?.setVisible(false);
+    const place = (compact: boolean, paint: boolean): number => {
+      let x = SP.x + SP.pad;
+      for (let i = 1; i < 4; i++) {
+        const d = this.badgeData[i];
+        if (!d) continue;
+        const bx = Math.round(x) + R;
+        const cap = this.badgeCaptions[i];
+        cap?.setPosition(bx + R + 4, by).setText(compact ? d.caption.replace(/^\S+\s+/, '') : d.caption)
+          .setColor(d.active ? UI_TEXT.body : '#6b7482');
+        if (paint) {
+          this.badgeG.fillStyle(0x0a0c0f, 1); this.badgeG.fillRect(bx - R, by - R, R * 2, R * 2);
+          this.badgeG.fillStyle(d.active ? d.color : 0x3a4250, d.active ? 0.9 : 0.7); this.badgeG.fillRect(bx - R + 1, by - R + 1, R * 2 - 2, R * 2 - 2);
+          this.badgeG.fillStyle(UI.inset, 1); this.badgeG.fillRect(bx - R + 2, by - R + 2, R * 2 - 4, R * 2 - 4);
+          const glyph = this.badgeGlyphs[i];
+          const tex = ensurePixelIcon(this.scene, d.icon, 1);
+          if (glyph) { if (tex) glyph.setTexture(tex); glyph.setPosition(bx, by).setDisplaySize(16, 16).setAlpha(d.active ? 1 : 0.4); }
+        }
+        x = bx + R + 4 + (cap?.width ?? 0) + FULL_BADGE_GAP;
+      }
+      return x - FULL_BADGE_GAP;
+    };
+    const compact = place(false, false) > limit;
+    place(compact, true);
+  }
+
+  /**
    * 원형 배지 1개 렌더.
    * @param active 비활성이면 어둡게 (해당 기상 현상이 없음)
    */
@@ -1253,13 +1333,19 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.badgeData[idx] = { icon, caption, color, active };
     if (this.statusLayout.badges === 'none') return;
 
+    if (this.statusLayout.badges === 'full') {
+      // 335차 — '대'는 넷이 다 모인 뒤 한 줄로 흘려 놓는다(캡션 폭이 제각각이라 앞 것을 재야 뒤 것 자리가 나온다)
+      if (idx === 3) this.paintFullBadges();
+      return;
+    }
+    const tex = ensurePixelIcon(this.scene, icon, 1);
+
     const { x: bx, y: by } = badgePos(this.statusLayout, idx);
     this.badgeG.fillStyle(active ? color : 0x24323e, active ? 0.28 : 0.5);
     this.badgeG.fillCircle(bx, by, BADGE_R);
     this.badgeG.lineStyle(1.5, active ? color : 0x3a4a58, active ? 0.95 : 0.7);
     this.badgeG.strokeCircle(bx, by, BADGE_R);
 
-    const tex = ensurePixelIcon(this.scene, icon, 1);
     if (tex) this.badgeGlyphs[idx]?.setTexture(tex).setAlpha(active ? 1 : 0.4);
     this.badgeCaptions[idx]?.setText(caption).setColor(active ? '#cfe3f2' : '#5d6f7e');
   }
@@ -1273,16 +1359,14 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const low = GameState.isVitalsLow;
     for (const r of this.barRects()) {
       const val = this.vitalValue(r.key);
-      this.barsG.fillStyle(0x101820, 0.9);
-      this.barsG.fillRect(r.x, r.y, r.w, r.h);
-      // 허기·수분은 임계(20%) 미만이면 경고색 — 숫자를 안 띄우는 대신 색으로 알린다
+      // 허기·수분은 임계(20%) 미만이면 경고색
       // 251차 — 색 구분 보정 · 「모양으로도 표시」면 경고 막대 전체에 빗금(빨강 ↔ 노랑 막대가 같은 색으로 보이는 눈)
       const warn = (r.key === 'hunger' || r.key === 'hydration') && val.ratio < 0.2;
-      this.barsG.fillStyle(warn ? cv(0xe04b3a) : VITAL_LABEL[r.key].color, 0.95);   // 막대 본색은 이름표가 있어 그대로
-      this.barsG.fillRect(r.x, r.y, r.w * Phaser.Math.Clamp(val.ratio, 0, 1), r.h);
+      // 335차 — 파인 홈에 색 띠(위 밝은 줄 · 아래 그늘). 막대 본색은 이름표가 있어 그대로
+      paintGauge(this.barsG, r.x, r.y, r.w, r.h, Phaser.Math.Clamp(val.ratio, 0, 1), warn ? cv(0xe04b3a) : VITAL_LABEL[r.key].color);
       if (warn) drawHatch(this.barsG, r.x, r.y, r.w, r.h, 0xffffff, 0.6, 4);
-      this.barsG.lineStyle(1, 0x2a5a8a, 0.9);
-      this.barsG.strokeRect(r.x, r.y, r.w, r.h);
+      const num = this.vitalNums.get(r.key);
+      if (num) num.setText(r.key === 'hp' || r.key === 'fatigue' ? `${val.cur} / ${val.max}` : `${val.cur}`);
       if (r.key === 'xp') {
         const lv = p.level ?? 1;
         this.vitalLabels.get('xp')?.setText(lv >= MAX_LEVEL ? 'Lv.MAX' : `Lv.${lv}`);
@@ -1310,13 +1394,15 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const dl = StoryStore.deadlineDaysLeft();
     const ddayTxt = dl == null ? ''
       : dl >= 0 ? ` · D-${dl}` : ` · D+${-dl} (기한 초과)`;
-    this.dateText?.setText(`${kst.y}년 ${kst.mo}월 ${kst.d}일 (${kst.dow}) · KST${ddayTxt}`);
+    const fullL = this.statusLayout.badges === 'full';
+    // 335차 — '대'는 오른쪽 칸이 좁다: 날짜는 「12월 1일 (화)」, 기한 뱃지는 주야 줄 뒤에 붙인다
+    this.dateText?.setText(fullL ? `${kst.mo}월 ${kst.d}일 (${kst.dow})` : `${kst.y}년 ${kst.mo}월 ${kst.d}일 (${kst.dow}) · KST${ddayTxt}`);
     this.clockText.setText(`${kst.hh}:${kst.mi}:${kst.ss}`);
 
     const night = isNightHour(Number(kst.hh));
-    this.dayNightText.setText(night ? '야간' : '주간').setColor(night ? '#8fa9d0' : '#ffcc44');
+    this.dayNightText.setText(`${night ? '야간' : '주간'}${fullL ? ddayTxt : ''}`).setColor(night ? '#8fa9d0' : '#ffcc44');
     // 시계 폭은 **텍스트가 채워진 뒤에야** 확정된다 — 생성 시점(빈 문자열, width 0)에 잡으면 시계 위에 겹친다
-    this.dayNightText.setX(SP.x + SP.pad + this.clockText.width + 8);
+    if (!fullL) this.dayNightText.setX(SP.x + SP.pad + this.clockText.width + 8);
 
     // ── 원형 날씨 배지 ──
     const region = this.cfg.regionId;
@@ -1328,12 +1414,12 @@ export class RegionHud extends Phaser.GameObjects.Container {
 
     // 1) 주간/야간
     this.drawBadge(0, night ? 'wx_night' : 'wx_clear', night ? '어두움' : '밝음',
-      night ? 0x8fa9d0 : 0xffcc44, true);
+      night ? 0x8fa9d0 : 0xffcc44, true);   // '대'는 그리지 않는다 — 오른쪽 칸이 「주간 · 야간」을 적는다(툴팁에는 남는다)
 
     // 2) 날씨 (기상청 SKY/PTY)
     const tempC = kma?.tempC ?? marine?.airTempC;
     this.drawBadge(1, KIND_ICON[kind], tempC !== undefined ? `${WEATHER_LABEL[kind]} ${tempC.toFixed(1)}°C` : WEATHER_LABEL[kind],
-      KIND_COLOR[kind], true);
+      KIND_COLOR[kind], true);   // 날씨는 종류 이름까지 그대로(짧다)
 
     // 3) 안개 — 해양기상 시정(HORIZON_VISIBL) 기반. 시정 관측소가 없으면 비활성.
     const vis = marine?.visibilityM;
@@ -1414,10 +1500,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const frame = this.scene.add.graphics();
     paintHudPanel(frame, -5, -5 - HDR, this.miniDispW + 10, this.miniDispH + 10 + HDR, { alpha: 0.95, headerH: HDR });
     this.miniContainer.add(frame);
-    const mtitle = this.scene.add.text(0, -5 - HDR + 3, '지도', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fc0d4', fontStyle: 'bold',
-    });
-    this.miniContainer.add(mtitle);
+    this.miniContainer.add(hudTitlePlate(this.scene, 7, hudHeaderMidY(-5 - HDR, HDR), '지도'));
     this.miniContainer.add(this.dragHeader('map', -5, -5 - HDR, this.miniDispW - 32, HDR));
     const mkBtn = (x: number, glyph: string, onClick: () => void): void => {
       const top = -5 - HDR + 2;
@@ -1556,9 +1639,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     this.trackerHeight = H;
     const bg = this.scene.add.graphics();
     paintHudPanel(bg, 0, 0, W, H, { alpha: 0.92, headerH: HDR });
-    const head = this.scene.add.text(PADX, 3, '지금 할 일', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4af2a1', fontStyle: 'bold',
-    });
+    const head = hudTitlePlate(this.scene, 12, hudHeaderMidY(0, HDR), '지금 할 일');
     const badge = this.scene.add.text(W - PADX - 48, 3, 'J 일지', {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac',
     }).setOrigin(1, 0);
@@ -1974,10 +2055,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     paintHudPanel(bg, px, py, w, h, { headerH: Math.max(HUD_HEADER_H, Math.round(21 * k)) });
     this.addLogPart(bg);
 
-    const title = this.scene.add.text(px + 10, py + 4, '지역 채널', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: fs(11), color: '#4af2a1', fontStyle: 'bold',
-    });
-    this.addLogPart(title);
+    this.addLogPart(hudTitlePlate(this.scene, px + 12, hudHeaderMidY(py, Math.max(HUD_HEADER_H, Math.round(21 * k))), '지역 채널'));
     this.addLogPart(this.dragHeader('chat', px, py, w - 40, HUD_HEADER_H));
 
     // ── 로그 텍스트 — 마스크된 컨테이너 안에서 y = −scrollY로 이동 (워드랩 = 가로 삐짐 방지) ──

@@ -28,6 +28,8 @@ import {
 import { DraggablePanel, applyScreenFixed, restoreHandCursor } from './DraggablePanel.js';
 import { ConfirmDialog, QuantityDialog } from './Dialogs.js';
 import { createItemIcon } from './ItemIcon.js';
+import { paintBrackets, paintInsetSlot } from './HudPanelStyle.js';
+import { UI, UI_TEXT } from './UiTheme.js';
 import { drawTrendIcon, TREND_ICON_PX } from './MarketTrendIcon.js';
 import { MarketStore, isMarketFish } from '../store/MarketStore.js';
 import { setSlotLabel, SLOT_LABEL_PX } from './SlotLabel.js';
@@ -52,6 +54,11 @@ import { qtyBadge, qtyWord } from './QtyLabel.js';
 /** 190차 — 식탁 식사 보너스 (허기 회복량의 25% 추가) */
 const TABLE_MEAL_BONUS = 0.25;
 const TABS: InvCategory[] = ['gear', 'consumable', 'food', 'tackle', 'quest', 'etc'];
+
+/** 335차 — 탭 아래 종류 색 띠(장비 강철 · 소모품 초록 · 음식 주황 · 낚시용품 파랑 · 퀘스트 황동 · 기타 회색) */
+const TAB_BAR: Record<InvCategory, number> = {
+  gear: 0x9aa7b8, consumable: 0x52b788, food: 0xe07a5f, tackle: 0x4ea8de, lure: 0x4ea8de, quest: 0xe5a93b, etc: 0x7d8594,
+};
 
 /** 324차 — 과적 단계 색(가벼움 흰 · 무거움 노랑 · 매우 무거움 주황 · 움직일 수 없음 빨강) */
 export const ENCUMBRANCE_COLOR: Record<EncumbranceStage, string> = { 1: '#d0e8f5', 2: '#ffd257', 3: '#ff9a3c', 4: '#ff5a4a' };
@@ -527,16 +534,19 @@ export class InventoryPanel extends DraggablePanel {
       const g = this.tabBgs.get(tab)!;
       const selected = tab === this.currentTab;
       g.clear();
-      g.fillStyle(selected ? 0x155a7c : 0x0e1c2d, selected ? 0.98 : 0.9);
-      g.fillRoundedRect(tx, ty, tabW, tabH, 4);
-      g.lineStyle(1.5, selected ? 0x5cd0ff : 0x1f3d5a, 0.95);
-      g.strokeRoundedRect(tx, ty, tabW, tabH, 4);
+      // 335차 — 각진 판: 고른 탭 = 돋은 판 + 황동 테, 나머지 = 파인 판. 아래 색 띠가 종류를 말한다(고른 탭은 3px)
+      const X = Math.round(tx), W = Math.round(tabW);
+      g.fillStyle(UI.edge, 1); g.fillRect(X, ty, W, tabH);
+      g.fillStyle(selected ? UI.brassMid : UI.bevelHi, 1); g.fillRect(X + 1, ty + 1, W - 2, tabH - 2);
+      g.fillStyle(selected ? UI.raised : UI.inset, 1); g.fillRect(X + 2, ty + 2, W - 4, tabH - 4);
+      const barH = selected ? 3 : 2;
+      g.fillStyle(TAB_BAR[tab], selected ? 1 : 0.55); g.fillRect(X + 2, ty + tabH - 2 - barH, W - 4, barH);
       // 155차 — 아직 살펴보지 않은 새 아이템이 있는 탭은 우상단에 금색 점(보상을 못 알아채는 일이 없게)
       if (InventoryStore.hasNewIn(tab)) {
-        g.fillStyle(0x2a1c00, 1); g.fillCircle(tx + tabW - 7, ty + 7, 4.5);
-        g.fillStyle(0xffd257, 1); g.fillCircle(tx + tabW - 7, ty + 7, 3);
+        g.fillStyle(0x2a1c00, 1); g.fillRect(X + W - 11, ty + 3, 8, 8);
+        g.fillStyle(UI.brass, 1); g.fillRect(X + W - 10, ty + 4, 6, 6);
       }
-      this.tabTexts.get(tab)!.setColor(selected ? '#aee8ff' : '#8faabf');
+      this.tabTexts.get(tab)!.setColor(selected ? UI_TEXT.body : UI_TEXT.muted);
     });
   }
 
@@ -644,14 +654,17 @@ export class InventoryPanel extends DraggablePanel {
       // 155차 — 이야기가 준 물건(귀속)은 금색 테두리, 새로 받은 물건은 우상단 금색 점 + 잠깐 반짝임
       if (item.bound) {
         const bf = this.scene.add.graphics();
-        bf.lineStyle(1.5, 0xffd257, 0.95); bf.strokeRoundedRect(sx + 1, sy + 1, SLOT - 2, SLOT - 2, 4);
+        bf.fillStyle(UI.brass, 0.95);
+        bf.fillRect(sx + 1, sy + 1, SLOT - 2, 1); bf.fillRect(sx + 1, sy + SLOT - 2, SLOT - 2, 1);
+        bf.fillRect(sx + 1, sy + 1, 1, SLOT - 2); bf.fillRect(sx + SLOT - 2, sy + 1, 1, SLOT - 2);
         this.gridContainer.add(bf);
       }
       let newDot: Phaser.GameObjects.Graphics | undefined;
       if (InventoryStore.newIds.has(item.id)) {
         newDot = this.scene.add.graphics();
-        newDot.fillStyle(0x2a1c00, 1); newDot.fillCircle(sx + SLOT - 8, sy + SLOT - 8, 5);
-        newDot.fillStyle(0xffd257, 1); newDot.fillCircle(sx + SLOT - 8, sy + SLOT - 8, 3.5);
+        // 335차 — 왼쪽 위 모서리(옛 = 오른쪽 아래 — 이름 끝 글자를 덮었다. 오른쪽 위는 수량 자리)
+        newDot.fillStyle(0x2a1c00, 1); newDot.fillRect(sx + 4, sy + 4, 9, 9);
+        newDot.fillStyle(UI.brass, 1); newDot.fillRect(sx + 5, sy + 5, 7, 7);
         this.gridContainer.add(newDot);
         this.scene.tweens.add({ targets: newDot, alpha: 0.35, duration: 520, yoyo: true, repeat: -1 });
       }
@@ -692,12 +705,14 @@ export class InventoryPanel extends DraggablePanel {
     const gy0 = this.gridY0;
 
     const g = this.scene.add.graphics();
-    g.fillStyle(0x14324a, 0.9);
-    g.fillRoundedRect(BAR_X, gy0, 5, vpH, 2);
+    g.fillStyle(UI.edge, 1);
+    g.fillRect(BAR_X, gy0, 5, vpH);
+    g.fillStyle(UI.inset, 1);
+    g.fillRect(BAR_X + 1, gy0 + 1, 3, vpH - 2);
     const thumbH = Math.max(26, (vpH * this.rowsVisible) / totalRows);
     const prog = this.scrollRow / this.maxScrollRow;
-    g.fillStyle(0x5cd0ff, 0.95);
-    g.fillRoundedRect(BAR_X, gy0 + (vpH - thumbH) * prog, 5, thumbH, 2);
+    g.fillStyle(UI.brassMid, 1);
+    g.fillRect(BAR_X, Math.round(gy0 + (vpH - thumbH) * prog), 5, Math.round(thumbH));
     this.gridContainer.add(g);
 
     const hit = this.scene.add.rectangle(BAR_X + 2.5, gy0 + vpH / 2, 18, vpH, 0xffffff, 0.001)
@@ -735,18 +750,14 @@ export class InventoryPanel extends DraggablePanel {
   ): void {
     box.clear();
     if (locked) {
-      // 용량 밖 칸 — 어둡게 깔고 주황 점선 테두리(넣을 수 없음), 꺼내기는 가능
-      box.fillStyle(0x140d0a, hover ? 0.95 : 0.9);
-      box.fillRoundedRect(sx, sy, SLOT, SLOT, 4);
-      box.lineStyle(1.2, hover ? 0xffb45a : 0x6b432a, hover ? 1 : 0.85);
-      box.strokeRoundedRect(sx, sy, SLOT, SLOT, 4);
+      // 용량 밖 칸 — 어둡게 깔고 주황 테두리(넣을 수 없음), 꺼내기는 가능
+      paintInsetSlot(box, sx, sy, SLOT, SLOT, { fill: 0x1a120d });
+      box.fillStyle(hover ? 0xffb45a : 0x6b432a, 1);
+      box.fillRect(sx, sy, SLOT, 1); box.fillRect(sx, sy + SLOT - 1, SLOT, 1); box.fillRect(sx, sy, 1, SLOT); box.fillRect(sx + SLOT - 1, sy, 1, SLOT);
       return;
     }
-    box.fillStyle(hover ? 0x162a40 : 0x0e1c2d, hover ? 0.95 : 0.92);
-    box.fillRoundedRect(sx, sy, SLOT, SLOT, 4);
-    const strokeColor = hover ? 0x4af2a1 : 0x1f3d5a;
-    box.lineStyle(hover ? 1.5 : 1.2, strokeColor, hover ? 1 : 0.8);
-    box.strokeRoundedRect(sx, sy, SLOT, SLOT, 4);
+    // 335차 — 파인 칸(위 안쪽 그늘 2px). 올리면 황동 테 + 한 단 밝은 바탕
+    paintInsetSlot(box, sx, sy, SLOT, SLOT, { hover });
   }
 
   // ═══════════════════════════════════════════════════
@@ -1384,17 +1395,8 @@ export class InventoryPanel extends DraggablePanel {
     if (!it) { this.selectedItemId = null; return; }
     const r = this.slotRect(it.slot);
     if (!r) return;
-    const L = 11, o = 2;
-    const x0 = r.x - o, y0 = r.y - o, x1 = r.x + SLOT + o, y1 = r.y + SLOT + o;
-    const corners: [number, number, number, number][] = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]];
-    for (const [w, color] of [[4, 0x06101c], [2, 0xf4f8ff]] as const) {
-      g.lineStyle(w, color, 1);
-      for (const [cx, cy, dx, dy] of corners) {
-        g.beginPath();
-        g.moveTo(cx + dx * L, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + dy * L);
-        g.strokePath();
-      }
-    }
+    // 335차 — 황동 꺾쇠(먹선 한 겹 위). 옛 = 흰 꺾쇠
+    paintBrackets(g, r.x, r.y, SLOT, SLOT, { len: 12, thick: 2, out: 2 });
   }
 
   /** 고른 아이템이 스크롤 밖이면 보이게 민다 — 확인 창이 묻는 대상이 눈에 보여야 한다 */
@@ -1602,15 +1604,14 @@ export class InventoryPanel extends DraggablePanel {
 
     const fy = PANEL_H - 44;
     const bar = this.scene.add.graphics();
-    bar.fillStyle(0x060d1a, 0.95);
-    bar.fillRoundedRect(14, fy, PANEL_W - 28, 32, 4);
-    bar.lineStyle(1.5, 0xc8a060, 0.9);
-    bar.strokeRoundedRect(14, fy, PANEL_W - 28, 32, 4);
+    paintInsetSlot(bar, 14, fy, PANEL_W - 28, 32);
+    bar.fillStyle(UI.brassDark, 1);
+    bar.fillRect(14, fy, PANEL_W - 28, 1); bar.fillRect(14, fy + 31, PANEL_W - 28, 1); bar.fillRect(14, fy, 1, 32); bar.fillRect(PANEL_W - 15, fy, 1, 32);
     this.add(bar);
 
     this.footerText = this.scene.add.text(PANEL_W / 2, fy + 16,
       `보유 재화  ${GameState.player.inventory.coins.toLocaleString()} 원`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#ffe28a', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: UI_TEXT.accent, fontStyle: 'bold',
       }).setOrigin(0.5);
     this.add(this.footerText);
     // 324차 — 짐 무게: 재화 줄(금테 띠) 왼쪽 안쪽. 40 · 55 · 70kg을 넘을 때마다 색이 바뀐다(흰 → 노랑 → 주황 → 빨강)
@@ -1662,10 +1663,9 @@ export class InventoryPanel extends DraggablePanel {
     const g = this.scene.add.graphics();
     const paint = (hover: boolean): void => {
       g.clear();
-      g.fillStyle(hover ? 0x1d4a6e : 0x13324c, 1);
-      g.fillRoundedRect(x, y, w, h, 4);
-      g.lineStyle(1.5, hover ? 0x7fd0ff : 0x3d7fae, 1);
-      g.strokeRoundedRect(x, y, w, h, 4);
+      g.fillStyle(UI.edge, 1); g.fillRect(x, y, w, h);
+      g.fillStyle(hover ? UI.brassMid : UI.bevelHi, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+      g.fillStyle(hover ? 0x303746 : UI.raised, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4);
     };
     paint(false);
     const label = this.scene.add.text(x + w / 2, y + h / 2, '정리', {

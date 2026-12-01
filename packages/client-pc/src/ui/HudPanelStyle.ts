@@ -1,14 +1,15 @@
 /**
  * @file HudPanelStyle.ts
- * @description HUD 공용 픽셀 패널 페인터 (101차 — "남색 단색 사각형" 대체)
+ * @description HUD 공용 픽셀 패널 페인터 (101차 — "남색 단색 사각형" 대체 · 335차 — 토큰으로 다시 칠함)
  *
- * 모든 HUD 창(상태/로그/퀵슬롯/미니맵/타이틀 플레이트)이 같은 문법을 쓴다:
- *  그림자 → 근흑 외곽 1px → 강청 프레임 2px(상단 밝음/하단 어두움 베벨) →
- *  2톤 세로 그라데이션 필 → 프레임 안 1px 하이라이트 → 모서리 브론즈 스터드.
+ * 모든 HUD 창(상태/로그/퀵슬롯/미니맵/타이틀 플레이트)과 팝업이 같은 문법을 쓴다:
+ *  그림자 → 근흑 외곽 1px → 빗면 1px(위 · 왼쪽 밝음 / 아래 · 오른쪽 어두움) → 바탕 → 안쪽 황동 가는 줄 → 모서리 리벳.
  * Graphics 하나에 그리므로 기존 코드의 `add.graphics()` 자리에 그대로 끼운다.
+ * 335차 — 색은 `UiTheme.UI` 한곳에서 온다. 재질(`skin`)은 금속(기본) · 종이 · 나무.
  */
 
 import Phaser from 'phaser';
+import { UI, type UiSkin } from './UiTheme.js';
 
 export interface HudPanelOpts {
   /** 배경 알파 (기본 0.88) */
@@ -19,21 +20,23 @@ export interface HudPanelOpts {
   shadow?: boolean;
   /** 헤더 스트립 높이 (지정 시 상단에 어두운 제목 밴드) */
   headerH?: number;
+  /** 335차 — 재질(기본 금속) */
+  skin?: UiSkin;
 }
 
-const C = {
-  shadow: 0x000000,
-  outline: 0x06090f,
-  frame: 0x33607f,
-  frameLight: 0x639bbd,
-  frameDark: 0x1b3a52,
-  fillTop: 0x122636,
-  fillBottom: 0x0a1826,
-  innerLine: 0x2c5878,
-  header: 0x0b1c2b,
-  stud: 0xd8b25f,
-  studDark: 0x8a6d33,
+interface SkinColors { edge: number; hi: number; lo: number; fill: number; header: number; line: number; inner: number; innerAlpha: number }
+const SKIN: Record<UiSkin, SkinColors> = {
+  metal: { edge: UI.edge, hi: UI.bevelHi, lo: UI.bevelLo, fill: UI.base, header: UI.header, line: UI.bevelHi, inner: UI.brassDark, innerAlpha: 0.55 },
+  paper: { edge: UI.paperEdge, hi: UI.paperHi, lo: UI.paperLo, fill: UI.paper, header: UI.paperLo, line: UI.paperEdge, inner: UI.paperLo, innerAlpha: 0.9 },
+  wood: { edge: UI.woodEdge, hi: UI.woodHi, lo: UI.woodLo, fill: UI.wood, header: UI.woodIn, line: UI.woodLo, inner: UI.brassDark, innerAlpha: 0.5 },
 };
+
+/** 황동 리벳 3 × 3 */
+function paintRivet(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
+  g.fillStyle(UI.brassMid, 1); g.fillRect(x, y, 3, 3);
+  g.fillStyle(UI.brassLight, 1); g.fillRect(x, y, 1, 1);
+  g.fillStyle(UI.brassDark, 1); g.fillRect(x + 2, y + 2, 1, 1);
+}
 
 /** HUD 패널 1장 — (x,y,w,h)는 프레임 외곽 기준 */
 export function paintHudPanel(
@@ -41,50 +44,44 @@ export function paintHudPanel(
   opts: HudPanelOpts = {},
 ): void {
   const alpha = opts.alpha ?? 0.88;
+  const c = SKIN[opts.skin ?? 'metal'];
 
   if (opts.shadow !== false) {
-    g.fillStyle(C.shadow, 0.35);
+    g.fillStyle(0x000000, 0.35);
     g.fillRect(x + 3, y + 4, w, h);
   }
   // 근흑 외곽
-  g.fillStyle(C.outline, Math.min(1, alpha + 0.1));
+  g.fillStyle(c.edge, Math.min(1, alpha + 0.1));
   g.fillRect(x, y, w, h);
-  // 프레임 (2px)
-  g.fillStyle(C.frame, 1);
+  // 빗면 — 위 · 왼쪽 밝게 / 아래 · 오른쪽 어둡게
+  g.fillStyle(c.hi, Math.min(1, alpha + 0.1));
   g.fillRect(x + 1, y + 1, w - 2, h - 2);
-  // 프레임 베벨 — 상·좌 밝게 / 하·우 어둡게
-  g.fillStyle(C.frameLight, 1);
-  g.fillRect(x + 1, y + 1, w - 2, 1);
-  g.fillRect(x + 1, y + 1, 1, h - 2);
-  g.fillStyle(C.frameDark, 1);
-  g.fillRect(x + 1, y + h - 2, w - 2, 1);
-  g.fillRect(x + w - 2, y + 1, 1, h - 2);
-  // 필 — 2톤 세로 그라데이션 근사
-  const ix = x + 3, iy = y + 3, iw = w - 6, ih = h - 6;
-  g.fillStyle(C.fillTop, alpha);
-  g.fillRect(ix, iy, iw, Math.floor(ih * 0.45));
-  g.fillStyle(C.fillBottom, alpha);
-  g.fillRect(ix, iy + Math.floor(ih * 0.45), iw, ih - Math.floor(ih * 0.45));
-  // 필 상단 하이라이트 1px
-  g.fillStyle(C.innerLine, 0.9);
-  g.fillRect(ix, iy, iw, 1);
+  g.fillStyle(c.lo, Math.min(1, alpha + 0.1));
+  g.fillRect(x + 2, y + 2, w - 3, h - 3);
+  // 바탕
+  g.fillStyle(c.fill, alpha);
+  g.fillRect(x + 2, y + 2, w - 4, h - 4);
+  const ix = x + 3, iy = y + 3, iw = w - 6;
 
   if (opts.headerH && opts.headerH > 0) {
-    g.fillStyle(C.header, 0.92);
-    g.fillRect(ix, iy + 1, iw, opts.headerH - 1);
-    g.fillStyle(C.innerLine, 0.8);
+    g.fillStyle(c.header, 0.92);
+    g.fillRect(ix, iy, iw, opts.headerH);
+    g.fillStyle(c.edge, 0.9);
     g.fillRect(ix, iy + opts.headerH, iw, 1);
+    g.fillStyle(c.line, 0.45);
+    g.fillRect(ix, iy + opts.headerH + 1, iw, 1);
   }
-
-  if (opts.studs !== false) {
-    for (const [sx, sy] of [
-      [x + 2, y + 2], [x + w - 6, y + 2], [x + 2, y + h - 6], [x + w - 6, y + h - 6],
-    ] as const) {
-      g.fillStyle(C.studDark, 1);
-      g.fillRect(sx, sy, 4, 4);
-      g.fillStyle(C.stud, 1);
-      g.fillRect(sx, sy, 3, 3);
-    }
+  // 안쪽 가는 줄(황동) — 작은 판에는 긋지 않는다
+  if (w >= 40 && h >= 28) {
+    g.fillStyle(c.inner, c.innerAlpha);
+    g.fillRect(x + 4, y + 4, w - 8, 1);
+    g.fillRect(x + 4, y + h - 5, w - 8, 1);
+    g.fillRect(x + 4, y + 4, 1, h - 8);
+    g.fillRect(x + w - 5, y + 4, 1, h - 8);
+  }
+  if (opts.studs !== false && w >= 40 && h >= 28) {
+    paintRivet(g, x + 6, y + 6); paintRivet(g, x + w - 9, y + 6);
+    paintRivet(g, x + 6, y + h - 9); paintRivet(g, x + w - 9, y + h - 9);
   }
 }
 
@@ -97,48 +94,132 @@ export function hudHeaderMidY(y: number, headerH: number): number {
   return y + 3 + Math.round(headerH / 2);
 }
 
-/** 퀵슬롯/그리드 셀 1칸 — 중심 기준 (cx, cy) */
+/** 파인 칸 — 위 · 왼쪽 그늘 / 아래 · 오른쪽 밝은 턱. (x, y) = 왼쪽 위 */
+export function paintInsetSlot(
+  g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number,
+  o: { hover?: boolean; alpha?: number; fill?: number } = {},
+): void {
+  const a = o.alpha ?? 1;
+  g.fillStyle(0x0a0c0f, a); g.fillRect(x, y, w, h);
+  g.fillStyle(0x2f3642, a); g.fillRect(x + 1, y + 1, w - 1, h - 1);
+  g.fillStyle(o.fill ?? (o.hover ? UI.raised : UI.inset), a); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+  g.fillStyle(0x0e1014, a); g.fillRect(x + 1, y + 1, w - 2, 2);
+  if (o.hover) {
+    g.fillStyle(UI.brassMid, 1);
+    g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h);
+  }
+}
+
+/** 고른 칸 표식 — 네 모서리 꺾쇠(황동). (x, y, w, h) = 칸 */
+export function paintBrackets(
+  g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number,
+  o: { color?: number; len?: number; thick?: number; out?: number } = {},
+): void {
+  const L = o.len ?? 10, t = o.thick ?? 2, d = o.out ?? 2;
+  const x0 = x - d, y0 = y - d, x1 = x + w + d, y1 = y + h + d;
+  for (const pass of [0, 1] as const) {
+    // 먹선 한 겹 위에 황동 — 어떤 바탕에서도 읽힌다
+    g.fillStyle(pass === 0 ? 0x06080b : (o.color ?? UI.brass), 1);
+    const e = pass === 0 ? 1 : 0;
+    g.fillRect(x0 - e, y0 - e, L + e * 2, t + e * 2); g.fillRect(x0 - e, y0 - e, t + e * 2, L + e * 2);
+    g.fillRect(x1 - L - e, y0 - e, L + e * 2, t + e * 2); g.fillRect(x1 - t - e, y0 - e, t + e * 2, L + e * 2);
+    g.fillRect(x0 - e, y1 - t - e, L + e * 2, t + e * 2); g.fillRect(x0 - e, y1 - L - e, t + e * 2, L + e * 2);
+    g.fillRect(x1 - L - e, y1 - t - e, L + e * 2, t + e * 2); g.fillRect(x1 - t - e, y1 - L - e, t + e * 2, L + e * 2);
+  }
+}
+
+/** 황동 명판(창 제목 · 지역 이름) — (x, y) = 왼쪽 위. 글자는 `UI_TEXT.onBrass` */
+export function paintBrassPlate(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, rivets = false): void {
+  g.fillStyle(UI.brassDark, 1); g.fillRect(x, y, w, h);
+  g.fillStyle(UI.brassMid, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+  g.fillStyle(UI.brassLight, 1); g.fillRect(x + 1, y + 1, w - 2, 1);
+  g.fillStyle(UI.brassShade, 1); g.fillRect(x + 1, y + h - 2, w - 2, 1);
+  if (rivets) {
+    for (const rx of [x + 5, x + w - 8]) {
+      g.fillStyle(UI.brassDark, 1); g.fillRect(rx, y + Math.floor(h / 2) - 1, 3, 3);
+      g.fillStyle(UI.brassLight, 1); g.fillRect(rx, y + Math.floor(h / 2) - 1, 1, 1);
+    }
+  }
+}
+
+/**
+ * 335차 — 고르기 단추(설정의 「켬 · 끔」 · 언어 · 접근성 고르기). 고른 것 = 황동 테 2px + 한 단 밝은 바탕 + 아래 황동 띠,
+ * 나머지 = 가는 테의 돋은 판. 모서리는 각지다.
+ */
+export function paintOptionButton(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, selected: boolean): void {
+  g.fillStyle(UI.edge, 1); g.fillRect(x, y, w, h);
+  if (selected) {
+    g.fillStyle(UI.brass, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+    g.fillStyle(0x303746, 1); g.fillRect(x + 3, y + 3, w - 6, h - 6);
+    g.fillStyle(UI.brassDark, 1); g.fillRect(x + 3, y + h - 6, w - 6, 3);
+  } else {
+    g.fillStyle(UI.bevelHi, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+    g.fillStyle(UI.bevelLo, 1); g.fillRect(x + 2, y + 2, w - 3, h - 3);
+    g.fillStyle(UI.raised, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4);
+  }
+}
+
+/**
+ * 335차 — 켜고 끄는 스위치(각진 홈 + 네모 손잡이). 손잡이 오른쪽 = 켬 · 왼쪽 = 끔 — 색만으로 가르지 않는다.
+ * `onColor`는 켠 손잡이 색(색 구분 보정 `cv()`를 거친 값을 넘긴다).
+ */
+export function paintPixelSwitch(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, on: boolean, onColor: number): void {
+  g.fillStyle(0x0a0c0f, 1); g.fillRect(x, y, w, h);
+  g.fillStyle(on ? onColor : 0x4a5262, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+  g.fillStyle(on ? 0x16291f : UI.inset, 1); g.fillRect(x + 2, y + 2, w - 4, h - 4);
+  const kw = Math.floor(w / 2) - 3, kx = on ? x + w - 3 - kw : x + 3;
+  g.fillStyle(0x0a0c0f, 1); g.fillRect(kx - 1, y + 2, kw + 2, h - 4);
+  g.fillStyle(on ? onColor : 0x8a93a3, 1); g.fillRect(kx, y + 3, kw, h - 6);
+  g.fillStyle(0xffffff, 0.3); g.fillRect(kx, y + 3, kw, 2);
+}
+
+/** 335차 — 픽셀 체크 표시(11 × 9) — 글자 「✓」 대신. (x, y)는 왼쪽 위 */
+export function paintPixelCheck(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number, k = 2): void {
+  const pts: [number, number][] = [[0, 2], [1, 3], [2, 4], [3, 3], [4, 2], [5, 1], [6, 0]];
+  g.fillStyle(0x0a0c0f, 1);
+  for (const [px, py] of pts) g.fillRect(x + px * k - 1, y + py * k - 1, k + 2, k * 2 + 2);
+  g.fillStyle(color, 1);
+  for (const [px, py] of pts) g.fillRect(x + px * k, y + py * k, k, k * 2);
+}
+
+/** 게이지 한 줄 — 파인 홈에 색 띠(위 밝은 줄 · 아래 그늘) */
+export function paintGauge(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, ratio: number, color: number): void {
+  g.fillStyle(0x0a0c0f, 1); g.fillRect(x, y, w, h);
+  g.fillStyle(UI.inset, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+  const fw = Math.max(0, Math.min(w - 2, Math.round((w - 2) * ratio)));
+  if (fw <= 0) return;
+  g.fillStyle(color, 1); g.fillRect(x + 1, y + 1, fw, h - 2);
+  g.fillStyle(0xffffff, 0.22); g.fillRect(x + 1, y + 1, fw, 2);
+  g.fillStyle(0x000000, 0.18); g.fillRect(x + 1, y + h - 3, fw, 2);
+}
+
+/** 닫기 표식(7 × 7 픽셀 X) — (cx, cy) = 가운데 */
+export function paintPixelClose(g: Phaser.GameObjects.Graphics, cx: number, cy: number, color: number): void {
+  g.fillStyle(color, 1);
+  for (let i = -3; i <= 3; i++) { g.fillRect(cx + i, cy + i, 1, 1); g.fillRect(cx + i, cy - i, 1, 1); g.fillRect(cx + i + 1, cy + i, 1, 1); g.fillRect(cx + i + 1, cy - i, 1, 1); }
+}
+
+/** 퀵슬롯/그리드 셀 1칸 — 중심 기준 (cx, cy). `active` = 고른 칸 · 커서 올린 단추(황동 테 + 밝은 바탕) */
 export function paintHudSlot(
   g: Phaser.GameObjects.Graphics, cx: number, cy: number, w: number, h: number, active: boolean,
 ): void {
   const x = cx - w / 2, y = cy - h / 2;
-  g.fillStyle(C.outline, 0.95);
-  g.fillRect(x, y, w, h);
   if (active) {
-    // 활성 — 청록 발광 프레임 + 금테 포인트
-    g.fillStyle(0x1c6f66, 0.5);
-    g.fillRect(x + 2, y + 2, w - 4, h - 4);
-    g.fillStyle(0x0e2e33, 0.85);
-    g.fillRect(x + 3, y + 3, w - 6, h - 6);
-    g.lineStyle(2, 0x4af2a1, 1);
-    g.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
-    g.fillStyle(0xbdf5d8, 1);
-    g.fillRect(x + 2, y + 2, 3, 1);
-    g.fillRect(x + 2, y + 2, 1, 3);
+    g.fillStyle(0x0a0c0f, 1); g.fillRect(x, y, w, h);
+    g.fillStyle(UI.brass, 1); g.fillRect(x + 1, y + 1, w - 2, h - 2);
+    g.fillStyle(UI.brassDark, 1); g.fillRect(x + 2, y + 2, w - 3, h - 3);
+    g.fillStyle(UI.raised, 1); g.fillRect(x + 3, y + 3, w - 6, h - 6);
+    g.fillStyle(UI.brassLight, 1); g.fillRect(x + 1, y + 1, 3, 1); g.fillRect(x + 1, y + 1, 1, 3);
   } else {
-    g.fillStyle(C.frame, 0.9);
-    g.fillRect(x + 1, y + 1, w - 2, h - 2);
-    g.fillStyle(C.frameLight, 0.7);
-    g.fillRect(x + 1, y + 1, w - 2, 1);
-    g.fillStyle(C.frameDark, 0.9);
-    g.fillRect(x + 1, y + h - 2, w - 2, 1);
-    g.fillStyle(C.fillBottom, 0.82);
-    g.fillRect(x + 2, y + 2, w - 4, h - 4);
-    g.fillStyle(C.fillTop, 0.82);
-    g.fillRect(x + 2, y + 2, w - 4, Math.floor((h - 4) * 0.4));
+    paintInsetSlot(g, x, y, w, h, { alpha: 0.92 });
   }
 }
 
-/** 짧은 라벨용 플레이트 (씬 타이틀 '속초' 등) — 중앙 x 기준 폭 자동은 호출측에서 */
+/** 짧은 라벨용 플레이트 (씬 타이틀 '속초' 등) — 335차부터 황동 명판(글자는 어두운 색 `UI_TEXT.onBrass`) */
 export function paintTitlePlate(
   g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number,
 ): void {
-  paintHudPanel(g, x, y, w, h, { alpha: 0.92, studs: false, shadow: true });
-  // 좌우 금장 포인트 (명패 느낌)
-  g.fillStyle(C.studDark, 1);
-  g.fillRect(x + 4, y + h / 2 - 3, 3, 6);
-  g.fillRect(x + w - 7, y + h / 2 - 3, 3, 6);
-  g.fillStyle(C.stud, 1);
-  g.fillRect(x + 4, y + h / 2 - 3, 2, 4);
-  g.fillRect(x + w - 7, y + h / 2 - 3, 2, 4);
+  g.fillStyle(0x000000, 0.3); g.fillRect(x + 2, y + 3, w, h);
+  g.fillStyle(UI.edge, 1); g.fillRect(x, y, w, h);
+  paintBrassPlate(g, x + 1, y + 1, w - 2, h - 2, true);
 }

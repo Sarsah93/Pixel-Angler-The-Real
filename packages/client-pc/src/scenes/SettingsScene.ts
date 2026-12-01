@@ -21,6 +21,8 @@ import { GUIDE_VOICE } from '@tra/core';
 import { DEFAULT_CURSOR_OPTIONS, applyCursorOptions, type CursorEdge, type CursorOptions, type CursorScale, type CursorStyle } from '../ui/GameCursor.js';
 import { renderAccessTab } from '../ui/AccessSettingsTab.js';
 import { cv, cvCss, setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
+import { UI, UI_TEXT, loadUiFonts, setUiFontMode } from '../ui/UiTheme.js';
+import { paintBrassPlate, paintHudPanel, paintInsetSlot, paintOptionButton, paintPixelCheck, paintPixelClose, paintPixelSwitch } from '../ui/HudPanelStyle.js';
 import { setGuideTipsEnabled } from '../ui/GuideTour.js';
 
 // ─────────────────────────────────────────────
@@ -42,6 +44,11 @@ export interface GameSettings {
   bgmOn: boolean;
   ambOn: boolean;
   voiceOn: boolean;
+  /**
+   * 335차 — UI 글꼴. `pixel` = 한글 픽셀 글꼴(갈무리 — 제 크기 9 · 11 · 14로 모은다) · `system` = 옛 글꼴 그대로.
+   * 바꾸면 다음에 만드는 글자부터 따른다(다시 켜면 전부). 옛 설정본에는 없다 → `pixel`.
+   */
+  uiFont: 'pixel' | 'system';
   language: 'ko' | 'en';
   /** 1인칭 낚시 뷰 낚싯대(로드) 화면 위치 — 화면 중앙 기준 좌/우 */
   rodSide: 'left' | 'right';
@@ -86,6 +93,7 @@ const SETTINGS_STORAGE_KEY = 'pixelAngler_settings';
 const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.7, bgmVolume: 0.5, ambVolume: 0.5, voiceVolume: 0.6, language: 'ko',
   sfxOn: true, bgmOn: true, ambOn: true, voiceOn: true,
+  uiFont: 'pixel',
   rodSide: 'right', reelHandle: 'left',
   hudStatusSize: 0, hudStatusAlpha: 0, hudChatSize: 0, hudChatAlpha: 0,
   showFieldLabels: false,
@@ -234,7 +242,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create(): void {
     // 전체 배경
-    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x050b14, 0.97).setOrigin(0, 0);
+    this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x07090c, 0.94).setOrigin(0, 0);
 
     // 패널 카드
     const panelW = 800;
@@ -243,18 +251,18 @@ export class SettingsScene extends Phaser.Scene {
     const panelY = (GAME_HEIGHT - panelH) / 2;
 
     const panelBg = this.add.graphics();
-    panelBg.fillStyle(0x0a1628, 0.98);
-    panelBg.fillRoundedRect(panelX, panelY, panelW, panelH, 6);
-    panelBg.lineStyle(2, 0x2a5a8a, 0.9);
-    panelBg.strokeRoundedRect(panelX, panelY, panelW, panelH, 6);
+    // 335차 — 창 틀은 다른 창과 같은 금속 판(각진 틀 · 황동 가는 줄 · 리벳), 제목은 황동 명판
+    paintHudPanel(panelBg, panelX, panelY, panelW, panelH, { alpha: 1, headerH: 46 });
 
     // 헤더
-    this.add.text(GAME_WIDTH / 2, panelY + 26, '설정', {
+    const titleT = this.add.text(GAME_WIDTH / 2, panelY + 26, '설정', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '22px',
-      color: '#4af2a1',
+      color: UI_TEXT.onBrass,
       fontStyle: 'bold',
     }).setOrigin(0.5, 0.5);
+    const plateW = Math.ceil(titleT.width) + 44;
+    paintBrassPlate(panelBg, Math.round(GAME_WIDTH / 2 - plateW / 2), panelY + 11, plateW, 30, true);
 
     // 닫기 버튼 (우측 상단 X)
     const closeBtn = this.add.container(panelX + panelW - 30, panelY + 26).setInteractive(
@@ -262,17 +270,12 @@ export class SettingsScene extends Phaser.Scene {
       Phaser.Geom.Rectangle.Contains,
     );
     const closeBg = this.add.graphics();
-    closeBg.lineStyle(2, 0x4a6a8a, 0.8);
-    closeBg.strokeCircle(0, 0, 12);
-    const closeTxt = this.add.text(0, 0, '✕', {
-      fontFamily: 'monospace',
-      fontSize: '14px',
-      color: '#8faabf',
-    }).setOrigin(0.5);
-    closeBtn.add([closeBg, closeTxt]);
+    const paintClose = (hover: boolean): void => { closeBg.clear(); paintPixelClose(closeBg, 0, 0, hover ? 0xff8a7a : 0x9ea5b4); };
+    paintClose(false);
+    closeBtn.add(closeBg);
     closeBtn.on('pointerdown', () => this.closeScene());
-    closeBtn.on('pointerover', () => closeTxt.setColor('#ff6b6b'));
-    closeBtn.on('pointerout', () => closeTxt.setColor('#8faabf'));
+    closeBtn.on('pointerover', () => paintClose(true));
+    closeBtn.on('pointerout', () => paintClose(false));
 
     // ── 탭 버튼 ────────────────────────────────────────
     const tabStartX = panelX + 20;
@@ -289,21 +292,21 @@ export class SettingsScene extends Phaser.Scene {
       const tabText = this.add.text(tx + tabW / 2, tabY + 18, tab.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '13px',
-        color: '#d0e8f5',
+        color: UI_TEXT.body,
         fontStyle: 'bold',
       }).setOrigin(0.5);
 
       const tabHit = this.add.rectangle(tx + tabW / 2, tabY + 18, tabW, 36, 0xffffff, 0)
         .setInteractive({ useHandCursor: true });
       tabHit.on('pointerdown', () => this.switchTab(tab.id));
-      tabHit.on('pointerover', () => tabText.setColor('#4af2a1'));
-      tabHit.on('pointerout', () => tabText.setColor('#d0e8f5'));
+      tabHit.on('pointerover', () => tabText.setColor(UI_TEXT.accent));
+      tabHit.on('pointerout', () => tabText.setColor(UI_TEXT.body));
     });
 
     // ── 구분선 ──────────────────────────────────────────
     const divLine = this.add.graphics();
-    divLine.lineStyle(1, 0x1f3d5a, 0.6);
-    divLine.lineBetween(panelX + 10, panelY + 96, panelX + panelW - 10, panelY + 96);
+    divLine.fillStyle(UI.edge, 0.9); divLine.fillRect(panelX + 10, panelY + 96, panelW - 20, 1);
+    divLine.fillStyle(UI.bevelHi, 0.5); divLine.fillRect(panelX + 10, panelY + 97, panelW - 20, 1);
 
     // ── 콘텐츠 컨테이너 ────────────────────────────────
     this.contentContainer = this.add.container(0, 0);
@@ -317,10 +320,7 @@ export class SettingsScene extends Phaser.Scene {
 
   private renderTabBg(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, active: boolean): void {
     g.clear();
-    g.fillStyle(active ? 0x162a40 : 0x0a1628, 0.9);
-    g.fillRoundedRect(x, y, w, h, 4);
-    g.lineStyle(1.5, active ? 0x4af2a1 : 0x2a5a8a, active ? 1 : 0.6);
-    g.strokeRoundedRect(x, y, w, h, 4);
+    paintOptionButton(g, x, y, w, h, active);
   }
 
   private switchTab(tab: SettingsTab): void {
@@ -362,11 +362,11 @@ export class SettingsScene extends Phaser.Scene {
     const startY = panelY + 130;
 
     const label = this.add.text(startX, startY, '장소 핀', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#d0e8f5', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
     });
     const desc = this.add.text(startX, startY + 22,
       '미니맵에 정류장 · 여객터미널 같은 장소 핀을 가게 핀과 함께 띄웁니다. 전체 지도(M)에는 늘 보입니다. 땅 위에는 이름을 띄우지 않습니다 — 가게 앞에는 작은 간판이 서고, 이름은 다가가면 보입니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted,
         wordWrap: { width: 640 },
       });
     this.contentContainer.add([label, desc]);
@@ -378,13 +378,10 @@ export class SettingsScene extends Phaser.Scene {
       const by = pinBy;
       const selected = this.settings.showFieldLabels === opt.v;
       const bg = this.add.graphics();
-      bg.fillStyle(selected ? 0x162a40 : 0x0e1c2d, 0.9);
-      bg.fillRoundedRect(bx, by, 164, 40, 5);
-      bg.lineStyle(2, selected ? 0x4af2a1 : 0x2a5a8a, selected ? 1 : 0.5);
-      bg.strokeRoundedRect(bx, by, 164, 40, 5);
+      paintOptionButton(bg, bx, by, 164, 40, selected);
       const txt = this.add.text(bx + 82, by + 20, opt.t, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
-        color: selected ? '#4af2a1' : '#a0b8c8', fontStyle: 'bold',
+        color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
       }).setOrigin(0.5);
       const hit = this.add.rectangle(bx + 82, by + 20, 164, 40, 0xffffff, 0)
         .setInteractive({ useHandCursor: true });
@@ -400,18 +397,18 @@ export class SettingsScene extends Phaser.Scene {
 
     const note = this.add.text(startX, pinBy + 50,
       '캐릭터와 NPC의 이름표는 이 설정과 상관없이 늘 보입니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#4e6678',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#7d8594',
       });
     this.contentContainer.add(note);
 
     // ── 할 일 위치 안내 (178차) ──
     const gy = Math.max(startY + 152, Math.ceil(note.y + note.height + 24));
     const gLabel = this.add.text(startX, gy, '할 일 위치 안내', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#d0e8f5', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
     });
     const gDesc = this.add.text(startX, gy + 22,
       '지금 할 일의 목표 방향을 가리키는 화살표를 캐릭터 주변에 띄웁니다. 끄면 화살표만 사라지고, 일지(J)와 「지금 할 일」의 안내 문구는 그대로 남습니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted,
         wordWrap: { width: 640 },
       });
     this.contentContainer.add([gLabel, gDesc]);
@@ -422,13 +419,10 @@ export class SettingsScene extends Phaser.Scene {
       const by = guideBy;
       const selected = this.settings.showQuestGuide === opt.v;
       const bg = this.add.graphics();
-      bg.fillStyle(selected ? 0x162a40 : 0x0e1c2d, 0.9);
-      bg.fillRoundedRect(bx, by, 164, 40, 5);
-      bg.lineStyle(2, selected ? 0x4af2a1 : 0x2a5a8a, selected ? 1 : 0.5);
-      bg.strokeRoundedRect(bx, by, 164, 40, 5);
+      paintOptionButton(bg, bx, by, 164, 40, selected);
       const txt = this.add.text(bx + 82, by + 20, opt.t, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
-        color: selected ? '#4af2a1' : '#a0b8c8', fontStyle: 'bold',
+        color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
       }).setOrigin(0.5);
       const hit = this.add.rectangle(bx + 82, by + 20, 164, 40, 0xffffff, 0)
         .setInteractive({ useHandCursor: true });
@@ -445,11 +439,11 @@ export class SettingsScene extends Phaser.Scene {
     // ── 안내 말풍선 (277차) — 처음 여는 창 · 처음 하는 일의 체험 가이드를 켜고 끈다 ──
     const ty = guideBy + 40 + 24;
     const tLabel = this.add.text(startX, ty, '안내 말풍선', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#d0e8f5', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
     });
     const tDesc = this.add.text(startX, ty + 22,
       '창을 처음 열거나 물가에서 처음 캐스팅 · 구멍치기를 할 때 뜨는 안내 말풍선을 띄웁니다. 끄면 떠 있던 말풍선도 닫히고, 다시 켜면 못 본 안내가 그 자리에서 다시 뜹니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted,
         wordWrap: { width: 640 },
       });
     this.contentContainer.add([tLabel, tDesc]);
@@ -460,13 +454,10 @@ export class SettingsScene extends Phaser.Scene {
       const by = tipsBy;
       const selected = (this.settings.showGuideTips !== false) === opt.v;
       const bg = this.add.graphics();
-      bg.fillStyle(selected ? 0x162a40 : 0x0e1c2d, 0.9);
-      bg.fillRoundedRect(bx, by, 164, 40, 5);
-      bg.lineStyle(2, selected ? 0x4af2a1 : 0x2a5a8a, selected ? 1 : 0.5);
-      bg.strokeRoundedRect(bx, by, 164, 40, 5);
+      paintOptionButton(bg, bx, by, 164, 40, selected);
       const txt = this.add.text(bx + 82, by + 20, opt.t, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
-        color: selected ? '#4af2a1' : '#a0b8c8', fontStyle: 'bold',
+        color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
       }).setOrigin(0.5);
       const hit = this.add.rectangle(bx + 82, by + 20, 164, 40, 0xffffff, 0)
         .setInteractive({ useHandCursor: true });
@@ -476,6 +467,41 @@ export class SettingsScene extends Phaser.Scene {
         setGuideTipsEnabled(opt.v);
         this.contentContainer.removeAll(true);
         this.renderTab();
+      });
+      this.contentContainer.add([bg, txt, hit]);
+    });
+
+    // ── 글꼴 (335차 — UI 개선 실험) — 픽셀 글꼴(갈무리) / 기본 글꼴. 자리가 없어 안내 말풍선 단추 줄 오른쪽에 둔다 ──
+    //    고른 뒤에 새로 그리는 글자부터 따른다(이미 떠 있는 화면은 다시 열면 바뀐다).
+    const fx = startX + 372;
+    const fLabel = this.add.text(fx, tipsBy + 20, '글꼴', {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
+    }).setOrigin(0, 0.5);
+    this.contentContainer.add(fLabel);
+    ([{ v: 'pixel', t: '픽셀 글꼴' }, { v: 'system', t: '기본 글꼴' }] as const).forEach((opt, j) => {
+      const bx = fx + 48 + j * 134;
+      const by = tipsBy;
+      const selected = (this.settings.uiFont === 'system' ? 'system' : 'pixel') === opt.v;
+      const bg = this.add.graphics();
+      paintOptionButton(bg, bx, by, 126, 40, selected);
+      const txt = this.add.text(bx + 63, by + 20, opt.t, {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
+        color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
+      }).setOrigin(0.5);
+      const hit = this.add.rectangle(bx + 63, by + 20, 126, 40, 0xffffff, 0)
+        .setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => {
+        if (this.settings.uiFont === opt.v) return;
+        this.settings.uiFont = opt.v;
+        saveSettings(this.settings);
+        const apply = (): void => {
+          setUiFontMode(opt.v);
+          if (!this.scene.isActive()) return;
+          this.contentContainer.removeAll(true);
+          this.renderTab();
+        };
+        // 픽셀 글꼴은 파일이 실린 뒤에 켠다(먼저 켜면 그 사이 그린 글자가 대체 글꼴로 남는다)
+        if (opt.v === 'pixel') void loadUiFonts().then(apply); else apply();
       });
       this.contentContainer.add([bg, txt, hit]);
     });
@@ -508,10 +534,10 @@ export class SettingsScene extends Phaser.Scene {
       const iy = startY + i * 130;
 
       const label = this.add.text(startX, iy, item.label, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#d0e8f5', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
       });
       const desc = this.add.text(startX, iy + 22, item.desc, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#607b8e',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted,
         wordWrap: { width: 640 },
       });
       this.contentContainer.add([label, desc]);
@@ -522,14 +548,11 @@ export class SettingsScene extends Phaser.Scene {
         const selected = this.settings[item.key] === opt.value;
 
         const bg = this.add.graphics();
-        bg.fillStyle(selected ? 0x162a40 : 0x0e1c2d, 0.9);
-        bg.fillRoundedRect(bx, by, 164, 40, 5);
-        bg.lineStyle(2, selected ? 0x4af2a1 : 0x2a5a8a, selected ? 1 : 0.5);
-        bg.strokeRoundedRect(bx, by, 164, 40, 5);
+        paintOptionButton(bg, bx, by, 164, 40, selected);
 
         const txt = this.add.text(bx + 82, by + 20, opt.label, {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
-          color: selected ? '#4af2a1' : '#a0b8c8', fontStyle: 'bold',
+          color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
         }).setOrigin(0.5);
 
         const hit = this.add.rectangle(bx + 82, by + 20, 164, 40, 0xffffff, 0)
@@ -547,7 +570,7 @@ export class SettingsScene extends Phaser.Scene {
 
     const note = this.add.text(startX, startY + 280,
       '※ 변경 즉시 저장되며, 다음 1인칭 낚시 진입부터 반영됩니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#4af2a1', fontStyle: 'italic',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted, fontStyle: 'italic',
       });
     this.contentContainer.add(note);
   }
@@ -561,7 +584,7 @@ export class SettingsScene extends Phaser.Scene {
     const colW = 374;
 
     const headerNote = this.add.text(startX, startY, '※ 이번 업데이트까지의 조작을 반영했습니다. 단축키 변경(리맵)은 추후 지원 예정입니다.', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#607b8e', fontStyle: 'italic',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: UI_TEXT.muted, fontStyle: 'italic',
     });
     this.contentContainer.add(headerNote);
 
@@ -577,25 +600,22 @@ export class SettingsScene extends Phaser.Scene {
       let y = startY + 20;
       col.sections.forEach((sec) => {
         const header = this.add.text(col.x, y, `▸ ${sec.title}`, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#5cd0ff', fontStyle: 'bold',
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: UI_TEXT.accent, fontStyle: 'bold',
         });
         this.contentContainer.add(header);
         y += 22;
 
         sec.items.forEach((item) => {
           const keyBg = this.add.graphics();
-          keyBg.fillStyle(0x0e1c2d, 0.9);
-          keyBg.fillRoundedRect(col.x, y, keyW, rowH - 3, 3);
-          keyBg.lineStyle(1, 0x2a5a8a, 0.7);
-          keyBg.strokeRoundedRect(col.x, y, keyW, rowH - 3, 3);
+          paintInsetSlot(keyBg, col.x, y, keyW, rowH - 3);   // 335차 — 키 칸 = 파인 칸
 
           const keyText = this.add.text(col.x + keyW / 2, y + (rowH - 3) / 2, item.key, {
-            fontFamily: 'monospace', fontSize: '10px', color: '#4af2a1', fontStyle: 'bold',
+            fontFamily: 'monospace', fontSize: '10px', color: UI_TEXT.accent, fontStyle: 'bold',
           }).setOrigin(0.5);
           if (keyText.width > keyW - 6) keyText.setScale((keyW - 6) / keyText.width);
 
           const descText = this.add.text(col.x + keyW + 8, y + 2, item.desc, {
-            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#a0b8c8',
+            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: UI_TEXT.muted,
           });
 
           this.contentContainer.add([keyBg, keyText, descText]);
@@ -627,13 +647,13 @@ export class SettingsScene extends Phaser.Scene {
       const label = this.add.text(startX, iy, item.label, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '15px',
-        color: '#d0e8f5',
+        color: UI_TEXT.body,
         fontStyle: 'bold',
       });
       const desc = this.add.text(startX, iy + 22, item.desc, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '11px',
-        color: '#607b8e',
+        color: UI_TEXT.muted,
       });
 
       this.contentContainer.add([label, desc]);
@@ -642,8 +662,8 @@ export class SettingsScene extends Phaser.Scene {
       const trackW = 500;
       const trackY = iy + 52;
       const track = this.add.graphics();
-      track.fillStyle(0x1f3d5a, 0.8);
-      track.fillRoundedRect(startX, trackY - 4, trackW, 8, 4);
+      track.fillStyle(0x0a0c0f, 1); track.fillRect(startX - 1, trackY - 5, trackW + 2, 10);
+      track.fillStyle(UI.inset, 1); track.fillRect(startX, trackY - 4, trackW, 8);
 
       // 채워진 부분
       const currentVal = this.settings[item.key] as number;
@@ -652,13 +672,13 @@ export class SettingsScene extends Phaser.Scene {
 
       // 드래그 핸들
       const handleX = startX + currentVal * trackW;
-      const handle = this.add.circle(handleX, trackY, 10, 0x4af2a1);
+      const handle = this.add.rectangle(handleX, trackY, 12, 22, UI.brass).setStrokeStyle(1, 0x0a0c0f, 1);   // 335차 — 네모 황동 손잡이
 
       // 현재 값 텍스트
       const valText = this.add.text(startX + trackW + 16, trackY, `${Math.round(currentVal * 100)}%`, {
         fontFamily: 'monospace',
         fontSize: '13px',
-        color: '#4af2a1',
+        color: UI_TEXT.accent,
         fontStyle: 'bold',
       }).setOrigin(0, 0.5);
 
@@ -669,19 +689,14 @@ export class SettingsScene extends Phaser.Scene {
       const swX = startX + trackW + 62, swW = 44, swH = 22;
       const swG = this.add.graphics();
       const swText = this.add.text(swX + swW + 8, trackY, '', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#4af2a1', fontStyle: 'bold',
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: UI_TEXT.body, fontStyle: 'bold',
       }).setOrigin(0, 0.5);
       const paintSwitch = (): void => {
         const isOn = this.settings[item.onKey] !== false;
         swG.clear();
-        swG.fillStyle(isOn ? 0x0d4a2e : 0x16202c, 0.95);
-        swG.fillRoundedRect(swX, trackY - swH / 2, swW, swH, swH / 2);
-        swG.lineStyle(1.5, isOn ? cv(0x4af2a1) : 0x4a6a8a, isOn ? 1 : 0.8);
-        swG.strokeRoundedRect(swX, trackY - swH / 2, swW, swH, swH / 2);
-        // 손잡이 — 켬 = 오른쪽 · 끔 = 왼쪽(색만으로 가르지 않는다)
-        swG.fillStyle(isOn ? cv(0x4af2a1) : 0x7f93a6, 1);
-        swG.fillCircle(isOn ? swX + swW - swH / 2 : swX + swH / 2, trackY, swH / 2 - 4);
-        swText.setText(isOn ? '켬' : '끔').setColor(isOn ? cvCss('#4af2a1') : '#8faabf');
+        // 손잡이 — 켬 = 오른쪽 · 끔 = 왼쪽(색만으로 가르지 않는다). 335차 — 각진 픽셀 스위치
+        paintPixelSwitch(swG, swX, trackY - swH / 2, swW, swH, isOn, cv(0x52b788));
+        swText.setText(isOn ? '켬' : '끔').setColor(isOn ? cvCss('#7fd6a8') : UI_TEXT.muted);
         const a = isOn ? 1 : 0.35;
         fill.setAlpha(a); handle.setAlpha(a); valText.setAlpha(isOn ? 1 : 0.5);
       };
@@ -730,7 +745,7 @@ export class SettingsScene extends Phaser.Scene {
     const saveNote = this.add.text(startX, startY + 92 * 4 + 4, '슬라이더 · 스위치를 바꾸면 자동 저장됩니다. 끈 소리는 음량 값을 그대로 둔 채 멎습니다.', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '11px',
-      color: '#4af2a1',
+      color: UI_TEXT.muted,
       fontStyle: 'italic',
     });
     this.contentContainer.add(saveNote);
@@ -744,8 +759,11 @@ export class SettingsScene extends Phaser.Scene {
     ratio: number,
   ): void {
     g.clear();
-    g.fillStyle(0x4af2a1, 0.8);
-    g.fillRoundedRect(x, y, trackW * ratio, 8, 4);
+    const fw = Math.round(trackW * ratio);
+    if (fw <= 0) return;
+    g.fillStyle(UI.brassMid, 1); g.fillRect(x, y, fw, 8);
+    g.fillStyle(UI.brassLight, 0.8); g.fillRect(x, y, fw, 2);
+    g.fillStyle(UI.brassShade, 1); g.fillRect(x, y + 6, fw, 2);
   }
 
   private updateSlider(
@@ -754,7 +772,7 @@ export class SettingsScene extends Phaser.Scene {
     trackW: number,
     key: keyof GameSettings,
     fill: Phaser.GameObjects.Graphics,
-    handle: Phaser.GameObjects.Arc,
+    handle: Phaser.GameObjects.Rectangle,
     valText: Phaser.GameObjects.Text,
   ): void {
     const raw = Phaser.Math.Clamp((pointerX - startX) / trackW, 0, 1);
@@ -791,7 +809,7 @@ export class SettingsScene extends Phaser.Scene {
     const langTitle = this.add.text(startX, startY, '게임 언어', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '16px',
-      color: '#d0e8f5',
+      color: UI_TEXT.body,
       fontStyle: 'bold',
     });
     this.contentContainer.add(langTitle);
@@ -807,31 +825,23 @@ export class SettingsScene extends Phaser.Scene {
       const isAvailable = true;   // 117차 — 영어 사전 적용
 
       const bg = this.add.graphics();
-      bg.fillStyle(isSelected ? 0x162a40 : 0x0e1c2d, 0.9);
-      bg.fillRoundedRect(startX, iy, 460, 60, 5);
-      bg.lineStyle(2, isSelected ? 0x4af2a1 : 0x2a5a8a, isSelected ? 1 : 0.5);
-      bg.strokeRoundedRect(startX, iy, 460, 60, 5);
+      paintOptionButton(bg, startX, iy, 460, 60, isSelected);
 
       const nameText = this.add.text(startX + 20, iy + 12, lang.nameKo, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '16px',
-        color: isSelected ? '#4af2a1' : (isAvailable ? '#d0e8f5' : '#4a6a8a'),
+        color: isSelected ? UI_TEXT.accent : (isAvailable ? UI_TEXT.body : '#5a6270'),
         fontStyle: 'bold',
       });
       const descText = this.add.text(startX + 20, iy + 36, lang.desc, {
         fontFamily: '"Noto Sans KR", sans-serif',
         fontSize: '11px',
-        color: '#8faabf',
+        color: UI_TEXT.muted,
       });
 
-      const checkIcon = isSelected
-        ? this.add.text(startX + 430, iy + 22, '✓', {
-            fontFamily: 'monospace',
-            fontSize: '18px',
-            color: '#4af2a1',
-            fontStyle: 'bold',
-          }).setOrigin(0.5)
-        : null;
+      // 335차 — 고른 언어 표시 = 픽셀 체크(글자 「✓」 대신)
+      const checkIcon = isSelected ? this.add.graphics() : null;
+      if (checkIcon) paintPixelCheck(checkIcon, startX + 422, iy + 22, UI.brass);
 
       this.contentContainer.add([bg, nameText, descText, ...(checkIcon ? [checkIcon] : [])]);
 
@@ -853,7 +863,7 @@ export class SettingsScene extends Phaser.Scene {
     const note = this.add.text(startX, startY + 230, '※ 언어를 변경하면 즉시 저장·적용됩니다. 사전에 없는 일부 문장은 한국어로 남을 수 있습니다.', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '11px',
-      color: '#607b8e',
+      color: UI_TEXT.muted,
       fontStyle: 'italic',
       wordWrap: { width: 660 },
     });

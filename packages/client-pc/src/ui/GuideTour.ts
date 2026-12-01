@@ -26,6 +26,8 @@
  */
 
 import Phaser from 'phaser';
+import { paintBrassPlate } from './HudPanelStyle.js';
+import { UI, UI_TEXT } from './UiTheme.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { t } from '../i18n/I18n.js';
 import { GameState } from '../store/GameState.js';
@@ -306,13 +308,15 @@ export class GuideTour {
     this.bubble = scene.add.container(0, 0).setDepth(DEPTH + 4).setScrollFactor(0);
     this.bubbleBg = scene.add.graphics();
     this.bodyText = scene.add.text(PAD, PAD, '', {
-      fontFamily: FONT, fontSize: '15px', color: '#f2f6fa', lineSpacing: 5,
+      fontFamily: FONT, fontSize: '15px', color: UI_TEXT.body, lineSpacing: 6,
       wordWrap: { width: BUBBLE_W - PAD * 2, useAdvancedWrap: true },
     });
-    this.countText = scene.add.text(PAD, 0, '', { fontFamily: FONT, fontSize: '11px', color: '#7f97ab' });
+    this.countText = scene.add.text(PAD, 0, '', { fontFamily: FONT, fontSize: '11px', color: UI_TEXT.muted });
     this.nextBtn = scene.add.container(0, 0);
-    const nbBg = scene.add.rectangle(0, 0, 76, 28, 0x2a5d3f, 1).setOrigin(0, 0).setStrokeStyle(1, 0x6fe0a0, 1);
-    this.nextLabel = scene.add.text(38, 14, '다음', { fontFamily: FONT, fontSize: '13px', color: '#e8fff0', fontStyle: 'bold' }).setOrigin(0.5);
+    // 335차 — 「다음」은 황동 명판 단추(어두운 글자)
+    const nbBg = scene.add.graphics();
+    paintBrassPlate(nbBg, 0, 0, 76, 28);
+    this.nextLabel = scene.add.text(38, 14, '다음', { fontFamily: FONT, fontSize: '13px', color: UI_TEXT.onBrass, fontStyle: 'bold' }).setOrigin(0.5);
     const nbHit = scene.add.rectangle(0, 0, 76, 28, 0xffffff, 0.001).setOrigin(0, 0).setInteractive({ useHandCursor: true });
     nbHit.on('pointerdown', () => this.onNext());
     this.nextBtn.add([nbBg, this.nextLabel, nbHit]);
@@ -504,8 +508,8 @@ export class GuideTour {
     const hidden = !!r && this.occluded.some((o) => Phaser.Geom.Rectangle.Overlaps(o, r));
     if (r && !hidden) {
       const a = 0.55 + 0.45 * Math.abs(Math.sin(this.pulse / 320));
-      f.lineStyle(3, this.shakeMs > 0 ? 0xff8a5a : 0xffce54, this.shakeMs > 0 ? 1 : a);
-      f.strokeRoundedRect(r.x - 5, r.y - 5, r.width + 10, r.height + 10, 6);
+      f.lineStyle(3, this.shakeMs > 0 ? 0xff8a5a : UI.brass, this.shakeMs > 0 ? 1 : a);
+      f.strokeRect(Math.round(r.x) - 5, Math.round(r.y) - 5, Math.round(r.width) + 10, Math.round(r.height) + 10);
     }
     this.syncShields(r);
   }
@@ -634,15 +638,20 @@ export class GuideTour {
 
     const g = this.bubbleBg;
     g.clear();
-    g.fillStyle(0x0d2131, 0.97);
-    g.fillRoundedRect(0, 0, BUBBLE_W, h, 8);
-    g.lineStyle(2, this.shakeMs > 0 ? 0xff8a5a : 0xffce54, 1);
-    g.strokeRoundedRect(0, 0, BUBBLE_W, h, 8);
+    // 335차 — 창과 같은 문법: 그림자 → 먹선 → 황동 2px 테 → 돋은 바탕. 꼬리는 계단 세모(픽셀)
+    const rim = this.shakeMs > 0 ? 0xff8a5a : UI.brass;
+    g.fillStyle(0x000000, 0.35); g.fillRect(3, 4, BUBBLE_W, h);
+    g.fillStyle(UI.edge, 1); g.fillRect(0, 0, BUBBLE_W, h);
+    g.fillStyle(rim, 1); g.fillRect(1, 1, BUBBLE_W - 2, h - 2);
+    g.fillStyle(UI.raised, 0.98); g.fillRect(3, 3, BUBBLE_W - 6, h - 6);
     if (tail !== 'none' && pointAt) {
-      const yy = Phaser.Math.Clamp(ty - by, 14, h - 14);
-      g.fillStyle(0xffce54, 1);
-      if (tail === 'left') g.fillTriangle(0, yy - 8, 0, yy + 8, -12, yy);
-      else g.fillTriangle(BUBBLE_W, yy - 8, BUBBLE_W, yy + 8, BUBBLE_W + 12, yy);
+      const yy = Math.round(Phaser.Math.Clamp(ty - by, 14, h - 14));
+      g.fillStyle(rim, 1);
+      for (let i = 0; i < 9; i++) {
+        const half = 8 - i;
+        if (tail === 'left') g.fillRect(-1 - i, yy - half, 1, half * 2 + 1);
+        else g.fillRect(BUBBLE_W + i, yy - half, 1, half * 2 + 1);
+      }
     }
   }
 

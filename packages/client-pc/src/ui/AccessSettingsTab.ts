@@ -16,6 +16,8 @@ import {
   type CursorEdge, type CursorScale, type CursorStyle,
 } from './GameCursor.js';
 import { cv, drawBlockedX, drawHatch, shapeCuesOn, type ColorVisionMode } from './ColorAssist.js';
+import { paintOptionButton } from './HudPanelStyle.js';
+import { UI, UI_TEXT } from './UiTheme.js';
 
 /** 설정 씬이 넘기는 손잡이 */
 export interface AccessTabHost {
@@ -83,10 +85,10 @@ function optionRow<T>(
   const { scene, container } = host;
   // 이름 칸은 칸 단추 앞(160px)까지 — 글꼴이 넓은 컴퓨터(영어 「Shapes as well as colour」)에서도 단추를 덮지 않게 줄을 바꾼다
   const lab = scene.add.text(x, y, label, {
-    fontFamily: FONT, fontSize: '14px', color: '#d0e8f5', fontStyle: 'bold', wordWrap: { width: 160 },
+    fontFamily: FONT, fontSize: '14px', color: UI_TEXT.body, fontStyle: 'bold', wordWrap: { width: 160 },
   });
   const d = scene.add.text(x, Math.round(lab.y + lab.height), desc, {
-    fontFamily: FONT, fontSize: '11px', color: '#607b8e', wordWrap: { width: 150 }, lineSpacing: 1,
+    fontFamily: FONT, fontSize: '11px', color: UI_TEXT.muted, wordWrap: { width: 150 }, lineSpacing: 1,
   });
   container.add([lab, d]);
   const bx0 = x + 168;
@@ -94,10 +96,7 @@ function optionRow<T>(
     const bx = bx0 + i * (BTN_W + BTN_GAP);
     const on = opt.value === selected;
     const bg = scene.add.graphics();
-    bg.fillStyle(on ? 0x162a40 : 0x0e1c2d, 0.9);
-    bg.fillRoundedRect(bx, y, BTN_W, BTN_H, 5);
-    bg.lineStyle(2, on ? 0x4af2a1 : 0x2a5a8a, on ? 1 : 0.5);
-    bg.strokeRoundedRect(bx, y, BTN_W, BTN_H, 5);
+    paintOptionButton(bg, bx, y, BTN_W, BTN_H, on);   // 335차 — 설정 창 공통 고르기 단추
     container.add(bg);
     let tx = bx + BTN_W / 2;
     if (opt.icon) {
@@ -109,7 +108,7 @@ function optionRow<T>(
       tx = bx + 8 + img.displayWidth + (BTN_W - 8 - img.displayWidth) / 2;
     }
     const t = scene.add.text(tx, y + BTN_H / 2, opt.label, {
-      fontFamily: FONT, fontSize: '13px', color: on ? '#4af2a1' : '#a0b8c8', fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '13px', color: on ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = scene.add.rectangle(bx + BTN_W / 2, y + BTN_H / 2, BTN_W, BTN_H, 0xffffff, 0)
       .setInteractive({ useHandCursor: true });
@@ -125,7 +124,7 @@ function cursorPreview(host: AccessTabHost, x: number, y: number, w: number): nu
   const { scene, container, settings } = host;
   const style = settings.cursorStyle;
   const scale = settings.cursorScale;
-  const title = scene.add.text(x, y, '미리보기', { fontFamily: FONT, fontSize: '13px', color: '#d0e8f5', fontStyle: 'bold' });
+  const title = scene.add.text(x, y, '미리보기', { fontFamily: FONT, fontSize: '13px', color: UI_TEXT.body, fontStyle: 'bold' });
   container.add(title);
   const cellW = Math.floor((w - 8) / 2);
   const cellH = 64;
@@ -140,7 +139,7 @@ function cursorPreview(host: AccessTabHost, x: number, y: number, w: number): nu
   ];
   let yy = top;
   kinds.forEach((kind) => {
-    const cap = scene.add.text(x, yy, kind.label, { fontFamily: FONT, fontSize: '11px', color: '#8faabf' });
+    const cap = scene.add.text(x, yy, kind.label, { fontFamily: FONT, fontSize: '11px', color: UI_TEXT.muted });
     container.add(cap);
     yy += 16;
     grounds.forEach((gnd, gi) => {
@@ -148,7 +147,7 @@ function cursorPreview(host: AccessTabHost, x: number, y: number, w: number): nu
       const g = scene.add.graphics();
       g.fillStyle(gnd.color, 1);
       g.fillRect(cx, yy, cellW, cellH);
-      g.lineStyle(1, 0x2a5a8a, 0.6);
+      g.lineStyle(1, UI.bevelHi, 0.9);
       g.strokeRect(cx, yy, cellW, cellH);
       container.add(g);
       const key = cursorTexture(scene, style, kind.edge, scale);
@@ -158,7 +157,7 @@ function cursorPreview(host: AccessTabHost, x: number, y: number, w: number): nu
     yy += cellH + 8;
   });
   const foot = scene.add.text(x, yy, grounds.map((g) => g.label).join(' · '), {
-    fontFamily: FONT, fontSize: '10px', color: '#4e6678',
+    fontFamily: FONT, fontSize: '10px', color: '#7d8594',
   });
   container.add(foot);
   return yy + 16;
@@ -170,7 +169,7 @@ export function renderAccessTab(host: AccessTabHost, panelX: number, panelY: num
   const x = panelX + 32;
   let y = panelY + 110;
 
-  const sec = scene.add.text(x, y, '마우스 포인터', { fontFamily: FONT, fontSize: '15px', color: '#4af2a1', fontStyle: 'bold' });
+  const sec = scene.add.text(x, y, '마우스 포인터', { fontFamily: FONT, fontSize: '15px', color: UI_TEXT.accent, fontStyle: 'bold' });
   container.add(sec);
   y += 28;
 
@@ -200,7 +199,7 @@ export function renderAccessTab(host: AccessTabHost, panelX: number, panelY: num
   let pvBottom: number;
   if (settings.cursorStyle === 'system') {
     const t = scene.add.text(pvX, panelY + 138, '운영체제에서 고른 포인터를 그대로 씁니다.', {
-      fontFamily: FONT, fontSize: '11px', color: '#8faabf', wordWrap: { width: pvW },
+      fontFamily: FONT, fontSize: '11px', color: UI_TEXT.muted, wordWrap: { width: pvW },
     });
     container.add(t);
     pvBottom = t.y + t.height;
@@ -210,7 +209,7 @@ export function renderAccessTab(host: AccessTabHost, panelX: number, panelY: num
 
   // ── 색 구분 ──
   y += 6;
-  const sec2 = scene.add.text(x, y, '색 구분', { fontFamily: FONT, fontSize: '15px', color: '#4af2a1', fontStyle: 'bold' });
+  const sec2 = scene.add.text(x, y, '색 구분', { fontFamily: FONT, fontSize: '15px', color: UI_TEXT.accent, fontStyle: 'bold' });
   container.add(sec2);
   const sec2Y = y;
   y += 28;
@@ -233,7 +232,7 @@ function signalPreview(host: AccessTabHost, x: number, y: number, w: number): vo
   const g = scene.add.graphics();
   container.add(g);
   const cap = (yy: number, t: string): void => {
-    container.add(scene.add.text(x, yy, t, { fontFamily: FONT, fontSize: '11px', color: '#8faabf' }));
+    container.add(scene.add.text(x, yy, t, { fontFamily: FONT, fontSize: '11px', color: UI_TEXT.muted }));
   };
   // 장력 막대(느슨 30% · 안전 30~80% · 위험 80% 위) — 낚시 화면과 같은 색
   cap(y, '장력 막대');
@@ -250,7 +249,7 @@ function signalPreview(host: AccessTabHost, x: number, y: number, w: number): vo
     g.lineStyle(2, 0xffffff, 0.95);
     for (const t of [0.3, 0.8]) g.lineBetween(x + w * t, by - 3, x + w * t, by + bh + 3);
   }
-  g.lineStyle(1, 0x2a5a8a, 0.8);
+  g.lineStyle(1, UI.bevelHi, 1);
   g.strokeRect(x, by, w, bh);
   // 설치 칸(가능 둘 · 막힘 하나)
   const cy = by + bh + 14;

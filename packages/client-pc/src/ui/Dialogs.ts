@@ -30,28 +30,29 @@ export class ConfirmDialog extends DraggablePanel {
     });
 
     const msg = scene.add.text(w / 2, this.contentTop + 14, message, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4fd',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
       align: 'center', lineSpacing: 6,
     }).setOrigin(0.5, 0);
     this.add(msg);
 
     const btnY = h - 34;
-    this.addButton(w / 2 - 90, btnY, labels?.no ?? '아니오', 0x1f3045, 0x4a6a8a, '#8faabf', onCancel);
+    this.addButton(w / 2 - 90, btnY, labels?.no ?? '아니오', 0x252a34, 0x3a4250, '#F0ECE1', onCancel);
     // 251차 — 색 구분 보정(되돌릴 수 없는 행동의 붉은 단추 ↔ 초록 단추)
-    if (labels?.danger) this.addButton(w / 2 + 90, btnY, labels.yes ?? '예', 0x4a1a14, cv(0xff7a6a), cvCss('#ffb0a4'), onYes);
-    else this.addButton(w / 2 + 90, btnY, labels?.yes ?? '예', 0x0d4a2e, cv(0x4af2a1), cvCss('#4af2a1'), onYes);
+    if (labels?.danger) this.addButton(w / 2 + 90, btnY, labels.yes ?? '예', 0x4a231b, cv(0xc8553d), cvCss('#FFD9CF'), onYes);
+    else this.addButton(w / 2 + 90, btnY, labels?.yes ?? '예', 0x1d3a2c, cv(0x52b788), cvCss('#BFEBD3'), onYes);
 
     this.applyFix();
   }
 
   private addButton(cx: number, cy: number, label: string, fill: number, stroke: number, color: string, onClick: () => void): void {
+    // 335차 — 단추: 먹선 → 색 테 1px → 바탕(각진 픽셀 단추)
     const bg = this.scene.add.graphics();
-    bg.fillStyle(fill, 0.95);
-    bg.fillRoundedRect(cx - 70, cy - 18, 140, 36, 4);
-    bg.lineStyle(1.5, stroke, 0.95);
-    bg.strokeRoundedRect(cx - 70, cy - 18, 140, 36, 4);
+    bg.fillStyle(0x0c0e12, 1); bg.fillRect(cx - 70, cy - 18, 140, 36);
+    bg.fillStyle(stroke, 1); bg.fillRect(cx - 69, cy - 17, 138, 34);
+    bg.fillStyle(fill, 1); bg.fillRect(cx - 68, cy - 16, 136, 32);
+    bg.fillStyle(0xffffff, 0.08); bg.fillRect(cx - 68, cy - 16, 136, 2);
     const txt = this.scene.add.text(cx, cy, label, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color, fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color, fontStyle: 'bold',
     }).setOrigin(0.5);
     const hit = this.scene.add.rectangle(cx, cy, 140, 36, 0xffffff, 0.001)
       .setInteractive({ useHandCursor: true });

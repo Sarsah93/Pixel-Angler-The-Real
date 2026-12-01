@@ -4779,9 +4779,9 @@ export class RegionFieldScene extends Phaser.Scene {
   private createHud(): void {
     // 지역 타이틀 — 명패 플레이트 (구 "배경 없는 글자" → HudPanelStyle 공용 문법)
     const titleTxt = this.add.text(GAME_WIDTH / 2, 26, this.node.name, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '17px', color: '#ffe9b0', fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#2A1F0E', fontStyle: 'bold',   // 335차 — 황동 명판 위의 어두운 글자
     }).setOrigin(0.5, 0.5).setScrollFactor(0).setDepth(101);
-    titleTxt.setShadow(0, 2, '#06090f', 2, true, true);
+    // 335차 — 황동 명판 위의 어두운 글자에는 그림자를 두지 않는다
     const plateG = this.add.graphics().setScrollFactor(0).setDepth(100);
     this.titleTxt = titleTxt; this.titlePlateG = plateG;
     this.layoutTitlePlate();

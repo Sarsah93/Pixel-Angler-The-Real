@@ -26,6 +26,8 @@ import {
 } from '@tra/core';
 import { DraggablePanel, applyScreenFixed, restoreHandCursor } from './DraggablePanel.js';
 import { cv, shapeCuesOn } from './ColorAssist.js';
+import { paintGauge, paintInsetSlot } from './HudPanelStyle.js';
+import { UI, UI_TEXT } from './UiTheme.js';
 import { GameState } from '../store/GameState.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { clampTextWidth, enforceTextBounds } from './TextFit.js';
@@ -236,16 +238,15 @@ export class SkillTreePanel extends DraggablePanel {
   private buildStatic(): void {
     const g = this.scene.add.graphics();
     const top = this.contentTop;
-    g.fillStyle(0x0a1b2d, 0.6); g.fillRoundedRect(8, top - 4, TREE_W - 12, PANEL_H - top - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(8, top - 4, TREE_W - 12, PANEL_H - top - 8, 6);
-    g.fillStyle(0x0c1e30, 0.55); g.fillRoundedRect(CONTENT_X - 6, top - 4, CONTENT_W + 12, PANEL_H - top - 8, 6);
-    g.lineStyle(1, 0x1c3d5a, 1); g.strokeRoundedRect(CONTENT_X - 6, top - 4, CONTENT_W + 12, PANEL_H - top - 8, 6);
+    // 335차 — 분야 목록 판 · 트리 판 = 파인 판(각진 틀 · 위 안쪽 그늘). 옛 = 남색 둥근 판
+    paintInsetSlot(g, 8, top - 4, TREE_W - 12, PANEL_H - top - 8);
+    paintInsetSlot(g, CONTENT_X - 6, top - 4, CONTENT_W + 12, PANEL_H - top - 8);
     this.add(g);
     // 남은 포인트 — 트리 머리 오른쪽. 출처 분해(레벨 · 면허 · 그 밖)는 호버 팝업으로
     const icon = ensurePixelIcon(this.scene, 'rw_skill', 1);
     if (icon) { this.pointsIcon = this.scene.add.image(0, top + 13, icon).setOrigin(0.5); this.add(this.pointsIcon); }
     this.pointsTxt = this.scene.add.text(PANEL_W - 22, top + 4, '', {
-      fontFamily: FONT, fontSize: '14px', color: '#ffd98a', fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '14px', color: UI_TEXT.accent, fontStyle: 'bold',
     }).setOrigin(1, 0);
     this.pointsTxt.setInteractive();
     this.pointsTxt.on('pointerover', () => this.showTip({ kind: 'points' }));
@@ -278,8 +279,8 @@ export class SkillTreePanel extends DraggablePanel {
       const list = skillsOfCategory(cat.id);
       const learned = list.filter((s) => (ranks[s.id] ?? 0) > 0).length;
       const sel = cat.id === this.category;
-      const bg = this.scene.add.rectangle(14, y, TREE_W - 24, 46, sel ? 0x1f4a6a : 0x122236, 0.95).setOrigin(0, 0);
-      bg.setStrokeStyle(1, sel ? 0x5cd0ff : 0x2a3a4a, 1);
+      const bg = this.scene.add.rectangle(14, y, TREE_W - 24, 46, sel ? 0x303746 : UI.base, 1).setOrigin(0, 0);
+      bg.setStrokeStyle(1, sel ? UI.brass : UI.bevelHi, 1);
       bg.setInteractive({ useHandCursor: true });
       bg.on('pointerdown', () => {
         if (this.category === cat.id) return;
@@ -288,8 +289,8 @@ export class SkillTreePanel extends DraggablePanel {
         this.renderCategories(); this.renderTree();
         restoreHandCursor(this.scene);
       });
-      const name = this.scene.add.text(24, y + 6, cat.nameKo, { fontFamily: FONT, fontSize: '13px', color: cat.locked ? '#8a97a8' : '#e8f4fd', fontStyle: 'bold' });
-      const sub = this.scene.add.text(24, y + 26, cat.descKo, { fontFamily: FONT, fontSize: '10px', color: cat.locked ? '#8a97a8' : '#8fb4cc' });
+      const name = this.scene.add.text(24, y + 6, cat.nameKo, { fontFamily: FONT, fontSize: '13px', color: cat.locked ? '#7d8594' : UI_TEXT.body, fontStyle: 'bold' });
+      const sub = this.scene.add.text(24, y + 26, cat.descKo, { fontFamily: FONT, fontSize: '10px', color: cat.locked ? '#7d8594' : UI_TEXT.muted });
       clampTextWidth(name, TREE_W - 90);
       clampTextWidth(sub, TREE_W - 50);
       const cnt = this.scene.add.text(TREE_W - 18, y + 8, `${learned}/${list.length}`, { fontFamily: FONT, fontSize: '11px', color: '#7fe0b0' }).setOrigin(1, 0);
@@ -368,7 +369,7 @@ export class SkillTreePanel extends DraggablePanel {
         const from = pos.get(q.id);
         if (!from) continue;
         const met = (ranks[q.id] ?? 0) >= q.rank;
-        lines.lineStyle(2, met ? cv(0x4af2a1) : 0x2a4a63, met ? 0.9 : 0.7);
+        lines.lineStyle(2, met ? cv(0x4af2a1) : UI.bevelHi, met ? 0.9 : 0.8);
         const x1 = from.x + S, y1 = from.y + S / 2, x2 = to.x, y2 = to.y + S / 2;
         // 꺾는 자리 = **대상 열 바로 앞 통로** — 열을 건너뛰는 선이 중간 열 슬롯 한가운데로 세로로 지나가지 않게
         const mx = Math.round(x2 - (TIER_DX - S) / 2);
@@ -384,18 +385,18 @@ export class SkillTreePanel extends DraggablePanel {
       const dim = st === 'locked' || st === 'condLocked' || st === 'catLocked';
       const fill = st === 'maxed' || st === 'learned' ? 0x123a2c
         : st === 'available' ? 0x2a3a1c
-          : secret ? 0x1a1430 : 0x121c2a;
+          : secret ? 0x1a1430 : UI.base;
       const stroke = cv(st === 'maxed' ? 0x4af2a1 : st === 'learned' ? 0x3fb88a
         : st === 'available' ? 0xffd257
-          : secret ? 0x7a5cc0 : st === 'condLocked' ? 0xc88a5a : st === 'catLocked' ? 0x2a3a4a : 0x3a4c60);
-      // 정사각 슬롯 (살짝 둥근 모서리)
+          : secret ? 0x7a5cc0 : st === 'condLocked' ? 0xc88a5a : st === 'catLocked' ? 0x2a2f38 : 0x4a5262);
+      // 335차 — 정사각 칸(각진 틀): 먹선 1px → 상태 색 테 2px → 바탕. 옛 = 둥근 모서리
       const g = this.scene.add.graphics();
-      g.fillStyle(fill, st === 'catLocked' ? 0.6 : 0.96);
-      g.fillRoundedRect(p.x, p.y, S, S, 6);
-      g.lineStyle(2, stroke, 1);
-      g.strokeRoundedRect(p.x, p.y, S, S, 6);
+      g.fillStyle(0x0a0c0f, 1); g.fillRect(p.x - 1, p.y - 1, S + 2, S + 2);
+      g.fillStyle(stroke, 1); g.fillRect(p.x, p.y, S, S);
+      g.fillStyle(UI.inset, 1); g.fillRect(p.x + 2, p.y + 2, S - 4, S - 4);
+      g.fillStyle(fill, st === 'catLocked' ? 0.6 : 1); g.fillRect(p.x + 2, p.y + 2, S - 4, S - 4);
       // 251차 — 「모양으로도 표시」: 조건이 남은 잠김(condLocked)은 안쪽 한 줄 더(그냥 잠김과 테 색으로만 가르던 것)
-      if (st === 'condLocked' && shapeCuesOn()) { g.lineStyle(1, stroke, 0.9); g.strokeRoundedRect(p.x + 4, p.y + 4, S - 8, S - 8, 4); }
+      if (st === 'condLocked' && shapeCuesOn()) { g.lineStyle(1, stroke, 0.9); g.strokeRect(p.x + 4.5, p.y + 4.5, S - 9, S - 9); }
       c.add(g);
       // 아이콘 — 정수 배율로 구워 스케일 없이 놓는다
       const tex = ensureSkillIcon(this.scene, d.id, spec.iconScale);
@@ -423,10 +424,10 @@ export class SkillTreePanel extends DraggablePanel {
         const px0 = Math.round(p.x + (S - total) / 2);
         const py = p.y + S - Math.ceil(pip / 2);
         const pg = this.scene.add.graphics();
-        pg.fillStyle(0x0b1620, 1);
+        pg.fillStyle(0x0a0c0f, 1);
         pg.fillRect(px0 - 2, py - 2, total + 4, pip + 4);
         for (let i = 0; i < d.maxRank; i++) {
-          pg.fillStyle(i < r ? 0x7fe0b0 : 0x2c3e50, 1);
+          pg.fillStyle(i < r ? 0x7fe0b0 : 0x2f3642, 1);
           pg.fillRect(px0 + i * (pip + gap), py, pip, pip);
         }
         c.add(pg);
@@ -434,13 +435,13 @@ export class SkillTreePanel extends DraggablePanel {
       // 이름 — 슬롯 아래
       const name = this.scene.add.text(p.x + S / 2, p.y + S + LABEL_GAP, secret ? '???' : d.nameKo, {
         fontFamily: FONT, fontSize: '12px',
-        color: secret ? '#b49ae8' : dim ? '#8a97a8' : r > 0 ? '#bff2d8' : '#e8f4fd',
+        color: secret ? '#b49ae8' : dim ? '#7d8594' : r > 0 ? '#bff2d8' : UI_TEXT.body,
         fontStyle: 'bold',
       }).setOrigin(0.5, 0);
       clampTextWidth(name, LABEL_W);
       // 이름 뒤 바탕 — 열을 건너뛰는 연결선이 글자 위로 지나가지 않게 가린다
       const nb = this.scene.add.graphics();
-      nb.fillStyle(0x0c1d2e, 0.94);
+      nb.fillStyle(UI.inset, 0.96);
       nb.fillRect(Math.round(name.x - name.width / 2 - 3), name.y - 1, Math.round(name.width + 6), Math.round(name.height + 1));
       c.add([nb, name]);
       // 호버 히트 (슬롯 + 이름)
@@ -454,9 +455,10 @@ export class SkillTreePanel extends DraggablePanel {
       if (GameState.canLearnSkill(d.id).ok) {
         const bx = p.x + S - PLUS / 2 + 3, by = p.y - PLUS / 2 + 1;
         const pb = this.scene.add.graphics();
-        pb.fillStyle(0x0b1620, 1); pb.fillRoundedRect(bx - 1, by - 1, PLUS + 2, PLUS + 2, 4);
-        pb.fillStyle(0xffd257, 1); pb.fillRoundedRect(bx, by, PLUS, PLUS, 3);
-        pb.fillStyle(0x1a2a14, 1);
+        pb.fillStyle(0x0a0c0f, 1); pb.fillRect(bx - 1, by - 1, PLUS + 2, PLUS + 2);
+        pb.fillStyle(UI.brass, 1); pb.fillRect(bx, by, PLUS, PLUS);
+        pb.fillStyle(UI.brassLight, 1); pb.fillRect(bx, by, PLUS, 1);
+        pb.fillStyle(0x2a1f0e, 1);
         pb.fillRect(bx + 4, by + PLUS / 2 - 1, PLUS - 8, 3);
         pb.fillRect(bx + PLUS / 2 - 1, by + 4, 3, PLUS - 8);
         c.add(pb);
@@ -579,12 +581,12 @@ export class SkillTreePanel extends DraggablePanel {
       const total = GameState.skillPointsTotal();
       const lic = GameState.skillPointsFromLicenses();
       const lvPts = Math.max(0, total - lic - GameState.bonusSkillPoints);
-      addText('스킬 포인트', 15, '#ffd98a', true, 6);
-      addText(`남은 포인트 ${GameState.skillPointsAvailable()}`, 13, '#e8f4fd');
-      addText(`쓴 포인트 ${skillPointsSpent(GameState.skillRanks)}`, 13, '#a8c8e8', false, 8);
-      addText(`레벨로 얻은 포인트 ${lvPts}`, 12, '#8fb4cc');
-      addText(`면허로 얻은 포인트 ${lic}`, 12, '#8fb4cc');
-      if (GameState.bonusSkillPoints > 0) addText(`그 밖에 얻은 포인트 ${GameState.bonusSkillPoints}`, 12, '#8fb4cc');
+      addText('스킬 포인트', 15, UI_TEXT.accent, true, 6);
+      addText(`남은 포인트 ${GameState.skillPointsAvailable()}`, 13, UI_TEXT.body);
+      addText(`쓴 포인트 ${skillPointsSpent(GameState.skillRanks)}`, 13, UI_TEXT.muted, false, 8);
+      addText(`레벨로 얻은 포인트 ${lvPts}`, 12, UI_TEXT.muted);
+      addText(`면허로 얻은 포인트 ${lic}`, 12, UI_TEXT.muted);
+      if (GameState.bonusSkillPoints > 0) addText(`그 밖에 얻은 포인트 ${GameState.bonusSkillPoints}`, 12, UI_TEXT.muted);
     } else {
       const d = getSkillById(f.id);
       if (!d) { this.hideTip(true); return; }
@@ -593,11 +595,11 @@ export class SkillTreePanel extends DraggablePanel {
       const secret = st === 'secret';
       const r = GameState.skillRank(d.id);
       addText(secret ? '???' : d.nameKo, 15, secret ? '#b49ae8' : '#7fe0b0', true, 2);
-      addText(`레벨 ${r} / ${d.maxRank}`, 12, '#ffd98a', false, 8);
+      addText(`레벨 ${r} / ${d.maxRank}`, 12, UI_TEXT.accent, false, 8);
       if (secret) {
         addText('함께 익혀야 할 스킬들을 모두 배우면 저절로 열린다. 포인트는 들지 않는다.', 12, '#d8ccf0', false, 6);
       } else {
-        addText(displayDesc(d), 13, '#e8f4fd', false, 6);
+        addText(displayDesc(d), 13, UI_TEXT.body, false, 6);
         if (!d.wired && !d.pendingSystem) addText('준비 중인 스킬이다 — 지금 배워 두면 효과는 나중에 난다.', 11, '#a89a80', false, 6);
         this.addProficiencyLines(d, r, addText, c, () => y, (ny) => { y = ny; });
         // 잠김 사유 — 이야기 조건은 제목을 숨긴다(R2)
@@ -621,7 +623,7 @@ export class SkillTreePanel extends DraggablePanel {
           if (pre.length === 0 && missing.length === 0 && !d.hidden && GameState.skillPointsAvailable() < d.costPerRank) {
             addText('포인트가 모자란다.', 12, '#ffb45a', false, 6);
           }
-          if (!d.hidden && d.costPerRank > 1) addText(`필요 포인트 ${d.costPerRank}`, 11, '#8fb4cc', false, 6);
+          if (!d.hidden && d.costPerRank > 1) addText(`필요 포인트 ${d.costPerRank}`, 11, UI_TEXT.muted, false, 6);
         }
       }
       // 맨 아래 — 다음 레벨 / 최대 레벨
@@ -635,11 +637,12 @@ export class SkillTreePanel extends DraggablePanel {
       this.tipNextRect = { x: TIP_PAD - 4, y: nt.y - 3, w: innerW + 8, h: nt.height + 6 };
     }
     const h = Math.round(y + TIP_PAD);
-    bg.fillStyle(0x0b1a28, 0.97);
-    bg.fillRoundedRect(0, 0, TIP_W, h, 6);
-    bg.lineStyle(1.5, 0x5cd0ff, 0.9);
-    bg.strokeRoundedRect(0, 0, TIP_W, h, 6);
-    if (sepY >= 0) { bg.lineStyle(1, 0x2c5878, 1); bg.lineBetween(TIP_PAD, sepY, TIP_W - TIP_PAD, sepY); }
+    // 335차 — 설명 풍선 = 안내 말풍선과 같은 틀(먹선 → 황동 테 → 돋은 바탕)
+    bg.fillStyle(0x000000, 0.35); bg.fillRect(3, 4, TIP_W, h);
+    bg.fillStyle(UI.edge, 1); bg.fillRect(0, 0, TIP_W, h);
+    bg.fillStyle(UI.brassMid, 1); bg.fillRect(1, 1, TIP_W - 2, h - 2);
+    bg.fillStyle(UI.raised, 1); bg.fillRect(2, 2, TIP_W - 4, h - 4);
+    if (sepY >= 0) { bg.fillStyle(UI.bevelHi, 1); bg.fillRect(TIP_PAD, Math.round(sepY), TIP_W - TIP_PAD * 2, 1); }
     c.setSize(TIP_W, h);
     enforceTextBounds(c, TIP_W - TIP_PAD + 2, 'SkillTreePanel.tip');
     this.placeTip(anchor);
@@ -654,7 +657,7 @@ export class SkillTreePanel extends DraggablePanel {
     if (!d.proficiency) return;
     const acts = d.proficiency.actions.map((a) => PROF_ACTION_KO[a] ?? a).join('·');
     if (r <= 0) {
-      addText(`배운 뒤 ${acts}(으)로 손에 익혀야 효과가 난다.`, 12, '#a0b4c8', false, 6);
+      addText(`배운 뒤 ${acts}(으)로 손에 익혀야 효과가 난다.`, 12, UI_TEXT.muted, false, 6);
       return;
     }
     const xp = GameState.profXp(d.id), lv = profLevel(xp), next = profNextXp(xp);
@@ -663,13 +666,11 @@ export class SkillTreePanel extends DraggablePanel {
       const bx = TIP_PAD, by = getY(), bw = TIP_W - TIP_PAD * 2;
       const frac = Math.max(0, Math.min(1, (xp - profLevelStartXp(lv)) / Math.max(1, next - profLevelStartXp(lv))));
       const g = this.scene.add.graphics();
-      g.fillStyle(0x0e1c2a, 1); g.fillRect(bx, by, bw, 5);
-      g.fillStyle(0x8fd8a8, 1); g.fillRect(bx, by, Math.round(bw * frac), 5);
-      g.lineStyle(1, 0x2c5878, 1); g.strokeRect(bx, by, bw, 5);
+      paintGauge(g, bx, by, bw, 6, frac, UI.hp);
       c.add(g);
       setY(by + 9);
     }
-    addText(`손에 익히는 법: ${acts}`, 11, '#8fb4cc', false, 6);
+    addText(`손에 익히는 법: ${acts}`, 11, UI_TEXT.muted, false, 6);
   }
 
   /** 해금 조건 문구 (레벨 · 면허 · 분야 누적) — 이야기 조건은 빼고 따로 말한다(R2) */
