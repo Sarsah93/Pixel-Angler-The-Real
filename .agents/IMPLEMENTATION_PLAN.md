@@ -280,7 +280,8 @@ Phase 9:   Tauri v2 통합 & Steam 패키징                    ⬜ 대기
 - 가방: 칸을 누르거나 우클릭한 아이템 = 고른 아이템(네 모서리 꺾쇠) · Delete = 버리기 · Shift+Delete = 완전제거 — 우클릭과 같은 확인 창.
 - 가방이 띄우는 확인 창은 한 번에 하나(`openChildDialog`) · ESC는 확인 창만 닫고 가방을 닫으면 같이 닫힌다 · 「예」 순간 물건을 다시 본다.
 - 음향 네 줄의 「숫자%」 오른쪽 스위치(끈 버스 게인 0 · 음량 값 보존 · 옛 설정본 = 켜짐).
-- UI 개선: Gemini 제안 판단 + 예시 그림(`docs/mockups/ui_redesign_334.svg`) — 구현은 사용자 확인 뒤.
+- UI 개선: Gemini 제안 판단 + 예시 그림(`docs/mockups/ui_redesign_334.svg`) — 구현은 브랜치 `claude/ui-redesign-335`에서(사용자 지시 2026-12-01).
+- main `8e045ba` 반영(배포는 하지 않았다).
 - 검증: 실마우스 · 실키보드 36항목 pageerror 0 · 빌드 3/3 · 루트 typecheck 4/4 · core 779 / 779 · 아티팩트(위키 146 · 과업 92 · 라이브러리 91 · 순서도 77)
 - 상세: [워크로그 334](../docs/wiki/03-WORKLOG/2026-12-01-334-inventory-delete-audio-switch-ui-direction.md)
 
