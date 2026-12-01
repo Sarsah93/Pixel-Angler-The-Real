@@ -19,6 +19,7 @@
 
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
+import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
@@ -2577,11 +2578,22 @@ export class RegionFieldScene extends Phaser.Scene {
     sx: number, sy: number, kind: BuildingKind, meta?: { poi: number; door: { x: number; y: number }; via: string }, depthY?: number,
   ): Phaser.GameObjects.GameObject[] {
     const base = `poi_sign_${kind}`;
+    const col: Record<BuildingKind, number> = {
+      convenience: 0x2f8a57, mart: 0xc8662a, market: 0x2a6aa8, restaurant: 0xa8402a,
+      cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a,
+    };
+    // 339차 — 큰 지도(타일 64px)는 코드로 찍은 간판(48 × 68px · 도트 입자 2px · 아이콘 2배). 옛 판은 24 × 32px이라 문(32 × 50px) 옆에서 작았다
+    const art = mapArtScale(TR) > 1 ? signboardTexture(this, col[kind]) : null;
+    if (art) {
+      const depth = 20 + (depthY ?? sy) * Y_SORT.k + 0.0004;
+      const board = this.add.image(sx, sy, art).setOrigin(0.5, SIGNBOARD.originY).setDepth(depth);
+      board.setData('sign', meta ?? null);
+      const out: Phaser.GameObjects.GameObject[] = [board];
+      const icon = addPixelIcon(this, RegionFieldScene.MINI_SHOP_ICON[kind], sx, sy - SIGNBOARD.iconUp, SIGNBOARD.iconPx);
+      if (icon) { icon.setDepth(depth + 0.00005); out.push(icon); }
+      return out;
+    }
     if (!this.textures.exists(base)) {
-      const col: Record<BuildingKind, number> = {
-        convenience: 0x2f8a57, mart: 0xc8662a, market: 0x2a6aa8, restaurant: 0xa8402a,
-        cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a,
-      };
       const g = this.add.graphics();
       g.fillStyle(0x3a2616, 1); g.fillRect(10, 18, 4, 12);            // 기둥
       g.fillStyle(0x000000, 0.25); g.fillEllipse(12, 30, 14, 4);       // 그림자
@@ -4419,6 +4431,11 @@ export class RegionFieldScene extends Phaser.Scene {
     // 149차 — 발밑에 구멍이 있으면 **짧은 탭 = 구멍치기 / 꾹 누르기 = 캐스팅**.
     //  (탭/홀드 문법은 1인칭 호핑·릴링과 동일 — 새 단축키를 만들지 않는다)
     if (this.holeSpot && heldMs < TUNING.hole.tapMs) { this.enterHoleFishing(); return; }
+    // 339차 — 블록 띠가 넓어 물가가 먼 자리(구멍 자리라 차지는 됐다): 넘겨 던지면 줄이 블록에 쓸린다 → 던지지 않는다
+    if (!this.nearWater) {
+      this.floatingHint('물가가 멀다 — 넘겨 던지면 줄이 블록에 쓸린다');
+      return;
+    }
     // 209차 — 대가 받는 무게를 한참 넘는 채비를 힘껏 휘두르면 초릿대가 부러진다(수리 가능한 고장)
     const rod = InventoryStore.handRod;
     const rodSpec = InventoryStore.handRodSpec;
@@ -6650,6 +6667,7 @@ export class RegionFieldScene extends Phaser.Scene {
       inView: (c, r) => !this.hiddenBehindBuilding(c, r),
       canStep: (c0, r0, c1, r1) => !this.chunks
         || this.chunks.stepOk(c0, r0, c1 > c0 ? 'e' : c1 < c0 ? 'w' : r1 > r0 ? 's' : 'n'),
+      armorAt: (c, r) => (this.chunks?.breakwaterClassAt(c, r) ?? 0) >= 2,
     };
   }
 
@@ -9136,6 +9154,35 @@ export class RegionFieldScene extends Phaser.Scene {
     }
   }
 
+  /** 339차 — 상판 가장자리에서 넘겨 던질 수 있는 피복 띠 폭(칸 — 1칸 = 5m · 3칸 = 15m) */
+  private static readonly ARMOR_CAST_REACH = 3;
+
+  /**
+   * 339차 — 방파제 피복 띠(사석 · 테트라포드 = −1층) 너머의 물. (c, r)에서 곧은 줄로 띠만 지나 닿는 물 칸 가운데 가장 가까운 것.
+   * 사용자: 「구지 테트라포드 위 자리까지 내려가지 않아도, 테트라포드와 인도 경계지점이면 캐스팅할 수 있으니까 …
+   * 물가와 테트라포트가 너무 멀리있으면 안되겠지만」 → 사이 칸이 모두 띠이고 띠 폭이 `ARMOR_CAST_REACH`칸 안일 때만.
+   * 방파제는 비스듬히 놓인 것이 많아 네 방향만 보지 않고 둘레 칸을 모두 본다.
+   */
+  private waterPastArmor(c: number, r: number): { c: number; r: number } | null {
+    const ch = this.chunks;
+    if (!ch) return null;
+    const armor = (cc: number, rr: number): boolean => ch.breakwaterClassAt(cc, rr) >= 2;
+    const R = RegionFieldScene.ARMOR_CAST_REACH + 1;
+    let best: { c: number; r: number } | null = null, bd = Infinity;
+    for (let dr = -R; dr <= R; dr++) {
+      for (let dc = -R; dc <= R; dc++) {
+        const d = Math.hypot(dc, dr);
+        if (d < 1.5 || d > R + 0.01 || d >= bd) continue;      // 맞닿은 물은 부르는 쪽이 이미 봤다
+        if (this.terrainAt(c + dc, r + dr) !== 'water') continue;
+        const n = Math.max(Math.abs(dc), Math.abs(dr));
+        let ok = true;
+        for (let i = 1; i < n && ok; i++) ok = armor(Math.round(c + (dc * i) / n), Math.round(r + (dr * i) / n));
+        if (ok) { best = { c: c + dc, r: r + dr }; bd = d; }
+      }
+    }
+    return best;
+  }
+
   private updateWaterProximity(): void {
     // 184차 — 고가 상판 위: 밑이 물이어도 낚시·구멍치기 자리가 아니다
     if (this.overpass?.onDeck) {
@@ -9153,6 +9200,11 @@ export class RegionFieldScene extends Phaser.Scene {
         found = { x: (c + dc) * TR + TR / 2, y: (r + dr) * TR + TR / 2 };
         break;
       }
+    }
+    // 339차 — 맞닿은 물이 없어도, 방파제 피복 띠 너머 가까운 물이면 던질 자리다(상판 가장자리 · 띠 안쪽 블록 위)
+    if (!found) {
+      const w = this.waterPastArmor(c, r);
+      if (w) found = { x: w.c * TR + TR / 2, y: w.r * TR + TR / 2 };
     }
     this.nearWater = !!found;
     this.updateHoleSpot();

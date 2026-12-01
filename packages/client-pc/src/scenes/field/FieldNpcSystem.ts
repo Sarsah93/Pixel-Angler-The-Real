@@ -46,6 +46,8 @@ export interface NpcFieldHost {
    * 플레이어는 층 경계 벽(물리)이 막지만 마을 사람은 칸 단위로 걷는다 — 같은 규칙을 여기서 본다.
    */
   canStep?(c0: number, r0: number, c1: number, r1: number): boolean;
+  /** 339차 — 방파제 피복 띠(사석 · 테트라포드)인가. 낚시꾼이 상판 가장자리에서 띠를 넘겨 던질 자리를 찾는다 */
+  armorAt?(c: number, r: number): boolean;
 }
 
 /** 337차 — 마을 사람 걸음 배율(큰 지도에서 주인공 걸음과 같이 올린다 — 씬이 타일 크기를 정할 때 넣는다) */
@@ -345,7 +347,8 @@ export class StoryNpcActor {
   private patrolIdx = 0;
   /** 낚시 */
   private fish: FishState = 'rest';
-  private fishSpot: { c: number; r: number; dir: CharDir } | null = null;
+  /** 낚시 자리 — `skip` = 서는 칸과 물 사이의 피복 띠 칸 수(339차 — 상판 가장자리에서 넘겨 던진다. 없으면 0) */
+  private fishSpot: { c: number; r: number; dir: CharDir; skip?: number } | null = null;
   private fishTarget = { x: 0, y: 0 };
   private fishT = 0;
   private fishDur = 0;
@@ -394,9 +397,38 @@ export class StoryNpcActor {
   cineWalking = false;
 
   /** 3x3(없으면 5x5) 안에서 4방 이웃에 바다가 닿는 걸을 수 있는 칸 — 가장 앵커에 가까운 것 */
-  private findFishingSpot(): { c: number; r: number; dir: CharDir } | null {
+  private findFishingSpot(): { c: number; r: number; dir: CharDir; skip?: number } | null {
     // 338차 — 걸어서 닿는 자리를 먼저(층 경계 너머 자리는 그다음 — 생성자가 그 자리에 바로 세운다)
-    return this.findFishingSpotWhere(true) ?? this.findFishingSpotWhere(false);
+    // 339차 — 그 사이에: 걸어서 닿는 상판 가장자리에서 피복 띠를 넘겨 던지는 자리(내려가지 않는다)
+    return this.findFishingSpotWhere(true) ?? this.findEdgeFishingSpot() ?? this.findFishingSpotWhere(false);
+  }
+
+  /**
+   * 339차 — 상판 가장자리 자리: 걸어서 닿는 칸에서 한 방향으로 피복 띠가 1 ~ 3칸 이어지고 그 너머로 물이 2칸 이상.
+   * 플레이어 규칙(`RegionFieldScene.waterPastArmor`)과 같은 폭이다 — 낚시꾼은 네 방향만 본다.
+   */
+  private findEdgeFishingSpot(): { c: number; r: number; dir: CharDir; skip: number } | null {
+    const armor = this.host.armorAt;
+    if (!armor) return null;
+    const nb: [number, number, CharDir][] = [[0, 1, 'down'], [1, 0, 'right'], [-1, 0, 'left'], [0, -1, 'up']];
+    let best: { c: number; r: number; dir: CharDir; skip: number; d: number } | null = null;
+    for (let dr = -3; dr <= 3; dr++) {
+      for (let dc = -3; dc <= 3; dc++) {
+        const c = this.anchorC + dc, r = this.anchorR + dr;
+        const d = Math.abs(dc) + Math.abs(dr);
+        if ((best && d >= best.d) || !this.host.isWalkable(c, r) || armor(c, r) || !this.walker.canReach(c, r)) continue;
+        for (const [nc, nr, dir] of nb) {
+          let k = 0;
+          while (k < 3 && armor(c + nc * (k + 1), r + nr * (k + 1))) k++;
+          if (k === 0) continue;
+          if (this.host.terrainAt(c + nc * (k + 1), r + nr * (k + 1)) !== 'water') continue;
+          if (this.host.terrainAt(c + nc * (k + 2), r + nr * (k + 2)) !== 'water') continue;
+          best = { c, r, dir, skip: k, d };
+          break;
+        }
+      }
+    }
+    return best ? { c: best.c, r: best.r, dir: best.dir, skip: best.skip } : null;
   }
 
   private findFishingSpotWhere(needReach: boolean): { c: number; r: number; dir: CharDir } | null {
@@ -558,9 +590,10 @@ export class StoryNpcActor {
     const dc = spot.dir === 'right' ? 1 : spot.dir === 'left' ? -1 : 0;
     const dr = spot.dir === 'down' ? 1 : spot.dir === 'up' ? -1 : 0;
     // 물이 이어지는 만큼(최대 6칸) 중 2칸 이상 떨어진 곳에 찌를 떨군다
+    const s0 = spot.skip ?? 0;   // 339차 — 상판 가장자리 자리는 피복 띠를 넘겨 던진다
     let maxK = 0;
-    for (let k = 1; k <= 6; k++) { if (this.host.terrainAt(spot.c + dc * k, spot.r + dr * k) !== 'water') break; maxK = k; }
-    const k = Math.max(2, Math.min(maxK, 2 + Math.floor(Math.random() * Math.max(1, maxK - 1))));
+    for (let k = 1; k <= 6; k++) { if (this.host.terrainAt(spot.c + dc * (s0 + k), spot.r + dr * (s0 + k)) !== 'water') break; maxK = k; }
+    const k = s0 + Math.max(2, Math.min(maxK, 2 + Math.floor(Math.random() * Math.max(1, maxK - 1))));
     const tr = this.host.tr;
     const side = (Math.random() - 0.5) * tr * 0.8;
     this.fishTarget = {

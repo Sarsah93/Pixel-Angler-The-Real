@@ -176,6 +176,165 @@ function signal(o: SignalOpts): Grid {
   return g;
 }
 
+/** 길 표지 — 기둥 + 머리판(정지 = 빨간 팔각 · 경고 = 노란 세모 · 안내 = 파란 네모) */
+export interface RoadSignOpts { head: 'stop' | 'warn' | 'blue'; poleH: number }
+
+function roadSign(o: RoadSignOpts): Grid {
+  const W = 15, H = o.poleH + 14;
+  const g = new Grid(W, H);
+  const [mh, , ml] = ramp(0x6a7080);
+  const cx = 7;
+  for (let y = 12; y < H - 3; y++) { g.put(cx, y, mh); g.put(cx + 1, y, ml); }                          // 기둥
+  g.rect(cx - 1, H - 3, 4, 2, 0x5a5f6a);                                                              // 받침
+  if (o.head === 'stop') {
+    const [h, m, l] = ramp(0xc8362e);
+    for (let y = 0; y < 11; y++) {
+      const cut = y < 3 ? 3 - y : y > 7 ? y - 7 : 0;
+      for (let x = cut; x < 11 - cut; x++) g.put(2 + x, 1 + y, y < 2 ? h : x > 8 - cut ? l : m);
+    }
+    g.rect(4, 6, 7, 2, 0xf4f1e8);                                                                     // 흰 가로 띠
+  } else if (o.head === 'warn') {
+    const [h, m, l] = ramp(0xe8b23a);
+    for (let y = 0; y < 11; y++) {
+      const half = Math.floor(y / 2) + (y > 0 ? 1 : 0);
+      for (let x = -half; x <= half; x++) g.put(cx + x, 1 + y, x < -half + 1 && y < 6 ? h : x >= half - 1 ? l : m);
+    }
+    g.rect(cx, 5, 1, 4, 0x2a2420); g.put(cx, 10, 0x2a2420);                                           // 느낌표
+  } else {
+    const [h, m, l] = ramp(0x2f66b0);
+    g.rect(2, 1, 11, 11, m); g.rect(2, 1, 11, 1, h); g.rect(12, 2, 1, 10, l); g.rect(2, 11, 11, 1, l);
+    for (let k = 0; k < 4; k++) g.rect(cx - k, 3 + k, 1 + k * 2, 1, 0xf4f1e8);                        // 화살촉
+    g.rect(cx - 1, 7, 3, 3, 0xf4f1e8);                                                                // 화살대
+  }
+  g.outline();
+  return g;
+}
+
+/** 작은 길가 물건 — 쓰레기통 · 철망 휴지통 · 소화전 */
+function bin(color: number, mesh = false): Grid {
+  const g = new Grid(13, 16);
+  const [h, m, l] = ramp(color);
+  g.rect(2, 4, 9, 10, m); g.rect(2, 4, 2, 10, h); g.rect(9, 4, 2, 10, l);                              // 몸통
+  g.rect(1, 2, 11, 2, mix(color, 0x1a1420, 0.3)); g.rect(1, 2, 11, 1, h);                              // 뚜껑
+  if (mesh) { for (let y = 5; y < 14; y += 2) for (let x = 3; x < 10; x += 2) g.put(x, y, l); }
+  else g.rect(4, 6, 5, 1, 0x1f2228);                                                                   // 투입구
+  g.outline();
+  return g;
+}
+
+function hydrant(): Grid {
+  const g = new Grid(11, 15);
+  const [h, m, l] = ramp(0xc8362e);
+  g.rect(3, 3, 5, 10, m); g.rect(3, 3, 1, 10, h); g.rect(7, 3, 1, 10, l);
+  g.rect(2, 1, 7, 2, m); g.rect(2, 1, 7, 1, h);                                                        // 머리
+  g.rect(1, 6, 2, 3, m); g.rect(8, 6, 2, 3, l);                                                        // 옆 방수구
+  g.rect(2, 12, 7, 2, l);                                                                              // 받침
+  g.put(5, 7, 0xf2c14e);
+  g.outline();
+  return g;
+}
+
+/** 가게 간판 — 기둥 하나에 얹은 판(가운데 16px 아이콘 자리). 판 색이 가게 종류다 */
+function signboard(color: number): Grid {
+  const W = 24, H = 34;
+  const g = new Grid(W, H);
+  const [h, m, l] = ramp(color);
+  const frame = mix(color, 0x1a1420, 0.55);
+  g.rect(1, 1, 22, 20, frame);                                                                         // 판 테
+  g.rect(2, 2, 20, 18, m); g.rect(2, 2, 20, 1, h); g.rect(2, 19, 20, 1, l); g.rect(21, 3, 1, 16, l);   // 판 — 윗빛 · 아랫그늘(아이콘 32px이 들어갈 40 × 36px)
+  const [ph, , pl] = ramp(0x6b4a2e);
+  for (let y = 21; y < H - 3; y++) { g.put(11, y, ph); g.put(12, y, pl); }                              // 기둥
+  g.rect(9, H - 3, 6, 2, 0x4a3320); g.rect(9, H - 3, 6, 1, ph);                                        // 받침
+  g.outline();
+  return g;
+}
+
+/** 등대 — 받침 · 위로 좁아지는 탑 · 회랑 · 등롱 · 돔. `band` = 탑에 두르는 띠 색(없으면 한 색) */
+export interface LighthouseOpts { w: number; h: number; body: number; cap: number; band?: number }
+
+function lighthouse(o: LighthouseOpts): Grid {
+  const W = o.w + 2, H = o.h + 2;
+  const g = new Grid(W, H);
+  const cx = W >> 1;
+  const body = ramp(o.body), band = o.band !== undefined ? ramp(o.band) : body, cap = ramp(o.cap), stone = ramp(0x8f949c);
+  for (let y = H - 8; y < H - 1; y++) {                                                                // 콘크리트 받침
+    for (let x = 1; x < W - 1; x++) g.put(x, y, y === H - 8 ? stone[0] : x >= W - 3 || y === H - 2 ? stone[2] : stone[1]);
+  }
+  const topY = Math.round(o.h * 0.26) + 1, botY = H - 9;
+  const wBot = (o.w - 6) / 2, wTop = wBot * 0.66;
+  for (let y = topY; y <= botY; y++) {                                                                 // 탑
+    const t = (y - topY) / (botY - topY), hw = Math.round(wTop + (wBot - wTop) * t);
+    const tone = o.band !== undefined && Math.floor(t * 5) % 2 === 1 ? band : body;
+    for (let x = cx - hw; x < cx + hw; x++) {
+      const rel = (x - (cx - hw)) / (hw * 2);
+      g.put(x, y, rel < 0.22 ? tone[0] : rel > 0.7 ? tone[2] : tone[1]);
+    }
+  }
+  g.rect(cx - 2, botY - 7, 4, 8, 0x3a3f46); g.rect(cx - 2, botY - 7, 4, 1, 0x5a606a);                  // 문
+  for (const t of [0.3, 0.58]) g.rect(cx - 1, Math.round(topY + (botY - topY) * t), 2, 3, 0x2b3a4a);   // 창
+  const hw = Math.round(wTop);
+  g.rect(cx - hw - 2, topY - 2, hw * 2 + 4, 2, 0x3a3f46); g.rect(cx - hw - 2, topY - 2, hw * 2 + 4, 1, 0x5a606a);   // 회랑
+  for (let x = cx - hw - 2; x < cx + hw + 2; x += 2) g.put(x, topY - 3, 0x3a3f46);                     // 난간
+  g.rect(cx - hw + 1, topY - 9, hw * 2 - 2, 7, 0xdfe9f0);                                             // 등롱 유리
+  g.rect(cx - 1, topY - 8, 2, 5, 0xfff0b0); g.rect(cx - hw + 1, topY - 9, 1, 7, 0x8fb3c8); g.rect(cx + hw - 2, topY - 9, 1, 7, 0x8fb3c8);
+  g.rect(cx - hw, topY - 12, hw * 2, 3, cap[1]); g.rect(cx - hw, topY - 12, hw * 2, 1, cap[0]); g.rect(cx + hw - 2, topY - 11, 2, 2, cap[2]);   // 돔
+  g.rect(cx - hw + 2, topY - 14, hw * 2 - 4, 2, cap[1]); g.rect(cx - hw + 2, topY - 14, 2, 1, cap[0]);
+  g.rect(cx - 1, topY - 17, 2, 3, 0x2c3137);                                                           // 피뢰침
+  g.outline();
+  return g;
+}
+
+/** 등주 — 기둥 위 원통 두표 */
+function beacon(color: number): Grid {
+  const g = new Grid(14, 42);
+  const [h, m, l] = ramp(color), stone = ramp(0x8f949c);
+  g.rect(3, 36, 8, 4, stone[1]); g.rect(3, 36, 8, 1, stone[0]); g.rect(9, 37, 2, 3, stone[2]);
+  for (let y = 12; y < 36; y++) { g.put(6, y, 0x5a606a); g.put(7, y, 0x2c3137); }
+  g.rect(4, 2, 6, 10, m); g.rect(4, 2, 2, 10, h); g.rect(8, 2, 2, 10, l); g.rect(5, 0, 4, 2, l);
+  g.outline();
+  return g;
+}
+
+/** 어선(옆에서 본 연안 채낚기 배) — 흰 뱃전 · 푸른 선체 · 붉은 바닥 · 조타실 · 돛대와 집어등 줄 · 갑판의 그물 · 부표 */
+export interface BoatOpts { len: number; hull: number; trim?: number; lamps?: boolean }
+
+function boat(o: BoatOpts): Grid {
+  const W = o.len + 2, H = 54;
+  const g = new Grid(W, H);
+  const hull = ramp(o.hull), white = ramp(0xe8eef2), keel = ramp(o.trim ?? 0x8a3a30), wood = ramp(0xc9a878);
+  const deckY = 28, botY = 46, L = o.len;
+  for (let y = deckY; y <= botY; y++) {                                                                // 선체 — 고물(왼쪽)은 곧고 이물(오른쪽)은 치켜 올라간다
+    const t = (y - deckY) / (botY - deckY);
+    const x0 = 2 + Math.round(t * 7), x1 = L - 1 - Math.round(t * t * 16) - (y < deckY + 2 ? 0 : 1);
+    for (let x = x0; x <= x1; x++) {
+      const tone = y < deckY + 3 ? white : y > botY - 4 ? keel : hull;
+      g.put(x, y, y === deckY ? tone[0] : x > x1 - 3 ? tone[2] : tone[1]);
+    }
+  }
+  for (let k = 0; k < 5; k++) g.rect(L - 4 + k, deckY - 1 - k, 2, 2, white[1]);                        // 이물 끝
+  g.rect(3, deckY - 3, L - 8, 3, wood[1]); g.rect(3, deckY - 3, L - 8, 1, wood[0]);                    // 갑판
+  const cx0 = Math.round(L * 0.56), cw = Math.round(L * 0.24);
+  g.rect(cx0, deckY - 17, cw, 14, white[1]); g.rect(cx0, deckY - 17, 2, 14, white[0]); g.rect(cx0 + cw - 2, deckY - 17, 2, 14, white[2]);   // 조타실
+  g.rect(cx0 - 1, deckY - 19, cw + 2, 2, 0x6a7080); g.rect(cx0 - 1, deckY - 19, cw + 2, 1, 0x9aa0ac);                                         // 지붕
+  for (let k = 0; k < 3; k++) { const wx = cx0 + 3 + k * Math.floor((cw - 6) / 3 + 1); g.rect(wx, deckY - 14, 4, 5, 0x27333f); g.put(wx, deckY - 14, 0x6f8da6); }   // 창
+  const mx = Math.round(L * 0.36);
+  for (let y = 3; y < deckY - 3; y++) { g.put(mx, y, 0x8a6a48); g.put(mx + 1, y, 0x5b4630); }          // 돛대
+  if (o.lamps !== false) {                                                                             // 집어등 줄 — 돛대 꼭대기에서 이물 · 고물로
+    for (const [ex, ey] of [[L - 8, deckY - 6], [5, deckY - 6]] as const) {
+      const n = Math.max(3, Math.round(Math.abs(ex - mx) / 6));
+      for (let k = 1; k <= n; k++) {
+        const t = k / (n + 1), x = Math.round(mx + (ex - mx) * t), y = Math.round(4 + (ey - 4) * t + Math.sin(t * Math.PI) * 3);
+        g.put(x, y - 1, 0x3a3f46); g.rect(x, y, 2, 2, 0xfff0b0); g.put(x + 1, y + 1, 0xe8b23a);
+      }
+    }
+  }
+  const [nh, nm, nl] = ramp(0x3f7a58);                                                                 // 그물 더미
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 13 - y; x++) g.put(10 + x + (y >> 1), deckY - 4 - y, (x + y) % 3 === 0 ? nh : x > 9 - y ? nl : nm);
+  for (const bx of [5, 26]) { g.rect(bx, deckY - 6, 3, 3, 0xe86a3a); g.put(bx, deckY - 6, 0xf6a47a); }  // 부표
+  g.outline();
+  return g;
+}
+
 /** 소품 id → 그리는 법. 값만 바꾸면 그림이 바뀐다 */
 const RECIPES: Record<string, () => Grid> = {
   tree: () => tree({ canopyR: 17, trunkH: 14, leaf: 0x4f9a4a, seed: 7 }),                       // 활엽수
@@ -191,7 +350,34 @@ const RECIPES: Record<string, () => Grid> = {
   lamp2: () => lamp({ poleH: 38, arm: 6, metal: 0x5a5148 }),
   bench: () => bench({ width: 26 }),
   traffic: () => signal({ poleH: 46, arm: 16 }),                                                // 338차 — 신호등
+  // 339차 — 남은 길가 물건 · 등대 · 배
+  sign_stop: () => roadSign({ head: 'stop', poleH: 26 }),
+  sign_warn: () => roadSign({ head: 'warn', poleH: 26 }),
+  sign_blue: () => roadSign({ head: 'blue', poleH: 26 }),
+  trash: () => bin(0x3f7a58),
+  trash2: () => bin(0x7a808c, true),
+  hydrant: () => hydrant(),
+  lighthouse_red: () => lighthouse({ w: 24, h: 64, body: 0xd8402c, cap: 0xb5332a }),
+  lighthouse_green: () => lighthouse({ w: 24, h: 64, body: 0xf0f0ec, cap: 0x3a9a5a }),
+  lighthouse_white: () => lighthouse({ w: 24, h: 64, body: 0xf0f0ec, cap: 0x6a6f76 }),
+  lighthouse_major: () => lighthouse({ w: 34, h: 96, body: 0xf0f0ec, cap: 0x6a6f76, band: 0xd8402c }),
+  beacon_green: () => beacon(0x3a9a5a),
+  boat: () => boat({ len: 86, hull: 0x2f66b0 }),
 };
+
+/**
+ * 339차 — 가게 간판 판(판 색 = 가게 종류). 그림 48 × 68px · 기둥 밑 = 위에서 66px(`originY`) ·
+ * 판 가운데 = 기둥 밑에서 44px 위(`iconUp`) · 아이콘은 2배(`iconPx` 32 — 지도 도트 입자 2px에 맞춘다)
+ */
+export const SIGNBOARD = { originY: 66 / 68, iconUp: 44, iconPx: 32 } as const;
+export function signboardTexture(scene: Phaser.Scene, color: number): string | null {
+  return bakeGrid(scene, `pa_signboard_${color.toString(16)}`, () => signboard(color));
+}
+
+/** 소품 id의 그림 격자(그림법이 없으면 null) — 텍스처 없이 칸만 필요할 때(예시 그림 · 시험) */
+export function propArtGrid(id: string): Grid | null {
+  return RECIPES[id]?.() ?? null;
+}
 
 /** 아트 한 칸의 화면 px(캐릭터 입자와 같다) */
 export const CELL = 2;
@@ -201,8 +387,10 @@ export const CELL = 2;
  */
 export function propArtTexture(scene: Phaser.Scene, id: string): string | null {
   const make = RECIPES[id];
-  if (!make) return null;
-  const key = `pa_${id}`;
+  return make ? bakeGrid(scene, `pa_${id}`, make) : null;
+}
+
+function bakeGrid(scene: Phaser.Scene, key: string, make: () => Grid): string | null {
   if (scene.textures.exists(key)) return key;
   const g = make();
   const cv = scene.textures.createCanvas(key, g.w * CELL, g.h * CELL);
