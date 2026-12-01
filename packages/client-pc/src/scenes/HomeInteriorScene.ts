@@ -517,6 +517,11 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (GuideTour.blocksKey('Escape')) return;
     if (this.decor) { this.decor.escape(); return; }
     if (this.popups.length) {
+      // 334차 — 창이 띄운 확인 창(모달)이 떠 있으면 그것만 닫는다(필드 `closeTopPopup`과 같은 규칙)
+      for (const e of this.popups) {
+        const m = e.panel as unknown as { closeModalChild?: () => boolean };
+        if (m.closeModalChild?.()) return;
+      }
       const top = this.popups[this.popups.length - 1];
       // 318차 — 활용 창이 띄운 손질 · 회썰기 · 가이드는 그 창이 먼저 닫는다(필드 `closeTopPopup`과 같은 위임 — 손질 도중 U 창째 닫으면 부산물 기록이 사라진다)
       const intercept = top.panel as unknown as { onEscIntercept?: () => boolean };

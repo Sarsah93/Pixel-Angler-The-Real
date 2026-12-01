@@ -9,6 +9,7 @@
  *  - 버스 4개(효과음 · 대사 · 환경음 · 배경 음악) — 설정의 볼륨 슬라이더(`pixelAngler_settings`)를 따른다.
  *    261차 — 환경음(파도 · 비 · 바람 · 천둥 = `ambVolume`)과 배경 음악(`bgmVolume` — `audio/Music.ts`)을 갈랐다.
  *    옛 설정본에 `ambVolume`이 없으면 `bgmVolume`을 그대로 쓴다.
+ *    334차 — 버스마다 켜고 끄기(`sfxOn` · `bgmOn` · `ambOn` · `voiceOn`). 끈 버스는 게인 0 — 음량 값은 그대로 남는다.
  *
  * AudioContext 생성 실패(비지원/권한) 시 전부 무음 무해. 브라우저 자동재생 정책 때문에
  * 첫 입력(클릭 · 키) 때 컨텍스트를 깨운다(`installAudioUnlock`).
@@ -23,6 +24,12 @@ let noiseBuf: AudioBuffer | null = null;
 
 /** 설정 볼륨 캐시 — 글자마다 localStorage를 읽지 않게 0.5초 단위로 갱신 */
 const vol = { sfx: 0.7, voice: 0.6, amb: 0.5, music: 0.5, at: -1 };
+/** 334차 — 버스 켜짐 여부(설정 「음향」의 스위치). 옛 설정본에는 없다 → 켜짐 */
+const on = { sfx: true, voice: true, amb: true, music: true };
+/** 버스에 실제로 거는 게인 — 끈 버스는 0(음량 값은 건드리지 않는다) */
+function gainOf(kind: 'sfx' | 'voice' | 'amb' | 'music'): number {
+  return on[kind] ? vol[kind] : 0;
+}
 
 function readVolumes(): void {
   const now = Date.now();
@@ -31,7 +38,11 @@ function readVolumes(): void {
   try {
     const raw = localStorage.getItem('pixelAngler_settings');
     if (!raw) return;
-    const s = JSON.parse(raw) as { sfxVolume?: number; voiceVolume?: number; bgmVolume?: number; ambVolume?: number };
+    const s = JSON.parse(raw) as {
+      sfxVolume?: number; voiceVolume?: number; bgmVolume?: number; ambVolume?: number;
+      sfxOn?: boolean; voiceOn?: boolean; bgmOn?: boolean; ambOn?: boolean;
+    };
+    on.sfx = s.sfxOn !== false; on.voice = s.voiceOn !== false; on.music = s.bgmOn !== false; on.amb = s.ambOn !== false;
     if (typeof s.sfxVolume === 'number') vol.sfx = s.sfxVolume;
     if (typeof s.voiceVolume === 'number') vol.voice = s.voiceVolume;
     if (typeof s.bgmVolume === 'number') vol.music = s.bgmVolume;
@@ -49,10 +60,10 @@ export function refreshAudioVolumes(): void {
 function applyBusVolumes(): void {
   if (!audioCtx) return;
   const t = audioCtx.currentTime;
-  sfxBus?.gain.setTargetAtTime(vol.sfx, t, 0.05);
-  voiceBus?.gain.setTargetAtTime(vol.voice, t, 0.05);
-  ambBus?.gain.setTargetAtTime(vol.amb, t, 0.3);
-  musicBus?.gain.setTargetAtTime(vol.music, t, 0.3);
+  sfxBus?.gain.setTargetAtTime(gainOf('sfx'), t, 0.05);
+  voiceBus?.gain.setTargetAtTime(gainOf('voice'), t, 0.05);
+  ambBus?.gain.setTargetAtTime(gainOf('amb'), t, 0.3);
+  musicBus?.gain.setTargetAtTime(gainOf('music'), t, 0.3);
 }
 
 /** dev 하네스용 — 최근에 낸 소리 이름(소리가 실제로 들리는지는 헤드리스가 못 듣는다) */
@@ -62,7 +73,13 @@ function note(name: string): void {
   devLog.push(name);
   if (devLog.length > 200) devLog.shift();
 }
-if (import.meta.env.DEV) (globalThis as unknown as { __SFX: { log: string[] } }).__SFX = { log: devLog };
+if (import.meta.env.DEV) {
+  (globalThis as unknown as { __SFX: { log: string[]; gains: () => Record<string, number> } }).__SFX = {
+    log: devLog,
+    // 334차 — 버스에 걸려 있는 목표 게인(끈 버스 = 0) — 헤드리스는 소리를 못 듣는다
+    gains: () => ({ sfx: gainOf('sfx'), voice: gainOf('voice'), amb: gainOf('amb'), music: gainOf('music') }),
+  };
+}
 
 /** 252차 — 효과음 모음(`SfxBank`)도 같은 dev 기록을 쓴다 */
 export function noteSfx(name: string): void {
@@ -78,7 +95,7 @@ export function audioContext(): AudioContext | null {
       ambBus = audioCtx.createGain(); ambBus.connect(audioCtx.destination);
       musicBus = audioCtx.createGain(); musicBus.connect(audioCtx.destination);
       readVolumes();
-      sfxBus.gain.value = vol.sfx; voiceBus.gain.value = vol.voice; ambBus.gain.value = vol.amb; musicBus.gain.value = vol.music;
+      sfxBus.gain.value = gainOf('sfx'); voiceBus.gain.value = gainOf('voice'); ambBus.gain.value = gainOf('amb'); musicBus.gain.value = gainOf('music');
     }
     if (audioCtx.state === 'suspended') void audioCtx.resume();
     readVolumes();

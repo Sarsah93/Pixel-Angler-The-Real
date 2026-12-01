@@ -87,6 +87,8 @@ export const EN_UI: Record<string, string> = {
   '창을 처음 열거나 물가에서 처음 캐스팅 · 구멍치기를 할 때 뜨는 안내 말풍선을 띄웁니다. 끄면 떠 있던 말풍선도 닫히고, 다시 켜면 못 본 안내가 그 자리에서 다시 뜹니다.':
     'Shows the guide bubbles that appear when you first open a window or first cast or drop into a gap at the water. Turn it off and any open bubble closes too; turn it back on and the guides you missed show up again in place.',
   '슬라이더 조절 후 자동 저장됩니다.': 'Saved automatically when you move a slider.',
+  '슬라이더 · 스위치를 바꾸면 자동 저장됩니다. 끈 소리는 음량 값을 그대로 둔 채 멎습니다.':
+    'Sliders and switches save automatically. A sound you switch off goes silent and keeps its volume setting.',
   // ── 설정 · 접근성 (251차) ──
   '접근성': 'Accessibility',
   '마우스 포인터': 'Mouse pointer',

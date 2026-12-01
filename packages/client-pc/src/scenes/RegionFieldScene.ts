@@ -3471,6 +3471,12 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 최상단(가장 나중에 열린) 팝업 닫기. 닫은 게 있으면 true */
   private closeTopPopup(): boolean {
     if (!this.popupStack.length) return false;
+    // 334차 — 창이 띄운 확인 창(모달 — 화면 맨 위)이 떠 있으면 ESC는 그것만 닫는다. 그 창이 맨 위가 아니어도 같다
+    //  (가방의 「정말 버리시겠습니까?」가 떠 있는데 위에 있던 다른 창이 닫히거나, 가방만 닫혀 확인 창이 남던 길)
+    for (const e of this.popupStack) {
+      const m = e.panel as unknown as { closeModalChild?: () => boolean };
+      if (m.closeModalChild?.()) return true;
+    }
     // ESC = "시각적 최상단(포커스)" 팝업부터 (76차 — 클릭 포커스로 z순서가 바뀌면
     //  열림 순서(LIFO)와 어긋나므로 depth 최고 = 사용자가 보고 있는 패널을 닫는다.
     //  depth 동률이면 나중에 연 것(스택 뒤쪽) 우선 = 기존 LIFO와 동일).

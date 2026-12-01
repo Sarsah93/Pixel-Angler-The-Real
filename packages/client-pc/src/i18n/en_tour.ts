@@ -85,6 +85,8 @@ export const EN_TOUR: Record<string, string> = {
     'At the bottom is your money. It goes up and down every time you buy or sell.',
   '「정리」를 누르면 순서를 고른다. 「종류 · 이름순」은 비슷한 것끼리 모아 이름 순으로 놓고, 「무거운 것부터」는 짐이 무거운 물건을 앞에 놓는다. 하나 골라 보자.':
     'Press Sort to choose an order. "By kind, then name" groups similar items and orders them by name; "Heaviest first" puts your heaviest things at the front. Pick one.',
+  '칸을 눌러 고른 아이템은 네 모서리에 꺾쇠가 선다. 그 상태에서 Delete 키를 누르면 버릴지 묻는다. Shift와 함께 누르면 가진 것을 모두 버릴지 묻는다.':
+    'A slot you click gets brackets on its four corners. Press Delete then and you are asked whether to discard it. Hold Shift as well and you are asked whether to discard all you have.',
 };
 
 /** 수치가 끼는 문장 (188차) */

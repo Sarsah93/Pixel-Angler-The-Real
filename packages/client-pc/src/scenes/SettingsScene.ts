@@ -20,7 +20,7 @@ import { VoiceTyper } from '../audio/Voice.js';
 import { GUIDE_VOICE } from '@tra/core';
 import { DEFAULT_CURSOR_OPTIONS, applyCursorOptions, type CursorEdge, type CursorOptions, type CursorScale, type CursorStyle } from '../ui/GameCursor.js';
 import { renderAccessTab } from '../ui/AccessSettingsTab.js';
-import { setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
+import { cv, cvCss, setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
 import { setGuideTipsEnabled } from '../ui/GuideTour.js';
 
 // ─────────────────────────────────────────────
@@ -34,6 +34,14 @@ export interface GameSettings {
   ambVolume: number;
   /** 211차 — 대사 소리(글자마다 나는 목소리 블립) 0.0 ~ 1.0 */
   voiceVolume: number;
+  /**
+   * 334차 — 소리 종류마다 켜고 끄기(사용자 지시 — 「효과음(SFX)/ 배경음(BGM)/ 환경음/ 대사 소리를 각각 켜고/끄기」).
+   * 끄면 그 버스의 게인만 0이 된다 — 음량 값은 그대로 남아 다시 켜면 그 음량이다. 옛 설정본에는 없다 → 켜짐.
+   */
+  sfxOn: boolean;
+  bgmOn: boolean;
+  ambOn: boolean;
+  voiceOn: boolean;
   language: 'ko' | 'en';
   /** 1인칭 낚시 뷰 낚싯대(로드) 화면 위치 — 화면 중앙 기준 좌/우 */
   rodSide: 'left' | 'right';
@@ -77,6 +85,7 @@ const SETTINGS_STORAGE_KEY = 'pixelAngler_settings';
 
 const DEFAULT_SETTINGS: GameSettings = {
   sfxVolume: 0.7, bgmVolume: 0.5, ambVolume: 0.5, voiceVolume: 0.6, language: 'ko',
+  sfxOn: true, bgmOn: true, ambOn: true, voiceOn: true,
   rodSide: 'right', reelHandle: 'left',
   hudStatusSize: 0, hudStatusAlpha: 0, hudChatSize: 0, hudChatAlpha: 0,
   showFieldLabels: false,
@@ -604,11 +613,12 @@ export class SettingsScene extends Phaser.Scene {
     const startX = panelX + 60;
     const startY = panelY + 130;
 
-    const audioItems: { key: keyof GameSettings; label: string; desc: string }[] = [
-      { key: 'sfxVolume', label: '효과음 볼륨 (SFX)', desc: '캐스팅 · 입질 · 릴 · 드랙 · 돈 · 버튼 같은 효과음 음량' },
-      { key: 'bgmVolume', label: '배경 음악 볼륨 (BGM)', desc: '장면마다 흐르는 음악 음량 — 항구 · 밤바다 · 낚시 · 집 · 텃밭 · 시장' },
-      { key: 'ambVolume', label: '환경음 볼륨', desc: '파도 · 비 · 바람 · 천둥 같은 환경음 음량' },
-      { key: 'voiceVolume', label: '대사 소리', desc: '대화 글자가 찍힐 때 나는 인물 목소리 음량' },
+    type AudioOnKey = 'sfxOn' | 'bgmOn' | 'ambOn' | 'voiceOn';
+    const audioItems: { key: keyof GameSettings; onKey: AudioOnKey; label: string; desc: string }[] = [
+      { key: 'sfxVolume', onKey: 'sfxOn', label: '효과음 볼륨 (SFX)', desc: '캐스팅 · 입질 · 릴 · 드랙 · 돈 · 버튼 같은 효과음 음량' },
+      { key: 'bgmVolume', onKey: 'bgmOn', label: '배경 음악 볼륨 (BGM)', desc: '장면마다 흐르는 음악 음량 — 항구 · 밤바다 · 낚시 · 집 · 텃밭 · 시장' },
+      { key: 'ambVolume', onKey: 'ambOn', label: '환경음 볼륨', desc: '파도 · 비 · 바람 · 천둥 같은 환경음 음량' },
+      { key: 'voiceVolume', onKey: 'voiceOn', label: '대사 소리', desc: '대화 글자가 찍힐 때 나는 인물 목소리 음량' },
     ];
 
     audioItems.forEach((item, i) => {
@@ -654,6 +664,41 @@ export class SettingsScene extends Phaser.Scene {
 
       this.contentContainer.add([track, fill, handle, valText]);
 
+      // 334차 — 「숫자%」 오른쪽의 켜고 끄기 스위치. 끄면 그 소리만 멎고 음량 값은 남는다(슬라이더는 흐려지지만 그대로 움직인다).
+      //  탭을 다시 그리지 않고 제자리에서 고친다 — 이 탭은 그릴 때마다 씬 포인터 리스너를 더한다.
+      const swX = startX + trackW + 62, swW = 44, swH = 22;
+      const swG = this.add.graphics();
+      const swText = this.add.text(swX + swW + 8, trackY, '', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#4af2a1', fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const paintSwitch = (): void => {
+        const isOn = this.settings[item.onKey] !== false;
+        swG.clear();
+        swG.fillStyle(isOn ? 0x0d4a2e : 0x16202c, 0.95);
+        swG.fillRoundedRect(swX, trackY - swH / 2, swW, swH, swH / 2);
+        swG.lineStyle(1.5, isOn ? cv(0x4af2a1) : 0x4a6a8a, isOn ? 1 : 0.8);
+        swG.strokeRoundedRect(swX, trackY - swH / 2, swW, swH, swH / 2);
+        // 손잡이 — 켬 = 오른쪽 · 끔 = 왼쪽(색만으로 가르지 않는다)
+        swG.fillStyle(isOn ? cv(0x4af2a1) : 0x7f93a6, 1);
+        swG.fillCircle(isOn ? swX + swW - swH / 2 : swX + swH / 2, trackY, swH / 2 - 4);
+        swText.setText(isOn ? '켬' : '끔').setColor(isOn ? cvCss('#4af2a1') : '#8faabf');
+        const a = isOn ? 1 : 0.35;
+        fill.setAlpha(a); handle.setAlpha(a); valText.setAlpha(isOn ? 1 : 0.5);
+      };
+      paintSwitch();
+      const swHit = this.add.rectangle(swX + swW / 2 + 16, trackY, swW + 44, 30, 0xffffff, 0)
+        .setInteractive({ useHandCursor: true });
+      swHit.on('pointerdown', () => {
+        const next = this.settings[item.onKey] === false;
+        this.settings[item.onKey] = next;
+        saveSettings(this.settings);
+        paintSwitch();
+        // 켠 직후 그 소리로 한 번 들려준다(효과음 · 대사 소리 — 음악 · 환경음은 흐르던 것이 곧 돌아온다)
+        if (next && item.key === 'sfxVolume') playUiClick();
+        if (next && item.key === 'voiceVolume') { const v = new VoiceTyper(GUIDE_VOICE); [...'안녕하세요'].forEach((ch, k) => this.time.delayedCall(k * 70, () => v.say(ch))); }
+      });
+      this.contentContainer.add([swG, swText, swHit]);
+
       // 드래그 인터랙션 영역
       const dragZone = this.add.rectangle(startX + trackW / 2, trackY, trackW, 24, 0xffffff, 0)
         .setInteractive({ draggable: true, useHandCursor: true });
@@ -682,7 +727,7 @@ export class SettingsScene extends Phaser.Scene {
     });
 
     // 저장 안내
-    const saveNote = this.add.text(startX, startY + 92 * 4 + 4, '슬라이더 조절 후 자동 저장됩니다.', {
+    const saveNote = this.add.text(startX, startY + 92 * 4 + 4, '슬라이더 · 스위치를 바꾸면 자동 저장됩니다. 끈 소리는 음량 값을 그대로 둔 채 멎습니다.', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '11px',
       color: '#4af2a1',

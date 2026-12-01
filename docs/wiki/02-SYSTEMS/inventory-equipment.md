@@ -48,6 +48,7 @@
 ## 4. 세부과제 현황
 | 과제 | 상태 | 차수 |
 |---|---|---|
+| **고른 아이템 · Delete 키 버리기 · 확인 창 하나**(334 — 칸 클릭 · 우클릭 = 고른 아이템 `selectedItemId`(네 모서리 흰 꺾쇠 `selG`) · Delete = 버리기 · Shift+Delete = 완전제거 — 우클릭과 같은 `confirmDiscard` · 가방이 띄우는 확인 · 수량 창은 `openChildDialog` 하나 · 가방을 닫으면 같이 닫힘 · 「예」 순간 다시 확인 · ESC 위임 `closeModalChild` · `onEscIntercept` · 한 번 뜨는 안내 `inventory_delete`) | ✅ | **334** |
 | **굽는 아이콘 되살리기**(327 — 머리 `trimhead_<어종>` · 색 입힌 필렛 `trimfillet_*`는 그릴 때 키만으로 다시 굽는다 · 머리 · 척추뼈 칸은 「부산물 종류 + 어종」으로 그림을 다시 고른다 — `ui/TrimPartIcons.ts` · `createItemIcon`) | ✅ | 327 |
 | **「정리」 순서 고르기**(326 — 단추 → 메뉴 「종류 · 이름순」(277) / 「무거운 것부터」(`inventoryWeightCompare` — 칸에 든 묶음 무게 내림 · 같으면 종류 · 이름순) · 메뉴 = 공용 `openContextMenu` 깊이 898) | ✅ | 326 |
 | **줄 칸 내구도** — 원줄 · 목줄 칸 배지(쓸림 · 심함 · 위험) · 제원 줄 꼬리 · 칸 목록 「줄 끝을 잘라 다시 매기 — N m 소모」(고정 중에도) · 가이드 2 · 상세 「성질」 · 세이브 `lineWear`(구세이브 0) | ✅ | **273** |
@@ -118,6 +119,10 @@
 
 ## 6. 함정·불변조건
 
+- **가방이 띄우는 확인 · 수량 창은 `openChildDialog` 하나로 연다** (334) — `scene.add.existing(dlg)`로 직접 띄우면 ESC · I로 가방만 닫히고 창이 남아, 「예」가 사라진 가방을 고친다.
+  콜백은 `dlg.destroy()`가 아니라 `closeChildDialog()`를 부르고, 「예」에서는 `InventoryStore.find(id)`로 물건을 다시 본다(창이 떠 있는 사이 퀵슬롯 · 거래로 사라질 수 있다).
+- **Delete는 「보고 있는 창」에서만 듣는다** (334) — 가방보다 깊이가 높은 창(나중에 누른 창 · 모달)이 있으면 무시한다(`otherPanelOnTop`). 체험 가이드 · 글 칸 입력 · 끌기 · 퀵슬롯 등록 대기 중에도 무시한다.
+  고른 아이템(`selectedItemId`)은 요약 줄(`summaryItemId`)과 다르다 — 다른 안내 글이 떠도 남고, 탭을 바꾸거나 아이템이 그 탭에서 사라지면 풀린다.
 - **`iconTexture`에 런타임에 구운 텍스처 키를 넣으면 읽는 쪽이 되살려야 한다** (327) — 다시 켜면 키만 남는다. 굽는 키는 키만으로 다시 구울 수 있게 짓고 `createItemIcon` 머리의 되살리기 줄(`ensureTrimTexture` · `ensureTrimPartTexture`)에 잇는다(스킬 `save-migration`).
 - **창의 단추에서 펼치는 메뉴는 깊이 898(`MENU_DEPTH_OVER_PANELS`)** (326) — `창 depth + 1`로 띄우면 메뉴를 연 그 클릭이 창을 맨 위로 올려(`bringSelfToTop` — 동료 창 최대 + 1) 메뉴가 창 뒤에 가린다.
   창은 일반 밴드에서 최대 897까지만 오른다. 가이드가 메뉴를 짚을 때는 `contextMenuRectOf`(컨테이너 경계는 바깥 누름 판까지 잡힌다).

@@ -744,7 +744,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       if (this.releaseConfirm) { this.releaseConfirm.destroy(); this.releaseConfirm = null; return; }
       if (this.coolerSwap?.active) { this.coolerSwap.onEsc(); return; }
       if (this.guideHub) { this.closeGuideHub(); return; }
-      if (this.invPanel) { this.closeFpInventory(); return; }
+      // 334차 — 가방이 띄운 확인 창 · 메뉴부터 접는다(가방만 닫히고 「정말 버리시겠습니까?」가 남지 않게)
+      if (this.invPanel) { if (!this.invPanel.onEscIntercept()) this.closeFpInventory(); return; }
       if (this.coolerPanel) {
         // 199차 — 쿨러 창 안의 확인 창·메뉴·고르기부터 닫는다(창째 닫지 않는다)
         if (this.coolerPanel.onEscIntercept()) return;

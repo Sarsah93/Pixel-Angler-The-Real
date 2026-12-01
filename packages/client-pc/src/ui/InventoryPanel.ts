@@ -39,7 +39,7 @@ import { PRODUCE_SUB, PIECE_SUB, SEED_SUB, FARM_SUB, looseCountKo, cropItemTempl
 import { gramsText } from './QtyLabel.js';
 import { playEatSfx } from '../audio/Sfx.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { maybeStartTour, tourSeen, type TourOptions } from './GuideTour.js';
+import { GuideTour, maybeStartTour, tourSeen, type TourOptions } from './GuideTour.js';
 import { inventorySortCompare, inventoryWeightCompare } from '../store/InventorySort.js';
 import { openContextMenu as openMenu, contextMenuRectOf, MENU_DEPTH_OVER_PANELS } from './ContextMenu.js';
 import { prologueProtects, PROLOGUE_PROTECT_MSG } from '../store/Prologue.js';
@@ -109,6 +109,18 @@ export class InventoryPanel extends DraggablePanel {
   private statusText!: Phaser.GameObjects.Text;
   /** 하단 요약이 가리키는 선택 아이템 id — 남은 시간 실시간 갱신 대상 (다른 안내 표시 시 해제) */
   private summaryItemId: string | null = null;
+  /**
+   * 334차 — 고른 아이템 id(칸을 누르거나 우클릭한 것). Delete 키와 칸 모서리 꺾쇠 표식의 대상이다.
+   * 하단 요약(`summaryItemId`)과 달리 다른 안내 글이 떠도 남는다 — 아이템이 이 탭에서 사라지거나 탭을 바꾸면 푼다.
+   */
+  private selectedItemId: string | null = null;
+  /** 334차 — 고른 칸 표식(모서리 꺾쇠). 그리드 위 · 메뉴 아래 */
+  private selG!: Phaser.GameObjects.Graphics;
+  /**
+   * 334차 — 이 창이 띄운 확인 · 수량 창. **한 번에 하나**다(우클릭 「버리기」와 Delete 키가 같은 창을 쓴다).
+   * 가방이 닫히면 같이 닫히고, ESC는 이 창만 닫는다(`onEscIntercept` · `closeModalChild`).
+   */
+  private childDialog: DraggablePanel | null = null;
   private contextMenu?: Phaser.GameObjects.Container;
 
   private cbs: InventoryPanelCallbacks;
@@ -171,6 +183,8 @@ export class InventoryPanel extends DraggablePanel {
 
     this.gridContainer = scene.add.container(0, 0);
     this.add(this.gridContainer);
+    this.selG = scene.add.graphics();
+    this.add(this.selG);   // 그리드 바로 위 — 뒤에 붙는 메뉴 · 드래그 표식보다는 아래
 
     const gridW = GRID_COLS * SLOT + (GRID_COLS - 1) * SLOT_GAP;
     this.gridX0 = (PANEL_W - gridW) / 2;
@@ -183,10 +197,13 @@ export class InventoryPanel extends DraggablePanel {
     maybeStartTour(scene, () => (tourSeen('inventory') ? this.buildSortTour() : null));
     // 324차 — 짐 무게 줄도 같은 길로 한 번 짚는다
     maybeStartTour(scene, () => (tourSeen('inventory') ? this.buildWeightTour() : null));
+    // 334차 — Delete 키로 버리기도 한 번 짚는다(창에 조작 글을 박지 않는다 — R11)
+    maybeStartTour(scene, () => (tourSeen('inventory') ? this.buildDeleteTour() : null));
 
     // 퀵슬롯 배정용 숫자 키 리스너
     this.keyHandler = (ev: KeyboardEvent) => {
-      if (!this.assignItemId) return;
+      // 334차 — 고른 아이템을 Delete 키로 버린다(우클릭 「버리기」 · 「완전제거」와 같은 확인 창)
+      if (!this.assignItemId) { if (ev.key === 'Delete') this.onDeleteKey(ev); return; }
       const n = parseInt(ev.key, 10);
       if (n >= 1 && n <= 8) {
         InventoryStore.assignQuickslot(n - 1, this.assignItemId);
@@ -225,9 +242,8 @@ export class InventoryPanel extends DraggablePanel {
       this.clearDropHighlight();
       if (!drag.moved) {
         // 클릭으로 간주 — 정보 라인 표시 (소모성 재료는 다음 상태까지 남은 시간 병기·실시간)
-        this.statusText.setText(this.itemSummaryLine(drag.item));
-        this.footerText.setText(`보유 재화  ${GameState.player.inventory.coins.toLocaleString()} 원`);
-        this.summaryItemId = drag.item.condition ? drag.item.id : null;
+        //  334차 — 그 아이템이 「고른 아이템」이 된다(칸 모서리 꺾쇠 · Delete 키의 대상)
+        this.selectItem(drag.item);
         return;
       }
       const toSlot = this.slotAtPointer(p);
@@ -481,6 +497,7 @@ export class InventoryPanel extends DraggablePanel {
         this.currentTab = tab;
         this.scrollRow = 0;   // 탭마다 행 수가 달라 스크롤 위치를 넘기지 않는다
         this.closeContextMenu();
+        this.clearSelection(true);   // 334차 — 고른 아이템은 탭을 넘지 않는다
         this.paintTabs();
         this.renderGrid();
       });
@@ -495,6 +512,7 @@ export class InventoryPanel extends DraggablePanel {
     this.currentTab = tab;
     this.scrollRow = 0;
     this.closeContextMenu();
+    this.clearSelection(true);
     this.paintTabs();
     this.renderGrid();
   }
@@ -662,6 +680,7 @@ export class InventoryPanel extends DraggablePanel {
 
     this.drawScrollBar(vpH, totalRows);
     this.drawStrandedNote(total - cap);
+    this.paintSelection();   // 334차 — 고른 칸 표식(아이템이 사라졌으면 여기서 풀린다)
 
     this.condSig = this.conditionSig();
     this.applyFix();
@@ -735,6 +754,8 @@ export class InventoryPanel extends DraggablePanel {
   // ═══════════════════════════════════════════════════
   private openContextMenu(item: InvItem, screenX: number, screenY: number): void {
     this.closeContextMenu();
+    // 334차 — 메뉴를 연 아이템이 「고른 아이템」이다. 메뉴가 뜬 채 Delete를 눌러도 같은 아이템을 가리킨다
+    this.selectItem(item);
 
     const actions: { label: string; run: () => void; color?: string; hoverColor?: string }[] = [];
 
@@ -783,20 +804,21 @@ export class InventoryPanel extends DraggablePanel {
           if (item.skillReset) {
             const spent = GameState.skillPointsTotal() - GameState.skillPointsAvailable();
             if (spent <= 0) { this.setStatus('되돌릴 스킬 포인트가 없습니다.'); return; }
-            const dlg = new ConfirmDialog(
+            this.openChildDialog(new ConfirmDialog(
               this.scene,
               `스킬 포인트를 전부 되돌립니다.\n${item.name} 1장이 소모됩니다. (환급 ${spent}점)`,
               () => {
+                this.closeChildDialog();
+                // 334차 — 창이 떠 있는 사이 이수증이 사라졌으면(퀵슬롯 등) 포인트만 되돌려 주지 않는다
+                if (!InventoryStore.find(item.id)) { this.setStatus(`${item.name}이(가) 가방에 없습니다.`); this.renderGrid(); return; }
                 const back = GameState.resetSkills();
                 InventoryStore.removeItem(item.id, false);
                 this.setStatus(`${item.name} 사용 — 스킬 포인트 ${back}점을 되돌려 받았습니다.`);
-                dlg.destroy();
                 this.renderGrid();
                 this.scene.events.emit('inventory-changed');
               },
-              () => dlg.destroy(),
-            );
-            this.scene.add.existing(dlg);
+              () => this.closeChildDialog(),
+            ));
             return;
           }
           if (item.category === 'food') {
@@ -927,22 +949,24 @@ export class InventoryPanel extends DraggablePanel {
         color: '#ffd257', hoverColor: '#ffe9a0',
         run: () => {
           if (this.protectedNow(item)) return;
-          const dlg = new ConfirmDialog(
+          this.openChildDialog(new ConfirmDialog(
             this.scene,
             `${item.name} 1개를 분해합니다.\n재료는 일부만 돌아오고 물건은 사라집니다.`,
             () => {
-              const r = CraftingStore.scrap(item);
-              dlg.destroy();
+              this.closeChildDialog();
+              // 334차 — 창이 떠 있는 사이 물건이 사라졌으면(퀵슬롯 등) 분해하지 않는다
+              const cur = InventoryStore.find(item.id);
+              if (!cur) { this.setStatus(`${item.name}이(가) 가방에 없습니다.`); this.renderGrid(); return; }
+              const r = CraftingStore.scrap(cur);
               if (!r.ok) { this.setStatus(r.reason ?? '분해할 수 없다'); return; }
               const got = r.returned.length ? r.returned.map((x) => `${x.name} ${x.qty}`).join(' · ') : '건진 재료 없음';
               this.setStatus(`분해했다 — ${got}${r.learned ? ` · 도면을 깨쳤다: ${r.bpName}` : ''}`);
               this.renderGrid();
               this.scene.events.emit('inventory-changed');
             },
-            () => dlg.destroy(),
+            () => this.closeChildDialog(),
             { yes: '분해하기', no: '취소', danger: true },
-          );
-          this.scene.add.existing(dlg);
+          ));
         },
       });
     }
@@ -1291,6 +1315,21 @@ export class InventoryPanel extends DraggablePanel {
     };
   }
 
+  /** 334차 — Delete 키 버리기 안내(가방 가이드를 본 사람에게 한 번). 버리는 일이라 직접 해 보게 하지는 않는다 */
+  private buildDeleteTour(): TourOptions {
+    return {
+      id: 'inventory_delete',
+      anchor: () => this.panelBounds(),
+      alive: () => this.active,
+      steps: [
+        {
+          text: '칸을 눌러 고른 아이템은 네 모서리에 꺾쇠가 선다. 그 상태에서 Delete 키를 누르면 버릴지 묻는다. Shift와 함께 누르면 가진 것을 모두 버릴지 묻는다.',
+          target: () => this.gridRect(),
+        },
+      ],
+    };
+  }
+
   /** 열린 우클릭 메뉴의 화면 사각형 */
   private contextMenuRect(): Phaser.Geom.Rectangle | null {
     if (!this.contextMenu) return null;
@@ -1301,6 +1340,144 @@ export class InventoryPanel extends DraggablePanel {
   private closeContextMenu(): void {
     this.contextMenu?.destroy();
     this.contextMenu = undefined;
+  }
+
+  // ═══════════════════════════════════════════════════
+  // 334차 — 고른 아이템 · Delete 키 · 이 창이 띄운 확인 창
+  // ═══════════════════════════════════════════════════
+
+  /** 아이템을 고른다 — 하단 요약 줄(남은 시간 실시간)과 칸 모서리 꺾쇠 */
+  private selectItem(item: InvItem): void {
+    this.selectedItemId = item.id;
+    this.statusText.setText(this.itemSummaryLine(item));
+    this.footerText.setText(`보유 재화  ${GameState.player.inventory.coins.toLocaleString()} 원`);
+    this.summaryItemId = item.condition ? item.id : null;
+    this.paintSelection();
+  }
+
+  /** 고른 것을 푼다. `blankSummary` — 요약 줄도 비운다(탭을 바꿨을 때 — 다른 탭 아이템의 요약이 남으면 아직 고른 것처럼 읽힌다) */
+  private clearSelection(blankSummary = false): void {
+    const had = this.selectedItemId !== null;
+    this.selectedItemId = null;
+    this.selG?.clear();
+    if (blankSummary && had) { this.summaryItemId = null; this.statusText?.setText(''); }
+  }
+
+  /** 고른 아이템 — 지금 탭의 그리드에 실제로 있는 것만(착용했거나 팔렸거나 다 쓴 것은 없다고 본다) */
+  private selectedItem(): InvItem | undefined {
+    if (!this.selectedItemId) return undefined;
+    const it = InventoryStore.find(this.selectedItemId);
+    if (!it || it.id !== this.selectedItemId || it.equipped || it.category !== this.currentTab) return undefined;
+    return InventoryStore.itemAtSlot(this.currentTab, it.slot) === it ? it : undefined;
+  }
+
+  /**
+   * 고른 칸 표식 — 네 모서리 꺾쇠(호버의 초록 테 · 귀속의 금색 테와 모양으로 갈린다).
+   * 아이템이 이 탭에서 사라졌으면 고른 것을 풀고, 스크롤로 가려진 칸이면 그리지 않는다.
+   */
+  private paintSelection(): void {
+    const g = this.selG;
+    if (!g?.active) return;
+    g.clear();
+    if (!this.selectedItemId) return;
+    const it = this.selectedItem();
+    if (!it) { this.selectedItemId = null; return; }
+    const r = this.slotRect(it.slot);
+    if (!r) return;
+    const L = 11, o = 2;
+    const x0 = r.x - o, y0 = r.y - o, x1 = r.x + SLOT + o, y1 = r.y + SLOT + o;
+    const corners: [number, number, number, number][] = [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]];
+    for (const [w, color] of [[4, 0x06101c], [2, 0xf4f8ff]] as const) {
+      g.lineStyle(w, color, 1);
+      for (const [cx, cy, dx, dy] of corners) {
+        g.beginPath();
+        g.moveTo(cx + dx * L, cy); g.lineTo(cx, cy); g.lineTo(cx, cy + dy * L);
+        g.strokePath();
+      }
+    }
+  }
+
+  /** 고른 아이템이 스크롤 밖이면 보이게 민다 — 확인 창이 묻는 대상이 눈에 보여야 한다 */
+  private revealSlot(slot: number): void {
+    const row = Math.floor(slot / GRID_COLS);
+    let next = this.scrollRow;
+    if (row < this.scrollRow) next = row;
+    else if (row >= this.scrollRow + this.rowsVisible) next = row - this.rowsVisible + 1;
+    next = Phaser.Math.Clamp(next, 0, this.maxScrollRow);
+    if (next !== this.scrollRow) { this.scrollRow = next; this.renderGrid(); }
+  }
+
+  /** 이 창보다 위에 다른 창(나중에 누른 창 · 손질 · 확인 창 같은 모달)이 있는가 — Delete는 「보고 있는 창」에서만 듣는다 */
+  private otherPanelOnTop(): boolean {
+    for (const p of DraggablePanel.open) {
+      if (p === this || !p.active || !p.visible || p.scene !== this.scene) continue;
+      if (p.depth > this.depth) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Delete = 고른 아이템 「버리기」(하나) · Shift+Delete = 「완전제거」(가진 것 전부) — 우클릭 메뉴와 같은 확인 창을 거친다.
+   * 듣지 않는 때: 누르고 있는 반복 · 체험 가이드 중 · 글 칸 입력 중 · 끄는 중 · 이미 묻는 창이 떠 있을 때 · 다른 창이 위에 있을 때.
+   */
+  private onDeleteKey(ev: KeyboardEvent): void {
+    if (!this.active || !this.visible || !this.scene) return;
+    if (ev.repeat || ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (GuideTour.blocksKey('Delete')) return;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) return;
+    if (this.itemDrag || this.thumbDrag) return;
+    if (this.childDialog?.active) return;
+    if (this.otherPanelOnTop()) return;
+    const item = this.selectedItem();
+    if (!item) return;
+    this.closeContextMenu();
+    this.closeSortMenu();
+    if (this.protectedNow(item)) return;
+    this.revealSlot(item.slot);
+    this.confirmDiscard(item, ev.shiftKey);
+  }
+
+  /** 이 창이 띄우는 확인 · 수량 창은 한 번에 하나 — 앞의 것이 남아 있으면 닫고 연다 */
+  private openChildDialog<T extends DraggablePanel>(dlg: T): T {
+    this.closeChildDialog();
+    this.closeContextMenu();
+    this.childDialog = dlg;
+    this.scene.add.existing(dlg);
+    return dlg;
+  }
+
+  /** 띄운 확인 창을 닫는다(없으면 false). 「예」 · 「아니오」 · ✕ · ESC · 가방 닫기가 모두 이 길로 온다 */
+  private closeChildDialog(): boolean {
+    const d = this.childDialog;
+    this.childDialog = null;
+    if (!d?.active) return false;
+    d.destroy();
+    return true;
+  }
+
+  /**
+   * ESC 위임 1 — 이 창이 띄운 확인 창(모달 · 화면 맨 위)만 닫는다.
+   * 씬은 **어느 창이 맨 위든** 이것부터 묻는다(가방이 다른 창 아래에 있어도 확인 창은 화면 맨 위에 있다).
+   */
+  closeModalChild(): boolean {
+    return this.closeChildDialog();
+  }
+
+  /**
+   * ESC 위임 2 — 이 창이 맨 위일 때: 확인 창 → 우클릭 메뉴 → 「정리」 메뉴 → 퀵슬롯 등록 대기 순으로 하나씩 접는다.
+   * 접을 것이 없으면 false(씬이 가방을 닫는다).
+   */
+  onEscIntercept(): boolean {
+    if (this.closeChildDialog()) return true;
+    if (this.contextMenu) { this.closeContextMenu(); return true; }
+    if (this.sortMenu?.active) { this.closeSortMenu(); return true; }
+    if (this.assignItemId) {
+      this.assignItemId = null;
+      this.setStatus('퀵슬롯 등록이 취소되었습니다.');
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -1317,37 +1494,47 @@ export class InventoryPanel extends DraggablePanel {
     return true;
   }
 
-  /** 버리기/완전제거 확인창 — "정말 버리시겠습니까?" 예/아니오 */
+  /**
+   * 버리기/완전제거 확인창 — "정말 버리시겠습니까?" 예/아니오.
+   * 334차 — 우클릭 메뉴와 Delete 키가 **같은 창 하나**를 쓴다(`openChildDialog` — 겹쳐 뜨지 않는다).
+   *  「예」를 누르는 순간 다시 본다 — 창이 떠 있는 사이 퀵슬롯 · 다른 사람과의 거래로 물건이 줄거나 사라질 수 있다.
+   */
   private confirmDiscard(item: InvItem, all: boolean): void {
-    // 쿨러는 내용물(어획/해수·얼음/밑밥)이 있으면 버릴 수 없다 (유실 방지)
-    // 280차 — 바칸도 같은 어창이다(마지막 그릇일 때만 막는다)
-    if (InventoryStore.coolerRemovalBlocked(item.id, all ? item.qty : 1)) {
-      this.setStatus('쿨러 안에 내용물(어획/해수·얼음/밑밥)이 있어 버릴 수 없습니다 — 먼저 비우세요');
-      return;
-    }
+    const blockedMsg = (it: InvItem): string | null =>
+      // 쿨러는 내용물(어획/해수·얼음/밑밥)이 있으면 버릴 수 없다 (유실 방지)
+      // 280차 — 바칸도 같은 어창이다(마지막 그릇일 때만 막는다)
+      InventoryStore.coolerRemovalBlocked(it.id, all ? it.qty : 1)
+        ? '쿨러 안에 내용물(어획/해수·얼음/밑밥)이 있어 버릴 수 없습니다 — 먼저 비우세요'
+        : null;
+    const blocked = blockedMsg(item);
+    if (blocked) { this.setStatus(blocked); return; }
     const detail = item.unitG ? (all ? ` (${qtyWord(item, item.qty)})` : ` ${qtyWord(item, 1)}`)
       : all && item.qty > 1 ? ` (전체 ${item.qty}개)` : all ? '' : ' 1개';
     // 234차 — 이야기가 준 귀속 물건(`qr_*` 장비 등)은 다시 얻을 길이 없다 — 그 사실을 적고 버튼도 행동 이름으로(198차 규칙)
     const once = !!item.bound;
-    const dlg = new ConfirmDialog(
+    this.openChildDialog(new ConfirmDialog(
       this.scene,
       once
         ? `${item.name}${detail}\n이야기에서 받은 물건이라 버리면 다시 얻을 수 없습니다.`
         : `정말 버리시겠습니까?\n${item.name}${detail}`,
       () => {
-        InventoryStore.removeItem(item.id, all);
+        this.closeChildDialog();
+        const cur = InventoryStore.find(item.id);
+        if (!cur) { this.setStatus(`${item.name}이(가) 가방에 없습니다.`); this.renderGrid(); return; }
+        if (this.protectedNow(cur)) return;
+        const nowBlocked = blockedMsg(cur);
+        if (nowBlocked) { this.setStatus(nowBlocked); return; }
+        InventoryStore.removeItem(cur.id, all);
         playSfx('discard');
         this.setStatus(all
           ? `${item.name}을(를) 완전히 제거했습니다.`
           : `${item.name} 1개를 버렸습니다.`);
-        dlg.destroy();
         this.renderGrid();
         this.scene.events.emit('inventory-changed');
       },
-      () => dlg.destroy(),
+      () => this.closeChildDialog(),
       once ? { yes: '버리기', no: '취소', danger: true } : undefined,
-    );
-    this.scene.add.existing(dlg);
+    ));
   }
 
   /**
@@ -1369,15 +1556,14 @@ export class InventoryPanel extends DraggablePanel {
       if (r.ok) { this.renderGrid(); this.scene.events.emit('inventory-changed'); }
     };
     if (max === 1) { done(1); return; }
-    const dlg = new QuantityDialog(this.scene, {
+    this.openChildDialog(new QuantityDialog(this.scene, {
       itemName: p.pack.nameKo, unitPrice: 0, maxQty: max, initialQty: max,
       actionLabel: '포장', confirmLabel: '포장하기',
       subText: `한 팩 = ${perPack} + 용기 1개 · 최대 ${max}팩`,
       totalFor: (q) => `${looseCountKo(item.id, q * p.pack.units)} · 용기 ${q}개를 씁니다`,
-      onConfirm: (q) => { dlg.destroy(); done(q); },
-      onCancel: () => dlg.destroy(),
-    });
-    this.scene.add.existing(dlg);
+      onConfirm: (q) => { this.closeChildDialog(); done(q); },
+      onCancel: () => this.closeChildDialog(),
+    }));
   }
 
   /** 284차 — 봉지 담기: 크기 하나를 골랐다 → 몇 봉지(낱알 · 곡물 봉투가 되는 만큼) */
@@ -1394,15 +1580,14 @@ export class InventoryPanel extends DraggablePanel {
       if (r.ok) { this.renderGrid(); this.scene.events.emit('inventory-changed'); }
     };
     if (max === 1) { done(1); return; }
-    const dlg = new QuantityDialog(this.scene, {
+    this.openChildDialog(new QuantityDialog(this.scene, {
       itemName: bagName, unitPrice: 0, maxQty: max, initialQty: max,
       actionLabel: '봉지 담기', confirmLabel: '담기',
       subText: `한 봉지 = ${gramsText(grams)} + 곡물 봉투 1장 · 최대 ${max}봉지`,
       totalFor: (q) => `${gramsText(q * grams)} · 봉투 ${q}장을 씁니다`,
-      onConfirm: (q) => { dlg.destroy(); done(q); },
-      onCancel: () => dlg.destroy(),
-    });
-    this.scene.add.existing(dlg);
+      onConfirm: (q) => { this.closeChildDialog(); done(q); },
+      onCancel: () => this.closeChildDialog(),
+    }));
   }
 
   // ═══════════════════════════════════════════════════
@@ -1639,6 +1824,10 @@ export class InventoryPanel extends DraggablePanel {
   }
 
   override destroy(fromScene?: boolean): void {
+    // 334차 — 띄워 둔 확인 창을 같이 닫는다(가방만 닫히고 확인 창이 남아 사라진 가방을 고치던 길).
+    //  씬이 내려가며 지울 때는 씬이 그 창도 지운다 — 여기서는 손을 뗀다
+    if (fromScene) this.childDialog = null; else this.closeChildDialog();
+    this.selectedItemId = null;
     this.closeSortMenu();
     this.freshnessTimer?.remove();
     this.freshnessTimer = undefined;
