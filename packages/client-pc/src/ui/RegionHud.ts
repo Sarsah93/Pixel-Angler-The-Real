@@ -108,6 +108,8 @@ export interface RegionHudConfig {
   worldH: number;
   /** 200차 — 월드 1px = N 미터 (마커 정보 카드의 거리 표기) */
   metersPerPx?: number;
+  /** 340차 — 재설계 지도: 칸의 지도 색(설계 격자의 땅 종류대로 — 풀밭 · 가게 앞 · 항만 바닥이 갈린다). 없으면 지형 종류 색 */
+  miniColorAt?: (c: number, r: number) => number | undefined;
 }
 
 // ── 미니맵 지형 색 (필드 팔레트 축소판) ────────────────
@@ -1455,7 +1457,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
         for (let r = 0; r < this.cfg.rows; r++) {
           const row = this.cfg.terrain[r];
           for (let c = 0; c < this.cfg.cols; c++) {
-            const col = MINI_COL[row[c]];
+            const col = this.cfg.miniColorAt?.(c, r) ?? MINI_COL[row[c]];
             d[i] = (col >> 16) & 255; d[i + 1] = (col >> 8) & 255; d[i + 2] = col & 255; d[i + 3] = 255;
             i += 4;
           }

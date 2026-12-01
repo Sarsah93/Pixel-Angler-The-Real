@@ -20,6 +20,8 @@ import Phaser from 'phaser';
 import { propArtTexture } from './field/PropArt.js';
 import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
+import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
+import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
@@ -158,6 +160,23 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'pickup_red_side', label: '픽업트럭 빨강(옆)', tex: 'ts_td_pickup_red_left', cat: '차량', scale: PARKED_CAR_SCALE },
   { id: 'tdcar_blue', label: '승용차(3/4) 파랑', tex: 'ts_td_car_blue_up', cat: '차량', scale: PARKED_CAR_SCALE },
   { id: 'tdcar_red_side', label: '승용차(3/4) 빨강(옆)', tex: 'ts_td_car_red_right', cat: '차량', scale: PARKED_CAR_SCALE },
+  // 340차 — 재설계 지도의 소품(코드 그림 `field/PropArt.ts` — 큰 지도 전용. `tex`는 옛 지도에서 쓰지 않는 자리 채움)
+  { id: 'streettree', label: '가로수(화단)', tex: 'smx_rock', cat: '자연' },
+  { id: 'shrub', label: '덤불', tex: 'smx_rock', cat: '자연', passable: true },
+  { id: 'flowers', label: '꽃 무더기', tex: 'smx_flowerbed', cat: '자연', passable: true },
+  { id: 'vegrow', label: '채소 줄', tex: 'smx_flowerbed', cat: '자연', passable: true },
+  { id: 'boulder', label: '바윗돌', tex: 'smx_rock', cat: '자연' },
+  { id: 'searock', label: '물속 바위', tex: 'smx_rock', cat: '자연', water: true, passable: true },
+  { id: 'fishtank', label: '수조', tex: 'smx_rock', cat: '시설물' },
+  { id: 'pot', label: '화분', tex: 'smx_rock', cat: '시설물' },
+  { id: 'aboard', label: '세움 간판', tex: 'smx_rock', cat: '시설물' },
+  { id: 'crate', label: '어상자', tex: 'smx_rock', cat: '시설물' },
+  { id: 'vending', label: '자판기', tex: 'smx_rock', cat: '시설물' },
+  { id: 'parasol', label: '파라솔 탁자', tex: 'smx_rock', cat: '시설물' },
+  { id: 'bollard', label: '계선주', tex: 'smx_rock', cat: '시설물' },
+  { id: 'netpile', label: '그물 더미', tex: 'smx_rock', cat: '시설물' },
+  { id: 'buoys', label: '부표 무더기', tex: 'smx_rock', cat: '시설물' },
+  { id: 'fence', label: '나무 울타리', tex: 'smx_rock', cat: '시설물' },
   // 어선 — 승용차(≈44px)의 2배 (사용자 지시). 오픈소스 두 팩에는 배 스프라이트가 없어 절차 베이크 유지
   { id: 'boat', label: '어선', tex: 'smx_boat', cat: '차량', water: true, scale: 2 },
   // 하역 크레인(112차 항만 디테일) — 절차 베이크. 안벽 위 자동 산포 + 편집기 수동 배치
@@ -192,6 +211,11 @@ export interface SeamlessChunksConfig {
   tileTex?: RegionTileTex[];
   /** 항로표지 등대·등주 (lights.json — 114차). 방파제 두부 등에 프롭으로 선다 */
   lights?: RegionLight[];
+  /**
+   * 340차 — 재설계 지역의 설계 격자. 있으면 땅 · 길 표시는 `TownArt`가 그리고, 건물은 설계 건물 그림으로 서고, 소품은 설계 격자의 것만 선다.
+   * 걷기 · 충돌 · 고도 층은 그대로 `terrainRows` · `buildings` · `levels`가 정한다(씬이 설계 격자에서 다시 만들어 넘긴다).
+   */
+  design?: TownDesign;
   /** 338차 — 자동 층(산 단계 · 방파제 물가 −1 · 비탈)을 끈다(기본 켬) */
   autoLevels?: boolean;
   /** 고도 층(183차 — patch.levels) · 계단 · 방파제 피복 지정 */
@@ -223,6 +247,8 @@ export interface SeamlessChunksConfig {
 interface ChunkSlot {
   rt: Phaser.GameObjects.RenderTexture;
   baked: boolean;
+  /** 340차 — 재설계 청크를 나눠 굽는 중이면 다음에 구울 조각(0 ~ 3) */
+  designPart?: number;
   /** 충돌·장식(지붕·프롭)을 만들었는가 — 선행 굽기 슬롯은 굽기만 하고 장식은 다음 기회에(182차) */
   decoBuilt: boolean;
   /** 이 청크가 소유한 건물 지붕을 모두 담은 아틀라스(182차 — 표시 목록 밖). 지붕 이미지가 프레임으로 쓴다. 239차 — 높이 상한을 넘기면 여러 장 */
@@ -473,6 +499,10 @@ export class SeamlessChunks {
   private roadsByChunk = new Map<number, number[]>();
   /** 청크 idx → 수동 프롭 */
   private propsByChunk = new Map<number, RegionProp[]>();
+  /** 340차 — 설계 격자의 소품을 청크마다([id 번호, x × 100, y × 100] …) — 처음 쓸 때 만든다 */
+  private designProps?: Map<number, number[]>;
+  /** 340차 — 재설계 청크를 나누지 않고 한 번에 굽는다(진입 · 순간이동) */
+  private bakeWhole = false;
   /**
    * Kenney 지면 타일 (16px → tr 정수 배율 재베이크 키) — 지형 문자별 변형 목록.
    * tr가 16의 배수가 아니거나 텍스처가 없으면 비어 있고, 절차 렌더로 폴백한다.
@@ -2261,6 +2291,7 @@ export class SeamlessChunks {
       this.buildChunkDeco(cc, cr, slot);
       slot.decoBuilt = true;
       slot.baked = false;
+      slot.designPart = undefined;
       if (!this.bakeQueue.includes(idx)) this.bakeQueue.unshift(idx);
     }
   }
@@ -3780,6 +3811,17 @@ export class SeamlessChunks {
       terrainRows: this.cfg.terrainRows, cols, rows, tr: this.cfg.tr, seed: this.cfg.seed,
       comps: this.comps, compOf: this.compOf, buildings: this.cfg.buildings ?? [], roofOverrides: this.cfg.roofOverrides,
     }, this.unitCover);
+    // 340차 — 설계 건물은 벽 높이 · 그림 틀이 `TownArt` 것이다(가림 판정 `behindBuildingArt` · 그림 자리 · 청크 색인이 이 값을 쓴다)
+    if (this.cfg.design) {
+      const tr = this.cfg.tr, k = tr / TOWN_CELL;
+      for (const u of this.units) {
+        const b = this.cfg.design.buildings[designBuildingIndex(u.id)];
+        if (!b) continue;
+        u.wallH = townWallHeight(b) * k;
+        u.x0 = b.x * tr - 6 * k; u.y0 = b.y * tr - u.wallH - 4 * k;
+        u.x1 = (b.x + b.w) * tr + 8 * k; u.y1 = (b.y + b.d) * tr + 4 * k;
+      }
+    }
     // 258차 — 위치 판정 색인 · 칸 기억은 단위가 바뀔 때마다 다시
     this.unitsByChunk.clear();
     const px = this.chunkPx;
@@ -4101,11 +4143,14 @@ export class SeamlessChunks {
     this.update(x, y);
     while (this.loadQueue.length > 0) this.loadChunk(this.loadQueue.shift()!);
     let guard = 16;
-    while (this.bakeQueue.length > 0 && guard-- > 0) {
-      const idx = this.bakeQueue.shift()!;
-      const slot = this.resident.get(idx);
-      if (slot && !slot.baked) this.bakeChunk(idx, slot);
-    }
+    this.bakeWhole = true;                       // 340차 — 재설계 청크도 그 자리에서 통째로
+    try {
+      while (this.bakeQueue.length > 0 && guard-- > 0) {
+        const idx = this.bakeQueue.shift()!;
+        const slot = this.resident.get(idx);
+        if (slot && !slot.baked) this.bakeChunk(idx, slot);
+      }
+    } finally { this.bakeWhole = false; }
     this.lastHeavy = this.frameNo;
   }
 
@@ -4145,6 +4190,8 @@ export class SeamlessChunks {
         if (score < bestScore) { bestScore = score; best = idx; }
       }
     }
+    // 340차 — 나눠 굽는 중인 선행 청크(재설계 지역)를 먼저 잇는다
+    for (const [k, ws] of this.warm) { if (!ws.baked) { this.bakeChunk(k, ws); return true; } }
     // 먼저 — 이미 구워 둔 선행 청크 중 장식을 아직 안 만든 것(한 프레임에 굽기+장식이 몰리지 않게 나눈다)
     for (const [k, ws] of this.warm) {
       if (!ws.baked || ws.decoBuilt) continue;
@@ -4391,11 +4438,23 @@ export class SeamlessChunks {
     const MAX_W = Math.max(this.chunkPx, ...owned.map((u) => u.x1 - u.x0));
     const sheets = packUnits(owned, MAX_W, 4096);
     slot.roofAtlases = [];
+    const design = this.cfg.design;
     for (const sheet of sheets) {
       const atlas = this.scene.make.renderTexture({ x: 0, y: 0, width: sheet.w, height: Math.max(16, sheet.h) }, false);
       slot.roofAtlases.push(atlas);
       const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
-      for (const { u, x, y } of sheet.items) drawBuildingUnit(g, u, x - u.x0, y - u.y0);
+      for (const { u, x, y } of sheet.items) {
+        const b = design?.buildings[designBuildingIndex(u.id)];
+        if (!b) { drawBuildingUnit(g, u, x - u.x0, y - u.y0); continue; }
+        // 340차 — 설계 건물: 캔버스에 그린 그림(아트 해상도)을 잠깐 텍스처로 올려 아틀라스에 옮긴다
+        const key = `town_b_tmp_${u.id}`;
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        this.scene.textures.addCanvas(key, renderTownBuilding(b).canvas);
+        const tmp = this.scene.make.image({ key, add: false }).setOrigin(0, 0).setScale(tr / TOWN_CELL);
+        atlas.draw(tmp, x, y);
+        tmp.destroy();
+        this.scene.textures.remove(key);
+      }
       atlas.draw(g, 0, 0);
       g.destroy();
       for (const { u, x, y } of sheet.items) {
@@ -4507,7 +4566,7 @@ export class SeamlessChunks {
 
     // ── 주차 차량 — 도로가 아니라 **건물 옆 맨땅**("가게 옆에 주차"). 건물에 붙은 '.' 타일 중 도로 밴드 밖,
     //    건물 벽과 나란히(북/남 벽 = 세로 주차, 동/서 벽 = 가로 주차). 픽업트럭 포함, 충돌 있음 ──
-    if (hasTs && !this.cfg.noVehicles) {   // 301차 — 차 없는 지역은 주차 차량도 없다
+    if (hasTs && !this.cfg.noVehicles && !this.cfg.design) {   // 301차 — 차 없는 지역은 주차 차량도 없다 · 340차 — 재설계 지역은 설계 격자가 맡는다
       const chunkIdx = cr * this.chunkCols + cc;
       const kinds: [string, string][] = [['car', 'blue'], ['car', 'green'], ['car', 'red'], ['pickup', 'blue'], ['pickup', 'green'], ['pickup', 'red']];
       for (let r = r0; r < r1; r++) {
@@ -4544,7 +4603,7 @@ export class SeamlessChunks {
     //    래스터 병합 'r'(109차)로 생긴 **도로 밴드 밖 아스팔트 면**(주차장·항만 광장)에 열 지어 주차.
     //    행 r%4·칸 c%2 = 전역 위상 고정(청크 경계 정합·결정적) · 점유율 ~2/3(빈 칸이 실주차장답다).
     //    3×3 전부 'r' 요구 → 보도 프린지·건물 문 앞(인접 '#')·래스터 스페클 자동 제외.
-    if (hasTs && !this.cfg.noVehicles) {   // 301차 — 차 없는 지역은 주차 차량도 없다
+    if (hasTs && !this.cfg.noVehicles && !this.cfg.design) {   // 301차 — 차 없는 지역은 주차 차량도 없다 · 340차 — 재설계 지역은 설계 격자가 맡는다
       const chunkIdx = cr * this.chunkCols + cc;
       const cols = this.cfg.cols;
       const kinds: [string, string][] = [['car', 'blue'], ['car', 'green'], ['car', 'red'], ['pickup', 'blue'], ['pickup', 'green'], ['pickup', 'red']];
@@ -4593,7 +4652,7 @@ export class SeamlessChunks {
     //    항만 수역(computeHarbor)에 면한 안벽('.'|'b'|'w') 앞 물 타일에 어선을 열 지어 정박.
     //    E-W 안벽 = 3타일 간격 접현(alongside) · N-S 안벽 = 2타일 간격 선수 접안(bow-in).
     //    크레인은 안벽 위 뭍(2×2 여유·도로 밴드 밖)에 성기게.
-    if (hasTs) {
+    if (hasTs && !this.cfg.design) {   // 340차 — 재설계 지역의 배 · 계선주는 설계 격자가 놓는다
       const chunkIdx = cr * this.chunkCols + cc;
       const cols = this.cfg.cols;
       const dBoat = def('boat'), dCrane = def('crane');
@@ -4687,7 +4746,7 @@ export class SeamlessChunks {
     //    도로 폴리라인을 시작점부터 누적 호길이(s)로 걸으며 스냅하므로 청크 경계에서도 간격이 이어진다.
     //    ⚖ 배치 소유권 = 스냅 지점이 속한 청크(중복 생성 방지) · 전부 free(바디 없음) —
     //      1타일 보도에 바디를 세우면 그 길이 통째로 막힌다(106차 테트라포드 전례).
-    if (hasTs && this.cfg.roads) {
+    if (hasTs && this.cfg.roads && !this.cfg.design) {   // 340차 — 재설계 지역의 가로등 · 가로수는 설계 격자가 놓는다
       const chunkIdx = cr * this.chunkCols + cc;
       const rlist = this.roadsByChunk.get(chunkIdx);
       const dLamp = def('lamp2') ?? def('lamp');
@@ -4746,6 +4805,28 @@ export class SeamlessChunks {
       }
     }
 
+    // ── 340차 — 설계 격자의 소품(가게 앞 수조 · 화분 · 가로등 · 가로수 · 계선주 · 배 · 나무 · 꽃 …). 자리 = 그림의 밑 가운데 ──
+    const design = this.cfg.design;
+    if (design?.propList) {
+      this.designProps ??= designPropsByChunk(design, N, this.chunkCols);
+      const list = this.designProps.get(cr * this.chunkCols + cc);
+      const ids = design.propIds ?? [];
+      for (let i = 0; list && i + 2 < list.length; i += 3) {
+        const id = ids[list[i]] ?? '';
+        const x = list[i + 1] / 100, y = list[i + 2] / 100;
+        const tx = Math.floor(x), ty = Math.floor(y - 0.001);
+        if (id === 'car') {
+          // 주차장에 세운 차 — 코드로 찍은 차 그림(뒷모습 · 차종은 자리 해시). 차 없는 지역은 세우지 않는다
+          const art = this.cfg.noVehicles ? null : this.parkedArt(hash2(this.cfg.seed ^ 0x9a7d, tx, ty), 'up');
+          if (art) this.spawnProp({ id: 'park_car', label: '주차 차량', tex: art, cat: '차량', native: true }, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2 });
+          continue;
+        }
+        const pd = def(id);
+        if (!pd) continue;
+        // 칸 아랫변 가운데에서 비켜난 만큼(짝수 px — 도트 입자) · 몸체는 줄기 크기만(`free`)
+        this.spawnProp(pd, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2, free: true });
+      }
+    }
     // ── 수동 프롭 (patch.json — 편집기 배치) ──
     const manual = this.propsByChunk.get(cr * this.chunkCols + cc);
     if (manual) {
@@ -5506,6 +5587,57 @@ export class SeamlessChunks {
    * null canvas 예외가 날 수 있다. 이 예외가 update() 밖으로 전파되면 브라우저
    * 전역 오류 배너 뒤로 게임이 멈추므로, 문제가 난 청크만 비운 상태로 완료한다.
    */
+  /**
+   * 340차 — 재설계 지역의 청크 굽기: 땅은 `TownArt`가 설계 격자에서 그린다(도로 띠 · 타일 전이 · 피복 그림 없이).
+   * 건물 · 소품은 따로 선 그림이다(`buildChunkRoofs` · `buildChunkDeco`).
+   *
+   * 땅 그림은 칸마다 CPU로 찍는다(청크 하나에 수십 ms) — 걷는 중에는 **네 조각으로 나눠** 프레임마다 한 조각씩 굽는다.
+   * 진입 · 순간이동(`preloadAround`)은 한 번에 굽는다(`bakeWhole`). 다 구웠으면 true.
+   */
+  private bakeDesignChunk(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): boolean {
+    const d = this.cfg.design!;
+    const tr = this.cfg.tr;
+    const whole = this.bakeWhole;
+    const half = Math.ceil(this.cfg.chunkTiles / 2);
+    const part = whole ? 0 : slot.designPart ?? 0;
+    const qc0 = whole ? c0 : c0 + (part % 2) * half, qr0 = whole ? r0 : r0 + (part >> 1) * half;
+    const qc1 = whole ? c1 : Math.min(c1, qc0 + half), qr1 = whole ? r1 : Math.min(r1, qr0 + half);
+    if (part === 0) slot.rt.clear();
+    if (qc1 > qc0 && qr1 > qr0) {
+      // 둘레 한 칸을 더 그려 가장자리 손질(연석 · 풀 턱 · 물띠)을 맞춘 뒤 제 범위만 잘라 얹는다(조각 · 청크 경계에 금이 가지 않게)
+      const vx = Math.max(0, qc0 - 1), vy = Math.max(0, qr0 - 1);
+      const full = renderTown(d, null, { x: vx, y: vy, w: Math.min(d.cols, qc1 + 1) - vx, h: Math.min(d.rows, qr1 + 1) - vy });
+      const cv = document.createElement('canvas');
+      cv.width = (qc1 - qc0) * TOWN_CELL; cv.height = (qr1 - qr0) * TOWN_CELL;
+      cv.getContext('2d')!.drawImage(full, -(qc0 - vx) * TOWN_CELL, -(qr0 - vy) * TOWN_CELL);
+      const key = `town_ground_tmp_${c0}_${r0}_${part}`;
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+      this.scene.textures.addCanvas(key, cv);
+      const img = this.scene.make.image({ key, add: false }).setOrigin(0, 0).setScale(tr / TOWN_CELL);
+      try { slot.rt.draw(img, (qc0 - c0) * tr, (qr0 - r0) * tr); }
+      finally { img.destroy(); this.scene.textures.remove(key); }
+    }
+    if (!whole && part < 3) { slot.designPart = part + 1; return false; }
+    slot.designPart = undefined;
+    // 손으로 칠한 타일 그림(조도 섬 사진 타일 · 해안 시트 — `patch.tileTex`)은 설계 땅 위에 그대로 얹는다
+    if (this.tileTexMap.size > 0) {
+      const cols = this.cfg.cols;
+      slot.rt.beginDraw();
+      for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+        const ov = this.tileTexMap.get(r * cols + c);
+        if (!ov) continue;
+        const tk = this.tileVariantKey(ov.tex, ov.rot ?? 0, ov.fx, ov.fy);
+        if (this.scene.textures.exists(tk)) slot.rt.batchDraw(tk, (c - c0) * tr, (r - r0) * tr);
+      }
+      slot.rt.endDraw();
+    }
+    const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
+    try { this.drawLevelLayer(g, c0, r0, c1, r1); slot.rt.draw(g, 0, 0); }
+    finally { g.destroy(); }
+    slot.baked = true;
+    return true;
+  }
+
   private bakeChunk(idx: number, slot: ChunkSlot): void {
     try {
       this.bakeChunkUnsafe(idx, slot);
@@ -5526,6 +5658,11 @@ export class SeamlessChunks {
     const r1 = Math.min(r0 + N, this.cfg.rows);
     const seed = this.cfg.seed;
     const cols = this.cfg.cols;
+    if (this.cfg.design) {
+      // 덜 구운 청크는 큐 맨 앞에 다시 넣어 다음 프레임에 잇는다(예열 슬롯은 `prefetchOne`이 잇는다)
+      if (!this.bakeDesignChunk(slot, c0, r0, c1, r1) && this.resident.get(idx) === slot && !this.bakeQueue.includes(idx)) this.bakeQueue.unshift(idx);
+      return;
+    }
 
     const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
     const at = (c: number, r: number): string => this.tileAt(c, r);

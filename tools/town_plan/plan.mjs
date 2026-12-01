@@ -21,7 +21,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const [, , REGION = 'sokcho_v2', C0s = '516', R0s = '96', Ws = '80', Hs = '64', OUT = '', SEEDs = '339'] = process.argv;
+const GAME = process.argv.includes('--game');      // 게임용 설계 격자(지역 전체) — 본보기 사람 · 차 · 손 소품을 빼고 소품을 촘촘히 적는다
+const [, , REGION = 'sokcho_v2', C0s = '516', R0s = '96', Ws = '80', Hs = '64', OUT = '', SEEDs = '339'] = process.argv.filter((a) => !a.startsWith('--'));
 const C0 = +C0s, R0 = +R0s, W = +Ws, H = +Hs, SEED = +SEEDs;
 const M = 12;                                   // 가장자리 여유(칸) — 창 밖의 길 · 건물이 창 안에 주는 영향을 본다
 const X0 = C0 - M, Y0 = R0 - M, CW = W + M * 2, CH = H + M * 2;
@@ -50,12 +51,14 @@ const N8 = [...N4, [1, 1], [-1, -1], [1, -1], [-1, 1]];
 // ── A. 읽기 — 바탕 종류 ──────────────────────────────────────────────────────────────────────────────────
 // '~' 물 · 'b' 방파제 · 'p' 안벽 · 's' 모래 · 'g' 풀 · 'L' 그 밖의 땅(옛 '.' · 'r' · 'w' · '#' — 길과 건물은 다시 짠다)
 const base = new Array(CW * CH);
+const orig = new Array(CW * CH);                // 원래 지형 글자(패치 반영)
 const level = new Uint8Array(CW * CH);          // 손으로 칠한 고도 층(0 = 평지)
 for (let y = 0; y < CH; y++) {
   const row = terrain[Y0 + y];
   for (let x = 0; x < CW; x++) {
     const ch = row && X0 + x >= 0 ? row[X0 + x] ?? '~' : '~';
-    // 'K' = 손으로 깐 바위 바닥(지킨다) · 'D' 부두 마루
+    orig[I(x, y)] = ch;
+    // 'k' · 'K' = 손으로 깐 바위 · 절벽(지킨다) · 'D' 부두 마루
     base[I(x, y)] = ch === '~' ? '~' : ch === 'b' ? 'b' : (ch === 'p' || ch === 'D') ? 'p' : ch === 's' ? 's' : (ch === ',' || ch === 'c' || ch === 'f') ? 'g' : (ch === 'k' || ch === 'K') ? 'K' : 'L';
   }
 }
@@ -72,10 +75,36 @@ function bfsDist(seedFn, passFn, max) {
   }
   return d;
 }
+// 고가 · 대교(patch.overpasses — 실제 모양 그대로 둔다). 상판 밑 띠에는 짓지 않고, 상판과 겹치는 길은 펴지 않는다(상판이 길이다)
+const overpasses = (patch.overpasses ?? []).filter((o) => (o.pts ?? []).length >= 2);
+function distToLine(px, py, pts) {
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; const vx = bx - ax, vy = by - ay; const l2 = vx * vx + vy * vy || 1;
+    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2));
+    best = Math.min(best, Math.hypot(px - (ax + vx * t), py - (ay + vy * t)));
+  }
+  return best;
+}
+const deckOf = (pts) => overpasses.find((o) => pts.every(([x, y]) => distToLine(x, y, o.pts) < 0.6)) ?? null;
+const deckBand = new Uint8Array(CW * CH);       // 상판 밑 띠(반폭 + 2칸) — 건물 · 큰 소품을 두지 않는다
+for (const o of overpasses) {
+  const R = o.halfW + 2;
+  const xs = o.pts.map((p) => p[0]), ys = o.pts.map((p) => p[1]);
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) - R) - X0), x1 = Math.min(CW - 1, Math.ceil(Math.max(...xs) + R) - X0);
+  const y0 = Math.max(0, Math.floor(Math.min(...ys) - R) - Y0), y1 = Math.min(CH - 1, Math.ceil(Math.max(...ys) + R) - Y0);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (distToLine(x + X0 + 0.5, y + Y0 + 0.5, o.pts) <= R) deckBand[y * CW + x] = 1;
+}
 const landDist = bfsDist((x, y) => !isWater(x, y), (x, y) => isWater(x, y), 6);          // 물 칸: 땅에서 몇 칸
 const waterDist = bfsDist((x, y) => isWater(x, y), (x, y) => !isWater(x, y), 12);        // 땅 칸: 물에서 몇 칸
 // ── B. 길 펴기 ──────────────────────────────────────────────────────────────────────────────────────────
-const TIER = { motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1, residential: 2, unclassified: 2, living_street: 2, service: 3, pedestrian: 3, footway: 3, path: 3 };
+// 길 등급 → 폭. 가운데 줄은 언제나 격자 줄(칸 경계) 위에 온다 — 폭이 짝수라야 차도가 가운데 줄에 대칭이고, 등급이 다른 길이 한 마디에서 만난다
+//   1 = 큰길(4칸 · 왕복 4차로) · 2 = 동네 길(2칸 · 왕복 2차로) · 3 = 골목(1칸 · 사람만)
+const TIER = {
+  motorway: 1, trunk: 1, primary: 1, secondary: 1, primary_link: 1, secondary_link: 1,
+  tertiary: 2, tertiary_link: 2, residential: 2, unclassified: 2, living_street: 2, construction: 2,
+  service: 3, track: 3, pedestrian: 3, footway: 3, path: 3,
+};
 function simplify(pts, eps) {            // 더글러스 · 포이커
   if (pts.length < 3) return pts.slice();
   const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
@@ -96,9 +125,11 @@ const snap = (v) => Math.round(v / LATTICE) * LATTICE;                          
  *  ④ 그래도 비스듬한 토막은 Z자 계단(12칸에 한 번 꺾임)으로 잇는다
  */
 const segs = [];
+const deckLinks = [];     // 상판 끝(둥근 칸) ↔ 편 길 마디
+const deckRoads = [];     // 차가 건너는 길(마디 → 상판 → 마디) — 게임 교통용
 {
   const near = roadsIn.filter((rd) => rd.pts.some(([x, y]) => x >= X0 - 8 && y >= Y0 - 8 && x < X0 + CW + 8 && y < Y0 + CH + 8));
-  const lines = near.map((rd) => ({ tier: TIER[rd.cls] ?? 2, raw: rd.pts, pts: simplify(rd.pts, 2.6).map((p) => [p[0], p[1]]) }));
+  const lines = near.map((rd) => ({ tier: TIER[rd.cls] ?? 2, line: /^(tertiary|primary|secondary|trunk)/.test(rd.cls) ? 1 : 0, raw: rd.pts, deck: deckOf(rd.pts), pts: simplify(rd.pts, 3.4).map((p) => [p[0], p[1]]) }));
   // ② 끝점이 다른 길의 중간에 닿는 자리
   for (const A of lines) for (const end of [A.pts[0], A.pts[A.pts.length - 1]]) for (const B of lines) {
     if (A === B) continue;
@@ -116,45 +147,95 @@ const segs = [];
   const nodes = [];
   const nodeOf = (p) => { for (let i = 0; i < nodes.length; i++) if (Math.hypot(nodes[i].x - p[0], nodes[i].y - p[1]) < 1.6) return i; nodes.push({ x: p[0], y: p[1] }); return nodes.length - 1; };
   for (const L of lines) L.ids = L.pts.map(nodeOf).filter((id, i, arr) => i === 0 || id !== arr[i - 1]);
+  // 비스듬한 긴 길 — 다른 길이 닿지 않는 꺾임 마디는 던다(마디마다 Z자를 넣으면 잔계단이 된다 · 긴 계단 몇 개로 잇는다)
+  {
+    const uses = new Map(); for (const L of lines) L.ids.forEach((id) => uses.set(id, (uses.get(id) ?? 0) + 1));
+    const diag = (a, b) => { const g = (Math.atan2(Math.abs(nodes[a].y - nodes[b].y), Math.abs(nodes[a].x - nodes[b].x)) * 180) / Math.PI; return g >= 33 && g <= 57; };
+    for (const L of lines) {
+      if (L.deck) continue;
+      for (let i = L.ids.length - 2; i >= 1; i--) {
+        const p = L.ids[i - 1], n = L.ids[i], q = L.ids[i + 1];
+        if (uses.get(n) !== 1 || !diag(p, n) || !diag(n, q) || !diag(p, q)) continue;
+        const ax = nodes[p].x, ay = nodes[p].y, vx = nodes[q].x - ax, vy = nodes[q].y - ay; const l = Math.hypot(vx, vy) || 1;
+        if (Math.abs((nodes[n].x - ax) * vy - (nodes[n].y - ay) * vx) / l < 7) L.ids.splice(i, 1);
+      }
+    }
+  }
   // ③ 제약 — 합집합 찾기(가로 묶음 = 같은 y · 세로 묶음 = 같은 x)
   const mk = () => nodes.map((_, i) => i);
   const fy = mk(), fx = mk();
   const find = (f, i) => { while (f[i] !== i) { f[i] = f[f[i]]; i = f[i]; } return i; };
   const edges = [];
   for (const L of lines) for (let i = 1; i < L.ids.length; i++) {
+    if (L.deck) continue;                        // 상판 길 — 묶지도 펴지도 않는다(두 끝 마디만 땅 길과 나눈다)
     const a = L.ids[i - 1], b = L.ids[i]; const dx = Math.abs(nodes[a].x - nodes[b].x), dy = Math.abs(nodes[a].y - nodes[b].y);
     const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
-    if (ang < 30) fy[find(fy, a)] = find(fy, b); else if (ang > 60) fx[find(fx, a)] = find(fx, b);
-    edges.push({ a, b, tier: L.tier });
+    // 짧은 비스듬한 토막(11칸 미만)은 긴 축 쪽으로 붙인다 — Z자 세 토막 대신 곧은 한 토막(굽은 동네 길의 잔계단을 줄인다)
+    const short = Math.hypot(dx, dy) < 11;
+    if (ang < 33 || (short && ang < 45)) fy[find(fy, a)] = find(fy, b); else if (ang > 57 || short) fx[find(fx, a)] = find(fx, b);
+    edges.push({ a, b, tier: L.tier, line: L.line });
   }
   const mean = (f, key) => { const acc = new Map(); nodes.forEach((n, i) => { const r = find(f, i); const m = acc.get(r) ?? [0, 0]; m[0] += n[key]; m[1]++; acc.set(r, m); }); return (i) => { const m = acc.get(find(f, i)); return snap(m[0] / m[1]); }; };
   const gx = mean(fx, 'x'), gy = mean(fy, 'y');
   const P = nodes.map((_, i) => [gx(i), gy(i)]);
-  const push = (ax, ay, bx, by, tier) => { if (ax !== bx || ay !== by) segs.push({ ax, ay, bx, by, tier }); };
+  const push = (ax, ay, bx, by, tier, line) => { if (ax !== bx || ay !== by) segs.push({ ax, ay, bx, by, tier, line }); };
   for (const e of edges) {
     const [ax, ay] = P[e.a], [bx, by] = P[e.b];
-    if (ax === bx || ay === by) { push(ax, ay, bx, by, e.tier); continue; }
+    if (ax === bx || ay === by) { push(ax, ay, bx, by, e.tier, e.line); continue; }
     // ④ Z자 계단 — 긴 쪽으로 가다가 가운데에서 한 번 건너간다. 짧은 쪽이 길면 여러 번
     const dx = bx - ax, dy = by - ay; const horiz = Math.abs(dx) >= Math.abs(dy);
-    const n = Math.max(1, Math.round(Math.min(Math.abs(dx), Math.abs(dy)) / 12));
+    const n = Math.max(1, Math.round(Math.min(Math.abs(dx), Math.abs(dy)) / 16));
     let px = ax, py = ay;
     for (let k = 1; k <= n; k++) {
       const qx = k === n ? bx : snap(ax + (dx * k) / n), qy = k === n ? by : snap(ay + (dy * k) / n);
-      if (horiz) { const mx = snap((px + qx) / 2); push(px, py, mx, py, e.tier); push(mx, py, mx, qy, e.tier); push(mx, qy, qx, qy, e.tier); }
-      else { const my = snap((py + qy) / 2); push(px, py, px, my, e.tier); push(px, my, qx, my, e.tier); push(qx, my, qx, qy, e.tier); }
+      if (horiz) { const mx = snap((px + qx) / 2); push(px, py, mx, py, e.tier, e.line); push(mx, py, mx, qy, e.tier, e.line); push(mx, qy, qx, qy, e.tier, e.line); }
+      else { const my = snap((py + qy) / 2); push(px, py, px, my, e.tier, e.line); push(px, my, qx, my, e.tier, e.line); push(qx, my, qx, qy, e.tier, e.line); }
       px = qx; py = qy;
     }
   }
+  // 상판 끝 — 실제 자리(상판은 옮기지 않는다)와 편 길의 마디를 ㄱ자로 잇는다. 차는 「마디 → 이음 → 상판 → 이음 → 마디」로 건넌다
+  for (const L of lines) {
+    if (!L.deck || L.ids.length < 2) continue;
+    const ends = [[L.raw[0], P[L.ids[0]]], [L.raw[L.raw.length - 1], P[L.ids[L.ids.length - 1]]]];
+    const link = ends.map(([e, p]) => { const ex = Math.round(e[0]), ey = Math.round(e[1]); return { ex, ey, px: p[0], py: p[1] }; });
+    for (const k of link) deckLinks.push({ ...k, tier: L.tier });
+    deckRoads.push({ tier: L.tier, pts: [[link[0].px, link[0].py], [link[0].ex, link[0].ey], ...L.raw.map((q) => [+q[0].toFixed(2), +q[1].toFixed(2)]), [link[1].ex, link[1].ey], [link[1].px, link[1].py]] });
+  }
 }
-// 길 칸 — 0 없음 · 1 큰길(3칸) · 2 동네 길(2칸) · 3 골목(1칸)
+// 길 칸 — 0 없음 · 1 큰길(4칸) · 2 동네 길(2칸) · 3 골목(1칸)
 const road = new Uint8Array(CW * CH);
-function paintRoad(x, y, tier) { if (!inb(x, y)) return; const i = I(x, y); if (base[i] === '~' || base[i] === 'b' || base[i] === 'K' || level[i]) return; if (!road[i] || tier < road[i]) road[i] = tier; }
+const bridged = new Uint8Array(CW * CH);       // 길이 좁은 물을 건넌 칸(다리 · 물길 덮개) — 땅으로 친다
+function paintRoad(x, y, tier, force = false) { if (!inb(x, y)) return; const i = I(x, y);
+  if (base[i] === '~') { if (!force && (tier === 3 || landDist[i] > 3)) return; bridged[i] = 1; }
+  else if (base[i] === 'b' || base[i] === 'K' || level[i]) return; if (!road[i] || tier < road[i]) road[i] = tier; }
+const BRIDGE_MAX = 8;                           // 길이 건너는 물 구간(칸) — 이보다 넓으면 다리를 놓지 않는다(큰 다리는 고가가 맡는다)
 for (const s of segs) {
   const x0 = Math.min(s.ax, s.bx) - X0, x1 = Math.max(s.ax, s.bx) - X0, y0 = Math.min(s.ay, s.by) - Y0, y1 = Math.max(s.ay, s.by) - Y0;
-  const lo = s.tier === 3 ? 0 : -1, hi = s.tier === 1 ? 1 : 0;                   // 폭: 큰길 −1..+1 · 동네 길 −1..0 · 골목 0
-  if (y0 === y1) { for (let x = x0 + lo; x <= x1 + hi; x++) for (let k = lo; k <= hi; k++) paintRoad(x, y0 + k, s.tier); }
-  else { for (let y = y0 + lo; y <= y1 + hi; y++) for (let k = lo; k <= hi; k++) paintRoad(x0 + k, y, s.tier); }
+  const lo = s.tier === 1 ? -2 : s.tier === 2 ? -1 : 0, hi = s.tier === 1 ? 1 : 0;   // 폭: 큰길 −2..+1 · 동네 길 −1..0 · 골목 0
+  const horiz = y0 === y1;
+  const a0 = (horiz ? x0 : y0) + lo, a1 = (horiz ? x1 : y1) + hi;
+  // 길 따라 한 줄씩 — 그 줄(폭 전체)에 물이 있으면 물 줄. 이어진 물 줄이 BRIDGE_MAX 이하면 다리, 넘으면 그 구간은 비운다
+  const wetAt = (t) => { for (let k = lo; k <= hi; k++) { const x = horiz ? t : x0 + k, y = horiz ? y0 + k : t; if (inb(x, y) && base[I(x, y)] === '~') return true; } return false; };
+  for (let t = a0; t <= a1;) {
+    if (!wetAt(t)) { for (let k = lo; k <= hi; k++) paintRoad(horiz ? t : x0 + k, horiz ? y0 + k : t, s.tier); t++; continue; }
+    let e = t; while (e <= a1 && wetAt(e)) e++;
+    const open = t === a0 || e > a1;            // 토막 끝이 물 위 — 건너편이 없다(잔교가 아니면 놓지 않는다)
+    if (!open && e - t <= BRIDGE_MAX && s.tier <= 2) for (let u = t; u < e; u++) for (let k = lo; k <= hi; k++) paintRoad(horiz ? u : x0 + k, horiz ? y0 + k : u, s.tier, true);
+    t = e;
+  }
 }
+// 상판 끝 이음 — 두 칸 폭 ㄱ자(가로 먼저 · 세로 먼저 가운데 물을 덜 지나는 쪽). 끝 둘레(상판 반폭)는 차도로 깐다
+for (const k of deckLinks) {
+  const ex = k.ex - X0, ey = k.ey - Y0, px = k.px - X0, py = k.py - Y0;
+  const run = (x0, y0, x1, y1, fn) => { const dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0); let x = x0, y = y0; for (;;) { fn(x, y); if (x === x1 && y === y1) break; x += dx; y += dy; } };
+  const wet = (hFirst) => { let n = 0; const f = (x, y) => { if (inb(x, y) && base[I(x, y)] === '~') n++; }; if (hFirst) { run(ex, ey, px, ey, f); run(px, ey, px, py, f); } else { run(ex, ey, ex, py, f); run(ex, py, px, py, f); } return n; };
+  const hFirst = wet(true) <= wet(false);
+  const paint = (x, y, vert) => { for (let t = -1; t <= 0; t++) paintRoad(x + (vert ? t : 0), y + (vert ? 0 : t), 2, true); };
+  if (hFirst) { run(ex, ey, px, ey, (x, y) => paint(x, y, false)); run(px, ey, px, py, (x, y) => paint(x, y, true)); k.mid = [k.px, k.ey]; }
+  else { run(ex, ey, ex, py, (x, y) => paint(x, y, true)); run(ex, py, px, py, (x, y) => paint(x, y, false)); k.mid = [k.ex, k.py]; }
+  for (let y = ey - 3; y <= ey + 2; y++) for (let x = ex - 3; x <= ex + 2; x++) if (inb(x, y) && base[I(x, y)] !== '~' && Math.hypot(x + 0.5 - ex, y + 0.5 - ey) <= 2.6) paintRoad(x, y, 2);
+}
+for (let i = 0; i < bridged.length; i++) if (bridged[i] && road[i]) base[i] = 'L';
 const carriage = (x, y) => inb(x, y) && (road[I(x, y)] === 1 || road[I(x, y)] === 2);
 // 보도 — 차도 둘레 한 칸(땅)
 const walk = new Uint8Array(CW * CH);
@@ -164,18 +245,26 @@ for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
   if (N8.some(([dx, dy]) => carriage(x + dx, y + dy))) walk[i] = 1;
 }
 const street = (x, y) => inb(x, y) && (walk[I(x, y)] === 1 || road[I(x, y)] === 3);   // 사람이 다니는 길(건물이 낄 수 있는 쪽)
-// 건널목 — 격자점에서 세 갈래 이상이 만나면 갈래마다 한 줄
+// 건널목 — 마디(격자점 = 칸 모서리)에서 세 갈래 넘게 만나면 갈래마다 한 줄, 갈림목 네모 바로 바깥 칸에
 const decals = [];
 {
-  const nodes = new Set(); for (const s of segs) { nodes.add(`${s.ax},${s.ay}`); nodes.add(`${s.bx},${s.by}`); }
+  const nodes = new Set(); for (const s of segs) { if (s.tier > 2) continue; nodes.add(`${s.ax},${s.ay}`); nodes.add(`${s.bx},${s.by}`); }
+  // 그 마디에서 한쪽으로 뻗은 갈래의 반폭(칸) — 0이면 갈래 없음. 마디에서 5칸 떨어진 줄을 본다(갈림목 네모 밖)
+  const armHalf = (x, y, dx, dy) => {
+    const cx = x + (dx > 0 ? 4 : dx < 0 ? -5 : 0), cy = y + (dy > 0 ? 4 : dy < 0 ? -5 : 0);
+    let n = 0; for (let t = -2; t <= 1; t++) if (carriage(cx + (dy ? t : 0), cy + (dx ? t : 0))) n++;
+    return n >= 4 ? 2 : n >= 2 ? 1 : 0;
+  };
   for (const k of nodes) {
     const [gx, gy] = k.split(',').map(Number); const x = gx - X0, y = gy - Y0;
-    if (!carriage(x, y)) continue;
-    const arms = N4.filter(([dx, dy]) => carriage(x + dx * 3, y + dy * 3));
+    if (!inb(x, y)) continue;
+    const arms = N4.map(([dx, dy]) => ({ dx, dy, h: armHalf(x, y, dx, dy) })).filter((a) => a.h > 0);
     if (arms.length < 3) continue;
-    for (const [dx, dy] of arms) {
-      const cx = x + dx * 3, cy = y + dy * 3;
-      for (let t = -2; t <= 2; t++) { const px = cx + (dy ? t : 0), py = cy + (dx ? t : 0); if (carriage(px, py)) decals.push({ kind: 'cross', x: px, y: py, dir: dx ? 'v' : 'h' }); }
+    const boxX = Math.max(1, ...arms.filter((a) => a.dy).map((a) => a.h)), boxY = Math.max(1, ...arms.filter((a) => a.dx).map((a) => a.h));
+    for (const a of arms) {
+      // 갈래를 가로지르는 한 줄 — 갈림목 네모(가로 ±boxX · 세로 ±boxY) 바로 바깥
+      const cx = a.dx > 0 ? x + boxX : a.dx < 0 ? x - boxX - 1 : x, cy = a.dy > 0 ? y + boxY : a.dy < 0 ? y - boxY - 1 : y;
+      for (let t = -a.h; t < a.h; t++) { const px = cx + (a.dy ? t : 0), py = cy + (a.dx ? t : 0); if (carriage(px, py)) decals.push({ kind: 'cross', x: px, y: py, dir: a.dx ? 'v' : 'h' }); }
     }
   }
 }
@@ -183,7 +272,10 @@ const decals = [];
 // ── C. 필지 — 건물 ──────────────────────────────────────────────────────────────────────────────────────
 // 차지 격자: 0 지을 수 있는 땅 · 1 못 짓는 칸(길 · 물 · 구조물) · 2 건물 · 3 건물 둘레(옆 한 칸 · 문 앞 · 통로) · 4 지붕이 덮는 줄(사람이 가려진다 — 길을 내지 않는다)
 const occ = new Uint8Array(CW * CH);
-for (let i = 0; i < occ.length; i++) occ[i] = base[i] === 'L' && !road[i] && !walk[i] && !level[i] ? 0 : 1;
+for (let i = 0; i < occ.length; i++) occ[i] = base[i] === 'L' && !road[i] && !walk[i] && !level[i] && !deckBand[i] ? 0 : 1;
+// 손으로 칠한 타일 그림(patch.tileTex — 섬 사진 타일 · 해안 시트)이 깔린 칸에는 짓지도 꾸미지도 않는다(게임이 그 그림을 그대로 얹는다)
+const painted = new Uint8Array(CW * CH);
+for (const t of patch.tileTex ?? []) { const x = Math.floor(t.tx) - X0, y = Math.floor(t.ty) - Y0; if (inb(x, y)) { painted[I(x, y)] = 1; occ[I(x, y)] = 1; } }
 const plaza = new Uint8Array(CW * CH);       // 문 앞 · 가게 앞 띠
 const alley = new Uint8Array(CW * CH);       // 안쪽 필지로 들어가는 통로
 const buildings = [];
@@ -498,16 +590,28 @@ for (let pass = 0; pass < 2; pass++) for (let y = 1; y < CH - 1; y++) for (let x
   const hard = nb.find((c) => c === 'z') ?? nb.find((c) => c === 'q') ?? nb.find((c) => c === 'v');
   if (hard) ground[i] = hard;
 }
-// 주차장 — 큰 건물(터미널 · 시장 · 공공) 옆 빈 풀밭 네모 하나씩
-for (const b of buildings.filter((q) => q.kind === 'terminal' || q.kind === 'market' || q.kind === 'public')) {
-  const cand = [[b.x + b.w + 1, b.y + b.d - 4], [b.x + b.w + 1, b.y + b.d - 6], [b.x + b.w + 2, b.y + b.d - 5], [b.x - 8, b.y + b.d - 4], [b.x, b.y + b.d + 2]];
-  for (const [px, py] of cand) {
-    const pw = 7, ph = 4; let ok = true;
-    for (let yy = py; yy < py + ph && ok; yy++) for (let xx = px; xx < px + pw && ok; xx++) ok = inb(xx, yy) && (ground[I(xx, yy)] === 'g' || ground[I(xx, yy)] === 'd') && occ[I(xx, yy)] !== 2 && occ[I(xx, yy)] !== 4 && !level[I(xx, yy)];
-    if (!ok) continue;
-    for (let yy = py; yy < py + ph; yy++) for (let xx = px; xx < px + pw; xx++) { ground[I(xx, yy)] = 'P'; occ[I(xx, yy)] = 3; }
-    decals.push({ kind: 'parking', x: px, y: py, w: pw, h: ph });
-    break;
+// 주차장 — 큰 건물(터미널 · 시장 · 공공 · 빌라 · 숙소 · 창고 · 은행) 옆 · 앞의 빈 땅 네모 하나씩. 항만 바닥도 되지만 물가 4칸은 비운다(낚시 자리 · 계선주)
+{
+  const always = new Set(['terminal', 'market', 'public']);
+  const maybe = new Set(['villa', 'lodging', 'hall', 'bank']);
+  const lotOk = (x, y) => {
+    if (!inb(x, y)) return false; const i = I(x, y); const g = ground[i];
+    if (g !== 'g' && g !== 'd' && g !== 'q') return false;
+    if (occ[i] === 2 || occ[i] === 4 || level[i] || road[i] || walk[i] || plaza[i] || alley[i] || deckBand[i] || painted[i]) return false;
+    return !(waterDist[i] >= 0 && waterDist[i] < 4);
+  };
+  for (const b of buildings) {
+    if (!always.has(b.kind) && !(maybe.has(b.kind) && b.w >= 5 && hash2(b.x, b.y, 58) < 0.6)) continue;
+    const cand = [];
+    for (const pw of [7, 5]) cand.push([b.x + b.w + 1, b.y + b.d - 4, pw], [b.x - pw - 1, b.y + b.d - 4, pw], [b.x + b.w + 2, b.y + b.d - 5, pw], [b.x, b.y + b.d + 2, pw], [b.x + b.w - pw, b.y + b.d + 2, pw]);
+    for (const [px, py, pw] of cand) {
+      const ph = 4; let ok = true;
+      for (let yy = py; yy < py + ph && ok; yy++) for (let xx = px; xx < px + pw && ok; xx++) ok = lotOk(xx, yy);
+      if (!ok) continue;
+      for (let yy = py; yy < py + ph; yy++) for (let xx = px; xx < px + pw; xx++) { ground[I(xx, yy)] = 'P'; occ[I(xx, yy)] = 3; }
+      decals.push({ kind: 'parking', x: px, y: py, w: pw, h: ph });
+      break;
+    }
   }
 }
 
@@ -515,6 +619,7 @@ for (const b of buildings.filter((q) => q.kind === 'terminal' || q.kind === 'mar
 // 소품 자리 = 칸 좌표(소수) — 그림의 밑 가운데가 선다. 건물 · 길 위에는 두지 않는다
 const props = [];
 const taken = new Uint8Array(CW * CH);
+for (let i = 0; i < taken.length; i++) if (deckBand[i] || painted[i]) taken[i] = 1;      // 상판 밑에는 소품을 두지 않는다(나무가 상판을 뚫는다)
 const put = (id, x, y, opt = {}) => { props.push({ id, x: +(x + 0.5).toFixed(2), y: +(y + (opt.fy ?? 0.9)).toFixed(2), ...(opt.extra ?? {}) }); if (inb(Math.floor(x), Math.floor(y))) taken[I(Math.floor(x), Math.floor(y))] = 1; };
 const gAt = (x, y) => (inb(x, y) ? ground[I(x, y)] : '~');
 const clear = (x, y) => inb(x, y) && occ[I(x, y)] !== 2 && !taken[I(x, y)];
@@ -541,11 +646,11 @@ for (const [gx, gy] of gardens) for (let yy = gy; yy < gy + 2; yy++) for (let xx
 // 큰길 보도 — 가로등 · 가로수(차도에 맞닿은 보도 칸 · 문 앞은 비운다)
 for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
   if (gAt(x, y) !== 'v' || !clear(x, y)) continue;
-  const byRoad = N4.some(([dx, dy]) => inb(x + dx, y + dy) && road[I(x + dx, y + dy)] === 1);
+  const byRoad = N4.some(([dx, dy]) => inb(x + dx, y + dy) && road[I(x + dx, y + dy)] === 1) || (N4.some(([dx, dy]) => carriage(x + dx, y + dy)) && hash2(Math.floor((x + X0) / 40), Math.floor((y + Y0) / 40), 33) < 0.5);
   if (!byRoad) continue;
   if (gAt(x, y - 1) === 'z' || gAt(x, y + 1) === 'z' && false) { /* 가게 앞 보도에도 세운다 */ }
   const k = ((x + X0) + (y + Y0) * 3) % 7;
-  const horizontal = road[I(x, y - 1)] === 1 || road[I(x, y + 1)] === 1;
+  const horizontal = carriage(x, y - 1) || carriage(x, y + 1);
   const along = horizontal ? x + X0 : y + Y0;
   if (along % 8 === 2) put('lamp', x, y, { fy: 0.7 });
   else if (along % 8 === 6 && k !== 99) put('streettree', x, y, { fy: 0.8 });
@@ -606,7 +711,8 @@ for (const s of segs) {
     const gx = Math.min(s.ax, s.bx) + (horiz ? t : 0) - X0, gy = Math.min(s.ay, s.by) + (horiz ? 0 : t) - Y0;
     if (!carriage(gx, gy) || hash2(gx, gy, 70) > 0.6) continue;
     const fwd = hash2(gx, gy, 71) < 0.5;
-    actors.push({ kind: 'car', x: gx + (horiz ? 0.5 : (s.tier === 1 ? (fwd ? 1.1 : -0.1) : 0.0)), y: gy + (horiz ? (s.tier === 1 ? (fwd ? 1.25 : 0.2) : 0.45) : 0.5), dir: horiz ? (fwd ? 'right' : 'left') : (fwd ? 'down' : 'up'), look: Math.floor(hash2(gx, gy, 72) * 9) });
+    const off = s.tier === 1 ? (hash2(gx, gy, 73) < 0.5 ? 0.5 : 1.5) : 0.5;
+    actors.push({ kind: 'car', x: gx + (horiz ? 0.5 : (fwd ? -off : off)), y: gy + (horiz ? (fwd ? off : -off) + 0.42 : 0.9), dir: horiz ? (fwd ? 'right' : 'left') : (fwd ? 'down' : 'up'), look: Math.floor(hash2(gx, gy, 72) * 9) });
   }
 }
 for (let y = 2; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) {
@@ -618,12 +724,32 @@ for (let y = 2; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) {
 const inWin = (x, y, pad = 0) => x >= M - pad && y >= M - pad && x < M + W + pad && y < M + H + pad;
 const rowsOut = [];
 for (let y = M; y < M + H; y++) { let s = ''; for (let x = M; x < M + W; x++) s += ground[I(x, y)]; rowsOut.push(s); }
+// 게임 지형 글자(걷기 · 충돌 · 낚시 판정이 읽는 옛 형식) — 건물 '#' · 차도 'r' · 보도 · 골목 'w' · 포장 'p' · 흙 'd' · 갯바위 'k'
+//   풀은 원래 산 · 잔디였던 칸만 원래 글자를 돌려주고(자동 고도 층 · 숲이 그대로 선다), 새로 깐 풀밭은 맨땅 '.'이다(단이 생기지 않게)
+const TCH = { '~': '~', '-': '~', s: 's', k: 'k', q: 'p', b: 'b', t: 'b', a: 'r', P: 'p', y: 'w', v: 'w', z: 'p', d: 'd' };
+const terrOut = [];
+for (let y = M; y < M + H; y++) {
+  let row = '';
+  for (let x = M; x < M + W; x++) {
+    const i = I(x, y), g = ground[i], o = orig[i];
+    row += occ[i] === 2 ? '#' : (o === 'K' || o === 'D') ? o : g === 'g' ? (base[i] === 'g' ? o : '.') : (TCH[g] ?? '.');
+  }
+  terrOut.push(row);
+}
+// 가게(POI 번호) → 문 앞 칸
+const poiDoor = {};
+for (const b of buildings) for (const u of b.units) if (u.poi !== undefined) poiDoor[u.poi] = [b.x + u.dx + u.door - M, b.y + b.d - M];
 const design = {
   version: 1, region: REGION, c0: C0, r0: R0, cols: W, rows: H, seed: SEED, tileMeters: 5,
   ground: rowsOut,
+  terrain: terrOut,
+  poiDoor,
   levels: Array.from({ length: H }, (_, r) => Array.from({ length: W }, (_, c) => level[I(M + c, M + r)]).join('')),
   stairs: (patch.stairs ?? []).filter((q) => q.tx >= C0 && q.ty >= R0 && q.tx < C0 + W && q.ty < R0 + H).map((q) => ({ x: q.tx - C0, y: q.ty - R0, dir: q.dir })),
-  lanes: segs.map((s) => ({ ax: s.ax - C0, ay: s.ay - R0, bx: s.bx - C0, by: s.by - R0, tier: s.tier })),
+  lanes: segs.map((s) => ({ ax: s.ax - C0, ay: s.ay - R0, bx: s.bx - C0, by: s.by - R0, tier: s.tier, ...(s.line ? { line: 1 } : {}) })),
+  // 상판을 건너는 찻길(편 길 마디 → 이음 꺾임 → 상판 끝 → 상판 → …) — 교통 그래프용. 그림은 상판(OverpassSystem)과 이음 칸이 맡는다
+  deckRoads: deckRoads.map((r, ri) => { const [l0, l1] = [deckLinks[ri * 2], deckLinks[ri * 2 + 1]]; const pts = r.pts.map(([x, y]) => [+(x - C0).toFixed(2), +(y - R0).toFixed(2)]);
+    pts.splice(1, 0, [l0.mid[0] - C0, l0.mid[1] - R0]); pts.splice(pts.length - 1, 0, [l1.mid[0] - C0, l1.mid[1] - R0]); return { tier: r.tier, pts }; }),
   decals: decals.filter((d) => inWin(d.x, d.y, 8)).map((d) => ({ ...d, x: d.x - M, y: d.y - M })),
   buildings: buildings.filter((b) => b.x + b.w > M - 2 && b.y + b.d > M - 2 && b.x < M + W + 2 && b.y - b.floors < M + H + 2).map((b) => ({ ...b, x: b.x - M, y: b.y - M })),
   props: props.filter((p) => inWin(Math.floor(p.x), Math.floor(p.y), 3)).map((p) => ({ ...p, x: +(p.x - M).toFixed(2), y: +(p.y - M).toFixed(2) })),
@@ -635,4 +761,13 @@ const kinds = {}; for (const b of design.buildings) kinds[b.kind] = (kinds[b.kin
 console.log(`[plan] ${REGION} (${C0},${R0}) ${W}×${H} — 길 토막 ${segs.length} · 건물 ${design.buildings.length} ${JSON.stringify(kinds)} · 소품 ${design.props.length}`);
 console.log(`[plan] 가게 ${stats.pois}곳 — 자리 잡음 ${stats.placed}(줄 건물 · 큰 건물에 붙임 ${stats.attached} · 안쪽 필지 ${stats.inner}) · 6칸 넘게 옮김 ${stats.moved.length} · 못 세움 ${stats.dropped.length}${stats.dropped.length ? ' → ' + stats.dropped.join(', ') : ''}`);
 console.log(`[plan] 땅 — 풀 ${count('g')} · 보도 ${count('v')} · 가게 앞 ${count('z')} · 차도 ${count('a')} · 항만 ${count('q')} · 갯바위 ${count('k')} · 물 ${count('~') + count('-')}`);
+if (GAME) {
+  // 게임용 — 소품은 [id 번호, x × 100, y × 100]을 한 줄로 잇는다(4만 개가 넘는다) · 본보기 사람 · 차 · 손 소품(패치가 따로 놓는다)은 뺀다
+  const ids = [...new Set(design.props.map((q) => q.id))];
+  const flat = [];
+  for (const q of design.props) { if (q.authored) continue; flat.push(ids.indexOf(q.id), Math.round(q.x * 100), Math.round(q.y * 100)); }
+  design.propIds = ids; design.propList = flat;
+  delete design.props; delete design.actors; delete design.pois;
+  for (const b of design.buildings) { delete b.mode; for (const u of b.units) { delete u.name; delete u.type; } }
+}
 if (OUT) { fs.writeFileSync(OUT, JSON.stringify(design)); console.log(`[plan] → ${OUT} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`); }

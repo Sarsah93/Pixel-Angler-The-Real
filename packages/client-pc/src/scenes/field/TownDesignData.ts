@@ -1,0 +1,129 @@
+/**
+ * @file TownDesignData.ts
+ * @description 340차 — 설계 격자(`design.json` · 계획기 `tools/town_plan/plan.mjs --game`)를 엔진이 읽는 옛 형식으로 푼다.
+ *
+ * 재설계 지역도 걷기 · 충돌 · 교통 · 가게 문 · 미니맵은 옛 길 그대로 돈다 — 그 길이 읽는 것(지형 글자 · 도로 벡터 · 건물 윤곽 · 가게 자리)을
+ * 설계 격자에서 다시 만들어 줄 뿐이다. 옛 데이터 파일(`seamless.json` · `roads.json` · `buildings.json` · `pois.json`)은 건드리지 않는다.
+ *
+ * 끄는 법(dev): 주소에 `?design=0` — 옛 지도로 연다(비교 · 문제 가르기).
+ * 계획서 `.agents/MAP_REDESIGN_SPEC.md` §5.
+ */
+
+import type { RegionBuilding, RegionPoi, RegionRoad } from '@tra/core';
+import type { TownBuilding, TownDesign } from './TownArt.js';
+
+/** 설계 격자를 구워 둔 데이터 지역 */
+export const DESIGNED_REGIONS: ReadonlySet<string> = new Set(['sokcho_v2']);
+
+/** 그 데이터 지역을 재설계 지도로 여는가 */
+export function designEnabled(dataRegion: string | undefined): boolean {
+  if (!dataRegion || !DESIGNED_REGIONS.has(dataRegion)) return false;
+  try {
+    if (new URLSearchParams(globalThis.location?.search ?? '').get('design') === '0') return false;
+  } catch { /* 주소를 못 읽는 환경 — 켠 채로 */ }
+  return true;
+}
+
+/** 설계 건물 번호 → 건물 단위 id */
+export const designBuildingId = (i: number): string => `td_${i}`;
+/** 건물 단위 id → 설계 건물 번호(설계 건물이 아니면 −1) */
+export const designBuildingIndex = (id: string): number => (id.startsWith('td_') ? Number(id.slice(3)) : -1);
+
+const KIND: Record<string, RegionBuilding['kind']> = {
+  house: 'house', hall: 'industrial', public: 'public', terminal: 'public', villa: 'apartments', lodging: 'apartments',
+};
+
+/** 건물 윤곽 — 네모(칸 좌표 · 시계 방향). 문은 남쪽 변이다 */
+export function designBuildings(d: TownDesign): RegionBuilding[] {
+  return d.buildings.map((b: TownBuilding, i: number): RegionBuilding => ({
+    id: designBuildingId(i),
+    kind: KIND[b.kind] ?? 'commercial',
+    levels: b.floors,
+    ...(b.name ? { name: b.name } : {}),
+    pts: [[b.x, b.y], [b.x + b.w, b.y], [b.x + b.w, b.y + b.d], [b.x, b.y + b.d]],
+  }));
+}
+
+/**
+ * 도로 벡터 — 차가 다니는 길(큰길 4칸 · 동네 길 2칸)만. 가운데 줄 = 격자 줄이라 좌표가 그대로 가운데 줄이다.
+ * 이어진 토막(두 토막만 만나는 마디)은 한 줄로 잇는다 — 교통이 마디마다 멈칫하지 않게.
+ */
+export function designRoads(d: TownDesign): RegionRoad[] {
+  type Seg = { a: string; b: string; tier: number; line: number; used: boolean };
+  const key = (x: number, y: number): string => `${x},${y}`;
+  const segs: Seg[] = d.lanes.filter((s) => s.tier <= 2 && (s.ax !== s.bx || s.ay !== s.by))
+    .map((s) => ({ a: key(s.ax, s.ay), b: key(s.bx, s.by), tier: s.tier, line: s.line ?? 0, used: false }));
+  const at = new Map<string, Seg[]>();
+  for (const s of segs) for (const k of [s.a, s.b]) { const l = at.get(k); if (l) l.push(s); else at.set(k, [s]); }
+  const pt = (k: string): [number, number] => { const [x, y] = k.split(',').map(Number); return [x, y]; };
+  const out: RegionRoad[] = [];
+  /** 한쪽 끝에서 이어 붙일 수 있는 다음 토막 — 그 마디에 토막이 둘뿐이고 등급이 같을 때 */
+  const next = (node: string, from: Seg): Seg | null => {
+    const l = at.get(node) ?? [];
+    if (l.length !== 2) return null;
+    const o = l[0] === from ? l[1] : l[0];
+    return !o.used && o.tier === from.tier && o.line === from.line ? o : null;
+  };
+  for (const s of segs) {
+    if (s.used) continue;
+    s.used = true;
+    const chain: string[] = [s.a, s.b];
+    for (let cur = s, node = s.b; ;) { const n = next(node, cur); if (!n) break; n.used = true; node = n.a === node ? n.b : n.a; chain.push(node); cur = n; }
+    for (let cur = s, node = s.a; ;) { const n = next(node, cur); if (!n) break; n.used = true; node = n.a === node ? n.b : n.a; chain.unshift(node); cur = n; }
+    out.push({
+      cls: s.tier === 1 ? 'primary' : s.line ? 'tertiary' : 'residential',
+      w: s.tier === 1 ? 4 : 2,
+      lanes: s.tier === 1 ? 2 : 1,
+      pts: chain.map(pt),
+    });
+  }
+  // 고가 · 대교 — 차는 상판 위를 달린다(옛 지도와 같다). 두 끝이 편 길의 마디라 그래프가 이어진다
+  for (const r of d.deckRoads ?? []) {
+    const pts = r.pts.filter((p, i) => i === 0 || p[0] !== r.pts[i - 1][0] || p[1] !== r.pts[i - 1][1]);
+    if (pts.length >= 2) out.push({ cls: 'tertiary', w: 4, lanes: 1, pts });
+  }
+  return out;
+}
+
+/** 가게 자리 — 계획기가 문을 정한 가게는 그 문 앞 칸으로 옮긴다(문 · [F] 자리 · 미니맵 핀이 그 좌표를 쓴다) */
+export function designPois(d: TownDesign, pois: RegionPoi[]): RegionPoi[] {
+  const map = d.poiDoor;
+  if (!map) return pois;
+  return pois.map((p, i) => { const q = map[String(i)]; return q ? { ...p, tx: q[0], ty: q[1] } : p; });
+}
+
+/** 소품을 청크마다 — [id 번호, x × 100, y × 100] 세 값씩. 자리는 그림의 밑 가운데(칸 좌표) */
+export function designPropsByChunk(d: TownDesign, chunkTiles: number, chunkCols: number): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  const list = d.propList ?? [];
+  for (let i = 0; i + 2 < list.length; i += 3) {
+    const cx = Math.floor(list[i + 1] / 100 / chunkTiles), cy = Math.floor(list[i + 2] / 100 / chunkTiles);
+    const k = cy * chunkCols + cx;
+    const l = out.get(k);
+    if (l) l.push(list[i], list[i + 1], list[i + 2]); else out.set(k, [list[i], list[i + 1], list[i + 2]]);
+  }
+  return out;
+}
+
+/** 지도(미니맵 · 전체 지도) 색 — 설계 격자의 땅 종류대로. 건물 칸은 부르는 쪽 지형 색(건물)을 쓴다 */
+const MINI_GROUND: Record<string, number> = {
+  '~': 0x4a86b0, '-': 0x5f9cc4, s: 0xe2d2a2, k: 0x8d887c, q: 0xb9b6af, b: 0x9aa5b0, t: 0x6d747c,
+  a: 0x4c4f54, P: 0x5d6068, y: 0xc4bba6, v: 0xcfc8b6, z: 0xc79d7c, d: 0xb59a6e, g: 0x7ba352,
+};
+export function designMiniColor(d: TownDesign): (c: number, r: number) => number | undefined {
+  const terr = d.terrain;
+  return (c, r) => (terr?.[r]?.[c] === '#' ? undefined : MINI_GROUND[d.ground[r]?.[c] ?? '']);
+}
+
+/** 살림집(가게가 들지 않은 집 · 빌라)의 문 앞 칸 — 인물의 집 문을 설계 건물에 붙일 때 쓴다 */
+export function designHomeDoors(d: TownDesign): { i: number; col: number; row: number; far: number }[] {
+  const out: { i: number; col: number; row: number; far: number }[] = [];
+  d.buildings.forEach((b, i) => {
+    // 가게가 든 건물 · 장터 · 주유소 · 터미널은 집이 아니다. 항구 쪽처럼 살림집이 드문 곳은 창고 · 숙소 · 공공 건물의 문도 쓴다(조금 덜 좋게 — `far`)
+    const home = b.kind === 'house' || b.kind === 'villa';
+    if ((!home && b.kind !== 'hall' && b.kind !== 'lodging' && b.kind !== 'public') || b.units.some((u) => u.poi !== undefined)) return;
+    const u = b.units[0];
+    out.push({ i, col: b.x + (u ? u.dx + u.door : Math.floor(b.w / 2)), row: b.y + b.d, far: home ? 0 : 8 });
+  });
+  return out;
+}

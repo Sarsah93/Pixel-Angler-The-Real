@@ -25,7 +25,7 @@ export interface TownBuilding {
 }
 export interface TownProp { id: string; x: number; y: number; water?: boolean; look?: number; dir?: string }
 export interface TownActor { kind: 'car' | 'person'; x: number; y: number; dir: string; look?: number; who?: number }
-export interface TownLane { ax: number; ay: number; bx: number; by: number; tier: number }
+export interface TownLane { ax: number; ay: number; bx: number; by: number; tier: number; line?: number }
 export interface TownDecal { kind: 'cross' | 'parking'; x: number; y: number; dir?: 'h' | 'v'; w?: number; h?: number }
 export interface TownDesign {
   cols: number; rows: number; c0: number; r0: number;
@@ -33,6 +33,13 @@ export interface TownDesign {
    *  `a` 차도 · `P` 주차장 · `y` 골목 · `v` 보도 · `z` 가게 앞 띠 · `d` 흙 마당 · `g` 풀 */
   ground: string[];
   lanes: TownLane[]; decals: TownDecal[]; buildings: TownBuilding[]; props: TownProp[]; actors: TownActor[];
+  /** 게임용 — 옛 형식 지형 글자(걷기 · 충돌) · 가게(POI 번호) → 문 앞 칸 · 촘촘히 적은 소품([id 번호, x × 100, y × 100] …) */
+  terrain?: string[];
+  poiDoor?: Record<string, [number, number]>;
+  propIds?: string[];
+  propList?: number[];
+  /** 게임용 — 고가 · 대교를 건너는 찻길(편 길 마디 → 이음 → 상판 → 이음 → 마디 · 칸 좌표) */
+  deckRoads?: { tier: number; pts: [number, number][] }[];
   /** 손으로 칠한 고도 층(줄마다 숫자 — 0 평지) · 계단 */
   levels?: string[];
   stairs?: { x: number; y: number; dir: string }[];
@@ -167,6 +174,10 @@ const ORGANIC: Record<string, [number, number]> = { g: [2, 3], d: [1, 3], s: [2,
 const KEYS = Object.keys(PRIO);
 const CODE: Record<string, number> = Object.fromEntries(KEYS.map((k, i) => [k, i]));
 const isWaterCode = (c: number): boolean => c === CODE['~'] || c === CODE['-'];
+/** 종류 번호 → 무늬 함수(칸마다 이름으로 찾지 않게) */
+const TEXA: Tex[] = KEYS.map((k) => TEX[k]);
+/** 종류 번호 → 높이 순서 */
+const PRIOA: number[] = KEYS.map((k) => PRIO[k]);
 
 const rgba = (c: number): number => (0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)) >>> 0;
 
@@ -174,7 +185,7 @@ const rgba = (c: number): number => (0xff000000 | ((c & 255) << 16) | (c & 0xff0
  * 설계 격자를 아트 해상도 캔버스로 그린다(타일 한 칸 = 32px). 화면 크기는 부르는 쪽이 2배로 늘린다(보간 없이).
  * `view` = 그릴 범위(칸). 없으면 전체.
  */
-export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
+export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
   const vx = view?.x ?? 0, vy = view?.y ?? 0, vw = view?.w ?? d.cols, vh = view?.h ?? d.rows;
   const W = vw * T, H = vh * T;
   const gAt = (tx: number, ty: number): string => {
@@ -184,6 +195,7 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
   const GX = d.c0 * T, GY = d.r0 * T;                 // 전역 아트 좌표(무늬가 창 · 청크를 넘어 이어진다)
   // ── 1. 칸마다의 종류 → 아트 칸마다의 종류(넘어가는 가장자리 · 둥근 모서리)
   const cls = new Uint8Array(W * H);
+  const plain = new Uint8Array(vw * vh);            // 둘레 여덟 칸이 모두 같은 종류인 칸 — 가장자리 손질이 없다(무늬만 찍는다 · 굽는 시간의 대부분을 던다)
   const wob = (k: string, u: number, e: number): number => { const o = ORGANIC[k]; return o[0] + Math.floor(vn(u, e * 37.7, 5, 40) * (o[1] + 0.999)); };
   for (let ty = 0; ty < vh; ty++) for (let tx = 0; tx < vw; tx++) {
     const ax = vx + tx, ay = vy + ty;
@@ -191,36 +203,45 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
     const nb = [gAt(ax, ay - 1), gAt(ax + 1, ay), gAt(ax, ay + 1), gAt(ax - 1, ay)];
     const dg = [gAt(ax - 1, ay - 1), gAt(ax + 1, ay - 1), gAt(ax + 1, ay + 1), gAt(ax - 1, ay + 1)];
     const same = nb.every((k) => k === A) && dg.every((k) => k === A);
+    if (same) plain[ty * vw + tx] = 1;
+    // 넘어올 이웃(더 높은 들쭉날쭉 종류)이 없고 제 모서리를 둥글릴 일도 없는 칸(차도 · 보도 · 가게 앞 띠끼리 맞닿은 칸)은 통째로 제 종류다
+    const organicA = !!ORGANIC[A];
+    const nbP = [PRIO[nb[0]] ?? 0, PRIO[nb[1]] ?? 0, PRIO[nb[2]] ?? 0, PRIO[nb[3]] ?? 0];
+    const dgP = [PRIO[dg[0]] ?? 0, PRIO[dg[1]] ?? 0, PRIO[dg[2]] ?? 0, PRIO[dg[3]] ?? 0];
+    let over = false;
+    for (let i = 0; i < 4 && !over; i++) over = (nb[i] !== A && !!ORGANIC[nb[i]] && nbP[i] > pa) || (dg[i] !== A && !!ORGANIC[dg[i]] && dgP[i] > pa);
+    const whole = same || (!over && !organicA);
     for (let ly = 0; ly < T; ly++) {
       const row = (ty * T + ly) * W + tx * T;
-      if (same) { cls.fill(CODE[A], row, row + T); continue; }
+      if (whole) { cls.fill(CODE[A], row, row + T); continue; }
       const wy = GY + (ay * T + ly);
       for (let lx = 0; lx < T; lx++) {
         const wx = GX + (ax * T + lx);
         let k = A, pk = pa;
         // 이웃이 넘어온다 — 위 · 오른쪽 · 아래 · 왼쪽
-        const dist = [ly, T - 1 - lx, T - 1 - ly, lx];
-        const along = [wx, wy, wx, wy];
-        const edge = [wy - ly, wx - lx + T, wy - ly + T, wx - lx];
         for (let i = 0; i < 4; i++) {
           const B = nb[i];
-          if (B === A || !ORGANIC[B] || (PRIO[B] ?? 0) <= pk) continue;
-          if (dist[i] < wob(B, along[i], edge[i])) { k = B; pk = PRIO[B]; }
+          if (B === A || !ORGANIC[B] || nbP[i] <= pk) continue;
+          const dist = i === 0 ? ly : i === 1 ? T - 1 - lx : i === 2 ? T - 1 - ly : lx;
+          const edge = i === 0 ? wy - ly : i === 1 ? wx - lx + T : i === 2 ? wy - ly + T : wx - lx;
+          if (dist < wob(B, i & 1 ? wy : wx, edge)) { k = B; pk = nbP[i]; }
         }
         // 대각 이웃 — 모서리로 조금 들어온다(양옆이 그 종류가 아닐 때)
         for (let i = 0; i < 4; i++) {
           const B = dg[i];
-          if (B === A || !ORGANIC[B] || (PRIO[B] ?? 0) <= pk) continue;
+          if (B === A || !ORGANIC[B] || dgP[i] <= pk) continue;
           const dxp = i === 0 || i === 3 ? lx : T - 1 - lx, dyp = i < 2 ? ly : T - 1 - ly;
-          const r = wob(B, wx + wy, edge[i]) - 1;
-          if (dxp * dxp + dyp * dyp < r * r) { k = B; pk = PRIO[B]; }
+          const edge = i === 0 ? wy - ly : i === 1 ? wx - lx + T : i === 2 ? wy - ly + T : wx - lx;
+          const r = wob(B, wx + wy, edge) - 1;
+          if (dxp * dxp + dyp * dyp < r * r) { k = B; pk = dgP[i]; }
         }
         // 제 모서리는 둥글린다 — 맞닿은 두 이웃이 모두 낮은 종류이면 모서리를 내준다
-        if (k === A && ORGANIC[A]) {
-          const cor: [number, number, number, number][] = [[0, 3, lx, ly], [0, 1, T - 1 - lx, ly], [2, 1, T - 1 - lx, T - 1 - ly], [2, 3, lx, T - 1 - ly]];
-          for (const [v, hz, dxp, dyp] of cor) {
-            if ((PRIO[nb[v]] ?? 0) >= pa || (PRIO[nb[hz]] ?? 0) >= pa) continue;
-            if ((3 - dxp) * (3 - dxp) + (3 - dyp) * (3 - dyp) > 12 && dxp < 3 && dyp < 3) k = (PRIO[nb[v]] ?? 0) >= (PRIO[nb[hz]] ?? 0) ? nb[v] : nb[hz];
+        if (k === A && organicA) {
+          for (let q = 0; q < 4; q++) {
+            const v = q < 2 ? 0 : 2, hz = q === 0 || q === 3 ? 3 : 1;
+            if (nbP[v] >= pa || nbP[hz] >= pa) continue;
+            const dxp = q === 0 || q === 3 ? lx : T - 1 - lx, dyp = q < 2 ? ly : T - 1 - ly;
+            if (dxp < 3 && dyp < 3 && (3 - dxp) * (3 - dxp) + (3 - dyp) * (3 - dyp) > 12) k = nbP[v] >= nbP[hz] ? nb[v] : nb[hz];
           }
         }
         cls[row + lx] = CODE[k];
@@ -239,7 +260,8 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = cls[y * W + x];
     const wx = GX + vx * T + x, wy = GY + vy * T + y;
-    let col = TEX[KEYS[c]](wx, wy);
+    let col = TEXA[c](wx, wy);
+    if (plain[((y / T) | 0) * vw + ((x / T) | 0)]) { px[y * W + x] = rgba(col); continue; }
     if (isWaterCode(c)) {
       // 위쪽 땅 찾기 — 3/4 시점의 옆면
       let k = 0, land = -1;
@@ -261,11 +283,11 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
       }
     } else if (c === cG || c === cD || c === cS || c === cK) {
       const below = at(x, y + 1);
-      const pc = PRIO[KEYS[c]];
-      if (below !== c && PRIO[KEYS[below]] < pc && !isWaterCode(below)) col = c === cG ? 0x458339 : c === cD ? 0x9a7748 : c === cS ? 0xc9b985 : 0x4a4643;
+      const pc = PRIOA[c];
+      if (below !== c && PRIOA[below] < pc && !isWaterCode(below)) col = c === cG ? 0x458339 : c === cD ? 0x9a7748 : c === cS ? 0xc9b985 : 0x4a4643;
       else {
-        const o = [at(x - 1, y), at(x + 1, y), at(x, y - 1)];
-        if (o.some((q) => q !== c && PRIO[KEYS[q]] < pc)) col = c === cG ? 0x56963f : c === cD ? 0xae8a55 : c === cS ? 0xd8c892 : 0x5d5853;
+        const o0 = at(x - 1, y), o1 = at(x + 1, y), o2 = at(x, y - 1);
+        if ((o0 !== c && PRIOA[o0] < pc) || (o1 !== c && PRIOA[o1] < pc) || (o2 !== c && PRIOA[o2] < pc)) col = c === cG ? 0x56963f : c === cD ? 0xae8a55 : c === cS ? 0xd8c892 : 0x5d5853;
       }
       if (c === cS && isWaterCode(at(x, y + 2))) col = 0xcdbf8d;                 // 젖은 모래
     } else if (c === cT) {
@@ -275,12 +297,13 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
       const up = at(x, y - 1);
       if ((up === cG || up === cD) && up !== c) col = mix(col, 0x2a2a3a, 0.24);
       if (c === cA) {
-        const n = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
-        if (n.some((q) => q !== cA && q !== cP && !isWaterCode(q))) col = 0x3f434d;
+        const n0 = at(x - 1, y), n1 = at(x + 1, y), n2 = at(x, y - 1), n3 = at(x, y + 1);
+        const curb = (q: number): boolean => q !== cA && q !== cP && !isWaterCode(q);
+        if (curb(n0) || curb(n1) || curb(n2) || curb(n3)) col = 0x3f434d;
       } else if (c !== cP) {
-        const n = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)];
-        if (n.some((q) => q === cA || q === cP)) col = c === CODE.q || c === CODE.b ? 0xd0cec4 : 0xece6d6;
-        else if (c === CODE.z && n.some((q) => q === CODE.v)) col = 0x9c654b;
+        const n0 = at(x - 1, y), n1 = at(x + 1, y), n2 = at(x, y - 1), n3 = at(x, y + 1);
+        if (n0 === cA || n0 === cP || n1 === cA || n1 === cP || n2 === cA || n2 === cP || n3 === cA || n3 === cP) col = c === CODE.q || c === CODE.b ? 0xd0cec4 : 0xece6d6;
+        else if (c === CODE.z && (n0 === CODE.v || n1 === CODE.v || n2 === CODE.v || n3 === CODE.v)) col = 0x9c654b;
       }
     }
     px[y * W + x] = rgba(col);
@@ -288,22 +311,25 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
   // ── 3. 길 표시 — 가운데 줄 · 건널목 · 주차 칸
   const paint = (x: number, y: number, col: number, only = cA): void => { if (x >= 0 && y >= 0 && x < W && y < H && cls[y * W + x] === only) px[y * W + x] = rgba(col); };
   const isA = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < W && y < H && cls[y * W + x] === cA;
+  // 가운데 줄은 격자 줄(칸 경계) 위다 — 큰길 = 노란 겹줄 + 차로 점선(±1칸) · 가운데 줄이 있는 동네 길 = 노란 점선
   for (const s of d.lanes) {
-    if (s.tier > 2) continue;
+    if (s.tier > 2 || (s.tier === 2 && !s.line)) continue;
     const horiz = s.ay === s.by;
     const a0 = (Math.min(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T;
-    const a1 = (Math.max(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T + T;
-    const c0 = ((horiz ? s.ay : s.ax) - (horiz ? vy : vx)) * T + (s.tier === 1 ? T / 2 - 1 : -1);
-    const half = s.tier === 1 ? T * 1.5 + 6 : T + 6;
+    const a1 = (Math.max(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T;
+    const c0 = ((horiz ? s.ay : s.ax) - (horiz ? vy : vx)) * T;
+    const half = (s.tier === 1 ? 2 : 1) * T + 6;
+    const put = (a: number, off: number, col: number): void => {
+      const x = horiz ? a : c0 + off, y = horiz ? c0 + off : a;
+      // 갈림목 안에서는 긋지 않는다(옆으로 차도가 이어지면 갈림목이다)
+      if (horiz ? (isA(x, c0 - half) || isA(x, c0 + half)) : (isA(c0 - half, y) || isA(c0 + half, y))) return;
+      paint(x, y, col);
+    };
     for (let a = Math.max(0, a0); a < Math.min(horiz ? W : H, a1); a++) {
-      const on = s.tier === 1 ? (a >> 2) % 6 < 4 : (a >> 2) % 9 < 3;
-      if (!on) continue;
-      for (let t = 0; t < 2; t++) {
-        const x = horiz ? a : c0 + t, y = horiz ? c0 + t : a;
-        // 갈림목 안에서는 긋지 않는다(옆으로 차도가 이어지면 갈림목이다)
-        if (horiz ? (isA(x, y - half) || isA(x, y + half)) : (isA(x - half, y) || isA(x + half, y))) continue;
-        paint(x, y, s.tier === 1 ? 0xe6c14b : 0xc9cdd4);
-      }
+      if (s.tier === 1) {
+        put(a, -2, 0xe6c14b); put(a, 1, 0xe6c14b);
+        if ((a >> 2) % 6 < 3) { put(a, -T, 0xd5d9df); put(a, T - 1, 0xd5d9df); }
+      } else if ((a >> 2) % 6 < 4) { put(a, -1, 0xe6c14b); put(a, 0, 0xe6c14b); }
     }
   }
   for (const k of d.decals) {
@@ -320,6 +346,7 @@ export function renderTown(d: TownDesign, sp: TownSprites, view?: { x: number; y
     }
   }
   ctx.putImageData(img, 0, 0);
+  if (!sp) return cv;                           // 땅만(게임 청크 — 층 · 건물 · 소품은 엔진이 따로 얹는다)
 
   // ── 4. 서 있는 것 — 발밑 줄(y) 순서로: 건물 · 소품 · 차 · 사람
   const R = (x: number, y: number, w: number, h: number, col: number): void => { ctx.fillStyle = `#${col.toString(16).padStart(6, '0')}`; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -540,3 +567,24 @@ function drawBuilding(R: RectFn, shade: ShadeFn, b: TownBuilding, X: number, Y0:
   R(X, ry + rh, Wd, 2, mix(wall, 0x2a2430, 0.3));                                  // 처마 그늘
   if (b.kind === 'house' && h2(b.seed, 8, 63) < 0.6) { const cx = X + Wd - 14, cy = ry + 4; R(cx - 1, cy - 1, 8, 9, 0x3a3440); R(cx, cy, 6, 7, 0xb9a48c); R(cx, cy, 6, 2, 0x8a7458); }
 }
+
+/** 건물 그림의 여유(아트 칸) — 처마 · 그림자가 발자국 밖으로 나오는 만큼 */
+const B_PAD = { l: 6, t: 4, r: 8, b: 4 };
+
+/**
+ * 건물 한 동을 제 캔버스에 그린다(아트 해상도). 게임은 이 그림을 2배로 세운다.
+ * `ox, oy` = 발자국 왼쪽 위(칸 좌표 × 32)에서 캔버스 왼쪽 위까지의 거리(아트 칸 · 음수).
+ */
+export function renderTownBuilding(b: TownBuilding): { canvas: HTMLCanvasElement; ox: number; oy: number } {
+  const Hh = townWallHeight(b);
+  const cv = document.createElement('canvas');
+  cv.width = b.w * T + B_PAD.l + B_PAD.r;
+  cv.height = b.d * T + Hh + B_PAD.t + B_PAD.b;
+  const ctx = cv.getContext('2d')!;
+  ctx.imageSmoothingEnabled = false;
+  const R: RectFn = (x, y, w, h, col) => { ctx.fillStyle = `#${col.toString(16).padStart(6, '0')}`; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const shade: ShadeFn = (x, y, w, h, a = 0.24) => { ctx.fillStyle = `rgba(22,22,40,${a})`; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  drawBuilding(R, shade, b, B_PAD.l, Hh + B_PAD.t);
+  return { canvas: cv, ox: -B_PAD.l, oy: -(Hh + B_PAD.t) };
+}
+

@@ -20,6 +20,8 @@
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
+import type { TownDesign } from './field/TownArt.js';
+import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors } from './field/TownDesignData.js';
 import {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
@@ -380,6 +382,8 @@ export class RegionFieldScene extends Phaser.Scene {
    * 심리스는 `SeamlessChunks`에 OSM 윤곽과 함께 넘기고, 레거시(부산 · 홈타운)는 `planLegacyBuildings`가 쓴다.
    */
   private synthBuildings: RegionBuilding[] = [];
+  /** 340차 — 재설계 지역의 설계 격자(없으면 옛 지도). 지형 글자 · 도로 · 건물 · 가게 자리가 여기서 온다 */
+  private townDesign?: TownDesign;
   /** 261차 — 합성 발자국이 찍은 타일 키(편집기 저장 diff에서 제외) */
   private synthTiles = new Set<number>();
   /** 261차 — 레거시(비심리스) 맵의 벡터 건물 단위 · 그 단위가 맡은 '#' 칸(충돌은 윤곽 사각형) · 그림 */
@@ -691,6 +695,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 따라서 init에서는 참조를 갈아끼우지 않고, 세대별 로컬 참조를 shutdown에서 정리한다.
     this.regionMeta = undefined;
     this.regionPois = [];
+    this.designHomeTable = undefined;
     this.poiDoors = [];
     this.poiByChunk = new Map();
     this.poiObjects = new Map();
@@ -816,6 +821,10 @@ export class RegionFieldScene extends Phaser.Scene {
       }
       if (!this.cache.json.has(`rroads_${dr}`)) {
         this.load.json(`rroads_${dr}`, `${this.seamlessDef.dataDir}/roads.json`);
+      }
+      // 340차 — 재설계 지역의 설계 격자(계획기가 구운 것 — 있는 지역만: 없는 주소는 SPA 폴백 pageerror)
+      if (designEnabled(dr) && !this.cache.json.has(`rdesign_${dr}`)) {
+        this.load.json(`rdesign_${dr}`, `${this.seamlessDef.dataDir}/design.json`);
       }
       // 패치는 build_region_maps가 항상 써 둔다(빈 패치라도) — 로드 실패 = SPA 폴백 pageerror 방지
       if (!this.cache.json.has(`rpatch_${dr}`)) {
@@ -954,13 +963,23 @@ export class RegionFieldScene extends Phaser.Scene {
         // 184차 — 고가·대교 상판. ⚠ 편집기 저장은 regionPatch 통째로 쓰므로 여기서 빠지면 지워진다
         overpasses: patch?.overpasses ?? [],
       };
-      // 패치 타일 오버라이드를 런타임 지형에 반영 (재빌드 없이 F5 반영)
-      const rows = this.mapData.terrain.slice();
-      for (const [c, r, ch] of this.regionPatch.tiles) {
-        if (r < 0 || r >= rows.length || c < 0 || c >= rows[r].length) continue;
-        rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
+      // 340차 — 재설계 지역: 지형 글자 · 도로 · 가게 자리를 설계 격자에서 가져온다(옛 파일은 그대로 · `?design=0`이면 옛 지도).
+      //   손 패치의 지형 칸은 계획기가 이미 얹었다 — 여기서 다시 얹으면 옛 도로 · 보도 칸이 새 배치 위에 되살아난다
+      const design = designEnabled(dr) ? (this.cache.json.get(`rdesign_${dr}`) as TownDesign | undefined) : undefined;
+      this.townDesign = design?.terrain && design.cols === this.mapData.cols && design.rows === this.mapData.rows ? design : undefined;
+      if (this.townDesign?.terrain) {
+        this.regionPois = designPois(this.townDesign, this.regionPois);
+        this.regionRoads = designRoads(this.townDesign);
+        this.mapData = { ...this.mapData, terrain: this.townDesign.terrain.slice() };
+      } else {
+        // 패치 타일 오버라이드를 런타임 지형에 반영 (재빌드 없이 F5 반영)
+        const rows = this.mapData.terrain.slice();
+        for (const [c, r, ch] of this.regionPatch.tiles) {
+          if (r < 0 || r >= rows.length || c < 0 || c >= rows[r].length) continue;
+          rows[r] = rows[r].slice(0, c) + ch + rows[r].slice(c + 1);
+        }
+        this.mapData = { ...this.mapData, terrain: rows };
       }
-      this.mapData = { ...this.mapData, terrain: rows };
       this.editUndo = [];
       this.editDirty.clear();
       this.editPainting = false;
@@ -968,9 +987,17 @@ export class RegionFieldScene extends Phaser.Scene {
       this.editRoadNewPts = [];
     }
 
-    if (this.seamlessDef) this.trimBuildingsOnRoads();
-    // 261차 — 가게가 있는데 건물이 없는 자리에 건물 발자국을 찍는다(지형 '#' + 윤곽) — 걷기 그리드 · 청크 · 충돌보다 먼저
-    this.synthesizePoiBuildings();
+    if (!this.seamlessDef) this.townDesign = undefined;
+    if (this.townDesign) {
+      // 340차 — 재설계 지역은 건물이 전부 설계 격자에 있다(길 위 건물 깎기 · 가게 발자국 합성이 필요 없다)
+      this.roadTrimmed.clear();
+      this.synthBuildings = [];
+      this.synthTiles.clear();
+    } else {
+      if (this.seamlessDef) this.trimBuildingsOnRoads();
+      // 261차 — 가게가 있는데 건물이 없는 자리에 건물 발자국을 찍는다(지형 '#' + 윤곽) — 걷기 그리드 · 청크 · 충돌보다 먼저
+      this.synthesizePoiBuildings();
+    }
     this.buildTerrainGrid();
     // 홈타운 오브젝트 유효 상태 산출 → 충돌 타일 선반영 (병합 충돌/걷기 판정 공유)
     if (this.region === 'hometown') { this.computeHomeObjects(); if (!GameState.visitingHometown) this.upgradeFarmPlots(); }
@@ -995,12 +1022,13 @@ export class RegionFieldScene extends Phaser.Scene {
           : [],
         roofOverrides: this.regionPatch.roofs,
         // 239차 — 벡터 건물(윤곽 · 종류 · 층수). 없는 지역은 '#' 타일 윤곽만으로 그린다. 261차 — 가게 자리 합성 발자국을 뒤에 잇는다
-        buildings: [
+        buildings: this.townDesign ? designBuildings(this.townDesign) : [
           ...(this.seamlessDef.hasBuildings
             ? ((this.cache.json.get(`rbuildings_${this.seamlessDef.dataRegion}`) as RegionBuilding[] | undefined) ?? [])
             : []),
           ...this.synthBuildings,
         ],
+        design: this.townDesign,
         levels: this.regionPatch.levels ?? [], stairs: this.regionPatch.stairs ?? [], armor: this.regionPatch.armor ?? [],
         cols: this.cols, rows: this.rows, tr: TR, seed: mapSeed >>> 0,
         chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,
@@ -1072,6 +1100,7 @@ export class RegionFieldScene extends Phaser.Scene {
       worldW: this.worldW,
       worldH: this.worldH,
       metersPerPx: this.metersPerPx(),
+      miniColorAt: this.townDesign ? designMiniColor(this.townDesign) : undefined,
     });
     // 305차 — 남의 홈타운에 머물 수 없어 내 집으로 왔으면 까닭을 한 줄(주인이 나간 뒤 다시 연 장면은 registry로 받는다)
     {
@@ -2476,7 +2505,7 @@ export class RegionFieldScene extends Phaser.Scene {
       //  가게는 문 옆에 **작은 간판**(기둥 + 판 + 종류 아이콘)이 선다 — 상호는 다가가면 [F] 안내가 말한다.
       //  거래가 없는 장소(정류장 · 여객터미널 …)는 땅에 아무것도 없고 지도(미니맵 · M)에만 핀이 있다.
       //  261차 — 가게마다 문이 하나씩이라 간판도 가게마다(같은 칸을 쓰는 문만 하나로 묶인다).
-      if (kind) {
+      if (kind && !this.townDesign) {   // 340차 — 재설계 건물은 간판이 정면에 있다(세움 간판을 따로 세우지 않는다)
         const wu = this.poiUnit[i], wdp = this.poiUnitDoor[i];
         // 266차 — [F] 자리가 그림의 문에서 2.5칸 넘게 떨어졌으면(옛 폴백) 벽 간판 대신 [F] 자리 옆에 세운다 — 간판은 거래하는 곳을 가리킨다
         const wallAt = wu && wdp && Math.hypot(door.x - wdp[0], door.y - wdp[1]) <= TR * 2.5 ? { u: wu, dp: wdp } : undefined;
@@ -3016,6 +3045,7 @@ export class RegionFieldScene extends Phaser.Scene {
    * 바다 위 도로를 뺀다. 편집기가 쥔 `regionRoads`는 그대로 둔다(저장 · 편집 대상은 원본).
    */
   private fieldRoads(): RegionRoad[] {
+    if (this.townDesign) return this.regionRoads;   // 340차 — 계획기가 편 길은 토막 · 바다 위 도로가 없다
     return pruneRoads(this.regionRoads, this.mapData.terrain);
   }
 
@@ -6802,6 +6832,16 @@ export class RegionFieldScene extends Phaser.Scene {
    * 문은 건물 아랫변에 붙인 작은 나무문 — 집에 있으면 문 위 창(채광창)에 불이 켜진다.
    */
   private buildNpcDoor(n: (typeof this.storyNpcs)[number], home: { tx: number; ty: number; labelKo: string }): void {
+    // 340차 — 재설계 지도: 집 자리에서 가장 가까운 살림집의 문 앞이 그 사람 집이다(문 그림은 그 집 정면에 이미 있다 — 등불만 단다).
+    //   같은 집 자리를 쓰는 식구는 같은 집, 다른 집 자리끼리는 다른 집.
+    const dh = this.designHome(home.tx, home.ty);
+    if (dh) {
+      const x = dh.col * TR + TR / 2, y = dh.row * TR + TR;
+      n.door = { x, y, c: dh.col, r: dh.row };
+      const k = TR / 32;
+      n.doorLight = this.add.rectangle(x, dh.row * TR - 27 * k, 9 * k, 3 * k, 0xffd884, 1).setDepth(20 + y * Y_SORT.k + 0.0003).setVisible(false);
+      return;
+    }
     const { col, row } = this.nearestStandable(home.tx, home.ty);   // 277차 — 차도 밖 칸
     const x = col * TR + TR / 2, y = row * TR + TR;
     n.door = { x, y, c: col, r: row };
@@ -6816,6 +6856,27 @@ export class RegionFieldScene extends Phaser.Scene {
     g.fillStyle(0x5d5d5d, 1); g.fillRect(x - w / 2 - 3, top, w + 6, 3);                       // 문턱
     n.doorG = g;
     n.doorLight = this.add.rectangle(x, top - h - 6, w - 2, 5, 0xffd884, 1).setDepth(20 + y * Y_SORT.k + 0.0003).setVisible(false);
+  }
+
+  /** 340차 — 집 자리(칸) → 설계 살림집의 문 앞 칸. 재설계 지도가 아니면 null */
+  private designHomeTable?: { doors: { i: number; col: number; row: number; far: number }[]; byHome: Map<string, number>; used: Set<number> };
+  private designHome(tx: number, ty: number): { col: number; row: number } | null {
+    if (!this.townDesign) return null;
+    const t = (this.designHomeTable ??= { doors: designHomeDoors(this.townDesign), byHome: new Map(), used: new Set() });
+    const key = `${tx},${ty}`;
+    let pick = t.byHome.get(key);
+    if (pick === undefined) {
+      let best = -1, bd = Infinity;
+      t.doors.forEach((d, k) => {
+        if (t.used.has(k)) return;
+        const dist = Math.hypot(d.col - tx, d.row - ty) + d.far;
+        if (dist < bd && this.isWalkable(d.col, d.row) && !this.chunks?.onRoadBand(d.col * TR + TR / 2, d.row * TR + TR / 2)) { bd = dist; best = k; }
+      });
+      if (best < 0 || bd > 40) return null;
+      pick = best; t.byHome.set(key, best); t.used.add(best);
+    }
+    const d = t.doors[pick];
+    return { col: d.col, row: d.row };
   }
 
   /** 지금 시각에 맞춰 집 ↔ 일터를 옮긴다. `instant` = 페이드 없이(씬 시작) */
