@@ -336,6 +336,186 @@ function boat(o: BoatOpts): Grid {
 }
 
 /** 소품 id → 그리는 법. 값만 바꾸면 그림이 바뀐다 */
+// ── 339차 — 재설계 지도의 소품(가게 앞 · 항만 · 마당 · 풀밭). 모두 같은 도트 방식 ────────────────────────────────
+
+/** 가게 앞 수조 — 받침 위의 유리 수조(물 · 물고기 둘) */
+function fishtank(): Grid {
+  const g = new Grid(24, 16);
+  const [sh, sm, sl] = ramp(0x8a94a0);
+  g.rect(2, 12, 20, 2, sm); g.rect(3, 14, 2, 1, sl); g.rect(19, 14, 2, 1, sl);                          // 받침
+  g.rect(1, 2, 22, 10, 0x4e9cc6); g.rect(1, 2, 22, 2, 0x9bd6ee); g.rect(2, 4, 2, 6, 0x7fc4e2);          // 물 · 수면 · 유리 빛
+  g.rect(1, 1, 22, 1, sh); g.rect(1, 11, 22, 1, sl);
+  g.rect(8, 6, 4, 2, 0xe8a04a); g.put(12, 7, 0xe8a04a); g.put(7, 6, 0xf6c070);                           // 물고기
+  g.rect(15, 8, 4, 2, 0xcfd6dc); g.put(14, 8, 0xcfd6dc); g.put(18, 8, 0x2a2a38);
+  g.put(5, 9, 0x3f8a5a); g.put(5, 8, 0x3f8a5a); g.put(20, 9, 0x3f8a5a);                                  // 물풀
+  g.outline();
+  return g;
+}
+
+/** 화분 — 토분 + 잎 뭉치(꽃 색은 `bloom`) */
+function pot(bloom?: number): Grid {
+  const g = new Grid(12, 15);
+  const [lh, lm, ll] = ramp(0x4f9a4a);
+  for (const [x, y, w] of [[3, 1, 5], [1, 3, 9], [1, 5, 10], [2, 7, 8]] as const) g.rect(x, y, w, 2, lm);
+  g.rect(3, 1, 3, 1, lh); g.rect(2, 3, 3, 1, lh); g.rect(7, 7, 3, 2, ll); g.rect(8, 5, 3, 2, ll);
+  if (bloom !== undefined) { g.put(4, 2, bloom); g.put(8, 4, bloom); g.put(2, 6, bloom); g.put(7, 7, mix(bloom, 0xffffff, 0.4)); }
+  const [ph, pm, pl] = ramp(0xb5683f);
+  g.rect(2, 9, 8, 2, ph); g.rect(3, 11, 6, 3, pm); g.rect(7, 11, 2, 3, pl);
+  g.outline();
+  return g;
+}
+
+/** 세움 간판(A자 메뉴판) */
+function aboard(): Grid {
+  const g = new Grid(12, 16);
+  const [wh, wm, wl] = ramp(0x8a5a34);
+  g.rect(1, 1, 10, 11, wm); g.rect(1, 1, 10, 1, wh); g.rect(10, 2, 1, 10, wl);
+  g.rect(2, 2, 8, 9, 0x2f4a3a);
+  g.rect(3, 4, 5, 1, 0xe9ecdf); g.rect(3, 6, 6, 1, 0xe9ecdf); g.rect(3, 8, 4, 1, 0xe6c14b);
+  g.rect(1, 12, 2, 3, wl); g.rect(9, 12, 2, 3, wl);
+  g.outline();
+  return g;
+}
+
+/** 어상자 더미 — 흰 스티로폼 상자 둘 + 노란 플라스틱 상자 */
+function crate(): Grid {
+  const g = new Grid(18, 15);
+  g.rect(1, 8, 10, 6, 0xe6ebef); g.rect(1, 8, 10, 1, 0xfbfdff); g.rect(1, 11, 10, 1, 0x3f7ac0); g.rect(9, 9, 2, 5, 0xbfc7cf);
+  g.rect(3, 2, 10, 6, 0xe6ebef); g.rect(3, 2, 10, 1, 0xfbfdff); g.rect(3, 5, 10, 1, 0x3f7ac0); g.rect(11, 3, 2, 5, 0xbfc7cf);
+  const [yh, ym, yl] = ramp(0xe0a92e);
+  g.rect(11, 9, 6, 5, ym); g.rect(11, 9, 6, 1, yh); g.rect(15, 10, 2, 4, yl); g.put(12, 11, yl); g.put(14, 11, yl);
+  g.outline();
+  return g;
+}
+
+/** 자판기 */
+function vending(color: number): Grid {
+  const g = new Grid(14, 24);
+  const [h, m, l] = ramp(color);
+  g.rect(1, 1, 12, 21, m); g.rect(1, 1, 12, 1, h); g.rect(11, 2, 2, 20, l);
+  g.rect(2, 3, 8, 9, 0x2a3442);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) g.rect(3 + i * 3, 4 + j * 3, 2, 2, [0xe0553f, 0x5fb0e0, 0xe6c14b, 0x6fc07a][(i + j * 2) % 4]);
+  g.rect(2, 13, 8, 1, 0xf3f1ea); g.rect(3, 15, 6, 4, 0x1f2630); g.rect(10, 14, 1, 2, 0xe6c14b);
+  g.rect(1, 22, 12, 1, 0x3a3a48);
+  g.outline();
+  return g;
+}
+
+/** 파라솔 탁자 — 줄무늬 파라솔 · 둥근 탁자 · 의자 둘 */
+function parasol(color: number): Grid {
+  const g = new Grid(28, 27);
+  const [h, m, l] = ramp(color);
+  // 탁자 · 의자
+  const [wh, wm, wl] = ramp(0xb98a5a);
+  g.rect(9, 19, 10, 3, wm); g.rect(9, 19, 10, 1, wh); g.rect(13, 22, 2, 3, wl);
+  g.rect(4, 20, 4, 2, 0xe9ecef); g.rect(5, 22, 2, 3, 0xb9c0c8); g.rect(20, 20, 4, 2, 0xe9ecef); g.rect(21, 22, 2, 3, 0xb9c0c8);
+  // 기둥 · 지붕
+  g.rect(13, 12, 2, 8, 0x8a8f98);
+  for (let y = 0; y < 11; y++) {
+    const half = [5, 8, 10, 12, 13, 13, 13, 12, 10, 8, 4][y];
+    for (let x = 14 - half; x < 14 + half; x++) {
+      const stripe = Math.floor((x + 100) / 4) % 2 === 0;
+      g.put(x, 1 + y, stripe ? (y < 3 ? h : y > 7 ? l : m) : (y > 7 ? 0xd4d0c6 : 0xf6f2e8));
+    }
+  }
+  g.rect(13, 0, 2, 1, 0x8a8f98);
+  g.outline();
+  return g;
+}
+
+/** 계선주(배 묶는 말뚝) */
+function bollard(): Grid {
+  const g = new Grid(8, 9);
+  g.rect(2, 3, 4, 4, 0x2f333c); g.rect(1, 1, 6, 2, 0xe0a92e); g.rect(1, 1, 6, 1, 0xf6d05a); g.rect(2, 3, 1, 4, 0x4a4f5a); g.rect(1, 7, 6, 1, 0x1f2229);
+  g.outline();
+  return g;
+}
+
+/** 그물 더미 — 초록 그물 + 부표 */
+function netpile(): Grid {
+  const g = new Grid(18, 11);
+  const [h, m, l] = ramp(0x3f8a6a);
+  for (const [x, y, w] of [[4, 1, 9], [2, 3, 14], [1, 5, 16], [1, 7, 16]] as const) g.rect(x, y, w, 2, m);
+  for (let y = 2; y < 9; y += 2) for (let x = 2 + (y % 4); x < 16; x += 4) g.put(x, y, l);
+  g.rect(5, 1, 4, 1, h); g.rect(3, 3, 4, 1, h);
+  g.rect(12, 2, 3, 3, 0xe0703a); g.put(12, 2, 0xf6a070); g.rect(3, 6, 3, 3, 0xf3f1ea);
+  g.outline();
+  return g;
+}
+
+/** 부표 무더기 — 주황 · 흰 공 */
+function buoys(): Grid {
+  const g = new Grid(16, 13);
+  const ball = (cx: number, cy: number, col: number): void => {
+    const [h, m, l] = ramp(col);
+    g.rect(cx - 2, cy - 3, 4, 6, m); g.rect(cx - 3, cy - 2, 6, 4, m); g.rect(cx - 2, cy - 2, 2, 2, h); g.rect(cx + 1, cy, 2, 2, l);
+  };
+  ball(4, 8, 0xe0703a); ball(11, 8, 0xf0ede4); ball(8, 4, 0xe0703a);
+  g.outline();
+  return g;
+}
+
+/** 나무 울타리 한 칸(가로 32칸 — 타일 한 칸을 채운다) */
+function fence(): Grid {
+  const g = new Grid(32, 11);
+  const [h, m, l] = ramp(0xb98a5a);
+  g.rect(0, 4, 32, 1, m); g.rect(0, 7, 32, 1, l);
+  for (let x = 1; x < 32; x += 6) { g.rect(x, 1, 3, 9, m); g.rect(x, 1, 1, 9, h); g.put(x + 1, 0, m); g.rect(x + 2, 2, 1, 8, l); }
+  g.outline();
+  return g;
+}
+
+/** 꽃 무더기 */
+function flowers(seed: number): Grid {
+  const g = new Grid(14, 9);
+  const r = rng(seed);
+  const [, lm, ll] = ramp(0x4f9a4a);
+  for (let i = 0; i < 16; i++) { const x = 1 + Math.floor(r() * 12), y = 3 + Math.floor(r() * 5); g.put(x, y, r() < 0.5 ? lm : ll); }
+  for (let i = 0; i < 7; i++) { const x = 1 + Math.floor(r() * 11), y = 1 + Math.floor(r() * 5); const c = [0xf2a0b8, 0xf6d868, 0xfdfaf0, 0xe0705a][Math.floor(r() * 4)]; g.put(x, y, c); g.put(x + 1, y, c); g.put(x, y + 1, mix(c, 0x3a2a4a, 0.25)); }
+  return g;
+}
+
+/** 덤불 */
+function shrub(): Grid {
+  const g = new Grid(14, 11);
+  const [h, m, l] = ramp(0x4a944a);
+  for (const [x, y, w] of [[4, 1, 6], [2, 2, 10], [1, 4, 12], [1, 6, 12], [2, 8, 10]] as const) g.rect(x, y, w, 2, m);
+  g.rect(4, 2, 3, 1, h); g.rect(2, 4, 3, 1, h); g.rect(8, 3, 2, 1, h); g.rect(8, 7, 4, 2, l); g.rect(4, 8, 3, 1, l); g.put(6, 5, l);
+  g.outline();
+  return g;
+}
+
+/** 바윗돌 — `wet`이면 물속 바위(짙은 색 · 둘레에 물거품) */
+function boulder(wet = false): Grid {
+  const g = new Grid(18, 13);
+  const [h, m, l] = ramp(wet ? 0x5f625f : 0x928c80);
+  for (const [x, y, w] of [[6, 2, 6], [4, 3, 10], [3, 5, 12], [3, 7, 12], [4, 9, 10]] as const) g.rect(x, y, w, 2, m);
+  g.rect(6, 2, 4, 1, h); g.rect(4, 3, 4, 2, h); g.rect(10, 7, 5, 2, l); g.rect(8, 9, 6, 2, l); g.put(8, 5, l); g.put(9, 6, l);
+  g.outline();
+  if (wet) for (let x = 2; x < 16; x++) if ((x * 7) % 3 !== 0) { g.put(x, 11, 0xe6f3fa); if (x % 4 === 0) g.put(x, 12, 0xcfe8f6); }
+  return g;
+}
+
+/** 정자(전망대) — 돌 기단 · 붉은 기둥 넷 · 기와 지붕(처마 끝이 살짝 들린다) */
+function pavilion(): Grid {
+  const g = new Grid(46, 46);
+  const [sh, sm, sl] = ramp(0xa9a498);
+  g.rect(6, 38, 34, 5, sm); g.rect(6, 38, 34, 1, sh); g.rect(6, 42, 34, 1, sl); for (let x = 10; x < 40; x += 8) g.rect(x, 39, 1, 3, sl);   // 기단
+  const [ph, pm, pl] = ramp(0xa83a2e);
+  for (const x of [9, 19, 25, 35]) { g.rect(x, 20, 2, 18, pm); g.put(x, 20, ph); g.rect(x + 1, 22, 1, 16, pl); }                            // 기둥
+  g.rect(9, 30, 28, 1, pm); g.rect(9, 33, 28, 1, pl);                                                                                   // 난간
+  const [th, tm, tl] = ramp(0x4f5764);
+  for (let y = 0; y < 16; y++) {                                                                                                         // 지붕
+    const half = 4 + Math.round(y * 1.15);
+    for (let x = 23 - half; x < 23 + half; x++) g.put(x, 5 + y, x < 23 - half + 3 ? th : x > 23 + half - 4 ? tl : (y % 3 === 2 ? tl : tm));
+  }
+  g.rect(1, 20, 4, 1, tm); g.rect(41, 20, 4, 1, tl); g.put(0, 19, th); g.put(45, 19, tl);                                                 // 들린 처마 끝
+  g.rect(2, 21, 42, 1, tl);
+  g.rect(22, 2, 2, 3, 0xd9b24a); g.put(22, 1, 0xf6d868);                                                                                // 절병통
+  g.outline();
+  return g;
+}
+
 const RECIPES: Record<string, () => Grid> = {
   tree: () => tree({ canopyR: 17, trunkH: 14, leaf: 0x4f9a4a, seed: 7 }),                       // 활엽수
   tree2: () => tree({ canopyR: 9, trunkH: 4, leaf: 0x5aa552, seed: 11 }),                       // 관목
@@ -363,6 +543,23 @@ const RECIPES: Record<string, () => Grid> = {
   lighthouse_major: () => lighthouse({ w: 34, h: 96, body: 0xf0f0ec, cap: 0x6a6f76, band: 0xd8402c }),
   beacon_green: () => beacon(0x3a9a5a),
   boat: () => boat({ len: 86, hull: 0x2f66b0 }),
+  // 339차 — 재설계 지도의 소품
+  fishtank: () => fishtank(),
+  pot: () => pot(0xf2a0b8),
+  aboard: () => aboard(),
+  crate: () => crate(),
+  vending: () => vending(0xc8402a),
+  parasol: () => parasol(0xd9553f),
+  bollard: () => bollard(),
+  netpile: () => netpile(),
+  buoys: () => buoys(),
+  fence: () => fence(),
+  flowers: () => flowers(17),
+  shrub: () => shrub(),
+  boulder: () => boulder(),
+  searock: () => boulder(true),
+  streettree: () => tree({ canopyR: 11, trunkH: 11, leaf: 0x58a552, seed: 41 }),
+  pavilion: () => pavilion(),
 };
 
 /**
