@@ -10,6 +10,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import { TUNING, getCookware, HEAT_FRAC, type DeployedStove, type RegionTerrain } from '@tra/core';
 import { CookingStore } from '../../store/CookingStore.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
@@ -95,7 +96,7 @@ export class StoveFieldSystem {
       alive.add(st.instanceId);
       if (this.views.has(st.instanceId)) continue;
       const x = st.tileX * tr + tr / 2, y = st.tileY * tr + tr / 2;
-      const c = this.host.scene.add.container(x, y).setDepth(20 + y * 0.001);
+      const c = this.host.scene.add.container(x, y).setDepth(20 + y * Y_SORT.k);
       const body = this.host.scene.add.image(0, 2, 'stove_body').setOrigin(0.5, 0.5);
       const flame = this.host.scene.add.graphics();
       const ware = this.host.scene.add.graphics();

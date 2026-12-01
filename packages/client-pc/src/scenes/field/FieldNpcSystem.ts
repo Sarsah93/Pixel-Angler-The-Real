@@ -19,6 +19,7 @@
  *  - 이름표·마커·[F] 판정·가이드 화살표는 전부 씬의 `n.x/n.y`를 읽으므로 씬이 매 프레임 `x/y`를 되받아 동기화한다.
  */
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import { CHAR_SCALE, characterOf, type CharConfig, type CharDir, type CharRole, type RegionTerrain } from '@tra/core';
 import { CharacterSprite, dirFromVelocity } from '../../ui/CharacterSprite.js';
 
@@ -38,7 +39,7 @@ export interface NpcFieldHost {
 }
 
 /** y-sort 깊이 — 씬의 캐릭터 규약(`20 + y*0.001 + 0.0006`)과 동일 */
-export function actorDepth(feetY: number): number { return 20 + feetY * 0.001 + 0.0006; }
+export function actorDepth(feetY: number): number { return 20 + feetY * Y_SORT.k + 0.0006; }
 
 /** 결정적 난수 (mulberry32) — 같은 맵이면 같은 사람들이 같은 자리에 선다 */
 export function seededRandom(seed: number): () => number {

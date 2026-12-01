@@ -81,13 +81,24 @@ export interface BuildingPlanInput {
   groupKind?: (g: { tiles: number; c0: number; r0: number; c1: number; r1: number }) => GroupKindHint | undefined;
 }
 
+/**
+ * 336차(브랜치) — 그림 배율. 타일이 64px(지도 2배)이면 2 · 그 밖(32 · 레거시 20)은 1.
+ * `planBuildingUnits`가 정하고 `drawBuildingUnit`이 읽는다(한 씬에는 타일 크기가 하나다).
+ * 2일 때는 값을 곱만 하지 않고 **캐릭터 기준으로 다시 잡는다** — 1층 벽 56px(캐릭터 키) · 문 32 × 50px(머리 28 × 24px보다 크다).
+ */
+let K = 1;
+/** 1층 벽 높이 · 위층 한 층 높이(K = 2) */
+const GROUND_H2 = 56, UPPER_H2 = 26;
+/** 문틀(K = 2) — 너비 · 높이 */
+const DOOR_W2 = 32, DOOR_H2 = 50;
 /** 포장 띠(윤곽 바깥 px) · 프레임 여유 */
-const PLINTH = 3;
-const FRAME_PAD = PLINTH + 2;
+const PLINTH_1 = 3;
+function plinth(): number { return K === 2 ? 5 : PLINTH_1; }
+function framePad(): number { return plinth() + 2; }
 /** 창 간격 · 층 높이(px) */
 const WIN_STEP = 9, FLOOR_PX = 7;
 /** 그림자 오프셋(px) — 벽이 높을수록 길게(해가 북서) */
-function shadowOf(wallH: number): number { return 3 + Math.round(wallH * 0.22); }
+function shadowOf(wallH: number): number { return K === 2 ? 5 + Math.round(wallH * 0.18) : 3 + Math.round(wallH * 0.22); }
 /** OSM 폴리곤 잔떨림 제거(타일) · 타일 윤곽 계단 펴기(타일) */
 const EPS_OSM = 0.3, EPS_TILE = 0.85;
 
@@ -395,6 +406,11 @@ function levelsOf(kind: BuildingKindArt, tiles: number, given?: number): number 
 
 /** 층수 → 벽 높이(px) — 1층 12 · 2층 18 · 3층 24 · 5층 36 · 7층 이상 48 상한(캐릭터 52px보다 낮게 — 가림 최소) */
 export function wallHeightOf(levels: number, kind: BuildingKindArt): number {
+  if (K === 2) {
+    // 336 — 캐릭터(56px)가 처마 아래에 선다. 1층 56 · 위층 +26 · 5층(160px)에서 멈춘다(높은 건물이 길을 다 가리지 않게)
+    if (kind === 'roof') return 44;
+    return GROUND_H2 + Math.min(4, Math.max(0, levels - 1)) * UPPER_H2;
+  }
   if (kind === 'roof') return 9;
   return Math.max(12, Math.min(48, 6 + levels * 6));
 }
@@ -416,6 +432,8 @@ function roofOf(kind: BuildingKindArt, tiles: number): RoofStyle {
  */
 export function planBuildingUnits(inp: BuildingPlanInput, coverOut?: Uint8Array): BuildingUnit[] {
   const { cols, rows, tr, seed, comps, compOf } = inp;
+  K = tr >= 48 ? 2 : 1;
+  const FRAME_PAD = framePad();
   const covered = new Int32Array(cols * rows).fill(-1);
   const units: BuildingUnit[] = [];
   const isBuildingTile = (c: number, r: number): boolean => c >= 0 && r >= 0 && c < cols && r < rows && inp.terrainRows[r][c] === '#';
@@ -628,6 +646,87 @@ export function doorPointsOf(u: BuildingUnit): Pt[] {
 }
 
 /**
+ * 336차 — 벽 한 변의 세부(K = 2). 캐릭터 기준 치수: 1층 56px · 위층 26px.
+ *  상가 = 진열 유리(높이 40) + 유리 기둥 + 차양 띠 / 주택 · 아파트 = 1층 창(12 × 16) + 창턱.
+ *  위층 = 층마다 창 한 줄(12 × 14) · 아파트는 발코니 난간.
+ */
+function drawWallDetail2(
+  g: Phaser.GameObjects.Graphics, u: BuildingUnit, P: Palette,
+  ax: number, ay: number, dx: number, dy: number, L: number, H: number, floors: number, lit: boolean, ox: number, oy: number,
+): void {
+  const band = (y0: number, y1: number, color: number, alpha = 1): void => {
+    g.fillStyle(color, alpha);
+    g.fillPoints(toPts([[ax, ay + y0], [ax + dx, ay + dy + y0], [ax + dx, ay + dy + y1], [ax, ay + y1]], ox, oy), true);
+  };
+  // 처마 그늘 · 벽 아래 걸레받이
+  band(-H, -H + 4, 0x000000, 0.2);
+  band(-4, 0, 0x000000, 0.16);
+  if (u.kind === 'apartments' && P.band) band(-H + 4, -H + 10, P.band);
+  // 층 사이 띠(위층이 있을 때)
+  for (let f = 1; f < floors; f++) band(-(GROUND_H2 + (f - 1) * UPPER_H2) - 2, -(GROUND_H2 + (f - 1) * UPPER_H2), 0x000000, 0.14);
+
+  const shopFront = (u.kind === 'commercial' || u.kind === 'public' || (u.kind === 'yes' && u.roof !== 'gable')) && L >= 28;
+  if (shopFront) {
+    // 진열 유리 — 바닥 턱 4px 위에서 40px
+    band(-44, -4, P.glass, 0.95);
+    band(-44, -40, 0xffffff, 0.22);                       // 유리 윗빛
+    const bays = Math.max(1, Math.floor(L / 30));
+    g.fillStyle(0x3a4a5a, 0.85);
+    for (let k = 0; k <= bays; k++) {
+      const t = k / bays;
+      g.fillRect(ox + ax + dx * t - 1, oy + ay + dy * t - 44, 2, 40);
+    }
+    band(-50, -44, 0x203040, 0.7);                        // 차양 · 간판 띠
+    band(-52, -50, 0xffffff, 0.12);
+  }
+  // 창
+  const cnt = Math.floor((L - 14) / 26);
+  for (let f = shopFront ? 1 : 0; f < floors; f++) {
+    const top = f === 0 ? -40 : -(GROUND_H2 + (f - 1) * UPPER_H2) - 20;
+    const wh = f === 0 ? 16 : 14;
+    for (let k = 0; k < cnt; k++) {
+      const t = (k + 0.5) / Math.max(1, cnt);
+      const wx = Math.round(ox + ax + dx * t), wy = Math.round(oy + ay + dy * t + top);
+      g.fillStyle(0x2a2f36, 0.9); g.fillRect(wx - 7, wy - 1, 14, wh + 2);          // 창틀
+      g.fillStyle(lit ? P.win : P.winDim, 1); g.fillRect(wx - 6, wy, 12, wh);
+      g.fillStyle(0xffffff, 0.32); g.fillRect(wx - 6, wy, 12, 2);                   // 윗빛
+      g.fillStyle(0x2a2f36, 0.7); g.fillRect(wx - 1, wy, 2, wh);                    // 가운데 살
+      g.fillStyle(0xffffff, 0.2); g.fillRect(wx - 8, wy + wh + 1, 16, 2);           // 창턱
+    }
+    if (u.kind === 'apartments') band(top + wh + 4, top + wh + 6, 0x7b8188, 0.75);  // 발코니 난간
+  }
+}
+
+/** 336차 — 문(K = 2): 문틀 32 × 50 · 문짝 28 × 48. (x, y) = 문 자리(변 위의 점 · 바닥) */
+function drawDoor2(g: Phaser.GameObjects.Graphics, x: number, y: number, kind: 'glass' | 'steel' | 'wood'): void {
+  const w = DOOR_W2, h = DOOR_H2, x0 = x - w / 2, y0 = y - h;
+  g.fillStyle(DOOR_FRAME, 1); g.fillRect(x0, y0, w, h);
+  if (kind === 'glass') {
+    // 양쪽 여닫이 유리문 — 위 채광창 · 가운데 문틀 · 손잡이
+    g.fillStyle(DOOR_GLASS, 1); g.fillRect(x0 + 2, y0 + 2, w - 4, 8);
+    g.fillRect(x0 + 2, y0 + 12, 13, h - 14); g.fillRect(x0 + 17, y0 + 12, 13, h - 14);
+    g.fillStyle(0xffffff, 0.38); g.fillRect(x0 + 2, y0 + 12, 3, h - 14); g.fillRect(x0 + 17, y0 + 12, 3, h - 14);
+    g.fillStyle(0xe8edf2, 1); g.fillRect(x0 + 12, y0 + 28, 2, 8); g.fillRect(x0 + 18, y0 + 28, 2, 8);
+    g.fillStyle(0x000000, 0.22); g.fillRect(x0 + 2, y0 + h - 4, w - 4, 2);
+  } else if (kind === 'steel') {
+    // 셔터 — 가로 주름
+    g.fillStyle(DOOR_STEEL, 1); g.fillRect(x0 + 2, y0 + 2, w - 4, h - 2);
+    g.fillStyle(0x000000, 0.2);
+    for (let yy = y0 + 6; yy < y0 + h - 2; yy += 6) g.fillRect(x0 + 2, yy, w - 4, 2);
+    g.fillStyle(0xffffff, 0.16); g.fillRect(x0 + 2, y0 + 2, w - 4, 2);
+  } else {
+    // 나무문 — 널 두 장 · 위 작은 창 · 손잡이
+    g.fillStyle(DOOR_WOOD, 1); g.fillRect(x0 + 2, y0 + 2, w - 4, h - 2);
+    g.fillStyle(0x000000, 0.2); g.fillRect(x0 + 15, y0 + 2, 2, h - 2); g.fillRect(x0 + 2, y0 + 22, w - 4, 2);
+    g.fillStyle(0xffffff, 0.14); g.fillRect(x0 + 2, y0 + 2, w - 4, 2); g.fillRect(x0 + 2, y0 + 2, 2, h - 2);
+    g.fillStyle(DOOR_GLASS, 0.9); g.fillRect(x0 + 6, y0 + 6, 8, 10); g.fillRect(x0 + 18, y0 + 6, 8, 10);
+    g.fillStyle(0xe2c15a, 1); g.fillRect(x0 + w - 8, y0 + 28, 3, 3);
+  }
+  // 문턱
+  g.fillStyle(0x000000, 0.25); g.fillRect(x0 - 2, y, w + 4, 2);
+}
+
+/**
  * 건물 하나를 그린다 — `ox, oy` = 월드 (0,0)이 Graphics 좌표에서 놓이는 자리(프레임 원점 보정).
  * 순서: 포장 띠 → 그림자 → 남향 벽(처마선 · 창 · 1층 유리 · 문) → 지붕(종류) → 외곽선.
  * 벽은 바깥 법선이 남쪽(+y)인 변에만 선다(탑다운 사선 — 북향 벽은 지붕에 가린다). 수직 압출의 합집합이
@@ -644,7 +743,7 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
 
   // 0) 포장 띠 — 윤곽 바깥 PLINTH px(두꺼운 선으로 바깥쪽 절반만 남긴다)
   if (u.kind !== 'roof') {
-    g.lineStyle(PLINTH * 2, PLINTH_COL, 1); g.strokePoints(fp, true);
+    g.lineStyle(plinth() * 2, PLINTH_COL, 1); g.strokePoints(fp, true);
     g.fillStyle(PLINTH_COL, 1); g.fillPoints(fp, true);
   }
 
@@ -653,7 +752,9 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
   g.fillPoints(toPts(poly.map(([x, y]) => [x + sh, y + sh]), ox, oy), true);
 
   // 2) 남향 벽 — 바깥 법선의 y가 아래(+)인 변
-  const floors = Math.max(1, Math.min(u.levels, Math.floor((H - 3) / FLOOR_PX)));
+  const floors = K === 2
+    ? Math.max(1, Math.min(u.levels, 1 + Math.floor((H - GROUND_H2) / UPPER_H2)))
+    : Math.max(1, Math.min(u.levels, Math.floor((H - 3) / FLOOR_PX)));
   for (let i = 0; i < n; i++) {
     const [ax, ay] = poly[i], [bx, by] = poly[(i + 1) % n];
     const dx = bx - ax, dy = by - ay;
@@ -663,10 +764,10 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
     if (ny <= 0.08) continue;
     if (u.kind === 'roof') {
       // 차양은 벽이 없다 — 남향 변을 따라 기둥만(24px 간격)
-      const cnt = Math.max(1, Math.floor(L / 24));
+      const cnt = Math.max(1, Math.floor(L / (24 * K)));
       for (let k = 0; k <= cnt; k++) {
         const t = k / cnt;
-        g.fillStyle(P.wallShade, 1); g.fillRect(ox + ax + dx * t - 1, oy + ay + dy * t - H, 2, H);
+        g.fillStyle(P.wallShade, 1); g.fillRect(ox + ax + dx * t - K, oy + ay + dy * t - H, 2 * K, H);
       }
       continue;
     }
@@ -675,6 +776,7 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
     const lit = nx < -0.3;
     g.fillStyle(lit ? P.wallLit : P.wallShade, 1);
     g.fillPoints(toPts(quad, ox, oy), true);
+    if (K === 2) { drawWallDetail2(g, u, P, ax, ay, dx, dy, L, H, floors, lit, ox, oy); continue; }
     // 처마 그늘 — 벽 맨 위 2px
     g.fillStyle(0x000000, 0.18);
     g.fillPoints(toPts([[ax, ay - H], [bx, by - H], [bx, by - H + 2], [ax, ay - H + 2]], ox, oy), true);
@@ -722,6 +824,7 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
   if (u.kind !== 'roof') {
     const glassDoor = u.kind === 'commercial' || u.kind === 'public' || (u.kind === 'yes' && u.roof !== 'gable');
     for (const [mx, my] of doorPointsOf(u)) {
+      if (K === 2) { drawDoor2(g, ox + Math.round(mx), oy + Math.round(my), glassDoor ? 'glass' : u.kind === 'industrial' ? 'steel' : 'wood'); continue; }
       g.fillStyle(DOOR_FRAME, 1); g.fillRect(ox + mx - 3, oy + my - 8, 6, 8);
       g.fillStyle(glassDoor ? DOOR_GLASS : u.kind === 'industrial' ? DOOR_STEEL : DOOR_WOOD, 1); g.fillRect(ox + mx - 2, oy + my - 7, 4, 7);
     }
@@ -737,31 +840,31 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
     const litHalf = clipHalfPlane(roofPoly, -a, -b, -c);
     if (litHalf.length >= 3) { g.fillStyle(P.roofA, 1); g.fillPoints(toPts(litHalf, ox, oy), true); }
     // 기와 결 — 용마루와 평행한 옅은 줄
-    g.lineStyle(1, 0x000000, 0.1);
-    ruleLines(g, roofPoly, ax, 5, ox, oy, 5);
+    g.lineStyle(K, 0x000000, 0.1);
+    ruleLines(g, roofPoly, ax, 5 * K, ox, oy, 5 * K);
     const seg = lineInside(roofPoly, ax.cx, ax.cy, ax.ux, ax.uy);
     if (seg) {
-      g.lineStyle(3, P.ridge, 1);
+      g.lineStyle(3 * K, P.ridge, 1);
       g.lineBetween(ox + ax.cx + ax.ux * seg[0], oy + ax.cy + ax.uy * seg[0], ox + ax.cx + ax.ux * seg[1], oy + ax.cy + ax.uy * seg[1]);
     }
   } else if (u.roof === 'concrete') {
     g.fillStyle(P.roofA, 1); g.fillPoints(rp, true);
     const ax = longAxis(roofPoly);
     // 엘리베이터 탑 · 물탱크 — 안쪽에만
-    const ex = ax.cx - ax.ux * Math.min(ax.len * 0.22, 24), ey = ax.cy - ax.uy * Math.min(ax.len * 0.22, 24);
+    const ex = ax.cx - ax.ux * Math.min(ax.len * 0.22, 24 * K), ey = ax.cy - ax.uy * Math.min(ax.len * 0.22, 24 * K);
     if (pointInPoly(ex, ey, roofPoly)) {
-      g.fillStyle(0x000000, 0.18); g.fillRect(ox + ex - 4, oy + ey - 4, 13, 12);
-      g.fillStyle(P.roofB, 1); g.fillRect(ox + ex - 6, oy + ey - 8, 12, 12);
-      g.fillStyle(P.ridge, 1); g.fillRect(ox + ex - 6, oy + ey - 8, 12, 3);
+      g.fillStyle(0x000000, 0.18); g.fillRect(ox + ex - 4 * K, oy + ey - 4 * K, 13 * K, 12 * K);
+      g.fillStyle(P.roofB, 1); g.fillRect(ox + ex - 6 * K, oy + ey - 8 * K, 12 * K, 12 * K);
+      g.fillStyle(P.ridge, 1); g.fillRect(ox + ex - 6 * K, oy + ey - 8 * K, 12 * K, 3 * K);
     }
-    const tx = ax.cx + ax.ux * Math.min(ax.len * 0.25, 28), ty = ax.cy + ax.uy * Math.min(ax.len * 0.25, 28);
+    const tx = ax.cx + ax.ux * Math.min(ax.len * 0.25, 28 * K), ty = ax.cy + ax.uy * Math.min(ax.len * 0.25, 28 * K);
     if (pointInPoly(tx, ty, roofPoly)) {
-      g.fillStyle(0x000000, 0.15); g.fillCircle(ox + tx + 2, oy + ty + 2, 4);
-      g.fillStyle(0xdfe3e8, 1); g.fillCircle(ox + tx, oy + ty, 4);
-      g.lineStyle(1, 0x8a9199, 1); g.strokeCircle(ox + tx, oy + ty, 4);
+      g.fillStyle(0x000000, 0.15); g.fillCircle(ox + tx + 2 * K, oy + ty + 2 * K, 4 * K);
+      g.fillStyle(0xdfe3e8, 1); g.fillCircle(ox + tx, oy + ty, 4 * K);
+      g.lineStyle(K, 0x8a9199, 1); g.strokeCircle(ox + tx, oy + ty, 4 * K);
     }
     // 난간(파라펫) 안쪽 선
-    g.lineStyle(2, P.roofB, 1); g.strokePoints(rp, true);
+    g.lineStyle(2 * K, P.roofB, 1); g.strokePoints(rp, true);
   } else if (u.roof === 'flat') {
     g.fillStyle(P.roofA, 1); g.fillPoints(rp, true);
     // 실외기 · 환기구 — 결정적 몇 개(안쪽만)
@@ -769,39 +872,39 @@ export function drawBuildingUnit(g: Phaser.GameObjects.Graphics, u: BuildingUnit
     const cnt = Math.min(5, Math.max(1, Math.floor(u.tiles / 10)));
     for (let k = 0; k < cnt; k++) {
       const t = (k + 1) / (cnt + 1) - 0.5;
-      const sx = ax.cx + ax.ux * ax.len * 0.7 * t + (hash2(1, k, u.tiles) - 0.5) * 6;
+      const sx = ax.cx + ax.ux * ax.len * 0.7 * t + (hash2(1, k, u.tiles) - 0.5) * 6 * K;
       const sy = ax.cy + ax.uy * ax.len * 0.7 * t + (hash2(2, k, u.tiles) - 0.5) * ax.wid * 0.5;
       if (!pointInPoly(sx, sy, roofPoly)) continue;
-      g.fillStyle(0x000000, 0.16); g.fillRect(ox + sx - 2, oy + sy - 1, 8, 6);
-      g.fillStyle(0x9ea5ad, 1); g.fillRect(ox + sx - 4, oy + sy - 3, 8, 6);
-      g.fillStyle(0xc8ced5, 1); g.fillRect(ox + sx - 4, oy + sy - 3, 8, 2);
+      g.fillStyle(0x000000, 0.16); g.fillRect(ox + sx - 2 * K, oy + sy - K, 8 * K, 6 * K);
+      g.fillStyle(0x9ea5ad, 1); g.fillRect(ox + sx - 4 * K, oy + sy - 3 * K, 8 * K, 6 * K);
+      g.fillStyle(0xc8ced5, 1); g.fillRect(ox + sx - 4 * K, oy + sy - 3 * K, 8 * K, 2 * K);
     }
     if (u.kind === 'public') {
       // 채광창 띠
       const seg = lineInside(roofPoly, ax.cx, ax.cy, ax.ux, ax.uy);
-      if (seg) { g.lineStyle(4, 0x9ccbe6, 0.9); g.lineBetween(ox + ax.cx + ax.ux * seg[0] * 0.8, oy + ax.cy + ax.uy * seg[0] * 0.8, ox + ax.cx + ax.ux * seg[1] * 0.8, oy + ax.cy + ax.uy * seg[1] * 0.8); }
+      if (seg) { g.lineStyle(4 * K, 0x9ccbe6, 0.9); g.lineBetween(ox + ax.cx + ax.ux * seg[0] * 0.8, oy + ax.cy + ax.uy * seg[0] * 0.8, ox + ax.cx + ax.ux * seg[1] * 0.8, oy + ax.cy + ax.uy * seg[1] * 0.8); }
     }
     // 파라펫 — 바깥 어두운 선 + 안쪽 밝은 선
-    g.lineStyle(2, P.roofB, 1); g.strokePoints(rp, true);
-    g.lineStyle(1, P.ridge, 0.6); g.strokePoints(rp, true);
+    g.lineStyle(2 * K, P.roofB, 1); g.strokePoints(rp, true);
+    g.lineStyle(K, P.ridge, 0.6); g.strokePoints(rp, true);
   } else if (u.roof === 'panel') {
     g.fillStyle(P.roofA, 1); g.fillPoints(rp, true);
     const ax = longAxis(roofPoly);
-    g.lineStyle(2, P.roofB, 0.9);
-    ruleLines(g, roofPoly, ax, 8, ox, oy, 5);
-    g.lineStyle(1, P.ridge, 0.5);
-    ruleLines(g, roofPoly, ax, 8, ox, oy, 7);
-    g.lineStyle(2, P.edge, 0.8); g.strokePoints(rp, true);
+    g.lineStyle(2 * K, P.roofB, 0.9);
+    ruleLines(g, roofPoly, ax, 8 * K, ox, oy, 5 * K);
+    g.lineStyle(K, P.ridge, 0.5);
+    ruleLines(g, roofPoly, ax, 8 * K, ox, oy, 7 * K);
+    g.lineStyle(2 * K, P.edge, 0.8); g.strokePoints(rp, true);
   } else {
     // canopy — 차양(아케이드 · 그늘막): 불투명 천 + 줄무늬 + 둘레 기둥
     g.fillStyle(P.roofA, 1); g.fillPoints(rp, true);
     const ax = longAxis(roofPoly);
-    g.lineStyle(2, P.roofB, 0.9);
-    ruleLines(g, roofPoly, ax, 6, ox, oy, 3);
-    g.lineStyle(1, P.edge, 0.9); g.strokePoints(rp, true);
+    g.lineStyle(2 * K, P.roofB, 0.9);
+    ruleLines(g, roofPoly, ax, 6 * K, ox, oy, 3 * K);
+    g.lineStyle(K, P.edge, 0.9); g.strokePoints(rp, true);
   }
   // 4) 처마 · 외곽선
-  g.lineStyle(1, P.edge, 0.9); g.strokePoints(rp, true);
+  g.lineStyle(K, P.edge, 0.9); g.strokePoints(rp, true);
 }
 
 /**

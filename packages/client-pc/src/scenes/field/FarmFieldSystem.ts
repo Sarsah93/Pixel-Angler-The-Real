@@ -27,6 +27,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import {
   FARM_COLS, FARM_CELLS, getCrop, cellStage, cellReady, ripeStageOf, startOf, cultivationOf, cropStartOfItem, wildUnknown,
   CARE_TASK_KO, PROCESS_LAST_KO, WATER_AMOUNT_KO, SICKLE_ID, HARVEST_SCISSORS_ID, FORK_ID, DISEASE_DEFS, EARTHWORM_TUNING, itemBaseId,
@@ -243,10 +244,10 @@ export class FarmFieldSystem {
         const { x: x0, y: y0, s: cs } = this.cellRect(o, i);
         const sc = this.host.scene;
         const soilG = sc.add.graphics();
-        const soil = sc.add.container(x0, y0, [soilG]).setScale(k).setDepth(6.02 + y0 * 0.00001);
+        const soil = sc.add.container(x0, y0, [soilG]).setScale(k).setDepth(6.02 + y0 * (Y_SORT.k * 0.01));
         // 포기 · 지주는 서 있는 물건이다 — 사람과 같은 깊이 규칙(20 + 몸 y × 0.001)으로 앞뒤를 가린다:
         //   밑동이 사람 발보다 아래(화면 아래)면 사람 앞에 선다 → 밟고 선 칸의 작물이 사람에 가려 안 보이던 것을 막는다
-        const yd = 20 + (y0 + cs - FEET_OFFSET) * 0.001;
+        const yd = 20 + (y0 + cs - FEET_OFFSET) * Y_SORT.k;
         const plantG = sc.add.graphics();
         const plant = sc.add.container(x0 + cs / 2, y0 + cs, [plantG]).setScale(k).setDepth(yd);
         const decoG = sc.add.graphics();
@@ -276,7 +277,7 @@ export class FarmFieldSystem {
         if (ind) {
           const img = cs >= 32 ? this.indicatorImage(ind, o.instanceId, i, x0 + cs - 10, y0 + 10) : null;
           const mark = img ?? this.pipImage(ind, x0 + cs - 4, y0 + 3);
-          mark.setDepth(59 + y0 * 0.00001);   // 사람 · 포기보다 위(가리지 않게) · 안내 글자(60)보다 아래
+          mark.setDepth(59 + y0 * (Y_SORT.k * 0.01));   // 사람 · 포기보다 위(가리지 않게) · 안내 글자(60)보다 아래
           this.host.scene.tweens.add({ targets: mark, y: mark.y - (img ? 2 : 1), duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
           v.ind = mark;
         }
@@ -828,7 +829,7 @@ export class FarmFieldSystem {
     const scene = this.host.scene;
     const r = this.cellRect(o, idx);
     const spots: [number, number][] = [[0.28, 0.7], [0.72, 0.6], [0.5, 0.86]];
-    const depth = 20 + (r.y + r.s - FEET_OFFSET) * 0.001 + 0.0002;   // 그 칸 포기보다 조금 앞(잎에 묻히지 않게)
+    const depth = 20 + (r.y + r.s - FEET_OFFSET) * Y_SORT.k + 0.0002;   // 그 칸 포기보다 조금 앞(잎에 묻히지 않게)
     const out: WormSprite[] = [];
     for (let k = 0; k < n; k++) {
       const [fx, fy] = spots[k];

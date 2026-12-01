@@ -16,6 +16,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import {
   type RegionOverpass, type RegionRoad, type OverpassProjection,
   overpassLength, projectOnOverpass, overpassHeightAt, onOverpassBand, inOverpassEndZone,
@@ -32,7 +33,7 @@ const SHADOW_DX = 0.4;
  * 상판은 자기 가장 남쪽 끝(+2타일)의 지면 깊이 바로 위에 둔다 — 밑에 있는 것은 전부 가리고,
  * 그보다 남쪽 물체는 y 정렬대로 앞에 선다.
  */
-function groundDepthAt(ypx: number): number { return 20 + ypx * 0.001; }
+function groundDepthAt(ypx: number): number { return 20 + ypx * Y_SORT.k; }
 /** 난간 안쪽 여유 (타일) — 캐릭터 몸 반폭 */
 const RAIL_PAD = 0.4;
 /** 밑에 섰을 때 상판 알파 */
@@ -71,7 +72,7 @@ export class OverpassSystem {
   get onDeck(): boolean { return this.deckId !== null; }
 
   /** 상판 위 캐릭터 깊이 — 상판보다 위, 같은 상판 위에서는 y 정렬 */
-  riderDepth(ypx: number): number { return this.deckDepth + 0.5 + ypx * 0.00001; }
+  riderDepth(ypx: number): number { return this.deckDepth + 0.5 + ypx * (Y_SORT.k * 0.01); }
 
   // ── 판정 ───────────────────────────────────────────────────────────────
 

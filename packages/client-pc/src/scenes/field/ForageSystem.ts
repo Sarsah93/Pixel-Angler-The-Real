@@ -15,6 +15,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import {
   type FishFarm, type ForageCandidate, type ForageSpot, type ForageSpotKind, type ForageTool, type RegionTerrain,
   type ShoreCreature,
@@ -590,7 +591,7 @@ export class ForageSystem {
         //   서 있는 물건이라 사람과 같은 깊이 규칙(20 + 몸 y × 0.001 · 몸 y = 발 − 9 — 텃밭 포기와 같다)으로 앞뒤를 가린다:
         //   밑동이 사람 발보다 아래면 사람 앞에, 위면 사람 뒤에 선다(땅 층 6.5에 두면 사람이 늘 덮어 심어진 느낌이 죽는다)
         const baseY = s.ty * tr + tr - 1;
-        img.setY(baseY).setScale(1).setFlipX(((s.tx * 31 + s.ty * 17) & 1) === 1).setDepth(20 + (baseY - 9) * 0.001);
+        img.setY(baseY).setScale(1).setFlipX(((s.tx * 31 + s.ty * 17) & 1) === 1).setDepth(20 + (baseY - 9) * Y_SORT.k);
       } else {
         // 248차 — 그림으로 구운 점 그림(24px · `forage-dot/`)은 1배, 절차 도트(16px 폴백)는 1.5배
         img.setScale(Math.max(img.width, img.height) > 16 ? 1 : 1.5);

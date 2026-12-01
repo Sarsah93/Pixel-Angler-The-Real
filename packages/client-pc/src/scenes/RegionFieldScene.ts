@@ -18,6 +18,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT, setYSortTile } from './field/YSort.js';
 import {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
@@ -256,6 +257,14 @@ const NUISANCE_SLOT_MS = 6 * 3_600_000;
  * 타일의 정수 2배 = 픽셀 보존. 사용자 결정 2026-08-28). init()에서 모드에 따라 확정한다.
  */
 let TR = 20;
+/**
+ * 336차(브랜치 `claude/map-scale-336`) — 심리스 타일 크기. 32 → 64: 지도가 캐릭터에 견줘 2배가 된다(집 · 문 · 길).
+ * 캐릭터 쪽 값(몸 · 속도 · 닿는 거리 px)은 그대로다. dev에서는 주소에 `?tr=32`를 붙여 옛 크기와 견준다.
+ */
+const SEAMLESS_TR: number = (() => {
+  try { const q = Number(new URLSearchParams(globalThis.location?.search ?? '').get('tr')); if (q === 32 || q === 64) return q; } catch { /* 주소 없음 */ }
+  return 64;
+})();
 const EDGE_MARGIN = 0;      // 최외곽 타일에 닿아야 전환 (과거 2 → 인식 범위가 너무 넓었음)
 const SPAWN_INSET = 4;      // 전환 후 스폰 시 엣지에서 안쪽으로 들여쓸 타일 수
 
@@ -665,7 +674,8 @@ export class RegionFieldScene extends Phaser.Scene {
     //   ② 구역별 스폰(`RegionAreaNode.spawnLatLon`)을 잡는다(스펙 §12-2 스폰 다중화).
     this.areaMapId = dataIn.mapId;
     this.seamlessDef = dataIn.legacy ? undefined : seamlessRegionOf(this.region, dataIn.mapId);   // 265차 — legacy = 구 맵 강제(캡처 전용)
-    TR = this.seamlessDef ? 32 : 20;
+    TR = this.seamlessDef ? SEAMLESS_TR : 20;
+    setYSortTile(TR);   // 336 — y-정렬 깊이 계수는 타일 크기에 반비례(밤 · 날씨 막 40 ~ 46을 넘지 않게)
     this.mapId = this.seamlessDef
       ? `${this.seamlessDef.dataRegion}_seamless`
       : (dataIn.mapId ?? this.graph!.entryMapId);
@@ -1870,7 +1880,7 @@ export class RegionFieldScene extends Phaser.Scene {
   // OSM 심리스 POI — 문(door) 규칙 · 청크 상주 마커 · 거래 연결 (OSM_TILEMAP_SPEC §4)
   // ═══════════════════════════════════════════════════
   /** SeamlessChunks 청크 한 변 타일 수와 동일해야 상주 훅과 키가 일치한다 (TR 32 → 32타일 = 1024px RT) */
-  private static readonly SEAMLESS_CHUNK_TILES = 32;
+  private static readonly SEAMLESS_CHUNK_TILES = Math.round(1024 / SEAMLESS_TR);
 
   /** POI 타입 폴백 라벨 (name 없는 공공 POI 표기) */
   private static readonly POI_LABEL: Partial<Record<RegionPoi['type'], string>> = {
@@ -2419,7 +2429,7 @@ export class RegionFieldScene extends Phaser.Scene {
         // 좌판 상인은 손님(앞)을 본다
         const face = role === 'vendor' ? 'down' : nx > door.x ? 'left' : 'right';
         const img = this.add.image(nx, ny + pad, sheet, charFrameName(face, 0))
-          .setOrigin(0.5, 1).setDepth(20 + depthY * 0.001 + 0.0006);
+          .setOrigin(0.5, 1).setDepth(20 + depthY * Y_SORT.k + 0.0006);
         objs.push(img);
         const body = this.add.rectangle(nx, ny - 6, Math.max(12, img.displayWidth * 0.7), 12, 0, 0).setVisible(false);
         this.poiWalls?.add(body);
@@ -2545,7 +2555,7 @@ export class RegionFieldScene extends Phaser.Scene {
       g.generateTexture(base, 24, 32);
       g.destroy();
     }
-    const depth = 20 + (depthY ?? sy) * 0.001 + 0.0004;   // 266차 — 벽 간판은 건물 바닥선 + 1(건물 그림 앞)
+    const depth = 20 + (depthY ?? sy) * Y_SORT.k + 0.0004;   // 266차 — 벽 간판은 건물 바닥선 + 1(건물 그림 앞)
     const board = this.add.image(sx, sy, base).setOrigin(0.5, 30 / 32).setDepth(depth);
     board.setData('sign', meta ?? null);   // 266차 — 전 지역 간판 자리 감사(dev 하네스)가 읽는다
     const out: Phaser.GameObjects.GameObject[] = [board];
@@ -4932,11 +4942,11 @@ export class RegionFieldScene extends Phaser.Scene {
           if ((c + r) % 6 !== 0) continue;   // 6타일 간격
         }
         const x = c * TR + TR / 2, y = r * TR + TR / 2;
-        this.add.image(x, y + 6, 'lamp_post').setOrigin(0.5, 1).setDepth(14 + y * 0.001);
+        this.add.image(x, y + 6, 'lamp_post').setOrigin(0.5, 1).setDepth(14 + y * Y_SORT.k);
         if (lit) {
           // 전구는 가로등 기둥(14+y·0.001)에 붙는 요소 — 플레이어 아래 (가림 방지)
           const bulb = this.add.circle(x, y - 15, 4.5, 0xfff2b0, 0.9)
-            .setDepth(16 + y * 0.001).setBlendMode(Phaser.BlendModes.ADD);
+            .setDepth(16 + y * Y_SORT.k).setBlendMode(Phaser.BlendModes.ADD);
           this.add.ellipse(x, y + 4, 54, 26, 0xffd980, 0.13)
             .setDepth(42).setBlendMode(Phaser.BlendModes.ADD);
           // 은은한 명멸
@@ -4975,9 +4985,9 @@ export class RegionFieldScene extends Phaser.Scene {
     // 261차 — 레거시 맵의 창문 불빛 · 네온사인(구 `bld_` 도트 건물의 창 위치에 맞춘 것)은 뺐다 — 건물은 전부 벡터 건물이라 창이 그 그림에 있다.
     for (const b of this.buildings) {
       this.add.circle(b.x, b.y + 6, 26, 0xffd980, strong ? 0.12 : 0.06)
-        .setDepth(20 + b.y * 0.001 + 0.003).setBlendMode(Phaser.BlendModes.ADD);
+        .setDepth(20 + b.y * Y_SORT.k + 0.003).setBlendMode(Phaser.BlendModes.ADD);
       this.add.circle(b.x, b.y - 6, 2, 0xfff2b0, strong ? 0.85 : 0.5)
-        .setDepth(20 + b.y * 0.001 + 0.003).setBlendMode(Phaser.BlendModes.ADD);
+        .setDepth(20 + b.y * Y_SORT.k + 0.003).setBlendMode(Phaser.BlendModes.ADD);
     }
   }
 
@@ -5546,7 +5556,7 @@ export class RegionFieldScene extends Phaser.Scene {
       for (const { u, x, y } of sheet.items) {
         const fname = `b_${u.id}`;
         atlas.texture.add(fname, 0, x, y, u.x1 - u.x0, u.y1 - u.y0);
-        const img = this.add.image(u.x0, u.y0, atlas.texture, fname).setOrigin(0, 0).setDepth(20 + u.bottomY * 0.001);
+        const img = this.add.image(u.x0, u.y0, atlas.texture, fname).setOrigin(0, 0).setDepth(20 + u.bottomY * Y_SORT.k);
         img.setData('bottomY', u.bottomY);
         this.legacyBuildingImgs.push(img);
       }
@@ -5755,7 +5765,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const bottomY = o.ty * TR + fh * TR;
     const img = this.add.image(cx, bottomY, this.objTexKey(o.type, o))
       .setOrigin(0.5, 1)
-      .setDepth(o.type === 'pier' || o.type === 'farmPlot' || o.type === 'tidalRock' ? 6 : 14 + bottomY * 0.001);
+      .setDepth(o.type === 'pier' || o.type === 'farmPlot' || o.type === 'tidalRock' ? 6 : 14 + bottomY * Y_SORT.k);
     const objs: Phaser.GameObjects.GameObject[] = [img];
     if (o.type === 'busStop') {
       const lbl = this.add.text(cx, bottomY + 2, '출조 버스', worldLabelStyle(10)).setOrigin(0.5, 0).setDepth(15);
@@ -6093,7 +6103,7 @@ export class RegionFieldScene extends Phaser.Scene {
       if (def.dataRegion && def.dataRegion !== this.seamlessDef?.dataRegion) continue;   // 263차
       const { col, row } = this.nearestWalkable(def.tx, def.ty);
       const x = col * TR + TR / 2, y = row * TR + TR;
-      const mark = this.add.graphics().setDepth(20 + y * 0.001 + 0.001);
+      const mark = this.add.graphics().setDepth(20 + y * Y_SORT.k + 0.001);
       mark.fillStyle(0xb89b55, 0.92).fillCircle(x, y - 28, 5);
       mark.lineStyle(1, 0xf5e3a3, 0.8).strokeCircle(x, y - 28, 9);
       // 167차 — 사람이 서 있는 트리거: 금색 점 대신 얼굴이 있는 인물 + 이름표
@@ -6101,12 +6111,12 @@ export class RegionFieldScene extends Phaser.Scene {
       if (def.actor) {
         const cfg = characterOf(`trigger:${def.id}`, { role: def.actor.role, sex: def.actor.sex, age: def.actor.age });
         const spr = new CharacterSprite(this, x, y, cfg, CHAR_SCALE);
-        spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * 0.001 + 0.0006);
+        spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * Y_SORT.k + 0.0006);
         spr.setDir(def.actor.facing ?? 'down');
         actor = { spr, walking: false };
       }
       const label = this.add.text(x, actor ? y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP : y - 43,
-        def.actor ? def.actor.nameKo : def.labelKo, worldLabelStyle(10)).setOrigin(0.5, 1)   // 257차 — R14에서 빠졌던 이름표.setDepth(20 + y * 0.001 + 0.002);
+        def.actor ? def.actor.nameKo : def.labelKo, worldLabelStyle(10)).setOrigin(0.5, 1)   // 257차 — R14에서 빠졌던 이름표.setDepth(20 + y * Y_SORT.k + 0.002);
       this.storyTriggers.push({ def, x, y, mark, label, actor });
       mark.setVisible(false); label.setVisible(false); actor?.spr.image.setVisible(false);
     }
@@ -6114,10 +6124,10 @@ export class RegionFieldScene extends Phaser.Scene {
     if (ice) {
       const { col, row } = this.nearestWalkable(ice.tx, ice.ty);
       const x = col * TR + TR / 2, y = row * TR + TR / 2;
-      const ring = this.add.graphics().setDepth(19 + y * 0.001);
+      const ring = this.add.graphics().setDepth(19 + y * Y_SORT.k);
       ring.lineStyle(2, 0x79d7e8, 0.9).strokeRect(x - 22, y - 16, 44, 32);
       ring.lineStyle(1, 0x79d7e8, 0.35).strokeRect(x - 28, y - 22, 56, 44);
-      const label = this.add.text(x, y - 28, '얼음 하역 위치', worldLabelStyle(10)).setOrigin(0.5, 1)   // 257차 — R14에서 빠졌던 꼬리표.setDepth(19 + y * 0.001 + 0.001);
+      const label = this.add.text(x, y - 28, '얼음 하역 위치', worldLabelStyle(10)).setOrigin(0.5, 1)   // 257차 — R14에서 빠졌던 꼬리표.setDepth(19 + y * Y_SORT.k + 0.001);
       this.iceDropMarker = this.add.container(0, 0, [ring, label]);
       this.iceDropMarker.setVisible(false);
     }
@@ -6457,11 +6467,11 @@ export class RegionFieldScene extends Phaser.Scene {
     const cfg = extra.npcId ? characterOf(extra.npcId)
       : characterOf(`extra:${extra.key}:${extra.nameKo}`, { role: extra.role, sex: extra.sex, age: extra.age });
     const spr = new CharacterSprite(this, x, y, cfg, CHAR_SCALE);
-    spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * 0.001 + 0.0006).setAlpha(extra.alpha ?? 1);
+    spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * Y_SORT.k + 0.0006).setAlpha(extra.alpha ?? 1);
     spr.setDir(extra.facing ?? 'down');
     const label = this.add.text(x, y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP, extra.nameKo, {
       ...worldLabelStyle(10),
-    }).setOrigin(0.5, 1).setDepth(20 + y * 0.001 + 0.0007).setAlpha(extra.alpha ?? 1);
+    }).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k + 0.0007).setAlpha(extra.alpha ?? 1);
     const rec = { key: extra.key, spr, label, walking: false };
     this.sceneExtras.push(rec);
     return {
@@ -6609,7 +6619,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const npc = getStoryNpc(def.npcId);
     const label = this.add.text(x, y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP, npc?.nameKo ?? def.npcId, {
       ...worldLabelStyle(10),
-    }).setOrigin(0.5, 1).setDepth(20 + y * 0.001 + 0.0007);
+    }).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k + 0.0007);
     if (import.meta.env.DEV && def.behavior === 'fishing' && !ai.fishingSpotFound) {
       console.warn(`[FieldNpc] ${def.npcId}: 앵커 5x5 안에 물가가 없어 낚시 대신 배회한다 (${col},${row})`);
     }
@@ -6736,7 +6746,7 @@ export class RegionFieldScene extends Phaser.Scene {
     n.door = { x, y, c: col, r: row };
     const top = row * TR;   // 건물 아랫변 = 문 앞 칸의 윗변
     // 건물 그림(바닥선 기준 20 + y·0.001)보다 위 — 문은 문 앞 칸의 발 좌표로 정렬한다(그 칸 앞 사람은 문을 가린다)
-    const g = this.add.graphics().setDepth(20 + y * 0.001 + 0.0002);
+    const g = this.add.graphics().setDepth(20 + y * Y_SORT.k + 0.0002);
     const w = 16, h = 24;
     g.fillStyle(0x3b2617, 1); g.fillRect(x - w / 2 - 2, top - h - 2, w + 4, h + 2);          // 문틀
     g.fillStyle(0x7a4f2c, 1); g.fillRect(x - w / 2, top - h, w, h);                           // 문짝
@@ -6744,7 +6754,7 @@ export class RegionFieldScene extends Phaser.Scene {
     g.fillStyle(0xd9b45a, 1); g.fillRect(x + w / 2 - 5, top - h / 2, 2, 3);                   // 손잡이
     g.fillStyle(0x5d5d5d, 1); g.fillRect(x - w / 2 - 3, top, w + 6, 3);                       // 문턱
     n.doorG = g;
-    n.doorLight = this.add.rectangle(x, top - h - 6, w - 2, 5, 0xffd884, 1).setDepth(20 + y * 0.001 + 0.0003).setVisible(false);
+    n.doorLight = this.add.rectangle(x, top - h - 6, w - 2, 5, 0xffd884, 1).setDepth(20 + y * Y_SORT.k + 0.0003).setVisible(false);
   }
 
   /** 지금 시각에 맞춰 집 ↔ 일터를 옮긴다. `instant` = 페이드 없이(씬 시작) */
@@ -6788,7 +6798,7 @@ export class RegionFieldScene extends Phaser.Scene {
     n.doorLight?.setVisible(false);
     n.ai?.relocate();
     n.x = n.ai?.x ?? n.x; n.y = n.ai?.y ?? n.y;
-    n.label.setVisible(true).setPosition(n.x, n.y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP).setDepth(20 + n.y * 0.001 + 0.0007);
+    n.label.setVisible(true).setPosition(n.x, n.y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP).setDepth(20 + n.y * Y_SORT.k + 0.0007);
     n.actor.setVisible(true);
     this.refreshQuestMarkers(true);
     if (instant) { n.actor.setAlpha(1); return; }
@@ -6864,7 +6874,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const px = this.playerBody.x, py = this.playerBody.y;
     if (this.cinematicActive) {
       // 167차 — 컷씬 배우들의 걷기 프레임(임시 배우·트리거 인물·플레이어)
-      for (const e of this.sceneExtras) { e.spr.update(delta, e.walking); e.spr.image.setDepth(20 + (e.spr.image.y - e.spr.footPad) * 0.001 + 0.0006); }
+      for (const e of this.sceneExtras) { e.spr.update(delta, e.walking); e.spr.image.setDepth(20 + (e.spr.image.y - e.spr.footPad) * Y_SORT.k + 0.0006); }
       for (const t of this.storyTriggers) if (t.actor) t.actor.spr.update(delta, t.actor.walking);
       this.charSprite?.update(delta, this.playerCineWalking);
     }
@@ -6882,7 +6892,7 @@ export class RegionFieldScene extends Phaser.Scene {
       if (this.cinematicActive) continue;   // 컷씬이 이미지·이름표를 직접 옮긴다
       if (n.x === n.ai.x && n.y === n.ai.y) continue;
       n.x = n.ai.x; n.y = n.ai.y;
-      n.label.setPosition(n.x, n.y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP).setDepth(20 + n.y * 0.001 + 0.0007);
+      n.label.setPosition(n.x, n.y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP).setDepth(20 + n.y * Y_SORT.k + 0.0007);
       this.placeNpcMark(n);
     }
   }
@@ -6956,7 +6966,7 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private placeNpcMark(n: (typeof this.storyNpcs)[number]): void {
     if (!n.mark) return;
-    const depth = 20 + n.y * 0.001 + 0.0008;
+    const depth = 20 + n.y * Y_SORT.k + 0.0008;
     if (n.atHome) { n.mark.setPosition(n.x + (n.markDx ?? 14), n.y - TR - 18).setDepth(depth); return; }
     const lb = n.label;
     const side = (n.markDx ?? 14) < 0 ? -1 : 1;
@@ -7036,7 +7046,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!this.mailMark || !this.mailMark.active) {
       const made = addPixelIcon(this, 'mk_pickup', wx, wy - 46, 16);
       if (made) {
-        made.setDepth(20 + wy * 0.001 + 0.0009);
+        made.setDepth(20 + wy * Y_SORT.k + 0.0009);
         this.tweens.add({ targets: made, y: wy - 51, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.mailMark = made;
       }
@@ -7071,7 +7081,7 @@ export class RegionFieldScene extends Phaser.Scene {
         const made = addPixelIcon(this, 'mk_pickup', b.x, b.y - 44, 16);
         if (!made) continue;
         img = made;
-        img.setDepth(20 + b.y * 0.001 + 0.0009);
+        img.setDepth(20 + b.y * Y_SORT.k + 0.0009);
         // 둥실 — 눈에 띄게(필드 위 느낌표는 멈춰 있으면 간판에 묻힌다)
         this.tweens.add({ targets: img, y: b.y - 49, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
         this.millMarks.set(b.branch.key, img);
@@ -7144,7 +7154,7 @@ export class RegionFieldScene extends Phaser.Scene {
     for (const peer of peers) {
       alive.add(peer.playerId);
       const feetY = peer.y + this.PLAYER_FOOT_OFFSET;
-      const depth = 20 + peer.y * 0.001;
+      const depth = 20 + peer.y * Y_SORT.k;
       const tagY = feetY + this.charTopFromFeet - RegionFieldScene.LABEL_GAP;
       const onField = isFieldActive(peer.activity);
       if (onField) this.peerFeet.push({ x: peer.x, y: peer.y, id: peer.playerId });
@@ -8292,13 +8302,13 @@ export class RegionFieldScene extends Phaser.Scene {
 
   private renderGroundItem(g: GroundItem): void {
     const cx = g.tx * TR + TR / 2, cy = g.ty * TR + TR / 2;
-    const shadow = this.add.ellipse(cx, cy + 7, 18, 7, 0x000000, 0.34).setDepth(13 + cy * 0.001);
+    const shadow = this.add.ellipse(cx, cy + 7, 18, 7, 0x000000, 0.34).setDepth(13 + cy * Y_SORT.k);
     const icon = createItemIcon(this, cx, cy, g.tpl, 22);
-    icon.setDepth(14 + cy * 0.001);
+    icon.setDepth(14 + cy * Y_SORT.k);
     const objs: Phaser.GameObjects.GameObject[] = [shadow, icon];
     // 내가 놓아둔 물건은 금색 점으로 표시한다(잊고 지나치지 않게)
     if (g.placed) {
-      const dot = this.add.graphics().setDepth(14 + cy * 0.001 + 0.0002);
+      const dot = this.add.graphics().setDepth(14 + cy * Y_SORT.k + 0.0002);
       dot.fillStyle(0xffd257, 0.95); dot.fillCircle(cx + 9, cy - 9, 2.5);
       objs.push(dot);
     }
@@ -8949,7 +8959,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 184차 — 고가 상판 위에서는 상판(30)보다 위에 그린다
     const depth = this.overpass?.onDeck
       ? this.overpass.riderDepth(this.playerBody.y)
-      : 20 + this.playerBody.y * 0.001;
+      : 20 + this.playerBody.y * Y_SORT.k;
 
     // 자전거 합성 — 측면은 캐릭터 뒤(프레임이 다리에 가림), 정면/후면은 캐릭터 앞
     // (물리적으로 정면 핸들바·바퀴/후면 뒷바퀴는 카메라 기준 캐릭터보다 앞에 있다)

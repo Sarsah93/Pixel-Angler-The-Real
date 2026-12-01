@@ -20,6 +20,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './YSort.js';
 import {
   TUNING, stepParkedRod, rodSelfHookChance, rodSpecFor, tideFlowStateAt, tideFlow01, tideRegionFlowK, calculateTideInfo,
   type ParkedRodLaunch, type ParkedRigSnapshot, type ParkedRodEvent, type RodItemSpec,
@@ -218,7 +219,7 @@ export class RodHolderSystem {
 
   private buildView(x: number, y: number, peer: boolean): HolderView {
     const s = this.host.scene;
-    const c = s.add.container(x, y).setDepth(20 + (y + 6) * 0.001);
+    const c = s.add.container(x, y).setDepth(20 + (y + 6) * Y_SORT.k);
     const legs = s.add.graphics();
     // 삼발이 — 다리 셋(금속) + 받침
     legs.lineStyle(2, peer ? 0x7f8b94 : 0x9aa8b4, 1);

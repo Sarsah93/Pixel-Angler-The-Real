@@ -17,6 +17,8 @@
  */
 
 import Phaser from 'phaser';
+import { propArtTexture } from './field/PropArt.js';
+import { Y_SORT } from './field/YSort.js';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
@@ -55,10 +57,30 @@ export interface PropTransform {
 }
 
 /** 프롭 풋프린트 (타일) — 텍스처 표시 크기 기준. 편집기 격자 표시·겹침 방지·충돌 바디가 공유 */
+/**
+ * 336차(브랜치) — 지도 배율. 타일 64px이면 2 · 그 밖(32 · 레거시 20)은 1.
+ * 32px 타일에 맞춰 그린 그림(소품 · 차 · 해안 타일)을 그 배율로 키워 놓는다 — 다시 그릴 때까지의 임시 값이다.
+ */
+export function mapArtScale(tr: number): number { return tr >= 48 ? Math.round(tr / 32) : 1; }
+
+/**
+ * 336차 — 소품이 실제로 쓰는 그림과 배율. 지도가 2배(타일 64px)면 코드로 찍은 그림(`field/PropArt.ts` — 가로수 · 가로등 · 벤치)을
+ * 1배로, 그 그림법이 없는 소품은 옛 그림을 2배로 쓴다. 32px 지도는 옛 그림 그대로다.
+ */
+export function propLook(scene: Phaser.Scene, def: PropDef, tr: number): { tex: string; scale: number } {
+  const mk = mapArtScale(tr);
+  if (mk > 1) {
+    const art = propArtTexture(scene, def.id);
+    if (art) return { tex: art, scale: 1 };
+  }
+  return { tex: def.tex, scale: (def.scale ?? 1) * mk };
+}
+
 export function propFootprint(scene: Phaser.Scene, def: PropDef, tr: number): { w: number; h: number; bodyH: number } {
   if (!scene.textures.exists(def.tex)) return { w: 1, h: 1, bodyH: tr * 0.6 };
-  const src = scene.textures.get(def.tex).getSourceImage() as { width: number; height: number };
-  const s = def.scale ?? 1;
+  const look = propLook(scene, def, tr);
+  const src = scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
+  const s = look.scale;
   const dw = src.width * s, dh = src.height * s;
   const w = Math.max(1, Math.round(dw / tr));
   if (def.anchor === 'center') {
@@ -1404,7 +1426,7 @@ export class SeamlessChunks {
    */
   private ensureSurfaceTextures(): void {
     const tr = this.cfg.tr;
-    if (tr !== 32) return;
+    if (tr !== 32 && tr !== 64) return;   // 336 — 64px 타일도 같은 절차 그림(입자는 그대로 2px — 타일에 견줘 더 곱다)
     const tm = this.scene.textures;
     const N = SeamlessChunks.SURF_N;
     const size = N * tr;
@@ -2101,10 +2123,11 @@ export class SeamlessChunks {
     const center = def.anchor === 'center' || rot !== 0;
     const x = tx * tr + tr / 2;
     const y = center ? ty * tr + tr / 2 : ty * tr + tr;
-    const img = this.scene.add.image(x, y, def.tex)
+    const look = propLook(this.scene, def, tr);
+    const img = this.scene.add.image(x, y, look.tex)
       .setOrigin(0.5, center ? 0.5 : 1)
-      .setScale(def.scale ?? 1)
-      .setDepth(def.anchor === 'center' ? 5 : 20 + (ty * tr + tr) * 0.001);
+      .setScale(look.scale)
+      .setDepth(def.anchor === 'center' ? 5 : 20 + (ty * tr + tr) * Y_SORT.k);
     if (rot) img.setAngle(rot * 90);
     if (tf?.fx) img.setFlipX(true);
     if (tf?.fy) img.setFlipY(true);
@@ -2123,7 +2146,8 @@ export class SeamlessChunks {
       // 183차 — 자유 배치라도 나무·가로등·벤치·표지는 **몸통(줄기) 크기의 작은 바디**를 둔다.
       //   사용자: "오브젝트 통과하는 것 방지". 173차가 전부 free로 둔 이유(1타일 보도가 통째로 막힘)는
       //   10×8px(플레이어 바디 14px)라 보도 한 칸은 막혀도 옆 차도·맨땅으로 돌아간다.
-      const body = this.scene.add.rectangle(x, y - 4, 10, 8, 0x000000, 0);
+      const mk = mapArtScale(tr);
+      const body = this.scene.add.rectangle(x, y - 4 * mk, 10 * mk, 8 * mk, 0x000000, 0);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);
       slot.bodies.push(body);
@@ -4110,7 +4134,7 @@ export class SeamlessChunks {
         const w = u.x1 - u.x0, h = u.y1 - u.y0;
         const fname = `b_${u.id}`;
         atlas.texture.add(fname, 0, x, y, w, h);
-        const depth = 20 + u.bottomY * 0.001;
+        const depth = 20 + u.bottomY * Y_SORT.k;
         const img = this.scene.add.image(u.x0, u.y0, atlas.texture, fname).setOrigin(0, 0).setDepth(depth);
         // 바닥선 — 가림 판정이 "그림 틀 안"이 아니라 **건물 뒤(y < 바닥선)** 일 때만 비치게(틀에는 그림자 · 벽 높이가 든다)
         img.setData('bottomY', u.bottomY);
@@ -4154,7 +4178,7 @@ export class SeamlessChunks {
         if (hasTs && d) this.spawnProp(d, c, r, slot);
         else {
           const x = c * tr + tr / 2, y = r * tr + tr;
-          slot.deco.push(this.scene.add.image(x, y, `smx_tree_${v < 0.5 ? 0 : 1}`).setOrigin(0.5, 1).setDepth(20 + y * 0.001));
+          slot.deco.push(this.scene.add.image(x, y, `smx_tree_${v < 0.5 ? 0 : 1}`).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k));
         }
       }
     }

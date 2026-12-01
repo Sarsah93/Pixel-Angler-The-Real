@@ -24,6 +24,7 @@
  */
 
 import Phaser from 'phaser';
+import { Y_SORT } from './field/YSort.js';
 import { mpRng, type RegionRoad, isUndrivableRoadClass } from '@tra/core';
 import { CAR_TOPDOWN_KEYS } from '../data/TilesetManifest.js';
 
@@ -105,7 +106,7 @@ export class TrafficSystem {
       // 크기(150차) — 구 1.3은 차 길이 29×1.3 = 37.7px로 **캐릭터(52px)보다 작아** 이질감이 났다.
       //   ×1.4 = 1.82 → 52.8px로 가장 작은 차가 캐릭터 세로를 넘어선다(사용자 지정 1.2~1.4배 밴드 상단).
       //   329(2) — 캐릭터가 56px이 되어 2배(58px)로 올렸다.
-      const sprite = scene.add.image(0, 0, tex).setOrigin(0.5, 0.5).setScale(CAR_SCALE).setVisible(false);
+      const sprite = scene.add.image(0, 0, tex).setOrigin(0.5, 0.5).setScale(CAR_SCALE * (tr >= 48 ? Math.round(tr / 32) : 1)).setVisible(false);   // 336 — 지도가 2배면 차도 2배
       const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0 };
       this.respawn(car);
       this.cars.push(car);
@@ -194,7 +195,7 @@ export class TrafficSystem {
     // 184차 — 고가 위 차량은 상판(30) 위에, 밑을 지나는 차량은 지면 깊이에 그린다
     car.deck = this.elevatedAt?.(x, y) ?? false;
     car.sprite.setPosition(x * this.tr, y * this.tr).setRotation(Math.atan2(uy, ux) + Math.PI / 2)
-      .setDepth(car.deck ? this.deckDepth + 0.3 + y * this.tr * 0.00001 : 20 + y * this.tr * 0.001);
+      .setDepth(car.deck ? this.deckDepth + 0.3 + y * this.tr * (Y_SORT.k * 0.01) : 20 + y * this.tr * Y_SORT.k);
   }
 
   private atVertex(car: Car, vertexIdx: number): void {
