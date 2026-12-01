@@ -55,7 +55,10 @@ export class OverpassSystem {
   /** 상판 깊이 (전 고가 공통 — 가장 남쪽 끝 기준) */
   readonly deckDepth: number;
 
-  constructor(private readonly scene: Phaser.Scene, overpasses: RegionOverpass[], private readonly tr: number) {
+  /**
+   * @param town 341차 — 재설계 지도의 색(차도 · 보도 · 차선이 `TownArt` 땅과 같은 색). 옛 지도는 false
+   */
+  constructor(private readonly scene: Phaser.Scene, overpasses: RegionOverpass[], private readonly tr: number, private readonly town = false) {
     this.groundWalls = scene.physics.add.staticGroup();
     let maxY = 0;
     for (const o of overpasses) for (const pt of o.pts) maxY = Math.max(maxY, pt[1] + o.halfW);
@@ -251,18 +254,19 @@ export class OverpassSystem {
     // ③ 상판 두께(옆면) — 아래로 8px 밀린 띠. 남쪽을 향한 가장자리에서만 보인다
     band(under, 0x57544d, 1, -hw, hw, (k) => ({ dx: 0, dy: Math.min(1, S[k].h) * 8 }));
 
-    // ④ 상판 — 보도 · 연석 · 아스팔트
-    band(deck, 0xb3aea3, 1, -hw, hw);
-    band(deck, 0xd9d4c8, 1, hw - 0.12, hw);           // 난간 대(좌)
-    band(deck, 0xd9d4c8, 1, -hw, -hw + 0.12);         // 난간 대(우)
+    // ④ 상판 — 보도 · 연석 · 아스팔트(재설계 지도는 땅 그림과 같은 색)
+    const tw = this.town;
+    band(deck, tw ? 0xd3cbb8 : 0xb3aea3, 1, -hw, hw);
+    band(deck, tw ? 0xece6d6 : 0xd9d4c8, 1, hw - 0.12, hw);           // 난간 대(좌)
+    band(deck, tw ? 0xece6d6 : 0xd9d4c8, 1, -hw, -hw + 0.12);         // 난간 대(우)
     const road = hw - 0.55;
-    band(deck, 0x8d887e, 1, -road - 0.08, road + 0.08); // 연석
-    band(deck, 0x45474b, 1, -road, road);               // 아스팔트
+    band(deck, tw ? 0x3f434d : 0x8d887e, 1, -road - 0.08, road + 0.08); // 연석
+    band(deck, tw ? 0x555965 : 0x45474b, 1, -road, road);               // 아스팔트
     // 중앙선(황색 2줄)
-    band(deck, 0xe0b830, 1, 0.05, 0.13);
-    band(deck, 0xe0b830, 1, -0.13, -0.05);
+    band(deck, tw ? 0xe6c14b : 0xe0b830, 1, 0.05, 0.13);
+    band(deck, tw ? 0xe6c14b : 0xe0b830, 1, -0.13, -0.05);
     // 차선 점선(백색) — 편도 2차로
-    deck.fillStyle(0xe8e8e8, 1);
+    deck.fillStyle(tw ? 0xd5d9df : 0xe8e8e8, 1);
     for (let k = 0; k + 2 < S.length; k += 4) {
       for (const lat of [road * 0.5, -road * 0.5]) {
         const p0 = off(k, lat - 0.04), p1 = off(k, lat + 0.04), p2 = off(k + 2, lat + 0.04), p3 = off(k + 2, lat - 0.04);

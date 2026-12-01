@@ -38,6 +38,8 @@ export interface TownDesign {
   poiDoor?: Record<string, [number, number]>;
   propIds?: string[];
   propList?: number[];
+  /** 게임용 — 곧게 편 고가 · 대교 상판(칸 좌표 · 격자 줄 위). 반폭 · 높이 · 경사 길이는 손 패치 것을 그대로 쓴다 */
+  overpasses?: { id: string; pts: [number, number][] }[];
   /** 게임용 — 고가 · 대교를 건너는 찻길(편 길 마디 → 이음 → 상판 → 이음 → 마디 · 칸 좌표) */
   deckRoads?: { tier: number; pts: [number, number][] }[];
   /** 손으로 칠한 고도 층(줄마다 숫자 — 0 평지) · 계단 */

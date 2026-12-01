@@ -169,20 +169,46 @@ const HUD_CTRL_INSET = 2;
 const SP_CONTENT_Y = SP.y + HUD_HEADER_H;
 
 /**
- * 335차 — HUD 패널 제목 = **황동 명판**(어두운 글자). 옛 = 민트색 글자만.
- * `x`는 명판 왼쪽, `midY`는 제목 띠 세로 가운데(`hudHeaderMidY`). 글이 바뀌면(로케일) 명판 폭도 다시 잰다.
+ * 341차 — HUD 창 제목의 모양(사용자 리포트 — 「창 이름이 가독성이 너무 떨어지고 글자가 작아 … 노란색으로 채운 직사각형이 아니어도」).
+ *  - `tick`(기본): 채움 없이 **왼쪽 황동 세로 띠 + 밝은 황동색 굵은 12px 글자**. 어두운 제목 띠 위에서 가장 또렷하다.
+ *  - `underline`: 채움 없이 크림색 굵은 12px 글자 + 황동 밑줄.
+ *  - `plate`: 335차의 황동 채움 명판(어두운 글자)에서 글자만 12px 굵게.
+ * 글자는 12px 굵게 — 갈무리에서 굵은 판이 있는 유일한 크기다(옛 10px은 굵기가 먹지 않아 가늘었다).
+ * dev에서는 `globalThis.__HUD_TITLE`로 바꿔 본다(비교 그림용).
  */
-function hudTitlePlate(scene: Phaser.Scene, x: number, midY: number, title: string, px = 10): Phaser.GameObjects.Container {
+type HudTitleLook = 'tick' | 'underline' | 'plate';
+const HUD_TITLE_LOOK: HudTitleLook = 'tick';
+function hudTitleLook(): HudTitleLook {
+  const dev = import.meta.env.DEV ? (globalThis as { __HUD_TITLE?: HudTitleLook }).__HUD_TITLE : undefined;
+  return dev ?? HUD_TITLE_LOOK;
+}
+
+/**
+ * HUD 패널 제목. `x`는 제목 왼쪽, `midY`는 제목 띠 세로 가운데(`hudHeaderMidY`). 글이 바뀌면(로케일) 폭을 다시 잰다.
+ */
+function hudTitlePlate(scene: Phaser.Scene, x: number, midY: number, title: string, px = 12): Phaser.GameObjects.Container {
+  const look = hudTitleLook();
   const c = scene.add.container(x, midY);
   const g = scene.add.graphics();
-  const t = scene.add.text(6, 0, title, {
-    fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${px}px`, color: UI_TEXT.onBrass, fontStyle: 'bold',
+  const tx = look === 'tick' ? 7 : look === 'plate' ? 6 : 0;
+  const t = scene.add.text(tx, 0, title, {
+    fontFamily: '"Noto Sans KR", sans-serif', fontSize: `${px}px`, fontStyle: 'bold',
+    color: look === 'plate' ? UI_TEXT.onBrass : look === 'tick' ? '#F6D58A' : UI_TEXT.body,
   }).setOrigin(0, 0.5);
   const paint = (): void => {
     if (!g.active || !t.active) return;
     g.clear();
-    const h = Math.max(14, Math.ceil(t.height) + 2);
-    paintBrassPlate(g, 0, -Math.floor(h / 2), Math.ceil(t.width) + 12, h);
+    if (look === 'plate') {
+      const h = Math.max(14, Math.ceil(t.height));
+      paintBrassPlate(g, 0, -Math.floor(h / 2), Math.ceil(t.width) + 12, h);
+    } else if (look === 'tick') {
+      g.fillStyle(UI.brassDark, 1); g.fillRect(0, -6, 3, 12);
+      g.fillStyle(UI.brassMid, 1); g.fillRect(0, -6, 2, 11);
+      g.fillStyle(UI.brassLight, 1); g.fillRect(0, -6, 2, 1);
+    } else {
+      g.fillStyle(UI.brassMid, 1); g.fillRect(0, 7, Math.ceil(t.width), 1);
+      g.fillStyle(UI.brassDark, 1); g.fillRect(0, 8, Math.ceil(t.width), 1);
+    }
   };
   const setText = t.setText.bind(t);
   t.setText = (value: string | string[]) => { const r = setText(value); paint(); return r; };

@@ -21,7 +21,7 @@ import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import type { TownDesign } from './field/TownArt.js';
-import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors } from './field/TownDesignData.js';
+import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses } from './field/TownDesignData.js';
 import {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
@@ -80,7 +80,7 @@ import { RegionLight, RegionBuilding,
   RegionMeta,
   RegionPoi,
   RegionRoad,
-  RegionPatch,
+  RegionPatch, RegionOverpass,
   SeamlessRegionDef,
   seamlessRegionOf, SEAMLESS_AREA_REGIONS,
   getRegionAreaNodes,
@@ -209,8 +209,8 @@ import { ProcessPanel } from '../ui/ProcessPanel.js';   // 295차
 import { ShopStore } from '../store/ShopStore.js';
 import { ConfirmDialog, QuantityDialog } from '../ui/Dialogs.js';
 import { AdvancedCraftPanel } from '../ui/AdvancedCraftPanel.js';
-import { paintHudPanel, paintTitlePlate } from '../ui/HudPanelStyle.js';
-import { DraggablePanel, restoreHandCursor } from '../ui/DraggablePanel.js';
+import { paintTitlePlate } from '../ui/HudPanelStyle.js';
+import { DraggablePanel } from '../ui/DraggablePanel.js';
 import { PauseMenu, type PauseMenuItem } from '../ui/PauseMenu.js';
 import { cv, drawBlockedX, okBadLegend, shapeCuesOn } from '../ui/ColorAssist.js';
 import { MarketStore, type MarketBranch } from '../store/MarketStore.js';
@@ -313,8 +313,6 @@ const LEGACY_GRAIN_SEAM: Record<string, readonly number[]> = {
   '.': [0xbfae82, 0xd2c39a, 0xb2a077],
 };
 
-/** 우하단 도움말 단추 한 변(px) — 화면 예약(198차)과 그리기가 같은 값을 쓴다 */
-const HELP_BTN = 64;
 
 /** 267차 — 할 일 화살표 색: 메인 노란 · 서브 파란(지도 핀 하늘색 0x5cd0ff와 갈린다) */
 const QUEST_ARROW_MAIN = 0xffd257;
@@ -1013,7 +1011,7 @@ export class RegionFieldScene extends Phaser.Scene {
         terrainRows: this.mapData.terrain,
         // 184차 — 고가와 나란한 지면 도로 구간은 굽지 않는다(물 위 아스팔트 방지 — 상판이 대신 그린다)
         // 186차 — 막다른 끝이 물로 삐져나가는 도로 머리를 뭍 쪽으로 당긴다
-        roads: trimRoadEndsAtWater(clipRoadsUnderOverpasses(fieldRoads, this.regionPatch.overpasses ?? []), this.mapData.terrain),
+        roads: trimRoadEndsAtWater(clipRoadsUnderOverpasses(fieldRoads, this.fieldOverpasses()), this.mapData.terrain),
         noVehicles: vehicleBudget(fieldRoads) === 0,   // 301차 — 간선 없는 섬(독도)은 주차 차량도 없다
         props: this.regionPatch.props,
         tileTex: this.regionPatch.tileTex ?? [],
@@ -1038,7 +1036,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this._walls = this.chunks.walls;
       // POI 사람(좌판 상인 · 경찰) 충돌 — 청크 walls와 별도 그룹 (POI 로드/언로드가 관리). 261차 — 상점 프리팹 몸체는 없어졌다(건물 윤곽이 막는다)
       this.poiWalls = this.physics.add.staticGroup();
-      this.overpass = new OverpassSystem(this, this.regionPatch.overpasses ?? [], TR);
+      this.overpass = new OverpassSystem(this, this.fieldOverpasses(), TR, !!this.townDesign);
       this.prepareSeamlessPois();
       this.spawnPlayer();
       this.poiCollider = this.physics.add.collider(this.playerBody, this.poiWalls);
@@ -3053,7 +3051,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private editCommitRoads(msg: string): void {
     this.regionPatch.roads = this.regionRoads;
     const fieldRoads = this.fieldRoads();   // 301차 — 편집 결과도 같은 규칙(토막 · 바다 위 도로 빼기 · 차량 예산)으로 그린다
-    this.chunks?.setRoads(trimRoadEndsAtWater(clipRoadsUnderOverpasses(fieldRoads, this.regionPatch.overpasses ?? []), this.mapData.terrain));
+    this.chunks?.setRoads(trimRoadEndsAtWater(clipRoadsUnderOverpasses(fieldRoads, this.fieldOverpasses()), this.mapData.terrain));
     this.traffic?.destroy();
     this.traffic = new TrafficSystem(this, fieldRoads, TR, vehicleBudget(fieldRoads), this.cols, this.rows, this.trafficSeed());
     this.wireTrafficLayers();
@@ -4850,7 +4848,7 @@ export class RegionFieldScene extends Phaser.Scene {
   // HUD
   // ═══════════════════════════════════════════════════
   /**
-   * 198차 — 화면 예약 영역(HUD 창 · 도움말 단추 · 지역 명패). 이 씬 위에 그려지는 상시 단추·트레이
+   * 198차 — 화면 예약 영역(HUD 창 · 지역 명패). 이 씬 위에 그려지는 상시 단추·트레이
    * (집 안 [가구 배치] 등)는 `ui/ScreenReserve`로 이 영역을 피한다.
    */
   screenReserved(): ReservedRect[] {
@@ -4859,7 +4857,6 @@ export class RegionFieldScene extends Phaser.Scene {
       const plateW = Math.max(120, this.titleTxt.width + 56);
       out.push({ name: 'field.title', rect: new Phaser.Geom.Rectangle(GAME_WIDTH / 2 - plateW / 2, 10, plateW, 32) });
     }
-    out.push({ name: 'field.help', rect: new Phaser.Geom.Rectangle(GAME_WIDTH - 20 - HELP_BTN, GAME_HEIGHT - 16 - HELP_BTN, HELP_BTN, HELP_BTN) });
     return out;
   }
 
@@ -4886,30 +4883,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.game.events.on('locale-changed', this.localeHandler);
     this.events.once('shutdown', () => { if (this.localeHandler) this.game.events.off('locale-changed', this.localeHandler); });
 
-    // 단축키 버튼 (우하단, 116차) — 구 조작 힌트 바 대체. 모서리 둥근 정사각형, 라벨은 한글만(117차).
-    //   클릭 = 도움말 라이브러리 "조작·단축키 › 필드" 토픽.
-    const SB = HELP_BTN;
-    const sbx = GAME_WIDTH - 20 - SB, sby = GAME_HEIGHT - 16 - SB;
-    const sbG = this.add.graphics().setScrollFactor(0).setDepth(100);
-    paintHudPanel(sbG, sbx, sby, SB, SB, { alpha: 0.9, studs: false, shadow: true });
-    const sbT = this.add.text(sbx + SB / 2, sby + SB / 2, '도움말', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#ffe9b0', fontStyle: 'bold',
-      align: 'center',
-    }).setOrigin(0.5).setScrollFactor(0).setDepth(101);
-    const sbHit = this.add.rectangle(sbx + SB / 2, sby + SB / 2, SB, SB, 0xffffff, 0.001)
-      .setScrollFactor(0).setDepth(102).setInteractive({ useHandCursor: true });
-    sbHit.on('pointerover', () => sbT.setColor('#ffffff'));
-    sbHit.on('pointerout', () => sbT.setColor('#ffe9b0'));
-    sbHit.on('pointerdown', () => {
-      if (this.isPaused) return;
-      // 같은 버튼 재클릭 = 닫기 (토글, 118차)
-      if (this.helpPanel) this.popupStack.find((e) => e.panel === this.helpPanel)?.close();
-      else this.openHelpLibrary('keys-field');
-      // 팝업 열림/닫힘으로 인터랙티브 자식이 파괴되면 Phaser가 커서를 기본값으로 되돌린다 —
-      //   포인터는 여전히 버튼 위이므로 hover 상태를 되살린다 (실측 버그)
-      restoreHandCursor(this);
-      sbT.setColor('#ffffff');
-    });
+    // 341차 — 우하단 「도움말」 단추는 없앴다(사용자 지시). 도움말은 F1 · 일시정지 메뉴(ESC)의 「도움말」로 연다.
 
     this.promptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 96, '', worldLabelStyle(13)).setOrigin(0.5)   // 257차.setScrollFactor(0).setDepth(100).setVisible(false);
   }
@@ -5287,6 +5261,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 심리스 청크 스트리밍 — 상주 갱신 + 프레임당 1청크 베이킹
     // (UI 열림/전환 중에도 대기 베이킹은 계속 소화한다 — 시각 공백 방지)
     this.chunks?.update(this.playerBody.x, this.playerBody.y);
+    this.stepPropAnims(this.time.now);
     // 보일링/스쿨링 필드 이벤트 (피딩 활성도 기반 발생/이동/소멸)
     this.fieldEvents?.update(delta, this.fieldFeeding);
     // 캐스팅 비행은 UI 상태와 무관하게 진행 (착수까지 물리 유지)
@@ -6856,6 +6831,30 @@ export class RegionFieldScene extends Phaser.Scene {
     g.fillStyle(0x5d5d5d, 1); g.fillRect(x - w / 2 - 3, top, w + 6, 3);                       // 문턱
     n.doorG = g;
     n.doorLight = this.add.rectangle(x, top - h - 6, w - 2, 5, 0xffd884, 1).setDepth(20 + y * Y_SORT.k + 0.0003).setVisible(false);
+  }
+
+  /** 341차 — 소품 움직임에 쓰는 바람(2초마다 다시 읽는다). dev에서는 `globalThis.__WIND = [m/s, 불어오는 쪽 도]`로 바꿔 본다 */
+  private animWind = { at: -1e9, ms: 0, deg: 0 };
+  private stepPropAnims(time: number): void {
+    if (!this.chunks) return;
+    if (time - this.animWind.at > 2000) {
+      const kma = ExternalDataStore.getKmaWeather(this.region);
+      const marine = ExternalDataStore.getRegionMarineWeather(this.region);
+      const env = GameState.environment.environment;
+      const dev = import.meta.env.DEV ? (globalThis as { __WIND?: [number, number] }).__WIND : undefined;
+      this.animWind = {
+        at: time,
+        ms: dev?.[0] ?? kma?.windSpeedMs ?? marine?.windSpeedMs ?? env?.weather.windSpeedMs ?? 0,
+        deg: dev?.[1] ?? kma?.windDirectionDeg ?? env?.weather.windDirectionDeg ?? 270,
+      };
+    }
+    this.chunks.updatePropAnims(time, this.animWind.ms, this.animWind.deg, this.cameras.main.worldView);
+  }
+
+  /** 341차 — 지금 지도의 고가 · 대교. 재설계 지도는 곧게 편 상판(손 패치 `regionPatch.overpasses`는 실제 모양 그대로 둔다 — 편집기가 통째로 저장한다) */
+  private fieldOverpasses(): RegionOverpass[] {
+    const real = this.regionPatch.overpasses ?? [];
+    return this.townDesign ? designOverpasses(this.townDesign, real) : real;
   }
 
   /** 340차 — 집 자리(칸) → 설계 살림집의 문 앞 칸. 재설계 지도가 아니면 null */
@@ -9572,6 +9571,8 @@ export class RegionFieldScene extends Phaser.Scene {
       },
       // 환경설정 — 설정 씬을 pause+launch로 열고 닫으면 이 씬으로 복귀 (언어·HUD·낚시 탭 포함, 117차)
       { label: '환경설정', action: (): void => this.openSettingsFromPause() },
+      // 341차 — 우하단 단추가 맡던 도움말(조작 · 단축키 쪽부터)
+      { label: '도움말', action: (): void => { this.closePauseMenu(); this.openHelpLibrary('keys-field'); } },
       // 홈타운 밖 = '집으로 가기' (확인 팝업 → 예 = 홈타운 이동. '전국 지도'는 폐지 —
       //  출조는 홈타운 출조 버스로만, 귀가는 여기서 바로. 사용자 지시 2026-07-30)
       ...(this.region === 'hometown' && !GameState.visitingHometown

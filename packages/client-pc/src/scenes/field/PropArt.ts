@@ -339,15 +339,29 @@ function boat(o: BoatOpts): Grid {
 // ── 339차 — 재설계 지도의 소품(가게 앞 · 항만 · 마당 · 풀밭). 모두 같은 도트 방식 ────────────────────────────────
 
 /** 가게 앞 수조 — 받침 위의 유리 수조(물 · 물고기 둘) */
-function fishtank(): Grid {
+/**
+ * 수조 — `f` = 움직임 프레임(0 ~ 7 · 341차). 물고기 두 마리가 서로 엇갈려 오가고(네 칸 갔다가 돌아선다), 물풀이 한 칸씩 흔들린다.
+ * 프레임 0이 서 있는 그림이다.
+ */
+function fishtank(f = 0): Grid {
   const g = new Grid(24, 16);
   const [sh, sm, sl] = ramp(0x8a94a0);
   g.rect(2, 12, 20, 2, sm); g.rect(3, 14, 2, 1, sl); g.rect(19, 14, 2, 1, sl);                          // 받침
   g.rect(1, 2, 22, 10, 0x4e9cc6); g.rect(1, 2, 22, 2, 0x9bd6ee); g.rect(2, 4, 2, 6, 0x7fc4e2);          // 물 · 수면 · 유리 빛
   g.rect(1, 1, 22, 1, sh); g.rect(1, 11, 22, 1, sl);
-  g.rect(8, 6, 4, 2, 0xe8a04a); g.put(12, 7, 0xe8a04a); g.put(7, 6, 0xf6c070);                           // 물고기
-  g.rect(15, 8, 4, 2, 0xcfd6dc); g.put(14, 8, 0xcfd6dc); g.put(18, 8, 0x2a2a38);
-  g.put(5, 9, 0x3f8a5a); g.put(5, 8, 0x3f8a5a); g.put(20, 9, 0x3f8a5a);                                  // 물풀
+  const path = [0, 1, 2, 3, 4, 3, 2, 1];
+  // 물고기 — 몸 4 × 2 · 꼬리 한 칸(가는 쪽 반대) · 머리 쪽 한 점
+  const fish = (x: number, y: number, right: boolean, body: number, head: number): void => {
+    g.rect(x, y, 4, 2, body);
+    g.put(right ? x - 1 : x + 4, y + 1, body);
+    g.put(right ? x + 3 : x, y, head);
+  };
+  const a = ((f % 8) + 8) % 8, b = (a + 3) % 8;
+  fish(6 + path[a], 6, a < 4, 0xe8a04a, 0xf6c070);
+  fish(16 - path[b], 8, b >= 4, 0xcfd6dc, 0x2a2a38);
+  const lean = a === 2 || a === 3 || a === 4 ? 1 : 0;                                                    // 물풀 끝이 물결에 한 칸
+  g.put(5, 9, 0x3f8a5a); g.put(5 + lean, 8, 0x3f8a5a); g.put(20, 9, 0x3f8a5a); g.put(20 - lean, 8, 0x3f8a5a);
+  if (a % 4 === 1) g.put(12, 4, 0xd6f0fa);                                                               // 공기 방울
   g.outline();
   return g;
 }
@@ -584,6 +598,63 @@ const RECIPES: Record<string, () => Grid> = {
 export const SIGNBOARD = { originY: 66 / 68, iconUp: 44, iconPx: 32 } as const;
 export function signboardTexture(scene: Phaser.Scene, color: number): string | null {
   return bakeGrid(scene, `pa_signboard_${color.toString(16)}`, () => signboard(color));
+}
+
+// ── 341차 — 움직이는 소품 ────────────────────────────────────────────────────────────────────────────────
+// 사용자 지시 — 「조경 화단, 가로수 등 바람에 흔들리는 작은 무브먼트 … (바람이 강할 때 등)」 · 「수조안에서 움직이는 연출」.
+// 도트 그림은 돌리거나 늘리면 뭉개진다 → 움직임마다 그림을 따로 굽고 번갈아 보인다(프레임 애니메이션).
+
+/** 움직임 종류 — 흔들림(잎) · 수조(물고기) · 출렁임(물에 뜬 배) */
+export type PropMotion = 'sway' | 'tank' | 'bob';
+/** 바람에 흔들리는 소품 — [밑에서 그대로 두는 줄 수(줄기 밑동 · 화분), 가장 크게 미는 칸 수] */
+const SWAY: Record<string, [number, number]> = {
+  tree: [6, 2], bush: [6, 2], tree_m1: [6, 2], tree_m2: [7, 2], streettree: [6, 2],
+  pine: [5, 2], pine2: [5, 2], pine_m: [6, 2], tree2: [4, 1],
+  shrub: [2, 1], flowers: [2, 1], vegrow: [1, 1], pot: [7, 1],
+};
+export const SWAY_FRAMES = 5;      // −2 … +2칸(가운데 = 서 있는 그림)
+export const TANK_FRAMES = 8;
+
+export function propMotion(id: string): PropMotion | null {
+  return SWAY[id] ? 'sway' : id === 'fishtank' ? 'tank' : id === 'boat' ? 'bob' : null;
+}
+
+/** 줄마다 옆으로 민 그림 — 밑동(`fixed`줄)은 그대로, 위로 갈수록 `k`칸까지(끝이 더 휜다) */
+function shearGrid(g: Grid, k: number, fixed: number): Grid {
+  const out = new Grid(g.w, g.h);
+  const span = Math.max(1, g.h - 1 - fixed);
+  for (let y = 0; y < g.h; y++) {
+    const t = Math.max(0, (g.h - 1 - fixed - y) / span);
+    const dx = Math.round(k * Math.pow(t, 1.4));
+    for (let x = 0; x < g.w; x++) { const c = g.c[y][x]; if (c !== null) out.put(x + dx, y, c); }
+  }
+  return out;
+}
+
+/** 흔들림 그림 다섯 장의 텍스처 키(왼쪽 2 · 1 · 선 것 · 오른쪽 1 · 2). 흔들리지 않는 소품이면 null */
+export function propSwayTextures(scene: Phaser.Scene, id: string): string[] | null {
+  const spec = SWAY[id], make = RECIPES[id];
+  if (!spec || !make) return null;
+  const [fixed, max] = spec;
+  const out: string[] = [];
+  for (let k = -2; k <= 2; k++) {
+    const kk = Math.max(-max, Math.min(max, k));
+    const key = kk === 0 ? bakeGrid(scene, `pa_${id}`, make) : bakeGrid(scene, `pa_${id}_sw${kk + 2}`, () => shearGrid(make(), kk, fixed));
+    if (!key) return null;
+    out.push(key);
+  }
+  return out;
+}
+
+/** 수조 그림 여덟 장(물고기가 오간다) */
+export function propTankTextures(scene: Phaser.Scene): string[] | null {
+  const out: string[] = [];
+  for (let f = 0; f < TANK_FRAMES; f++) {
+    const key = f === 0 ? bakeGrid(scene, 'pa_fishtank', () => fishtank(0)) : bakeGrid(scene, `pa_fishtank_f${f}`, () => fishtank(f));
+    if (!key) return null;
+    out.push(key);
+  }
+  return out;
 }
 
 /** 소품 id의 그림 격자(그림법이 없으면 null) — 텍스처 없이 칸만 필요할 때(예시 그림 · 시험) */

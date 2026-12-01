@@ -87,6 +87,21 @@ tools/regions_config.py 에 지역 bbox 등록 (v4 — 262차: 속초 크기 bbo
 - ⚠ `pointer.worldX/Y` 사용 금지 — 스크롤 카메라에서 미갱신. `RegionFieldScene.pointerWorld` 경유.
 - 청크 크기(64) 변경 시 `SeamlessChunks` 기본값과 `RegionFieldScene.SEAMLESS_CHUNK_TILES` 동시 수정.
 
+## 재설계 지도(340 · 341 — 브랜치 `claude/map-redesign-339` · 속초만)
+
+설계 격자가 있는 지역은 옛 그림 길(도로 띠 · 윤곽 건물) 대신 계획기가 다시 짠 타일 지도로 연다. 계획서 `.agents/MAP_REDESIGN_SPEC.md`.
+
+```bash
+# 지역 전체 설계 격자 굽기(cols × rows는 seamless.json의 크기) — 손 패치 · 계획기 규칙을 고치면 다시
+node tools/town_plan/plan.mjs <dataRegion> 0 0 <cols> <rows> packages/client-pc/public/data/<dataRegion>/design.json --game
+```
+
+- 새 지역을 재설계로 열려면 `scenes/field/TownDesignData.ts`의 `DESIGNED_REGIONS`에 데이터 지역 id를 더한다.
+- 계획기는 `patch.json`을 먼저 얹는다(지형 칸 · 층 · 계단 · 고가 · 손 소품 · 손으로 칠한 타일) — **패치를 고치면 설계 격자를 다시 굽는다.**
+- 굽고 나서 로그를 본다: 「못 세움」 가게 · 「상판」 줄 자리 · 「계단 길목」 칸 수.
+- dev 주소에 `?design=0`을 붙이면 옛 지도다(비교 · 문제 가르기).
+- 고가 · 대교는 곧은 줄로 다시 놓인다(`design.overpasses`). 실제 모양(`patch.overpasses`)은 그대로 둔다.
+
 ## legacy 파이프라인 (손그림 — 부산·홈타운)
 
 ```

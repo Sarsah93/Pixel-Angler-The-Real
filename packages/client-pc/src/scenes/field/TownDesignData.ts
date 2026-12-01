@@ -9,7 +9,7 @@
  * 계획서 `.agents/MAP_REDESIGN_SPEC.md` §5.
  */
 
-import type { RegionBuilding, RegionPoi, RegionRoad } from '@tra/core';
+import type { RegionBuilding, RegionOverpass, RegionPoi, RegionRoad } from '@tra/core';
 import type { TownBuilding, TownDesign } from './TownArt.js';
 
 /** 설계 격자를 구워 둔 데이터 지역 */
@@ -92,12 +92,28 @@ export function designPois(d: TownDesign, pois: RegionPoi[]): RegionPoi[] {
   return pois.map((p, i) => { const q = map[String(i)]; return q ? { ...p, tx: q[0], ty: q[1] } : p; });
 }
 
+/**
+ * 고가 · 대교 — 재설계 지도에서는 곧게 편 줄(`design.overpasses`)로 놓는다. 손 패치(`patch.overpasses`)는 건드리지 않는다
+ * (dev 편집기가 패치를 통째로 저장한다 — 실제 모양이 덮이면 안 된다). 아치는 새 길이에 맞게 줄인다.
+ */
+export function designOverpasses(d: TownDesign, real: RegionOverpass[]): RegionOverpass[] {
+  const by = new Map((d.overpasses ?? []).map((o) => [o.id, o.pts]));
+  return real.map((o) => {
+    const pts = by.get(o.id);
+    if (!pts || pts.length < 2) return o;
+    const len = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
+    return { ...o, pts: pts.map((p) => [p[0], p[1]] as [number, number]), ...(o.arch ? { arch: [Math.min(o.arch[0], len * 0.1), Math.min(o.arch[1], len * 0.55)] as [number, number] } : {}) };
+  });
+}
+
 /** 소품을 청크마다 — [id 번호, x × 100, y × 100] 세 값씩. 자리는 그림의 밑 가운데(칸 좌표) */
 export function designPropsByChunk(d: TownDesign, chunkTiles: number, chunkCols: number): Map<number, number[]> {
   const out = new Map<number, number[]>();
   const list = d.propList ?? [];
   for (let i = 0; i + 2 < list.length; i += 3) {
-    const cx = Math.floor(list[i + 1] / 100 / chunkTiles), cy = Math.floor(list[i + 2] / 100 / chunkTiles);
+    const tx = list[i + 1] / 100, ty = list[i + 2] / 100;
+    if (tx < 0 || ty < 0 || tx >= d.cols || ty >= d.rows + 1) continue;      // 지도 밖(계획기 여유 칸의 것)은 버린다
+    const cx = Math.floor(tx / chunkTiles), cy = Math.floor(Math.min(d.rows - 0.01, ty) / chunkTiles);
     const k = cy * chunkCols + cx;
     const l = out.get(k);
     if (l) l.push(list[i], list[i + 1], list[i + 2]); else out.set(k, [list[i], list[i + 1], list[i + 2]]);

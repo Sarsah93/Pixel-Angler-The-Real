@@ -139,6 +139,17 @@ const { chromium } = resolvePlaywright();
   오류가 난다(하네스 탓). 씬 참조가 있는 창은 `popupStack[...].close()`로 닫는다.
 - 작업 장면은 `top.devFinish(1)`로 끝내고, 털기 → 키질처럼 이어 뜨는 장면은 그 뒤 수백 ms 기다려 다음 `popupStack` 꼭대기를 본다.
 
+## dev 전용 스위치 (340 · 341 — 브랜치 `claude/map-redesign-339`)
+
+| 스위치 | 뜻 |
+|---|---|
+| 주소 `?design=0` | 재설계 지역(속초)을 옛 지도로 연다 — 전후 비교 |
+| `globalThis.__WIND = [m/s, 불어오는 쪽 도]` | 소품 움직임의 바람을 고정한다(2초 안에 반영 — `s.animWind.at = -1e9`로 바로) |
+| `globalThis.__HUD_TITLE = 'tick' \| 'underline' \| 'plate'` | HUD 창 제목 모양(씬을 열기 전에 넣는다 — `addInitScript`) |
+
+- 재설계 지도 감사는 「걷는 칸 BFS + 고가 두 끝 잇기」로 한다 — 고가 상판은 걷는 격자가 아니라서, 잇지 않으면 다리 건너 가게가 전부 「못 닿음」으로 나온다.
+- 움직임 검증은 화면이 아니라 `slot.anims[].cur`(지금 프레임)를 여러 번 읽어 값이 바뀌는지 본다. 보여 줄 때는 12장쯤 찍어 GIF로 묶는다.
+
 ## 자주 틀리는 시그니처·측정
 
 - 맵 편집 하네스: `s.toggleMapEditor()` → `__MAPEDIT.state` 설정 → `s.editBeginStroke(ptr)`/`s.editFinishStroke()`.

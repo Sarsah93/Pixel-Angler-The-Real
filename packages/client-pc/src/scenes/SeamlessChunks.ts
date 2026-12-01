@@ -17,7 +17,7 @@
  */
 
 import Phaser from 'phaser';
-import { propArtTexture } from './field/PropArt.js';
+import { propArtTexture, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
@@ -165,7 +165,7 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'shrub', label: '덤불', tex: 'smx_rock', cat: '자연', passable: true },
   { id: 'flowers', label: '꽃 무더기', tex: 'smx_flowerbed', cat: '자연', passable: true },
   { id: 'vegrow', label: '채소 줄', tex: 'smx_flowerbed', cat: '자연', passable: true },
-  { id: 'boulder', label: '바윗돌', tex: 'smx_rock', cat: '자연' },
+  { id: 'boulder', label: '바윗돌', tex: 'smx_rock', cat: '자연', passable: true },   // 341차 — 넘어 다닌다(갯바위가 장애물 밭이 되지 않게)
   { id: 'searock', label: '물속 바위', tex: 'smx_rock', cat: '자연', water: true, passable: true },
   { id: 'fishtank', label: '수조', tex: 'smx_rock', cat: '시설물' },
   { id: 'pot', label: '화분', tex: 'smx_rock', cat: '시설물' },
@@ -244,6 +244,22 @@ export interface SeamlessChunksConfig {
   onChunkUnload?: (chunkCol: number, chunkRow: number) => void;
 }
 
+/** 341차 — 설계 소품 가운데 사람을 가릴 만큼 큰 나무 */
+const DESIGN_CANOPY: ReadonlySet<string> = new Set(['tree', 'bush', 'pine', 'tree_m1', 'streettree']);
+
+/** 341차 — 움직이는 소품 한 점 */
+interface PropAnimItem {
+  img: Phaser.GameObjects.Image;
+  kind: PropMotion;
+  /** 번갈아 보일 그림(흔들림 5장 · 수조 8장) */
+  frames: string[] | null;
+  /** 자리마다 다른 박자(0 ~ 1) */
+  phase: number;
+  /** 지금 보이는 프레임 · 출렁임의 제자리 y */
+  cur: number;
+  baseY: number;
+}
+
 interface ChunkSlot {
   rt: Phaser.GameObjects.RenderTexture;
   baked: boolean;
@@ -270,6 +286,8 @@ interface ChunkSlot {
    * 건물(`occluders`)과 따로 둔다 — 수가 많아 경계 상자 대신 발밑 가운데 기준의 싼 판정을 쓴다.
    */
   canopies: Phaser.GameObjects.Image[];
+  /** 341차 — 움직이는 소품(바람에 흔들리는 잎 · 수조 물고기 · 출렁이는 배). `deco`의 부분집합 */
+  anims?: PropAnimItem[];
 }
 
 /** 반투명 대상이 될 수 있는 그림 — 알파와 경계 상자를 갖는다 */
@@ -1912,12 +1930,16 @@ export class SeamlessChunks {
     const src = this.sourceImage(sheetKey);
     if (!src) return;
     const r = Number(m[2]), c = Number(m[3]);
-    if ((c + 1) * tr > src.width || (r + 1) * tr > src.height) return;
+    // 341차 — 시트는 언제나 32px 칸으로 잘려 있다(`pixelize_islet.py`). 옛 코드는 타일 크기(`tr`)로 잘라, 지도 2배(64px)에서
+    //   칸이 시트 밖으로 나가 그림이 통째로 빠졌다(조도가 물만 보였다). 32px 칸을 잘라 타일 크기로 늘린다(보간 없이).
+    const SC = 32;
+    if ((c + 1) * SC > src.width || (r + 1) * SC > src.height) return;
     const cv = tm.createCanvas(tex, tr, tr);
     if (!cv) return;
     const ctx = this.canvasContext(cv);
     if (!ctx) { cv.destroy(); return; }
-    try { ctx.drawImage(src, c * tr, r * tr, tr, tr, 0, 0, tr, tr); } catch { cv.destroy(); return; }
+    ctx.imageSmoothingEnabled = false;
+    try { ctx.drawImage(src, c * SC, r * SC, SC, SC, 0, 0, tr, tr); } catch { cv.destroy(); return; }
     this.safeRefresh(cv);
   }
 
@@ -2211,6 +2233,12 @@ export class SeamlessChunks {
     if (tf?.fx) img.setFlipX(true);
     if (tf?.fy) img.setFlipY(true);
     slot?.deco.push(img);
+    // 341차 — 움직이는 소품(큰 지도의 코드 그림만 · 돌려 놓은 것은 빼고)
+    if (slot && !rot && !def.native && mapArtScale(tr) > 1) {
+      const kind = propMotion(def.id);
+      const frames = kind === 'sway' ? propSwayTextures(this.scene, def.id) : kind === 'tank' ? propTankTextures(this.scene) : null;
+      if (kind && (kind === 'bob' || frames)) (slot.anims ??= []).push({ img, kind, frames, phase: hash2(this.cfg.seed ^ 0x341a, Math.round(x), Math.round(y)), cur: kind === 'sway' ? 2 : 0, baseY: y });
+    }
     // 충돌 — 발밑 띠(바닥 앵커) / 전체(중앙 앵커). 청크 walls에 편입해 언로드와 수명을 같이한다.
     //   ⚠ 겹침 허용(free)으로 놓은 것은 **바디를 만들지 않는다** — 테트라포드 무더기처럼 겹쳐
     //   쌓은 오브젝트마다 바디가 생기면 그 일대가 통째로 벽이 된다(106차).
@@ -4222,6 +4250,49 @@ export class SeamlessChunks {
     return true;
   }
 
+  private animAt = 0;
+  /**
+   * 341차 — 움직이는 소품을 한 박자 돌린다(사용자 지시 「바람에 흔들리는 작은 무브먼트 … 바람이 강할 때 등」 · 「수조안에서 움직이는 연출」).
+   *  - 흔들림: 바람 세기대로 — 1.5m/s 아래는 가끔 한 번 까딱, 5m/s까지 한 칸, 그 위는 두 칸, 9m/s부터는 바람 가는 쪽으로 누운 채 떤다.
+   *    바람결이 지도를 쓸고 지나가게 위상을 바람 가는 쪽으로 흘린다(나무가 한꺼번에 같은 쪽으로 눕지 않는다).
+   *  - 수조: 물고기 두 마리가 오간다. 배: 물결에 한 칸(2px) 출렁인다(센 바람이면 두 칸).
+   * 화면에 든 것만, 1초에 열 번쯤 본다(그림이 바뀔 때만 텍스처를 갈아 끼운다).
+   * @param windFromDeg 바람이 불어오는 쪽(북 0 · 동 90)
+   */
+  updatePropAnims(now: number, windMs: number, windFromDeg: number, view: Phaser.Geom.Rectangle): void {
+    if (this.disposed || now - this.animAt < 95) return;
+    this.animAt = now;
+    const s = Math.max(0, windMs);
+    const amp = s < 1.5 ? 1 : s < 5 ? 1 : 2;
+    const period = s < 1.5 ? 4200 : s < 5 ? 2600 : s < 9 ? 1700 : 1100;
+    const to = ((windFromDeg + 180) % 360) * (Math.PI / 180);
+    const wx = Math.sin(to), wy = -Math.cos(to);
+    const lean = s >= 9 ? (wx < -0.2 ? -1 : 1) : 0;
+    const x0 = view.x - 160, x1 = view.right + 160, y0 = view.y - 80, y1 = view.bottom + 260;
+    for (const slot of this.resident.values()) {
+      const list = slot.anims;
+      if (!list) continue;
+      for (const a of list) {
+        const img = a.img;
+        if (!img.active || !img.visible || img.x < x0 || img.x > x1 || img.y < y0 || img.y > y1) continue;
+        if (a.kind === 'sway' && a.frames) {
+          const ph = (now / period) * Math.PI * 2 - (img.x * wx + img.y * wy) * 0.011 + a.phase * 1.7;
+          const w = Math.sin(ph);
+          // 잔잔한 날은 가끔 한 번만 까딱 · 센 바람은 바람 가는 쪽으로 누운 채(0 ~ 2칸) 떤다
+          let k = s < 1.5 ? (w > 0.93 ? 1 : 0) : lean ? lean * Math.round(1 + w) : Math.round(amp * w);
+          k = Math.max(-2, Math.min(2, k));
+          if (k + 2 !== a.cur) { a.cur = k + 2; img.setTexture(a.frames[a.cur]!); }
+        } else if (a.kind === 'tank' && a.frames) {
+          const f = Math.floor(now / 380 + a.phase * a.frames.length) % a.frames.length;
+          if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
+        } else if (a.kind === 'bob') {
+          const k = Math.round(Math.sin(now / (s >= 9 ? 700 : 1100) + a.phase * 6.28) * (s >= 9 ? 2 : 1));
+          if (k !== a.cur) { a.cur = k; img.y = a.baseY + k * 2; }
+        }
+      }
+    }
+  }
+
   /** 예열 캐시에 넣는다(LRU 갱신) — 넘치면 가장 오래된 것부터 RT 풀로 */
   private putWarm(idx: number, slot: ChunkSlot): void {
     slot.rt.setVisible(false);
@@ -4318,6 +4389,7 @@ export class SeamlessChunks {
     slot.deco = [];
     slot.occluders = [];
     slot.canopies = [];
+    slot.anims = undefined;
     // 지붕 이미지를 모두 파괴한 **뒤에** 아틀라스를 버린다(프레임을 쥔 이미지가 남지 않게)
     slot.roofAtlas?.destroy();
     slot.roofAtlas = undefined;
@@ -4485,7 +4557,8 @@ export class SeamlessChunks {
     const hasTs = this.scene.textures.exists('ts_td_tree_big');
 
     // ── 자동 나무 산포 (잔디) — 타일셋 나무 3종 + 해변 인접은 야자수 ──
-    for (let r = r0; r < r1; r++) {
+    //    341차 — 재설계 지역은 설계 격자가 풀밭의 나무를 정한다(둘 다 심으면 겹친다). 산의 나무(아래)는 그대로 엔진이 심는다
+    for (let r = r0; r < r1 && !this.cfg.design; r++) {
       for (let c = c0; c < c1; c++) {
         if (this.tileAt(c, r) !== ',') continue;
         if (hash2(seed, c, r) < 0.982) continue;
@@ -4823,8 +4896,14 @@ export class SeamlessChunks {
         }
         const pd = def(id);
         if (!pd) continue;
+        // 341차 — 산(자동 층) · 산자락은 엔진이 숲을 심고 오솔길을 비운다 → 설계 소품은 두지 않는다. 층이 있는 칸 · 계단 · 비탈 둘레도 비운다
+        //   (사용자 리포트 「오르막길 길목에 나무」 — 손 층 둘레는 계획기가 비우지만 자동 층은 여기서만 안다)
+        if (!pd.water && tx >= 0 && ty >= 0 && tx < this.cfg.cols && ty < this.cfg.rows
+          && (this.woodMask[ty * this.cfg.cols + tx] || this.levelAt(tx, ty) !== 0 || this.nearPath(tx, ty) || this.stairAt(tx, ty))) continue;
         // 칸 아랫변 가운데에서 비켜난 만큼(짝수 px — 도트 입자) · 몸체는 줄기 크기만(`free`)
-        this.spawnProp(pd, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2, free: true });
+        const im = this.spawnProp(pd, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2, free: true });
+        // 키 큰 나무는 뒤에 선 사람을 가리면 비쳐 보인다(R10 — 산의 나무와 같은 길)
+        if (im && DESIGN_CANOPY.has(id)) slot.canopies.push(im);
       }
     }
     // ── 수동 프롭 (patch.json — 편집기 배치) ──
@@ -5619,18 +5698,8 @@ export class SeamlessChunks {
     }
     if (!whole && part < 3) { slot.designPart = part + 1; return false; }
     slot.designPart = undefined;
-    // 손으로 칠한 타일 그림(조도 섬 사진 타일 · 해안 시트 — `patch.tileTex`)은 설계 땅 위에 그대로 얹는다
-    if (this.tileTexMap.size > 0) {
-      const cols = this.cfg.cols;
-      slot.rt.beginDraw();
-      for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
-        const ov = this.tileTexMap.get(r * cols + c);
-        if (!ov) continue;
-        const tk = this.tileVariantKey(ov.tex, ov.rot ?? 0, ov.fx, ov.fy);
-        if (this.scene.textures.exists(tk)) slot.rt.batchDraw(tk, (c - c0) * tr, (r - r0) * tr);
-      }
-      slot.rt.endDraw();
-    }
+    // 손으로 칠한 타일 그림(조도 섬 사진 타일 — `patch.tileTex`)은 재설계 지도에 얹지 않는다 — 32px 사진 타일을 2배로 늘린 거친 입자가
+    //   새 땅 그림과 섞이지 않는다(341차 실렌더). 그 칸은 계획기가 비워 둔 채(건물 · 텃밭 · 소품 없음) 설계 땅 그림으로 선다. 옛 지도는 그대로 얹는다.
     const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
     try { this.drawLevelLayer(g, c0, r0, c1, r1); slot.rt.draw(g, 0, 0); }
     finally { g.destroy(); }
