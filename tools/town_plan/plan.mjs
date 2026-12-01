@@ -379,19 +379,39 @@ function placePoi(p) {
 }
 for (const p of shopPois) placePoi(p);
 
-// C-3. 살림집 — 남은 길가 자리를 듬성듬성 채운다(창 안이 비어 보이지 않게 · 빽빽하지도 않게)
+// C-3. 살림집 · 상가주택 — 길을 낀 자리는 거의 채운다(사용자 결정: 「길가는 채우고 안쪽은 마당」).
+//   남쪽에 길이 있는 자리가 먼저, 옆에 길이 있는 자리는 절반쯤. 건물 사이는 한 칸씩 띈다(사이로 안마당이 보인다)
+const FILL = Number(process.env.TOWN_FILL ?? 0.85);
 for (let y = 3; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) {
   const h = hash2(x, y, 9);
   for (const mode of ['S', 'E', 'W']) {
-    if (h > (mode === 'S' ? 0.3 : 0.1)) continue;
+    if (h > (mode === 'S' ? FILL : FILL * 0.5)) continue;
     const w = 3 + (hash2(x, y, 10) < 0.45 ? 1 : 0);
-    const lot = tryLot(x, y, w, 2, mode);
+    const floors = hash2(x, y, 11) < 0.3 ? 2 : 1;
+    const lot = tryLot(x, y, w, 2, mode, floors);
     if (!lot) continue;
-    stamp({ x: lot.x, y: lot.y, w: lot.w, d: lot.d, floors: 1, kind: 'house', mode, units: [{ dx: 0, w: lot.w, kind: 'house', door: lot.door }], seed: (hash2(lot.x, lot.y, 5) * 1e6) | 0 });
+    stamp({ x: lot.x, y: lot.y, w: lot.w, d: lot.d, floors, kind: 'house', mode, units: [{ dx: 0, w: lot.w, kind: 'house', door: lot.door }], seed: (hash2(lot.x, lot.y, 5) * 1e6) | 0 });
     markPlaza(lot.x + lot.door, lot.y + lot.d);
     for (let xx = lot.x; xx < lot.x + lot.w; xx++) if (free(xx, lot.y + lot.d)) occ[I(xx, lot.y + lot.d)] = 3;
     break;
   }
+}
+
+// C-4. 길 남쪽 자리 — 지붕이 보도를 가리지 않게 두 줄 물러 앉고(앞마당), 문은 남쪽 · 옆으로 돌아 들어가는 통로를 낸다.
+//   길에서 보면 지붕 뒷면이 보이는 집들이다(탑다운 마을의 길 남쪽 줄)
+const streetNear = bfsDist((x, y) => street(x, y), (x, y) => base[I(x, y)] === 'L' && !road[I(x, y)], 7);
+for (let y = 4; y < CH - 3; y++) for (let x = 3; x < CW - 3; x++) {
+  const sd = streetNear[I(x, y)];
+  if (sd < 2 || sd > 6 || hash2(x, y, 12) > FILL * 0.16) continue;
+  const w = 3 + (hash2(x, y, 10) < 0.45 ? 1 : 0);
+  const lot = tryLot(x, y, w, 2, 'I', 1);
+  if (!lot) continue;
+  const path = pathToStreet(x, y, lot);
+  if (!path || path.length > 8) continue;
+  for (const [qx, qy] of path) { const i = I(qx, qy); alley[i] = 1; if (occ[i] === 0) occ[i] = 3; }
+  stamp({ x: lot.x, y: lot.y, w: lot.w, d: lot.d, floors: 1, kind: 'house', mode: 'I', units: [{ dx: 0, w: lot.w, kind: 'house', door: lot.door }], seed: (hash2(lot.x, lot.y, 5) * 1e6) | 0 });
+  markPlaza(lot.x + lot.door, lot.y + lot.d);
+  for (let xx = lot.x; xx < lot.x + lot.w; xx++) if (free(xx, lot.y + lot.d)) occ[I(xx, lot.y + lot.d)] = 3;
 }
 
 // 방파제 덩어리 — 피복이 테트라포드인가 사석인가. 손 지정(patch.armor)이 먼저, 없으면 크기로(60칸 넘으면 테트라포드)
@@ -460,6 +480,16 @@ for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
   const big = hash2(Math.floor((x + X0) / 7), Math.floor((y + Y0) / 5), 47);
   if (big > 0.86 && hash2(x, y, 48) < 0.8 && N4.every(([dx, dy]) => { const g = ground[I(x + dx, y + dy)]; return g === 'g' || g === 'd'; })) ground[i] = 'd';
 }
+// 텃밭 — 블록 안쪽(길 · 건물에서 두 칸 넘게 떨어진 풀밭)에 3 × 2칸 밭을 드문드문
+const gardens = [];
+for (let y = 3; y < CH - 4; y++) for (let x = 3; x < CW - 5; x++) {
+  if (hash2(Math.floor((x + X0) / 6), Math.floor((y + Y0) / 5), 55) > 0.6 || (x + X0) % 6 !== 1 || (y + Y0) % 5 !== 2) continue;
+  let ok = true;
+  for (let yy = y - 1; yy <= y + 2 && ok; yy++) for (let xx = x - 1; xx <= x + 3 && ok; xx++) { const i = I(xx, yy); ok = ground[i] === 'g' && occ[i] !== 2 && occ[i] !== 4 && base[i] !== 'g' && !level[i]; }
+  if (!ok) continue;
+  for (let yy = y; yy < y + 2; yy++) for (let xx = x; xx < x + 3; xx++) { ground[I(xx, yy)] = 'd'; occ[I(xx, yy)] = 3; }
+  gardens.push([x, y]);
+}
 // 외톨이 풀 칸 정리 — 풀 이웃이 하나 이하인 칸은 둘레의 단단한 바닥을 따른다
 for (let pass = 0; pass < 2; pass++) for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
   const i = I(x, y); if (ground[i] !== 'g' || occ[i] === 2) continue;
@@ -506,6 +536,8 @@ for (const b of buildings) {
   // 살림집 뒤 울타리(마당 윗줄)
   if (b.kind === 'house') for (let xx = b.x; xx < b.x + b.w; xx++) if (gAt(xx, b.y - 1) === 'd' && clear(xx, b.y - 1)) put('fence', xx, b.y - 1, { fy: 0.25 });
 }
+// 텃밭의 채소 줄 — 칸마다 두 줄
+for (const [gx, gy] of gardens) for (let yy = gy; yy < gy + 2; yy++) for (let xx = gx; xx < gx + 3; xx++) { props.push({ id: 'vegrow', x: xx + 0.5, y: yy + 0.45 }, { id: 'vegrow', x: xx + 0.5, y: yy + 0.9 }); taken[I(xx, yy)] = 1; }
 // 큰길 보도 — 가로등 · 가로수(차도에 맞닿은 보도 칸 · 문 앞은 비운다)
 for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
   if (gAt(x, y) !== 'v' || !clear(x, y)) continue;

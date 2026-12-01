@@ -496,6 +496,20 @@ function boulder(wet = false): Grid {
   return g;
 }
 
+/** 텃밭 채소 한 줄(가로 32칸 — 타일 한 칸) — 두둑 위의 잎 뭉치 여섯 */
+function vegrow(seed: number): Grid {
+  const g = new Grid(32, 8);
+  const r = rng(seed);
+  g.rect(1, 5, 30, 2, 0x9a7748); g.rect(1, 5, 30, 1, 0xb08b57);
+  for (let i = 0; i < 6; i++) {
+    const x = 2 + i * 5, kind = r();
+    const [h, m, l] = ramp(kind < 0.5 ? 0x5aa552 : kind < 0.8 ? 0x7cbd5f : 0x3f8a52);
+    g.rect(x, 2, 4, 3, m); g.rect(x + 1, 1, 2, 1, m); g.put(x, 2, h); g.put(x + 1, 1, h); g.put(x + 3, 4, l);
+    if (kind > 0.9) g.put(x + 2, 2, 0xd9553f);
+  }
+  return g;
+}
+
 /** 정자(전망대) — 돌 기단 · 붉은 기둥 넷 · 기와 지붕(처마 끝이 살짝 들린다) */
 function pavilion(): Grid {
   const g = new Grid(46, 46);
@@ -560,6 +574,7 @@ const RECIPES: Record<string, () => Grid> = {
   searock: () => boulder(true),
   streettree: () => tree({ canopyR: 11, trunkH: 11, leaf: 0x58a552, seed: 41 }),
   pavilion: () => pavilion(),
+  vegrow: () => vegrow(23),
 };
 
 /**
