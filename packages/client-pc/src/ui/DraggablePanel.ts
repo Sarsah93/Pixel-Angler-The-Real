@@ -20,8 +20,8 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { paintBrassPlate, paintHudPanel, paintPixelClose } from './HudPanelStyle.js';
-import { UI_TEXT, type UiSkin } from './UiTheme.js';
+import { paintHudPanel, paintPixelClose, paintTitleMark, titleColor, titleLook, type TitleLook } from './HudPanelStyle.js';
+import type { UiSkin } from './UiTheme.js';
 import { auditTextBottom } from './TextFit.js';
 import { handCursorCss } from './GameCursor.js';
 import { playSfx } from '../audio/SfxBank.js';
@@ -131,8 +131,9 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
   protected requestClose: () => void;
   /** 헤더 타이틀 텍스트 — setTitle()로 동적 갱신 가능 */
   protected titleText!: Phaser.GameObjects.Text;
-  /** 335차 — 제목 뒤 황동 명판 */
+  /** 제목 표식(342차 — 왼쪽 황동 띠 · HUD 창과 같은 한 벌. 종이 창은 335차의 황동 명판 그대로) */
   private titlePlateG!: Phaser.GameObjects.Graphics;
+  private readonly titleLookV: TitleLook;
 
   private dimRect?: Phaser.GameObjects.Rectangle;
   /** 생성 시 지정된 기준 depth — 밴드 판정 기준 (동적 최상단은 이 밴드 안에서만 이동) */
@@ -160,6 +161,7 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
     this.panelH = cfg.height;
     this.requestClose = cfg.onClose;
     this.zBase = cfg.depth ?? 800;
+    this.titleLookV = titleLook(cfg.skin);
     this.sfx = cfg.sound !== false;
     if (this.sfx) panelOpened();
     DraggablePanel.open.add(this);
@@ -188,11 +190,11 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
     this.add(basePlate);
 
     // ── 헤더 (드래그 존) — 밴드는 paintHudPanel이 그렸다 ──
-    //  335차 — 제목은 황동 명판 위의 어두운 글자다(명판 너비는 글자를 따라간다 — 언어를 바꿔도)
+    //  342차 — 제목은 왼쪽 황동 띠 + 밝은 굵은 글자(사용자 지시 — HUD 창과 같게). 표식 너비는 글자를 따라간다 — 언어를 바꿔도
     this.titlePlateG = scene.add.graphics();
     this.add(this.titlePlateG);
     this.titleText = scene.add.text(18, TITLE_MID_Y, cfg.title, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: titleColor(this.titleLookV), fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     this.add(this.titleText);
     const setTitleText = this.titleText.setText.bind(this.titleText);
@@ -280,13 +282,12 @@ export class DraggablePanel extends Phaser.GameObjects.Container {
     this.titleText.setText(title);
   }
 
-  /** 335차 — 제목 명판을 글자 너비에 맞춰 다시 그린다 */
+  /** 제목 표식을 글자 너비에 맞춰 다시 그린다 */
   private paintTitlePlate(): void {
     const g = this.titlePlateG;
     if (!g?.active || !this.titleText?.active) return;
     g.clear();
-    const w = Math.ceil(this.titleText.width) + 16;
-    if (this.titleText.text.length) paintBrassPlate(g, 10, TITLE_MID_Y - 9, w, 18);
+    if (this.titleText.text.length) paintTitleMark(g, this.titleText.x, TITLE_MID_Y, this.titleText.width, 12, { look: this.titleLookV });
   }
 
   /**

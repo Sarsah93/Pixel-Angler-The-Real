@@ -9,7 +9,7 @@
  */
 
 import Phaser from 'phaser';
-import { UI, type UiSkin } from './UiTheme.js';
+import { UI, UI_TEXT, type UiSkin } from './UiTheme.js';
 
 export interface HudPanelOpts {
   /** 배경 알파 (기본 0.88) */
@@ -139,6 +139,50 @@ export function paintBrassPlate(g: Phaser.GameObjects.Graphics, x: number, y: nu
       g.fillStyle(UI.brassDark, 1); g.fillRect(rx, y + Math.floor(h / 2) - 1, 3, 3);
       g.fillStyle(UI.brassLight, 1); g.fillRect(rx, y + Math.floor(h / 2) - 1, 1, 1);
     }
+  }
+}
+
+/**
+ * 341 · 342차 — 창 제목의 모양(사용자 리포트 — 「창 이름이 가독성이 너무 떨어지고 글자가 작아 … 노란색으로 채운 직사각형이 아니어도」 ·
+ * 「HUD창 외에도 다른 가방 · 설정 같은 팝업 창도 바꿔줘」). 필드 HUD · 팝업 · 일시정지 · 설정 · 메인 메뉴가 이 한 벌을 쓴다.
+ *  - `tick`(기본): 채움 없이 **왼쪽 황동 세로 띠 + 밝은 황동색 굵은 글자**. 어두운 제목 띠 위에서 가장 또렷하다.
+ *  - `underline`: 채움 없이 크림색 굵은 글자 + 황동 밑줄.
+ *  - `plate`: 335차의 황동 채움 명판(어두운 글자).
+ * dev에서는 `globalThis.__HUD_TITLE`로 바꿔 본다(비교 그림용).
+ */
+export type TitleLook = 'tick' | 'underline' | 'plate';
+export const TITLE_LOOK: TitleLook = 'tick';
+export function titleLook(skin: UiSkin = 'metal'): TitleLook {
+  if (skin === 'paper') return 'plate';      // 종이 창의 제목 띠는 밝다 — 밝은 글자가 묻힌다
+  const dev = import.meta.env.DEV ? (globalThis as { __HUD_TITLE?: TitleLook }).__HUD_TITLE : undefined;
+  return dev ?? TITLE_LOOK;
+}
+/** 그 모양의 제목 글자색 */
+export function titleColor(look: TitleLook = titleLook()): string {
+  return look === 'plate' ? UI_TEXT.onBrass : look === 'tick' ? '#F6D58A' : UI_TEXT.body;
+}
+/**
+ * 제목 표식을 그린다. `textLeft` = 글자 왼쪽 끝, `midY` = 글자 세로 가운데, `textW` = 글자 폭, `px` = 글자 크기.
+ * 띠는 글자 왼쪽 바깥(글자와 4px 틈)에, 밑줄은 글자 아래에, 명판은 글자 둘레에 놓인다 — 글자 자리는 세 모양이 같다.
+ */
+export function paintTitleMark(
+  g: Phaser.GameObjects.Graphics, textLeft: number, midY: number, textW: number, px = 12,
+  o: { look?: TitleLook; rivets?: boolean; plateH?: number; platePad?: number } = {},
+): void {
+  const look = o.look ?? titleLook();
+  if (look === 'plate') {
+    const h = o.plateH ?? px + 6, pad = o.platePad ?? 8;
+    paintBrassPlate(g, textLeft - pad, midY - Math.floor(h / 2), Math.ceil(textW) + pad * 2, h, o.rivets);
+  } else if (look === 'tick') {
+    const bw = px >= 16 ? 4 : 3, bh = px <= 12 ? 12 : px <= 16 ? 14 : 20;
+    const x = textLeft - bw - 4, y = midY - bh / 2;
+    g.fillStyle(UI.brassDark, 1); g.fillRect(x, y, bw, bh);
+    g.fillStyle(UI.brassMid, 1); g.fillRect(x, y, bw - 1, bh - 1);
+    g.fillStyle(UI.brassLight, 1); g.fillRect(x, y, bw - 1, 1);
+  } else {
+    const y = midY + Math.ceil(px / 2) + 1;
+    g.fillStyle(UI.brassMid, 1); g.fillRect(textLeft, y, Math.ceil(textW), 1);
+    g.fillStyle(UI.brassDark, 1); g.fillRect(textLeft, y + 1, Math.ceil(textW), 1);
   }
 }
 

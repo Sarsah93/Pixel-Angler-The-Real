@@ -28,8 +28,10 @@ import { ensureTitleLogo } from '../ui/TitleLogo.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { playUiClick } from '../audio/Sfx.js';
 import { worldLabelStyle } from '../ui/WorldLabel.js';
-import { paintHudPanel, paintBrassPlate, paintInsetSlot } from '../ui/HudPanelStyle.js';
-import { UI, UI_TEXT } from '../ui/UiTheme.js';
+import { paintHudPanel, paintInsetSlot, paintTitleMark, titleColor } from '../ui/HudPanelStyle.js';
+import { NoticeDialog } from '../ui/Dialogs.js';
+import { takeSaveResetNotice } from '../store/SaveEpoch.js';
+import { UI } from '../ui/UiTheme.js';
 
 type MenuView = 'main' | 'mode' | 'start' | 'slots';
 type SlotMode = 'new' | 'load';
@@ -82,6 +84,8 @@ export class MainMenuScene extends Phaser.Scene {
   private tickerEvent?: Phaser.Time.TimerEvent;
   /** 덮어쓰기 확인 대기 중인 슬롯 (new 모드 2단계 클릭) */
   private confirmSlot: number | null = null;
+  /** 342차 — 떠 있는 알림 창(저장 기록을 비웠다) — 떠 있는 동안 메뉴 키는 듣지 않는다 */
+  private noticeDlg: NoticeDialog | null = null;
   /** 삭제 확인 대기 중인 슬롯 (2단계 클릭) */
   private deleteConfirmSlot: number | null = null;
 
@@ -130,6 +134,24 @@ export class MainMenuScene extends Phaser.Scene {
     void ExternalDataStore.fetchAll();
 
     this.cameras.main.fadeIn(350, 1, 8, 18);
+
+    // 342차 — 큰 업데이트로 저장 기록을 비웠으면 한 번 알린다(지울 저장이 있었던 사람에게만)
+    this.noticeDlg = null;
+    const note = takeSaveResetNotice();
+    if (note) {
+      const dlg = new NoticeDialog(this, '알림', note, () => this.closeNotice());
+      this.add.existing(dlg);
+      this.noticeDlg = dlg;
+    }
+  }
+
+  /** 342차 — 알림 창 닫기(단추 · ✕ · Enter · ESC) */
+  private closeNotice(): void {
+    const dlg = this.noticeDlg;
+    if (!dlg) return;
+    this.noticeDlg = null;
+    dlg.destroy();
+    this.buildView();   // 슬롯 줄이 비워진 상태를 다시 그린다
   }
 
   // ═══════════════════════════════════════════════════
@@ -363,10 +385,9 @@ export class MainMenuScene extends Phaser.Scene {
       : this.view === 'start' ? '게임 시작'
       : this.slotMode === 'new' ? '새로 시작 — 슬롯 고르기' : '이어하기 — 슬롯 고르기';
     const titleText = this.add.text(PANEL_X + 24, PANEL_Y + 22, viewTitle, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold',
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: titleColor(), fontStyle: 'bold',
     }).setOrigin(0, 0.5);
-    const plateW = Math.ceil(titleText.width) + 16;
-    paintBrassPlate(frame, PANEL_X + 16, PANEL_Y + 13, plateW, 18);
+    paintTitleMark(frame, PANEL_X + 24, PANEL_Y + 22, titleText.width, 12);
     this.panelContainer.add(titleText);
 
     // 항목 행
@@ -896,6 +917,7 @@ export class MainMenuScene extends Phaser.Scene {
   // ═══════════════════════════════════════════════════
   private setupKeyboard(): void {
     const move = (dir: number): void => {
+      if (this.noticeDlg) return;
       const n = this.entries.length;
       let next = this.selectedIndex;
       // disabled 항목 건너뛰기
@@ -913,6 +935,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-UP', () => move(-1));
     this.input.keyboard?.on('keydown-DOWN', () => move(1));
     const activate = (): void => {
+      if (this.noticeDlg) { this.closeNotice(); return; }
       if (this.isTransitioning) return;   // 전환(페이드) 중 Enter 연타 차단
       const entry = this.entries[this.selectedIndex];
       if (entry && !entry.disabled) { playUiClick(); entry.action(); }
@@ -921,6 +944,7 @@ export class MainMenuScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', activate);
 
     this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.noticeDlg) { this.closeNotice(); return; }
       if (this.view === 'slots') { this.view = 'start'; this.buildView(); }
       else if (this.view === 'start' || this.view === 'mode') { this.view = 'main'; this.buildView(); }
     });

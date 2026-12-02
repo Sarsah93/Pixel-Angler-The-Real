@@ -366,7 +366,7 @@ const SPEC = {
 };
 const pois = poisIn.map((p, i) => ({ ...p, i, x: p.tx - X0, y: p.ty - Y0 })).filter((p) => inb(p.x, p.y));
 const shopPois = pois.filter((p) => SPEC[p.type]).sort((a, b) => (SPEC[b.type].w[0] - SPEC[a.type].w[0]) || (a.y - b.y) || (a.x - b.x));
-const stats = { pois: shopPois.length, placed: 0, moved: [], dropped: [], attached: 0, inner: 0 };
+const stats = { pois: shopPois.length, placed: 0, moved: [], dropped: [], attached: 0, inner: 0, detail: [] };   // detail = 가게마다 어떻게 놓였나(342 — 환경 변수 PLAN_REPORT=<경로>면 파일로)
 /** 문 앞 칸에서 가장 가까운 길(보도 · 골목 · 가게 앞 띠)까지 — 건물 자리와 물 · 차도는 지나지 않는다. 12칸 안 */
 function pathToStreet(sx, sy, lot) {
   const inLot = (x, y) => x >= lot.x - 1 && x <= lot.x + lot.w && y >= lot.y - 4 && y < lot.y + lot.d;
@@ -422,6 +422,7 @@ function placePoi(p) {
     if (u) { u.poi = p.i; u.name = p.name || null; u.type = p.type; }
     else if (host.w >= (host.units.length + 1) * 3) host.units.push({ dx: 0, w: 2, kind: sp.kind, door: Math.max(1, Math.min(host.w - 2, p.x - host.x)), poi: p.i, name: p.name || null, type: p.type });
     stats.placed++; stats.attached++;
+    stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'host', dist: 0 });
     return;
   }
   const w = sp.w[0] + Math.floor(hash2(p.x, p.y, 1) * (sp.w[1] - sp.w[0] + 1));
@@ -464,7 +465,7 @@ function placePoi(p) {
       if (!best || cost < best.cost) best = { cost, lot, flush: null, dist, path };
     }
   }
-  if (!best) { stats.dropped.push(p.name || p.type); return; }
+  if (!best) { stats.dropped.push(p.name || p.type); stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'dropped', dist: -1 }); return; }
   const { lot, flush } = best;
   if (best.path) { for (const [qx, qy] of best.path) { const i = I(qx, qy); alley[i] = 1; if (occ[i] === 0) occ[i] = 3; } stats.inner++; }
   const unit = { dx: 0, w: lot.w, kind: sp.kind, door: lot.door, poi: p.i, name: p.name || null, type: p.type };
@@ -483,6 +484,7 @@ function placePoi(p) {
   else { markPlaza(lot.x + lot.door, fy); for (let xx = lot.x; xx < lot.x + lot.w; xx++) if (free(xx, fy)) occ[I(xx, fy)] = 3; }
   stats.placed++;
   if (best.dist > 6) stats.moved.push(`${p.name || p.type} ${best.dist.toFixed(1)}칸`);
+  stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, nx: lot.x + lot.door + X0, ny: fy + Y0, how: best.path ? 'inner' : flush ? 'row' : 'own', mode: lot.mode, dist: +best.dist.toFixed(1) });
 }
 for (const p of shopPois) placePoi(p);
 
@@ -713,6 +715,27 @@ for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
     }
   } else if (hash2(x, y, 30) < 0.07) put(['crate', 'netpile', 'buoys', 'crate'][Math.floor(hash2(x, y, 31) * 4)], x, y, { fy: 0.65 });
 }
+// 342 — 깃발 · 뜬 부표(사용자 지시 「파라솔 깃발 부표도 적용」 — 바람 · 물결로 움직이는 것들)
+//  깃발: 공공 건물 · 터미널 앞 모서리(건물마다 하나) · 안벽 끝줄에 드문드문 · 모래밭 물가(안전 깃발)
+for (const b of buildings) {
+  if (b.kind !== 'public' && b.kind !== 'terminal') continue;
+  const fy = b.y + b.d;
+  const spot = [b.x, b.x + b.w - 1, b.x + 1, b.x + b.w - 2].find((xx) => clear(xx, fy) && !isWater(xx, fy) && 'zvyqgd'.includes(gAt(xx, fy)) && !b.units.some((u) => Math.abs(b.x + u.dx + u.door - xx) < 2));
+  if (spot !== undefined) put(hash2(b.x, b.y, 80) < 0.5 ? 'flag' : 'flag_b', spot, fy, { fy: 0.7 });
+}
+for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
+  const g = gAt(x, y);
+  if (g === 'q' && clear(x, y) && N4.some(([dx, dy]) => isWater(x + dx, y + dy)) && ((x + X0) * 7 + (y + Y0) * 13) % 47 === 0) put(hash2(x, y, 82) < 0.4 ? 'flag' : 'flag_b', x, y, { fy: 0.7 });
+  else if (g === 's' && clear(x, y) && waterDist[I(x, y)] === 3 && ((x + X0) * 5 + (y + Y0) * 11) % 29 === 0) put('flag_y', x, y, { fy: 0.8 });
+}
+//  뜬 부표: 항만 앞바다(안벽에서 4칸) 드문드문 · 모래밭 앞바다(5칸) 줄지어(물놀이 구역 줄)
+const nearGround = (x, y, ch, r) => { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (gAt(x + dx, y + dy) === ch) return true; return false; };
+for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
+  if (!isWater(x, y) || bridged[I(x, y)]) continue;
+  const ld = landDist[I(x, y)];
+  if (ld === 4 && hash2(x, y, 81) < 0.035 && nearGround(x, y, 'q', 5)) props.push({ id: 'buoy', x: x + 0.5, y: y + 0.7, water: true });
+  else if (ld === 5 && ((x + X0) + (y + Y0) * 2) % 4 === 0 && nearGround(x, y, 's', 6)) props.push({ id: 'buoy_y', x: x + 0.5, y: y + 0.7, water: true });
+}
 // 안벽 산책 자리 — 물에서 두 칸 들어온 줄에 긴 의자(바다를 본다)
 for (let y = 2; y < CH - 2; y++) for (let x = 2; x < CW - 2; x++) {
   if (gAt(x, y) !== 'q' || !clear(x, y) || (x + X0) % 9 !== 4) continue;
@@ -819,4 +842,5 @@ if (GAME) {
   delete design.props; delete design.actors; delete design.pois;
   for (const b of design.buildings) { delete b.mode; for (const u of b.units) { delete u.name; delete u.type; } }
 }
+if (process.env.PLAN_REPORT) fs.writeFileSync(process.env.PLAN_REPORT, JSON.stringify(stats.detail));
 if (OUT) { fs.writeFileSync(OUT, JSON.stringify(design)); console.log(`[plan] → ${OUT} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB)`); }

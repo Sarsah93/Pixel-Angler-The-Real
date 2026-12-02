@@ -17,7 +17,7 @@
  */
 
 import Phaser from 'phaser';
-import { propArtTexture, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
+import { propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
@@ -177,6 +177,12 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'netpile', label: '그물 더미', tex: 'smx_rock', cat: '시설물' },
   { id: 'buoys', label: '부표 무더기', tex: 'smx_rock', cat: '시설물' },
   { id: 'fence', label: '나무 울타리', tex: 'smx_rock', cat: '시설물' },
+  // 342차 — 깃발(바람 부는 쪽으로 날린다) · 물에 뜬 부표(출렁인다)
+  { id: 'flag', label: '깃발(빨강)', tex: 'smx_rock', cat: '시설물' },
+  { id: 'flag_b', label: '깃발(파랑)', tex: 'smx_rock', cat: '시설물' },
+  { id: 'flag_y', label: '깃발(노랑)', tex: 'smx_rock', cat: '시설물' },
+  { id: 'buoy', label: '뜬 부표(주황)', tex: 'smx_rock', cat: '시설물', water: true, passable: true },
+  { id: 'buoy_y', label: '뜬 부표(노랑)', tex: 'smx_rock', cat: '시설물', water: true, passable: true },
   // 어선 — 승용차(≈44px)의 2배 (사용자 지시). 오픈소스 두 팩에는 배 스프라이트가 없어 절차 베이크 유지
   { id: 'boat', label: '어선', tex: 'smx_boat', cat: '차량', water: true, scale: 2 },
   // 하역 크레인(112차 항만 디테일) — 절차 베이크. 안벽 위 자동 산포 + 편집기 수동 배치
@@ -251,13 +257,15 @@ const DESIGN_CANOPY: ReadonlySet<string> = new Set(['tree', 'bush', 'pine', 'tre
 interface PropAnimItem {
   img: Phaser.GameObjects.Image;
   kind: PropMotion;
-  /** 번갈아 보일 그림(흔들림 5장 · 수조 8장) */
+  /** 번갈아 보일 그림(흔들림 5장 · 수조 8장 · 파라솔 10장 · 깃발 7장 · 뜬 부표 3장) */
   frames: string[] | null;
   /** 자리마다 다른 박자(0 ~ 1) */
   phase: number;
   /** 지금 보이는 프레임 · 출렁임의 제자리 y */
   cur: number;
   baseY: number;
+  /** 342차 — 뜬 부표: 지금 출렁인 칸 수(프레임 `cur`와 따로 센다) */
+  bobK: number;
 }
 
 interface ChunkSlot {
@@ -2236,8 +2244,10 @@ export class SeamlessChunks {
     // 341차 — 움직이는 소품(큰 지도의 코드 그림만 · 돌려 놓은 것은 빼고)
     if (slot && !rot && !def.native && mapArtScale(tr) > 1) {
       const kind = propMotion(def.id);
-      const frames = kind === 'sway' ? propSwayTextures(this.scene, def.id) : kind === 'tank' ? propTankTextures(this.scene) : null;
-      if (kind && (kind === 'bob' || frames)) (slot.anims ??= []).push({ img, kind, frames, phase: hash2(this.cfg.seed ^ 0x341a, Math.round(x), Math.round(y)), cur: kind === 'sway' ? 2 : 0, baseY: y });
+      const frames = kind === 'sway' ? propSwayTextures(this.scene, def.id) : kind === 'tank' ? propTankTextures(this.scene)
+        : kind === 'flap' ? propFlapTextures(this.scene) : kind === 'flag' ? propFlagTextures(this.scene, def.id)
+        : kind === 'float' ? propFloatTextures(this.scene, def.id) : null;
+      if (kind && (kind === 'bob' || frames)) (slot.anims ??= []).push({ img, kind, frames, phase: hash2(this.cfg.seed ^ 0x341a, Math.round(x), Math.round(y)), cur: kind === 'sway' ? 2 : kind === 'float' ? 1 : 0, baseY: y, bobK: 0 });
     }
     // 충돌 — 발밑 띠(바닥 앵커) / 전체(중앙 앵커). 청크 walls에 편입해 언로드와 수명을 같이한다.
     //   ⚠ 겹침 허용(free)으로 놓은 것은 **바디를 만들지 않는다** — 테트라포드 무더기처럼 겹쳐
@@ -4288,6 +4298,27 @@ export class SeamlessChunks {
         } else if (a.kind === 'bob') {
           const k = Math.round(Math.sin(now / (s >= 9 ? 700 : 1100) + a.phase * 6.28) * (s >= 9 ? 2 : 1));
           if (k !== a.cur) { a.cur = k; img.y = a.baseY + k * 2; }
+        } else if (a.kind === 'flap' && a.frames) {
+          // 파라솔 — 잔잔하면 선 채, 산들바람은 자락이 이따금, 5m/s부터 줄곧 펄럭이고 9m/s부터는 바람 가는 쪽으로 기운 채 떤다
+          let f = 0;
+          if (s >= 5) f = 1 + (Math.floor(now / (s >= 9 ? 110 : 160) + a.phase * 3) % 3) + (lean ? (lean < 0 ? 3 : 6) : 0);
+          else if (s >= 1.5) { const t = Math.floor(now / 260 + a.phase * 8) % 8; f = t < 3 ? 1 + t : 0; }
+          if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
+        } else if (a.kind === 'flag' && a.frames) {
+          // 깃발 — 잔잔하면 늘어지고, 바람이 불면 바람 가는 쪽으로 날린다(세면 빨리)
+          const n = a.frames.length - 1;
+          const f = s < 1.5 ? 0 : 1 + (Math.floor(now / (s >= 9 ? 100 : s >= 5 ? 140 : 210) + a.phase * n) % n);
+          if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
+          const left = wx < -0.15;
+          if (img.flipX !== left) img.setFlipX(left);
+        } else if (a.kind === 'float' && a.frames) {
+          // 뜬 부표 — 물결에 한 칸 출렁이고(센 바람 두 칸) 오르내리는 박자에 맞춰 기둥이 좌우로 기운다
+          const t = now / (s >= 9 ? 650 : 1000) + a.phase * 6.28;
+          const k = Math.round(Math.sin(t) * (s >= 9 ? 2 : 1));
+          if (k !== a.bobK) { a.bobK = k; img.y = a.baseY + k * 2; }
+          const c = Math.cos(t);
+          const f = c > 0.5 ? 2 : c < -0.5 ? 0 : 1;
+          if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
         }
       }
     }

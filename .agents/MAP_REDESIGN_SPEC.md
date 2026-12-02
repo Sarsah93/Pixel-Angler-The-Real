@@ -165,7 +165,7 @@ node tools/town_plan/plan.mjs sokcho_v2 0 0 1179 642 /tmp/design_full.json    # 
 | 길 토막 | 2,410(339 = 3,064 — 짧은 비스듬한 토막을 긴 축에 붙이고 지나가는 꺾임 마디를 덜었다) |
 | 건물 | 4,057동(살림집 3,508 · 음식점 165 · 가게 111 · 창고 65 · 카페 60 · 숙소 52 · 빌라 49 …) |
 | 가게 524곳 | 자리 잡음 516 · 큰 건물에 붙임 101 · 안쪽 필지 72 · 6칸 넘게 옮김 136 · **못 세움 8** |
-| 소품 | 48,197(주차장 36곳 · 차 141대 포함) |
+| 소품 | 48,405(주차장 36곳 · 차 141대 · 342 — 깃발 64 · 뜬 부표 141 포함) |
 | 다리 | 설악금강대교 = 448열 세로 · 금강대교 = 452열 세로(곧게) |
 | 게임 | 거래하는 가게 393곳 모두 걸어서 닿는다(다리 포함) · 문이 차도 위 0 · 건물 그림 속 0 |
 
@@ -190,9 +190,11 @@ node tools/town_plan/plan.mjs sokcho_v2 0 0 1179 642 /tmp/design_full.json    # 
 | `tools/town_plan/plan.mjs` | 계획기 — 지역 데이터 → 설계 격자 |
 | `tools/town_plan/mock_svg.py` | 예시 그림 조립(전 · 후 PNG + 설명 글 윤곽) — 글꼴은 저장소의 갈무리 woff2를 fontTools로 풀어 쓴다 |
 | `packages/client-pc/src/scenes/field/TownArt.ts` | 설계 격자 → 도트 타일 지도(캔버스) |
-| `packages/client-pc/src/scenes/field/PropArt.ts` | 소품 코드 그림(339에 28종 추가 · 341에 흔들림 5장 · 수조 8장) |
+| `packages/client-pc/src/scenes/field/PropArt.ts` | 소품 코드 그림(339에 28종 추가 · 341에 흔들림 5장 · 수조 8장 · 342에 깃발 셋 · 뜬 부표 둘 · 파라솔 펄럭임) |
 | `packages/client-pc/src/scenes/field/TownDesignData.ts` | 설계 격자 → 엔진이 읽는 옛 형식(지형 · 도로 · 건물 · 가게 문 · 지도 색 · 집 문 · 고가) |
 | `packages/client-pc/public/data/<지역>/design.json` | 구운 설계 격자(게임이 싣는다) |
+
+가게마다 어떻게 놓였는지 보려면 `PLAN_REPORT=<경로>`를 앞에 붙인다(원래 칸 · 새 문 · 옮긴 거리 · 놓인 방식 — 342).
 
 게임용 설계 격자를 굽는 법(지역 전체 — 손 패치 · 계획기를 고치면 다시):
 

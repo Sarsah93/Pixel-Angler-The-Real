@@ -416,7 +416,7 @@ function vending(color: number): Grid {
 }
 
 /** 파라솔 탁자 — 줄무늬 파라솔 · 둥근 탁자 · 의자 둘 */
-function parasol(color: number): Grid {
+function parasol(color: number, f = 0): Grid {
   const g = new Grid(28, 27);
   const [h, m, l] = ramp(color);
   // 탁자 · 의자
@@ -432,8 +432,66 @@ function parasol(color: number): Grid {
       g.put(x, 1 + y, stripe ? (y < 3 ? h : y > 7 ? l : m) : (y > 7 ? 0xd4d0c6 : 0xf6f2e8));
     }
   }
+  // 342차 — 펄럭임(f 1 ~ 3): 자락 끝이 여섯 칸 물결로 한 칸씩 처지고, 물결이 그림마다 두 칸 옮겨 간다
+  if (f > 0) {
+    for (let x = 1; x < 27; x++) {
+      if (Math.floor((x + f * 2) / 3) % 2 === 0) continue;
+      let bottom = -1;
+      for (let y = 11; y >= 1; y--) if (g.c[y][x] !== null && !(x >= 13 && x <= 14 && y >= 12)) { bottom = y; break; }
+      if (bottom < 6) continue;
+      const stripe = Math.floor((x + 100) / 4) % 2 === 0;
+      g.put(x, bottom + 1, stripe ? l : 0xd4d0c6);
+    }
+  }
   g.rect(13, 0, 2, 1, 0x8a8f98);
   g.outline();
+  return g;
+}
+
+/**
+ * 342차 — 깃발(장대 가운데 · 천은 오른쪽으로 날린다 — 왼쪽 바람은 그림을 뒤집는다). f 0 = 늘어진 천 · 1 ~ 6 = 펄럭임.
+ * 삼색 띠(색 · 흰 · 색)의 항구 깃발 — 특정 나라 · 단체의 기가 아니다.
+ */
+function flag(color: number, f = 0): Grid {
+  const W = 36, H = 46, px = 17;
+  const g = new Grid(W, H);
+  g.rect(px - 2, H - 3, 6, 2, 0x6a6f78); g.rect(px - 2, H - 3, 6, 1, 0x9aa0aa);
+  g.rect(px, 3, 2, H - 6, 0xc9ced6); g.rect(px + 1, 3, 1, H - 6, 0x8e949e);
+  g.rect(px, 2, 2, 1, 0xe6c14b);
+  const [h, m, l] = ramp(color);
+  if (f === 0) {
+    for (let y = 0; y < 15; y++) {
+      const w = y < 11 ? 4 : y < 13 ? 3 : 2;
+      for (let x = 0; x < w; x++) g.put(px + 2 + x, 4 + y, x === 1 && y < 12 ? 0xf6f2e8 : x === 0 ? h : x >= w - 1 ? l : m);
+    }
+  } else {
+    const ph = ((f - 1) / FLAG_WAVE) * Math.PI * 2;
+    for (let i = 0; i < 14; i++) {
+      const a = i / 13, t = i * 0.75 - ph;
+      const off = Math.round(Math.sin(t) * a * 2);
+      const slope = Math.cos(t) * a;                       // 내려가는 면은 그늘 · 올라가는 면은 밝다
+      const hgt = i > 11 ? 8 : 9;
+      for (let y = 0; y < hgt; y++) {
+        const white = y >= 3 && y <= 5;
+        g.put(px + 2 + i, 4 + off + y, white ? (slope > 0.4 ? 0xd4d0c6 : 0xf6f2e8) : slope > 0.4 ? l : slope < -0.4 ? h : m);
+      }
+    }
+  }
+  g.outline();
+  return g;
+}
+const FLAG_WAVE = 6;
+
+/** 342차 — 물에 뜬 부표(반쯤 잠긴 공 · 흰 띠 · 짧은 기둥과 꼭대기 표지). 밑줄은 물결 */
+function buoy(color: number, top: number): Grid {
+  const g = new Grid(12, 17);
+  const [h, m, l] = ramp(color);
+  g.rect(3, 8, 6, 6, m); g.rect(2, 9, 8, 4, m); g.rect(3, 8, 3, 2, h); g.rect(7, 11, 2, 2, l); g.rect(2, 12, 8, 1, l);
+  g.rect(2, 10, 8, 1, 0xf3f1ea);
+  g.rect(5, 3, 2, 5, 0x8a8f98); g.rect(4, 1, 4, 3, top); g.put(4, 1, mix(top, 0xffffff, 0.4));
+  g.outline();
+  // 물결 — 테두리 뒤에 얹는다(물빛보다 밝은 잔물결 두 토막)
+  g.rect(0, 15, 3, 1, 0xd6ecf5); g.rect(9, 15, 3, 1, 0xd6ecf5); g.rect(4, 16, 4, 1, 0xbfe0ee);
   return g;
 }
 
@@ -581,6 +639,12 @@ const RECIPES: Record<string, () => Grid> = {
   bollard: () => bollard(),
   netpile: () => netpile(),
   buoys: () => buoys(),
+  // 342차 — 깃발 셋(빨강 · 파랑 · 노랑) · 물에 뜬 부표 둘
+  flag: () => flag(0xd9553f),
+  flag_b: () => flag(0x3f77c8),
+  flag_y: () => flag(0xe6b83a),
+  buoy: () => buoy(0xe0703a, 0xd8402c),
+  buoy_y: () => buoy(0xe6c14b, 0x3a9a5a),
   fence: () => fence(),
   flowers: () => flowers(17),
   shrub: () => shrub(),
@@ -604,8 +668,10 @@ export function signboardTexture(scene: Phaser.Scene, color: number): string | n
 // 사용자 지시 — 「조경 화단, 가로수 등 바람에 흔들리는 작은 무브먼트 … (바람이 강할 때 등)」 · 「수조안에서 움직이는 연출」.
 // 도트 그림은 돌리거나 늘리면 뭉개진다 → 움직임마다 그림을 따로 굽고 번갈아 보인다(프레임 애니메이션).
 
-/** 움직임 종류 — 흔들림(잎) · 수조(물고기) · 출렁임(물에 뜬 배) */
-export type PropMotion = 'sway' | 'tank' | 'bob';
+/** 움직임 종류 — 흔들림(잎) · 수조(물고기) · 출렁임(물에 뜬 배) · 342차: 펄럭임(파라솔 자락) · 깃발 · 뜬 부표(출렁임 + 기울기) */
+export type PropMotion = 'sway' | 'tank' | 'bob' | 'flap' | 'flag' | 'float';
+const FLAG_COLOR: Record<string, number> = { flag: 0xd9553f, flag_b: 0x3f77c8, flag_y: 0xe6b83a };
+const BUOY_LOOK: Record<string, [number, number]> = { buoy: [0xe0703a, 0xd8402c], buoy_y: [0xe6c14b, 0x3a9a5a] };
 /** 바람에 흔들리는 소품 — [밑에서 그대로 두는 줄 수(줄기 밑동 · 화분), 가장 크게 미는 칸 수] */
 const SWAY: Record<string, [number, number]> = {
   tree: [6, 2], bush: [6, 2], tree_m1: [6, 2], tree_m2: [7, 2], streettree: [6, 2],
@@ -616,7 +682,8 @@ export const SWAY_FRAMES = 5;      // −2 … +2칸(가운데 = 서 있는 그�
 export const TANK_FRAMES = 8;
 
 export function propMotion(id: string): PropMotion | null {
-  return SWAY[id] ? 'sway' : id === 'fishtank' ? 'tank' : id === 'boat' ? 'bob' : null;
+  return SWAY[id] ? 'sway' : id === 'fishtank' ? 'tank' : id === 'boat' ? 'bob'
+    : id === 'parasol' ? 'flap' : FLAG_COLOR[id] !== undefined ? 'flag' : BUOY_LOOK[id] ? 'float' : null;
 }
 
 /** 줄마다 옆으로 민 그림 — 밑동(`fixed`줄)은 그대로, 위로 갈수록 `k`칸까지(끝이 더 휜다) */
@@ -687,4 +754,44 @@ function bakeGrid(scene: Phaser.Scene, key: string, make: () => Grid): string | 
   }
   cv.refresh();
   return key;
+}
+
+/**
+ * 342차 — 파라솔 그림 열 장: [선 것, 펄럭임 1 ~ 3, 왼쪽으로 기운 펄럭임 1 ~ 3, 오른쪽으로 기운 펄럭임 1 ~ 3].
+ * 기울기는 지붕 줄만 민다(기둥 · 탁자 · 의자는 그대로 — 아래 15줄).
+ */
+export function propFlapTextures(scene: Phaser.Scene): string[] | null {
+  const color = 0xd9553f, out: string[] = [];
+  const push = (key: string | null): boolean => { if (!key) return false; out.push(key); return true; };
+  if (!push(bakeGrid(scene, 'pa_parasol', () => parasol(color)))) return null;
+  for (const lean of [0, -1, 1]) for (let f = 1; f <= 3; f++) {
+    if (!push(bakeGrid(scene, `pa_parasol_f${f}${lean < 0 ? 'l' : lean > 0 ? 'r' : ''}`, () => (lean ? shearGrid(parasol(color, f), lean, 15) : parasol(color, f))))) return null;
+  }
+  return out;
+}
+
+/** 342차 — 깃발 그림 일곱 장: [늘어진 것, 펄럭임 1 ~ 6](오른쪽으로 날린다 — 왼쪽 바람은 그림을 뒤집어 쓴다) */
+export function propFlagTextures(scene: Phaser.Scene, id: string): string[] | null {
+  const color = FLAG_COLOR[id];
+  if (color === undefined) return null;
+  const out: string[] = [];
+  for (let f = 0; f <= FLAG_WAVE; f++) {
+    const key = f === 0 ? bakeGrid(scene, `pa_${id}`, () => flag(color)) : bakeGrid(scene, `pa_${id}_f${f}`, () => flag(color, f));
+    if (!key) return null;
+    out.push(key);
+  }
+  return out;
+}
+
+/** 342차 — 뜬 부표 그림 석 장: [왼쪽으로 기운 것, 선 것, 오른쪽으로 기운 것](공은 그대로 · 기둥만 기운다) */
+export function propFloatTextures(scene: Phaser.Scene, id: string): string[] | null {
+  const look = BUOY_LOOK[id];
+  if (!look) return null;
+  const out: string[] = [];
+  for (const k of [-1, 0, 1]) {
+    const key = k === 0 ? bakeGrid(scene, `pa_${id}`, () => buoy(look[0], look[1])) : bakeGrid(scene, `pa_${id}_t${k + 1}`, () => shearGrid(buoy(look[0], look[1]), k, 9));
+    if (!key) return null;
+    out.push(key);
+  }
+  return out;
 }

@@ -1,0 +1,65 @@
+/**
+ * @file SaveEpoch.ts
+ * @description 세이브 세대 — 큰 업데이트마다 옛 저장 기록을 통째로 비운다(출시 전 방침 · 342차).
+ *
+ * 사용자 지시(2026-12-02): 「큰 업데이트(세이브 파일에 큰 영향을 주는)마다, 옛 세이브는 다 초기화하는 작업을 진행하자. 아직 출시 전이니까.」
+ *
+ * - `SAVE_EPOCH`를 1 올리면, 그보다 낮은 세대로 저장된 브라우저는 다음에 켤 때 저장 슬롯(1 ~ 3 · 옛 단일 키)을 모두 지운다.
+ * - 지운 사람에게는 타이틀에서 한 번 알린다(`takeSaveResetNotice` — 지울 저장이 있었을 때만).
+ * - 설정(음량 · 글꼴 · 접근성) · 여럿이 하기 서버 주소 · 시세 캐시는 저장 기록이 아니다 — 그대로 둔다.
+ * - 세대가 **더 높은** 브라우저(새 빌드를 쓰다 옛 빌드로 돌아온 경우)는 건드리지 않는다 — 빌드를 오갈 때마다 지워지지 않게.
+ *
+ * 올리는 때(스킬 `save-migration` 「세이브 세대」): 지도 좌표 · 가게 · 건물 자리가 통째로 바뀔 때, 아이템 id 체계를 크게 갈 때,
+ * 세이브 구조를 바꿔 옮기는 코드가 길어질 때. 필드 하나를 더하는 작은 변경은 올리지 않는다(시드 백필 `??`로 잇는다).
+ * 올릴 때는 `SAVE_EPOCH_NOTES`에 「무엇이 바뀌었나」 한 줄을 사람 말로 적는다 — 알림 창에 그대로 뜬다.
+ */
+
+/** 지금 세대. 2 = 342차 지도 재설계(속초의 길 · 건물 · 가게 자리가 통째로 바뀌었다) */
+export const SAVE_EPOCH = 2;
+
+/** 세대마다 「무엇이 바뀌었나」(알림 창에 뜨는 사람 말 — 개발 용어 금지) */
+export const SAVE_EPOCH_NOTES: Readonly<Record<number, string>> = {
+  2: '속초의 길과 건물, 가게 자리가 새로 놓였습니다.',
+};
+
+const EPOCH_KEY = 'tra_save_epoch';
+const NOTICE_KEY = 'tra_save_reset_notice';
+const isSaveKey = (k: string): boolean => k === 'tra_save_v1' || k.startsWith('tra_save_slot_');
+
+/**
+ * 세대를 맞춘다 — 저장된 세대가 낮으면 저장 기록을 비운다. `GameState`를 만들기 전에 한 번 부른다.
+ * @returns 이번에 비웠는가
+ */
+export function enforceSaveEpoch(): boolean {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isSaveKey(k)) keys.push(k); }
+    const raw = localStorage.getItem(EPOCH_KEY);
+    // 세대 표시가 없는 브라우저: 저장이 있으면 세대 표시가 생기기 전(1)의 것, 없으면 처음 온 사람이다
+    const stored = raw === null ? (keys.length ? 1 : SAVE_EPOCH) : Number(raw) || 1;
+    if (stored >= SAVE_EPOCH) {
+      if (raw === null) localStorage.setItem(EPOCH_KEY, String(SAVE_EPOCH));
+      return false;
+    }
+    for (const k of keys) localStorage.removeItem(k);
+    localStorage.setItem(EPOCH_KEY, String(SAVE_EPOCH));
+    if (keys.length) localStorage.setItem(NOTICE_KEY, String(SAVE_EPOCH));
+    console.log(`[SaveEpoch] 세대 ${stored} → ${SAVE_EPOCH} — 저장 기록 ${keys.length}개를 비웠다.`);
+    return keys.length > 0;
+  } catch {
+    return false;   // 저장소를 못 쓰는 환경(사생활 보호 창 등) — 지울 것도 없다
+  }
+}
+
+/** 타이틀이 한 번 띄울 알림 글 — 없으면 null. 읽는 순간 지운다(다시 뜨지 않는다) */
+export function takeSaveResetNotice(): string | null {
+  try {
+    const raw = localStorage.getItem(NOTICE_KEY);
+    if (raw === null) return null;
+    localStorage.removeItem(NOTICE_KEY);
+    const what = SAVE_EPOCH_NOTES[Number(raw)] ?? SAVE_EPOCH_NOTES[SAVE_EPOCH];
+    return `큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n${what ? `${what}\n` : ''}저장 기록을 비웠습니다. 새로 시작해 주세요.`;
+  } catch {
+    return null;
+  }
+}

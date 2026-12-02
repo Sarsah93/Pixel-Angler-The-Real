@@ -14,8 +14,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { applyScreenFixed } from './DraggablePanel.js';
-import { paintHudPanel, paintBrassPlate, paintOptionButton } from './HudPanelStyle.js';
-import { UI_TEXT } from './UiTheme.js';
+import { paintHudPanel, paintOptionButton, paintTitleMark, titleColor } from './HudPanelStyle.js';
 
 /** 메뉴 한 줄 */
 export interface PauseMenuItem {
@@ -53,10 +52,10 @@ export class PauseMenu {
     const panel = scene.add.graphics();
     paintHudPanel(panel, px, py, PANEL_W, panelH, { alpha: 0.97 });
     const title = scene.add.text(cx, py + 28, '일시정지', {
-      fontFamily: FONT, fontSize: '15px', color: UI_TEXT.onBrass, fontStyle: 'bold',
+      fontFamily: FONT, fontSize: '15px', color: titleColor(), fontStyle: 'bold',
     }).setOrigin(0.5);
-    const plateW = Math.ceil(title.width) + 28;
-    paintBrassPlate(panel, Math.round(cx - plateW / 2), py + 16, plateW, 24, true);
+    // 342차 — 제목 표식은 다른 창과 같은 한 벌(왼쪽 황동 띠)
+    paintTitleMark(panel, Math.round(cx - title.width / 2), py + 28, title.width, 15, { rivets: true, plateH: 24, platePad: 14 });
     menu.add([panel, title]);
 
     items.forEach((item, i) => {

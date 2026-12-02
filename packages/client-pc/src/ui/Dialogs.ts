@@ -64,6 +64,39 @@ export class ConfirmDialog extends DraggablePanel {
 }
 
 // ═══════════════════════════════════════════════════
+// 알림 창 (단추 하나) — 342차: 저장 기록을 비웠다는 알림
+// ═══════════════════════════════════════════════════
+export class NoticeDialog extends DraggablePanel {
+  constructor(scene: Phaser.Scene, title: string, message: string, onOk: () => void, okLabel = '확인') {
+    const w = 460;
+    const h = 126 + message.split('\n').length * 22;
+    super(scene, {
+      x: (GAME_WIDTH - w) / 2, y: (GAME_HEIGHT - h) / 2,
+      width: w, height: h, title, onClose: onOk, dim: true, depth: 950,
+    });
+    const msg = scene.add.text(w / 2, this.contentTop + 14, message, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
+      align: 'center', lineSpacing: 8, wordWrap: { width: w - 48 },
+    }).setOrigin(0.5, 0);
+    this.add(msg);
+    const cx = w / 2, cy = h - 34;
+    const bg = scene.add.graphics();
+    bg.fillStyle(0x0c0e12, 1); bg.fillRect(cx - 70, cy - 18, 140, 36);
+    bg.fillStyle(cv(0x52b788), 1); bg.fillRect(cx - 69, cy - 17, 138, 34);
+    bg.fillStyle(0x1d3a2c, 1); bg.fillRect(cx - 68, cy - 16, 136, 32);
+    bg.fillStyle(0xffffff, 0.08); bg.fillRect(cx - 68, cy - 16, 136, 2);
+    const color = cvCss('#BFEBD3');
+    const txt = scene.add.text(cx, cy, okLabel, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color, fontStyle: 'bold' }).setOrigin(0.5);
+    const hit = scene.add.rectangle(cx, cy, 140, 36, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+    hit.on('pointerover', () => txt.setColor('#ffffff'));
+    hit.on('pointerout', () => txt.setColor(color));
+    hit.on('pointerdown', onOk);
+    this.add([bg, txt, hit]);
+    this.applyFix();
+  }
+}
+
+// ═══════════════════════════════════════════════════
 // 수량 지정 다이얼로그
 // ═══════════════════════════════════════════════════
 export interface QuantityDialogConfig {

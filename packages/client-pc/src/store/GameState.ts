@@ -43,6 +43,7 @@ import {   // 305차 — 홈타운 소유 · 머무는 집
 import { StoryStore, type StorySaveState } from './StoryStore.js';
 import { playCoin } from '../audio/Sfx.js';
 import { LedgerStore, type LedgerSaveState } from './LedgerStore.js';
+import { enforceSaveEpoch } from './SaveEpoch.js';
 import { ConsignQueue, type ConsignQueueSave } from './ConsignQueue.js';
 import { MillQueue, type MillQueueSave } from './MillQueue.js';
 import { ProcessQueue, type ProcessQueueSave } from './ProcessQueue.js';   // 295차
@@ -2236,6 +2237,8 @@ export class GameStateManager {
   }
 }
 
+// 342차 — 큰 업데이트 뒤의 옛 저장 기록은 싱글톤을 만들기 전에 비운다(슬롯 메타 · 부팅 로드가 읽기 전)
+enforceSaveEpoch();
 export const GameState = new GameStateManager();
 // 204차 — 타이틀 전설 레벨 문턱용 레벨 조회(TitleStore → GameState 순환 import를 피해 주입한다)
 TitleStore.setLevelSource(() => GameState.player.level ?? 1);

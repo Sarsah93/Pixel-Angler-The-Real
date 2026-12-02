@@ -23,7 +23,7 @@ import { renderAccessTab } from '../ui/AccessSettingsTab.js';
 import { cv, cvCss, setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
 import { UI, UI_TEXT, loadUiFonts, setUiFontMode } from '../ui/UiTheme.js';
 import { setSharpPresent } from '../ui/SharpPresent.js';
-import { paintBrassPlate, paintHudPanel, paintInsetSlot, paintOptionButton, paintPixelCheck, paintPixelClose, paintPixelSwitch } from '../ui/HudPanelStyle.js';
+import { paintHudPanel, paintTitleMark, titleColor, paintInsetSlot, paintOptionButton, paintPixelCheck, paintPixelClose, paintPixelSwitch } from '../ui/HudPanelStyle.js';
 import { setGuideTipsEnabled } from '../ui/GuideTour.js';
 
 // ─────────────────────────────────────────────
@@ -262,11 +262,11 @@ export class SettingsScene extends Phaser.Scene {
     const titleT = this.add.text(GAME_WIDTH / 2, panelY + 26, '설정', {
       fontFamily: '"Noto Sans KR", sans-serif',
       fontSize: '22px',
-      color: UI_TEXT.onBrass,
+      color: titleColor(),
       fontStyle: 'bold',
     }).setOrigin(0.5, 0.5);
-    const plateW = Math.ceil(titleT.width) + 44;
-    paintBrassPlate(panelBg, Math.round(GAME_WIDTH / 2 - plateW / 2), panelY + 11, plateW, 30, true);
+    // 342차 — 제목 표식은 다른 창과 같은 한 벌(왼쪽 황동 띠)
+    paintTitleMark(panelBg, Math.round(GAME_WIDTH / 2 - titleT.width / 2), panelY + 26, titleT.width, 22, { rivets: true, plateH: 30, platePad: 22 });
 
     // 닫기 버튼 (우측 상단 X)
     const closeBtn = this.add.container(panelX + panelW - 30, panelY + 26).setInteractive(

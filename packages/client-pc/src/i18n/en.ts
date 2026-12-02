@@ -80,6 +80,9 @@ const EN_BASE: Record<string, string> = {
   '방금 낚은 고기를 모두 방생하였습니다.': 'Released everything you just caught.',
   '구멍이 좁아 뜰채를 넣을 수 없었습니다.': 'The hole was too narrow for the landing net.',
   '확인': 'OK', '취소': 'Cancel', '예': 'Yes', '아니오': 'No', '닫기': 'Close', '뒤로': 'Back', '계속하기': 'Continue',
+  '알림': 'Notice',
+  '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n속초의 길과 건물, 가게 자리가 새로 놓였습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
+    'A major update changed the world, so earlier saves can no longer be continued.\nSokcho\'s roads, buildings and shop locations were laid out anew.\nYour saves were cleared. Please start a new game.',
   '저장하기': 'Save', '환경설정': 'Settings', '설정': 'Settings', '집으로 가기': 'Go Home', '타이틀 화면': 'Title Screen',
   '일시정지': 'Paused', '↑↓ 이동 · Enter 선택 · ESC 닫기': '↑↓ Move · Enter Select · ESC Close',
   '↑↓ 이동 · Enter 선택': '↑↓ Move · Enter Select', '↑↓ 이동 · Enter 선택 · ESC 뒤로': '↑↓ Move · Enter Select · ESC Back',

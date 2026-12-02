@@ -11,8 +11,7 @@
 
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { paintHudPanel, paintInsetSlot, paintOptionButton, paintBrassPlate } from '../ui/HudPanelStyle.js';
-import { UI_TEXT } from '../ui/UiTheme.js';
+import { paintHudPanel, paintInsetSlot, paintOptionButton, paintTitleMark, titleColor } from '../ui/HudPanelStyle.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { SESSION_CODE_LEN } from '@tra/core';
 
@@ -49,8 +48,8 @@ export class MultiplayerLobbyScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#0c0e12');
     const g = this.add.graphics();
     paintHudPanel(g, 300, 120, 680, 470, { headerH: 30, alpha: 0.96 });
-    const title = this.add.text(322, 138, '여럿이 하기', { fontFamily: FONT, fontSize: '12px', color: UI_TEXT.onBrass, fontStyle: 'bold' }).setOrigin(0, 0.5);
-    paintBrassPlate(g, 314, 129, Math.ceil(title.width) + 16, 18);
+    const title = this.add.text(322, 138, '여럿이 하기', { fontFamily: FONT, fontSize: '12px', color: titleColor(), fontStyle: 'bold' }).setOrigin(0, 0.5);
+    paintTitleMark(g, 322, 138, title.width, 12);
     this.add.text(340, 176,
       '한 사람이 방을 열고 코드를 알려주면, 같은 코드로 들어온 사람들이 같은 바다에서 놉니다.\n같은 지역에 있으면 서로의 이름이 머리 위에 보입니다.', {
         fontFamily: FONT, fontSize: '12px', color: COL.dim, lineSpacing: 4, wordWrap: { width: 600 },
