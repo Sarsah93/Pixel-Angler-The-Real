@@ -13,7 +13,12 @@ import type { RegionBuilding, RegionOverpass, RegionPoi, RegionRoad } from '@tra
 import type { TownBuilding, TownDesign } from './TownArt.js';
 
 /** 설계 격자를 구워 둔 데이터 지역 */
-export const DESIGNED_REGIONS: ReadonlySet<string> = new Set(['sokcho_v2']);
+export const DESIGNED_REGIONS: ReadonlySet<string> = new Set([
+  'sokcho_v2',
+  // 344차 — 다른 데이터 지역 14(지역 설정 `tools/town_plan/regions/<지역>.json` — 큰길 셋은 자동 · 물가 옛 길은 둔다)
+  'busan_gamcheon', 'busan_baegunpo', 'ulsan', 'pohang_guryongpo', 'geoje_east', 'geoje_south', 'yeosu_city',
+  'taean_anheung', 'taean_manripo', 'jeju_city', 'jeju_moseulpo', 'jeju_seogwipo', 'ulleung', 'dokdo', 'incheon_yeonan',
+]);
 
 /** 그 데이터 지역을 재설계 지도로 여는가 */
 export function designEnabled(dataRegion: string | undefined): boolean {

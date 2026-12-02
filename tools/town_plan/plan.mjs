@@ -318,14 +318,16 @@ if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
       const trail = (t) => { const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; return s.tier === 3 && inb(x, y) && (level[I(x, y)] > 0 || (base[I(x, y)] === 'g' && greenSize[I(x, y)] >= 160)); };
       //   물가 길은 물가(물에서 6칸 안)에서만 지킨다 — 물가를 떠나 시가지로 든 꼬리(옛 큰길과 만나던 끝)는 다른 옛 길처럼 걷는다
       const byWater = (t) => { const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; if (!inb(x, y)) return true; const wd = waterDist[I(x, y)]; return base[I(x, y)] === '~' || (wd >= 0 && wd <= 6); };
-      const out = (t) => { const [gx, gy] = at(t); return (s.shore && byWater(t)) || !inZone(gx, gy) || trail(t); };
+      //   344 — `keepCoast`(지역 설정): 이름으로 고르지 않은 지역은 물가(3칸 안)를 따라가는 옛 길을 물가 길로 둔다(항구 · 방파제 길)
+      const coastAt = (t) => { if (!CFG.keepCoast || s.tier > 2) return false; const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; if (!inb(x, y)) return false; const wd = waterDist[I(x, y)]; return wd >= 0 && wd <= 3; };
+      const out = (t) => { const [gx, gy] = at(t); return (s.shore && byWater(t)) || coastAt(t) || !inZone(gx, gy) || trail(t); };
       let run = null;
       for (let t = 0; t <= len; t++) {
         const o = out(t) && (t === len || out(Math.min(len, t + 1)) || run !== null);
         if (o && run === null) run = t;
         if ((!o || t === len) && run !== null) {
           const e = o ? t : t - 1;
-          if (e > run) { const [ax, ay] = at(run), [bx, by] = at(e); kept.push({ ...s, ax, ay, bx, by });
+          if (e > run) { const [ax, ay] = at(run), [bx, by] = at(e); kept.push({ ...s, ax, ay, bx, by, ...(coastAt((run + e) >> 1) ? { coast: true } : {}) });
             if (run > 0 && s.tier <= 2) cutEnds.push({ x: ax, y: ay, dx: horiz ? -sg : 0, dy: horiz ? 0 : -sg, tier: s.tier });
             if (e < len && s.tier <= 2) cutEnds.push({ x: bx, y: by, dx: horiz ? sg : 0, dy: horiz ? 0 : sg, tier: s.tier }); }
           run = null;
@@ -427,7 +429,7 @@ if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
   for (const k of CFG.markets ?? []) { const [a, c, b, d] = k.rect;
     for (const [ax, ay, bx, by] of [[a, c, b, c], [a, d, b, d], [a, c, a, d], [b, c, b, d]]) if (legOk(ax, ay, bx, by, false, 0.8)) fresh.push({ ax, ay, bx, by, tier: 2, line: 0 }); }
   // ③ 구역마다 어긋난 격자 — 큰길과 나란히 바짝 붙는 줄(6칸 안)은 놓지 않는다(얇은 블록이 생긴다)
-  const shoreSegs = segs.filter((q) => q.shore);
+  const shoreSegs = segs.filter((q) => q.shore || q.coast);
   const nearBone = (ax, ay, bx, by) => [...fresh, ...shoreSegs].some((f) => { const fh = f.ay === f.by, h = ay === by; if (fh !== h) return false;
     const gap = h ? Math.abs(f.ay - ay) : Math.abs(f.ax - ax); if (gap === 0 || gap > 6) return false;
     const lo = h ? Math.min(ax, bx) : Math.min(ay, by), hi = h ? Math.max(ax, bx) : Math.max(ay, by), flo = h ? Math.min(f.ax, f.bx) : Math.min(f.ay, f.by), fhi = h ? Math.max(f.ax, f.bx) : Math.max(f.ay, f.by);
@@ -793,16 +795,19 @@ function placePoi(p, R = MOVE_MAX) {
     }
   }
   // 큰 건물(시장 · 터미널 …) 안이나 바로 옆의 가게는 그 건물의 한 칸이다
-  const host = buildings.find((b) => b.landmark && b.kind !== 'stalls' && p.x >= b.x - 2 && p.x < b.x + b.w + 2 && p.y >= b.y - 2 && p.y < b.y + b.d + 2);
-  if (host) {
-    const u = host.units.find((q) => q.poi === undefined);
-    if (u) { u.poi = p.i; u.name = p.name || null; u.type = p.type; }
-    else if (host.w >= (host.units.length + 1) * 3) host.units.push({ dx: 0, w: 2, kind: sp.kind, door: Math.max(1, Math.min(host.w - 2, p.x - host.x)), poi: p.i, name: p.name || null, type: p.type });
+  //   344 — 문 앞 줄이 지도 맨 아랫줄(또는 밖)인 건물에는 붙이지 않는다(닿을 수 없다 — 여수 다모어횟집 · 돌산회명거)
+  const host = buildings.find((b) => b.landmark && b.kind !== 'stalls' && b.y + b.d + Y0 < R0 + H - 1 && p.x >= b.x - 2 && p.x < b.x + b.w + 2 && p.y >= b.y - 2 && p.y < b.y + b.d + 2);
+  const hostU = host && host.units.find((q) => q.poi === undefined);
+  if (host && (hostU || host.w >= (host.units.length + 1) * 3)) {
+    if (hostU) { hostU.poi = p.i; hostU.name = p.name || null; hostU.type = p.type; }
+    else host.units.push({ dx: 0, w: 2, kind: sp.kind, door: Math.max(1, Math.min(host.w - 2, p.x - host.x)), poi: p.i, name: p.name || null, type: p.type });
     stats.placed++; stats.attached++;
     stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'host', dist: 0 });
     return true;
   }
-  const w = sp.w[0] + Math.floor(hash2(p.x, p.y, 1) * (sp.w[1] - sp.w[0] + 1));
+  // 344 — 가게가 빽빽한 거리(둘레 10칸 안 가게 14곳 넘게 — 여수 구도심 · 서귀포 시장 길)는 2칸 폭 가게(줄 건물로 붙는다)
+  const dense = sp.kind !== 'lodging' && sp.kind !== 'fuel' && sp.kind !== 'bank' && shopPois.filter((q) => Math.abs(q.x - p.x) <= 10 && Math.abs(q.y - p.y) <= 10).length > 14;
+  const w = dense ? 2 : sp.w[0] + Math.floor(hash2(p.x, p.y, 1) * (sp.w[1] - sp.w[0] + 1));
   const floors = sp.floors[0] + Math.floor(hash2(p.x, p.y, 2) * (sp.floors[1] - sp.floors[0] + 1));
   let best = null;
   for (let y = Math.max(1, p.y - R); y <= Math.min(CH - 2, p.y + R); y++) for (let x = Math.max(1, p.x - R); x <= Math.min(CW - 2, p.x + R); x++) {
@@ -904,13 +909,13 @@ for (let y = 4; y < CH - 3; y++) for (let x = 3; x < CW - 3; x++) {
 // C-5. 한도 안에 제 자리를 못 잡은 가게 — 이웃 건물에 문을 하나 더 낸다(사용자 결정 §9-3 「이웃 건물에 문 하나 더」 · 건물 없는 가게는 두지 않는다)
 //   ① 살림집이면 그 집 1층이 가게가 된다(상가주택) ② 가게 건물이면 넓은 칸(4칸 이상)을 둘로 갈라 한 칸을 낸다 ③ 큰 건물은 문을 하나 더
 //   가까운 건물부터. 14칸 안에 붙일 건물도 없으면 그때 못 세움으로 적는다.
-function attachPoi(p) {
+function attachPoi(p, R = 14) {
   const sp = SPEC[p.type];
   const frontOk = (x, y) => inb(x, y) && occ[I(x, y)] !== 2 && occ[I(x, y)] !== 4 && base[I(x, y)] === 'L' && !carriage(x, y);
   let best = null;
-  const offer = (c) => { if (c.dist <= 14 && (!best || c.dist + c.bias < best.dist + best.bias)) best = c; };
+  const offer = (c) => { if (c.dist <= R && (!best || c.dist + c.bias < best.dist + best.bias)) best = c; };
   for (const b of buildings) {
-    if (b.kind === 'stalls' || Math.abs(b.x + b.w / 2 - p.x) > 20 || Math.abs(b.y + b.d - p.y) > 16) continue;
+    if (b.kind === 'stalls' || b.y + b.d + Y0 >= R0 + H - 1 || Math.abs(b.x + b.w / 2 - p.x) > R + 6 || Math.abs(b.y + b.d - p.y) > R + 2) continue;
     const fy = b.y + b.d;
     const dOf = (doorX) => Math.hypot(doorX - p.x, fy - 1 - p.y);
     if (b.landmark) {
@@ -948,7 +953,8 @@ function attachPoi(p) {
   return true;
 }
 for (const p of deferred) {
-  if (attachPoi(p) || placePoi(p, 14)) continue;
+  //   가게가 빽빽한 거리(여수 구도심 · 서귀포)는 둘레 건물이 다 차므로 더 멀리까지 이웃 건물을 찾는다(마지막 40칸)
+  if (attachPoi(p) || placePoi(p, 14) || placePoi(p, 24) || attachPoi(p, 40) || placePoi(p, 40) || attachPoi(p, 80) || attachPoi(p, 160)) continue;      // 마지막은 더 멀리(건물 없는 가게를 남기지 않는다)
   stats.dropped.push(p.name || p.type); stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'dropped', dist: -1 });
 }
 
