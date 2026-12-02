@@ -83,6 +83,8 @@ const EN_BASE: Record<string, string> = {
   '알림': 'Notice',
   '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n속초의 길과 건물, 가게 자리가 새로 놓였습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
     'A major update changed the world, so earlier saves can no longer be continued.\nSokcho\'s roads, buildings and shop locations were laid out anew.\nYour saves were cleared. Please start a new game.',
+  '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n속초 시가지의 길이 곧게 다시 놓이고, 중앙시장이 큰 시장 건물이 되었습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
+    'A major update changed the world, so earlier saves can no longer be continued.\nSokcho\'s downtown streets were re-laid straight, and the central market became one big market hall.\nYour saves were cleared. Please start a new game.',
   '저장하기': 'Save', '환경설정': 'Settings', '설정': 'Settings', '집으로 가기': 'Go Home', '타이틀 화면': 'Title Screen',
   '일시정지': 'Paused', '↑↓ 이동 · Enter 선택 · ESC 닫기': '↑↓ Move · Enter Select · ESC Close',
   '↑↓ 이동 · Enter 선택': '↑↓ Move · Enter Select', '↑↓ 이동 · Enter 선택 · ESC 뒤로': '↑↓ Move · Enter Select · ESC Back',

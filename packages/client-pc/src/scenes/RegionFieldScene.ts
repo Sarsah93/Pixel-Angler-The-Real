@@ -7718,14 +7718,16 @@ export class RegionFieldScene extends Phaser.Scene {
         if (this.fadedTrees.has(img)) continue;
         this.fadedTrees.add(img);
         this.tweens.killTweensOf(img);
-        this.tweens.add({ targets: img, alpha: RegionFieldScene.CANOPY_ALPHA, duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
+        // 343차 — 늘 비치는 그림(시장 지붕 `baseAlpha`)은 그 값의 절반 아래로 더 흐리게
+        const base = (img.getData('baseAlpha') as number | undefined) ?? 1;
+        this.tweens.add({ targets: img, alpha: Math.min(RegionFieldScene.CANOPY_ALPHA, base * 0.45), duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
       }
       for (const img of [...this.fadedTrees]) {
         if (hit.has(img)) continue;
         this.fadedTrees.delete(img);
         if (!img.active) continue;
         this.tweens.killTweensOf(img);
-        this.tweens.add({ targets: img, alpha: 1, duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
+        this.tweens.add({ targets: img, alpha: (img.getData('baseAlpha') as number | undefined) ?? 1, duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut' });
       }
     }
 

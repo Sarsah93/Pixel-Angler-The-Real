@@ -50,6 +50,8 @@ export interface PropDef {
   native?: boolean;
   /** 충돌 없음 (기본은 전부 충돌 — 101차 후속 4 "캐릭터가 오브젝트를 관통"). 지붕 연장 조각 등 장식만 false */
   passable?: boolean;
+  /** 343차 — 늘 비쳐 보이는 그림의 알파(시장 아케이드 지붕). 가림 판정이 더 흐리게 했다가 이 값으로 되돌린다(`baseAlpha`) */
+  alpha?: number;
 }
 
 /** 프롭 배치 변환(106차) — 편집기 회전·반전·겹침 허용 */
@@ -178,6 +180,10 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'buoys', label: '부표 무더기', tex: 'smx_rock', cat: '시설물' },
   { id: 'fence', label: '나무 울타리', tex: 'smx_rock', cat: '시설물' },
   // 342차 — 깃발(바람 부는 쪽으로 날린다) · 물에 뜬 부표(출렁인다)
+  { id: 'arcade', label: '시장 아케이드 지붕', tex: 'smx_rock', cat: '시설물', passable: true, alpha: 0.52 },
+  { id: 'arcade2', label: '시장 아케이드 지붕(두 칸)', tex: 'smx_rock', cat: '시설물', passable: true, alpha: 0.52 },
+  { id: 'mkgate', label: '시장 입구 문', tex: 'smx_rock', cat: '시설물', passable: true },
+  { id: 'pojang', label: '포장마차', tex: 'smx_rock', cat: '시설물' },
   { id: 'flag', label: '깃발(빨강)', tex: 'smx_rock', cat: '시설물' },
   { id: 'flag_b', label: '깃발(파랑)', tex: 'smx_rock', cat: '시설물' },
   { id: 'flag_y', label: '깃발(노랑)', tex: 'smx_rock', cat: '시설물' },
@@ -251,7 +257,7 @@ export interface SeamlessChunksConfig {
 }
 
 /** 341차 — 설계 소품 가운데 사람을 가릴 만큼 큰 나무 */
-const DESIGN_CANOPY: ReadonlySet<string> = new Set(['tree', 'bush', 'pine', 'tree_m1', 'streettree']);
+const DESIGN_CANOPY: ReadonlySet<string> = new Set(['tree', 'bush', 'pine', 'tree_m1', 'streettree', 'arcade', 'arcade2', 'mkgate']);
 
 /** 341차 — 움직이는 소품 한 점 */
 interface PropAnimItem {
@@ -2240,6 +2246,7 @@ export class SeamlessChunks {
     if (rot) img.setAngle(rot * 90);
     if (tf?.fx) img.setFlipX(true);
     if (tf?.fy) img.setFlipY(true);
+    if (def.alpha !== undefined) { img.setAlpha(def.alpha); img.setData('baseAlpha', def.alpha); }
     slot?.deco.push(img);
     // 341차 — 움직이는 소품(큰 지도의 코드 그림만 · 돌려 놓은 것은 빼고)
     if (slot && !rot && !def.native && mapArtScale(tr) > 1) {

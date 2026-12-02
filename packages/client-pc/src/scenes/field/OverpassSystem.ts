@@ -21,6 +21,7 @@ import {
   type RegionOverpass, type RegionRoad, type OverpassProjection,
   overpassLength, projectOnOverpass, overpassHeightAt, onOverpassBand, inOverpassEndZone,
   overpassBlocksGround, OVERPASS_END_TILES, OVERPASS_CLEARANCE,
+  overpassStairAt, OVERPASS_STAIR_HALF, OVERPASS_STAIR_RUN, OVERPASS_STAIR_UP_T, OVERPASS_STAIR_DOWN_T,
 } from '@tra/core';
 
 /** 층당 화면 높이 (px) — 그림자·교각 길이 */
@@ -50,6 +51,8 @@ export class OverpassSystem {
   private readonly ops: OpInfo[];
   /** 지면 쪽 경사로 둑 */
   readonly groundWalls: Phaser.Physics.Arcade.StaticGroup;
+  /** 343차 — 상판 층이 아닌 그림(옆 계단 디딤판) — 상판이 비칠 때 같이 흐려지지 않는다 */
+  private readonly extras: Phaser.GameObjects.Graphics[] = [];
   /** 지금 올라서 있는 상판 id (지면이면 null) */
   deckId: string | null = null;
   /** 상판 깊이 (전 고가 공통 — 가장 남쪽 끝 기준) */
@@ -102,15 +105,26 @@ export class OverpassSystem {
       if (!o) { this.deckId = null; return { changed: true, clamp: null }; }
       const p = projectOnOverpass(o.op, tx, ty);
       const inEnd = inOverpassEndZone(o.op, p, o.L);
-      if (p.s < 0 || p.s > o.L || (inEnd && Math.abs(p.d) > o.op.halfW) || Math.abs(p.d) > o.op.halfW + 3) {
+      // 343차 — 옆 계단: 발치 쪽으로 내려서면 지면이다. 계단 위에서는 난간 대신 계단 양옆이 막는다
+      const st = overpassStairAt(o.op, p, 0.6);
+      if (st && st.t > OVERPASS_STAIR_DOWN_T) {
+        this.deckId = null;
+        changed = true;
+      } else if (p.s < 0 || p.s > o.L || (inEnd && Math.abs(p.d) > o.op.halfW) || Math.abs(p.d) > o.op.halfW + 3) {
         // 끝을 지나 내려왔다 (또는 순간이동 등으로 상판에서 멀리 벗어났다)
         this.deckId = null;
         changed = true;
       } else {
         const lim = o.op.halfW - RAIL_PAD;
-        if (!inEnd && Math.abs(p.d) > lim) {
-          // 난간 — 중심선 쪽으로 되돌린다 (좌 = (uy, −ux))
-          const back = Math.sign(p.d) * (Math.abs(p.d) - lim);
+        const ad = Math.abs(p.d);
+        if (st && ad > o.op.halfW) {
+          // 계단 위 — 상판을 따라 계단 폭 안에만
+          const half = OVERPASS_STAIR_HALF - 0.3;
+          const sc = Math.max(st.stair.s - half, Math.min(st.stair.s + half, p.s));
+          if (sc !== p.s) clamp = { x: (tx + p.ux * (sc - p.s)) * this.tr, y: (ty + p.uy * (sc - p.s)) * this.tr };
+        } else if (!inEnd && ad > lim && !overpassStairAt(o.op, p, -0.3)) {
+          // 난간 — 중심선 쪽으로 되돌린다 (좌 = (uy, −ux)). 계단 어귀(계단 폭 안)는 난간이 트여 있다
+          const back = Math.sign(p.d) * (ad - lim);
           clamp = { x: (tx - p.uy * back) * this.tr, y: (ty + p.ux * back) * this.tr };
         }
       }
@@ -118,6 +132,13 @@ export class OverpassSystem {
       for (const o of this.ops) {
         const p = projectOnOverpass(o.op, tx, ty);
         if (onOverpassBand(o.op, p, o.L) && inOverpassEndZone(o.op, p, o.L) && p.s >= 0 && p.s <= o.L) {
+          this.deckId = o.op.id;
+          changed = true;
+          break;
+        }
+        // 343차 — 옆 계단을 반 넘게 올랐다(상판 밑에서 나오는 길은 지면 벽이 막는다)
+        const st = overpassStairAt(o.op, p);
+        if (st && st.t < OVERPASS_STAIR_UP_T && st.t > -0.25) {
           this.deckId = o.op.id;
           changed = true;
           break;
@@ -154,6 +175,7 @@ export class OverpassSystem {
 
   destroy(): void {
     for (const o of this.ops) for (const g of o.layers) g.destroy();
+    for (const g of this.extras) g.destroy();
     // ⚠ 187차 — 씬 shutdown에서는 UpdateList가 이 그룹을 **먼저** 파괴한다(children = undefined).
     //   그 뒤에 `clear()`를 부르면 TypeError로 shutdown 콜백이 끊겨 속초 → 집으로 가기·타이틀이
     //   전환되지 않았다(실측). `destroy(true)`는 이미 파괴된 그룹에 다시 불러도 안전하다.
@@ -178,6 +200,22 @@ export class OverpassSystem {
       const r = this.scene.add.rectangle((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0, 0);
       this.scene.physics.add.existing(r, true);
       this.groundWalls.add(r);
+    }
+    // 343차 — 옆 계단: 지면 사람은 발치에서만 든다. 상판 밑에서 계단으로 나오는 길(안쪽)과 계단 양옆을 막는다
+    for (const st of op.stairs ?? []) {
+      const c = this.pointAt(op, st.s);
+      const nx = c.uy * st.side, ny = -c.ux * st.side;                 // 계단이 뻗는 쪽(바깥)
+      const box = (s0: number, s1: number, d0: number, d1: number): void => {
+        const xs = [c.x + c.ux * s0 + nx * d0, c.x + c.ux * s1 + nx * d1], ys = [c.y + c.uy * s0 + ny * d0, c.y + c.uy * s1 + ny * d1];
+        const x0 = Math.min(...xs) * tr, x1 = Math.max(...xs) * tr, y0 = Math.min(...ys) * tr, y1 = Math.max(...ys) * tr;
+        const r = this.scene.add.rectangle((x0 + x1) / 2, (y0 + y1) / 2, Math.max(4, x1 - x0), Math.max(4, y1 - y0), 0, 0);
+        this.scene.physics.add.existing(r, true);
+        this.groundWalls.add(r);
+      };
+      const H = OVERPASS_STAIR_HALF, hw = op.halfW;
+      box(-H - 0.1, H + 0.1, hw - 0.6, hw + OVERPASS_STAIR_RUN * 0.2);                 // 안쪽 — 상판 가장자리 둘레
+      box(-H - 0.12, -H, hw, hw + OVERPASS_STAIR_RUN);                                // 옆(앞)
+      box(H, H + 0.12, hw, hw + OVERPASS_STAIR_RUN);                                  // 옆(뒤)
     }
   }
 
@@ -277,6 +315,27 @@ export class OverpassSystem {
     deck.fillStyle(0x8f8a80, 1);
     for (let k = 0; k < S.length; k += 2) {
       for (const lat of [hw - 0.06, -hw + 0.06]) { const p = off(k, lat); deck.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+    }
+
+    // ⑥ 옆 계단(343) — 상판 가장자리에서 바깥으로: 디딤판 줄 · 양옆 난간벽 · 어귀(상판 난간이 트인 자리).
+    //   높이는 상판처럼 그림자로만 말한다 — 디딤판은 지면 층에 그리고(그 위에 선 사람이 보인다), 어귀만 상판 층에 덧그린다
+    for (const st of op.stairs ?? []) {
+      const c = this.pointAt(op, st.s);
+      const nx = c.uy * st.side, ny = -c.ux * st.side;
+      const pt = (ds: number, dd: number): { x: number; y: number } => ({ x: (c.x + c.ux * ds + nx * dd) * tr, y: (c.y + c.uy * ds + ny * dd) * tr });
+      const quad = (g: Phaser.GameObjects.Graphics, color: number, s0: number, s1: number, d0: number, d1: number): void => {
+        g.fillStyle(color, 1); g.fillPoints([pt(s0, d0), pt(s1, d0), pt(s1, d1), pt(s0, d1)], true);
+      };
+      const H = OVERPASS_STAIR_HALF, R = OVERPASS_STAIR_RUN, n = 6;
+      const steps = sc.add.graphics().setDepth(2.2);
+      this.extras.push(steps);
+      for (let k = 0; k < n; k++) {
+        const d0 = hw + (R * k) / n, d1 = hw + (R * (k + 1)) / n;
+        quad(steps, k % 2 ? 0xc4beae : 0xdad4c4, -H, H, d0, d1);
+        quad(steps, 0x8f8a7e, -H, H, d1 - (R / n) * 0.2, d1);                       // 디딤판 코
+      }
+      quad(steps, 0x6c6a64, -H - 0.1, -H, hw, hw + R); quad(steps, 0x6c6a64, H, H + 0.1, hw, hw + R);
+      quad(deck, this.town ? 0xd3cbb8 : 0xb3aea3, -H + 0.1, H - 0.1, hw - 0.16, hw + 0.02);
     }
 
     // ⑤ 아치 트러스 — 금강대교 붉은 아치 (양 가장자리 띠 + X자 가새 + 가로보)

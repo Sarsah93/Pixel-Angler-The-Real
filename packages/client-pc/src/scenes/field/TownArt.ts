@@ -39,7 +39,8 @@ export interface TownDesign {
   propIds?: string[];
   propList?: number[];
   /** 게임용 — 곧게 편 고가 · 대교 상판(칸 좌표 · 격자 줄 위). 반폭 · 높이 · 경사 길이는 손 패치 것을 그대로 쓴다 */
-  overpasses?: { id: string; pts: [number, number][] }[];
+  /** 곧게 편 상판. `stairs` = 옆 계단(343 — 호길이 · 쪽) */
+  overpasses?: { id: string; pts: [number, number][]; stairs?: { s: number; side: 1 | -1 }[] }[];
   /** 게임용 — 고가 · 대교를 건너는 찻길(편 길 마디 → 이음 → 상판 → 이음 → 마디 · 칸 좌표) */
   deckRoads?: { tier: number; pts: [number, number][] }[];
   /** 손으로 칠한 고도 층(줄마다 숫자 — 0 평지) · 계단 */
@@ -505,7 +506,18 @@ function drawBuilding(R: RectFn, shade: ShadeFn, b: TownBuilding, X: number, Y0:
     if (b.kind === 'market') {
       // 트인 앞 — 어두운 안 + 수조 줄 + 현수막
       R(ux + 2, g0 + 11, uw - 4, FLOOR1 - 11, 0x343944);
-      for (let i = 4; i < uw - 14; i += 14) { R(ux + i, Yb - 12, 11, 9, 0x4a94c0); R(ux + i, Yb - 12, 11, 2, 0x8fd0ea); R(ux + i - 1, Yb - 3, 13, 2, 0x8a8f98); }
+      if (u.kind === 'restaurant' || u.kind === 'market') {
+        for (let i = 4; i < uw - 14; i += 14) { R(ux + i, Yb - 12, 11, 9, 0x4a94c0); R(ux + i, Yb - 12, 11, 2, 0x8fd0ea); R(ux + i - 1, Yb - 3, 13, 2, 0x8a8f98); }
+      } else if (u.kind === 'cafe') {
+        // 343차 — 시장 안 찻집 · 간식 가게: 나무 판매대 + 컵 · 접시
+        R(ux + 4, Yb - 11, uw - 8, 9, 0x8a5a34); R(ux + 4, Yb - 11, uw - 8, 2, 0xb07a48); R(ux + 4, Yb - 2, uw - 8, 2, 0x5a3a22);
+        for (let i = 8; i < uw - 10; i += 9) { R(ux + i, Yb - 15, 4, 4, 0xf4efe2); R(ux + i, Yb - 15, 4, 1, 0xd9b24a); }
+      } else {
+        // 343차 — 시장 안 잡화 · 약 · 은행 창구: 진열 선반 두 단(색 상자)
+        const box = [0xd9553f, 0xe6c14b, 0x5fb0e0, 0x6fc07a, 0xf2a0b8];
+        for (let j = 0; j < 2; j++) { R(ux + 4, Yb - 8 - j * 9, uw - 8, 2, 0x8a8f98);
+          for (let i = 5, n = j; i < uw - 9; i += 6, n++) R(ux + i, Yb - 13 - j * 9, 5, 5, box[n % box.length]); }
+      }
     }
     if (u.kind !== 'house') {
       R(ux + 2, g0 + 1, uw - 4, 9, mix(sc, 0x1a1420, 0.55)); R(ux + 3, g0 + 2, uw - 6, 7, sc); R(ux + 3, g0 + 2, uw - 6, 1, mix(sc, 0xffffff, 0.3));

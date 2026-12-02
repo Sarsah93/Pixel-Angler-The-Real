@@ -279,6 +279,8 @@ if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
     for (let y = r.y - 1; y < r.y + r.d + 3; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (inb(x, y)) lmMask[I(x, y)] = 1; }
   const keepMask = new Uint8Array(CW * CH);      // 통째로 지키는 블록(시장 …) — 격자 골목이 지나가지 않는다
   for (const k of CFG.keep ?? []) for (let y = k.rect[1]; y < k.rect[3]; y++) for (let x = k.rect[0]; x < k.rect[2]; x++) if (inb(x - X0, y - Y0)) keepMask[I(x - X0, y - Y0)] = 1;
+  //   시장(네 변 = 둘레 길의 가운데 줄) — 안쪽은 시장 건물 · 통로가 채운다(C-0)
+  for (const k of CFG.markets ?? []) for (let y = k.rect[1] + 1; y < k.rect[3]; y++) for (let x = k.rect[0] + 1; x < k.rect[2]; x++) if (inb(x - X0, y - Y0)) keepMask[I(x - X0, y - Y0)] = 1;
   const cellOk = (gx, gy, grid) => { const x = gx - X0, y = gy - Y0; if (!inb(x, y)) return false; const i = I(x, y);
     if (level[i] || base[i] === 'b' || base[i] === 'K' || base[i] === 's' || base[i] === 'p') return false;
     if (base[i] === '~') return !grid && landDist[i] <= 4;                         // 큰길은 좁은 물(다리)을 건넌다 · 격자 골목은 물을 건너지 않는다
@@ -314,7 +316,9 @@ if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
       const horiz = s.ay === s.by, len = Math.abs(horiz ? s.bx - s.ax : s.by - s.ay), sg = horiz ? Math.sign(s.bx - s.ax) : Math.sign(s.by - s.ay);
       const at = (t) => (horiz ? [s.ax + sg * t, s.ay] : [s.ax, s.ay + sg * t]);
       const trail = (t) => { const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; return s.tier === 3 && inb(x, y) && (level[I(x, y)] > 0 || (base[I(x, y)] === 'g' && greenSize[I(x, y)] >= 160)); };
-      const out = (t) => { const [gx, gy] = at(t); return s.shore || !inZone(gx, gy) || trail(t); };
+      //   물가 길은 물가(물에서 6칸 안)에서만 지킨다 — 물가를 떠나 시가지로 든 꼬리(옛 큰길과 만나던 끝)는 다른 옛 길처럼 걷는다
+      const byWater = (t) => { const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; if (!inb(x, y)) return true; const wd = waterDist[I(x, y)]; return base[I(x, y)] === '~' || (wd >= 0 && wd <= 6); };
+      const out = (t) => { const [gx, gy] = at(t); return (s.shore && byWater(t)) || !inZone(gx, gy) || trail(t); };
       let run = null;
       for (let t = 0; t <= len; t++) {
         const o = out(t) && (t === len || out(Math.min(len, t + 1)) || run !== null);
@@ -419,6 +423,9 @@ if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
   const ringSegs = rotaries.flatMap((r) => { const a = r.x - ROT_R, b = r.x + ROT_R, c = r.y - ROT_R, d = r.y + ROT_R;
     return [[a, c, b, c], [a, d, b, d], [a, c, a, d], [b, c, b, d]].map(([ax, ay, bx, by]) => ({ ax, ay, bx, by, tier: 2, line: 0 })); });
   fresh.push(...ringSegs);
+  // 시장 둘레 — 네 변에 동네 길(큰길과 겹치는 변은 평면화가 큰길로 합친다)
+  for (const k of CFG.markets ?? []) { const [a, c, b, d] = k.rect;
+    for (const [ax, ay, bx, by] of [[a, c, b, c], [a, d, b, d], [a, c, a, d], [b, c, b, d]]) if (legOk(ax, ay, bx, by, false, 0.8)) fresh.push({ ax, ay, bx, by, tier: 2, line: 0 }); }
   // ③ 구역마다 어긋난 격자 — 큰길과 나란히 바짝 붙는 줄(6칸 안)은 놓지 않는다(얇은 블록이 생긴다)
   const shoreSegs = segs.filter((q) => q.shore);
   const nearBone = (ax, ay, bx, by) => [...fresh, ...shoreSegs].some((f) => { const fh = f.ay === f.by, h = ay === by; if (fh !== h) return false;
@@ -598,6 +605,57 @@ function roofHidesStreet(bx, by, w, floors, kind) {
 }
 function markPlaza(x, y) { if (!inb(x, y)) return; const i = I(x, y); if (occ[i] === 2 || occ[i] === 4 || base[i] !== 'L' || road[i] || walk[i]) return; plaza[i] = 1; if (occ[i] === 0) occ[i] = 3; }
 
+// C-0. 시장(343 — 사용자 결정 §9-3 「큰 시장 건물 + 안쪽 통로」)
+//   둘레 길 안쪽의 빈 네모를 띠로 나눈다 — 남쪽부터 [통로 2줄 · 가게 줄 건물 2줄 · 그 지붕이 덮는 2줄]을 되풀이하고,
+//   가운데에 남북 통로(3칸)를 낸다. 가게 줄은 파란 골함석 지붕의 트인 가게 칸(3칸씩)이고, 통로 위에는 아케이드 지붕(소품 `arcade` —
+//   그 밑에 선 사람은 비쳐 보인다)이 덮인다. 남 · 북 입구에는 시장 문(`mkgate`).
+const marketRects = (CFG.markets ?? []).map((m) => ({ name: m.name ?? null, x0: m.rect[0] - X0, y0: m.rect[1] - Y0, x1: m.rect[2] - X0, y1: m.rect[3] - Y0 }));
+const marketOf = (x, y) => marketRects.findIndex((m) => x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1);
+const marketProps = [];                          // { id, x, y } — 지역 칸(가운데 x · 바닥선 y)
+const marketStats = { rows: 0, stalls: 0, taken: 0 };
+marketRects.forEach((m, mi) => {
+  // 안쪽의 빈 땅 네모 — 가장자리 줄에 못 짓는 칸이 있으면 한 줄씩 줄인다
+  let ax = m.x0 + 1, ay = m.y0 + 1, bx = m.x1 - 1, by = m.y1 - 1;
+  const rowBad = (y) => { for (let x = ax; x <= bx; x++) if (!free(x, y)) return true; return false; };
+  const colBad = (x) => { for (let y = ay; y <= by; y++) if (!free(x, y)) return true; return false; };
+  for (let k = 0; k < 24; k++) { let ch = false;
+    if (ay < by && rowBad(ay)) { ay++; ch = true; } if (ay < by && rowBad(by)) { by--; ch = true; }
+    if (ax < bx && colBad(ax)) { ax++; ch = true; } if (ax < bx && colBad(bx)) { bx--; ch = true; }
+    if (!ch) break; }
+  const W = bx - ax + 1, D = by - ay + 1;
+  if (W < 14 || D < 8 || !rectFree(ax, ay, W, D)) { console.log(`[plan] 시장 ${m.name ?? mi} — 안쪽 빈 땅이 모자라다(${W} × ${D})`); return; }
+  const PASS = 3, SIDE = 1, STALL = CFG.marketStall ?? 2;
+  const half = Math.floor((W - PASS - SIDE * 2) / 2);
+  const lx = ax + SIDE, px = lx + half, rx = px + PASS;
+  // 띠 — 남쪽부터. 맨 아래 통로는 보도와 맞닿아 있어 남는 줄 수에 따라 1 ~ 2줄(한 줄이 모자라 띠 하나를 잃지 않게)
+  const bands = Math.floor((D + 1) / 6), firstAisle = D - bands * 6 >= 0 ? 2 : 1;
+  let top = by + 1;
+  for (let n = 0, yb = by; n < bands; n++, yb -= 6) {
+    const aisle = n === 0 ? firstAisle : 2;
+    if (n === 1 && firstAisle === 1) yb += 1;
+    const bldY = yb - aisle - 1; top = bldY - 2;
+    for (const x of [lx, rx]) {
+      const units = [];
+      for (let k = 0; k < half; k += STALL) { const w = half - k < STALL * 2 ? half - k : STALL; units.push({ dx: k, w, kind: 'market', door: (w - 1) >> 1 }); if (w !== STALL) break; }
+      stamp({ x, y: bldY, w: half, d: 2, floors: 1, kind: 'market', mode: 'S', market: mi, units, seed: (hash2(x, bldY, 5) * 1e6) | 0 });
+      for (let yy = bldY; yy < bldY + 2; yy++) for (let xx = x; xx < x + half; xx++) plaza[I(xx, yy)] = 1;      // 가게 줄 밑도 시장 바닥(트인 앞 아래로 풀이 비치지 않게)
+      marketStats.rows++; marketStats.stalls += units.length;
+      // 지붕은 겹치지 않게 깐다(겹친 칸은 두 겹이라 더 짙게 보인다) — 세 칸짜리로 채우고 남는 폭은 두 칸짜리로 맞춘다
+      if (aisle === 2) {                         // 한 줄 통로(길가 줄)는 지붕 없이 길로 트인다
+        const rem = half % 3, twos = rem === 2 ? 1 : rem === 1 ? 2 : 0, threes = (half - twos * 2) / 3;
+        let k = 0;
+        for (let n = 0; n < threes; n++, k += 3) marketProps.push({ id: 'arcade', x: x + k + 1.5, y: yb + 1 });
+        for (let n = 0; n < twos; n++, k += 2) marketProps.push({ id: 'arcade2', x: x + k + 1, y: yb + 1 });
+      }
+    }
+    if (aisle === 2) marketProps.push({ id: 'arcade', x: px + PASS / 2, y: yb + 1 });
+  }
+  // 둘레 길 안쪽은 모두 시장 바닥(붉은 블록) — 통로 · 틈 · 지붕이 덮는 줄까지(건물 칸은 `markPlaza`가 건너뛴다)
+  for (let y = m.y0 + 1; y < m.y1; y++) for (let x = m.x0 + 1; x < m.x1; x++) { if (!inb(x, y)) continue; const i = I(x, y);
+    if (occ[i] === 4 && base[i] === 'L' && !road[i] && !walk[i]) plaza[i] = 1; else markPlaza(x, y); }
+  marketProps.push({ id: 'mkgate', x: px + PASS / 2, y: by + 1 }, { id: 'mkgate', x: px + PASS / 2, y: Math.max(ay + 1, top) });
+});
+
 // C-1. 이름 있는 큰 건물 · 얇은 좌판 줄 — 제자리(윤곽은 네모로)
 function landmarkKind(b, w, d) {
   const n = b.name ?? '';
@@ -617,6 +675,7 @@ for (const b of buildingsIn) {
   let w = Math.max(2, Math.round(maxx - minx)), d = Math.max(2, Math.round(maxy - miny));
   const kind = landmarkKind(b, w, d);
   if (!kind) continue;
+  if (marketOf(Math.round((minx + maxx) / 2), Math.round((miny + maxy) / 2)) >= 0) continue;      // 시장 네모 안 — 시장 건물이 대신한다
   if (kind === 'villa') { w = Math.max(4, Math.min(6, w)); d = 3; }
   if (kind === 'hall') { w = Math.min(w, 10); d = Math.min(d, 6); }
   const bx = Math.round(minx), by = Math.round(miny);
@@ -644,8 +703,33 @@ const SPEC = {
   fuel: { w: [5, 5], d: 2, floors: [1, 1], kind: 'fuel' },
 };
 const pois = poisIn.map((p, i) => ({ ...p, i, x: p.tx - X0, y: p.ty - Y0 })).filter((p) => inb(p.x, p.y));
-const shopPois = pois.filter((p) => SPEC[p.type]).sort((a, b) => (SPEC[b.type].w[0] - SPEC[a.type].w[0]) || (a.y - b.y) || (a.x - b.x));
-const stats = { pois: shopPois.length, placed: 0, moved: [], dropped: [], attached: 0, inner: 0, detail: [] };   // detail = 가게마다 어떻게 놓였나(342 — 환경 변수 PLAN_REPORT=<경로>면 파일로)
+// 343 — 먼저 놓는 순서(사용자 결정 §9-3): ① 이야기에 나오는 가게 ② 길 모퉁이 · 큰길가 가게 ③ 폭이 넓은 가게
+//   ① = 이야기 인물이 서는 자리 · 집 · 이야기 장소 · 현장 지점에서 10칸 안의 가게(`data/StoryNpcs.ts`의 이 지역 좌표)
+//   ② = 큰길 차도에서 4칸 안, 또는 세 갈래 넘는 갈림목에서 3.5칸 안
+const storyPts = (() => {
+  if (!CFG.storyRegion) return [];
+  const f = path.join(ROOT, 'packages/client-pc/src/data/StoryNpcs.ts');
+  if (!fs.existsSync(f)) return [];
+  const out = [];
+  for (const line of fs.readFileSync(f, 'utf8').split('\n')) {
+    if (!line.includes(`regionId: '${CFG.storyRegion}'`)) continue;
+    const dr = /dataRegion: '([^']+)'/.exec(line);
+    if (dr && dr[1] !== REGION) continue;
+    for (const m of line.matchAll(/tx: (\d+), ty: (\d+)/g)) out.push([Number(m[1]) - X0, Number(m[2]) - Y0]);
+  }
+  return out;
+})();
+const arterialNear = bfsDist((x, y) => road[I(x, y)] === 1, () => true, 4);
+const junctions = [...degreeMap(segs.filter((q) => q.tier <= 2))].filter(([, n]) => n >= 3).map(([k]) => k.split(',').map(Number)).map(([gx, gy]) => [gx - X0, gy - Y0]);
+const junctionAt = new Set(junctions.map(([x, y]) => `${x >> 2},${y >> 2}`));
+const nearJunction = (p) => { for (let by = (p.y >> 2) - 1; by <= (p.y >> 2) + 1; by++) for (let bx = (p.x >> 2) - 1; bx <= (p.x >> 2) + 1; bx++) if (junctionAt.has(`${bx},${by}`) && junctions.some(([x, y]) => Math.hypot(x - p.x, y - p.y) <= 3.5)) return true; return false; };
+const poiRank = (p) => (storyPts.some(([x, y]) => Math.hypot(x - p.x, y - p.y) <= 10) ? 0 : arterialNear[I(p.x, p.y)] >= 0 || nearJunction(p) ? 1 : 2);
+const shopPois = pois.filter((p) => SPEC[p.type]).map((p) => ({ ...p, rank: poiRank(p) }))
+  .sort((a, b) => (a.rank - b.rank) || (SPEC[b.type].w[0] - SPEC[a.type].w[0]) || (a.y - b.y) || (a.x - b.x));
+const stats = { pois: shopPois.length, placed: 0, moved: [], dropped: [], attached: 0, inner: 0, neighbor: 0, split: 0, rank: [0, 0, 0], detail: [] };   // detail = 가게마다 어떻게 놓였나(342 — 환경 변수 PLAN_REPORT=<경로>면 파일로)
+for (const p of shopPois) stats.rank[p.rank]++;
+/** 가게를 제자리에서 옮기는 한도(칸 — 사용자 결정 6칸 = 30m). 그 안에 자리가 없으면 이웃 건물에 문을 하나 더 낸다 */
+const MOVE_MAX = CFG.shopMoveMax ?? 6;
 /** 문 앞 칸에서 가장 가까운 길(보도 · 골목 · 가게 앞 띠)까지 — 건물 자리와 물 · 차도는 지나지 않는다. 12칸 안 */
 function pathToStreet(sx, sy, lot) {
   const inLot = (x, y) => x >= lot.x - 1 && x <= lot.x + lot.w && y >= lot.y - 4 && y < lot.y + lot.d;
@@ -692,8 +776,22 @@ function flushNeighbor(lot) {
   }
   return null;
 }
-function placePoi(p) {
+/** @param R 찾는 반경(칸) · @returns 놓았는가(못 놓으면 아무것도 적지 않는다 — 부른 쪽이 이웃 건물에 붙이거나 못 세움으로 적는다) */
+function placePoi(p, R = MOVE_MAX) {
   const sp = SPEC[p.type];
+  // 시장 네모 안의 가게는 시장의 가게 칸을 차지한다(가까운 빈 칸 — 시장 안에서는 옮김 한도를 두지 않는다)
+  const mi = marketOf(p.x, p.y);
+  if (mi >= 0) {
+    let pick = null;
+    for (const b of buildings) { if (b.market !== mi) continue; for (const u of b.units) { if (u.poi !== undefined) continue;
+      const dist = Math.hypot(b.x + u.dx + u.door - p.x, b.y + b.d - 1 - p.y); if (!pick || dist < pick.dist) pick = { b, u, dist }; } }
+    if (pick) {
+      Object.assign(pick.u, { kind: sp.kind, poi: p.i, name: p.name || null, type: p.type });
+      stats.placed++; stats.attached++; marketStats.taken++;
+      stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, nx: pick.b.x + pick.u.dx + pick.u.door + X0, ny: pick.b.y + pick.b.d + Y0, how: 'market', dist: +pick.dist.toFixed(1) });
+      return true;
+    }
+  }
   // 큰 건물(시장 · 터미널 …) 안이나 바로 옆의 가게는 그 건물의 한 칸이다
   const host = buildings.find((b) => b.landmark && b.kind !== 'stalls' && p.x >= b.x - 2 && p.x < b.x + b.w + 2 && p.y >= b.y - 2 && p.y < b.y + b.d + 2);
   if (host) {
@@ -702,12 +800,11 @@ function placePoi(p) {
     else if (host.w >= (host.units.length + 1) * 3) host.units.push({ dx: 0, w: 2, kind: sp.kind, door: Math.max(1, Math.min(host.w - 2, p.x - host.x)), poi: p.i, name: p.name || null, type: p.type });
     stats.placed++; stats.attached++;
     stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'host', dist: 0 });
-    return;
+    return true;
   }
   const w = sp.w[0] + Math.floor(hash2(p.x, p.y, 1) * (sp.w[1] - sp.w[0] + 1));
   const floors = sp.floors[0] + Math.floor(hash2(p.x, p.y, 2) * (sp.floors[1] - sp.floors[0] + 1));
   let best = null;
-  const R = 14;
   for (let y = Math.max(1, p.y - R); y <= Math.min(CH - 2, p.y + R); y++) for (let x = Math.max(1, p.x - R); x <= Math.min(CW - 2, p.x + R); x++) {
     const dist = Math.hypot(x - p.x, y - 1 - p.y);
     if (dist > R || (best && dist - 1.5 >= best.cost)) continue;
@@ -732,10 +829,11 @@ function placePoi(p) {
     }
   }
   // 길가에 자리가 없으면 안쪽 필지 — 문 앞에서 가까운 길까지 통로(골목 바닥)를 낸다
+  const RI = Math.min(R, 9);
   if (!best || best.cost > 9) {
-    for (let y = Math.max(2, p.y - 9); y <= Math.min(CH - 3, p.y + 9); y++) for (let x = Math.max(2, p.x - 9); x <= Math.min(CW - 3, p.x + 9); x++) {
+    for (let y = Math.max(2, p.y - RI); y <= Math.min(CH - 3, p.y + RI); y++) for (let x = Math.max(2, p.x - RI); x <= Math.min(CW - 3, p.x + RI); x++) {
       const dist = Math.hypot(x - p.x, y - 1 - p.y);
-      if (dist > 9 || (best && dist + 3 >= best.cost)) continue;
+      if (dist > RI || (best && dist + 3 >= best.cost)) continue;
       const lot = tryLot(x, y, w, sp.d, 'I', floors);
       if (!lot) continue;
       const path = pathToStreet(x, y, lot);
@@ -744,7 +842,7 @@ function placePoi(p) {
       if (!best || cost < best.cost) best = { cost, lot, flush: null, dist, path };
     }
   }
-  if (!best) { stats.dropped.push(p.name || p.type); stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'dropped', dist: -1 }); return; }
+  if (!best) return false;
   const { lot, flush } = best;
   if (best.path) { for (const [qx, qy] of best.path) { const i = I(qx, qy); alley[i] = 1; if (occ[i] === 0) occ[i] = 3; } stats.inner++; }
   const unit = { dx: 0, w: lot.w, kind: sp.kind, door: lot.door, poi: p.i, name: p.name || null, type: p.type };
@@ -764,8 +862,9 @@ function placePoi(p) {
   stats.placed++;
   if (best.dist > 6) stats.moved.push(`${p.name || p.type} ${best.dist.toFixed(1)}칸`);
   stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, nx: lot.x + lot.door + X0, ny: fy + Y0, how: best.path ? 'inner' : flush ? 'row' : 'own', mode: lot.mode, dist: +best.dist.toFixed(1) });
+  return true;
 }
-for (const p of shopPois) placePoi(p);
+const deferred = shopPois.filter((p) => !placePoi(p));     // 한도 안에 자리가 없는 가게 — 집을 다 지은 뒤 이웃 건물에 붙인다(아래 C-5)
 
 // C-3. 살림집 · 상가주택 — 길을 낀 자리는 거의 채운다(사용자 결정: 「길가는 채우고 안쪽은 마당」).
 //   남쪽에 길이 있는 자리가 먼저, 옆에 길이 있는 자리는 절반쯤. 건물 사이는 한 칸씩 띈다(사이로 안마당이 보인다)
@@ -800,6 +899,57 @@ for (let y = 4; y < CH - 3; y++) for (let x = 3; x < CW - 3; x++) {
   stamp({ x: lot.x, y: lot.y, w: lot.w, d: lot.d, floors: 1, kind: 'house', mode: 'I', units: [{ dx: 0, w: lot.w, kind: 'house', door: lot.door }], seed: (hash2(lot.x, lot.y, 5) * 1e6) | 0 });
   markPlaza(lot.x + lot.door, lot.y + lot.d);
   for (let xx = lot.x; xx < lot.x + lot.w; xx++) if (free(xx, lot.y + lot.d)) occ[I(xx, lot.y + lot.d)] = 3;
+}
+
+// C-5. 한도 안에 제 자리를 못 잡은 가게 — 이웃 건물에 문을 하나 더 낸다(사용자 결정 §9-3 「이웃 건물에 문 하나 더」 · 건물 없는 가게는 두지 않는다)
+//   ① 살림집이면 그 집 1층이 가게가 된다(상가주택) ② 가게 건물이면 넓은 칸(4칸 이상)을 둘로 갈라 한 칸을 낸다 ③ 큰 건물은 문을 하나 더
+//   가까운 건물부터. 14칸 안에 붙일 건물도 없으면 그때 못 세움으로 적는다.
+function attachPoi(p) {
+  const sp = SPEC[p.type];
+  const frontOk = (x, y) => inb(x, y) && occ[I(x, y)] !== 2 && occ[I(x, y)] !== 4 && base[I(x, y)] === 'L' && !carriage(x, y);
+  let best = null;
+  const offer = (c) => { if (c.dist <= 14 && (!best || c.dist + c.bias < best.dist + best.bias)) best = c; };
+  for (const b of buildings) {
+    if (b.kind === 'stalls' || Math.abs(b.x + b.w / 2 - p.x) > 20 || Math.abs(b.y + b.d - p.y) > 16) continue;
+    const fy = b.y + b.d;
+    const dOf = (doorX) => Math.hypot(doorX - p.x, fy - 1 - p.y);
+    if (b.landmark) {
+      if (b.w < (b.units.length + 1) * 3) continue;
+      const used = b.units.map((u) => u.dx + u.door);
+      for (let k = 1; k <= b.w - 2; k++) if (used.every((q) => Math.abs(q - k) >= 2) && frontOk(b.x + k, fy)) offer({ b, how: 'door', door: k, dist: dOf(b.x + k), bias: 0.5 });
+      continue;
+    }
+    b.units.forEach((u, ui) => {
+      if (b.market !== undefined) { if (u.poi === undefined) offer({ b, how: 'stall', ui, dist: dOf(b.x + u.dx + u.door), bias: 0 }); return; }
+      if (u.poi === undefined && u.kind === 'house') { if (frontOk(b.x + u.dx + u.door, fy)) offer({ b, how: 'house', ui, dist: dOf(b.x + u.dx + u.door), bias: 0 }); return; }
+      if (u.w < 4) return;
+      const w1 = u.w >> 1, left = u.door >= w1;                          // 새 칸이 왼쪽 반인가(옛 문이 오른쪽 반에 있으면)
+      const nd = left ? Math.min(1, w1 - 1) : Math.min(1, u.w - w1 - 1), ndx = u.dx + (left ? 0 : w1);
+      if (frontOk(b.x + ndx + nd, fy)) offer({ b, how: 'split', ui, w1, left, ndx, nd, dist: dOf(b.x + ndx + nd), bias: 1 });
+    });
+  }
+  if (!best) return false;
+  const { b } = best; const fy = b.y + b.d;
+  const unit = { dx: 0, w: 2, kind: sp.kind, door: 0, poi: p.i, name: p.name || null, type: p.type };
+  if (best.how === 'stall') { const u = b.units[best.ui]; Object.assign(unit, { dx: u.dx, w: u.w, door: u.door }); b.units[best.ui] = unit; marketStats.taken++; }
+  else if (best.how === 'house') {
+    const u = b.units[best.ui]; Object.assign(unit, { dx: u.dx, w: u.w, door: u.door }); b.units[best.ui] = unit;
+    if (b.units.length === 1) b.kind = sp.kind;
+    for (let xx = b.x + unit.dx; xx < b.x + unit.dx + unit.w; xx++) markPlaza(xx, fy);
+  } else if (best.how === 'split') {
+    const u = b.units[best.ui];
+    if (best.left) { Object.assign(unit, { dx: u.dx, w: best.w1, door: best.nd }); u.door -= best.w1; u.dx += best.w1; u.w -= best.w1; b.units.splice(best.ui, 0, unit); }
+    else { Object.assign(unit, { dx: best.ndx, w: u.w - best.w1, door: best.nd }); u.w = best.w1; b.units.splice(best.ui + 1, 0, unit); }
+    markPlaza(b.x + unit.dx + unit.door, fy); stats.split++;
+  } else { Object.assign(unit, { dx: 0, w: 2, door: best.door }); b.units.push(unit); markPlaza(b.x + best.door, fy); }
+  stats.placed++; stats.neighbor++;
+  if (best.dist > MOVE_MAX) stats.moved.push(`${p.name || p.type} ${best.dist.toFixed(1)}칸`);
+  stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, nx: b.x + unit.dx + unit.door + X0, ny: fy + Y0, how: `neighbor-${best.how}`, dist: +best.dist.toFixed(1) });
+  return true;
+}
+for (const p of deferred) {
+  if (attachPoi(p) || placePoi(p, 14)) continue;
+  stats.dropped.push(p.name || p.type); stats.detail.push({ i: p.i, name: p.name || '', type: p.type, x: p.x + X0, y: p.y + Y0, how: 'dropped', dist: -1 });
 }
 
 // 방파제 덩어리 — 피복이 테트라포드인가 사석인가. 손 지정(patch.armor)이 먼저, 없으면 크기로(60칸 넘으면 테트라포드)
@@ -913,6 +1063,70 @@ for (let pass = 0; pass < 2; pass++) for (let y = 1; y < CH - 1; y++) for (let x
   }
 }
 
+// D-2. 다리 밑(343 — 사용자 결정 §9-2 「고가 그대로 · 밑은 쉼터」 · 「주차장 · 좌판 줄 · 그늘 쉼터」 · 「두 끝 + 마을 쪽 계단」)
+//   상판이 땅 위를 길게(18칸 넘게) 지나는 구간의 밑을 셋으로 나눈다 — 주차장 · 그늘 쉼터 · 좌판(포장마차) 줄.
+//   한쪽 두 칸은 물건 자리, 다른 쪽 두 칸은 걷는 길로 비운다. 쉼터 옆(마을 쪽)에 상판으로 오르는 옆 계단을 놓고, 그 앞 차도에 건널목을 긋는다.
+const deckProps = [];                            // { id, x, y, … } — 지역 칸
+const deckStats = { runs: 0, parking: 0, rest: 0, stalls: 0, stairs: 0 };
+for (const o of designDecks) {
+  const [[ax, ay], [bx, by]] = o.pts; const vert = ax === bx;
+  const c = (vert ? ax - X0 : ay - Y0), lo = Math.min(vert ? ay : ax, vert ? by : bx) - (vert ? Y0 : X0), hi = Math.max(vert ? ay : ax, vert ? by : bx) - (vert ? Y0 : X0);
+  const hw = Math.round(o.halfW);
+  const cell = (t, k) => (vert ? [c + k, t] : [t, c + k]);            // k = 가운데 줄에서 옆으로(−hw … hw−1)
+  const landAt = (t) => { for (let k = -hw; k < hw; k++) { const [x, y] = cell(t, k); if (!inb(x, y)) return false; const i = I(x, y);
+    if (base[i] !== 'L' || road[i] || walk[i] || occ[i] === 2 || level[i] || (waterDist[i] >= 0 && waterDist[i] < 2)) return false; } return true; };
+  const END = 7;                                 // 경사로(밑으로 못 지나는 높이) — 두 끝 7칸은 뺀다
+  for (let t = lo + END; t <= hi - END; t++) {
+    if (!landAt(t)) continue;
+    let e = t; while (e + 1 <= hi - END && landAt(e + 1)) e++;
+    const n = e - t + 1;
+    if (n >= 18) {
+      deckStats.runs++;
+      const zones = n >= 34 ? ['parking', 'rest', 'stalls'] : n >= 24 ? ['rest', 'stalls'] : ['rest'];
+      const zl = Math.floor(n / zones.length);
+      zones.forEach((kind, zi) => {
+        const z0 = t + zi * zl, z1 = zi === zones.length - 1 ? e : z0 + zl - 1;
+        const g = kind === 'parking' ? 'P' : kind === 'rest' ? 'y' : 'z';
+        for (let u = z0; u <= z1; u++) for (let k = -hw; k < hw; k++) { const [x, y] = cell(u, k); ground[I(x, y)] = g; }
+        deckStats[kind]++;
+        if (kind === 'parking') {
+          // 차 한 줄(두 칸 깊이) + 드나드는 두 칸을 되풀이 — 세로 상판일 때만 주차 칸을 긋는다(차는 위를 본다)
+          if (vert) for (let u = z0; u + 3 <= z1; u += 4) decals.push({ kind: 'parking', x: c - hw, y: u, w: hw * 2, h: 4 });
+        } else if (kind === 'rest') {
+          // 그늘 쉼터 — 한쪽에 긴 의자 · 화분 · 자판기 · 쓰레기통
+          const [x0, y0] = cell(z0, -hw);
+          deckProps.push({ id: 'vending', x: x0 + 0.5, y: y0 + 0.9 });
+          for (let u = z0 + 2, m = 0; u <= z1 - 1; u += 2, m++) { const [x, y] = cell(u, -hw); deckProps.push(m % 3 === 2 ? { id: 'pot', x: x + 0.5, y: y + 0.6 } : { id: 'bench', x: x + 0.5, y: y + 0.8 }); }
+          const [tx, ty] = cell(z1, -hw); deckProps.push({ id: 'trash', x: tx + 0.5, y: ty + 0.9 });
+          // 마을 쪽 옆 계단 — 쉼터 가운데. 땅이 더 넓은 쪽이 마을 쪽이다
+          const sm = (z0 + z1 + 1) / 2;
+          const landSide = (sg) => { let m = 0; for (let k = 1; k <= 14; k++) { const [x, y] = cell(Math.floor(sm), sg > 0 ? hw - 1 + k : -hw - k); if (inb(x, y) && base[I(x, y)] === 'L') m++; } return m; };
+          // 진행 방향(첫 점 → 끝 점)의 왼쪽이 +: 세로 상판을 아래로 가면 왼쪽 = 동쪽(+x), 가로 상판을 오른쪽으로 가면 왼쪽 = 북쪽(−y)
+          const fwd = (vert ? by - ay : bx - ax) > 0 ? 1 : -1;
+          const plus = landSide(1) >= landSide(-1);                   // 칸 좌표가 커지는 쪽(동 · 남)에 놓는가
+          const side = (vert ? (plus ? 1 : -1) : (plus ? -1 : 1)) * fwd;
+          // 두 끝에서 먼(20칸 넘게) 구간에만 — 끝단 곁에는 놓지 않는다(끝에서 오르면 된다). 상판 하나에 하나
+          if (Math.min(sm - lo, hi - sm) >= 20 && !o.stairs?.length) {
+            (o.stairs ??= []).push({ s: +(fwd > 0 ? sm - lo : hi - sm).toFixed(2), side });
+            deckStats.stairs++;
+            // 계단 발치 앞 차도에 건널목 두 줄 · 그 둘레는 소품을 비운다
+            for (const u of [Math.floor(sm) - 1, Math.floor(sm)]) for (let k = 1; k <= 4; k++) {
+              const [x, y] = cell(u, plus ? hw - 1 + k : -hw - k); if (!inb(x, y)) continue;
+              if (carriage(x, y)) decals.push({ kind: 'cross', x, y, dir: vert ? 'h' : 'v' });
+            }
+            o.stairCells = []; for (let u = Math.floor(sm) - 2; u <= Math.floor(sm) + 1; u++) for (let k = 1; k <= 5; k++) o.stairCells.push(cell(u, plus ? hw - 1 + k : -hw - k));
+          }
+        } else {
+          // 좌판 줄 — 포장마차를 세 칸마다, 사이에 어상자
+          for (let u = z0 + 1, m = 0; u + 1 <= z1; u += 3, m++) { const [x, y] = cell(u + 1, -hw); deckProps.push({ id: 'pojang', x: x + 1, y: y + 0.95 });
+            if (m % 2 === 0 && u + 2 <= z1) { const [qx, qy] = cell(u + 2, -hw); deckProps.push({ id: 'crate', x: qx + 0.5, y: qy + 0.6 }); } }
+        }
+      });
+    }
+    t = e;
+  }
+}
+
 // ── E. 꾸미기 ───────────────────────────────────────────────────────────────────────────────────────────
 // 소품 자리 = 칸 좌표(소수) — 그림의 밑 가운데가 선다. 건물 · 길 위에는 두지 않는다
 const props = [];
@@ -953,6 +1167,7 @@ const clear = (x, y) => inb(x, y) && occ[I(x, y)] !== 2 && !taken[I(x, y)];
 // 가게 앞 — 종류마다 놓는 것이 다르다
 for (const b of buildings) {
   const fy = b.y + b.d;
+  if (b.market !== undefined) continue;          // 시장 가게 칸은 앞이 트여 있다(수조 · 진열대가 그림에 있다) — 통로를 비운다
   for (const u of b.units) {
     const dx = b.x + u.dx + u.door;
     const sides = [dx - 1, dx + 1].filter((xx) => xx >= b.x + u.dx && xx < b.x + u.dx + u.w && gAt(xx, fy) === 'z' && clear(xx, fy));
@@ -1028,6 +1243,11 @@ for (const b of buildings.filter((q) => q.kind === 'stalls')) {
     if (clear(x, y) && gAt(x, y) !== 'a' && !isWater(x, y)) put(t % 4 === 0 ? 'fishtank' : 'crate', x, y, { fy: 0.6 });
   }
 }
+// 다리 밑 — 쉼터 · 좌판 줄의 물건(상판보다 낮은 것만). 옆 계단 둘레는 가로등 · 나무를 두지 않는다
+for (const q of deckProps) props.push(q);
+for (const o of designDecks) for (const [x, y] of o.stairCells ?? []) if (inb(x, y)) taken[I(x, y)] = 1;
+// 시장 — 통로 위 아케이드 지붕 · 입구 문(바닥선 = 통로 남쪽 변)
+for (const q of marketProps) props.push({ id: q.id, x: q.x, y: q.y });
 // 둥근 교차로 가운데 섬 — 한가운데 큰 나무 하나, 둘레에 꽃
 for (const r of rotaries) {
   const cx = r.x - X0, cy = r.y - Y0;
@@ -1106,7 +1326,7 @@ const design = {
   stairs: (patch.stairs ?? []).filter((q) => q.tx >= C0 && q.ty >= R0 && q.tx < C0 + W && q.ty < R0 + H).map((q) => ({ x: q.tx - C0, y: q.ty - R0, dir: q.dir })),
   lanes: segs.map((s) => ({ ax: s.ax - C0, ay: s.ay - R0, bx: s.bx - C0, by: s.by - R0, tier: s.tier, ...(s.line ? { line: 1 } : {}) })),
   // 곧게 편 상판(고가 · 대교) — 게임이 이 줄로 상판을 그리고 오르내린다(반폭 · 높이 · 경사 길이는 patch 것 그대로)
-  overpasses: designDecks.map((o) => ({ id: o.id, pts: o.pts.map(([x, y]) => [x - C0, y - R0]) })),
+  overpasses: designDecks.map((o) => ({ id: o.id, pts: o.pts.map(([x, y]) => [x - C0, y - R0]), ...(o.stairs?.length ? { stairs: o.stairs } : {}) })),
   // 상판을 건너는 찻길(편 길 마디 → 이음 꺾임 → 상판 끝 → 상판 → …) — 교통 그래프용. 그림은 상판(OverpassSystem)과 이음 칸이 맡는다
   deckRoads: deckRoads.map((r, ri) => { const [l0, l1] = [deckLinks[ri * 2], deckLinks[ri * 2 + 1]]; const pts = r.pts.map(([x, y]) => [+(x - C0).toFixed(2), +(y - R0).toFixed(2)]);
     pts.splice(1, 0, [l0.mid[0] - C0, l0.mid[1] - R0]); pts.splice(pts.length - 1, 0, [l1.mid[0] - C0, l1.mid[1] - R0]); return { tier: r.tier, pts }; }),
@@ -1119,8 +1339,10 @@ const design = {
 const count = (ch) => rowsOut.join('').split(ch).length - 1;
 const kinds = {}; for (const b of design.buildings) kinds[b.kind] = (kinds[b.kind] ?? 0) + 1;
 console.log(`[plan] ${REGION} (${C0},${R0}) ${W}×${H} — 길 토막 ${segs.length} · 건물 ${design.buildings.length} ${JSON.stringify(kinds)} · 소품 ${design.props.length}`);
-console.log(`[plan] 가게 ${stats.pois}곳 — 자리 잡음 ${stats.placed}(줄 건물 · 큰 건물에 붙임 ${stats.attached} · 안쪽 필지 ${stats.inner}) · 6칸 넘게 옮김 ${stats.moved.length} · 못 세움 ${stats.dropped.length}${stats.dropped.length ? ' → ' + stats.dropped.join(', ') : ''}`);
+console.log(`[plan] 가게 ${stats.pois}곳(이야기 ${stats.rank[0]} · 모퉁이 · 큰길가 ${stats.rank[1]} · 그 밖 ${stats.rank[2]}) — 자리 잡음 ${stats.placed}(줄 건물 · 큰 건물에 붙임 ${stats.attached} · 안쪽 필지 ${stats.inner} · 이웃 건물에 문 ${stats.neighbor} — 그중 칸 가름 ${stats.split}) · 6칸 넘게 옮김 ${stats.moved.length} · 못 세움 ${stats.dropped.length}${stats.dropped.length ? ' → ' + stats.dropped.join(', ') : ''}`);
+if (marketRects.length) console.log(`[plan] 시장 ${marketRects.length}곳 — 가게 줄 ${marketStats.rows} · 가게 칸 ${marketStats.stalls}(가게가 든 칸 ${marketStats.taken}) · 지붕 ${marketProps.filter((q) => q.id.startsWith('arcade')).length}장`);
 if (gridStats.bone || gridStats.grid) console.log(`[plan] 새 길 — 뼈대 큰길 토막 ${gridStats.bone} · 격자 토막 ${gridStats.grid} · 걷은 옛 토막 ${gridStats.dropped} · 이은 끝 ${gridStats.joined} · 못 이은 끝 ${gridStats.dead}`);
+if (deckStats.runs) console.log(`[plan] 다리 밑 ${deckStats.runs}구간 — 주차장 ${deckStats.parking} · 그늘 쉼터 ${deckStats.rest} · 좌판 줄 ${deckStats.stalls}(포장마차 ${deckProps.filter((q) => q.id === 'pojang').length}) · 옆 계단 ${deckStats.stairs} ${JSON.stringify(designDecks.flatMap((o) => o.stairs ?? []))}`);
 console.log(`[plan] 상판 ${designDecks.map((o) => `${o.id} ${JSON.stringify(o.pts)}`).join(' · ') || '없음'} · 계단 길목 ${approachCells}칸`);
 console.log(`[plan] 땅 — 풀 ${count('g')} · 보도 ${count('v')} · 가게 앞 ${count('z')} · 차도 ${count('a')} · 항만 ${count('q')} · 갯바위 ${count('k')} · 물 ${count('~') + count('-')}`);
 if (GAME) {

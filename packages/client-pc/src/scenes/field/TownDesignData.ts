@@ -97,12 +97,15 @@ export function designPois(d: TownDesign, pois: RegionPoi[]): RegionPoi[] {
  * (dev 편집기가 패치를 통째로 저장한다 — 실제 모양이 덮이면 안 된다). 아치는 새 길이에 맞게 줄인다.
  */
 export function designOverpasses(d: TownDesign, real: RegionOverpass[]): RegionOverpass[] {
-  const by = new Map((d.overpasses ?? []).map((o) => [o.id, o.pts]));
+  const by = new Map((d.overpasses ?? []).map((o) => [o.id, o]));
   return real.map((o) => {
-    const pts = by.get(o.id);
-    if (!pts || pts.length < 2) return o;
+    const dz = by.get(o.id);
+    const pts = dz?.pts;
+    if (!dz || !pts || pts.length < 2) return o;
     const len = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
-    return { ...o, pts: pts.map((p) => [p[0], p[1]] as [number, number]), ...(o.arch ? { arch: [Math.min(o.arch[0], len * 0.1), Math.min(o.arch[1], len * 0.55)] as [number, number] } : {}) };
+    // 343차 — 옆 계단은 설계 격자가 정한다(편 줄의 호길이라 손 패치의 실제 모양에는 맞지 않는다)
+    return { ...o, pts: pts.map((p) => [p[0], p[1]] as [number, number]), ...(o.arch ? { arch: [Math.min(o.arch[0], len * 0.1), Math.min(o.arch[1], len * 0.55)] as [number, number] } : {}),
+      ...(dz.stairs?.length ? { stairs: dz.stairs.map((q) => ({ s: q.s, side: q.side })) } : {}) };
   });
 }
 

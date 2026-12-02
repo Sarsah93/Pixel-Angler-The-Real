@@ -743,8 +743,9 @@ export type { TileEdge, StairDir, RegionStair, RegionArmor, LevelCell, LevelSeam
 export { computeAutoLevels } from './rules/ElevationGen.js';
 export type { AutoLevelInput, AutoLevels } from './rules/ElevationGen.js';
 // 184차 — 고가도로·대교 상판 (지면 위 두 번째 층)
-export type { RegionOverpass, OverpassProjection } from './rules/Overpass.js';
+export type { RegionOverpass, OverpassProjection, OverpassStair } from './rules/Overpass.js';
 export {
+  overpassStairAt, OVERPASS_STAIR_HALF, OVERPASS_STAIR_RUN, OVERPASS_STAIR_UP_T, OVERPASS_STAIR_DOWN_T,
   overpassLength, projectOnOverpass, overpassHeightAt, onOverpassBand, inOverpassEndZone,
   overpassBlocksGround, OVERPASS_END_TILES, OVERPASS_CLEARANCE,
 } from './rules/Overpass.js';

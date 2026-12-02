@@ -602,6 +602,67 @@ function pavilion(): Grid {
   return g;
 }
 
+/**
+ * 343차 — 시장 통로의 아케이드 지붕 한 장(가로 3칸 — `tiles` 2면 두 칸 · 세로 2칸 남짓). 골이 진 밝은 판 · 강철 살 · 남쪽 처마 · 두 끝 기둥 발.
+ * 그림은 불투명하게 굽고, 씬이 소품 정의의 알파(`PropDef.alpha`)로 비치게 세운다 — 그 밑에 선 사람은 더 비쳐 보인다(R10).
+ */
+function arcade(tiles = 3): Grid {
+  const W = tiles * 32, H = 72;
+  const g = new Grid(W, H);
+  const pan = 0xbfe3f0, panHi = 0xe6f6fb, panLo = 0x9ccbdd, steel = 0x59616b, steelHi = 0x8a939d;
+  for (let y = 3; y < 61; y++) for (let x = 0; x < W; x++) g.put(x, y, y % 6 === 3 ? panHi : y % 6 === 0 ? panLo : pan);
+  for (let x = 0; x < W; x += 16) g.rect(x, 3, 2, 58, steel);
+  g.rect(W - 2, 3, 2, 58, steel);
+  g.rect(0, 31, W, 2, steelHi);                                                   // 가운데 도리
+  g.rect(0, 0, W, 3, steel); g.rect(0, 0, W, 1, steelHi);                         // 북쪽 도리
+  g.rect(0, 61, W, 4, steel); g.rect(0, 61, W, 1, steelHi); g.rect(0, 65, W, 1, 0x3a4048);   // 남쪽 처마
+  g.rect(0, 66, 3, 6, steel); g.rect(W - 3, 66, 3, 6, steel);                     // 기둥 발
+  return g;
+}
+
+/** 343차 — 포장마차: 주황 줄무늬 천막 · 트인 앞(나무 판매대 · 김 나는 솥 · 알전구) · 둥근 의자 둘. 다리 밑 좌판 줄에 선다 */
+function pojang(): Grid {
+  const g = new Grid(48, 36);
+  const [th, tm, tl] = ramp(0xe07a2a);
+  // 천막 지붕 — 줄무늬 · 아래 물결 단
+  for (let x = 1; x < 47; x++) { const stripe = Math.floor((x - 1) / 6) % 2 === 0; for (let y = 2; y < 13; y++) g.put(x, y, stripe ? (y < 4 ? th : y > 10 ? tl : tm) : (y > 10 ? 0xd9d2c2 : 0xf4efe2)); }
+  for (let x = 1; x < 47; x += 6) { g.rect(x + 1, 13, 4, 1, Math.floor((x - 1) / 6) % 2 === 0 ? tl : 0xd9d2c2); }
+  // 기둥 · 안쪽 그늘
+  g.rect(2, 13, 2, 17, 0x5a6370); g.rect(44, 13, 2, 17, 0x5a6370);
+  g.rect(4, 14, 40, 9, 0x3a2f2a);
+  // 알전구 · 솥과 김
+  g.rect(12, 14, 1, 2, 0x8a8f98); g.rect(11, 16, 3, 3, 0xf6d868); g.put(12, 17, 0xfff6c0);
+  g.rect(33, 14, 1, 2, 0x8a8f98); g.rect(32, 16, 3, 3, 0xf6d868); g.put(33, 17, 0xfff6c0);
+  g.rect(20, 18, 9, 5, 0x9aa0a8); g.rect(20, 18, 9, 1, 0xd5d9df); g.rect(27, 19, 2, 4, 0x6c727a);
+  g.put(22, 16, 0xf3f1ea); g.put(24, 15, 0xf3f1ea); g.put(26, 16, 0xf3f1ea); g.put(23, 14, 0xe6ebef);
+  // 판매대
+  const [wh, wm, wl] = ramp(0x8a5a34);
+  g.rect(3, 23, 42, 6, wm); g.rect(3, 23, 42, 1, wh); g.rect(3, 28, 42, 1, wl);
+  for (let x = 7; x < 42; x += 9) g.rect(x, 21, 4, 2, [0xd9553f, 0xf4efe2, 0x6fc07a, 0xe6c14b][((x - 7) / 9) % 4]);   // 접시 · 그릇
+  // 다리 · 둥근 의자
+  g.rect(5, 29, 2, 5, wl); g.rect(41, 29, 2, 5, wl);
+  for (const sx of [14, 28]) { g.rect(sx, 30, 7, 2, 0xc8402a); g.rect(sx, 30, 7, 1, 0xe0553f); g.rect(sx + 1, 32, 1, 3, 0x3a3a48); g.rect(sx + 5, 32, 1, 3, 0x3a3a48); }
+  g.outline();
+  return g;
+}
+
+/** 343차 — 시장 입구 문: 두 기둥 + 파란 현판(흰 물고기 그림 · 노란 테) + 현판 밑 세모 깃발 줄. 통로(3칸)를 걸친다 */
+function mkgate(): Grid {
+  const W = 104, H = 52;
+  const g = new Grid(W, H);
+  const post = 0x5a6370, postHi = 0x8a939d, board = 0x2f66b0, boardHi = 0x4f86cf, trim = 0xe6c14b;
+  g.rect(2, 16, 5, 33, post); g.rect(2, 16, 2, 33, postHi); g.rect(W - 7, 16, 5, 33, post); g.rect(W - 7, 16, 2, 33, postHi);
+  g.rect(0, 48, 9, 3, 0x3a4048); g.rect(W - 9, 48, 9, 3, 0x3a4048);               // 주춧돌
+  g.rect(0, 2, W, 15, board); g.rect(1, 3, W - 2, 2, boardHi); g.rect(1, 14, W - 2, 2, mix(board, 0x1a1420, 0.35));
+  g.rect(0, 1, W, 1, trim); g.rect(0, 17, W, 1, trim); g.rect(0, 1, 1, 17, trim); g.rect(W - 1, 1, 1, 17, trim);
+  const fish = ['....####.....#', '..########..##', '.##.#######.##', '##############', '.##########.##', '..########..##', '....####.....#'];
+  for (const fx of [W / 2 - 24, W / 2 - 7, W / 2 + 10]) fish.forEach((row, j) => [...row].forEach((ch, i) => { if (ch === '#') g.put(fx + i, 6 + j, 0xfdfaf0); }));
+  const pennant = [0xe6c14b, 0xd9553f, 0xfdfaf0, 0x3f9a6a];
+  for (let x = 10, n = 0; x < W - 14; x += 8, n++) { const c = pennant[n % 4]; g.rect(x, 18, 5, 1, c); g.rect(x + 1, 19, 3, 1, c); g.put(x + 2, 20, c); }
+  g.outline();
+  return g;
+}
+
 const RECIPES: Record<string, () => Grid> = {
   tree: () => tree({ canopyR: 17, trunkH: 14, leaf: 0x4f9a4a, seed: 7 }),                       // 활엽수
   tree2: () => tree({ canopyR: 9, trunkH: 4, leaf: 0x5aa552, seed: 11 }),                       // 관목
@@ -652,6 +713,11 @@ const RECIPES: Record<string, () => Grid> = {
   searock: () => boulder(true),
   streettree: () => tree({ canopyR: 11, trunkH: 11, leaf: 0x58a552, seed: 41 }),
   pavilion: () => pavilion(),
+  // 343차 — 시장: 통로 위 아케이드 지붕 · 입구 문
+  arcade: () => arcade(),
+  arcade2: () => arcade(2),                                                                     // 두 칸짜리(줄 끝 맞춤)
+  pojang: () => pojang(),
+  mkgate: () => mkgate(),
   vegrow: () => vegrow(23),
 };
 
