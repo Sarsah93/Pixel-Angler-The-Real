@@ -65,8 +65,8 @@ const QUALITY = Number((process.argv.find((a) => a.startsWith('--quality=')) ?? 
 const list = (wanted.length ? wanted : Object.keys(MAPS)).filter((k) => { if (!MAPS[k]) console.error('모르는 데이터 지역:', k); return !!MAPS[k]; });
 
 const SHEET = 4096;          // 시트 한 변(px)
-const BLOCK_PX = 3072;       // 블록 = 청크(32타일 × 32px = 1,024px) 3×3
-const SCALE_DOWN = 4;        // 32px/타일 → 8px/타일
+const BLOCK_PX = 3072;       // 블록(게임 화면) 한 변 — 4,096은 화면 일부만 찍힌다(344 실측). 블록은 화면 크기 격자로 옮긴다
+const OUT_PX_PER_TILE = 8;   // 시트의 타일당 px(타일 크기와 상관없이 같다 — 344에 32px 고정을 풀었다)
 
 /** 정오 KST — 하네스 실행 시각과의 차이(ms). 페이지의 Date를 이만큼 민다 */
 function noonOffsetMs() {
@@ -119,13 +119,15 @@ function noonOffsetMs() {
     await page.waitForTimeout(2500);
 
     // ── 준비: 화면 키우기 · 카메라 풀기 · 숨기기 · 청크 스트리밍 쥐기
-    const info = await page.evaluate(async ({ BLOCK_PX, SCALE_DOWN }) => {
+    const info = await page.evaluate(async ({ BLOCK_PX, OUT_PX_PER_TILE }) => {
       const g = globalThis.__PIXEL_ANGLER_GAME;
       const s = g.scene.getScene('RegionFieldScene');
       const seamless = !!s.chunks;
-      const TR = seamless ? 32 : 20;
+      const TR = seamless ? s.chunks.cfg.tr : 20;   // 344 — 지도 2배(337)부터 64px
+      const chunkPx = seamless ? s.chunks.chunkPx : 0;
       const cols = s.cols, rows = s.rows;
       const worldW = cols * TR, worldH = rows * TR;
+      const per = 0;
       const S = seamless ? BLOCK_PX : 1024;
       g.scale.setGameSize(S, S);
       await new Promise((r) => g.events.once('postrender', r));
@@ -162,28 +164,22 @@ function noonOffsetMs() {
         }
       }
       // 누적 캔버스
-      const scale = seamless ? 1 / SCALE_DOWN : 1;
+      const scale = seamless ? OUT_PX_PER_TILE / TR : 1;
       const W = Math.ceil(worldW * scale), H = Math.ceil(worldH * scale);
       const acc = document.createElement('canvas'); acc.width = W; acc.height = H;
       const actx = acc.getContext('2d');
       actx.imageSmoothingEnabled = true; actx.imageSmoothingQuality = 'high';
       actx.fillStyle = '#0a0e14'; actx.fillRect(0, 0, W, H);
       globalThis.__ACC = { acc, actx, S, TR, cols, rows, worldW, worldH, scale, seamless };
-      return { seamless, TR, cols, rows, worldW, worldH, S, W, H, camW: cam.width, camH: cam.height, hiddenText, hiddenFixed, renderer: g.renderer.type };
-    }, { BLOCK_PX, SCALE_DOWN });
+      return { seamless, TR, chunkPx, per, cols, rows, worldW, worldH, S, W, H, camW: cam.width, camH: cam.height, hiddenText, hiddenFixed, renderer: g.renderer.type };
+    }, { BLOCK_PX, OUT_PX_PER_TILE });
     console.log(`[${dr}] ${info.cols}×${info.rows}칸 · TR ${info.TR} · 화면 ${info.camW}×${info.camH} · 누적 ${info.W}×${info.H} · 글자 ${info.hiddenText} · 고정 ${info.hiddenFixed} 숨김 · renderer ${info.renderer}`);
 
     // ── 블록 목록(청크 3×3 중심)
     const blocks = [];
     if (info.seamless) {
-      const chunkPx = 32 * info.TR;
-      const chunkCols = Math.ceil(info.cols / 32), chunkRows = Math.ceil(info.rows / 32);
-      for (let cr = 1; cr - 1 < chunkRows; cr += 3) {
-        for (let cc = 1; cc - 1 < chunkCols; cc += 3) {
-          const ce = Math.min(cc, chunkCols - 1), re = Math.min(cr, chunkRows - 1);
-          blocks.push([ce * chunkPx + chunkPx / 2, re * chunkPx + chunkPx / 2]);
-        }
-      }
+      // 344 — 화면(S) 격자로 옮긴다. preloadAround가 둘레 청크를 함께 굽는다(청크 2,048px · 화면 3,072px)
+      for (let by = info.S / 2; by - info.S / 2 < info.worldH; by += info.S) for (let bx = info.S / 2; bx - info.S / 2 < info.worldW; bx += info.S) blocks.push([bx, by]);
     } else {
       // 구 맵 — 1,024px 블록 격자(홈타운 960×640 = 1블록 · 속초 구 맵 1,460×1,180 = 4블록)
       for (let by = info.S / 2; by - info.S / 2 < info.worldH; by += info.S) for (let bx = info.S / 2; bx - info.S / 2 < info.worldW; bx += info.S) blocks.push([bx, by]);
@@ -258,8 +254,8 @@ function noonOffsetMs() {
     fs.writeFileSync(path.join(dir, 'overview.webp'), ovBuf);
     const index = {
       dataRegion: dr, region, mapId, cols: info.cols, rows: info.rows, tilePx: info.TR,
-      pxPerTile: info.seamless ? info.TR / SCALE_DOWN : info.TR, width: meta.W, height: meta.H,
-      sheet: SHEET, sheets, overview: { f: 'overview.webp', w: ow, h: oh, pxPerTile: (info.seamless ? info.TR / SCALE_DOWN : info.TR) * ovScale },
+      pxPerTile: info.seamless ? OUT_PX_PER_TILE : info.TR, width: meta.W, height: meta.H,
+      sheet: SHEET, sheets, overview: { f: 'overview.webp', w: ow, h: oh, pxPerTile: (info.seamless ? OUT_PX_PER_TILE : info.TR) * ovScale },
       blocks: todo.length, capturedAt: new Date().toISOString(), quality: QUALITY,
     };
     fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index, null, 1));
