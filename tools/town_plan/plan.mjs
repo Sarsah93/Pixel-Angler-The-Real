@@ -19,6 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { straighten, tidyLegs, staggeredGrid, planarize, degreeMap, rayHit, distToPolyline, dropFloating } from './grid_roads.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const GAME = process.argv.includes('--game');      // 게임용 설계 격자(지역 전체) — 본보기 사람 · 차 · 손 소품을 빼고 소품을 촘촘히 적는다
@@ -36,6 +37,8 @@ const buildingsIn = fs.existsSync(path.join(dir, 'buildings.json')) ? load('buil
 const poisIn = load('pois.json');
 // 손으로 고친 것(F7 편집기 — patch.json)은 지킨다: 지형 칸 · 고도 층 · 계단 · 놓은 소품 · 방파제 피복 지정
 const patch = fs.existsSync(path.join(dir, 'patch.json')) ? load('patch.json') : {};
+// 343 — 지역 설정(사용자 결정 §9: 뼈대 큰길 · 다시 놓는 구역 · 블록 크기). 없으면 옛 방식 그대로다
+const CFG = (() => { const f = path.join(ROOT, 'tools/town_plan/regions', `${REGION}.json`); return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : {}; })();
 const terrain = seamless.terrain.map((r) => r.split(''));
 for (const [tx, ty, ch] of patch.tiles ?? []) if (terrain[ty] && tx >= 0 && tx < terrain[ty].length) terrain[ty][tx] = ch;
 
@@ -119,11 +122,17 @@ const snap = (v) => Math.round(v / LATTICE) * LATTICE;                          
  *  ④ 그래도 비스듬한 토막은 Z자 계단(12칸에 한 번 꺾임)으로 잇는다
  */
 const segs = [];
+// 343 — 뼈대 큰길의 옛 줄(모든 토막). 물가 길(`CFG.shore`)은 곧게 펴지 않고 물가 모양대로 둔다(결정 §9-1) — 옛 방식으로 펴되 1등급 · 구역 안에서도 지킨다
+const boneWays = (CFG.backbone ?? []).filter((b) => !(CFG.shore ?? []).includes(b.name)).flatMap((b) => b.ways);
+const shoreWays = (CFG.backbone ?? []).filter((b) => (CFG.shore ?? []).includes(b.name)).flatMap((b) => b.ways);
 const deckLinks = [];     // 상판 끝(둥근 칸) ↔ 편 길 마디
 const deckRoads = [];     // 차가 건너는 길(마디 → 상판 → 마디) — 게임 교통용
 {
-  const near = roadsIn.filter((rd) => rd.pts.some(([x, y]) => x >= X0 - 8 && y >= Y0 - 8 && x < X0 + CW + 8 && y < Y0 + CH + 8));
-  const lines = near.map((rd) => ({ tier: TIER[rd.cls] ?? 2, line: /^(tertiary|primary|secondary|trunk)/.test(rd.cls) ? 1 : 0, raw: rd.pts, deck: deckOf(rd.pts), pts: simplify(rd.pts, 3.4).map((p) => [p[0], p[1]]) }));
+  // 343 — 뼈대 큰길(이름으로 고른 길)의 옛 줄은 여기서 펴지 않는다(B-2가 긴 토막으로 다시 놓는다)
+  const onBone = (rd) => boneWays.length > 0 && rd.pts.filter(([x, y]) => boneWays.some((w) => distToPolyline(x, y, w) < 1.5)).length >= rd.pts.length * 0.85;
+  const near = roadsIn.filter((rd) => rd.pts.some(([x, y]) => x >= X0 - 8 && y >= Y0 - 8 && x < X0 + CW + 8 && y < Y0 + CH + 8) && !onBone(rd));
+  const onShore = (rd) => shoreWays.length > 0 && rd.pts.filter(([x, y]) => shoreWays.some((w) => distToPolyline(x, y, w) < 1.5)).length >= rd.pts.length * 0.85;
+  const lines = near.map((rd) => ({ shore: onShore(rd), tier: onShore(rd) ? 1 : TIER[rd.cls] ?? 2, line: /^(tertiary|primary|secondary|trunk)/.test(rd.cls) ? 1 : 0, raw: rd.pts, deck: deckOf(rd.pts), pts: simplify(rd.pts, 3.4).map((p) => [p[0], p[1]]) }));
   // ② 끝점이 다른 길의 중간에 닿는 자리
   for (const A of lines) for (const end of [A.pts[0], A.pts[A.pts.length - 1]]) for (const B of lines) {
     if (A === B) continue;
@@ -167,13 +176,15 @@ const deckRoads = [];     // 차가 건너는 길(마디 → 상판 → 마디) 
     // 짧은 비스듬한 토막(11칸 미만)은 긴 축 쪽으로 붙인다 — Z자 세 토막 대신 곧은 한 토막(굽은 동네 길의 잔계단을 줄인다)
     const short = Math.hypot(dx, dy) < 11;
     if (ang < 33 || (short && ang < 45)) fy[find(fy, a)] = find(fy, b); else if (ang > 57 || short) fx[find(fx, a)] = find(fx, b);
-    edges.push({ a, b, tier: L.tier, line: L.line });
+    edges.push({ a, b, tier: L.tier, line: L.line, shore: L.shore });
   }
   const mean = (f, key) => { const acc = new Map(); nodes.forEach((n, i) => { const r = find(f, i); const m = acc.get(r) ?? [0, 0]; m[0] += n[key]; m[1]++; acc.set(r, m); }); return (i) => { const m = acc.get(find(f, i)); return snap(m[0] / m[1]); }; };
   const gx = mean(fx, 'x'), gy = mean(fy, 'y');
   const P = nodes.map((_, i) => [gx(i), gy(i)]);
-  const push = (ax, ay, bx, by, tier, line) => { if (ax !== bx || ay !== by) segs.push({ ax, ay, bx, by, tier, line }); };
+  let shoreNow = false;
+  const push = (ax, ay, bx, by, tier, line) => { if (ax !== bx || ay !== by) segs.push({ ax, ay, bx, by, tier, line, ...(shoreNow ? { shore: true } : {}) }); };
   for (const e of edges) {
+    shoreNow = !!e.shore;
     const [ax, ay] = P[e.a], [bx, by] = P[e.b];
     if (ax === bx || ay === by) { push(ax, ay, bx, by, e.tier, e.line); continue; }
     // ④ Z자 계단 — 긴 쪽으로 가다가 가운데에서 한 번 건너간다. 짧은 쪽이 길면 여러 번
@@ -210,6 +221,252 @@ const deckRoads = [];     // 차가 건너는 길(마디 → 상판 → 마디) 
     deckRoads.push({ tier, pts: [[pa[0], pa[1]], e0, e1, [pb[0], pb[1]]] });
   }
 }
+// ── B-2. 뼈대 큰길 · 안쪽 구역 격자(343 — 사용자 결정 §9-1) ─────────────────────────────────────────────────
+//   「큰길만 살리고 골목은 새로」: 구역 안의 옛 길은 걷고, 뼈대 큰길을 긴 토막으로 펴 놓은 뒤 12 × 8칸 어긋난 격자를 깐다.
+//   구역 밖 길은 옛 방식 그대로 — 구역 가장자리에서 끊긴 끝과 옛 큰길에 닿던 끝은 새 길까지 곧게 이어 준다.
+const lmRect = (b) => {                          // 이름 있는 큰 건물의 자리(C-1과 같은 셈 — 지역 칸)
+  const xs = b.pts.map((p) => p[0] - X0), ys = b.pts.map((p) => p[1] - Y0);
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  if (maxx < 0 || maxy < 0 || minx >= CW || miny >= CH) return null;
+  let w = Math.max(2, Math.round(maxx - minx)), d = Math.max(2, Math.round(maxy - miny));
+  const kind = landmarkKind(b, w, d);
+  if (!kind) return null;
+  if (kind === 'villa') { w = Math.max(4, Math.min(6, w)); d = 3; }
+  if (kind === 'hall') { w = Math.min(w, 10); d = Math.min(d, 6); }
+  return { x: Math.round(minx), y: Math.round(miny), w, d, kind };
+};
+const gridStats = { bone: 0, grid: 0, dropped: 0, joined: 0, dead: 0 };
+/** 지키는 둥근 교차로(사용자 결정 「로터리」) — 가운데 격자점(전역 칸). 둘레 줄 = 가운데 ± ROT_R, 차도 4칸, 가운데 섬 4 × 4(모서리 깎음) */
+const rotaries = [];
+const ROT_R = 4;
+const rotCell = (x, y) => {                      // 지역 칸 → 0 밖 · 1 둘레 차도 · 2 가운데 섬
+  for (const r of rotaries) {
+    const dx = Math.abs(x + X0 + 0.5 - r.x), dy = Math.abs(y + Y0 + 0.5 - r.y);
+    if (dx > ROT_R + 2 || dy > ROT_R + 2 || dx + dy > ROT_R + 4.5) continue;
+    return dx < 2 && dy < 2 && dx + dy <= 2.5 ? 2 : 1;
+  }
+  return 0;
+};
+if ((CFG.zones ?? []).length || (CFG.backbone ?? []).length) {
+  const zones = CFG.zones ?? [], excl = CFG.exclude ?? [];
+  const inRect = (r, gx, gy) => gx >= r[0] && gx <= r[2] && gy >= r[1] && gy <= r[3];
+  // 시가지 가늠 — 둘레 33 × 33칸 안의 옛 차도 · 건물 칸 수(건물 윤곽은 지도 데이터에 드물어 차도를 함께 센다).
+  //   길이 드문 변두리(밭 · 빈터 · 산자락)는 구역에서 뺀다(옛 길 그대로 · 격자를 깔지 않는다)
+  const bInt = new Int32Array((CW + 1) * (CH + 1));
+  for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) bInt[(y + 1) * (CW + 1) + x + 1] = (orig[I(x, y)] === '#' || orig[I(x, y)] === 'r' ? 1 : 0) + bInt[y * (CW + 1) + x + 1] + bInt[(y + 1) * (CW + 1) + x] - bInt[y * (CW + 1) + x];
+  const bCount = (x, y, r) => { const xa = Math.max(0, x - r), ya = Math.max(0, y - r), xb = Math.min(CW, x + r + 1), yb = Math.min(CH, y + r + 1); return bInt[yb * (CW + 1) + xb] - bInt[ya * (CW + 1) + xb] - bInt[yb * (CW + 1) + xa] + bInt[ya * (CW + 1) + xa]; };
+  const URBAN_MIN = CFG.urbanMin ?? 150;
+  const urban = (gx, gy) => { const x = Math.round(gx) - X0, y = Math.round(gy) - Y0; return inb(x, y) && bCount(x, y, 16) >= URBAN_MIN; };
+  const inZone = (gx, gy) => zones.some((r) => inRect(r, gx, gy)) && !excl.some((r) => inRect(r, gx, gy)) && urban(gx, gy);
+  // 풀밭 덩어리 크기 — 작은 풀밭(공터 · 화단)은 길이 지나가도 되고, 큰 풀밭(공원 · 산)은 비킨다
+  const greenSize = new Int32Array(CW * CH);
+  { const seen = new Uint8Array(CW * CH);
+    for (let i0 = 0; i0 < CW * CH; i0++) { if (seen[i0] || base[i0] !== 'g') continue; const comp = [i0]; seen[i0] = 1;
+      for (let h = 0; h < comp.length; h++) { const x = comp[h] % CW, y = (comp[h] / CW) | 0; for (const [dx, dy] of N4) { const nx = x + dx, ny = y + dy; if (!inb(nx, ny)) continue; const k = I(nx, ny); if (!seen[k] && base[k] === 'g') { seen[k] = 1; comp.push(k); } } }
+      for (const k of comp) greenSize[k] = comp.length; } }
+  // 둥근 교차로 — 지도 데이터의 큰 둥근 교차로(차도 4칸) 가운데. 뼈대 큰길이 곁(12칸 안)을 지나면 그 가운데를 지나게 한다
+  for (const rd of roadsIn) {
+    if (!rd.roundabout || rd.w < 4 || rd.pts.length < 8) continue;
+    const xs = rd.pts.map((q) => q[0]), ys = rd.pts.map((q) => q[1]);
+    const r = { x: snap((Math.min(...xs) + Math.max(...xs)) / 2), y: snap((Math.min(...ys) + Math.max(...ys)) / 2) };
+    if (inb(r.x - X0 - ROT_R - 2, r.y - Y0 - ROT_R - 2) && inb(r.x - X0 + ROT_R + 2, r.y - Y0 + ROT_R + 2) && inZone(r.x, r.y)) rotaries.push(r);
+  }
+  // 큰 건물 자리(둘레 한 칸 · 앞마당 두 줄)는 길이 비켜 간다(사용자 결정 「제자리, 길이 비켜 감」).
+  //   둥근 교차로 둘레(30칸 안)의 빌라는 예외 — 교차로로 드는 큰길이 먼저다(빌라는 C-1이 남은 자리에 다시 놓는다)
+  const lmMask = new Uint8Array(CW * CH);
+  for (const b of buildingsIn) { const r = lmRect(b); if (!r || r.kind === 'stalls') continue;
+    if (r.kind === 'villa' && rotaries.some((q) => Math.abs(r.x + r.w / 2 + X0 - q.x) < 30 && Math.abs(r.y + r.d / 2 + Y0 - q.y) < 30)) continue;
+    for (let y = r.y - 1; y < r.y + r.d + 3; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) if (inb(x, y)) lmMask[I(x, y)] = 1; }
+  const keepMask = new Uint8Array(CW * CH);      // 통째로 지키는 블록(시장 …) — 격자 골목이 지나가지 않는다
+  for (const k of CFG.keep ?? []) for (let y = k.rect[1]; y < k.rect[3]; y++) for (let x = k.rect[0]; x < k.rect[2]; x++) if (inb(x - X0, y - Y0)) keepMask[I(x - X0, y - Y0)] = 1;
+  const cellOk = (gx, gy, grid) => { const x = gx - X0, y = gy - Y0; if (!inb(x, y)) return false; const i = I(x, y);
+    if (level[i] || base[i] === 'b' || base[i] === 'K' || base[i] === 's' || base[i] === 'p') return false;
+    if (base[i] === '~') return !grid && landDist[i] <= 4;                         // 큰길은 좁은 물(다리)을 건넌다 · 격자 골목은 물을 건너지 않는다
+    if (lmMask[i] || (grid && (keepMask[i] || deckBand[i]))) return false;
+    return base[i] === 'L' || greenSize[i] < (grid ? 160 : 900); };
+  // 다리 상판 밑 띠(상판 반폭 + 2칸) — 뼈대 큰길도 격자 골목도 상판과 나란히 겹쳐 놓지 않는다(가로지르는 것은 된다)
+  const deckLine = new Uint8Array(CW * CH);
+  for (const o of designDecks) { const [[ax, ay], [bx, by]] = o.pts; const R = o.halfW + 2;
+    for (let y = Math.min(ay, by) - R; y <= Math.max(ay, by) + R; y++) for (let x = Math.min(ax, bx) - R; x <= Math.max(ax, bx) + R; x++) if (inb(x - X0, y - Y0)) deckLine[I(x - X0, y - Y0)] = ax === bx ? 1 : 2; }
+  /** 그 곧은 토막(폭 포함)을 놓을 수 있는가 — `need` = 놓을 수 있는 칸의 비율. 물 위로 8칸 넘게 이어지거나 상판과 나란히 겹치면 못 놓는다 */
+  const legOk = (ax, ay, bx, by, grid, need) => { let n = 0, good = 0, wet = 0, along = 0; const horiz = ay === by;
+    for (let t = Math.min(horiz ? ax : ay, horiz ? bx : by); t <= Math.max(horiz ? ax : ay, horiz ? bx : by); t++) {
+      let w = false;
+      for (const k of grid ? [-1, 0] : [-2, 1]) { const gx = horiz ? t : ax + k, gy = horiz ? ay + k : t; const x = gx - X0, y = gy - Y0;
+        if (!inb(x, y) || terrain[gy]?.[gx] === undefined) continue;   // 지도 밖은 세지 않는다(가장자리에서 들어오는 큰길 — 지도 밖은 물로 읽힌다)
+        n++; if (cellOk(gx, gy, grid)) good++;
+        { if (base[I(x, y)] === '~') w = true; if (deckLine[I(x, y)] === (horiz ? 2 : 1)) along++; } }
+      wet = w ? wet + 1 : 0; if (wet > 8) return false;
+    }
+    return along <= 8 && good >= n * need; };
+  if (process.env.PLAN_LEG) {                      // 진단 — 그 곧은 토막에서 못 놓는 칸의 까닭(PLAN_LEG="ax,ay,bx,by")
+    const [ax, ay, bx, by] = process.env.PLAN_LEG.split(',').map(Number); const why = {}; const horiz = ay === by;
+    for (let t = Math.min(horiz ? ax : ay, horiz ? bx : by); t <= Math.max(horiz ? ax : ay, horiz ? bx : by); t++) for (const k of [-2, 1]) {
+      const gx = horiz ? t : ax + k, gy = horiz ? ay + k : t, x = gx - X0, y = gy - Y0; if (!inb(x, y) || cellOk(gx, gy, false)) continue; const i = I(x, y);
+      const r = level[i] ? 'level' : base[i] !== 'L' && base[i] !== 'g' ? `base ${base[i]}` : lmMask[i] ? 'landmark' : `green ${greenSize[i]}`;
+      (why[r] ??= []).push(horiz ? t : gy); }
+    console.log('[leg]', process.env.PLAN_LEG, legOk(ax, ay, bx, by, false, 0.9), Object.entries(why).map(([r, l]) => `${r}: ${l.length}칸 (${Math.min(...l)}~${Math.max(...l)})`).join(' · '));
+  }
+  // ① 구역 안의 옛 길을 걷는다(큰 풀밭 · 산의 오솔길은 둔다). 구역 가장자리에서 끊긴 끝을 적어 둔다
+  const cutEnds = [];                             // { x, y, dx, dy, tier } — 구역 안쪽을 향한 끝
+  { const kept = [];
+    for (const s of segs) {
+      const horiz = s.ay === s.by, len = Math.abs(horiz ? s.bx - s.ax : s.by - s.ay), sg = horiz ? Math.sign(s.bx - s.ax) : Math.sign(s.by - s.ay);
+      const at = (t) => (horiz ? [s.ax + sg * t, s.ay] : [s.ax, s.ay + sg * t]);
+      const trail = (t) => { const [gx, gy] = at(t); const x = gx - X0, y = gy - Y0; return s.tier === 3 && inb(x, y) && (level[I(x, y)] > 0 || (base[I(x, y)] === 'g' && greenSize[I(x, y)] >= 160)); };
+      const out = (t) => { const [gx, gy] = at(t); return s.shore || !inZone(gx, gy) || trail(t); };
+      let run = null;
+      for (let t = 0; t <= len; t++) {
+        const o = out(t) && (t === len || out(Math.min(len, t + 1)) || run !== null);
+        if (o && run === null) run = t;
+        if ((!o || t === len) && run !== null) {
+          const e = o ? t : t - 1;
+          if (e > run) { const [ax, ay] = at(run), [bx, by] = at(e); kept.push({ ...s, ax, ay, bx, by });
+            if (run > 0 && s.tier <= 2) cutEnds.push({ x: ax, y: ay, dx: horiz ? -sg : 0, dy: horiz ? 0 : -sg, tier: s.tier });
+            if (e < len && s.tier <= 2) cutEnds.push({ x: bx, y: by, dx: horiz ? sg : 0, dy: horiz ? 0 : sg, tier: s.tier }); }
+          run = null;
+        }
+      }
+      if (len === 0) kept.push(s);
+    }
+    // 뼈대가 아닌 옛 간선은 동네 길이다(결정 §9-1) — 구역 네모 안에 남은 토막(빈터의 옛 길)도 2칸으로
+    for (const s of kept) if (s.tier === 1 && !s.shore && zones.some((r) => inRect(r, (s.ax + s.bx) / 2, (s.ay + s.by) / 2))) s.tier = 2;
+    gridStats.dropped = segs.length - kept.length; segs.length = 0; segs.push(...kept); }
+  // ② 뼈대 큰길 — 긴 가로세로 토막으로(물가 길은 물가를 따라 잘게)
+  const fresh = [];
+  const isRot = (x, y) => rotaries.some((r) => r.x === x && r.y === y);
+  /** 큰길 한 줄을 둥근 교차로에서 가른다 — 가운데 둘레(14칸 안)의 원래 점은 버리고 가운데 점을 끼운다 */
+  const splitAtRotaries = (line) => {
+    let parts = [line];
+    for (const r of rotaries) for (let pi = 0; pi < parts.length; pi++) {
+      const pts = parts[pi]; let bi = -1, bd = 12;
+      for (let i = 1; i < pts.length; i++) { const d = distToPolyline(r.x, r.y, [pts[i - 1], pts[i]]); if (d < bd) { bd = d; bi = i; } }
+      if (bi < 0) continue;
+      const far = (q) => Math.hypot(q[0] - r.x, q[1] - r.y) > 14;
+      const head = pts.slice(0, bi).filter(far), tail = pts.slice(bi).filter(far);
+      parts.splice(pi, 1, ...(head.length ? [[...head, [r.x, r.y]]] : []), ...(tail.length ? [[[r.x, r.y], ...tail]] : []));
+      break;
+    }
+    return parts;
+  };
+  // 블록 = 길 안쪽의 땅(사용자 결정 12 × 8칸). 길 가운데에서 가운데까지는 차도 2칸 + 양쪽 보도 2칸을 더한 값이다
+  const [BX, BY] = (CFG.block ?? [12, 8]).map((v) => v + 4);
+  const boneLines = [];                           // 놓은 큰길 { name, pts } — 끝을 서로 붙일 때 쓴다
+  const passesRot = (b) => rotaries.some((r) => distToPolyline(r.x, r.y, b.main) < 12);
+  for (const b of [...(CFG.backbone ?? [])].sort((p, q) => passesRot(p) - passesRot(q))) {   // 둥근 교차로를 지나는 큰길은 나중에(다른 큰길을 보고 비켜 놓는다)
+    if ((CFG.shore ?? []).includes(b.name)) continue;                 // 물가 길은 위(옛 길 펴기)에서 놓았다
+    // 지도 창 안의 가장 긴 구간만
+    let best = [], cur = [];
+    for (const p of b.main) { if (p[0] >= X0 - 4 && p[1] >= Y0 - 4 && p[0] < X0 + CW + 4 && p[1] < Y0 + CH + 4) cur.push(p); else { if (cur.length > best.length) best = cur; cur = []; } }
+    if (cur.length > best.length) best = cur;
+    if (best.length < 2) continue;
+    // 이미 놓은 큰길과 나란히 바짝(16칸 안) 24칸 넘게 달리는 토막은 놓지 않는다(큰길 둘이 한 블록도 못 되는 틈을 두고 겹친다)
+    const hugs = (ax, ay, bx, by) => fresh.some((f) => { if (!f.bone) return false; const fh = f.ay === f.by, h = ay === by; if (fh !== h) return false;
+      const gap = h ? Math.abs(f.ay - ay) : Math.abs(f.ax - ax); if (gap === 0 || gap > 16) return false;
+      const lo = h ? Math.min(ax, bx) : Math.min(ay, by), hi = h ? Math.max(ax, bx) : Math.max(ay, by), flo = h ? Math.min(f.ax, f.bx) : Math.min(f.ay, f.by), fhi = h ? Math.max(f.ax, f.bx) : Math.max(f.ay, f.by);
+      return Math.min(hi, fhi) - Math.max(lo, flo) >= 24; });
+    const boneOk = (ax, ay, bx, by) => legOk(ax, ay, bx, by, false, 0.9) && !hugs(ax, ay, bx, by);
+    const pts = [];
+    for (const part of splitAtRotaries(best)) {
+      const q = straighten(part, {
+        eps: b.eps ?? 18, minLeg: 40, stepLen: 72,
+        snap: (x, y) => (isRot(x, y) ? [x, y] : [snap(x), inZone(x, y) ? Math.round(y / BY) * BY : snap(y)]),
+        fixed: isRot, legOk: boneOk, debug: process.env.PLAN_DEBUG === b.name ? (m) => console.log('[link]', m) : undefined,
+      });
+      pts.push(...(pts.length ? q.slice(1) : q));
+    }
+    // 짧은 꺾임(24칸 미만)은 편다 — 둥근 교차로에 바짝 붙은 모퉁이는 24칸 밖으로 민다
+    if (process.env.PLAN_DEBUG === b.name) console.log('[pre-tidy]', pts.map((q) => q.join(',')).join(' → '));
+    tidyLegs(pts, { minJog: 24, fixed: isRot, ref: best, legOk: boneOk, debug: process.env.PLAN_DEBUG === b.name ? (m) => console.log('[tidy]', m) : undefined,
+      snapK: (k, v, at) => (k === 1 && inZone(at[0], v) ? Math.round(v / BY) * BY : snap(v)) });
+    boneLines.push({ name: b.name, pts });
+    for (let i = 1; i < pts.length; i++) if (pts[i - 1][0] !== pts[i][0] || pts[i - 1][1] !== pts[i][1]) fresh.push({ ax: pts[i - 1][0], ay: pts[i - 1][1], bx: pts[i][0], by: pts[i][1], tier: 1, line: 1, bone: b.name });
+    gridStats.bone += pts.length - 1;
+  }
+    // 끝 붙이기 — 다른 큰길 곁(16칸 안)에서 나란히 끝나면 마지막 토막을 그 줄로 옮겨 한 줄로 잇는다(끝이 허공에서 끊기지 않게)
+  const weldEnds = (name, pts) => {
+    for (const end of [0, pts.length - 1]) {
+      if (pts.length < 3) break;
+      const E = pts[end], P = pts[end ? end - 1 : 1], Q = pts[end ? end - 2 : 2];
+      if (isRot(E[0], E[1]) || isRot(P[0], P[1]) || !inb(E[0] - X0, E[1] - Y0)) continue;
+      const k = E[0] === P[0] ? 0 : 1, j = 1 - k;               // k = 토막이 놓인 줄의 좌표(세로 토막이면 x)
+      const others = fresh.filter((f) => f.bone && f.bone !== name);
+      if (others.some((f) => (f.ay === f.by ? f.ay === E[1] && Math.min(f.ax, f.bx) <= E[0] && Math.max(f.ax, f.bx) >= E[0] : f.ax === E[0] && Math.min(f.ay, f.by) <= E[1] && Math.max(f.ay, f.by) >= E[1]))) continue;
+      let hit = null;
+      for (const f of others) { const fk = f.ay === f.by ? 1 : 0; if (fk === k) continue;   // 나란한 토막만(fk = 그 토막이 바뀌는 좌표)
+        const line = k ? f.ay : f.ax, gap = Math.abs(line - E[k]); if (gap === 0 || gap > 16) continue;
+        const flo = k ? Math.min(f.ax, f.bx) : Math.min(f.ay, f.by), fhi = k ? Math.max(f.ax, f.bx) : Math.max(f.ay, f.by);
+        if (E[j] < flo - 16 || E[j] > fhi + 16) continue;
+        if (!hit || gap < hit.gap) hit = { gap, line, near: Math.max(flo, Math.min(fhi, E[j])) }; }
+      if (!hit) {                                              // 나란한 큰길이 없다 — 가던 쪽으로 곧게 뻗어 닿는 큰길(60칸 안)까지 잇는다
+        const dx = k === 0 ? 0 : Math.sign(E[0] - P[0]), dy = k === 0 ? Math.sign(E[1] - P[1]) : 0;
+        const d = rayHit(E[0], E[1], dx, dy, others, 60);
+        if (d > 0 && legOk(E[0], E[1], E[0] + dx * d, E[1] + dy * d, false, 0.8)) { E[0] += dx * d; E[1] += dy * d; }
+        continue;
+      }
+      const E2 = E.slice(), P2 = P.slice(); E2[k] = hit.line; P2[k] = hit.line; E2[j] = hit.near;
+      if (legOk(P2[0], P2[1], E2[0], E2[1], false, 0.8) && legOk(Q[0], Q[1], P2[0], P2[1], false, 0.8)) { E[0] = E2[0]; E[1] = E2[1]; P[0] = P2[0]; P[1] = P2[1]; }
+    }
+  };
+  // 큰길을 다 놓은 뒤에 끝을 붙인다(먼저 놓은 큰길의 끝이 나중에 놓은 큰길에 닿게) — 토막은 다시 만든다
+  for (const bl of boneLines) weldEnds(bl.name, bl.pts);
+  for (let i = fresh.length - 1; i >= 0; i--) if (fresh[i].bone) fresh.splice(i, 1);
+  for (const { name, pts } of boneLines) {
+    for (let i = 1; i < pts.length; i++) if (pts[i - 1][0] !== pts[i][0] || pts[i - 1][1] !== pts[i][1]) fresh.push({ ax: pts[i - 1][0], ay: pts[i - 1][1], bx: pts[i][0], by: pts[i][1], tier: 1, line: 1, bone: name });
+    if (process.env.PLAN_DEBUG) console.log(`[bone] ${name}: ${pts.map((q) => q.join(',')).join(' → ')}`);
+  }
+  // 둥근 교차로 둘레 네 변 — 그림(여덟모 차도 · 가운데 섬)은 길 칸을 깐 뒤에 찍는다
+  const ringSegs = rotaries.flatMap((r) => { const a = r.x - ROT_R, b = r.x + ROT_R, c = r.y - ROT_R, d = r.y + ROT_R;
+    return [[a, c, b, c], [a, d, b, d], [a, c, a, d], [b, c, b, d]].map(([ax, ay, bx, by]) => ({ ax, ay, bx, by, tier: 2, line: 0 })); });
+  fresh.push(...ringSegs);
+  // ③ 구역마다 어긋난 격자 — 큰길과 나란히 바짝 붙는 줄(6칸 안)은 놓지 않는다(얇은 블록이 생긴다)
+  const shoreSegs = segs.filter((q) => q.shore);
+  const nearBone = (ax, ay, bx, by) => [...fresh, ...shoreSegs].some((f) => { const fh = f.ay === f.by, h = ay === by; if (fh !== h) return false;
+    const gap = h ? Math.abs(f.ay - ay) : Math.abs(f.ax - ax); if (gap === 0 || gap > 6) return false;
+    const lo = h ? Math.min(ax, bx) : Math.min(ay, by), hi = h ? Math.max(ax, bx) : Math.max(ay, by), flo = h ? Math.min(f.ax, f.bx) : Math.min(f.ay, f.by), fhi = h ? Math.max(f.ax, f.bx) : Math.max(f.ay, f.by);
+    return Math.min(hi, fhi) - Math.max(lo, flo) >= 0; });
+  for (const z of zones) {
+    const g = staggeredGrid(z, BX, BY, (ax, ay, bx, by) => inZone((ax + bx) / 2, (ay + by) / 2) && legOk(ax, ay, bx, by, true, 1) && !nearBone(ax, ay, bx, by));
+    gridStats.grid += g.length; fresh.push(...g);
+  }
+  // ④ 끊긴 끝을 새 길까지 곧게 잇는다 — 구역 가장자리의 끝 + 옛 큰길에 닿아 있던 구역 밖 끝
+  const deg0 = degreeMap(segs);
+  for (const s of segs) {
+    if (s.tier > 2) continue;
+    const horiz = s.ay === s.by;
+    for (const [x, y, ox, oy] of [[s.ax, s.ay, s.bx, s.by], [s.bx, s.by, s.ax, s.ay]]) {
+      if (deg0.get(`${x},${y}`) !== 1 || cutEnds.some((c) => c.x === x && c.y === y)) continue;
+      if (!boneWays.some((w) => distToPolyline(x, y, w) < 3)) continue;
+      cutEnds.push({ x, y, dx: horiz ? Math.sign(x - ox) : 0, dy: horiz ? 0 : Math.sign(y - oy), tier: s.tier, far: true });
+    }
+  }
+  for (const c of cutEnds) {
+    // 가던 쪽으로 먼저, 안 닿으면 좌우로(옛 큰길과 나란하던 길)
+    const dirs = [[c.dx, c.dy], ...(c.far ? [[c.dy, c.dx], [-c.dy, -c.dx]] : [])];
+    let hit = null;
+    for (const [dx, dy] of dirs) { const d = rayHit(c.x, c.y, dx, dy, [...fresh, ...shoreSegs], c.far ? 44 : 20); if (d > 0 && (!hit || d < hit.d)) hit = { d, dx, dy }; if (hit && dx === c.dx && dy === c.dy) break; }
+    if (!hit) { gridStats.dead++; continue; }
+    const ex = c.x + hit.dx * hit.d, ey = c.y + hit.dy * hit.d;
+    if (!legOk(c.x, c.y, ex, ey, false, 0.8)) { gridStats.dead++; continue; }
+    fresh.push({ ax: c.x, ay: c.y, bx: ex, by: ey, tier: 2, line: c.tier === 1 ? 1 : 0 }); gridStats.joined++;
+  }
+  // ⑤ 평면화 — 겹침을 합치고 만나는 자리마다 가른다
+  //   + 떠 있는 조각(구역 안 빈터에 남은 옛 길 토막 …)은 던다. 산 · 큰 풀밭의 오솔길은 둔다
+  //   둥근 교차로 가운데 네모 안으로 든 줄은 둘레에서 끊는다(둘레 변은 남긴다)
+  const clipRot = (list) => list.flatMap((s) => {
+    let parts = [s];
+    for (const r of rotaries) parts = parts.flatMap((q) => {
+      const horiz = q.ay === q.by, c = horiz ? q.ay : q.ax, cc = horiz ? r.y : r.x, m = horiz ? r.x : r.y;
+      const lo = Math.min(horiz ? q.ax : q.ay, horiz ? q.bx : q.by), hi = Math.max(horiz ? q.ax : q.ay, horiz ? q.bx : q.by);
+      if (Math.abs(c - cc) >= ROT_R || lo >= m + ROT_R || hi <= m - ROT_R) return [q];
+      const mk = (a, b) => (horiz ? { ...q, ax: a, bx: b } : { ...q, ay: a, by: b });
+      return [...(lo < m - ROT_R ? [mk(lo, m - ROT_R)] : []), ...(hi > m + ROT_R ? [mk(m + ROT_R, hi)] : [])];
+    });
+    return parts;
+  });
+  const all = dropFloating(planarize(clipRot([...segs, ...fresh])), 60, (s) => s.tier === 3);
+  segs.length = 0; segs.push(...all);
+}
 // 길 칸 — 0 없음 · 1 큰길(4칸) · 2 동네 길(2칸) · 3 골목(1칸)
 const road = new Uint8Array(CW * CH);
 const bridged = new Uint8Array(CW * CH);       // 길이 좁은 물을 건넌 칸(다리 · 물길 덮개) — 땅으로 친다
@@ -231,6 +488,28 @@ for (const s of segs) {
     if (!open && e - t <= BRIDGE_MAX && s.tier <= 2) for (let u = t; u < e; u++) for (let k = lo; k <= hi; k++) paintRoad(horiz ? u : x0 + k, horiz ? y0 + k : u, s.tier, true);
     t = e;
   }
+}
+// 343 — 길 칸이 깔리지 않은 구간(넓은 물 위 · 산 위)은 토막에서 잘라 낸다 — 줄만 남으면 차가 물 위를 달린다
+{ const out = [];
+  for (const s of segs) {
+    const horiz = s.ay === s.by, lo = Math.min(horiz ? s.ax : s.ay, horiz ? s.bx : s.by), hi = Math.max(horiz ? s.ax : s.ay, horiz ? s.bx : s.by);
+    const on = (t) => { const x = (horiz ? t : s.ax) - X0, y = (horiz ? s.ay : t) - Y0; return !inb(x, y) || !!road[I(x, y)] || (inb(x - 1, y - 1) && !!road[I(x - 1, y - 1)]); };
+    let a = null, bad = 0;
+    for (let t = lo; t <= hi; t++) if (!on(t)) bad++;
+    if (bad === 0) { out.push(s); continue; }
+    for (let t = lo; t <= hi + 1; t++) {
+      const good = t <= hi && on(t);
+      if (good && a === null) a = t;
+      if (!good && a !== null) { if (t - 1 - a >= 4) out.push(horiz ? { ...s, ax: a, bx: t - 1 } : { ...s, ay: a, by: t - 1 }); a = null; }
+    }
+  }
+  segs.length = 0; segs.push(...out); }
+// 둥근 교차로 — 여덟모 차도(4칸)와 가운데 섬. 섬은 차도 · 보도가 아니다(풀 · 꽃 · 나무)
+const island = new Uint8Array(CW * CH);
+if (rotaries.length) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+  const k = rotCell(x, y); if (!k) continue; const i = I(x, y);
+  if (base[i] !== 'L' && base[i] !== 'g') continue;
+  if (k === 2) { road[i] = 0; island[i] = 1; } else if (!road[i] || road[i] > 1) road[i] = 1;
 }
 for (const o of designDecks) {
   const R = o.halfW + 2;
@@ -256,7 +535,7 @@ const carriage = (x, y) => inb(x, y) && (road[I(x, y)] === 1 || road[I(x, y)] ==
 const walk = new Uint8Array(CW * CH);
 for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
   const i = I(x, y);
-  if (road[i] || base[i] === '~' || base[i] === 'b' || base[i] === 'K' || level[i]) continue;
+  if (road[i] || island[i] || base[i] === '~' || base[i] === 'b' || base[i] === 'K' || level[i]) continue;
   if (N8.some(([dx, dy]) => carriage(x + dx, y + dy))) walk[i] = 1;
 }
 const street = (x, y) => inb(x, y) && (walk[I(x, y)] === 1 || road[I(x, y)] === 3);   // 사람이 다니는 길(건물이 낄 수 있는 쪽)
@@ -287,7 +566,7 @@ const decals = [];
 // ── C. 필지 — 건물 ──────────────────────────────────────────────────────────────────────────────────────
 // 차지 격자: 0 지을 수 있는 땅 · 1 못 짓는 칸(길 · 물 · 구조물) · 2 건물 · 3 건물 둘레(옆 한 칸 · 문 앞 · 통로) · 4 지붕이 덮는 줄(사람이 가려진다 — 길을 내지 않는다)
 const occ = new Uint8Array(CW * CH);
-for (let i = 0; i < occ.length; i++) occ[i] = base[i] === 'L' && !road[i] && !walk[i] && !level[i] && !deckBand[i] ? 0 : 1;
+for (let i = 0; i < occ.length; i++) occ[i] = base[i] === 'L' && !road[i] && !walk[i] && !level[i] && !deckBand[i] && !island[i] ? 0 : 1;
 // 손으로 칠한 타일 그림(patch.tileTex — 섬 사진 타일)이 깔린 칸은 손댄 자리다 — 짓지도 꾸미지도 않는다(재설계 지도는 그 칸을 설계 땅 그림으로 비워 둔다)
 const painted = new Uint8Array(CW * CH);
 for (const t of patch.tileTex ?? []) { const x = Math.floor(t.tx) - X0, y = Math.floor(t.ty) - Y0; if (inb(x, y)) { painted[I(x, y)] = 1; occ[I(x, y)] = 1; } }
@@ -567,7 +846,7 @@ for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
   else if (b === 'p') g = 'q';
   else if (walk[i]) g = 'v';
   else if (b === 's') g = 's';
-  else if (b === 'g' || level[i]) g = 'g';
+  else if (b === 'g' || level[i] || island[i]) g = 'g';
   else if (plaza[i]) g = 'z';
   else if (alley[i]) g = 'y';
   else if (yardAt(x, y)) g = 'q';
@@ -749,6 +1028,16 @@ for (const b of buildings.filter((q) => q.kind === 'stalls')) {
     if (clear(x, y) && gAt(x, y) !== 'a' && !isWater(x, y)) put(t % 4 === 0 ? 'fishtank' : 'crate', x, y, { fy: 0.6 });
   }
 }
+// 둥근 교차로 가운데 섬 — 한가운데 큰 나무 하나, 둘레에 꽃
+for (const r of rotaries) {
+  const cx = r.x - X0, cy = r.y - Y0;
+  for (let y = cy - 2; y < cy + 2; y++) for (let x = cx - 2; x < cx + 2; x++) {
+    if (!inb(x, y) || !island[I(x, y)]) continue;
+    const inner = x >= cx - 1 && x < cx + 1 && y >= cy - 1 && y < cy + 1;
+    if (inner) taken[I(x, y)] = 1; else put('flowers', x, y, { fy: 0.75 });
+  }
+  if (inb(cx, cy) && island[I(cx, cy)]) props.push({ id: 'tree2', x: cx, y: cy + 0.6 });
+}
 // 풀밭 — 나무 무더기 · 덤불 · 꽃(건물 · 길에서 한 칸 떨어져)
 for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
   if (gAt(x, y) !== 'g' || !clear(x, y) || occ[I(x, y)] === 3 || occ[I(x, y)] === 4 || level[I(x, y)]) continue;
@@ -831,6 +1120,7 @@ const count = (ch) => rowsOut.join('').split(ch).length - 1;
 const kinds = {}; for (const b of design.buildings) kinds[b.kind] = (kinds[b.kind] ?? 0) + 1;
 console.log(`[plan] ${REGION} (${C0},${R0}) ${W}×${H} — 길 토막 ${segs.length} · 건물 ${design.buildings.length} ${JSON.stringify(kinds)} · 소품 ${design.props.length}`);
 console.log(`[plan] 가게 ${stats.pois}곳 — 자리 잡음 ${stats.placed}(줄 건물 · 큰 건물에 붙임 ${stats.attached} · 안쪽 필지 ${stats.inner}) · 6칸 넘게 옮김 ${stats.moved.length} · 못 세움 ${stats.dropped.length}${stats.dropped.length ? ' → ' + stats.dropped.join(', ') : ''}`);
+if (gridStats.bone || gridStats.grid) console.log(`[plan] 새 길 — 뼈대 큰길 토막 ${gridStats.bone} · 격자 토막 ${gridStats.grid} · 걷은 옛 토막 ${gridStats.dropped} · 이은 끝 ${gridStats.joined} · 못 이은 끝 ${gridStats.dead}`);
 console.log(`[plan] 상판 ${designDecks.map((o) => `${o.id} ${JSON.stringify(o.pts)}`).join(' · ') || '없음'} · 계단 길목 ${approachCells}칸`);
 console.log(`[plan] 땅 — 풀 ${count('g')} · 보도 ${count('v')} · 가게 앞 ${count('z')} · 차도 ${count('a')} · 항만 ${count('q')} · 갯바위 ${count('k')} · 물 ${count('~') + count('-')}`);
 if (GAME) {
