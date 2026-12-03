@@ -1,7 +1,7 @@
 // 347 시안 — 속초 집 앞 한 블록을 1px로 다시(땅 무늬는 2D · 집 · 나무 · 가로등 · 벤치 · 차는 복셀 굽기) + 새 캐릭터
 // 배치는 지금 게임 화면(docs/artifacts/vox346/bg_town.png)과 같게 — 나란히 견주려고
 import { createRequire } from 'module';
-import { readFileSync, mkdirSync } from 'fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'fs';
 import { VGrid, bake, blit, hash, KH } from './prop.mjs';
 import { makeLook, buildParts, voxelize, STAND } from './model.mjs';
 import { renderA, raycast, CELL, GX, GY } from './render.mjs';
@@ -86,7 +86,9 @@ function shadowRect(x0, y0, x1, y1, k = 0.8) { for (let y = y0; y < y1; y++) for
 
 // ── 소품 모형 ──
 const sprites = [];   // { spr, x, y(놓는 점 = 바닥 앞 가운데), sort }
-function place(spr, x, y) { sprites.push({ draw: () => blit(buf, W, H, spr, x, y), sort: y }); }
+// block = 발(놓는 점)이 들어갈 수 없는 칸 [x0, y0, x1, y1](화면 좌표) — 시안판에서 캐릭터 충돌로 쓴다
+const props = [];
+function place(spr, x, y, block, name) { sprites.push({ draw: () => blit(buf, W, H, spr, x, y), sort: y }); if (name) props.push({ name, spr, x, y, block }); }
 
 // 집 — 벽 270 × 깊이 120 × 높이 64, 맞배지붕(용마루는 x 방향) · 처마 4칸
 function house() {
@@ -161,12 +163,12 @@ function car() {
 // ── 놓기(지금 화면과 같은 자리) ──
 const H_ = house();
 shadowRect(345 + 8, 340, 620, 346, 0.82); shadowRect(612, 150, 620, 342, 0.86);
-place(H_, 478, 343);
-for (const [tx, ty, r, hh] of [[193, 196, 26, 38], [320, 66, 18, 30]]) { shadowEllipse(tx + 6, ty, r * 0.9, 5); place(tree(r, hh), tx, ty); }
-shadowEllipse(262, 262, 12, 4); place(conifer(), 258, 262);
-for (const lx of [54, 566]) { shadowEllipse(lx + 4, 62, 6, 2); place(lamp(), lx, 62); }
-shadowRect(140, 70, 186, 73, 0.82); place(bench(), 162, 68);
-shadowEllipse(452, 18, 44, 5, 0.75); place(car(), 448, 16);
+place(H_, 478, 343, [347, 220, 610, 341], 'house');
+for (const [tx, ty, r, hh] of [[193, 196, 26, 38], [320, 66, 18, 30]]) { shadowEllipse(tx + 6, ty, r * 0.9, 5); place(tree(r, hh), tx, ty, [tx - 6, ty - 4, tx + 7, ty + 3], 'tree'); }
+shadowEllipse(262, 262, 12, 4); place(conifer(), 258, 262, [252, 258, 265, 265], 'conifer');
+for (const lx of [54, 566]) { shadowEllipse(lx + 4, 62, 6, 2); place(lamp(), lx, 62, [lx - 4, 58, lx + 5, 65], 'lamp'); }
+shadowRect(140, 70, 186, 73, 0.82); place(bench(), 162, 68, [139, 55, 186, 70], 'bench');
+shadowEllipse(452, 18, 44, 5, 0.75); place(car(), 448, 16, [404, 0, 492, 19], 'car');
 
 // ── 새 캐릭터(복셀 시안 · 기본 막대) ──
 function charSprite(sex, hs, yaw, pose, extra = {}) {
@@ -182,6 +184,19 @@ function charSprite(sex, hs, yaw, pose, extra = {}) {
 const ground = Int32Array.from(buf);
 sprites.sort((a, b) => a.sort - b.sort).forEach((s) => s.draw());
 writePng(buf, 'scene1_bg.png');
+writePng(ground, 'scene1_ground.png');
+// 소품 판(가로로 이어 붙임) + 자리표 — 시안판이 캐릭터와 발 높이(y)로 함께 줄 세워 그린다(가림)
+{
+  let AW = 0, AH = 0; for (const p of props) { AW += p.spr.w + 2; AH = Math.max(AH, p.spr.h); }
+  const at = Buffer.alloc(AW * AH * 4), man = []; let ax = 0;
+  for (const p of props) {
+    for (let v = 0; v < p.spr.h; v++) for (let u = 0; u < p.spr.w; u++) { const c = p.spr.px[v * p.spr.w + u]; if (c < 0) continue; const o = (v * AW + ax + u) * 4; at[o] = (c >> 16) & 255; at[o + 1] = (c >> 8) & 255; at[o + 2] = c & 255; at[o + 3] = 255; }
+    man.push({ n: p.name, sx: ax, sw: p.spr.w, sh: p.spr.h, dx: p.x - p.spr.ox, dy: p.y - p.spr.oy, y: p.y, b: p.block });
+    ax += p.spr.w + 2;
+  }
+  png.encode(AW, AH, at, OUT + 'props1.png');
+  writeFileSync(OUT + 'props1.json', JSON.stringify(man));
+}
 buf.set(ground);
 const chars = [['f', 'long', 90, ANIMS.walk6.pose(1), 230, 58, { hair: 0x2a2228 }], ['m', 'short', 0, STAND, 62, 230, {}]];
 for (const [sx, hs, yaw, pose, x, y, ex] of chars) { shadowEllipse(x + 2, y, 9, 3, 0.72); place(charSprite(sx, hs, yaw, pose, ex), x, y); }
