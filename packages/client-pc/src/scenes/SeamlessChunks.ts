@@ -27,7 +27,7 @@ import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRe
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
 import {
   seamBetween, terrainClass, terrainPaint, terrainGroup, reliefHeight, castsReliefShadow, terrainDef, isRockTerrain, computeAutoLevels,
-  canStep, stairHighEdges,
+  canStep, stairHighEdges, poissonDisk,
 } from '@tra/core';
 import { GRASS_EDGE_SUFFIXES, PAVED_EDGE_SUFFIXES, TTP_EDGE_TILES, TTP_UNITS, COAST_DECKS, COAST_RUBBLE, COAST_EDGE_SRC, COAST_ROCK_COUNT } from '../data/TilesetManifest.js';
 import { SURFACES, SPECKS, paintSurfaceAtlas, paintSpeckAtlas, paintWaterAtlas, paintRockAtlas, paintTetrapod, paintStone, stoneCanvasSize, TETRA_ART, type SurfaceName, type SpeckName, type TetraTone, type StoneTone } from './SurfaceArt.js';
@@ -565,6 +565,9 @@ export class SeamlessChunks {
   private trailMask: Uint8Array = new Uint8Array(0);
   /** 338차 — 산 칸(2 = 층이 있는 녹지 · 1 = 산자락). 나무를 촘촘히 심는 자리 */
   private woodMask: Uint8Array = new Uint8Array(0);
+  /** 350차 — 푸아송 디스크로 뽑은 나무 자리(청크 번호 → [x, y, …] 화면 px · 밑동) — 산 숲 · 옛 지도 잔디 */
+  private forestPts: Map<number, number[]> | null = null;
+  private grassPts: Map<number, number[]> | null = null;
   private hasAutoLevels = false;
   private autoReady = false;
   private stairMap = new Map<number, RegionStair>();
@@ -2521,6 +2524,75 @@ export class SeamlessChunks {
     }
     this.woodMask = wood;
     if (import.meta.env.DEV) console.info(`[고도] 자동 층 ${out.cells}칸 · 봉우리 ${out.peaks} · 비탈 ${out.ramp.reduce((a, v) => a + v, 0)} · 뚫은 비탈 ${out.repaired}`);
+  }
+
+  /** 350차 — 점 목록을 청크별로 나눈다(밑동 x · y — 짝수 px로 맞춘다: 도트 입자 2px) */
+  private bucketByChunk(pts: number[]): Map<number, number[]> {
+    const { tr, chunkTiles: N } = this.cfg, map = new Map<number, number[]>();
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = Math.round(pts[i]! / 2) * 2, y = Math.round(pts[i + 1]! / 2) * 2;
+      const k = Math.floor(Math.floor((y - 1) / tr) / N) * this.chunkCols + Math.floor(Math.floor(x / tr) / N);
+      let a = map.get(k); if (!a) map.set(k, (a = [])); a.push(x, y);
+    }
+    return map;
+  }
+
+  /** 3 × 3 둘레에 건물 · 차도 · 보도 · 물이 없는가(나무를 세울 수 있는 칸) */
+  private treeRoom(c: number, r: number, bad: string): boolean {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (bad.includes(this.tileAt(c + dc, r + dr))) return false;
+    return true;
+  }
+
+  /**
+   * 350차 — 산 숲 나무 자리: 푸아송 디스크 + 브리드슨(사용자 지시). 어떤 두 나무도 간격 r보다 가깝지 않고 빈틈 없이 고르다 —
+   * 옛 「칸마다 확률 + 칸 안에서 비켜 세우기」는 격자 줄이 비쳤다. 간격 r = 산 0.86 ~ 1.06칸(층이 높을수록 촘촘) · 산자락 1.45칸.
+   * r ≥ 0.85칸(54px)이라 큰 나무 줄기 몸체(20px) 사이가 늘 몸(14px)보다 넓다 — 숲을 걸어 지날 수 있다. 지역 하나에 한 번 뽑는다(결정적).
+   */
+  private forestSamples(): Map<number, number[]> {
+    if (this.forestPts) return this.forestPts;
+    const { cols, rows, tr } = this.cfg;
+    let c0 = cols, r0 = rows, c1 = -1, r1 = -1;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (this.woodMask[r * cols + c]) { c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r); }
+    if (c1 < 0) return (this.forestPts = new Map());
+    const ok = new Int8Array(cols * rows).fill(-1);
+    const tileOk = (c: number, r: number): boolean => {
+      if (c < 0 || r < 0 || c >= cols || r >= rows) return false;
+      const i = r * cols + c;
+      if (ok[i] < 0) {
+        const ch = this.tileAt(c, r);
+        ok[i] = this.woodMask[i] && (ch === ',' || ch === 'f') && !this.nearPath(c, r) && !this.islet[i] && this.treeRoom(c, r, '#rw~') ? 1 : 0;
+      }
+      return ok[i] === 1;
+    };
+    const R_MIN = tr * 0.85, R_MAX = tr * 1.45;
+    const seeds = function* (this: SeamlessChunks): Generator<[number, number]> {
+      for (let r = r0; r <= r1; r += 2) for (let c = c0; c <= c1; c += 2) if (this.woodMask[r * cols + c]) yield [c * tr + tr / 2, r * tr + tr * 0.6];
+    }.call(this);
+    const t0 = performance.now();
+    const pts = poissonDisk({
+      x0: c0 * tr, y0: r0 * tr, x1: (c1 + 1) * tr, y1: (r1 + 1) * tr, rMin: R_MIN, rMax: R_MAX, seeds, seed: this.cfg.seed ^ 0x350f,
+      radius: (x, y) => {
+        const c = Math.floor(x / tr), r = Math.floor(y / tr), w = this.woodMask[r * cols + c];
+        return !w ? 0 : w === 1 ? R_MAX : tr * (1.06 - 0.04 * Math.min(5, this.levelAt(c, r)));
+      },
+      valid: (x, y) => tileOk(Math.floor(x / tr), Math.floor((y - 1) / tr)),
+    });
+    if (import.meta.env.DEV) console.info(`[숲] 푸아송 디스크 ${pts.length / 2}그루 · ${Math.round(performance.now() - t0)}ms`);
+    return (this.forestPts = this.bucketByChunk(pts));
+  }
+
+  /** 350차 — 옛 지도(설계 격자 없는 지역) 잔디의 드문 나무: 같은 방식 · 간격 5.5칸(옛 칸마다 1.8%와 비슷한 밀도) */
+  private grassSamples(): Map<number, number[]> {
+    if (this.grassPts) return this.grassPts;
+    const { cols, rows, tr } = this.cfg;
+    const pts = poissonDisk({
+      x0: 0, y0: 0, x1: cols * tr, y1: rows * tr, rMin: tr * 5.5, rMax: tr * 5.5, radius: () => tr * 5.5, seed: this.cfg.seed ^ 0x350a,
+      valid: (x, y) => {
+        const c = Math.floor(x / tr), r = Math.floor((y - 1) / tr);
+        return this.tileAt(c, r) === ',' && !(this.hasAutoLevels && this.woodMask[r * cols + c]) && this.treeRoom(c, r, '#r~');
+      },
+    });
+    return (this.grassPts = this.bucketByChunk(pts));
   }
 
   /** 338차 — 그 칸이나 여덟 이웃에 오솔길 · 비탈이 있는가(나무 · 소품을 비우는 판정) */
@@ -4618,39 +4690,25 @@ export class SeamlessChunks {
 
     // ── 자동 나무 산포 (잔디) — 타일셋 나무 3종 + 해변 인접은 야자수 ──
     //    341차 — 재설계 지역은 설계 격자가 풀밭의 나무를 정한다(둘 다 심으면 겹친다). 산의 나무(아래)는 그대로 엔진이 심는다
-    for (let r = r0; r < r1 && !this.cfg.design; r++) {
-      for (let c = c0; c < c1; c++) {
-        if (this.tileAt(c, r) !== ',') continue;
-        if (hash2(seed, c, r) < 0.982) continue;
-        if (this.hasAutoLevels && this.woodMask[r * this.cfg.cols + c]) continue;   // 338차 — 산 칸은 아래 「산의 나무」가 심는다
-        let clear = true;
-        for (let dr = -1; dr <= 1 && clear; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            const t = this.tileAt(c + dc, r + dr);
-            if (t === '#' || t === 'r' || t === '~') { clear = false; break; }
-          }
-        }
-        if (!clear) continue;
-        const v = hash2(seed ^ 0x11, c, r);
-        let id = v < 0.55 ? 'tree' : v < 0.8 ? 'tree2' : 'pine';
-        // 모래사장 3타일 이내 = 야자수
-        for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) if (this.tileAt(c + dc, r + dr) === 's') id = 'palm';
-        const d = def(id);
-        if (hasTs && d) this.spawnProp(d, c, r, slot);
-        else {
-          const x = c * tr + tr / 2, y = r * tr + tr;
-          slot.deco.push(this.scene.add.image(x, y, `smx_tree_${v < 0.5 ? 0 : 1}`).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k));
-        }
-      }
+    //    350차 — 자리는 푸아송 디스크(브리드슨 — `grassSamples`) · 종은 자리 해시
+    const gpts = this.cfg.design ? undefined : this.grassSamples().get(cr * this.chunkCols + cc);
+    for (let i = 0; gpts && i < gpts.length; i += 2) {
+      const x = gpts[i]!, y = gpts[i + 1]!, c = Math.floor(x / tr), r = Math.floor((y - 1) / tr);
+      const v = hash2(seed ^ 0x11, x, y);
+      let id = v < 0.55 ? 'tree' : v < 0.8 ? 'tree2' : 'pine';
+      // 모래사장 3타일 이내 = 야자수
+      for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) if (this.tileAt(c + dc, r + dr) === 's') id = 'palm';
+      const d = def(id);
+      if (hasTs && d) this.spawnProp(d, c, r, slot, { ox: x - (c * tr + tr / 2), oy: y - (r * tr + tr) });
+      else slot.deco.push(this.scene.add.image(x, y, `smx_tree_${v < 0.5 ? 0 : 1}`).setOrigin(0.5, 1).setDepth(20 + y * Y_SORT.k));
     }
 
     // ── 338차 — 산의 나무 (사용자 지시 「산에 나무들 많이 넣어줘」) ──
     //    2차 지시 「나무 더 많이 넣어줘. 아예 산이잖아」 — 수관이 땅을 덮는 숲으로:
-    //    층이 있는 녹지(산)는 칸의 62% + 층마다 5%(최고 82%) · 산자락(층 둘레 3칸)은 34%.
-    //    소나무가 절반 · 활엽수 · 관목이 섞인다. 칸 안에서 조금씩 비켜 세워 격자로 보이지 않게 한다.
+    //    350차 — 자리는 푸아송 디스크 + 브리드슨(`forestSamples` — 산 간격 0.86 ~ 1.06칸 · 산자락 1.45칸). 옛 칸마다 확률은 격자 줄이 비쳤다.
+    //    소나무가 절반 · 활엽수 · 관목이 섞인다.
     //    ⚠ 전부 free(큰 나무만 줄기 크기 몸체) — 큰 몸체를 세우면 산이 통째로 막힌다. 오솔길 · 디딤단 둘레 한 칸은 비운다.
     if (hasTs && this.hasAutoLevels) {
-      const cols = this.cfg.cols;
       const wsd = this.cfg.seed ^ 0x338a;
       const base = { tree: def('tree'), pine: def('pine'), bush: def('bush'), tree2: def('tree2'), pine2: def('pine2') };
       // 줄기가 막는 것은 큰 나무 둘(큰 소나무 · 큰 활엽수 — 약 36%)뿐이다. 어린 나무 · 관목은 헤치고 지나간다 —
@@ -4662,34 +4720,14 @@ export class SeamlessChunks {
         [0.70, variant('tree_m1', base.tree)], [0.84, variant('tree_m2', base.tree, true)], [0.92, variant('bush', base.bush)],
         [0.97, variant('tree2', base.tree2)], [1.01, variant('pine2', base.pine2 ?? base.pine)],
       ];
-      for (let r = r0; r < r1; r++) {
-        for (let c = c0; c < c1; c++) {
-          const wood = this.woodMask[r * cols + c];
-          if (!wood) continue;
-          const ch = this.tileAt(c, r);
-          if (ch !== ',' && ch !== 'f') continue;
-          const dens = wood === 1 ? 0.34 : Math.min(0.82, 0.62 + 0.05 * this.levelAt(c, r));
-          if (hash2(wsd, c, r) >= dens) continue;
-          if (this.nearPath(c, r) || this.islet[r * cols + c]) continue;
-          let clear = true;
-          for (let dr = -1; dr <= 1 && clear; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-              const t = this.tileAt(c + dc, r + dr);
-              if (t === '#' || t === 'r' || t === 'w' || t === '~') { clear = false; break; }
-            }
-          }
-          if (!clear) continue;
-          const v = hash2(wsd ^ 0x11, c, r);
-          const d = mix.find(([p]) => v < p)?.[1];
-          if (!d) continue;
-          // 비키는 폭 — 옆 칸 나무와 줄기 사이가 늘 몸(14px)보다 넓게 남는다: (칸 − 줄기 − 16) ÷ 2
-          const j = Math.max(2, Math.round(tr / 32) * 2);                       // 비키는 단위(짝수 px — 도트 입자)
-          const steps = Math.max(0, Math.floor((tr - 10 * mapArtScale(tr) - 16) / 2 / j));
-          const ox = (Math.floor(hash2(wsd ^ 0x22, c, r) * (steps * 2 + 1)) - steps) * j;
-          const oy = -Math.floor(hash2(wsd ^ 0x33, c, r) * (steps + 2)) * j;    // 칸 안쪽으로
-          const img = this.spawnProp(d, c, r, slot, { free: true, ox, oy });
-          if (img) slot.canopies.push(img);   // 뒤에 선 플레이어를 가리면 비쳐 보인다(씬 `updateOccluders`)
-        }
+      // 350차 — 자리는 푸아송 디스크(브리드슨 — `forestSamples`) · 종은 자리 해시
+      const fpts = this.forestSamples().get(cr * this.chunkCols + cc);
+      for (let i = 0; fpts && i < fpts.length; i += 2) {
+        const x = fpts[i]!, y = fpts[i + 1]!, c = Math.floor(x / tr), r = Math.floor((y - 1) / tr);
+        const d = mix.find(([p]) => hash2(wsd ^ 0x11, x, y) < p)?.[1];
+        if (!d) continue;
+        const img = this.spawnProp(d, c, r, slot, { free: true, ox: x - (c * tr + tr / 2), oy: y - (r * tr + tr) });
+        if (img) slot.canopies.push(img);   // 뒤에 선 플레이어를 가리면 비쳐 보인다(씬 `updateOccluders`)
       }
     }
 

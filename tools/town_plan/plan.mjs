@@ -20,6 +20,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { straighten, tidyLegs, staggeredGrid, planarize, degreeMap, rayHit, distToPolyline, dropFloating } from './grid_roads.mjs';
+// 350 — 풀밭 나무 자리는 푸아송 디스크 + 브리드슨(게임 산 숲과 같은 함수 — core 빌드본. `npx pnpm --filter @tra/core run build` 뒤에 돌린다)
+import { poissonDisk } from '../../packages/core/dist/rules/PoissonDisk.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const GAME = process.argv.includes('--game');      // 게임용 설계 격자(지역 전체) — 본보기 사람 · 차 · 손 소품을 빼고 소품을 촘촘히 적는다
@@ -1265,15 +1267,27 @@ for (const r of rotaries) {
   if (inb(cx, cy) && island[I(cx, cy)]) props.push({ id: 'tree2', x: cx, y: cy + 0.6 });
 }
 // 풀밭 — 나무 무더기 · 덤불 · 꽃(건물 · 길에서 한 칸 떨어져)
+//   350 — 나무 자리는 푸아송 디스크 + 브리드슨(사용자 지시): 어떤 두 나무도 간격 r보다 가깝지 않고 고르게 — 칸마다 한 그루 격자가 비치지 않는다.
+//   굵은 무늬(6칸 블록)로 숲 · 빈터를 가르는 것은 그대로 — 무늬가 간격을 정한다(숲 1.15칸 · 성긴 곳 2.3칸 · 빈터 4.8칸 — 옛 칸마다 확률 50 · 14 · 3%와 비슷한 밀도)
+const grassOk = (x, y) => gAt(x, y) === 'g' && clear(x, y) && occ[I(x, y)] !== 3 && occ[I(x, y)] !== 4 && !level[I(x, y)];
+const nearEdge = (x, y) => N8.some(([dx, dy]) => { const g = gAt(x + dx, y + dy); return g === 'a' || g === 'v' || g === 'z' || g === 'y' || (inb(x + dx, y + dy) && occ[I(x + dx, y + dy)] === 2); });
+const clumpAt = (x, y) => hash2(Math.floor((x + X0) / 6), Math.floor((y + Y0) / 6), 40);
+const treePts = poissonDisk({
+  x0: 1, y0: 1, x1: CW - 1, y1: CH - 1, rMin: 1.15, rMax: 4.8, seed: (SEED * 7919 + 350) >>> 0,
+  radius: (x, y) => { const c = clumpAt(Math.floor(x), Math.floor(y)); return c < 0.45 ? 1.15 : c < 0.75 ? 2.3 : 4.8; },
+  valid: (x, y) => { const tx = Math.floor(x), ty = Math.floor(y - 0.01); return grassOk(tx, ty) && !nearEdge(tx, ty); },
+});
+const treeAt = new Uint8Array(CW * CH);
+for (let i = 0; i < treePts.length; i += 2) {
+  const x = treePts[i], y = treePts[i + 1], tx = Math.floor(x), ty = Math.floor(y - 0.01);
+  props.push({ id: ['tree', 'bush', 'pine', 'tree_m1', 'tree2'][Math.floor(hash2(tx, ty, 44) * 5)], x: +x.toFixed(2), y: +y.toFixed(2) });
+  treeAt[I(tx, ty)] = 1;
+}
 for (let y = 1; y < CH - 1; y++) for (let x = 1; x < CW - 1; x++) {
-  if (gAt(x, y) !== 'g' || !clear(x, y) || occ[I(x, y)] === 3 || occ[I(x, y)] === 4 || level[I(x, y)]) continue;
-  if (N8.some(([dx, dy]) => { const g = gAt(x + dx, y + dy); return g === 'a' || g === 'v' || g === 'z' || g === 'y' || (inb(x + dx, y + dy) && occ[I(x + dx, y + dy)] === 2); })) { if (hash2(x, y, 41) < 0.1) put(hash2(x, y, 42) < 0.5 ? 'flowers' : 'shrub', x, y, { fy: 0.75 }); continue; }
-  // 굵은 무늬(8칸 블록)로 숲 · 빈터를 가른다
-  const clump = hash2(Math.floor((x + X0) / 6), Math.floor((y + Y0) / 6), 40);
-  const p = clump < 0.45 ? 0.5 : clump < 0.75 ? 0.14 : 0.03;
-  const h = hash2(x, y, 43);
-  if (h < p) put(['tree', 'bush', 'pine', 'tree_m1', 'tree2'][Math.floor(hash2(x, y, 44) * 5)], x, y, { fy: 0.85 });
-  else if (h < p + 0.06) put(hash2(x, y, 45) < 0.5 ? 'flowers' : 'shrub', x, y, { fy: 0.75 });
+  if (!grassOk(x, y)) continue;
+  if (nearEdge(x, y)) { if (hash2(x, y, 41) < 0.1) put(hash2(x, y, 42) < 0.5 ? 'flowers' : 'shrub', x, y, { fy: 0.75 }); continue; }
+  if (treeAt[I(x, y)]) { taken[I(x, y)] = 1; continue; }
+  if (hash2(x, y, 43) < 0.06) put(hash2(x, y, 45) < 0.5 ? 'flowers' : 'shrub', x, y, { fy: 0.75 });
 }
 // 손으로 놓은 소품(정자 등)은 제자리
 for (const pr of patch.props ?? []) { const x = pr.tx - X0, y = pr.ty - Y0; if (inb(x, y)) props.push({ id: pr.id, x: x + 0.5, y: y + 0.95, authored: true }); }

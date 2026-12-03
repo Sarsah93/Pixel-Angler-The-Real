@@ -93,7 +93,7 @@ tools/regions_config.py 에 지역 bbox 등록 (v4 — 262차: 속초 크기 bbo
 
 ```bash
 # 지역 전체 설계 격자 굽기(cols × rows는 seamless.json의 크기) — 손 패치 · 계획기 규칙을 고치면 다시
-node tools/town_plan/plan.mjs <dataRegion> 0 0 <cols> <rows> packages/client-pc/public/data/<dataRegion>/design.json --game
+node tools/town_plan/plan.mjs <dataRegion> 0 0 <cols> <rows> packages/client-pc/public/data/<dataRegion>/design.json --game   # 350 — core 빌드 먼저(풀밭 나무 = core poissonDisk 빌드본)
 ```
 
 - 새 지역을 재설계로 열려면 `scenes/field/TownDesignData.ts`의 `DESIGNED_REGIONS`에 데이터 지역 id를 더한다.
