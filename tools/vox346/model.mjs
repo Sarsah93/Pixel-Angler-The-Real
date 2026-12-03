@@ -315,7 +315,7 @@ export function voxelize(built, { eyeVoxels = false } = {}) {
 // ─────────────────────────────────────────────────────────────
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const SD_DEFAULTS = { mouthY: 0, headSize: 1, foreD: 7.2, backD: 8.8, eyeZ: -1.3, noseZ: -3.6, mouthZ: -5.4, chinLen: 0.5, neckLen: 1, earY: -1.4, earZ: -2.4, earS: 1, hairFit: 'taper', earShow: true };
+export const SD_DEFAULTS = { mouthY: 0, headSize: 1, foreD: 7.2, backD: 8.8, eyeZ: -1.3, noseZ: -3.6, mouthZ: -5.4, chinLen: 0.5, neckLen: 1, earY: -1.4, earZ: -2.4, earS: 1, hairFit: 'taper', earShow: true, longThick: 'both', longShape: 'straight' };
 export const REGIONS = ['', '이마', '뒤통수', '눈', '코', '입 · 턱', '목', '귀', '중심선', '머리카락'];
 function buildSdHead(head, torso, look, parts, P) {
   const L = { ...SD_DEFAULTS, ...Object.fromEntries(Object.entries(look).filter(([k, v]) => k in SD_DEFAULTS && v !== undefined)) };
@@ -398,6 +398,29 @@ function buildSdHead(head, torso, look, parts, P) {
     const edge = (q) => { let k = 0; while (k < 6 && mask([q[0], q[1], q[2] - (k + 1) * 0.5])) k++; return k; };   // 아래로 몇 칸 더 머리카락인가(끝까지 거리)
     const fit = L.hairFit;
     const hang = hairStyle === 'bob' || hairStyle === 'long';
+    // 349 — 긴 머리: 뒤통수 아래 반쯤에서 시작해 목 뒤를 덮고 어깨에서 정한 폭 · 두께로 등을 타고 내려오는 한 덩어리(붙임머리 판이 아니다).
+    //   longThick = both(좌우 · 앞뒤 둘 다) | width(좌우 폭만) | depth(앞뒤 두께만) | old(346 판 — 비교용)
+    //   longShape = straight(어깨 폭 그대로 일자 · 끝만 둥글게) | v(아래로 좁아짐) | a(아래로 살짝 퍼짐)
+    const LZ = { top: -RZb * 0.35, sh: -RZb * 0.35 - 7.5, end: -RZb * 0.85 - 14 };   // 끝 = 엉덩이 위
+    const longMass = (q) => {
+      const len = LZ.top - LZ.end, t = clamp01((LZ.top - q[2]) / len), tS = (LZ.top - LZ.sh) / len;
+      const wide = L.longThick !== 'depth', deep = L.longThick !== 'width';
+      const W0 = rSide(LZ.top) * 0.9, W1 = (wide ? 8.8 : 6.4) * s;
+      const fy = -BD * 0.28 - 1.4, D0 = Math.max(1.5, (fy + rBack(LZ.top)) / 2), D1 = deep ? 4.4 : 2.6;
+      const u = clamp01((t - tS) / (1 - tS)), e = t < tS ? sstep(0, tS, t) : 1;
+      let w = W0 + (W1 - W0) * e, dh = D0 + (D1 - D0) * e;
+      if (L.longShape === 'v') { w *= 1 - 0.5 * u; dh *= 1 - 0.25 * u; } else if (L.longShape === 'a') w *= 1 + 0.2 * u;
+      if (t > 0.86) w *= Math.sqrt(Math.max(0.06, 1 - ((t - 0.86) / 0.14) ** 2));   // 끝을 둥글게
+      const cy = fy - dh;
+      const k = (Math.abs(q[0] / w) ** 3 + Math.abs((q[1] - cy) / dh) ** 3) ** (1 / 3);
+      let dm = (k - 1) * Math.min(w, dh);
+      dm = Math.max(dm, LZ.end - q[2], q[2] - (LZ.top + 3));
+      if (t > 0.08) dm -= 0.22 * Math.max(0, Math.cos(q[0] * 1.15 + 0.4)) * clamp01((dh - 1) / 2);   // 머리카락 결(세로 골)
+      // 얼굴 양옆 자락 — 귀 뒤에서 어깨 위까지(정면에서 얼굴 양옆으로 내려온 머리)
+      const ax = Math.abs(q[0]), sx0 = rSide(-RZb * 0.6) * 0.62;
+      const lock = Math.max(sx0 - ax, ax - Math.max(W1 * 0.95, rSide(-RZb * 0.6) + 0.8), q[1] - (L.earY + 0.6), fy - 0.5 - q[1], LZ.sh + 1 - q[2], q[2] - (-RZb * 0.5));
+      return Math.min(dm, lock);
+    };
     const hairPart = { part: 'hair', mat: MAT.hair, prio: 3, d(p) {
       const q = loc(p);
       if (!mask(q)) return Math.max(skullD(q), 0.6);
@@ -411,9 +434,14 @@ function buildSdHead(head, torso, look, parts, P) {
       let d = skullD(q) - T;
       const az = Math.atan2(q[0], q[1]);
       d -= 0.25 * Math.max(0, Math.cos(az * 7 + (q[2] > 0 ? 0 : 0.6))) * clamp01(T - 0.4) * clamp01((RZt - q[2]) / 2.5);   // 정수리(극점)에서는 결을 끈다 — 뾰족 칸 방지
-      if (hairStyle === 'long' && q[2] < -RZb * 0.85) { const dz = -RZb * 0.85 - q[2]; d = Math.min(d, Math.max(Math.abs(q[0]) - 6.2 * s, Math.abs(q[1] + BD * 0.45) - 3.0, dz - 9)); }
+      if (hairStyle === 'long' && L.longThick === 'old') { if (q[2] < -RZb * 0.85) { const dz = -RZb * 0.85 - q[2]; d = Math.min(d, Math.max(Math.abs(q[0]) - 6.2 * s, Math.abs(q[1] + BD * 0.45) - 3.0, dz - 9)); } }
+      else if (hairStyle === 'long') d = smin(d, longMass(q), 1.6);
       // 346(14) 턱 밑으로는 목 뒤쪽에만 — 늘어뜨린 머리가 턱 밑에서 목 앞까지 들어와 옆모습에서 목을 가렸다
-      if (hang && q[2] < -RZb * 0.74 - L.chinLen * 0.4 + 0.3) d = Math.max(d, q[1] - (-BD * 0.28 - 1.4));
+      //   349 — 긴 머리 옆 자락(얼굴 양옆 · 어깨 위까지)은 귀 줄까지 앞으로 나온다
+      if (hang && q[2] < -RZb * 0.74 - L.chinLen * 0.4 + 0.3) {
+        const side = hairStyle === 'long' && L.longThick !== 'old' && Math.abs(q[0]) > RX * 0.6 && q[2] > LZ.sh;
+        d = Math.max(d, q[1] - (side ? L.earY + 0.6 : -BD * 0.28 - 1.4));
+      }
       return d;
     } };
     hairPart.local = (p) => loc(p);
