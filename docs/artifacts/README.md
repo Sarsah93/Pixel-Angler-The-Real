@@ -58,3 +58,11 @@ console.log('어종',n(c.FISH_DATABASE),'작물',n(c.CROP_DATABASE),'퀘스트',
    ⚠ 위키(3MB)는 `read`에 `path: 'index.html'`을 주면 파일로만 떨어지고 **발행 자격으로 치지 않는다**(261차 실측) — `path` 없이 읽어야 한다.
 4. 워크로그 §8에 네 주소와 새 판(Version)을 적고, 이 표의 「지금 판」을 고친다.
 5. ⚠ 구현 라이브러리 `DATA` 항목은 `f`(수치 칩)가 없어도 된다(301 — 렌더가 `(it.f || [])`로 받는다). 48판은 300 D 항목 6개가 `f` 없이 들어가 본문이 통째로 안 그려졌다 — 발행 전 `check_artifact_page.cjs`의 `errs`가 비었는지 본다.
+
+## 3. 그 밖의 시안 페이지
+
+네 아티팩트와 따로, 작업 중 시안을 보여 주는 페이지다(갱신 규칙 15의 대상이 아니다).
+
+| 시안 | 주소 | 원본 |
+|---|---|---|
+| 복셀 캐릭터 시안판(346) | https://claude.ai/artifact/LZ1K58wCHrwFc5fbXLGnm1 | [`vox346/index.html`](vox346/index.html) · 그리기 코드 [`tools/vox346/`](../../tools/vox346/README.md) |

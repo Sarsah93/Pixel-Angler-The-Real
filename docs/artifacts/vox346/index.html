@@ -1,0 +1,981 @@
+<meta charset="utf-8">
+<title>복셀 캐릭터 시안판</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+[hidden]{display:none!important}
+/* VOICE work — 도트 화가에게 넘기는 시안 검토판
+   IDEA 스프라이트 시트 검토대: 잔디 · 보도 · 게임 화면 위에 실제 도트를 올려 놓고 돌려 본다
+   PICTURE 맨 위 무대 — 고른 방식 · 사람 · 동작으로 8방향이 걷는 캔버스(정수 배율)
+   COLOUR 흰 바탕 · 먹색 · 바다 남색 #1b5fa8 · 잔디 #5b9a3c · 표시 주황 #e8702a
+   TYPE IBM Plex Sans KR 700 + 400
+   LAYOUT 노트북: 제목 줄 → 무대(전폭) → 조작 줄 / 휴대폰: 제목 → 무대 → 조작 세로 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1318);--ink:light-dark(#151a21,#e8ecf1);--mute:light-dark(#5b6573,#9aa6b4);--line:light-dark(#dde2e8,#2a323c);--panel:light-dark(#f3f6f9,#171d24);--sea:light-dark(#1b5fa8,#6aa8ec);--grass:#5b9a3c;--mark:#e8702a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.015em;margin:0 0 10px;text-wrap:balance}
+h3{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}
+.lead{color:var(--mute);font-size:17px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 32px;margin-bottom:18px}
+.pick{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:15px;color:var(--mute)}
+.pick b{color:var(--ink)}
+.stage{background:#2c3a28;border-radius:6px;overflow:hidden;position:relative}
+.stage canvas{display:block;width:100%;image-rendering:pixelated}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px 22px;margin-top:16px}
+.ctrl fieldset{border:0;padding:0;margin:0}
+.ctrl legend{font-weight:600;font-size:14px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-size:14px;padding:8px 12px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.seg button:disabled{opacity:.4;cursor:default}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border-radius:6px;padding:14px}
+.card canvas{width:100%;display:block;image-rendering:pixelated;border-radius:4px}
+.card ul{margin:8px 0 0;padding-left:18px;font-size:15px}
+.card li{margin:2px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--sea);color:#fff;margin-left:6px;vertical-align:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.three{position:relative;height:min(70vh,520px);background:#1a2330;border-radius:6px;overflow:hidden;touch-action:none;cursor:grab}
+.three canvas{display:block;width:100%;height:100%}
+.three .hint{position:absolute;left:12px;bottom:10px;color:#c9d4e0;font-size:13px}
+.scopes{display:grid;gap:18px}
+.scope{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:center}
+.scope .pic{overflow-x:auto;background:#7fa45a;border-radius:5px}
+.scope .pic img{display:block;height:128px;max-width:none;image-rendering:pixelated}
+dl{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:8px 18px;margin:0}
+dt{font-weight:600}
+dd{margin:0;color:var(--mute)}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
+.q{border-left:4px solid var(--mark);padding:2px 0 2px 14px;margin-top:10px}
+.pgrids{display:grid;gap:26px;margin-top:22px}
+.pg h3{margin-bottom:8px}
+.pg .sc{overflow-x:auto;padding-bottom:4px}
+.pg table{border-collapse:collapse}
+.pg th{font-size:13px;font-weight:600;color:var(--mute);padding:2px 4px;text-align:center;white-space:nowrap}
+.pg th.r{text-align:right;padding-right:10px}
+.pg td{padding:0}
+.pg td canvas{display:block;image-rendering:pixelated}
+.simtop{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start}
+.simview .stage canvas{width:100%}
+.simctrl{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+@media(max-width:820px){.simtop{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:820px){.grid3{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}.scope{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:8px}}
+@media(prefers-reduced-motion:reduce){.three .hint{display:none}}
+.hdr{padding-bottom:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs button{font:inherit;font-size:15px;font-weight:600;padding:10px 16px;border:1px solid transparent;border-bottom:0;background:none;color:var(--mute);border-radius:6px 6px 0 0;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected=true]{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.tabs button:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.range{display:flex;flex-direction:column;gap:2px}
+.range input{width:100%;accent-color:var(--sea);min-height:32px;margin:0}
+.range output{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}
+.range{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 8px!important}
+.range input{grid-column:1/-1}
+.bars{grid-column:1/-1;border-top:1px solid var(--line)!important;padding-top:12px!important}
+.bars legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding-top:12px}
+.bargrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px 22px}
+.range .rl{font-size:13px;color:var(--mute)}
+.range input:disabled{opacity:.35}
+.reset{font:inherit;font-size:13px;padding:4px 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;cursor:pointer}
+.reglegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin-top:8px}
+.reglegend[hidden]{display:none}
+.reglegend span{display:inline-flex;align-items:center;gap:5px}
+.reglegend i{display:inline-block;width:12px;height:12px;border-radius:2px;border:1px solid var(--line)}
+.ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:start}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}}
+.edcanvas{background:#9cbf78;border-radius:6px;overflow:hidden;touch-action:none}
+.edcanvas canvas{display:block;image-rendering:pixelated;cursor:crosshair;max-width:100%}
+.edside{display:grid;gap:12px}
+.edside fieldset{border:0;padding:0;margin:0}
+.edside legend{font-weight:600;font-size:14px;margin-bottom:6px}
+.sw button{display:inline-flex;align-items:center;gap:6px}
+.sw i{display:inline-block;width:14px;height:14px;border-radius:2px;border:1px solid var(--line)}
+.edprev{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.edprev figure{margin:0;display:grid;gap:4px;justify-items:start}
+.edprev canvas{display:block;image-rendering:pixelated;background:#9cbf78;border-radius:3px}
+.edprev figcaption{font-size:12px;color:var(--mute)}
+.edcode{font-weight:600;font-size:14px}
+#edCode{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px;resize:vertical}
+.newtag{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:3px;background:var(--mark);color:#fff;margin-left:6px;vertical-align:1px}
+</style>
+
+<header class="band hdr"><div class="wrap">
+  <h1>복셀 캐릭터 시안판</h1>
+  <p class="lead">3D 복셀 인형을 자세마다 1칸 = 1px로 쪼개 8방향으로 굽는 바닐라 캐릭터 시안입니다. 「작업판」에는 시뮬레이터 · 부위 찍기 · 게임 화면만 두고, 차수마다 확인한 그림은 「차수별 시안」 탭에, 1 ~ 3차는 「지난 시안」 탭에 모았습니다.</p>
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-tab="now" aria-selected="true">작업판 (시뮬레이터 · 부위 찍기 · 게임 화면)</button>
+    <button role="tab" data-tab="rounds" aria-selected="false">차수별 시안 (4 ~ 12차)</button>
+    <button role="tab" data-tab="old" aria-selected="false">지난 시안 (1 ~ 3차)</button>
+  </div>
+</div></header>
+<div id="tab-now" role="tabpanel">
+<section class="band" id="sim"><div class="wrap">
+  <h2>시뮬레이터 — 지금까지 고른 것 모두</h2>
+  <p>단추를 고르면 이 페이지가 같은 그리기 코드로 그 자리에서 다시 굽습니다(처음 한 번 2 ~ 5초). 머리 형태 <b>「SD 초안(영역대로)」</b>는 캐릭터 기초 드로잉처럼 옆 중심선을 기준으로 앞(이마 · 눈 · 코 · 입 · 턱)과 뒤(뒤통수)를 따로 빚고, 귀는 중심선 뒤에, 목은 뒤통수 아래에 붙였습니다. 「보기 — 영역 색」으로 영역을 칠해 볼 수 있고, 아래 조절 막대로 길이 · 위치 · 두께를 바꿉니다. 「옆」 단추로 오른쪽 옆모습에 세워 두면 차이가 잘 보입니다.</p>
+  <div class="simtop">
+    <div class="simview">
+      <div class="stage"><canvas id="simBig" aria-label="고른 모습 크게"></canvas></div>
+      <div class="seg" id="simDir" style="margin-top:8px"><button data-v="prev">◀</button><button data-v="spin" aria-pressed="true">돌기</button><button data-v="next">▶</button><button data-v="side">옆</button><button data-v="q">비스듬히</button><button data-v="front">정면</button></div>
+      <div class="reglegend" id="regLegend" hidden></div>
+      <p class="note" id="simStatus"></p>
+    </div>
+    <div class="simctrl ctrl" id="simCtrl"></div>
+  </div>
+  <div class="stage" style="margin-top:14px"><canvas id="simRow" aria-label="8방향"></canvas></div>
+</div></section>
+<section class="band" id="eyeedit" style="background:var(--panel)"><div class="wrap">
+  <h2>부위 찍기 — 눈 · 살 · 머리카락 범위 · 코 · 입 · 턱</h2>
+  <p>눈을 뺀 머리 그림 위에 칸을 직접 찍는 편집기입니다. 격자 한 칸이 게임 화면 1px이고, 찍은 칸은 게임에서 테두리까지 다 그린 뒤 마지막에 그대로 덮이므로 여기서 보이는 모습이 게임 모습입니다. 「찍을 층」은 셋입니다.</p>
+  <ul>
+    <li><b>눈 · 살 · 코</b> — 눈과 피부 칸을 찍습니다. 「살 테두리」로 윤곽 밖에 살을 더하고, 「깎기(투명)」로 윤곽을 팝니다.</li>
+    <li><b>머리카락 범위</b> — 파랑은 머리카락이 덮어도 되는 칸, 빨강은 얼굴(머리카락이 오면 피부로)입니다.</li>
+    <li><b>부위 나누기</b> — 코(빨강) · 입(분홍) · 턱(보라)을 칠합니다. 막대를 움직이면 그 부위의 찍은 칸이 함께 움직이고, 칠하지 않은 칸은 눈과 함께 움직입니다.</li>
+  </ul>
+  <p>대각선 왼쪽 아래는 오른쪽 아래의 거울이라 오른쪽 아래만 찍으시면 됩니다. 다 찍으면 아래 「코드」를 복사해 채팅에 붙여 주세요. 방향 · 머리마다 따로 저장되고, 이 브라우저에 남습니다.</p>
+  <div class="ed">
+    <div class="edcanvas"><canvas id="edCv" aria-label="눈 도트 편집 칸"></canvas></div>
+    <div class="edside">
+      <fieldset><legend>방향</legend><div class="seg" id="edView"><button data-v="side">옆(오른쪽을 본다)</button><button data-v="quarter">대각선 오른쪽 아래</button><button data-v="quarterL">대각선 왼쪽 아래</button><button data-v="front">정면</button></div></fieldset>
+      <fieldset><legend>머리</legend><div class="seg" id="edHead"><button data-v="bald">맨머리</button><button data-v="short">짧은 머리</button><button data-v="bob">여 단발</button></div></fieldset>
+      <fieldset><legend>시작 도안 불러오기</legend><div class="seg" id="edPreset"></div></fieldset>
+      <fieldset><legend>찍을 층</legend><div class="seg" id="edMode"><button data-v="paint">눈 · 살 · 코</button><button data-v="mask">머리카락 범위</button><button data-v="part">부위 나누기(코 · 입 · 턱)</button></div></fieldset>
+      <fieldset><legend>칠할 색</legend><div class="seg sw" id="edPal"></div><div class="seg sw" id="edPalM" hidden></div><div class="seg sw" id="edPalP" hidden></div><p class="note" id="edPartNote" hidden>점은 찍으신 살 칸입니다. 막대를 움직이면 이 칸들이 옮겨집니다. 칠한 부위 안의 점은 그 부위 색으로 함께 움직이고, 흰 점은 부위가 없어 눈과 함께 움직입니다. 코 · 입 · 턱과 같이 움직여야 할 점은 그 부위로 칠해 주세요.</p></fieldset>
+      <fieldset><legend>지금 층 전체 옮기기 · 비우기</legend><div class="seg" id="edMove"><button data-v="l" aria-label="왼쪽으로 한 칸">◀</button><button data-v="u" aria-label="위로 한 칸">▲</button><button data-v="d" aria-label="아래로 한 칸">▼</button><button data-v="r" aria-label="오른쪽으로 한 칸">▶</button><button data-v="clear">비우기</button></div></fieldset>
+      <div class="edprev"><figure><canvas id="edP1"></canvas><figcaption>1배(게임 크기)</figcaption></figure><figure><canvas id="edP2"></canvas><figcaption>2배</figcaption></figure><figure><canvas id="edP3"></canvas><figcaption>3배</figcaption></figure><figure><canvas id="edPm"></canvas><figcaption>거울(반대쪽) 2배</figcaption></figure></div>
+      <label class="edcode" for="edCode">코드 — 복사해서 채팅에 붙여 주세요</label>
+      <textarea id="edCode" rows="3" readonly></textarea>
+      <div class="seg"><button id="edCopy">코드 복사</button></div>
+      <p class="note" id="edNote"></p>
+    </div>
+  </div>
+</div></section>
+<section class="band"><div class="wrap">
+  <h2>게임 화면에 실제 크기로 — 지금 고른 모습</h2>
+  <p>위 시뮬레이터에서 고른 얼굴 · 머리 · 몸 옆선 그대로, 남 · 여가 속초 집 앞(1배)을 걷습니다. 아래는 고른 사람을 따라가며 2배로 키운 것입니다. 단추를 바꾸면 위 그림을 다 구운 뒤 여기도 다시 굽습니다.</p>
+  <div class="stage"><canvas id="gameNow" width="640" height="360" aria-label="게임 화면 위 지금 고른 모습"></canvas></div>
+  <div class="stage" style="margin-top:14px"><canvas id="gameNow2" width="320" height="180" aria-label="게임 화면 2배 — 지금 고른 모습"></canvas></div>
+  <p class="note" id="gameNowNote"></p>
+</div></section>
+</div>
+<div id="tab-rounds" role="tabpanel" hidden>
+<section class="band" id="face8"><div class="wrap">
+  <h2>8 · 11 · 12 · 13 · 14 · 15차 — 직접 찍은 눈 · 살 적용(기본 도장)</h2>
+  <p><b>15차 — 턱이 옷깃까지 처져 보이던 것을 고쳤습니다(13차 고침의 부작용).</b> 목이 그리기 코드 안에서 「머리」로 묶여 있어서, 13차에 넣은 두 규칙(「머리는 몸 위에 보인다」 · 「머리 바로 아래가 몸이면 턱 밑선」)이 턱이 아니라 목 아래 끝에 걸렸습니다. 목이 옷깃 앞으로 나오고 그 아래에 턱 밑선이 그어져 턱이 처진 것처럼 보였습니다. 이제 목은 따로 묶여, 두 규칙은 턱(얼굴)에만 걸립니다.</p>
+  <p><b>14차 — 긴 머리 · 귀 가리기에서 보인 세 곳을 고쳤습니다.</b> 보내 주신 새 정면 도장도 넣었습니다.</p>
+  <ul>
+    <li><b>옆 — 턱 밑 머리카락</b>: 늘어뜨린 머리(단발 · 긴)는 턱 밑에서 목 앞까지 들어와 목을 가렸습니다. 이제 턱 아래로는 목 뒤쪽에만 머리카락이 있습니다.</li>
+    <li><b>대각선 — 귀처럼 보이던 살</b>: 귀가 아니라, 짧은 머리 위에서 찍으신 왼쪽 뺨 살 칸이 긴 머리카락 위에 그대로 찍힌 것이었습니다. 이제 살 도장은 머리카락 위에 찍지 않고, 머리카락 범위에서 얼굴(빨강)로 칠한 칸만 머리카락을 피부로 바꿉니다.</li>
+    <li><b>대각선 — 오른쪽에 튀어나온 머리</b>: 늘어뜨린 머리가 아래로 갈수록 두꺼워지는 규칙이 귀 앞 옆머리에도 걸려, 먼 쪽 옆머리가 뺨 밖으로 2 ~ 3칸 튀어나왔습니다. 이제 귀 앞 옆머리는 얇게 얼굴에 붙고, 두꺼워지는 것은 귀 뒤 머리뿐입니다.</li>
+  </ul>
+  <p><b>13차 — 걸을 때 턱이 늘어나던 것을 고쳤습니다.</b> 원인은 둘이었습니다.</p>
+  <ul>
+    <li><b>정면</b> — 걸을 때 몸이 3° 앞으로 숙습니다. 그러면 위에서 내려다보는 각도가 머리와 가슴에는 23°가 되어, 가슴(목 아래)이 턱 끝을 가렸습니다. 턱 끝이 잘려 턱이 뭉툭하고 넓게, 목과 이어져 길게 보였습니다. 이제 몸통에 닿은 광선이 2.6칸 안에서 머리를 만나면 머리를 보입니다(그림의 층처럼 머리가 몸 위).</li>
+    <li><b>옆 · 왼쪽</b> — 턱 밑 선은 머리가 몸보다 2.2칸 넘게 앞에 있을 때만 그려졌습니다. 몸이 가장 내려앉는 장면(걷기 1 · 4번째)에서는 턱 밑에 보이는 칸이 가슴이 아니라 목 앞면이 되어 깊이 차가 0.4칸뿐이라 선이 빠졌습니다. 이제 머리 바로 아래가 몸이면 늘 선을 긋습니다.</li>
+  </ul>
+  <p><b>12차 — 입이 꼬이던 것을 고쳤습니다.</b> 원인은 찍은 살 칸마다 코 · 입 · 턱 중 어디에 속하는지를 「가장 가까운 줄」로 짐작한 데 있었습니다. 경계의 칸이 서로 다른 부위로 갈려 다른 거리만큼 움직이면서 한 덩어리가 찢어지고 겹쳤습니다. 이제 네 가지가 바뀌었습니다.</p>
+  <ul class="steps">
+    <li><b>막대 막기</b> — 막대를 움직여 코 · 입 · 턱이 서로 겹치거나 차례가 뒤바뀌면, 그 막대가 그 앞에서 멈춥니다(시뮬레이터 막대 아래에 이유가 나옵니다).</li>
+    <li><b>부위 나누기</b> — 보내 주신 코 · 입 · 턱(정면 · 옆 · 대각선)을 넣었습니다. 짐작은 없앴고, 칠한 칸에 있는 찍은 칸만 그 부위와 함께 움직입니다. 정면 부위는 부딪힘 검사에만 씁니다. 막대 폭은 코 높이 위로 0.6 ~ 아래로 1.4칸, 입 높이 위로 1.2 ~ 아래로 0.8칸이 되었습니다(나머지 막대는 그대로).</li>
+    <li><b>윤곽선</b> — 찍은 살 테두리와 모양이 만든 테두리가 나란히 겹치면 찍은 테두리를 남깁니다.</li>
+    <li><b>거울 기준점</b> — 왼쪽 · 왼쪽 대각선은 그 장면의 실제 눈 자리에서 거울로 찍습니다(걸을 때 고개가 돌아도 1칸 어긋나지 않습니다). 보내 주신 머리카락 범위(정면 · 옆 · 대각선)도 넣었습니다.</li>
+  </ul>
+  <p><b>11차 — 오른쪽 옆 · 대각선 오른쪽 아래를 찍어 주신 눈 · 살 · 코 · 입 · 턱 도장으로 바꿨습니다</b>(정면은 8차 그대로 · 대각선 왼쪽 아래는 오른쪽 아래의 거울). 이 도장이 기본이고, 머리 두께 · 위치 · 길이는 시뮬레이터 조절 막대로 그 위에서 바꿉니다. 도장은 짧은 머리 위에서 찍은 것이라, 표의 맨머리 · 단발 줄에서 다른 머리에 얹었을 때 모습도 함께 보실 수 있습니다. 편집기로 찍어 주신 네 방향(정면 · 오른쪽 옆 · 대각선 오른쪽 아래 · 대각선 왼쪽 아래)을 두 눈 위치를 기준으로 붙였습니다. 왼쪽 옆은 오른쪽 옆의 거울, <b>대각선 왼쪽 아래는 오른쪽 아래의 거울</b>(높이 · 모양 통일)이고, 정면에는 홍조 2칸씩을 더했습니다(「볼 홍조」 단추로 모든 방향을 함께 켜고 끕니다). 턱 아래는 N1(턱 끝을 머리 선 안으로)입니다. 뒤를 보는 세 방향에는 눈이 없습니다. 걸을 때 머리가 오르내려도 눈이 따라갑니다. 시뮬레이터의 「눈」 단추로 「찍은 눈 + 옆은 5차 자동 눈」 · 「자동 눈(5차)」으로도 바꿀 수 있습니다.</p>
+  <div class="pgrids" id="pgrids8"></div>
+</div></section>
+<section class="band" id="face9" style="background:var(--panel)"><div class="wrap">
+  <h2>9차 — 남녀 체형 · 입 부분 두께</h2>
+  <p>여자 몸은 정면에서 가슴 → 잘록한 허리 → 넓은 골반의 모래시계형 실루엣, 옆에서는 가슴 앞 · 엉덩이 뒤 볼륨으로 다르게 했습니다(실루엣 + 아래를 보는 면의 그늘 한 단). 정도는 0(지금까지) · 1 약하게 · 2 보통 · 3 뚜렷하게 — 시뮬레이터 「여자 체형 차이」 막대로 사이값도 볼 수 있습니다(기본 1). 남자 몸은 「지금」과 「어깨 넓게 · 허리 일자」(어깨 1칸 넓히고 골반까지 곧게) 둘입니다. 「입 부분 두께」 막대는 옆모습에서 코 밑부터 턱 위까지 입 부분 덩어리를 앞으로 내밀거나(+) 깎아 들입니다(−). 입 홈과 입 칸은 바뀐 윤곽을 따라갑니다.</p>
+  <div class="pgrids" id="pgrids9"></div>
+</div></section>
+<section class="band" id="face6"><div class="wrap">
+  <h2>6차 — 눈 다시 그리기(옆 · 대각선) · 턱 아래</h2>
+  <p>옆모습과 대각선 눈을 칸 하나하나 손으로 찍은 도안입니다(3D 투영이 아니라 방향마다 정한 모양). 격자 한 칸 = 게임 화면 1px입니다. 옆모습은 오른쪽을 보는 쪽 — <b>오른쪽 열이 코 쪽, 왼쪽 열이 귀 쪽</b>입니다. 참고 그림의 인물은 왼쪽을 보고 있어서 좌우가 거울입니다(참고 그림의 「눈동자 ← 왼쪽」 = 이 그림의 오른쪽 = 코 쪽).</p>
+  <div class="pgrids" id="pgrids6"></div>
+</div></section>
+<section class="band" id="face5" style="background:var(--panel)"><div class="wrap">
+  <h2>5차 시안 — SD 초안 머리 · 머리카락 경계 · 귀 · 바닐라 몸</h2>
+  <p>캐릭터 기초 드로잉 그림처럼 옆 중심선을 기준으로 앞(이마 · 눈 · 코 · 입 · 턱)과 뒤(뒤통수)를 따로 빚은 머리입니다. 귀는 중심선 뒤에, 목은 뒤통수 아래에 붙였습니다. 머리카락은 공처럼 띄워 덮지 않고 두피를 따라 한 겹 덮습니다 — 「끝으로 갈수록 얇게」는 앞머리 · 옆머리 · 목덜미 끝에서 두께가 0에 가까워져 감투 같은 턱이 없어지고, 「두께 그대로 · 경계 그늘」은 두께는 두되 이마에 걸치는 곳의 짙은 선을 피부 그늘 한 단으로 바꿉니다.</p>
+  <div class="pgrids" id="pgrids5"></div>
+</div></section>
+<section class="band" id="face4"><div class="wrap">
+  <h2>4차 시안 — 눈 크기 넷 · 간격 셋 · 눈썹 자리 · 눈썹 모양 · 표정</h2>
+  <p>머리는 3차(깎은 작은 타원), 흰자는 귀 쪽, 빛은 화면 왼쪽 위로 고정했습니다. 눈 크기는 3×3 · 3×4에 4×2 · 4×3을 더했습니다. 간격은 두 눈을 좌우 대칭으로 두면 2칸 단위로만 바뀌어 「눈 사이 4칸(3.5) · 6칸(4.0)」 둘입니다(3.75는 4칸과 같은 그림). 눈썹 색은 머리색의 가장 짙은 색입니다(검은 머리에서는 앞머리 위 눈썹이 잘 안 보입니다).</p>
+  <div class="pgrids" id="pgrids4"></div>
+</div></section>
+</div>
+<div id="tab-old" role="tabpanel" hidden>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <div class="top">
+    <div>
+      <h2>1차 시안 — 세 방식 무대</h2>
+      <p class="lead">같은 복셀 인형 하나를 세 가지 방식으로 구운 시안입니다. 2.5등신 · 화면 키 약 54px · 8방향 · 20도 내려다봄 · 명암 3단(색상 이동) · 그 색의 어두운 테두리입니다.</p>
+    </div>
+    <div class="pick" id="pickTxt"></div>
+  </div>
+  <div class="stage"><canvas id="stage" width="640" height="176" aria-label="고른 시안의 8방향 움직임"></canvas></div>
+  <div class="ctrl">
+    <fieldset><legend>제작 방식</legend><div class="seg" data-k="method"><button data-v="A">A 복셀+다듬기</button><button data-v="B">B 층 쌓기</button><button data-v="C">C 2D 규칙</button></div></fieldset>
+    <fieldset><legend>사람</legend><div class="seg" data-k="sex"><button data-v="m">남</button><button data-v="f">여</button></div></fieldset>
+    <fieldset><legend>동작</legend><div class="seg" data-k="anim"><button data-v="idle">대기 숨쉬기</button><button data-v="walk6">걷기 6</button><button data-v="walk8">걷기 8</button><button data-v="run6">달리기 6</button></div></fieldset>
+    <fieldset><legend>눈 (A만)</legend><div class="seg" data-k="eye"><button data-v="dot">검은 눈 + 빛</button><button data-v="white">흰자 + 눈동자</button></div></fieldset>
+    <fieldset><legend>색 (A만)</legend><div class="seg" data-k="pal"><button data-v="free">자유 색 + 규칙</button><button data-v="endesga">Endesga 32</button></div></fieldset>
+    <fieldset><legend>바닥 · 배율</legend><div class="seg" data-k="bg"><button data-v="grass">잔디</button><button data-v="pave">보도</button></div><div class="seg" data-k="zoom" style="margin-top:6px"><button data-v="1">1배</button><button data-v="2">2배</button><button data-v="3">3배</button></div></fieldset>
+  </div>
+  <p class="note" id="stageNote"></p>
+</div></section>
+
+<section class="band" id="face3" style="background:var(--panel)"><div class="wrap">
+  <h2>3차 시안 — 작아진 머리 · 넓어진 큰 눈 · 입 넷</h2>
+  <p>머리는 1차 타원을 아주 조금 깎고(초타원) 크기만 줄였습니다. 가로 8.3 → 7.9칸, 세로 9.5 → 8.7칸, 정수리 머리숱은 2 → 1.5칸입니다. 턱 자리는 1차와 같아서 몸통 · 다리는 한 칸도 바뀌지 않았습니다. 눈은 3 × 4칸으로 키우고, 얼굴 가운데에서 눈 중심까지를 2.9칸에서 3.5칸으로 넓혔습니다. 흰자는 귀 쪽 1칸, 눈동자는 코 쪽이라 두 눈이 함께 앞을 봅니다(고친 판 — 앞 판은 흰자가 코 쪽이라 눈동자가 양쪽 바깥으로 몰려 보였습니다).</p>
+  <div class="seg" id="f3sex" style="margin:4px 0 10px"><button data-v="m" aria-pressed="true">남</button><button data-v="f" aria-pressed="false">여</button></div>
+  <div class="grid2" id="f3stage"></div>
+  <div class="pgrids" id="pgrids3"></div>
+</div></section>
+
+<section class="band" id="face2"><div class="wrap">
+  <h2>2차 시안(지난번) — 머리 모양 · 눈 · 눈썹 · 입</h2>
+  <p>말씀하신 세 가지를 고쳐 다시 뽑았습니다. 머리는 정수리 머리숱을 2칸에서 1칸으로 줄이고, 머리통을 가로 · 세로가 같게 바꿨습니다. 눈은 참고 그림 짜임대로 윗눈꺼풀 선 · 코 쪽 흰자 · 위가 짙고 아래가 밝은 두 톤 눈동자 · 빛 한 점으로 그렸습니다. 입은 늘 보입니다. 아래 표는 제작 방식 A로만 구웠습니다.</p>
+  <div class="seg" id="f2sex" style="margin:4px 0 10px"><button data-v="m" aria-pressed="true">남</button><button data-v="f" aria-pressed="false">여</button></div>
+  <div class="grid3" id="f2stage"></div>
+  <p class="note">위 걷는 그림은 모두 같은 기본 얼굴(눈 기본 3×3 · 일자 눈썹 · 입술색 입)입니다. 머리 모양만 다릅니다.</p>
+  <div class="pgrids" id="pgrids"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>세 방식 나란히 — 같은 인형 · 같은 순간</h2>
+  <p>왼쪽부터 정면 · 비스듬히(오른쪽 아래) · 옆(오른쪽)입니다. 위 무대에서 고른 사람 · 동작을 따라갑니다.</p>
+  <div class="grid3" id="cmp"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>걷기 6프레임과 8프레임</h2>
+  <p>한 걸음 한 바퀴를 몇 장으로 나누느냐의 차이입니다. 이동 속도는 같고, 8프레임은 그림이 더 자주 바뀌어 부드럽습니다. 6프레임은 도트 특유의 끊김이 조금 남습니다.</p>
+  <div class="grid2" id="frames"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>눈 두 시안 — 확대</h2>
+  <p>왼쪽은 세로 2px 검은 눈에 빛 한 점, 오른쪽은 흰자에 색 눈동자와 윗눈꺼풀 선입니다. 볼 홍조 한 점은 둘 다 같습니다. 옆모습에서는 눈 하나만 보이고 얼굴 가장자리에서 한 칸 들어가 있습니다.</p>
+  <div class="grid2" id="eyes"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>게임 화면에 실제 크기로 — 1차 시안</h2>
+  <p>속초 집 앞을 플레이어 없이 찍은 화면(1배) 위에 남 · 여가 걷습니다. 아래는 남자를 따라가며 2배로 키운 것입니다. 그림자는 바닥색을 어둡게 하는 도트 타원입니다.</p>
+  <div class="stage"><canvas id="game" width="640" height="360" aria-label="게임 화면 위 실제 크기"></canvas></div>
+  <div class="stage" style="margin-top:14px"><canvas id="game2" width="320" height="180" aria-label="게임 화면 2배"></canvas></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>three.js로 본 복셀 인형</h2>
+  <p>굽기 전의 인형 그 자체입니다. 끌어서 돌리고, 아래 단추로 걷기를 재생합니다. 칸 하나가 화면 1px이 됩니다. 시안 셋은 모두 이 인형을 굽습니다.</p>
+  <div class="seg" id="vbtn" style="margin-bottom:10px"><button data-v="m" aria-pressed="true">남</button><button data-v="f">여</button><button data-v="walk">걷기 재생</button><button data-v="tilt">20도로 보기</button></div>
+  <div class="three" id="three"><span class="hint">끌어서 돌리기</span></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>꾸미기 범위 세 가지</h2>
+  <p>한 사람을 정면 · 비스듬히 두 장으로 놓았습니다. 범위를 넓힐수록 고를 거리가 늘고, 줄일수록 하나하나를 더 공들여 다듬을 수 있습니다.</p>
+  <div class="scopes">
+    <div class="scope"><div><h3>지금 범위 그대로<span class="tag">추천</span></h3><p>머리 모양 8 · 머리색 10 · 피부 5 · 모자 · 옷 · 신발 색. 마을 사람도 같은 부품으로 만듭니다. 그림은 머리 모양 4 · 모자 · 여러 색 조합입니다.</p></div><div class="pic"><img src="sheets/scope_keep.png" alt="지금 범위 여덟 사람"></div></div>
+    <div class="scope"><div><h3>줄이기</h3><p>머리 모양 4 · 머리색 · 옷 색만. 고를 것은 적지만 머리마다 앞머리 결 · 뒤 모양을 손으로 다듬을 시간이 생깁니다.</p></div><div class="pic"><img src="sheets/scope_reduce.png" alt="줄인 범위 네 사람"></div></div>
+    <div class="scope"><div><h3>늘리기</h3><p>지금 범위에 체형(마름 · 보통 · 듬직) · 키 차이 · 안경을 더합니다. 그림은 체형 · 키 · 안경을 바꾼 여덟 사람입니다.</p></div><div class="pic"><img src="sheets/scope_expand.png" alt="늘린 범위 여덟 사람"></div></div>
+  </div>
+</div></section>
+
+</div>
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>용어 풀이 — 검색하실 때</h2>
+  <dl>
+    <dt>두개 · 뒤통수 (cranium)</dt><dd>머리뼈 중 뇌를 담는 둥근 부분입니다. SD 그림 초안은 큰 동그라미(뒤통수)에 작은 얼굴(눈 · 코 · 턱)을 앞 아래로 붙여 그립니다 — 「뒤통수 + 얼굴」 머리 형태가 이것입니다.</dd>
+    <dt>옆모습 실루엣 (profile silhouette)</dt><dd>옆에서 본 바깥 윤곽만 남긴 모양입니다. 이마 → 코 → 입 → 턱으로 이어지는 앞선과, 둥근 뒤통수 → 목덜미로 내려오는 뒷선이 달라야 사람 머리로 읽힙니다.</dd>
+    <dt>SD (super deformed)</dt><dd>머리를 크게, 몸을 작게 줄인 2 ~ 3등신 그림체입니다. 옆모습에서는 가슴 · 배가 앞으로 둥글고 등은 곧게 그리는 일이 많습니다(「몸통 옆선」 단추).</dd>
+    <dt>복셀 (voxel)</dt><dd>3D 픽셀. 정육면체 칸을 쌓아 만든 입체입니다. 이 인형은 자세마다 1칸 = 화면 1px로 다시 쪼갭니다.</dd>
+    <dt>SDF (signed distance function)</dt><dd>「이 점이 물체 표면에서 얼마나 떨어졌나」를 돌려주는 식. 머리 · 팔 같은 부품을 식으로 두고, 자세를 잡은 뒤 칸으로 쪼갭니다(복셀화 voxelize).</dd>
+    <dt>스프라이트 쌓기 (sprite stacking)</dt><dd>위에서 본 단면을 층층이 올려 찍어 입체처럼 보이게 하는 방법. 차 · 배가 이 방식이고 시안 B입니다.</dd>
+    <dt>프리렌더 (pre-rendered sprites)</dt><dd>3D 모형을 미리 2D 그림으로 구워 쓰는 방법. 시안 A · C가 여기에 속합니다(검색: pre-rendered 3D pixel art · Dead Cells 3D pipeline).</dd>
+    <dt>색상 이동 (hue shifting)</dt><dd>그늘은 파랑 · 보라 쪽, 밝은 곳은 노랑 쪽으로 색을 옮겨 칠하는 도트 기법.</dd>
+    <dt>셀아웃 (selout · selective outline)</dt><dd>테두리를 검정 대신 그 부분 색의 짙은 색으로 두르는 방법. 여기서는 바깥 테두리와, 팔이 몸 앞에 걸칠 때만 씁니다.</dd>
+    <dt>팔레트 (Lospec palette)</dt><dd>쓸 수 있는 색 목록. Endesga 32는 32색짜리 공개 팔레트입니다(검색: lospec endesga 32).</dd>
+    <dt>지터 · 외톨이 칸 (jaggies · orphan pixels)</dt><dd>돌린 그림에 생기는 들쭉날쭉한 계단과 홀로 떨어진 점. 시안 C는 이것을 규칙으로 지웁니다.</dd>
+  </dl>
+</div></section>
+
+<script>(()=>{var v={skin:1,hair:2,shirt:3,pants:4,shoe:5,sole:6,eye:7,white:8,hat:9,hatband:10,earIn:11};var zt=(t,s)=>{let o=new Array(9);for(let i=0;i<3;i++)for(let r=0;r<3;r++)o[i*3+r]=t[i*3]*s[r]+t[i*3+1]*s[3+r]+t[i*3+2]*s[6+r];return o},dt=(t,s)=>[t[0]*s[0]+t[1]*s[1]+t[2]*s[2],t[3]*s[0]+t[4]*s[1]+t[5]*s[2],t[6]*s[0]+t[7]*s[1]+t[8]*s[2]],Ht=t=>[t[0],t[3],t[6],t[1],t[4],t[7],t[2],t[5],t[8]],St=t=>t*Math.PI/180,xt=t=>{let s=Math.cos(St(t)),o=Math.sin(St(t));return[1,0,0,0,s,-o,0,o,s]},An=t=>{let s=Math.cos(St(t)),o=Math.sin(St(t));return[s,0,o,0,1,0,-o,0,s]},Ft=t=>{let s=Math.cos(St(t)),o=Math.sin(St(t));return[s,-o,0,o,s,0,0,0,1]},vt=(t,s)=>[t[0]+s[0],t[1]+s[1],t[2]+s[2]],rt=(t,s)=>[t[0]-s[0],t[1]-s[1],t[2]-s[2]],Pt=t=>Math.hypot(t[0],t[1],t[2]),jt=(t,s)=>t[0]*s[0]+t[1]*s[1]+t[2]*s[2],Qt=(t,s)=>[t[0]*s,t[1]*s,t[2]*s],Rt=(t,s)=>({R:t,o:s}),gt=(t,s,o)=>({R:zt(t.R,s),o:vt(t.o,dt(t.R,o))}),lt=(t,s)=>vt(t.o,dt(t.R,s));function et(t,s,o,i,r,n=1,e,u=2){let f=Ht(t.R);return{part:r,mat:i,prio:n,mask:e,f:t,bbox:null,d(m){let b=rt(dt(f,rt(m,t.o)),s);return((u===2?Pt([b[0]/o[0],b[1]/o[1],b[2]/o[2]]):(Math.abs(b[0]/o[0])**u+Math.abs(b[1]/o[1])**u+Math.abs(b[2]/o[2])**u)**(1/u))-1)*Math.min(o[0],o[1],o[2])},local(m){return rt(dt(f,rt(m,t.o)),s)}}}function It(t,s,o,i,r,n,e=1,u){let f=rt(s,t),m=jt(f,f);return{part:n,mat:r,prio:e,matAt:u,d(b){let Z=Math.max(0,Math.min(1,jt(rt(b,t),f)/m)),p=vt(t,Qt(f,Z));return Pt(rt(b,p))-(o+(i-o)*Z)},t(b){return Math.max(0,Math.min(1,jt(rt(b,t),f)/m))}}}function Et(t,s,o,i,r,n,e=1,u){let f=Ht(t.R);return{part:n,mat:r,prio:e,matAt:u,local(m){return rt(dt(f,rt(m,t.o)),s)},d(m){let b=rt(dt(f,rt(m,t.o)),s),Z=[Math.abs(b[0])-o[0]+i,Math.abs(b[1])-o[1]+i,Math.abs(b[2])-o[2]+i];return Pt([Math.max(Z[0],0),Math.max(Z[1],0),Math.max(Z[2],0)])+Math.min(Math.max(Z[0],Math.max(Z[1],Z[2])),0)-i}}}var Zn=t=>{let s=t-Math.floor(t);return Math.abs(s-.5)*2},Ct=(t,s,o)=>{let i=Math.max(0,Math.min(1,.5+.5*(s-t)/o));return s*(1-i)+t*i-o*i*(1-i)};function Jt(t,s,o=!0){return(i,r)=>{let[n,e,u]=i,f=e>r[1]*.25,m=b=>b-1.3*Zn(n/2.6+.25);return o&&(t==="short"||t==="buzz")&&Math.abs(n)>r[0]*.72&&Math.abs(e-.4)<2&&Math.abs(u+1)<2.4?!1:t==="short"?f?u>m(r[2]*(r[2]<9?.56:.42)):Math.abs(n)>r[0]*.6&&e>-r[1]*.3?e>r[1]*.05?u>r[2]*.3:u>-r[2]*.05:u>-r[2]*.55:t==="bob"?f&&Math.abs(n)<r[0]*.62?u>m(r[2]*.36):u<r[2]*.2&&e>r[1]*.05?!1:u<-r[2]*.45?(Math.abs(n)>r[0]*.55||e<-r[1]*.15)&&u>-r[2]*1.22:u>-r[2]*1.22:t==="long"?f&&Math.abs(n)<r[0]*.6?u>m(r[2]*.36):u<-r[2]*.45?Math.abs(n)>r[0]*.55||e<-r[1]*.1:!0:t==="buzz"?f?u>r[2]*.5:u>-r[2]*.45:u>0}}function qt(t="m",s={}){return{sex:t,skin:1578e4,hair:t==="f"?5913128:3024947,hairStyle:t==="f"?"bob":"short",shirt:t==="f"?13739823:15262420,pants:4020864,shoe:4867408,sole:3551802,eye:t==="f"?5913382:3811874,hat:null,hatColor:12866879,build:"normal",tall:0,glasses:!1,...s}}var Xt={bob:0,lean:0,twist:0,nod:0,headYaw:0,breath:0,armL:{swing:0,abduct:7,elbow:8},armR:{swing:0,abduct:7,elbow:8},legL:{swing:0,knee:0,foot:0},legR:{swing:0,knee:0,foot:0}};function tn(t,s){let o={...Xt,...s},i=t.sex==="f",r=t.build==="thin"?.86:t.build==="stocky"?1.16:1,n=[],e=15.6+t.tall*.5+o.bob,u=Rt(Ft(o.twist*.4),[0,0,e]),f=gt(u,zt(Ft(o.twist*.6),xt(-o.lean)),[0,0,0]),m=4.2,b=t.outfit??"clothes",Z=b==="skin"||b==="gray",p=(A,H)=>Z?v.skin:H.local(A)[2]+H.cz>m?v.shirt:v.pants,h=t.torsoForm??"base",c=h==="sd"?.7:h==="chest"?.6:h==="mf"?i?.6:.2:0,g=h==="mf"&&!i?4.5:h==="chest"?4.2:4,M=i?t.femBody??0:0,d=!i&&t.maleWide,L=et(f,[0,c,9.4+o.breath*.5],[(i?5.3-.35*M:d?6.4:5.9)*r,g*r,6],v.shirt,"torso");L.cz=9.4,L.matAt=p;let y=h==="mf"&&i?3.2:3.5,P=M>0?et(f,[0,h==="sd"?-.3:0,3.2],[(5.4+.45*M)*r,y*r,3.7],v.pants,"torso"):Et(f,[0,h==="sd"?-.3:0,3],[(i?5.4:5)*r,y*r,3.4],2.2,v.pants,"torso");if(P.cz=3,P.matAt=p,n.push(L,P),M>0){for(let H of[-1,1]){let T=et(f,[H*1.7*r,c+g*r*.72,8.3+o.breath*.5],[1.9*r,.9+.8*M,1.5+.2*M],v.shirt,"torso");T.cz=8.3,T.matAt=p,n.push(T)}let A=et(f,[0,-(2.2+.2*M),2.6],[(4+.35*M)*r,1+.65*M,2.5],v.pants,"torso");A.cz=2.6,A.matAt=p,n.push(A)}if(h==="sd"||h==="mf"&&i){let A=et(f,[0,h==="sd"?1.1:.7,5.4],[(h==="sd"?4.6:4)*r,(h==="sd"?3.6:3.2)*r,3.4],v.shirt,"torso");A.cz=5.4,A.matAt=p,n.push(A)}let a=t.headForm==="sd",w=gt(f,zt(Ft(o.headYaw),xt(-o.nod)),[0,.3+(t.headFwd??0),14.6+o.breath*.5+(a?t.neckLen??1:0)]),R=null,k,l,Y;if(a)R=zn(w,f,t,n,o);else{k=t.headShape??"oval",l=k==="oval"?[8.3,7.8,9.5]:k==="oval2"?[7.9,t.headDepth??7.4,8.7]:[8.6,8,8.7],Y=k==="oval"?[0,.4,9.4]:k==="oval2"?[0,.4,8.6]:[0,.4,8.6];let A=k==="squircle"?3:k==="oval2"?2.3:2,H=[];(t.headForm??"ellipse")==="cranium"?(H.push(et(w,[0,Y[1]-.7,Y[2]+.7],[l[0],l[1],l[2]*.97],v.skin,"head",1,void 0,A)),H.push(et(w,[0,Y[1]+l[1]*.26,Y[2]-1.4],[l[0]*.86,l[1]*.7,l[2]*.66],v.skin,"head"))):H.push(et(w,Y,l,v.skin,"head",1,void 0,A)),t.faceBrow&&H.push(et(w,[0,Y[1]+l[1]*.42,Y[2]+1.6],[l[0]*.72,l[1]*.62,l[2]*.48],v.skin,"head")),t.faceCheek&&H.push(et(w,[0,Y[1]+l[1]*.22,Y[2]-3],[l[0]*.84,l[1]*.62,l[2]*.42],v.skin,"head")),t.faceNose&&H.push(et(w,[0,Y[1]+l[1]*(t.headForm==="cranium",.98)+.1,Y[2]-2.2],[.75,1,.8],v.skin,"head"));let T=H[0];if(H.length>1){let _=H.map($=>$.d.bind($));T.d=$=>_.slice(1).reduce((st,ft)=>Ct(st,ft($),1.6),_[0]($))}n.push(T);for(let _ of[-1,1])n.push(et(w,[_*(l[0]-.3),.4,Y[2]-.8],[1.1,1.4,1.9],v.skin,"head"));let q=Jt(t.hairStyle,t.sex),E=k==="oval"?2:k==="oval2"?1.5:1.1,j=k==="oval"?1.2:k==="oval2"?.8:.5,B=[l[0]+1.2,l[1]+1.3,l[2]+E],K=et(w,[0,-.2,Y[2]+j],B,v.hair,"hair",3,void 0,A),V=K.d,Q=(t.headForm??"ellipse")==="cranium",tt=T.d.bind(T),at=t.hairStyle==="bob"||t.hairStyle==="long";if(K.d=_=>{let $=K.local(_),st=Q?tt(_)-(1+.55*Math.max(0,$[2])/B[2]+($[1]<0?.25:0)):V(_),ft=Math.atan2($[0],$[1]);if(st-=.32*Math.max(0,Math.cos(ft*7+($[2]>0?0:.6))),at&&$[2]<-2&&(st-=Math.min(1.6,(-2-$[2])*.22)),t.hairStyle==="long"&&$[2]<-l[2]*.9){let yt=-l[2]*.9-$[2];st=Math.max(Math.abs($[0])-6.4,Math.abs($[1]+3.2)-3.4,yt-9)}return q([$[0],$[1]-.2,$[2]+j],l)?st:Math.max(st,.6)},K.local0=K.local,n.push(K),t.hat==="cap"){let _=et(w,[0,.1,Y[2]+1.6],[l[0]+1.6,l[1]+1.6,l[2]+.4],v.hat,"hat",4),$=_.d;_.d=st=>{let ft=_.local(st);return ft[2]<1.2?Math.max($(st),1.2-ft[2]):$(st)},n.push(_),n.push(Et(w,[0,l[1]+1.6,Y[2]+2.6],[6.4,3.2,.8],.6,v.hat,"hat",4))}}let D=(i?6:t.maleWide?7.1:6.7)*r,G=(A,H)=>{let T=gt(f,zt(An(-A*H.abduct),xt(H.swing)),[A*D,0,12.6+o.breath*.5]),q=gt(T,xt(H.elbow),[0,0,-5.4]),E=lt(q,[0,0,-4.8]),j=lt(T,[0,0,0]),B=lt(q,[0,0,0]),K=(Q,tt)=>b==="clothes"&&tt.t(Q)<.85?v.shirt:v.skin;n.push(It(j,B,2.1*r,1.8*r,v.shirt,A<0?"armL":"armR",1,K)),n.push(It(B,E,1.6,1.45,v.skin,A<0?"armL":"armR"));let V=lt(q,[0,.2,-5.9]);return n.push(et(Rt(q.R,V),[0,0,0],[1.75,1.75,1.9],v.skin,A<0?"armL":"armR")),n.push(et(Rt(q.R,V),[-A*.9,1.6,.5],[.8,.9,.9],v.skin,A<0?"armL":"armR")),{hand:V}},nt={L:G(-1,o.armL).hand,R:G(1,o.armR).hand},J=(A,H)=>{let T=gt(u,xt(H.swing),[A*2.9*r,0,1.4]),q=gt(T,xt(-H.knee),[0,0,-7.2]),E=lt(q,[0,0,-6.9]),j=lt(T,[0,0,0]),B=lt(q,[0,0,0]),K=Z?()=>v.skin:b==="under"?(tt,at)=>at.t(tt)<.32?v.pants:v.skin:void 0;n.push(It(j,B,2.7*r,2.3*r,b==="clothes"?v.pants:v.skin,A<0?"legL":"legR",1,K)),n.push(It(B,E,2.25*r,2,b==="clothes"?v.pants:v.skin,A<0?"legL":"legR"));let V=Rt(zt(u.R,xt(H.foot)),E),Q=Et(V,[0,1.1,-1.7],[2,3.1,1.5],1.1,v.shoe,A<0?"footL":"footR",2,(tt,at)=>b!=="clothes"?v.skin:at.local(tt)[2]<-.75?v.sole:v.shoe);n.push(Q)};if(J(-1,o.legL),J(1,o.legR),R)return{parts:n,...R,head:w,hands:nt};let z=k==="oval"?-.6:-1.3,N=t.eyeGap??2.9,I=Math.sqrt(Math.max(.2,1-(N/l[0])**2)),C=((t.headForm??"ellipse")==="cranium",1),ot=[-1,1].map(A=>({s:A,p:lt(w,[A*N,Y[1]+l[1]*I*C,Y[2]+z]),n:dt(w.R,[A*N/l[0],I,0])})),F={p:lt(w,[0,Y[1]+l[1]*.86*C+(t.faceCheek?.5:0),Y[2]-4.6]),n:dt(w.R,[0,.95,-.3])};return{parts:n,eyes:ot,mouth:F,head:w,hands:nt}}var Vt={x0:-16,y0:-16,z0:0,w:32,d:32,h:64};function nn(t,{eyeVoxels:s=!1}={}){let{parts:o}=t,{x0:i,y0:r,z0:n,w:e,d:u,h:f}=Vt,m=new Uint8Array(e*u*f),b=new Array(e*u*f).fill(null),Z=new Float32Array(e*u*f*3),p=t.regionAt?new Uint8Array(e*u*f):null,h={};for(let c=0;c<f;c++)for(let g=0;g<u;g++)for(let M=0;M<e;M++){let d=[i+M+.5,r+g+.5,n+c+.5],L=null,y=0,P=-1;for(let l of o){let Y=l.d(d);Y>0||(l.prio>P||l.prio===P&&Y<y)&&(L=l,y=Y,P=l.prio)}if(!L)continue;let a=(c*u+g)*e+M;m[a]=L.matAt?L.matAt(d,L):L.mat,b[a]=L.part,h[L.part]=1,p&&(L.part==="head"||L.part==="neck"||L.part==="hair"||L.part==="ear")&&(p[a]=L.part==="hair"?9:t.regionAt(d));let w=.5,R=[L.d([d[0]+w,d[1],d[2]])-L.d([d[0]-w,d[1],d[2]]),L.d([d[0],d[1]+w,d[2]])-L.d([d[0],d[1]-w,d[2]]),L.d([d[0],d[1],d[2]+w])-L.d([d[0],d[1],d[2]-w])],k=Pt(R)||1;Z[a*3]=R[0]/k,Z[a*3+1]=R[1]/k,Z[a*3+2]=R[2]/k}if(s)for(let c of t.eyes)for(let g of[0,-1])for(let M=0;M<4;M++){let d=vt(c.p,Qt(c.n,-M*.6)),L=Math.floor(d[0]-i),y=Math.floor(d[1]-r),a=(Math.floor(d[2]+g-n)*u+y)*e+L;if(m[a]===v.skin){m[a]=v.eye;break}}return{mat:m,part:b,nrm:Z,reg:p,...Vt}}var Dt=t=>Math.max(0,Math.min(1,t)),Zt=(t,s,o)=>{let i=Dt((o-t)/(s-t));return i*i*(3-2*i)},Nt={mouthY:0,headSize:1,foreD:7.2,backD:8.8,eyeZ:-1.3,noseZ:-3.6,mouthZ:-5.4,chinLen:.5,neckLen:1,earY:-1.4,earZ:-2.4,earS:1,hairFit:"taper",earShow:!0},on=["","\uC774\uB9C8","\uB4A4\uD1B5\uC218","\uB208","\uCF54","\uC785 \xB7 \uD131","\uBAA9","\uADC0","\uC911\uC2EC\uC120","\uBA38\uB9AC\uCE74\uB77D"];function zn(t,s,o,i,r){let n={...Nt,...Object.fromEntries(Object.entries(o).filter(([x,O])=>x in Nt&&O!==void 0))},e=n.headSize,u=7.9*e,f=8.7*e,m=8.4*e,b=n.foreD*e,Z=n.backD*e,p=2.3,h=[0,0,m-.1],c=Ht(t.R),g=x=>rt(dt(c,rt(x,t.o)),h),M=x=>lt(t,vt(x,h)),d=x=>dt(t.R,x),L=x=>b*(1-.2*Zt(-1.5*e,-m*.98,x)),y=x=>Z*(1-.42*Zt(-m*.12,-m*.98,x))*(1-.06*Zt(f*.4,f,x)),P=x=>u*(1-.2*Zt(-m*.35,-m,x)),a=x=>{let O=x[2],X=O>0?f:m,it=x[1]>=0?L(O):y(O),ut=P(O);return[(Math.abs(x[0]/ut)**p+Math.abs(x[1]/it)**p+Math.abs(O/X)**p)**(1/p),Math.min(ut,it,X)]},w=x=>{let[O,X]=a(x);return(O-1)*X},R=(x,O,X)=>{let it=X>0?f:m,ut=1-Math.abs(O/P(X))**p-Math.abs(X/it)**p;return x*(1-.2*Zt(-1.5*e,-m*.98,X))*Math.max(0,ut)**(1/p)},k=(x,O)=>R(b,x,O),l=(x,O)=>X=>Pt([(X[0]-x[0])/O[0],(X[1]-x[1])/O[1],(X[2]-x[2])/O[2]])*Math.min(O[0],O[1],O[2])-Math.min(O[0],O[1],O[2]),Y=[0,k(0,n.noseZ)+.75,n.noseZ],D=l(Y,[.85,1.25,.95]),G=n.mouthZ-.4,nt=[2.5,1.2,1.9],J=n.mouthY>0?l([0,k(0,G)-nt[1]+n.mouthY,G],nt):null,z=n.mouthY<0?l([0,k(0,G)+1.6+n.mouthY,G],[2.8,1.6,2.1]):null,N=[0,k(0,n.mouthZ)+.45+n.mouthY,n.mouthZ],I=l(N,[1.9,1.2,.6]),C=o.chinMode??"hang",ot=C==="hang"?-m*.84-n.chinLen*.6:-m*.74-n.chinLen*.4,F=[0,k(0,ot)-.2+n.chinLen*.4,ot],A=l(F,[2.3,1.8,C==="hang"?1.4+n.chinLen*.4:1.2+n.chinLen*.3]),H=x=>{let O=w(x);return O=Ct(O,A(x),1.2),J&&(O=Ct(O,J(x),1)),z&&(O=Math.max(O,-z(x))),O=Math.max(O,-I(x)),Math.min(O,D(x))},T=x=>[x*(P(n.earZ)*.97+.15),n.earY,n.earZ],q=[1.05*n.earS,1.5*n.earS,2.1*n.earS],E=[l(T(-1),q),l(T(1),q)],j=M([0,-Z*.28,-m*.7]),B=lt(s,[0,-.4,13.2]),K=It(B,j,2.35,2.05,v.skin,"neck",1);i.push(K);let V={part:"head",mat:v.skin,prio:1,d:C==="smooth"?x=>Ct(H(g(x)),K.d(x),1.8):x=>H(g(x))};i.push(V);let Q=o.hairStyle??"short",tt=Q==="buzz"||Q==="none"||n.earShow;[-1,1].forEach((x,O)=>{let X=T(x);i.push({part:"ear",mat:v.skin,prio:tt?4:1,d:it=>E[O](g(it)),matAt:it=>{let ut=g(it);return Math.abs(ut[1]-X[1])<q[1]*.42&&Math.abs(ut[2]-X[2]+.2)<q[2]*.4?v.earIn:v.skin}})});let at=x=>{for(let O of E)if(O(x)<.35)return 7;return D(x)<.2?4:Math.abs(x[1])<.5?8:x[1]<0?w(x)>.6?6:2:x[2]>n.eyeZ+1.8*e?1:x[2]>n.eyeZ-1.4*e?3:x[2]>n.noseZ-1?4:w(x)>.6&&x[2]<-m*.9?6:5};if(Q!=="none"){let x=Jt(Q,o.sex,!1),O=[u,b,f],X=U=>Math.abs(U[0])>u*.55&&Math.abs(U[1]-n.earY)<2*n.earS+.4&&U[2]<n.earZ+2.3*n.earS&&U[2]>n.earZ-2.6*n.earS,it=U=>Math.abs(U[0])>u*.5&&U[1]>n.earY&&U[2]<n.earZ+2.3*n.earS&&U[2]>-m*1.4,ut=U=>{if(Q==="buzz")return x(U,O)&&!X(U);if(Q==="short"&&U[1]<n.earY-1.2*n.earS&&!X(U))return U[2]>-m*.74;if(tt){if(X(U)||(Q==="bob"||Q==="long")&&it(U)&&U[1]>n.earY-.6*n.earS)return!1}else if(Q==="short"&&X(U))return!0;return x(U,O)},kn=U=>{let W=0;for(;W<6&&ut([U[0],U[1],U[2]-(W+1)*.5]);)W++;return W},gn=n.hairFit,Yt=Q==="bob"||Q==="long",Kt={part:"hair",mat:v.hair,prio:3,d(U){let W=g(U);if(!ut(W))return Math.max(w(W),.6);let mt=1+.6*Dt(W[2]/f)+(W[1]<0?.2:0);!tt&&X(W)&&(mt=Math.max(mt,1.6*n.earS));let Wt=Yt&&Math.abs(W[0])>u*.55&&W[1]>n.earY+.6*n.earS&&W[2]<n.eyeZ+1;Yt&&!Wt&&(mt+=Math.min(1.8,Math.max(0,-1.5-W[2])*.3)),Wt&&(mt=Math.min(mt,.7)),gn==="taper"&&!(Yt&&W[2]<-1)&&(mt*=Math.max(.12,kn(W)/6)**.8);let kt=w(W)-mt,Sn=Math.atan2(W[0],W[1]);if(kt-=.25*Math.max(0,Math.cos(Sn*7+(W[2]>0?0:.6)))*Dt(mt-.4)*Dt((f-W[2])/2.5),Q==="long"&&W[2]<-m*.85){let Ln=-m*.85-W[2];kt=Math.min(kt,Math.max(Math.abs(W[0])-6.2*e,Math.abs(W[1]+Z*.45)-3,Ln-9))}return Yt&&W[2]<-m*.74-n.chinLen*.4+.3&&(kt=Math.max(kt,W[1]-(-Z*.28-1.4))),kt}};Kt.local=U=>g(U),i.push(Kt)}let _=o.eyeGap??3.5,$=[-1,1].map(x=>{let O=k(x*_,n.eyeZ),X=O/b;return{s:x,p:M([x*_,O,n.eyeZ]),n:d([x*_/u,Math.max(.3,X),0])}}),st={p:M([0,k(0,n.mouthZ)+Math.max(0,n.mouthY),n.mouthZ]),n:d([0,.95,-.3])},ft={p:M([0,Y[1]+.9,n.noseZ]),n:d([0,1,0])},yt=x=>at(g(x)),wt=Nt,Mn=wt.foreD*e,xn=3.5,bn=-m*.74-wt.chinLen*.4,yn=-m*.74-n.chinLen*.4,Bt=(x,O,X,it)=>({eye:[0,R(x,O,X.eyeZ),X.eyeZ],brow:[0,R(x,0,X.eyeZ+2.2),X.eyeZ+2.2],nose:[0,R(x,0,X.noseZ)+1.6,X.noseZ],mouth:[0,R(x,0,X.mouthZ)+(X.mouthY??0),X.mouthZ],chin:[0,R(x,0,it)+(X.chinLen??0)*.4,it]}),_t=Bt(Mn,xn,wt,bn),wn=Bt(b,_,n,yn),Ot=(x,O)=>rt(x[O],x.eye),$t={},Ut={};for(let x of["brow","nose","mouth","chin"])$t[x]=d(Ot(_t,x)),Ut[x]=d(rt(Ot(wn,x),Ot(_t,x)));return{eyes:$,mouth:st,nose:ft,regionAt:yt,stampFeat:$t,stampShift:Ut}}var S=64,bt=32,Lt=59,an=20*Math.PI/180,pt=Math.cos(an),Mt=Math.sin(an);function In(t){let s=(t>>16&255)/255,o=(t>>8&255)/255,i=(t&255)/255,r=Math.max(s,o,i),n=Math.min(s,o,i),e=(r+n)/2,u=0,f=0;if(r!==n){let m=r-n;f=e>.5?m/(2-r-n):m/(r+n),u=r===s?(o-i)/m+(o<i?6:0):r===o?(i-s)/m+2:(s-o)/m+4,u*=60}return[u,f,e]}function sn(t,s,o){t=(t%360+360)%360,s=Math.max(0,Math.min(1,s)),o=Math.max(0,Math.min(1,o));let i=e=>(e+t/30)%12,r=s*Math.min(o,1-o),n=e=>o-r*Math.max(-1,Math.min(i(e)-3,Math.min(9-i(e),1)));return Math.round(n(0)*255)<<16|Math.round(n(8)*255)<<8|Math.round(n(4)*255)}var en=(t,s,o)=>{let i=(s-t+540)%360-180;return t+Math.sign(i)*Math.min(Math.abs(i),o)};function ct(t,s=!0){let[o,i,r]=In(t),n=(u,f,m)=>sn(s?en(o,255,m):o,i+(s?f:0),r+u),e=s?en(o,48,10):o;return[n(-Math.min(.5,r*.7),.12,24),n(-.15,.08,14),t,sn(e,i-.02,Math.min(.95,r+.12))]}function vn(t,s=!0){let o={};return o[v.skin]=ct(t.skin,s),o[v.earIn]=ct(ht(t.skin,9062984,.28),s),o[v.hair]=ct(t.hair,s),o[v.shirt]=ct(t.shirt,s),o[v.pants]=ct(t.pants,s),o[v.shoe]=ct(t.shoe,s),o[v.sole]=ct(t.sole,s),o[v.eye]=ct(2300450,s),o[v.hat]=ct(t.hatColor,s),o}var cn=[["down",0],["downright",45],["right",90],["upright",135],["up",180],["upleft",225],["left",270],["downleft",315]];function Tt(t,s,o=!0){let i=t.part,r=s*Math.PI/180,n=Math.cos(r),e=Math.sin(r),u=S*S,f=new Int32Array(u).fill(-1),m=new Float32Array(u).fill(1e9),{x0:b,y0:Z,z0:p,w:h,d:c,h:g,mat:M}=t;for(let d=0;d<S;d++)for(let L=0;L<S;L++){let y=L+.5-bt,P=d+.5-Lt,a=-40,w=P*Mt-a*pt,R=-P*pt-a*Mt;for(let k=0;k<90;k+=.2){let l=w-k*pt,Y=R-k*Mt;if(Y<-.5)break;let D=y*n-l*e,G=y*e+l*n,nt=Math.floor(D-b),J=Math.floor(G-Z),z=Math.floor(Y-p);if(nt<0||J<0||z<0||nt>=h||J>=c||z>=g)continue;let N=(z*c+J)*h+nt;if(M[N]){if(f[d*S+L]=N,m[d*S+L]=k,i&&i[N]==="torso"&&o)for(let I=k+.2;I<k+2.6;I+=.2){let C=w-I*pt,ot=R-I*Mt,F=y*n-C*e,A=y*e+C*n,H=Math.floor(F-b),T=Math.floor(A-Z),q=Math.floor(ot-p);if(H<0||T<0||q<0||H>=h||T>=c||q>=g)continue;let E=(q*c+T)*h+H;if(M[E]&&i[E]==="head"){f[d*S+L]=E,m[d*S+L]=I;break}}break}}}return{hit:f,depth:m,ca:n,sa:e}}var Gt=(()=>{let t=[-.62,.5,.62],s=Math.hypot(...t);return t.map(o=>o/s)})(),Pn=(t,s,o,i)=>{let r=t.nrm[s*3],n=t.nrm[s*3+1],e=t.nrm[s*3+2];return[r*o+n*i,-r*i+n*o,e]},rn=t=>t==="armL"||t==="armR"||t==="legL"||t==="legR"||t==="footL"||t==="footR"?t.replace("foot","leg"):t,Yn=(t,s)=>{if(t===s)return!0;let o=rn(t),i=rn(s);if(o===i)return!0;let r=n=>n==="head"||n==="hair"||n==="hat"||n==="ear";return r(t)&&r(s)};function Rn(t,s,o,i,r){let n=S,e=[];for(let u=0;u<n;u++)for(let f=0;f<n;f++){let m=u*n+f;if(t[m]>=0)continue;let b=-1,Z=1e9;for(let[p,h]of[[1,0],[-1,0],[0,1],[0,-1]]){let c=f+p,g=u+h;if(c<0||g<0||c>=n||g>=n)continue;let M=g*n+c;t[M]>=0&&s[M]&&o[M]<Z&&(Z=o[M],b=M)}b>=0&&e.push([m,r!==void 0?r:i[s[b]][0]])}for(let[u,f]of e)t[u]=f}function Cn(t,s,o,i,r,n,e){let{ca:u,sa:f,depth:m,hit:b}=o,Z=[];for(let a of s.eyes){let w=a.p[0]*u+a.p[1]*f,R=-a.p[0]*f+a.p[1]*u,k=a.p[2],l=-a.n[0]*f+a.n[1]*u,Y=a.n[0]*u+a.n[1]*f;if(l<.05)continue;let D=Math.floor(w+bt),G=Math.floor(-k*pt+R*Mt+Lt);if(D<2||G<2||D>=S-3||G>=S-3)continue;let nt=(J,z)=>{let N=b[z*S+J];return N>=0&&i.part[N]==="head"};if(!nt(D,G)){let J=Y>0?-1:1;if(Math.abs(Y)>.5&&nt(D+J,G))D+=J;else if(Math.abs(Y)>.5&&nt(D+2*J,G))D+=2*J;else continue}Z.push({u:D,v:G,s:a.s,nX:Y,nY:l,prof:Math.abs(Y)>.62})}let p=n[v.skin],h=2759974,c=16052454,g=2759974,M=r.eye,d=ct(r.eye)[0],L=ht(p[2],14704746,.42),y=(a,w,R)=>{a>=0&&w>=0&&a<S&&w<S&&t[w*S+a]>=0&&(t[w*S+a]=R)},P=Z.length===1&&Z[0].prof;for(let a of Z){let w=Z.length===2?a.u===Math.min(Z[0].u,Z[1].u)?-1:1:a.nX<0?-1:1,R=a.nX<0?-1:1;if(P){let k=0;for(;k<3&&a.u+R*(k+1)<S&&t[a.v*S+a.u+R*(k+1)]>=0&&o.hit[a.v*S+a.u+R*(k+1)]>=0;)k++;k<1&&(a.u-=R*(1-k))}if(e==="dot")P?(y(a.u,a.v-1,h),y(a.u,a.v,h)):(y(a.u,a.v-1,c),y(a.u+1,a.v-1,h),y(a.u,a.v,h),y(a.u+1,a.v,h),w<0&&(y(a.u,a.v-1,h),y(a.u+1,a.v-1,c)));else if(P){let k=a.u;y(k,a.v-2,g),y(k-R,a.v-2,g),y(k,a.v-1,M),y(k,a.v,d),y(k-R,a.v-1,c),y(k-R,a.v,c)}else{let k=w<0?a.u-1:a.u,l=w<0?[k,k+1,k+2]:[k+1,k,k-1];for(let Y of[k-(w<0?0:2),k-(w<0?0:2)+1,k-(w<0?0:2)+2])y(Y,a.v-2,g);y(l[0],a.v-1,c),y(l[0],a.v,c),y(l[1],a.v-1,M),y(l[1],a.v,d),y(l[2],a.v-1,h),y(l[2],a.v,d)}if(r.glasses)if(P){for(let l=a.u-1;l<=a.u+1;l++)y(l,a.v-2,3814464),y(l,a.v+1,3814464);y(a.u-R*2,a.v-1,3814464),y(a.u-R*3,a.v-1,3814464)}else{let l=e==="dot"?a.u-1:(w<0,a.u-2),Y=l+(e==="dot"?3:4);for(let D=l;D<=Y;D++)y(D,a.v-(e==="dot"?2:3),3814464),y(D,a.v+1,3814464);for(let D=a.v-2;D<=a.v;D++)y(l,D,3814464),y(Y,D,3814464)}y(P?a.u-R:a.u+w*1+(w>0?1:0),a.v+2,L)}}function ht(t,s,o){let i=(t>>16&255)*(1-o)+(s>>16&255)*o,r=(t>>8&255)*(1-o)+(s>>8&255)*o,n=(t&255)*(1-o)+(s&255)*o;return Math.round(i)<<16|Math.round(r)<<8|Math.round(n)}var Dn=[0,15909424,4030425,3978350,14697786,15232944,9067734,2078128,1842212,9080729];function hn(t,s,o,i,r={}){let n=vn(o,r.shift!==!1),e=r.rc??Tt(t,i),u=S*S,f=new Int32Array(u).fill(-1),m=new Uint8Array(u),b=new Int8Array(u);for(let h=0;h<u;h++){let c=e.hit[h];if(c<0)continue;let g=t.mat[c],M=Pn(t,c,e.ca,e.sa),d=M[0]*Gt[0]+M[1]*Gt[1]+M[2]*Gt[2];M[2]<-.55&&(d-=.35);let L=g===v.skin?d>.5?3:d>-.32?2:1:d>.52?3:d>-.02?2:1;b[h]=L,m[h]=g,f[h]=n[g][L]}for(let h=1;h<S;h++)for(let c=0;c<S;c++){let g=h*S+c,M=g-S;e.hit[g]>=0&&e.hit[M]>=0&&t.part[e.hit[M]]==="head"&&(t.part[e.hit[g]]==="torso"||t.part[e.hit[g]]==="neck")&&(f[g]=n[m[g]][1])}let Z=[];for(let h=0;h<S;h++)for(let c=0;c<S;c++){let g=h*S+c,M=e.hit[g];if(!(M<0))for(let[d,L]of[[1,0],[-1,0],[0,1],[0,-1]]){let y=c+d,P=h+L;if(y<0||P<0||y>=S||P>=S)continue;let a=P*S+y,w=e.hit[a];if(w<0||Yn(t.part[M],t.part[w]))continue;if(L===-1&&t.part[w]==="head"&&t.part[M]!=="hair"&&t.part[M]!=="ear"&&t.part[M]!=="hat"||e.depth[a]<e.depth[g]-2.2){let k=t.part[M],l=t.part[w],Y=r.hairEdge==="shade"&&(k==="head"&&l==="hair"||k==="hair"&&l==="head");Z.push([g,Y?1:0]);break}}}for(let[h,c]of Z)f[h]=n[m[h]][c];for(let h=1;h<S-1;h++)for(let c=1;c<S-1;c++){let g=h*S+c,M=e.hit[g];M<0||t.part[M]!=="ear"||t.mat[M]!==v.skin||[g-1,g+1,g-S,g+S].some(d=>e.hit[d]<0||t.part[e.hit[d]]!=="ear")&&(f[g]=n[v.skin][1])}if(r.face?En(f,s,e,t,o,n,r.face):r.eyes!==!1&&Cn(f,s,e,t,o,n,r.eyeStyle??"dot"),r.regions&&t.reg)for(let h=0;h<u;h++){let c=e.hit[h];if(c<0||f[h]<0)continue;let g=t.reg[c];g&&(f[h]=g===8?1842212:ht(f[h],Dn[g],.62))}let p=r.face&&r.face.stamp?Uint8Array.from(f,h=>h>=0?1:0):null;if(Rn(f,m,e.depth,n),p){let h=Uint8Array.from(f,(M,d)=>M>=0&&!p[d]?1:0),c=On(f,s,e,o,n,{...r.face,__vg:t},h);if(c&&c.stampedO.size&&!r.noClean){let M=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],d=M.slice(0,4),L=(P,a)=>P>=0&&a>=0&&P<S&&a<S,y=[];for(let P=0;P<S;P++)for(let a=0;a<S;a++){let w=P*S+a;if(!h[w]||c.stamped.has(w)||f[w]<0||!M.some(([l,Y])=>L(a+l,P+Y)&&c.stampedO.has((P+Y)*S+a+l)))continue;let R=-1,k=!1;for(let[l,Y]of d){let D=a+l,G=P+Y;if(!L(D,G)){k=!0;continue}let nt=G*S+D;f[nt]<0?k=!0:h[nt]||(R=f[nt])}R<0?y.push([w,-1]):k||y.push([w,R])}for(let[P,a]of y)f[P]=a,h[P]=0}let g=[];if(!r.noRepair)for(let M=0;M<S;M++)for(let d=0;d<S;d++){let L=M*S+d;if(!(f[L]>=0))for(let[y,P]of[[1,0],[-1,0],[0,1],[0,-1]]){let a=d+y,w=M+P;if(a<0||w<0||a>=S||w>=S)continue;let R=w*S+a;if(!(f[R]<0||h[R])){g.push([L,n[m[R]||v.skin][0]]);break}}}for(let[M,d]of g)f[M]=d}return jn(f,r.palette)}function fn(t,s){if(!t.stamp)return null;let o=(Math.round(Math.atan2(s.sa,s.ca)*180/Math.PI)%360+360)%360,i=t.stamp.ownQuarterL&&t.stamp.quarterL,r={0:"front",45:"quarter",90:"side",270:"side",315:i?"quarterL":"quarter"}[o],n=r&&t.stamp[r];return!n||r==="side"&&t.sideAuto?null:{st:n,vk:r,mirror:o===270||o===315&&!i,yaw:o}}var un=new Set(["L","P","p","W","H","B","K"]);function ln(t,s,o,i){let r=i*Math.PI/180,n=Math.cos(r),e=Math.sin(r),u=p=>[p[0]*n+p[1]*e,-p[2]*pt+(-p[0]*e+p[1]*n)*Mt],f=t.stampFeat&&!s.noShift?Object.keys(t.stampFeat).map(p=>({k:p,row:u(t.stampFeat[p])[1],sh:u(t.stampShift[p]).map(Math.round)})):[],m=Object.fromEntries(f.map(p=>[p.k,p])),b=s.partMask&&s.partMask[o],Z=b?new Map(b.map(([p,h,c])=>[`${p},${h}`,{n:"nose",m:"mouth",c:"chin"}[c]])):null;return(p,h,c)=>{if(un.has(c))return{part:c==="K"?null:"eye",sh:[0,0]};if(!f.length)return{part:null,sh:[0,0]};if(Z){let d=Z.get(`${p},${h}`);return d&&m[d]?{part:d,sh:m[d].sh}:{part:null,sh:[0,0]}}if(h<-1)return{part:"brow",sh:m.brow.sh};let g=f[0],M=1e9;for(let d of f){let L=Math.abs(d.row-h);L<M&&(M=L,g=d)}return{part:g.k,sh:g.sh}}}function dn(t,s){let o=[];for(let[i,r]of[["front",0],["quarter",45],["side",90]]){let n=s.stamp&&s.stamp[i];if(!n)continue;let e=ln(t,s,i,r),u=[],f=new Set;for(let[b,Z,p]of n){let h=e(b,Z,p);f.add(`${b},${Z}`),h.part&&p!=="X"&&u.push({dx:b,dy:Z,part:h.part,x:b+h.sh[0],y:Z+h.sh[1]})}let m={n:"nose",m:"mouth",c:"chin"};for(let[b,Z,p]of s.partMask&&s.partMask[i]||[]){if(f.has(`${b},${Z}`))continue;let h=e(b,Z,"z"),c=m[p],g=h.part===c?h.sh:[0,0];u.push({dx:b,dy:Z,part:c,x:b+g[0],y:Z+g[1]})}for(let b=0;b<u.length;b++)for(let Z=b+1;Z<u.length;Z++){let p=u[b],h=u[Z];if(p.part===h.part||Math.max(Math.abs(p.dx-h.dx),Math.abs(p.dy-h.dy))>2)continue;(p.x===h.x&&p.y===h.y||Math.sign(p.dx-h.dx)*Math.sign(p.x-h.x)<0||Math.sign(p.dy-h.dy)*Math.sign(p.y-h.y)<0||p.dx!==h.dx&&p.x===h.x&&p.dy===h.dy&&p.y===h.y||p.dy!==h.dy&&p.y===h.y&&p.dx===h.dx&&p.x===h.x)&&o.push({vk:i,a:p.part,b:h.part})}}return{ok:o.length===0,hits:o}}function On(t,s,o,i,r,n,e){let u=fn(n,o);if(!u)return null;let[f,m]=Nn(s,u.yaw),b=ln(s,n,u.vk,u.yaw),Z=(y,P)=>[u.mirror?f-y:f+y,m+P],p=new Map;for(let[y,P,a]of n.hairMask&&n.hairMask[u.vk]||[]){let[w,R]=Z(y,P);w>=0&&R>=0&&w<S&&R<S&&p.set(R*S+w,a)}let h=y=>{let P=o.hit[y];return P>=0&&P<1/0&&n.__vg&&n.__vg.part[P]==="hair"},c=ct(i.eye),g=r[v.skin],M={L:2759974,P:c[1],p:ht(c[2],c[3],.6),W:16052458,H:16777215,B:n.browColor??ct(i.hair)[0],K:ht(g[2],14704746,.42),S:g[3],s:g[2],d:g[1],O:g[0],X:-1};for(let[y,P]of p)P==="f"&&h(y)&&t[y]>=0&&(t[y]=M.s);let d=new Set,L=new Set;for(let[y,P,a]of u.st){if(a==="K"&&n.blush===!1||!(a in M))continue;let{sh:w}=b(y,P,a),[R,k]=Z(y,P),l=R+w[0],Y=k+w[1];if(l<0||Y<0||l>=S||Y>=S)continue;let D=Y*S+l;!un.has(a)&&p.get(D)!=="f"&&h(D)||(t[D]=M[a],L.add(D),a==="O"&&d.add(D),e&&(e[D]=a==="O"?1:0))}return{stamped:L,stampedO:d}}function Fn(t,s){let o=t>>16&255,i=t>>8&255,r=t&255,n=s[0],e=1e18;for(let u of s){let f=o-(u>>16&255),m=i-(u>>8&255),b=r-(u&255),Z=(o+(u>>16&255))/2,p=(2+Z/256)*f*f+4*m*m+(2+(255-Z)/256)*b*b;p<e&&(e=p,n=u)}return n}function jn(t,s){let o=new Uint8ClampedArray(S*S*4);for(let i=0;i<t.length;i++){if(t[i]<0)continue;let r=s?Fn(t[i],s):t[i];o[i*4]=r>>16&255,o[i*4+1]=r>>8&255,o[i*4+2]=r&255,o[i*4+3]=255}return o}function En(t,s,o,i,r,n,e){let{ca:u,sa:f,hit:m}=o,b=(z,N)=>{if(z<0||N<0||z>=S||N>=S)return!1;let I=m[N*S+z];return I>=0&&i.part[I]==="head"},Z=z=>z>=0?Math.floor(bt+z):2*bt-1-Math.floor(bt-z),p=z=>{let N=z[0]*u+z[1]*f,I=-z[0]*f+z[1]*u;return[Z(N),Math.floor(-z[2]*pt+I*Mt+Lt)]},h=z=>[z[0]*u+z[1]*f,-z[0]*f+z[1]*u],c=(z,N,I)=>{I!==-2&&z>=0&&N>=0&&z<S&&N<S&&t[N*S+z]>=0&&(t[N*S+z]=I)},g=!!fn(e,o),M=[];for(let z of s.eyes){let[N,I]=h(z.n);if(I<.05)continue;let[C,ot]=p(z.p);if(!b(C,ot)){let F=N>0?-1:1;if(Math.abs(N)>.5&&b(C+F,ot))C+=F;else if(Math.abs(N)>.5&&b(C+2*F,ot))C+=2*F;else continue}M.push({u:C,v:ot,nX:N,prof:Math.abs(N)>.62})}let d=M.length===1&&M[0].prof,L=2759974,y=16052458,P=16777215,a=ct(r.eye),w=a[1],R=ht(a[2],a[3],.6),k=n[v.skin],l=e.browColor??ct(r.hair)[0],Y=e.blush===!1?-2:ht(k[2],14704746,.42),D=e.ew??2,G=e.eh??3;d&&(D=Math.min(D,2));let nt=z=>z.v-(G-1);for(let z of e.noEyes||g?[]:M){let N=M.length===2?z.u===Math.min(M[0].u,M[1].u)?-1:1:z.nX<0?-1:1,I=z.nX<0?-1:1;if(d){let E=e.sideInset??1,j=0;for(;j<3&&b(z.u+I*(j+1),z.v);)j++;j<E&&(z.u-=I*(E-j))}let C=d?-I:N,ot=z.u-C*Math.floor((D-1)/2),F=E=>ot+C*E,A=nt(z);if(d&&e.sideEye!=="grid"){let E=z.u,j=z.u-I,B=z.u-2*I,K=ht(k[1],L,.35);for(let V=0;V<G;V++)c(E,A+V,V===0||e.eye==="half"&&V===1?L:V===G-1&&G>=3?R:w);if(G>=4?(c(j,A+1,L),c(j,A+2,y),c(j,A+3,K),c(B,A+2,L)):G===3?(c(j,A,L),c(j,A+1,y),c(j,A+2,K),c(B,A+1,L)):(c(j,A,L),c(j,A+1,y)),(e.eye==="lash"||e.eye==="sparkle")&&c(B,A+(G>=4?1:0),L),c(j,z.v+2,Y),e.browPos){let V=A-(e.browPos==="attach"?1:2),Q=e.browThick??1,tt=e.expr??"neutral",at=Math.min(2,e.browLen??3);for(let _=0;_<at;_++){let $=tt==="joy"?-1:tt==="surprise"?-2:0;tt==="trouble"&&_===0&&($-=1),tt==="angry"&&_===0&&($+=1);for(let st=0;st<Q;st++){let ft=E-I*_,yt=V+$-st;if(e.browPos!=="over"){let wt=o.hit[yt*S+ft];if(!(wt>=0&&i.part[wt]==="head"))continue}c(ft,yt,l)}}}continue}for(let E=0;E<G;E++)for(let j=0;j<D;j++){let B;E===0||e.eye==="half"&&E===1?B=L:j===D-1&&D>=2?B=y:B=E===G-1&&G>=3?R:w,c(F(j),A+E,B)}let H=e.eye==="half"?2:1;if(D>=3&&H<G){let E=Array.from({length:D-1},(B,K)=>K),j=e.hl==="ear"?D-2:e.hl==="nose"?0:E.reduce((B,K)=>F(K)<F(B)?K:B,0);c(F(j),A+H,P),e.eye==="sparkle"&&G>=4&&c(F(j===0?D-2:0),A+G-2,P)}(e.eye==="lash"||e.eye==="sparkle")&&c(F(D),A,L);let T=E=>F(E),q=(E,j)=>{let B=o.hit[j*S+E];return B>=0&&i.part[B]==="head"};if(e.browPos){let E=A-(e.browPos==="attach"?1:2),j=e.browLen??3,B=e.browThick??1,K=e.expr??"neutral";for(let V=0;V<j;V++){let Q=K==="joy"?-1:K==="surprise"?-2:0;K==="trouble"&&V===0&&(Q-=1),K==="angry"&&V===0&&(Q+=1),K==="angry"&&V===j-1&&(Q-=0);for(let tt=0;tt<B;tt++){let at=T(V),_=E+Q-tt;at<0||_<0||at>=S||_>=S||e.browPos!=="over"&&!q(at,_)||c(at,_,l)}}}else e.brow==="flat"?(c(T(0),A-2,l),c(T(1),A-2,l)):e.brow==="slant"?(c(T(0),A-1,l),c(T(1),A-1,l),c(T(0),A-2,l),c(T(1),A-2,l),c(T(2),A-1,l)):e.brow==="dot"&&c(T(D-1),A-2,l);c(d?z.u-I:F(D-1)+(C>0,0),z.v+2,Y)}if(e.sideAccent&&s.nose){let[z,N]=h(s.nose.n);if(Math.abs(z)>.55&&N>-.2){let[I,C]=p(s.nose.p),ot=z<0?-1:1;for(let F=0;F<4&&!b(I,C);F++)I-=ot;b(I,C)&&c(I,C,k[3])}}let J=s.mouth;if(J&&e.mouth&&e.mouth!=="none"){let[z,N]=h(J.n);if(N>.1){let[I,C]=p(J.p),ot=z<0?-1:1;if(Math.abs(z)>.55){for(;!b(I,C)&&Math.abs(I-bt)<30;)I-=ot;I-=ot*(J.inset??1)}if(b(I,C)){let F=ht(k[0],5906218,.35),A=ht(k[1],12603482,.55),H=Math.abs(z)>.55;H&&e.sideAccent?(c(I,C,F),c(I-ot,C,ht(F,A,.5))):e.mouth==="dot"||H?c(I,C,e.mouth==="lip"?A:F):e.mouth==="line"?(c(I-1,C,F),c(I,C,F)):e.mouth==="lip"?(c(I-1,C,A),c(I,C,A)):e.mouth==="smile"?(c(I-2,C-1,F),c(I-1,C,F),c(I,C,F),c(I+1,C-1,F)):e.mouth==="o"?(c(I-1,C-1,F),c(I,C-1,F),c(I-1,C,ht(F,12603482,.4)),c(I,C,ht(F,12603482,.4))):(e.mouth==="wave"||e.mouth==="frown")&&(c(I-2,C,F),c(I-1,C-1,F),c(I,C-1,F),c(I+1,C,F))}}}}function Nn(t,s){let o=s*Math.PI/180,i=Math.cos(o),r=Math.sin(o),n=0,e=0,u=0;for(let m of t.eyes)n+=m.p[0]*i+m.p[1]*r,e+=-m.p[0]*r+m.p[1]*i,u+=m.p[2];let f=t.eyes.length;return n/=f,e/=f,u/=f,[Math.floor(bt+n+1e-6),Math.floor(-u*pt+e*Mt+Lt)]}var At=Math.sin;function Hn(t){let s=[0,.5,1,.5][t%4];return{breath:s,armL:{swing:0,abduct:7+s*1.5,elbow:8},armR:{swing:0,abduct:7+s*1.5,elbow:8}}}function mn(t,s){let o=2*Math.PI*t/s,i=26,r=At(o+Math.PI/2),n=6+34*Math.max(0,At(o+Math.PI))**1.4,e=6+34*Math.max(0,-At(o+Math.PI))**1.4;return{bob:-.9*Math.abs(r)+.3,lean:3,legL:{swing:i*r,knee:n,foot:0},legR:{swing:-i*r,knee:e,foot:0},armL:{swing:-22*r,abduct:6,elbow:14+10*Math.max(0,-r)},armR:{swing:22*r,abduct:6,elbow:14+10*Math.max(0,r)}}}function Xn(t,s=6){let o=2*Math.PI*t/s,i=At(o+Math.PI/2),r=14+70*Math.max(0,At(o+Math.PI))**1.2,n=14+70*Math.max(0,-At(o+Math.PI))**1.2;return{bob:.6-1.4*Math.abs(i)+.8,lean:12,legL:{swing:38*i,knee:r,foot:0},legR:{swing:-38*i,knee:n,foot:0},armL:{swing:-40*i,abduct:8,elbow:80},armR:{swing:40*i,abduct:8,elbow:80}}}var pn={idle:{n:4,ms:260,pose:t=>Hn(t)},walk6:{n:6,ms:115,pose:t=>mn(t,6)},walk8:{n:8,ms:88,pose:t=>mn(t,8)},run6:{n:6,ms:80,pose:t=>Xn(t,6)}};window.VOX={makeLook:qt,buildParts:tn,voxelize:nn,renderA:hn,raycast:Tt,DIRS:cn,CELL:S,GY:Lt,ANIMS:pn,REGIONS:on,STAND:Xt,stampPartsCheck:dn};})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const DIRS = ['down','downright','right','upright','up','upleft','left','downleft'];
+const DIRKO = ['아래','오른쪽 아래','오른쪽','오른쪽 위','위','왼쪽 위','왼쪽','왼쪽 아래'];
+const ANIMS = {idle:{n:4,ms:260},walk6:{n:6,ms:115},walk8:{n:8,ms:88},run6:{n:6,ms:80}};
+const ANIMKO = {idle:'대기 숨쉬기',walk6:'걷기 6',walk8:'걷기 8',run6:'달리기 6'};
+const METHODKO = {A:'A 복셀+다듬기',B:'B 층 쌓기',C:'C 2D 규칙'};
+const CELL = 64, GY = 59, COL = 46;
+const st = {method:'A',sex:'m',anim:'walk6',eye:'dot',pal:'free',bg:'grass',zoom:'2'};
+try { Object.assign(st, JSON.parse(localStorage.getItem('vox346') || '{}')); } catch (e) {}
+const imgs = {};
+const img = (src) => imgs[src] ??= Object.assign(new Image(), {src: src + '?v=26'});
+const variant = (m, eye, pal) => m === 'B' ? 'B' : m === 'C' ? 'C_dot' : pal === 'endesga' ? 'A_pal' : eye === 'white' ? 'A_white' : 'A_dot';
+const sheet = (v, sex, anim) => img(`sheets/${v}_${sex}_${anim}.png`);
+const bgT = img('bg_town.png'), bgS = img('bg_shore.png');
+const t0 = performance.now();
+const frameAt = (anim, off = 0) => { const a = ANIMS[anim]; return Math.floor((performance.now() - t0) / a.ms + off) % a.n; };
+// 도트 타원 그림자 — 바닥을 곱하기로 어둡게
+function shadow(g, cx, gy, w = 17) {
+  g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(150,150,170)';
+  const rows = [[w - 8, -2], [w - 2, -1], [w, 0], [w - 2, 1], [w - 8, 2]];
+  for (const [ww, dy] of rows) g.fillRect(Math.round(cx - ww / 2), gy + dy, ww, 1);
+  g.restore();
+}
+function drawChar(g, s, dirIdx, frame, x, y) {
+  if (!s.complete || !s.naturalWidth) return;
+  shadow(g, x + 32, y + GY + 1);
+  g.drawImage(s, frame * CELL, dirIdx * CELL, CELL, CELL, x, y, CELL, CELL);
+}
+// 바닥 무늬 — 게임 화면에서 오린 잔디 · 보도
+function floor(g, w, h, kind) {
+  const src = bgS, sy = kind === 'pave' ? 165 : 30, sx = 0;
+  if (!src.complete || !src.naturalWidth) { g.fillStyle = '#7fa45a'; g.fillRect(0, 0, w, h); return; }
+  for (let y = 0; y < h; y += 60) for (let x = 0; x < w; x += 600) g.drawImage(src, sx, sy, 600, 60, x, y, 600, 60);
+}
+// 1배 장면을 그린 뒤 정수 배로 키운다(번지지 않게)
+function present(cv, off, z) {
+  cv.width = off.width * z; cv.height = off.height * z;
+  const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(off, 0, 0, cv.width, cv.height);
+}
+const off = (w, h) => Object.assign(document.createElement('canvas'), {width: w, height: h});
+
+// ── 무대 ──
+const stage = document.getElementById('stage');
+function drawStage() {
+  const z = +st.zoom, avail = stage.parentElement.clientWidth;
+  const perRow = Math.max(2, Math.min(8, Math.floor(avail / (COL * z))));
+  const rows = Math.ceil(8 / perRow);
+  const o = off(perRow * COL + 8, rows * 60 + 6), g = o.getContext('2d');
+  floor(g, o.width, o.height, st.bg);
+  const s = sheet(variant(st.method, st.eye, st.pal), st.sex, st.anim), f = frameAt(st.anim);
+  for (let i = 0; i < 8; i++) drawChar(g, s, i, f, 4 + (i % perRow) * COL - (CELL - COL) / 2, Math.floor(i / perRow) * 60 + 2 - 4);
+  present(stage, o, z);
+}
+function label() {
+  document.getElementById('pickTxt').innerHTML = `<span>고른 것 <b>${METHODKO[st.method]}</b></span><span><b>${st.sex === 'm' ? '남' : '여'}</b></span><span><b>${ANIMKO[st.anim]}</b></span>`;
+  const n = st.method !== 'A' ? '눈 · 색 고르기는 A에만 있습니다(B는 눈을 칸에 칠했고, C는 검은 눈입니다).' : st.pal === 'endesga' && st.eye === 'white' ? 'Endesga 32 판은 검은 눈으로만 구웠습니다.' : '';
+  document.getElementById('stageNote').textContent = `8방향은 왼쪽부터 ${DIRKO.join(' · ')}입니다. ${n}`;
+}
+document.querySelectorAll('.seg[data-k]').forEach((seg) => {
+  const k = seg.dataset.k;
+  const sync = () => seg.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.v === st[k])); if (k === 'eye' || k === 'pal') b.disabled = st.method !== 'A'; });
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; st[k] = b.dataset.v; try { localStorage.setItem('vox346', JSON.stringify(st)); } catch (er) {} document.querySelectorAll('.seg[data-k]').forEach((s2) => s2._sync()); label(); });
+  seg._sync = sync; sync();
+});
+label();
+
+// ── 세 방식 나란히 ──
+const cmp = document.getElementById('cmp');
+const CMP = [['A','A 복셀 + 다듬기','추천',['3D 법선으로 둥근 명암 — 머리 · 팔이 입체로 읽힙니다','눈 · 홍조 · 테두리를 굽고 나서 도트 규칙으로 찍어 또렷합니다','8방향 · 동작 · 꾸미기 조합이 모두 자동입니다']],
+  ['B','B 층 쌓기(차 · 배와 같은 방식)','',['차 · 배와 질감이 똑같습니다','층마다 줄무늬가 생기고 얼굴이 층 가장자리에만 남습니다','눈 · 테두리를 따로 다듬지 못해 흐립니다']],
+  ['C','C 복셀 밑그림 + 2D 규칙','',['덩어리마다 왼쪽 위 밝은 테 · 오른쪽 아래 그늘 테 — 손그림 셀 느낌','명암이 평평해 멀리서 깔끔하지만 입체감은 덜합니다','외톨이 칸을 규칙으로 지웁니다']]];
+cmp.innerHTML = CMP.map(([k, t, tag, li]) => `<div class="card"><canvas data-m="${k}" width="138" height="60"></canvas><h3 style="margin-top:10px">${t}${tag ? `<span class="tag">${tag}</span>` : ''}</h3><ul>${li.map((x) => `<li>${x}</li>`).join('')}</ul></div>`).join('');
+function drawCmp() {
+  cmp.querySelectorAll('canvas').forEach((cv) => {
+    const o = off(3 * COL, 60), g = o.getContext('2d'); floor(g, o.width, 60, st.bg);
+    const s = sheet(variant(cv.dataset.m, 'dot', 'free'), st.sex, st.anim), f = frameAt(st.anim);
+    [0, 1, 2].forEach((d, i) => drawChar(g, s, d, f, i * COL - (CELL - COL) / 2, -4));
+    present(cv, o, 3);
+  });
+}
+
+// ── 6 · 8프레임 ──
+const fr = document.getElementById('frames');
+fr.innerHTML = ['walk6', 'walk8'].map((a) => `<div class="card"><canvas data-a="${a}"></canvas><h3 style="margin-top:10px">${a === 'walk6' ? '걷기 6프레임 · 장마다 115ms' : '걷기 8프레임 · 장마다 88ms'}</h3></div>`).join('');
+function drawFrames() {
+  fr.querySelectorAll('canvas').forEach((cv) => {
+    const a = cv.dataset.a, o = off(3 * COL, 60), g = o.getContext('2d'); floor(g, o.width, 60, st.bg);
+    const s = sheet(variant(st.method, st.eye, st.pal), st.sex, a), f = frameAt(a);
+    [0, 2, 4].forEach((d, i) => drawChar(g, s, d, f, i * COL - (CELL - COL) / 2, -4));
+    present(cv, o, 3);
+  });
+}
+
+// ── 눈 확대 ──
+const ey = document.getElementById('eyes');
+ey.innerHTML = [['dot', '검은 눈 + 빛 한 점', '추천'], ['white', '흰자 + 색 눈동자', '']].map(([k, t, tag]) => `<div class="card"><canvas data-e="${k}"></canvas><h3 style="margin-top:10px">${t}${tag ? `<span class="tag">${tag}</span>` : ''}</h3></div>`).join('');
+function drawEyes() {
+  ey.querySelectorAll('canvas').forEach((cv) => {
+    const o = off(4 * 26, 44), g = o.getContext('2d'); g.fillStyle = '#9cbf78'; g.fillRect(0, 0, o.width, o.height);
+    [['m', 0], ['m', 1], ['f', 0], ['f', 2]].forEach(([sx, d], i) => {
+      const s = sheet(cv.dataset.e === 'white' ? 'A_white' : 'A_dot', sx, 'idle');
+      if (s.complete && s.naturalWidth) g.drawImage(s, 19, 4, 26, 40, i * 26, 2, 26, 40);
+    });
+    present(cv, o, 5);
+  });
+}
+
+// ── 게임 화면 ──
+const gm = document.getElementById('game'), gm2 = document.getElementById('game2');
+const walkers = [{sex:'m', path:[[120,150],[300,150],[300,300],[120,300]]}, {sex:'f', path:[[140,60],[600,60]]}];
+function walkerAt(w, t) {
+  const P = w.path, L = P.map((p, i) => Math.hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1]));
+  const tot = L.reduce((a, b) => a + b, 0); let d = (t * 0.055) % tot, i = 0;
+  while (d > L[i]) { d -= L[i]; i++; }
+  const a = P[i], b = P[(i + 1) % P.length], k = d / L[i];
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 2 : 6) : (dy > 0 ? 0 : 4);
+  return {x: a[0] + dx * k, y: a[1] + dy * k, dir};
+}
+function drawGame() {
+  const o = off(640, 360), g = o.getContext('2d');
+  if (bgT.complete && bgT.naturalWidth) g.drawImage(bgT, 0, 0);
+  const t = performance.now() - t0, v = variant(st.method, st.eye, st.pal);
+  const list = walkers.map((w) => ({w, ...walkerAt(w, t)})).sort((a, b) => a.y - b.y);
+  for (const p of list) drawChar(g, sheet(v, p.w.sex, 'walk6'), p.dir, frameAt('walk6'), Math.round(p.x - 32), Math.round(p.y - GY));
+  present(gm, o, 1);
+  const me = list.find((p) => p.w.sex === 'm'), cx = Math.max(0, Math.min(320, Math.round(me.x - 160))), cy = Math.max(0, Math.min(180, Math.round(me.y - 110)));
+  const o2 = off(320, 180), g2 = o2.getContext('2d'); g2.drawImage(o, cx, cy, 320, 180, 0, 0, 320, 180); present(gm2, o2, 2);
+}
+
+
+// ── 2차 시안: 머리 모양 셋이 걷는 무대 · 이름표가 붙은 격자 ──
+let f2sex = 'm';
+const f2 = document.getElementById('f2stage');
+const SHAPEKO = {oval: '타원(1차 시안)', round: '둥글게', squircle: '둥근 네모'};
+f2.innerHTML = Object.entries(SHAPEKO).map(([k, t]) => `<div class="card"><canvas data-h="${k}"></canvas><h3 style="margin-top:10px">${t}</h3></div>`).join('');
+document.getElementById('f2sex').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; f2sex = b.dataset.v; document.querySelectorAll('#f2sex button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === f2sex))); });
+function drawF2() {
+  f2.querySelectorAll('canvas').forEach((cv) => {
+    const o = off(3 * COL, 60), g = o.getContext('2d'); floor(g, o.width, 60, 'grass');
+    const s = img(`sheets/F_${cv.dataset.h}_${f2sex}_walk6.png`), f = frameAt('walk6');
+    [0, 1, 2].forEach((d, i) => drawChar(g, s, d, f, i * COL - (CELL - COL) / 2, -4));
+    present(cv, o, 3);
+  });
+}
+const PG = [
+  {t: '머리 모양 — 얼굴 부분', src: 'faces/heads.png', cw: 26, ch: 28, k: 4, rows: ['남', '여'], cols: ['타원 정면', '비스듬히', '옆', '뒤', '둥글게 정면', '비스듬히', '옆', '뒤', '둥근 네모 정면', '비스듬히', '옆', '뒤']},
+  {t: '머리 모양 — 온몸(정면 · 비스듬히)', src: 'faces/heads_body.png', cw: 34, ch: 56, k: 3, rows: ['남', '여'], cols: ['타원', '', '둥글게', '', '둥근 네모', '']},
+  {t: '눈 모양 × 크기 (가로 × 세로 칸)', src: 'faces/eyes.png', cw: 22, ch: 17, k: 5, rows: ['기본', '속눈썹 깃', '반쯤 감은 눈', '빛 두 점'], cols: ['남 2×3', '남 3×3', '남 3×4', '여 2×3', '여 3×3', '여 3×4']},
+  {t: '눈동자 색 6 — 두 톤(위 짙게 · 아래 밝게)', src: 'faces/iris.png', cw: 22, ch: 17, k: 5, rows: [''], cols: ['짙은 갈색', '', '갈색', '', '파랑', '', '초록', '', '보라', '', '적갈', '']},
+  {t: '눈썹 모양 × 색', src: 'faces/brows.png', cw: 22, ch: 17, k: 5, rows: ['없음', '일자 2칸', '빗금 3칸', '점 1칸'], cols: ['남 머리색 짙게', '남 검정', '남 밝은 갈색', '여 머리색 짙게', '여 검정', '여 밝은 갈색']},
+  {t: '입 (정면 · 비스듬히)', src: 'faces/mouths.png', cw: 22, ch: 17, k: 5, rows: ['남', '여'], cols: ['없음', '', '일자 2칸', '', '점 1칸', '', '입술색 2칸', '', '웃는 입 3칸', '']},
+];
+const pg = document.getElementById('pgrids');
+pg.innerHTML = PG.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+pg.querySelectorAll('tbody tr:first-child th').forEach((th, i) => { th.style.height = (PG[i].ch * PG[i].k) + 'px'; });
+pg.querySelectorAll('canvas').forEach((cv) => {
+  const p = PG[+cv.dataset.i], im = img(p.src);
+  const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+  if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+});
+
+// ── 3차 시안 ──
+let f3sex = 'm';
+const f3 = document.getElementById('f3stage');
+f3.innerHTML = [['A_dot', '1차 시안 머리 · 얼굴'], ['G', '3차 시안 — 깎은 작은 타원 · 3×4 눈 · 간격 3.5']].map(([k, t]) => `<div class="card"><canvas data-k="${k}"></canvas><h3 style="margin-top:10px">${t}</h3></div>`).join('');
+document.getElementById('f3sex').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; f3sex = b.dataset.v; document.querySelectorAll('#f3sex button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === f3sex))); });
+function drawF3() {
+  f3.querySelectorAll('canvas').forEach((cv) => {
+    const o = off(3 * COL, 60), g = o.getContext('2d'); floor(g, o.width, 60, 'grass');
+    const s = img(`sheets/${cv.dataset.k}_${f3sex}_walk6.png`), f = frameAt('walk6');
+    [0, 1, 2].forEach((d, i) => drawChar(g, s, d, f, i * COL - (CELL - COL) / 2, -4));
+    present(cv, o, 3);
+  });
+}
+const PG3 = [
+  {t: '머리 — 1차 vs 3차(얼굴 부분)', src: 'faces3/heads3.png', cw: 26, ch: 28, k: 4, rows: ['남', '여'], cols: ['1차 정면', '비스듬히', '옆', '뒤', '3차 정면', '비스듬히', '옆', '뒤']},
+  {t: '몸은 그대로 — 1차 vs 3차(온몸)', src: 'faces3/body3.png', cw: 34, ch: 60, k: 3, rows: ['남', '여'], cols: ['1차 정면', '비스듬히', '옆', '3차 정면', '비스듬히', '옆']},
+  {t: '눈 크기 × 간격 — 정면 (간격 = 얼굴 가운데에서 눈 중심까지 칸)', src: 'faces3/eyes3.png', cw: 22, ch: 17, k: 5, rows: ['3 × 3', '3 × 4', '4 × 4'], cols: ['남 2.9(1·2차)', '남 3.5', '남 4.0', '여 2.9(1·2차)', '여 3.5', '여 4.0']},
+  {t: '눈 크기 × 간격 — 비스듬히(오른쪽 아래)', src: 'faces3/eyes3_q.png', cw: 22, ch: 17, k: 5, rows: ['3 × 3', '3 × 4', '4 × 4'], cols: ['남 2.9', '남 3.5', '남 4.0', '여 2.9', '여 3.5', '여 4.0']},
+  {t: '빛(흰 점) 자리 셋 — 정면 · 비스듬히 · 옆', src: 'faces3/hl3.png', cw: 22, ch: 17, k: 5, rows: ['화면 왼쪽 위', '귀 쪽 위', '코 쪽 위'], cols: ['남 정면', '비스듬히', '옆', '여 정면', '비스듬히', '옆']},
+  {t: '입 — 정면 · 비스듬히', src: 'faces3/mouths3.png', cw: 22, ch: 17, k: 5, rows: ['남', '여'], cols: ['입술색 2칸', '', '일자 2칸', '', '웃는 입 3칸', '', '점 1칸', '', '없음', '']},
+];
+const pg3 = document.getElementById('pgrids3');
+pg3.innerHTML = PG3.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+pg3.querySelectorAll('canvas').forEach((cv) => {
+  const p = PG3[+cv.dataset.i], im = img(p.src);
+  const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+  if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+});
+
+// ── 4차 시안 ──
+const PG4 = [
+  {t: '눈 크기 × 간격 — 정면', src: 'faces4/eyes4.png', cw: 22, ch: 21, k: 5, rows: ['3 × 3', '3 × 4', '4 × 2', '4 × 3'], cols: ['남 눈 사이 4칸', '남 6칸', '여 눈 사이 4칸', '여 6칸']},
+  {t: '눈 크기 × 간격 — 비스듬히', src: 'faces4/eyes4_q.png', cw: 22, ch: 21, k: 5, rows: ['3 × 3', '3 × 4', '4 × 2', '4 × 3'], cols: ['남 눈 사이 4칸', '남 6칸', '여 눈 사이 4칸', '여 6칸']},
+  {t: '눈썹 자리 셋', src: 'faces4/browpos4.png', cw: 22, ch: 21, k: 5, rows: ['눈꺼풀 바로 위', '한 칸 띄움', '앞머리 위에도'], cols: ['남 정면', '비스듬히', '여 정면', '비스듬히']},
+  {t: '눈썹 길이 · 두께 (눈꺼풀 바로 위)', src: 'faces4/browshape4.png', cw: 22, ch: 21, k: 5, rows: ['3칸 한 줄', '3칸 두 줄', '2칸 한 줄'], cols: ['남 정면', '비스듬히', '여 정면', '비스듬히']},
+  {t: '표정 — 눈썹 기울기 + 입', src: 'faces4/expr4.png', cw: 22, ch: 21, k: 5, rows: ['평소', '기쁨', '놀람', '곤란', '화남'], cols: ['남 정면', '비스듬히', '여 정면', '비스듬히']},
+];
+const pg4 = document.getElementById('pgrids4');
+pg4.innerHTML = PG4.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+pg4.querySelectorAll('canvas').forEach((cv) => {
+  const p = PG4[+cv.dataset.i], im = img(p.src);
+  const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+  if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+});
+
+
+
+
+
+
+// ── 9차 — 남녀 체형 · 입 앞뒤 ──
+{
+  const D5 = ['정면', '비스듬히', '옆', '뒤 비스듬히', '뒤'];
+  const PG9 = [
+    {t: '여자 체형 차이 — 옷 입음(단발) · 가슴은 10차에 두 칸 아래로', src: 'faces9/body9_f.png', cw: 34, ch: 60, k: 4, rows: ['0 지금까지', '1 약하게', '2 보통', '3 뚜렷하게'], cols: D5},
+    {t: '여자 체형 차이 — 살색 마네킹(실루엣만)', src: 'faces9/body9_fv.png', cw: 34, ch: 60, k: 4, rows: ['0 지금까지', '1 약하게', '2 보통', '3 뚜렷하게'], cols: D5},
+    {t: '남자 체형 — 지금 / 어깨 넓게 · 허리 일자', src: 'faces9/body9_m.png', cw: 34, ch: 60, k: 4, rows: ['옷 · 지금', '옷 · 어깨 넓게', '마네킹 · 지금', '마네킹 · 어깨 넓게'], cols: D5},
+    {t: '입 부분 두께 — 코 밑 ~ 턱 위 옆 윤곽', src: 'faces9/mouth9.png', cw: 34, ch: 34, k: 7, rows: ['−1.5 깎아 들임', '−0.75', '기본', '+0.75', '+1.5 앞으로'], cols: ['옆', '비스듬히']},
+  ];
+  const el = document.getElementById('pgrids9');
+  el.innerHTML = PG9.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+  el.querySelectorAll('canvas').forEach((cv) => {
+    const p = PG9[+cv.dataset.i], im = img(p.src);
+    const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+    if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+  });
+}
+
+// ── 8차 — 직접 찍은 눈 ──
+{
+  const D8 = ['아래', '오른쪽 아래', '오른쪽', '오른쪽 위', '위', '왼쪽 위', '왼쪽', '왼쪽 아래'];
+  const PG8 = [
+    {t: '찍은 눈 — 8방향(서 있을 때)', src: 'faces8/drawn8.png', cw: 34, ch: 30, k: 5, rows: ['짧은 머리', '맨머리', '여 단발'], cols: D8},
+    {t: '15차 — 턱 처짐: 14차 / 15차(목을 머리와 따로) · 여 긴 머리', src: 'faces15/neck15.png', cw: 30, ch: 34, k: 5, rows: ['서기 · 14차', '서기 · 15차', '걷기 1 · 14차', '걷기 1 · 15차'], cols: D8},
+    {t: '14차 — 긴 머리 · 귀 가리기: 13차 / 14차(턱 밑은 목 뒤에만 · 귀 앞 옆머리는 얇게 · 머리카락 위에 살 도장 안 찍음 · 새 정면 도장)', src: 'faces14/hair14.png', cw: 30, ch: 34, k: 5, rows: ['두께 그대로 · 13차', '두께 그대로 · 14차', '끝으로 얇게 · 13차', '끝으로 얇게 · 14차'], cols: D8},
+    {t: '13차 — 걸을 때 턱(여 긴 머리 · 캡처 막대 값): 12차 / 13차(머리가 몸 위 · 턱 밑선)', src: 'faces13/chin13.png', cw: 30, ch: 30, k: 5, rows: ['서기 · 12차', '서기 · 13차', '걷기 1 · 12차', '걷기 1 · 13차', '걷기 4 · 12차', '걷기 4 · 13차'], cols: D8},
+    {t: '12차 — 캡처 막대 값(여 단발 · 걷기): 11차 그대로 / 12차(막대 막기 · 머리카락 범위 · 윤곽 정리 · 거울 기준점)', src: 'faces12/user12.png', cw: 30, ch: 26, k: 5, rows: ['11차 · 걷기 1', '12차 · 걷기 1', '11차 · 걷기 3', '12차 · 걷기 3', '11차 · 걷기 5', '12차 · 걷기 5'], cols: D8},
+    {t: '12차 — 찍은 도장 + 머리카락 범위 · 8방향(기본 막대)', src: 'faces12/drawn12.png', cw: 34, ch: 30, k: 5, rows: ['짧은 머리', '맨머리', '여 단발'], cols: D8},
+    {t: '11차 — 막대가 도장을 옮기는지(짧은 머리)', src: 'faces11/shift11.png', cw: 34, ch: 32, k: 5, rows: ['기본', '코 높이 위로 0.6', '코 높이 아래로 0.8', '입 부분 두께 +1.25', '입 부분 두께 −1.25', '턱 길이 1.5', '이마 · 얼굴 앞 두께 8.6', '입 높이 아래로 0.8'], cols: ['옆', '비스듬히', '정면']},
+    {t: '홍조 없음', src: 'faces8/drawn8_noblush.png', cw: 34, ch: 30, k: 5, rows: ['짧은 머리', '맨머리', '여 단발'], cols: D8},
+    {t: '찍은 눈 + 옆은 5차 자동 눈', src: 'faces8/drawn8_side5.png', cw: 34, ch: 30, k: 5, rows: ['짧은 머리', '맨머리', '여 단발'], cols: D8},
+    {t: '걷기 중에도 따라오는지 — 걷기 1 · 2 · 3번째 그림', src: 'faces8/drawn8_walk.png', cw: 34, ch: 30, k: 5, rows: ['1', '2', '3'], cols: D8},
+  ];
+  const el = document.getElementById('pgrids8');
+  el.innerHTML = PG8.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+  el.querySelectorAll('canvas').forEach((cv) => {
+    const p = PG8[+cv.dataset.i], im = img(p.src);
+    const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+    if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+  });
+}
+
+// ── 7차 — 눈 도트 편집기 ──
+{
+  const PRE = {"CW":34,"RH":30,"colors":{"L":"#2a1d26","P":"#26110d","p":"#735432","W":"#f4f0ea","H":"#ffffff","B":"#231a22","K":"#e99c89","S":"#f8ecd5","s":"#f0c8a0","d":"#ed7f56","O":"#86170b","X":"#9cbf78"},"meta":{"bald_side":{"anchor":[38,23],"top":20,"edge":23,"nose":25,"eyes":[[23,22],[23,19]]},"bald_quarter":{"anchor":[36,24],"top":21,"edge":24,"nose":22,"eyes":[[19,23],[24,21]]},"bald_quarterL":{"anchor":[36,24],"top":21,"edge":22,"nose":11,"eyes":[[9,21],[14,23]]},"bald_front":{"anchor":[32,25],"top":21,"edge":24,"nose":17,"eyes":[[13,23],[20,23]]},"short_side":{"anchor":[38,23],"top":20,"edge":23,"nose":25,"eyes":[[23,22],[23,19]]},"short_quarter":{"anchor":[36,24],"top":21,"edge":24,"nose":22,"eyes":[[19,23],[24,21]]},"short_quarterL":{"anchor":[36,24],"top":21,"edge":26,"nose":11,"eyes":[[9,21],[14,23]]},"short_front":{"anchor":[32,25],"top":21,"edge":24,"nose":17,"eyes":[[13,23],[20,23]]},"bob_side":{"anchor":[38,23],"top":20,"edge":23,"nose":25,"eyes":[[23,22],[23,19]]},"bob_quarter":{"anchor":[36,24],"top":21,"edge":24,"nose":22,"eyes":[[19,23],[24,21]]},"bob_quarterL":{"anchor":[36,24],"top":21,"edge":26,"nose":11,"eyes":[[9,21],[14,23]]},"bob_front":{"anchor":[32,25],"top":21,"edge":24,"nose":17,"eyes":[[13,23],[20,23]]}},"presets":{"bald_side_A":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"bald_side_B":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"W"],[21,22,"P"],[21,23,"p"]],"bald_side_C":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"P"],[21,21,"W"],[18,22,"L"],[19,22,"P"],[20,22,"P"],[21,22,"W"],[20,23,"p"]],"bald_side_D":[[19,20,"L"],[20,20,"L"],[21,20,"L"],[18,21,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"bald_quarter_QA":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[17,24,"W"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bald_quarter_QB":[[18,21,"L"],[19,21,"L"],[20,21,"L"],[18,22,"W"],[19,22,"H"],[20,22,"P"],[18,23,"W"],[19,23,"P"],[20,23,"P"],[18,24,"W"],[19,24,"p"],[20,24,"p"],[23,21,"L"],[23,22,"P"],[23,23,"P"],[23,24,"p"]],"bald_quarter_QC":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[23,22,"W"],[21,23,"P"],[22,23,"P"],[23,23,"W"],[21,24,"p"],[22,24,"p"],[23,24,"W"]],"bald_quarter_M1":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"bald_quarter_M2":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[15,22,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"bald_quarter_M3":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[16,22,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[24,22,"L"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bald_quarter_M4":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"H"],[18,22,"P"],[19,22,"W"],[17,23,"P"],[18,23,"P"],[19,23,"W"],[17,24,"p"],[18,24,"p"],[19,24,"W"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bald_quarterL_QA":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[16,24,"W"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bald_quarterL_QB":[[15,21,"L"],[14,21,"L"],[13,21,"L"],[15,22,"W"],[14,22,"P"],[13,22,"H"],[15,23,"W"],[14,23,"P"],[13,23,"P"],[15,24,"W"],[14,24,"p"],[13,24,"p"],[10,21,"L"],[10,22,"P"],[10,23,"P"],[10,24,"p"]],"bald_quarterL_QC":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[10,22,"W"],[12,23,"P"],[11,23,"P"],[10,23,"W"],[12,24,"p"],[11,24,"p"],[10,24,"W"]],"bald_quarterL_M1":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"bald_quarterL_M2":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[18,22,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"bald_quarterL_M3":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[17,22,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[9,22,"L"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bald_quarterL_M4":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"P"],[15,22,"H"],[14,22,"W"],[16,23,"P"],[15,23,"P"],[14,23,"W"],[16,24,"p"],[15,24,"p"],[14,24,"W"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bald_side_U":[[16,26,"d"],[17,26,"d"],[17,27,"O"],[17,28,"s"],[18,26,"d"],[18,27,"O"],[18,28,"s"],[19,22,"L"],[19,24,"K"],[19,26,"d"],[19,27,"d"],[19,28,"O"],[20,21,"L"],[20,22,"W"],[20,23,"L"],[20,24,"K"],[20,26,"s"],[20,27,"d"],[21,20,"L"],[21,21,"W"],[21,22,"W"],[21,23,"W"],[21,25,"s"],[21,26,"s"],[21,27,"d"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,25,"s"],[22,27,"O"],[22,28,"X"],[23,22,"s"],[23,23,"s"],[23,24,"s"],[23,27,"X"],[24,22,"s"]],"bald_quarter_U":[[9,22,"s"],[9,23,"s"],[9,24,"s"],[10,22,"s"],[10,23,"s"],[10,24,"d"],[11,22,"s"],[11,23,"s"],[11,24,"s"],[11,25,"s"],[12,20,"s"],[12,21,"s"],[12,22,"s"],[12,23,"s"],[12,24,"s"],[12,28,"X"],[13,18,"s"],[13,19,"s"],[13,20,"s"],[13,21,"s"],[13,22,"s"],[13,23,"s"],[13,24,"s"],[13,25,"K"],[13,28,"O"],[14,18,"s"],[14,19,"s"],[14,20,"s"],[14,21,"s"],[14,22,"s"],[14,23,"L"],[14,24,"s"],[14,25,"K"],[14,28,"O"],[15,18,"s"],[15,19,"s"],[15,20,"s"],[15,21,"s"],[15,22,"L"],[15,23,"W"],[15,24,"L"],[15,28,"O"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"W"],[16,23,"W"],[16,24,"W"],[16,27,"d"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"P"],[17,23,"P"],[17,24,"p"],[17,26,"s"],[17,27,"s"],[18,21,"L"],[18,22,"P"],[18,23,"P"],[18,24,"p"],[20,23,"s"],[20,25,"s"],[20,26,"s"],[21,24,"s"],[21,26,"s"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,26,"d"],[22,27,"O"],[23,17,"d"],[23,20,"L"],[23,21,"W"],[23,22,"W"],[23,23,"W"],[23,24,"s"],[23,25,"d"],[23,27,"X"],[24,17,"d"],[24,18,"d"],[24,19,"s"],[24,21,"L"],[24,22,"L"],[24,25,"O"]],"bald_quarterL_U":[[24,22,"s"],[24,23,"s"],[24,24,"s"],[23,22,"s"],[23,23,"s"],[23,24,"d"],[22,22,"s"],[22,23,"s"],[22,24,"s"],[22,25,"s"],[21,20,"s"],[21,21,"s"],[21,22,"s"],[21,23,"s"],[21,24,"s"],[21,28,"X"],[20,18,"s"],[20,19,"s"],[20,20,"s"],[20,21,"s"],[20,22,"s"],[20,23,"s"],[20,24,"s"],[20,25,"K"],[20,28,"O"],[19,18,"s"],[19,19,"s"],[19,20,"s"],[19,21,"s"],[19,22,"s"],[19,23,"L"],[19,24,"s"],[19,25,"K"],[19,28,"O"],[18,18,"s"],[18,19,"s"],[18,20,"s"],[18,21,"s"],[18,22,"L"],[18,23,"W"],[18,24,"L"],[18,28,"O"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"W"],[17,23,"W"],[17,24,"W"],[17,27,"d"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"P"],[16,23,"P"],[16,24,"p"],[16,26,"s"],[16,27,"s"],[15,21,"L"],[15,22,"P"],[15,23,"P"],[15,24,"p"],[13,23,"s"],[13,25,"s"],[13,26,"s"],[12,24,"s"],[12,26,"s"],[11,20,"L"],[11,21,"P"],[11,22,"P"],[11,23,"p"],[11,24,"s"],[11,26,"d"],[11,27,"O"],[10,17,"d"],[10,20,"L"],[10,21,"W"],[10,22,"W"],[10,23,"W"],[10,24,"s"],[10,25,"d"],[10,27,"X"],[9,17,"d"],[9,18,"d"],[9,19,"s"],[9,21,"L"],[9,22,"L"],[9,25,"O"]],"bald_front_U":[[11,25,"K"],[12,25,"K"],[21,25,"K"],[22,25,"K"],[11,22,"L"],[12,21,"L"],[12,22,"W"],[12,23,"W"],[12,24,"W"],[13,21,"L"],[13,22,"P"],[13,23,"P"],[13,24,"p"],[14,21,"L"],[14,22,"P"],[14,23,"P"],[14,24,"p"],[19,21,"L"],[19,22,"P"],[19,23,"P"],[19,24,"p"],[20,21,"L"],[20,22,"P"],[20,23,"P"],[20,24,"p"],[21,21,"L"],[21,22,"W"],[21,23,"W"],[21,24,"W"],[22,22,"L"]],"bald_front_F":[[12,21,"L"],[13,21,"L"],[14,21,"L"],[12,22,"W"],[13,22,"H"],[14,22,"P"],[12,23,"W"],[13,23,"P"],[14,23,"P"],[12,24,"W"],[13,24,"p"],[14,24,"p"],[19,21,"L"],[20,21,"L"],[21,21,"L"],[19,22,"P"],[20,22,"H"],[21,22,"W"],[19,23,"P"],[20,23,"P"],[21,23,"W"],[19,24,"p"],[20,24,"p"],[21,24,"W"]],"short_side_A":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"short_side_B":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"W"],[21,22,"P"],[21,23,"p"]],"short_side_C":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"P"],[21,21,"W"],[18,22,"L"],[19,22,"P"],[20,22,"P"],[21,22,"W"],[20,23,"p"]],"short_side_D":[[19,20,"L"],[20,20,"L"],[21,20,"L"],[18,21,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"short_quarter_QA":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[17,24,"W"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"short_quarter_QB":[[18,21,"L"],[19,21,"L"],[20,21,"L"],[18,22,"W"],[19,22,"H"],[20,22,"P"],[18,23,"W"],[19,23,"P"],[20,23,"P"],[18,24,"W"],[19,24,"p"],[20,24,"p"],[23,21,"L"],[23,22,"P"],[23,23,"P"],[23,24,"p"]],"short_quarter_QC":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[23,22,"W"],[21,23,"P"],[22,23,"P"],[23,23,"W"],[21,24,"p"],[22,24,"p"],[23,24,"W"]],"short_quarter_M1":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"short_quarter_M2":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[15,22,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"short_quarter_M3":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[16,22,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[24,22,"L"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"short_quarter_M4":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"H"],[18,22,"P"],[19,22,"W"],[17,23,"P"],[18,23,"P"],[19,23,"W"],[17,24,"p"],[18,24,"p"],[19,24,"W"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"short_quarterL_QA":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[16,24,"W"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"short_quarterL_QB":[[15,21,"L"],[14,21,"L"],[13,21,"L"],[15,22,"W"],[14,22,"P"],[13,22,"H"],[15,23,"W"],[14,23,"P"],[13,23,"P"],[15,24,"W"],[14,24,"p"],[13,24,"p"],[10,21,"L"],[10,22,"P"],[10,23,"P"],[10,24,"p"]],"short_quarterL_QC":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[10,22,"W"],[12,23,"P"],[11,23,"P"],[10,23,"W"],[12,24,"p"],[11,24,"p"],[10,24,"W"]],"short_quarterL_M1":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"short_quarterL_M2":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[18,22,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"short_quarterL_M3":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[17,22,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[9,22,"L"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"short_quarterL_M4":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"P"],[15,22,"H"],[14,22,"W"],[16,23,"P"],[15,23,"P"],[14,23,"W"],[16,24,"p"],[15,24,"p"],[14,24,"W"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"short_side_U":[[16,26,"d"],[17,26,"d"],[17,27,"O"],[17,28,"s"],[18,26,"d"],[18,27,"O"],[18,28,"s"],[19,22,"L"],[19,24,"K"],[19,26,"d"],[19,27,"d"],[19,28,"O"],[20,21,"L"],[20,22,"W"],[20,23,"L"],[20,24,"K"],[20,26,"s"],[20,27,"d"],[21,20,"L"],[21,21,"W"],[21,22,"W"],[21,23,"W"],[21,25,"s"],[21,26,"s"],[21,27,"d"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,25,"s"],[22,27,"O"],[22,28,"X"],[23,22,"s"],[23,23,"s"],[23,24,"s"],[23,27,"X"],[24,22,"s"]],"short_quarter_U":[[9,22,"s"],[9,23,"s"],[9,24,"s"],[10,22,"s"],[10,23,"s"],[10,24,"d"],[11,22,"s"],[11,23,"s"],[11,24,"s"],[11,25,"s"],[12,20,"s"],[12,21,"s"],[12,22,"s"],[12,23,"s"],[12,24,"s"],[12,28,"X"],[13,18,"s"],[13,19,"s"],[13,20,"s"],[13,21,"s"],[13,22,"s"],[13,23,"s"],[13,24,"s"],[13,25,"K"],[13,28,"O"],[14,18,"s"],[14,19,"s"],[14,20,"s"],[14,21,"s"],[14,22,"s"],[14,23,"L"],[14,24,"s"],[14,25,"K"],[14,28,"O"],[15,18,"s"],[15,19,"s"],[15,20,"s"],[15,21,"s"],[15,22,"L"],[15,23,"W"],[15,24,"L"],[15,28,"O"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"W"],[16,23,"W"],[16,24,"W"],[16,27,"d"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"P"],[17,23,"P"],[17,24,"p"],[17,26,"s"],[17,27,"s"],[18,21,"L"],[18,22,"P"],[18,23,"P"],[18,24,"p"],[20,23,"s"],[20,25,"s"],[20,26,"s"],[21,24,"s"],[21,26,"s"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,26,"d"],[22,27,"O"],[23,17,"d"],[23,20,"L"],[23,21,"W"],[23,22,"W"],[23,23,"W"],[23,24,"s"],[23,25,"d"],[23,27,"X"],[24,17,"d"],[24,18,"d"],[24,19,"s"],[24,21,"L"],[24,22,"L"],[24,25,"O"]],"short_quarterL_U":[[24,22,"s"],[24,23,"s"],[24,24,"s"],[23,22,"s"],[23,23,"s"],[23,24,"d"],[22,22,"s"],[22,23,"s"],[22,24,"s"],[22,25,"s"],[21,20,"s"],[21,21,"s"],[21,22,"s"],[21,23,"s"],[21,24,"s"],[21,28,"X"],[20,18,"s"],[20,19,"s"],[20,20,"s"],[20,21,"s"],[20,22,"s"],[20,23,"s"],[20,24,"s"],[20,25,"K"],[20,28,"O"],[19,18,"s"],[19,19,"s"],[19,20,"s"],[19,21,"s"],[19,22,"s"],[19,23,"L"],[19,24,"s"],[19,25,"K"],[19,28,"O"],[18,18,"s"],[18,19,"s"],[18,20,"s"],[18,21,"s"],[18,22,"L"],[18,23,"W"],[18,24,"L"],[18,28,"O"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"W"],[17,23,"W"],[17,24,"W"],[17,27,"d"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"P"],[16,23,"P"],[16,24,"p"],[16,26,"s"],[16,27,"s"],[15,21,"L"],[15,22,"P"],[15,23,"P"],[15,24,"p"],[13,23,"s"],[13,25,"s"],[13,26,"s"],[12,24,"s"],[12,26,"s"],[11,20,"L"],[11,21,"P"],[11,22,"P"],[11,23,"p"],[11,24,"s"],[11,26,"d"],[11,27,"O"],[10,17,"d"],[10,20,"L"],[10,21,"W"],[10,22,"W"],[10,23,"W"],[10,24,"s"],[10,25,"d"],[10,27,"X"],[9,17,"d"],[9,18,"d"],[9,19,"s"],[9,21,"L"],[9,22,"L"],[9,25,"O"]],"short_front_U":[[11,25,"K"],[12,25,"K"],[21,25,"K"],[22,25,"K"],[11,22,"L"],[12,21,"L"],[12,22,"W"],[12,23,"W"],[12,24,"W"],[13,21,"L"],[13,22,"P"],[13,23,"P"],[13,24,"p"],[14,21,"L"],[14,22,"P"],[14,23,"P"],[14,24,"p"],[19,21,"L"],[19,22,"P"],[19,23,"P"],[19,24,"p"],[20,21,"L"],[20,22,"P"],[20,23,"P"],[20,24,"p"],[21,21,"L"],[21,22,"W"],[21,23,"W"],[21,24,"W"],[22,22,"L"]],"short_front_F":[[12,21,"L"],[13,21,"L"],[14,21,"L"],[12,22,"W"],[13,22,"H"],[14,22,"P"],[12,23,"W"],[13,23,"P"],[14,23,"P"],[12,24,"W"],[13,24,"p"],[14,24,"p"],[19,21,"L"],[20,21,"L"],[21,21,"L"],[19,22,"P"],[20,22,"H"],[21,22,"W"],[19,23,"P"],[20,23,"P"],[21,23,"W"],[19,24,"p"],[20,24,"p"],[21,24,"W"]],"bob_side_A":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"bob_side_B":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[18,22,"L"],[19,22,"W"],[20,22,"W"],[21,22,"P"],[21,23,"p"]],"bob_side_C":[[20,20,"L"],[21,20,"L"],[19,21,"L"],[20,21,"P"],[21,21,"W"],[18,22,"L"],[19,22,"P"],[20,22,"P"],[21,22,"W"],[20,23,"p"]],"bob_side_D":[[19,20,"L"],[20,20,"L"],[21,20,"L"],[18,21,"L"],[19,21,"L"],[20,21,"W"],[21,21,"P"],[19,22,"W"],[20,22,"P"],[21,22,"P"],[20,23,"p"],[21,23,"p"]],"bob_quarter_QA":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[17,24,"W"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bob_quarter_QB":[[18,21,"L"],[19,21,"L"],[20,21,"L"],[18,22,"W"],[19,22,"H"],[20,22,"P"],[18,23,"W"],[19,23,"P"],[20,23,"P"],[18,24,"W"],[19,24,"p"],[20,24,"p"],[23,21,"L"],[23,22,"P"],[23,23,"P"],[23,24,"p"]],"bob_quarter_QC":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[23,22,"W"],[21,23,"P"],[22,23,"P"],[23,23,"W"],[21,24,"p"],[22,24,"p"],[23,24,"W"]],"bob_quarter_M1":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"bob_quarter_M2":[[16,21,"L"],[17,21,"L"],[18,21,"L"],[15,22,"L"],[16,22,"W"],[17,22,"H"],[18,22,"P"],[16,23,"W"],[17,23,"P"],[18,23,"P"],[16,24,"W"],[17,24,"p"],[18,24,"p"],[21,21,"L"],[22,21,"L"],[23,21,"L"],[21,22,"H"],[22,22,"P"],[21,23,"P"],[22,23,"P"],[21,24,"p"],[22,24,"p"]],"bob_quarter_M3":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[16,22,"L"],[17,22,"W"],[18,22,"H"],[19,22,"P"],[17,23,"W"],[18,23,"P"],[19,23,"P"],[18,24,"p"],[19,24,"p"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[24,22,"L"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bob_quarter_M4":[[17,21,"L"],[18,21,"L"],[19,21,"L"],[17,22,"H"],[18,22,"P"],[19,22,"W"],[17,23,"P"],[18,23,"P"],[19,23,"W"],[17,24,"p"],[18,24,"p"],[19,24,"W"],[22,21,"L"],[23,21,"L"],[22,22,"H"],[23,22,"P"],[22,23,"P"],[23,23,"P"],[22,24,"p"],[23,24,"p"]],"bob_quarterL_QA":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[16,24,"W"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bob_quarterL_QB":[[15,21,"L"],[14,21,"L"],[13,21,"L"],[15,22,"W"],[14,22,"P"],[13,22,"H"],[15,23,"W"],[14,23,"P"],[13,23,"P"],[15,24,"W"],[14,24,"p"],[13,24,"p"],[10,21,"L"],[10,22,"P"],[10,23,"P"],[10,24,"p"]],"bob_quarterL_QC":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[10,22,"W"],[12,23,"P"],[11,23,"P"],[10,23,"W"],[12,24,"p"],[11,24,"p"],[10,24,"W"]],"bob_quarterL_M1":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"bob_quarterL_M2":[[17,21,"L"],[16,21,"L"],[15,21,"L"],[18,22,"L"],[17,22,"W"],[16,22,"P"],[15,22,"H"],[17,23,"W"],[16,23,"P"],[15,23,"P"],[17,24,"W"],[16,24,"p"],[15,24,"p"],[12,21,"L"],[11,21,"L"],[10,21,"L"],[12,22,"P"],[11,22,"H"],[12,23,"P"],[11,23,"P"],[12,24,"p"],[11,24,"p"]],"bob_quarterL_M3":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[17,22,"L"],[16,22,"W"],[15,22,"P"],[14,22,"H"],[16,23,"W"],[15,23,"P"],[14,23,"P"],[15,24,"p"],[14,24,"p"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[9,22,"L"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bob_quarterL_M4":[[16,21,"L"],[15,21,"L"],[14,21,"L"],[16,22,"P"],[15,22,"H"],[14,22,"W"],[16,23,"P"],[15,23,"P"],[14,23,"W"],[16,24,"p"],[15,24,"p"],[14,24,"W"],[11,21,"L"],[10,21,"L"],[11,22,"P"],[10,22,"H"],[11,23,"P"],[10,23,"P"],[11,24,"p"],[10,24,"p"]],"bob_side_U":[[16,26,"d"],[17,26,"d"],[17,27,"O"],[17,28,"s"],[18,26,"d"],[18,27,"O"],[18,28,"s"],[19,22,"L"],[19,24,"K"],[19,26,"d"],[19,27,"d"],[19,28,"O"],[20,21,"L"],[20,22,"W"],[20,23,"L"],[20,24,"K"],[20,26,"s"],[20,27,"d"],[21,20,"L"],[21,21,"W"],[21,22,"W"],[21,23,"W"],[21,25,"s"],[21,26,"s"],[21,27,"d"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,25,"s"],[22,27,"O"],[22,28,"X"],[23,22,"s"],[23,23,"s"],[23,24,"s"],[23,27,"X"],[24,22,"s"]],"bob_quarter_U":[[9,22,"s"],[9,23,"s"],[9,24,"s"],[10,22,"s"],[10,23,"s"],[10,24,"d"],[11,22,"s"],[11,23,"s"],[11,24,"s"],[11,25,"s"],[12,20,"s"],[12,21,"s"],[12,22,"s"],[12,23,"s"],[12,24,"s"],[12,28,"X"],[13,18,"s"],[13,19,"s"],[13,20,"s"],[13,21,"s"],[13,22,"s"],[13,23,"s"],[13,24,"s"],[13,25,"K"],[13,28,"O"],[14,18,"s"],[14,19,"s"],[14,20,"s"],[14,21,"s"],[14,22,"s"],[14,23,"L"],[14,24,"s"],[14,25,"K"],[14,28,"O"],[15,18,"s"],[15,19,"s"],[15,20,"s"],[15,21,"s"],[15,22,"L"],[15,23,"W"],[15,24,"L"],[15,28,"O"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"W"],[16,23,"W"],[16,24,"W"],[16,27,"d"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"P"],[17,23,"P"],[17,24,"p"],[17,26,"s"],[17,27,"s"],[18,21,"L"],[18,22,"P"],[18,23,"P"],[18,24,"p"],[20,23,"s"],[20,25,"s"],[20,26,"s"],[21,24,"s"],[21,26,"s"],[22,20,"L"],[22,21,"P"],[22,22,"P"],[22,23,"p"],[22,24,"s"],[22,26,"d"],[22,27,"O"],[23,17,"d"],[23,20,"L"],[23,21,"W"],[23,22,"W"],[23,23,"W"],[23,24,"s"],[23,25,"d"],[23,27,"X"],[24,17,"d"],[24,18,"d"],[24,19,"s"],[24,21,"L"],[24,22,"L"],[24,25,"O"]],"bob_quarterL_U":[[24,22,"s"],[24,23,"s"],[24,24,"s"],[23,22,"s"],[23,23,"s"],[23,24,"d"],[22,22,"s"],[22,23,"s"],[22,24,"s"],[22,25,"s"],[21,20,"s"],[21,21,"s"],[21,22,"s"],[21,23,"s"],[21,24,"s"],[21,28,"X"],[20,18,"s"],[20,19,"s"],[20,20,"s"],[20,21,"s"],[20,22,"s"],[20,23,"s"],[20,24,"s"],[20,25,"K"],[20,28,"O"],[19,18,"s"],[19,19,"s"],[19,20,"s"],[19,21,"s"],[19,22,"s"],[19,23,"L"],[19,24,"s"],[19,25,"K"],[19,28,"O"],[18,18,"s"],[18,19,"s"],[18,20,"s"],[18,21,"s"],[18,22,"L"],[18,23,"W"],[18,24,"L"],[18,28,"O"],[17,19,"s"],[17,20,"s"],[17,21,"L"],[17,22,"W"],[17,23,"W"],[17,24,"W"],[17,27,"d"],[16,19,"s"],[16,20,"s"],[16,21,"L"],[16,22,"P"],[16,23,"P"],[16,24,"p"],[16,26,"s"],[16,27,"s"],[15,21,"L"],[15,22,"P"],[15,23,"P"],[15,24,"p"],[13,23,"s"],[13,25,"s"],[13,26,"s"],[12,24,"s"],[12,26,"s"],[11,20,"L"],[11,21,"P"],[11,22,"P"],[11,23,"p"],[11,24,"s"],[11,26,"d"],[11,27,"O"],[10,17,"d"],[10,20,"L"],[10,21,"W"],[10,22,"W"],[10,23,"W"],[10,24,"s"],[10,25,"d"],[10,27,"X"],[9,17,"d"],[9,18,"d"],[9,19,"s"],[9,21,"L"],[9,22,"L"],[9,25,"O"]],"bob_front_U":[[11,25,"K"],[12,25,"K"],[21,25,"K"],[22,25,"K"],[11,22,"L"],[12,21,"L"],[12,22,"W"],[12,23,"W"],[12,24,"W"],[13,21,"L"],[13,22,"P"],[13,23,"P"],[13,24,"p"],[14,21,"L"],[14,22,"P"],[14,23,"P"],[14,24,"p"],[19,21,"L"],[19,22,"P"],[19,23,"P"],[19,24,"p"],[20,21,"L"],[20,22,"P"],[20,23,"P"],[20,24,"p"],[21,21,"L"],[21,22,"W"],[21,23,"W"],[21,24,"W"],[22,22,"L"]],"bob_front_F":[[12,21,"L"],[13,21,"L"],[14,21,"L"],[12,22,"W"],[13,22,"H"],[14,22,"P"],[12,23,"W"],[13,23,"P"],[14,23,"P"],[12,24,"W"],[13,24,"p"],[14,24,"p"],[19,21,"L"],[20,21,"L"],[21,21,"L"],[19,22,"P"],[20,22,"H"],[21,22,"W"],[19,23,"P"],[20,23,"P"],[21,23,"W"],[19,24,"p"],[20,24,"p"],[21,24,"W"]]}};
+  const {CW, RH} = PRE;
+  const PAL = [['L', '눈꺼풀 · 속눈썹'], ['P', '눈동자 짙게'], ['p', '눈동자 밝게'], ['W', '흰자'], ['H', '빛'], ['B', '눈썹'], ['K', '볼 홍조'], ['S', '피부 밝음'], ['s', '피부'], ['d', '피부 그늘'], ['O', '살 테두리'], ['X', '깎기(투명)'], ['E', '지우개(찍은 것만)']];
+  const PRESET_KO = {side: [['U', '8차 찍은 눈(지금 적용 중)'], ['A', 'A 참고 그림대로'], ['B', 'B 눈동자 1칸'], ['C', 'C 반대'], ['D', 'D 속눈썹 굵게']], quarter: [['U', '8차 찍은 눈(지금 적용 중)'], ['QA', 'QA 먼 눈 2칸'], ['QB', 'QB 먼 눈 1칸'], ['QC', 'QC 먼 눈 3칸'], ['M1', 'M1 중간'], ['M2', 'M2 중간'], ['M3', 'M3 중간'], ['M4', 'M4 중간']], front: [['U', '8차 찍은 눈(지금 적용 중)'], ['F', '5차 정면 눈']]};
+  PRESET_KO.quarterL = PRESET_KO.quarter;
+  window.__STAMPDATA = {HM_SEED: {"front":[[6,16,"h"],[6,17,"h"],[6,18,"h"],[6,19,"h"],[6,20,"h"],[7,14,"h"],[7,15,"h"],[7,16,"h"],[7,17,"h"],[7,18,"h"],[7,19,"h"],[8,12,"h"],[8,13,"h"],[8,14,"h"],[8,15,"h"],[8,16,"h"],[8,17,"h"],[8,18,"h"],[8,19,"h"],[8,23,"f"],[9,11,"h"],[9,12,"h"],[9,13,"h"],[9,14,"h"],[9,15,"h"],[9,16,"h"],[9,17,"h"],[9,18,"h"],[9,19,"h"],[9,20,"f"],[9,23,"f"],[9,24,"f"],[10,10,"h"],[10,11,"h"],[10,12,"h"],[10,13,"h"],[10,14,"h"],[10,15,"h"],[10,16,"h"],[10,17,"h"],[10,18,"h"],[10,19,"h"],[10,20,"f"],[10,21,"f"],[10,22,"f"],[10,23,"f"],[10,24,"f"],[10,25,"f"],[11,9,"h"],[11,10,"h"],[11,11,"h"],[11,12,"h"],[11,13,"h"],[11,14,"h"],[11,15,"h"],[11,16,"h"],[11,17,"h"],[11,18,"h"],[11,19,"h"],[11,20,"f"],[11,21,"f"],[11,22,"f"],[11,23,"f"],[11,24,"f"],[11,25,"f"],[11,26,"f"],[12,9,"h"],[12,10,"h"],[12,11,"h"],[12,12,"h"],[12,13,"h"],[12,14,"h"],[12,15,"h"],[12,16,"h"],[12,17,"h"],[12,18,"h"],[12,19,"h"],[12,20,"f"],[12,21,"f"],[12,22,"f"],[12,23,"f"],[12,24,"f"],[12,25,"f"],[12,26,"f"],[12,27,"f"],[13,8,"h"],[13,9,"h"],[13,10,"h"],[13,11,"h"],[13,12,"h"],[13,13,"h"],[13,14,"h"],[13,15,"h"],[13,16,"h"],[13,17,"h"],[13,18,"h"],[13,19,"h"],[13,20,"f"],[13,21,"f"],[13,22,"f"],[13,23,"f"],[13,24,"f"],[13,25,"f"],[13,26,"f"],[13,27,"f"],[14,8,"h"],[14,9,"h"],[14,10,"h"],[14,11,"h"],[14,12,"h"],[14,13,"h"],[14,14,"h"],[14,15,"h"],[14,16,"h"],[14,17,"h"],[14,18,"h"],[14,19,"h"],[14,20,"f"],[14,21,"f"],[14,22,"f"],[14,23,"f"],[14,24,"f"],[14,25,"f"],[14,26,"f"],[14,27,"f"],[15,8,"h"],[15,9,"h"],[15,10,"h"],[15,11,"h"],[15,12,"h"],[15,13,"h"],[15,14,"h"],[15,15,"h"],[15,16,"h"],[15,17,"h"],[15,18,"h"],[15,19,"h"],[15,20,"f"],[15,21,"f"],[15,22,"f"],[15,23,"f"],[15,24,"f"],[15,25,"f"],[15,26,"f"],[15,27,"f"],[15,28,"f"],[16,8,"h"],[16,9,"h"],[16,10,"h"],[16,11,"h"],[16,12,"h"],[16,13,"h"],[16,14,"h"],[16,15,"h"],[16,16,"h"],[16,17,"h"],[16,18,"h"],[16,19,"h"],[16,20,"f"],[16,21,"f"],[16,22,"f"],[16,23,"f"],[16,24,"f"],[16,25,"f"],[16,26,"f"],[16,27,"f"],[16,28,"f"],[17,8,"h"],[17,9,"h"],[17,10,"h"],[17,11,"h"],[17,12,"h"],[17,13,"h"],[17,14,"h"],[17,15,"h"],[17,16,"h"],[17,17,"h"],[17,18,"h"],[17,19,"h"],[17,20,"f"],[17,21,"f"],[17,22,"f"],[17,23,"f"],[17,24,"f"],[17,25,"f"],[17,26,"f"],[17,27,"f"],[17,28,"f"],[18,8,"h"],[18,9,"h"],[18,10,"h"],[18,11,"h"],[18,12,"h"],[18,13,"h"],[18,14,"h"],[18,15,"h"],[18,16,"h"],[18,17,"h"],[18,18,"h"],[18,19,"h"],[18,20,"f"],[18,21,"f"],[18,22,"f"],[18,23,"f"],[18,24,"f"],[18,25,"f"],[18,26,"f"],[18,27,"f"],[18,28,"f"],[19,8,"h"],[19,9,"h"],[19,10,"h"],[19,11,"h"],[19,12,"h"],[19,13,"h"],[19,14,"h"],[19,15,"h"],[19,16,"h"],[19,17,"h"],[19,18,"h"],[19,19,"h"],[19,20,"f"],[19,21,"f"],[19,22,"f"],[19,23,"f"],[19,24,"f"],[19,25,"f"],[19,26,"f"],[19,27,"f"],[20,8,"h"],[20,9,"h"],[20,10,"h"],[20,11,"h"],[20,12,"h"],[20,13,"h"],[20,14,"h"],[20,15,"h"],[20,16,"h"],[20,17,"h"],[20,18,"h"],[20,19,"h"],[20,20,"f"],[20,21,"f"],[20,22,"f"],[20,23,"f"],[20,24,"f"],[20,25,"f"],[20,26,"f"],[20,27,"f"],[21,9,"h"],[21,10,"h"],[21,11,"h"],[21,12,"h"],[21,13,"h"],[21,14,"h"],[21,15,"h"],[21,16,"h"],[21,17,"h"],[21,18,"h"],[21,19,"h"],[21,20,"f"],[21,21,"f"],[21,22,"f"],[21,23,"f"],[21,24,"f"],[21,25,"f"],[21,26,"f"],[21,27,"f"],[22,9,"h"],[22,10,"h"],[22,11,"h"],[22,12,"h"],[22,13,"h"],[22,14,"h"],[22,15,"h"],[22,16,"h"],[22,17,"h"],[22,18,"h"],[22,19,"h"],[22,20,"f"],[22,21,"f"],[22,22,"f"],[22,23,"f"],[22,24,"f"],[22,25,"f"],[22,26,"f"],[23,10,"h"],[23,11,"h"],[23,12,"h"],[23,13,"h"],[23,14,"h"],[23,15,"h"],[23,16,"h"],[23,17,"h"],[23,18,"h"],[23,19,"h"],[23,20,"f"],[23,21,"f"],[23,22,"f"],[23,23,"f"],[23,24,"f"],[23,25,"f"],[24,11,"h"],[24,12,"h"],[24,13,"h"],[24,14,"h"],[24,15,"h"],[24,16,"h"],[24,17,"h"],[24,18,"h"],[24,19,"h"],[24,20,"f"],[24,23,"f"],[24,24,"f"],[25,12,"h"],[25,13,"h"],[25,14,"h"],[25,15,"h"],[25,16,"h"],[25,17,"h"],[25,18,"h"],[25,19,"h"],[25,23,"f"],[26,14,"h"],[26,15,"h"],[26,16,"h"],[26,17,"h"],[26,18,"h"],[26,19,"h"],[27,16,"h"],[27,17,"h"],[27,18,"h"],[27,19,"h"],[27,20,"h"]],"side":[[6,15,"h"],[6,16,"h"],[6,17,"h"],[6,18,"h"],[6,19,"h"],[6,20,"h"],[6,21,"h"],[6,22,"h"],[7,13,"h"],[7,14,"h"],[7,15,"h"],[7,16,"h"],[7,17,"h"],[7,18,"h"],[7,19,"h"],[7,20,"h"],[7,21,"h"],[7,22,"h"],[7,23,"h"],[7,24,"h"],[8,11,"h"],[8,12,"h"],[8,13,"h"],[8,14,"h"],[8,15,"h"],[8,16,"h"],[8,17,"h"],[8,18,"h"],[8,19,"h"],[8,20,"h"],[8,21,"h"],[8,22,"h"],[8,23,"h"],[8,24,"h"],[8,25,"h"],[9,10,"h"],[9,11,"h"],[9,12,"h"],[9,13,"h"],[9,14,"h"],[9,15,"h"],[9,16,"h"],[9,17,"h"],[9,18,"h"],[9,19,"h"],[9,20,"h"],[9,21,"h"],[9,22,"h"],[9,23,"h"],[9,24,"h"],[9,25,"h"],[10,10,"h"],[10,11,"h"],[10,12,"h"],[10,13,"h"],[10,14,"h"],[10,15,"h"],[10,16,"h"],[10,17,"h"],[10,18,"h"],[10,19,"h"],[10,20,"h"],[10,21,"h"],[10,22,"h"],[10,23,"h"],[10,24,"h"],[10,25,"h"],[10,26,"h"],[11,9,"h"],[11,10,"h"],[11,11,"h"],[11,12,"h"],[11,13,"h"],[11,14,"h"],[11,15,"h"],[11,16,"h"],[11,17,"h"],[11,18,"h"],[11,19,"h"],[11,20,"h"],[11,21,"h"],[11,22,"h"],[11,23,"h"],[11,24,"h"],[11,25,"h"],[11,26,"h"],[12,9,"h"],[12,10,"h"],[12,11,"h"],[12,12,"h"],[12,13,"h"],[12,14,"h"],[12,15,"h"],[12,16,"h"],[12,17,"h"],[12,18,"h"],[12,19,"h"],[12,20,"h"],[12,21,"h"],[12,22,"h"],[12,23,"h"],[12,24,"h"],[12,25,"h"],[12,26,"h"],[12,27,"h"],[13,8,"h"],[13,9,"h"],[13,10,"h"],[13,11,"h"],[13,12,"h"],[13,13,"h"],[13,14,"h"],[13,15,"h"],[13,16,"h"],[13,17,"h"],[13,18,"h"],[13,19,"h"],[13,20,"h"],[13,21,"h"],[13,22,"h"],[13,23,"h"],[13,24,"h"],[13,25,"h"],[13,26,"h"],[13,27,"h"],[14,8,"h"],[14,9,"h"],[14,10,"h"],[14,11,"h"],[14,12,"h"],[14,13,"h"],[14,14,"h"],[14,15,"h"],[14,16,"h"],[14,17,"h"],[14,18,"h"],[14,19,"h"],[14,20,"h"],[14,21,"h"],[14,22,"h"],[14,26,"h"],[14,27,"h"],[15,8,"h"],[15,9,"h"],[15,10,"h"],[15,11,"h"],[15,12,"h"],[15,13,"h"],[15,14,"h"],[15,15,"h"],[15,16,"h"],[15,17,"h"],[15,18,"h"],[15,19,"h"],[15,20,"h"],[15,21,"h"],[15,22,"h"],[16,8,"h"],[16,9,"h"],[16,10,"h"],[16,11,"h"],[16,12,"h"],[16,13,"h"],[16,14,"h"],[16,15,"h"],[16,16,"h"],[16,17,"h"],[16,18,"h"],[16,19,"h"],[16,20,"h"],[16,21,"h"],[16,22,"h"],[17,8,"h"],[17,9,"h"],[17,10,"h"],[17,11,"h"],[17,12,"h"],[17,13,"h"],[17,14,"h"],[17,15,"h"],[17,16,"h"],[17,17,"h"],[17,18,"h"],[17,19,"h"],[17,20,"h"],[17,21,"h"],[17,22,"h"],[17,26,"f"],[17,27,"f"],[18,8,"h"],[18,9,"h"],[18,10,"h"],[18,11,"h"],[18,12,"h"],[18,13,"h"],[18,14,"h"],[18,15,"h"],[18,16,"h"],[18,17,"h"],[18,18,"h"],[18,19,"h"],[18,20,"h"],[18,21,"f"],[18,22,"f"],[18,23,"f"],[18,24,"f"],[18,25,"f"],[18,26,"f"],[18,27,"f"],[19,8,"h"],[19,9,"h"],[19,10,"h"],[19,11,"h"],[19,12,"h"],[19,13,"h"],[19,14,"h"],[19,15,"h"],[19,16,"h"],[19,17,"h"],[19,18,"h"],[19,19,"h"],[19,20,"f"],[19,21,"f"],[19,23,"f"],[19,24,"f"],[19,25,"f"],[19,26,"f"],[19,27,"f"],[19,28,"f"],[20,8,"h"],[20,9,"h"],[20,10,"h"],[20,11,"h"],[20,12,"h"],[20,13,"h"],[20,14,"h"],[20,15,"h"],[20,16,"h"],[20,17,"h"],[20,18,"h"],[20,19,"f"],[20,20,"f"],[20,22,"f"],[20,23,"f"],[20,24,"f"],[20,25,"f"],[20,26,"f"],[20,27,"f"],[20,28,"f"],[21,9,"h"],[21,10,"h"],[21,11,"h"],[21,12,"h"],[21,13,"h"],[21,14,"h"],[21,15,"h"],[21,16,"h"],[21,17,"h"],[21,18,"h"],[21,19,"f"],[21,21,"f"],[21,22,"f"],[21,23,"f"],[21,24,"f"],[21,25,"f"],[21,26,"f"],[21,27,"f"],[21,28,"f"],[22,9,"h"],[22,10,"h"],[22,11,"h"],[22,12,"h"],[22,13,"h"],[22,14,"h"],[22,15,"h"],[22,16,"h"],[22,17,"h"],[22,18,"h"],[22,19,"f"],[22,20,"f"],[22,21,"f"],[22,22,"f"],[22,23,"f"],[22,24,"f"],[22,25,"f"],[22,26,"f"],[22,27,"f"],[23,10,"h"],[23,11,"h"],[23,12,"h"],[23,13,"h"],[23,14,"h"],[23,15,"h"],[23,16,"h"],[23,17,"h"],[23,18,"f"],[23,19,"f"],[23,20,"f"],[23,21,"f"],[23,22,"f"],[23,23,"f"],[23,24,"f"],[23,25,"f"],[23,26,"f"],[24,11,"h"],[24,12,"h"],[24,13,"h"],[24,14,"h"],[24,15,"h"],[24,16,"h"],[24,17,"h"],[24,18,"f"],[24,19,"f"],[24,20,"f"],[24,21,"f"],[24,22,"f"],[24,23,"f"],[24,24,"f"],[25,12,"h"],[25,13,"h"],[25,14,"h"],[25,15,"h"],[25,16,"h"],[25,17,"h"],[25,22,"f"],[25,23,"f"]],"quarter":[[5,16,"h"],[5,17,"h"],[5,18,"h"],[5,19,"h"],[5,20,"h"],[5,21,"h"],[6,14,"h"],[6,15,"h"],[6,16,"h"],[6,17,"h"],[6,18,"h"],[6,19,"h"],[6,20,"h"],[6,21,"h"],[6,22,"h"],[7,13,"h"],[7,14,"h"],[7,15,"h"],[7,16,"h"],[7,17,"h"],[7,18,"h"],[7,19,"h"],[7,20,"h"],[7,21,"h"],[7,22,"h"],[7,23,"h"],[8,11,"h"],[8,12,"h"],[8,13,"h"],[8,14,"h"],[8,15,"h"],[8,16,"h"],[8,17,"h"],[8,18,"h"],[8,19,"h"],[8,20,"h"],[8,21,"h"],[8,22,"h"],[8,23,"h"],[9,10,"h"],[9,11,"h"],[9,12,"h"],[9,13,"h"],[9,14,"h"],[9,15,"h"],[9,16,"h"],[9,17,"h"],[9,18,"h"],[9,19,"h"],[9,20,"h"],[9,21,"h"],[9,25,"f"],[10,10,"h"],[10,11,"h"],[10,12,"h"],[10,13,"h"],[10,14,"h"],[10,15,"h"],[10,16,"h"],[10,17,"h"],[10,18,"h"],[10,19,"h"],[10,20,"h"],[10,21,"h"],[10,26,"f"],[11,9,"h"],[11,10,"h"],[11,11,"h"],[11,12,"h"],[11,13,"h"],[11,14,"h"],[11,15,"h"],[11,16,"h"],[11,17,"h"],[11,18,"h"],[11,19,"h"],[11,20,"h"],[11,21,"h"],[11,26,"f"],[12,9,"h"],[12,10,"h"],[12,11,"h"],[12,12,"h"],[12,13,"h"],[12,14,"h"],[12,15,"h"],[12,16,"h"],[12,17,"h"],[12,18,"h"],[12,19,"h"],[12,20,"h"],[12,21,"h"],[12,22,"f"],[12,23,"f"],[12,24,"f"],[12,25,"f"],[12,26,"f"],[12,27,"f"],[13,8,"h"],[13,9,"h"],[13,10,"h"],[13,11,"h"],[13,12,"h"],[13,13,"h"],[13,14,"h"],[13,15,"h"],[13,16,"h"],[13,17,"h"],[13,18,"h"],[13,19,"h"],[13,20,"h"],[13,21,"f"],[13,22,"f"],[13,23,"f"],[13,24,"f"],[13,25,"f"],[13,26,"f"],[13,28,"f"],[14,8,"h"],[14,9,"h"],[14,10,"h"],[14,11,"h"],[14,12,"h"],[14,13,"h"],[14,14,"h"],[14,15,"h"],[14,16,"h"],[14,17,"h"],[14,18,"h"],[14,19,"h"],[14,20,"f"],[14,21,"f"],[14,22,"f"],[14,23,"f"],[14,24,"f"],[14,25,"f"],[14,26,"f"],[14,27,"f"],[14,28,"f"],[15,8,"h"],[15,9,"h"],[15,10,"h"],[15,11,"h"],[15,12,"h"],[15,13,"h"],[15,14,"h"],[15,15,"h"],[15,16,"h"],[15,17,"h"],[15,18,"h"],[15,19,"h"],[15,20,"f"],[15,21,"f"],[15,22,"f"],[15,23,"f"],[15,24,"f"],[15,25,"f"],[15,26,"f"],[15,27,"f"],[15,28,"f"],[16,8,"h"],[16,9,"h"],[16,10,"h"],[16,11,"h"],[16,12,"h"],[16,13,"h"],[16,14,"h"],[16,15,"h"],[16,16,"h"],[16,17,"h"],[16,18,"h"],[16,19,"h"],[16,20,"f"],[16,21,"f"],[16,22,"f"],[16,23,"f"],[16,24,"f"],[16,25,"f"],[16,26,"f"],[16,28,"f"],[17,8,"h"],[17,9,"h"],[17,10,"h"],[17,11,"h"],[17,12,"h"],[17,13,"h"],[17,14,"h"],[17,15,"h"],[17,16,"h"],[17,17,"h"],[17,18,"h"],[17,19,"h"],[17,20,"f"],[17,21,"f"],[17,22,"f"],[17,23,"f"],[17,24,"f"],[17,25,"f"],[17,26,"f"],[17,27,"f"],[17,28,"f"],[18,8,"h"],[18,9,"h"],[18,10,"h"],[18,11,"h"],[18,12,"h"],[18,13,"h"],[18,14,"h"],[18,15,"h"],[18,16,"h"],[18,17,"h"],[18,18,"h"],[18,19,"h"],[18,20,"f"],[18,21,"f"],[18,22,"f"],[18,23,"f"],[18,24,"f"],[18,25,"f"],[18,26,"f"],[18,27,"f"],[18,28,"f"],[19,8,"h"],[19,9,"h"],[19,10,"h"],[19,11,"h"],[19,12,"h"],[19,13,"h"],[19,14,"h"],[19,15,"h"],[19,16,"h"],[19,17,"h"],[19,18,"h"],[19,19,"h"],[19,20,"f"],[19,21,"f"],[19,22,"f"],[19,23,"f"],[19,24,"f"],[19,25,"f"],[19,26,"f"],[19,27,"f"],[19,28,"f"],[20,8,"h"],[20,9,"h"],[20,10,"h"],[20,11,"h"],[20,12,"h"],[20,13,"h"],[20,14,"h"],[20,15,"h"],[20,16,"h"],[20,17,"h"],[20,18,"h"],[20,19,"h"],[20,20,"f"],[20,21,"f"],[20,22,"f"],[20,23,"f"],[20,24,"f"],[20,25,"f"],[20,26,"f"],[20,27,"f"],[20,28,"f"],[21,9,"h"],[21,10,"h"],[21,11,"h"],[21,12,"h"],[21,13,"h"],[21,14,"h"],[21,15,"h"],[21,16,"h"],[21,17,"h"],[21,18,"h"],[21,19,"f"],[21,20,"f"],[21,21,"f"],[21,22,"f"],[21,23,"f"],[21,24,"f"],[21,25,"f"],[21,26,"f"],[21,27,"f"],[22,9,"h"],[22,10,"h"],[22,11,"h"],[22,12,"h"],[22,13,"h"],[22,14,"h"],[22,15,"h"],[22,16,"h"],[22,17,"h"],[22,18,"h"],[22,19,"f"],[22,20,"f"],[22,21,"f"],[22,22,"f"],[22,23,"f"],[22,24,"f"],[22,25,"f"],[22,26,"f"],[22,27,"f"],[23,10,"h"],[23,11,"h"],[23,12,"h"],[23,13,"h"],[23,14,"h"],[23,15,"h"],[23,16,"h"],[23,17,"h"],[23,18,"h"],[23,19,"f"],[23,20,"f"],[23,21,"f"],[23,22,"f"],[23,23,"f"],[23,24,"f"],[23,25,"f"],[23,26,"f"],[24,11,"h"],[24,12,"h"],[24,13,"h"],[24,14,"h"],[24,15,"h"],[24,16,"h"],[24,17,"h"],[24,18,"h"],[24,19,"f"],[24,20,"f"],[24,21,"f"],[24,22,"f"],[24,23,"f"],[24,24,"f"],[24,25,"f"],[25,12,"h"],[25,13,"h"],[25,14,"h"],[25,15,"h"],[25,16,"h"],[25,17,"h"],[25,18,"h"],[25,19,"f"],[25,20,"f"],[25,21,"f"],[25,22,"f"],[25,23,"f"],[26,13,"h"],[26,14,"h"],[26,15,"h"],[26,16,"h"],[26,17,"h"],[26,18,"h"]]}, PART_SEED: {"front":[[15,26,"m"],[15,27,"c"],[16,24,"n"],[16,26,"m"],[16,27,"c"],[17,24,"n"],[17,26,"m"],[17,27,"c"],[18,26,"m"],[18,27,"c"]],"side":[[21,27,"c"],[22,25,"m"],[22,26,"c"],[22,27,"c"],[23,25,"m"],[23,26,"c"],[24,22,"n"],[24,23,"n"],[25,22,"n"],[25,23,"n"]],"quarter":[[18,27,"c"],[19,26,"m"],[19,27,"c"],[20,24,"n"],[20,26,"m"],[20,27,"c"],[21,24,"n"],[21,26,"m"],[21,27,"c"],[22,27,"c"],[23,24,"n"]]}};
+  const E = {view: 'side', head: 'short', tool: 'L', mtool: 'h', ptool: 'm', mode: 'paint', layers: {}, masks: {}, parts: {}};
+  try { Object.assign(E, JSON.parse(localStorage.getItem('vox346ed') || '{}')); } catch (e) {}
+  const key = () => `${E.view}_${E.head}`;
+  const layer = () => (E.layers[key()] ??= Object.fromEntries((PRE.presets[`${E.head}_${E.view}_${PRESET_KO[E.view][0][0]}`] ?? []).map(([x, y, c]) => [`${x},${y}`, c])));
+  const saveE = () => { try { localStorage.setItem('vox346ed', JSON.stringify(E)); } catch (e) {} };
+  const cv = document.getElementById('edCv'), wrapEl = cv.parentElement;
+  const segSync = (id, v) => document.querySelectorAll(`#${id} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+  const pal = document.getElementById('edPal');
+  pal.innerHTML = PAL.map(([c, t]) => `<button data-v="${c}">${c === 'E' ? '' : c === 'X' ? '<i style="background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/6px 6px"></i>' : `<i style="background:${PRE.colors[c]}"></i>`}${t}</button>`).join('');
+  // 346(11) 머리카락 범위 층 — h: 머리카락이 덮어도 되는 칸(그 칸의 살 도장은 머리카락 위에 찍지 않음) · f: 얼굴(머리카락이 오면 피부로)
+  const MPAL = [['h', '머리카락이 덮어도 됨', 'rgba(40,110,230,0.55)'], ['f', '얼굴 — 머리카락 안 됨', 'rgba(230,50,60,0.55)'], ['E', '지우개', '']];
+  const palM = document.getElementById('edPalM');
+  palM.innerHTML = MPAL.map(([c, t, col]) => `<button data-v="${c}">${col ? `<i style="background:${col}"></i>` : ''}${t}</button>`).join('');
+  E.masks ??= {}; E.mode ??= 'paint'; E.mtool ??= 'h';
+  // 346(12) 머리카락 범위는 보내 주신 코드로 시작 · 부위 나누기는 지금의 짐작(가장 가까운 줄)으로 시작 — 고쳐 칠하면 그 칸이 이긴다
+  const SD8 = window.__STAMPDATA;
+  const seedOf = (o) => Object.fromEntries((o[E.view] ?? []).map(([x, y, c]) => [`${x},${y}`, c]));
+  const mlayer = () => (E.masks[key()] ??= seedOf(SD8.HM_SEED));
+  E.parts ??= {}; E.ptool ??= 'm';
+  const player = () => (E.parts[key()] ??= seedOf(SD8.PART_SEED));
+  const PPAL = [['n', '코', 'rgba(224,69,58,0.6)'], ['m', '입', 'rgba(232,111,176,0.6)'], ['c', '턱', 'rgba(124,82,214,0.6)'], ['E', '지우개(눈과 함께 움직임)', '']];
+  const palP = document.getElementById('edPalP');
+  palP.innerHTML = PPAL.map(([c, t, col]) => `<button data-v="${c}">${col ? `<i style="background:${col}"></i>` : ''}${t}</button>`).join('');
+  palP.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.ptool = b.dataset.v; saveE(); redraw(); });
+  const curLayer = () => (E.mode === 'mask' ? mlayer() : E.mode === 'part' ? player() : layer());
+  const setLayer = (o) => { if (E.mode === 'mask') E.masks[key()] = o; else if (E.mode === 'part') E.parts[key()] = o; else E.layers[key()] = o; };
+  palM.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.mtool = b.dataset.v; saveE(); redraw(); });
+  document.getElementById('edMode').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.mode = b.dataset.v; saveE(); redraw(); });
+  function drawPresets() { document.getElementById('edPreset').innerHTML = PRESET_KO[E.view].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join(''); }
+  let k = 14;
+  function compose() {
+    const o = document.createElement('canvas'); o.width = CW; o.height = RH;
+    const g = o.getContext('2d'), base = img(`faces7/base_${E.head}_${E.view}.png`);
+    if (base.complete && base.naturalWidth) g.drawImage(base, 0, 0); else base.addEventListener('load', redraw, {once: true});
+    const id = g.getImageData(0, 0, CW, RH);
+    for (const [xy, c] of Object.entries(layer())) {
+      const [x, y] = xy.split(',').map(Number); if (x < 0 || y < 0 || x >= CW || y >= RH) continue;
+      const i = (y * CW + x) * 4; if (c === 'X') { id.data[i + 3] = 0; continue; } const h = PRE.colors[c]; id.data[i] = parseInt(h.slice(1, 3), 16); id.data[i + 1] = parseInt(h.slice(3, 5), 16); id.data[i + 2] = parseInt(h.slice(5, 7), 16); id.data[i + 3] = 255;
+    }
+    g.putImageData(id, 0, 0);
+    return o;
+  }
+  function redraw() {
+    k = Math.max(6, Math.min(18, Math.floor((wrapEl.clientWidth || 480) / CW)));
+    const o = compose();
+    cv.width = CW * k; cv.height = RH * k;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.fillStyle = '#9cbf78'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(o, 0, 0, cv.width, cv.height);
+    if (E.mode === 'mask') for (const [xy, c] of Object.entries(mlayer())) { const [x, y] = xy.split(',').map(Number); g.fillStyle = c === 'h' ? 'rgba(40,110,230,0.45)' : 'rgba(230,50,60,0.45)'; g.fillRect(x * k, y * k, k, k); }
+    if (E.mode === 'part') {
+      const P = player();
+      for (const [xy, c] of Object.entries(P)) { const [x, y] = xy.split(',').map(Number); g.fillStyle = (PPAL.find((p) => p[0] === c) ?? [])[2] ?? 'transparent'; g.fillRect(x * k, y * k, k, k); }
+      // 찍은 살 칸 = 막대가 옮기는 칸. 칠한 부위 안이면 그 부위 색 점, 밖이면 흰 점(눈과 함께 움직임)
+      const DOT = {n: '#e0453a', m: '#e86fb0', c: '#7c52d6'}, r = Math.max(2, k * 0.22);
+      for (const [xy, ch] of Object.entries(layer())) {
+        if (!'SsdOX'.includes(ch)) continue;
+        const [x, y] = xy.split(',').map(Number), p = P[xy];
+        g.beginPath(); g.arc((x + 0.5) * k, (y + 0.5) * k, r, 0, Math.PI * 2);
+        g.fillStyle = p ? DOT[p] : '#ffffff'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1b1d24'; g.stroke();
+      }
+    }
+    g.fillStyle = 'rgba(0,0,0,0.14)';
+    for (let x = 1; x < CW; x++) g.fillRect(x * k, 0, 1, cv.height);
+    for (let y = 1; y < RH; y++) g.fillRect(0, y * k, cv.width, 1);
+    const pv = (id, z, mirror) => { const c = document.getElementById(id); c.width = CW * z; c.height = RH * z; const gg = c.getContext('2d'); gg.imageSmoothingEnabled = false; gg.fillStyle = '#9cbf78'; gg.fillRect(0, 0, c.width, c.height); if (mirror) { gg.translate(c.width, 0); gg.scale(-1, 1); } gg.drawImage(o, 0, 0, c.width, c.height); };
+    pv('edP1', 1); pv('edP2', 2); pv('edP3', 3); pv('edPm', 2, true);
+    const px = Object.entries(layer()).sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric: true})).map(([xy, c]) => `${xy},${c}`).join(';');
+    const mpx = Object.entries(mlayer()).sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric: true})).map(([xy, c]) => `${xy},${c}`).join(';');
+    const ppx = Object.entries(player()).sort((a, b) => a[0].localeCompare(b[0], 'en', {numeric: true})).map(([xy, c]) => `${xy},${c}`).join(';');
+    document.getElementById('edCode').value = `눈7|${E.view}|${E.head}|${px}` + (mpx ? `\n머리7|${E.view}|${E.head}|${mpx}` : '') + (ppx ? `\n부위7|${E.view}|${E.head}|${ppx}` : '');
+    segSync('edView', E.view); segSync('edHead', E.head); segSync('edPal', E.tool); segSync('edPalM', E.mtool); segSync('edPalP', E.ptool); segSync('edMode', E.mode);
+    pal.hidden = E.mode !== 'paint'; palM.hidden = E.mode !== 'mask'; palP.hidden = E.mode !== 'part'; document.getElementById('edPartNote').hidden = E.mode !== 'part';
+  }
+  let painting = false;
+  const cellAt = (ev) => { const r = cv.getBoundingClientRect(); return [Math.floor((ev.clientX - r.left) / (r.width / CW)), Math.floor((ev.clientY - r.top) / (r.height / RH))]; };
+  const paintAt = (ev) => { const [x, y] = cellAt(ev); if (x < 0 || y < 0 || x >= CW || y >= RH) return; const kk = `${x},${y}`;
+    const L = curLayer(), t = E.mode === 'mask' ? E.mtool : E.mode === 'part' ? E.ptool : E.tool; if (t === 'E') delete L[kk]; else L[kk] = t;
+    redraw(); };
+  cv.addEventListener('pointerdown', (ev) => { painting = true; cv.setPointerCapture(ev.pointerId); paintAt(ev); });
+  cv.addEventListener('pointermove', (ev) => { if (painting) paintAt(ev); });
+  const stop = () => { if (painting) { painting = false; saveE(); } };
+  cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+  document.getElementById('edView').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.view = b.dataset.v; drawPresets(); saveE(); redraw(); });
+  document.getElementById('edHead').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.head = b.dataset.v; saveE(); redraw(); });
+  pal.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.tool = b.dataset.v; saveE(); redraw(); });
+  document.getElementById('edPreset').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; E.layers[key()] = Object.fromEntries((PRE.presets[`${E.head}_${E.view}_${b.dataset.v}`] ?? []).map(([x, y, c]) => [`${x},${y}`, c])); saveE(); redraw(); document.getElementById('edNote').textContent = `「${b.textContent}」을 불러왔습니다.`; });
+  document.getElementById('edMove').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.v === 'clear') { setLayer({}); saveE(); redraw(); return; }
+    const [dx, dy] = {l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1]}[b.dataset.v];
+    const mv = (o) => Object.fromEntries(Object.entries(o).map(([xy, c]) => { const [x, y] = xy.split(',').map(Number); return [`${x + dx},${y + dy}`, c]; }));
+    setLayer(mv(curLayer()));
+    saveE(); redraw();
+  });
+  document.getElementById('edCopy').addEventListener('click', async () => {
+    const t = document.getElementById('edCode'); t.select();
+    let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (er) { try { ok = document.execCommand('copy'); } catch (er2) {} }
+    document.getElementById('edNote').textContent = ok ? '코드를 복사했습니다. 채팅에 붙여 주세요.' : '자동 복사가 막혀 있습니다. 위 칸이 선택되어 있으니 Ctrl+C(휴대폰은 길게 눌러 복사)로 복사해 주세요.';
+  });
+  drawPresets(); redraw();
+  new ResizeObserver(() => redraw()).observe(wrapEl);
+}
+
+// ── 6차 시안(눈 도안 · 턱 아래) — 격자선을 얹는다 ──
+const H3 = ['맨머리', '짧은 머리', '여 단발'];
+const PG6 = [
+  {t: '옆모습 눈 — 지금 · A · B · C · D (오른쪽을 본다)', src: 'faces6/side6.png', cw: 34, ch: 30, k: 8, rows: ['지금(5차)', 'A 참고 그림대로 — 눈동자 앞 2칸 · 흰자 뒤 · 아래 선 없음', 'B 눈동자 앞 1칸 · 흰자 넓게', 'C 반대 — 눈동자 뒤(귀 쪽) · 흰자 앞', 'D 속눈썹 굵게 · 뒤로 꼬리'], cols: H3},
+  {t: '옆모습 눈 A — 얼굴 윤곽에서 안으로 들인 칸 수', src: 'faces6/inset6.png', cw: 34, ch: 30, k: 8, rows: ['1칸', '2칸', '3칸'], cols: H3},
+  {t: '대각선 눈 — 두 눈은 같은 줄 · 가까운 눈 3 × 4(흰자 귀 쪽) · 먼 눈만 다르게', src: 'faces6/quarter6.png', cw: 34, ch: 30, k: 8, rows: ['지금(5차)', 'QA 먼 눈 2칸(눈동자만)', 'QB 먼 눈 1칸(가는 눈동자)', 'QC 먼 눈도 3칸(흰자 귀 쪽)'], cols: H3},
+  {t: '대각선 눈 — 정면과 옆모습의 중간 도안(M1 ~ M4)', src: 'faces7/mid7.png', cw: 34, ch: 30, k: 8, rows: ['QA 먼 눈 2칸(비교)', 'M1 먼 눈 윗눈꺼풀이 귀 쪽으로 한 칸 더', 'M2 M1 + 가까운 눈 귀 쪽 눈꼬리가 한 칸 아래', 'M3 M2 + 먼 눈 눈꺼풀이 귀 쪽 아래로 꺾임', 'M4 두 눈 흰자를 모두 화면 오른쪽에(시선이 오른쪽)'], cols: H3},
+  {t: '대각선 눈 QA — 두 눈 사이(콧대) 칸 수', src: 'faces6/qgap6.png', cw: 34, ch: 30, k: 8, rows: ['1칸', '2칸', '3칸'], cols: H3},
+  {t: '턱 아래 — 빨간 상자 자리', src: 'faces6/chin6.png', cw: 34, ch: 36, k: 6, rows: ['5차(턱 끝이 처짐)', 'N1 턱 끝을 머리 선 안으로', 'N2 N1 + 턱밑을 목과 한 선으로'], cols: ['옆', '비스듬히', '정면']},
+];
+{
+  const el = document.getElementById('pgrids6');
+  el.innerHTML = PG6.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px;max-width:200px;white-space:normal">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px;max-width:200px;white-space:normal">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+  el.querySelectorAll('canvas').forEach((cv) => {
+    const p = PG6[+cv.dataset.i], im = img(p.src);
+    const draw = () => {
+      cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height);
+      g.fillStyle = 'rgba(0,0,0,0.13)';
+      for (let x = p.k; x < cv.width; x += p.k) g.fillRect(x, 0, 1, cv.height);
+      for (let y = p.k; y < cv.height; y += p.k) g.fillRect(0, y, cv.width, 1);
+      g.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let x = p.cw * p.k; x < cv.width; x += p.cw * p.k) g.fillRect(x - 1, 0, 2, cv.height);
+      for (let y = p.ch * p.k; y < cv.height; y += p.ch * p.k) g.fillRect(0, y - 1, cv.width, 2);
+    };
+    if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+  });
+}
+
+// ── 5차 시안 ──
+const PG5 = [
+  {t: '머리 영역 — 이마 · 뒤통수 · 눈 · 코 · 입 · 턱 · 목 · 귀(검은 세로줄 = 옆 중심선)', src: 'faces5/regions5.png', cw: 34, ch: 30, k: 5, rows: ['남 맨머리', '여 맨머리', '짧은 머리'], cols: ['정면', '비스듬히', '옆', '뒤']},
+  {t: '머리카락 경계 — 끝으로 갈수록 얇게 / 두께 그대로 · 경계 그늘', src: 'faces5/hairfit5.png', cw: 34, ch: 30, k: 5, rows: ['짧은 · 얇게', '짧은 · 경계 그늘', '단발 · 얇게', '단발 · 경계 그늘', '긴 · 얇게', '긴 · 경계 그늘'], cols: ['정면', '비스듬히', '옆', '뒤 비스듬히']},
+  {t: '귀 — 보이게 / 머리카락이 가리게', src: 'faces5/ears5.png', cw: 34, ch: 30, k: 5, rows: ['짧은 · 보이게', '짧은 · 가리게', '단발 · 보이게(귀 뒤로 넘김)', '단발 · 가리게', '긴 · 보이게(귀 뒤로 넘김)', '긴 · 가리게'], cols: ['정면', '비스듬히', '옆']},
+  {t: '옆모습 코 · 입 — 윤곽으로 / 윤곽 + 색 점', src: 'faces5/side5.png', cw: 34, ch: 36, k: 5, rows: ['맨머리 · 윤곽', '맨머리 · 색 점', '짧은 · 윤곽', '짧은 · 색 점', '단발 · 윤곽', '단발 · 색 점'], cols: ['옆', '비스듬히']},
+  {t: '이마 · 얼굴 앞 두께 / 뒤통수 두께(칸)', src: 'faces5/depth5.png', cw: 34, ch: 32, k: 5, rows: ['앞 7.2 · 뒤 7.4', '앞 7.2 · 뒤 8.8(기본)', '앞 7.2 · 뒤 10.2', '앞 6.2 · 뒤 8.8', '앞 8.4 · 뒤 8.8'], cols: ['옆', '비스듬히']},
+  {t: '목 길이(칸)', src: 'faces5/neck5.png', cw: 34, ch: 38, k: 5, rows: ['0', '1(기본)', '2', '3'], cols: ['옆', '정면']},
+  {t: '바닐라 몸 — 살색 마네킹 · 흰 속옷 · 회색 조형 인형', src: 'faces5/vanilla5.png', cw: 34, ch: 60, k: 4, rows: ['살색 · 남', '살색 · 여', '흰 속옷 · 남', '흰 속옷 · 여', '회색 · 남', '회색 · 여'], cols: ['정면', '비스듬히', '옆', '뒤']},
+];
+{
+  const el = document.getElementById('pgrids5');
+  el.innerHTML = PG5.map((p, i) => `<div class="pg"><h3>${p.t}</h3><div class="sc"><table><thead><tr><th></th>${p.cols.map((c) => `<th style="width:${p.cw * p.k}px">${c}</th>`).join('')}</tr></thead><tbody><tr><th class="r" style="height:${p.ch * p.k}px">${p.rows[0]}</th><td colspan="${p.cols.length}" rowspan="${p.rows.length}"><canvas data-i="${i}"></canvas></td></tr>${p.rows.slice(1).map((r) => `<tr><th class="r" style="height:${p.ch * p.k}px">${r}</th></tr>`).join('')}</tbody></table></div></div>`).join('');
+  el.querySelectorAll('canvas').forEach((cv) => {
+    const p = PG5[+cv.dataset.i], im = img(p.src);
+    const draw = () => { cv.width = im.naturalWidth * p.k; cv.height = im.naturalHeight * p.k; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, cv.width, cv.height); };
+    if (im.complete && im.naturalWidth) draw(); else im.addEventListener('load', draw);
+  });
+}
+
+// ── 시뮬레이터(4차 기준) — 같은 그리기 코드를 페이지 안에서 돌린다 ──
+{
+  const V = window.VOX;
+  const IRIS = [['짙은 갈색', 0x3a2a22], ['갈색', 0x5a3b26], ['파랑', 0x2f5a6e], ['초록', 0x3f6b3a], ['보라', 0x6a3f6e], ['적갈', 0x8a4a3a]];
+  const HAIRC = [['검정', 0x2e2833], ['흑갈', 0x4a3426], ['갈색', 0x7a5232], ['밝은 갈색', 0xb98a4e], ['금발', 0xe0c78a], ['회색', 0x8d8f9a]];
+  const SPEC = [
+    ['view', '보기 · 새', [['art', '그림'], ['regions', '영역 색']]],
+    ['outfit', '몸 · 새', [['clothes', '옷 입음'], ['skin', '살색 마네킹'], ['under', '흰 속옷'], ['gray', '회색 조형 인형']]],
+    ['sex', '사람', [['m', '남'], ['f', '여']]],
+    ['anim', '동작', [['idle', '대기'], ['walk6', '걷기'], ['run6', '달리기']]],
+    ['hairStyle', '머리 모양', [['none', '머리카락 없음'], ['short', '짧은'], ['bob', '단발'], ['long', '긴'], ['buzz', '짧게 깎은']]],
+    ['hairFit', '머리카락 경계 · 새', [['taper', '끝으로 갈수록 얇게'], ['edge', '두께 그대로 · 경계 그늘']]],
+    ['earShow', '귀 · 새', [['show', '귀 보이게'], ['cover', '머리카락이 귀를 가리게']]],
+    ['hairC', '머리색', HAIRC.map((h, i) => [String(i), h[0]])],
+    ['headForm', '머리 형태 · 새', [['sd', 'SD 초안(영역대로)'], ['cranium', '뒤통수 + 얼굴(8판)'], ['ellipse', '타원 한 덩어리']]],
+    ['sideNM', '옆모습 코 · 입 · 새', [['outline', '윤곽으로'], ['accent', '윤곽 + 색 점']]],
+    ['eyeMode', '눈 · 새', [['drawn', '직접 찍은 눈(8차)'], ['auto', '자동 눈(5차 — 크기 · 모양 · 눈썹 단추)']]],
+    ['sideEye', '옆모습 눈(캐릭터 만들기 후보) · 새', [['drawn', '찍은 눈'], ['auto5', '5차 자동 눈']]],
+    ['blush', '볼 홍조(모든 방향) · 새', [['on', '있음'], ['off', '없음']]],
+    ['eyeSize', '눈 크기', [['3x3', '3×3'], ['3x4', '3×4'], ['4x2', '4×2'], ['4x3', '4×3']]],
+    ['eyeShape', '눈 모양', [['basic', '기본'], ['lash', '속눈썹 깃'], ['half', '반쯤 감은'], ['sparkle', '빛 두 점']]],
+    ['iris', '눈동자 색', IRIS.map((h, i) => [String(i), h[0]])],
+    ['browPos', '눈썹 자리', [['attach', '눈꺼풀 바로 위'], ['gap', '한 칸 띄움'], ['over', '앞머리 위에도'], ['none', '없음']]],
+    ['browShape', '눈썹 모양', [['3x1', '3칸 한 줄'], ['3x2', '3칸 두 줄'], ['2x1', '2칸 한 줄']]],
+    ['browC', '눈썹 색', [['hair', '머리색 짙게'], ['black', '검정'], ['light', '밝은 갈색']]],
+    ['expr', '표정', [['neutral', '평소'], ['joy', '기쁨'], ['surprise', '놀람'], ['trouble', '곤란'], ['angry', '화남']]],
+    ['mouth', '입(평소일 때)', [['lip', '입술색 2칸'], ['line', '일자 2칸'], ['smile', '웃는 입'], ['dot', '점'], ['none', '없음']]],
+    ['headFwd', '머리 자리', [['0', '지금'], ['1', '앞으로 1칸'], ['2', '앞으로 2칸']]],
+    ['maleBody', '남자 체형 · 새', [['base', '지금'], ['wide', '어깨 넓게 · 허리 일자']]],
+    ['torsoForm', '몸통 옆선', [['base', '지금'], ['sd', '가슴 · 배 둥글게'], ['chest', '가슴만'], ['mf', '남녀 다르게']]],
+    ['bg', '바닥', [['grass', '잔디'], ['pave', '보도']]],
+  ];
+  // 조절 막대(캐릭터 만들기 후보) — [키, 이름, 최소, 최대, 간격, 기본, 표시]
+  const rel = (v, d) => { const k = Math.round((v - d) * 10) / 10; return k === 0 ? '기본' : k > 0 ? `위로 ${k.toFixed(1)}칸` : `아래로 ${(-k).toFixed(1)}칸`; };
+  // 346(8) 사용자가 편집기로 찍은 눈 — 방향별 도장(두 눈 투영 가운데 기준 상대 칸)
+  const STAMP8 = {"front":[[-10,-2,"O"],[-10,-1,"O"],[-8,-5,"s"],[-8,-4,"d"],[-8,-3,"d"],[-8,-2,"s"],[-8,-1,"s"],[-7,-6,"s"],[-7,-5,"s"],[-7,-4,"s"],[-7,-3,"s"],[-7,-2,"s"],[-7,-1,"s"],[-7,0,"s"],[-7,1,"s"],[-6,-4,"s"],[-6,-3,"s"],[-6,-2,"s"],[-6,-1,"L"],[-6,1,"s"],[-5,-5,"s"],[-5,-4,"s"],[-5,-3,"s"],[-5,-2,"L"],[-5,-1,"W"],[-5,0,"W"],[-5,1,"W"],[-4,-4,"s"],[-4,-3,"s"],[-4,-2,"L"],[-4,-1,"P"],[-4,0,"P"],[-4,1,"p"],[-4,4,"d"],[-3,-5,"s"],[-3,-4,"s"],[-3,-3,"s"],[-3,-2,"L"],[-3,-1,"P"],[-3,0,"P"],[-3,1,"p"],[-3,4,"d"],[-2,-5,"s"],[-2,-4,"s"],[-2,-3,"s"],[-2,-2,"s"],[-2,-1,"s"],[-2,0,"s"],[-2,5,"d"],[-1,-4,"s"],[-1,-3,"s"],[-1,-2,"s"],[-1,-1,"s"],[-1,0,"s"],[-1,2,"d"],[-1,5,"d"],[0,-5,"s"],[0,-4,"s"],[0,-3,"s"],[0,-2,"s"],[0,-1,"s"],[0,0,"s"],[0,1,"s"],[0,2,"d"],[0,5,"d"],[1,-5,"s"],[1,-4,"s"],[1,-2,"s"],[1,-1,"s"],[1,5,"d"],[2,-5,"s"],[2,-2,"L"],[2,-1,"P"],[2,0,"P"],[2,1,"p"],[2,4,"d"],[3,-2,"L"],[3,-1,"P"],[3,0,"P"],[3,1,"p"],[3,3,"s"],[3,4,"d"],[4,-2,"L"],[4,-1,"W"],[4,0,"W"],[4,1,"W"],[4,2,"s"],[4,3,"s"],[5,-1,"L"],[5,1,"s"],[5,2,"s"],[6,0,"s"],[6,1,"s"],[7,-5,"s"],[7,-4,"d"],[7,-3,"d"],[7,-2,"s"],[7,-1,"s"],[7,0,"d"],[9,-2,"O"],[9,-1,"O"]],"side":[[-10,6,"d"],[-9,7,"d"],[-9,8,"d"],[-8,7,"d"],[-8,8,"d"],[-7,5,"d"],[-7,7,"d"],[-7,8,"d"],[-6,5,"d"],[-6,6,"d"],[-6,7,"d"],[-6,8,"d"],[-5,5,"d"],[-5,6,"d"],[-5,7,"d"],[-5,8,"d"],[-4,1,"L"],[-4,3,"K"],[-4,5,"s"],[-4,6,"d"],[-4,7,"O"],[-4,8,"d"],[-3,0,"L"],[-3,1,"W"],[-3,2,"L"],[-3,3,"K"],[-3,5,"s"],[-3,6,"d"],[-3,8,"O"],[-2,-1,"L"],[-2,0,"W"],[-2,1,"W"],[-2,2,"W"],[-2,4,"s"],[-2,5,"s"],[-2,6,"d"],[-1,-1,"L"],[-1,0,"P"],[-1,1,"P"],[-1,2,"p"],[-1,3,"s"],[-1,4,"s"],[-1,6,"O"],[-1,7,"X"],[0,1,"s"],[0,2,"s"],[0,3,"s"],[0,6,"X"],[1,1,"s"]],"quarterL":[[-3,-2,"L"],[-3,-1,"L"],[-2,-3,"L"],[-2,-2,"W"],[-2,-1,"W"],[-2,0,"W"],[-1,-3,"L"],[-1,-2,"P"],[-1,-1,"P"],[-1,0,"p"],[3,-2,"L"],[3,-1,"P"],[3,0,"P"],[3,1,"p"],[4,-2,"L"],[4,-1,"P"],[4,0,"P"],[4,1,"p"],[5,-2,"L"],[5,-1,"W"],[5,0,"W"],[5,1,"W"],[6,-1,"L"],[6,0,"W"],[6,1,"L"],[7,0,"L"],[7,2,"K"],[8,2,"K"]],"quarter":[[-12,0,"s"],[-12,1,"s"],[-12,2,"s"],[-11,0,"s"],[-11,1,"s"],[-11,2,"d"],[-10,0,"s"],[-10,1,"s"],[-10,2,"s"],[-10,3,"s"],[-9,-2,"s"],[-9,-1,"s"],[-9,0,"s"],[-9,1,"s"],[-9,2,"s"],[-9,6,"X"],[-8,-4,"s"],[-8,-3,"s"],[-8,-2,"s"],[-8,-1,"s"],[-8,0,"s"],[-8,1,"s"],[-8,2,"s"],[-8,3,"K"],[-8,6,"O"],[-7,-4,"s"],[-7,-3,"s"],[-7,-2,"s"],[-7,-1,"s"],[-7,0,"s"],[-7,1,"L"],[-7,2,"s"],[-7,3,"K"],[-7,6,"O"],[-6,-4,"s"],[-6,-3,"s"],[-6,-2,"s"],[-6,-1,"s"],[-6,0,"L"],[-6,1,"W"],[-6,2,"L"],[-6,6,"O"],[-5,-3,"s"],[-5,-2,"s"],[-5,-1,"L"],[-5,0,"W"],[-5,1,"W"],[-5,2,"W"],[-5,5,"d"],[-4,-3,"s"],[-4,-2,"s"],[-4,-1,"L"],[-4,0,"P"],[-4,1,"P"],[-4,2,"p"],[-4,4,"s"],[-4,5,"s"],[-3,-1,"L"],[-3,0,"P"],[-3,1,"P"],[-3,2,"p"],[-1,1,"s"],[-1,3,"s"],[-1,4,"s"],[0,2,"s"],[0,4,"s"],[1,-2,"L"],[1,-1,"P"],[1,0,"P"],[1,1,"p"],[1,2,"s"],[1,4,"d"],[1,5,"O"],[2,-5,"d"],[2,-2,"L"],[2,-1,"W"],[2,0,"W"],[2,1,"W"],[2,2,"s"],[2,3,"d"],[2,5,"X"],[3,-5,"d"],[3,-4,"d"],[3,-3,"s"],[3,-1,"L"],[3,0,"L"],[3,3,"O"]]};
+  const HAIRMASK8 = {"front":[[-11,-7,"h"],[-11,-6,"h"],[-11,-5,"h"],[-11,-4,"h"],[-11,-3,"h"],[-10,-9,"h"],[-10,-8,"h"],[-10,-7,"h"],[-10,-6,"h"],[-10,-5,"h"],[-10,-4,"h"],[-9,-11,"h"],[-9,-10,"h"],[-9,-9,"h"],[-9,-8,"h"],[-9,-7,"h"],[-9,-6,"h"],[-9,-5,"h"],[-9,-4,"h"],[-9,0,"f"],[-8,-12,"h"],[-8,-11,"h"],[-8,-10,"h"],[-8,-9,"h"],[-8,-8,"h"],[-8,-7,"h"],[-8,-6,"h"],[-8,-5,"h"],[-8,-4,"h"],[-8,-3,"f"],[-8,0,"f"],[-8,1,"f"],[-7,-13,"h"],[-7,-12,"h"],[-7,-11,"h"],[-7,-10,"h"],[-7,-9,"h"],[-7,-8,"h"],[-7,-7,"h"],[-7,-6,"h"],[-7,-5,"h"],[-7,-4,"h"],[-7,-3,"f"],[-7,-2,"f"],[-7,-1,"f"],[-7,0,"f"],[-7,1,"f"],[-7,2,"f"],[-6,-14,"h"],[-6,-13,"h"],[-6,-12,"h"],[-6,-11,"h"],[-6,-10,"h"],[-6,-9,"h"],[-6,-8,"h"],[-6,-7,"h"],[-6,-6,"h"],[-6,-5,"h"],[-6,-4,"h"],[-6,-3,"f"],[-6,-2,"f"],[-6,-1,"f"],[-6,0,"f"],[-6,1,"f"],[-6,2,"f"],[-6,3,"f"],[-5,-14,"h"],[-5,-13,"h"],[-5,-12,"h"],[-5,-11,"h"],[-5,-10,"h"],[-5,-9,"h"],[-5,-8,"h"],[-5,-7,"h"],[-5,-6,"h"],[-5,-5,"h"],[-5,-4,"h"],[-5,-3,"f"],[-5,-2,"f"],[-5,-1,"f"],[-5,0,"f"],[-5,1,"f"],[-5,2,"f"],[-5,3,"f"],[-5,4,"f"],[-4,-15,"h"],[-4,-14,"h"],[-4,-13,"h"],[-4,-12,"h"],[-4,-11,"h"],[-4,-10,"h"],[-4,-9,"h"],[-4,-8,"h"],[-4,-7,"h"],[-4,-6,"h"],[-4,-5,"h"],[-4,-4,"h"],[-4,-3,"f"],[-4,-2,"f"],[-4,-1,"f"],[-4,0,"f"],[-4,1,"f"],[-4,2,"f"],[-4,3,"f"],[-4,4,"f"],[-3,-15,"h"],[-3,-14,"h"],[-3,-13,"h"],[-3,-12,"h"],[-3,-11,"h"],[-3,-10,"h"],[-3,-9,"h"],[-3,-8,"h"],[-3,-7,"h"],[-3,-6,"h"],[-3,-5,"h"],[-3,-4,"h"],[-3,-3,"f"],[-3,-2,"f"],[-3,-1,"f"],[-3,0,"f"],[-3,1,"f"],[-3,2,"f"],[-3,3,"f"],[-3,4,"f"],[-2,-15,"h"],[-2,-14,"h"],[-2,-13,"h"],[-2,-12,"h"],[-2,-11,"h"],[-2,-10,"h"],[-2,-9,"h"],[-2,-8,"h"],[-2,-7,"h"],[-2,-6,"h"],[-2,-5,"h"],[-2,-4,"h"],[-2,-3,"f"],[-2,-2,"f"],[-2,-1,"f"],[-2,0,"f"],[-2,1,"f"],[-2,2,"f"],[-2,3,"f"],[-2,4,"f"],[-2,5,"f"],[-1,-15,"h"],[-1,-14,"h"],[-1,-13,"h"],[-1,-12,"h"],[-1,-11,"h"],[-1,-10,"h"],[-1,-9,"h"],[-1,-8,"h"],[-1,-7,"h"],[-1,-6,"h"],[-1,-5,"h"],[-1,-4,"h"],[-1,-3,"f"],[-1,-2,"f"],[-1,-1,"f"],[-1,0,"f"],[-1,1,"f"],[-1,2,"f"],[-1,3,"f"],[-1,4,"f"],[-1,5,"f"],[0,-15,"h"],[0,-14,"h"],[0,-13,"h"],[0,-12,"h"],[0,-11,"h"],[0,-10,"h"],[0,-9,"h"],[0,-8,"h"],[0,-7,"h"],[0,-6,"h"],[0,-5,"h"],[0,-4,"h"],[0,-3,"f"],[0,-2,"f"],[0,-1,"f"],[0,0,"f"],[0,1,"f"],[0,2,"f"],[0,3,"f"],[0,4,"f"],[0,5,"f"],[1,-15,"h"],[1,-14,"h"],[1,-13,"h"],[1,-12,"h"],[1,-11,"h"],[1,-10,"h"],[1,-9,"h"],[1,-8,"h"],[1,-7,"h"],[1,-6,"h"],[1,-5,"h"],[1,-4,"h"],[1,-3,"f"],[1,-2,"f"],[1,-1,"f"],[1,0,"f"],[1,1,"f"],[1,2,"f"],[1,3,"f"],[1,4,"f"],[1,5,"f"],[2,-15,"h"],[2,-14,"h"],[2,-13,"h"],[2,-12,"h"],[2,-11,"h"],[2,-10,"h"],[2,-9,"h"],[2,-8,"h"],[2,-7,"h"],[2,-6,"h"],[2,-5,"h"],[2,-4,"h"],[2,-3,"f"],[2,-2,"f"],[2,-1,"f"],[2,0,"f"],[2,1,"f"],[2,2,"f"],[2,3,"f"],[2,4,"f"],[3,-15,"h"],[3,-14,"h"],[3,-13,"h"],[3,-12,"h"],[3,-11,"h"],[3,-10,"h"],[3,-9,"h"],[3,-8,"h"],[3,-7,"h"],[3,-6,"h"],[3,-5,"h"],[3,-4,"h"],[3,-3,"f"],[3,-2,"f"],[3,-1,"f"],[3,0,"f"],[3,1,"f"],[3,2,"f"],[3,3,"f"],[3,4,"f"],[4,-14,"h"],[4,-13,"h"],[4,-12,"h"],[4,-11,"h"],[4,-10,"h"],[4,-9,"h"],[4,-8,"h"],[4,-7,"h"],[4,-6,"h"],[4,-5,"h"],[4,-4,"h"],[4,-3,"f"],[4,-2,"f"],[4,-1,"f"],[4,0,"f"],[4,1,"f"],[4,2,"f"],[4,3,"f"],[4,4,"f"],[5,-14,"h"],[5,-13,"h"],[5,-12,"h"],[5,-11,"h"],[5,-10,"h"],[5,-9,"h"],[5,-8,"h"],[5,-7,"h"],[5,-6,"h"],[5,-5,"h"],[5,-4,"h"],[5,-3,"f"],[5,-2,"f"],[5,-1,"f"],[5,0,"f"],[5,1,"f"],[5,2,"f"],[5,3,"f"],[6,-13,"h"],[6,-12,"h"],[6,-11,"h"],[6,-10,"h"],[6,-9,"h"],[6,-8,"h"],[6,-7,"h"],[6,-6,"h"],[6,-5,"h"],[6,-4,"h"],[6,-3,"f"],[6,-2,"f"],[6,-1,"f"],[6,0,"f"],[6,1,"f"],[6,2,"f"],[7,-12,"h"],[7,-11,"h"],[7,-10,"h"],[7,-9,"h"],[7,-8,"h"],[7,-7,"h"],[7,-6,"h"],[7,-5,"h"],[7,-4,"h"],[7,-3,"f"],[7,0,"f"],[7,1,"f"],[8,-11,"h"],[8,-10,"h"],[8,-9,"h"],[8,-8,"h"],[8,-7,"h"],[8,-6,"h"],[8,-5,"h"],[8,-4,"h"],[8,0,"f"],[9,-9,"h"],[9,-8,"h"],[9,-7,"h"],[9,-6,"h"],[9,-5,"h"],[9,-4,"h"],[10,-7,"h"],[10,-6,"h"],[10,-5,"h"],[10,-4,"h"],[10,-3,"h"]],"side":[[-17,-6,"h"],[-17,-5,"h"],[-17,-4,"h"],[-17,-3,"h"],[-17,-2,"h"],[-17,-1,"h"],[-17,0,"h"],[-17,1,"h"],[-16,-8,"h"],[-16,-7,"h"],[-16,-6,"h"],[-16,-5,"h"],[-16,-4,"h"],[-16,-3,"h"],[-16,-2,"h"],[-16,-1,"h"],[-16,0,"h"],[-16,1,"h"],[-16,2,"h"],[-16,3,"h"],[-15,-10,"h"],[-15,-9,"h"],[-15,-8,"h"],[-15,-7,"h"],[-15,-6,"h"],[-15,-5,"h"],[-15,-4,"h"],[-15,-3,"h"],[-15,-2,"h"],[-15,-1,"h"],[-15,0,"h"],[-15,1,"h"],[-15,2,"h"],[-15,3,"h"],[-15,4,"h"],[-14,-11,"h"],[-14,-10,"h"],[-14,-9,"h"],[-14,-8,"h"],[-14,-7,"h"],[-14,-6,"h"],[-14,-5,"h"],[-14,-4,"h"],[-14,-3,"h"],[-14,-2,"h"],[-14,-1,"h"],[-14,0,"h"],[-14,1,"h"],[-14,2,"h"],[-14,3,"h"],[-14,4,"h"],[-13,-11,"h"],[-13,-10,"h"],[-13,-9,"h"],[-13,-8,"h"],[-13,-7,"h"],[-13,-6,"h"],[-13,-5,"h"],[-13,-4,"h"],[-13,-3,"h"],[-13,-2,"h"],[-13,-1,"h"],[-13,0,"h"],[-13,1,"h"],[-13,2,"h"],[-13,3,"h"],[-13,4,"h"],[-13,5,"h"],[-12,-12,"h"],[-12,-11,"h"],[-12,-10,"h"],[-12,-9,"h"],[-12,-8,"h"],[-12,-7,"h"],[-12,-6,"h"],[-12,-5,"h"],[-12,-4,"h"],[-12,-3,"h"],[-12,-2,"h"],[-12,-1,"h"],[-12,0,"h"],[-12,1,"h"],[-12,2,"h"],[-12,3,"h"],[-12,4,"h"],[-12,5,"h"],[-11,-12,"h"],[-11,-11,"h"],[-11,-10,"h"],[-11,-9,"h"],[-11,-8,"h"],[-11,-7,"h"],[-11,-6,"h"],[-11,-5,"h"],[-11,-4,"h"],[-11,-3,"h"],[-11,-2,"h"],[-11,-1,"h"],[-11,0,"h"],[-11,1,"h"],[-11,2,"h"],[-11,3,"h"],[-11,4,"h"],[-11,5,"h"],[-11,6,"h"],[-10,-13,"h"],[-10,-12,"h"],[-10,-11,"h"],[-10,-10,"h"],[-10,-9,"h"],[-10,-8,"h"],[-10,-7,"h"],[-10,-6,"h"],[-10,-5,"h"],[-10,-4,"h"],[-10,-3,"h"],[-10,-2,"h"],[-10,-1,"h"],[-10,0,"h"],[-10,1,"h"],[-10,2,"h"],[-10,3,"h"],[-10,4,"h"],[-10,5,"h"],[-10,6,"h"],[-9,-13,"h"],[-9,-12,"h"],[-9,-11,"h"],[-9,-10,"h"],[-9,-9,"h"],[-9,-8,"h"],[-9,-7,"h"],[-9,-6,"h"],[-9,-5,"h"],[-9,-4,"h"],[-9,-3,"h"],[-9,-2,"h"],[-9,-1,"h"],[-9,0,"h"],[-9,1,"h"],[-9,5,"h"],[-9,6,"h"],[-8,-13,"h"],[-8,-12,"h"],[-8,-11,"h"],[-8,-10,"h"],[-8,-9,"h"],[-8,-8,"h"],[-8,-7,"h"],[-8,-6,"h"],[-8,-5,"h"],[-8,-4,"h"],[-8,-3,"h"],[-8,-2,"h"],[-8,-1,"h"],[-8,0,"h"],[-8,1,"h"],[-7,-13,"h"],[-7,-12,"h"],[-7,-11,"h"],[-7,-10,"h"],[-7,-9,"h"],[-7,-8,"h"],[-7,-7,"h"],[-7,-6,"h"],[-7,-5,"h"],[-7,-4,"h"],[-7,-3,"h"],[-7,-2,"h"],[-7,-1,"h"],[-7,0,"h"],[-7,1,"h"],[-6,-13,"h"],[-6,-12,"h"],[-6,-11,"h"],[-6,-10,"h"],[-6,-9,"h"],[-6,-8,"h"],[-6,-7,"h"],[-6,-6,"h"],[-6,-5,"h"],[-6,-4,"h"],[-6,-3,"h"],[-6,-2,"h"],[-6,-1,"h"],[-6,0,"h"],[-6,1,"h"],[-6,5,"f"],[-6,6,"f"],[-5,-13,"h"],[-5,-12,"h"],[-5,-11,"h"],[-5,-10,"h"],[-5,-9,"h"],[-5,-8,"h"],[-5,-7,"h"],[-5,-6,"h"],[-5,-5,"h"],[-5,-4,"h"],[-5,-3,"h"],[-5,-2,"h"],[-5,-1,"h"],[-5,0,"f"],[-5,1,"f"],[-5,2,"f"],[-5,3,"f"],[-5,4,"f"],[-5,5,"f"],[-5,6,"f"],[-4,-13,"h"],[-4,-12,"h"],[-4,-11,"h"],[-4,-10,"h"],[-4,-9,"h"],[-4,-8,"h"],[-4,-7,"h"],[-4,-6,"h"],[-4,-5,"h"],[-4,-4,"h"],[-4,-3,"h"],[-4,-2,"h"],[-4,-1,"f"],[-4,0,"f"],[-4,2,"f"],[-4,3,"f"],[-4,4,"f"],[-4,5,"f"],[-4,6,"f"],[-4,7,"f"],[-3,-13,"h"],[-3,-12,"h"],[-3,-11,"h"],[-3,-10,"h"],[-3,-9,"h"],[-3,-8,"h"],[-3,-7,"h"],[-3,-6,"h"],[-3,-5,"h"],[-3,-4,"h"],[-3,-3,"h"],[-3,-2,"f"],[-3,-1,"f"],[-3,1,"f"],[-3,2,"f"],[-3,3,"f"],[-3,4,"f"],[-3,5,"f"],[-3,6,"f"],[-3,7,"f"],[-2,-12,"h"],[-2,-11,"h"],[-2,-10,"h"],[-2,-9,"h"],[-2,-8,"h"],[-2,-7,"h"],[-2,-6,"h"],[-2,-5,"h"],[-2,-4,"h"],[-2,-3,"h"],[-2,-2,"f"],[-2,0,"f"],[-2,1,"f"],[-2,2,"f"],[-2,3,"f"],[-2,4,"f"],[-2,5,"f"],[-2,6,"f"],[-2,7,"f"],[-1,-12,"h"],[-1,-11,"h"],[-1,-10,"h"],[-1,-9,"h"],[-1,-8,"h"],[-1,-7,"h"],[-1,-6,"h"],[-1,-5,"h"],[-1,-4,"h"],[-1,-3,"h"],[-1,-2,"f"],[-1,-1,"f"],[-1,0,"f"],[-1,1,"f"],[-1,2,"f"],[-1,3,"f"],[-1,4,"f"],[-1,5,"f"],[-1,6,"f"],[0,-11,"h"],[0,-10,"h"],[0,-9,"h"],[0,-8,"h"],[0,-7,"h"],[0,-6,"h"],[0,-5,"h"],[0,-4,"h"],[0,-3,"f"],[0,-2,"f"],[0,-1,"f"],[0,0,"f"],[0,1,"f"],[0,2,"f"],[0,3,"f"],[0,4,"f"],[0,5,"f"],[1,-10,"h"],[1,-9,"h"],[1,-8,"h"],[1,-7,"h"],[1,-6,"h"],[1,-5,"h"],[1,-4,"h"],[1,-3,"f"],[1,-2,"f"],[1,-1,"f"],[1,0,"f"],[1,1,"f"],[1,2,"f"],[1,3,"f"],[2,-9,"h"],[2,-8,"h"],[2,-7,"h"],[2,-6,"h"],[2,-5,"h"],[2,-4,"h"],[2,1,"f"],[2,2,"f"]],"quarter":[[-16,-6,"h"],[-16,-5,"h"],[-16,-4,"h"],[-16,-3,"h"],[-16,-2,"h"],[-16,-1,"h"],[-15,-8,"h"],[-15,-7,"h"],[-15,-6,"h"],[-15,-5,"h"],[-15,-4,"h"],[-15,-3,"h"],[-15,-2,"h"],[-15,-1,"h"],[-15,0,"h"],[-14,-9,"h"],[-14,-8,"h"],[-14,-7,"h"],[-14,-6,"h"],[-14,-5,"h"],[-14,-4,"h"],[-14,-3,"h"],[-14,-2,"h"],[-14,-1,"h"],[-14,0,"h"],[-14,1,"h"],[-13,-11,"h"],[-13,-10,"h"],[-13,-9,"h"],[-13,-8,"h"],[-13,-7,"h"],[-13,-6,"h"],[-13,-5,"h"],[-13,-4,"h"],[-13,-3,"h"],[-13,-2,"h"],[-13,-1,"h"],[-13,0,"h"],[-13,1,"h"],[-12,-12,"h"],[-12,-11,"h"],[-12,-10,"h"],[-12,-9,"h"],[-12,-8,"h"],[-12,-7,"h"],[-12,-6,"h"],[-12,-5,"h"],[-12,-4,"h"],[-12,-3,"h"],[-12,-2,"h"],[-12,-1,"h"],[-12,3,"f"],[-11,-12,"h"],[-11,-11,"h"],[-11,-10,"h"],[-11,-9,"h"],[-11,-8,"h"],[-11,-7,"h"],[-11,-6,"h"],[-11,-5,"h"],[-11,-4,"h"],[-11,-3,"h"],[-11,-2,"h"],[-11,-1,"h"],[-11,4,"f"],[-10,-13,"h"],[-10,-12,"h"],[-10,-11,"h"],[-10,-10,"h"],[-10,-9,"h"],[-10,-8,"h"],[-10,-7,"h"],[-10,-6,"h"],[-10,-5,"h"],[-10,-4,"h"],[-10,-3,"h"],[-10,-2,"h"],[-10,-1,"h"],[-10,4,"f"],[-9,-13,"h"],[-9,-12,"h"],[-9,-11,"h"],[-9,-10,"h"],[-9,-9,"h"],[-9,-8,"h"],[-9,-7,"h"],[-9,-6,"h"],[-9,-5,"h"],[-9,-4,"h"],[-9,-3,"h"],[-9,-2,"h"],[-9,-1,"h"],[-9,0,"f"],[-9,1,"f"],[-9,2,"f"],[-9,3,"f"],[-9,4,"f"],[-9,5,"f"],[-8,-14,"h"],[-8,-13,"h"],[-8,-12,"h"],[-8,-11,"h"],[-8,-10,"h"],[-8,-9,"h"],[-8,-8,"h"],[-8,-7,"h"],[-8,-6,"h"],[-8,-5,"h"],[-8,-4,"h"],[-8,-3,"h"],[-8,-2,"h"],[-8,-1,"f"],[-8,0,"f"],[-8,1,"f"],[-8,2,"f"],[-8,3,"f"],[-8,4,"f"],[-8,6,"f"],[-7,-14,"h"],[-7,-13,"h"],[-7,-12,"h"],[-7,-11,"h"],[-7,-10,"h"],[-7,-9,"h"],[-7,-8,"h"],[-7,-7,"h"],[-7,-6,"h"],[-7,-5,"h"],[-7,-4,"h"],[-7,-3,"h"],[-7,-2,"f"],[-7,-1,"f"],[-7,0,"f"],[-7,1,"f"],[-7,2,"f"],[-7,3,"f"],[-7,4,"f"],[-7,5,"f"],[-7,6,"f"],[-6,-14,"h"],[-6,-13,"h"],[-6,-12,"h"],[-6,-11,"h"],[-6,-10,"h"],[-6,-9,"h"],[-6,-8,"h"],[-6,-7,"h"],[-6,-6,"h"],[-6,-5,"h"],[-6,-4,"h"],[-6,-3,"h"],[-6,-2,"f"],[-6,-1,"f"],[-6,0,"f"],[-6,1,"f"],[-6,2,"f"],[-6,3,"f"],[-6,4,"f"],[-6,5,"f"],[-6,6,"f"],[-5,-14,"h"],[-5,-13,"h"],[-5,-12,"h"],[-5,-11,"h"],[-5,-10,"h"],[-5,-9,"h"],[-5,-8,"h"],[-5,-7,"h"],[-5,-6,"h"],[-5,-5,"h"],[-5,-4,"h"],[-5,-3,"h"],[-5,-2,"f"],[-5,-1,"f"],[-5,0,"f"],[-5,1,"f"],[-5,2,"f"],[-5,3,"f"],[-5,4,"f"],[-5,6,"f"],[-4,-14,"h"],[-4,-13,"h"],[-4,-12,"h"],[-4,-11,"h"],[-4,-10,"h"],[-4,-9,"h"],[-4,-8,"h"],[-4,-7,"h"],[-4,-6,"h"],[-4,-5,"h"],[-4,-4,"h"],[-4,-3,"h"],[-4,-2,"f"],[-4,-1,"f"],[-4,0,"f"],[-4,1,"f"],[-4,2,"f"],[-4,3,"f"],[-4,4,"f"],[-4,5,"f"],[-4,6,"f"],[-3,-14,"h"],[-3,-13,"h"],[-3,-12,"h"],[-3,-11,"h"],[-3,-10,"h"],[-3,-9,"h"],[-3,-8,"h"],[-3,-7,"h"],[-3,-6,"h"],[-3,-5,"h"],[-3,-4,"h"],[-3,-3,"h"],[-3,-2,"f"],[-3,-1,"f"],[-3,0,"f"],[-3,1,"f"],[-3,2,"f"],[-3,3,"f"],[-3,4,"f"],[-3,5,"f"],[-3,6,"f"],[-2,-14,"h"],[-2,-13,"h"],[-2,-12,"h"],[-2,-11,"h"],[-2,-10,"h"],[-2,-9,"h"],[-2,-8,"h"],[-2,-7,"h"],[-2,-6,"h"],[-2,-5,"h"],[-2,-4,"h"],[-2,-3,"h"],[-2,-2,"f"],[-2,-1,"f"],[-2,0,"f"],[-2,1,"f"],[-2,2,"f"],[-2,3,"f"],[-2,4,"f"],[-2,5,"f"],[-2,6,"f"],[-1,-14,"h"],[-1,-13,"h"],[-1,-12,"h"],[-1,-11,"h"],[-1,-10,"h"],[-1,-9,"h"],[-1,-8,"h"],[-1,-7,"h"],[-1,-6,"h"],[-1,-5,"h"],[-1,-4,"h"],[-1,-3,"h"],[-1,-2,"f"],[-1,-1,"f"],[-1,0,"f"],[-1,1,"f"],[-1,2,"f"],[-1,3,"f"],[-1,4,"f"],[-1,5,"f"],[-1,6,"f"],[0,-13,"h"],[0,-12,"h"],[0,-11,"h"],[0,-10,"h"],[0,-9,"h"],[0,-8,"h"],[0,-7,"h"],[0,-6,"h"],[0,-5,"h"],[0,-4,"h"],[0,-3,"f"],[0,-2,"f"],[0,-1,"f"],[0,0,"f"],[0,1,"f"],[0,2,"f"],[0,3,"f"],[0,4,"f"],[0,5,"f"],[1,-13,"h"],[1,-12,"h"],[1,-11,"h"],[1,-10,"h"],[1,-9,"h"],[1,-8,"h"],[1,-7,"h"],[1,-6,"h"],[1,-5,"h"],[1,-4,"h"],[1,-3,"f"],[1,-2,"f"],[1,-1,"f"],[1,0,"f"],[1,1,"f"],[1,2,"f"],[1,3,"f"],[1,4,"f"],[1,5,"f"],[2,-12,"h"],[2,-11,"h"],[2,-10,"h"],[2,-9,"h"],[2,-8,"h"],[2,-7,"h"],[2,-6,"h"],[2,-5,"h"],[2,-4,"h"],[2,-3,"f"],[2,-2,"f"],[2,-1,"f"],[2,0,"f"],[2,1,"f"],[2,2,"f"],[2,3,"f"],[2,4,"f"],[3,-11,"h"],[3,-10,"h"],[3,-9,"h"],[3,-8,"h"],[3,-7,"h"],[3,-6,"h"],[3,-5,"h"],[3,-4,"h"],[3,-3,"f"],[3,-2,"f"],[3,-1,"f"],[3,0,"f"],[3,1,"f"],[3,2,"f"],[3,3,"f"],[4,-10,"h"],[4,-9,"h"],[4,-8,"h"],[4,-7,"h"],[4,-6,"h"],[4,-5,"h"],[4,-4,"h"],[4,-3,"f"],[4,-2,"f"],[4,-1,"f"],[4,0,"f"],[4,1,"f"],[5,-9,"h"],[5,-8,"h"],[5,-7,"h"],[5,-6,"h"],[5,-5,"h"],[5,-4,"h"]]};   // 346(12) 머리카락 범위 — 사용자가 칠해 보낸 정면 · 옆 · 대각선(눈 기준점 상대)
+  const PARTMASK8 = {"front":[[-2,3,"m"],[-2,4,"c"],[-1,1,"n"],[-1,3,"m"],[-1,4,"c"],[0,1,"n"],[0,3,"m"],[0,4,"c"],[1,3,"m"],[1,4,"c"]],"side":[[-2,6,"c"],[-1,4,"m"],[-1,5,"c"],[-1,6,"c"],[0,4,"m"],[0,5,"c"],[1,1,"n"],[1,2,"n"],[2,1,"n"],[2,2,"n"]],"quarter":[[-3,5,"c"],[-2,4,"m"],[-2,5,"c"],[-1,2,"n"],[-1,4,"m"],[-1,5,"c"],[0,2,"n"],[0,4,"m"],[0,5,"c"],[1,5,"c"],[2,2,"n"]]};   // 346(12) 부위 나누기(n 코 · m 입 · c 턱) — 사용자가 칠해 보낸 정면 · 옆 · 대각선(눈 기준점 상대). 칠한 칸에 있는 찍은 칸만 그 부위와 함께 움직인다 · 정면은 부딪힘 검사에만
+  const BARS = [
+    ['headSize', '머리 크기', 0.85, 1.15, 0.05, 1, (v) => `${Math.round(v * 100)}%`],
+    ['foreD', '이마 · 얼굴 앞 두께', 5.8, 9.0, 0.2, 7.2, (v) => `${v.toFixed(1)}칸`],
+    ['backD', '뒤통수 두께', 6.6, 10.6, 0.2, 8.8, (v) => `${v.toFixed(1)}칸`],
+    ['eyeZ', '눈 높이', -3.0, 0.4, 0.2, -1.3, (v) => rel(v, -1.3)],
+    ['eyeGap', '눈 간격(가운데에서)', 2.75, 4.5, 0.25, 3.5, (v) => `${v.toFixed(2)}칸`],
+    ['noseZ', '코 높이', -5.0, -2.4, 0.2, -3.6, (v) => rel(v, -3.6)],
+    ['mouthZ', '입 높이', -7.0, -4.2, 0.2, -5.4, (v) => rel(v, -5.4)],
+    ['mouthY', '입 부분 두께(코 밑 ~ 턱 위 · 앞뒤)', -1.5, 1.5, 0.25, 0, (v) => (Math.abs(v) < 0.01 ? '기본' : v > 0 ? `앞으로 ${v.toFixed(2)}칸` : `뒤로 ${(-v).toFixed(2)}칸`)],
+    ['chinLen', '턱 길이', 0, 1.5, 0.25, 0.5, (v) => `${v.toFixed(2)}칸`],
+    ['neckLen', '목 길이', 0, 3, 0.5, 1, (v) => `${v.toFixed(1)}칸`],
+    ['earY', '귀 앞뒤(옆 중심선 기준)', -3.0, 0.6, 0.2, -1.4, (v) => (Math.abs(v) < 0.05 ? '중심선 위' : v < 0 ? `뒤로 ${(-v).toFixed(1)}칸` : `앞으로 ${v.toFixed(1)}칸`)],
+    ['earZ', '귀 높이', -4.0, -0.8, 0.2, -2.4, (v) => rel(v, -2.4)],
+    ['earS', '귀 크기', 0.7, 1.4, 0.05, 1, (v) => `${Math.round(v * 100)}%`],
+    ['femBody', '여자 체형 차이(가슴 · 허리 · 골반 · 엉덩이)', 0, 3, 0.25, 1, (v) => (v === 0 ? '없음(지금까지)' : v <= 1 ? `약하게 ${v.toFixed(2)}` : v <= 2 ? `보통 ${v.toFixed(2)}` : `뚜렷하게 ${v.toFixed(2)}`)],
+  ];
+  const REGKO = [['이마', '#f2c230'], ['뒤통수', '#3d7fd9'], ['눈', '#3cb46e'], ['코', '#e0453a'], ['입 · 턱', '#e86fb0'], ['목', '#8a5cd6'], ['귀', '#1fb5b0'], ['옆 중심선', '#1c1c24'], ['머리카락', '#8a8f99']];
+  const S = {sex: 'm', anim: 'walk6', hairStyle: 'short', hairC: '0', eyeSize: '3x4', eyeShape: 'basic', iris: '1', browPos: 'attach', browShape: '3x1', browC: 'hair', expr: 'neutral', mouth: 'lip', bg: 'grass',
+    view: 'art', maleBody: 'base', eyeMode: 'drawn', sideEye: 'drawn', blush: 'on', outfit: 'clothes', hairFit: 'taper', earShow: 'show', headForm: 'sd', sideNM: 'outline', headFwd: '1', torsoForm: 'base'};
+  BARS.forEach(([k, , , , , d]) => { S[k] = d; });
+  try { Object.assign(S, JSON.parse(localStorage.getItem('vox346sim5') || '{}')); } catch (e) {}
+  const box = document.getElementById('simCtrl');
+  const legend = (t) => t.endsWith(' · 새') ? `${t.slice(0, -4)}<span class="newtag">새</span>` : t;
+  const barHtml = `<fieldset class="bars"><legend>비율 조절 막대<span class="newtag">새</span> — 캐릭터 만들기 후보 · 「SD 초안」 머리에서 움직입니다 <button type="button" class="reset" id="barReset">기본값으로</button></legend><div class="bargrid">${BARS.map(([k, t, mn, mx, st]) => `<label class="range"><span class="rl">${t}</span><output id="bo_${k}"></output><input type="range" data-bk="${k}" min="${mn}" max="${mx}" step="${st}" aria-label="${t}"></label>`).join('')}</div><p class="note warn" id="barNote" aria-live="polite"></p></fieldset>`;
+  box.innerHTML = SPEC.map(([k, t, opts]) => `<fieldset><legend>${legend(t)}</legend><div class="seg" data-sk="${k}">${opts.map(([v, l]) => `<button data-v="${v}">${l}</button>`).join('')}</div></fieldset>`).join('') + barHtml;
+  const pressed = (k, v) => S[k] === v;
+  const sync = () => {
+    box.querySelectorAll('.seg').forEach((seg) => seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(pressed(seg.dataset.sk, b.dataset.v)))));
+    box.querySelectorAll('input[data-bk]').forEach((inp) => { const B = BARS.find((x) => x[0] === inp.dataset.bk); inp.value = S[B[0]]; document.getElementById('bo_' + B[0]).textContent = B[6](+S[B[0]]); inp.disabled = S.headForm !== 'sd' && B[0] !== 'eyeGap' && B[0] !== 'femBody'; });
+    document.getElementById('regLegend').hidden = S.view !== 'regions';
+    // 찍은 눈은 크기 · 모양 · 눈썹 단추가 듣지 않는다(옆을 자동으로 두면 옆에만 듣는다)
+    ['eyeSize', 'eyeShape', 'browPos', 'browShape', 'browC'].forEach((k) => box.querySelectorAll(`[data-sk=${k}] button`).forEach((b) => { b.disabled = S.eyeMode === 'drawn' && S.sideEye === 'drawn'; }));
+    box.querySelectorAll('[data-sk=sideEye] button').forEach((b) => { b.disabled = S.eyeMode === 'auto'; });
+  };
+  box.addEventListener('input', (e) => { const inp = e.target.closest('input[data-bk]'); if (!inp) return; const B = BARS.find((x) => x[0] === inp.dataset.bk); document.getElementById('bo_' + B[0]).textContent = B[6](+inp.value); });
+  box.addEventListener('change', (e) => { const inp = e.target.closest('input[data-bk]'); if (!inp) return; const k = inp.dataset.bk, prev = S[k]; S[k] = +inp.value; document.getElementById('barNote').textContent = clampParts(k, prev); save(); sync(); rebuild(); });
+  document.getElementById('regLegend').innerHTML = REGKO.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+  sync();
+  function save() { try { localStorage.setItem('vox346sim5', JSON.stringify(S)); } catch (er) {} }
+  // 346(12) 막대 막기 — 찍은 도장의 코 · 입 · 턱이 서로 겹치거나 차례가 뒤바뀌면, 방금 움직인 막대를 한 칸씩 되돌린다
+  const PART_KO = {eye: '눈', brow: '이마', nose: '코', mouth: '입', chin: '턱'};
+  const SHIFT_BARS = ['mouthZ', 'noseZ', 'chinLen', 'mouthY', 'eyeZ', 'foreD', 'headSize', 'eyeGap'];
+  const partsCheck = () => (S.eyeMode === 'auto' || S.headForm !== 'sd') ? {ok: true, hits: []} : V.stampPartsCheck(V.buildParts(lookOf(S.sex), V.STAND), faceOf());
+  function clampParts(k, prev) {
+    let r = partsCheck(); if (r.ok) return '';
+    const first = r.hits[0], B = BARS.find((x) => x[0] === k), st = B ? B[4] : 0.2;
+    const back = (key, to, step) => { let n = 0; while (!(r = partsCheck()).ok && Math.abs(S[key] - to) > 1e-6 && n++ < 60) S[key] = +(S[key] + Math.sign(to - S[key]) * Math.min(step, Math.abs(to - S[key]))).toFixed(3); return r.ok; };
+    if (k && back(k, prev, st)) return `「${B[1]}」 막대는 여기까지만 움직입니다 — 더 가면 ${PART_KO[first.a] ?? first.a} · ${PART_KO[first.b] ?? first.b} 자리가 부딪힙니다.`;
+    const moved = [];
+    for (const key of SHIFT_BARS) { const BB = BARS.find((x) => x[0] === key); const v0 = S[key]; if (back(key, BB[5], BB[4])) { if (S[key] !== v0) moved.push(BB[1]); break; } if (S[key] !== v0) moved.push(BB[1]); }
+    return moved.length ? `부위끼리 부딪히지 않게 ${moved.map((t) => `「${t}」`).join(' · ')} 막대를 기본 쪽으로 되돌렸습니다.` : '';
+  }
+  const voxCache = new Map();   // 몸 · 머리 모양 · 자세 → 복셀 + 방향별 광선
+  let sheet = null, sheetN = 0, token = 0, dirIdx = 0, spin = true, lastSpin = 0;
+  const status = document.getElementById('simStatus');
+
+  const bodyOf = () => {
+    const o = {headShape: 'oval2', chinMode: 'inside', maleWide: S.maleBody === 'wide', headForm: S.headForm, headFwd: +S.headFwd, torsoForm: S.torsoForm, outfit: S.outfit, hairFit: S.hairFit, earShow: S.earShow === 'show'};
+    if (S.headForm === 'cranium') Object.assign(o, {headDepth: 8.6, faceNose: true});
+    BARS.forEach(([k]) => { if (k !== 'eyeGap') o[k] = +S[k]; });
+    return o;
+  };
+  const colorsOf = () => S.outfit === 'gray' ? {skin: 0xa9abb5} : S.outfit === 'under' ? {shirt: 0xf1efe9, pants: 0xe4e0d8} : {};
+  const lookOf = (sex = S.sex) => V.makeLook(sex, {...bodyOf(), ...colorsOf(), eyeGap: +S.eyeGap, eye: IRIS[+S.iris][1], hair: HAIRC[+S.hairC][1], hairStyle: sex === S.sex ? S.hairStyle : (S.hairStyle === 'none' ? 'none' : sex === 'f' ? 'bob' : 'short')});
+  const bodyKey = () => JSON.stringify(bodyOf());
+  const renderOpt = () => ({hairEdge: S.hairFit === 'edge' ? 'shade' : undefined, regions: S.view === 'regions'});
+  const faceOf = () => {
+    const [ew, eh] = S.eyeSize.split('x').map(Number), [bl, bt] = S.browShape.split('x').map(Number);
+    const mouth = {neutral: S.mouth, joy: 'smile', surprise: 'o', trouble: 'wave', angry: 'frown'}[S.expr];
+    return {eye: S.eyeShape, ew, eh, hl: 'screen', mouth, expr: S.expr, browPos: S.browPos === 'none' ? undefined : S.browPos, brow: 'none', browLen: bl, browThick: bt,
+      browColor: S.browC === 'black' ? 0x231a22 : S.browC === 'light' ? 0x8a5a3a : undefined, sideAccent: S.sideNM === 'accent', sideInset: S.headForm === 'sd' ? 2 : 1, blush: S.blush === 'off' ? false : undefined, ...(S.eyeMode === 'auto' ? {} : {stamp: STAMP8, hairMask: HAIRMASK8, partMask: PARTMASK8, sideAuto: S.sideEye === 'auto5'})};
+  };
+  { const t = clampParts(null, null); if (t) { document.getElementById('barNote').textContent = `저장해 두신 값에서 ${t}`; save(); sync(); } }
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  // 시트 한 장 굽기 — sex · 동작 · 고른 몸과 얼굴. 복셀과 광선은 몸 · 머리 · 자세가 같으면 다시 쓴다
+  async function bake(my, sex, anim, msg) {
+    const A = V.ANIMS[anim], look = lookOf(sex), face = faceOf(), hs = look.hairStyle;
+    const cv = document.createElement('canvas'); cv.width = A.n * V.CELL; cv.height = 8 * V.CELL;
+    const g = cv.getContext('2d'), id = g.createImageData(V.CELL, V.CELL);
+    for (let f = 0; f < A.n; f++) {
+      const key = `${sex}|${hs}|${anim}|${f}|${bodyKey()}`;
+      let e = voxCache.get(key);
+      const built = V.buildParts(look, A.pose(f));
+      if (!e) { if (msg) status.textContent = `${msg} ${f + 1} / ${A.n}`; await tick(); if (my !== token) return null; e = {vg: V.voxelize(built), rc: []}; voxCache.set(key, e); }
+      V.DIRS.forEach(([, yaw], d) => {
+        e.rc[d] ??= V.raycast(e.vg, yaw);
+        id.data.set(V.renderA(e.vg, built, look, yaw, {face, rc: e.rc[d], ...renderOpt()}));
+        g.putImageData(id, f * V.CELL, d * V.CELL);
+      });
+      if (f % 2) { await tick(); if (my !== token) return null; }
+    }
+    if (voxCache.size > 400) voxCache.delete(voxCache.keys().next().value);
+    return cv;
+  }
+  const gameSheets = {m: null, f: null};
+  const gNote = document.getElementById('gameNowNote');
+  async function rebuild() {
+    const my = ++token;
+    const cv = await bake(my, S.sex, S.anim, '굽는 중');
+    if (!cv) return;
+    sheet = cv; sheetN = V.ANIMS[S.anim].n; status.textContent = '';
+    // 게임 화면 — 고른 사람은 고른 머리 모양, 다른 사람은 기본 머리(남 짧은 · 여 단발)로 같은 얼굴 · 몸 옆선
+    const other = S.sex === 'm' ? 'f' : 'm';
+    gNote.textContent = '게임 화면 굽는 중…';
+    const mine = S.anim === 'walk6' ? cv : await bake(my, S.sex, 'walk6');
+    if (!mine) return;
+    const theirs = await bake(my, other, 'walk6');
+    if (!theirs) return;
+    gameSheets[S.sex] = mine; gameSheets[other] = theirs;
+    gNote.textContent = `고른 사람(${S.sex === 'm' ? '남' : '여'})은 고른 머리 모양, 다른 사람은 기본 머리(남 짧은 머리 · 여 단발)입니다.`;
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const k = b.closest('.seg')?.dataset.sk, v = b.dataset.v;
+    if (b.id === 'barReset') { BARS.forEach(([bk, , , , , d]) => { S[bk] = d; }); save(); sync(); rebuild(); return; }
+    const seg = b.closest('.seg'); if (!seg) return;
+    S[k] = v;
+    save(); sync(); if (k !== 'bg') rebuild();
+  });
+  const DIRJUMP = {side: 2, q: 1, front: 0};
+  document.getElementById('simDir').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'spin') spin = !spin; else { spin = false; dirIdx = v in DIRJUMP ? DIRJUMP[v] : (dirIdx + (v === 'next' ? 1 : 7)) % 8; } document.querySelector('#simDir [data-v=spin]').setAttribute('aria-pressed', String(spin)); });
+  const big = document.getElementById('simBig'), row = document.getElementById('simRow');
+  function drawSim(now) {
+    if (!sheet) return;
+    const A = V.ANIMS[S.anim], f = Math.floor((now - t0) / A.ms) % sheetN;
+    if (spin && now - lastSpin > 900) { dirIdx = (dirIdx + 1) % 8; lastSpin = now; }
+    const blit = (g, d, x, y) => { shadow(g, x + 32, y + V.GY + 1); g.drawImage(sheet, f * V.CELL, d * V.CELL, V.CELL, V.CELL, x, y, V.CELL, V.CELL); };
+    const o = off(48, 66), g = o.getContext('2d'); floor(g, 48, 66, S.bg); blit(g, dirIdx, -8, 2); present(big, o, 6);
+    const avail = row.parentElement.clientWidth, z = avail >= 8 * COL * 3 ? 3 : avail >= 8 * COL * 2 ? 2 : 1;
+    const per = Math.max(2, Math.min(8, Math.floor(avail / (COL * z)))), rows = Math.ceil(8 / per);
+    const o2 = off(per * COL + 8, rows * 62), g2 = o2.getContext('2d'); floor(g2, o2.width, o2.height, S.bg);
+    for (let i = 0; i < 8; i++) blit(g2, i, 4 + (i % per) * COL - (V.CELL - COL) / 2, Math.floor(i / per) * 62 - 3);
+    present(row, o2, z);
+    drawGameNow(now);
+  }
+  const gn = document.getElementById('gameNow'), gn2 = document.getElementById('gameNow2');
+  function drawGameNow(now) {
+    if (gn.offsetParent === null) return;
+    const o = off(640, 360), g = o.getContext('2d');
+    if (bgT.complete && bgT.naturalWidth) g.drawImage(bgT, 0, 0);
+    const t = now - t0, f = Math.floor(t / V.ANIMS.walk6.ms) % 6;
+    const list = walkers.map((w) => ({w, ...walkerAt(w, t)})).sort((a, b) => a.y - b.y);
+    for (const p of list) {
+      const sh = gameSheets[p.w.sex]; if (!sh) continue;
+      const x = Math.round(p.x - 32), y = Math.round(p.y - V.GY);
+      shadow(g, x + 32, y + V.GY + 1); g.drawImage(sh, f * V.CELL, p.dir * V.CELL, V.CELL, V.CELL, x, y, V.CELL, V.CELL);
+    }
+    present(gn, o, 1);
+    const me = list.find((p) => p.w.sex === S.sex), cx = Math.max(0, Math.min(320, Math.round(me.x - 160))), cy = Math.max(0, Math.min(180, Math.round(me.y - 110)));
+    const o2 = off(320, 180); o2.getContext('2d').drawImage(o, cx, cy, 320, 180, 0, 0, 320, 180); present(gn2, o2, 2);
+  }
+  window.__drawSim = drawSim;
+  rebuild();
+}
+// ── 탭 — 지금 시안 / 지난 시안 ──
+{
+  const tabs = document.getElementById('tabs');
+  const show = (t) => {
+    tabs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+    ['now', 'rounds', 'old'].forEach((k) => { document.getElementById('tab-' + k).hidden = t !== k; });
+    try { localStorage.setItem('vox346tab', t); } catch (e) {}
+    window.dispatchEvent(new Event('resize'));
+  };
+  tabs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) show(b.dataset.tab); });
+  let t0tab = 'now'; try { t0tab = localStorage.getItem('vox346tab') || 'now'; } catch (e) {}
+  show(['now', 'rounds', 'old'].includes(t0tab) ? t0tab : 'now');
+}
+const oldTab = document.getElementById('tab-old');
+function loop() { if (oldTab.hidden) window.__drawSim?.(performance.now()); else { drawF3(); drawF2(); drawStage(); drawCmp(); drawFrames(); drawEyes(); drawGame(); } requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+// ── three.js 복셀 인형 ──
+const box = document.getElementById('three');
+let vox = null, who = 'm', walking = false, tilt = false, yaw = 0.6, pitch = 0.35, wf = 0;
+const renderer = new THREE.WebGLRenderer({antialias: true}); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); box.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a2330);
+const cam = new THREE.OrthographicCamera(-40, 40, 40, -40, 1, 500);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(-60, 80, 60); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(22, 40), new THREE.MeshLambertMaterial({color: 0x5b7f45})); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+let mesh = null;
+function build() {
+  if (!vox) return;
+  const d = vox[who], arr = d.frames[walking ? 1 + (wf % 6) : 0], n = arr.length / 4;
+  if (mesh) { scene.remove(mesh); mesh.geometry.dispose(); }
+  mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), n);
+  const m = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    // 인형 좌표(x 오른쪽 · y 앞 · z 위) → three(x · y 위 · -z 앞 — 오른손 좌표 유지)
+    m.makeTranslation(arr[i * 4] + 0.5, arr[i * 4 + 2] + 0.5, -(arr[i * 4 + 1] + 0.5)); mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, c.setHex(d.colors[arr[i * 4 + 3]] ?? 0xff00ff));
+  }
+  scene.add(mesh);
+}
+function view() {
+  const w = box.clientWidth, h = box.clientHeight, a = w / h, s = 36;
+  renderer.setSize(w, h, false);
+  cam.left = -s * a; cam.right = s * a; cam.top = s; cam.bottom = -s; cam.updateProjectionMatrix();
+  const p = tilt ? 20 * Math.PI / 180 : pitch, r = 200;
+  cam.position.set(Math.sin(yaw) * Math.cos(p) * r, 27 + Math.sin(p) * r, -Math.cos(yaw) * Math.cos(p) * r); cam.lookAt(0, 27, 0);
+  renderer.render(scene, cam);
+}
+let drag = null;
+box.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, yaw, pitch]; box.setPointerCapture(e.pointerId); });
+box.addEventListener('pointermove', (e) => { if (!drag) return; yaw = drag[2] - (e.clientX - drag[0]) * 0.01; pitch = Math.max(-0.2, Math.min(1.3, drag[3] + (e.clientY - drag[1]) * 0.01)); tilt = false; syncV(); });
+box.addEventListener('pointerup', () => { drag = null; });
+const vb = document.getElementById('vbtn');
+function syncV() { vb.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === who || (b.dataset.v === 'walk' && walking) || (b.dataset.v === 'tilt' && tilt)))); }
+vb.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; if (v === 'm' || v === 'f') who = v; else if (v === 'walk') walking = !walking; else if (v === 'tilt') { tilt = !tilt; yaw = 0; } syncV(); build(); });
+fetch('voxels.json').then((r) => r.json()).then((j) => { vox = j; build(); });
+let last = 0;
+(function spin(t) { if (walking && t - last > 115) { wf++; last = t; build(); } view(); requestAnimationFrame(spin); })(0);
+new ResizeObserver(view).observe(box);
+}
+</script>
