@@ -43,6 +43,7 @@ export function looksRamps(look, shift = true) {
   r[MAT.sole] = ramp(look.sole, shift);
   r[MAT.eye] = ramp(0x231a22, shift);
   r[MAT.hat] = ramp(look.hatColor, shift);
+  r[MAT.hatband] = ramp(look.tieColor ?? 0xb5332a, shift);   // 349 — 머리끈
   return r;
 }
 

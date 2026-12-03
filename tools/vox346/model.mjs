@@ -315,7 +315,7 @@ export function voxelize(built, { eyeVoxels = false } = {}) {
 // ─────────────────────────────────────────────────────────────
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const SD_DEFAULTS = { mouthY: 0, headSize: 1, foreD: 7.2, backD: 8.8, eyeZ: -1.3, noseZ: -3.6, mouthZ: -5.4, chinLen: 0.5, neckLen: 1, earY: -1.4, earZ: -2.4, earS: 1, hairFit: 'taper', earShow: true, longThick: 'both', longShape: 'straight' };
+export const SD_DEFAULTS = { mouthY: 0, headSize: 1, foreD: 7.2, backD: 8.8, eyeZ: -1.3, noseZ: -3.6, mouthZ: -5.4, chinLen: 0.5, neckLen: 1, earY: -1.4, earZ: -2.4, earS: 1, hairFit: 'taper', earShow: true, longThick: 'width', longShape: 'straight' };
 export const REGIONS = ['', '이마', '뒤통수', '눈', '코', '입 · 턱', '목', '귀', '중심선', '머리카락'];
 function buildSdHead(head, torso, look, parts, P) {
   const L = { ...SD_DEFAULTS, ...Object.fromEntries(Object.entries(look).filter(([k, v]) => k in SD_DEFAULTS && v !== undefined)) };
@@ -383,21 +383,24 @@ function buildSdHead(head, torso, look, parts, P) {
     if (q[2] > L.noseZ - 1.0) return 4;
     return skullD(q) > 0.6 && q[2] < -RZb * 0.9 ? 6 : 5;
   };
+  // 349 — 묶은 머리(포니테일 · 낮게 묶음 · 트윈테일 · 똥머리 · 상투 · 땋은 머리)는 두피를 짧은 머리처럼 덮고 부속을 붙인다 · 곱슬은 단발 바탕에 물결
+  const TIED = new Set(['pony', 'ponyLow', 'twin', 'bun', 'topknot', 'braid']);
+  const hs = TIED.has(hairStyle) ? 'short' : hairStyle === 'curly' ? 'bob' : hairStyle;
   if (hairStyle !== 'none') {
-    const mask0 = hairMask(hairStyle, look.sex, false), R = [RX, FD, RZt];
+    const mask0 = hairMask(hs, look.sex, false), R = [RX, FD, RZt];
     const earZone = (q) => Math.abs(q[0]) > RX * 0.55 && Math.abs(q[1] - L.earY) < 2.0 * L.earS + 0.4 && q[2] < L.earZ + 2.3 * L.earS && q[2] > L.earZ - 2.6 * L.earS;
     const earFront = (q) => Math.abs(q[0]) > RX * 0.5 && q[1] > L.earY && q[2] < L.earZ + 2.3 * L.earS && q[2] > -RZb * 1.4;
     const mask = (q) => {
-      if (hairStyle === 'buzz') return mask0(q, R) && !earZone(q);
-      if (hairStyle === 'short' && q[1] < L.earY - 1.2 * L.earS && !earZone(q)) return q[2] > -RZb * 0.74;   // 짧은 머리 뒷머리 — 목덜미까지(감투처럼 뒤통수 가운데서 끊기지 않게)
+      if (hs === 'buzz') return mask0(q, R) && !earZone(q);
+      if (hs === 'short' && q[1] < L.earY - 1.2 * L.earS && !earZone(q)) return q[2] > -RZb * 0.74;   // 짧은 머리 뒷머리 — 목덜미까지(감투처럼 뒤통수 가운데서 끊기지 않게)
       // 귀 보이게 — 단발 · 긴 머리는 귀 앞쪽 머리카락을 귀 뒤로 넘긴다
-      if (showEar) { if (earZone(q)) return false; if ((hairStyle === 'bob' || hairStyle === 'long') && earFront(q) && q[1] > L.earY - 0.6 * L.earS) return false; }
-      else if (hairStyle === 'short' && earZone(q)) return true;    // 짧은 머리 「귀 가림」 — 옆머리가 귀 아래까지
+      if (showEar) { if (earZone(q)) return false; if ((hs === 'bob' || hs === 'long') && earFront(q) && q[1] > L.earY - 0.6 * L.earS) return false; }
+      else if (hs === 'short' && earZone(q)) return true;    // 짧은 머리 「귀 가림」 — 옆머리가 귀 아래까지
       return mask0(q, R);
     };
     const edge = (q) => { let k = 0; while (k < 6 && mask([q[0], q[1], q[2] - (k + 1) * 0.5])) k++; return k; };   // 아래로 몇 칸 더 머리카락인가(끝까지 거리)
     const fit = L.hairFit;
-    const hang = hairStyle === 'bob' || hairStyle === 'long';
+    const hang = hs === 'bob' || hs === 'long';
     // 349 — 긴 머리: 뒤통수 아래 반쯤에서 시작해 목 뒤를 덮고 어깨에서 정한 폭 · 두께로 등을 타고 내려오는 한 덩어리(붙임머리 판이 아니다).
     //   longThick = both(좌우 · 앞뒤 둘 다) | width(좌우 폭만) | depth(앞뒤 두께만) | old(346 판 — 비교용)
     //   longShape = straight(어깨 폭 그대로 일자 · 끝만 둥글게) | v(아래로 좁아짐) | a(아래로 살짝 퍼짐)
@@ -421,9 +424,64 @@ function buildSdHead(head, torso, look, parts, P) {
       const lock = Math.max(sx0 - ax, ax - Math.max(W1 * 0.95, rSide(-RZb * 0.6) + 0.8), q[1] - (L.earY + 0.6), fy - 0.5 - q[1], LZ.sh + 1 - q[2], q[2] - (-RZb * 0.5));
       return Math.min(dm, lock);
     };
-    const hairPart = { part: 'hair', mat: MAT.hair, prio: 3, d(p) {
+    // 늘어뜨린 머리 끝 모양(긴 머리 · 포니테일 · 트윈테일 공통) — t = 묶은 자리 0 … 끝 1
+    const tailR = (base, t) => {
+      const pinch = 0.55 + 0.45 * sstep(0, 0.14, t);                         // 묶은 자리는 잘록
+      const sh = L.longShape === 'v' ? 1 - 0.6 * t : L.longShape === 'a' ? 0.8 + 0.4 * t : 1;
+      const end = t > 0.84 ? Math.sqrt(Math.max(0.05, 1 - ((t - 0.84) / 0.16) ** 2)) : 1;
+      return base * pinch * sh * end;
+    };
+    /** 꺾은선을 따라 굵기가 바뀌는 다발 — 앞뒤는 얇게(좌우 폭 쪽으로 두꺼운 머리 — 349 사용자 결정) */
+    const strand = (q, pts, base, sq = 1.35) => {
+      let tot = 0; const segL = [];
+      for (let i = 0; i < pts.length - 1; i++) { const l = len(sub(pts[i + 1], pts[i])); segL.push(l); tot += l; }
+      let best = 1e9, acc = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a0 = pts[i], ab = sub(pts[i + 1], a0), h = clamp01(dot(sub(q, a0), ab) / (segL[i] * segL[i]));
+        const c = add(a0, [ab[0] * h, ab[1] * h, ab[2] * h]), dv = sub(q, c);
+        const r = tailR(base, (acc + h * segL[i]) / tot);
+        best = Math.min(best, Math.hypot(dv[0], dv[1] * sq, dv[2]) - r);
+        acc += segL[i];
+      }
+      return best;
+    };
+    const ball = (q, c, r, k = [1, 1, 1]) => Math.hypot((q[0] - c[0]) / k[0], (q[1] - c[1]) / k[1], (q[2] - c[2]) / k[2]) - r;
+    const TIES = [];                                                       // 머리끈 자리(색칠용)
+    let attach = null;
+    if (hairStyle === 'pony') {
+      const T = [0, -BD * 0.86, RZt * 0.32]; TIES.push(T);
+      attach = (q) => Math.min(strand(q, [T, [0, -BD * 1.18, RZt * 0.12], [0, -BD * 1.22, -RZb * 0.7], [0, -BD * 1.05, -RZb * 1.75]], 3.0 * s), ball(q, T, 1.7));
+    } else if (hairStyle === 'ponyLow') {
+      const T = [0, -BD * 0.82, -RZb * 0.48]; TIES.push(T);
+      attach = (q) => Math.min(strand(q, [T, [0, -BD * 1.02, -RZb * 0.85], [0, -BD * 0.98, -RZb * 2.0]], 3.4 * s), ball(q, T, 1.6));
+    } else if (hairStyle === 'twin') {
+      const Ts = [-1, 1].map((sx) => [sx * RX * 0.9, -BD * 0.38, RZt * 0.12]); TIES.push(...Ts);
+      attach = (q) => Math.min(...[-1, 1].map((sx, k) => Math.min(
+        strand(q, [Ts[k], [sx * RX * 1.24, -BD * 0.5, -RZb * 0.05], [sx * RX * 1.3, -BD * 0.38, -RZb * 0.9], [sx * RX * 1.2, -BD * 0.32, -RZb * 1.6]], 2.3 * s),
+        ball(q, Ts[k], 1.5))));
+    } else if (hairStyle === 'bun') {
+      const c = [0, -BD * 0.66, RZt * 0.92], T = [0, -BD * 0.52, RZt * 0.58]; TIES.push(T);
+      attach = (q) => Math.min(ball(q, c, 5.0 * s, [1, 1, 0.92]) - 0.18 * Math.max(0, Math.cos(Math.atan2(q[0] - c[0], q[1] - c[1]) * 6 + (q[2] - c[2]) * 0.9)), ball(q, T, 1.9));
+    } else if (hairStyle === 'topknot') {
+      const c = [0, -0.8, RZt * 1.2], T = [0, -0.5, RZt * 0.96]; TIES.push(T);
+      attach = (q) => Math.min(ball(q, c, 3.6 * s, [1, 1, 1.15]), ball(q, T, 1.5));
+    } else if (hairStyle === 'braid') {
+      const T = [0, -BD * 0.82, -RZb * 0.48], n = 9, z0 = -RZb * 0.62, z1 = -RZb * 1.95; TIES.push(T, [0, -BD * 0.86, z1 + 0.4]);
+      attach = (q) => {
+        let d = ball(q, T, 1.6);
+        for (let i = 0; i < n; i++) {                                       // 엇갈린 매듭 — 땋은 결
+          const z = z0 + (z1 - z0) * i / (n - 1), w = tailR(2.3 * s, i / (n - 1) * 0.8) / 2.3;
+          d = Math.min(d, ball(q, [(i % 2 ? 0.55 : -0.55), -BD * 0.88, z], 1.0, [2.2 * w, 1.5, 1.45]));
+        }
+        return Math.min(d, ball(q, [0, -BD * 0.86, z1 - 1.2], 1.0, [1.6, 1.2, 1.6]));
+      };
+    }
+    const hairPart = { part: 'hair', mat: MAT.hair, prio: 3,
+      matAt: TIES.length ? (p) => { const q = loc(p); return TIES.some((T) => len(sub(q, T)) < 2.05) ? MAT.hatband : MAT.hair; } : undefined,
+      d(p) {
       const q = loc(p);
-      if (!mask(q)) return Math.max(skullD(q), 0.6);
+      const ad = attach ? attach(q) : 1e9;
+      if (!mask(q)) return Math.min(Math.max(skullD(q), 0.6), ad);
       let T = 1.0 + 0.6 * clamp01(q[2] / RZt) + (q[1] < 0 ? 0.2 : 0);
       if (!showEar && earZone(q)) T = Math.max(T, 1.6 * L.earS);
       // 346(14) 늘어뜨린 머리(단발 · 긴)는 귀 뒤에서만 아래로 갈수록 두꺼워진다 — 귀 앞 옆머리까지 두꺼워지면 대각선에서 먼 쪽 옆머리가 뺨 밖으로 튀어나왔다
@@ -436,6 +494,8 @@ function buildSdHead(head, torso, look, parts, P) {
       d -= 0.25 * Math.max(0, Math.cos(az * 7 + (q[2] > 0 ? 0 : 0.6))) * clamp01(T - 0.4) * clamp01((RZt - q[2]) / 2.5);   // 정수리(극점)에서는 결을 끈다 — 뾰족 칸 방지
       if (hairStyle === 'long' && L.longThick === 'old') { if (q[2] < -RZb * 0.85) { const dz = -RZb * 0.85 - q[2]; d = Math.min(d, Math.max(Math.abs(q[0]) - 6.2 * s, Math.abs(q[1] + BD * 0.45) - 3.0, dz - 9)); } }
       else if (hairStyle === 'long') d = smin(d, longMass(q), 1.6);
+      if (hairStyle === 'curly') d -= 0.9 + 0.8 * Math.max(0, Math.sin(q[0] * 1.45) * Math.sin(q[1] * 1.45 + 1.1) * Math.sin(q[2] * 1.45 + 2.3));   // 곱슬 — 부풀고 물결진 겉
+      if (attach) d = smin(d, ad, 0.8);
       // 346(14) 턱 밑으로는 목 뒤쪽에만 — 늘어뜨린 머리가 턱 밑에서 목 앞까지 들어와 옆모습에서 목을 가렸다
       //   349 — 긴 머리 옆 자락(얼굴 양옆 · 어깨 위까지)은 귀 줄까지 앞으로 나온다
       if (hang && q[2] < -RZb * 0.74 - L.chinLen * 0.4 + 0.3) {
