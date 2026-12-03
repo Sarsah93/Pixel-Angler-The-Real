@@ -7714,7 +7714,10 @@ export class RegionFieldScene extends Phaser.Scene {
         for (const img of list) {
           if (!img.active) continue;
           const pad = this.fadedTrees.has(img) ? RegionFieldScene.OCCLUDE_HYSTERESIS : 0;
-          if (img.y > fy - pad && img.y - img.displayHeight < fy - tall + pad && Math.abs(img.x - fx) < img.displayWidth * 0.42 + pad) hit.add(img);
+          // 348차 — 구운 나무는 표의 수관 키 · 반폭(그림 크기에는 그림자가 들어 있다)
+          const up = (img.getData('artUp') as number | undefined) ?? img.displayHeight;
+          const hw = (img.getData('artHalfW') as number | undefined) ?? img.displayWidth * 0.42;
+          if (img.y > fy - pad && img.y - up < fy - tall + pad && Math.abs(img.x - fx) < hw + pad) hit.add(img);
         }
       };
       mark(near, px, py, 20);

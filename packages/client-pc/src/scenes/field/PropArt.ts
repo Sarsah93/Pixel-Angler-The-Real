@@ -12,10 +12,13 @@
  * 값(크기 · 색 · 씨앗)을 바꾸면 그림이 바뀐다 — 그림 파일이 없다.
  *
  * 타일이 64px(지도 2배)일 때만 쓴다(`propArtTexture`). 32px 지도는 옛 타일셋 그림 그대로다.
+ * 348차 — 나무 · 풀(넓은잎 · 침엽수 · 소나무 · 관목 · 덤불 · 꽃)은 3D로 구운 그림이 먼저다(`prerenderPick` —
+ *   `tools/prerender/bake_game_trees.py` → `public/prerender/trees/` · 표 `data/PrerenderTreeArt.ts`). 아래 코드 그림은 그 그림이 없을 때의 대체다.
  * ⚠ 스톡 · 타일셋 그림을 본떠 넣지 않는다 — 여기 그림은 전부 이 코드가 만든다(출처 표기 · 이용 조건이 붙지 않는다).
  */
 
 import Phaser from 'phaser';
+import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
 
 export type Cell = number | null;
 
@@ -764,8 +767,77 @@ function shearGrid(g: Grid, k: number, fixed: number): Grid {
   return out;
 }
 
+// ── 348차 — 3D로 구운 나무 · 풀 그림 ──────────────────────────────────────────────────────────────────────────
+
+const PR_BY_KEY = new Map<string, PrerenderArt>();
+for (const [id, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((a, v) => PR_BY_KEY.set(`pr_${id}_${v}`, a));
+
+/** 그 id에 구운 그림이 있는가(실렸는지는 보지 않는다) */
+export function hasPrerender(id: string): boolean { return (PRERENDER_TREES[id]?.length ?? 0) > 0; }
+
+/**
+ * 구운 그림 하나 고르기 — 같은 나무를 세로축으로 돌린 각도가 여럿이다(348 사용자 제안 — 「좌로 얼만큼 돌리느냐에서 같은 나무라도 다르게」).
+ * `h`(0 ~ 1 — 자리 해시)로 고른다. 못 실었으면 null — 부르는 쪽이 코드 그림으로 돌아간다.
+ */
+export function prerenderPick(scene: Phaser.Scene, id: string, h = 0): { tex: string; art: PrerenderArt } | null {
+  const list = PRERENDER_TREES[id];
+  if (!list?.length) return null;
+  const v = Math.min(list.length - 1, Math.floor(Math.max(0, h) * list.length));
+  const tex = `pr_${id}_${v}`;
+  return scene.textures.exists(tex) ? { tex, art: list[v]! } : null;
+}
+
+/** 텍스처 키가 구운 나무 그림이면 그 표 값 */
+export function prerenderArtOf(tex: string): PrerenderArt | null { return PR_BY_KEY.get(tex) ?? null; }
+
+/**
+ * 구운 그림의 흔들림 다섯 장 — 불투명한 칸은 줄마다 옆으로 밀고(꼭대기가 `sway`px · 밑 `fixed`줄은 그대로),
+ * 반투명한 그림자는 땅에 붙어 있으니 제자리에 둔다.
+ */
+function prerenderSwayTextures(scene: Phaser.Scene, base: string, a: PrerenderArt): string[] | null {
+  let src: ImageData | null = null;
+  const out: string[] = [];
+  const span = Math.max(1, a.h - 1 - a.fixed);
+  for (let k = -2; k <= 2; k++) {
+    if (k === 0) { out.push(base); continue; }
+    const key = `${base}_sw${k + 2}`;
+    if (!scene.textures.exists(key)) {
+      if (!src) {
+        const c = document.createElement('canvas'); c.width = a.w; c.height = a.h;
+        const cx = c.getContext('2d');
+        if (!cx) return null;
+        cx.drawImage(scene.textures.get(base).getSourceImage() as CanvasImageSource, 0, 0);
+        src = cx.getImageData(0, 0, a.w, a.h);
+      }
+      const cv = scene.textures.createCanvas(key, a.w, a.h);
+      if (!cv) return null;
+      const ctx = cv.getContext(), dst = ctx.createImageData(a.w, a.h), s = src.data, d = dst.data;
+      const amt = Math.sign(k) * Math.max(1, Math.round((a.sway * Math.abs(k)) / 2));
+      for (let pass = 0; pass < 2; pass++) {                       // 0 = 그림자(제자리) · 1 = 불투명(민다)
+        for (let y = 0; y < a.h; y++) {
+          const t = Math.max(0, (a.h - 1 - a.fixed - y) / span), dx = pass ? Math.round(amt * Math.pow(t, 1.4)) : 0;
+          for (let x = 0; x < a.w; x++) {
+            const i = (y * a.w + x) * 4, al = s[i + 3]!;
+            if (al === 0 || (pass === 0) !== (al < 255)) continue;
+            const nx = x + dx;
+            if (nx < 0 || nx >= a.w) continue;
+            const j = (y * a.w + nx) * 4;
+            d[j] = s[i]!; d[j + 1] = s[i + 1]!; d[j + 2] = s[i + 2]!; d[j + 3] = al;
+          }
+        }
+      }
+      ctx.putImageData(dst, 0, 0);
+      cv.refresh();
+    }
+    out.push(key);
+  }
+  return out;
+}
+
 /** 흔들림 그림 다섯 장의 텍스처 키(왼쪽 2 · 1 · 선 것 · 오른쪽 1 · 2). 흔들리지 않는 소품이면 null */
-export function propSwayTextures(scene: Phaser.Scene, id: string): string[] | null {
+export function propSwayTextures(scene: Phaser.Scene, id: string, tex?: string): string[] | null {
+  const pa = tex ? PR_BY_KEY.get(tex) : undefined;
+  if (tex && pa && SWAY[id]) return prerenderSwayTextures(scene, tex, pa);
   const spec = SWAY[id], make = RECIPES[id];
   if (!spec || !make) return null;
   const [fixed, max] = spec;

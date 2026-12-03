@@ -17,7 +17,7 @@
  */
 
 import Phaser from 'phaser';
-import { propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
+import { hasPrerender, prerenderArtOf, prerenderPick, propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
@@ -77,10 +77,14 @@ export function mapArtScale(tr: number): number { return tr >= 48 ? Math.round(t
  * 336차 — 소품이 실제로 쓰는 그림과 배율. 지도가 2배(타일 64px)면 코드로 찍은 그림(`field/PropArt.ts` — 가로수 · 가로등 · 벤치)을
  * 1배로, 그 그림법이 없는 소품은 옛 그림을 2배로 쓴다. 32px 지도는 옛 그림 그대로다.
  */
-export function propLook(scene: Phaser.Scene, def: PropDef, tr: number): { tex: string; scale: number } {
+export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0): { tex: string; scale: number; origin?: { x: number; y: number } } {
   const mk = mapArtScale(tr);
   if (def.native) return { tex: def.tex, scale: 1 };   // 338차 — 이미 화면 px로 구운 그림(코드로 찍은 주차 차량)
   if (mk > 1) {
+    // 348차 — 3D로 구운 나무 · 풀(그림자까지 든 그림 — 놓는 점은 그림 바닥이 아니라 줄기 밑동 `ax · ay`)
+    //   같은 나무를 세로축으로 돌린 각도가 여럿 — `vary`(자리 해시)로 고른다
+    const pr = prerenderPick(scene, def.id, vary);
+    if (pr) return { tex: pr.tex, scale: 1, origin: { x: pr.art.ax / pr.art.w, y: pr.art.ay / pr.art.h } };
     const art = propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);
     if (art) return { tex: art, scale: 1 };
   }
@@ -89,6 +93,8 @@ export function propLook(scene: Phaser.Scene, def: PropDef, tr: number): { tex: 
 
 export function propFootprint(scene: Phaser.Scene, def: PropDef, tr: number): { w: number; h: number; bodyH: number } {
   if (!scene.textures.exists(def.tex)) return { w: 1, h: 1, bodyH: tr * 0.6 };
+  // 348차 — 구운 나무는 그림이 크고(그림자 · 수관) 막는 것은 줄기뿐 — 한 칸 · 줄기 밑 띠
+  if (mapArtScale(tr) > 1 && hasPrerender(def.id) && prerenderPick(scene, def.id)) return { w: 1, h: 1, bodyH: tr * 0.4 };
   const look = propLook(scene, def, tr);
   const src = scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
   const s = look.scale;
@@ -2238,9 +2244,9 @@ export class SeamlessChunks {
     const center = def.anchor === 'center' || rot !== 0;
     const x = tx * tr + tr / 2 + (tf?.ox ?? 0);
     const y = (center ? ty * tr + tr / 2 : ty * tr + tr) + (tf?.oy ?? 0);
-    const look = propLook(this.scene, def, tr);
+    const look = propLook(this.scene, def, tr, hash2(this.cfg.seed ^ 0x3480, tx * 7 + (tf?.ox ?? 0), ty * 7 + (tf?.oy ?? 0)));
     const img = this.scene.add.image(x, y, look.tex)
-      .setOrigin(0.5, center ? 0.5 : 1)
+      .setOrigin(!center && look.origin ? look.origin.x : 0.5, center ? 0.5 : look.origin ? look.origin.y : 1)
       .setScale(look.scale)
       .setDepth(def.anchor === 'center' ? 5 : 20 + (ty * tr + tr + (tf?.oy ?? 0)) * Y_SORT.k);
     if (rot) img.setAngle(rot * 90);
@@ -2248,10 +2254,13 @@ export class SeamlessChunks {
     if (tf?.fy) img.setFlipY(true);
     if (def.alpha !== undefined) { img.setAlpha(def.alpha); img.setData('baseAlpha', def.alpha); }
     slot?.deco.push(img);
+    // 348차 — 구운 나무는 가림 판정에 수관 크기를 쓴다(그림 폭 · 키에는 그림자가 들어 있다 — 씬 `updateOccluders`)
+    const pa = look.origin ? prerenderArtOf(look.tex) : null;
+    if (pa) img.setData('artUp', pa.up).setData('artHalfW', pa.halfW);
     // 341차 — 움직이는 소품(큰 지도의 코드 그림만 · 돌려 놓은 것은 빼고)
     if (slot && !rot && !def.native && mapArtScale(tr) > 1) {
       const kind = propMotion(def.id);
-      const frames = kind === 'sway' ? propSwayTextures(this.scene, def.id) : kind === 'tank' ? propTankTextures(this.scene)
+      const frames = kind === 'sway' ? propSwayTextures(this.scene, def.id, look.tex) : kind === 'tank' ? propTankTextures(this.scene)
         : kind === 'flap' ? propFlapTextures(this.scene) : kind === 'flag' ? propFlagTextures(this.scene, def.id)
         : kind === 'float' ? propFloatTextures(this.scene, def.id) : null;
       if (kind && (kind === 'bob' || frames)) (slot.anims ??= []).push({ img, kind, frames, phase: hash2(this.cfg.seed ^ 0x341a, Math.round(x), Math.round(y)), cur: kind === 'sway' ? 2 : kind === 'float' ? 1 : 0, baseY: y, bobK: 0 });
@@ -2261,7 +2270,7 @@ export class SeamlessChunks {
     //   쌓은 오브젝트마다 바디가 생기면 그 일대가 통째로 벽이 된다(106차).
     if (slot && !def.passable && !tf?.free) {
       const fp = propFootprint(this.scene, def, tr);
-      const bw = Math.max(tr * 0.5, img.displayWidth * 0.85);
+      const bw = pa ? Math.min(tr * 0.6, Math.max(12, pa.trunkW)) : Math.max(tr * 0.5, img.displayWidth * 0.85);
       const body = this.scene.add.rectangle(x, def.anchor === 'center' ? y : y - fp.bodyH / 2, bw, fp.bodyH, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);

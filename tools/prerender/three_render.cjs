@@ -33,12 +33,12 @@ const mesh = fs.readFileSync(path.join(dir, variant + '_mesh.json'), 'utf8');
     for (const [name, d] of Object.entries(M)) {
       const g = new T.BufferGeometry();
       const P = f32(d.p), Cc = f32(d.c);
-      if (name === 'Bark') for (let i = 0; i < P.length; i += 3) {             // 나무껍질 — 세로 골(가로 자리마다 밝기 다르게)
+      if (name.startsWith('Bark')) for (let i = 0; i < P.length; i += 3) {             // 나무껍질 — 세로 골(가로 자리마다 밝기 다르게)
         const h = Math.sin(Math.floor((P[i] * 1.6 + P[i + 2] * 1.2)) * 12.9898) * 43758.5453, t = 0.78 + 0.34 * (h - Math.floor(h));
         Cc[i] = t; Cc[i + 1] = t; Cc[i + 2] = t;
       }
       g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(f32(d.n), 3)); g.setAttribute('color', new T.BufferAttribute(Cc, 3));
-      const mm = MATS[name] || MATS.Bark; mm.shadowSide = T.DoubleSide; const m = new T.Mesh(g, mm); m.castShadow = true; m.receiveShadow = true; sc.add(m);
+      const mm = MATS[name] || (name.startsWith('Bark') ? MATS.Bark : MATS.Leaf); mm.shadowSide = T.DoubleSide; const m = new T.Mesh(g, mm); m.castShadow = true; m.receiveShadow = true; sc.add(m);
     }
     if (!meta.ground) { const ground = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: 0.5 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground); }
     const cenT = () => new T.Vector3(meta.cam_center[0], 0, -meta.cam_center[1]);
