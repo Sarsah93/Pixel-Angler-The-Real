@@ -1,0 +1,170 @@
+<title>가로수 프리렌더 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+/* VOICE work — 그림 검수용 시트
+   IDEA 미술 검수 판: 같은 나무를 세 방식으로 나란히, 캐릭터를 옆에 세워 크기를 잰다
+   PICTURE 풀밭 위 세 그루(게임 실제 크기 · 정수 배 확대) + 돌려 보는 3D 모형
+   COLOUR 짙은 숲 바닥 #141c17, 풀밭 그림, 잎빛 #9ad06a, 표시 #f2c34a
+   TYPE Gowun Batang 700 + IBM Plex Sans KR
+   LAYOUT 노트북: 제목 아래 세 칸 한 줄 / 폰: 한 칸씩 세로 */
+:root{color-scheme:dark;--bg:#141c17;--panel:#1c2620;--ink:#e9efe6;--mute:#a9b8a8;--leaf:#9ad06a;--mark:#f2c34a;--line:#2f3d33}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,48px)/1.1 "Gowun Batang",serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font:700 clamp(22px,2.6vw,30px)/1.2 "Gowun Batang",serif;margin:0 0 10px;text-wrap:balance}
+p{margin:0 0 12px;max-width:70ch}
+.lead{color:var(--mute);font-size:17px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:18px 0 14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:0;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--leaf);color:#13200f;font-weight:600}
+.seg button:focus-visible{outline:2px solid var(--mark);outline-offset:-2px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;gap:10px;align-content:start}
+.card h3{margin:0;font-size:18px;font-weight:600}
+.card h3 b{color:var(--mark);margin-right:6px}
+.view{overflow:auto;border-radius:6px;background:#69a548;display:grid;place-items:center}
+.view canvas{display:block;image-rendering:pixelated}
+.card p{font-size:15px;color:var(--mute);margin:0}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.three3{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}
+#orbit{position:relative;height:420px;border-radius:10px;overflow:hidden;background:linear-gradient(#22303a,#1a2420);border:1px solid var(--line);touch-action:none;cursor:grab}
+#orbit canvas{position:absolute;inset:0;width:100%;height:100%}
+#orbitNote{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute)}
+ul{margin:0 0 12px;padding-left:1.2em;max-width:72ch}
+li{margin:4px 0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.steps div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.steps b{display:block;color:var(--leaf);margin-bottom:4px}
+.note{font-size:14px;color:var(--mute)}
+@media(max-width:860px){.trio{grid-template-columns:minmax(0,1fr)}.three3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.duo{grid-template-columns:minmax(0,1fr)}#orbit{height:320px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+
+<section class="band"><div class="wrap">
+  <h1>가로수 한 그루, 세 가지 프리렌더</h1>
+  <p class="lead">같은 3D 모형(넓은잎 가로수 · 느티나무형)을 게임과 같은 각도 · 같은 빛으로 렌더해 1px 도트로 내렸습니다. 지역 공통 팔레트 · 캐릭터와 같은 짙은 테두리 · 큰 나무는 캐릭터의 약 2.5배입니다. 옆에 선 사람이 지금 게임 캐릭터입니다.</p>
+  <div class="bar"><span>확대</span><div class="seg" id="zoom"><button data-z="1">1배(게임 크기)</button><button data-z="2">2배</button><button data-z="3">3배</button></div></div>
+  <div class="trio" id="trio"></div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>벌목 대비 — 같은 모형에서 나온 그루터기 · 쓰러진 통나무</h2>
+  <p>줄기 · 가지 · 잎 송이 · 뿌리를 따로 만든 모형이라, 줄기를 잘라 그루터기로, 눕혀 통나무로 다시 굽습니다(나이테 단면 포함). 장작 · 쓰러지는 장면도 같은 모형에서 이어집니다.</p>
+  <div class="duo" id="fell"></div>
+</div></section>
+
+<section class="band"><div class="wrap three3">
+  <div>
+    <div id="orbit" aria-label="3D 모형 돌려 보기"><span id="orbitNote">끌어서 돌려 보세요</span></div>
+    <div class="bar"><div class="seg" id="camPick"><button data-v="free">자유롭게 돌리기</button><button data-v="game">게임 각도로</button></div></div>
+  </div>
+  <div>
+    <h2>3D 모형</h2>
+    <p>Blender로 코드에서 만든 모형입니다. 잎은 한 장 한 장 바깥을 보는 작은 잎 카드(약 2만 3천 장)이고, 송이 속은 짙은 덩어리로 채워 비치지 않게 했습니다. 줄기는 뿌리가 땅 위로 퍼지고 가지가 다섯 갈래로 갈라집니다.</p>
+    <p>모형은 하나라서, 계절(봄 꽃 · 가을 단풍 · 겨울 앙상)은 잎 색 · 잎 수만 바꿔 다시 굽고, 나무 종류는 가지 · 송이 규칙만 바꿉니다.</p>
+    <p class="note">여기 보이는 모형은 페이지 무게 때문에 위치를 줄여 담은 것입니다. 색은 렌더 전 기본색입니다.</p>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>세 방식이 하는 일</h2>
+  <div class="steps">
+    <div><b>① Blender 프리렌더 → 도트</b>빛 · 그림자를 실제로 계산하는 렌더(Cycles)로 4배 크게 그린 뒤, 넓이 평균으로 1px로 줄이고 부위(잎 · 줄기)마다 그 부위의 팔레트 단계 안에서 가장 가까운 색을 고릅니다. 바깥은 그 색의 가장 짙은 단계로 테를 둡니다. 렌더 결이 가장 그대로 남습니다.</div>
+    <div><b>② three.js 프리렌더 → 도트</b>같은 모형 · 같은 카메라를 브라우저 3D(그림자 지도 · 하늘빛)로 그리고 ①과 같은 방식으로 내립니다. 빛 계산이 단순해 그늘이 고르게 퍼집니다. 게임 안에서 바로 돌릴 수 있는 길이라 바람 · 계절을 실시간으로 바꾸기 쉽습니다.</div>
+    <div><b>③ Blender + 손그림 도트 규칙</b>잎 카드를 숨긴 「송이 덩어리 빛」을 한 번 더 렌더해, 잎 송이마다의 부피 명암으로 단계를 나눕니다. 잎 결은 가장 밝은 · 가장 짙은 몇 점만 남기고, 외톨이 점을 지우고, 아래 · 오른쪽 가장자리를 한 단 어둡게 합니다. 손으로 송이를 찍은 도트처럼 덩어리가 뚜렷합니다.</div>
+  </div>
+  <p class="note" style="margin-top:14px">셋 다 같은 지역 팔레트를 씁니다(잎 6단 · 줄기 5단 · 단면 4단). 그림자는 땅에 떨어지는 실제 모양을 반투명 한 색으로 남겼습니다.</p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="model.js"></script>
+<script>
+{
+const SPR = {
+  full: {ax: 56, ay: 148}, stump: {ax: 22, ay: 35}, log: {ax: 4, ay: 27},
+};
+const METHODS = [
+  ['render', '①', 'Blender 프리렌더', '실제 빛 계산 · 잎 결이 촘촘하게 남습니다.'],
+  ['render_three', '②', 'three.js 프리렌더', '같은 모형을 브라우저 3D로. 그늘이 고르고 부드럽습니다.'],
+  ['hand', '③', 'Blender + 손그림 규칙', '잎 송이마다 덩어리 명암 · 반짝임 몇 점 · 뚜렷한 송이.'],
+];
+const img = (src) => { const i = new Image(); i.src = src; return i; };
+const ground = img('img/ground.png'), chr = img('img/char.png');
+const pics = {};
+for (const v of ['full', 'stump', 'log']) for (const [m] of METHODS) pics[v + '_' + m] = img(`img/${v}_${m}.png`);
+let Z = innerWidth < 700 ? 1 : 2;
+try { Z = +localStorage.getItem('pre348z') || Z; } catch (e) {}
+const trio = document.getElementById('trio'), fell = document.getElementById('fell');
+trio.innerHTML = METHODS.map(([k, n, t, d]) => `<div class="card"><h3><b>${n}</b>${t}</h3><div class="view"><canvas id="c-${k}"></canvas></div><p>${d}</p></div>`).join('');
+fell.innerHTML = [['render', '① Blender 프리렌더'], ['hand', '③ 손그림 규칙']].map(([k, t]) => `<div class="card"><h3>${t}</h3><div class="view"><canvas id="f-${k}"></canvas></div></div>`).join('');
+function scene(cv, items, W, H) {
+  const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
+  for (let y = 0; y < H; y += ground.height || 250) for (let x = 0; x < W; x += ground.width || 320) if (ground.complete) g.drawImage(ground, x, y);
+  items.sort((a, b) => a.y - b.y).forEach((it) => { if (it.im.complete && it.im.naturalWidth) g.drawImage(it.im, Math.round(it.x), Math.round(it.y - it.oy)); });
+  cv.width = W * Z; cv.height = H * Z; const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(o, 0, 0, W * Z, H * Z);
+}
+const charAt = (x, y) => ({im: chr, x: x - 32, y, oy: 59});
+function draw() {
+  for (const [k] of METHODS) {
+    const s = SPR.full, gy = 180;
+    scene(document.getElementById('c-' + k), [{im: pics['full_' + k], x: 60 - s.ax + 40, y: gy, oy: s.ay}, charAt(48, gy + 8)], 220, 200);
+  }
+  for (const k of ['render', 'hand']) {
+    const s = SPR.stump, l = SPR.log;
+    scene(document.getElementById('f-' + k), [{im: pics['stump_' + k], x: 50 - s.ax, y: 70, oy: s.ay}, {im: pics['log_' + k], x: 110 - l.ax, y: 74, oy: l.ay}, charAt(28, 80)], 220, 96);
+  }
+}
+const zs = document.getElementById('zoom');
+const zsync = () => zs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.z === Z)));
+zs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; Z = +b.dataset.z; try { localStorage.setItem('pre348z', Z); } catch (er) {} zsync(); draw(); });
+zsync();
+let pending = 0; for (const im of [ground, chr, ...Object.values(pics)]) { if (!im.complete) { pending++; im.onload = im.onerror = () => { if (--pending === 0) draw(); }; } }
+draw();
+
+// ── 3D 모형 ──
+const box = document.getElementById('orbit');
+if (window.THREE && window.MODEL) {
+  const T = THREE, r = new T.WebGLRenderer({antialias: true, alpha: true}); r.setPixelRatio(Math.min(2, devicePixelRatio)); box.prepend(r.domElement);
+  r.shadowMap.enabled = true; r.outputEncoding = T.sRGBEncoding;
+  const sc = new T.Scene(), lin = (h) => new T.Color(h).convertSRGBToLinear();
+  const MAT = {Leaf: new T.MeshLambertMaterial({color: lin(0x4a8a34), vertexColors: true, side: T.DoubleSide}), LeafInner: new T.MeshLambertMaterial({color: lin(0x1d3b16)}), Bark: new T.MeshLambertMaterial({color: lin(0x5e4330)})};
+  const dec = (b64, Ctor) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Ctor(u.buffer); };
+  const root = new T.Group(); sc.add(root);
+  for (const [k, d] of Object.entries(MODEL)) {
+    const p = dec(d.p, Int16Array), c = dec(d.c, Uint8Array), pf = new Float32Array(p.length), cf = new Float32Array(c.length);
+    for (let i = 0; i < p.length; i++) pf[i] = p[i] / 8; for (let i = 0; i < c.length; i++) cf[i] = c[i] / 200;
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(pf, 3)); g.setAttribute('color', new T.BufferAttribute(cf, 3)); g.computeVertexNormals();
+    const m = new T.Mesh(g, MAT[k] || MAT.Bark); m.castShadow = m.receiveShadow = true; root.add(m);
+  }
+  const gr = new T.Mesh(new T.CircleGeometry(70, 48), new T.MeshLambertMaterial({color: lin(0x6eae4c)})); gr.rotation.x = -Math.PI / 2; gr.receiveShadow = true; sc.add(gr);
+  const sun = new T.DirectionalLight(0xffffff, 1.0); sun.position.set(-62, 125, 50); sun.castShadow = true; Object.assign(sun.shadow.camera, {left: -90, right: 90, top: 90, bottom: -90}); sun.shadow.mapSize.set(2048, 2048); sc.add(sun);
+  sc.add(new T.HemisphereLight(0xa8c0e0, 0x4f6a36, 0.6));
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 1, 1000);
+  let yaw = 0.5, pitch = 0.5, mode = 'free', drag = null, last = performance.now(), dirty = true, seen = true;
+  new IntersectionObserver((es) => { seen = es[0].isIntersecting; }).observe(box);
+  const size = () => { dirty = true; const w = box.clientWidth, h = box.clientHeight, k = 95; r.setSize(w, h, false); cam.left = -k * w / h; cam.right = k * w / h; cam.top = k; cam.bottom = -k; cam.updateProjectionMatrix(); };
+  new ResizeObserver(size).observe(box); size();
+  box.addEventListener('pointerdown', (e) => { drag = {x: e.clientX, y: e.clientY, yaw, pitch}; box.setPointerCapture(e.pointerId); setMode('free'); });
+  box.addEventListener('pointermove', (e) => { if (!drag) return; yaw = drag.yaw - (e.clientX - drag.x) * 0.01; pitch = Math.max(0.05, Math.min(1.45, drag.pitch + (e.clientY - drag.y) * 0.01)); dirty = true; });
+  box.addEventListener('pointerup', () => { drag = null; });
+  const cs = document.getElementById('camPick');
+  function setMode(m) { mode = m; cs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === m))); if (m === 'game') { yaw = 0; pitch = Math.atan(1 / 0.94); } dirty = true; }
+  cs.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setMode(b.dataset.v); });
+  setMode('free');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  (function loop(now) {
+    if (mode === 'free' && !drag && !still && seen) { yaw += (now - last) * 0.00025; dirty = true; } last = now;
+    if (!dirty || !seen) { requestAnimationFrame(loop); return; } dirty = false;
+    const c = new T.Vector3(0, 60, 0), d = 300;
+    cam.position.set(c.x + Math.sin(yaw) * Math.cos(pitch) * d, c.y + Math.sin(pitch) * d, c.z + Math.cos(yaw) * Math.cos(pitch) * d); cam.lookAt(c);
+    r.render(sc, cam); requestAnimationFrame(loop);
+  })(last);
+} else box.querySelector('#orbitNote').textContent = '3D 보기를 불러오지 못했습니다.';
+}
+</script>
