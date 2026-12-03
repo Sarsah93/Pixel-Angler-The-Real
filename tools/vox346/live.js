@@ -118,6 +118,138 @@ window.LIVE = (() => {
   ];
   const lily = [[164, 318, 0], [196, 326, 1], [150, 326, 0]];
 
+  // ── 347(3) 식물 시안 다섯 — 자리 · 흔들림은 같고 그리는 방식만 다르다 ──
+  // A 지금(송이마다 테두리 · 잎 송이 무늬) · B 뭉게 덩어리 · C 잎사귀 결 · D 디더 그라데이션 · E 평면 두 색
+  // B ~ E는 송이를 합친 한 실루엣에 바깥 테두리만 긋고, 송이 사이는 앞 송이 위의 그늘(골)로 가른다.
+  const LT = (() => { const l = [-0.55, -0.62, 0.56], n = Math.hypot(...l); return l.map((v) => v / n); })();
+  const BAYER = [[0, 2], [3, 1]];
+  const P5 = (out, dd, dk, base, lt, tip, extra = {}) => ({ out, dd, dk, base, lt, tip, ...extra });
+  const STY = {
+    b: { edge: 'scallop', shade: 'bands', rim: true, outline: 'dark', grass: 'clump',
+      leaf: P5(0x24432b, 0x2e5e34, 0x3f7d3a, 0x5a9e3e, 0x84c04f, 0xb6dc78), bush: P5(0x203b26, 0x2a5030, 0x376a3a, 0x4c8a45, 0x6eaa58, 0x9cc874), pine: P5(0x1e3b2b, 0x285a3a, 0x336f47, 0x45895a, 0x63a56f, 0x8cc58a),
+      lobes: [[0, -64, 21], [-9, -81, 14], [11, -79, 13], [-19, -52, 16], [19, -54, 15], [0, -45, 18]], bushLobes: [[-1, -11, 8], [-9, -6, 7], [8, -7, 7], [0, -3, 8]], tiers: 5 },
+    c: { edge: 'leafy', shade: 'leaves', rim: false, outline: 'dark', grass: 'curl',
+      leaf: P5(0x203d26, 0x2b5530, 0x3a7136, 0x4f9140, 0x72b150, 0xa3d06d), bush: P5(0x1f3a26, 0x284f2e, 0x34653a, 0x478146, 0x66a156, 0x92c46f, { flower: 0xf3d6e4 }), pine: P5(0x1c3828, 0x255336, 0x306a44, 0x418456, 0x5ca06a, 0x86c286),
+      lobes: [[0, -64, 20], [-9, -78, 14], [10, -76, 13], [-18, -54, 16], [18, -56, 16], [0, -48, 19], [-25, -42, 10], [24, -44, 10]], bushLobes: [[-1, -11, 7], [-9, -8, 7], [8, -9, 7], [-7, -3, 7], [6, -3, 7]], tiers: 6 },
+    d: { edge: 'ragged', shade: 'dither', rim: false, outline: 'soft', grass: 'stroke',
+      leaf: P5(0x2b4a33, 0x355c3a, 0x467a43, 0x5f9a4c, 0x82b85e, 0xaad27c), bush: P5(0x283f2e, 0x314f35, 0x3f673f, 0x548451, 0x73a263, 0x98c07c), pine: P5(0x243f31, 0x2f5a3e, 0x3c704b, 0x4f8a5c, 0x6ca573, 0x93c28f),
+      lobes: [[0, -63, 24], [-15, -47, 15], [15, -49, 15], [-2, -78, 15], [1, -44, 15]], bushLobes: [[0, -9, 10], [-8, -4, 7], [8, -4, 7]], tiers: 6 },
+    e: { edge: 'smooth', shade: 'flat', rim: false, outline: 'self', grass: 'v',
+      leaf: P5(0x355f35, 0x3a6a38, 0x40783c, 0x5fa24a, 0x8cc764, 0xb4dc84), bush: P5(0x30562f, 0x356036, 0x3b6c3a, 0x548f45, 0x7bb55c, 0xa3d07c), pine: P5(0x2c5236, 0x30603e, 0x356b44, 0x4b8b58, 0x6faa72, 0x98c896),
+      lobes: [[0, -66, 22], [-15, -58, 17], [15, -60, 16], [0, -48, 19]], bushLobes: [[0, -9, 9], [-8, -5, 7], [8, -5, 7]], tiers: 4 },
+  };
+  function partIn(pt, X, Y, st) {
+    const dx = X + 0.5 - pt.x, dy = Y + 0.5 - pt.y;
+    if (pt.kind === 'lobe') {
+      const d = Math.hypot(dx, dy); if (d > pt.r + 2) return false;
+      const a = Math.atan2(dy, dx); let R = pt.r;
+      if (st.edge === 'scallop') { const nb = Math.max(5, Math.round(pt.r * 0.8)); R = pt.r - 0.9 + 1.9 * Math.abs(Math.sin((a * nb) / 2 + pt.seed)); }
+      else if (st.edge === 'leafy') { const nb = Math.round(pt.r * 2.2), bk = Math.floor(((a + Math.PI) / (2 * Math.PI)) * nb); R = pt.r - 0.6 + (hs(bk, pt.seed, 3) < 0.5 ? 1.6 : 0); }
+      else if (st.edge === 'ragged') R = pt.r * (1 + 0.08 * Math.sin(a * 5 + pt.seed) + 0.05 * Math.sin(a * 9 + pt.seed * 1.7)) - (hs(X, Y, pt.seed) < 0.3 ? 1 : 0);
+      return d <= R;
+    }
+    const p = dy / pt.th; if (p < 0 || p > 1.25) return false;
+    const hw = 1 + (pt.hw - 1) * Math.pow(Math.min(1, p), 0.85), ax = Math.abs(dx); if (ax > hw) return false;
+    if (st.edge === 'scallop') return dy <= pt.th - 1 + Math.round(1.6 * Math.cos((dx / pt.hw) * Math.PI * 2.5)) - (ax / pt.hw > 0.85 ? 1 : 0);
+    if (st.edge === 'leafy') return dy <= pt.th - 2 + Math.round((ax / pt.hw) * 2) - (Math.floor((X + pt.seed) / 2) % 2) && !(hs(Y, X >> 1, pt.seed) < 0.25 && ax > hw - 1);
+    if (st.edge === 'ragged') return dy <= pt.th - 2 + Math.round((ax / pt.hw) * 2) - (Math.floor((X + pt.seed) / 3) % 2) - (hs(X, Y, pt.seed) < 0.2 && ax > hw - 1.5 ? 1 : 0);
+    return p <= 1;
+  }
+  function partVal(pt, X, Y) {
+    const dx = X + 0.5 - pt.x, dy = Y + 0.5 - pt.y;
+    if (pt.kind === 'lobe') { const nx = dx / pt.r, ny = dy / pt.r, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return nx * LT[0] + ny * LT[1] + nz * LT[2] - 0.2; }
+    const p = dy / pt.th; return -0.85 * (dx / pt.hw) + 0.45 * (0.55 - p) - (p > 0.82 ? 0.45 : 0);
+  }
+  // 합친 실루엣 그리기 — parts는 뒤에서 앞 차례, 좌표는 그림 판 안 좌표
+  function renderParts(parts, st, pal, w, h) {
+    const own = new Int16Array(w * h).fill(-1), out = cv(w, h), g = out.getContext('2d'), im = g.createImageData(w, h), u = new Uint32Array(im.data.buffer);
+    for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) for (let i = parts.length - 1; i >= 0; i--) if (partIn(parts[i], X, Y, st)) { own[Y * w + X] = i; break; }
+    const T = [pal.dd, pal.dk, pal.base, pal.lt, pal.tip], at = (X, Y) => X >= 0 && Y >= 0 && X < w && Y < h && own[Y * w + X] >= 0;
+    for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) {
+      const i = own[Y * w + X]; if (i < 0) continue;
+      const pt = parts[i]; let v = partVal(pt, X, Y);
+      for (let j = i + 1; j < parts.length; j++) if (partIn(parts[j], X, Y + 2, st) || partIn(parts[j], X + 1, Y + 1, st)) { v -= 0.6; break; }   // 앞 송이 위의 골 그늘
+      let k;
+      if (st.shade === 'bands') k = v > 0.45 ? 3 : v > 0.0 ? 2 : v > -0.45 ? 1 : 0;
+      else if (st.shade === 'dither') { const f = Math.max(0, Math.min(3.99, ((v + 1) / 2) * 3.6 + 0.2)), b = Math.floor(f); k = b + ((f - b) > (BAYER[Y & 1][X & 1] + 0.5) / 4 ? 1 : 0); k = Math.min(4, k); }
+      else if (st.shade === 'flat') { k = v > -0.1 ? 3 : 1; if (k === 3 && v > 0.5 && hs(X, Y, 5) < 0.07) k = 4; }
+      else {                                                                                        // 잎사귀 결 — 4 × 3 칸마다 잎 한 장
+        k = v > 0.45 ? 3 : v > 0.0 ? 2 : v > -0.45 ? 1 : 0;
+        const row = Math.floor(Y / 3), lx = (X + (row % 2) * 2 + pt.seed) % 4, ly = Y % 3, cell = hs(Math.floor((X + (row % 2) * 2 + pt.seed) / 4), row, 17);
+        const inLeaf = ((lx - 1.5) / 1.9) ** 2 + ((ly - 0.9) / 1.25) ** 2 <= 1;
+        if (!inLeaf) k = Math.max(0, k - 1); else { if (cell < 0.18) k = Math.max(0, k - 1); else if (cell > 0.86) k = Math.min(4, k + 1); if (lx <= 1 && ly === 0 && k >= 2) k = Math.min(4, k + 1); }
+        if (pal.flower && hs(X, Y, 23) < 0.02 && k >= 2) { u[Y * w + X] = abgr(pal.flower); continue; }
+      }
+      if (st.rim && v > -0.25 && (!at(X - 1, Y) || !at(X, Y - 1))) k = Math.min(4, k + 1);
+      if (st.outline === 'self' && (!at(X + 1, Y) || !at(X, Y + 1))) k = 0;
+      u[Y * w + X] = abgr(T[k]);
+    }
+    if (st.outline !== 'self') { const oc = st.outline === 'soft' ? pal.dd : pal.out; for (let Y = 0; Y < h; Y++) for (let X = 0; X < w; X++) if (own[Y * w + X] < 0 && (at(X - 1, Y) || at(X + 1, Y) || at(X, Y - 1) || at(X, Y + 1))) u[Y * w + X] = abgr(oc); }
+    g.putImageData(im, 0, 0);
+    return out;
+  }
+  // 흔들림 상태(송이별 칸 수)마다 한 번 굽고 기억해 둔다
+  function floraObj(sk, kind, x, y, r = 20) {
+    const st = STY[sk], k = r / 20, pal = kind === 'bush' ? st.bush : kind === 'pine' ? st.pine : st.leaf;
+    let parts;
+    if (kind === 'pine') { const n = st.tiers; parts = []; for (let i = 0; i < n; i++) { const t = i / n, hw = Math.round(16 * (1 - t) + 3), th = Math.round((n === 4 ? 26 : n === 5 ? 21 : 19) - i * 1.2), top = -12 - Math.round(i * (82 / n)) - th; parts.push({ kind: 'tier', bx: 0, by: top, hw, th, seed: i * 5, w: (i + 1) / n * 0.8, ph: i * 0.9 }); } }
+    else parts = (kind === 'bush' ? st.bushLobes : st.lobes).map(([dx, dy, rr], i) => ({ kind: 'lobe', bx: Math.round(dx * k), by: Math.round(dy * k), r: rr * k, seed: i * 7 + x, w: kind === 'bush' ? 0.4 : Math.min(1, -dy / 90), ph: i * 1.3 }));
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const p of parts) { const ex = p.kind === 'lobe' ? p.r + 2 : p.hw + 1, eyt = p.kind === 'lobe' ? p.r + 2 : 0, eyb = p.kind === 'lobe' ? p.r + 2 : p.th + 3; x0 = Math.min(x0, p.bx - ex); x1 = Math.max(x1, p.bx + ex); y0 = Math.min(y0, p.by - eyt); y1 = Math.max(y1, p.by + eyb); }
+    const M = 8; x0 = Math.floor(x0) - M; x1 = Math.ceil(x1) + M; y0 = Math.floor(y0) - 2; y1 = Math.ceil(y1) + 2;
+    const tk = kind === 'bush' ? null : kind === 'pine' ? trunk(4, 16, BARK) : trunk(Math.round(5 * k), Math.round(48 * k), BARK);
+    return { sk, kind, x, y, parts, st, pal, x0, y0, w: x1 - x0, h: y1 - y0, tk, cache: new Map() };
+  }
+  function floraCanvas(o, offs, sel) {
+    const key = offs.join(',') + (sel ? '|' + sel : '');
+    let c = o.cache.get(key);
+    if (!c) {
+      const ps = []; o.parts.forEach((p, i) => { if (sel && ((p.by <= -8) !== (sel === 'back'))) return; ps.push({ ...p, x: p.bx + offs[i] - o.x0, y: p.by - o.y0 }); });
+      c = renderParts(ps, o.st, o.pal, o.w, o.h);
+      if (o.cache.size > 160) o.cache.clear(); o.cache.set(key, c);
+    }
+    return c;
+  }
+  function drawFlora(g, o, t, wind, actors, sel) {
+    if (o.tk && !sel) g.drawImage(o.tk.cv, o.x - o.tk.ox, o.y - o.tk.oy + 1);
+    const offs = o.parts.map((p) => {
+      let dx = sway(o.x + p.bx, t, wind, p.w, p.ph);
+      if (o.kind === 'bush') for (const a of actors) { const ax = o.x - a.x, ay = o.y - a.y; if (Math.abs(ay) < 10 && Math.abs(ax) < 24) { const side = Math.sign(o.x + p.bx - a.x) || (a.x < o.x ? 1 : -1); dx += side * Math.max(0, Math.round(5 - Math.abs(ax) / 5)); } }
+      return dx;
+    });
+    g.drawImage(floraCanvas(o, offs, sel), o.x + o.x0, o.y + o.y0);
+  }
+  // 풀포기 — 방식마다 다른 모양(l = 눕는 칸 · 9 = 밟힘)
+  function tuftStyle(sk, tx, ty, l, P) {
+    const st = sk === 'a' ? null : STY[sk];
+    if (!st) { P(tx - 1, ty, 0x487d34); P(tx, ty, 0x487d34); P(tx + 1, ty, 0x487d34); if (l === 9) { P(tx - 2, ty, 0x5a9640); P(tx + 2, ty, 0x88c45e); return; } const h = Math.round(l / 2); P(tx - 1 + h, ty - 1, 0x88c45e); P(tx + 1 + h, ty - 1, 0x88c45e); P(tx + l, ty - 2, 0xa2d474); return; }
+    if (st.grass === 'clump') {                                    // 무더기 — 반만 · 다섯 잎 · 가운데 높게
+      if (hs(tx, ty, 21) > 0.5) return;
+      for (let o = -2; o <= 2; o++) P(tx + o, ty, Math.abs(o) === 2 ? 0x5a9640 : 0x487d34);
+      if (l === 9) return;
+      [2, 3, 4, 3, 2].forEach((hh, i) => { const o = i - 2; for (let kk = 1; kk <= hh; kk++) P(tx + o + Math.round((l * kk) / 4), ty - kk, kk === hh ? (o === 0 ? 0xb6dc78 : 0x9ccf66) : kk === 1 ? 0x5a9640 : 0x74b04c); });
+    } else if (st.grass === 'curl') {                              // 휜 잎 — 세 잎이 바깥으로 휜다
+      P(tx, ty, 0x3e7f31); P(tx - 1, ty, 0x487d34); P(tx + 1, ty, 0x487d34);
+      if (l === 9) return;
+      const s = (kk) => Math.round((l * kk) / 3);
+      P(tx - 1 + s(1), ty - 1, 0x5f9a44); P(tx - 2 + s(2), ty - 2, 0x8cc45c);
+      P(tx + s(1), ty - 1, 0x5f9a44); P(tx + s(2), ty - 2, 0x7cb854); P(tx + s(3), ty - 3, 0xa8d470);
+      P(tx + 1 + s(1), ty - 1, 0x5f9a44); P(tx + 2 + s(2), ty - 2, 0x8cc45c);
+    } else if (st.grass === 'stroke') {                            // 결 — 짧은 빗금 두 칸(셋 중 하나는 세 칸)
+      if (l === 9) { P(tx, ty, 0x5a9640); return; }
+      P(tx, ty, 0x5a9640); P(tx + (l > 0 ? 1 : l < 0 ? -1 : 0) + (hs(tx, ty, 2) < 0.5 ? 1 : 0), ty - 1, 0x88c45e);
+      if (hs(tx, ty, 4) < 0.33) P(tx + l + 1, ty - 2, 0xa2d474);
+    } else {                                                       // 평면 — 셋 중 하나 · 한 색 V
+      if (hs(tx, ty, 8) > 0.4) return;
+      P(tx, ty, 0x4a8a3c);
+      if (l === 9) return;
+      const h = Math.max(-1, Math.min(1, l));
+      P(tx - 1 + h, ty - 1, 0x4a8a3c); P(tx + 1 + h, ty - 1, 0x4a8a3c);
+    }
+  }
+  const FL = {};
+  const floraSet = (sk) => FL[sk] || (FL[sk] = { trees: [floraObj(sk, 'tree', 193, 196, 26), floraObj(sk, 'tree', 320, 66, 18), floraObj(sk, 'pine', 258, 262)], bushes: [floraObj(sk, 'bush', 306, 178), floraObj(sk, 'bush', 106, 240)] });
+
   // ── 바람 — 세기 0 · 0.5 · 1 · 1.7 · 큰 숨(돌풍 띠)이 오른쪽으로 흘러간다 ──
   const gust = (x, t, wind) => wind * (0.65 + 0.35 * Math.sin(t * 0.55 - x * 0.012));
   const sway = (x, t, wind, w, ph) => (wind ? Math.round(wind * w * 1.0 + gust(x, t, wind) * w * 1.6 * Math.sin(t * 1.9 + ph - x * 0.01)) : 0);
@@ -177,17 +309,11 @@ window.LIVE = (() => {
     const s = wind * (0.55 + 0.8 * Math.sin(t * 2.4 - tx * 0.045 + ty * 0.02 + hs(tx, ty, 5) * 6)) * (0.65 + 0.35 * Math.sin(t * 0.55 - tx * 0.012));
     return Math.max(-1, Math.min(2, Math.round(s)));
   }
-  function ground(g, bg, t, wind, actors) {
+  function ground(g, bg, t, wind, actors, sk = 'a') {
     if (!initGround(bg)) return false;
     buf.set(G0);
     drawPond(t, wind);
-    for (const [tx, ty] of D.tufts) {
-      const l = tuftLean(tx, ty, t, wind, actors);
-      put(tx - 1, ty, 0x487d34); put(tx, ty, 0x487d34); put(tx + 1, ty, 0x487d34);
-      if (l === 9) { put(tx - 2, ty, 0x5a9640); put(tx + 2, ty, 0x88c45e); continue; }
-      const h = Math.round(l / 2);
-      put(tx - 1 + h, ty - 1, 0x88c45e); put(tx + 1 + h, ty - 1, 0x88c45e); put(tx + l, ty - 2, 0xa2d474);
-    }
+    for (const [tx, ty] of D.tufts) tuftStyle(sk, tx, ty, tuftLean(tx, ty, t, wind, actors), put);
     for (const [fx, fy, col] of FLOWERS) {
       let l = tuftLean(fx, fy, t, wind, actors); if (l === 9) l = 2;
       const h = Math.round(l / 2), dk = ((((col >> 16) & 255) * 0.78) << 16) | ((((col >> 8) & 255) * 0.78) << 8) | ((col & 255) * 0.78);
@@ -210,8 +336,13 @@ window.LIVE = (() => {
     }
     return dx;
   }
-  function items(g, t, wind, actors) {
+  function items(g, t, wind, actors, sk = 'a') {
     const L = [];
+    if (sk !== 'a') {
+      const F = floraSet(sk);
+      for (const o of F.trees) L.push({ y: o.y, draw: () => drawFlora(g, o, t, wind, actors) });
+      for (const o of F.bushes) { L.push({ y: o.y - 7, draw: () => drawFlora(g, o, t, wind, actors, 'back') }); L.push({ y: o.y, draw: () => drawFlora(g, o, t, wind, actors, 'front') }); }
+    } else {
     for (const tr of TREES) L.push({ y: tr.y, draw: () => {
       g.drawImage(tr.tk.cv, tr.x - tr.tk.ox, tr.y - tr.tk.oy + 1);
       if (tr.kind === 'pine') for (const T of tr.tiers) g.drawImage(T.s.cv, tr.x - T.s.c + sway(tr.x, t, wind, T.w * 0.8, T.ph), tr.y + T.top);
@@ -219,6 +350,7 @@ window.LIVE = (() => {
     } });
     // 덤불 — 뒤 송이(위)는 사람 뒤, 앞 송이(아래)는 사람 앞(덤불 한가운데에 선 사람은 다리만 가려진다)
     for (const b of BUSHES) for (const back of [true, false]) L.push({ y: b.y - (back ? 7 : 0), draw: () => { for (const c of b.cl) if ((c.dy <= -8) === back) g.drawImage(c.s.cv, Math.round(b.x + c.dx - c.s.c) + bushPart(b, c, t, wind, actors), Math.round(b.y + c.dy - c.s.c)); } });
+    }
     L.push({ y: POLE.y, draw: () => drawFlag(g, t, wind) });
     L.push({ y: LINE.y, draw: () => drawLaundry(g, t, wind) });
     return L;
@@ -292,5 +424,48 @@ window.LIVE = (() => {
     return false;
   }
   const occluders = () => TREES.concat(BUSHES).map((o) => ({ y: o.y, r: o.occ })).concat([{ y: POLE.y, r: [POLE.x - 2, POLE.y - POLE.h - 2, POLE.x + 26, POLE.y - POLE.h + 18] }, { y: LINE.y, r: [LINE.x0, LINE.y - LINE.h, LINE.x1, LINE.y - LINE.h + 18] }]);
-  return { ground, items, particles, blocked, occluders };
+
+  // ── 347(3) 비교 칸 — 320 × 130 작은 마당에 같은 식물을 방식마다 ──
+  const MW = 320, MH = 130, MG = { base: 0x6eae4c, dark: 0x5a9640, deep: 0x487d34, light: 0x88c45e };
+  let MB = null, MI = null, MC = null, MU = null; const MT = [], MF = [], MO = {};
+  function miniInit() {
+    if (MB) return;
+    MB = new Uint32Array(MW * MH);
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const n = hs(x >> 1, y >> 1, 7), m = hs(x, y, 3); MB[y * MW + x] = abgr(m < 0.03 ? MG.deep : n < 0.18 ? MG.dark : n > 0.86 ? MG.light : MG.base); }
+    for (let cy = 1; cy < MH / 6; cy++) for (let cx = 0; cx < MW / 7; cx++) if (hs(cx, cy, 11) < 0.55) MT.push([cx * 7 + Math.floor(hs(cx, cy, 12) * 5) + 1, cy * 6 + Math.floor(hs(cx, cy, 13) * 3) + 2]);
+    [[22, 120, 0xe8574a], [30, 124, 0xf2c34a], [108, 98, 0xffffff], [176, 126, 0xf6b2c8], [236, 122, 0xe8574a], [300, 100, 0xffffff], [292, 124, 0xf2c34a]].forEach((f) => MF.push(f));
+    MC = cv(MW, MH); const g = MC.getContext('2d'); MI = g.createImageData(MW, MH); MU = new Uint32Array(MI.data.buffer);
+  }
+  const MPOS = { tree: [62, 118, 21], pine: [142, 120], bush: [205, 112], tree2: [272, 116, 14] };
+  function miniSet(sk) {
+    if (MO[sk]) return MO[sk];
+    if (sk === 'a') {
+      const t1 = makeTree(MPOS.tree[0], MPOS.tree[1], MPOS.tree[2], LEAF), t2 = makeTree(MPOS.tree2[0], MPOS.tree2[1], MPOS.tree2[2], LEAF2), pn = makePine(MPOS.pine[0], MPOS.pine[1]), bs = makeBush(MPOS.bush[0], MPOS.bush[1]);
+      return (MO[sk] = { old: true, trees: [t1, t2, pn], bushes: [bs] });
+    }
+    return (MO[sk] = { trees: [floraObj(sk, 'tree', MPOS.tree[0], MPOS.tree[1], MPOS.tree[2]), floraObj(sk, 'tree', MPOS.tree2[0], MPOS.tree2[1], MPOS.tree2[2]), floraObj(sk, 'pine', MPOS.pine[0], MPOS.pine[1])], bushes: [floraObj(sk, 'bush', MPOS.bush[0], MPOS.bush[1])] });
+  }
+  function mini(g, sk, t, wind, actor) {
+    miniInit();
+    const actors = actor ? [actor] : [];
+    MU.set(MB);
+    const P = (x, y, c) => { if (x >= 0 && y >= 0 && x < MW && y < MH) MU[y * MW + x] = abgr(c); };
+    for (const [tx, ty] of MT) tuftStyle(sk, tx, ty, tuftLean(tx, ty, t, wind, actors), P);
+    for (const [fx, fy, col] of MF) { let l = tuftLean(fx, fy, t, wind, actors); if (l === 9) l = 2; const h = Math.round(l / 2), dk = ((((col >> 16) & 255) * 0.78) << 16) | ((((col >> 8) & 255) * 0.78) << 8) | ((col & 255) * 0.78); P(fx, fy, 0x3e7f31); P(fx + h, fy - 1, 0x3e7f31); P(fx + h - 1, fy - 1, 0x6cb24a); P(fx + h, fy - 2, 0x3e7f31); const bx = fx + l, by = fy - 4; P(bx, by - 1, col); P(bx - 1, by, col); P(bx + 1, by, dk); P(bx, by + 1, dk); P(bx, by, col === 0xf2c34a ? 0xc8702a : 0xf2d24a); }
+    MC.getContext('2d').putImageData(MI, 0, 0); g.drawImage(MC, 0, 0);
+    const S = miniSet(sk), L = [];
+    // 그림자(왼쪽 위 빛 → 오른쪽 아래)
+    g.fillStyle = 'rgba(20,40,10,0.22)';
+    for (const o of S.trees) { const r = o.kind === 'pine' ? 12 : (o.cl ? 20 : 20) * (o.x === MPOS.tree2[0] ? 0.7 : 1); g.beginPath(); g.ellipse(o.x + 5, o.y, r, 4, 0, 0, 6.29); g.fill(); }
+    if (S.old) {
+      for (const tr of S.trees) L.push({ y: tr.y, draw: () => { g.drawImage(tr.tk.cv, tr.x - tr.tk.ox, tr.y - tr.tk.oy + 1); if (tr.kind === 'pine') for (const T of tr.tiers) g.drawImage(T.s.cv, tr.x - T.s.c + sway(tr.x, t, wind, T.w * 0.8, T.ph), tr.y + T.top); else for (const c of tr.cl) g.drawImage(c.s.cv, Math.round(tr.x + c.dx - c.s.c) + sway(tr.x + c.dx, t, wind, c.w, c.ph), Math.round(tr.y + c.dy - c.s.c)); } });
+      for (const b of S.bushes) for (const back of [true, false]) L.push({ y: b.y - (back ? 7 : 0), draw: () => { for (const c of b.cl) if ((c.dy <= -8) === back) g.drawImage(c.s.cv, Math.round(b.x + c.dx - c.s.c) + bushPart(b, c, t, wind, actors), Math.round(b.y + c.dy - c.s.c)); } });
+    } else {
+      for (const o of S.trees) L.push({ y: o.y, draw: () => drawFlora(g, o, t, wind, actors) });
+      for (const o of S.bushes) { L.push({ y: o.y - 7, draw: () => drawFlora(g, o, t, wind, actors, 'back') }); L.push({ y: o.y, draw: () => drawFlora(g, o, t, wind, actors, 'front') }); }
+    }
+    if (actor) L.push({ y: actor.y, draw: () => actor.draw(g) });
+    L.sort((a, b) => a.y - b.y).forEach((it) => it.draw());
+  }
+  return { ground, items, particles, blocked, occluders, mini, MW, MH };
 })();
