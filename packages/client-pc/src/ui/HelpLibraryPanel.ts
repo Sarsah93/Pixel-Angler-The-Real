@@ -280,7 +280,7 @@ export class HelpLibraryPanel extends DraggablePanel {
           inner.add([frame, t]);
           y += ph + 6;
         }
-        if (pg.imageCaption) {
+        if (pg.imageCaption && !pg.points) {
           const cap = this.scene.add.text(6, y, pg.imageCaption, {
             fontFamily: BODY_FONT, fontSize: '11px', color: '#B1B7C2', wordWrap: { width: CONTENT_W - 30 },
           });
@@ -288,7 +288,34 @@ export class HelpLibraryPanel extends DraggablePanel {
           y += cap.height + 10;
         }
       }
-      for (const para of pg.body) {
+      // 354 R15 그림 카드 — 번호 줄(그림이 있으면 번호가 그림 속 ①②③과 같다 · 없으면 작은 황동 점)
+      if (pg.points) {
+        const numbered = !!pg.image;
+        pg.points.forEach((pt, k) => {
+          const g = this.scene.add.graphics();
+          const rowH = 26;
+          if (numbered) {
+            g.fillStyle(0xd9a441, 1); g.fillCircle(17, y + rowH / 2, 10);
+            g.lineStyle(1.5, 0x5a3d12, 1); g.strokeCircle(17, y + rowH / 2, 10);
+          } else {
+            g.fillStyle(0xd9a441, 1); g.fillRect(13, y + rowH / 2 - 4, 8, 8);
+          }
+          inner.add(g);
+          if (numbered) {
+            const n = this.scene.add.text(17, y + rowH / 2, String(k + 1), {
+              fontFamily: BODY_FONT, fontSize: '13px', color: '#2a1a06', fontStyle: 'bold',
+            }).setOrigin(0.5);
+            inner.add(n);
+          }
+          const t = this.scene.add.text(36, y + rowH / 2, pt, {
+            fontFamily: BODY_FONT, fontSize: '15px', color: '#F0ECE1', wordWrap: { width: CONTENT_W - 70 },
+          }).setOrigin(0, 0.5);
+          inner.add(t);
+          y += Math.max(rowH, t.height + 6) + 4;
+        });
+        y += 6;
+      }
+      for (const para of (pg.points ? [] : pg.body)) {
         const t = this.scene.add.text(6, y, para, {
           fontFamily: BODY_FONT, fontSize: '13px', color: '#F0ECE1', lineSpacing: 5, wordWrap: { width: CONTENT_W - 30 },
         });
@@ -310,7 +337,7 @@ export class HelpLibraryPanel extends DraggablePanel {
         }
         y += 6;
       }
-      if (pg.tips && pg.tips.length) {
+      if (pg.tips && pg.tips.length && !pg.points) {
         for (const tip of pg.tips) {
           // ⚠ 팁 원문에 ' · '가 들어 있으면 `Tip · ${tip}` 통짜 문자열은 사전에 걸리지 않는다
           // (setText 훅이 구분자로 쪼개면 조각이 사전 키와 어긋난다) — **먼저 번역해 붙인다**.
