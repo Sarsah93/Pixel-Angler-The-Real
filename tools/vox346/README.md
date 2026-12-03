@@ -23,7 +23,9 @@
 | `eye12.mjs` | 도장 · 머리카락 범위 · 부위를 눈 기준점 상대로 바꿔 `stamp12.json` + 시트 |
 | `hair12.txt` · `part12.txt` | 사용자 머리카락 범위(`머리7`) · 부위 나누기(`부위7`) 코드 |
 | `prop.mjs` | 347 배경 소품 · 건물 복셀 굽기(빗각 — 윗면은 타일 깊이 · 앞면은 캐릭터 높이 배율) |
-| `scene.mjs` | 347 배경 시안 장면(속초 집 앞 — 땅 1px 2D 무늬 + 소품 굽기 + 캐릭터) → `scene347/` |
+| `scene.mjs` | 347 배경 시안 장면(속초 집 앞 — 땅 1px 2D 무늬 + 소품 굽기 + 캐릭터) → `scene347/` · 347(2) 지붕 손맛 안(`houseB`) · 풀포기 없는 맨땅(`scene1_ground2d.png`) · 자리 데이터(`live1.json`) |
+| `live.js` | 347(2) 살아 있는 것 2D 손그림(나무 · 침엽수 · 덤불 · 풀포기 · 꽃 · 연못 · 깃발 · 빨래) · 바람 · 비켜남 · 날림 — 시안 페이지에서 돈다 |
+| `inject_live.py` | `live.js` + `live1.json` + `props1.json`을 시안 페이지에 끼워 넣는다 |
 
 ## 돌리는 법
 
@@ -38,3 +40,4 @@ node -e "require('esbuild').build({entryPoints:['sim.mjs'],bundle:true,minify:tr
 - esbuild는 `node_modules/.pnpm/esbuild@*/node_modules/esbuild`에 있다.
 - 묶음(`vox_sim.js`)은 시안 페이지(`docs/artifacts/vox346/index.html`)의 `window.VOX` 스크립트 블록에 그대로 넣는다.
 - 도장 데이터(`STAMP8` · `HAIRMASK8` · `PARTMASK8`)도 페이지 안 상수다 — `stamp12.json`에서 옮긴다.
+- 347(2): `node scene.mjs` 뒤 `python3 inject_live.py`(페이지의 `<script id="live">` 블록 · `PROPS` 상수를 다시 쓴다).

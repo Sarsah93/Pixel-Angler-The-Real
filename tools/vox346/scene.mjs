@@ -17,6 +17,7 @@ const shade = (c, k) => (Math.round(((c >> 16) & 255) * k) << 16) | (Math.round(
 // ── 땅(2D · 1px) ──
 const ROAD_Y1 = 20, WALK_Y1 = 74, PATH_X0 = 36, PATH_X1 = 90;
 const G = { base: 0x6eae4c, dark: 0x5a9640, deep: 0x487d34, light: 0x88c45e, tip: 0xa2d474 };
+let TUFTS = true; const tuftSet = new Set();
 function grass(x, y) {
   const n = hash(x >> 1, y >> 1, 7), m = hash(x, y, 3);
   let c = n < 0.18 ? G.dark : n > 0.86 ? G.light : G.base;
@@ -25,7 +26,9 @@ function grass(x, y) {
   const cx = Math.floor(x / 7), cy = Math.floor(y / 6), r = hash(cx, cy, 11);
   if (r < 0.55) {
     const tx = cx * 7 + Math.floor(hash(cx, cy, 12) * 5) + 1, ty = cy * 6 + Math.floor(hash(cx, cy, 13) * 3) + 2;
+    if (!TUFTS) return c;
     const dx = x - tx, dy = y - ty;
+    if (dx === 0 && dy === 0) tuftSet.add(tx + ',' + ty);
     if (dy === 0 && Math.abs(dx) <= 1) c = G.deep;                       // 뿌리 그늘
     else if (dy === -1 && Math.abs(dx) === 1) c = G.light;               // 양쪽 잎
     else if (dy === -2 && dx === 0) c = G.tip;                           // 가운데 잎 끝
@@ -70,8 +73,17 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   else c = grass(x, y);
   put(x, y, c);
 }
+// 347(2) — 살아 있는 것을 2D로 그리는 시안용 맨땅(풀포기 · 꽃 없이 — 시안판이 흔들리는 풀포기 · 꽃을 그 위에 그린다)
+const LIVE = { flowers0: null, pond: { cx: 176, cy: 320, rx: 42, ry: 17 }, flowers: [], tufts: [] };
+const inPond = (x, y, m = 0) => ((x - LIVE.pond.cx) / (LIVE.pond.rx + m)) ** 2 + ((y - LIVE.pond.cy) / (LIVE.pond.ry + m)) ** 2 <= 1;
+const bare = new Int32Array(W * H);
+{ TUFTS = false; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) bare[y * W + x] = buf[y * W + x];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = buf[y * W + x]; if (c === G.deep || c === G.light || c === G.tip) { const isGrass = y >= WALK_Y1 + 3 && !(x >= PATH_X0 - 1 && x < PATH_X1 + 1); if (isGrass) bare[y * W + x] = grass(x, y); } }
+  TUFTS = true;
+  for (const k of tuftSet) { const [tx, ty] = k.split(',').map(Number); if (ty < WALK_Y1 + 4 || (tx >= PATH_X0 - 2 && tx < PATH_X1 + 2) || inPond(tx, ty, 4) || (tx > 343 && tx < 614 && ty > 214 && ty < 346)) continue; LIVE.tufts.push([tx, ty]); }
+}
 // 꽃 몇 송이
-for (const [fx, fy, col] of [[248, 314, 0xe8574a], [256, 318, 0xf2c34a], [262, 313, 0xffffff], [120, 290, 0xf2c34a], [128, 294, 0xe8574a]]) {
+for (const [fx, fy, col] of LIVE.flowers0 = [[248, 314, 0xe8574a], [256, 318, 0xf2c34a], [262, 313, 0xffffff], [120, 290, 0xf2c34a], [128, 294, 0xe8574a]]) {
   put(fx, fy, col); put(fx + 1, fy, col); put(fx, fy - 1, shade(col, 1.08 > 1 ? 1 : 1)); put(fx, fy + 1, G.deep);
 }
 
@@ -84,6 +96,8 @@ function shadowEllipse(cx, cy, rx, ry, k = 0.78) {
 }
 function shadowRect(x0, y0, x1, y1, k = 0.8) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (x >= 0 && y >= 0 && x < W && y < H) buf[y * W + x] = shade(get(x, y), k); }
 
+function bareWithShadows() { const keep = Int32Array.from(buf); buf.set(bare); for (const f of SHADOWS) f(); const out = Int32Array.from(buf); buf.set(keep); return out; }
+const SHADOWS = [];
 // ── 소품 모형 ──
 const sprites = [];   // { spr, x, y(놓는 점 = 바닥 앞 가운데), sort }
 // block = 발(놓는 점)이 들어갈 수 없는 칸 [x0, y0, x1, y1](화면 좌표) — 시안판에서 캐릭터 충돌로 쓴다
@@ -91,19 +105,36 @@ const props = [];
 function place(spr, x, y, block, name) { sprites.push({ draw: () => blit(buf, W, H, spr, x, y), sort: y }); if (name) props.push({ name, spr, x, y, block }); }
 
 // 집 — 벽 270 × 깊이 120 × 높이 64, 맞배지붕(용마루는 x 방향) · 처마 4칸
-function house() {
+function house(hand = false) {
   const WX = 262, WD = 118, WH = 62, R = 34, E = 5, g = new VGrid(WX + E * 2, WD + E * 2, WH + R + 6);
   const x0 = E, x1 = E + WX, y0 = E, y1 = E + WD, yMid = (y0 + y1) / 2;
   // 벽 · 기초 · 줄눈(가로 비늘판)
-  g.box(x0, y0, 0, x1, y1, WH, (x, y, z) => (z < 5 ? 2 : z % 7 === 0 ? 31 : 1));
+  g.box(x0, y0, 0, x1, y1, WH, (x, y, z) => {
+    if (!hand) return z < 5 ? 2 : z % 7 === 0 ? 31 : 1;
+    // 손맛 — 기초는 돌 쌓기, 비늘판 줄은 판마다 이음이 다르고, 처마 밑은 그늘 띠, 창 아래로 빗물 자국
+    if (z < 5) return (x + (z > 2 ? 5 : 0)) % 11 === 0 || z === 2 ? 37 : hash(x >> 2, z, 81) < 0.2 ? 38 : 2;
+    if (z >= WH - 14 && z < WH - 5 && y === y1 - 1) return z >= WH - 10 ? 35 : 39;   // 처마 그늘
+    if (z % 7 === 0) return hash(x >> 3, z, 82) < 0.1 ? 1 : 31;
+    if (y === y1 - 1 && [x0 + 98, x0 + 113, x0 + 205, x0 + 222].some((sx) => Math.abs(x - sx) < 1) && z > 6 && z < 18 && hash(x, z >> 1, 84) < 0.7) return 36;
+    return 1;
+  });
   // 박공(옆 삼각벽)
   g.fill(x0, y0, WH, x1, y1, WH + R, (x, y, z) => z - WH <= R * (1 - Math.abs(y - yMid) / (WD / 2)) - 1, 1);
   // 지붕 — 두께 4, 기와 줄(5칸마다 짙은 줄 · 어긋난 이음)
   const roofZ = (y) => WH + R * (1 - Math.abs(y - yMid) / (WD / 2 + E)) ;
   g.fill(x0 - E, y0 - E, WH - 2, x1 + E, y1 + E, WH + R + 4, (x, y, z) => { const rz = roofZ(y); return z <= rz + 2 && z >= rz - 2; }, (x, y) => {
     const d = Math.abs(y - yMid); if (d < 1.5) return 5;                            // 용마루
-    const row = Math.floor(d / 5), lx = (x + (row % 2) * 6) % 12;
-    return (d % 5) < 1 ? 4 : lx === 0 ? 4 : hash(x >> 2, row, 61) < 0.12 ? 32 : 3;
+    if (!hand) { const row = Math.floor(d / 5), lx = (x + (row % 2) * 6) % 12; return (d % 5) < 1 ? 4 : lx === 0 ? 4 : hash(x >> 2, row, 61) < 0.12 ? 32 : 3; }
+    // 손맛 기와 — 줄 높이 5 고정 · 장마다 폭 8 ~ 12 · 장 윗줄 밝게 · 아랫단 그늘이 장 양끝에서 둥글게 말림 · 장마다 세 톤 · 이끼는 처마 쪽 아랫귀에 2칸
+    const row = Math.floor((d - 1.5) / 5), ld = Math.floor(d - 1.5) - row * 5, off = Math.floor(hash(row, 1, 63) * 10);
+    let tx = 0, tw = 8 + Math.floor(hash(row, 0, 64) * 5), t0 = -off; while (t0 + tw <= x) { t0 += tw; tx++; tw = 8 + Math.floor(hash(row, tx, 64) * 5); }
+    const lx = x - t0, r = hash(row, tx, 66);
+    if (ld === 4) return 4;                                                         // 아랫단 그늘
+    if (ld === 3 && (lx === 0 || lx === tw - 1)) return 4;                          // 둥글게 말린 끝
+    if (lx === tw - 1 && ld >= 1) return 4;                                         // 이음
+    if (r < 0.07 && row > 3 && ld === 3 && lx >= 1 && lx <= 2) return 34;           // 이끼
+    if (ld === 0) return r > 0.8 ? 32 : 41;                                         // 윗줄 빛
+    return r > 0.82 ? 32 : r < 0.16 ? 40 : 3;
   });
   // 굴뚝
   g.box(x1 - 50, yMid + 6, WH, x1 - 40, yMid + 15, WH + R + 6, 10);
@@ -119,7 +150,7 @@ function house() {
     for (let x = wx; x < wx + 38; x++) for (let z = 20; z < 44; z++) if (x !== wx + 19) g.set(x, y1 - 1, z, 0);
     g.box(wx - 3, y1, 16, wx + 41, y1 + 3, 18, 9);                                  // 창턱
   }
-  return bake(g, { 1: 0xeee5cf, 31: 0xd9ceb4, 2: 0x9c938a, 3: 0x3f6198, 4: 0x34507f, 32: 0x4a6ca4, 5: 0x2b3f63, 6: 0x7b4a2a, 33: 0x6a3f24, 7: 0x553320, 8: 0xa6d3ec, 9: 0xf3f0e7, 10: 0x9c6a52, 16: 0xd7b04a }, { flat: new Set([1, 31, 2, 6, 33, 7, 8, 9, 10]) });
+  return bake(g, { 34: 0x667a55, 41: 0x4a6aa2, 35: 0xb9ad95, 36: 0xdcd2ba, 37: 0x7a7168, 38: 0xa8a097, 39: 0xd2c7ae, 40: 0x395888, 1: 0xeee5cf, 31: 0xd9ceb4, 2: 0x9c938a, 3: 0x3f6198, 4: 0x34507f, 32: 0x4a6ca4, 5: 0x2b3f63, 6: 0x7b4a2a, 33: 0x6a3f24, 7: 0x553320, 8: 0xa6d3ec, 9: 0xf3f0e7, 10: 0x9c6a52, 16: 0xd7b04a }, { flat: new Set([1, 31, 2, 6, 33, 7, 8, 9, 10, 35, 36, 37, 38, 39]) });
 }
 function tree(r = 24, h = 40) {
   const g = new VGrid(r * 2 + 8, r * 2 + 8, h + r * 2 + 4), c = r + 4;
@@ -162,13 +193,14 @@ function car() {
 
 // ── 놓기(지금 화면과 같은 자리) ──
 const H_ = house();
-shadowRect(345 + 8, 340, 620, 346, 0.82); shadowRect(612, 150, 620, 342, 0.86);
+shadowRect(345 + 8, 340, 620, 346, 0.82); shadowRect(612, 150, 620, 342, 0.86); SHADOWS.push(() => { shadowRect(345 + 8, 340, 620, 346, 0.82); shadowRect(612, 150, 620, 342, 0.86); });
 place(H_, 478, 343, [347, 220, 610, 341], 'house');
-for (const [tx, ty, r, hh] of [[193, 196, 26, 38], [320, 66, 18, 30]]) { shadowEllipse(tx + 6, ty, r * 0.9, 5); place(tree(r, hh), tx, ty, [tx - 6, ty - 4, tx + 7, ty + 3], 'tree'); }
-shadowEllipse(262, 262, 12, 4); place(conifer(), 258, 262, [252, 258, 265, 265], 'conifer');
-for (const lx of [54, 566]) { shadowEllipse(lx + 4, 62, 6, 2); place(lamp(), lx, 62, [lx - 4, 58, lx + 5, 65], 'lamp'); }
-shadowRect(140, 70, 186, 73, 0.82); place(bench(), 162, 68, [139, 55, 186, 70], 'bench');
-shadowEllipse(452, 18, 44, 5, 0.75); place(car(), 448, 16, [404, 0, 492, 19], 'car');
+props.push({ name: 'houseB', spr: house(true), x: 478, y: 343, block: [347, 220, 610, 341] });
+for (const [tx, ty, r, hh] of [[193, 196, 26, 38], [320, 66, 18, 30]]) { shadowEllipse(tx + 6, ty, r * 0.9, 5); SHADOWS.push(() => shadowEllipse(tx + 6, ty, r * 0.9, 5)); place(tree(r, hh), tx, ty, [tx - 6, ty - 4, tx + 7, ty + 3], 'tree'); }
+shadowEllipse(262, 262, 12, 4); SHADOWS.push(() => shadowEllipse(262, 262, 12, 4)); place(conifer(), 258, 262, [252, 258, 265, 265], 'conifer');
+for (const lx of [54, 566]) { shadowEllipse(lx + 4, 62, 6, 2); SHADOWS.push(() => shadowEllipse(lx + 4, 62, 6, 2)); place(lamp(), lx, 62, [lx - 4, 58, lx + 5, 65], 'lamp'); }
+shadowRect(140, 70, 186, 73, 0.82); SHADOWS.push(() => shadowRect(140, 70, 186, 73, 0.82)); place(bench(), 162, 68, [139, 55, 186, 70], 'bench');
+shadowEllipse(452, 18, 44, 5, 0.75); SHADOWS.push(() => shadowEllipse(452, 18, 44, 5, 0.75)); place(car(), 448, 16, [404, 0, 492, 19], 'car');
 
 // ── 새 캐릭터(복셀 시안 · 기본 막대) ──
 function charSprite(sex, hs, yaw, pose, extra = {}) {
@@ -185,6 +217,9 @@ const ground = Int32Array.from(buf);
 sprites.sort((a, b) => a.sort - b.sort).forEach((s) => s.draw());
 writePng(buf, 'scene1_bg.png');
 writePng(ground, 'scene1_ground.png');
+// 맨땅 위에도 나무 그림자는 그대로(나무 자리는 같다)
+writePng(bareWithShadows(), 'scene1_ground2d.png');
+writeFileSync(OUT + 'live1.json', JSON.stringify({ pond: LIVE.pond, tufts: LIVE.tufts, flowers: LIVE.flowers0.map(([x, y, c]) => [x, y, c]) }));
 // 소품 판(가로로 이어 붙임) + 자리표 — 시안판이 캐릭터와 발 높이(y)로 함께 줄 세워 그린다(가림)
 {
   let AW = 0, AH = 0; for (const p of props) { AW += p.spr.w + 2; AH = Math.max(AH, p.spr.h); }
