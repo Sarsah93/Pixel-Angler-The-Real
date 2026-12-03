@@ -57,6 +57,9 @@ export const ANIMS = {
   walk6: { n: 6, ms: 115, pose: (i) => walk(i, 6) },
   walk8: { n: 8, ms: 88, pose: (i) => walk(i, 8) },
   run6: { n: 6, ms: 80, pose: (i) => run(i, 6) },
+  // 351 — 부드럽게(사용자 결정 12장): 같은 걸음을 두 배로 잘게 — 한 바퀴 시간은 그대로
+  walk12: { n: 12, ms: 58, pose: (i) => walk(i, 12) },
+  run12: { n: 12, ms: 40, pose: (i) => run(i, 12) },
   sit: { n: 1, ms: 0, pose: () => sit() },
   fish: { n: 5, ms: 0, pose: (i) => fish(i) },
 };

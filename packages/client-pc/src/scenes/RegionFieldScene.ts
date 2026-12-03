@@ -1224,7 +1224,7 @@ export class RegionFieldScene extends Phaser.Scene {
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH);
     this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
-    this.cameras.main.startFollow(this.playerBody, true, 0.14, 0.14);
+    this.followPlayerCam(true);
     this.cameras.main.setBackgroundColor(0x2b3f4d);
     this.cameras.main.fadeIn(280, 0, 10, 20);
     this.maybePlayOpening();
@@ -4506,7 +4506,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private restoreCamFollow(): void {
     if (!this.castCamFollow) return;
     this.castCamFollow = false;
-    this.cameras.main.startFollow(this.playerBody, true, 0.14, 0.14);
+    this.followPlayerCam();
   }
 
   /**
@@ -6312,7 +6312,7 @@ export class RegionFieldScene extends Phaser.Scene {
         this.cinematicActive = false;
         this.playerCineWalking = false;
         this.charSprite?.update(0, false);
-        this.cameras.main.startFollow(this.playerBody, true, 0.14, 0.14);
+        this.followPlayerCam();
         MultiplayerClient.setActivity('field');
         this.hud?.setVisible(true);
         onDone?.();
@@ -9139,8 +9139,45 @@ export class RegionFieldScene extends Phaser.Scene {
     if (moving && GameState.isMounted) GameState.noteRiding(this.game.loop.delta);   // 140차 — 자전거 숙련
   }
 
+  /**
+   * 351 — 떨림 없는 카메라. 플레이어는 정수 칸(`pixX` · `pixY`)에 서고, 카메라는 그 칸에서 「부드러운 지연(소수 좌표로 잰 lag)을 반올림한 만큼」 떨어진 정수 자리를 본다.
+   * 일정한 속도로 걸으면 지연이 일정해 플레이어는 화면에 가만히 있고 배경이 정확히 1칸씩 흐른다.
+   * 옛 방식(물리 몸 소수 좌표를 lerp 0.14 + 내림으로 따라감)은 오른쪽 · 아래로 갈 때 카메라가 7칸쯤 멈췄다 1칸씩 튀어 플레이어와 배경이 번갈아 떨렸다.
+   */
+  private camAnchor = { x: 0, y: 0 };
+  private camFloat: { x: number; y: number } | null = null;
+  private pixX = 0;
+  private pixY = 0;
+  private fltX = 0;
+  private fltY = 0;
+  private followPlayerCam(snap = false): void {
+    this.fltX = this.playerBody.x; this.fltY = this.playerBody.y;
+    this.pixX = Math.round(this.fltX); this.pixY = Math.round(this.fltY);
+    if (snap || !this.camFloat) this.camFloat = { x: this.fltX, y: this.fltY };
+    this.events.off('postupdate', this.onPixelCam, this);
+    this.events.on('postupdate', this.onPixelCam, this);
+    this.camAnchor.x = Math.round(this.playerBody.x); this.camAnchor.y = Math.round(this.playerBody.y);
+    this.cameras.main.startFollow(this.camAnchor, true, 1, 1);
+  }
+  private onPixelCam(_t: number, dt: number): void { this.updatePixelCam(dt); }
+  /** 매 프레임(postupdate) — 카메라 따라갈 자리 */
+  private updatePixelCam(dtMs: number): void {
+    if (!this.camFloat) return;
+    const k = 1 - Math.pow(1 - 0.14, Math.min(4, dtMs / 16.667));
+    // 지연은 소수 좌표로 잰다 — 정수 칸(2칸 · 3칸 번갈아 걷는 걸음)으로 재면 지연의 반올림이 매 장 뒤집혀 떨렸다(시뮬 되돌림 38 → 0)
+    const fx = this.fltX, fy = this.fltY;
+    if (Math.abs(fx - this.camFloat.x) > 640 || Math.abs(fy - this.camFloat.y) > 400) { this.camFloat.x = fx; this.camFloat.y = fy; }   // 순간이동
+    this.camFloat.x += (fx - this.camFloat.x) * k;
+    this.camFloat.y += (fy - this.camFloat.y) * k;
+    this.camAnchor.x = this.pixX - Math.round(fx - this.camFloat.x);
+    this.camAnchor.y = this.pixY - Math.round(fy - this.camFloat.y);
+  }
+
   private updateSpriteAndShadow(): void {
-    const feetY = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
+    // 351 — 그리는 자리는 정수 칸(카메라도 같은 값을 쓴다)
+    this.fltX = this.playerBody.x; this.fltY = this.playerBody.y;
+    this.pixX = Math.round(this.fltX); this.pixY = Math.round(this.fltY);
+    const feetY = this.pixY + this.PLAYER_FOOT_OFFSET;
     // 184차 — 고가 상판 위에서는 상판(30)보다 위에 그린다
     const depth = this.overpass?.onDeck
       ? this.overpass.riderDepth(this.playerBody.y)
@@ -9157,13 +9194,13 @@ export class RegionFieldScene extends Phaser.Scene {
         this.playerBody.x, feetY, dir, v.x !== 0 || v.y !== 0, this.time.now, bikeDepth);
     }
 
-    this.playerSprite.setPosition(this.playerBody.x, feetY + this.charFootSink + riderOffset);
+    this.playerSprite.setPosition(this.pixX, Math.round(feetY + this.charFootSink + riderOffset));
     this.playerSprite.setDepth(depth);
     this.updateSelfTitle(depth);
     const shadow = this.registry.get('_rfShadow') as Phaser.GameObjects.Ellipse | undefined;
     if (shadow) {
       shadow.setDepth(this.overpass?.onDeck ? depth - 0.0001 : 19);
-      shadow.setPosition(this.playerBody.x, feetY);
+      shadow.setPosition(this.pixX, Math.round(feetY));
       // 자전거 풋프린트에 맞춰 그림자 확장
       shadow.setScale(GameState.isMounted ? 1.6 : 1, 1);
     }

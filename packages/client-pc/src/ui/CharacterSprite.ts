@@ -74,8 +74,15 @@ export function charFrameName(dir: CharDir, frame: CharFrame): string {
 // ── 351차 — 복셀 캐릭터(8방향 × 22자세) ─────────────────────────────────────────────────────────────────────
 /** 옛 4방향 이름 → 복셀 행(VOX_DIRS 차례) */
 const ROW4: Record<CharDir, number> = { down: 0, right: 2, up: 4, left: 6 };
-/** 옛 프레임(대기 0 · 걷기 1~4 · 달리기 5~8 · 앉기 9 · 낚시 10~14) → 복셀 열 */
-const COL_OF_LEGACY: number[] = [0, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21];
+/** 옛 프레임(대기 0 · 걷기 1~4 · 달리기 5~8 · 앉기 9 · 낚시 10~14) → 복셀 열(`VOX_SEQ`에서) */
+const COL_OF_LEGACY: number[] = [
+  VOX_SEQ.idle[0],
+  ...[0, 3, 6, 9].map((k) => VOX_SEQ.walk[0] + k),
+  ...[0, 3, 6, 9].map((k) => VOX_SEQ.run[0] + k),
+  VOX_SEQ.sit[0],
+  ...[0, 1, 2, 3, 4].map((k) => VOX_SEQ.fish[0] + k),
+];
+const VOX_STEP_N = VOX_SEQ.walk[1];   // 걷기 · 달리기 한 바퀴 장수(같다)
 /** 복셀 시트로 구운 텍스처 키 */
 const VOX_TEX = new Set<string>();
 export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
@@ -322,12 +329,12 @@ export class CharacterSprite {
       }
       return;
     }
-    // 복셀 걷기 · 달리기는 여섯 장 — 한 바퀴 시간은 옛 네 장과 같게
-    const step = (CHAR_WALK_MS * (vox ? 4 / 6 : 1)) / Math.max(0.2, paceMult);
+    // 복셀 걷기 · 달리기는 12장 — 한 바퀴 시간은 옛 네 장과 같게(장마다 짧게)
+    const step = (CHAR_WALK_MS * (vox ? 4 / VOX_STEP_N : 1)) / Math.max(0.2, paceMult);
     this.timer += dtMs;
     while (this.timer >= step) {
       this.timer -= step;
-      this.phase = (this.phase + 1) % (vox ? 6 : WALK_SEQ.length);
+      this.phase = (this.phase + 1) % (vox ? VOX_STEP_N : WALK_SEQ.length);
       this.applyFrame();
     }
   }
@@ -348,7 +355,7 @@ export class CharacterSprite {
 
   private applyFrame(): void {
     if (isVoxTexture(this.texKey)) {
-      const col = this.walking ? (this.running ? VOX_SEQ.run[0] : VOX_SEQ.walk[0]) + (this.phase % 6)
+      const col = this.walking ? (this.running ? VOX_SEQ.run[0] : VOX_SEQ.walk[0]) + (this.phase % VOX_STEP_N)
         : this.pose !== null ? COL_OF_LEGACY[this.pose]! : VOX_SEQ.idle[0] + this.idleI;
       this.image.setTexture(this.texKey, voxFrameName(this.row, col));
       return;

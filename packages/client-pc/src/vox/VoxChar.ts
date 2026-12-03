@@ -6,7 +6,7 @@
  * 웹 워커(`voxWorker.ts`)와 인물 미리 굽기 도구가 이 함수를 그대로 부른다.
  *
  * 시트 규격(`.agents/CHARACTER_VOX_SPEC.md` §2) — 칸 64 × 64 · 행 = 8방향(`VOX_DIRS`) · 열 = 22자세(`VOX_COLS`):
- *   대기 4 · 걷기 6 · 달리기 6 · 앉기 1 · 낚시 5(쥐기 · 젖힘 · 놓기 · 감기 둘)
+ *   대기 4 · 걷기 12 · 달리기 12 · 앉기 1 · 낚시 5(쥐기 · 젖힘 · 놓기 · 감기 둘) — 351 부드럽게(옛 6장)
  * 머리 형태는 SD 초안 하나(사용자 확정 — 고르는 단추 없음).
  */
 import type { CharConfig, HairStyle, VoxShape } from '@tra/core';
@@ -21,17 +21,17 @@ export type VoxDir = 'down' | 'downright' | 'right' | 'upright' | 'up' | 'upleft
 export const VOX_DIRS: VoxDir[] = DIRS.map(([n]) => n as VoxDir);
 export const VOX_CELL = CELL;
 
-type AnimName = 'idle' | 'walk6' | 'run6' | 'sit' | 'fish';
+type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish';
 /** 열 차례 — [동작, 그 동작의 몇 번째] */
 export const VOX_COLS: [AnimName, number][] = [
   ...[0, 1, 2, 3].map((i): [AnimName, number] => ['idle', i]),
-  ...[0, 1, 2, 3, 4, 5].map((i): [AnimName, number] => ['walk6', i]),
-  ...[0, 1, 2, 3, 4, 5].map((i): [AnimName, number] => ['run6', i]),
+  ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['walk12', i]),
+  ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['run12', i]),
   ['sit', 0],
   ...[0, 1, 2, 3, 4].map((i): [AnimName, number] => ['fish', i]),
 ];
 /** 동작마다 첫 열 · 수 */
-export const VOX_SEQ = { idle: [0, 4], walk: [4, 6], run: [10, 6], sit: [16, 1], fish: [17, 5] } as const;
+export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
 
 const pick = (arr: readonly number[], i: number): number => arr[Math.max(0, Math.min(arr.length - 1, i | 0))]!;
 
