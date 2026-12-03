@@ -113,6 +113,9 @@ export class InventoryPanel extends DraggablePanel {
   private footerText!: Phaser.GameObjects.Text;
   /** 324차 — 재화 줄 왼쪽의 짐 무게(단계마다 색이 바뀐다) */
   private weightText!: Phaser.GameObjects.Text;
+  /** 351 R15 — 짐 무게 눈금 막대(40 · 55 · 70kg 구간을 색으로) — 글로 늘어놓던 단계 설명을 갈음 */
+  private weightBar!: Phaser.GameObjects.Graphics;
+  private weightBarY = 0;
   private statusText!: Phaser.GameObjects.Text;
   /** 하단 요약이 가리키는 선택 아이템 id — 남은 시간 실시간 갱신 대상 (다른 안내 표시 시 해제) */
   private summaryItemId: string | null = null;
@@ -1261,22 +1264,22 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '게임에서 얻는 아이템은 모두 이 가방에 담긴다.',
-          target: () => this.panelBounds(),
+          text: '가방',
+          target: () => this.localRect(14, 4, 120, 26),   // 351 R15 — 창 제목을 가리킨다(창 전체를 짚으면 화살표가 설 자리가 없다)
           onEnter: () => { const it = this.tourItem(); tourId = it?.id; },
         },
         {
-          text: '아이템은 종류별 칸으로 나뉘어 담긴다. 위쪽의 「낚시용품」을 눌러 칸을 바꿔 보자.',
+          text: '낚시용품 누르기',
           target: () => this.tabRect('tackle'),
           wait: () => this.currentTab === 'tackle',
         },
         {
-          text: '좋다. 이번에는 「장비」를 눌러 다시 돌아오자.',
+          text: '장비로 돌아가기',
           target: () => this.tabRect('gear'),
           wait: () => this.currentTab === 'gear',
         },
         {
-          text: '아이템 하나는 한 칸을 차지한다. 칸을 끌어다 다른 칸에 놓으면 자리를 옮길 수 있다. 이 아이템을 옆 칸으로 옮겨 보자.',
+          text: '옆 칸으로 끌어 옮기기',
           target: itemRect,
           allow: () => [this.gridRect()],
           skipIf: noItem,
@@ -1284,13 +1287,13 @@ export class InventoryPanel extends DraggablePanel {
           wait: () => { const it = item(); return !!it && (it.equipped || it.slot !== startSlot); },
         },
         {
-          text: '아이템을 우클릭하면 「상세보기」 · 「먹기」 · 「착용하기」처럼 그 아이템으로 할 수 있는 일이 펼쳐진다. 우클릭해 보자.',
+          text: '우클릭',
           target: itemRect,
           skipIf: noItem,
           wait: () => !!this.contextMenu || !!item()?.equipped,
         },
         {
-          text: '손에 드는 도구는 「오른손 착용」 · 「왼손 착용」으로 바로 들 수 있다. 하나를 골라 착용해 보자.',
+          text: '착용하기',
           target: () => (this.contextMenu ? this.contextMenuRect() : itemRect()),
           // 191차 — 말풍선은 아이템 높이에 (우클릭 메뉴는 아래로 펼쳐져 말풍선이 내려가 보였다)
           alignTo: itemRect,
@@ -1299,7 +1302,7 @@ export class InventoryPanel extends DraggablePanel {
           wait: () => !!item()?.equipped,
         },
         {
-          text: '맨 아래는 가진 돈이다. 물건을 사고팔 때마다 여기서 늘고 준다.',
+          text: '가진 돈',
           target: () => this.localRect(14, PANEL_H - 44, PANEL_W - 28, 32),
         },
       ],
@@ -1316,7 +1319,7 @@ export class InventoryPanel extends DraggablePanel {
       steps: [
         {
           // 326차 — 누르면 순서를 고른다(종류 · 이름순 / 무거운 것부터)
-          text: '「정리」를 누르면 순서를 고른다. 「종류 · 이름순」은 비슷한 것끼리 모아 이름 순으로 놓고, 「무거운 것부터」는 짐이 무거운 물건을 앞에 놓는다. 하나 골라 보자.',
+          text: '정리 순서 고르기',
           target: () => contextMenuRectOf(this.sortMenu) ?? btn(),
           allow: () => { const m = contextMenuRectOf(this.sortMenu); return m ? [btn(), m] : [btn()]; },
           onEnter: () => { this.sortedOnce = false; },
@@ -1334,7 +1337,7 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '칸을 눌러 고른 아이템은 네 모서리에 꺾쇠가 선다. 그 상태에서 Delete 키를 누르면 버릴지 묻는다. Shift와 함께 누르면 가진 것을 모두 버릴지 묻는다.',
+          text: '고르고 Delete로 버리기',
           target: () => this.gridRect(),
         },
       ],
@@ -1619,6 +1622,9 @@ export class InventoryPanel extends DraggablePanel {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
     }).setOrigin(0, 0.5);
     this.add(this.weightText);
+    this.weightBarY = fy + 25;
+    this.weightBar = this.scene.add.graphics();
+    this.add(this.weightBar);
     this.refreshWeight();
     this.buildSortButton(fy);
   }
@@ -1630,6 +1636,14 @@ export class InventoryPanel extends DraggablePanel {
     const enc = GameState.encumbrance;
     this.weightText.setText(`짐 ${carryWeightText(GameState.carriedWeightG)}`);
     this.weightText.setColor(ENCUMBRANCE_COLOR[enc.stage]);
+    // 351 R15 — 눈금 막대: 구간 색(가벼움 · 느려짐 · 못 달림 · 못 움직임) + 지금 무게 표시
+    const E = TUNING.encumbrance, top = E.maxKg * 1.2, W = 104, x0 = 24, y = this.weightBarY;
+    const g = this.weightBar; g.clear();
+    const seg = (a: number, b: number, col: number): void => { g.fillStyle(col, 0.9); g.fillRect(x0 + Math.round((a / top) * W), y, Math.max(1, Math.round(((b - a) / top) * W)), 3); };
+    seg(0, E.freeKg, 0x8fa39a); seg(E.freeKg, E.heavyKg, 0xffd257); seg(E.heavyKg, E.maxKg, 0xff9a3c); seg(E.maxKg, top, 0xff5a4a);
+    const mx = x0 + Math.round(Math.min(1, enc.totalKg / top) * W);
+    g.fillStyle(0x0b0f14, 1); g.fillRect(mx - 1, y - 2, 3, 7);
+    g.fillStyle(0xffffff, 1); g.fillRect(mx, y - 1, 1, 5);
   }
 
   /** 324차 — 짐 무게 가이드(가방 가이드를 본 사람에게 한 번) */
@@ -1641,11 +1655,7 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '여기는 지금 든 짐의 무게다. 가방 속 물건과 입고 든 장비, 쿨러에 넣은 고기까지 모두 더한 값이다.',
-          target: rect,
-        },
-        {
-          text: '40kg을 넘으면 걸음이 느려지고 자전거를 탈 수 없다. 55kg을 넘으면 달리지 못하고, 70kg을 넘으면 그 자리에서 움직일 수 없다. 무거운 것은 내려놓거나 집에 두고 다니자.',
+          text: '짐 무게',
           target: rect,
         },
       ],

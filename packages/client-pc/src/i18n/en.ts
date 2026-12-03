@@ -681,6 +681,9 @@ export const EN_DICT: Record<string, string> = {
   '오늘 하루': 'Today', '지난 하루': 'The Day Before', '확인': 'OK', '조용한 하루였다.': 'A quiet day.',
   '잠들며 마친 하루': 'Ended with sleep', '자정을 넘긴 하루': 'Rolled over at midnight', '아직 이어지는 하루': 'Still going',
   '돈': 'Money', '낚시': 'Fishing', '이야기': 'Story', '성장': 'Growth', '새로 알게 된 것': 'Newly learned', '생활': 'Daily life',
+  // 351 R15 — 가방 가이드 가리킴 이름표
+  '낚시용품 누르기': 'Tap Tackle', '장비로 돌아가기': 'Back to Gear', '옆 칸으로 끌어 옮기기': 'Drag to the next slot', '우클릭': 'Right-click',
+  '착용하기': 'Equip', '가진 돈': 'Your money', '정리 순서 고르기': 'Pick a sort order', '고르고 Delete로 버리기': 'Select, then Delete', '짐 무게': 'Carry weight',
   '가방': 'Bag', '장비': 'Gear', '다닌 곳': 'Places', '빈손': 'Empty-handed', '고향 집': 'Hometown',
   '판매': 'Sales', '위판': 'Auction', '의뢰 · 품삯': 'Requests · wages', '거래': 'Trades', '구매': 'Purchases',
   '자격 · 허가': 'Licenses', '정기 지출': 'Upkeep', '수리': 'Repairs', '차비': 'Fares', '보건소': 'Clinic', '벌금': 'Fines',

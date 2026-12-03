@@ -270,6 +270,13 @@ export class GuideTour {
   private typed = 0;
   /** 274차 — 이 단계 글을 다 찍었을 때의 본문 높이. 자리는 이 높이로 잡는다 — 찍는 동안 위 끝이 움직이지 않고 아래로만 자란다 */
   private fullTextH = 0;
+  /**
+   * 351 R15 — 가리킴 모드: 짚을 대상이 있고 말이 짧으면(한 줄 · 20자 이하) 큰 말풍선 대신
+   * 「짧은 이름표 + 대상을 가리키는 통통 튀는 화살표」로 띄운다(사용자 — 「공격하기 버튼을 가리키는 화살표 + 직관적인 텍스트」).
+   */
+  private compact = false;
+  private bw = BUBBLE_W;
+  private arrowG: Phaser.GameObjects.Graphics;
   /** 211차 — 안내 말풍선 목소리(부드럽고 높낮이가 작다) */
   private readonly blips = new VoiceTyper(GUIDE_VOICE);
   private typeAcc = 0;
@@ -304,6 +311,7 @@ export class GuideTour {
 
     this.dimG = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0);
     this.frameG = scene.add.graphics().setDepth(DEPTH + 3).setScrollFactor(0);
+    this.arrowG = scene.add.graphics().setDepth(DEPTH + 4).setScrollFactor(0);
 
     this.bubble = scene.add.container(0, 0).setDepth(DEPTH + 4).setScrollFactor(0);
     this.bubbleBg = scene.add.graphics();
@@ -409,6 +417,13 @@ export class GuideTour {
     this.fullText = t(st.text);
     this.typed = 0;
     this.typeAcc = 0;
+    // 351 R15 — 가리킴 모드(짧은 말 + 대상)
+    this.compact = !!st.target && !st.picture && this.fullText.length <= 20 && !this.fullText.includes('\n');
+    if (this.compact) {
+      this.bodyText.setStyle({ fontSize: '16px', fontStyle: 'bold' }).setWordWrapWidth(null);
+    } else {
+      this.bodyText.setStyle({ fontSize: '15px', fontStyle: 'normal' }).setWordWrapWidth(BUBBLE_W - PAD * 2, true);
+    }
     // 274차 — 다 찍었을 때의 높이를 먼저 잰다(같은 Text · 같은 줄바꿈 폭). 화면에는 그리지 않은 채 바로 비운다
     this.bodyText.setText(this.fullText);
     this.fullTextH = this.bodyText.height;
@@ -427,6 +442,13 @@ export class GuideTour {
       pic.setScrollFactor(0);
     }
     this.bodyText.setY(PAD + this.pictureH);
+    if (this.compact) {
+      // 짧은 이름표는 찍지 않고 바로 — 한 줄 폭에 맞춘 작은 말풍선
+      this.typed = this.fullText.length;
+      this.bodyText.setText(this.fullText);
+      this.blips.say(this.fullText.charAt(0));
+      this.bw = Math.ceil(this.bodyText.width) + PAD * 2 + (st.wait ? 0 : 76 + 10);
+    } else this.bw = BUBBLE_W;
     const total = this.opts.steps.filter((s) => !s.skipIf?.()).length;
     const pos = this.opts.steps.slice(0, n + 1).filter((s) => !s.skipIf?.()).length;
     this.countText.setText(total > 1 ? `${pos} / ${total}` : '');   // 191차 — 한 단계짜리(프롤로그 코치)는 쪽수 없이
@@ -553,6 +575,8 @@ export class GuideTour {
   }
 
   private layoutBubble(): void {
+    if (this.compact) { this.layoutCompact(); return; }
+    this.arrowG.clear();
     const textH = Math.max(this.bodyText.height, 20) + this.pictureH;
     const st = this.step;
     const btnShown = !st?.wait && this.typed >= this.fullText.length;
@@ -655,6 +679,50 @@ export class GuideTour {
     }
   }
 
+  /** 351 R15 — 가리킴 모드 배치: 대상 위(자리가 없으면 아래)에 이름표 · 그 사이 화살표가 대상을 가리키며 통통 튄다 */
+  private layoutCompact(): void {
+    const st = this.step;
+    const target = this.targetRect();
+    const ARW = 16, GAP = 6;
+    const btn = !st?.wait;
+    const h = PAD + Math.max(Math.ceil(this.bodyText.height), btn ? 28 : 20) - 4 + PAD - 4;
+    const bw = this.bw;
+    this.bodyText.setPosition(PAD, Math.round((h - this.bodyText.height) / 2));
+    this.countText.setText('');
+    this.nextBtn.setPosition(bw - PAD - 76, Math.round((h - 28) / 2)).setVisible(btn);
+    (this.bubble.getData('bodyHit') as Phaser.GameObjects.Rectangle).setSize(bw, h);
+    const ag = this.arrowG; ag.clear();
+    if (!target) return;
+    const hidden = this.occluded.some((o) => Phaser.Geom.Rectangle.Overlaps(o, target));
+    const above = target.y - GAP - ARW - h - 6 >= 8;
+    const below = target.bottom + 6 + GAP + ARW + h <= GAME_HEIGHT - 8;
+    const inside = !above && !below;   // 큰 대상(창 전체) — 이름표를 대상 위쪽 안에 두고 화살표는 뺀다
+    const bx = Phaser.Math.Clamp(Math.round(target.centerX - bw / 2), 8, GAME_WIDTH - bw - 8);
+    const by = inside ? Math.round(target.y + 10) : above ? Math.round(target.y - 6 - GAP - ARW - h) : Math.round(target.bottom + 6 + GAP + ARW);
+    const shakeX = this.shakeMs > 0 ? Math.round(Math.sin(this.shakeMs / 22) * 6) : 0;
+    this.bubble.setPosition(bx + shakeX, by).setVisible(!hidden);
+    const g = this.bubbleBg; g.clear();
+    const rim = this.shakeMs > 0 ? 0xff8a5a : UI.brass;
+    g.fillStyle(0x000000, 0.35); g.fillRect(3, 4, bw, h);
+    g.fillStyle(UI.edge, 1); g.fillRect(0, 0, bw, h);
+    g.fillStyle(rim, 1); g.fillRect(1, 1, bw - 2, h - 2);
+    g.fillStyle(UI.raised, 0.98); g.fillRect(3, 3, bw - 6, h - 6);
+    if (hidden || inside) return;
+    // 화살표 — 계단 세모 + 짧은 대 · 먹선 테두리 · 통통 튐(3px)
+    const bob = Math.round(Math.sin(this.pulse / 170) * 3);
+    const cx = Math.round(target.centerX);
+    const tipY = above ? Math.round(target.y - 4) + Math.min(0, bob) - 2 : Math.round(target.bottom + 4) - Math.min(0, bob) + 2;
+    const dir = above ? -1 : 1;   // 화살 끝에서 말풍선 쪽으로
+    const tri = (col: number, grow: number): void => {
+      ag.fillStyle(col, 1);
+      for (let i = 0; i < 8 + grow; i++) { const half = i; ag.fillRect(cx - half, tipY + dir * (i - grow), half * 2 + 1, 1); }
+      ag.fillRect(cx - 2 - grow, tipY + dir * (8 - grow), 5 + grow * 2, 1);
+      for (let k = 8; k < ARW + grow; k++) ag.fillRect(cx - 2 - grow, tipY + dir * k, 5 + grow * 2, 1);
+    };
+    tri(UI.edge, 1);
+    tri(rim, 0);
+  }
+
   private teardown(done: boolean): void {
     if (GuideTour.active !== this) return;
     GuideTour.active = null;
@@ -664,6 +732,7 @@ export class GuideTour {
     this.shields.forEach((s) => s.destroy());
     this.dimG.destroy();
     this.frameG.destroy();
+    this.arrowG.destroy();
     this.picture?.destroy();
     this.bubble.destroy();
     if (done) {
