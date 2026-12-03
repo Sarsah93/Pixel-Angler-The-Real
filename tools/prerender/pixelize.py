@@ -43,6 +43,8 @@ PAL = {
     # 348 게임 반영 ① — 나무 종마다 잎 · 줄기
     'leafdark': ramp(0x3b7a36, 6), 'leaflight': ramp(0x62a248, 6), 'pinebark': ramp(0x8a5a40, 5, (-0.22, -0.12, 0, 0.1, 0.2), shift=4),
     'amber': ramp(0xc98a3a, 5, (-0.22, -0.12, 0, 0.08, 0.16)),
+    # 349 게임 반영 ② — 소품
+    'green': ramp(0x3a9a5a, 4, (-0.18, -0.07, 0, 0.1)), 'net': ramp(0x3f7f6a, 4, (-0.16, -0.06, 0, 0.08)), 'bronze': ramp(0x5a5148, 4, (-0.12, -0.04, 0.04, 0.14)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]
 ALLC = np.array([c for _, _, c in ALL], float)

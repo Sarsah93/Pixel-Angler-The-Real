@@ -17,7 +17,7 @@
  */
 
 import Phaser from 'phaser';
-import { hasPrerender, prerenderArtOf, prerenderPick, propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
+import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
@@ -77,13 +77,13 @@ export function mapArtScale(tr: number): number { return tr >= 48 ? Math.round(t
  * 336차 — 소품이 실제로 쓰는 그림과 배율. 지도가 2배(타일 64px)면 코드로 찍은 그림(`field/PropArt.ts` — 가로수 · 가로등 · 벤치)을
  * 1배로, 그 그림법이 없는 소품은 옛 그림을 2배로 쓴다. 32px 지도는 옛 그림 그대로다.
  */
-export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0): { tex: string; scale: number; origin?: { x: number; y: number } } {
+export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0, face?: number): { tex: string; scale: number; origin?: { x: number; y: number } } {
   const mk = mapArtScale(tr);
   if (def.native) return { tex: def.tex, scale: 1 };   // 338차 — 이미 화면 px로 구운 그림(코드로 찍은 주차 차량)
   if (mk > 1) {
     // 348차 — 3D로 구운 나무 · 풀(그림자까지 든 그림 — 놓는 점은 그림 바닥이 아니라 줄기 밑동 `ax · ay`)
     //   같은 나무를 세로축으로 돌린 각도가 여럿 — `vary`(자리 해시)로 고른다
-    const pr = prerenderPick(scene, def.id, vary);
+    const pr = prerenderPick(scene, def.id, vary, face);
     if (pr) return { tex: pr.tex, scale: 1, origin: { x: pr.art.ax / pr.art.w, y: pr.art.ay / pr.art.h } };
     const art = propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);
     if (art) return { tex: art, scale: 1 };
@@ -2236,6 +2236,18 @@ export class SeamlessChunks {
     return false;
   }
 
+  /**
+   * 349차 — 바라보는 쪽이 있는 소품(벤치 · 가로등 · 신호등 · 표지 …)이 볼 쪽: 가장 가까운 차도, 없으면 보도 · 길.
+   * 0 남(화면 아래) · 1 동 · 2 북 · 3 서. 네 방향으로 6칸까지 보고, 같은 거리면 남 → 동 → 서 → 북(앞모습이 먼저).
+   */
+  faceToward(tx: number, ty: number): number {
+    const DIRS: [number, number, number][] = [[0, 1, 0], [1, 0, 1], [-1, 0, 3], [0, -1, 2]];
+    for (const want of ['r', 'w']) {
+      for (let d = 1; d <= 6; d++) for (const [dx, dy, f] of DIRS) if (this.tileAt(tx + dx * d, ty + dy * d) === want) return f;
+    }
+    return 0;
+  }
+
   spawnProp(def: PropDef, tx: number, ty: number, slot?: ChunkSlot, tf?: PropTransform): Phaser.GameObjects.Image | null {
     if (!this.scene.textures.exists(def.tex)) return null;
     const tr = this.cfg.tr;
@@ -2244,7 +2256,8 @@ export class SeamlessChunks {
     const center = def.anchor === 'center' || rot !== 0;
     const x = tx * tr + tr / 2 + (tf?.ox ?? 0);
     const y = (center ? ty * tr + tr / 2 : ty * tr + tr) + (tf?.oy ?? 0);
-    const look = propLook(this.scene, def, tr, hash2(this.cfg.seed ^ 0x3480, tx * 7 + (tf?.ox ?? 0), ty * 7 + (tf?.oy ?? 0)));
+    const look = propLook(this.scene, def, tr, hash2(this.cfg.seed ^ 0x3480, tx * 7 + (tf?.ox ?? 0), ty * 7 + (tf?.oy ?? 0)),
+      prerenderFacing(def.id) ? this.faceToward(tx, ty) : undefined);
     const img = this.scene.add.image(x, y, look.tex)
       .setOrigin(!center && look.origin ? look.origin.x : 0.5, center ? 0.5 : look.origin ? look.origin.y : 1)
       .setScale(look.scale)

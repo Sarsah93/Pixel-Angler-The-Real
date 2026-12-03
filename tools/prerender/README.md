@@ -9,6 +9,8 @@
 | `props_block.py` | 한 블록 소품 — `--obj house | bush | bench | lamp | ground`(땅은 화면 640 × 420 한 장) |
 | `trees.py` | 348 게임 반영 ① — 게임 나무 · 풀 소품 id마다 3D 모형(넓은잎 5 · 원뿔 침엽수 2 · 큰 소나무 · 관목 · 덤불 · 꽃). `--yaw`로 세로축만 돌린 각도 |
 | `bake_game_trees.py` | ①을 게임에 싣는다 — id × 각도 셋(0 · 120 · 240도)을 굽고 `public/prerender/trees/<id>_<0~2>.png` + 표 `src/data/PrerenderTreeArt.ts`(자동 생성) |
+| `props.py` | 349 게임 반영 ② — 길가 · 물가 소품 27종 3D 모형(앞 = 남쪽) · `--yaw` |
+| `bake_game_props.py` | ②를 게임에 싣는다 — 바라보는 쪽 4(0 · 90 · 180 · 270) · 둥근 것 3 · 한 장 → `public/prerender/props/` + 표 `src/data/PrerenderPropArt.ts` |
 | `model_js.py` | 시안 페이지 3D 보기용 `model.js`(위치 int16 · 색 uint8) |
 
 ## 돌리는 법

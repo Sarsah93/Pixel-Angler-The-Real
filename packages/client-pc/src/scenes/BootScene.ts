@@ -24,7 +24,7 @@ import { TACKLE_IMAGE_FILES } from '../data/TackleTextures.js';
 import { ITEM_IMAGE_FILES } from '../data/ItemImages.js';
 import { FACE_PORTRAITS } from '../data/FacePortraits.js';
 import { FACE_LAYERS } from '../data/FaceLayers.js';
-import { PRERENDER_TREES } from '../data/PrerenderTreeArt.js';
+import { prerenderFiles } from './field/PropArt.js';
 import { preloadSashimiSpeciesPieces } from '../ui/SashimiSpeciesArt.js';
 
 export class BootScene extends Phaser.Scene {
@@ -246,8 +246,8 @@ export class BootScene extends Phaser.Scene {
     for (const k of FACE_PORTRAITS) this.load.image(`face_${k}`, `faces/${k}.png`);
     // 271차 — 주인공 얼굴 층(기본 머리 · 라벨 마스크 · 머리 모양 · 수염 — FaceLayers.ts 자동 목록 · `tools/face_layers.cjs --install`). 대화창이 합성한다(`ui/FacePhoto.ts`)
     for (const k of FACE_LAYERS) this.load.image(`facelayer_${k}`, `faces/layers/${k}.png`);
-    // 348차 — 3D로 구운 나무 · 풀 소품(종마다 세로축으로 돌린 세 각도 — `field/PropArt.prerenderPick`)
-    for (const [k, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((_, v) => this.load.image(`pr_${k}_${v}`, `prerender/trees/${k}_${v}.png`));
+    // 348 · 349차 — 3D로 구운 나무 · 풀 · 길가 소품(세로축 각도 — 나무는 자리마다, 벤치 · 가로등은 바라보는 쪽 — `field/PropArt.prerenderPick`)
+    for (const [key, file] of prerenderFiles()) this.load.image(key, file);
     // 241차 — 작물 초상(사진 → 도트 · tools/pixelize_crops.cjs) — 있는 것만(CropPortraits.ts 자동 목록). 없으면 16px 손그림(px:) 그대로
     for (const id of CROP_PORTRAITS) {
       // 244차 — 상세 창 카드(≤ 228×90)를 싣는다. 셀 6px 원본(1,170px · 장당 텍스처 5MB)은 위키 재료라 싣지 않는다

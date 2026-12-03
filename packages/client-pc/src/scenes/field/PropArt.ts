@@ -19,6 +19,7 @@
 
 import Phaser from 'phaser';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
+import { PRERENDER_FACING, PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
 
 export type Cell = number | null;
 
@@ -769,20 +770,34 @@ function shearGrid(g: Grid, k: number, fixed: number): Grid {
 
 // ── 348차 — 3D로 구운 나무 · 풀 그림 ──────────────────────────────────────────────────────────────────────────
 
+/** 349차 — 나무 · 풀(348)과 길가 · 물가 소품(349)을 한 표로 */
+const PRERENDER_ALL: Readonly<Record<string, readonly PrerenderArt[]>> = { ...PRERENDER_TREES, ...PRERENDER_PROPS };
 const PR_BY_KEY = new Map<string, PrerenderArt>();
-for (const [id, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((a, v) => PR_BY_KEY.set(`pr_${id}_${v}`, a));
+for (const [id, arts] of Object.entries(PRERENDER_ALL)) arts.forEach((a, v) => PR_BY_KEY.set(`pr_${id}_${v}`, a));
+
+/** 구운 그림 파일 목록(부트가 싣는다) — [텍스처 키, 상대 경로] */
+export function prerenderFiles(): [string, string][] {
+  const out: [string, string][] = [];
+  for (const [id, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/trees/${id}_${v}.png`]));
+  for (const [id, arts] of Object.entries(PRERENDER_PROPS)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/props/${id}_${v}.png`]));
+  return out;
+}
 
 /** 그 id에 구운 그림이 있는가(실렸는지는 보지 않는다) */
-export function hasPrerender(id: string): boolean { return (PRERENDER_TREES[id]?.length ?? 0) > 0; }
+export function hasPrerender(id: string): boolean { return (PRERENDER_ALL[id]?.length ?? 0) > 0; }
+
+/** 바라보는 쪽이 있는 소품인가(벤치 · 가로등 · 신호등 · 표지 · 자판기 · 세움 간판 · 포장마차) — 그림 v = 0 남 · 1 동 · 2 북 · 3 서 */
+export function prerenderFacing(id: string): boolean { return PRERENDER_FACING.has(id); }
 
 /**
  * 구운 그림 하나 고르기 — 같은 나무를 세로축으로 돌린 각도가 여럿이다(348 사용자 제안 — 「좌로 얼만큼 돌리느냐에서 같은 나무라도 다르게」).
  * `h`(0 ~ 1 — 자리 해시)로 고른다. 못 실었으면 null — 부르는 쪽이 코드 그림으로 돌아간다.
  */
-export function prerenderPick(scene: Phaser.Scene, id: string, h = 0): { tex: string; art: PrerenderArt } | null {
-  const list = PRERENDER_TREES[id];
+export function prerenderPick(scene: Phaser.Scene, id: string, h = 0, face?: number): { tex: string; art: PrerenderArt } | null {
+  const list = PRERENDER_ALL[id];
   if (!list?.length) return null;
-  const v = Math.min(list.length - 1, Math.floor(Math.max(0, h) * list.length));
+  const v = face !== undefined && PRERENDER_FACING.has(id) ? ((face % list.length) + list.length) % list.length
+    : Math.min(list.length - 1, Math.floor(Math.max(0, h) * list.length));
   const tex = `pr_${id}_${v}`;
   return scene.textures.exists(tex) ? { tex, art: list[v]! } : null;
 }

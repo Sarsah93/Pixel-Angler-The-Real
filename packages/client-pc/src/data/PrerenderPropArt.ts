@@ -1,0 +1,165 @@
+/**
+ * 349차 — 3D로 구운 길가 · 물가 소품 그림의 표(자동 생성 — `tools/prerender/bake_game_props.py` · 손으로 고치지 않는다).
+ * 그림 = `public/prerender/props/<id>_<v>.png`. 기준점(ax, ay) = 바닥 가운데. 값의 뜻은 `PrerenderTreeArt.ts`와 같다.
+ * `PRERENDER_FACING`의 소품은 v = 바라보는 쪽(0 남 · 1 동 · 2 북 · 3 서 — 화면 아래가 남), 나머지는 자리마다 고르는 각도다.
+ */
+import type { PrerenderArt } from './PrerenderTreeArt.js';
+
+export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> = {
+  // 가로등
+  lamp: [
+    /* lamp_0 */ { w: 65, h: 118, ax: 9, ay: 96, up: 85, halfW: 6, trunkW: 8, fixed: 56, sway: 1 },
+    /* lamp_1 */ { w: 76, h: 108, ax: 8, ay: 98, up: 89, halfW: 17, trunkW: 8, fixed: 46, sway: 1 },
+    /* lamp_2 */ { w: 66, h: 118, ax: 10, ay: 110, up: 101, halfW: 6, trunkW: 8, fixed: 48, sway: 1 },
+    /* lamp_3 */ { w: 75, h: 108, ax: 21, ay: 98, up: 89, halfW: 18, trunkW: 8, fixed: 46, sway: 1 },
+  ],
+  // 가로등 B
+  lamp2: [
+    /* lamp2_0 */ { w: 61, h: 108, ax: 9, ay: 88, up: 77, halfW: 6, trunkW: 6, fixed: 51, sway: 1 },
+    /* lamp2_1 */ { w: 69, h: 101, ax: 8, ay: 90, up: 81, halfW: 14, trunkW: 8, fixed: 43, sway: 1 },
+    /* lamp2_2 */ { w: 62, h: 108, ax: 10, ay: 99, up: 89, halfW: 6, trunkW: 8, fixed: 45, sway: 1 },
+    /* lamp2_3 */ { w: 68, h: 101, ax: 18, ay: 90, up: 81, halfW: 15, trunkW: 8, fixed: 43, sway: 1 },
+  ],
+  // 벤치
+  bench: [
+    /* bench_0 */ { w: 73, h: 55, ax: 30, ay: 36, up: 31, halfW: 27, trunkW: 54, fixed: 31, sway: 1 },
+    /* bench_1 */ { w: 42, h: 84, ax: 10, ay: 55, up: 50, halfW: 14, trunkW: 21, fixed: 49, sway: 1 },
+    /* bench_2 */ { w: 74, h: 55, ax: 31, ay: 44, up: 30, halfW: 27, trunkW: 4, fixed: 23, sway: 1 },
+    /* bench_3 */ { w: 42, h: 84, ax: 19, ay: 55, up: 50, halfW: 15, trunkW: 21, fixed: 49, sway: 1 },
+  ],
+  // 신호등
+  traffic: [
+    /* traffic_0 */ { w: 78, h: 135, ax: 15, ay: 99, up: 92, halfW: 12, trunkW: 8, fixed: 73, sway: 1 },
+    /* traffic_1 */ { w: 93, h: 115, ax: 8, ay: 106, up: 101, halfW: 34, trunkW: 8, fixed: 49, sway: 1 },
+    /* traffic_2 */ { w: 79, h: 137, ax: 16, ay: 128, up: 123, halfW: 12, trunkW: 8, fixed: 58, sway: 1 },
+    /* traffic_3 */ { w: 94, h: 115, ax: 38, ay: 106, up: 101, halfW: 35, trunkW: 8, fixed: 49, sway: 1 },
+  ],
+  // 정지 표지
+  sign_stop: [
+    /* sign_stop_0 */ { w: 67, h: 86, ax: 14, ay: 79, up: 74, halfW: 10, trunkW: 4, fixed: 37, sway: 1 },
+    /* sign_stop_1 */ { w: 50, h: 96, ax: 5, ay: 89, up: 63, halfW: 2, trunkW: 4, fixed: 32, sway: 1 },
+    /* sign_stop_2 */ { w: 67, h: 88, ax: 14, ay: 81, up: 76, halfW: 10, trunkW: 4, fixed: 37, sway: 1 },
+    /* sign_stop_3 */ { w: 49, h: 96, ax: 6, ay: 89, up: 63, halfW: 2, trunkW: 4, fixed: 32, sway: 1 },
+  ],
+  // 경고 표지
+  sign_warn: [
+    /* sign_warn_0 */ { w: 73, h: 87, ax: 16, ay: 80, up: 75, halfW: 12, trunkW: 4, fixed: 37, sway: 1 },
+    /* sign_warn_1 */ { w: 51, h: 100, ax: 5, ay: 93, up: 63, halfW: 2, trunkW: 4, fixed: 32, sway: 1 },
+    /* sign_warn_2 */ { w: 73, h: 90, ax: 16, ay: 83, up: 77, halfW: 13, trunkW: 4, fixed: 38, sway: 1 },
+    /* sign_warn_3 */ { w: 50, h: 100, ax: 6, ay: 93, up: 63, halfW: 2, trunkW: 4, fixed: 32, sway: 1 },
+  ],
+  // 안내 표지
+  sign_blue: [
+    /* sign_blue_0 */ { w: 68, h: 83, ax: 15, ay: 77, up: 72, halfW: 12, trunkW: 4, fixed: 35, sway: 1 },
+    /* sign_blue_1 */ { w: 49, h: 94, ax: 5, ay: 88, up: 80, halfW: 2, trunkW: 4, fixed: 38, sway: 1 },
+    /* sign_blue_2 */ { w: 68, h: 85, ax: 15, ay: 78, up: 73, halfW: 12, trunkW: 4, fixed: 36, sway: 1 },
+    /* sign_blue_3 */ { w: 48, h: 94, ax: 6, ay: 88, up: 80, halfW: 3, trunkW: 4, fixed: 38, sway: 1 },
+  ],
+  // 세움 간판
+  aboard: [
+    /* aboard_0 */ { w: 41, h: 47, ax: 14, ay: 36, up: 31, halfW: 10, trunkW: 20, fixed: 23, sway: 1 },
+    /* aboard_1 */ { w: 33, h: 55, ax: 10, ay: 40, up: 35, halfW: 6, trunkW: 8, fixed: 29, sway: 1 },
+    /* aboard_2 */ { w: 41, h: 47, ax: 14, ay: 36, up: 31, halfW: 10, trunkW: 20, fixed: 23, sway: 1 },
+    /* aboard_3 */ { w: 33, h: 55, ax: 10, ay: 40, up: 35, halfW: 6, trunkW: 8, fixed: 29, sway: 1 },
+  ],
+  // 자판기
+  vending: [
+    /* vending_0 */ { w: 59, h: 76, ax: 17, ay: 61, up: 56, halfW: 14, trunkW: 28, fixed: 37, sway: 1 },
+    /* vending_1 */ { w: 52, h: 84, ax: 14, ay: 65, up: 60, halfW: 10, trunkW: 21, fixed: 43, sway: 1 },
+    /* vending_2 */ { w: 60, h: 76, ax: 18, ay: 61, up: 56, halfW: 14, trunkW: 28, fixed: 37, sway: 1 },
+    /* vending_3 */ { w: 52, h: 84, ax: 14, ay: 65, up: 60, halfW: 11, trunkW: 21, fixed: 43, sway: 1 },
+  ],
+  // 포장마차
+  pojang: [
+    /* pojang_0 */ { w: 128, h: 119, ax: 48, ay: 92, up: 78, halfW: 45, trunkW: 86, fixed: 58, sway: 1 },
+    /* pojang_1 */ { w: 93, h: 155, ax: 31, ay: 110, up: 105, halfW: 27, trunkW: 50, fixed: 87, sway: 1 },
+    /* pojang_2 */ { w: 129, h: 119, ax: 49, ay: 92, up: 78, halfW: 45, trunkW: 86, fixed: 58, sway: 1 },
+    /* pojang_3 */ { w: 93, h: 155, ax: 31, ay: 110, up: 105, halfW: 27, trunkW: 50, fixed: 87, sway: 1 },
+  ],
+  // 쓰레기통
+  trash: [
+    /* trash_0 */ { w: 40, h: 52, ax: 14, ay: 37, up: 32, halfW: 10, trunkW: 18, fixed: 28, sway: 1 },
+    /* trash_1 */ { w: 46, h: 59, ax: 17, ay: 41, up: 32, halfW: 10, trunkW: 18, fixed: 31, sway: 1 },
+    /* trash_2 */ { w: 46, h: 59, ax: 17, ay: 41, up: 32, halfW: 11, trunkW: 18, fixed: 31, sway: 1 },
+  ],
+  // 철망 휴지통
+  trash2: [
+    /* trash2_0 */ { w: 39, h: 52, ax: 13, ay: 37, up: 32, halfW: 10, trunkW: 20, fixed: 28, sway: 1 },
+    /* trash2_1 */ { w: 46, h: 58, ax: 17, ay: 41, up: 33, halfW: 10, trunkW: 20, fixed: 30, sway: 1 },
+    /* trash2_2 */ { w: 46, h: 58, ax: 17, ay: 41, up: 33, halfW: 10, trunkW: 20, fixed: 30, sway: 1 },
+  ],
+  // 소화전
+  hydrant: [
+    /* hydrant_0 */ { w: 33, h: 43, ax: 11, ay: 31, up: 23, halfW: 7, trunkW: 12, fixed: 21, sway: 1 },
+    /* hydrant_1 */ { w: 36, h: 48, ax: 12, ay: 35, up: 23, halfW: 6, trunkW: 12, fixed: 22, sway: 1 },
+    /* hydrant_2 */ { w: 36, h: 48, ax: 13, ay: 35, up: 23, halfW: 7, trunkW: 12, fixed: 22, sway: 1 },
+  ],
+  // 화분
+  pot: [
+    /* pot_0 */ { w: 39, h: 48, ax: 13, ay: 35, up: 27, halfW: 10, trunkW: 14, fixed: 24, sway: 1 },
+    /* pot_1 */ { w: 42, h: 56, ax: 15, ay: 40, up: 28, halfW: 9, trunkW: 14, fixed: 27, sway: 1 },
+    /* pot_2 */ { w: 41, h: 56, ax: 15, ay: 40, up: 26, halfW: 9, trunkW: 14, fixed: 26, sway: 1 },
+  ],
+  // 볼라드
+  bollard: [
+    /* bollard_0 */ { w: 25, h: 34, ax: 8, ay: 25, up: 18, halfW: 5, trunkW: 10, fixed: 16, sway: 1 },
+  ],
+  // 어상자
+  crate: [
+    /* crate_0 */ { w: 49, h: 45, ax: 19, ay: 31, up: 26, halfW: 17, trunkW: 34, fixed: 24, sway: 1 },
+  ],
+  // 그물 더미
+  netpile: [
+    /* netpile_0 */ { w: 45, h: 44, ax: 20, ay: 28, up: 18, halfW: 15, trunkW: 30, fixed: 23, sway: 1 },
+    /* netpile_1 */ { w: 47, h: 60, ax: 21, ay: 35, up: 18, halfW: 11, trunkW: 20, fixed: 32, sway: 1 },
+    /* netpile_2 */ { w: 48, h: 60, ax: 21, ay: 35, up: 17, halfW: 13, trunkW: 20, fixed: 32, sway: 1 },
+  ],
+  // 부표 더미
+  buoys: [
+    /* buoys_0 */ { w: 45, h: 48, ax: 17, ay: 37, up: 26, halfW: 15, trunkW: 27, fixed: 21, sway: 1 },
+    /* buoys_1 */ { w: 45, h: 57, ax: 19, ay: 37, up: 25, halfW: 12, trunkW: 16, fixed: 30, sway: 1 },
+    /* buoys_2 */ { w: 45, h: 60, ax: 17, ay: 38, up: 24, halfW: 10, trunkW: 13, fixed: 32, sway: 1 },
+  ],
+  // 울타리
+  fence: [
+    /* fence_0 */ { w: 81, h: 30, ax: 36, ay: 24, up: 19, halfW: 33, trunkW: 4, fixed: 14, sway: 1 },
+  ],
+  // 바윗돌
+  boulder: [
+    /* boulder_0 */ { w: 44, h: 44, ax: 19, ay: 27, up: 18, halfW: 15, trunkW: 29, fixed: 24, sway: 1 },
+    /* boulder_1 */ { w: 47, h: 57, ax: 21, ay: 34, up: 18, halfW: 11, trunkW: 20, fixed: 30, sway: 1 },
+    /* boulder_2 */ { w: 47, h: 57, ax: 21, ay: 34, up: 19, halfW: 12, trunkW: 22, fixed: 31, sway: 1 },
+  ],
+  // 물속 바위
+  searock: [
+    /* searock_0 */ { w: 46, h: 46, ax: 21, ay: 27, up: 18, halfW: 18, trunkW: 33, fixed: 26, sway: 1 },
+    /* searock_1 */ { w: 50, h: 61, ax: 24, ay: 34, up: 18, halfW: 17, trunkW: 20, fixed: 34, sway: 1 },
+    /* searock_2 */ { w: 50, h: 61, ax: 24, ay: 34, up: 19, halfW: 17, trunkW: 30, fixed: 35, sway: 1 },
+  ],
+  // 빨간 등대
+  lighthouse_red: [
+    /* lighthouse_red_0 */ { w: 94, h: 144, ax: 23, ay: 120, up: 108, halfW: 19, trunkW: 38, fixed: 67, sway: 1 },
+  ],
+  // 초록 등대
+  lighthouse_green: [
+    /* lighthouse_green_0 */ { w: 94, h: 144, ax: 23, ay: 120, up: 108, halfW: 19, trunkW: 38, fixed: 67, sway: 1 },
+  ],
+  // 흰 등대
+  lighthouse_white: [
+    /* lighthouse_white_0 */ { w: 94, h: 144, ax: 23, ay: 120, up: 108, halfW: 19, trunkW: 38, fixed: 67, sway: 1 },
+  ],
+  // 큰 등대
+  lighthouse_major: [
+    /* lighthouse_major_0 */ { w: 132, h: 206, ax: 30, ay: 175, up: 161, halfW: 27, trunkW: 54, fixed: 95, sway: 1 },
+  ],
+  // 초록 등표
+  beacon_green: [
+    /* beacon_green_0 */ { w: 57, h: 93, ax: 11, ay: 80, up: 73, halfW: 8, trunkW: 16, fixed: 42, sway: 1 },
+  ],
+  // 정자
+  pavilion: [
+    /* pavilion_0 */ { w: 135, h: 155, ax: 51, ay: 114, up: 94, halfW: 48, trunkW: 94, fixed: 79, sway: 1 },
+  ],
+};
+
+export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang']);
