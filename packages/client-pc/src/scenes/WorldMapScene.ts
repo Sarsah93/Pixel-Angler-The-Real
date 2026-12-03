@@ -509,15 +509,15 @@ export class WorldMapScene extends Phaser.Scene {
       alive: () => this.sys.isActive() && this.viewState === 'region',
       steps: [
         {
-          text: '갈 수 있는 지역이 왼쪽 목록과 지도 위 핀으로 나온다. 아직 닫힌 곳은 이야기를 따라가다 보면 열린다.',
+          text: '갈 수 있는 지역\n닫힌 곳은 이야기로 열린다',
           target: () => new Phaser.Geom.Rectangle(16, 116, 340, listH),
         },
         {
-          text: '지역을 고르면 지도가 그 지역으로 다가간다. 그 안에서 낚시할 구역을 골라 떠난다. 떠날 때 교통비가 든다.',
+          text: '지역 고르기\n떠날 때 교통비가 든다',
           target: () => new Phaser.Geom.Rectangle(MAP_DISPLAY_X, MAP_DISPLAY_Y, MAP_DISPLAY_W, MAP_DISPLAY_H),
         },
         {
-          text: '왼쪽 위 「집으로 돌아가기」를 누르면 언제든 홈타운으로 돌아간다. 집으로 가는 길은 돈이 들지 않는다.',
+          text: '집으로\n돈이 들지 않는다',
           target: () => new Phaser.Geom.Rectangle(16, 14, 150, 34),
         },
       ],

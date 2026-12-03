@@ -116,42 +116,42 @@ export class CookingPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '화구 앞에서 여는 요리 창이다. 맨 위 줄에 지금 쓰는 화구와 용기, 남은 연료가 나온다.',
+          text: '화구\n용기와 남은 연료',
           target: () => this.localRect(10, top - 4, PANEL_W - 20, 22),
         },
         {
-          text: '요리는 먼저 화구에 용기를 올리는 데서 시작한다. 냄비 · 팬 · 석쇠에 따라 만들 수 있는 요리가 다르다. 왼쪽에서 용기 하나를 올려 보자.',
+          text: '누르기',
           target: leftCol,
           skipIf: () => !setup() || !!this.cookware() || !hasWares(),
           wait: () => !!this.cookware(),
         },
         {
-          text: '요리는 먼저 화구에 용기를 올리는 데서 시작한다. 냄비 · 팬 · 석쇠에 따라 만들 수 있는 요리가 다르다. 용기는 식자재마트에서 판다.',
+          text: '용기 없음\n식자재마트에서 판다',
           target: leftCol,
           skipIf: () => !setup() || !!this.cookware() || hasWares(),
         },
         {
-          text: '가운데에 이 용기로 만들 수 있는 요리가 뜬다. 하나를 골라 보자.',
+          text: '누르기',
           target: centerCol,
           skipIf: () => !setup() || !this.cookware() || recipesForCookware(this.cookware()!.kind).length === 0,
           wait: () => !!this.pickRecipe,
         },
         {
-          text: '오른쪽에 그 요리의 순서와 더 넣으면 좋은 재료가 나온다. 「이 요리 시작」을 누르면 조리가 시작된다.',
+          text: '누르기',
           target: rightCol,
           skipIf: () => !setup() || !this.pickRecipe,
         },
         {
-          text: '조리가 시작되면 왼쪽에서 재료를 양만큼 넣는다. 순서에 맞춰 넣을수록 맛이 산다.',
+          text: '재료 넣기\n순서대로 넣을수록 맛있다',
           target: leftCol,
         },
         {
-          text: cvText('가운데에서 불 세기를 고른다. 온도 막대의 초록 칸이 이 요리에 알맞은 온도다.',
-            '가운데에서 불 세기를 고른다. 온도 막대의 파란 칸이 이 요리에 알맞은 온도다.'),
+          text: cvText('불 세기\n초록 칸이 알맞은 온도',
+            '불 세기\n파란 칸이 알맞은 온도'),
           target: centerCol,
         },
         {
-          text: '오른쪽 별 다섯 개는 지금 내렸을 때의 맛이다. 다 익으면 「불 끄고 내리기」로 요리를 꺼낸다.',
+          text: '맛\n다 익으면 내린다',
           target: rightCol,
         },
       ],

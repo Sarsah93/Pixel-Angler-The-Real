@@ -78,7 +78,7 @@ export class TideTablePanel extends DraggablePanel {
       anchor: () => this.panelBounds(),
       alive: () => this.active,
       steps: [{
-        text: '아버지가 책 사이에 끼워 둔 물때표다. 오늘부터 이레 치 물때와 만조 · 간조 시각이 적혀 있다. 붉은 띠는 물살이 센 사리 무렵이다.',
+        text: '물때표\n붉은 띠는 사리 무렵',
         target: () => this.localRect(14, top + 20, TT_W - 28, 7 * rowH),
       }],
     }));
@@ -154,7 +154,7 @@ export class CalendarPanel extends DraggablePanel {
       anchor: () => this.panelBounds(),
       alive: () => this.active,
       steps: [{
-        text: '달력 옆에 다가오는 납부일을 적어 두었다. 붉은 것은 이미 밀린 것이다. 납부는 면허 · 허가 창(L)에서 한다.',
+        text: '납부일\n붉은 것은 밀린 것',
         target: () => this.localRect(lx - 10, top - 4, lw + 14, CAL_H - top - 10),
       }],
     }));
@@ -226,7 +226,7 @@ export class FishRecordPanel extends DraggablePanel {
       anchor: () => this.panelBounds(),
       alive: () => this.active,
       steps: [{
-        text: '어탁 액자다. 지금까지 낚은 가장 큰 고기를 먹으로 떠 두었다. 더 큰 고기를 낚으면 그림이 바뀐다.',
+        text: '어탁\n가장 큰 고기',
         target: () => this.localRect(18, top, FR_W - 36, 150),
       }],
     }));

@@ -230,19 +230,19 @@ export class ProcessPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '이 고장의 가공장이다. 여기서 잡은 것 · 거둔 것을 맡기면 이 고장만의 가공품이 된다 — 다른 고장 가게에 가져가면 더 쳐준다.',
+          text: '가공장\n이 고장만의 가공품',
           target: () => this.screen(new Phaser.Geom.Rectangle(0, 0, PANEL_W, PANEL_H)),
         },
         {
-          text: '왼쪽에서 할 일을 고른다. 아래 숫자는 가방에 든 재료의 수다 — 상한 것은 세지 않는다.',
+          text: '할 일 고르기\n숫자는 가진 재료 수',
           target: () => this.screen(this.rectList),
         },
         {
-          text: '몇 묶음을 맡길지 고른다. 한 묶음에 드는 재료와 나오는 것, 공임, 찾는 때를 미리 본다.',
+          text: '묶음 수 고르기',
           target: () => this.screen(this.rectAmount),
         },
         {
-          text: '「맡기기」를 누르면 재료와 공임이 나간다. 시간이 지나면 손목시계가 알려 주고, 이 가공장에서 찾는다.',
+          text: '맡기기\n다 되면 손목시계가 알린다',
           target: () => this.screen(this.rectGo),
         },
       ],

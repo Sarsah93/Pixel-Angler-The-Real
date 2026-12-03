@@ -289,27 +289,27 @@ export class MillPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '방앗간 압착기다. 털어 둔 깨를 맡기면 볶아서 기름을 짜 병에 담아 준다 — 볶지 않고 짜는 생기름도 있다. 들깨는 곱게 갈고, 참깨는 볶아 깨소금으로, 보리는 눌러 압맥으로 만들어 준다.',
+          text: '방앗간\n깨를 맡기면 기름이 된다',
           target: () => this.screen(new Phaser.Geom.Rectangle(0, 0, PANEL_W, PANEL_H)),
         },
         {
-          text: '왼쪽에서 할 일을 고른다. 아래 숫자는 가방에 털어 둔 깨의 무게다 — 봉지에 담은 깨는 가방에서 뜯어야 여기에 잡힌다.',
+          text: '할 일 고르기\n숫자는 털어 둔 깨 무게',
           target: () => this.screen(this.rectList),
         },
         {
-          text: '기름은 180ml · 350ml 병을 몇 병 짤지 고른다. 갈기 · 볶기는 100g, 보리 누르기는 1kg 단위로 맡길 양을 고른다.',
+          text: '양 고르기',
           target: () => this.screen(this.rectAmount),
         },
         {
-          text: '여기서 드는 깨 · 나오는 것 · 공임 · 찾는 때를 미리 본다. 기름을 짜면 깻묵도 함께 돌려준다 — 밭에 넣으면 거름이다.',
+          text: '미리 보기\n깻묵도 돌려준다',
           target: () => this.screen(this.rectQuote),
         },
         {
-          text: '「맡기기」를 누르면 깨와 공임이 나간다. 시간이 지나면 이 압착기에서 찾는다.',
+          text: '맡기기\n시간이 지나면 찾는다',
           target: () => this.screen(this.rectGo),
         },
         {
-          text: '맡겨 둔 것은 여기에 남는다. 다 되기 전에는 무를 수 있다 — 깨와 공임을 돌려받는다.',
+          text: '맡긴 것\n다 되기 전엔 무를 수 있다',
           target: () => this.screen(this.rectPending),
         },
       ],

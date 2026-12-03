@@ -73,15 +73,15 @@ export class TradePanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '다른 낚시꾼과 물건을 주고받는 창이다. 왼쪽이 내가 내놓는 것, 오른쪽이 상대가 내놓는 것이다.',
+          text: '거래\n왼쪽은 나 오른쪽은 상대',
           target: () => this.localRect(PAD, top, COL_W * 2 + COL_GAP, 210),
         },
         {
-          text: '아래 내 가방에서 줄을 누르면 그 물건이 내 제안에 올라간다. 돈은 「재화 넣기」로 올린다.',
+          text: '내 가방\n누르면 제안에 올라간다',
           target: () => this.localRect(PAD, bagTop, W - PAD * 2, BAG_ROWS * ROW_H + 30),
         },
         {
-          text: '둘 다 「잠금」을 누르면 「확정」이 열린다. 제안을 고치면 양쪽 잠금이 다시 풀린다. 둘 다 확정하면 되돌릴 수 없다.',
+          text: '잠금과 확정\n확정하면 되돌릴 수 없다',
           target: () => this.localRect(W / 2 - 240, H - 55, 480, 30),
         },
       ],

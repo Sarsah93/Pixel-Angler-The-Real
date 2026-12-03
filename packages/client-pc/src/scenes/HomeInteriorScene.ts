@@ -630,19 +630,19 @@ export class HomeInteriorScene extends Phaser.Scene {
       alive: () => this.scene.isActive(),
       steps: [
         {
-          text: '방향키로 걸을 수 있다. 방 안을 조금 걸어 보자.',
+          text: '방향키로 걷기',
           passive: true,
           focus: [],   // 219차 — 걷기 · 뛰기를 배우는 동안 가구 · 고양이 [F]는 쉰다
           wait: () => this.walked >= 140,
         },
         {
-          text: 'Shift를 누른 채 걸으면 뛴다. 뛰어 보자.',
+          text: 'Shift로 뛰기',
           passive: true,
           focus: [],
           wait: () => this.ranMs >= 500,
         },
         {
-          text: '쓸 수 있는 가구 앞에 서면 머리 위에 [F]가 뜬다. 소파 앞으로 가서 [F]로 앉아 보자.',
+          text: '[F]로 앉기',
           passive: true,
           target: () => this.tourRect('sofa'),
           side: 'auto',
@@ -651,7 +651,7 @@ export class HomeInteriorScene extends Phaser.Scene {
         },
         {
           // 191차 — 사용자 문안 그대로 · 소파가 방 왼편이면 말풍선도 왼편에
-          text: '앉아 있을 때, 실시간으로 고를 수 있는 다른 행동을 취할 수 있다. 계속 쉬려면 그대로 두면 된다. [일어나기]를 선택해서, 다시 일어나자.',
+          text: '누르기',
           passive: true,
           target: () => this.menuRect(),
           // 메뉴는 앉은 자리 옆 어디에든 뜰 수 있다 — 말풍선은 소파가 있는 쪽에 둔다
@@ -660,7 +660,7 @@ export class HomeInteriorScene extends Phaser.Scene {
           wait: () => this.stoodCount > 0,
         },
         {
-          text: '침대 발치에 아버지의 낚시 상자가 있다. 상자 앞에서 [F]로 열어 보자.',
+          text: '[F]로 열기',
           passive: true,
           target: () => this.tourRect('father_box'),
           side: 'auto',
@@ -806,53 +806,53 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (!prologueStepDone('box')) {
       // 새 게임(기상) 입장은 첫 걸음 가이드가 상자까지 맡는다 — 혼잣말이 열리기 전 틈에 끼어들지 않게
       if (this.wake || anyPopup || this.menu) return null;
-      return { key: 'box', text: '침대 발치에 아버지의 낚시 상자가 있다. 상자 앞에서 [F]로 열어 보자.',
+      return { key: 'box', text: '[F]로 열기',
         target: () => this.tourRect('father_box'), anchor: room, side: 'auto', focus: ['father_box'] };
     }
     if (!prologueStepDone('rod')) {
-      if (!inv) return dock('bag', '단축키 [I] 키를 눌러, 인벤토리를 열어 보자. 가방에서 얻은 아버지의 장비를 확인해 보자.');
+      if (!inv) return dock('bag', '[I] 가방 열기');
       const rod = InventoryStore.items.find((i) => i.tool === 'rod' && !i.equipped);
-      return { key: 'rod', text: '아버지의 대를 우클릭해 「오른손 착용」으로 손에 들어 보자.',
+      return { key: 'rod', text: '우클릭',
         target: () => (rod ? this.invPanel?.itemGuideRect(rod.id) : null), anchor: invB, focus: [] };
     }
     if (!prologueStepDone('reel')) {
       const eq = this.equipPanel;
-      if (!eq) return dock('reel_open', '대를 손에 들었다. 나머지 릴도 장착해 보자. 단축키 [E]로 장비창을 열자.');
+      if (!eq) return dock('reel_open', '[E] 장비창 열기');
       const both = (): Phaser.Geom.Rectangle | null => {
         const b = this.equipPanel?.active ? this.equipPanel.panelBounds() : null;
         const i = invB();
         return b && i ? Phaser.Geom.Rectangle.Union(b, i) : b;
       };
-      if (!inv) return { key: 'reel_bag', text: '릴은 가방에 있다. [I]로 가방도 함께 열자.', anchor: both, focus: [] };
-      return { key: 'reel_fit', text: '가방의 릴을 끌어다 장비창 「릴」 칸에 놓아 보자.',
+      if (!inv) return { key: 'reel_bag', text: '[I] 가방 열기', anchor: both, focus: [] };
+      return { key: 'reel_fit', text: '끌어 놓기',
         target: () => this.equipPanel?.slotGuideRect('reel'), anchor: both, focus: [] };
     }
     if (!prologueStepDone('photo')) {
-      if (!inv) return dock('photo_bag', '상자 속 사진도 가방에 넣어 두었다. [I]로 가방을 열어 사진을 찾아보자.');
-      return { key: 'photo', text: '사진을 우클릭해 「상세보기」로 뒷면을 살펴보자.',
+      if (!inv) return dock('photo_bag', '[I] 가방 열기');
+      return { key: 'photo', text: '우클릭',
         target: () => this.invPanel?.itemGuideRect(PROLOGUE_PHOTO_ID), anchor: invB, focus: [] };
     }
-    if (!prologueStepDone('journal')) return dock('journal', '오늘 할 일을 일지에 적어 두었다. 단축키 [J]로 일지를 펼쳐 보자.');
+    if (!prologueStepDone('journal')) return dock('journal', '[J] 일지 열기');
     if (!prologueStepDone('squid')) {
       if (this.fridgePanel) {
-        return { key: 'squid_take', text: '냉동고 칸의 오징어를 눌러 가방으로 옮기자. 속초 직판장에 팔아 노잣돈을 보탤 것이다.',
+        return { key: 'squid_take', text: '누르기',
           anchor: () => (this.fridgePanel?.active ? this.fridgePanel.panelBounds() : null), focus: [] };
       }
-      if (anyPopup) return dock('squid_close', '창을 닫고 부엌 냉장고로 가자. 얼려 둔 오징어를 챙겨야 한다.');
-      return { key: 'squid', text: '부엌 냉장고 앞에서 [F]로 냉동고를 열자. 얼려 둔 오징어를 챙겨야 한다.',
+      if (anyPopup) return dock('squid_close', '창 닫고 냉장고로');
+      return { key: 'squid', text: '[F]로 냉동고 열기',
         target: () => this.tourRect('fridge'), anchor: room, side: 'auto', focus: ['fridge'] };
     }
     if (!prologueStepDone('save')) {
       if (this.menu?.kind === 'bed') {
-        return { key: 'save_menu', text: '「저장만 하기」를 골라 오늘을 저장해 두자.', target: () => this.menuRect(), anchor: room, side: 'auto', focus: ['bed'] };
+        return { key: 'save_menu', text: '누르기', target: () => this.menuRect(), anchor: room, side: 'auto', focus: ['bed'] };
       }
-      if (anyPopup) return dock('save_close', '창을 닫고 침대로 가자. 떠나기 전에 저장해 두어야 한다.');
-      return { key: 'save', text: '떠나기 전에 침대 발치에서 [F]를 눌러 저장해 두자.',
+      if (anyPopup) return dock('save_close', '창 닫고 침대로');
+      return { key: 'save', text: '[F]로 저장하기',
         target: () => this.tourRect('bed'), anchor: room, side: 'auto', focus: ['bed'] };
     }
     if (!prologueStepDone('leave')) {
       if (anyPopup) return null;
-      return { key: 'leave', text: '이제 집을 나서자. 현관 매트를 밟고 아래로 걸어 나가면 된다.',
+      return { key: 'leave', text: '현관 매트 밟기',
         target: () => this.tourRect('door_mat'), anchor: room, side: 'auto', focus: [] };
     }
     return null;

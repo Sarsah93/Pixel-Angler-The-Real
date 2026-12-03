@@ -506,27 +506,27 @@ export class ButcheryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '도마 위 고기를 직접 손질하는 창이다. 고기 위에 빛나는 선이 칼이 지나갈 길이다.',
+          text: '손질\n빛나는 선이 칼길',
           target: board,
         },
         {
-          text: '오른쪽 위에 지금 할 작업과, 고기가 어느 쪽을 보고 있어야 하는지가 나온다.',
+          text: '지금 할 작업',
           target: sideTop,
         },
         {
-          text: '지금은 고기 방향이 이 작업과 맞지 않는다. 버튼을 누르거나 F · V · R 키로 뒤집고 돌려 맞춰 보자.',
+          text: '누르기\nF 좌우 V 위아래 R 회전',
           target: flipBtns,
           allowKeys: ['KeyF', 'KeyV', 'KeyR', 'Space'],
           skipIf: () => this.fixedView || busy() || this.process.canAct(),
           wait: () => this.process.canAct(),
         },
         {
-          text: '고기 방향은 이 버튼으로 뒤집고 돌린다. 키보드 F는 좌우, V는 위아래, R은 회전이다.',
+          text: '뒤집기와 돌리기\nF 좌우 V 위아래 R 회전',
           target: flipBtns,
           skipIf: () => this.fixedView,
         },
         {
-          text: '마우스를 누른 채 빛나는 선을 따라 끝까지 끌면 칼질이 된다. 씻거나 얼음물에 담그는 작업은 오른쪽 버튼이나 Enter로 한다.',
+          text: '선 따라 끌기\n씻기는 Enter',
           target: board,
         },
       ],

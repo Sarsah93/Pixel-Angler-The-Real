@@ -168,30 +168,30 @@ export class CoolerPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '잡은 고기를 싱싱하게 담아 두는 쿨러다. 한 칸에 한 마리씩, 아홉 마리까지 들어간다.',
+          text: '쿨러\n아홉 마리까지 싱싱하게',
           target: () => this.gridRectScreen(),
         },
         {
-          text: '맨 위 줄과 제목에 지금 쿨러에 무엇을 채웠는지, 얼마나 더 버티는지가 나온다.',
+          text: '채운 것\n얼마나 더 버티는지',
           target: () => this.localRect(14, this.contentTop, PANEL_W - 28, 20),
         },
         {
-          text: '바닷가에서는 두레박으로 해수를 떠 넣어 고기를 산 채로 둔다. 얼음을 넣으면 오래 차갑게 둔다. 다 쓴 물과 얼음은 「비우기」로 버린다.',
+          text: '해수와 얼음\n살리고 차갑게 둔다',
           target: () => this.mediumBtnsRect(),
         },
         {
-          text: '지금 넣을 수 있는 것이 있다. 해수나 얼음을 한 번 넣어 보자.',
+          text: '누르기',
           target: () => this.mediumBtnsRect(),
           skipIf: () => !this.canAddMedium(),
           wait: () => CoolerStore.medium !== 'none',
         },
         {
-          text: '고기를 누르면 자세히 보기 · 가방으로 옮기기 · 놓아주기를 고를 수 있다. 「여러 마리 고르기」로 여러 마리를 한꺼번에 놓아줄 수도 있다.',
+          text: '누르기',
           target: () => this.gridRectScreen(),
           skipIf: () => CoolerStore.count() === 0,
         },
         {
-          text: '고기를 쿨러 밖으로 끌어다 놓으면 바로 가방으로 옮겨진다. 한 마리를 옮겨 보자.',
+          text: '밖으로 끌어 놓기',
           target: () => this.gridRectScreen(),
           // 끌어다 놓는 자리는 창 밖이다 — 창 전체 + 오른쪽 가방 자리를 연다
           allow: () => [this.panelBounds(), new Phaser.Geom.Rectangle(GAME_WIDTH - 480, 0, 480, GAME_HEIGHT)],

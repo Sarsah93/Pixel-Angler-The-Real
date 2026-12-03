@@ -225,18 +225,18 @@ export class HomeStoragePanel extends DraggablePanel {
       steps: [
         {
           text: wardrobe
-            ? '옷장이다. 장비는 여기 걸어 둘 수 있다. 입고 있는 것은 벗어야 들어간다.'
-            : '수납 선반이다. 낚시용품 · 소모품 · 자잘한 물건을 올려 둔다. 음식은 냉장고로 간다.',
+            ? '옷장\n입은 것은 벗어야 들어간다'
+            : '수납 선반\n음식은 냉장고로 간다',
           target: () => this.gridRect(),
         },
         {
-          text: '오른쪽은 가방이다. 넣을 수 있는 물건만 뜬다. 하나를 눌러 넣어 보자.',
+          text: '누르기',
           target: () => this.listRect(),
           skipIf: () => this.candidates().length === 0,
           wait: () => this.deposits > 0,
         },
         {
-          text: '넣어 둔 것을 누르면 다시 가방으로 꺼낸다. 꺼내 보자.',
+          text: '누르기',
           target: () => this.gridRect(),
           skipIf: () => HomeStore.slots(this.kind).every((s) => !s),
           wait: () => this.withdraws > 0,

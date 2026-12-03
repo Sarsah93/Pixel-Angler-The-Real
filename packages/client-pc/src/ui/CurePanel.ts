@@ -250,19 +250,19 @@ export class CurePanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '갈무리다. 건조 걸대에는 무청을 엮어 걸어 시래기로 말리고, 옥수수수염을 말려 덖는다. 장독에는 깻잎 · 콩잎을 담가 장아찌로 삭힌다.',
+          text: '갈무리\n말리고 삭힌다',
           target: () => this.screen(new Phaser.Geom.Rectangle(0, 0, PANEL_W, PANEL_H)),
         },
         {
-          text: '왼쪽에서 할 일을 고른다. 이 텃밭에 놓인 설비에서 할 수 있는 것만 나온다 — 재료가 다 있으면 초록 글씨다.',
+          text: '할 일 고르기\n초록 글씨는 재료가 있다',
           target: () => this.screen(this.rectList),
         },
         {
-          text: '드는 것 · 걸리는 날 · 나오는 것을 미리 본다. 날은 실제 날짜로 센다 — 게임을 꺼 둔 사이에도 마른다.',
+          text: '미리 보기\n꺼 둔 사이에도 마른다',
           target: () => this.screen(this.rectRight),
         },
         {
-          text: '걸어 둔 것은 여기에 남는다. 다 되면 거둔다. 방금 건 것은 도로 걷을 수 있다.',
+          text: '걸어 둔 것\n다 되면 거둔다',
           target: () => this.screen(this.rectPending),
         },
       ],

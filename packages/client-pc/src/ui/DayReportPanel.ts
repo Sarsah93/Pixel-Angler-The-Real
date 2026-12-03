@@ -289,17 +289,17 @@ export class DayReportPanel extends DraggablePanel {
       steps: [
         {
           text: this.mode === 'today'
-            ? '하루를 마쳤다. 오늘 바뀐 것들을 카드로 모아 두었다 — 돈 · 낚시 · 이야기 · 성장 · 생활 순이다.'
-            : '자는 사이 하루가 지나갔다. 지난 하루에 있었던 일을 모아 두었다.',
+            ? '오늘 바뀐 것'
+            : '지난 하루',
           target: () => this.cardsRect(),
         },
         {
-          text: '카드가 더 있으면 아래 화살표로 넘긴다.',
+          text: '다음 카드',
           target: () => this.localRect(W / 2 - 80, H - 50, 160, 32),
           skipIf: () => this.cardPages <= 1,
         },
         {
-          text: '지난 날들은 침대에서 다시 펼쳐 볼 수 있다.',
+          text: '지난 날들\n침대에서 다시 본다',
           target: () => this.localRect(W - 24 - 110, H - 50, 110, 32),
         },
       ],

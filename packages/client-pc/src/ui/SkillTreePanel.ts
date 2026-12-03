@@ -726,20 +726,20 @@ export class SkillTreePanel extends DraggablePanel {
       alive: () => this.active && this.visible,
       steps: [
         {
-          text: '스킬 창이다. 낚시하고 줍고 사고팔다 보면 레벨이 오르고, 레벨이 오를 때마다 스킬을 하나씩 더 배울 수 있다.',
+          text: '스킬\n레벨이 오르면 배운다',
           target: () => this.panelBounds(),
         },
         {
-          text: '왼쪽은 분야다. 분야를 고르면 그 분야의 스킬이 오른쪽에 펼쳐진다. 선으로 이어진 스킬은 앞의 것을 배워야 열린다.',
+          text: '분야\n고르면 스킬이 펼쳐진다',
           target: () => this.catScreenRect(),
         },
         {
-          text: '스킬 칸 위에 마우스를 올려 보자. 그 스킬이 무엇을 하는지 바로 옆에 뜬다.',
+          text: '마우스 올리기',
           target: () => this.treeScreenRect(),
           wait: () => this.tipFor?.kind === 'skill',
         },
         {
-          text: '맨 아래 줄은 한 레벨 더 올리면 어떻게 달라지는지다. 끝까지 배운 스킬에는 「최대 레벨」이라고 뜬다.',
+          text: '다음 레벨\n오르면 달라지는 점',
           onEnter: () => {
             if (this.tipFor?.kind !== 'skill' && this.lastTipSkill) this.showTip({ kind: 'skill', id: this.lastTipSkill });
             this.tipPinned = this.tipFor?.kind === 'skill';
@@ -750,19 +750,19 @@ export class SkillTreePanel extends DraggablePanel {
           },
         },
         {
-          text: '남은 스킬 포인트는 여기에 보인다. 레벨이 오르거나 면허를 따면 늘어난다.',
+          text: '스킬 포인트',
           onEnter: () => { this.tipPinned = false; this.hideTip(true); },
           target: () => { const r = this.pointsRect(); return this.localRect(r.x, r.y, r.w, r.h); },
         },
         {
-          text: '금색 테두리 칸은 지금 배울 수 있는 스킬이다. 칸 귀퉁이의 단추를 눌러 하나 배워 보자.',
+          text: '누르기',
           skipIf: () => !this.learnableHere(),
           onEnter: () => { startAvail = GameState.skillPointsAvailable(); },
           target: () => this.treeScreenRect(),
           wait: () => { learned = GameState.skillPointsAvailable() < startAvail; return learned; },
         },
         {
-          text: '포인트가 생기면 배울 수 있는 칸에 금색 테두리와 단추가 나타난다. 그 단추를 누르면 스킬을 배운다.',
+          text: '금색 테두리\n지금 배울 수 있다',
           skipIf: () => learned || this.learnableHere(),
           target: () => this.treeScreenRect(),
         },

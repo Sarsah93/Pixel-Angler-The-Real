@@ -385,7 +385,7 @@ export class ShopPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '찾기 칸 옆 단추를 누르면 늘어놓는 순서를 바꾼다. 값이 싼 것부터, 가벼운 것부터처럼 고르면 가게를 옮겨도 그 순서로 보인다.',
+          text: '순서 바꾸기',
           target: () => this.sortBtnLocalRect(),
           skipIf: () => !this.sortBtnRect,
           onEnter: () => { if (this.currentTab !== 'buy' && this.currentTab !== 'sell') this.selectTab('buy'); },
@@ -406,20 +406,20 @@ export class ShopPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '진열 칸 오른쪽 위 별을 누르면 이 가게 즐겨찾기에 들어간다. 장바구니는 가게를 나가면 비지만 즐겨찾기는 남는다.',
+          text: '별\n즐겨찾기에 남는다',
           target: () => this.firstCellRect() ?? this.gridAreaRect(),
           onEnter: () => { if (this.currentTab !== 'buy') this.selectTab('buy'); },
         },
         {
-          text: '「즐겨찾기」에는 별을 단 물건만 모인다. 눌러서 장바구니에 담거나, 「모두 담기」로 한꺼번에 담는다.',
+          text: '즐겨찾기\n별 단 물건이 모인다',
           target: () => this.tabRectOf('fav'),
         },
         {
-          text: '가게마다 하루에 들여놓는 수가 있다. 칸에 남은 수가 보이고, 다 팔리면 새벽 4시에 다시 찬다. 작은 가게일수록 적다.',
+          text: '남은 수\n새벽 4시에 다시 찬다',
           target: () => this.gridAreaRect(),
         },
         {
-          text: '팔 때는 가방의 물건을 이 창으로 끌어 놓아도 된다. 여러 개를 가진 물건은 몇 개 팔지 먼저 묻는다.',
+          text: '끌어 놓아 팔기',
           target: () => this.panelBounds(),
           skipIf: () => this.shop.buysCategories.length === 0,
         },
@@ -566,17 +566,17 @@ export class ShopPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '이제 물건을 여러 개 한꺼번에 사고팔 수 있다. 칸을 누를 때마다 장바구니에 담기고, 다시 누르면 빠진다.',
+          text: '여러 개 담기\n다시 누르면 빠진다',
           target: () => this.gridAreaRect(),
           onEnter: () => { if (this.currentTab !== 'buy' && this.currentTab !== 'sell') this.selectTab('buy'); },
         },
         {
-          text: '위쪽 칩을 누르면 그 종류만 보이고, 오른쪽 칸에 이름을 쳐서 찾을 수 있다.',
+          text: '종류 칩\n이름으로 찾기도 된다',
           target: () => (this.filterRowRect ? this.localRect(this.filterRowRect.x, this.filterRowRect.y, this.filterRowRect.width, this.filterRowRect.height) : null),
           skipIf: () => !this.filterRowRect,
         },
         {
-          text: '「구매」 · 「판매」 옆 숫자는 담은 가짓수다. 누르면 줄마다 수량을 정하는 창이 열리고, 합계와 남는 돈을 보고 한 번에 거래한다.',
+          text: '담은 가짓수\n누르면 수량을 정한다',
           target: () => this.footerBtnRect(false),
         },
       ],
@@ -1570,43 +1570,43 @@ export class ShopPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '가게에 들어오면 이 창이 열린다. 진열된 물건을 사고, 내 물건을 팔 수 있다. 오른쪽에는 내 가방이 함께 열린다.',
+          text: '가게\n사고팔기',
           target: () => this.panelBounds(),
           // 220차 — 이 가이드가 장바구니 · 찾기를 함께 알려 준다(따로 도는 짧은 가이드는 건너뛴다)
           onEnter: () => { GameState.setFlag('tour.shop_cart'); GameState.setFlag('tour.shop_fav'); GameState.setFlag('tour.shop_sort'); },
         },
         {
-          text: '진열대에서 물건 하나를 눌러 장바구니에 담아 보자.',
+          text: '누르기',
           target: () => this.gridAreaRect(),
           skipIf: () => buyables().length === 0,
           onEnter: () => { if (this.currentTab !== 'buy') this.selectTab('buy'); },
           wait: () => this.buyCart.size > 0,
         },
         {
-          text: cvText('담은 칸은 초록 테두리가 된다. 칸 아래 숫자가 값이다. 여러 개를 담을 수 있고, 다시 누르면 뺀다. 우클릭하면 자세한 정보가 뜬다.',
-            '담은 칸은 파란 테두리가 된다. 칸 아래 숫자가 값이다. 여러 개를 담을 수 있고, 다시 누르면 뺀다. 우클릭하면 자세한 정보가 뜬다.'),
+          text: cvText('초록 테두리\n담긴 칸',
+            '파란 테두리\n담긴 칸'),
           target: () => this.selCellRect() ?? this.gridAreaRect(),
           skipIf: () => this.buyCart.size === 0,
         },
         {
           // 221차 — 즐겨찾기 · 재고
-          text: '칸 오른쪽 위 별을 누르면 이 가게 즐겨찾기에 들어간다. 장바구니는 가게를 나가면 비지만, 즐겨찾기는 「즐겨찾기」 탭에 남는다. 가게마다 하루에 들여놓는 수가 있어 다 팔리면 새벽에 다시 찬다.',
+          text: '별\n즐겨찾기에 남는다',
           target: () => this.firstCellRect() ?? this.gridAreaRect(),
           skipIf: () => buyables().length === 0,
         },
         {
-          text: '위쪽 칩을 누르면 그 종류만 보이고, 오른쪽 칸에 이름을 쳐서 찾을 수도 있다.',
+          text: '종류 칩\n이름으로 찾기도 된다',
           target: () => (this.filterRowRect ? this.localRect(this.filterRowRect.x, this.filterRowRect.y, this.filterRowRect.width, this.filterRowRect.height) : null),
           skipIf: () => !this.filterRowRect,
         },
         {
           // 326차 — 늘어놓는 순서
-          text: '찾기 칸 옆 단추를 누르면 늘어놓는 순서를 바꾼다. 값이 싼 것부터, 가벼운 것부터처럼 고른다.',
+          text: '순서 바꾸기',
           target: () => this.sortBtnLocalRect(),
           skipIf: () => !this.sortBtnRect,
         },
         {
-          text: '아래 「구매」를 누르면 장바구니가 열린다. 줄마다 수량을 정하고 「사기」를 누르면 값을 치르고 가방에 들어온다. 사 보자.',
+          text: '누르기',
           target: dealTarget(false),
           allow: dealAllow(false),
           skipIf: () => !canBuySel(),
@@ -1614,34 +1614,34 @@ export class ShopPanel extends DraggablePanel {
           wait: () => { if (coins() < coinsAtStep) bought = true; return bought; },
         },
         {
-          text: '「구매」를 누르면 장바구니가 열리고 값을 치른다. 지금은 담은 물건 값이 가진 돈보다 많다.',
+          text: '돈이 모자라다',
           target: () => this.footerBtnRect(false),
           skipIf: () => bought || this.buyCart.size === 0 || canBuySel(),
         },
         {
-          text: '가진 돈은 여기 나온다. 사고팔 때마다 바로 바뀐다.',
+          text: '가진 돈',
           target: () => this.localRect(PANEL_W / 2 - 130, PANEL_H - 94, 260, 24),
         },
         {
-          text: '이번에는 팔아 보자. 「판매하기」를 누르자.',
+          text: '누르기',
           target: () => this.tabRectOf('sell'),
           skipIf: () => !hasSellable(),
           wait: () => this.currentTab === 'sell',
         },
         {
-          text: '「판매하기」에는 이 가게가 사들이는 내 물건이 뜬다. 가게마다 사들이는 물건이 다르다.',
+          text: '팔 수 있는 것\n가게마다 다르다',
           target: () => this.tabRectOf('sell'),
           skipIf: hasSellable,
         },
         {
-          text: '팔 물건을 눌러 판매 목록에 담아 보자. 여러 개 가진 물건은 몇 개 팔지 먼저 묻는다. 가방에서 이 창으로 끌어 놓아도 된다.',
+          text: '누르기',
           target: () => this.gridAreaRect(),
           skipIf: () => !hasSellable(),
           onEnter: () => { if (this.currentTab !== 'sell') this.selectTab('sell'); },
           wait: () => this.sellCart.size > 0,
         },
         {
-          text: '「판매」를 누르면 판매 목록이 열린다. 수량을 확인하고 「팔기」를 누르면 값을 받는다. 팔아 보자.',
+          text: '누르기',
           target: dealTarget(true),
           allow: dealAllow(true),
           skipIf: () => this.sellCart.size === 0,
@@ -1649,12 +1649,12 @@ export class ShopPanel extends DraggablePanel {
           wait: () => coins() > coinsAtStep,
         },
         {
-          text: '「수리하기」에서는 고장 난 장비를 돈을 내고 고친다.',
+          text: '수리\n고장 난 장비를 고친다',
           target: () => this.tabRectOf('repair'),
           skipIf: () => !this.canRepair,
         },
         {
-          text: '「위판하기」에서는 잡은 고기를 새벽 경매에 올린다.',
+          text: '위판\n새벽 경매에 올린다',
           target: () => this.tabRectOf('consign'),
           skipIf: () => !this.canConsignHere,
         },

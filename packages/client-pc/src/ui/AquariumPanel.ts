@@ -298,17 +298,17 @@ export class AquariumPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '관상 수조다. 살아 있는 고기를 넣어 두면 상하지 않고 여기서 헤엄친다. 너무 큰 고기는 들어가지 않는다.',
+          text: '수조\n산 고기가 상하지 않는다',
           target: () => this.tankRect(),
         },
         {
-          text: '오른쪽은 가방과 쿨러에 있는 살아 있는 고기다. 갓 낚았거나 해수 쿨러로 살려 온 고기만 뜬다. 하나를 눌러 넣어 보자.',
+          text: '누르기',
           target: () => this.listRect(),
           skipIf: () => this.candidates().length === 0,
           wait: () => this.puts > 0,
         },
         {
-          text: '아래 칸의 고기를 누르면 살아 있는 채로 가방에 꺼낸다.',
+          text: '누르기',
           target: () => this.slotsRect(),
           skipIf: () => HomeStore.tank(this.tankId).length === 0,
         },

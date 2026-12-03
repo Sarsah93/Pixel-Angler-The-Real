@@ -2214,7 +2214,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       maybeStartTour(this, () => ({
         id: 'rod_holder',
         steps: [{
-          text: '봉돌이 바닥에 닿았다. 거치대에 낚싯대를 걸어 두면 자리를 떠나도 채비는 그대로다 — 입질이 오면 초릿대 끝이 움직인다.',
+          text: '바닥에 닿았다\n거치대에 걸어 둘 수 있다',
           target: () => new Phaser.Geom.Rectangle(b.x - 72, b.y - 20, 144, 40),
         }],
         alive: () => this.fpState === 'drift' && b.visible,

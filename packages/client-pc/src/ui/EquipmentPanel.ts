@@ -444,45 +444,45 @@ export class EquipmentPanel extends DraggablePanel {
       alive: () => this.active && !!this.scene,
       steps: [
         {
-          text: '몸에 걸친 옷과 손에 든 도구는 모두 이 장비창에 나타난다.',
+          text: '장비\n걸친 옷과 든 도구',
           target: () => this.panelBounds(),
         },
         {
-          text: '가운데는 지금의 내 모습이다. 무엇을 입고 드느냐에 따라 이 그림도 함께 바뀐다.',
+          text: '내 모습\n입은 대로 바뀐다',
           target: () => this.localRect(CENTER_X, BODY_Y, CENTER_W, COL_H),
         },
         {
-          text: '둘레의 칸은 몸의 부위다. 칸에 마우스를 올리면 그 자리에 무엇을 걸치는지 보인다. 「릴」 칸에 마우스를 올려 보자.',
+          text: '마우스 올리기',
           target: reel,
           onEnter: () => { this.tourHovered = null; },
           wait: () => this.tourHovered === 'reel',
         },
         {
-          text: '장비를 벗을 때는 그 칸을 우클릭한다. 「릴」 칸을 우클릭해 릴을 벗어 보자. 벗은 장비는 가방으로 돌아간다.',
+          text: '우클릭',
           target: reel,
           skipIf: () => !plan.worn,
           wait: () => !reelWorn() || this.tourUnequipFailed,
         },
         {
-          text: '장비를 걸칠 때는 가방에서 꺼내 칸에 끌어다 놓는다. I 키를 눌러 가방을 열어 보자.',
+          text: '[I] 가방 열기',
           allowKeys: ['KeyI'],
           skipIf: () => !canEquip || plan.invOpen,
           wait: () => !!this.openInventory() || reelWorn(),
         },
         {
-          text: '가방의 릴을 끌어다 「릴」 칸에 놓아 보자. 놓는 순간 몸에 걸친다.',
+          text: '끌어 놓기',
           target: reel,
           allow: () => [reel(), this.openInventory()?.panelBounds()],
           skipIf: () => !canEquip,
           wait: () => reelWorn() || !this.openInventory(),
         },
         {
-          text: '벗고 싶을 때는 그 칸을 우클릭하면 된다. 벗은 장비는 가방으로 돌아간다.',
+          text: '우클릭\n벗은 장비는 가방으로',
           target: reel,
           skipIf: () => plan.worn,
         },
         {
-          text: '낚싯대처럼 손에 드는 도구는 양옆의 「손(좌)」 · 「손(우)」 칸에 든다.',
+          text: '손 칸\n낚싯대는 여기에 든다',
           target: () => this.slotRect('hand_r'),
         },
       ],

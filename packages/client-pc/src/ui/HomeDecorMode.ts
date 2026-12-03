@@ -628,39 +628,39 @@ export class HomeDecorMode {
       alive: () => this.alive,
       steps: [
         {
-          text: '가구 배치 중에는 방이 어두워지고 바닥에 칸이 보인다. 손 아래 가구만 밝아진다. 옮길 가구를 눌러 들어 올려 보자.',
+          text: '가구 눌러 들기',
           target: room,
           wait: () => !!this.holding,
         },
         {
-          text: cvText('들어 올린 가구는 손을 따라온다. 밝게 테를 두른 곳이 이 가구를 놓을 수 있는 자리다. 초록 칸이면 놓을 수 있고, 빨간 칸이면 그 까닭이 아래에 뜬다. 빈자리를 눌러 내려놓자.',
-            '들어 올린 가구는 손을 따라온다. 밝게 테를 두른 곳이 이 가구를 놓을 수 있는 자리다. 파란 칸이면 놓을 수 있고, 빨간 칸이면 그 까닭이 아래에 뜬다. 빈자리를 눌러 내려놓자.'),
+          text: cvText('빈자리 누르기\n초록 칸에 놓인다',
+            '빈자리 누르기\n파란 칸에 놓인다'),
           target: room,
           onEnter: () => { placesAt = this.places; },
           wait: () => this.places > placesAt,
         },
         {
           // 274차 — 모든 가구 · 네 방위 · 누른 칸이 축 / 275차 — 가구는 바라보는 쪽에서만 쓴다(노란 꺾쇠 칸)
-          text: '가구는 바라보는 쪽에서만 쓴다. 가리키거나 든 가구 앞에 뜨는 노란 꺾쇠 칸이 그 자리다. 가구 위에서 우클릭하면 누른 칸을 축으로 한 방향씩 돈다. 앞이 막히는 방향은 건너뛴다. 한 번 돌려 보자.',
+          text: '우클릭\n노란 꺾쇠 쪽에서 쓴다',
           target: room,
           skipIf: () => HomeStore.placed.length === 0,
           wait: () => this.rotates > 0 && !this.holding,
         },
         {
-          text: '오른쪽은 넣어 둔 가구 자리다. 가구를 들어 이 칸에 내려놓으면 방에서 치워 둔다. 하나 넣어 보자.',
+          text: '여기에 내려놓기',
           target: tray,
           allow: () => [room(), tray()],
           wait: () => this.stores > 0,
         },
         {
-          text: '넣어 둔 가구를 누르면 다시 든다. 방에 다시 놓아 보자.',
+          text: '누르기',
           target: tray,
           allow: () => [room(), tray()],
           skipIf: () => HomeStore.stored.length === 0,
           wait: () => this.takesPlaced > 0,
         },
         {
-          text: '다 옮겼으면 [완료]를 누른다. 배치는 침대에서 저장할 때 함께 기록된다.',
+          text: '누르기',
           target: () => this.doneRect(),
         },
       ],

@@ -123,36 +123,36 @@ export class LicensePanel extends DraggablePanel {
       alive: () => this.active && !!this.scene,
       steps: [
         {
-          text: '바다에서 하는 일 가운데에는 자격이 있어야 할 수 있는 것이 있다. 가진 자격과 앞으로 딸 자격이 모두 이 창에 모인다.',
+          text: '자격\n가진 것과 딸 것',
           target: () => this.panelBounds(),
           onEnter: () => { anchor = () => this.listScreenRect(); },
         },
         {
-          text: cvText('왼쪽은 자격 목록이다. 종류별로 묶여 있고, 이미 가진 것은 초록색으로 보인다. 궁금한 자격 하나를 눌러 보자.',
-            '왼쪽은 자격 목록이다. 종류별로 묶여 있고, 이미 가진 것은 파란색으로 보인다. 궁금한 자격 하나를 눌러 보자.'),
+          text: cvText('누르기',
+            '누르기'),
           target: () => this.listScreenRect(),
           onEnter: () => { anchor = () => this.listScreenRect(); this.tourPicks = 0; },
           wait: () => this.tourPicks > 0,
         },
         {
-          text: '목록이 길면 휠을 굴려 아래를 더 볼 수 있다. 굴려 보자.',
+          text: '휠 굴리기',
           target: () => this.listScreenRect(),
           skipIf: () => !listOverflows(),
           onEnter: () => { anchor = () => this.listScreenRect(); },
           wait: () => this.scroll > 0,
         },
         {
-          text: '오른쪽에는 그 자격으로 무엇을 할 수 있게 되는지와, 받기 위한 조건이 적혀 있다.',
+          text: '할 수 있는 일\n받기 위한 조건',
           target: () => this.detailScreenRect(),
           onEnter: () => { anchor = () => this.detailScreenRect(); },
         },
         {
-          text: '조건을 모두 채우면 이 단추로 발급받는다. 이야기 속에서 누군가 추천해 주면 수수료와 조건이 면제되기도 한다.',
+          text: '발급\n조건을 채우면 받는다',
           target: () => this.localRect(DETAIL_X + DETAIL_W / 2 - 100, PANEL_H - 58, 200, 32),
           onEnter: () => { anchor = () => this.detailScreenRect(); },
         },
         {
-          text: '기한이 있는 자격은 때가 되면 여기서 갱신해야 한다. 미루면 손해를 보니 가끔 들여다보자.',
+          text: '갱신\n미루면 손해다',
           target: () => this.listScreenRect(),
           onEnter: () => { anchor = () => this.listScreenRect(); },
         },

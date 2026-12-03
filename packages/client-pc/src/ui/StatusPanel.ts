@@ -291,15 +291,15 @@ export class StatusPanel extends DraggablePanel {
       alive: () => this.active && !!this.scene,
       steps: [
         {
-          text: '오른쪽은 타이틀이다. 낚시꾼으로 살아온 흔적이 쌓이면 어느 날 이름 하나를 얻는다. 단 타이틀은 머리 위 이름 위에 작게 걸린다.',
+          text: '타이틀\n이름 위에 걸린다',
           target: () => this.localRect(PANEL_W + 8, this.tSec.cardY - 30, TITLE_W - 16, this.tSec.cardH + 30),
         },
         {
-          text: '얻은 타이틀은 아래 줄에 모인다. 줄을 누르면 그 타이틀로 바꿔 단다. 타이틀마다 작은 덕이 하나씩 붙어 있고, 한 번에 하나만 단다.',
+          text: '얻은 타이틀\n눌러서 바꿔 단다',
           target: () => this.localRect(PANEL_W + 8, this.tSec.listY - 4, TITLE_W - 16, Math.max(ROW_H, this.tSec.listH) + 4),
         },
         {
-          text: '물음표로 남은 것은 아직 얻지 못한 타이틀이다. 무엇을 하면 얻는지는 아무도 알려 주지 않는다. 바다에서 지내다 보면 언젠가 알게 될 것이다.',
+          text: '물음표\n아직 얻지 못한 타이틀',
           target: () => this.localRect(PANEL_W + 8, this.tSec.listY - 4, TITLE_W - 16, Math.max(ROW_H, this.tSec.listH) + 4),
         },
       ],
@@ -315,23 +315,23 @@ export class StatusPanel extends DraggablePanel {
       alive: () => this.active && !!this.scene,
       steps: [
         {
-          text: '내 몸이 지금 어떤 상태인지는 이 창에서 본다.',
+          text: '내 몸 상태',
           target: () => this.panelBounds(),
         },
         {
-          text: '이름 옆은 레벨과 경험치다. 무언가를 해낼 때마다 경험치가 쌓이고, 가득 차면 레벨이 오른다.',
+          text: '레벨과 경험치',
           target: () => this.localRect(12, this.secY.head - 4, PANEL_W - 24, 28),
         },
         {
-          text: '초록 막대는 체력이다. 굶거나 다치면 줄고, 바닥나면 쓰러진다. 주황 막대는 피로다. 움직일수록 쌓이고, 앉아 쉬거나 잠을 자면 풀린다.',
+          text: '체력과 피로\n쉬면 피로가 풀린다',
           target: () => this.localRect(12, this.secY.bars - 2, PANEL_W - 24, 46),
         },
         {
-          text: '아래 넷은 타고난 몸의 능력이다. 줄마다 그 능력이 낚시에서 어떤 힘이 되는지 적혀 있다.',
+          text: '몸의 능력',
           target: () => this.localRect(12, this.secY.stats - 4, PANEL_W - 24, this.secY.statsEnd - this.secY.stats),
         },
         {
-          text: '창은 제목줄을 잡고 끌면 원하는 자리로 옮길 수 있다. 이 창을 옆으로 끌어 보자.',
+          text: '제목줄 끌기',
           target: () => this.localRect(0, 0, PANEL_W - 44, 32),
           onEnter: () => { sx = this.x; sy = this.y; },
           wait: () => Math.hypot(this.x - sx, this.y - sy) > 40,

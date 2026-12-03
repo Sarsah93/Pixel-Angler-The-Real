@@ -1000,7 +1000,7 @@ export class FarmPanel extends DraggablePanel {
         { text: '종묘사에서 빌린 밭이다 — 네 칸. 흙은 갈아 두었고 물은 종묘사가 준다. 멀리 가 있어도 실제 시간대로 자란다.', target: () => this.gridRect() },
         { text: '사용료와 다음 납부일이다. 창을 열 때마다 밀린 주가 저절로 빠지고, 못 내면 새로 심지 못한다 — 돈을 마련해 다시 열면 풀린다.', target: () => this.rentRect() },
         {
-          text: '이 고장 특산이 되는 씨앗에는 「특산」이 붙는다. 여기서 거두면 산지 봉인이 찍혀 다른 고장 가게가 값을 더 쳐준다.',
+          text: '특산 씨앗\n다른 고장에서 더 쳐준다',
           target: () => this.buttonRect('plant') ?? this.paneRect(),
         },
         { text: '다 거뒀으면 밭을 돌려줄 수 있다 — 남은 사용료는 돌려받지 않는다.', target: () => this.buttonRect('return') ?? this.rentRect() },
@@ -1011,13 +1011,13 @@ export class FarmPanel extends DraggablePanel {
       ] : [
         { text: '텃밭 한 구획이다. 한 칸이 1㎡ 남짓 — 실제 시간대로, 실제 계절대로 자란다. 꺼 둔 동안에도 자란다.', target: () => this.gridRect() },
         {
-          text: '먼저 호미로 흙을 일군다. 칸을 고르고 「일구기」를 눌러 보자.',
+          text: '누르기',
           target: () => this.buttonRect('till') ?? this.paneRect(),
           skipIf: () => !InventoryStore.find(HOMI_ID) || this.plot().cells[this.sel]?.tilled === true,
           wait: () => this.did.till > 0,
         },
         {
-          text: '일군 칸에 씨앗이나 모종을 심는다. 모종은 비싸지만 싹 틔우는 몇 주를 건너뛴다. 모종과 농자재는 종묘사가 판다.',
+          text: '누르기\n모종은 종묘사가 판다',
           target: () => this.buttonRect('plant') ?? this.paneRect(),
           skipIf: () => this.plantables().length === 0 || !this.plot().cells[this.sel]?.tilled,
           wait: () => this.did.plant > 0,

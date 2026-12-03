@@ -254,63 +254,63 @@ export class UtilizationPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '이 창에서는 낚시 채비를 꾸리고, 잡은 고기를 손질하고, 밑밥을 섞고, 필요한 물건을 만든다. 위 탭으로 할 일을 고른다.',
+          text: '활용\n위 탭으로 할 일을 고른다',
           target: () => this.localRect(20, this.contentTop + 4, 4 * 180 + 3 * 8, 34),
         },
         {
-          text: '먼저 채비부터 꾸려 보자. 「채비하기」를 누르자.',
+          text: '누르기',
           target: () => this.tabRectOf(1),
           skipIf: () => this.currentTab === 'tackles',
           wait: () => this.currentTab === 'tackles',
         },
         {
-          text: '채비는 「원줄」 한 칸에서 시작한다. 칸에 무엇을 다느냐에 따라 오른쪽에 다음 칸이 열린다 — 직접 엮어 가는 방식이다.',
+          text: '원줄부터\n달면 다음 칸이 열린다',
           target: () => this.socketChainRect(),
           skipIf: () => !tackles(),
         },
         {
-          text: '첫 칸 「원줄」을 눌러 보자. 가방 속에서 그 칸에 달 수 있는 것만 골라 보여 준다.',
+          text: '누르기',
           target: () => nodeRect(0),
           skipIf: () => !tackles() || InventoryStore.rigLocked,
           wait: () => !!this.chooser,
         },
         {
-          text: '목록에서 원줄 하나를 골라 달아 보자.',
+          text: '하나 고르기',
           target: () => chooserScreen() ?? nodeRect(0),
           allow: () => [chooserScreen(), nodeRect(0)],
           skipIf: () => !tackles() || InventoryStore.rigLocked || !hasLine() || !this.chooser,
           wait: () => !this.chooser && !!InventoryStore.rig.mainLine,
         },
         {
-          text: '아직 달 부품이 없다. 가게에서 원줄 · 목줄 · 봉돌 · 바늘 · 미끼를 사 오면 여기서 골라 단다.',
+          text: '부품 없음\n가게에서 사 온다',
           target: () => chooserScreen() ?? this.socketChainRect(),
           skipIf: () => !tackles() || hasLine(),
         },
         {
-          text: '원줄을 달면 「매듭」 칸이 열린다. 직결로 목줄을 바로 묶거나, 도래를 달아 간편 채비를 걸 수 있다. 앞 칸을 바꾸면 그 뒤에 달렸던 것은 전부 풀린다.',
+          text: '매듭\n앞을 바꾸면 뒤는 풀린다',
           target: () => nodeRect(Math.min(2, InventoryStore.rigTree.nodes.length - 1)),
           skipIf: () => !tackles() || !InventoryStore.rig.mainLine,
           onEnter: () => this.closeChooser(),
         },
         {
-          text: '줄은 쓸수록 쓸린다. 원줄 · 목줄 칸에 「쓸림 · 심함 · 위험」 배지가 뜨면 그 칸을 눌러 「줄 끝을 잘라 다시 매기」로 새로 묶는다 — 스풀에서 조금 잘려 나간다.',
+          text: '쓸림 배지\n눌러서 다시 맨다',
           target: () => nodeRect(0),
           skipIf: () => !tackles() || !InventoryStore.rig.mainLine,
           onEnter: () => this.closeChooser(),
         },
         {
-          text: '부품을 달 때마다 아래 상자에서 채비 무게와 가라앉는 속도, 닿는 수심이 다시 계산된다. 금색 「추천」은 지금 자리에 맞는 부품이 가방에 있다는 뜻이다.',
+          text: '채비 무게\n달 때마다 다시 잰다',
           target: () => this.localRect(24, this.tourSpecY, PANEL_W - 48, this.tourSpecH),
           skipIf: () => !tackles(),
           onEnter: () => this.closeChooser(),
         },
         {
-          text: '채비를 다 꾸몄으면 「채비 고정」으로 잠근다. 고정한 채비는 던질 때 미끼 같은 소모품만 줄어들고, 실수로 바뀌지 않는다.',
+          text: '채비 고정\n실수로 바뀌지 않는다',
           target: () => this.localRect(PANEL_W - 36 - 60 - 128 - 60, this.tourSpecY + this.tourSpecH - 44, 128 + 120, 36),
           skipIf: () => !tackles(),
         },
         {
-          text: '「요리하기」에서는 오른쪽 가방의 고기를 도마로 끌어다 올려 손질하고, 「밑밥 품질」에서는 재료를 통에 넣어 밑밥을 섞는다.',
+          text: '요리하기\n고기를 도마로 끌어 올린다',
           target: () => this.localRect(20, this.contentTop + 4, 3 * 180 + 2 * 8, 34),
           onEnter: () => this.closeChooser(),
         },
@@ -439,7 +439,7 @@ export class UtilizationPanel extends DraggablePanel {
           anchor: () => this.panelBounds(),
           alive: () => this.active && this.currentTab === 'tackles',
           steps: [{
-            text: '「한 바늘에 두 미끼」를 배웠다. 미끼 칸 아래 x2를 켜면 같은 미끼를 두 마리 꿴다 — 던질 때마다 두 개씩 줄지만 입질이 조금 오른다.',
+            text: '두 미끼\nx2를 켜면 두 마리 꿴다',
             target: () => (this.doubleBtnFirst ? this.localRect(this.doubleBtnFirst.x, this.doubleBtnFirst.y, this.doubleBtnFirst.width, this.doubleBtnFirst.height) : null),
           }],
         };
@@ -455,7 +455,7 @@ export class UtilizationPanel extends DraggablePanel {
           anchor: () => this.panelBounds(),
           alive: () => this.active && this.currentTab === 'tackles',
           steps: [{
-            text: '줄이 쓸리기 시작했다. 배지가 「심함」이 되기 전에 이 칸을 눌러 「줄 끝을 잘라 다시 매기」로 새로 묶자 — 스풀에서 조금 잘려 나가고 세기는 새 줄로 돌아온다.',
+            text: '줄이 쓸렸다\n눌러서 다시 맨다',
             target: () => (this.wearBadgeFirst ? this.localRect(this.wearBadgeFirst.x, this.wearBadgeFirst.y, this.wearBadgeFirst.width, this.wearBadgeFirst.height) : null),
           }],
         };

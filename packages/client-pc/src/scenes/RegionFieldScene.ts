@@ -3718,12 +3718,12 @@ export class RegionFieldScene extends Phaser.Scene {
     if (GameState.getFlag('guide.bike.done') || this.interior) return null;
     if (!GameState.getFlag('guide.bike.mount')) {
       if (!InventoryStore.find('inv_bike')) return null;
-      return this.coachDock('bike_get', '자전거가 생겼다. [R]을 눌러 올라타 보자.');
+      return this.coachDock('bike_get', '[R] 자전거 타기');
     }
     if (!GameState.isMounted) return null;
     this.bikeCoachMs += delta;
     if (this.bikeCoachMs > 20000) { GameState.setFlag('guide.bike.done'); return null; }
-    return this.coachDock('bike_ride', '걸을 때보다 두 배 빠르다. 가게에 들어가거나 낚시를 시작하면 저절로 내린다. 내릴 때도 [R]이다.');
+    return this.coachDock('bike_ride', '두 배 빠르다\n내릴 때도 [R]');
   }
 
   /** 하위 씬(낚시/상점 등) 진입 시 자동 하차 — 실내/낚시 중 자전거 금지 */
@@ -5365,32 +5365,32 @@ export class RegionFieldScene extends Phaser.Scene {
   private coachStage(): CoachStage | null {
     if (!inPrologue() || !prologueStepDone('leave')) return null;
     const home = this.region === 'hometown';
-    if (!prologueStepDone('well')) return home ? this.coachDock('well', '마당의 우물 앞에서 [F]를 눌러 물을 한 모금 마시자.', ['obj:well', 'obj:door']) : null;
-    if (!prologueStepDone('status')) return this.coachDock('status', '물을 마시니 정신이 든다. 단축키 [S]로 상태 창을 열어 몸 상태를 살펴보자.');
-    if (!prologueStepDone('map')) return this.coachDock('map', '이제 버스 정류장을 찾자. 단축키 [M]으로 지도를 펼쳐 보자.');
+    if (!prologueStepDone('well')) return home ? this.coachDock('well', '[F]로 물 마시기', ['obj:well', 'obj:door']) : null;
+    if (!prologueStepDone('status')) return this.coachDock('status', '[S] 상태 창 열기');
+    if (!prologueStepDone('map')) return this.coachDock('map', '[M] 지도 열기');
     if (!prologueStepDone('arrive')) {
-      return home ? this.coachDock('arrive', '버스 정류장 앞에서 [F]를 눌러 막차에 오르자. 전국 지도에서 속초를 고르면 된다.', ['obj:bus', 'obj:door']) : null;
+      return home ? this.coachDock('arrive', '[F]로 버스 타기\n속초 고르기', ['obj:bus', 'obj:door']) : null;
     }
     // 197차 — 속초에 다녀와 집(홈타운)에 돌아오면 「속초에 왔다」 말풍선이 다시 떴다(QA). 집에서는 갈 곳만 짚는다
     if (home && (!prologueStepDone('buy') || !prologueStepDone('sell'))) {
-      return this.coachDock('back_to_sokcho', '속초 직판장에서 할 일이 남았다. 버스 정류장 앞에서 [F]를 눌러 다시 속초로 가자.', ['obj:bus', 'obj:door']);
+      return this.coachDock('back_to_sokcho', '[F]로 버스 타기\n속초 고르기', ['obj:bus', 'obj:door']);
     }
     if (!prologueStepDone('buy')) {
       const left = PROLOGUE_BUY_KINDS.filter((k) => !GameState.getFlag(`prologue.buy.${k}`));
-      const names = left.map((k) => PROLOGUE_BUY_LABEL[k]).join(' · ');
+      const names = left.map((k) => PROLOGUE_BUY_LABEL[k]).join(', ');   // 353 R15 — 가운뎃점 나열 대신 쉼표
       // 236차 — 첫 채비는 원투. 무거운 봉돌을 샀으면 아버지 대가 견디는 무게를 먼저 일러 준다
       if (this.shopPanel && left.includes('sinker') && GameState.getFlag('prologue.heavySinker')) {
-        return this.coachShopDock(`buy_heavy_${left.join('_')}`, `그 봉돌은 아버지 대에 너무 무겁다. 대가 견디는 ${PROLOGUE_SINKER_HO}호(${PROLOGUE_SINKER_G}g) 봉돌을 고르자. 아직 사지 않은 것: ${names}`);
+        return this.coachShopDock(`buy_heavy_${left.join('_')}`, `${PROLOGUE_SINKER_HO}호(${PROLOGUE_SINKER_G}g) 봉돌 고르기\n남은 것: ${names}`);
       }
-      if (this.shopPanel) return this.coachShopDock(`buy_${left.join('_')}`, `원투 채비를 하나씩 사 보자. 아직 사지 않은 것: ${names}`);
+      if (this.shopPanel) return this.coachShopDock(`buy_${left.join('_')}`, `원투 채비 사기\n남은 것: ${names}`);
       // 215차 — 직판장 안: 계산대로
-      if (this.interior) return this.coachDock('buy_in', `직판장 안이다. 계산대 앞에 서서 [F]를 눌러 주인에게 물건을 보자. (${names})`);
-      return this.coachDock('buy', `속초에 왔다. 수산물 직판장 앞에서 [F]를 눌러 안으로 들어가자. 원투 채비를 하나씩 사야 한다. (${names})`, ['shop:market', 'quest', 'npc']);
+      if (this.interior) return this.coachDock('buy_in', `[F]로 계산대 보기\n남은 것: ${names}`);
+      return this.coachDock('buy', `[F]로 직판장 들어가기\n남은 것: ${names}`, ['shop:market', 'quest', 'npc']);
     }
     if (!prologueStepDone('sell')) {
-      if (this.shopPanel) return this.coachShopDock('sell_tab', '「판매하기」로 바꿔 얼린 오징어를 팔아 보자. 노잣돈에 보탬이 된다.');
-      if (this.interior) return this.coachDock('sell_in', '계산대 앞에서 [F]를 눌러, 얼려 온 오징어를 팔아 보자.');
-      return this.coachDock('sell', '직판장에 들어가 계산대에서 얼려 온 오징어를 팔아 보자.', ['shop:market', 'quest', 'npc']);
+      if (this.shopPanel) return this.coachShopDock('sell_tab', '누르기');
+      if (this.interior) return this.coachDock('sell_in', '[F]로 오징어 팔기');
+      return this.coachDock('sell', '직판장에서 오징어 팔기', ['shop:market', 'quest', 'npc']);
     }
     return null;
   }
@@ -9358,8 +9358,8 @@ export class RegionFieldScene extends Phaser.Scene {
       alive: () => this.sys.isActive() && (hole ? !!this.holeSpot : this.nearWater) && !this.castBusy,
       steps: [{
         text: hole
-          ? '발밑 블록 틈에 채비를 내릴 수 있는 자리다. 좌클릭을 짧게 누르면 구멍치기, 길게 누르고 있으면 캐스팅이다.'
-          : '물가에서 좌클릭을 누르고 있으면 힘이 모인다. 마우스로 던질 방향을 잡고 손을 떼면 채비가 날아간다.',
+          ? '짧게 누르면 구멍치기\n길게 누르면 캐스팅'
+          : '누른 채 조준\n떼면 던진다',
         passive: true,
         target: () => this.playerScreenRect(),
         wait: () => this.charging || this.castBusy,

@@ -102,17 +102,17 @@ export class FridgePanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '위는 냉동고, 아래는 냉장고다. 넣어 둔 동안은 상하지 않는다. 머리줄을 누르면 그쪽에 넣는다.',
+          text: '냉동고와 냉장고\n넣어 두면 상하지 않는다',
           target: () => this.sectionRect('freezer'),
         },
         {
-          text: '오른쪽은 가방 속 음식이다. 하나를 눌러 넣어 보자.',
+          text: '누르기',
           target: () => this.listRect(),
           skipIf: () => InventoryStore.getByCategory('food').length === 0,
           wait: () => this.deposits > 0,
         },
         {
-          text: '넣어 둔 것을 누르면 가방으로 꺼낸다. 하나 꺼내 보자.',
+          text: '누르기',
           target: () => (FridgeStore.filledCount('freezer') > 0 ? this.sectionRect('freezer') : this.sectionRect('fridge')),
           skipIf: () => stored() === 0,
           wait: () => this.withdraws > 0,

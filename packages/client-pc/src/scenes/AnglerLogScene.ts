@@ -217,25 +217,25 @@ export class AnglerLogScene extends Phaser.Scene {
       alive: () => this.sys.isActive(),
       steps: [
         {
-          text: '잡거나 만난 것은 모두 이 도감에 남는다. 위 탭으로 어종 · 해양생물 · 산나물 · 아이템 · 요리 · 특산 · 내 조과 기록을 넘겨 본다.',
+          text: '도감\n위 탭으로 넘긴다',
           target: tabs,
         },
         {
-          text: '처음 잡거나 만난 것부터 카드가 채워진다. 오른쪽 위에 지금까지 몇 종을 만났는지 나온다.',
+          text: '만난 종 수',
           target: body,
           onEnter: () => { if (this.currentTab !== 'encyclopedia') this.switchTab('encyclopedia'); },
         },
         {
-          text: '「나의 조과 기록」을 눌러 보자.',
+          text: '누르기',
           target: historyTab,
           wait: () => this.currentTab === 'history',
         },
         {
-          text: '낚은 고기가 한 마리씩 여기에 남는다. 장소별로 거르고, 최근 · 길이 · 무게 순으로 줄 세울 수 있다.',
+          text: '조과 기록\n장소로 거르고 줄 세운다',
           target: body,
         },
         {
-          text: '다 보면 오른쪽 위 ✕로 닫는다.',
+          text: '닫기',
           target: () => new Phaser.Geom.Rectangle(width - 56, 18, 32, 32),
         },
       ],
