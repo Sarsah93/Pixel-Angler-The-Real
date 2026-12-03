@@ -23,7 +23,7 @@ ap.add_argument('--seed', type=int, default=7)
 ap.add_argument('--variant', default='full')
 ap.add_argument('--ss', type=int, default=4)
 ap.add_argument('--samples', type=int, default=64)
-ap.add_argument('--scale', type=float, default=1.28)        # 큰 나무가 캐릭터(56px)의 약 2.5배
+ap.add_argument('--scale', type=float, default=1.536)       # 큰 나무가 캐릭터(56px)의 약 3배(348 사용자 결정 — 2.5 → 3)
 args = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 os.makedirs(args.out, exist_ok=True)
 R = random.Random(args.seed)

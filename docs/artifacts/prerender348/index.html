@@ -47,16 +47,18 @@ li{margin:4px 0}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>가로수 한 그루, 세 가지 프리렌더</h1>
-  <p class="lead">같은 3D 모형(넓은잎 가로수 · 느티나무형)을 게임과 같은 각도 · 같은 빛으로 렌더해 1px 도트로 내렸습니다. 지역 공통 팔레트 · 캐릭터와 같은 짙은 테두리 · 큰 나무는 캐릭터의 약 2.5배입니다. 옆에 선 사람이 지금 게임 캐릭터입니다.</p>
+  <h1>가로수 — three.js 프리렌더, 캐릭터의 3배</h1>
+  <p class="lead">고르신 ② three.js 방식으로, 큰 나무를 캐릭터(56px)의 3배(169px)로 다시 구웠습니다. 같은 3D 모형(넓은잎 가로수 · 느티나무형)을 게임과 같은 각도 · 같은 빛으로 렌더해 1px 도트로 내렸고, 지역 공통 팔레트 · 캐릭터와 같은 짙은 테두리입니다. 옆에 선 사람이 지금 게임 캐릭터입니다.</p>
   <div class="bar"><span>확대</span><div class="seg" id="zoom"><button data-z="1">1배(게임 크기)</button><button data-z="2">2배</button><button data-z="3">3배</button></div></div>
-  <div class="trio" id="trio"></div>
+  <div id="hero"></div>
+  <h2 style="margin-top:28px">참고 — 고르지 않은 두 방식(같은 3배)</h2>
+  <div class="duo" id="trio"></div>
 </div></section>
 
 <section class="band" style="background:var(--panel)"><div class="wrap">
   <h2>벌목 대비 — 같은 모형에서 나온 그루터기 · 쓰러진 통나무</h2>
-  <p>줄기 · 가지 · 잎 송이 · 뿌리를 따로 만든 모형이라, 줄기를 잘라 그루터기로, 눕혀 통나무로 다시 굽습니다(나이테 단면 포함). 장작 · 쓰러지는 장면도 같은 모형에서 이어집니다.</p>
-  <div class="duo" id="fell"></div>
+  <p>3배로 키운 같은 모형입니다. 줄기 · 가지 · 잎 송이 · 뿌리를 따로 만든 모형이라, 줄기를 잘라 그루터기로, 눕혀 통나무로 다시 굽습니다(나이테 단면 포함). 장작 · 쓰러지는 장면도 같은 모형에서 이어집니다.</p>
+  <div id="fell"></div>
 </div></section>
 
 <section class="band"><div class="wrap three3">
@@ -87,7 +89,7 @@ li{margin:4px 0}
 <script>
 {
 const SPR = {
-  full: {ax: 56, ay: 148}, stump: {ax: 22, ay: 35}, log: {ax: 4, ay: 27},
+  full: {ax: 67, ay: 178}, stump: {ax: 26, ay: 42}, log: {ax: 5, ay: 32},
 };
 const METHODS = [
   ['render', '①', 'Blender 프리렌더', '실제 빛 계산 · 잎 결이 촘촘하게 남습니다.'],
@@ -101,8 +103,10 @@ for (const v of ['full', 'stump', 'log']) for (const [m] of METHODS) pics[v + '_
 let Z = innerWidth < 700 ? 1 : 2;
 try { Z = +localStorage.getItem('pre348z') || Z; } catch (e) {}
 const trio = document.getElementById('trio'), fell = document.getElementById('fell');
-trio.innerHTML = METHODS.map(([k, n, t, d]) => `<div class="card"><h3><b>${n}</b>${t}</h3><div class="view"><canvas id="c-${k}"></canvas></div><p>${d}</p></div>`).join('');
-fell.innerHTML = [['render', '① Blender 프리렌더'], ['hand', '③ 손그림 규칙']].map(([k, t]) => `<div class="card"><h3>${t}</h3><div class="view"><canvas id="f-${k}"></canvas></div></div>`).join('');
+const card = ([k, n, t, d]) => `<div class="card"><h3><b>${n}</b>${t}</h3><div class="view"><canvas id="c-${k}"></canvas></div><p>${d}</p></div>`;
+document.getElementById('hero').innerHTML = card(METHODS[1]).replace('</h3>', ' — 고른 방식</h3>');
+trio.innerHTML = [METHODS[0], METHODS[2]].map(card).join('');
+fell.innerHTML = `<div class="card"><h3><b>②</b>three.js 프리렌더 — 그루터기 · 쓰러진 통나무</h3><div class="view"><canvas id="f-render_three"></canvas></div></div>`;
 function scene(cv, items, W, H) {
   const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d');
   for (let y = 0; y < H; y += ground.height || 250) for (let x = 0; x < W; x += ground.width || 320) if (ground.complete) g.drawImage(ground, x, y);
@@ -112,13 +116,11 @@ function scene(cv, items, W, H) {
 const charAt = (x, y) => ({im: chr, x: x - 32, y, oy: 59});
 function draw() {
   for (const [k] of METHODS) {
-    const s = SPR.full, gy = 180;
-    scene(document.getElementById('c-' + k), [{im: pics['full_' + k], x: 60 - s.ax + 40, y: gy, oy: s.ay}, charAt(48, gy + 8)], 220, 200);
+    const s = SPR.full, gy = 214;
+    scene(document.getElementById('c-' + k), [{im: pics['full_' + k], x: 124 - s.ax, y: gy, oy: s.ay}, charAt(62, gy + 8)], 280, 236);
   }
-  for (const k of ['render', 'hand']) {
-    const s = SPR.stump, l = SPR.log;
-    scene(document.getElementById('f-' + k), [{im: pics['stump_' + k], x: 50 - s.ax, y: 70, oy: s.ay}, {im: pics['log_' + k], x: 110 - l.ax, y: 74, oy: l.ay}, charAt(28, 80)], 220, 96);
-  }
+  const s = SPR.stump, l = SPR.log;
+  scene(document.getElementById('f-render_three'), [{im: pics.stump_render_three, x: 70 - s.ax, y: 84, oy: s.ay}, {im: pics.log_render_three, x: 130 - l.ax, y: 88, oy: l.ay}, charAt(32, 94)], 260, 110);
 }
 const zs = document.getElementById('zoom');
 const zsync = () => zs.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.z === Z)));
