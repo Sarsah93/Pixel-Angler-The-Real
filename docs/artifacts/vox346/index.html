@@ -160,6 +160,8 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
 <section class="band"><div class="wrap">
   <h2>게임 화면에 실제 크기로 — 지금 고른 모습</h2>
   <p>위 시뮬레이터에서 고른 얼굴 · 머리 · 몸 옆선 그대로, 남 · 여가 속초 집 앞(1배)을 걷습니다. 아래는 고른 사람을 따라가며 2배로 키운 것입니다. 단추를 바꾸면 위 그림을 다 구운 뒤 여기도 다시 굽습니다.</p>
+  <p><b>347 배경 시안</b> — 「새 배경」은 같은 자리를 캐릭터와 같은 1px로 다시 그린 것입니다. 땅(풀 · 보도 · 차도 · 디딤돌)은 1px 2D 무늬이고, 집 · 나무 · 가로등 · 벤치 · 차는 캐릭터와 같은 복셀 굽기(빛 왼쪽 위 · 3단 명암 · 그 색의 짙은 테두리)입니다. 지붕 · 바닥 같은 윗면은 지도 타일과 같은 깊이로, 벽 같은 앞면은 캐릭터와 같은 높이 배율로 보입니다.</p>
+  <fieldset class="ctrl"><legend>배경</legend><div class="seg" id="bgPick"><button data-v="new">새 배경 시안(1px · 347)</button><button data-v="old">지금 게임 배경(2px)</button></div></fieldset>
   <div class="stage"><canvas id="gameNow" width="640" height="360" aria-label="게임 화면 위 지금 고른 모습"></canvas></div>
   <div class="stage" style="margin-top:14px"><canvas id="gameNow2" width="320" height="180" aria-label="게임 화면 2배 — 지금 고른 모습"></canvas></div>
   <p class="note" id="gameNowNote"></p>
@@ -323,10 +325,10 @@ const CELL = 64, GY = 59, COL = 46;
 const st = {method:'A',sex:'m',anim:'walk6',eye:'dot',pal:'free',bg:'grass',zoom:'2'};
 try { Object.assign(st, JSON.parse(localStorage.getItem('vox346') || '{}')); } catch (e) {}
 const imgs = {};
-const img = (src) => imgs[src] ??= Object.assign(new Image(), {src: src + '?v=26'});
+const img = (src) => imgs[src] ??= Object.assign(new Image(), {src: src + '?v=27'});
 const variant = (m, eye, pal) => m === 'B' ? 'B' : m === 'C' ? 'C_dot' : pal === 'endesga' ? 'A_pal' : eye === 'white' ? 'A_white' : 'A_dot';
 const sheet = (v, sex, anim) => img(`sheets/${v}_${sex}_${anim}.png`);
-const bgT = img('bg_town.png'), bgS = img('bg_shore.png');
+const bgT = img('bg_town.png'), bgS = img('bg_shore.png'), bgV = img('scene347/scene1_bg.png');
 const t0 = performance.now();
 const frameAt = (anim, off = 0) => { const a = ANIMS[anim]; return Math.floor((performance.now() - t0) / a.ms + off) % a.n; };
 // 도트 타원 그림자 — 바닥을 곱하기로 어둡게
@@ -900,10 +902,16 @@ const PG5 = [
     drawGameNow(now);
   }
   const gn = document.getElementById('gameNow'), gn2 = document.getElementById('gameNow2');
+  // 347 — 배경 고르기(새 배경 시안 1px / 지금 게임 배경 2px)
+  let bgPick = 'new'; try { bgPick = localStorage.getItem('vox346bg') || 'new'; } catch (e) {}
+  const bgSeg = document.getElementById('bgPick');
+  const bgSync = () => bgSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === bgPick)));
+  bgSeg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; bgPick = b.dataset.v; try { localStorage.setItem('vox346bg', bgPick); } catch (er) {} bgSync(); });
+  bgSync();
   function drawGameNow(now) {
     if (gn.offsetParent === null) return;
-    const o = off(640, 360), g = o.getContext('2d');
-    if (bgT.complete && bgT.naturalWidth) g.drawImage(bgT, 0, 0);
+    const o = off(640, 360), g = o.getContext('2d'), bg = bgPick === 'old' ? bgT : bgV;
+    if (bg.complete && bg.naturalWidth) g.drawImage(bg, 0, 0);
     const t = now - t0, f = Math.floor(t / V.ANIMS.walk6.ms) % 6;
     const list = walkers.map((w) => ({w, ...walkerAt(w, t)})).sort((a, b) => a.y - b.y);
     for (const p of list) {
