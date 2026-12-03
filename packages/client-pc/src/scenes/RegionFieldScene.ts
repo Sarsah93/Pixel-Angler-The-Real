@@ -9126,6 +9126,9 @@ export class RegionFieldScene extends Phaser.Scene {
   private updateWalkTexture(moving: boolean): void {
     if (!this.charSprite) return;
     this.charSprite.setDir(this.playerFacing);
+    // 351차 — 복셀 캐릭터는 8방향(대각선 걸음 = 대각선 그림)
+    const pb = this.playerBody.body as Phaser.Physics.Arcade.Body | null;
+    if (moving && pb) this.charSprite.setFacing8(pb.velocity.x, pb.velocity.y);
     // 탑승 중엔 걷기 프레임 대신 대기 고정 (다리는 페달링으로 자전거에 가린다)
     // 337 — 큰 지도에서는 걸음이 빨라진 만큼 다리도 조금 빨리 돈다(발이 미끄러져 보이지 않게 — 제곱근만큼)
     const mapPace = TR >= 48 ? Math.sqrt(TUNING.vitals.bigMapWalkMult) : 1;

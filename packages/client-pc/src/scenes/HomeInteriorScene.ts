@@ -1358,6 +1358,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.charSprite.image.setPosition(this.px, this.py + this.charSprite.footPad).setDepth(20 + this.py * 0.001);
     this.playerShadow.setPosition(this.px, this.py);
     this.charSprite.setDir(this.facing);
+    this.charSprite.setFacing8(dx, dy);   // 351차 — 복셀 8방향
     this.charSprite.update(delta, dx !== 0 || dy !== 0, running ? TUNING.vitals.runSpeedMult : 1);
     // 189차 — 현관 매트를 밟고 아래로 걸어 나가면 밖이다(들어오자마자 다시 나가지 않게 0.5초 유예)
     if (this.cursors.down.isDown && this.onMatEdge() && this.time.now - this.enteredAt > 500) {

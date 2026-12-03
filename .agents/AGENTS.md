@@ -315,7 +315,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-03 345차 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-03 351차 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -324,7 +324,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-03 345차) — 캐릭터 새 그림(점 1px · 3등신 · 관절 자세) · 쌓아 그린 차 · 운항하는 배 · main 반영 · 129차 배포**
+**최근 변경 (2026-12-03 351차 ①) — 복셀 캐릭터를 게임에: 주인공 게임 안 굽기 · 8방향 · 브라우저 저장**
+
+- 사용자 「다음 작업인 '복셀 캐릭터를 게임에 넣는 일' 진행해줘」 · 답 = 8방향 · 주인공 게임 안 굽기 + 저장 · 인물 · 행인 미리 굽기 · 옷 · 장비 전부.
+- 그리기 정본 `client-pc/src/vox/`(웹 워커 · IndexedDB `tra-vox`) · 프레임 `v<행>_<열>` + 옛 이름 별칭 · `setFacing8`.
+- ⚠ 그리기를 고치면 `VOX_VER`를 올린다(저장된 옛 시트) · 계획 `.agents/CHARACTER_VOX_SPEC.md` · 고른 기법 `.agents/WORLD_TECHNIQUES_PLAN.md`.
+- 상세: [351차 워크로그](../docs/wiki/03-WORKLOG/2026-12-03-351-voxel-character-player-bake.md).
+
+**이전 변경 (2026-12-03 345차) — 캐릭터 새 그림(점 1px · 3등신 · 관절 자세) · 쌓아 그린 차 · 운항하는 배 · main 반영 · 129차 배포**
 
 - 사용자 「캐릭터도 … 좀 더 정교한 캐릭터 픽셀 … 일러스트(초상화)에 가까운 캐릭터 빌딩」 · 답 = 키 그대로 · 점 1px · 3등신 · 코드로 찍기 · 서기 · 걷기 · 달리기 · 앉기 · 낚시.
 - core `CharacterArt.ts` 다시 씀 — 칸 64 × 배율 1(화면 크기는 329와 같다) · 관절 자세 + 관 · 머리카락 갈래 · 프레임 15 · 시트 키 `v345`.
@@ -343,32 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - ⚠ 계획기를 고치면 16곳 모두 다시 굽는다 · 계획기 좌표는 여백이 붙은 안쪽 좌표다(지도 끝 판정은 `+ Y0` 전역 좌표).
 - 다음: 345 캐스팅 연출 · 낚시 시점 · 스프라이트 쌓기(계획서 `.agents/CAST_VIEW_SPEC.md` — 예시 그림 먼저).
   상세: [344차 워크로그](../docs/wiki/03-WORKLOG/2026-12-02-344-seaside-towns-redesign-all-regions.md).
-
-**이전 변경 (2026-12-02 343차) — 안쪽 시가지 길 다시 놓기 · 가게 자리 규칙 · 시장 건물 · 다리 밑과 옆 계단**
-
-- 사용자 결정 15개(`.agents/MAP_REDESIGN_SPEC.md` §9) — 큰길 넷 곧게(동해대로 · 번영로 · 중앙로 · 청초호반로는 물가대로) · 블록 12 × 8칸 어긋난 격자 · 둥근 교차로.
-- 가게 놓는 순서(이야기 → 모퉁이 · 큰길가 → 폭) · 6칸 한도 · 없으면 이웃 건물에 문(`attachPoi`) · 시장(가게 칸 70 · 아케이드 지붕 `PropDef.alpha`).
-- 설악금강대교 밑 주차장 · 쉼터 · 포장마차 줄 · 마을 쪽 옆 계단(core `overpassStairAt` — 오름 0.45 · 내림 0.75) · 세이브 세대 3.
-- 검증: 거래 가게 393곳 닿음 · 옆 계단 실키보드 5항목 · 빌드 3/3 · 루트 4/4 · core 802 / 802.
-  상세: [343차 워크로그](../docs/wiki/03-WORKLOG/2026-12-02-343-inner-city-roads-shops-market-bridge-branch.md).
-
----
-
-## 10. 데이터 관련 원칙
-
-- **공개 API 데이터** (기상청, 해양조사원): `api-client/` 폴더에 클라이언트 존재
-- API 키 없을 경우 Mock 데이터 반환 (각 클라이언트에 구현됨)
-- **어신앱 스팟**: `AnglerAppSpots.ts`에 실제 한국 조위 관측소 코드 매핑
-- **음력/물때 계산**: `utils/LunarCalendar.ts` 기반, 모든 날짜는 한국시간(KST) 기준
-
----
-
-## 11. 작업 이어받기 절차
-
-1. 이 파일 (`AGENTS.md`) 완독
-2. **`docs/wiki/README.md`** 대시보드 → **건드릴 시스템의 `docs/wiki/02-SYSTEMS/*.md`**(§4 과제·§5 잔여·§6 함정) 확인
-3. `IMPLEMENTATION_PLAN.md` 확인 — 현재 단계와 다음 작업 파악
-4. `npx pnpm run build`로 현재 빌드 상태 확인
-5. 빌드 오류 먼저 수정 후 새 기능 구현
-6. 새 기능 추가 후 반드시 `npx pnpm run build` + `typecheck`로 검증
-7. **작업 완료 시 스킬 `work-log` 절차 실행** — 워크로그 1건(8절) → 시스템 페이지 갱신 → `04-BACKLOG.md` → **`IMPLEMENTATION_PLAN.md`·이 파일 §9는 요약 3~5줄 + 링크**

@@ -826,11 +826,12 @@ export type {
   CharAppearance, CharOutfit, CharConfig,
   ShirtKind, PantsKind, ShoesKind, HatKind, OuterKind, HeldKind, FaceShape,
   PupilSize,   // 330차 — 눈동자 크기
+  VoxShape, VoxTail, VoxBarKey,   // 351차 — 복셀 캐릭터 조절 막대
 } from './art/CharacterArt.js';
 export {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_HEAD_TOP, CHAR_HAND_Y, CHAR_MOUTH_Y, CHAR_SCALE, CHAR_DIRS, CHAR_FRAMES,
   CHAR_SEAT_Y, CHAR_RUN_SEQ, CHAR_SIT, CHAR_FISH,   // 345차 — 앉기 · 달리기 · 낚시 동작
-  SKIN_TONES, HAIR_COLORS, EYE_COLORS, CLOTH_COLORS, HAIR_STYLES, MOUTH_STYLES, FACE_SHAPES, PUPIL_SIZES,
+  SKIN_TONES, HAIR_COLORS, EYE_COLORS, CLOTH_COLORS, HAIR_STYLES, MOUTH_STYLES, FACE_SHAPES, PUPIL_SIZES, VOX_BARS,
   ramp, defaultAppearance, bareOutfit, starterOutfit,
   renderCharCell, renderCharSheet, charCfgKey, makeCharConfig,
   PLAYER_CANON_AGE, playerAgeOf,   // 288차 — 주인공 나이

@@ -23,6 +23,9 @@ import {
   refreshCanvasTexture,
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
+import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ } from '../vox/VoxChar.js';
+import { onVoxSheetReady, requestVoxSheet, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { characterLook } from '../data/EquipOutfit.js';
 
 /** 걷기 프레임 순서 — 접지 → 통과 → 접지(반대) → 통과 (144차 — 캐릭터 만들기 프리뷰가 공유) */
 export const WALK_SEQ: CharFrame[] = [1, 2, 3, 4];
@@ -68,8 +71,63 @@ export function charFrameName(dir: CharDir, frame: CharFrame): string {
  * 캐릭터 시트를 (없으면) 굽고 텍스처 키를 돌려준다.
  * 프레임 이름은 `charFrameName(dir, frame)`.
  */
+// ── 351차 — 복셀 캐릭터(8방향 × 22자세) ─────────────────────────────────────────────────────────────────────
+/** 옛 4방향 이름 → 복셀 행(VOX_DIRS 차례) */
+const ROW4: Record<CharDir, number> = { down: 0, right: 2, up: 4, left: 6 };
+/** 옛 프레임(대기 0 · 걷기 1~4 · 달리기 5~8 · 앉기 9 · 낚시 10~14) → 복셀 열 */
+const COL_OF_LEGACY: number[] = [0, 4, 5, 7, 8, 10, 11, 13, 14, 16, 17, 18, 19, 20, 21];
+/** 복셀 시트로 구운 텍스처 키 */
+const VOX_TEX = new Set<string>();
+export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
+export function voxFrameName(row: number, col: number): string { return `v${row}_${col}`; }
+
+/**
+ * 351차 — 복셀로 그릴 사람인가. 지금은 주인공(지금 입은 차림의 설정)만 게임 안에서 굽는다(사용자 결정 —
+ * 인물 · 행인은 미리 구운 그림 파일로 다음 단계). 굽기 전 · 실패하면 옛 코드 그림이 대신 선다.
+ */
+function voxEnabledFor(cfg: CharConfig): boolean {
+  try { return charCfgKey(cfg) === charCfgKey(characterLook()); } catch { return false; }
+}
+
+/** 구운 복셀 시트 → 텍스처(정수 배율) · 프레임 = 8방향 이름 + 옛 4방향 이름(옛 호출부가 그대로 쓴다) */
+function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s: number): string | null {
+  const baseKey = `chv_${vkey}_${s}`;
+  const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
+  if (reusable) return reusable;
+  const key = freshTextureKey(scene, baseKey);
+  let canvas: Phaser.Textures.CanvasTexture | null = null;
+  try { canvas = scene.textures.createCanvas(key, sheet.w * s, sheet.h * s); } catch { return null; }
+  if (!canvas) return null;
+  const ctx = canvasContextOf(canvas);
+  if (!ctx) { destroyCanvasTexture(canvas); return null; }
+  try {
+    const img = ctx.createImageData(sheet.w, sheet.h);
+    img.data.set(sheet.data);
+    if (s === 1) ctx.putImageData(img, 0, 0);
+    else {
+      const tmp = document.createElement('canvas'); tmp.width = sheet.w; tmp.height = sheet.h;
+      const tctx = tmp.getContext('2d');
+      if (!tctx) { destroyCanvasTexture(canvas); return null; }
+      tctx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tmp, 0, 0, sheet.w, sheet.h, 0, 0, sheet.w * s, sheet.h * s);
+    }
+    const cell = VOX_CELL * s;
+    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => canvas!.add(voxFrameName(r, c), 0, c * cell, r * cell, cell, cell)));
+    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => canvas!.add(charFrameName(d, f), 0, COL_OF_LEGACY[f]! * cell, ROW4[d] * cell, cell, cell)));
+  } catch { destroyCanvasTexture(canvas); return null; }
+  if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
+  generatedKeys.set(baseKey, key);
+  VOX_TEX.add(key);
+  return key;
+}
+
 export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CHAR_SCALE): string {
   const s = Math.max(1, Math.round(scale));
+  if (voxEnabledFor(cfg)) {
+    const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey);
+    if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s); if (k) return k; }
+    else void requestVoxSheet(cfg);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
+  }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, charFrameName('down', 0));
   if (reusable) return reusable;
@@ -196,6 +254,21 @@ export class CharacterSprite {
     this.scale = scale;
     this.texKey = ensureCharSheet(scene, cfg, scale);
     this.image = scene.add.image(x, y, this.texKey, charFrameName('down', 0)).setOrigin(0.5, 1);
+    // 351차 — 복셀 시트가 다 구워지면 갈아입는다
+    this.offVox = onVoxSheetReady((k) => { if (this.image.active && k === voxSheetKey(this.cfg)) this.setConfig(this.cfg); });
+  }
+  private offVox: () => void;
+  /** 351차 — 8방향 행(VOX_DIRS 차례) · 숨쉬기 대기 */
+  private row = 0;
+  private idleI = 0;
+  private idleT = 0;
+
+  /** 351차 — 이동 벡터로 8방향(대각선 걸음 = 대각선 그림). 멈춰 있으면 그대로 */
+  setFacing8(vx: number, vy: number): void {
+    if (vx === 0 && vy === 0) return;
+    const deg = (Math.atan2(vx, vy) * 180) / Math.PI;
+    const row = ((Math.round(deg / 45) % 8) + 8) % 8;
+    if (row !== this.row) { this.row = row; this.applyFrame(); }
   }
 
   /** 셀 하단 ~ 발바닥 사이 여백(px). 원점이 (0.5,1)이므로 배치 y에 **더해야** 발이 지면에 닿는다. */
@@ -216,9 +289,12 @@ export class CharacterSprite {
   get facing(): CharDir { return this.dir; }
 
   setDir(dir: CharDir): void {
+    // 351차 — 8방향 행이 그 방향을 품고 있으면(대각선 걷기 중 4방향 값) 그대로 둔다
+    const want = ROW4[dir], diff = Math.min((this.row - want + 8) % 8, (want - this.row + 8) % 8);
+    if (diff > 1) this.row = want;
     if (this.dir === dir) return;
     this.dir = dir;
-    this.applyFrame();
+    if (diff > 1 || !isVoxTexture(this.texKey)) this.applyFrame();
   }
 
   /**
@@ -236,12 +312,21 @@ export class CharacterSprite {
       this.applyFrame();
       if (!moving) return;
     }
-    if (!moving) return;
-    const step = CHAR_WALK_MS / Math.max(0.2, paceMult);
+    const vox = isVoxTexture(this.texKey);
+    if (!moving) {
+      // 351차 — 복셀은 서 있을 때 숨을 쉰다(대기 넷 · 300ms)
+      if (vox && this.pose === null) {
+        this.idleT += dtMs;
+        if (this.idleT >= 300) { this.idleT = 0; this.idleI = (this.idleI + 1) % VOX_SEQ.idle[1]; this.applyFrame(); }
+      }
+      return;
+    }
+    // 복셀 걷기 · 달리기는 여섯 장 — 한 바퀴 시간은 옛 네 장과 같게
+    const step = (CHAR_WALK_MS * (vox ? 4 / 6 : 1)) / Math.max(0.2, paceMult);
     this.timer += dtMs;
     while (this.timer >= step) {
       this.timer -= step;
-      this.phase = (this.phase + 1) % WALK_SEQ.length;
+      this.phase = (this.phase + 1) % (vox ? 6 : WALK_SEQ.length);
       this.applyFrame();
     }
   }
@@ -261,11 +346,17 @@ export class CharacterSprite {
   get currentPose(): CharFrame | null { return this.pose; }
 
   private applyFrame(): void {
-    const f: CharFrame = this.walking ? (this.running ? CHAR_RUN_SEQ[this.phase % CHAR_RUN_SEQ.length] : WALK_SEQ[this.phase]) : (this.pose ?? 0);
+    if (isVoxTexture(this.texKey)) {
+      const col = this.walking ? (this.running ? VOX_SEQ.run[0] : VOX_SEQ.walk[0]) + (this.phase % 6)
+        : this.pose !== null ? COL_OF_LEGACY[this.pose]! : VOX_SEQ.idle[0] + this.idleI;
+      this.image.setTexture(this.texKey, voxFrameName(this.row, col));
+      return;
+    }
+    const f: CharFrame = this.walking ? (this.running ? CHAR_RUN_SEQ[this.phase % CHAR_RUN_SEQ.length] : WALK_SEQ[this.phase % WALK_SEQ.length]) : (this.pose ?? 0);
     this.image.setTexture(this.texKey, charFrameName(this.dir, f));
   }
 
-  destroy(): void { this.image.destroy(); }
+  destroy(): void { this.offVox(); this.image.destroy(); }
 }
 
 /** 이동 벡터 → 방향 (기존 씬의 4방향 규약과 동일) */

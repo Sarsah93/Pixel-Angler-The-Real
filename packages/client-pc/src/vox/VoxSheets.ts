@@ -1,0 +1,102 @@
+/**
+ * @file VoxSheets.ts
+ * @description 351차 — 복셀 캐릭터 시트 보관소: 메모리 → 브라우저 저장(IndexedDB) → 웹 워커 굽기
+ *
+ * 사용자 결정(351): 주인공은 「게임 안에서 굽기 + 저장」 — 한 번 구운 시트는 브라우저에 남아 다음 실행부터 즉시 뜬다.
+ * 키 = 그림 판(`VOX_VER`) + 설정 해시 — 그리기 코드를 바꾸면 판을 올려 옛 시트를 버린다.
+ * 굽기가 끝나면 `onVoxSheetReady`로 알린다(스프라이트가 옛 코드 그림에서 갈아입는다).
+ */
+import { charCfgKey, type CharConfig } from '@tra/core';
+
+/** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
+export const VOX_VER = 'vx351a';
+
+export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray }
+
+function hash(s: string): string {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+export function voxSheetKey(cfg: CharConfig): string { return `${VOX_VER}_${hash(charCfgKey(cfg))}`; }
+
+const mem = new Map<string, VoxSheet>();
+const pending = new Map<string, Promise<VoxSheet | null>>();
+const listeners = new Set<(key: string) => void>();
+const progress = new Map<string, number>();
+
+/** 구운 시트가 메모리에 있으면 그것 */
+export function voxSheetNow(key: string): VoxSheet | null { return mem.get(key) ?? null; }
+/** 굽는 중이면 0 ~ 1 */
+export function voxSheetProgress(key: string): number | null { return progress.get(key) ?? null; }
+/** 굽기가 끝날 때마다(키) — 돌려받은 함수로 끊는다 */
+export function onVoxSheetReady(fn: (key: string) => void): () => void { listeners.add(fn); return () => listeners.delete(fn); }
+
+// ── 브라우저 저장(IndexedDB) — 실패해도 굽기는 된다(사생활 보호 창 등) ──
+const DB = 'tra-vox', STORE = 'sheets';
+let dbP: Promise<IDBDatabase | null> | null = null;
+function db(): Promise<IDBDatabase | null> {
+  dbP ??= new Promise((res) => {
+    try {
+      const rq = indexedDB.open(DB, 1);
+      rq.onupgradeneeded = () => { rq.result.createObjectStore(STORE); };
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => res(null);
+    } catch { res(null); }
+  });
+  return dbP;
+}
+async function idbGet(key: string): Promise<VoxSheet | null> {
+  const d = await db(); if (!d) return null;
+  return new Promise((res) => {
+    try {
+      const rq = d.transaction(STORE, 'readonly').objectStore(STORE).get(key);
+      rq.onsuccess = () => { const v = rq.result as { w: number; h: number; data: ArrayBuffer } | undefined; res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data) } : null); };
+      rq.onerror = () => res(null);
+    } catch { res(null); }
+  });
+}
+async function idbPut(key: string, s: VoxSheet): Promise<void> {
+  const d = await db(); if (!d) return;
+  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0) }, key); } catch { /* 저장 못 해도 이번 판은 메모리로 */ }
+}
+
+// ── 웹 워커 — 하나를 돌려 쓴다(차례대로) ──
+let worker: Worker | null = null, seq = 0;
+const waiting = new Map<number, { key: string; done: (s: VoxSheet | null) => void }>();
+function getWorker(): Worker | null {
+  if (worker) return worker;
+  try { worker = new Worker(new URL('./voxWorker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
+  worker.onmessage = (e: MessageEvent<{ id: number; progress?: number; w?: number; h?: number; data?: Uint8ClampedArray; error?: string }>) => {
+    const m = e.data, job = waiting.get(m.id);
+    if (!job) return;
+    if (m.progress !== undefined) { progress.set(job.key, m.progress); return; }
+    waiting.delete(m.id); progress.delete(job.key);
+    job.done(m.data && m.w && m.h ? { w: m.w, h: m.h, data: m.data } : null);
+  };
+  return worker;
+}
+
+/** 시트를 (없으면) 굽는다 — 메모리 → 저장소 → 워커. 이미 굽는 중이면 같은 약속 */
+export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
+  const key = voxSheetKey(cfg);
+  const hit = mem.get(key);
+  if (hit) return Promise.resolve(hit);
+  let p = pending.get(key);
+  if (p) return p;
+  p = (async () => {
+    let s = await idbGet(key);
+    if (!s) {
+      const w = getWorker();
+      if (!w) return null;
+      progress.set(key, 0);
+      s = await new Promise<VoxSheet | null>((done) => { const id = ++seq; waiting.set(id, { key, done }); w.postMessage({ id, cfg }); });
+      if (s) void idbPut(key, s);
+    }
+    if (s) { mem.set(key, s); for (const fn of listeners) fn(key); }
+    pending.delete(key);
+    return s;
+  })();
+  pending.set(key, p);
+  return p;
+}

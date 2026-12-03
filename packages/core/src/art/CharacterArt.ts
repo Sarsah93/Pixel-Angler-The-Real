@@ -150,7 +150,34 @@ export interface CharAppearance {
   brow: number;
   /** 수염 (없으면 -1, 아니면 HAIR_COLORS 인덱스) */
   beard: number;
+  /** 351 — 복셀 캐릭터 조절 막대 값 · 늘어뜨린 머리 끝 모양(없으면 기본값 — 옛 세이브 · 인물) */
+  vox?: VoxShape;
 }
+
+/**
+ * 351 — 복셀 캐릭터 조절 막대(캐릭터 만들기). [키, 이름, 최소, 최대, 간격, 기본]
+ * 값의 뜻은 시안판(`tools/vox346` · 게임 `src/vox/model.mjs` `SD_DEFAULTS`)과 같다 — 머리 형태는 SD 초안 하나(사용자 확정).
+ */
+export const VOX_BARS = [
+  ['headSize', '머리 크기', 0.85, 1.15, 0.05, 1],
+  ['foreD', '이마 · 얼굴 앞 두께', 5.8, 9.0, 0.2, 7.2],
+  ['backD', '뒤통수 두께', 6.6, 10.6, 0.2, 8.8],
+  ['eyeZ', '눈 높이', -3.0, 0.4, 0.2, -1.3],
+  ['eyeGap', '눈 간격', 2.75, 4.5, 0.25, 3.5],
+  ['noseZ', '코 높이', -5.0, -2.4, 0.2, -3.6],
+  ['mouthZ', '입 높이', -7.0, -4.2, 0.2, -5.4],
+  ['mouthY', '입 부분 두께', -1.5, 1.5, 0.25, 0],
+  ['chinLen', '턱 길이', 0, 1.5, 0.25, 0.5],
+  ['neckLen', '목 길이', 0, 3, 0.5, 1],
+  ['earY', '귀 앞뒤', -3.0, 0.6, 0.2, -1.4],
+  ['earZ', '귀 높이', -4.0, -0.8, 0.2, -2.4],
+  ['earS', '귀 크기', 0.7, 1.4, 0.05, 1],
+  ['femBody', '여자 체형 차이', 0, 3, 0.25, 1],
+] as const;
+export type VoxBarKey = (typeof VOX_BARS)[number][0];
+/** 늘어뜨린 머리 끝 모양 — 일자 · 아래로 좁아짐 · 아래로 살짝 퍼짐(긴 · 포니테일 · 트윈테일 공통 — 349 사용자 결정) */
+export type VoxTail = 'straight' | 'v' | 'a';
+export interface VoxShape { bars?: Partial<Record<VoxBarKey, number>>; tail?: VoxTail }
 
 export type ShirtKind = 'none' | 'tee' | 'shirt' | 'hoodie' | 'knit';
 export type PantsKind = 'none' | 'jeans' | 'shorts' | 'waders' | 'skirt';
@@ -1512,7 +1539,7 @@ export function charCfgKey(cfg: CharConfig): string {
     'v345', l.sex, l.skin, l.hair, l.hairStyle, l.faceShape, l.eye, l.pupil ?? 'small', l.mouth, l.blush ? 1 : 0, l.brow, l.beard,
     o.shirt, o.shirtColor, o.pants, o.pantsColor, o.shoes, o.shoesColor,
     o.hat, o.hatColor, o.outer, o.outerColor, o.gloves ? 1 : 0, o.glovesColor,
-    o.pack ? 1 : 0, o.packColor, o.held,
+    o.pack ? 1 : 0, o.packColor, o.held, l.vox ? JSON.stringify(l.vox) : '',
   ].join('_');
 }
 
