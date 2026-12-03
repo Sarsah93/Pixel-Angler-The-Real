@@ -577,6 +577,7 @@ function buildSdHead(head, torso, look, parts, P) {
         return Math.min(d, ball(q, [0, -BD * 0.86, z1 - 1.2], 1.0, [1.6, 1.2, 1.6]));
       };
     }
+    const hatOn = !!look.hat && look.hat !== 'none';
     const hairPart = { part: 'hair', mat: MAT.hair, prio: 3,
       matAt: TIES.length ? (p) => { const q = loc(p); return TIES.some((T) => len(sub(q, T)) < 2.05) ? MAT.hatband : MAT.hair; } : undefined,
       d(p) {
@@ -597,6 +598,8 @@ function buildSdHead(head, torso, look, parts, P) {
       else if (hairStyle === 'long') d = smin(d, longMass(q), 1.6);
       if (hairStyle === 'curly') d -= 0.9 + 0.8 * Math.max(0, Math.sin(q[0] * 1.45) * Math.sin(q[1] * 1.45 + 1.1) * Math.sin(q[2] * 1.45 + 2.3));   // 곱슬 — 부풀고 물결진 겉
       if (attach) d = smin(d, ad, 0.8);
+      // 353 모자를 쓰면 앞머리는 모자 안으로 들어간다(사용자 — 「모자를 쓰면 모자 아래로 앞머리가 나오게 쓰는 경우는 잘 없지」) — 옆 · 뒷머리는 그대로
+      if (hatOn && q[1] > 0 && Math.abs(q[0]) < RX * 0.62 && q[2] > L.eyeZ - 0.5 && (look.hat !== 'visor' || q[2] < L.eyeZ + 4.3 * s + 2.0)) d = Math.max(d, 0.6);   // 선캡은 정수리가 열려 있다 — 띠 위 머리는 남긴다
       // 346(14) 턱 밑으로는 목 뒤쪽에만 — 늘어뜨린 머리가 턱 밑에서 목 앞까지 들어와 옆모습에서 목을 가렸다
       //   349 — 긴 머리 옆 자락(얼굴 양옆 · 어깨 위까지)은 귀 줄까지 앞으로 나온다
       if (hang && q[2] < -RZb * 0.74 - L.chinLen * 0.4 + 0.3) {
@@ -611,10 +614,11 @@ function buildSdHead(head, torso, look, parts, P) {
   // 351 ② 모자 — 두피를 한 겹 넉넉히 덮는 덮개(머리카락 위) + 종류별 챙 · 띠
   const HAT = look.hat;
   if (HAT && HAT !== 'none') {
-    const zb = L.eyeZ + 3.3 * s, cy = (FD - BD) * 0.5, ry0 = (FD + BD) * 0.5;
+    const zb = L.eyeZ + 4.3 * s, cy = (FD - BD) * 0.5, ry0 = (FD + BD) * 0.5;
     const sdBox = (q, c, h, r) => { const k = [Math.abs(q[0] - c[0]) - h[0] + r, Math.abs(q[1] - c[1]) - h[1] + r, Math.abs(q[2] - c[2]) - h[2] + r]; return len([Math.max(k[0], 0), Math.max(k[1], 0), Math.max(k[2], 0)]) + Math.min(Math.max(k[0], k[1], k[2]), 0) - r; };
     const off = HAT === 'beanie' ? 2.5 : HAT === 'bandana' ? 2.0 : 2.25;
-    const crownLo = HAT === 'beanie' ? zb - 0.9 : zb;
+    // 353 종류마다 내려 쓰는 깊이 — 비니 · 두건은 눈꺼풀 위까지 눌러 쓰고, 캡 · 선캡 · 밀짚모자는 그 위(챙이 그늘을 만든다)
+    const crownLo = HAT === 'beanie' ? zb - 0.6 : HAT === 'bandana' ? zb - 0.3 : zb;
     const crown = (q) => Math.max(skullD(q) - off, crownLo - q[2], HAT === 'visor' ? q[2] - (zb + 1.8) : -1e9);
     const brimCap = (q) => sdBox(q, [0, FD + 1.7, zb + 0.5], [5.0 * s, 3.0, 0.55], 0.5);
     const brimSun = (q) => { const zc = zb + 0.3, e = Math.hypot(q[0] / (RX + 4.6), (q[1] - cy) / (ry0 + 4.6)); return Math.max((e - 1) * 4.6, Math.abs(q[2] - zc) - 0.55); };

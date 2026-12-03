@@ -280,6 +280,7 @@ export function renderA(vg, built, look, yaw, opt = {}) {
       }
       for (const [i, c] of fix) { out[i] = c; isLine[i] = 0; }
     }
+    if (!opt.noCover) coverEdges(out, rc, vg, ramps, sr, look);
     const add = [];
     if (!opt.noRepair) for (let v = 0; v < CELL; v++) for (let u = 0; u < CELL; u++) {
       const i = v * CELL + u; if (out[i] >= 0) continue;
@@ -360,8 +361,9 @@ function applyStamp(out, built, rc, look, ramps, face, isLine) {
   const isHair = (i) => { const h = rc.hit[i]; return h >= 0 && h < Infinity && face.__vg && face.__vg.part[h] === 'hair'; };
   const ir0 = ramp(look.eye), sk = ramps[MAT.skin];
   const C = { L: 0x2a1d26, P: ir0[1], p: mix(ir0[2], ir0[3], 0.6), W: 0xf4f0ea, H: 0xffffff, B: face.browColor ?? ramp(look.hair)[0], K: mix(sk[2], 0xe0606a, 0.42), S: sk[3], s: sk[2], d: sk[1], O: sk[0], X: -1 };
-  for (const [i, ch] of mask) if (ch === 'f' && isHair(i) && out[i] >= 0) out[i] = C.s;
-  const stampedO = new Set(), stamped = new Set();
+  const toSkin = new Set();
+  for (const [i, ch] of mask) if (ch === 'f' && isHair(i) && out[i] >= 0) { out[i] = C.s; toSkin.add(i); }
+  const stampedO = new Set(), stamped = new Set(), eyeCells = new Set();
   for (const [dx, dy, ch] of sv.st) {
     if (ch === 'K' && face.blush === false) continue;
     if (!(ch in C)) continue;
@@ -371,10 +373,41 @@ function applyStamp(out, built, rc, look, ramps, face, isLine) {
     const i = vv * CELL + u;
     // 346(14) 살 도장은 머리카락 위에 찍지 않는다 — 얼굴 칸(f)만 예외(위에서 이미 피부로 바꿨다). 짧은 머리 위에서 찍은 뺨 칸이 긴 머리 위에 찍혀 귀처럼 보였다
     if (!EYE_CH.has(ch) && mask.get(i) !== 'f' && isHair(i)) continue;
+    // 353 모자 위에는 살 · 눈꺼풀을 찍지 않는다(모자가 눈꺼풀을 덮어도 된다 — 사용자) · 눈동자 · 흰자만 모자 위로
+    if (face.__vg && rc.hit[i] >= 0 && face.__vg.part[rc.hit[i]] === 'hat' && !(ch === 'P' || ch === 'p' || ch === 'W' || ch === 'H')) continue;
     out[i] = C[ch]; stamped.add(i); if (ch === 'O') stampedO.add(i);
+    if (EYE_CH.has(ch) && ch !== 'K') eyeCells.add(i);
     if (isLine) isLine[i] = ch === 'O' ? 1 : 0;
   }
-  return { stamped, stampedO };
+  return { stamped, stampedO, eyeCells, toSkin };
+}
+
+/** 353 덮는 것과 살의 경계 — 도장까지 찍은 뒤(사용자 「머리카락과 살의 경계 … 모자와 얼굴의 경계가 없어서 섞이고」)
+ *  모자 · 머리카락 칸이 살(머리 피부 · 도장 칸)과 맞닿으면 덮는 쪽 칸을 그 색의 가장 짙은 색으로 — 살 칸은 건드리지 않는다.
+ *  챙(캡 · 선캡 · 밀짚모자) 바로 아래 살 한 줄은 그늘, 그 줄이 눈이면 눈 색만 한 단 어둡게 */
+function coverEdges(out, rc, vg, ramps, sr, look) {
+  const part = (i) => { const h = rc.hit[i]; return h >= 0 ? vg.part[h] : null; };
+  const eyes = sr ? sr.eyeCells : new Set(), stamped = sr ? sr.stamped : new Set(), toSkin = sr ? sr.toSkin : new Set();
+  const cls = new Uint8Array(CELL * CELL);   // 0 없음 · 1 살 · 2 머리카락 · 3 모자
+  for (let i = 0; i < cls.length; i++) {
+    if (out[i] < 0) continue;
+    const p = part(i), h = rc.hit[i];
+    if (stamped.has(i) || toSkin.has(i)) cls[i] = 1;
+    else if (p === 'hat') cls[i] = 3;
+    else if (p === 'hair' && vg.mat[h] === MAT.hair) cls[i] = 2;
+    else if ((p === 'head' || p === 'ear') && vg.mat[h] === MAT.skin) cls[i] = 1;
+  }
+  const brim = look.hat === 'cap' || look.hat === 'visor' || look.hat === 'sun';
+  const edge = [], shade = [];
+  for (let v = 0; v < CELL; v++) for (let u = 0; u < CELL; u++) {
+    const i = v * CELL + u, c = cls[i];
+    if (c === 2 || c === 3) {
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([du, dv]) => { const x = u + du, y = v + dv; return x >= 0 && y >= 0 && x < CELL && y < CELL && cls[y * CELL + x] === 1; });
+      if (nb) edge.push([i, c === 3 ? MAT.hat : MAT.hair]);
+    } else if (c === 1 && brim && v > 0 && cls[i - CELL] === 3) shade.push(i);
+  }
+  for (const i of shade) out[i] = eyes.has(i) ? mix(out[i], 0x000000, 0.22) : ramps[MAT.skin][1];
+  for (const [i, m] of edge) out[i] = ramps[m][0];
 }
 
 /** C — 복셀은 밑그림만 · 부위 덩어리마다 2D 규칙으로 다시 칠하기 */
