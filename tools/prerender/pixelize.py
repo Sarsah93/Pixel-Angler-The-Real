@@ -30,7 +30,7 @@ def ramp(base, n, dl=(-0.30, -0.18, -0.08, 0, 0.09, 0.18), shift=16):
         out.append((round(rr * 255), round(gg * 255), round(bb * 255)))
     return out
 PAL = {
-    'leaf':  ramp(0x4f8f3a, 6), 'pine': ramp(0x3f7a4c, 5), 'bark': ramp(0x6b4a30, 5, (-0.22, -0.12, 0, 0.1, 0.2)), 'cut': ramp(0xc9a26a, 4, (-0.2, -0.08, 0, 0.1)),
+    'leaf':  ramp(0x4f8f3a, 6), 'pine': ramp(0x3f7a4c, 5), 'bark': ramp(0x6e5846, 5, (-0.22, -0.12, 0, 0.1, 0.2), shift=4), 'cut': ramp(0xc9a26a, 4, (-0.2, -0.08, 0, 0.1)),
     'grass': ramp(0x6eae4c, 5, (-0.2, -0.1, 0, 0.08, 0.16)), 'stone': ramp(0x8e8c86, 5, (-0.3, -0.15, 0, 0.12, 0.24)), 'sand': ramp(0xd6c49c, 4, (-0.2, -0.08, 0, 0.08)),
     'water': ramp(0x3a7fa0, 5, (-0.2, -0.1, 0, 0.12, 0.3)), 'roofb': ramp(0x3f6198, 5, (-0.2, -0.1, 0, 0.1, 0.2)), 'roofr': ramp(0xa64b3a, 4, (-0.2, -0.08, 0, 0.12)),
     'wall': ramp(0xe9dfc8, 4, (-0.24, -0.12, -0.04, 0.04)), 'wood': ramp(0xa8763f, 4, (-0.2, -0.08, 0, 0.1)), 'metal': ramp(0x4a4f58, 4, (-0.15, -0.05, 0.05, 0.2)),
@@ -38,6 +38,7 @@ PAL = {
     # 348 시안 2 — 한 블록 재질
     'white': ramp(0xf2efe6, 4, (-0.22, -0.1, -0.03, 0.03)), 'glass': ramp(0x5d8fb2, 5, (-0.2, -0.1, 0, 0.14, 0.3)), 'brick': ramp(0x9c6a52, 4, (-0.18, -0.07, 0, 0.1)),
     'door': ramp(0x7b4a2a, 4, (-0.16, -0.06, 0, 0.1)), 'lampglass': ramp(0xf3e7b0, 3, (-0.15, 0, 0.06)), 'asphalt': ramp(0x4b4e57, 4, (-0.1, -0.04, 0, 0.08)),
+    'pink': ramp(0xf29bb8, 4, (-0.2, -0.08, 0, 0.08)), 'violet': ramp(0x9a7fd1, 4, (-0.2, -0.08, 0, 0.1)),
     'pave': ramp(0xd6cab3, 5, (-0.24, -0.12, -0.04, 0, 0.06)), 'soil': ramp(0x8a7d68, 4, (-0.16, -0.06, 0, 0.08)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]

@@ -132,13 +132,19 @@ def bush():
     return [lf, inn]
 
 def bench():
+    # 공원 벤치 — 앉는 살 넷(틈) · 뒤로 기운 등받이 살 셋 · 둥근 주물 다리 · 팔걸이
     wd = C.Mat('BenchWood', 0xa8763f, 'wood'); mt = C.Mat('BenchMetal', 0x3a3d45, 'metal')
-    for sx in (-21, 21):
-        B.box(mt, sx - 1.5, 1, 0, sx + 1.5, 3, 10.5); B.box(mt, sx - 1.5, 12, 0, sx + 1.5, 14, 25)
-        B.box(mt, sx - 1.5, 1, 9, sx + 1.5, 14, 10.5); B.box(mt, sx - 1.5, 0.5, 15.5, sx + 1.5, 13, 17)
-        B.box(mt, sx - 1.5, 1, 10.5, sx + 1.5, 2.5, 15.5)
-    for y0, y1 in ((1.2, 4.9), (5.6, 9.3), (10.0, 13.6)): B.box(wd, -23.5, y0, 10.5, 23.5, y1, 12.2, R.uniform(0.94, 1.06), bevel=0.3)
-    for z0, z1 in ((15.5, 18.7), (19.6, 22.8)): B.box(wd, -23.5, 12.2, z0, 23.5, 14.4, z1, R.uniform(0.94, 1.06), bevel=0.3)
+    for sx in (-23, 23):
+        B.tube(mt, (sx, 2.5, 0), (sx, 2.5, 11), 1.1, 8); B.tube(mt, (sx, 14.5, 0), (sx, 15.5, 11), 1.1, 8)
+        B.tube(mt, (sx, 15.5, 11), (sx, 19.5, 26), 1.0, 8)                                  # 뒤 다리가 등받이 기둥으로
+        B.box(mt, sx - 1, 1, 10, sx + 1, 16, 11.2)                                           # 앉는 판 받침
+        B.tube(mt, (sx, 3, 11), (sx, 3.2, 17), 0.8, 6); B.tube(mt, (sx, 2.2, 17.2), (sx, 15.5, 18.5), 0.9, 6)   # 팔걸이
+    for i in range(4):
+        y0 = 1.2 + i * 3.8; B.box(wd, -26, y0, 11.2, 26, y0 + 2.5, 12.8, (1.08 if i % 2 else 0.9) * R.uniform(0.97, 1.03), bevel=0.35)
+    B.box(mt, -24, 1.5, 10.6, 24, 15, 11.0, 0.7)                                           # 살 사이로 보이는 받침(틈이 어둡게)
+    for i in range(3):
+        z0 = 14.5 + i * 3.7; y0 = 16 + (z0 - 12) * 0.27
+        B.box(wd, -26, y0, z0, 26, y0 + 1.6, z0 + 2.9, R.uniform(0.92, 1.08), bevel=0.3)
     return [wd, mt]
 
 def lamp():
@@ -160,8 +166,10 @@ ROAD1, WALK1, PATH = 66, 120, (36, 90)
 def ground():
     gr = C.Mat('Grass', 0x6aa84a, 'grass'); bl = C.Mat('Blade', 0x74b252, 'grass', True)
     asph = C.Mat('Asphalt', 0x4b4e57, 'asphalt'); paint = C.Mat('Paint', 0xe8e6dc, 'white'); yel = C.Mat('PaintY', 0xe2b33c, 'gold'); curb = C.Mat('Curb', 0x9a9ca3, 'stone')
-    mort = C.Mat('Mortar', 0xb4a994, 'pave'); pave = C.Mat('Paver', 0xdacfb9, 'pave'); soil = C.Mat('Soil', 0x887b64, 'soil'); step = C.Mat('Step', 0xa69c88, 'stone')
-    flw = [C.Mat('FlowerR', 0xe8574a, 'roofr', True), C.Mat('FlowerY', 0xf2c34a, 'gold', True), C.Mat('FlowerW', 0xf4f1e8, 'white', True)]
+    mort = C.Mat('Mortar', 0xb4a994, 'pave'); pave = C.Mat('Paver', 0xdacfb9, 'pave'); soil = C.Mat('Soil', 0x6f6352, 'soil'); step = C.Mat('Step', 0x9d9482, 'stone')
+    gravel = C.Mat('Gravel', 0x8f8676, 'soil'); moss = C.Mat('Moss', 0x5f7d42, 'grass')
+    flw = [C.Mat('FlowerR', 0xe8574a, 'roofr'), C.Mat('FlowerY', 0xf2c34a, 'gold'), C.Mat('FlowerW', 0xf4f1e8, 'white'), C.Mat('FlowerP', 0xf29bb8, 'pink'), C.Mat('FlowerV', 0x9a7fd1, 'violet')]
+    leafm = C.Mat('FlowerLeaf', 0x3f7f31, 'leaf'); center = C.Mat('FlowerC', 0xf2d24a, 'gold')
     Y = lambda sy: -sy
     HOUSE = (347, 282, 610, 402)
     for gy in range(WALK1, 420, 4):
@@ -183,18 +191,28 @@ def ground():
         while x < 640:
             B.box(pave, max(0, x) + 0.6, Y(min(WALK1, y0 + 8.4)), 0, min(640, x + 16) - 0.6, Y(y0), 0.9, R.uniform(0.9, 1.08), bevel=0.55); x += 16
     B.quad(soil, [(PATH[0], Y(420), 0.03), (PATH[1], Y(420), 0.03), (PATH[1], Y(WALK1), 0.03), (PATH[0], Y(WALK1), 0.03)], 1.0)
-    for cy in range(WALK1 + 3, 420, 14):                  # 디딤돌 — 모양이 제각각인 넓적한 돌(윗면을 줄여 모서리 그늘)
-        row = (cy // 14) % 2
-        for cx in ([PATH[0] + 4, PATH[0] + 30] if row == 0 else [PATH[0] + 16, PATH[0] + 41]):
-            x = cx + R.uniform(-2, 2); y = cy + R.uniform(-1.5, 1.5); n = 8
-            rr = [R.uniform(5.6, 8.0) for _ in range(n)]; ry = R.uniform(0.75, 0.95)
-            poly = [(x + 6 + rr[i] * math.cos(2 * math.pi * i / n), Y(y + 5) + rr[i] * ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
-            top = [(x + 6 + (rr[i] - 1.1) * math.cos(2 * math.pi * i / n), Y(y + 5) + (rr[i] - 1.1) * ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
-            t = R.uniform(0.88, 1.08)
-            B.quad(step, [(px, py, 1.2) for px, py in top], t)
-            for i in range(n):
-                j = (i + 1) % n
-                B.quad(step, [(poly[i][0], poly[i][1], 0.05), (poly[j][0], poly[j][1], 0.05), (top[j][0], top[j][1], 1.2), (top[i][0], top[i][1], 1.2)], t * 0.92)
+    # 자갈 — 흙 위에 작은 돌 알(색 여럿)
+    for gy in range(WALK1, 420, 2):
+        for gx in range(PATH[0], PATH[1], 2):
+            if R.random() < 0.45:
+                x = gx + R.uniform(0, 1.2); y = gy + R.uniform(0, 1.2); sz = R.uniform(0.7, 1.4)
+                B.box(gravel, x, Y(y + sz), 0.03, x + sz, Y(y), 0.35, R.uniform(0.75, 1.2), bevel=0.15)
+    # 디딤돌 — 한 줄로 어긋나게 놓인 넓적한 돌(걸음 한 폭마다) · 크기 · 색 제각각 · 가장자리 이끼
+    cx0 = (PATH[0] + PATH[1]) / 2; k = 0
+    for cy in range(WALK1 + 8, 424, 16):
+        x = cx0 + (6 if k % 2 else -6) + R.uniform(-2, 2); y = cy + R.uniform(-1.5, 1.5); k += 1; n = 10
+        rx = R.uniform(8.5, 11.5); ry = R.uniform(0.62, 0.78) * rx
+        rr = [R.uniform(0.86, 1.08) for _ in range(n)]
+        poly = [(x + rx * rr[i] * math.cos(2 * math.pi * i / n), Y(y) + ry * rr[i] * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        top = [(x + (rx * rr[i] - 1.2) * math.cos(2 * math.pi * i / n), Y(y) + (ry * rr[i] - 1.0) * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        t = R.uniform(0.8, 1.06)
+        B.quad(step, [(px, py, 1.4) for px, py in top], t)
+        for i in range(n):
+            j = (i + 1) % n
+            B.quad(step, [(poly[i][0], poly[i][1], 0.05), (poly[j][0], poly[j][1], 0.05), (top[j][0], top[j][1], 1.4), (top[i][0], top[i][1], 1.4)], t * 0.85)
+        for m in range(R.randint(1, 3)):                    # 이끼 몇 점(돌 가장자리 쪽)
+            a_ = R.uniform(0, 2 * math.pi); mx = x + (rx - 2.5) * math.cos(a_); my = Y(y) + (ry - 2) * math.sin(a_)
+            B.box(moss, mx - 0.9, my - 0.7, 1.4, mx + 0.9, my + 0.7, 1.55, R.uniform(0.85, 1.15))
     for gy in range(WALK1 + 4, 420, 5):
         for gx in range(2, 640, 5):
             if PATH[0] - 2 <= gx < PATH[1] + 2 or (HOUSE[0] < gx < HOUSE[2] and HOUSE[1] < gy < HOUSE[3]): continue
@@ -206,10 +224,20 @@ def ground():
                 mid = [(x0 - 0.3 + lean * 0.5, Y(by) + 0.1, h * 0.5), (x0 + 0.3 + lean * 0.5, Y(by) + 0.1, h * 0.5)]
                 B.quad(bl, [(x0 - 0.5, Y(by), 0), (x0 + 0.5, Y(by), 0), mid[1], mid[0]], (0.62, 0.66, 0.55))          # 포기 아래 — 그늘
                 B.quad(bl, [mid[0], mid[1], (x0 + lean, Y(by) + 0.2, h), (x0 + lean - 0.05, Y(by) + 0.2, h)], (t * 0.95, t, t * 0.78))   # 잎 끝 — 빛
-    for fx, fy, k in [(248, 360, 0), (256, 364, 1), (262, 359, 2), (120, 336, 1), (128, 340, 0), (140, 343, 2), (206, 347, 2), (232, 377, 0), (272, 349, 1), (226, 342, 1), (96, 327, 2)]:
-        B.tube(bl, (fx, Y(fy), 0), (fx, Y(fy), 3.5), 0.35, 4)
-        B.blob(flw[k], (fx, Y(fy), 4.4), 1.4, 1, 1.0, 0.7, 0.2)
-    return [gr, bl, asph, paint, yel, curb, mort, pave, soil, step] + flw
+    # 꽃 무더기 — 무더기마다 5 ~ 8송이 · 꽃잎 다섯 장 + 노란 가운데 · 잎 · 줄기
+    patches = [(250, 362, 0), (126, 338, 1), (214, 348, 2), (236, 380, 3), (278, 352, 4), (102, 330, 2), (340, 410, 3), (372, 412, 0), (404, 411, 4), (130, 400, 1), (300, 300, 3)]
+    for px, py, k in patches:
+        for i in range(R.randint(5, 8)):
+            fx = px + R.uniform(-6, 6); fy = py + R.uniform(-4, 4); h = R.uniform(3.5, 5.5)
+            B.tube(leafm, (fx, Y(fy), 0), (fx + R.uniform(-0.6, 0.6), Y(fy), h), 0.35, 4)
+            B.blob(leafm, (fx + R.uniform(-1.4, 1.4), Y(fy) + R.uniform(-1, 1), 1.2), 1.4, 1, 1.0, 0.45, 0.2)
+            m = flw[(k + (1 if R.random() < 0.15 else 0)) % len(flw)]
+            for pi in range(5):
+                a_ = 2 * math.pi * pi / 5 + R.uniform(0, 0.4)
+                cx_, cy_ = fx + 1.3 * math.cos(a_), Y(fy) + 1.1 * math.sin(a_)
+                B.box(m, cx_ - 0.75, cy_ - 0.75, h - 0.3, cx_ + 0.75, cy_ + 0.75, h + 0.3, R.uniform(0.92, 1.1), bevel=0.2)
+            B.box(center, fx - 0.55, Y(fy) - 0.55, h, fx + 0.55, Y(fy) + 0.55, h + 0.55)
+    return [gr, bl, asph, paint, yel, curb, mort, pave, soil, step, gravel, moss, leafm, center] + flw
 
 mats = {'house': house, 'bush': bush, 'bench': bench, 'lamp': lamp, 'ground': ground}[args.obj]()
 B.build(sc)

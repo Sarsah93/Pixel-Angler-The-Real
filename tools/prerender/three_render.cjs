@@ -24,7 +24,7 @@ const mesh = fs.readFileSync(path.join(dir, variant + '_mesh.json'), 'utf8');
     const MATS = {
       Leaf: new T.MeshLambertMaterial({ color: lin(0x4a8a34), vertexColors: true, side: T.DoubleSide }),
       LeafInner: new T.MeshLambertMaterial({ color: lin(0x1d3b16), side: T.DoubleSide }),
-      Bark: new T.MeshLambertMaterial({ color: lin(0x5e4330) }),
+      Bark: new T.MeshLambertMaterial({ color: lin(0x6a5644), vertexColors: true }),
       Cut: new T.MeshLambertMaterial({ color: lin(0xc9a26a) }),
     };
     // 소품(props_block.py)은 재질 색 · 양면 여부를 meta.mats로 넘긴다 — 면마다 색조(tint)는 정점 색
@@ -32,7 +32,12 @@ const mesh = fs.readFileSync(path.join(dir, variant + '_mesh.json'), 'utf8');
     const f32 = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
     for (const [name, d] of Object.entries(M)) {
       const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(f32(d.p), 3)); g.setAttribute('normal', new T.BufferAttribute(f32(d.n), 3)); g.setAttribute('color', new T.BufferAttribute(f32(d.c), 3));
+      const P = f32(d.p), Cc = f32(d.c);
+      if (name === 'Bark') for (let i = 0; i < P.length; i += 3) {             // 나무껍질 — 세로 골(가로 자리마다 밝기 다르게)
+        const h = Math.sin(Math.floor((P[i] * 1.6 + P[i + 2] * 1.2)) * 12.9898) * 43758.5453, t = 0.78 + 0.34 * (h - Math.floor(h));
+        Cc[i] = t; Cc[i + 1] = t; Cc[i + 2] = t;
+      }
+      g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(f32(d.n), 3)); g.setAttribute('color', new T.BufferAttribute(Cc, 3));
       const mm = MATS[name] || MATS.Bark; mm.shadowSide = T.DoubleSide; const m = new T.Mesh(g, mm); m.castShadow = true; m.receiveShadow = true; sc.add(m);
     }
     if (!meta.ground) { const ground = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: 0.5 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground); }
