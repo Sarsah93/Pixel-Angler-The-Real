@@ -23,7 +23,7 @@ import {
   refreshCanvasTexture,
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
-import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ } from '../vox/VoxChar.js';
+import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
 import { onVoxSheetReady, requestVoxSheet, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
@@ -86,12 +86,13 @@ export function voxFrameName(row: number, col: number): string { return `v${row}
  * 인물 · 행인은 미리 구운 그림 파일로 다음 단계). 굽기 전 · 실패하면 옛 코드 그림이 대신 선다.
  */
 function voxEnabledFor(cfg: CharConfig): boolean {
+  if (voxSheetNow(voxSheetKey(cfg))) return true;   // 351 ② 같은 모양 시트가 이미 있으면(옷 색만 다른 사람) 누구든
   try { return charCfgKey(cfg) === charCfgKey(characterLook()); } catch { return false; }
 }
 
 /** 구운 복셀 시트 → 텍스처(정수 배율) · 프레임 = 8방향 이름 + 옛 4방향 이름(옛 호출부가 그대로 쓴다) */
-function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s: number): string | null {
-  const baseKey = `chv_${vkey}_${s}`;
+function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s: number, cfg: CharConfig): string | null {
+  const baseKey = `chv_${vkey}_${voxColorKey(cfg)}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
   if (reusable) return reusable;
   const key = freshTextureKey(scene, baseKey);
@@ -102,7 +103,7 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   if (!ctx) { destroyCanvasTexture(canvas); return null; }
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
-    img.data.set(sheet.data);
+    img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = sheet.w; tmp.height = sheet.h;
@@ -125,7 +126,7 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
   const s = Math.max(1, Math.round(scale));
   if (voxEnabledFor(cfg)) {
     const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey);
-    if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s); if (k) return k; }
+    if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s, cfg); if (k) return k; }
     else void requestVoxSheet(cfg);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
   }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
@@ -146,7 +147,7 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
   // 정수 배율 확대 — 보간 없이 블록으로 찍는다
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
-    img.data.set(sheet.data);
+    img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
     if (s === 1) {
       ctx.putImageData(img, 0, 0);
     } else {

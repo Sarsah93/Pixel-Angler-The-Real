@@ -6,10 +6,11 @@
  * 키 = 그림 판(`VOX_VER`) + 설정 해시 — 그리기 코드를 바꾸면 판을 올려 옛 시트를 버린다.
  * 굽기가 끝나면 `onVoxSheetReady`로 알린다(스프라이트가 옛 코드 그림에서 갈아입는다).
  */
-import { charCfgKey, type CharConfig } from '@tra/core';
+import type { CharConfig } from '@tra/core';
+import { voxShapeKey } from './VoxChar.js';
 
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
-export const VOX_VER = 'vx351a';
+export const VOX_VER = 'vx351b';   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
 
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray }
 
@@ -18,7 +19,8 @@ function hash(s: string): string {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
-export function voxSheetKey(cfg: CharConfig): string { return `${VOX_VER}_${hash(charCfgKey(cfg))}`; }
+/** 시트 키 = 판 + 모양(옷 색 제외) — 옷 색만 바꾸면 다시 굽지 않는다 */
+export function voxSheetKey(cfg: CharConfig): string { return `${VOX_VER}_${hash(voxShapeKey(cfg))}`; }
 
 const mem = new Map<string, VoxSheet>();
 const pending = new Map<string, Promise<VoxSheet | null>>();
@@ -100,3 +102,6 @@ export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
   pending.set(key, p);
   return p;
 }
+
+// dev 하네스 — 같은 모듈 인스턴스로 시트를 굽고 볼 수 있게(배포본에는 없다)
+if (import.meta.env.DEV) (globalThis as unknown as { __VOX?: unknown }).__VOX = { request: requestVoxSheet, now: voxSheetNow, key: voxSheetKey };

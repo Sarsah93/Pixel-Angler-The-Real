@@ -12,7 +12,7 @@
 import type { CharConfig, HairStyle, VoxShape } from '@tra/core';
 import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS } from '@tra/core';
 import { buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
-import { CELL, DIRS, GY, raycast, renderA } from './render.mjs';
+import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
 import STAMP from './stamp.json';
 
@@ -48,17 +48,61 @@ export function voxBars(shape: VoxShape | undefined): Record<string, number> {
   return o;
 }
 
-/** 설정 → 복셀 인형 설정(시안판 `lookOf`와 같은 몸 옵션 — SD 머리 · 귀 보이게 · 머리끝 가늘게) */
+/**
+ * 351 ② 팔레트 교체(사용자 결정) — 옷 · 장비 색은 굽지 않고 「표시 색」으로 구운 뒤 그릴 때 바꾼다.
+ * 옷 칸은 색 하나에서 `ramp()` 네 단(테두리 · 그늘 · 기본 · 밝음)만 나오므로 표시 색 네 단 → 실제 색 네 단으로 정확히 갈린다.
+ * 살 · 머리 · 눈은 얼굴 도장이 섞어 쓰는 색이 있어 그대로 굽는다(모양 키에 들어간다).
+ */
+const SENT = { shirt: 0x17d46e, pants: 0xd4176e, shoe: 0x6e17d4, hat: 0xd4b017, outer: 0x17a9d4, glove: 0x8ad417, pack: 0xd45a17 } as const;
+type Slot = keyof typeof SENT;
+
+/** 옷 종류(모양) — 색은 뺀다 */
+function wearOf(cfg: CharConfig): Record<string, string | boolean> {
+  const o = cfg.outfit;
+  return { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
+}
+/** 시트 모양 키 — 생김새 전부 + 옷 종류(옷 색 제외) */
+export function voxShapeKey(cfg: CharConfig): string { return JSON.stringify([cfg.look, wearOf(cfg)]); }
+/** 옷 색 키 — 텍스처 이름에 붙인다 */
+export function voxColorKey(cfg: CharConfig): string {
+  const o = cfg.outfit;
+  return [o.shirtColor, o.pantsColor, o.shoesColor, o.hatColor, o.outerColor, o.glovesColor, o.packColor].map((c) => (c >>> 0).toString(36)).join('.');
+}
+
+/** 설정 → 복셀 인형 설정(시안판 `lookOf`와 같은 몸 옵션 — SD 머리 · 귀 보이게 · 머리끝 가늘게) · 옷 색은 표시 색 */
 export function voxLookOf(cfg: CharConfig): VoxLook {
-  const l = cfg.look, o = cfg.outfit, bars = voxBars(l.vox);
+  const l = cfg.look, bars = voxBars(l.vox);
   const { eyeGap, ...headBars } = bars;
+  const w = wearOf(cfg);
   return makeLook(l.sex, {
     headShape: 'oval2', chinMode: 'inside', maleWide: false, headForm: 'sd', headFwd: 1, torsoForm: 'base', outfit: 'clothes',
     longThick: 'width', longShape: l.vox?.tail ?? 'straight', hairFit: 'taper', earShow: true, ...headBars, eyeGap,
     skin: pick(SKIN_TONES, l.skin), hair: pick(HAIR_COLORS, l.hair), hairStyle: voxHair(l.hairStyle), eye: pick(EYE_COLORS, l.eye),
-    shirt: o.shirt === 'none' ? 0xf1efe9 : o.shirtColor, pants: o.pants === 'none' ? 0xe4e0d8 : o.pantsColor,
-    shoe: o.shoes === 'none' ? pick(SKIN_TONES, l.skin) : o.shoesColor,
+    ...w, hat: w.hat === 'none' ? null : w.hat,
+    shirt: SENT.shirt, pants: SENT.pants, shoe: SENT.shoe, hatColor: SENT.hat, outerColor: SENT.outer, gloveColor: SENT.glove, packColor: SENT.pack,
   });
+}
+
+/** 표시 색 네 단 → 이 사람 옷 색 네 단 */
+export function voxRecolorMap(cfg: CharConfig): Map<number, number> {
+  const o = cfg.outfit;
+  const want: Record<Slot, number> = { shirt: o.shirtColor, pants: o.pantsColor, shoe: o.shoesColor, hat: o.hatColor, outer: o.outerColor, glove: o.glovesColor, pack: o.packColor };
+  const m = new Map<number, number>();
+  for (const k of Object.keys(SENT) as Slot[]) {
+    const a = ramp(SENT[k]), b = ramp(want[k] >>> 0);
+    for (let i = 0; i < 4; i++) m.set(a[i]!, b[i]!);
+  }
+  return m;
+}
+/** 시트 픽셀을 이 사람 옷 색으로(새 배열) */
+export function voxRecolor(data: Uint8ClampedArray, cfg: CharConfig): Uint8ClampedArray {
+  const m = voxRecolorMap(cfg), out = new Uint8ClampedArray(data);
+  for (let i = 0; i < out.length; i += 4) {
+    if (!out[i + 3]) continue;
+    const c = m.get((out[i]! << 16) | (out[i + 1]! << 8) | out[i + 2]!);
+    if (c !== undefined) { out[i] = (c >> 16) & 255; out[i + 1] = (c >> 8) & 255; out[i + 2] = c & 255; }
+  }
+  return out;
 }
 
 /** 설정 → 얼굴(사용자가 찍은 도장 — 시안판 기본값과 같다) */

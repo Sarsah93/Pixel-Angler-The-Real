@@ -44,6 +44,14 @@ export function looksRamps(look, shift = true) {
   r[MAT.eye] = ramp(0x231a22, shift);
   r[MAT.hat] = ramp(look.hatColor, shift);
   r[MAT.hatband] = ramp(look.tieColor ?? 0xb5332a, shift);   // 349 — 머리끈
+  // 351 ② 옷 · 장비
+  r[MAT.outer] = ramp(look.outerColor ?? 0x4f6b4a, shift);
+  r[MAT.glove] = ramp(look.gloveColor ?? 0xd8d2c0, shift);
+  r[MAT.pack] = ramp(look.packColor ?? 0x6a4b33, shift);
+  r[MAT.held] = ramp(0x2f3440, shift);
+  r[MAT.held2] = ramp(0xaeb4bd, shift);
+  r[MAT.held3] = ramp(0x55623f, shift);
+  r[MAT.held4] = ramp(0x3f6fb0, shift);
   return r;
 }
 

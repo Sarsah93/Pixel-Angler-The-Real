@@ -1,7 +1,9 @@
 // 346 시안 — 관절 복셀 인형(부품 = 부호 거리 함수 SDF → 자세마다 1칸 = 1px 복셀로 쪼갠다)
 // 좌표: x = 오른쪽 · y = 앞(얼굴 쪽) · z = 위. 바닥 가운데가 원점. 1칸 = 화면 1px.
 
-export const MAT = { skin: 1, hair: 2, shirt: 3, pants: 4, shoe: 5, sole: 6, eye: 7, white: 8, hat: 9, hatband: 10, earIn: 11 };
+export const MAT = { skin: 1, hair: 2, shirt: 3, pants: 4, shoe: 5, sole: 6, eye: 7, white: 8, hat: 9, hatband: 10, earIn: 11,
+  // 351 ② 옷 · 장비 — 겉옷 · 장갑 · 배낭 · 손에 든 것(낚싯대 짙은 탄소 · 알루미늄 · 뜰채 그물 · 통 파랑)
+  outer: 12, glove: 13, pack: 14, held: 15, held2: 16, held3: 17, held4: 18 };
 
 // ── 작은 행렬 ──
 const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -94,6 +96,9 @@ export function makeLook(sex = 'm', over = {}) {
     shoe: 0x4a4550, sole: 0x36323a,   // 346(11) 밑창 — 크림색이면 걸을 때 들린 발끝이 피부처럼 보였다 · 신발보다 한 단 짙게
     eye: sex === 'f' ? 0x5a3b26 : 0x3a2a22,
     hat: null, hatColor: 0xc4553f,
+    // 351 ② 옷 · 장비 종류(core CharOutfit과 같은 이름) — 비면 346 시안 옷(긴 소매 · 긴 바지 · 운동화)
+    shirtKind: undefined, pantsKind: undefined, shoeKind: undefined, outer: 'none', gloves: false, pack: false, held: 'none',
+    outerColor: 0x4f6b4a, gloveColor: 0xd8d2c0, packColor: 0x6a4b33,
     build: 'normal',   // 'thin' | 'normal' | 'stocky'
     tall: 0,           // 키 차이(칸)
     glasses: false,
@@ -124,7 +129,14 @@ export function buildParts(look, pose) {
   const waistZ = 4.2;
   // 옷(346 바닐라) — clothes 옷 · skin 살색 마네킹 · under 흰 속옷(러닝 · 반바지) · gray 회색 조형 인형(색은 look.skin)
   const outfit = look.outfit ?? 'clothes', bare = outfit === 'skin' || outfit === 'gray';
-  const torsoMat = (p, part) => (bare ? MAT.skin : part.local(p)[2] + part.cz > waistZ ? MAT.shirt : MAT.pants);
+  const SK = look.shirtKind, PK = look.pantsKind, FK = look.shoeKind, OK = look.outer ?? 'none';
+  const torsoMat = (p, part) => {
+    if (bare) return MAT.skin;
+    const q = part.local(p), z = q[2] + part.cz;
+    if (PK === 'waders' && (z < 10.4 || (z < 14.2 && Math.abs(Math.abs(q[0]) - 2.6) < 0.75))) return MAT.pants;   // 가슴 장화 — 가슴 아래 · 멜빵
+    if (z > waistZ) return SK === 'none' ? MAT.skin : MAT.shirt;
+    return MAT.pants;
+  };
   // 몸통 옆선(346) — base 지금 · sd 가슴 · 배를 앞으로 둥글게(등은 곧게) · chest 가슴만 · mf 남 · 여 다르게
   const tf = look.torsoForm ?? 'base';
   const chestY = tf === 'sd' ? 0.7 : tf === 'chest' ? 0.6 : tf === 'mf' ? (f ? 0.6 : 0.2) : 0;
@@ -150,6 +162,34 @@ export function buildParts(look, pose) {
     // 배 — 앞으로 살짝 나온 둥근 덩어리(SD 아이 체형) · 여자는 작게
     const belly = ellipsoid(torso, [0, tf === 'sd' ? 1.1 : 0.7, 5.4], [(tf === 'sd' ? 4.6 : 4.0) * bw, (tf === 'sd' ? 3.6 : 3.2) * bw, 3.4], MAT.shirt, 'torso');
     belly.cz = 5.4; belly.matAt = torsoMat; parts.push(belly);
+  }
+  // 351 ② 상의 꾸밈 — 후드(목 뒤 모자) · 니트(목을 감싼 접은 깃) · 셔츠(깃 두 장)
+  if (!bare && SK === 'hoodie') parts.push(ellipsoid(torso, [0, -3.0 * bw, 14.0], [4.0 * bw, 2.2, 2.1], MAT.shirt, 'torso', 2));
+  if (!bare && SK === 'knit') parts.push(ellipsoid(torso, [0, 0.1, 14.3], [3.3, 3.1, 1.1], MAT.shirt, 'torso', 2));
+  if (!bare && SK === 'shirt') for (const sx of [-1, 1]) parts.push(ellipsoid(torso, [sx * 1.5, chestD * bw * 0.62, 14.0], [1.3, 0.7, 0.8], MAT.shirt, 'torso', 2));
+  // 겉옷 — 조끼 · 점퍼는 가슴을 한 겹 덮는다(조끼는 앞이 트여 속옷이 보인다) · 앞치마는 가슴부터 무릎까지 앞판
+  if (!bare && (OK === 'vest' || OK === 'jacket')) {
+    const upper = parts.filter((q) => q.part === 'torso' && q.cz !== undefined && q.cz > 4);
+    const ups = upper.map((q) => q.d.bind(q));
+    parts.push({ part: 'torso', mat: MAT.outer, prio: 2,
+      d(p) {
+        const q = chest.local(p), z = q[2] + 9.4;
+        let d = Math.min(...ups.map((fn) => fn(p))) - (OK === 'jacket' ? 0.8 : 0.65);
+        d = Math.max(d, (waistZ - (OK === 'jacket' ? 2.2 : 1.2)) - z, z - (OK === 'jacket' ? 13.8 : 13.0));
+        if (OK === 'vest' && q[1] > 0 && Math.abs(q[0]) < 0.9) d = Math.max(d, 0.6);
+        return d;
+      } });
+  }
+  if (!bare && OK === 'apron') {
+    const fy = chestY + chestD * bw - 0.2;
+    parts.push(roundBox(torso, [0, fy + 0.4, 2.0], [4.3 * bw, 0.55, 8.6], 0.4, MAT.outer, 'torso', 2));
+    for (const sx of [-1, 1]) parts.push(capsule(at(torso, [sx * 3.2 * bw, fy + 0.4, 10.3]), at(torso, [sx * 1.9, 1.2, 14.6]), 0.45, 0.45, MAT.outer, 'torso', 2));
+  }
+  // 치마 — 허리에서 무릎 위까지 퍼지는 통
+  if (!bare && PK === 'skirt') {
+    parts.push({ part: 'torso', mat: MAT.pants, prio: 2,
+      d(p) { const q = pelvis.local(p), z = q[2] + 3.0, r = (5.2 + Math.max(0, waistZ - z) * 0.38) * bw, ry = r * 0.82 * (pelvisD / 3.5);
+        return Math.max(Math.hypot(q[0] / r, q[1] / ry) * Math.min(r, ry) - Math.min(r, ry), z - (waistZ + 0.4), -5.2 - z); } });
   }
 
   // 머리 — 목 없이 몸통 위에 얹는다(턱 아래 그늘 한 줄은 굽기에서)
@@ -225,16 +265,54 @@ export function buildParts(look, pose) {
     const elbow = child(sh, Rx(A.elbow), [0, 0, -5.4]);
     const wrist = at(elbow, [0, 0, -4.8]);
     const S = at(sh, [0, 0, 0]), E = at(elbow, [0, 0, 0]);
-    const sleeve = (p, part) => (outfit === 'clothes' && part.t(p) < 0.85 ? MAT.shirt : MAT.skin);
+    // 351 ② 소매 — 반팔(티) · 긴팔(셔츠는 걷어 팔뚝 위까지 · 후드 · 니트는 손목까지) · 점퍼는 겉옷 색으로 손목까지
+    const upperT = SK === undefined ? 0.85 : SK === 'tee' ? 0.55 : SK === 'none' ? -1 : 1.01;
+    const foreT = SK === 'hoodie' || SK === 'knit' ? 0.9 : SK === 'shirt' ? 0.22 : -1;
+    const sleeve = (p, part) => (outfit !== 'clothes' ? MAT.skin : OK === 'jacket' ? MAT.outer : part.t(p) < upperT ? MAT.shirt : MAT.skin);
+    const fore = (p, part) => (outfit !== 'clothes' ? MAT.skin : OK === 'jacket' && part.t(p) < 0.9 ? MAT.outer : part.t(p) < foreT ? MAT.shirt : MAT.skin);
     parts.push(capsule(S, E, 2.1 * bw, 1.8 * bw, MAT.shirt, s < 0 ? 'armL' : 'armR', 1, sleeve));
-    parts.push(capsule(E, wrist, 1.6, 1.45, MAT.skin, s < 0 ? 'armL' : 'armR'));
+    parts.push(capsule(E, wrist, 1.6, 1.45, MAT.skin, s < 0 ? 'armL' : 'armR', 1, fore));
     const hand = at(elbow, [0, 0.2, -5.9]);
-    parts.push(ellipsoid(frame(elbow.R, hand), [0, 0, 0], [1.75, 1.75, 1.9], MAT.skin, s < 0 ? 'armL' : 'armR'));
+    const handMat = look.gloves && outfit === 'clothes' ? MAT.glove : MAT.skin;
+    parts.push(ellipsoid(frame(elbow.R, hand), [0, 0, 0], [1.75, 1.75, 1.9], handMat, s < 0 ? 'armL' : 'armR'));
     // 엄지 — 손 앞쪽 · 몸 쪽으로 한 칸 튀어나온다
-    parts.push(ellipsoid(frame(elbow.R, hand), [-s * 0.9, 1.6, 0.5], [0.8, 0.9, 0.9], MAT.skin, s < 0 ? 'armL' : 'armR'));
-    return { hand };
+    parts.push(ellipsoid(frame(elbow.R, hand), [-s * 0.9, 1.6, 0.5], [0.8, 0.9, 0.9], handMat, s < 0 ? 'armL' : 'armR'));
+    return { hand, elbow };
   };
-  const hands = { L: arm(-1, P.armL).hand, R: arm(1, P.armR).hand };
+  const armL = arm(-1, P.armL), armR = arm(1, P.armR);
+  const hands = { L: armL.hand, R: armR.hand };
+  // 351 ② 배낭 — 등판 + 어깨끈 둘
+  if (look.pack && outfit === 'clothes') {
+    parts.push(roundBox(torso, [0, chestY - chestD * bw - 1.7, 8.4], [3.9 * bw, 1.9, 4.6], 1.2, MAT.pack, 'pack', 2));
+    for (const sx of [-1, 1]) {
+      const a = at(torso, [sx * 2.5 * bw, chestY - chestD * bw * 0.6, 13.6]), b = at(torso, [sx * 2.7 * bw, chestY + chestD * bw * 0.5, 13.4]), c = at(torso, [sx * 2.9 * bw, chestY + chestD * bw + 0.2, 6.6]);
+      parts.push(capsule(a, b, 0.6, 0.6, MAT.pack, 'pack', 2), capsule(b, c, 0.6, 0.55, MAT.pack, 'pack', 2));
+    }
+  }
+  // 351 ② 오른손에 든 것 — 팔뚝 틀 기준(손바닥 앞 · 팔뚝 반대쪽으로 세운다)
+  const HK = look.held ?? 'none';
+  if (HK !== 'none') {
+    const H = hands.R, eR = armR.elbow.R;
+    const dirL = (v) => { const w = ap(eR, v), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
+    const fwd = dirL([0.25, 1.6, 0.75]), down = dirL([0, 0, -1]);
+    const pt = (k) => add(H, scl(fwd, k));
+    if (HK === 'rod') {
+      parts.push(capsule(pt(-3.2), pt(18), 0.95, 0.78, MAT.held, 'held', 3));
+      parts.push(ellipsoid(frame(eR, add(pt(1.6), scl(down, 1.7))), [0, 0, 0], [1.1, 1.3, 1.1], MAT.held2, 'held', 3));   // 릴
+    } else if (HK === 'net' || HK === 'gaff') {
+      const L0 = HK === 'net' ? 10 : 12;
+      parts.push(capsule(pt(-2.4), pt(L0), 0.85, 0.8, MAT.held2, 'held', 3));
+      if (HK === 'net') {
+        const C = pt(L0 + 2.6), up = dirL([0, 0, 1]);
+        parts.push({ part: 'held', mat: MAT.held2, prio: 3, d(p) { const v = sub(p, C), a = dot(v, up), rr = Math.hypot(len(v) ** 2 - a * a > 0 ? Math.sqrt(len(v) ** 2 - a * a) : 0); return Math.hypot(rr - 2.5, a) - 0.8; } });
+        parts.push(ellipsoid(frame(eR, add(C, [0, 0, -2.0])), [0, 0, 0], [2.2, 2.2, 2.0], MAT.held3, 'held', 3));
+      } else parts.push(capsule(pt(L0), add(pt(L0 + 0.8), scl(down, 2.2)), 0.85, 0.8, MAT.held, 'held', 3));   // 갈고리
+    } else if (HK === 'crate') {
+      parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.6])), [0, 0, 0], [3.6, 2.6, 2.8], 0.7, MAT.held4, 'held', 3));
+    } else if (HK === 'can') {
+      parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.7])), [0, 0, 0], [1.9, 1.9, 2.2], 1.4, MAT.held4, 'held', 3));
+    }
+  }
 
   // 다리 — 골반(숙임 없음) 엉덩이 → 무릎 → 발목 → 신발(발바닥은 늘 수평에 가깝게)
   const leg = (s, Lg) => {
@@ -242,12 +320,25 @@ export function buildParts(look, pose) {
     const knee = child(hip, Rx(-Lg.knee), [0, 0, -7.2]);
     const ankle = at(knee, [0, 0, -6.9]);
     const H = at(hip, [0, 0, 0]), K = at(knee, [0, 0, 0]);
-    const thighMat = bare ? () => MAT.skin : outfit === 'under' ? (p, part) => (part.t(p) < 0.32 ? MAT.pants : MAT.skin) : undefined;
-    parts.push(capsule(H, K, 2.7 * bw, 2.3 * bw, outfit === 'clothes' ? MAT.pants : MAT.skin, s < 0 ? 'legL' : 'legR', 1, thighMat));
-    parts.push(capsule(K, ankle, 2.25 * bw, 2.0, outfit === 'clothes' ? MAT.pants : MAT.skin, s < 0 ? 'legL' : 'legR'));
+    // 351 ② 바지 · 신발 종류 — 반바지(허벅지 위 0.62) · 치마 · 가슴 장화(다리 · 발까지 한 벌) · 장화(정강이 0.3부터) · 부츠(0.62부터)
+    const legClothes = outfit === 'clothes';
+    const thighMat = bare ? () => MAT.skin : outfit === 'under' ? (p, part) => (part.t(p) < 0.32 ? MAT.pants : MAT.skin)
+      : PK === 'shorts' ? (p, part) => (part.t(p) < 0.62 ? MAT.pants : MAT.skin) : PK === 'none' ? () => MAT.skin : undefined;
+    const bootFrom = PK === 'waders' ? -1 : FK === 'rubber' ? 0.3 : FK === 'boots' ? 0.62 : 2;
+    const shinCloth = legClothes && PK !== 'shorts' && PK !== 'skirt' && PK !== 'none';
+    const shinMat = (p, part) => (!legClothes ? MAT.skin : PK === 'waders' ? MAT.pants : part.t(p) > bootFrom ? MAT.shoe : shinCloth ? MAT.pants : MAT.skin);
+    parts.push(capsule(H, K, 2.7 * bw, 2.3 * bw, legClothes ? MAT.pants : MAT.skin, s < 0 ? 'legL' : 'legR', 1, thighMat));
+    const shin = capsule(K, ankle, 2.25 * bw, 2.0, legClothes ? MAT.pants : MAT.skin, s < 0 ? 'legL' : 'legR', 1, shinMat);
+    parts.push(shin);
+    if (legClothes && (FK === 'rubber' || PK === 'waders') ) {
+      // 장화 목 — 정강이를 한 겹 넉넉히 감싼다
+      const from = PK === 'waders' ? 0.45 : 0.3;
+      parts.push({ part: s < 0 ? 'legL' : 'legR', mat: PK === 'waders' ? MAT.pants : MAT.shoe, prio: 2, d: (p) => Math.max(shin.d(p) - 0.45, from - shin.t(p)) });
+    }
     const footF = frame(mul(root.R, Rx(Lg.foot)), ankle);
+    const footMat = !legClothes || FK === 'none' ? MAT.skin : PK === 'waders' ? MAT.pants : MAT.shoe;
     const shoe = roundBox(footF, [0, 1.1, -1.7], [2.0, 3.1, 1.5], 1.1, MAT.shoe, s < 0 ? 'footL' : 'footR', 2,
-      (p, part) => (outfit !== 'clothes' ? MAT.skin : part.local(p)[2] < -0.75 ? MAT.sole : MAT.shoe));
+      (p, part) => (footMat === MAT.skin ? MAT.skin : part.local(p)[2] < -0.75 ? MAT.sole : footMat));
     parts.push(shoe);
   };
   leg(-1, P.legL); leg(1, P.legR);
@@ -265,14 +356,24 @@ export function buildParts(look, pose) {
 }
 
 /** 복셀 격자 — 칸마다 재질 · 부품 · 법선(SDF 기울기) */
-export const GRID = { x0: -16, y0: -16, z0: 0, w: 32, d: 32, h: 64 };
+export const GRID = { x0: -24, y0: -24, z0: 0, w: 48, d: 48, h: 64 };   // 351 ② 손에 든 낚싯대 · 뜰채가 들어가게 ±16 → ±24
 export function voxelize(built, { eyeVoxels = false } = {}) {
   const { parts } = built;
   const { x0, y0, z0, w, d, h } = GRID;
   const mat = new Uint8Array(w * d * h), part = new Array(w * d * h).fill(null), nrm = new Float32Array(w * d * h * 3);
   const reg = built.regionAt ? new Uint8Array(w * d * h) : null;   // 346(5) 머리 영역 번호(REGIONS)
   const partIds = {};
+  // 351 ② 빈 덩이 건너뛰기 — 4칸 덩이 가운데에서 모든 부품까지 거리가 덩이 반 대각선(3.46)보다 넉넉히 멀면 덩이째 비운다.
+  //   격자를 넓힌(손에 든 낚싯대 · 뜰채) 뒤에도 굽는 시간이 늘지 않게. 거리 함수가 늘어난 곳(다발 y × 1.35)을 생각해 1.7배 여유
+  const B = 4, skip = new Uint8Array(Math.ceil(w / B) * Math.ceil(d / B) * Math.ceil(h / B));
+  const bw0 = Math.ceil(w / B), bd0 = Math.ceil(d / B);
+  for (let bz = 0; bz < Math.ceil(h / B); bz++) for (let by = 0; by < bd0; by++) for (let bx = 0; bx < bw0; bx++) {
+    const c = [x0 + bx * B + B / 2, y0 + by * B + B / 2, z0 + bz * B + B / 2];
+    let m = 1e9; for (const pt of parts) { const dd = pt.d(c); if (dd < m) m = dd; if (m < 5.9) break; }
+    if (m >= 5.9) skip[(bz * bd0 + by) * bw0 + bx] = 1;
+  }
   for (let z = 0; z < h; z++) for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) {
+    if (skip[(((z / B) | 0) * bd0 + ((y / B) | 0)) * bw0 + ((x / B) | 0)]) continue;
     const p = [x0 + x + 0.5, y0 + y + 0.5, z0 + z + 0.5];
     let best = null, bd = 0, bp = -1;
     for (const pt of parts) {
@@ -506,6 +607,28 @@ function buildSdHead(head, torso, look, parts, P) {
     } };
     hairPart.local = (p) => loc(p);
     parts.push(hairPart);
+  }
+  // 351 ② 모자 — 두피를 한 겹 넉넉히 덮는 덮개(머리카락 위) + 종류별 챙 · 띠
+  const HAT = look.hat;
+  if (HAT && HAT !== 'none') {
+    const zb = L.eyeZ + 3.3 * s, cy = (FD - BD) * 0.5, ry0 = (FD + BD) * 0.5;
+    const sdBox = (q, c, h, r) => { const k = [Math.abs(q[0] - c[0]) - h[0] + r, Math.abs(q[1] - c[1]) - h[1] + r, Math.abs(q[2] - c[2]) - h[2] + r]; return len([Math.max(k[0], 0), Math.max(k[1], 0), Math.max(k[2], 0)]) + Math.min(Math.max(k[0], k[1], k[2]), 0) - r; };
+    const off = HAT === 'beanie' ? 2.5 : HAT === 'bandana' ? 2.0 : 2.25;
+    const crownLo = HAT === 'beanie' ? zb - 0.9 : zb;
+    const crown = (q) => Math.max(skullD(q) - off, crownLo - q[2], HAT === 'visor' ? q[2] - (zb + 1.8) : -1e9);
+    const brimCap = (q) => sdBox(q, [0, FD + 1.7, zb + 0.5], [5.0 * s, 3.0, 0.55], 0.5);
+    const brimSun = (q) => { const zc = zb + 0.3, e = Math.hypot(q[0] / (RX + 4.6), (q[1] - cy) / (ry0 + 4.6)); return Math.max((e - 1) * 4.6, Math.abs(q[2] - zc) - 0.55); };
+    const knot = (q) => len(sub(q, [0, -BD - 1.6, zb + 1.0])) - 1.5;
+    const hatD = (q) => {
+      let d = crown(q);
+      if (HAT === 'cap' || HAT === 'visor') d = Math.min(d, brimCap(q));
+      if (HAT === 'sun') d = Math.min(d, brimSun(q));
+      if (HAT === 'bandana') d = Math.min(d, knot(q));
+      if (HAT === 'beanie' && q[2] < zb + 0.6) d -= 0.4;   // 접어 올린 단
+      return d;
+    };
+    parts.push({ part: 'hat', mat: MAT.hat, prio: 5, d: (p) => hatD(loc(p)),
+      matAt: (p) => { const q = loc(p); return HAT === 'sun' && q[2] > zb + 0.9 && q[2] < zb + 2.0 && skullD(q) > 1.4 ? MAT.held : MAT.hat; } });   // 밀짚모자 띠
   }
   // 눈 · 입 · 코 자리 — 굽기의 얼굴 도장 기준
   const gap = look.eyeGap ?? 3.5;

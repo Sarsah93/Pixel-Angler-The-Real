@@ -9,3 +9,5 @@ export const DIRS: [string, number][];
 export function raycast(vg: VoxGrid, yawDeg: number, headOver?: boolean): VoxRay;
 export function renderA(vg: VoxGrid, built: VoxBuilt, look: VoxLook, yaw: number, opt?: Record<string, unknown>): Uint8ClampedArray;
 export function stampPartsCheck(built: VoxBuilt, face: Record<string, unknown>): { ok: boolean; hits: { a: string; b: string }[] };
+/** 색 하나 → [테두리, 그늘, 기본, 밝음] */
+export function ramp(base: number, shift?: boolean): number[];
