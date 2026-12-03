@@ -68,7 +68,10 @@ export function stackFrame(m: VoxelModel, angle: number, o: StackOpts = {}): { w
   const { w: W, h: H, cx, cy } = stackFrameSize(m, o);
   const out: (number | null)[] = new Array(W * H).fill(null);
   const shadow = new Uint8Array(W * H);
-  const cos = Math.cos(angle), sin = Math.sin(angle);
+  // 346 — 90° · 180° · 270°에서 cos · sin이 0이 아니라 ±6e-17 같은 찌꺼기로 나온다.
+  //   폭이 홀수인 모형은 표본점이 칸 경계에 딱 걸려, 그 찌꺼기의 부호(줄마다 다르다)로 내림이 갈려 그림이 비스듬히 틀어졌다 → 0으로 붙인다
+  const snap = (x: number): number => (Math.abs(x) < 1e-9 ? 0 : Math.abs(Math.abs(x) - 1) < 1e-9 ? Math.sign(x) : x);
+  const cos = snap(Math.cos(angle)), sin = snap(Math.sin(angle));
   const hw = m.w / 2, hd = m.d / 2;
   const R = W;
   // 화면 칸 (u, v)(바닥 기준) → 모형 칸
