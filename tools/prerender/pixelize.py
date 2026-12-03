@@ -20,9 +20,10 @@ def ramp(base, n, dl=(-0.30, -0.18, -0.08, 0, 0.09, 0.18), shift=16):
     for d in offs:
         t = d / 0.3
         hh = h * 360
-        target = 225 if d < 0 else 55
-        diff = ((target - hh + 540) % 360) - 180
-        hh = (hh + max(-abs(diff), min(abs(diff), diff)) * min(1, abs(t)) * shift / 30) % 360
+        # 그늘은 차가운 쪽(파랑), 빛은 따뜻한 쪽(노랑)으로 — 빨강을 거쳐 분홍이 되지 않게 방향을 정해 둔다
+        if d < 0: sgn = 1 if 40 <= hh < 225 else -1
+        else: sgn = -1 if 55 < hh < 235 else 1
+        hh = (hh + sgn * min(1, abs(t)) * shift) % 360
         ss = min(1, max(0, s + (0.06 if d < 0 else -0.08) * abs(t)))
         ll = min(0.97, max(0.04, l + d))
         rr, gg, bb = colorsys.hls_to_rgb(hh / 360, ll, ss)
@@ -34,6 +35,10 @@ PAL = {
     'water': ramp(0x3a7fa0, 5, (-0.2, -0.1, 0, 0.12, 0.3)), 'roofb': ramp(0x3f6198, 5, (-0.2, -0.1, 0, 0.1, 0.2)), 'roofr': ramp(0xa64b3a, 4, (-0.2, -0.08, 0, 0.12)),
     'wall': ramp(0xe9dfc8, 4, (-0.24, -0.12, -0.04, 0.04)), 'wood': ramp(0xa8763f, 4, (-0.2, -0.08, 0, 0.1)), 'metal': ramp(0x4a4f58, 4, (-0.15, -0.05, 0.05, 0.2)),
     'autumn': ramp(0xc8642e, 4, (-0.2, -0.08, 0, 0.12)), 'gold': ramp(0xd9a832, 4, (-0.2, -0.08, 0, 0.12)),
+    # 348 시안 2 — 한 블록 재질
+    'white': ramp(0xf2efe6, 4, (-0.22, -0.1, -0.03, 0.03)), 'glass': ramp(0x5d8fb2, 5, (-0.2, -0.1, 0, 0.14, 0.3)), 'brick': ramp(0x9c6a52, 4, (-0.18, -0.07, 0, 0.1)),
+    'door': ramp(0x7b4a2a, 4, (-0.16, -0.06, 0, 0.1)), 'lampglass': ramp(0xf3e7b0, 3, (-0.15, 0, 0.06)), 'asphalt': ramp(0x4b4e57, 4, (-0.1, -0.04, 0, 0.08)),
+    'pave': ramp(0xd6cab3, 5, (-0.24, -0.12, -0.04, 0, 0.06)), 'soil': ramp(0x8a7d68, 4, (-0.16, -0.06, 0, 0.08)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]
 ALLC = np.array([c for _, _, c in ALL], float)
@@ -118,15 +123,20 @@ def main():
     # ① 렌더 → 팔레트
     # 재질마다 그 재질 램프 안에서만 가장 가까운 색(지역 팔레트를 재질별로 나눠 쓴다)
     RMAP = {'Leaf': 'leaf', 'LeafInner': 'leaf', 'Bark': 'bark', 'Cut': 'cut'}
+    RMAP.update({k: v['ramp'] for k, v in meta.get('mats', {}).items()})
+    RLAB = {k: srgb2lab(np.array(v, float)) for k, v in PAL.items()}
+    GROUND = meta.get('ground', False)
+    if GROUND: shadow[:] = False
     labs = srgb2lab(lit[..., :3] * 255)
     out = np.zeros((h, w, 4), np.uint8); rn = np.full((h, w), '', object)
     for y in range(h):
         for x in range(w):
             if solid[y, x]:
-                rp = RMAP[names[idd[y, x]]]; rl = srgb2lab(np.array(PAL[rp], float))
+                rp = RMAP[names[idd[y, x]]]; rl = RLAB[rp]
                 k = int(((rl - labs[y, x]) ** 2).sum(-1).argmin()); out[y, x, :3] = PAL[rp][k]; out[y, x, 3] = 255; rn[y, x] = rp
             elif shadow[y, x]: out[y, x] = (24, 40, 20, 90)
-    for y, x, c in outline(out, solid, lambda yy, xx: PAL[rn[yy, xx]][0]): out[y, x, :3] = c; out[y, x, 3] = 255
+    if not GROUND:
+        for y, x, c in outline(out, solid, lambda yy, xx: PAL[rn[yy, xx]][0]): out[y, x, :3] = c; out[y, x, 3] = 255
     res['render'] = out
     # ③ 손그림 규칙 — 재질 램프 단계(송이로 뭉친 밝기)
     lum = (lit[..., :3] * [0.3, 0.59, 0.11]).sum(-1)

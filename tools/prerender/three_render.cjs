@@ -27,22 +27,25 @@ const mesh = fs.readFileSync(path.join(dir, variant + '_mesh.json'), 'utf8');
       Bark: new T.MeshLambertMaterial({ color: lin(0x5e4330) }),
       Cut: new T.MeshLambertMaterial({ color: lin(0xc9a26a) }),
     };
+    // 소품(props_block.py)은 재질 색 · 양면 여부를 meta.mats로 넘긴다 — 면마다 색조(tint)는 정점 색
+    for (const [k, m] of Object.entries(meta.mats || {})) if (!MATS[k]) MATS[k] = new T.MeshLambertMaterial({ color: lin(parseInt(m.hex.slice(1), 16)), vertexColors: true, side: m.double ? T.DoubleSide : T.FrontSide });
     const f32 = (b64) => { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
     for (const [name, d] of Object.entries(M)) {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(f32(d.p), 3)); g.setAttribute('normal', new T.BufferAttribute(f32(d.n), 3)); g.setAttribute('color', new T.BufferAttribute(f32(d.c), 3));
-      const m = new T.Mesh(g, MATS[name] || MATS.Bark); m.castShadow = true; m.receiveShadow = true; sc.add(m);
+      const mm = MATS[name] || MATS.Bark; mm.shadowSide = T.DoubleSide; const m = new T.Mesh(g, mm); m.castShadow = true; m.receiveShadow = true; sc.add(m);
     }
-    const ground = new T.Mesh(new T.PlaneGeometry(600, 600), new T.ShadowMaterial({ opacity: 0.5 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
+    if (!meta.ground) { const ground = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: 0.5 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground); }
+    const cenT = () => new T.Vector3(meta.cam_center[0], 0, -meta.cam_center[1]);
     const L = meta.light, Ld = new T.Vector3(L[0], L[2], -L[1]).normalize();
-    const sun = new T.DirectionalLight(0xffffff, 1.05); sun.position.copy(Ld.clone().multiplyScalar(300)); sun.castShadow = true;
-    Object.assign(sun.shadow.camera, { left: -160, right: 160, top: 160, bottom: -160, near: 1, far: 800 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005;
+    const sun = new T.DirectionalLight(0xffffff, 1.05); sun.position.copy(cenT().add(Ld.clone().multiplyScalar(600))); sun.target.position.copy(cenT()); sun.castShadow = true;
+    Object.assign(sun.shadow.camera, { left: -360, right: 360, top: 360, bottom: -360, near: 1, far: 1600 }); sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005;
     sc.add(sun); sc.add(sun.target);
     sc.add(new T.HemisphereLight(0xa8c0e0, 0x4f6a36, 0.55));
     const e = meta.elev, C = meta.cam_center, cen = new T.Vector3(C[0], C[2], -C[1]);
     const fwd = new T.Vector3(0, -Math.sin(e), -Math.cos(e)), up = new T.Vector3(0, Math.cos(e), -Math.sin(e));
     const cam = new T.OrthographicCamera(-meta.W / 2, meta.W / 2, meta.Hv / 2, -meta.Hv / 2, 1, 2000);
-    cam.position.copy(cen.clone().addScaledVector(fwd, -600)); cam.up.copy(up); cam.lookAt(cen);
+    cam.position.copy(cen.clone().addScaledVector(fwd, -900)); cam.up.copy(up); cam.lookAt(cen); cam.far = 3000; cam.updateProjectionMatrix();
     r.render(sc, cam);
     return r.domElement.toDataURL('image/png');
   }, { meta, mesh });

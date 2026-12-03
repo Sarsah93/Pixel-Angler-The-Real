@@ -37,5 +37,6 @@
 ## 3. 순서
 
 1. ✅ 시안 1 — 넓은잎 가로수 한 그루 × 세 방식 → **② three.js · 캐릭터의 3배** 확정(https://claude.ai/artifact/WA2LiCeLkQnxyJKYBSad55)
-2. 시안 2 — ②로 한 블록(집 · 나무 · 덤불 · 벤치 · 가로등 · 땅) — 다음
+2. ✅ 시안 2 — ②로 한 블록(집 · 큰 나무 · 가로수 · 덤불 · 벤치 · 가로등 · 땅) — 같은 페이지 맨 위 · 화면 640 × 420(2차선 차도) · 걷기 · 충돌 · 가림
+   - 생성기: `tools/prerender/common.py`(재질 · 상자 · 잎 · 카메라 · 내보내기) · `props_block.py --obj house|bush|bench|lamp|ground`
 3. 게임 반영 단계 ① ~ ⑤

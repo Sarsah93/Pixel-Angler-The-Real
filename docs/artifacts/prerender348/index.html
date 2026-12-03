@@ -47,7 +47,21 @@ li{margin:4px 0}
 </style>
 
 <section class="band"><div class="wrap">
-  <h1>가로수 — three.js 프리렌더, 캐릭터의 3배</h1>
+  <h1>한 블록 — three.js 프리렌더</h1>
+  <p class="lead">고르신 ② 방식으로 집 · 큰 나무 · 가로수 · 덤불 · 벤치 · 가로등 · 땅(풀밭 · 보도 · 2차선 차도 · 디딤돌 길)을 모두 3D로 만들어 게임 화면(640 × 420)에 놓았습니다. 소품은 따로 구워 발 높이로 줄 세워 그리므로 뒤로 가면 가려지고, 가려지면 반투명하게 비칩니다. 화면을 누른 뒤 방향키(또는 W · A · S · D)로 걷거나, 가고 싶은 곳을 누르세요.</p>
+  <div class="card"><div class="view" style="display:block"><canvas id="blk" width="640" height="420" tabindex="0" aria-label="한 블록 게임 화면 — 직접 걸어 볼 수 있습니다" style="width:100%;height:auto;outline:none"></canvas></div>
+    <p>다른 한 사람은 덤불을 지나 집 뒤로 도는 길을 걷습니다. 집 · 나무 줄기 · 가로등 · 벤치 · 연석은 부딪히고, 덤불 · 풀은 지나갑니다.</p></div>
+  <h2 style="margin-top:26px">따라가는 3배 화면</h2>
+  <div class="card"><div class="view" style="display:block"><canvas id="blk3" width="960" height="540" aria-label="내 캐릭터를 따라가는 3배 화면" style="width:100%;height:auto"></canvas></div></div>
+  <div class="steps" style="margin-top:18px">
+    <div><b>집</b>지붕 기와는 장마다 한 장씩(줄마다 어긋남 · 아랫단 그늘 · 장마다 색 조금씩) · 비늘판 벽 · 돌 기초 · 창틀 · 십자살 · 창턱 · 두 짝 문(판 · 손잡이) · 디딤돌 · 굴뚝 벽돌 · 처마 판 · 물받이 · 선홈통.</div>
+    <div><b>땅</b>풀밭은 얼룩진 풀색 위에 풀잎 약 1만 장 · 보도블록은 한 장씩 깎은 모서리 · 차도는 바퀴 자국 · 가운데 겹 노란 선 · 끊긴 차선 · 연석 · 디딤돌은 모양이 제각각인 넓적한 돌.</div>
+    <div><b>소품 · 나무</b>가로등(받침 · 고리 · 팔 · 유리 등) · 벤치(주물 다리 · 나무 살) · 덤불(잎 송이) · 큰 나무(캐릭터의 3배) · 가로수(2배). 그림자는 각자 땅에 떨어지는 실제 모양.</div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--panel)"><div class="wrap">
+  <h2>시안 1 — 가로수 한 그루(three.js 프리렌더 · 캐릭터의 3배)</h2>
   <p class="lead">고르신 ② three.js 방식으로, 큰 나무를 캐릭터(56px)의 3배(169px)로 다시 구웠습니다. 같은 3D 모형(넓은잎 가로수 · 느티나무형)을 게임과 같은 각도 · 같은 빛으로 렌더해 1px 도트로 내렸고, 지역 공통 팔레트 · 캐릭터와 같은 짙은 테두리입니다. 옆에 선 사람이 지금 게임 캐릭터입니다.</p>
   <div class="bar"><span>확대</span><div class="seg" id="zoom"><button data-z="1">1배(게임 크기)</button><button data-z="2">2배</button><button data-z="3">3배</button></div></div>
   <div id="hero"></div>
@@ -168,5 +182,73 @@ if (window.THREE && window.MODEL) {
     r.render(sc, cam); requestAnimationFrame(loop);
   })(last);
 } else box.querySelector('#orbitNote').textContent = '3D 보기를 불러오지 못했습니다.';
+}
+
+// ── 348 시안 2 — 한 블록(소품 줄 세우기 · 충돌 · 가림 · 걷기) ──
+{
+  const im = (s) => { const i = new Image(); i.src = s; return i; };
+  const G = im('img/blk_ground.png'), WM = im('img/walk_m.png'), WF = im('img/walk_f.png');
+  const P = [
+    {s: im('img/blk_house.png'), x: 478, y: 400, ax: 142, ay: 223, b: [347, 282, 610, 401]},
+    {s: im('img/blk_tree.png'), x: 200, y: 290, ax: 67, ay: 178, b: [193, 286, 208, 293]},
+    {s: im('img/blk_street.png'), x: 322, y: 112, ax: 43, ay: 111, b: [317, 108, 328, 114]},
+    {s: im('img/blk_lamp.png'), x: 54, y: 108, ax: 8, ay: 94, b: [50, 105, 59, 111]},
+    {s: im('img/blk_lamp.png'), x: 566, y: 108, ax: 8, ay: 94, b: [562, 105, 571, 111]},
+    {s: im('img/blk_bench.png'), x: 162, y: 112, ax: 28, ay: 43, b: [138, 100, 187, 114]},
+    {s: im('img/blk_bush.png'), x: 306, y: 236, ax: 20, ay: 35},
+    {s: im('img/blk_bush.png'), x: 106, y: 300, ax: 20, ay: 35},
+  ];
+  const cv = document.getElementById('blk'), cv3 = document.getElementById('blk3');
+  const W = 640, H = 420, GY = 59, CELL = 64;
+  const ME = {x: 62, y: 300, dir: 0, moving: false, tx: null, ty: null, stuck: 0};
+  const PATHO = [[120, 196], [330, 196], [330, 252], [632, 252], [632, 186], [120, 186]];
+  let pl = 0; for (let i = 0; i < PATHO.length; i++) { const a = PATHO[i], b = PATHO[(i + 1) % PATHO.length]; pl += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+  const other = (t) => {
+    let d = (t * 0.05) % pl;
+    for (let i = 0; i < PATHO.length; i++) {
+      const a = PATHO[i], b = PATHO[(i + 1) % PATHO.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d <= L) { const vx = b[0] - a[0], vy = b[1] - a[1]; return {x: a[0] + vx * d / L, y: a[1] + vy * d / L, dir: ((Math.round(Math.atan2(vx, vy) * 180 / Math.PI / 45) % 8) + 8) % 8, moving: true}; }
+      d -= L;
+    }
+    return {x: PATHO[0][0], y: PATHO[0][1], dir: 0, moving: false};
+  };
+  const blocked = (x, y) => x < 6 || x > 634 || y < 70 || y > 417 || P.some(({b}) => b && x + 5 > b[0] && x - 5 < b[2] && y + 1 > b[1] && y - 3 < b[3]);
+  const KEY = {ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r'};
+  const keys = new Set();
+  cv.addEventListener('keydown', (e) => { const k = KEY[e.key]; if (k) { keys.add(k); ME.tx = null; e.preventDefault(); } });
+  cv.addEventListener('keyup', (e) => { const k = KEY[e.key]; if (k) keys.delete(k); });
+  cv.addEventListener('blur', () => keys.clear());
+  cv.addEventListener('pointerdown', (e) => { cv.focus(); const r = cv.getBoundingClientRect(); ME.tx = (e.clientX - r.left) * W / r.width; ME.ty = (e.clientY - r.top) * H / r.height; ME.stuck = 0; });
+  function step(dt) {
+    let vx = (keys.has('r') ? 1 : 0) - (keys.has('l') ? 1 : 0), vy = (keys.has('d') ? 1 : 0) - (keys.has('u') ? 1 : 0);
+    if (!vx && !vy && ME.tx !== null) { vx = ME.tx - ME.x; vy = ME.ty - ME.y; if (Math.hypot(vx, vy) < 2) { ME.tx = null; vx = vy = 0; } }
+    ME.moving = false; if (!vx && !vy) return;
+    const n = Math.hypot(vx, vy), sp = 70 * dt, mx = vx / n * sp, my = vy / n * sp;
+    ME.dir = ((Math.round(Math.atan2(vx, vy) * 180 / Math.PI / 45) % 8) + 8) % 8;
+    let moved = false;
+    if (mx && !blocked(ME.x + mx, ME.y)) { ME.x += mx; moved = true; }
+    if (my && !blocked(ME.x, ME.y + my)) { ME.y += my; moved = true; }
+    ME.moving = moved; if (!moved && ME.tx !== null && (ME.stuck += dt) > 0.4) ME.tx = null;
+  }
+  const off = document.createElement('canvas'); off.width = W; off.height = H; const g = off.getContext('2d');
+  const shadow = (x, y) => { g.fillStyle = 'rgba(20,40,10,0.28)'; g.beginPath(); g.ellipse(x, y, 9, 3, 0, 0, 6.283); g.fill(); };
+  let last = 0, t0 = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; step(dt);
+    const t = now - t0, f = 1 + Math.floor(t / 115) % 6;
+    g.clearRect(0, 0, W, H); if (G.complete && G.naturalWidth) g.drawImage(G, 0, 0);
+    const people = [{sh: WM, ...ME}, {sh: WF, ...other(t)}];
+    const items = P.map((q) => ({y: q.y, draw: () => { if (q.s.complete && q.s.naturalWidth) g.drawImage(q.s, q.x - q.ax, q.y - q.ay); }}));
+    for (const p of people) items.push({y: p.y, draw: () => { if (!p.sh.complete) return; shadow(p.x + 1, p.y); g.drawImage(p.sh, (p.moving ? f : 0) * CELL, p.dir * CELL, CELL, CELL, Math.round(p.x - 32), Math.round(p.y - GY), CELL, CELL); }});
+    items.sort((a, b) => a.y - b.y).forEach((i) => i.draw());
+    const x = Math.round(ME.x - 32), y = Math.round(ME.y - GY);
+    const hid = P.some((q) => q.y > ME.y && q.s.naturalWidth && x + 44 > q.x - q.ax && x + 20 < q.x - q.ax + q.s.naturalWidth && y + GY > q.y - q.ay && y + 8 < q.y - q.ay + q.s.naturalHeight);
+    if (hid && WM.complete) { g.globalAlpha = 0.42; g.drawImage(WM, (ME.moving ? f : 0) * CELL, ME.dir * CELL, CELL, CELL, x, y, CELL, CELL); g.globalAlpha = 1; }
+    const c = cv.getContext('2d'); c.imageSmoothingEnabled = false; c.drawImage(off, 0, 0);
+    const cx = Math.max(0, Math.min(W - 320, Math.round(ME.x - 160))), cy = Math.max(0, Math.min(H - 180, Math.round(ME.y - 110)));
+    const c3 = cv3.getContext('2d'); c3.imageSmoothingEnabled = false; c3.drawImage(off, cx, cy, 320, 180, 0, 0, 960, 540);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 </script>
