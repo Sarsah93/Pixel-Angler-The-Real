@@ -315,7 +315,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-02 344차 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-03 345차 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -324,7 +324,15 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-02 344차) — 속초 남쪽 넓히기 · 바닷가 지역 16곳 모두 다시 놓기 · main 반영(335 ~ 344) · 129차 배포**
+**최근 변경 (2026-12-03 345차) — 캐릭터 새 그림(점 1px · 3등신 · 관절 자세) · 쌓아 그린 차 · 운항하는 배 · main 반영 · 129차 배포**
+
+- 사용자 「캐릭터도 … 좀 더 정교한 캐릭터 픽셀 … 일러스트(초상화)에 가까운 캐릭터 빌딩」 · 답 = 키 그대로 · 점 1px · 3등신 · 코드로 찍기 · 서기 · 걷기 · 달리기 · 앉기 · 낚시.
+- core `CharacterArt.ts` 다시 씀 — 칸 64 × 배율 1(화면 크기는 329와 같다) · 관절 자세 + 관 · 머리카락 갈래 · 프레임 15 · 시트 키 `v345`.
+- 스프라이트 쌓기(`scenes/field/StackArt.ts`) — 달리는 차(32방향) · 운항하는 배(`field/BoatTraffic.ts`). 필드 힘 모으기 = 젖히기 · 실내 앉기 = 앉은 자세.
+- ⚠ 배율을 받는 화면(캐릭터 만들기 4 · 장비창 3)은 반으로 줄였다 · 쌓은 그림은 돌리지 않고 각도 그림을 바꾼다(원점 = 바닥 가운데).
+- 다음: 346 던지기 연출 · 조작 섞기 · 기다림 창(`.agents/CAST_VIEW_SPEC.md`). 상세: [345차 워크로그](../docs/wiki/03-WORKLOG/2026-12-03-345-character-1px-stacked-cars-boats.md).
+
+**이전 변경 (2026-12-02 344차) — 속초 남쪽 넓히기 · 바닷가 지역 16곳 모두 다시 놓기 · main 반영(335 ~ 344) · 129차 배포**
 
 - 사용자 「1) 남쪽만 먼저 넓혀줘. 2) 작업 다 하고 다른 지역까지 반영해줄 수 있어? … 그 다음 main에 commit & push/ gh-pages 재배포까지.」
 - 속초 구역 = 북서 시가지 + 남쪽(동쪽 동명항 · 아바이마을 · 청호동은 옛 길 — 사용자 결정) · 나머지 15 지역 = 지역 설정 자동
@@ -343,12 +351,6 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 설악금강대교 밑 주차장 · 쉼터 · 포장마차 줄 · 마을 쪽 옆 계단(core `overpassStairAt` — 오름 0.45 · 내림 0.75) · 세이브 세대 3.
 - 검증: 거래 가게 393곳 닿음 · 옆 계단 실키보드 5항목 · 빌드 3/3 · 루트 4/4 · core 802 / 802.
   상세: [343차 워크로그](../docs/wiki/03-WORKLOG/2026-12-02-343-inner-city-roads-shops-market-bridge-branch.md).
-
-**이전 변경 (2026-12-02 342차) — 팝업 창 제목 · 깃발 · 부표 · 파라솔 움직임 · 세이브 세대**
-
-- 팝업 · 일시정지 · 설정 · 메인 메뉴 제목을 HUD와 같은 황동 띠로(`HudPanelStyle.paintTitleMark`) · 깃발 셋 · 뜬 부표 둘 · 파라솔 펄럭임(바람 세기 · 방향).
-- **세이브 세대**(`store/SaveEpoch.ts` `SAVE_EPOCH`) — 사용자 지시 「큰 업데이트마다 옛 세이브는 다 초기화 … 아직 출시 전이니까」(규칙 §4 · 스킬 `save-migration`).
-  상세: [342차 워크로그](../docs/wiki/03-WORKLOG/2026-12-02-342-popup-title-flag-buoy-save-epoch-branch.md).
 
 ---
 

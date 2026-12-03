@@ -3,7 +3,7 @@
  * @description 바닐라 베이스 캐릭터 텍스처 굽기 + 걷기 애니메이션 (138차)
  *
  * 아트 정본은 core `art/CharacterArt.ts`(순수 래스터라이저). 여기서는 **굽기와 재생**만 한다.
- *  - 시트 = 방향 4행 x 프레임 5열(대기 + 걷기 4). 셀 32x32 아트 px를 **정수 x2**로 굽는다.
+ *  - 시트 = 방향 4행 x 프레임 15열(대기 · 걷기 4 · 달리기 4 · 앉기 · 낚시 5 — 345차). 셀 64x64 아트 px를 배율 1로 굽는다.
  *  - 텍스처는 게임 레벨 TextureManager에 등록되므로 씬 재시작에도 살아남는다(50차 전례).
  *  - 키 = `chr_<설정해시>_<배율>`. 장비를 갈아입으면 해시가 바뀌어 **새 시트가 자동으로 구워진다**.
  *
@@ -12,7 +12,7 @@
  */
 import Phaser from 'phaser';
 import {
-  CHAR_CELL, CHAR_DIRS, CHAR_FOOT_Y, CHAR_FRAMES, CHAR_SCALE, charCfgKey, renderCharSheet,
+  CHAR_CELL, CHAR_DIRS, CHAR_FOOT_Y, CHAR_FRAMES, CHAR_RUN_SEQ, CHAR_SCALE, charCfgKey, renderCharSheet,
   renderFacePortrait, PORTRAIT_CELL,
   type CharConfig, type CharDir, type CharFrame,
 } from '@tra/core';
@@ -226,6 +226,9 @@ export class CharacterSprite {
    * `paceMult` = 프레임 속도 배율(144차 — 달리기는 같은 4프레임을 더 빨리 돌린다. 1 = 걷기)
    */
   update(dtMs: number, moving: boolean, paceMult = 1): void {
+    // 345차 — 빠르게 움직이면(달리기 · 1.4배 이상) 달리기 네 프레임
+    const running = moving && paceMult >= 1.4;
+    if (running !== this.running) { this.running = running; if (moving) this.applyFrame(); }
     if (this.walking !== moving) {
       this.walking = moving;
       this.phase = 0;
@@ -244,9 +247,21 @@ export class CharacterSprite {
   }
 
   private walking = false;
+  private running = false;
+  /** 345차 — 멈춰 있을 때 보일 자세(앉기 · 낚시 동작). null = 대기 */
+  private pose: CharFrame | null = null;
+
+  /** 345차 — 자세 고정(앉기 `CHAR_SIT` · 낚시 `CHAR_FISH.*`). 움직이면 걷기가 먼저다. null = 풀기 */
+  setPose(frame: CharFrame | null): void {
+    if (this.pose === frame) return;
+    this.pose = frame;
+    this.applyFrame();
+  }
+
+  get currentPose(): CharFrame | null { return this.pose; }
 
   private applyFrame(): void {
-    const f: CharFrame = this.walking ? WALK_SEQ[this.phase] : 0;
+    const f: CharFrame = this.walking ? (this.running ? CHAR_RUN_SEQ[this.phase % CHAR_RUN_SEQ.length] : WALK_SEQ[this.phase]) : (this.pose ?? 0);
     this.image.setTexture(this.texKey, charFrameName(this.dir, f));
   }
 

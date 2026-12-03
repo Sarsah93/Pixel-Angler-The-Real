@@ -21,7 +21,7 @@
  */
 import Phaser from 'phaser';
 import {
-  CHAR_CELL, CHAR_FOOT_Y,
+  CHAR_CELL, CHAR_FOOT_Y, CHAR_RUN_SEQ,
   CLOTH_COLORS, EYE_COLORS, FACE_SHAPES, HAIR_COLORS, MOUTH_STYLES, PUPIL_SIZES, SKIN_TONES,
   bareOutfit, defaultAppearance, starterOutfit,
   type CharAppearance, type CharConfig, type CharDir, type CharSex,
@@ -42,7 +42,7 @@ const W = 1280, H = 720;
  * 미리보기 배율 — 칸(32) 전체가 무대 홈(높이 336) 안에 들어야 한다(상투는 칸 맨 윗줄까지 쓴다).
  * 329(2)에 키가 28줄이 되면서 10배(칸 320px + 이름 줄)는 홈을 넘는다 → 9배(칸 288px · 키 252px — 몸을 키우기 전 260px과 비슷하다).
  */
-const PREVIEW_SCALE = 9;
+const PREVIEW_SCALE = 4;   // 345 — 셀이 64칸(점 1px)이 되어 9 → 4
 /** 미리보기 발바닥이 닿는 y(바닥 그림자 · 발판 줄) — 이름 줄(y 438)은 그 아래다 */
 const STAGE_FOOT_Y = 420;
 /** 300차 — 얼굴 초상 미리보기: 무대 안쪽 오른쪽 위 · 평소 96px(192 그림의 절반 — 셀 2px이 1px로 딱 떨어진다) · 올리면 192px */
@@ -343,7 +343,8 @@ export class CharacterCreateScene extends Phaser.Scene {
 
   /** 현재 방향·동작에 맞는 프레임 1장 반영 */
   private applyPreviewFrame(): void {
-    const frame = this.previewMotion === 'idle' ? 0 : WALK_SEQ[this.previewPhase];
+    // 345차 — 달리기는 달리기 네 프레임(`CHAR_RUN_SEQ`)
+    const frame = this.previewMotion === 'idle' ? 0 : this.previewMotion === 'run' ? CHAR_RUN_SEQ[this.previewPhase % CHAR_RUN_SEQ.length] : WALK_SEQ[this.previewPhase];
     this.previewImg?.setFrame(charFrameName(this.previewDir, frame));
     this.dirLabel?.setText(DIR_KO[this.previewDir]);
   }

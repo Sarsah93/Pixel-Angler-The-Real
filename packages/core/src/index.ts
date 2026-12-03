@@ -828,6 +828,7 @@ export type {
 } from './art/CharacterArt.js';
 export {
   CHAR_CELL, CHAR_FOOT_Y, CHAR_HEAD_TOP, CHAR_HAND_Y, CHAR_MOUTH_Y, CHAR_SCALE, CHAR_DIRS, CHAR_FRAMES,
+  CHAR_SEAT_Y, CHAR_RUN_SEQ, CHAR_SIT, CHAR_FISH,   // 345차 — 앉기 · 달리기 · 낚시 동작
   SKIN_TONES, HAIR_COLORS, EYE_COLORS, CLOTH_COLORS, HAIR_STYLES, MOUTH_STYLES, FACE_SHAPES, PUPIL_SIZES,
   ramp, defaultAppearance, bareOutfit, starterOutfit,
   renderCharCell, renderCharSheet, charCfgKey, makeCharConfig,

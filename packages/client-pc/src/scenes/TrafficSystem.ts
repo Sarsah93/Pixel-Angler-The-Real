@@ -27,7 +27,8 @@ import Phaser from 'phaser';
 import { Y_SORT } from './field/YSort.js';
 import { mpRng, type RegionRoad, isUndrivableRoadClass } from '@tra/core';
 import { CAR_TOPDOWN_KEYS } from '../data/TilesetManifest.js';
-import { TRAFFIC_LOOKS, vehicleTexture, type CarDir } from './field/VehicleArt.js';
+import { TRAFFIC_LOOKS, vehicleTexture, type CarDir, type CarLook } from './field/VehicleArt.js';
+import { carModel, cachedModel, stackAngleIndex, stackOrigin, stackTexture } from './field/StackArt.js';
 
 /**
  * 주행 차량 배율 (150차) — 원본 22×29px.
@@ -40,6 +41,8 @@ const FACINGS = ['up', 'right', 'down', 'left'] as const;
 const ACCIDENT_HALT_SEC = 20;
 /** 277차 — 다른 도로의 차를 앞에 두고 이만큼(초) 넘게 막히면 사라졌다 다시 나온다(교착 풀기) */
 const CROSS_JAM_SEC = 10;
+/** 345차 — 달리는 차를 쌓아 그린 그림으로(false = 338차 평면 그림) */
+const STACK_CARS = true;
 
 interface Car {
   road: number;
@@ -63,6 +66,8 @@ interface Car {
   /** 338차 — 코드로 찍은 차(큰 지도): 방향 넷 + 돌려 쓰는 그림의 텍스처 키 · 지금 쓰는 키 */
   art?: Record<CarDir | 'rot', string>;
   artNow?: string;
+  /** 345차 — 쌓아 그린 차(스프라이트 쌓기): 모형 id · 모습. 각도 그림은 처음 볼 때 한 장씩 굽는다 */
+  stack?: { id: string; look: CarLook };
 }
 
 export interface TrafficHit {
@@ -85,11 +90,14 @@ export class TrafficSystem {
   /** 시드 난수 (145차) — 주지 않으면 종전대로 `Math.random` */
   private rnd: () => number = Math.random;
 
+  private readonly scene: Phaser.Scene;
+
   constructor(
     scene: Phaser.Scene, roads: RegionRoad[], tr: number, count: number,
     cols: number, rows: number, seed?: number,
   ) {
     if (seed !== undefined) this.rnd = mpRng(seed);
+    this.scene = scene;
     this.roads = roads;
     this.tr = tr;
     // 301차 — 농로(track) · 공사 중(construction)에는 차를 올리지 않는다(core `isUndrivableRoadClass`)
@@ -109,6 +117,21 @@ export class TrafficSystem {
     for (let n = 0; n < count; n++) {
       const pick = this.rnd();   // 그림 고르기 — 난수 한 번(옛 그림 · 코드 그림이 같은 순서를 쓴다)
       // 338차 — 큰 지도(타일 64px)는 코드로 찍은 차를 1배로. 방향 넷은 미리 굽고, 비스듬한 길에서만 돌린다
+      // 345차 — 큰 지도는 쌓아 그린 차(돌아도 빛 · 지붕 · 유리가 제자리). 각도 32장 중 가까운 것
+      if (tr >= 48 && STACK_CARS) {
+        const look = TRAFFIC_LOOKS[Math.floor(pick * TRAFFIC_LOOKS.length) % TRAFFIC_LOOKS.length];
+        const id = `car_${look.kind}_${look.paint.toString(16)}${look.taxi ? 't' : ''}${look.cargo && look.cargo !== 'none' ? `_${look.cargo}` : ''}`;
+        const m = cachedModel(id, () => carModel(look));
+        const key = stackTexture(scene, id, () => carModel(look), 0);
+        if (key) {
+          const [ox, oy] = stackOrigin(m);
+          const sprite = scene.add.image(0, 0, key).setOrigin(ox, oy).setVisible(false);
+          const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, stack: { id, look }, artNow: key };
+          this.respawn(car);
+          this.cars.push(car);
+          continue;
+        }
+      }
       const art = tr >= 48 ? this.bakeArt(scene, pick) : undefined;
       if (art) {
         const sprite = scene.add.image(0, 0, art.up).setOrigin(0.5, 0.5).setVisible(false);
@@ -219,7 +242,13 @@ export class TrafficSystem {
     // 184차 — 고가 위 차량은 상판(30) 위에, 밑을 지나는 차량은 지면 깊이에 그린다
     car.deck = this.elevatedAt?.(x, y) ?? false;
     let rot = Math.atan2(uy, ux) + Math.PI / 2;
-    if (car.art) {
+    if (car.stack) {
+      // 345차 — 쌓아 그린 차는 돌리지 않는다. 가는 쪽 각도의 그림(32장 중 하나)을 고른다
+      const st = car.stack;
+      const key = stackTexture(this.scene, st.id, () => carModel(st.look), stackAngleIndex(rot));
+      if (key && key !== car.artNow) { car.sprite.setTexture(key); car.artNow = key; }
+      rot = 0;
+    } else if (car.art) {
       // 가로 · 세로에 가까운 길(±12도)은 그 방향 그림을 돌리지 않고 쓴다 — 칸이 또렷하고 빛이 늘 왼쪽 위다
       const q = Math.round(rot / (Math.PI / 2));
       const near = Math.abs(rot - q * (Math.PI / 2)) < 0.21;

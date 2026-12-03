@@ -48,7 +48,7 @@ const COL_R_X = CENTER_X + CENTER_W + 10;
 const PANEL_W = COL_R_X + S + PAD_X;                     // 382
 
 /** 장비창 캐릭터 미리보기 배율 — 정수만(셀 32px × 6 = 192px, 몸통 26행 = 156px) */
-const EQUIP_CHAR_SCALE = 6;
+const EQUIP_CHAR_SCALE = 3;   // 345 — 셀이 64칸(점 1px)이 되어 6 → 3
 
 const HEAD_Y = 46;
 const BODY_Y = HEAD_Y + S + 10;                          // 캐릭터/좌우 열 시작

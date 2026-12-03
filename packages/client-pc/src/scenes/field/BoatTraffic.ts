@@ -1,0 +1,190 @@
+/**
+ * @file BoatTraffic.ts
+ * @description 운항하는 배 — 바다 위를 물보라를 끌며 오가는 어선 (345차 · 스프라이트 쌓기 시범)
+ *
+ * 사용자 지시(2026-12-02) — 「정박해있는 배도 있겠지만, 운항 중인 배들도 보여지게 하고 싶어」 ·
+ * 「움직이는 차와 운항하는 배를 먼저 쌓아서 보여줘」(시범 그림 확인 뒤 게임에 넣는다).
+ *
+ * 그림은 `StackArt.boatModel`(복셀 단면 → 32방향 각도 그림 — 처음 그 각도를 볼 때 한 장씩 굽는다).
+ * 물에 잠긴 바닥 두 층은 그리지 않는다(`BOAT_WATERLINE`) — 물 위에 떠 보인다.
+ *
+ * 움직임(배경 연출 — 게임 판정에 쓰지 않는다):
+ *  - 바다 칸 중 물가에서 6칸 넘게 떨어진 칸만 다닌다(`waterDist` — 청크가 구운 「물가까지 거리」).
+ *  - 목적지(가까운 먼바다 칸)를 하나 정해 천천히 돌며 다가가고, 닿으면 다음 목적지를 고른다.
+ *    뱃머리 앞 3칸이 물가에 가까우면 목적지를 바꾸고 더 세게 돈다.
+ *  - 화면에서 멀리(90칸 넘게) 떨어진 배는 화면 밖 먼바다로 옮겨 놓는다 — 플레이어 근처에 늘 몇 척이 오간다.
+ *  - 고물에서 물보라 점을 뿌리고, 점은 시간이 지나며 옆으로 퍼지고 옅어진다(V자 항적).
+ * 난수는 시드를 받는다 — 같은 세션의 두 사람이 같은 배 무리로 시작한다(위치는 프레임 차이로 갈린다 — 차와 같다).
+ */
+
+import Phaser from 'phaser';
+import { mpRng } from '@tra/core';
+import { Y_SORT } from './YSort.js';
+import { BOAT_WATERLINE, boatModel, cachedModel, stackAngleIndex, stackOrigin, stackTexture, type BoatLook } from './StackArt.js';
+
+/** 배 모습 셋 — 푸른 채낚기 배 · 흰 소형 어선 · 붉은 선체 */
+const LOOKS: BoatLook[] = [
+  { len: 78, beam: 24, hull: 0x2f66b0 },
+  { len: 62, beam: 20, hull: 0xe8eef2, keel: 0x2f66b0, house: 0.5 },
+  { len: 70, beam: 22, hull: 0xb5403a, keel: 0x3a3f4a, house: 0.42, lamps: false },
+];
+const OPTS = { zMin: BOAT_WATERLINE };
+
+/** 먼바다로 볼 물가 거리(칸) · 뱃머리 앞을 볼 때 물러설 거리 */
+const OPEN_SEA = 6;
+const AHEAD_MIN = 3;
+/** 화면에서 이만큼(칸) 넘게 멀어지면 옮겨 놓는다 */
+const FAR_TILES = 90;
+
+interface Wake { x: number; y: number; nx: number; ny: number; age: number }
+interface Boat {
+  x: number; y: number;
+  /** 뱃머리 방향(라디안 · 0 = 위 · 시계 방향) */
+  heading: number;
+  speed: number;
+  tx: number; ty: number;
+  sprite: Phaser.GameObjects.Image;
+  id: string;
+  look: BoatLook;
+  artNow: string;
+  wake: Wake[];
+  emit: number;
+  bob: number;
+  fade: number;
+}
+
+export class BoatTraffic {
+  private boats: Boat[] = [];
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly rnd: () => number;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly tr: number,
+    private readonly cols: number,
+    private readonly rows: number,
+    private readonly waterDist: (c: number, r: number) => number,
+    startX: number, startY: number,
+    seed?: number,
+  ) {
+    this.rnd = seed !== undefined ? mpRng(seed ^ 0x5b0a7) : Math.random;
+    this.g = scene.add.graphics().setDepth(19.5);
+    // 배 수 — 시작 자리 둘레의 먼바다 칸 수로 정한다(바다가 없으면 0)
+    let open = 0;
+    for (let i = 0; i < 400; i++) {
+      const c = Math.floor(startX / tr + (this.rnd() - 0.5) * 120), r = Math.floor(startY / tr + (this.rnd() - 0.5) * 120);
+      if (this.waterDist(c, r) >= OPEN_SEA) open++;
+    }
+    const n = open < 12 ? 0 : Math.min(5, 1 + Math.floor(open / 60));
+    for (let i = 0; i < n; i++) {
+      const look = LOOKS[i % LOOKS.length];
+      const id = `boat_${look.len}_${look.hull.toString(16)}`;
+      const m = cachedModel(id, () => boatModel(look));
+      const key = stackTexture(scene, id, () => boatModel(look), 0, OPTS);
+      if (!key) continue;
+      const [ox, oy] = stackOrigin(m, OPTS);
+      const sprite = scene.add.image(0, 0, key).setOrigin(ox, oy);
+      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, bob: this.rnd() * 6, fade: 1 };
+      if (!this.place(b, startX, startY, 8, 60)) { sprite.destroy(); continue; }
+      this.boats.push(b);
+    }
+  }
+
+  get count(): number { return this.boats.length; }
+
+  /** 먼바다 칸 하나를 (cx, cy) 둘레 min ~ max 칸 안에서 고른다 */
+  private pickOpen(cx: number, cy: number, min: number, max: number): [number, number] | null {
+    for (let k = 0; k < 60; k++) {
+      const a = this.rnd() * Math.PI * 2, d = min + this.rnd() * (max - min);
+      const c = Math.floor(cx / this.tr + Math.cos(a) * d), r = Math.floor(cy / this.tr + Math.sin(a) * d);
+      if (c < 2 || r < 2 || c >= this.cols - 2 || r >= this.rows - 2) continue;
+      if (this.waterDist(c, r) >= OPEN_SEA) return [(c + 0.5) * this.tr, (r + 0.5) * this.tr];
+    }
+    return null;
+  }
+
+  private place(b: Boat, cx: number, cy: number, min: number, max: number): boolean {
+    const at = this.pickOpen(cx, cy, min, max);
+    if (!at) return false;
+    [b.x, b.y] = at;
+    b.wake = [];
+    this.retarget(b);
+    return true;
+  }
+
+  private retarget(b: Boat): void {
+    const t = this.pickOpen(b.x, b.y, 10, 30);
+    if (t) { [b.tx, b.ty] = t; }
+    else { b.tx = b.x - Math.sin(b.heading) * this.tr * 10; b.ty = b.y + Math.cos(b.heading) * this.tr * 10; }
+  }
+
+  private distAt(x: number, y: number): number {
+    return this.waterDist(Math.floor(x / this.tr), Math.floor(y / this.tr));
+  }
+
+  update(dtMs: number, camX: number, camY: number): void {
+    const dt = Math.min(0.1, dtMs / 1000);
+    this.g.clear();
+    for (const b of this.boats) {
+      // 너무 멀면 화면 밖 먼바다로 옮긴다(옅게 사라졌다가 나타난다)
+      if (Math.hypot(b.x - camX, b.y - camY) > FAR_TILES * this.tr) { if (!this.place(b, camX, camY, 22, 50)) continue; }
+      // 목적지로 천천히 돈다 · 앞이 물가면 목적지를 바꾸고 더 세게 돈다
+      const want = Math.atan2(b.tx - b.x, -(b.ty - b.y));
+      let diff = ((want - b.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+      const fx = Math.sin(b.heading), fy = -Math.cos(b.heading);
+      const ahead = this.distAt(b.x + fx * this.tr * 3, b.y + fy * this.tr * 3);
+      let turn = 0.32;
+      if (ahead < AHEAD_MIN) { this.retarget(b); turn = 0.9; diff = diff === 0 ? 1 : diff; }
+      b.heading += Phaser.Math.Clamp(diff, -turn * dt, turn * dt);
+      const slow = Math.abs(diff) > 1.2 ? 0.55 : 1;
+      b.x += Math.sin(b.heading) * b.speed * slow * dt;
+      b.y -= Math.cos(b.heading) * b.speed * slow * dt;
+      if (Math.hypot(b.tx - b.x, b.ty - b.y) < this.tr * 2) this.retarget(b);
+      if (this.distAt(b.x, b.y) < 1) { this.place(b, b.x, b.y, 4, 30); continue; }   // 뭍에 닿으면(지도 끝 · 좁은 물) 다른 먼바다로
+      // 물보라 — 고물에서 점을 뿌린다
+      b.emit -= dt;
+      const sternK = b.look.len;   // 칸 하나 = 2px · 길이의 절반이 고물
+      if (b.emit <= 0) {
+        b.emit = 0.07;
+        b.wake.push({ x: b.x - fx * sternK, y: b.y - fy * sternK, nx: -fy, ny: fx, age: 0 });
+        if (b.wake.length > 60) b.wake.shift();
+      }
+      for (const w of b.wake) w.age += dt;
+      while (b.wake.length && b.wake[0].age > 3.2) b.wake.shift();
+      // 그림 — 가는 쪽 각도의 그림(32장 중 하나) · 물결에 한 칸 들썩
+      const idx = stackAngleIndex(b.heading);
+      const key = stackTexture(this.scene, b.id, () => boatModel(b.look), idx, OPTS);
+      if (key && key !== b.artNow) { b.sprite.setTexture(key); b.artNow = key; }
+      b.bob += dt * 1.7;
+      const bobY = Math.round(Math.sin(b.bob)) * 1;
+      b.sprite.setPosition(Math.round(b.x / 2) * 2, Math.round((b.y + bobY) / 2) * 2).setDepth(20 + b.y * Y_SORT.k);
+      const near = Math.abs(b.x - camX) < 1600 && Math.abs(b.y - camY) < 1100;
+      b.sprite.setVisible(near);
+      if (near) this.drawWake(b);
+    }
+  }
+
+  /** V자 항적 — 점은 시간이 지나며 옆으로 퍼지고 옅어진다(2px 입자) */
+  private drawWake(b: Boat): void {
+    for (const w of b.wake) {
+      const s = 1 - w.age / 3.2;
+      if (s <= 0) continue;
+      const spread = 6 + w.age * 18;
+      for (const sg of [-1, 1]) {
+        const x = Math.round((w.x + w.nx * spread * sg) / 2) * 2, y = Math.round((w.y + w.ny * spread * sg) / 2) * 2;
+        this.g.fillStyle(0xe6f4fa, 0.7 * s);
+        this.g.fillRect(x - 2, y - 1, 4, 2);
+      }
+      if (w.age < 1.2) {
+        this.g.fillStyle(0xd8eef6, 0.55 * (1 - w.age / 1.2));
+        this.g.fillRect(Math.round(w.x / 2) * 2 - 4, Math.round(w.y / 2) * 2 - 1, 8, 2);
+      }
+    }
+  }
+
+  destroy(): void {
+    for (const b of this.boats) b.sprite.destroy();
+    this.boats = [];
+    this.g.destroy();
+  }
+}

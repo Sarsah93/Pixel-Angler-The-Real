@@ -23,7 +23,7 @@ import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import type { TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses } from './field/TownDesignData.js';
 import {
-  CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
+  CHAR_CELL, CHAR_FISH, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
   MP_TRADE_RANGE_PX, MP_TRADE_REASON_KO, type MpTradeState, type MpProfile, type MpPeer,
   // 149차 — 구멍치기(테트라포드·사석 틈)
@@ -177,6 +177,7 @@ import { AuctionHousePanel } from '../ui/AuctionHousePanel.js';
 import { tilesetPathOf } from '../data/TilesetManifest.js';
 import { OverpassSystem, clipRoadsUnderOverpasses, trimRoadEndsAtWater } from './field/OverpassSystem.js';
 import { TrafficSystem } from './TrafficSystem.js';
+import { BoatTraffic } from './field/BoatTraffic.js';
 import { TILESET_MANIFEST } from '../data/TilesetManifest.js';
 import {
   openMapEditor, closeMapEditor, isMapEditorOpen, mapEditorState, setMapEditorStatus,
@@ -340,6 +341,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private chunks?: SeamlessChunks;
   /** 주행 차량 (심리스 전용) */
   private traffic?: TrafficSystem;
+  /** 345차 — 운항하는 배(스프라이트 쌓기 · 큰 지도만) */
+  private boats?: BoatTraffic;
   /** 184차 — 고가·대교 상판 (지면 위 두 번째 층) */
   private overpass?: OverpassSystem;
   /** 지면 충돌 — 상판 위에 올라서 있는 동안 끈다 */
@@ -1050,16 +1053,24 @@ export class RegionFieldScene extends Phaser.Scene {
       // 301차 — 차량 수는 간선 길이로(core `vehicleBudget` — 300타일 미만 0 · 150타일당 1대 · 상한 36). 독도(service 34타일)에 36대가 돌던 것을 고쳤다.
       this.traffic = new TrafficSystem(this, fieldRoads, TR, vehicleBudget(fieldRoads), this.cols, this.rows, this.trafficSeed());
       this.wireTrafficLayers();
+      // 345차 — 운항하는 배(먼바다 칸을 물보라를 끌며 오간다 · 큰 지도만)
+      const chunksForBoats = this.chunks;
+      this.boats = TR >= 48 && chunksForBoats
+        ? new BoatTraffic(this, TR, this.cols, this.rows, (c, r) => chunksForBoats.waterDistAt(c, r), this.playerBody.x, this.playerBody.y, this.trafficSeed())
+        : undefined;
       // 중요: `this.chunks`를 캡처하지 않으면 다음 restart의 init/create가 먼저 실행된 경우
       // 이전 세대 shutdown 콜백이 새 속초 청크를 파괴한다. 반드시 생성 세대의 객체만 정리한다.
       const ownedChunks = this.chunks;
       const ownedTraffic = this.traffic;
+      const ownedBoats = this.boats;
       const ownedPoiWalls = this.poiWalls;
       const ownedOverpass = this.overpass;
       this.events.once('shutdown', () => {
         ownedOverpass?.destroy();
         if (this.overpass === ownedOverpass) this.overpass = undefined;
         ownedTraffic?.destroy();
+        ownedBoats?.destroy();
+        if (this.boats === ownedBoats) this.boats = undefined;
         ownedChunks?.destroy();
         ownedPoiWalls?.destroy(true);
         if (this.chunks === ownedChunks) this.chunks = undefined;
@@ -5232,6 +5243,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateStoryProximity(delta);
     this.updateFieldNpcs(delta);
     this.nuisance?.update(delta);
+    if (this.boats) { const cam = this.cameras.main; this.boats.update(delta, cam.midPoint.x, cam.midPoint.y); }
     if (this.traffic) {
       const cam = this.cameras.main;
       const pl = this.playerBody ? { x: this.playerBody.x / TR, y: this.playerBody.y / TR } : null;
@@ -9116,6 +9128,8 @@ export class RegionFieldScene extends Phaser.Scene {
     const mapPace = TR >= 48 ? Math.sqrt(TUNING.vitals.bigMapWalkMult) : 1;
     this.charSprite.update(this.game.loop.delta, moving && !GameState.isMounted,
       (this.running ? TUNING.vitals.runSpeedMult : 1) * mapPace);
+    // 345차 — 낚시 동작: 힘을 모으는 동안 대를 뒤로 젖히고, 채비가 나는 동안 앞으로 뻗은 자세
+    this.charSprite.setPose(this.charging ? CHAR_FISH.windup : this.castProj ? CHAR_FISH.release : null);
     if (moving && GameState.isMounted) GameState.noteRiding(this.game.loop.delta);   // 140차 — 자전거 숙련
   }
 

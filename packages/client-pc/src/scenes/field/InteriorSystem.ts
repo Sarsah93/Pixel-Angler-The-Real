@@ -18,7 +18,7 @@
 
 import Phaser from 'phaser';
 import {
-  CHAR_CELL, CHAR_FOOT_Y, CHAR_HAND_Y, CHAR_SCALE, TUNING, characterOf, type CharDir,
+  CHAR_CELL, CHAR_FOOT_Y, CHAR_HAND_Y, CHAR_SCALE, CHAR_SIT, TUNING, characterOf, type CharDir,
 } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../PhaserConfig.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
@@ -43,6 +43,7 @@ const FONT = '"Noto Sans KR", sans-serif';
 /** [F]가 닿는 거리 — 발밑에서 집기 footprint 가장자리까지(px) */
 const REACH_PX = 26;
 /** 앉은 자세 — 머리끝부터 엉덩이까지만 보인다 */
+/** 앉은 그림을 손 행까지 담아 자른다 — 345차부터 앉은 자세 그림(`CHAR_SIT`)을 쓴다(팔이 무릎 위) */
 const SEAT_ROWS = (CHAR_HAND_Y + 1) * CHAR_SCALE;
 /** 216차 — 사람에게 말이 닿는 거리(발 ↔ 발, px) */
 const TALK_PX = 46;
@@ -427,6 +428,7 @@ export class InteriorSystem {
   private applySeatPose(): void {
     const s = this.seat;
     if (!s) return;
+    this.char.setPose(CHAR_SIT);
     const img = this.char.image;
     const fh = img.frame.height;
     img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
@@ -440,6 +442,7 @@ export class InteriorSystem {
     this.seat = null;
     this.closeMenu();
     this.px = s.standX; this.py = s.standY;
+    this.char.setPose(null);
     this.char.image.setCrop();
     this.shadow.setVisible(true);
     this.placeSelf();
