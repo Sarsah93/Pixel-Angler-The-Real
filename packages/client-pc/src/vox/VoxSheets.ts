@@ -10,7 +10,7 @@ import type { CharConfig } from '@tra/core';
 import { voxShapeKey } from './VoxChar.js';
 
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
-export const VOX_VER = 'vx351c';   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
+export const VOX_VER = 'vx351d';   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
 
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray }
 

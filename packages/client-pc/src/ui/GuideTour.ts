@@ -418,11 +418,13 @@ export class GuideTour {
     this.typed = 0;
     this.typeAcc = 0;
     // 351 R15 — 가리킴 모드(짧은 말 + 대상)
-    this.compact = !!st.target && !st.picture && this.fullText.length <= 20 && !this.fullText.includes('\n');
+    //   353 — 두 줄까지(이름 + 짧은 설명 한 줄 · 줄마다 22자 이하). 누르는 단계는 「누르기」 한마디, 설명 단계는 두 줄(사용자 지시)
+    const lines = this.fullText.split('\n');
+    this.compact = !!st.target && !st.picture && lines.length <= 2 && lines.every((l) => l.length <= 22);
     if (this.compact) {
-      this.bodyText.setStyle({ fontSize: '16px', fontStyle: 'bold' }).setWordWrapWidth(null);
+      this.bodyText.setStyle({ fontSize: lines.length > 1 ? '15px' : '16px', fontStyle: lines.length > 1 ? 'normal' : 'bold' }).setLineSpacing(2).setWordWrapWidth(null);
     } else {
-      this.bodyText.setStyle({ fontSize: '15px', fontStyle: 'normal' }).setWordWrapWidth(BUBBLE_W - PAD * 2, true);
+      this.bodyText.setStyle({ fontSize: '15px', fontStyle: 'normal' }).setLineSpacing(6).setWordWrapWidth(BUBBLE_W - PAD * 2, true);
     }
     // 274차 — 다 찍었을 때의 높이를 먼저 잰다(같은 Text · 같은 줄바꿈 폭). 화면에는 그리지 않은 채 바로 비운다
     this.bodyText.setText(this.fullText);

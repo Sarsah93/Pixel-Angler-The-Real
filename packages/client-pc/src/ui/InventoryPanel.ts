@@ -1264,22 +1264,22 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '가방',
+          text: '가방\n가진 물건이 모두 담긴다',
           target: () => this.localRect(14, 4, 120, 26),   // 351 R15 — 창 제목을 가리킨다(창 전체를 짚으면 화살표가 설 자리가 없다)
           onEnter: () => { const it = this.tourItem(); tourId = it?.id; },
         },
         {
-          text: '낚시용품 누르기',
+          text: '누르기',
           target: () => this.tabRect('tackle'),
           wait: () => this.currentTab === 'tackle',
         },
         {
-          text: '장비로 돌아가기',
+          text: '누르기',
           target: () => this.tabRect('gear'),
           wait: () => this.currentTab === 'gear',
         },
         {
-          text: '옆 칸으로 끌어 옮기기',
+          text: '끌어 옮기기',
           target: itemRect,
           allow: () => [this.gridRect()],
           skipIf: noItem,
@@ -1293,7 +1293,7 @@ export class InventoryPanel extends DraggablePanel {
           wait: () => !!this.contextMenu || !!item()?.equipped,
         },
         {
-          text: '착용하기',
+          text: '누르기',
           target: () => (this.contextMenu ? this.contextMenuRect() : itemRect()),
           // 191차 — 말풍선은 아이템 높이에 (우클릭 메뉴는 아래로 펼쳐져 말풍선이 내려가 보였다)
           alignTo: itemRect,
@@ -1302,7 +1302,7 @@ export class InventoryPanel extends DraggablePanel {
           wait: () => !!item()?.equipped,
         },
         {
-          text: '가진 돈',
+          text: '가진 돈\n사고팔 때마다 늘고 준다',
           target: () => this.localRect(14, PANEL_H - 44, PANEL_W - 28, 32),
         },
       ],
@@ -1319,7 +1319,7 @@ export class InventoryPanel extends DraggablePanel {
       steps: [
         {
           // 326차 — 누르면 순서를 고른다(종류 · 이름순 / 무거운 것부터)
-          text: '정리 순서 고르기',
+          text: '누르기',
           target: () => contextMenuRectOf(this.sortMenu) ?? btn(),
           allow: () => { const m = contextMenuRectOf(this.sortMenu); return m ? [btn(), m] : [btn()]; },
           onEnter: () => { this.sortedOnce = false; },
@@ -1337,7 +1337,7 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '고르고 Delete로 버리기',
+          text: '고른 뒤 Delete\n버릴지 한 번 묻는다',
           target: () => this.gridRect(),
         },
       ],
@@ -1655,7 +1655,7 @@ export class InventoryPanel extends DraggablePanel {
       alive: () => this.active,
       steps: [
         {
-          text: '짐 무게',
+          text: '짐 무게\n무거우면 걸음이 느려진다',
           target: rect,
         },
       ],
