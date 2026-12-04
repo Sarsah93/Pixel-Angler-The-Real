@@ -1882,6 +1882,7 @@ export class HomeInteriorScene extends Phaser.Scene {
         for (const sp of sps) {
           const tpl = InventoryStore.seedTemplate(`pressed_${sp}`);
           if (!tpl || !InventoryStore.addItem(tpl, 1)) back.push(sp);
+          else FloraStore.markPressed(sp);   // 도감 「들풀」 칸이 압화 그림으로
         }
         if (back.length) FloraStore.unTake(back, now);
         GameState.markDirty();

@@ -945,6 +945,7 @@ export const EN_RULES: Rule[] = [
   [/^\[들꽃\] (.+) 군락을 찾았다$/, (m, tr) => `[Flowers] Found a patch of ${tr(m[1])}`],
   [/^(.+) 군락$/, (m, tr) => `${tr(m[1])} patch`],
   [/^(\d+)월에 핀다$/, (m) => `Blooms in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[1]) - 1]}`],   // 288차 — 캐릭터 만들기 머리줄 「한여름 · 남성 · 22세」의 나이 칸(구분자 분해 뒤)
+  [/^(\d+)월 ~ (\d+)월$/, (m) => `${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[1]) - 1]} – ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1]}`],   // 356 C — 들꽃 도감 피는 달
   // ── 254차 이어지는 대화 · 결말 · 인물 가게 ──
   [/^나 — ([\s\S]+)$/, (m, tr) => `Me — ${tr(m[1])}`],
   [/^받은 것 — ([\s\S]+)$/, (m, tr) => `Received — ${tr(m[1])}`],

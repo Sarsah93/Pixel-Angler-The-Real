@@ -6,7 +6,9 @@
 export const EN_FORAGE: Record<string, string> = {
   // ── 356차 들꽃 ──
   '해당화': 'Beach rose', '갯메꽃': 'Beach morning glory', '원추리': 'Daylily', '수국': 'Hydrangea', '해국': 'Seashore aster',
-  '구절초': 'Korean chrysanthemum', '유채꽃': 'Canola flower', '동백꽃': 'Camellia', '들꽃': 'Wildflowers',
+  '구절초': 'Korean chrysanthemum', '유채꽃': 'Canola flower', '동백꽃': 'Camellia', '들꽃': 'Wildflowers', '들풀': 'Wild Plants',
+  '모래언덕': 'Sand dunes', '갯바위 위': 'Atop the rocks', '길가 풀밭': 'Roadside grass', '들판': 'Open fields',
+  '떨어진 꽃을 줍는다': 'Gather fallen blooms', '한 송이씩 꺾는다': 'Pick one stem at a time', '압화로 남겼다': 'Kept as a pressed flower',
   '줍기': 'Pick up', '싱싱함': 'Fresh', '조금 시듦': 'Wilting', '시듦': 'Wilted', '말라 버림': 'Dried up',
   '갓 꺾은 꽃. 꽃잎이 팽팽하다.': 'Freshly picked. The petals are firm.',
   '꽃잎 끝이 조금 처졌다. 아직 건넬 만하다.': 'The petal tips droop a little. Still fine to give.',

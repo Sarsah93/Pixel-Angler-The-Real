@@ -20,6 +20,8 @@ export interface FloraSaveState {
   seen?: string[];
   /** 356 C — 책 사이에 끼운 꽃(다 마르는 때 ms) */
   pressing?: { sp: string; readyAt: number }[];
+  /** 356 C — 압화를 만들어 본 꽃 종(도감 「들풀」 칸 그림이 압화로) */
+  pressed?: string[];
 }
 
 /** 책 사이에 한 번에 끼울 수 있는 꽃 수 · 다 마르는 데 걸리는 시간(실제 하루 — 사용자 결정) */
@@ -36,6 +38,11 @@ class FloraStoreImpl {
   private found = new Map<string, Set<number>>();
   private seen = new Set<string>();
   private pressing: { sp: string; readyAt: number }[] = [];
+  private pressed = new Set<string>();
+
+  /** 356 C — 압화를 꺼낸 꽃 종(도감 칸이 압화 그림으로 채워진다) */
+  markPressed(sp: string): void { this.pressed.add(sp); }
+  hasPressed(sp: string): boolean { return this.pressed.has(sp); }
 
   /** 356 C — 꺾은 꽃 종을 적는다 — 처음이면 true(칭호 · 도감) */
   markSeen(sp: string): boolean { if (this.seen.has(sp)) return false; this.seen.add(sp); return true; }
@@ -115,7 +122,7 @@ class FloraStoreImpl {
     for (const [k, t] of this.storm) if (t > now) storm[k] = t;
     const found: Record<string, number[]> = {};
     for (const [k, s] of this.found) if (s.size) found[k] = [...s];
-    return { picked, anomaly: Object.fromEntries(this.anomaly), sampled: Object.fromEntries(this.sampled), storm, found, seen: [...this.seen], pressing: this.pressing.slice() };
+    return { picked, anomaly: Object.fromEntries(this.anomaly), sampled: Object.fromEntries(this.sampled), storm, found, seen: [...this.seen], pressing: this.pressing.slice(), pressed: [...this.pressed] };
   }
 
   deserialize(st: FloraSaveState | undefined): void {
@@ -127,12 +134,18 @@ class FloraStoreImpl {
     for (const [k, t] of Object.entries(st.storm ?? {})) if (typeof t === 'number') this.storm.set(k, t);
     for (const [k, a] of Object.entries(st.found ?? {})) if (Array.isArray(a)) this.found.set(k, new Set(a.filter((n) => typeof n === 'number')));
     for (const sp of st.seen ?? []) if (typeof sp === 'string') this.seen.add(sp);
+    for (const sp of st.pressed ?? []) if (typeof sp === 'string') this.pressed.add(sp);
     for (const p of st.pressing ?? []) if (p && typeof p.sp === 'string' && typeof p.readyAt === 'number') this.pressing.push({ sp: p.sp, readyAt: p.readyAt });
   }
 
   reset(): void {
-    this.picked.clear(); this.anomaly.clear(); this.sampled.clear(); this.storm.clear(); this.found.clear(); this.seen.clear(); this.pressing = [];
+    this.picked.clear(); this.anomaly.clear(); this.sampled.clear(); this.storm.clear(); this.found.clear(); this.seen.clear(); this.pressing = []; this.pressed.clear();
   }
 }
 
 export const FloraStore = new FloraStoreImpl();
+
+// dev 하네스용 (verify-render 스킬 — 하네스의 import는 게임과 다른 모듈 인스턴스를 잡을 수 있다)
+if (import.meta.env?.DEV) {
+  (globalThis as unknown as { __FLORA?: unknown }).__FLORA = FloraStore;
+}

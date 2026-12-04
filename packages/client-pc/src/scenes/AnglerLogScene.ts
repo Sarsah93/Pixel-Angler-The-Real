@@ -21,7 +21,7 @@ import {
 import { recipeKnown } from '../data/RecipeUnlock.js';   // 295차
 import { isAllRegionsOpen } from '../dev/DevMode.js';   // 295차 — 특산 탭도 dev 모든 지역 열기
 import type { ShoreCreatureCategory, DiscoveryKind, ShoreCreature, DishVariantKind, RegionalSpecialtyDef as SpecialtyDefT } from '@tra/core';
-import { isWildGreen, getCreatureById, forageBehaviorOf, monthRangeKo } from '@tra/core';   // 300차 — 실루엣 그림 고르기 · 314차 산나물 탭
+import { isWildGreen, getCreatureById, forageBehaviorOf, monthRangeKo, WILD_FLOWER_DATABASE, type WildFlowerSpecies, type FlowerSpotKind } from '@tra/core';   // 300차 — 실루엣 그림 고르기 · 314차 산나물 탭
 import { TideLoreStore } from '../store/TideLoreStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { GuideTour, maybeStartTour, type TourOptions } from '../ui/GuideTour.js';
@@ -31,7 +31,8 @@ import { itemWikiByCategory, type WikiItemEntry } from '../data/WikiCatalog.js';
 import { ItemDetailPanel } from '../ui/ItemDetailPanel.js';
 import { restoreHandCursor } from '../ui/DraggablePanel.js';
 import type { InvItem } from '../store/InventoryStore.js';
-import { createItemIcon, itemArtKeyOf, itemImageKeyOf } from '../ui/ItemIcon.js';
+import { createItemIcon, itemArtKeyOf, itemImageKeyOf, ensurePressedTexture } from '../ui/ItemIcon.js';
+import { FloraStore } from '../store/FloraStore.js';   // 356 C — 들꽃 칸(꺾어 본 종 · 압화)
 import { CATEGORY_LABEL } from '../store/InventoryStore.js';
 import type { InvCategory } from '../store/InventoryStore.js';
 import { clampTextWidth } from '../ui/TextFit.js';
@@ -47,7 +48,7 @@ type LogTab = 'encyclopedia' | 'creatures' | 'wildgreens' | 'items' | 'dishes' |
 const LOG_TABS: { key: LogTab; label: string; w: number }[] = [
   { key: 'encyclopedia', label: '어종 도감',     w: 140 },
   { key: 'creatures',    label: '해양생물',      w: 130 },
-  { key: 'wildgreens',   label: '산나물',        w: 100 },   // 314차 — 산자락에서 뜯고 캐고 꺾는 것
+  { key: 'wildgreens',   label: '들풀',          w: 100 },   // 314차 산나물 → 356 C 「들풀」(산나물 · 들꽃 갈래 칩)
   { key: 'items',        label: '아이템',        w: 120 },   // 300차 — 「아이템 위키」 → 「아이템」(사용자 지시)
   { key: 'dishes',       label: '요리',          w: 100 },
   { key: 'specialty',    label: '특산',          w: 90 },   // 295차 — 지역 특산(얻어 본 것)
@@ -58,6 +59,17 @@ const LOG_TAB_GAP = 10;
 
 /** 314차 — 산나물 거두는 손놀림(도감 카드 한 줄) */
 const WILD_GREEN_HOW_KO: Record<string, string> = { leaf: '잎을 뜯는다', root: '뿌리를 캔다', shoot: '새순을 꺾는다' };
+
+/** 356 C — 「들풀」 탭 갈래 */
+type WildSub = 'greens' | 'flowers';
+const WILD_SUBS: { key: WildSub; label: string }[] = [
+  { key: 'greens', label: '산나물' },
+  { key: 'flowers', label: '들꽃' },
+];
+/** 356 C — 들꽃 군락 자리(도감 한 줄 · 미발견 힌트) */
+const FLOWER_SPOT_KO: Record<FlowerSpotKind, string> = {
+  dune: '모래언덕', rock: '갯바위 위', roadside: '길가 풀밭', meadow: '들판', hill: '산자락',
+};
 
 /** 255차 — 요리 도감: 변형 레시피의 주재료 갈래별 목록 부제 · 미발견 힌트 (조개탕에 「다른 어종을」은 틀린 말이다) */
 const DISH_KIND_SUB: Record<DishVariantKind, string> = {
@@ -100,6 +112,8 @@ export class AnglerLogScene extends Phaser.Scene {
   private readonly ITEMS_PER_PAGE = 7;
   /** 아이템 위키 카테고리 필터 */
   private itemCatFilter: InvCategory = 'gear';
+  /** 356 C — 「들풀」 탭 갈래(산나물 · 들꽃) */
+  private wildSub: WildSub = 'greens';
   /** 요리 도감 — 선택한 레시피 (156차) */
   private dishRecipeSel: string = 'stew_red';
   /** 요리 도감 — 변형 목록 쪽 (255차 — 레시피 여덟이 각각 수십 종으로 갈라져 한 판에 다 못 담는다). 레시피를 바꾸면 0 */
@@ -595,8 +609,28 @@ export class AnglerLogScene extends Phaser.Scene {
     });
   }
 
-  /** 314차 — 산나물 탭: 산자락에서 뜯고 캐고 꺾는 아홉(곰취 · 산마늘 · … · 쑥) — 손놀림 · 값 · 나는 달 */
+  /**
+   * 356 C — 「들풀」 탭: 갈래 칩(산나물 · 들꽃) 아래 카드 격자. 잡초(357)가 생기면 칩이 하나 는다.
+   * 산나물 = 314차 그대로(손놀림 · 값 · 나는 달) · 들꽃 = `renderFlowers`.
+   */
   private renderWildGreens(): void {
+    const filterY = 160;
+    let fx = 40;
+    for (const sub of WILD_SUBS) {
+      const selected = this.wildSub === sub.key;
+      const bw = 86;
+      const btn = this.add.container(fx + bw / 2, filterY + 10).setInteractive(
+        new Phaser.Geom.Rectangle(-bw / 2, -12, bw, 24), Phaser.Geom.Rectangle.Contains);
+      const bg = this.add.rectangle(0, 0, bw, 24, selected ? 0x4d5667 : 0x191c22).setStrokeStyle(1, 0x343a45);
+      const t = this.add.text(0, 0, sub.label, {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: selected ? '#E5A93B' : '#ABB1BD',
+      }).setOrigin(0.5);
+      btn.add([bg, t]);
+      btn.on('pointerdown', () => { this.wildSub = sub.key; this.currentPage = 0; this.renderCurrentTab(); });
+      this.tabContainer?.add(btn);
+      fx += bw + 8;
+    }
+    if (this.wildSub === 'flowers') { this.renderFlowers(196); return; }
     this.renderShoreCards(SHORE_CREATURE_DATABASE.filter((c) => isWildGreen(c)), (cr) => {
       const absent = new Set(cr.absentMonths ?? []);
       const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].filter((m) => !absent.has(m));
@@ -605,14 +639,103 @@ export class AnglerLogScene extends Phaser.Scene {
         [`kg당 ${cr.marketValuePerKg.toLocaleString()}원`, '#c8a060'],
         [`나는 달 ${monthRangeKo(months)}`, '#7fae7a'],
       ];
+    }, 196);
+  }
+
+  /** 356 C — 피는 때(평년 달) 한 줄 */
+  private static bloomMonthsKo(f: WildFlowerSpecies): string {
+    const a = Math.floor(f.bloomFrom / 100), b = Math.floor(f.bloomTo / 100);
+    return a === b ? `${a}월` : `${a}월 ~ ${b}월`;
+  }
+
+  /**
+   * 356 C — 들꽃 카드: 꺾어 본 종만 열린다(`FloraStore.hasSeen`). 그림 = 구운 꽃핀 포기 → 압화를 꺼내 본 종은 압화 그림
+   * (사용자 결정 「도감 「들풀」 칸 채우기」) — 그때 필드 모습(꽃핀 포기)은 칸 오른쪽 아래 작은 판.
+   * 미발견 = 실루엣 + 피는 달 + 자리(R2 — 이름은 숨긴다).
+   */
+  private renderFlowers(startY: number): void {
+    const { width, height } = this.scale;
+    const startX = 40, itemW = 220, itemH = 150, colCount = 4, GAP = 20;
+    const all = WILD_FLOWER_DATABASE;
+    const rowsPerPage = Math.max(1, Math.floor((height - 45 - 24 - startY + GAP) / (itemH + GAP)));
+    const perPage = rowsPerPage * colCount;
+    const maxPage = Math.max(0, Math.ceil(all.length / perPage) - 1);
+    this.currentPage = Math.min(this.currentPage, maxPage);
+    const found = all.filter((f) => FloraStore.hasSeen(f.id)).length;
+    this.tabContainer?.add(this.add.text(width - 40, startY - 26, `${found} / ${all.length}`, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#9CA3B2',
+    }).setOrigin(1, 0));
+
+    all.slice(this.currentPage * perPage, (this.currentPage + 1) * perPage).forEach((f, idx) => {
+      const x = startX + (idx % colCount) * (itemW + GAP);
+      const y = startY + Math.floor(idx / colCount) * (itemH + GAP);
+      const card = this.add.graphics();
+      card.fillStyle(0x191c22); card.fillRect(x, y, itemW, itemH);
+      card.lineStyle(1.5, 0x4d5667, 0.8); card.strokeRect(x, y, itemW, itemH);
+      this.tabContainer?.add(card);
+      const bloomKey = `flora_${f.id}_bloom`;
+      const spotWord = FLOWER_SPOT_KO[f.spots[0] ?? 'meadow'];
+      if (!FloraStore.hasSeen(f.id)) {
+        const sil = this.addSilhouette(bloomKey, x + itemW / 2, y + 50, 120, 60);
+        if (sil) this.tabContainer?.add(sil);
+        this.tabContainer?.add(this.add.text(x + itemW / 2, y + 96, '???', {
+          fontFamily: '"Press Start 2P", monospace', fontSize: '14px', color: '#4F5665',
+        }).setOrigin(0.5));
+        this.tabContainer?.add(clampTextWidth(this.add.text(x + itemW / 2, y + 118, AnglerLogScene.bloomMonthsKo(f), {
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
+        }).setOrigin(0.5), itemW - 24));
+        this.tabContainer?.add(clampTextWidth(this.add.text(x + itemW / 2, y + 133, spotWord, {
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
+        }).setOrigin(0.5), itemW - 24));
+        return;
+      }
+      this.tabContainer?.add(clampTextWidth(this.add.text(x + 15, y + 12, f.nameKo, {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#F0A0C0', fontStyle: 'bold',
+      }), itemW - 27));
+      this.tabContainer?.add(clampTextWidth(this.add.text(x + 15, y + 32, f.scientific, {
+        fontFamily: 'monospace', fontSize: '9px', color: '#747E91', fontStyle: 'italic',
+      }), itemW - 27));
+      const pressed = FloraStore.hasPressed(f.id);
+      const mainKey = pressed ? (ensurePressedTexture(this, `pressedimg_${f.id}`) ?? bloomKey) : bloomKey;
+      if (this.textures.exists(mainKey)) {
+        const img = this.add.image(x + 46, y + 92, mainKey).setOrigin(0.5);
+        img.setScale(Math.max(1, Math.floor(Math.min(84 / img.width, 100 / img.height))));   // 도트는 정수 배율(§8) — 46 · 48px 판 = ×2
+        this.tabContainer?.add(img);
+      }
+      let badge: { left: number; top: number } | null = null;
+      if (pressed && mainKey !== bloomKey && this.textures.exists(bloomKey)) {
+        // 압화가 큰 그림이면 필드에서 보이는 모습(꽃핀 포기)은 오른쪽 아래 작은 판(315차 산나물과 같은 자리)
+        const S = 30, bx = x + itemW - 6 - S, by = y + itemH - 6 - S;
+        const g = this.add.graphics();
+        g.fillStyle(0x24301f, 0.95); g.fillRect(bx, by, S, S);
+        g.lineStyle(1, 0x5a7a48, 0.9); g.strokeRect(bx, by, S, S);
+        const im = this.add.image(bx + S / 2, by + S / 2, bloomKey).setOrigin(0.5);
+        im.setScale((S - 4) / Math.max(im.width, im.height));
+        this.tabContainer?.add([g, im]);
+        badge = { left: bx, top: by };
+      }
+      const SX = x + 92, SW = itemW - 92 - 12;
+      const rows: [string, string][] = [
+        [spotWord, '#9CA3B2'],
+        [AnglerLogScene.bloomMonthsKo(f), '#7fae7a'],
+        [f.pickMode === 'fallen' ? '떨어진 꽃을 줍는다' : '한 송이씩 꺾는다', '#c8a060'],
+      ];
+      if (pressed) rows.push(['압화로 남겼다', '#E5A93B']);
+      rows.forEach(([label, color], i) => {
+        const ty = y + 54 + i * 19;
+        const w = badge && ty + 16 > badge.top ? Math.min(SW, badge.left - 6 - SX) : SW;
+        this.tabContainer?.add(clampTextWidth(this.add.text(SX, ty, label, {
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color,
+        }), w));
+      });
     });
+    this.renderPageNav(maxPage, width, height);
   }
 
   /** 해양생물 · 산나물 카드 격자(발견 = 이름 · 학명 · 그림 · 줄들 + 발견 줄 / 미발견 = 실루엣 · 때 · 자리) */
-  private renderShoreCards(all: readonly ShoreCreature[], rowsOf: (cr: ShoreCreature) => [string, string][]): void {
+  private renderShoreCards(all: readonly ShoreCreature[], rowsOf: (cr: ShoreCreature) => [string, string][], startY = 160): void {
     const { width, height } = this.scale;
     const startX = 40;
-    const startY = 160;
     const itemW = 220;
     const itemH = 150;
     const colCount = 4;

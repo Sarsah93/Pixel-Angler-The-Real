@@ -140,7 +140,7 @@ function flowerIconFallback(scene: Phaser.Scene, key: string | undefined): strin
  * 356 C — 압화 그림(`pressedimg_<종>`): 크림색 종이 위에 납작하게 눌린 꽃(구운 꽃핀 포기의 빛깔을 바래게) — 처음 그릴 때 굽는다.
  * 카드 그림(Gemini)이 생기면 그 키가 먼저 실려 이 굽기는 건너뛴다.
  */
-function ensurePressedTexture(scene: Phaser.Scene, key: string): string | undefined {
+export function ensurePressedTexture(scene: Phaser.Scene, key: string): string | undefined {
   if (scene.textures.exists(key)) return key;
   const src = `flora_${key.slice('pressedimg_'.length)}_bloom`;
   if (!scene.textures.exists(src)) return undefined;
