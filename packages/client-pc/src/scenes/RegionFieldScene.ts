@@ -165,6 +165,8 @@ import { MailboxPanel } from '../ui/MailboxPanel.js';   // 296차
 import { buildItemWikiCatalog } from '../data/WikiCatalog.js';
 import { playCollapse, type CollapseKind } from '../ui/CollapseOverlay.js';
 import { rollTetrapodSlip, isTetrapodWet } from '@tra/core';   // PIXEL_GRID 5 — 테트라포드 틈
+import { WaveField, TIDE_FLOW_PROFILE } from '@tra/core';   // MOTION_FX 1단계 — 퍼져 나가는 파도 띠
+import { WaveFx } from './field/WaveFx.js';
 import { TUNING, shallowWaterDepthM, getTrapById, MP_CHAT_MAX_LEN, looseOfPack, type RegionFishFarms } from '@tra/core';
 import { hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
 import {
@@ -709,6 +711,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.occludersByChunk = new Map();
     this.splashLive = 0; this.splashAcc = 0; this.splashAt = 0;
     this.winHourAt = 0;   // PIXEL_GRID 6(3) — 씬을 다시 열면 시간이 0부터라 창 불 갱신 시각도 비운다
+    this.waves.clear(); this.waveEnvAt = 0; this.waveStepAt = 0; this.waveFx = undefined;   // MOTION_FX — 씬마다 새 물
     this.faded = new Set();
     this.fadedTrees = new Set();
     // 234차 — 장소 도착은 「들어선 순간」만 본다. 새 게임 · 다른 슬롯 · 지역 이동 때 비운다(구 `firedPlaces`는 세션 내내 남았다)
@@ -1067,6 +1070,17 @@ export class RegionFieldScene extends Phaser.Scene {
       this.boats = TR >= 48 && chunksForBoats
         ? new BoatTraffic(this, TR, this.cols, this.rows, (c, r) => chunksForBoats.waterDistAt(c, r), this.playerBody.x, this.playerBody.y, this.trafficSeed())
         : undefined;
+      // MOTION_FX 1단계 — 배 항적 고리 · 그 자리 파도 높이를 배 · 떠 있는 소품이 같이 쓴다
+      if (chunksForBoats) {
+        const waves = this.waves;
+        this.waveFx = new WaveFx(this, (x, y) => this.terrainAt(Math.floor(x / TR), Math.floor(y / TR)) === 'water');
+        chunksForBoats.waveAt = (x, y) => waves.sample(x, y).h;
+        if (this.boats) {
+          this.boats.onRing = (x, y, large, heading) => { waves.emit(large ? 'boat_large' : 'boat_small', x, y, 1, heading); };
+          this.boats.waveAt = (x, y) => waves.sample(x, y).wake;
+        }
+      }
+      const ownedWaveFx = this.waveFx;
       // 중요: `this.chunks`를 캡처하지 않으면 다음 restart의 init/create가 먼저 실행된 경우
       // 이전 세대 shutdown 콜백이 새 속초 청크를 파괴한다. 반드시 생성 세대의 객체만 정리한다.
       const ownedChunks = this.chunks;
@@ -1078,6 +1092,8 @@ export class RegionFieldScene extends Phaser.Scene {
         ownedOverpass?.destroy();
         if (this.overpass === ownedOverpass) this.overpass = undefined;
         ownedTraffic?.destroy();
+        ownedWaveFx?.destroy();
+        if (this.waveFx === ownedWaveFx) this.waveFx = undefined;
         ownedBoats?.destroy();
         if (this.boats === ownedBoats) this.boats = undefined;
         ownedChunks?.destroy();
@@ -4629,6 +4645,7 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
 
+    this.waves.emit('cast', proj.x, proj.y);   // MOTION_FX — 착수 고리(어선 물결보다 훨씬 작다)
     const ripple = this.add.circle(proj.x, proj.y, 3, 0x000000, 0).setStrokeStyle(2, 0xdff0ff, 0.9).setDepth(21);
     this.tweens.add({ targets: ripple, scale: 4, alpha: 0, duration: 700, onComplete: () => ripple.destroy() });
 
@@ -6925,6 +6942,7 @@ export class RegionFieldScene extends Phaser.Scene {
       };
     }
     this.chunks.updatePropAnims(time, this.animWind.ms, this.animWind.deg, this.cameras.main.worldView);
+    this.stepWaves(time);
     this.stepSplashes(Math.min(100, time - this.splashAt)); this.splashAt = time;
     // PIXEL_GRID 6(3) — 밤 창 불: 분이 바뀔 때마다 시각을 알려 준다(켜진 창이 한 창씩 바뀐다)
     if (time >= this.winHourAt) {
@@ -6933,6 +6951,38 @@ export class RegionFieldScene extends Phaser.Scene {
       this.chunks.setWindowHour(Math.round(h * 60) / 60);
     }
   }
+  /** MOTION_FX 1단계 — 물 위 파도 띠(배 항적 · 떨어진 것 · 던진 채비) · 바탕 너울 · 물 흐름 */
+  private readonly waves = new WaveField();
+  private waveFx?: WaveFx;
+  private waveEnvAt = 0;
+  private waveStepAt = 0;
+  private stepWaves(time: number): void {
+    const dt = this.waveStepAt ? Math.min(0.1, (time - this.waveStepAt) / 1000) : 0;
+    this.waveStepAt = time;
+    if (time >= this.waveEnvAt) {
+      // 2초마다 실측 파고 · 바람 · 물때(몇 물 → 조류 세기) · 흐름 단계(물돌이 0.25배 …)
+      this.waveEnvAt = time + 2000;
+      let currentStrength = 0.5, flowMult = 1;
+      try { currentStrength = calculateTideInfo().currentStrength; flowMult = TIDE_FLOW_PROFILE[tideFlowStateAt().phase].currentMult; } catch { /* 물때 계산 실패 — 보통값 */ }
+      this.waves.env = {
+        waveM: ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
+        windMs: this.animWind.ms, windFromDeg: this.animWind.deg, currentStrength, flowMult,
+      };
+    }
+    this.waves.step(dt);
+    const view = this.cameras.main.worldView;
+    this.waveFx?.draw(this.waves, view);
+    this.chunks?.updateFloaters(view);
+    // 배 항적 띠가 테트라포드 · 방파제 물가에 닿으면 그 자리에 물보라(띠 높이만큼)
+    if (dt > 0 && this.waves.rings.length && this.chunks) {
+      const pts = this.chunks.splashPointsIn(view);
+      for (let i = 0; i < pts.length && this.splashLive < 20; i += 2) {
+        const a = this.waves.crossing(pts[i]!, pts[i + 1]!, dt);
+        if (a > 0.18) this.spawnSplash(pts[i]!, pts[i + 1]!, a * 2.2);
+      }
+    }
+  }
+
   /** PIXEL_GRID 6(3) — 다음 창 불 시각 갱신(씬 시간 ms) */
   private winHourAt = 0;
 

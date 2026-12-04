@@ -4466,7 +4466,7 @@ export class SeamlessChunks {
         } else if (a.kind === 'tank' && a.frames) {
           const f = Math.floor(now / 380 + a.phase * a.frames.length) % a.frames.length;
           if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
-        } else if (a.kind === 'bob') {
+        } else if (a.kind === 'bob' && !this.waveAt) {
           const k = Math.round(Math.sin(now / (s >= 9 ? 700 : 1100) + a.phase * 6.28) * (s >= 9 ? 2 : 1));
           if (k !== a.cur) { a.cur = k; img.y = a.baseY + k * 2; }
         } else if (a.kind === 'flap' && a.frames) {
@@ -4483,13 +4483,46 @@ export class SeamlessChunks {
           const f = s < 1.5 ? 0 : 1 + (Math.floor(now / (s >= 9 ? 100 : s >= 5 ? 140 : 210) + a.phase * n) % n) + (baked && left ? 6 : 0);
           if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
           if (!baked && img.flipX !== left) img.setFlipX(left);
-        } else if (a.kind === 'float' && a.frames) {
+        } else if (a.kind === 'float' && a.frames && !this.waveAt) {
           // 뜬 부표 — 물결에 한 칸 출렁이고(센 바람 두 칸) 오르내리는 박자에 맞춰 기둥이 좌우로 기운다
           const t = now / (s >= 9 ? 650 : 1000) + a.phase * 6.28;
           const k = Math.round(Math.sin(t) * (s >= 9 ? 2 : 1));
           if (k !== a.bobK) { a.bobK = k; img.y = a.baseY + k * 2; }
           const c = Math.cos(t);
           const f = c > 0.5 ? 2 : c < -0.5 ? 0 : 1;
+          if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
+        }
+      }
+    }
+  }
+
+  /**
+   * MOTION_FX 1단계 — 그 자리 파도 높이(씬이 core `WaveField.sample`을 물린다). 있으면 정박한 배 · 뜬 부표가
+   * 시간 박자 대신 실제 물 상태로 출렁인다(다른 배 항적이 지나가면 그 띠가 닿는 순서대로 들썩인다).
+   */
+  waveAt?: (x: number, y: number) => number;
+
+  /**
+   * MOTION_FX 1단계 — 떠 있는 소품을 **매 프레임** 1px 단위로 움직인다(차 · 배처럼 부드럽게 — 사용자 지시).
+   * 높이 = 파도 높이 × 1.8px(±3px) · 뜬 부표는 좌우 높이 차(물결 기울기)만큼 기둥이 기운다(구운 칸 셋).
+   */
+  updateFloaters(view: Phaser.Geom.Rectangle): void {
+    const wave = this.waveAt;
+    if (this.disposed || !wave) return;
+    const x0 = view.x - 80, x1 = view.right + 80, y0 = view.y - 60, y1 = view.bottom + 120;
+    for (const slot of this.resident.values()) {
+      const list = slot.anims;
+      if (!list) continue;
+      for (const a of list) {
+        if (a.kind !== 'bob' && a.kind !== 'float') continue;
+        const img = a.img;
+        if (!img.active || !img.visible || img.x < x0 || img.x > x1 || a.baseY < y0 || a.baseY > y1) continue;
+        const h = wave(img.x, a.baseY);
+        const k = Math.round(Math.max(-3, Math.min(3, h * 1.8)));
+        if (k !== a.bobK) { a.bobK = k; img.y = a.baseY + k; }
+        if (a.kind === 'float' && a.frames) {
+          const tilt = wave(img.x + 8, a.baseY) - wave(img.x - 8, a.baseY);
+          const f = tilt > 0.12 ? 2 : tilt < -0.12 ? 0 : 1;
           if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
         }
       }

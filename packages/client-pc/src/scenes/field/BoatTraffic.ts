@@ -18,7 +18,7 @@
  */
 
 import Phaser from 'phaser';
-import { mpRng } from '@tra/core';
+import { BOAT_RING_EVERY, mpRng } from '@tra/core';
 import { Y_SORT } from './YSort.js';
 import { BOAT_WATERLINE, boatModel, cachedModel, stackAngleIndex, stackOrigin, stackTexture, type BoatLook } from './StackArt.js';
 import { PRERENDER_VEHICLES } from '../../data/PrerenderVehicleArt.js';
@@ -56,6 +56,8 @@ interface Boat {
   artNow: string;
   wake: Wake[];
   emit: number;
+  /** MOTION_FX — 다음 파도 고리까지 남은 초 */
+  ring: number;
   bob: number;
   fade: number;
 }
@@ -98,13 +100,21 @@ export class BoatTraffic {
         const [ox, oy] = stackOrigin(m, OPTS);
         sprite = scene.add.image(0, 0, k0).setOrigin(ox, oy); key = k0;
       }
-      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, bob: this.rnd() * 6, fade: 1 };
+      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, ring: this.rnd() * 0.4, bob: this.rnd() * 6, fade: 1 };
       if (!this.place(b, startX, startY, 8, 60)) { sprite.destroy(); continue; }
       this.boats.push(b);
     }
   }
 
   get count(): number { return this.boats.length; }
+
+  /**
+   * MOTION_FX 1단계 — 배가 움직이며 고물에서 파도 고리를 낸다(씬이 core `WaveField.emit`으로 넘긴다).
+   * 큰 배(길이 70 이상) = boat_large · 그 밖 = boat_small. heading = 뱃머리 방향(V자 두 갈래만 퍼진다).
+   */
+  onRing?: (x: number, y: number, large: boolean, heading: number) => void;
+  /** MOTION_FX — 그 자리 파도 높이(배가 다른 배 항적 · 너울에 들썩인다). 없으면 혼자 출렁인다 */
+  waveAt?: (x: number, y: number) => number;
 
   /** 먼바다 칸 하나를 (cx, cy) 둘레 min ~ max 칸 안에서 고른다 */
   private pickOpen(cx: number, cy: number, min: number, max: number): [number, number] | null {
@@ -163,6 +173,8 @@ export class BoatTraffic {
         b.wake.push({ x: b.x - fx * sternK, y: b.y - fy * sternK, nx: -fy, ny: fx, age: 0 });
         if (b.wake.length > 60) b.wake.shift();
       }
+      b.ring -= dt * slow;
+      if (b.ring <= 0 && this.onRing) { b.ring = BOAT_RING_EVERY; this.onRing(b.x - fx * sternK * 0.6, b.y - fy * sternK * 0.6, b.look.len >= 70, b.heading); }
       for (const w of b.wake) w.age += dt;
       while (b.wake.length && b.wake[0].age > 3.2) b.wake.shift();
       // 그림 — 가는 쪽 각도의 그림(32장 중 하나) · 물결에 한 칸 들썩
@@ -176,7 +188,8 @@ export class BoatTraffic {
         if (key && key !== b.artNow) { b.sprite.setTexture(key); b.artNow = key; }
       }
       b.bob += dt * 1.7;
-      const bobY = Math.round(Math.sin(b.bob)) * 1;
+      // MOTION_FX — 물 상태가 있으면 그 자리 파도 높이로(다른 배 항적이 오면 들썩인다 · 1px 단위)
+      const bobY = this.waveAt ? Math.round(Math.max(-2, Math.min(2, this.waveAt(b.x, b.y) * 1.6))) : Math.round(Math.sin(b.bob)) * 1;
       // PIXEL_GRID — 그릴 때 한 번만 맞춘다(roundPixels). 옛 2px 격자 맞춤은 뺐다(1px 그림)
       b.sprite.setPosition(b.x, b.y + bobY).setDepth(20 + b.y * Y_SORT.k);
       const near = Math.abs(b.x - camX) < 1600 && Math.abs(b.y - camY) < 1100;

@@ -1122,3 +1122,4 @@ export { KARMA_DELTA, KARMA_NIGHT_DECAY, KARMA_MAX, KARMA_HINT_AT, karmaAdd, kar
 export type { KarmaSource, KarmaEffectKind } from './rules/Karma.js';
 export * from './simulation/TetrapodHazard.js';
 export * from './simulation/WindowLights.js';
+export * from './simulation/WaveField.js';
