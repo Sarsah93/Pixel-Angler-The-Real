@@ -37,20 +37,34 @@ out body; >; out skel qt;
 LINE_KINDS = {'guard_rail', 'wall', 'retaining_wall', 'kerb', 'jersey_barrier', 'fence', 'handrail', 'city_wall'}
 
 
+# 지역 수집 서버 + 하나 더(2026-12-04 — 두 서버가 함께 502 · 오류 페이지를 돌려준 날이 있었다)
+BARRIER_SERVERS = SERVERS + ['https://overpass.private.coffee/api/interpreter']
+
+
 def fetch(region: str, cache: Path) -> dict:
     if cache.exists():
-        return json.loads(cache.read_text(encoding='utf-8'))
+        try:
+            doc = json.loads(cache.read_text(encoding='utf-8'))
+            if isinstance(doc, dict) and 'elements' in doc:
+                return doc
+        except ValueError:
+            pass
+        print(f'[warn] {cache.name} 캐시가 데이터가 아니다(오류 페이지) — 지우고 다시 받는다')
+        cache.unlink()
     s, w, n, e = REGIONS[region]['bbox']
     data = urllib.parse.urlencode({'data': QUERY.format(bbox=f'{s},{w},{n},{e}')}).encode('utf-8')
     last = None
-    for server in SERVERS:
+    for server in BARRIER_SERVERS:
         for attempt in range(3):
             try:
                 req = urllib.request.Request(server, data=data, headers={'User-Agent': 'PixelAnglerTheReal-mapbuilder/2.0 (personal game project)'})
                 with urllib.request.urlopen(req, timeout=300) as resp:
                     raw = resp.read()
+                doc = json.loads(raw)                      # 오류 페이지(HTML)면 여기서 실패 — 캐시에 쓰지 않는다
+                if not isinstance(doc, dict) or 'elements' not in doc:
+                    raise ValueError('elements 없음')
                 cache.write_bytes(raw)
-                return json.loads(raw)
+                return doc
             except Exception as ex:  # noqa: BLE001 — 서버 · 재시도 폴백
                 last = ex
                 print(f'[warn] {server} 실패({attempt + 1}): {ex}')

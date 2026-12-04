@@ -1,4 +1,4 @@
-# OSM 방호 시설 수집 요청 — 한 줄에 지역 하나(all = 16곳). 2026-12-04 요청 2: Overpass 장애로 빠진 넷만 다시
+# OSM 방호 시설 수집 요청 — 한 줄에 지역 하나(all = 16곳). 2026-12-04 요청 3: 오류 페이지가 캐시에 남아 빠진 넷 — 캐시를 지우고 다시
 jeju_moseulpo
 pohang_guryongpo
 taean_manripo
