@@ -9162,8 +9162,8 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   /**
-   * 351 — 떨림 없는 카메라. 플레이어는 정수 칸(`pixX` · `pixY`)에 서고, 카메라는 그 칸에서 「부드러운 지연(소수 좌표로 잰 lag)을 반올림한 만큼」 떨어진 정수 자리를 본다.
-   * 일정한 속도로 걸으면 지연이 일정해 플레이어는 화면에 가만히 있고 배경이 정확히 1칸씩 흐른다.
+   * 351 — 떨림 없는 카메라. PIXEL_GRID(2026-12-04)부터 플레이어 · 카메라 모두 소수 좌표 그대로 — 그릴 때 Phaser roundPixels가 한 번 floor로 맞춘다.
+   * PIXEL_GRID(2026-12-04) — 352의 부드러운 지연(lerp)은 뺐다(사용자 결정 「플레이어에 고정」 — 유니티 시네머신 감쇠 끄기와 같은 뜻).
    * 옛 방식(물리 몸 소수 좌표를 lerp 0.14 + 내림으로 따라감)은 오른쪽 · 아래로 갈 때 카메라가 7칸쯤 멈췄다 1칸씩 튀어 플레이어와 배경이 번갈아 떨렸다.
    */
   private camAnchor = { x: 0, y: 0 };
@@ -9174,31 +9174,29 @@ export class RegionFieldScene extends Phaser.Scene {
   private fltY = 0;
   private followPlayerCam(snap = false): void {
     this.fltX = this.playerBody.x; this.fltY = this.playerBody.y;
-    this.pixX = Math.round(this.fltX); this.pixY = Math.round(this.fltY);
+    // PIXEL_GRID — 물체마다 반올림하지 않는다. 소수 좌표 그대로 두고 그릴 때 한 번(Phaser roundPixels — 물체 · 카메라 모두 floor)
+    this.pixX = this.fltX; this.pixY = this.fltY;
     if (snap || !this.camFloat) this.camFloat = { x: this.fltX, y: this.fltY };
     this.events.off('postupdate', this.onPixelCam, this);
     this.events.on('postupdate', this.onPixelCam, this);
-    this.camAnchor.x = Math.round(this.playerBody.x); this.camAnchor.y = Math.round(this.playerBody.y);
+    this.camAnchor.x = this.playerBody.x; this.camAnchor.y = this.playerBody.y;
     this.cameras.main.startFollow(this.camAnchor, true, 1, 1);
   }
   private onPixelCam(_t: number, dt: number): void { this.updatePixelCam(dt); }
   /** 매 프레임(postupdate) — 카메라 따라갈 자리 */
-  private updatePixelCam(dtMs: number): void {
+  private updatePixelCam(_dtMs: number): void {
     if (!this.camFloat) return;
-    const k = 1 - Math.pow(1 - 0.14, Math.min(4, dtMs / 16.667));
-    // 지연은 소수 좌표로 잰다 — 정수 칸(2칸 · 3칸 번갈아 걷는 걸음)으로 재면 지연의 반올림이 매 장 뒤집혀 떨렸다(시뮬 되돌림 38 → 0)
-    const fx = this.fltX, fy = this.fltY;
-    if (Math.abs(fx - this.camFloat.x) > 640 || Math.abs(fy - this.camFloat.y) > 400) { this.camFloat.x = fx; this.camFloat.y = fy; }   // 순간이동
-    this.camFloat.x += (fx - this.camFloat.x) * k;
-    this.camFloat.y += (fy - this.camFloat.y) * k;
-    this.camAnchor.x = this.pixX - Math.round(fx - this.camFloat.x);
-    this.camAnchor.y = this.pixY - Math.round(fy - this.camFloat.y);
+    // PIXEL_GRID(2026-12-04 사용자 결정 「끄기 — 플레이어에 고정」) — 카메라 감쇠(lerp)를 뺐다.
+    //   플레이어는 늘 화면 가운데 · 배경이 정확히 1칸씩 흐른다(지연 · 멈출 때 더 흘러감 · 밀림 없음).
+    this.camFloat.x = this.fltX; this.camFloat.y = this.fltY;
+    this.camAnchor.x = this.pixX;
+    this.camAnchor.y = this.pixY;
   }
 
   private updateSpriteAndShadow(): void {
-    // 351 — 그리는 자리는 정수 칸(카메라도 같은 값을 쓴다)
+    // PIXEL_GRID — 몸 · 그림자 · 이름표 · 자전거 · 카메라가 모두 같은 소수 좌표를 쓰고, 그릴 때 한 번만 맞춘다(밀림 없음)
     this.fltX = this.playerBody.x; this.fltY = this.playerBody.y;
-    this.pixX = Math.round(this.fltX); this.pixY = Math.round(this.fltY);
+    this.pixX = this.fltX; this.pixY = this.fltY;
     const feetY = this.pixY + this.PLAYER_FOOT_OFFSET;
     // 184차 — 고가 상판 위에서는 상판(30)보다 위에 그린다
     const depth = this.overpass?.onDeck
@@ -9216,13 +9214,13 @@ export class RegionFieldScene extends Phaser.Scene {
         this.playerBody.x, feetY, dir, v.x !== 0 || v.y !== 0, this.time.now, bikeDepth);
     }
 
-    this.playerSprite.setPosition(this.pixX, Math.round(feetY + this.charFootSink + riderOffset));
+    this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + riderOffset);
     this.playerSprite.setDepth(depth);
     this.updateSelfTitle(depth);
     const shadow = this.registry.get('_rfShadow') as Phaser.GameObjects.Ellipse | undefined;
     if (shadow) {
       shadow.setDepth(this.overpass?.onDeck ? depth - 0.0001 : 19);
-      shadow.setPosition(this.pixX, Math.round(feetY));
+      shadow.setPosition(this.pixX, feetY);
       // 자전거 풋프린트에 맞춰 그림자 확장
       shadow.setScale(GameState.isMounted ? 1.6 : 1, 1);
     }

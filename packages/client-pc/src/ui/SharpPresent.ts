@@ -30,8 +30,55 @@ export type SharpMode = 'off' | 'integer' | 'supersample';
 interface SharpState { mode: SharpMode; scale: number; k: number }
 
 let enabled = true;
+/** PIXEL_GRID(2026-12-04) — 「정수 배율로 보기」: 창을 1 · 2 · 3배로만 늘리고 남는 자리는 검은 띠(유니티 픽셀 퍼펙트 카메라와 같은 결과) */
+let integerOnly = false;
 let state: SharpState = { mode: 'off', scale: 1, k: 1 };
 let relayout: (() => void) | null = null;
+let gameRef: Phaser.Game | null = null;
+/** 정수 배율로 붙인 확대(장치 px 배수) — 0이면 창 크기에 맞춤(FIT) */
+let appliedK = 0;
+
+/**
+ * 정수 배율 켜고 끄기(설정). 켜면 게임 캔버스를 장치 px 기준 정수 배(창에 들어가는 가장 큰 배수)로 놓고 가운데 맞춘다.
+ * 창이 게임 화면보다 작으면(배수 0) 예전처럼 창에 맞춘다.
+ */
+export function setIntegerScale(on: boolean): void {
+  integerOnly = on;
+  applyIntegerScale();
+  relayout?.();
+}
+
+function applyIntegerScale(): void {
+  const game = gameRef;
+  if (!game) return;
+  const dpr = window.devicePixelRatio || 1;
+  const fit = Math.min(window.innerWidth / game.scale.width, window.innerHeight / game.scale.height) * dpr;
+  const k = integerOnly ? Math.floor(fit + INT_EPS) : 0;
+  if (k === appliedK) return;
+  appliedK = k;
+  if (k >= 1) {
+    game.scale.scaleMode = Phaser.Scale.NONE;
+    game.scale.setZoom(k / dpr);
+  } else {
+    game.scale.scaleMode = Phaser.Scale.FIT;
+    game.scale.setZoom(1);
+  }
+  game.scale.refresh();
+  centerIntegerCanvas();
+}
+
+/**
+ * 정수 배율일 때 가운데 맞춤 — `index.html`의 body가 flex로 이미 가운데 맞춘다. Phaser `updateCenter`가 거기에 여백을
+ * 또 더해 한쪽으로 쏠렸다(1920 폭에서 왼쪽 480 — 맞는 값 320). 여백을 0으로 두고 입력 경계(`updateBounds`)를 다시 잰다.
+ */
+function centerIntegerCanvas(): void {
+  const game = gameRef;
+  if (!game || appliedK < 1) return;
+  const c = game.canvas;
+  c.style.marginLeft = '0px';
+  c.style.marginTop = '0px';
+  game.scale.updateBounds();
+}
 
 /** 켜고 끄기(설정) — 끄면 예전처럼 브라우저가 부드럽게 늘린다 */
 export function setSharpPresent(on: boolean): void {
@@ -43,8 +90,10 @@ export function setSharpPresent(on: boolean): void {
 export function sharpPresentState(): SharpState { return { ...state }; }
 
 /** 게임을 만든 뒤 한 번 */
-export function installSharpPresent(game: Phaser.Game, on: boolean): void {
+export function installSharpPresent(game: Phaser.Game, on: boolean, integer = false): void {
   enabled = on;
+  gameRef = game;
+  integerOnly = integer;
   const src = game.canvas;
   const over = document.createElement('canvas');
   over.id = 'sharp-present';
@@ -54,6 +103,8 @@ export function installSharpPresent(game: Phaser.Game, on: boolean): void {
   if (!ctx) return;
 
   const layout = (): void => {
+    applyIntegerScale();
+    centerIntegerCanvas();
     const rect = src.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     const scale = rect.width > 0 ? (rect.width * dpr) / src.width : 1;
@@ -83,12 +134,12 @@ export function installSharpPresent(game: Phaser.Game, on: boolean): void {
     ctx.drawImage(src, 0, 0, over.width, over.height);
   });
   game.scale.on(Phaser.Scale.Events.RESIZE, layout);
-  window.addEventListener('resize', layout);
+  window.addEventListener('resize', () => { appliedK = -1; layout(); });
   document.addEventListener('fullscreenchange', layout);
   // 가운데 맞춤 여백 · 모니터 배율(DPR)이 바뀌는 것은 이벤트가 따로 없다 — 가볍게 다시 잰다
   window.setInterval(layout, 700);
   layout();
   if (import.meta.env.DEV) {
-    (globalThis as unknown as { __SHARP?: unknown }).__SHARP = { set: setSharpPresent, state: sharpPresentState };
+    (globalThis as unknown as { __SHARP?: unknown }).__SHARP = { set: setSharpPresent, setInteger: setIntegerScale, state: sharpPresentState };
   }
 }
