@@ -286,3 +286,23 @@ function prerenderedCar(scene: Phaser.Scene, look: CarLook, dir: CarDir): string
   }
   return key;
 }
+
+/**
+ * PIXEL_GRID 4 — 매어 둔 어선 소품(`boat` — 옛 코드 그림: 옆에서 본 배 · 이물 오른쪽). 운항하는 배와 같은 띠의 칸 4(이물 동쪽)를 한 장으로.
+ * 옛 그림 176 × 108의 선체 바닥(그림 아래에서 14px 위)에 새 배의 남쪽 뱃전이 오게 기준점을 잡는다 · 충돌은 옛 그림 치수.
+ */
+export function boatPropTexture(scene: Phaser.Scene): string | null {
+  const id = 'boat_156_48_2f66b0_9a3a30_40', art = PRERENDER_VEHICLES[id], sk = vehicleSheetKey(id);
+  if (!art || !scene.textures.exists(sk)) return null;
+  const key = 'veh1_boatprop';
+  if (!scene.textures.exists(key)) {
+    const k = 4 * (VEHICLE_ANGLES / 16);
+    const cv = scene.textures.createCanvas(key, art.fw, art.fh);
+    if (!cv) return null;
+    cv.getContext().drawImage(scene.textures.get(sk).getSourceImage() as CanvasImageSource, k * art.fw, 0, art.fw, art.fh, 0, 0, art.fw, art.fh);
+    cv.refresh();
+    VEH_ORIGIN.set(key, { x: art.ax / art.fw, y: (art.ay + 24 - 14) / art.fh });
+    VEH_BODY.set(key, { width: 176, height: 108 });
+  }
+  return key;
+}

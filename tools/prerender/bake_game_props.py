@@ -23,8 +23,15 @@ SPEC = {   # id: (각도, 이름)
     'fence': ('one', '울타리'), 'boulder': ('vary', '바윗돌'), 'searock': ('vary', '물속 바위'),
     'lighthouse_red': ('one', '빨간 등대'), 'lighthouse_green': ('one', '초록 등대'), 'lighthouse_white': ('one', '흰 등대'),
     'lighthouse_major': ('one', '큰 등대'), 'beacon_green': ('one', '초록 등표'), 'pavilion': ('one', '정자'),
+    # PIXEL_GRID 4 — 움직이는 소품(칸 = 움직임 차례 · 모든 칸이 같은 크기 · 같은 기준점) · 채소 줄
+    'fishtank': ('anim', '수조'), 'parasol': ('anim', '파라솔 탁자'),
+    'flag': ('anim', '깃발(빨강)'), 'flag_b': ('anim', '깃발(파랑)'), 'flag_y': ('anim', '깃발(노랑)'),
+    'buoy': ('anim', '뜬 부표(주황)'), 'buoy_y': ('anim', '뜬 부표(노랑)'), 'vegrow': ('one', '채소 줄'),
 }
 YAWS = {'face': [0, 90, 180, 270], 'vary': [0, 120, 240], 'one': [0]}
+# 움직임 칸 수 · 서 있는 칸(게임 코드 그림의 차례와 같다 — PropArt `propTankTextures` · `propFlapTextures` · `propFlagTextures` · `propFloatTextures`)
+FRAMES = {'fishtank': (8, 0), 'parasol': (10, 0), 'flag': (13, 0), 'flag_b': (13, 0), 'flag_y': (13, 0), 'buoy': (3, 1), 'buoy_y': (3, 1)}
+def views(i, mode): return list(range(FRAMES[i][0])) if mode == 'anim' else YAWS[mode]
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=True)
@@ -50,19 +57,33 @@ def measure(png, ax, ay):
 
 for i, (mode, _) in SPEC.items():
     if a.only and i not in a.only.split(','): continue
-    for v, yaw in enumerate(YAWS[mode]):
+    shots = []
+    for v, yv in enumerate(views(i, mode)):
         n = f'{i}_{v}'
-        run([a.bpy, os.path.join(HERE, 'props.py'), '--out', work, '--id', i, '--yaw', str(yaw), '--name', n])
+        extra = ['--frame', str(yv), '--yaw', '0'] if mode == 'anim' else ['--yaw', str(yv)]
+        run([a.bpy, os.path.join(HERE, 'props.py'), '--out', work, '--id', i, '--name', n] + extra)
         run(['node', os.path.join(HERE, 'three_render.cjs'), work, n, a.three])
         print(run(['python3.13', os.path.join(HERE, 'pixelize.py'), work, n, '--lit', os.path.join(work, n + '_lit3.png'), '--tag', '_three']).strip())
-        shutil.copyfile(os.path.join(work, n + '_render_three.png'), os.path.join(PUB, n + '.png'))
-        json.dump(json.load(open(os.path.join(work, n + '_three_px.json'))), open(os.path.join(work, n + '_game.json'), 'w'))
+        px = json.load(open(os.path.join(work, n + '_three_px.json')))
+        shots.append((n, Image.open(os.path.join(work, n + '_render_three.png')).convert('RGBA'), round(px['ax']), round(px['ay'])))
+    if mode == 'anim':
+        # 칸마다 크기 · 기준점이 다르다 — 가장 큰 테두리에 같은 기준점으로 맞춘다(게임이 그림만 갈아 끼운다)
+        L = max(ax for _, _, ax, _ in shots); Rr = max(im.width - ax for _, im, ax, _ in shots)
+        U = max(ay for _, _, _, ay in shots); D = max(im.height - ay for _, im, _, ay in shots)
+        for n, im, ax, ay in shots:
+            out = Image.new('RGBA', (L + Rr, U + D), (0, 0, 0, 0)); out.alpha_composite(im, (L - ax, U - ay))
+            out.save(os.path.join(PUB, n + '.png'), optimize=True)
+            json.dump(dict(ax=L, ay=U), open(os.path.join(work, n + '_game.json'), 'w'))
+    else:
+        for n, im, ax, ay in shots:
+            im.save(os.path.join(PUB, n + '.png'), optimize=True)
+            json.dump(dict(ax=ax, ay=ay), open(os.path.join(work, n + '_game.json'), 'w'))
 
 old = open(TS).read() if os.path.exists(TS) else ''
-rows, facing = [], []
+rows, facing, anim = [], [], []
 for i, (mode, label) in SPEC.items():
     arts = []
-    for v in range(len(YAWS[mode])):
+    for v in range(len(views(i, mode))):
         n = f'{i}_{v}'; png = os.path.join(PUB, n + '.png')
         if not os.path.exists(png): continue
         gj = os.path.join(work, n + '_game.json')
@@ -78,6 +99,7 @@ for i, (mode, label) in SPEC.items():
     if arts:
         rows.append(f"  // {label}\n  {i}: [\n    " + ',\n    '.join(arts) + ',\n  ],')
         if mode == 'face': facing.append(i)
+        if mode == 'anim': anim.append(f"{i}: {FRAMES[i][1]}")
 open(TS, 'w').write('''/**
  * 349차 — 3D로 구운 길가 · 물가 소품 그림의 표(자동 생성 — `tools/prerender/bake_game_props.py` · 손으로 고치지 않는다).
  * 그림 = `public/prerender/props/<id>_<v>.png`. 기준점(ax, ay) = 바닥 가운데. 값의 뜻은 `PrerenderTreeArt.ts`와 같다.
@@ -86,5 +108,7 @@ open(TS, 'w').write('''/**
 import type { PrerenderArt } from './PrerenderTreeArt.js';
 
 export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> = {
-''' + '\n'.join(rows) + '\n};\n\nexport const PRERENDER_FACING: ReadonlySet<string> = new Set([' + ', '.join(f"'{i}'" for i in facing) + ']);\n')
+''' + '\n'.join(rows) + '\n};\n\nexport const PRERENDER_FACING: ReadonlySet<string> = new Set([' + ', '.join(f"'{i}'" for i in facing) + ']);\n'
+    + '\n/** PIXEL_GRID 4 — 움직이는 소품: v = 움직임 칸(게임 코드 그림과 같은 차례) · 값 = 서 있는 칸 */\n'
+    + 'export const PRERENDER_ANIM: Readonly<Record<string, number>> = { ' + ', '.join(anim) + ' };\n')
 print('표', TS, len(rows), '종 · 작업 폴더', work)

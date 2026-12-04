@@ -160,6 +160,97 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
   pavilion: [
     /* pavilion_0 */ { w: 135, h: 155, ax: 51, ay: 114, up: 94, halfW: 48, trunkW: 94, fixed: 79, sway: 1 },
   ],
+  // 수조
+  fishtank: [
+    /* fishtank_0 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_1 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_2 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_3 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_4 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_5 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_6 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+    /* fishtank_7 */ { w: 66, h: 49, ax: 26, ay: 38, up: 33, halfW: 23, trunkW: 46, fixed: 24, sway: 1 },
+  ],
+  // 파라솔 탁자
+  parasol: [
+    /* parasol_0 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_1 */ { w: 91, h: 99, ax: 32, ay: 82, up: 63, halfW: 28, trunkW: 12, fixed: 42, sway: 1 },
+    /* parasol_2 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_3 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_4 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 27, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_5 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_6 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_7 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 28, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_8 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 29, trunkW: 12, fixed: 43, sway: 1 },
+    /* parasol_9 */ { w: 91, h: 99, ax: 32, ay: 82, up: 65, halfW: 29, trunkW: 12, fixed: 43, sway: 1 },
+  ],
+  // 깃발(빨강)
+  flag: [
+    /* flag_0 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 9, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_1 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_2 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_3 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_4 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_5 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_6 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_7 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_8 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_9 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_10 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_11 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_12 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+  ],
+  // 깃발(파랑)
+  flag_b: [
+    /* flag_b_0 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 9, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_1 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_2 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_3 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_4 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_5 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_6 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_7 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_8 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_9 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_10 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_11 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_b_12 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+  ],
+  // 깃발(노랑)
+  flag_y: [
+    /* flag_y_0 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 9, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_1 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_2 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_3 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_4 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_5 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_6 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 29, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_7 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_8 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_9 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_10 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_11 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+    /* flag_y_12 */ { w: 107, h: 98, ax: 33, ay: 89, up: 84, halfW: 30, trunkW: 14, fixed: 43, sway: 1 },
+  ],
+  // 뜬 부표(주황)
+  buoy: [
+    /* buoy_0 */ { w: 45, h: 53, ax: 19, ay: 33, up: 28, halfW: 15, trunkW: 19, fixed: 31, sway: 1 },
+    /* buoy_1 */ { w: 45, h: 53, ax: 19, ay: 33, up: 27, halfW: 15, trunkW: 20, fixed: 31, sway: 1 },
+    /* buoy_2 */ { w: 45, h: 53, ax: 19, ay: 33, up: 28, halfW: 15, trunkW: 19, fixed: 31, sway: 1 },
+  ],
+  // 뜬 부표(노랑)
+  buoy_y: [
+    /* buoy_y_0 */ { w: 45, h: 53, ax: 19, ay: 33, up: 28, halfW: 15, trunkW: 19, fixed: 31, sway: 1 },
+    /* buoy_y_1 */ { w: 45, h: 53, ax: 19, ay: 33, up: 27, halfW: 15, trunkW: 20, fixed: 31, sway: 1 },
+    /* buoy_y_2 */ { w: 45, h: 53, ax: 19, ay: 33, up: 28, halfW: 15, trunkW: 19, fixed: 31, sway: 1 },
+  ],
+  // 채소 줄
+  vegrow: [
+    /* vegrow_0 */ { w: 75, h: 32, ax: 35, ay: 22, up: 15, halfW: 32, trunkW: 64, fixed: 16, sway: 1 },
+  ],
 };
 
 export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang']);
+
+/** PIXEL_GRID 4 — 움직이는 소품: v = 움직임 칸(게임 코드 그림과 같은 차례) · 값 = 서 있는 칸 */
+export const PRERENDER_ANIM: Readonly<Record<string, number>> = { fishtank: 0, parasol: 0, flag: 0, flag_b: 0, flag_y: 0, buoy: 1, buoy_y: 1 };

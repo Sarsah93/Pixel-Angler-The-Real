@@ -3,14 +3,15 @@
 실행(bpy 모듈 파이썬): python props.py --out <폴더> --id <소품 id> [--yaw 도] [--name 이름]
 놓는 점(원점) = 바닥 가운데. 1 단위 = 게임 화면 1px. 앞(벤치가 앉는 쪽 · 가로등 팔 · 표지 판 · 자판기 앞면) = 남쪽(−Y, 화면 아래).
 `--yaw`로 세로축을 돌린다 — 바라보는 쪽이 있는 소품은 0 · 90 · 180 · 270(남 · 동 · 북 · 서), 둥근 것은 다양성용.
-움직이는 소품(파라솔 · 깃발 · 뜬 부표 · 수조 · 배)과 큰 구조물(시장 지붕 · 문 · 채소 줄)은 아직 코드 그림이다.
+PIXEL_GRID 4 — 움직이는 소품(수조 · 파라솔 · 깃발 · 뜬 부표)은 `--frame k`로 그 움직임 칸의 모양을 세운다(칸 차례 = 게임 코드 그림과 같다).
+배는 차 · 배 띠(`vehicles.py`)를 쓰고, 시장 지붕 · 문 · 간판 판은 건물 부품과 함께 굽는다.
 """
 import argparse, math, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C
 
 ap = argparse.ArgumentParser(); ap.add_argument('--out', required=True); ap.add_argument('--id', required=True)
-ap.add_argument('--yaw', type=float, default=0); ap.add_argument('--name', default=None)
+ap.add_argument('--yaw', type=float, default=0); ap.add_argument('--name', default=None); ap.add_argument('--frame', type=int, default=0)
 a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 sc = C.reset(); R = random.Random(hash(a.id) & 0xffff); B = C.MeshBuilder(7)
 M = {}
@@ -219,6 +220,102 @@ def pojang():
         B.quad(tarp, [(x, -26.2, 52), (x + 8, -26.2, 52), (x + 8, -26.2, 46 + (2 if (x // 8) % 2 else 0)), (x, -26.2, 46 + (2 if (x // 8) % 2 else 0))], 0.82)
     B.box(mat('Lantern', 0xf2c34a, 'gold'), -3, -24, 40, 3, -20, 46)
 
+# ── PIXEL_GRID 4(2026-12-04) — 움직이는 소품 · 채소 줄. 크기는 옛 코드 그림(아트 칸 2px)과 같은 자리를 덮게 ──
+
+def fishtank(f):
+    """가게 앞 수조 — 받침 · 유리 상자(물 · 수면) · 물고기 둘이 엇갈려 오간다(옛 그림 8칸 차례) · 물풀"""
+    mt = mat('TankStand', 0x8a94a0, 'stone'); fr = metal(); wa = mat('TankWater', 0x4e9cc6, 'aqua'); sf = mat('TankTop', 0x9bd6ee, 'aqua')
+    for sx in (-17, 17): B.box(mt, sx - 2, -5, 0, sx + 2, 5, 5)
+    B.box(mt, -20, -6, 5, 20, 6, 7, 1.0)
+    B.box(wa, -21.5, -6.5, 7, 21.5, 6.5, 26, 1.0); B.box(sf, -21.2, -6.2, 25.9, 21.2, 6.2, 26.2, 1.25)
+    for (x0, x1) in ((-22, -21), (21, 22)): B.box(fr, x0, -7, 7, x1, 7, 27)
+    for (y0, y1) in ((-7, -6), (6, 7)): B.box(fr, -22, y0, 26.2, 22, y1, 27.2, 1.0)          # 윗테(가장자리만 — 수면이 보이게)
+    B.box(fr, -22, -7, 6.6, 22, 7, 7.6, 0.8)
+    B.box(mat('TankGlint', 0xd6f0fa, 'white'), -19, -6.8, 11, -17, -6.6, 22)              # 유리 빛
+    path = [0, 1, 2, 3, 4, 3, 2, 1]
+    a_ = f % 8; b_ = (a_ + 3) % 8
+    def fish(x, z, right, body, head, ramp):
+        bm = mat('Fish' + ramp, body, ramp); hm = mat('FishEye', head, 'metal' if head < 0x404040 else 'fishor')
+        B.box(bm, x, -6.9, z, x + 8, -6.7, z + 4, 1.05)
+        tx = x - 2 if right else x + 8; B.box(bm, tx, -6.9, z + 1, tx + 2, -6.7, z + 3, 0.85)
+        hx = x + 6 if right else x; B.box(hm, hx, -7.0, z + 2, hx + 2, -6.8, z + 4, 1.1)
+    fish(-10 + path[a_] * 2, 15, a_ < 4, 0xe8a04a, 0xf6c070, 'fishor')
+    fish(2 - path[b_] * 2, 11, b_ >= 4, 0xcfd6dc, 0x2a2a38, 'p_silver')
+    lean = 2 if a_ in (2, 3, 4) else 0
+    pl = mat('TankWeed', 0x3f8a5a, 'green')
+    for (x, s_) in ((-14, 1), (14, -1)):
+        B.box(pl, x, -6.8, 8, x + 2, -6.6, 12); B.box(pl, x + s_ * lean, -6.8, 12, x + 2 + s_ * lean, -6.6, 15)
+    if a_ % 4 == 1: B.box(mat('TankBubble', 0xd6f0fa, 'white'), 0, -6.9, 21, 2, -6.7, 23)
+
+def parasol(f):
+    """파라솔 탁자 — 줄무늬 파라솔(16쪽) · 둥근 탁자 · 의자 둘. f 0 선 것 · 1~3 펄럭임 · 4~6 왼쪽으로 기운 펄럭임 · 7~9 오른쪽"""
+    wd = mat('TableWood', 0xb98a5a, 'wood'); ch = white(); leg = mat('ChairLeg', 0xb9c0c8, 'stone'); mt = mat('ParasolPole', 0x8a8f98, 'stone')
+    B.cyl(wd, 0, 0, 11, 15, 17, 14); B.cyl(wd, 0, 0, 1.6, 0, 15, 8); B.cyl(wd, 0, 0, 5, 0, 1.2, 10)
+    for sx in (-19, 19):
+        B.box(ch, sx - 4, -4, 9, sx + 4, 4, 11, 1.0, bevel=0.3)
+        for dx in (-3, 3):
+            for dy in (-3, 3): B.tube(leg, (sx + dx, dy, 0), (sx + dx, dy, 9), 0.5, 4)
+        bx = sx + (4 if sx > 0 else -4); B.box(ch, bx - 1, -4, 11, bx + 1, 4, 19, 0.92)
+    B.cyl(mt, 0, 0, 1.0, 17, 50, 8)
+    flap = 0 if f == 0 else (f - 1) % 3 + 1
+    lean = 0 if f <= 3 else (-1 if f <= 6 else 1)
+    red = mat('ParasolRed', 0xd9553f, 'flagred', True); wh = mat('ParasolWhite', 0xf6f2e8, 'white', True)
+    n = 16; apex = (0, 0, 54); R0 = 27
+    def tilt(p):                                                     # 지붕만 기둥 꼭대기를 축으로 기운다
+        if not lean: return p
+        ang = math.radians(9 * lean); x, y, z = p; cz = 46
+        return (x * math.cos(ang) + (z - cz) * math.sin(ang), y, cz - x * math.sin(ang) + (z - cz) * math.cos(ang))
+    rim = []
+    for i in range(n):
+        th = 2 * math.pi * i / n
+        drop = 2.2 if flap and (math.floor((i + flap * 1.0) / 1.5) % 2 == 1) else 0
+        rim.append((R0 * math.cos(th), R0 * math.sin(th) * 0.95, 41 - drop))
+    for i in range(n):
+        p0, p1 = rim[i], rim[(i + 1) % n]
+        B.quad(red if (i // 2) % 2 == 0 else wh, [tilt(apex), tilt(p0), tilt(p1)], 1.0)
+
+def flag(color, ramp, f):
+    """항구 깃발 — 장대 · 받침 · 삼색 띠 천(색 · 흰 · 색). f 0 늘어진 천 · 1~6 오른쪽으로 날리는 물결(한 바퀴) · 7~12 왼쪽으로(그림자가 빛대로 남게 따로 굽는다)"""
+    pm = mat('FlagPole', 0xc9ced6, 'stone'); bs = mat('FlagBase', 0x6a6f78, 'metal'); top = mat('FlagTop', 0xe6c14b, 'gold')
+    B.box(bs, -6, -4, 0, 6, 4, 3, 1.0); B.cyl(pm, 0, 0, 1.1, 3, 84, 8); B.cyl(top, 0, 0, 1.8, 84, 86.5, 8)
+    cm = mat('Flag' + ramp, color, ramp, True); wm = mat('FlagWhite', 0xf6f2e8, 'white', True)
+    zt = 82
+    if f == 0:
+        for i in range(4):                                         # 늘어진 천 — 장대에 붙어 처진다
+            x0, x1 = 1.2 + i * 2, 3.2 + i * 2; zb = zt - (30 if i < 2 else 26 if i == 2 else 22)
+            B.quad(cm if i != 1 else wm, [(x0, -0.3 - i * 0.4, zt), (x1, -0.3 - (i + 1) * 0.4, zt), (x1, -0.3 - (i + 1) * 0.4, zb), (x0, -0.3 - i * 0.4, zb)], 0.95)
+        return
+    side = -1 if f > 6 else 1; ph = ((f - 1) % 6) / 6 * math.pi * 2
+    cols = 14
+    def at(i):
+        a_ = i / (cols - 1); t = i * 0.75 - ph
+        return side * (1.2 + i * 2.1), math.sin(t) * a_ * 4.5, math.cos(t) * a_
+    for i in range(cols - 1):
+        x0, y0, s0 = at(i); x1, y1, s1 = at(i + 1)
+        hgt = 18 if i < 11 else 16
+        tint = 0.82 if s0 > 0.4 else 1.15 if s0 < -0.4 else 1.0
+        for (z0, z1, m) in ((zt - 6, zt, cm), (zt - 12, zt - 6, wm), (zt - hgt, zt - 12, cm)):
+            B.quad(m, [(x0, y0, z1), (x1, y1, z1), (x1, y1, z0), (x0, y0, z0)], tint)
+
+def buoy(color, ramp, top, topRamp):
+    """물에 뜬 부표 — 반쯤 잠긴 몸 · 흰 띠 · 짧은 기둥 · 꼭대기 표지 · 둘레 잔물결"""
+    b = mat('Buoy' + ramp, color, ramp); w = white(); pm = mat('BuoyPole', 0x8a8f98, 'stone'); tp = mat('BuoyTop' + topRamp, top, topRamp)
+    B.cyl(b, 0, 0, 8.5, 0, 4, 14, 1.0, 8.5); B.cyl(w, 0, 0, 8.6, 4, 5.6, 14, 1.0, 8.0); B.cyl(b, 0, 0, 8.0, 5.6, 9, 14, 1.0, 3.6)
+    B.cyl(pm, 0, 0, 1.1, 9, 21, 6); B.box(tp, -4, -1.5, 21, 4, 1.5, 27, 1.0, bevel=0.3)
+    fm = mat('Ripple', 0xd6ecf5, 'white')
+    for (x0, x1, y) in ((-14, -9, -9), (9, 14, -9), (-4, 4, -12)): B.box(fm, x0, y - 0.6, 0, x1, y + 0.6, 0.3)
+
+def vegrow():
+    """텃밭 채소 한 줄(타일 한 칸 폭) — 두둑 · 잎 뭉치 여섯"""
+    so = mat('Ridge', 0x9a7748, 'soil')
+    B.box(so, -31, -5, 0, 31, 5, 3.5, 1.0, bevel=0.8)
+    leafs = [mat('VegA', 0x5aa552, 'leaf', True), mat('VegB', 0x7cbd5f, 'leaflight', True), mat('VegC', 0x3f8a52, 'leafdark', True)]
+    rr = random.Random(23)
+    for i in range(6):
+        x = -25 + i * 10; k = rr.random(); lf = leafs[0 if k < 0.5 else 1 if k < 0.8 else 2]
+        B.blob(lf, (x, 0, 7), 3.6, 2, 1.0, 0.8, 0.12); B.leaves(lf, (x, 0, 7.5), 4.2, 22, (2.6, 1.4))
+        if k > 0.9: B.blob(mat('VegFruit', 0xd9553f, 'flagred'), (x + 1.5, -2, 8), 1.4, 1)
+
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
     'sign_stop': lambda: sign('stop'), 'sign_warn': lambda: sign('warn'), 'sign_blue': lambda: sign('blue'),
@@ -230,7 +327,13 @@ MODELS = {
     'lighthouse_white': lambda: lighthouse(118, 0xf0f0ec, 'white', 0x6a6f76, 'metal'),
     'lighthouse_major': lambda: lighthouse(176, 0xf0f0ec, 'white', 0x6a6f76, 'metal', 0xd8402c),
     'beacon_green': beacon, 'pavilion': pavilion, 'pojang': pojang,
+    'fishtank': lambda: fishtank(a.frame), 'parasol': lambda: parasol(a.frame),
+    'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
+    'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
+    'vegrow': vegrow,
 }
+TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()
-for ob in B.build(sc): ob.rotation_euler = (0, 0, math.radians(a.yaw))
+tilt = math.radians(TILT[a.id][a.frame]) if a.id in TILT else 0
+for ob in B.build(sc): ob.rotation_euler = (0, tilt, math.radians(a.yaw))   # 세로축 둘레 +Y 회전 = 꼭대기가 동(오른쪽)으로
 C.finish(sc, a.out, a.name or a.id, list(M.values()), ss=4)

@@ -20,7 +20,7 @@
 import Phaser from 'phaser';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
 import { PRERENDER_FLORA } from '../../data/PrerenderFloraArt.js';
-import { PRERENDER_FACING, PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
+import { PRERENDER_ANIM, PRERENDER_FACING, PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
 
 export type Cell = number | null;
 
@@ -798,7 +798,8 @@ export function prerenderFacing(id: string): boolean { return PRERENDER_FACING.h
 export function prerenderPick(scene: Phaser.Scene, id: string, h = 0, face?: number): { tex: string; art: PrerenderArt } | null {
   const list = PRERENDER_ALL[id];
   if (!list?.length) return null;
-  const v = face !== undefined && PRERENDER_FACING.has(id) ? ((face % list.length) + list.length) % list.length
+  const v = PRERENDER_ANIM[id] !== undefined ? PRERENDER_ANIM[id]!                 // PIXEL_GRID 4 — 움직이는 소품은 서 있는 칸
+    : face !== undefined && PRERENDER_FACING.has(id) ? ((face % list.length) + list.length) % list.length
     : Math.min(list.length - 1, Math.floor(Math.max(0, h) * list.length));
   const tex = `pr_${id}_${v}`;
   return scene.textures.exists(tex) ? { tex, art: list[v]! } : null;
@@ -851,6 +852,16 @@ function prerenderSwayTextures(scene: Phaser.Scene, base: string, a: PrerenderAr
   return out;
 }
 
+/**
+ * PIXEL_GRID 4 — 3D로 구운 움직임 칸(코드 그림과 같은 차례 · 모두 같은 크기 · 기준점). 하나라도 못 실었으면 null → 코드 그림.
+ */
+function prerenderAnimTextures(scene: Phaser.Scene, id: string): string[] | null {
+  const list = PRERENDER_ANIM[id] !== undefined ? PRERENDER_PROPS[id] : undefined;
+  if (!list?.length) return null;
+  const keys = list.map((_, v) => `pr_${id}_${v}`);
+  return keys.every((k) => scene.textures.exists(k)) ? keys : null;
+}
+
 /** 흔들림 그림 다섯 장의 텍스처 키(왼쪽 2 · 1 · 선 것 · 오른쪽 1 · 2). 흔들리지 않는 소품이면 null */
 export function propSwayTextures(scene: Phaser.Scene, id: string, tex?: string): string[] | null {
   const pa = tex ? PR_BY_KEY.get(tex) : undefined;
@@ -870,6 +881,7 @@ export function propSwayTextures(scene: Phaser.Scene, id: string, tex?: string):
 
 /** 수조 그림 여덟 장(물고기가 오간다) */
 export function propTankTextures(scene: Phaser.Scene): string[] | null {
+  const pr = prerenderAnimTextures(scene, 'fishtank'); if (pr) return pr;
   const out: string[] = [];
   for (let f = 0; f < TANK_FRAMES; f++) {
     const key = f === 0 ? bakeGrid(scene, 'pa_fishtank', () => fishtank(0)) : bakeGrid(scene, `pa_fishtank_f${f}`, () => fishtank(f));
@@ -882,6 +894,19 @@ export function propTankTextures(scene: Phaser.Scene): string[] | null {
 /** 소품 id의 그림 격자(그림법이 없으면 null) — 텍스처 없이 칸만 필요할 때(예시 그림 · 시험) */
 export function propArtGrid(id: string): Grid | null {
   return RECIPES[id]?.() ?? null;
+}
+
+/**
+ * PIXEL_GRID 4 — 3D로 바꾼 소품 중 충돌 몸통을 옛 코드 그림 치수로 두는 것(자리 · 충돌이 바뀌지 않게).
+ * 구운 나무 · 349 소품은 줄기 몸통이지만, 수조 · 파라솔 · 깃발은 옛 그림 폭으로 막던 것이다.
+ */
+const OLD_BODY_IDS: ReadonlySet<string> = new Set(['fishtank', 'parasol', 'flag', 'flag_b', 'flag_y']);
+const OLD_BODY = new Map<string, { width: number; height: number }>();
+export function propOldBody(id: string): { width: number; height: number } | undefined {
+  if (!OLD_BODY_IDS.has(id)) return undefined;
+  let b = OLD_BODY.get(id);
+  if (!b) { const g = RECIPES[id]?.(); if (!g) return undefined; b = { width: g.w * CELL, height: g.h * CELL }; OLD_BODY.set(id, b); }
+  return b;
 }
 
 /** 아트 한 칸의 화면 px(캐릭터 입자와 같다) */
@@ -916,6 +941,7 @@ function bakeGrid(scene: Phaser.Scene, key: string, make: () => Grid): string | 
  * 기울기는 지붕 줄만 민다(기둥 · 탁자 · 의자는 그대로 — 아래 15줄).
  */
 export function propFlapTextures(scene: Phaser.Scene): string[] | null {
+  const pr = prerenderAnimTextures(scene, 'parasol'); if (pr) return pr;
   const color = 0xd9553f, out: string[] = [];
   const push = (key: string | null): boolean => { if (!key) return false; out.push(key); return true; };
   if (!push(bakeGrid(scene, 'pa_parasol', () => parasol(color)))) return null;
@@ -929,6 +955,7 @@ export function propFlapTextures(scene: Phaser.Scene): string[] | null {
 export function propFlagTextures(scene: Phaser.Scene, id: string): string[] | null {
   const color = FLAG_COLOR[id];
   if (color === undefined) return null;
+  const pr = prerenderAnimTextures(scene, id); if (pr) return pr;
   const out: string[] = [];
   for (let f = 0; f <= FLAG_WAVE; f++) {
     const key = f === 0 ? bakeGrid(scene, `pa_${id}`, () => flag(color)) : bakeGrid(scene, `pa_${id}_f${f}`, () => flag(color, f));
@@ -942,6 +969,7 @@ export function propFlagTextures(scene: Phaser.Scene, id: string): string[] | nu
 export function propFloatTextures(scene: Phaser.Scene, id: string): string[] | null {
   const look = BUOY_LOOK[id];
   if (!look) return null;
+  const pr = prerenderAnimTextures(scene, id); if (pr) return pr;
   const out: string[] = [];
   for (const k of [-1, 0, 1]) {
     const key = k === 0 ? bakeGrid(scene, `pa_${id}`, () => buoy(look[0], look[1])) : bakeGrid(scene, `pa_${id}_t${k + 1}`, () => shearGrid(buoy(look[0], look[1]), k, 9));

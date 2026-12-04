@@ -55,6 +55,10 @@ PAL = {
     'p_navy': ramp(0x2f4f80, 4, (-0.14, -0.05, 0.04, 0.14)), 'p_red': ramp(0xb5403a, 4, (-0.18, -0.07, 0, 0.1)),
     'p_green': ramp(0x3d7a5a, 4, (-0.16, -0.06, 0.02, 0.12)), 'p_blue': ramp(0x2f66b0, 4, (-0.16, -0.06, 0.02, 0.12)),
     'p_taxi': ramp(0xe08a2e, 4, (-0.18, -0.07, 0, 0.1)), 'tire': ramp(0x24262b, 3, (-0.04, 0.02, 0.1)),
+    # PIXEL_GRID 4 — 움직이는 소품(수조 물 · 물고기 · 깃발 · 파라솔 천)
+    'aqua': ramp(0x4e9cc6, 5, (-0.2, -0.1, 0, 0.14, 0.3)), 'fishor': ramp(0xe8a04a, 4, (-0.18, -0.07, 0, 0.12)),
+    'flagred': ramp(0xd9553f, 4, (-0.2, -0.08, 0, 0.1)), 'flagblue': ramp(0x3f77c8, 4, (-0.18, -0.07, 0, 0.1)),
+    'flagyel': ramp(0xe6b83a, 4, (-0.2, -0.08, 0, 0.08)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]
 ALLC = np.array([c for _, _, c in ALL], float)

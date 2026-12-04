@@ -17,8 +17,8 @@
  */
 
 import Phaser from 'phaser';
-import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
-import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
+import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propOldBody, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
+import { PARKED_LOOKS, boatPropTexture, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
@@ -85,7 +85,7 @@ export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0
     //   같은 나무를 세로축으로 돌린 각도가 여럿 — `vary`(자리 해시)로 고른다
     const pr = prerenderPick(scene, def.id, vary, face);
     if (pr) return { tex: pr.tex, scale: 1, origin: { x: pr.art.ax / pr.art.w, y: pr.art.ay / pr.art.h } };
-    const art = propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);
+    const art = (def.id === 'boat' ? boatPropTexture(scene) : null) ?? propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);   // PIXEL_GRID 4 — 매어 둔 배는 운항하는 배 띠에서
     if (art) return { tex: art, scale: 1, origin: vehicleOrigin(art) };   // PIXEL_GRID 3 — 구운 차만 기준점이 있다(다른 코드 소품은 undefined = 예전 그대로)
   }
   return { tex: def.tex, scale: (def.scale ?? 1) * mk };
@@ -94,10 +94,10 @@ export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0
 export function propFootprint(scene: Phaser.Scene, def: PropDef, tr: number): { w: number; h: number; bodyH: number } {
   if (!scene.textures.exists(def.tex)) return { w: 1, h: 1, bodyH: tr * 0.6 };
   // 348차 — 구운 나무는 그림이 크고(그림자 · 수관) 막는 것은 줄기뿐 — 한 칸 · 줄기 밑 띠
-  if (mapArtScale(tr) > 1 && hasPrerender(def.id) && prerenderPick(scene, def.id)) return { w: 1, h: 1, bodyH: tr * 0.4 };
+  if (mapArtScale(tr) > 1 && hasPrerender(def.id) && !propOldBody(def.id) && prerenderPick(scene, def.id)) return { w: 1, h: 1, bodyH: tr * 0.4 };
   const look = propLook(scene, def, tr);
   // PIXEL_GRID 3 — 구운 차는 그림이 크다(높이 · 그림자) — 충돌은 옛 코드 그림 치수 그대로
-  const src = vehicleBody(look.tex) ?? scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
+  const src = vehicleBody(look.tex) ?? propOldBody(def.id) ?? scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
   const s = look.scale;
   const dw = src.width * s, dh = src.height * s;
   const w = Math.max(1, Math.round(dw / tr));
@@ -2288,8 +2288,8 @@ export class SeamlessChunks {
     if (slot && !def.passable && !tf?.free) {
       const fp = propFootprint(this.scene, def, tr);
       // PIXEL_GRID 3 — 구운 차는 칸이 16방향 그림 다 들어가게 넓다 — 몸통 폭은 옛 코드 그림 폭 그대로
-      const vb = vehicleBody(look.tex);
-      const bw = pa ? Math.min(tr * 0.6, Math.max(12, pa.trunkW)) : Math.max(tr * 0.5, (vb ? vb.width * look.scale : img.displayWidth) * 0.85);
+      const vb = vehicleBody(look.tex) ?? propOldBody(def.id);   // PIXEL_GRID 4 — 수조 · 파라솔 · 깃발도 옛 그림 폭
+      const bw = pa && !propOldBody(def.id) ? Math.min(tr * 0.6, Math.max(12, pa.trunkW)) : Math.max(tr * 0.5, (vb ? vb.width * look.scale : img.displayWidth) * 0.85);
       const body = this.scene.add.rectangle(x, def.anchor === 'center' ? y : y - fp.bodyH / 2, bw, fp.bodyH, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);
@@ -4411,11 +4411,12 @@ export class SeamlessChunks {
           if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
         } else if (a.kind === 'flag' && a.frames) {
           // 깃발 — 잔잔하면 늘어지고, 바람이 불면 바람 가는 쪽으로 날린다(세면 빨리)
-          const n = a.frames.length - 1;
-          const f = s < 1.5 ? 0 : 1 + (Math.floor(now / (s >= 9 ? 100 : s >= 5 ? 140 : 210) + a.phase * n) % n);
+          //   PIXEL_GRID 4 — 구운 깃발은 왼쪽으로 날리는 칸을 따로 가진다(13칸 — 뒤집으면 그림자까지 뒤집힌다)
+          const left = wx < -0.15, baked = a.frames.length === 13;
+          const n = baked ? 6 : a.frames.length - 1;
+          const f = s < 1.5 ? 0 : 1 + (Math.floor(now / (s >= 9 ? 100 : s >= 5 ? 140 : 210) + a.phase * n) % n) + (baked && left ? 6 : 0);
           if (f !== a.cur) { a.cur = f; img.setTexture(a.frames[f]!); }
-          const left = wx < -0.15;
-          if (img.flipX !== left) img.setFlipX(left);
+          if (!baked && img.flipX !== left) img.setFlipX(left);
         } else if (a.kind === 'float' && a.frames) {
           // 뜬 부표 — 물결에 한 칸 출렁이고(센 바람 두 칸) 오르내리는 박자에 맞춰 기둥이 좌우로 기운다
           const t = now / (s >= 9 ? 650 : 1000) + a.phase * 6.28;
