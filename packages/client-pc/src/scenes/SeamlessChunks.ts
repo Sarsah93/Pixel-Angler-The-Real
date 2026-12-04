@@ -20,6 +20,7 @@ import Phaser from 'phaser';
 import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propOldBody, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, boatPropTexture, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
+import { PRERENDER_PROPS } from '../data/PrerenderPropArt.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
@@ -5803,11 +5804,50 @@ export class SeamlessChunks {
     slot.designPart = undefined;
     // 손으로 칠한 타일 그림(조도 섬 사진 타일 — `patch.tileTex`)은 재설계 지도에 얹지 않는다 — 32px 사진 타일을 2배로 늘린 거친 입자가
     //   새 땅 그림과 섞이지 않는다(341차 실렌더). 그 칸은 계획기가 비워 둔 채(건물 · 텃밭 · 소품 없음) 설계 땅 그림으로 선다. 옛 지도는 그대로 얹는다.
+    this.stampTetrapods(slot, c0, r0, c1, r1);
     const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
     try { this.drawLevelLayer(g, c0, r0, c1, r1); slot.rt.draw(g, 0, 0); }
     finally { g.destroy(); }
     slot.baked = true;
     return true;
+  }
+
+  /**
+   * PIXEL_GRID 5 — 방파제 피복 칸('t')에 3D로 구운 테트라포드를 겹겹이 찍는다(땅 그림의 일부 — 그 위를 걷는다 · 칸 · 충돌은 그대로).
+   * 엇갈린 격자(22px) + 자리 해시 흔들림으로 놓고, 위(북)에서 아래(남) 차례로 찍어 앞 블록이 뒤 블록을 가린다.
+   * 이웃 청크에 선 블록이 이 청크로 넘어오는 부분도 같은 자리 · 같은 차례로 찍는다(경계에 금이 가지 않게).
+   */
+  private stampTetrapods(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): void {
+    const d = this.cfg.design, tr = this.cfg.tr;
+    const arts = PRERENDER_PROPS.tetrapod;
+    if (!d || !arts?.length || tr !== TOWN_CELL) return;
+    const keys = arts.map((_, v) => `pr_tetrapod_${v}`);
+    if (!keys.every((k) => this.scene.textures.exists(k))) return;
+    const isT = (tx: number, ty: number): boolean => d.ground[ty]?.[tx] === 't';
+    let any = false;
+    for (let ty = r0 - 1; ty <= r1 && !any; ty++) for (let tx = c0 - 1; tx <= c1; tx++) if (isT(tx, ty)) { any = true; break; }
+    if (!any) return;
+    const SP = 22, seed = this.cfg.seed ^ 0x7e7a;
+    const x0 = c0 * tr - 40, x1 = c1 * tr + 40, y0 = r0 * tr - 30, y1 = r1 * tr + 60;
+    const list: { x: number; y: number; v: number }[] = [];
+    for (let gy = Math.floor(y0 / SP); gy <= Math.ceil(y1 / SP); gy++) {
+      for (let gx = Math.floor(x0 / SP) - 1; gx <= Math.ceil(x1 / SP); gx++) {
+        const x = Math.round(gx * SP + (gy & 1 ? SP / 2 : 0) + (hash2(seed, gx, gy) - 0.5) * SP * 0.5);
+        const y = Math.round(gy * SP + (hash2(seed ^ 0x51, gx, gy) - 0.5) * SP * 0.5);
+        if (x < x0 || x > x1) continue;
+        // 블록 전체(밑동 · 꼭대기 · 좌우)가 피복 칸 안 — 상판 · 길 위로 넘어 그리지 않는다(물 쪽으로 아래로 넘는 것은 둔다)
+        const inT = (px: number, py: number): boolean => isT(Math.floor(px / tr), Math.floor(py / tr));
+        if (!inT(x, y) || !inT(x, y - 16) || !inT(x - 8, y - 8) || !inT(x + 8, y - 8)) continue;
+        list.push({ x, y, v: Math.floor(hash2(seed ^ 0x93, gx, gy) * keys.length) % keys.length });
+      }
+    }
+    list.sort((p, q) => p.y - q.y || p.x - q.x);
+    slot.rt.beginDraw();
+    for (const p of list) {
+      const a = arts[p.v]!;
+      slot.rt.batchDraw(keys[p.v]!, p.x - a.ax - c0 * tr, p.y - a.ay - r0 * tr);
+    }
+    slot.rt.endDraw();
   }
 
   private bakeChunk(idx: number, slot: ChunkSlot): void {

@@ -27,11 +27,14 @@ SPEC = {   # id: (각도, 이름)
     'fishtank': ('anim', '수조'), 'parasol': ('anim', '파라솔 탁자'),
     'flag': ('anim', '깃발(빨강)'), 'flag_b': ('anim', '깃발(파랑)'), 'flag_y': ('anim', '깃발(노랑)'),
     'buoy': ('anim', '뜬 부표(주황)'), 'buoy_y': ('anim', '뜬 부표(노랑)'), 'vegrow': ('one', '채소 줄'),
+    # PIXEL_GRID 5 — 방파제 피복 칸에 찍는 테트라포드(굴러 놓인 자세 여섯)
+    'tetrapod': ('pose', '테트라포드'),
 }
 YAWS = {'face': [0, 90, 180, 270], 'vary': [0, 120, 240], 'one': [0]}
 # 움직임 칸 수 · 서 있는 칸(게임 코드 그림의 차례와 같다 — PropArt `propTankTextures` · `propFlapTextures` · `propFlagTextures` · `propFloatTextures`)
 FRAMES = {'fishtank': (8, 0), 'parasol': (10, 0), 'flag': (13, 0), 'flag_b': (13, 0), 'flag_y': (13, 0), 'buoy': (3, 1), 'buoy_y': (3, 1)}
-def views(i, mode): return list(range(FRAMES[i][0])) if mode == 'anim' else YAWS[mode]
+POSES = {'tetrapod': 6}
+def views(i, mode): return list(range(FRAMES[i][0])) if mode == 'anim' else list(range(POSES[i])) if mode == 'pose' else YAWS[mode]
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=True)
@@ -60,7 +63,7 @@ for i, (mode, _) in SPEC.items():
     shots = []
     for v, yv in enumerate(views(i, mode)):
         n = f'{i}_{v}'
-        extra = ['--frame', str(yv), '--yaw', '0'] if mode == 'anim' else ['--yaw', str(yv)]
+        extra = ['--frame', str(yv), '--yaw', '0'] if mode in ('anim', 'pose') else ['--yaw', str(yv)]
         run([a.bpy, os.path.join(HERE, 'props.py'), '--out', work, '--id', i, '--name', n] + extra)
         run(['node', os.path.join(HERE, 'three_render.cjs'), work, n, a.three])
         print(run(['python3.13', os.path.join(HERE, 'pixelize.py'), work, n, '--lit', os.path.join(work, n + '_lit3.png'), '--tag', '_three']).strip())

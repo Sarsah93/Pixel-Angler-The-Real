@@ -316,6 +316,31 @@ def vegrow():
         B.blob(lf, (x, 0, 7), 3.6, 2, 1.0, 0.8, 0.12); B.leaves(lf, (x, 0, 7.5), 4.2, 22, (2.6, 1.4))
         if k > 0.9: B.blob(mat('VegFruit', 0xd9553f, 'flagred'), (x + 1.5, -2, 8), 1.4, 1)
 
+def tetrapod(pose):
+    """PIXEL_GRID 5 — 테트라포드(네 발 콘크리트 블록). 다리 넷 = 정사면체 꼭짓점 쪽 · 굴러 놓인 자세 `pose`마다 다르게 돌린다.
+    한 덩이 폭 약 44px(사람 56px보다 조금 작게 — 옛 무늬 블록 28px보다 크게). 방파제 피복 칸에 겹겹이 찍힌다(SeamlessChunks)"""
+    cm = mat('Tetra', 0xb2b4b0, 'stone')
+    rr = random.Random(1000 + pose)
+    ax_, ay_, az_ = rr.uniform(0, 2 * math.pi), rr.uniform(0, 2 * math.pi), rr.uniform(0, 2 * math.pi)
+    def rot(v):
+        x, y, z = v
+        y, z = y * math.cos(ax_) - z * math.sin(ax_), y * math.sin(ax_) + z * math.cos(ax_)
+        x, z = x * math.cos(ay_) + z * math.sin(ay_), -x * math.sin(ay_) + z * math.cos(ay_)
+        x, y = x * math.cos(az_) - y * math.sin(az_), x * math.sin(az_) + y * math.cos(az_)
+        return (x, y, z)
+    dirs = [rot(v) for v in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1))]
+    L = 15.0
+    ends = []
+    for d in dirs:
+        n = math.sqrt(sum(c * c for c in d)); ends.append(tuple(c / n * L for c in d))
+    zmin = min(e[2] for e in ends)
+    c = (0, 0, -zmin + 4.0)                                   # 가장 낮은 발끝이 땅에 닿게
+    for e in ends:
+        tip = (c[0] + e[0], c[1] + e[1], c[2] + e[2])
+        B.tube(cm, c, tip, 4.6, 8, rr.uniform(0.94, 1.06))
+        B.blob(cm, tip, 3.4, 1, 1.0, 1.0, 0.02)
+    B.blob(cm, c, 6.2, 2, 1.0, 1.0, 0.03)
+
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
     'sign_stop': lambda: sign('stop'), 'sign_warn': lambda: sign('warn'), 'sign_blue': lambda: sign('blue'),
@@ -330,7 +355,7 @@ MODELS = {
     'fishtank': lambda: fishtank(a.frame), 'parasol': lambda: parasol(a.frame),
     'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
-    'vegrow': vegrow,
+    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame),
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()

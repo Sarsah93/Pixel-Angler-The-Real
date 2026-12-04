@@ -140,17 +140,9 @@ const TEX: Record<string, Tex> = {
     const h = h2(x, y, 14);
     return h < 0.05 ? 0x9a9ea5 : h > 0.96 ? 0xb8bcc2 : 0xa8acb2;
   },
-  t: (x, y) => {                                                   // 테트라포드 — 32칸마다 세 갈래 블록(옛 16칸 × 2)
-    const bx = Math.floor(x / (16 * S)), by = Math.floor(y / (16 * S));
-    const cx0 = bx * 16 * S + 7 * S + ((h2(bx, by, 15) * 3 * S) | 0), cy0 = by * 16 * S + 7 * S + ((h2(bx, by, 16) * 3 * S) | 0);
-    const lx = (x - cx0) / S, ly = (y - cy0) / S * (h2(bx, by, 17) < 0.5 ? 1 : -1), cy = cy0;
-    const hub = lx * lx + ly * ly <= 9;
-    const up = Math.abs(lx) <= 2 && ly <= 0 && ly >= -7;
-    const dl = Math.abs(lx + ly * 0.9 + 0.5) <= 2.4 && ly >= 0 && ly <= 6 && lx <= 0;
-    const dr = Math.abs(lx - ly * 0.9 - 0.5) <= 2.4 && ly >= 0 && ly <= 6 && lx >= 0;
-    if (!(hub || up || dl || dr)) return h2(x, y, 18) < 0.12 ? 0x2f3740 : 0x394149;
-    const lit = lx + (y - cy) / S;
-    return lit < -3 ? 0xb6bec7 : lit > 3 ? 0x6a737e : 0x8f98a3;
+  t: (x, y) => {                                                   // 테트라포드 칸의 바닥 — 블록 사이 틈(어두운 물 · 그늘). 블록은 PIXEL_GRID 5부터 3D로 구워 위에 찍는다(SeamlessChunks `stampTetrapods`)
+    const h = h2(x, y, 18);
+    return h < 0.12 ? 0x2f3740 : h > 0.97 ? 0x4a5560 : 0x394149;
   },
   a: (x, y) => { const h = h2(x, y, 19); return h < 0.06 ? 0x626675 : h > 0.95 ? 0x494d58 : 0x555965; },
   P: (x, y) => { const h = h2(x, y, 20); return h < 0.06 ? 0x686c7a : h > 0.95 ? 0x51555f : 0x5c606c; },

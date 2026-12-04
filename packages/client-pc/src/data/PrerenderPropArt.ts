@@ -248,6 +248,15 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
   vegrow: [
     /* vegrow_0 */ { w: 75, h: 32, ax: 35, ay: 22, up: 15, halfW: 32, trunkW: 64, fixed: 16, sway: 1 },
   ],
+  // 테트라포드
+  tetrapod: [
+    /* tetrapod_0 */ { w: 53, h: 70, ax: 16, ay: 47, up: 40, halfW: 18, trunkW: 13, fixed: 39, sway: 1 },
+    /* tetrapod_1 */ { w: 51, h: 67, ax: 18, ay: 47, up: 33, halfW: 14, trunkW: 29, fixed: 33, sway: 1 },
+    /* tetrapod_2 */ { w: 51, h: 69, ax: 17, ay: 47, up: 36, halfW: 15, trunkW: 8, fixed: 36, sway: 1 },
+    /* tetrapod_3 */ { w: 51, h: 71, ax: 18, ay: 52, up: 33, halfW: 15, trunkW: 13, fixed: 32, sway: 1 },
+    /* tetrapod_4 */ { w: 53, h: 70, ax: 22, ay: 47, up: 40, halfW: 19, trunkW: 14, fixed: 39, sway: 1 },
+    /* tetrapod_5 */ { w: 55, h: 67, ax: 21, ay: 49, up: 34, halfW: 17, trunkW: 11, fixed: 32, sway: 1 },
+  ],
 };
 
 export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang']);
