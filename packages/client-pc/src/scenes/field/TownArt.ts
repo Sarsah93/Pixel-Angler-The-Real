@@ -269,6 +269,23 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
   const at = (x: number, y: number): number => cls[Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x))];
   const cG = CODE.g, cD = CODE.d, cS = CODE.s, cK = CODE.k, cA = CODE.a, cT = CODE.t, cDeep = CODE['~'], cSh = CODE['-'], cP = CODE.P;
   const hard = (c: number): boolean => c === CODE.q || c === CODE.b || c === cA || c === cP || c === CODE.y || c === CODE.v || c === CODE.z;
+  const wallOf = (land: number): number => (hard(land) ? 9 : land === cG || land === cD ? 6 : land === cK ? 4 : 0) * S;
+  // 357(3) — 옆면(안벽 · 흙 벽)이 칠해진 물 픽셀. 옆면은 물 칸 위에 그려지므로 그 옆 물은 「뭍 옆」으로 보지 않아 물거품이 끊겼다(사용자 지적 — 옆면 끝 모서리).
+  // 위쪽 땅 찾기와 같은 규칙을 열마다 한 번 훑어 미리 표시한다(아래 물 가장자리 판정이 옆면을 벽으로 본다).
+  const face = new Uint8Array(W * H);
+  for (let x = 0; x < W; x++) {
+    let ly = -1, lc = -1;
+    for (let y = 0; y < H; y++) {
+      const c = cls[y * W + x];
+      if (!isWaterCode(c)) { ly = y; lc = c; continue; }
+      if (ly >= 0 && y - ly <= wallOf(lc)) face[y * W + x] = 1;
+    }
+  }
+  const solid = (x: number, y: number): boolean => {
+    if (x < 0 || x >= W) x = Math.max(0, Math.min(W - 1, x));
+    if (y < 0 || y >= H) y = Math.max(0, Math.min(H - 1, y));
+    return !isWaterCode(cls[y * W + x]) || face[y * W + x] === 1;
+  };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const c = cls[y * W + x];
     const wx = GX + vx * T + x, wy = GY + vy * T + y;
@@ -279,7 +296,7 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       let k = 0, land = -1;
       for (k = 1; k <= 11 * S; k++) { const u = at(x, y - k); if (!isWaterCode(u)) { land = u; break; } }
       if (land >= 0) {
-        const wallH = (hard(land) ? 9 : land === cG || land === cD ? 6 : land === cK ? 4 : 0) * S;
+        const wallH = wallOf(land);
         const kk = k - wallH;
         if (wallH && k <= wallH) {
           // 안벽 옆면 — 돌 줄눈 1px(가로 12칸마다 · 세로 32칸마다) · 맨 위 밝은 1px · 아래 그늘 2px
@@ -290,11 +307,15 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
         else if (kk === 2 && wallH) col = 0x2e62a0;
         else if (kk <= 4) col = h2(wx, wy, 51) < 0.55 ? 0xe6f3fa : c === cDeep ? 0x4c8ccb : 0x8fcaea;   // 물거품 1px 결
         else if (kk <= 6 && h2(wx, wy, 52) < 0.18) col = 0xcfe8f6;
+        // 옆면 옆의 물(옆면 끝 모서리 — 제 열의 땅이 더 위에 있다) — 뭍 옆과 같은 물띠
+        if (kk > 6 && !face[y * W + x]) {
+          if (face[y * W + Math.max(0, x - 1)] || face[y * W + Math.min(W - 1, x + 1)]) col = h2(wx, wy >> 1, 53) < 0.4 ? 0xe2f1f9 : 0x2a5d99;
+          else if ((face[y * W + Math.max(0, x - 3)] || face[y * W + Math.min(W - 1, x + 3)]) && h2(wx, wy, 54) < 0.25) col = 0xcfe8f6;
+        }
       } else {
-        const l = at(x - 1, y), r = at(x + 1, y), b = at(x, y + 1);
-        if (!isWaterCode(l) || !isWaterCode(r) || !isWaterCode(b)) col = h2(wx, wy >> 1, 53) < 0.4 ? 0xe2f1f9 : 0x2a5d99;
+        if (solid(x - 1, y) || solid(x + 1, y) || solid(x, y + 1)) col = h2(wx, wy >> 1, 53) < 0.4 ? 0xe2f1f9 : 0x2a5d99;
         else if (c === cDeep && (at(x - 1, y) === cSh || at(x + 1, y) === cSh || at(x, y - 1) === cSh || at(x, y + 1) === cSh)) { if ((wx + wy) & 1) col = 0x4f9dd2; }
-        else if (!isWaterCode(at(x - 3, y)) || !isWaterCode(at(x + 3, y)) || !isWaterCode(at(x, y + 3))) { if (h2(wx, wy, 54) < 0.25) col = 0xcfe8f6; }
+        else if (solid(x - 3, y) || solid(x + 3, y) || solid(x, y + 3)) { if (h2(wx, wy, 54) < 0.25) col = 0xcfe8f6; }
       }
     } else if (c === cG || c === cD || c === cS || c === cK) {
       const below = at(x, y + 1);
