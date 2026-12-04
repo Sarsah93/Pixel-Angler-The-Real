@@ -28,7 +28,7 @@ SPEC = {   # id: (각도, 이름)
     'flag': ('anim', '깃발(빨강)'), 'flag_b': ('anim', '깃발(파랑)'), 'flag_y': ('anim', '깃발(노랑)'),
     'buoy': ('anim', '뜬 부표(주황)'), 'buoy_y': ('anim', '뜬 부표(노랑)'), 'vegrow': ('one', '채소 줄'),
     # PIXEL_GRID 5 — 방파제 피복 칸에 찍는 테트라포드(굴러 놓인 자세 여섯)
-    'tetrapod': ('pose', '테트라포드'),
+    'tetrapod': ('pose', '테트라포드'), 'bwstair': ('face', '방파제 계단'),
 }
 YAWS = {'face': [0, 90, 180, 270], 'vary': [0, 120, 240], 'one': [0]}
 # 움직임 칸 수 · 서 있는 칸(게임 코드 그림의 차례와 같다 — PropArt `propTankTextures` · `propFlapTextures` · `propFlagTextures` · `propFloatTextures`)

@@ -303,7 +303,13 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       }
       if (c === cS && (isWaterCode(at(x, y + 2)) || isWaterCode(at(x, y + 4)))) col = 0xcdbf8d;   // 젖은 모래
     } else if (c === cT) {
-      if (isWaterCode(at(x, y + 1)) || isWaterCode(at(x - 1, y)) || isWaterCode(at(x + 1, y))) col = mix(col, 0x1a2430, 0.35);
+      // PIXEL_GRID 5 — 블록 사이 틈(블록은 위에 3D로 찍힌다): 물이 가까울수록 물빛 · 거품 · 상판 바로 밑은 마른 그늘
+      let dw = 99;
+      for (let k = 1; k <= 40 && dw === 99; k += 3) if (isWaterCode(at(x, y + k)) || isWaterCode(at(x - k, y)) || isWaterCode(at(x + k, y))) dw = k;
+      if (dw <= 10) col = h2(wx, wy, 56) < 0.22 ? 0xd6ecf5 : h2(wx >> 1, wy, 57) < 0.5 ? 0x2f6eb1 : 0x2a5f99;
+      else if (dw <= 22) col = h2(wx, wy, 58) < 0.08 ? 0x8fcaea : 0x284d78;
+      else if (dw <= 40) col = h2(wx, wy, 59) < 0.1 ? 0x31506f : 0x263a50;
+      else { let hd = false; for (let k = 1; k <= 16 && !hd; k += 3) hd = hard(at(x, y - k)); if (hd) col = 0x2a3038; }
     } else {
       // 단단한 바닥 — 풀 턱의 그림자 · 차도 연석
       const up = at(x, y - 1);

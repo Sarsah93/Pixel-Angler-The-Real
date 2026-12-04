@@ -341,6 +341,17 @@ def tetrapod(pose):
         B.blob(cm, tip, 3.4, 1, 1.0, 1.0, 0.02)
     B.blob(cm, c, 6.2, 2, 1.0, 1.0, 0.03)
 
+def bwstair():
+    """PIXEL_GRID 5 — 방파제 상판에서 테트라포드 단으로 내려가는 콘크리트 계단(칸 한 칸 · 높은 쪽 = 북 · 앞(남) = 낮은 쪽).
+    높이 18 = 게임 층 한 단의 옆면(FACE_PX). 양옆 옹벽 · 디딤단 여섯 · 디딤단 앞 끝은 밝게"""
+    cm = mat('StairConc', 0xb9bbb6, 'stone'); wl = mat('StairWall', 0x8e9296, 'stone')
+    n = 6; H = 18.0; D = 60.0
+    for i in range(n):
+        y0 = -D / 2 + i * D / n; z = H * (i + 1) / n
+        B.box(cm, -24, y0, 0, 24, y0 + D / n, z, 1.0 + (0.06 if i % 2 else 0), bevel=0.2)
+    for sx in (-29, 25):
+        B.prism(wl, [(sx, -D / 2), (sx + 4, -D / 2), (sx + 4, D / 2), (sx, D / 2)], 0, H + 4, 0.92)
+
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
     'sign_stop': lambda: sign('stop'), 'sign_warn': lambda: sign('warn'), 'sign_blue': lambda: sign('blue'),
@@ -355,7 +366,7 @@ MODELS = {
     'fishtank': lambda: fishtank(a.frame), 'parasol': lambda: parasol(a.frame),
     'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
-    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame),
+    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair,
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()

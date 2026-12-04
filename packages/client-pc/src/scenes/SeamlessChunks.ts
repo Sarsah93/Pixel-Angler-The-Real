@@ -3710,6 +3710,21 @@ export class SeamlessChunks {
     }
   }
 
+  /** PIXEL_GRID 5 — 방파벽 한 토막(가로 'h' = 윗면 3px + 앞면 5px · 세로 'v' = 폭 7px 윗면 + 그늘 1px). 1px 결 */
+  private drawParapet(g: Phaser.GameObjects.Graphics, x: number, y: number, len: number, o: 'h' | 'v'): void {
+    if (o === 'h') {
+      g.fillStyle(0xe4e5e0, 1); g.fillRect(x, y, len, 1);
+      g.fillStyle(0xcfd0cb, 1); g.fillRect(x, y + 1, len, 2);
+      g.fillStyle(0x9a9ea2, 1); g.fillRect(x, y + 3, len, 4);
+      g.fillStyle(0x6a6e72, 1); g.fillRect(x, y + 7, len, 1);
+      for (let k = 15; k < len; k += 24) { g.fillStyle(0x80848a, 1); g.fillRect(x + k, y + 3, 1, 4); }   // 이음매
+    } else {
+      g.fillStyle(0xcfd0cb, 1); g.fillRect(x, y, len, 64);
+      g.fillStyle(0xe4e5e0, 1); g.fillRect(x, y, 1, 64);
+      g.fillStyle(0x6a6e72, 1); g.fillRect(x + len - 1, y, 1, 64);
+    }
+  }
+
   private drawLevelRelief(g: Phaser.GameObjects.Graphics, lx: number, ly: number, c: number, r: number): void {
     const tr = this.cfg.tr, cols = this.cfg.cols, rows = this.cfg.rows;
     const me = this.levelCell(c, r);
@@ -3732,6 +3747,22 @@ export class SeamlessChunks {
       if (nc < 0 || nr < 0 || nc >= cols || nr >= rows) continue;
       const nch = this.tileAt(nc, nr);
       if (nch === '~' && !isRockTerrain(ch)) continue;          // 물가는 물가 규칙(포말·안벽)이 맡는다
+      // PIXEL_GRID 5 — 방파제 단면(그림만): 피복 칸끼리의 층 차이는 블록 더미에 묻힌다(옆면 · 디딤단을 그리지 않는다).
+      //   상판이 피복 칸에 맞닿은 변은 층이 같아도 한 단 낮아 보이게 옆면 + 방파벽을 그린다
+      const dg = this.cfg.design?.ground;
+      if (dg && dg[r]?.[c] === 't' && dg[nr]?.[nc] === 't') continue;
+      if (dg && (dg[r]?.[c] === 'b' || dg[r]?.[c] === 'q') && dg[nr]?.[nc] === 't') {
+        const gap = !!this.bwStairKey(nc, nr);   // 계단이 내려가는 자리는 방파벽을 끊는다
+        if (edge === 's') {
+          const face = FACE_PX;
+          g.fillStyle(0x8e9296, 1); g.fillRect(lx, ly + tr - face, tr, face);
+          g.fillStyle(0x5c6064, 1); g.fillRect(lx, ly + tr - 3 * mk, tr, 3 * mk);
+          if (!gap) this.drawParapet(g, lx, ly + tr - face - 8, tr, 'h');
+        } else if (gap) { /* 계단 쪽 — 턱 없음 */ }
+        else if (edge === 'n') this.drawParapet(g, lx, ly, tr, 'h');
+        else this.drawParapet(g, edge === 'e' ? lx + tr - 7 : lx, ly, 7, 'v');
+        continue;
+      }
       const nb = this.levelCell(nc, nr);
       const hN = nb.level;
       if (hN === hMe) continue;
@@ -5808,6 +5839,7 @@ export class SeamlessChunks {
     const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
     try { this.drawLevelLayer(g, c0, r0, c1, r1); slot.rt.draw(g, 0, 0); }
     finally { g.destroy(); }
+    this.stampBwStairs(slot, c0, r0, c1, r1);
     slot.baked = true;
     return true;
   }
@@ -5838,6 +5870,7 @@ export class SeamlessChunks {
         // 블록 전체(밑동 · 꼭대기 · 좌우)가 피복 칸 안 — 상판 · 길 위로 넘어 그리지 않는다(물 쪽으로 아래로 넘는 것은 둔다)
         const inT = (px: number, py: number): boolean => isT(Math.floor(px / tr), Math.floor(py / tr));
         if (!inT(x, y) || !inT(x, y - 16) || !inT(x - 8, y - 8) || !inT(x + 8, y - 8)) continue;
+        if (this.bwStairKey(Math.floor(x / tr), Math.floor(y / tr)) || this.bwStairKey(Math.floor(x / tr), Math.floor((y - 16) / tr))) continue;   // 계단 칸은 비운다
         list.push({ x, y, v: Math.floor(hash2(seed ^ 0x93, gx, gy) * keys.length) % keys.length });
       }
     }
@@ -5848,6 +5881,41 @@ export class SeamlessChunks {
       slot.rt.batchDraw(keys[p.v]!, p.x - a.ax - c0 * tr, p.y - a.ay - r0 * tr);
     }
     slot.rt.endDraw();
+  }
+
+  /**
+   * PIXEL_GRID 5 — 상판에서 테트라포드로 내려가는 3D 계단 자리(그림만 — 걷기 · 층은 그대로).
+   * 상판('b' · 'q')보다 한 단 낮은 피복 칸이고 둘이 비탈로 이어진 자리(옛 디딤단 그림이 있던 곳 — 실제로 내려가는 길)만.
+   * 높은 쪽 n · w · e → 그림 0 · 1 · 3(남쪽 상판은 블록이 계단을 가려 쓰지 않는다)
+   */
+  private bwStairKey(c: number, r: number): string | null {
+    const g = this.cfg.design?.ground;
+    if (!g || g[r]?.[c] !== 't' || this.cfg.tr !== TOWN_CELL) return null;
+    const me = this.levelCell(c, r);
+    const pick: [number, number, number, TileEdge][] = [[0, -1, 0, 'n'], [-1, 0, 1, 'w'], [1, 0, 3, 'e']];
+    for (const [dc, dr, v, edge] of pick) {
+      const k = g[r + dr]?.[c + dc];
+      if (k !== 'b' && k !== 'q') continue;
+      const nb = this.levelCell(c + dc, r + dr);
+      if (nb.level !== me.level + 1 || !(me.ramp || nb.ramp || canStep(me, nb, edge))) continue;
+      const key = `pr_bwstair_${v}`;
+      return this.scene.textures.exists(key) && PRERENDER_PROPS.bwstair?.[v] ? key : null;
+    }
+    return null;
+  }
+
+  /** PIXEL_GRID 5 — 상판에서 테트라포드 단으로 내려가는 3D 계단(칸 가운데 · 층 옆면 · 계단 줄무늬 위에 찍는다) */
+  private stampBwStairs(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): void {
+    const tr = this.cfg.tr;
+    let began = false;
+    for (let r = r0 - 1; r <= r1; r++) for (let c = c0 - 1; c <= c1; c++) {
+      const key = this.bwStairKey(c, r);
+      if (!key) continue;
+      const a = PRERENDER_PROPS.bwstair![Number(key.slice(-1))]!;
+      if (!began) { slot.rt.beginDraw(); began = true; }
+      slot.rt.batchDraw(key, c * tr + tr / 2 - a.ax - c0 * tr, r * tr + tr / 2 - a.ay - r0 * tr);
+    }
+    if (began) slot.rt.endDraw();
   }
 
   private bakeChunk(idx: number, slot: ChunkSlot): void {

@@ -257,9 +257,16 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
     /* tetrapod_4 */ { w: 53, h: 70, ax: 22, ay: 47, up: 40, halfW: 19, trunkW: 14, fixed: 39, sway: 1 },
     /* tetrapod_5 */ { w: 55, h: 67, ax: 21, ay: 49, up: 34, halfW: 17, trunkW: 11, fixed: 32, sway: 1 },
   ],
+  // 방파제 계단
+  bwstair: [
+    /* bwstair_0 */ { w: 77, h: 92, ax: 33, ay: 56, up: 51, halfW: 30, trunkW: 60, fixed: 56, sway: 1 },
+    /* bwstair_1 */ { w: 80, h: 90, ax: 35, ay: 55, up: 50, halfW: 31, trunkW: 62, fixed: 55, sway: 1 },
+    /* bwstair_2 */ { w: 78, h: 92, ax: 34, ay: 56, up: 51, halfW: 30, trunkW: 60, fixed: 56, sway: 1 },
+    /* bwstair_3 */ { w: 79, h: 90, ax: 34, ay: 55, up: 50, halfW: 31, trunkW: 62, fixed: 55, sway: 1 },
+  ],
 };
 
-export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang']);
+export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang', 'bwstair']);
 
 /** PIXEL_GRID 4 — 움직이는 소품: v = 움직임 칸(게임 코드 그림과 같은 차례) · 값 = 서 있는 칸 */
 export const PRERENDER_ANIM: Readonly<Record<string, number>> = { fishtank: 0, parasol: 0, flag: 0, flag_b: 0, flag_y: 0, buoy: 1, buoy_y: 1 };
