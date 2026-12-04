@@ -20,6 +20,40 @@ export const DESIGNED_REGIONS: ReadonlySet<string> = new Set([
   'taean_anheung', 'taean_manripo', 'jeju_city', 'jeju_moseulpo', 'jeju_seogwipo', 'ulleung', 'dokdo', 'incheon_yeonan',
 ]);
 
+/**
+ * PIXEL_GRID 7(2026-12-04) — OSM 방호 시설 · 계단(`barriers.json` — 워크플로 「OSM 방호 시설 수집」)이 있는 데이터 지역.
+ * 없는 지역에서 읽으면 SPA 폴백 HTML → JSON 파싱 pageerror라 목록으로 거른다. 수집이 늘면 여기에 더한다.
+ */
+export const BARRIER_REGIONS: ReadonlySet<string> = new Set([
+  'busan_baegunpo', 'busan_gamcheon', 'dokdo', 'geoje_east', 'geoje_south', 'incheon_yeonan',
+  'jeju_city', 'jeju_seogwipo', 'sokcho_v2', 'taean_anheung', 'ulleung', 'ulsan',
+]);
+
+/** `barriers.json` 한 벌 — 좌표는 타일 격자(설계 칸에서 c0 · r0를 빼기 전) */
+export interface RegionBarriers {
+  lines: { kind: string; pts: [number, number][] }[];
+  points: { kind: string; x: number; y: number }[];
+}
+
+/** OSM 계단(highway=steps)이 지나는 설계 칸 번호(r × cols + c) — 해변 · 안벽 방지턱이 그 자리를 계단 · 사다리로 튼다 */
+export function osmStepCells(b: RegionBarriers | undefined, d: TownDesign | undefined): Set<number> {
+  const out = new Set<number>();
+  if (!b || !d) return out;
+  const c0 = d.c0, r0 = d.r0;
+  for (const ln of b.lines) {
+    if (ln.kind !== 'steps') continue;
+    for (let i = 0; i + 1 < ln.pts.length; i++) {
+      const [ax, ay] = ln.pts[i]!, [bx, by] = ln.pts[i + 1]!;
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) * 2));
+      for (let k = 0; k <= n; k++) {
+        const c = Math.floor(ax + ((bx - ax) * k) / n) - c0, r = Math.floor(ay + ((by - ay) * k) / n) - r0;
+        if (c >= 0 && r >= 0 && c < d.cols && r < d.rows) out.add(r * d.cols + c);
+      }
+    }
+  }
+  return out;
+}
+
 /** 그 데이터 지역을 재설계 지도로 여는가 */
 export function designEnabled(dataRegion: string | undefined): boolean {
   if (!dataRegion || !DESIGNED_REGIONS.has(dataRegion)) return false;

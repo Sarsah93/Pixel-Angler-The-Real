@@ -21,7 +21,7 @@ import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import type { TownDesign } from './field/TownArt.js';
-import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses } from './field/TownDesignData.js';
+import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
 import {
   CHAR_CELL, CHAR_FISH, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
   isFieldActive, type MpActivity, mpTimeSlot, mpWorldSeed,
@@ -838,6 +838,10 @@ export class RegionFieldScene extends Phaser.Scene {
       if (designEnabled(dr) && !this.cache.json.has(`rdesign_${dr}`)) {
         this.load.json(`rdesign_${dr}`, `${this.seamlessDef.dataDir}/design.json`);
       }
+      // PIXEL_GRID 7 — OSM 계단 · 방호 시설(수집된 지역만 — 없는 주소는 SPA 폴백 pageerror)
+      if (designEnabled(dr) && BARRIER_REGIONS.has(dr) && !this.cache.json.has(`rbarrier_${dr}`)) {
+        this.load.json(`rbarrier_${dr}`, `${this.seamlessDef.dataDir}/barriers.json`);
+      }
       // 패치는 build_region_maps가 항상 써 둔다(빈 패치라도) — 로드 실패 = SPA 폴백 pageerror 방지
       if (!this.cache.json.has(`rpatch_${dr}`)) {
         this.load.json(`rpatch_${dr}`, `${this.seamlessDef.dataDir}/patch.json`);
@@ -1041,6 +1045,7 @@ export class RegionFieldScene extends Phaser.Scene {
           ...this.synthBuildings,
         ],
         design: this.townDesign,
+        osmSteps: this.townDesign && BARRIER_REGIONS.has(this.seamlessDef.dataRegion) ? osmStepCells(this.cache.json.get(`rbarrier_${this.seamlessDef.dataRegion}`) as RegionBarriers | undefined, this.townDesign) : undefined,
         levels: this.regionPatch.levels ?? [], stairs: this.regionPatch.stairs ?? [], armor: this.regionPatch.armor ?? [],
         cols: this.cols, rows: this.rows, tr: TR, seed: mapSeed >>> 0,
         chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,

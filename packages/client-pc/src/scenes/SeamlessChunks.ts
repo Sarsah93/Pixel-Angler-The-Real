@@ -244,6 +244,8 @@ export interface SeamlessChunksConfig {
    * 걷기 · 충돌 · 고도 층은 그대로 `terrainRows` · `buildings` · `levels`가 정한다(씬이 설계 격자에서 다시 만들어 넘긴다).
    */
   design?: TownDesign;
+  /** PIXEL_GRID 7 — OSM 계단이 지나는 설계 칸(r × cols + c) — 방지턱을 그 자리에서 계단 · 사다리로 튼다 */
+  osmSteps?: ReadonlySet<number>;
   /** 338차 — 자동 층(산 단계 · 방파제 물가 −1 · 비탈)을 끈다(기본 켬) */
   autoLevels?: boolean;
   /** 고도 층(183차 — patch.levels) · 계단 · 방파제 피복 지정 */
@@ -6120,19 +6122,21 @@ export class SeamlessChunks {
         if (!sand && !water) continue;
         const along = dr !== 0 ? c : r;
         const cx = c * tr + tr / 2, cy = r * tr + tr;                            // spawnProp 기준(칸 아랫변 가운데)
+        // OSM 계단이 이 변(길 칸 · 바깥 칸 둘 중 하나)을 지나면 규칙 간격과 상관없이 그 자리를 튼다
+        const steps = this.cfg.osmSteps, osm = !!steps && (steps.has(r * d.cols + c) || steps.has((r + dr) * d.cols + c + dc));
         // 틈 — 모래 쪽 계단 · 물 쪽 사다리
-        if (sand && stair && along % 12 === 6) {
+        if (sand && stair && (osm || along % 12 === 6)) {
           const v = dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3;
           this.spawnProp(stair, c + dc, r + dr, slot, { face: v, free: true, oy: -tr / 2 });   // 그림 기준점 = 칸 가운데(방파제 계단과 같다)
           continue;
         }
         // 안벽 앞면이 보이는 변(물이 남쪽)은 벽을 깎은 V자 계단(사용자 답 — 난간 없음 · 물 바로 위 디딤판), 그 밖은 사다리
         const qs = def('qstair');
-        if (water && qs && dir === 's' && along % 16 === 8) {
+        if (water && qs && dir === 's' && (osm || along % 16 === 8)) {
           this.spawnProp(qs, c, r, slot, { free: true, oy: 0 });                  // 원점 = 안벽 윗변 가운데(칸 아랫변)
           continue;
         }
-        if (water && lad && along % 16 === 8) {
+        if (water && lad && (osm || along % 16 === 8)) {
           const ex = dir === 'e' ? tr / 2 - 2 : dir === 'w' ? -tr / 2 + 2 : 0, ey = dir === 's' ? -2 : dir === 'n' ? -tr + 2 : -tr / 2;
           this.spawnProp(lad, c, r, slot, { face: dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3, free: true, ox: ex, oy: ey });
           continue;
