@@ -403,21 +403,27 @@ def ladder():
         B.tube(st, (x, 2, 10), (x, -3, 10), 0.9, 6); B.tube(st, (x, -3, 10), (x, -3, -26), 0.9, 6)
     for z in range(-24, 8, 6): B.tube(st, (-6, -3, z), (6, -3, z), 0.7, 6)
 
-def qstair():
-    """PIXEL_GRID 7 — 항구 안벽 앞면을 깎은 V자 계단(사용자 사진 · 답 2026-12-04 — 난간 없음 · 한 칸 앞면에 반 칸씩 좌우 계단 ·
-    양쪽 위에서 가운데 아래로 내려와 물 바로 위 디딤판에서 만난다). 원점 = 안벽 윗변 가운데(상판 높이 z = 0) — 앞면(남)으로 그린다.
-    안벽 앞면 높이 = 게임 물가 옆면(18px)"""
-    cm = mat('QStair', 0xb3b0a6, 'stone'); sh = mat('QStairShade', 0x6f6d65, 'x_6f6d65'); wt = mat('QStairWet', 0x4c584b, 'net')
-    H = 18 / 0.94; n = 5; step = 30.0 / n
+def qstair_cut(flat, sw, n, D):
+    """PIXEL_GRID 7 → 357(2) — 항구 안벽 끝을 깎아 그 안에 넣은 V자 계단(사용자 지적 2026-12-04 — 「계단 아래 하중은 뭘로 받쳐주는데?」 ·
+    「바로 위 블럭 끝부분에 배치 … 뒤 블럭 안에 식립된 느낌」). 양 끝 상판 높이에서 가운데로 한 단씩 내려와 물 높이 평지 디딤판에서 만난다.
+    단마다 안벽 바닥까지 통짜 콘크리트(벽이 하중을 받는다) · 난간 없음 · 파낸 자리 뒷벽.
+    flat = 가운데 디딤판 반폭 · sw = 한쪽 계단 폭 · n = 한쪽 단 수 · D = 파 넣은 깊이(뭍 쪽).
+    원점 = 안벽 윗변 가운데(상판 높이 z = 0 · y = 0이 물가 변 · +y가 뭍 쪽). 안벽 앞면 높이 = 게임 물가 옆면(18px)."""
+    cm = mat('QStair', 0xb3b0a6, 'stone'); sh = mat('QStairShade', 0x7d7a71, 'x_7d7a71'); wt = mat('QStairWet', 0x4c584b, 'net')
+    bk = mat('QStairBack', 0x8e8b82, 'x_8e8b82')
+    H = 18 / 0.94; W = flat + sw; step = sw / n
     for side in (-1, 1):
         for i in range(n):
-            x0 = side * (32 - i * step); x1 = side * (32 - (i + 1) * step)
+            x0 = side * (W - i * step); x1 = side * (W - (i + 1) * step)
             z = -H * (i + 1) / (n + 1)
             lo, hi = min(x0, x1), max(x0, x1)
-            B.box(cm, lo, -7, z - 2.4, hi, 0, z, 1.0)                                  # 디딤단 윗면
-            B.box(sh, lo, -7.2, z - 4.2, hi, -6.8, z - 2.4, 0.8)                        # 디딤단 앞 그늘
-    B.box(cm, -4, -8, -H - 1.5, 4, 0, -H + 1.2, 1.0)                                    # 물 바로 위 디딤판
-    B.box(wt, -4, -8.2, -H - 3, 4, -7.8, -H - 1.5, 1.0)                                  # 젖은 아랫단(물이끼)
+            B.box(cm, lo, 0, -H - 3, hi, D, z, 1.0)                                    # 디딤단 — 안벽 바닥까지 통짜
+            B.box(sh, lo, -0.3, -H - 3, hi, 0.2, z - 1.6, 1.0)                         # 앞면(물 쪽 벽면) 그늘
+    B.box(cm, -flat, 0, -H - 3, flat, D, -H + 1.0, 1.0)                                # 물 높이 평지 디딤판(가운데)
+    B.box(wt, -flat, -0.3, -H - 3, flat, 0.2, -H + 0.2, 1.0)                           # 젖은 아랫단(물이끼)
+    B.box(bk, -W, D, -H - 3, W, D + 3, 0, 1.0)                                         # 파낸 자리 뒷벽(뭍 쪽 — 앞에서 보인다)
+    for sx in (-1, 1):                                                                 # 양 끝 옆벽(상판 높이 테)
+        B.box(bk, sx * W - (1.5 if sx > 0 else 0), 0, -H / (n + 1), sx * W + (0 if sx > 0 else 1.5), D + 3, 0, 1.0)
 
 def pontoon():
     """MOTION_FX 2(2026-12-04) — 부잔교(사용자 답 「항구 안벽 · OSM 부두 끝 · 올라가 낚시 · 물때로 높이 · 파고에 출렁 · 작은 배 계류」).
@@ -473,7 +479,7 @@ MODELS = {
     'fishtank': lambda: fishtank(a.frame), 'parasol': lambda: parasol(a.frame),
     'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
-    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair, 'bwsign': bwsign, 'ybarrier': ybarrier, 'ladder': ladder, 'qstair': qstair,
+    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair, 'bwsign': bwsign, 'ybarrier': ybarrier, 'ladder': ladder, 'qstair': lambda: qstair_cut(4, 28, 5, 12), 'qstair_wide': lambda: qstair_cut(32, 64, 6, 64),
     'pontoon': pontoon, 'gangway': lambda: gangway(a.frame), 'gangway_n': lambda: gangway(a.frame, True),
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다

@@ -714,6 +714,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.winHourAt = 0;   // PIXEL_GRID 6(3) — 씬을 다시 열면 시간이 0부터라 창 불 갱신 시각도 비운다
     this.waves.clear(); this.waveEnvAt = 0; this.waveStepAt = 0; this.waveFx = undefined;   // MOTION_FX — 씬마다 새 물
     this.pontoons = undefined; this.pontoonSpots = []; this.pontoonTide = 0;   // MOTION_FX 2 — 부잔교
+    this.stairWaterG = undefined; this.tideKMax = 2;                            // 357(2) — 안벽 계단 물때 잠김
     this.faded = new Set();
     this.fadedTrees = new Set();
     // 234차 — 장소 도착은 「들어선 순간」만 본다. 새 게임 · 다른 슬롯 · 지역 이동 때 비운다(구 `firedPlaces`는 세션 내내 남았다)
@@ -1097,7 +1098,11 @@ export class RegionFieldScene extends Phaser.Scene {
           this.boats.waveAt = (x, y) => waves.sample(x, y).wake;
         }
         if (this.pontoonSpots.length) this.pontoons = new Pontoons(this, this.pontoonSpots, TR, this.trafficSeed());
+        // 357(2) — 안벽 V자 계단에 차오른 물(계단 그림 19.45 바로 위)
+        this.stairWaterG = this.add.graphics().setDepth(19.455);
+        this.tideKMax = pontoonTideSteps(this.seamlessDef?.dataRegion ?? '');
       }
+      const ownedStairWater = this.stairWaterG;
       const ownedWaveFx = this.waveFx;
       const ownedPontoons = this.pontoons;
       // 중요: `this.chunks`를 캡처하지 않으면 다음 restart의 init/create가 먼저 실행된 경우
@@ -1115,6 +1120,8 @@ export class RegionFieldScene extends Phaser.Scene {
         if (this.waveFx === ownedWaveFx) this.waveFx = undefined;
         ownedPontoons?.destroy();
         if (this.pontoons === ownedPontoons) this.pontoons = undefined;
+        ownedStairWater?.destroy();
+        if (this.stairWaterG === ownedStairWater) this.stairWaterG = undefined;
         ownedBoats?.destroy();
         if (this.boats === ownedBoats) this.boats = undefined;
         ownedChunks?.destroy();
@@ -6979,6 +6986,73 @@ export class RegionFieldScene extends Phaser.Scene {
   private pontoons?: Pontoons;
   private pontoonSpots: PontoonSpot[] = [];
   private pontoonTide = 0;
+  /** 357(2) — 안벽 V자 계단 물 그림 · 지역 조차 칸 수(만조에 차오르는 높이 = (조차 칸 − 빠진 칸) × 3px) */
+  private stairWaterG?: Phaser.GameObjects.Graphics;
+  private tideKMax = 2;
+
+  /** 357(2) — 안벽 계단에 지금 차오른 물 높이(px · 안벽 앞면 18px 중 아래부터) */
+  private quayStairRise(): number {
+    return Math.max(0, Math.min(14, Math.round((this.tideKMax - this.pontoonTide) * 3)));
+  }
+
+  /** 357(2) — 계단 모양(구운 모형 `qstair_cut`과 같은 값): 가운데 평지 반폭 · 한쪽 계단 폭 · 단 수 · 파 넣은 깊이 */
+  private static readonly STAIR_SHAPE = {
+    small: { flat: 4, sw: 28, n: 5, D: 12 },
+    wide: { flat: 32, sw: 64, n: 6, D: 64 },
+  } as const;
+
+  /** 357(2) — 계단 가운데에서 |dx|만큼 떨어진 자리의 디딤 높이(상판에서 내려간 px — 양 끝 첫 단 → 가운데 평지 17) */
+  private static stairDrop(dx: number, kind: 'small' | 'wide' = 'small'): number {
+    const sh = RegionFieldScene.STAIR_SHAPE[kind];
+    const a = Math.abs(dx), W = sh.flat + sh.sw;
+    if (a < sh.flat) return 17;
+    if (a >= W) return 0;
+    const i = Math.min(sh.n - 1, Math.floor((W - a) / (sh.sw / sh.n)));
+    return Math.round((18 * (i + 1)) / (sh.n + 1));
+  }
+
+  /** 357(2) — 발밑이 안벽 V자 계단(파 넣은 반 칸) 안이면 내려간 px(물에 잠긴 단은 마른 단까지만). 아니면 null */
+  private quayStairOffset(x: number, feetY: number): number | null {
+    const st = this.chunks?.quayStairs;
+    if (!st || st.size === 0) return null;
+    const c = Math.floor(x / TR), r = Math.floor((feetY - 1) / TR);
+    const sp = st.get(r * this.cols + c);
+    if (!sp || feetY < sp.y - RegionFieldScene.STAIR_SHAPE[sp.kind].D + 1) return null;
+    const dry = 18 - this.quayStairRise() - 1;
+    const drop = RegionFieldScene.stairDrop(x - sp.x, sp.kind);
+    if (drop <= dry) return drop;
+    // 물에 잠긴 단 — 가장 깊은 마른 단 높이까지만
+    let best = 0;
+    for (let dx = 0; dx <= 96; dx++) { const d = RegionFieldScene.stairDrop(dx, sp.kind); if (d <= dry && d > best) best = d; }
+    return best;
+  }
+
+  /** 357(2) — 화면 안 안벽 계단마다 차오른 물(파낸 자리 안 · 앞면 아래쪽)을 그린다 */
+  private drawStairWater(view: Phaser.Geom.Rectangle): void {
+    const g = this.stairWaterG, st = this.chunks?.quayStairs;
+    if (!g) return;
+    g.clear();
+    if (!st || st.size === 0) return;
+    const rise = this.quayStairRise();
+    if (rise <= 0) return;
+    const line = 18 - rise;                                                     // 상판에서 물낯까지(px)
+    const seen = new Set<string>();
+    for (const sp of st.values()) {
+      const key = `${sp.x},${sp.y}`;
+      if (seen.has(key)) continue;                                              // 넓은 계단은 세 칸이 한 자리
+      seen.add(key);
+      if (sp.x < view.x - 120 || sp.x > view.right + 120 || sp.y < view.y - 80 || sp.y > view.bottom + 40) continue;
+      const sh = RegionFieldScene.STAIR_SHAPE[sp.kind], W = sh.flat + sh.sw;
+      // 앞면 아래쪽 띠(계단 폭 전체)
+      g.fillStyle(0x2e6a94, 0.88).fillRect(sp.x - W, sp.y + line, W * 2, rise + 1);
+      // 파낸 자리 안 — 물낯보다 깊은 단 위(물낯 평면 = 파 넣은 깊이만큼 뒤에서부터)
+      for (let dx = -W + 1; dx < W; dx++) {
+        if (RegionFieldScene.stairDrop(dx, sp.kind) <= line) continue;
+        g.fillRect(sp.x + dx, sp.y - sh.D + line, 1, sh.D);
+      }
+      g.fillStyle(0xcfe8f5, 0.55).fillRect(sp.x - W, sp.y + line, W * 2, 1);     // 물낯 반짝 줄
+    }
+  }
   private waveEnvAt = 0;
   private waveStepAt = 0;
   private stepWaves(time: number): void {
@@ -6994,12 +7068,12 @@ export class RegionFieldScene extends Phaser.Scene {
         windMs: this.animWind.ms, windFromDeg: this.animWind.deg, currentStrength, flowMult,
       };
       // MOTION_FX 2 — 부잔교 높이: 물이 빠진 정도(만조 0 · 간조 1) × 지역 조차 칸 수
-      if (this.pontoons) {
+      if (this.pontoons || this.stairWaterG) {
         try {
           const t = calculateTideInfo();
           const span = Math.max(1, t.highTideHeightCm - t.lowTideHeightCm);
           const f = Math.max(0, Math.min(1, (t.highTideHeightCm - t.currentWaterLevelCm) / span));
-          this.pontoonTide = f * pontoonTideSteps(this.seamlessDef?.dataRegion ?? '') * (0.4 + 0.6 * Math.max(0, Math.min(1, t.currentStrength)));
+          this.pontoonTide = f * this.tideKMax * (0.4 + 0.6 * Math.max(0, Math.min(1, t.currentStrength)));
         } catch { this.pontoonTide = 0; }
       }
     }
@@ -7008,6 +7082,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.waveFx?.draw(this.waves, view);
     this.chunks?.updateFloaters(view);
     if (this.pontoons) { const waves = this.waves; this.pontoons.update(this.pontoonTide, (x, y) => waves.sample(x, y).h, view); }
+    this.drawStairWater(view);
     // 배 항적 띠가 테트라포드 · 방파제 물가에 닿으면 그 자리에 물보라(띠 높이만큼)
     if (dt > 0 && this.waves.rings.length && this.chunks) {
       const pts = this.chunks.splashPointsIn(view);
@@ -9408,7 +9483,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
 
     // MOTION_FX 2 — 부잔교 · 연결 다리 위에 서 있으면 데크와 같이 오르내린다(그림만 — 걷기 칸은 그대로)
-    const pontoonDy = this.pontoons?.offsetAt(this.pixX, feetY) ?? null;
+    const pontoonDy = this.pontoons?.offsetAt(this.pixX, feetY) ?? this.quayStairOffset(this.pixX, feetY);
     this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + riderOffset + (pontoonDy ?? 0));
     this.playerSprite.setDepth(depth);
     this.updateSelfTitle(depth);

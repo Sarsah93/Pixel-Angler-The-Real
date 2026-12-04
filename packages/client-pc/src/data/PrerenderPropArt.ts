@@ -287,7 +287,11 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
   ],
   // 안벽 V자 계단
   qstair: [
-    /* qstair_0 */ { w: 83, h: 39, ax: 47, ay: 4, up: -2, halfW: 33, trunkW: 4, fixed: 34, sway: 1 },
+    /* qstair_0 */ { w: 83, h: 47, ax: 47, ay: 20, up: 15, halfW: 33, trunkW: 66, fixed: 33, sway: 1 },
+  ],
+  // 안벽 넓은 계단(세 칸)
+  qstair_wide: [
+    /* qstair_wide_0 */ { w: 211, h: 99, ax: 111, ay: 72, up: 67, halfW: 97, trunkW: 194, fixed: 54, sway: 1 },
   ],
   // 부잔교
   pontoon: [

@@ -148,6 +148,7 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'ybarrier', label: '추락 방지턱', tex: 'pr_ybarrier_0', cat: '시설물' },
   { id: 'ladder', label: '안벽 사다리', tex: 'pr_ladder_0', cat: '시설물' },
   { id: 'qstair', label: '안벽 계단', tex: 'pr_qstair_0', cat: '시설물' },
+  { id: 'qstair_wide', label: '안벽 넓은 계단', tex: 'pr_qstair_wide_0', cat: '시설물' },
   { id: 'bwstair', label: '내려가는 계단', tex: 'pr_bwstair_0', cat: '시설물' },
   { id: 'sign_blue', label: '안내 표지', tex: 'ts_td_sign_blue', cat: '시설물' },
   { id: 'trash', label: '쓰레기통', tex: 'ts_td_trash', cat: '시설물' },
@@ -4507,6 +4508,64 @@ export class SeamlessChunks {
   waveAt?: (x: number, y: number) => number;
 
   /**
+   * 357(2) — 그려 둔 안벽 V자 계단(칸 번호 → 물가 변 가운데 세상 px). 청크가 내려가도 남겨 둔다(자리는 결정적이라 다시 같은 값).
+   * 씬이 발밑 내려가기 · 물때 잠김 그림에 쓴다.
+   */
+  readonly quayStairs = new Map<number, { x: number; y: number; kind: 'small' | 'wide' }>();
+
+  /**
+   * 357(2) — 안벽(바다가 남쪽) 계단 자리표(칸 번호 → 종류 · 가운데 칸). 사용자 답(2026-12-04):
+   *  - 넓은 계단(세 칸 · 한 칸 깊이 · 가운데 평지 디딤판) = 길목 — OSM 계단 자리 · 시장 · 좌판 · 터미널 · 위판장 · 식당 둘레 20칸 · 서로 40칸 넘게.
+   *  - 작은 계단(한 칸 · 연석 줄을 깎아 넣음) = 그 밖 16칸마다(넓은 계단 둘레 4칸 안은 빼고).
+   */
+  private stairPlanCache?: Map<number, { kind: 'small' | 'wide'; c: number }>;
+  quayStairPlan(): Map<number, { kind: 'small' | 'wide'; c: number }> {
+    if (this.stairPlanCache) return this.stairPlanCache;
+    const out = new Map<number, { kind: 'small' | 'wide'; c: number }>();
+    this.stairPlanCache = out;
+    const d = this.cfg.design;
+    if (!d) return out;
+    const g = d.ground, HARD = 'aPvyzq', cols = d.cols;
+    const nearRoad = (c: number, r: number): boolean => {
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const k = g[r + dr]?.[c + dc]; if (k === 'a' || k === 'P') return true; }
+      return false;
+    };
+    const edge = (c: number, r: number): boolean => {
+      const k = g[r]?.[c], nk = g[r + 1]?.[c];
+      return !!k && HARD.includes(k) && d.terrain?.[r]?.[c] !== '#' && (nk === '~' || nk === '-') && nearRoad(c, r)
+        && !this.cfg.pontoonWater?.has((r + 1) * cols + c);
+    };
+    const busy = d.buildings.filter((b) => b.kind === 'market' || b.kind === 'stalls' || b.kind === 'terminal' || b.kind === 'hall' || b.kind === 'restaurant');
+    const steps = this.cfg.osmSteps;
+    const wides: [number, number][] = [];
+    // 넓은 계단은 한 칸을 통째로 판다 — 차도가 아닌 항만 바닥 · 보도 · 가게 앞 띠이고, 그 뒤 칸도 걸을 땅이며, 다리 상판 아래가 아닌 곳만
+    const FOOT = 'qvz';
+    const under = (c: number, r: number): boolean => (d.overpasses ?? []).some((o) => o.pts.some(([x, y], i) => {
+      const [x2, y2] = o.pts[Math.min(i + 1, o.pts.length - 1)]!;
+      const t = Math.max(0, Math.min(1, ((c - x) * (x2 - x) + (r - y) * (y2 - y)) / (((x2 - x) ** 2 + (y2 - y) ** 2) || 1)));
+      return Math.hypot(x + (x2 - x) * t - c, y + (y2 - y) * t - r) < 6;
+    }));
+    for (let r = 0; r < d.rows; r++) for (let c = 1; c < cols - 1; c++) {
+      if (!edge(c - 1, r) || !edge(c, r) || !edge(c + 1, r)) continue;
+      if (![-1, 0, 1].every((k) => FOOT.includes(g[r]![c + k]!) && FOOT.includes(g[r - 1]?.[c + k] ?? '#'))) continue;
+      if (under(c, r)) continue;
+      const osm = !!steps && [-1, 0, 1].some((k) => steps.has(r * cols + c + k) || steps.has((r + 1) * cols + c + k));
+      const nearBusy = busy.some((b) => c >= b.x - 20 && c <= b.x + b.w + 20 && r >= b.y - 20 && r <= b.y + b.d + 20);
+      if (!osm && !nearBusy) continue;
+      if (wides.some(([wc, wr]) => Math.abs(wc - c) + Math.abs(wr - r) < 40)) continue;
+      wides.push([c, r]);
+      for (const k of [-1, 0, 1]) out.set(r * cols + c + k, { kind: 'wide', c });
+    }
+    for (let r = 0; r < d.rows; r++) for (let c = 0; c < cols; c++) {
+      const osmHere = !!steps && (steps.has(r * cols + c) || steps.has((r + 1) * cols + c));
+      if ((((c % 16) + 16) % 16 !== 8 && !osmHere) || out.has(r * cols + c) || !edge(c, r)) continue;
+      if (wides.some(([wc, wr]) => wr === r && Math.abs(wc - c) <= 4)) continue;
+      out.set(r * cols + c, { kind: 'small', c });
+    }
+    return out;
+  }
+
+  /**
    * MOTION_FX 1단계 — 떠 있는 소품을 **매 프레임** 1px 단위로 움직인다(차 · 배처럼 부드럽게 — 사용자 지시).
    * 높이 = 파도 높이 × 1.8px(±3px) · 뜬 부표는 좌우 높이 차(물결 기울기)만큼 기둥이 기운다(구운 칸 셋).
    */
@@ -5145,6 +5204,8 @@ export class SeamlessChunks {
         if (!pd) continue;
         // MOTION_FX 2 — 부잔교 자리의 물에는 설계 소품(매어 둔 배 · 부표)을 두지 않는다(부잔교가 제 배를 맨다)
         if (this.cfg.pontoonWater?.has(ty * this.cfg.cols + tx)) continue;
+        // 357(2) — 안벽 계단으로 판 칸(파낸 자리)에는 계선주 · 화분 같은 설계 소품을 두지 않는다
+        if (this.quayStairPlan().has(ty * this.cfg.cols + tx)) continue;
         // 341차 — 산(자동 층) · 산자락은 엔진이 숲을 심고 오솔길을 비운다 → 설계 소품은 두지 않는다. 층이 있는 칸 · 계단 · 비탈 둘레도 비운다
         //   (사용자 리포트 「오르막길 길목에 나무」 — 손 층 둘레는 계획기가 비우지만 자동 층은 여기서만 안다)
         if (!pd.water && tx >= 0 && ty >= 0 && tx < this.cfg.cols && ty < this.cfg.rows
@@ -6117,6 +6178,8 @@ export class SeamlessChunks {
       const b = this.scene.add.rectangle(x, y, w, h, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(b, true); this.walls.add(b); slot.bodies.push(b);
     };
+    const plan = this.quayStairPlan();
+    const wideDef = def('qstair_wide');
     for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
       const k = g[r]![c]!;
       if (!HARD.includes(k) || d.terrain?.[r]?.[c] === '#' || !nearRoad(c, r)) continue;
@@ -6139,13 +6202,26 @@ export class SeamlessChunks {
         }
         // 안벽 앞면이 보이는 변(물이 남쪽)은 벽을 깎은 V자 계단(사용자 답 — 난간 없음 · 물 바로 위 디딤판), 그 밖은 사다리
         const qs = def('qstair');
-        if (water && qs && !pf && dir === 's' && (osm || along % 16 === 8)) {
-          this.spawnProp(qs, c, r, slot, { free: true, oy: 0 });                  // 원점 = 안벽 윗변 가운데(칸 아랫변)
+        // 357(2) — 넓은 계단(세 칸 · 한 칸 깊이 · 가운데 평지)은 길목에 · 가운데 칸이 그림을 세우고 세 칸 모두 방지턱 · 몸체 없음
+        const pl = water && dir === 's' ? plan.get(r * d.cols + c) : undefined;
+        if (pl && pl.kind === 'wide') {
+          if (c === pl.c && wideDef) {
+            const im = this.spawnProp(wideDef, c, r, slot, { free: true, oy: 0 });
+            if (im) im.setDepth(19.45);
+          }
+          this.quayStairs.set(r * d.cols + c, { x: pl.c * tr + tr / 2, y: (r + 1) * tr, kind: 'wide' });
           continue;
         }
-        if (water && lad && !pf && (osm || along % 16 === 8)) {
-          const ex = dir === 'e' ? tr / 2 - 2 : dir === 'w' ? -tr / 2 + 2 : 0, ey = dir === 's' ? -2 : dir === 'n' ? -tr + 2 : -tr / 2;
-          this.spawnProp(lad, c, r, slot, { face: dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3, free: true, ox: ex, oy: ey });
+        if (water && qs && !pf && dir === 's' && pl?.kind === 'small') {
+          // 357(2) — 안벽 칸 바다 쪽 반 칸을 파 넣은 계단(땅 그림 — 사람 · 소품보다 아래 · 파도 띠 위). 씬이 내려가기 · 물때 잠김을 그린다
+          const im = this.spawnProp(qs, c, r, slot, { free: true, oy: 0 });     // 원점 = 안벽 윗변 가운데(칸 아랫변)
+          if (im) { im.setDepth(19.45); this.quayStairs.set(r * d.cols + c, { x: cx, y: (r + 1) * tr, kind: 'small' }); }
+          continue;
+        }
+        if (water && lad && !pf && dir !== 's' && (osm || along % 16 === 8)) {
+          // 357(2) — 앞면이 보이는 변(남)은 계단이 맡는다 — 사다리는 북 · 동 · 서 변만
+          const ex = dir === 'e' ? tr / 2 - 2 : dir === 'w' ? -tr / 2 + 2 : 0, ey = dir === 'n' ? -tr + 2 : -tr / 2;
+          this.spawnProp(lad, c, r, slot, { face: dir === 'n' ? 2 : dir === 'e' ? 1 : 3, free: true, ox: ex, oy: ey });
           continue;
         }
         if (dr !== 0) {

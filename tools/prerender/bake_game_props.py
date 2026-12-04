@@ -30,7 +30,7 @@ SPEC = {   # id: (각도, 이름)
     # PIXEL_GRID 5 — 방파제 피복 칸에 찍는 테트라포드(굴러 놓인 자세 여섯)
     'tetrapod': ('pose', '테트라포드'), 'bwstair': ('face', '방파제 계단'), 'bwsign': ('face', '방파제 위험 표지판'),
     # PIXEL_GRID 7 — 해변 · 항구 길 추락 방지턱(노란 블록) · 안벽 사다리
-    'ybarrier': ('face', '추락 방지턱'), 'ladder': ('face', '안벽 사다리'), 'qstair': ('one', '안벽 V자 계단'),
+    'ybarrier': ('face', '추락 방지턱'), 'ladder': ('face', '안벽 사다리'), 'qstair': ('one', '안벽 V자 계단'), 'qstair_wide': ('one', '안벽 넓은 계단(세 칸)'),
     # MOTION_FX 2 — 부잔교 · 연결 다리(칸 = 물이 빠진 만큼 — 0 만조 ~ 4 큰 간조)
     'pontoon': ('one', '부잔교'), 'gangway': ('anim', '부잔교 연결 다리'), 'gangway_n': ('anim', '부잔교 연결 다리(북쪽 안벽)'),
 }
