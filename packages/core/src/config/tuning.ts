@@ -661,6 +661,23 @@ export interface TuningConfig {
     /** [F]가 닿는 거리(px) */
     reachPx: number;
   };
+  // ── PIXEL_GRID 5(2026-12-04) — 테트라포드 틈 위험(사용자 결정 — 블록 위만 · 틈은 위험 · 부상 + 떨어뜨림 · 갯바위 신발이 줄임). 초기값 mockup ──
+  tetrapod: {
+    /** 틈을 디딜 때 미끄러질 확률(마른 날 · 맨 신발) */
+    slipChance: number;
+    /** 젖은 날(비 · 파고 높음) 배율 */
+    wetMult: number;
+    /** 갯바위 신발(고무 · 펠트 · 스파이크 밑창) 배율 */
+    gripMult: number;
+    /** 젖은 날로 치는 파고(m) */
+    wetWaveM: number;
+    /** 미끄러지면 잃는 체력 */
+    hpLoss: number;
+    /** 미끄러질 때 손에 든 소모품 하나를 틈으로 떨어뜨릴 확률 */
+    dropChance: number;
+    /** 틈 위에서 다시 굴리는 간격(ms) — 서 있기만 하면 굴리지 않는다 */
+    rerollMs: number;
+  };
   // ── 인-맵 채집(해루질) · 통발 (121차 — 강원 조례 재현. 초기값은 mockup, F8 조율 대기) ──
   forage: {
     /** 후보 100타일당 스팟 수 (밀도) */
@@ -1671,6 +1688,7 @@ export const TUNING: TuningConfig = {
     stormRainMm: 8, stormWindMs: 12, stormHours: 36, stormDropFrac: 0.45,
     wiltHours: 72, reachPx: 60,
   },
+  tetrapod: { slipChance: 0.35, wetMult: 1.7, gripMult: 0.3, wetWaveM: 1.5, hpLoss: 6, dropChance: 0.2, rerollMs: 1500 },
   forage: {
     spotsPerHundred: 5, lowTideBonus: 1.6, respawnMinutes: 60, maxSpots: 220,
     hillSpotsPerHundred: 0.6, hillMaxSpots: 24,   // 299차 — 산나물
@@ -1960,6 +1978,11 @@ export interface TuningParamMeta {
   category: 'feel' | 'balance'; label: string;
 }
 export const TUNING_META: TuningParamMeta[] = [
+  { path: 'tetrapod.slipChance', min: 0, max: 1, step: 0.05, category: 'balance', label: '테트라포드 틈 미끄러짐 확률' },
+  { path: 'tetrapod.wetMult', min: 1, max: 3, step: 0.1, category: 'balance', label: '젖은 날 미끄러짐 배율' },
+  { path: 'tetrapod.gripMult', min: 0, max: 1, step: 0.05, category: 'balance', label: '갯바위 신발 미끄러짐 배율' },
+  { path: 'tetrapod.hpLoss', min: 0, max: 30, step: 1, category: 'balance', label: '미끄러짐 체력 손실' },
+  { path: 'tetrapod.dropChance', min: 0, max: 1, step: 0.05, category: 'balance', label: '미끄러질 때 떨어뜨릴 확률' },
   // ── 잠 (213차) ──
   { path: 'sleep.minFatiguePct', min: 0, max: 100, step: 5, category: 'balance', label: '잠들 수 있는 피로 (%)' },
   { path: 'sleep.minAwakeMin', min: 0, max: 240, step: 10, category: 'balance', label: '잠들 수 있는 깨어 있은 시간 (분)' },

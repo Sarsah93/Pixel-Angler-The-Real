@@ -287,6 +287,8 @@ interface ChunkSlot {
   baked: boolean;
   /** 340차 — 재설계 청크를 나눠 굽는 중이면 다음에 구울 조각(0 ~ 3) */
   designPart?: number;
+  /** PIXEL_GRID 5 — 찍힌 테트라포드의 불투명 칸(4px 칸 · 청크 왼쪽 위 기준). 1 = 블록 위 · 0 = 틈. 피복 칸이 없는 청크는 없다 */
+  ttpMask?: Uint8Array;
   /** 충돌·장식(지붕·프롭)을 만들었는가 — 선행 굽기 슬롯은 굽기만 하고 장식은 다음 기회에(182차) */
   decoBuilt: boolean;
   /** 이 청크가 소유한 건물 지붕을 모두 담은 아틀라스(182차 — 표시 목록 밖). 지붕 이미지가 프레임으로 쓴다. 239차 — 높이 상한을 넘기면 여러 장 */
@@ -5875,6 +5877,20 @@ export class SeamlessChunks {
       }
     }
     list.sort((p, q) => p.y - q.y || p.x - q.x);
+    // 틈 판정용 — 블록 그림의 불투명 칸(그림자는 빼고)을 4px 칸에 적는다(「그림 그대로」 — 사용자 결정)
+    const MW = Math.ceil(((c1 - c0) * tr) / 4), MH = Math.ceil(((r1 - r0) * tr) / 4);
+    const mask = new Uint8Array(MW * MH);
+    for (const p of list) {
+      const a = arts[p.v]!, op = this.opaqueOf(keys[p.v]!, a.w, a.h);
+      if (!op) continue;
+      const ox = p.x - a.ax - c0 * tr, oy = p.y - a.ay - r0 * tr;
+      for (let y = 0; y < a.h; y += 2) for (let x = 0; x < a.w; x += 2) {
+        if (!op[y * a.w + x]) continue;
+        const mx = (ox + x) >> 2, my = (oy + y) >> 2;
+        if (mx >= 0 && my >= 0 && mx < MW && my < MH) mask[my * MW + mx] = 1;
+      }
+    }
+    slot.ttpMask = mask;
     slot.rt.beginDraw();
     for (const p of list) {
       const a = arts[p.v]!;
@@ -5902,6 +5918,39 @@ export class SeamlessChunks {
       return this.scene.textures.exists(key) && PRERENDER_PROPS.bwstair?.[v] ? key : null;
     }
     return null;
+  }
+
+  /** 구운 그림의 불투명(알파 255) 칸 — 한 번 읽어 둔다 */
+  private opaqueCache = new Map<string, Uint8Array>();
+  private opaqueOf(key: string, w: number, h: number): Uint8Array | null {
+    let op = this.opaqueCache.get(key);
+    if (op) return op;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const cx = cv.getContext('2d');
+    if (!cx) return null;
+    cx.drawImage(this.scene.textures.get(key).getSourceImage() as CanvasImageSource, 0, 0);
+    const d = cx.getImageData(0, 0, w, h).data;
+    op = new Uint8Array(w * h);
+    for (let i = 0; i < w * h; i++) op[i] = d[i * 4 + 3] === 255 ? 1 : 0;
+    this.opaqueCache.set(key, op);
+    return op;
+  }
+
+  /**
+   * PIXEL_GRID 5 — 그 자리(월드 px)가 테트라포드 틈인가. 피복 칸이 아니거나 청크를 아직 안 구웠으면 null.
+   * 3D 계단 칸은 틈이 아니다(밟는 단).
+   */
+  tetrapodGapAt(wx: number, wy: number): boolean | null {
+    const tr = this.cfg.tr, N = this.cfg.chunkTiles;
+    const c = Math.floor(wx / tr), r = Math.floor(wy / tr);
+    if (this.cfg.design?.ground[r]?.[c] !== 't') return null;
+    if (this.bwStairKey(c, r)) return false;
+    const cc = Math.floor(c / N), cr = Math.floor(r / N);
+    const slot = this.resident.get(cr * this.chunkCols + cc);
+    if (!slot?.ttpMask) return null;
+    const MW = Math.ceil((Math.min(N, this.cfg.cols - cc * N) * tr) / 4);
+    const mx = Math.floor((wx - cc * N * tr) / 4), my = Math.floor((wy - cr * N * tr) / 4);
+    return slot.ttpMask[my * MW + mx] === 0;
   }
 
   /** PIXEL_GRID 5 — 상판에서 테트라포드 단으로 내려가는 3D 계단(칸 가운데 · 층 옆면 · 계단 줄무늬 위에 찍는다) */

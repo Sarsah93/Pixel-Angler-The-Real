@@ -1120,3 +1120,4 @@ export type { FlowerGiftForm, FlowerGiftResult } from './rules/FlowerGifts.js';
 // 356 C — 보이지 않는 운(카르마)
 export { KARMA_DELTA, KARMA_NIGHT_DECAY, KARMA_MAX, KARMA_HINT_AT, karmaAdd, karmaAfterNights, karmaKindsForDay, karmaMults, karmaHint } from './rules/Karma.js';
 export type { KarmaSource, KarmaEffectKind } from './rules/Karma.js';
+export * from './simulation/TetrapodHazard.js';

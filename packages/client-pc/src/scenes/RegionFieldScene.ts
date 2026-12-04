@@ -164,6 +164,7 @@ import { MailboxStore } from '../store/MailboxStore.js';   // 296차
 import { MailboxPanel } from '../ui/MailboxPanel.js';   // 296차
 import { buildItemWikiCatalog } from '../data/WikiCatalog.js';
 import { playCollapse, type CollapseKind } from '../ui/CollapseOverlay.js';
+import { rollTetrapodSlip, isTetrapodWet } from '@tra/core';   // PIXEL_GRID 5 — 테트라포드 틈
 import { TUNING, shallowWaterDepthM, getTrapById, MP_CHAT_MAX_LEN, looseOfPack, type RegionFishFarms } from '@tra/core';
 import { hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
 import {
@@ -4906,6 +4907,58 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 237차 — 떠 있는 안내(같은 순간에 여럿 뜨면 위로 쌓는다 — 한 자리에 겹쳐 그려지던 것) */
   private liveHints: Phaser.GameObjects.Text[] = [];
 
+  /** PIXEL_GRID 5 — 테트라포드: 마지막으로 블록 위에 섰던 자리 · 틈에서 다시 굴릴 시각 · 미끄러져 휘청이는 중 */
+  private ttpSafe: { x: number; y: number } | null = null;
+  private ttpNextRoll = 0;
+  private ttpSlipping = false;
+
+  /**
+   * PIXEL_GRID 5 — 테트라포드 틈 위험(사용자 결정 — 블록 위만 · 틈은 위험 · 부상 + 떨어뜨림 · 갯바위 신발이 줄임 · 틈은 그림 그대로).
+   * 발밑이 틈이면(구운 블록의 불투명 칸 밖) 굴려서, 미끄러지면 휘청 → 마지막 블록 자리로 · 체력 감소 · 손에 든 소모품 하나를 빠뜨린다.
+   * 틈 위에 서 있기만 하면 다시 굴리지 않는다 — 움직일 때 `rerollMs`마다.
+   */
+  private updateTetrapodFooting(): void {
+    if (this.ttpSlipping || !this.chunks) return;
+    const fx = this.playerBody.x, fy = this.playerBody.y;
+    const gap = this.chunks.tetrapodGapAt(fx, fy);
+    if (gap === null) { this.ttpSafe = null; return; }
+    if (!gap) { this.ttpSafe = { x: fx, y: fy }; this.ttpNextRoll = 0; return; }
+    const body = this.playerBody.body as Phaser.Physics.Arcade.Body | undefined;
+    const moving = !!body && Math.hypot(body.velocity.x, body.velocity.y) > 5;
+    const now = this.time.now;
+    if (this.ttpNextRoll && (!moving || now < this.ttpNextRoll)) return;
+    this.ttpNextRoll = now + TUNING.tetrapod.rerollMs;
+    const shoes = InventoryStore.items.find((it) => it.equipped && it.subCategory === '신발');
+    const res = rollTetrapodSlip({
+      wet: isTetrapodWet(this.precipKind === 'rain' || this.precipKind === 'shower', ExternalDataStore.getWaveHeightM(this.region)),
+      gripShoes: !!shoes && /갯바위|스파이크|논슬립|고무|펠트/.test(shoes.name),
+      roll: Math.random(), roll2: Math.random(),
+    });
+    if (!res.slip) return;
+    this.ttpSlipping = true;
+    this.playerBody.setVelocity(0, 0);
+    if (res.hpLoss > 0) GameState.applyIntake(0, 0, -res.hpLoss, 0);
+    this.floatingHint('미끄러졌다');
+    if (res.dropHeld) {
+      const id = InventoryStore.quickslots[GameState.player.activeQuickslotIndex];
+      const it = id ? InventoryStore.find(id) : undefined;
+      if (it && !it.equipped && (it.category === 'consumable' || it.category === 'tackle' || it.category === 'lure' || it.category === 'food') && it.qty > 0) {
+        InventoryStore.removeQty(it.id, 1);
+        this.time.delayedCall(260, () => this.floatingHint('손에 든 것을 틈에 빠뜨렸다'));
+      }
+    }
+    // 휘청 — 좌우로 두 번 흔들린 뒤 마지막 블록 자리로 되돌아온다
+    const back = this.ttpSafe;
+    this.tweens.add({
+      targets: this.playerBody, x: fx + 3, duration: 70, yoyo: true, repeat: 2,
+      onComplete: () => {
+        if (back && this.playerBody?.active) { this.playerBody.setPosition(back.x, back.y); this.updateSpriteAndShadow(); }
+        this.ttpSlipping = false;
+        this.ttpNextRoll = 0;
+      },
+    });
+  }
+
   private floatingHint(msg: string): void {
     // 215차 — 실내에서는 머리 위(세상 좌표)가 방에 가려진다 → 방 안 알림 줄
     if (this.interior) { this.interior.flash(msg); return; }
@@ -5316,6 +5369,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateWading(delta);
     this.tickVitals(delta);
     this.updateSpriteAndShadow();
+    this.updateTetrapodFooting();
     this.updateBuildingProximity();
     this.updateObjectProximity();
     this.updateWaterProximity();

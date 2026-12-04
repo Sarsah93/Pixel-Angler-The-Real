@@ -552,6 +552,9 @@ const EN_BASE: Record<string, string> = {
 
 /** 119차 ⑥ 보강 — 필드 이벤트 로그·채널·상태 패널 */
 const EN_EXTRA: Record<string, string> = {
+  // PIXEL_GRID 5 — 테트라포드 틈
+  '미끄러졌다': 'Slipped!',
+  '손에 든 것을 틈에 빠뜨렸다': 'Dropped what you were holding into the gap',
   '[이벤트] 먼 수면에서 보일링 발생! 갈매기가 몰려듭니다 — 가장자리를 노리세요': '[Event] Boiling far offshore! Gulls are gathering — aim for the edge',
   '[이벤트] 외양에 회유 어군 발견 — 그림자 군집을 정확히 노리면 연속 조과!': '[Event] Migratory school found offshore — hit the shadow cluster for back-to-back catches!',
   '[이벤트] 연안에 숭어 떼 어군 발견 — 그림자 군집을 정확히 노리세요': '[Event] Mullet school found inshore — aim right at the shadow cluster',
