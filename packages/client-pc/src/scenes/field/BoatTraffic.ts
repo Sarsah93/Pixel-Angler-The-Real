@@ -21,6 +21,13 @@ import Phaser from 'phaser';
 import { mpRng } from '@tra/core';
 import { Y_SORT } from './YSort.js';
 import { BOAT_WATERLINE, boatModel, cachedModel, stackAngleIndex, stackOrigin, stackTexture, type BoatLook } from './StackArt.js';
+import { PRERENDER_VEHICLES } from '../../data/PrerenderVehicleArt.js';
+import { vehicleFrame, vehicleSheetKey } from './VehicleArt.js';
+
+/** PIXEL_GRID 3 — 배 모습 → 3D로 구운 띠 id(길이 · 폭은 옛 칸 × 2px) */
+function boatSheetId(b: BoatLook): string {
+  return `boat_${b.len * 2}_${b.beam * 2}_${b.hull.toString(16)}_${(b.keel ?? 0x9a3a30).toString(16)}_${Math.round((b.house ?? 0.4) * 100)}${b.lamps === false ? '_nolamp' : ''}`;
+}
 
 /** 배 모습 셋 — 푸른 채낚기 배 · 흰 소형 어선 · 붉은 선체 */
 const LOOKS: BoatLook[] = [
@@ -79,11 +86,18 @@ export class BoatTraffic {
     for (let i = 0; i < n; i++) {
       const look = LOOKS[i % LOOKS.length];
       const id = `boat_${look.len}_${look.hull.toString(16)}`;
-      const m = cachedModel(id, () => boatModel(look));
-      const key = stackTexture(scene, id, () => boatModel(look), 0, OPTS);
-      if (!key) continue;
-      const [ox, oy] = stackOrigin(m, OPTS);
-      const sprite = scene.add.image(0, 0, key).setOrigin(ox, oy);
+      // PIXEL_GRID 3 — 3D로 구운 1px 배(16방향 띠)가 먼저 · 못 실었으면 쌓은 그림
+      const vid = boatSheetId(look), va = PRERENDER_VEHICLES[vid], sk = vehicleSheetKey(vid);
+      let sprite: Phaser.GameObjects.Image, key: string;
+      if (va && scene.textures.exists(sk)) {
+        sprite = scene.add.image(0, 0, sk, 0).setOrigin(va.ax / va.fw, va.ay / va.fh); key = `${sk}#`;
+      } else {
+        const m = cachedModel(id, () => boatModel(look));
+        const k0 = stackTexture(scene, id, () => boatModel(look), 0, OPTS);
+        if (!k0) continue;
+        const [ox, oy] = stackOrigin(m, OPTS);
+        sprite = scene.add.image(0, 0, k0).setOrigin(ox, oy); key = k0;
+      }
       const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, bob: this.rnd() * 6, fade: 1 };
       if (!this.place(b, startX, startY, 8, 60)) { sprite.destroy(); continue; }
       this.boats.push(b);
@@ -152,12 +166,19 @@ export class BoatTraffic {
       for (const w of b.wake) w.age += dt;
       while (b.wake.length && b.wake[0].age > 3.2) b.wake.shift();
       // 그림 — 가는 쪽 각도의 그림(32장 중 하나) · 물결에 한 칸 들썩
-      const idx = stackAngleIndex(b.heading);
-      const key = stackTexture(this.scene, b.id, () => boatModel(b.look), idx, OPTS);
-      if (key && key !== b.artNow) { b.sprite.setTexture(key); b.artNow = key; }
+      if (b.artNow.endsWith('#')) {
+        // PIXEL_GRID 3 — 구운 띠: 뱃머리 쪽 칸(16개 중 하나)
+        const f = vehicleFrame(b.heading);
+        if (b.sprite.frame.name !== String(f)) b.sprite.setFrame(f);
+      } else {
+        const idx = stackAngleIndex(b.heading);
+        const key = stackTexture(this.scene, b.id, () => boatModel(b.look), idx, OPTS);
+        if (key && key !== b.artNow) { b.sprite.setTexture(key); b.artNow = key; }
+      }
       b.bob += dt * 1.7;
       const bobY = Math.round(Math.sin(b.bob)) * 1;
-      b.sprite.setPosition(Math.round(b.x / 2) * 2, Math.round((b.y + bobY) / 2) * 2).setDepth(20 + b.y * Y_SORT.k);
+      // PIXEL_GRID — 그릴 때 한 번만 맞춘다(roundPixels). 옛 2px 격자 맞춤은 뺐다(1px 그림)
+      b.sprite.setPosition(b.x, b.y + bobY).setDepth(20 + b.y * Y_SORT.k);
       const near = Math.abs(b.x - camX) < 1600 && Math.abs(b.y - camY) < 1100;
       b.sprite.setVisible(near);
       if (near) this.drawWake(b);

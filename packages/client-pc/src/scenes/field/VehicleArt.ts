@@ -15,6 +15,7 @@
 
 import Phaser from 'phaser';
 import { CELL, Grid, mix, ramp, rng } from './PropArt.js';
+import { PRERENDER_VEHICLES, VEHICLE_ANGLES } from '../../data/PrerenderVehicleArt.js';
 
 export type CarKind = 'sedan' | 'compact' | 'van' | 'truck';
 export type CarDir = 'up' | 'down' | 'left' | 'right';
@@ -169,6 +170,7 @@ function lookKey(look: CarLook): string {
  *  - `'rot'` = 위를 보는 차 · 그림자 없음(비스듬한 길에서 스프라이트를 돌려 쓴다)
  */
 export function vehicleTexture(scene: Phaser.Scene, look: CarLook, dir: CarDir | 'rot'): string | null {
+  if (dir !== 'rot') { const pk = prerenderedCar(scene, look, dir); if (pk) return pk; }   // PIXEL_GRID 3 — 3D로 구운 1px 그림이 먼저
   const key = `pa_car_${lookKey(look)}_${dir}`;
   if (scene.textures.exists(key)) return key;
   const up = carUp(look);
@@ -228,4 +230,59 @@ const PROP_CARS: Record<string, [CarLook, CarDir]> = {
 export function vehiclePropTexture(scene: Phaser.Scene, id: string): string | null {
   const hit = PROP_CARS[id];
   return hit ? vehicleTexture(scene, hit[0], hit[1]) : null;
+}
+
+// ── PIXEL_GRID 3(2026-12-04) — 3D로 구운 차 · 배(1px · 16방향 띠 — `tools/prerender/bake_game_vehicles.py`) ──
+
+const PAINT_NAME: Record<number, string> = {
+  [WHITE]: 'white', [SILVER]: 'silver', [GRAPHITE]: 'graphite', [BLACK]: 'black', [NAVY]: 'navy',
+  [RED]: 'red', [GREEN]: 'green', [TRUCK_BLUE]: 'blue', [TAXI]: 'taxi',
+};
+
+/** 차 모습 → 구운 그림 id(`car_<종류>_<칠>[_taxi][_<짐>]`) */
+export function vehicleLookId(look: CarLook): string {
+  return `car_${look.kind}_${PAINT_NAME[look.paint] ?? 'white'}${look.taxi ? '_taxi' : ''}${look.cargo && look.cargo !== 'none' ? `_${look.cargo}` : ''}`;
+}
+/** 구운 띠의 텍스처 키 */
+export function vehicleSheetKey(id: string): string { return `veh_${id}`; }
+/** 부트가 싣는 띠 목록(키 · 파일 · 칸 크기) */
+export function vehicleSheetFiles(): { key: string; file: string; fw: number; fh: number }[] {
+  return Object.entries(PRERENDER_VEHICLES).map(([id, a]) => ({ key: vehicleSheetKey(id), file: a.file, fw: a.fw, fh: a.fh }));
+}
+/** 각도 칸(0 = 앞이 위 · 시계 방향) */
+export function vehicleFrame(angle: number): number {
+  const t = (((angle / (Math.PI * 2)) % 1) + 1) % 1;
+  return Math.round(t * VEHICLE_ANGLES) % VEHICLE_ANGLES;
+}
+
+/** 세워 둔 차 그림의 기준점 · 충돌 치수(옛 코드 그림 치수 그대로 — 자리 · 충돌이 바뀌지 않게) */
+const VEH_ORIGIN = new Map<string, { x: number; y: number }>();
+const VEH_BODY = new Map<string, { width: number; height: number }>();
+export function vehicleOrigin(key: string): { x: number; y: number } | undefined { return VEH_ORIGIN.get(key); }
+export function vehicleBody(key: string): { width: number; height: number } | undefined { return VEH_BODY.get(key); }
+
+/**
+ * 방향 넷 중 하나로 선 차 — 구운 띠에서 그 칸(위 0 · 오른쪽 4 · 아래 8 · 왼쪽 12)을 떼어 한 장으로.
+ * 옛 그림은 「그림 아래 가운데 = 놓는 점」이었다 — 새 그림도 차의 남쪽 끝이 옛 그림과 같은 자리에 오게 기준점을 잡는다.
+ */
+function prerenderedCar(scene: Phaser.Scene, look: CarLook, dir: CarDir): string | null {
+  const id = vehicleLookId(look), art = PRERENDER_VEHICLES[id], sk = vehicleSheetKey(id);
+  if (!art || !scene.textures.exists(sk)) return null;
+  const key = `veh1_${id}_${dir}`;
+  if (!scene.textures.exists(key)) {
+    const k = ({ up: 0, right: 4, down: 8, left: 12 } as const)[dir] * (VEHICLE_ANGLES / 16);
+    const cv = scene.textures.createCanvas(key, art.fw, art.fh);
+    if (!cv) return null;
+    const src = scene.textures.get(sk).getSourceImage() as CanvasImageSource;
+    cv.getContext().drawImage(src, k * art.fw, 0, art.fw, art.fh, 0, 0, art.fw, art.fh);
+    cv.refresh();
+    // 옛 그림 치수 — 차 + 둘레 한 칸 + 여백 두 칸(아트 칸 2px). 옛 그림 아래 끝 = 차 남쪽 끝 + 3칸
+    const g = carUp(look);
+    const ow = (g.w + PAD * 2) * CELL, oh = (g.h + PAD * 2) * CELL;
+    const vertical = dir === 'up' || dir === 'down';
+    const ext = ((vertical ? g.h : g.w) - 2) * CELL / 2;              // 차 반 길이(가로로 서면 반 폭)
+    VEH_ORIGIN.set(key, { x: art.ax / art.fw, y: (art.ay + ext + (PAD + 1) * CELL) / art.fh });
+    VEH_BODY.set(key, vertical ? { width: ow, height: oh } : { width: oh, height: ow });
+  }
+  return key;
 }

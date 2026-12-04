@@ -49,6 +49,12 @@ PAL = {
     'rose': ramp(0xe0457a, 4, (-0.2, -0.08, 0, 0.1)), 'orange': ramp(0xf08a24, 4, (-0.2, -0.08, 0, 0.1)), 'hydrangea': ramp(0x7f9be8, 4, (-0.2, -0.08, 0, 0.1)),
     'lavender': ramp(0xb6a0e0, 4, (-0.2, -0.08, 0, 0.08)), 'yellow': ramp(0xf4d43a, 4, (-0.2, -0.08, 0, 0.06)), 'camellia': ramp(0xd42a3a, 4, (-0.2, -0.08, 0, 0.1)),
     'budgreen': ramp(0x8ac060, 4, (-0.18, -0.07, 0, 0.08)),
+    # PIXEL_GRID 3 — 차 칠 색(게임 VehicleArt 표와 같은 바탕) · 타이어
+    'p_white': ramp(0xe9e9e4, 5, (-0.26, -0.14, -0.05, 0, 0.04)), 'p_silver': ramp(0xb4bac2, 5, (-0.24, -0.12, -0.04, 0.04, 0.12)),
+    'p_graphite': ramp(0x4b505b, 4, (-0.12, -0.04, 0.04, 0.14)), 'p_black': ramp(0x2f323a, 4, (-0.08, -0.02, 0.05, 0.14)),
+    'p_navy': ramp(0x2f4f80, 4, (-0.14, -0.05, 0.04, 0.14)), 'p_red': ramp(0xb5403a, 4, (-0.18, -0.07, 0, 0.1)),
+    'p_green': ramp(0x3d7a5a, 4, (-0.16, -0.06, 0.02, 0.12)), 'p_blue': ramp(0x2f66b0, 4, (-0.16, -0.06, 0.02, 0.12)),
+    'p_taxi': ramp(0xe08a2e, 4, (-0.18, -0.07, 0, 0.1)), 'tire': ramp(0x24262b, 3, (-0.04, 0.02, 0.1)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]
 ALLC = np.array([c for _, _, c in ALL], float)

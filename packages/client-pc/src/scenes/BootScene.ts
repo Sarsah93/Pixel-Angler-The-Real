@@ -25,6 +25,7 @@ import { ITEM_IMAGE_FILES } from '../data/ItemImages.js';
 import { FACE_PORTRAITS } from '../data/FacePortraits.js';
 import { FACE_LAYERS } from '../data/FaceLayers.js';
 import { prerenderFiles } from './field/PropArt.js';
+import { vehicleSheetFiles } from './field/VehicleArt.js';
 import { preloadSashimiSpeciesPieces } from '../ui/SashimiSpeciesArt.js';
 
 export class BootScene extends Phaser.Scene {
@@ -248,6 +249,8 @@ export class BootScene extends Phaser.Scene {
     for (const k of FACE_LAYERS) this.load.image(`facelayer_${k}`, `faces/layers/${k}.png`);
     // 348 · 349차 — 3D로 구운 나무 · 풀 · 길가 소품(세로축 각도 — 나무는 자리마다, 벤치 · 가로등은 바라보는 쪽 — `field/PropArt.prerenderPick`)
     for (const [key, file] of prerenderFiles()) this.load.image(key, file);
+    // PIXEL_GRID 3 — 3D로 구운 차 · 배(모습 하나 = 16방향 가로 띠)
+    for (const v of vehicleSheetFiles()) this.load.spritesheet(v.key, v.file, { frameWidth: v.fw, frameHeight: v.fh });
     // 241차 — 작물 초상(사진 → 도트 · tools/pixelize_crops.cjs) — 있는 것만(CropPortraits.ts 자동 목록). 없으면 16px 손그림(px:) 그대로
     for (const id of CROP_PORTRAITS) {
       // 244차 — 상세 창 카드(≤ 228×90)를 싣는다. 셀 6px 원본(1,170px · 장당 텍스처 5MB)은 위키 재료라 싣지 않는다

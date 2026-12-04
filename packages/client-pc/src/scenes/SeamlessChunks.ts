@@ -18,7 +18,7 @@
 
 import Phaser from 'phaser';
 import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
-import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, type CarDir } from './field/VehicleArt.js';
+import { PARKED_LOOKS, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
@@ -79,14 +79,14 @@ export function mapArtScale(tr: number): number { return tr >= 48 ? Math.round(t
  */
 export function propLook(scene: Phaser.Scene, def: PropDef, tr: number, vary = 0, face?: number): { tex: string; scale: number; origin?: { x: number; y: number } } {
   const mk = mapArtScale(tr);
-  if (def.native) return { tex: def.tex, scale: 1 };   // 338차 — 이미 화면 px로 구운 그림(코드로 찍은 주차 차량)
+  if (def.native) return { tex: def.tex, scale: 1, origin: vehicleOrigin(def.tex) };   // 338차 — 이미 화면 px로 구운 그림(주차 차량) · PIXEL_GRID 3 — 구운 차는 기준점이 따로
   if (mk > 1) {
     // 348차 — 3D로 구운 나무 · 풀(그림자까지 든 그림 — 놓는 점은 그림 바닥이 아니라 줄기 밑동 `ax · ay`)
     //   같은 나무를 세로축으로 돌린 각도가 여럿 — `vary`(자리 해시)로 고른다
     const pr = prerenderPick(scene, def.id, vary, face);
     if (pr) return { tex: pr.tex, scale: 1, origin: { x: pr.art.ax / pr.art.w, y: pr.art.ay / pr.art.h } };
     const art = propArtTexture(scene, def.id) ?? vehiclePropTexture(scene, def.id);
-    if (art) return { tex: art, scale: 1 };
+    if (art) return { tex: art, scale: 1, origin: vehicleOrigin(art) };   // PIXEL_GRID 3 — 구운 차만 기준점이 있다(다른 코드 소품은 undefined = 예전 그대로)
   }
   return { tex: def.tex, scale: (def.scale ?? 1) * mk };
 }
@@ -96,7 +96,8 @@ export function propFootprint(scene: Phaser.Scene, def: PropDef, tr: number): { 
   // 348차 — 구운 나무는 그림이 크고(그림자 · 수관) 막는 것은 줄기뿐 — 한 칸 · 줄기 밑 띠
   if (mapArtScale(tr) > 1 && hasPrerender(def.id) && prerenderPick(scene, def.id)) return { w: 1, h: 1, bodyH: tr * 0.4 };
   const look = propLook(scene, def, tr);
-  const src = scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
+  // PIXEL_GRID 3 — 구운 차는 그림이 크다(높이 · 그림자) — 충돌은 옛 코드 그림 치수 그대로
+  const src = vehicleBody(look.tex) ?? scene.textures.get(look.tex).getSourceImage() as { width: number; height: number };
   const s = look.scale;
   const dw = src.width * s, dh = src.height * s;
   const w = Math.max(1, Math.round(dw / tr));
@@ -2286,7 +2287,9 @@ export class SeamlessChunks {
     //   쌓은 오브젝트마다 바디가 생기면 그 일대가 통째로 벽이 된다(106차).
     if (slot && !def.passable && !tf?.free) {
       const fp = propFootprint(this.scene, def, tr);
-      const bw = pa ? Math.min(tr * 0.6, Math.max(12, pa.trunkW)) : Math.max(tr * 0.5, img.displayWidth * 0.85);
+      // PIXEL_GRID 3 — 구운 차는 칸이 16방향 그림 다 들어가게 넓다 — 몸통 폭은 옛 코드 그림 폭 그대로
+      const vb = vehicleBody(look.tex);
+      const bw = pa ? Math.min(tr * 0.6, Math.max(12, pa.trunkW)) : Math.max(tr * 0.5, (vb ? vb.width * look.scale : img.displayWidth) * 0.85);
       const body = this.scene.add.rectangle(x, def.anchor === 'center' ? y : y - fp.bodyH / 2, bw, fp.bodyH, 0x000000, 0).setVisible(false);
       this.scene.physics.add.existing(body, true);
       this.walls.add(body);
