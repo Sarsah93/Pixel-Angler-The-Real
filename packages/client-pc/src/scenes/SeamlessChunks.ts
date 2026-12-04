@@ -5872,11 +5872,15 @@ export class SeamlessChunks {
         // 블록 전체(밑동 · 꼭대기 · 좌우)가 피복 칸 안 — 상판 · 길 위로 넘어 그리지 않는다(물 쪽으로 아래로 넘는 것은 둔다)
         const inT = (px: number, py: number): boolean => isT(Math.floor(px / tr), Math.floor(py / tr));
         if (!inT(x, y) || !inT(x, y - 16) || !inT(x - 8, y - 8) || !inT(x + 8, y - 8)) continue;
-        if (this.bwStairKey(Math.floor(x / tr), Math.floor(y / tr)) || this.bwStairKey(Math.floor(x / tr), Math.floor((y - 16) / tr))) continue;   // 계단 칸은 비운다
+        {
+          const ax = Math.floor(x / tr), ay = Math.floor(y / tr), ay2 = Math.floor((y - 16) / tr);
+          if (this.bwStairKey(ax, ay) || this.bwStairKey(ax, ay2) || this.bwSlabAt(ax, ay) || this.bwSlabAt(ax, ay2)) continue;   // 계단 · 돌판 칸은 비운다
+        }
         list.push({ x, y, v: Math.floor(hash2(seed ^ 0x93, gx, gy) * keys.length) % keys.length });
       }
     }
     list.sort((p, q) => p.y - q.y || p.x - q.x);
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) if (this.bwSlabAt(c, r)) this.drawBwSlab(slot, c, r, c0, r0);
     // 틈 판정용 — 블록 그림의 불투명 칸(그림자는 빼고)을 4px 칸에 적는다(「그림 그대로」 — 사용자 결정)
     const MW = Math.ceil(((c1 - c0) * tr) / 4), MH = Math.ceil(((r1 - r0) * tr) / 4);
     const mask = new Uint8Array(MW * MH);
@@ -5944,13 +5948,46 @@ export class SeamlessChunks {
     const tr = this.cfg.tr, N = this.cfg.chunkTiles;
     const c = Math.floor(wx / tr), r = Math.floor(wy / tr);
     if (this.cfg.design?.ground[r]?.[c] !== 't') return null;
-    if (this.bwStairKey(c, r)) return false;
+    if (this.bwStairKey(c, r) || this.bwSlabAt(c, r)) return false;   // 계단 · 돌판은 밟는 단
     const cc = Math.floor(c / N), cr = Math.floor(r / N);
     const slot = this.resident.get(cr * this.chunkCols + cc);
     if (!slot?.ttpMask) return null;
     const MW = Math.ceil((Math.min(N, this.cfg.cols - cc * N) * tr) / 4);
     const mx = Math.floor((wx - cc * N * tr) / 4), my = Math.floor((wy - cr * N * tr) / 4);
     return slot.ttpMask[my * MW + mx] === 0;
+  }
+
+  /**
+   * PIXEL_GRID 5(4) — 계단 양옆 한 칸씩 방파제 돌판(사용자 답 「좌우 한 칸씩 돌판」 — 계단 옹벽이 끊김 없이 붙고 테트라포드로 이어진다).
+   * 계단(높은 쪽 n)이면 동 · 서 이웃, 계단(w · e)이면 남 · 북 이웃 피복 칸. 틈 위험이 없는 칸이다.
+   */
+  private bwSlabAt(c: number, r: number): boolean {
+    if (this.cfg.design?.ground[r]?.[c] !== 't') return false;
+    const stair = (x: number, y: number): string | null => this.bwStairKey(x, y);
+    const v = (k: string | null): number => (k ? Number(k.slice(-1)) : -1);
+    if (v(stair(c - 1, r)) === 0 || v(stair(c + 1, r)) === 0) return true;
+    const ns = [v(stair(c, r - 1)), v(stair(c, r + 1))];
+    return ns.includes(1) || ns.includes(3);
+  }
+
+  /** 돌판 한 칸(땅 그림에 바로) — 32px 판 넷 · 1px 줄눈 · 위 테 밝게 · 남쪽이 돌판 · 상판이 아니면 두께 면 */
+  private drawBwSlab(slot: ChunkSlot, c: number, r: number, c0: number, r0: number): void {
+    const tr = this.cfg.tr, g = this.scene.make.graphics({ x: 0, y: 0 }, false);
+    try {
+      const x = (c - c0) * tr, y = (r - r0) * tr;
+      g.fillStyle(0xa8acb2, 1); g.fillRect(x, y, tr, tr);
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const t = hash2(this.cfg.seed ^ 0x51ab, c * 2 + i, r * 2 + j);
+        g.fillStyle(t < 0.33 ? 0xa2a6ac : t > 0.7 ? 0xb2b6bb : 0xaaaeb4, 1); g.fillRect(x + i * 32 + 1, y + j * 32 + 1, 30, 30);
+        g.fillStyle(0xc6c9cd, 1); g.fillRect(x + i * 32 + 1, y + j * 32 + 1, 30, 1);
+      }
+      g.fillStyle(0x80848a, 1); g.fillRect(x, y + 31, tr, 1); g.fillRect(x + 31, y, 1, tr);
+      const dg = this.cfg.design!.ground, below = dg[r + 1]?.[c];
+      if (!this.bwSlabAt(c, r + 1) && !this.bwStairKey(c, r + 1) && below !== 'b' && below !== 'q') {
+        g.fillStyle(0x6a6e72, 1); g.fillRect(x, y + tr - 6, tr, 6); g.fillStyle(0x4f5357, 1); g.fillRect(x, y + tr - 2, tr, 2);
+      }
+      slot.rt.draw(g, 0, 0);
+    } finally { g.destroy(); }
   }
 
   /** PIXEL_GRID 5 — 상판에서 테트라포드 단으로 내려가는 3D 계단(칸 가운데 · 층 옆면 · 계단 줄무늬 위에 찍는다) */

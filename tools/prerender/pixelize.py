@@ -59,6 +59,13 @@ PAL = {
     'aqua': ramp(0x4e9cc6, 5, (-0.2, -0.1, 0, 0.14, 0.3)), 'fishor': ramp(0xe8a04a, 4, (-0.18, -0.07, 0, 0.12)),
     'flagred': ramp(0xd9553f, 4, (-0.2, -0.08, 0, 0.1)), 'flagblue': ramp(0x3f77c8, 4, (-0.18, -0.07, 0, 0.1)),
     'flagyel': ramp(0xe6b83a, 4, (-0.2, -0.08, 0, 0.08)),
+    # PIXEL_GRID 6 — 건물(벽 색 · 칼라강판 지붕 · 슬레이트 · 옥상 방수)
+    'wallpeach': ramp(0xe8d2b4, 4, (-0.24, -0.12, -0.04, 0.04)), 'wallblue': ramp(0xdfe6ea, 4, (-0.24, -0.12, -0.04, 0.04)),
+    'walltan': ramp(0xd9bfa0, 4, (-0.24, -0.12, -0.04, 0.04)), 'wallcream': ramp(0xf2ead8, 4, (-0.24, -0.12, -0.04, 0.03)),
+    'roofo': ramp(0xd9793f, 4, (-0.2, -0.08, 0, 0.1)), 'roofg': ramp(0x4f9a7a, 4, (-0.18, -0.07, 0, 0.1)),
+    'roofbl': ramp(0x4f7fc0, 4, (-0.18, -0.07, 0, 0.1)), 'slate': ramp(0x5d6472, 4, (-0.12, -0.04, 0.03, 0.1)),
+    'flatg': ramp(0x5f9a6b, 4, (-0.14, -0.05, 0, 0.08)), 'flatb': ramp(0x6f8fa8, 4, (-0.14, -0.05, 0, 0.08)),
+    'flatgr': ramp(0x8f959c, 4, (-0.14, -0.05, 0, 0.08)), 'tin': ramp(0x8f959c, 4, (-0.16, -0.06, 0, 0.1)),
 }
 ALL = [(k, i, c) for k, cs in PAL.items() for i, c in enumerate(cs)]
 ALLC = np.array([c for _, _, c in ALL], float)
