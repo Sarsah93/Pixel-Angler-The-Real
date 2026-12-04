@@ -35,6 +35,10 @@ export const EN_GIFT: Record<string, string> = {
   '한 사람에게 이야기 날짜 하루에 한 번만 받습니다. 아주 좋아하는 것을 사람마다 한 번씩 건네면 칭호 「산타」(절반) · 「박애주의자」(전원)를 얻습니다. 산타는 선물 우호도가 더 오르고, 박애주의자는 거기에 가게 값까지 깎입니다.':
     'Each person accepts one gift per story day. Hand everyone the thing they love once and you earn the titles “Santa” (half) and “Philanthropist” (everyone). Santa raises gift affinity; Philanthropist adds a shop discount on top.',
   '산타': 'Santa', '박애주의자': 'Philanthropist',
+  // 356차 들꽃 칭호
+  '바닷길 꽃구경꾼': 'Seaside Flower Walker', '바닷가 꽃지기': 'Keeper of Shore Flowers', '꽃 배달부': 'Flower Courier',
+  '꺾어 본 들꽃 종류': 'Wildflower kinds picked', '좋아하는 꽃을 받은 사람 수': 'People given a flower they love',
+  '꽃다발': 'Bouquet', '압화': 'Pressed flower', '꽃다발 묶기': 'Tie a bouquet',
 };
 
 export const EN_GIFT_RULES: GiftRule[] = [

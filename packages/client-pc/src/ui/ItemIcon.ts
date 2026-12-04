@@ -130,9 +130,36 @@ export function itemImageKeyOf(scene: Phaser.Scene, item: { id?: string; iconTex
  * 카드를 설치하면(`ITEM_IMAGE_FILES`) 그 키가 실려 이 대체는 저절로 빠진다.
  */
 function flowerIconFallback(scene: Phaser.Scene, key: string | undefined): string | undefined {
+  if (key?.startsWith('pressedimg_')) return ensurePressedTexture(scene, key);
   if (!key?.startsWith('flowerimg_') || scene.textures.exists(key)) return undefined;
   const alt = `flora_${key.slice('flowerimg_'.length)}_bloom`;
   return scene.textures.exists(alt) ? alt : undefined;
+}
+
+/**
+ * 356 C — 압화 그림(`pressedimg_<종>`): 크림색 종이 위에 납작하게 눌린 꽃(구운 꽃핀 포기의 빛깔을 바래게) — 처음 그릴 때 굽는다.
+ * 카드 그림(Gemini)이 생기면 그 키가 먼저 실려 이 굽기는 건너뛴다.
+ */
+function ensurePressedTexture(scene: Phaser.Scene, key: string): string | undefined {
+  if (scene.textures.exists(key)) return key;
+  const src = `flora_${key.slice('pressedimg_'.length)}_bloom`;
+  if (!scene.textures.exists(src)) return undefined;
+  const img = scene.textures.get(src).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+  const W = 40, H = 48;
+  const ct = scene.textures.createCanvas(key, W, H);
+  if (!ct) return undefined;
+  const ctx = ct.getContext();
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#5a4a32'; ctx.fillRect(2, 2, W - 4, H - 4);
+  ctx.fillStyle = '#efe6cf'; ctx.fillRect(3, 3, W - 6, H - 6);
+  ctx.fillStyle = '#e2d6b8'; ctx.fillRect(3, H - 8, W - 6, 5);
+  const s = Math.min((W - 10) / img.width, (H - 14) / img.height, 1);
+  const dw = Math.max(1, Math.round(img.width * s)), dh = Math.max(1, Math.round(img.height * s * 0.85));
+  ctx.globalAlpha = 0.82;
+  ctx.drawImage(img, Math.round((W - dw) / 2), Math.round((H - 6 - dh) / 2), dw, dh);
+  ctx.globalAlpha = 1;
+  ct.refresh();
+  return key;
 }
 
 export function createItemIcon(

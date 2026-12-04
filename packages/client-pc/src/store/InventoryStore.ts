@@ -57,7 +57,7 @@ import { CoolerStore } from './CoolerStore.js';
 import { migrateCatchItemId, migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { SHOP_CATALOG, CARD_RIG_ENTRIES, lineWearMultOf, hookStrengthKgOf } from '../data/ShopCatalog.js';
 import { rigViewOf, isPackItem } from './RigParts.js';
-import { flowerItemTemplate } from '../data/FlowerItems.js';   // 356차 — 들꽃
+import { flowerItemTemplate, flowerFormTemplate } from '../data/FlowerItems.js';   // 356차 — 들꽃
 import { itemKeepReason } from './ItemKeepGuard.js';
 import { canonicalItemId, upgradeButcheryWeightName } from './ItemIdAlias.js';
 
@@ -2364,7 +2364,7 @@ class InventoryStoreManager {
     const base = itemBaseId(id);   // 282차
     const seed = createSeedItems().find((x) => x.id === base);
     // 241차 — 농산물 조각 · 284차 낱알 봉지 → 낱알 · 기름병 → 1큰술(식자재마트 것과 같은 물건)
-    if (!seed) return InventoryStoreManager.UNPACK_TPL[id] ?? cropItemTemplate(id) ?? millItemTemplate(id) ?? cookCornerTemplate(id) ?? cureItemTemplate(id) ?? processedItemTemplate(id) ?? flowerItemTemplate(id) ?? null;
+    if (!seed) return InventoryStoreManager.UNPACK_TPL[id] ?? cropItemTemplate(id) ?? millItemTemplate(id) ?? cookCornerTemplate(id) ?? cureItemTemplate(id) ?? processedItemTemplate(id) ?? flowerItemTemplate(id) ?? flowerFormTemplate(id) ?? null;
     const { slot: _slot, qty: _qty, ...tpl } = seed;
     return tpl;
   }

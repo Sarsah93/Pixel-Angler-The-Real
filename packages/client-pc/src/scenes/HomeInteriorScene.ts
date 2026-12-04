@@ -82,6 +82,8 @@ import { FarmPanel } from '../ui/FarmPanel.js';
 import { FarmStore, INDOOR_PLOT } from '../store/FarmStore.js';
 import { ConfirmDialog } from '../ui/Dialogs.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
+import { FloraStore, PRESS_SLOTS } from '../store/FloraStore.js';   // 356 C — 압화
+import { FLOWER_SUB } from '../data/FlowerItems.js';
 import type { FarmFacility } from '@tra/core';
 import { buildRadioBroadcast } from '../data/RadioBroadcast.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
@@ -1850,12 +1852,59 @@ export class HomeInteriorScene extends Phaser.Scene {
       this.openMenu('books', '책', [
         { label: '어류 도감', color: '#9fd0e4', run: () => this.openCodex() },
         { label: '물때표', color: '#9fd0e4', run: () => { this.closeMenu(); this.openPopup((close) => new TideTablePanel(this, GAME_WIDTH / 2 - 330, 70, close)); } },
+        ...this.pressRows(),
         { label: '그만두기', color: '#8faabf', run: () => this.closeMenu() },
       ], () => this.closeMenu());
       return;
     }
     if (id === 'calendar') { this.openPopup((close) => new CalendarPanel(this, GAME_WIDTH / 2 - 320, 80, close)); return; }
     this.openPopup((close) => new FishRecordPanel(this, GAME_WIDTH / 2 - 280, 70, close));
+  }
+
+  /**
+   * 356 C — 책 사이에 꽃 끼우기(압화). 가방의 시들지 않은 생화 한 송이 → 실제 하루 뒤 압화(`FloraStore.press`).
+   * 다 마른 꽃이 있으면 「꺼내기」가 먼저 뜬다. 남의 집에서는 책장을 보기만 한다(`visit` — 벽 장식 판정에서 이미 막는다).
+   */
+  private pressRows(): { label: string; color: string; run: () => void }[] {
+    const rows: { label: string; color: string; run: () => void }[] = [];
+    const now = Date.now();
+    const list = FloraStore.pressList();
+    const ready = list.filter((p) => p.readyAt <= now).length;
+    if (ready) {
+      rows.push({ label: `누른 꽃 꺼내기 (${ready})`, color: '#F0A0C0', run: () => {
+        const sps = FloraStore.takeReady(now);
+        const back: string[] = [];
+        for (const sp of sps) {
+          const tpl = InventoryStore.seedTemplate(`pressed_${sp}`);
+          if (!tpl || !InventoryStore.addItem(tpl, 1)) back.push(sp);
+        }
+        if (back.length) FloraStore.unTake(back, now);
+        GameState.markDirty();
+        this.closeMenu();
+        this.events.emit('inventory-changed');
+        this.flash(back.length ? '가방이 가득 찼습니다' : '잘 말랐다');
+      } });
+    }
+    const pending = list.length - ready;
+    if (pending) rows.push({ label: `마르는 중인 꽃 ${pending}`, color: '#8faabf', run: () => this.closeMenu() });
+    const flowers = InventoryStore.items.filter((i) => i.subCategory === FLOWER_SUB && i.condition !== 'bad' && i.condition !== 'spoiled');
+    if (flowers.length && list.length < PRESS_SLOTS) {
+      rows.push({ label: '꽃을 책 사이에 끼우기', color: '#F0A0C0', run: () => {
+        this.openMenu('books', '어느 꽃을', [
+          ...flowers.slice(0, 8).map((it) => ({ label: it.name, color: '#F0A0C0', run: () => {
+            const sp = it.id.split('#')[0]!;
+            if (!InventoryStore.removeQty(it.id, 1) || !FloraStore.press(sp)) { this.closeMenu(); return; }
+            playSfx('use_item');
+            GameState.markDirty();
+            this.closeMenu();
+            this.events.emit('inventory-changed');
+            this.flash(`${it.name} — 하루 뒤에 마른다`);
+          } })),
+          { label: '그만두기', color: '#8faabf', run: () => this.closeMenu() },
+        ], () => this.closeMenu());
+      } });
+    }
+    return rows;
   }
 
   /** 어류 도감 — 필드의 N과 같은 도감 씬을 띄운다(닫으면 이 방으로 돌아온다) */

@@ -1112,3 +1112,8 @@ export {
   plantLook, isFloraStorm, flowersFor, placeFlowerClusters,
 } from './simulation/FloraEngine.js';
 export type { BloomPhase, PlantLookInput, FloraCandidate, PlaceFlowerOpts } from './simulation/FloraEngine.js';
+// 356 C — 꽃 선물(인물 꽃 취향 · 꽃다발 · 압화)
+export type { FlowerDislikeWhy, NpcFlowerPrefDef } from './types/Gift.js';
+export { NPC_FLOWER_PREFS, flowerPrefOf } from './db-schema/NpcFlowerPrefs.js';
+export { flowerGiftOf, flowerGiftReaction, BOUQUET_AFFINITY_MULT, FLOWER_NEUTRAL_LINE } from './rules/FlowerGifts.js';
+export type { FlowerGiftForm, FlowerGiftResult } from './rules/FlowerGifts.js';

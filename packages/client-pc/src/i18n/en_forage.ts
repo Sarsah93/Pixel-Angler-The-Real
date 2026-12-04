@@ -12,7 +12,8 @@ export const EN_FORAGE: Record<string, string> = {
   '꽃잎 끝이 조금 처졌다. 아직 건넬 만하다.': 'The petal tips droop a little. Still fine to give.',
   '꽃잎이 축 늘어졌다. 곧 말라 버린다.': 'The petals hang limp. It will dry out soon.',
   '바싹 말라 버렸다. 선물로는 어렵다.': 'Dried right out. Not much of a gift now.',
-  '꽃이 피어 있다': 'In bloom', '봉오리가 맺혔다': 'In bud', '가방이 가득 찼습니다': 'Your bag is full',
+  '꽃이 피어 있다': 'In bloom', '꽃을 책 사이에 끼우기': 'Press a flower in a book', '어느 꽃을': 'Which flower', '잘 말랐다': 'Nicely dried',
+  '꽃다발 묶기': 'Tie a bouquet', '꽃다발': 'Bouquet', '압화': 'Pressed flower', '봉오리가 맺혔다': 'In bud', '가방이 가득 찼습니다': 'Your bag is full',
   // ── 도구·아이템 ──
   '헤드랜턴 (800lm)': 'Headlamp (800 lm)', '채집 집게': 'Foraging Tongs', '채집 갈고리': 'Foraging Gaff',
   '해루질 도구': 'Foraging Tools', '통발': 'Trap', '채집물': 'Foraged',

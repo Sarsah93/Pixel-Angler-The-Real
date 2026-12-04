@@ -81,7 +81,12 @@ export type TitleStatKey =
   | 'titlesOwned'
   // ── 297차 선물 ──
   /** 아주 좋아하는 선물을 받아 본 사람 수(사람마다 한 번) */
-  | 'giftLoved';
+  | 'giftLoved'
+  // ── 356차 들꽃 ──
+  /** 꺾어 본 들꽃 종 수(지금 값) */
+  | 'flowerSpecies'
+  /** 좋아하는 꽃을 받아 본 사람 수(사람마다 한 번) */
+  | 'flowerLoved';
 
 /** 소소한 효과 종류 — 단 타이틀 하나만 적용된다 */
 export type TitleEffectKind =

@@ -215,6 +215,25 @@ export const TITLE_DATABASE: TitleDef[] = [
     storyKo: '아는 사람 모두에게 그 사람이 제일 좋아하는 것을 한 번씩 건넸다. 이 동네에서 내 보따리는 비어 있을 날이 없다.',
     storyEn: 'I have handed everyone I know the one thing they love most. In this town my bag is never empty for long.',
   },
+  // ───────── 356차 들꽃(사용자 결정 — 4종 · 8종 · 좋아하는 꽃을 열 사람에게) ─────────
+  {
+    id: 'flower_walker', nameKo: '바닷길 꽃구경꾼', nameEn: 'Seaside Flower Walker', rarity: 'common',
+    paths: [[r('flowerSpecies', 4)]], effect: 'fatigueCut',
+    storyKo: '낚싯대를 메고 가다 자꾸 걸음이 멈춘다. 바닷길에 피는 꽃을 네 가지나 알게 됐다.',
+    storyEn: 'I keep stopping on the way with my rod on my shoulder. I now know four flowers of the seaside paths.',
+  },
+  {
+    id: 'flower_keeper', nameKo: '바닷가 꽃지기', nameEn: 'Keeper of Shore Flowers', rarity: 'rare',
+    paths: [[r('flowerSpecies', 8)]], effect: 'giftWarmth',
+    storyKo: '모래언덕부터 동백 숲까지, 바닷가에 피는 꽃을 모두 손에 쥐어 보았다. 철마다 어디에 무엇이 피는지 안다.',
+    storyEn: 'From the dunes to the camellia groves, I have held every flower of the shore. I know what blooms where each season.',
+  },
+  {
+    id: 'flower_courier', nameKo: '꽃 배달부', nameEn: 'Flower Courier', rarity: 'rare',
+    paths: [[r('flowerLoved', 10)]], effect: 'giftWarmth',
+    storyKo: '열 사람에게 그 사람이 좋아하는 꽃을 건넸다. 이제 꽃을 들고 걸으면 누구 몫인지 먼저 떠오른다.',
+    storyEn: 'I have handed ten people the flower they love. Now when I walk with flowers, I think first of whose they are.',
+  },
 ];
 
 /** 효과 크기 — [흔함, 드묾, 전설]. 비율형(바늘 빠짐·피로)은 확률/양 자체를 그 비율만큼 줄인다 */
@@ -347,6 +366,8 @@ export const TITLE_STAT_LABEL_KO: Record<TitleReq['stat'], string> = {
   trapHarvest: '통발 수거', cookDone: '불요리 완성', butcherDone: '원물 손질', auctionSold: '위판 낙찰',
   faint: '쓰러짐', licenses: '가진 자격 수', titlesOwned: '얻은 타이틀 수',
   giftLoved: '아주 좋아하는 선물을 받은 사람 수',
+  flowerSpecies: '꺾어 본 들꽃 종류',
+  flowerLoved: '좋아하는 꽃을 받은 사람 수',
 };
 
 /** 사람이 읽는 조건 — 「놓아준 고기 200」 · 경로가 여럿이면 「또는」 */

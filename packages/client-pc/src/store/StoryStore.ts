@@ -31,7 +31,7 @@ import { getFireRecipe,
   endingById, endingsOfArc, endingArcOfQuest, npcShopTerms, npcAffinityCap, npcEndingRole,
   type TalkCtx, type StoryTalkDef, type TalkChoiceDef, type TalkEndDef, type NpcShopTerms, type StoryEndingDef,
   questGuestsIn, meetStageOpenIn, npcRegionNow, meetPlaceOf, type MeetingCtx, type QuestGuest,
-  giftPrefOf, giftHomeRegionOf, giftReaction, giftLine, GIFT_AFFINITY, canGiftToday, type GiftItemView, type GiftReaction, type GiftLog,   // 297차
+  giftPrefOf, giftHomeRegionOf, giftReaction, giftLine, GIFT_AFFINITY, canGiftToday, flowerGiftOf, flowerGiftReaction, wildFlowerOf, type GiftItemView, type GiftReaction, type GiftLog,   // 297차
 } from '@tra/core';
 import { npcPlacedIn, npcHomeRegions, STORY_GUEST_ANCHORS, STORY_NPC_PLACEMENTS } from '../data/StoryNpcs.js';
 import {
@@ -725,28 +725,36 @@ class StoryStoreManager {
   giveGift(npcId: string, view: GiftItemView): { reaction: GiftReaction; delta: number; line: readonly [string, string]; newLove: boolean } | null {
     if (!this.canGiftTo(npcId)) return null;
     const pref = giftPrefOf(npcId);
-    const reaction = giftReaction(pref, view, giftHomeRegionOf(npcId));
+    // 356차 — 꽃(생화 · 꽃다발 · 압화)은 꽃 취향 표가 먼저다(알레르기는 우호도 그대로 · 수첩에 까닭)
+    const fl = flowerGiftOf(view.id);
+    const fr = fl ? flowerGiftReaction(npcId, fl.speciesId, fl.form) : null;
+    const reaction = fr ? fr.reaction : giftReaction(pref, view, giftHomeRegionOf(npcId));
     const mult = reaction === 'dislike' ? 1 : (this.host?.giftMult?.() ?? 1);
-    const delta = Math.round(GIFT_AFFINITY[reaction] * mult * 100) / 100;
+    const delta = Math.round((fr ? fr.affinity : GIFT_AFFINITY[reaction]) * mult * 100) / 100;
     const before = this.affinityOf(npcId);
     const after = this.addAffinity(npcId, delta);
     const g: GiftLog = this.gifts[npcId] ?? { day: this.day, count: 0 };
     if (g.day !== this.day) { g.day = this.day; g.today = 0; }
     g.today = (g.today ?? 0) + 1;
     g.count += 1;
-    g.learned = { ...(g.learned ?? {}), [view.nameKo]: reaction };
+    const noteName = fl ? (wildFlowerOf(fl.speciesId)?.nameKo ?? view.nameKo) : view.nameKo;   // 꽃다발 · 압화도 꽃 이름으로 적는다
+    g.learned = { ...(g.learned ?? {}), [noteName]: reaction };
+    if (fr?.noteKo) g.why = { ...(g.why ?? {}), [noteName]: fr.noteKo };
     const newLove = reaction === 'love' && !g.loved;
     if (newLove) g.loved = true;
+    const newFlowerLove = !!fr && reaction === 'love' && !g.flowerLoved;
+    if (newFlowerLove) g.flowerLoved = true;
     this.gifts[npcId] = g;
     if (newLove) this.event({ kind: 'custom', key: 'gift:love' });
+    if (newFlowerLove) this.event({ kind: 'custom', key: 'flower:love' });
     this.host?.markDirty();
-    return { reaction, delta: Math.round((after - before) * 100) / 100, line: giftLine(pref, reaction), newLove };
+    return { reaction, delta: Math.round((after - before) * 100) / 100, line: fr ? fr.line : giftLine(pref, reaction), newLove };
   }
   /** 수첩 — 선물로 알게 된 취향(사람마다 · 물건 이름 → 반응) */
-  giftNotes(): { npcId: string; entries: { name: string; reaction: GiftReaction }[] }[] {
-    const out: { npcId: string; entries: { name: string; reaction: GiftReaction }[] }[] = [];
+  giftNotes(): { npcId: string; entries: { name: string; reaction: GiftReaction; why?: string }[] }[] {
+    const out: { npcId: string; entries: { name: string; reaction: GiftReaction; why?: string }[] }[] = [];
     for (const [npcId, g] of Object.entries(this.gifts)) {
-      const entries = Object.entries(g.learned ?? {}).map(([name, reaction]) => ({ name, reaction }));
+      const entries = Object.entries(g.learned ?? {}).map(([name, reaction]) => ({ name, reaction, why: g.why?.[name] }));
       if (entries.length) out.push({ npcId, entries });
     }
     return out;

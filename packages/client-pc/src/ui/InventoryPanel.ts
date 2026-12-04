@@ -37,6 +37,7 @@ import { addPixelIcon } from './PixelIcon.js';
 import { specialtyTagOf, specialtyDisplayName } from '../data/SpecialtyTag.js';
 import { GEAR_FAULTS, TUNING, rawEatStatus, packOfLoose, isProducePack, biteNutrition, restoreFromNutrition, FARM_PACK_CONTAINER,
   bagsOfLoose, isProduceBag, FARM_BAG_CONTAINER, oilBottleDef } from '@tra/core';
+import { FLOWER_SUB, BOUQUET_STEMS } from '../data/FlowerItems.js';   // 356 C
 import { PRODUCE_SUB, PIECE_SUB, SEED_SUB, FARM_SUB, looseCountKo, cropItemTemplate } from '../data/CropItems.js';
 import { gramsText } from './QtyLabel.js';
 import { playEatSfx } from '../audio/Sfx.js';
@@ -872,6 +873,28 @@ export class InventoryPanel extends DraggablePanel {
             playSfx('use_item');
             this.setStatus(this.applyIntakeOf(item, '사용'));
           }
+          this.renderGrid();
+          this.scene.events.emit('inventory-changed');
+        },
+      });
+    }
+    // 356 C — 꽃다발 묶기: 같은 꽃 세 송이 → 꽃다발 하나(시드는 시계는 송이 그대로 — 선물 우호도 1.5배 · 꽃병에 꽂으면 더 오래)
+    if (item.subCategory === FLOWER_SUB && item.qty >= BOUQUET_STEMS && item.condition !== 'spoiled') {
+      actions.push({
+        label: '꽃다발 묶기',
+        color: '#F0A0C0', hoverColor: '#ffc0d8',
+        run: () => {
+          const tpl = InventoryStore.seedTemplate(`bouquet_${item.id.split('#')[0]}`);
+          if (!tpl) return;
+          const since = item.conditionSinceMs, cond = item.condition;
+          if (!InventoryStore.removeQty(item.id, BOUQUET_STEMS)) return;
+          if (!InventoryStore.addItem({ ...tpl, condition: cond, conditionSinceMs: since, originRegion: item.originRegion }, 1)) {
+            InventoryStore.addItem({ ...item }, BOUQUET_STEMS);   // 칸이 없으면 되돌린다
+            this.setStatus('가방이 가득 찼습니다');
+            return;
+          }
+          playSfx('use_item');
+          this.setStatus(`${tpl.name} — 묶었다`);
           this.renderGrid();
           this.scene.events.emit('inventory-changed');
         },

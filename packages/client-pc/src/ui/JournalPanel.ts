@@ -771,6 +771,13 @@ export class JournalPanel extends DraggablePanel {
           if (line.y + line.height > bottom - 4) { line.destroy(); return; }
           c.add(line);
           yy += line.height + 4;
+          // 356차 — 싫어하는 까닭(꽃가루 알레르기 · 얽힌 기억 등)은 그 아래 작은 줄
+          if (e.why) {
+            const why = this.scene.add.text(detX + 14, yy, e.why, { fontFamily: FONT, fontSize: '11px', color: C_DIM, wordWrap: { width: detW - 14 } });
+            if (why.y + why.height > bottom - 4) { why.destroy(); return; }
+            c.add(why);
+            yy += why.height + 4;
+          }
         }
       }
       return;

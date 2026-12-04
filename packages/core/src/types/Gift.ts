@@ -17,7 +17,9 @@ export type GiftReaction = 'love' | 'like' | 'neutral' | 'dislike';
  */
 export type GiftKind =
   | 'fish' | 'forage' | 'crop' | 'processed' | 'dish' | 'sashimi'
-  | 'drink' | 'coffee' | 'sweet' | 'snack' | 'smoke' | 'ingredient';
+  | 'drink' | 'coffee' | 'sweet' | 'snack' | 'smoke' | 'ingredient'
+  /** 356차 — 들꽃(생화 · 꽃다발 · 압화 — 반응은 꽃 취향 표 `NpcFlowerPrefs`) */
+  | 'flower';
 
 /**
  * 선물 꼬리표 — `item:<아이템 id>` · `species:<어종 · 갯것 id>` · `specialty:<특산 id>` · `kind:<GiftKind>`.
@@ -59,4 +61,26 @@ export interface GiftLog {
   loved?: boolean;
   /** 알게 된 반응 — 물건 이름 → 반응(일지 수첩) */
   learned?: Record<string, GiftReaction>;
+  /** 356차 — 싫어하는 까닭(물건 이름 → 수첩 글 — 꽃 알레르기 · 얽힌 기억 등) */
+  why?: Record<string, string>;
+  /** 356차 — 좋아하는 꽃을 받아 본 적이 있는가(칭호 「꽃 배달부」) */
+  flowerLoved?: boolean;
+}
+
+/** 356차 — 꽃을 싫어하는 까닭: 미신(동백) · 상갓집 꽃(국화류) · 꽃가루 알레르기 · 얽힌 기억 */
+export type FlowerDislikeWhy = 'omen' | 'funeral' | 'allergy' | 'memory';
+
+/** 356차 — 인물 한 사람의 들꽃 취향(`db-schema/NpcFlowerPrefs.ts`) */
+export interface NpcFlowerPrefDef {
+  npcId: string;
+  /** 아주 좋아하는 꽃(종 id) */
+  loves: readonly string[];
+  /** 싫어하는 꽃(종 id) · 'all' = 모든 꽃(알레르기) */
+  dislikes?: readonly string[] | 'all';
+  why?: FlowerDislikeWhy;
+  loveLine?: readonly [string, string];
+  dislikeLine?: readonly [string, string];
+  /** 수첩에 적히는 까닭(싫어함만) */
+  noteKo?: string;
+  noteEn?: string;
 }

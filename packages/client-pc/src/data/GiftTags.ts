@@ -24,6 +24,7 @@ export function giftKindOf(item: Pick<InvItem, 'id' | 'category' | 'subCategory'
   const byId = KIND_BY_ID[item.id];
   if (byId) return byId;
   if (item.forageCatch) return 'forage';
+  if (item.subCategory === '들꽃' || item.subCategory === '꽃다발' || item.subCategory === '압화') return 'flower';   // 356차
   const sub = item.subCategory ?? '';
   if (sub === '어획물' || (item.speciesId && item.category === 'food')) return 'fish';
   if (sub === '농산물') return 'crop';

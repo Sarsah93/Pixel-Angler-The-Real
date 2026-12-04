@@ -17,6 +17,7 @@ import {
   type FloraCandidate, type FlowerCluster, type FlowerPlantLook, type FlowerSpotKind, type RegionTerrain, type WeatherKind,
 } from '@tra/core';
 import { FloraStore } from '../../store/FloraStore.js';
+import { TitleStore } from '../../store/TitleStore.js';
 import { InventoryStore } from '../../store/InventoryStore.js';
 import { GameState } from '../../store/GameState.js';
 import { ExternalDataStore } from '../../store/ExternalDataStore.js';
@@ -291,6 +292,7 @@ export class FloraSystem {
       return true;
     }
     FloraStore.markPicked(pl.key, this.now());
+    if (FloraStore.markSeen(sp.id)) TitleStore.syncFlowers(FloraStore.seenCount());   // 356 C — 칭호 「꽃구경꾼」 · 「꽃지기」
     GameState.markDirty();
     playSfx('forage_get');
     GameState.addActivityXp('forage');

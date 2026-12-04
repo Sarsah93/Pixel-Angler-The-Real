@@ -107,3 +107,46 @@ describe('356 — 들꽃', () => {
     expect(JSON.stringify(other)).not.toBe(JSON.stringify(a));
   });
 });
+
+import { flowerGiftOf, flowerGiftReaction, BOUQUET_AFFINITY_MULT } from './FlowerGifts.js';
+import { NPC_FLOWER_PREFS } from '../db-schema/NpcFlowerPrefs.js';
+import { NPC_GIFT_PREFS } from '../db-schema/NpcGiftPrefs.js';
+import { GIFT_AFFINITY } from './Gifts.js';
+
+describe('356 C — 꽃 선물', () => {
+  it('취향 표 — 20명 · 모두 얼굴 인물 · 좋아함 15 · 싫어함 5(까닭 넷) · 꽃 id 유효', () => {
+    const faces = new Set(NPC_GIFT_PREFS.map((p) => p.npcId));
+    expect(NPC_FLOWER_PREFS.length).toBe(20);
+    expect(NPC_FLOWER_PREFS.filter((p) => p.loves.length).length).toBe(15);
+    const haters = NPC_FLOWER_PREFS.filter((p) => p.dislikes);
+    expect(haters.length).toBe(5);
+    expect(new Set(haters.map((p) => p.why))).toEqual(new Set(['omen', 'funeral', 'allergy', 'memory']));
+    for (const p of NPC_FLOWER_PREFS) {
+      expect(faces.has(p.npcId), p.npcId).toBe(true);
+      for (const f of [...p.loves, ...(Array.isArray(p.dislikes) ? p.dislikes : [])]) expect(wildFlowerOf(f), f).toBeTruthy();
+    }
+  });
+  it('아이템 id — 생화 · 꽃다발 · 압화 · 개체 번호 · 꽃 아님', () => {
+    expect(flowerGiftOf('flower_haeguk')).toEqual({ speciesId: 'flower_haeguk', form: 'fresh' });
+    expect(flowerGiftOf('bouquet_flower_suguk')?.form).toBe('bouquet');
+    expect(flowerGiftOf('pressed_flower_dongbaek#3')?.form).toBe('pressed');
+    expect(flowerGiftOf('crop_myeongi')).toBeNull();
+    expect(flowerGiftOf('flower_rose')).toBeNull();
+  });
+  it('반응 — 좋아함 · 꽃다발 1.5배 · 압화는 생화와 같다 · 동백 미신 · 알레르기는 우호도 0 · 무관심', () => {
+    const a = flowerGiftReaction('okseon', 'flower_haedanghwa', 'fresh');
+    expect(a.reaction).toBe('love');
+    expect(flowerGiftReaction('okseon', 'flower_haedanghwa', 'bouquet').affinity).toBeCloseTo(a.affinity * BOUQUET_AFFINITY_MULT);
+    expect(flowerGiftReaction('okseon', 'flower_haedanghwa', 'pressed').reaction).toBe('love');
+    const omen = flowerGiftReaction('go_manseok', 'flower_dongbaek', 'fresh');
+    expect(omen.reaction).toBe('dislike');
+    expect(omen.affinity).toBe(GIFT_AFFINITY.dislike);
+    expect(omen.noteKo).toBeTruthy();
+    const allergy = flowerGiftReaction('namgung_hyeon', 'flower_yuchae', 'bouquet');
+    expect(allergy.reaction).toBe('dislike');
+    expect(allergy.affinity).toBe(0);
+    expect(allergy.why).toBe('allergy');
+    expect(flowerGiftReaction('hyeonsu', 'flower_haeguk', 'fresh').reaction).toBe('neutral');
+    expect(flowerGiftReaction('go_haena', 'flower_dongbaek', 'fresh').reaction).toBe('love');   // 딸은 좋아하고 아버지는 싫어한다
+  });
+});

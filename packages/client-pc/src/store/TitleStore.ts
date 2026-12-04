@@ -147,7 +147,10 @@ class TitleStoreImpl {
         else if (ev.activity === 'butcher') this.bump('butcherDone');
         return;
       case 'trap': this.bump('trapHarvest'); return;
-      case 'custom': if (ev.key === 'gift:love') this.bump('giftLoved'); return;   // 297차 — 아주 좋아하는 선물을 받아 본 사람 +1
+      case 'custom':
+        if (ev.key === 'gift:love') this.bump('giftLoved');
+        else if (ev.key === 'flower:love') this.bump('flowerLoved');   // 356차 — 좋아하는 꽃을 받아 본 사람 +1
+        return;   // 297차 — 아주 좋아하는 선물을 받아 본 사람 +1
       default: return;
     }
   }
@@ -163,6 +166,13 @@ class TitleStoreImpl {
     if (!branchKey) return;
     this.shopTrades[branchKey] = (this.shopTrades[branchKey] ?? 0) + 1;
     this.stats.shopRegular = Math.max(this.stat('shopRegular'), this.shopTrades[branchKey]);
+    this.check();
+  }
+
+  /** 356차 — 꺾어 본 들꽃 종 수(지금 값 — `FloraStore.seen`) */
+  syncFlowers(n: number): void {
+    if (n <= this.stat('flowerSpecies')) return;
+    this.stats.flowerSpecies = n;
     this.check();
   }
 

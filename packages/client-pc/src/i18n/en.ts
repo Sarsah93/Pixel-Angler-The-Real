@@ -931,6 +931,12 @@ export const EN_RULES: Rule[] = [
   ...EN_TALK_RULES,    // 286차 실패(거절) · 장면 속 건네받기
   [/^(\d+)세$/, (m) => `Age ${m[1]}`],
   // ── 356차 들꽃 ──
+  [/^누른 꽃 꺼내기 \((\d+)\)$/, 'Take out pressed flowers ($1)'],
+  [/^마르는 중인 꽃 (\d+)$/, 'Flowers drying: $1'],
+  [/^(.+) — 하루 뒤에 마른다$/, (m, tr) => `${tr(m[1])} — dry in a day`],
+  [/^(.+) 꽃다발 — 묶었다$/, (m, tr) => `Tied a ${tr(m[1])} bouquet`],
+  [/^(.+) 꽃다발$/, (m, tr) => `${tr(m[1])} bouquet`],
+  [/^(.+) 압화$/, (m, tr) => `Pressed ${tr(m[1])}`],
   [/^(.+) 꺾기$/, (m, tr) => `Pick ${tr(m[1])}`],
   [/^(.+) 줍기$/, (m, tr) => `Pick up ${tr(m[1])}`],
   [/^(.+) 한 송이$/, (m, tr) => `${tr(m[1])} ×1`],
