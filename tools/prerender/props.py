@@ -419,6 +419,46 @@ def qstair():
     B.box(cm, -4, -8, -H - 1.5, 4, 0, -H + 1.2, 1.0)                                    # 물 바로 위 디딤판
     B.box(wt, -4, -8.2, -H - 3, 4, -7.8, -H - 1.5, 1.0)                                  # 젖은 아랫단(물이끼)
 
+def pontoon():
+    """MOTION_FX 2(2026-12-04) — 부잔교(사용자 답 「항구 안벽 · OSM 부두 끝 · 올라가 낚시 · 물때로 높이 · 파고에 출렁 · 작은 배 계류」).
+    세 칸 길이(192) × 폭 52. 원점 = 데크 가운데 물 높이(z = 0). 검은 부력체 위에 철 틀 · 판재 데크 · 긴 변 고무 방현재 ·
+    네 귀 계선 고리 · 동쪽 끝 구명환."""
+    fl = mat('Float', 0x2b3036, 'x_2b3036'); fr = mat('PontoonFrame', 0x8d939a, 'metal'); wd = mat('Deck', 0xa48d70, 'wood')
+    rb = mat('Fender', 0x1f2226, 'x_1f2226'); cl = mat('Cleat', 0x5a6068, 'metal')
+    L, W = 96, 26
+    for i in range(8):                                                           # 부력체 — 물 위로 드러난 윗부분
+        x0 = -L + 2 + i * 24; B.box(fl, x0, -W + 3, -1, x0 + 21, W - 3, 4.5, 1.0, bevel=0.8)
+    B.box(fr, -L, -W, 4.5, L, W, 6.0, 1.0)                                       # 철 틀
+    for i in range(int(2 * L / 6)):                                              # 판재(폭 방향) — 6px마다 한 장 · 결 다르게
+        x0 = -L + 1 + i * 6; B.box(wd, x0, -W + 1.5, 6.0, x0 + 5.0, W - 1.5, 7.2, R.uniform(0.9, 1.1))
+    for sy in (-1, 1):                                                           # 긴 변 고무 방현재
+        B.box(rb, -L - 1, sy * W - (2.5 if sy > 0 else 0), 2.0, L + 1, sy * W + (0 if sy > 0 else 2.5), 6.5, 1.0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):                                                       # 네 귀 계선 고리
+            B.cyl(cl, sx * (L - 6), sy * (W - 5), 1.8, 7.2, 10.0, 8)
+            B.box(cl, sx * (L - 6) - 3, sy * (W - 5) - 1, 9.4, sx * (L - 6) + 3, sy * (W - 5) + 1, 10.6, 1.0)
+    rg = mat('RingBuoy', 0xe0703a, 'autumn'); wt = white()                       # 동쪽 끝 구명환 걸이
+    B.tube(cl, (L - 12, W - 8, 7.2), (L - 12, W - 8, 24), 0.9, 6)
+    for k in range(12):
+        a0 = k / 12 * math.tau; a1 = (k + 1) / 12 * math.tau; m = rg if k % 3 else wt
+        B.tube(m, (L - 12 + 6 * math.cos(a0), W - 9.5, 17 + 6 * math.sin(a0)), (L - 12 + 6 * math.cos(a1), W - 9.5, 17 + 6 * math.sin(a1)), 1.6, 6)
+
+def gangway(k, north=False):
+    """MOTION_FX 2 — 안벽에서 부잔교로 내려가는 연결 다리(알루미늄 · 양쪽 난간). 원점 = 안벽 윗변 가운데(z = 0) — 남쪽(아래)으로 내려간다.
+    칸 k(0 ~ 4) = 물이 빠진 만큼 아래 끝이 3px씩 더 내려간다(게임이 물때로 칸을 고른다). 위 끝은 안벽 위에 걸친다."""
+    al = mat('Gangway', 0xb8bec6, 'metal'); tr_ = mat('GangTread', 0x7d848c, 'x_7d848c')
+    zTop = 0.0; zBot = -(12 + 3 * k) / 0.94; y0, y1 = 8.0, -70.0; Wd = 9.0
+    if north: y0, y1 = -8.0, 70.0                                                # 북쪽 안벽(바다가 위) — 위로 내려간다
+    def zAt(y): return zTop + (zBot - zTop) * (y0 - y) / (y0 - y1)
+    n = 14; sg = -1 if north else 1
+    for i in range(n):                                                           # 디딤판(미끄럼 막이 줄)
+        ya = y0 - (y0 - y1) * i / n; yb = y0 - (y0 - y1) * (i + 1) / n
+        B.box(tr_ if i % 2 else al, -Wd, min(ya, yb), min(zAt(ya), zAt(yb)) - 1.0, Wd, max(ya, yb), max(zAt(ya), zAt(yb)), 1.0)
+    for sx in (-1, 1):                                                           # 양쪽 난간(기둥 + 손잡이)
+        for yy in (y0 - 2 * sg, (y0 + y1) / 2, y1 + 2 * sg): B.tube(al, (sx * Wd, yy, zAt(yy)), (sx * Wd, yy, zAt(yy) + 14), 0.7, 6)
+        B.tube(al, (sx * Wd, y0 - 2 * sg, zAt(y0 - 2 * sg) + 14), (sx * Wd, y1 + 2 * sg, zAt(y1 + 2 * sg) + 14), 0.8, 6)
+        B.tube(al, (sx * Wd, y0 - 2 * sg, zAt(y0 - 2 * sg) + 7), (sx * Wd, y1 + 2 * sg, zAt(y1 + 2 * sg) + 7), 0.6, 6)
+
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
     'sign_stop': lambda: sign('stop'), 'sign_warn': lambda: sign('warn'), 'sign_blue': lambda: sign('blue'),
@@ -434,6 +474,7 @@ MODELS = {
     'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
     'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair, 'bwsign': bwsign, 'ybarrier': ybarrier, 'ladder': ladder, 'qstair': qstair,
+    'pontoon': pontoon, 'gangway': lambda: gangway(a.frame), 'gangway_n': lambda: gangway(a.frame, True),
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()

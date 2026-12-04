@@ -289,9 +289,29 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
   qstair: [
     /* qstair_0 */ { w: 83, h: 39, ax: 47, ay: 4, up: -2, halfW: 33, trunkW: 4, fixed: 34, sway: 1 },
   ],
+  // 부잔교
+  pontoon: [
+    /* pontoon_0 */ { w: 210, h: 82, ax: 101, ay: 51, up: 42, halfW: 98, trunkW: 194, fixed: 48, sway: 1 },
+  ],
+  // 부잔교 연결 다리
+  gangway: [
+    /* gangway_0 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
+    /* gangway_1 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
+    /* gangway_2 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
+    /* gangway_3 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
+    /* gangway_4 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
+  ],
+  // 부잔교 연결 다리(북쪽 안벽)
+  gangway_n: [
+    /* gangway_n_0 */ { w: 48, h: 125, ax: 27, ay: 88, up: 71, halfW: 11, trunkW: 22, fixed: 65, sway: 1 },
+    /* gangway_n_1 */ { w: 48, h: 125, ax: 27, ay: 88, up: 68, halfW: 11, trunkW: 22, fixed: 64, sway: 1 },
+    /* gangway_n_2 */ { w: 48, h: 125, ax: 27, ay: 88, up: 66, halfW: 11, trunkW: 22, fixed: 63, sway: 1 },
+    /* gangway_n_3 */ { w: 48, h: 125, ax: 27, ay: 88, up: 61, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
+    /* gangway_n_4 */ { w: 48, h: 125, ax: 27, ay: 88, up: 59, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
+  ],
 };
 
 export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang', 'bwstair', 'bwsign', 'ybarrier', 'ladder']);
 
 /** PIXEL_GRID 4 — 움직이는 소품: v = 움직임 칸(게임 코드 그림과 같은 차례) · 값 = 서 있는 칸 */
-export const PRERENDER_ANIM: Readonly<Record<string, number>> = { fishtank: 0, parasol: 0, flag: 0, flag_b: 0, flag_y: 0, buoy: 1, buoy_y: 1 };
+export const PRERENDER_ANIM: Readonly<Record<string, number>> = { fishtank: 0, parasol: 0, flag: 0, flag_b: 0, flag_y: 0, buoy: 1, buoy_y: 1, gangway: 0, gangway_n: 0 };

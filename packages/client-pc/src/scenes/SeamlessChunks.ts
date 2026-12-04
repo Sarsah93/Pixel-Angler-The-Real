@@ -246,6 +246,8 @@ export interface SeamlessChunksConfig {
   design?: TownDesign;
   /** PIXEL_GRID 7 — OSM 계단이 지나는 설계 칸(r × cols + c) — 방지턱을 그 자리에서 계단 · 사다리로 튼다 */
   osmSteps?: ReadonlySet<number>;
+  /** MOTION_FX 2 — 부잔교가 차지한 물(데크 둘레 · 매어 둔 배 · 연결 다리 — r × cols + c). 설계 소품(배 · 부표)을 두지 않고, 그 앞 안벽 변의 방지턱 · 사다리를 튼다 */
+  pontoonWater?: ReadonlySet<number>;
   /** 338차 — 자동 층(산 단계 · 방파제 물가 −1 · 비탈)을 끈다(기본 켬) */
   autoLevels?: boolean;
   /** 고도 층(183차 — patch.levels) · 계단 · 방파제 피복 지정 */
@@ -5141,6 +5143,8 @@ export class SeamlessChunks {
         }
         const pd = def(id);
         if (!pd) continue;
+        // MOTION_FX 2 — 부잔교 자리의 물에는 설계 소품(매어 둔 배 · 부표)을 두지 않는다(부잔교가 제 배를 맨다)
+        if (this.cfg.pontoonWater?.has(ty * this.cfg.cols + tx)) continue;
         // 341차 — 산(자동 층) · 산자락은 엔진이 숲을 심고 오솔길을 비운다 → 설계 소품은 두지 않는다. 층이 있는 칸 · 계단 · 비탈 둘레도 비운다
         //   (사용자 리포트 「오르막길 길목에 나무」 — 손 층 둘레는 계획기가 비우지만 자동 층은 여기서만 안다)
         if (!pd.water && tx >= 0 && ty >= 0 && tx < this.cfg.cols && ty < this.cfg.rows
@@ -6120,6 +6124,9 @@ export class SeamlessChunks {
         const nk = g[r + dr]?.[c + dc];
         const sand = nk === 's', water = nk === '~' || nk === '-';
         if (!sand && !water) continue;
+        // MOTION_FX 2 — 부잔교 연결 다리가 내려가는 변(바깥 칸을 걷는 땅으로 찍었다)은 막지 않는다 · 부잔교 앞 안벽에는 사다리 · 계단을 두지 않는다
+        const pf = water && !!this.cfg.pontoonWater?.has((r + dr) * d.cols + c + dc);
+        if (pf && this.tileAt(c + dc, r + dr) !== '~') continue;
         const along = dr !== 0 ? c : r;
         const cx = c * tr + tr / 2, cy = r * tr + tr;                            // spawnProp 기준(칸 아랫변 가운데)
         // OSM 계단이 이 변(길 칸 · 바깥 칸 둘 중 하나)을 지나면 규칙 간격과 상관없이 그 자리를 튼다
@@ -6132,11 +6139,11 @@ export class SeamlessChunks {
         }
         // 안벽 앞면이 보이는 변(물이 남쪽)은 벽을 깎은 V자 계단(사용자 답 — 난간 없음 · 물 바로 위 디딤판), 그 밖은 사다리
         const qs = def('qstair');
-        if (water && qs && dir === 's' && (osm || along % 16 === 8)) {
+        if (water && qs && !pf && dir === 's' && (osm || along % 16 === 8)) {
           this.spawnProp(qs, c, r, slot, { free: true, oy: 0 });                  // 원점 = 안벽 윗변 가운데(칸 아랫변)
           continue;
         }
-        if (water && lad && (osm || along % 16 === 8)) {
+        if (water && lad && !pf && (osm || along % 16 === 8)) {
           const ex = dir === 'e' ? tr / 2 - 2 : dir === 'w' ? -tr / 2 + 2 : 0, ey = dir === 's' ? -2 : dir === 'n' ? -tr + 2 : -tr / 2;
           this.spawnProp(lad, c, r, slot, { face: dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3, free: true, ox: ex, oy: ey });
           continue;

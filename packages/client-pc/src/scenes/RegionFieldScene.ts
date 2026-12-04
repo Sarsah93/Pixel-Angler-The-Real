@@ -167,6 +167,7 @@ import { playCollapse, type CollapseKind } from '../ui/CollapseOverlay.js';
 import { rollTetrapodSlip, isTetrapodWet } from '@tra/core';   // PIXEL_GRID 5 — 테트라포드 틈
 import { WaveField, TIDE_FLOW_PROFILE } from '@tra/core';   // MOTION_FX 1단계 — 퍼져 나가는 파도 띠
 import { WaveFx } from './field/WaveFx.js';
+import { Pontoons, pontoonSpots, pontoonWalkCells, pontoonFootprint, pontoonTideSteps, type PontoonSpot } from './field/Pontoons.js';
 import { TUNING, shallowWaterDepthM, getTrapById, MP_CHAT_MAX_LEN, looseOfPack, type RegionFishFarms } from '@tra/core';
 import { hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
 import {
@@ -712,6 +713,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.splashLive = 0; this.splashAcc = 0; this.splashAt = 0;
     this.winHourAt = 0;   // PIXEL_GRID 6(3) — 씬을 다시 열면 시간이 0부터라 창 불 갱신 시각도 비운다
     this.waves.clear(); this.waveEnvAt = 0; this.waveStepAt = 0; this.waveFx = undefined;   // MOTION_FX — 씬마다 새 물
+    this.pontoons = undefined; this.pontoonSpots = []; this.pontoonTide = 0;   // MOTION_FX 2 — 부잔교
     this.faded = new Set();
     this.fadedTrees = new Set();
     // 234차 — 장소 도착은 「들어선 순간」만 본다. 새 게임 · 다른 슬롯 · 지역 이동 때 비운다(구 `firedPlaces`는 세션 내내 남았다)
@@ -987,6 +989,15 @@ export class RegionFieldScene extends Phaser.Scene {
         this.regionPois = designPois(this.townDesign, this.regionPois);
         this.regionRoads = designRoads(this.townDesign);
         this.mapData = { ...this.mapData, terrain: this.townDesign.terrain.slice() };
+        // MOTION_FX 2 — 부잔교 자리(연결 다리 1칸 + 데크 3칸)를 걷는 땅으로 — 걷기 · 충돌 · 물가 캐스팅이 그대로 돈다
+        this.pontoonSpots = pontoonSpots(this.townDesign);
+        if (this.pontoonSpots.length) {
+          const rows = this.mapData.terrain.slice();
+          for (const s of this.pontoonSpots) for (const [c, r] of pontoonWalkCells(s)) {
+            if (r >= 0 && r < rows.length && c >= 0 && c < rows[r].length) rows[r] = rows[r].slice(0, c) + '.' + rows[r].slice(c + 1);
+          }
+          this.mapData = { ...this.mapData, terrain: rows };
+        }
       } else {
         // 패치 타일 오버라이드를 런타임 지형에 반영 (재빌드 없이 F5 반영)
         const rows = this.mapData.terrain.slice();
@@ -1045,6 +1056,7 @@ export class RegionFieldScene extends Phaser.Scene {
           ...this.synthBuildings,
         ],
         design: this.townDesign,
+        pontoonWater: this.pontoonSpots.length ? pontoonFootprint(this.pontoonSpots, this.cols) : undefined,
         osmSteps: this.townDesign && BARRIER_REGIONS.has(this.seamlessDef.dataRegion) ? osmStepCells(this.cache.json.get(`rbarrier_${this.seamlessDef.dataRegion}`) as RegionBarriers | undefined, this.townDesign) : undefined,
         levels: this.regionPatch.levels ?? [], stairs: this.regionPatch.stairs ?? [], armor: this.regionPatch.armor ?? [],
         cols: this.cols, rows: this.rows, tr: TR, seed: mapSeed >>> 0,
@@ -1084,8 +1096,10 @@ export class RegionFieldScene extends Phaser.Scene {
           this.boats.onRing = (x, y, large, heading) => { waves.emit(large ? 'boat_large' : 'boat_small', x, y, 1, heading); };
           this.boats.waveAt = (x, y) => waves.sample(x, y).wake;
         }
+        if (this.pontoonSpots.length) this.pontoons = new Pontoons(this, this.pontoonSpots, TR, this.trafficSeed());
       }
       const ownedWaveFx = this.waveFx;
+      const ownedPontoons = this.pontoons;
       // 중요: `this.chunks`를 캡처하지 않으면 다음 restart의 init/create가 먼저 실행된 경우
       // 이전 세대 shutdown 콜백이 새 속초 청크를 파괴한다. 반드시 생성 세대의 객체만 정리한다.
       const ownedChunks = this.chunks;
@@ -1099,6 +1113,8 @@ export class RegionFieldScene extends Phaser.Scene {
         ownedTraffic?.destroy();
         ownedWaveFx?.destroy();
         if (this.waveFx === ownedWaveFx) this.waveFx = undefined;
+        ownedPontoons?.destroy();
+        if (this.pontoons === ownedPontoons) this.pontoons = undefined;
         ownedBoats?.destroy();
         if (this.boats === ownedBoats) this.boats = undefined;
         ownedChunks?.destroy();
@@ -6959,6 +6975,10 @@ export class RegionFieldScene extends Phaser.Scene {
   /** MOTION_FX 1단계 — 물 위 파도 띠(배 항적 · 떨어진 것 · 던진 채비) · 바탕 너울 · 물 흐름 */
   private readonly waves = new WaveField();
   private waveFx?: WaveFx;
+  /** MOTION_FX 2 — 부잔교(자리 · 그림 · 지금 물이 빠진 칸 수) */
+  private pontoons?: Pontoons;
+  private pontoonSpots: PontoonSpot[] = [];
+  private pontoonTide = 0;
   private waveEnvAt = 0;
   private waveStepAt = 0;
   private stepWaves(time: number): void {
@@ -6973,11 +6993,21 @@ export class RegionFieldScene extends Phaser.Scene {
         waveM: ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
         windMs: this.animWind.ms, windFromDeg: this.animWind.deg, currentStrength, flowMult,
       };
+      // MOTION_FX 2 — 부잔교 높이: 물이 빠진 정도(만조 0 · 간조 1) × 지역 조차 칸 수
+      if (this.pontoons) {
+        try {
+          const t = calculateTideInfo();
+          const span = Math.max(1, t.highTideHeightCm - t.lowTideHeightCm);
+          const f = Math.max(0, Math.min(1, (t.highTideHeightCm - t.currentWaterLevelCm) / span));
+          this.pontoonTide = f * pontoonTideSteps(this.seamlessDef?.dataRegion ?? '') * (0.4 + 0.6 * Math.max(0, Math.min(1, t.currentStrength)));
+        } catch { this.pontoonTide = 0; }
+      }
     }
     this.waves.step(dt);
     const view = this.cameras.main.worldView;
     this.waveFx?.draw(this.waves, view);
     this.chunks?.updateFloaters(view);
+    if (this.pontoons) { const waves = this.waves; this.pontoons.update(this.pontoonTide, (x, y) => waves.sample(x, y).h, view); }
     // 배 항적 띠가 테트라포드 · 방파제 물가에 닿으면 그 자리에 물보라(띠 높이만큼)
     if (dt > 0 && this.waves.rings.length && this.chunks) {
       const pts = this.chunks.splashPointsIn(view);
@@ -9377,13 +9407,15 @@ export class RegionFieldScene extends Phaser.Scene {
         this.playerBody.x, feetY, dir, v.x !== 0 || v.y !== 0, this.time.now, bikeDepth);
     }
 
-    this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + riderOffset);
+    // MOTION_FX 2 — 부잔교 · 연결 다리 위에 서 있으면 데크와 같이 오르내린다(그림만 — 걷기 칸은 그대로)
+    const pontoonDy = this.pontoons?.offsetAt(this.pixX, feetY) ?? null;
+    this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + riderOffset + (pontoonDy ?? 0));
     this.playerSprite.setDepth(depth);
     this.updateSelfTitle(depth);
     const shadow = this.registry.get('_rfShadow') as Phaser.GameObjects.Ellipse | undefined;
     if (shadow) {
-      shadow.setDepth(this.overpass?.onDeck ? depth - 0.0001 : 19);
-      shadow.setPosition(this.pixX, feetY);
+      shadow.setDepth(this.overpass?.onDeck ? depth - 0.0001 : pontoonDy !== null ? 19.47 : 19);
+      shadow.setPosition(this.pixX, feetY + (pontoonDy ?? 0));
       // 자전거 풋프린트에 맞춰 그림자 확장
       shadow.setScale(GameState.isMounted ? 1.6 : 1, 1);
     }

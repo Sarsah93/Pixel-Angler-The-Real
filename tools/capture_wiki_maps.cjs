@@ -185,7 +185,17 @@ function noonOffsetMs() {
       for (let by = info.S / 2; by - info.S / 2 < info.worldH; by += info.S) for (let bx = info.S / 2; bx - info.S / 2 < info.worldW; bx += info.S) blocks.push([bx, by]);
     }
     const todo = MAX_BLOCKS > 0 ? blocks.slice(0, MAX_BLOCKS) : blocks;
-    let i = 0;
+    // 바다 재사용 판정에 쓰는 설계 소품 칸(물 위 부표 · 바위 · 배가 있으면 그 블록은 찍는다)
+    await page.evaluate(() => {
+      const s = globalThis.__PIXEL_ANGLER_GAME.scene.getScene('RegionFieldScene'); const A = globalThis.__ACC;
+      A.waterTile = undefined; A.propCells = undefined;
+      const d = s.townDesign; if (!d?.propList) return;
+      const set = new Set(); const L = d.propList;
+      for (let k = 0; k + 2 < L.length; k += 3) set.add(Math.floor(L[k + 2] / 100 - 0.001) * A.cols + Math.floor(L[k + 1] / 100));
+      for (const p of s.pontoonSpots ?? []) for (let dr = -5; dr <= 5; dr++) for (let dc = -4; dc <= 4; dc++) set.add((p.r + dr) * A.cols + p.c + dc);
+      A.propCells = set;
+    });
+    let i = 0, reused = 0;
     for (const [cx, cy] of todo) {
       const tb = Date.now();
       const r = await page.evaluate(async ({ cx, cy }) => {
@@ -194,6 +204,21 @@ function noonOffsetMs() {
         const A = globalThis.__ACC;
         const cam = s.cameras.main;
         const half = A.S / 2;
+        // 356(2) — 바다만 있는 블록(물 칸뿐 · 설계 소품 없음 · 지도 안에 다 듦)은 처음 찍은 바다 그림을 다시 쓴다(64px 지도는 블록이 지역당 350개 — 반 넘게 바다)
+        const bx0 = cx - half, by0 = cy - half, inside = A.seamless && bx0 >= 0 && by0 >= 0 && cx + half <= A.worldW && cy + half <= A.worldH;
+        if (inside) {
+          A.pure ??= new Map();
+          const c0 = Math.floor(bx0 / A.TR), r0 = Math.floor(by0 / A.TR), n = Math.ceil(A.S / A.TR);
+          const T = s.mapData.terrain;
+          let pure = true;
+          for (let r = r0; r < r0 + n && pure; r++) { const row = T[r]; for (let c = c0; c < c0 + n; c++) if (row?.[c] !== '~') { pure = false; break; } }
+          if (pure && A.propCells) for (let r = r0; r < r0 + n && pure; r++) for (let c = c0; c < c0 + n; c++) if (A.propCells.has(r * A.cols + c)) { pure = false; break; }
+          if (pure && A.waterTile) {
+            A.actx.drawImage(A.waterTile, Math.round(bx0 * A.scale), Math.round(by0 * A.scale));
+            return { copied: true, reused: true, scroll: [0, 0], resident: s.chunks.resident?.size };
+          }
+          A.wantWater = pure && !A.waterTile;
+        } else A.wantWater = false;
         if (A.seamless) { const ch = s.chunks; ch.__force = true; ch.preloadAround(cx, cy); ch.__force = false; }
         cam.setScroll(cx - half, cy - half);
         // 두 프레임 기다린 뒤 postrender에서 캔버스를 그대로 복사한다(WebGL 버퍼는 같은 프레임 안에서만 살아 있다)
@@ -206,6 +231,11 @@ function noonOffsetMs() {
             const sx = x0 - (cx - half), sy = y0 - (cy - half);
             A.actx.drawImage(g.canvas, sx, sy, x1 - x0, y1 - y0, Math.round(x0 * A.scale), Math.round(y0 * A.scale), Math.round((x1 - x0) * A.scale), Math.round((y1 - y0) * A.scale));
             copied = true;
+            if (A.wantWater) {
+              const wt = document.createElement('canvas'); wt.width = Math.round(A.S * A.scale); wt.height = wt.width;
+              wt.getContext('2d').drawImage(A.acc, Math.round(x0 * A.scale), Math.round(y0 * A.scale), wt.width, wt.height, 0, 0, wt.width, wt.height);
+              A.waterTile = wt;
+            }
           }
           res();
         }));
@@ -213,7 +243,8 @@ function noonOffsetMs() {
         return { copied, scroll: [cam.scrollX, cam.scrollY], resident };
       }, { cx, cy });
       i++;
-      if (i % 10 === 1 || i === todo.length) console.log(`  블록 ${i}/${todo.length} (${cx},${cy}) ${r.copied ? '' : '— 범위 밖'} 상주 ${r.resident} · ${Date.now() - tb}ms`);
+      if (r.reused) reused++;
+      if (i % 10 === 1 || i === todo.length) console.log(`  블록 ${i}/${todo.length} (${cx},${cy}) ${r.copied ? '' : '— 범위 밖'} 상주 ${r.resident} · ${Date.now() - tb}ms · 바다 재사용 ${reused}`);
     }
 
     // ── 시트 · 축소판 저장

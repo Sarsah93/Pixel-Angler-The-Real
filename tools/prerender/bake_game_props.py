@@ -31,10 +31,12 @@ SPEC = {   # id: (각도, 이름)
     'tetrapod': ('pose', '테트라포드'), 'bwstair': ('face', '방파제 계단'), 'bwsign': ('face', '방파제 위험 표지판'),
     # PIXEL_GRID 7 — 해변 · 항구 길 추락 방지턱(노란 블록) · 안벽 사다리
     'ybarrier': ('face', '추락 방지턱'), 'ladder': ('face', '안벽 사다리'), 'qstair': ('one', '안벽 V자 계단'),
+    # MOTION_FX 2 — 부잔교 · 연결 다리(칸 = 물이 빠진 만큼 — 0 만조 ~ 4 큰 간조)
+    'pontoon': ('one', '부잔교'), 'gangway': ('anim', '부잔교 연결 다리'), 'gangway_n': ('anim', '부잔교 연결 다리(북쪽 안벽)'),
 }
 YAWS = {'face': [0, 90, 180, 270], 'vary': [0, 120, 240], 'one': [0]}
 # 움직임 칸 수 · 서 있는 칸(게임 코드 그림의 차례와 같다 — PropArt `propTankTextures` · `propFlapTextures` · `propFlagTextures` · `propFloatTextures`)
-FRAMES = {'fishtank': (8, 0), 'parasol': (10, 0), 'flag': (13, 0), 'flag_b': (13, 0), 'flag_y': (13, 0), 'buoy': (3, 1), 'buoy_y': (3, 1)}
+FRAMES = {'fishtank': (8, 0), 'parasol': (10, 0), 'flag': (13, 0), 'flag_b': (13, 0), 'flag_y': (13, 0), 'buoy': (3, 1), 'buoy_y': (3, 1), 'gangway': (5, 0), 'gangway_n': (5, 0)}
 POSES = {'tetrapod': 6}
 def views(i, mode): return list(range(FRAMES[i][0])) if mode == 'anim' else list(range(POSES[i])) if mode == 'pose' else YAWS[mode]
 
