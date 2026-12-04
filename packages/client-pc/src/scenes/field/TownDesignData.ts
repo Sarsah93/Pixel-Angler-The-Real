@@ -27,6 +27,7 @@ export const DESIGNED_REGIONS: ReadonlySet<string> = new Set([
 export const BARRIER_REGIONS: ReadonlySet<string> = new Set([
   'busan_baegunpo', 'busan_gamcheon', 'dokdo', 'geoje_east', 'geoje_south', 'incheon_yeonan',
   'jeju_city', 'jeju_seogwipo', 'sokcho_v2', 'taean_anheung', 'ulleung', 'ulsan',
+  'jeju_moseulpo', 'pohang_guryongpo', 'taean_manripo', 'yeosu_city',   // 수집 요청 3(오류 페이지 캐시를 고친 뒤)
 ]);
 
 /** `barriers.json` 한 벌 — 좌표는 타일 격자(설계 칸에서 c0 · r0를 빼기 전) */
