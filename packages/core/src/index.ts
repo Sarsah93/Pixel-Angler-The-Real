@@ -1121,3 +1121,4 @@ export type { FlowerGiftForm, FlowerGiftResult } from './rules/FlowerGifts.js';
 export { KARMA_DELTA, KARMA_NIGHT_DECAY, KARMA_MAX, KARMA_HINT_AT, karmaAdd, karmaAfterNights, karmaKindsForDay, karmaMults, karmaHint } from './rules/Karma.js';
 export type { KarmaSource, KarmaEffectKind } from './rules/Karma.js';
 export * from './simulation/TetrapodHazard.js';
+export * from './simulation/WindowLights.js';

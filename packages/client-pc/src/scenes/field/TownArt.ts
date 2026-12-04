@@ -17,11 +17,14 @@
  */
 
 import { mix } from './PropArt.js';
+import { PRERENDER_BUILDINGS } from '../../data/PrerenderBuildingArt.js';
 
 export interface TownUnit { dx: number; w: number; kind: string; door: number; poi?: number; name?: string | null }
 export interface TownBuilding {
   x: number; y: number; w: number; d: number; floors: number; kind: string;
   units: TownUnit[]; seed: number; landmark?: boolean; name?: string | null;
+  /** PIXEL_GRID 6 — 3D 껍데기 스타일:변형(`tools/town_plan/assign_styles.py`). 없으면 옛 그림 */
+  st?: string;
 }
 export interface TownProp { id: string; x: number; y: number; water?: boolean; look?: number; dir?: string }
 export interface TownActor { kind: 'car' | 'person'; x: number; y: number; dir: string; look?: number; who?: number }
@@ -304,12 +307,20 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       if (c === cS && (isWaterCode(at(x, y + 2)) || isWaterCode(at(x, y + 4)))) col = 0xcdbf8d;   // 젖은 모래
     } else if (c === cT) {
       // PIXEL_GRID 5 — 블록 사이 틈(블록은 위에 3D로 찍힌다): 물이 가까울수록 물빛 · 거품 · 상판 바로 밑은 마른 그늘
-      let dw = 99;
-      for (let k = 1; k <= 40 && dw === 99; k += 3) if (isWaterCode(at(x, y + k)) || isWaterCode(at(x - k, y)) || isWaterCode(at(x + k, y))) dw = k;
-      if (dw <= 10) col = h2(wx, wy, 56) < 0.22 ? 0xd6ecf5 : h2(wx >> 1, wy, 57) < 0.5 ? 0x2f6eb1 : 0x2a5f99;
-      else if (dw <= 22) col = h2(wx, wy, 58) < 0.08 ? 0x8fcaea : 0x284d78;
-      else if (dw <= 40) col = h2(wx, wy, 59) < 0.1 ? 0x31506f : 0x263a50;
-      else { let hd = false; for (let k = 1; k <= 16 && !hd; k += 3) hd = hard(at(x, y - k)); if (hd) col = 0x2a3038; }
+      // PIXEL_GRID 5(5)(사용자 답 「바닷물이 블록 틈으로」) — 틈의 물은 맞닿은 바다의 그 물빛에서 시작해 안쪽으로 갈수록 어두워진다.
+      //   단계 사이는 점 섞기(해시)로 흐린다 — 칸 경계에 띠가 서지 않게. 거품은 바다와 맞닿은 3px만 성기게
+      let dw = 99, wc = cDeep;
+      for (let k = 1; k <= 56 && dw === 99; k += 2) {
+        const q = [at(x, y + k), at(x - k, y), at(x + k, y), at(x, y - k)].find(isWaterCode);
+        if (q !== undefined) { dw = k; wc = q; }
+      }
+      const STEPS = wc === cSh ? [0x4f9dd2, 0x3f86bd, 0x2f6eb1, 0x295d96, 0x24496f, 0x22384f] : [0x2f6eb1, 0x2a62a2, 0x275590, 0x24496f, 0x22405e, 0x22384f];
+      if (dw <= 56) {
+        const f = Math.min(STEPS.length - 1, (dw / 56) * (STEPS.length - 1) + (h2(wx, wy, 58) - 0.5) * 1.6);
+        col = STEPS[Math.max(0, Math.round(f))]!;
+        if (dw <= 3 && h2(wx, wy, 56) < 0.3) col = 0xd6ecf5;
+        else if (dw <= 12 && h2(wx >> 1, wy, 57) < 0.06) col = 0x8fcaea;
+      } else { let hd = false; for (let k = 1; k <= 16 && !hd; k += 3) hd = hard(at(x, y - k)); col = hd ? 0x2a3038 : 0x22384f; }
     } else {
       // 단단한 바닥 — 풀 턱의 그림자 · 차도 연석
       const up = at(x, y - 1);
@@ -609,12 +620,71 @@ function drawBuilding(R: RectFn, shade: ShadeFn, b: TownBuilding, X: number, Y0:
 /** 건물 그림의 여유(아트 칸) — 처마 · 그림자가 발자국 밖으로 나오는 만큼 */
 const B_PAD = { l: 6, t: 4, r: 8, b: 4 };
 
+/** 가게 칸 종류 → 그림 키 글자(`tools/prerender/bake_game_buildings.py` `KIND`와 같다) */
+const UNIT_CODE: Record<string, string> = {
+  house: 'h', restaurant: 'r', cafe: 'c', shop: 's', pharmacy: 'p', bank: 'b', lodging: 'l', hall: 'a', villa: 'v', public: 'u', market: 'm', fuel: 'f', terminal: 't',
+};
+
+/** PIXEL_GRID 6 — 이 건물의 3D 그림 키(1층 가게 칸 배치까지 든 통째 그림 · 표에 없으면 null — 옛 그림) */
+export function townShellKey(b: TownBuilding): string | null {
+  if (!b.st) return null;
+  const [st, v] = b.st.split(':');
+  const sig = b.units.map((u) => `${u.dx}-${u.w}-${u.door}${UNIT_CODE[u.kind] ?? 'h'}`).join('');
+  const k = `${st}_${b.w}x${b.d}_${b.floors}_${v}_${sig}`;
+  return PRERENDER_BUILDINGS[k] ? k : null;
+}
+
+/**
+ * 건물 그림 틀의 여유(화면 px · 발자국 사각형 바깥으로) — 옛 그림은 `B_PAD`, 3D 껍데기는 지붕 · 처마 · 기둥이 나온 만큼 더 넓다.
+ * `t`는 발자국 위쪽(북쪽 줄)에서 위로 잰 거리(벽 높이 포함). 게임의 가림 판정 · 그림 자리(`SeamlessChunks.planUnits`)가 같은 값을 쓴다.
+ */
+export function townBuildingPad(b: TownBuilding): { l: number; t: number; r: number; b: number } {
+  const old = { l: B_PAD.l * S, t: (wallH32(b) + B_PAD.t) * S, r: B_PAD.r * S, b: B_PAD.b * S };
+  const k = townShellKey(b); if (!k) return old;
+  const a = PRERENDER_BUILDINGS[k]!, W = b.w * T, D = b.d * T;
+  return { l: Math.max(old.l, a.ax), t: Math.max(old.t, a.ay - D), r: Math.max(old.r, a.w - a.ax - W), b: Math.max(old.b, a.h - a.ay) };
+}
+
+/** 그림 가져오기(게임 = 실린 텍스처의 원본 그림) — 없으면 null */
+export type TownImageFn = (key: string) => CanvasImageSource | null;
+/** 실을 그림 목록 [텍스처 키, 파일] — 3D로 구운 건물(`bld_`) */
+export function townBuildingFiles(): [string, string][] {
+  return Object.keys(PRERENDER_BUILDINGS).map((k): [string, string] => [`bld_${k}`, `prerender/buildings/${k}.png`]);
+}
+
+/**
+ * PIXEL_GRID 6 — 3D로 통째 구운 건물(벽 · 지붕 · 1층 문 · 창 · 간판 · 차양까지)을 그린다. (L, Tp) = 캔버스 안 발자국 왼쪽 위(px).
+ * 그림이 안 실렸으면 false(옛 그림). 땅 그림자는 옛 그림과 같은 자리다.
+ */
+function drawShellBuilding(ctx: CanvasRenderingContext2D, b: TownBuilding, key: string, L: number, Tp: number, img: TownImageFn): boolean {
+  const a = PRERENDER_BUILDINGS[key]!, shell = img(`bld_${key}`);
+  if (!shell) return false;
+  const W = b.w * T, D = b.d * T, Yb = Tp + D, Hh = wallH32(b) * S;
+  ctx.fillStyle = 'rgba(22,22,40,0.22)';
+  ctx.fillRect(L + W, Yb - Hh + 16, 10, Hh - 12);                     // 땅 그림자 — 동쪽 · 남쪽
+  ctx.fillRect(L + 6, Yb, W, 4);
+  ctx.drawImage(shell, L - a.ax, Yb - a.ay);
+  return true;
+}
+
 /**
  * 건물 한 동을 제 캔버스에 그린다(아트 해상도). 게임은 이 그림을 2배로 세운다.
  * `ox, oy` = 발자국 왼쪽 위(칸 좌표 × 32)에서 캔버스 왼쪽 위까지의 거리(아트 칸 · 음수).
  */
-export function renderTownBuilding(b: TownBuilding): { canvas: HTMLCanvasElement; ox: number; oy: number } {
+export function renderTownBuilding(b: TownBuilding, img?: TownImageFn): { canvas: HTMLCanvasElement; ox: number; oy: number } {
   const Hh = wallH32(b);
+  const key = img ? townShellKey(b) : null;
+  if (key && img) {
+    const p = townBuildingPad(b), cv = document.createElement('canvas');
+    cv.width = b.w * T + p.l + p.r; cv.height = b.d * T + p.t + p.b;
+    const ctx = cv.getContext('2d')!; ctx.imageSmoothingEnabled = false;
+    if (drawShellBuilding(ctx, b, key, p.l, p.t, img)) return { canvas: cv, ox: -p.l, oy: -p.t };
+    // 그림이 안 실렸으면 같은 틀 안에 옛 그림(틀이 가림 판정과 맞아야 한다)
+    const R: RectFn = (x, y, w, h, col) => { ctx.fillStyle = `#${col.toString(16).padStart(6, '0')}`; ctx.fillRect(Math.round(x) * S, Math.round(y) * S, w * S, h * S); };
+    const shade: ShadeFn = (x, y, w, h, a = 0.24) => { ctx.fillStyle = `rgba(22,22,40,${a})`; ctx.fillRect(Math.round(x) * S, Math.round(y) * S, w * S, h * S); };
+    drawBuilding(R, shade, b, p.l / S, p.t / S);
+    return { canvas: cv, ox: -p.l, oy: -p.t };
+  }
   const cv = document.createElement('canvas');
   cv.width = (b.w * BT + B_PAD.l + B_PAD.r) * S;
   cv.height = (b.d * BT + Hh + B_PAD.t + B_PAD.b) * S;
