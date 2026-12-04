@@ -135,10 +135,10 @@
 
 <div class="wrap">
   <header class="mast">
-    <p class="eyebrow">Pixel Angler The Real · 356(2)차 기준 · 2026-12-04</p>
+    <p class="eyebrow">Pixel Angler The Real · 357차 기준 · 2026-12-04</p>
     <h1>구현 라이브러리</h1>
     <p class="lede">2D 픽셀 퍼펙트 한국 해양 낚시 시뮬레이터 + 생활 경영 RPG.
-      356(2)차까지 실제로 코드에 서 있는 것만 12개 카테고리로 묶었다.
+      357차까지 실제로 코드에 서 있는 것만 12개 카테고리로 묶었다.
       수치는 전부 <span class="mono">packages/core/dist</span> 와 소스에서 뽑은 실측값이고, 항목 옆 숫자는 그 일이 들어간 차수다.</p>
     <p class="stack mono">TypeScript 5.8 strict · Phaser 3.90 · Vite 6 · Turborepo 2 + pnpm 9 · Tauri v2 · Node 20+</p>
 
@@ -490,6 +490,7 @@ const DATA = [
   { n:'해변 · 항구 방지턱 · 계단 · 사다리', s:'ok', w:'356', d:'차도 · 보도가 모래 · 물과 맞닿은 변에 노란 블록(흰 띠)을 띄엄띄엄 세우고 사람 · 차를 막는다. 모래 쪽 12칸마다 계단 · 남쪽 안벽은 V자 계단 · 그 밖 물가는 사다리. OSM 계단 자리는 규칙과 상관없이 튼다(16지역 수집).', f:['16지역 OSM 수집'], src:'SeamlessChunks.placeSeawall · fetch_region_barriers.py' },
   { n:'과속방지턱 — 차가 느려진다', s:'ok', w:'356', d:'식당 · 시장 · 모래사장 둘레의 이면도로 가운데에 빗금 띠. 차는 턱 1.5칸 안에서 40% 속도로 넘는다.', f:['18칸 간격','40% 속도'], src:'SeamlessChunks.speedBumps · TrafficSystem' },
   { n:'퍼져 나가는 파도 띠 — 배 항적이 물 위의 것을 흔든다', s:'ok', w:'356', d:'배가 지나가면 V자 파도 띠가 양옆으로 끝까지 퍼지고, 띠가 닿는 순서대로 정박한 배 · 부표가 출렁인다(매 프레임 1px). 테트라포드에 닿으면 물보라. 떨어진 것 · 착수는 훨씬 작은 고리. 바탕 너울은 실측 파고 · 바람, 물 흐름은 몇 물 · 물돌이로.', f:['배 큰 1.0 · 떨어진 것 0.12','고리 상한 360'], src:'WaveField · WaveFx · BoatTraffic' },
+  { n:'부잔교 — 물때로 오르내리고 파도에 출렁이는 물 위 데크', s:'ok', w:'357', d:'고장마다 항구 안벽 · 부두 끝 여덟 곳에 연결 다리 + 데크(3칸)가 생기고 작은 배가 한 척씩 매여 있다. 다리를 타고 내려가 데크 끝에서 낚시한다. 데크 높이 = 물이 빠진 정도 × 고장 조차(서해 4 · 남해 2 · 동해 1칸 · 3px) + 그 자리 파도 ±2px — 선 사람도 같이 출렁인다. 걷는 칸은 움직이지 않는다(그림만).', f:['16지역 128곳','조차 1 ~ 4칸 × 3px'], src:'Pontoons · RegionFieldScene.stepWaves · SeamlessChunks.pontoonWater' },
   { n:'들꽃 — 군락 · 개화 · 꺾기 · 취향 · 압화', s:'ok', w:'356', d:'들꽃 8종이 해마다 같은 자리에 군락을 이룬다. 실측 기온으로 개화가 앞뒤로 흔들리고 비바람 뒤에는 덜 핀다. [F]로 꺾고 사흘이면 시든다. 인물마다 좋아하는 꽃 · 싫어하는 꽃(까닭 넷) · 꽃다발 · 꽃병 · 압화 · 도감 「들풀」 탭.', f:['8종','취향 20명'], src:'FloraEngine · WildFlowerDatabase · FloraSystem' },
 ]},
 ];
