@@ -28,7 +28,9 @@ import { buildItemDetail } from './ItemDetailPanel.js';
 import { createItemIcon } from './ItemIcon.js';
 import { addPixelIcon } from './PixelIcon.js';
 import { clampTextWidth } from './TextFit.js';
-import { ensureCharSheet, charFrameName } from './CharacterSprite.js';
+import { ensureCharSheet, charFrameName, isVoxTexture, voxFrameName } from './CharacterSprite.js';
+import { VOX_SEQ } from '../vox/VoxChar.js';
+import { onVoxSheetReady } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 import { CHAR_CELL, CHAR_FOOT_Y } from '@tra/core';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
@@ -130,11 +132,26 @@ export class EquipmentPanel extends DraggablePanel {
   private rects: SlotRect[] = [];
   /** 체험 가이드 — 마지막으로 마우스를 올린 슬롯 key */
   private tourHovered: string | null = null;
+  /** 355 미리보기 — 바라보는 쪽(0 = 아래 · 시계 방향 45도씩 · VOX_DIRS 차례) · 동작 */
+  private previewRow = 0;
+  private previewAnim: 'idle' | 'walk' | 'run' = 'idle';
+  private previewSpr?: Phaser.GameObjects.Image;
+  private previewFloor?: Phaser.GameObjects.Graphics;
+  private previewT = 0;
+  private floorOff = 0;
+  private dragX: number | null = null;
+  private dragStep = 0;
+  private offVox?: () => void;
   /** 체험 가이드 — 우클릭 해제가 막혔는가(가방이 꽉 참) — 막히면 벗기 체험을 넘긴다 */
   private tourUnequipFailed = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, onClose: () => void, onChanged: () => void) {
     super(scene, { x, y, width: PANEL_W, height: PANEL_H, title: '장비', onClose, depth: 810 });
+    // 355 — 미리보기 움직임(매 프레임) · 복셀 시트가 다 구워지면 다시 그린다
+    scene.events.on('update', this.tickPreview, this);
+    scene.input.on('pointermove', this.onPreviewDrag, this);
+    scene.input.on('pointerup', this.onPreviewDragEnd, this);
+    this.offVox = onVoxSheetReady(() => { if (this.scene) this.render(); });
     this.onChanged = onChanged;
     StoryStore.emitActionOrigin('equip-open');   // 235차 — 「부족한 장비를 대조한다」(M4-04 안전 검사)
 
@@ -203,13 +220,26 @@ export class EquipmentPanel extends DraggablePanel {
     // 캐릭터 렌더 (150차) — 구 `man-idle-front`(외부 실사 축소본)는 138차에 폐기된 옛 캐릭터다.
     //  현행 페이퍼돌 시트를 그대로 쓴다: 장비를 갈아입으면 여기에도 그대로 나타난다.
     //  ⚠ 배율은 **정수**(AGENTS §8 — 비정수 배율은 도트 격자를 무너뜨린다). 셀 32px × 6 = 192px.
+    // 355 발밑 바닥 무늬 — 걷기 · 달리기 때 바라보는 쪽의 반대로 흐른다(제자리 + 바닥 흐름 · 사용자 결정)
+    this.previewFloor = this.scene.add.graphics();
+    this.bodyC.add(this.previewFloor);
     const texKey = ensureCharSheet(this.scene, characterLook(), EQUIP_CHAR_SCALE);
+    this.previewSpr = undefined;
     if (this.scene.textures.exists(texKey)) {
       const footPad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * EQUIP_CHAR_SCALE;
       const spr = this.scene.add.image(cx, groundY + footPad, texKey, charFrameName('down', 0))
         .setOrigin(0.5, 1);
       this.bodyC.add(spr);
+      this.previewSpr = spr;
+      // 355 동작 칸 셋 — 그 동작의 작은 캐릭터 그림(글자 대신 그림 · R15)
+      if (isVoxTexture(texKey)) this.drawAnimChips(texKey, cx, BODY_Y + 30);
     }
+    // 355 끌어서 돌리기 — 미리보기 칸 위를 좌우로 끌면 45도씩
+    const dragHit = this.scene.add.rectangle(cx, groundY - 90, CENTER_W - 8, 200, 0xffffff, 0.001)
+      .setInteractive({ useHandCursor: true });
+    dragHit.on('pointerdown', (p: Phaser.Input.Pointer) => { this.dragX = p.x; this.dragStep = 0; });
+    this.bodyC.add(dragHit);
+    this.applyPreviewFrame();
 
     const nameTxt = clampTextWidth(this.scene.add.text(cx, BODY_Y + 12, '착용 현황', {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9CA3B2',
@@ -220,7 +250,7 @@ export class EquipmentPanel extends DraggablePanel {
     const worn = InventoryStore.items.filter((i) => i.equipped);
     const value = worn.reduce((s, i) => s + i.basePrice, 0);
     const sum = clampTextWidth(this.scene.add.text(cx, BODY_Y + COL_H - 30,
-      `${worn.length}부위 착용  ·  ${value.toLocaleString()}원`, {
+      `${worn.length}부위 착용     ${value.toLocaleString()}원`, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#c8a060',
       }).setOrigin(0.5, 0), CENTER_W - 24);
     this.bodyC.add(sum);
@@ -489,12 +519,89 @@ export class EquipmentPanel extends DraggablePanel {
     };
   }
 
+  /** 355 동작 칸(서기 · 걷기 · 달리기) — 칸마다 그 동작 첫 장의 작은 그림 */
+  private drawAnimChips(texKey: string, cx: number, y: number): void {
+    const kinds: ('idle' | 'walk' | 'run')[] = ['idle', 'walk', 'run'];
+    const CW = 46, CH = 40, GAPX = 8;
+    const x0 = cx - (CW * 3 + GAPX * 2) / 2;
+    kinds.forEach((k, i) => {
+      const x = x0 + i * (CW + GAPX);
+      const on = this.previewAnim === k;
+      const g = this.scene.add.graphics();
+      g.fillStyle(on ? 0x3a3020 : 0x1c2027, 1); g.fillRect(x, y, CW, CH);
+      g.lineStyle(on ? 2 : 1, on ? 0xd9a441 : 0x4d5667, 1); g.strokeRect(x, y, CW, CH);
+      const col = VOX_SEQ[k][0] + (k === 'idle' ? 0 : 3);
+      // 3배 시트를 1/6로 — 칸 32px(캐릭터 약 26px)
+      const ic = this.scene.add.image(x + CW / 2, y + CH - 2, texKey, voxFrameName(2, col)).setOrigin(0.5, 0.86).setScale(1 / 6);
+      const hit = this.scene.add.rectangle(x + CW / 2, y + CH / 2, CW, CH, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => { if (this.previewAnim === k) return; this.previewAnim = k; this.previewT = 0; playSfx('tab'); this.render(); });
+      this.bodyC.add([g, ic, hit]);
+    });
+  }
+
+  /** 지금 방향 · 동작 · 시간에 맞는 칸 */
+  private applyPreviewFrame(): void {
+    const spr = this.previewSpr;
+    if (!spr || !spr.active) return;
+    const key = spr.texture.key;
+    if (!isVoxTexture(key)) return;   // 굽는 동안의 옛 그림은 정면 한 장
+    const [c0, n] = VOX_SEQ[this.previewAnim];
+    const ms = this.previewAnim === 'idle' ? 300 : this.previewAnim === 'walk' ? 58 : 40;
+    const f = Math.floor(this.previewT / ms) % n;
+    spr.setFrame(voxFrameName(this.previewRow, c0 + f));
+  }
+
+  private tickPreview(_t: number, dt: number): void {
+    if (!this.active || !this.previewSpr?.active) return;
+    this.previewT += dt;
+    this.applyPreviewFrame();
+    const g = this.previewFloor;
+    if (!g?.active) return;
+    // 바닥 무늬 — 타원 안의 작은 판석 점들. 걷기는 초당 40px · 달리기 80px만큼 바라보는 쪽의 반대로
+    const sp = this.previewAnim === 'walk' ? 40 : this.previewAnim === 'run' ? 80 : 0;
+    this.floorOff += (sp * dt) / 1000;
+    const a = (this.previewRow * Math.PI) / 4;
+    const vx = Math.sin(a), vy = Math.cos(a) * 0.5;   // 바닥은 납작하게(빗각)
+    const cx = CENTER_X + CENTER_W / 2, cy = BODY_Y + COL_H - 54 + 6;
+    const RX = 88, RY = 22, STEP = 16;
+    g.clear();
+    if (!sp && this.previewAnim === 'idle') { g.fillStyle(0x5a6476, 0.25); }
+    const ox = -vx * this.floorOff, oy = -vy * this.floorOff;
+    for (let gx = -RX - STEP; gx <= RX + STEP; gx += STEP) {
+      for (let gy = -RY - STEP; gy <= RY + STEP; gy += STEP / 2) {
+        let px = gx + (((ox % STEP) + STEP) % STEP), py = gy + (((oy % (STEP / 2)) + STEP / 2) % (STEP / 2));
+        if (((Math.round((gy + RY + STEP) / (STEP / 2))) & 1) === 1) px += STEP / 2;
+        if ((px * px) / (RX * RX) + (py * py) / (RY * RY) > 1) continue;
+        const fade = 1 - ((px * px) / (RX * RX) + (py * py) / (RY * RY));
+        g.fillStyle(0x7d8799, 0.18 + 0.32 * fade);
+        g.fillRect(Math.round(cx + px - 3), Math.round(cy + py - 1), 6, 2);
+      }
+    }
+  }
+
+  private onPreviewDrag(p: Phaser.Input.Pointer): void {
+    if (this.dragX === null || !this.active) return;
+    if (!p.isDown) { this.dragX = null; return; }
+    const step = Math.trunc((p.x - this.dragX) / 24);
+    if (step === this.dragStep) return;
+    // 오른쪽으로 끌면 돌림판처럼 몸이 화면 오른쪽으로 돈다(아래 → 오른쪽 아래 → 오른쪽 …)
+    this.previewRow = (((this.previewRow + (step - this.dragStep)) % 8) + 8) % 8;
+    this.dragStep = step;
+    this.applyPreviewFrame();
+  }
+
+  private onPreviewDragEnd(): void { this.dragX = null; }
+
   private setStatus(msg: string): void {
     this.statusText.setText(msg);
   }
 
   override destroy(fromScene?: boolean): void {
     this.scene?.events?.off('inventory-changed', this.render, this);
+    this.scene?.events?.off('update', this.tickPreview, this);
+    this.scene?.input?.off('pointermove', this.onPreviewDrag, this);
+    this.scene?.input?.off('pointerup', this.onPreviewDragEnd, this);
+    this.offVox?.();
     this.scene?.events?.off('inventory-drop', this.onInventoryDrop, this);
     super.destroy(fromScene);
   }

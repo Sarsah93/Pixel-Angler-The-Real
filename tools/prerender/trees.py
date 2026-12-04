@@ -30,7 +30,7 @@ SPEC = {
     'pine_m':     ('pine', 1.0, 13, ('Needle', 0x356e44, 'pine')),
     'tree2':      ('low', 1.0, 11, ('Leaf', 0x5aa046, 'leaf')),
     'shrub':      ('shrub', 1.0, 4, ('Leaf', 0x4c8a40, 'leaf')),
-    'flowers':    ('flowers', 1.0, 17, ('FlowerLeaf', 0x3f7f31, 'leaf')),
+    'flowers':    ('flowers', 0.5, 17, ('FlowerLeaf', 0x3f7f31, 'leaf')),
 }
 shape, S, seed, (LN, LHEX, LRAMP) = SPEC[args.id]
 sc = C.reset(); R = random.Random(seed)
@@ -149,21 +149,24 @@ def shrub():
         B.blob(inner, (x, y, z), r * 0.85, 2); B.leaves(leaf, (x, y, z), r, int(r * r * 3.0), (3.0, 1.8))
 
 def flowers():
-    """꽃 무더기 — 잎 받침 위에 꽃잎 다섯 장 + 노란 가운데(한 무더기에 네 가지 색)"""
+    """꽃 무더기 — 잎 받침 위에 꽃잎 다섯 장 + 노란 가운데(한 무더기에 네 가지 색)
+    355 — 크기는 배율 S를 따른다(사용자 「꽃 오브젝트가 너무 커」 → 절반). 꽃잎 · 가운데는 1px 아래로 사라지지 않게 하한을 둔다"""
     cols = [C.Mat('FlowerP', 0xf29bb8, 'pink'), C.Mat('FlowerY', 0xf2c34a, 'gold'), C.Mat('FlowerW', 0xf4f1e8, 'white'), C.Mat('FlowerR', 0xe8574a, 'roofr')]
     center = C.Mat('FlowerC', 0xf2d24a, 'gold'); mats.extend(cols + [center])
-    for i in range(14):
-        x = R.uniform(-14, 14); y = R.uniform(-7, 7)
-        B.blob(leaf, (x, y, 2), R.uniform(3.4, 4.6), 1, R.uniform(0.85, 1.1), 0.5, 0.2)
-    for i in range(16):
-        fx = R.uniform(-14, 14); fy = R.uniform(-7, 7); h = R.uniform(5, 9)
-        B.tube(leaf, (fx, fy, 0), (fx + R.uniform(-0.8, 0.8), fy, h), 0.5, 4)
+    k = S
+    for i in range(max(6, round(14 * k))):
+        x = R.uniform(-14, 14) * k; y = R.uniform(-7, 7) * k
+        B.blob(leaf, (x, y, 2 * k), R.uniform(3.4, 4.6) * max(k, 0.55), 1, R.uniform(0.85, 1.1), 0.5, 0.2)
+    pr = max(0.75, 1.15 * k); po = max(1.2, 2.0 * k); cr = max(0.6, 0.8 * k)
+    for i in range(max(7, round(16 * k))):
+        fx = R.uniform(-14, 14) * k; fy = R.uniform(-7, 7) * k; h = R.uniform(5, 9) * k
+        B.tube(leaf, (fx, fy, 0), (fx + R.uniform(-0.8, 0.8) * k, fy, h), max(0.4, 0.5 * k), 4)
         m = cols[i % len(cols)]
         for pi in range(5):
             a_ = 2 * math.pi * pi / 5 + R.uniform(0, 0.4)
-            cx_, cy_ = fx + 2.0 * math.cos(a_), fy + 1.7 * math.sin(a_)
-            B.box(m, cx_ - 1.15, cy_ - 1.15, h - 0.4, cx_ + 1.15, cy_ + 1.15, h + 0.45, R.uniform(0.92, 1.1), bevel=0.25)
-        B.box(center, fx - 0.8, fy - 0.8, h, fx + 0.8, fy + 0.8, h + 0.8)
+            cx_, cy_ = fx + po * math.cos(a_), fy + po * 0.85 * math.sin(a_)
+            B.box(m, cx_ - pr, cy_ - pr, h - 0.4 * k, cx_ + pr, cy_ + pr, h + 0.45 * k + 0.2, R.uniform(0.92, 1.1), bevel=0.25 * k)
+        B.box(center, fx - cr, fy - cr, h, fx + cr, fy + cr, h + cr)
 
 {'broad': broad, 'round': lambda: broad(True), 'cone': cone, 'pine': pine, 'low': low, 'shrub': shrub, 'flowers': flowers}[shape]()
 for ob in B.build(sc): ob.rotation_euler = (0, 0, math.radians(args.yaw))   # 원점(줄기 밑동) 둘레로 돈다

@@ -68,8 +68,8 @@ export const PRERENDER_TREES: Readonly<Record<string, readonly PrerenderArt[]>> 
   ],
   // 꽃 무더기
   flowers: [
-    /* flowers_0 */ { w: 46, h: 39, ax: 21, ay: 24, up: 17, halfW: 18, trunkW: 31, fixed: 17, sway: 1 },
-    /* flowers_1 */ { w: 47, h: 58, ax: 22, ay: 32, up: 19, halfW: 15, trunkW: 22, fixed: 28, sway: 1 },
-    /* flowers_2 */ { w: 46, h: 58, ax: 20, ay: 33, up: 26, halfW: 14, trunkW: 17, fixed: 28, sway: 1 },
+    /* flowers_0 */ { w: 28, h: 25, ax: 13, ay: 14, up: 9, halfW: 10, trunkW: 12, fixed: 12, sway: 1 },
+    /* flowers_1 */ { w: 28, h: 35, ax: 13, ay: 19, up: 11, halfW: 7, trunkW: 11, fixed: 17, sway: 1 },
+    /* flowers_2 */ { w: 28, h: 35, ax: 13, ay: 19, up: 11, halfW: 8, trunkW: 10, fixed: 17, sway: 1 },
   ],
 };
