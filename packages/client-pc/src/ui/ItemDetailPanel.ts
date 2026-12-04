@@ -40,9 +40,8 @@ import { clampTextWidth } from './TextFit.js';
 import { createItemIcon, cropPortraitTexture, itemArtKeyOf, itemImageKeyOf } from './ItemIcon.js';
 import { resolveFishTexture } from '../data/FishTextures.js';
 import { netReachFromName,
-  InvItem, InventoryStore, CONDITION_LABEL, CONDITION_COLOR, CONDITION_DESC,
-  CONDITION_NEXT, refreshCondition, conditionRemainMs, formatDhms, plateWipProgress,
-} from '../store/InventoryStore.js';
+  InvItem, InventoryStore,  CONDITION_COLOR, 
+  CONDITION_NEXT, refreshCondition, conditionRemainMs, formatDhms, plateWipProgress, condLabel, condDesc} from '../store/InventoryStore.js';
 
 /** 서식 수층 표기 */
 const LAYER_LABEL: Record<'surface' | 'mid' | 'bottom', string> = {
@@ -269,7 +268,7 @@ function pieceDetail(item: Pick<InvItem, 'id' | 'name' | 'qty' | 'condition'> & 
   }
   rows.push({ label: '보유 수량', value: `${item.qty}개` });
   let desc = `[날로 먹기] ${def.noteKo}\n조각은 등급이 없고 가게가 사지 않는다 — 먹거나 요리에 쓴다.`;
-  if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+  if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
   return { title: item.name, subtitle: '농산물 조각', rows, desc };
 }
 
@@ -321,7 +320,7 @@ function produceDetail(item: Pick<InvItem, 'id' | 'name' | 'qty' | 'basePrice' |
   rows.push(...pk.rows);
   rows.push({ label: '보유 수량', value: item.unitG ? qtyWord(item, item.qty) : `${item.qty}개` });
   let desc = (bp ? bp.def.noteKo : crop.noteKo) + variantDesc(crop) + raw.desc + pk.desc;
-  if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+  if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
   return { title: specialtyDisplayName(item), subtitle: '농산물', rows, desc };   // 295차 — 명산지 꼬리표
 }
 
@@ -430,7 +429,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     rows.push({ label: '판매가', value: `${InventoryStore.getSellPrice({ ...item, qty: 1 } as InvItem).toLocaleString()}원` });
     rows.push({ label: '보유 수량', value: `${item.qty}개` });
     desc = '신선도·식감은 담은 뒤 시간이 갈수록 떨어집니다. 다섯 항목 중 하나라도 모자라면 다섯째 별(완성도)은 켜지지 않습니다. 회는 바로 먹거나 파는 게 가장 좋습니다.';
-    if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+    if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
     return { title: item.name, subtitle: '요리(회) 접시', rows, desc };
   }
   // 155차 — 음식의 실질량·열량·수분 → 허기·수분 회복은 하루 필요량 대비 비율(2,400 kcal · 2,000 ml)
@@ -605,7 +604,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       const effKinds = inst.result.effects.map((e) => FOOD_EFFECT_KIND_KO[e.kind]).join(' · ');
       desc = inst.result.descriptionKo + (effKinds ? `\n먹으면 ${effKinds} 효과가 얼마간 이어집니다.` : '')
         + '\n온도·식감·신선도는 완성 직후부터 시간이 지날수록 떨어지고, 완성도와 판매가도 함께 내려갑니다.';
-      if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+      if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
       return { title: item.name, subtitle: '요리', rows, desc };
     }
   }
@@ -647,7 +646,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       rows.push({ label: '판매가', value: dish.burnt ? '0원' : `${InventoryStore.getSellPrice({ ...item, qty: 1 } as InvItem).toLocaleString()}원` });
       rows.push({ label: '보유 수량', value: `${item.qty}개` });
       desc = recipe.descKo + '\n온도·식감·신선도는 완성 직후부터 시간이 지날수록 떨어지고, 완성도와 판매가도 함께 내려갑니다. 뜨거울 때 먹거나 파는 게 가장 좋습니다.';
-      if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+      if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
       return { title: item.name, subtitle: '요리', rows, desc };
     }
   }
@@ -666,7 +665,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     rows.push({ label: '보관 환경', value: '상온 · 쿨러(해수/얼음)는 규칙별 정지' });
     rows.push({ label: '보유 수량', value: `${item.qty}개` });
     desc = '담다 만 사시미 접시입니다. 요리(U) 창 도마의 [사시미 만들기] 영역에 다시 올리면\n담던 자리에서 이어서 채울 수 있습니다. 조각만 되찾으려면 우클릭 [해체하기].\n신선도는 담긴 조각 중 가장 먼저 상하는 것을 그대로 따라갑니다.';
-    if (item.condition) desc += `\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+    if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
     return { title: item.name, subtitle: '미완성 접시', rows, desc };
   }
 
@@ -1047,7 +1046,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
 
   // 신선도 상태 설명은 줄바꿈되는 본문(desc)에 덧붙인다 (행 값은 한 줄 고정이라 넘침)
   if (item.condition) {
-    desc = `${desc}\n[${CONDITION_LABEL[item.condition]}] ${CONDITION_DESC[item.condition]}`;
+    desc = `${desc}\n[${condLabel(item)}] ${condDesc(item)}`;
   }
 
   if (item.fault) {
@@ -1173,7 +1172,7 @@ export class ItemDetailPanel extends DraggablePanel {
 
     // 신선도 배지 (실시간 갱신 대상)
     if (item.condition) {
-      this.badgeText = scene.add.text(W - 20, this.contentTop + 12, CONDITION_LABEL[item.condition], {
+      this.badgeText = scene.add.text(W - 20, this.contentTop + 12, condLabel(item), {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', fontStyle: 'bold',
         color: cvCss(CONDITION_COLOR[item.condition]),
         backgroundColor: '#050f1e', padding: { x: 5, y: 2 },
@@ -1228,7 +1227,7 @@ export class ItemDetailPanel extends DraggablePanel {
       const condLbl = scene.add.text(22, fy, '신선도 상태', {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#c8a060', fontStyle: 'bold',
       });
-      this.condValueText = scene.add.text(W - 22, fy, CONDITION_LABEL[item.condition], {
+      this.condValueText = scene.add.text(W - 22, fy, condLabel(item), {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', fontStyle: 'bold',
         color: cvCss(CONDITION_COLOR[item.condition]),
       }).setOrigin(1, 0);
@@ -1313,8 +1312,8 @@ export class ItemDetailPanel extends DraggablePanel {
     // 인벤토리 아이템은 지연 갱신으로 상태 전이 반영 — 쿨러 개체는 외부 규칙(제공자)이 관리
     if (!this.remainProvider) refreshCondition(item);
     const cond = item.condition;
-    this.condValueText.setText(CONDITION_LABEL[cond]).setColor(cvCss(CONDITION_COLOR[cond]));
-    this.badgeText?.setText(CONDITION_LABEL[cond]).setColor(cvCss(CONDITION_COLOR[cond]));
+    this.condValueText.setText(condLabel(item)).setColor(cvCss(CONDITION_COLOR[cond]));
+    this.badgeText?.setText(condLabel(item)).setColor(cvCss(CONDITION_COLOR[cond]));
 
     const remain = this.remainProvider ? this.remainProvider() : conditionRemainMs(item);
     let txt: string;

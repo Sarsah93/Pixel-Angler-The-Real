@@ -97,6 +97,8 @@ import { RegionLight, RegionBuilding,
 } from '@tra/core';
 import { SeamlessChunks, type OccluderObj, PROP_DEFS, propFootprint, mapArtScale, type PropDef } from './SeamlessChunks.js';
 import { ForageGamePanel } from '../ui/ForageGamePanel.js';
+import { FloraSystem } from './field/FloraSystem.js';   // 356차 — 들꽃
+import { FloraStore } from '../store/FloraStore.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
 import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './field/FieldNpcSystem.js';
 import { TrapFieldSystem } from './field/TrapFieldSystem.js';
@@ -519,6 +521,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private nearObject: MapObject | null = null;
   /** 인-맵 채집(해루질)·어장·통발 필드 시스템 (121차) */
   private forage?: ForageSystem;
+  /** 356차 — 들꽃 군락(해마다 같은 자리 · [F] 꺾기) */
+  private flora?: FloraSystem;
   /** 166차 — 퀘스트 없는 마을 사람(결정적 배치·자율 배회) */
   private ambientNpcs?: AmbientNpcSystem;
   private trapField?: TrapFieldSystem;
@@ -5317,6 +5321,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateWaterProximity();
     this.farmField?.update(delta);   // 247차 — 텃밭 칸 겨누기 · 칸 정보 · 물 붓기
     this.forage?.update(delta);
+    this.flora?.update(delta);   // 356차 — 들꽃
     this.trapField?.update(delta);
     this.stoveField?.update(delta);
     this.rodHolder?.update(delta);
@@ -7145,6 +7150,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 155차 — 전체 지도에서 찍은 핀은 미니맵에도 (청록 다이아)
     const pin = MapPinStore.get(this.region);
     if (pin) markers.push({ wx: pin.x, wy: pin.y, icon: 'mm_pin', priority: 4, shape: 'pin', label: '핀', sub: '내가 꽂은 곳' });
+    if (this.flora) markers.push(...this.flora.miniMarkers());   // 356차 — 처음 본 들꽃 군락
     this.refreshMillMarks(markers);   // 285차 — 맡긴 일이 다 된 방앗간(문 위 초록 느낌표 · 미니맵 · 전체 지도)
     this.refreshMailMark(markers);    // 296차 — 집 우편함(깃발 · 느낌표 · 미니맵)
     this.lastMiniMarkers = markers;
@@ -8343,6 +8349,12 @@ export class RegionFieldScene extends Phaser.Scene {
         });
       }
     }
+    // 356차 — 들꽃: 핀 포기 한 송이 꺾기(동백은 떨어진 꽃 줍기) — 홀드 없이 한 번
+    const flowerName = this.flora?.nearName;
+    if (flowerName && this.flora) {
+      const verb = this.flora.nearVerb;
+      opts.push({ label: `${flowerName} ${verb}`, run: () => { this.flora?.pick(); } });
+    }
     // ⑦ 채집 스팟 — **홀드 동작**이라 선택 창에서 고르면 다음 [F]로 넘긴다
     const forageName = this.forage?.nearSpotNameKo;
     if (forageName) {
@@ -8952,6 +8964,13 @@ export class RegionFieldScene extends Phaser.Scene {
         }));
       },
     }, farms);
+    // 356차 — 들꽃 군락(실내 · 남의 집 마당 판정은 [F] 쪽에서)
+    this.flora = new FloraSystem({
+      scene: this, tr: TR, cols: this.cols, rows: this.rows, regionId: this.region, mapKey: common.mapKey,
+      terrainAt: common.terrainAt, player: common.player, blocked: common.blocked,
+      pushLog: common.pushLog, floatingHint: common.floatingHint,
+      onFound: () => this.refreshQuestMarkers(true),
+    });
     this.trapField = new TrapFieldSystem({
       ...common,
       depthAtWaterTile: (c: number, r: number) => this.depthAtWaterTile(c, r),
@@ -9000,14 +9019,17 @@ export class RegionFieldScene extends Phaser.Scene {
       const st = this.forage.candidateStats();
       this.hud?.pushLog(`[dev] 채집 후보 갯바위 ${st.rock_shore} · 사석/TTP ${st.armor_foot} · 웅덩이 ${st.tidepool} · 안벽 ${st.harbor_wall} · 스팟 ${this.forage.allSpots().length} · 어장 ${farms.length}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).__FIELD = { forage: this.forage, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
+      (globalThis as any).__FIELD = { forage: this.forage, flora: this.flora, floraStore: FloraStore, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
     }
     const ownedForage = this.forage;
+    const ownedFlora = this.flora;
     const ownedTrapField = this.trapField;
     const ownedStoveField = this.stoveField;
     const ownedRodHolder = this.rodHolder;
     this.events.once('shutdown', () => {
       ownedForage?.destroy();
+      ownedFlora?.destroy();
+      if (this.flora === ownedFlora) this.flora = undefined;
       ownedTrapField?.destroy();
       ownedStoveField?.destroy();
       ownedRodHolder?.destroy();

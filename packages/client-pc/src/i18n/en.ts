@@ -929,7 +929,15 @@ const DOW_EN: Record<string, string> = {
 export const EN_RULES: Rule[] = [
   ...EN_CURE_RULES,    // 285차 갈무리 · 씨 받기(문장이 정해진 것 — 넓은 「— 」 규칙보다 먼저)
   ...EN_TALK_RULES,    // 286차 실패(거절) · 장면 속 건네받기
-  [/^(\d+)세$/, (m) => `Age ${m[1]}`],   // 288차 — 캐릭터 만들기 머리줄 「한여름 · 남성 · 22세」의 나이 칸(구분자 분해 뒤)
+  [/^(\d+)세$/, (m) => `Age ${m[1]}`],
+  // ── 356차 들꽃 ──
+  [/^(.+) 꺾기$/, (m, tr) => `Pick ${tr(m[1])}`],
+  [/^(.+) 줍기$/, (m, tr) => `Pick up ${tr(m[1])}`],
+  [/^(.+) 한 송이$/, (m, tr) => `${tr(m[1])} ×1`],
+  [/^\[들꽃\] (.+) 한 송이 — 가방$/, (m, tr) => `[Flowers] ${tr(m[1])} ×1 — bag`],
+  [/^\[들꽃\] (.+) 군락을 찾았다$/, (m, tr) => `[Flowers] Found a patch of ${tr(m[1])}`],
+  [/^(.+) 군락$/, (m, tr) => `${tr(m[1])} patch`],
+  [/^(\d+)월에 핀다$/, (m) => `Blooms in ${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[1]) - 1]}`],   // 288차 — 캐릭터 만들기 머리줄 「한여름 · 남성 · 22세」의 나이 칸(구분자 분해 뒤)
   // ── 254차 이어지는 대화 · 결말 · 인물 가게 ──
   [/^나 — ([\s\S]+)$/, (m, tr) => `Me — ${tr(m[1])}`],
   [/^받은 것 — ([\s\S]+)$/, (m, tr) => `Received — ${tr(m[1])}`],

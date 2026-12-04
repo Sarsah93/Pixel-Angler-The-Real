@@ -19,6 +19,7 @@
 
 import Phaser from 'phaser';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
+import { PRERENDER_FLORA } from '../../data/PrerenderFloraArt.js';
 import { PRERENDER_FACING, PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
 
 export type Cell = number | null;
@@ -780,6 +781,7 @@ export function prerenderFiles(): [string, string][] {
   const out: [string, string][] = [];
   for (const [id, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/trees/${id}_${v}.png`]));
   for (const [id, arts] of Object.entries(PRERENDER_PROPS)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/props/${id}_${v}.png`]));
+  for (const [key, a] of Object.entries(PRERENDER_FLORA)) out.push([key, a.file]);   // 356차 — 들꽃 포기
   return out;
 }
 

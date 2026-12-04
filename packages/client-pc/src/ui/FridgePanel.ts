@@ -20,8 +20,7 @@ import { GameState } from '../store/GameState.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { prologueProtects, PROLOGUE_PROTECT_MSG } from '../store/Prologue.js';
 import {
-  InventoryStore, InvItem, CONDITION_LABEL, CONDITION_COLOR, refreshCondition,
-} from '../store/InventoryStore.js';
+  InventoryStore, InvItem,  CONDITION_COLOR, refreshCondition, condLabel} from '../store/InventoryStore.js';
 import {
   FridgeStore, FridgeSection, FREEZER_SLOTS, FRIDGE_SLOTS, FRIDGE_COLS,
 } from '../store/FridgeStore.js';
@@ -181,7 +180,7 @@ export class FridgePanel extends DraggablePanel {
         const icon = createItemIcon(scene, sx + CELL / 2, sy + CELL / 2 - 4, item, 24);
         this.gridC.add(icon);
         if (item.condition) {
-          const badge = scene.add.text(sx + 3, sy + 2, CONDITION_LABEL[item.condition], {
+          const badge = scene.add.text(sx + 3, sy + 2, condLabel(item), {
             fontFamily: '"Noto Sans KR", sans-serif', fontSize: '7px',
             color: cvCss(CONDITION_COLOR[item.condition]), fontStyle: 'bold',
             backgroundColor: '#050f1ecc', padding: { x: 1, y: 1 },

@@ -25,10 +25,9 @@ import { enforceTextBounds } from './TextFit.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import {
   InventoryStore, InvItem, InvCategory, RigStepKey,
-  CATEGORY_LABEL, CONDITION_LABEL, CONDITION_COLOR,
+  CATEGORY_LABEL,  CONDITION_COLOR,
   isBaitItem, isLureItem, isWeightSinker, isInstanceItem,
-  PlateWipData, plateWipProgress, worstCondition, refreshCondition,
-} from '../store/InventoryStore.js';
+  PlateWipData, plateWipProgress, worstCondition, refreshCondition, condLabel} from '../store/InventoryStore.js';
 import { prologueProtects, PROLOGUE_PROTECT_MSG } from '../store/Prologue.js';
 import { partKindOf, baitKeyOf, isPackItem } from '../store/RigParts.js';
 import { clampTextWidth, fitTextHeight } from './TextFit.js';
@@ -2196,7 +2195,7 @@ export class UtilizationPanel extends DraggablePanel {
       : '';
     const foot = this.scene.add.text(x + 14, footY,
       selItem
-        ? `선택: ${selItem.name}${selItem.condition ? ` (${CONDITION_LABEL[selItem.condition]})` : ''} — ${t(selHint)}`
+        ? `선택: ${selItem.name}${selItem.condition ? ` (${condLabel(selItem)})` : ''} — ${t(selHint)}`
         : '', {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px',
         color: selItem ? '#7fe6b0' : '#868FA0', wordWrap: { width: w - 28 },

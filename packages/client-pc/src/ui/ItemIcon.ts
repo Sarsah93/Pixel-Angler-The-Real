@@ -125,6 +125,16 @@ export function itemImageKeyOf(scene: Phaser.Scene, item: { id?: string; iconTex
   return undefined;
 }
 
+/**
+ * 356차 — 들꽃 카드(`flowerimg_<id>` — Gemini)가 아직 없으면 3D로 구운 꽃핀 포기(`flora_<id>_bloom`)를 쓴다.
+ * 카드를 설치하면(`ITEM_IMAGE_FILES`) 그 키가 실려 이 대체는 저절로 빠진다.
+ */
+function flowerIconFallback(scene: Phaser.Scene, key: string | undefined): string | undefined {
+  if (!key?.startsWith('flowerimg_') || scene.textures.exists(key)) return undefined;
+  const alt = `flora_${key.slice('flowerimg_'.length)}_bloom`;
+  return scene.textures.exists(alt) ? alt : undefined;
+}
+
 export function createItemIcon(
   scene: Phaser.Scene,
   x: number,
@@ -147,6 +157,7 @@ export function createItemIcon(
   const artKey = portrait || image ? undefined : itemArtKeyOf(item);
   const rasterKey = portrait ?? image
     ?? (artKey && scene.textures.exists(artKey) ? artKey : undefined)
+    ?? flowerIconFallback(scene, item.iconTexture)
     ?? (item.iconTexture ? RASTER_ICON_ALIASES[item.iconTexture] ?? item.iconTexture : undefined);
   if (rasterKey && scene.textures.exists(rasterKey)) {
     // 246차 — 어종 그림은 칸(≤ 72px)이면 64px 아이콘 판, 크면 카드 판(fitFishTexture — 다른 텍스처는 그대로 맞춘다)

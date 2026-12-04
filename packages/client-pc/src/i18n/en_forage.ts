@@ -4,6 +4,15 @@
  * 수치가 끼는 문장(스팟 힌트·단속·침지 라벨)은 `en.ts` EN_RULES의 121차 규칙이 캡처 재번역한다.
  */
 export const EN_FORAGE: Record<string, string> = {
+  // ── 356차 들꽃 ──
+  '해당화': 'Beach rose', '갯메꽃': 'Beach morning glory', '원추리': 'Daylily', '수국': 'Hydrangea', '해국': 'Seashore aster',
+  '구절초': 'Korean chrysanthemum', '유채꽃': 'Canola flower', '동백꽃': 'Camellia', '들꽃': 'Wildflowers',
+  '줍기': 'Pick up', '싱싱함': 'Fresh', '조금 시듦': 'Wilting', '시듦': 'Wilted', '말라 버림': 'Dried up',
+  '갓 꺾은 꽃. 꽃잎이 팽팽하다.': 'Freshly picked. The petals are firm.',
+  '꽃잎 끝이 조금 처졌다. 아직 건넬 만하다.': 'The petal tips droop a little. Still fine to give.',
+  '꽃잎이 축 늘어졌다. 곧 말라 버린다.': 'The petals hang limp. It will dry out soon.',
+  '바싹 말라 버렸다. 선물로는 어렵다.': 'Dried right out. Not much of a gift now.',
+  '꽃이 피어 있다': 'In bloom', '봉오리가 맺혔다': 'In bud', '가방이 가득 찼습니다': 'Your bag is full',
   // ── 도구·아이템 ──
   '헤드랜턴 (800lm)': 'Headlamp (800 lm)', '채집 집게': 'Foraging Tongs', '채집 갈고리': 'Foraging Gaff',
   '해루질 도구': 'Foraging Tools', '통발': 'Trap', '채집물': 'Foraged',

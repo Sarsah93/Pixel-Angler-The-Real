@@ -57,6 +57,7 @@ import { CoolerStore } from './CoolerStore.js';
 import { migrateCatchItemId, migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { SHOP_CATALOG, CARD_RIG_ENTRIES, lineWearMultOf, hookStrengthKgOf } from '../data/ShopCatalog.js';
 import { rigViewOf, isPackItem } from './RigParts.js';
+import { flowerItemTemplate } from '../data/FlowerItems.js';   // 356차 — 들꽃
 import { itemKeepReason } from './ItemKeepGuard.js';
 import { canonicalItemId, upgradeButcheryWeightName } from './ItemIdAlias.js';
 
@@ -157,6 +158,28 @@ export const CONDITION_DESC: Record<InvCondition, string> = {
   bad: '상온에 오래 방치된 상태. 회/직접 섭취 불가, 조리에 사용해도 문제가 생길 수 있음.',
   spoiled: '조리/요리에 사용하면 안 되며 질병이 발생할 수 있는 상태. 빨리 처분 권장.',
 };
+
+/**
+ * 356차 — 꺾은 꽃(condProfile 'flower')의 상태 이름 · 설명. 생선 말(신선 · 부패)이 아니라 꽃 말(싱싱함 · 시듦)로 읽힌다.
+ * 상태 그래프는 기본과 같은 열쇠(fresh → normal → bad → spoiled)를 쓰고 시간만 다르다(합 `TUNING.flora.wiltHours`).
+ */
+const FLOWER_COND_LABEL: Partial<Record<InvCondition, string>> = { fresh: '싱싱함', normal: '조금 시듦', bad: '시듦', spoiled: '말라 버림' };
+const FLOWER_COND_DESC: Partial<Record<InvCondition, string>> = {
+  fresh: '갓 꺾은 꽃. 꽃잎이 팽팽하다.',
+  normal: '꽃잎 끝이 조금 처졌다. 아직 건넬 만하다.',
+  bad: '꽃잎이 축 늘어졌다. 곧 말라 버린다.',
+  spoiled: '바싹 말라 버렸다. 선물로는 어렵다.',
+};
+/** 356차 — 아이템 상태 이름(꽃이면 꽃 말) */
+export function condLabel(item: { condition?: InvCondition; condProfile?: InvItem['condProfile'] }): string {
+  if (!item.condition) return '';
+  return (item.condProfile === 'flower' ? FLOWER_COND_LABEL[item.condition] : undefined) ?? CONDITION_LABEL[item.condition];
+}
+/** 356차 — 아이템 상태 설명(꽃이면 꽃 말) */
+export function condDesc(item: { condition?: InvCondition; condProfile?: InvItem['condProfile'] }): string {
+  if (!item.condition) return '';
+  return (item.condProfile === 'flower' ? FLOWER_COND_DESC[item.condition] : undefined) ?? CONDITION_DESC[item.condition];
+}
 
 /** 손 도구 종류 (좌/우 손 착용 대상) */
 export type HandTool = 'rod' | 'net' | 'knife' | 'watering_can';
@@ -409,7 +432,7 @@ export interface InvItem {
    *          krill_bait: 미끼용 크릴(해동 3시간 → 부패). 부패한 크릴을 끼우면 입질 −20%.
    *          300 D — 언 시간 4시간 → 1시간(사용자 「실제로 한 시간 상온이면 다 녹는다」).
    */
-  condProfile?: 'viscera' | 'krill_block' | 'krill_bait';
+  condProfile?: 'viscera' | 'krill_block' | 'krill_bait' | 'flower';
 
   // ── 불요리 (154차 — `data/CookItems.ts` 테이블이 정본 · 세이브 백필 공유) ──
   /** 조리 재료 id (core COOK_INGREDIENTS) — 식자재·양념 아이템 */
@@ -1023,6 +1046,10 @@ const KRILL_NEXT: Partial<Record<InvCondition, InvCondition | null>> = {
 const KRILL_DURATION_MIN: Partial<Record<InvCondition, number>> = {
   frozen: 60, thawed: 180,   // 300 D — 언 블록은 상온 1시간이면 녹는다(구 240 — 「너무 오래 걸린다」) · 녹은 뒤 3시간이면 상한다
 };
+// ── 356차 꽃 프로필 — 싱싱함 → 조금 시듦 → 시듦 → 말라 버림(합 72시간 = 실제 사흘 · 사용자 결정). 냉장 · 냉동 길은 기본 그래프 폴백 ──
+const FLOWER_DURATION_MIN: Partial<Record<InvCondition, number>> = {
+  fresh: 36 * 60, normal: 24 * 60, bad: 12 * 60,
+};
 /** 229차 — 크릴 계열 프로필인가(블록 · 미끼용 공통 전이) */
 function isKrillProfile(profile?: InvItem['condProfile']): boolean {
   return profile === 'krill_block' || profile === 'krill_bait';
@@ -1042,6 +1069,7 @@ export function setFreshnessMult(fn: () => number): void { freshnessMult = fn; }
 function condDurationOf(cond: InvCondition, profile?: InvItem['condProfile']): number {
   if (profile === 'viscera' && cond in VISCERA_DURATION_MIN) return VISCERA_DURATION_MIN[cond]! * freshnessMult();
   if (isKrillProfile(profile) && cond in KRILL_DURATION_MIN) return KRILL_DURATION_MIN[cond]! * freshnessMult();
+  if (profile === 'flower' && cond in FLOWER_DURATION_MIN) return FLOWER_DURATION_MIN[cond]!;   // 꽃은 「보관 요령」과 무관(생선 · 채소 기술)
   return CONDITION_DURATION_MIN[cond] * freshnessMult();
 }
 
@@ -2336,7 +2364,7 @@ class InventoryStoreManager {
     const base = itemBaseId(id);   // 282차
     const seed = createSeedItems().find((x) => x.id === base);
     // 241차 — 농산물 조각 · 284차 낱알 봉지 → 낱알 · 기름병 → 1큰술(식자재마트 것과 같은 물건)
-    if (!seed) return InventoryStoreManager.UNPACK_TPL[id] ?? cropItemTemplate(id) ?? millItemTemplate(id) ?? cookCornerTemplate(id) ?? cureItemTemplate(id) ?? processedItemTemplate(id) ?? null;
+    if (!seed) return InventoryStoreManager.UNPACK_TPL[id] ?? cropItemTemplate(id) ?? millItemTemplate(id) ?? cookCornerTemplate(id) ?? cureItemTemplate(id) ?? processedItemTemplate(id) ?? flowerItemTemplate(id) ?? null;
     const { slot: _slot, qty: _qty, ...tpl } = seed;
     return tpl;
   }

@@ -633,6 +633,34 @@ export interface TuningConfig {
     /** 두족류 손질 해금 스킬 레벨 (0 = 제한 없음) */
     unlockSkillLv: number;
   };
+  // ── 356차 — 들꽃(군락 · 개화 · 꺾기 · 시듦 — 초기값은 mockup) ──
+  flora: {
+    /** 군락 사이 간격(타일) — 걸어서 10초 남짓(꽃이 핀 군락은 그 가운데 철 맞는 몫) */
+    clusterSpacingTiles: number;
+    /** 군락 안 포기를 흩뿌리는 반지름(타일) · 포기 사이 최소 간격(타일) */
+    plantSpreadTiles: number;
+    plantMinGapTiles: number;
+    /** 평년보다 1℃ 따뜻할 때 앞당기는 날 · 최대로 미는 날 */
+    daysPerDegree: number;
+    maxShiftDays: number;
+    /** 실측 한 점의 무게(지수 이동 평균) · 평년 차이 상한(℃) */
+    anomalyWeight: number;
+    anomalyClampC: number;
+    /** 철 앞 봉오리 날 수 */
+    budDays: number;
+    /** 꺾은 뒤 봉오리가 되기까지 · 다시 피기까지(시간) */
+    budAfterHours: number;
+    regrowHours: number;
+    /** 큰비(1시간 mm) · 센 바람(m/s) — 이 뒤 `stormHours` 동안 핀 포기 가운데 `stormDropFrac`이 잎만 */
+    stormRainMm: number;
+    stormWindMs: number;
+    stormHours: number;
+    stormDropFrac: number;
+    /** 꺾은 꽃이 시드는 데 걸리는 시간(가방 · 실제 시간 — 꽃병은 두 배) */
+    wiltHours: number;
+    /** [F]가 닿는 거리(px) */
+    reachPx: number;
+  };
   // ── 인-맵 채집(해루질) · 통발 (121차 — 강원 조례 재현. 초기값은 mockup, F8 조율 대기) ──
   forage: {
     /** 후보 100타일당 스팟 수 (밀도) */
@@ -1636,6 +1664,13 @@ export const TUNING: TuningConfig = {
     unlockSkillLv: 0,
   },
   // 데이터 테이블 (대표값 — 나머지 어종 동일 형식으로 채움)
+  flora: {
+    clusterSpacingTiles: 56, plantSpreadTiles: 2.4, plantMinGapTiles: 0.8,
+    daysPerDegree: 3, maxShiftDays: 10, anomalyWeight: 0.06, anomalyClampC: 4,
+    budDays: 7, budAfterHours: 24, regrowHours: 48,
+    stormRainMm: 8, stormWindMs: 12, stormHours: 36, stormDropFrac: 0.45,
+    wiltHours: 72, reachPx: 60,
+  },
   forage: {
     spotsPerHundred: 5, lowTideBonus: 1.6, respawnMinutes: 60, maxSpots: 220,
     hillSpotsPerHundred: 0.6, hillMaxSpots: 24,   // 299차 — 산나물

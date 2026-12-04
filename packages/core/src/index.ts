@@ -1104,3 +1104,11 @@ export {
   weightFromNameG, lineDiameterMm, lineMassG, reelWeightG,
   type CarryWeightItem, type Encumbrance, type EncumbranceStage,
 } from './rules/CarryWeight.js';
+// 356차 — 들꽃(바닷가 들꽃 8종 · 군락 · 개화 · 꺾기)
+export type { FlowerSpotKind, FlowerPickMode, FloraClimateZone, WildFlowerSpecies, FlowerPlantLook, FlowerCluster } from './types/Flora.js';
+export { WILD_FLOWER_DATABASE, wildFlowerOf, isWildFlowerItem } from './db-schema/WildFlowerDatabase.js';
+export {
+  FLORA_NORMAL_C, floraZoneOf, kstParts as floraKstParts, doyOf, normalTempC, updateWarmthAnomaly, bloomShiftDays, bloomPhase, floraHash01,
+  plantLook, isFloraStorm, flowersFor, placeFlowerClusters,
+} from './simulation/FloraEngine.js';
+export type { BloomPhase, PlantLookInput, FloraCandidate, PlaceFlowerOpts } from './simulation/FloraEngine.js';

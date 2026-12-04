@@ -22,9 +22,9 @@ import { GameState } from '../store/GameState.js';
 import { cv, cvCss, drawBlockedX, shapeCuesOn } from './ColorAssist.js';
 import {
   InventoryStore, InvCategory, InvItem, InvItemTemplate,
-  CATEGORY_LABEL, CONDITION_LABEL, CONDITION_COLOR, refreshCondition,
+  CATEGORY_LABEL,  CONDITION_COLOR, refreshCondition,
   CONDITION_NEXT, conditionRemainMs, formatDhms, plateWipProgress,
- isBundlePack } from '../store/InventoryStore.js';
+ isBundlePack, condLabel } from '../store/InventoryStore.js';
 import { DraggablePanel, applyScreenFixed, restoreHandCursor } from './DraggablePanel.js';
 import { ConfirmDialog, QuantityDialog } from './Dialogs.js';
 import { createItemIcon } from './ItemIcon.js';
@@ -611,7 +611,7 @@ export class InventoryPanel extends DraggablePanel {
       }
 
       if (item.condition) {
-        const badge = this.scene.add.text(sx + 4, sy + 3, CONDITION_LABEL[item.condition], {
+        const badge = this.scene.add.text(sx + 4, sy + 3, condLabel(item), {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px',
           color: cvCss(CONDITION_COLOR[item.condition]), fontStyle: 'bold',
           backgroundColor: '#050f1ecc', padding: { x: 2, y: 1 },
@@ -838,7 +838,7 @@ export class InventoryPanel extends DraggablePanel {
           if (item.category === 'food') {
             // 부패는 섭취 불가. '나쁨'은 먹을 수 있으나 식중독 롤(125차 — SPEC §4-3·§5)
             if (item.condition === 'spoiled') {
-              this.setStatus(`${item.name} — 상해서 먹을 수 없습니다 (${CONDITION_LABEL[item.condition]})`);
+              this.setStatus(`${item.name} — 상해서 먹을 수 없습니다 (${condLabel(item)})`);
               return;
             }
             // 252차 — 마실 것(수분이 허기의 두 배 이상 — 생수 · 커피 등)은 꿀꺽, 나머지는 냠냠
@@ -1815,7 +1815,7 @@ export class InventoryPanel extends DraggablePanel {
     }
     if (item.condition) {
       refreshCondition(item);   // 지연 갱신 — 클릭 시점 실상태
-      line += `  ·  ${CONDITION_LABEL[item.condition]}`;
+      line += `  ·  ${condLabel(item)}`;
       if (CONDITION_NEXT[item.condition] === null) {
         line += '  ·  종착 상태';
       } else {

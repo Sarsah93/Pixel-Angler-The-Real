@@ -20,7 +20,7 @@ import { cv, cvText } from './ColorAssist.js';
 import Phaser from 'phaser';
 import { rareArrivalInDays, GEAR_FAULTS, gearRepairFee, affinityTier, AFFINITY_TIER_LABEL, getStoryNpc, type AffinityTier, type NpcShopTerms } from '@tra/core';
 import { GameState } from '../store/GameState.js';
-import { InventoryStore, InvItem, CONDITION_LABEL, CATEGORY_LABEL, isSealedBaitBundle, type InvCategory } from '../store/InventoryStore.js';
+import { InventoryStore, InvItem, CATEGORY_LABEL, isSealedBaitBundle, condLabel, type InvCategory } from '../store/InventoryStore.js';
 import { specialtyDisplayName, specialtyOriginLabel } from '../data/SpecialtyTag.js';
 import { regionStallEntries } from '../data/RegionStall.js';
 import { TitleStore } from '../store/TitleStore.js';
@@ -822,7 +822,7 @@ export class ShopPanel extends DraggablePanel {
           condition: item.condition,
           trend: this.trendOf(item),
           selected: !!inCart,
-          tooltip: `${specialtyDisplayName(item)}\n매입가 ${this.sellPriceOf(item).toLocaleString()}원${item.condition ? ' · ' + CONDITION_LABEL[item.condition] : ''}${this.marketEyeLine(item)}`,
+          tooltip: `${specialtyDisplayName(item)}\n매입가 ${this.sellPriceOf(item).toLocaleString()}원${item.condition ? ' · ' + condLabel(item) : ''}${this.marketEyeLine(item)}`,
           onSelect: () => {
             // 220차 — 누를 때마다 판매 목록에 넣고 뺀다. 221차 — 여러 개면 몇 개 팔지 먼저 묻는다(구: 가진 만큼 통째로)
             if (this.sellCart.has(item.id)) { this.sellCart.delete(item.id); if (this.lastPick === item.id) this.lastPick = null; this.renderGrid(); }
@@ -1362,7 +1362,7 @@ export class ShopPanel extends DraggablePanel {
     }
 
     if (cell.condition) {
-      const badge = this.scene.add.text(sx + 3, sy + 3, CONDITION_LABEL[cell.condition], {
+      const badge = this.scene.add.text(sx + 3, sy + 3, condLabel(cell), {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '7px', color: '#7FD6A8', fontStyle: 'bold',
         backgroundColor: '#050f1ecc', padding: { x: 2, y: 1 },
       });

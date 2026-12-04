@@ -97,6 +97,7 @@ import { FarmStore, type FarmSaveState } from './FarmStore.js';
 import { TitleStore, type TitleSaveState } from './TitleStore.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { WorldDepletionStore } from './WorldDepletionStore.js';
+import { FloraStore, type FloraSaveState } from './FloraStore.js';
 import { TideLoreStore, type TideLoreSaveState } from './TideLoreStore.js';
 import { DiscoveryStore, DiscoverySaveState } from './DiscoveryStore.js';
 import {
@@ -221,6 +222,8 @@ interface SaveData {
   homeId?: string;
   /** 233차 — 채집 자리 · 과증식 개체 고갈 기한(키 → 다시 나타나는 시각 ms). 없으면 고갈 없음 */
   worldDepleted?: Record<string, number>;
+  /** 356차 — 들꽃(꺾은 포기 · 평년 기온 차이 · 비바람 · 처음 본 군락). 없으면 빈 기록 */
+  flora?: FloraSaveState;
   deployedTraps: DeployedTrap[];
   /** 설치된 화구 + 위에 걸린 조리 세션 (154차 불요리) — 시각은 전부 ms 숫자라 Date 복원 불요 */
   deployedStoves?: DeployedStove[];
@@ -441,6 +444,7 @@ export class GameStateManager {
     this._mpUserId = saved.mpUserId || MultiplayerClient.legacyUserId;
     this._mpAppliedTrades = saved.mpAppliedTrades ?? [];
     WorldDepletionStore.deserialize(saved.worldDepleted);
+    FloraStore.deserialize(saved.flora);
     MultiplayerClient.useCharacterId(this._mpUserId);
     // 305차 — 집 id(구세이브는 새로 — 저장 표시를 세워 다음 저장에 남긴다) · 머무는 집은 언제나 내 집에서 시작
     this._homeId = isHomeId(saved.homeId) ? saved.homeId : newHomeId();
@@ -1801,6 +1805,7 @@ export class GameStateManager {
       homeId: this._homeId || undefined,
       mpAppliedTrades: this._mpAppliedTrades.length ? this._mpAppliedTrades : undefined,
       worldDepleted: WorldDepletionStore.serialize(),
+      flora: FloraStore.serialize(),
       deployedTraps: this._deployedTraps,
       deployedStoves: this._deployedStoves,
       coolerInventory: this._coolerInventory,
@@ -2181,6 +2186,7 @@ export class GameStateManager {
     this._mpUserId = MultiplayerClient.newCharacterId();
     this._mpAppliedTrades = [];
     WorldDepletionStore.reset();
+    FloraStore.reset();
     MultiplayerClient.useCharacterId(this._mpUserId);
     this._homeId = newHomeId();   // 305차 — 새 캐릭터 = 새 집
     this.resetHometownStay();
