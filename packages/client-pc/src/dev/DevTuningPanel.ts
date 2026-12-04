@@ -29,7 +29,7 @@ export function initDevTuningPanel(): void {
   mounted = true;
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'F8') { e.preventDefault(); toggle(); }
+    if (e.code === 'F8' && !e.shiftKey) { e.preventDefault(); toggle(); }   // Shift+F8 = 성능 표시(355)
   });
 }
 

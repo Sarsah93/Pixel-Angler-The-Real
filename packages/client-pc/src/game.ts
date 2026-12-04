@@ -28,6 +28,7 @@ import { SettingsScene } from './scenes/SettingsScene.js';
 import { CreditsScene } from './scenes/CreditsScene.js';
 import { GameState } from './store/GameState.js';
 import { initDevTuningPanel } from './dev/DevTuningPanel.js';
+import { initDevPerfOverlay } from './dev/DevPerfOverlay.js';
 import { initDevConsolePanel } from './dev/DevConsolePanel.js';
 import { installI18n } from './i18n/I18n.js';
 import { installUiFontPolicy, loadUiFonts } from './ui/UiTheme.js';
@@ -69,6 +70,7 @@ export function createGame(): Phaser.Game {
   installI18n(loadSettings().language === 'en' ? 'en' : 'ko');
   // dev 전용 튜닝 슬라이더 오버레이 (F8) — 프로덕션에서는 즉시 반환/데드코드 제거
   initDevTuningPanel();
+  initDevPerfOverlay();
   // dev 전용 크리에이티브 콘솔 (F10) — 아이템/어종 지급·무적·도감 해금
   initDevConsolePanel();
   // 211차 — 첫 클릭 · 키 입력에 오디오를 깨운다(브라우저 자동재생 정책)

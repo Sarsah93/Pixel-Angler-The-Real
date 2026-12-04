@@ -125,6 +125,7 @@ const KEYS_CHOICE: HelpKey[] = [
 const KEYS_DEV: HelpKey[] = [
   { key: 'F7', desc: '맵 편집기 (속초 — 지형 · 프롭 · 지붕 · 도로 · 층 · 계단 · 피복, 저장 = patch.json)' },
   { key: 'F8', desc: '튜닝 슬라이더' },
+  { key: 'Shift+F8', desc: '성능 표시 (프레임 · 씬별 화면 객체 수 · 텍스처 수)' },
   { key: 'F9', desc: '손질 가이드 좌표 편집' },
   { key: 'F10', desc: '크리에이티브 콘솔 (재화 · 아이템 · 어종 · 도감 · 무적 · 모든 지역 열기 · 면허 · 할 일 단계)' },
   { key: 'Ctrl+클릭', desc: '순간이동 (속초 맵 · 미니맵)' },
