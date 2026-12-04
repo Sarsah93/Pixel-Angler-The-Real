@@ -84,13 +84,14 @@ function vn(x: number, y: number, cell: number, s: number): number {
 type Tex = (x: number, y: number) => number;
 const TEX: Record<string, Tex> = {
   g: (x, y) => {
-    const m = vn(x, y, 22 * S, 1);
-    let c = m < 0.34 ? 0x69ad53 : m > 0.68 ? 0x76b85b : 0x6fb257;
+    // 큰 얼룩(옛 크기) + 작은 얼룩(반 크기) — 멀리서도 결이 읽히게(사용자 「풀밭에 얼룩을 조금 더」)
+    const m = vn(x, y, 22 * S, 1) * 0.75 + vn(x, y, 9 * S, 41) * 0.25;
+    let c = m < 0.36 ? 0x63a64e : m > 0.64 ? 0x7cbe60 : 0x6fb257;
     const h = h2(x, y, 2);
-    if (h < 0.035) c = 0x589a47; else if (h > 0.975) c = 0x90cd6f;
+    if (h < 0.04) c = 0x589a47; else if (h > 0.972) c = 0x90cd6f;
     // 풀포기 — 1px 풀잎 세 가닥(가운데가 길다 · 끝이 밝다). 칸 16 안에 하나 꼴(옛 8칸 = 같은 크기)
     const bx = x >> 4, by = y >> 4;
-    if (h2(bx, by, 3) < 0.34) {
+    if (h2(bx, by, 3) < 0.46) {
       const lx = (x & 15) - 3 - ((h2(bx, by, 4) * 8) | 0), ly = (y & 15) - 3 - ((h2(bx, by, 5) * 7) | 0);
       const blade = (lx === 0 && ly >= 1 && ly <= 3) || (lx === -2 && ly >= 2 && ly <= 3) || (lx === 2 && ly >= 2 && ly <= 3)
         || (lx === -1 && ly === 1) || (lx === 1 && ly === 1);
