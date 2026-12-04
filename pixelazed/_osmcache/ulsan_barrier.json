@@ -1,0 +1,51 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T10:48:58Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 1004599034,
+  "nodes": [
+    9268825901,
+    9268825902,
+    9268825903,
+    9268825904,
+    9268825901
+  ],
+  "tags": {
+    "barrier": "fence",
+    "fence_type": "wood"
+  }
+},
+{
+  "type": "node",
+  "id": 9268825902,
+  "lat": 35.5026809,
+  "lon": 129.3963493
+},
+{
+  "type": "node",
+  "id": 9268825903,
+  "lat": 35.5025882,
+  "lon": 129.3968209
+},
+{
+  "type": "node",
+  "id": 9268825901,
+  "lat": 35.5047461,
+  "lon": 129.3969835
+},
+{
+  "type": "node",
+  "id": 9268825904,
+  "lat": 35.5046733,
+  "lon": 129.3974470
+}
+
+  ]
+}
