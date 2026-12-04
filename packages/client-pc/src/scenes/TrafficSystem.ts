@@ -484,12 +484,20 @@ export class TrafficSystem {
           const step = 2.5 * dt;
           car.lat += Math.abs(dLat) <= step ? dLat : Math.sign(dLat) * step;
         }
-        if (!car.waiting) this.advance(car, car.speed * dt);
+        // PIXEL_GRID 8 — 과속방지턱 앞뒤 1.5칸에서는 천천히(넘을 때 40%)
+        if (!car.waiting) this.advance(car, car.speed * dt * (this.nearBump(car.px, car.py) ? 0.4 : 1));
         if (car.fade <= 0 && (!car.waiting || dLat !== 0)) this.place(car);
       }
       const near = Math.abs(car.sprite.x - viewX) < cull && Math.abs(car.sprite.y - viewY) < cull;
       car.sprite.setVisible(near);
     }
+  }
+
+  /** PIXEL_GRID 8 — 과속방지턱 자리(칸 좌표 — 씬이 `SeamlessChunks.speedBumps()`로 넣는다) */
+  bumps: { x: number; y: number }[] = [];
+  private nearBump(x: number, y: number): boolean {
+    for (const b of this.bumps) if (Math.abs(b.x + 0.5 - x) < 1.5 && Math.abs(b.y + 0.5 - y) < 1.5) return true;
+    return false;
   }
 
   get count(): number { return this.cars.length; }

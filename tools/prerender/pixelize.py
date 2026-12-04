@@ -151,6 +151,8 @@ def main():
     # 재질마다 그 재질 램프 안에서만 가장 가까운 색(지역 팔레트를 재질별로 나눠 쓴다)
     RMAP = {'Leaf': 'leaf', 'LeafInner': 'leaf', 'Bark': 'bark', 'Cut': 'cut'}
     RMAP.update({k: v['ramp'] for k, v in meta.get('mats', {}).items()})
+    for rp in set(RMAP.values()):                                     # PIXEL_GRID 6 — 'x_<hex>' = 그 색으로 만든 램프(간판 · 차양 색)
+        if rp.startswith('x_') and rp not in PAL: PAL[rp] = ramp(int(rp[2:], 16), 4, (-0.2, -0.08, 0, 0.1))
     RLAB = {k: srgb2lab(np.array(v, float)) for k, v in PAL.items()}
     GROUND = meta.get('ground', False)
     if GROUND: shadow[:] = False
@@ -162,8 +164,10 @@ def main():
                 rp = RMAP[names[idd[y, x]]]; rl = RLAB[rp]
                 k = int(((rl - labs[y, x]) ** 2).sum(-1).argmin()); out[y, x, :3] = PAL[rp][k]; out[y, x, 3] = 255; rn[y, x] = rp
             elif shadow[y, x]: out[y, x] = (24, 40, 20, 90)
+    EDGE = None                                                       # PIXEL_GRID 6 — 건물은 바깥 테를 한 색(어두운 테)으로
+    if '--edge' in sys.argv: e = int(sys.argv[sys.argv.index('--edge') + 1], 16); EDGE = ((e >> 16) & 255, (e >> 8) & 255, e & 255)
     if not GROUND:
-        for y, x, c in outline(out, solid, lambda yy, xx: PAL[rn[yy, xx]][0]): out[y, x, :3] = c; out[y, x, 3] = 255
+        for y, x, c in outline(out, solid, lambda yy, xx: EDGE or PAL[rn[yy, xx]][0]): out[y, x, :3] = c; out[y, x, 3] = 255
     res['render'] = out
     # ③ 손그림 규칙 — 재질 램프 단계(송이로 뭉친 밝기)
     lum = (lit[..., :3] * [0.3, 0.59, 0.11]).sum(-1)

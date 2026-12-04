@@ -554,6 +554,16 @@ const EN_BASE: Record<string, string> = {
 const EN_EXTRA: Record<string, string> = {
   // PIXEL_GRID 5 — 테트라포드 틈
   '미끄러졌다': 'Slipped!',
+  '표지판 읽기': 'Read sign',
+  '방파제 안전 안내': 'Breakwater safety notice',
+  '[F] 표지판 읽기': '[F] Read sign',
+  '방파제 주변 바다는 수영 금지 구역입니다.': 'No swimming in the waters around the breakwater.',
+  '테트라포드 위를 걷지 마십시오. 블록 사이 틈은 깊고 좁아서 빠지면 혼자 나오기 어렵습니다.': 'Do not walk on the tetrapods. The gaps between blocks are deep and narrow; if you fall in, it is hard to get out alone.',
+  '젖은 블록은 아주 미끄럽습니다. 비가 오거나 파도가 높은 날에는 더 조심하십시오.': 'Wet blocks are very slippery. Take extra care on rainy days or when the waves are high.',
+  '틈으로 떨어진 물건은 꺼낼 수 없습니다.': 'Anything dropped into the gaps cannot be retrieved.',
+  '항만 관리소': 'Harbor office',
+  '수영 금지': 'No swimming',
+  '테트라포드 틈 조심': 'Mind the tetrapod gaps',
   '손에 든 것을 틈에 빠뜨렸다': 'Dropped what you were holding into the gap',
   '[이벤트] 먼 수면에서 보일링 발생! 갈매기가 몰려듭니다 — 가장자리를 노리세요': '[Event] Boiling far offshore! Gulls are gathering — aim for the edge',
   '[이벤트] 외양에 회유 어군 발견 — 그림자 군집을 정확히 노리면 연속 조과!': '[Event] Migratory school found offshore — hit the shadow cluster for back-to-back catches!',

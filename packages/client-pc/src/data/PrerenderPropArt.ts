@@ -259,14 +259,39 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
   ],
   // 방파제 계단
   bwstair: [
-    /* bwstair_0 */ { w: 77, h: 92, ax: 33, ay: 56, up: 51, halfW: 30, trunkW: 60, fixed: 56, sway: 1 },
-    /* bwstair_1 */ { w: 80, h: 90, ax: 35, ay: 55, up: 50, halfW: 31, trunkW: 62, fixed: 55, sway: 1 },
-    /* bwstair_2 */ { w: 78, h: 92, ax: 34, ay: 56, up: 51, halfW: 30, trunkW: 60, fixed: 56, sway: 1 },
-    /* bwstair_3 */ { w: 79, h: 90, ax: 34, ay: 55, up: 50, halfW: 31, trunkW: 62, fixed: 55, sway: 1 },
+    /* bwstair_0 */ { w: 79, h: 100, ax: 32, ay: 64, up: 58, halfW: 29, trunkW: 58, fixed: 59, sway: 1 },
+    /* bwstair_1 */ { w: 78, h: 95, ax: 35, ay: 62, up: 57, halfW: 31, trunkW: 62, fixed: 56, sway: 1 },
+    /* bwstair_2 */ { w: 80, h: 88, ax: 33, ay: 52, up: 35, halfW: 29, trunkW: 58, fixed: 50, sway: 1 },
+    /* bwstair_3 */ { w: 83, h: 95, ax: 34, ay: 62, up: 57, halfW: 31, trunkW: 62, fixed: 56, sway: 1 },
+  ],
+  // 방파제 위험 표지판
+  bwsign: [
+    /* bwsign_0 */ { w: 88, h: 72, ax: 28, ay: 65, up: 60, halfW: 25, trunkW: 4, fixed: 31, sway: 1 },
+    /* bwsign_1 */ { w: 44, h: 114, ax: 6, ay: 90, up: 83, halfW: 2, trunkW: 4, fixed: 57, sway: 1 },
+    /* bwsign_2 */ { w: 88, h: 74, ax: 28, ay: 68, up: 63, halfW: 25, trunkW: 4, fixed: 31, sway: 1 },
+    /* bwsign_3 */ { w: 43, h: 114, ax: 7, ay: 90, up: 83, halfW: 3, trunkW: 4, fixed: 57, sway: 1 },
+  ],
+  // 추락 방지턱
+  ybarrier: [
+    /* ybarrier_0 */ { w: 43, h: 35, ax: 18, ay: 25, up: 20, halfW: 14, trunkW: 28, fixed: 18, sway: 1 },
+    /* ybarrier_1 */ { w: 26, h: 52, ax: 9, ay: 34, up: 28, halfW: 6, trunkW: 12, fixed: 29, sway: 1 },
+    /* ybarrier_2 */ { w: 43, h: 35, ax: 18, ay: 25, up: 20, halfW: 14, trunkW: 28, fixed: 18, sway: 1 },
+    /* ybarrier_3 */ { w: 26, h: 52, ax: 9, ay: 34, up: 28, halfW: 6, trunkW: 12, fixed: 29, sway: 1 },
+  ],
+  // 안벽 사다리
+  ladder: [
+    /* ladder_0 */ { w: 41, h: 51, ax: 24, ay: 18, up: 13, halfW: 8, trunkW: 16, fixed: 38, sway: 1 },
+    /* ladder_1 */ { w: 33, h: 59, ax: 19, ay: 23, up: 18, halfW: 4, trunkW: 7, fixed: 43, sway: 1 },
+    /* ladder_2 */ { w: 41, h: 51, ax: 24, ay: 20, up: 14, halfW: 8, trunkW: 16, fixed: 37, sway: 1 },
+    /* ladder_3 */ { w: 33, h: 59, ax: 21, ay: 23, up: 18, halfW: 5, trunkW: 7, fixed: 43, sway: 1 },
+  ],
+  // 안벽 V자 계단
+  qstair: [
+    /* qstair_0 */ { w: 83, h: 39, ax: 47, ay: 4, up: -2, halfW: 33, trunkW: 4, fixed: 34, sway: 1 },
   ],
 };
 
-export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang', 'bwstair']);
+export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang', 'bwstair', 'bwsign', 'ybarrier', 'ladder']);
 
 /** PIXEL_GRID 4 — 움직이는 소품: v = 움직임 칸(게임 코드 그림과 같은 차례) · 값 = 서 있는 칸 */
 export const PRERENDER_ANIM: Readonly<Record<string, number>> = { fishtank: 0, parasol: 0, flag: 0, flag_b: 0, flag_y: 0, buoy: 1, buoy_y: 1 };

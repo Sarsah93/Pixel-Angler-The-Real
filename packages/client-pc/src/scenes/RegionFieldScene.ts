@@ -203,6 +203,7 @@ import { ItemDetailPanel } from '../ui/ItemDetailPanel.js';
 import { StatusPanel } from '../ui/StatusPanel.js';
 import { EquipmentPanel } from '../ui/EquipmentPanel.js';
 import { HelpLibraryPanel } from '../ui/HelpLibraryPanel.js';
+import { BreakwaterSignPanel } from '../ui/BreakwaterSignPanel.js';
 import { SignboardPanel } from '../ui/SignboardPanel.js';
 import { UtilizationPanel, UtilizationTab } from '../ui/UtilizationPanel.js';
 import { CoolerPanel } from '../ui/CoolerPanel.js';
@@ -706,6 +707,8 @@ export class RegionFieldScene extends Phaser.Scene {
     this.poiByChunk = new Map();
     this.poiObjects = new Map();
     this.occludersByChunk = new Map();
+    this.splashLive = 0; this.splashAcc = 0; this.splashAt = 0;
+    this.winHourAt = 0;   // PIXEL_GRID 6(3) — 씬을 다시 열면 시간이 0부터라 창 불 갱신 시각도 비운다
     this.faded = new Set();
     this.fadedTrees = new Set();
     // 234차 — 장소 도착은 「들어선 순간」만 본다. 새 게임 · 다른 슬롯 · 지역 이동 때 비운다(구 `firedPlaces`는 세션 내내 남았다)
@@ -1057,6 +1060,7 @@ export class RegionFieldScene extends Phaser.Scene {
       // 배경 차량은 교차로 판정 오류가 누적될 때 화면을 막지 않도록 과밀을 피한다.
       // 301차 — 차량 수는 간선 길이로(core `vehicleBudget` — 300타일 미만 0 · 150타일당 1대 · 상한 36). 독도(service 34타일)에 36대가 돌던 것을 고쳤다.
       this.traffic = new TrafficSystem(this, fieldRoads, TR, vehicleBudget(fieldRoads), this.cols, this.rows, this.trafficSeed());
+      if (this.chunks) this.traffic.bumps = this.chunks.speedBumps();   // PIXEL_GRID 8 — 과속방지턱 앞에서 느려진다
       this.wireTrafficLayers();
       // 345차 — 운항하는 배(먼바다 칸을 물보라를 끌며 오간다 · 큰 지도만)
       const chunksForBoats = this.chunks;
@@ -3070,6 +3074,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.chunks?.setRoads(trimRoadEndsAtWater(clipRoadsUnderOverpasses(fieldRoads, this.fieldOverpasses()), this.mapData.terrain));
     this.traffic?.destroy();
     this.traffic = new TrafficSystem(this, fieldRoads, TR, vehicleBudget(fieldRoads), this.cols, this.rows, this.trafficSeed());
+    if (this.chunks) this.traffic.bumps = this.chunks.speedBumps();
     this.wireTrafficLayers();
     setMapEditorStatus(`${msg} · 저장하면 patch.json roads 오버라이드 (타일 r/w는 판정용 — 필요하면 지형 탭에서 함께 칠하세요)`);
   }
@@ -6920,6 +6925,51 @@ export class RegionFieldScene extends Phaser.Scene {
       };
     }
     this.chunks.updatePropAnims(time, this.animWind.ms, this.animWind.deg, this.cameras.main.worldView);
+    this.stepSplashes(Math.min(100, time - this.splashAt)); this.splashAt = time;
+    // PIXEL_GRID 6(3) — 밤 창 불: 분이 바뀔 때마다 시각을 알려 준다(켜진 창이 한 창씩 바뀐다)
+    if (time >= this.winHourAt) {
+      this.winHourAt = time + 15000;
+      const d = new Date(), h = kstHour(d) + d.getMinutes() / 60;
+      this.chunks.setWindowHour(Math.round(h * 60) / 60);
+    }
+  }
+  /** PIXEL_GRID 6(3) — 다음 창 불 시각 갱신(씬 시간 ms) */
+  private winHourAt = 0;
+
+  /** PIXEL_GRID 5(5) — 테트라포드에 부딪히는 물보라(사용자 답 「물보라 + 거품 · 파고 연동」). 지금 떠 있는 수 · 쌓인 몫 */
+  private splashLive = 0;
+  private splashAcc = 0;
+  private splashAt = 0;
+  private stepSplashes(delta: number): void {
+    if (!this.chunks) return;
+    const cam = this.cameras.main.worldView;
+    const wave = Math.max(0.2, Math.min(3.5, ExternalDataStore.getWaveHeightM(this.region) ?? 0.5));
+    const pts = this.chunks.splashPointsIn(cam);
+    if (pts.length === 0) return;
+    // 파고가 높을수록 자주 · 크게(보이는 물보라 자리 수에 비례 — 1m에 자리 하나당 약 7초마다)
+    this.splashAcc += (delta / 1000) * (pts.length / 2) * (wave / 7);
+    while (this.splashAcc >= 1 && this.splashLive < 16) {
+      this.splashAcc -= 1;
+      const i = (Math.random() * (pts.length / 2)) | 0;
+      this.spawnSplash(pts[i * 2]!, pts[i * 2 + 1]!, wave);
+    }
+    if (this.splashAcc > 3) this.splashAcc = 3;
+  }
+  private spawnSplash(x: number, y: number, wave: number): void {
+    const big = Math.min(1.6, 0.6 + wave * 0.35);
+    const depth = 20 + y * Y_SORT.k + 0.002;
+    const foam = this.add.ellipse(x, y, 8, 3).setStrokeStyle(1, 0xe8f4fa, 0.85).setDepth(depth);
+    this.splashLive++;
+    this.tweens.add({ targets: foam, scaleX: 2.6 * big, scaleY: 1.8 * big, alpha: 0, duration: 900, ease: 'Sine.easeOut', onComplete: () => foam.destroy() });
+    const n = 4 + ((wave * 2) | 0);
+    let left = n;
+    for (let k = 0; k < n; k++) {
+      const d = this.add.rectangle(x + (Math.random() - 0.5) * 10, y - 1, Math.random() < 0.4 ? 2 : 1, Math.random() < 0.4 ? 2 : 1, 0xf2f9fc, 1).setDepth(depth + 0.0001);
+      const up = (6 + Math.random() * 12) * big, dx = (Math.random() - 0.5) * 14 * big;
+      this.tweens.add({ targets: d, y: d.y - up, x: d.x + dx * 0.6, duration: 260 + Math.random() * 120, ease: 'Quad.easeOut',
+        onComplete: () => this.tweens.add({ targets: d, y: d.y + up * 0.9, x: d.x + dx * 0.4, alpha: 0, duration: 320, ease: 'Quad.easeIn',
+          onComplete: () => { d.destroy(); if (--left === 0) this.splashLive--; } }) });
+    }
   }
 
   /** 341차 — 지금 지도의 고가 · 대교. 재설계 지도는 곧게 편 상판(손 패치 `regionPatch.overpasses`는 실제 모양 그대로 둔다 — 편집기가 통째로 저장한다) */
@@ -7757,9 +7807,10 @@ export class RegionFieldScene extends Phaser.Scene {
         && px > b.left - pad && px < b.right + pad;
       if (inside === on) continue;
       if (inside) this.faded.add(img); else this.faded.delete(img);
-      this.tweens.killTweensOf(img);
+      const wl = img.getData('winLight') as Phaser.GameObjects.Graphics | undefined;   // PIXEL_GRID 6(3) — 창 불도 같이 비친다
+      this.tweens.killTweensOf(img); if (wl) this.tweens.killTweensOf(wl);
       this.tweens.add({
-        targets: img, alpha: inside ? RegionFieldScene.OCCLUDE_ALPHA : 1,
+        targets: wl ? [img, wl] : img, alpha: inside ? RegionFieldScene.OCCLUDE_ALPHA : 1,
         duration: RegionFieldScene.OCCLUDE_MS, ease: 'Sine.easeOut',
       });
     }
@@ -8422,6 +8473,9 @@ export class RegionFieldScene extends Phaser.Scene {
         },
       });
     }
+    // PIXEL_GRID 5(5) — 방파제 입구 위험 표지판(수영 금지 · 테트라포드 위험)
+    const bws = this.chunks?.bwSignSpots().find((p) => Math.abs(p.x - this.playerBody.x) < TR * 0.9 && Math.abs(p.y - this.playerBody.y) < TR * 0.9);
+    if (bws) opts.push({ label: '표지판 읽기', note: '방파제 안전 안내', hint: '[F] 표지판 읽기', run: () => this.openPopup((close) => new BreakwaterSignPanel(this, close)) });
     // 229차 — 어촌계 표지판: 읽어야 그 바다의 규칙을 안다(지도에는 어장을 그리지 않는다)
     const signFarm = this.forage?.nearSignFarm;
     if (signFarm) {

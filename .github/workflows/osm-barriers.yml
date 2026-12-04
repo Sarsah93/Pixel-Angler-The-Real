@@ -1,0 +1,74 @@
+# OSM 방호 시설 수집 — PIXEL_GRID 7(2026-12-04). 차량 추락 방지턱 · 방호벽 · 가드레일 · 연석 · 볼라드(barrier=*)만 받아
+# `packages/client-pc/public/data/<region>/barriers.json`을 만든다(계단 highway=steps는 지역 캐시에서). 지형 · 타일맵은 건드리지 않는다.
+#
+# 왜 따로: 「OSM 지역 수집」은 지역 전체를 다시 굽는다(지형 · 건물 · 상호 산출물이 함께 바뀐다). 이 워크플로는 방호 시설 하나만 받는다.
+# 쓰는 법: 작업 브랜치에서 `pixelazed/_barrier_request.txt`에 지역 키를 적어 푸시한다(한 줄에 하나 · `all` = 설계 지도가 있는 16곳 전부).
+#   ⚠ 러너가 도는 동안 같은 브랜치에 푸시하지 않는다(러너 푸시가 non-fast-forward로 거부된다). 끝나면 `git pull`.
+name: OSM 방호 시설 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      regions:
+        description: 지역 키 (공백으로 여러 개 · all = 16곳)
+        required: true
+        default: all
+  push:
+    paths:
+      - pixelazed/_barrier_request.txt
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-barriers-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    name: 방호 시설 수집 · 브랜치 반영
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: 파이썬 의존성
+        run: python -m pip install --quiet pillow numpy
+      - name: 지역 목록
+        id: req
+        env:
+          REGIONS: ${{ inputs.regions }}
+        run: |
+          set -euo pipefail
+          if [ -z "${REGIONS:-}" ]; then
+            REGIONS=$(grep -vE '^[[:space:]]*(#|$)' pixelazed/_barrier_request.txt | xargs)
+          fi
+          if [ "$REGIONS" = "all" ]; then
+            REGIONS=$(ls packages/client-pc/public/data/*/design.json | xargs -n1 dirname | xargs -n1 basename | xargs)
+          fi
+          echo "regions=$REGIONS" >> "$GITHUB_OUTPUT"
+          echo "지역: $REGIONS"
+      - name: 수집
+        env:
+          REGIONS: ${{ steps.req.outputs.regions }}
+        run: |
+          set -uo pipefail
+          failed=""
+          for r in $REGIONS; do
+            if ! python tools/fetch_region_barriers.py "$r"; then failed="$failed $r"; fi
+            sleep 8
+          done
+          echo "FAILED=$failed" >> "$GITHUB_ENV"
+      - name: 커밋 · 푸시
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f pixelazed/_osmcache/*_barrier.json packages/client-pc/public/data/*/barriers.json || true
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; else
+            git commit -m "OSM 방호 시설 수집 — barriers.json (${{ steps.req.outputs.regions }})"
+            for i in 1 2 3; do git push && break; git pull --rebase; done
+          fi
+          if [ -n "${FAILED// }" ]; then echo "::error::실패 지역:$FAILED"; exit 1; fi

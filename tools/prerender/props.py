@@ -343,14 +343,81 @@ def tetrapod(pose):
 
 def bwstair():
     """PIXEL_GRID 5 — 방파제 상판에서 테트라포드 단으로 내려가는 콘크리트 계단(칸 한 칸 · 높은 쪽 = 북 · 앞(남) = 낮은 쪽).
-    높이 18 = 게임 층 한 단의 옆면(FACE_PX). 양옆 옹벽 · 디딤단 여섯 · 디딤단 앞 끝은 밝게"""
-    cm = mat('StairConc', 0xb9bbb6, 'stone'); wl = mat('StairWall', 0x8e9296, 'stone')
+    높이 18 = 게임 층 한 단의 옆면(FACE_PX). 디딤단 여섯 · 디딤단 앞 끝은 밝게.
+    PIXEL_GRID 5(5)(사용자 답 2026-12-04) — 옆 옹벽은 디딤단 경사를 따라 낮게(위 끝은 상판 · 옆 돌판과 같은 높이 —
+    옆에서 넘어야 하는 벽이 아니다). 쇠 난간(기둥 셋 + 손잡이 관)은 높은 쪽 절반(상판 쪽)에만 — 「난간은 계단이 높은 쪽에」"""
+    cm = mat('StairConc', 0xb9bbb6, 'stone'); wl = mat('StairWall', 0x8e9296, 'stone'); st = mat('Rail', 0x8a9098, 'metal')
     n = 6; H = 18.0; D = 60.0
     for i in range(n):
         y0 = -D / 2 + i * D / n; z = H * (i + 1) / n
         B.box(cm, -24, y0, 0, 24, y0 + D / n, z, 1.0 + (0.06 if i % 2 else 0), bevel=0.2)
-    for sx in (-29, 25):
-        B.prism(wl, [(sx, -D / 2), (sx + 4, -D / 2), (sx + 4, D / 2), (sx, D / 2)], 0, H + 4, 0.92)
+    for sx in (-28, 24):                                                  # 경사 옹벽 — 디딤단 높이 + 1.5
+        for i in range(n):
+            y0 = -D / 2 + i * D / n; z = H * (i + 1) / n + 1.5
+            B.box(wl, sx, y0, 0, sx + 4, y0 + D / n, min(H, z), 0.92)
+        xs = sx + 2
+        ys = (0, D / 4, D / 2 - 2)                                        # 높은 쪽 절반(상판 쪽 — 사용자 지적 2026-12-04) — 기둥 셋 · 손잡이
+        tops = []
+        for y in ys:
+            zb = H * ((y + D / 2) / D) + 1.5; tops.append((xs, y, zb + 12))
+            B.tube(st, (xs, y, zb), (xs, y, zb + 12), 0.7, 6)
+        B.tube(st, tops[0], tops[-1], 0.8, 6)
+        B.tube(st, (xs, ys[0], tops[0][2] - 6), (xs, ys[-1], tops[-1][2] - 6), 0.5, 6)
+
+def bwsign():
+    """PIXEL_GRID 5(5) — 방파제 입구 위험 표지판(사용자 답 「수영 금지 · 방파제 위험 아이콘 + 설명글 · 상호작용하면 팝업」).
+    기둥 둘 + 흰 판(빨간 테) · 그림 둘(빨간 고리 — 수영하는 사람 + 빗금 / 테트라포드 + 느낌표) · 설명글 자리는 회색 줄(글자는 [F] 팝업)"""
+    pm = mat('SignPole', 0x8d9099, 'stone'); wh = white(); rd = mat('SignRed', 0xd8402c, 'roofr'); ink = mat('SignInk', 0x2a2a30, 'metal')
+    bl = mat('SignWave', 0x3f77c8, 'roofb'); gy = mat('SignText', 0x9aa0a8, 'stone')
+    for x in (-19, 17):
+        B.box(pm, x, -1, 0, x + 2, 1, 62, 1.0)
+    B.box(rd, -24, -1.6, 28, 24, -0.4, 64, 1.0, bevel=0.3)
+    B.box(wh, -23, -1.8, 29, 23, -1.6, 63, 1.0)
+    def ring(cx, cz, r=9.0):
+        for i in range(24):
+            a0 = 2 * math.pi * i / 24; a1 = 2 * math.pi * (i + 1) / 24
+            B.quad(rd, [(cx + r * math.cos(a0), -1.9, cz + r * math.sin(a0)), (cx + r * math.cos(a1), -1.9, cz + r * math.sin(a1)),
+                        (cx + (r - 2) * math.cos(a1), -1.9, cz + (r - 2) * math.sin(a1)), (cx + (r - 2) * math.cos(a0), -1.9, cz + (r - 2) * math.sin(a0))])
+    def pix(cx, cz, rows, m):
+        h = len(rows) * 2; w = len(rows[0]) * 2
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch == '#': B.box(m, cx - w / 2 + i * 2, -2.0, cz + h / 2 - (j + 1) * 2, cx - w / 2 + i * 2 + 2, -1.9, cz + h / 2 - j * 2, 1.0)
+    ring(-11, 50); ring(11, 50)
+    pix(-11, 51.5, ['...##', '.###.', '#.#..'], ink)                                                   # 수영하는 사람(머리 · 팔)
+    pix(-11, 46.5, ['#.#.#', '.#.#.'], bl)                                                             # 물결
+    B.quad(rd, [(-16.6, -2.1, 55.0), (-15.4, -2.1, 56.2), (-5.4, -2.1, 45.0), (-6.6, -2.1, 43.8)])                     # 빗금
+    pix(11, 50, ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'], ink)                                   # 테트라포드
+    for z, w in ((38.5, 17), (35, 13), (31.5, 15)): B.box(gy, -19, -1.9, z, -19 + w * 2, -1.8, z + 1.2, 1.0)  # 설명글 줄
+
+def ybarrier():
+    """PIXEL_GRID 7 — 차량 추락 방지턱(사용자 사진 — 노란 콘크리트 블록 · 흰 띠). 블록 하나(길이 26 · 폭 9 · 높이 16) — 게임이 변을 따라 띄엄띄엄 놓는다"""
+    yl = mat('BarrierYellow', 0xf2c234, 'gold'); wb = white()
+    B.box(yl, -13, -4.5, 0, 13, 4.5, 16, 1.0, bevel=0.8)
+    B.box(wb, -13.2, -4.7, 6.5, 13.2, 4.7, 9.5, 1.0)
+
+def ladder():
+    """PIXEL_GRID 7 — 안벽에서 물로 내려가는 쇠 사다리(위 손잡이 고리 둘 + 안벽 앞면을 타고 내려가는 두 줄 · 디딤봉)"""
+    st = mat('Ladder', 0x8a9098, 'metal')
+    for x in (-6, 6):
+        B.tube(st, (x, 2, 10), (x, -3, 10), 0.9, 6); B.tube(st, (x, -3, 10), (x, -3, -26), 0.9, 6)
+    for z in range(-24, 8, 6): B.tube(st, (-6, -3, z), (6, -3, z), 0.7, 6)
+
+def qstair():
+    """PIXEL_GRID 7 — 항구 안벽 앞면을 깎은 V자 계단(사용자 사진 · 답 2026-12-04 — 난간 없음 · 한 칸 앞면에 반 칸씩 좌우 계단 ·
+    양쪽 위에서 가운데 아래로 내려와 물 바로 위 디딤판에서 만난다). 원점 = 안벽 윗변 가운데(상판 높이 z = 0) — 앞면(남)으로 그린다.
+    안벽 앞면 높이 = 게임 물가 옆면(18px)"""
+    cm = mat('QStair', 0xb3b0a6, 'stone'); sh = mat('QStairShade', 0x6f6d65, 'x_6f6d65'); wt = mat('QStairWet', 0x4c584b, 'net')
+    H = 18 / 0.94; n = 5; step = 30.0 / n
+    for side in (-1, 1):
+        for i in range(n):
+            x0 = side * (32 - i * step); x1 = side * (32 - (i + 1) * step)
+            z = -H * (i + 1) / (n + 1)
+            lo, hi = min(x0, x1), max(x0, x1)
+            B.box(cm, lo, -7, z - 2.4, hi, 0, z, 1.0)                                  # 디딤단 윗면
+            B.box(sh, lo, -7.2, z - 4.2, hi, -6.8, z - 2.4, 0.8)                        # 디딤단 앞 그늘
+    B.box(cm, -4, -8, -H - 1.5, 4, 0, -H + 1.2, 1.0)                                    # 물 바로 위 디딤판
+    B.box(wt, -4, -8.2, -H - 3, 4, -7.8, -H - 1.5, 1.0)                                  # 젖은 아랫단(물이끼)
 
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
@@ -366,7 +433,7 @@ MODELS = {
     'fishtank': lambda: fishtank(a.frame), 'parasol': lambda: parasol(a.frame),
     'flag': lambda: flag(0xd9553f, 'flagred', a.frame), 'flag_b': lambda: flag(0x3f77c8, 'flagblue', a.frame), 'flag_y': lambda: flag(0xe6b83a, 'flagyel', a.frame),
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
-    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair,
+    'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair, 'bwsign': bwsign, 'ybarrier': ybarrier, 'ladder': ladder, 'qstair': qstair,
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()

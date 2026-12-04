@@ -21,14 +21,15 @@ import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTe
 import { PARKED_LOOKS, boatPropTexture, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { PRERENDER_PROPS } from '../data/PrerenderPropArt.js';
-import { renderTown, renderTownBuilding, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
+import { renderTown, renderTownBuilding, townBuildingPad, townShellKey, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
+import { PRERENDER_BUILDINGS } from '../data/PrerenderBuildingArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
 import {
   seamBetween, terrainClass, terrainPaint, terrainGroup, reliefHeight, castsReliefShadow, terrainDef, isRockTerrain, computeAutoLevels,
-  canStep, stairHighEdges, poissonDisk,
+  canStep, stairHighEdges, poissonDisk, windowLitFraction, windowIsLit,
 } from '@tra/core';
 import { GRASS_EDGE_SUFFIXES, PAVED_EDGE_SUFFIXES, TTP_EDGE_TILES, TTP_UNITS, COAST_DECKS, COAST_RUBBLE, COAST_EDGE_SRC, COAST_ROCK_COUNT } from '../data/TilesetManifest.js';
 import { SURFACES, SPECKS, paintSurfaceAtlas, paintSpeckAtlas, paintWaterAtlas, paintRockAtlas, paintTetrapod, paintStone, stoneCanvasSize, TETRA_ART, type SurfaceName, type SpeckName, type TetraTone, type StoneTone } from './SurfaceArt.js';
@@ -65,6 +66,8 @@ export interface PropTransform {
   /** 338차 — 칸 안에서 비켜 세우는 px(짝수 — 도트 입자 2px). 산의 나무가 격자로 서지 않게 */
   ox?: number;
   oy?: number;
+  /** PIXEL_GRID 5(5) — 바라보는 쪽을 정해 준다(0 남 · 1 동 · 2 북 · 3 서 — 없으면 가까운 길 쪽) */
+  face?: number;
 }
 
 /** 프롭 풋프린트 (타일) — 텍스처 표시 크기 기준. 편집기 격자 표시·겹침 방지·충돌 바디가 공유 */
@@ -141,6 +144,11 @@ export const PROP_DEFS: PropDef[] = [
   { id: 'traffic', label: '신호등', tex: 'ts_td_traffic_light', cat: '시설물' },
   { id: 'sign_stop', label: '정지 표지', tex: 'ts_td_traffic_light_stop', cat: '시설물' },
   { id: 'sign_warn', label: '경고 표지', tex: 'ts_td_sign_warn', cat: '시설물' },
+  { id: 'bwsign', label: '방파제 위험 표지판', tex: 'pr_bwsign_0', cat: '시설물' },
+  { id: 'ybarrier', label: '추락 방지턱', tex: 'pr_ybarrier_0', cat: '시설물' },
+  { id: 'ladder', label: '안벽 사다리', tex: 'pr_ladder_0', cat: '시설물' },
+  { id: 'qstair', label: '안벽 계단', tex: 'pr_qstair_0', cat: '시설물' },
+  { id: 'bwstair', label: '내려가는 계단', tex: 'pr_bwstair_0', cat: '시설물' },
   { id: 'sign_blue', label: '안내 표지', tex: 'ts_td_sign_blue', cat: '시설물' },
   { id: 'trash', label: '쓰레기통', tex: 'ts_td_trash', cat: '시설물' },
   { id: 'hydrant', label: '소화전', tex: 'ts_td_hydrant', cat: '시설물' },
@@ -312,6 +320,10 @@ interface ChunkSlot {
   canopies: Phaser.GameObjects.Image[];
   /** 341차 — 움직이는 소품(바람에 흔들리는 잎 · 수조 물고기 · 출렁이는 배). `deco`의 부분집합 */
   anims?: PropAnimItem[];
+  /** PIXEL_GRID 6(3) — 밤 창 불(건물마다 한 장 · `deco`의 부분집합). rects = 월드 [x, y, w, h, …] */
+  winLights?: { g: Phaser.GameObjects.Graphics; rects: number[]; seed: number }[];
+  /** PIXEL_GRID 5(5) — 테트라포드가 바다와 맞닿은 물보라 자리(월드 [x, y, …]) */
+  splashPts?: number[];
 }
 
 /** 반투명 대상이 될 수 있는 그림 — 알파와 경계 상자를 갖는다 */
@@ -2264,7 +2276,7 @@ export class SeamlessChunks {
     const x = tx * tr + tr / 2 + (tf?.ox ?? 0);
     const y = (center ? ty * tr + tr / 2 : ty * tr + tr) + (tf?.oy ?? 0);
     const look = propLook(this.scene, def, tr, hash2(this.cfg.seed ^ 0x3480, tx * 7 + (tf?.ox ?? 0), ty * 7 + (tf?.oy ?? 0)),
-      prerenderFacing(def.id) ? this.faceToward(tx, ty) : undefined);
+      prerenderFacing(def.id) ? tf?.face ?? this.faceToward(tx, ty) : undefined);
     const img = this.scene.add.image(x, y, look.tex)
       .setOrigin(!center && look.origin ? look.origin.x : 0.5, center ? 0.5 : look.origin ? look.origin.y : 1)
       .setScale(look.scale)
@@ -3713,7 +3725,24 @@ export class SeamlessChunks {
   }
 
   /** PIXEL_GRID 5 — 방파벽 한 토막(가로 'h' = 윗면 3px + 앞면 5px · 세로 'v' = 폭 7px 윗면 + 그늘 1px). 1px 결 */
-  private drawParapet(g: Phaser.GameObjects.Graphics, x: number, y: number, len: number, o: 'h' | 'v'): void {
+  /**
+   * PIXEL_GRID 5(5) — 방파벽 위 낮은 쇠 펜스(사용자 답 — 테트라포드 쪽으로 넘어가지 못하게 · 계단 입구 한 칸만 튼다).
+   * 기둥은 월드 x · y 16px마다(칸 · 청크가 바뀌어도 이어진다). 가로 = 기둥 + 두 줄 난간(12px 높이) · 세로 = 위에서 본 난간 줄 + 기둥 머리
+   */
+  private drawFence(g: Phaser.GameObjects.Graphics, x: number, y: number, len: number, o: 'h' | 'v'): void {
+    const POST = 0x6e747c, RAIL = 0xb7bcc2, HI = 0xe1e4e7;
+    if (o === 'h') {
+      g.fillStyle(RAIL, 1); g.fillRect(x, y - 11, len, 1); g.fillRect(x, y - 6, len, 1);
+      g.fillStyle(HI, 1); g.fillRect(x, y - 12, len, 1);
+      for (let wx = Math.ceil(x / 16) * 16; wx < x + len; wx += 16) { g.fillStyle(POST, 1); g.fillRect(wx, y - 12, 2, 12); g.fillStyle(HI, 1); g.fillRect(wx, y - 12, 1, 1); }
+    } else {
+      g.fillStyle(RAIL, 1); g.fillRect(x + 3, y, 1, len);
+      g.fillStyle(HI, 1); g.fillRect(x + 2, y, 1, len);
+      for (let wy = Math.ceil(y / 16) * 16; wy < y + len; wy += 16) { g.fillStyle(POST, 1); g.fillRect(x + 2, wy - 6, 2, 7); g.fillStyle(HI, 1); g.fillRect(x + 2, wy - 6, 2, 1); }
+    }
+  }
+
+  private drawParapet(g: Phaser.GameObjects.Graphics, x: number, y: number, len: number, o: 'h' | 'v', vlen = 64): void {
     if (o === 'h') {
       g.fillStyle(0xe4e5e0, 1); g.fillRect(x, y, len, 1);
       g.fillStyle(0xcfd0cb, 1); g.fillRect(x, y + 1, len, 2);
@@ -3721,9 +3750,9 @@ export class SeamlessChunks {
       g.fillStyle(0x6a6e72, 1); g.fillRect(x, y + 7, len, 1);
       for (let k = 15; k < len; k += 24) { g.fillStyle(0x80848a, 1); g.fillRect(x + k, y + 3, 1, 4); }   // 이음매
     } else {
-      g.fillStyle(0xcfd0cb, 1); g.fillRect(x, y, len, 64);
-      g.fillStyle(0xe4e5e0, 1); g.fillRect(x, y, 1, 64);
-      g.fillStyle(0x6a6e72, 1); g.fillRect(x + len - 1, y, 1, 64);
+      g.fillStyle(0xcfd0cb, 1); g.fillRect(x, y, len, vlen);
+      g.fillStyle(0xe4e5e0, 1); g.fillRect(x, y, 1, vlen);
+      g.fillStyle(0x6a6e72, 1); g.fillRect(x + len - 1, y, 1, vlen);
     }
   }
 
@@ -3754,15 +3783,17 @@ export class SeamlessChunks {
       const dg = this.cfg.design?.ground;
       if (dg && dg[r]?.[c] === 't' && dg[nr]?.[nc] === 't') continue;
       if (dg && (dg[r]?.[c] === 'b' || dg[r]?.[c] === 'q') && dg[nr]?.[nc] === 't') {
-        const gap = !!this.bwStairKey(nc, nr);   // 계단이 내려가는 자리는 방파벽을 끊는다
+        const gap = !!this.bwStairKey(nc, nr);   // 계단이 내려가는 자리는 방파벽 · 펜스를 끊는다
+        // PIXEL_GRID 5(5) — 남쪽이 피복이면 세로 방파벽은 앞면 위에서 멈춘다(모서리에서 겹치지 않게)
+        const sT = dg[r + 1]?.[c] === 't', vLen = sT ? tr - FACE_PX - 8 : tr;
         if (edge === 's') {
           const face = FACE_PX;
           g.fillStyle(0x8e9296, 1); g.fillRect(lx, ly + tr - face, tr, face);
           g.fillStyle(0x5c6064, 1); g.fillRect(lx, ly + tr - 3 * mk, tr, 3 * mk);
-          if (!gap) this.drawParapet(g, lx, ly + tr - face - 8, tr, 'h');
+          if (!gap) { this.drawParapet(g, lx, ly + tr - face - 8, tr, 'h'); this.drawFence(g, lx, ly + tr - face - 8, tr, 'h'); }
         } else if (gap) { /* 계단 쪽 — 턱 없음 */ }
-        else if (edge === 'n') this.drawParapet(g, lx, ly, tr, 'h');
-        else this.drawParapet(g, edge === 'e' ? lx + tr - 7 : lx, ly, 7, 'v');
+        else if (edge === 'n') { this.drawParapet(g, lx, ly, tr, 'h'); this.drawFence(g, lx, ly, tr, 'h'); }
+        else { const vx = edge === 'e' ? lx + tr - 7 : lx; this.drawParapet(g, vx, ly, 7, 'v', vLen); this.drawFence(g, vx, ly, vLen, 'v'); }
         continue;
       }
       const nb = this.levelCell(nc, nr);
@@ -3994,9 +4025,10 @@ export class SeamlessChunks {
         const b = this.cfg.design.buildings[designBuildingIndex(u.id)];
         if (!b) continue;
         u.wallH = townWallHeight(b) * k;
-        const kp = tr / 32;   // PIXEL_GRID — 그림 여백(B_PAD)은 옛 32칸 단위
-        u.x0 = b.x * tr - 6 * kp; u.y0 = b.y * tr - u.wallH - 4 * kp;
-        u.x1 = (b.x + b.w) * tr + 8 * kp; u.y1 = (b.y + b.d) * tr + 4 * kp;
+        // PIXEL_GRID 6 — 그림 틀 = 발자국 + 여백(3D 껍데기는 지붕 · 처마만큼 더 넓다 — 그리는 쪽과 같은 함수)
+        const pd = townBuildingPad(b);
+        u.x0 = b.x * tr - pd.l * k; u.y0 = b.y * tr - pd.t * k;
+        u.x1 = (b.x + b.w) * tr + pd.r * k; u.y1 = (b.y + b.d) * tr + pd.b * k;
       }
     }
     // 258차 — 위치 판정 색인 · 칸 기억은 단위가 바뀔 때마다 다시
@@ -4666,6 +4698,35 @@ export class SeamlessChunks {
   // ═══════════════════════════════════════════════════
   // 239차 — 타일 단위 Kenney 지붕(bakeRoofTexture · buildKitRoof)은 벡터 건물(`field/BuildingArt.ts`)로 대체했다.
 
+  /** PIXEL_GRID 6(3) — 밤 창 불의 시각(KST 시 · 소수). null = 낮(불 없음) */
+  private winHour: number | null = null;
+
+  /** 씬이 시각을 알려 준다(분이 바뀔 때마다) — 켜진 창이 바뀐 건물만 다시 그린다 */
+  setWindowHour(hour: number | null): void {
+    if (hour === this.winHour) return;
+    this.winHour = hour;
+    for (const m of [this.resident, this.warm]) for (const slot of m.values()) for (const wl of slot.winLights ?? []) this.drawWindowLights(wl);
+  }
+
+  private drawWindowLights(wl: { g: Phaser.GameObjects.Graphics; rects: number[]; seed: number }): void {
+    const g = wl.g, h = this.winHour;
+    g.clear();
+    if (h == null || windowLitFraction(h) <= 0) { g.setVisible(false); return; }
+    g.setVisible(true);
+    for (let i = 0, n = 0; i < wl.rects.length; i += 4, n++) {
+      if (!windowIsLit(wl.seed, n, h)) continue;
+      const x = wl.rects[i]!, y = wl.rects[i + 1]!, w = wl.rects[i + 2]!, hh = wl.rects[i + 3]!;
+      // 유리가 이미 밝은 회색이라 더하기 섞기는 거의 안 보였다(실측) — 칸을 불빛 색으로 덮는다(밤 명암 막이 위에서 같이 어둡게 해도 벽보다 밝다)
+      const tv = ((wl.seed * 31 + n * 17) >>> 0) % 9 === 0;                     // 아홉 칸에 하나쯤 텔레비전 불빛(푸른빛)
+      g.fillStyle(tv ? 0x8fb4e8 : 0xf0a04a, 0.92).fillRect(x, y, w, hh);
+      g.fillStyle(tv ? 0xd4e6ff : 0xffe0a0, 0.85).fillRect(x + 1, y + 1, Math.max(1, w - 2), Math.max(1, Math.round(hh * 0.4)));
+    }
+  }
+
+  /** PIXEL_GRID 6 — 3D 껍데기 · 1층 부품 그림(부트가 실은 텍스처의 원본) */
+  private readonly townImage = (key: string): CanvasImageSource | null =>
+    this.scene.textures.exists(key) ? this.scene.textures.get(key).getSourceImage() as CanvasImageSource : null;
+
   /**
    * 청크가 소유하는(윤곽 좌상단 타일이 이 청크인) 건물 단위의 그림 생성 — 239차 벡터 건물.
    * 182차 규칙 그대로 청크당 아틀라스(높이 상한을 넘기면 여러 장)에 **한 번에** 그리고, 건물은 그 프레임 이미지다.
@@ -4692,7 +4753,7 @@ export class SeamlessChunks {
         // 340차 — 설계 건물: 캔버스에 그린 그림(아트 해상도)을 잠깐 텍스처로 올려 아틀라스에 옮긴다
         const key = `town_b_tmp_${u.id}`;
         if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
-        this.scene.textures.addCanvas(key, renderTownBuilding(b).canvas);
+        this.scene.textures.addCanvas(key, renderTownBuilding(b, this.townImage).canvas);
         const tmp = this.scene.make.image({ key, add: false }).setOrigin(0, 0).setScale(tr / TOWN_CELL);
         atlas.draw(tmp, x, y);
         tmp.destroy();
@@ -4709,6 +4770,18 @@ export class SeamlessChunks {
         // 바닥선 — 가림 판정이 "그림 틀 안"이 아니라 **건물 뒤(y < 바닥선)** 일 때만 비치게(틀에는 그림자 · 벽 높이가 든다)
         img.setData('bottomY', u.bottomY);
         slot.deco.push(img); slot.occluders.push(img);
+        // PIXEL_GRID 6(3) — 밤 창 불: 3D 건물 그림의 창 칸을 불빛 색으로 덮는다(건물이 비칠 때 같이 비친다 — 씬이 `winLight`를 따라 옮긴다)
+        const db = design?.buildings[designBuildingIndex(u.id)], sk = db && townShellKey(db);
+        if (db && sk) {
+          const art = PRERENDER_BUILDINGS[sk]!, pd = townBuildingPad(db), k = tr / TOWN_CELL;
+          const ox = u.x0 + (pd.l - art.ax) * k, oy = u.y0 + (pd.t + db.d * TOWN_CELL - art.ay) * k;
+          const rects = art.win.map((v, i) => (i % 4 === 0 ? ox + v * k : i % 4 === 1 ? oy + v * k : v * k));
+          const g = this.scene.add.graphics().setDepth(depth + 0.0005);
+          const wl = { g, rects, seed: db.seed };
+          this.drawWindowLights(wl);
+          img.setData('winLight', g);
+          slot.deco.push(g); (slot.winLights ??= []).push(wl);
+        }
       }
     }
   }
@@ -5043,6 +5116,13 @@ export class SeamlessChunks {
         if (im && DESIGN_CANOPY.has(id)) slot.canopies.push(im);
       }
     }
+    // ── PIXEL_GRID 5(5) — 방파제 입구 위험 표지판(수영 금지 · 테트라포드 위험 — [F] 표지판 읽기) ──
+    const bwd = def('bwsign');
+    if (bwd) for (const sp of this.bwSignSpots()) {
+      if (Math.floor(sp.c / N) !== cc || Math.floor(sp.r / N) !== cr) continue;
+      this.spawnProp(bwd, sp.c, sp.r, slot, { ox: sp.ox, oy: sp.oy, face: sp.face, free: true });
+    }
+    this.placeSeawall(cc, cr, slot);
     // ── 수동 프롭 (patch.json — 편집기 배치) ──
     const manual = this.propsByChunk.get(cr * this.chunkCols + cc);
     if (manual) {
@@ -5838,6 +5918,7 @@ export class SeamlessChunks {
     // 손으로 칠한 타일 그림(조도 섬 사진 타일 — `patch.tileTex`)은 재설계 지도에 얹지 않는다 — 32px 사진 타일을 2배로 늘린 거친 입자가
     //   새 땅 그림과 섞이지 않는다(341차 실렌더). 그 칸은 계획기가 비워 둔 채(건물 · 텃밭 · 소품 없음) 설계 땅 그림으로 선다. 옛 지도는 그대로 얹는다.
     this.stampTetrapods(slot, c0, r0, c1, r1);
+    this.stampSpeedBumps(slot, c0, r0, c1, r1);
     const g = this.scene.make.graphics({ x: 0, y: 0 }, false);
     try { this.drawLevelLayer(g, c0, r0, c1, r1); slot.rt.draw(g, 0, 0); }
     finally { g.destroy(); }
@@ -5869,9 +5950,13 @@ export class SeamlessChunks {
         const x = Math.round(gx * SP + (gy & 1 ? SP / 2 : 0) + (hash2(seed, gx, gy) - 0.5) * SP * 0.5);
         const y = Math.round(gy * SP + (hash2(seed ^ 0x51, gx, gy) - 0.5) * SP * 0.5);
         if (x < x0 || x > x1) continue;
-        // 블록 전체(밑동 · 꼭대기 · 좌우)가 피복 칸 안 — 상판 · 길 위로 넘어 그리지 않는다(물 쪽으로 아래로 넘는 것은 둔다)
+        // 블록 전체(밑동 · 꼭대기 · 좌우)가 피복 칸 안 — 상판 · 길 위로 넘어 그리지 않는다.
+        //   PIXEL_GRID 5(5) — 바다 쪽은 비어져 나가도 된다(밑동 · 좌우가 물 칸이면 통과 — 블록 더미가 칸 경계를 가린다). 꼭대기는 피복 칸
         const inT = (px: number, py: number): boolean => isT(Math.floor(px / tr), Math.floor(py / tr));
-        if (!inT(x, y) || !inT(x, y - 16) || !inT(x - 8, y - 8) || !inT(x + 8, y - 8)) continue;
+        const wet = (px: number, py: number): boolean => { const k = d.ground[Math.floor(py / tr)]?.[Math.floor(px / tr)]; return k === '~' || k === '-'; };
+        const okT = (px: number, py: number): boolean => inT(px, py) || wet(px, py);
+        if (!inT(x, y - 16) || !okT(x, y) || !okT(x - 8, y - 8) || !okT(x + 8, y - 8)) continue;
+        if (!inT(x, y) && !inT(x, y - 6)) continue;                                   // 너무 멀리 나간 것(밑동에서 6px 위도 물)은 뺀다
         {
           const ax = Math.floor(x / tr), ay = Math.floor(y / tr), ay2 = Math.floor((y - 16) / tr);
           if (this.bwStairKey(ax, ay) || this.bwStairKey(ax, ay2) || this.bwSlabAt(ax, ay) || this.bwSlabAt(ax, ay2)) continue;   // 계단 · 돌판 칸은 비운다
@@ -5901,6 +5986,205 @@ export class SeamlessChunks {
       slot.rt.batchDraw(keys[p.v]!, p.x - a.ax - c0 * tr, p.y - a.ay - r0 * tr);
     }
     slot.rt.endDraw();
+    // 바다로 비어져 나간 블록은 밑동이 물에 잠긴다 — 물빛 반투명 띠 + 거품 1px
+    const sub = this.scene.make.graphics({ x: 0, y: 0 }, false);
+    try {
+      let n = 0;
+      for (const p of list) {
+        const k = d.ground[Math.floor(p.y / tr)]?.[Math.floor(p.x / tr)];
+        if (k !== '~' && k !== '-') continue;
+        const lx = p.x - c0 * tr, ly = p.y - r0 * tr;
+        sub.fillStyle(k === '-' ? 0x4f9dd2 : 0x2f6eb1, 0.55); sub.fillRect(lx - 12, ly - 5, 24, 7);
+        sub.fillStyle(0xd6ecf5, 0.8); sub.fillRect(lx - 10 + (hash2(seed, p.x, p.y) * 6 | 0), ly - 5, 8, 1); n++;
+      }
+      if (n) slot.rt.draw(sub, 0, 0);
+    } finally { sub.destroy(); }
+    // 물보라 자리 — 피복 칸이 바다와 맞닿은 변(남 · 동 · 서)을 24px마다
+    const pts: number[] = [];
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+      if (!isT(c, r)) continue;
+      const wetC = (cc: number, rr: number): boolean => { const k = d.ground[rr]?.[cc]; return k === '~' || k === '-'; };
+      if (wetC(c, r + 1)) for (let i = 8; i < tr; i += 24) pts.push(c * tr + i + hash2(seed, c * 7 + i, r) * 10, (r + 1) * tr + 2);
+      if (wetC(c + 1, r)) for (let i = 16; i < tr; i += 24) pts.push((c + 1) * tr + 2, r * tr + i);
+      if (wetC(c - 1, r)) for (let i = 16; i < tr; i += 24) pts.push(c * tr - 2, r * tr + i);
+    }
+    slot.splashPts = pts.length ? pts : undefined;
+  }
+
+  /**
+   * PIXEL_GRID 5(5) — 방파제(상판 'b' 덩어리)마다 입구 하나에 위험 표지판(사용자 답 — 출입 금지가 아니라 알림).
+   * 입구 = 상판 칸 중 뭍(상판 · 피복 · 물이 아닌 걷는 칸)과 맞닿은 칸. 덩어리마다 첫 입구 칸의 뭍 쪽 가장자리, 길 한쪽으로 비켜 선다.
+   * 바라보는 쪽 = 뭍(들어오는 사람이 읽는다). 칸 · 충돌은 그대로(몸체 없음)
+   */
+  private bwSignCache?: { c: number; r: number; ox: number; oy: number; face: number; x: number; y: number }[];
+  bwSignSpots(): { c: number; r: number; ox: number; oy: number; face: number; x: number; y: number }[] {
+    if (this.bwSignCache) return this.bwSignCache;
+    const out: { c: number; r: number; ox: number; oy: number; face: number; x: number; y: number }[] = [];
+    this.bwSignCache = out;
+    const d = this.cfg.design, tr = this.cfg.tr;
+    if (!d || tr !== TOWN_CELL || !PRERENDER_PROPS.bwsign) return out;
+    const W = d.cols, H = d.rows, g = d.ground, seen = new Uint8Array(W * H);
+    const cands: { c: number; r: number; dc: number; dr: number; size: number }[] = [];
+    const land = (c: number, r: number): boolean => { const k = g[r]?.[c]; return !!k && !'bt~-'.includes(k) && d.terrain?.[r]?.[c] !== '#'; };
+    for (let r0 = 0; r0 < H; r0++) for (let c0 = 0; c0 < W; c0++) {
+      if (g[r0]![c0] !== 'b' || seen[r0 * W + c0]) continue;
+      const st = [r0 * W + c0]; seen[r0 * W + c0] = 1;
+      let best: { c: number; r: number; dc: number; dr: number } | null = null; let size = 0;
+      while (st.length) {
+        const i = st.pop()!, c = i % W, r = (i / W) | 0; size++;
+        for (const [dc, dr] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+          const nc = c + dc, nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= W || nr >= H) continue;
+          if (g[nr]![nc] === 'b' && !seen[nr * W + nc]) { seen[nr * W + nc] = 1; st.push(nr * W + nc); }
+          else if (!best && land(nc, nr)) best = { c, r, dc, dr };
+        }
+      }
+      if (!best || size < 12) continue;                                          // 짧은 상판 조각(선착장 귀퉁이)은 방파제가 아니다
+      cands.push({ ...best, size });
+    }
+    // 큰 방파제부터 — 이미 세운 표지판에서 30칸(150m) 안이면 세우지 않는다(한 항구에 아홉 개가 몰렸다 — 실측 속초 28개)
+    cands.sort((a, b) => b.size - a.size);
+    for (const best of cands) {
+      if (out.some((o) => Math.max(Math.abs(o.c - best.c), Math.abs(o.r - best.r)) < 30)) continue;
+      // 뭍 쪽 변 가운데에서 길 한쪽(시계 방향 옆)으로 22px 비켜, 뭍 쪽 가장자리 안쪽 10px
+      const face = best.dr === 1 ? 0 : best.dr === -1 ? 2 : best.dc === 1 ? 1 : 3;
+      const side = best.dr !== 0 ? [22, 0] : [0, 22];
+      const ox = best.dc * (tr / 2 - 10) + side[0]!, oy = best.dr === 1 ? -4 : best.dr === -1 ? -(tr - 14) : -tr / 2 + side[1]!;
+      out.push({ c: best.c, r: best.r, ox, oy, face, x: best.c * tr + tr / 2 + ox, y: best.r * tr + tr + oy });
+    }
+    return out;
+  }
+
+  /**
+   * PIXEL_GRID 7(2026-12-04) — 해변 · 항구 길의 차량 추락 방지턱(사용자 사진 — 노란 블록 띄엄띄엄 · 흰 띠).
+   * 규칙: 차도 · 주차장에서 두 칸 안의 단단한 길(차도 · 주차장 · 보도 · 골목 · 가게 앞 · 항만 바닥)이 모래 · 물과 맞닿은 변.
+   *   변마다 블록 둘(칸 안쪽 6px) + 사람 · 차를 막는 띠 몸체. 모래 쪽은 12칸마다 내려가는 계단(틈), 물 쪽은 16칸마다
+   *   안벽 V자 계단(앞면이 보이는 남쪽 변 — 벽을 깎은 계단) · 그 밖의 변은 사다리.
+   *   OSM 방호 시설 · 계단(`barriers.json`)은 수집되면 같은 자리에 더한다(다음 단계).
+   */
+  private placeSeawall(cc: number, cr: number, slot: ChunkSlot): void {
+    const d = this.cfg.design, tr = this.cfg.tr, N = this.cfg.chunkTiles;
+    if (!d || tr !== TOWN_CELL || !PRERENDER_PROPS.ybarrier) return;
+    const g = d.ground, HARD = 'aPvyzq';
+    const def = (id: string): PropDef | undefined => PROP_DEFS.find((p) => p.id === id);
+    const blk = def('ybarrier'), lad = def('ladder'), stair = def('bwstair');
+    if (!blk) return;
+    const nearRoad = (c: number, r: number): boolean => {
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const k = g[r + dr]?.[c + dc]; if (k === 'a' || k === 'P') return true; }
+      return false;
+    };
+    const c0 = cc * N, r0 = cr * N, c1 = Math.min(c0 + N, d.cols), r1 = Math.min(r0 + N, d.rows);
+    const wall = (x: number, y: number, w: number, h: number): void => {
+      const b = this.scene.add.rectangle(x, y, w, h, 0x000000, 0).setVisible(false);
+      this.scene.physics.add.existing(b, true); this.walls.add(b); slot.bodies.push(b);
+    };
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+      const k = g[r]![c]!;
+      if (!HARD.includes(k) || d.terrain?.[r]?.[c] === '#' || !nearRoad(c, r)) continue;
+      for (const [dir, dc, dr] of [['s', 0, 1], ['n', 0, -1], ['e', 1, 0], ['w', -1, 0]] as const) {
+        const nk = g[r + dr]?.[c + dc];
+        const sand = nk === 's', water = nk === '~' || nk === '-';
+        if (!sand && !water) continue;
+        const along = dr !== 0 ? c : r;
+        const cx = c * tr + tr / 2, cy = r * tr + tr;                            // spawnProp 기준(칸 아랫변 가운데)
+        // 틈 — 모래 쪽 계단 · 물 쪽 사다리
+        if (sand && stair && along % 12 === 6) {
+          const v = dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3;
+          this.spawnProp(stair, c + dc, r + dr, slot, { face: v, free: true, oy: -tr / 2 });   // 그림 기준점 = 칸 가운데(방파제 계단과 같다)
+          continue;
+        }
+        // 안벽 앞면이 보이는 변(물이 남쪽)은 벽을 깎은 V자 계단(사용자 답 — 난간 없음 · 물 바로 위 디딤판), 그 밖은 사다리
+        const qs = def('qstair');
+        if (water && qs && dir === 's' && along % 16 === 8) {
+          this.spawnProp(qs, c, r, slot, { free: true, oy: 0 });                  // 원점 = 안벽 윗변 가운데(칸 아랫변)
+          continue;
+        }
+        if (water && lad && along % 16 === 8) {
+          const ex = dir === 'e' ? tr / 2 - 2 : dir === 'w' ? -tr / 2 + 2 : 0, ey = dir === 's' ? -2 : dir === 'n' ? -tr + 2 : -tr / 2;
+          this.spawnProp(lad, c, r, slot, { face: dir === 's' ? 0 : dir === 'n' ? 2 : dir === 'e' ? 1 : 3, free: true, ox: ex, oy: ey });
+          continue;
+        }
+        if (dr !== 0) {
+          const y = dir === 's' ? cy - 6 : r * tr + 8;
+          for (const ox of [-16, 16]) this.spawnProp(blk, c, r, slot, { face: 0, free: true, ox, oy: y - cy });
+          wall(cx, y - 4, tr, 10);
+        } else {
+          const x = dir === 'e' ? (c + 1) * tr - 6 : c * tr + 6;
+          for (const oy of [-tr / 4 * 3 + 2, -tr / 4 + 2]) this.spawnProp(blk, c, r, slot, { face: 1, free: true, ox: x - cx, oy });
+          wall(x, r * tr + tr / 2, 10, tr);
+        }
+      }
+    }
+  }
+
+  /**
+   * PIXEL_GRID 8(2026-12-04) — 과속방지턱(사용자 답 「골목 · 시장 · 학교 앞 + 차가 속도를 줄임」).
+   * 이면도로(차선 tier 2) 가운데 14칸 넘는 토막의 가운데 — 둘레 8칸에 식당 · 찻집 · 시장 · 모래사장이 있을 때만. 서로 18칸 넘게 띄운다.
+   * 자리 = 칸 좌표(차도 가로질러 · `dir` 'h' = 차도가 가로 → 턱은 세로 띠). 큰길(tier 1)과 마을 안 길(tier 3)에는 두지 않는다
+   */
+  private bumpCache?: { x: number; y: number; dir: 'h' | 'v'; span: [number, number] }[];
+  speedBumps(): { x: number; y: number; dir: 'h' | 'v'; span: [number, number] }[] {
+    if (this.bumpCache) return this.bumpCache;
+    const out: { x: number; y: number; dir: 'h' | 'v'; span: [number, number] }[] = [];
+    this.bumpCache = out;
+    const d = this.cfg.design;
+    if (!d || this.cfg.tr !== TOWN_CELL) return out;
+    const g = d.ground;
+    const nearBusy = (x: number, y: number): boolean => {
+      for (const b of d.buildings) if ((b.kind === 'restaurant' || b.kind === 'cafe' || b.kind === 'market' || b.kind === 'stalls') && Math.abs(b.x + b.w / 2 - x) < 8 && Math.abs(b.y + b.d / 2 - y) < 8) return true;
+      for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) if (g[y + dy]?.[x + dx] === 's') return true;
+      return false;
+    };
+    for (const ln of d.lanes) {
+      if (ln.tier !== 2) continue;
+      const hz = ln.ay === ln.by, len = Math.hypot(ln.bx - ln.ax, ln.by - ln.ay);
+      if (len < 14 || (!hz && ln.ax !== ln.bx)) continue;
+      const x = Math.round((ln.ax + ln.bx) / 2), y = Math.round((ln.ay + ln.by) / 2);
+      if (g[y]?.[x] !== 'a' || out.some((p) => Math.abs(p.x - x) + Math.abs(p.y - y) < 18) || !nearBusy(x, y)) continue;
+      // 차도 폭 — 가로 차도면 위아래로, 세로 차도면 좌우로 'a'가 이어진 만큼
+      let a = 0, b = 0;
+      if (hz) { while (g[y - a - 1]?.[x] === 'a' && a < 4) a++; while (g[y + b + 1]?.[x] === 'a' && b < 4) b++; out.push({ x, y, dir: 'h', span: [y - a, y + b] }); }
+      else { while (g[y]?.[x - a - 1] === 'a' && a < 4) a++; while (g[y]?.[x + b + 1] === 'a' && b < 4) b++; out.push({ x, y, dir: 'v', span: [x - a, x + b] }); }
+    }
+    return out;
+  }
+
+  /** 과속방지턱 그림 — 노랑 · 검정 빗금 띠(12px) + 위 빛 1px · 아래 그늘 2px(살짝 솟은 턱) */
+  private stampSpeedBumps(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): void {
+    const tr = this.cfg.tr, list = this.speedBumps();
+    if (!list.length) return;
+    const gfx = this.scene.make.graphics({ x: 0, y: 0 }, false);
+    let n = 0;
+    try {
+      for (const p of list) {
+        const [s0, s1] = p.span;
+        const inside = p.dir === 'h' ? p.x >= c0 - 1 && p.x <= c1 && s1 >= r0 - 1 && s0 <= r1 : p.y >= r0 - 1 && p.y <= r1 && s1 >= c0 - 1 && s0 <= c1;
+        if (!inside) continue;
+        n++;
+        if (p.dir === 'h') {                                                      // 가로 차도 → 세로 띠
+          const x = (p.x - c0) * tr + tr / 2 - 6, y0 = (s0 - r0) * tr + 4, h = (s1 - s0 + 1) * tr - 8;
+          gfx.fillStyle(0x2a2a30, 1); gfx.fillRect(x, y0, 12, h);
+          for (let yy = 0; yy < h; yy += 8) { gfx.fillStyle(0xf2c234, 1); gfx.fillRect(x + 1, y0 + yy, 10, 4); }
+          gfx.fillStyle(0xfbe39a, 1); gfx.fillRect(x, y0, 1, h); gfx.fillStyle(0x1c1c22, 1); gfx.fillRect(x + 12, y0, 2, h);
+        } else {                                                                  // 세로 차도 → 가로 띠
+          const y = (p.y - r0) * tr + tr / 2 - 6, x0 = (s0 - c0) * tr + 4, w = (s1 - s0 + 1) * tr - 8;
+          gfx.fillStyle(0x2a2a30, 1); gfx.fillRect(x0, y, w, 12);
+          for (let xx = 0; xx < w; xx += 8) { gfx.fillStyle(0xf2c234, 1); gfx.fillRect(x0 + xx, y + 1, 4, 10); }
+          gfx.fillStyle(0xfbe39a, 1); gfx.fillRect(x0, y, w, 1); gfx.fillStyle(0x1c1c22, 1); gfx.fillRect(x0, y + 12, w, 2);
+        }
+      }
+      if (n) slot.rt.draw(gfx, 0, 0);
+    } finally { gfx.destroy(); }
+  }
+
+  /** PIXEL_GRID 5(5) — 보이는 청크의 물보라 자리(월드 [x, y, …]) */
+  splashPointsIn(view: { x: number; y: number; width: number; height: number }): number[] {
+    const out: number[] = [];
+    for (const slot of this.resident.values()) {
+      const p = slot.splashPts; if (!p) continue;
+      for (let i = 0; i < p.length; i += 2) if (p[i]! >= view.x && p[i]! <= view.x + view.width && p[i + 1]! >= view.y && p[i + 1]! <= view.y + view.height) out.push(p[i]!, p[i + 1]!);
+    }
+    return out;
   }
 
   /**
