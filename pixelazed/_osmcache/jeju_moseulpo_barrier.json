@@ -1,0 +1,42 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-04T10:57:03Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 1147260084,
+  "nodes": [
+    10675512939,
+    10675512940,
+    10675512941
+  ],
+  "tags": {
+    "barrier": "wall"
+  }
+},
+{
+  "type": "node",
+  "id": 10675512940,
+  "lat": 33.2267905,
+  "lon": 126.2616190
+},
+{
+  "type": "node",
+  "id": 10675512941,
+  "lat": 33.2267905,
+  "lon": 126.2614626
+},
+{
+  "type": "node",
+  "id": 10675512939,
+  "lat": 33.2269397,
+  "lon": 126.2617231
+}
+
+  ]
+}
