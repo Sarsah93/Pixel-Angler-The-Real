@@ -6,7 +6,7 @@
  * 캐릭터와 게임 컨셉에 맞는 탑다운 타일과 맵 디자인(스타듀 같은 탑다운 맵)으로」.
  *
  * 그리는 법(계획서 `.agents/MAP_REDESIGN_SPEC.md` §4):
- *  - 타일 한 칸 = 아트 32칸(화면 64px · 아트 한 칸 = 화면 2px — 캐릭터 · 소품과 같은 입자). 이 파일은 아트 해상도로 그린다
+  *  - 타일 한 칸 = 아트 64칸 = 화면 64px(PIXEL_GRID 2026-12-04 — 아트 한 칸 = 화면 1px · 옛 32칸 × 2px). 이 파일은 아트 해상도로 그린다
  *  - 땅은 종류마다 손으로 정한 서너 색의 무늬(풀포기 · 블록 줄눈 · 물결)다 — 그라디언트 · 반투명을 쓰지 않는다
  *  - 풀 · 흙 · 모래 · 갯바위 · 얕은 물은 낮은 땅 위로 들쭉날쭉 넘어간다(칸 경계가 직선으로 드러나지 않는다)
  *  - 물가는 3/4 시점이다 — 땅의 남쪽 물에는 안벽 · 흙 벽의 옆면과 물띠 · 물거품이 보인다
@@ -57,8 +57,13 @@ export interface TownSprites {
 }
 
 /** 타일 한 칸의 아트 칸 수 */
-export const TOWN_CELL = 32;
+export const TOWN_CELL = 64;
 const T = TOWN_CELL;
+/**
+ * PIXEL_GRID(2026-12-04) — 아트 한 칸 = 화면 1px(옛 32칸 = 2px). 무늬의 크기(풀 얼룩 · 바윗덩이 · 줄눈 간격 · 물결)는
+ * 옛 크기 그대로 두고(`S`배), 선 · 결(풀잎 · 줄눈 · 테두리 · 물거품)만 1px로 찍는다 — 사용자 결정 「같은 무늬 · 더 촘촘한 결」.
+ */
+const S = T / 32;
 
 // ── 잡음 ────────────────────────────────────────────────────────────────────────────────────────────────
 function h2(x: number, y: number, s: number): number {
@@ -79,14 +84,18 @@ function vn(x: number, y: number, cell: number, s: number): number {
 type Tex = (x: number, y: number) => number;
 const TEX: Record<string, Tex> = {
   g: (x, y) => {
-    const m = vn(x, y, 22, 1);
+    const m = vn(x, y, 22 * S, 1);
     let c = m < 0.34 ? 0x69ad53 : m > 0.68 ? 0x76b85b : 0x6fb257;
     const h = h2(x, y, 2);
-    if (h < 0.05) c = 0x589a47; else if (h > 0.965) c = 0x90cd6f;
-    const bx = x >> 3, by = y >> 3;
-    if (h2(bx, by, 3) < 0.28) {                                   // 풀포기 — 작은 'v'
-      const lx = (x & 7) - ((h2(bx, by, 4) * 5) | 0), ly = (y & 7) - 2 - ((h2(bx, by, 5) * 4) | 0);
-      if ((lx === 0 && ly === 0) || (lx === 1 && ly === 1) || (lx === 2 && ly === 0)) c = 0x4c8c40;
+    if (h < 0.035) c = 0x589a47; else if (h > 0.975) c = 0x90cd6f;
+    // 풀포기 — 1px 풀잎 세 가닥(가운데가 길다 · 끝이 밝다). 칸 16 안에 하나 꼴(옛 8칸 = 같은 크기)
+    const bx = x >> 4, by = y >> 4;
+    if (h2(bx, by, 3) < 0.34) {
+      const lx = (x & 15) - 3 - ((h2(bx, by, 4) * 8) | 0), ly = (y & 15) - 3 - ((h2(bx, by, 5) * 7) | 0);
+      const blade = (lx === 0 && ly >= 1 && ly <= 3) || (lx === -2 && ly >= 2 && ly <= 3) || (lx === 2 && ly >= 2 && ly <= 3)
+        || (lx === -1 && ly === 1) || (lx === 1 && ly === 1);
+      if (blade) c = ly <= 1 ? 0x5f9f4b : 0x4c8c40;
+      else if (lx === 0 && ly === 0) c = 0x86c46a;
     }
     return c;
   },
@@ -94,86 +103,89 @@ const TEX: Record<string, Tex> = {
     const h = h2(x, y, 6);
     if (h < 0.08) return 0xb08b57;
     if (h > 0.94) return 0xd8b780;
-    return vn(x, y, 18, 7) < 0.4 ? 0xbd9862 : 0xc6a26c;
+    return vn(x, y, 18 * S, 7) < 0.4 ? 0xbd9862 : 0xc6a26c;
   },
   s: (x, y) => {
     const h = h2(x, y, 8);
     if (h < 0.03) return 0xcfbf8a;
     if (h > 0.975) return 0xf6ebc2;
-    return (y + ((Math.sin(x * 0.21 + ((y >> 4) & 3)) * 2.2) | 0)) % 7 === 0 ? 0xdecd97 : 0xe9d9a5;
+    return (y + ((Math.sin(x * 0.21 / S + ((y >> 5) & 3)) * 2.2 * S) | 0)) % (7 * S) === 0 ? 0xdecd97 : 0xe9d9a5;   // 모래 물결 1px 줄
   },
-  k: (x, y) => {                                                   // 갯바위 — 12칸 보로노이 바윗덩이
-    const cx = Math.floor(x / 12), cy = Math.floor(y / 12);
+  k: (x, y) => {                                                   // 갯바위 — 24칸 보로노이 바윗덩이(옛 12칸 × 2 · 금은 1px)
+    const G = 12 * S;
+    const cx = Math.floor(x / G), cy = Math.floor(y / G);
     let d1 = 1e9, d2 = 1e9, sx = 0, sy = 0, id = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-      const px = (cx + i) * 12 + 2 + h2(cx + i, cy + j, 9) * 8, py = (cy + j) * 12 + 2 + h2(cx + i, cy + j, 10) * 8;
+      const px = (cx + i) * G + 2 * S + h2(cx + i, cy + j, 9) * 8 * S, py = (cy + j) * G + 2 * S + h2(cx + i, cy + j, 10) * 8 * S;
       const dd = Math.max(Math.abs(px - x), Math.abs(py - y) * 1.25);
       if (dd < d1) { d2 = d1; d1 = dd; sx = px; sy = py; id = h2(cx + i, cy + j, 11); } else if (dd < d2) d2 = dd;
     }
-    if (d2 - d1 < 1.4) return 0x514d49;
+    if (d2 - d1 < 1.2) return 0x514d49;
     const lit = (x - sx) + (y - sy);
     const base = id < 0.3 ? 0x8a8378 : id > 0.75 ? 0x9a9488 : 0x928c80;
-    return lit < -3 ? mix(base, 0xd8d2c2, 0.42) : lit > 4 ? mix(base, 0x3a3440, 0.3) : base;
+    const c = lit < -3 * S ? mix(base, 0xd8d2c2, 0.42) : lit > 4 * S ? mix(base, 0x3a3440, 0.3) : base;
+    const hh = h2(x, y, 19);
+    return hh < 0.05 ? mix(c, 0x3a3440, 0.18) : hh > 0.97 ? mix(c, 0xffffff, 0.2) : c;   // 1px 결
   },
   q: (x, y) => {
-    if ((x & 31) === 0 || (y & 31) === 0) return 0xa19f95;
+    if ((x & 63) === 0 || (y & 63) === 0) return 0xa19f95;
     const h = h2(x, y, 12);
     if (h < 0.04) return 0xa9a79d;
     if (h > 0.97) return 0xc6c4ba;
-    return vn(x, y, 36, 13) > 0.78 ? 0xb2b0a6 : 0xb8b6ac;
+    return vn(x, y, 36 * S, 13) > 0.78 ? 0xb2b0a6 : 0xb8b6ac;
   },
   b: (x, y) => {
-    if ((x & 31) === 0 || (y & 31) === 15) return 0x8e9299;
+    if ((x & 63) === 0 || (y & 63) === 31) return 0x8e9299;
     const h = h2(x, y, 14);
     return h < 0.05 ? 0x9a9ea5 : h > 0.96 ? 0xb8bcc2 : 0xa8acb2;
   },
-  t: (x, y) => {                                                   // 테트라포드 — 16칸마다 세 갈래 블록
-    const bx = Math.floor(x / 16), by = Math.floor(y / 16);
-    const cx = bx * 16 + 7 + ((h2(bx, by, 15) * 3) | 0), cy = by * 16 + 7 + ((h2(bx, by, 16) * 3) | 0);
-    const lx = x - cx, ly = (y - cy) * (h2(bx, by, 17) < 0.5 ? 1 : -1);
+  t: (x, y) => {                                                   // 테트라포드 — 32칸마다 세 갈래 블록(옛 16칸 × 2)
+    const bx = Math.floor(x / (16 * S)), by = Math.floor(y / (16 * S));
+    const cx0 = bx * 16 * S + 7 * S + ((h2(bx, by, 15) * 3 * S) | 0), cy0 = by * 16 * S + 7 * S + ((h2(bx, by, 16) * 3 * S) | 0);
+    const lx = (x - cx0) / S, ly = (y - cy0) / S * (h2(bx, by, 17) < 0.5 ? 1 : -1), cy = cy0;
     const hub = lx * lx + ly * ly <= 9;
     const up = Math.abs(lx) <= 2 && ly <= 0 && ly >= -7;
     const dl = Math.abs(lx + ly * 0.9 + 0.5) <= 2.4 && ly >= 0 && ly <= 6 && lx <= 0;
     const dr = Math.abs(lx - ly * 0.9 - 0.5) <= 2.4 && ly >= 0 && ly <= 6 && lx >= 0;
     if (!(hub || up || dl || dr)) return h2(x, y, 18) < 0.12 ? 0x2f3740 : 0x394149;
-    const lit = lx + (y - cy);
+    const lit = lx + (y - cy) / S;
     return lit < -3 ? 0xb6bec7 : lit > 3 ? 0x6a737e : 0x8f98a3;
   },
   a: (x, y) => { const h = h2(x, y, 19); return h < 0.06 ? 0x626675 : h > 0.95 ? 0x494d58 : 0x555965; },
   P: (x, y) => { const h = h2(x, y, 20); return h < 0.06 ? 0x686c7a : h > 0.95 ? 0x51555f : 0x5c606c; },
   y: (x, y) => {
-    const row = Math.floor(y / 6), xo = row & 1 ? 3 : 0;
-    if ((x + xo) % 6 === 0 || y % 6 === 0) return 0xa89c83;
-    const id = h2(Math.floor((x + xo) / 6), row, 21);
+    const B = 6 * S, row = Math.floor(y / B), xo = row & 1 ? 3 * S : 0;
+    if ((x + xo) % B === 0 || y % B === 0) return 0xa89c83;
+    const id = h2(Math.floor((x + xo) / B), row, 21);
     return id < 0.22 ? 0xb9ad93 : id > 0.82 ? 0xd0c5ac : 0xc4b89e;
   },
   v: (x, y) => {
-    const row = y >> 3, xo = row & 1 ? 4 : 0;
-    if (((x + xo) & 7) === 0 || (y & 7) === 0) return 0xb9af99;
-    const id = h2((x + xo) >> 3, row, 22);
+    const row = y >> 4, xo = row & 1 ? 8 : 0;
+    if (((x + xo) & 15) === 0 || (y & 15) === 0) return 0xb9af99;
+    const id = h2((x + xo) >> 4, row, 22);
     return id < 0.2 ? 0xc9c0ab : id > 0.86 ? 0xdcd5c3 : 0xd3cbb8;
   },
   z: (x, y) => {
-    const row = y >> 2, xo = row & 1 ? 4 : 0;
-    if (((x + xo) & 7) === 0 || (y & 3) === 0) return 0xa86f54;
-    const id = h2((x + xo) >> 3, row, 23);
+    const row = y >> 3, xo = row & 1 ? 8 : 0;
+    if (((x + xo) & 15) === 0 || (y & 7) === 0) return 0xa86f54;
+    const id = h2((x + xo) >> 4, row, 23);
     return id < 0.22 ? 0xbb7d5c : id > 0.84 ? 0xd49876 : 0xc88a68;
   },
   '-': (x, y) => {
-    const bx = x >> 4, by = y >> 3, t = h2(bx, by, 24);
-    if (t < 0.4) { const ox = (h2(bx, by, 25) * 8) | 0, oy = (h2(bx, by, 26) * 6) | 0, len = 3 + ((h2(bx, by, 27) * 5) | 0); if ((y & 7) === oy && (x & 15) >= ox && (x & 15) < ox + len) return t < 0.26 ? 0x7dc0e6 : 0x4390c6; }
+    const bx = x >> 5, by = y >> 4, t = h2(bx, by, 24);
+    if (t < 0.4) { const ox = (h2(bx, by, 25) * 16) | 0, oy = (h2(bx, by, 26) * 12) | 0, len = 6 + ((h2(bx, by, 27) * 10) | 0); if ((y & 15) === oy && (x & 31) >= ox && (x & 31) < ox + len) return t < 0.26 ? 0x7dc0e6 : 0x4390c6; }
     return 0x4f9dd2;
   },
   '~': (x, y) => {
-    const bx = x >> 4, by = y >> 3, t = h2(bx, by, 28);
-    if (t < 0.42) { const ox = (h2(bx, by, 29) * 8) | 0, oy = (h2(bx, by, 30) * 6) | 0, len = 4 + ((h2(bx, by, 31) * 6) | 0); if ((y & 7) === oy && (x & 15) >= ox && (x & 15) < ox + len) return t < 0.2 ? 0x4c8ccb : 0x2860a0; }
+    const bx = x >> 5, by = y >> 4, t = h2(bx, by, 28);
+    if (t < 0.42) { const ox = (h2(bx, by, 29) * 16) | 0, oy = (h2(bx, by, 30) * 12) | 0, len = 8 + ((h2(bx, by, 31) * 12) | 0); if ((y & 15) === oy && (x & 31) >= ox && (x & 31) < ox + len) return t < 0.2 ? 0x4c8ccb : 0x2860a0; }
     return 0x2f6eb1;
   },
 };
 /** 높이 순서 — 높은 종류가 낮은 종류 위로 넘어간다 */
 const PRIO: Record<string, number> = { '~': 0, '-': 1, s: 2, t: 3, k: 4, b: 5, q: 6, a: 7, P: 8, y: 9, v: 10, z: 11, d: 12, g: 13 };
 /** 들쭉날쭉 넘어가는 종류와 넘어가는 폭(아트 칸) [최소, 더해지는 폭] */
-const ORGANIC: Record<string, [number, number]> = { g: [2, 3], d: [1, 3], s: [2, 4], k: [2, 5], '-': [3, 6] };
+const ORGANIC: Record<string, [number, number]> = { g: [2 * S, 3 * S], d: [1 * S, 3 * S], s: [2 * S, 4 * S], k: [2 * S, 5 * S], '-': [3 * S, 6 * S] };
 const KEYS = Object.keys(PRIO);
 const CODE: Record<string, number> = Object.fromEntries(KEYS.map((k, i) => [k, i]));
 const isWaterCode = (c: number): boolean => c === CODE['~'] || c === CODE['-'];
@@ -185,7 +197,7 @@ const PRIOA: number[] = KEYS.map((k) => PRIO[k]);
 const rgba = (c: number): number => (0xff000000 | ((c & 255) << 16) | (c & 0xff00) | ((c >> 16) & 255)) >>> 0;
 
 /**
- * 설계 격자를 아트 해상도 캔버스로 그린다(타일 한 칸 = 32px). 화면 크기는 부르는 쪽이 2배로 늘린다(보간 없이).
+ * 설계 격자를 아트 해상도 캔버스로 그린다(타일 한 칸 = 64px = 화면 그대로 — PIXEL_GRID).
  * `view` = 그릴 범위(칸). 없으면 전체.
  */
 export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: number; y: number; w: number; h: number }): HTMLCanvasElement {
@@ -199,7 +211,7 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
   // ── 1. 칸마다의 종류 → 아트 칸마다의 종류(넘어가는 가장자리 · 둥근 모서리)
   const cls = new Uint8Array(W * H);
   const plain = new Uint8Array(vw * vh);            // 둘레 여덟 칸이 모두 같은 종류인 칸 — 가장자리 손질이 없다(무늬만 찍는다 · 굽는 시간의 대부분을 던다)
-  const wob = (k: string, u: number, e: number): number => { const o = ORGANIC[k]; return o[0] + Math.floor(vn(u, e * 37.7, 5, 40) * (o[1] + 0.999)); };
+  const wob = (k: string, u: number, e: number): number => { const o = ORGANIC[k]; return o[0] + Math.floor(vn(u, e * 37.7, 5 * S, 40) * (o[1] + 0.999)); };
   for (let ty = 0; ty < vh; ty++) for (let tx = 0; tx < vw; tx++) {
     const ax = vx + tx, ay = vy + ty;
     const A = gAt(ax, ay), pa = PRIO[A] ?? 0;
@@ -244,7 +256,8 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
             const v = q < 2 ? 0 : 2, hz = q === 0 || q === 3 ? 3 : 1;
             if (nbP[v] >= pa || nbP[hz] >= pa) continue;
             const dxp = q === 0 || q === 3 ? lx : T - 1 - lx, dyp = q < 2 ? ly : T - 1 - ly;
-            if (dxp < 3 && dyp < 3 && (3 - dxp) * (3 - dxp) + (3 - dyp) * (3 - dyp) > 12) k = nbP[v] >= nbP[hz] ? nb[v] : nb[hz];
+            const cr = 3 * S;
+            if (dxp < cr && dyp < cr && (cr - dxp) * (cr - dxp) + (cr - dyp) * (cr - dyp) > 12 * S * S) k = nbP[v] >= nbP[hz] ? nb[v] : nb[hz];
           }
         }
         cls[row + lx] = CODE[k];
@@ -268,21 +281,24 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
     if (isWaterCode(c)) {
       // 위쪽 땅 찾기 — 3/4 시점의 옆면
       let k = 0, land = -1;
-      for (k = 1; k <= 11; k++) { const u = at(x, y - k); if (!isWaterCode(u)) { land = u; break; } }
+      for (k = 1; k <= 11 * S; k++) { const u = at(x, y - k); if (!isWaterCode(u)) { land = u; break; } }
       if (land >= 0) {
-        const wallH = hard(land) ? 9 : land === cG || land === cD ? 6 : land === cK ? 4 : 0;
+        const wallH = (hard(land) ? 9 : land === cG || land === cD ? 6 : land === cK ? 4 : 0) * S;
+        const kk = k - wallH;
         if (wallH && k <= wallH) {
-          if (hard(land)) col = k >= wallH - 1 ? 0x4c584b : k === 1 ? 0x77756c : (wx & 15) === 0 ? 0x7c7a71 : 0x8f8d84;
-          else if (land === cK) col = k >= wallH ? 0x3d3a38 : 0x66615b;
-          else col = k >= wallH - 1 ? 0x5a4630 : h2(wx >> 1, wy >> 1, 50) < 0.2 ? 0x9a8468 : 0x86683f;
-        } else if (k === wallH + 1) col = wallH ? 0x23508a : 0xeaf5fb;
-        else if (k === wallH + 2) col = h2(wx >> 1, wy, 51) < 0.55 ? 0xe6f3fa : c === cDeep ? 0x4c8ccb : 0x8fcaea;
-        else if (k === wallH + 3 && h2(wx >> 1, wy, 52) < 0.25) col = 0xcfe8f6;
+          // 안벽 옆면 — 돌 줄눈 1px(가로 12칸마다 · 세로 32칸마다) · 맨 위 밝은 1px · 아래 그늘 2px
+          if (hard(land)) col = k > wallH - 2 ? 0x4c584b : k === 1 ? 0x9a988e : k === 2 ? 0x77756c : (wx & 31) === 0 || k % 12 === 0 ? 0x7c7a71 : 0x8f8d84;
+          else if (land === cK) col = k > wallH - 2 ? 0x3d3a38 : h2(wx, wy, 55) < 0.12 ? 0x57524d : 0x66615b;
+          else col = k > wallH - 2 ? 0x5a4630 : h2(wx, wy, 50) < 0.2 ? 0x9a8468 : 0x86683f;
+        } else if (kk === 1) col = wallH ? 0x23508a : 0xeaf5fb;
+        else if (kk === 2 && wallH) col = 0x2e62a0;
+        else if (kk <= 4) col = h2(wx, wy, 51) < 0.55 ? 0xe6f3fa : c === cDeep ? 0x4c8ccb : 0x8fcaea;   // 물거품 1px 결
+        else if (kk <= 6 && h2(wx, wy, 52) < 0.18) col = 0xcfe8f6;
       } else {
         const l = at(x - 1, y), r = at(x + 1, y), b = at(x, y + 1);
         if (!isWaterCode(l) || !isWaterCode(r) || !isWaterCode(b)) col = h2(wx, wy >> 1, 53) < 0.4 ? 0xe2f1f9 : 0x2a5d99;
         else if (c === cDeep && (at(x - 1, y) === cSh || at(x + 1, y) === cSh || at(x, y - 1) === cSh || at(x, y + 1) === cSh)) { if ((wx + wy) & 1) col = 0x4f9dd2; }
-        else if (!isWaterCode(at(x - 2, y)) || !isWaterCode(at(x + 2, y)) || !isWaterCode(at(x, y + 2))) { if (h2(wx, wy >> 1, 54) < 0.3) col = 0xcfe8f6; }
+        else if (!isWaterCode(at(x - 3, y)) || !isWaterCode(at(x + 3, y)) || !isWaterCode(at(x, y + 3))) { if (h2(wx, wy, 54) < 0.25) col = 0xcfe8f6; }
       }
     } else if (c === cG || c === cD || c === cS || c === cK) {
       const below = at(x, y + 1);
@@ -292,7 +308,7 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
         const o0 = at(x - 1, y), o1 = at(x + 1, y), o2 = at(x, y - 1);
         if ((o0 !== c && PRIOA[o0] < pc) || (o1 !== c && PRIOA[o1] < pc) || (o2 !== c && PRIOA[o2] < pc)) col = c === cG ? 0x56963f : c === cD ? 0xae8a55 : c === cS ? 0xd8c892 : 0x5d5853;
       }
-      if (c === cS && isWaterCode(at(x, y + 2))) col = 0xcdbf8d;                 // 젖은 모래
+      if (c === cS && (isWaterCode(at(x, y + 2)) || isWaterCode(at(x, y + 4)))) col = 0xcdbf8d;   // 젖은 모래
     } else if (c === cT) {
       if (isWaterCode(at(x, y + 1)) || isWaterCode(at(x - 1, y)) || isWaterCode(at(x + 1, y))) col = mix(col, 0x1a2430, 0.35);
     } else {
@@ -321,7 +337,7 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
     const a0 = (Math.min(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T;
     const a1 = (Math.max(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T;
     const c0 = ((horiz ? s.ay : s.ax) - (horiz ? vy : vx)) * T;
-    const half = (s.tier === 1 ? 2 : 1) * T + 6;
+    const half = (s.tier === 1 ? 2 : 1) * T + 6 * S;
     const put = (a: number, off: number, col: number): void => {
       const x = horiz ? a : c0 + off, y = horiz ? c0 + off : a;
       // 갈림목 안에서는 긋지 않는다(옆으로 차도가 이어지면 갈림목이다)
@@ -329,10 +345,11 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       paint(x, y, col);
     };
     for (let a = Math.max(0, a0); a < Math.min(horiz ? W : H, a1); a++) {
+      // 줄 두께는 2px(1px 입자 두 줄) — 차선은 멀리서도 읽혀야 한다
       if (s.tier === 1) {
-        put(a, -2, 0xe6c14b); put(a, 1, 0xe6c14b);
-        if ((a >> 2) % 6 < 3) { put(a, -T, 0xd5d9df); put(a, T - 1, 0xd5d9df); }
-      } else if ((a >> 2) % 6 < 4) { put(a, -1, 0xe6c14b); put(a, 0, 0xe6c14b); }
+        put(a, -4, 0xe6c14b); put(a, -3, 0xe6c14b); put(a, 2, 0xe6c14b); put(a, 3, 0xe6c14b);
+        if ((a >> 3) % 6 < 3) { put(a, -T, 0xd5d9df); put(a, -T + 1, 0xd5d9df); put(a, T - 2, 0xd5d9df); put(a, T - 1, 0xd5d9df); }
+      } else if ((a >> 3) % 6 < 4) { put(a, -2, 0xe6c14b); put(a, -1, 0xe6c14b); put(a, 0, 0xe6c14b); put(a, 1, 0xe6c14b); }
     }
   }
   for (const k of d.decals) {
@@ -340,12 +357,12 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       const ox = (k.x - vx) * T, oy = (k.y - vy) * T;
       for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
         const u = k.dir === 'v' ? j : i, v = k.dir === 'v' ? i : j;
-        if (u % 8 >= 2 && u % 8 < 6 && v >= 5 && v < 27) paint(ox + i, oy + j, 0xe8ebef);
+        if (u % 16 >= 4 && u % 16 < 12 && v >= 5 * S && v < 27 * S) paint(ox + i, oy + j, 0xe8ebef);
       }
     } else if (k.kind === 'parking' && k.w && k.h) {
       const ox = (k.x - vx) * T, oy = (k.y - vy) * T;
-      for (let b = 0; b <= k.w; b++) for (let j = 3; j < T * 2 - 4; j++) { paint(ox + b * T - (b === k.w ? 1 : 0), oy + j, 0xdfe3e8, cP); }
-      for (let i = 0; i < k.w * T; i++) paint(ox + i, oy + 2, 0xdfe3e8, cP);
+      for (let b = 0; b <= k.w; b++) for (let j = 3 * S; j < T * 2 - 4 * S; j++) { const x0 = ox + b * T - (b === k.w ? 2 : 0); paint(x0, oy + j, 0xdfe3e8, cP); paint(x0 + 1, oy + j, 0xdfe3e8, cP); }
+      for (let i = 0; i < k.w * T; i++) { paint(ox + i, oy + 2 * S, 0xdfe3e8, cP); paint(ox + i, oy + 2 * S + 1, 0xdfe3e8, cP); }
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -365,41 +382,43 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
       if (lv(tx, ty - 1) < L) R(X, Y, T, 2, rim);
       if (lv(tx - 1, ty) < L) R(X, Y, 2, T, rim);
       if (lv(tx + 1, ty) < L) R(X + T - 2, Y, 2, T, rim);
-      const S = lv(tx, ty + 1);
-      if (S < L) {
-        const fh = (L - S) * 9;
+      const Ls = lv(tx, ty + 1);
+      if (Ls < L) {
+        const fh = (L - Ls) * 9 * S;
         R(X, Y + T - 2, T, 2, rock ? 0x6f6a63 : 0x4f9140);                       // 턱
         R(X, Y + T, T, fh, 0x8b8479);
         for (let i = 0; i < T; i += 1) { const hh = h2(tx * T + i, ty, 70); if (hh < 0.2) R(X + i, Y + T + 1, 1, fh - 2, 0x756f65); else if (hh > 0.9) R(X + i, Y + T + 1, 1, Math.max(1, fh - 4), 0x9f988c); }
-        for (let j = 9; j < fh; j += 9) R(X, Y + T + j, T, 1, 0x6a645b);
+        for (let j = 9 * S; j < fh; j += 9 * S) R(X, Y + T + j, T, 1, 0x6a645b);
         R(X, Y + T, T, 1, 0x5a554e); R(X, Y + T + fh - 1, T, 1, 0x4a4641);
         shade(X, Y + T + fh, T, 2, 0.2);
       }
     }
     for (const st of d.stairs ?? []) {
       const X = (st.x - vx) * T, Y = (st.y - vy) * T;
-      R(X + 5, Y - 2, 22, T + 4, 0x6a645b);
-      for (let j = 0; j < T + 2; j += 4) { R(X + 6, Y - 1 + j, 20, 3, 0xcfc8ba); R(X + 6, Y + 2 + j, 20, 1, 0x9d968a); }
-      R(X + 5, Y - 2, 1, T + 4, 0x4a4641); R(X + 26, Y - 2, 1, T + 4, 0x4a4641);
+      R(X + 5 * S, Y - 2 * S, 22 * S, T + 4 * S, 0x6a645b);
+      for (let j = 0; j < T + 2 * S; j += 4 * S) { R(X + 6 * S, Y - S + j, 20 * S, 3 * S, 0xcfc8ba); R(X + 6 * S, Y + j, 20 * S, 1, 0xe2dccf); R(X + 6 * S, Y + 3 * S + j - 1, 20 * S, 1, 0x9d968a); }
+      R(X + 5 * S, Y - 2 * S, 1, T + 4 * S, 0x4a4641); R(X + 27 * S - 1, Y - 2 * S, 1, T + 4 * S, 0x4a4641);
     }
   }
   type Item = { y: number; draw: () => void };
   const items: Item[] = [];
-  for (const b of d.buildings) items.push({ y: (b.y + b.d - vy) * T, draw: () => drawBuilding(R, shade, b, (b.x - vx) * T, (b.y - vy) * T) });
+  const R2: RectFn = (x, y, w, h, col) => R(x * S, y * S, w * S, h * S, col);
+  const shade2: ShadeFn = (x, y, w, h, a) => shade(x * S, y * S, w * S, h * S, a);
+  for (const b of d.buildings) items.push({ y: (b.y + b.d - vy) * T, draw: () => drawBuilding(R2, shade2, b, (b.x - vx) * BT, (b.y - vy) * BT) });
   for (const p of d.props) {
     if (p.id === 'car') {
       const im = sp.car(p.look ?? 0, p.dir ?? 'up'); if (!im) continue;
-      const w = im.width / 2, h = im.height / 2;
+      const w = im.width * S / 2, h = im.height * S / 2;
       items.push({ y: (p.y - vy) * T, draw: () => ctx.drawImage(im, Math.round((p.x - vx) * T - w / 2), Math.round((p.y - vy) * T - h), w, h) });
       continue;
     }
     const im = sp.prop(p.id); if (!im) continue;
-    const w = im.width / 2, h = im.height / 2;
+    const w = im.width * S / 2, h = im.height * S / 2;
     const X = Math.round((p.x - vx) * T - w / 2), Y = Math.round((p.y - vy) * T - h);
     items.push({
       y: (p.y - vy) * T - (p.water ? 200 : 0),      // 물 위의 것(배 · 물속 바위)은 먼저 그린다
       draw: () => {
-        if (!p.water && w >= 6) { const sw = Math.max(4, Math.round(w * 0.62)); shade(X + (w - sw) / 2 + 1, Y + h - 2, sw, 2, 0.2); shade(X + (w - sw) / 2 + 3, Y + h, sw - 4, 1, 0.2); }
+        if (!p.water && w >= 6 * S) { const sw = Math.max(4 * S, Math.round(w * 0.62)); shade(X + (w - sw) / 2 + S, Y + h - 2 * S, sw, 2 * S, 0.2); shade(X + (w - sw) / 2 + 3 * S, Y + h, sw - 4 * S, S, 0.2); }
         ctx.drawImage(im, X, Y, w, h);
       },
     });
@@ -407,13 +426,13 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
   for (const a of d.actors) {
     if (a.kind === 'car') {
       const im = sp.car(a.look ?? 0, a.dir); if (!im) continue;
-      const w = im.width / 2, h = im.height / 2;
+      const w = im.width * S / 2, h = im.height * S / 2;
       items.push({ y: (a.y - vy) * T, draw: () => ctx.drawImage(im, Math.round((a.x - vx) * T - w / 2), Math.round((a.y - vy) * T - h), w, h) });
     } else {
       const f = sp.person(a.who ?? 0, a.dir); if (!f) continue;
-      const w = f.sw / 2, h = f.sh / 2;
-      const X = Math.round((a.x - vx) * T - w / 2), Y = Math.round((a.y - vy) * T - f.foot / 2);
-      items.push({ y: (a.y - vy) * T, draw: () => { shade(X + w / 2 - 5, Y + f.foot / 2 - 1, 10, 2, 0.22); ctx.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, X, Y, w, h); } });
+      const w = f.sw * S / 2, h = f.sh * S / 2;
+      const X = Math.round((a.x - vx) * T - w / 2), Y = Math.round((a.y - vy) * T - f.foot * S / 2);
+      items.push({ y: (a.y - vy) * T, draw: () => { shade(X + w / 2 - 5 * S, Y + f.foot * S / 2 - S, 10 * S, 2 * S, 0.22); ctx.drawImage(f.img, f.sx, f.sy, f.sw, f.sh, X, Y, w, h); } });
     }
   }
   items.sort((p, q) => p.y - q.y);
@@ -427,7 +446,9 @@ type ShadeFn = (x: number, y: number, w: number, h: number, a?: number) => void;
 
 /** 1층 높이 · 위층 높이(아트 칸) — 문 22 + 간판 띠 */
 const FLOOR1 = 34, FLOORN = 22;
-export const townWallHeight = (b: TownBuilding): number => (b.kind === 'stalls' ? 18 : FLOOR1 + (b.floors - 1) * FLOORN);
+const wallH32 = (b: TownBuilding): number => (b.kind === 'stalls' ? 18 : FLOOR1 + (b.floors - 1) * FLOORN);
+/** 벽 높이(아트 칸 — `TOWN_CELL` 기준) */
+export const townWallHeight = (b: TownBuilding): number => wallH32(b) * S;
 
 const SIGN: Record<string, number[]> = {
   restaurant: [0xc8402a, 0x2a6aa8, 0xd9772a, 0x2f8a6a, 0xb83a5a], cafe: [0x6a4a2a, 0x3f6a55], shop: [0x2f8a57, 0x3a6ad0, 0xd9602a],
@@ -451,9 +472,13 @@ const GLYPH: Record<string, string[]> = {
   market: ['..##...#', '.####.##', '######.#', '.####.##', '..##...#'],
 };
 
+/** 건물 그림의 칸 크기 — PIXEL_GRID 다음 단계(건물 1px)까지 옛 32칸 그림을 `S`배로 세운다 */
+const BT = 32;
+
 function drawBuilding(R: RectFn, shade: ShadeFn, b: TownBuilding, X: number, Y0: number): void {
+  const T = BT;
   const Wd = b.w * T, Dp = b.d * T, Yb = Y0 + Dp;
-  const Hh = townWallHeight(b);
+  const Hh = wallH32(b);   // 옛 32칸 단위(그리는 쪽이 S배로 늘린다) — townWallHeight(1px 단위)를 쓰면 벽이 두 배가 된다
   const wallTop = Yb - Hh, roofTop = Y0 - Hh;
   const pick = <V,>(list: V[], s: number): V => list[Math.floor(h2(b.seed, s, 60) * list.length) % list.length];
   // 땅 그림자 — 동쪽 · 남쪽으로 조금
@@ -590,15 +615,15 @@ const B_PAD = { l: 6, t: 4, r: 8, b: 4 };
  * `ox, oy` = 발자국 왼쪽 위(칸 좌표 × 32)에서 캔버스 왼쪽 위까지의 거리(아트 칸 · 음수).
  */
 export function renderTownBuilding(b: TownBuilding): { canvas: HTMLCanvasElement; ox: number; oy: number } {
-  const Hh = townWallHeight(b);
+  const Hh = wallH32(b);
   const cv = document.createElement('canvas');
-  cv.width = b.w * T + B_PAD.l + B_PAD.r;
-  cv.height = b.d * T + Hh + B_PAD.t + B_PAD.b;
+  cv.width = (b.w * BT + B_PAD.l + B_PAD.r) * S;
+  cv.height = (b.d * BT + Hh + B_PAD.t + B_PAD.b) * S;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
-  const R: RectFn = (x, y, w, h, col) => { ctx.fillStyle = `#${col.toString(16).padStart(6, '0')}`; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  const shade: ShadeFn = (x, y, w, h, a = 0.24) => { ctx.fillStyle = `rgba(22,22,40,${a})`; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const R: RectFn = (x, y, w, h, col) => { ctx.fillStyle = `#${col.toString(16).padStart(6, '0')}`; ctx.fillRect(Math.round(x) * S, Math.round(y) * S, w * S, h * S); };
+  const shade: ShadeFn = (x, y, w, h, a = 0.24) => { ctx.fillStyle = `rgba(22,22,40,${a})`; ctx.fillRect(Math.round(x) * S, Math.round(y) * S, w * S, h * S); };
   drawBuilding(R, shade, b, B_PAD.l, Hh + B_PAD.t);
-  return { canvas: cv, ox: -B_PAD.l, oy: -(Hh + B_PAD.t) };
+  return { canvas: cv, ox: -B_PAD.l * S, oy: -(Hh + B_PAD.t) * S };
 }
 

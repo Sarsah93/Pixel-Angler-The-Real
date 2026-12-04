@@ -3957,8 +3957,9 @@ export class SeamlessChunks {
         const b = this.cfg.design.buildings[designBuildingIndex(u.id)];
         if (!b) continue;
         u.wallH = townWallHeight(b) * k;
-        u.x0 = b.x * tr - 6 * k; u.y0 = b.y * tr - u.wallH - 4 * k;
-        u.x1 = (b.x + b.w) * tr + 8 * k; u.y1 = (b.y + b.d) * tr + 4 * k;
+        const kp = tr / 32;   // PIXEL_GRID — 그림 여백(B_PAD)은 옛 32칸 단위
+        u.x0 = b.x * tr - 6 * kp; u.y0 = b.y * tr - u.wallH - 4 * kp;
+        u.x1 = (b.x + b.w) * tr + 8 * kp; u.y1 = (b.y + b.d) * tr + 4 * kp;
       }
     }
     // 258차 — 위치 판정 색인 · 칸 기억은 단위가 바뀔 때마다 다시
