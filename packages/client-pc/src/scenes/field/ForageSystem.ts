@@ -43,6 +43,7 @@ import { ExternalDataStore } from '../../store/ExternalDataStore.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { WorldDepletionStore } from '../../store/WorldDepletionStore.js';
 import { StoryStore } from '../../store/StoryStore.js';
+import { KarmaStore } from '../../store/KarmaStore.js';
 import { playSfx } from '../../audio/SfxBank.js';
 
 /** 씬이 넘기는 접근자 — 씬 내부를 직접 만지지 않는다 */
@@ -1192,6 +1193,7 @@ export class ForageSystem {
     }
     // 수협 조합원증(어업인 등록)은 조례 면제 (122차 면허)
     if (farm && !GameState.hasLicense('fishery_member') && isOrdinanceViolation(c.id, farm)) {
+      KarmaStore.add('poach');   // 356 C — 마을어장 몰래 채취(적발과 무관)
       // 171차 — 자격 갱신 연체 중이면 단속이 더 붙는다. 바다 평판이 나쁘면(전에 걸린 적이 있으면) 또 더 붙는다
       const enf = rollEnforcement(GameState.player.inventory.coins, Math.random,
         GameState.upkeepPenalty().enforceMult * GameState.repeatOffenderMult());

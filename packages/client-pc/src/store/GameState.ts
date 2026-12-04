@@ -98,6 +98,8 @@ import { TitleStore, type TitleSaveState } from './TitleStore.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { WorldDepletionStore } from './WorldDepletionStore.js';
 import { FloraStore, type FloraSaveState } from './FloraStore.js';
+import { KarmaStore, type KarmaSave } from './KarmaStore.js';
+KarmaStore.vaseFresh = () => HomeStore.hasFreshVase();   // 356 C — 싱싱한 꽃이 꽂힌 꽃병(하룻밤 한 번)
 import { TideLoreStore, type TideLoreSaveState } from './TideLoreStore.js';
 import { DiscoveryStore, DiscoverySaveState } from './DiscoveryStore.js';
 import {
@@ -224,6 +226,8 @@ interface SaveData {
   worldDepleted?: Record<string, number>;
   /** 356차 — 들꽃(꺾은 포기 · 평년 기온 차이 · 비바람 · 처음 본 군락). 없으면 빈 기록 */
   flora?: FloraSaveState;
+  /** 356 C — 보이지 않는 운(숫자 하나 · 마지막 이야기 날짜) */
+  karma?: KarmaSave;
   deployedTraps: DeployedTrap[];
   /** 설치된 화구 + 위에 걸린 조리 세션 (154차 불요리) — 시각은 전부 ms 숫자라 Date 복원 불요 */
   deployedStoves?: DeployedStove[];
@@ -445,6 +449,7 @@ export class GameStateManager {
     this._mpAppliedTrades = saved.mpAppliedTrades ?? [];
     WorldDepletionStore.deserialize(saved.worldDepleted);
     FloraStore.deserialize(saved.flora);
+    KarmaStore.deserialize(saved.karma);
     MultiplayerClient.useCharacterId(this._mpUserId);
     // 305차 — 집 id(구세이브는 새로 — 저장 표시를 세워 다음 저장에 남긴다) · 머무는 집은 언제나 내 집에서 시작
     this._homeId = isHomeId(saved.homeId) ? saved.homeId : newHomeId();
@@ -830,6 +835,7 @@ export class GameStateManager {
     const fish = getFishById(speciesId);
     const avgCm = fish ? (fish.avgSizeRangeCm[0] + fish.avgSizeRangeCm[1]) / 2 : undefined;
     StoryStore.event({ kind: 'release', speciesId, lengthCm });
+    KarmaStore.add('release_small');   // 356 C — 작은 고기 · 알밴 고기를 놓아줌
     LedgerStore.fish({ speciesId, nameKo: fish?.nameKo ?? speciesId, lengthCm, weightG: 0, fate: 'lawful' });   // 211차
     return this.grantXp(catchXp(fish?.rarity ?? 'common', lengthCm, avgCm) * TUNING.xp.lawfulReleaseMult);
   }
@@ -1087,7 +1093,7 @@ export class GameStateManager {
     //   「휴식 필요 · 쉬면 풀린다」고 약속하는데 수면이 아무것도 풀지 않아 보건소만 답이었다.
     this.applyRemedy('rest');
     this.warmUp();   // 188차 — 이불 속에서 자고 나면 몸이 녹는다(오한 해제 + 보온)
-    StoryStore.advanceDay();   // 134차 — 스토리 하루는 침대 수면으로만 간다 (D-180)
+    KarmaStore.onStoryDay(StoryStore.advanceDay());   // 356 C — 하룻밤 1/4씩 0으로 · 꽃병   // 134차 — 스토리 하루는 침대 수면으로만 간다 (D-180)
     this.applyUpkeepOverdue();  // 171차 — 연체 중인 정기 지출은 하루마다 평판을 깎는다
     LedgerStore.closeForSleep(!opts.offline);   // 211차 — 잠들면 오늘 장을 닫는다(오프라인 잠은 다음 진입 때 「지난 하루」로)
     this._awakeMs = 0;   // 213차 — 다 잔 잠은 깨어 있은 시간을 0으로
@@ -1806,6 +1812,7 @@ export class GameStateManager {
       mpAppliedTrades: this._mpAppliedTrades.length ? this._mpAppliedTrades : undefined,
       worldDepleted: WorldDepletionStore.serialize(),
       flora: FloraStore.serialize(),
+      karma: KarmaStore.serialize(),
       deployedTraps: this._deployedTraps,
       deployedStoves: this._deployedStoves,
       coolerInventory: this._coolerInventory,
@@ -2187,6 +2194,7 @@ export class GameStateManager {
     this._mpAppliedTrades = [];
     WorldDepletionStore.reset();
     FloraStore.reset();
+    KarmaStore.reset();
     MultiplayerClient.useCharacterId(this._mpUserId);
     this._homeId = newHomeId();   // 305차 — 새 캐릭터 = 새 집
     this.resetHometownStay();

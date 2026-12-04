@@ -90,7 +90,16 @@ export interface HomeSaveState {
   discarded?: string[];
   /** 280차 — 저장 시각(옷장 · 선반에 둔 미끼 · 먹거리의 신선도 시계를 게임을 끈 동안 멈추는 데 쓴다) */
   savedAtMs?: number;
+  /** 356 C — 꽃병 id → 꽂힌 꽃(종 · 꽃다발인가 · 꽃이 신선도 시계를 시작한 때 ms) */
+  vases?: Record<string, VaseFlower>;
 }
+
+/** 356 C — 꽃병에 꽂힌 꽃 */
+export interface VaseFlower { sp: string; bouquet: boolean; sinceMs: number }
+/** 꽃병에서 시드는 시간 배율 — 꽃병 두 배 · 꽃다발은 세 배(사용자 결정 「꽃병은 두 배」 · 「꽃다발은 꽃병에 꽂으면 더 오래」) */
+export function vaseLifeMult(v: VaseFlower): number { return v.bouquet ? 3 : 2; }
+/** 꽃 한 송이가 가방에서 말라 버리기까지(시간) — `InventoryStore` 꽃 프로필 합(36 + 24 + 12) */
+export const FLOWER_LIFE_HOURS = 72;
 
 export interface PlaceCheck {
   ok: boolean;
@@ -117,6 +126,20 @@ export class HomeStoreManager {
   };
   /** 화분 id → 마지막 물 준 시각 (없으면 「막 물 줌」으로 본다 — 새로 들인 화분) */
   watered: Record<string, number> = {};
+  /** 356 C — 꽃병 id → 꽂힌 꽃 */
+  vases: Record<string, VaseFlower> = {};
+  vaseOf(id: string): VaseFlower | undefined { return this.vases[id]; }
+  setVase(id: string, v: VaseFlower | undefined): void { if (v) this.vases[id] = v; else delete this.vases[id]; }
+  /** 0 = 싱싱 ~ 1 = 말라 버림(꽃병 배율 적용) */
+  vaseAge(id: string, now = Date.now()): number {
+    const v = this.vases[id];
+    if (!v) return 1;
+    return Math.max(0, now - v.sinceMs) / (FLOWER_LIFE_HOURS * 3_600_000 * vaseLifeMult(v));
+  }
+  /** 꽃이 싱싱하게 꽂힌 꽃병이 하나라도 있는가(운 — 하룻밤 한 번) */
+  hasFreshVase(now = Date.now()): boolean {
+    return this.placed.some((f) => f.kind === 'vase' && this.vases[f.id] && this.vaseAge(f.id, now) < 0.5);
+  }
   lampOn: Record<string, boolean> = {};
   cat: HomeCatState = HomeStoreManager.freshCat();
   tanks: Record<string, TankFish[]> = {};
@@ -419,6 +442,7 @@ export class HomeStoreManager {
       tanks: Object.fromEntries(Object.entries(this.tanks).map(([k, v]) => [k, v.map((f) => ({ ...f }))])),
       discarded: [...this.discarded],
       savedAtMs: Date.now(),
+      vases: Object.fromEntries(Object.entries(this.vases).map(([k, v]) => [k, { ...v }])),
     };
   }
 
@@ -465,6 +489,12 @@ export class HomeStoreManager {
       this.watered.plant = s.plantWateredMs;
     }
     if (s.lampOn && typeof s.lampOn === 'object') for (const [k, v] of Object.entries(s.lampOn)) this.lampOn[k] = !!v;
+    // 356 C — 꽃병(게임을 끈 동안은 시드는 시계도 멈춘다)
+    if (s.vases && typeof s.vases === 'object') {
+      for (const [k, v] of Object.entries(s.vases)) {
+        if (v && typeof v.sp === 'string' && typeof v.sinceMs === 'number') this.vases[k] = { sp: v.sp, bouquet: !!v.bouquet, sinceMs: v.sinceMs + gap };
+      }
+    }
     if (s.cat && typeof s.cat === 'object') {
       const c = s.cat;
       this.cat = {
@@ -489,6 +519,7 @@ export class HomeStoreManager {
       shelf: new Array(HOME_STORAGE.shelf.slots).fill(null),
     };
     this.watered = { plant: Date.now() };
+    this.vases = {};
     this.lampOn = {};
     this.cat = HomeStoreManager.freshCat();
     this.tanks = {};

@@ -1117,3 +1117,6 @@ export type { FlowerDislikeWhy, NpcFlowerPrefDef } from './types/Gift.js';
 export { NPC_FLOWER_PREFS, flowerPrefOf } from './db-schema/NpcFlowerPrefs.js';
 export { flowerGiftOf, flowerGiftReaction, BOUQUET_AFFINITY_MULT, FLOWER_NEUTRAL_LINE } from './rules/FlowerGifts.js';
 export type { FlowerGiftForm, FlowerGiftResult } from './rules/FlowerGifts.js';
+// 356 C — 보이지 않는 운(카르마)
+export { KARMA_DELTA, KARMA_NIGHT_DECAY, KARMA_MAX, KARMA_HINT_AT, karmaAdd, karmaAfterNights, karmaKindsForDay, karmaMults, karmaHint } from './rules/Karma.js';
+export type { KarmaSource, KarmaEffectKind } from './rules/Karma.js';

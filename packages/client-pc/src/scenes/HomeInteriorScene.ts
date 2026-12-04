@@ -81,9 +81,11 @@ import { AquariumPanel, tankFishTexture } from '../ui/AquariumPanel.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
 import { FarmStore, INDOOR_PLOT } from '../store/FarmStore.js';
 import { ConfirmDialog } from '../ui/Dialogs.js';
+import { KarmaStore } from '../store/KarmaStore.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { FloraStore, PRESS_SLOTS } from '../store/FloraStore.js';   // 356 C — 압화
-import { FLOWER_SUB } from '../data/FlowerItems.js';
+import { FLOWER_SUB, BOUQUET_SUB } from '../data/FlowerItems.js';
+import { wildFlowerOf } from '@tra/core';
 import type { FarmFacility } from '@tra/core';
 import { buildRadioBroadcast } from '../data/RadioBroadcast.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
@@ -184,6 +186,7 @@ const ACTION_LABEL: Record<FurnAction, string> = {
   radio: '[F] 라디오 켜기',
   aquarium: '[F] 수조 보기',
   grow: '[F] 기르는 것 보기',
+  vase: '[F] 꽃병',
 };
 const WALL_LABEL: Record<WallDecorId, string> = {
   books: '[F] 책 보기',
@@ -1125,7 +1128,7 @@ export class HomeInteriorScene extends Phaser.Scene {
       if (f.id === hideId) continue;
       const g = this.add.graphics();
       // 190차 — 화분 목마름 · 스탠드 켜짐은 개체마다 다르다
-      drawFurnitureArt(g, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id) });
+      drawFurnitureArt(g, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id), ...this.vaseArt(f) });
       g.setPosition(OX + f.tx * IT, OY + f.ty * IT).setDepth(this.furnDepth(f));
       this.furnViews.set(f.id, g);
       if (f.kind === 'aquarium') this.buildTankFish(f);
@@ -1511,6 +1514,7 @@ export class HomeInteriorScene extends Phaser.Scene {
       case 'wardrobe': this.openStorage('wardrobe'); break;
       case 'shelf': this.openStorage('shelf'); break;
       case 'plant': this.waterPlant(f); break;
+      case 'vase': this.useVase(f); break;
       case 'father_box': this.openFatherBox(); break;
       case 'grow': this.openGrow(); break;
     }
@@ -1837,6 +1841,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     }
     if (!InventoryStore.removeQty(item.id, 1)) return;
     this.hs.cat.fedMs = now;
+    KarmaStore.add('cat_fed');   // 356 C
     this.hs.cat.affection = Math.min(100, this.hs.cat.affection + 5);
     this.cat?.eatReact();
     GameState.markDirty();
@@ -1914,11 +1919,55 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.scene.launch('AnglerLogScene', { returnScene: 'HomeInteriorScene' });
   }
 
+  // ── 꽃병 (356 C) ─────────────────────────────────────
+
+  /** 꽃병 그림 상태(꽃 색 · 시듦 · 꽃다발) */
+  private vaseArt(f: FurnInstance): { vaseColor?: number; vaseWilted?: boolean; vaseBouquet?: boolean } {
+    if (f.kind !== 'vase') return {};
+    const v = this.hs.vaseOf(f.id);
+    if (!v) return {};
+    return { vaseColor: wildFlowerOf(v.sp)?.color ?? 0xf0a0c0, vaseWilted: this.hs.vaseAge(f.id) >= 0.66, vaseBouquet: v.bouquet };
+  }
+
+  /**
+   * 꽃병 [F] — 비었으면 가방의 생화 · 꽃다발을 고른다(꽃병에서는 두 배 · 꽃다발은 세 배 오래 간다).
+   * 꽂혀 있으면 「꽃 바꾸기」 · 시들었으면 「시든 꽃 치우기」. 꽃의 시계는 가방에서 흐른 만큼 이어 간다.
+   */
+  private useVase(f: FurnInstance): void {
+    const v = this.hs.vaseOf(f.id);
+    const age = this.hs.vaseAge(f.id);
+    const candidates = InventoryStore.items.filter((i) => (i.subCategory === FLOWER_SUB || i.subCategory === BOUQUET_SUB) && i.condition !== 'spoiled');
+    const putRows = candidates.slice(0, 7).map((it) => ({ label: it.name, color: '#F0A0C0', run: () => {
+      const sp = it.id.split('#')[0]!.replace(/^bouquet_/, '');
+      const since = it.conditionSinceMs ?? Date.now();
+      const spent = Math.max(0, Date.now() - since);   // 가방에서 흐른 시간 — 꽃병 배율로 나눠 이어 간다
+      if (!InventoryStore.removeQty(it.id, 1)) { this.closeMenu(); return; }
+      const bouquet = it.subCategory === BOUQUET_SUB;
+      this.hs.setVase(f.id, { sp, bouquet, sinceMs: Date.now() - spent * (bouquet ? 3 : 2) });
+      playSfx('use_item');
+      GameState.markDirty();
+      this.closeMenu();
+      this.events.emit('inventory-changed');
+      this.buildFurniture(null);
+      this.flash(`${it.name} — 꽃병에 꽂았다`);
+    } }));
+    const cancel = { label: '그만두기', color: '#8faabf', run: () => this.closeMenu() };
+    if (v && age >= 1) {
+      this.openMenu('books', '꽃병', [{ label: '시든 꽃 치우기', color: '#c8b48a', run: () => {
+        this.hs.setVase(f.id, undefined); GameState.markDirty(); this.closeMenu(); this.buildFurniture(null); this.flash('말라 버린 꽃을 치웠다');
+      } }, ...putRows, cancel], () => this.closeMenu());
+      return;
+    }
+    if (!candidates.length) { this.flash(v ? '꽃이 꽂혀 있다' : '꽂을 꽃이 없다'); return; }
+    this.openMenu('books', v ? '꽃 바꾸기' : '꽃병', [...putRows, cancel], () => this.closeMenu());
+  }
+
   // ── 화분 (189차) ─────────────────────────────────────
 
   private waterPlant(f: FurnInstance): void {
     const wasDry = this.hs.plantDry(f.id);
     this.hs.waterPlant(f.id);
+    if (wasDry) KarmaStore.add('home_care');   // 356 C — 목마른 화분에 물
     playSfx('farm_water');
     GameState.markDirty();
     this.buildFurniture(null);

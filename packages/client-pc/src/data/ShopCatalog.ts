@@ -191,6 +191,7 @@ export const FURNITURE_SALES: ShopEntry[] = [
   furnEntry('sofa', '2인용 소파', 120000, 1, '앉아서 잠깐 쉬어 갈 수 있다.'),
   furnEntry('rug', '러그', 30000, 2, '볕 드는 자리에 깔면 고양이가 좋아한다.'),
   furnEntry('plant', '화분', 12000, 4, '물뿌리개로 물을 주며 키운다.'),
+  furnEntry('vase', '꽃병', 9000, 3, '꺾은 꽃을 꽂아 두면 가방보다 두 배 오래 간다.'),   // 356 C
   furnEntry('stand', '협탁 스탠드', 25000, 2, '밤에 켜 두면 방이 환해진다.'),
   furnEntry('radio', '라디오', 35000, 1, '바다 날씨와 물때 방송이 나온다.'),
   furnEntry('aquarium', '관상 수조', 180000, 1, '살아 있는 고기를 넣어 두고 본다.'),

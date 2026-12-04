@@ -150,3 +150,37 @@ describe('356 C — 꽃 선물', () => {
     expect(flowerGiftReaction('go_haena', 'flower_dongbaek', 'fresh').reaction).toBe('love');   // 딸은 좋아하고 아버지는 싫어한다
   });
 });
+
+import { karmaAdd, karmaAfterNights, karmaKindsForDay, karmaMults, karmaHint, KARMA_MAX } from './Karma.js';
+
+describe('356 C — 보이지 않는 운', () => {
+  it('쌓기 · −1 ~ +1 · 하룻밤 1/4씩 0으로', () => {
+    expect(karmaAdd(0, 'offering')).toBeCloseTo(0.15);
+    expect(karmaAdd(0.95, 'offering')).toBe(1);
+    expect(karmaAdd(0, 'poach', 10)).toBe(-1);
+    expect(karmaAfterNights(0.8, 1)).toBeCloseTo(0.6);
+    expect(karmaAfterNights(0.8, 2)).toBeCloseTo(0.45);
+    expect(karmaAfterNights(0.01, 3)).toBe(0);
+  });
+  it('날마다 둘 ~ 셋 갈래만 · 같은 날은 같다 · 듣지 않는 갈래는 정확히 1 · 입질 최대 3%', () => {
+    const k = karmaKindsForDay(12, 'abc');
+    expect(k.length).toBeGreaterThanOrEqual(2);
+    expect(k.length).toBeLessThanOrEqual(3);
+    expect(karmaKindsForDay(12, 'abc')).toEqual(k);
+    const days = new Set(Array.from({ length: 20 }, (_, d) => karmaKindsForDay(d, 'abc').join(',')));
+    expect(days.size).toBeGreaterThan(3);
+    const m = karmaMults(1, 12, 'abc');
+    for (const kind of ['bite', 'rare', 'big', 'gearFault', 'snag'] as const) {
+      if (!k.includes(kind)) expect(m[kind]).toBe(1);
+      expect(Math.abs(m[kind] - 1)).toBeLessThanOrEqual(KARMA_MAX[kind] + 1e-9);
+    }
+    const bad = karmaMults(-1, 12, 'abc');
+    if (k.includes('snag')) expect(bad.snag).toBeGreaterThan(1);
+    expect(karmaMults(0, 12, 'abc').bite).toBe(1);
+  });
+  it('실마리 — 아주 높거나 낮을 때만', () => {
+    expect(karmaHint(0.2, 0.3)).toBeNull();
+    expect(karmaHint(0.6, 0.3)).toBeTruthy();
+    expect(karmaHint(-0.6, 0.9)).toBeTruthy();
+  });
+});

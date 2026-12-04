@@ -67,9 +67,13 @@ import { playUiClick } from '../audio/Sfx.js';
 import { GuideTour, maybeStartTour } from './GuideTour.js';
 import { GiftPickerPanel } from './GiftPickerPanel.js';   // 297차
 import { InventoryStore, type InvItem } from '../store/InventoryStore.js';
+import { KarmaStore } from '../store/KarmaStore.js';   // 356 C
 import { isGiftable, giftViewOf } from '../data/GiftTags.js';
 import { specialtyDisplayName } from '../data/SpecialtyTag.js';
 import { playPickup } from '../audio/Sfx.js';
+
+/** 356 C — 운을 알아채는 바다 노인들(선장 · 해녀 · 좌판 · 등대지기 · 노인) */
+const KARMA_ELDERS = new Set(['okseon', 'tak_mansu', 'bu_sundeok', 'go_manseok', 'song_gibaek', 'seok_daeyang', 'mun_pilgu', 'kang_ducheol']);
 
 const W = 1040;
 /** 253차 — 372 → 452(답이 3~5개로 늘고 응답이 길어졌다) */
@@ -644,6 +648,11 @@ export class DialoguePanel extends DraggablePanel {
     } else if (greet) {
       const [ko] = NPC_IDLE[this.npcId] ?? (['…', '…'] as const);
       paras.push(`"${ko}"`);
+    }
+    // 356 C — 보이지 않는 운의 유일한 실마리: 운이 아주 높거나 낮을 때 바다 노인들이 가끔 한마디(숫자 · 칸 · 일지에는 없다)
+    if (greet && KARMA_ELDERS.has(this.npcId) && Math.random() < 0.35) {
+      const h = KarmaStore.hint();
+      if (h) paras.push(`"${getLocale() === 'en' ? h[1] : h[0]}"`);
     }
     const { completable, active, offer } = StoryStore.questsForNpc(this.npcId, this.regionId);
     const mark = completable[0] ? '보고할 일이 있습니다'

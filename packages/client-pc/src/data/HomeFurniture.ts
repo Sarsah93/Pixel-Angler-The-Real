@@ -41,13 +41,17 @@ export type FurnAction =
   | 'bed' | 'fridge' | 'cook' | 'sofa' | 'chair' | 'wardrobe' | 'shelf' | 'plant' | 'father_box'
   | 'lamp' | 'radio' | 'aquarium'
   /** 235차 — 집 안 선반 텃밭(시루 · 수경 재배기) */
-  | 'grow';
+  | 'grow'
+  /** 356 C — 꽃병(꺾은 꽃을 꽂는다) */
+  | 'vase';
 
 export type FurnKind =
   | 'fridge' | 'sink' | 'stove' | 'bed' | 'stand' | 'island' | 'chair' | 'sofa'
   | 'rug' | 'wardrobe' | 'shelf' | 'plant' | 'father_box' | 'radio' | 'aquarium'
   /** 235차 — 콩나물 시루 · 수경 재배기(집 안 텃밭 설비) */
-  | 'sprout_jar' | 'hydro_rack';
+  | 'sprout_jar' | 'hydro_rack'
+  /** 356 C — 꽃병 */
+  | 'vase';
 
 export interface FurnDef {
   /** 화면 이름 (한국어 원문 — i18n 키) */
@@ -87,6 +91,7 @@ export const FURN_DEFS: Record<FurnKind, FurnDef> = {
   aquarium:   { nameKo: '관상 수조',  w: 2, h: 1, collides: true, storable: true, action: 'aquarium' },
   sprout_jar: { nameKo: '콩나물 시루', w: 1, h: 1, collides: true, storable: true, action: 'grow' },
   hydro_rack: { nameKo: '수경 재배기', w: 1, h: 1, collides: true, storable: true, action: 'grow' },
+  vase:       { nameKo: '꽃병',       w: 1, h: 1, collides: true, storable: true, action: 'vase' },
 };
 
 /**
@@ -225,6 +230,10 @@ export interface FurnArtState {
   plantDry?: boolean;
   /** 협탁 스탠드가 켜져 있는가 (190차) */
   lampOn?: boolean;
+  /** 356 C — 꽃병에 꽂힌 꽃 색(없으면 빈 꽃병) · 시들었는가 · 꽃다발인가(송이가 많다) */
+  vaseColor?: number;
+  vaseWilted?: boolean;
+  vaseBouquet?: boolean;
 }
 
 type Pal = readonly [number, number, number];   // [중간, 밝음, 어두움]
@@ -460,6 +469,32 @@ export function drawFurnitureArt(
           dot(px + Math.round(Math.cos(ang * Math.PI / 180) * tt / 2) * 2,
               IT * 0.56 + Math.round(Math.sin(ang * Math.PI / 180) * tt / 2) * 2 + droop,
               dry ? (tt > len - 8 ? 0xb8a24a : 0x8f8a3a) : (tt > len - 8 ? 0x4fae56 : 0x3b8a42));
+        }
+      }
+      break;
+    }
+    case 'vase': {
+      // 356 C — 작은 받침대 위 유리 꽃병 · 꽂힌 꽃(색 · 송이 수 · 시들면 고개 숙임과 바랜 빛)
+      shade(IT * 0.2, IT * 0.88, IT * 0.6);
+      slab(IT * 0.22, IT * 0.6, IT * 0.56, IT * 0.26, WOOD_LIGHT);
+      for (let yy = 0; yy < 14; yy += 2) for (let xx = 0; xx < 10; xx += 2) {
+        dot(IT * 0.5 - 5 + xx, IT * 0.6 - 14 + yy, xx < 3 ? 0xd8eef4 : yy < 3 ? 0xc0e0ea : 0x8fb8c8, 0.85);
+      }
+      if (st.vaseColor !== undefined) {
+        const n = st.vaseBouquet ? 6 : 3;
+        const wilt = !!st.vaseWilted;
+        const col = wilt ? 0x9a8a6a : st.vaseColor;
+        for (let i = 0; i < n; i++) {
+          const ang = -90 + (i - (n - 1) / 2) * (st.vaseBouquet ? 20 : 26);
+          const len = 12 + (i % 2) * 4;
+          for (let tt = 0; tt < len; tt += 2) {
+            const droop = wilt ? Math.round((tt * tt) / 60) * 2 : 0;
+            dot(IT * 0.5 + Math.round(Math.cos(ang * Math.PI / 180) * tt / 2) * 2,
+                IT * 0.6 - 14 + Math.round(Math.sin(ang * Math.PI / 180) * tt / 2) * 2 + droop, wilt ? 0x7a7a4a : 0x3b8a42);
+          }
+          const tx = IT * 0.5 + Math.round(Math.cos(ang * Math.PI / 180) * len / 2) * 2;
+          const ty = IT * 0.6 - 14 + Math.round(Math.sin(ang * Math.PI / 180) * len / 2) * 2 + (wilt ? 8 : 0);
+          dot(tx - 2, ty, col); dot(tx + 2, ty, col); dot(tx, ty - 2, col); dot(tx, ty + 2, col); dot(tx, ty, wilt ? 0x8a7a4a : 0xf2d24a);
         }
       }
       break;
@@ -793,7 +828,7 @@ export function chairFacesTable(f: FurnInstance, layout: readonly FurnInstance[]
  */
 export function useSideOf(f: FurnInstance, layout: readonly FurnInstance[]): FurnUseSide | null {
   if (!FURN_DEFS[f.kind].action) return null;
-  if (f.kind === 'plant') return 'any';
+  if (f.kind === 'plant' || f.kind === 'vase') return 'any';   // 356 C — 꽃병도 둥글다
   if (chairFacesTable(f, layout)) return OPPOSITE_DIR[f.dir];
   return f.dir;
 }

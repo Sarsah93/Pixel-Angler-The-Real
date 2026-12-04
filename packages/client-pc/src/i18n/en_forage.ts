@@ -13,7 +13,9 @@ export const EN_FORAGE: Record<string, string> = {
   '꽃잎이 축 늘어졌다. 곧 말라 버린다.': 'The petals hang limp. It will dry out soon.',
   '바싹 말라 버렸다. 선물로는 어렵다.': 'Dried right out. Not much of a gift now.',
   '꽃이 피어 있다': 'In bloom', '꽃을 책 사이에 끼우기': 'Press a flower in a book', '어느 꽃을': 'Which flower', '잘 말랐다': 'Nicely dried',
-  '꽃다발 묶기': 'Tie a bouquet', '꽃다발': 'Bouquet', '압화': 'Pressed flower', '봉오리가 맺혔다': 'In bud', '가방이 가득 찼습니다': 'Your bag is full',
+  '꽃다발 묶기': 'Tie a bouquet', '꽃병': 'Vase', '[F] 꽃병': '[F] Vase', '꽃 바꾸기': 'Change flowers', '시든 꽃 치우기': 'Clear the wilted flowers',
+  '말라 버린 꽃을 치웠다': 'Cleared away the dried flowers', '꽃이 꽂혀 있다': 'Flowers are in it', '꽂을 꽃이 없다': 'No flowers to put in',
+  '꺾은 꽃을 꽂아 두면 가방보다 두 배 오래 간다.': 'Flowers kept in it last twice as long as in your bag.', '꽃다발': 'Bouquet', '압화': 'Pressed flower', '봉오리가 맺혔다': 'In bud', '가방이 가득 찼습니다': 'Your bag is full',
   // ── 도구·아이템 ──
   '헤드랜턴 (800lm)': 'Headlamp (800 lm)', '채집 집게': 'Foraging Tongs', '채집 갈고리': 'Foraging Gaff',
   '해루질 도구': 'Foraging Tools', '통발': 'Trap', '채집물': 'Foraged',

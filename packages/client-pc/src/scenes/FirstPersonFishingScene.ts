@@ -62,6 +62,7 @@ import {
   gearFaultChance, rodMaxCasts, wearFactor, gearBiteMult, type GearFaultId,
   type HoleSpotInfo, type StorySpotKind,
   rollLandingDrop, FOOTING_LABEL, type FootingKind, type LandingDropResult,
+  FISH_DATABASE,
 } from '@tra/core';
 import {
   reelGearK, reelRetrieveMps, effectiveDragKg, reelCmPerTurn,
@@ -84,6 +85,7 @@ import {
 } from '@tra/core';
 import { drawRigIcon, RigIconKind } from '../ui/RigIconRenderer.js';
 import { GameState } from '../store/GameState.js';
+import { KarmaStore } from '../store/KarmaStore.js';   // 356 C — 보이지 않는 운
 import { TitleStore } from '../store/TitleStore.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { pumpTitleBanners } from '../ui/TitleBanner.js';
@@ -2623,7 +2625,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const snagRisk = getAreaSnagRiskMult(GameState.currentSpotId)
       * (this.lureSpec?.snagRiskMult ?? 1) * (this.castWx?.snagMult ?? 1)
       // 149차 — 콘크리트 블록 틈은 밑걸림이 기본값이다(그래서 저가 장비로 한다)
-      * (this.cfg.hole?.snagRiskMult ?? 1) * this.snagQuestMult;
+      * (this.cfg.hole?.snagRiskMult ?? 1) * this.snagQuestMult * KarmaStore.mult('snag');   // 356 C — 운
     this.lastSnagRisk = snagRisk;
     const snagGeom = {
       clearanceM: Math.max(0, bedHereM - this.rig.baitZ),
@@ -2891,7 +2893,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const wk = ExternalDataStore.getWeatherKind(this.cfg.region);
     const foul = wk === 'rain' || wk === 'shower' || wk === 'sleet' || wk === 'snow';
     return GameState.skillMult('bite_chance') * (foul ? GameState.skillMult('weather_bite') : 1) * (isNightNowKst() ? GameState.skillMult('night_bite') : 1)
-      * TitleStore.biteMultNow(foul);   // 203차 · 204차 — 단 타이틀 효과(입질 · 밤/새벽 · 물때 단계 · 궂은 날)
+      * TitleStore.biteMultNow(foul)   // 203차 · 204차 — 단 타이틀 효과(입질 · 밤/새벽 · 물때 단계 · 궂은 날)
+      * KarmaStore.mult('bite');   // 356 C — 보이지 않는 운(오늘 듣는 갈래면 ±3% 안)
   }
 
   private buildSpawnCtx(inReef: boolean): SpawnContext {
@@ -2955,6 +2958,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (ev) {
       if (ev.speciesBias) ctx.speciesWeightBias = { ...ev.speciesBias, ...ctx.speciesWeightBias };
       if (ev.tierBoost) ctx.eventTierBoost = true;
+    }
+    // 356 C — 보이지 않는 운: 오늘 듣는 갈래만(드문 고기 몫 · 큰 개체 쪽으로 아주 조금) — 화면에는 나오지 않는다
+    const kRare = KarmaStore.mult('rare'), kBig = KarmaStore.mult('big');
+    if (kBig !== 1) ctx.sizeBias = Math.max(0, Math.min(1, (ctx.sizeBias ?? 0) + (kBig - 1) * 2));
+    if (kRare !== 1) {
+      const bias: Partial<Record<string, number>> = { ...ctx.speciesWeightBias };
+      for (const f of FISH_DATABASE) if (f.rarity === 'rare' || f.rarity === 'epic' || f.rarity === 'legendary') bias[f.id] = (bias[f.id] ?? 0) + (kRare - 1);
+      ctx.speciesWeightBias = bias;
     }
     return ctx;
   }
@@ -3335,7 +3346,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const rod = InventoryStore.handRod;
     if (rod) {
       const used = InventoryStore.bumpUse(rod);
-      const w = wearFactor(used, rodMaxCasts(rod.basePrice ?? GEAR_REF_PRICE.rod, InventoryStore.handRodSpec?.durabilityMult));   // 324차 — 만든 곳마다 내구도가 다르다
+      const w = wearFactor(used, rodMaxCasts(rod.basePrice ?? GEAR_REF_PRICE.rod, InventoryStore.handRodSpec?.durabilityMult)) * KarmaStore.mult('gearFault');   // 324차 — 만든 곳마다 내구도가 다르다 · 356 C 운
       if (!this.rollFault(rod, 'rod_tip', GEAR_REF_PRICE.rod, w)) {
         this.rollFault(rod, 'rod_section', GEAR_REF_PRICE.rod, w);
       }
@@ -3343,7 +3354,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const reel = InventoryStore.equippedReel;
     if (reel) {
       const used = InventoryStore.bumpUse(reel);
-      const w = wearFactor(used, rodMaxCasts(reel.basePrice ?? GEAR_REF_PRICE.reel, InventoryStore.reelSpec?.durabilityMult));
+      const w = wearFactor(used, rodMaxCasts(reel.basePrice ?? GEAR_REF_PRICE.reel, InventoryStore.reelSpec?.durabilityMult)) * KarmaStore.mult('gearFault');   // 356 C 운
       // 백래시가 오래 이어졌으면 스풀 꼬임이 크게 오른다 (스풀 개방 운용의 대가)
       const tangleW = w * (1 + Math.min(4, this.spoolOverrunT * 1.2)) * GameState.skillMult('spool_trouble');   // 222차 — 「스풀 컨트롤」
       if (!this.rollFault(reel, 'reel_tangle', GEAR_REF_PRICE.reel, tangleW)
@@ -3688,7 +3699,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
           const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');   // 206차 — 트리 기준
           TitleStore.bump('lineBreak');   // 203차 — 「줄 끊는 사람」
           playLineSnap();   // 211차
-          LedgerStore.lost('lineBreak');
+          LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
           this.failAndExit(floatToo ? '줄터짐! 찌까지 터졌습니다' : '줄터짐! 목줄이 터졌습니다',
             `텐션이 한계를 넘어 ${floatToo ? '찌 위에서' : '목줄이'} 터졌습니다.\n손실: ${lost.join(', ')}\n\nU 채비하기에서 재장착 후 다시 캐스팅하세요.`);
           break;
@@ -3731,7 +3742,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const lost = this.applyLineLoss('above_float');
     TitleStore.bump('lineBreak');
     playLineSnap();
-    LedgerStore.lost('lineBreak');
+    LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
     this.failAndExit('스풀이 바닥났다! 줄이 다 풀려 끊어졌습니다',
       `고기가 드랙을 이기고 감아 둔 줄 ${Math.round(this.fightSpoolCapM)}m를 다 끌고 나갔습니다.\n손실: ${lost.join(', ')}\n\n`
       + '큰 고기에는 드랙이 센 릴과 줄이 넉넉히 감기는 큰 릴을 쓰세요.');
@@ -3754,7 +3765,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');   // 206차 — 트리 기준
     TitleStore.bump('lineBreak');
     playLineSnap();   // 211차
-    LedgerStore.lost('lineBreak');
+    LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
     this.failAndExit('무리한 릴링! 줄이 터졌습니다',
       `한계 텐션에서 릴링을 강행해 라인이 파단됐습니다.\n손실: ${lost.join(', ')}\n\n텐션이 높을 때는 릴링을 멈추고 드랙으로 버티세요.`);
   }

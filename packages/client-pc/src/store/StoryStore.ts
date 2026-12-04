@@ -14,6 +14,7 @@
  *   퀘스트는 처음부터 — 스킵 수단은 dev 콘솔(추후)뿐.
  */
 
+import { KarmaStore } from './KarmaStore.js';
 import { LedgerStore } from './LedgerStore.js';
 import { getFireRecipe,
   STORY_QUESTS, getStoryQuest, lastMainQuestOfChapter, JOURNAL_PAGES, journalCatchMatches, STORY_ARCS, getStoryArc,
@@ -746,6 +747,7 @@ class StoryStoreManager {
     if (newFlowerLove) g.flowerLoved = true;
     this.gifts[npcId] = g;
     if (newLove) this.event({ kind: 'custom', key: 'gift:love' });
+    if (reaction === 'love') KarmaStore.add('loved_gift');   // 356 C — 좋아하는 선물
     if (newFlowerLove) this.event({ kind: 'custom', key: 'flower:love' });
     this.host?.markDirty();
     return { reaction, delta: Math.round((after - before) * 100) / 100, line: fr ? fr.line : giftLine(pref, reaction), newLove };
