@@ -13,7 +13,8 @@ import { VOX_CHAR_FILES } from '../data/VoxCharManifest.js';
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
 export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 두건 띠 무늬 · 앞머리 길이 · 머리 모양 12   // e — 모자 · 머리카락과 살의 경계선 · 챙 그늘 · 모자 쓰면 앞머리 숨김(353)   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
 
-export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray }
+/** `lite` = 미리 구운 파일(359 — 마을 사람이 쓰는 4방향 걷기 · 앉기 · 낚시 칸만 담았다). 주인공은 온 시트를 따로 굽는다 */
+export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean }
 
 function hash(s: string): string {
   let h = 5381;
@@ -29,7 +30,7 @@ const listeners = new Set<(key: string) => void>();
 const progress = new Map<string, number>();
 
 /** 구운 시트가 메모리에 있으면 그것 */
-export function voxSheetNow(key: string): VoxSheet | null { return mem.get(key) ?? null; }
+export function voxSheetNow(key: string, full = false): VoxSheet | null { const s = mem.get(key); return s && (!full || !s.lite) ? s : null; }
 /** 굽는 중이면 0 ~ 1 */
 export function voxSheetProgress(key: string): number | null { return progress.get(key) ?? null; }
 /** 굽기가 끝날 때마다(키) — 돌려받은 함수로 끊는다 */
@@ -94,20 +95,23 @@ async function loadPrebaked(key: string): Promise<VoxSheet | null> {
     ctx.drawImage(bmp, 0, 0);
     const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
     bmp.close();
-    return { w: cv.width, h: cv.height, data };
+    return { w: cv.width, h: cv.height, data, lite: true };
   } catch { return null; }
 }
 
 /** 시트를 (없으면) 굽는다 — 메모리 → 미리 구운 파일(358) → 저장소 → 워커. 이미 굽는 중이면 같은 약속 */
-export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
+export function requestVoxSheet(cfg: CharConfig, full = false): Promise<VoxSheet | null> {
   const key = voxSheetKey(cfg);
-  const hit = mem.get(key);
+  const hit = voxSheetNow(key, full);
   if (hit) return Promise.resolve(hit);
-  let p = pending.get(key);
+  const pkey = full ? key + '#full' : key;
+  let p = pending.get(pkey);
   if (p) return p;
+  // 359 — 미리 구운 파일은 마을 사람 칸만 있다. 온 시트(주인공 · 캐릭터 만들기)는 저장소 → 워커
+  const usePre = voxPrebaked(key) && !full;
   p = (async () => {
-    let s = voxPrebaked(key) ? await loadPrebaked(key) : await idbGet(key);
-    if (!s && !voxPrebaked(key)) {
+    let s = usePre ? await loadPrebaked(key) : await idbGet(key);
+    if (!s && !usePre) {
       const w = getWorker();
       if (!w) return null;
       progress.set(key, 0);
@@ -115,10 +119,10 @@ export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
       if (s) void idbPut(key, s);
     }
     if (s) { mem.set(key, s); for (const fn of listeners) fn(key); }
-    pending.delete(key);
+    pending.delete(pkey);
     return s;
   })();
-  pending.set(key, p);
+  pending.set(pkey, p);
   return p;
 }
 

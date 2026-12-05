@@ -20,7 +20,8 @@
  */
 import Phaser from 'phaser';
 import { Y_SORT } from './YSort.js';
-import { CHAR_SCALE, characterOf, type CharConfig, type CharDir, type CharRole, type RegionTerrain } from '@tra/core';
+import { CHAR_SCALE, type CharConfig, type CharDir, type CharRole, type RegionTerrain } from '@tra/core';
+import { dressedOf, trackSprite } from './WeatherDress.js';
 import { CharacterSprite, dirFromVelocity } from '../../ui/CharacterSprite.js';
 
 /** 씬이 넘겨주는 지형 접근자 — 시스템은 씬 내부를 모른다 */
@@ -269,8 +270,10 @@ export class AmbientNpcSystem {
       if (placed.some((p) => Math.abs(p.c - c) < gap && Math.abs(p.r - r) < gap)) continue;
       const idx = this.npcs.length;
       const role = AMBIENT_ROLES[Math.floor(rand() * AMBIENT_ROLES.length)];
-      const cfg = characterOf(`amb_${seedKey}_${idx}`, { role });
+      const ambId = `amb_${seedKey}_${idx}`;
+      const cfg = dressedOf(ambId, { role });   // 359 — 그 지역 날씨 차림
       const walker = new NpcWalker(this.scene, this.host, cfg, c, r);
+      trackSprite(ambId, { role }, cfg, walker.spr);
       walker.speed = 52 + Math.floor(rand() * 30);
       // 마을 사람은 차도로 내려서지 않는다 (교통은 보행자를 모른다)
       // 277차 — 차도 벡터 밴드(그림의 아스팔트)도 뺀다

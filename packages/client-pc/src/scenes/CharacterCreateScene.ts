@@ -433,7 +433,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     // 359 — 걷기 · 달리기는 온 시트가 있어야 움직인다: 없으면 지금 굽고(진행 막대) 다 되면 움직인다(사용자 결정 「누르면 굽기」)
     if (m !== 'idle') {
       const cfg = this.cfg(true);
-      if (!voxSheetNow(voxSheetKey(cfg))) { this.sheetWanted = m; void requestVoxSheet(cfg); this.paintStage(); return; }
+      if (!voxSheetNow(voxSheetKey(cfg), true)) { this.sheetWanted = m; void requestVoxSheet(cfg, true); this.paintStage(); return; }
     } else this.sheetWanted = null;
     this.previewMotion = m;
     this.previewPhase = 0;
@@ -932,7 +932,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     // 걷기 · 달리기를 누른 뒤 온 시트를 굽는 중 — 진행 막대를 칠하고, 다 되면 움직인다
     if (this.sheetWanted) {
       const key = voxSheetKey(this.cfg(true));
-      if (voxSheetNow(key)) { const m = this.sheetWanted; this.sheetWanted = null; this.setMotion(m); }
+      if (voxSheetNow(key, true)) { const m = this.sheetWanted; this.sheetWanted = null; this.setMotion(m); }
       else this.paintStage();
     }
     // 144차 — 자동 회전 폐기(방향은 ◀ ▶ 버튼이 전담). 선택한 동작만 프레임을 돌린다.

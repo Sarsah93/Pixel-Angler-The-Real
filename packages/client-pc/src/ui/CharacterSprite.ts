@@ -220,9 +220,10 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
 export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CHAR_SCALE): string {
   const s = Math.max(1, Math.round(scale));
   if (voxEnabledFor(cfg)) {
-    const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey);
+    const full = isPlayerCfg(cfg);   // 359 — 주인공은 8방향 온 시트(미리 구운 파일은 마을 사람 칸만)
+    const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey, full);
     if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s, cfg); if (k) return k; }
-    else void requestVoxSheet(cfg);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
+    else void requestVoxSheet(cfg, full);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
   }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, charFrameName('down', 0));

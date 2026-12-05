@@ -228,6 +228,7 @@ import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { playCast, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease } from '../audio/Sfx.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
+import { dressedOf, regionWear, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
 import { offlineWakeLines } from '../data/WakeLines.js';
 import { settleDueConsignments } from '../store/ConsignSettle.js';
 import { ConsignQueue } from '../store/ConsignQueue.js';
@@ -402,6 +403,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private legacyAtlases: Phaser.GameObjects.RenderTexture[] = [];
   /** 지금 반투명 상태인 프리팹 — 이력(hysteresis)에 쓴다 */
   private faded = new Set<OccluderObj>();
+  /** 359 — 날씨 차림 갈아입히기 시계(ms) */
+  private wardrobeMs = 0;
   private occludeAt = 0;
   /** 338차 — 지금 비쳐 보이게 한 산 나무 */
   private fadedTrees = new Set<Phaser.GameObjects.Image>();
@@ -885,6 +888,7 @@ export class RegionFieldScene extends Phaser.Scene {
     //    shutdown 정리 도중 예외로 남으면, legacy 지역(홈타운)에서도 update()가 죽은 RenderTexture에
     //    베이킹을 시도해 "Cannot read properties of null (reading 'drawImage')"가 난다(2026-08-29 리포트).
     //    지역 무관하게 create 시작 시 반드시 비운다.
+    resetWardrobe(this.region);   // 359 — 지난 필드의 사람을 잊고 그 지역 날씨 차림으로
     this.poiObjects.clear();
     this.occludersByChunk.clear();
     this.faded.clear();
@@ -2552,7 +2556,7 @@ export class RegionFieldScene extends Phaser.Scene {
         // 337 — 벽이 캐릭터 키만큼 높은 큰 지도에서는 건물 앞으로 끌어내지 않는다(지붕 위에 선 것처럼 보였다 — 사용자 리포트).
         //   건물 뒤(북쪽)면 가려진다. 그래서 서는 자리를 고를 때 지붕 뒤를 피한다(`poiNpcSpot`).
         const depthY = mapArtScale(TR) > 1 ? ny : Math.max(ny, bb ? (bb.r1 + 1) * TR + 1 : 0);
-        const ownerCfg = characterOf(`poi_${poi.osmId}`, { role });
+        const ownerCfg = dressedOf(`poi_${poi.osmId}`, { role });   // 359 — 날씨 차림
         const sheet = ensureCharSheet(this, ownerCfg, CHAR_SCALE);
         const pad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * CHAR_SCALE;
         // 좌판 상인은 손님(앞)을 본다
@@ -2560,6 +2564,7 @@ export class RegionFieldScene extends Phaser.Scene {
         const img = this.add.image(nx, ny + pad, sheet, charFrameName(face, 0))
           .setOrigin(0.5, 1).setDepth(20 + depthY * Y_SORT.k + 0.0006);
         retextureOnVox(img, ownerCfg);   // 358 — 미리 구운 복셀 그림이 실리면 갈아입는다
+        trackImage(`poi_${poi.osmId}`, { role }, ownerCfg, img);   // 359 — 날씨가 바뀌면 화면 밖에서 갈아입는다
         objs.push(img);
         const body = this.add.rectangle(nx, ny - 6, Math.max(12, img.displayWidth * 0.7), 12, 0, 0).setVisible(false);
         this.poiWalls?.add(body);
@@ -4799,6 +4804,7 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private onWeatherChanged(): void {
     this.fieldEvents?.resetSchedule();
+    setFieldWear(regionWear(this.region));   // 359 — 마을 사람 날씨 차림(옷은 화면 밖에서 · 우산은 바로)
     this.refreshFieldFeeding();
     const kind = ExternalDataStore.getWeatherKind(this.region);
     if (kind !== this.fxWeather) this.applyWeatherFx(kind);
@@ -6293,8 +6299,10 @@ export class RegionFieldScene extends Phaser.Scene {
       // 167차 — 사람이 서 있는 트리거: 금색 점 대신 얼굴이 있는 인물 + 이름표
       let actor: { spr: CharacterSprite; walking: boolean } | undefined;
       if (def.actor) {
-        const cfg = characterOf(`trigger:${def.id}`, { role: def.actor.role, sex: def.actor.sex, age: def.actor.age });
+        const tFb = { role: def.actor.role, sex: def.actor.sex, age: def.actor.age };
+        const cfg = dressedOf(`trigger:${def.id}`, tFb);
         const spr = new CharacterSprite(this, x, y, cfg, CHAR_SCALE);
+        trackSprite(`trigger:${def.id}`, tFb, cfg, spr);
         spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * Y_SORT.k + 0.0006);
         spr.setDir(def.actor.facing ?? 'down');
         actor = { spr, walking: false };
@@ -6338,7 +6346,7 @@ export class RegionFieldScene extends Phaser.Scene {
       dir: () => n.ai?.walker.dir ?? 'down',
       face: (d) => {
         if (n.ai) { n.ai.face(d); return; }
-        n.actor.setTexture(ensureCharSheet(this, characterOf(n.def.npcId), CHAR_SCALE), charFrameName(d, 0));
+        n.actor.setTexture(ensureCharSheet(this, wardrobeCfg(n.def.npcId), CHAR_SCALE), charFrameName(d, 0));
       },
     };
   }
@@ -6389,7 +6397,7 @@ export class RegionFieldScene extends Phaser.Scene {
       headY: this.charTopFromFeet - 6,
       setFacing: (d: CineDir) => {
         if (n.ai) { n.ai.face(d); return; }
-        const sheet = ensureCharSheet(this, characterOf(n.def.npcId), CHAR_SCALE);
+        const sheet = ensureCharSheet(this, wardrobeCfg(n.def.npcId), CHAR_SCALE);
         n.actor.setTexture(sheet, charFrameName(d, 0));
       },
       setWalking: (on: boolean) => { if (n.ai) n.ai.cineWalking = on; },
@@ -6649,9 +6657,11 @@ export class RegionFieldScene extends Phaser.Scene {
       ? { c: extra.tx, r: extra.ty } : { c: pc + (extra.dx ?? 2), r: pr + (extra.dy ?? 0) };
     const { col, row } = this.nearestVisibleWalkable(want.c, want.r);
     const x = col * TR + TR / 2, y = row * TR + TR;
-    const cfg = extra.npcId ? characterOf(extra.npcId)
-      : characterOf(`extra:${extra.key}:${extra.nameKo}`, { role: extra.role, sex: extra.sex, age: extra.age });
+    const xId = extra.npcId ?? `extra:${extra.key}:${extra.nameKo}`;
+    const xFb = extra.npcId ? undefined : { role: extra.role, sex: extra.sex, age: extra.age };
+    const cfg = dressedOf(xId, xFb);   // 359 — 날씨 차림
     const spr = new CharacterSprite(this, x, y, cfg, CHAR_SCALE);
+    trackSprite(xId, xFb, cfg, spr);
     spr.image.setPosition(x, y + spr.footPad).setDepth(20 + y * Y_SORT.k + 0.0006).setAlpha(extra.alpha ?? 1);
     spr.setDir(extra.facing ?? 'down');
     const label = this.add.text(x, y + this.charTopFromFeet - RegionFieldScene.LABEL_GAP, extra.nameKo, {
@@ -6802,7 +6812,9 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 스토리 인물 하나를 세운다 — 외형 · 자유 행동 · 이름표 · 집 문(있으면). 목록에 넣는 것은 부르는 쪽 */
   private spawnStoryNpc(def: StoryNpcPlacement, guestOf?: string): (typeof this.storyNpcs)[number] {
     const { col, row } = this.nearestStandable(def.tx ?? 0, def.ty ?? 0);   // 277차 — 차도 밖 칸
-    const ai = new StoryNpcActor(this, this.npcHost, characterOf(def.npcId), col, row, def.behavior ?? 'wander', def.facing ?? 'down');
+    const npcCfg = dressedOf(def.npcId);   // 359 — 날씨 차림(표식 · 앞치마 · 장화는 그대로)
+    const ai = new StoryNpcActor(this, this.npcHost, npcCfg, col, row, def.behavior ?? 'wander', def.facing ?? 'down');
+    trackSprite(def.npcId, undefined, npcCfg, ai.walker.spr);
     const x = ai.x, y = ai.y;
     const actor = ai.image;
     const npc = getStoryNpc(def.npcId);
@@ -7275,6 +7287,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private updateFieldNpcs(delta: number): void {
     const cam = this.cameras.main;
     if (!this.cinematicActive) this.ambientNpcs?.update(delta, cam.midPoint.x, cam.midPoint.y);
+    this.wardrobeMs += delta;
+    if (this.wardrobeMs >= 1000) { this.wardrobeMs = 0; tickWardrobe(cam.worldView); }   // 359 — 화면 밖 사람부터 날씨 차림으로
     const px = this.playerBody.x, py = this.playerBody.y;
     if (this.cinematicActive) {
       // 167차 — 컷씬 배우들의 걷기 프레임(임시 배우·트리거 인물·플레이어)

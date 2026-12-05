@@ -18,12 +18,13 @@
 
 import Phaser from 'phaser';
 import {
-  CHAR_CELL, CHAR_FOOT_Y, CHAR_HAND_Y, CHAR_SCALE, CHAR_SIT, TUNING, characterOf, type CharDir,
+  CHAR_CELL, CHAR_FOOT_Y, CHAR_HAND_Y, CHAR_SCALE, CHAR_SIT, TUNING, type CharDir,
 } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../PhaserConfig.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
 import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox } from '../../ui/CharacterSprite.js';
 import { characterLook } from '../../data/EquipOutfit.js';
+import { dressedOf } from './WeatherDress.js';   // 359 — 실내 차림
 import { restoreHandCursor } from '../../ui/DraggablePanel.js';
 import { bakeFixture, bakeInteriorBg, fixtureRise, FRAME } from '../../ui/InteriorArt.js';
 import {
@@ -122,7 +123,7 @@ export class InteriorSystem {
     // 사람
     L.people.forEach((p, i) => {
       // 216차 — 이야기 인물은 필드와 같은 얼굴
-      const cfg = p.npcId ? characterOf(p.npcId) : characterOf(`${enter.seed}:${i}`, { role: p.role });
+      const cfg = p.npcId ? dressedOf(p.npcId, undefined, true) : dressedOf(`${enter.seed}:${i}`, { role: p.role }, true);   // 359 — 실내는 평소 차림(추우면 니트)
       const sheet = ensureCharSheet(scene, cfg, CHAR_SCALE);
       const pad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * CHAR_SCALE;
       const x = this.ox + p.tx * L.it, y = this.oy + p.ty * L.it;

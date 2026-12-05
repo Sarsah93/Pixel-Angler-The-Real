@@ -50,7 +50,7 @@ export function dressForWeather(cfg: CharConfig, wear: WeatherWear, who: WearWho
     if (!who.story && (cold || wear === 'cool') && o.shirt !== 'none') o.shirt = 'knit';
     return { ...cfg, outfit: o };
   }
-  const keepOuter = o.outer === 'apron';          // 앞치마는 표식(이야기 인물 · 어시장 사람)
+  const keepOuter = who.story && o.outer === 'apron';   // 앞치마는 이야기 인물의 표식(어시장 행인은 패딩 · 우비로 갈아입는다)
   const keepHeld = o.held !== 'none';             // 낚싯대 · 뜰채 · 상자
   const hatFree = o.hat === 'none';
   if (cold) {

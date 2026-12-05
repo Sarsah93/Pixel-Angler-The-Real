@@ -3,6 +3,7 @@
  * @description 358차 — 인물 · 행인 복셀 그림 미리 굽기(`.agents/CHARACTER_VOX_SPEC.md` §3의 3단계).
  *
  * 사용자 결정(351): 이야기 인물은 한 명씩 그림 파일, 가게 주인 · 행인은 나이 · 성별 · 차림 원형의 묶음(core `CAST_BANK`)에서 골라 입힌다.
+ * 359 — 날씨 차림 여섯 벌 + 실내 니트까지 굽고, 마을 사람이 쓰는 칸만 남긴다(주인공은 게임 안에서 온 시트).
  * 게임은 시트 키(`VoxSheets.voxSheetKey` — 그림 판 + 모양 해시)가 목록에 있으면 `public/chars/<키>.png`를 필요할 때 싣는다.
  * 주인공은 여기서 굽지 않는다(게임 안에서 굽고 브라우저에 저장 — 351).
  *
@@ -40,9 +41,24 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voxbake-'));
 const entry = path.join(CLIENT, 'src/__vox_bake_entry.ts');
 fs.writeFileSync(entry, `import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { CAST_TRAITS, STORY_QUESTS, castBankConfigs, characterOf, isAnonymousCastId } from '@tra/core';
+import { CAST_TRAITS, STORY_QUESTS, WEATHER_WEARS, castBankConfigs, castWearWho, characterOf, dressForWeather, isAnonymousCastId } from '@tra/core';
 import { STORY_NPC_PLACEMENTS, STORY_FIELD_TRIGGERS } from './data/StoryNpcs.js';
-import { renderVoxSheet } from './vox/VoxChar.js';
+import { renderVoxSheet, VOX_CELL, VOX_SEQ } from './vox/VoxChar.js';
+
+/** 359 — 마을 사람은 4방향(0 · 2 · 4 · 6행) 서기 · 걷기 · 앉기 · 낚시 칸만 쓴다(\`CharacterSprite\` 가벼운 텍스처). 나머지 칸은 비운다(파일 68KB → 26KB) */
+const LITE_ROWS = [0, 2, 4, 6];
+const LITE_COLS = new Set<number>([
+  ...Array.from({ length: VOX_SEQ.idle[1] }, (_, i) => VOX_SEQ.idle[0] + i),
+  ...Array.from({ length: VOX_SEQ.walk[1] }, (_, i) => VOX_SEQ.walk[0] + i),
+  VOX_SEQ.sit[0],
+  ...Array.from({ length: VOX_SEQ.fish[1] }, (_, i) => VOX_SEQ.fish[0] + i),
+]);
+function liteOnly(w: number, h: number, data: Uint8ClampedArray): void {
+  for (let y = 0; y < h; y++) {
+    const keepRow = LITE_ROWS.includes(Math.floor(y / VOX_CELL));
+    for (let x = 0; x < w; x++) if (!keepRow || !LITE_COLS.has(Math.floor(x / VOX_CELL))) data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 4);
+  }
+}
 import { VOX_VER, voxSheetKey } from './vox/VoxSheets.js';
 
 /** 이야기 인물 id — 표 · 배치 · 의뢰인 · 현장 인물이 부르는 사람 · 장면 인물 */
@@ -56,8 +72,19 @@ function storyIds(): string[] {
 }
 function jobs(): { key: string; label: string; cfg: ReturnType<typeof characterOf> }[] {
   const out = new Map<string, { key: string; label: string; cfg: ReturnType<typeof characterOf> }>();
-  for (const id of storyIds()) { const cfg = characterOf(id); const key = voxSheetKey(cfg); if (!out.has(key)) out.set(key, { key, label: id, cfg }); }
-  castBankConfigs().forEach((cfg, i) => { const key = voxSheetKey(cfg); if (!out.has(key)) out.set(key, { key, label: 'bank#' + i, cfg }); });
+  const add = (label: string, cfg: ReturnType<typeof characterOf>) => { const key = voxSheetKey(cfg); if (!out.has(key)) out.set(key, { key, label, cfg }); };
+  // 359 — 날씨 차림 여섯 벌(평소 · 추움 · 쌀쌀 · 더움 · 비 · 눈) + 실내(추우면 니트). 그림 묶음은 일하는 사람 · 아닌 사람 둘 다
+  for (const id of storyIds()) {
+    const base = characterOf(id), who = castWearWho(id);
+    add(id, base);
+    for (const w of WEATHER_WEARS) for (const indoor of [false, true]) add(id + '@' + w + (indoor ? '/in' : ''), dressForWeather(base, w, who, indoor));
+  }
+  castBankConfigs().forEach((cfg, i) => {
+    add('bank#' + i, cfg);
+    for (const w of WEATHER_WEARS) for (const worker of [false, true]) for (const indoor of [false, true]) {
+      add('bank#' + i + '@' + w + (worker ? '+w' : '') + (indoor ? '/in' : ''), dressForWeather(cfg, w, { story: false, worker, seed: i }, indoor));
+    }
+  });
   return [...out.values()];
 }
 function png(w: number, h: number, data: Uint8ClampedArray): Buffer {
@@ -77,6 +104,7 @@ else if (mode === 'bake') {
     if (!keys.has(j.key)) continue;
     const t = Date.now();
     const s = renderVoxSheet(j.cfg);
+    liteOnly(s.w, s.h, s.data);
     fs.writeFileSync(outDir + '/' + j.key + '.png', png(s.w, s.h, s.data));
     console.log('[' + a2 + '] ' + j.label + ' ' + j.key + ' ' + (Date.now() - t) + 'ms');
   }
@@ -90,7 +118,7 @@ try {
 } finally { fs.rmSync(entry, { force: true }); }
 
 const { ver, jobs } = JSON.parse(execFileSync(process.execPath, [bundle, 'list'], { encoding: 'utf8', maxBuffer: 16 << 20 }));
-const story = jobs.filter((j) => !j.label.startsWith('bank#')).length;
+const story = jobs.filter((j) => !j.label.startsWith('bank#')).length;   // 날씨 차림 벌 포함
 console.log(`그림 판 ${ver} · 이야기 인물 ${story} · 묶음 ${jobs.length - story} · 모두 ${jobs.length}`);
 if (LIST) { for (const j of jobs) console.log(j.key, j.label); fs.rmSync(tmp, { recursive: true, force: true }); process.exit(0); }
 
@@ -100,7 +128,7 @@ const want = new Set(jobs.map((j) => j.key));
 let removed = 0;
 for (const f of fs.readdirSync(OUT_DIR)) if (f.endsWith('.png') && !want.has(f.slice(0, -4))) { fs.rmSync(path.join(OUT_DIR, f)); removed++; }
 const only = ONLY ? new Set(ONLY.split(',')) : null;
-const todo = jobs.filter((j) => (only ? only.has(j.label) : true) && (FORCE || !fs.existsSync(path.join(OUT_DIR, `${j.key}.png`))));
+const todo = jobs.filter((j) => (only ? only.has(j.label.split('@')[0]) : true) && (FORCE || !fs.existsSync(path.join(OUT_DIR, `${j.key}.png`))));
 console.log(`굽기 ${todo.length}장 · 이미 있음 ${jobs.length - todo.length} · 지운 옛 파일 ${removed} · 프로세스 ${JOBS}`);
 const t0 = Date.now();
 const lanes = Array.from({ length: JOBS }, (_, i) => todo.filter((_, k) => k % JOBS === i).map((j) => j.key)).filter((l) => l.length);
