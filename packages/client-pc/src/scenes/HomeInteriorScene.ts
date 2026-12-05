@@ -431,6 +431,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     // 플레이어 — 188차 프롤로그 기상은 침대 왼편 · 그 밖에는 현관 매트 위에서 방을 바라본다
     if (this.wake) { this.px = OX + 8.6 * IT; this.py = OY + 4.6 * IT; this.facing = 'down'; }
     else { this.px = OX + (DOOR_MAT.tx + DOOR_MAT.fw / 2) * IT; this.py = OY + (DOOR_MAT.ty + 0.25) * IT; this.facing = 'up'; }
+    GameState.setUmbrellaOpen(false);   // 359(2) 실내에서는 우산을 접는다
     this.charSprite = new CharacterSprite(this, this.px, this.py, characterLook(), CHAR_SCALE);
     this.charSprite.image.setY(this.py + this.charSprite.footPad).setDepth(20 + this.py * 0.001);
     this.charSprite.setDir(this.facing);

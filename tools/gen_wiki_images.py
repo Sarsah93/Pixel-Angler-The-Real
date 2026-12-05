@@ -161,6 +161,16 @@ def parse_item_image_files() -> dict:
             for m in re.finditer(r"^\s+([a-z0-9_]+):\s*'([^']+\.png)'", body, re.M)}
 
 
+def parse_clothing_art_files() -> dict:
+    """359(2) — ClothingArt.ts `CLOTHING_ART_FILES`(겉옷 · 우산 — 복셀 인형에서 옷만 구운 카드) → public/items/clothing/."""
+    tex = os.path.join(ROOT, 'packages/client-pc/src/data/ClothingArt.ts')
+    if not os.path.isfile(tex):
+        return {}
+    body = open(tex, encoding='utf-8').read()
+    return {m.group(1): os.path.join(ROOT, 'packages/client-pc/public/items/clothing', m.group(2))
+            for m in re.finditer(r"^\s+([a-z0-9_]+):\s*'([^']+\.png)'", body, re.M)}
+
+
 def parse_food_files() -> dict:
     """255차 — public/food/*.png → `food_<이름>`(불요리 레시피 그림 · 모둠회)."""
     if not os.path.isdir(FOOD_DIR):
@@ -184,6 +194,7 @@ def main() -> int:
     sources.update(parse_tackle_files())
     for k, v in parse_food_files().items():
         sources.setdefault(k, v)
+    sources.update(parse_clothing_art_files())   # 359(2) 겉옷 · 우산
     sources.update(parse_item_image_files())   # 옛 코드 그림 키(`art_*`)를 Gemini 그림으로 바꾼 것도 이 표가 이긴다
     for key, src in sorted(sources.items()):
         if key in SKIP_KEYS or key.startswith(SKIP_PREFIX):

@@ -13,6 +13,7 @@
  * 순수 TS — 렌더 없음.
  */
 
+import { clothingSpecOf } from '../db-schema/ClothingCatalog.js';
 import { TUNING } from '../config/tuning.js';
 import { reelSpecFor, rodSpecFor } from '../db-schema/RodCatalog.js';
 import type { ReelItemSpec } from '../types/RodItem.js';
@@ -197,6 +198,8 @@ export function itemUnitWeightG(it: CarryWeightItem): number {
     return Math.round(25 + lineMassG(it.lineNo, left, it.lineMaterial));
   }
   if (it.sinkerWeightG !== undefined && it.sinkerWeightG > 0) return it.sinkerWeightG;
+  const cloth = clothingSpecOf(id);   // 359(2) 겉옷 · 우산 — 브랜드마다 무게가 다르다
+  if (cloth) return Math.round(cloth.weightKg * 1000);
   const table = ITEM_WEIGHT_G[id];
   if (table !== undefined) return table;
   if (it.subCategory === '채비 부속') {

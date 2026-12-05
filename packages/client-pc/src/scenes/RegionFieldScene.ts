@@ -33,6 +33,7 @@ import {
   getTitleById,
   activeFestivalsOfRegion, FESTIVAL_PEAK_CROWD,   // 298차 — 축제
   pruneRoads, vehicleBudget,   // 301차 — 도로망 정리(토막 · 바다 위 도로 빼기 · 차량 예산)
+  brandOfShopName,   // 359(2) — 옷 브랜드 매장
 } from '@tra/core';
 import { openContextMenu } from '../ui/ContextMenu.js';
 import { PeerInfoPanel } from '../ui/PeerInfoPanel.js';
@@ -228,7 +229,7 @@ import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { playCast, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease } from '../audio/Sfx.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
-import { dressedOf, regionWear, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
+import { dressedOf, regionWear, regionWindy, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
 import { offlineWakeLines } from '../data/WakeLines.js';
 import { settleDueConsignments } from '../store/ConsignSettle.js';
 import { ConsignQueue } from '../store/ConsignQueue.js';
@@ -240,7 +241,7 @@ import { hideLoadingAfterRender, isLoadingShown, setLoadingProgress, setLoadingS
 import { setAmbience } from '../audio/Ambience.js';
 import { playMusic, type MusicPlace } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
-import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, BUILDING_HOURS, shopHoursState, BUILDING_KIND_CYCLE, SHOP_CATALOG, ShopEntry, packQtyOf, packLabelOf } from '../data/ShopCatalog.js';
+import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, BUILDING_HOURS, shopHoursState, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf } from '../data/ShopCatalog.js';
 import { playSfx } from '../audio/SfxBank.js';
 
 interface RegionFieldInit {
@@ -1823,6 +1824,18 @@ export class RegionFieldScene extends Phaser.Scene {
     this.selfTitleText.setVisible(true).setPosition(this.playerBody.x, this.playerLabelY).setDepth(depth + 0.0007);
   }
 
+  /** 359(2) 비 · 눈이 오고 바람이 약한가(1초마다) — 우산을 펼 날씨 */
+  private umbrellaWeather = false;
+  /**
+   * 359(2) 주인공 우산 — 비 올 때 저절로 편다(사용자 결정). 낚시(힘 모으기 · 던지는 중) · 채집 · 자전거 · 실내면 접는다.
+   * 바람 센 날은 펴지 않는다. 바뀐 순간에만 그림을 다시 굽는다.
+   */
+  private updatePlayerUmbrella(): void {
+    const busy = this.charging || !!this.castProj || !!this.interior || GameState.isMounted
+      || !!this.forage?.isPlaying || !!this.forage?.isHolding;
+    if (GameState.setUmbrellaOpen(this.umbrellaWeather && !busy)) this.refreshCharacterLook();
+  }
+
   /** 장비·외형이 바뀌면 시트를 다시 굽는다 (장착 변경 → 즉시 반영) */
   refreshCharacterLook(): void {
     this.charSprite?.setConfig(characterLook());
@@ -2015,7 +2028,7 @@ export class RegionFieldScene extends Phaser.Scene {
   };
 
   /**
-   * OSM POI → 상점 카탈로그 종류. 매핑되지 않는 시설(미용실·의류점 등)은 마커만 표시.
+   * OSM POI → 상점 카탈로그 종류. 매핑되지 않는 시설(미용실 등)은 마커만 표시.
    * (SHOP_CATALOG 6종 프리셋을 재사용 — 지역 실상점 카탈로그는 후속)
    */
   private poiBuildingKind(poi: RegionPoi): BuildingKind | null {
@@ -2034,6 +2047,12 @@ export class RegionFieldScene extends Phaser.Scene {
       // 311차 — 철물점(OSM shop=hardware · doityourself · paint · trade · 이름에 철물 · 공구 · 건재) — 전에는 생활용품점으로 묶었다
       if (k === 'hardware' || k === 'doityourself' || k === 'paint' || k === 'trade' || k === 'building_materials'
         || /철물|철몰|공구|건재|페인트/.test(poi.name ?? '')) return 'hardware';
+      // 359(2) 옷가게 · 브랜드 매장(OSM shop=clothes · sports · outdoor(낚시 아님) · 손 POI `brand`) — 간판에 해안선 · 갯바위 · 먼바다면 그 브랜드 매장
+      //   낚시 가게 이름에 「갯바위」가 들어가도 옷 매장이 아니다 — 옷 종류일 때만 브랜드를 본다
+      const clothesKind = k === 'clothes' || k === 'fashion' || k === 'boutique' || k === 'sports'
+        || (k === 'outdoor' && !/낚시|낚스|피싱|fishing|tackle/i.test(poi.name ?? ''));
+      if (k === 'brand' || (clothesKind && brandOfShopName(poi.name) !== null)) return 'brand';
+      if (clothesKind) return 'clothes';
       if (k === 'supermarket' || k === 'grocery' || k === 'greengrocer') return 'mart';
       // 292차 — 낚시용품점(OSM shop=fishing · 「낚시」가 든 outdoor · 게임 캡처 tackle). 전에는 fishing이 직판장이었다
       if (k === 'fishing' || k === 'tackle' || (k === 'outdoor' && /낚시|낚스|피싱|fishing|tackle/i.test(poi.name ?? ''))) return 'tackle';
@@ -2143,7 +2162,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (bk === 'market' && interiorTemplateOf('market', name) === 'auction') return { w: 4, h: 3, kind: 'industrial', levels: 1 };
     const size: Record<BuildingKind, [number, number]> = {
       convenience: [2, 2], mart: [3, 2], market: [3, 2], restaurant: [3, 2], cafe: [2, 2], pub: [2, 2], pharmacy: [2, 2], daily: [3, 2], nursery: [3, 2],
-      mill: [2, 2], tackle: [3, 2], processor: [3, 2], hardware: [2, 2],
+      mill: [2, 2], tackle: [3, 2], processor: [3, 2], hardware: [2, 2], clothes: [2, 2], brand: [3, 2],
     };
     const [w, hh] = size[bk];
     return { w, h: hh, kind: 'commercial', levels: bk === 'mart' || bk === 'daily' || bk === 'pharmacy' ? 2 : (h < 0.5 ? 1 : 2) };
@@ -2678,7 +2697,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const base = `poi_sign_${kind}`;
     const col: Record<BuildingKind, number> = {
       convenience: 0x2f8a57, mart: 0xc8662a, market: 0x2a6aa8, restaurant: 0xa8402a,
-      cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a,
+      cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a, clothes: 0x8a4a7a, brand: 0x2a3a5a,
     };
     // 339차 — 큰 지도(타일 64px)는 코드로 찍은 간판(48 × 68px · 도트 입자 2px · 아이콘 2배). 옛 판은 24 × 32px이라 문(32 × 50px) 옆에서 작았다
     const art = mapArtScale(TR) > 1 ? signboardTexture(this, col[kind]) : null;
@@ -4024,7 +4043,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private openShop(kind: BuildingKind, branch?: MarketBranch, tab: 'buy' | 'consign' = 'buy', stall = false): void {
     if (this.shopPanel) return;
     this.dismountBike();   // 실내(상점)에선 자전거에서 내린다
-    const shop = SHOP_CATALOG[kind];
+    const shop = shopDefFor(kind, branch?.name);   // 359(2) 브랜드 매장은 간판의 브랜드만
     // 196차 — 판매처(지점)를 알려 둔다: 매입가의 가게 수요·시세 하락과 인벤 화살표가 이 지점 기준이 된다
     const where = branch ?? { key: `${this.region}:${kind}`, name: shop.name };
     MarketStore.open(where);
@@ -4804,7 +4823,8 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private onWeatherChanged(): void {
     this.fieldEvents?.resetSchedule();
-    setFieldWear(regionWear(this.region));   // 359 — 마을 사람 날씨 차림(옷은 화면 밖에서 · 우산은 바로)
+    this.wardrobeMs = 1000;   // 359(2) 다음 프레임에 우산 날씨를 다시 본다
+    setFieldWear(regionWear(this.region), regionWindy(this.region));   // 359 — 마을 사람 날씨 차림(옷은 화면 밖에서 · 우산은 바로)
     this.refreshFieldFeeding();
     const kind = ExternalDataStore.getWeatherKind(this.region);
     if (kind !== this.fxWeather) this.applyWeatherFx(kind);
@@ -5544,6 +5564,9 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     for (const id of r.added) {
       this.hud?.pushLog(`[상태] ${getStatusEffect(id)?.nameKo ?? id} 증상이 나타났습니다`);
+    }
+    for (const name of GameState.takeWornOutNotices()) {
+      this.hud?.pushLog(`[알림] ${name} — 다 닳았습니다`);   // 359(2) 따뜻함 · 방수가 절반 — 옷가게에서 수선
     }
     // 130차 (e) — 레벨업·면허 취득으로 열린 시너지를 여기서 한 번만 알린다
     //   (스킬 패널 밖에서 열리는 경로가 있어서 큐를 씬이 비운다)
@@ -7288,7 +7311,12 @@ export class RegionFieldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     if (!this.cinematicActive) this.ambientNpcs?.update(delta, cam.midPoint.x, cam.midPoint.y);
     this.wardrobeMs += delta;
-    if (this.wardrobeMs >= 1000) { this.wardrobeMs = 0; tickWardrobe(cam.worldView); }   // 359 — 화면 밖 사람부터 날씨 차림으로
+    if (this.wardrobeMs >= 1000) {
+      this.wardrobeMs = 0; tickWardrobe(cam.worldView);   // 359 — 화면 밖 사람부터 날씨 차림으로
+      const kind = ExternalDataStore.getWeatherKind(this.region);
+      this.umbrellaWeather = (kind === 'rain' || kind === 'shower' || kind === 'sleet' || kind === 'snow') && !regionWindy(this.region);
+    }
+    this.updatePlayerUmbrella();
     const px = this.playerBody.x, py = this.playerBody.y;
     if (this.cinematicActive) {
       // 167차 — 컷씬 배우들의 걷기 프레임(임시 배우·트리거 인물·플레이어)
@@ -7320,7 +7348,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 상점 카테고리 → 미니맵 아이콘 키 */
   private static readonly MINI_SHOP_ICON: Record<BuildingKind, string> = {
     convenience: 'mm_conv', mart: 'mm_mart', market: 'mm_market', restaurant: 'mm_food',
-    cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', mill: 'mm_mill', tackle: 'mm_tackle', processor: 'mm_mill', hardware: 'mm_hardware',
+    cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', mill: 'mm_mill', tackle: 'mm_tackle', processor: 'mm_mill', hardware: 'mm_hardware', clothes: 'mm_clothes', brand: 'mm_clothes',
   };
 
   /** 상점 POI 마커 (create 1회 — 위치·종류가 고정) */

@@ -52,6 +52,7 @@ import { RegionalPlotStore, type RegionalPlotSave } from './RegionalPlotStore.js
 import { CureQueue, type CureQueueSave } from './CureQueue.js';
 import { canSleep, applyPartialSleep, offlineCountsAsSleep, type SleepGate, kstParts, getQuestItem } from '@tra/core';
 import { carriedWeightG as coreCarriedWeightG, encumbranceOf, type Encumbrance } from '@tra/core';   // 324차 — 가방 무게 · 과적
+import { clothingSpecOf, clothingWarm, clothingWearDelta, rainExposure as coreRainExposure, type ClothingSpec } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { prologueSquid } from './Prologue.js';
 import { buildItemWikiCatalog } from '../data/WikiCatalog.js';
 import {
@@ -84,7 +85,7 @@ import { EnvironmentStore } from './EnvironmentStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
 import { CoolerStore, CoolerSaveState } from './CoolerStore.js';
 import { GroundItemStore, type GroundItemSaveState } from './GroundItemStore.js';
-import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory } from './InventoryStore.js';
+import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory, type InvItem } from './InventoryStore.js';
 import { repairQuestItems } from './QuestItemGuard.js';
 import { FridgeStore, FridgeSaveState } from './FridgeStore.js';
 import { HomeStore, type HomeSaveState } from './HomeStore.js';
@@ -944,6 +945,7 @@ export class GameStateManager {
     const st = coreTickStatuses(this._statuses, dtMs, { chanceMult: this.skillMult('immunity') });
     // 188차 — 보온 남은 시간 차감 · 저온·비 노출로 오한 발생(AG ③b). 오한→감기→독감은 위 진행 체인이 잇는다.
     if (this._warmMs > 0) this._warmMs = Math.max(0, this._warmMs - dtMs);
+    if (env.feelsLikeC !== undefined) this.wearClothes(dtMs);   // 359(2) 밖에서 입은 겉옷 · 펼친 우산이 닳는다
     if (this.rollChill(dtMs, env)) st.added.push('chill');
     // 상태이상 지속 피해 + 설사 등 추가 수분 소모
     if (st.hpLoss > 0) v.hp = Math.max(0, v.hp - st.hpLoss);
@@ -1245,15 +1247,78 @@ export class GameStateManager {
     return r.cured;
   }
 
-  /** 입은 옷 중 추위를 막는 겹 수 (후드·니트 · 재킷 · 비니 · 장갑 · 웨이더) — 최대 3으로 core가 자른다 */
+  /** 입은 옷 중 추위를 막는 겹 수 (후드·니트 · 재킷 · 비니 · 장갑 · 웨이더 + 359(2) 패딩 2 · 조끼 1) — 최대 3으로 core가 자른다 */
   private warmLayers(): number {
     const o = this._character?.outfit;
-    if (!o) return 0;
+    const worn = this.wornClothing().reduce((n, w) => n + clothingWarm(w.spec, w.item.wearPct), 0);
+    if (!o) return worn;
     return (o.shirt === 'hoodie' || o.shirt === 'knit' ? 1 : 0)
       + (o.outer === 'jacket' ? 1 : 0)
       + (o.hat === 'beanie' ? 1 : 0)
       + (o.gloves ? 1 : 0)
-      + (o.pants === 'waders' ? 1 : 0);
+      + (o.pants === 'waders' ? 1 : 0)
+      + worn;
+  }
+
+  // ─── 359(2) 겉옷 · 우산 ───
+  /** 우산을 펼쳤나 — 필드가 정한다(비 · 눈 · 바람 약함 · 밖 · 낚시 · 채집 · 자전거가 아님 · 가방에 우산) */
+  private _umbrellaOpen = false;
+  get umbrellaOpen(): boolean { return this._umbrellaOpen && !!this.umbrellaItem(); }
+  /** 바뀌었으면 true(그림을 다시 굽는다) */
+  setUmbrellaOpen(open: boolean): boolean {
+    const next = open && !!this.umbrellaItem();
+    if (next === this._umbrellaOpen) return false;
+    this._umbrellaOpen = next;
+    return true;
+  }
+  /** 가방의 우산 — 덜 닳은 것 · 좋은 것부터 */
+  umbrellaItem(): InvItem | undefined {
+    let best: InvItem | undefined, bestScore = -Infinity;
+    for (const i of InventoryStore.items) {
+      const spec = clothingSpecOf(i.id);
+      if (spec?.kind !== 'umbrella') continue;
+      const score = ((i.wearPct ?? 0) >= 100 ? -1e7 : 0) + spec.price - (i.wearPct ?? 0);
+      if (score > bestScore) { best = i; bestScore = score; }
+    }
+    return best;
+  }
+  /** 입은 겉옷(패딩 · 조끼 · 우비) */
+  private wornClothing(): { item: InvItem; spec: ClothingSpec }[] {
+    const out: { item: InvItem; spec: ClothingSpec }[] = [];
+    for (const i of InventoryStore.items) {
+      if (!i.equipped) continue;
+      const spec = clothingSpecOf(i.id);
+      if (spec && spec.kind !== 'umbrella') out.push({ item: i, spec });
+    }
+    return out;
+  }
+  /** 비에 젖는 몫(1 = 그대로) — 입은 겉옷 중 가장 잘 막는 것과 펼친 우산 */
+  private rainExposureNow(): number {
+    let coat: { spec: ClothingSpec; wearPct?: number } | undefined;
+    for (const w of this.wornClothing()) if (!coat || w.spec.rainBlock > coat.spec.rainBlock) coat = { spec: w.spec, wearPct: w.item.wearPct };
+    const u = this.umbrellaOpen ? this.umbrellaItem() : undefined;
+    const us = u ? clothingSpecOf(u.id) : undefined;
+    return coreRainExposure(coat, us && u ? { spec: us, wearPct: u.wearPct } : undefined);
+  }
+  /** 다 닳은 옷 이름(필드가 한 번 알리고 비운다) */
+  private _wornOutNotices: string[] = [];
+  takeWornOutNotices(): string[] { const r = this._wornOutNotices; this._wornOutNotices = []; return r; }
+  private wearClothes(dtMs: number): void {
+    const hours = dtMs / 3_600_000;
+    const raining = this.rainingHere();
+    const wear = (item: InvItem, spec: ClothingSpec): void => {
+      if (InventoryStore.addClothingWear(item, clothingWearDelta(spec, hours, raining))) this._wornOutNotices.push(item.name);
+    };
+    for (const w of this.wornClothing()) wear(w.item, w.spec);
+    if (this.umbrellaOpen) {
+      const u = this.umbrellaItem();
+      const us = u ? clothingSpecOf(u.id) : undefined;
+      if (u && us) wear(u, us);
+    }
+  }
+  private rainingHere(): boolean {
+    const kind = ExternalDataStore.getWeatherKind(this.currentRegionId);
+    return kind === 'rain' || kind === 'shower' || kind === 'sleet' || kind === 'snow';
   }
 
   /**
@@ -1263,10 +1328,9 @@ export class GameStateManager {
   private rollChill(dtMs: number, env: VitalsEnv): boolean {
     if (this._warmMs > 0 || env.feelsLikeC === undefined) return false;
     if (this.hasStatus('chill') || this.hasStatus('cold') || this.hasStatus('flu')) return false;
-    const kind = ExternalDataStore.getWeatherKind(this.currentRegionId);
-    const raining = kind === 'rain' || kind === 'shower' || kind === 'sleet' || kind === 'snow';
+    const raining = this.rainingHere();
     const rate = coreChillRate({
-      feelsLikeC: env.feelsLikeC, raining,
+      feelsLikeC: env.feelsLikeC, raining, rainExposure: this.rainExposureNow(),
       coldResistRank: env.coldResistRank ?? this.skillRank('life_cold'),
       warmLayers: this.warmLayers(),
     });

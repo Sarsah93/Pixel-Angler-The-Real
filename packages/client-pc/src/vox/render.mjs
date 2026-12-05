@@ -54,6 +54,11 @@ export function looksRamps(look, shift = true) {
   r[MAT.held4] = ramp(0x3f6fb0, shift);
   r[MAT.beard] = ramp(look.beardColor ?? look.hair, shift);   // 359
   r[MAT.stripe] = ramp(look.hatStripe ?? 0xb5332a, shift);
+  r[MAT.glass] = ramp(0xd6e4ea, shift);   // 359(2) 투명 비닐 우산 — 뒤를 비쳐 섞는다(renderA)
+  r[MAT.rib] = ramp(0x9aa0a8, shift);
+  r[MAT.trim] = ramp(look.outerTrim ?? 0xd8c08a, shift);   // 359(2) 어깨 배색
+  r[MAT.reflect] = ramp(0xd9dee4, shift);
+  r[MAT.umb] = ramp(look.umbColor ?? 0x2a2b2e, shift);   // 359(2) 주인공 우산 갓                  // 반사띠     // 우산 살 · 대
   return r;
 }
 
@@ -61,14 +66,14 @@ export function looksRamps(look, shift = true) {
 export const DIRS = [['down', 0], ['downright', 45], ['right', 90], ['upright', 135], ['up', 180], ['upleft', 225], ['left', 270], ['downleft', 315]];
 
 /** 광선 쏘기 — 화면 칸마다 처음 닿는 복셀 */
-export function raycast(vg, yawDeg, headOver = true) {
+export function raycast(vg, yawDeg, headOver = true, gy = GY) {   // 359(2) gy — 위로 늘린 칸(우산)은 발 줄을 내려 위쪽 줄을 쏜다
   const part = vg.part;
   const a = (yawDeg * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
   const N = CELL * CELL;
-  const hit = new Int32Array(N).fill(-1), depth = new Float32Array(N).fill(1e9);
+  const hit = new Int32Array(N).fill(-1), depth = new Float32Array(N).fill(1e9), hit2 = new Int32Array(N).fill(-1);
   const { x0, y0, z0, w, d, h, mat } = vg;
   for (let v = 0; v < CELL; v++) for (let u = 0; u < CELL; u++) {
-    const sx = u + 0.5 - GX, sy = v + 0.5 - GY;
+    const sx = u + 0.5 - GX, sy = v + 0.5 - gy;
     const dmin = -40;
     let Y = sy * SP - dmin * CP, Z = -sy * CP - dmin * SP;
     for (let t = 0; t < 90; t += 0.2) {
@@ -79,6 +84,13 @@ export function raycast(vg, yawDeg, headOver = true) {
       const ix = Math.floor(mx - x0), iy = Math.floor(my - y0), iz = Math.floor(Zv - z0);
       if (ix < 0 || iy < 0 || iz < 0 || ix >= w || iy >= d || iz >= h) continue;
       const i = (iz * d + iy) * w + ix;
+      if (mat[i] === MAT.glass && hit[v * CELL + u] < 0) {
+        // 359(2) 투명 비닐 — 처음 닿은 비닐 칸을 적고 그 뒤의 첫 칸(머리 · 몸)을 더 찾는다(renderA가 섞는다)
+        hit[v * CELL + u] = i; depth[v * CELL + u] = t;
+        continue;
+      }
+      if (mat[i] === MAT.glass) continue;
+      if (mat[i] && hit[v * CELL + u] >= 0 && mat[hit[v * CELL + u]] === MAT.glass) { hit2[v * CELL + u] = i; break; }
       if (mat[i]) {
         hit[v * CELL + u] = i; depth[v * CELL + u] = t;
         // 346(13) 머리가 몸 위 — 처음 닿은 칸이 몸통(목 · 가슴)이면 2.6칸 더 들어가 보고, 그 안에 머리(얼굴 살)가 있으면 머리를 보인다.
@@ -96,9 +108,10 @@ export function raycast(vg, yawDeg, headOver = true) {
       }
     }
   }
-  return { hit, depth, ca, sa };
+  return { hit, depth, ca, sa, hit2 };
 }
 
+const SENT_MATS = new Set([MAT.shirt, MAT.pants, MAT.shoe, MAT.hat, MAT.outer, MAT.glove, MAT.pack]);
 const LIGHT = (() => { const l = [-0.62, 0.5, 0.62]; const n = Math.hypot(...l); return l.map((x) => x / n); })();
 const viewN = (vg, i, ca, sa) => { const nx = vg.nrm[i * 3], ny = vg.nrm[i * 3 + 1], nz = vg.nrm[i * 3 + 2]; return [nx * ca + ny * sa, -nx * sa + ny * ca, nz]; };
 const limbOf = (p) => (p === 'armL' || p === 'armR' || p === 'legL' || p === 'legR' || p === 'footL' || p === 'footR' ? p.replace('foot', 'leg') : p);
@@ -206,7 +219,7 @@ export const REGION_COLORS = [0, 0xf2c230, 0x3d7fd9, 0x3cb46e, 0xe0453a, 0xe86fb
 export function renderA(vg, built, look, yaw, opt = {}) {
   const ramps = looksRamps(look, opt.shift !== false);
   const rc = opt.rc ?? raycast(vg, yaw);   // 시뮬레이터는 광선 결과를 재사용한다(얼굴만 바뀌면 다시 쏘지 않는다)
-  const N = CELL * CELL, out = new Int32Array(N).fill(-1), matOf = new Uint8Array(N), tone = new Int8Array(N);
+  const N = CELL * CELL, out = new Int32Array(N).fill(-1), matOf = new Uint8Array(N), tone = new Int8Array(N), semi = [];
   for (let i = 0; i < N; i++) {
     const h = rc.hit[i];
     if (h < 0) continue;
@@ -219,6 +232,16 @@ export function renderA(vg, built, look, yaw, opt = {}) {
     const t = m === MAT.skin ? (lv > 0.5 ? 3 : lv > -0.32 ? 2 : 1) : lv > 0.52 ? 3 : lv > -0.02 ? 2 : 1;
     tone[i] = t; matOf[i] = m;
     out[i] = ramps[m][t];
+    // 359(2) 투명 비닐 — 뒤에 보이는 칸(머리카락 · 얼굴 · 몸)의 색을 비닐 색과 섞는다(반투명 · 가장자리는 테가 따로 선다)
+    const h2 = rc.hit2 ? rc.hit2[i] : -1;
+    // 옷 색 자리(나중에 팔레트로 바꾸는 표시 색)는 섞으면 바꿀 수 없어 비닐 색만 둔다
+    if (m === MAT.glass && h2 < 0) semi.push(i);   // 뒤가 빈 비닐 = 땅이 비쳐 보이게(반투명 픽셀)
+    if (m === MAT.glass && h2 >= 0 && !SENT_MATS.has(vg.mat[h2])) {
+      const m2 = vg.mat[h2], n2 = viewN(vg, h2, rc.ca, rc.sa);
+      const l2 = n2[0] * LIGHT[0] + n2[1] * LIGHT[1] + n2[2] * LIGHT[2];
+      const t2 = l2 > 0.52 ? 3 : l2 > -0.02 ? 2 : 1;
+      out[i] = mix(ramps[m2][t2], ramps[m][t], 0.5);
+    }
   }
   // 턱 아래 그늘 한 줄 — 머리(피부) 바로 아래가 몸통이면 몸통 칸을 그늘로
   for (let v = 1; v < CELL; v++) for (let u = 0; u < CELL; u++) {
@@ -294,7 +317,7 @@ export function renderA(vg, built, look, yaw, opt = {}) {
     }
     for (const [i, c] of add) out[i] = c;
   }
-  return finish(out, opt.palette);
+  return finish(out, opt.palette, semi.length ? (() => { const g = ramps[MAT.glass]; const set = new Set(g); return semi.filter((i) => set.has(out[i])); })() : null);
 }
 
 /** 346(8 · 10) 직접 찍은 도장 — 방향 고르기. 315°는 오른쪽 아래의 거울 · 270°는 오른쪽 옆의 거울 · face.sideAuto면 옆은 자동 눈 */
@@ -533,13 +556,14 @@ function nearest(c, pal) {
   for (const p of pal) { const dr = r - ((p >> 16) & 255), dg = g - ((p >> 8) & 255), db = b - (p & 255); const rm = (r + ((p >> 16) & 255)) / 2; const dd = (2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db; if (dd < bd) { bd = dd; best = p; } }
   return best;
 }
-function finish(out, palette) {
+function finish(out, palette, semi) {
   const rgba = new Uint8ClampedArray(CELL * CELL * 4);
   for (let i = 0; i < out.length; i++) {
     if (out[i] < 0) continue;
     const c = palette ? nearest(out[i], palette) : out[i];
     rgba[i * 4] = (c >> 16) & 255; rgba[i * 4 + 1] = (c >> 8) & 255; rgba[i * 4 + 2] = c & 255; rgba[i * 4 + 3] = 255;
   }
+  if (semi) for (const i of semi) rgba[i * 4 + 3] = 120;   // 359(2) 투명 비닐 우산 — 바탕이 비친다
   return rgba;
 }
 

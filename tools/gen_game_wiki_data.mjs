@@ -841,6 +841,30 @@ const rules = [
       ['이야기 인물', '늘 쓰던 모자와 앞치마는 그대로 두고 겉옷 · 우산만 바뀐다'],
       ['실내', '가게 · 집 안에서는 평소 차림이다. 추운 날은 니트만 입는다'],
       ['갈아입는 때', '옷은 보이지 않을 때 갈아입는다. 비가 오면 우산은 바로 편다'],
+      ['바람 센 날', '바람이 초속 8m를 넘으면 우산을 펴지 않고 우비를 입는다'],
+    ],
+  },
+  {
+    id: 'clothing_359', round: 359, hidden: false, title: '패딩 · 우비 · 우산 — 주인공의 겉옷',
+    lede: '주인공도 날씨에 맞춰 겉옷을 사 입는다. 패딩은 추위를, 우비와 우산은 비를 막는다.',
+    rows: [
+      ['겉옷', '패딩 점퍼 · 경량 패딩 조끼 · 우비 · 우산'],
+      ['따뜻함', '패딩은 두 겹, 조끼는 한 겹. 비에 젖으면 몸이 빨리 식는데 우비 · 우산이 그것을 막는다'],
+      ['우산', '가방에 있으면 비 올 때 저절로 편다. 낚시 · 채집 · 자전거 · 실내에서는 접는다. 바람이 센 날은 펴지 않는다'],
+      ['닳기', '밖에서 입은 시간만큼 닳고, 비가 오면 두 배로 닳는다. 다 닳으면 따뜻함 · 방수가 절반이다'],
+      ['수선', '옷가게 · 브랜드 매장의 「수선하기」. 그 브랜드 옷은 그 브랜드 매장에서 반값이다. 일회용 우비 · 비닐우산은 고치지 않는다'],
+    ],
+  },
+  {
+    id: 'clothing_shops_359', round: 359, hidden: false, title: '옷가게와 브랜드 매장',
+    lede: '겉옷은 여러 가게에서 판다. 싼 옷은 금방 닳고 모양이 투박하고, 브랜드 옷은 비싸지만 오래 간다.',
+    rows: [
+      ['사이소', '싼 아웃도어. 한 색이고 무겁다'],
+      ['편의점', '일회용 우비와 비닐우산'],
+      ['낚시용품점', '낚시 전문 「갯바위 ROCKLINE」의 패딩 · 우비'],
+      ['옷가게', '여러 브랜드의 겉옷과 우산'],
+      ['브랜드 매장', '한 브랜드만. 「해안선 TIDEWAY」(중가) · 「갯바위 ROCKLINE」(낚시) · 「먼바다 FARSEA」(고급)'],
+      ['자리', '속초 둘 · 여수 · 부산 감천 · 울산 · 포항 · 제주시. 미니맵에 점퍼 아이콘'],
     ],
   },
   {
@@ -2172,7 +2196,7 @@ const MAP_PX = 8, MAP_SHEET = 4096, MAP_OV_PX = 2;
 const mapData = readJson(path.join(ROOT, 'tools/wiki_map_data.json'))
   ?? { placements: [], places: [], triggers: [], buildingLabel: {}, buildingGoods: {}, buildingHours: {}, poiLabel: {}, hometown: null, poiKinds: {} };
 // 311차 — 낚시용품점 · 방앗간 · 가공장(빠져 있었다) · 철물점 — 게임 미니맵(`RegionFieldScene.MINI_SHOP_ICON`)과 같은 아이콘
-const MM_ICON = { convenience: 'mm_conv', mart: 'mm_mart', market: 'mm_market', restaurant: 'mm_food', cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', tackle: 'mm_tackle', mill: 'mm_mill', processor: 'mm_mill', hardware: 'mm_hardware' };
+const MM_ICON = { convenience: 'mm_conv', mart: 'mm_mart', market: 'mm_market', restaurant: 'mm_food', cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', tackle: 'mm_tackle', mill: 'mm_mill', processor: 'mm_mill', hardware: 'mm_hardware', clothes: 'mm_clothes', brand: 'mm_clothes' };
 const HOURS_KO = (h) => (!h ? '' : h === 'always' ? '24시간' : `${h.open}~${h.close}시`);
 const NPC_BEHAVIOR_KO = { stall: '좌판을 지킨다', patrol: '오가며 둘러본다', fishing: '낚시한다', wander: '서성인다' };
 const FACING_KO = { down: '정면', left: '왼쪽', right: '오른쪽', up: '뒤' };
@@ -2328,9 +2352,9 @@ for (const m of mapList) {
 }
 const maps = {
   px: MAP_PX, sheet: MAP_SHEET,
-  icons: ['mm_conv', 'mm_mart', 'mm_market', 'mm_food', 'mm_cafe', 'mm_pub', 'mm_pharm', 'mm_daily', 'mm_nursery', 'mm_tackle', 'mm_mill', 'mm_hardware', 'mm_poi', 'mm_npc', 'mm_quest', 'mm_ready']
+  icons: ['mm_conv', 'mm_mart', 'mm_market', 'mm_food', 'mm_cafe', 'mm_pub', 'mm_pharm', 'mm_daily', 'mm_nursery', 'mm_tackle', 'mm_mill', 'mm_hardware', 'mm_clothes', 'mm_poi', 'mm_npc', 'mm_quest', 'mm_ready']
     .map((id) => ({ id, img: imgOf(`px:${id}`) })).filter((x) => x.img),
-  legend: [['mm_market', '직판장 · 위판장 · 좌판'], ['mm_tackle', '낚시용품점'], ['mm_mart', '식자재마트'], ['mm_daily', '생활용품점'], ['mm_hardware', '철물점'], ['mm_nursery', '종묘사'], ['mm_mill', '방앗간 · 가공장'], ['mm_conv', '편의점'], ['mm_pharm', '약국'],
+  legend: [['mm_market', '직판장 · 위판장 · 좌판'], ['mm_tackle', '낚시용품점'], ['mm_mart', '식자재마트'], ['mm_daily', '생활용품점'], ['mm_hardware', '철물점'], ['mm_clothes', '옷가게 · 브랜드 매장'], ['mm_nursery', '종묘사'], ['mm_mill', '방앗간 · 가공장'], ['mm_conv', '편의점'], ['mm_pharm', '약국'],
     ['mm_food', '음식점'], ['mm_cafe', '카페'], ['mm_pub', '주점'], ['mm_poi', '장소(거래 없음)'], ['mm_npc', '이야기 인물']],
   list: mapList, npcAt, placeAt, triggersByQuest, regionMaps,
 };

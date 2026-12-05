@@ -10,7 +10,7 @@
  * 모듈 하나가 필드 하나의 상태를 든다 — 필드 씬은 한 번에 하나다(create에서 `resetWardrobe` · 날씨가 바뀌면 `setFieldWear`).
  */
 import type Phaser from 'phaser';
-import { characterOf, castWearWho, dressForWeather, weatherWearOf, type CharConfig, type WeatherWear } from '@tra/core';
+import { characterOf, castWearWho, dressForWeather, weatherWearOf, UMBRELLA_WIND_MS, type CharConfig, type WeatherWear } from '@tra/core';
 import { ExternalDataStore } from '../../store/ExternalDataStore.js';
 import { CHAR_SCALE } from '@tra/core';
 import { ensureCharSheet, retextureOnVox, type CharacterSprite } from '../../ui/CharacterSprite.js';
@@ -26,13 +26,20 @@ export function regionWear(region: string): WeatherWear {
 }
 
 let wear: WeatherWear = 'normal';
+/** 359(2) 바람이 세면 우산을 펴지 않는다(우비) */
+let windy = false;
+
+/** 그 지역 바람이 우산을 못 펼 만큼 센가 */
+export function regionWindy(region: string): boolean {
+  return (ExternalDataStore.getKmaWeather(region)?.windSpeedMs ?? 0) >= UMBRELLA_WIND_MS;
+}
 
 /** 지금 필드의 차림 */
 export function fieldWear(): WeatherWear { return wear; }
 
 /** 날씨 차림을 입힌 외형(이 필드의 지금 날씨) — `characterOf` 대신 쓴다 */
 export function dressedOf(id: string, fallback?: CastFallback, indoor = false): CharConfig {
-  return dressForWeather(characterOf(id, fallback), wear, castWearWho(id, fallback), indoor);
+  return dressForWeather(characterOf(id, fallback), wear, castWearWho(id, fallback), indoor, windy);
 }
 
 interface WardrobeEntry {
@@ -54,6 +61,7 @@ let seq = 0;
 export function resetWardrobe(region: string): void {
   entries.clear();
   wear = regionWear(region);
+  windy = regionWindy(region);
 }
 
 /**
@@ -88,11 +96,11 @@ export function wardrobeCfg(id: string, fallback?: CastFallback): CharConfig {
 }
 
 /** 날씨가 바뀌었다 — 갈아입을 옷을 정해 두고, 우산처럼 든 것이 바뀌는 사람은 바로 */
-export function setFieldWear(w: WeatherWear): void {
-  if (w === wear) return;
-  wear = w;
+export function setFieldWear(w: WeatherWear, wind = windy): void {
+  if (w === wear && wind === windy) return;
+  wear = w; windy = wind;
   for (const e of entries.values()) {
-    const next = dressForWeather(characterOf(e.id, e.fallback), w, castWearWho(e.id, e.fallback), e.indoor);
+    const next = dressForWeather(characterOf(e.id, e.fallback), w, castWearWho(e.id, e.fallback), e.indoor, windy);
     e.next = next;
     if (next.outfit.held !== e.cfg.outfit.held) put(e);
   }

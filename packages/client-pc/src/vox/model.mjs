@@ -5,7 +5,11 @@ export const MAT = { skin: 1, hair: 2, shirt: 3, pants: 4, shoe: 5, sole: 6, eye
   // 351 ② 옷 · 장비 — 겉옷 · 장갑 · 배낭 · 손에 든 것(낚싯대 짙은 탄소 · 알루미늄 · 뜰채 그물 · 통 파랑)
   outer: 12, glove: 13, pack: 14, held: 15, held2: 16, held3: 17, held4: 18,
   // 359 수염 · 두건 줄무늬
-  beard: 19, stripe: 20 };
+  beard: 19, stripe: 20,
+  // 359(2) 투명 비닐 우산 갓(반투명 — 그리는 쪽이 뒤를 비쳐 섞는다) · 우산 살(짙은 쇠)
+  glass: 21, rib: 22,
+  // 359(2) 주인공 브랜드 옷 — 어깨 배색(요크) · 가슴 반사띠
+  trim: 23, reflect: 24, umb: 25 };
 
 // ── 작은 행렬 ──
 const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -146,7 +150,7 @@ function bodyScale(parts, look) {
 export function buildParts(look, pose) {
   const P = { ...STAND, ...pose };
   // 359 우산 — 오른팔은 걸을 때도 흔들지 않고 가슴 앞에서 손잡이를 쥔다(우산이 머리 위에 머문다)
-  if (look.held === 'umbrella') P.armR = { swing: 18, abduct: 12, elbow: 96 };
+  if (look.held === 'umbrella') P.armR = { swing: 22, abduct: 14, elbow: 104 };   // 359(2) 손이 가슴 위 · 대가 머리 옆으로 곧게
   const f = look.sex === 'f';
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
@@ -212,6 +216,13 @@ export function buildParts(look, pose) {
         d = Math.max(d, (waistZ - lo) - z, z - hi);
         if (OK === 'vest' && q[1] > 0 && Math.abs(q[0]) < 0.9) d = Math.max(d, 0.6);
         return d;
+      },
+      // 359(2) 브랜드 옷 — 어깨 배색(요크 · 위 2.4칸) · 가슴 반사띠(가로 한 줄). 싼 옷(사이소)은 한 색
+      matAt(p) {
+        const z = chest.local(p)[2] + 9.4;
+        if (look.outerReflect && Math.abs(z - (hi - 5.6)) < 0.5) return MAT.reflect;
+        if (look.outerTrim != null && z > hi - 2.4) return MAT.trim;
+        return MAT.outer;
       } });
     if (OK === 'padding') parts.push(ellipsoid(torso, [0, 0, 14.4], [3.9, 3.6, 1.3], MAT.outer, 'torso', 2));   // 세운 깃
     if (OK === 'raincoat') {
@@ -353,16 +364,31 @@ export function buildParts(look, pose) {
     } else if (HK === 'crate') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.6])), [0, 0, 0], [3.6, 2.6, 2.8], 0.7, MAT.held4, 'held', 3));
     } else if (HK === 'umbrella') {
-      // 359 우산 — 어깨에 기대어 뒤로 젖힌 우산(칸 64 안에 머리 위 자리가 모자라 머리 뒤 · 위로 덮는다)
-      //   대 = 손에서 어깨 위 뒤쪽으로 · 덮개 = 그 끝을 축으로 한 납작한 갓(색 = 배낭 자리 색을 빌린다 · 그릴 때 바꾼다)
-      const tip = at(torso, [shX * 0.3, -8.5, 0]);
-      const top = [tip[0], tip[1], 50.5];
-      parts.push(capsule(add(H, [0, 0, -1.4]), top, 0.5, 0.45, MAT.held, 'held', 3));
-      const ax = sub(top, H), al = len(ax), u = [ax[0] / al, ax[1] / al, ax[2] / al], R = 11.5;
-      parts.push({ part: 'held', mat: MAT.pack, prio: 6, d(p) {
-        const v = sub(p, top), a = dot(v, u), rr = Math.sqrt(Math.max(0, dot(v, v) - a * a));
-        const cap = Math.hypot(rr, (a + 2.0) * 2.6) - R;   // 납작한 갓(속이 찬 렌즈 — 위에서 보면 매끈한 한 면)
-        return Math.max(cap, -(a + 2.0) - 0.1);
+      // 359(2) 우산 — 사용자 결정: 머리 위로 세움 · 둥근 지붕 + 살 8개 · 어깨보다 조금 넓게(머리의 약 1.6배) · 투명 비닐은 반투명.
+      //   대 = 손에서 머리 옆(쥔 손 쪽)을 지나 위로 곧게 · 갓 = 꼭지를 중심으로 한 둥근 지붕(살 끝마다 가장자리가 조금 튀어나와 물결)
+      //   머리보다 조금 높게 둬 정면에서 얼굴이 보인다. 대는 머리 속을 지나면 머리에 가려진다(손 · 손잡이 · 머리 위만 보인다)
+      const hc = at(torso, [0, 0.3, 26.2]);                       // 머리 가운데 언저리(목 위 · 숙임 따라)
+      const A = [hc[0] + shX * 0.38, hc[1] - 0.6, 70.5];          // 꼭지(갓 꼭대기)
+      const R0 = 15.5, zRim = 61.0, TH = 1.6, glassC = !!look.clear;
+      parts.push(capsule(add(H, [0, 0, -1.0]), A, 0.45, 0.42, MAT.rib, 'held', 3));              // 대
+      parts.push(capsule(add(H, [0, 0, -1.0]), add(H, [0, 0.9, -3.2]), 0.62, 0.62, MAT.held2, 'held', 3));   // 손잡이(J — 아래로 굽음)
+      parts.push(capsule(add(H, [0, 0.9, -3.2]), add(H, [0, 2.0, -2.6]), 0.62, 0.6, MAT.held2, 'held', 3));
+      parts.push(capsule(A, add(A, [0, 0, 0.9]), 0.45, 0.35, MAT.rib, 'held', 7));               // 꼭지 끝(물미)
+      const zTop = (r) => A[2] - 0.4 - (A[2] - 0.4 - zRim) * Math.pow(Math.min(1, r / R0), 2.0);
+      const canopyMat = glassC ? MAT.glass : look.umbColor != null ? MAT.umb : MAT.pack;
+      parts.push({ part: 'held', mat: canopyMat, prio: 6, d(p) {
+        const dx = p[0] - A[0], dy = p[1] - A[1], r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
+        const c = Math.abs(Math.cos(4 * th));                     // 살 자리 1 · 살 사이 0
+        const Rt = R0 * (0.92 + 0.08 * c ** 3);                   // 살 끝은 튀어나오고 사이는 들어간다
+        const top = zTop(r) + (1 - c) * 0.8 * Math.min(1, r / R0) ** 3;   // 살 사이 가장자리는 조금 들린다(물결)
+        return Math.max(r - Rt, p[2] - top, top - TH - p[2]);
+      },
+      // 살 8개 — 지붕 면 위의 짙은 선(꼭지에서 살 끝까지) · 가장자리 끝은 살 끝 점
+      matAt(p) {
+        const dx = p[0] - A[0], dy = p[1] - A[1], r = Math.hypot(dx, dy);
+        if (r < 1.6) return MAT.rib;
+        const s8 = Math.abs(Math.sin(4 * Math.atan2(dy, dx)));
+        return s8 * r < 0.55 ? MAT.rib : canopyMat;
       } });
     } else if (HK === 'can') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.7])), [0, 0, 0], [1.9, 1.9, 2.2], 1.4, MAT.held4, 'held', 3));
@@ -412,7 +438,7 @@ export function buildParts(look, pose) {
 }
 
 /** 복셀 격자 — 칸마다 재질 · 부품 · 법선(SDF 기울기) */
-export const GRID = { x0: -24, y0: -24, z0: 0, w: 48, d: 48, h: 64 };   // 351 ② 손에 든 낚싯대 · 뜰채가 들어가게 ±16 → ±24
+export const GRID = { x0: -24, y0: -24, z0: 0, w: 48, d: 48, h: 80 };   // 359(2) 우산 갓이 머리 위로 올라가게 64 → 80(빈 덩이는 건너뛴다)   // 351 ② 손에 든 낚싯대 · 뜰채가 들어가게 ±16 → ±24
 export function voxelize(built, { eyeVoxels = false } = {}) {
   const { parts } = built;
   const { x0, y0, z0, w, d, h } = GRID;

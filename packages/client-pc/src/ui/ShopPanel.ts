@@ -18,6 +18,7 @@
 
 import { cv, cvText } from './ColorAssist.js';
 import Phaser from 'phaser';
+import { clothingSpecOf, clothingRepairFee, clothingDurabilityPct, brandOfShopName } from '@tra/core';   // 359(2) 옷 수선
 import { rareArrivalInDays, GEAR_FAULTS, gearRepairFee, affinityTier, AFFINITY_TIER_LABEL, getStoryNpc, type AffinityTier, type NpcShopTerms } from '@tra/core';
 import { GameState } from '../store/GameState.js';
 import { InventoryStore, InvItem, CATEGORY_LABEL, isSealedBaitBundle, condLabel, type InvCategory } from '../store/InventoryStore.js';
@@ -252,7 +253,16 @@ export class ShopPanel extends DraggablePanel {
   private tabDefs: { id: ShopTab; label: string }[] = [];
   /** 수리 가능 상점 = 낚시 장비를 취급하는 곳 (직판장 · 생활용품점) */
   private get canRepair(): boolean {
-    return this.shop.kind === 'market' || this.shop.kind === 'daily' || this.shop.kind === 'tackle';
+    return this.shop.kind === 'market' || this.shop.kind === 'daily' || this.shop.kind === 'tackle' || this.mendsClothes;
+  }
+  /** 359(2) 옷가게 · 브랜드 매장 — 「수리」 대신 닳은 옷을 수선한다 */
+  private get mendsClothes(): boolean { return this.shop.kind === 'clothes' || this.shop.kind === 'brand'; }
+  /** 359(2) 옷 수선비 — 브랜드 옷을 그 브랜드 매장에서 고치면 싸다 */
+  private clothingFee(item: InvItem): number | null {
+    const spec = clothingSpecOf(item.id);
+    if (!spec) return null;
+    const atBrand = this.shop.kind === 'brand' ? brandOfShopName(this.shop.name) ?? undefined : undefined;
+    return clothingRepairFee(spec, item.wearPct, atBrand);
   }
   private selectedRepair: InvItem | null = null;
   /** 위판 창구를 겸하는 상점인가 (147차 — 건물 종류가 아니라 데이터가 정한다) */
@@ -612,7 +622,7 @@ export class ShopPanel extends DraggablePanel {
       { id: 'sell', label: '판매하기' },
     ];
     // 136차 — 수리점: 낚시 장비를 다루는 상점(직판장·생활용품점)만 수리를 받는다
-    if (this.canRepair) defs.push({ id: 'repair', label: '수리하기' });
+    if (this.canRepair) defs.push({ id: 'repair', label: this.mendsClothes ? '수선하기' : '수리하기' });
     // 147차 — 위판 창구를 겸하는 곳(속초는 직판장)
     if (this.canConsignHere) defs.push({ id: 'consign', label: '위판하기' });
     this.tabDefs = defs;
@@ -666,7 +676,7 @@ export class ShopPanel extends DraggablePanel {
       this.tabTexts.get(id)!.setColor(selected ? '#F6D58A' : '#9CA3B2');
     });
     this.footerRight?.setText(
-      this.currentTab === 'repair' ? '수리' : this.currentTab === 'consign' ? (this.auctionOpenNow() ? '출품하기' : '맡겨 두기') : '판매');
+      this.currentTab === 'repair' ? (this.mendsClothes ? '수선' : '수리') : this.currentTab === 'consign' ? (this.auctionOpenNow() ? '출품하기' : '맡겨 두기') : '판매');
     this.updateFooterLabels();
   }
 
@@ -741,6 +751,22 @@ export class ShopPanel extends DraggablePanel {
       gy0 = this.renderFavHeader(favs);
       favs.forEach((entry) => cells.push(this.buyCell(entry, reco)));
       if (favs.length === 0) this.renderEmptyNote(gy0, t('진열 칸 오른쪽 위 별을 누르면 여기에 모인다.'));
+    } else if (this.currentTab === 'repair' && this.mendsClothes) {
+      // 359(2) 닳은 겉옷 · 우산 수선 — 편의점 일회용품은 고치지 않는다
+      const worn = InventoryStore.wornClothes();
+      worn.forEach((item) => {
+        const fee = this.clothingFee(item);
+        cells.push({
+          icon: item.icon, iconTexture: item.iconTexture, name: item.name,
+          priceLabel: fee === null ? t('수선 불가') : `${fee.toLocaleString()}원`,
+          qtyLabel: `${clothingDurabilityPct(item.wearPct)}%`,
+          selected: this.selectedRepair?.id === item.id,
+          tooltip: `${item.name}\n${t('내구도')} ${clothingDurabilityPct(item.wearPct)}%`,
+          onSelect: () => { this.selectedRepair = item; this.renderGrid(); },
+          onDetail: () => this.cbs.onOpenDetail(item),
+        });
+      });
+      if (worn.length === 0) this.renderEmptyNote(gy0, t('닳은 옷이 없습니다.'));
     } else if (this.currentTab === 'repair') {
       // 136차 — 고장난 장비 목록. 수리 불가(절지 파단·찌 파손)는 폐기 안내만 뜬다.
       const faulty = InventoryStore.faultyItems();
@@ -1474,6 +1500,7 @@ export class ShopPanel extends DraggablePanel {
 
   /** 136차 — 수리 실행: 재화 차감 후 고장 해제 */
   private doRepair(): void {
+    if (this.mendsClothes) { this.doMend(); return; }
     const item = this.selectedRepair;
     if (!item?.fault) { this.setStatus('수리할 장비를 먼저 선택하세요.'); return; }
     const def = GEAR_FAULTS[item.fault];
@@ -1487,6 +1514,23 @@ export class ShopPanel extends DraggablePanel {
     InventoryStore.clearFault(item);
     this.selectedRepair = null;
     this.setStatus(`${item.name} 수리 완료 — ${fee.toLocaleString()}원 지불`);
+    this.refresh();
+  }
+
+  /** 359(2) 옷 수선 — 값을 치르면 새것처럼(내구도 100%) */
+  private doMend(): void {
+    const item = this.selectedRepair;
+    if (!item || !((item.wearPct ?? 0) > 0)) { this.setStatus(t('수선할 옷을 먼저 고르세요.')); return; }
+    const fee = this.clothingFee(item);
+    if (fee === null) { this.setStatus(t('일회용이라 고칠 수 없습니다.')); return; }
+    if (GameState.player.inventory.coins < fee) {
+      this.setStatus(`재화가 부족합니다 — ${fee.toLocaleString()}원 필요`);
+      return;
+    }
+    GameState.addCoins(-fee, true, 'repair');
+    InventoryStore.repairClothing(item);
+    this.selectedRepair = null;
+    this.setStatus(`${item.name} 수선 완료 — ${fee.toLocaleString()}원 지불`);
     this.refresh();
   }
 
@@ -1651,7 +1695,12 @@ export class ShopPanel extends DraggablePanel {
         {
           text: '수리\n고장 난 장비를 고친다',
           target: () => this.tabRectOf('repair'),
-          skipIf: () => !this.canRepair,
+          skipIf: () => !this.canRepair || this.mendsClothes,
+        },
+        {
+          text: '수선\n닳은 옷',
+          target: () => this.tabRectOf('repair'),
+          skipIf: () => !this.mendsClothes,
         },
         {
           text: '위판\n새벽 경매에 올린다',

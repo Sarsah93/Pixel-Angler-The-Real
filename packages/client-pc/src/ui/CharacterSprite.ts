@@ -145,9 +145,9 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
       tctx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false;
       ctx.drawImage(tmp, 0, 0, sheet.w, sheet.h, 0, 0, sheet.w * s, sheet.h * s);
     }
-    const cell = VOX_CELL * s;
-    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => canvas!.add(voxFrameName(r, c), 0, c * cell, r * cell, cell, cell)));
-    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => canvas!.add(charFrameName(d, f), 0, COL_OF_LEGACY[f]! * cell, ROW4[d] * cell, cell, cell)));
+    const cell = VOX_CELL * s, cellH = Math.round(sheet.h / VOX_DIRS.length) * s;   // 359(2) 우산 든 사람은 64 × 80
+    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => canvas!.add(voxFrameName(r, c), 0, c * cell, r * cellH, cell, cellH)));
+    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => canvas!.add(charFrameName(d, f), 0, COL_OF_LEGACY[f]! * cell, ROW4[d] * cellH, cell, cellH)));
   } catch { destroyCanvasTexture(canvas); return null; }
   if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
   generatedKeys.set(baseKey, key);
@@ -178,7 +178,7 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
   const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
   if (reusable) return reusable;
   const key = freshTextureKey(scene, baseKey);
-  const C = VOX_CELL, W = LITE_COLS.length * C, H = LITE_ROWS.length * C;
+  const C = VOX_CELL, CH = Math.round(sheet.h / VOX_DIRS.length), W = LITE_COLS.length * C, H = LITE_ROWS.length * CH;   // 359(2) 우산 든 사람은 칸이 위로 늘었다(64 × 80)
   let canvas: Phaser.Textures.CanvasTexture | null = null;
   try { canvas = scene.textures.createCanvas(key, W * s, H * s); } catch { return null; }
   if (!canvas) return null;
@@ -188,9 +188,9 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
     const src = voxRecolor(sheet.data, cfg);   // 351 ② 옷 색 = 팔레트 교체
     const img = ctx.createImageData(W, H);
     LITE_ROWS.forEach((r, ri) => LITE_COLS.forEach((c, ci) => {
-      for (let y = 0; y < C; y++) {
-        const from = ((r * C + y) * sheet.w + c * C) * 4;
-        img.data.set(src.subarray(from, from + C * 4), ((ri * C + y) * W + ci * C) * 4);
+      for (let y = 0; y < CH; y++) {
+        const from = ((r * CH + y) * sheet.w + c * C) * 4;
+        img.data.set(src.subarray(from, from + C * 4), ((ri * CH + y) * W + ci * C) * 4);
       }
     }));
     if (s === 1) ctx.putImageData(img, 0, 0);
@@ -201,14 +201,14 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
       tctx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false;
       ctx.drawImage(tmp, 0, 0, W, H, 0, 0, W * s, H * s);
     }
-    const cell = C * s;
+    const cell = C * s, cellH = CH * s;
     VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => {
       const [ri, ci] = liteCell(r, c);
-      if (ri >= 0 && ci >= 0) canvas!.add(voxFrameName(r, c), 0, ci * cell, ri * cell, cell, cell);
+      if (ri >= 0 && ci >= 0) canvas!.add(voxFrameName(r, c), 0, ci * cell, ri * cellH, cell, cellH);
     }));
     CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => {
       const [ri, ci] = liteCell(ROW4[d], COL_OF_LEGACY[f]!);
-      canvas!.add(charFrameName(d, f), 0, ci * cell, ri * cell, cell, cell);
+      canvas!.add(charFrameName(d, f), 0, ci * cell, ri * cellH, cell, cellH);
     }));
   } catch { destroyCanvasTexture(canvas); return null; }
   if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트(가벼운) ${key}`)) { destroyCanvasTexture(canvas); return null; }

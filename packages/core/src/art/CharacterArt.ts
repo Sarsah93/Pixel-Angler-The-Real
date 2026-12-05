@@ -215,6 +215,12 @@ export interface CharOutfit {
   hat: HatKind; hatColor: Rgb;
   /** 359 — 모자 띠 무늬 색(두건의 가로 줄 — 정옥선). 없으면 무늬 없음 */
   hatStripe?: Rgb;
+  /** 359(2) 겉옷 어깨 배색(브랜드 옷 — 없으면 한 색) */
+  outerTrim?: Rgb;
+  /** 359(2) 겉옷 가슴 반사띠 */
+  outerReflect?: boolean;
+  /** 359(2) 주인공 우산 갓 색(배낭 색과 따로 — 없으면 배낭 자리 색) */
+  umbColor?: Rgb;
   outer: OuterKind; outerColor: Rgb;
   gloves: boolean; glovesColor: Rgb;
   pack: boolean; packColor: Rgb;

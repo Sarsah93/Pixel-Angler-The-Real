@@ -10,8 +10,8 @@
  * 머리 형태는 SD 초안 하나(사용자 확정 — 고르는 단추 없음).
  */
 import type { CharConfig, HairStyle, VoxShape } from '@tra/core';
-import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS } from '@tra/core';
-import { bodyLift, buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
+import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS, UMBRELLA_COLORS } from '@tra/core';
+import { MAT, bodyLift, buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
 import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
 import STAMP from './stamp.json';
@@ -60,7 +60,11 @@ type Slot = keyof typeof SENT;
 function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   const o = cfg.outfit;
   const w: Record<string, string | boolean | number> = { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
-  if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
+  if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;
+  if (o.held === 'umbrella' && (o.umbColor ?? o.packColor) === UMBRELLA_COLORS[0]) w.clear = true;
+  else if (o.held === 'umbrella' && o.umbColor != null) w.umbColor = o.umbColor;   // 359(2) 주인공 우산 — 배낭 색과 따로(색째 굽는다)
+  if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
+  if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;
 }
 /**
@@ -149,9 +153,29 @@ export function voxFaceOf(cfg: CharConfig): Record<string, unknown> {
  * 시트 한 장(8방향 × 22자세 · RGBA). `onCell(n, total)` = 진행(워커가 진행 막대에 쓴다).
  * 한 명 약 5 ~ 8초(복셀 만들기가 대부분 — 자세마다 한 번 · 방향은 광선만 다시).
  */
+/** 359(2) 칸 높이 — 우산 든 사람만 위로 16줄 늘린 64 × 80(갓이 머리 위로 올라간다 · 사용자 결정 「칸을 위로 늘리기」). 발 줄은 칸 아래에서 같은 자리 */
+export const VOX_TALL_EXTRA = 16;
+export function voxCellH(cfg: CharConfig): number { return cfg.outfit.held === 'umbrella' ? CELL + VOX_TALL_EXTRA : CELL; }
+
+/** 한 칸 굽기 — 발 줄 맞춤(dy) · 늘린 칸이면 위 줄은 발 줄을 내려 다시 쏜 결과에서(얼굴 도장 없이 · 겹친 줄로 테두리를 잇는다) */
+function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf>, dy: number, CH: number): Uint8ClampedArray {
+  const E = CH - CELL;
+  const main = renderA(vg, built, look, yaw, { face, rc: raycast(vg, yaw) });
+  const up = E > 0 ? renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, true, GY + E), eyes: false }) : null;
+  const out = new Uint8ClampedArray(CELL * CH * 4);
+  for (let r = 0; r < CH; r++) {
+    const y = r - E - dy;   // 본 칸의 줄
+    let src: Uint8ClampedArray | null = null, sy = 0;
+    if (y >= 0 && y < CELL) { src = main; sy = y; }
+    else if (up && y < 0 && y + E >= 0) { src = up; sy = y + E; }   // 위 칸은 발 줄을 E만큼 내려 쏘았다 — 본 칸 줄 y = 위 칸 줄 y + E
+    if (src) out.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), r * CELL * 4);
+  }
+  return out;
+}
+
 export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: number) => void): { w: number; h: number; data: Uint8ClampedArray } {
-  const look = voxLookOf(cfg), face = voxFaceOf(cfg);
-  const w = CELL * VOX_COLS.length, h = CELL * DIRS.length;
+  const look = voxLookOf(cfg), face = voxFaceOf(cfg), CH = voxCellH(cfg);
+  const w = CELL * VOX_COLS.length, h = CH * DIRS.length;
   const data = new Uint8ClampedArray(w * h * 4);
   // 발 기준 줄을 게임 셀(`CHAR_FOOT_Y`)에 맞춘다 — 굽는 칸은 GY에 발을 둔다. 358 — 몸을 줄인 사람은 뜬 발만큼 더 내린다(화면 세로 = cos 20°)
   const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
@@ -159,16 +183,51 @@ export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: numb
     const built = buildParts(look, ANIMS[anim].pose(i));
     const vg = voxelize(built);
     DIRS.forEach(([, yaw], row) => {
-      const cell = renderA(vg, built, look, yaw, { face, rc: raycast(vg, yaw) });
-      for (let y = 0; y < CELL; y++) {
-        const ty = y + dy;
-        if (ty < 0 || ty >= CELL) continue;
-        data.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((row * CELL + ty) * w + col * CELL) * 4);
-      }
+      const cell = cellOf(vg, built, look, yaw, face, dy, CH);
+      for (let y = 0; y < CH; y++) data.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((row * CH + y) * w + col * CELL) * 4);
     });
     onCell?.(col + 1, VOX_COLS.length);
   });
   return { w, h, data };
+}
+
+/** 359(2) 검수 · 미리보기용 — 대기 첫 자세 방향 몇 개(늘린 칸이면 64 × 80) */
+export function renderVoxCells(cfg: CharConfig, rows: number[]): { h: number; cells: Uint8ClampedArray[] } {
+  const look = voxLookOf(cfg), face = voxFaceOf(cfg), CH = voxCellH(cfg);
+  const built = buildParts(look, ANIMS.idle.pose(0));
+  const vg = voxelize(built);
+  const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
+  return { h: CH, cells: rows.map((row) => voxRecolor(cellOf(vg, built, look, DIRS[row]![1], face, dy, CH), cfg)) };
+}
+
+/**
+ * 359(2) 옷만 구워 내기(상세보기 · 가방 칸 그림) — 대기 자세 한 방향.
+ * 사람 칸은 비우고 굽는다(옷 안쪽이 보인다 · 테두리는 그리기가 두른다). 사용자 결정 「복셀 인형에서 옷만 구워 내기」(그림이 어색하면 나중에 바꾼다).
+ */
+export function renderVoxGarment(cfg: CharConfig, row: number, kind: 'outer' | 'umbrella'): { w: number; h: number; data: Uint8ClampedArray } {
+  const look = voxLookOf(cfg), CH = voxCellH(cfg), E = CH - CELL;
+  // 겉옷은 팔을 조금 벌린 자세(소매가 몸통과 갈라져 보이게 — 옷걸이에 건 모양)
+  const pose = { ...ANIMS.idle.pose(0) } as Record<string, unknown>;
+  if (kind === 'outer') { pose.armL = { swing: 0, abduct: 30, elbow: 6 }; pose.armR = { swing: 0, abduct: 30, elbow: 6 }; }
+  const built = buildParts(look, pose);
+  const vg = voxelize(built);
+  const yaw = DIRS[row]![1];
+  const keep = new Set<number>(kind === 'outer'
+    ? [MAT.outer!, MAT.trim!, MAT.reflect!]
+    : [MAT.glass!, MAT.rib!, MAT.umb!, MAT.held2!, MAT.pack!]);
+  // 사람(살 · 머리 · 속옷 · 바지 …) 칸을 비운다 — 광선이 몸을 지나 옷 안쪽까지 닿는다(보이지 않는 마네킹에 입힌 옷)
+  const mat = vg.mat;
+  for (let i = 0; i < mat.length; i++) if (mat[i] && !keep.has(mat[i]!)) mat[i] = 0;
+  const main = renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, false), eyes: false });
+  const up = E > 0 ? renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, false, GY + E), eyes: false }) : null;
+  const out = new Uint8ClampedArray(CELL * CH * 4);
+  for (let r = 0; r < CH; r++) {
+    const y = r - E;
+    const src = y >= 0 ? main : up;
+    const sy = y >= 0 ? y : y + E;
+    if (src && sy >= 0 && sy < CELL) out.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), r * CELL * 4);
+  }
+  return { w: CELL, h: CH, data: voxRecolor(out, cfg) };
 }
 
 /**

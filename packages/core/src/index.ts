@@ -841,7 +841,8 @@ export {
 export { renderFacePortrait, PORTRAIT_CELL, type PortraitRaster } from './art/FacePortrait.js';
 export type { CharAge, CharRole, CastTrait, CastArch, CastBand } from './art/CharacterCast.js';
 // 359차 — 날씨 차림(기온 네 단계 · 비 · 눈)
-export { weatherWearOf, dressForWeather, WEATHER_WEARS, UMBRELLA_COLORS, type WeatherWear, type WearWho } from './art/WeatherWear.js';
+export * from './db-schema/ClothingCatalog.js';   // 359(2) 주인공 겉옷 · 우산 · 브랜드 · 내구도 · 수선
+export { weatherWearOf, dressForWeather, WEATHER_WEARS, UMBRELLA_COLORS, UMBRELLA_WIND_MS, type WeatherWear, type WearWho } from './art/WeatherWear.js';
 export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castWearWho, castIds, CAST_AGE_YEARS, CAST_BANK, castBankConfig, castBankConfigs, isAnonymousCastId } from './art/CharacterCast.js';
 // 211차 — 하루 기록 · 결산 카드
 export type { CoinReason, LedgerCatch, DayLedgerPage, LedgerCard, NextDayPlanKind, NextDayInput, NextDayPlan } from './types/DayLedger.js';

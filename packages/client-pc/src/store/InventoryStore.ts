@@ -28,6 +28,7 @@ import {
 import { planRigLoss, TUNING as TUNING_RL, type RigLossCause, type RigLossPlan } from '@tra/core';
 // 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`)
 import { itemBaseId, isInstanceId, makeInstanceId, instanceNumberOf } from '@tra/core';
+import { clothingSpecOf, CLOTHING_WORN_OUT } from '@tra/core';   // 359(2) 겉옷 · 우산 닳기
 import { rodSpecFor, reelSpecFor, forageBaitKeyOf, type RodItemSpec, type ReelItemSpec } from '@tra/core';
 import { specialtySellMultAt, parseProduceId as parseProduceIdCore } from '@tra/core';
 import { festivalNow } from '../data/FestivalClock.js';   // 298차 — 축제 시계
@@ -298,6 +299,8 @@ export interface InvItem {
   plateWip?: PlateWipData;
   /** 136차 — 장비 고장·파손 상태 (없으면 정상) */
   fault?: GearFaultId;
+  /** 359(2) 겉옷 · 우산이 닳은 정도(0 ~ 100 · 없으면 새것) — 다 닳으면 따뜻함 · 방수가 절반. 옷가게 · 브랜드 매장에서 수선 */
+  wearPct?: number;
   /** 222차 — 손으로 만든 장비의 품질(좋음 · 훌륭함). 고장이 날 때 그만큼 버틴다(`setFault`) */
   craftQuality?: 'good' | 'great';
   /** 223차 — 도면 종이: 읽으면 이 도면(core `CRAFT_BLUEPRINTS` id)을 만들 줄 알게 된다 */
@@ -3428,6 +3431,24 @@ class InventoryStoreManager {
   /** 고장난 장비 목록 (수리점 탭) */
   faultyItems(): InvItem[] {
     return this._items.filter((i) => !!i.fault);
+  }
+
+  /** 359(2) 닳은 겉옷 · 우산(옷가게 · 브랜드 매장 수선 탭) */
+  wornClothes(): InvItem[] {
+    return this._items.filter((i) => !!clothingSpecOf(i.id) && (i.wearPct ?? 0) > 0);
+  }
+
+  /** 359(2) 겉옷 · 우산을 닳린다(%) — 다 닳으면 100에서 멈춘다. 처음 다 닳았으면 true */
+  addClothingWear(item: InvItem | undefined, deltaPct: number): boolean {
+    if (!item || !(deltaPct > 0)) return false;
+    const before = item.wearPct ?? 0;
+    item.wearPct = Math.min(CLOTHING_WORN_OUT, before + deltaPct);
+    return before < CLOTHING_WORN_OUT && item.wearPct >= CLOTHING_WORN_OUT;
+  }
+
+  /** 359(2) 수선 — 새것처럼 */
+  repairClothing(item: InvItem | undefined): void {
+    if (item) item.wearPct = undefined;
   }
 
   loseRigParts(steps: RigStepKey[]): string[] {

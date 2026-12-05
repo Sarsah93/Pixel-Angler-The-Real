@@ -1,4 +1,4 @@
-# 359 — 초상에 맞춘 인형 · 캐릭터 만들기 다시 · 날씨 차림
+# 359 — 초상에 맞춘 인형 · 캐릭터 만들기 다시 · 날씨 차림 · (2) 우산 다시 · 주인공 겉옷 · 옷가게
 
 > 날짜: 2026-12-05 · 시스템: S23 캐릭터 아트 · 차수: 359(351 ④ + 날씨 차림 — `.agents/CHARACTER_VOX_SPEC.md` §3의 3 · 4단계)
 > 기준 문서: [`.agents/CHARACTER_VOX_SPEC.md`](../../../.agents/CHARACTER_VOX_SPEC.md) §1 · §3
@@ -25,6 +25,25 @@
 | 주인공 | 입은 그대로(날씨 차림은 다른 사람만) |
 | 그림 용량 | 쓰는 칸만 미리 굽기(1,025장 · 한 장 68KB → 26KB) |
 
+- **359(2)** 사용자 「주인공도 옷에서 패딩류를 추가해야할듯? 질문해줘. (아이템 상세보기 Gemini 이미지 생성해야하면 우선은 클로드로 만들어보고,
+  그림 정합성이 맞지않은경우는 나중에 교체) 우산 이미지가 너무 이상해. 질문 나한테 구체적으로 해서 만들자.」 — 받은 답:
+
+| 묻은 것 | 답 |
+| --- | --- |
+| 우산 드는 법 · 모양 · 크기 · 재질 | 머리 위로 세움 · 둥근 지붕 + 살 8개 · 어깨보다 조금 넓게 · 비닐은 반투명(머리가 비침) |
+| 갓이 칸 위로 잘림 | 「칸을 위로 늘리기」 — 우산 든 사람만 칸 64 × 80 |
+| 주인공 새 옷 | 패딩 점퍼 · 경량 패딩 조끼 · 우비 · 우산 |
+| 따뜻함 | 패딩 두 겹 · 우비 · 우산은 비를 막는다 |
+| 파는 곳 | 사이소(싼 아웃도어 — 내구도 · 디자인이 구림) · 편의점 · 낚시용품점 + 옷가게 · 브랜드 매장 |
+| 상세보기 그림 | 복셀 인형에서 옷만 구워 내기(어색하면 나중에 바꿈) |
+| 가게 종류 | 옷가게 + 브랜드 매장 둘 |
+| 브랜드 | 셋(중가 · 낚시 전문 · 고급) — 이름 「해안선 TIDEWAY」 · 「갯바위 ROCKLINE」 · 「먼바다 FARSEA」(한글 + 로고 섞기) |
+| 자리 | 있는 옷 가게 자리 + 큰 지역에 하나씩 |
+| 싼 옷과 브랜드 옷 차이 | 내구도 · 디자인(색 · 무늬) · 따뜻함 · 무게 · 우비 방수력 |
+| 다 닳으면 | 따뜻함 절반 · 옷가게에서 수선 |
+| 주인공 우산 | 비 올 때 저절로 편다(낚시 · 채집 · 자전거면 접는다) |
+| 센 바람 | 바람 센 날(8m/s)은 펴지 않는다 — 마을 사람도 우비로 |
+
 - 앞선 결정(이 차수 안에서): 기온 네 단계(0℃ 아래 패딩 + 털모자 · 0 ~ 10℃ 점퍼 + 니트 · 10 ~ 26℃ 평소 · 26℃ 위 반팔 · 반바지 · 밀짚모자) ·
   비 = 일하는 사람(시장 · 낚시 · 선장 · 작업) 우비 · 나머지 우산 · 눈 = 비 규칙 + 패딩 · 옷은 화면 밖에서만 갈아입고 우산은 바로 ·
   이야기 인물은 겉옷 · 모자 · 든 것만(앞치마 · 가슴 장화 · 낚싯대는 그대로 · 더위엔 소매만) · 실내는 평소(추우면 니트만).
@@ -40,6 +59,13 @@
 - **C — 날씨 차림**: 그 지역 기온 · 날씨 종류(기상청 · 세션 정본 카드)를 core 규칙 하나(`dressForWeather`)로 옷에 옮긴다.
   날씨는 미리 알 수 없으므로 여섯 벌을 다 굽는다 — 1,025장. 온 시트면 70MB라 **마을 사람이 쓰는 칸(4방향 × 대기 · 걷기 · 앉기 · 낚시)만 남겨** 27MB.
   주인공은 모양이 같은 마을 사람이 있어도 반쪽 파일을 쓰지 않게 온 시트를 따로 굽는다(`VoxSheet.lite` · `requestVoxSheet(cfg, full)`).
+
+- **D — 우산이 베레모처럼 보였다(359(2))**: 갓이 머리에 붙고 칸 위로 잘렸다. 비닐은 흰 덩어리 · 살은 점으로 보였다.
+  → 갓을 머리 위로 세우고 칸을 위로 16줄 늘렸다(늘린 칸은 발 줄을 내려 한 번 더 쏜다 — `cellOf`). 비닐은 처음 닿은 비닐 칸 뒤의 칸을 더 찾아 반씩 섞는다(`hit2`).
+  살 여덟은 갓 표면에 밝은 쇠색으로 칠한다(`matAt`).
+- **E — 주인공 겉옷 · 가게(359(2))**: 겉옷 · 우산 표(core `ClothingCatalog` — 16벌 × 색 = 25개)와 옷가게 · 브랜드 매장(`BuildingKind` 둘).
+  닳기는 밖에서 입은(펼친) 시간 — 비 오면 두 배 · 다 닳으면 따뜻함 · 방수 절반 · 수선은 옷가게 · 브랜드 매장(그 브랜드 옷은 그 매장에서 반값).
+  그림은 몸 칸을 비운 인형에서 옷만 구워 낸다(`renderVoxGarment` — 보이지 않는 마네킹에 입힌 옷).
 
 ## 3. 변경
 
@@ -58,6 +84,17 @@
 | 수정 | `vox/VoxSheets.ts` · `ui/CharacterSprite.ts` | 미리 구운 파일 = `lite` · 주인공 · 만들기 화면은 온 시트(`full`) |
 | 수정 | `tools/bake_vox_chars.mjs` | 여섯 벌 × 실내 · 묶음은 일하는 사람 · 아닌 사람 · 쓰는 칸만 남기기 |
 | 갈음 | `client/public/chars/*.png` · `data/VoxCharManifest.ts` | 141장(9.6MB) → 1,025장(약 27MB) |
+| 수정(2) | `vox/model.mjs` · `render.mjs` · `VoxChar.ts` | 우산 갓 머리 위 · 살 8 · 반투명 비닐(`MAT.glass` · `hit2`) · 칸 64 × 80(`VOX_TALL_EXTRA` · `voxCellH`) · 겉옷 배색 · 반사띠 · 주인공 우산 색(`MAT.umb`) · `renderVoxGarment` |
+| 수정(2) | core `art/WeatherWear.ts` · `CharacterArt.ts` | 바람 센 날 우산 안 폄(`UMBRELLA_WIND_MS` 8) · `outerTrim` · `outerReflect` · `umbColor` |
+| 신설(2) | core `db-schema/ClothingCatalog.ts` · `Clothing359.test.ts` | 브랜드 다섯(사이소 · 편의점 · 셋) · 겉옷 · 우산 25 · 닳기 · 수선비 · 비 막기 · 간판 이름 → 브랜드 · 시험 6 |
+| 수정(2) | core `types/StatusEffects.ts` · `rules/CarryWeight.ts` | 오한에 비 젖는 몫(`rainExposure`) · 옷 무게 |
+| 수정(2) | `store/GameState.ts` · `InventoryStore.ts` | 따뜻함에 겉옷 겹 · 비 막기 · 밖에서 닳기 · 다 닳음 알림 · 우산 펴짐 · `InvItem.wearPct` · 수선 |
+| 수정(2) | `data/ShopCatalog.ts` · `EquipOutfit.ts` | 가게 `clothes` · `brand` · `shopDefFor`(브랜드 매장 = 그 브랜드만) · 겉옷이 조끼 가방 위 · 주인공 우산 그림 |
+| 수정(2) | `scenes/RegionFieldScene.ts` · `field/WeatherDress.ts` · `InteriorSystem.ts` · `HomeInteriorScene.ts` | 우산 저절로(비 · 바람 · 낚시 · 채집 · 자전거 · 실내) · 옷 가게 매핑 · 미니맵 아이콘 · 실내 접기 |
+| 수정(2) | `ui/ShopPanel.ts` · `ItemDetailPanel.ts` · `FullMapPanel.ts` · `data/InteriorLayouts.ts` | 「수선하기」 탭 · 상세 줄(내구도 · 만든 곳 · 따뜻함 · 비 막기 · 무게) · 범례 · 실내 틀 |
+| 신설(2) | `tools/bake_clothing_art.mjs` · `data/ClothingArt.ts` · `public/items/clothing/` | 옷 그림 25장(카드 · 아이콘 — 정수 배) |
+| 수정(2) | `pois.json`(속초 · 여수 · 감천 · 울산 · 포항 · 제주시) · `name_alias.json` | 브랜드 매장 7곳(속초 2 · 여수 · 감천 · 울산 · 포항 · 제주시) |
+| 수정(2) | `tools/gen_pixel_icons.py` · `dump_wiki_map_data.mjs` · `gen_game_wiki_data.mjs` · `i18n/en_clothing.ts` | 미니맵 `mm_clothes` · 위키 지도 매핑 · 영어 |
 
 ## 4. 구조상 위치
 

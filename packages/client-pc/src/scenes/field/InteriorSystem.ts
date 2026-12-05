@@ -135,6 +135,7 @@ export class InteriorSystem {
     // 나 — 현관 매트 위에서 방을 바라본다
     this.px = this.ox + (L.mat.tx + L.mat.fw / 2) * L.it;
     this.py = this.oy + (L.rows - 0.75) * L.it;
+    GameState.setUmbrellaOpen(false);   // 359(2) 실내에서는 우산을 접는다
     this.char = new CharacterSprite(scene, this.px, this.py, characterLook(), CHAR_SCALE);
     this.char.image.setScrollFactor(0);
     this.objs.push(this.char.image);

@@ -35,13 +35,15 @@ const JACKET = [0x4a4550, 0x5e4228, 0x3d5a80, 0x5b6637];
 /** 우산 — 투명 비닐(밝은 회청) 절반 · 검정 · 남색 · 빨강 */
 export const UMBRELLA_COLORS = [0xdbe6ea, 0x2a2b2e, 0x2f3f6c, 0xb5332a] as const;
 const RAINCOAT = 0xe0c22e;
+/** 359(2) 바람이 이만큼(m/s) 넘으면 우산을 펴지 않는다 — 우산 쓰던 사람도 우비(사용자 결정 「바람 센 날은 안 펴」) */
+export const UMBRELLA_WIND_MS = 8;
 const pickBy = <T,>(arr: readonly T[], seed: number, salt: number): T => arr[((seed >>> salt) & 0xffff) % arr.length]!;
 const LONG_SLEEVES = new Set(['hoodie', 'knit', 'shirt']);
 
 /**
  * 날씨에 맞춰 옷을 바꾼 새 설정(원본은 그대로). `indoor` = 가게 · 집 안(평소 · 추우면 니트만).
  */
-export function dressForWeather(cfg: CharConfig, wear: WeatherWear, who: WearWho, indoor = false): CharConfig {
+export function dressForWeather(cfg: CharConfig, wear: WeatherWear, who: WearWho, indoor = false, windy = false): CharConfig {
   if (wear === 'normal') return cfg;
   const o: CharOutfit = { ...cfg.outfit };
   const s = who.seed;
@@ -70,7 +72,7 @@ export function dressForWeather(cfg: CharConfig, wear: WeatherWear, who: WearWho
   }
   if (wear === 'rain' || wear === 'snow') {
     // 일하는 사람 = 우비(손이 비어야 일한다) · 앞치마를 지키는 이야기 인물과 손이 빈 사람 = 우산 · 무엇을 든 사람 = 우비
-    const umbrella = !keepHeld && (!who.worker || (who.story && keepOuter));
+    const umbrella = !windy && !keepHeld && (!who.worker || (who.story && keepOuter));
     if (umbrella) { o.held = 'umbrella'; o.packColor = ((s >>> 13) & 1) === 0 ? UMBRELLA_COLORS[0] : pickBy(UMBRELLA_COLORS.slice(1), s, 11); }
     else if (!keepOuter) { o.outer = 'raincoat'; o.outerColor = RAINCOAT; }
   }

@@ -11,6 +11,7 @@ import { ensurePixelIcon, addPixelIcon } from './PixelIcon.js';
 import { getCreatureById, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById } from '@tra/core';
 import { specialtyDisplayName } from '../data/SpecialtyTag.js';
 import { getBlueprint, CRAFT_STATION_LABEL, CRAFT_GROUP_LABEL, getQuestItem } from '@tra/core';
+import { clothingSpecOf, clothingDurabilityPct, clothingEffectMult, CLOTHING_BRANDS } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { LINE_MATERIAL_TRAITS, lineMaterialOf, lineStrengthView } from '@tra/core';   // 273차 — 줄 재질 성질(내구도) · 281 세기 = 호수 표
 import {
   cropStartOfItem, cropOfProduce, parseProduceId, monthRangeKo, kstMonthOf, GRADE_KO, supplyOfFacility, getSkillById,
@@ -403,7 +404,7 @@ function lineStrengthLabel(item: Pick<InvItem, 'name' | 'lineNo' | 'lineMaterial
   return v ? `${v.lb}lb (${v.kg}kg)` : '-';
 }
 
-function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion'>): ItemDetailData {
+function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'wearPct' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion'>): ItemDetailData {
   const rows: ItemDetailRow[] = [];
   let desc = '';
   // 229차 — 패류독소: 채취 금지 기간에 캔 조개(또는 그것이 들어간 요리). 모든 갈래의 맨 위에 보라 물방울로
@@ -510,6 +511,18 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
           : `수리점 ${fee.toLocaleString()}원`,
     });
     if (def.biteMult) rows.push({ label: '입질 확률', value: `×${def.biteMult.toFixed(2)} (성능 저하)` });
+  }
+  // 359(2) 겉옷 · 우산 — 만든 곳 · 따뜻함 · 비 막기 · 내구도(다 닳으면 절반)
+  const cloth = clothingSpecOf(item.id);
+  if (cloth) {
+    const half = clothingEffectMult(item.wearPct) < 1;
+    const dur = clothingDurabilityPct(item.wearPct);
+    rows.push({ label: '내구도', value: `${dur}%`, color: half ? '#E86A5A' : dur < 30 ? '#E8B04A' : undefined });
+    if (half) rows.push({ label: '상태', value: '다 닳음 — 효과 절반', color: '#E86A5A' });
+    rows.push({ label: '만든 곳', value: `${CLOTHING_BRANDS[cloth.brand].nameKo} ${CLOTHING_BRANDS[cloth.brand].logo}` });
+    if (cloth.warm > 0) rows.push({ label: '따뜻함', value: `${cloth.warm * (half ? 0.5 : 1)}겹` });
+    if (cloth.rainBlock > 0) rows.push({ label: '비 막기', value: `${Math.round(cloth.rainBlock * (half ? 0.5 : 1) * 100)}%` });
+    rows.push({ label: '무게', value: `${Math.round(cloth.weightKg * 1000)} g` });
   }
   // 209차 — 낚싯대 · 릴 제원(용도 · 길이 · 호수 · 적합 원줄 · 적합 채비 무게 · 하중 · 릴 종류)
   if (item.tool === 'rod') {

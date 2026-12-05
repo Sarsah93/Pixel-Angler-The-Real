@@ -121,6 +121,10 @@ const STORE_VARIANT: Record<string, { accent: number; goods: number[]; cooler: b
   // 284차 — 방앗간: 기름병 · 깨 자루 · 고춧가루 봉지 · 떡
   mill: { accent: 0x8a5a2a, goods: [0xd8a040, 0xb8862a, 0x5a4a3a, 0xe8d8b0, 0xc8402a, 0xf0e8d8], cooler: false, greet: '깨 털어 오셨어요? 볶아서 바로 짜 드려요.' },
   // 311차 — 철물점: 철사 타래 · 목재 · 도료 통 · 공구
+  // 359(2) — 옷가게: 걸린 점퍼 · 우비 · 조끼 · 개킨 옷
+  clothes: { accent: 0x8a4a7a, goods: [0x2a3a5a, 0xe8c84a, 0xc84a3a, 0x5a8a5a, 0xe8e0d0, 0x3a6ab0], cooler: false, greet: '날이 차죠? 겉옷은 이쪽이에요.' },
+  // 359(2) — 브랜드 매장: 진열장 · 한 브랜드 색
+  brand: { accent: 0x2a3a5a, goods: [0x1a2a3a, 0x3a5a7a, 0xd8dee4, 0xe8a03a, 0x2a2a2a, 0xc8d0d8], cooler: false, greet: '어서 오세요. 이번 철 새로 들어온 거 보세요.' },
   hardware: { accent: 0x5a6a7a, goods: [0x9aa4ac, 0xc8a070, 0x3a6ab0, 0xd84a3a, 0x5a5a5a, 0xe8e0c8], cooler: false, greet: '뭐 만드시게요? 철사 · 목재는 안쪽이에요.' },
   // 295차 — 가공장: 말린 생선 · 장독 · 소금 자루
   processor: { accent: 0x9a6a3a, goods: [0xd8b090, 0x7a5a3a, 0xe8e0d0, 0xc89070, 0x4a5a52, 0xf0e8d8], cooler: false, greet: '맡기러 오셨어요? 재료 보여 주세요.' },
@@ -543,7 +547,7 @@ export function interiorLayoutOf(kind: BuildingKind | null, name: string): Inter
 
 /** 개발 · 검증용 — 다섯 틀의 대표 배치 */
 export const SAMPLE_LAYOUTS = (): InteriorLayout[] => [
-  storeLayout('convenience'), storeLayout('mart'), storeLayout('daily'), storeLayout('pharmacy'), storeLayout('nursery'), storeLayout('mill'), storeLayout('processor'), storeLayout('hardware'),
+  storeLayout('convenience'), storeLayout('mart'), storeLayout('daily'), storeLayout('pharmacy'), storeLayout('nursery'), storeLayout('mill'), storeLayout('processor'), storeLayout('hardware'), storeLayout('clothes'), storeLayout('brand'),
   foodLayout('restaurant'), foodLayout('cafe'), foodLayout('pub'),
   tackleLayout(), clinicLayout(), auctionLayout(),
   ...Object.entries(HOME_LAYOUTS).map(([id, f]) => f(id)),

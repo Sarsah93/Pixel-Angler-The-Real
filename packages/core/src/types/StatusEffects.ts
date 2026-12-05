@@ -332,6 +332,8 @@ export interface ChillExposure {
   feelsLikeC?: number;
   /** 비·눈이 오는가 */
   raining: boolean;
+  /** 359(2) 비에 젖는 몫(0 ~ 1) — 우비 · 우산이 막은 만큼 줄어든다(없으면 1) */
+  rainExposure?: number;
   /** 추위 내성(life_cold) 랭크 — 저온 경계를 랭크당 `vitals.coldResistBufferC`만큼 낮춘다 */
   coldResistRank?: number;
   /** 입고 있는 옷(상의·하의·모자·장갑) 수 */
@@ -349,7 +351,7 @@ export function chillRatePerHour(x: ChillExposure): number {
   const buffer = (x.coldResistRank ?? 0) * TUNING.vitals.coldResistBufferC;
   let rate = 0;
   if (feels <= t.chillColdC - buffer) rate += t.chillColdPerHour;
-  if (x.raining && feels <= t.chillRainC - buffer) rate += t.chillRainPerHour;
+  if (x.raining && feels <= t.chillRainC - buffer) rate += t.chillRainPerHour * Math.max(0, Math.min(1, x.rainExposure ?? 1));
   if (rate <= 0) return 0;
   if (feels <= 0) rate *= t.chillFreezeMult;
   const layers = Math.max(0, Math.min(3, x.warmLayers ?? 0));

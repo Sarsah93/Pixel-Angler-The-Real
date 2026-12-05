@@ -22,6 +22,7 @@ import { hideLoadingAfterRender, setLoadingProgress, setLoadingStage, showLoadin
 import { ITEM_ART_ASSETS } from '../data/ItemArtManifest.js';
 import { TACKLE_IMAGE_FILES } from '../data/TackleTextures.js';
 import { ITEM_IMAGE_FILES } from '../data/ItemImages.js';
+import { CLOTHING_ART_FILES } from '../data/ClothingArt.js';   // 359(2) 겉옷 · 우산 그림(복셀 인형에서 옷만)
 import { FACE_PORTRAITS } from '../data/FacePortraits.js';
 import { FACE_LAYERS } from '../data/FaceLayers.js';
 import { prerenderFiles } from './field/PropArt.js';
@@ -168,6 +169,11 @@ export class BootScene extends Phaser.Scene {
     for (const [key, file] of Object.entries(ITEM_IMAGE_FILES)) {
       this.load.image(key, `items/${file}`);
       this.load.image(fishIconKey(key), `items/icon/${file}`);
+    }
+    // 359(2) 겉옷 · 우산 — 복셀 인형에서 옷만 구운 그림(`tools/bake_clothing_art.mjs` — 카드 · 64px 아이콘)
+    for (const [key, file] of Object.entries(CLOTHING_ART_FILES)) {
+      this.load.image(key, `items/clothing/${file}`);
+      this.load.image(fishIconKey(key), `items/clothing/icon/${file}`);
     }
     // 248차 — 갯것 · 생미끼 그림은 카드(300×160 안) + 64px 아이콘만 싣는다(`tools/forage_cards.cjs` — 원본은 food assets/forage/)
     for (const [key, file] of Object.entries(FORAGE_IMAGE_FILES)) {

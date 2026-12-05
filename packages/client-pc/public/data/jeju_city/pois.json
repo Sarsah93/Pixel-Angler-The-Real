@@ -579,9 +579,9 @@
  },
  {
   "type": "shop",
-  "shopKind": "gift",
-  "name": "",
-  "nameEn": "",
+  "shopKind": "brand",
+  "name": "먼바다 FARSEA 제주점",
+  "nameEn": "FARSEA Jeju",
   "tx": 987,
   "ty": 401,
   "osmId": 12082306880

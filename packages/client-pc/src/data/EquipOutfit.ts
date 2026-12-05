@@ -15,7 +15,7 @@
  */
 
 import type { CharConfig, CharOutfit, HatKind, HeldKind, OuterKind, PantsKind, ShirtKind, ShoesKind } from '@tra/core';
-import { itemBaseId } from '@tra/core';
+import { clothingSpecOf, itemBaseId } from '@tra/core';
 import { GameState } from '../store/GameState.js';
 import { InventoryStore, InvItem } from '../store/InventoryStore.js';
 
@@ -24,6 +24,8 @@ export interface GearLook {
   hat?: HatKind; hatColor?: number;
   shirt?: ShirtKind; shirtColor?: number;
   outer?: OuterKind; outerColor?: number;
+  /** 359(2) 브랜드 옷 어깨 배색 · 반사띠 */
+  outerTrim?: number; outerReflect?: boolean;
   pants?: PantsKind; pantsColor?: number;
   shoes?: ShoesKind; shoesColor?: number;
   gloves?: boolean; glovesColor?: number;
@@ -116,6 +118,13 @@ function heldOf(tool: InvItem['tool']): HeldKind | undefined {
 export function gearLookOf(item: InvItem): GearLook | undefined {
   const held = heldOf(item.tool);
   if (held) return { held };
+  // 359(2) 겉옷 · 우산 표(core `CLOTHING_SPECS`) — 패딩 · 경량 조끼 · 우비(우산은 입지 않는다 — 비 올 때 저절로 편다)
+  const cs = clothingSpecOf(item.id);
+  if (cs && cs.kind !== 'umbrella') {
+    const outer: OuterKind = cs.kind === 'padding' ? 'padding' : cs.kind === 'raincoat' ? 'raincoat' : 'vest';
+    return { outer, outerColor: cs.color, ...(cs.trim !== undefined ? { outerTrim: cs.trim } : {}), ...(cs.reflect ? { outerReflect: true } : {}) };
+  }
+  if (cs) return undefined;
   return ITEM_LOOK[itemBaseId(item.id)] ?? lookByKind(item);   // 282차 — 착용품은 개체 id(`inv_cap#2`)
 }
 
@@ -127,7 +136,12 @@ export function outfitWithGear(base: CharOutfit, worn: InvItem[] = InventoryStor
     if (!g) continue;
     if (g.hat) { o.hat = g.hat; if (g.hatColor !== undefined) o.hatColor = g.hatColor; }
     if (g.shirt) { o.shirt = g.shirt; if (g.shirtColor !== undefined) o.shirtColor = g.shirtColor; }
-    if (g.outer) { o.outer = g.outer; if (g.outerColor !== undefined) o.outerColor = g.outerColor; }
+    // 359(2) 낚시 조끼 가방(조끼 모양)은 패딩 · 우비 위에 덮지 않는다 — 겉옷이 이긴다
+    if (g.outer && !(g.outer === 'vest' && (o.outer === 'padding' || o.outer === 'raincoat'))) {
+      o.outer = g.outer; if (g.outerColor !== undefined) o.outerColor = g.outerColor;
+      if (g.outerTrim !== undefined) o.outerTrim = g.outerTrim; else delete o.outerTrim;
+      if (g.outerReflect) o.outerReflect = true; else delete o.outerReflect;
+    }
     if (g.pants) { o.pants = g.pants; if (g.pantsColor !== undefined) o.pantsColor = g.pantsColor; }
     if (g.shoes) { o.shoes = g.shoes; if (g.shoesColor !== undefined) o.shoesColor = g.shoesColor; }
     if (g.gloves) { o.gloves = true; if (g.glovesColor !== undefined) o.glovesColor = g.glovesColor; }
@@ -145,5 +159,11 @@ export function outfitWithGear(base: CharOutfit, worn: InvItem[] = InventoryStor
  */
 export function characterLook(): CharConfig {
   const base = GameState.character;
-  return { look: base.look, outfit: outfitWithGear(base.outfit) };
+  const outfit = outfitWithGear(base.outfit);
+  // 359(2) 비 올 때 저절로 편 우산 — 그 우산의 색(비닐은 투명). 낚싯대 · 뜰채를 든 손은 비운다
+  if (GameState.umbrellaOpen) {
+    const spec = clothingSpecOf(GameState.umbrellaItem()?.id);
+    if (spec) { outfit.held = 'umbrella'; outfit.umbColor = spec.color; }
+  }
+  return { look: base.look, outfit };
 }

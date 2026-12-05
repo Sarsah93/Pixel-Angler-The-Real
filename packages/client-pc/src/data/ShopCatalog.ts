@@ -15,13 +15,14 @@ import { dailyFarmEntries, nurseryFarmEntries, PRODUCE_SUB } from './CropItems.j
 import { PROCESSED_SUB } from './ProcessedItems.js';   // 295차
 import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
+import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
 import type { FurnKind } from './HomeFurniture.js';
 
 /** 건물(상점) 종류 */
 export type BuildingKind =
-  | 'convenience' | 'mart' | 'market' | 'restaurant' | 'cafe' | 'pub' | 'pharmacy' | 'daily' | 'nursery' | 'mill' | 'tackle' | 'processor' | 'hardware';   // 295차 — 지역 가공장
+  | 'convenience' | 'mart' | 'market' | 'restaurant' | 'cafe' | 'pub' | 'pharmacy' | 'daily' | 'nursery' | 'mill' | 'tackle' | 'processor' | 'hardware' | 'clothes' | 'brand';   // 295차 — 지역 가공장 · 359(2) 옷가게 · 브랜드 매장
 
 export const BUILDING_LABEL: Record<BuildingKind, string> = {
   convenience: '편의점',
@@ -37,6 +38,8 @@ export const BUILDING_LABEL: Record<BuildingKind, string> = {
   processor: '가공장',   // 295차 — 지역 특산 가공(덕장 · 장아찌 · 순대)
   tackle: '낚시용품점', // 292차 — 미끼 · 루어 · 줄 · 입문 대(24시간 · 위판 창구 없음)
   hardware: '철물점',   // 311차 — 철사 · 목재 · 에폭시 · 도료 · 무명천(제작 재료)
+  clothes: '옷가게',    // 359(2) — 여러 브랜드 · 평상복 · 수선
+  brand: '브랜드 매장', // 359(2) — 한 브랜드만(해안선 · 갯바위 · 먼바다) · 그 브랜드 옷 수선은 싸게
 };
 
 /**
@@ -52,6 +55,8 @@ export const BUILDING_GOODS: Record<BuildingKind, string> = {
   processor: '이 고장 특산 가공 — 맡기기 · 찾기',
   tackle: '미끼 · 루어 · 에기 · 원줄 · 입문 대 · 릴 · 헤드랜턴',
   hardware: '철사 · 목재 · 에폭시 · 도료 · 무명천 · 목장갑',
+  clothes: '패딩 · 경량 조끼 · 우산 · 옷 수선',
+  brand: '그 브랜드의 패딩 · 조끼 · 우비 · 우산 · 수선',
   convenience: '간식 · 생수 · 각얼음 · 상비약 · 휴대용 스토브 · 부탄 · 양념',
   pharmacy: '붕대 · 구급품 · 약',
   restaurant: '식사 · 매운탕 · 회',
@@ -78,6 +83,8 @@ export const BUILDING_HOURS: Record<BuildingKind, ShopHours> = {
   mill: { open: 8, close: 19 },      // 284차 — 방앗간도 아침 일찍 연다(새벽 떡 · 기름 짜기)
   processor: { open: 7, close: 20 },   // 295차 — 덕장은 해 뜰 때부터
   hardware: { open: 8, close: 20 },   // 311차 — 철물점은 공사 일 시작 전에 연다
+  clothes: { open: 10, close: 21 },   // 359(2)
+  brand: { open: 10, close: 21 },
   pharmacy: { open: 10, close: 22 },
   restaurant: { open: 10, close: 22 },
   cafe: { open: 10, close: 22 },
@@ -570,6 +577,20 @@ const SAISO_BASIC_RIG: ShopEntry[] = SAISO_BASIC_RIG_IDS.map((id) => {
   return e;
 });
 
+/**
+ * 359(2) — 겉옷 · 우산 진열 항목(core `CLOTHING_SPECS` 한 줄 = 한 물건). 우산은 입지 않는다(가방에 있으면 비 올 때 저절로 편다).
+ * 그림 = 복셀 인형에서 옷만 구운 카드(`tools/bake_clothing_art.mjs` → `items/clothing/cl_*`) — 나중에 바꿀 수 있다(사용자 결정).
+ */
+export function clothingShopEntry(c: ClothingSpec): ShopEntry {
+  return {
+    id: c.id, name: c.nameKo, icon: '', iconTexture: `art_${c.id}`, category: 'gear',
+    subCategory: c.kind === 'umbrella' ? '우산' : '상의',
+    basePrice: c.price, price: c.price, maxPerPurchase: c.kind === 'umbrella' || c.brand === 'cvs' ? 3 : 1, equippable: c.kind !== 'umbrella',
+    desc: c.descKo,   // 만든 곳은 상세보기 「만든 곳」 줄
+  };
+}
+const clothingEntries = (shop: ClothingShop, brand?: ClothingBrand): ShopEntry[] => clothingForShop(shop, brand).map(clothingShopEntry);
+
 export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
   convenience: {
     kind: 'convenience',
@@ -873,10 +894,38 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
         ...SHOP_CATALOG.market.sells.filter((e) => e.category === 'tackle' || e.id === 'inv_bakkan' || isBigGameGear(e.id) || BIG_GAME_TACKLE_IDS.has(e.id)),
         ...pick('daily', ['inv_rod_budget', 'inv_reel_budget', 'inv_line_nylon3', 'inv_headlamp']),
         ...pick('mart', ['inv_breadbait_pack', 'inv_chum_krill_block', 'inv_chum_krill_block_thawed']),
+        ...clothingEntries('tackle'),   // 359(2) 갯바위 낚시 패딩 · 우비
       ];
     },
   },
+  // 359(2) — 옷가게(여러 브랜드 · 해안선 중심) · 브랜드 매장(가게 이름으로 브랜드를 가른다 — `shopDefFor`). 둘 다 옷 수선을 한다
+  clothes: {
+    kind: 'clothes',
+    name: '옷가게',
+    greeting: '바닷바람 막을 거 찾으세요? 패딩은 저쪽이에요.',
+    buysCategories: [],
+    sells: clothingEntries('clothes'),
+  },
+  brand: {
+    kind: 'brand',
+    name: '브랜드 매장',
+    greeting: '어서 오세요. 이번 철 새로 들어온 겉옷이 있어요.',
+    buysCategories: [],
+    sells: clothingEntries('brand'),   // 세 브랜드 전부(위키 「파는 곳」 · 되사기 판정) — 실제 매장은 `shopDefFor`가 간판의 브랜드만 남긴다
+  },
 };
+
+// 359(2) 사이소(싼 겉옷 · 장우산 · 비닐우산) · 편의점(일회용 우비 · 비닐우산)
+SHOP_CATALOG.daily.sells.push(...clothingEntries('daily'));
+SHOP_CATALOG.convenience.sells.push(...clothingEntries('convenience'));
+
+/** 359(2) 가게 한 곳의 진열 — 브랜드 매장은 간판(가게 이름)의 브랜드만 판다 */
+export function shopDefFor(kind: BuildingKind, shopName?: string): ShopDef {
+  if (kind !== 'brand') return SHOP_CATALOG[kind];
+  const b = brandOfShopName(shopName) ?? 'tideway';
+  const bd = CLOTHING_BRANDS[b];
+  return { ...SHOP_CATALOG.brand, name: `${bd.nameKo} ${bd.logo}`, sells: clothingEntries('brand', b) };
+}
 
 // 소모품 효과(회복치·구급품)를 단일 테이블에서 주입 — 카탈로그 리터럴에 수치를 중복해 적지 않는다.
 // ⚠ 188차 — `applyItemVitals`는 **빈 필드만** 채운다. 여기 리터럴(초코바·생수·주먹밥의 허기·수분)이 남아 있어

@@ -28,6 +28,7 @@ const JOBS = Math.max(1, Number(opt('--jobs', String(Math.min(4, os.cpus().lengt
 const ONLY = opt('--only', '');
 const FORCE = args.includes('--force');
 const LIST = args.includes('--list');
+const FORCE_UMB = args.includes('--force-umbrella');   // 359(2) 우산 모형을 고친 뒤 — 우산 든 시트만 다시 굽는다(판은 그대로)
 
 const ESB = ['@esbuild+linux-x64', '@esbuild+darwin-arm64', '@esbuild+darwin-x64', '@esbuild+win32-x64']
   .flatMap((d) => fs.existsSync(path.join(ROOT, 'node_modules/.pnpm'))
@@ -41,7 +42,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'voxbake-'));
 const entry = path.join(CLIENT, 'src/__vox_bake_entry.ts');
 fs.writeFileSync(entry, `import fs from 'node:fs';
 import zlib from 'node:zlib';
-import { CAST_TRAITS, STORY_QUESTS, WEATHER_WEARS, castBankConfigs, castWearWho, characterOf, dressForWeather, isAnonymousCastId } from '@tra/core';
+import { CAST_TRAITS, STORY_QUESTS, UMBRELLA_COLORS, WEATHER_WEARS, castBankConfigs, castWearWho, characterOf, dressForWeather, isAnonymousCastId } from '@tra/core';
 import { STORY_NPC_PLACEMENTS, STORY_FIELD_TRIGGERS } from './data/StoryNpcs.js';
 import { renderVoxSheet, VOX_CELL, VOX_SEQ } from './vox/VoxChar.js';
 
@@ -54,8 +55,9 @@ const LITE_COLS = new Set<number>([
   ...Array.from({ length: VOX_SEQ.fish[1] }, (_, i) => VOX_SEQ.fish[0] + i),
 ]);
 function liteOnly(w: number, h: number, data: Uint8ClampedArray): void {
+  const CH = h / 8;   // 359(2) 우산 든 사람은 칸이 64 × 80
   for (let y = 0; y < h; y++) {
-    const keepRow = LITE_ROWS.includes(Math.floor(y / VOX_CELL));
+    const keepRow = LITE_ROWS.includes(Math.floor(y / CH));
     for (let x = 0; x < w; x++) if (!keepRow || !LITE_COLS.has(Math.floor(x / VOX_CELL))) data.fill(0, (y * w + x) * 4, (y * w + x) * 4 + 4);
   }
 }
@@ -74,15 +76,25 @@ function jobs(): { key: string; label: string; cfg: ReturnType<typeof characterO
   const out = new Map<string, { key: string; label: string; cfg: ReturnType<typeof characterOf> }>();
   const add = (label: string, cfg: ReturnType<typeof characterOf>) => { const key = voxSheetKey(cfg); if (!out.has(key)) out.set(key, { key, label, cfg }); };
   // 359 — 날씨 차림 여섯 벌(평소 · 추움 · 쌀쌀 · 더움 · 비 · 눈) + 실내(추우면 니트). 그림 묶음은 일하는 사람 · 아닌 사람 둘 다
+  // 359(2) 우산은 투명 비닐 · 색 우산이 따로 구워진다(비닐은 반투명이라 모양 키에 든다) — 그림 묶음은 사람마다 갈리므로 둘 다 · 바람 센 날(우비)도
+  const addUmb = (label: string, c: ReturnType<typeof characterOf>) => {
+    add(label, c);
+    if (c.outfit.held !== 'umbrella') return;
+    for (const pc of [UMBRELLA_COLORS[0], UMBRELLA_COLORS[1]]) add(label + (pc === UMBRELLA_COLORS[0] ? '~clear' : '~color'), { ...c, outfit: { ...c.outfit, packColor: pc } });
+  };
   for (const id of storyIds()) {
     const base = characterOf(id), who = castWearWho(id);
     add(id, base);
-    for (const w of WEATHER_WEARS) for (const indoor of [false, true]) add(id + '@' + w + (indoor ? '/in' : ''), dressForWeather(base, w, who, indoor));
+    for (const w of WEATHER_WEARS) for (const indoor of [false, true]) for (const windy of [false, true]) {
+      if (windy && (indoor || (w !== 'rain' && w !== 'snow'))) continue;
+      addUmb(id + '@' + w + (indoor ? '/in' : '') + (windy ? '!wind' : ''), dressForWeather(base, w, who, indoor, windy));
+    }
   }
   castBankConfigs().forEach((cfg, i) => {
     add('bank#' + i, cfg);
-    for (const w of WEATHER_WEARS) for (const worker of [false, true]) for (const indoor of [false, true]) {
-      add('bank#' + i + '@' + w + (worker ? '+w' : '') + (indoor ? '/in' : ''), dressForWeather(cfg, w, { story: false, worker, seed: i }, indoor));
+    for (const w of WEATHER_WEARS) for (const worker of [false, true]) for (const indoor of [false, true]) for (const windy of [false, true]) {
+      if (windy && (indoor || (w !== 'rain' && w !== 'snow'))) continue;
+      addUmb('bank#' + i + '@' + w + (worker ? '+w' : '') + (indoor ? '/in' : '') + (windy ? '!wind' : ''), dressForWeather(cfg, w, { story: false, worker, seed: i }, indoor, windy));
     }
   });
   return [...out.values()];
@@ -97,7 +109,7 @@ function png(w: number, h: number, data: Uint8ClampedArray): Buffer {
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ih), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
 }
 const [mode, a1, a2, outDir] = process.argv.slice(2);
-if (mode === 'list') console.log(JSON.stringify({ ver: VOX_VER, jobs: jobs().map((j) => ({ key: j.key, label: j.label })) }));
+if (mode === 'list') console.log(JSON.stringify({ ver: VOX_VER, jobs: jobs().map((j) => ({ key: j.key, label: j.label, umb: j.cfg.outfit.held === 'umbrella' })) }));
 else if (mode === 'bake') {
   const keys = new Set((a1 ?? '').split(','));
   for (const j of jobs()) {
@@ -128,7 +140,7 @@ const want = new Set(jobs.map((j) => j.key));
 let removed = 0;
 for (const f of fs.readdirSync(OUT_DIR)) if (f.endsWith('.png') && !want.has(f.slice(0, -4))) { fs.rmSync(path.join(OUT_DIR, f)); removed++; }
 const only = ONLY ? new Set(ONLY.split(',')) : null;
-const todo = jobs.filter((j) => (only ? only.has(j.label.split('@')[0]) : true) && (FORCE || !fs.existsSync(path.join(OUT_DIR, `${j.key}.png`))));
+const todo = jobs.filter((j) => (only ? only.has(j.label.split('@')[0]) : true) && (FORCE || (FORCE_UMB && j.umb) || !fs.existsSync(path.join(OUT_DIR, `${j.key}.png`))));
 console.log(`굽기 ${todo.length}장 · 이미 있음 ${jobs.length - todo.length} · 지운 옛 파일 ${removed} · 프로세스 ${JOBS}`);
 const t0 = Date.now();
 const lanes = Array.from({ length: JOBS }, (_, i) => todo.filter((_, k) => k % JOBS === i).map((j) => j.key)).filter((l) => l.length);

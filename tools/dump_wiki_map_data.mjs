@@ -54,6 +54,11 @@ const kindOf = (poi) => {
     if (/^(GX24|QU|세븐나인|미니스톱|이마트24|CU|GS25|세븐일레븐)/.test(poi.name ?? '')) return 'convenience';
     if (k === 'hardware' || k === 'doityourself' || k === 'paint' || k === 'trade' || k === 'building_materials'
       || /철물|철몰|공구|건재|페인트/.test(poi.name ?? '')) return 'hardware';
+    // 359(2) — 옷가게 · 브랜드 매장(씬과 같은 규칙 — 옷 종류일 때만 브랜드 이름을 본다)
+    const clothesKind = k === 'clothes' || k === 'fashion' || k === 'boutique' || k === 'sports'
+      || (k === 'outdoor' && !/낚시|낚스|피싱|fishing|tackle/i.test(poi.name ?? ''));
+    if (k === 'brand' || (clothesKind && /갯바위|ROCKLINE|먼바다|FARSEA|해안선|TIDEWAY/i.test(poi.name ?? ''))) return 'brand';
+    if (clothesKind) return 'clothes';
     if (k === 'supermarket' || k === 'grocery' || k === 'greengrocer') return 'mart';
     if (k === 'fishing' || k === 'tackle' || (k === 'outdoor' && /낚시|낚스|피싱|fishing|tackle/i.test(poi.name ?? ''))) return 'tackle';
     if (k === 'seafood' || k === 'fishery') return 'market';
