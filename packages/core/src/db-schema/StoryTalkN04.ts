@@ -125,12 +125,12 @@ export const TALKS_N04: StoryTalkDef[] = [
         choices: [
           opt('join', '입부할게요', "I'll join", {
             say: ['입부할게요. 낚으면 먹는다, 저도 끼워 주세요.', "I'll join. Catch it and eat it — count me in."], next: 'join' }),
-          opt('decline_join', '동아리는 좀… 저 스물둘이에요', "A school club is a bit... I'm twenty-two", {
+          opt('decline_join', '동아리는 좀… 저 {ageKo}이에요', "A school club is a bit... I'm {ageEn}", {
             end: endTalk({ complete: 'decline_join',
               lineKo: '그럼 밥만 같이 먹어요! 나이는 상관없어요. 낚으면 먹는다, 이 모토엔 나이 제한이 없거든요. 마음 바뀌면 언제든 방파제로 오세요. 자리는 늘 하나 비워 둘게요.',
               lineEn: "Then just eat with us! Age doesn't matter. Catch it and eat it — that motto has no age limit. If you change your mind, come to the breakwater any time. I'll always keep a spot free." }),
-            note: ['스물둘에 고등학생 동아리는 좀 그렇다고 했다. 배누리 씨는 그럼 밥만 같이 먹자며, 자리는 늘 하나 비워 두겠다고 했다.',
-              "I said a high school club at twenty-two was a bit much. Nuri said then we'd just eat together, and she'd always keep a spot free."] }),
+            note: ['{ageKo}에 고등학생 동아리는 좀 그렇다고 했다. 배누리 씨는 그럼 밥만 같이 먹자며, 자리는 늘 하나 비워 두겠다고 했다.',
+              "I said a high school club at {ageEn} was a bit much. Nuri said then we'd just eat together, and she'd always keep a spot free."] }),
           opt('later', '생각해 볼게요', "Let me think about it", {
             end: endTalk({ complete: 'later',
               lineKo: '천천히요! 방파제는 안 도망가요. 학꽁치는 도망가지만요. 봄가을에 제일 많이 붙으니까, 그때 오시면 사비키 하나 더 챙겨 둘게요.',

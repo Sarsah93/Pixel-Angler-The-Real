@@ -378,6 +378,13 @@ export function translateText(src: string): string {
 type I18nText = Phaser.GameObjects.Text & { __i18nSrc?: string };
 
 /**
+ * 359 — 그릴 때 채우는 자리 표시(주인공 나이 `{ageKo}` 등). 대화 · 혼잣말 · 장면은 찍기 전에 채우고(글자가 하나씩 찍히므로),
+ * 그 밖에 글을 통째로 그리는 곳(일지 · 목록)은 여기서 마지막으로 채운다. 게임이 시작할 때 한 번 건다.
+ */
+let textFiller: ((s: string) => string) | null = null;
+export function setTextFiller(fn: (s: string) => string): void { textFiller = fn; }
+
+/**
  * Phaser Text 훅 설치 — `setText`를 감싸 원문을 `__i18nSrc`에 보관하고 현재 언어로 그린다.
  * 게임 생성 전에 1회. (생성자도 내부에서 setText를 호출하므로 새 Text 전부에 적용된다.)
  */
@@ -392,7 +399,8 @@ export function installI18n(initial: Locale): void {
   proto.setText = function (this: I18nText, value: string | string[] | number) {
     const raw = Array.isArray(value) ? value.join('\n') : (value === undefined || value === null ? '' : String(value));
     this.__i18nSrc = raw;
-    return orig.call(this, locale === 'en' ? translateText(raw) : raw);
+    const out = locale === 'en' ? translateText(raw) : raw;
+    return orig.call(this, textFiller && out.includes('{') ? textFiller(out) : out);
   };
 }
 

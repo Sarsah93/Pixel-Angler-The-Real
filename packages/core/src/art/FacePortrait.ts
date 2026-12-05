@@ -24,7 +24,7 @@
  */
 
 import {
-  SKIN_TONES, HAIR_COLORS, EYE_COLORS, ramp,
+  SKIN_TONES, HAIR_COLORS, EYE_COLORS, ramp, legacyHairStyle,
   type CharAppearance, type CharConfig, type FaceShape, type HatKind,
 } from './CharacterArt.js';
 
@@ -166,7 +166,8 @@ function drawEars(g: PGrid, shape: FaceShape, skin: Ramp): void {
  * 다른 머리는 앞머리가 눈썹 자리를 덮는다(항상 그리면 앞머리 아래로 검은 선이 비쳐 인상이 험해진다).
  */
 function drawBrows(g: PGrid, look: CharAppearance): void {
-  const bare = look.hairStyle === 'buzz' || look.hairStyle === 'topknot';
+  const lh = legacyHairStyle(look.hairStyle);
+  const bare = lh === 'buzz' || lh === 'topknot';
   if (!bare || look.brow <= 0.3) return;
   const hp = ramp(pick(HAIR_COLORS, look.hair));
   const c = mix(hp[2], 0x201820, 0.25);
@@ -285,7 +286,7 @@ function drawBeard(g: PGrid, look: CharAppearance, shape: FaceShape): void {
 /** 머리카락 — 정수리 볼륨 · 앞머리 술 · 스타일별 옆/뒷머리 */
 function drawHair(g: PGrid, look: CharAppearance, shape: FaceShape): void {
   const hp = ramp(pick(HAIR_COLORS, look.hair));
-  const st = look.hairStyle;
+  const st = legacyHairStyle(look.hairStyle);   // 359 새 머리 모양은 가까운 모양으로
   const bare = st === 'buzz';
   // 앞머리가 내려오는 바닥 행 — 155차: 필드처럼 **이마를 덮고 눈 바로 위**까지(HAIR_CAP_ROWS 4 = 눈 윗줄 직전).
   // 상투는 머리를 당겨 묶어 이마가 반쯤 드러난다(눈썹이 보이는 유일한 긴 머리 — 필드 `bareBrow`와 동일).

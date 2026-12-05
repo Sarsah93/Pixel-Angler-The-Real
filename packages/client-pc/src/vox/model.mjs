@@ -145,6 +145,8 @@ function bodyScale(parts, look) {
 /** 자세 → 부품 목록 + 눈 자리 · 머리 틀 */
 export function buildParts(look, pose) {
   const P = { ...STAND, ...pose };
+  // 359 우산 — 오른팔은 걸을 때도 흔들지 않고 가슴 앞에서 손잡이를 쥔다(우산이 머리 위에 머문다)
+  if (look.held === 'umbrella') P.armR = { swing: 18, abduct: 12, elbow: 96 };
   const f = look.sex === 'f';
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
@@ -195,17 +197,30 @@ export function buildParts(look, pose) {
   if (!bare && SK === 'knit') parts.push(ellipsoid(torso, [0, 0.1, 14.3], [3.3, 3.1, 1.1], MAT.shirt, 'torso', 2));
   if (!bare && SK === 'shirt') for (const sx of [-1, 1]) parts.push(ellipsoid(torso, [sx * 1.5, chestD * bw * 0.62, 14.0], [1.3, 0.7, 0.8], MAT.shirt, 'torso', 2));
   // 겉옷 — 조끼 · 점퍼는 가슴을 한 겹 덮는다(조끼는 앞이 트여 속옷이 보인다) · 앞치마는 가슴부터 무릎까지 앞판
-  if (!bare && (OK === 'vest' || OK === 'jacket')) {
+  // 359 패딩(두툼 · 가로 누빔 골) · 우비(얇게 · 무릎까지 · 모자)도 같은 덮개에서
+  const LONG_SLEEVE_OUTER = OK === 'jacket' || OK === 'padding' || OK === 'raincoat';
+  if (!bare && (OK === 'vest' || LONG_SLEEVE_OUTER)) {
     const upper = parts.filter((q) => q.part === 'torso' && q.cz !== undefined && q.cz > 4);
     const ups = upper.map((q) => q.d.bind(q));
+    const T = OK === 'padding' ? 1.55 : OK === 'raincoat' ? 0.9 : OK === 'jacket' ? 0.8 : 0.65;
+    const lo = OK === 'vest' ? 1.2 : OK === 'padding' ? 2.8 : 2.2, hi = OK === 'vest' ? 13.0 : OK === 'padding' ? 14.3 : 13.8;
     parts.push({ part: 'torso', mat: MAT.outer, prio: 2,
       d(p) {
         const q = chest.local(p), z = q[2] + 9.4;
-        let d = Math.min(...ups.map((fn) => fn(p))) - (OK === 'jacket' ? 0.8 : 0.65);
-        d = Math.max(d, (waistZ - (OK === 'jacket' ? 2.2 : 1.2)) - z, z - (OK === 'jacket' ? 13.8 : 13.0));
+        let d = Math.min(...ups.map((fn) => fn(p))) - T;
+        if (OK === 'padding') d -= 0.3 * Math.max(0, Math.sin(z * 1.55));   // 누빔 — 가로 골이 명암 줄을 세운다
+        d = Math.max(d, (waistZ - lo) - z, z - hi);
         if (OK === 'vest' && q[1] > 0 && Math.abs(q[0]) < 0.9) d = Math.max(d, 0.6);
         return d;
       } });
+    if (OK === 'padding') parts.push(ellipsoid(torso, [0, 0, 14.4], [3.9, 3.6, 1.3], MAT.outer, 'torso', 2));   // 세운 깃
+    if (OK === 'raincoat') {
+      // 우비 자락 — 허리에서 무릎 위까지 살짝 퍼지는 통(치마와 같은 꼴 · 다리가 움직여도 몸통을 따른다) · 등 뒤로 넘긴 모자
+      parts.push({ part: 'torso', mat: MAT.outer, prio: 2,
+        d(p) { const q = pelvis.local(p), z = q[2] + 3.0, r = (5.6 + Math.max(0, waistZ - z) * 0.3) * bw, ry = r * 0.86 * (pelvisD / 3.5);
+          return Math.max(Math.hypot(q[0] / r, q[1] / ry) * Math.min(r, ry) - Math.min(r, ry), z - (waistZ + 0.6), -6.4 - z); } });
+      parts.push(ellipsoid(torso, [0, -3.2 * bw, 14.2], [4.2 * bw, 2.4, 2.2], MAT.outer, 'torso', 2));
+    }
   }
   if (!bare && OK === 'apron') {
     const fy = chestY + chestD * bw - 0.2;
@@ -295,10 +310,11 @@ export function buildParts(look, pose) {
     // 351 ② 소매 — 반팔(티) · 긴팔(셔츠는 걷어 팔뚝 위까지 · 후드 · 니트는 손목까지) · 점퍼는 겉옷 색으로 손목까지
     const upperT = SK === undefined ? 0.85 : SK === 'tee' ? 0.55 : SK === 'none' ? -1 : 1.01;
     const foreT = SK === 'hoodie' || SK === 'knit' ? 0.9 : SK === 'shirt' ? 0.22 : -1;
-    const sleeve = (p, part) => (outfit !== 'clothes' ? MAT.skin : OK === 'jacket' ? MAT.outer : part.t(p) < upperT ? MAT.shirt : MAT.skin);
-    const fore = (p, part) => (outfit !== 'clothes' ? MAT.skin : OK === 'jacket' && part.t(p) < 0.9 ? MAT.outer : part.t(p) < foreT ? MAT.shirt : MAT.skin);
-    parts.push(capsule(S, E, 2.1 * bw, 1.8 * bw, MAT.shirt, s < 0 ? 'armL' : 'armR', 1, sleeve));
-    parts.push(capsule(E, wrist, 1.6, 1.45, MAT.skin, s < 0 ? 'armL' : 'armR', 1, fore));
+    const sleeve = (p, part) => (outfit !== 'clothes' ? MAT.skin : LONG_SLEEVE_OUTER ? MAT.outer : part.t(p) < upperT ? MAT.shirt : MAT.skin);
+    const fore = (p, part) => (outfit !== 'clothes' ? MAT.skin : LONG_SLEEVE_OUTER && part.t(p) < 0.9 ? MAT.outer : part.t(p) < foreT ? MAT.shirt : MAT.skin);
+    const puff = !bare && OK === 'padding' ? 0.45 : 0;   // 359 패딩 소매는 두툼하게
+    parts.push(capsule(S, E, 2.1 * bw + puff, 1.8 * bw + puff, MAT.shirt, s < 0 ? 'armL' : 'armR', 1, sleeve));
+    parts.push(capsule(E, wrist, 1.6 + puff, 1.45 + puff * 0.6, MAT.skin, s < 0 ? 'armL' : 'armR', 1, fore));
     const hand = at(elbow, [0, 0.2, -5.9]);
     const handMat = look.gloves && outfit === 'clothes' ? MAT.glove : MAT.skin;
     parts.push(ellipsoid(frame(elbow.R, hand), [0, 0, 0], [1.75, 1.75, 1.9], handMat, s < 0 ? 'armL' : 'armR'));
@@ -336,6 +352,18 @@ export function buildParts(look, pose) {
       } else parts.push(capsule(pt(L0), add(pt(L0 + 0.8), scl(down, 2.2)), 0.85, 0.8, MAT.held, 'held', 3));   // 갈고리
     } else if (HK === 'crate') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.6])), [0, 0, 0], [3.6, 2.6, 2.8], 0.7, MAT.held4, 'held', 3));
+    } else if (HK === 'umbrella') {
+      // 359 우산 — 어깨에 기대어 뒤로 젖힌 우산(칸 64 안에 머리 위 자리가 모자라 머리 뒤 · 위로 덮는다)
+      //   대 = 손에서 어깨 위 뒤쪽으로 · 덮개 = 그 끝을 축으로 한 납작한 갓(색 = 배낭 자리 색을 빌린다 · 그릴 때 바꾼다)
+      const tip = at(torso, [shX * 0.3, -8.5, 0]);
+      const top = [tip[0], tip[1], 50.5];
+      parts.push(capsule(add(H, [0, 0, -1.4]), top, 0.5, 0.45, MAT.held, 'held', 3));
+      const ax = sub(top, H), al = len(ax), u = [ax[0] / al, ax[1] / al, ax[2] / al], R = 11.5;
+      parts.push({ part: 'held', mat: MAT.pack, prio: 6, d(p) {
+        const v = sub(p, top), a = dot(v, u), rr = Math.sqrt(Math.max(0, dot(v, v) - a * a));
+        const cap = Math.hypot(rr, (a + 2.0) * 2.6) - R;   // 납작한 갓(속이 찬 렌즈 — 위에서 보면 매끈한 한 면)
+        return Math.max(cap, -(a + 2.0) - 0.1);
+      } });
     } else if (HK === 'can') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.7])), [0, 0, 0], [1.9, 1.9, 2.2], 1.4, MAT.held4, 'held', 3));
     }

@@ -793,7 +793,7 @@ export class JournalPanel extends DraggablePanel {
       const q = this.scene.add.text(detX, yy, `${who} — ${nd.askKo}`, { fontFamily: FONT, fontSize: '12px', color: C_GOLD, fontStyle: 'bold' });
       clampTextWidth(q, detW);
       // 답 첫 단락 — 번역을 먼저 하고 자른다(잘린 한국어는 사전에 없다)
-      const first = fillPlayerName(t(nd.answerKo.split('\n\n')[0]), GameState.player.nickname);   // 290차 — 주인공 이름 자리 표시
+      const first = fillPlayerName(t(nd.answerKo.split('\n\n')[0]), GameState.player.nickname, GameState.playerAge);   // 290차 — 주인공 이름 자리 표시
       const a = this.scene.add.text(detX + 10, q.y + q.height + 2, first.length > 120 ? `${first.slice(0, 118)}…` : first, {
         fontFamily: FONT, fontSize: '12px', color: C_DIM, lineSpacing: 3, wordWrap: { width: detW - 10, useAdvancedWrap: true },
       });

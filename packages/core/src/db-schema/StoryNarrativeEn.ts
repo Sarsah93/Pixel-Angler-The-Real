@@ -113,7 +113,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
     { offer: "Twenty swivels here. Tie them until your hands remember. I'll count for you. One, two.",
       done: "Twenty. That's it. You could tie it with your eyes shut now. That knot will save your rig a few times." }),
   'N04-1': E(
-    "Bae Nuri, captain of the Cheongcho High breakwater club, came over shaking a sabiki rig. Catch it and eat it, that's the motto, she says. We landed two halfbeaks together and grilled them right there on the breakwater. Sitting inside the laughter of seventeen-year-olds, I forget for a moment that I am twenty-two. She tells me to join. A high school club, at twenty-two. Still, tonight was warm.",
+    "Bae Nuri, captain of the Cheongcho High breakwater club, came over shaking a sabiki rig. Catch it and eat it, that's the motto, she says. We landed two halfbeaks together and grilled them right there on the breakwater. Sitting inside the laughter of seventeen-year-olds, I forget for a moment that I am {ageEn}. She tells me to join. A high school club, at {ageEn}. Still, tonight was warm.",
     { offer: "Oh, are you alone? We're the breakwater club, we catch halfbeak and grill it. Catch it and eat it! That's the motto. Want to join?",
       done: "Good, right? Catching and eating is the best. So, about joining?" }),
   'N04-2': E(
@@ -662,9 +662,9 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...you landed it. It worked without me speaking. Who my teacher is... another time.",
       obj: ["Land an amberjack on a popper in summer or autumn"] }),
   'M6-03': E(
-    "The lighthouse. Old Seok Daeyang records the weather. Wind speed, wave height, visibility. Written by hand on paper. When he heard my name he looked at me for a long time. He asked whether I knew Skipper Go Jintae. That is my father's name. He remembered my father. A boat that passed this lighthouse twenty-two years ago. I could not say anything.",
+    "The lighthouse. Old Seok Daeyang records the weather. Wind speed, wave height, visibility. Written by hand on paper. When he heard my name he looked at me for a long time. He asked whether I knew Skipper Go Jintae. That is my father's name. He remembered my father. A boat that passed this lighthouse {ageEn} years ago. I could not say anything.",
     { offer: "...what did you say your name was. Are you Skipper Go Jintae's child. Sit down. Help me with the weather log, and let's talk.",
-      done: "...that boat, twenty-two years back, it passed right out there. I saw it. This lantern belongs to the lighthouse. Your father saw this light too.",
+      done: "...that boat, {ageEn} years back, it passed right out there. I saw it. This lantern belongs to the lighthouse. Your father saw this light too.",
       obj: ["Land one amberjack below the lighthouse", "Help lighthouse keeper Seok Daeyang with the weather log and hear his story"] }),
   'M6-04': E(
     "Incheon coastal pier. Manager Dan Cheolho explained the distribution chain. Origin labelling, wholesale, retail. The road by which something caught in the East Sea is sold in a West Sea market. Black rockfish over thirty centimetres. An autumn night. The manager said he was just dropping by on his way home and stayed two hours. Incheon opened up.",
@@ -767,7 +767,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
 
   // ── Ch7 Dokdo ──
   'M7-01': E(
-    "Dokdo. Berthing at the east islet. The farthest sea. The weather shut the way twice and opened it on the third try. Three hours ashore. Old Seok Daeyang gave the berthing signal by radio from the lighthouse. I tie up and set foot on the rock. The end of the sea my father passed twenty-two years ago. I came this far.",
+    "Dokdo. Berthing at the east islet. The farthest sea. The weather shut the way twice and opened it on the third try. Three hours ashore. Old Seok Daeyang gave the berthing signal by radio from the lighthouse. I tie up and set foot on the rock. The end of the sea my father passed {ageEn} years ago. I came this far.",
     { offer: "Berthing at Dokdo. The weather is the door. Go when it opens. Three hours ashore. I'll signal from the lighthouse.",
       done: "You berthed. Three hours. It's the end of the sea your father passed. Look at it properly.",
       obj: ["Berth at Dokdo's east islet when the weather opens the way"] }),
@@ -782,9 +782,9 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Took it! Let it go! Seventeen pages! ...why are you crying. No, you're not. All right.",
       obj: ["Measure and release a striped beakperch at Dokdo in summer or autumn"] }),
   'M7-04': E(
-    "The awning in the photo. The stall in the picture of me at four was Manbok Store. Jeong Okseon looked at the photo from her hospital bed. That awning is mine. Eighteen years ago you stood right there. A memory. The day she first saw me was eighteen years ago, when I was four. I did not know and she did. If you're going to cry, carry the ice first. Now I know why that line came so fast.",
-    { offer: "Bring the photo. That one. ...that awning is mine. Eighteen years ago. You were standing right there.",
-      done: "...that's why I told you to carry the ice first. I thought that child from eighteen years ago had come back.",
+    "The awning in the photo. The stall in the picture of me at four was Manbok Store. Jeong Okseon looked at the photo from her hospital bed. That awning is mine. {Age4En} years ago you stood right there. A memory. The day she first saw me was {age4En} years ago, when I was four. I did not know and she did. If you're going to cry, carry the ice first. Now I know why that line came so fast.",
+    { offer: "Bring the photo. That one. ...that awning is mine. {Age4En} years ago. You were standing right there.",
+      done: "...that's why I told you to carry the ice first. I thought that child from {age4En} years ago had come back.",
       obj: ["Land one flounder from the same spot as when you were four", "Look at the photo from when you were four together with Jeong Okseon in the hospital room"] }),
   'M7-05': E(
     "The second floor. The cooperative's communal workshop has been in ruins for a long time. Restoration. Materials, labour, donations. Thirty million won. Looking at the balance I worked out what to sell, what to burn and what to accept. The members each put in a little. Do Hyeonsu first. When thirty million was gathered the chief said, now you are the one giving.",
@@ -797,12 +797,12 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...I cut it. You saw. This room is yours now. No — everyone's. I'm going back to the stall.",
       obj: ["Slice three plates for the opening table", "Attend the reopening and watch Jeong Okseon cut the ribbon"] }),
   'M7-07': E(
-    "The last cast. The Dokdo survey waters have been permanently opened. I hold my father's reel rod, brought back by Tak Saebyeok. New bamboo has been joined onto the broken section. The boy cut it. I cast. Into the sea my father passed twenty-two years ago. One fish came up. I do not write down the species. This is not a survey, it is fishing.",
+    "The last cast. The Dokdo survey waters have been permanently opened. I hold my father's reel rod, brought back by Tak Saebyeok. New bamboo has been joined onto the broken section. The boy cut it. I cast. Into the sea my father passed {ageEn} years ago. One fish came up. I do not write down the species. This is not a survey, it is fishing.",
     { offer: "The rod. Grandpa let go and I finished it. Cast with this. At Dokdo. The last one.",
       done: "...it came up. With that rod. With the joint I made. Is this my rod or your rod?",
       obj: ["Land one fish at the Dokdo-only spot with the restored heirloom reel rod"] }),
   'M7-08': E(
-    "A trainee. A twenty-two-year-old with one backpack is standing in front of the stall. Looking at me. With a face about to cry. I pointed at the ice boxes. If you're going to cry, carry the ice first and cry after. That line came out of my mouth. The day I arrived, Okseon said it to me, and before that someone said it to her. The log starts again here.",
+    "A trainee. A {ageEn}-year-old with one backpack is standing in front of the stall. Looking at me. With a face about to cry. I pointed at the ice boxes. If you're going to cry, carry the ice first and cry after. That line came out of my mouth. The day I arrived, Okseon said it to me, and before that someone said it to her. The log starts again here.",
     { obj: ["Reach level 199 and hand the first page of the log to the next person"],
       epi: "The ice boxes are heavy. That one will know it soon. That you need even this much money to start anything at all." }),
   'N01-7': E(

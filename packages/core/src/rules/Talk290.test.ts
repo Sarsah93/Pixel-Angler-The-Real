@@ -123,11 +123,11 @@ describe('290(2) 데이터 어긋남', () => {
     expect(q.objectives[0].labelKo).not.toMatch(/주간|낮/);
     expect(q.objectives[0].labelKo).toContain('밤');
   });
-  it('네 살 사진은 18년 전(주인공 22세) — 「22년」은 아버지 배에만', () => {
+  it('네 살 사진은 (나이 − 4)년 전 — 「(나이)년」은 아버지 배에만(359 — 고른 나이를 따른다)', () => {
     for (const id of ['M7-04', 'M7-08', 'N22-8']) {
-      expect(questTexts(id).filter((s) => /22년|twenty-two years/i.test(s))).toEqual([]);
+      expect(questTexts(id).filter((s) => /\{age\}년|\{ageEn\} years|22년|twenty-two years/i.test(s))).toEqual([]);
     }
-    expect(questTexts('M7-04').some((s) => s.includes('18년'))).toBe(true);
+    expect(questTexts('M7-04').some((s) => s.includes('{age4}년'))).toBe(true);
   });
   it('강두철의 신분(조합장) · 초보 행세는 N03-2 전에 닿는 편에 나오지 않는다', () => {
     const byId = new Map(STORY_QUESTS.map((q) => [q.id, q]));

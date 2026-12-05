@@ -19,7 +19,7 @@ import { ensureFacePortrait } from './CharacterSprite.js';
 import { characterLook } from '../data/EquipOutfit.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { voiceOfNpc, voiceOfPlayer, paceSentences, SENTENCE_PAUSE_MS } from '@tra/core';
+import { voiceOfNpc, voiceOfPlayer, paceSentences, SENTENCE_PAUSE_MS, fillPlayerAge } from '@tra/core';
 import { VoiceTyper } from '../audio/Voice.js';
 
 const W = 1040;
@@ -222,7 +222,7 @@ export class MonologuePanel extends DraggablePanel {
     this.typeTimer?.remove(); this.typeTimer = undefined;
     const next = this.queue.shift();
     if (next === undefined) { this.afterPara(); return; }
-    const paced = paceSentences(next);   // 257차 — 문장마다 줄을 바꾸고 쉬어 간다
+    const paced = paceSentences(fillPlayerAge(next, GameState.playerAge));   // 359 나이 자리 표시   // 257차 — 문장마다 줄을 바꾸고 쉬어 간다
     this.typingPara = paced.text; this.typed = 0;
     this.pauses = new Set(paced.pauses); this.holdTicks = 0;
     this.paintLog();

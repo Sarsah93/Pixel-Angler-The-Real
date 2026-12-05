@@ -106,8 +106,23 @@ export const CLOTH_COLORS: Rgb[] = [
 ];
 
 
-export const HAIR_STYLES = ['short', 'bob', 'pony', 'long', 'buzz', 'curly', 'braid', 'topknot'] as const;
+/** 359 — 머리 모양 12(뒤 넷 = 낮게 묶음 · 트윈테일 · 똥머리 · 민머리 — 복셀 인형에서 새로 고른다) */
+export const HAIR_STYLES = ['short', 'bob', 'pony', 'long', 'buzz', 'curly', 'braid', 'topknot', 'ponyLow', 'twin', 'bun', 'none'] as const;
 export type HairStyle = (typeof HAIR_STYLES)[number];
+/**
+ * 359 — 옛 그림(345 코드 그림 · 절차 초상 · 그림 초상 층)에 없는 머리 모양은 가장 가까운 모양으로 그린다(사용자 결정 「가까운 층으로 대신」).
+ * 복셀 인형은 열두 가지를 그대로 그린다.
+ */
+export function legacyHairStyle(st: HairStyle | string): 'short' | 'bob' | 'pony' | 'long' | 'buzz' | 'curly' | 'braid' | 'topknot' {
+  switch (st) {
+    case 'ponyLow': return 'pony';
+    case 'twin': return 'braid';
+    case 'bun': return 'topknot';
+    case 'none': return 'buzz';
+    case 'short': case 'bob': case 'pony': case 'long': case 'buzz': case 'curly': case 'braid': case 'topknot': return st;
+    default: return 'short';
+  }
+}
 export const MOUTH_STYLES = ['smile', 'neutral', 'small', 'open'] as const;
 export type MouthStyle = (typeof MOUTH_STYLES)[number];
 
@@ -164,7 +179,7 @@ export interface CharAppearance {
  */
 export const VOX_BARS = [
   ['headSize', '머리 크기', 0.85, 1.15, 0.05, 1],
-  ['foreD', '이마 · 얼굴 앞 두께', 5.8, 9.0, 0.2, 7.2],
+  ['foreD', '얼굴 두께', 5.8, 9.0, 0.2, 7.2],
   ['backD', '뒤통수 두께', 6.6, 10.6, 0.2, 8.8],
   ['eyeZ', '눈 높이', -3.0, 0.4, 0.2, -1.3],
   ['eyeGap', '눈 간격', 2.75, 4.5, 0.25, 3.5],
@@ -176,7 +191,7 @@ export const VOX_BARS = [
   ['earY', '귀 앞뒤', -3.0, 0.6, 0.2, -1.4],
   ['earZ', '귀 높이', -4.0, -0.8, 0.2, -2.4],
   ['earS', '귀 크기', 0.7, 1.4, 0.05, 1],
-  ['femBody', '여자 체형 차이', 0, 3, 0.25, 1],
+  ['femBody', '체형', 0, 3, 0.25, 1],
 ] as const;
 export type VoxBarKey = (typeof VOX_BARS)[number][0];
 /** 늘어뜨린 머리 끝 모양 — 일자 · 아래로 좁아짐 · 아래로 살짝 퍼짐(긴 · 포니테일 · 트윈테일 공통 — 349 사용자 결정) */
@@ -188,8 +203,10 @@ export type PantsKind = 'none' | 'jeans' | 'shorts' | 'waders' | 'skirt';
 export type ShoesKind = 'none' | 'sneakers' | 'boots' | 'rubber';
 /** 359 headband — 이마에만 두르는 머리띠(정수리 머리가 보인다 · 바람) */
 export type HatKind = 'none' | 'cap' | 'beanie' | 'sun' | 'bandana' | 'visor' | 'headband';
-export type OuterKind = 'none' | 'vest' | 'apron' | 'jacket';
-export type HeldKind = 'none' | 'rod' | 'net' | 'crate' | 'gaff' | 'can';
+/** 359 padding 패딩 · raincoat 우비(날씨 차림) */
+export type OuterKind = 'none' | 'vest' | 'apron' | 'jacket' | 'padding' | 'raincoat';
+/** 359 umbrella 우산(덮개 색 = 배낭 자리 색 `packColor`) */
+export type HeldKind = 'none' | 'rod' | 'net' | 'crate' | 'gaff' | 'can' | 'umbrella';
 
 export interface CharOutfit {
   shirt: ShirtKind; shirtColor: Rgb;
@@ -1078,7 +1095,7 @@ interface HairStyleDef {
   /** 곱슬(윤곽이 울퉁불퉁) */
   curl?: boolean;
 }
-const HAIR_DEFS: Record<HairStyle, HairStyleDef> = {
+const HAIR_DEFS: Record<ReturnType<typeof legacyHairStyle>, HairStyleDef> = {
   short: { bang: 12, depth: 3, side: 18, sideW: 1, back: 22, puff: 0.4 },
   bob: { bang: 13, depth: 2, side: 25, sideW: 2, back: 25, puff: 0.6 },
   pony: { bang: 12, depth: 3, side: 20, sideW: 1, back: 21, puff: 0.3, tie: 'pony' },
@@ -1101,7 +1118,7 @@ function drawHairBack(c: Ctx): void {
   const { cv, cfg, view, pose } = c;
   if (view !== 'front') return;
   const look = cfg.look;
-  const d = HAIR_DEFS[look.hairStyle] ?? HAIR_DEFS.short;
+  const d = HAIR_DEFS[legacyHairStyle(look.hairStyle)];
   const hp = hairPal(look.hair);
   const b = pose.bob;
   const put = (x: number, y: number, col: Rgb, pid: number): void => cv.set(x, y + b, col, pid, M_HAIR);
@@ -1121,7 +1138,7 @@ function drawHairBack(c: Ctx): void {
 function drawHair(c: Ctx): void {
   const { cv, cfg, s, view, pose } = c;
   const look = cfg.look;
-  const d = HAIR_DEFS[look.hairStyle] ?? HAIR_DEFS.short;
+  const d = HAIR_DEFS[legacyHairStyle(look.hairStyle)];
   const hp = hairPal(look.hair);
   const b = pose.bob;
   const lx = view === 'side' ? Math.round(pose.lean) : 0;

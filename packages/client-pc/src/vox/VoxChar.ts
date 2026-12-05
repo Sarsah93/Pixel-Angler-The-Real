@@ -170,3 +170,21 @@ export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: numb
   });
   return { w, h, data };
 }
+
+/**
+ * 359 — 캐릭터 만들기 미리보기: 대기 첫 자세를 방향 몇 개만(복셀 한 번 · 광선만 방향마다). 옷 색까지 입힌 64 × 64 칸들.
+ * 온 시트(5 ~ 8초)를 기다리지 않고 막대를 끄는 동안 바로 보여 준다(한 번 약 0.1 ~ 0.3초).
+ */
+export function renderVoxIdle(cfg: CharConfig, rows: number[]): Uint8ClampedArray[] {
+  const look = voxLookOf(cfg), face = voxFaceOf(cfg);
+  const built = buildParts(look, ANIMS.idle.pose(0));
+  const vg = voxelize(built);
+  const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
+  return rows.map((row) => {
+    const [, yaw] = DIRS[row]!;
+    const cell = renderA(vg, built, look, yaw, { face, rc: raycast(vg, yaw) });
+    const out = new Uint8ClampedArray(CELL * CELL * 4);
+    for (let y = 0; y < CELL; y++) { const ty = y + dy; if (ty >= 0 && ty < CELL) out.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), ty * CELL * 4); }
+    return voxRecolor(out, cfg);
+  });
+}

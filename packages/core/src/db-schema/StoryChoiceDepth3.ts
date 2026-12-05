@@ -706,8 +706,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     ],
     completeAdd: [
       d('light_seen', '신호 주셔서 고맙습니다. 등대 불빛이 여기서도 보입니다.', 'Thank you for the signal. I can see the lighthouse beam from here.',
-        '…보이나. 그 불은 22년 전에도 거기 있었지. (무전기 너머 목소리가 조금 낮아진다.)\n\n자네가 거기 서 있다는 걸 이 불이 알아. 세 시간 다 쓰고, 돌아올 때 다시 부르게. 그때도 켜 두지.',
-        "...You can see it? That light was there twenty-two years ago too. (The voice over the radio drops a little.)\n\nThis light knows you're standing there. Use your three hours, and call me again when you head back. It'll be on then too.",
+        '…보이나. 그 불은 {age}년 전에도 거기 있었지. (무전기 너머 목소리가 조금 낮아진다.)\n\n자네가 거기 서 있다는 걸 이 불이 알아. 세 시간 다 쓰고, 돌아올 때 다시 부르게. 그때도 켜 두지.',
+        "...You can see it? That light was there {ageEn} years ago too. (The voice over the radio drops a little.)\n\nThis light knows you're standing there. Use your three hours, and call me again when you head back. It'll be on then too.",
         { affinity: 0.06, seaRep: 1 }),
     ],
     completeReply: {
@@ -801,7 +801,7 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         '…천천히 할 얘기가 아니라 오래 걸리는 얘기다. 앉아. (사진을 받아 들고 한참 들여다본다.)\n\n이 천막 귀퉁이 보이냐. 비 새서 내가 덧댄 자리다. 그 앞에 서 있는 꼬맹이가 너다.',
         "...It's not a story to take slowly, it's a story that takes long. Sit. (She takes the photo and stares at it a long while.)\n\nSee this corner of the awning? That's where I patched it when it leaked. The little one standing in front of it is you.",
         { affinity: 0.05 }),
-      d('ask_how', '18년 전에 저를 보셨다고요? 어떻게 기억하십니까?', 'You saw me eighteen years ago? How can you remember?',
+      d('ask_how', '{age4}년 전에 저를 보셨다고요? 어떻게 기억하십니까?', 'You saw me {age4En} years ago? How can you remember?',
         '좌판 하는 사람은 얼굴을 안 잊는다. 그날 너는 울 것 같은 얼굴로 내 좌판 앞에 서 있었어. (사진 속 얼굴을 손가락으로 짚는다.)\n\n얘기가 길다. 나머지는 도다리 한 마리 올리고 와서 들어. 네 살 때 서 있던 그 자리에서.',
         "People who run stalls never forget a face. That day you stood in front of my stall looking like you were about to cry. (She touches the face in the photo with a finger.)\n\nIt's a long story. Go land a flounder first, then come and hear the rest. From the same spot you stood in at four.",
         { affinity: 0.04, flag: 'choice.m7_04_asked_how' }),
@@ -816,8 +816,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     ],
     completeAdd: [
       d('same_spot', '그 자리에서 도다리를 올렸습니다. 네 살 때 서 있던 데서요.', 'I landed the flounder from that spot. Where I stood at four.',
-        '…그 자리에서. (한참 말이 없다가 사진을 다시 본다.)\n\n18년 동안 그 자리를 몇 번이나 봤는지 모른다. 이제 거기 서 있는 게 꼬맹이가 아니라 어부구나. 잘 왔다. 정말 잘 왔다.',
-        "...From that spot. (She is silent a long while, then looks at the photo again.)\n\nI don't know how many times I've looked at that spot in eighteen years. Now the one standing there isn't a little one — it's a fisher. You came back. You really did.",
+        '…그 자리에서. (한참 말이 없다가 사진을 다시 본다.)\n\n{age4}년 동안 그 자리를 몇 번이나 봤는지 모른다. 이제 거기 서 있는 게 꼬맹이가 아니라 어부구나. 잘 왔다. 정말 잘 왔다.',
+        "...From that spot. (She is silent a long while, then looks at the photo again.)\n\nI don't know how many times I've looked at that spot in {age4En} years. Now the one standing there isn't a little one — it's a fisher. You came back. You really did.",
         { affinity: 0.08, flag: 'choice.m7_04_same_spot' }),
     ],
     completeReply: {

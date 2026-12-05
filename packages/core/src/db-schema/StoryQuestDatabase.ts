@@ -507,8 +507,8 @@ const MAIN: StoryQuestDef[] = mainRows([
     [fish(undefined, '독도 전용 포인트에서 1마리', 'One fish at the Dokdo point')],
     { rewards: { items: [{ id: 'qr_rod_final', qty: 1, bound: true }, { id: 'qr_reel_final', qty: 1, bound: true }] } }],
   ['M7-08', 7, 199, 116900, '', SOK, '실습생', 'Trainee',
-    '에필로그 · 수미상관. 배낭 하나 멘 스물두 살에게. "울 거면 얼음부터 나르고 울어."',
-    'Epilogue, full circle. To a twenty-two-year-old with one backpack: "If you\'re going to cry, haul the ice first."',
+    '에필로그 · 수미상관. 배낭 하나 멘 {ageKoN} 살에게. "울 거면 얼음부터 나르고 울어."',
+    'Epilogue, full circle. To a {ageEn}-year-old with one backpack: "If you\'re going to cry, haul the ice first."',
     [auto('reachLevel', '레벨 199 도달', 'Reach level 199', { target: 199 })]],
 ]);
 

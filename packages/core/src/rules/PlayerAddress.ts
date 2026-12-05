@@ -22,11 +22,44 @@
 export const PLAYER_TOKEN = '{player}';
 
 /** 그릴 때 자리 표시를 주인공 이름으로 바꾼다(이름이 비면 한국어 「당신」 · 영어 「you」 — 「씨」는 함께 걷는다) */
-export function fillPlayerName(text: string, name: string | undefined): string {
+export function fillPlayerName(text: string, name: string | undefined, age?: number): string {
+  if (age !== undefined) text = fillPlayerAge(text, age);   // 359 — 나이 자리 표시도 함께
   if (!text.includes(PLAYER_TOKEN)) return text;
   const n = (name ?? '').trim();
   if (n) return text.split(PLAYER_TOKEN).join(n);
   return text.replace(/\{player\} 씨/g, '당신').split(PLAYER_TOKEN).join('you');
+}
+
+/**
+ * 359 — 주인공 나이 자리 표시(캐릭터 만들기에서 20 ~ 40세를 고른다 · 사용자 결정 「고른 나이가 이야기 글의 나이를 바꾼다」).
+ *  `{ageKo}` 셈 낱말(스물둘 · 서른) · `{ageKoN}` 꾸밈꼴(스물두 · 스무 — 「~ 살」 앞) · `{ageEn}` 영어(twenty-two).
+ *  `{age}` 숫자(22) · `{age4}` 네 살 사진의 햇수(나이 − 4) · `{age4En}` · `{Age4En}` · `{AgeEn}`(문장 머리 — 첫 글자 대문자).
+ *  `{ageKo}` 바로 뒤 「이에요 · 이라는 · 이라니 · 이에요?」는 받침에 맞춰 「예요 · 라는 · 라니」로 바뀐다(스물하나 · 서른하나).
+ */
+const KO_TENS: Record<number, [string, string]> = { 1: ['열', '열'], 2: ['스물', '스무'], 3: ['서른', '서른'], 4: ['마흔', '마흔'], 5: ['쉰', '쉰'] };
+const KO_ONES: [string, string][] = [['', ''], ['하나', '한'], ['둘', '두'], ['셋', '세'], ['넷', '네'], ['다섯', '다섯'], ['여섯', '여섯'], ['일곱', '일곱'], ['여덟', '여덟'], ['아홉', '아홉']];
+const EN_ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const EN_TENS: Record<number, string> = { 1: 'ten', 2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty' };
+/** 나이 → [셈 낱말, 꾸밈꼴, 영어] (10 ~ 59) */
+export function ageWords(age: number): [string, string, string] {
+  const a = Math.max(10, Math.min(59, Math.round(age))), t = Math.floor(a / 10), o = a % 10;
+  const [tn, ta] = KO_TENS[t]!;
+  const ko = o ? tn + KO_ONES[o]![0] : tn, koN = o ? tn + KO_ONES[o]![1] : ta;
+  const en = t === 1 ? ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'][o]! : o ? `${EN_TENS[t]}-${EN_ONES[o]}` : EN_TENS[t]!;
+  return [ko, koN, en];
+}
+/** 그릴 때 나이 자리 표시를 주인공 나이로 바꾼다 */
+export function fillPlayerAge(text: string, age: number): string {
+  if (!/\{[aA]ge/.test(text)) return text;
+  const [ko, koN, en] = ageWords(age);
+  const last = ko.charCodeAt(ko.length - 1), batchim = last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 !== 0;
+  const [, , en4] = ageWords(age - 4);
+  const cap = (w: string): string => w.charAt(0).toUpperCase() + w.slice(1);
+  text = text.split('{age4}').join(String(Math.round(age) - 4)).split('{age4En}').join(en4).split('{Age4En}').join(cap(en4))
+    .split('{AgeEn}').join(cap(en));
+  return text
+    .replace(/\{ageKo\}이(에요|라는|라니|라고|라서|야)/g, (_, tail: string) => ko + (batchim ? '이' + tail : tail === '에요' ? '예요' : tail))
+    .split('{ageKo}').join(ko).split('{ageKoN}').join(koN).split('{ageEn}').join(en).split('{age}').join(String(Math.round(age)));
 }
 
 /** 주인공이 입에 올리면 안 되는 부름말(나이 · 성별 · 직함) */
@@ -83,8 +116,8 @@ export function npcAddressIssue(text: string): string | undefined {
 
 /** 자리 표시 꼴 검사 — 없는 자리 표시 · 한국어는 「{player} 씨」만 */
 export function playerTokenIssue(ko: string, en: string): string | undefined {
-  const other = /\{(?!player\})[^}]*\}/;
-  if (other.test(ko) || other.test(en)) return '자리 표시는 {player}만';
+  const other = /\{(?!player\}|ageKo\}|ageKoN\}|ageEn\}|AgeEn\}|age\}|age4\}|age4En\}|Age4En\})[^}]*\}/;   // 359 나이 자리 표시도 허용
+  if (other.test(ko) || other.test(en)) return '자리 표시는 {player}와 나이 자리 표시만';
   const k = ko.split(PLAYER_TOKEN).length - 1;
   const e = en.split(PLAYER_TOKEN).length - 1;
   if (k !== (ko.match(/\{player\} 씨/g) ?? []).length) return '한국어 자리 표시는 「{player} 씨」로만';

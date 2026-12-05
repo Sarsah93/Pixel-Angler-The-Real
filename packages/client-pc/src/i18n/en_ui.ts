@@ -318,6 +318,15 @@ export const EN_UI: Record<string, string> = {
   '미소': 'Smile', '진하게': 'Thick', '옅게': 'Thin', '있음': 'Yes', '없음': 'None',
   '단발 컷': 'Bob cut', '정면': 'Front', '정지': 'Idle', '걷기': 'Walk', '달리기': 'Run',
   '이름없는꾼': 'Nameless Angler',
+  // 359차 — 캐릭터 만들기 탭 · 조절 막대 · 머리 모양 열둘 · 가리킴 가이드
+  '몸': 'Body', '옷과 이름': 'Clothes & name', '나이': 'Age', '앞머리': 'Bangs', '눈 바로 위': 'Just above eyes', '눈썹 보이게': 'Show brows',
+  '끝 모양': 'Hair ends', '일자': 'Straight', '아래로 좁게': 'Tapered', '아래로 퍼짐': 'Flared',
+  '수염 모양': 'Beard style', '덥수룩': 'Full', '짧게': 'Short', '되돌리기': 'Reset',
+  '낮게 묶음': 'Low ponytail', '트윈테일': 'Twin tails', '똥머리': 'Bun', '민머리': 'Bald',
+  '머리 크기': 'Head size', '얼굴 두께': 'Face depth', '뒤통수 두께': 'Back of head', '눈 높이': 'Eye height', '눈 간격': 'Eye spacing',
+  '코 높이': 'Nose height', '입 높이': 'Mouth height', '입 부분 두께': 'Muzzle', '턱 길이': 'Chin length', '목 길이': 'Neck length',
+  '귀 앞뒤': 'Ear position', '귀 높이': 'Ear height', '귀 크기': 'Ear size', '체형 차이': 'Figure',
+  '탭을 눌러 보세요': 'Try a tab', '끌어서 조절': 'Drag to adjust', '처음 모양으로': 'Back to default', '움직임 보기': 'See it move',
   '상의·하의는 입고 시작할 옷입니다. 나중에 가방에서 갈아입을 수 있습니다.\n색은 견본을 눌러 고르세요.':
     'The top and pants are what you start out wearing — you can change them from your bag later.\nPick colours by clicking a swatch.',
 

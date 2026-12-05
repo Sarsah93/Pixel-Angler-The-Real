@@ -532,7 +532,7 @@ export class DialoguePanel extends DraggablePanel {
     // 257차 — 번역한 **뒤에** 문장마다 줄을 바꾸고(빈 줄) 문장 끝에서 쉬어 간다(사용자 「실제로 말할 때 저렇게 빠르게 말하지 않으니까」)
     const isHint = next.startsWith(HINT_PREFIX);
     // 290차 — 인물이 주인공을 부르는 자리 표시(`{player} 씨`)는 번역한 **뒤에** 이름으로 바꾼다(사전 열쇠는 자리 표시가 든 원문)
-    const paced = paceSentences(fillPlayerName(t(isHint ? next.slice(HINT_PREFIX.length) : next), GameState.player.nickname));
+    const paced = paceSentences(fillPlayerName(t(isHint ? next.slice(HINT_PREFIX.length) : next), GameState.player.nickname, GameState.playerAge));
     // 267차 — 주의 단락(빨간 글)은 제 쪽에 홀로 찍는다 — 앞뒤로 쪽을 넘긴다
     if (isHint || this.hintPage) this.logDone = '';
     this.setHintPage(isHint);
@@ -724,7 +724,7 @@ export class DialoguePanel extends DraggablePanel {
     const said = getLocale() === 'en' ? en : ko;
     const paras: QItem[] = [
       `(${name}${particle(name, '을', '를')} 건넨다.)`,
-      { cue: 'line', who: this.npcId, text: DialoguePanel.quote(fillPlayerName(said, GameState.player.nickname)) },
+      { cue: 'line', who: this.npcId, text: DialoguePanel.quote(fillPlayerName(said, GameState.player.nickname, GameState.playerAge)) },
     ];
     if (res.reaction === 'love') paras.push('(아주 좋아하는 것 같다.)');   // 297(2) — 칭호 조건을 알리는 글은 넣지 않는다(사용자 지시)
     this.play(paras, [
@@ -1061,7 +1061,7 @@ export class DialoguePanel extends DraggablePanel {
 
   /** 290차 — 고를 말 속 자리 표시를 이름으로(번역 뒤) */
   private static named(ko: string): string {
-    return ko.includes('{player}') ? fillPlayerName(t(ko), GameState.player.nickname) : ko;
+    return ko.includes('{player}') || /\{[aA]ge/.test(ko) ? fillPlayerName(t(ko), GameState.player.nickname, GameState.playerAge) : ko;   // 359 나이 자리 표시
   }
 
   /** 말은 따옴표 — 통째로 괄호(속말 · 몸짓)는 그대로 */

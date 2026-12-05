@@ -15,6 +15,7 @@
 
 import Phaser from 'phaser';
 import type { CharConfig } from '@tra/core';
+import { legacyHairStyle } from '@tra/core';
 import { composePlayerFace, playerFaceVariant } from './FaceRecolor.js';
 import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture, sourceImageOf } from './CanvasTextureGuard.js';
 
@@ -56,7 +57,7 @@ function playerLayerKeys(scene: Phaser.Scene, cfg: CharConfig): { base: string; 
   const shapes = faceShape && faceShape !== 'oval' ? [faceShape, 'oval'] : ['oval'];
   const shape = shapes.find((s) => has(`base_${sex}_${s}`) && has(`base_${sex}_${s}_mask`));
   if (!shape) return null;
-  const hair = `hair_${sex}_${hairStyle}`;
+  const hair = `hair_${sex}_${legacyHairStyle(hairStyle)}`;   // 359 새 머리 모양은 가까운 층으로
   if (!has(hair)) return null;
   let beardKey: string | null = null;
   if (sex === 'm' && beard >= 0) beardKey = [`beard_m_${shape}`, 'beard_m_oval'].find((k) => has(k)) ?? null;
@@ -71,7 +72,7 @@ export function photoPortraitKey(scene: Phaser.Scene, who: string, cfg: CharConf
   if (who !== 'player') return scene.textures.exists(facePhotoKey(who)) ? facePhotoKey(who) : null;
   const keys = playerLayerKeys(scene, cfg);
   if (!keys) return null;
-  const key = `face_player_${cfg.look.sex}_${keys.shape}_${cfg.look.hairStyle}${playerFaceVariant(cfg, !!keys.beard)}`;
+  const key = `face_player_${cfg.look.sex}_${keys.shape}_${legacyHairStyle(cfg.look.hairStyle)}${playerFaceVariant(cfg, !!keys.beard)}`;
   if (scene.textures.exists(key)) return key;
   const base = layerPixels(scene, faceLayerKey(keys.base)), mask = layerPixels(scene, faceLayerKey(keys.mask)), hair = layerPixels(scene, faceLayerKey(keys.hair));
   const beard = keys.beard ? layerPixels(scene, faceLayerKey(keys.beard)) : null;

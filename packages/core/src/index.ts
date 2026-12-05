@@ -722,7 +722,7 @@ export {
   type TalkCtx,
 } from './rules/StoryTalk.js';
 // 290차 — 호칭 「OOO 씨」(주인공 이름 자리 표시 · 부름말 검사)
-export { PLAYER_TOKEN, fillPlayerName, playerAddressIssues, npcAddressIssue, playerTokenIssue, type AddressIssue } from './rules/PlayerAddress.js';
+export { PLAYER_TOKEN, fillPlayerName, fillPlayerAge, ageWords, playerAddressIssues, npcAddressIssue, playerTokenIssue, type AddressIssue } from './rules/PlayerAddress.js';
 // 287차 — 진행 중 물음(목표마다 물음 · 내 답 · 조언 — 자문자답 · 진행 나레이션 대신)
 export type { ProgressAskDef } from './types/Story.js';
 export {
@@ -835,11 +835,14 @@ export {
   ramp, defaultAppearance, bareOutfit, starterOutfit,
   renderCharCell, renderCharSheet, charCfgKey, makeCharConfig,
   PLAYER_CANON_AGE, playerAgeOf,   // 288차 — 주인공 나이
+  legacyHairStyle,   // 359 — 새 머리 모양 → 옛 그림의 가까운 모양
 } from './art/CharacterArt.js';
 // 152차 — 대화창 초상 전용 고밀도 얼굴 렌더러 (필드 스프라이트와 별도 격자)
 export { renderFacePortrait, PORTRAIT_CELL, type PortraitRaster } from './art/FacePortrait.js';
 export type { CharAge, CharRole, CastTrait, CastArch, CastBand } from './art/CharacterCast.js';
-export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castIds, CAST_AGE_YEARS, CAST_BANK, castBankConfig, castBankConfigs, isAnonymousCastId } from './art/CharacterCast.js';
+// 359차 — 날씨 차림(기온 네 단계 · 비 · 눈)
+export { weatherWearOf, dressForWeather, WEATHER_WEARS, UMBRELLA_COLORS, type WeatherWear, type WearWho } from './art/WeatherWear.js';
+export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castWearWho, castIds, CAST_AGE_YEARS, CAST_BANK, castBankConfig, castBankConfigs, isAnonymousCastId } from './art/CharacterCast.js';
 // 211차 — 하루 기록 · 결산 카드
 export type { CoinReason, LedgerCatch, DayLedgerPage, LedgerCard, NextDayPlanKind, NextDayInput, NextDayPlan } from './types/DayLedger.js';
 export { COIN_REASON_LABEL, newLedgerPage, normalizeLedgerPage, wonText, playTimeText, buildLedgerCards, josaWa, DAY_BOUNDARY_HOUR, logicalYmd, addYmd, nextDayOf, planNextDay, type LedgerNames } from './simulation/DayLedger.js';

@@ -11,7 +11,7 @@ import { voxShapeKey } from './VoxChar.js';
 import { VOX_CHAR_FILES } from '../data/VoxCharManifest.js';
 
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
-export const VOX_VER = 'vx351e';   // e — 모자 · 머리카락과 살의 경계선 · 챙 그늘 · 모자 쓰면 앞머리 숨김(353)   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
+export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 두건 띠 무늬 · 앞머리 길이 · 머리 모양 12   // e — 모자 · 머리카락과 살의 경계선 · 챙 그늘 · 모자 쓰면 앞머리 숨김(353)   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
 
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray }
 

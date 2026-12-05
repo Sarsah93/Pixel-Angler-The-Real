@@ -374,7 +374,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '부시리도 한 마리 올렸어요.', 'I landed an amberjack too.'),
         line(D, '봤네. 위에서.', 'I saw. From up here.'),
         act(D, 'silence'),
-        line(D, '…22년 전 그 배, 여기 앞을 지났어. 내가 봤지.', "...Twenty-two years ago, that boat passed right in front of here. I saw it.", { act: 'look_sea' }),
+        line(D, '…{age}년 전 그 배, 여기 앞을 지났어. 내가 봤지.', "...{AgeEn} years ago, that boat passed right in front of here. I saw it.", { act: 'look_sea' }),
         line(P, '…', '...'),
         act(D, 'give', { to: P, item: 'qr_headlamp_keeper' }),
         line(D, '이 랜턴은 등대 것이야. 자네 아버지도 이 빛을 봤을 거야.', "This lantern belongs to the lighthouse. Your father would have seen this light."),
@@ -391,8 +391,8 @@ export const TALKS_M6: StoryTalkDef[] = [
           opt('come_again', '다음에도 올라와서 기상 적는 걸 도울게요', "I'll come up again and help with the weather", {
             next: 'again' }),
         ],
-        note: ['기상을 다 적고 부시리도 올렸다. 석대양 씨는 22년 전 그 배가 등대 앞을 지나는 걸 봤다며, 아버지도 봤을 등대 랜턴과 봉투를 건넸다.',
-          "The weather was written and the amberjack landed. Daeyang said he'd seen that boat pass the lighthouse twenty-two years ago, and handed me the lighthouse lantern my father would have seen — and an envelope."],
+        note: ['기상을 다 적고 부시리도 올렸다. 석대양 씨는 {age}년 전 그 배가 등대 앞을 지나는 걸 봤다며, 아버지도 봤을 등대 랜턴과 봉투를 건넸다.',
+          "The weather was written and the amberjack landed. Daeyang said he'd seen that boat pass the lighthouse {ageEn} years ago, and handed me the lighthouse lantern my father would have seen — and an envelope."],
       }),
       weather: scene([
         line(D, '기계는 고장 나. 손은 안 고장 나지.', "Machines break down. Hands don't."),

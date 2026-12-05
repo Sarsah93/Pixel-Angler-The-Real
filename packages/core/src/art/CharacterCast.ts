@@ -302,5 +302,16 @@ export function characterOf(npcId: string, fallback?: Partial<CastTrait>): CharC
   return { look, outfit, age: CAST_AGE_YEARS[t.age] };
 }
 
+/**
+ * 359 — 날씨 차림을 고를 때 쓰는 「누구인가」: 이야기 인물인가(표식 보존) · 일하는 사람인가(비 오면 우비 — 어시장 · 낚시 · 배 · 일꾼) · 고정 씨앗.
+ */
+const WORK_ARCH = new Set<CastArch>(['market', 'angler', 'captain', 'worker']);
+export function castWearWho(npcId: string, fallback?: Partial<CastTrait>): { story: boolean; worker: boolean; seed: number } {
+  const h = hash32(npcId);
+  const t = CAST_TRAITS[npcId];
+  const role = t?.role ?? fallback?.role ?? 'angler';
+  return { story: !!t, worker: WORK_ARCH.has(ROLE_ARCH[role] ?? 'plain'), seed: h };
+}
+
 /** 표에 등재된 전 인물 id */
 export function castIds(): string[] { return Object.keys(CAST_TRAITS); }
