@@ -83,7 +83,7 @@
 | 수정 | `scenes/RegionFieldScene.ts` · `field/FieldNpcSystem.ts` · `field/InteriorSystem.ts` | 이야기 인물 · 행인 · 가게 앞 사람 · 현장 인물 · 장면 배우 = 날씨 차림 · 실내 = 평소(추우면 니트) · `onWeatherChanged` |
 | 수정 | `vox/VoxSheets.ts` · `ui/CharacterSprite.ts` | 미리 구운 파일 = `lite` · 주인공 · 만들기 화면은 온 시트(`full`) |
 | 수정 | `tools/bake_vox_chars.mjs` | 여섯 벌 × 실내 · 묶음은 일하는 사람 · 아닌 사람 · 쓰는 칸만 남기기 |
-| 갈음 | `client/public/chars/*.png` · `data/VoxCharManifest.ts` | 141장(9.6MB) → 1,025장(약 27MB) |
+| 갈음 | `client/public/chars/*.png` · `data/VoxCharManifest.ts` | 141장(9.6MB) → 1,025장(약 27MB) → (2) 바람 센 날 · 우산 색 갈래 · 칸 64 × 80 더해 **1,266장 · 37.8MB**(다시 굽기 2,151초 · 프로세스 넷) |
 | 수정(2) | `vox/model.mjs` · `render.mjs` · `VoxChar.ts` | 우산 갓 머리 위 · 살 8 · 반투명 비닐(`MAT.glass` · `hit2`) · 칸 64 × 80(`VOX_TALL_EXTRA` · `voxCellH`) · 겉옷 배색 · 반사띠 · 주인공 우산 색(`MAT.umb`) · `renderVoxGarment` |
 | 수정(2) | core `art/WeatherWear.ts` · `CharacterArt.ts` | 바람 센 날 우산 안 폄(`UMBRELLA_WIND_MS` 8) · `outerTrim` · `outerReflect` · `umbColor` |
 | 신설(2) | core `db-schema/ClothingCatalog.ts` · `Clothing359.test.ts` | 브랜드 다섯(사이소 · 편의점 · 셋) · 겉옷 · 우산 25 · 닳기 · 수선비 · 비 막기 · 간판 이름 → 브랜드 · 시험 6 |
@@ -111,7 +111,14 @@
 | 날씨 규칙 | vitest `WeatherWear359.test.ts` | 11 통과 |
 | 나이 자리 | vitest `PlayerAge359.test.ts` · `Talk290.test.ts` | 통과 |
 | 쓰는 칸만 | 기존 시트 20장 칸 비우기 | 평균 68,404 → 26,154 바이트 |
-| 빌드 | core build · client typecheck · 루트 typecheck | 아래 §8에 마감 수치 |
+| 우산 (2) | `p359/upeek.mjs` — 칸 64 × 80 · 반투명 · 살 | 머리 위 둥근 갓 · 비닐 너머 머리 · 살 여덟 |
+| 겉옷 규칙 (2) | vitest `Clothing359.test.ts` | 6 통과(판매처 · 브랜드 매장 · 닳기 · 수선비 · 비 막기 · 간판) |
+| 주인공 (2) | 하네스 `p359/pl.cjs`(속초) | 갯바위 패딩 입으면 따뜻함 0 → 2.3겹 · 비 + 가방 우산 → 펼침 · 힘 모으면 접고 놓으면 다시 · 비 젖는 몫 0 · 100시간 = 내구도 58%(비 두 배) · 그림 키 3 / 3 · pageerror 0 |
+| 가게 (2) | 같은 하네스 | 속초 브랜드 매장 2(먼바다 · 갯바위) · 옷가게 7 · 「수선하기」 탭 — 갯바위 매장에서 갯바위 패딩 8,500원(15%) · 해안선 우산 7,000원(30%) |
+| 옷 그림 (2) | `bake_clothing_art.mjs --sheet` | 25장 — 패딩 · 조끼 · 우비 · 우산 알아볼 수 있음(앞에서 · 팔 벌린 자세 · 몸 칸 비움) |
+| 위키 (2) | 생성 · 헤드리스 | pageerror 0 · 카드 둘 · 아이템 25 · 그림 HTML 안 478장 |
+| 주인공 우산 그림 (2) | `p359/umbdbg.cjs` — 비를 고정하고 온 시트 요청 | 15초에 2176 × 640(칸 64 × 80) · 스프라이트 칸 높이 80 · 빨강 체크 우산 머리 위 · pageerror 0 |
+| 빌드 | `npx pnpm run build` · 루트 typecheck · core vitest | 3/3 · 4/4 · 852 / 852 |
 
 ## 6. 잔여
 
@@ -119,13 +126,18 @@
 - 2D 대체 그림(345)은 패딩 · 우비를 조끼 모양으로 · 우산은 그리지 않는다 — 미리 구운 파일이 실리는 동안만 보인다.
 - 날씨가 바뀐 뒤 화면 안에 계속 서 있는 사람(가게 앞 상인 · 낚시하는 인물)은 카메라가 떠날 때까지 옛 옷이다(사용자 결정 그대로).
 - 홈타운은 기온 자료가 없어 비 · 평소만.
+- (2) 옷 그림 25장은 복셀 인형에서 구운 임시 그림 — 사용자가 어색하다고 하면 Gemini로 갈음(사용자 결정).
+- (2) 포항 · 제주시 브랜드 매장은 OSM 자리를 고쳐 쓴 것 — `merge_capture_pois.py`를 다시 돌리면 되돌아간다(경제 페이지 §6).
+- (2) 다른 접속자에게는 내 우산 · 겉옷이 아직 옛 2D 그림 길로 간다(백로그 EF ①).
 
 ## 7. 위험 · 부작용
 
-- 그림 파일 1,025장 · 약 27MB — 배포본 · 저장소가 그만큼 커진다(사용자 결정).
+- 그림 파일 1,266장 · 37.8MB — 배포본 · 저장소가 그만큼 커진다(사용자 결정 「쓰는 칸만」 뒤의 크기).
 - 판(`VOX_VER`)을 올리면 1,025장을 다시 굽는다(약 1시간 · 프로세스 넷).
 - 주인공과 모양이 같은 마을 사람: 미리 구운 반쪽 시트가 메모리에 먼저 있으면 주인공은 온 시트를 따로 굽는다(`full`) — 그사이 옛 그림.
 
 ## 8. 후속 반영
+
+- (2) 아티팩트 — 남은 과업 99 · 구현 라이브러리 98 · 채비 모딩 순서도 84 · 위키 158.
 
 - 시스템 페이지 `02-SYSTEMS/character-art.md` §2.5 · §6 · §6.5 · §7 · 백로그 · 계획서 §3 · AGENTS §9 · PLAN · CLAUDE.md · 아티팩트 4개.
