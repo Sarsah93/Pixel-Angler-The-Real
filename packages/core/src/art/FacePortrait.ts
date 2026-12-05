@@ -366,7 +366,7 @@ function drawHat(g: PGrid, kind: HatKind, color: Rgb, shape: FaceShape): void {
     for (let x = CX - 12; x <= CX + 13; x++) { g.put(x, TOP + 5, hp[1]); g.put(x, TOP + 6, hp[2]); }
     return;
   }
-  if (kind === 'bandana') {
+  if (kind === 'bandana' || kind === 'headband') {
     for (let y = TOP + 3; y <= TOP + 6; y++) {
       const r = halfW(shape, y) + 1;
       g.row(y, CX - r + 1, CX + r, y === TOP + 6 ? hp[2] : hp[1]);

@@ -86,21 +86,23 @@ export const CAST_TRAITS: Record<string, CastTrait> = {
 /** 손으로 굳힌 외형 (해시 결과를 덮어쓴다) */
 export const CAST_OVERRIDE: Record<string, Partial<CharAppearance> & { outfit?: Partial<CharOutfit> }> = {
   // 267차 사용자 지시 「정옥선은 할머니라 흰머리 장발, 모자」 — 장발 · 백발 · 약간 그을린 피부(해시값 4 = 가장 짙은 피부는 초상에서 다른 인종으로 읽혔고, 3도 너무 짙었다)
-  okseon: { hairStyle: 'long', hair: 7, skin: 2, outfit: { hat: 'bandana', hatColor: 0xc4553f } },
-  tak_mansu: { hair: 7, beard: 7, outfit: { hat: 'sun', hatColor: 0xd1a72f } },
-  kang_ducheol: { hair: 6, beard: 6, outfit: { hat: 'cap', hatColor: 0x3d5a80 } },
+  okseon: { hairStyle: 'long', hair: 7, skin: 2, outfit: { hat: 'bandana', hatColor: 0xece6da, hatStripe: 0xc4553f } },   // 359 초상 — 흰 두건 · 붉은 줄
+  tak_mansu: { hair: 7, beard: 7, beardStyle: 'full', outfit: { hat: 'sun', hatColor: 0xd1a72f } },
+  kang_ducheol: { hair: 6, beard: 6, beardStyle: 'short', outfit: { hat: 'cap', hatColor: 0x3d5a80 } },
   go_manseok: { hair: 7, beard: 7, outfit: { hat: 'beanie', hatColor: 0x5b6637 } },
   hyeonsu: { hair: 0, hairStyle: 'short', mouth: 'neutral', blush: false, outfit: { shirt: 'shirt', shirtColor: 0xc4553f, held: 'rod' } },
   bae_nuri: { hairStyle: 'pony', hair: 3 },
   seo_harin: { hairStyle: 'long', hair: 5, outfit: { hat: 'visor', hatColor: 0xd1a72f } },
-  baram: { hairStyle: 'long', hair: 1, beard: 1, outfit: { hat: 'bandana', hatColor: 0x5b6637 } },
+  baram: { hairStyle: 'long', hair: 1, beard: 1, outfit: { hat: 'headband', hatColor: 0x5b6637 } },   // 359 초상 — 이마에만 두른 머리띠
   yu_harang: { hairStyle: 'pony', hair: 9, outfit: { hat: 'visor', hatColor: 0xc4553f, shirt: 'tee', shirtColor: 0x2f8377 } },
-  oh_sechan: { hair: 0, outfit: { hat: 'cap', hatColor: 0x2f8377, outer: 'vest', outerColor: 0xd1a72f } },
+  oh_sechan: { hair: 0, beard: 0, beardStyle: 'short', outfit: { hat: 'cap', hatColor: 0x2f8377, outer: 'vest', outerColor: 0xd1a72f } },
   ha_nui: { hairStyle: 'braid', hair: 2, outfit: { outer: 'apron', outerColor: 0x8a6340 } },
   chae_surim: { hairStyle: 'bob', hair: 0, outfit: { shirt: 'shirt', shirtColor: 0xe8e2d4, outer: 'jacket', outerColor: 0x9a9ea6 } },
   // 254차 — 문필구는 흰머리 · 돋보기 대신 작업 앞치마, 차영배는 검은 머리 · 조끼(두 사람이 한눈에 갈리게)
-  mun_pilgu: { hair: 7, beard: 6, outfit: { hat: 'beanie', hatColor: 0x8a6340, outer: 'apron', outerColor: 0x5b6637 } },
-  cha_yeongbae: { hair: 0, hairStyle: 'short', outfit: { outer: 'vest', outerColor: 0x3d5a80 } },
+  mun_pilgu: { hair: 7, beard: 6, beardStyle: 'short', outfit: { hat: 'beanie', hatColor: 0x8a6340, outer: 'apron', outerColor: 0x5b6637 } },
+  cha_yeongbae: { hair: 0, hairStyle: 'short', beard: 0, beardStyle: 'short', outfit: { outer: 'vest', outerColor: 0x3d5a80 } },
+  // 359 — 그림 초상에 맞춘 수염(초상 = 정본): 마감기는 짙은 짧은 수염
+  ma_gamgi: { beard: 0, beardStyle: 'short' },
   // 286차 — 해녀 어머니는 볕에 그은 피부 · 희끗한 단발 · 물수건 두건, 딸은 검은 묶음 머리 · 후드(물가 일옷)
   bu_sundeok: { hairStyle: 'bob', hair: 6, skin: 2, outfit: { hat: 'bandana', hatColor: 0x2f8377, shirt: 'knit', shirtColor: 0x4a4550 } },
   kang_haesol: { hairStyle: 'pony', hair: 0, outfit: { shirt: 'hoodie', shirtColor: 0x3d5a80, shoes: 'rubber', shoesColor: 0x4a4550 } },

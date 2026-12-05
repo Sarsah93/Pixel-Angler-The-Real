@@ -52,6 +52,8 @@ export function looksRamps(look, shift = true) {
   r[MAT.held2] = ramp(0xaeb4bd, shift);
   r[MAT.held3] = ramp(0x55623f, shift);
   r[MAT.held4] = ramp(0x3f6fb0, shift);
+  r[MAT.beard] = ramp(look.beardColor ?? look.hair, shift);   // 359
+  r[MAT.stripe] = ramp(look.hatStripe ?? 0xb5332a, shift);
   return r;
 }
 
@@ -104,7 +106,7 @@ const sameGroup = (a, b) => {
   if (a === b) return true;
   const la = limbOf(a), lb = limbOf(b);
   if (la === lb) return true;
-  const hh = (x) => x === 'head' || x === 'hair' || x === 'hat' || x === 'ear';
+  const hh = (x) => x === 'head' || x === 'hair' || x === 'beard' || x === 'hat' || x === 'ear';
   return hh(a) && hh(b);
 };
 
@@ -236,7 +238,7 @@ export function renderA(vg, built, look, yaw, opt = {}) {
       if (sameGroup(vg.part[h], vg.part[h2])) continue;
       // 346(13) 턱 밑선 — 머리 바로 아래가 몸(목 · 몸통 · 팔)이면 깊이 차와 상관없이 선을 긋는다.
       //   걸을 때 몸이 내려앉는 장면(걷기 0 · 3)에서는 턱 밑에 보이는 칸이 가슴이 아니라 목 앞면이 되어 깊이 차가 0.4칸뿐이라 선이 빠지고, 턱이 목으로 늘어나 보였다
-      const chinLine = dv === -1 && vg.part[h2] === 'head' && vg.part[h] !== 'hair' && vg.part[h] !== 'ear' && vg.part[h] !== 'hat';
+      const chinLine = dv === -1 && vg.part[h2] === 'head' && vg.part[h] !== 'hair' && vg.part[h] !== 'beard' && vg.part[h] !== 'ear' && vg.part[h] !== 'hat';
       if (chinLine || rc.depth[j] < rc.depth[i] - 2.2) {
         // 346(5) hairEdge = shade — 머리카락이 이마 · 귀 위에 걸치는 곳은 짙은 테두리 대신 피부 그늘 한 단
         const hp = vg.part[h], hq = vg.part[h2];
@@ -359,12 +361,36 @@ function applyStamp(out, built, rc, look, ramps, face, isLine) {
   const mask = new Map();
   for (const [dx, dy, ch] of (face.hairMask && face.hairMask[sv.vk]) || []) { const [u, v] = at(dx, dy); if (u >= 0 && v >= 0 && u < CELL && v < CELL) mask.set(v * CELL + u, ch); }
   const isHair = (i) => { const h = rc.hit[i]; return h >= 0 && h < Infinity && face.__vg && face.__vg.part[h] === 'hair'; };
+  // 359 수염 — 살 도장 · 홍조를 수염 위에 찍지 않는다(머리카락과 같다) · 얼굴 칸(f)이라고 피부로 바꾸지도 않는다
+  const isBeard = (i) => { const h = rc.hit[i]; return h >= 0 && h < Infinity && face.__vg && face.__vg.part[h] === 'beard'; };
   const ir0 = ramp(look.eye), sk = ramps[MAT.skin];
   const C = { L: 0x2a1d26, P: ir0[1], p: mix(ir0[2], ir0[3], 0.6), W: 0xf4f0ea, H: 0xffffff, B: face.browColor ?? ramp(look.hair)[0], K: mix(sk[2], 0xe0606a, 0.42), S: sk[3], s: sk[2], d: sk[1], O: sk[0], X: -1 };
   const toSkin = new Set();
   for (const [i, ch] of mask) if (ch === 'f' && isHair(i) && out[i] >= 0) { out[i] = C.s; toSkin.add(i); }
   const stampedO = new Set(), stamped = new Set(), eyeCells = new Set();
-  for (const [dx, dy, ch] of sv.st) {
+  // 359 눈썹 — 도장에는 눈썹이 없다. 눈마다 윗눈꺼풀(L) 맨 윗줄에서 한 줄 띄워 그 폭만큼 긋는다(굵으면 바깥 끝 한 칸 더)
+  //   머리카락(앞머리) · 모자가 덮은 칸에는 긋지 않는다
+  const brows = [];
+  if (face.browAuto) {
+    const lids = sv.st.filter(([, , ch]) => ch === 'L').sort((a, b) => a[0] - b[0]);
+    const groups = [];
+    for (const c of lids) { const g = groups[groups.length - 1]; if (g && c[0] - g[g.length - 1][0] <= 2) g.push(c); else groups.push([c]); }
+    for (const g of groups) {
+      const t = Math.min(...g.map((c) => c[1]));
+      const xs = [...new Set(g.filter((c) => c[1] === t).map((c) => c[0]))].sort((a, b) => a - b);
+      if (xs.length === 1) xs.push(xs[0] + (g.some((c) => c[0] > xs[0]) ? 1 : -1));
+      for (const x of xs) brows.push([x, t - 2, 'B']);
+      if (face.browThick > 1) { const outer = Math.abs(xs[0]) > Math.abs(xs[xs.length - 1]) ? xs[0] : xs[xs.length - 1]; brows.push([outer, t - 1, 'B']); }
+    }
+  }
+  for (const [dx, dy, ch] of [...sv.st, ...brows]) {
+    if (ch === 'B' && brows.length) {
+      const [u, v] = at(dx, dy); if (u < 0 || v < 0 || u >= CELL || v >= CELL) continue;
+      const i = v * CELL + u, h = rc.hit[i];
+      const bp = h >= 0 && face.__vg ? face.__vg.part[h] : null;
+      if (out[i] < 0 || !(bp === 'head' || (face.browOver && bp === 'hair'))) continue;   // browOver — 앞머리 위에도(만화식)
+      out[i] = C.B; stamped.add(i); if (isLine) isLine[i] = 0; continue;
+    }
     if (ch === 'K' && face.blush === false) continue;
     if (!(ch in C)) continue;
     const { sh } = of(dx, dy, ch);
@@ -373,6 +399,7 @@ function applyStamp(out, built, rc, look, ramps, face, isLine) {
     const i = vv * CELL + u;
     // 346(14) 살 도장은 머리카락 위에 찍지 않는다 — 얼굴 칸(f)만 예외(위에서 이미 피부로 바꿨다). 짧은 머리 위에서 찍은 뺨 칸이 긴 머리 위에 찍혀 귀처럼 보였다
     if (!EYE_CH.has(ch) && mask.get(i) !== 'f' && isHair(i)) continue;
+    if ((!EYE_CH.has(ch) || ch === 'K') && isBeard(i)) continue;
     // 353 모자 위에는 살 · 눈꺼풀을 찍지 않는다(모자가 눈꺼풀을 덮어도 된다 — 사용자) · 눈동자 · 흰자만 모자 위로
     if (face.__vg && rc.hit[i] >= 0 && face.__vg.part[rc.hit[i]] === 'hat' && !(ch === 'P' || ch === 'p' || ch === 'W' || ch === 'H')) continue;
     out[i] = C[ch]; stamped.add(i); if (ch === 'O') stampedO.add(i);
@@ -395,15 +422,16 @@ function coverEdges(out, rc, vg, ramps, sr, look) {
     if (stamped.has(i) || toSkin.has(i)) cls[i] = 1;
     else if (p === 'hat') cls[i] = 3;
     else if (p === 'hair' && vg.mat[h] === MAT.hair) cls[i] = 2;
+    else if (p === 'beard') cls[i] = 4;   // 359 수염 — 살과 맞닿은 칸은 수염의 짙은 색
     else if ((p === 'head' || p === 'ear') && vg.mat[h] === MAT.skin) cls[i] = 1;
   }
   const brim = look.hat === 'cap' || look.hat === 'visor' || look.hat === 'sun';
   const edge = [], shade = [];
   for (let v = 0; v < CELL; v++) for (let u = 0; u < CELL; u++) {
     const i = v * CELL + u, c = cls[i];
-    if (c === 2 || c === 3) {
+    if (c === 2 || c === 3 || c === 4) {
       const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([du, dv]) => { const x = u + du, y = v + dv; return x >= 0 && y >= 0 && x < CELL && y < CELL && cls[y * CELL + x] === 1; });
-      if (nb) edge.push([i, c === 3 ? MAT.hat : MAT.hair]);
+      if (nb) edge.push([i, c === 3 ? MAT.hat : c === 4 ? MAT.beard : MAT.hair]);
     } else if (c === 1 && brim && v > 0 && cls[i - CELL] === 3) shade.push(i);
   }
   for (const i of shade) out[i] = eyes.has(i) ? mix(out[i], 0x000000, 0.22) : ramps[MAT.skin][1];

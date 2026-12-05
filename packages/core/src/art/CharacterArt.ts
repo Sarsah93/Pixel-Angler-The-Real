@@ -150,6 +150,10 @@ export interface CharAppearance {
   brow: number;
   /** 수염 (없으면 -1, 아니면 HAIR_COLORS 인덱스) */
   beard: number;
+  /** 359 — 수염 모양(복셀 인형): full 덥수룩 · short 짧게 깎은. 없으면 full */
+  beardStyle?: 'full' | 'short';
+  /** 359 — 앞머리 길이(복셀 인형): low 눈 바로 위까지(기본 · 이야기 인물) · high 한 칸 올려 이마와 눈썹이 보인다(캐릭터 만들기에서 고른다) */
+  fringe?: 'low' | 'high';
   /** 351 — 복셀 캐릭터 조절 막대 값 · 늘어뜨린 머리 끝 모양(없으면 기본값 — 옛 세이브 · 인물) */
   vox?: VoxShape;
 }
@@ -182,7 +186,8 @@ export interface VoxShape { bars?: Partial<Record<VoxBarKey, number>>; tail?: Vo
 export type ShirtKind = 'none' | 'tee' | 'shirt' | 'hoodie' | 'knit';
 export type PantsKind = 'none' | 'jeans' | 'shorts' | 'waders' | 'skirt';
 export type ShoesKind = 'none' | 'sneakers' | 'boots' | 'rubber';
-export type HatKind = 'none' | 'cap' | 'beanie' | 'sun' | 'bandana' | 'visor';
+/** 359 headband — 이마에만 두르는 머리띠(정수리 머리가 보인다 · 바람) */
+export type HatKind = 'none' | 'cap' | 'beanie' | 'sun' | 'bandana' | 'visor' | 'headband';
 export type OuterKind = 'none' | 'vest' | 'apron' | 'jacket';
 export type HeldKind = 'none' | 'rod' | 'net' | 'crate' | 'gaff' | 'can';
 
@@ -191,6 +196,8 @@ export interface CharOutfit {
   pants: PantsKind; pantsColor: Rgb;
   shoes: ShoesKind; shoesColor: Rgb;
   hat: HatKind; hatColor: Rgb;
+  /** 359 — 모자 띠 무늬 색(두건의 가로 줄 — 정옥선). 없으면 무늬 없음 */
+  hatStripe?: Rgb;
   outer: OuterKind; outerColor: Rgb;
   gloves: boolean; glovesColor: Rgb;
   pack: boolean; packColor: Rgb;
@@ -1322,7 +1329,7 @@ function drawHat(c: Ctx): void {
     }
     dome(5, 11, 7.2);
     for (let x = Math.round(cx - 7.2); x < Math.round(cx + 7.2); x++) put(x, 10, mix(p.D, 0xa04040, 0.4));   // 띠
-  } else if (o.hat === 'bandana') {
+  } else if (o.hat === 'bandana' || o.hat === 'headband') {
     for (let y = 10; y <= 12; y++) for (let x = 0; x < N; x++) {
       const pid = cv.pid(x, y + b);
       if (pid !== P_HAIR && pid !== P_HEAD) continue;

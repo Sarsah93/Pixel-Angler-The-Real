@@ -3,7 +3,9 @@
 
 export const MAT = { skin: 1, hair: 2, shirt: 3, pants: 4, shoe: 5, sole: 6, eye: 7, white: 8, hat: 9, hatband: 10, earIn: 11,
   // 351 ② 옷 · 장비 — 겉옷 · 장갑 · 배낭 · 손에 든 것(낚싯대 짙은 탄소 · 알루미늄 · 뜰채 그물 · 통 파랑)
-  outer: 12, glove: 13, pack: 14, held: 15, held2: 16, held3: 17, held4: 18 };
+  outer: 12, glove: 13, pack: 14, held: 15, held2: 16, held3: 17, held4: 18,
+  // 359 수염 · 두건 줄무늬
+  beard: 19, stripe: 20 };
 
 // ── 작은 행렬 ──
 const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -53,13 +55,13 @@ function roundBox(f, c, h, r, mat, part, prio = 1, matAt) {
 const tri = (x) => { const f = x - Math.floor(x); return Math.abs(f - 0.5) * 2; };   // 0 ~ 1 삼각파
 /** 부드러운 합(smooth union) — 두 덩어리를 이음매 없이 붙인다(k = 이음 너비) */
 const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b * (1 - h) + a * h - k * h * (1 - h); };
-function hairMask(style, sex, earCarve = true) {
+function hairMask(style, sex, earCarve = true, lift = 0) {
   // q = 머리 틀 안(머리 중심 기준) 좌표 · 머리 반지름 (rx, ry, rz)
   return (q, R) => {
     const [x, y, z] = q;
     const front = y > R[1] * 0.25;
     // 앞머리 아래 끝(이마 위) — 뭉치마다 들쭉날쭉
-    const fringe = (base) => base - 1.3 * tri(x / 2.6 + 0.25);
+    const fringe = (base) => base + lift - 1.3 * tri(x / 2.6 + 0.25);   // 359 lift — 앞머리 끝을 올려 눈썹이 보이게
     // 귀 둘레는 비운다 — 옆모습에서 귀가 보이게(346 옆모습)
     if (earCarve && (style === 'short' || style === 'buzz') && Math.abs(x) > R[0] * 0.72 && Math.abs(y - 0.4) < 2.0 && Math.abs(z + 1.0) < 2.4) return false;
     if (style === 'short') {
@@ -123,7 +125,7 @@ export const STAND = { bob: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
  * look.body = [가로, 앞뒤, 세로] 배율(없으면 1)
  */
 export const BODY_PIVOT_Z = 30.2;
-const HEAD_GROUP = new Set(['head', 'hair', 'hat', 'ear', 'neck']);
+const HEAD_GROUP = new Set(['head', 'hair', 'beard', 'hat', 'ear', 'neck']);
 export function bodyLift(look) { const k = look.body?.[2] ?? 1; return BODY_PIVOT_Z * (1 - k); }
 function bodyScale(parts, look) {
   const b = look.body;
@@ -514,7 +516,7 @@ function buildSdHead(head, torso, look, parts, P) {
   const TIED = new Set(['pony', 'ponyLow', 'twin', 'bun', 'topknot', 'braid']);
   const hs = TIED.has(hairStyle) ? 'short' : hairStyle === 'curly' ? 'bob' : hairStyle;
   if (hairStyle !== 'none') {
-    const mask0 = hairMask(hs, look.sex, false), R = [RX, FD, RZt];
+    const mask0 = hairMask(hs, look.sex, false, look.fringeLift ?? 0), R = [RX, FD, RZt];
     const earZone = (q) => Math.abs(q[0]) > RX * 0.55 && Math.abs(q[1] - L.earY) < 2.0 * L.earS + 0.4 && q[2] < L.earZ + 2.3 * L.earS && q[2] > L.earZ - 2.6 * L.earS;
     const earFront = (q) => Math.abs(q[0]) > RX * 0.5 && q[1] > L.earY && q[2] < L.earZ + 2.3 * L.earS && q[2] > -RZb * 1.4;
     const mask = (q) => {
@@ -603,7 +605,7 @@ function buildSdHead(head, torso, look, parts, P) {
         return Math.min(d, ball(q, [0, -BD * 0.86, z1 - 1.2], 1.0, [1.6, 1.2, 1.6]));
       };
     }
-    const hatOn = !!look.hat && look.hat !== 'none';
+    const hatOn = !!look.hat && look.hat !== 'none' && look.hat !== 'headband';   // 359 머리띠는 머리카락을 누르지 않는다
     const hairPart = { part: 'hair', mat: MAT.hair, prio: 3,
       matAt: TIES.length ? (p) => { const q = loc(p); return TIES.some((T) => len(sub(q, T)) < 2.05) ? MAT.hatband : MAT.hair; } : undefined,
       d(p) {
@@ -637,6 +639,30 @@ function buildSdHead(head, torso, look, parts, P) {
     hairPart.local = (p) => loc(p);
     parts.push(hairPart);
   }
+  // 359 수염 — 얼굴 아래쪽을 한 겹 덮는다(코밑 콧수염 · 입 둘레 · 턱 · 구레나룻). 입 자리는 비워 입이 보인다.
+  //   look.beardColor(없으면 수염 없음) · look.beardStyle: full(덥수룩 — 턱 밑으로 한 칸 더) · short(짧게 깎은 — 얇은 한 겹)
+  if (look.beardColor != null) {
+    const full = look.beardStyle !== 'short';
+    const T0 = full ? 1.05 : 0.6;
+    // 영역: 0 없음 · 1 콧수염(코밑 가운데 · 얇게) · 2 턱(입 아래) · 3 구레나룻(옆얼굴 · 코 높이 아래)
+    const zone = (q) => {
+      if (q[1] < L.earY + 0.2) return 0;                                       // 귀 뒤로는 없다
+      const ax = Math.abs(q[0]), edgeX = rSide(q[2]) * 0.66;
+      if (ax > edgeX) return q[2] < L.noseZ + 0.4 ? 3 : 0;
+      if (q[2] > L.noseZ - 0.55) return 0;                                    // 코 위로는 없다
+      if (Math.abs(q[2] - L.mouthZ) < 0.95) return ax < 2.6 ? 0 : 2;           // 입 자리는 비운다 · 입꼬리 옆은 턱수염과 잇는다
+      if (q[2] > L.mouthZ) return ax < 2.4 ? 1 : 0;                            // 뺨은 비운다
+      return 2;
+    };
+    const beardD = (q) => {
+      const zn = zone(q);
+      if (!zn) return 1e9;
+      const below = Math.max(0, (L.mouthZ - 1) - q[2]);
+      const T = zn === 1 ? 0.45 : zn === 3 ? Math.min(T0, 0.7) : T0 + (full ? Math.min(1.1, below * 0.35) : 0);
+      return Math.min(skullD(q), chinD(q)) - T;
+    };
+    parts.push({ part: 'beard', mat: MAT.beard, prio: 3, d: (p) => beardD(loc(p)) });
+  }
   // 351 ② 모자 — 두피를 한 겹 넉넉히 덮는 덮개(머리카락 위) + 종류별 챙 · 띠
   const HAT = look.hat;
   if (HAT && HAT !== 'none') {
@@ -645,7 +671,9 @@ function buildSdHead(head, torso, look, parts, P) {
     const off = HAT === 'beanie' ? 2.5 : HAT === 'bandana' ? 2.0 : 2.25;
     // 353 종류마다 내려 쓰는 깊이 — 비니 · 두건은 눈꺼풀 위까지 눌러 쓰고, 캡 · 선캡 · 밀짚모자는 그 위(챙이 그늘을 만든다)
     const crownLo = HAT === 'beanie' ? zb - 0.6 : HAT === 'bandana' ? zb - 0.3 : zb;
-    const crown = (q) => Math.max(skullD(q) - off, crownLo - q[2], HAT === 'visor' ? q[2] - (zb + 1.8) : -1e9);
+    const crown = (q) => HAT === 'headband'
+      ? Math.max(skullD(q) - 2.2, (zb - 0.9) - q[2], q[2] - (zb + 1.1))   // 359 머리띠 — 이마 · 관자놀이 · 뒤통수를 두르는 띠 하나
+      : Math.max(skullD(q) - off, crownLo - q[2], HAT === 'visor' ? q[2] - (zb + 1.8) : -1e9);
     const brimCap = (q) => sdBox(q, [0, FD + 1.7, zb + 0.5], [5.0 * s, 3.0, 0.55], 0.5);
     const brimSun = (q) => { const zc = zb + 0.3, e = Math.hypot(q[0] / (RX + 4.6), (q[1] - cy) / (ry0 + 4.6)); return Math.max((e - 1) * 4.6, Math.abs(q[2] - zc) - 0.55); };
     const knot = (q) => len(sub(q, [0, -BD - 1.6, zb + 1.0])) - 1.5;
@@ -653,12 +681,17 @@ function buildSdHead(head, torso, look, parts, P) {
       let d = crown(q);
       if (HAT === 'cap' || HAT === 'visor') d = Math.min(d, brimCap(q));
       if (HAT === 'sun') d = Math.min(d, brimSun(q));
-      if (HAT === 'bandana') d = Math.min(d, knot(q));
+      if (HAT === 'bandana' || HAT === 'headband') d = Math.min(d, knot(q));
       if (HAT === 'beanie' && q[2] < zb + 0.6) d -= 0.4;   // 접어 올린 단
       return d;
     };
     parts.push({ part: 'hat', mat: MAT.hat, prio: 5, d: (p) => hatD(loc(p)),
-      matAt: (p) => { const q = loc(p); return HAT === 'sun' && q[2] > zb + 0.9 && q[2] < zb + 2.0 && skullD(q) > 1.4 ? MAT.held : MAT.hat; } });   // 밀짚모자 띠
+      matAt: (p) => {
+        const q = loc(p);
+        if (HAT === 'sun' && q[2] > zb + 0.9 && q[2] < zb + 2.0 && skullD(q) > 1.4) return MAT.held;   // 밀짚모자 띠
+        if (look.hatStripe != null && HAT !== 'sun' && q[2] > zb + 1.6 && q[2] < zb + 4.0) return MAT.stripe;   // 두 줄 굵기(사용자 결정)   // 359 두건 · 비니 가로 줄(정옥선 흰 두건의 붉은 줄)
+        return MAT.hat;
+      } });
   }
   // 눈 · 입 · 코 자리 — 굽기의 얼굴 도장 기준
   const gap = look.eyeGap ?? 3.5;

@@ -57,9 +57,11 @@ const SENT = { shirt: 0x17d46e, pants: 0xd4176e, shoe: 0x6e17d4, hat: 0xd4b017, 
 type Slot = keyof typeof SENT;
 
 /** 옷 종류(모양) — 색은 뺀다 */
-function wearOf(cfg: CharConfig): Record<string, string | boolean> {
+function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   const o = cfg.outfit;
-  return { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
+  const w: Record<string, string | boolean | number> = { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
+  if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
+  return w;
 }
 /**
  * 358 — 나이 체형. 머리는 그대로(SD) · 목 아래 몸만 줄인다 — [가로, 앞뒤, 세로] · 노인은 앞으로 숙인다(도).
@@ -99,6 +101,9 @@ export function voxLookOf(cfg: CharConfig): VoxLook {
     ...AGE_BODY[voxAgeBand(cfg)],
     skin: pick(SKIN_TONES, l.skin), hair: pick(HAIR_COLORS, l.hair), hairStyle: voxHair(l.hairStyle), eye: pick(EYE_COLORS, l.eye),
     ...w, hat: w.hat === 'none' ? null : w.hat,
+    // 359 수염 — 수염 색(HAIR_COLORS) · 모양(덥수룩 · 짧게)
+    beardColor: l.beard >= 0 ? pick(HAIR_COLORS, l.beard) : null, beardStyle: l.beardStyle ?? 'full',
+    fringeLift: l.fringe === 'high' ? 2.6 : 0,   // 359 앞머리 길이(사용자 결정 — 기본은 눈 바로 위 · 캐릭터 만들기에서 고른다)
     shirt: SENT.shirt, pants: SENT.pants, shoe: SENT.shoe, hatColor: SENT.hat, outerColor: SENT.outer, gloveColor: SENT.glove, packColor: SENT.pack,
   });
 }
@@ -129,8 +134,12 @@ export function voxRecolor(data: Uint8ClampedArray, cfg: CharConfig): Uint8Clamp
 export function voxFaceOf(cfg: CharConfig): Record<string, unknown> {
   const l = cfg.look;
   const mouth = { smile: 'smile', neutral: 'lip', small: 'dot', open: 'o' }[l.mouth] ?? 'lip';
+  // 359 눈썹 — 머리 색의 짙은 단(흰 · 밝은 머리는 한 단 밝게 — 하얀 눈썹이 까맣게 보이지 않게) · 굵기 0.7 넘으면 바깥 끝 한 칸 더
+  const hc = pick(HAIR_COLORS, l.hair), hr = ramp(hc);
+  const lum = 0.299 * ((hc >> 16) & 255) + 0.587 * ((hc >> 8) & 255) + 0.114 * (hc & 255);
   return {
-    eye: 'basic', ew: 3, eh: 4, hl: 'screen', mouth, expr: 'neutral', browPos: 'attach', brow: 'none', browLen: 3, browThick: 1,
+    eye: 'basic', ew: 3, eh: 4, hl: 'screen', mouth, expr: 'neutral', browPos: 'attach', brow: 'none', browLen: 3, browThick: (l.brow ?? 0.5) > 0.7 ? 2 : 1,
+    browAuto: (l.brow ?? 0.5) > 0.05, browColor: lum > 150 ? hr[1] : hr[0],
     sideAccent: false, sideInset: 2, blush: l.blush ? undefined : false,
     stamp: STAMP.stamp, hairMask: STAMP.hairMask, partMask: STAMP.partMask, sideAuto: false,
   };
