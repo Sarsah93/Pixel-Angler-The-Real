@@ -11,7 +11,7 @@
  */
 import type { CharConfig, HairStyle, VoxShape } from '@tra/core';
 import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS } from '@tra/core';
-import { buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
+import { bodyLift, buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
 import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
 import STAMP from './stamp.json';
@@ -61,8 +61,27 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean> {
   const o = cfg.outfit;
   return { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
 }
-/** 시트 모양 키 — 생김새 전부 + 옷 종류(옷 색 제외) */
-export function voxShapeKey(cfg: CharConfig): string { return JSON.stringify([cfg.look, wearOf(cfg)]); }
+/**
+ * 358 — 나이 체형. 머리는 그대로(SD) · 목 아래 몸만 줄인다 — [가로, 앞뒤, 세로] · 노인은 앞으로 숙인다(도).
+ * 나이는 `CharConfig.age`(주인공 22 · 인물은 `characterOf`가 나이대 대표값을 넣는다). 없으면 어른.
+ */
+export type VoxAgeBand = 'child' | 'teen' | 'adult' | 'elder';
+export function voxAgeBand(cfg: Pick<CharConfig, 'age'>): VoxAgeBand {
+  const a = cfg.age;
+  if (typeof a !== 'number' || !Number.isFinite(a)) return 'adult';
+  return a < 13 ? 'child' : a < 18 ? 'teen' : a >= 60 ? 'elder' : 'adult';
+}
+const AGE_BODY: Record<VoxAgeBand, { body: [number, number, number]; stoop: number }> = {
+  child: { body: [0.84, 0.86, 0.7], stoop: 0 },
+  teen: { body: [0.94, 0.95, 0.9], stoop: 0 },
+  adult: { body: [1, 1, 1], stoop: 0 },
+  elder: { body: [1, 1, 0.97], stoop: 9 },
+};
+/** 시트 모양 키 — 생김새 전부 + 옷 종류(옷 색 제외) + 나이 체형 */
+export function voxShapeKey(cfg: CharConfig): string {
+  const band = voxAgeBand(cfg);
+  return JSON.stringify(band === 'adult' ? [cfg.look, wearOf(cfg)] : [cfg.look, wearOf(cfg), band]);
+}
 /** 옷 색 키 — 텍스처 이름에 붙인다 */
 export function voxColorKey(cfg: CharConfig): string {
   const o = cfg.outfit;
@@ -77,6 +96,7 @@ export function voxLookOf(cfg: CharConfig): VoxLook {
   return makeLook(l.sex, {
     headShape: 'oval2', chinMode: 'inside', maleWide: false, headForm: 'sd', headFwd: 1, torsoForm: 'base', outfit: 'clothes',
     longThick: 'width', longShape: l.vox?.tail ?? 'straight', hairFit: 'taper', earShow: true, ...headBars, eyeGap,
+    ...AGE_BODY[voxAgeBand(cfg)],
     skin: pick(SKIN_TONES, l.skin), hair: pick(HAIR_COLORS, l.hair), hairStyle: voxHair(l.hairStyle), eye: pick(EYE_COLORS, l.eye),
     ...w, hat: w.hat === 'none' ? null : w.hat,
     shirt: SENT.shirt, pants: SENT.pants, shoe: SENT.shoe, hatColor: SENT.hat, outerColor: SENT.outer, gloveColor: SENT.glove, packColor: SENT.pack,
@@ -124,7 +144,8 @@ export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: numb
   const look = voxLookOf(cfg), face = voxFaceOf(cfg);
   const w = CELL * VOX_COLS.length, h = CELL * DIRS.length;
   const data = new Uint8ClampedArray(w * h * 4);
-  const dy = CHAR_FOOT_Y - GY;   // 발 기준 줄을 게임 셀(`CHAR_FOOT_Y`)에 맞춘다 — 굽는 칸은 GY에 발을 둔다
+  // 발 기준 줄을 게임 셀(`CHAR_FOOT_Y`)에 맞춘다 — 굽는 칸은 GY에 발을 둔다. 358 — 몸을 줄인 사람은 뜬 발만큼 더 내린다(화면 세로 = cos 20°)
+  const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
   VOX_COLS.forEach(([anim, i], col) => {
     const built = buildParts(look, ANIMS[anim].pose(i));
     const vg = voxelize(built);

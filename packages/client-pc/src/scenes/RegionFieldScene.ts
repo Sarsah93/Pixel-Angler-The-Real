@@ -37,7 +37,7 @@ import {
 import { openContextMenu } from '../ui/ContextMenu.js';
 import { PeerInfoPanel } from '../ui/PeerInfoPanel.js';
 import { TradePanel } from '../ui/TradePanel.js';
-import { CharacterSprite, ensureCharSheet, charFrameName } from '../ui/CharacterSprite.js';
+import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox } from '../ui/CharacterSprite.js';
 import { NuisanceField } from '../ui/NuisanceField.js';
 import { planBuildingUnits, drawBuildingUnit, packUnits, labelBuildingComps, unitBodyRects, pointInPoly, doorEdgeOf, doorPointsOf, type BuildingUnit } from './field/BuildingArt.js';
 import type { MarineNuisance } from '@tra/core';
@@ -2552,12 +2552,14 @@ export class RegionFieldScene extends Phaser.Scene {
         // 337 — 벽이 캐릭터 키만큼 높은 큰 지도에서는 건물 앞으로 끌어내지 않는다(지붕 위에 선 것처럼 보였다 — 사용자 리포트).
         //   건물 뒤(북쪽)면 가려진다. 그래서 서는 자리를 고를 때 지붕 뒤를 피한다(`poiNpcSpot`).
         const depthY = mapArtScale(TR) > 1 ? ny : Math.max(ny, bb ? (bb.r1 + 1) * TR + 1 : 0);
-        const sheet = ensureCharSheet(this, characterOf(`poi_${poi.osmId}`, { role }), CHAR_SCALE);
+        const ownerCfg = characterOf(`poi_${poi.osmId}`, { role });
+        const sheet = ensureCharSheet(this, ownerCfg, CHAR_SCALE);
         const pad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * CHAR_SCALE;
         // 좌판 상인은 손님(앞)을 본다
         const face = role === 'vendor' ? 'down' : nx > door.x ? 'left' : 'right';
         const img = this.add.image(nx, ny + pad, sheet, charFrameName(face, 0))
           .setOrigin(0.5, 1).setDepth(20 + depthY * Y_SORT.k + 0.0006);
+        retextureOnVox(img, ownerCfg);   // 358 — 미리 구운 복셀 그림이 실리면 갈아입는다
         objs.push(img);
         const body = this.add.rectangle(nx, ny - 6, Math.max(12, img.displayWidth * 0.7), 12, 0, 0).setVisible(false);
         this.poiWalls?.add(body);

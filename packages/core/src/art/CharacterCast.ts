@@ -148,6 +148,8 @@ const HAIR_BY_AGE: Record<CharAge, number[]> = {
   child: [0, 1, 2], teen: [0, 1, 2, 3, 4, 9], young: [0, 1, 2, 3, 4, 5, 9],
   mid: [0, 1, 2, 5, 6], elder: [6, 7, 8],
 };
+/** 358 — 나이대 → 대표 나이(살) */
+export const CAST_AGE_YEARS: Record<CharAge, number> = { child: 9, teen: 15, young: 27, mid: 45, elder: 70 };
 const STYLE_M: HairStyle[] = ['short', 'buzz', 'curly', 'short', 'topknot'];
 const STYLE_F: HairStyle[] = ['bob', 'pony', 'long', 'braid', 'curly'];
 const MOUTHS: MouthStyle[] = ['smile', 'neutral', 'small', 'smile'];
@@ -184,7 +186,92 @@ function outfitOfRole(role: CharRole, h: number, sex: CharSex): CharOutfit {
   }
 }
 
-/** 인물 id → 외형. 표에 없으면 id 해시만으로 만든다(엑스트라 NPC 공용). */
+/** 해시 → 얼굴 · 머리(인물 · 그림 묶음 공용) */
+function castLook(key: string, t: CastTrait, h: number): CharAppearance {
+  const hairPool = HAIR_BY_AGE[t.age];
+  return {
+    sex: t.sex,
+    skin: (h >>> 7) % 5,
+    hair: hairPool[(h >>> 13) % hairPool.length],
+    hairStyle: t.sex === 'f' ? pick(STYLE_F, h, 19) : pick(STYLE_M, h, 19),
+    faceShape: pick(FACE_SHAPES, h, 27),
+    eye: (h >>> 23) % 6,
+    pupil: pupilOf(key, t.age, h),
+    mouth: pick(MOUTHS, h, 9),
+    blush: t.age === 'child' || t.age === 'teen' || ((h >>> 3) & 1) === 1,
+    brow: t.sex === 'm' ? 0.8 : 0.45,
+    beard: t.sex === 'm' && (t.age === 'elder' || (t.age === 'mid' && ((h >>> 21) & 1) === 1))
+      ? (t.age === 'elder' ? 7 : 1) : -1,
+  };
+}
+
+// ── 358 이름 없는 사람의 그림 묶음 ─────────────────────────────
+//
+// 사용자 결정(351): 이야기 인물은 한 명씩 그림 파일, 가게 주인 · 행인은 「나이 · 성별별 수십 벌을 id로 골라 입힌다」.
+// 복셀 그림은 한 명에 7초쯤 굽는다 — 가게 · 행인 수천 명을 다 굽지 않고, 차림 원형 여덟 × 나이대 × 생김새 몇 벌만 미리 굽는다.
+// 옷 색은 그릴 때 바꾸므로(팔레트 교체) 같은 벌을 입은 두 사람도 옷 색은 다르다.
+// ⚠ 이름 없는 사람의 얼굴 · 머리는 이 묶음에서 온다(358 전에는 id 해시 — 얼굴이 바뀌었다).
+
+/** 차림 원형 — 장소 · 직업(사용자 결정 「어시장 = 장화 · 앞치마 · 방파제 = 낚시 조끼 · 모자 · 관광지 = 배낭」) */
+export type CastArch = 'market' | 'angler' | 'captain' | 'tourist' | 'plain' | 'office' | 'worker' | 'jacket';
+export type CastBand = 'child' | 'teen' | 'adult' | 'elder';
+const ROLE_ARCH: Record<CharRole, CastArch> = {
+  vendor: 'market', cook: 'market', official: 'jacket', captain: 'captain', crew: 'angler', artisan: 'worker',
+  keeper: 'worker', worker: 'worker', drifter: 'tourist', streamer: 'plain', office: 'office', camper: 'tourist',
+  musician: 'plain', writer: 'plain', collector: 'jacket', expert: 'angler', angler: 'angler', student: 'plain',
+};
+/** 나이대마다 그리는 원형(없는 원형은 그 나이대의 첫 원형으로) · 생김새 벌 수 */
+export const CAST_BANK: Record<CastBand, { arches: CastArch[]; variants: number }> = {
+  adult: { arches: ['market', 'angler', 'captain', 'tourist', 'plain', 'office', 'worker', 'jacket'], variants: 3 },
+  elder: { arches: ['market', 'angler', 'captain', 'worker', 'plain', 'jacket'], variants: 2 },
+  teen: { arches: ['plain', 'tourist', 'worker', 'market'], variants: 2 },
+  child: { arches: ['plain', 'tourist'], variants: 2 },
+};
+const bandOf = (a: CharAge): CastBand => (a === 'young' || a === 'mid' ? 'adult' : a);
+/** 이름 없는 사람의 id인가(가게 · 행인 · 엑스트라 · 현장 인물 · 가게 안 사람) — 이야기 인물 id에는 `:` · 접두가 없다 */
+export function isAnonymousCastId(id: string): boolean {
+  return !CAST_TRAITS[id] && (/^(poi_|amb_|extra:|trigger:)/.test(id) || id.includes(':'));
+}
+/** 원형 → 옷 종류(색은 `colors`에서) — v = 생김새 벌 번호(평상복 · 사무복의 둘째 벌은 후드 · 치마) */
+function archOutfit(arch: CastArch, sex: CharSex, v: number, band: CastBand, h: number): CharOutfit {
+  const c = (salt: number) => pick(CLOTH_COLORS, h, salt);
+  const o: CharOutfit = { ...bareOutfit(), shirt: 'tee', shirtColor: c(3), pants: 'jeans', pantsColor: c(11), shoes: 'sneakers', shoesColor: c(17) };
+  switch (arch) {
+    case 'market': return { ...o, outer: 'apron', outerColor: 0xe8e2d4, shoes: 'rubber', shoesColor: 0x4a4550, hat: v === 1 ? 'bandana' : 'none', hatColor: c(5) };
+    case 'angler': return { ...o, outer: 'vest', outerColor: (h & 16) ? 0xc47430 : 0x5b6637, hat: 'cap', hatColor: c(7), shoes: 'rubber', shoesColor: 0x4a4550 };
+    case 'captain': return { ...o, shirt: 'knit', outer: 'jacket', outerColor: c(21), hat: 'cap', hatColor: 0x1a2740, shoes: 'rubber', shoesColor: 0x36323a, pants: 'waders', pantsColor: 0x5b6637 };
+    case 'tourist': return { ...o, shirt: band === 'child' || v === 1 ? 'tee' : 'hoodie', hat: band === 'child' ? 'sun' : 'cap', hatColor: c(7), pack: true, packColor: c(25), shoes: 'boots', pants: band === 'child' ? 'shorts' : 'jeans' };
+    case 'plain': return { ...o, shirt: v === 1 ? 'hoodie' : 'tee', pants: sex === 'f' && v === 1 ? 'skirt' : band === 'child' && v === 0 ? 'shorts' : 'jeans' };
+    case 'office': return { ...o, shirt: 'shirt', shirtColor: (h & 32) ? 0xe8e2d4 : c(3), pants: sex === 'f' && v === 1 ? 'skirt' : 'jeans', pantsColor: 0x4a4550, shoes: 'boots' };
+    case 'worker': return { ...o, shirt: v === 1 ? 'knit' : 'hoodie', hat: v === 1 ? 'beanie' : 'cap', hatColor: c(7), shoes: 'boots', shoesColor: 0x5e4228 };
+    case 'jacket': return { ...o, shirt: 'shirt', outer: 'jacket', outerColor: c(21), shoes: 'boots', hat: v === 1 ? 'cap' : 'none', hatColor: 0x2f3f5c };
+  }
+}
+/** 묶음 한 벌의 생김새 — 같은 벌은 누가 입어도 같은 얼굴 · 머리 */
+function bankLook(sex: CharSex, band: CastBand, arch: CastArch, v: number): { look: CharAppearance; age: CharAge } {
+  const key = `bank358:${sex}:${band}:${arch}:${v}`;
+  const h = hash32(key);
+  const age: CharAge = band === 'adult' ? (v % 2 === 0 ? 'young' : 'mid') : band;
+  const look = castLook(key, { sex, age, role: 'angler' }, h);
+  if (age === 'child') { look.brow = 0.2; look.blush = true; }
+  return { look, age };
+}
+/** 묶음에서 한 벌 — 나이대 · 원형 · 벌 번호(옷 색은 `colorKey`의 해시) */
+export function castBankConfig(sex: CharSex, band: CastBand, arch: CastArch, v: number, colorKey = ''): CharConfig {
+  const { look, age } = bankLook(sex, band, arch, v);
+  return { look, outfit: archOutfit(arch, sex, v, band, hash32(colorKey || `bank358:${arch}:${v}`)), age: CAST_AGE_YEARS[age] };
+}
+/** 묶음 전체(미리 굽는 도구가 쓴다) */
+export function castBankConfigs(): CharConfig[] {
+  const out: CharConfig[] = [];
+  for (const band of Object.keys(CAST_BANK) as CastBand[]) {
+    const b = CAST_BANK[band];
+    for (const sex of ['m', 'f'] as CharSex[]) for (const arch of b.arches) for (let v = 0; v < b.variants; v++) out.push(castBankConfig(sex, band, arch, v));
+  }
+  return out;
+}
+
+/** 인물 id → 외형. 표에 없으면 id 해시만으로 만든다(엑스트라 NPC 공용). 358 — 이름 없는 사람은 그림 묶음에서 */
 export function characterOf(npcId: string, fallback?: Partial<CastTrait>): CharConfig {
   const h = hash32(npcId);
   const t: CastTrait = CAST_TRAITS[npcId] ?? {
@@ -192,21 +279,13 @@ export function characterOf(npcId: string, fallback?: Partial<CastTrait>): CharC
     age: fallback?.age ?? (['young', 'mid', 'teen', 'elder'] as CharAge[])[(h >>> 5) % 4],
     role: fallback?.role ?? 'angler',
   };
-  const hairPool = HAIR_BY_AGE[t.age];
-  const look: CharAppearance = {
-    sex: t.sex,
-    skin: (h >>> 7) % 5,
-    hair: hairPool[(h >>> 13) % hairPool.length],
-    hairStyle: t.sex === 'f' ? pick(STYLE_F, h, 19) : pick(STYLE_M, h, 19),
-    faceShape: pick(FACE_SHAPES, h, 27),
-    eye: (h >>> 23) % 6,
-    pupil: pupilOf(npcId, t.age, h),
-    mouth: pick(MOUTHS, h, 9),
-    blush: t.age === 'child' || t.age === 'teen' || ((h >>> 3) & 1) === 1,
-    brow: t.sex === 'm' ? 0.8 : 0.45,
-    beard: t.sex === 'm' && (t.age === 'elder' || (t.age === 'mid' && ((h >>> 21) & 1) === 1))
-      ? (t.age === 'elder' ? 7 : 1) : -1,
-  };
+  if (isAnonymousCastId(npcId)) {
+    const band = bandOf(t.age), b = CAST_BANK[band];
+    const want = ROLE_ARCH[t.role] ?? 'plain';
+    const arch = b.arches.includes(want) ? want : b.arches[0]!;
+    return castBankConfig(t.sex, band, arch, (h >>> 9) % b.variants, npcId);
+  }
+  const look = castLook(npcId, t, h);
   let outfit = outfitOfRole(t.role, h, t.sex);
   const ov = CAST_OVERRIDE[npcId];
   if (ov) {
@@ -217,7 +296,8 @@ export function characterOf(npcId: string, fallback?: Partial<CastTrait>): CharC
   // 아이는 체형이 아니라 복장·머리로만 구분한다(스켈레톤은 1종 유지 — 레이어 정합 보장)
   if (t.age === 'child') { look.brow = 0.2; look.blush = true; }
   if (HAIR_COLORS[look.hair] === undefined) look.hair = 0;
-  return { look, outfit };
+  // 358 — 나이대 대표 나이(살). 복셀 그림이 나이 체형(아이 · 청소년 · 노인)을 이 값으로 고른다 — 옛 코드 그림 · 초상은 읽지 않는다
+  return { look, outfit, age: CAST_AGE_YEARS[t.age] };
 }
 
 /** 표에 등재된 전 인물 id */

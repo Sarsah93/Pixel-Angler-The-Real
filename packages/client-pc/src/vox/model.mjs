@@ -116,6 +116,30 @@ export const STAND = { bob: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
   armL: { swing: 0, abduct: 7, elbow: 8 }, armR: { swing: 0, abduct: 7, elbow: 8 },
   legL: { swing: 0, knee: 0, foot: 0 }, legR: { swing: 0, knee: 0, foot: 0 } };
 
+/**
+ * 358 — 나이 체형(아이 · 청소년 · 노인). 머리(SD 머리 · 머리카락 · 모자 · 귀 · 목)는 그대로 두고 **목 아래 몸만** 줄인다.
+ * 몸 부품의 거리 함수를 목 높이(`BODY_PIVOT_Z`)를 축으로 늘인 공간에서 읽는다 — 관절 · 옷 · 든 것이 한 번에 같이 준다.
+ * 줄인 만큼 발이 바닥에서 뜨므로(`bodyLift`) 굽는 쪽이 그만큼 칸을 내린다(`VoxChar.renderVoxSheet`).
+ * look.body = [가로, 앞뒤, 세로] 배율(없으면 1)
+ */
+export const BODY_PIVOT_Z = 30.2;
+const HEAD_GROUP = new Set(['head', 'hair', 'hat', 'ear', 'neck']);
+export function bodyLift(look) { const k = look.body?.[2] ?? 1; return BODY_PIVOT_Z * (1 - k); }
+function bodyScale(parts, look) {
+  const b = look.body;
+  if (!b || (b[0] === 1 && b[1] === 1 && b[2] === 1)) return;
+  const [kx, ky, kz] = b, km = Math.min(kx, ky, kz), Z = BODY_PIVOT_Z;
+  const W = (p) => [p[0] / kx, p[1] / ky, Z + (p[2] - Z) / kz];
+  for (let i = 0; i < parts.length; i++) {
+    const o = parts[i];
+    if (HEAD_GROUP.has(o.part)) continue;
+    const w = Object.create(o);
+    w.d = (p) => o.d(W(p)) * km;
+    if (o.matAt) w.matAt = (p) => o.matAt(W(p), o);
+    parts[i] = w;
+  }
+}
+
 /** 자세 → 부품 목록 + 눈 자리 · 머리 틀 */
 export function buildParts(look, pose) {
   const P = { ...STAND, ...pose };
@@ -124,7 +148,8 @@ export function buildParts(look, pose) {
   const parts = [];
   const pelvisZ = 15.6 + look.tall * 0.5 + P.bob;
   const root = frame(Rz(P.twist * 0.4), [0, 0, pelvisZ]);
-  const torso = child(root, mul(Rz(P.twist * 0.6), Rx(-P.lean)), [0, 0, 0]);
+  // 358 — 노인 숙임(도) · 자세의 숙임에 더한다(머리는 몸통의 자식이라 같이 앞으로 나간다)
+  const torso = child(root, mul(Rz(P.twist * 0.6), Rx(-(P.lean + (look.stoop ?? 0)))), [0, 0, 0]);
   // 몸통 — 가슴(타원) + 허리 · 골반(둥근 상자). 셔츠는 허리선 위, 바지는 아래
   const waistZ = 4.2;
   // 옷(346 바닐라) — clothes 옷 · skin 살색 마네킹 · under 흰 속옷(러닝 · 반바지) · gray 회색 조형 인형(색은 look.skin)
@@ -342,6 +367,7 @@ export function buildParts(look, pose) {
     parts.push(shoe);
   };
   leg(-1, P.legL); leg(1, P.legR);
+  bodyScale(parts, look);
 
   if (sdOut) return { parts, ...sdOut, head, hands };
   // 눈 자리(머리 틀) — 굽기에서 그리는 눈 · 홍조의 기준점

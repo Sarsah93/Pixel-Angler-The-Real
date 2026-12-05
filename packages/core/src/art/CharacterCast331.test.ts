@@ -34,7 +34,7 @@ describe('331 인물 눈동자 크기', () => {
     const count: Record<CharAge, [number, number]> = { child: [0, 0], teen: [0, 0], young: [0, 0], mid: [0, 0], elder: [0, 0] };
     for (const age of ['child', 'teen', 'young', 'mid', 'elder'] as CharAge[]) {
       for (let i = 0; i < 300; i++) {
-        const id = `amb_sokcho:main_${i}`;
+        const id = `npc_extra_${i}`;   // 358 — 이름 없는 사람(amb_ · poi_ · `:`)은 그림 묶음에서 온다 — 여기서는 표에 없는 이야기 인물 규칙
         const p = characterOf(id, { age }).look.pupil;
         expect(p === 'large' || p === 'small').toBe(true);
         expect(characterOf(id, { age }).look.pupil).toBe(p);

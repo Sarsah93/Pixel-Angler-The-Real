@@ -10,3 +10,6 @@ export const SD_DEFAULTS: Record<string, number | string | boolean>;
 export function makeLook(sex?: VoxSex, over?: Record<string, unknown>): VoxLook;
 export function buildParts(look: VoxLook, pose: VoxPose): VoxBuilt;
 export function voxelize(built: VoxBuilt, opt?: { eyeVoxels?: boolean }): VoxGrid;
+/** 358 — 나이 체형: 몸을 줄인 만큼 발이 뜨는 높이(복셀 칸) · 몸 축척 축 높이 */
+export const BODY_PIVOT_Z: number;
+export function bodyLift(look: VoxLook): number;

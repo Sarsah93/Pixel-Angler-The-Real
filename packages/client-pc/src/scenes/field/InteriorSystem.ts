@@ -22,7 +22,7 @@ import {
 } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../PhaserConfig.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
-import { CharacterSprite, ensureCharSheet, charFrameName } from '../../ui/CharacterSprite.js';
+import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox } from '../../ui/CharacterSprite.js';
 import { characterLook } from '../../data/EquipOutfit.js';
 import { restoreHandCursor } from '../../ui/DraggablePanel.js';
 import { bakeFixture, bakeInteriorBg, fixtureRise, FRAME } from '../../ui/InteriorArt.js';
@@ -127,6 +127,7 @@ export class InteriorSystem {
       const pad = (CHAR_CELL - 1 - CHAR_FOOT_Y) * CHAR_SCALE;
       const x = this.ox + p.tx * L.it, y = this.oy + p.ty * L.it;
       const img = scene.add.image(x, y + pad, sheet, charFrameName(p.dir, 0)).setOrigin(0.5, 1);
+      retextureOnVox(img, cfg);   // 358 — 미리 구운 복셀 그림이 실리면 갈아입는다
       this.keep(img, D_OBJ + y * 0.001 + 0.0003);
       this.people.push({ img, p, sheet, dir: p.dir });
     });

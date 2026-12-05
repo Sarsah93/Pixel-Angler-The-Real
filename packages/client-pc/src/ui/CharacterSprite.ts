@@ -24,7 +24,7 @@ import {
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
-import { onVoxSheetReady, requestVoxSheet, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
 /** 걷기 프레임 순서 — 접지 → 통과 → 접지(반대) → 통과 (144차 — 캐릭터 만들기 프리뷰가 공유) */
@@ -89,16 +89,42 @@ export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
 export function voxFrameName(row: number, col: number): string { return `v${row}_${col}`; }
 
 /**
- * 351차 — 복셀로 그릴 사람인가. 지금은 주인공(지금 입은 차림의 설정)만 게임 안에서 굽는다(사용자 결정 —
- * 인물 · 행인은 미리 구운 그림 파일로 다음 단계). 굽기 전 · 실패하면 옛 코드 그림이 대신 선다.
+ * 351차 — 복셀로 그릴 사람인가. 주인공(지금 입은 차림의 설정)은 게임 안에서 굽고, 인물 · 행인은 미리 구운 파일(358 — 목록에 있는 키)을 싣는다.
+ * 굽기 · 싣기 전 · 실패하면 옛 코드 그림이 대신 선다.
  */
 function voxEnabledFor(cfg: CharConfig): boolean {
-  if (voxSheetNow(voxSheetKey(cfg))) return true;   // 351 ② 같은 모양 시트가 이미 있으면(옷 색만 다른 사람) 누구든
+  const key = voxSheetKey(cfg);
+  if (voxSheetNow(key)) return true;   // 351 ② 같은 모양 시트가 이미 있으면(옷 색만 다른 사람) 누구든
+  if (voxPrebaked(key)) return true;   // 358 — 미리 구운 인물 · 행인(파일을 싣는 동안은 옛 그림)
+  return isPlayerCfg(cfg);
+}
+
+/**
+ * 358 — 다른 사람(인물 · 행인)의 텍스처는 가볍게: 4방향(아래 · 오른쪽 · 위 · 왼쪽) × 22자세(대기 · 걷기 · 앉기 · 낚시).
+ * 8방향(대각선 걸음)은 주인공만 쓴다 — 대각선 · 달리기 프레임 이름은 가까운 칸을 가리키는 별칭으로 둔다(호출부는 그대로).
+ * 사람마다 옷 색이 달라 텍스처가 사람 수만큼 생긴다 — 온 시트(2176 × 512 · 4.5MB)면 속초 행인 120명에 600MB였다.
+ */
+const LITE_ROWS = [0, 2, 4, 6];
+const LITE_COLS = [
+  ...Array.from({ length: VOX_SEQ.idle[1] }, (_, i) => VOX_SEQ.idle[0] + i),
+  ...Array.from({ length: VOX_SEQ.walk[1] }, (_, i) => VOX_SEQ.walk[0] + i),
+  VOX_SEQ.sit[0],
+  ...Array.from({ length: VOX_SEQ.fish[1] }, (_, i) => VOX_SEQ.fish[0] + i),
+];
+/** 가벼운 텍스처에서 행 · 열 → 실제로 그린 칸(대각선은 옆으로 · 달리기는 걷기로) */
+function liteCell(row: number, col: number): [number, number] {
+  const r = LITE_ROWS.includes(row) ? row : row === 1 || row === 3 ? 2 : 6;
+  const c = col >= VOX_SEQ.run[0] && col < VOX_SEQ.run[0] + VOX_SEQ.run[1] ? VOX_SEQ.walk[0] + (col - VOX_SEQ.run[0]) : col;
+  return [LITE_ROWS.indexOf(r), LITE_COLS.indexOf(c)];
+}
+/** 주인공(지금 입은 차림)인가 — 주인공만 8방향 온 시트 */
+function isPlayerCfg(cfg: CharConfig): boolean {
   try { return charCfgKey(cfg) === charCfgKey(characterLook()); } catch { return false; }
 }
 
 /** 구운 복셀 시트 → 텍스처(정수 배율) · 프레임 = 8방향 이름 + 옛 4방향 이름(옛 호출부가 그대로 쓴다) */
 function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s: number, cfg: CharConfig): string | null {
+  if (!isPlayerCfg(cfg)) return ensureVoxLiteTexture(scene, vkey, sheet, s, cfg);
   const baseKey = `chv_${vkey}_${voxColorKey(cfg)}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
   if (reusable) return reusable;
@@ -124,6 +150,68 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
     CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => canvas!.add(charFrameName(d, f), 0, COL_OF_LEGACY[f]! * cell, ROW4[d] * cell, cell, cell)));
   } catch { destroyCanvasTexture(canvas); return null; }
   if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
+  generatedKeys.set(baseKey, key);
+  VOX_TEX.add(key);
+  return key;
+}
+
+/**
+ * 358 — `CharacterSprite`를 쓰지 않는 사람 그림(가게 앞 상인 · 가게 안 사람)도 복셀 시트가 실리면 갈아입는다.
+ * 프레임 이름은 옛 4방향 이름이 복셀 텍스처에도 있으므로 그대로 둔다. 그림이 없어지면 듣기를 끊는다.
+ */
+export function retextureOnVox(img: Phaser.GameObjects.Image, cfg: CharConfig, scale = CHAR_SCALE): void {
+  const key = voxSheetKey(cfg);
+  if (isVoxTexture(img.texture.key) || !voxEnabledFor(cfg)) return;
+  const off = onVoxSheetReady((k) => {
+    if (k !== key) return;
+    off();
+    if (!img.active) return;
+    const frame = img.frame.name;
+    img.setTexture(ensureCharSheet(img.scene, cfg, scale), frame);
+  });
+  img.once(Phaser.GameObjects.Events.DESTROY, off);
+}
+
+/** 358 — 다른 사람의 가벼운 텍스처(4방향 × 22자세 · 프레임 이름은 온 시트와 같다) */
+function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s: number, cfg: CharConfig): string | null {
+  const baseKey = `chv_${vkey}_${voxColorKey(cfg)}_${s}_l`;
+  const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
+  if (reusable) return reusable;
+  const key = freshTextureKey(scene, baseKey);
+  const C = VOX_CELL, W = LITE_COLS.length * C, H = LITE_ROWS.length * C;
+  let canvas: Phaser.Textures.CanvasTexture | null = null;
+  try { canvas = scene.textures.createCanvas(key, W * s, H * s); } catch { return null; }
+  if (!canvas) return null;
+  const ctx = canvasContextOf(canvas);
+  if (!ctx) { destroyCanvasTexture(canvas); return null; }
+  try {
+    const src = voxRecolor(sheet.data, cfg);   // 351 ② 옷 색 = 팔레트 교체
+    const img = ctx.createImageData(W, H);
+    LITE_ROWS.forEach((r, ri) => LITE_COLS.forEach((c, ci) => {
+      for (let y = 0; y < C; y++) {
+        const from = ((r * C + y) * sheet.w + c * C) * 4;
+        img.data.set(src.subarray(from, from + C * 4), ((ri * C + y) * W + ci * C) * 4);
+      }
+    }));
+    if (s === 1) ctx.putImageData(img, 0, 0);
+    else {
+      const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+      const tctx = tmp.getContext('2d');
+      if (!tctx) { destroyCanvasTexture(canvas); return null; }
+      tctx.putImageData(img, 0, 0); ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(tmp, 0, 0, W, H, 0, 0, W * s, H * s);
+    }
+    const cell = C * s;
+    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => {
+      const [ri, ci] = liteCell(r, c);
+      if (ri >= 0 && ci >= 0) canvas!.add(voxFrameName(r, c), 0, ci * cell, ri * cell, cell, cell);
+    }));
+    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => {
+      const [ri, ci] = liteCell(ROW4[d], COL_OF_LEGACY[f]!);
+      canvas!.add(charFrameName(d, f), 0, ci * cell, ri * cell, cell, cell);
+    }));
+  } catch { destroyCanvasTexture(canvas); return null; }
+  if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트(가벼운) ${key}`)) { destroyCanvasTexture(canvas); return null; }
   generatedKeys.set(baseKey, key);
   VOX_TEX.add(key);
   return key;

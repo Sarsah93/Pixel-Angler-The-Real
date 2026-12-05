@@ -8,6 +8,7 @@
  */
 import type { CharConfig } from '@tra/core';
 import { voxShapeKey } from './VoxChar.js';
+import { VOX_CHAR_FILES } from '../data/VoxCharManifest.js';
 
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
 export const VOX_VER = 'vx351e';   // e — 모자 · 머리카락과 살의 경계선 · 챙 그늘 · 모자 쓰면 앞머리 숨김(353)   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
@@ -79,7 +80,25 @@ function getWorker(): Worker | null {
   return worker;
 }
 
-/** 시트를 (없으면) 굽는다 — 메모리 → 저장소 → 워커. 이미 굽는 중이면 같은 약속 */
+/** 358 — 미리 구운 인물 · 행인 시트가 있는 키인가(`public/chars/<키>.png` — `tools/bake_vox_chars.mjs`) */
+export function voxPrebaked(key: string): boolean { return VOX_CHAR_FILES.has(key); }
+/** 358 — 미리 구운 시트 파일을 읽어 픽셀로(상대 경로 — gh-pages 하위 경로에서도) */
+async function loadPrebaked(key: string): Promise<VoxSheet | null> {
+  try {
+    const res = await fetch(`chars/${key}.png`);
+    if (!res.ok) return null;
+    const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(bmp, 0, 0);
+    const data = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+    bmp.close();
+    return { w: cv.width, h: cv.height, data };
+  } catch { return null; }
+}
+
+/** 시트를 (없으면) 굽는다 — 메모리 → 미리 구운 파일(358) → 저장소 → 워커. 이미 굽는 중이면 같은 약속 */
 export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
   const key = voxSheetKey(cfg);
   const hit = mem.get(key);
@@ -87,8 +106,8 @@ export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
   let p = pending.get(key);
   if (p) return p;
   p = (async () => {
-    let s = await idbGet(key);
-    if (!s) {
+    let s = voxPrebaked(key) ? await loadPrebaked(key) : await idbGet(key);
+    if (!s && !voxPrebaked(key)) {
       const w = getWorker();
       if (!w) return null;
       progress.set(key, 0);
@@ -104,4 +123,4 @@ export function requestVoxSheet(cfg: CharConfig): Promise<VoxSheet | null> {
 }
 
 // dev 하네스 — 같은 모듈 인스턴스로 시트를 굽고 볼 수 있게(배포본에는 없다)
-if (import.meta.env.DEV) (globalThis as unknown as { __VOX?: unknown }).__VOX = { request: requestVoxSheet, now: voxSheetNow, key: voxSheetKey };
+if (import.meta.env.DEV) (globalThis as unknown as { __VOX?: unknown }).__VOX = { request: requestVoxSheet, now: voxSheetNow, key: voxSheetKey, prebaked: voxPrebaked };

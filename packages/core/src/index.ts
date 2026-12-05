@@ -838,8 +838,8 @@ export {
 } from './art/CharacterArt.js';
 // 152차 — 대화창 초상 전용 고밀도 얼굴 렌더러 (필드 스프라이트와 별도 격자)
 export { renderFacePortrait, PORTRAIT_CELL, type PortraitRaster } from './art/FacePortrait.js';
-export type { CharAge, CharRole, CastTrait } from './art/CharacterCast.js';
-export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castIds } from './art/CharacterCast.js';
+export type { CharAge, CharRole, CastTrait, CastArch, CastBand } from './art/CharacterCast.js';
+export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castIds, CAST_AGE_YEARS, CAST_BANK, castBankConfig, castBankConfigs, isAnonymousCastId } from './art/CharacterCast.js';
 // 211차 — 하루 기록 · 결산 카드
 export type { CoinReason, LedgerCatch, DayLedgerPage, LedgerCard, NextDayPlanKind, NextDayInput, NextDayPlan } from './types/DayLedger.js';
 export { COIN_REASON_LABEL, newLedgerPage, normalizeLedgerPage, wonText, playTimeText, buildLedgerCards, josaWa, DAY_BOUNDARY_HOUR, logicalYmd, addYmd, nextDayOf, planNextDay, type LedgerNames } from './simulation/DayLedger.js';
