@@ -1797,17 +1797,18 @@ export class HomeInteriorScene extends Phaser.Scene {
   /** 방송 중 — 라디오에서 소리 물결이 피어오른다 */
   private startRadioWaves(src: FurnInstance): void {
     this.radioWaves?.remove();
-    const x = OX + src.tx * IT + IT - 8, y = OY + src.ty * IT - 6;
+    // 363 — 원탁 위 라디오의 안테나 끝(원탁 윗면 18 + 안테나 17 → 화면 위 33px)
+    const x = OX + src.tx * IT + 24, y = OY + src.ty * IT + IT / 2 - 33;
     this.radioWaves = this.time.addEvent({
       delay: 650, loop: true, callback: () => {
         const g = this.add.graphics().setDepth(31);
         g.fillStyle(0xfff3c4, 0.9);
         for (let a = -50; a <= 50; a += 25) {
-          const r = 6;
-          g.fillRect(Math.round(Math.sin((a * Math.PI) / 180) * r), -Math.round(Math.cos((a * Math.PI) / 180) * r), 2, 2);
+          const r = 5;
+          g.fillRect(Math.round(Math.sin((a * Math.PI) / 180) * r), -Math.round(Math.cos((a * Math.PI) / 180) * r), 1, 1);
         }
         g.setPosition(x, y);
-        this.tweens.add({ targets: g, y: y - 18, scale: 1.8, alpha: 0, duration: 1200, onComplete: () => g.destroy() });
+        this.tweens.add({ targets: g, y: y - 14, scale: 2, alpha: 0, duration: 1200, onComplete: () => g.destroy() });
       },
     });
   }

@@ -14,10 +14,10 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 PUB = os.path.join(ROOT, 'packages', 'client-pc', 'public', 'prerender', 'furniture')
 TS = os.path.join(ROOT, 'packages', 'client-pc', 'src', 'data', 'PrerenderFurnitureArt.ts')
 DIRS = [('down', 0), ('right', 90), ('up', 180), ('left', 270)]
-ROUND = {'plant', 'vase', 'sprout_jar'}
+ROUND = {'plant', 'vase', 'sprout_jar', 'side_table'}
 VARS = {'plant': ['', 'dry'], 'stand': ['', 'on']}
 KINDS = ['fridge', 'sink', 'stove', 'bed', 'stand', 'island', 'chair', 'sofa', 'rug', 'wardrobe', 'shelf', 'plant', 'vase',
-         'father_box', 'radio', 'aquarium', 'sprout_jar', 'hydro_rack']
+         'father_box', 'side_table', 'radio_set', 'aquarium', 'sprout_jar', 'hydro_rack']
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=True)
@@ -72,6 +72,7 @@ for k in KINDS:
 open(TS, 'w').write('''/**
  * 363차 — 3D로 구운 집 가구 그림의 표(자동 생성 — `tools/prerender/bake_game_furniture.py` · 손으로 고치지 않는다).
  * 그림 = `public/prerender/furniture/<키>.png` · 키 = `<종류>_<방향>[_<변형>]`(둥근 것은 `_down` 한 장).
+ * 라디오는 원탁(`side_table`) 위에 라디오 몸통(`radio_set`)을 게임이 얹는다(363 — 나중에 긴 선반 위에도).
  * 기준점(ax, ay) = 가구가 차지하는 칸 바닥의 한가운데(그림 위 px) — 게임은 그 점을 칸 한가운데에 맞춘다.
  */
 export interface FurnitureArt { w: number; h: number; ax: number; ay: number }

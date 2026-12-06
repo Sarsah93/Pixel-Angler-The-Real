@@ -50,12 +50,12 @@ const FLOOR: Record<InteriorLayout['floor'], (x: number, y: number, it: number) 
   wood: (x, y, it) => woodPlank(x, y, it, [0xa8743e, 0x9e6c3a, 0x8a5a2c, 0xb6824a, 0x6e4622]),
   dark_wood: (x, y, it) => woodPlank(x, y, it, [0x5a3a24, 0x54361f, 0x42281a, 0x6a4630, 0x2e1c10]),
   tackle_tile: (x, y, it) => {
-    const edge = x % it < 2 || y % it < 2;
+    const edge = x % it < 1 || y % it < 1;
     if (edge) return 0x8a9aa6;
     return hash(x, y) > 0.9 ? 0xb4c2cc : 0xa8b6c0;
   },
   clinic: (x, y, it) => {
-    const edge = x % (it / 2) < 2 || y % (it / 2) < 2;
+    const edge = x % (it / 2) < 1 || y % (it / 2) < 1;
     if (edge) return 0xc6d6cc;
     return hash(x, y) > 0.93 ? 0xe2eee6 : 0xdae8e0;
   },
@@ -66,8 +66,8 @@ const FLOOR: Record<InteriorLayout['floor'], (x: number, y: number, it: number) 
   // 216차 — 장판(콩댄 노란 비닐 장판) — 큰 네모 이음 + 은은한 결
   ondol: (x, y, it) => {
     const s = it * 2;
-    if (x % s < 2 || y % s < 2) return 0xb88a44;
-    const g = hash(Math.floor(x / 10), Math.floor(y / 2) + 31);
+    if (x % s < 1 || y % s < 1) return 0xb88a44;
+    const g = hash(Math.floor(x / 8), y + 31);
     return g < 0.05 ? 0xc89a50 : g > 0.96 ? 0xe8bc70 : ((Math.floor(x / s) + Math.floor(y / s)) % 2 ? 0xdcae60 : 0xd8a85c);
   },
 };
@@ -79,11 +79,11 @@ const FLOOR: Record<InteriorLayout['floor'], (x: number, y: number, it: number) 
 function woodPlank(x: number, y: number, it: number, pal: [number, number, number, number, number]): number {
   const ph = Math.round(it * 0.5);
   const plank = Math.floor(y / ph);
-  const off = (plank * 37) % 96;
-  if ((x + off) % 96 < 2) return pal[4];           // 널 끝 이음매
-  if (y % ph < 2) return pal[2];                   // 널 사이 홈
+  const off = (plank * 37) % 72;
+  if ((x + off) % 72 < 1) return pal[4];           // 널 끝 이음매
+  if (y % ph < 1) return pal[2];                   // 널 사이 홈
   const base = plank % 2 === 0 ? pal[0] : pal[1];
-  const g = hash(Math.floor((x + off) / 14), Math.floor(y / 2) + plank * 53);
+  const g = hash(Math.floor((x + off) / 9), y + plank * 53);
   return g < 0.06 ? pal[2] : g > 0.95 ? pal[3] : base;
 }
 
@@ -97,199 +97,230 @@ const WALL: Record<InteriorLayout['wall'], { upper: number; upper2: number; lowe
   home: { upper: 0xf0e6d2, upper2: 0xe4d8c0, lower: 0xb89a70, trim: 0x7a5a3a },
 };
 
+/** 1px 캔버스 붓 — 배경은 점 수십만 개라 Graphics가 아니라 ImageData에 칠한다(363) */
+interface Px {
+  put: (x: number, y: number, col: number, a?: number) => void;
+  rect: (x: number, y: number, w: number, h: number, col: number, a?: number) => void;
+  disc: (cx: number, cy: number, r: number, col: number) => void;
+  oval: (cx: number, cy: number, rx: number, ry: number, col: number) => void;
+}
+
+function pxBrush(D: Uint8ClampedArray, CW: number, CH: number): Px {
+  const put = (x: number, y: number, col: number, a = 1): void => {
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= CW || y >= CH) return;
+    const i = (y * CW + x) * 4;
+    const r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
+    if (a >= 1) { D[i] = r; D[i + 1] = g; D[i + 2] = b; D[i + 3] = 255; return; }
+    D[i] = Math.round(D[i]! * (1 - a) + r * a); D[i + 1] = Math.round(D[i + 1]! * (1 - a) + g * a); D[i + 2] = Math.round(D[i + 2]! * (1 - a) + b * a);
+    D[i + 3] = Math.max(D[i + 3]!, Math.round(a * 255));
+  };
+  const rect = (x: number, y: number, w: number, h: number, col: number, a = 1): void => {
+    for (let yy = 0; yy < Math.round(h); yy++) for (let xx = 0; xx < Math.round(w); xx++) put(x + xx, y + yy, col, a);
+  };
+  const oval = (cx: number, cy: number, rx: number, ry: number, col: number): void => {
+    for (let y = -Math.ceil(ry); y <= Math.ceil(ry); y++) for (let x = -Math.ceil(rx); x <= Math.ceil(rx); x++) {
+      if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) put(cx + x, cy + y, col);
+    }
+  };
+  return { put, rect, oval, disc: (cx, cy, r, col) => oval(cx, cy, r, r, col) };
+}
+
+/** 벽 높이(px) — 내 집(`HomeInteriorScene.WALL_H`)과 같은 56 · 그 아래 8px는 걸레받이 띠 */
+const WALL_PX = 56;
+/** 징두리 판벽 높이(px) */
+const WAINSCOT = 14;
+
 /**
  * 배경 한 장 — (FRAME, FRAME)이 방 왼쪽 위. 크기 = 방 + 액자 양쪽 + 아래 돌계단.
+ * 363차 — 1px 캔버스(바깥 · 내 집과 같은 입자). 바닥 · 벽(회벽 · 징두리 · 몰딩 · 간판 색 띠) · 벽 장식 · 현관.
  * @returns 텍스처 키
  */
 export function bakeInteriorBg(scene: Phaser.Scene, L: InteriorLayout): string {
-  const key = `interior_bg_${L.key}`;
+  const key = `interior_bg_${L.key}_1px`;
   if (scene.textures.exists(key)) return key;
   const W = L.cols * L.it, H = L.rows * L.it;
-  const g = scene.add.graphics();
-  const { dot, rect } = mk(g);
+  const CW = W + FRAME * 2, CH = H + FRAME * 2 + STEP_H;
+  const tex = scene.textures.createCanvas(key, CW, CH);
+  if (!tex) return key;
+  const ctx = tex.getContext();
+  const img = ctx.createImageData(CW, CH);
+  const b = pxBrush(img.data, CW, CH);
   const ox = FRAME, oy = FRAME;
   // 액자(외벽)
-  rect(0, 0, W + FRAME * 2, H + FRAME * 2, 0x2a2420);
-  rect(6, 6, W + FRAME * 2 - 12, H + FRAME * 2 - 12, 0x3e342c);
+  b.rect(0, 0, CW, H + FRAME * 2, 0x2a2420);
+  b.rect(5, 5, CW - 10, H + FRAME * 2 - 10, 0x3e342c);
   // 바닥
   const paint = FLOOR[L.floor];
-  for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) dot(ox + x, oy + y, paint(x, y, L.it));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) b.put(ox + x, oy + y, paint(x, y, L.it));
   if (L.floor === 'concrete') {
     // 배수 홈 두 줄 + 젖은 자국
     for (const gy of [Math.round(H * 0.47), Math.round(H * 0.8)]) {
-      for (let x = 8; x < W - 8; x += 2) { dot(ox + x, oy + gy, 0x5a646a); if (x % 8 < 4) dot(ox + x, oy + gy + 2, 0x48525a); }
+      for (let x = 6; x < W - 6; x++) { b.put(ox + x, oy + gy, 0x5a646a); if (x % 6 < 3) b.put(ox + x, oy + gy + 1, 0x48525a); }
     }
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 16; i++) {
       const cx = Math.round(hash(i, 3) * W), cy = Math.round(L.it * FLOOR_TOP + hash(i, 9) * (H - L.it * FLOOR_TOP));
-      const r = 10 + Math.round(hash(i, 5) * 18);
-      for (let y = -r; y < r; y += 2) for (let x = -r * 1.6; x < r * 1.6; x += 2) {
-        if ((x * x) / 2.56 + y * y < r * r && cx + x > 0 && cx + x < W && cy + y > 0 && cy + y < H) dot(ox + Math.round(cx + x), oy + cy + y, 0x6e7a84, 0.35);
+      const r = 7 + Math.round(hash(i, 5) * 12);
+      for (let y = -r; y < r; y++) for (let x = -r * 1.6; x < r * 1.6; x++) {
+        if ((x * x) / 2.56 + y * y < r * r && cx + x > 0 && cx + x < W && cy + y > 0 && cy + y < H) b.put(ox + Math.round(cx + x), oy + cy + y, 0x6e7a84, 0.3);
       }
     }
   }
   // 벽 — 윗벽 + 징두리 + 몰딩
-  const wallH = Math.round(L.it * FLOOR_TOP * 0.82);
+  const wallH = WALL_PX;
   const wc = WALL[L.wall];
-  for (let y = 0; y < wallH; y += 2) for (let x = 0; x < W; x += 2) {
-    const wain = y > wallH - 22;
-    let col = wain ? ((x / 2) % 10 < 2 ? tone(wc.lower, 0.85) : wc.lower) : (hash(x, y + 999) > 0.93 ? wc.upper2 : wc.upper);
-    if (L.wall === 'hall' && !wain) col = (x / 2) % 6 < 2 ? wc.upper2 : wc.upper;   // 골함석
-    if (L.wall === 'home' && !wain) col = (x % 16 === 6 && y % 16 === 6) || (x % 16 === 14 && y % 16 === 14) ? wc.upper2 : wc.upper;   // 벽지 잔무늬
-    dot(ox + x, oy + y, col);
+  for (let y = 0; y < wallH; y++) for (let x = 0; x < W; x++) {
+    const wain = y >= wallH - WAINSCOT;
+    let col = wain ? (x % 6 === 0 ? tone(wc.lower, 0.78) : x % 6 === 1 ? tone(wc.lower, 1.12) : wc.lower) : (hash(x, y + 999) > 0.95 ? wc.upper2 : wc.upper);
+    if (L.wall === 'hall' && !wain) col = x % 4 < 1 ? tone(wc.upper, 0.86) : x % 4 < 2 ? wc.upper2 : wc.upper;   // 골함석
+    if (L.wall === 'home' && !wain) col = (x % 12 === 4 && y % 12 === 4) || (x % 12 === 10 && y % 12 === 10) ? wc.upper2 : wc.upper;   // 벽지 잔무늬
+    b.put(ox + x, oy + y, col);
   }
-  for (let x = 0; x < W; x += 2) { dot(ox + x, oy + wallH - 24, wc.trim); dot(ox + x, oy + wallH - 22, tone(wc.trim, 0.8)); }
+  for (let x = 0; x < W; x++) { b.put(ox + x, oy + wallH - WAINSCOT - 1, tone(wc.trim, 1.2)); b.put(ox + x, oy + wallH - WAINSCOT, wc.trim); }
   // 간판 색 띠(벽 꼭대기)
-  for (let y = 0; y < 8; y += 2) for (let x = 0; x < W; x += 2) dot(ox + x, oy + y, y < 2 ? tone(L.accent, 1.2) : L.accent);
-  // 벽과 바닥 사이 그늘
-  for (let x = 0; x < W; x += 2) { dot(ox + x, oy + wallH, 0x000000, 0.25); dot(ox + x, oy + wallH + 2, 0x000000, 0.12); }
-  // 바닥과 벽 사이 띠(걸레받이)
+  for (let y = 0; y < 5; y++) for (let x = 0; x < W; x++) b.put(ox + x, oy + y, y < 1 ? tone(L.accent, 1.25) : y > 3 ? tone(L.accent, 0.75) : L.accent);
+  // 벽과 바닥 사이 — 걸레받이 띠(바닥 결 그대로 조금 어둡게) · 그늘
   const floorY = L.it * FLOOR_TOP;
-  for (let y = wallH; y < floorY; y += 2) for (let x = 0; x < W; x += 2) {
-    const base = paint(x, y, L.it);
-    dot(ox + x, oy + y, tone(base, 0.9));
-  }
-  drawWallDecor(g, L, ox, oy, W, wallH);
+  for (let y = wallH; y < floorY; y++) for (let x = 0; x < W; x++) b.put(ox + x, oy + y, tone(paint(x, y, L.it), 0.9));
+  for (let x = 0; x < W; x++) { b.put(ox + x, oy + wallH, 0x000000, 0.35); b.put(ox + x, oy + wallH + 1, 0x000000, 0.18); }
+  drawWallDecor(b, L, ox, oy, W, wallH);
   // 현관 — 아래 벽을 트고 돌계단 · 매트
   const mx = ox + L.mat.tx * L.it, mw = L.mat.fw * L.it;
-  for (let y = 0; y < STEP_H; y += 2) for (let x = 0; x < mw; x += 2) {
-    dot(mx + x, oy + H + y, y < 4 ? 0x1a140e : (hash(x, y + 400) > 0.85 ? 0xc9c2b0 : 0xb5ad98));
+  for (let y = 0; y < STEP_H + FRAME; y++) for (let x = 0; x < mw; x++) {
+    b.put(mx + x, oy + H + y, y < 3 ? 0x1a140e : y === 9 || y === 15 ? 0x9a927c : (hash(x, y + 400) > 0.85 ? 0xc9c2b0 : 0xb5ad98));
   }
-  for (let x = 0; x < mw; x += 2) { dot(mx + x, oy + H + 12, 0x9a927c); dot(mx + x, oy + H + 18, 0x847c68); }
-  for (let y = -6; y < STEP_H; y += 2) { dot(mx - 2, oy + H + y, 0x1a140e); dot(mx + mw, oy + H + y, 0x1a140e); }
-  g.fillStyle(0xfff3c4, 0.07); g.fillRect(mx, oy + H - L.it * 1.2, mw, L.it * 1.2);
+  for (let y = -4; y < STEP_H + FRAME; y++) { b.put(mx - 1, oy + H + y, 0x1a140e); b.put(mx + mw, oy + H + y, 0x1a140e); }
+  for (let y = 0; y < Math.round(L.it * 1.2); y++) for (let x = 0; x < mw; x++) b.put(mx + x, oy + H - 1 - y, 0xfff3c4, 0.06);   // 열린 문으로 드는 빛
   const my = oy + H - L.it;
-  for (let y = 6; y < L.it - 4; y += 2) for (let x = 6; x < mw - 6; x += 2) {
-    const edge = x < 10 || x > mw - 12 || y < 10 || y > L.it - 8;
-    const weave = ((x >> 1) + (y >> 1)) % 4 < 2;
-    dot(mx + x, my + y, edge ? 0x2a3a4a : weave ? 0x4a6a8a : 0x3e5a76);
+  for (let y = 4; y < L.it - 3; y++) for (let x = 4; x < mw - 4; x++) {
+    const edge = x < 7 || x > mw - 8 || y < 7 || y > L.it - 6;
+    b.put(mx + x, my + y, edge ? 0x2a3a4a : ((x >> 1) + (y >> 1)) % 3 === 0 ? 0x4a6a8a : 0x3e5a76);
   }
-  g.generateTexture(key, W + FRAME * 2, H + FRAME * 2 + STEP_H);
-  g.destroy();
+  ctx.putImageData(img, 0, 0);
+  tex.refresh();
   return key;
 }
 
-/** 벽 장식 — 배경에 구워진다(가구가 아니라 벽 그림) */
-function drawWallDecor(g: Phaser.GameObjects.Graphics, L: InteriorLayout, ox: number, oy: number, W: number, wallH: number): void {
-  const { dot, rect } = mk(g);
-  const top = oy + 14;
+/** 벽 장식 — 배경에 구워진다(가구가 아니라 벽 그림 · 363차 1px · 벽 높이 56 기준) */
+function drawWallDecor(b: Px, L: InteriorLayout, ox: number, oy: number, W: number, wallH: number): void {
+  const { put, rect, disc, oval } = b;
+  const top = oy + 9;
+  const room = wallH - WAINSCOT - 12;   // 장식이 쓰는 세로(띠 아래 ~ 징두리 위)
   for (const d of L.wallDecor) {
     switch (d) {
       case 'clock': {
-        const cx = ox + W - 40, cy = top + 14;
-        g.fillStyle(0x2a2420, 1); g.fillCircle(cx, cy, 13);
-        g.fillStyle(0xf2ead2, 1); g.fillCircle(cx, cy, 10);
-        rect(cx - 1, cy - 7, 2, 7, 0x2a2420); rect(cx, cy - 1, 6, 2, 0x2a2420);
+        const cx = ox + W - 34, cy = top + 11;
+        disc(cx, cy, 10, 0x2a2420); disc(cx, cy, 8, 0xf2ead2);
+        for (let a = 0; a < 12; a++) put(cx + Math.round(Math.cos(a * Math.PI / 6) * 6.5), cy + Math.round(Math.sin(a * Math.PI / 6) * 6.5), 0x5a5048);
+        rect(cx, cy - 5, 1, 5, 0x2a2420); rect(cx, cy, 4, 1, 0x2a2420); put(cx, cy, 0xb03a2a);
         break;
       }
       case 'poster': {
-        const px = ox + Math.round(W * 0.42), pw = 34, ph = wallH - 44;
+        const px = ox + Math.round(W * 0.42), pw = 24, ph = room;
         rect(px, top, pw, ph, 0xf4f0e4);
-        rect(px + 4, top + 4, pw - 8, Math.round(ph * 0.5), tone(L.accent, 1.15));
-        for (let y = top + Math.round(ph * 0.6); y < top + ph - 4; y += 4) rect(px + 4, y, pw - 8 - ((y / 4) % 3) * 4, 2, 0x8a8a84);
-        dot(px + pw / 2 - 1, top - 2, 0x3a3a34);
+        rect(px + 3, top + 3, pw - 6, Math.round(ph * 0.5), tone(L.accent, 1.15));
+        for (let y = top + Math.round(ph * 0.62); y < top + ph - 3; y += 3) rect(px + 3, y, pw - 6 - (y % 3) * 3, 1, 0x8a8a84);
+        put(px + pw / 2, top - 1, 0x3a3a34);
         break;
       }
       case 'menu': {
-        // 메뉴판 — 나무 테 칠판 + 분필 줄
-        // 창(왼쪽)과 주방 벽(오른쪽 절반) 사이 — 둘을 덮지 않는다(215차 1차: 카페 커피 선반을 덮었다)
-        const mx = ox + Math.round(W * 0.34), mw = Math.round(W * 0.19), mh = wallH - 40;
-        rect(mx - 3, top - 3, mw + 6, mh + 6, 0x5a3a20);
+        // 메뉴판 — 나무 테 칠판 + 분필 줄(창과 주방 벽 사이)
+        const mx = ox + Math.round(W * 0.34), mw = Math.round(W * 0.17), mh = room;
+        rect(mx - 2, top - 2, mw + 4, mh + 4, 0x5a3a20);
         rect(mx, top, mw, mh, 0x24302a);
-        for (let y = top + 6; y < top + mh - 4; y += 7) {
-          const len = mw - 22 - Math.round(hash(y, mx) * 16);
-          for (let x = 0; x < len; x += 2) dot(mx + 6 + x, y, 0xd8dccc, 0.8);
-          for (let x = mw - 14; x < mw - 6; x += 2) dot(mx + x, y, 0xf0d070, 0.9);
+        for (let y = top + 4; y < top + mh - 3; y += 5) {
+          const len = mw - 16 - Math.round(hash(y, mx) * 12);
+          for (let x = 0; x < len; x++) put(mx + 4 + x, y, 0xd8dccc, 0.8);
+          for (let x = mw - 10; x < mw - 4; x++) put(mx + x, y, 0xf0d070, 0.9);
         }
         break;
       }
       case 'kitchen': {
-        // 주방 벽 — 후드 + 타일 + 걸린 냄비
+        // 주방 벽 — 타일 + 후드 + 걸린 냄비
         const kx = ox + Math.round(W * 0.56), kw = Math.round(W * 0.42);
-        for (let y = top + 6; y < wallH + oy - 22; y += 2) for (let x = 0; x < kw; x += 2) {
-          dot(kx + x, y, (x % 12 < 2 || (y - top) % 12 < 2) ? 0xc8c4b8 : 0xe8e4d8);
+        for (let y = top + 3; y < oy + wallH - WAINSCOT; y++) for (let x = 0; x < kw; x++) {
+          put(kx + x, y, (x % 8 === 0 || (y - top) % 8 === 0) ? 0xc8c4b8 : 0xe8e4d8);
         }
-        rect(kx + kw * 0.35, top - 2, kw * 0.3, 14, 0x9aa4ac); rect(kx + kw * 0.3, top + 12, kw * 0.4, 4, 0x6a747c);
+        rect(kx + kw * 0.36, top - 3, kw * 0.28, 9, 0x9aa4ac); rect(kx + kw * 0.32, top + 6, kw * 0.36, 3, 0x6a747c);
         for (let i = 0; i < 3; i++) {
-          const px = kx + 10 + i * 22;
-          g.fillStyle(0x4a4a4e, 1); g.fillCircle(px + 6, top + 30, 7);
-          rect(px + 5, top + 18, 2, 6, 0x3a3a3c);
+          const px = kx + 8 + i * 15;
+          rect(px + 4, top + 10, 1, 5, 0x3a3a3c); disc(px + 4, top + 19, 5, 0x4a4a4e); oval(px + 4, top + 17, 4, 1, 0x6a6a70);
         }
         break;
       }
       case 'espresso': {
         const kx = ox + Math.round(W * 0.58);
-        for (let i = 0; i < 4; i++) rect(kx + i * 26, top + 8, 18, 3, 0x6a4a2a);
+        for (let i = 0; i < 4; i++) rect(kx + i * 18, top + 6, 13, 2, 0x6a4a2a);
         for (let i = 0; i < 8; i++) {
-          const cx = kx + 4 + (i % 4) * 26 + (i > 3 ? 6 : 0), cy = top + (i > 3 ? 26 : 2);
-          rect(cx, cy, 8, 6, i % 2 ? 0xf0ece0 : 0xc8a070);
+          const cx = kx + 3 + (i % 4) * 18 + (i > 3 ? 4 : 0), cy = top + (i > 3 ? 18 : 1);
+          rect(cx, cy, 6, 5, i % 2 ? 0xf0ece0 : 0xc8a070);
         }
-        rect(kx + 110, top + 6, 40, 30, 0xb8bcc0); rect(kx + 114, top + 10, 32, 8, 0x3a3a3e);
+        rect(kx + 78, top + 4, 28, 22, 0xb8bcc0); rect(kx + 81, top + 7, 22, 6, 0x3a3a3e);
         break;
       }
       case 'bottles': {
         const kx = ox + Math.round(W * 0.56), kw = Math.round(W * 0.42);
-        for (const sy of [top + 12, top + 34]) {
-          rect(kx, sy + 14, kw, 3, 0x3a2414);
-          for (let x = 4; x < kw - 6; x += 9) {
+        for (const sy of [top + 4, top + 19]) {
+          rect(kx, sy + 10, kw, 2, 0x3a2414);
+          for (let x = 3; x < kw - 4; x += 6) {
             const col = [0x3a8a4a, 0x8a5a2a, 0xe8e0c8, 0x5a7ab0, 0xb03a3a][Math.floor(hash(x, sy) * 5)]!;
-            rect(kx + x, sy, 5, 14, col); rect(kx + x + 1, sy - 4, 3, 4, tone(col, 0.7));
+            rect(kx + x, sy, 4, 10, col); rect(kx + x + 1, sy - 3, 2, 3, tone(col, 0.7)); put(kx + x, sy + 1, tone(col, 1.3));
           }
         }
         break;
       }
       case 'window': {
-        const wx = ox + 70, ww = 70, wh = wallH - 46;
-        rect(wx - 3, top - 1, ww + 6, wh + 6, 0x4a3a2a);
-        for (let y = 0; y < wh; y += 2) for (let x = 0; x < ww; x += 2) dot(wx + x, top + 2 + y, hash(x, y) > 0.8 ? 0xcfe8f5 : 0xaed4ea);
-        rect(wx + ww / 2 - 1, top + 2, 2, wh, 0x4a3a2a);
+        const wx = ox + 50, ww = 54, wh = room;
+        rect(wx - 2, top - 2, ww + 4, wh + 4, 0x4a3a2a);
+        for (let y = 0; y < wh; y++) for (let x = 0; x < ww; x++) put(wx + x, top + y, hash(x, y) > 0.86 ? 0xcfe8f5 : y < wh * 0.4 ? 0xb8dcef : 0xaed4ea);
+        rect(wx + ww / 2, top, 1, wh, 0x4a3a2a);
+        rect(wx - 2, top + wh + 2, ww + 4, 1, 0x7a5a3a);
         break;
       }
       case 'shutter': {
         // 위판장 — 걷어 올린 셔터 두 짝(벽 위쪽 롤)
-        for (const sx of [ox + 40, ox + W - 220]) {
-          rect(sx, top - 4, 150, 16, 0x6a747c);
-          for (let x = 0; x < 150; x += 2) dot(sx + x, top + 4, 0x4a545c);
+        for (const sx of [ox + 30, ox + W - 170]) {
+          rect(sx, top - 4, 120, 11, 0x6a747c);
+          for (let x = 0; x < 120; x++) { put(sx + x, top + 2, 0x4a545c); put(sx + x, top - 4, 0x8a949c); }
         }
         break;
       }
       case 'calendar': {
-        // 달력 — 빨간 머리 + 칸
-        const cx = ox + Math.round(W * 0.66), cw = 30, ch = 36;
-        rect(cx, top, cw, ch, 0xf4f0e4);
-        rect(cx, top, cw, 8, 0xc83a3a);
-        for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) rect(cx + 3 + c * 5, top + 12 + r * 6, 3, 3, r === 2 && c === 3 ? 0xc83a3a : 0x8a8a84);
-        dot(cx + cw / 2 - 1, top - 2, 0x3a3a34);
+        const cx = ox + Math.round(W * 0.66), cw = 20, ch = 25;
+        rect(cx, top, cw, ch, 0xf4f0e4); rect(cx, top, cw, 5, 0xc83a3a);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) rect(cx + 2 + c * 3.4, top + 8 + r * 4, 2, 2, r === 2 && c === 3 ? 0xc83a3a : 0x8a8a84);
+        put(cx + cw / 2, top - 1, 0x3a3a34);
         break;
       }
       case 'photo': {
         // 액자 사진 — 사람 둘(가족)
-        const px = ox + Math.round(W * 0.5), pw = 34, ph = 26;
-        rect(px - 3, top + 4, pw + 6, ph + 6, 0x6a4428);
-        rect(px, top + 7, pw, ph, 0xa8c8d8);
-        rect(px, top + 7 + ph - 8, pw, 8, 0x7aa86a);
-        for (const fx of [px + 9, px + 21]) { rect(fx, top + 13, 5, 5, 0xe0b890); rect(fx - 1, top + 18, 7, 9, fx < px + 15 ? 0x5a6aa0 : 0xb05a5a); }
+        const px = ox + Math.round(W * 0.5), pw = 24, ph = 18;
+        rect(px - 2, top + 2, pw + 4, ph + 4, 0x6a4428);
+        rect(px, top + 4, pw, ph, 0xa8c8d8);
+        rect(px, top + 4 + ph - 5, pw, 5, 0x7aa86a);
+        for (const fx of [px + 6, px + 14]) { rect(fx, top + 8, 4, 4, 0xe0b890); rect(fx - 1, top + 12, 6, 6, fx < px + 10 ? 0x5a6aa0 : 0xb05a5a); }
         break;
       }
       case 'fish_print': {
         // 어탁 — 한지에 먹으로 찍은 큰 고기
-        const fx = ox + Math.round(W * 0.56), fw = 64, fh = 34;
+        const fx = ox + Math.round(W * 0.56), fw = 46, fh = 24;
         rect(fx - 2, top - 2, fw + 4, fh + 4, 0x6a4428);
         rect(fx, top, fw, fh, 0xf2ecdc);
-        g.fillStyle(0x2a2a2e, 1); g.fillEllipse(fx + 30, top + 17, 40, 16);
-        g.fillTriangle(fx + 48, top + 17, fx + 58, top + 8, fx + 58, top + 26);
-        for (let x = 16; x < 46; x += 4) dot(fx + x, top + 15 + ((x / 4) % 2) * 2, 0x5a5a60);
-        dot(fx + 14, top + 15, 0xf2ecdc);
-        rect(fx + 6, top + fh - 6, 10, 3, 0xc83a3a);   // 낙관
+        oval(fx + 21, top + 12, 14, 5.5, 0x2a2a2e);
+        for (let k = 0; k < 7; k++) rect(fx + 34 + k, top + 12 - k, 1, k * 2 + 1, 0x2a2a2e);
+        for (let x = 11; x < 32; x += 3) put(fx + x, top + 11 + ((x / 3) % 2), 0x5a5a60);
+        put(fx + 10, top + 11, 0xf2ecdc);
+        rect(fx + 4, top + fh - 4, 6, 2, 0xc83a3a);   // 낙관
         break;
       }
       case 'notice': {
         // 경매 시간 칠판 — 숫자 대신 칸만
-        const nx = ox + Math.round(W * 0.34), nw = 90, nh = wallH - 40;
-        rect(nx - 3, top - 3, nw + 6, nh + 6, 0xd8dce0);
+        const nx = ox + Math.round(W * 0.36), nw = 64, nh = room;
+        rect(nx - 2, top - 2, nw + 4, nh + 4, 0xd8dce0);
         rect(nx, top, nw, nh, 0x2a4a3a);
         for (let r = 0; r < 4; r++) {
-          rect(nx + 6, top + 6 + r * 9, 22, 2, 0xe8ecd8);
-          rect(nx + 36, top + 6 + r * 9, 44, 2, r % 2 ? 0xf0d070 : 0xe8ecd8);
+          rect(nx + 4, top + 4 + r * 6, 15, 1, 0xe8ecd8);
+          rect(nx + 24, top + 4 + r * 6, 32, 1, r % 2 ? 0xf0d070 : 0xe8ecd8);
         }
         break;
       }

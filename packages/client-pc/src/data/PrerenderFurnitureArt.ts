@@ -1,6 +1,7 @@
 /**
  * 363차 — 3D로 구운 집 가구 그림의 표(자동 생성 — `tools/prerender/bake_game_furniture.py` · 손으로 고치지 않는다).
  * 그림 = `public/prerender/furniture/<키>.png` · 키 = `<종류>_<방향>[_<변형>]`(둥근 것은 `_down` 한 장).
+ * 라디오는 원탁(`side_table`) 위에 라디오 몸통(`radio_set`)을 게임이 얹는다(363 — 나중에 긴 선반 위에도).
  * 기준점(ax, ay) = 가구가 차지하는 칸 바닥의 한가운데(그림 위 px) — 게임은 그 점을 칸 한가운데에 맞춘다.
  */
 export interface FurnitureArt { w: number; h: number; ax: number; ay: number }
@@ -61,10 +62,11 @@ export const PRERENDER_FURNITURE: Readonly<Record<string, FurnitureArt>> = {
   'father_box_right': { w: 31, h: 47, ax: 12, ay: 30 },
   'father_box_up': { w: 39, h: 39, ax: 16, ay: 26 },
   'father_box_left': { w: 31, h: 47, ax: 12, ay: 30 },
-  'radio_down': { w: 45, h: 52, ax: 13, ay: 41 },
-  'radio_right': { w: 30, h: 60, ax: 11, ay: 48 },
-  'radio_up': { w: 40, h: 47, ax: 16, ay: 35 },
-  'radio_left': { w: 35, h: 48, ax: 10, ay: 35 },
+  'side_table_down': { w: 37, h: 43, ax: 14, ay: 32 },
+  'radio_set_down': { w: 31, h: 32, ax: 10, ay: 24 },
+  'radio_set_right': { w: 19, h: 41, ax: 7, ay: 30 },
+  'radio_set_up': { w: 27, h: 28, ax: 13, ay: 21 },
+  'radio_set_left': { w: 23, h: 31, ax: 7, ay: 19 },
   'aquarium_down': { w: 63, h: 56, ax: 23, ay: 43 },
   'aquarium_right': { w: 40, h: 80, ax: 12, ay: 55 },
   'aquarium_up': { w: 63, h: 56, ax: 23, ay: 43 },
@@ -77,4 +79,4 @@ export const PRERENDER_FURNITURE: Readonly<Record<string, FurnitureArt>> = {
 };
 
 /** 둥근 것 — 방향과 상관없이 `_down` 한 장 */
-export const FURNITURE_ROUND: ReadonlySet<string> = new Set(['plant', 'sprout_jar', 'vase']);
+export const FURNITURE_ROUND: ReadonlySet<string> = new Set(['plant', 'side_table', 'sprout_jar', 'vase']);

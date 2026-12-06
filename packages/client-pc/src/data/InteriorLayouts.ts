@@ -16,6 +16,8 @@
  *
  * 좌표는 칸(tile) 단위 · 원점은 방 왼쪽 위. 위 `FLOOR_TOP` 줄은 벽이다(발이 들어가지 않는다).
  * 방 크기는 집과 같은 화면 틀(576×480 안)에 맞춘다 — 필드 HUD 예약 영역을 피하는 크기(198차 규칙).
+ * 363차 — 칸 한 변 = 32px = 1m(바깥 · 내 집과 같은 축척). 가게 18 × 15칸 · 인물 집 15 × 12칸 · 공방 18 × 13칸.
+ *   붙박이 그림은 3D로 굽는다(`tools/prerender/fixtures.py` → `PrerenderFixtureArt` · 키 = `fixtureArtKey`).
  */
 
 import type { CharDir, CharRole } from '@tra/core';
@@ -52,6 +54,8 @@ export interface FixtureDef {
   action?: InteriorAction;
   /** 앉는 자리 — 방향(얼굴이 향하는 쪽) */
   seatDir?: CharDir;
+  /** 363차 — 붙박이 앞(쓰는 쪽)이 보는 방향(기본 아래). 세로 계산대 = 'left'. 앉는 것은 `seatDir`를 따른다 */
+  face?: CharDir;
 }
 
 /** 실내의 사람(점원 · 간호사 · 경매사) — 발 위치(칸 단위 실수) */
@@ -98,6 +102,9 @@ export interface InteriorLayout {
 /** 위 벽 줄 수(발이 들어가지 않는다) */
 export const FLOOR_TOP = 2;
 
+/** 363차 — 실내 칸 한 변(px) = 1m. 집(`HomeFurniture.IT`) · 바깥과 같은 축척 */
+export const IT = 32;
+
 /** 수협 위판장으로 볼 직판장 이름 (나머지 직판장은 낚시점 틀) */
 const AUCTION_NAME = /수협|위판|활어\s*센터|어판장|공판장|공동어시장/;   // 263차 — 부산공동어시장(남항) = 위판장
 
@@ -139,65 +146,41 @@ const FOOD_VARIANT: Record<string, { floor: FloorStyle; wall: WallStyle; accent:
 // ── 틀 ─────────────────────────────────────────────
 
 /**
- * 가게(편의점 · 마트 · 생활용품점 · 약국) — 12×10칸 · 48px.
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓▓▓   벽
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  .SSSSS.CCCC.   S 벽 진열대 · C 냉장 쇼케이스
- *  .........BBB   B 상품 벽(점원 뒤)
- *  ........K@..   K 계산대 · @ 점원
- *  .GGGG...K...   G 곤돌라
- *  ........K...
- *  .GGGG....XXX   X 재고 상자
- *  ............
- *  .....mm.....   m 현관 매트
- * ```
+ * 가게(편의점 · 마트 · 생활용품점 · 약국 …) — 18×15칸 · 1m 칸(363).
+ * 벽 진열대(위 벽) · 냉장 쇼케이스 · 세로 계산대(손님은 왼쪽에서) · 점원 뒤 상품 벽 · 가운데 곤돌라 둘 · 재고 상자.
  */
 function storeLayout(kind: BuildingKind): InteriorLayout {
   const v = STORE_VARIANT[kind] ?? STORE_VARIANT.convenience!;
   return {
-    key: `store_${kind}`, template: 'store', it: 48, cols: 12, rows: 10,
+    key: `store_${kind}`, template: 'store', it: IT, cols: 18, rows: 15,
     floor: 'vinyl', wall: 'shop', accent: v.accent, goods: v.goods,
-    wallDecor: kind === 'pharmacy' ? ['poster', 'clock'] : ['poster', 'clock'],
+    wallDecor: ['poster', 'clock'],
     fixtures: [
-      { id: 'shelf_a', art: 'wall_shelf', tx: 1, ty: 2, fw: 5, fh: 1 },
-      { id: 'shelf_b', art: v.cooler ? 'cooler' : 'wall_shelf', tx: 7, ty: 2, fw: 4, fh: 1 },
-      { id: 'back', art: 'back_shelf', tx: 9, ty: 3, fw: 3, fh: 1 },
-      { id: 'counter', art: 'counter', tx: 8, ty: 4, fw: 1, fh: 3, action: 'trade' },
-      { id: 'gondola_a', art: 'gondola', tx: 1, ty: 5, fw: 4, fh: 1 },
+      { id: 'shelf_a', art: 'wall_shelf', tx: 1, ty: 2, fw: 7, fh: 1 },
+      { id: 'shelf_b', art: v.cooler ? 'cooler' : 'wall_shelf', tx: 9, ty: 2, fw: 5, fh: 1 },
+      { id: 'back', art: 'back_shelf', tx: 14, ty: 4, fw: 4, fh: 1 },
+      { id: 'counter', art: 'counter', tx: 12, ty: 5, fw: 1, fh: 3, action: 'trade', face: 'left' },
+      { id: 'gondola_a', art: 'gondola', tx: 2, ty: 6, fw: 6, fh: 1 },
       // 284차 — 방앗간은 아래 곤돌라 자리에 압착기(맡기기 · 찾기)
       kind === 'mill'
-        ? { id: 'press', art: 'oil_press', tx: 1, ty: 7, fw: 4, fh: 1, action: 'mill' }
+        ? { id: 'press', art: 'oil_press', tx: 2, ty: 9, fw: 3, fh: 1, action: 'mill' }
         // 295차 — 가공장은 아래 곤돌라 자리에 덕장(맡기기 · 찾기)
         : kind === 'processor'
-          ? { id: 'rack', art: 'drying_rack', tx: 1, ty: 7, fw: 4, fh: 1, action: 'process' }
+          ? { id: 'rack', art: 'drying_rack', tx: 2, ty: 9, fw: 5, fh: 1, action: 'process' }
           // 300차 — 종묘사는 아래 곤돌라 자리에 밭 빌리는 탁자(그 고장에 빌릴 밭이 있는 종묘사만 [F] — 필드 씬이 `action`을 뗀다)
           : kind === 'nursery'
-            ? { id: 'plot_desk', art: 'display_table', tx: 1, ty: 7, fw: 4, fh: 1, action: 'rentPlot' }
-            : { id: 'gondola_b', art: 'gondola', tx: 1, ty: 7, fw: 4, fh: 1 },
-      { id: 'stock', art: 'stock_boxes', tx: 9, ty: 7, fw: 3, fh: 1 },
+            ? { id: 'plot_desk', art: 'display_table', tx: 2, ty: 9, fw: 4, fh: 1, action: 'rentPlot' }
+            : { id: 'gondola_b', art: 'gondola', tx: 2, ty: 9, fw: 6, fh: 1 },
+      { id: 'stock', art: 'stock_boxes', tx: 14, ty: 11, fw: 3, fh: 1 },
     ],
-    people: [{ tx: 10.2, ty: 5.7, dir: 'left', role: kind === 'pharmacy' ? 'expert' : 'office', greetKo: v.greet }],
-    mat: { tx: 5, fw: 2 },
+    people: [{ tx: 15.2, ty: 7.2, dir: 'left', role: kind === 'pharmacy' ? 'expert' : 'office', greetKo: v.greet }],
+    mat: { tx: 8, fw: 2 },
   };
 }
 
 /**
- * 먹는 곳(음식점 · 카페 · 주점) — 12×10칸 · 48px.
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓▓▓   벽(주방 · 메뉴판)
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  TTTT..K@....   T 수조(음식점) / 화분 · 책장(카페) / 술통(주점) · @ 점원
- *  ......KKKKKK   K 주문 카운터
- *  .tt.........   t 탁자 · h 의자(위를 본다)
- *  .hh.tt......
- *  ....hh..tt..
- *  .tt.....hh..
- *  .hh.........
- *  .....mm.....
- * ```
+ * 먹는 곳(음식점 · 카페 · 주점) — 18×15칸 · 1m 칸(363).
+ * 왼쪽 위 모퉁이(수조 · 화분과 책장 · 술통) · 안쪽 주문 카운터(점원은 카운터 뒤) · 두 사람 탁자 다섯(의자는 위를 본다).
  */
 function foodLayout(kind: BuildingKind): InteriorLayout {
   const v = FOOD_VARIANT[kind] ?? FOOD_VARIANT.restaurant!;
@@ -209,7 +192,7 @@ function foodLayout(kind: BuildingKind): InteriorLayout {
   const corner: FixtureDef[] = kind === 'cafe'
     ? [
       { id: 'plant_a', art: 'plant', tx: 0, ty: 2, fw: 1, fh: 1 },
-      { id: 'books', art: 'book_shelf', tx: 1, ty: 2, fw: 3, fh: 1 },
+      { id: 'books', art: 'book_shelf', tx: 1, ty: 2, fw: 4, fh: 1 },
     ]
     : kind === 'pub'
       ? [
@@ -219,151 +202,114 @@ function foodLayout(kind: BuildingKind): InteriorLayout {
       ]
       : [{ id: 'tank', art: 'fish_tank', tx: 0, ty: 2, fw: 4, fh: 1 }];
   return {
-    key: `food_${kind}`, template: 'food', it: 48, cols: 12, rows: 10,
+    key: `food_${kind}`, template: 'food', it: IT, cols: 18, rows: 15,
     floor: v.floor, wall: v.wall, accent: v.accent, goods: [0xe8c070, 0xc85a3a, 0x8ac06a, 0xf0e8d8],
     wallDecor: v.decor,
     fixtures: [
       ...corner,
-      { id: 'counter_side', art: 'counter', tx: 6, ty: 2, fw: 1, fh: 1 },
-      { id: 'counter', art: 'counter', tx: 6, ty: 3, fw: 6, fh: 1, action: 'trade' },
-      ...table('t1', 1, 4),
-      ...table('t2', 4, 5),
-      ...table('t3', 8, 6),
-      ...table('t4', 1, 7),
+      { id: 'counter_side', art: 'counter', tx: 9, ty: 2, fw: 1, fh: 2, face: 'left' },
+      { id: 'counter', art: 'counter', tx: 9, ty: 4, fw: 9, fh: 1, action: 'trade' },
+      ...table('t1', 1, 6),
+      ...table('t2', 6, 7),
+      ...table('t3', 13, 7),
+      ...table('t4', 2, 10),
+      ...table('t5', 12, 11),
     ],
-    people: [{ tx: 8.5, ty: 2.82, dir: 'down', role: v.role, greetKo: v.greet }],
-    mat: { tx: 5, fw: 2 },
+    people: [{ tx: 12.5, ty: 3.3, dir: 'down', role: v.role, greetKo: v.greet }],
+    mat: { tx: 8, fw: 2 },
   };
 }
 
 /**
- * 직판장(낚시점) — 12×10칸 · 48px.
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  .RRRR.LLL.FF   R 낚싯대 거치대 · L 루어 벽 · F 미끼 냉장고
- *  ............
- *  .........BBB   B 릴 진열장(점원 뒤)
- *  ..DDD...K...   D 진열 매대 · K 계산대
- *  ........K@..
- *  ..DDD.I.K...   I 아이스박스
- *  .........XXX
- *  .....mm.....
- * ```
+ * 직판장(낚시점) — 18×15칸 · 1m 칸(363).
+ * 낚싯대 거치대 · 루어 벽 · 미끼 냉장고(위 벽) · 릴 진열장(점원 뒤) · 세로 계산대 · 진열 매대 둘 · 아이스박스 · 재고 상자.
  */
 function tackleLayout(): InteriorLayout {
   return {
-    key: 'tackle', template: 'tackle', it: 48, cols: 12, rows: 10,
+    key: 'tackle', template: 'tackle', it: IT, cols: 18, rows: 15,
     floor: 'tackle_tile', wall: 'tackle', accent: 0x2a6aa8,
     goods: [0xe85a3a, 0xf0c040, 0x3ab0d0, 0x8ad04a, 0xd060b0, 0xf0f0f0, 0xff8a3a],
     wallDecor: ['poster', 'clock'],
     fixtures: [
-      { id: 'rods', art: 'rod_rack', tx: 1, ty: 2, fw: 4, fh: 1 },
-      { id: 'lures', art: 'lure_wall', tx: 6, ty: 2, fw: 3, fh: 1 },
-      { id: 'bait', art: 'bait_fridge', tx: 10, ty: 2, fw: 2, fh: 1 },
-      { id: 'back', art: 'back_shelf', tx: 9, ty: 4, fw: 3, fh: 1 },
-      { id: 'counter', art: 'counter', tx: 8, ty: 5, fw: 1, fh: 3, action: 'trade' },
-      { id: 'table_a', art: 'display_table', tx: 2, ty: 5, fw: 3, fh: 1 },
-      { id: 'table_b', art: 'display_table', tx: 2, ty: 7, fw: 3, fh: 1 },
-      { id: 'ice', art: 'ice_chest', tx: 6, ty: 7, fw: 1, fh: 1 },
-      { id: 'stock', art: 'stock_boxes', tx: 9, ty: 8, fw: 3, fh: 1 },
+      { id: 'rods', art: 'rod_rack', tx: 1, ty: 2, fw: 6, fh: 1 },
+      { id: 'lures', art: 'lure_wall', tx: 8, ty: 2, fw: 4, fh: 1 },
+      { id: 'bait', art: 'bait_fridge', tx: 14, ty: 2, fw: 2, fh: 1 },
+      { id: 'back', art: 'back_shelf', tx: 14, ty: 5, fw: 4, fh: 1 },
+      { id: 'counter', art: 'counter', tx: 12, ty: 6, fw: 1, fh: 3, action: 'trade', face: 'left' },
+      { id: 'table_a', art: 'display_table', tx: 2, ty: 7, fw: 4, fh: 1 },
+      { id: 'table_b', art: 'display_table', tx: 2, ty: 10, fw: 4, fh: 1 },
+      { id: 'ice', art: 'ice_chest', tx: 8, ty: 10, fw: 1, fh: 1 },
+      { id: 'stock', art: 'stock_boxes', tx: 14, ty: 12, fw: 3, fh: 1 },
     ],
-    people: [{ tx: 10.2, ty: 6.7, dir: 'left', role: 'vendor', greetKo: '어서 와요. 찾는 채비 있어요?' }],
-    mat: { tx: 5, fw: 2 },
+    people: [{ tx: 15.2, ty: 8.2, dir: 'left', role: 'vendor', greetKo: '어서 와요. 찾는 채비 있어요?' }],
+    mat: { tx: 8, fw: 2 },
   };
 }
 
 /**
- * 보건소 — 12×10칸 · 48px.
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  ▓▓▓▓▓▓▓▓▓▓▓▓
- *  MMMMP...EEE.   M 약장 · P 칸막이 · E 진료 침대
- *  ..@.P.......   @ 간호사
- *  RRRRR.......   R 접수대
- *  ...........S   S 체중계
- *  BBB.........   B 대기 의자
- *  ............
- *  BBB........W   W 정수기
- *  .....mm.....
- * ```
+ * 보건소 — 18×15칸 · 1m 칸(363).
+ * 약장 · 간호사 · 접수대(왼쪽 위) · 칸막이 너머 진료 침대 · 체중계 · 대기 의자 둘 · 정수기.
  */
 function clinicLayout(): InteriorLayout {
   return {
-    key: 'clinic', template: 'clinic', it: 48, cols: 12, rows: 10,
+    key: 'clinic', template: 'clinic', it: IT, cols: 18, rows: 15,
     floor: 'clinic', wall: 'clinic', accent: 0x3a9a72, goods: [0xf0f0e8, 0x58b0d8, 0xe86a6a, 0x9ad070],
     wallDecor: ['poster', 'clock', 'window'],
     fixtures: [
-      { id: 'meds', art: 'med_cabinet', tx: 0, ty: 2, fw: 4, fh: 1 },
-      { id: 'part', art: 'partition', tx: 4, ty: 2, fw: 1, fh: 2 },
-      { id: 'desk', art: 'reception', tx: 0, ty: 4, fw: 5, fh: 1, action: 'clinic' },
-      { id: 'bed', art: 'exam_bed', tx: 8, ty: 2, fw: 3, fh: 1 },
-      { id: 'scale', art: 'scale', tx: 11, ty: 5, fw: 1, fh: 1 },
-      { id: 'bench_a', art: 'bench', tx: 0, ty: 6, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
-      { id: 'bench_b', art: 'bench', tx: 0, ty: 8, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
-      { id: 'water', art: 'water_cooler', tx: 11, ty: 8, fw: 1, fh: 1 },
+      { id: 'meds', art: 'med_cabinet', tx: 0, ty: 2, fw: 5, fh: 1 },
+      { id: 'part', art: 'partition', tx: 7, ty: 2, fw: 1, fh: 3, face: 'right' },
+      { id: 'desk', art: 'reception', tx: 0, ty: 5, fw: 6, fh: 1, action: 'clinic' },
+      { id: 'bed', art: 'exam_bed', tx: 12, ty: 2, fw: 2, fh: 1 },
+      { id: 'scale', art: 'scale', tx: 16, ty: 7, fw: 1, fh: 1 },
+      { id: 'bench_a', art: 'bench', tx: 1, ty: 9, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
+      { id: 'bench_b', art: 'bench', tx: 1, ty: 12, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
+      { id: 'water', art: 'water_cooler', tx: 16, ty: 12, fw: 1, fh: 1 },
     ],
-    people: [{ tx: 2.2, ty: 3.78, dir: 'down', role: 'official', greetKo: '접수 도와드릴게요.' }],
-    mat: { tx: 5, fw: 2 },
+    people: [{ tx: 3, ty: 4.4, dir: 'down', role: 'official', greetKo: '접수 도와드릴게요.' }],
+    mat: { tx: 8, fw: 2 },
   };
 }
 
 /**
- * 위판장(수협 활어센터) — 14×12칸 · 40px(넓은 홀).
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓
- *  ▓▓▓▓▓▓▓▓▓▓▓▓▓▓
- *  ....P..AAA.TTT   P 칸막이 · A 경매대(경매사) · T 활어 수조
- *  .@..P..AAA....   @ 창구 직원
- *  WWWWP.........   W 위판 창구
- *  ..............
- *  .....CCCC.CCC.   C 고기 상자 줄
- *  ...s..........   s 저울
- *  .....CCCC.CCC.
- *  II............   I 얼음 더미
- *  ............h.   h 손수레
- *  ......mm......
- * ```
+ * 위판장(수협 활어센터) — 18×15칸 · 1m 칸(363 — 옛 14×12 · 40px 홀).
+ * 칸막이 · 창구 직원 · 위판 창구 · 경매대(경매사) · 활어 수조 · 고기 상자 넷 줄 · 저울 · 얼음 더미 · 손수레.
  */
 function auctionLayout(): InteriorLayout {
   return {
-    key: 'auction', template: 'auction', it: 40, cols: 14, rows: 12,
+    key: 'auction', template: 'auction', it: IT, cols: 18, rows: 15,
     floor: 'concrete', wall: 'hall', accent: 0x2a6ab0, goods: [0x3a7ad0, 0xd04a3a, 0x9aa8b4, 0xe8eef2],
     wallDecor: ['shutter', 'notice', 'clock'],
     fixtures: [
-      { id: 'part', art: 'partition', tx: 4, ty: 2, fw: 1, fh: 3 },
-      { id: 'window', art: 'reception', tx: 0, ty: 4, fw: 4, fh: 1, action: 'consign' },
-      { id: 'podium', art: 'podium', tx: 7, ty: 2, fw: 3, fh: 2, action: 'schedule' },
-      { id: 'tank', art: 'fish_tank', tx: 11, ty: 2, fw: 3, fh: 1 },
-      { id: 'crates_a', art: 'crate_row', tx: 5, ty: 6, fw: 4, fh: 1 },
-      { id: 'crates_b', art: 'crate_row', tx: 10, ty: 6, fw: 3, fh: 1 },
-      { id: 'crates_c', art: 'crate_row', tx: 5, ty: 8, fw: 4, fh: 1 },
-      { id: 'crates_d', art: 'crate_row', tx: 10, ty: 8, fw: 3, fh: 1 },
-      { id: 'scale', art: 'scale', tx: 3, ty: 7, fw: 1, fh: 1 },
-      { id: 'ice', art: 'ice_pile', tx: 0, ty: 9, fw: 2, fh: 1 },
-      { id: 'cart', art: 'hand_cart', tx: 12, ty: 10, fw: 1, fh: 1 },
+      { id: 'part', art: 'partition', tx: 5, ty: 2, fw: 1, fh: 3, face: 'right' },
+      { id: 'window', art: 'reception', tx: 0, ty: 5, fw: 5, fh: 1, action: 'consign' },
+      { id: 'podium', art: 'podium', tx: 9, ty: 2, fw: 3, fh: 2, action: 'schedule' },
+      { id: 'tank', art: 'fish_tank', tx: 14, ty: 2, fw: 4, fh: 1 },
+      { id: 'crates_a', art: 'crate_row', tx: 6, ty: 7, fw: 5, fh: 1 },
+      { id: 'crates_b', art: 'crate_row', tx: 12, ty: 7, fw: 4, fh: 1 },
+      { id: 'crates_c', art: 'crate_row', tx: 6, ty: 10, fw: 5, fh: 1 },
+      { id: 'crates_d', art: 'crate_row', tx: 12, ty: 10, fw: 4, fh: 1 },
+      { id: 'scale', art: 'scale', tx: 3, ty: 9, fw: 1, fh: 1 },
+      { id: 'ice', art: 'ice_pile', tx: 0, ty: 12, fw: 2, fh: 1 },
+      { id: 'cart', art: 'hand_cart', tx: 15, ty: 13, fw: 1, fh: 1 },
     ],
     people: [
-      { tx: 1.8, ty: 3.78, dir: 'down', role: 'office', greetKo: '위판이세요? 창구로 오세요.' },
-      { tx: 8.5, ty: 2.7, dir: 'down', role: 'captain' },
+      { tx: 2.4, ty: 4.4, dir: 'down', role: 'office', greetKo: '위판이세요? 창구로 오세요.' },
+      { tx: 10.5, ty: 3.4, dir: 'down', role: 'captain' },
     ],
-    mat: { tx: 6, fw: 2 },
+    mat: { tx: 8, fw: 2 },
   };
 }
 
 // ── 216차 — 인물의 집 (실내 공간 2단계) ─────────────────
 
 /**
- * 집 한 칸 방 — 10×8칸 · 48px(공방은 12×9). 집 주인 자리(`people[0]`)가 곧 일과의 `home` 자리다.
+ * 집 한 칸 방 — 15×12칸 · 1m 칸(공방은 18×13 — 363). 집 주인 자리(`people[0]`)가 곧 일과의 `home` 자리다.
  * 사람마다 사는 모양이 다르다 — 같은 틀을 돌려쓰지 않고 인물마다 한 장씩 그린다.
  */
 function homeBase(key: string, cols: number, rows: number, floor: FloorStyle, wall: WallStyle, accent: number,
   wallDecor: InteriorLayout['wallDecor'], fixtures: FixtureDef[], owner: InteriorPerson): InteriorLayout {
   return {
-    key: `home_${key}`, template: 'home', it: 48, cols, rows, floor, wall, accent,
+    key: `home_${key}`, template: 'home', it: IT, cols, rows, floor, wall, accent,
     goods: [0xc84a3a, 0x3a6ea5, 0xe8c070, 0x6aa86a, 0xe8e0d0],
     wallDecor, fixtures, people: [owner], mat: { tx: Math.floor(cols / 2) - 1, fw: 2 },
   };
@@ -371,149 +317,92 @@ function homeBase(key: string, cols: number, rows: number, floor: FloorStyle, wa
 
 /**
  * 정옥선의 집 — 장판 방 하나에 부엌 한쪽. 자개장 · 텔레비전 · 밥상 · 개어 둔 이불.
- *
- * ```
- *  ▓▓▓▓▓▓▓▓▓▓
- *  ▓▓▓▓▓▓▓▓▓▓   (창 · 달력 · 사진)
- *  WWW...TTSS   W 자개장 · T 텔레비전 · S 개수대
- *  ..........
- *  FF..BB....   F 개어 둔 이불 · B 밥상
- *  ....cc...p   c 방석(앉기) · p 화분
- *  ..........
- *  ....mm....
- * ```
  */
 function grandmaHome(npcId: string): InteriorLayout {
-  return homeBase('okseon', 10, 8, 'ondol', 'home', 0x8a5a3a, ['window', 'photo', 'calendar'], [
+  return homeBase('okseon', 15, 12, 'ondol', 'home', 0x8a5a3a, ['window', 'photo', 'calendar'], [
     { id: 'wardrobe', art: 'wardrobe', tx: 0, ty: 2, fw: 3, fh: 1 },
-    { id: 'tv', art: 'tv', tx: 6, ty: 2, fw: 2, fh: 1 },
-    { id: 'sink', art: 'sink', tx: 8, ty: 2, fw: 2, fh: 1 },
-    { id: 'futon', art: 'futon', tx: 0, ty: 4, fw: 2, fh: 1 },
-    { id: 'table', art: 'low_table', tx: 4, ty: 4, fw: 2, fh: 1 },
-    { id: 'cushion', art: 'cushion', tx: 4, ty: 5, fw: 2, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'plant', art: 'plant', tx: 9, ty: 5, fw: 1, fh: 1 },
-  ], { tx: 7.0, ty: 4.7, dir: 'down', role: 'vendor', npcId });
+    { id: 'tv', art: 'tv', tx: 8, ty: 2, fw: 2, fh: 1 },
+    { id: 'sink', art: 'sink', tx: 12, ty: 2, fw: 3, fh: 1 },
+    { id: 'futon', art: 'futon', tx: 0, ty: 6, fw: 2, fh: 1 },
+    { id: 'table', art: 'low_table', tx: 6, ty: 6, fw: 2, fh: 1 },
+    { id: 'cushion', art: 'cushion', tx: 6, ty: 7, fw: 2, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'plant', art: 'plant', tx: 14, ty: 8, fw: 1, fh: 1 },
+  ], { tx: 10.5, ty: 7, dir: 'down', role: 'vendor', npcId });
 }
 
 /**
  * 도현수의 집 — 낚시꾼 원룸. 침대 · 책상(모니터) · 벽 낚싯대 · 쿨러 · 작은 개수대.
- *
- * ```
- *  BB.DD.RRRS   B 침대 · D 책상 · R 낚싯대 거치 · S 개수대
- *  BB.h......   h 의자(앉기)
- *  ..........
- *  ...rrr..I.   r 깔개 · I 쿨러
- *  ..........
- *  ....mm....
- * ```
  */
 function anglerHome(npcId: string): InteriorLayout {
-  return homeBase('hyeonsu', 10, 8, 'wood', 'home', 0x2a5a8a, ['calendar', 'clock'], [
+  return homeBase('hyeonsu', 15, 12, 'wood', 'home', 0x2a5a8a, ['calendar', 'clock'], [
     { id: 'bed', art: 'bed', tx: 0, ty: 2, fw: 2, fh: 2 },
-    { id: 'desk', art: 'desk', tx: 3, ty: 2, fw: 2, fh: 1 },
-    { id: 'chair', art: 'chair', tx: 3, ty: 3, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'rods', art: 'rod_rack', tx: 6, ty: 2, fw: 3, fh: 1 },
-    { id: 'sink', art: 'sink', tx: 9, ty: 2, fw: 1, fh: 1 },
-    { id: 'rug', art: 'rug', tx: 3, ty: 5, fw: 3, fh: 1, solid: false },
-    { id: 'cooler', art: 'ice_chest', tx: 8, ty: 5, fw: 1, fh: 1 },
-  ], { tx: 6.6, ty: 4.4, dir: 'down', role: 'angler', npcId });
+    { id: 'desk', art: 'desk', tx: 4, ty: 2, fw: 2, fh: 1 },
+    { id: 'chair', art: 'chair', tx: 4, ty: 3, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'rods', art: 'rod_rack', tx: 8, ty: 2, fw: 4, fh: 1 },
+    { id: 'sink', art: 'sink', tx: 13, ty: 2, fw: 2, fh: 1 },
+    { id: 'rug', art: 'rug', tx: 5, ty: 7, fw: 3, fh: 2, solid: false },
+    { id: 'cooler', art: 'ice_chest', tx: 12, ty: 7, fw: 1, fh: 1 },
+  ], { tx: 10, ty: 6.5, dir: 'down', role: 'angler', npcId });
 }
 
 /**
  * 강두철의 집 — 거실. 벽 텔레비전 · 거실 탁자 · 소파(앉기) · 장식장 · 어탁 · 식탁.
- *
- * ```
- *  ..TTT.KK.p   T 텔레비전 · K 장식장 · p 화분
- *  ..........
- *  ..LLL.....   L 거실 탁자
- *  ..SSS..tt.   S 소파(앉기) · t 식탁
- *  .......hh.   h 의자(앉기)
- *  ....mm....
- * ```
  */
 function elderHome(npcId: string): InteriorLayout {
-  return homeBase('kang_ducheol', 10, 8, 'wood', 'home', 0x5a3a2a, ['fish_print', 'clock'], [
-    { id: 'tv', art: 'tv', tx: 2, ty: 2, fw: 3, fh: 1 },
-    { id: 'case', art: 'book_shelf', tx: 6, ty: 2, fw: 2, fh: 1 },
-    { id: 'plant', art: 'plant', tx: 9, ty: 2, fw: 1, fh: 1 },
-    { id: 'ltable', art: 'low_table', tx: 2, ty: 4, fw: 3, fh: 1 },
-    { id: 'sofa', art: 'sofa', tx: 2, ty: 5, fw: 3, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'dining', art: 'table', tx: 7, ty: 5, fw: 2, fh: 1 },
-    { id: 'dining_c1', art: 'chair', tx: 7, ty: 6, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'dining_c2', art: 'chair', tx: 8, ty: 6, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
-  ], { tx: 6.4, ty: 3.9, dir: 'down', role: 'angler', npcId });
+  return homeBase('kang_ducheol', 15, 12, 'wood', 'home', 0x5a3a2a, ['fish_print', 'clock'], [
+    { id: 'tv', art: 'tv', tx: 3, ty: 2, fw: 3, fh: 1 },
+    { id: 'case', art: 'book_shelf', tx: 9, ty: 2, fw: 3, fh: 1 },
+    { id: 'plant', art: 'plant', tx: 14, ty: 2, fw: 1, fh: 1 },
+    { id: 'ltable', art: 'low_table', tx: 3, ty: 6, fw: 3, fh: 1 },
+    { id: 'sofa', art: 'sofa', tx: 3, ty: 8, fw: 3, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'dining', art: 'table', tx: 10, ty: 8, fw: 2, fh: 1 },
+    { id: 'dining_c1', art: 'chair', tx: 10, ty: 9, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'dining_c2', art: 'chair', tx: 11, ty: 9, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
+  ], { tx: 9.5, ty: 5.8, dir: 'down', role: 'angler', npcId });
 }
 
 /**
  * 탁씨 죽간 공방 — 12×9. 기대 세운 대나무 · 다 깎은 대 · 연장 벽 · 작업대 · 재료 상자.
- *
- * ```
- *  BBB.RRR.TTT.   B 대나무 묶음 · R 다 깎은 대 · T 연장 벽
- *  ............
- *  ...WWWW.....   W 작업대
- *  ....h.......   h 걸상(앉기)
- *  .........XXX   X 재료 상자
- *  ............
- *  .....mm.....
- * ```
  */
 function workshopHome(npcId: string): InteriorLayout {
-  return homeBase('tak_mansu', 12, 9, 'wood', 'tackle', 0x6a4a1a, ['window', 'clock'], [
-    { id: 'bamboo', art: 'bamboo', tx: 0, ty: 2, fw: 3, fh: 1 },
-    { id: 'rods', art: 'rod_rack', tx: 4, ty: 2, fw: 3, fh: 1 },
-    { id: 'tools', art: 'tool_wall', tx: 8, ty: 2, fw: 3, fh: 1 },
-    { id: 'bench', art: 'workbench', tx: 3, ty: 4, fw: 4, fh: 1 },
-    { id: 'stool', art: 'chair', tx: 4, ty: 5, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'stock', art: 'stock_boxes', tx: 9, ty: 6, fw: 3, fh: 1 },
-  ], { tx: 8.2, ty: 4.7, dir: 'left', role: 'artisan', npcId });
+  return homeBase('tak_mansu', 18, 13, 'wood', 'tackle', 0x6a4a1a, ['window', 'clock'], [
+    { id: 'bamboo', art: 'bamboo', tx: 0, ty: 2, fw: 4, fh: 1 },
+    { id: 'rods', art: 'rod_rack', tx: 6, ty: 2, fw: 4, fh: 1 },
+    { id: 'tools', art: 'tool_wall', tx: 12, ty: 2, fw: 4, fh: 1 },
+    { id: 'bench', art: 'workbench', tx: 5, ty: 6, fw: 5, fh: 1 },
+    { id: 'stool', art: 'chair', tx: 7, ty: 7, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'stock', art: 'stock_boxes', tx: 14, ty: 9, fw: 3, fh: 1 },
+  ], { tx: 12.5, ty: 7, dir: 'left', role: 'artisan', npcId });
 }
 
 /**
  * 공방 살림채 — 탁새벽의 방. 침대 · 책상 · 책장 · 옷장 · 깔개.
- *
- * ```
- *  BB.DD.KKWW   B 침대 · D 책상 · K 책장 · W 옷장
- *  BB.h......   h 의자(앉기)
- *  ..........
- *  ...rrr...p   r 깔개 · p 화분
- *  ..........
- *  ....mm....
- * ```
  */
 function kidRoom(npcId: string): InteriorLayout {
-  return homeBase('tak_saebyeok', 10, 8, 'ondol', 'home', 0xc86a8a, ['window', 'calendar'], [
+  return homeBase('tak_saebyeok', 15, 12, 'ondol', 'home', 0xc86a8a, ['window', 'calendar'], [
     { id: 'bed', art: 'bed', tx: 0, ty: 2, fw: 2, fh: 2 },
-    { id: 'desk', art: 'desk', tx: 3, ty: 2, fw: 2, fh: 1 },
-    { id: 'chair', art: 'chair', tx: 3, ty: 3, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
-    { id: 'books', art: 'book_shelf', tx: 6, ty: 2, fw: 2, fh: 1 },
-    { id: 'wardrobe', art: 'wardrobe', tx: 8, ty: 2, fw: 2, fh: 1 },
-    { id: 'rug', art: 'rug', tx: 3, ty: 5, fw: 3, fh: 1, solid: false },
-    { id: 'plant', art: 'plant', tx: 9, ty: 5, fw: 1, fh: 1 },
-  ], { tx: 6.8, ty: 4.4, dir: 'down', role: 'student', npcId });
+    { id: 'desk', art: 'desk', tx: 4, ty: 2, fw: 2, fh: 1 },
+    { id: 'chair', art: 'chair', tx: 4, ty: 3, fw: 1, fh: 1, action: 'sit', seatDir: 'up' },
+    { id: 'books', art: 'book_shelf', tx: 9, ty: 2, fw: 2, fh: 1 },
+    { id: 'wardrobe', art: 'wardrobe', tx: 12, ty: 2, fw: 2, fh: 1 },
+    { id: 'rug', art: 'rug', tx: 5, ty: 7, fw: 3, fh: 2, solid: false },
+    { id: 'plant', art: 'plant', tx: 14, ty: 8, fw: 1, fh: 1 },
+  ], { tx: 10, ty: 6.5, dir: 'down', role: 'student', npcId });
 }
 
 /**
  * 배누리가 묵는 민박 — 장판 손님방. 펴 둔 이불 · 작은 상 · 텔레비전 · 여행 가방 · 작은 냉장고.
- *
- * ```
- *  WW....TTsf   W 이불장 · T 텔레비전 · s 여행 가방 · f 냉장고
- *  ..........
- *  FF..LL....   F 펴 둔 이불 · L 작은 상
- *  FF..cc....   c 방석(앉기)
- *  ..........
- *  ....mm....
- * ```
  */
 function guestRoom(npcId: string): InteriorLayout {
-  return homeBase('bae_nuri', 10, 8, 'ondol', 'home', 0x3a8a8a, ['window', 'clock'], [
+  return homeBase('bae_nuri', 15, 12, 'ondol', 'home', 0x3a8a8a, ['window', 'clock'], [
     { id: 'wardrobe', art: 'wardrobe', tx: 0, ty: 2, fw: 2, fh: 1 },
-    { id: 'tv', art: 'tv', tx: 6, ty: 2, fw: 2, fh: 1 },
-    { id: 'suitcase', art: 'suitcase', tx: 8, ty: 2, fw: 1, fh: 1 },
-    { id: 'fridge', art: 'fridge', tx: 9, ty: 2, fw: 1, fh: 1 },
-    { id: 'futon', art: 'futon_open', tx: 0, ty: 4, fw: 2, fh: 2 },
-    { id: 'table', art: 'low_table', tx: 4, ty: 4, fw: 2, fh: 1 },
-    { id: 'cushion', art: 'cushion', tx: 4, ty: 5, fw: 2, fh: 1, action: 'sit', seatDir: 'up' },
-  ], { tx: 7.2, ty: 4.6, dir: 'down', role: 'student', npcId });
+    { id: 'tv', art: 'tv', tx: 8, ty: 2, fw: 2, fh: 1 },
+    { id: 'suitcase', art: 'suitcase', tx: 11, ty: 2, fw: 1, fh: 1 },
+    { id: 'fridge', art: 'fridge', tx: 13, ty: 2, fw: 1, fh: 1 },
+    { id: 'futon', art: 'futon_open', tx: 0, ty: 6, fw: 2, fh: 2 },
+    { id: 'table', art: 'low_table', tx: 6, ty: 6, fw: 2, fh: 1 },
+    { id: 'cushion', art: 'cushion', tx: 6, ty: 7, fw: 2, fh: 1, action: 'sit', seatDir: 'up' },
+  ], { tx: 10.8, ty: 6.9, dir: 'down', role: 'student', npcId });
 }
 
 /**
@@ -552,3 +441,24 @@ export const SAMPLE_LAYOUTS = (): InteriorLayout[] => [
   tackleLayout(), clinicLayout(), auctionLayout(),
   ...Object.entries(HOME_LAYOUTS).map(([id, f]) => f(id)),
 ];
+
+/** 363차 — 진열 상품 색(goods) · 간판 색(accent)이 그림에 들어가는 붙박이 — 배치 키마다 따로 굽는다 */
+const GOODS_ART: ReadonlySet<FixtureArt> = new Set<FixtureArt>(['wall_shelf', 'cooler', 'gondola', 'back_shelf', 'display_table', 'counter', 'med_cabinet']);
+
+/** 363차 — 붙박이가 실제로 보는 쪽(앉는 것은 앉은 사람이 보는 쪽 · 나머지는 `face` · 기본 아래) */
+export function fixtureFace(f: FixtureDef): CharDir {
+  if (f.seatDir && (f.art === 'chair' || f.art === 'sofa' || f.art === 'cushion' || f.art === 'bench')) return f.seatDir;
+  return f.face ?? 'down';
+}
+
+/**
+ * 363차 — 구운 붙박이 그림 키 `<그림>_<가로>x<세로>_<보는 쪽>[_<배치 키>]`.
+ * 굽기 도구(`tools/prerender/bake_game_fixtures.py`)가 `SAMPLE_LAYOUTS`에서 같은 함수로 목록을 만든다 — 그림과 게임이 한 키를 쓴다.
+ * 공방 · 직판장처럼 같은 그림을 돌려쓰는 집기는 배치 키가 붙지 않는다(상품 색이 들어가는 것만 붙는다).
+ */
+export function fixtureArtKey(L: InteriorLayout, f: FixtureDef): string {
+  const base = `${f.art}_${f.fw}x${f.fh}_${fixtureFace(f)}`;
+  if (GOODS_ART.has(f.art)) return `${base}_${L.key}`;
+  if (f.art === 'wardrobe' && L.key === 'home_okseon') return `${base}_najeon`;   // 정옥선의 자개장
+  return base;
+}

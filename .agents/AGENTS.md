@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 363 A · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 363 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,12 +330,12 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 363차 A) — 내 집 실내를 1px · 3D 굽기 · 실제 비율로(시범)**
+**최근 변경 (2026-12-06 363차) — 실내를 1px · 3D 굽기 · 실제 비율로(내 집 · 가게 · 인물 집)**
 
-- 실내 칸 48 → 32px(1m) · 방 16 × 13 · 가구 18종을 Blender로 구워 네 방향 68장(`public/prerender/furniture/` · `addFurnitureArt`).
-- 방 그림은 1px 캔버스 한 장(마루 · 회벽 · 징두리 · 창 · 시계 · 선반 · 달력 · 어탁 · 현관) · 배치 모드도 구운 그림.
-- 옛 저장의 방 배치는 기본 자리로 · 산 가구는 넣어 둔 목록(`HomeStore` `layoutV` 2) · 가게 실내는 363 B(사용자 확인 뒤).
-- 상세: [363 A 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-363-home-interior-3d.md).
+- 실내 칸 48 → 32px(1m) · 내 집 16 × 13 · 가구 18종 68장(`addFurnitureArt`) · 라디오는 원탁 위(받침 · 올린 것 따로 굽기 · `SURFACE_TOP_Z`).
+- 가게 · 인물 집 22곳 배치 다시 · 붙박이 46종 109장(`tools/prerender/bake_game_fixtures.py` — 배치에서 목록을 뽑는다 · `fixtureArtKey`) · 배경 1px 캔버스(`bakeInteriorBg`).
+- 옛 저장의 내 집 배치는 기본 자리로 · 산 가구는 넣어 둔 목록(`HomeStore` `layoutV` 2) · 배치를 고치면 붙박이를 다시 굽는다.
+- 상세: [363 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-363-home-interior-3d.md).
 
 **이전 변경 (2026-12-06 362(2)차) — 들어갈 때 옛 외형이 잠깐 보이던 것 · 배포본 첫 튜토리얼 점검**
 

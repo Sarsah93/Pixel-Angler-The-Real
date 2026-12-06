@@ -27,12 +27,16 @@ import { characterLook } from '../../data/EquipOutfit.js';
 import { dressedOf } from './WeatherDress.js';   // 359 — 실내 차림
 import { restoreHandCursor } from '../../ui/DraggablePanel.js';
 import { bakeFixture, bakeInteriorBg, fixtureRise, FRAME } from '../../ui/InteriorArt.js';
+import { PRERENDER_FIXTURES } from '../../data/PrerenderFixtureArt.js';
 import {
-  FLOOR_TOP, type FixtureDef, type InteriorAction, type InteriorLayout, type InteriorPerson,
+  FLOOR_TOP, fixtureArtKey, type FixtureArt, type FixtureDef, type InteriorAction, type InteriorLayout, type InteriorPerson,
 } from '../../data/InteriorLayouts.js';
 import { fieldReserved, assertClear } from '../../ui/ScreenReserve.js';
 import { addPixelIcon } from '../../ui/PixelIcon.js';
 import { GameState } from '../../store/GameState.js';   // 324차 — 짐 무게(과적) 걸음 배율
+
+/** 363 — 좌석 윗면 높이(3D 단위 = px) — `tools/prerender/fixtures.py` 모형과 같은 값 */
+const SEAT_Z: Partial<Record<FixtureArt, number>> = { chair: 15.6, bench: 15.4, sofa: 15, cushion: 3 };
 
 /** 겹층 depth — 배경 · 집기/사람(+y) · 안내 */
 const D_BACK = 70;
@@ -117,7 +121,11 @@ export class InteriorSystem {
     const bg = scene.add.image(this.ox - FRAME, this.oy - FRAME, bakeInteriorBg(scene, L)).setOrigin(0, 0);
     this.keep(bg, D_BG);
     for (const f of L.fixtures) {
-      const img = scene.add.image(this.ox + f.tx * L.it, this.oy + f.ty * L.it - fixtureRise(f.art), bakeFixture(scene, L, f)).setOrigin(0, 0);
+      // 363 — 3D로 구운 1px 붙박이(기준점 = 칸 바닥 한가운데). 없으면 옛 2px 그림
+      const key = fixtureArtKey(L, f), art = PRERENDER_FIXTURES[key];
+      const img = art && scene.textures.exists('pfx_' + key)
+        ? scene.add.image(this.ox + (f.tx + f.fw / 2) * L.it, this.oy + (f.ty + f.fh / 2) * L.it, 'pfx_' + key).setOrigin(art.ax / art.w, art.ay / art.h)
+        : scene.add.image(this.ox + f.tx * L.it, this.oy + f.ty * L.it - fixtureRise(f.art), bakeFixture(scene, L, f)).setOrigin(0, 0);
       this.keep(img, this.fixtureDepth(f));
     }
     // 사람
@@ -184,6 +192,13 @@ export class InteriorSystem {
     const L = this.layout;
     const f = L.fixtures.find((x) => x.action === action);
     if (!f) return null;
+    const art = PRERENDER_FIXTURES[fixtureArtKey(L, f)];
+    if (art) {
+      // 363 — 구운 그림의 화면 상자(그림자 쪽 꼬리는 빼고 발자리 폭까지)
+      const cx = this.ox + (f.tx + f.fw / 2) * L.it, cy = this.oy + (f.ty + f.fh / 2) * L.it;
+      const x = Math.min(this.ox + f.tx * L.it, cx - art.ax), top = Math.min(this.oy + f.ty * L.it, cy - art.ay);
+      return new Phaser.Geom.Rectangle(x, top, Math.max(f.fw * L.it, cx - art.ax + art.w - x), this.oy + (f.ty + f.fh) * L.it - top);
+    }
     const rise = fixtureRise(f.art);
     return new Phaser.Geom.Rectangle(this.ox + f.tx * L.it, this.oy + f.ty * L.it - rise, f.fw * L.it, f.fh * L.it + rise);
   }
@@ -269,7 +284,7 @@ export class InteriorSystem {
     // 324차 — 가게 안에서도 짐 무게가 걸음을 늦춘다(70kg을 넘으면 제자리)
     const enc = GameState.encumbrance;
     const running = !!cursors.shift?.isDown && enc.canRun;
-    const spd = 0.18 * delta * (running ? 1 + (TUNING.vitals.runSpeedMult - 1) * enc.runBonus : 1) * enc.moveMult;
+    const spd = 0.13 * delta * (running ? 1 + (TUNING.vitals.runSpeedMult - 1) * enc.runBonus : 1) * enc.moveMult;
     let dx = 0, dy = 0;
     if (cursors.left.isDown) { dx = -spd; this.facing = 'left'; }
     else if (cursors.right.isDown) { dx = spd; this.facing = 'right'; }
@@ -413,7 +428,8 @@ export class InteriorSystem {
     // 의자 · 의자 칸 중 내게 가까운 칸 가운데에 앉는다
     const cells = Array.from({ length: f.fw }, (_, i) => this.ox + (f.tx + i + 0.5) * L.it);
     const sx = cells.reduce((a, b) => (Math.abs(b - this.px) < Math.abs(a - this.px) ? b : a));
-    const sy = this.oy + (f.ty + 0.55) * L.it;
+    // 363 — 엉덩이 = 좌석 윗면(구운 모형 높이 × 0.94 위) · 발 기준점은 그보다 6px 아래(`applySeatPose`)
+    const sy = this.oy + (f.ty + f.fh / 2) * L.it - Math.round((SEAT_Z[f.art] ?? 14) * 0.94) + 6;
     this.px = sx; this.py = sy;
     this.facing = f.seatDir ?? 'down';
     this.char.update(0, false);
@@ -436,7 +452,9 @@ export class InteriorSystem {
     const fh = img.frame.height;
     img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
     img.setPosition(this.px, this.py + (fh - SEAT_ROWS) - 6);
-    img.setDepth(this.fixtureDepth(s.f) + 0.0005);
+    // 등을 보이고 앉으면(위를 본다) 의자 등받이 · 소파 등이 몸 앞에 온다
+    const back = s.f.seatDir === 'up' && (s.f.art === 'chair' || s.f.art === 'sofa');
+    img.setDepth(this.fixtureDepth(s.f) + (back ? -0.0005 : 0.0005));
   }
 
   standUp(): void {

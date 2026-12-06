@@ -890,8 +890,21 @@ export function useReach(f: FurnInstance, side: FurnUseSide, lx: number, ly: num
   return Math.hypot(Math.max(0, out), along);
 }
 
-/** 363차 — 구운 그림 키(`pf_` 텍스처 · `prerender/furniture/<키>.png`). 둥근 것은 방향과 상관없이 한 장 */
+/**
+ * 363차 — 받침 위에 올려 둔 가구(사용자 지시 「라디오는 원탁 나무 가구 위에 · 나중에 긴 선반 같은 거 위에 올릴 수 있도록」).
+ * 받침(`stand`)과 올린 것(`item`)을 따로 굽고, 게임이 받침 윗면 높이(`SURFACE_TOP_Z`)에 올린 것을 얹는다.
+ * 긴 선반 위에 올리려면 선반을 굽고 `SURFACE_TOP_Z`에 그 윗면 높이를 더한 뒤 `stand`만 바꾸면 된다.
+ */
+export const FURN_ON_SURFACE: Partial<Record<FurnKind, { stand: string; item: string }>> = {
+  radio: { stand: 'side_table', item: 'radio_set' },
+};
+/** 받침 윗면 높이(3D 단위 = px · 화면에서는 0.94배 위) — `tools/prerender/furniture.py`의 모형과 같은 값 */
+export const SURFACE_TOP_Z: Readonly<Record<string, number>> = { side_table: 18 };
+
+/** 363차 — 구운 그림 키(`pf_` 텍스처 · `prerender/furniture/<키>.png`). 둥근 것은 방향과 상관없이 한 장 · 받침 위 가구는 올린 것의 키 */
 export function furnitureArtKey(kind: FurnKind, dir: FurnDir, st: FurnArtState = {}): string {
+  const on = FURN_ON_SURFACE[kind];
+  if (on) return `${on.item}_${dir}`;
   const d = FURNITURE_ROUND.has(kind) ? 'down' : dir;
   const v = kind === 'plant' && st.plantDry ? '_dry' : kind === 'stand' && st.lampOn ? '_on' : '';
   return `${kind}_${d}${v}`;
@@ -916,6 +929,14 @@ export function addFurnitureArt(
     const g = scene.add.graphics();
     drawFurnitureArt(g, kind, dir, st);
     c.add(g);
+    return c;
+  }
+  const on = FURN_ON_SURFACE[kind];
+  const standArt = on ? PRERENDER_FURNITURE[`${on.stand}_down`] : undefined;
+  if (on && standArt && scene.textures.exists(`pf_${on.stand}_down`)) {
+    c.add(scene.add.image(W / 2, H / 2, `pf_${on.stand}_down`).setOrigin(standArt.ax / standArt.w, standArt.ay / standArt.h));
+    const lift = Math.round((SURFACE_TOP_Z[on.stand] ?? 0) * 0.94);
+    c.add(scene.add.image(W / 2, H / 2 - lift, 'pf_' + key).setOrigin(art.ax / art.w, art.ay / art.h));
     return c;
   }
   const img = scene.add.image(W / 2, H / 2, 'pf_' + key).setOrigin(art.ax / art.w, art.ay / art.h);

@@ -18,6 +18,7 @@
  */
 
 import { PRERENDER_FURNITURE } from '../../data/PrerenderFurnitureArt.js';
+import { PRERENDER_FIXTURES } from '../../data/PrerenderFixtureArt.js';
 import Phaser from 'phaser';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
 import { PRERENDER_FLORA } from '../../data/PrerenderFloraArt.js';
@@ -784,6 +785,7 @@ export function prerenderFiles(): [string, string][] {
   for (const [id, arts] of Object.entries(PRERENDER_PROPS)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/props/${id}_${v}.png`]));
   for (const [key, a] of Object.entries(PRERENDER_FLORA)) out.push([key, a.file]);   // 356차 — 들꽃 포기
   for (const key of Object.keys(PRERENDER_FURNITURE)) out.push([`pf_${key}`, `prerender/furniture/${key}.png`]);   // 363차 — 집 가구
+  for (const key of Object.keys(PRERENDER_FIXTURES)) out.push([`pfx_${key}`, `prerender/fixtures/${key}.png`]);   // 363차 — 가게 · 인물 집 붙박이
   return out;
 }
 

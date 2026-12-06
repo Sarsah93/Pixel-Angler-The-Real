@@ -129,12 +129,17 @@ def father_box():                                        # 아버지의 낚시 �
     B.box(mat('Brass', 0xd9a832, 'gold'), -2, -7.7, 6, 2, -7.2, 8.6)
     B.tube(band, (-5, 0, 11), (-5, 0, 14), 0.6, 6); B.tube(band, (5, 0, 11), (5, 0, 14), 0.6, 6); B.tube(band, (-5, 0, 14), (5, 0, 14), 0.6, 6)
 
-def radio():                                             # 라디오 받침 + 라디오
-    B.box(dark(), -7, -6, 0, 7, 6, 12, bevel=0.3)
-    B.box(mat('Radio', 0xa83a2a), -9, -4, 12, 9, 4, 22, bevel=0.6)
-    B.box(mat('Grille', 0x3a2a24), -7.5, -4.3, 13.5, 0, -4, 20.5)
-    B.box(mat('Dial', 0xe8d8a8), 2, -4.3, 15, 7, -4, 19.5)
-    B.tube(steel(), (6, 2, 22), (11, 4, 33), 0.4, 4)        # 안테나
+def side_table():                                        # 363 원탁 — 둥근 나무 받침(지름 0.6 · 높이 0.55m) · 윗면 z 18 = 위에 올리는 것의 바닥
+    B.cyl(dark(), 0, 0, 6.2, 0, 1.4, 16)                          # 받침
+    B.cyl(dark(), 0, 0, 1.4, 1.4, 16.6, 8)                        # 기둥
+    B.cyl(wood(), 0, 0, 9.4, 16.6, 18, 18)                        # 둥근 상판
+
+def radio_set():                                         # 363 라디오 몸통만(원탁 · 긴 선반 위에 게임이 얹는다) — 0.38 × 0.14 × 0.24m
+    B.box(mat('Radio', 0xa83a2a), -6, -2.4, 0, 6, 2.4, 7.4, bevel=0.5)
+    B.box(mat('Grille', 0x3a2a24), -5, -2.7, 1.2, 0, -2.4, 6.2)
+    B.box(mat('Dial', 0xe8d8a8), 1.2, -2.7, 2.6, 4.8, -2.4, 5.6)
+    B.box(mat('RadioTop', 0x6a2418), -6, -2.4, 7.4, 6, 2.4, 7.9)
+    B.tube(steel(), (4.6, 1.2, 7.9), (8, 2.4, 17), 0.3, 4)          # 안테나
 
 def aquarium():                                          # 관상 수조 1.2 × 0.4m + 받침장
     B.box(dark(), -19, -7, 0, 19, 7, 15, bevel=0.3)
@@ -158,7 +163,7 @@ def hydro_rack():                                        # 수경 재배기 — 
 MODELS = {
     'fridge': fridge, 'sink': sink, 'stove': stove, 'bed': bed, 'stand': stand, 'island': island, 'chair': chair,
     'sofa': sofa, 'rug': rug, 'wardrobe': wardrobe, 'shelf': shelf, 'plant': plant, 'vase': vase,
-    'father_box': father_box, 'radio': radio, 'aquarium': aquarium, 'sprout_jar': sprout_jar, 'hydro_rack': hydro_rack,
+    'father_box': father_box, 'side_table': side_table, 'radio_set': radio_set, 'aquarium': aquarium, 'sprout_jar': sprout_jar, 'hydro_rack': hydro_rack,
 }
 MODELS[a.id]()
 for ob in B.build(sc): ob.rotation_euler = (0, 0, math.radians(a.yaw))
