@@ -471,6 +471,9 @@ export { GATHER_ITEM_DATABASE, checkSlipHazard, getAvailableGatherItems, attempt
 // 1인칭 낚시 물리 파이프라인 (캐스팅 → 수중 침강/흘림 → 입질 → 파이팅)
 export type { WindVector, CastLaunchParams, CastProjectile } from './simulation/CastingPhysicsEngine.js';
 export { launchCast, stepCast, simulateCastTrajectory, solveCastPower } from './simulation/CastingPhysicsEngine.js';
+// 362 던지기 — 채비별 휘두름 · 놓는 때 표적 · 실수
+export type { CastStyle, CastStyleSpec, CastFlaw, CastReleaseInput, CastReleaseResult } from './simulation/CastRelease.js';
+export { CAST_STYLES, CAST_WINDUP_DEG, CAST_WINDUP_SPEED, castTheta, swingTheta, swingReleaseT, evaluateCastRelease, castStyleOf } from './simulation/CastRelease.js';
 export type { TideVector, RigPhysicsParams, UnderwaterRigState, UnderwaterStepInput, SinkRateResult } from './simulation/UnderwaterSinkPhysics.js';
 export { createUnderwaterRig, computeSinkSpeed, stepUnderwater, isHoldState, computeSinkRate } from './simulation/UnderwaterSinkPhysics.js';
 export type { LineTensionInput, LineTensionOutput } from './simulation/LineTensionPhysics.js';

@@ -34,6 +34,8 @@ const TORSO_SET = new Set(['torso', 'pack']);
 export const UMB_A_OVER = 240, UMB_A_EMPTY = 232, UMB_A_TIP_OVER = 230, UMB_A_TIP_EMPTY = 231;
 /** 361 세워 든 낚싯대의 대 끝(찌를 매다는 칸) — 우산 범위(230 ~ 247) 밖 */
 export const UMB_A_ROD_TIP = 229;
+/** 362 낚시 자세의 낚싯대를 쥔 손(대 뿌리를 그릴 곳) — 손이 몸 앞(카메라 쪽)이면 228 · 몸 뒤면 227 */
+export const UMB_A_ROD_HAND_FRONT = 228, UMB_A_ROD_HAND_BACK = 227;
 export function isUmbrellaAlpha(a) { return a >= UMB_A_TIP_OVER && a <= UMB_A_OVER + 7; }
 
 const LIGHT = (() => { const l = [-0.62, 0.5, 0.62]; const n = Math.hypot(...l); return l.map((x) => x / n); })();
@@ -344,4 +346,18 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
     }
   }
   for (const [i, c] of add2) { const o = i * 4; cell[o] = (c >> 16) & 255; cell[o + 1] = (c >> 8) & 255; cell[o + 2] = c & 255; cell[o + 3] = 255; }
+}
+
+/**
+ * 362 낚시 자세 — 쥔 손 자리를 칸에 표시한다(대 · 릴 · 줄은 게임이 조준 방향 · 힘대로 그린다 · `RodCastView`).
+ * 손이 몸통 가운데 면보다 카메라 쪽이면 앞(대를 사람 앞에 그린다) · 아니면 뒤.
+ */
+export function markRodHand(cell, CH, E, dyOff, grip, yawDeg) {
+  const cam = camOf(yawDeg), q = projOf(grip.hand, cam);
+  const x = Math.round(q.sx + GX - 0.5), r = Math.round(q.sy + GY + E + dyOff - 0.5);
+  if (x < 0 || r < 0 || x >= CELL || r >= CH) return;
+  const yHand = q.Yv, yTorso = -grip.headC[0] * cam.sa + (grip.headC[1] + UMB_TORSO_PLANE) * cam.ca;
+  const o = (r * CELL + x) * 4;
+  if (!cell[o + 3]) { cell[o] = 0x2a; cell[o + 1] = 0x2e; cell[o + 2] = 0x36; }
+  cell[o + 3] = yHand > yTorso ? UMB_A_ROD_HAND_FRONT : UMB_A_ROD_HAND_BACK;
 }

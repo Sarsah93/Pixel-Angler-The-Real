@@ -45,6 +45,13 @@ export interface CastLaunchParams {
    * 수평 속도 전체에 곱해야 비거리가 배율만큼 줄어든다.
    */
   speedMult?: number;
+  /** 362 — 던진 자리 높이(대 끝 · px) — 기본 6(옛 발밑 출발) */
+  originZ?: number;
+  /**
+   * 362 — 채비마다 다른 비행(사용자 결정 「채비마다 다르게」) — 1보다 크면 높고 느리게(찌) · 작으면 낮고 빠르게(원투 · 루어).
+   * 수직 속도에 곱하고 수평 속도는 나눈다 — 공기 저항이 없으면 비거리가 거의 그대로다(비행 시간 · 높이만 바뀐다).
+   */
+  loft?: number;
 }
 
 /** 비행 중인 캐스팅 발사체 상태 */
@@ -69,14 +76,15 @@ const GRAVITY = 420;
 /** 캐스팅 발사체 생성 — 완력·파워에 비례한 초기 벡터 */
 export function launchCast(p: CastLaunchParams): CastProjectile {
   // 수평 초기 속도: 파워 + 완력 기여 (맞바람 극복은 비행 중 바람 가속으로 반영)
-  const horizontal = (170 + p.power * 230 + p.strength * 6) * (p.speedMult ?? 1);
+  const loft = p.loft ?? 1;
+  const horizontal = ((170 + p.power * 230 + p.strength * 6) * (p.speedMult ?? 1)) / loft;
   // 수직 초기 속도: 포물선 고각 — 파워가 클수록 높게 떠서 멀리 감
-  const vertical = 120 + p.power * 150;
+  const vertical = (120 + p.power * 150) * loft;
 
   return {
     x: p.originX,
     y: p.originY,
-    z: 6,
+    z: p.originZ ?? 6,
     vx: p.dirX * horizontal,
     vy: p.dirY * horizontal,
     vz: vertical,

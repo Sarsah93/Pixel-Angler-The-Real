@@ -106,17 +106,27 @@ function storeTips(key: string, tips: UmbrellaTips, cols: number, s: number, fra
  * 361 세워 든 낚싯대의 대 끝 — 텍스처 → 프레임 이름 → 프레임 안 좌표(배율 적용 px) · 주인공의 텍스처인가.
  * 찌 · 루어를 여기에 매단다(`scenes/field/RodDangle.ts`).
  */
-const ROD_TIPS = new Map<string, { player: boolean; at: Map<string, [number, number]> }>();
+const ROD_TIPS = new Map<string, { player: boolean; at: Map<string, [number, number, number]> }>();
 export function rodTipAt(img: Phaser.GameObjects.Image): { x: number; y: number; player: boolean } | undefined {
   const e = ROD_TIPS.get(img.texture.key), t = e?.at.get(img.frame.name);
-  return e && t ? { x: t[0], y: t[1], player: e.player } : undefined;
+  return e && t && t[2] === 0 ? { x: t[0], y: t[1], player: e.player } : undefined;
 }
-function storeRodTips(key: string, tips: Map<number, [number, number]>, cols: number, s: number, frames: [string, number, number][], player: boolean): void {
+/**
+ * 362 낚시 자세 칸의 쥔 손 자리(프레임 px) · 손이 몸 앞인가 · 8방향 행(0 아래 · 2 오른쪽 · 4 위 · 6 왼쪽 — 굽기 yaw = 행 × 45°).
+ * 낚시 자세가 아니면(손 표시가 없는 칸) undefined.
+ */
+export function rodHandAt(img: Phaser.GameObjects.Image): { x: number; y: number; front: boolean; row: number } | undefined {
+  const e = ROD_TIPS.get(img.texture.key), t = e?.at.get(img.frame.name);
+  if (!e || !t || t[2] === 0) return undefined;
+  const m = /^v(\d+)_/.exec(img.frame.name);
+  return { x: t[0], y: t[1], front: t[2] === 1, row: m ? Number(m[1]) : 0 };
+}
+function storeRodTips(key: string, tips: Map<number, [number, number, number]>, cols: number, s: number, frames: [string, number, number][], player: boolean): void {
   if (!tips.size) return;
-  const m = new Map<string, [number, number]>();
+  const m = new Map<string, [number, number, number]>();
   for (const [name, r, c] of frames) {
     const t = tips.get(r * cols + c);
-    if (t) m.set(name, [t[0] * s + s / 2, t[1] * s + s / 2]);
+    if (t) m.set(name, [t[0] * s + s / 2, t[1] * s + s / 2, t[2]]);
   }
   ROD_TIPS.set(key, { player, at: m });
 }

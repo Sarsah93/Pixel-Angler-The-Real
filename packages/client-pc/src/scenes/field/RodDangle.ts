@@ -37,6 +37,21 @@ const PALETTE: Record<string, number> = {
   g: 0x4e5e52, G: 0x37443a, m: 0xc9d2dc, M: 0x5a6e86, n: 0x6b6f75, N: 0x45484d, h: 0x9aa0a8,
 };
 
+/**
+ * 362 매단 것 한 개를 칸 격자로 찍는다 — (x, y) = 줄 끝(그림 왼쪽 위 열 기준점) · u = 한 칸 크기 · flip = 좌우 뒤집기(루어 · 에기가 빙글 돈다).
+ * 던질 때의 날아가는 채비 · 대 끝에 매단 채비(`RodCastView`)도 같은 그림을 쓴다.
+ */
+export function drawRigShape(g: Phaser.GameObjects.Graphics, kind: DangleKind, x: number, y: number, u: number, flip = false): void {
+  if (kind === 'none') return;
+  const sh = SHAPES[kind];
+  sh.rows.forEach((row, j) => [...row].forEach((ch, i) => {
+    const c = PALETTE[ch];
+    if (c === undefined) return;
+    const ix = flip ? sh.ox - i : i - sh.ox;
+    g.fillStyle(c, 1).fillRect(x + ix * u, y + (1 + j) * u, u, u);
+  }));
+}
+
 interface State { g: Phaser.GameObjects.Graphics; x: number; y: number; vx: number; vy: number; tx: number; ty: number; kind: DangleKind; seen: number }
 
 /** 주인공이 지금 매단 것 — 채비대로(사용자 결정) */
@@ -132,13 +147,7 @@ export class RodDangle {
       const px = Math.round(x0 + ((x1 - x0) * k) / n), py = Math.round(y0 + ((y1 - y0) * k) / n);
       g.fillRect(left + px * u, top + py * u, u, u);
     }
-    if (st.kind === 'none') return;
-    const sh = SHAPES[st.kind];
-    sh.rows.forEach((row, j) => [...row].forEach((ch, i) => {
-      const c = PALETTE[ch];
-      if (c === undefined) return;
-      g.fillStyle(c, 1).fillRect(left + (x1 - sh.ox + i) * u, top + (y1 + 1 + j) * u, u, u);
-    }));
+    drawRigShape(g, st.kind, left + x1 * u, top + y1 * u, u);
   }
 
   destroy(): void {

@@ -119,6 +119,8 @@ import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 
 export interface FirstPersonFishingInit {
+  /** 362 — 필드 착수에서 풍덩을 이미 울렸다(1인칭을 열며 다시 울리지 않는다) */
+  splashed?: boolean;
   /** 착수 지점 바닥 수심 Z_max (m) */
   zMaxM: number;
   /** 캐스팅 실거리 (m) — 수면 거리 표시 */
@@ -613,7 +615,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.applyCastWear();
     // 211차 — 착수 풍덩(채비가 무거울수록 낮고 크게) · 바닷가 배경음
     this.reelSoundAccM = 0; this.dragZingT = 0;
-    playSplash(Math.min(1, InventoryStore.getRigTotalWeightG() / 120));
+    if (!this.cfg.splashed) playSplash(Math.min(1, InventoryStore.getRigTotalWeightG() / 120));
     {
       // 253차 — 비 · 바람 · 천둥도 기상 실데이터로(센 바람은 파도를 키운다)
       const w = weatherSoundLevels(this.cfg.region);

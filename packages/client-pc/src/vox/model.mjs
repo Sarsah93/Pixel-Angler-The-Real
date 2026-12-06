@@ -369,6 +369,7 @@ export function buildParts(look, pose) {
   })() : null;
   // 351 ② 오른손에 든 것 — 팔뚝 틀 기준(손바닥 앞 · 팔뚝 반대쪽으로 세운다)
   const HK = rodCarry ? 'none' : HK0;   // 세워 든 낚싯대는 `umbrella.mjs`가 그린다
+  let rodHand = null;   // 362 낚시 자세 — 낚싯대를 쥔 손(그 사람의 오른손)
   if (HK !== 'none') {
     // 360 그 사람의 오른손 = 모형 왼팔(−x) — 손바닥 앞 방향의 가로 성분도 거울
     const H = hands.L, eR = armL.elbow.R;
@@ -376,8 +377,9 @@ export function buildParts(look, pose) {
     const fwd = dirL([0.25, 1.6, 0.75]), down = dirL([0, 0, -1]);
     const pt = (k) => add(H, scl(fwd, k));
     if (HK === 'rod') {
-      parts.push(capsule(pt(-3.2), pt(18), 0.95, 0.78, MAT.held, 'held', 3));
-      parts.push(ellipsoid(frame(eR, add(pt(1.6), scl(down, 1.7))), [0, 0, 0], [1.1, 1.3, 1.1], MAT.held2, 'held', 3));   // 릴
+      // 362 낚시 자세의 낚싯대는 복셀로 짓지 않는다 — 쥔 손 자리만 남기고, 실제 길이의 대 · 릴 · 줄 · 채비는
+      //   게임이 조준 방향 · 힘대로 그린다(`scenes/field/RodCastView.ts` · 손 자리 = 굽기가 남긴 칸 알파 `UMB_A_ROD_HAND`)
+      rodHand = [...H];
     } else if (HK === 'net' || HK === 'gaff') {
       const L0 = HK === 'net' ? 10 : 12;
       parts.push(capsule(pt(-2.4), pt(L0), 0.85, 0.8, MAT.held2, 'held', 3));
@@ -427,8 +429,10 @@ export function buildParts(look, pose) {
   bodyScale(parts, look);
   // 358 나이 체형 — 줄인 몸 안의 쥔 손 자리도 같은 공간으로(머리는 그대로)
   if (umbrella && look.body) { const [kx, ky, kz] = look.body, g = umbrella.grip; umbrella.grip = [g[0] * kx, g[1] * ky, BODY_PIVOT_Z + (g[2] - BODY_PIVOT_Z) * kz]; }
+  if (rodHand && look.body) { const [kx, ky, kz] = look.body, g = rodHand; rodHand = [g[0] * kx, g[1] * ky, BODY_PIVOT_Z + (g[2] - BODY_PIVOT_Z) * kz]; }
+  const rodGrip = rodHand ? { hand: rodHand, headC: [...head.o] } : null;
 
-  if (sdOut) return { parts, ...sdOut, head, hands, umbrella };
+  if (sdOut) return { parts, ...sdOut, head, hands, umbrella, rodGrip };
   // 눈 자리(머리 틀) — 굽기에서 그리는 눈 · 홍조의 기준점
   const eyeZ = hs === 'oval' ? -0.6 : -1.3;
   // 눈 간격 — 얼굴 가운데에서 눈 중심까지(칸). 1 · 2차 = 2.9
@@ -437,7 +441,7 @@ export function buildParts(look, pose) {
   const eyes = [-1, 1].map((s) => ({ s, p: at(head, [s * gap, HC[1] + HR[1] * ey * fy, HC[2] + eyeZ]), n: ap(head.R, [s * gap / HR[0], ey, 0]) }));
   // 입 자리 — 눈 아래 · 얼굴 가운데
   const mouth = { p: at(head, [0, HC[1] + HR[1] * 0.86 * fy + (look.faceCheek ? 0.5 : 0), HC[2] - 4.6]), n: ap(head.R, [0, 0.95, -0.3]) };
-  return { parts, eyes, mouth, head, hands, umbrella };
+  return { parts, eyes, mouth, head, hands, umbrella, rodGrip };
 }
 
 /** 복셀 격자 — 칸마다 재질 · 부품 · 법선(SDF 기울기) */

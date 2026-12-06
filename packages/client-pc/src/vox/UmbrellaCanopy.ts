@@ -11,7 +11,7 @@
  */
 import { UMBRELLA_COLORS, type CharConfig } from '@tra/core';
 import { ramp } from './render.mjs';
-import { UMB_A_EMPTY, UMB_A_OVER, UMB_A_ROD_TIP, UMB_A_TIP_EMPTY, UMB_A_TIP_OVER } from './umbrella.mjs';
+import { UMB_A_EMPTY, UMB_A_OVER, UMB_A_ROD_HAND_BACK, UMB_A_ROD_HAND_FRONT, UMB_A_ROD_TIP, UMB_A_TIP_EMPTY, UMB_A_TIP_OVER } from './umbrella.mjs';
 
 /** 우산을 든 차림인가 · 그 우산 색 · 투명 비닐인가 */
 export function umbrellaOf(cfg: CharConfig): { color: number; clear: boolean } | null {
@@ -61,15 +61,19 @@ export function paintUmbrella(data: Uint8ClampedArray, w: number, h: number, cw:
 
 /**
  * 361 세워 든 낚싯대의 대 끝 자리(찌를 매다는 칸)를 읽고 그 칸을 불투명으로 되돌린다 — 제자리.
- * 굽기(`umbrella.mjs`)가 대 끝 칸 알파를 `UMB_A_ROD_TIP`로 남겨 둔다. 키 = 칸 번호(행 × 열 수 + 열) · 값 = 칸 안 좌표.
+ * 굽기(`umbrella.mjs`)가 대 끝 칸 알파를 `UMB_A_ROD_TIP`로 남겨 둔다. 키 = 칸 번호(행 × 열 수 + 열) · 값 = 칸 안 좌표 · 종류.
+ * 362 — 낚시 자세 칸은 대 끝 대신 쥔 손 자리를 남긴다(`UMB_A_ROD_HAND_FRONT` 몸 앞 · `UMB_A_ROD_HAND_BACK` 몸 뒤).
+ * 종류: 0 세워 든 대의 끝 · 1 쥔 손(몸 앞) · 2 쥔 손(몸 뒤)
  */
-export function takeRodTips(data: Uint8ClampedArray, w: number, h: number, cw: number, ch: number): Map<number, [number, number]> {
-  const tips = new Map<number, [number, number]>(), cols = Math.floor(w / cw);
+export function takeRodTips(data: Uint8ClampedArray, w: number, h: number, cw: number, ch: number): Map<number, [number, number, number]> {
+  const tips = new Map<number, [number, number, number]>(), cols = Math.floor(w / cw);
   for (let i = 3; i < data.length; i += 4) {
-    if (data[i] !== UMB_A_ROD_TIP) continue;
+    const a = data[i];
+    const k = a === UMB_A_ROD_TIP ? 0 : a === UMB_A_ROD_HAND_FRONT ? 1 : a === UMB_A_ROD_HAND_BACK ? 2 : -1;
+    if (k < 0) continue;
     data[i] = 255;
     const p = (i - 3) / 4, x = p % w, y = (p - x) / w;
-    tips.set(Math.floor(y / ch) * cols + Math.floor(x / cw), [x % cw, y % ch]);
+    tips.set(Math.floor(y / ch) * cols + Math.floor(x / cw), [x % cw, y % ch, k]);
   }
   void h;
   return tips;
