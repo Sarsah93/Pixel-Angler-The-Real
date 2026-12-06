@@ -15,7 +15,7 @@
  */
 
 import type { CharConfig, CharOutfit, HatKind, HeldKind, OuterKind, PantsKind, ShirtKind, ShoesKind } from '@tra/core';
-import { clothingSpecOf, itemBaseId } from '@tra/core';
+import { clothingSpecOf, itemBaseId, reelLookOf } from '@tra/core';
 import { GameState } from '../store/GameState.js';
 import { InventoryStore, InvItem } from '../store/InventoryStore.js';
 
@@ -150,6 +150,8 @@ export function outfitWithGear(base: CharOutfit, worn: InvItem[] = InventoryStor
   }
   // 조끼만 걸치고 상의가 없으면 맨몸에 조끼가 된다 — 기본 티를 받쳐 입힌다.
   if (o.outer !== 'none' && o.shirt === 'none') o.shirt = 'tee';
+  // 361 세워 든 낚싯대의 릴 — 장착한 릴의 생김새(스피닝 · 베이트 · 양축 · 레버 드랙) · 릴이 없으면 그리지 않는다
+  if (o.held === 'rod') { const r = InventoryStore.equippedReel; o.reelLook = r ? reelLookOf(r.id, r.name) : 'none'; }
   return o;
 }
 

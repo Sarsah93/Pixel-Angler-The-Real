@@ -337,6 +337,17 @@ export function reelSpecFor(id: string, nameKo = ''): ReelItemSpec {
   return reel('spinning', size, Math.round(size / 500), 5.2, Math.round(size / 17), 1);
 }
 
+/**
+ * 361 — 릴의 생김새(세워 든 낚싯대 그림). 레버 드랙(트롤링 · 스탠드업)은 큰 통 · 양축(돌돔 · 지깅)은 둥근 통 ·
+ * 베이트는 납작한 몸 · 나머지는 스피닝. id 접두어가 먼저이고, 없으면 이름 · 제원으로 어림한다.
+ */
+export function reelLookOf(id: string, nameKo = ''): 'spin' | 'bait' | 'drum' | 'drum_l' {
+  const base = itemBaseId(id);
+  if (/^reel_ld_/.test(base) || /레버|트롤링|스탠드업/.test(nameKo)) return 'drum_l';
+  if (/^reel_(ishidai|jig)_/.test(base) || /양축|장구통/.test(nameKo)) return 'drum';
+  return reelSpecFor(id, nameKo).kind === 'bait' ? 'bait' : 'spin';
+}
+
 /** 상점 · 도감용 */
 export function getRodCatalogEntry(id: string): RodCatalogEntry | undefined {
   const base = itemBaseId(id);

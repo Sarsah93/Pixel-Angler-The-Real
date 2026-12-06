@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 360 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 361 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 360차) — 낚싯대는 세워 든다 · 든 것은 그 사람의 오른손**
+**최근 변경 (2026-12-06 361차) — 세워 든 낚싯대의 릴 · 대 끝에 매단 찌**
+
+- 릴은 장착한 릴의 생김새대로(core `reelLookOf` — 스피닝 · 베이트 · 양축 · 레버 드랙 · 없음) · `umbrella.mjs` `reelCaps`.
+- 대 끝에 찌 · 루어를 매단다(`scenes/field/RodDangle.ts` — 채비대로 · 줄 5칸 · 실시간 진자 · 프레임 끝에 계산) · 마을 사람은 구멍찌.
+- 대 끝 자리 = 굽기가 남긴 칸 알파 229(`UMB_A_ROD_TIP`) → `takeRodTips` → `rodTipAt(img)` · 낚싯대 든 마을 사람 34장 다시 굽기.
+- 상세: [361차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-361-rod-reel-dangle.md).
+
+**이전 변경 (2026-12-06 360차) — 낚싯대는 세워 든다 · 든 것은 그 사람의 오른손**
 
 - 걷기 · 서기의 낚싯대는 접은 대를 우산과 같은 손 · 기울기(7°)로 세워 든다(`ROD_CARRY` · `umbrella.mjs` `kind: 'rod'`) — 사용자 「가」안.
 - 던지기 · 감기(낚시 자세 `fishing`)만 앞으로 뻗는다 · 두 팔 자세를 바꿔 그 사람의 오른손이 던진다.
@@ -346,11 +353,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 359(4): 갓은 머리 꼭대기 2줄 위(칸마다 찾음) · 대는 머리 뒤로(머리가 대를 가린다).
 - 359(5): 곧은 우산 한 몸(`vox/umbrella.mjs` — 손 · 대 · 갓 한 직선 · 갓은 대와 직각 · 방향마다 20° 카메라 · 대는 머리 · 몸 가운데 면으로 가림) · 우산은 손 도구(오른손 · 왼손 · 든 때만 폄) · 살 끝 빗방울(`UmbrellaDrips`).
 - 상세: [359차 워크로그](../docs/wiki/03-WORKLOG/2026-12-05-359-voxel-create-weather-wear.md).
-
-**이전 변경 (2026-12-05 358차) — 인물 · 행인도 복셀: 미리 굽기 141장 · 나이 체형 · 이름 없는 사람 그림 묶음 96벌**
-
-- 이야기 인물 45명은 한 명씩, 가게 · 행인 · 엑스트라는 그림 묶음(core `CAST_BANK` — 차림 원형 8 × 나이대 × 벌)에서 — 옷 색은 사람마다.
-- `node tools/bake_vox_chars.mjs` → `public/chars/<키>.png` · `data/VoxCharManifest.ts` — 그리기를 고쳐 `VOX_VER`를 올리면 다시 돌린다.
-- 나이 체형(목 아래 몸만 줄임 · 노인 숙임) · 다른 사람은 4방향 × 22자세 가벼운 텍스처(1.4MB — 온 시트 4.5MB).
-- 상세: [358차 워크로그](../docs/wiki/03-WORKLOG/2026-12-05-358-voxel-npcs-prebake.md).
-

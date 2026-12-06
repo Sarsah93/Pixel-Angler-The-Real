@@ -32,6 +32,8 @@ const TORSO_SET = new Set(['torso', 'pack']);
 
 /** 칸 그림 알파 표시 — 갓 단계(0 테 · 1 그늘 · 2 기본 · 3 밝음 · 4 안쪽 · 5 · 6 · 7 밝은 · 기본 · 그늘 판 위 살) · 밑에 그림이 있으면 OVER(RGB = 밑 그림) */
 export const UMB_A_OVER = 240, UMB_A_EMPTY = 232, UMB_A_TIP_OVER = 230, UMB_A_TIP_EMPTY = 231;
+/** 361 세워 든 낚싯대의 대 끝(찌를 매다는 칸) — 우산 범위(230 ~ 247) 밖 */
+export const UMB_A_ROD_TIP = 229;
 export function isUmbrellaAlpha(a) { return a >= UMB_A_TIP_OVER && a <= UMB_A_OVER + 7; }
 
 const LIGHT = (() => { const l = [-0.62, 0.5, 0.62]; const n = Math.hypot(...l); return l.map((x) => x / n); })();
@@ -53,6 +55,55 @@ function projOf(p, cam) {
   return { sx: X, sy: Yv * SP - p[2] * CP, t: 40 - (Yv * CP + p[2] * SP), Yv };
 }
 
+/**
+ * 361 릴 — 장착한 릴의 생김새(사용자 결정 「채비의 릴 종류대로」). 쥔 손 바로 아래 · 대 앞쪽(e1 — 가이드 쪽)에 붙는다.
+ *  - spin 스피닝: 다리 · 몸통(기어 상자) · 스풀(대와 나란히 · 끝 쪽) · 옆으로 핸들 · 노브
+ *  - bait 베이트: 대 위에 납작하게 앉은 몸(스풀 축 = 옆 e2) · 옆 핸들에 노브 둘
+ *  - drum 양축(돌돔 · 지깅): 둥근 통(축 = 옆) · 핸들 · drum_l 레버 드랙(트롤링): 더 큰 통 · 위에 레버
+ *  - none 릴 없음
+ * 실제 크기보다 키웠다 — 손이 두 칸이라 실물 비율이면 안 보인다(시안 361 ④).
+ */
+function reelCaps(kind, g, U, e1, e2) {
+  const M = MAT.held2, D = MAT.held, at = (...v) => v.reduce((a, b) => add(a, b), [0, 0, 0]);
+  if (kind === 'none') return [];
+  if (kind === 'bait') {
+    const c = at(g, scl(U, -2.0), scl(e1, 1.3));
+    const arm = at(c, scl(e2, 1.9));
+    return [
+      { a: at(g, scl(U, -2.0)), b: at(g, scl(U, -2.0), scl(e1, 0.6)), r: 0.5, mat: M },
+      { a: at(c, scl(e2, -1.4)), b: at(c, scl(e2, 1.4)), r: 1.25, mat: D },        // 몸(스풀 축 = 옆)
+      { a: at(c, scl(e2, -0.4), scl(e1, 0.5)), b: at(c, scl(e2, 0.4), scl(e1, 0.5)), r: 1.0, mat: M },   // 엄지 바 · 스풀 테
+      { a: at(arm, scl(U, -1.3)), b: at(arm, scl(U, 1.3)), r: 0.4, mat: M },         // 핸들 팔(대와 나란히)
+      { a: at(arm, scl(U, -1.3)), b: at(arm, scl(U, -1.3), scl(e2, 0.7)), r: 0.55, mat: D },
+      { a: at(arm, scl(U, 1.3)), b: at(arm, scl(U, 1.3), scl(e2, 0.7)), r: 0.55, mat: D },
+    ];
+  }
+  if (kind === 'drum' || kind === 'drum_l') {
+    const big = kind === 'drum_l', R = big ? 2.3 : 1.75, W = big ? 1.7 : 1.25;
+    const c = at(g, scl(U, big ? -3.0 : -2.4), scl(e1, R + 0.6));
+    const hub = at(c, scl(e2, W + 0.3)), arm = at(hub, scl(U, -1.6));
+    const caps = [
+      { a: at(c, scl(e1, -R - 0.3)), b: at(c, scl(e1, -R + 0.6)), r: 0.55, mat: M },   // 다리
+      { a: at(c, scl(e2, -W)), b: at(c, scl(e2, W)), r: R, mat: D },                  // 통(축 = 옆)
+      { a: at(c, scl(e2, -W - 0.25)), b: at(c, scl(e2, -W + 0.15)), r: R * 0.92, mat: M },   // 옆판
+      { a: hub, b: arm, r: 0.42, mat: M },                                              // 핸들 팔
+      { a: arm, b: at(arm, scl(e2, 0.9)), r: 0.6, mat: D },                             // 노브
+    ];
+    if (big) caps.push({ a: at(c, scl(e2, -W), scl(U, 1.2)), b: at(c, scl(e2, -W), scl(U, 2.6), scl(e1, 0.6)), r: 0.45, mat: M });   // 드랙 레버
+    return caps;
+  }
+  // 스피닝(361 시안 ④ 아래 줄)
+  const foot0 = at(g, scl(U, -2.4)), foot1 = at(foot0, scl(e1, 1.5)), body = at(foot1, scl(e1, 1.3));
+  const hub = at(body, scl(U, -1.0)), arm = at(hub, scl(e2, 2.6));
+  return [
+    { a: foot0, b: foot1, r: 0.5, mat: M },
+    { a: at(body, scl(U, -2.0)), b: body, r: 1.45, mat: D },                 // 몸통(기어 상자)
+    { a: at(body, scl(U, 0.5)), b: at(body, scl(U, 2.4)), r: 1.75, mat: M },  // 스풀(줄 감긴 통)
+    { a: hub, b: arm, r: 0.45, mat: M },                                     // 핸들 팔
+    { a: arm, b: at(arm, scl(e1, 1.0)), r: 0.7, mat: D },                    // 노브
+  ];
+}
+
 /** 우산 틀 — 갓 가장자리 가운데(C) · 대 방향(U) · 갓 앞 · 옆 축(e1 · e2) · 손잡이 J */
 export function umbrellaFrame(u) {
   const U = nrm(u.dir), g = u.grip;
@@ -69,9 +120,8 @@ export function umbrellaFrame(u) {
       const a0 = 2.5 + ((ROD_CARRY.len - 2.5) * k) / N, a1 = 2.5 + ((ROD_CARRY.len - 2.5) * (k + 1)) / N;
       caps.push({ a: add(g, scl(U, a0)), b: add(g, scl(U, a1)), r: 0.66 - (0.08 * k) / N, mat: MAT.held });
     }
-    const reel = add(add(g, scl(U, -1.2)), scl(e1, 1.2));
-    caps.push({ a: reel, b: add(reel, scl(e1, 1.2)), r: 1.0, mat: MAT.held2 });
-    return { U, e1, e2, C, caps, noCanopy: true };
+    caps.push(...reelCaps(u.reel ?? 'spin', g, U, e1, e2));
+    return { U, e1, e2, C, caps, noCanopy: true, tip: add(g, scl(U, ROD_CARRY.len)) };
   }
   return {
     U, e1, e2, C,
@@ -270,6 +320,15 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
     } else {
       cell[o] = (lv[i] >> 16) & 255; cell[o + 1] = (lv[i] >> 8) & 255; cell[o + 2] = lv[i] & 255; cell[o + 3] = 255;
       drew[i] = t;
+    }
+  }
+  // 361 대 끝 자리 — 찌를 매다는 곳. 그 칸 알파를 `UMB_A_ROD_TIP`로 남긴다(텍스처를 만들 때 자리를 읽고 불투명으로 되돌린다)
+  if (fr.tip) {
+    const tq = projOf(fr.tip, cam), tx = Math.round(colOf(tq.sx)), tr = Math.round(rowOf(tq.sy));
+    if (tx >= 0 && tr >= 0 && tx < CELL && tr < CH) {
+      const o = (tr * CELL + tx) * 4;
+      if (!cell[o + 3]) { const c = ramps[MAT.held][1]; cell[o] = (c >> 16) & 255; cell[o + 1] = (c >> 8) & 255; cell[o + 2] = c & 255; }
+      cell[o + 3] = UMB_A_ROD_TIP; drew[tr * CELL + tx] = 3;
     }
   }
   // 대 · 손잡이 테두리 — 빈 이웃 칸에 그 재질의 가장 짙은 색(복셀 인형의 바깥 테두리와 같은 규칙)

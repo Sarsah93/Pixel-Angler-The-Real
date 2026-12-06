@@ -1,0 +1,149 @@
+/**
+ * @file RodDangle.ts
+ * @description 361 세워 든 낚싯대 끝에 매단 찌 · 루어 — 걸으면 뒤로 끌리고, 멈추면 앞으로 흔들리다 잦아든다(주인공 · 마을 사람).
+ *
+ * 사용자 결정(361 — 시안 `docs/mockups/rod361/`):
+ *  - 줄은 짧게(대 끝 바로 아래 5칸) — 대 끝이 머리 바로 위라 줄이 길면 정면 · 뒤에서 머리 · 몸에 가린다. 짧으면 네 방향 모두 머리 위에서 보인다.
+ *  - 매다는 것은 채비대로 — 찌(구멍찌 · 막대찌 · 수중찌) · 찌가 없으면 루어나 봉돌 · 바늘 · 빈 대면 아무것도 없다. 마을 사람은 구멍찌.
+ *  - 흔들림은 실시간 — 줄 끝을 진자로 매 프레임 계산한다(중력 · 공기 저항 · 줄 길이 묶기). 방향을 바꾸면 대 끝이 옮겨 가 휙 돈다.
+ * 대 끝 자리는 텍스처를 만들 때 칸마다 적어 둔 것(`rodTipAt` — 굽기가 남긴 표시)이다. 칸 단위로 찍어 도트가 흐려지지 않게 한다.
+ */
+import Phaser from 'phaser';
+import { liveCharacterImages, rodTipAt } from '../../ui/CharacterSprite.js';
+import { InventoryStore, isSubFloatItem } from '../../store/InventoryStore.js';
+
+/** 매다는 것 — 구멍찌 · 막대찌 · 수중찌 · 루어 · 봉돌 · 바늘 · 없음 */
+export type DangleKind = 'ball' | 'stick' | 'sub' | 'lure' | 'sinker' | 'hook' | 'none';
+
+/**
+ * 줄 길이(칸) · 중력(칸/s²) · 공기 저항(1/s) · 대 끝에 대한 줄 끝의 빠르기 상한(칸/s).
+ * 게임 걸음(약 200칸/s)이 시안(95)보다 빨라 시안 값이면 멈출 때 찌가 대 끝을 넘어 돈다 — 중력 · 저항을 올리고 상한을 둔다.
+ */
+const LINE_CELLS = 5, GRAVITY = 2000, DRAG = 3.5, REL_MAX = 70;
+const LINE_COLOR = 0x282c34, LINE_ALPHA = 0.75;
+
+/** 칸 그림(왼쪽 위 = 줄 끝 바로 아래 · 가운데 열 0) — 글자 → 색 */
+const SHAPES: Record<Exclude<DangleKind, 'none'>, { rows: string[]; ox: number }> = {
+  ball: { rows: ['.k.', '#ab#', '#bc#', '.##.', '.k.'], ox: 1 },   // 구멍찌 — 지름 4 · 위 고리 · 아래 도래
+  stick: { rows: ['rr', 'rr', 'yy', 'ww', 'ws', 'ws', 'ws', 'kk'], ox: 1 },   // 막대찌 — 머리 빨강 · 노랑 띠 · 흰 몸
+  sub: { rows: ['k', 'gG', 'gG', 'gG', 'k'], ox: 0 },   // 수중찌 — 짙은 녹회색
+  lure: { rows: ['k', 'mM', 'mM', 'mM', 'm', 'k'], ox: 0 },   // 루어 — 은빛 몸 · 짙은 등
+  sinker: { rows: ['k', 'n', 'nN', 'nN', 'N'], ox: 0 },   // 봉돌
+  hook: { rows: ['k', 'h', 'h.h', '.h'], ox: 0 },   // 바늘
+};
+const PALETTE: Record<string, number> = {
+  '#': 0x96341a, a: 0xff963c, b: 0xe4601c, c: 0xc84e14, k: 0x2a2c30,
+  r: 0xcc1e1e, y: 0xfadc28, w: 0xf0f0eb, s: 0xc8c8c3,
+  g: 0x4e5e52, G: 0x37443a, m: 0xc9d2dc, M: 0x5a6e86, n: 0x6b6f75, N: 0x45484d, h: 0x9aa0a8,
+};
+
+interface State { g: Phaser.GameObjects.Graphics; x: number; y: number; vx: number; vy: number; tx: number; ty: number; kind: DangleKind; seen: number }
+
+/** 주인공이 지금 매단 것 — 채비대로(사용자 결정) */
+export function playerDangleKind(): DangleKind {
+  const inv = InventoryStore;
+  if (inv.rigMode === 'lure') return inv.lureId || inv.jigHeadId ? 'lure' : 'none';
+  const f = inv.rigFloat;
+  if (f) return /막대|전자|장찌|고추|민물/.test(f.name) ? 'stick' : 'ball';
+  const rig = inv.rig;
+  const sub = rig.subFloat ? inv.find(rig.subFloat) : undefined;
+  if (sub && isSubFloatItem(sub)) return 'sub';
+  if (rig.sinker) return 'sinker';
+  if (rig.hook) return 'hook';
+  // 카드 채비 · 참돔 타이라바 같은 묶음 채비 — 봉돌 무게로 보인다
+  if (inv.rigTree.nodes.some((n) => n.itemId && n.slot !== 'main_line' && n.slot !== 'leader')) return 'sinker';
+  return 'none';
+}
+
+export class RodDangle {
+  private states = new Map<Phaser.GameObjects.Image, State>();
+  private playerKind: DangleKind = 'none';
+  private kindAge = 1e9;
+
+  /**
+   * 프레임 끝(POST_UPDATE — 사람 그림이 이번 프레임 자리로 옮겨진 뒤)에 계산 · 그린다.
+   * 씬 update 안에서 그리면 사람 그림이 그 뒤에 옮겨져 걷는 동안 찌가 한 프레임 뒤처져 대 끝과 떨어져 보였다.
+   */
+  constructor(private readonly scene: Phaser.Scene) {
+    scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
+  }
+
+  private onPostUpdate(_time: number, delta: number): void {
+    this.update(delta, this.scene.cameras.main.worldView);
+  }
+
+  update(dtMs: number, view: Phaser.Geom.Rectangle): void {
+    const dt = Math.min(dtMs, 100) / 1000;
+    // 채비는 자주 바뀌지 않는다 — 0.5초마다 다시 읽는다
+    this.kindAge += dtMs;
+    if (this.kindAge > 500) { this.kindAge = 0; try { this.playerKind = playerDangleKind(); } catch { this.playerKind = 'none'; } }
+    const stamp = this.scene.time.now;
+    for (const img of liveCharacterImages()) {
+      if (img.scene !== this.scene) continue;
+      const tip = img.active && img.visible ? rodTipAt(img) : undefined;
+      const kind: DangleKind = tip ? (tip.player ? this.playerKind : 'ball') : 'none';
+      let st = this.states.get(img);
+      if (!tip || kind === 'none' || !view.contains(img.x, img.y - 30)) { if (st) st.g.setVisible(false); continue; }
+      // 칸 → 세계 — 프레임 왼쪽 위 + 프레임 px × 표시 배율 · 한 칸(u) = 표시 폭 / 64
+      const sx = img.displayWidth / img.frame.width, sy = img.displayHeight / img.frame.height;
+      const left = img.x - img.displayWidth * img.originX, top = img.y - img.displayHeight * img.originY;
+      const u = img.displayWidth / 64, L = LINE_CELLS * u;
+      const tx = left + tip.x * sx, ty = top + tip.y * sy;
+      if (!st) {
+        const g = this.scene.add.graphics();
+        st = { g, x: tx, y: ty + L, vx: 0, vy: 0, tx, ty, kind, seen: stamp };
+        this.states.set(img, st);
+        img.once(Phaser.GameObjects.Events.DESTROY, () => { g.destroy(); this.states.delete(img); });
+      }
+      // 순간이동(지역 이동 · 문 드나듦)은 곧게 매단 채로 다시 시작
+      if (Math.hypot(tx - st.tx, ty - st.ty) > 30 * u) { st.x = tx; st.y = ty + L; st.vx = st.vy = 0; st.tx = tx; st.ty = ty; }
+      // 진자 — 대 끝은 이번 프레임 동안 곧게 옮겨 간다고 보고, 줄 끝을 중력 · 공기 저항으로 밀어 대 끝에서 L만큼으로 묶는다(작은 단계로 쪼갠다)
+      const steps = 8, h = dt / steps, ptx = st.tx, pty = st.ty;
+      const tvx = dt > 0 ? (tx - ptx) / dt : 0, tvy = dt > 0 ? (ty - pty) / dt : 0;
+      for (let k = 1; k <= steps && h > 0; k++) {
+        const kx = ptx + ((tx - ptx) * k) / steps, ky = pty + ((ty - pty) * k) / steps;
+        st.vy += GRAVITY * u * h;
+        const damp = Math.exp(-DRAG * h);
+        st.vx *= damp; st.vy *= damp;
+        // 대 끝에 대한 빠르기 상한 — 멈춘 순간 찌가 대 끝을 넘어 돌지 않게
+        const rx = st.vx - tvx, ry = st.vy - tvy, rs = Math.hypot(rx, ry), cap = REL_MAX * u;
+        if (rs > cap) { st.vx = tvx + (rx / rs) * cap; st.vy = tvy + (ry / rs) * cap; }
+        let nx = st.x + st.vx * h, ny = st.y + st.vy * h;
+        const dx = nx - kx, dy = ny - ky, l = Math.hypot(dx, dy) || 1;
+        nx = kx + (dx / l) * L; ny = ky + (dy / l) * L;
+        st.vx = (nx - st.x) / h; st.vy = (ny - st.y) / h; st.x = nx; st.y = ny;
+      }
+      st.tx = tx; st.ty = ty; st.kind = kind; st.seen = stamp;
+      this.draw(st, img, u, left, top);
+    }
+    // 화면에서 사라진 사람의 것은 감춘다
+    for (const st of this.states.values()) if (st.seen !== stamp) st.g.setVisible(false);
+  }
+
+  /** 줄(1칸 점) + 매단 것 — 사람 칸 격자에 맞춰 찍는다(도트가 흐려지지 않게) · 머리 위라 사람 앞에 그린다 */
+  private draw(st: State, img: Phaser.GameObjects.Image, u: number, left: number, top: number): void {
+    const g = st.g;
+    g.clear().setVisible(true).setDepth(img.depth + 0.0005);
+    const cx = (wx: number) => Math.round((wx - left) / u), cy = (wy: number) => Math.round((wy - top) / u);
+    const x0 = cx(st.tx), y0 = cy(st.ty), x1 = cx(st.x), y1 = cy(st.y);
+    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    g.fillStyle(LINE_COLOR, LINE_ALPHA);
+    for (let k = 1; k <= n; k++) {
+      const px = Math.round(x0 + ((x1 - x0) * k) / n), py = Math.round(y0 + ((y1 - y0) * k) / n);
+      g.fillRect(left + px * u, top + py * u, u, u);
+    }
+    if (st.kind === 'none') return;
+    const sh = SHAPES[st.kind];
+    sh.rows.forEach((row, j) => [...row].forEach((ch, i) => {
+      const c = PALETTE[ch];
+      if (c === undefined) return;
+      g.fillStyle(c, 1).fillRect(left + (x1 - sh.ox + i) * u, top + (y1 + 1 + j) * u, u, u);
+    }));
+  }
+
+  destroy(): void {
+    this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
+    for (const st of this.states.values()) st.g.destroy();
+    this.states.clear();
+  }
+}

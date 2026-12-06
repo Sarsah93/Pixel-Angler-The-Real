@@ -65,6 +65,7 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   // 359(3) 갓은 따로 그린 그림을 텍스처 만들 때 얹는다(`UmbrellaCanopy.ts`) — 인형에는 대 · 손잡이만 있어 우산 색 · 투명은 모양 키에 들지 않는다.
   //   `umb` = 우산 모형의 판(3 = 복셀 갓을 뺌 · 4 = 대를 머리 뒤로 · 5 = 곧은 우산 수식 그리기) — 옛 시트와 키를 가른다 · `umbHand` = 쥔 손
   if (o.held === 'umbrella') { w.umb = 5; w.umbHand = o.umbHand === 'L' ? 'L' : 'R'; }
+  else if (o.held === 'rod') { w.heldv = 3; w.reel = o.reelLook ?? 'spin'; }   // 361 릴 생김새 · 대 끝 자리 표시(찌를 매다는 곳)
   else if (o.held !== 'none') w.heldv = 2;   // 360 든 것은 그 사람의 오른손 · 낚싯대는 세워 든다(옛 시트와 키를 가른다)   // 359(5) 곧은 우산(수식 그리기) · 쥔 손
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)

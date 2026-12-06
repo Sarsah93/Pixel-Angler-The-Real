@@ -207,6 +207,8 @@ export type HatKind = 'none' | 'cap' | 'beanie' | 'sun' | 'bandana' | 'visor' | 
 export type OuterKind = 'none' | 'vest' | 'apron' | 'jacket' | 'padding' | 'raincoat';
 /** 359 umbrella 우산(덮개 색 = 배낭 자리 색 `packColor`) */
 export type HeldKind = 'none' | 'rod' | 'net' | 'crate' | 'gaff' | 'can' | 'umbrella';
+/** 361 세워 든 낚싯대의 릴 모양 — 스피닝 · 베이트 · 양축(돌돔 · 지깅 — 둥근 통) · 레버 드랙(큰 통) · 없음 */
+export type ReelLook = 'spin' | 'bait' | 'drum' | 'drum_l' | 'none';
 
 export interface CharOutfit {
   shirt: ShirtKind; shirtColor: Rgb;
@@ -223,6 +225,8 @@ export interface CharOutfit {
   umbColor?: Rgb;
   /** 359(5) 우산을 쥔 손(없으면 오른손) */
   umbHand?: 'L' | 'R';
+  /** 361 세워 든 낚싯대의 릴 모양(주인공 = 장착한 릴 종류 · 없으면 스피닝) */
+  reelLook?: ReelLook;
   outer: OuterKind; outerColor: Rgb;
   gloves: boolean; glovesColor: Rgb;
   pack: boolean; packColor: Rgb;

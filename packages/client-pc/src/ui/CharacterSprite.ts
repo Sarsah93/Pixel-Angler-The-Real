@@ -24,7 +24,7 @@ import {
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
-import { paintUmbrella, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
+import { paintUmbrella, takeRodTips, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
 import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
@@ -102,6 +102,24 @@ function storeTips(key: string, tips: UmbrellaTips, cols: number, s: number, fra
   }
   UMB_TIPS.set(key, m);
 }
+/**
+ * 361 세워 든 낚싯대의 대 끝 — 텍스처 → 프레임 이름 → 프레임 안 좌표(배율 적용 px) · 주인공의 텍스처인가.
+ * 찌 · 루어를 여기에 매단다(`scenes/field/RodDangle.ts`).
+ */
+const ROD_TIPS = new Map<string, { player: boolean; at: Map<string, [number, number]> }>();
+export function rodTipAt(img: Phaser.GameObjects.Image): { x: number; y: number; player: boolean } | undefined {
+  const e = ROD_TIPS.get(img.texture.key), t = e?.at.get(img.frame.name);
+  return e && t ? { x: t[0], y: t[1], player: e.player } : undefined;
+}
+function storeRodTips(key: string, tips: Map<number, [number, number]>, cols: number, s: number, frames: [string, number, number][], player: boolean): void {
+  if (!tips.size) return;
+  const m = new Map<string, [number, number]>();
+  for (const [name, r, c] of frames) {
+    const t = tips.get(r * cols + c);
+    if (t) m.set(name, [t[0] * s + s / 2, t[1] * s + s / 2]);
+  }
+  ROD_TIPS.set(key, { player, at: m });
+}
 export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
 export function voxFrameName(row: number, col: number): string { return `v${row}_${col}`; }
 
@@ -155,13 +173,14 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
     const img = ctx.createImageData(sheet.w, sheet.h);
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
     const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로 · 살 끝 자리(빗방울)
+    const frames: [string, number, number][] = [];
+    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => frames.push([voxFrameName(r, c), r, c])));
+    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => frames.push([charFrameName(d, f), ROW4[d], COL_OF_LEGACY[f]!])));
     if (umb) {
       const tips = paintUmbrella(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
-      const frames: [string, number, number][] = [];
-      VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => frames.push([voxFrameName(r, c), r, c])));
-      CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => frames.push([charFrameName(d, f), ROW4[d], COL_OF_LEGACY[f]!])));
       storeTips(key, tips, VOX_COLS.length, s, frames);
     }
+    if (cfg.outfit.held === 'rod') storeRodTips(key, takeRodTips(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length)), VOX_COLS.length, s, frames, true);   // 361 대 끝(찌)
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = sheet.w; tmp.height = sheet.h;
@@ -219,13 +238,14 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
       }
     }));
     const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로 · 살 끝 자리(빗방울)
+    const frames: [string, number, number][] = [];
+    VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => { const [ri, ci] = liteCell(r, c); if (ri >= 0 && ci >= 0) frames.push([voxFrameName(r, c), ri, ci]); }));
+    CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => { const [ri, ci] = liteCell(ROW4[d], COL_OF_LEGACY[f]!); frames.push([charFrameName(d, f), ri, ci]); }));
     if (umb) {
       const tips = paintUmbrella(img.data, W, H, C, CH, umb.color, umb.clear);
-      const frames: [string, number, number][] = [];
-      VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => { const [ri, ci] = liteCell(r, c); if (ri >= 0 && ci >= 0) frames.push([voxFrameName(r, c), ri, ci]); }));
-      CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => { const [ri, ci] = liteCell(ROW4[d], COL_OF_LEGACY[f]!); frames.push([charFrameName(d, f), ri, ci]); }));
       storeTips(key, tips, LITE_COLS.length, s, frames);
     }
+    if (cfg.outfit.held === 'rod') storeRodTips(key, takeRodTips(img.data, W, H, C, CH), LITE_COLS.length, s, frames, false);   // 361 대 끝(찌)
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
@@ -279,6 +299,7 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
     const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로
     if (umb) paintUmbrella(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
+    if (cfg.outfit.held === 'rod') takeRodTips(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length));   // 361 대 끝 표시를 불투명으로
     if (s === 1) {
       ctx.putImageData(img, 0, 0);
     } else {

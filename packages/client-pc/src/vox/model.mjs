@@ -365,7 +365,7 @@ export function buildParts(look, pose) {
   const carrySide = umbSide || (rodCarry ? -1 : 0);
   const umbrella = carrySide ? (() => {
     const g = hands[carrySide < 0 ? 'L' : 'R'], d = UMB_HOLD.dir, n = Math.hypot(d[0], d[1], d[2]);
-    return { kind: umbSide ? 'umbrella' : 'rod', side: carrySide, grip: [...g], dir: [d[0] * carrySide / n, d[1] / n, d[2] / n], headC: [...head.o] };
+    return { kind: umbSide ? 'umbrella' : 'rod', reel: look.reel ?? 'spin', side: carrySide, grip: [...g], dir: [d[0] * carrySide / n, d[1] / n, d[2] / n], headC: [...head.o] };
   })() : null;
   // 351 ② 오른손에 든 것 — 팔뚝 틀 기준(손바닥 앞 · 팔뚝 반대쪽으로 세운다)
   const HK = rodCarry ? 'none' : HK0;   // 세워 든 낚싯대는 `umbrella.mjs`가 그린다

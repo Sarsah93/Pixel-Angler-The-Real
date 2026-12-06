@@ -515,6 +515,7 @@ export type {
 export {
   ROD_SHOP, REEL_SHOP, ROD_SPEC_BY_ID, REEL_SPEC_BY_ID, rodSpecFor, reelSpecFor, getRodCatalogEntry, getReelCatalogEntry,
   BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear,   // 324차 — 큰 고기용 장비
+  reelLookOf,   // 361 릴 생김새
 } from './db-schema/RodCatalog.js';
 export {
   ROD_USE_LABEL, ROD_USE_CAST, PE_TO_NYLON_NO, rodLoadState, rodLoadCastK, rodCastDistanceMult, rodTipSnapChance,
@@ -824,7 +825,7 @@ export {
 export type {
   CharDir, CharFrame, CharSex, HairStyle, MouthStyle,
   CharAppearance, CharOutfit, CharConfig,
-  ShirtKind, PantsKind, ShoesKind, HatKind, OuterKind, HeldKind, FaceShape,
+  ShirtKind, PantsKind, ShoesKind, HatKind, OuterKind, HeldKind, ReelLook, FaceShape,
   PupilSize,   // 330차 — 눈동자 크기
   VoxShape, VoxTail, VoxBarKey,   // 351차 — 복셀 캐릭터 조절 막대
 } from './art/CharacterArt.js';

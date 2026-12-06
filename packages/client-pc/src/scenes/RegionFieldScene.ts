@@ -20,6 +20,7 @@
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
+import { RodDangle } from './field/RodDangle.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import type { TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
@@ -805,6 +806,8 @@ export class RegionFieldScene extends Phaser.Scene {
     // 359(5) 우산 빗방울 — create마다 새로(씬 인스턴스는 재사용된다)
     this.umbrellaDrips = new UmbrellaDrips(this);
     this.events.once('shutdown', () => { this.umbrellaDrips?.destroy(); this.umbrellaDrips = null; });
+    this.rodDangle = new RodDangle(this);   // 361 세워 든 낚싯대 끝의 찌 · 루어(프레임 끝에 스스로 돈다)
+    this.events.once('shutdown', () => { this.rodDangle?.destroy(); this.rodDangle = null; });
     this.fogBlobs = [];
     this.snowFlakes = [];
     this.hailStones = [];
@@ -1833,6 +1836,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 359(5) 비가 오나(눈 · 진눈깨비 빼고 비만 — 우산 살 끝에서 물방울이 떨어진다) · 그 물방울 */
   private dripWeather = false;
   private umbrellaDrips: UmbrellaDrips | null = null;
+  private rodDangle: RodDangle | null = null;
   /**
    * 359(2) 주인공 우산 — 비 올 때 저절로 편다(사용자 결정). 낚시(힘 모으기 · 던지는 중) · 채집 · 자전거 · 실내면 접는다.
    * 바람 센 날은 펴지 않는다. 바뀐 순간에만 그림을 다시 굽는다.
