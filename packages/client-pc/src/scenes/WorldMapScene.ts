@@ -13,12 +13,13 @@
  *  - 클릭 시 카메라 줌인 후 스팟 선택 뷰 전환
  */
 
+import { whenPlayerSheetReady } from '../ui/CharacterSprite.js';
 import Phaser from 'phaser';
 import { tagUiRect } from '../ui/ScreenReserve.js';
 import { cv, drawMark, shapeCuesOn, type MarkShape } from '../ui/ColorAssist.js';
 import { GameState } from '../store/GameState.js';
 import { TitleStore } from '../store/TitleStore.js';
-import { showLoadingThen } from '../ui/LoadingOverlay.js';
+import { setLoadingStage, showLoadingThen } from '../ui/LoadingOverlay.js';
 import { inPrologue } from '../store/Prologue.js';
 import {
   REGION_DATABASE,
@@ -1199,7 +1200,7 @@ export class WorldMapScene extends Phaser.Scene {
     GameState.setCurrentSpot(area.id);
     this.fadeOutThen(() => {
       // 219차 — 검은 화면 대신 「Loading...」 가림막을 먼저 그리고 지역을 연다
-      showLoadingThen('맵 불러오는 중', () => this.scene.start('RegionFieldScene', { region: region.id, mapId: area.fieldMapId }));
+      showLoadingThen('맵 불러오는 중', () => whenPlayerSheetReady(() => this.scene.start('RegionFieldScene', { region: region.id, mapId: area.fieldMapId }), () => setLoadingStage('캐릭터 준비 중')));
     });
   }
 
@@ -1234,7 +1235,7 @@ export class WorldMapScene extends Phaser.Scene {
   /** 홈타운(집) 귀가 — 무료 (TUNING.travel.returnFareKrw = 0, 하루 왕복권 개념) */
   private goHome(): void {
     this.fadeOutThen(() => {
-      showLoadingThen('맵 불러오는 중', () => this.scene.start('RegionFieldScene', { region: 'hometown' }));
+      showLoadingThen('맵 불러오는 중', () => whenPlayerSheetReady(() => this.scene.start('RegionFieldScene', { region: 'hometown' }), () => setLoadingStage('캐릭터 준비 중')));
     }, 280);
   }
 

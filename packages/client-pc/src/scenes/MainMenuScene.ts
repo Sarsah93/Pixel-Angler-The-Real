@@ -14,6 +14,7 @@
  * 저장/불러오기: GameState 슬롯 API (saveToSlot/loadFromSlot/getSlotMeta) 사용.
  */
 
+import { whenPlayerSheetReady } from '../ui/CharacterSprite.js';
 import Phaser from 'phaser';
 import { setAmbience } from '../audio/Ambience.js';
 import { playMusic } from '../audio/Music.js';
@@ -23,7 +24,7 @@ import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
 import { kstParts, climatologySstC } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { showLoadingThen } from '../ui/LoadingOverlay.js';
+import { setLoadingStage, showLoadingThen } from '../ui/LoadingOverlay.js';
 import { ensureTitleLogo } from '../ui/TitleLogo.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { playUiClick } from '../audio/Sfx.js';
@@ -656,10 +657,10 @@ export class MainMenuScene extends Phaser.Scene {
     }
     const r = MultiplayerClient.resume;
     // 305차 — 서버가 기억한 자리가 홈타운이면 그 집 id도 넘긴다(남의 집이면 필드 init이 내 집으로 돌린다 — 방문 허락이 없다)
-    this.fadeOutThen(320, () => showLoadingThen('맵 불러오는 중', () => this.scene.start('RegionFieldScene', {
+    this.fadeOutThen(320, () => showLoadingThen('맵 불러오는 중', () => whenPlayerSheetReady(() => this.scene.start('RegionFieldScene', {
       region: r?.regionId || 'hometown',
       ...(r?.homeId ? { hometownOwner: r.homeId } : {}),
-    })));
+    }), () => setLoadingStage('캐릭터 준비 중'))));
   }
 
   /** 슬롯 화면 하단 안내 — 실패 사유를 그 자리에 보여준다 */
@@ -671,7 +672,7 @@ export class MainMenuScene extends Phaser.Scene {
 
   private startAdventure(): void {
     // 시작 지점 = 홈타운(집) — 출조는 버스정류장/전국 지도에서 (HOMETOWN_HOME_SPEC)
-    this.fadeOutThen(320, () => showLoadingThen('맵 불러오는 중', () => this.scene.start('RegionFieldScene', { region: 'hometown' })));
+    this.fadeOutThen(320, () => showLoadingThen('맵 불러오는 중', () => whenPlayerSheetReady(() => this.scene.start('RegionFieldScene', { region: 'hometown' }), () => setLoadingStage('캐릭터 준비 중'))));
   }
 
   // ── 도감 / 설정 / 종료 ─────────────────────────────

@@ -172,7 +172,7 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   if (!isPlayerCfg(cfg)) return ensureVoxLiteTexture(scene, vkey, sheet, s, cfg);
   const baseKey = `chv_${vkey}_${voxColorKey(cfg)}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
-  if (reusable) return reusable;
+  if (reusable) { notePlayerVox(cfg, s, reusable); return reusable; }
   const key = freshTextureKey(scene, baseKey);
   let canvas: Phaser.Textures.CanvasTexture | null = null;
   try { canvas = scene.textures.createCanvas(key, sheet.w * s, sheet.h * s); } catch { return null; }
@@ -206,7 +206,40 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
   generatedKeys.set(baseKey, key);
   VOX_TEX.add(key);
+  notePlayerVox(cfg, s, key);
   return key;
+}
+
+/**
+ * 362(2) — 주인공이 마지막으로 입은 복셀 텍스처(얼굴 · 몸이 같은 사람 · 같은 배율).
+ * 옷 · 장비를 바꿔 새 시트를 굽는 동안 옛 코드 그림(2D)으로 번쩍 돌아가지 않고 직전 모습을 그대로 둔다.
+ */
+let lastPlayerVox: { look: string; s: number; key: string } | null = null;
+function notePlayerVox(cfg: CharConfig, s: number, key: string): void { lastPlayerVox = { look: JSON.stringify(cfg.look), s, key }; }
+function lastPlayerVoxFor(scene: Phaser.Scene, cfg: CharConfig, s: number): string | null {
+  const l = lastPlayerVox;
+  if (!l || l.s !== s || l.look !== JSON.stringify(cfg.look) || !scene.textures.exists(l.key)) return null;
+  return l.key;
+}
+
+/** 주인공의 지금 차림 시트가 이미 있나(메모리) */
+export function playerSheetReady(): boolean {
+  try { return !!voxSheetNow(voxSheetKey(characterLook()), true); } catch { return true; }
+}
+
+/**
+ * 362(2) — 필드에 들어가기 전에 주인공 시트를 먼저 굽는다(캐릭터 만들기 · 이어 하기 · 지역 이동).
+ * 굽는 동안 옛 코드 그림이 잠깐 서던 것(사용자 리포트)을 막는다. 너무 오래 걸리면(`timeoutMs`) 그냥 들어간다 — 그때는 다 구워지면 갈아입는다.
+ */
+export function whenPlayerSheetReady(action: () => void, onWait?: () => void, timeoutMs = 20000): void {
+  if (playerSheetReady()) { action(); return; }
+  onWait?.();
+  let done = false;
+  const go = (): void => { if (done) return; done = true; window.clearTimeout(t); action(); };
+  const t = window.setTimeout(go, timeoutMs);
+  let p: Promise<unknown>;
+  try { p = requestVoxSheet(characterLook(), true); } catch { go(); return; }
+  p.then(go, go);
 }
 
 /**
@@ -286,7 +319,12 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
     const full = isPlayerCfg(cfg);   // 359 — 주인공은 8방향 온 시트(미리 구운 파일은 마을 사람 칸만)
     const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey, full);
     if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s, cfg); if (k) return k; }
-    else void requestVoxSheet(cfg, full);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
+    else {
+      void requestVoxSheet(cfg, full);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
+      // 362(2) 주인공은 직전 복셀 모습을 그대로 둔다(옛 2D 그림으로 번쩍 돌아가지 않게)
+      const prev = full ? lastPlayerVoxFor(scene, cfg, s) : null;
+      if (prev) return prev;
+    }
   }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
   const reusable = textureKeyFor(scene, baseKey, charFrameName('down', 0));

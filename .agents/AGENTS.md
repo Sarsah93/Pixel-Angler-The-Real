@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 362 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 362(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 362차) — 던지기 연출(실제 길이 대 · 채비별 휘두름 · 놓는 때 표적 · 실수 · 바람에 휘는 줄 · 착수)**
+**최근 변경 (2026-12-06 362(2)차) — 들어갈 때 옛 외형이 잠깐 보이던 것 · 배포본 첫 튜토리얼 점검**
+
+- 주인공 시트 키는 지금 차림(`characterLook()`)의 모양 키라 캐릭터 만들기 미리보기 시트와 달랐다 — 굽는 동안 옛 2D(`chr_`)가 섰다(배포본 실측 약 9초).
+- 필드로 들어가는 다섯 곳을 `whenPlayerSheetReady`로 감쌌다(가림막 「캐릭터 준비 중」 · 20초 상한) · 옷을 바꿔 굽는 동안은 직전 복셀 텍스처를 둔다.
+- 133차 배포본 첫 튜토리얼(혼잣말 → 첫 걸음 다섯 → 상자 → 「[I] 가방 열기」 → 가방 가이드) 정상 · pageerror 0.
+- 상세: [362(2)차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-362b-player-sheet-flash.md).
+
+**이전 변경 (2026-12-06 362차) — 던지기 연출(실제 길이 대 · 채비별 휘두름 · 놓는 때 표적 · 실수 · 바람에 휘는 줄 · 착수)**
 
 - 낚시 자세의 대는 굽지 않는다 — 쥔 손 자리(알파 228 · 227 · `markRodHand`)에서 `scenes/field/RodCastView.ts`가 실제 길이(1m = 33칸 · 키의 2.2배 상한)로 그린다.
 - core `CastRelease` — 채비별 휘두름(찌 · 원투 · 루어 · 에기) · 대 끝 호 위 황동 표적(조준한 곳까지 닿는 힘) · 실수 여섯 · 탄도 `originZ` · `loft`.
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 대 끝에 찌 · 루어를 매단다(`scenes/field/RodDangle.ts` — 채비대로 · 줄 5칸 · 실시간 진자 · 프레임 끝에 계산) · 마을 사람은 구멍찌.
 - 대 끝 자리 = 굽기가 남긴 칸 알파 229(`UMB_A_ROD_TIP`) → `takeRodTips` → `rodTipAt(img)` · 낚싯대 든 마을 사람 34장 다시 굽기.
 - 상세: [361차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-361-rod-reel-dangle.md).
-
-**이전 변경 (2026-12-06 360차) — 낚싯대는 세워 든다 · 든 것은 그 사람의 오른손**
-
-- 걷기 · 서기의 낚싯대는 접은 대를 우산과 같은 손 · 기울기(7°)로 세워 든다(`ROD_CARRY` · `umbrella.mjs` `kind: 'rod'`) — 사용자 「가」안.
-- 던지기 · 감기(낚시 자세 `fishing`)만 앞으로 뻗는다 · 두 팔 자세를 바꿔 그 사람의 오른손이 던진다.
-- 굽기 카메라 거울상 보정 — 든 것은 모형 왼팔(= 그 사람의 오른손) · 모양 키 `heldv: 2`.
-- 상세: [360차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-360-rod-carry-upright.md).

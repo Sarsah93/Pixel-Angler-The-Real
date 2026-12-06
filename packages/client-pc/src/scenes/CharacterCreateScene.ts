@@ -38,10 +38,10 @@ import { TextInput } from '../ui/TextInput.js';
 import { GameState } from '../store/GameState.js';
 import { TUNING } from '@tra/core';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
-import { ensureCharSheet, ensureFacePortrait, charFrameName, CHAR_WALK_MS, WALK_SEQ } from '../ui/CharacterSprite.js';
+import { ensureCharSheet, ensureFacePortrait, charFrameName, CHAR_WALK_MS, WALK_SEQ, whenPlayerSheetReady } from '../ui/CharacterSprite.js';
 import { paintHudPanel, paintHudSlot } from '../ui/HudPanelStyle.js';
 import { clampTextWidth } from '../ui/TextFit.js';
-import { showLoadingThen } from '../ui/LoadingOverlay.js';
+import { setLoadingStage, showLoadingThen } from '../ui/LoadingOverlay.js';
 import { GuideTour } from '../ui/GuideTour.js';
 import { renderVoxIdle, VOX_CELL } from '../vox/VoxChar.js';
 import { requestVoxSheet, voxSheetKey, voxSheetNow, voxSheetProgress } from '../vox/VoxSheets.js';
@@ -1039,7 +1039,7 @@ export class CharacterCreateScene extends Phaser.Scene {
     GameState.setCharacter(this.cfg(true));
     GameState.updatePlayer({ nickname: name || '한여름' });
     this.cameras.main.fadeOut(280, 1, 8, 18);
-    this.time.delayedCall(320, () => showLoadingThen('맵 불러오는 중', () => this.scene.start('RegionFieldScene', { region: 'hometown' })));
+    this.time.delayedCall(320, () => showLoadingThen('맵 불러오는 중', () => whenPlayerSheetReady(() => this.scene.start('RegionFieldScene', { region: 'hometown' }), () => setLoadingStage('캐릭터 준비 중'))));
   }
 
   private back(): void {
