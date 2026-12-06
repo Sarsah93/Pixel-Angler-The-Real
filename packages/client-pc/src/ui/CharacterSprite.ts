@@ -24,6 +24,7 @@ import {
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
+import { addUmbrellaCanopies, umbrellaOf } from '../vox/UmbrellaCanopy.js';
 import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
@@ -137,6 +138,8 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
+    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
+    if (umb) addUmbrellaCanopies(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = sheet.w; tmp.height = sheet.h;
@@ -193,6 +196,8 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
         img.data.set(src.subarray(from, from + C * 4), ((ri * CH + y) * W + ci * C) * 4);
       }
     }));
+    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
+    if (umb) addUmbrellaCanopies(img.data, W, H, C, CH, umb.color, umb.clear);
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
@@ -244,6 +249,8 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
+    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
+    if (umb) addUmbrellaCanopies(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
     if (s === 1) {
       ctx.putImageData(img, 0, 0);
     } else {

@@ -2,6 +2,7 @@
  * @file bake_clothing_art.mjs
  * @description 359(2) — 겉옷 · 우산 그림(상세보기 카드 · 가방 칸 아이콘)을 복셀 인형에서 옷만 구워 낸다.
  *
+ * 359(3) 우산 갓은 복셀이 아니라 따로 그린 그림(`vox/UmbrellaCanopy.ts`)을 대 꼭대기에 얹는다.
  * 사용자 결정(359(2)): 「아이템 상세보기 Gemini 이미지 생성해야하면 우선은 클로드로 만들어보고, 그림 정합성이 맞지않은경우는 나중에 교체」
  *  → 필드에서 입는 옷 그림과 같은 모형(`vox/model.mjs`)을 오른쪽 아래(45°)에서 굽고, 옷 재질 점만 남긴다(`renderVoxGarment`).
  *
@@ -41,6 +42,7 @@ fs.writeFileSync(entry, `import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { CLOTHING_SPECS, defaultAppearance, starterOutfit, type CharConfig } from '@tra/core';
 import { renderVoxGarment } from './vox/VoxChar.js';
+import { addUmbrellaCanopies, umbrellaOf } from './vox/UmbrellaCanopy.js';
 
 const CARD_W = 228, CARD_H = 90, ICON = 64;
 function crc32(b: Uint8Array): number { let c = ~0; for (let i = 0; i < b.length; i++) { c ^= b[i]!; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; }
@@ -81,6 +83,8 @@ for (const s of CLOTHING_SPECS) {
     if (s.reflect) o.outerReflect = true;
   }
   const g = s.kind === 'umbrella' ? renderVoxGarment(base, 1, 'umbrella') : renderVoxGarment(base, 0, 'outer');   // 겉옷은 앞에서 · 우산은 비스듬히
+  const umb = umbrellaOf(base);   // 359(3) 갓은 따로 그린 그림 — 게임과 같은 함수로 대 꼭대기에 얹는다
+  if (umb) addUmbrellaCanopies(g.data, g.w, g.h, g.w, g.h, umb.color, umb.clear);
   const [bw, bh] = bbox(g.w, g.h, g.data);
   const kc = Math.max(1, Math.floor(Math.min(CARD_W / bw, CARD_H / bh)));
   const ki = Math.max(1, Math.floor(ICON / Math.max(bw, bh)));

@@ -10,7 +10,7 @@
  * 머리 형태는 SD 초안 하나(사용자 확정 — 고르는 단추 없음).
  */
 import type { CharConfig, HairStyle, VoxShape } from '@tra/core';
-import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS, UMBRELLA_COLORS } from '@tra/core';
+import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS } from '@tra/core';
 import { MAT, bodyLift, buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
 import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
@@ -61,8 +61,9 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   const o = cfg.outfit;
   const w: Record<string, string | boolean | number> = { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
   if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;
-  if (o.held === 'umbrella' && (o.umbColor ?? o.packColor) === UMBRELLA_COLORS[0]) w.clear = true;
-  else if (o.held === 'umbrella' && o.umbColor != null) w.umbColor = o.umbColor;   // 359(2) 주인공 우산 — 배낭 색과 따로(색째 굽는다)
+  // 359(3) 갓은 따로 그린 그림을 텍스처 만들 때 얹는다(`UmbrellaCanopy.ts`) — 인형에는 대 · 손잡이만 있어 우산 색 · 투명은 모양 키에 들지 않는다.
+  //   `umb` = 갓을 얹는 방식의 판(복셀 갓이 든 옛 시트와 키를 가른다)
+  if (o.held === 'umbrella') w.umb = 3;
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;
@@ -91,7 +92,7 @@ export function voxShapeKey(cfg: CharConfig): string {
 /** 옷 색 키 — 텍스처 이름에 붙인다 */
 export function voxColorKey(cfg: CharConfig): string {
   const o = cfg.outfit;
-  return [o.shirtColor, o.pantsColor, o.shoesColor, o.hatColor, o.outerColor, o.glovesColor, o.packColor].map((c) => (c >>> 0).toString(36)).join('.');
+  return [o.shirtColor, o.pantsColor, o.shoesColor, o.hatColor, o.outerColor, o.glovesColor, o.packColor, o.held === 'umbrella' ? o.umbColor ?? 0 : 0].map((c) => (c >>> 0).toString(36)).join('.');   // 359(3) 우산 색(갓은 텍스처 만들 때 칠한다)
 }
 
 /** 설정 → 복셀 인형 설정(시안판 `lookOf`와 같은 몸 옵션 — SD 머리 · 귀 보이게 · 머리끝 가늘게) · 옷 색은 표시 색 */
@@ -210,6 +211,8 @@ export function renderVoxGarment(cfg: CharConfig, row: number, kind: 'outer' | '
   const pose = { ...ANIMS.idle.pose(0) } as Record<string, unknown>;
   if (kind === 'outer') { pose.armL = { swing: 0, abduct: 30, elbow: 6 }; pose.armR = { swing: 0, abduct: 30, elbow: 6 }; }
   const built = buildParts(look, pose);
+  // 359(3) 우산은 든 것(대 · 손잡이)만 — 몸을 지우고 비우면 머리 속을 지나던 대 칸이 머리 몫이라 대가 점선으로 끊겼다
+  if (kind === 'umbrella') built.parts = built.parts.filter((p) => (p as { part?: string }).part === 'held');
   const vg = voxelize(built);
   const yaw = DIRS[row]![1];
   const keep = new Set<number>(kind === 'outer'

@@ -365,31 +365,14 @@ export function buildParts(look, pose) {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.6])), [0, 0, 0], [3.6, 2.6, 2.8], 0.7, MAT.held4, 'held', 3));
     } else if (HK === 'umbrella') {
       // 359(2) 우산 — 사용자 결정: 머리 위로 세움 · 둥근 지붕 + 살 8개 · 어깨보다 조금 넓게(머리의 약 1.6배) · 투명 비닐은 반투명.
-      //   대 = 손에서 머리 옆(쥔 손 쪽)을 지나 위로 곧게 · 갓 = 꼭지를 중심으로 한 둥근 지붕(살 끝마다 가장자리가 조금 튀어나와 물결)
+      //   대 = 손에서 머리 옆(쥔 손 쪽)을 지나 위로 곧게 · 갓은 359(3)부터 따로 그린 그림(옆에서 본 반원 돔 · 지름 44칸)
       //   머리보다 조금 높게 둬 정면에서 얼굴이 보인다. 대는 머리 속을 지나면 머리에 가려진다(손 · 손잡이 · 머리 위만 보인다)
       const hc = at(torso, [0, 0.3, 26.2]);                       // 머리 가운데 언저리(목 위 · 숙임 따라)
       const A = [hc[0] + shX * 0.38, hc[1] - 0.6, 70.5];          // 꼭지(갓 꼭대기)
-      const R0 = 15.5, zRim = 61.0, TH = 1.6, glassC = !!look.clear;
-      parts.push(capsule(add(H, [0, 0, -1.0]), A, 0.45, 0.42, MAT.rib, 'held', 3));              // 대
+      parts.push(capsule(add(H, [0, 0, -1.0]), A, 0.62, 0.6, MAT.rib, 'held', 3));                // 대(359(3) 굵게 — 얇으면 점선으로 끊긴다)
       parts.push(capsule(add(H, [0, 0, -1.0]), add(H, [0, 0.9, -3.2]), 0.62, 0.62, MAT.held2, 'held', 3));   // 손잡이(J — 아래로 굽음)
       parts.push(capsule(add(H, [0, 0.9, -3.2]), add(H, [0, 2.0, -2.6]), 0.62, 0.6, MAT.held2, 'held', 3));
-      parts.push(capsule(A, add(A, [0, 0, 0.9]), 0.45, 0.35, MAT.rib, 'held', 7));               // 꼭지 끝(물미)
-      const zTop = (r) => A[2] - 0.4 - (A[2] - 0.4 - zRim) * Math.pow(Math.min(1, r / R0), 2.0);
-      const canopyMat = glassC ? MAT.glass : look.umbColor != null ? MAT.umb : MAT.pack;
-      parts.push({ part: 'held', mat: canopyMat, prio: 6, d(p) {
-        const dx = p[0] - A[0], dy = p[1] - A[1], r = Math.hypot(dx, dy), th = Math.atan2(dy, dx);
-        const c = Math.abs(Math.cos(4 * th));                     // 살 자리 1 · 살 사이 0
-        const Rt = R0 * (0.92 + 0.08 * c ** 3);                   // 살 끝은 튀어나오고 사이는 들어간다
-        const top = zTop(r) + (1 - c) * 0.8 * Math.min(1, r / R0) ** 3;   // 살 사이 가장자리는 조금 들린다(물결)
-        return Math.max(r - Rt, p[2] - top, top - TH - p[2]);
-      },
-      // 살 8개 — 지붕 면 위의 짙은 선(꼭지에서 살 끝까지) · 가장자리 끝은 살 끝 점
-      matAt(p) {
-        const dx = p[0] - A[0], dy = p[1] - A[1], r = Math.hypot(dx, dy);
-        if (r < 1.6) return MAT.rib;
-        const s8 = Math.abs(Math.sin(4 * Math.atan2(dy, dx)));
-        return s8 * r < 0.55 ? MAT.rib : canopyMat;
-      } });
+      // 359(3) 갓은 복셀이 아니다 — 따로 그린 갓 그림을 게임이 대 꼭대기에 얹는다(`vox/UmbrellaCanopy.ts` · 사용자 결정 「따로 그린 갓」)
     } else if (HK === 'can') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.7])), [0, 0, 0], [1.9, 1.9, 2.2], 1.4, MAT.held4, 'held', 3));
     }
