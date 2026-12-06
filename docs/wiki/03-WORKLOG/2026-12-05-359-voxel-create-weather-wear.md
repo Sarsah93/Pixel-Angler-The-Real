@@ -287,7 +287,7 @@
 | 수정 | `store/GameState.ts` · `data/EquipOutfit.ts` · core `CharacterArt.ts` | `umbrellaItem` = 손에 든 우산만(가방에만 있으면 펴지 않음) · `CharOutfit.umbHand` |
 | 신설 | `scenes/field/UmbrellaDrips.ts` | 비(눈 · 진눈깨비 뺌) 올 때 화면 안 사람의 살 끝에서 물방울 · 땅(살 끝 + 44px)에서 납작하게 튐 · 몸 뒤 살 끝은 몸 뒤에 그림 · 최대 80개 |
 | 수정 | `ui/CharacterSprite.ts` · `RegionFieldScene.ts` | 프레임별 살 끝 자리(`umbrellaTipsAt`) · 살아 있는 사람 그림 목록 · 필드 배선 |
-| 다시 굽기 | `public/chars/` 우산 시트 · 우산 카드 6 | 아래 §5 |
+| 다시 굽기 | `public/chars/` 우산 시트 · 우산 카드 6 | 우산 든 사람 241장(1,005초 · 모두 1,059장 29.8MB) · 우산 카드 6 |
 
 ### 4. 구조상 위치
 
