@@ -70,8 +70,8 @@ import { HomeStore, createHomeViewStore, type HomeStorageKind, type HomeStoreMan
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { pumpHomeViewPush, takeHostRequest, pumpGuestView, guestViewSerial, guestEndedReason } from '../net/VisitSync.js';   // 307차 — 집 구경
 import {
-  IT, ROOM_W, ROOM_H, DOOR_MAT, FLOOR_TOP, FURN_DEFS, WALL_DECOR, footprint, seatsOf, drawFurnitureArt, ensureFurnitureIcon,
-  tankFaceTop, chairFacesTable, useSideOf, useSideWord, useSideOpen, useReach, USE_SIDE_WORD,
+  IT, ROOM_W, ROOM_H, DOOR_MAT, FLOOR_TOP, FURN_DEFS, WALL_DECOR, footprint, seatsOf, addFurnitureArt, ensureFurnitureIcon,
+  chairFacesTable, useSideOf, useSideWord, useSideOpen, useReach, USE_SIDE_WORD,
   type FurnInstance, type FurnAction, type WallDecorId,
 } from '../data/HomeFurniture.js';
 import { HomeAmbience, type AmbienceLight } from '../ui/HomeAmbience.js';
@@ -106,7 +106,7 @@ const OY = (GAME_HEIGHT - ROOM_H * IT) / 2 + 10;
 const FONT = '"Noto Sans KR", sans-serif';
 
 /** [F]가 닿는 거리 — 발밑에서 가구 footprint 가장자리까지(px). 바로 옆 칸에 서야 닿는다 */
-const REACH_PX = 26;
+const REACH_PX = 18;   // 363차 — 칸 32px(1m)
 /** 앉은 자세 — 머리끝부터 엉덩이까지만 보인다(다리는 가구가 가린다) */
 /** 앉은 그림을 손 행까지 담아 자른다 — 345차부터 앉은 자세 그림(`CHAR_SIT`)을 쓴다(팔이 무릎 위) */
 const SEAT_ROWS = (CHAR_HAND_Y + 1) * CHAR_SCALE;
@@ -120,6 +120,14 @@ const CAT_CALM_GAP_MS = 30 * 60 * 1000;
 const RADIO_REACH_TILES = 2.6;
 /** 벽 장식 그림 (drawRoom과 판정이 같은 값을 쓴다) */
 const WALL_Y = { calendar: 0.18, fishprint: 0.3 };
+/**
+ * 363차 — 방 그림 자리(1px · 칸 32px = 1m). 벽은 위 두 줄(64px) 중 56px가 선 벽면이고 아래 8px는 벽 밑 바닥이다.
+ * drawRoom · 창 빛 · 안내 · 판정이 같은 값을 쓴다(방 원점 기준 px).
+ */
+const WALL_H = 56;
+const ROOM_WIN = { x: ROOM_W * IT - Math.round(IT * 4.4), y: 7, w: Math.round(IT * 2.4), h: WALL_H - 22 };
+const ROOM_CLOCK = { x: Math.round(IT * 2.6), y: 22, r: 10 };
+const ROOM_BOOKS_Y = 33;
 
 /**
  * 첫 입장 안내 혼잣말 (186차 — 사용자 지시 "집으로 들어왔을 때 멈추면서 하나하나 안내").
@@ -274,7 +282,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private bubbleAcc = 0;
   private radioWaves?: Phaser.Time.TimerEvent;
   /** 189차 — 가구 그림(인스턴스마다 하나) */
-  private furnViews = new Map<string, Phaser.GameObjects.Graphics>();
+  private furnViews = new Map<string, Phaser.GameObjects.Container>();
   private clockG?: Phaser.GameObjects.Graphics;
   private clockAcc = 0;
   private seat: Seat | null = null;
@@ -391,10 +399,9 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (GameState.getFlag('prologue.box')) this.hs.discard('father_box');
     this.buildFurniture(null);
     // 190차 — 창·조명 (시각·날씨)
-    const wallH = Math.round(IT * 1.4);
     this.ambience = new HomeAmbience(this, {
       ox: OX, oy: OY, w: ROOM_W * IT, h: ROOM_H * IT,
-      win: { x: OX + ROOM_W * IT - IT * 3.4, y: OY + 10, w: IT * 2.2, h: wallH - 30 },
+      win: { x: OX + ROOM_WIN.x, y: OY + ROOM_WIN.y, w: ROOM_WIN.w, h: ROOM_WIN.h },
       lights: () => this.litSources(),
       // 279차 — 실내는 늘 밝다(QA). 가구 배치 중의 어둠은 배치 모드가 따로 깐다(배치할 가구 · 놓을 자리만 밝게)
       dimMul: () => 0,
@@ -408,7 +415,7 @@ export class HomeInteriorScene extends Phaser.Scene {
         const rug = this.hs.placed.find((f) => f.kind === 'rug');
         if (!rug) return null;
         const { w, h } = footprint(rug.kind, rug.dir);
-        return { x: OX + (rug.tx + w / 2) * IT, y: OY + (rug.ty + h / 2) * IT + 10 };
+        return { x: OX + (rug.tx + w / 2) * IT, y: OY + (rug.ty + h / 2) * IT + 6 };
       },
       player: () => ({ x: this.px, y: this.py }),
       cat: () => this.hs.cat,   // 307차 — 남의 집이면 그 집 사본의 고양이(배고파 조르지 않는다)
@@ -429,7 +436,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, onWebglRestored));
 
     // 플레이어 — 188차 프롤로그 기상은 침대 왼편 · 그 밖에는 현관 매트 위에서 방을 바라본다
-    if (this.wake) { this.px = OX + 8.6 * IT; this.py = OY + 4.6 * IT; this.facing = 'down'; }
+    if (this.wake) { this.px = OX + 12.5 * IT; this.py = OY + 3.6 * IT; this.facing = 'down'; }   // 363차 — 침대(13~14 · 2~3) 왼편
     else { this.px = OX + (DOOR_MAT.tx + DOOR_MAT.fw / 2) * IT; this.py = OY + (DOOR_MAT.ty + 0.25) * IT; this.facing = 'up'; }
     GameState.setUmbrellaOpen(false);   // 359(2) 실내에서는 우산을 접는다
     this.charSprite = new CharacterSprite(this, this.px, this.py, characterLook(), CHAR_SCALE);
@@ -882,12 +889,10 @@ export class HomeInteriorScene extends Phaser.Scene {
 
   /** 안내에 쓰는 대상 사각형(화면 좌표). 벽 장식(시계·책·창)과 현관 매트는 가구 목록 밖이라 따로 잰다. */
   private tourRect(id: string): Phaser.Geom.Rectangle | null {
-    const wallH = Math.round(IT * 1.4);
-    const W = ROOM_W * IT;
-    if (id === 'clock') return new Phaser.Geom.Rectangle(OX + IT * 1.4 - 20, OY + Math.round(IT * 0.62) - 20, 40, 40);
+    if (id === 'clock') return new Phaser.Geom.Rectangle(OX + ROOM_CLOCK.x - 14, OY + ROOM_CLOCK.y - 14, 28, 28);
     if (id === 'books' || id === 'calendar' || id === 'fishprint') return this.wallRect(id);
     if (id === 'cat') return this.cat ? this.cat.bounds() : null;
-    if (id === 'window') return new Phaser.Geom.Rectangle(OX + W - IT * 3.4 - 6, OY + 4, IT * 2.2 + 12, wallH - 18);
+    if (id === 'window') return new Phaser.Geom.Rectangle(OX + ROOM_WIN.x - 4, OY + ROOM_WIN.y - 4, ROOM_WIN.w + 8, ROOM_WIN.h + 8);
     if (id === 'door_mat') {
       return new Phaser.Geom.Rectangle(OX + DOOR_MAT.tx * IT - 4, OY + DOOR_MAT.ty * IT - 4, DOOR_MAT.fw * IT + 8, DOOR_MAT.fh * IT + 24);
     }
@@ -901,9 +906,9 @@ export class HomeInteriorScene extends Phaser.Scene {
   private wallRect(id: WallDecorId): Phaser.Geom.Rectangle {
     const d = WALL_DECOR.find((w) => w.id === id)!;
     const x = OX + d.x0 * IT, w = (d.x1 - d.x0) * IT;
-    if (id === 'books') return new Phaser.Geom.Rectangle(x - 4, OY + Math.round(IT * 0.72) - 36, w + 8, 44);
-    if (id === 'calendar') return new Phaser.Geom.Rectangle(x, OY + Math.round(IT * WALL_Y.calendar), w, 38);
-    return new Phaser.Geom.Rectangle(x, OY + Math.round(IT * WALL_Y.fishprint), w, 30);
+    if (id === 'books') return new Phaser.Geom.Rectangle(x - 3, OY + ROOM_BOOKS_Y - 22, w + 6, 26);
+    if (id === 'calendar') return new Phaser.Geom.Rectangle(x, OY + Math.round(IT * WALL_Y.calendar) + 2, w, 26);
+    return new Phaser.Geom.Rectangle(x, OY + Math.round(IT * WALL_Y.fishprint) + 2, w, 22);
   }
 
   private startTour(): void {
@@ -979,99 +984,116 @@ export class HomeInteriorScene extends Phaser.Scene {
    * 확장 계획은 플레이어의 말이 아니다). 이제 재질을 도트로 그리고, 안내는 [F] 힌트가 맡는다.
    * 189차: 「가로로 누운 문」 그림을 걷어내고, 아래 벽을 터서 **현관 문턱 + 매트**를 깔았다.
    */
+  /**
+   * 방 — 363차: 1px 그림(바깥과 같은 입자). 캔버스에 한 번 칠해 텍스처 하나로 깐다(점 20만 개를 Graphics로 그리지 않는다).
+   * 마루(널빤지 · 결 · 엇갈린 이음매) · 선 벽(회벽 · 징두리 판벽 · 몰딩) · 벽 밑 그림자 · 창 · 시계 판 · 벽 선반과 책 · 달력 · 어탁 액자 · 현관.
+   */
   private drawRoom(): void {
-    const g = this.add.graphics().setDepth(1);
     const W = ROOM_W * IT, H = ROOM_H * IT;
-    /** 2px 그레인 — 필드와 같은 격자 */
-    const dot = (x: number, y: number, col: number, a = 1): void => { g.fillStyle(col, a); g.fillRect(x, y, 2, 2); };
+    const PAD = 20;                         // 액자(외벽) 두께
+    const CW = W + PAD * 2, CH = H + PAD * 2 + 4;
+    const key = `home_room_${CW}x${CH}`;
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const tex = this.textures.createCanvas(key, CW, CH);
+    if (!tex) return;
+    const ctx = tex.getContext();
+    const img = ctx.createImageData(CW, CH);
+    const D = img.data;
+    const put = (x: number, y: number, col: number, a = 1): void => {
+      x = Math.round(x) + PAD; y = Math.round(y) + PAD;
+      if (x < 0 || y < 0 || x >= CW || y >= CH) return;
+      const i = (y * CW + x) * 4;
+      const r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
+      if (a >= 1) { D[i] = r; D[i + 1] = g; D[i + 2] = b; D[i + 3] = 255; return; }
+      D[i] = Math.round(D[i]! * (1 - a) + r * a); D[i + 1] = Math.round(D[i + 1]! * (1 - a) + g * a); D[i + 2] = Math.round(D[i + 2]! * (1 - a) + b * a);
+      D[i + 3] = Math.max(D[i + 3]!, Math.round(a * 255));
+    };
+    const rect = (x: number, y: number, w: number, h: number, col: number, a = 1): void => {
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) put(x + xx, y + yy, col, a);
+    };
     const hash = (x: number, y: number): number => {
       let n = (0x9e37 ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0;
       n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
       return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
     };
-    // 외벽(문틀) 프레임
-    g.fillStyle(0x3a2718, 1); g.fillRoundedRect(OX - 20, OY - 20, W + 40, H + 40, 8);
-    g.fillStyle(0x4f3622, 1); g.fillRoundedRect(OX - 14, OY - 14, W + 28, H + 28, 6);
-    // ── 마루 ── 긴 널빤지(세로 6칸 주기) + 나뭇결 + 이음매
-    for (let y = 0; y < H; y += 2) {
-      for (let x = 0; x < W; x += 2) {
-        const plank = Math.floor(x / (IT * 0.75));
-        const base = plank % 2 === 0 ? 0xb88a45 : 0xb08240;
-        const grain = hash(x + plank * 97, y);
-        const col = grain < 0.12 ? 0xa0742f : grain > 0.9 ? 0xc79a52 : base;
-        dot(OX + x, OY + y, col);
-      }
+    // ── 외벽(액자) ──
+    rect(-PAD, -PAD, CW, CH - 4, 0x3a2718);
+    rect(-PAD + 5, -PAD + 5, CW - 10, CH - 14, 0x4f3622);
+    // ── 마루 ── 폭 16px(약 50cm) 널빤지 · 1px 결 · 널마다 엇갈린 이음매
+    const PW = 16, PL = 72;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const plank = Math.floor(x / PW);
+      const base = plank % 3 === 0 ? 0xb88a45 : plank % 3 === 1 ? 0xb08240 : 0xb48643;
+      const grain = hash(x + plank * 97, Math.floor(y / 3));
+      put(x, y, grain < 0.1 ? 0xa0742f : grain > 0.93 ? 0xc79a52 : base);
     }
-    for (let x = 0; x < W; x += IT * 0.75) for (let y = 0; y < H; y += 2) dot(OX + x, OY + y, 0x8f6628, 0.8);
-    // 188차 — 널빤지 끝 이음매를 **널마다 엇갈리게** (구: 가로 이음매가 IT*2마다 방 전체를 가로질러 격자로 보였다)
-    const PW = IT * 0.75, PL = IT * 2;
     for (let p = 0; p * PW < W; p++) {
-      const off = Math.round((hash(p, 7) * PL) / 2) * 2;
-      for (let y = off; y < H; y += PL) for (let x = 2; x < PW - 1; x += 2) dot(OX + p * PW + x, OY + y, 0x8f6628, 0.6);
+      for (let y = 0; y < H; y++) put(p * PW, y, 0x8f6628, 0.75);
+      const off = Math.floor(hash(p, 7) * PL);
+      for (let y = off; y < H; y += PL) for (let x = 1; x < PW; x++) put(p * PW + x, y, 0x8f6628, 0.55);
     }
-    // ── 벽 ── 상단 밴드: 아래는 징두리(판벽), 위는 회벽
-    const wallH = Math.round(IT * 1.4);
-    for (let y = 0; y < wallH; y += 2) for (let x = 0; x < W; x += 2) {
-      const wain = y > wallH - 16;
-      const col = wain ? ((x / 2) % 8 < 2 ? 0x6a4728 : 0x7a5330) : (hash(x, y + 999) > 0.94 ? 0xdcc9a8 : 0xd2bd9a);
-      dot(OX + x, OY + y, col);
+    // ── 선 벽 ── 위는 회벽 · 아래 14px는 징두리 판벽 · 몰딩 · 벽 밑 그림자
+    for (let y = 0; y < WALL_H; y++) for (let x = 0; x < W; x++) {
+      const wain = y >= WALL_H - 14;
+      put(x, y, wain ? (x % 6 === 0 ? 0x5e3e22 : x % 6 === 1 ? 0x86603a : 0x7a5330) : (hash(x, y + 999) > 0.95 ? 0xdcc9a8 : hash(x, y + 333) < 0.04 ? 0xc8b28e : 0xd2bd9a));
     }
-    for (let x = 0; x < W; x += 2) { dot(OX + x, OY + wallH - 18, 0x8a6138); dot(OX + x, OY + wallH - 16, 0x5a3c22); }  // 몰딩
-    for (let x = 0; x < W; x += 2) dot(OX + x, OY + wallH, 0x3a2718, 0.5);                                              // 벽 그림자
-    // ── 창 ── 벽 오른쪽. 햇살이 마루에 떨어진다
-    const wx = OX + W - IT * 3.4, wy = OY + 10, ww = IT * 2.2, wh = wallH - 30;
-    for (let y = 0; y < wh; y += 2) for (let x = 0; x < ww; x += 2) dot(wx + x, wy + y, hash(x, y) > 0.8 ? 0xcfe8f5 : 0xaed4ea);
-    for (let x = 0; x < ww; x += 2) { dot(wx + x, wy - 2, 0x5a3c22); dot(wx + x, wy + wh, 0x5a3c22); }
-    for (let y = -2; y < wh + 2; y += 2) { dot(wx - 2, wy + y, 0x5a3c22); dot(wx + ww, wy + y, 0x5a3c22); }
-    for (let y = 0; y < wh; y += 2) dot(wx + ww / 2, wy + y, 0x5a3c22);
-    // 190차 — 창으로 드는 빛은 시각·날씨를 따라 `HomeAmbience`가 그린다(구 고정 햇살 폐기)
-    // ── 벽시계 (판) ── 바늘은 실제 시각을 따라 `drawClockHands`가 따로 그린다
-    const cx = OX + IT * 1.4, cy = OY + Math.round(IT * 0.62);
-    g.fillStyle(0x3a2718, 1); g.fillCircle(cx, cy, 16);
-    g.fillStyle(0xf2e2b8, 1); g.fillCircle(cx, cy, 13);
-    g.fillStyle(0x3a2718, 1);
-    for (let a = 0; a < 12; a++) g.fillRect(cx + Math.round(Math.cos(a * Math.PI / 6) * 10) - 1, cy + Math.round(Math.sin(a * Math.PI / 6) * 10) - 1, 2, 2);
-    // ── 벽 선반 + 책 ── (190차 — 달력·어탁 자리를 내느라 선반을 줄였다)
-    const sx = OX + IT * 4.1, sy = OY + Math.round(IT * 0.72);
-    for (let x = 0; x < IT * 1.9; x += 2) { dot(sx + x, sy, 0x8a6138); dot(sx + x, sy + 2, 0x5a3c22); }
-    const books = [0xb04a3a, 0x3a6ea5, 0x3f9e63, 0xc2913a, 0x8a5aa8];
+    for (let x = 0; x < W; x++) { put(x, WALL_H - 15, 0x8a6138); put(x, WALL_H - 14, 0x5a3c22); put(x, WALL_H, 0x3a2718, 0.45); put(x, WALL_H + 1, 0x3a2718, 0.25); }
+    for (let x = 0; x < W; x++) put(x, 0, 0x5a3c22);                                             // 천장 몰딩
+    // ── 창 ── 창틀 · 유리(하늘) · 가운데 문살. 창으로 드는 빛은 `HomeAmbience`가 그린다
+    const wn = ROOM_WIN;
+    rect(wn.x - 2, wn.y - 2, wn.w + 4, wn.h + 4, 0x5a3c22);
+    for (let y = 0; y < wn.h; y++) for (let x = 0; x < wn.w; x++) put(wn.x + x, wn.y + y, hash(x, y) > 0.86 ? 0xcfe8f5 : y < wn.h * 0.4 ? 0xb8dcef : 0xaed4ea);
+    for (let y = 0; y < wn.h; y++) { put(wn.x + wn.w / 2, wn.y + y, 0x5a3c22); put(wn.x + wn.w / 2 + 1, wn.y + y, 0x6a4728); }
+    for (let x = 0; x < wn.w; x++) put(wn.x + x, wn.y + wn.h + 2, 0x8a6138);                      // 창턱
+    // ── 벽시계 판 ── 바늘은 실제 시각대로 `drawClockHands`
+    const ck = ROOM_CLOCK;
+    for (let y = -ck.r - 2; y <= ck.r + 2; y++) for (let x = -ck.r - 2; x <= ck.r + 2; x++) {
+      const d = Math.hypot(x, y);
+      if (d <= ck.r + 1.5) put(ck.x + x, ck.y + y, d > ck.r - 0.5 ? 0x3a2718 : 0xf2e2b8);
+    }
+    for (let a = 0; a < 12; a++) put(ck.x + Math.round(Math.cos(a * Math.PI / 6) * (ck.r - 2)), ck.y + Math.round(Math.sin(a * Math.PI / 6) * (ck.r - 2)), 0x3a2718);
+    // ── 벽 선반 + 책 ──
+    const bk = WALL_DECOR.find((d) => d.id === 'books')!;
+    const sx = Math.round(bk.x0 * IT), sw = Math.round((bk.x1 - bk.x0) * IT);
+    for (let x = 0; x < sw; x++) { put(sx + x, ROOM_BOOKS_Y, 0x8a6138); put(sx + x, ROOM_BOOKS_Y + 1, 0x5a3c22); put(sx + x, ROOM_BOOKS_Y + 2, 0x3a2718, 0.4); }
+    const books = [0xb04a3a, 0x3a6ea5, 0x3f9e63, 0xc2913a, 0x8a5aa8, 0x6a8a9a, 0xd9cdb4];
+    let bx = sx + 3;
     books.forEach((col, i) => {
-      const bx = sx + 6 + i * 16, bh = 22 + (i % 3) * 5;
-      for (let y = 0; y < bh; y += 2) for (let x = 0; x < 10; x += 2) dot(bx + x, sy - bh + y, y < 3 ? 0xffffff : col);
+      const bw = 5 + (i % 2), bh = 13 + (i % 3) * 3;
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) put(bx + x, ROOM_BOOKS_Y - bh + y, y === 0 ? 0xf2ead8 : x === bw - 1 ? (col & 0xfefefe) >> 1 : col);
+      put(bx + 1, ROOM_BOOKS_Y - bh + 4, 0xf2ead8, 0.7);
+      bx += bw + 1;
     });
-    // ── 달력 (190차) ── 못에 걸린 한 장 달력: 붉은 머리띠 + 날짜 칸 + 오늘 동그라미
+    // ── 달력 ── 붉은 머리띠 · 날짜 칸 · 오늘
     const cal = this.wallRect('calendar');
-    for (let y = 0; y < cal.height; y += 2) for (let x = 0; x < cal.width; x += 2) {
-      dot(cal.x + x, cal.y + y, y < 8 ? 0xb04a3a : (x === 0 || x >= cal.width - 2 || y >= cal.height - 2) ? 0xc8bca0 : 0xf4ead2);
+    const cx0 = cal.x - OX, cy0 = cal.y - OY;
+    for (let y = 0; y < cal.height; y++) for (let x = 0; x < cal.width; x++) {
+      put(cx0 + x, cy0 + y, y < 6 ? 0xb04a3a : (x === 0 || x === cal.width - 1 || y === cal.height - 1) ? 0xc8bca0 : 0xf4ead2);
     }
-    dot(cal.x + cal.width / 2 - 1, cal.y - 2, 0x3a2718);
+    put(cx0 + cal.width / 2, cy0 - 1, 0x3a2718);
     const today = Number(kstParts().d);
-    for (let k = 0; k < 28; k++) {
-      const cx = cal.x + 4 + (k % 7) * 4, cy = cal.y + 12 + Math.floor(k / 7) * 6;
-      dot(cx, cy, k + 1 === Math.min(28, today) ? 0xd03a2a : 0x8a7a64);
-    }
-    // ── 어탁 액자 (190차) ── 나무 테 + 한지. 먹으로 뜬 고기는 `drawFishPrintInk`가 얹는다
+    for (let k = 0; k < 28; k++) put(cx0 + 3 + (k % 7) * 2.6, cy0 + 9 + Math.floor(k / 7) * 4, k + 1 === Math.min(28, today) ? 0xd03a2a : 0x8a7a64);
+    // ── 어탁 액자 ── 나무 테 + 한지(먹으로 뜬 고기는 `drawFishPrintInk`)
     const fp = this.wallRect('fishprint');
-    for (let y = 0; y < fp.height; y += 2) for (let x = 0; x < fp.width; x += 2) {
-      const edge = x < 4 || x >= fp.width - 4 || y < 4 || y >= fp.height - 4;
-      dot(fp.x + x, fp.y + y, edge ? ((x + y) % 6 === 0 ? 0x4a3018 : 0x5a3c22) : (hash(x, y + 77) > 0.9 ? 0xe6dcc4 : 0xf2ead8));
+    const fx0 = fp.x - OX, fy0 = fp.y - OY;
+    for (let y = 0; y < fp.height; y++) for (let x = 0; x < fp.width; x++) {
+      const edge = x < 2 || x >= fp.width - 2 || y < 2 || y >= fp.height - 2;
+      put(fx0 + x, fy0 + y, edge ? ((x + y) % 4 === 0 ? 0x4a3018 : 0x5a3c22) : (hash(x, y + 77) > 0.9 ? 0xe6dcc4 : 0xf2ead8));
     }
-    dot(fp.x + fp.width - 10, fp.y + fp.height - 10, 0xb03a2a); dot(fp.x + fp.width - 8, fp.y + fp.height - 10, 0xb03a2a);
-    // ── 현관 (189차) ── 아래 벽을 터서 문턱과 바깥 돌계단을 보이고, 바닥에는 매트를 깐다
-    const mx = OX + DOOR_MAT.tx * IT, my = OY + DOOR_MAT.ty * IT, mw = DOOR_MAT.fw * IT;
-    for (let y = 0; y < 20; y += 2) for (let x = 0; x < mw; x += 2) {
-      const col = y < 4 ? 0x2a1a0e : (hash(x, y + 400) > 0.85 ? 0xc9c2b0 : 0xb5ad98);
-      dot(mx + x, OY + H + y, col);
+    put(fx0 + fp.width - 5, fy0 + fp.height - 5, 0xb03a2a); put(fx0 + fp.width - 4, fy0 + fp.height - 5, 0xb03a2a);
+    // ── 현관 ── 문턱 · 바깥 돌계단 · 문설주 · 매트
+    const mx = DOOR_MAT.tx * IT, my = DOOR_MAT.ty * IT, mw = DOOR_MAT.fw * IT;
+    for (let y = 0; y < PAD; y++) for (let x = 0; x < mw; x++) put(mx + x, H + y, y < 3 ? 0x2a1a0e : y === 9 ? 0x9a927c : y === 15 ? 0x847c68 : hash(x, y + 400) > 0.85 ? 0xc9c2b0 : 0xb5ad98);
+    for (let y = -4; y < PAD; y++) { put(mx - 1, H + y, 0x2a1a0e); put(mx + mw, H + y, 0x2a1a0e); }
+    for (let y = 0; y < IT * 1.2; y++) for (let x = 0; x < mw; x++) put(mx + x, H - y, 0xfff3c4, 0.06);    // 열린 문으로 드는 빛
+    for (let y = 4; y < IT - 3; y++) for (let x = 4; x < mw - 4; x++) {
+      const edge = x < 7 || x > mw - 8 || y < 7 || y > IT - 6;
+      put(mx + x, my + y, edge ? 0x6e2f22 : ((x >> 1) + (y >> 1)) % 3 === 0 ? 0xa8563a : 0x96492f);
     }
-    for (let x = 0; x < mw; x += 2) { dot(mx + x, OY + H + 12, 0x9a927c); dot(mx + x, OY + H + 18, 0x847c68); }
-    for (let y = -6; y < 20; y += 2) { dot(mx - 2, OY + H + y, 0x2a1a0e); dot(mx + mw, OY + H + y, 0x2a1a0e); }   // 문설주
-    g.fillStyle(0xfff3c4, 0.08); g.fillRect(mx, OY + H - IT * 1.2, mw, IT * 1.2);                                   // 열린 문으로 드는 빛
-    for (let y = 6; y < IT - 4; y += 2) for (let x = 6; x < mw - 6; x += 2) {
-      const edge = x < 10 || x > mw - 12 || y < 10 || y > IT - 8;
-      const weave = ((x >> 1) + (y >> 1)) % 4 < 2;
-      dot(mx + x, my + y, edge ? 0x6e2f22 : weave ? 0xa8563a : 0x96492f);
-    }
-    for (let x = 8; x < mw - 8; x += 4) { dot(mx + x, my + 4, 0xd8c8a0); dot(mx + x, my + IT - 4, 0xd8c8a0); }       // 술
+    for (let x = 6; x < mw - 6; x += 3) { put(mx + x, my + 3, 0xd8c8a0); put(mx + x, my + IT - 3, 0xd8c8a0); }   // 술
+    ctx.putImageData(img, 0, 0);
+    tex.refresh();
+    this.add.image(OX - PAD, OY - PAD, key).setOrigin(0, 0).setDepth(1);
   }
 
   /** 벽시계 바늘 — 실제 한국 시각을 따른다 (30초마다 다시 그린다) */
@@ -1079,18 +1101,16 @@ export class HomeInteriorScene extends Phaser.Scene {
     const g = this.clockG;
     if (!g) return;
     g.clear();
-    const cx = OX + IT * 1.4, cy = OY + Math.round(IT * 0.62);
+    const cx = OX + ROOM_CLOCK.x, cy = OY + ROOM_CLOCK.y;
     const p = kstParts();
     const h = (Number(p.hh) % 12) + Number(p.mi) / 60, m = Number(p.mi);
     const hand = (ang: number, len: number, col: number): void => {
       g.fillStyle(col, 1);
-      for (let t = 0; t <= len; t += 1.5) {
-        g.fillRect(Math.round(cx + Math.sin(ang) * t) - 1, Math.round(cy - Math.cos(ang) * t) - 1, 2, 2);
-      }
+      for (let t = 0; t <= len; t += 0.7) g.fillRect(Math.round(cx + Math.sin(ang) * t), Math.round(cy - Math.cos(ang) * t), 1, 1);
     };
-    hand((h / 12) * Math.PI * 2, 6, 0x3a2718);
-    hand((m / 60) * Math.PI * 2, 9, 0x5a3c22);
-    g.fillStyle(0xb04a3a, 1); g.fillRect(cx - 1, cy - 1, 2, 2);
+    hand((h / 12) * Math.PI * 2, 4, 0x3a2718);
+    hand((m / 60) * Math.PI * 2, 7, 0x5a3c22);
+    g.fillStyle(0xb04a3a, 1); g.fillRect(cx, cy, 1, 1);
   }
 
   /** 어탁 — 지금까지 낚은 가장 큰 고기를 먹빛 실루엣으로 액자 속 한지에 얹는다 (190차) */
@@ -1113,7 +1133,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private furnDepth(f: FurnInstance): number {
     if (FURN_DEFS[f.kind].floor) return 6;
     const { h } = footprint(f.kind, f.dir);
-    return 20 + (OY + (f.ty + h) * IT - 14) * 0.001;
+    return 20 + (OY + (f.ty + h) * IT - 9) * 0.001;
   }
 
   /**
@@ -1127,9 +1147,8 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.tankSwim = [];
     for (const f of this.hs.placed) {
       if (f.id === hideId) continue;
-      const g = this.add.graphics();
-      // 190차 — 화분 목마름 · 스탠드 켜짐은 개체마다 다르다
-      drawFurnitureArt(g, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id), ...this.vaseArt(f) });
+      // 190차 — 화분 목마름 · 스탠드 켜짐은 개체마다 다르다 · 363차 — 3D로 구운 그림(`addFurnitureArt`)
+      const g = addFurnitureArt(this, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id), ...this.vaseArt(f) });
       g.setPosition(OX + f.tx * IT, OY + f.ty * IT).setDepth(this.furnDepth(f));
       this.furnViews.set(f.id, g);
       if (f.kind === 'aquarium') this.buildTankFish(f);
@@ -1145,19 +1164,20 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.hs.tank(f.id).forEach((fish, i) => {
       const key = tankFishTexture(fish, this);
       if (!key || !this.textures.exists(key)) return;
-      const len = Phaser.Math.Clamp(8 + fish.lengthCm * 0.4, 10, 22);
+      const len = Phaser.Math.Clamp(5 + fish.lengthCm * 0.25, 6, 13);   // 363차 — 수조 1.2m에 맞춘 크기
       const fit = fitFishTexture(this.textures, key, len, 999);
       const v = (i % 2 ? -1 : 1) * (0.01 + (i % 3) * 0.004);
       let img: Phaser.GameObjects.Image;
       let a0: number, a1: number;
       if (vertical) {
         // 위에서 보는 물낯(위 끝 ~ 앞 유리면) 안 — 가운데 줄 근처에서 위아래로
-        a0 = y0 + 10; a1 = y0 + tankFaceTop(h * IT) - 6;
-        const cx = x0 + (w * IT) / 2 + (((i * 7) % 13) - 6);
-        img = this.add.image(cx, a0 + 12 + ((i * 23) % Math.max(1, a1 - a0 - 24)), fit.key).setAngle(v > 0 ? 90 : -90);
+        // 363차 — 구운 세로 수조의 물낯(칸 중심 기준 위로 0.94 × 32px)
+        a0 = y0 + (h * IT) / 2 - 46; a1 = y0 + (h * IT) / 2 - 12;
+        const cx = x0 + (w * IT) / 2 + (((i * 7) % 5) - 2);
+        img = this.add.image(cx, a0 + 8 + ((i * 23) % Math.max(1, a1 - a0 - 16)), fit.key).setAngle(v > 0 ? 90 : -90);
       } else {
-        a0 = x0 + 10; a1 = x0 + w * IT - 10;
-        const top = y0 + 10, bottom = y0 + IT - 28;
+        a0 = x0 + (w * IT) / 2 - 16; a1 = x0 + (w * IT) / 2 + 16;
+        const top = y0 - 6, bottom = y0 + 4;
         img = this.add.image(a0 + 12 + ((i * 23) % (a1 - a0 - 24)), top + ((i * 7) % Math.max(1, bottom - top)), fit.key);
       }
       img.setDisplaySize(len, Math.max(4, fit.h)).setDepth(this.furnDepth(f) + 0.0001);
@@ -1189,14 +1209,14 @@ export class HomeInteriorScene extends Phaser.Scene {
       const depth = this.furnDepth(f) + 0.0002;
       if (f.dir === 'left' || f.dir === 'right') {
         // 274차 — 세로 수조: 앞 유리면 안에서 짧게 오른다
-        const by0 = OY + f.ty * IT + h * IT - 22;
-        const b = this.add.rectangle(OX + f.tx * IT + 12 + Math.random() * (w * IT - 24), by0, 2, 2, 0xe8f6ff, 0.9).setDepth(depth);
-        this.tweens.add({ targets: b, y: OY + f.ty * IT + tankFaceTop(h * IT) + 2, alpha: 0.2, duration: 900, onComplete: () => b.destroy() });
+        const by0 = OY + f.ty * IT + (h * IT) / 2 - 12;
+        const b = this.add.rectangle(OX + f.tx * IT + (w * IT) / 2 - 3 + Math.random() * 6, by0, 1, 1, 0xe8f6ff, 0.9).setDepth(depth);
+        this.tweens.add({ targets: b, y: by0 - 20, alpha: 0.2, duration: 900, onComplete: () => b.destroy() });
         continue;
       }
-      const bx = OX + f.tx * IT + 14 + Math.random() * (w * IT - 28);
-      const b = this.add.rectangle(bx, OY + f.ty * IT + IT - 28, 2, 2, 0xe8f6ff, 0.9).setDepth(depth);
-      this.tweens.add({ targets: b, y: OY + f.ty * IT + 8, alpha: 0.2, duration: 1400, onComplete: () => b.destroy() });
+      const bx = OX + f.tx * IT + (w * IT) / 2 - 14 + Math.random() * 28;
+      const b = this.add.rectangle(bx, OY + f.ty * IT + 5, 1, 1, 0xe8f6ff, 0.9).setDepth(depth);
+      this.tweens.add({ targets: b, y: OY + f.ty * IT - 7, alpha: 0.2, duration: 1400, onComplete: () => b.destroy() });
     }
   }
 
@@ -1214,12 +1234,12 @@ export class HomeInteriorScene extends Phaser.Scene {
     const out: AmbienceLight[] = [];
     for (const f of this.hs.placed) {
       if (f.kind === 'stand' && this.hs.isLampOn(f.id)) {
-        out.push({ x: OX + f.tx * IT + IT / 2, y: OY + f.ty * IT + 6, r: 190, color: 0xffd98a });
+        out.push({ x: OX + f.tx * IT + IT / 2, y: OY + f.ty * IT - 9, r: 150, color: 0xffd98a });
       } else if (f.kind === 'aquarium') {
         const { w, h } = footprint(f.kind, f.dir);
         // 274차 — 세로 수조는 물낯 한가운데에서 빛난다
         const vertical = f.dir === 'left' || f.dir === 'right';
-        out.push({ x: OX + (f.tx + w / 2) * IT, y: OY + f.ty * IT + (vertical ? Math.round(tankFaceTop(h * IT) / 2) : 16), r: 80, color: 0x5ab8ff });
+        out.push({ x: OX + (f.tx + w / 2) * IT, y: OY + f.ty * IT + (vertical ? (h * IT) / 2 - 28 : -2), r: 64, color: 0x5ab8ff });
       }
     }
     return out;
@@ -1346,7 +1366,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     // 324차 — 집 안에서도 짐 무게가 걸음을 늦춘다(70kg을 넘으면 제자리)
     const enc = GameState.encumbrance;
     const running = !!this.cursors.shift?.isDown && enc.canRun;
-    const spd = 0.18 * delta * (running ? 1 + (TUNING.vitals.runSpeedMult - 1) * enc.runBonus : 1) * enc.moveMult;
+    const spd = 0.13 * delta * (running ? 1 + (TUNING.vitals.runSpeedMult - 1) * enc.runBonus : 1) * enc.moveMult;
     let dx = 0, dy = 0;
     if (this.cursors.left.isDown) { dx = -spd; this.facing = 'left'; }
     else if (this.cursors.right.isDown) { dx = spd; this.facing = 'right'; }
@@ -1382,14 +1402,14 @@ export class HomeInteriorScene extends Phaser.Scene {
 
   private collides(px: number, py: number): boolean {
     // 방 경계 (상단 벽 밴드 아래부터. py = 발밑)
-    if (px < OX + 12 || px > OX + ROOM_W * IT - 12) return true;
-    if (py < OY + IT * 2.0 || py > OY + ROOM_H * IT - 6) return true;
+    if (px < OX + 8 || px > OX + ROOM_W * IT - 8) return true;
+    if (py < OY + FLOOR_TOP * IT || py > OY + ROOM_H * IT - 4) return true;
     // 가구 AABB (발밑 기준 — 발이 가구 앞면에 닿으면 정지)
     for (const f of this.hs.placed) {
       if (!FURN_DEFS[f.kind].collides) continue;
       const { w: fw, h: fh } = footprint(f.kind, f.dir);
       const x = OX + f.tx * IT, y = OY + f.ty * IT, w = fw * IT, h = fh * IT;
-      if (px > x - 8 && px < x + w + 8 && py > y + 8 && py < y + h + 12) return true;
+      if (px > x - 6 && px < x + w + 6 && py > y + 3 && py < y + h + 6) return true;   // 363차 — 칸 32px · 3D 앞면
     }
     return false;
   }
@@ -1457,7 +1477,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (fromWall < REACH_PX && !this.visit) {   // 307차 — 남의 집 책장 · 달력은 보기만
       for (const d of WALL_DECOR) {
         const dx = Math.max(OX + d.x0 * IT - this.px, 0, this.px - (OX + d.x1 * IT));
-        if (dx > 14) continue;
+        if (dx > 10) continue;
         const dd = dx + fromWall;
         if (dd < bestD && consider({ kind: 'wall', id: d.id }, dd)) { bestD = dd; best = { kind: 'wall', id: d.id }; }
       }
@@ -1465,7 +1485,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     // 190차 — 고양이: 발치에 있으면 가구보다 먼저
     if (this.cat && !this.visit) {   // 307차 — 남의 집 고양이는 지켜보기만
       const d = Math.hypot(this.cat.x - this.px, this.cat.y - this.py);
-      if (d < 34 && d - 12 < bestD && consider({ kind: 'cat' }, d - 12)) best = { kind: 'cat' };
+      if (d < 26 && d - 9 < bestD && consider({ kind: 'cat' }, d - 9)) best = { kind: 'cat' };
     }
     this.near = best;
     this.nearBlocked = best ? null : blocked;
@@ -1777,7 +1797,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   /** 방송 중 — 라디오에서 소리 물결이 피어오른다 */
   private startRadioWaves(src: FurnInstance): void {
     this.radioWaves?.remove();
-    const x = OX + src.tx * IT + IT - 10, y = OY + src.ty * IT + 10;
+    const x = OX + src.tx * IT + IT - 8, y = OY + src.ty * IT - 6;
     this.radioWaves = this.time.addEvent({
       delay: 650, loop: true, callback: () => {
         const g = this.add.graphics().setDepth(31);

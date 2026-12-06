@@ -17,6 +17,7 @@
  * ⚠ 스톡 · 타일셋 그림을 본떠 넣지 않는다 — 여기 그림은 전부 이 코드가 만든다(출처 표기 · 이용 조건이 붙지 않는다).
  */
 
+import { PRERENDER_FURNITURE } from '../../data/PrerenderFurnitureArt.js';
 import Phaser from 'phaser';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
 import { PRERENDER_FLORA } from '../../data/PrerenderFloraArt.js';
@@ -782,6 +783,7 @@ export function prerenderFiles(): [string, string][] {
   for (const [id, arts] of Object.entries(PRERENDER_TREES)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/trees/${id}_${v}.png`]));
   for (const [id, arts] of Object.entries(PRERENDER_PROPS)) arts.forEach((_, v) => out.push([`pr_${id}_${v}`, `prerender/props/${id}_${v}.png`]));
   for (const [key, a] of Object.entries(PRERENDER_FLORA)) out.push([key, a.file]);   // 356차 — 들꽃 포기
+  for (const key of Object.keys(PRERENDER_FURNITURE)) out.push([`pf_${key}`, `prerender/furniture/${key}.png`]);   // 363차 — 집 가구
   return out;
 }
 

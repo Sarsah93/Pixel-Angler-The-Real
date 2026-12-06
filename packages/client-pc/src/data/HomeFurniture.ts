@@ -22,15 +22,19 @@
  */
 
 import Phaser from 'phaser';
+import { PRERENDER_FURNITURE, FURNITURE_ROUND } from './PrerenderFurnitureArt.js';
 
-/** 실내 칸 크기(px) — 외부(20px)보다 큼직하게 */
-export const IT = 48;
-export const ROOM_W = 12;
-export const ROOM_H = 10;
+/**
+ * 실내 칸 크기(px) — 363차: 칸 하나 = 약 1m(캐릭터 키 56px ≈ 1.7m · 바깥과 같은 1px 그림).
+ * 옛 48px 칸은 가구가 사람의 두 배를 넘었다(침대 약 2.9 × 4.4m) — 사용자 「건물 내부 픽셀 정합성」.
+ */
+export const IT = 32;
+export const ROOM_W = 16;
+export const ROOM_H = 13;
 /** 바닥이 시작되는 행 (0~1행은 벽) */
 export const FLOOR_TOP = 2;
 /** 현관 매트 — 이 칸들을 밟고 아래로 걸어 나가면 밖이다. 가구를 올릴 수 없다 */
-export const DOOR_MAT = { tx: 5, ty: 9, fw: 2, fh: 1 } as const;
+export const DOOR_MAT = { tx: 7, ty: 12, fw: 2, fh: 1 } as const;
 
 export type FurnDir = 'down' | 'left' | 'up' | 'right';
 /** 돌리는 순서 (시계 방향) */
@@ -74,16 +78,16 @@ export interface FurnDef {
 }
 
 export const FURN_DEFS: Record<FurnKind, FurnDef> = {
-  fridge:     { nameKo: '냉장고',     w: 1, h: 2, collides: true, storable: true, upright: true, action: 'fridge' },
+  fridge:     { nameKo: '냉장고',     w: 1, h: 1, collides: true, storable: true, upright: true, action: 'fridge' },
   sink:       { nameKo: '개수대',     w: 1, h: 1, collides: true, storable: true, action: 'cook' },
   stove:      { nameKo: '가스레인지', w: 2, h: 1, collides: true, storable: true, action: 'cook' },
-  bed:        { nameKo: '침대',       w: 2, h: 3, collides: true, storable: false, action: 'bed' },
+  bed:        { nameKo: '침대',       w: 2, h: 2, collides: true, storable: false, action: 'bed' },
   stand:      { nameKo: '협탁',       w: 1, h: 1, collides: true, storable: true, action: 'lamp' },
-  island:     { nameKo: '식탁',       w: 3, h: 1, collides: true, storable: true },
+  island:     { nameKo: '식탁',       w: 2, h: 1, collides: true, storable: true },
   chair:      { nameKo: '의자',       w: 1, h: 1, collides: true, storable: true, action: 'chair' },
   sofa:       { nameKo: '소파',       w: 2, h: 1, collides: true, storable: true, action: 'sofa' },
   rug:        { nameKo: '러그',       w: 3, h: 2, collides: false, floor: true, storable: true },
-  wardrobe:   { nameKo: '옷장',       w: 1, h: 2, collides: true, storable: true, upright: true, action: 'wardrobe' },
+  wardrobe:   { nameKo: '옷장',       w: 1, h: 1, collides: true, storable: true, upright: true, action: 'wardrobe' },
   shelf:      { nameKo: '수납 선반',  w: 2, h: 1, collides: true, storable: true, action: 'shelf' },
   plant:      { nameKo: '화분',       w: 1, h: 1, collides: true, storable: true, action: 'plant' },
   father_box: { nameKo: '낚시 상자',  w: 1, h: 1, collides: true, storable: true, action: 'father_box' },
@@ -100,9 +104,9 @@ export const FURN_DEFS: Record<FurnKind, FurnDef> = {
  */
 export type WallDecorId = 'books' | 'calendar' | 'fishprint';
 export const WALL_DECOR: { id: WallDecorId; nameKo: string; x0: number; x1: number }[] = [
-  { id: 'books', nameKo: '책', x0: 4.1, x1: 6.0 },
-  { id: 'calendar', nameKo: '달력', x0: 6.25, x1: 6.95 },
-  { id: 'fishprint', nameKo: '어탁', x0: 7.15, x1: 8.45 },
+  { id: 'books', nameKo: '책', x0: 5.2, x1: 7.2 },
+  { id: 'calendar', nameKo: '달력', x0: 7.6, x1: 8.3 },
+  { id: 'fishprint', nameKo: '어탁', x0: 8.7, x1: 10.3 },
 ];
 
 /** 벽 장식 앞자리 — 이 칸들 중 하나에 닿으면 쓸 수 있다 */
@@ -127,23 +131,24 @@ export interface FurnInstance {
  * 좌측 상단 = 주방 · 우상단 = 침대 · 가운데 = 식탁과 의자 둘 · 좌측 = 소파(러그 쪽을 본다) · 하단 가운데 = 현관 매트.
  */
 export const DEFAULT_LAYOUT: FurnInstance[] = [
-  { id: 'fridge',     kind: 'fridge',     tx: 0,  ty: 2, dir: 'down' },
-  { id: 'sink',       kind: 'sink',       tx: 1,  ty: 2, dir: 'down' },
-  { id: 'stove',      kind: 'stove',      tx: 2,  ty: 2, dir: 'down' },
-  { id: 'bed',        kind: 'bed',        tx: 9,  ty: 2, dir: 'down' },
-  { id: 'stand',      kind: 'stand',      tx: 11, ty: 2, dir: 'down' },
-  { id: 'island',     kind: 'island',     tx: 5,  ty: 3, dir: 'down' },
-  { id: 'chair_1',    kind: 'chair',      tx: 5,  ty: 4, dir: 'up' },
-  { id: 'chair_2',    kind: 'chair',      tx: 7,  ty: 4, dir: 'up' },
-  { id: 'sofa',       kind: 'sofa',       tx: 2,  ty: 6, dir: 'right' },
-  { id: 'rug',        kind: 'rug',        tx: 5,  ty: 5, dir: 'down' },
-  { id: 'wardrobe',   kind: 'wardrobe',   tx: 11, ty: 6, dir: 'down' },
-  { id: 'shelf',      kind: 'shelf',      tx: 0,  ty: 7, dir: 'down' },
-  { id: 'plant',      kind: 'plant',      tx: 4,  ty: 8, dir: 'down' },
-  // 188차 — 아버지의 낚시 상자 (침대 발치). 프롤로그 첫 목표 — 대·릴·가족사진이 들어 있다
-  { id: 'father_box', kind: 'father_box', tx: 9,  ty: 5, dir: 'down' },
+  // 363차 — 16 × 13칸(칸 = 1m) 원룸. 위 = 부엌(왼쪽) · 침실(오른쪽) · 가운데 = 식탁 · 아래 왼쪽 = 거실 · 아래 가운데 = 현관
+  { id: 'fridge',     kind: 'fridge',     tx: 0,  ty: 2,  dir: 'down' },
+  { id: 'sink',       kind: 'sink',       tx: 1,  ty: 2,  dir: 'down' },
+  { id: 'stove',      kind: 'stove',      tx: 2,  ty: 2,  dir: 'down' },
+  { id: 'bed',        kind: 'bed',        tx: 13, ty: 2,  dir: 'down' },
+  { id: 'stand',      kind: 'stand',      tx: 15, ty: 2,  dir: 'down' },
+  { id: 'island',     kind: 'island',     tx: 7,  ty: 5,  dir: 'down' },
+  { id: 'chair_1',    kind: 'chair',      tx: 7,  ty: 6,  dir: 'up' },
+  { id: 'chair_2',    kind: 'chair',      tx: 8,  ty: 6,  dir: 'up' },
+  { id: 'sofa',       kind: 'sofa',       tx: 1,  ty: 8,  dir: 'right' },
+  { id: 'rug',        kind: 'rug',        tx: 3,  ty: 8,  dir: 'down' },
+  { id: 'wardrobe',   kind: 'wardrobe',   tx: 14, ty: 7,  dir: 'down' },
+  { id: 'shelf',      kind: 'shelf',      tx: 0,  ty: 11, dir: 'down' },
+  { id: 'plant',      kind: 'plant',      tx: 5,  ty: 11, dir: 'down' },
+  // 188차 — 아버지의 낚시 상자 (침대 발치 옆). 프롤로그 첫 목표 — 대·릴·가족사진이 들어 있다
+  { id: 'father_box', kind: 'father_box', tx: 12, ty: 4,  dir: 'down' },
   // 190차 — 아버지가 소파에서 듣던 라디오 (소파 머리맡)
-  { id: 'radio',      kind: 'radio',      tx: 2,  ty: 5, dir: 'down' },
+  { id: 'radio',      kind: 'radio',      tx: 1,  ty: 7,  dir: 'down' },
 ];
 
 /** 방향을 반영한 칸 수 */
@@ -202,22 +207,14 @@ export function placementsHolding(
 export function seatsOf(kind: FurnKind, dir: FurnDir): { x: number; y: number; behind: boolean }[] {
   const { w, h } = footprint(kind, dir);
   const W = w * IT, H = h * IT;
-  if (kind === 'sofa') {
-    switch (dir) {
-      case 'down': return [{ x: W * 0.3, y: 30, behind: false }, { x: W * 0.7, y: 30, behind: false }];
-      case 'up': return [{ x: W * 0.3, y: 18, behind: true }, { x: W * 0.7, y: 18, behind: true }];
-      case 'right': return [{ x: 30, y: H * 0.36, behind: false }, { x: 30, y: H * 0.76, behind: false }];
-      case 'left': return [{ x: W - 30, y: H * 0.36, behind: false }, { x: W - 30, y: H * 0.76, behind: false }];
-    }
-  }
-  if (kind === 'chair') {
-    switch (dir) {
-      case 'down': return [{ x: 24, y: 30, behind: false }];
-      case 'up': return [{ x: 24, y: 26, behind: true }];
-      case 'right': return [{ x: 26, y: 30, behind: false }];
-      case 'left': return [{ x: 22, y: 30, behind: false }];
-    }
-  }
+  // 363차 — 3D로 구운 가구의 좌석 윗면을 화면에 옮긴 자리(바깥과 같은 빗각 — 높이 z는 화면에서 0.94z만큼 위)
+  //   모형 좌표(가운데 원점 · 앞 = 남) (mx, my, z)를 방향대로 돌려 칸 중심 + (x, −y − 0.94z)에 놓는다.
+  const at = (mx: number, my: number, z: number, behind: boolean): { x: number; y: number; behind: boolean } => {
+    const [rx, ry] = dir === 'down' ? [mx, my] : dir === 'up' ? [-mx, -my] : dir === 'right' ? [-my, mx] : [my, -mx];
+    return { x: Math.round(W / 2 + rx), y: Math.round(H / 2 - ry - 0.94 * z), behind };
+  };
+  if (kind === 'sofa') return [at(-11, -3, 15, dir === 'up'), at(11, -3, 15, dir === 'up')];
+  if (kind === 'chair') return [at(0, -1, 15.6, dir === 'up')];
   return [];
 }
 
@@ -643,7 +640,7 @@ export function drawFurnitureArt(
  * 그림과 씬의 물고기 · 공기 방울이 같은 값을 쓴다.
  */
 export function tankFaceTop(h: number): number {
-  return h - 42;
+  return h - 28;   // 363차 — 구운 수조(유리 높이 17px · 받침장 15px)
 }
 
 type DotFn = (x: number, y: number, col: number, a?: number) => void;
@@ -791,7 +788,7 @@ export type FurnUseSide = FurnDir | 'any';
 const OPPOSITE_DIR: Record<FurnDir, FurnDir> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 /** 쓰는 쪽 변 끝에서 옆으로 벗어나도 닿는 거리(px) — 앞 모서리 칸에서 가구 모서리에 바짝 붙어 서면 닿는다 */
-export const USE_SIDE_SLIP_PX = 20;
+export const USE_SIDE_SLIP_PX = 14;
 
 /** 안내 글의 쪽 이름 — 「냉장고 앞으로 돌아가자」 · 「의자 뒤로」 · 「침대 발치로」 */
 export const USE_SIDE_WORD = {
@@ -885,7 +882,7 @@ export function useReach(f: FurnInstance, side: FurnUseSide, lx: number, ly: num
   let out = 0, along = 0, slack = 0;
   switch (side) {
     case 'down': out = ly - y1; along = alongX; break;
-    case 'up': out = y0 - ly; along = alongX; slack = 8; break;
+    case 'up': out = y0 - ly; along = alongX; slack = 6; break;
     case 'left': out = x0 - lx; along = alongY; break;
     case 'right': out = lx - x1; along = alongY; break;
   }
@@ -893,13 +890,74 @@ export function useReach(f: FurnInstance, side: FurnUseSide, lx: number, ly: num
   return Math.hypot(Math.max(0, out), along);
 }
 
+/** 363차 — 구운 그림 키(`pf_` 텍스처 · `prerender/furniture/<키>.png`). 둥근 것은 방향과 상관없이 한 장 */
+export function furnitureArtKey(kind: FurnKind, dir: FurnDir, st: FurnArtState = {}): string {
+  const d = FURNITURE_ROUND.has(kind) ? 'down' : dir;
+  const v = kind === 'plant' && st.plantDry ? '_dry' : kind === 'stand' && st.lampOn ? '_on' : '';
+  return `${kind}_${d}${v}`;
+}
+
+/**
+ * 가구 그림 하나 — 363차: 3D로 구운 1px 그림(바깥 나무 · 건물과 같은 굽기 · 같은 각도).
+ * 돌려주는 Container의 원점 = 가구가 차지한 칸의 왼쪽 위(옛 Graphics와 같은 자리 약속).
+ * 그림의 기준점(칸 바닥 한가운데)을 칸 한가운데에 맞춘다 — 키 큰 가구는 칸 위로, 그림자는 오른쪽으로 넘친다.
+ * 꽃병의 꽃은 굽지 않고 1px로 얹는다(꽂은 꽃 색 · 송이 · 시듦이 개체마다 다르다).
+ * 텍스처가 없으면(굽기 전 · 로드 실패) 옛 2px 그림으로 그린다.
+ */
+export function addFurnitureArt(
+  scene: Phaser.Scene, kind: FurnKind, dir: FurnDir, st: FurnArtState = {},
+): Phaser.GameObjects.Container {
+  const c = scene.add.container(0, 0);
+  const { w: fw, h: fh } = footprint(kind, dir);
+  const W = fw * IT, H = fh * IT;
+  const key = furnitureArtKey(kind, dir, st);
+  const art = PRERENDER_FURNITURE[key];
+  if (!art || !scene.textures.exists('pf_' + key)) {
+    const g = scene.add.graphics();
+    drawFurnitureArt(g, kind, dir, st);
+    c.add(g);
+    return c;
+  }
+  const img = scene.add.image(W / 2, H / 2, 'pf_' + key).setOrigin(art.ax / art.w, art.ay / art.h);
+  c.add(img);
+  if (kind === 'vase' && st.vaseColor !== undefined) {
+    // 꽃병 입 = 기준점 위 약 15px(굽기 모형의 병 높이 16 × 0.94)
+    const g = scene.add.graphics();
+    const mx = W / 2, my = H / 2 - 15;
+    const n = st.vaseBouquet ? 6 : 3;
+    const wilt = !!st.vaseWilted;
+    const col = wilt ? 0x9a8a6a : st.vaseColor;
+    for (let i = 0; i < n; i++) {
+      const ang = (-90 + (i - (n - 1) / 2) * (st.vaseBouquet ? 18 : 24)) * Math.PI / 180;
+      const len = 7 + (i % 2) * 3;
+      g.fillStyle(wilt ? 0x7a7a4a : 0x3b8a42, 1);
+      for (let t = 0; t <= len; t++) {
+        const droop = wilt ? Math.round((t * t) / 18) : 0;
+        g.fillRect(Math.round(mx + Math.cos(ang) * t), Math.round(my + Math.sin(ang) * t) + droop, 1, 1);
+      }
+      const tx = Math.round(mx + Math.cos(ang) * len), ty = Math.round(my + Math.sin(ang) * len) + (wilt ? Math.round(len * len / 18) : 0);
+      g.fillStyle(col, 1);
+      g.fillRect(tx - 1, ty, 1, 1); g.fillRect(tx + 1, ty, 1, 1); g.fillRect(tx, ty - 1, 1, 1); g.fillRect(tx, ty + 1, 1, 1);
+      g.fillStyle(wilt ? 0x8a7a4a : 0xf2d24a, 1).fillRect(tx, ty, 1, 1);
+    }
+    c.add(g);
+  }
+  return c;
+}
+
 /**
  * 가구 아이콘 텍스처 `furn_<kind>` (190차 — 상점 목록·아이템 아이콘). 한 번 굽고 재사용한다.
- * 그림이 칸 위로 조금 넘치는 가구(스탠드 갓)가 있어 위쪽에 여백을 둔다.
+ * 363차 — 구운 앞모습(`pf_<kind>_down`)이 있으면 그 그림이 아이콘이다(스탠드는 켠 모습).
  */
 export function ensureFurnitureIcon(scene: Phaser.Scene, kind: FurnKind): string {
   const key = `furn_${kind}`;
   if (scene.textures.exists(key)) return key;
+  const baked = 'pf_' + furnitureArtKey(kind, 'down', { lampOn: true });
+  if (scene.textures.exists(baked)) {
+    const src = scene.textures.get(baked).getSourceImage() as HTMLImageElement;
+    scene.textures.addImage(key, src);
+    return key;
+  }
   const { w, h } = footprint(kind, 'down');
   const pad = 8;
   const g = scene.make.graphics({ x: 0, y: 0 }, false);

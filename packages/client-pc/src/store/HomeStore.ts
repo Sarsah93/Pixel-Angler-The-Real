@@ -25,6 +25,9 @@ import {
 } from '../data/HomeFurniture.js';
 import type { CatchMethod, MpHomeInteriorView } from '@tra/core';
 
+/** 363차 — 방 격자 판(`HomeSaveState.layoutV`) */
+export const HOME_LAYOUT_V = 2;
+
 export type HomeStorageKind = 'wardrobe' | 'shelf';
 
 /** 보관함 칸 수 · 받는 물건 */
@@ -88,6 +91,8 @@ export interface HomeSaveState {
   tanks?: Record<string, TankFish[]>;
   /** 191차 — 방에서 아주 치운 기본 가구 id (로드 때 기본 배치로 다시 채우지 않는다 — 아버지의 낚시 상자) */
   discarded?: string[];
+  /** 363차 — 방 격자 판(1 = 옛 48px 칸 12 × 10 · 2 = 1m 칸 16 × 13). 낮으면 불러올 때 기본 배치로 되돌린다 */
+  layoutV?: number;
   /** 280차 — 저장 시각(옷장 · 선반에 둔 미끼 · 먹거리의 신선도 시계를 게임을 끈 동안 멈추는 데 쓴다) */
   savedAtMs?: number;
   /** 356 C — 꽃병 id → 꽂힌 꽃(종 · 꽃다발인가 · 꽃이 신선도 시계를 시작한 때 ms) */
@@ -442,6 +447,7 @@ export class HomeStoreManager {
       tanks: Object.fromEntries(Object.entries(this.tanks).map(([k, v]) => [k, v.map((f) => ({ ...f }))])),
       discarded: [...this.discarded],
       savedAtMs: Date.now(),
+      layoutV: HOME_LAYOUT_V,
       vases: Object.fromEntries(Object.entries(this.vases).map(([k, v]) => [k, { ...v }])),
     };
   }
@@ -456,7 +462,13 @@ export class HomeStoreManager {
     if (Array.isArray(s.discarded)) this.discarded = s.discarded.filter((x): x is string => typeof x === 'string');
     const valid = (f: FurnInstance | null | undefined): f is FurnInstance =>
       !!f && typeof f.id === 'string' && !!FURN_DEFS[f.kind as FurnKind] && DIRS.includes(f.dir);
-    if (Array.isArray(s.placed)) {
+    if (Array.isArray(s.placed) && (s.layoutV ?? 1) < HOME_LAYOUT_V) {
+      // 363차 — 방이 1m 칸으로 넓어져 옛 자리가 맞지 않는다: 기본 가구는 새 기본 자리로, 산 가구는 넣어 둔 목록으로(잃지 않는다)
+      const old = s.placed.concat(s.stored ?? []).filter(valid);
+      const defIds = new Set(DEFAULT_LAYOUT.map((d) => d.id));
+      this.placed = DEFAULT_LAYOUT.filter((d) => !this.discarded.includes(d.id)).map((d) => ({ ...d }));
+      this.stored = old.filter((o) => !defIds.has(o.id)).map((o) => ({ ...o, tx: 0, ty: 0 }));
+    } else if (Array.isArray(s.placed)) {
       this.placed = s.placed.filter(valid).map((f) => ({ ...f }));
       this.stored = (s.stored ?? []).filter(valid).filter((f) => !this.placed.some((p) => p.id === f.id)).map((f) => ({ ...f }));
       for (const d of DEFAULT_LAYOUT) {

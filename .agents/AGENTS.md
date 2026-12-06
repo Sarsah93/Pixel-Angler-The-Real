@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 362(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 363 A · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 362(2)차) — 들어갈 때 옛 외형이 잠깐 보이던 것 · 배포본 첫 튜토리얼 점검**
+**최근 변경 (2026-12-06 363차 A) — 내 집 실내를 1px · 3D 굽기 · 실제 비율로(시범)**
+
+- 실내 칸 48 → 32px(1m) · 방 16 × 13 · 가구 18종을 Blender로 구워 네 방향 68장(`public/prerender/furniture/` · `addFurnitureArt`).
+- 방 그림은 1px 캔버스 한 장(마루 · 회벽 · 징두리 · 창 · 시계 · 선반 · 달력 · 어탁 · 현관) · 배치 모드도 구운 그림.
+- 옛 저장의 방 배치는 기본 자리로 · 산 가구는 넣어 둔 목록(`HomeStore` `layoutV` 2) · 가게 실내는 363 B(사용자 확인 뒤).
+- 상세: [363 A 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-363-home-interior-3d.md).
+
+**이전 변경 (2026-12-06 362(2)차) — 들어갈 때 옛 외형이 잠깐 보이던 것 · 배포본 첫 튜토리얼 점검**
 
 - 주인공 시트 키는 지금 차림(`characterLook()`)의 모양 키라 캐릭터 만들기 미리보기 시트와 달랐다 — 굽는 동안 옛 2D(`chr_`)가 섰다(배포본 실측 약 9초).
 - 필드로 들어가는 다섯 곳을 `whenPlayerSheetReady`로 감쌌다(가림막 「캐릭터 준비 중」 · 20초 상한) · 옷을 바꿔 굽는 동안은 직전 복셀 텍스처를 둔다.
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - core `CastRelease` — 채비별 휘두름(찌 · 원투 · 루어 · 에기) · 대 끝 호 위 황동 표적(조준한 곳까지 닿는 힘) · 실수 여섯 · 탄도 `originZ` · `loft`.
 - 미리보기 · 표적 · 실제 비행은 `castBase` 하나 · 몸 8방향(조준 자유) · 젖힘(몸 쪽으로 끌기) · 첫 던지기 가리킴 둘 · 차수표 = PLAN §2-0.
 - 상세: [362차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-362-cast-choreography.md).
-
-**이전 변경 (2026-12-06 361차) — 세워 든 낚싯대의 릴 · 대 끝에 매단 찌**
-
-- 릴은 장착한 릴의 생김새대로(core `reelLookOf` — 스피닝 · 베이트 · 양축 · 레버 드랙 · 없음) · `umbrella.mjs` `reelCaps`.
-- 대 끝에 찌 · 루어를 매단다(`scenes/field/RodDangle.ts` — 채비대로 · 줄 5칸 · 실시간 진자 · 프레임 끝에 계산) · 마을 사람은 구멍찌.
-- 대 끝 자리 = 굽기가 남긴 칸 알파 229(`UMB_A_ROD_TIP`) → `takeRodTips` → `rodTipAt(img)` · 낚싯대 든 마을 사람 34장 다시 굽기.
-- 상세: [361차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-361-rod-reel-dangle.md).

@@ -24,7 +24,7 @@ import { cv, cvText, drawBlockedX } from './ColorAssist.js';
 import { HomeStore } from '../store/HomeStore.js';
 import { GameState } from '../store/GameState.js';
 import {
-  IT, ROOM_W, ROOM_H, FLOOR_TOP, DOOR_MAT, FURN_DEFS, footprint, drawFurnitureArt, nextDir, turnLocal, turnedAround, placementsHolding,
+  IT, ROOM_W, ROOM_H, FLOOR_TOP, DOOR_MAT, FURN_DEFS, footprint, drawFurnitureArt, addFurnitureArt, furnitureArtKey, nextDir, turnLocal, turnedAround, placementsHolding,
   useSideOf, useCells, inFloor,
   type FurnInstance, type FurnArtState,
 } from '../data/HomeFurniture.js';
@@ -76,7 +76,7 @@ export class HomeDecorMode {
   private gridG: Phaser.GameObjects.Graphics;
   private hoverG: Phaser.GameObjects.Graphics;
   private ghostC: Phaser.GameObjects.Container;
-  private ghostArt: Phaser.GameObjects.Graphics;
+  private ghostArt: Phaser.GameObjects.Container;
   private cellG: Phaser.GameObjects.Graphics;
   private reasonText: Phaser.GameObjects.Text;
   private nameText: Phaser.GameObjects.Text;
@@ -132,7 +132,7 @@ export class HomeDecorMode {
 
     this.hoverG = scene.add.graphics().setDepth(58);
     this.cellG = scene.add.graphics().setDepth(57.5);   // 들고 있는 가구 그림 위 — 칸 색이 가려지지 않게
-    this.ghostArt = scene.add.graphics();
+    this.ghostArt = scene.add.container(0, 0);
     this.ghostC = scene.add.container(0, 0, [this.ghostArt]).setDepth(57).setAlpha(0.85).setVisible(false);
     // 257차 — 바탕 상자 없이 흰 테 글자 · 놓을 수 없는 이유는 짙은 빨강
     this.reasonText = scene.add.text(0, 0, '', worldLabelStyle(12, { ink: WORLD_LABEL_WARN })).setOrigin(0.5, 0).setDepth(59).setVisible(false);
@@ -386,8 +386,9 @@ export class HomeDecorMode {
       if (!k.ok) drawBlockedX(this.cellG, ox + k.c * IT + 2, oy + k.r * IT + 2, IT - 4, IT - 4, 0xffffff, 0.9, 6);   // 251차
     }
     this.drawUseMarks(this.cellG, cand, this.othersOf(cand.id).concat(cand));
-    this.ghostArt.clear();
-    drawFurnitureArt(this.ghostArt, cand.kind, cand.dir, this.host.artState());
+    // 363차 — 손에 든 가구도 방에 선 것과 같은 구운 그림
+    this.ghostArt.removeAll(true);
+    this.ghostArt.add(addFurnitureArt(this.scene, cand.kind, cand.dir, this.host.artState()));
     this.ghostC.setPosition(ox + cand.tx * IT, oy + cand.ty * IT).setVisible(true);
     if (!chk.ok && chk.reason) this.showReason(chk.reason, cand);
   }
@@ -531,10 +532,19 @@ export class HomeDecorMode {
       if (!grp) continue;
       const f = grp.items[0]!;
       const { w, h } = footprint(f.kind, f.dir);
-      const art = scene.add.graphics();
-      drawFurnitureArt(art, f.kind, f.dir, this.host.artState());
-      const s = Math.min((SLOT_W - 16) / (w * IT), (SLOT_H - 26) / (h * IT), 1);
-      art.setScale(s).setPosition(sx + (SLOT_W - w * IT * s) / 2, sy + 6 + (SLOT_H - 26 - h * IT * s) / 2);
+      // 363차 — 구운 그림을 칸에 맞춰 줄인다(없으면 옛 2px 그림)
+      const pf = 'pf_' + furnitureArtKey(f.kind, f.dir, this.host.artState());
+      let art: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics;
+      if (scene.textures.exists(pf)) {
+        const img = scene.add.image(0, 0, pf).setOrigin(0.5, 0.5);
+        const s = Math.min((SLOT_W - 10) / img.width, (SLOT_H - 24) / img.height, 1);
+        art = img.setScale(s).setPosition(sx + SLOT_W / 2, sy + 4 + (SLOT_H - 22) / 2);
+      } else {
+        const g = scene.add.graphics();
+        drawFurnitureArt(g, f.kind, f.dir, this.host.artState());
+        const s = Math.min((SLOT_W - 16) / (w * IT), (SLOT_H - 26) / (h * IT), 1);
+        art = g.setScale(s).setPosition(sx + (SLOT_W - w * IT * s) / 2, sy + 6 + (SLOT_H - 26 - h * IT * s) / 2);
+      }
       const label = scene.add.text(sx + SLOT_W / 2, sy + SLOT_H - 4, FURN_DEFS[f.kind].nameKo, {
         fontFamily: FONT, fontSize: '11px', color: '#F0ECE1',
       }).setOrigin(0.5, 1);
