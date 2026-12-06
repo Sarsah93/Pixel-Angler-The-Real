@@ -42,7 +42,7 @@ fs.writeFileSync(entry, `import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { CLOTHING_SPECS, defaultAppearance, starterOutfit, type CharConfig } from '@tra/core';
 import { renderVoxGarment } from './vox/VoxChar.js';
-import { addUmbrellaCanopies, umbrellaOf } from './vox/UmbrellaCanopy.js';
+import { paintUmbrella, umbrellaOf } from './vox/UmbrellaCanopy.js';
 
 const CARD_W = 228, CARD_H = 90, ICON = 64;
 function crc32(b: Uint8Array): number { let c = ~0; for (let i = 0; i < b.length; i++) { c ^= b[i]!; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; }
@@ -82,14 +82,9 @@ for (const s of CLOTHING_SPECS) {
     if (s.trim !== undefined) o.outerTrim = s.trim;
     if (s.reflect) o.outerReflect = true;
   }
-  let g = s.kind === 'umbrella' ? renderVoxGarment(base, 0, 'umbrella') : renderVoxGarment(base, 0, 'outer');   // 앞에서(359(4) 우산도 — 대가 뒤로 기울어 비스듬히 보면 막대처럼 누웠다)
-  const umb = umbrellaOf(base);   // 359(3) 갓은 따로 그린 그림 — 게임과 같은 함수로 대 꼭대기에 얹는다
-  if (umb) {
-    const PAD = 24, d = new Uint8ClampedArray(g.w * (g.h + PAD) * 4);   // 갓이 칸 위로 잘리지 않게 위를 늘린다
-    d.set(g.data, g.w * PAD * 4);
-    g = { w: g.w, h: g.h + PAD, data: d };
-    addUmbrellaCanopies(g.data, g.w, g.h, g.w, g.h, umb.color, umb.clear, true);
-  }
+  let g = s.kind === 'umbrella' ? renderVoxGarment(base, 0, 'umbrella') : renderVoxGarment(base, 0, 'outer');   // 앞에서(359(5) 우산은 사람 없이 우산만 — 곧은 대 · 대와 직각인 갓)
+  const umb = umbrellaOf(base);   // 359(5) 갓은 칸 그림의 단계 픽셀 — 게임과 같은 함수로 우산 색을 칠한다
+  if (umb) paintUmbrella(g.data, g.w, g.h, g.w, g.h, umb.color, umb.clear);
   const [bw, bh] = bbox(g.w, g.h, g.data);
   const kc = Math.max(1, Math.floor(Math.min(CARD_W / bw, CARD_H / bh)));
   const ki = Math.max(1, Math.floor(ICON / Math.max(bw, bh)));

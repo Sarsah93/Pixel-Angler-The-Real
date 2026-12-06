@@ -1261,7 +1261,7 @@ export class GameStateManager {
   }
 
   // ─── 359(2) 겉옷 · 우산 ───
-  /** 우산을 펼쳤나 — 필드가 정한다(비 · 눈 · 바람 약함 · 밖 · 낚시 · 채집 · 자전거가 아님 · 가방에 우산) */
+  /** 우산을 펼쳤나 — 필드가 정한다(비 · 눈 · 바람 약함 · 밖 · 낚시 · 채집 · 자전거가 아님 · 손에 든 우산 — 359(5)) */
   private _umbrellaOpen = false;
   get umbrellaOpen(): boolean { return this._umbrellaOpen && !!this.umbrellaItem(); }
   /** 바뀌었으면 true(그림을 다시 굽는다) */
@@ -1271,16 +1271,17 @@ export class GameStateManager {
     this._umbrellaOpen = next;
     return true;
   }
-  /** 가방의 우산 — 덜 닳은 것 · 좋은 것부터 */
+  /**
+   * 손에 든 우산(359(5) 사용자 결정 「자동으로 펼치는 건 착용시에만」) — 가방에 있기만 한 우산은 펴지 않는다.
+   * 다 닳은 우산은 펴지 않는다.
+   */
   umbrellaItem(): InvItem | undefined {
-    let best: InvItem | undefined, bestScore = -Infinity;
     for (const i of InventoryStore.items) {
-      const spec = clothingSpecOf(i.id);
-      if (spec?.kind !== 'umbrella') continue;
-      const score = ((i.wearPct ?? 0) >= 100 ? -1e7 : 0) + spec.price - (i.wearPct ?? 0);
-      if (score > bestScore) { best = i; bestScore = score; }
+      if (!i.equipped || !i.equippedHand || clothingSpecOf(i.id)?.kind !== 'umbrella') continue;
+      if ((i.wearPct ?? 0) >= 100) continue;
+      return i;
     }
-    return best;
+    return undefined;
   }
   /** 입은 겉옷(패딩 · 조끼 · 우비) */
   private wornClothing(): { item: InvItem; spec: ClothingSpec }[] {

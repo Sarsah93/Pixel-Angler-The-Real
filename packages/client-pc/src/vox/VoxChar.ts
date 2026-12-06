@@ -14,6 +14,7 @@ import { CHAR_FOOT_Y, HAIR_COLORS, SKIN_TONES, EYE_COLORS, VOX_BARS } from '@tra
 import { MAT, bodyLift, buildParts, makeLook, voxelize, type VoxLook } from './model.mjs';
 import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
+import { drawUmbrella, type VoxUmbrella } from './umbrella.mjs';
 import STAMP from './stamp.json';
 
 /** 8방향 이름(행 차례) — 아래 · 오른쪽 아래 · 오른쪽 · 오른쪽 위 · 위 · 왼쪽 위 · 왼쪽 · 왼쪽 아래 */
@@ -62,8 +63,8 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   const w: Record<string, string | boolean | number> = { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
   if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;
   // 359(3) 갓은 따로 그린 그림을 텍스처 만들 때 얹는다(`UmbrellaCanopy.ts`) — 인형에는 대 · 손잡이만 있어 우산 색 · 투명은 모양 키에 들지 않는다.
-  //   `umb` = 우산 모형의 판(3 = 복셀 갓을 뺌 · 4 = 대를 머리 뒤로) — 옛 시트와 키를 가른다
-  if (o.held === 'umbrella') w.umb = 4;   // 359(4) 대를 머리 뒤로
+  //   `umb` = 우산 모형의 판(3 = 복셀 갓을 뺌 · 4 = 대를 머리 뒤로 · 5 = 곧은 우산 수식 그리기) — 옛 시트와 키를 가른다 · `umbHand` = 쥔 손
+  if (o.held === 'umbrella') { w.umb = 5; w.umbHand = o.umbHand === 'L' ? 'L' : 'R'; }   // 359(5) 곧은 우산(수식 그리기) · 쥔 손
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;
@@ -159,17 +160,40 @@ export const VOX_TALL_EXTRA = 16;
 export function voxCellH(cfg: CharConfig): number { return cfg.outfit.held === 'umbrella' ? CELL + VOX_TALL_EXTRA : CELL; }
 
 /** 한 칸 굽기 — 발 줄 맞춤(dy) · 늘린 칸이면 위 줄은 발 줄을 내려 다시 쏜 결과에서(얼굴 도장 없이 · 겹친 줄로 테두리를 잇는다) */
-function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf>, dy: number, CH: number): Uint8ClampedArray {
+function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf> | null, dy: number, CH: number, headOver = true): Uint8ClampedArray {
   const E = CH - CELL;
-  const main = renderA(vg, built, look, yaw, { face, rc: raycast(vg, yaw) });
-  const up = E > 0 ? renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, true, GY + E), eyes: false }) : null;
+  const rcMain = raycast(vg, yaw, headOver), rcUp = E > 0 ? raycast(vg, yaw, headOver, GY + E) : null;
+  const main = renderA(vg, built, look, yaw, face ? { face, rc: rcMain } : { rc: rcMain, eyes: false });
+  const up = rcUp ? renderA(vg, built, look, yaw, { rc: rcUp, eyes: false }) : null;
   const out = new Uint8ClampedArray(CELL * CH * 4);
+  // 359(5) 우산 — 칸마다 복셀 부위 · 깊이(테두리 칸은 이웃에서 빌린다)를 같이 모아 둔다
+  const umb = (built as { umbrella?: VoxUmbrella | null }).umbrella ?? null;
+  const hitOf = umb ? new Int32Array(CELL * CH).fill(-1) : null, depOf = umb ? new Float32Array(CELL * CH).fill(1e9) : null;
   for (let r = 0; r < CH; r++) {
     const y = r - E - dy;   // 본 칸의 줄
-    let src: Uint8ClampedArray | null = null, sy = 0;
+    let src: Uint8ClampedArray | null = null, sy = 0, rc = rcMain;
     if (y >= 0 && y < CELL) { src = main; sy = y; }
-    else if (up && y < 0 && y + E >= 0) { src = up; sy = y + E; }   // 위 칸은 발 줄을 E만큼 내려 쏘았다 — 본 칸 줄 y = 위 칸 줄 y + E
-    if (src) out.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), r * CELL * 4);
+    else if (up && rcUp && y < 0 && y + E >= 0) { src = up; sy = y + E; rc = rcUp; }   // 위 칸은 발 줄을 E만큼 내려 쏘았다 — 본 칸 줄 y = 위 칸 줄 y + E
+    if (!src) continue;
+    out.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), r * CELL * 4);
+    if (hitOf && depOf) for (let x = 0; x < CELL; x++) { hitOf[r * CELL + x] = rc.hit[sy * CELL + x]!; depOf[r * CELL + x] = (rc.depth as Float32Array)[sy * CELL + x]!; }
+  }
+  if (umb && hitOf && depOf) {
+    const part: (string | null)[] = new Array(CELL * CH).fill(null), depth = new Float32Array(CELL * CH).fill(1e9);
+    const vp = (vg as unknown as { part: string[] }).part;
+    for (let i = 0; i < CELL * CH; i++) {
+      if (hitOf[i]! >= 0) { part[i] = vp[hitOf[i]!] ?? null; depth[i] = depOf[i]!; continue; }
+      if (!out[i * 4 + 3]) continue;
+      // 테두리 · 도장 칸 — 4이웃 중 가장 앞(깊이 작은) 칸의 부위
+      const x = i % CELL, r = (i - x) / CELL;
+      for (const [dx, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const xx = x + dx, rr = r + dr;
+        if (xx < 0 || rr < 0 || xx >= CELL || rr >= CH) continue;
+        const j = rr * CELL + xx;
+        if (hitOf[j]! >= 0 && depOf[j]! < depth[i]!) { part[i] = vp[hitOf[j]!] ?? null; depth[i] = depOf[j]!; }
+      }
+    }
+    drawUmbrella(out, CH, E, dy, umb, yaw, look, { part, depth });
   }
   return out;
 }
@@ -211,13 +235,17 @@ export function renderVoxGarment(cfg: CharConfig, row: number, kind: 'outer' | '
   const pose = { ...ANIMS.idle.pose(0) } as Record<string, unknown>;
   if (kind === 'outer') { pose.armL = { swing: 0, abduct: 30, elbow: 6 }; pose.armR = { swing: 0, abduct: 30, elbow: 6 }; }
   const built = buildParts(look, pose);
-  // 359(3) 우산은 든 것(대 · 손잡이)만 — 몸을 지우고 비우면 머리 속을 지나던 대 칸이 머리 몫이라 대가 점선으로 끊겼다
-  if (kind === 'umbrella') built.parts = built.parts.filter((p) => (p as { part?: string }).part === 'held');
+  const yaw0 = DIRS[row]![1];
+  // 359(5) 우산은 사람 없이 우산만 — 대 · 손잡이 · 갓을 수식으로 그린다(갓은 단계 픽셀 — 그림을 쓰는 쪽이 `paintUmbrella`로 칠한다)
+  if (kind === 'umbrella') {
+    const out = new Uint8ClampedArray(CELL * CH * 4);
+    const u = (built as { umbrella?: VoxUmbrella | null }).umbrella;
+    if (u) drawUmbrella(out, CH, E, 0, u, yaw0, look, { part: new Array<string | null>(CELL * CH).fill(null), depth: new Float32Array(CELL * CH).fill(1e9) });
+    return { w: CELL, h: CH, data: voxRecolor(out, cfg) };
+  }
   const vg = voxelize(built);
   const yaw = DIRS[row]![1];
-  const keep = new Set<number>(kind === 'outer'
-    ? [MAT.outer!, MAT.trim!, MAT.reflect!]
-    : [MAT.glass!, MAT.rib!, MAT.umb!, MAT.held2!, MAT.pack!]);
+  const keep = new Set<number>([MAT.outer!, MAT.trim!, MAT.reflect!]);
   // 사람(살 · 머리 · 속옷 · 바지 …) 칸을 비운다 — 광선이 몸을 지나 옷 안쪽까지 닿는다(보이지 않는 마네킹에 입힌 옷)
   const mat = vg.mat;
   for (let i = 0; i < mat.length; i++) if (mat[i] && !keep.has(mat[i]!)) mat[i] = 0;

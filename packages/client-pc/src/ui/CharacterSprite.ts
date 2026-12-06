@@ -24,7 +24,7 @@ import {
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
-import { addUmbrellaCanopies, umbrellaOf } from '../vox/UmbrellaCanopy.js';
+import { paintUmbrella, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
 import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
@@ -86,6 +86,22 @@ const COL_OF_LEGACY: number[] = [
 const VOX_STEP_N = VOX_SEQ.walk[1];   // 걷기 · 달리기 한 바퀴 장수(같다)
 /** 복셀 시트로 구운 텍스처 키 */
 const VOX_TEX = new Set<string>();
+/** 359(5) 우산 살 끝 자리 — 텍스처 → 프레임 이름 → 프레임 안 좌표(배율 적용 px). 빗방울이 여기서 떨어진다 */
+const UMB_TIPS = new Map<string, Map<string, [number, number][]>>();
+/** 그림이 지금 보이는 프레임의 우산 살 끝(프레임 안 px) — 우산을 펴지 않았으면 undefined */
+export function umbrellaTipsAt(img: Phaser.GameObjects.Image): readonly [number, number][] | undefined {
+  return UMB_TIPS.get(img.texture.key)?.get(img.frame.name);
+}
+/** 칸 번호별 살 끝(paintUmbrella) → 프레임 이름별(배율 s) */
+function storeTips(key: string, tips: UmbrellaTips, cols: number, s: number, frames: [string, number, number][]): void {
+  if (!tips.size) return;
+  const m = new Map<string, [number, number][]>();
+  for (const [name, r, c] of frames) {
+    const t = tips.get(r * cols + c);
+    if (t) m.set(name, t.map(([x, y]) => [x * s + s / 2, y * s + s / 2]));
+  }
+  UMB_TIPS.set(key, m);
+}
 export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
 export function voxFrameName(row: number, col: number): string { return `v${row}_${col}`; }
 
@@ -138,8 +154,14 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
-    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
-    if (umb) addUmbrellaCanopies(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
+    const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로 · 살 끝 자리(빗방울)
+    if (umb) {
+      const tips = paintUmbrella(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
+      const frames: [string, number, number][] = [];
+      VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => frames.push([voxFrameName(r, c), r, c])));
+      CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => frames.push([charFrameName(d, f), ROW4[d], COL_OF_LEGACY[f]!])));
+      storeTips(key, tips, VOX_COLS.length, s, frames);
+    }
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = sheet.w; tmp.height = sheet.h;
@@ -196,8 +218,14 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
         img.data.set(src.subarray(from, from + C * 4), ((ri * CH + y) * W + ci * C) * 4);
       }
     }));
-    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
-    if (umb) addUmbrellaCanopies(img.data, W, H, C, CH, umb.color, umb.clear);
+    const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로 · 살 끝 자리(빗방울)
+    if (umb) {
+      const tips = paintUmbrella(img.data, W, H, C, CH, umb.color, umb.clear);
+      const frames: [string, number, number][] = [];
+      VOX_DIRS.forEach((_, r) => VOX_COLS.forEach((__, c) => { const [ri, ci] = liteCell(r, c); if (ri >= 0 && ci >= 0) frames.push([voxFrameName(r, c), ri, ci]); }));
+      CHAR_DIRS.forEach((d) => CHAR_FRAMES.forEach((f) => { const [ri, ci] = liteCell(ROW4[d], COL_OF_LEGACY[f]!); frames.push([charFrameName(d, f), ri, ci]); }));
+      storeTips(key, tips, LITE_COLS.length, s, frames);
+    }
     if (s === 1) ctx.putImageData(img, 0, 0);
     else {
       const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
@@ -249,8 +277,8 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
   try {
     const img = ctx.createImageData(sheet.w, sheet.h);
     img.data.set(voxRecolor(sheet.data, cfg));   // 351 ② 옷 색 = 팔레트 교체
-    const umb = umbrellaOf(cfg);   // 359(3) 우산 갓 — 따로 그린 그림을 대 꼭대기에 얹는다
-    if (umb) addUmbrellaCanopies(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
+    const umb = umbrellaOf(cfg);   // 359(5) 우산 갓 — 칸 그림의 단계 픽셀을 우산 색으로
+    if (umb) paintUmbrella(img.data, sheet.w, sheet.h, VOX_CELL, Math.round(sheet.h / VOX_DIRS.length), umb.color, umb.clear);
     if (s === 1) {
       ctx.putImageData(img, 0, 0);
     } else {
@@ -342,6 +370,10 @@ export function ensureFacePortrait(scene: Phaser.Scene, cfg: CharConfig, scale =
  * 탑다운 필드용 캐릭터 스프라이트 래퍼.
  * 씬은 `setDir` / `update(dt, moving)`만 호출하면 되고, 장비가 바뀌면 `setConfig`.
  */
+/** 359(5) 살아 있는 사람 그림(빗방울 · 화면 안 사람만 훑는다) */
+const LIVE = new Set<Phaser.GameObjects.Image>();
+export function liveCharacterImages(): ReadonlySet<Phaser.GameObjects.Image> { return LIVE; }
+
 export class CharacterSprite {
   readonly image: Phaser.GameObjects.Image;
   private cfg: CharConfig;
@@ -358,6 +390,8 @@ export class CharacterSprite {
     this.scale = scale;
     this.texKey = ensureCharSheet(scene, cfg, scale);
     this.image = scene.add.image(x, y, this.texKey, charFrameName('down', 0)).setOrigin(0.5, 1);
+    LIVE.add(this.image);
+    this.image.once(Phaser.GameObjects.Events.DESTROY, () => LIVE.delete(this.image));
     // 351차 — 복셀 시트가 다 구워지면 갈아입는다
     this.offVox = onVoxSheetReady((k) => { if (this.image.active && k === voxSheetKey(this.cfg)) this.setConfig(this.cfg); });
   }

@@ -183,7 +183,7 @@ export function condDesc(item: { condition?: InvCondition; condProfile?: InvItem
 }
 
 /** 손 도구 종류 (좌/우 손 착용 대상) */
-export type HandTool = 'rod' | 'net' | 'knife' | 'watering_can';
+export type HandTool = 'rod' | 'net' | 'knife' | 'watering_can' | 'umbrella';   // 359(5) 우산 — 손에 든 때만 비 오면 편다(오른손 · 왼손)
 
 /** 착용 손 (L = 왼손, R = 오른손) */
 export type EquipHand = 'L' | 'R';
@@ -1716,6 +1716,8 @@ class InventoryStoreManager {
       //   isKnifeItem으로 손 도구 강제 복원** — 52차 손 장착 개편 전 세이브 대응.
       //  유저 상태(qty/condition/equipped/equippedHand/slot 등)는 절대 덮어쓰지 않는다(?? = null/undefined만).
       const knife = isKnifeItem(i.id);
+      // 359(5) 우산은 손 도구가 됐다 — 그 전에 산 우산(가방에 있기만 하면 펴던 때)도 손에 들 수 있게
+      const umb = clothingSpecOf(i.id)?.kind === 'umbrella';
       // 280차 — 수제 원투 카드 채비 3단은 칸 종류 · 단수 없이 저장됐다(바늘 하나 · 0g으로 읽혔다)
       const craftCard = i.id === 'craft_rig_surf';
       const rigPart = i.rigPart ?? sd?.rigPart ?? (craftCard ? ('card_rig' as const) : undefined);
@@ -1723,8 +1725,8 @@ class InventoryStoreManager {
         ...i,
         // 280차 — 수제 묶음 채비(감성돔 · 벵에돔)는 「바늘」로 저장돼 어느 채비 칸에도 안 들어갔다 → 바늘 칸 분류로
         subCategory: (i.subCategory === '바늘' && i.id.startsWith('craft_rig_')) ? '바늘/훅' : i.subCategory,
-        tool: i.tool ?? sd?.tool ?? (knife ? ('knife' as const) : undefined),
-        equippable: i.equippable ?? sd?.equippable ?? (knife ? true : undefined),
+        tool: i.tool ?? sd?.tool ?? (knife ? ('knife' as const) : umb ? ('umbrella' as const) : undefined),
+        equippable: (umb ? true : undefined) ?? i.equippable ?? sd?.equippable ?? (knife ? true : undefined),
         placeKey: i.placeKey ?? sd?.placeKey,
         // 272차 — 묶음으로 팔게 된 소모품의 기준가는 「한 개」 값이 됐다(구세이브는 묶음 값 3,000원짜리 바늘 한 개를 들고 있다) — 정적 값만 바로잡는다
         basePrice: PACK_UNIT_IDS.has(i.id) ? (sd?.basePrice ?? i.basePrice) : (getWeightSinkerSpec(i.id)?.price ?? i.basePrice),

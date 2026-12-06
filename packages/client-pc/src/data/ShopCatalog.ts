@@ -578,14 +578,15 @@ const SAISO_BASIC_RIG: ShopEntry[] = SAISO_BASIC_RIG_IDS.map((id) => {
 });
 
 /**
- * 359(2) — 겉옷 · 우산 진열 항목(core `CLOTHING_SPECS` 한 줄 = 한 물건). 우산은 입지 않는다(가방에 있으면 비 올 때 저절로 편다).
+ * 359(2) — 겉옷 · 우산 진열 항목(core `CLOTHING_SPECS` 한 줄 = 한 물건). 359(5) 우산은 손 도구다 — 오른손 · 왼손에 든 때만 비 오면 저절로 편다.
  * 그림 = 복셀 인형에서 옷만 구운 카드(`tools/bake_clothing_art.mjs` → `items/clothing/cl_*`) — 나중에 바꿀 수 있다(사용자 결정).
  */
 export function clothingShopEntry(c: ClothingSpec): ShopEntry {
   return {
     id: c.id, name: c.nameKo, icon: '', iconTexture: `art_${c.id}`, category: 'gear',
     subCategory: c.kind === 'umbrella' ? '우산' : '상의',
-    basePrice: c.price, price: c.price, maxPerPurchase: c.kind === 'umbrella' || c.brand === 'cvs' ? 3 : 1, equippable: c.kind !== 'umbrella',
+    basePrice: c.price, price: c.price, maxPerPurchase: c.kind === 'umbrella' || c.brand === 'cvs' ? 3 : 1, equippable: true,
+    ...(c.kind === 'umbrella' ? { tool: 'umbrella' as const } : {}),
     desc: c.descKo,   // 만든 곳은 상세보기 「만든 곳」 줄
   };
 }

@@ -13,3 +13,5 @@ export function voxelize(built: VoxBuilt, opt?: { eyeVoxels?: boolean }): VoxGri
 /** 358 — 나이 체형: 몸을 줄인 만큼 발이 뜨는 높이(복셀 칸) · 몸 축척 축 높이 */
 export const BODY_PIVOT_Z: number;
 export function bodyLift(look: VoxLook): number;
+/** 359(5) 우산을 든 모습 — 쥔 팔 자세 · 대 방향(몸 기준) · 갓 높이(머리 가운데에서) · 손잡이 길이 */
+export const UMB_HOLD: { pose: Record<string, number>; dir: number[]; rimZ: number; handle: number };

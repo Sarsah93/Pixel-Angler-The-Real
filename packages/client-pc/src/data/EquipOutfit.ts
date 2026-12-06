@@ -160,10 +160,10 @@ export function outfitWithGear(base: CharOutfit, worn: InvItem[] = InventoryStor
 export function characterLook(): CharConfig {
   const base = GameState.character;
   const outfit = outfitWithGear(base.outfit);
-  // 359(2) 비 올 때 저절로 편 우산 — 그 우산의 색(비닐은 투명). 낚싯대 · 뜰채를 든 손은 비운다
+  // 359(2) 비 올 때 저절로 편 우산 — 그 우산의 색(비닐은 투명). 359(5) 쥔 손(오른손 · 왼손)대로 든다
   if (GameState.umbrellaOpen) {
-    const spec = clothingSpecOf(GameState.umbrellaItem()?.id);
-    if (spec) { outfit.held = 'umbrella'; outfit.umbColor = spec.color; }
+    const it = GameState.umbrellaItem(), spec = clothingSpecOf(it?.id);
+    if (spec) { outfit.held = 'umbrella'; outfit.umbColor = spec.color; outfit.umbHand = it?.equippedHand === 'L' ? 'L' : 'R'; }
   }
   return { look: base.look, outfit };
 }

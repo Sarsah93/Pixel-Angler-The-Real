@@ -221,6 +221,8 @@ export interface CharOutfit {
   outerReflect?: boolean;
   /** 359(2) 주인공 우산 갓 색(배낭 색과 따로 — 없으면 배낭 자리 색) */
   umbColor?: Rgb;
+  /** 359(5) 우산을 쥔 손(없으면 오른손) */
+  umbHand?: 'L' | 'R';
   outer: OuterKind; outerColor: Rgb;
   gloves: boolean; glovesColor: Rgb;
   pack: boolean; packColor: Rgb;

@@ -115,9 +115,16 @@ export function makeLook(sex = 'm', over = {}) {
 /**
  * 자세 — 각도는 도(°)
  *  bob(몸 오르내림) · lean(앞으로 숙임) · twist(몸통 비틀기) · nod(고개 끄덕) · headYaw
- *  armL/armR = { swing(앞+), abduct(바깥+), elbow(굽힘+), twist }
+ *  armL/armR = { swing(앞+), abduct(바깥+), elbow(굽힘+), twist, rot(위팔 안쪽 돌림+ — 359(5)) }
  *  legL/legR = { swing(앞+), knee(굽힘+), foot(발끝 들기+) }
  */
+/**
+ * 359(5) 우산을 든 모습 — 사용자 결정(빨간 선 그림): 곧은 우산 한 몸 · 배 앞에서 쥔 손 → 턱 아래 → 뒤통수 뒤 → 머리 위 갓.
+ *  pose = 쥔 팔(오른손 기준 — 왼손은 거울) · dir = 대 방향(몸 기준 [안쪽, 뒤, 위] — 왼손은 x 거울) · rimZ = 갓 가장자리 가운데 높이(머리 가운데에서)
+ *  손 → 갓까지 한 직선이고 갓은 대와 직각이다. 그리기는 `umbrella.mjs`(복셀이 아니라 수식 — 방향마다 20° 카메라로 쏜다)
+ */
+export const UMB_HOLD = { pose: { swing: 10, abduct: 0, elbow: 60, rot: 30 }, dir: [-0.06, -0.13, 1], rimZ: 16.5, handle: 3.4 };
+
 export const STAND = { bob: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
   armL: { swing: 0, abduct: 7, elbow: 8 }, armR: { swing: 0, abduct: 7, elbow: 8 },
   legL: { swing: 0, knee: 0, foot: 0 }, legR: { swing: 0, knee: 0, foot: 0 } };
@@ -150,7 +157,10 @@ function bodyScale(parts, look) {
 export function buildParts(look, pose) {
   const P = { ...STAND, ...pose };
   // 359 우산 — 오른팔은 걸을 때도 흔들지 않고 가슴 앞에서 손잡이를 쥔다(우산이 머리 위에 머문다)
-  if (look.held === 'umbrella') P.armR = { swing: 22, abduct: 14, elbow: 104 };   // 359(2) 손이 가슴 위 · 대가 머리 옆으로 곧게
+  // 359(5) 우산 — 쥔 손(오른손 · 왼손)은 걸을 때도 흔들지 않고 배 앞에서 손잡이를 쥔다(우산은 몸에 붙어 곧게 선다 · `UMB_HOLD`)
+  //   굽기 카메라는 거울상이다(모형 +x가 정면 그림의 오른쪽 = 그 사람의 왼손 자리) — 고른 손이 그 사람의 손으로 보이게 뒤집는다
+  const umbSide = look.held === 'umbrella' ? (look.umbHand === 'L' ? 1 : -1) : 0;
+  if (umbSide) P[umbSide < 0 ? 'armL' : 'armR'] = UMB_HOLD.pose;
   const f = look.sex === 'f';
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
@@ -315,7 +325,7 @@ export function buildParts(look, pose) {
   const shX = (f ? 6.0 : look.maleWide ? 7.1 : 6.7) * bw;
   const arm = (s, A) => {
     const sh = child(torso, mul(Ry(-s * A.abduct), Rx(A.swing)), [s * shX, 0, 12.6 + P.breath * 0.5]);
-    const elbow = child(sh, Rx(A.elbow), [0, 0, -5.4]);
+    const elbow = child(sh, A.rot ? mul(Rz(s * A.rot), Rx(A.elbow)) : Rx(A.elbow), [0, 0, -5.4]);   // 359(5) rot = 위팔 안쪽 돌림(아래팔이 배 앞으로 — 우산 쥔 손)
     const wrist = at(elbow, [0, 0, -4.8]);
     const S = at(sh, [0, 0, 0]), E = at(elbow, [0, 0, 0]);
     // 351 ② 소매 — 반팔(티) · 긴팔(셔츠는 걷어 팔뚝 위까지 · 후드 · 니트는 손목까지) · 점퍼는 겉옷 색으로 손목까지
@@ -343,6 +353,11 @@ export function buildParts(look, pose) {
       parts.push(capsule(a, b, 0.6, 0.6, MAT.pack, 'pack', 2), capsule(b, c, 0.6, 0.55, MAT.pack, 'pack', 2));
     }
   }
+  // 359(5) 우산 — 쥔 손(umbSide) · 대 방향(몸 기준 · 왼손은 거울) · 머리 가운데(갓 높이 · 가림 기준)
+  const umbrella = umbSide ? (() => {
+    const g = hands[umbSide < 0 ? 'L' : 'R'], d = UMB_HOLD.dir, n = Math.hypot(d[0], d[1], d[2]);
+    return { side: umbSide, grip: [...g], dir: [d[0] * umbSide / n, d[1] / n, d[2] / n], headC: [...head.o] };
+  })() : null;
   // 351 ② 오른손에 든 것 — 팔뚝 틀 기준(손바닥 앞 · 팔뚝 반대쪽으로 세운다)
   const HK = look.held ?? 'none';
   if (HK !== 'none') {
@@ -364,15 +379,8 @@ export function buildParts(look, pose) {
     } else if (HK === 'crate') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.6])), [0, 0, 0], [3.6, 2.6, 2.8], 0.7, MAT.held4, 'held', 3));
     } else if (HK === 'umbrella') {
-      // 359(2) 우산 — 사용자 결정: 머리 위로 세움 · 둥근 지붕 + 살 8개 · 어깨보다 조금 넓게(머리의 약 1.6배) · 투명 비닐은 반투명.
-      //   대 = 손에서 머리 옆(쥔 손 쪽)을 지나 위로 곧게 · 갓은 359(3)부터 따로 그린 그림(옆에서 본 반원 돔 · 지름 44칸)
-      //   머리보다 조금 높게 둬 정면에서 얼굴이 보인다. 대는 머리 속을 지나면 머리에 가려진다(손 · 손잡이 · 머리 위만 보인다)
-      const hc = at(torso, [0, 0.3, 26.2]);                       // 머리 가운데 언저리(목 위 · 숙임 따라)
-      const A = [hc[0] + shX * 0.38, hc[1] - 8, 70.5];            // 대 끝 — 359(4) 머리 뒤로 8칸(사용자 「기둥이 머리를 관통해서 올라온 느낌 … 머리가 앞으로 와야지」 — 대가 머리 속을 지나 정수리 위로 나왔다)
-      parts.push(capsule(add(H, [0, 0, -1.0]), A, 0.62, 0.6, MAT.rib, 'held', 3));                // 대(359(3) 굵게 — 얇으면 점선으로 끊긴다)
-      parts.push(capsule(add(H, [0, 0, -1.0]), add(H, [0, 0.9, -3.2]), 0.62, 0.62, MAT.held2, 'held', 3));   // 손잡이(J — 아래로 굽음)
-      parts.push(capsule(add(H, [0, 0.9, -3.2]), add(H, [0, 2.0, -2.6]), 0.62, 0.6, MAT.held2, 'held', 3));
-      // 359(3) 갓은 복셀이 아니다 — 따로 그린 갓 그림을 게임이 대 꼭대기에 얹는다(`vox/UmbrellaCanopy.ts` · 사용자 결정 「따로 그린 갓」)
+      // 359(5) 우산은 복셀로 짓지 않는다 — 쥔 손 자리 · 대 방향만 넘기고 `umbrella.mjs`가 대 · 손잡이 · 갓을 방향마다 수식으로 그린다
+      //   (대가 머리 뒤를 지나 머리 위로 나오는 모습은 복셀 가림으로는 안 된다 — 큰 머리가 어깨까지 덮어 곧은 대가 머리를 꿰뚫는다)
     } else if (HK === 'can') {
       parts.push(roundBox(frame(root.R, add(H, [0, 0, -2.7])), [0, 0, 0], [1.9, 1.9, 2.2], 1.4, MAT.held4, 'held', 3));
     }
@@ -407,8 +415,10 @@ export function buildParts(look, pose) {
   };
   leg(-1, P.legL); leg(1, P.legR);
   bodyScale(parts, look);
+  // 358 나이 체형 — 줄인 몸 안의 쥔 손 자리도 같은 공간으로(머리는 그대로)
+  if (umbrella && look.body) { const [kx, ky, kz] = look.body, g = umbrella.grip; umbrella.grip = [g[0] * kx, g[1] * ky, BODY_PIVOT_Z + (g[2] - BODY_PIVOT_Z) * kz]; }
 
-  if (sdOut) return { parts, ...sdOut, head, hands };
+  if (sdOut) return { parts, ...sdOut, head, hands, umbrella };
   // 눈 자리(머리 틀) — 굽기에서 그리는 눈 · 홍조의 기준점
   const eyeZ = hs === 'oval' ? -0.6 : -1.3;
   // 눈 간격 — 얼굴 가운데에서 눈 중심까지(칸). 1 · 2차 = 2.9
@@ -417,7 +427,7 @@ export function buildParts(look, pose) {
   const eyes = [-1, 1].map((s) => ({ s, p: at(head, [s * gap, HC[1] + HR[1] * ey * fy, HC[2] + eyeZ]), n: ap(head.R, [s * gap / HR[0], ey, 0]) }));
   // 입 자리 — 눈 아래 · 얼굴 가운데
   const mouth = { p: at(head, [0, HC[1] + HR[1] * 0.86 * fy + (look.faceCheek ? 0.5 : 0), HC[2] - 4.6]), n: ap(head.R, [0, 0.95, -0.3]) };
-  return { parts, eyes, mouth, head, hands };
+  return { parts, eyes, mouth, head, hands, umbrella };
 }
 
 /** 복셀 격자 — 칸마다 재질 · 부품 · 법선(SDF 기울기) */
