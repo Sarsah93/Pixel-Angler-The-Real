@@ -62,8 +62,8 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   const w: Record<string, string | boolean | number> = { shirtKind: o.shirt, pantsKind: o.pants, shoeKind: o.shoes, hat: o.hat, outer: o.outer, gloves: o.gloves, pack: o.pack, held: o.held };
   if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;
   // 359(3) 갓은 따로 그린 그림을 텍스처 만들 때 얹는다(`UmbrellaCanopy.ts`) — 인형에는 대 · 손잡이만 있어 우산 색 · 투명은 모양 키에 들지 않는다.
-  //   `umb` = 갓을 얹는 방식의 판(복셀 갓이 든 옛 시트와 키를 가른다)
-  if (o.held === 'umbrella') w.umb = 3;
+  //   `umb` = 우산 모형의 판(3 = 복셀 갓을 뺌 · 4 = 대를 머리 뒤로) — 옛 시트와 키를 가른다
+  if (o.held === 'umbrella') w.umb = 4;   // 359(4) 대를 머리 뒤로
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;

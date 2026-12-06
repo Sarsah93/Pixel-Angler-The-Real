@@ -82,9 +82,14 @@ for (const s of CLOTHING_SPECS) {
     if (s.trim !== undefined) o.outerTrim = s.trim;
     if (s.reflect) o.outerReflect = true;
   }
-  const g = s.kind === 'umbrella' ? renderVoxGarment(base, 1, 'umbrella') : renderVoxGarment(base, 0, 'outer');   // 겉옷은 앞에서 · 우산은 비스듬히
+  let g = s.kind === 'umbrella' ? renderVoxGarment(base, 0, 'umbrella') : renderVoxGarment(base, 0, 'outer');   // 앞에서(359(4) 우산도 — 대가 뒤로 기울어 비스듬히 보면 막대처럼 누웠다)
   const umb = umbrellaOf(base);   // 359(3) 갓은 따로 그린 그림 — 게임과 같은 함수로 대 꼭대기에 얹는다
-  if (umb) addUmbrellaCanopies(g.data, g.w, g.h, g.w, g.h, umb.color, umb.clear);
+  if (umb) {
+    const PAD = 24, d = new Uint8ClampedArray(g.w * (g.h + PAD) * 4);   // 갓이 칸 위로 잘리지 않게 위를 늘린다
+    d.set(g.data, g.w * PAD * 4);
+    g = { w: g.w, h: g.h + PAD, data: d };
+    addUmbrellaCanopies(g.data, g.w, g.h, g.w, g.h, umb.color, umb.clear, true);
+  }
   const [bw, bh] = bbox(g.w, g.h, g.data);
   const kc = Math.max(1, Math.floor(Math.min(CARD_W / bw, CARD_H / bh)));
   const ki = Math.max(1, Math.floor(ICON / Math.max(bw, bh)));
