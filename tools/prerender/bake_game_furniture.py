@@ -14,10 +14,11 @@ ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 PUB = os.path.join(ROOT, 'packages', 'client-pc', 'public', 'prerender', 'furniture')
 TS = os.path.join(ROOT, 'packages', 'client-pc', 'src', 'data', 'PrerenderFurnitureArt.ts')
 DIRS = [('down', 0), ('right', 90), ('up', 180), ('left', 270)]
-ROUND = {'plant', 'vase', 'sprout_jar', 'side_table'}
-VARS = {'plant': ['', 'dry'], 'stand': ['', 'on']}
+ROUND = {'plant', 'vase', 'sprout_jar', 'side_table', 'pet_bowl', 'water_bowl', 'litter_box', 'pad_tray', 'pet_cushion', 'toy_basket'}
+VARS = {'plant': ['', 'dry'], 'stand': ['', 'on'], 'pet_bowl': ['', 'full'], 'litter_box': ['', 'dirty'], 'pad_tray': ['', 'dirty']}
 KINDS = ['fridge', 'sink', 'stove', 'bed', 'stand', 'island', 'chair', 'sofa', 'rug', 'wardrobe', 'shelf', 'plant', 'vase',
-         'father_box', 'side_table', 'radio_set', 'aquarium', 'sprout_jar', 'hydro_rack']
+         'father_box', 'side_table', 'radio_set', 'aquarium', 'sprout_jar', 'hydro_rack',
+         'pet_bowl', 'water_bowl', 'litter_box', 'pad_tray', 'cat_tower', 'scratcher', 'pet_cushion', 'dog_house', 'toy_basket']
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=True)

@@ -1135,6 +1135,9 @@ export * from './simulation/WaveField.js';
 export type {
   PetSpecies, PetBreedId, PetSizeClass, PetRoute, PetCoatPattern, PetEarShape, PetTailShape, PetBody, PetCoat, PetBreed,
   PetStatKey, PetStats, PetPersonality, PetGrowth, PetSickness, PetState, PetBoarded, PetHousehold, PetActionId, PetWeather, PetContext, PetActionScore,
+  PetCommand, PetFoodKind, PetFoodItemLike, PetFoodVerdict, StrayCatState,
 } from './types/Pets.js';
 export { PET_BREEDS, PET_BREED_IDS, petBreed, breedsOf } from './db-schema/PetDatabase.js';
 export * from './simulation/PetSim.js';
+// 365차 — 반려동물 돌봄(먹이 · 한 끼 g · 놀이 · 털 손질 · 훈련 · 화장실 · 도움 효과 · 길고양이)
+export * from './simulation/PetCare.js';

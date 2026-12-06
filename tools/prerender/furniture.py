@@ -160,10 +160,81 @@ def hydro_rack():                                        # 수경 재배기 — 
         B.box(mat('Tray', 0xe8ecee, 'white'), -10, -6, z, 10, 6, z + 2)
         for k in range(4): B.blob(mat('Leaf', 0x4f8f3a, 'leaf', True), (-7 + k * 4.6, 0, z + 4), 2.4, 1, squash=0.7)
 
+# ── 365 반려용품 ──
+def pet_bowl():                                          # 밥그릇 지름 0.22m — 변형 full = 사료가 담김
+    st = steel(); B.cyl(st, 0, 0, 4.0, 0, 3.0, 16, 1.0, 5.0)
+    B.cyl(mat('BowlIn', 0x8a9098), 0, 0, 4.4, 3.0, 3.1, 16)
+    if a.var == 'full':
+        for i in range(7):
+            ang = i * 2 * math.pi / 7; B.blob(mat('Kibble', 0x9a5a2a), (math.cos(ang) * 2.2, math.sin(ang) * 2.2, 3.3), 1.3, 1, squash=0.7)
+        B.blob(mat('Kibble', 0x9a5a2a), (0, 0, 3.8), 1.8, 1, squash=0.7)
+
+def water_bowl():                                        # 물그릇 — 파란 사기 · 물
+    B.cyl(mat('Ceramic', 0x3a7ac8), 0, 0, 4.2, 0, 3.0, 16, 1.0, 5.2)
+    B.cyl(mat('Water', 0x9ad4f0, 'aqua'), 0, 0, 4.6, 3.0, 3.1, 16)
+
+def litter_box():                                        # 고양이 화장실 0.55 × 0.42m 열린 통 — 변형 dirty = 덩어리
+    tr = mat('LitterTray', 0x6a8aa8)
+    B.box(tr, -9, -7, 0, 9, 7, 1.2)
+    B.box(tr, -9, -7, 1.2, 9, -5.8, 5.2); B.box(tr, -9, 5.8, 1.2, 9, 7, 5.2)
+    B.box(tr, -9, -5.8, 1.2, -7.8, 5.8, 5.2); B.box(tr, 7.8, -5.8, 1.2, 9, 5.8, 5.2)
+    B.box(mat('Sand', 0xd8ccb0), -7.8, -5.8, 1.2, 7.8, 5.8, 3.6)
+    if a.var == 'dirty':
+        for (x, y) in ((-4, -2), (2, 2.5), (4.5, -3), (-1, 3)):
+            B.blob(mat('Clump', 0x7a5a30), (x, y, 3.7), 1.4, 1, squash=0.6)
+
+def pad_tray():                                          # 강아지 배변판 0.6 × 0.45m + 패드 — 변형 dirty = 얼룩
+    B.box(mat('PadTray', 0xd8dce4), -10, -8, 0, 10, 8, 1.6)
+    B.box(mat('Pad', 0xf4f8fa, 'white'), -8.8, -6.8, 1.6, 8.8, 6.8, 1.9)
+    B.box(mat('PadLine', 0x8ab4e0), -8.8, -0.4, 1.9, 8.8, 0.4, 1.95)
+    if a.var == 'dirty':
+        B.cyl(mat('Stain', 0xd8c050), 2, -2, 3.2, 1.9, 2.0, 12)
+
+def cat_tower():                                         # 캣타워 0.6 × 0.6 × 1.3m — 기둥 둘 · 판 둘 · 꼭대기 잠자리 · 아래 굴
+    carpet = mat('TowerCarpet', 0x8a6a8a); sisal = mat('Sisal', 0xb89a62, 'cut')
+    B.box(carpet, -10, -10, 0, 10, 10, 2, bevel=0.4)
+    B.box(carpet, -10, -2, 2, 2, 10, 14, bevel=0.4); B.box(mat('Hole', 0x2a2018), -6.5, -2.3, 3, -1.5, -2, 10)
+    B.cyl(sisal, 6, -4, 2.2, 2, 30); B.cyl(sisal, -4, 4, 2.2, 14, 42)
+    B.box(carpet, -10, -10, 28, 10, 2, 30, bevel=0.4)
+    B.cyl(carpet, -4, 4, 7.2, 42, 44.5, 16); B.cyl(mat('BedIn', 0xd8c0d8), -4, 4, 5.4, 44.5, 45, 16)
+    B.tube(mat('ToyString', 0xe8e0cc), (8, -8, 28), (8, -8, 21), 0.2, 4); B.blob(mat('ToyBall', 0xe84a6a), (8, -8, 20), 1.2, 1)
+
+def scratcher():                                         # 골판지 스크래처 0.5 × 0.25m — 결무늬
+    cb = mat('Cardboard', 0xb88a50, 'cut')
+    B.box(cb, -8, -4, 0, 8, 4, 3.6, bevel=0.3)
+    B.box(cb, -8, -4, 3.6, -4, 4, 5.6, bevel=0.3); B.box(cb, 4, -4, 3.6, 8, 4, 5.6, bevel=0.3)
+    for x in range(-7, 8, 2): B.box(mat('Groove', 0x8a6030), x, -4.1, 1, x + 0.6, 4.1, 3.7)
+
+def pet_cushion():                                       # 둥근 방석 지름 0.6m — 볼록한 테두리
+    cloth = mat('Cushion', 0x7a9ac8); inner = mat('CushionIn', 0xb8cce8)
+    B.cyl(cloth, 0, 0, 9, 0, 2.4, 20, 1.0, 9.2); B.cyl(inner, 0, 0, 6.6, 2.4, 2.9, 20)
+    for i in range(14):
+        ang = i * 2 * math.pi / 14; B.blob(cloth, (math.cos(ang) * 7.8, math.sin(ang) * 7.8, 3.2), 2.2, 1, squash=0.8, jitter=0.02)
+
+def dog_house():                                         # 실내 개집 0.7 × 0.6m — 입구 = 남쪽(앞)
+    wd = wood(); roof = mat('DogRoof', 0xb04a3a)
+    B.box(wd, -11, -9, 0, 11, 9, 13, bevel=0.3)
+    B.box(mat('DogDoor', 0x2a1a10), -4.5, -9.3, 0.5, 4.5, -9, 10)
+    for y0, y1 in ((-9, -8.6), (8.6, 9)):
+        B._face(wd, [(-11, y0, 13), (11, y0, 13), (0, y0, 20)], 1.0)
+        B._face(wd, [(11, y1, 13), (-11, y1, 13), (0, y1, 20)], 1.0)
+    B._face(roof, [(-12.5, -10, 12), (0, -10, 21), (0, 10, 21), (-12.5, 10, 12)], 1.0)
+    B._face(roof, [(0, -10, 21), (12.5, -10, 12), (12.5, 10, 12), (0, 10, 21)], 1.0)
+    B.box(mat('DogMat', 0xd8c8a0), -9.5, -8.6, 0.2, 9.5, 8.6, 0.8)
+
+def toy_basket():                                        # 장난감 바구니 — 공 · 뼈 · 쥐 인형
+    B.cyl(mat('Wicker', 0xc9a26a, 'cut'), 0, 0, 5.2, 0, 7, 14, 1.0, 6.2)
+    B.cyl(mat('WickerIn', 0x7a5a30), 0, 0, 5.6, 7, 7.1, 14)
+    B.blob(mat('Ball', 0xd8e04a), (2, 1, 8.2), 2.2, 1, jitter=0.01)
+    B.tube(mat('Bone', 0xf0e8d8), (-4, -1, 8), (-1, 3, 9.5), 0.8, 6)
+    B.blob(mat('ToyMouse', 0x9a9098), (-1.5, -3, 8.2), 1.6, 1, squash=0.7)
+
 MODELS = {
     'fridge': fridge, 'sink': sink, 'stove': stove, 'bed': bed, 'stand': stand, 'island': island, 'chair': chair,
     'sofa': sofa, 'rug': rug, 'wardrobe': wardrobe, 'shelf': shelf, 'plant': plant, 'vase': vase,
     'father_box': father_box, 'side_table': side_table, 'radio_set': radio_set, 'aquarium': aquarium, 'sprout_jar': sprout_jar, 'hydro_rack': hydro_rack,
+    'pet_bowl': pet_bowl, 'water_bowl': water_bowl, 'litter_box': litter_box, 'pad_tray': pad_tray, 'cat_tower': cat_tower,
+    'scratcher': scratcher, 'pet_cushion': pet_cushion, 'dog_house': dog_house, 'toy_basket': toy_basket,
 }
 MODELS[a.id]()
 for ob in B.build(sc): ob.rotation_euler = (0, 0, math.radians(a.yaw))

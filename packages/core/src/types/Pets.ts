@@ -161,6 +161,55 @@ export interface PetState {
   lastGroomMs: number;
   /** 맹견 서류(허가 · 보험 · 기질평가 — 이야기에서 갖춘다) */
   permit?: boolean;
+  // ── 365차 — 돌봄 ──
+  /** 훈련한 KST 날 · 그날 숙련이 오른 횟수(하루 5번까지) · 그날 시킨 횟수 */
+  trainDay?: number;
+  trainGains?: number;
+  trainTries?: number;
+  /** 마지막 빗질 · 목욕 · 발톱 깎기 시각(ms) */
+  lastBrushMs?: number;
+  lastBathMs?: number;
+  lastNailsMs?: number;
+}
+
+/** 365차 — 훈련 명령(고양이는 「이리 와」만 — 숙련은 `training.sit` 자리에 둔다) */
+export type PetCommand = 'sit' | 'paw' | 'wait' | 'come';
+
+/** 365차 — 반려동물 먹이 종류 */
+export type PetFoodKind = 'kibble' | 'wet' | 'treat' | 'fishmeal' | 'raw_fish';
+
+/** 365차 — 먹이 판정에 넣는 아이템 모습(클라이언트 아이템에서 필요한 것만) */
+export interface PetFoodItemLike {
+  id: string;
+  byproductKind?: string;
+  /** 반려동물 먹이 아이템이면 그 종류 */
+  petFood?: PetFoodKind;
+  /** 사료 · 간식이 누구 것인가(없으면 둘 다) */
+  petSpecies?: PetSpecies;
+  /** 신선도(fresh · good · stale · spoiled 등 — 날것 판정) */
+  condition?: string;
+}
+
+/** 365차 — 먹이 판정 결과 */
+export interface PetFoodVerdict {
+  ok: boolean;
+  /** 못 줄 때 이유(사람 말 — 혼잣말로 쓴다) */
+  whyKo?: string;
+  kind?: PetFoodKind;
+  /** 날것(배탈 날 수 있다) */
+  raw?: boolean;
+  /** 좋아하는 것 */
+  liked?: boolean;
+}
+
+/** 365차 — 집 밖 길고양이(첫 고양이 이야기) */
+export interface StrayCatState {
+  /** 우편함 옆에 나타났는가(첫 출조 뒤) */
+  appeared: boolean;
+  /** 밥을 준 KST 날들(서로 다른 날) */
+  fedDays: number[];
+  /** 들어왔는가(이름 짓기까지 끝) */
+  adopted: boolean;
 }
 
 /** 맡긴 아이 — 이웃 인물 id */

@@ -452,6 +452,20 @@ export interface InvItem {
   dish?: DishData;
   /** 완성 요리 개체 (156차 — 주재료 어종·프로필·품질·효과·이름. `dish`와 나란히, 변형 레시피만) */
   dishInstance?: DishInstance;
+
+  // ── 365차 — 반려동물 먹이 · 용품(`data/PetItems.ts`) ──
+  /** 반려동물 먹이 종류(사료 · 파우치 · 간식 · 생선밥) */
+  petFood?: 'kibble' | 'wet' | 'treat' | 'fishmeal';
+  /** 누구 것인가(없으면 둘 다) */
+  petSpecies?: 'cat' | 'dog';
+  /** 한 개(봉지 · 묶음 · 병)에 든 양 — 사료 g · 모래 · 패드 치우는 횟수 · 샴푸 목욕 횟수 */
+  packUses?: number;
+  /** 뜯어 쓰고 있는 한 개에 남은 양(없으면 새것) */
+  openUses?: number;
+  /** 모래 · 패드 · 샴푸 */
+  petSupply?: 'litter' | 'pad' | 'shampoo';
+  /** 돌봄 도구 — 빗 · 발톱깎이 · 낚싯대 장난감 · 공 */
+  petTool?: 'brush' | 'clipper' | 'wand' | 'ball';
 }
 
 /** 상점 카탈로그/구매용 아이템 템플릿 (slot/qty 없이 정의) */

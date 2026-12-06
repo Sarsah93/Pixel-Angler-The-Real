@@ -47,7 +47,9 @@ export type FurnAction =
   /** 235차 — 집 안 선반 텃밭(시루 · 수경 재배기) */
   | 'grow'
   /** 356 C — 꽃병(꺾은 꽃을 꽂는다) */
-  | 'vase';
+  | 'vase'
+  /** 365차 — 반려동물 밥그릇 · 물그릇 · 화장실(고양이 모래 · 강아지 배변판) */
+  | 'pet_bowl' | 'water_bowl' | 'toilet';
 
 export type FurnKind =
   | 'fridge' | 'sink' | 'stove' | 'bed' | 'stand' | 'island' | 'chair' | 'sofa'
@@ -55,7 +57,9 @@ export type FurnKind =
   /** 235차 — 콩나물 시루 · 수경 재배기(집 안 텃밭 설비) */
   | 'sprout_jar' | 'hydro_rack'
   /** 356 C — 꽃병 */
-  | 'vase';
+  | 'vase'
+  /** 365차 — 반려용품(밥그릇 · 물그릇 · 고양이 화장실 · 배변판 · 캣타워 · 스크래처 · 방석 · 실내 개집 · 장난감 바구니) */
+  | 'pet_bowl' | 'water_bowl' | 'litter_box' | 'pad_tray' | 'cat_tower' | 'scratcher' | 'pet_cushion' | 'dog_house' | 'toy_basket';
 
 export interface FurnDef {
   /** 화면 이름 (한국어 원문 — i18n 키) */
@@ -96,6 +100,16 @@ export const FURN_DEFS: Record<FurnKind, FurnDef> = {
   sprout_jar: { nameKo: '콩나물 시루', w: 1, h: 1, collides: true, storable: true, action: 'grow' },
   hydro_rack: { nameKo: '수경 재배기', w: 1, h: 1, collides: true, storable: true, action: 'grow' },
   vase:       { nameKo: '꽃병',       w: 1, h: 1, collides: true, storable: true, action: 'vase' },
+  // 365차 — 반려용품. 그릇 · 화장실 · 방석은 밟고 지나간다(바닥에 놓는 작은 것) · 캣타워 · 개집은 막는다
+  pet_bowl:    { nameKo: '밥그릇',        w: 1, h: 1, collides: false, storable: true, action: 'pet_bowl' },
+  water_bowl:  { nameKo: '물그릇',        w: 1, h: 1, collides: false, storable: true, action: 'water_bowl' },
+  litter_box:  { nameKo: '고양이 화장실', w: 1, h: 1, collides: true, storable: true, action: 'toilet' },
+  pad_tray:    { nameKo: '배변판',        w: 1, h: 1, collides: false, floor: true, storable: true, action: 'toilet' },
+  cat_tower:   { nameKo: '캣타워',        w: 1, h: 1, collides: true, storable: true },
+  scratcher:   { nameKo: '스크래처',      w: 1, h: 1, collides: false, storable: true },
+  pet_cushion: { nameKo: '반려동물 방석', w: 1, h: 1, collides: false, floor: true, storable: true },
+  dog_house:   { nameKo: '실내 개집',     w: 1, h: 1, collides: true, storable: true },
+  toy_basket:  { nameKo: '장난감 바구니', w: 1, h: 1, collides: true, storable: true },
 };
 
 /**
@@ -231,6 +245,9 @@ export interface FurnArtState {
   vaseColor?: number;
   vaseWilted?: boolean;
   vaseBouquet?: boolean;
+  /** 365차 — 밥그릇에 밥이 있나 · 화장실이 더러운가 */
+  bowlFull?: boolean;
+  toiletDirty?: boolean;
 }
 
 type Pal = readonly [number, number, number];   // [중간, 밝음, 어두움]
@@ -906,7 +923,8 @@ export function furnitureArtKey(kind: FurnKind, dir: FurnDir, st: FurnArtState =
   const on = FURN_ON_SURFACE[kind];
   if (on) return `${on.item}_${dir}`;
   const d = FURNITURE_ROUND.has(kind) ? 'down' : dir;
-  const v = kind === 'plant' && st.plantDry ? '_dry' : kind === 'stand' && st.lampOn ? '_on' : '';
+  const v = kind === 'plant' && st.plantDry ? '_dry' : kind === 'stand' && st.lampOn ? '_on'
+    : kind === 'pet_bowl' && st.bowlFull ? '_full' : (kind === 'litter_box' || kind === 'pad_tray') && st.toiletDirty ? '_dirty' : '';
   return `${kind}_${d}${v}`;
 }
 

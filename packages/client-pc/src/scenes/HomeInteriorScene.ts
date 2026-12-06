@@ -76,7 +76,14 @@ import {
 } from '../data/HomeFurniture.js';
 import { HomeAmbience, type AmbienceLight } from '../ui/HomeAmbience.js';
 import { HomePet } from '../ui/HomePet.js';
-import { PET_BREEDS, feedPet, petFull, petPetting, type PetState, type PetWeather } from '@tra/core';
+import {
+  PET_BREEDS, feedPet, petFull, petPetting, petFoodVerdict, petMealGramsOf, kibbleFullGain, PET_FOOD_FULL, PET_RAW_TUMMY_CHANCE,
+  playWithPet, petCanPlay, groomPet, trainPet, petCommandsOf, petTrainGainsLeft, cleanToilet, toiletLevel, toiletAfterMeal,
+  PET_TOILET_SUPPLY_PER_PACK, particle, sendOffBiteBonus, petRestRecoveryMult, PET_SENDOFF_MIN_AFFECTION, kstDayIndex,
+  type PetCommand, type PetSpecies, type PetState, type PetWeather,
+} from '@tra/core';
+import { PetPlayPanel, PetGroomPanel, type GroomKind } from '../ui/PetCarePanels.js';
+import { packRemaining, takeFromPack, packLeftLabel } from '../data/PetItems.js';
 import { TideTablePanel, CalendarPanel, FishRecordPanel } from '../ui/HomeInfoPanels.js';
 import { AquariumPanel, tankFishTexture } from '../ui/AquariumPanel.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
@@ -196,6 +203,9 @@ const ACTION_LABEL: Record<FurnAction, string> = {
   aquarium: '[F] 수조 보기',
   grow: '[F] 기르는 것 보기',
   vase: '[F] 꽃병',
+  pet_bowl: '[F] 밥그릇',
+  water_bowl: '[F] 물 갈기',
+  toilet: '[F] 화장실 치우기',
 };
 const WALL_LABEL: Record<WallDecorId, string> = {
   books: '[F] 책 보기',
@@ -207,7 +217,9 @@ const WALL_LABEL: Record<WallDecorId, string> = {
 type NearTarget =
   | { kind: 'furn'; f: FurnInstance; action: FurnAction }
   | { kind: 'cat'; i: number }
-  | { kind: 'wall'; id: WallDecorId };
+  | { kind: 'wall'; id: WallDecorId }
+  /** 365차 — 바닥에 실수한 자리 */
+  | { kind: 'mess'; i: number };
 
 /** `action` = 가이드 단계가 허용해야 하는 행동 id(219차) — 없으면 늘 고를 수 있다 */
 interface MenuItem { label: string; color?: string; run: () => void; action?: string }
@@ -278,6 +290,9 @@ export class HomeInteriorScene extends Phaser.Scene {
   private pets: HomePet[] = [];
   private sunG?: Phaser.GameObjects.Graphics;
   private petTickAcc = 0;
+  /** 365차 — 바닥 실수 자리 그림 · 그릇 · 화장실 그림 키(바뀌면 가구 다시 그림) */
+  private messG?: Phaser.GameObjects.Graphics;
+  private petFurnSig = '';
   /**
    * 수조 속 고기. 가로 수조는 x(`a0`~`a1`)로 헤엄치고 y가 일렁인다. 274차 — 세로로 놓은 수조(`vertical`)는
    * 위에서 보는 물낯을 따라 y로 헤엄치고(그림을 90° 돌린다) x가 일렁인다. `base` = 일렁임 기준.
@@ -415,6 +430,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.pets = [];
     this.sunG = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
     this.petTickAcc = 0;
+    this.sendOffShown = false;   // 365차
     for (const st of this.hs.homePets()) {
       const sp = PET_BREEDS[st.breedId].species;
       const pet = (): PetState => (sp === 'cat' ? this.hs.pets.cat : this.hs.pets.dog) ?? st;
@@ -422,6 +438,9 @@ export class HomeInteriorScene extends Phaser.Scene {
         ox: OX, oy: OY,
         blocked: (c, r) => this.cellBlocked(c, r),
         bedSpot: () => {
+          // 365차 — 방석 · 개집 · 캣타워가 있으면 그곳이 잠자리
+          const own = this.hs.placed.find((f) => f.kind === 'pet_cushion') ?? this.hs.placed.find((f) => f.kind === (sp === 'cat' ? 'cat_tower' : 'dog_house'));
+          if (own) { const c = own.kind === 'pet_cushion' ? { c: own.tx, r: own.ty } : this.besideFurn(own.kind); if (c) return { x: OX + (c.c + 0.5) * IT, y: OY + (c.r + 0.6) * IT }; }
           const rug = this.hs.placed.find((f) => f.kind === 'rug');
           if (!rug) return null;
           const { w, h } = footprint(rug.kind, rug.dir);
@@ -436,15 +455,30 @@ export class HomeInteriorScene extends Phaser.Scene {
         pet,
         others: () => this.pets.filter((o) => o.breed().species !== sp).flatMap((o) => o.spots()),
         visiting: !!this.visit,
+        // 365차 — 밥그릇 · 장난감 · 화장실
+        bowlCell: () => (this.visit || !this.hs.care.bowls[sp] ? null : this.besideFurn('pet_bowl')),
+        ateFromBowl: () => { const st = pet(); if (this.hs.eatFromBowl(st)) { this.refreshPetFurn(); GameState.markDirty(); } },
+        toyCell: () => this.besideFurn(sp === 'cat' ? 'cat_tower' : 'toy_basket') ?? this.besideFurn('toy_basket') ?? this.besideFurn('scratcher'),
+        toiletCell: () => this.besideFurn(sp === 'cat' ? 'litter_box' : 'pad_tray'),
       }));
     }
     if (!this.visit) {
       this.hs.settlePets(Date.now());
       const away = (Date.now() - this.hs.leftHomeMs) / 60_000;
       for (const p of this.pets) p.ownerEntered(away);
+      // 365차 — 집에 돌아오면 배웅 출조는 끝 · 하루 한 번 쥐 선물(현관 매트 앞)
+      this.hs.care.sendOffActive = 0;
+      const mat = { c: DOOR_MAT.tx, r: DOOR_MAT.ty - 1 };
+      if (this.hs.rollMouseGift(mat)) {
+        const nm = this.hs.pets.cat?.name ?? '고양이';
+        this.time.delayedCall(900, () => this.flash(`현관 앞에 쥐가 놓여 있다. ${nm}${particle(nm, '이', '가')} 뽐내듯 쳐다본다.`));
+      }
     }
     this.drawSunPatch();
+    this.messG = this.add.graphics().setDepth(7);
+    this.drawMess();
     this.events.once('shutdown', () => {
+      this.messG?.destroy(); this.messG = undefined;
       this.ambience?.destroy(); this.ambience = undefined;
       for (const p of this.pets) p.destroy();
       this.pets = [];
@@ -1175,7 +1209,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     for (const f of this.hs.placed) {
       if (f.id === hideId) continue;
       // 190차 — 화분 목마름 · 스탠드 켜짐은 개체마다 다르다 · 363차 — 3D로 구운 그림(`addFurnitureArt`)
-      const g = addFurnitureArt(this, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id), ...this.vaseArt(f) });
+      const g = addFurnitureArt(this, f.kind, f.dir, { plantDry: this.hs.plantDry(f.id), lampOn: this.hs.isLampOn(f.id), ...this.vaseArt(f), ...this.petFurnArt(f) });
       g.setPosition(OX + f.tx * IT, OY + f.ty * IT).setDepth(this.furnDepth(f));
       this.furnViews.set(f.id, g);
       if (f.kind === 'aquarium') this.buildTankFish(f);
@@ -1383,6 +1417,8 @@ export class HomeInteriorScene extends Phaser.Scene {
       this.petTickAcc = 0;
       if (!this.visit) this.hs.settlePets(Date.now(), (st) => this.pets.find((p) => p.breed().species === PET_BREEDS[st.breedId].species)?.activity() ?? 'rest');
       this.drawSunPatch();
+      this.drawMess();
+      this.refreshPetFurn();
     }
     if (this.seat) {   // 앉아 있는 동안은 자세만 지킨다(텍스처가 바뀌면 자르기가 풀릴 수 있다)
       this.applySeatPose();
@@ -1451,6 +1487,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private hintOf(t: NearTarget): string {
     if (t.kind === 'cat') { const pp = this.pets[t.i]; const st = pp ? this.petState(pp) : null; return `[F] ${st?.name || '반려동물'}`; }
     if (t.kind === 'wall') return WALL_LABEL[t.id];
+    if (t.kind === 'mess') return this.hs.care.accidents[t.i]?.mouse ? '[F] 쥐 치우기' : '[F] 치우기';
     if (t.action === 'lamp') return this.hs.isLampOn(t.f.id) ? '[F] 스탠드 끄기' : '[F] 스탠드 켜기';
     return ACTION_LABEL[t.action];
   }
@@ -1515,6 +1552,11 @@ export class HomeInteriorScene extends Phaser.Scene {
         if (dd < bestD && consider({ kind: 'wall', id: d.id }, dd)) { bestD = dd; best = { kind: 'wall', id: d.id }; }
       }
     }
+    // 365차 — 바닥에 실수한 자리
+    if (!this.visit) this.hs.care.accidents.forEach((a, i) => {
+      const d = Math.hypot(OX + (a.c + 0.5) * IT - this.px, OY + (a.r + 0.6) * IT - this.py);
+      if (d < 30 && d < bestD && consider({ kind: 'mess', i }, d)) { best = { kind: 'mess', i }; bestD = d; }
+    });
     // 190차 — 고양이: 발치에 있으면 가구보다 먼저
     if (!this.visit) this.pets.forEach((p, i) => {   // 307차 — 남의 집 반려동물은 지켜보기만 · 364차 둘까지
       const d = Math.hypot(p.x - this.px, p.y - this.py);
@@ -1536,6 +1578,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private nearActionId(t: NearTarget): string {
     if (t.kind === 'cat') return 'cat';
     if (t.kind === 'wall') return 'wall';
+    if (t.kind === 'mess') return 'mess';
     return t.action;
   }
 
@@ -1555,6 +1598,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (!GuideTour.allows(this.nearActionId(t))) { GuideTour.nudge(); return; }
     if (t.kind === 'cat') { this.openCatMenu(t.i); return; }
     if (t.kind === 'wall') { this.useWall(t.id); return; }
+    if (t.kind === 'mess') { this.cleanMess(t.i); return; }
     const { f, action } = t;
     switch (action) {
       case 'lamp': this.toggleLamp(f); break;
@@ -1571,6 +1615,9 @@ export class HomeInteriorScene extends Phaser.Scene {
       case 'vase': this.useVase(f); break;
       case 'father_box': this.openFatherBox(); break;
       case 'grow': this.openGrow(); break;
+      case 'pet_bowl': this.useBowl(); break;
+      case 'water_bowl': this.useWaterBowl(); break;
+      case 'toilet': this.useToilet(f); break;
     }
   }
 
@@ -1752,7 +1799,10 @@ export class HomeInteriorScene extends Phaser.Scene {
     const before = v.fatigue;
     const floor = (max * SOFA_REST_FLOOR_PCT) / 100;
     if (before <= floor + 0.5) { this.flash('지금은 그다지 피곤하지 않다.'); return; }
-    const after = Math.max(floor, before - (max * SOFA_REST_PCT) / 100);
+    // 365차 — 반려동물이 곁에 와 있으면 더 잘 쉰다(정 100 = +25%)
+    const near = this.pets.map((p) => ({ p, st: this.petState(p) })).filter(({ p, st }) => !!st && Math.hypot(p.x - this.px, p.y - this.py) < IT * 2.2);
+    const petMul = near.length ? Math.max(...near.map(({ st }) => petRestRecoveryMult(st!.stats.affection))) : 1;
+    const after = Math.max(floor, before - (max * SOFA_REST_PCT * petMul) / 100);
     GameState.applyIntake(0, 0, 0, before - after);   // 양수 = 피로 감소
     GameState.markDirty();
     // 잠깐 눈을 감았다 뜨는 연출 (결과는 이미 반영됐다 — 연출이 돌지 않는 환경에서도 같다)
@@ -1853,26 +1903,76 @@ export class HomeInteriorScene extends Phaser.Scene {
 
   // ── 고양이 (190차) ───────────────────────────────────
 
-  /** 밥으로 줄 수 있는 손질 부산물 (상하지 않은 것) */
-  private catFood(): InvItem | undefined {
-    return InventoryStore.items.find((i) => (i.byproductKind || i.subCategory === '부산물') && i.condition !== 'spoiled' && i.qty > 0);
-  }
-
   private petState(p: HomePet): PetState | null {
     return p.breed().species === 'cat' ? this.hs.pets.cat : this.hs.pets.dog;
   }
 
+  /** 365차 — 가방에서 이 아이에게 손으로 줄 수 있는 것 후보(먹이 · 간식 · 생선밥 · 손질 부산물 — 못 주는 것도 골라 보면 까닭을 말한다) */
+  private feedCandidates(sp: PetSpecies): InvItem[] {
+    const out: InvItem[] = [];
+    for (const it of InventoryStore.items) {
+      if (it.qty <= 0 || it.condition === 'spoiled') continue;
+      const pf = !!it.petFood && (!it.petSpecies || it.petSpecies === sp);
+      const byp = !!it.byproductKind || it.subCategory === '부산물' || it.id.startsWith('inv_nakaochi_') || it.id.startsWith('inv_byp_chiai_');
+      if (pf || byp) out.push(it);
+    }
+    // 먹이 → 날로 줄 수 있는 살 → 그 밖(말리는 것)
+    const rank = (it: InvItem): number => (it.petFood ? 0 : petFoodVerdict(it, sp).ok ? 1 : 2);
+    return out.sort((a, b) => rank(a) - rank(b)).slice(0, 7);
+  }
+
+  private hasTool(tool: NonNullable<InvItem['petTool']>): boolean {
+    return InventoryStore.items.some((i) => i.petTool === tool && i.qty > 0);
+  }
+  private supplyItem(kind: NonNullable<InvItem['petSupply']>): InvItem | undefined {
+    return InventoryStore.items.find((i) => i.petSupply === kind && i.qty > 0);
+  }
+  private treatItem(sp: PetSpecies): InvItem | undefined {
+    return InventoryStore.items.find((i) => i.petFood === 'treat' && (!i.petSpecies || i.petSpecies === sp) && i.qty > 0);
+  }
+
+  /**
+   * 365차 — 반려동물 메뉴: 쓰다듬기 · 밥 주기 · 놀아주기 · 빗질 · 목욕 · 발톱 깎기 · 훈련 · 이름 짓기.
+   * 도구가 없는 일은 줄에 올리지 않는다(빗 · 발톱깎이 · 샴푸 · 장난감 · 간식 — 생활용품점 사이소).
+   */
   private openCatMenu(i: number): void {
     const p = this.pets[i];
     const st = p ? this.petState(p) : null;
     if (!p || !st) return;
     p.attend();
-    const food = this.catFood();
+    const sp = PET_BREEDS[st.breedId].species;
     const items: MenuItem[] = [{ label: '쓰다듬기', color: '#ffb0c4', run: () => this.petCat(p, st), action: 'cat' }];
-    if (food) items.push({ label: '밥 주기', color: '#ffd9a0', run: () => this.feedCat(p, st, food), action: 'cat' });
+    if (this.feedCandidates(sp).length) items.push({ label: '밥 주기', color: '#ffd9a0', run: () => this.openFeedMenu(p, st), action: 'cat' });
+    if (this.hasTool(sp === 'cat' ? 'wand' : 'ball')) items.push({ label: '놀아주기', color: '#a8e0ff', run: () => this.startPlay(p, st), action: 'cat' });
+    if (this.hasTool('brush')) items.push({ label: '빗질', color: '#e8d8a8', run: () => this.startGroom(p, st, 'brush'), action: 'cat' });
+    if (this.supplyItem('shampoo')) items.push({ label: '목욕', color: '#9fe8d8', run: () => this.startGroom(p, st, 'bath'), action: 'cat' });
+    if (this.hasTool('clipper')) items.push({ label: '발톱 깎기', color: '#f0c0a0', run: () => this.startGroom(p, st, 'nails'), action: 'cat' });
+    if (this.treatItem(sp)) items.push({ label: '훈련', color: '#c8f0a0', run: () => this.openTrainMenu(p, st), action: 'cat' });
     items.push({ label: '이름 짓기', color: '#ffe9a8', run: () => this.renamePet(st), action: 'cat' });
     items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
     this.openMenu('cat', st.name || PET_BREEDS[st.breedId].nameKo, items, () => this.closeMenu());
+  }
+
+  /** 밥 주기 — 가방에서 고른다 */
+  private openFeedMenu(p: HomePet, st: PetState): void {
+    const sp = PET_BREEDS[st.breedId].species;
+    const items: MenuItem[] = this.feedCandidates(sp).map((it) => ({
+      label: it.name.length > 11 ? it.name.slice(0, 10) + '…' : it.name,
+      color: it.petFood || petFoodVerdict(it, sp).ok ? '#ffd9a0' : '#8faabf',
+      run: () => this.feedCat(p, st, it),
+      action: 'cat',
+    }));
+    items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
+    this.openMenu('cat', '밥 주기', items, () => this.closeMenu());
+  }
+
+  /** 훈련 — 간식을 들고 명령 */
+  private openTrainMenu(p: HomePet, st: PetState): void {
+    const sp = PET_BREEDS[st.breedId].species;
+    const word: Record<PetCommand, string> = { sit: '앉아', paw: '손', wait: '기다려', come: '이리 와' };
+    const items: MenuItem[] = petCommandsOf(sp).map((cmd) => ({ label: word[cmd], color: '#c8f0a0', run: () => this.trainCmd(p, st, cmd), action: 'cat' }));
+    items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
+    this.openMenu('cat', '훈련', items, () => this.closeMenu());
   }
 
   /** 364차 — 이름 짓기(한글 IME) */
@@ -1897,29 +1997,246 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (now - st.lastCalmMs > CAT_CALM_GAP_MS && v.fatigue > 0.5) {
       st.lastCalmMs = now;
       GameState.applyIntake(0, 0, 0, Math.min(v.fatigue, (Math.max(1, v.maxFatigue) * CAT_CALM_PCT) / 100));
-      this.flash(cat ? `${st.name}을(를) 쓰다듬었다. 골골거리는 소리에 마음이 조금 풀린다.` : `${st.name}이(가) 꼬리를 흔들며 손을 핥는다. 마음이 조금 풀린다.`);
+      this.flash(cat ? `${st.name}${particle(st.name, '을', '를')} 쓰다듬었다. 골골거리는 소리에 마음이 조금 풀린다.` : `${st.name}${particle(st.name, '이', '가')} 꼬리를 흔들며 손을 핥는다. 마음이 조금 풀린다.`);
     } else {
-      this.flash(cat ? `${st.name}이(가) 눈을 가늘게 뜨고 골골거린다.` : `${st.name}이(가) 배를 보이며 벌렁 눕는다.`);
+      this.flash(cat ? `${st.name}${particle(st.name, '이', '가')} 눈을 가늘게 뜨고 골골거린다.` : `${st.name}${particle(st.name, '이', '가')} 배를 보이며 벌렁 눕는다.`);
     }
     GameState.markDirty();
   }
 
+  /**
+   * 365차 — 손으로 밥 주기. 판정은 core `petFoodVerdict`(날것은 고양이만 · 뼈 · 내장 · 두족류는 말린다 · 머리 · 껍질은 익혀서).
+   * 사료는 한 끼 g만큼 봉지에서 덜고, 날것은 배탈 확률이 조금 있다.
+   */
   private feedCat(p: HomePet, st: PetState, item: InvItem): void {
     this.closeMenu();
     const now = Date.now();
-    if (petFull(st)) {
+    const sp = PET_BREEDS[st.breedId].species;
+    const v = petFoodVerdict(item, sp);
+    if (!v.ok) { p.shy(); this.flash(v.whyKo ?? '이건 줄 수 없다.'); return; }
+    if (petFull(st) && v.kind !== 'treat') {
       p.refuseReact();
       this.flash('배가 부른 모양이다. 냄새만 맡고 돌아앉는다.');
       return;
     }
-    if (!InventoryStore.removeQty(item.id, 1)) return;
-    feedPet(st, 45, now, PET_BREEDS[st.breedId].species === 'cat');
+    let gain = PET_FOOD_FULL[v.kind ?? 'wet'] ?? 30;
+    let frac = 1;
+    if (v.kind === 'kibble') {
+      const meal = petMealGramsOf(st, now);
+      const got = this.usePack(item.id, meal);
+      if (got <= 0) return;
+      gain = kibbleFullGain(got, meal); frac = got / meal;
+    } else if (!InventoryStore.removeQty(item.id, 1)) return;
+    feedPet(st, gain, now, !!v.liked);
+    if (v.kind !== 'treat') toiletAfterMeal(this.hs.care.toilets[sp], frac, now);
+    if (v.raw && Math.random() < PET_RAW_TUMMY_CHANCE) st.sick = { kind: 'tummy', sinceMs: now };
     KarmaStore.add('cat_fed');   // 356 C
     p.eatReact();
     GameState.markDirty();
     this.events.emit('inventory-changed');
-    this.flash(`${st.name}이(가) ${item.name}을(를) 맛있게 먹는다.`);
+    this.flash(`${st.name}${particle(st.name, '이', '가')} ${item.name}${particle(item.name, '을', '를')} 맛있게 먹는다.`);
   }
+
+  // ── 365차 — 놀이 · 털 손질 · 훈련 ─────────────────────
+
+  private startPlay(p: HomePet, st: PetState): void {
+    this.closeMenu();
+    if (!petCanPlay(st)) { p.shy(); this.flash(st.sick ? '속이 안 좋은지 꼼짝을 안 한다.' : '지쳐서 눈만 끔뻑인다.'); return; }
+    this.openPopup((close) => new PetPlayPanel(this, st, (score) => {
+      playWithPet(st, score, Date.now());
+      p.perform(score >= 0.7 ? (p.cat ? 'stretch' : 'beg') : 'sit', 2500, score >= 0.7 ? 3 : 1);
+      GameState.markDirty();
+    }, close));
+  }
+
+  private startGroom(p: HomePet, st: PetState, kind: GroomKind): void {
+    this.closeMenu();
+    if (kind === 'bath') {
+      const sh = this.supplyItem('shampoo');
+      if (!sh) return;
+      this.usePack(sh.id, 1);
+      this.events.emit('inventory-changed');
+    }
+    this.openPopup((close) => new PetGroomPanel(this, st, kind, (q, hurts) => {
+      groomPet(st, kind, q, Date.now(), hurts);
+      if (hurts) p.shy(); else p.perform('sit', 2500, q >= 0.7 ? 2 : 0);
+      GameState.markDirty();
+    }, close));
+  }
+
+  private trainCmd(p: HomePet, st: PetState, cmd: PetCommand): void {
+    this.closeMenu();
+    const sp = PET_BREEDS[st.breedId].species;
+    const treat = this.treatItem(sp);
+    if (!treat) return;
+    const now = Date.now();
+    const r = trainPet(st, cmd, now);
+    if (r.treatUsed) { InventoryStore.removeQty(treat.id, 1); this.events.emit('inventory-changed'); }
+    if (r.obeyed) {
+      p.perform(cmd === 'paw' ? 'beg' : cmd === 'wait' ? 'lie' : 'sit', 2600, r.gain > 0 ? 2 : 1);
+      this.flash(r.gain > 0 ? `${st.name}${particle(st.name, '이', '가')} 해냈다. 간식을 줬다.` : `${st.name}${particle(st.name, '이', '가')} 해냈다. 오늘은 이만 쉬자.`);
+    } else {
+      p.shy();
+      this.flash(r.tooMuch ? `${st.name}${particle(st.name, '이', '가')} 지겨워한다.` : `${st.name}${particle(st.name, '이', '가')} 딴청을 부린다.`);
+    }
+    if (petTrainGainsLeft(st, now) === 0 && r.gain > 0) this.time.delayedCall(1800, () => this.flash('오늘 연습은 충분하다.'));
+    GameState.markDirty();
+  }
+
+  // ── 365차 — 밥그릇 · 물그릇 · 화장실 · 바닥 ─────────────
+
+  /** 가구 앞(쓰는 쪽) 빈칸 — 반려동물이 그 앞에 와 앉는다 */
+  private besideFurn(kind: FurnInstance['kind']): { c: number; r: number } | null {
+    const f = this.hs.placed.find((x) => x.kind === kind);
+    if (!f) return null;
+    const { w, h } = footprint(f.kind, f.dir);
+    const cand = [[f.tx, f.ty + h], [f.tx - 1, f.ty], [f.tx + w, f.ty], [f.tx, f.ty - 1]];
+    for (const [c, r] of cand) if (r! >= FLOOR_TOP && r! < ROOM_H && c! >= 0 && c! < ROOM_W && !this.cellBlocked(c!, r!)) return { c: c!, r: r! };
+    return FURN_DEFS[f.kind].collides ? null : { c: f.tx, r: f.ty };
+  }
+
+  /** 밥그릇 · 화장실 그림 상태 */
+  private petFurnArt(f: FurnInstance): { bowlFull?: boolean; toiletDirty?: boolean } {
+    if (f.kind === 'pet_bowl') return { bowlFull: !!(this.hs.care.bowls.cat || this.hs.care.bowls.dog) };
+    if (f.kind === 'litter_box') return { toiletDirty: toiletLevel(this.hs.care.toilets.cat) >= 1 };
+    if (f.kind === 'pad_tray') return { toiletDirty: toiletLevel(this.hs.care.toilets.dog) >= 1 };
+    return {};
+  }
+
+  /** 그릇 · 화장실 그림이 바뀌었으면 가구를 다시 그린다 */
+  private refreshPetFurn(): void {
+    const c = this.hs.care;
+    const sig = `${!!(c.bowls.cat || c.bowls.dog)}|${toiletLevel(c.toilets.cat) >= 1}|${toiletLevel(c.toilets.dog) >= 1}`;
+    if (sig === this.petFurnSig) return;
+    const first = !this.petFurnSig;
+    this.petFurnSig = sig;
+    if (!first && !this.decor) this.buildFurniture(null);
+  }
+
+  /** 바닥 실수 자리 */
+  private drawMess(): void {
+    const g = this.messG;
+    if (!g) return;
+    g.clear();
+    for (const a of this.hs.care.accidents) {
+      const x = OX + (a.c + 0.5) * IT, y = OY + (a.r + 0.62) * IT;
+      if (a.mouse) {   // 쥐 — 회색 몸 · 분홍 귀 · 꼬리
+        g.fillStyle(0x000000, 0.2).fillEllipse(x, y + 3, 14, 4);
+        g.fillStyle(0x8a8088, 1).fillEllipse(x, y, 11, 6);
+        g.fillStyle(0xe8a0a8, 1).fillCircle(x - 4, y - 3, 1.5);
+        g.lineStyle(1, 0xb8aeb4, 1).lineBetween(x + 5, y + 1, x + 10, y + 3);
+        continue;
+      }
+      g.fillStyle(a.sp === 'cat' ? 0x7a5a30 : 0xc8b040, 0.55).fillEllipse(x, y, 14, 7);
+      g.fillStyle(a.sp === 'cat' ? 0x5a3a1a : 0xa89020, 0.6).fillEllipse(x - 2, y - 1, 6, 3);
+    }
+  }
+
+  private cleanMess(i: number): void {
+    const a = this.hs.care.accidents[i];
+    this.hs.care.accidents.splice(i, 1);
+    this.drawMess();
+    GameState.markDirty();
+    playSfx('farm_weed', { gain: 0.6 });
+    if (a?.mouse) {
+      const cat = this.hs.pets.cat;
+      if (cat) cat.stats.affection = Math.min(100, cat.stats.affection + 1);
+      this.flash('치웠다. 그래도 잘했다고 해 주자.');
+    } else this.flash('닦아 냈다.');
+  }
+
+  /** 밥그릇 — 누구 것인지 고른 뒤(둘이면) 가방에서 담을 것을 고른다 */
+  private useBowl(): void {
+    const pets = this.hs.homePets();
+    if (!pets.length) { this.flash('아직 밥을 줄 아이가 없다.'); return; }
+    if (pets.length === 1) { this.openBowlFoods(PET_BREEDS[pets[0]!.breedId].species); return; }
+    this.openMenu('cat', '밥그릇', [
+      ...pets.map((st) => ({ label: st.name, color: '#ffd9a0', run: () => this.openBowlFoods(PET_BREEDS[st.breedId].species) })),
+      { label: '그만두기', color: '#8faabf', run: () => this.closeMenu() },
+    ], () => this.closeMenu());
+  }
+
+  private openBowlFoods(sp: PetSpecies): void {
+    const st = this.hs.pets[sp];
+    if (!st) return;
+    const now = Date.now();
+    const foods = InventoryStore.items.filter((i) => i.qty > 0 && (i.petFood === 'kibble' || i.petFood === 'wet' || i.petFood === 'fishmeal')
+      && (!i.petSpecies || i.petSpecies === sp) && i.condition !== 'spoiled');
+    const cur = this.hs.care.bowls[sp];
+    if (!foods.length) {
+      this.closeMenu();
+      this.flash(cur ? `${cur.name}${particle(cur.name, '이', '가')} 아직 담겨 있다.` : '담을 밥이 없다.');
+      return;
+    }
+    const items: MenuItem[] = foods.slice(0, 6).map((it) => ({
+      label: it.petFood === 'kibble' ? `${it.name.replace(/ \(\d+kg\)/, '')} ${packLeftLabel(it)}` : it.name,
+      color: '#ffd9a0',
+      run: () => {
+        this.closeMenu();
+        const live = InventoryStore.find(it.id);
+        if (!live) return;
+        let amount = 1;
+        const kind = live.petFood as 'kibble' | 'wet' | 'fishmeal';
+        const itemId = live.id, itemName = live.name;
+        if (kind === 'kibble') {
+          amount = this.usePack(itemId, petMealGramsOf(st, now));
+          if (amount <= 0) return;
+        } else if (!InventoryStore.removeQty(live.id, 1)) return;
+        const prev = this.hs.care.bowls[sp];
+        this.hs.care.bowls[sp] = prev && prev.itemId === itemId && kind === 'kibble' ? { ...prev, amount: prev.amount + amount } : { itemId, name: itemName.replace(/ \(\d+kg\)/, ''), kind, amount };
+        this.events.emit('inventory-changed');
+        this.refreshPetFurn();
+        GameState.markDirty();
+        playSfx('panel_open', { gain: 0.5, pitch: 0.7 });
+        this.flash(kind === 'kibble' ? `밥그릇에 ${amount}g 담았다.` : `${itemName}${particle(itemName, '을', '를')} 밥그릇에 담았다.`);
+      },
+    }));
+    items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
+    this.openMenu('cat', `${st.name} 밥그릇`, items, () => this.closeMenu());
+  }
+
+  private useWaterBowl(): void {
+    const first = this.hs.changeWater();
+    GameState.markDirty();
+    playSfx('farm_water', { gain: 0.7 });
+    this.flash(first ? '물을 새로 갈아 줬다.' : '물은 오늘 이미 갈았다.');
+  }
+
+  /** 화장실 치우기 — 모래 · 패드가 다 떨어졌으면 가방에서 새것을 뜯는다 */
+  private useToilet(f: FurnInstance): void {
+    const sp: PetSpecies = f.kind === 'litter_box' ? 'cat' : 'dog';
+    const t = this.hs.care.toilets[sp];
+    if (toiletLevel(t) === 0) { this.flash('깨끗하다.'); return; }
+    if (t.supplyLeft <= 0) {
+      const sup = this.supplyItem(sp === 'cat' ? 'litter' : 'pad');
+      if (!sup) { this.flash(sp === 'cat' ? '새 모래가 없다.' : '새 패드가 없다.'); return; }
+      t.supplyLeft += this.usePack(sup.id, sup.packUses ?? PET_TOILET_SUPPLY_PER_PACK[sp]);
+      this.events.emit('inventory-changed');
+    }
+    cleanToilet(t);
+    this.refreshPetFurn();
+    GameState.markDirty();
+    playSfx('forage_dig', { gain: 0.6 });
+    this.flash('깨끗이 치웠다.');
+  }
+
+  /**
+   * 뜯어 쓰는 양 덜기 — 남은 양을 고치고 다 쓴 개수만큼 가방에서 뺀다(`removeQty` — 장부 · 칸 정리가 같이 돈다).
+   * @returns 덜어 낸 양
+   */
+  private usePack(id: string, amount: number): number {
+    const live = InventoryStore.find(id);
+    if (!live) return 0;
+    const before = live.qty;
+    const got = takeFromPack(live, amount);
+    const used = before - live.qty;
+    live.qty = before;
+    if (used > 0) InventoryStore.removeQty(id, used);
+    return got;
+  }
+
+  /** 하네스용 — 남은 양 */
+  devPackLeft(id: string): number { const it = InventoryStore.find(id); return it ? packRemaining(it) : 0; }
 
   // ── 반려동물의 자리(364차) ───────────────────────────
 
@@ -2548,11 +2865,33 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.exitToField();
   }
 
+  /** 365차 — 오늘 처음 나가는 길이면 배웅 연출 뒤 다시 나간다(true = 연출 중) */
+  private sendOffShown = false;
+  private trySendOff(): boolean {
+    if (this.sendOffShown) return false;
+    const now = Date.now(), day = kstDayIndex(now);
+    const care = this.hs.care;
+    const fans = this.pets.filter((p) => { const st = this.petState(p); return !!st && st.stats.affection >= PET_SENDOFF_MIN_AFFECTION && !p.hungry(); });
+    if (!fans.length || care.sendOffDay === day) return false;
+    this.sendOffShown = true;
+    care.sendOffDay = day;
+    care.sendOffActive = Math.max(...fans.map((p) => sendOffBiteBonus(this.petState(p)!.stats.affection)));
+    GameState.markDirty();
+    for (const p of fans) p.comeSitNear(this.px, this.py - 4);
+    const names = fans.map((p) => this.petState(p)!.name);
+    const nm = names.length > 1 ? `${names[0]}${particle(names[0]!, '과', '와')} ${names[1]}` : names[0]!;
+    this.flash(`${nm}${particle(nm, '이', '가')} 문 앞까지 따라 나왔다.`);
+    this.time.delayedCall(1600, () => this.exitToField());
+    return true;
+  }
+
   /** 현관 → 홈타운 외부 복귀 (stop + resume 규칙 — RegionFieldScene 재생성 금지) */
   private exitToField(): void {
     if (this.leaving) return;
-    playSfx('door_close');
     if (this.seat) this.standUp();
+    // 365차 — 배웅: 정이 50 넘는 아이가 문 앞까지 따라 나와 앉는다(그날 첫 출조 입질 보탬 · 상태 창 발자국)
+    if (!this.visit && this.trySendOff()) return;
+    playSfx('door_close');
     this.leaving = true;
     // 188차 — 프롤로그: 저장까지 마치고 나서야 「집을 나선다」 (앞 단계를 건너뛴 채 나가면 다시 들어와 이어 한다)
     if (!this.visit && prologueStepDone('save')) markPrologue('leave');

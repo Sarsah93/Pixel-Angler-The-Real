@@ -36,6 +36,7 @@ import { FORAGE_GAME_LABEL } from '../ui/ForageGamePanel.js';
 import type { InvItemTemplate } from '../store/InventoryStore.js';
 import { PET_BREED_IDS, PET_BREEDS, createPet, kstDayIndex } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';
+import { PET_ITEMS } from '../data/PetItems.js';   // 365차
 
 let mounted = false;
 let root: HTMLDivElement | null = null;
@@ -313,7 +314,7 @@ function buildItemSection(box: HTMLElement): void {
 /** ④ 어종 어획물 지급 */
 /** ③-3 반려동물 — 364차. 품종 · 개월을 골라 들이기(같은 종 칸이 차 있으면 앞 아이는 이웃에게 맡김) · 배고프게 · 나이 바꾸기 */
 function buildPetSection(box: HTMLElement): void {
-  const body = section(box, '③-3 반려동물 (364)');
+  const body = section(box, '③-3 반려동물 (364 · 365)');
   const row = document.createElement('div');
   Object.assign(row.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' });
   const sel = document.createElement('select');
@@ -338,6 +339,28 @@ function buildPetSection(box: HTMLElement): void {
   clear.onclick = () => { HomeStore.pets = { cat: null, dog: null, boarded: [] }; info.textContent = '반려동물 비움'; };
   row.append(give, hungry, older, clear);
   body.appendChild(row);
+  // 365차 — 돌봄 시험: 용품 · 먹이 한 벌 · 반려용품 가구 9 · 길고양이(나타나기 · 이틀 밥 준 셈)
+  const row2 = document.createElement('div');
+  Object.assign(row2.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', marginTop: '3px' });
+  const kit = document.createElement('button'); kit.textContent = '용품 · 먹이'; styleBtn(kit);
+  kit.onclick = () => {
+    for (const id of ['pet_kibble_cat_2kg', 'pet_kibble_dog_2kg', 'pet_pouch_cat', 'pet_can_dog', 'pet_litter', 'pet_pads', 'pet_shampoo', 'pet_brush', 'pet_clipper', 'pet_wand', 'pet_ball']) {
+      const t = PET_ITEMS[id]; if (t) InventoryStore.addItem({ ...t } as InvItemTemplate, id.startsWith('pet_pouch') || id.startsWith('pet_can') ? 3 : 1);
+    }
+    for (const id of ['pet_treat_cat', 'pet_treat_dog']) { const t = PET_ITEMS[id]; if (t) InventoryStore.addItem({ ...t } as InvItemTemplate, 10); }
+    info.textContent = '반려용품 · 먹이 지급';
+  };
+  const furn = document.createElement('button'); furn.textContent = '용품 가구 9'; styleBtn(furn);
+  furn.onclick = () => {
+    for (const k of ['pet_bowl', 'water_bowl', 'litter_box', 'pad_tray', 'cat_tower', 'scratcher', 'pet_cushion', 'dog_house', 'toy_basket'] as const) HomeStore.addStored(k);
+    info.textContent = '넣어 둔 가구에 9종';
+  };
+  const stray = document.createElement('button'); stray.textContent = '길고양이 나타남'; styleBtn(stray);
+  stray.onclick = () => { GameState.setFlag('pet.trip.out'); HomeStore.care.stray.appeared = true; HomeStore.care.stray.adopted = false; info.textContent = '홈타운에 다시 들어가면 우편함 옆'; };
+  const stray2 = document.createElement('button'); stray2.textContent = '길고양이 이틀 밥 줌'; styleBtn(stray2);
+  stray2.onclick = () => { const d = kstDayIndex(Date.now()); HomeStore.care.stray.fedDays = [d - 2, d - 1]; info.textContent = '오늘 주면 사흘째(들어옴)'; };
+  row2.append(kit, furn, stray, stray2);
+  body.appendChild(row2);
   const info = document.createElement('div');
   Object.assign(info.style, { color: '#7fe0b0', fontSize: '10px', marginTop: '3px' });
   info.textContent = `오늘 KST 날 ${kstDayIndex(Date.now())}`;

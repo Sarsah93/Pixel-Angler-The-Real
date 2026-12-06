@@ -219,6 +219,24 @@ def main() -> int:
         total += save(img, os.path.join(args.out, name))
         manifest[f'sk:{key}'] = {'f': name, 'w': img.width, 'h': img.height}
 
+    # 365차 — Gemini 그림이 없는 가구(`furn_<종류>` — 반려용품 9 · 꽃병)는 3D로 구운 정면 그림(`prerender/furniture/<종류>_down.png`)을 쓴다
+    furn_dir = os.path.join(PUBLIC, 'prerender', 'furniture')
+    furn_n = 0
+    if os.path.isdir(furn_dir):
+        for fn in sorted(os.listdir(furn_dir)):
+            if not fn.endswith('_down.png'):
+                continue
+            key = 'furn_' + fn[:-len('_down.png')]
+            if key in manifest:
+                continue
+            img = shrink(Image.open(os.path.join(furn_dir, fn)), args.max)
+            img = img.resize((img.width * 3, img.height * 3), Image.NEAREST)
+            name = f'{key}.png'
+            total += save(img, os.path.join(args.out, name))
+            manifest[key] = {'f': name, 'w': img.width, 'h': img.height}
+            furn_n += 1
+    print(f'구운 가구 그림 {furn_n}장(furn_*)')
+
     # 282차 — 작물 초상(`px:crop_*`)은 `tools/wiki_crop_img.cjs`가 이 목록에 더한다. 목록을 새로 쓰면서 그 키를 버리면
     #   위키 채소 그림이 전부 사라진다(272 ~ 282차 Version 69 ~ 77 — 그림 파일은 남아 있었다). 옛 목록의 작물 키를 그대로 잇는다.
     man_path = os.path.join(args.out, 'manifest.json')

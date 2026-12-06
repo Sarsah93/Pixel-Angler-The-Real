@@ -122,19 +122,20 @@ export const PET_RATES = {
 } as const;
 
 /** 기분 목표 — 배부름 · 정 · 털 · 기운 · 병 · 최근 놀이 */
-export function petMoodTarget(pet: PetState, nowMs: number): number {
+export function petMoodTarget(pet: PetState, nowMs: number, moodAdj = 0): number {
   const s = pet.stats;
   let t = 35 + s.affection * 0.25 + (s.full - 50) * 0.35 + (s.coat - 50) * 0.15 + (s.energy < 20 ? -10 : 0);
   if (nowMs - pet.lastPlayMs < 6 * HOUR) t += 10;
   if (pet.sick) t -= 25;
-  return clamp100(t);
+  return clamp100(t + moodAdj);
 }
 
 /**
  * 켜 둔 동안 dt만큼 흐른다(값을 고친다). 부르는 쪽은 dt를 한 번에 수 분으로 자른다 —
  * 게임을 끈 동안의 간격은 넘기지 않는다(신선도와 같은 방침 — 불러올 때 흐른 시각을 지금으로 맞춘다).
  */
-export function tickPet(pet: PetState, dtMs: number, activity: PetActivity, nowMs: number): void {
+/** `moodAdj` — 365차 집 형편(화장실 · 물그릇)이 기분 목표에 더하는 값 */
+export function tickPet(pet: PetState, dtMs: number, activity: PetActivity, nowMs: number, moodAdj = 0): void {
   const h = Math.max(0, dtMs) / HOUR;
   if (h <= 0) return;
   const breed = PET_BREEDS[pet.breedId];
@@ -143,7 +144,8 @@ export function tickPet(pet: PetState, dtMs: number, activity: PetActivity, nowM
   s.energy = clamp100(s.energy + PET_RATES.energy[activity] * h * (petGrowth(breed, petAgeMonths(pet, nowMs)) === 'senior' && activity !== 'sleep' ? 1.4 : 1));
   s.coat = clamp100(s.coat + PET_RATES.coatPerH * breed.groom * h);
   if (s.full < 15) s.affection = clamp100(s.affection + PET_RATES.hungryAffectionPerH * h);
-  const tgt = petMoodTarget(pet, nowMs);
+  if (pet.sick?.kind === 'tummy' && nowMs - pet.sick.sinceMs > 12 * HOUR) pet.sick = null;   // 365 — 배탈은 반나절
+  const tgt = petMoodTarget(pet, nowMs, moodAdj);
   s.mood = clamp100(s.mood + (tgt - s.mood) * Math.min(1, PET_RATES.moodFollow * h));
 }
 

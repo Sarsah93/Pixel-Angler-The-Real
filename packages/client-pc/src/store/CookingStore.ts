@@ -285,6 +285,20 @@ class CookingStoreClass {
     const dish = finishCook(s, r, cw, {
       nowMs: Date.now(), skillRank: rank, stoveKind: this.isHome(st) ? 'home' : 'field', halfStar: rank >= 2,
     });
+    // 365차 — 반려동물 생선밥: 사람 요리가 아니다 — 뼈를 바른 한 그릇씩(주재료 약 80g에 한 그릇 · 1 ~ 8)
+    if (r.id === 'pet_fishmeal' && !dish.burnt) {
+      const mainG = s.contents.filter((c) => c.ing === 'fish_dressed' || c.ing === 'seodeori').reduce((a, c) => a + (c.weightG ?? 0), 0);
+      const bowls = Math.max(1, Math.min(8, Math.round(mainG * (s.contents.some((c) => c.ing === 'seodeori') ? 0.5 : 1) / 80)));
+      const id = `inv_petmeal_${InventoryStore.nextCatchSeq()}`;
+      if (!InventoryStore.addItem({
+        id, name: '반려동물 생선밥', icon: '', iconTexture: 'px:it_pet_fishmeal', category: 'food', subCategory: '반려동물',
+        basePrice: 0, condition: 'fresh', conditionSinceMs: Date.now(), equippable: false, petFood: 'fishmeal', weightG: 80,
+      }, bowls)) return { ok: false, message: '인벤토리 칸이 없습니다 — 한 칸 비우고 내리세요' };
+      st.session = null; st.toxin = undefined; st.traded = undefined;
+      GameState.applyVitalsAction('cook');
+      GameState.markDirty();
+      return { ok: true, message: `반려동물 생선밥 ${bowls}그릇`, item: InventoryStore.find(id) };
+    }
     // 156차 — 변형 레시피는 주재료로 요리 개체(이름 · 효과 · 도감 항목)를 만든다. 255차 — 전복죽만 154차 경로(「전복죽 (별 N개)」)
     const seq = InventoryStore.nextCatchSeq();
     const inst = isVariantRecipe(r.id) ? createDishInstance(r, dish, this.primaryIngredientOf(s.contents, r), seq) : null;

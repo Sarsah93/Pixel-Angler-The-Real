@@ -23,8 +23,25 @@ import {
   useSideOf, useSideWord, useCells, USE_SIDE_WORD,
   type FurnInstance, type FurnKind, type FurnDir,
 } from '../data/HomeFurniture.js';
-import type { CatchMethod, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetState } from '@tra/core';
-import { PET_BREEDS, createPet, petAgeMonths, tickPet } from '@tra/core';
+import type { CatchMethod, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetSpecies, PetState, StrayCatState, PetToiletState } from '@tra/core';
+import {
+  PET_BREEDS, createPet, petAgeMonths, tickPet, petMealGramsOf, kibbleFullGain, PET_FOOD_FULL, toiletAfterMeal, toiletMoodPenalty,
+  toiletAccidentChance, waterMoodBonus, newToilet, newStrayCat, kstDayIndex, petShelfDecayMult, mouseGiftChance,
+} from '@tra/core';
+
+/** 365차 — 밥그릇에 담긴 것(종마다) */
+export interface PetBowl {
+  /** 담은 아이템 id(사료 · 파우치 · 생선밥) */
+  itemId: string;
+  /** 이름(사람 말) */
+  name: string;
+  kind: 'kibble' | 'wet' | 'fishmeal';
+  /** 사료 남은 g(파우치 · 생선밥은 한 그릇 = 1) */
+  amount: number;
+}
+
+/** 365차 — 바닥에 실수한 자리 */
+export interface PetAccident { c: number; r: number; sp: PetSpecies; atMs: number; /** 고양이가 잡아다 놓은 쥐(현관) */ mouse?: boolean }
 
 /** 363차 — 방 격자 판(`HomeSaveState.layoutV`) */
 export const HOME_LAYOUT_V = 2;
@@ -91,6 +108,27 @@ export interface HomeSaveState {
   savedAtMs?: number;
   /** 356 C — 꽃병 id → 꽂힌 꽃(종 · 꽃다발인가 · 꽃이 신선도 시계를 시작한 때 ms) */
   vases?: Record<string, VaseFlower>;
+  /** 365차 — 반려동물 살림(밥그릇 · 물 · 화장실 · 실수 자리 · 길고양이 · 배웅 · 쥐 선물) */
+  petCare?: PetCareSave;
+}
+
+/** 365차 — 반려동물 살림 세이브 */
+export interface PetCareSave {
+  bowls: Record<PetSpecies, PetBowl | null>;
+  waterDay?: number;
+  toilets: Record<PetSpecies, PetToiletState>;
+  accidents: PetAccident[];
+  stray: StrayCatState;
+  sendOffDay?: number;
+  mouseRollDay?: number;
+  /** 문 앞에 놓인 쥐(주울 때까지) */
+  mouseAtDoor?: boolean;
+  /** 배웅을 받고 나간 출조의 입질 보탬(집에 돌아오면 0) */
+  sendOffActive?: number;
+}
+
+function newPetCare(): PetCareSave {
+  return { bowls: { cat: null, dog: null }, toilets: { cat: newToilet(), dog: newToilet() }, accidents: [], stray: newStrayCat() };
 }
 
 /** 356 C — 꽃병에 꽂힌 꽃 */
@@ -146,6 +184,8 @@ export class HomeStoreManager {
   private petsTickMs = Date.now();
   /** 364차 — 주인이 집을 나간 시각(마중의 크기 · 세이브 안 함) */
   leftHomeMs = Date.now();
+  /** 365차 — 반려동물 살림 */
+  care: PetCareSave = newPetCare();
   tanks: Record<string, TankFish[]> = {};
   /** 191차 — 치운 기본 가구 (세이브) */
   discarded: string[] = [];
@@ -164,9 +204,92 @@ export class HomeStoreManager {
     this.petsTickMs = now;
     while (dt > 0) {
       const step = Math.min(dt, 10 * 60_000);
-      for (const p of this.homePets()) tickPet(p, step, activity?.(p) ?? 'rest', now);
+      for (const p of this.homePets()) {
+        const sp = PET_BREEDS[p.breedId].species;
+        tickPet(p, step, activity?.(p) ?? 'rest', now, this.petMoodAdj(sp, now));
+        // 365차 — 집에 없을 때(씬이 그리지 않을 때)는 배고프면 밥그릇에서 먹는다 · 집 안이면 HomePet이 걸어가 먹는다
+        if (!activity && p.stats.full < 35) this.eatFromBowl(p, now);
+        this.rollAccident(sp, step, now);
+      }
+      // 365차 — 고양이가 쥐를 잡는다: 선반(곡식 · 말린 것)의 신선도 시계가 정만큼 느리게 간다(정 100 = 10%)
+      const cat = this.pets.cat;
+      if (cat) {
+        const slow = 1 - petShelfDecayMult(cat.stats.affection);
+        for (const it of this.boxes.shelf) if (it && it.conditionSinceMs !== undefined) it.conditionSinceMs += step * slow;
+      }
       dt -= step;
     }
+  }
+
+  // ── 반려동물 살림 (365차) ─────────────────────────────
+
+  /** 집 형편이 기분 목표에 더하는 값 — 화장실 · 물그릇 */
+  petMoodAdj(sp: PetSpecies, now = Date.now()): number {
+    const hasWater = this.placed.some((f) => f.kind === 'water_bowl');
+    return -toiletMoodPenalty(this.care.toilets[sp]) + (hasWater ? waterMoodBonus(this.care.waterDay, now) : -4);
+  }
+
+  /** 이 종의 화장실 가구가 놓였나(고양이 = 모래 화장실 · 강아지 = 배변판) */
+  toiletFurn(sp: PetSpecies): FurnInstance | undefined {
+    return this.placed.find((f) => f.kind === (sp === 'cat' ? 'litter_box' : 'pad_tray'));
+  }
+
+  /** 밥그릇에서 한 끼 먹기 — 먹었으면 true */
+  eatFromBowl(p: PetState, now = Date.now()): boolean {
+    const sp = PET_BREEDS[p.breedId].species;
+    const b = this.care.bowls[sp];
+    if (!b || b.amount <= 0 || !this.placed.some((f) => f.kind === 'pet_bowl')) return false;
+    let gain = 0, frac = 1;
+    if (b.kind === 'kibble') {
+      const meal = petMealGramsOf(p, now);
+      const g = Math.min(b.amount, meal);
+      b.amount -= g; gain = kibbleFullGain(g, meal); frac = g / meal;
+    } else { b.amount -= 1; gain = PET_FOOD_FULL[b.kind] ?? 30; }
+    p.stats.full = Math.min(100, p.stats.full + gain);
+    p.stats.mood = Math.min(100, p.stats.mood + (b.kind === 'kibble' ? 2 : 6));
+    p.fedMs = now;
+    if (b.amount <= 0) this.care.bowls[sp] = null;
+    toiletAfterMeal(this.care.toilets[sp], frac, now);
+    return true;
+  }
+
+  /** 오래 둔 화장실 · 화장실 없음 → 바닥에 실수 */
+  private rollAccident(sp: PetSpecies, dtMs: number, now: number): void {
+    const t = this.care.toilets[sp];
+    const chance = this.toiletFurn(sp) ? toiletAccidentChance(t, dtMs, now) : (t.dirt >= 2 ? 0.2 * dtMs / 3_600_000 : 0);
+    if (chance <= 0 || Math.random() >= chance || this.care.accidents.length >= 3) return;
+    const free: { c: number; r: number }[] = [];
+    const blocked = new Set<string>();
+    for (const f of this.placed) for (const k of cellsOf(f)) blocked.add(`${k.c},${k.r}`);
+    for (let r = FLOOR_TOP; r < ROOM_H; r++) for (let c = 0; c < ROOM_W; c++) if (!blocked.has(`${c},${r}`) && !onDoorMat(c, r)) free.push({ c, r });
+    const cell = free[Math.floor(Math.random() * free.length)];
+    if (!cell) return;
+    this.care.accidents.push({ ...cell, sp, atMs: now });
+    t.dirt = Math.max(0, t.dirt - 1.5);
+  }
+
+  /**
+   * 365차 — 쥐 선물: 하루 한 번 굴린다(정 40부터 · 정 100 = 30%). 나오면 현관 매트 앞에 쥐 한 마리.
+   * @returns 오늘 새로 놓였는가
+   */
+  rollMouseGift(doorCell: { c: number; r: number }, now = Date.now(), rnd: () => number = Math.random): boolean {
+    const cat = this.pets.cat;
+    const d = kstDayIndex(now);
+    if (!cat || this.care.mouseRollDay === d) return false;
+    this.care.mouseRollDay = d;
+    if (rnd() >= mouseGiftChance(cat.stats.affection)) return false;
+    if (this.care.accidents.some((a) => a.mouse)) return false;
+    this.care.accidents.push({ ...doorCell, sp: 'cat', atMs: now, mouse: true });
+    return true;
+  }
+
+  /** 물그릇 물 갈기 — 오늘 처음이면 true */
+  changeWater(now = Date.now()): boolean {
+    const d = kstDayIndex(now);
+    const first = this.care.waterDay !== d;
+    this.care.waterDay = d;
+    if (first) for (const p of this.homePets()) p.stats.mood = Math.min(100, p.stats.mood + 6);
+    return first;
   }
 
   /**
@@ -477,6 +600,7 @@ export class HomeStoreManager {
       savedAtMs: Date.now(),
       layoutV: HOME_LAYOUT_V,
       vases: Object.fromEntries(Object.entries(this.vases).map(([k, v]) => [k, { ...v }])),
+      petCare: clonePetCare(this.care),
     };
   }
 
@@ -545,6 +669,19 @@ export class HomeStoreManager {
       };
     }
     this.petsTickMs = Date.now();
+    // 365차 — 반려동물 살림(없으면 새것 · 칸마다 빈 값은 기본값)
+    if (s.petCare && typeof s.petCare === 'object') {
+      const c = s.petCare, base = newPetCare();
+      const tl = (t?: PetToiletState): PetToiletState => ({ ...newToilet(), ...(t ?? {}) });
+      this.care = {
+        bowls: { cat: c.bowls?.cat ? { ...c.bowls.cat } : null, dog: c.bowls?.dog ? { ...c.bowls.dog } : null },
+        waterDay: typeof c.waterDay === 'number' ? c.waterDay : undefined,
+        toilets: { cat: tl(c.toilets?.cat), dog: tl(c.toilets?.dog) },
+        accidents: Array.isArray(c.accidents) ? c.accidents.filter((a) => a && typeof a.c === 'number').map((a) => ({ ...a })) : [],
+        stray: { ...base.stray, ...(c.stray ?? {}), fedDays: Array.isArray(c.stray?.fedDays) ? [...c.stray.fedDays] : [] },
+        sendOffDay: c.sendOffDay, mouseRollDay: c.mouseRollDay, mouseAtDoor: !!c.mouseAtDoor, sendOffActive: Number(c.sendOffActive) || 0,
+      };
+    }
     if (s.tanks && typeof s.tanks === 'object') {
       for (const [k, v] of Object.entries(s.tanks)) {
         if (Array.isArray(v)) this.tanks[k] = v.filter((f) => f && typeof f.speciesId === 'string').slice(0, TANK_SLOTS).map((f) => ({ ...f }));
@@ -564,6 +701,7 @@ export class HomeStoreManager {
     this.lampOn = {};
     this.pets = { cat: null, dog: null, boarded: [] };
     this.petsTickMs = Date.now();
+    this.care = newPetCare();
     this.tanks = {};
     this.discarded = [];
   }
@@ -604,6 +742,13 @@ function clonePet(p: PetState): PetState {
     ...p, stats: { ...p.stats }, personality: { ...p.personality }, training: { ...(p.training ?? { sit: 0, paw: 0, wait: 0 }) },
     sick: p.sick ? { ...p.sick } : null,
     lastPlayMs: p.lastPlayMs ?? 0, lastGroomMs: p.lastGroomMs ?? 0, lastCalmMs: p.lastCalmMs ?? 0, lastPetMs: p.lastPetMs ?? 0,
+  };
+}
+function clonePetCare(c: PetCareSave): PetCareSave {
+  return {
+    ...c, bowls: { cat: c.bowls.cat ? { ...c.bowls.cat } : null, dog: c.bowls.dog ? { ...c.bowls.dog } : null },
+    toilets: { cat: { ...c.toilets.cat }, dog: { ...c.toilets.dog } }, accidents: c.accidents.map((a) => ({ ...a })),
+    stray: { ...c.stray, fedDays: [...c.stray.fedDays] },
   };
 }
 function clonePets(h: PetHousehold): PetHousehold {

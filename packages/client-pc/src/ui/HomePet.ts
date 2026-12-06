@@ -45,6 +45,14 @@ export interface PetHost {
   others?(): { x: number; y: number }[];
   /** 남의 집 구경 중 — 조르지 않는다 */
   visiting?: boolean;
+  /** 365차 — 이 아이 밥이 담긴 밥그릇 앞 칸(없으면 null) */
+  bowlCell?(): Cell | null;
+  /** 365차 — 밥그릇에 닿아 먹기 시작했다(밥을 던다) */
+  ateFromBowl?(): void;
+  /** 365차 — 장난감 바구니 · 스크래처 앞 칸 */
+  toyCell?(): Cell | null;
+  /** 365차 — 화장실 앞 칸(먹고 나서 가끔 간다) */
+  toiletCell?(): Cell | null;
 }
 
 const DIR_ROWS = 8;
@@ -152,6 +160,22 @@ export class HomePet {
     this.voice(this.cat ? 'cat_purr' : 'dog_pant');
   }
 
+  /** 365차 — 돌봄 반응(훈련 · 놀이 뒤 — 자세를 잠깐 보인다) */
+  perform(anim: PetAnim, ms = 2500, hearts = 0): void {
+    this.path = [];
+    this.setAction('sit', ms, anim);
+    this.faceTo(this.host.player());
+    if (hearts) this.hearts(hearts);
+  }
+
+  /** 365차 — 싫다(물러나 돌아앉는다) */
+  shy(): void {
+    this.path = [];
+    this.dir = (this.dir + 4) % 8;
+    this.setAction('sit', 3000, 'sit');
+    this.voice(this.cat ? 'cat_mew' : 'dog_whine', 0.6);
+  }
+
   eatReact(): void {
     this.path = [];
     this.setAction('eat', 3200);
@@ -226,7 +250,7 @@ export class HomePet {
       ownerHere: !this.host.visiting, ownerJustEntered: this.scene.time.now < this.justEnteredUntil, ownerAwayMin: this.ownerAwayMin,
       ownerSitting: this.host.ownerSitting(),
       hasSunSpot: sun.length > 0, hasWindow: !!this.host.windowCell(),
-      hasBowlFood: false, hasToy: false, hasHide: !!this.host.hideCell(), hasMat: !!this.host.bedSpot(),
+      hasBowlFood: !!this.host.bowlCell?.(), hasToy: !!this.host.toyCell?.(), hasHide: !!this.host.hideCell(), hasMat: !!this.host.bedSpot(),
       current: this.action,
     };
     const a = choosePetAction(scorePetActions(pet, ctx, now));
@@ -263,7 +287,8 @@ export class HomePet {
       case 'window': { const c = this.host.windowCell(); if (c && toPx(c)) return; break; }
       case 'hide': { const c = this.host.hideCell(); if (c && this.walkTo(c, true)) { if (!this.cat) this.voice('dog_whine', 0.7); return; } break; }
       case 'zoomies': this.zoomLeft = 2 + Math.floor(Math.random() * 3); this.zoomOnce(); return;
-      case 'play': { const c = this.randomCell(); if (c && this.walkTo(c, true)) return; break; }
+      case 'play': { const c = this.host.toyCell?.() ?? this.randomCell(); if (c && this.walkTo(c, true)) return; break; }
+      case 'eat': { const c = this.host.bowlCell?.(); if (c && this.walkTo(c, false)) return; break; }
       default: break;
     }
     this.arrive();
@@ -290,6 +315,12 @@ export class HomePet {
       case 'stretch': this.setAction(a, undefined, 'stretch'); break;
       case 'wander': case 'zoomies': this.setAction('sit', 2500 + Math.random() * 3000, 'idle'); break;
       case 'follow': this.setAction(a, undefined, this.cat ? 'sit' : 'lie'); break;
+      case 'eat': {   // 365차 — 밥그릇 앞에 닿으면 먹는다(밥이 없어졌으면 그냥 앉는다)
+        const c = this.host.bowlCell?.();
+        if (c) { this.dir = 4; this.host.ateFromBowl?.(); this.voice(this.cat ? 'cat_eat' : 'dog_eat', 0.8); this.setAction('eat', 4200); }
+        else this.setAction('sit');
+        break;
+      }
       default: this.setAction(a); break;
     }
   }

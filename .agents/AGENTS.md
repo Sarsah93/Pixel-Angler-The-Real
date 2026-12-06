@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 364 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 365 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 364차) — 반려동물 기반(고양이 10 · 강아지 12 · 복셀 8방향 · 욕구 점수 · 저장 칸)**
+**최근 변경 (2026-12-06 365차) — 첫 고양이 이야기 · 돌봄 넓히기 · 도움 기능**
+
+- 첫 출조 뒤 우편함 옆 치즈 길고양이(`scenes/field/StrayCatField.ts`) — 서로 다른 날 사흘 밥 → 이름 짓기 · 기본 한 벌(가구 셋 · 사료).
+- core `simulation/PetCare.ts` — 먹이 판정 · 사료 g · 놀이 · 털 손질 · 훈련 · 화장실 · 배웅(+4%) · 소파(+25%) · 쥐(선반 신선도).
+- 용품 아이템 16(`data/PetItems.ts` · 봉지 덜기 `packUses`) · 가구 9종 25장 · 레시피 「반려동물 생선밥」 · `ui/PetCarePanels.ts` · `HomeStore.care`(백필 · 세대 그대로).
+- 상세: [365 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-365-pet-care-first-cat.md).
+
+**이전 변경 (2026-12-06 364차) — 반려동물 기반(고양이 10 · 강아지 12 · 복셀 8방향 · 욕구 점수 · 저장 칸)**
 
 - core `types/Pets.ts` · `PetDatabase`(품종 22) · `PetSim`(스탯 다섯 · 켜 둔 동안 · 하루 = 1개월 · 성장 넷 · 성격 두 축 · 욕구 점수 15행동).
 - 복셀 네발 인형(`vox/VoxPet.ts` — 8방향 × 23칸 · 워커 · IndexedDB) · `ui/HomePet.ts`가 `HomeCat`을 대신(비 창가 · 천둥 숨기 · 햇빛 칸 · 마중 · 겹쳐 서지 않기).
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 가게 · 인물 집 22곳 배치 다시 · 붙박이 46종 109장(`tools/prerender/bake_game_fixtures.py` — 배치에서 목록을 뽑는다 · `fixtureArtKey`) · 배경 1px 캔버스(`bakeInteriorBg`).
 - 옛 저장의 내 집 배치는 기본 자리로 · 산 가구는 넣어 둔 목록(`HomeStore` `layoutV` 2) · 배치를 고치면 붙박이를 다시 굽는다.
 - 상세: [363 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-363-home-interior-3d.md).
-
-**이전 변경 (2026-12-06 362(2)차) — 들어갈 때 옛 외형이 잠깐 보이던 것 · 배포본 첫 튜토리얼 점검**
-
-- 주인공 시트 키는 지금 차림(`characterLook()`)의 모양 키라 캐릭터 만들기 미리보기 시트와 달랐다 — 굽는 동안 옛 2D(`chr_`)가 섰다(배포본 실측 약 9초).
-- 필드로 들어가는 다섯 곳을 `whenPlayerSheetReady`로 감쌌다(가림막 「캐릭터 준비 중」 · 20초 상한) · 옷을 바꿔 굽는 동안은 직전 복셀 텍스처를 둔다.
-- 133차 배포본 첫 튜토리얼(혼잣말 → 첫 걸음 다섯 → 상자 → 「[I] 가방 열기」 → 가방 가이드) 정상 · pageerror 0.
-- 상세: [362(2)차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-362b-player-sheet-flash.md).

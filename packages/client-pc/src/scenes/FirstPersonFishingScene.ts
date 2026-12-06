@@ -28,6 +28,7 @@
  *        다음 캐스팅은 탑다운에서 조준해 다시 시작한다(채비 고정은 U 창 우측 하단).
  */
 
+import { HomeStore } from '../store/HomeStore.js';
 import Phaser from 'phaser';
 import { isNightNow as isNightNowKst } from '@tra/core';
 import { presenceBiteRate } from '@tra/core';
@@ -2896,7 +2897,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const foul = wk === 'rain' || wk === 'shower' || wk === 'sleet' || wk === 'snow';
     return GameState.skillMult('bite_chance') * (foul ? GameState.skillMult('weather_bite') : 1) * (isNightNowKst() ? GameState.skillMult('night_bite') : 1)
       * TitleStore.biteMultNow(foul)   // 203차 · 204차 — 단 타이틀 효과(입질 · 밤/새벽 · 물때 단계 · 궂은 날)
-      * KarmaStore.mult('bite');   // 356 C — 보이지 않는 운(오늘 듣는 갈래면 ±3% 안)
+      * KarmaStore.mult('bite')   // 356 C — 보이지 않는 운(오늘 듣는 갈래면 ±3% 안)
+      * (1 + (HomeStore.care.sendOffActive ?? 0));   // 365차 — 반려동물 배웅(그날 첫 출조 · 정 100 = +4%)
   }
 
   private buildSpawnCtx(inReef: boolean): SpawnContext {

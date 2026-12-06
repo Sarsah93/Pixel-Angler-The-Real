@@ -19,6 +19,9 @@
 
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
+import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
+import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
+import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle } from '@tra/core';
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
 import { RodCastView, type RodCastFrame } from './field/RodCastView.js';
@@ -230,7 +233,7 @@ import { ShopPanel, shopBuyUnitPrice, shopSellUnitPrice, entryKey } from '../ui/
 import { MillPanel } from '../ui/MillPanel.js';
 import { ProcessPanel } from '../ui/ProcessPanel.js';   // 295차
 import { ShopStore } from '../store/ShopStore.js';
-import { ConfirmDialog, QuantityDialog } from '../ui/Dialogs.js';
+import { ConfirmDialog, QuantityDialog, NameDialog } from '../ui/Dialogs.js';
 import { AdvancedCraftPanel } from '../ui/AdvancedCraftPanel.js';
 import { paintTitlePlate } from '../ui/HudPanelStyle.js';
 import { DraggablePanel } from '../ui/DraggablePanel.js';
@@ -817,6 +820,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.homeObjects = [];
     this.homeObjSprites = new Map();
     this.mailFlag = undefined; this.mailMark = undefined;   // 296차
+    this.stray = undefined;   // 365차
     this.nearObject = null;
     this.placing = null;
     this.placeG = undefined;
@@ -993,6 +997,8 @@ export class RegionFieldScene extends Phaser.Scene {
     GameState.locationTag = this.region === 'hometown' ? 'hometown' : 'region_field';
     // 203차 — 「빈 쿨러」 출조 단위: 낚시 지역 진입 = 출조 시작/이어 가기, 집 동네 = 출조 끝
     TitleStore.enterRegion(this.region, this.region !== 'hometown');
+    // 365차 — 첫 출조(바다 지역에 한 번 나감) — 돌아오면 우편함 옆에 길고양이가 와 있다
+    if (this.region !== 'hometown' && !GameState.visitingHometown && !GameState.getFlag('pet.trip.out')) GameState.setFlag('pet.trip.out');
     // 홈타운은 실데이터 지역이 아니므로 날씨를 방문마다 랜덤 추첨 (HUD/조명/날씨효과 공유)
     // 145차 — 홈타운 날씨도 세션 공용(1시간 슬롯). 날씨는 피딩 활성도를 통해 이벤트 스케줄까지 좌우한다.
     // 234차 — 연출을 그리기 전에 날씨를 맞춘다: 홈타운은 지금 슬롯으로 굴리고, 실지역은 이미 와 있는
@@ -1181,7 +1187,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.renderLegacyBuildings();
     }
     this.initFarmField();   // 247차 — 텃밭 칸 그림은 이 시스템이 그린다(홈타운 그림보다 먼저)
-    if (this.region === 'hometown') this.renderHomeObjects();
+    if (this.region === 'hometown') { this.renderHomeObjects(); this.setupStray(); }
     // 178차 — 바닥에 놓아둔 물건은 지역과 무관하게 그린다(세이브에서 복원)
     this.renderGroundItems();
     this.events.once('shutdown', () => {
@@ -5641,6 +5647,8 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateTetrapodFooting();
     this.updateBuildingProximity();
     this.updateObjectProximity();
+    this.stray?.update(delta);   // 365차 — 우편함 옆 길고양이
+    this.maybeSeeStray();
     this.updateWaterProximity();
     this.farmField?.update(delta);   // 247차 — 텃밭 칸 겨누기 · 칸 정보 · 물 붓기
     this.forage?.update(delta);
@@ -6494,6 +6502,8 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 234차 — 이번 진입에서 현장 행동 사건(`place:*`)을 이미 보낸 장소(나가면 지운다) */
   private placeActionSent = new Set<string>();
   private nearIceDrop = false;
+  /** 365차 — 우편함 옆 길고양이(첫 고양이 이야기) */
+  private stray?: StrayCatField;
   private iceDropMarker?: Phaser.GameObjects.Container;
 
   private placeStoryTriggers(): void {
@@ -7695,6 +7705,128 @@ export class RegionFieldScene extends Phaser.Scene {
     markers.push({ wx, wy: wy - 16, icon: 'mm_pickup', priority: 4, label: '우편함', sub: n ? `물건이 든 편지 ${n}통` : '새 편지' });
   }
 
+  // ═══════════════════════════════════════════════════
+  // 365차 — 첫 고양이 이야기: 우편함 옆 치즈 길고양이(아버지가 밥을 주던 녀석)
+  // ═══════════════════════════════════════════════════
+
+  /** 첫 출조를 다녀왔고 아직 들이지 않았으면 우편함 오른쪽에 앉아 있다(내 집 · 낮 · 밤 상관없이) */
+  private setupStray(): void {
+    this.stray?.destroy();
+    this.stray = undefined;
+    if (GameState.visitingHometown || this.mapId !== HOMETOWN_MAP_GRAPH.entryMapId) return;
+    const st = HomeStore.care.stray;
+    if (st.adopted || HomeStore.pets.cat) return;
+    if (!st.appeared) {
+      if (!GameState.getFlag('pet.trip.out')) return;
+      st.appeared = true;
+      GameState.markDirty();
+    }
+    const mb = this.homeObjects.find((h) => h.type === 'mailbox');
+    if (!mb) return;
+    this.stray = new StrayCatField(this, {
+      home: () => ({ x: (mb.tx + 1.5) * TR, y: (mb.ty + 1) * TR - 2 }),
+      player: () => ({ x: this.playerBody.x, y: this.playerBody.y }),
+      tile: TR,
+      depthOf: (y) => 20 + y * Y_SORT.k + 0.0005,
+    }, () => HomeStore.care.stray);
+    this.events.once('shutdown', () => { this.stray?.destroy(); this.stray = undefined; });
+  }
+
+  /** 처음 눈에 띄었을 때 한 번 — 혼잣말 */
+  private maybeSeeStray(): void {
+    const s = this.stray;
+    if (!s || GameState.getFlag('pet.stray.seen') || this.uiBlocked || this.popupStack.length) return;
+    if (Math.hypot(s.x - this.playerBody.x, s.y - this.playerBody.y) > TR * 7) return;
+    GameState.setFlag('pet.stray.seen');
+    GameState.markDirty();
+    this.openPopup((close) => new MonologuePanel(this, [
+      '우편함 옆에 노란 고양이가 웅크리고 있다.',
+      '눈이 마주치자 슬금슬금 물러난다.',
+      '배가 고픈가 보다.',
+    ], close));
+  }
+
+  /** 길고양이 밥 — 가방에서 고양이가 먹을 수 있는 것(사료 · 파우치 · 생선밥 · 신선한 중골 살)을 하나 내려놓는다 */
+  private feedStray(): void {
+    const s = this.stray;
+    if (!s) return;
+    const st = HomeStore.care.stray;
+    const now = Date.now();
+    if (strayFedToday(st, now)) { this.floatingHint('오늘은 이미 밥을 줬다. 내일 또 오자.'); return; }
+    const food = InventoryStore.items.find((i) => i.qty > 0 && (i.petFood === 'kibble' || i.petFood === 'wet' || i.petFood === 'fishmeal'))
+      ?? InventoryStore.items.find((i) => i.qty > 0 && petFoodVerdict(i, 'cat').ok);
+    if (!food) { this.floatingHint('줄 만한 게 없다. 편의점에 고양이 먹을 게 있을 거다.'); return; }
+    if (food.petFood === 'kibble') {
+      // 한 줌(약 40g) — 봉지에서 던다
+      const live = InventoryStore.find(food.id)!;
+      const before = live.qty;
+      takeFromPack(live, 40);
+      const used = before - live.qty;
+      live.qty = before;
+      if (used > 0) InventoryStore.removeQty(food.id, used);
+    } else if (!InventoryStore.removeQty(food.id, 1)) return;
+    this.events.emit('inventory-changed');
+    const r = feedStrayCat(st, now);
+    GameState.markDirty();
+    s.placeFood(r.adopt, r.adopt ? () => this.adoptStray() : undefined);
+    playSfx('panel_open', { gain: 0.5, pitch: 0.7 });
+    const name = food.name.replace(/ \(\d+kg\)/, '');
+    if (r.dayCount === 1) {
+      this.openPopup((close) => new MonologuePanel(this, [
+        `우편함 옆에 ${name}${particle(name, '을', '를')} 조금 내려놓고 물러섰다.`,
+        '멀찍이서 지켜보니 그제야 다가와 먹는다.',
+        '「어머, 그 녀석 또 왔네.」',
+        '지나가던 옆집 할머니가 걸음을 멈췄다.',
+        '「너희 아버지가 매일 생선 대가리 삶아 주던 녀석이야. 아버지 가시고는 통 안 보이더니.」',
+        '아버지가…',
+        '그랬구나.',
+      ], close));
+    } else if (!r.adopt) {
+      this.floatingHint('어제보다 조금 가까이 와서 먹는다.');
+    } else {
+      this.floatingHint('다 먹더니 이쪽으로 걸어온다.');
+    }
+  }
+
+  /** 사흘째 — 발치에 와서 비빈다 → 이름 짓기 → 집 식구 · 기본 한 벌 */
+  private adoptStray(): void {
+    const st = HomeStore.care.stray;
+    if (st.adopted) return;
+    this.openPopup((close) => new MonologuePanel(this, [
+      '다리에 몸을 비빈다.',
+      '문을 열어 두니 망설임 없이 따라 들어올 기세다.',
+      '「그 녀석 결국 너를 따르는구나.」',
+      '옆집 할머니가 상자 하나를 들고 왔다.',
+      '「아버지가 맡겨 둔 거야. 그 녀석 밥그릇이랑 화장실.」',
+    ], () => {
+      close();
+      this.openPopup((c2) => new NameDialog(this, '이름 짓기', '치즈', (name) => {
+        c2();
+        this.finishAdoptStray(name);
+      }, () => { c2(); this.finishAdoptStray('치즈'); }));
+    }));
+  }
+
+  private finishAdoptStray(name: string): void {
+    const st = HomeStore.care.stray;
+    if (st.adopted) return;
+    st.adopted = true;
+    const now = Date.now();
+    const pet = createPet({ breedId: STRAY_BREED, name, ageMonths: STRAY_AGE_MONTHS, route: 'story', nowMs: now, sex: 'm', affection: 40 });
+    HomeStore.adoptPet(pet, 'neighbor', now);
+    // 기본 한 벌 — 「아버지가 맡겨 둔 것」(밥그릇 · 물그릇 · 화장실 = 넣어 둔 가구 · 사료 한 봉지 = 가방)
+    for (const k of ['pet_bowl', 'water_bowl', 'litter_box'] as const) HomeStore.addStored(k);
+    HomeStore.care.toilets.cat.supplyLeft = Math.max(HomeStore.care.toilets.cat.supplyLeft, 12);   // 모래를 채워 둔 화장실
+    const bag = PET_ITEMS.pet_kibble_cat_2kg;
+    if (bag) InventoryStore.addItem({ ...bag }, 1);
+    this.events.emit('inventory-changed');
+    GameState.markDirty();
+    this.stray?.destroy();
+    this.stray = undefined;
+    this.floatingHint(`「${name}」${particle(name, '이', '가')} 집으로 들어갔다.`);
+    this.hud?.pushLog(`${name}${particle(name, '이', '가')} 식구가 되었다. 밥그릇과 물그릇, 화장실은 넣어 둔 가구 칸에 있다.`);
+  }
+
   /** 306차 — 우편함 깃발(남의 집 구경 중이면 집주인이 보낸 집 모습의 깃발) */
   private mailFlagUp(): boolean {
     return GameState.visitingHometown ? !!GameState.visitView?.mailboxFlag : MailboxStore.flagUp;
@@ -8803,6 +8935,10 @@ export class RegionFieldScene extends Phaser.Scene {
         }
       }
       else opts.push({ label: `${nm}${gwa} 대화하기`, note, run: () => this.openDialogue(id), action: 'npc' });
+    }
+    // 365차 — 우편함 옆 길고양이에게 밥 내려놓기
+    if (this.stray && this.stray.canPlaceFood(this.playerBody.x, this.playerBody.y) && !this.stray.eating) {
+      opts.push({ label: '고양이 밥 내려놓기', run: () => this.feedStray(), action: 'stray' });
     }
     // ③ 오브젝트(문·버스·설치물) — 247차 텃밭 칸을 겨누고 있으면 그 칸의 일(손에 든 것 · 할 일 · 텃밭 창)이 대신한다
     const farmOpts = this.farmField?.options() ?? [];

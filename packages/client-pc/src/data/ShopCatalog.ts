@@ -8,6 +8,7 @@
  * 가격/품목은 목업 — 추후 @tra/core UniversalItemDatabase + API 연동으로 교체.
  */
 
+import { PET_SALES_CONVENIENCE, PET_SALES_DAILY, PET_SALES_MART } from './PetItems.js';
 import type { InvCategory, InvItemTemplate } from '../store/InventoryStore.js';
 import { reelArtKey, rodArtKey, lureArtKey } from './TackleTextures.js';
 import { COOK_CORNER, COOK_SEASONINGS, COOK_STOVE_KIT, COOK_POT_CAMP } from './CookItems.js';
@@ -202,6 +203,16 @@ export const FURNITURE_SALES: ShopEntry[] = [
   furnEntry('stand', '협탁 스탠드', 25000, 2, '밤에 켜 두면 방이 환해진다.'),
   furnEntry('radio', '라디오', 35000, 1, '바다 날씨와 물때 방송이 나온다.'),
   furnEntry('aquarium', '관상 수조', 180000, 1, '살아 있는 고기를 넣어 두고 본다.'),
+  // 365차 — 반려용품(사용자 「가구처럼 사서 배치」)
+  furnEntry('pet_bowl', '밥그릇', 6000, 2, '사료를 한 끼씩 담아 둔다. 배고플 때 와서 먹는다.'),
+  furnEntry('water_bowl', '물그릇', 6000, 2, '날마다 물을 갈아 주면 좋아한다.'),
+  furnEntry('litter_box', '고양이 화장실', 25000, 1, '모래를 깔아 둔다. 먹은 만큼 더러워진다.'),
+  furnEntry('pad_tray', '배변판', 15000, 1, '강아지 패드를 까는 판.'),
+  furnEntry('cat_tower', '캣타워', 89000, 1, '높은 데 올라가 자고 창밖을 내다본다.'),
+  furnEntry('scratcher', '스크래처', 12000, 2, '발톱을 여기에 간다.'),
+  furnEntry('pet_cushion', '반려동물 방석', 22000, 2, '푹신한 잠자리. 잠을 더 잘 잔다.'),
+  furnEntry('dog_house', '실내 개집', 69000, 1, '강아지가 들어가 쉬는 작은 집.'),
+  furnEntry('toy_basket', '장난감 바구니', 15000, 1, '두면 혼자서도 꺼내 논다.'),
 ];
 
 const LURE_KIND_TEXTURE: Record<string, string> = {
@@ -614,6 +625,8 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       ...SASHIMI_PLATES.filter((e) => e.id === 'inv_plate_s' || e.id === 'inv_plate_m'),
       // 313차 — 휴대용 스토브 · 부탄 캐니스터 · 양념(24시간 — 밤에도 밖에서 요리할 수 있게)
       ...COOK_STOVE_KIT, ...COOK_SEASONINGS,
+      // 365차 — 반려동물 작은 포장(사료 1kg · 파우치 · 캔 · 간식 · 패드)
+      ...PET_SALES_CONVENIENCE,
     ],
   },
   mart: {
@@ -918,6 +931,9 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
 
 // 359(2) 사이소(싼 겉옷 · 장우산 · 비닐우산) · 편의점(일회용 우비 · 비닐우산)
 SHOP_CATALOG.daily.sells.push(...clothingEntries('daily'));
+// 365차 — 반려용품(사료 · 간식 · 모래 · 패드 · 샴푸 · 빗 · 발톱깎이 · 장난감) · 큰 사료는 식자재마트
+SHOP_CATALOG.daily.sells.push(...PET_SALES_DAILY);
+SHOP_CATALOG.mart.sells.push(...PET_SALES_MART);
 SHOP_CATALOG.convenience.sells.push(...clothingEntries('convenience'));
 
 /** 359(2) 가게 한 곳의 진열 — 브랜드 매장은 간판(가게 이름)의 브랜드만 판다 */

@@ -1,0 +1,123 @@
+/**
+ * @file PetItems.ts
+ * @description 365차 — 반려동물 먹이 · 용품 아이템 표와 「뜯어 쓰는 양」 셈
+ *
+ * 사용자 결정(365 묻기 둘째 묶음):
+ *  - 편의점 = 작은 포장(사료 1kg · 파우치 · 캔 · 간식 · 패드) · 식자재마트 = 큰 포장(사료 2 · 6kg · 모래) ·
+ *    생활용품점 사이소 = 반려용품 전부 + 기본 사료 · 동물병원(366)은 다음 차수.
+ *  - 사료는 무게(g)로 준다 — 봉지 하나에 든 g(`packUses`)에서 한 끼씩 덜고, 뜯은 봉지에 남은 g(`openUses`)을 보여 준다.
+ *  - 모래 · 패드 · 샴푸도 같은 셈(한 개에 든 치우기 · 목욕 횟수).
+ */
+import type { InvItem } from '../store/InventoryStore.js';
+import type { ShopEntry } from './ShopCatalog.js';
+
+type PetEntry = Omit<ShopEntry, 'price' | 'maxPerPurchase'>;
+
+const ETC = { icon: '', equippable: false } as const;
+
+/** 사료 봉지 — 무게별 */
+function kibble(sp: 'cat' | 'dog', kg: number, base: number): PetEntry {
+  const ko = sp === 'cat' ? '고양이' : '강아지';
+  return {
+    ...ETC, id: `pet_kibble_${sp}_${kg}kg`, name: `${ko} 사료 (${kg}kg)`, iconTexture: `px:it_pet_kibble_${sp}`,
+    category: 'consumable', subCategory: '반려동물', basePrice: base, weightG: kg * 1000,
+    petFood: 'kibble', petSpecies: sp, packUses: kg * 1000,
+    desc: `${ko} 건사료. 밥그릇에 한 끼씩 덜어 준다.`,
+  } as PetEntry;
+}
+
+/** 반려동물 아이템 정의(가게가 같은 정의를 쓴다 — 값만 가게마다) */
+export const PET_ITEMS: Readonly<Record<string, PetEntry>> = {
+  pet_kibble_cat_1kg: kibble('cat', 1, 9000),
+  pet_kibble_cat_2kg: kibble('cat', 2, 15000),
+  pet_kibble_cat_6kg: kibble('cat', 6, 38000),
+  pet_kibble_dog_1kg: kibble('dog', 1, 8000),
+  pet_kibble_dog_2kg: kibble('dog', 2, 13000),
+  pet_kibble_dog_6kg: kibble('dog', 6, 33000),
+  pet_pouch_cat: { ...ETC, id: 'pet_pouch_cat', name: '고양이 파우치 (85g)', iconTexture: 'px:it_pet_pouch', category: 'consumable', subCategory: '반려동물',
+    basePrice: 1300, weightG: 85, petFood: 'wet', petSpecies: 'cat', desc: '촉촉한 습식 한 끼. 고양이가 좋아한다.' } as PetEntry,
+  pet_can_dog: { ...ETC, id: 'pet_can_dog', name: '강아지 캔 (100g)', iconTexture: 'px:it_pet_can', category: 'consumable', subCategory: '반려동물',
+    basePrice: 1600, weightG: 100, petFood: 'wet', petSpecies: 'dog', desc: '고기 습식 한 끼. 강아지가 좋아한다.' } as PetEntry,
+  pet_treat_cat: { ...ETC, id: 'pet_treat_cat', name: '짜 먹는 고양이 간식', iconTexture: 'px:it_pet_treat_cat', category: 'consumable', subCategory: '반려동물',
+    basePrice: 700, weightG: 14, petFood: 'treat', petSpecies: 'cat', desc: '손에 들고 짜 주는 간식. 「이리 와」를 가르칠 때 쓴다.' } as PetEntry,
+  pet_treat_dog: { ...ETC, id: 'pet_treat_dog', name: '강아지 육포 간식', iconTexture: 'px:it_pet_treat_dog', category: 'consumable', subCategory: '반려동물',
+    basePrice: 400, weightG: 10, petFood: 'treat', petSpecies: 'dog', desc: '작은 육포. 손에 들고 명령을 가르칠 때 쓴다.' } as PetEntry,
+  pet_litter: { ...ETC, id: 'pet_litter', name: '고양이 모래 (5kg)', iconTexture: 'px:it_pet_litter', category: 'consumable', subCategory: '반려동물',
+    basePrice: 7000, weightG: 5000, petSupply: 'litter', packUses: 12, desc: '고양이 화장실 모래. 한 봉지로 열두 번쯤 갈아 준다.' } as PetEntry,
+  pet_pads: { ...ETC, id: 'pet_pads', name: '배변패드 (30매)', iconTexture: 'px:it_pet_pads', category: 'consumable', subCategory: '반려동물',
+    basePrice: 9000, weightG: 1200, petSupply: 'pad', packUses: 30, desc: '강아지 배변판에 까는 패드. 치울 때마다 한 장.' } as PetEntry,
+  pet_shampoo: { ...ETC, id: 'pet_shampoo', name: '반려동물 샴푸', iconTexture: 'px:it_pet_shampoo', category: 'consumable', subCategory: '반려동물',
+    basePrice: 8000, weightG: 300, petSupply: 'shampoo', packUses: 10, desc: '순한 샴푸 한 병. 열 번쯤 씻긴다.' } as PetEntry,
+  pet_brush: { ...ETC, id: 'pet_brush', name: '반려동물 빗', iconTexture: 'px:it_pet_brush', category: 'etc', subCategory: '반려동물',
+    basePrice: 6000, weightG: 80, petTool: 'brush', desc: '죽은 털을 빗어 낸다. 결대로 빗어야 좋아한다.' } as PetEntry,
+  pet_clipper: { ...ETC, id: 'pet_clipper', name: '발톱깎이', iconTexture: 'px:it_pet_clipper', category: 'etc', subCategory: '반려동물',
+    basePrice: 5000, weightG: 60, petTool: 'clipper', desc: '끝만 살짝. 깊이 깎으면 아파한다.' } as PetEntry,
+  pet_wand: { ...ETC, id: 'pet_wand', name: '낚싯대 장난감', iconTexture: 'px:it_pet_wand', category: 'etc', subCategory: '반려동물',
+    basePrice: 4000, weightG: 50, petTool: 'wand', desc: '깃털 달린 막대. 고양이가 숨었다가 뛰어든다.' } as PetEntry,
+  pet_ball: { ...ETC, id: 'pet_ball', name: '강아지 공', iconTexture: 'px:it_pet_ball', category: 'etc', subCategory: '반려동물',
+    basePrice: 3000, weightG: 60, petTool: 'ball', desc: '던지면 물어 온다.' } as PetEntry,
+};
+
+/** 가게 진열 한 줄 */
+export function petShopEntry(id: string, price: number, max = 5, packQty?: number): ShopEntry {
+  const d = PET_ITEMS[id];
+  if (!d) throw new Error(`[PetItems] 없는 id: ${id}`);
+  return { ...d, price, maxPerPurchase: max, ...(packQty ? { packQty } : {}) } as ShopEntry;
+}
+
+/** 편의점(작은 포장 · 24시간) */
+export const PET_SALES_CONVENIENCE: ShopEntry[] = [
+  petShopEntry('pet_kibble_cat_1kg', 11000, 3), petShopEntry('pet_kibble_dog_1kg', 10000, 3),
+  petShopEntry('pet_pouch_cat', 1800, 10), petShopEntry('pet_can_dog', 2000, 10),
+  petShopEntry('pet_treat_cat', 3500, 5, 4), petShopEntry('pet_treat_dog', 4500, 5, 10),
+  petShopEntry('pet_pads', 11000, 3),
+];
+
+/** 식자재마트(큰 포장) */
+export const PET_SALES_MART: ShopEntry[] = [
+  petShopEntry('pet_kibble_cat_2kg', 16000, 3), petShopEntry('pet_kibble_cat_6kg', 39000, 2),
+  petShopEntry('pet_kibble_dog_2kg', 14000, 3), petShopEntry('pet_kibble_dog_6kg', 34000, 2),
+  petShopEntry('pet_litter', 7500, 4),
+];
+
+/** 생활용품점 사이소(반려용품 전부 + 기본 사료) */
+export const PET_SALES_DAILY: ShopEntry[] = [
+  petShopEntry('pet_kibble_cat_2kg', 17000, 3), petShopEntry('pet_kibble_dog_2kg', 15000, 3),
+  petShopEntry('pet_pouch_cat', 1500, 10), petShopEntry('pet_can_dog', 1800, 10),
+  petShopEntry('pet_treat_cat', 3000, 5, 4), petShopEntry('pet_treat_dog', 4000, 5, 10),
+  petShopEntry('pet_litter', 8000, 4), petShopEntry('pet_pads', 10000, 3), petShopEntry('pet_shampoo', 9000, 2),
+  petShopEntry('pet_brush', 7000, 1), petShopEntry('pet_clipper', 6000, 1), petShopEntry('pet_wand', 4500, 2), petShopEntry('pet_ball', 3500, 2),
+];
+
+// ── 뜯어 쓰는 양 ────────────────────────────────────────
+
+/** 가방에 든 이 아이템의 남은 양 전체(뜯은 것 + 새것) */
+export function packRemaining(it: Pick<InvItem, 'qty' | 'packUses' | 'openUses'>): number {
+  const per = it.packUses ?? 1;
+  if (it.qty <= 0) return 0;
+  return (it.openUses ?? per) + (it.qty - 1) * per;
+}
+
+/**
+ * 양을 덜어 낸다(아이템을 고친다) — 뜯은 것에서 먼저, 모자라면 새것을 뜯는다. 덜어 낸 양을 돌려준다.
+ * 개수가 0이 되면 부르는 쪽이 가방에서 지운다(`qty <= 0`).
+ */
+export function takeFromPack(it: Pick<InvItem, 'qty' | 'packUses' | 'openUses'>, amount: number): number {
+  const per = it.packUses ?? 1;
+  let need = Math.max(0, amount), got = 0;
+  while (need > 0 && it.qty > 0) {
+    const open = it.openUses ?? per;
+    const take = Math.min(open, need);
+    got += take; need -= take;
+    const left = open - take;
+    if (left <= 0) { it.qty -= 1; it.openUses = undefined; } else it.openUses = left;
+  }
+  return got;
+}
+
+/** 남은 양 말(사람 말) — 사료 「1,240g」 · 모래 「3번」 */
+export function packLeftLabel(it: Pick<InvItem, 'qty' | 'packUses' | 'openUses' | 'petFood' | 'petSupply'>): string {
+  const n = packRemaining(it);
+  if (it.petFood === 'kibble') return n >= 1000 ? `${(n / 1000).toFixed(n % 1000 ? 2 : 0)}kg` : `${n}g`;
+  return `${n}번`;
+}

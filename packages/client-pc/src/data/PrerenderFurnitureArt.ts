@@ -76,7 +76,28 @@ export const PRERENDER_FURNITURE: Readonly<Record<string, FurnitureArt>> = {
   'hydro_rack_right': { w: 41, h: 69, ax: 11, ay: 53 },
   'hydro_rack_up': { w: 49, h: 61, ax: 15, ay: 49 },
   'hydro_rack_left': { w: 40, h: 69, ax: 10, ay: 53 },
+  'pet_bowl_down': { w: 20, h: 24, ax: 9, ay: 13 },
+  'pet_bowl_down_full': { w: 20, h: 24, ax: 9, ay: 14 },
+  'water_bowl_down': { w: 21, h: 24, ax: 10, ay: 14 },
+  'litter_box_down': { w: 29, h: 30, ax: 13, ay: 17 },
+  'litter_box_down_dirty': { w: 29, h: 30, ax: 13, ay: 17 },
+  'pad_tray_down': { w: 29, h: 28, ax: 14, ay: 15 },
+  'pad_tray_down_dirty': { w: 29, h: 28, ax: 14, ay: 15 },
+  'cat_tower_down': { w: 53, h: 74, ax: 16, ay: 59 },
+  'cat_tower_right': { w: 53, h: 74, ax: 16, ay: 57 },
+  'cat_tower_up': { w: 53, h: 74, ax: 15, ay: 57 },
+  'cat_tower_left': { w: 52, h: 74, ax: 14, ay: 59 },
+  'scratcher_down': { w: 27, h: 24, ax: 12, ay: 15 },
+  'scratcher_right': { w: 20, h: 32, ax: 9, ay: 19 },
+  'scratcher_up': { w: 27, h: 24, ax: 12, ay: 15 },
+  'scratcher_left': { w: 20, h: 32, ax: 9, ay: 19 },
+  'pet_cushion_down': { w: 31, h: 35, ax: 14, ay: 20 },
+  'dog_house_down': { w: 44, h: 50, ax: 17, ay: 35 },
+  'dog_house_right': { w: 40, h: 54, ax: 15, ay: 38 },
+  'dog_house_up': { w: 44, h: 50, ax: 17, ay: 35 },
+  'dog_house_left': { w: 39, h: 54, ax: 14, ay: 38 },
+  'toy_basket_down': { w: 25, h: 30, ax: 11, ay: 19 },
 };
 
 /** 둥근 것 — 방향과 상관없이 `_down` 한 장 */
-export const FURNITURE_ROUND: ReadonlySet<string> = new Set(['plant', 'side_table', 'sprout_jar', 'vase']);
+export const FURNITURE_ROUND: ReadonlySet<string> = new Set(['litter_box', 'pad_tray', 'pet_bowl', 'pet_cushion', 'plant', 'side_table', 'sprout_jar', 'toy_basket', 'vase', 'water_bowl']);

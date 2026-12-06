@@ -54,6 +54,14 @@ const PORRIDGE_STAGES: RecipeStageDef[] = [
   ST('소금으로 간을 맞춘다', 'Season with salt', 'final'),
 ];
 
+/** 365차 — 반려동물 생선밥: 물에 중골 살 · 머리를 넣고 간 없이 삶아 뼈를 바른다 */
+const PET_MEAL_STAGES: RecipeStageDef[] = [
+  ST('냄비에 물과 중골 살 · 머리를 넣고 끓인다', 'Put water, frame meat and fish heads in the pot; bring to a boil', 'start'),
+  ST('끓으면 거품을 걷어 낸다', 'Once boiling, skim the foam', 'boil'),
+  ST('살이 익으면 건져 뼈를 바른다', 'When the meat is cooked, lift it out and pick off the bones', 'mainCooked'),
+  ST('식혀서 한 끼씩 나눈다', 'Let it cool and portion it out', 'final'),
+];
+
 export const FIRE_RECIPES: FireRecipeDef[] = [
   {
     id: 'stew_red', nameKo: '서더리 매운탕', nameEn: 'Fish-frame maeuntang', family: 'stew_red', photoKey: 'food_stew_red',
@@ -362,6 +370,21 @@ export const FIRE_RECIPES: FireRecipeDef[] = [
     stages: STEW_STAGES, doneWhen: 'mainCooked', tempBand: [85, 100], servingC: 70, coolTauMin: 35, textureDecayPerHour: 0.12,
     cookMin: 22, servings: 2, baseValueKrw: 22000,
     vitals: { hungerRestore: 18, hydrationRestore: 21, hpRestore: 30, fatigueRestore: 20, drainBuffMult: 0.85, drainBuffMin: 30 },
+  },
+  {
+    id: 'pet_fishmeal', nameKo: '반려동물 생선밥', nameEn: 'Pet fish meal', family: 'stew_clear',
+    descKo: '중골 살이나 생선 머리를 물에 간 없이 삶아 뼈를 발라 낸 밥. 고양이와 강아지가 먹는다.',
+    descEn: 'Frame meat or fish heads boiled in plain water with the bones picked out. For cats and dogs.',
+    cookware: ['pot'],
+    required: [
+      R(['fish_dressed', 'seodeori'], 'main', 100, 1400, 0),
+      R('water', 'liquid', 2, 6, 0, { ideal: 3 }),
+    ],
+    optional: [],
+    maxExtraKinds: 0, targetSaltPct: 0, targetSugarSpoons: 0,
+    stages: PET_MEAL_STAGES, doneWhen: 'mainCooked', tempBand: [85, 100], servingC: 30, coolTauMin: 35, textureDecayPerHour: 0.05,
+    cookMin: 18, servings: 4, baseValueKrw: 0,
+    vitals: { hungerRestore: 0, hydrationRestore: 0, hpRestore: 0, fatigueRestore: 0 },
   },
 ];
 

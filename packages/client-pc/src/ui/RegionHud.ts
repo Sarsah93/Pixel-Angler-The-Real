@@ -38,6 +38,7 @@ import type { ShopHours } from '../data/ShopCatalog.js';
 import { MapPinStore } from '../store/MapPinStore.js';
 import { getLocale } from '../i18n/I18n.js';
 import { StoryStore } from '../store/StoryStore.js';
+import { HomeStore } from '../store/HomeStore.js';   // 365차 — 배웅 발자국
 import { tideFlowStateAt, TIDE_FLOW_LABEL_KO, TIDE_FLOW_NOTE_KO, TIDE_FLOW_PROFILE, getBlueprint } from '@tra/core';
 import { ENCUMBRANCE_LABEL, carryWeightText, type EncumbranceStage } from '@tra/core';   // 324차 — 과적 칸
 
@@ -842,12 +843,15 @@ export class RegionHud extends Phaser.GameObjects.Container {
     // 324차 — 과적(짐 무게 40kg 초과)도 이 띠의 한 칸이다. 단계가 바뀔 때만 다시 그린다
     const encStage = GameState.encumbrance.stage;
     const encChip = encStage >= 2;
-    const sig = `${getLocale()}|${this.statusSize}|${this.tideBox ? 1 : 0}|${this.craftBox ? 1 : 0}|${list.map((a) => a.id).join(',')}|w${encStage}`;
+    // 365차 — 반려동물 배웅을 받고 나온 출조(발자국 칸)
+    const pawBonus = HomeStore.care.sendOffActive ?? 0;
+    const pawChip = pawBonus > 0;
+    const sig = `${getLocale()}|${this.statusSize}|${this.tideBox ? 1 : 0}|${this.craftBox ? 1 : 0}|${list.map((a) => a.id).join(',')}|w${encStage}|p${pawChip ? 1 : 0}`;
     if (sig === this.stripSig) return;
     this.stripSig = sig;
     this.stripC?.destroy();
     this.stripC = undefined;
-    if (list.length === 0 && !encChip) return;
+    if (list.length === 0 && !encChip && !pawChip) return;
 
     const c = this.scene.add.container(0, 0);
     // 물때 칩이 있으면 그 아래로 내려간다
@@ -855,7 +859,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const y0 = above ? above.y + above.h + STRIP.gap : SP.y + this.statusLayout.h + STRIP.top;
     // 툴팁 앵커는 **스트립 전체 박스**다 — 칩 하나에 붙이면 팝업이 옆 칩들을 덮어
     // 다른 상태이상으로 커서를 옮길 수 없다(실렌더에서 확인).
-    const chipCount = list.length + (encChip ? 1 : 0);
+    const chipCount = list.length + (encChip ? 1 : 0) + (pawChip ? 1 : 0);
     const rows = Math.ceil(chipCount / STRIP.perRow);
     const stripBox: TipAnchor = {
       x: SP.x,
@@ -898,6 +902,22 @@ export class RegionHud extends Phaser.GameObjects.Container {
       const hit = this.scene.add.rectangle(x + STRIP.chip / 2, y + STRIP.chip / 2, STRIP.chip + 2, STRIP.chip + 2, 0xffffff, 0.001)
         .setInteractive({ useHandCursor: false });
       hit.on('pointerover', () => this.showEncumbranceTip(stripBox));
+      hit.on('pointerout', () => this.hideValueTip());
+      c.add(icon ? [g, icon, hit] : [g, hit]);
+    }
+    // 365차 — 배웅 발자국 칸(분홍) — 호버하면 입질 보탬
+    if (pawChip) {
+      const i = list.length + (encChip ? 1 : 0);
+      const x = SP.x + (i % STRIP.perRow) * (STRIP.chip + STRIP.gap);
+      const y = y0 + Math.floor(i / STRIP.perRow) * (STRIP.chip + STRIP.gap);
+      const color = 0xe8a0a8;
+      const g = this.scene.add.graphics();
+      g.fillStyle(color, 0.32).fillRoundedRect(x, y, STRIP.chip, STRIP.chip, 4);
+      g.lineStyle(1.2, color, 0.95).strokeRoundedRect(x, y, STRIP.chip, STRIP.chip, 4);
+      const icon = addPixelIcon(this.scene, 'it_paw', x + STRIP.chip / 2, y + STRIP.chip / 2, STRIP.icon);
+      const hit = this.scene.add.rectangle(x + STRIP.chip / 2, y + STRIP.chip / 2, STRIP.chip + 2, STRIP.chip + 2, 0xffffff, 0.001)
+        .setInteractive({ useHandCursor: false });
+      hit.on('pointerover', () => this.showPawTip(stripBox, pawBonus));
       hit.on('pointerout', () => this.hideValueTip());
       c.add(icon ? [g, icon, hit] : [g, hit]);
     }
@@ -1179,6 +1199,33 @@ export class RegionHud extends Phaser.GameObjects.Container {
   }
 
   /** 324차 — 과적 칸 설명(지금 무게 · 단계 · 무엇이 달라졌나). 숫자는 지금 값으로 다시 그린다 */
+  /** 365차 — 배웅 칸 호버: 이름 한 줄 + 입질 보탬 한 줄 */
+  private showPawTip(anchor: TipAnchor, bonus: number): void {
+    this.hideValueTip();
+    const en = getLocale() === 'en';
+    const c = this.scene.add.container(0, 0);
+    const g = this.scene.add.graphics();
+    c.add(g);
+    const padX = 10, padY = 8;
+    const icon = addPixelIcon(this.scene, 'it_paw', padX + 9, padY + 9, 16);
+    if (icon) c.add(icon);
+    const name = this.scene.add.text(padX + 24, padY + 2, en ? 'Seen off' : '배웅', {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
+    });
+    const line = this.scene.add.text(padX, padY + 24, en ? `Bites +${(bonus * 100).toFixed(1)}%` : `입질 +${(bonus * 100).toFixed(1)}%`, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#c8d2dc',
+    });
+    c.add([name, line]);
+    const w = Math.max(name.x + name.width, line.x + line.width) + padX, h = line.y + line.height + padY;
+    g.fillStyle(0x0f1115, 0.96).fillRoundedRect(0, 0, w, h, 5);
+    g.lineStyle(1.2, 0xe8a0a8, 0.95).strokeRoundedRect(0, 0, w, h, 5);
+    c.setSize(w, h);
+    this.valueTip = c;
+    this.add(c);
+    applyScreenFixed(this);
+    this.anchorTip(c, anchor);
+  }
+
   private showEncumbranceTip(anchor: TipAnchor): void {
     this.hideValueTip();
     const enc = GameState.encumbrance;
