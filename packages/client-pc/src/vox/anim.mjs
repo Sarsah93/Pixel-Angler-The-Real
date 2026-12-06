@@ -42,7 +42,7 @@ export function sit() {
 
 /** 351 — 낚시 다섯(게임 `CHAR_FISH` 차례): 0 쥐기 · 1 젖힘(힘 모으기) · 2 놓기(던짐) · 3 · 4 감기 */
 export function fish(i) {
-  const stand = { legL: { swing: 6, knee: 6, foot: 0 }, legR: { swing: -6, knee: 6, foot: 0 } };
+  const stand = { fishing: true, legL: { swing: 6, knee: 6, foot: 0 }, legR: { swing: -6, knee: 6, foot: 0 } };   // 360 fishing = 낚시 자세(든 낚싯대를 세우지 않는다)
   switch (i) {
     case 0: return { ...stand, lean: 4, armL: { swing: 38, abduct: 4, elbow: 58 }, armR: { swing: 30, abduct: 6, elbow: 70 } };
     case 1: return { ...stand, lean: -6, twist: -14, armL: { swing: -10, abduct: 8, elbow: 40 }, armR: { swing: 150, abduct: 12, elbow: 40 } };

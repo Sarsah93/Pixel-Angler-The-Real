@@ -64,7 +64,8 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   if (o.hatStripe != null && o.hat !== 'none') w.hatStripe = o.hatStripe;
   // 359(3) 갓은 따로 그린 그림을 텍스처 만들 때 얹는다(`UmbrellaCanopy.ts`) — 인형에는 대 · 손잡이만 있어 우산 색 · 투명은 모양 키에 들지 않는다.
   //   `umb` = 우산 모형의 판(3 = 복셀 갓을 뺌 · 4 = 대를 머리 뒤로 · 5 = 곧은 우산 수식 그리기) — 옛 시트와 키를 가른다 · `umbHand` = 쥔 손
-  if (o.held === 'umbrella') { w.umb = 5; w.umbHand = o.umbHand === 'L' ? 'L' : 'R'; }   // 359(5) 곧은 우산(수식 그리기) · 쥔 손
+  if (o.held === 'umbrella') { w.umb = 5; w.umbHand = o.umbHand === 'L' ? 'L' : 'R'; }
+  else if (o.held !== 'none') w.heldv = 2;   // 360 든 것은 그 사람의 오른손 · 낚싯대는 세워 든다(옛 시트와 키를 가른다)   // 359(5) 곧은 우산(수식 그리기) · 쥔 손
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;
@@ -157,7 +158,7 @@ export function voxFaceOf(cfg: CharConfig): Record<string, unknown> {
  */
 /** 359(2) 칸 높이 — 우산 든 사람만 위로 16줄 늘린 64 × 80(갓이 머리 위로 올라간다 · 사용자 결정 「칸을 위로 늘리기」). 발 줄은 칸 아래에서 같은 자리 */
 export const VOX_TALL_EXTRA = 16;
-export function voxCellH(cfg: CharConfig): number { return cfg.outfit.held === 'umbrella' ? CELL + VOX_TALL_EXTRA : CELL; }
+export function voxCellH(cfg: CharConfig): number { return cfg.outfit.held === 'umbrella' || cfg.outfit.held === 'rod' ? CELL + VOX_TALL_EXTRA : CELL; }   // 360 세워 든 낚싯대 끝도 머리 위로 나간다
 
 /** 한 칸 굽기 — 발 줄 맞춤(dy) · 늘린 칸이면 위 줄은 발 줄을 내려 다시 쏜 결과에서(얼굴 도장 없이 · 겹친 줄로 테두리를 잇는다) */
 function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf> | null, dy: number, CH: number, headOver = true): Uint8ClampedArray {

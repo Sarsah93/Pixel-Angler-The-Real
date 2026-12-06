@@ -17,7 +17,7 @@
  * `UmbrellaCanopy.ts` `paintUmbrella`가 우산 색(투명 비닐은 밑 그림과 섞어)으로 칠한다. 살 끝 자리(빗방울)도 알파로 남긴다.
  */
 import { CELL, GX, GY, looksRamps } from './render.mjs';
-import { MAT, UMB_HOLD } from './model.mjs';
+import { MAT, ROD_CARRY, UMB_HOLD } from './model.mjs';
 
 const PITCH = (20 * Math.PI) / 180, CP = Math.cos(PITCH), SP = Math.sin(PITCH);
 /** 갓 — 반지름 22칸(지름 44 = 사람 폭의 2배 · 359(3) 결정) · 돔 높이 = 지름의 1/3 · 살 8 · 살 사이 오목 · 살 사이 가장자리 들림 */
@@ -61,6 +61,18 @@ export function umbrellaFrame(u) {
   const f = [0, 1, 0], e1 = nrm(sub(f, scl(U, dot(f, U)))), e2 = cross(U, e1);
   const bot = add(g, scl(U, -UMB_HOLD.handle));
   const h1 = add(add(bot, scl(U, -0.9)), scl(e1, 1.0)), h2 = add(add(h1, scl(e1, 1.1)), scl(U, 0.8));
+  if (u.kind === 'rod') {
+    // 360 세워 든 낚싯대 — 손잡이(쥔 손 아래 · 밝은 쇠) · 릴(쥔 손 바로 아래 앞쪽) · 블랭크(위로 조금씩 가늘게 · 짙은 탄소) · 갓 없음
+    const butt = add(g, scl(U, -ROD_CARRY.butt)), caps = [{ a: butt, b: add(g, scl(U, 2.5)), r: 0.72, mat: MAT.held2 }];
+    const N = 6;
+    for (let k = 0; k < N; k++) {
+      const a0 = 2.5 + ((ROD_CARRY.len - 2.5) * k) / N, a1 = 2.5 + ((ROD_CARRY.len - 2.5) * (k + 1)) / N;
+      caps.push({ a: add(g, scl(U, a0)), b: add(g, scl(U, a1)), r: 0.66 - (0.08 * k) / N, mat: MAT.held });
+    }
+    const reel = add(add(g, scl(U, -1.2)), scl(e1, 1.2));
+    caps.push({ a: reel, b: add(reel, scl(e1, 1.2)), r: 1.0, mat: MAT.held2 });
+    return { U, e1, e2, C, caps, noCanopy: true };
+  }
   return {
     U, e1, e2, C,
     caps: [
@@ -86,6 +98,7 @@ function surfN(x, y) {
 
 const VIEW_W = 64, VIEW_H = 64, VIEW_OX = 32, VIEW_OY = 40, SS = 3;
 const viewCache = new Map();
+const NO_CANOPY = { tone: new Int8Array(64 * 64).fill(-1), ds: new Float32Array(64 * 64), tips: new Set() };
 /**
  * 한 방향 갓 그림 — 단계(tone) · 깊이(ds — 가장자리 가운데에서 잰 광선 깊이 차) · 살 끝 칸.
  * 갓 모양은 방향(yaw)과 대 방향(U)만으로 정해진다 — 걷기 · 달리기 칸은 자리만 옮긴다(방향마다 한 번 · 모듈에 둔다).
@@ -222,10 +235,10 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
     const n = nrm(sub(h, add(bc.a, scl(ba, k)))), nv = [dot(n, cam.Ex), -n[0] * cam.sa + n[1] * cam.ca, n[2]];
     const l = nv[0] * LIGHT[0] + nv[1] * LIGHT[1] + nv[2] * LIGHT[2];
     const i = r * CELL + x;
-    lt[i] = bc.mat === MAT.rib ? 2 : 3; ld[i] = best; lv[i] = ramps[bc.mat][l > 0.52 ? 3 : l > -0.02 ? 2 : 1]; lY[i] = -h[0] * cam.sa + h[1] * cam.ca;
+    lt[i] = bc.mat === MAT.rib ? 2 : bc.mat === MAT.held2 ? 5 : 3; ld[i] = best; lv[i] = ramps[bc.mat][l > 0.52 ? 3 : l > -0.02 ? 2 : 1]; lY[i] = -h[0] * cam.sa + h[1] * cam.ca;
   }
   // 갓 — 방향 그림을 가장자리 가운데 자리에 놓는다(깊이 = 그 자리 깊이 + 그림의 깊이 차)
-  const v = canopyView(yawDeg, fr), qc = projOf(fr.C, cam), ai = Math.round(colOf(qc.sx)), aj = Math.round(rowOf(qc.sy));
+  const v = fr.noCanopy ? NO_CANOPY : canopyView(yawDeg, fr), qc = projOf(fr.C, cam), ai = Math.round(colOf(qc.sx)), aj = Math.round(rowOf(qc.sy));
   for (let j = 0; j < VIEW_H; j++) for (let i = 0; i < VIEW_W; i++) {
     const vi = j * VIEW_W + i, t = v.tone[vi];
     if (t < 0) continue;
@@ -268,7 +281,7 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
       const xx = x + du, rr = r + dv;
       if (xx < 0 || rr < 0 || xx >= CELL || rr >= CH) continue;
       const j = rr * CELL + xx;
-      if (drew[j]) { add2.push([i, ramps[drew[j] === 2 ? MAT.rib : MAT.held][0]]); break; }
+      if (drew[j]) { add2.push([i, ramps[drew[j] === 2 ? MAT.rib : drew[j] === 5 ? MAT.held2 : MAT.held][0]]); break; }
     }
   }
   for (const [i, c] of add2) { const o = i * 4; cell[o] = (c >> 16) & 255; cell[o + 1] = (c >> 8) & 255; cell[o + 2] = c & 255; cell[o + 3] = 255; }

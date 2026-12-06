@@ -1,6 +1,6 @@
 /** 359(5) — 곧은 우산 그리기(umbrella.mjs)의 타입 선언. 정본은 JS */
 import type { VoxLook } from './model.mjs';
-export interface VoxUmbrella { side: number; grip: number[]; dir: number[]; headC: number[] }
+export interface VoxUmbrella { kind?: 'umbrella' | 'rod'; side: number; grip: number[]; dir: number[]; headC: number[] }
 export const CANOPY_R: number;
 export const CANOPY_HD: number;
 export const UMB_HEAD_PLANE: number;

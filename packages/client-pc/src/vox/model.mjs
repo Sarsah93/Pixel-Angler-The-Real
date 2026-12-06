@@ -124,6 +124,8 @@ export function makeLook(sex = 'm', over = {}) {
  *  손 → 갓까지 한 직선이고 갓은 대와 직각이다. 그리기는 `umbrella.mjs`(복셀이 아니라 수식 — 방향마다 20° 카메라로 쏜다)
  */
 export const UMB_HOLD = { pose: { swing: 10, abduct: 0, elbow: 60, rot: 30 }, dir: [-0.06, -0.13, 1], rimZ: 16.5, handle: 3.4 };
+/** 360 낚싯대 들고 걷기 — 사용자 결정 「가」: 접은 대를 우산처럼 배 앞에서 쥐고 세워 든다(쥔 손 아래 손잡이 · 위로 블랭크). 던지기 · 감기(낚시 자세)는 앞으로 뻗는다 */
+export const ROD_CARRY = { butt: 6, len: 46 };   // 머리 위로 대 끝이 보이게(큰 머리가 대 아래쪽을 가린다)
 
 export const STAND = { bob: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
   armL: { swing: 0, abduct: 7, elbow: 8 }, armR: { swing: 0, abduct: 7, elbow: 8 },
@@ -161,6 +163,12 @@ export function buildParts(look, pose) {
   //   굽기 카메라는 거울상이다(모형 +x가 정면 그림의 오른쪽 = 그 사람의 왼손 자리) — 고른 손이 그 사람의 손으로 보이게 뒤집는다
   const umbSide = look.held === 'umbrella' ? (look.umbHand === 'L' ? 1 : -1) : 0;
   if (umbSide) P[umbSide < 0 ? 'armL' : 'armR'] = UMB_HOLD.pose;
+  // 360 든 것(낚싯대 · 뜰채 · 상자 · 통)은 그 사람의 오른손(모형 −x — 굽기 카메라 거울상)에 든다.
+  //   낚시 자세는 던지는 팔이 오른손이 되게 두 팔 자세를 바꾸고 몸 비틀기를 뒤집는다 · 걷기 · 서기의 낚싯대는 세워 든다(`ROD_CARRY`)
+  const HK0 = look.held ?? 'none', holdsTool = HK0 !== 'none' && HK0 !== 'umbrella';
+  if (holdsTool && P.fishing) { const a = P.armL; P.armL = P.armR; P.armR = a; P.twist = -(P.twist ?? 0); }
+  const rodCarry = HK0 === 'rod' && !P.fishing;
+  if (rodCarry) P.armL = UMB_HOLD.pose;
   const f = look.sex === 'f';
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
@@ -353,16 +361,18 @@ export function buildParts(look, pose) {
       parts.push(capsule(a, b, 0.6, 0.6, MAT.pack, 'pack', 2), capsule(b, c, 0.6, 0.55, MAT.pack, 'pack', 2));
     }
   }
-  // 359(5) 우산 — 쥔 손(umbSide) · 대 방향(몸 기준 · 왼손은 거울) · 머리 가운데(갓 높이 · 가림 기준)
-  const umbrella = umbSide ? (() => {
-    const g = hands[umbSide < 0 ? 'L' : 'R'], d = UMB_HOLD.dir, n = Math.hypot(d[0], d[1], d[2]);
-    return { side: umbSide, grip: [...g], dir: [d[0] * umbSide / n, d[1] / n, d[2] / n], headC: [...head.o] };
+  // 359(5) 우산 · 360 세워 든 낚싯대 — 쥔 손 · 대 방향(몸 기준 · 쥔 손 쪽으로 거울) · 머리 가운데(갓 높이 · 가림 기준)
+  const carrySide = umbSide || (rodCarry ? -1 : 0);
+  const umbrella = carrySide ? (() => {
+    const g = hands[carrySide < 0 ? 'L' : 'R'], d = UMB_HOLD.dir, n = Math.hypot(d[0], d[1], d[2]);
+    return { kind: umbSide ? 'umbrella' : 'rod', side: carrySide, grip: [...g], dir: [d[0] * carrySide / n, d[1] / n, d[2] / n], headC: [...head.o] };
   })() : null;
   // 351 ② 오른손에 든 것 — 팔뚝 틀 기준(손바닥 앞 · 팔뚝 반대쪽으로 세운다)
-  const HK = look.held ?? 'none';
+  const HK = rodCarry ? 'none' : HK0;   // 세워 든 낚싯대는 `umbrella.mjs`가 그린다
   if (HK !== 'none') {
-    const H = hands.R, eR = armR.elbow.R;
-    const dirL = (v) => { const w = ap(eR, v), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
+    // 360 그 사람의 오른손 = 모형 왼팔(−x) — 손바닥 앞 방향의 가로 성분도 거울
+    const H = hands.L, eR = armL.elbow.R;
+    const dirL = (v) => { const w = ap(eR, [-v[0], v[1], v[2]]), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
     const fwd = dirL([0.25, 1.6, 0.75]), down = dirL([0, 0, -1]);
     const pt = (k) => add(H, scl(fwd, k));
     if (HK === 'rod') {
