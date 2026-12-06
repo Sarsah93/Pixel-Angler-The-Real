@@ -179,7 +179,7 @@
 | 수정 | `vox/VoxChar.ts` | 모양 키에서 우산 색 · 투명을 빼고 `umb: 3`(갓을 얹는 방식의 판) · 색 키에 `umbColor` · 옷 그림은 든 것만 복셀로 |
 | 수정 | `ui/CharacterSprite.ts` | 온 시트 · 가벼운 시트를 만들 때 갓을 얹는다 |
 | 수정 | `tools/bake_clothing_art.mjs` | 우산 카드도 같은 함수로 갓을 얹는다 |
-| 다시 굽기 | `public/chars/` · `VoxCharManifest.ts` · `public/items/clothing/cl_umb_*` | 우산 든 사람 275장(색별 시트가 하나로 — 옛 파일 482 지움) · 우산 카드 6 |
+| 다시 굽기 | `public/chars/` · `VoxCharManifest.ts` · `public/items/clothing/cl_umb_*` | 우산 든 사람 275장(1,045초 · 색별 시트가 하나로 — 옛 파일 482 지움 · 모두 1,059장 28.9MB) · 우산 카드 6 |
 
 ### 4. 구조상 위치
 
