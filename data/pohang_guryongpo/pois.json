@@ -132,9 +132,9 @@
  },
  {
   "type": "shop",
-  "shopKind": "convenience",
-  "name": "GX24",
-  "nameEn": "GX24",
+  "shopKind": "brand",
+  "name": "해안선 TIDEWAY 구룡포점",
+  "nameEn": "TIDEWAY Guryongpo",
   "tx": 489,
   "ty": 412,
   "osmId": 13661266062
