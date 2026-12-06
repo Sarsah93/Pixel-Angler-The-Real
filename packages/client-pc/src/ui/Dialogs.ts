@@ -11,6 +11,7 @@ import { cv, cvCss } from './ColorAssist.js';
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { DraggablePanel } from './DraggablePanel.js';
+import { TextInput } from './TextInput.js';
 
 // ═══════════════════════════════════════════════════
 // 확인 다이얼로그 (예 / 아니오)
@@ -93,6 +94,61 @@ export class NoticeDialog extends DraggablePanel {
     hit.on('pointerdown', onOk);
     this.add([bg, txt, hit]);
     this.applyFix();
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// 이름 짓기 (364차 — 반려동물) — 한글은 IME 숨김 입력으로 받는다(R7)
+// ═══════════════════════════════════════════════════
+export class NameDialog extends DraggablePanel {
+  private nameInput: TextInput;
+  private valueText: Phaser.GameObjects.Text;
+  private caretOn = true;
+  private caretTimer: Phaser.Time.TimerEvent;
+  private cur: string;
+
+  constructor(scene: Phaser.Scene, title: string, initial: string, onDone: (name: string) => void, onCancel: () => void, maxLength = 8) {
+    const w = 360, h = 170;
+    super(scene, { x: (GAME_WIDTH - w) / 2, y: (GAME_HEIGHT - h) / 2, width: w, height: h, title, onClose: () => { this.nameInput.close(); onCancel(); }, dim: true, depth: 950 });
+    this.cur = initial;
+    const boxY = this.contentTop + 18;
+    const box = scene.add.graphics();
+    box.fillStyle(0x0c0e12, 1); box.fillRect(40, boxY, w - 80, 34);
+    box.fillStyle(cv(0xd8b46a), 1); box.fillRect(41, boxY + 1, w - 82, 32);
+    box.fillStyle(0x1b2028, 1); box.fillRect(42, boxY + 2, w - 84, 30);
+    this.valueText = scene.add.text(w / 2, boxY + 17, initial, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '16px', color: '#F0ECE1', fontStyle: 'bold' }).setOrigin(0.5);
+    this.add([box, this.valueText]);
+    const done = (): void => {
+      const v = this.cur.trim();
+      if (!v) return;
+      this.nameInput.close();
+      onDone(v);
+    };
+    // 단추 — 「정하기」
+    const cx = w / 2, cy = h - 32;
+    const bg = scene.add.graphics();
+    bg.fillStyle(0x0c0e12, 1); bg.fillRect(cx - 70, cy - 18, 140, 36);
+    bg.fillStyle(cv(0x52b788), 1); bg.fillRect(cx - 69, cy - 17, 138, 34);
+    bg.fillStyle(0x1d3a2c, 1); bg.fillRect(cx - 68, cy - 16, 136, 32);
+    const color = cvCss('#BFEBD3');
+    const txt = scene.add.text(cx, cy, '정하기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color, fontStyle: 'bold' }).setOrigin(0.5);
+    const hit = scene.add.rectangle(cx, cy, 140, 36, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+    hit.on('pointerdown', done);
+    this.add([bg, txt, hit]);
+    this.nameInput = new TextInput(scene, {
+      value: initial, maxLength,
+      onChange: (v) => { this.cur = v; this.render(); },
+      onSubmit: done,
+      onCancel: () => { this.nameInput.close(); onCancel(); },
+    });
+    this.caretTimer = scene.time.addEvent({ delay: 500, loop: true, callback: () => { this.caretOn = !this.caretOn; this.render(); } });
+    this.once('destroy', () => { this.caretTimer.remove(); this.nameInput.close(); });
+    this.applyFix();
+  }
+
+  private render(): void {
+    if (!this.valueText.active) return;
+    this.valueText.setText(this.cur + (this.caretOn ? '|' : ' '));
   }
 }
 

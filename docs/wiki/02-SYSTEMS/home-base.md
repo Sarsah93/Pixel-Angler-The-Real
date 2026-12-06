@@ -20,7 +20,7 @@
 | client | `HomeInteriorScene` | Tier 0 원룸 — 침대(저장)·냉장고·주방·앉기(소파·의자)·보관함·화분 · 현관 매트 출구 · 스탠드·라디오·수조·고양이·벽 장식 [F] (190) |
 | client | `data/HomeFurniture.ts` | 가구 15종 정의(크기·회전·[F] 행동 — 190 라디오·관상 수조) · 기본 배치 · 방향별 그림 · 앉는 자리 · 벽 장식 3종 위치 · **쓰는 쪽**(275 — `useSideOf` · `useReach` · `useCells`) |
 | client | `HomeStore` · `HomeDecorMode` · `HomeStoragePanel` | 가구 배치(놓인/넣어 둔 — 종류별 묶음) · BFS 길 판정(벽 장식 앞 · 275 가구의 쓰는 쪽 칸 · 이미 막힌 가구 봐주기) · 쓰는 쪽 꺾쇠(275) · 옷장 20 / 수납 선반 15 · 화분·스탠드 개체별 · 고양이 · 수조 — SaveData `home` (189·190) |
-| client | `HomeAmbience` · `HomeCat` · `HomeInfoPanels` · `AquariumPanel` · `data/RadioBroadcast.ts` | 창·조명(시각·날씨) · 고양이 · 물때표/달력/어탁 창 · 관상 수조 창 · 라디오 원고 (190) |
+| client | `HomeAmbience` · `HomePet`(364 — 반려동물 · 복셀 `vox/VoxPet.ts` · `vox/PetSheets.ts`) · `HomeInfoPanels` · `AquariumPanel` · `data/RadioBroadcast.ts` | 창·조명(시각·날씨) · 고양이 · 물때표/달력/어탁 창 · 관상 수조 창 · 라디오 원고 (190) |
 | client | `FridgeStore` · `FridgePanel` | 냉동 8 / 냉장 16 |
 | core | `types/Farming.ts` · `db-schema/CropDatabase.ts` · `simulation/FarmSim.ts` | 텃밭 계약 · 작물 68종(달별 시세 · 숨은 재조정 · 자격) · 시간 단위 성장 · 따라잡기 · 등급 · 시세 · 칸당 하루 값 (235) · 구획 상한 `farmPlotCap` · 단전 · 버섯 덤 (236) · **난이도 4단계 `CROP_DIFFICULTY` · 단계 요건 `cropGate`/`cropGateBlock`(레벨 · 유기농업기능사) (237)** |
 | core | `db-schema/CropCareDatabase.ts` · `simulation/CropCareSim.ts` | **238** — 관리 작업(차례 · 창 · 자재 · 효과 · 놓침) · 고추 표 · 육묘 표 · 쓰러짐 · 늦서리/첫서리 · 활착 · 익는 단계 · `CARE_TUNING` · **245** — 84종 전부 표(`CROP_CARE_PLANS` · 일 36종) · 때 네 가지(날 · 달력 `months` · 자람 `growth` · 거둔 뒤 `afterPick`) · 면제 `waivedBy` · 심는 방법 `startKinds` · 도구 `tools` · 병해충 · 새 16종(`DISEASE_DEFS`) · 방제 철 = 병 철 + 한 달(`riskMonthsOf`) · 쉬움 작물 벌 완화(`careTierScale`) · 여러해살이 작기 리셋(`resetCareCycle`) · 구세이브 정리(`settleCareRounds`) |
@@ -50,7 +50,8 @@
 | 과제 | 상태 | 차수 |
 |---|---|---|
 | **냉장고 창 가방 목록 스크롤**(326 — 12줄 윈도우드 렌더 · 목록 위 휠 · 막대 · 「n–m / 전체」 — 옛 판은 `slice(0, 12)`라 13번째 음식부터 넣을 수 없었다) | ✅ | 326 |
-| **실내를 1px · 3D 굽기 · 실제 비율로**(363 — 칸 1m = 32px · 방 16 × 13 · 가구 18종 구운 그림 68장 `public/prerender/furniture/` · 방 그림 1px 캔버스 · 방 격자 판 `layoutV` 2) · 원탁 위 라디오(`FURN_ON_SURFACE`) · 가게 · 인물 집 22곳(붙박이 46종 109장 `public/prerender/fixtures/` · 배경 1px 캔버스) ✅ · 고양이 그림은 반려동물 차수 | ✅ | **363** |
+| **실내를 1px · 3D 굽기 · 실제 비율로**(363 — 칸 1m = 32px · 방 16 × 13 · 가구 18종 구운 그림 68장 `public/prerender/furniture/` · 방 그림 1px 캔버스 · 방 격자 판 `layoutV` 2) · 원탁 위 라디오(`FURN_ON_SURFACE`) · 가게 · 인물 집 22곳(붙박이 46종 109장 `public/prerender/fixtures/` · 배경 1px 캔버스) ✅ | ✅ | **363** |
+| **반려동물 기반**(364 — 고양이 10 · 강아지 12 · core `PetSim` 욕구 점수 · 스탯 다섯 · 하루 = 1개월 · 복셀 8방향 × 23칸 · 성장 넷 · `HomeStore.pets` 고양이 칸 · 강아지 칸 · 맡김 · 이름 짓기) ✅ · 첫 이야기 · 돌봄 · 병원 · 보호소 · 산책은 365 ~ 368(`.agents/PET_SPEC.md` §3) | 🚧 | **364** |
 | 홈타운 맵 + 오브젝트 19 + 스폰 | ✅ | 44 |
 | 실내 Tier 0 + 침대 저장 게이트 | ✅ | 44 |
 | 칸 단위 설치/회수 + 영속 | ✅ | 44 |
@@ -162,6 +163,10 @@
   수요/시세 대응·재고 관리·일일 정산. 침대 수면 = 정산·피로 회복 지점으로 확장.
 
 ## 6. 함정·불변조건
+
+- **반려동물 스탯은 켜 둔 동안만 흐른다**(364) — `HomeStore.settlePets`가 흐른 시각을 들고 있고, 불러올 때 지금으로 맞춘다. 스탯을 직접 시간으로 계산하는 코드를 새로 넣지 않는다.
+- **반려동물 시트 키는 그림 판 + 품종 + 성장 단계**(`PET_VOX_VER`) — 모형 · 자세를 고치면 판을 올린다(브라우저 저장의 옛 시트가 남는다).
+- 처음 놓는 자리는 **방 전체의 빈칸**에서 고른다(364 — 좌표 0,0에서 길찾기를 돌리면 방 밖 칸을 돌려준다).
 
 - **홈타운은 `TR = 20`이다**(296 — 심리스 32 아님). 하네스에서 홈타운 오브젝트 좌표를 32로 곱하면 엉뚱한 자리에 선다. 새 게임은 집 안 프롤로그로 들어가므로 필드를 보려면 `HomeInteriorScene`을 stop하고 필드를 resume한다.
 - **초기 오브젝트를 더하면 옛 세이브에도 선다**(296 — `effectiveObjects(HOMETOWN_OBJECTS, state)` = 초기 + 상태). 벽 띠(7행) 바로 아래 칸은 느낌표 · 이름표가 벽에 가린다 — 두 칸 아래부터.

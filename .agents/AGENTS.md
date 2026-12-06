@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 363 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 364 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 363차) — 실내를 1px · 3D 굽기 · 실제 비율로(내 집 · 가게 · 인물 집)**
+**최근 변경 (2026-12-06 364차) — 반려동물 기반(고양이 10 · 강아지 12 · 복셀 8방향 · 욕구 점수 · 저장 칸)**
+
+- core `types/Pets.ts` · `PetDatabase`(품종 22) · `PetSim`(스탯 다섯 · 켜 둔 동안 · 하루 = 1개월 · 성장 넷 · 성격 두 축 · 욕구 점수 15행동).
+- 복셀 네발 인형(`vox/VoxPet.ts` — 8방향 × 23칸 · 워커 · IndexedDB) · `ui/HomePet.ts`가 `HomeCat`을 대신(비 창가 · 천둥 숨기 · 햇빛 칸 · 마중 · 겹쳐 서지 않기).
+- `HomeStore.pets`(고양이 칸 · 강아지 칸 · 맡김) · 이름 짓기 `NameDialog` · 세이브 세대 5 · 계획서 `.agents/PET_SPEC.md`.
+- 상세: [364 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-364-pets-foundation.md).
+
+**이전 변경 (2026-12-06 363차) — 실내를 1px · 3D 굽기 · 실제 비율로(내 집 · 가게 · 인물 집)**
 
 - 실내 칸 48 → 32px(1m) · 내 집 16 × 13 · 가구 18종 68장(`addFurnitureArt`) · 라디오는 원탁 위(받침 · 올린 것 따로 굽기 · `SURFACE_TOP_Z`).
 - 가게 · 인물 집 22곳 배치 다시 · 붙박이 46종 109장(`tools/prerender/bake_game_fixtures.py` — 배치에서 목록을 뽑는다 · `fixtureArtKey`) · 배경 1px 캔버스(`bakeInteriorBg`).
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 필드로 들어가는 다섯 곳을 `whenPlayerSheetReady`로 감쌌다(가림막 「캐릭터 준비 중」 · 20초 상한) · 옷을 바꿔 굽는 동안은 직전 복셀 텍스처를 둔다.
 - 133차 배포본 첫 튜토리얼(혼잣말 → 첫 걸음 다섯 → 상자 → 「[I] 가방 열기」 → 가방 가이드) 정상 · pageerror 0.
 - 상세: [362(2)차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-362b-player-sheet-flash.md).
-
-**이전 변경 (2026-12-06 362차) — 던지기 연출(실제 길이 대 · 채비별 휘두름 · 놓는 때 표적 · 실수 · 바람에 휘는 줄 · 착수)**
-
-- 낚시 자세의 대는 굽지 않는다 — 쥔 손 자리(알파 228 · 227 · `markRodHand`)에서 `scenes/field/RodCastView.ts`가 실제 길이(1m = 33칸 · 키의 2.2배 상한)로 그린다.
-- core `CastRelease` — 채비별 휘두름(찌 · 원투 · 루어 · 에기) · 대 끝 호 위 황동 표적(조준한 곳까지 닿는 힘) · 실수 여섯 · 탄도 `originZ` · `loft`.
-- 미리보기 · 표적 · 실제 비행은 `castBase` 하나 · 몸 8방향(조준 자유) · 젖힘(몸 쪽으로 끌기) · 첫 던지기 가리킴 둘 · 차수표 = PLAN §2-0.
-- 상세: [362차 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-362-cast-choreography.md).

@@ -715,6 +715,8 @@ export interface MpHomeInteriorView {
   tanks: Record<string, { speciesId: string; lengthCm: number; sex: 'M' | 'F' }[]>;
   /** 벽 어탁 — 집주인이 낚은 가장 큰 고기(없으면 빈 한지) */
   fishPrint?: { speciesId: string; lengthCm: number };
+  /** 364차 — 집에 사는 반려동물(품종 · 이름 · 개월 · 성별 — 그림만) */
+  pets?: { breedId: string; name: string; months: number; sex: 'm' | 'f' }[];
 }
 
 /** 306차 — 답을 기다리는 시간(이 뒤에는 `expired`) */

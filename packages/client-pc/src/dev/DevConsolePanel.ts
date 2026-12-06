@@ -34,6 +34,8 @@ import { CURE_ITEM_TEMPLATES } from '../data/CureItems.js';
 import { cropOfProduce, creatureTools, forageGameKindOf, FORAGE_TOOL_LABEL, type ForageTool } from '@tra/core';
 import { FORAGE_GAME_LABEL } from '../ui/ForageGamePanel.js';
 import type { InvItemTemplate } from '../store/InventoryStore.js';
+import { PET_BREED_IDS, PET_BREEDS, createPet, kstDayIndex } from '@tra/core';
+import { HomeStore } from '../store/HomeStore.js';
 
 let mounted = false;
 let root: HTMLDivElement | null = null;
@@ -109,6 +111,7 @@ function buildPanel(): HTMLDivElement {
   buildPlayerSection(box);
   buildItemSection(box);
   buildMailSection(box);   // 296차
+  buildPetSection(box);   // 364차
   buildFishSection(box);
   buildForageSection(box);
   buildForageGameSection(box);
@@ -308,6 +311,39 @@ function buildItemSection(box: HTMLElement): void {
 }
 
 /** ④ 어종 어획물 지급 */
+/** ③-3 반려동물 — 364차. 품종 · 개월을 골라 들이기(같은 종 칸이 차 있으면 앞 아이는 이웃에게 맡김) · 배고프게 · 나이 바꾸기 */
+function buildPetSection(box: HTMLElement): void {
+  const body = section(box, '③-3 반려동물 (364)');
+  const row = document.createElement('div');
+  Object.assign(row.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' });
+  const sel = document.createElement('select');
+  for (const id of PET_BREED_IDS) { const o = document.createElement('option'); o.value = id; o.textContent = `${PET_BREEDS[id].nameKo}${PET_BREEDS[id].late ? ' (늦게)' : ''}`; sel.appendChild(o); }
+  const age = document.createElement('select');
+  for (const [m, l] of [[2, '2개월'], [6, '6개월'], [24, '2살'], [130, '10살+']] as const) { const o = document.createElement('option'); o.value = String(m); o.textContent = l; age.appendChild(o); }
+  age.value = '24';
+  row.append(sel, age);
+  const give = document.createElement('button'); give.textContent = '들이기'; styleBtn(give);
+  give.onclick = () => {
+    const b = PET_BREEDS[sel.value as keyof typeof PET_BREEDS];
+    const pet = createPet({ breedId: b.id, name: b.nameKo.replace(/ 고양이$/, ''), ageMonths: Number(age.value), route: 'story', nowMs: Date.now(), affection: 40, vaccinated: true });
+    HomeStore.adoptPet(pet);
+    GameState.markDirty();
+    info.textContent = `${b.nameKo} 들임 — 집에 다시 들어가면 보인다`;
+  };
+  const hungry = document.createElement('button'); hungry.textContent = '배고프게'; styleBtn(hungry);
+  hungry.onclick = () => { for (const p of HomeStore.homePets()) p.stats.full = 5; info.textContent = '배부름 5'; };
+  const older = document.createElement('button'); older.textContent = '+10개월'; styleBtn(older);
+  older.onclick = () => { for (const p of HomeStore.homePets()) p.adoptedDay -= 10; info.textContent = '10개월 더 먹음(그림은 다시 들어가면)'; };
+  const clear = document.createElement('button'); clear.textContent = '모두 보내기'; styleBtn(clear);
+  clear.onclick = () => { HomeStore.pets = { cat: null, dog: null, boarded: [] }; info.textContent = '반려동물 비움'; };
+  row.append(give, hungry, older, clear);
+  body.appendChild(row);
+  const info = document.createElement('div');
+  Object.assign(info.style, { color: '#7fe0b0', fontSize: '10px', marginTop: '3px' });
+  info.textContent = `오늘 KST 날 ${kstDayIndex(Date.now())}`;
+  body.appendChild(info);
+}
+
 /** ③-2 우편함 — 296차. 시험 편지(물건 둘 붙임)를 넣어 깃발 · 알림 · 받기를 바로 본다(홈타운 집 앞 우편함) */
 function buildMailSection(box: HTMLElement): void {
   const body = section(box, '③-2 우편함 시험 편지');

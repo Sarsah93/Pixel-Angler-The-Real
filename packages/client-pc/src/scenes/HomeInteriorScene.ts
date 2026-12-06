@@ -14,7 +14,7 @@
  *        (279차부터 방 안은 늘 밝다 — 어두워지는 것은 가구 배치 모드뿐).
  *     ② 라디오 [F](소파에 앉아서도) = 오늘·내일 물때와 날씨 예보 방송(`data/RadioBroadcast.ts`).
  *     ③ 식탁 앞 의자에 앉아 먹으면 허기 +25%(「식사하기」 → 가방 음식 탭).
- *     ④ 고양이(`ui/HomeCat.ts`) — 방을 돌아다니고 [F] 쓰다듬기 · 손질 부산물로 밥 주기.
+ *     ④ 반려동물(`ui/HomePet.ts` — 364차 고양이 · 강아지 · 복셀 · 욕구 점수) — [F] 쓰다듬기 · 손질 부산물로 밥 주기.
  *     ⑤ 벽 장식 [F] — 책(어류 도감 · 물때표) · 달력(납부일) · 어탁(최대어) (`ui/HomeInfoPanels.ts`).
  *     ⑥ 생활용품점 가구 → 「넣어 둔 가구」(배치 모드에서 꺼내 놓는다). ⑦ 관상 수조 [F](`ui/AquariumPanel.ts`).
  *
@@ -75,12 +75,13 @@ import {
   type FurnInstance, type FurnAction, type WallDecorId,
 } from '../data/HomeFurniture.js';
 import { HomeAmbience, type AmbienceLight } from '../ui/HomeAmbience.js';
-import { HomeCat, CAT_FULL_MS } from '../ui/HomeCat.js';
+import { HomePet } from '../ui/HomePet.js';
+import { PET_BREEDS, feedPet, petFull, petPetting, type PetState, type PetWeather } from '@tra/core';
 import { TideTablePanel, CalendarPanel, FishRecordPanel } from '../ui/HomeInfoPanels.js';
 import { AquariumPanel, tankFishTexture } from '../ui/AquariumPanel.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
 import { FarmStore, INDOOR_PLOT } from '../store/FarmStore.js';
-import { ConfirmDialog } from '../ui/Dialogs.js';
+import { ConfirmDialog, NameDialog } from '../ui/Dialogs.js';
 import { KarmaStore } from '../store/KarmaStore.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { FloraStore, PRESS_SLOTS } from '../store/FloraStore.js';   // 356 C — 압화
@@ -144,7 +145,7 @@ const LOOK_TEXT: Record<string, string> = {
   stove: '가스레인지 두 구. 집 화구는 가스가 떨어질 일이 없다.\n[F]로 조리를 시작한다 — 재료는 가방에서 꺼내 넣는다.',
   island: '식탁. 둘이 앉으면 딱 맞는 크기다. 밥은 늘 여기서 먹었다.\n식탁에 붙은 의자는 등받이 뒤에서 [F]를 누르면 빼서 앉는다.',
   rug: '러그. 볕이 드는 자리라 고양이가 여기서 자주 잔다.',
-  cat: '고양이 한 마리가 집을 지키고 있었다. 누가 밥을 챙겨 줬던 걸까. 이제는 내 몫이겠지.\n앞에서 [F]를 누르면 쓰다듬는다. 손질하고 남은 부산물을 가방에 넣어 오면 밥도 줄 수 있다.',
+  cat: '우리 집 식구다. 밥 챙기는 것은 이제 내 몫이다.\n앞에서 [F]를 누르면 쓰다듬는다. 손질하고 남은 부산물을 가방에 넣어 오면 밥도 줄 수 있다.',
   radio: '아버지 라디오. 소파에 앉아 물때 방송을 듣곤 했다.\n[F]로 켜면 오늘과 내일 물때, 바다 날씨를 알려 준다. 소파에 앉아서도 켤 수 있다.',
   calendar: '벽에 걸린 달력. 아버지 글씨로 납부일이 적혀 있다.\n[F]로 보면 다가오는 납부일을 알 수 있다.',
   fishprint: '어탁 액자. 언젠가 내가 낚은 큰 고기로 바꿔 걸고 싶다.\n[F]로 보면 지금까지 낚은 가장 큰 고기의 기록이 나온다.',
@@ -205,7 +206,7 @@ const WALL_LABEL: Record<WallDecorId, string> = {
 /** [F]가 닿는 대상 — 가구 · 고양이 · 벽 장식 */
 type NearTarget =
   | { kind: 'furn'; f: FurnInstance; action: FurnAction }
-  | { kind: 'cat' }
+  | { kind: 'cat'; i: number }
   | { kind: 'wall'; id: WallDecorId };
 
 /** `action` = 가이드 단계가 허용해야 하는 행동 id(219차) — 없으면 늘 고를 수 있다 */
@@ -273,7 +274,10 @@ export class HomeInteriorScene extends Phaser.Scene {
   private near: NearTarget | null = null;
   /** 190차 — 창·조명 · 고양이 · 수조 속 고기(방 안 그림) · 라디오 소리 물결 */
   private ambience?: HomeAmbience;
-  private cat?: HomeCat;
+  /** 364차 — 집 반려동물(고양이 · 강아지 — 많아야 둘) */
+  private pets: HomePet[] = [];
+  private sunG?: Phaser.GameObjects.Graphics;
+  private petTickAcc = 0;
   /**
    * 수조 속 고기. 가로 수조는 x(`a0`~`a1`)로 헤엄치고 y가 일렁인다. 274차 — 세로로 놓은 수조(`vertical`)는
    * 위에서 보는 물낯을 따라 y로 헤엄치고(그림을 90° 돌린다) x가 일렁인다. `base` = 일렁임 기준.
@@ -407,22 +411,45 @@ export class HomeInteriorScene extends Phaser.Scene {
       dimMul: () => 0,
     });
     this.syncWeatherSound();
-    // 190차 — 고양이
-    this.cat = new HomeCat(this, {
-      ox: OX, oy: OY,
-      blocked: (c, r) => this.cellBlocked(c, r),
-      bedSpot: () => {
-        const rug = this.hs.placed.find((f) => f.kind === 'rug');
-        if (!rug) return null;
-        const { w, h } = footprint(rug.kind, rug.dir);
-        return { x: OX + (rug.tx + w / 2) * IT, y: OY + (rug.ty + h / 2) * IT + 6 };
-      },
-      player: () => ({ x: this.px, y: this.py }),
-      cat: () => this.hs.cat,   // 307차 — 남의 집이면 그 집 사본의 고양이(배고파 조르지 않는다)
-    });
+    // 364차 — 반려동물(고양이 · 강아지)
+    this.pets = [];
+    this.sunG = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
+    this.petTickAcc = 0;
+    for (const st of this.hs.homePets()) {
+      const sp = PET_BREEDS[st.breedId].species;
+      const pet = (): PetState => (sp === 'cat' ? this.hs.pets.cat : this.hs.pets.dog) ?? st;
+      this.pets.push(new HomePet(this, {
+        ox: OX, oy: OY,
+        blocked: (c, r) => this.cellBlocked(c, r),
+        bedSpot: () => {
+          const rug = this.hs.placed.find((f) => f.kind === 'rug');
+          if (!rug) return null;
+          const { w, h } = footprint(rug.kind, rug.dir);
+          return { x: OX + (rug.tx + w / 2) * IT, y: OY + (rug.ty + h / 2) * IT + 6 };
+        },
+        windowCell: () => this.petWindowCell(),
+        sunCells: () => this.petSunCells(),
+        hideCell: () => this.petHideCell(),
+        player: () => ({ x: this.px, y: this.py }),
+        ownerSitting: () => !!this.seat,
+        weather: () => this.petWeather(),
+        pet,
+        others: () => this.pets.filter((o) => o.breed().species !== sp).flatMap((o) => o.spots()),
+        visiting: !!this.visit,
+      }));
+    }
+    if (!this.visit) {
+      this.hs.settlePets(Date.now());
+      const away = (Date.now() - this.hs.leftHomeMs) / 60_000;
+      for (const p of this.pets) p.ownerEntered(away);
+    }
+    this.drawSunPatch();
     this.events.once('shutdown', () => {
       this.ambience?.destroy(); this.ambience = undefined;
-      this.cat?.destroy(); this.cat = undefined;
+      for (const p of this.pets) p.destroy();
+      this.pets = [];
+      this.sunG?.destroy(); this.sunG = undefined;
+      if (!this.visit) { this.hs.settlePets(Date.now()); this.hs.leftHomeMs = Date.now(); }
       this.radioWaves?.remove(); this.radioWaves = undefined;
       GameState.mealAtTable = false;
     });
@@ -795,7 +822,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (!this.hs.find('father_box') && !this.hs.stored.some((f) => f.id === 'father_box')) return;
     this.hs.discard('father_box');
     this.buildFurniture(null);
-    this.cat?.relocateIfBlocked();
+    for (const p of this.pets) p.relocateIfBlocked();
   }
 
   /** 배치 모드 단추 — 프롤로그 동안 · 배치 중에는 숨긴다 */
@@ -891,7 +918,7 @@ export class HomeInteriorScene extends Phaser.Scene {
   private tourRect(id: string): Phaser.Geom.Rectangle | null {
     if (id === 'clock') return new Phaser.Geom.Rectangle(OX + ROOM_CLOCK.x - 14, OY + ROOM_CLOCK.y - 14, 28, 28);
     if (id === 'books' || id === 'calendar' || id === 'fishprint') return this.wallRect(id);
-    if (id === 'cat') return this.cat ? this.cat.bounds() : null;
+    if (id === 'cat') return this.pets[0] ? this.pets[0].bounds() : null;
     if (id === 'window') return new Phaser.Geom.Rectangle(OX + ROOM_WIN.x - 4, OY + ROOM_WIN.y - 4, ROOM_WIN.w + 8, ROOM_WIN.h + 8);
     if (id === 'door_mat') {
       return new Phaser.Geom.Rectangle(OX + DOOR_MAT.tx * IT - 4, OY + DOOR_MAT.ty * IT - 4, DOOR_MAT.fw * IT + 8, DOOR_MAT.fh * IT + 24);
@@ -1299,7 +1326,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (GuideTour.active && GuideTour.blocksKey('KeyF')) return;
     this.hintText.setVisible(false);
     this.decorBtn?.setVisible(false);
-    this.cat?.setHidden(true);   // 190차 — 배치 중에는 고양이가 비킨다(칸이 가려지지 않게)
+    for (const p of this.pets) p.setHidden(true);   // 190차 — 배치 중에는 반려동물이 비킨다(칸이 가려지지 않게)
     this.decor = new HomeDecorMode(this, {
       ox: OX, oy: OY,
       redraw: (hideId) => this.buildFurniture(hideId),
@@ -1308,8 +1335,7 @@ export class HomeInteriorScene extends Phaser.Scene {
       onExit: () => {
         this.decor = undefined;
         this.buildFurniture(null);
-        this.cat?.setHidden(false);
-        this.cat?.relocateIfBlocked();
+        for (const p of this.pets) { p.setHidden(false); p.relocateIfBlocked(); }
         this.refreshDecorButton();
         restoreHandCursor(this);
       },
@@ -1350,7 +1376,14 @@ export class HomeInteriorScene extends Phaser.Scene {
     // 190차 — 창밖 비·눈 · 불빛 · 수조 · 고양이는 앉아 있거나 창이 열려 있어도 흐른다
     this.ambience?.update(delta);
     this.animateTanks(delta);
-    if (!this.decor) this.cat?.update(delta);
+    if (!this.decor) for (const p of this.pets) p.update(delta);
+    // 364차 — 반려동물 스탯(켜 둔 동안 · 하는 일대로) · 햇빛 칸
+    this.petTickAcc += delta;
+    if (this.petTickAcc >= 2000) {
+      this.petTickAcc = 0;
+      if (!this.visit) this.hs.settlePets(Date.now(), (st) => this.pets.find((p) => p.breed().species === PET_BREEDS[st.breedId].species)?.activity() ?? 'rest');
+      this.drawSunPatch();
+    }
     if (this.seat) {   // 앉아 있는 동안은 자세만 지킨다(텍스처가 바뀌면 자르기가 풀릴 수 있다)
       this.applySeatPose();
       this.hintText.setVisible(false);
@@ -1416,7 +1449,7 @@ export class HomeInteriorScene extends Phaser.Scene {
 
   /** 머리 위 [F] 문구 */
   private hintOf(t: NearTarget): string {
-    if (t.kind === 'cat') return '[F] 고양이';
+    if (t.kind === 'cat') { const pp = this.pets[t.i]; const st = pp ? this.petState(pp) : null; return `[F] ${st?.name || '반려동물'}`; }
     if (t.kind === 'wall') return WALL_LABEL[t.id];
     if (t.action === 'lamp') return this.hs.isLampOn(t.f.id) ? '[F] 스탠드 끄기' : '[F] 스탠드 켜기';
     return ACTION_LABEL[t.action];
@@ -1483,10 +1516,10 @@ export class HomeInteriorScene extends Phaser.Scene {
       }
     }
     // 190차 — 고양이: 발치에 있으면 가구보다 먼저
-    if (this.cat && !this.visit) {   // 307차 — 남의 집 고양이는 지켜보기만
-      const d = Math.hypot(this.cat.x - this.px, this.cat.y - this.py);
-      if (d < 26 && d - 9 < bestD && consider({ kind: 'cat' }, d - 9)) best = { kind: 'cat' };
-    }
+    if (!this.visit) this.pets.forEach((p, i) => {   // 307차 — 남의 집 반려동물은 지켜보기만 · 364차 둘까지
+      const d = Math.hypot(p.x - this.px, p.y - this.py);
+      if (d < 28 && d - 9 < bestD && consider({ kind: 'cat', i }, d - 9)) { best = { kind: 'cat', i }; bestD = d - 9; }
+    });
     this.near = best;
     this.nearBlocked = best ? null : blocked;
     this.nearWrong = best || blocked ? null : wrong;
@@ -1520,7 +1553,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     }
     const t = this.near;
     if (!GuideTour.allows(this.nearActionId(t))) { GuideTour.nudge(); return; }
-    if (t.kind === 'cat') { this.openCatMenu(); return; }
+    if (t.kind === 'cat') { this.openCatMenu(t.i); return; }
     if (t.kind === 'wall') { this.useWall(t.id); return; }
     const { f, action } = t;
     switch (action) {
@@ -1680,7 +1713,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     items.push({ label: '일어나기', run: () => this.standUp(), action: 'stand' });
     this.openMenu('seat', FURN_DEFS[f.kind].nameKo, items, () => this.standUp());
     // 정이 든 고양이는 소파에 앉으면 곁으로 온다
-    if (f.kind === 'sofa' && this.hs.cat.affection >= 30 && !this.cat?.hungry()) this.cat?.comeSitNear(s.sx, s.sy);
+    if (f.kind === 'sofa') for (const p of this.pets) { const st = this.petState(p); if (st && st.stats.affection >= 30 && !p.hungry()) p.comeSitNear(s.sx, s.sy); }
   }
 
   /** 앉은 자세 — 엉덩이를 좌석에 맞추고 다리를 잘라 낸다(가구가 가린 것으로 읽힌다) */
@@ -1825,50 +1858,120 @@ export class HomeInteriorScene extends Phaser.Scene {
     return InventoryStore.items.find((i) => (i.byproductKind || i.subCategory === '부산물') && i.condition !== 'spoiled' && i.qty > 0);
   }
 
-  private openCatMenu(): void {
-    this.cat?.attend();
-    const food = this.catFood();
-    const items: MenuItem[] = [{ label: '쓰다듬기', color: '#ffb0c4', run: () => this.petCat(), action: 'cat' }];
-    if (food) items.push({ label: '밥 주기', color: '#ffd9a0', run: () => this.feedCat(food), action: 'cat' });
-    items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
-    this.openMenu('cat', '고양이', items, () => this.closeMenu());
+  private petState(p: HomePet): PetState | null {
+    return p.breed().species === 'cat' ? this.hs.pets.cat : this.hs.pets.dog;
   }
 
-  private petCat(): void {
+  private openCatMenu(i: number): void {
+    const p = this.pets[i];
+    const st = p ? this.petState(p) : null;
+    if (!p || !st) return;
+    p.attend();
+    const food = this.catFood();
+    const items: MenuItem[] = [{ label: '쓰다듬기', color: '#ffb0c4', run: () => this.petCat(p, st), action: 'cat' }];
+    if (food) items.push({ label: '밥 주기', color: '#ffd9a0', run: () => this.feedCat(p, st, food), action: 'cat' });
+    items.push({ label: '이름 짓기', color: '#ffe9a8', run: () => this.renamePet(st), action: 'cat' });
+    items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
+    this.openMenu('cat', st.name || PET_BREEDS[st.breedId].nameKo, items, () => this.closeMenu());
+  }
+
+  /** 364차 — 이름 짓기(한글 IME) */
+  private renamePet(st: PetState): void {
+    this.closeMenu();
+    this.openPopup((close) => new NameDialog(this, '이름 짓기', st.name, (name) => {
+      st.name = name;
+      GameState.markDirty();
+      close();
+      this.flash(`이제부터 「${name}」(이)다.`);
+    }, close));
+  }
+
+  private petCat(p: HomePet, st: PetState): void {
     this.closeMenu();
     const now = Date.now();
-    const c = this.hs.cat;
-    if (now - c.lastPetMs > 10 * 60 * 1000) c.affection = Math.min(100, c.affection + 2);
-    if (now - c.lastPetMs > 3000) TitleStore.bump('catPet');   // 203차 — 「고양이 집사」(연타는 3초에 한 번)
-    c.lastPetMs = now;
-    this.cat?.petReact();
+    const cat = PET_BREEDS[st.breedId].species === 'cat';
+    if (now - st.lastPetMs > 3000 && cat) TitleStore.bump('catPet');   // 203차 — 「고양이 집사」(연타는 3초에 한 번)
+    petPetting(st, now);
+    p.petReact();
     const v = GameState.vitals;
-    if (now - c.lastCalmMs > CAT_CALM_GAP_MS && v.fatigue > 0.5) {
-      c.lastCalmMs = now;
+    if (now - st.lastCalmMs > CAT_CALM_GAP_MS && v.fatigue > 0.5) {
+      st.lastCalmMs = now;
       GameState.applyIntake(0, 0, 0, Math.min(v.fatigue, (Math.max(1, v.maxFatigue) * CAT_CALM_PCT) / 100));
-      this.flash('고양이를 쓰다듬었다. 골골거리는 소리에 마음이 조금 풀린다.');
+      this.flash(cat ? `${st.name}을(를) 쓰다듬었다. 골골거리는 소리에 마음이 조금 풀린다.` : `${st.name}이(가) 꼬리를 흔들며 손을 핥는다. 마음이 조금 풀린다.`);
     } else {
-      this.flash('고양이가 눈을 가늘게 뜨고 골골거린다.');
+      this.flash(cat ? `${st.name}이(가) 눈을 가늘게 뜨고 골골거린다.` : `${st.name}이(가) 배를 보이며 벌렁 눕는다.`);
     }
     GameState.markDirty();
   }
 
-  private feedCat(item: InvItem): void {
+  private feedCat(p: HomePet, st: PetState, item: InvItem): void {
     this.closeMenu();
     const now = Date.now();
-    if (now - this.hs.cat.fedMs < CAT_FULL_MS) {
-      this.cat?.refuseReact();
+    if (petFull(st)) {
+      p.refuseReact();
       this.flash('배가 부른 모양이다. 냄새만 맡고 돌아앉는다.');
       return;
     }
     if (!InventoryStore.removeQty(item.id, 1)) return;
-    this.hs.cat.fedMs = now;
+    feedPet(st, 45, now, PET_BREEDS[st.breedId].species === 'cat');
     KarmaStore.add('cat_fed');   // 356 C
-    this.hs.cat.affection = Math.min(100, this.hs.cat.affection + 5);
-    this.cat?.eatReact();
+    p.eatReact();
     GameState.markDirty();
     this.events.emit('inventory-changed');
-    this.flash(`고양이가 ${item.name}을(를) 맛있게 먹는다.`);
+    this.flash(`${st.name}이(가) ${item.name}을(를) 맛있게 먹는다.`);
+  }
+
+  // ── 반려동물의 자리(364차) ───────────────────────────
+
+  /** 창 아래 바닥 칸 */
+  private petWindowCell(): { c: number; r: number } | null {
+    const c = Math.floor((ROOM_WIN.x + ROOM_WIN.w / 2) / IT);
+    for (const r of [FLOOR_TOP, FLOOR_TOP + 1]) for (const dc of [0, -1, 1]) if (!this.cellBlocked(c + dc, r)) return { c: c + dc, r };
+    return null;
+  }
+
+  /** 지금 햇빛이 드는 바닥 칸 — 맑은 낮(9 ~ 16시 반) 창 아래, 해를 따라 오전엔 오른쪽 · 오후엔 왼쪽으로 비스듬히 */
+  private petSunCells(): { c: number; r: number }[] {
+    const w = this.ambience?.weather ?? 'clear';
+    if (w !== 'clear' && w !== 'partly') return [];
+    const d = new Date(Date.now() + 9 * 3_600_000), h = d.getUTCHours() + d.getUTCMinutes() / 60;
+    if (h < 9 || h >= 16.5) return [];
+    const shift = Math.round((12.75 - h) * 0.7), sg = Math.sign(shift);
+    const c0 = Math.floor(ROOM_WIN.x / IT), c1 = Math.floor((ROOM_WIN.x + ROOM_WIN.w - 1) / IT);
+    const out: { c: number; r: number }[] = [];
+    for (let k = 0; k < 3; k++) {
+      const r = FLOOR_TOP + 1 + k, off = sg * Math.min(Math.abs(shift), k + 1);
+      for (let c = c0 + off; c <= c1 + off; c++) if (c >= 0 && c < ROOM_W && !this.cellBlocked(c, r)) out.push({ c, r });
+    }
+    return out;
+  }
+
+  /** 햇빛 칸을 바닥에 옅게 */
+  private drawSunPatch(): void {
+    const g = this.sunG;
+    if (!g) return;
+    g.clear();
+    g.fillStyle(0xffd890, 0.13);
+    for (const { c, r } of this.petSunCells()) g.fillRect(OX + c * IT, OY + r * IT, IT, IT);
+  }
+
+  /** 숨을 곳 — 옷장 · 침대 옆 빈칸 */
+  private petHideCell(): { c: number; r: number } | null {
+    for (const kind of ['wardrobe', 'bed'] as const) {
+      const f = this.hs.placed.find((x) => x.kind === kind);
+      if (!f) continue;
+      const { w, h } = footprint(f.kind, f.dir);
+      for (let r = f.ty - 1; r <= f.ty + h; r++) for (let c = f.tx - 1; c <= f.tx + w; c++) {
+        if (r >= FLOOR_TOP && r < ROOM_H && c >= 0 && c < ROOM_W && !this.cellBlocked(c, r)) return { c, r };
+      }
+    }
+    return null;
+  }
+
+  /** 창밖 날씨 → 반려동물 날씨(소나기 = 천둥으로 본다) */
+  private petWeather(): PetWeather {
+    const w = this.ambience?.weather ?? 'clear';
+    return w === 'shower' ? 'thunder' : w === 'rain' || w === 'sleet' ? 'rain' : w === 'snow' ? 'snow' : w === 'cloudy' || w === 'fog' ? 'cloudy' : 'clear';
   }
 
   // ── 벽 장식 (190차) ──────────────────────────────────
@@ -2329,7 +2432,7 @@ export class HomeInteriorScene extends Phaser.Scene {
     }
     this.viewStore = next;
     this.buildFurniture(null);
-    this.cat?.relocateIfBlocked();
+    for (const p of this.pets) p.relocateIfBlocked();
     if (this.collides(this.px, this.py)) {
       this.px = OX + (DOOR_MAT.tx + DOOR_MAT.fw / 2) * IT; this.py = OY + (DOOR_MAT.ty + 0.25) * IT;
       this.charSprite.image.setPosition(this.px, this.py + this.charSprite.footPad).setDepth(20 + this.py * 0.001);

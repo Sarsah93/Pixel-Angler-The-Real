@@ -1131,3 +1131,10 @@ export type { KarmaSource, KarmaEffectKind } from './rules/Karma.js';
 export * from './simulation/TetrapodHazard.js';
 export * from './simulation/WindowLights.js';
 export * from './simulation/WaveField.js';
+// 364차 — 반려동물(고양이 10 · 강아지 12 · 스탯 다섯 · 나이 · 성격 · 욕구 점수)
+export type {
+  PetSpecies, PetBreedId, PetSizeClass, PetRoute, PetCoatPattern, PetEarShape, PetTailShape, PetBody, PetCoat, PetBreed,
+  PetStatKey, PetStats, PetPersonality, PetGrowth, PetSickness, PetState, PetBoarded, PetHousehold, PetActionId, PetWeather, PetContext, PetActionScore,
+} from './types/Pets.js';
+export { PET_BREEDS, PET_BREED_IDS, petBreed, breedsOf } from './db-schema/PetDatabase.js';
+export * from './simulation/PetSim.js';

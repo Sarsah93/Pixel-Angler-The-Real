@@ -23,7 +23,8 @@ import {
   useSideOf, useSideWord, useCells, USE_SIDE_WORD,
   type FurnInstance, type FurnKind, type FurnDir,
 } from '../data/HomeFurniture.js';
-import type { CatchMethod, MpHomeInteriorView } from '@tra/core';
+import type { CatchMethod, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetState } from '@tra/core';
+import { PET_BREEDS, createPet, petAgeMonths, tickPet } from '@tra/core';
 
 /** 363차 — 방 격자 판(`HomeSaveState.layoutV`) */
 export const HOME_LAYOUT_V = 2;
@@ -64,14 +65,6 @@ export interface TankFish {
 }
 
 /** 고양이 (190차) — 마지막으로 밥을 먹은 시각 · 정(0~100) · 마지막으로 쓰다듬은 시각 */
-export interface HomeCatState {
-  fedMs: number;
-  affection: number;
-  lastPetMs: number;
-  /** 쓰다듬어 마음이 풀린(피로 회복) 마지막 시각 — 30분에 한 번 */
-  lastCalmMs: number;
-}
-
 export interface HomeSaveState {
   /** 305차 — 이 집 안(가구 · 보관함 · 수조 · 고양이)의 주인(집 id). `GameState`가 저장할 때 적는다 — 구세이브는 없다(본인 것) */
   ownerHomeId?: string;
@@ -86,7 +79,8 @@ export interface HomeSaveState {
   /** 190차 — 스탠드 id → 켜짐 */
   lampOn?: Record<string, boolean>;
   /** 190차 */
-  cat?: HomeCatState;
+  /** 364차 — 반려동물(고양이 칸 · 강아지 칸 · 맡긴 아이) — 옛 `cat`(190차 단일 고양이)은 세이브 세대 5로 비웠다 */
+  pets?: PetHousehold;
   /** 190차 — 수조 id → 물고기 */
   tanks?: Record<string, TankFish[]>;
   /** 191차 — 방에서 아주 치운 기본 가구 id (로드 때 기본 배치로 다시 채우지 않는다 — 아버지의 낚시 상자) */
@@ -146,14 +140,47 @@ export class HomeStoreManager {
     return this.placed.some((f) => f.kind === 'vase' && this.vases[f.id] && this.vaseAge(f.id, now) < 0.5);
   }
   lampOn: Record<string, boolean> = {};
-  cat: HomeCatState = HomeStoreManager.freshCat();
+  /** 364차 — 반려동물 */
+  pets: PetHousehold = { cat: null, dog: null, boarded: [] };
+  /** 364차 — 반려동물 스탯을 마지막으로 흘린 시각(게임을 켠 동안만 흐른다 — 불러올 때 지금으로) */
+  private petsTickMs = Date.now();
+  /** 364차 — 주인이 집을 나간 시각(마중의 크기 · 세이브 안 함) */
+  leftHomeMs = Date.now();
   tanks: Record<string, TankFish[]> = {};
   /** 191차 — 치운 기본 가구 (세이브) */
   discarded: string[] = [];
 
-  private static freshCat(now = Date.now()): HomeCatState {
-    // 새 게임 — 누가 아침까지는 밥을 챙겨 준 모양이다(바로 배고파하지 않게)
-    return { fedMs: now, affection: 10, lastPetMs: 0, lastCalmMs: 0 };
+  // ── 반려동물 (364차) ─────────────────────────────────
+
+  /** 집에 있는 아이들(고양이 · 강아지 순) */
+  homePets(): PetState[] { return [this.pets.cat, this.pets.dog].filter((p): p is PetState => !!p); }
+
+  /**
+   * 켜 둔 동안 흐른 만큼 스탯을 흘린다 — 집 안이면 하는 일대로(activity), 밖에 있으면 쉼.
+   * 한 번에 10분씩 잘라 흘린다(기분 따라가기가 계단이 되지 않게).
+   */
+  settlePets(now = Date.now(), activity?: (p: PetState) => PetActivity): void {
+    let dt = Math.max(0, now - this.petsTickMs);
+    this.petsTickMs = now;
+    while (dt > 0) {
+      const step = Math.min(dt, 10 * 60_000);
+      for (const p of this.homePets()) tickPet(p, step, activity?.(p) ?? 'rest', now);
+      dt -= step;
+    }
+  }
+
+  /**
+   * 들이기 — 그 종의 칸이 차 있으면 앞 아이는 이웃에게 맡긴다(버리지 않는다 · 사용자 결정 364).
+   * @returns 맡긴 앞 아이(없으면 null)
+   */
+  adoptPet(pet: PetState, keeperId = 'neighbor', now = Date.now()): PetState | null {
+    this.settlePets(now);
+    const sp = PET_BREEDS[pet.breedId].species;
+    const prev = this.pets[sp];
+    if (prev) this.pets.boarded.push({ pet: prev, keeperId, sinceMs: now });
+    this.pets[sp] = pet;
+    this.pets.boarded = this.pets.boarded.filter((b) => b.pet.uid !== pet.uid);
+    return prev;
   }
 
   // ── 가구 ─────────────────────────────────────────────
@@ -428,6 +455,7 @@ export class HomeStoreManager {
       dryPlants: this.placed.filter((f) => f.kind === 'plant' && this.plantDry(f.id, now)).map((f) => f.id),
       lampsOn: this.placed.filter((f) => f.kind === 'stand' && this.isLampOn(f.id)).map((f) => f.id),
       tanks,
+      pets: petsView(this.pets, now),
     };
   }
 
@@ -443,7 +471,7 @@ export class HomeStoreManager {
       plantWateredMs: this.plantWateredMs,
       watered: { ...this.watered },
       lampOn: { ...this.lampOn },
-      cat: { ...this.cat },
+      pets: clonePets((this.settlePets(), this.pets)),
       tanks: Object.fromEntries(Object.entries(this.tanks).map(([k, v]) => [k, v.map((f) => ({ ...f }))])),
       discarded: [...this.discarded],
       savedAtMs: Date.now(),
@@ -507,15 +535,16 @@ export class HomeStoreManager {
         if (v && typeof v.sp === 'string' && typeof v.sinceMs === 'number') this.vases[k] = { sp: v.sp, bouquet: !!v.bouquet, sinceMs: v.sinceMs + gap };
       }
     }
-    if (s.cat && typeof s.cat === 'object') {
-      const c = s.cat;
-      this.cat = {
-        fedMs: Number.isFinite(c.fedMs) ? c.fedMs : this.cat.fedMs,
-        affection: Math.max(0, Math.min(100, Number.isFinite(c.affection) ? c.affection : this.cat.affection)),
-        lastPetMs: Number.isFinite(c.lastPetMs) ? c.lastPetMs : 0,
-        lastCalmMs: Number.isFinite(c.lastCalmMs) ? c.lastCalmMs : 0,
+    // 364차 — 반려동물(게임을 끈 동안은 스탯이 흐르지 않는다 — 흐른 시각을 지금으로)
+    if (s.pets && typeof s.pets === 'object') {
+      const ok = (p: PetState | null | undefined): p is PetState => !!p && typeof p.uid === 'string' && !!PET_BREEDS[p.breedId as PetBreedId] && !!p.stats;
+      this.pets = {
+        cat: ok(s.pets.cat) && PET_BREEDS[s.pets.cat.breedId].species === 'cat' ? clonePet(s.pets.cat) : null,
+        dog: ok(s.pets.dog) && PET_BREEDS[s.pets.dog.breedId].species === 'dog' ? clonePet(s.pets.dog) : null,
+        boarded: (s.pets.boarded ?? []).filter((b) => b && ok(b.pet)).map((b) => ({ pet: clonePet(b.pet), keeperId: String(b.keeperId ?? 'neighbor'), sinceMs: Number(b.sinceMs) || Date.now() })),
       };
     }
+    this.petsTickMs = Date.now();
     if (s.tanks && typeof s.tanks === 'object') {
       for (const [k, v] of Object.entries(s.tanks)) {
         if (Array.isArray(v)) this.tanks[k] = v.filter((f) => f && typeof f.speciesId === 'string').slice(0, TANK_SLOTS).map((f) => ({ ...f }));
@@ -533,7 +562,8 @@ export class HomeStoreManager {
     this.watered = { plant: Date.now() };
     this.vases = {};
     this.lampOn = {};
-    this.cat = HomeStoreManager.freshCat();
+    this.pets = { cat: null, dog: null, boarded: [] };
+    this.petsTickMs = Date.now();
     this.tanks = {};
     this.discarded = [];
   }
@@ -545,6 +575,14 @@ export class HomeStoreManager {
  */
 export function createHomeViewStore(iv: MpHomeInteriorView | undefined, now = Date.now()): HomeStoreManager {
   const s = new HomeStoreManager();
+  // 364차 — 주인 집 반려동물(모습만 — 손님 쪽에서 스탯은 흐르지 않는다)
+  for (const v of iv?.pets ?? []) {
+    const b = PET_BREEDS[v.breedId as PetBreedId];
+    if (!b || s.pets[b.species]) continue;
+    const p = createPet({ breedId: b.id, name: v.name, ageMonths: v.months, route: 'story', nowMs: now, sex: v.sex, affection: 50 });
+    p.stats.full = 80;
+    s.pets[b.species] = p;
+  }
   s.placed = (iv?.placed ?? [])
     .filter((f) => !!FURN_DEFS[f.kind as FurnKind] && DIRS.includes(f.dir))
     .map((f) => ({ id: f.id, kind: f.kind as FurnKind, tx: f.tx, ty: f.ty, dir: f.dir }));
@@ -559,6 +597,21 @@ export function createHomeViewStore(iv: MpHomeInteriorView | undefined, now = Da
   }
   s.discarded = [];
   return s;
+}
+
+function clonePet(p: PetState): PetState {
+  return {
+    ...p, stats: { ...p.stats }, personality: { ...p.personality }, training: { ...(p.training ?? { sit: 0, paw: 0, wait: 0 }) },
+    sick: p.sick ? { ...p.sick } : null,
+    lastPlayMs: p.lastPlayMs ?? 0, lastGroomMs: p.lastGroomMs ?? 0, lastCalmMs: p.lastCalmMs ?? 0, lastPetMs: p.lastPetMs ?? 0,
+  };
+}
+function clonePets(h: PetHousehold): PetHousehold {
+  return { cat: h.cat ? clonePet(h.cat) : null, dog: h.dog ? clonePet(h.dog) : null, boarded: h.boarded.map((b) => ({ ...b, pet: clonePet(b.pet) })) };
+}
+/** 364차 — 손님에게 보낼 반려동물 모습 */
+export function petsView(h: PetHousehold, now = Date.now()): NonNullable<MpHomeInteriorView['pets']> {
+  return [h.cat, h.dog].filter((p): p is PetState => !!p).map((p) => ({ breedId: p.breedId, name: p.name, months: Math.floor(petAgeMonths(p, now)), sex: p.sex }));
 }
 
 /** 방 크기 — 씬 판정용 재노출 */

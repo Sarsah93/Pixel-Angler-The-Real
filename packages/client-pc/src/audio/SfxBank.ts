@@ -297,6 +297,30 @@ export const SFX_RECIPES = {
     tone(820, 0.95, 0.02, { wave: 'triangle', f1: 1050, f2: 380, split: 0.25, attack: 0.05, hold: 0.3 }),
     noise('bandpass', 1600, 0.9, 0.0075, { q: 0.8, attack: 0.1, hold: 0.4 }),
   ], jitter: 0.05, minGapMs: 4000 },
+  // ── 집 강아지(364차) ────────────────────────────────────
+  //   짖음 = 톱니파 짧은 터짐(높이 급히 떨어짐) + 「어」 입 모양 거르개 + 숨 잡음. 몸집은 부르는 쪽이 높이 배(pitch)로 바꾼다.
+  /** 「멍」 — 낮고 둥근 짖음(마중 · 경계) */
+  dog_bark: { layers: [
+    tone(330, 0.16, 0.075, { wave: 'sawtooth', f1: 240, formant: [650, 1300], fq: 1.6, attack: 0.008, hold: 0.04 }),
+    tone(330, 0.16, 0.03, { wave: 'triangle', f1: 240, attack: 0.008, hold: 0.04 }),
+    noise('bandpass', 900, 0.12, 0.03, { q: 0.9, attack: 0.004 }),
+  ], repeat: { n: 2, every: 0.24, decay: 0.85 }, jitter: 0.08, minGapMs: 900 },
+  /** 「왕」 — 작은 개의 높은 짖음 */
+  dog_yip: { layers: [
+    tone(820, 0.1, 0.06, { wave: 'sawtooth', f1: 620, formant: [1300, 2600], fq: 2, attack: 0.005, hold: 0.02 }),
+    noise('bandpass', 2200, 0.08, 0.02, { q: 1.1, attack: 0.003 }),
+  ], repeat: { n: 2, every: 0.16, decay: 0.9 }, jitter: 0.1, minGapMs: 700 },
+  /** 낑낑 — 배고파 조를 때 · 천둥에 겁날 때 */
+  dog_whine: { layers: [
+    tone(900, 0.5, 0.035, { wave: 'triangle', f1: 1250, f2: 820, split: 0.5, attack: 0.05, hold: 0.2, vib: [7, 25] }),
+  ], repeat: { n: 2, every: 0.6, decay: 0.8, pitchStep: 0.05 }, jitter: 0.08, minGapMs: 2500 },
+  /** 헥헥 — 놀고 난 뒤 · 반가울 때 */
+  dog_pant: { layers: [noise('bandpass', 1500, 0.09, 0.05, { q: 0.7, attack: 0.01 })], repeat: { n: 6, every: 0.17, decay: 0.95 }, jitter: 0.1, minGapMs: 2500 },
+  /** 와작 — 사료 먹는 소리 */
+  dog_eat: { layers: [
+    noise('bandpass', 2000, 0.05, 0.2, { q: 1.1, attack: 0.002 }),
+    noise('lowpass', 500, 0.08, 0.13, { at: 0.03 }),
+  ], repeat: { n: 6, every: 0.32, decay: 0.92 }, jitter: 0.12, minGapMs: 2000 },
 } satisfies Record<string, Recipe>;
 
 export type SfxName = keyof typeof SFX_RECIPES;

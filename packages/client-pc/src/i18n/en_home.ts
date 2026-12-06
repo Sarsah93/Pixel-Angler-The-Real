@@ -94,7 +94,7 @@ export const EN_HOME: Record<string, string> = {
   '[F] 수조 보기': '[F] Aquarium', '[F] 책 보기': '[F] Books', '[F] 달력 보기': '[F] Calendar', '[F] 어탁 보기': '[F] Fish print',
   '[F] 고양이': '[F] Cat',
   '라디오 듣기': 'Listen to the radio', '식사하기': 'Have a meal', '쓰다듬기': 'Pet', '밥 주기': 'Feed', '어류 도감': 'Fish guide', '물때표': 'Tide table',
-  '야옹': 'Meow',
+  '야옹': 'Meow', '낑낑': 'Whimper', '이름 짓기': 'Name', '정하기': 'Confirm', '반려동물': 'Pet', '[F] 반려동물': '[F] Pet',
   '아버지가 늘 틀어 놓던 그 목소리다. 물때 이름을 따라 외우던 게 생각난다.':
     'The same voice Dad always had on. I remember reciting the tide names along with it.',
   '고양이를 쓰다듬었다. 골골거리는 소리에 마음이 조금 풀린다.': 'I pet the cat. Its purring loosens something in me.',
@@ -143,8 +143,8 @@ export const EN_HOME: Record<string, string> = {
     'Keep live fish and watch them swim. Delivered home to your Stored furniture.',
   // 첫 입장 혼잣말 (190차 개정분)
   '러그. 볕이 드는 자리라 고양이가 여기서 자주 잔다.': 'The rug. It gets the sun, so the cat often sleeps here.',
-  '고양이 한 마리가 집을 지키고 있었다. 누가 밥을 챙겨 줬던 걸까. 이제는 내 몫이겠지.\n앞에서 [F]를 누르면 쓰다듬는다. 손질하고 남은 부산물을 가방에 넣어 오면 밥도 줄 수 있다.':
-    "A cat has been keeping the house. Who was feeding it, I wonder. That's my job now.\nPress [F] in front of it to pet it. Bring trimmings from butchering in my bag and I can feed it, too.",
+  '우리 집 식구다. 밥 챙기는 것은 이제 내 몫이다.\n앞에서 [F]를 누르면 쓰다듬는다. 손질하고 남은 부산물을 가방에 넣어 오면 밥도 줄 수 있다.':
+    "Part of the family. Feeding them is my job now.\nPress [F] in front to pet. Bring fish scraps from butchering in your bag to feed them.",
   '아버지 라디오. 소파에 앉아 물때 방송을 듣곤 했다.\n[F]로 켜면 오늘과 내일 물때, 바다 날씨를 알려 준다. 소파에 앉아서도 켤 수 있다.':
     "Dad's radio. He'd sit on the sofa and listen to the tide report.\nTurn it on with [F] for today's and tomorrow's tides and the sea weather. It works from the sofa, too.",
   '벽에 걸린 달력. 아버지 글씨로 납부일이 적혀 있다.\n[F]로 보면 다가오는 납부일을 알 수 있다.':
