@@ -28,5 +28,15 @@
   "ty": 709,
   "osmId": -9047,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "도동동물병원",
+  "nameEn": "Dodong Animal Hospital",
+  "tx": 573,
+  "ty": 703,
+  "osmId": -9314,
+  "src": "manual"
  }
 ]

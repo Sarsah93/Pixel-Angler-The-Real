@@ -21,7 +21,7 @@ import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
-import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle } from '@tra/core';
+import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle, keeperOfNpc, newRescueDog, kstDayIndex } from '@tra/core';
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
 import { RodCastView, type RodCastFrame } from './field/RodCastView.js';
@@ -141,6 +141,8 @@ import { RegionalPlotStore } from '../store/RegionalPlotStore.js';   // 300차 �
 import type { MiniMarker, QuestTrackerEntry } from '../ui/RegionHud.js';
 import { TextInput } from '../ui/TextInput.js';
 import { MonologuePanel, OPENING_MONOLOGUE } from '../ui/MonologuePanel.js';
+import { RescuePupField } from './field/RescuePupField.js';
+import { openVetDesk, openShelter, placeShelterAnimals, placeBoardedPets, type VetHost } from '../ui/VetDesk.js';
 import { GuideTour, maybeStartTour, tourSeen, type TourOptions } from '../ui/GuideTour.js';
 import { PrologueCoach, type CoachStage } from '../ui/PrologueCoach.js';
 import {
@@ -1188,6 +1190,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     this.initFarmField();   // 247차 — 텃밭 칸 그림은 이 시스템이 그린다(홈타운 그림보다 먼저)
     if (this.region === 'hometown') { this.renderHomeObjects(); this.setupStray(); }
+    this.setupRescuePup();   // 366차 — 속초 방파제의 황구 새끼
     // 178차 — 바닥에 놓아둔 물건은 지역과 무관하게 그린다(세이브에서 복원)
     this.renderGroundItems();
     this.events.once('shutdown', () => {
@@ -2091,6 +2094,8 @@ export class RegionFieldScene extends Phaser.Scene {
       //   (속초 general 12곳 중 11곳 — 사이소 물건(대 · 릴)을 파는 「GX24」가 생겼다)
       if (/^(GX24|QU|세븐나인|미니스톱|이마트24|CU|GS25|세븐일레븐)/.test(poi.name ?? '')) return 'convenience';
       // 311차 — 철물점(OSM shop=hardware · doityourself · paint · trade · 이름에 철물 · 공구 · 건재) — 전에는 생활용품점으로 묶었다
+      // 366차 — 동물병원(보호소 겸 · 손 POI `shopKind: 'vet'` · OSM amenity=veterinary · 이름에 동물병원 · 동물의료)
+      if (k === 'vet' || k === 'veterinary' || k === 'pet_grooming' || /동물병원|동물의료|동물메디컬/.test(poi.name ?? '')) return 'vet';
       if (k === 'hardware' || k === 'doityourself' || k === 'paint' || k === 'trade' || k === 'building_materials'
         || /철물|철몰|공구|건재|페인트/.test(poi.name ?? '')) return 'hardware';
       // 359(2) 옷가게 · 브랜드 매장(OSM shop=clothes · sports · outdoor(낚시 아님) · 손 POI `brand`) — 간판에 해안선 · 갯바위 · 먼바다면 그 브랜드 매장
@@ -2208,7 +2213,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (bk === 'market' && interiorTemplateOf('market', name) === 'auction') return { w: 4, h: 3, kind: 'industrial', levels: 1 };
     const size: Record<BuildingKind, [number, number]> = {
       convenience: [2, 2], mart: [3, 2], market: [3, 2], restaurant: [3, 2], cafe: [2, 2], pub: [2, 2], pharmacy: [2, 2], daily: [3, 2], nursery: [3, 2],
-      mill: [2, 2], tackle: [3, 2], processor: [3, 2], hardware: [2, 2], clothes: [2, 2], brand: [3, 2],
+      mill: [2, 2], tackle: [3, 2], processor: [3, 2], hardware: [2, 2], clothes: [2, 2], brand: [3, 2], vet: [3, 2],
     };
     const [w, hh] = size[bk];
     return { w, h: hh, kind: 'commercial', levels: bk === 'mart' || bk === 'daily' || bk === 'pharmacy' ? 2 : (h < 0.5 ? 1 : 2) };
@@ -2743,7 +2748,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const base = `poi_sign_${kind}`;
     const col: Record<BuildingKind, number> = {
       convenience: 0x2f8a57, mart: 0xc8662a, market: 0x2a6aa8, restaurant: 0xa8402a,
-      cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a, clothes: 0x8a4a7a, brand: 0x2a3a5a,
+      cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a, clothes: 0x8a4a7a, brand: 0x2a3a5a, vet: 0x3a9ab0,
     };
     // 339차 — 큰 지도(타일 64px)는 코드로 찍은 간판(48 × 68px · 도트 입자 2px · 아이콘 2배). 옛 판은 24 × 32px이라 문(32 × 50px) 옆에서 작았다
     const art = mapArtScale(TR) > 1 ? signboardTexture(this, col[kind]) : null;
@@ -3957,6 +3962,19 @@ export class RegionFieldScene extends Phaser.Scene {
         greetKo: home?.greetKo,
       });
       if (home) this.interior.setMark(home.npcId, this.npcMarkerIcon(home.npcId, false));
+      // 366차 — 맡아 주는 이웃 집이면 맡긴 아이가 바닥에 있다
+      const kp = home ? keeperOfNpc(home.npcId) : null;
+      if (kp) {
+        const it = this.interior;
+        const off = placeBoardedPets(this, kp.id, (n, key, frame, oy) => (this.interior === it ? it.placeOnFloor(n, key, frame, oy) : null));
+        this.time.delayedCall(60_000, off);
+      }
+      // 366차 — 동물병원 보호 칸에 이번 주 아이들(그림이 구워지는 대로 놓인다)
+      if (kind === 'vet') {
+        const it = this.interior;
+        const off = placeShelterAnimals(this, this.seamlessDef?.dataRegion ?? this.region, (id, key, frame, oy) => (this.interior === it ? it.placeOnFixture(id, key, frame, oy) : null));
+        this.time.delayedCall(60_000, off);
+      }
       MultiplayerClient.setActivity('indoor');   // 145차 — 이름표 옆 배지
       this.titleTxt?.setText(name);
       this.layoutTitlePlate();
@@ -4002,7 +4020,24 @@ export class RegionFieldScene extends Phaser.Scene {
       case 'mill': this.openMill(at.branch); break;
       case 'process': this.openProcessor(at.branch); break;   // 295차 — 지역 가공대
       case 'rentPlot': this.openRegionalPlot(); break;   // 300차 — 종묘사 빌린 밭
+      case 'vet': openVetDesk(this.vetHost()); break;   // 366차 — 동물병원 접수대
+      case 'shelter': openShelter(this.vetHost()); break;   // 366차 — 보호 칸
     }
+  }
+
+  /** 366차 — 동물병원 창이 쓰는 씬 손잡이(데이터 지역 · 간판 이름 · 창 열기) */
+  private vetHost(): VetHost {
+    const at = this.interiorAt;
+    return {
+      scene: this,
+      openPopup: (make) => { this.openPopup(make); },
+      dataRegion: this.seamlessDef?.dataRegion ?? this.region,
+      shopName: at?.name ?? '동물병원',
+      log: (line) => this.hud?.pushLog(line),
+      hint: (msg) => (this.interior ? this.interior.flash(msg) : this.floatingHint(msg)),
+      openShop: () => { if (at?.kind) this.openShop(at.kind, at.branch); },
+      changed: () => { this.events.emit('inventory-changed'); this.shopPanel?.refresh(); },
+    };
   }
 
   /** 의자에서 「식사하기」 — 가방 음식 칸 (식탁 보너스는 앉아 있는 동안만) */
@@ -4050,6 +4085,18 @@ export class RegionFieldScene extends Phaser.Scene {
         steps: [
           { text: '집 주인에게 다가가 [F]를 누르면 이야기를 나눈다. 밖에서 하던 이야기와 같다.', target: () => it.personRect(owner) },
           { text: '나갈 때는 문 앞 매트를 밟고 아래로 걸어 나간다.', target: () => it.matRect() },
+        ],
+      };
+    }
+    // 366차 — 동물병원: 접수대 · 보호 칸 · 매트
+    if (it.layout.key === 'vet') {
+      return {
+        id: 'interior_vet',
+        alive: () => this.interior === it,
+        steps: [
+          { text: '진료 · 맡기기', target: () => it.actionRect('vet') },
+          { text: '보호 중인 아이', target: () => it.actionRect('shelter') },
+          { text: '나가는 곳', target: () => it.matRect() },
         ],
       };
     }
@@ -5648,6 +5695,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateBuildingProximity();
     this.updateObjectProximity();
     this.stray?.update(delta);   // 365차 — 우편함 옆 길고양이
+    this.rescuePup?.update(delta, this.playerBody.x, this.playerBody.y, TR);   // 366차
     this.maybeSeeStray();
     this.updateWaterProximity();
     this.farmField?.update(delta);   // 247차 — 텃밭 칸 겨누기 · 칸 정보 · 물 붓기
@@ -6504,6 +6552,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private nearIceDrop = false;
   /** 365차 — 우편함 옆 길고양이(첫 고양이 이야기) */
   private stray?: StrayCatField;
+  /** 366차 — 방파제에 묶인 강아지 */
+  private rescuePup?: RescuePupField;
   private iceDropMarker?: Phaser.GameObjects.Container;
 
   private placeStoryTriggers(): void {
@@ -7551,7 +7601,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 상점 카테고리 → 미니맵 아이콘 키 */
   private static readonly MINI_SHOP_ICON: Record<BuildingKind, string> = {
     convenience: 'mm_conv', mart: 'mm_mart', market: 'mm_market', restaurant: 'mm_food',
-    cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', mill: 'mm_mill', tackle: 'mm_tackle', processor: 'mm_mill', hardware: 'mm_hardware', clothes: 'mm_clothes', brand: 'mm_clothes',
+    cafe: 'mm_cafe', pub: 'mm_pub', pharmacy: 'mm_pharm', daily: 'mm_daily', nursery: 'mm_nursery', mill: 'mm_mill', tackle: 'mm_tackle', processor: 'mm_mill', hardware: 'mm_hardware', clothes: 'mm_clothes', brand: 'mm_clothes', vet: 'mm_vet',
   };
 
   /** 상점 POI 마커 (create 1회 — 위치·종류가 고정) */
@@ -7730,6 +7780,83 @@ export class RegionFieldScene extends Phaser.Scene {
       depthOf: (y) => 20 + y * Y_SORT.k + 0.0005,
     }, () => HomeStore.care.stray);
     this.events.once('shutdown', () => { this.stray?.destroy(); this.stray = undefined; });
+  }
+
+  /**
+   * 366차 — 첫 강아지: 고양이가 식구가 되고 이틀 지난 뒤 속초 방파제 위에 묶여 있다.
+   * 자리 = 내린 자리에서 걸어서 닿는 방파제 칸(가까운 것부터 · 물가 쪽으로 조금 더 들어간 칸).
+   */
+  private setupRescuePup(): void {
+    this.rescuePup?.destroy();
+    this.rescuePup = undefined;
+    if (GameState.visitingHometown || this.seamlessDef?.dataRegion !== 'sokcho_v2' || !this.chunks) return;
+    const rescue = HomeStore.care.rescue;
+    if (rescue && rescue.stage !== 'none') return;
+    const cat = HomeStore.pets.cat;
+    if (!cat || HomeStore.pets.dog || kstDayIndex(Date.now()) - cat.adoptedDay < 2) return;
+    const spot = this.pickBreakwaterSpot();
+    if (!spot) return;
+    const x = spot.c * TR + TR / 2, y = spot.r * TR + TR - 4;
+    this.rescuePup = new RescuePupField(this, x, y, 20 + y * Y_SORT.k + 0.0005);
+    this.events.once('shutdown', () => { this.rescuePup?.destroy(); this.rescuePup = undefined; });
+  }
+
+  /** 플레이어 자리에서 걸어서 닿는 첫 방파제 칸 → 방파제를 따라 12칸 더(끝 쪽) */
+  private pickBreakwaterSpot(): { c: number; r: number } | null {
+    const ch = this.chunks;
+    if (!ch) return null;
+    const sc = Math.floor(this.playerBody.x / TR), sr = Math.floor(this.playerBody.y / TR);
+    const seen = new Set<number>([sr * this.cols + sc]);
+    let q: [number, number][] = [[sc, sr]];
+    let hit: [number, number] | null = null;
+    for (let step = 0; step < 420 && q.length && !hit; step++) {
+      const nq: [number, number][] = [];
+      for (const [c, r] of q) {
+        if (ch.breakwaterClassAt(c, r) > 0) { hit = [c, r]; break; }
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nc = c + dc, nr = r + dr, k = nr * this.cols + nc;
+          if (seen.has(k) || !this.isWalkable(nc, nr)) continue;
+          seen.add(k); nq.push([nc, nr]);
+        }
+      }
+      q = nq;
+    }
+    if (!hit) return null;
+    // 방파제 위로 더 들어간다(방파제 칸끼리)
+    let cur = hit;
+    const on = new Set<number>([cur[1] * this.cols + cur[0]]);
+    for (let i = 0; i < 12; i++) {
+      const next = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const)
+        .map(([dc, dr]) => [cur[0] + dc, cur[1] + dr] as [number, number])
+        .find(([c, r]) => !on.has(r * this.cols + c) && ch.breakwaterClassAt(c, r) > 0 && this.isWalkable(c, r));
+      if (!next) break;
+      on.add(next[1] * this.cols + next[0]);
+      cur = next;
+    }
+    return { c: cur[0], r: cur[1] };
+  }
+
+  /** 목줄을 풀어 준다 → 품에 안고 동물병원으로 */
+  private freeRescuePup(): void {
+    const st = (HomeStore.care.rescue ??= newRescueDog());
+    if (st.stage !== 'none') return;
+    this.openPopup((close) => new MonologuePanel(this, [
+      '난간 기둥에 목줄이 짧게 묶여 있다.',
+      '줄이 목을 파고들어 털이 빠져 있다.',
+      '얼마나 이러고 있었던 걸까.',
+      '매듭을 풀자 다리 사이로 파고든다.',
+      '품에 안으니 가볍다. 떨고 있다.',
+      '동물병원에 데려가 보자.',
+    ], () => {
+      close();
+      st.stage = 'found';
+      GameState.markDirty();
+      this.rescuePup?.destroy();
+      this.rescuePup = undefined;
+      playSfx('dog_yip', { gain: 0.5 });
+      this.hud?.pushLog('방파제에 묶여 있던 강아지를 안았다. 동물병원에 데려가자.');
+      this.floatingHint('동물병원');
+    }));
   }
 
   /** 처음 눈에 띄었을 때 한 번 — 혼잣말 */
@@ -8935,6 +9062,10 @@ export class RegionFieldScene extends Phaser.Scene {
         }
       }
       else opts.push({ label: `${nm}${gwa} 대화하기`, note, run: () => this.openDialogue(id), action: 'npc' });
+    }
+    // 366차 — 방파제에 묶인 강아지
+    if (this.rescuePup && this.rescuePup.near(this.playerBody.x, this.playerBody.y, TR)) {
+      opts.push({ label: '목줄 풀어 주기', run: () => this.freeRescuePup(), action: 'stray' });
     }
     // 365차 — 우편함 옆 길고양이에게 밥 내려놓기
     if (this.stray && this.stray.canPlaceFood(this.playerBody.x, this.playerBody.y) && !this.stray.eating) {

@@ -18,5 +18,15 @@
   "ty": 646,
   "osmId": -9042,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "저구동물병원",
+  "nameEn": "Jeogu Animal Hospital",
+  "tx": 318,
+  "ty": 655,
+  "osmId": -9307,
+  "src": "manual"
  }
 ]

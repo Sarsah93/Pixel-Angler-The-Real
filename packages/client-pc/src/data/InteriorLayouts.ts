@@ -27,7 +27,7 @@ import type { BuildingKind } from './ShopCatalog.js';
 export type InteriorTemplate = 'store' | 'food' | 'tackle' | 'clinic' | 'auction' | 'home';
 
 /** [F]로 하는 일 — 실제 동작은 필드 씬이 맡는다(거래 · 위판 · 진료 흐름을 그대로 쓴다) */
-export type InteriorAction = 'trade' | 'consign' | 'clinic' | 'sit' | 'schedule' | 'mill' | 'process' | 'rentPlot';   // 300차 — 종묘사 빌린 밭 창구   // 295차 — 가공장 덕장(맡기기 · 찾기)   // 284차 — 방앗간 압착기(맡기기 · 찾기)
+export type InteriorAction = 'trade' | 'consign' | 'clinic' | 'sit' | 'schedule' | 'mill' | 'process' | 'rentPlot' | 'vet' | 'shelter';   // 366차 — 동물병원 접수대 · 보호 칸   // 300차 — 종묘사 빌린 밭 창구   // 295차 — 가공장 덕장(맡기기 · 찾기)   // 284차 — 방앗간 압착기(맡기기 · 찾기)
 
 /** 가구 · 집기 그림 종류 (`ui/InteriorArt.ts`) */
 export type FixtureArt =
@@ -40,7 +40,9 @@ export type FixtureArt =
   | 'wardrobe' | 'tv' | 'sink' | 'fridge' | 'low_table' | 'cushion' | 'futon' | 'futon_open'
   | 'bed' | 'desk' | 'sofa' | 'rug' | 'suitcase' | 'bamboo' | 'tool_wall' | 'workbench'
   // 284차 — 방앗간 압착기
-  | 'oil_press';
+  | 'oil_press'
+  // 366차 — 동물병원 보호 칸(낮은 울타리 · 깔개)
+  | 'pen';
 
 export interface FixtureDef {
   id: string;
@@ -271,6 +273,36 @@ function clinicLayout(): InteriorLayout {
 }
 
 /**
+ * 동물병원(보호소 겸) — 366차 · 18×15칸 · 1m 칸.
+ * 왼쪽 위 약장 · 접수대(수의사 · [F] 진료 · 맡기기 · 입양) · 진료대 · 저울 · 대기 의자 둘 · 오른쪽 아래 보호 칸 넷(그 주 보호소 아이들).
+ * 진열(이동장 · 용품)은 안쪽 벽 선반 계산대에서 판다.
+ */
+function vetLayout(): InteriorLayout {
+  return {
+    key: 'vet', template: 'clinic', it: IT, cols: 18, rows: 15,
+    floor: 'clinic', wall: 'clinic', accent: 0x3a9ab0, goods: [0xf0f0e8, 0x58b0d8, 0xe8a04a, 0x9ad070, 0xd86a8a, 0xc8b8a0],
+    wallDecor: ['poster', 'clock', 'window'],
+    fixtures: [
+      { id: 'meds', art: 'med_cabinet', tx: 0, ty: 2, fw: 5, fh: 1 },
+      { id: 'part', art: 'partition', tx: 7, ty: 2, fw: 1, fh: 3, face: 'right' },
+      { id: 'desk', art: 'reception', tx: 0, ty: 5, fw: 6, fh: 1, action: 'vet' },
+      { id: 'bed', art: 'exam_bed', tx: 9, ty: 2, fw: 2, fh: 1 },
+      { id: 'shelf', art: 'wall_shelf', tx: 12, ty: 2, fw: 5, fh: 1, action: 'trade' },
+      { id: 'scale', art: 'scale', tx: 9, ty: 5, fw: 1, fh: 1 },
+      { id: 'bench_a', art: 'bench', tx: 1, ty: 9, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
+      { id: 'bench_b', art: 'bench', tx: 1, ty: 12, fw: 3, fh: 1, action: 'sit', seatDir: 'down' },
+      { id: 'pen_0', art: 'pen', tx: 11, ty: 7, fw: 2, fh: 2, action: 'shelter' },
+      { id: 'pen_1', art: 'pen', tx: 14, ty: 7, fw: 2, fh: 2, action: 'shelter' },
+      { id: 'pen_2', art: 'pen', tx: 11, ty: 11, fw: 2, fh: 2, action: 'shelter' },
+      { id: 'pen_3', art: 'pen', tx: 14, ty: 11, fw: 2, fh: 2, action: 'shelter' },
+      { id: 'water', art: 'water_cooler', tx: 6, ty: 12, fw: 1, fh: 1 },
+    ],
+    people: [{ tx: 3, ty: 4.4, dir: 'down', role: 'expert', greetKo: '어서 오세요. 아이 데려오셨어요?' }],
+    mat: { tx: 8, fw: 2 },
+  };
+}
+
+/**
  * 위판장(수협 활어센터) — 18×15칸 · 1m 칸(363 — 옛 14×12 · 40px 홀).
  * 칸막이 · 창구 직원 · 위판 창구 · 경매대(경매사) · 활어 수조 · 고기 상자 넷 줄 · 저울 · 얼음 더미 · 손수레.
  */
@@ -427,6 +459,7 @@ export function homeLayoutOf(npcId: string): InteriorLayout | null {
 /** 건물 종류 + 상호 → 실내 배치. 보건소는 `kind = null` */
 export function interiorLayoutOf(kind: BuildingKind | null, name: string): InteriorLayout {
   if (kind === null) return clinicLayout();
+  if (kind === 'vet') return vetLayout();   // 366차
   const t = interiorTemplateOf(kind, name);
   if (t === 'auction') return auctionLayout();
   if (t === 'tackle') return tackleLayout();
@@ -438,7 +471,7 @@ export function interiorLayoutOf(kind: BuildingKind | null, name: string): Inter
 export const SAMPLE_LAYOUTS = (): InteriorLayout[] => [
   storeLayout('convenience'), storeLayout('mart'), storeLayout('daily'), storeLayout('pharmacy'), storeLayout('nursery'), storeLayout('mill'), storeLayout('processor'), storeLayout('hardware'), storeLayout('clothes'), storeLayout('brand'),
   foodLayout('restaurant'), foodLayout('cafe'), foodLayout('pub'),
-  tackleLayout(), clinicLayout(), auctionLayout(),
+  tackleLayout(), clinicLayout(), vetLayout(), auctionLayout(),
   ...Object.entries(HOME_LAYOUTS).map(([id, f]) => f(id)),
 ];
 

@@ -2246,5 +2246,15 @@
   "ty": 193,
   "osmId": -9039,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "방어진동물병원",
+  "nameEn": "Bangeojin Animal Hospital",
+  "tx": 582,
+  "ty": 195,
+  "osmId": -9304,
+  "src": "manual"
  }
 ]

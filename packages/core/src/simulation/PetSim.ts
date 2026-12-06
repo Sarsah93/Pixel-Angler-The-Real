@@ -144,10 +144,14 @@ export function tickPet(pet: PetState, dtMs: number, activity: PetActivity, nowM
   s.energy = clamp100(s.energy + PET_RATES.energy[activity] * h * (petGrowth(breed, petAgeMonths(pet, nowMs)) === 'senior' && activity !== 'sleep' ? 1.4 : 1));
   s.coat = clamp100(s.coat + PET_RATES.coatPerH * breed.groom * h);
   if (s.full < 15) s.affection = clamp100(s.affection + PET_RATES.hungryAffectionPerH * h);
-  if (pet.sick?.kind === 'tummy' && nowMs - pet.sick.sinceMs > 12 * HOUR) pet.sick = null;   // 365 — 배탈은 반나절
+  if (pet.sick?.kind === 'skin') s.coat = clamp100(s.coat - 1.5 * h);   // 366 — 피부병이면 털이 빨리 상한다
+  if (pet.sick && nowMs - pet.sick.sinceMs > PET_SICK_SELF_HEAL_MS[pet.sick.kind]) pet.sick = null;   // 366 — 약 없이도 결국 낫는다(오래 걸린다)
   const tgt = petMoodTarget(pet, nowMs, moodAdj);
   s.mood = clamp100(s.mood + (tgt - s.mood) * Math.min(1, PET_RATES.moodFollow * h));
 }
+
+/** 366차 — 약 없이 저절로 낫는 데 걸리는 시간(사용자 결정 「돌봄에 따라 생기고 약으로 낫기 — 안 먹이면 오래 감」) */
+export const PET_SICK_SELF_HEAL_MS: Readonly<Record<'tummy' | 'skin', number>> = { tummy: 3 * 24 * HOUR, skin: 7 * 24 * HOUR };
 
 /** 배고파 조르는가 */
 export function petHungry(pet: PetState): boolean { return pet.stats.full < 25; }

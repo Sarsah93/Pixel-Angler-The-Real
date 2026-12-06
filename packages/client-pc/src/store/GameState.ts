@@ -911,6 +911,7 @@ export class GameStateManager {
     // 든 것 전부 — 가방 · 입고 든 장비 · 쿨러 속 고기(쿨러를 들고 있을 때)
     let g = coreCarriedWeightG(InventoryStore.items);
     if (InventoryStore.hasCooler()) for (const f of CoolerStore.all()) g += f.weightG;
+    g += HomeStore.carriedPetWeightG(now);   // 366차 — 이동장에 넣어 든 아이
     this._carryCache = { atMs: now, g, enc: encumbranceOf(g / 1000) };
     return this._carryCache;
   }

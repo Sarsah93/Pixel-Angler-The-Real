@@ -13,7 +13,7 @@
 import type { PetBreed, PetCommand, PetFoodItemLike, PetFoodVerdict, PetSpecies, PetState, StrayCatState } from '../types/Pets.js';
 import { PET_BREEDS } from '../db-schema/PetDatabase.js';
 import { kstDayIndex } from './FarmSim.js';
-import { petAgeMonths, petWeightKg } from './PetSim.js';
+import { PET_SICK_SELF_HEAL_MS, petAgeMonths, petWeightKg } from './PetSim.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -82,9 +82,9 @@ export function kibbleFullGain(grams: number, mealGrams: number): number {
   return PET_FOOD_FULL.kibble! * clamp(grams / Math.max(1, mealGrams), 0, 1.5);
 }
 
-/** 배탈은 반나절이면 낫는다(366에 동물병원) */
+/** 약 없이 저절로 나았는가(366 — 배탈 사흘 · 피부병 이레) */
 export function healPetOverTime(pet: PetState, nowMs: number): boolean {
-  if (pet.sick?.kind === 'tummy' && nowMs - pet.sick.sinceMs > 12 * HOUR) { pet.sick = null; return true; }
+  if (pet.sick && nowMs - pet.sick.sinceMs > PET_SICK_SELF_HEAL_MS[pet.sick.kind]) { pet.sick = null; return true; }
   return false;
 }
 

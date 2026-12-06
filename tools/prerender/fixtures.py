@@ -459,12 +459,30 @@ def workbench():                                         # 작업대 — 두꺼�
     for k in range(3): B.tube(mat('Bamboo0', 0xb8b060), (X0 + 10 + k * 8, Y0 + 6, 29), (X0 + 26 + k * 8, Y0 + 9, 29.5), 0.9, 6)
     for k in range(6): B.blob(mat('Shaving', 0xe0c890, 'cut'), (R.uniform(X0 + 4, X1 - 4), R.uniform(Y0 + 3, Y1 - 3), 28.6), 1.0, 1, squash=0.4)
 
+def pen():                                               # 366 동물병원 보호 칸 — 깔개 · 물그릇 · 낮은 철망 울타리(앞은 더 낮다)
+    B.box(mat('PenFloor', 0xc8b898, 'cut'), X0, Y0, 0, X1, Y1, 0.6)
+    B.box(mat('PenMat', 0xd86a8a), X0 + 6, Y0 + 8, 0.6, X1 - 6, Y1 - 10, 1.8, bevel=0.6)
+    B.cyl(steel(), X1 - 9, Y0 + 7, 3.2, 0.6, 3, 12)
+    B.cyl(mat('PenWater', 0x7ab8e0, 'glass'), X1 - 9, Y0 + 7, 2.4, 2.6, 2.9, 12)
+    rail = mat('PenRail', 0x8a949c, 'metal'); bar = mat('PenBar', 0xb4bac2, 'metal')
+    def fence(x0, y0, x1, y1, h):
+        n = max(2, int(math.hypot(x1 - x0, y1 - y0) / 4))
+        for i in range(n + 1):
+            t = i / n; x = x0 + (x1 - x0) * t; y = y0 + (y1 - y0) * t
+            B.box(bar, x - 0.4, y - 0.4, 0, x + 0.4, y + 0.4, h)
+        B.box(rail, min(x0, x1) - 0.6, min(y0, y1) - 0.6, h - 1, max(x0, x1) + 0.6, max(y0, y1) + 0.6, h)
+        B.box(rail, min(x0, x1) - 0.6, min(y0, y1) - 0.6, 1, max(x0, x1) + 0.6, max(y0, y1) + 0.6, 2)
+    fence(X0, Y1, X1, Y1, 22)          # 뒤(북)
+    fence(X0, Y0, X0, Y1, 18)          # 왼쪽
+    fence(X1, Y0, X1, Y1, 18)          # 오른쪽
+    fence(X0, Y0, X1, Y0, 10)          # 앞(남) — 낮게(안의 아이가 보이게)
+
 MODELS = {k: v for k, v in globals().items() if callable(v) and k in {
     'wall_shelf', 'cooler', 'gondola', 'counter', 'back_shelf', 'stock_boxes', 'table', 'chair', 'fish_tank', 'plant', 'barrel',
     'book_shelf', 'rod_rack', 'lure_wall', 'bait_fridge', 'display_table', 'ice_chest', 'drying_rack', 'reception', 'partition',
     'bench', 'exam_bed', 'med_cabinet', 'scale', 'water_cooler', 'crate_row', 'podium', 'ice_pile', 'hand_cart', 'wardrobe', 'tv',
     'sink', 'fridge', 'low_table', 'cushion', 'futon', 'futon_open', 'bed', 'desk', 'sofa', 'rug', 'suitcase', 'bamboo',
-    'tool_wall', 'workbench', 'oil_press'}}
+    'tool_wall', 'workbench', 'oil_press', 'pen'}}
 
 def bench():                                             # 대기 의자 — 이어 붙은 좌석 · 등받이(북쪽)
     fr = metal(); seat = mat('BenchSeat', 0x4a8a72)

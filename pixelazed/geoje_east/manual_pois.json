@@ -18,5 +18,15 @@
   "ty": 461,
   "osmId": -9041,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "지세포동물병원",
+  "nameEn": "Jisepo Animal Hospital",
+  "tx": 616,
+  "ty": 463,
+  "osmId": -9306,
+  "src": "manual"
  }
 ]

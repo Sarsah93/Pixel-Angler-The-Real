@@ -28,5 +28,15 @@
   "ty": 369,
   "osmId": -9043,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "안흥동물병원",
+  "nameEn": "Anheung Animal Hospital",
+  "tx": 510,
+  "ty": 373,
+  "osmId": -9309,
+  "src": "manual"
  }
 ]

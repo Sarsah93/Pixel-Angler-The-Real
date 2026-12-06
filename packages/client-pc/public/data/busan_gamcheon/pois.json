@@ -1793,5 +1793,15 @@
   "ty": 39,
   "osmId": -9038,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "감천동물병원",
+  "nameEn": "Gamcheon Animal Hospital",
+  "tx": 980,
+  "ty": 39,
+  "osmId": -9302,
+  "src": "manual"
  }
 ]

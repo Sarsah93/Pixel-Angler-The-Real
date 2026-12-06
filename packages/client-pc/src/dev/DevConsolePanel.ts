@@ -361,6 +361,36 @@ function buildPetSection(box: HTMLElement): void {
   stray2.onclick = () => { const d = kstDayIndex(Date.now()); HomeStore.care.stray.fedDays = [d - 2, d - 1]; info.textContent = '오늘 주면 사흘째(들어옴)'; };
   row2.append(kit, furn, stray, stray2);
   body.appendChild(row2);
+  // 366차 — 병원 시험: 이동장 둘 · 배탈/피부병 · 강아지 구조(속초 방파제 · 공고 끝)
+  const row3 = document.createElement('div');
+  Object.assign(row3.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', marginTop: '3px' });
+  const carrier = document.createElement('button'); carrier.textContent = '이동장 · 켄넬'; styleBtn(carrier);
+  carrier.onclick = () => {
+    for (const id of ['pet_carrier', 'pet_kennel']) { const t = PET_ITEMS[id]; if (t) InventoryStore.addItem({ ...t } as InvItemTemplate, 1); }
+    info.textContent = '이동장 · 켄넬 지급';
+  };
+  const sick = document.createElement('button'); sick.textContent = '배탈 · 피부병'; styleBtn(sick);
+  sick.onclick = () => {
+    const now = Date.now();
+    const [a, b] = HomeStore.homePets();
+    if (a) a.sick = { kind: 'tummy', sinceMs: now };
+    if (b) b.sick = { kind: 'skin', sinceMs: now };
+    info.textContent = a ? '첫째 배탈 · 둘째 피부병' : '반려동물이 없다';
+  };
+  const pup = document.createElement('button'); pup.textContent = '방파제 강아지'; styleBtn(pup);
+  pup.onclick = () => {
+    const cat = HomeStore.pets.cat;
+    if (cat) cat.adoptedDay = Math.min(cat.adoptedDay, kstDayIndex(Date.now()) - 2);
+    HomeStore.care.rescue = { stage: 'none', noticeDay: 0 };
+    info.textContent = cat ? '속초에 다시 들어가면 방파제에' : '고양이가 먼저 있어야 한다';
+  };
+  const pupEnd = document.createElement('button'); pupEnd.textContent = '공고 끝'; styleBtn(pupEnd);
+  pupEnd.onclick = () => {
+    HomeStore.care.rescue = { stage: 'noticed', noticeDay: kstDayIndex(Date.now()) - 10 };
+    info.textContent = '속초 동물병원 접수대에서 데려가기';
+  };
+  row3.append(carrier, sick, pup, pupEnd);
+  body.appendChild(row3);
   const info = document.createElement('div');
   Object.assign(info.style, { color: '#7fe0b0', fontSize: '10px', marginTop: '3px' });
   info.textContent = `오늘 KST 날 ${kstDayIndex(Date.now())}`;

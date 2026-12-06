@@ -28,5 +28,15 @@
   "ty": 622,
   "osmId": -9037,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "청초동물병원",
+  "nameEn": "Cheongcho Animal Hospital",
+  "tx": 551,
+  "ty": 115,
+  "osmId": -9301,
+  "src": "manual"
  }
 ]

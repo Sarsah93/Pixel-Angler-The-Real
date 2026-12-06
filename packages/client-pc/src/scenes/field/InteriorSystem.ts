@@ -203,6 +203,37 @@ export class InteriorSystem {
     return new Phaser.Geom.Rectangle(this.ox + f.tx * L.it, this.oy + f.ty * L.it - rise, f.fw * L.it, f.fh * L.it + rise);
   }
 
+  /**
+   * 366차 — 붙박이 위에 그림 하나 얹기(병원 보호 칸에 있는 아이 등). 발 = 붙박이 한가운데 · 깊이 = 그 붙박이 바로 앞.
+   * 실내를 나가면 다른 겹층 물건과 함께 지워진다.
+   */
+  placeOnFixture(id: string, key: string, frame: string | undefined, originY: number, dy = 0): Phaser.GameObjects.Image | null {
+    const L = this.layout;
+    const f = L.fixtures.find((x) => x.id === id);
+    if (!f) return null;
+    const img = this.scene.add.image(this.ox + (f.tx + f.fw / 2) * L.it, this.oy + (f.ty + f.fh / 2) * L.it + dy, key, frame).setOrigin(0.5, originY);
+    return this.keep(img, this.fixtureDepth(f) + 0.0005);
+  }
+
+  /**
+   * 366차 — 빈 바닥 칸에 그림 하나(맡긴 아이 등). 매트 위 두 줄에서 붙박이 · 사람과 겹치지 않는 칸을 찾는다.
+   * `nth` = 몇 번째 빈 칸(여럿을 나란히 둘 때).
+   */
+  placeOnFloor(nth: number, key: string, frame: string | undefined, originY: number): Phaser.GameObjects.Image | null {
+    const L = this.layout;
+    const busy = (x: number, y: number): boolean => L.fixtures.some((f) => x >= f.tx && x < f.tx + f.fw && y >= f.ty && y < f.ty + f.fh)
+      || L.people.some((p) => Math.floor(p.tx) === x && Math.floor(p.ty) === y);
+    const free: { x: number; y: number }[] = [];
+    for (const y of [L.rows - 3, L.rows - 4, L.rows - 5]) {
+      for (let x = 1; x < L.cols - 1; x++) if (!busy(x, y) && !(x >= L.mat.tx - 1 && x <= L.mat.tx + L.mat.fw && y >= L.rows - 3)) free.push({ x, y });
+    }
+    const c = free[Math.min(free.length - 1, nth * 3 + 2)];
+    if (!c) return null;
+    const py = this.oy + (c.y + 0.8) * L.it;
+    const img = this.scene.add.image(this.ox + (c.x + 0.5) * L.it, py, key, frame).setOrigin(0.5, originY);
+    return this.keep(img, D_OBJ + (py - 10) * 0.001);
+  }
+
   /** 현관 매트(화면) */
   matRect(): Phaser.Geom.Rectangle {
     const L = this.layout;
@@ -385,6 +416,8 @@ export class InteriorSystem {
       case 'mill': return '[F] 깨 맡기기 · 찾기';
       case 'process': return '[F] 맡기기 · 찾기';   // 295차 — 가공장
       case 'rentPlot': return '[F] 밭 빌리기';   // 300차 — 종묘사
+      case 'vet': return '[F] 진료 접수';   // 366차 — 동물병원
+      case 'shelter': return '[F] 보호 중인 아이';
     }
   }
 

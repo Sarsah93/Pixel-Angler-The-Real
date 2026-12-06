@@ -466,6 +466,8 @@ export interface InvItem {
   petSupply?: 'litter' | 'pad' | 'shampoo';
   /** 돌봄 도구 — 빗 · 발톱깎이 · 낚싯대 장난감 · 공 */
   petTool?: 'brush' | 'clipper' | 'wand' | 'ball';
+  /** 366차 — 이동장(작은 이동장 · 대형 켄넬) */
+  petCarrier?: 'small' | 'kennel';
 }
 
 /** 상점 카탈로그/구매용 아이템 템플릿 (slot/qty 없이 정의) */

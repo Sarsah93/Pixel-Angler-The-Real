@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 365 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 366 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 365차) — 첫 고양이 이야기 · 돌봄 넓히기 · 도움 기능**
+**최근 변경 (2026-12-06 366차) — 동물병원(보호소 겸) · 이동장 · 맡는 이웃 · 첫 강아지**
+
+- 동물병원 15곳(가게 종류 `vet` · 손 자리 · 다른 가게 문 0곳 이동 · 설계 격자 다시 굽기 뒤 `assign_styles` · 새 건물 그림 3) · 실내 보호 칸 넷.
+- core `simulation/PetClinic.ts` — 진료 · 약 · 배탈 · 피부병 · 보호 칸 주간 목록 · 입양 · 구조 공고 10일 · 맡는 이웃 · 이동장 둘.
+- `ui/VetDesk.ts` · 이동장(`pets.carried` · 짐 무게) · 탁새벽네 · 해녀 모녀 대화 선택지 · 속초 방파제 황구 새끼(`RescuePupField`).
+- 상세: [366 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-366-vet-shelter-first-dog.md).
+
+**이전 변경 (2026-12-06 365차) — 첫 고양이 이야기 · 돌봄 넓히기 · 도움 기능**
 
 - 첫 출조 뒤 우편함 옆 치즈 길고양이(`scenes/field/StrayCatField.ts`) — 서로 다른 날 사흘 밥 → 이름 짓기 · 기본 한 벌(가구 셋 · 사료).
 - core `simulation/PetCare.ts` — 먹이 판정 · 사료 g · 놀이 · 털 손질 · 훈련 · 화장실 · 배웅(+4%) · 소파(+25%) · 쥐(선반 신선도).
@@ -344,9 +351,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - `HomeStore.pets`(고양이 칸 · 강아지 칸 · 맡김) · 이름 짓기 `NameDialog` · 세이브 세대 5 · 계획서 `.agents/PET_SPEC.md`.
 - 상세: [364 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-364-pets-foundation.md).
 
-**이전 변경 (2026-12-06 363차) — 실내를 1px · 3D 굽기 · 실제 비율로(내 집 · 가게 · 인물 집)**
-
-- 실내 칸 48 → 32px(1m) · 내 집 16 × 13 · 가구 18종 68장(`addFurnitureArt`) · 라디오는 원탁 위(받침 · 올린 것 따로 굽기 · `SURFACE_TOP_Z`).
-- 가게 · 인물 집 22곳 배치 다시 · 붙박이 46종 109장(`tools/prerender/bake_game_fixtures.py` — 배치에서 목록을 뽑는다 · `fixtureArtKey`) · 배경 1px 캔버스(`bakeInteriorBg`).
-- 옛 저장의 내 집 배치는 기본 자리로 · 산 가구는 넣어 둔 목록(`HomeStore` `layoutV` 2) · 배치를 고치면 붙박이를 다시 굽는다.
-- 상세: [363 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-363-home-interior-3d.md).

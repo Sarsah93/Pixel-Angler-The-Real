@@ -56,6 +56,11 @@ export const PET_ITEMS: Readonly<Record<string, PetEntry>> = {
     basePrice: 4000, weightG: 50, petTool: 'wand', desc: '깃털 달린 막대. 고양이가 숨었다가 뛰어든다.' } as PetEntry,
   pet_ball: { ...ETC, id: 'pet_ball', name: '강아지 공', iconTexture: 'px:it_pet_ball', category: 'etc', subCategory: '반려동물',
     basePrice: 3000, weightG: 60, petTool: 'ball', desc: '던지면 물어 온다.' } as PetEntry,
+  // 366차 — 이동장(병원 · 맡기기에 데려갈 때) · 작은 이동장 9kg까지 · 켄넬 32kg까지
+  pet_carrier: { ...ETC, id: 'pet_carrier', name: '반려동물 이동장', iconTexture: 'px:it_pet_carrier', category: 'etc', subCategory: '반려동물',
+    basePrice: 35000, weightG: 1200, petCarrier: 'small', desc: '고양이 · 작은 개를 넣어 들고 다닌다. 9kg까지.' } as PetEntry,
+  pet_kennel: { ...ETC, id: 'pet_kennel', name: '대형 켄넬', iconTexture: 'px:it_pet_kennel', category: 'etc', subCategory: '반려동물',
+    basePrice: 89000, weightG: 4500, petCarrier: 'kennel', desc: '중형견까지 들어가는 큰 켄넬. 32kg까지. 무겁다.' } as PetEntry,
 };
 
 /** 가게 진열 한 줄 */
@@ -88,6 +93,17 @@ export const PET_SALES_DAILY: ShopEntry[] = [
   petShopEntry('pet_litter', 8000, 4), petShopEntry('pet_pads', 10000, 3), petShopEntry('pet_shampoo', 9000, 2),
   petShopEntry('pet_brush', 7000, 1), petShopEntry('pet_clipper', 6000, 1), petShopEntry('pet_wand', 4500, 2), petShopEntry('pet_ball', 3500, 2),
 ];
+
+/** 366차 — 동물병원(이동장 · 손질 용품 · 기본 사료 · 간식) */
+export const PET_SALES_VET: ShopEntry[] = [
+  petShopEntry('pet_carrier', 38000, 1), petShopEntry('pet_kennel', 92000, 1),
+  petShopEntry('pet_kibble_cat_2kg', 18000, 3), petShopEntry('pet_kibble_dog_2kg', 16000, 3),
+  petShopEntry('pet_treat_cat', 3500, 5, 4), petShopEntry('pet_treat_dog', 4500, 5, 10),
+  petShopEntry('pet_shampoo', 9500, 2), petShopEntry('pet_brush', 7500, 1), petShopEntry('pet_clipper', 6500, 1),
+];
+
+/** 사이소도 작은 이동장을 판다 */
+PET_SALES_DAILY.push(petShopEntry('pet_carrier', 36000, 1));
 
 // ── 뜯어 쓰는 양 ────────────────────────────────────────
 

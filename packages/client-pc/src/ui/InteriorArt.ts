@@ -341,6 +341,7 @@ const RISE: Record<FixtureArt, number> = {
   bed: 14, desk: 28, sofa: 18, rug: 0, suitcase: 22, bamboo: 56, tool_wall: 42, workbench: 14,
   oil_press: 30,   // 284차 — 방앗간 압착기
   drying_rack: 30,   // 295차 — 가공장 덕장
+  pen: 10,   // 366차 — 보호 칸(낮은 울타리)
 };
 
 export function fixtureRise(art: FixtureArt): number { return RISE[art]; }
@@ -865,6 +866,16 @@ function drawFixture(g: Phaser.GameObjects.Graphics, art: FixtureArt, w: number,
         rect(x, rise + 7, 6, 12, 0xd8b090); rect(x + 1, rise + 8, 4, 10, 0xc89070); dot(x + 3, rise + 9, 0x6a3a2a);   // 걸린 생선
       }
       rect(10, H - 11, w - 20, 6, 0xb89a6a); rect(12, H - 13, w - 24, 2, 0xd8c08a);        // 소쿠리
+      shadow(0, H - 4, w);
+      break;
+    }
+    case 'pen': {
+      // 366차 — 동물병원 보호 칸: 깔개 · 물그릇 · 낮은 철망 울타리(앞은 낮게 — 안의 아이가 보인다)
+      rect(2, rise + 2, w - 4, h - 4, 0xc8b898); rect(6, rise + 6, w - 12, h - 12, 0xd86a8a);
+      rect(w - 14, H - 14, 8, 4, 0x9aa4ac);
+      for (let x = 2; x < w - 2; x += 4) rect(x, rise - 6, 1, 10, 0xb4bac2);
+      rect(2, rise - 7, w - 4, 2, 0x8a949c); rect(2, H - 8, w - 4, 2, 0x8a949c);
+      for (let y = rise - 6; y < H - 8; y += 4) { rect(1, y, 2, 1, 0xb4bac2); rect(w - 3, y, 2, 1, 0xb4bac2); }
       shadow(0, H - 4, w);
       break;
     }

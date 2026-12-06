@@ -22,6 +22,8 @@ KZ = 0.94                                                  # 높이 1 단위 = �
 ap = argparse.ArgumentParser()
 ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=True)
 ap.add_argument('--work', default=None); ap.add_argument('--jobs', type=int, default=6); ap.add_argument('--only', default='')
+# 366차 — 그림 이름(키)으로 몇 개만 굽는다(계획기를 다시 돌려 가게 칸이 바뀐 건물만 — 나머지 표는 옛 줄을 잇는다)
+ap.add_argument('--keys', default='')
 a = ap.parse_args()
 work = a.work or tempfile.mkdtemp(prefix='prerender_bld_')
 os.makedirs(work, exist_ok=True); os.makedirs(PUB, exist_ok=True)
@@ -42,6 +44,11 @@ KIND = {'house': 'h', 'restaurant': 'r', 'cafe': 'c', 'shop': 's', 'pharmacy': '
 def unit_sig(units):
     """가게 칸 배치 → 파일 이름 꼬리(칸마다 dx · 폭 · 문 · 종류 글자) — 게임 `TownArt.townShellKey`와 같은 규칙"""
     return ''.join(f'{q[0]}-{q[1]}-{q[2]}{KIND[q[3]]}' for q in (u.split(',') for u in units.split(';') if u))
+
+if a.keys:
+    want = set(a.keys.split(','))
+    combos = [c for c in combos if f'{c[0]}_{c[1]}x{c[2]}_{c[3]}_{c[4]}_{unit_sig(c[5])}' in want]
+    print('키로 고른 조합', len(combos))
 
 def run(cmd):
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
@@ -72,7 +79,7 @@ with ThreadPoolExecutor(a.jobs) as ex:
 
 # 표 — 이번에 굽지 않은 조합(--only)은 옛 표에서 잇는다
 old = {}
-if os.path.exists(TS) and a.only:
+if os.path.exists(TS) and (a.only or a.keys):
     for line in open(TS):
         line = line.strip()
         if line.startswith("'") and ': {' in line:

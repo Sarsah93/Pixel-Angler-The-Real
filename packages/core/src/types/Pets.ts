@@ -150,7 +150,8 @@ export interface PetState {
   personality: PetPersonality;
   neutered: boolean;
   vaccinated: boolean;
-  sick: { kind: PetSickness; sinceMs: number } | null;
+  /** 병 — 366: 진료를 받았는가(`diagnosed`) · 남은 약 횟수(`medsLeft` — 하루 한 번) · 마지막으로 약을 먹은 KST 날(`medDay`) */
+  sick: { kind: PetSickness; sinceMs: number; diagnosed?: boolean; medsLeft?: number; medDay?: number } | null;
   /** 훈련(0 ~ 100) — 강아지 앉아 · 손 · 기다려(고양이는 「이리 와」만 sit 자리에 쓴다) */
   training: { sit: number; paw: number; wait: number };
   /** 마지막 밥 · 쓰다듬기 · 쉼(피로 회복) · 놀이 · 털 손질 시각(ms) */
@@ -170,6 +171,9 @@ export interface PetState {
   lastBrushMs?: number;
   lastBathMs?: number;
   lastNailsMs?: number;
+  // ── 366차 — 병원 ──
+  /** 동물 등록(입양 · 진료 때 병원이 해 준다) */
+  registered?: boolean;
 }
 
 /** 365차 — 훈련 명령(고양이는 「이리 와」만 — 숙련은 `training.sit` 자리에 둔다) */
@@ -212,6 +216,27 @@ export interface StrayCatState {
   adopted: boolean;
 }
 
+/** 366차 — 보호소 목록의 한 마리(병원이 맡아 둔 아이 — 공고가 끝난 아이만 목록에 오른다) */
+export interface ShelterAnimal {
+  /** 그 주 · 그 고장에서 고유한 id */
+  id: string;
+  breedId: PetBreedId;
+  sex: 'm' | 'f';
+  ageMonths: number;
+  /** 보호 번호(실제 보호소처럼 이름 대신 번호 — 이름은 들일 때 짓는다) */
+  tagNo: string;
+  /** 한 줄 사연(사람 말) */
+  noteKo: string;
+}
+
+/** 366차 — 첫 강아지 이야기(속초 방파제에 묶여 버려진 황구 새끼) */
+export interface RescueDogState {
+  /** none → found(방파제에서 봄) → noticed(병원에 맡겨 공고 중) → adopted */
+  stage: 'none' | 'found' | 'noticed' | 'adopted';
+  /** 병원에 맡긴 KST 날(공고 시작) */
+  noticeDay: number;
+}
+
 /** 맡긴 아이 — 이웃 인물 id */
 export interface PetBoarded { pet: PetState; keeperId: string; sinceMs: number }
 
@@ -220,6 +245,8 @@ export interface PetHousehold {
   cat: PetState | null;
   dog: PetState | null;
   boarded: PetBoarded[];
+  /** 366차 — 이동장에 넣어 데리고 나온 아이(그 칸의 종 · 집에는 없다) */
+  carried?: PetSpecies | null;
 }
 
 /** 집 안에서 하는 일(욕구 점수로 고른다) */

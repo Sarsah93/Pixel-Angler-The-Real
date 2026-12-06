@@ -8,7 +8,7 @@
  * 가격/품목은 목업 — 추후 @tra/core UniversalItemDatabase + API 연동으로 교체.
  */
 
-import { PET_SALES_CONVENIENCE, PET_SALES_DAILY, PET_SALES_MART } from './PetItems.js';
+import { PET_SALES_CONVENIENCE, PET_SALES_DAILY, PET_SALES_MART, PET_SALES_VET } from './PetItems.js';
 import type { InvCategory, InvItemTemplate } from '../store/InventoryStore.js';
 import { reelArtKey, rodArtKey, lureArtKey } from './TackleTextures.js';
 import { COOK_CORNER, COOK_SEASONINGS, COOK_STOVE_KIT, COOK_POT_CAMP } from './CookItems.js';
@@ -23,7 +23,7 @@ import type { FurnKind } from './HomeFurniture.js';
 
 /** 건물(상점) 종류 */
 export type BuildingKind =
-  | 'convenience' | 'mart' | 'market' | 'restaurant' | 'cafe' | 'pub' | 'pharmacy' | 'daily' | 'nursery' | 'mill' | 'tackle' | 'processor' | 'hardware' | 'clothes' | 'brand';   // 295차 — 지역 가공장 · 359(2) 옷가게 · 브랜드 매장
+  | 'convenience' | 'mart' | 'market' | 'restaurant' | 'cafe' | 'pub' | 'pharmacy' | 'daily' | 'nursery' | 'mill' | 'tackle' | 'processor' | 'hardware' | 'clothes' | 'brand' | 'vet';   // 366차 — 동물병원(보호소 겸) · 295차 — 지역 가공장 · 359(2) 옷가게 · 브랜드 매장
 
 export const BUILDING_LABEL: Record<BuildingKind, string> = {
   convenience: '편의점',
@@ -41,6 +41,7 @@ export const BUILDING_LABEL: Record<BuildingKind, string> = {
   hardware: '철물점',   // 311차 — 철사 · 목재 · 에폭시 · 도료 · 무명천(제작 재료)
   clothes: '옷가게',    // 359(2) — 여러 브랜드 · 평상복 · 수선
   brand: '브랜드 매장', // 359(2) — 한 브랜드만(해안선 · 갯바위 · 먼바다) · 그 브랜드 옷 수선은 싸게
+  vet: '동물병원',     // 366차 — 진료 · 약 · 맡기기 · 보호소(지자체 위탁)
 };
 
 /**
@@ -58,6 +59,7 @@ export const BUILDING_GOODS: Record<BuildingKind, string> = {
   hardware: '철사 · 목재 · 에폭시 · 도료 · 무명천 · 목장갑',
   clothes: '패딩 · 경량 조끼 · 우산 · 옷 수선',
   brand: '그 브랜드의 패딩 · 조끼 · 우비 · 우산 · 수선',
+  vet: '진료 · 약 · 맡기기 · 보호소 입양 · 이동장',
   convenience: '간식 · 생수 · 각얼음 · 상비약 · 휴대용 스토브 · 부탄 · 양념',
   pharmacy: '붕대 · 구급품 · 약',
   restaurant: '식사 · 매운탕 · 회',
@@ -86,6 +88,7 @@ export const BUILDING_HOURS: Record<BuildingKind, ShopHours> = {
   hardware: { open: 8, close: 20 },   // 311차 — 철물점은 공사 일 시작 전에 연다
   clothes: { open: 10, close: 21 },   // 359(2)
   brand: { open: 10, close: 21 },
+  vet: { open: 9, close: 20 },   // 366차 — 동네 동물병원
   pharmacy: { open: 10, close: 22 },
   restaurant: { open: 10, close: 22 },
   cafe: { open: 10, close: 22 },
@@ -872,6 +875,17 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
     sells: [
       ...CRAFT_LIFE_MATS, MAT_CLOTH, GLOVES_WORK,
     ],
+    buysCategories: [],
+  },
+  /**
+   * 동물병원 — 366차(사용자 「병원이 보호소를 겸함」). 진료 · 약 · 맡기기 · 입양은 접수대 창(`VetPanel`)이 맡고,
+   * 이 진열은 이동장 · 손질 용품 · 기본 사료 · 간식.
+   */
+  vet: {
+    kind: 'vet',
+    name: '동물병원',
+    greeting: '어서 오세요. 아이 데려오셨어요?',
+    sells: [...PET_SALES_VET],
     buysCategories: [],
   },
   mill: {

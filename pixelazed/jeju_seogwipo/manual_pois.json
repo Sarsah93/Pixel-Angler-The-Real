@@ -8,5 +8,15 @@
   "ty": 389,
   "osmId": -9010,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "서귀포동물병원",
+  "nameEn": "Seogwipo Animal Hospital",
+  "tx": 627,
+  "ty": 130,
+  "osmId": -9313,
+  "src": "manual"
  }
 ]

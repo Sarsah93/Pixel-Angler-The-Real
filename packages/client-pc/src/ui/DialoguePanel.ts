@@ -60,7 +60,8 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, type ProgressAskDef } from '@tra/core';
+import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, type ProgressAskDef } from '@tra/core';
+import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { SHOP_CATALOG, BUILDING_HOURS, BUILDING_LABEL, type BuildingKind } from '../data/ShopCatalog.js';
 import { VoiceTyper } from '../audio/Voice.js';
 import { playUiClick } from '../audio/Sfx.js';
@@ -679,6 +680,17 @@ export class DialoguePanel extends DraggablePanel {
     if (this.npcId !== 'coop' && this.giftableItems().length > 0) {
       rows.push({ label: '드리고 싶은 게 있어요.', hint: StoryStore.canGiftTo(this.npcId) ? undefined : '오늘은 이미 드렸다', action: () => this.enterGift() });
     }
+    // 366차 — 맡아 주는 이웃(탁새벽네 · 해녀 모녀): 이동장에 넣어 온 아이를 맡기고, 맡긴 아이를 데려간다
+    const keeper = keeperOfNpc(this.npcId);
+    if (keeper) {
+      const carried = HomeStore.carriedPet();
+      if (carried && keeper.species.includes(PET_BREEDS[carried.breedId].species)) {
+        rows.push({ label: `${carried.name}${particle(carried.name, '을', '를')} 맡겨도 될까요?`, action: () => this.keeperBoard(keeper.id, keeper.takeKo) });
+      }
+      for (const p of HomeStore.boardedAt(keeper.id)) {
+        rows.push({ label: `${p.name} 데려갈게요.`, action: () => this.keeperRetrieve(keeper.id, p.uid, keeper.giveKo) });
+      }
+    }
     const jobs = StoryStore.jobsOfNpc(this.npcId, this.regionId);
     if (jobs.length) {
       const can = jobs.filter((j) => !j.locked && j.remaining > 0).length;
@@ -770,6 +782,24 @@ export class DialoguePanel extends DraggablePanel {
     if (!run) return;
     this.onClose();
     run(req);
+  }
+
+  // ═══════════ 366차 맡기기 ═══════════
+  private keeperBoard(keeperId: string, lineKo: string): void {
+    const p = HomeStore.boardCarried(keeperId);
+    if (!p) return;
+    GameState.markDirty();
+    this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(lineKo) }], [this.backRow(), this.exitRow()], true);
+  }
+
+  private keeperRetrieve(keeperId: string, uid: string, lineKo: string): void {
+    const r = HomeStore.retrieveBoarded(uid, keeperId);
+    if (!r.ok) {
+      this.play([r.why ?? '…'], [this.backRow(), this.exitRow()], true);
+      return;
+    }
+    GameState.markDirty();
+    this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(lineKo) }], [this.backRow(), this.exitRow()], true);
   }
 
   private backRow(): ChoiceRow {

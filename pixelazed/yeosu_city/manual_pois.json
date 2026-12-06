@@ -8,5 +8,15 @@
   "ty": 436,
   "osmId": -9032,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "여수항동물병원",
+  "nameEn": "Yeosu Harbor Animal Hospital",
+  "tx": 0,
+  "ty": 600,
+  "osmId": -9308,
+  "src": "manual"
  }
 ]

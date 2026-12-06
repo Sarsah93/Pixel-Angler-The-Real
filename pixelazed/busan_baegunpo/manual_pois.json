@@ -8,5 +8,15 @@
   "ty": 258,
   "osmId": -9049,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "용호동물병원",
+  "nameEn": "Yongho Animal Hospital",
+  "tx": 378,
+  "ty": 262,
+  "osmId": -9303,
+  "src": "manual"
  }
 ]

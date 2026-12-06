@@ -18,5 +18,15 @@
   "ty": 370,
   "osmId": -9044,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "만리포동물병원",
+  "nameEn": "Manripo Animal Hospital",
+  "tx": 541,
+  "ty": 377,
+  "osmId": -9310,
+  "src": "manual"
  }
 ]

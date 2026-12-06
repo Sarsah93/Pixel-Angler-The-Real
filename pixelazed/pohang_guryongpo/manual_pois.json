@@ -48,5 +48,15 @@
   "ty": 381,
   "osmId": -9040,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "구룡포동물병원",
+  "nameEn": "Guryongpo Animal Hospital",
+  "tx": 544,
+  "ty": 369,
+  "osmId": -9305,
+  "src": "manual"
  }
 ]
