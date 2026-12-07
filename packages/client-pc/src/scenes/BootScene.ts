@@ -29,6 +29,7 @@ import { prerenderFiles } from './field/PropArt.js';
 import { townBuildingFiles } from './field/TownArt.js';
 import { vehicleSheetFiles } from './field/VehicleArt.js';
 import { preloadSashimiSpeciesPieces } from '../ui/SashimiSpeciesArt.js';
+import { beginPacked, finishPacked, packManifestReady } from '../boot/PackedImages.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -37,10 +38,29 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     this.createLoadingScreen();
-    this.loadAssets();
   }
 
+  /**
+   * 371 앞 — 그림 목록(묶은 판)을 받은 뒤에 싣는다. 목록에 든 그림은 낱개 대신 판으로 받고 잘라 원래 키로 등록한다
+   * (`boot/PackedImages` — GitHub Pages 요청 수 제한). 목록이 없으면(dev) 예전처럼 낱개로 받는다.
+   */
   create(): void {
+    void (async () => {
+      await packManifestReady();
+      if (!this.sys || this.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
+      beginPacked(this);
+      this.loadAssets();
+      await new Promise<void>((resolve) => {
+        this.load.once(Phaser.Loader.Events.COMPLETE, () => resolve());
+        this.load.start();
+      });
+      await finishPacked(this);
+      if (!this.sys || this.sys.settings.status >= Phaser.Scenes.SHUTDOWN) return;
+      this.afterLoad();
+    })();
+  }
+
+  private afterLoad(): void {
     // 190차 — 생활용품점 가구 아이콘(가구 그림을 구운 텍스처)
     for (const e of FURNITURE_SALES) if (e.furnKind) ensureFurnitureIcon(this, e.furnKind);
     // 삼면뜨기 픽셀 가이드 시트 → 47컷 그리드 프레임 등록 (지오메트리 = core 단일 소스)

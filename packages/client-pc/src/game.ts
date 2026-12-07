@@ -40,6 +40,8 @@ import { installLeaveGuard } from './LeaveGuard.js';
 import { applyColorAssist, cursorOptionsOf, loadSettings } from './scenes/SettingsScene.js';
 import { installUiClickSound } from './audio/UiClickHook.js';
 import { setGuideTipsEnabled } from './ui/GuideTour.js';
+import { installLoaderRetry } from './boot/NetRetry.js';
+import { startPackManifest } from './boot/PackedImages.js';
 
 /** 싱글턴 보관 키 — HMR/재평가를 넘어 유지된다 */
 const GAME_KEY = '__PIXEL_ANGLER_GAME';
@@ -97,6 +99,9 @@ export function createGame(): Phaser.Game {
     ],
   };
 
+  // 371 앞 — 요청 수 제한(429) · 끊김이면 다시 받기 · 켤 때 그림은 묶은 판으로(목록을 지금 받기 시작 — BootScene이 기다린다)
+  installLoaderRetry();
+  startPackManifest();
   installStaleTextGuard();
   installKeyRepeatGuard();   // 300 D — 누르고 있는 키의 반복 입력은 게임에 넣지 않는다
   const game = new Phaser.Game(config);

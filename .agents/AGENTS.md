@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 370(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 370(3) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 370(2)차) — 목줄 입체 가림 · 자세별 고리 · 시험장 곧은 대 휘두름**
+**최근 변경 (2026-12-07 370(3)차) — 켤 때 요청 줄이기(그림 묶은 판 · 다시 받기)**
+
+- QA 「Rate limit exceeded」(GitHub Pages) — 켜서 메인 메뉴까지 요청 3,534번이었다. 빌드 뒤 `tools/pack_boot_images.cjs`가 켤 때 싣는 PNG 3,538장을 4096px 판 15장(내용 해시 이름)으로 묶는다.
+- `boot/PackedImages.ts` — BootScene `load.image`를 가로채 판을 바이트로 받고 칸을 잘라 원래 키로 등록(ImageBitmap) · 판을 못 받으면 낱개로. 요청 57번 · 9.8초 · 픽셀 40/40 같음.
+- `boot/NetRetry.ts` — 429 · 5xx · 끊김이면 0.8 ~ 6.4초 간격으로 4번 다시 받기 · 맵 파일이 끝내 실패하면 「다시 시도」 · 「메인 메뉴」(자동으로 메인 메뉴로 보내지 않음).
+- 상세: [370(3) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-370c-boot-request-packing.md).
+
+**이전 변경 (2026-12-07 370(2)차) — 목줄 입체 가림 · 자세별 고리 · 시험장 곧은 대 휘두름**
 
 - 개 · 사람 복셀 시트가 깊이 지도를 함께 굽는다(`vox/depth.ts` 약속 · `petDepthAt` · `charDepthAt`) · 반려동물 판 `pv370b` · 주인공 옛 저장분은 `bakeDepthLater`로 깊이만(`VOX_VER` 그대로 — 미리 구운 마을 사람 파일 보존).
 - 목줄 = 손 · 고리 3D 직선 + 중력 처짐 · 1px 토막마다 두 그림 깊이와 견줘 뒤면 건너뜀(`scenes/field/Leash3D.ts`) — 사용자 결정 「머리 위치로만이 아니라 공간 / 기하학적으로」.
@@ -344,10 +351,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 탁자 여섯(드럼통 · 석쇠 탁자 + 덕트 · 포차 원탁 · 좌식 · 회전 원탁 · 2인) — 붙박이 6종 3D 굽기 · 손님(core `DineCrowd` — 시각 · 요일 · 비 · 축제 · 자리 2개는 늘 남김).
 - 「구워 먹기」 — 석쇠 의자 → 불요리 창(연탄 화덕 `yeontan_table` · 탁자 화덕은 세이브에 안 남음) · 고기 넷 · 쌈 · 구이 레시피 5 · 조개구이 상차림 값 4,000원 · 고깃집 소금.
 - 상세: [370 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-370-restaurant-styles.md).
-
-**이전 변경 (2026-12-07 369차) — 대를 들고 뛰다 생기는 초릿대 사고 · 거두기**
-
-- core `simulation/RodCarry.ts` — 흔들림은 바닥 속도 변화(방향 무관 · 그림 각도 아님) · 감김(매단 채만 · 바람) · 무거운 채비(받는 무게 초과 · 키퍼 0 · 감아올림 반) · 부딪힘(뛸 때만 · 뽑기식 초릿대 15% · 꽂기식 50%).
-- 새 고장 `rod_guide` 끝 가이드 깨짐(쓸 수 있음 · 줄 마모 3배 · 비거리 0.95 · 수리점) · [H] 매달기 → 훅 키퍼 → 감아올리기 · 감기면 서서 풀기 · 감긴 채 던지면 35% 초릿대.
-- `RodDangle` 3D 진자(위아래로 걸어도 끌림) · 실측 바람 · 거두기 그림 · `InventoryStore.rigStow` · `rodTipWrapped`(백필) · F8 `rodCarry.*`.
-- 상세: [369 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-369-rod-carry-accidents.md).

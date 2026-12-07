@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -noEmit && vite build",
+    "build": "tsc -noEmit && vite build && node ../../tools/pack_boot_images.cjs dist",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "clean": "rimraf dist"

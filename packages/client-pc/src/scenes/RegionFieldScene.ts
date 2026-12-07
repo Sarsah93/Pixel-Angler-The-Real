@@ -989,12 +989,24 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!loadedMap || !loadedNode) {
       this.bootFailed = true;
       this.cameras.main.setBackgroundColor(0x101820);
-      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2,
-        `맵 데이터를 불러오지 못했습니다 (${this.mapId})\n잠시 후 메인 메뉴로 돌아갑니다`, {
+      // 371 앞 — 메인 메뉴로 바로 보내지 않는다(QA — 요청 수 제한 429로 맵 파일 하나가 빠졌다). 로더가 이미 여러 번 다시 받았다(`boot/NetRetry`).
+      //   [다시 시도] = 같은 자리로 이 씬을 다시 연다(preload가 빠진 파일만 다시 받는다) · [메인 메뉴]
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 40,
+        '맵 데이터를 불러오지 못했습니다\n잠시 뒤 다시 시도해 주세요', {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '16px', color: '#d0e8f5',
           align: 'center', lineSpacing: 8,
         }).setOrigin(0.5);
-      this.time.delayedCall(2200, () => this.scene.start('MainMenuScene'));
+      const data = this.sys.settings.data as RegionFieldInit;
+      const btn = (x: number, label: string, run: () => void): void => {
+        const t = this.add.text(x, GAME_HEIGHT / 2 + 30, label, {
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: '#10161e', backgroundColor: '#d8b45a',
+          padding: { x: 14, y: 7 },
+        }).setOrigin(0.5).setInteractive({ useHandCursor: true });
+        let done = false;
+        t.on('pointerdown', () => { if (done) return; done = true; run(); });
+      };
+      btn(GAME_WIDTH / 2 - 80, '다시 시도', () => this.scene.restart(data));
+      btn(GAME_WIDTH / 2 + 80, '메인 메뉴', () => this.scene.start('MainMenuScene'));
       return;
     }
     this.bootFailed = false;

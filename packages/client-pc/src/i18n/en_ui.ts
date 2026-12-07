@@ -348,6 +348,8 @@ export const EN_UI: Record<string, string> = {
   '퀘스트': 'Quest',
   '[ENTER] 대화 입력 (혼자 하는 중)': '[ENTER] Chat (playing alone)',
   '메인 메뉴': 'Main menu',
+  '다시 시도': 'Try again',
+  '맵 데이터를 불러오지 못했습니다\n잠시 뒤 다시 시도해 주세요': 'Could not load the map data\nPlease try again in a moment',
 
 
   // ── 할 일 난이도 (일지 우측 열) ──

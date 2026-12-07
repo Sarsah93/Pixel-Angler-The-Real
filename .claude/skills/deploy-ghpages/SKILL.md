@@ -86,3 +86,12 @@ Playwright로 라이브 URL 접속 (verify-render 스킬 하네스 재사용, go
 2. **pageerror = 0건**
 3. 메인 메뉴 기동 + 게임 시작 → 필드 진입 스모크
 4. QA에게 전달할 변경 요약 정리 (이번 배포에 포함된 차수 범위 명시)
+
+## 켤 때 그림은 묶은 판으로 (370(3) — GitHub Pages 요청 수 제한)
+
+- GitHub Pages는 IP마다 요청 수를 막는다(「Rate limit exceeded」 429). 낱개로 싣던 때 켜기 한 번에 요청 3,534번이었다.
+- `client-pc` `build`가 vite build 뒤 `node ../../tools/pack_boot_images.cjs dist`를 돌린다 — 켤 때 싣는 PNG를 `dist/packed/p*-<해시>.png` 판과
+  `packed/manifest.json`으로 묶는다(약 82초). BootScene이 판을 받아 원래 키로 자른다(`boot/PackedImages.ts`). 원본 PNG도 dist에 그대로 있다.
+- 배포본 점검에 **요청 수**를 더한다: 하위 경로로 띄운 헤드리스에서 메인 메뉴까지 `request` 수(370(3) 기준 57번). 수백 번이면 판이 안 실린 것이다.
+- 새 그림 폴더를 켤 때 싣게 되면 `tools/pack_boot_images.cjs`의 `RULES`에 넣는다(안 넣으면 낱개로 받는다 — 요청 수만 는다).
+- dev 서버에는 목록이 없어 낱개로 받는다(판 검수는 배포 빌드로).
