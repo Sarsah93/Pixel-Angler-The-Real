@@ -101,3 +101,19 @@
 - 놓는 순간: 시계 10~11시 · 최적 각도 교과서 45° · 실제 35~45°.
 - 출처: sea-angling-ireland.org distance casting · Sea Angler(pressreader 2019 · 2020) · troutresource.com 2022 ·
   Guinness 71527 · planetseafishing 기록 · shimano nage-iroha · daiwa 초보 · 안전 안내.
+
+## 4. 추가 — QA 「Rate limit exceeded」(GitHub Pages) · 원인 확정 · 결정
+
+- QA 캡처: `sarsah93.github.io` 「Rate limit exceeded — Please wait a few minutes before retrying your request.」(GitHub Pages 요청 수 제한 · IP 단위).
+  → 2-4의 「맵 데이터를 불러오지 못했습니다」와 일지에서의 멈춤(안내 그림 · 창 그림을 받는 중 막힘 — 추정)이 이것으로 설명된다.
+- 실측(새 컨테이너 · 배포 빌드를 하위 경로로 띄워 헤드리스): **켜서 메인 메뉴까지 18.3초 · 파일 요청 3,534번**, 새 게임 → 집 안까지 +3.
+  같은 탭 새로고침에서 다시 3,534번(로컬 서버는 캐시 머리말이 없어 전부 다시 받음 — GitHub Pages는 `max-age=600`이라 10분 안이면 일부 캐시).
+  첫 3,800 요청의 폴더별: `prerender/buildings` 1,228 · `items` 271 + `items/icon` 271 · `crops` 226 · `tackle` 208 + `tackle/icon` 207 ·
+  `guide/help` 196 · `prerender/props` 172 · `prerender/fixtures` 146 · `trimmings/sp` 106 · `prerender/furniture` 90 · `fish` 76 + `fish/icon` 76.
+  QA처럼 몇 번 다시 켜면 같은 IP에서 수천~만 번이 되어 막힌다.
+- 사용자 결정: **묶기 + 필요할 때 싣기 + 다시 받기**
+  - 작은 그림을 큰 판(아틀라스 — 폴더 · 쓰임별)으로 묶는다(건물 · 소품 · 붙박이 · 가구 프리렌더 · 아이템 · 장비 · 작물 · 어종 아이콘).
+  - 당장 안 쓰는 것(도움말 그림 · 카드 그림 · 손질 그림 · 다른 지역 건물)은 그 창 · 지역을 열 때 싣는다.
+  - 실패하면 간격을 두고 다시 받고(429 · 네트워크 끊김), 그래도 안 되면 「다시 시도」 단추(2-4 맵 파일과 같은 길).
+  - 목표: 켤 때 요청 약 3,500 → 100번 안팎. 측정 하네스는 위 실측 방식(배포 빌드 하위 경로 + `request` 수 세기).
+  - 순서: 371 앞 차수로 먼저 하거나 371과 함께(사용자: 「371과 함께 하거나 바로 앞 차수로」 — 추천안 문구). 배포본 QA가 막히므로 먼저 하는 편이 낫다.
