@@ -13,7 +13,8 @@
   "nameEn": "Jayeonseon Sashimi House",
   "tx": 824,
   "ty": 81,
-  "osmId": 368965765
+  "osmId": 368965765,
+  "dine": "sashimi"
  },
  {
   "type": "toilet",
@@ -61,7 +62,8 @@
   "nameEn": "Hoetjipjeun",
   "tx": 532,
   "ty": 385,
-  "osmId": 11011887662
+  "osmId": 11011887662,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",
