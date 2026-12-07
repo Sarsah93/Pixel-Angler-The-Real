@@ -831,12 +831,12 @@ export class HomeInteriorScene extends Phaser.Scene {
 
   private toggleJournal(): void {
     if (this.journalPanel) { this.popups.find((e) => e.panel === this.journalPanel)?.close(); return; }
+    markPrologue('journal');   // 371 — 기록 먼저(옛: 창을 그린 뒤 기록해 첫 화면에 그 목표가 체크되지 않은 채 남았다 — QA 캡처)
     this.journalPanel = this.openPopup((close) => new JournalPanel(this, {
       onClose: close,
       onOpenDay: (pages, idx) => { this.openPopup((c2) => new DayReportPanel(this, pages, idx, 'past', c2)); },
       onOpenConsign: () => { this.openPopup((c2) => new ConsignListPanel(this, { onClose: c2, canRetrieve: false })); },
     }), () => { this.journalPanel = null; });
-    markPrologue('journal');
   }
 
   private openItemDetail(item: InvItem): void {

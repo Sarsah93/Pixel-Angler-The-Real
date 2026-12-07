@@ -3799,12 +3799,12 @@ export class RegionFieldScene extends Phaser.Scene {
     } else if (kind === 'skill') {
       this.skillPanel = this.openPopup((close) => new SkillTreePanel(this, { onClose: close }), () => { this.skillPanel = null; });
     } else {
+      markPrologue('journal');   // 371 — 기록 먼저(창이 첫 화면에 그 목표를 체크된 채 그린다)
       this.journalPanel = this.openPopup((close) => new JournalPanel(this, {
         onClose: close,
         onOpenDay: (pages, idx) => { this.openPopup((c2) => new DayReportPanel(this, pages, idx, 'past', c2)); },
         onOpenConsign: () => this.openConsignList(false),
       }), () => { this.journalPanel = null; });
-      markPrologue('journal');
     }
   }
 

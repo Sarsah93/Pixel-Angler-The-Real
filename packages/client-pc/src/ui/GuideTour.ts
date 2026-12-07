@@ -345,6 +345,9 @@ export class GuideTour {
     this.keyFn = (ev: KeyboardEvent) => {
       if (GuideTour.active !== this) return;
       if (ev.code === 'Enter' || ev.code === 'Space' || ev.code === 'NumpadEnter') this.onNext();
+      // 371 — ESC는 막는 안내를 언제나 닫는다(본 것으로 치지 않는다 — 그 창을 다시 열면 다시 뜬다). 씬의 ESC는 이 키를 막힌 것으로 보고 그냥 넘긴다
+      //   한 박자 미룬다 — 같은 ESC가 씬 처리(창 닫기)까지 가지 않게(씬은 지금 막혀 있다고 본다)
+      else if (ev.code === 'Escape' && !this.opts.steps[this.index]?.passive) window.setTimeout(() => this.teardown(false), 0);
     };
     scene.input.keyboard?.on('keydown', this.keyFn);
     this.shutdownFn = () => this.teardown(false);
@@ -394,7 +397,28 @@ export class GuideTour {
     for (const r of extra) if (r && r.width > 0 && r.height > 0) list.push(r);
     const target = this.targetRect();
     const anchor = this.opts.anchor?.() ?? null;
+    // 371 — 대상이 든 창보다 **뒤에 있는 창**은 대상을 가리지 않는다(QA — 가방 · 장비 · 상세 창이 열린 채 일지(J)를 열면
+    //   일지 첫 안내가 그 창들과 겹친다는 이유로 말풍선을 숨긴 채 화면 전체를 막았다). 대상 가운데를 품은 가장 앞 창 = 주인 창.
+    let ownerDepth = -Infinity;
+    if (target) {
+      for (const o of this.scene.children.list) {
+        if (!(o instanceof DraggablePanel) || !o.active || !o.visible) continue;
+        const b = o.panelBounds();
+        if (b.contains(target.centerX, target.centerY) && o.depth > ownerDepth) ownerDepth = o.depth;
+      }
+    }
+    const behind = new Set<TourRect>();
+    if (ownerDepth > -Infinity) {
+      for (const o of this.scene.children.list) {
+        if (o instanceof DraggablePanel && o.active && o.visible && o.depth < ownerDepth) {
+          const b = o.panelBounds();
+          const same = list.find((r) => r.x === b.x && r.y === b.y && r.width === b.width && r.height === b.height);
+          if (same) behind.add(same);
+        }
+      }
+    }
     return list.filter((r) => {
+      if (behind.has(r)) return false;
       const grown = new Phaser.Geom.Rectangle(r.x - 2, r.y - 2, r.width + 4, r.height + 4);
       // 대상이 그 창 안에 있으면 「이 가이드가 설명하는 창」이다 — 단, **단계가 시작된 뒤에 열린 창**(라디오 혼잣말 등)은
       //   대상을 덮고 있어도 가리는 창이다(219차 — 상자 단계에 라디오 창이 상자 위를 덮었는데 테두리 · 말풍선이 그 위에 떴다)
@@ -656,7 +680,7 @@ export class GuideTour {
         [8, 8], [GAME_WIDTH - BUBBLE_W - 8, 8], [8, GAME_HEIGHT - hf - 8], [GAME_WIDTH - BUBBLE_W - 8, GAME_HEIGHT - hf - 8],
       ];
       const ok = cands.find(([x, y]) => x >= 6 && y >= 6 && x + BUBBLE_W <= GAME_WIDTH - 6 && y + hf <= GAME_HEIGHT - 6 && !hits(x, y));
-      if (ok) { [bx, by] = ok; tail = 'none'; pointAt = false; } else show = false;
+      if (ok) { [bx, by] = ok; tail = 'none'; pointAt = false; } else show = !!st?.passive ? false : true;   // 371 — 막는 단계는 숨지 않는다
     }
     this.bubble.setVisible(show);
     const shakeX = this.shakeMs > 0 ? Math.round(Math.sin(this.shakeMs / 22) * 6) : 0;
@@ -702,7 +726,8 @@ export class GuideTour {
     const bx = Phaser.Math.Clamp(Math.round(target.centerX - bw / 2), 8, GAME_WIDTH - bw - 8);
     const by = inside ? Math.round(target.y + 10) : above ? Math.round(target.y - 6 - GAP - ARW - h) : Math.round(target.bottom + 6 + GAP + ARW);
     const shakeX = this.shakeMs > 0 ? Math.round(Math.sin(this.shakeMs / 22) * 6) : 0;
-    this.bubble.setPosition(bx + shakeX, by).setVisible(!hidden);
+    // 371 — 입력을 막는 단계는 말풍선을 숨기지 않는다(숨으면 아무것도 못 누르는 채 멈춘다 — QA)
+    this.bubble.setPosition(bx + shakeX, by).setVisible(!(hidden && st?.passive));
     const g = this.bubbleBg; g.clear();
     const rim = this.shakeMs > 0 ? 0xff8a5a : UI.brass;
     g.fillStyle(0x000000, 0.35); g.fillRect(3, 4, bw, h);
