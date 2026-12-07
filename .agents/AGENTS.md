@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 368(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 369 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 368(2)차) — 하네스 셋 · 목줄은 손에서 · 숙인 고개 · 행인 그림 기다림**
+**최근 변경 (2026-12-07 369차) — 대를 들고 뛰다 생기는 초릿대 사고 · 거두기**
+
+- core `simulation/RodCarry.ts` — 흔들림은 바닥 속도 변화(방향 무관 · 그림 각도 아님) · 감김(매단 채만 · 바람) · 무거운 채비(받는 무게 초과 · 키퍼 0 · 감아올림 반) · 부딪힘(뛸 때만 · 뽑기식 초릿대 15% · 꽂기식 50%).
+- 새 고장 `rod_guide` 끝 가이드 깨짐(쓸 수 있음 · 줄 마모 3배 · 비거리 0.95 · 수리점) · [H] 매달기 → 훅 키퍼 → 감아올리기 · 감기면 서서 풀기 · 감긴 채 던지면 35% 초릿대.
+- `RodDangle` 3D 진자(위아래로 걸어도 끌림) · 실측 바람 · 거두기 그림 · `InventoryStore.rigStow` · `rodTipWrapped`(백필) · F8 `rodCarry.*`.
+- 상세: [369 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-369-rod-carry-accidents.md).
+
+**이전 변경 (2026-12-07 368(2)차) — 하네스 셋 · 목줄은 손에서 · 숙인 고개 · 행인 그림 기다림**
 
 - 하네스 Y자 · H자 · 조끼 × S · M · L(core `harnessSizeFor` — 지금 몸무게) · 「산책 가자」 → 「무엇을 채울까」 · `pets.walkGear` · 복셀 시트에 칠해 굽기(`gearColorAt`).
 - 줄 끝은 모형에서 계산(`petAttachPx` 목 앞 / 등 고리) · 사람 쪽은 손(`leashHandPx` — 그림 바닥 − 20px · 빈손) · 행인의 개는 옆 24px.
@@ -344,10 +351,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - `scenes/field/WalkDogField.ts`(목줄 따라오기 · 공 · 냄새 당기기 · 지나는 개) · 집 메뉴 「산책 가자」 · 집에 들어오면 끝 · `HomeStore.walkSave`(백필).
 - FarmStore 지난밤 습격(들의 밭일수록 · 집 개가 쫓음 · `setGardenGuard`) · `FarmEnv.birdMult` · 설비 허수아비 · 울타리 그물.
 - 상세: [368 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-368-dog-walks.md).
-
-**이전 변경 (2026-12-07 367차) — 늦은 품종 이야기 · 등록 브리더 · 맹견 사육허가**
-
-- core `simulation/PetLateBreeds.ts` — 사연 12편(인물 7 · 병원 게시판 4 · 브리더 안내) · 첫 아이 7일 · 정 60 → 첫 사연 · 3일 간격 · 감천 등록 브리더(실제 시세).
-- 핏불 허가 다섯 단계(접수대 · 425,000) · 이득 — 집 아이 진료 · 약값 반 · 훈련 2배 · 정 1.25배(`PET_OWNER_MULTS`) · 경계 이웃 다섯 · 칭호 「편견 너머」.
-- `ui/LatePetFlow.ts` · 대화 「무슨 일 있으세요?」 → 대화 창 위 이름 짓기 · 그 사람 이동장째 넘겨받기 · `HomeStore.care.late`(백필).
-- 상세: [367 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-367-late-breed-stories.md).
