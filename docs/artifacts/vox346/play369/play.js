@@ -263,13 +263,28 @@
       if (pr.z <= 0) { pr.z = 0; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y); log(`착수 — ${Math.round(Math.hypot(pr.x - P.x, pr.y - P.y) / 32 * 5) / 5}m 쯤`, 'mute'); }
       return;
     }
-    if (c.phase === 'settle') { c.since = (c.since ?? 0) + dms; if (c.since > 1400) { c.phase = 'back'; c.back = 0; } return; }
-    if (c.phase === 'back') {
-      c.back += dms;
-      const H = handOf(`v${P.dir}_31`), k = cl01(c.back / 900), e = k * k;
-      const tip = c.lastTip ?? H;
-      if (c.proj) { c.proj.x = c.land.x + (tip.x - c.land.x) * e; c.proj.y = c.land.y + (tip.y + 12 - c.land.y) * e; c.proj.z = Math.sin(k * Math.PI) * 6; }
-      if (k >= 1) { P.cs = null; restDangle(); refresh(); }
+    if (c.phase === 'settle') {
+      c.since = (c.since ?? 0) + dms;
+      if (c.since > 1400) {
+        // 371 — 끌려오는 회수(사용자 「자석처럼 … 아니라 … 질질 끌려오듯이」): 감는 속도(약 2m/s · 32px = 1m)로 땅을 튀며 · 6초 넘지 않게
+        const d0 = Math.hypot(c.land.x - P.x, c.land.y - P.y);
+        c.phase = 'back'; c.back = { v: Math.max(2 * 32, d0 / 6), lift: 0, trav: 0, vx: 0, vy: 0 };
+      }
+      return;
+    }
+    if (c.phase === 'back' && c.proj) {
+      const bk = c.back, aim = aimVec(), tx = P.x + aim.x * 18, ty = P.y + aim.y * 18;
+      if (bk.lift > 0) {
+        bk.lift = Math.min(1, bk.lift + dt / 0.35);
+        c.proj.z = bk.lift * 26;
+        if (bk.lift >= 1) { P.cs = null; restDangle(); refresh(); }
+        return;
+      }
+      const dx = tx - c.proj.x, dy = ty - c.proj.y, d = Math.hypot(dx, dy), step = Math.min(d, bk.v * dt);
+      bk.vx = d ? (dx / d) * bk.v : 0; bk.vy = d ? (dy / d) * bk.v : 0;
+      c.proj.x += d ? (dx / d) * step : 0; c.proj.y += d ? (dy / d) * step : 0; bk.trav += step;
+      c.proj.z = Math.abs(Math.sin(bk.trav * 0.12)) * 3;   // 땅 위 — 돌 · 풀에 걸려 튄다
+      if (d < 6) bk.lift = 0.0001;
     }
   }
   /** 이번 프레임의 대 그림(게임 rodCastFrame과 같은 값) */
@@ -280,7 +295,7 @@
     if (c.phase === 'swing') { const t = Math.min(1, c.ms / c.style.swingMs); return { ...base, phase: 'swing', theta: swingTheta(c.style, c.from, t), lagBend: Math.sin(Math.PI * Math.min(1, t * 1.15)), droop: 0.1 }; }
     const rig = c.proj ? { x: c.proj.x, y: c.proj.y - c.proj.z, vx: c.proj.vx, vy: c.proj.vy - c.proj.vz } : null;
     if (c.phase === 'flight' && rig) return { ...base, phase: 'flight', theta: c.style.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
-    if (c.phase === 'back' && rig) return { ...base, phase: 'flight', theta: 50, lagBend: 0, droop: 0.2, rig };
+    if (c.phase === 'back' && rig) return { ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, rig: { ...rig, vx: c.back?.vx ?? 0, vy: c.back?.vy ?? 0 } };
     if (c.phase === 'settle' && rig) return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35, rig, since: c.since ?? 0 };
     return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35 };
   }
@@ -349,7 +364,7 @@
     const tipX = c.lastTip.x, tipY = c.lastTip.y, R2 = { x: f.rig.x, y: f.rig.y }, since = f.since ?? 0;
     if (f.phase === 'settle') R2.y += Math.sin(since * 0.024) * 2.2 * Math.exp(-since / 320) + 1;
     const wl = Math.hypot(f.wind.x, f.wind.y), wk = wl > 0 ? Math.min(46, wl * 0.11) / wl : 0;
-    const slack = f.phase === 'flight' ? 0.06 : 0.16, span = Math.hypot(R2.x - tipX, R2.y - tipY);
+    const slack = f.phase === 'flight' ? 0.06 : f.phase === 'reel' ? 0.03 : 0.16, span = Math.hypot(R2.x - tipX, R2.y - tipY);   // 371 감는 동안 거의 팽팽
     const C = { x: (tipX + R2.x) / 2 + f.wind.x * wk, y: (tipY + R2.y) / 2 + f.wind.y * wk + span * slack };
     ctx.strokeStyle = 'rgba(233,237,241,.8)'; ctx.lineWidth = 1; ctx.beginPath();
     const segs = Math.max(8, Math.min(40, Math.round(span / 10)));
@@ -450,7 +465,7 @@
   function frameCol() {
     // 362 낚시 자세 — 힘 모으기 · 놓기 전 = 젖힘(30) · 놓은 뒤 · 날아감 = 놓음(31) · 내려앉음 = 쥐고 기다림(29)
     const c = P.cs;
-    if (c) return c.phase === 'charge' ? 30 : c.phase === 'swing' ? (c.ms / c.style.swingMs < c.releaseT ? 30 : 31) : c.phase === 'settle' ? 29 : 31;
+    if (c) return c.phase === 'charge' ? 30 : c.phase === 'swing' ? (c.ms / c.style.swingMs < c.releaseT ? 30 : 31) : c.phase === 'settle' ? 29 : c.phase === 'back' ? (Math.floor(now / 170) % 2 ? 32 : 33) : 31;   // 371 감기 — 손잡이를 돌리는 두 장
     if (P.moving) return (P.running ? 16 : 4) + P.phase;
     return P.idleI;
   }
@@ -558,7 +573,8 @@
     return d === null ? null : d + top * COT;
   }
   const leashStat = { shown: 0, hidden: 0 };
-  function drawLeash(cx, cy) {
+  // 371 — 줄을 땅 y 띠(4px)마다 나눠 집 · 나무 · 사람 · 개와 같은 y 차례에 끼운다(옛: 맨 마지막에 그려 늘 가장 앞이었다)
+  function leashPixels() {
     const tab = D.pets.dogs[O.dog].att[O.gear === 'collar' ? 'neck' : 'back'], { anim, idx } = dogFrame();
     const at = (tab[anim] ?? tab.idle)[Math.min(idx, (tab[anim] ?? tab.idle).length - 1)][DG.dir];
     const fx = Math.round(DG.x), fy = Math.round(DG.y);
@@ -571,7 +587,7 @@
     const dist = Math.hypot(b.x - a.x, b.s - a.s), sag = Math.max(0, 1 - dist / LEASH) * 14;
     const za = heightOf(a), zb = heightOf(b), sagZ = sag / CP, n = Math.max(2, Math.ceil((dist + sag * 2) * 2));
     let lx = NaN, ly = NaN; leashStat.shown = 0; leashStat.hidden = 0;
-    ctx.fillStyle = '#c83a3a';
+    const out = [];
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       let x = a.x + (b.x - a.x) * t, s2 = a.s + (b.s - a.s) * t, w = a.w + (b.w - a.w) * t;
@@ -582,9 +598,11 @@
       lx = px; ly = py;
       const dd = dogDepth(px + 0.5, py + 0.5), md = manDepth(px + 0.5, py + 0.5);
       if ((dd !== null && dd > w + LEASH_EPS) || (md !== null && md > w + LEASH_EPS)) { leashStat.hidden++; continue; }
-      ctx.fillRect(px - cx, py - cy, 1, 1); leashStat.shown++;
+      out.push([px, py, P.y + (DG.y - P.y) * t]); leashStat.shown++;
     }
+    return out;
   }
+  const LEASH_BAND = 4;
 
   // ── 그리기 ──
   function draw(dtMs) {
@@ -609,8 +627,13 @@
       if (tip) drawDangle(cx, cy);
       if (P.guide && tip && !P.tip) { ctx.fillStyle = '#e8702a'; ctx.fillRect(Math.round(left + tip[0] - cx) - 2, Math.round(top + tip[1] - cy) - 2, 2, 2); }
     } });
+    if (O.dog !== 'none') {
+      const bands = new Map();
+      for (const p of leashPixels()) { const k = Math.floor(p[2] / LEASH_BAND); if (!bands.has(k)) bands.set(k, []); bands.get(k).push(p); }
+      // 같은 y면 줄이 앞(개 · 사람 그림 위 — 입체 가림은 이미 골라 냈다)
+      for (const [k, pts] of bands) items.push({ y: (k + 0.5) * LEASH_BAND + 0.01, f: () => { ctx.fillStyle = '#c83a3a'; for (const p of pts) ctx.fillRect(p[0] - cx, p[1] - cy, 1, 1); } });
+    }
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
-    if (O.dog !== 'none') drawLeash(cx, cy);
     // 날아가는 줄 · 채비(세계 격자 · 맨 위) · 물보라
     { const cf = castFrame(); if (cf) drawRodFar(cf, cx, cy, dtMs); }
     for (let i = splashes.length - 1; i >= 0; i--) {

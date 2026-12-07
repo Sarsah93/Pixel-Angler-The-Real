@@ -19,7 +19,7 @@ import {
 } from '@tra/core';
 import { ensurePetTexture, petDepthAt, petFrameName } from '../../vox/PetSheets.js';
 import { DEPTH_COT } from '../../vox/depth.js';
-import { drawLeash3D, handPoint, imageOccluder, pointAboveGround, type LeashPt } from './Leash3D.js';
+import { drawLeash3D, handPoint, imageOccluder, LeashBands, pointAboveGround, type LeashPt } from './Leash3D.js';
 import { PET_FOOT_Y, PET_SEQ, petAttachPx, type PetAnim } from '../../vox/VoxPet.js';
 import { playSfx } from '../../audio/SfxBank.js';
 
@@ -89,7 +89,8 @@ type Mode = 'heel' | 'free' | 'fetch' | 'recall' | 'greet' | 'sniff';
 export class WalkDogField {
   private img: Phaser.GameObjects.Image;
   private shadow: Phaser.GameObjects.Ellipse;
-  private leashG: Phaser.GameObjects.Graphics;
+  /** 371 — 땅 y 띠마다 깊이를 따로 준 목줄(나무 · 건물과 앞뒤) */
+  private leashG: LeashBands;
   private fxG: Phaser.GameObjects.Graphics;
   private ballG: Phaser.GameObjects.Graphics;
   x: number;
@@ -125,7 +126,7 @@ export class WalkDogField {
     this.x = p.x - 18; this.y = p.y + 4;
     this.shadow = scene.add.ellipse(0, 0, 18, 6, 0x000000, 0.22);
     this.img = scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, PET_FOOT_Y / 64).setVisible(false);
-    this.leashG = scene.add.graphics();
+    this.leashG = new LeashBands(scene, (y) => host.depthOf(y));
     this.fxG = scene.add.graphics();
     this.ballG = scene.add.graphics();
     this.placeNear(p.x, p.y);
@@ -506,8 +507,8 @@ export class WalkDogField {
       const dogOcc = key ? imageOccluder(this.img, (sx, sy) => petDepthAt(key, sx, sy)) : null;
       const pd = this.host.playerDepthAt;
       const manOcc = pd ? (px: number, py: number, w: number): boolean => { const d = pd(px + 0.5, py + 0.5); return d !== null && d > w + 1.5; } : null;
+      g.setGrounds(p.y, this.y);   // 371 — 손 쪽 땅 = 사람 발 · 고리 쪽 땅 = 개 발
       this.lastLeash = drawLeash3D(g, 0xc83a3a, a, ring, sag, [dogOcc, manOcc]);
-      g.setDepth(Math.max(this.host.depthOf(this.y), this.host.depthOf(p.y)) + 0.0004);
     }
     // 입마개(맹견) — 주둥이 쪽 작은 바구니
     const fx = this.fxG;
@@ -544,7 +545,7 @@ function dirOf(dx: number, dy: number): number {
 const PASSERBY_SIDE_PX = 24;
 const PASSERBY_BREEDS: readonly PetBreedId[] = ['dog_corgi', 'dog_maltese', 'dog_poodle', 'dog_pomeranian', 'dog_schnauzer', 'dog_jindo_white', 'dog_jindo_yellow'];
 
-interface PasserbyDog { id: number; breed: PetBreedId; social: number; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; leash: Phaser.GameObjects.Graphics; x: number; y: number; dir: number; t: number }
+interface PasserbyDog { id: number; breed: PetBreedId; social: number; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; leash: LeashBands; x: number; y: number; dir: number; t: number }
 
 export class PasserbyDogs {
   private dogs = new Map<number, PasserbyDog>();
@@ -573,7 +574,7 @@ export class PasserbyDogs {
           id: w.id, breed: pr.breed, social: pr.social, x: w.x + pr.side * PASSERBY_SIDE_PX, y: w.y, dir: 0, t: 0,
           img: this.scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, PET_FOOT_Y / 64).setVisible(false),
           shadow: this.scene.add.ellipse(0, 0, 14, 5, 0x000000, 0.2),
-          leash: this.scene.add.graphics(),
+          leash: new LeashBands(this.scene, this.depthOf),
         };
         this.dogs.set(w.id, d);
       }
@@ -598,9 +599,8 @@ export class PasserbyDogs {
       const fx0 = Math.round(d.x), fy0 = Math.round(d.y);
       const ring: LeashPt = { x: fx0 + at.dx, s: fy0 + at.dy, w: at.d + fy0 * DEPTH_COT };
       const hand = leashHandPx(w.x, w.imgY ?? w.y + 2, w.dir ?? 'down', ring.x, w.busy);   // 368(2) 행인도 손에서
-      d.leash.clear();
+      d.leash.setGrounds(w.y, d.y);
       drawLeash3D(d.leash, 0x3a5aa0, pointAboveGround(hand.x, hand.y, w.y), ring, 2, [key ? imageOccluder(d.img, (sx, sy) => petDepthAt(key, sx, sy)) : null]);
-      d.leash.setDepth(Math.max(this.depthOf(d.y), this.depthOf(w.y)) + 0.0004);
     }
     for (const [id, d] of this.dogs) {
       if (seen.has(id)) continue;

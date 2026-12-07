@@ -22,7 +22,7 @@ const BLANK = 0x2c313a, GRIP = 0x17191d, GUIDE = 0xa9b2bc, LINE = 0xe9edf1, BRAS
 /** 대 끝에 매단 줄(칸) — 던지기 전 늘어뜨림 */
 const HANG_CELLS = 9, GRAVITY = 1500, DRAG = 3.2, REL_MAX = 80;
 
-export type RodCastPhase = 'charge' | 'swing' | 'flight' | 'settle' | 'tangle';
+export type RodCastPhase = 'charge' | 'swing' | 'flight' | 'settle' | 'tangle' | 'reel';
 
 /** 한 프레임에 그릴 것 — 씬(던지기 상태)이 만든다 */
 export interface RodCastFrame {
@@ -47,6 +47,10 @@ export interface RodCastFrame {
   wind: { x: number; y: number };
   /** settle · tangle 경과(ms) */
   since?: number;
+  /** 371 reel — 채비가 물속(봉돌 · 루어 · 수중찌)이면 그림 대신 줄이 수면을 뚫는 자리만 */
+  under?: boolean;
+  /** 371 reel — 수면 위를 끌려오는 찌(뒤로 물결 자국) */
+  wake?: boolean;
 }
 
 interface Hang { x: number; y: number; vx: number; vy: number; tx: number; ty: number }
@@ -240,7 +244,7 @@ export class RodCastView {
     const since = f.since ?? 0;
     if (f.phase === 'settle') R.y += Math.sin(since * 0.024) * 2.2 * u * Math.exp(-since / 320) + u;   // 찌가 잠겼다 떠오른다
     const wl = Math.hypot(f.wind.x, f.wind.y), wk = wl > 0 ? Math.min(46, wl * 0.11) / wl : 0;
-    const slack = f.phase === 'flight' ? 0.06 : f.phase === 'settle' ? 0.16 : 0.22;
+    const slack = f.phase === 'flight' ? 0.06 : f.phase === 'settle' ? 0.16 : f.phase === 'reel' ? 0.03 : 0.22;   // 371 감는 동안은 줄이 거의 팽팽
     const span = Math.hypot(R.x - tipX, R.y - tipY);
     const C = { x: (tipX + R.x) / 2 + f.wind.x * wk, y: (tipY + R.y) / 2 + f.wind.y * wk + span * slack };
     far.lineStyle(1, LINE, 0.8).beginPath();
@@ -265,6 +269,27 @@ export class RodCastView {
       far.lineStyle(1, LINE, 0.55).lineBetween(gx + 0.5, gy + 0.5, Math.round(tr.x) + 0.5, Math.round(tr.y) + 0.5);
       drawRigShape(far, 'sinker', Math.round(tr.x / u) * u, Math.round(tr.y / u) * u - u, u);
     } else this.trail = null;
+    // 371 감기 — 물속 채비는 그리지 않고 줄이 수면을 뚫는 자리에 작은 물결 · 수면 찌는 뒤로 물결 자국(V)
+    if (f.phase === 'reel') {
+      const wdot = (x: number, y: number, c: number, a: number): void => { far.fillStyle(c, a).fillRect(Math.round(x / u) * u, Math.round(y / u) * u, u, u); };
+      const sp = Math.hypot(f.rig.vx, f.rig.vy);
+      if (f.wake && sp > 1) {
+        const bx = -f.rig.vx / sp, by = -f.rig.vy / sp, px = -by, py = bx;
+        for (let k = 2; k <= 9; k++) {
+          const a = 0.75 - k * 0.06, w = k * 0.55;
+          wdot(R.x + (bx * k * 1.6 + px * w) * u, R.y + (by * k * 1.6 + py * w + 1) * u, 0xdff0ff, a);
+          wdot(R.x + (bx * k * 1.6 - px * w) * u, R.y + (by * k * 1.6 - py * w + 1) * u, 0xdff0ff, a);
+        }
+      }
+      if (f.under) {
+        const wob = Math.floor(this.scene.time.now / 120) % 2;
+        for (let k = 1; k <= 2; k++) {   // 줄이 수면을 뚫는 자리 — 좌우로 벌어지는 물결
+          wdot(R.x - (k + wob) * u, R.y + (k - 1) * u, 0xdff0ff, 0.85 - k * 0.2);
+          wdot(R.x + (k + wob) * u, R.y + (k - 1) * u, 0xdff0ff, 0.85 - k * 0.2);
+        }
+        return;
+      }
+    }
     drawRigShape(far, f.kind, gx, gy - u, u, spin);
     // 엉킴 — 릴 둘레에 줄 뭉치
     if (f.phase === 'tangle') {

@@ -696,6 +696,11 @@ export class RegionFieldScene extends Phaser.Scene {
   private castSettleAt = 0;
   private castTangle: { at: number; ms: number } | null = null;
   private castRetrieving = false;
+  /**
+   * 371 — 끌려오는 회수(사용자 「자석처럼 되돌아오는 것이 아니라 … 질질 끌려오듯이」). 채비 땅 자리 · 물 위인가 · 속도(px/s) ·
+   * 물가에서 들어 올리는 중(0~1) · 땅 위 튐. 옛 `retrieveCastToPlayer`는 0.3초 트윈으로 사람에게 날아왔다.
+   */
+  private castReel: { x: number; y: number; water: boolean; v: number; lift: number; vx: number; vy: number; travelled: number } | null = null;
 
   // UI
   private promptText!: Phaser.GameObjects.Text;
@@ -843,6 +848,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castLineG = undefined;
     this.aimG = undefined;
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
+    this.castReel = null;
     this.castTargetKey = ''; this.castWindup = 0;
     this.rainDrops = [];
     // 359(5) 우산 빗방울 — create마다 새로(씬 인스턴스는 재사용된다)
@@ -4822,6 +4828,18 @@ export class RegionFieldScene extends Phaser.Scene {
     const rig = b ? { x: b.x, y: b.y, vx: this.castProj?.vx ?? 0, vy: (this.castProj?.vy ?? 0) - (this.castProj?.vz ?? 0) } : undefined;
     if (this.castTangle && rig) return { ...base, phase: 'tangle', theta: 58, lagBend: 0, droop: 0.2, rig, since: this.time.now - this.castTangle.at };
     if (this.castProj && rig) return { ...base, phase: 'flight', theta: this.castStyle.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
+    const cr = this.castReel;
+    if (cr && rig) {
+      // 371 — 감는 동안 대를 세워 든다 · 땅 위는 튀며 · 물가에서는 들어 올린다(채비가 대 끝으로)
+      const hop = !cr.water && cr.lift === 0 ? Math.abs(Math.sin(cr.travelled * 0.12)) * 3 : 0;
+      const lift = cr.lift > 0 ? cr.lift * 26 : 0;
+      const k = this.castKind, floats = k === 'ball' || k === 'stick';
+      return {
+        ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12,
+        rig: { x: rig.x, y: rig.y - hop - lift, vx: cr.vx, vy: cr.vy },
+        under: cr.water && cr.lift === 0 && !floats, wake: cr.water && cr.lift === 0 && floats,
+      };
+    }
     if (this.castRetrieving && rig) return { ...base, phase: 'flight', theta: 50, lagBend: 0, droop: 0.2, rig };
     if (this.castSettleAt && rig) return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35, rig, since: this.time.now - this.castSettleAt };
     return null;
@@ -5335,14 +5353,51 @@ export class RegionFieldScene extends Phaser.Scene {
     if (kind !== this.fxWeather) this.applyWeatherFx(kind);
   }
 
-  /** 캐스팅 강제 회수 — 찌/그림자를 플레이어 쪽으로 되감고 비행 상태 정리 */
+  /**
+   * 캐스팅 회수 — 371: 감는 속도대로 줄을 따라 끌려온다(물 위 = 찌는 수면 · 봉돌 · 루어는 물속 / 땅 위 = 튀며 끌림).
+   * 물가에 닿으면 들어 올려 대 끝에 매단다(361 `RodDangle`이 이어받는다).
+   * 속도 = 릴 1회전 권취 길이 × 초당 2.5바퀴(빠른 감기) · 32px = 1m. 다만 회수가 6초를 넘지 않게 하한을 둔다(멀리 던진 채비).
+   */
   private retrieveCastToPlayer(): void {
+    const b = this.castBobber;
+    if (!b) { this.clearCastFlight(); return; }
     this.castRetrieving = true;
-    this.tweens.add({
-      targets: [this.castBobber, this.castShadow],
-      x: this.playerBody.x, y: this.playerBody.y, alpha: 0, duration: 300,
-      onComplete: () => this.clearCastFlight(),
-    });
+    // 1회전 권취(cm) ≈ π × 스풀 지름 × 기어비 — 지름은 번수로 어림(2500번 ≈ 4.5cm · 베이트 ≈ 3.4cm). 2500번 5.2:1 ≈ 73cm(실제 제원 70~80cm)
+    const reel = InventoryStore.reelSpec;
+    const spoolCm = !reel ? 4.5 : reel.kind === 'bait' ? 3.4 : Phaser.Math.Clamp(3.2 + reel.size / 2000, 3.2, 7);
+    const mps = (Math.PI * spoolCm * (reel?.gearRatio ?? 5.2) * 2.5) / 100;
+    const dist = Math.hypot(b.x - this.playerBody.x, b.y - (this.playerBody.y + this.PLAYER_FOOT_OFFSET));
+    const v = Math.max(mps * 32, dist / 6);
+    const water = this.terrainAt(Math.floor(b.x / TR), Math.floor(b.y / TR)) === 'water';
+    this.castReel = { x: b.x, y: b.y, water, v, lift: 0, vx: 0, vy: 0, travelled: 0 };
+    this.castShadow?.setAlpha(0);
+  }
+
+  /** 371 — 회수 한 프레임: 대 끝 아래 땅 쪽으로 줄을 따라 · 물 → 땅이 되면 들어 올림 · 다 오면 정리 */
+  private stepCastReel(deltaMs: number): void {
+    const r = this.castReel;
+    if (!r) return;
+    const dt = Math.min(0.05, deltaMs / 1000);
+    const aim = this.lastAimDir;
+    const tx = this.playerBody.x + aim.x * 18, ty = this.playerBody.y + this.PLAYER_FOOT_OFFSET + aim.y * 18;
+    if (r.lift > 0) {
+      r.lift = Math.min(1, r.lift + dt / 0.35);
+      if (r.lift >= 1) { this.castReel = null; this.clearCastFlight(); return; }
+    } else {
+      const dx = tx - r.x, dy = ty - r.y, d = Math.hypot(dx, dy);
+      const step = Math.min(d, r.v * dt);
+      // 물속에서는 줄 따라 조금씩 흔들린다(물살) · 땅에서는 곧게 끌린다
+      const sway = r.water ? Math.sin(r.travelled * 0.08) * 0.35 : 0;
+      const ux = d > 0 ? dx / d : 0, uy = d > 0 ? dy / d : 0;
+      const nx = r.x + (ux - uy * sway) * step, ny = r.y + (uy + ux * sway) * step;
+      r.vx = (nx - r.x) / dt; r.vy = (ny - r.y) / dt;
+      r.x = nx; r.y = ny; r.travelled += step;
+      const onWater = this.terrainAt(Math.floor(r.x / TR), Math.floor(r.y / TR)) === 'water';
+      if ((r.water && !onWater) || d < 6) r.lift = 0.0001;   // 물가에 닿았다 · 발밑까지 왔다 → 들어 올린다
+      r.water = onWater;
+    }
+    const b = this.castBobber;
+    if (b) b.setPosition(r.x, r.y);
   }
 
   /** 캐스팅 비행 오브젝트 정리 */
@@ -5356,6 +5411,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castBusy = false;
     // 362 던지기 상태
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
+    this.castReel = null;
   }
 
   /**
@@ -5925,6 +5981,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 캐스팅 비행은 UI 상태와 무관하게 진행 (착수까지 물리 유지)
     if (this.castSwing) this.stepCastSwing(delta);   // 362 휘두름 — 놓는 순간 채비가 대 끝을 떠난다
     if (this.castProj) this.stepCastFlight(delta);
+    if (this.castReel) this.stepCastReel(delta);   // 371 끌려오는 회수
     // 146차 — 멀티 동기화는 **팝업이 열려 있어도** 돈다. 거래창·인벤 열고 있는 동안 남이 얼어붙거나
     //   확정된 거래가 영영 적용되지 않던 결함(실측). 밀어내기만 uiBlocked를 스스로 본다.
     this.syncPeers(delta);
@@ -10454,6 +10511,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     this.charSprite.setPose(this.charging ? CHAR_FISH.windup
       : sw ? (sw.ms / this.castStyle.swingMs < sw.releaseT ? CHAR_FISH.windup : CHAR_FISH.release)
+        : this.castReel ? (Math.floor(this.time.now / 170) % 2 ? CHAR_FISH.reelA : CHAR_FISH.reelB)   // 371 감기 — 손잡이를 돌린다
         : this.castProj || this.castRetrieving ? CHAR_FISH.release
           : this.castTangle || this.castSettleAt > 0 ? CHAR_FISH.hold : null);
     if (moving && GameState.isMounted) GameState.noteRiding(this.game.loop.delta);   // 140차 — 자전거 숙련

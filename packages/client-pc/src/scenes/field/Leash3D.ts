@@ -64,14 +64,17 @@ export function handPoint(x: number, s: number, ground: number, depthAt: ((wx: n
  * 손(a) → 고리(b) 줄을 1px 점으로 — 가려진 토막은 건너뛴다. `sag` = 가운데 처짐(px · 화면 기준).
  * 돌려주는 것: 그린 점 · 가린 점 수(검수용).
  */
-export function drawLeash3D(g: Phaser.GameObjects.Graphics, color: number, a: LeashPt, b: LeashPt, sag: number, occluders: readonly (LeashOccluder | null)[]): { shown: number; hidden: number } {
+export function drawLeash3D(out: Phaser.GameObjects.Graphics | LeashBands, color: number, a: LeashPt, b: LeashPt, sag: number, occluders: readonly (LeashOccluder | null)[]): { shown: number; hidden: number } {
   const occ = occluders.filter((o): o is LeashOccluder => !!o);
   const za = heightOf(a), zb = heightOf(b);
   const sagZ = Math.max(0, sag) / DEPTH_CP;
   const len = Math.hypot(b.x - a.x, b.s - a.s) + sag * 2;
   const n = Math.max(2, Math.ceil(len * 2));
   let lastX = NaN, lastY = NaN, shown = 0, hidden = 0;
-  g.fillStyle(color, 1);
+  const bands = out instanceof LeashBands ? out : null;
+  const single = bands ? null : out as Phaser.GameObjects.Graphics;
+  bands?.begin(color);
+  single?.fillStyle(color, 1);
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     let x = a.x + (b.x - a.x) * t, s = a.s + (b.s - a.s) * t, w = a.w + (b.w - a.w) * t;
@@ -83,8 +86,58 @@ export function drawLeash3D(g: Phaser.GameObjects.Graphics, color: number, a: Le
     if (px === lastX && py === lastY) continue;
     lastX = px; lastY = py;
     if (occ.some((o) => o(px, py, w))) { hidden++; continue; }
-    g.fillRect(px, py, 1, 1);
+    if (bands) bands.at(bands.groundA + (bands.groundB - bands.groundA) * t).fillRect(px, py, 1, 1);
+    else single!.fillRect(px, py, 1, 1);
     shown++;
   }
+  bands?.end();
   return { shown, hidden };
+}
+
+/**
+ * 371 — 목줄을 땅 y 띠(4px)마다 다른 그래픽에 나눠 그린다. 띠의 깊이 = 그 땅 y의 깊이(`depthOf`) — 나무 · 건물 · 사람과 같은 규칙으로 앞뒤가 정해진다.
+ * 사용자 리포트: 「목줄 선이 오브젝트 뒤로 들어갔을 때, 같이 dimming 되는 게 아니라, 가장 앞으로 나오는 지?」
+ * (옛: 줄 전체가 「개 · 사람 중 앞」 깊이 하나 — 한쪽만 건물 · 나무 뒤여도 통째로 그 앞에 그려졌다.)
+ * `groundA` · `groundB` = 손 쪽 · 고리 쪽 끝의 땅 y(사람 발 · 개 발). 줄 위 점의 땅 y는 그 사이를 선형으로 잇는다.
+ */
+export class LeashBands {
+  static readonly BAND = 4;
+  groundA = 0;
+  groundB = 0;
+  private pool: Phaser.GameObjects.Graphics[] = [];
+  private used = new Map<number, Phaser.GameObjects.Graphics>();
+  private color = 0;
+
+  constructor(private scene: Phaser.Scene, private depthOf: (y: number) => number, private eps = 0.0004) {}
+
+  /** 이번 프레임 줄의 두 끝 땅 y */
+  setGrounds(a: number, b: number): this { this.groundA = a; this.groundB = b; return this; }
+
+  begin(color: number): void {
+    this.color = color;
+    for (const g of this.used.values()) g.clear();
+    this.used.clear();
+  }
+
+  /** 그 땅 y 띠의 그래픽 */
+  at(groundY: number): Phaser.GameObjects.Graphics {
+    const k = Math.floor(groundY / LeashBands.BAND);
+    let g = this.used.get(k);
+    if (!g) {
+      g = this.pool.find((x) => ![...this.used.values()].includes(x)) ?? this.scene.add.graphics();
+      if (!this.pool.includes(g)) this.pool.push(g);
+      g.clear().fillStyle(this.color, 1).setVisible(true).setDepth(this.depthOf((k + 0.5) * LeashBands.BAND) + this.eps);
+      this.used.set(k, g);
+    }
+    return g;
+  }
+
+  /** 이번 프레임에 안 쓴 띠는 숨긴다 */
+  end(): void {
+    const live = new Set(this.used.values());
+    for (const g of this.pool) if (!live.has(g)) g.clear();
+  }
+
+  clear(): void { for (const g of this.pool) g.clear(); this.used.clear(); }
+  destroy(): void { for (const g of this.pool) g.destroy(); this.pool = []; this.used.clear(); }
 }
