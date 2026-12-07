@@ -1082,5 +1082,15 @@
   "ty": 366,
   "osmId": -9045,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "탑동동물병원",
+  "nameEn": "Tapdong Animal Hospital",
+  "tx": 577,
+  "ty": 365,
+  "osmId": -9311,
+  "src": "manual"
  }
 ]

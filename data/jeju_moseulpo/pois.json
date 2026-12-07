@@ -3334,5 +3334,15 @@
   "ty": 248,
   "osmId": -9046,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "모슬포동물병원",
+  "nameEn": "Moseulpo Animal Hospital",
+  "tx": 552,
+  "ty": 312,
+  "osmId": -9312,
+  "src": "manual"
  }
 ]

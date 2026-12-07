@@ -899,5 +899,15 @@
   "ty": 396,
   "osmId": -9048,
   "src": "manual"
+ },
+ {
+  "type": "shop",
+  "shopKind": "vet",
+  "name": "연안동물병원",
+  "nameEn": "Yeonan Animal Hospital",
+  "tx": 326,
+  "ty": 378,
+  "osmId": -9315,
+  "src": "manual"
  }
 ]
