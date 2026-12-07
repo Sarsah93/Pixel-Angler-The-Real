@@ -70,7 +70,7 @@ export function swingReleaseT(spec: CastStyleSpec, fromTheta: number): number {
 }
 
 /** 던진 결과의 실수 */
-export type CastFlaw = 'none' | 'short' | 'tangle' | 'backlash' | 'bait_off' | 'snag';
+export type CastFlaw = 'none' | 'short' | 'tangle' | 'backlash' | 'bait_off' | 'snag' | 'crackoff';   // 371 crackoff = 힘줄이 약해 봉돌이 끊겨 날아감
 
 export interface CastReleaseInput {
   /** 놓은 순간의 힘(0~1) */
@@ -137,4 +137,126 @@ export function castStyleOf(o: { lure: boolean; egi: boolean; hasFloat: boolean;
   if (o.lure) return 'lure';
   if (!o.hasFloat && o.heavySinker) return 'surf';
   return 'float';
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// 371 — 던지기 자세(오버헤드 · 쓰리쿼터) · 젖힘 + 방아쇠
+//  사용자 결정(371 인계 §1): 힘은 누른 동안 한 번 차오르고(왕복 없음) 떼면 휘두른다 · 휘두르는 도중 다시 누르는 순간 = 원줄을 놓는 순간
+//  (그 대 각도가 날아가는 각도 — 이르면 높고 짧게 · 늦으면 낮게 처박힘). 쓰리쿼터는 이야기 후반에 배우고 고른다 · 득실은 현실대로
+//  (조사 — 비거리는 숙련자 기준 더 멀다 · 좌우 오차 · 뒤 · 옆 공간 · 힘줄 하중이 더 크다).
+// ═══════════════════════════════════════════════════════════════════════════
+
+/** 던지기 자세 */
+export type CastForm = 'overhead' | 'threequarter';
+
+export interface CastFormSpec {
+  /** 쥔 손 쪽으로 눕힘(도) — 오버헤드는 거의 곧게 · 쓰리쿼터는 비스듬한 면 */
+  sideDeg: number;
+  /** 가장 젖힌 대 기울기(도) — 쓰리쿼터는 대 끝이 뒤 땅 가까이(180 넘음) */
+  thetaBack: number;
+  /** 방아쇠 창 반폭(도) — 이 안에서 놓으면 정투 */
+  windowDeg: number;
+  /** 숙련 끝의 비거리 배율(쓰리쿼터만 1보다 크다) */
+  distMax: number;
+  /** 놓는 때가 어긋난 만큼 옆으로 새는 정도 */
+  driftK: number;
+  /** 뒤 · 옆에 비어 있어야 하는 거리(m) — 사람 · 벽이 있으면 이 자세로 던지지 못한다 */
+  spaceM: number;
+  /** 힘줄 규칙(봉돌 1온스당 10lb)에 더 얹는 lb */
+  leaderExtraLb: number;
+}
+
+export const CAST_FORMS: Record<CastForm, CastFormSpec> = {
+  overhead: { sideDeg: 6, thetaBack: 165, windowDeg: 12, distMax: 1, driftK: 0.3, spaceM: 0, leaderExtraLb: 0 },
+  threequarter: { sideDeg: 42, thetaBack: 200, windowDeg: 9, distMax: 1.3, driftK: 1, spaceM: 2.5, leaderExtraLb: 10 },
+};
+
+/** 방아쇠를 맞출 수 있게 휘두름을 늘인 시간(ms) — 실제 0.2 ~ 0.3초로는 사람이 누를 수 없다 */
+export const CAST_TRIGGER_SWING_MS = 720;
+/** 힘이 다 차는 시간(ms) */
+export const CAST_FILL_MS = 1100;
+
+/** 채비 휘두름 + 자세 → 이번에 쓸 휘두름 */
+export function castSpecFor(style: CastStyleSpec, form: CastForm): CastStyleSpec {
+  const f = CAST_FORMS[form];
+  return {
+    ...style,
+    sideDeg: form === 'threequarter' ? Math.max(style.sideDeg, f.sideDeg) : Math.min(style.sideDeg, f.sideDeg),
+    thetaBack: form === 'threequarter' ? Math.max(style.thetaBack, f.thetaBack) : Math.min(style.thetaBack, f.thetaBack),
+    swingMs: Math.max(CAST_TRIGGER_SWING_MS, style.swingMs),
+  };
+}
+
+/** 누른 시간 → 힘(0 ~ 1) — 처음엔 빠르게 · 끝에서 느리게 차오른다(왕복 없음) */
+export function chargePowerAt(heldMs: number, fillMs = CAST_FILL_MS): number {
+  const k = Math.max(0, Math.min(1, heldMs / fillMs));
+  return 1 - (1 - k) * (1 - k);
+}
+
+/** 쓰리쿼터 숙련(0 ~ 1) — 던진 횟수로 늘어난다(200번이면 다 익는다) */
+export function threeQuarterSkill(throws: number): number { return Math.max(0, Math.min(1, throws / 200)); }
+
+/** 봉돌 무게(g) · 자세 → 힘줄(원줄)이 버텨야 하는 세기(kg) — 「1온스(28.35g)당 10lb」 · 쓰리쿼터는 +10lb */
+export function leaderNeedKg(sinkerG: number, form: CastForm): number {
+  const lb = (sinkerG / 28.35) * 10 + CAST_FORMS[form].leaderExtraLb;
+  return lb * 0.4536;
+}
+
+export interface CastTriggerInput {
+  spec: CastStyleSpec;
+  form: CastForm;
+  /** 놓은 순간의 대 기울기(도) — null = 끝까지 놓지 않았다(휘두름 끝에서 놓친다) */
+  releaseTheta: number | null;
+  power: number;
+  reel: 'spin' | 'bait' | 'drum' | 'drum_l' | 'none';
+  naturalBait: boolean;
+  windup: number;
+  obstacleBehind: boolean;
+  /** 쓰리쿼터 숙련(0 ~ 1) */
+  skill: number;
+  /** 봉돌 무게(g) · 원줄이 버티는 세기(kg · 모르면 null) — 끊김(크랙오프) 판정 */
+  sinkerG: number;
+  lineKg: number | null;
+  rand: () => number;
+}
+
+export interface CastTriggerResult extends CastReleaseResult {
+  /** 놓는 때 어긋남(창 반폭 단위 · + = 일찍 · − = 늦게) */
+  err: number;
+  /** 날아가는 높이 배율(일찍 = 높게 · 늦게 = 낮게) */
+  loftMult: number;
+}
+
+/**
+ * 방아쇠 → 결과. 창 안(|err| ≤ 1)이면 정투(산포 절반) · 벗어나면 높이 · 거리 · 방향이 흐트러진다.
+ *  - 늦게 놓음(대가 앞으로 넘어간 뒤): 낮게 깔려 날아가 짧다 · 아주 늦으면 앞 바닥(수면)에 처박힌다(`short`).
+ *  - 일찍 놓음: 높게 떠 짧다.
+ *  - 쓰리쿼터: 비스듬한 면이라 어긋난 만큼 좌우로도 샌다 · 숙련만큼 멀리 · 힘줄이 약하면 봉돌이 끊겨 날아간다(`crackoff`).
+ */
+export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
+  const f = CAST_FORMS[inp.form], r = inp.rand;
+  const theta = inp.releaseTheta ?? inp.spec.thetaFollow;
+  const err = (theta - inp.spec.thetaRelease) / f.windowDeg;
+  const miss = Math.max(0, Math.abs(err) - 1);
+  const onTarget = miss === 0;
+  const dist = 1 + (f.distMax - 1) * inp.skill * (onTarget ? 1 : Math.max(0, 1 - miss));
+  const res: CastTriggerResult = {
+    onTarget, miss, over: err < 0, flaw: 'none', driftDeg: 0, err,
+    powerMult: dist * Math.max(0.35, 1 - 0.18 * miss * miss),
+    scatterMult: onTarget ? 0.5 : 1 + miss * 0.8,
+    loftMult: Math.max(0.45, Math.min(1.8, 1 + 0.22 * err)),
+  };
+  if (inp.obstacleBehind && inp.windup > 0.35 && r() < 0.35 * inp.windup) { res.flaw = 'snag'; res.powerMult = 0; return res; }
+  // 힘줄(원줄) 하중 — 세게 휘두른 무거운 봉돌은 끊겨 날아간다(크랙오프 · 쓰리쿼터가 더 잦다)
+  if (inp.lineKg !== null && inp.sinkerG >= 20) {
+    const need = leaderNeedKg(inp.sinkerG, inp.form), short = need > 0 ? 1 - inp.lineKg / need : 0;
+    if (short > 0 && r() < Math.min(0.6, short * (inp.form === 'threequarter' ? 0.9 : 0.4)) * (0.4 + 0.6 * inp.power)) { res.flaw = 'crackoff'; res.powerMult = 0; return res; }
+  }
+  if (!onTarget) res.driftDeg = (r() < 0.5 ? -1 : 1) * Math.min(22, miss * 10 * f.driftK + (inp.form === 'threequarter' ? 2 : 0));
+  else if (inp.form === 'threequarter' && inp.skill < 1) res.driftDeg = (r() < 0.5 ? -1 : 1) * (1 - inp.skill) * 4 * r();
+  if (inp.releaseTheta === null || err < -2.2) { res.flaw = 'short'; res.powerMult = Math.min(res.powerMult, 0.3); res.loftMult = 0.45; return res; }
+  if (inp.reel === 'bait' && inp.power > 0.85 && miss > 0.8 && r() < Math.min(0.4, (miss - 0.8) * 0.8)) { res.flaw = 'backlash'; res.powerMult = 0.22; return res; }
+  if (miss > 1.2 && r() < Math.min(0.2, (miss - 1.2) * 0.25)) { res.flaw = 'tangle'; res.powerMult = 0.25; return res; }
+  if (inp.naturalBait && inp.power > 0.85 && miss > 0.6 && r() < 0.08) res.flaw = 'bait_off';
+  return res;
 }
