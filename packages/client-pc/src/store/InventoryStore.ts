@@ -27,7 +27,7 @@ import {
 } from '@tra/core';
 import { planRigLoss, TUNING as TUNING_RL, type RigLossCause, type RigLossPlan } from '@tra/core';
 // 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`)
-import { itemBaseId, isInstanceId, makeInstanceId, instanceNumberOf } from '@tra/core';
+import { itemBaseId, isInstanceId, makeInstanceId, instanceNumberOf, type RigStow } from '@tra/core';
 import { clothingSpecOf, CLOTHING_WORN_OUT } from '@tra/core';   // 359(2) 겉옷 · 우산 닳기
 import { rodSpecFor, reelSpecFor, forageBaitKeyOf, type RodItemSpec, type ReelItemSpec } from '@tra/core';
 import { specialtySellMultAt, parseProduceId as parseProduceIdCore } from '@tra/core';
@@ -783,6 +783,10 @@ export interface InventorySaveState {
   starterToolsGiven?: boolean;
   /** 282차 — 개체 번호 순번(장비 · 단단한 루어 id `<카탈로그 id>#<번호>`). 없으면 구세이브 — 불러올 때 나눈다 */
   instSeq?: number;
+  /** 369 — 들고 다니는 채비를 어떻게 두었나(매달기 · 훅 키퍼 · 감아올리기). 없으면 매달기 */
+  rigStow?: RigStow;
+  /** 369 — 줄이 대 끝에 감겨 있나. 없으면 아니다 */
+  rodTipWrapped?: boolean;
 }
 
 /** 273차 — 묶인 줄 한 가닥의 마모. `itemId`가 지금 칸의 스풀과 다르면 새로 묶은 줄(0)로 본다 */
@@ -1389,6 +1393,10 @@ class InventoryStoreManager {
    * "소켓 해제"가 아니라 모드 분기로 검증 규칙 자체를 전환한다(상태 오염 방지).
    */
   rigMode: 'bait' | 'lure' = 'bait';
+  /** 369 — 들고 다니는 채비를 어떻게 두었나 — 매달기(대 끝) · 훅 키퍼(손 위) · 감아올리기(끝 가이드 아래). 던지면 매달기로 돌아간다 */
+  rigStow: RigStow = 'hang';
+  /** 369 — 뛰다 줄이 대 끝에 감겼다 — [H]로 서서 풀 때까지. 풀지 않고 던지면 초릿대가 부러질 수 있다 */
+  rodTipWrapped = false;
   /** 루어 소켓 (메인 1개) — lure 모드 전용 */
   private _lure: string | null = null;
   /** 루어 채비 전용 원줄/목줄 소켓 (116차 — 피드백 7: 미끼 채비 소켓과 분리. 첫 전환 시 미끼 채비 값으로 시드) */
@@ -1692,6 +1700,8 @@ class InventoryStoreManager {
       savedAtMs: Date.now(),
       starterToolsGiven: true,
       instSeq: this._instSeq,
+      rigStow: this.rigStow,
+      rodTipWrapped: this.rodTipWrapped,
     };
   }
 
@@ -1835,6 +1845,8 @@ class InventoryStoreManager {
       ? { kind: s.spreader.kind ?? 'NONE', cardType: s.spreader.cardType, hookBaits: (s.spreader.hookBaits ?? []).map(ref) }
       : { kind: 'NONE', hookBaits: [] };
     this.rigMode = s.rigMode ?? 'bait';
+    this.rigStow = s.rigStow === 'keeper' || s.rigStow === 'reeled' ? s.rigStow : 'hang';   // 369 백필
+    this.rodTipWrapped = s.rodTipWrapped === true;
     this.rigLocked = !!s.rigLocked;
     this._lure = ref(s.lure);
     this._jigHead = ref(s.jigHead);
@@ -1931,6 +1943,8 @@ class InventoryStoreManager {
 
   private resetCommon(): void {
     this.rigLocked = false;
+    this.rigStow = 'hang';
+    this.rodTipWrapped = false;
     this._catchSeq = 0;
     this._instSeq = 0;
     this.rigDepthLimitM = 5;
@@ -3371,6 +3385,17 @@ class InventoryStoreManager {
   }
 
   /** 209차 — 손에 든 낚싯대 제원(용도 · 길이 · 호수 · 적합 채비 무게 · 하중 · 릴 종류). id 표 → 이름 추정 */
+  /** 369 — 바늘을 훅 키퍼에 걸 수 있나(미끼 채비의 바늘 · 루어 · 지그헤드가 있을 때) */
+  canHookKeeper(): boolean {
+    if (this.rigMode === 'lure') return !!(this._lure || this._jigHead);
+    return !!this._rig.hook;
+  }
+
+  /** 369 — 지금 채비가 실제로 어떻게 놓였나(바늘을 뺀 채비는 키퍼에 걸려 있을 수 없다 — 매달림) */
+  get effectiveRigStow(): RigStow {
+    return this.rigStow === 'keeper' && !this.canHookKeeper() ? 'hang' : this.rigStow;
+  }
+
   get handRodSpec(): RodItemSpec | undefined {
     const r = this.handRod;
     return r ? rodSpecFor(r.id, r.name, r.basePrice) : undefined;

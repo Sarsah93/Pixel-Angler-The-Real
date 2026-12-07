@@ -1713,6 +1713,8 @@ export const EN_RULES: Rule[] = [
   [/^3호 (\d+)m$/, (m) => `${m[1]}m of #3`],
   [/^(\d+)g · (.+)$/, (m, tr) => `${m[1]}g · ${tr(m[2])}`],
   [/^\[장비\] (.+) — 초릿대 부서짐\. 채비가 대에 비해 너무 무거웠다$/, (m, tr) => `[Gear] ${tr(m[1])} — broken rod tip. The rig was too heavy for the rod`],
+  // 369 — 대를 들고 뛰다 생기는 사고(로그)
+  [/^\[장비\] (.+) — (초릿대 부서짐|끝 가이드 깨짐)\. (뛰어 들어가다 문틀에 닿았다|뛰다 나뭇가지에 걸렸다|뛰다 대 끝이 부딪혔다|무거운 채비가 흔들려 대 끝을 때렸다|감긴 줄을 풀지 않고 던졌다)$/, (m, tr) => `[Gear] ${tr(m[1])} — ${m[2] === '초릿대 부서짐' ? 'broken rod tip' : 'cracked tip guide'}. ${({ '뛰어 들어가다 문틀에 닿았다': 'Ran through a doorway and hit the frame', '뛰다 나뭇가지에 걸렸다': 'Caught a branch while running', '뛰다 대 끝이 부딪혔다': 'Hit the rod tip while running', '무거운 채비가 흔들려 대 끝을 때렸다': 'The heavy rig swung into the rod tip', '감긴 줄을 풀지 않고 던졌다': 'Cast without untangling the wrapped line' } as Record<string, string>)[m[3]]}`],
   [/^(.+) — 초릿대 부서짐\. 채비가 대에 비해 너무 무거웠다$/, (m, tr) => `${tr(m[1])} — broken rod tip. The rig was too heavy for the rod`],
   [/^\[거치대\] 엉킨 줄을 풀다 목줄을 잘라 냈다 — (.+)$/, (m, tr) => `[Rod holder] Cut the leader while clearing the tangle — ${tr(m[1])}`],
   // 206차 — HUD 물때 칩 · 칩 툴팁

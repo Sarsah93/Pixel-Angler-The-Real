@@ -928,6 +928,41 @@ export interface TuningConfig {
     holeLongSlipMult: number;
   };
   /**
+   * 369 — 대를 들고 뛰다 생기는 사고(`simulation/RodCarry.ts`). 처음 값은 「낮게 시작 · 실플레이로 조율」(사용자 결정).
+   * 목표 빈도(싼 대 · 거두지 않고 뛰어다닐 때): 감김 ≈ 뛰는 시간 15분에 한 번 · 가이드 깨짐 ≈ 1시간에 한 번.
+   */
+  rodCarry: {
+    /** 흔들림 한 번으로 치는 속도 변화(걷기 속도 배) — 달리기(1.55배)에서 멈춤 1.55 · 45° 틀기 1.19(아님) · 직각 2.19 · 뒤돌기 3.1 */
+    joltMinRel: number;
+    /** 흔들림 한 번에 줄이 대 끝에 감길 확률(바람 없음) */
+    tangleBase: number;
+    /** 바람 이만큼(m/s)마다 감김 확률 +1배 */
+    tangleWindRefMs: number;
+    /** 대가 받는 무게를 넘는 채비가 흔들릴 때 끝 가이드를 때려 깰 확률(위험 하중이면 2배) */
+    heavyHitBase: number;
+    /** 감아올린 무거운 채비가 끝 가이드를 두드리는 몫(매단 채의 배) */
+    reeledHeavyMult: number;
+    /** 뛰다 벽 · 건물 · 절벽 · 나무 줄기에 부딪힐 때 대 끝이 상할 확률 */
+    wallHit: number;
+    /** 뛰어서 나무 가지 밑을 지날 때(나무 한 그루마다) */
+    branchHit: number;
+    /** 뛰어 와서 곧장 문으로 들어갈 때 문틀에 닿을 확률 */
+    doorHit: number;
+    /** 「뛰어 와서」로 치는 시간(ms) */
+    doorRunGraceMs: number;
+    /** 부딪힘에서 초릿대가 부러지는 몫 — 뽑기식(접으면 초릿대가 속에 든다) · 꽂기식 */
+    tipShareTelescopic: number;
+    tipSharePlugIn: number;
+    /** 감긴 줄을 풀지 않고 던질 때 초릿대가 부러질 확률 */
+    wrappedCastSnap: number;
+    /** 감긴 줄 풀기 · 훅 키퍼에 걸기 시간(ms) */
+    untangleMs: number;
+    keeperMs: number;
+    /** 진자 바람 — 풍속²(m²/s²)당 옆 가속(칸/s² · 중력 2000 기준 — 구멍찌 6m/s ≈ 4° · 12m/s ≈ 17° — 지름 3cm 10g 찌의 공기 저항 계산) · 돌풍 폭(0~1) */
+    windAccelPerMs2: number;
+    windGust: number;
+  };
+  /**
    * 210차 — 릴 드랙 · 기어비를 파이팅에 (소비: `FightingPhase` · `RodFit.reel*` · 1인칭 `fightReelMps`).
    *  - 드랙: 릴 최대 드랙이 줄 강도 × 드랙 상한보다 약하면 **릴이 먼저 미끄러진다** — 줄은 안전하지만 고기가 줄을 끌고 나간다.
    *  - 기어비: 한 바퀴 회수 길이(기어비 × 스풀 둘레)가 길수록 빨리 감기지만, 무거운 고기에는 감기 부하가 커서 이득이 줄어든다.
@@ -1793,6 +1828,24 @@ export const TUNING: TuningConfig = {
     holeMaxLenM: 3,
     holeLongSlipMult: 1.4,
   },
+  rodCarry: {
+    joltMinRel: 1.25,
+    tangleBase: 0.008,
+    tangleWindRefMs: 8,
+    heavyHitBase: 0.012,
+    reeledHeavyMult: 0.5,
+    wallHit: 0.006,
+    branchHit: 0.004,
+    doorHit: 0.02,
+    doorRunGraceMs: 700,
+    tipShareTelescopic: 0.15,
+    tipSharePlugIn: 0.5,
+    wrappedCastSnap: 0.35,
+    untangleMs: 1200,
+    keeperMs: 600,
+    windAccelPerMs2: 4,
+    windGust: 0.35,
+  },
   reelFight: {
     refCmPerTurn: 78,
     bigReelFloorRef: 4000,   // 4000번까지는 그대로 · 8000번 1.41배 · 20000번 2.24배 · 30000번 2.74배
@@ -2034,6 +2087,13 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'rodSpec.overLoadSlope', min: 0, max: 1.5, step: 0.05, category: 'balance', label: '과부하 비거리 감소' },
   { path: 'rodSpec.dangerRatio', min: 1, max: 3, step: 0.1, category: 'balance', label: '대 위험 하중 배수' },
   { path: 'rodSpec.tipSnapScale', min: 0, max: 1, step: 0.05, category: 'balance', label: '과부하 캐스팅 초릿대 파손' },
+  { path: 'rodCarry.tangleBase', min: 0, max: 0.1, step: 0.002, category: 'balance', label: '뛰다 흔들림 — 줄 감김' },
+  { path: 'rodCarry.heavyHitBase', min: 0, max: 0.1, step: 0.002, category: 'balance', label: '무거운 채비 — 끝 가이드 때림' },
+  { path: 'rodCarry.wallHit', min: 0, max: 0.05, step: 0.001, category: 'balance', label: '뛰다 벽 부딪힘 — 대 끝' },
+  { path: 'rodCarry.branchHit', min: 0, max: 0.05, step: 0.001, category: 'balance', label: '뛰다 가지 걸림 — 대 끝' },
+  { path: 'rodCarry.doorHit', min: 0, max: 0.2, step: 0.005, category: 'balance', label: '뛰어 들어간 문틀 — 대 끝' },
+  { path: 'rodCarry.wrappedCastSnap', min: 0, max: 1, step: 0.05, category: 'balance', label: '감긴 채 던지기 — 초릿대' },
+  { path: 'rodCarry.windAccelPerMs2', min: 0, max: 20, step: 0.5, category: 'feel', label: '매단 채비 바람 흔들림' },
   { path: 'reelFight.slipMpsPerKg', min: 0, max: 1.5, step: 0.05, category: 'balance', label: '드랙 미끄럼 줄 방출(m/s·kg)' },
   { path: 'reelFight.slipReelCut', min: 0, max: 1, step: 0.05, category: 'balance', label: '드랙 미끄럼 감기 손실' },
   { path: 'reelFight.sizePowerExp', min: 0, max: 1, step: 0.05, category: 'balance', label: '릴 크기 감기 힘 지수' },

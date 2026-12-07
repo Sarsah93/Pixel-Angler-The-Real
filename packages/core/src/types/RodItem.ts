@@ -107,3 +107,12 @@ export interface ReelCatalogEntry {
   /** 324차 — 이 릴만의 그림 키(없으면 종류 · 번수별 그림) */
   art?: string;
 }
+
+/**
+ * 369 — 대를 들고 다닐 때 채비를 어떻게 두었나.
+ *  hang = 대 끝에 매달림(361 그림) · keeper = 바늘을 훅 키퍼에 걸어 손 위에 붙임 · reeled = 끝 가이드 바로 아래까지 감아올림
+ */
+export type RigStow = 'hang' | 'keeper' | 'reeled';
+
+/** 369 — 뛰다 대 끝이 닿는 것: 벽 · 건물 · 절벽 · 나무 줄기 / 나무 가지 / 문틀 */
+export type CarryImpact = 'wall' | 'branch' | 'door';

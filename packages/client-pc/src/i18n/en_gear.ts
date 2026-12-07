@@ -47,6 +47,22 @@ export const EN_GEAR: Record<string, string> = {
 
   // ── 장비 고장 ──
   '초릿대 부서짐': 'Broken rod tip',
+  // 369 — 대를 들고 뛰다 생기는 사고
+  '끝 가이드 깨짐': 'Cracked tip guide',
+  '대 끝 가이드의 링에 금이 갔다. 줄이 지날 때마다 긁혀 빨리 닳고, 조금 덜 나간다.': 'The ring of the tip guide has cracked. The line scrapes through it, wears out fast and casts a little shorter.',
+  '수리점에서 끝 가이드를 갈아 끼운다.': 'Have a repair shop replace the tip guide.',
+  '매단 채비가 없다': 'Nothing is hanging from the rod',
+  '줄을 풀었다': 'Untangled the line',
+  '훅 키퍼에 걸었다': 'Hooked onto the hook keeper',
+  '끝까지 감아올렸다': 'Reeled up to the tip',
+  '풀어 내렸다': 'Let the rig hang again',
+  '딱 — 초릿대가 부러졌다': 'Crack — the rod tip snapped',
+  '툭 — 끝 가이드가 깨졌다': 'Tick — the tip guide cracked',
+  '줄이 대 끝에 감겼다': 'The line wrapped around the rod tip',
+  '[장비] 매단 채비가 흔들려 줄이 대 끝에 감겼다 — 풀고 던지자.': '[Gear] The hanging rig swung and wrapped the line around the rod tip — untangle it before casting.',
+  '감긴 줄에 걸려 채비가 나가지 않았다': 'The wrapped line caught and the rig never left',
+  '[H] 거두기': '[H] Stow',
+  '[H] 풀기': '[H] Untangle',
   '절지 파단': 'Snapped rod section',
   '스풀 원줄 꼬임': 'Spool backlash',
   '베일 휨': 'Bent bail arm',

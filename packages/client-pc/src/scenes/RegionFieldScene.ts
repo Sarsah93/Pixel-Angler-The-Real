@@ -107,6 +107,8 @@ import { RegionLight, RegionBuilding,
   computeCastWeather, castScatterRadius, applyCastScatter, castWeatherLabelKo, kstParts,
   sharedWeatherKind, quantizeShared,
   rodCastDistanceMult, rodLoadState, rodTipSnapChance, reelFitsRod, rodFitsHole,
+  nextRigStow, isCarryJolt, carryTangleChance, carryHeavyHitChance, carryImpactChance, carryImpactFault,   // 369 대 들고 뛰기
+  wrappedCastSnapChance, gearQualityMult, gearCastDistMult, type CarryImpact,
   reelHoldsLine, reelLineCapacityM, rodLineFit, rodDragFit, lineHoOf, isPeLine,   // 324차 — 줄 · 릴 · 대 궁합
   carryWeightText,
   FARM_TUNING,
@@ -3550,6 +3552,11 @@ export class RegionFieldScene extends Phaser.Scene {
       if (this.isPaused || this.uiBlocked || this.interior || !this.hotkeyOk('KeyT')) return;
       this.trapField?.openDeploy();
     });
+    // 369 — 들고 다니는 채비 거두기(매달기 → 훅 키퍼 → 감아올리기) · 감긴 줄 풀기
+    this.input.keyboard!.on('keydown-H', () => {
+      if (this.isPaused || this.uiBlocked || this.interior || !this.hotkeyOk('KeyH')) return;
+      this.toggleRigStow();
+    });
 
     // 1~8: 퀵슬롯 선택 (팝업 열림 중엔 각 패널의 키 처리가 우선)
     const digitKeys = ['ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT'];
@@ -3811,6 +3818,158 @@ export class RegionFieldScene extends Phaser.Scene {
    * OR로 편입시켜 액션 간 독립성(동시 진행 금지)을 유지할 것 — 상태 플래그를
    * 별도로 두지 말고 각 액션의 원 상태(charging/castProj 등)에서 파생시킨다.
    */
+  // ── 369 대를 들고 뛰다 생기는 초릿대 사고 ──
+  /** 지난 프레임에 낸 속도(바닥 위 px/s) · 그때 뛰고 있었나 · 벽을 밀고 있었나 · 마지막으로 뛴 시각 */
+  private carryPrevV = { x: 0, y: 0 };
+  private carryWasFast = false;
+  private carryPushing = false;
+  private lastRunAt = -1e9;
+  /** 훅 키퍼에 걸기 · 감긴 줄 풀기 동안 멈춰 선다 */
+  private carryBusyUntil = 0;
+
+  /** 대를 세워 들고 있나(그림에 대가 있다 — 360) */
+  private rodHeldUp(): boolean {
+    return !!InventoryStore.handRod && this.charSprite?.getConfig().outfit.held === 'rod';
+  }
+
+  /** 사고가 날 수 있나 — 대를 세워 들었고, 첫날 안내처럼 [H]를 아직 못 쓰는 때가 아니다 */
+  private carryActive(): boolean {
+    return this.rodHeldUp() && prologueKeyAllowed('KeyH');
+  }
+
+  /** 지금 이 지역 바람(m/s · 불어오는 쪽) — 기상 실측 → 해양 관측 → 환경 */
+  private carryWind(): { ms: number; fromDeg: number } {
+    const env = GameState.environment.environment;
+    const kma = ExternalDataStore.getKmaWeather(this.region);
+    const marine = ExternalDataStore.getRegionMarineWeather(this.region);
+    return {
+      ms: kma?.windSpeedMs ?? marine?.windSpeedMs ?? env?.weather.windSpeedMs ?? 0,
+      fromDeg: kma?.windDirectionDeg ?? env?.weather.windDirectionDeg ?? 0,
+    };
+  }
+
+  /** 손에 든 대의 품질 배수(싼 대 1 · 고급 약 1/3) */
+  private carryQuality(): number {
+    const rod = InventoryStore.handRod;
+    return gearQualityMult(rod?.basePrice ?? GEAR_REF_PRICE.rod, GEAR_REF_PRICE.rod);
+  }
+
+  /** [H] — 매달기 → 훅 키퍼(바늘이 있을 때) → 감아올리기 → 매달기. 줄이 감겼으면 서서 푼다 */
+  private toggleRigStow(): void {
+    if (!this.rodHeldUp() || this.playerActionLocked || this.time.now < this.carryBusyUntil) return;
+    if (playerDangleKind() === 'none') { this.floatingHint('매단 채비가 없다'); return; }
+    const R = TUNING.rodCarry;
+    if (InventoryStore.rodTipWrapped) {
+      this.carryBusyUntil = this.time.now + R.untangleMs;
+      playSfx('work_step');
+      this.time.delayedCall(R.untangleMs, () => {
+        InventoryStore.rodTipWrapped = false;
+        this.floatingHint('줄을 풀었다');
+      });
+      return;
+    }
+    const next = nextRigStow(InventoryStore.effectiveRigStow, InventoryStore.canHookKeeper());
+    const done = (): void => {
+      InventoryStore.rigStow = next;
+      this.floatingHint(next === 'keeper' ? '훅 키퍼에 걸었다' : next === 'reeled' ? '끝까지 감아올렸다' : '풀어 내렸다');
+    };
+    playSfx(next === 'hang' ? 'unequip' : 'equip');
+    if (next === 'keeper') { this.carryBusyUntil = this.time.now + R.keeperMs; this.time.delayedCall(R.keeperMs, done); } else done();
+  }
+
+  /** 대 끝이 상했다 — 고장을 붙이고 알린다(고장이 이미 있거나 잘 만든 대가 버티면 아무 일 없음) */
+  private carryDamage(fault: 'rod_guide' | 'rod_tip', why: string): void {
+    const rod = InventoryStore.handRod;
+    if (!rod || !InventoryStore.setFault(rod, fault)) return;
+    if (fault === 'rod_tip') InventoryStore.rodTipWrapped = false;
+    playSfx('deny');
+    this.cameras.main.shake(120, 0.003);
+    this.floatingHint(fault === 'rod_tip' ? '딱 — 초릿대가 부러졌다' : '툭 — 끝 가이드가 깨졌다');
+    this.hud?.pushLog(`[장비] ${rod.name} — ${GEAR_FAULTS[fault].labelKo}. ${why}`);
+  }
+
+  /** 뛰다 대 끝이 닿았다(벽 · 가지 · 문틀) — 채비와 상관없다 · 걸으면 없다 */
+  private carryImpact(kind: CarryImpact): void {
+    if (!this.carryActive()) return;
+    if (Math.random() >= carryImpactChance(kind, this.carryQuality())) return;
+    const fault = carryImpactFault(!!InventoryStore.handRodSpec?.telescopic, Math.random());
+    this.carryDamage(fault, kind === 'door' ? '뛰어 들어가다 문틀에 닿았다' : kind === 'branch' ? '뛰다 나뭇가지에 걸렸다' : '뛰다 대 끝이 부딪혔다');
+  }
+
+  /** 매단 채 뛰다 크게 흔들렸다 — 줄 감김 · 무거운 채비가 끝 가이드를 때림 */
+  private carryJolt(): void {
+    if (InventoryStore.rodTipWrapped || playerDangleKind() === 'none') return;
+    const stow = InventoryStore.effectiveRigStow, q = this.carryQuality();
+    if (Math.random() < carryTangleChance(stow, this.carryWind().ms, q)) {
+      InventoryStore.rodTipWrapped = true;
+      playSfx('work_miss');
+      this.floatingHint('줄이 대 끝에 감겼다');
+      this.hud?.pushLog('[장비] 매단 채비가 흔들려 줄이 대 끝에 감겼다 — 풀고 던지자.');
+      this.maybeRodCarryTour('rod_unwrap');
+      return;
+    }
+    const spec = InventoryStore.handRodSpec;
+    if (!spec) return;
+    if (Math.random() < carryHeavyHitChance(stow, rodLoadState(spec, InventoryStore.getRigTotalWeightG()), q)) {
+      this.carryDamage('rod_guide', '무거운 채비가 흔들려 대 끝을 때렸다');
+    }
+  }
+
+  /** 매 프레임(이동 뒤) — 흔들림(속도 변화) · 벽 부딪힘 판정. 방향과 상관없이 바닥 위 속도로 본다 */
+  private updateRodCarry(): void {
+    const body = this.playerBody.body as Phaser.Physics.Arcade.Body | null;
+    if (!body) return;
+    const v = { x: body.velocity.x, y: body.velocity.y };
+    const fast = (this.running || GameState.isMounted) && (v.x !== 0 || v.y !== 0);
+    if (fast) this.lastRunAt = this.time.now;
+    const held = this.carryActive() && !this.playerActionLocked;
+    if (held) {
+      const walk = (this.seamless ? 210 : 150) * (TR >= 48 ? TUNING.vitals.bigMapWalkMult : 1);
+      if (isCarryJolt(this.carryPrevV, v, walk, this.carryWasFast)) this.carryJolt();
+      // 벽을 미는 첫 프레임 — 지난 물리 단계에서 막힌 쪽으로 계속 가려 한다
+      const b = body.blocked, t = body.touching;
+      const pushing = ((b.left || t.left) && v.x < 0) || ((b.right || t.right) && v.x > 0)
+        || ((b.up || t.up) && v.y < 0) || ((b.down || t.down) && v.y > 0);
+      if (pushing && !this.carryPushing && this.carryWasFast && this.carryHitIsWall(v)) this.carryImpact('wall');
+      this.carryPushing = pushing;
+      // 처음 한 번 — 매단 채 뛰면 거두기를 가리킨다
+      if (fast && InventoryStore.effectiveRigStow === 'hang' && !InventoryStore.rodTipWrapped && playerDangleKind() !== 'none') this.maybeRodCarryTour('rod_stow');
+    } else this.carryPushing = false;
+    this.carryPrevV = v;
+    this.carryWasFast = fast;
+    // 채비를 다 뗐으면 감긴 줄도 없다
+    if (InventoryStore.rodTipWrapped && (!InventoryStore.handRod || playerDangleKind() === 'none')) InventoryStore.rodTipWrapped = false;
+  }
+
+  /** 막힌 쪽이 대 끝이 닿는 것(건물 · 절벽 · 나무 줄기)인가 — 물가 · 사람 · 층 턱은 대 끝이 닿지 않는다 */
+  private carryHitIsWall(v: { x: number; y: number }): boolean {
+    const l = Math.hypot(v.x, v.y) || 1;
+    const x = this.playerBody.x + (v.x / l) * TR * 0.6, y = this.playerBody.y + this.PLAYER_FOOT_OFFSET + (v.y / l) * TR * 0.6;
+    const t = this.terrainAt(Math.floor(x / TR), Math.floor(y / TR));
+    if (t === 'building' || t === 'cliff') return true;
+    return (this.chunks?.canopiesNear(x, y, TR) ?? []).some((img) => Math.abs(img.x - x) < TR * 0.5 && Math.abs(img.y - y) < TR * 0.5);
+  }
+
+  /** 369 — 뛰어 와서 곧장 문으로 들어가면 문틀에 대 끝이 닿을 수 있다 */
+  private carryDoorCheck(): void {
+    if (this.time.now - this.lastRunAt < TUNING.rodCarry.doorRunGraceMs) this.carryImpact('door');
+  }
+
+  /** 369 — 처음 한 번 가리킴(R15): 매단 채 뛰면 「[H] 거두기」 · 감기면 「[H] 풀기」 */
+  private maybeRodCarryTour(id: 'rod_stow' | 'rod_unwrap'): void {
+    if (GuideTour.busy || tourSeen(id) || this.uiBlocked) return;
+    maybeStartTour(this, () => ({
+      id,
+      alive: () => this.sys.isActive() && this.rodHeldUp() && !this.interior,
+      steps: [{
+        text: id === 'rod_stow' ? '[H] 거두기' : '[H] 풀기',
+        passive: true,
+        target: () => this.playerScreenRect(),
+        wait: () => (id === 'rod_stow' ? InventoryStore.effectiveRigStow !== 'hang' : !InventoryStore.rodTipWrapped),
+      }],
+    }));
+  }
+
   private get playerActionLocked(): boolean {
     // 362 — 휘두름 · 엉킴 풀기 · 내려앉은 채비(1인칭으로 넘어가기 전) · 되감기도 던지기 안이다
     return this.charging || this.castProj !== null || !!this.castSwing || !!this.castTangle || this.castSettleAt > 0 || this.castRetrieving;
@@ -3947,6 +4106,7 @@ export class RegionFieldScene extends Phaser.Scene {
     home?: { layout: InteriorLayout; npcId: string; greetKo: string },
   ): void {
     if (this.interior) return;
+    this.carryDoorCheck();
     playSfx('door_open');
     this.fadeOutThen(() => {
       this.dismountBike();   // 실내에선 자전거에서 내린다
@@ -4495,6 +4655,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (rodSpec && !this.holeSpot && rodLoadState(rodSpec, InventoryStore.getRigTotalWeightG()) === 'danger') {
       this.floatingHint('채비가 이 대에 비해 너무 무겁다 — 세게 던지면 초릿대가 부러진다');
     }
+    InventoryStore.rigStow = 'hang';   // 369 — 던지려면 훅 키퍼에서 빼고 줄을 내린다
     this.charging = true;
     this.chargeDownAt = this.time.now;
     this.chargePower = 0;
@@ -4726,7 +4887,8 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!spec) return 1;
     // 222차 — 「원투 숙련」은 원투대를 들었을 때만
     const surf = spec.use === 'surf' ? GameState.skillMult('surf_distance') : 1;
-    return rodCastDistanceMult(spec, InventoryStore.getRigTotalWeightG(), InventoryStore.reelSpec) * surf;
+    return rodCastDistanceMult(spec, InventoryStore.getRigTotalWeightG(), InventoryStore.reelSpec) * surf
+      * gearCastDistMult(InventoryStore.handRod?.fault);   // 369 — 깨진 끝 가이드는 줄이 긁혀 덜 나간다
   }
 
   private releaseCast(): void {
@@ -4742,6 +4904,17 @@ export class RegionFieldScene extends Phaser.Scene {
     // 339차 — 블록 띠가 넓어 물가가 먼 자리(구멍 자리라 차지는 됐다): 넘겨 던지면 줄이 블록에 쓸린다 → 던지지 않는다
     if (!this.nearWater) {
       this.floatingHint('물가가 멀다 — 넘겨 던지면 줄이 블록에 쓸린다');
+      return;
+    }
+    // 369 — 줄이 대 끝에 감긴 채 던지면 초릿대가 부러질 수 있다(아니면 채비가 나가지 않는다 — 풀어야 한다)
+    if (InventoryStore.rodTipWrapped && InventoryStore.handRod) {
+      if (Math.random() < wrappedCastSnapChance(this.carryQuality())) {
+        this.carryDamage('rod_tip', '감긴 줄을 풀지 않고 던졌다');
+      } else {
+        playSfx('deny');
+        this.floatingHint('감긴 줄에 걸려 채비가 나가지 않았다');
+        this.maybeRodCarryTour('rod_unwrap');
+      }
       return;
     }
     // 209차 — 대가 받는 무게를 한참 넘는 채비를 힘껏 휘두르면 초릿대가 부러진다(수리 가능한 고장)
@@ -5619,6 +5792,7 @@ export class RegionFieldScene extends Phaser.Scene {
         : { sea: Math.min(1, sea * (1 + 0.3 * w.wind)), ...w });
       this.syncMusic();   // 261차 — 자리(가게 · 실내 가게 · 홈타운 텃밭 · 낮 / 밤 필드)에 맞는 곡
       this.settleConsignments();   // 213차 — 맡겨 둔 위판(회차가 열렸으면 정산)
+      if (this.rodDangle) { const cw = this.carryWind(); this.rodDangle.setWind(this.interior ? 0 : cw.ms, cw.fromDeg); }   // 369 — 매단 채비가 실측 바람에 흔들린다
     }
     // init → create 사이 또는 shutdown 직전의 stale update 차단.
     if (this.bootFailed || !this.playerBody?.active) return;
@@ -5696,6 +5870,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.stoveField.updatePreview(pw.x, pw.y);
     }
     this.handleMovement();
+    this.updateRodCarry();   // 369 — 대를 들고 뛰다 생기는 사고
     this.stepOverpass();
     this.updateWading(delta);
     this.tickVitals(delta);
@@ -8722,6 +8897,8 @@ export class RegionFieldScene extends Phaser.Scene {
         }
       };
       mark(near, px, py, 20);
+      // 369 — 뛰어서 새 나무 가지 밑으로 들어가면 세운 대 끝이 가지에 걸릴 수 있다(나무 한 그루마다 한 번)
+      if (this.time.now - this.lastRunAt < 200) for (const img of hit) if (!this.fadedTrees.has(img)) this.carryImpact('branch');
       // 산나물 포기(299차 — 칸 바닥에 선 작은 그림)가 나무에 덮이면 찾을 수 없다 — 화면 둘레의 포기를 덮는 나무도 비친다
       if (this.forage && this.chunks) {
         for (const sp of this.forage.allSpots()) {
@@ -9782,6 +9959,7 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
     if (!visit && this.hometownBlocked('enterHouse')) return;   // 305차 — 남의 집 안
+    this.carryDoorCheck();
     playSfx('door_open');
     // keepTransitioning=false — 씬이 살아있는(paused) 전환이라 액션 직전 플래그 해제
     this.fadeOutThen(() => {
@@ -10106,9 +10284,10 @@ export class RegionFieldScene extends Phaser.Scene {
       this.updateWalkTexture(false);
       return;
     }
-    if (this.playerActionLocked) {
-      // 배타 액션(캐스팅 차지·비행) 중에는 이동 정지 — 조준/자세 유지
+    if (this.playerActionLocked || this.time.now < this.carryBusyUntil) {
+      // 배타 액션(캐스팅 차지·비행) 중에는 이동 정지 — 조준/자세 유지 · 369 훅 키퍼에 걸기 · 감긴 줄 풀기도 서서 한다
       this.playerBody.setVelocity(0, 0);
+      this.running = false;
       this.updateWalkTexture(false);
       return;
     }

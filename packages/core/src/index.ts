@@ -493,7 +493,7 @@ export {
   GEAR_FAULTS, GEAR_FAULT_BASE, GEAR_REF_PRICE, ROD_OVERLOAD_SNAP, FLOAT_BUOYANCY_AFTER_CASTS,
   SNAG_PULL_UP, SNAG_BREAK_OFF,
   gearQualityMult, rodMaxCasts, wearFactor, gearFaultChance, gearRepairFee,
-  gearUsable, gearBiteMult, rollSnagOutcome,
+  gearUsable, gearBiteMult, gearCastLineWearMult, gearCastDistMult, rollSnagOutcome,
 } from './db-schema/GearDurability.js';
 // 206차 — 채비 손실 계획(트리 기준 — 밑걸림·줄터짐·절단 공통)
 export type { RigLossCause, RigLossScope, RigLossPlan } from './types/RigLoss.js';
@@ -513,7 +513,7 @@ export {
 // 209차 — 낚싯대 · 릴 제원 + 판정 · 거치대 한 대 굴리기(탑다운 · 1인칭 공용)
 export { stepParkedRod } from './simulation/ParkedRodSim.js';
 export type {
-  RodUse, ReelKind, RodLineBasis, RodItemSpec, ReelItemSpec, RodLoadState, RodCatalogEntry, ReelCatalogEntry,
+  RodUse, ReelKind, RodLineBasis, RodItemSpec, ReelItemSpec, RodLoadState, RigStow, CarryImpact, RodCatalogEntry, ReelCatalogEntry,
 } from './types/RodItem.js';
 export {
   ROD_SHOP, REEL_SHOP, ROD_SPEC_BY_ID, REEL_SPEC_BY_ID, rodSpecFor, reelSpecFor, getRodCatalogEntry, getReelCatalogEntry,
@@ -1145,3 +1145,9 @@ export * from './simulation/PetCare.js';
 export * from './simulation/PetClinic.js';
 export * from './simulation/PetLateBreeds.js';
 export * from './simulation/PetWalk.js';
+
+// 369 — 대를 들고 뛰다 생기는 초릿대 사고
+export {
+  nextRigStow, isCarryJolt, carryTangleChance, carryHeavyHitChance, carryImpactChance, carryImpactFault,
+  wrappedCastSnapChance, carryWindAccel,
+} from './simulation/RodCarry.js';

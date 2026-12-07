@@ -60,7 +60,7 @@ import {
   initSpool, stepSpool, driftPullKg, type SpoolState,
   SNAG_PULL_UP, SNAG_BREAK_OFF, rollSnagOutcome, type SnagOutcome,
   GEAR_FAULTS, GEAR_REF_PRICE, ROD_OVERLOAD_SNAP, FLOAT_BUOYANCY_AFTER_CASTS,
-  gearFaultChance, rodMaxCasts, wearFactor, gearBiteMult, type GearFaultId,
+  gearFaultChance, rodMaxCasts, wearFactor, gearBiteMult, gearCastLineWearMult, type GearFaultId,
   type HoleSpotInfo, type StorySpotKind,
   rollLandingDrop, FOOTING_LABEL, type FootingKind, type LandingDropResult,
   FISH_DATABASE,
@@ -3383,7 +3383,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 캐스팅 한 번 — 가이드 쓸림. 이미 끊어지기 직전인 줄은 던지자마자 일러 준다 */
   private applyCastWear(): void {
     for (const v of InventoryStore.lineWearView()) {
-      this.bumpLineWear(v.role, castWear(v.material, v.role));
+      this.bumpLineWear(v.role, castWear(v.material, v.role) * gearCastLineWearMult(InventoryStore.handRod?.fault));   // 369 — 깨진 끝 가이드가 줄을 긁는다
       if (v.stage === 'critical') this.lineWearNotice(`${LINE_ROLE_KO[v.role]}이 끊어지기 직전이다 — 이대로는 큰 고기를 못 버틴다`, true);
     }
   }

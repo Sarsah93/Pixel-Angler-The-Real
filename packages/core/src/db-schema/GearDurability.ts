@@ -19,6 +19,7 @@
 /** 고장 종류 */
 export type GearFaultId =
   | 'rod_tip'          // 초릿대 부서짐 — 사용불가, 본드칠(자가) 또는 수리점
+  | 'rod_guide'        // 369 끝 가이드 깨짐 — 사용 가능(줄이 빨리 닳고 덜 나감), 수리점
   | 'rod_section'      // 절지 파단 — 사용불가, 수리 불가(폐기)
   | 'reel_tangle'      // 스풀 원줄 꼬임 — 사용불가, 원줄 카트리지 소모(자가) 또는 수리점
   | 'reel_bail'        // 베일 휨·늘어남 — 사용 가능하나 줄이 샌다, 수리점
@@ -54,6 +55,10 @@ export interface GearFaultDef {
   selfQuality?: number;
   /** 사용 가능한 고장의 입질 확률 배수 */
   biteMult?: number;
+  /** 369 — 던질 때 줄 마모 배수(깨진 가이드 링이 줄을 긁는다) */
+  castLineWearMult?: number;
+  /** 369 — 비거리 배수 */
+  castDistMult?: number;
 }
 
 export const GEAR_FAULTS: Record<GearFaultId, GearFaultDef> = {
@@ -63,6 +68,13 @@ export const GEAR_FAULTS: Record<GearFaultId, GearFaultDef> = {
     fixKo: '끝을 본드칠해 임시로 붙이거나(자가 · 성공률 65% · 비거리 5% 손실) 수리점에 맡긴다.',
     usable: false, repair: 'self_or_shop', feeFrac: 0.15, minFee: 3000,
     selfSuccess: 0.65, selfQuality: 0.95,
+  },
+  rod_guide: {
+    id: 'rod_guide', labelKo: '끝 가이드 깨짐', labelEn: 'Cracked tip guide',
+    descKo: '대 끝 가이드의 링에 금이 갔다. 줄이 지날 때마다 긁혀 빨리 닳고, 조금 덜 나간다.',
+    fixKo: '수리점에서 끝 가이드를 갈아 끼운다.',
+    usable: true, repair: 'shop', feeFrac: 0.1, minFee: 3000,
+    castLineWearMult: 3, castDistMult: 0.95,
   },
   rod_section: {
     id: 'rod_section', labelKo: '절지 파단', labelEn: 'Snapped rod section',
@@ -115,6 +127,7 @@ export const GEAR_FAULTS: Record<GearFaultId, GearFaultDef> = {
  */
 export const GEAR_FAULT_BASE: Record<GearFaultId, number> = {
   rod_tip: 0.015,        // 캐스팅 1회당 1.5%
+  rod_guide: 0,          // 369 — 무작위로 굴리지 않는다(대를 들고 뛰다 생기는 사고 `RodCarry`만)
   rod_section: 0.0005,   // 캐스팅 1회당 0.05% (과부하 시엔 별도 15%)
   reel_tangle: 0.015,
   reel_bail: 0.0005,
@@ -191,6 +204,14 @@ export function gearRepairFee(fault: GearFaultId, basePrice: number): number {
 /** 이 고장이 붙은 장비를 낄 수 있는가 */
 export function gearUsable(fault?: GearFaultId | null): boolean {
   return !fault || GEAR_FAULTS[fault].usable;
+}
+
+/** 369 — 고장의 던지기 줄 마모 배수 · 비거리 배수(없으면 1) */
+export function gearCastLineWearMult(fault?: GearFaultId | null): number {
+  return fault ? (GEAR_FAULTS[fault].castLineWearMult ?? 1) : 1;
+}
+export function gearCastDistMult(fault?: GearFaultId | null): number {
+  return fault ? (GEAR_FAULTS[fault].castDistMult ?? 1) : 1;
 }
 
 /** 사용 가능한 고장의 입질 확률 배수 (없으면 1) */
