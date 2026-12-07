@@ -94,7 +94,7 @@ import { KarmaStore } from '../store/KarmaStore.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { FloraStore, PRESS_SLOTS } from '../store/FloraStore.js';   // 356 C — 압화
 import { FLOWER_SUB, BOUQUET_SUB } from '../data/FlowerItems.js';
-import { wildFlowerOf } from '@tra/core';
+import { wildFlowerOf, HARNESS_SHAPES, HARNESS_SIZES, HARNESS_SHAPE_KO, harnessItemId, type PetWalkGear } from '@tra/core';
 import type { FarmFacility } from '@tra/core';
 import { buildRadioBroadcast } from '../data/RadioBroadcast.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
@@ -1990,9 +1990,26 @@ export class HomeInteriorScene extends Phaser.Scene {
   }
 
   /** 368차 — 목줄을 채운다 · 문을 나서면 함께 걷는다(집에는 없다) */
-  private startWalk(p: HomePet, st: PetState): void {
+  private startWalk(p: HomePet, st: PetState, gear?: PetWalkGear): void {
     this.closeMenu();
-    const r = this.hs.startWalk();
+    // 368(2) 하네스가 가방에 있으면 무엇을 채울지 고른다(몸집에 맞지 않는 것은 그렇다고만)
+    if (gear === undefined) {
+      const owned = HARNESS_SHAPES.filter((sh) => HARNESS_SIZES.some((sz) => (InventoryStore.find(harnessItemId(sh, sz))?.qty ?? 0) > 0));
+      if (owned.length) {
+        const items: MenuItem[] = [{ label: '목줄만', color: '#c8e8a0', run: () => this.startWalk(p, st, 'collar'), action: 'cat' }];
+        for (const sh of owned) {
+          const fit = !!this.hs.fittingHarness(sh);
+          items.push(fit
+            ? { label: HARNESS_SHAPE_KO[sh], color: '#c8e8a0', run: () => this.startWalk(p, st, sh), action: 'cat' }
+            : { label: `${HARNESS_SHAPE_KO[sh]} (안 맞음)`, color: '#8a96a0', run: () => { this.closeMenu(); p.shy(); this.flash('몸집에 안 맞는다.'); } });
+        }
+        items.push({ label: '그만두기', color: '#8faabf', run: () => this.closeMenu() });
+        this.openMenu('cat', '무엇을 채울까', items, () => this.closeMenu());
+        return;
+      }
+      gear = 'collar';
+    }
+    const r = this.hs.startWalk(Date.now(), gear);
     if (!r.ok) { p.shy(); this.flash(r.why ?? '나갈 수 없다.'); return; }
     const i = this.pets.indexOf(p);
     if (i >= 0) { this.pets.splice(i, 1); p.destroy(); }

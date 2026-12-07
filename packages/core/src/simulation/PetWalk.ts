@@ -15,11 +15,11 @@
  * 거리는 지도 미터다(1칸 = 5m). 그림 · 따라가기 · 공 · 판정 반경의 px 환산은 클라이언트가 한다.
  * 이 파일은 데이터와 판정만.
  */
-import type { PetSizeClass, PetState, PetWalkLog } from '../types/Pets.js';
+import type { HarnessShape, HarnessSize, PetSizeClass, PetState, PetWalkLog } from '../types/Pets.js';
 import type { FarmCellState } from '../types/Farming.js';
 import { PET_BREEDS } from '../db-schema/PetDatabase.js';
 import { kstDayIndex, kstMonthOf } from './FarmSim.js';
-import { PET_OWNER_MULTS } from './PetSim.js';
+import { PET_OWNER_MULTS, petAgeMonths, petWeightKg } from './PetSim.js';
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
@@ -67,6 +67,28 @@ export function canStartWalk(pet: PetState | null, has: { leash: boolean; muzzle
   if (pet.sick && !pet.sick.diagnosed) return { ok: false, whyKo: '아파 보인다. 오늘은 쉬게 하자.' };
   return { ok: true };
 }
+
+// ── 하네스 (368(2)) ─────────────────────────────────
+// 사용자 결정(2026-12-07): 목줄 말고 하네스 세 가지 — Y자 · H자 · 조끼형 · 효과는 「몸집에 맞게만」.
+// 줄(목줄 아이템)은 그대로 있어야 한다 — 하네스는 줄을 거는 자리(등)가 바뀔 뿐이다.
+
+export const HARNESS_SHAPES: readonly HarnessShape[] = ['y', 'h', 'vest'];
+export const HARNESS_SIZES: readonly HarnessSize[] = ['S', 'M', 'L'];
+/** 몸무게(kg) 경계 — S는 7kg 미만 · M은 18kg 미만 · L은 그 위(시판 하네스 치수표 언저리) */
+export const HARNESS_KG: Readonly<Record<HarnessSize, number>> = { S: 7, M: 18, L: Infinity };
+export const HARNESS_SHAPE_KO: Readonly<Record<HarnessShape, string>> = { y: 'Y자 하네스', h: 'H자 하네스', vest: '조끼 하네스' };
+
+export function harnessItemId(shape: HarnessShape, size: HarnessSize): string { return `pet_harness_${shape}_${size.toLowerCase()}`; }
+export function parseHarnessItem(id: string): { shape: HarnessShape; size: HarnessSize } | null {
+  const m = /^pet_harness_(y|h|vest)_(s|m|l)$/.exec(id);
+  return m ? { shape: m[1] as HarnessShape, size: m[2]!.toUpperCase() as HarnessSize } : null;
+}
+/** 이 아이에게 맞는 하네스 몸집(지금 몸무게 — 자라면 바뀐다) */
+export function harnessSizeFor(pet: PetState, nowMs: number): HarnessSize {
+  const kg = petWeightKg(PET_BREEDS[pet.breedId], petAgeMonths(pet, nowMs), pet.uid);
+  return kg < HARNESS_KG.S ? 'S' : kg < HARNESS_KG.M ? 'M' : 'L';
+}
+export function harnessFits(pet: PetState, size: HarnessSize, nowMs: number): boolean { return harnessSizeFor(pet, nowMs) === size; }
 
 /** 여기서 풀어 줄 수 있는가 */
 export function canUnleash(pet: PetState, terrain: string | null | undefined): { ok: boolean; whyKo?: string } {

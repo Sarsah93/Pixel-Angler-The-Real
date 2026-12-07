@@ -28,6 +28,9 @@ const mem = new Map<string, VoxSheet>();
 const pending = new Map<string, Promise<VoxSheet | null>>();
 const listeners = new Set<(key: string) => void>();
 const progress = new Map<string, number>();
+/** 368(2) — 싣기 · 굽기에 실패한 키(옛 코드 그림으로 돌아간다 — 투명 대기에 갇히지 않게) */
+const failed = new Set<string>();
+export function voxSheetFailed(key: string): boolean { return failed.has(key); }
 
 /** 구운 시트가 메모리에 있으면 그것 */
 export function voxSheetNow(key: string, full = false): VoxSheet | null { const s = mem.get(key); return s && (!full || !s.lite) ? s : null; }
@@ -118,7 +121,8 @@ export function requestVoxSheet(cfg: CharConfig, full = false): Promise<VoxSheet
       s = await new Promise<VoxSheet | null>((done) => { const id = ++seq; waiting.set(id, { key, done }); w.postMessage({ id, cfg }); });
       if (s) void idbPut(key, s);
     }
-    if (s) { mem.set(key, s); for (const fn of listeners) fn(key); }
+    if (s) mem.set(key, s); else failed.add(key);
+    for (const fn of listeners) fn(key);   // 368(2) 실패도 알린다 — 투명 대기 중인 사람이 옛 그림으로 선다
     pending.delete(pkey);
     return s;
   })();

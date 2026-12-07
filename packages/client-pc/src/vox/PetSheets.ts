@@ -6,7 +6,7 @@
  * 키 = 그림 판(`PET_VOX_VER`) + 품종 + 성장 단계. 텍스처 프레임 이름 = `p<행>_<열>`(행 = 8방향 · 열 = 자세 칸).
  */
 import Phaser from 'phaser';
-import type { PetBreedId, PetGrowth } from '@tra/core';
+import type { PetBreedId, PetGrowth, PetWalkGear } from '@tra/core';
 import { PET_CELL, PET_COLS, PET_DIRS, petSheetKey, renderPetSheet } from './VoxPet.js';
 import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture } from '../ui/CanvasTextureGuard.js';
 
@@ -63,8 +63,8 @@ function getWorker(): Worker | null {
 }
 
 /** 시트를 (없으면) 굽는다 — 메모리 → 저장소 → 워커(워커가 없으면 이 자리에서) */
-export function requestPetSheet(breedId: PetBreedId, growth: PetGrowth): Promise<PetSheet | null> {
-  const key = petSheetKey(breedId, growth);
+export function requestPetSheet(breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): Promise<PetSheet | null> {
+  const key = petSheetKey(breedId, growth, gear);
   const hit = mem.get(key);
   if (hit) return Promise.resolve(hit);
   let p = pending.get(key);
@@ -74,8 +74,8 @@ export function requestPetSheet(breedId: PetBreedId, growth: PetGrowth): Promise
     if (!s) {
       const w = getWorker();
       s = w
-        ? await new Promise<PetSheet | null>((done) => { const id = ++seq; waiting.set(id, done); w.postMessage({ id, breedId, growth }); })
-        : renderPetSheet(breedId, growth);
+        ? await new Promise<PetSheet | null>((done) => { const id = ++seq; waiting.set(id, done); w.postMessage({ id, breedId, growth, gear }); })
+        : renderPetSheet(breedId, growth, undefined, gear);
       if (s) void idbPut(key, s);
     }
     if (s) { mem.set(key, s); for (const fn of listeners) fn(key); }
@@ -89,11 +89,11 @@ export function requestPetSheet(breedId: PetBreedId, growth: PetGrowth): Promise
 export const petFrameName = (row: number, col: number): string => `p${row}_${col}`;
 
 /** 시트가 있으면 Phaser 텍스처(키 = 시트 키)로 — 없으면 굽기를 걸고 null */
-export function ensurePetTexture(scene: Phaser.Scene, breedId: PetBreedId, growth: PetGrowth): string | null {
-  const key = petSheetKey(breedId, growth);
+export function ensurePetTexture(scene: Phaser.Scene, breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): string | null {
+  const key = petSheetKey(breedId, growth, gear);
   if (scene.textures.exists(key)) return key;
   const s = mem.get(key);
-  if (!s) { void requestPetSheet(breedId, growth); return null; }
+  if (!s) { void requestPetSheet(breedId, growth, gear); return null; }
   let canvas: Phaser.Textures.CanvasTexture | null = null;
   try { canvas = scene.textures.createCanvas(key, s.w, s.h); } catch { return null; }
   if (!canvas) return null;

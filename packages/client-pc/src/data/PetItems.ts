@@ -10,6 +10,7 @@
  */
 import type { InvItem } from '../store/InventoryStore.js';
 import type { ShopEntry } from './ShopCatalog.js';
+import { HARNESS_SHAPES, HARNESS_SIZES, HARNESS_SHAPE_KO, harnessItemId, type HarnessShape, type HarnessSize } from '@tra/core';
 
 type PetEntry = Omit<ShopEntry, 'price' | 'maxPerPurchase'>;
 
@@ -26,6 +27,28 @@ function kibble(sp: 'cat' | 'dog', kg: number, base: number): PetEntry {
   } as PetEntry;
 }
 
+/**
+ * 368(2) 하네스 셋 × 몸집 셋 — 사용자 결정 「Y자 · H자 · 조끼형」 · 효과는 몸집에 맞는 것만 채울 수 있다.
+ * 값은 시판 언저리(조끼가 가장 비싸고 H자가 가장 싸다 · 큰 치수일수록 비싸다).
+ */
+const HARNESS_PRICE: Readonly<Record<HarnessShape, readonly [number, number, number]>> = {
+  y: [19000, 25000, 32000], h: [15000, 19000, 24000], vest: [22000, 28000, 36000],
+};
+const HARNESS_DESC: Readonly<Record<HarnessShape, string>> = {
+  y: '가슴을 Y자로 감싼다. 어깨가 자유로워 잘 뛰는 아이에게 좋다.',
+  h: '목과 가슴을 두 띠로 두른다. 입히고 벗기기 쉽다.',
+  vest: '몸통을 천으로 감싼다. 목에 걸리는 힘이 가장 적다.',
+};
+const HARNESS_SIZE_KO: Readonly<Record<HarnessSize, string>> = { S: '소형', M: '중형', L: '대형' };
+function harnessEntries(): Record<string, PetEntry> {
+  const out: Record<string, PetEntry> = {};
+  for (const shape of HARNESS_SHAPES) HARNESS_SIZES.forEach((size, i) => {
+    const id = harnessItemId(shape, size);
+    out[id] = { ...ETC, id, name: `${HARNESS_SHAPE_KO[shape]} (${size})`, iconTexture: `px:it_pet_harness_${shape}`, category: 'etc', subCategory: '반려동물',
+      basePrice: HARNESS_PRICE[shape][i]!, weightG: [90, 140, 220][i]!, desc: `${HARNESS_DESC[shape]} ${HARNESS_SIZE_KO[size]}견용.` } as PetEntry;
+  });
+  return out;
+}
 /** 반려동물 아이템 정의(가게가 같은 정의를 쓴다 — 값만 가게마다) */
 export const PET_ITEMS: Readonly<Record<string, PetEntry>> = {
   pet_kibble_cat_1kg: kibble('cat', 1, 9000),
@@ -68,7 +91,15 @@ export const PET_ITEMS: Readonly<Record<string, PetEntry>> = {
     basePrice: 18000, weightG: 120, desc: '숨 쉬고 물도 마실 수 있는 바구니 모양. 맹견은 밖에서 꼭 씌운다.' } as PetEntry,
   pet_poop_bags: { ...ETC, id: 'pet_poop_bags', name: '배변봉투 (30매)', iconTexture: 'px:it_pet_poop_bags', category: 'consumable', subCategory: '반려동물',
     basePrice: 2500, weightG: 60, packUses: 30, desc: '산책길에 싼 것을 담아 온다. 한 번에 한 장.' } as PetEntry,
+  ...harnessEntries(),
 };
+
+/** 진열 줄 — 값은 기본값 그대로(병원은 조금 더) */
+function harnessShop(markup = 1): ShopEntry[] {
+  const out: ShopEntry[] = [];
+  for (const shape of HARNESS_SHAPES) HARNESS_SIZES.forEach((size, i) => out.push(petShopEntry(harnessItemId(shape, size), Math.round((HARNESS_PRICE[shape][i]! * markup) / 500) * 500, 1)));
+  return out;
+}
 
 /** 가게 진열 한 줄 */
 export function petShopEntry(id: string, price: number, max = 5, packQty?: number): ShopEntry {
@@ -113,6 +144,9 @@ export const PET_SALES_VET: ShopEntry[] = [
 
 /** 사이소도 작은 이동장을 판다 */
 PET_SALES_DAILY.push(petShopEntry('pet_carrier', 36000, 1));
+// 368(2) 하네스 — 사이소 · 동물병원
+PET_SALES_DAILY.push(...harnessShop());
+PET_SALES_VET.push(...harnessShop(1.08));
 
 // ── 뜯어 쓰는 양 ────────────────────────────────────────
 

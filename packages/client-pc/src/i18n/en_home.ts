@@ -307,6 +307,9 @@ export const EN_HOME: Record<string, string> = {
   '배변봉투 (30매)': 'Poop bags (30)', '산책길에 싼 것을 담아 온다. 한 번에 한 장.': 'For picking up after the dog on walks. One bag a time.',
   '허수아비': 'Scarecrow', '울타리 그물 (한 구획 분)': 'Fence net (one bed)',
   '문필구의 찌방 열쇠 꾸러미': "Mun Pilgu's float-shop keys", '정옥선의 은가락지': "Jeong Okseon's silver ring", '탁만수의 대나무 깎는 칼': "Tak Mansu's bamboo knife", '잃은 물건 ': 'Lost item ',
+  // 368(2) 하네스
+  '목줄만': 'Leash only', '무엇을 채울까': 'What to put on', '몸집에 안 맞는다.': "Doesn't fit.", '몸집에 맞는 하네스가 없다.': 'No harness that fits.',
+  'Y자 하네스': 'Y-harness', 'H자 하네스': 'H-harness', '조끼 하네스': 'Vest harness',
   '찌방 열쇠 꾸러미': 'float-shop keys', '은가락지': 'silver ring', '대나무 깎는 칼': 'bamboo knife',
   '동전 지갑': 'Coin purse', '누가 떨어뜨린 스푼 루어': 'A spoon lure someone dropped', '누가 두고 간 목장갑': 'Work gloves someone left',
   '지금 산책 중이다.': 'Out on a walk right now.', '함께 걸을 강아지가 없다.': 'No dog to walk with.', '고양이는 집이 제일 좋다.': 'Cats like it best at home.',
@@ -380,4 +383,9 @@ export const EN_HOME_RULES: [RegExp, (m: RegExpMatchArray, tr: (s: string) => st
   [/^(.+) — ([\d,]+)원$/, (m, tr) => `${tr(m[1])} — ${m[2]} won`],
   [/^목줄을 풀자 (.+)[이가] 물그릇으로 달려간다\.$/, (m) => `Off the leash, ${m[1]} runs to the water bowl.`],
   [/^(.+)[이가] 꼬리를 흔들며 문 앞에서 기다린다\.$/, (m) => `${m[1]} waits at the door, tail wagging.`],
+  [/^(Y자|H자|조끼) 하네스 \(([SML])\)$/, (m) => `${m[1] === 'Y자' ? 'Y-harness' : m[1] === 'H자' ? 'H-harness' : 'Vest harness'} (${m[2]})`],
+  [/^(Y자|H자|조끼) 하네스 \(안 맞음\)$/, (m) => `${m[1] === 'Y자' ? 'Y-harness' : m[1] === 'H자' ? 'H-harness' : 'Vest harness'} (doesn't fit)`],
+  [/^가슴을 Y자로 감싼다\. 어깨가 자유로워 잘 뛰는 아이에게 좋다\. (소형|중형|대형)견용\.$/, (m) => `Wraps the chest in a Y. Free shoulders suit dogs that run a lot. For ${m[1] === '소형' ? 'small' : m[1] === '중형' ? 'medium' : 'large'} dogs.`],
+  [/^목과 가슴을 두 띠로 두른다\. 입히고 벗기기 쉽다\. (소형|중형|대형)견용\.$/, (m) => `Two straps around the neck and chest. Easy on, easy off. For ${m[1] === '소형' ? 'small' : m[1] === '중형' ? 'medium' : 'large'} dogs.`],
+  [/^몸통을 천으로 감싼다\. 목에 걸리는 힘이 가장 적다\. (소형|중형|대형)견용\.$/, (m) => `Fabric around the body. Puts the least pull on the neck. For ${m[1] === '소형' ? 'small' : m[1] === '중형' ? 'medium' : 'large'} dogs.`],
 ];

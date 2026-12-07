@@ -142,7 +142,7 @@ import type { MiniMarker, QuestTrackerEntry } from '../ui/RegionHud.js';
 import { TextInput } from '../ui/TextInput.js';
 import { MonologuePanel, OPENING_MONOLOGUE } from '../ui/MonologuePanel.js';
 import { RescuePupField } from './field/RescuePupField.js';
-import { WalkDogField, PasserbyDogs, type ScentTarget } from './field/WalkDogField.js';   // 368차 — 산책 동행
+import { WalkDogField, PasserbyDogs, leashHandPx, type ScentTarget } from './field/WalkDogField.js';   // 368차 — 산책 동행
 import {
   lostFindsOfDay, coinPouchWon, SCENT_JOBS, scentJobSeed, POOP_WITNESS_M, POOP_LEFT_AFFINITY, WARY_NEIGHBORS, WARY_WALK_AFFINITY,
   PET_POOP_BAGS_ID, seededRandom, canUnleash, walkHashStr,
@@ -7822,6 +7822,11 @@ export class RegionFieldScene extends Phaser.Scene {
     const tileOf = (x: number, y: number): [number, number] => [Math.floor(x / TR), Math.floor((y - 1) / TR)];
     this.walkDog = new WalkDogField(this, {
       player: () => ({ x: this.playerBody.x, y: this.playerBody.y, moving: this.walkPrev.moving, facing: this.playerFacing }),
+      playerHand: (tx) => {
+        const o = this.charSprite?.getConfig().outfit ?? { held: 'none' as const, umbHand: undefined };
+        const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' : 'R') : o.held !== 'none' ? 'R' : undefined;
+        return leashHandPx(this.playerSprite.x, this.playerSprite.y, this.playerFacing, tx, busy);
+      },
       tile: TR,
       metersPerTile: 5,
       terrainAtPx: (x, y) => { const [c, r] = tileOf(x, y); return this.terrainAt(c, r) ?? null; },
@@ -7842,7 +7847,7 @@ export class RegionFieldScene extends Phaser.Scene {
       onProgress: () => GameState.markDirty(),
       onPoopLeft: (x, y) => this.onWalkPoopLeft(x, y),
       onMuzzledTick: (x, y) => this.onWalkMuzzledTick(x, y),
-    }, () => HomeStore.walkingDog());
+    }, () => HomeStore.walkingDog(), () => HomeStore.walkGear());
     this.placeLostFinds();
     this.events.once('shutdown', () => { this.walkDog?.destroy(); this.walkDog = undefined; });
   }

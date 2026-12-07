@@ -314,8 +314,12 @@ export class AmbientNpcSystem {
   }
 
   /** 368차 — 행인 자리(지나는 개가 따라 걷는다 · 사람마다 고정 id) */
-  walkerPositions(): { id: number; x: number; y: number; moving: boolean }[] {
-    return this.npcs.map((n, i) => ({ id: i, x: n.walker.x, y: n.walker.y, moving: n.walker.isMoving }));
+  walkerPositions(): { id: number; x: number; y: number; moving: boolean; dir: string; imgY: number; busy?: 'L' | 'R' }[] {
+    return this.npcs.map((n, i) => {
+      const o = n.walker.spr.getConfig().outfit;
+      const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' as const : 'R' as const) : o.held !== 'none' ? 'R' as const : undefined;
+      return { id: i, x: n.walker.x, y: n.walker.y, moving: n.walker.isMoving, dir: n.walker.dir, imgY: n.walker.image.y, busy };
+    });
   }
 
   destroy(): void {

@@ -31,6 +31,7 @@ import {
   newLateBreedState, rollLateStoryArrival, setPetOwnerMults, careAffectionMult, trainGainMult, vetCostMult,
   type PetCarrierKind, type LateBreedState, type LateStoryDef,
   touchWalkDay, walkMoodAdj, canStartWalk, PET_LEASH_ID, PET_MUZZLE_ID, type ScentJobStage,
+  HARNESS_SIZES, harnessItemId, harnessFits, type HarnessShape, type PetWalkGear,
 } from '@tra/core';
 
 /** 368차 — 산책 살림(냄새 일감 진행 · 경계 이웃을 지나친 날 · 주운 떨어진 물건) */
@@ -234,15 +235,34 @@ export class HomeStoreManager {
   /** 368차 — 지금 산책 나와 있는 강아지 */
   walkingDog(): PetState | null { return this.pets.walking && this.pets.dog ? this.pets.dog : null; }
 
-  /** 368차 — 산책을 나선다(목줄 · 맹견 입마개 · 아프지 않음 · 이동장에 든 아이가 아님) */
-  startWalk(now = Date.now()): { ok: boolean; why?: string } {
+  /** 368차 — 산책을 나선다(목줄 · 맹견 입마개 · 아프지 않음 · 이동장에 든 아이가 아님) · 368(2) 하네스(몸집이 맞아야) */
+  startWalk(now = Date.now(), gear: PetWalkGear = 'collar'): { ok: boolean; why?: string } {
     const dog = this.pets.dog;
     if (this.pets.carried === 'dog') return { ok: false, why: '이동장에 들어 있다.' };
     const r = canStartWalk(dog, { leash: !!InventoryStore.find(PET_LEASH_ID), muzzle: !!InventoryStore.find(PET_MUZZLE_ID) });
     if (!r.ok) return { ok: false, why: r.whyKo };
+    if (gear !== 'collar' && dog && !this.fittingHarness(gear, now)) return { ok: false, why: '몸집에 맞는 하네스가 없다.' };
     this.settlePets(now);
     this.pets.walking = true;
+    this.pets.walkGear = gear;
     return { ok: true };
+  }
+
+  /** 368(2) 가방에 든 그 형태의 하네스 중 이 강아지 몸집에 맞는 것(아이템 id) */
+  fittingHarness(shape: HarnessShape, now = Date.now()): string | null {
+    const dog = this.pets.dog;
+    if (!dog) return null;
+    for (const size of HARNESS_SIZES) {
+      const id = harnessItemId(shape, size);
+      if (harnessFits(dog, size, now) && (InventoryStore.find(id)?.qty ?? 0) > 0) return id;
+    }
+    return null;
+  }
+
+  /** 368(2) 지금 산책에 채운 것(하네스를 그새 팔았으면 목걸이) */
+  walkGear(now = Date.now()): PetWalkGear {
+    const g = this.pets.walkGear ?? 'collar';
+    return g === 'collar' || this.fittingHarness(g, now) ? g : 'collar';
   }
 
   /** 368차 — 산책을 마친다(집에 들어오면) — 돌아온 아이 */

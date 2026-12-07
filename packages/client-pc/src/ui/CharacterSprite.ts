@@ -25,7 +25,7 @@ import {
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
 import { paintUmbrella, takeRodTips, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
-import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetFailed, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
 /** 걷기 프레임 순서 — 접지 → 통과 → 접지(반대) → 통과 (144차 — 캐릭터 만들기 프리뷰가 공유) */
@@ -313,7 +313,23 @@ function ensureVoxLiteTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet
   return key;
 }
 
-export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CHAR_SCALE): string {
+/**
+ * 368(2) — 복셀 시트를 싣는 동안 세울 투명 칸(옛 프레임 이름 전부 · 칸 크기 그대로).
+ * 사용자 리포트 「캡처 중간에 왜 예전 캐릭터가 자꾸 랜더링 되는 거지?」 — 필드에 들어온 뒤 3 ~ 8초 동안 행인 133명이 옛 2D 그림으로 섰다.
+ */
+function ensureBlankCharTexture(scene: Phaser.Scene, s: number): string {
+  const key = `chr_blank_${s}`;
+  if (scene.textures.exists(key)) return key;
+  const cell = CHAR_CELL * s;
+  const canvas = scene.textures.createCanvas(key, cell, cell);
+  if (!canvas) return key;
+  for (const d of CHAR_DIRS) for (const f of CHAR_FRAMES) canvas.add(charFrameName(d, f), 0, 0, 0, cell, cell);
+  canvas.refresh();
+  return key;
+}
+
+/** `blankWhilePending` — 마을 사람 스프라이트: 미리 구운 시트를 싣는 동안 옛 그림 대신 투명 칸(368(2)) */
+export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CHAR_SCALE, blankWhilePending = false): string {
   const s = Math.max(1, Math.round(scale));
   if (voxEnabledFor(cfg)) {
     const full = isPlayerCfg(cfg);   // 359 — 주인공은 8방향 온 시트(미리 구운 파일은 마을 사람 칸만)
@@ -324,6 +340,7 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
       // 362(2) 주인공은 직전 복셀 모습을 그대로 둔다(옛 2D 그림으로 번쩍 돌아가지 않게)
       const prev = full ? lastPlayerVoxFor(scene, cfg, s) : null;
       if (prev) return prev;
+      if (blankWhilePending && !full && !voxSheetFailed(vkey)) return ensureBlankCharTexture(scene, s);
     }
   }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
@@ -457,7 +474,7 @@ export class CharacterSprite {
     this.scene = scene;
     this.cfg = cfg;
     this.scale = scale;
-    this.texKey = ensureCharSheet(scene, cfg, scale);
+    this.texKey = ensureCharSheet(scene, cfg, scale, true);
     this.image = scene.add.image(x, y, this.texKey, charFrameName('down', 0)).setOrigin(0.5, 1);
     LIVE.add(this.image);
     this.image.once(Phaser.GameObjects.Events.DESTROY, () => LIVE.delete(this.image));
@@ -485,7 +502,7 @@ export class CharacterSprite {
 
   setConfig(cfg: CharConfig): void {
     this.cfg = cfg;
-    this.texKey = ensureCharSheet(this.scene, cfg, this.scale);
+    this.texKey = ensureCharSheet(this.scene, cfg, this.scale, true);
     this.image.setTexture(this.texKey, charFrameName(this.dir, 0));
     this.applyFrame();
   }

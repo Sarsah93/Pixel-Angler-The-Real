@@ -9,7 +9,7 @@
  *  - 명암 = 색 하나에서 네 단(`ramp` — 테두리 · 그늘 · 기본 · 밝음) · 바깥 테 = 그 색의 가장 짙은 단 · 겹치는 부위 경계(다리 앞뒤) = 한 단 짙게.
  *  - 눈 · 코는 점 도장(2 × 2 눈 · 1 × 1 코) — 깊이 시험으로 보이는 쪽만.
  */
-import type { PetBreed, PetBreedId, PetGrowth } from '@tra/core';
+import type { PetBreed, PetBreedId, PetGrowth, PetWalkGear } from '@tra/core';
 import { PET_BREEDS, PET_GROWTH_SCALE } from '@tra/core';
 import { ramp } from './render.mjs';
 
@@ -20,20 +20,23 @@ const GX = 32;
 const PITCH = (20 * Math.PI) / 180, CP = Math.cos(PITCH), SP = Math.sin(PITCH);
 const LIGHT = (() => { const l = [-0.62, 0.5, 0.62]; const n = Math.hypot(...l); return l.map((x) => x / n) as [number, number, number]; })();
 
-export type PetAnim = 'idle' | 'walk' | 'run' | 'sit' | 'lie' | 'sleep' | 'eat' | 'stretch' | 'beg';
+export type PetAnim = 'idle' | 'walk' | 'run' | 'sit' | 'lie' | 'sleep' | 'eat' | 'stretch' | 'beg' | 'sniff';
 /** 열 차례 — 대기 2 · 걷기 8 · 달리기 6 · 앉기 · 엎드리기 · 잠 · 먹기 2 · 기지개 · 조르기 */
 export const PET_SEQ: Readonly<Record<PetAnim, readonly [number, number]>> = {
-  idle: [0, 2], walk: [2, 8], run: [10, 6], sit: [16, 1], lie: [17, 1], sleep: [18, 1], eat: [19, 2], stretch: [21, 1], beg: [22, 1],
+  idle: [0, 2], walk: [2, 8], run: [10, 6], sit: [16, 1], lie: [17, 1], sleep: [18, 1], eat: [19, 2], stretch: [21, 1], beg: [22, 1], sniff: [23, 2],
 };
-export const PET_COLS = 23;
+export const PET_COLS = 25;
 /** 8방향(행 차례) — 사람 복셀과 같다 */
 export const PET_DIRS = ['down', 'downright', 'right', 'upright', 'up', 'upleft', 'left', 'downleft'] as const;
 export type PetDir = typeof PET_DIRS[number];
 const DIR_DEG = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** 그림 판 — 모형 · 자세를 바꾸면 올린다(브라우저 저장의 옛 시트를 버린다) */
-export const PET_VOX_VER = 'pv364a';
-export function petSheetKey(breedId: PetBreedId, growth: PetGrowth): string { return `${PET_VOX_VER}_${breedId}_${growth}`; }
+export const PET_VOX_VER = 'pv368c';   // 368(2) 고개 숙임(먹기 · 냄새 맡기 — 코가 아래) · 냄새 맡기 자세
+/** 368(2) 하네스를 채운 시트는 따로(목걸이 = 옛 키 그대로) */
+export function petSheetKey(breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): string {
+  return `${PET_VOX_VER}_${breedId}_${growth}${gear === 'collar' ? '' : `_${gear}`}`;
+}
 
 type V3 = [number, number, number];
 type Part = 'body' | 'head' | 'muzzle' | 'ear' | 'legFL' | 'legFR' | 'legBL' | 'legBR' | 'tail' | 'mane' | 'beard';
@@ -83,8 +86,10 @@ interface PoseP {
   /** 한 앞발 들기(조르기) */
   pawUp?: boolean;
   eyesClosed?: boolean;
-  /** 머리를 바닥까지(먹기) — 바닥에서 머리 아래까지 띄울 칸 */
+  /** 머리를 바닥까지(먹기) — 바닥에서 코끝까지 띄울 칸 */
   headFloor?: number;
+  /** 368(2) 고개 숙임(도 — + = 코가 아래 · 귀가 앞으로). 없으면 머리를 세운 채(옛 먹기 자세는 목이 뒤집혀 보였다) */
+  headPitch?: number;
   /** 숨쉬기(몸 굵기 배) */
   breathe: number;
 }
@@ -107,7 +112,9 @@ function poseOf(anim: PetAnim, i: number, cat: boolean): PoseP {
     case 'beg': return { ...base, sit: true, pawUp: true, tailUp: -70, headDrop: -0.5 };
     case 'lie': return { ...base, lie: true, tailUp: -40 };
     case 'sleep': return { ...base, lie: true, headDrop: 2.2, headFwd: 0.8, headTurn: 28, eyesClosed: true, tailUp: -60, tailSway: 60 };
-    case 'eat': return { ...base, headFloor: i ? 0.9 : 0.4, headFwd: 2.6, tailUp: cat ? 40 : 25 };
+    case 'eat': return { ...base, headFloor: i ? 0.9 : 0.4, headFwd: 5.2, headPitch: 55, pitch: -4, tailUp: cat ? 40 : 25 };
+    // 368(2) 냄새 맡기(인사 · 냄새 따라가기) — 고개를 반쯤 숙이고 코를 앞으로 · 꼬리 흔듦
+    case 'sniff': return { ...base, headDrop: i ? 2.6 : 2.1, headFwd: 2.2, headPitch: 38, tailUp: cat ? 45 : 35, tailSway: i ? 14 : -14 };
     case 'stretch': return { ...base, bow: true, swing: [42, 42, 0, 0], pitch: -14, tailUp: cat ? 70 : 45, headDrop: 1.5 };
   }
 }
@@ -119,7 +126,7 @@ function scales(g: PetGrowth): { body: number; head: number; leg: number } {
 }
 
 /** 자세 → 부위 목록(모형 좌표 — 머리 +Y · 위 +Z · 발바닥 z = 0) · 눈 · 코 자리 */
-function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[]; eyes: V3[]; nose: V3 | null; headC: V3; headR: number } {
+function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[]; eyes: V3[]; nose: V3 | null; headC: V3; headR: number; frame: BodyFrame } {
   const B = breed.body, cat = breed.species === 'cat';
   const sc = scales(growth);
   const fur = B.fur;
@@ -177,15 +184,22 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
     neckBase[1] + H * 0.22 + pp.headFwd,
     neckBase[2] + H * 0.42 - pp.headDrop + lieHead + (pp.sit ? 1 : 0),
   ];
-  if (pp.headFloor !== undefined) headC[2] = H * 0.46 + pp.headFloor;
-  prims.push(cone('body', neckBase, [headC[0], headC[1] - H * 0.12, headC[2] - H * 0.15], G * 0.34, H * 0.3));
+  // 회전한 머리 기준 앞쪽(+Y를 headTurn만큼 옆으로 · headPitch만큼 아래로) · 위쪽 — 368(2) 고개 숙임
+  const ht = deg(pp.headTurn), hpt = deg(pp.headPitch ?? 0);
+  const fwd: V3 = [Math.sin(ht) * Math.cos(hpt), Math.cos(ht) * Math.cos(hpt), -Math.sin(hpt)];
+  const side: V3 = [Math.cos(ht), -Math.sin(ht), 0];
+  const up: V3 = [Math.sin(ht) * Math.sin(hpt), Math.cos(ht) * Math.sin(hpt), Math.cos(hpt)];
+  const hp = (s: number, f: number, u: number): V3 => add3(add3(add3(headC, mul3(side, s)), mul3(fwd, f)), mul3(up, u));
+  if (pp.headFloor !== undefined) {
+    // 코끝(주둥이 아래 앞)이 바닥에서 headFloor 칸 — 숙인 머리째 올리고 내린다
+    const mz0 = B.muzzle * sc.head;
+    const tip = hp(0, H * 0.36 + mz0 * 1.05, -H * 0.18);
+    headC[2] += pp.headFloor + 0.3 - tip[2];
+  }
+  // 목은 머리 뒤 아래(머리 틀 기준)로 — 고개를 숙여도 정수리 쪽이 앞을 본다
+  prims.push(cone('body', neckBase, hp(0, -H * 0.12, -H * 0.15), G * 0.34, H * 0.3));
   const hr: V3 = [H * 0.5, H * 0.46, H * 0.46];
   prims.push(ell('head', headC, hr));
-  // 회전한 머리 기준 앞쪽(+Y를 headTurn만큼 옆으로)
-  const ht = deg(pp.headTurn);
-  const fwd: V3 = [Math.sin(ht), Math.cos(ht), 0];
-  const side: V3 = [Math.cos(ht), -Math.sin(ht), 0];
-  const hp = (s: number, f: number, u: number): V3 => add3(add3(add3(headC, mul3(side, s)), mul3(fwd, f)), [0, 0, u]);
   const mz = B.muzzle * sc.head;
   const muzzleC = hp(0, H * 0.36 + mz * 0.45, -H * 0.12);
   prims.push(ell('muzzle', muzzleC, [H * (cat ? 0.22 : 0.2) + 0.3, Math.max(1, mz * 0.6 + 0.6), H * (cat ? 0.16 : 0.18) + 0.2]));
@@ -232,7 +246,7 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
   }
   const eyes: V3[] = [-1, 1].map((s) => hp(s * H * 0.2, H * 0.44, H * 0.06));
   const nose = hp(0, H * 0.36 + mz * 1.05 + 0.6, -H * 0.04 + (cat ? 0 : 0.2));
-  return { prims, eyes, nose, headC, headR: H * 0.5 };
+  return { prims, eyes, nose, headC, headR: H * 0.5, frame: { pitch, sitDrop, hipZ, L, G } };
 }
 
 // ── 무늬 ─────────────────────────────────────────────────
@@ -318,16 +332,77 @@ function mixRGB(a: number, b: number, t: number): number {
   return (r << 16) | (g << 8) | bl;
 }
 
+// ── 하네스 (368(2)) ───────────────────────────────────────
+// 끈 · 조끼는 따로 부피를 세우지 않고 몸통 겉을 그 색으로 칠한다 — 몸 기준 좌표(기울기 · 앉기 전)라 여덟 방향 · 자세마다 몸에 붙어 다닌다.
+
+/** 몸통의 기울기 · 앉음(겉 점 → 몸 기준 좌표로 되돌릴 때) */
+interface BodyFrame { pitch: number; sitDrop: number; hipZ: number; L: number; G: number }
+
+/** 하네스 천 색 — Y자 빨강 · H자 남색 · 조끼 초록 · 고리 쇠 */
+const GEAR_COL: Readonly<Record<Exclude<PetWalkGear, 'collar'>, number>> = { y: 0xa8261e, h: 0x2c4f92, vest: 0x3d8a5c };
+const RING_COL = 0xd8d4c8;
+
+/** 겉 점(모형 좌표) → 몸 기준(lx 옆 · ly 앞 · lz 엉덩이 높이 위) — buildPet의 tilt · lift를 거꾸로 */
+function bodyLocal(p: V3, f: BodyFrame): V3 {
+  const z = p[2] + f.sitDrop * (0.5 - Math.min(0.5, Math.max(-0.5, p[1] / Math.max(1, f.L))));
+  const dy = p[1], dz = z - f.hipZ, c = Math.cos(f.pitch), s = Math.sin(f.pitch);
+  return [p[0], dy * c + dz * s, -dy * s + dz * c];
+}
+
+/** 이 겉 점에 하네스가 덮였으면 그 색 · 아니면 null */
+function gearColorAt(gear: PetWalkGear, p: V3, f: BodyFrame): number | null {
+  if (gear === 'collar') return null;
+  const [lx, ly, lz] = bodyLocal(p, f);
+  const L = f.L, G = f.G, w = Math.max(1, G * (gear === 'vest' ? 0.11 : 0.13));
+  const col = GEAR_COL[gear];
+  // 줄을 거는 고리 — 등 위 · 앞다리 바로 뒤
+  if (Math.abs(lx) < w * 1.1 && Math.abs(ly - L * 0.16) < w * 1.1 && lz > G * 0.36) return RING_COL;
+  const neckLy = L * 0.4, girthLy = L * 0.1;
+  const backStrap = Math.abs(lx) < w * 0.8 && lz > G * 0.22 && ly > girthLy && ly < neckLy;
+  switch (gear) {
+    case 'vest': {
+      if (ly < L * 0.03 || ly > L * 0.45 || lz < -G * 0.3) return null;
+      // 가장자리 단 — 한 단 짙게
+      const edge = ly < L * 0.03 + w * 0.7 || ly > L * 0.45 - w * 0.7 || lz < -G * 0.3 + w * 0.7;
+      return edge ? mixRGB(col, 0x101418, 0.35) : col;
+    }
+    case 'h':
+      if (Math.abs(ly - neckLy) < w || Math.abs(ly - girthLy) < w || backStrap) return col;
+      return null;
+    case 'y': {
+      const shoulder = Math.abs(ly - neckLy) < w && lz > -G * 0.05;           // 어깨 위로 넘어가는 두 갈래
+      const chest = Math.abs(lx) < w * 0.9 && ly > L * 0.3 && lz < G * 0.18;   // 가슴 앞 · 앞다리 사이로 내려가는 한 줄
+      const belly = Math.abs(lx) < w * 0.9 && lz < -G * 0.2 && ly > girthLy && ly < neckLy;
+      if (shoulder || chest || belly || Math.abs(ly - girthLy) < w || backStrap) return col;
+      return null;
+    }
+  }
+}
+
+/**
+ * 368(2) 줄을 거는 자리 — 그림 원점(발 줄 가운데)에서의 화면 오프셋(px). 서 있는 자세 기준.
+ * `neck` = 목걸이(목 앞) · `back` = 하네스 고리(등 위). 방향 = PET_DIRS 차례.
+ */
+export function petAttachPx(breedId: PetBreedId, growth: PetGrowth, dir: number, where: 'neck' | 'back'): { dx: number; dy: number } {
+  const breed = PET_BREEDS[breedId], B = breed.body, sc = scales(growth);
+  const L = B.length * sc.body, G = B.girth * sc.body * (1 + B.fur * 0.22), legH = B.leg * sc.leg;
+  const hipZ = legH + G * 0.42;
+  const p: V3 = where === 'back' ? [0, L * 0.16, hipZ + G * 0.5] : [0, L * 0.4, hipZ + G * 0.36];
+  const a = deg(DIR_DEG[((dir % 8) + 8) % 8]!), ca = Math.cos(a), sa = Math.sin(a);
+  const vx = p[0] * ca + p[1] * sa, vy = -p[0] * sa + p[1] * ca;
+  return { dx: Math.round(GX + vx) - GX, dy: Math.round(vy * SP - p[2] * CP) };
+}
+
 // ── 굽기 ─────────────────────────────────────────────────
 
 const STEP = 0.5;
 const GROUP: Record<Part, number> = { body: 0, mane: 0, tail: 1, head: 2, muzzle: 2, ear: 2, beard: 2, legFL: 3, legFR: 4, legBL: 5, legBR: 6 };
 
 /** 한 장면(자세 · 방향) → 64 × 64 RGBA */
-function renderFrame(breed: PetBreed, growth: PetGrowth, anim: PetAnim, idx: number, yawDeg: number): Uint8ClampedArray {
+function renderFrame(breed: PetBreed, growth: PetGrowth, anim: PetAnim, idx: number, yawDeg: number, gear: PetWalkGear = 'collar'): Uint8ClampedArray {
   const cat = breed.species === 'cat';
   const pp = poseOf(anim, idx, cat);
-  const { prims, eyes, nose, headC, headR } = buildPet(breed, growth, pp);
+  const { prims, eyes, nose, headC, headR, frame } = buildPet(breed, growth, pp);
   const N = PET_CELL * PET_CELL;
   const zb = new Float32Array(N).fill(-1e9);
   const col = new Int32Array(N).fill(-1);
@@ -376,7 +451,8 @@ function renderFrame(breed: PetBreed, growth: PetGrowth, anim: PetAnim, idx: num
           let t = lv > 0.5 ? 3 : lv > -0.08 ? 2 : 1;
           // 곱슬(푸들 · 비숑) — 털 뭉치마다 한 단 오르내림
           if (breed.body.curly && best.part !== 'muzzle' && t > 1 && blob(x, y, z, 1.4, 21) < 0.38) t -= 1;
-          const c0 = coatColor(breed, best.part, [x, y, z], ctx, senior);
+          const gc = (best.part === 'body' || best.part === 'mane') ? gearColorAt(gear, [x, y, z], frame) : null;   // 368(2) 하네스
+          const c0 = gc ?? coatColor(breed, best.part, [x, y, z], ctx, senior);
           zb[i] = depth; baseCol[i] = c0; tone[i] = t; grp[i] = GROUP[best.part];
         }
   }
@@ -445,7 +521,7 @@ function renderFrame(breed: PetBreed, growth: PetGrowth, anim: PetAnim, idx: num
 }
 
 /** 시트 — 행 = 8방향 · 열 = 23자세 */
-export function renderPetSheet(breedId: PetBreedId, growth: PetGrowth, onProgress?: (n: number, total: number) => void): { w: number; h: number; data: Uint8ClampedArray } {
+export function renderPetSheet(breedId: PetBreedId, growth: PetGrowth, onProgress?: (n: number, total: number) => void, gear: PetWalkGear = 'collar'): { w: number; h: number; data: Uint8ClampedArray } {
   const breed = PET_BREEDS[breedId];
   const w = PET_CELL * PET_COLS, h = PET_CELL * PET_DIRS.length;
   const data = new Uint8ClampedArray(w * h * 4);
@@ -457,7 +533,7 @@ export function renderPetSheet(breedId: PetBreedId, growth: PetGrowth, onProgres
   for (let r = 0; r < PET_DIRS.length; r++) {
     for (let c = 0; c < cols.length; c++) {
       const [anim, i] = cols[c]!;
-      const f = renderFrame(breed, growth, anim, i, DIR_DEG[r]!);
+      const f = renderFrame(breed, growth, anim, i, DIR_DEG[r]!, gear);
       for (let y = 0; y < PET_CELL; y++) data.set(f.subarray(y * PET_CELL * 4, (y + 1) * PET_CELL * 4), ((r * PET_CELL + y) * w + c * PET_CELL) * 4);
       onProgress?.(++n, total);
     }

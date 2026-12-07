@@ -1136,6 +1136,7 @@ export type {
   PetSpecies, PetBreedId, PetSizeClass, PetRoute, PetCoatPattern, PetEarShape, PetTailShape, PetBody, PetCoat, PetBreed,
   PetStatKey, PetStats, PetPersonality, PetGrowth, PetSickness, PetState, PetBoarded, PetHousehold, PetActionId, PetWeather, PetContext, PetActionScore,
   PetCommand, PetFoodKind, PetFoodItemLike, PetFoodVerdict, StrayCatState, ShelterAnimal, RescueDogState,
+  HarnessShape, HarnessSize, PetWalkGear,
 } from './types/Pets.js';
 export { PET_BREEDS, PET_BREED_IDS, petBreed, breedsOf } from './db-schema/PetDatabase.js';
 export * from './simulation/PetSim.js';

@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 368 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 368(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 368차) — 산책 동행 · 냄새 찾기 · 텃밭 지키기**
+**최근 변경 (2026-12-07 368(2)차) — 하네스 셋 · 목줄은 손에서 · 숙인 고개 · 행인 그림 기다림**
+
+- 하네스 Y자 · H자 · 조끼 × S · M · L(core `harnessSizeFor` — 지금 몸무게) · 「산책 가자」 → 「무엇을 채울까」 · `pets.walkGear` · 복셀 시트에 칠해 굽기(`gearColorAt`).
+- 줄 끝은 모형에서 계산(`petAttachPx` 목 앞 / 등 고리) · 사람 쪽은 손(`leashHandPx` — 그림 바닥 − 20px · 빈손) · 행인의 개는 옆 24px.
+- 먹기 자세 고개 숙임(`headPitch`) · 인사용 `sniff` 자세(시트 25열 · 판 `pv368c`) · 마을 사람 복셀 파일을 싣는 동안 투명 칸(`chr_blank_*` · 실패하면 옛 그림).
+- 상세: [368(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-368b-harness-hand-poses.md).
+
+**이전 변경 (2026-12-07 368차) — 산책 동행 · 냄새 찾기 · 텃밭 지키기**
 
 - core `simulation/PetWalk.ts` — 목줄(2m · 맹견 1.2m + 입마개) · 모래 · 풀밭에서만 풀어 주기 · 부르기 · 하루 걸음(켠 날만 매듭) · 똥 · 냄새 거리(풍향) · 개 인사 · 텃밭 습격 셋 · 냄새 일감 셋.
 - `scenes/field/WalkDogField.ts`(목줄 따라오기 · 공 · 냄새 당기기 · 지나는 개) · 집 메뉴 「산책 가자」 · 집에 들어오면 끝 · `HomeStore.walkSave`(백필).
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 핏불 허가 다섯 단계(접수대 · 425,000) · 이득 — 집 아이 진료 · 약값 반 · 훈련 2배 · 정 1.25배(`PET_OWNER_MULTS`) · 경계 이웃 다섯 · 칭호 「편견 너머」.
 - `ui/LatePetFlow.ts` · 대화 「무슨 일 있으세요?」 → 대화 창 위 이름 짓기 · 그 사람 이동장째 넘겨받기 · `HomeStore.care.late`(백필).
 - 상세: [367 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-367-late-breed-stories.md).
-
-**이전 변경 (2026-12-06 366차) — 동물병원(보호소 겸) · 이동장 · 맡는 이웃 · 첫 강아지**
-
-- 동물병원 15곳(가게 종류 `vet` · 손 자리 · 다른 가게 문 0곳 이동 · 설계 격자 다시 굽기 뒤 `assign_styles` · 새 건물 그림 3) · 실내 보호 칸 넷.
-- core `simulation/PetClinic.ts` — 진료 · 약 · 배탈 · 피부병 · 보호 칸 주간 목록 · 입양 · 구조 공고 10일 · 맡는 이웃 · 이동장 둘.
-- `ui/VetDesk.ts` · 이동장(`pets.carried` · 짐 무게) · 탁새벽네 · 해녀 모녀 대화 선택지 · 속초 방파제 황구 새끼(`RescuePupField`).
-- 상세: [366 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-366-vet-shelter-first-dog.md).

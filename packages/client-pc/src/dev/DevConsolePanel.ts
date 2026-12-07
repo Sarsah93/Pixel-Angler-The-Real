@@ -415,11 +415,12 @@ function buildPetSection(box: HTMLElement): void {
   // 368차 — 산책: 목줄 · 입마개 · 배변봉투 · 공 지급 · 냄새 일감 바로 받기 · 텃밭 짐승 밤(지난 사흘 다시 굴림)
   const walkKit = document.createElement('button'); walkKit.textContent = '산책 용품'; styleBtn(walkKit);
   walkKit.onclick = () => {
-    for (const id of ['pet_leash', 'pet_muzzle', 'pet_poop_bags', 'pet_ball']) {
+    const harness = Object.keys(PET_ITEMS).filter((k) => k.startsWith('pet_harness_'));   // 368(2) 하네스 셋 × 몸집 셋
+    for (const id of ['pet_leash', 'pet_muzzle', 'pet_poop_bags', 'pet_ball', ...harness]) {
       const d = PET_ITEMS[id];
       if (d && !InventoryStore.find(id)) InventoryStore.addItem({ ...d } as InvItemTemplate, 1);
     }
-    info.textContent = '목줄 · 입마개 · 배변봉투 · 공 — 집에서 강아지 [F] 「산책 가자」';
+    info.textContent = '목줄 · 입마개 · 배변봉투 · 공 · 하네스 9 — 집에서 강아지 [F] 「산책 가자」';
   };
   const jobNow = document.createElement('button'); jobNow.textContent = '냄새 일감 받기'; styleBtn(jobNow);
   jobNow.onclick = () => {

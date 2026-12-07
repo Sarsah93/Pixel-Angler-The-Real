@@ -275,7 +275,16 @@ export interface PetHousehold {
   carried?: PetSpecies | null;
   /** 368차 — 산책 나간 강아지(목줄 — 집에는 없다 · 집에 들어오면 끝) */
   walking?: boolean;
+  /** 368(2) 산책에 채운 것 — 목걸이(목줄만) 또는 하네스 형태. 없으면 목걸이 */
+  walkGear?: PetWalkGear;
 }
+
+/** 368(2) 하네스 형태 — Y자(가슴 Y · 어깨 자유) · H자(목 · 가슴 두 띠) · 조끼형(몸통을 천으로) */
+export type HarnessShape = 'y' | 'h' | 'vest';
+/** 368(2) 하네스 몸집 */
+export type HarnessSize = 'S' | 'M' | 'L';
+/** 368(2) 산책에 채우는 것 — 목걸이(목줄만) · 하네스 셋 */
+export type PetWalkGear = 'collar' | HarnessShape;
 
 /** 집 안에서 하는 일(욕구 점수로 고른다) */
 export type PetActionId =

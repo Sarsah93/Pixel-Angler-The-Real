@@ -7,6 +7,7 @@ import {
   leashLengthM, LEASH_M, needsMuzzle, canStartWalk, canUnleash, recallChance, walkNeedM, touchWalkDay, addWalkDistance,
   walkMoodAdj, petFatMult, rollPoop, scentReachM, bearingDeg, greetDog, raidChance, rollGardenRaid, applyGardenRaid,
   birdScareMult, raidNightsToRoll, offerableScentJob, SCENT_JOBS, lostFindsOfDay, GARDEN_RAIDERS,
+  harnessSizeFor, harnessFits, harnessItemId, parseHarnessItem,
 } from './PetWalk.js';
 import { createPet } from './PetSim.js';
 import { petGuardStrength } from './PetLateBreeds.js';
@@ -161,5 +162,15 @@ describe('368 산책 동행', () => {
     // 떨어진 물건 — 같은 날 같은 고장이면 같다
     expect(lostFindsOfDay('sokcho_v2', T0)).toEqual(lostFindsOfDay('sokcho_v2', T0 + 3600_000));
     expect(lostFindsOfDay('sokcho_v2', T0).picks.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('368(2) 하네스 — 몸무게대로 S · M · L · 강아지 때는 작은 것 · 아이템 id 왕복', () => {
+    expect(harnessSizeFor(dog('dog_maltese'), T0)).toBe('S');
+    expect(harnessSizeFor(dog('dog_golden'), T0)).toBe('L');
+    const pup = createPet({ breedId: 'dog_golden', name: '아기', ageMonths: 2, route: 'shelter', nowMs: T0 });
+    expect(harnessSizeFor(pup, T0)).toBe('S');
+    expect(harnessFits(dog('dog_golden'), 'S', T0)).toBe(false);
+    expect(parseHarnessItem(harnessItemId('vest', 'M'))).toEqual({ shape: 'vest', size: 'M' });
+    expect(parseHarnessItem('pet_leash')).toBeNull();
   });
 });
