@@ -25,7 +25,8 @@ import {
 import { photoPortraitKey } from './FacePhoto.js';
 import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
 import { paintUmbrella, takeRodTips, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
-import { onVoxSheetReady, requestVoxSheet, voxPrebaked, voxSheetFailed, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { onVoxSheetReady, requestVoxSheet, voxDepthAt, voxPrebaked, voxSheetFailed, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { DEPTH_COT } from '../vox/depth.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
 /** 걷기 프레임 순서 — 접지 → 통과 → 접지(반대) → 통과 (144차 — 캐릭터 만들기 프리뷰가 공유) */
@@ -206,8 +207,27 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   if (!refreshCanvasTexture(canvas, `복셀 캐릭터 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
   generatedKeys.set(baseKey, key);
   VOX_TEX.add(key);
+  VOX_TEX_SRC.set(key, { vkey, s });
   notePlayerVox(cfg, s, key);
   return key;
+}
+
+/** 370(2) 주인공 복셀 텍스처 → 그 시트 키 · 배율(깊이 지도를 찾는다) */
+const VOX_TEX_SRC = new Map<string, { vkey: string; s: number }>();
+
+/**
+ * 370(2) 사람 그림의 월드 점(wx, wy)에 그려진 몸의 깊이(`vox/depth.ts` 약속 — 월드 깊이 · 클수록 앞).
+ * 주인공 복셀 텍스처(배율 1)만 — 빈 칸 · 깊이 없는 시트(옛 저장 · 마을 사람)면 null.
+ */
+export function charDepthAt(img: Phaser.GameObjects.Image, wx: number, wy: number): number | null {
+  const src = VOX_TEX_SRC.get(img.texture.key);
+  if (!src || src.s !== 1 || !img.visible) return null;
+  const f = img.frame;
+  const left = img.x - img.displayOriginX, top = img.y - img.displayOriginY;
+  const u = Math.floor(wx - left), v = Math.floor(wy - top);
+  if (u < 0 || v < 0 || u >= f.cutWidth || v >= f.cutHeight) return null;
+  const d = voxDepthAt(src.vkey, f.cutX + u, f.cutY + v);
+  return d === null ? null : d + top * DEPTH_COT;
 }
 
 /**

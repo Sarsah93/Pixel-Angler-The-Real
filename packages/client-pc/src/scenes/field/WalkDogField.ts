@@ -17,7 +17,9 @@ import {
   scentReachM, bearingDeg, petScent, greetDog, playWithPet, OFF_LEASH_RANGE_M, FETCH_THROW_M, POOP_PICKUP_GRACE_MS,
   particle, type PetState, type PetBreedId, type DogGreet, type PetWalkGear,
 } from '@tra/core';
-import { ensurePetTexture, petFrameName } from '../../vox/PetSheets.js';
+import { ensurePetTexture, petDepthAt, petFrameName } from '../../vox/PetSheets.js';
+import { DEPTH_COT } from '../../vox/depth.js';
+import { drawLeash3D, handPoint, imageOccluder, pointAboveGround, type LeashPt } from './Leash3D.js';
 import { PET_FOOT_Y, PET_SEQ, petAttachPx, type PetAnim } from '../../vox/VoxPet.js';
 import { playSfx } from '../../audio/SfxBank.js';
 
@@ -49,6 +51,9 @@ export interface WalkHost {
   player(): { x: number; y: number; moving: boolean; facing: 'up' | 'down' | 'left' | 'right' };
   /** 368(2) 주인 손 자리(목줄이 나가는 곳) — 개 쪽 x를 받아 빈손을 고른다 */
   playerHand(towardX: number): { x: number; y: number };
+  /** 370(2) 주인 그림(목줄 입체 가림) · 그 그림의 월드 점 깊이(`vox/depth.ts` — 없으면 null) */
+  playerImage?(): Phaser.GameObjects.Image | null;
+  playerDepthAt?(wx: number, wy: number): number | null;
   /** 칸 크기(px) · 한 칸의 지도 미터 */
   tile: number;
   metersPerTile: number;
@@ -461,6 +466,14 @@ export class WalkDogField {
     g.setDepth(this.host.depthOf(by) + 0.001);
   }
 
+  /** 자세 한 장의 길이(ms) */
+  private frameMs(): number {
+    return this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'eat' ? 260 : this.anim === 'sniff' ? 220 : 900;
+  }
+
+  /** 370(2) 마지막으로 그린 목줄 — 그린 점 · 가린 점(검수) */
+  lastLeash: { shown: number; hidden: number } = { shown: 0, hidden: 0 };
+
   private draw(pet: PetState, p: { x: number; y: number; facing: string }, leashPx: number): void {
     const breed = PET_BREEDS[pet.breedId as PetBreedId];
     const growth = petGrowth(breed, petAgeMonths(pet, Date.now()));
@@ -470,26 +483,30 @@ export class WalkDogField {
     if (key) {
       if (this.img.texture.key !== key) this.img.setTexture(key, petFrameName(this.dir, 0));
       const [c0, n] = PET_SEQ[this.anim];
-      const ms = this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'eat' ? 260 : this.anim === 'sniff' ? 220 : 900;
-      this.img.setFrame(petFrameName(this.dir, c0 + (n > 1 ? Math.floor(this.t / ms) % n : 0)));
+      this.img.setFrame(petFrameName(this.dir, c0 + (n > 1 ? Math.floor(this.t / this.frameMs()) % n : 0)));
       this.img.setPosition(Math.round(this.x), Math.round(this.y)).setVisible(true).setDepth(this.host.depthOf(this.y));
     } else this.img.setVisible(false);
     // 목줄 — 주인 손에서 목까지(팽팽하면 곧게 · 느슨하면 처짐)
     const g = this.leashG;
     g.clear();
     const [hx, hy] = DIR_V[this.dir]!;
-    // 368(2) 줄 거는 자리 — 목걸이는 목 앞 · 하네스는 등 고리(모형 좌표에서 품종 · 방향마다 계산)
-    const at = petAttachPx(pet.breedId, growth, this.dir, gear === 'collar' ? 'neck' : 'back');
-    const sitDy = this.anim === 'sit' || this.anim === 'beg' ? 3 : this.anim === 'lie' || this.anim === 'sleep' ? 6 : 0;
-    const neckX = Math.round(this.x) + at.dx, neckY = Math.round(this.y) + at.dy + sitDy;
+    // 370(2) 줄 거는 자리 — 그 자세(앉음 · 엎드림 · 숙임)의 고리 점을 모형에서(목걸이는 목 앞 위 · 하네스는 등 고리)
+    const nf = PET_SEQ[this.anim][1];
+    const idx = nf > 1 ? Math.floor(this.t / this.frameMs()) % nf : 0;
+    const at = petAttachPx(pet.breedId, growth, this.dir, gear === 'collar' ? 'neck' : 'back', this.anim, idx);
+    const fx0 = Math.round(this.x), fy0 = Math.round(this.y);
+    const ring: LeashPt = { x: fx0 + at.dx, s: fy0 + at.dy, w: at.d + fy0 * DEPTH_COT };
     if (!this.offLeash && this.mode !== 'recall') {
-      const { x: handX, y: handY } = this.host.playerHand(neckX);
-      const dist = Math.hypot(neckX - handX, neckY - handY);
+      const hand = this.host.playerHand(ring.x);
+      const pimg = this.host.playerImage?.() ?? null;
+      const a = handPoint(hand.x, hand.y, pimg ? pimg.y : p.y, this.host.playerDepthAt ?? null);
+      const dist = Math.hypot(ring.x - a.x, ring.s - a.s);
       const sag = Math.max(0, 1 - dist / leashPx) * 14;
-      const mx = (handX + neckX) / 2, my = (handY + neckY) / 2 + sag;
-      const curve = new Phaser.Curves.QuadraticBezier(new Phaser.Math.Vector2(handX, handY), new Phaser.Math.Vector2(mx, my), new Phaser.Math.Vector2(neckX, neckY));
-      g.lineStyle(1.5, 0xc83a3a, 1);
-      curve.draw(g, 12);
+      // 줄 토막마다 개 · 사람 그림의 깊이와 견준다 — 뒤로 지나가는 토막은 그리지 않는다
+      const dogOcc = key ? imageOccluder(this.img, (sx, sy) => petDepthAt(key, sx, sy)) : null;
+      const pd = this.host.playerDepthAt;
+      const manOcc = pd ? (px: number, py: number, w: number): boolean => { const d = pd(px + 0.5, py + 0.5); return d !== null && d > w + 1.5; } : null;
+      this.lastLeash = drawLeash3D(g, 0xc83a3a, a, ring, sag, [dogOcc, manOcc]);
       g.setDepth(Math.max(this.host.depthOf(this.y), this.host.depthOf(p.y)) + 0.0004);
     }
     // 입마개(맹견) — 주둥이 쪽 작은 바구니
@@ -574,9 +591,15 @@ export class PasserbyDogs {
         d.img.setFrame(petFrameName(d.dir, c0 + (n > 1 ? Math.floor(d.t / (moving ? 95 : 900)) % n : 0)));
         d.img.setPosition(Math.round(d.x), Math.round(d.y)).setVisible(true).setDepth(this.depthOf(d.y));
       }
-      const nx = d.x + DIR_V[d.dir]![0] * 6, ny = d.y - 10;
-      const hand = leashHandPx(w.x, w.imgY ?? w.y + 2, w.dir ?? 'down', nx, w.busy);   // 368(2) 행인도 손에서
-      d.leash.clear().lineStyle(1, 0x3a5aa0, 1).lineBetween(hand.x, hand.y, nx, ny);
+      // 370(2) 행인의 개도 목 앞 고리 · 입체 가림(개 그림만 — 행인 그림은 깊이 지도가 없다)
+      const anim: PetAnim = moving ? 'walk' : 'idle';
+      const [, an] = PET_SEQ[anim];
+      const at = petAttachPx(d.breed, 'adult', d.dir, 'neck', anim, an > 1 ? Math.floor(d.t / (moving ? 95 : 900)) % an : 0);
+      const fx0 = Math.round(d.x), fy0 = Math.round(d.y);
+      const ring: LeashPt = { x: fx0 + at.dx, s: fy0 + at.dy, w: at.d + fy0 * DEPTH_COT };
+      const hand = leashHandPx(w.x, w.imgY ?? w.y + 2, w.dir ?? 'down', ring.x, w.busy);   // 368(2) 행인도 손에서
+      d.leash.clear();
+      drawLeash3D(d.leash, 0x3a5aa0, pointAboveGround(hand.x, hand.y, w.y), ring, 2, [key ? imageOccluder(d.img, (sx, sy) => petDepthAt(key, sx, sy)) : null]);
       d.leash.setDepth(Math.max(this.depthOf(d.y), this.depthOf(w.y)) + 0.0004);
     }
     for (const [id, d] of this.dogs) {

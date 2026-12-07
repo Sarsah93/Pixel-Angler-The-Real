@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 370 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 370(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,15 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 370차) — 식당 넓히기(갈래 여덟 · 탁자 여섯 · 구워 먹기 · 손님)**
+**최근 변경 (2026-12-07 370(2)차) — 목줄 입체 가림 · 자세별 고리 · 시험장 곧은 대 휘두름**
+
+- 개 · 사람 복셀 시트가 깊이 지도를 함께 굽는다(`vox/depth.ts` 약속 · `petDepthAt` · `charDepthAt`) · 반려동물 판 `pv370b` · 주인공 옛 저장분은 `bakeDepthLater`로 깊이만(`VOX_VER` 그대로 — 미리 구운 마을 사람 파일 보존).
+- 목줄 = 손 · 고리 3D 직선 + 중력 처짐 · 1px 토막마다 두 그림 깊이와 견줘 뒤면 건너뜀(`scenes/field/Leash3D.ts`) — 사용자 결정 「머리 위치로만이 아니라 공간 / 기하학적으로」.
+- 고리는 그 자세의 몸 틀(기울기 · 앉음 · 엎드림)로 옮긴 몸 겉 위(`petAttachPx(…, anim, idx)` — 옛 `sitDy` 삭제) · 행인의 개도 입체(개 그림만).
+- 시험장(`docs/artifacts/vox346/play369`) — 같은 가림 · 곧은 대 휘두름(`RodCastView` 그대로) · 대 길이 · 릴 · 빠르기 ×0.12.
+- 상세: [370(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-370b-leash-depth-cast-playground.md).
+
+**이전 변경 (2026-12-07 370차) — 식당 넓히기(갈래 여덟 · 탁자 여섯 · 구워 먹기 · 손님)**
 
 - 음식점 2,474곳을 갈래 여덟으로(`tools/classify_dine.py` — OSM 원래 이름 · cuisine · 바닷가 80m · 해시 → pois `dine`) · 갈래 메뉴 · 실제 영업시간(자정 넘김) · 간판 갈래 색(옛 지도).
 - 탁자 여섯(드럼통 · 석쇠 탁자 + 덕트 · 포차 원탁 · 좌식 · 회전 원탁 · 2인) — 붙박이 6종 3D 굽기 · 손님(core `DineCrowd` — 시각 · 요일 · 비 · 축제 · 자리 2개는 늘 남김).
@@ -343,11 +351,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 새 고장 `rod_guide` 끝 가이드 깨짐(쓸 수 있음 · 줄 마모 3배 · 비거리 0.95 · 수리점) · [H] 매달기 → 훅 키퍼 → 감아올리기 · 감기면 서서 풀기 · 감긴 채 던지면 35% 초릿대.
 - `RodDangle` 3D 진자(위아래로 걸어도 끌림) · 실측 바람 · 거두기 그림 · `InventoryStore.rigStow` · `rodTipWrapped`(백필) · F8 `rodCarry.*`.
 - 상세: [369 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-369-rod-carry-accidents.md).
-
-**이전 변경 (2026-12-07 368(2)차) — 하네스 셋 · 목줄은 손에서 · 숙인 고개 · 행인 그림 기다림**
-
-- 하네스 Y자 · H자 · 조끼 × S · M · L(core `harnessSizeFor` — 지금 몸무게) · 「산책 가자」 → 「무엇을 채울까」 · `pets.walkGear` · 복셀 시트에 칠해 굽기(`gearColorAt`).
-- 줄 끝은 모형에서 계산(`petAttachPx` 목 앞 / 등 고리) · 사람 쪽은 손(`leashHandPx` — 그림 바닥 − 20px · 빈손) · 행인의 개는 옆 24px.
-- 먹기 자세 고개 숙임(`headPitch`) · 인사용 `sniff` 자세(시트 25열 · 판 `pv368c`) · 마을 사람 복셀 파일을 싣는 동안 투명 칸(`chr_blank_*` · 실패하면 옛 그림).
-- (3) 숙인 자세 해부 — 앞몸 낮춤(−14°) · 앞다리 두 마디 굽힘 · 두 마디 목(뒤통수) · 털 무늬 몸 기준 좌표(판 `pv368d` · 등 혹 · 끊긴 목 · 목 윗면 흰 얼룩 고침).
-- 상세: [368(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-368b-harness-hand-poses.md).

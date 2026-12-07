@@ -1,5 +1,7 @@
-/* 369까지 시험장 — 게임이 구운 주인공(대를 세워 든 8방향) · 하네스 찬 개 그림을 싣고, 369 판정(바닥 속도 변화 · 확률 · 바람 · 3D 진자)을 옮겨 돌린다.
-   규칙 원본: core simulation/RodCarry.ts · config/tuning.ts rodCarry · client scenes/field/RodDangle.ts · WalkDogField.ts(목줄 따라오기 · 손 자리) */
+/* 370(2)까지 시험장 — 게임이 구운 주인공(대를 세워 든 8방향) · 하네스 찬 개 그림 · 두 그림의 깊이 지도를 싣고,
+   369 판정(바닥 속도 변화 · 확률 · 바람 · 3D 진자) · 370(2) 목줄 입체 가림 · 362 던지기(곧은 대 휘두름)를 옮겨 돌린다.
+   규칙 원본: core simulation/RodCarry.ts · CastRelease.ts · CastingPhysicsEngine.ts · config/tuning.ts rodCarry ·
+   client scenes/field/RodDangle.ts · RodCastView.ts · Leash3D.ts · WalkDogField.ts(목줄 따라오기 · 손 자리) */
 (() => {
   const D = window.PLAY369_DATA;
   const cv = document.getElementById('pc');
@@ -40,9 +42,9 @@
     lure: { rows: ['k', 'mM', 'mM', 'mM', 'm', 'k'], ox: 0 }, sinker: { rows: ['k', 'n', 'nN', 'nN', 'N'], ox: 0 },
   };
   const PAL = { '#': '#96341a', a: '#ff963c', b: '#e4601c', c: '#c84e14', k: '#2a2c30', r: '#cc1e1e', y: '#fadc28', w: '#f0f0eb', s: '#c8c8c3', m: '#c9d2dc', M: '#5a6e86', n: '#6b6f75', N: '#45484d' };
-  function drawShape(kind, x, y) {
+  function drawShape(kind, x, y, flip = false) {
     const sh = SHAPES[kind]; if (!sh) return;
-    sh.rows.forEach((row, j) => [...row].forEach((ch, i) => { const c = PAL[ch]; if (!c) return; ctx.fillStyle = c; ctx.fillRect(x + i - sh.ox, y + 1 + j, 1, 1); }));
+    sh.rows.forEach((row, j) => [...row].forEach((ch, i) => { const c = PAL[ch]; if (!c) return; ctx.fillStyle = c; ctx.fillRect(x + (flip ? sh.ox - i : i - sh.ox), y + 1 + j, 1, 1); }));
   }
   const RIG_NAME = { ball: '구멍찌 채비', stick: '막대찌 채비', sinker: '무거운 봉돌 채비', lure: '루어', none: '빈 대' };
 
@@ -50,6 +52,24 @@
   const pImg = new Image(); pImg.src = 'play369/player.png';
   const petCache = {};
   const petImg = (b, g) => petCache[b + g] ??= Object.assign(new Image(), { src: `play369/pet_${b}_${g}.png` });
+  // 370(2) 깊이 지도 — PNG(R = 높은 바이트 · G = 낮은 바이트 · 값 + 32768) → Int16(× 8 · 빈 칸 −32768)
+  //   값 = 칸 윗줄을 땅 y 0에 둔 깊이(클수록 앞) · 월드 깊이 = 값 + 칸 윗줄 y × cot20 (vox/depth.ts)
+  const depthCache = {};
+  function depthMap(src) {
+    if (depthCache[src]) return depthCache[src].arr ? depthCache[src] : null;
+    const e = depthCache[src] = { arr: null, w: 0 };
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+      const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+      const px = g.getImageData(0, 0, c.width, c.height).data, a = new Int16Array(c.width * c.height);
+      for (let i = 0; i < a.length; i++) a[i] = ((px[i * 4] << 8) | px[i * 4 + 1]) - 32768;
+      e.arr = a; e.w = c.width;
+    };
+    im.src = src;
+    return null;
+  }
+  const depthAt = (m, x, y) => { if (!m || x < 0 || y < 0 || x >= m.w) return null; const q = m.arr[y * m.w + x]; return q === undefined || q === -32768 ? null : q / 8; };
   const DIRS8 = ['down', 'downright', 'right', 'upright', 'up', 'upleft', 'left', 'downleft'];
   // 8방향 행 — 아래 0 · 오른쪽 아래 1 · 오른쪽 2 … (atan2(x, y): 아래 0° · 오른쪽 90°)
   const dirOf = (vx, vy) => ((Math.round(Math.atan2(vx, vy) / (Math.PI / 4)) % 8) + 8) % 8;
@@ -98,9 +118,9 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false };
+  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin' };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
-    stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0,
+    stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
   const DG = { x: 380, y: 450, dir: 0, anim: 'idle', t: 0, trail: [], still: 0 };
   const dangle = { x: 0, d: 0, z: LINE, vx: 0, vd: 0, vz: 0, tx: 0, ty: 0, init: false };
@@ -141,7 +161,7 @@
     log(`흔들림 — 감김 ${(tc * 100).toFixed(1)}%${O.rig === 'sinker' ? ` · 가이드 ${(hc * 100).toFixed(1)}%` : ''} · 무사`, 'mute');
   }
   function pressH() {
-    if (P.busy > 0 || P.cast > 0) return;
+    if (P.busy > 0 || P.cs) return;
     if (P.tip) { say('대가 손에 없다 — 「새 대로」', 'mute'); return; }
     if (O.rig === 'none') { say('매단 채비가 없다', 'mute'); return; }
     if (P.wrapped) { busy(R.untangleMs, '줄 푸는 중', () => { P.wrapped = false; say('줄을 풀었다'); }); return; }
@@ -150,16 +170,206 @@
     if (next === 'keeper') busy(R.keeperMs, '훅 키퍼에 거는 중', done); else done();
   }
   function busy(ms, what, done) { P.busy = ms; P.busyWhat = what; P.busyDone = done; refresh(); }
-  function cast() {
-    if (P.busy > 0 || P.cast > 0) return;
+  // ── 362 던지기 — 곧은 대 휘두름(RodCastView · CastRelease · CastingPhysicsEngine 그대로 · 한 칸 = 1px) ──
+  const CAST_STYLES = {
+    float: { thetaRest: 80, thetaBack: 140, thetaRelease: 72, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
+    surf: { thetaRest: 85, thetaBack: 172, thetaRelease: 66, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
+    lure: { thetaRest: 70, thetaBack: 128, thetaRelease: 44, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
+  };
+  const STYLE_KO = { float: '찌 — 부드럽게 높이', surf: '원투 — 크게 넘겨 낮고 길게', lure: '루어 — 짧고 빠르게 · 옆으로 비스듬히' };
+  const cl01 = (v) => Math.max(0, Math.min(1, v));
+  const castTheta = (sp, p) => sp.thetaRest + (sp.thetaBack - sp.thetaRest) * cl01(p);
+  const swingTheta = (sp, from, t) => { const k = cl01(t), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; return from + (sp.thetaFollow - from) * e; };
+  function swingReleaseT(sp, from) {
+    if (from <= sp.thetaRelease) return 0;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (swingTheta(sp, from, m) > sp.thetaRelease) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+  const styleKey = () => (O.rig === 'lure' ? 'lure' : O.rig === 'sinker' ? 'surf' : 'float');
+  const PITCH = (20 * Math.PI) / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), COT = CP / SP;
+  const ROD_CPM = 33, ROD_MAX = 123, ROD_BUTT = 0.08, HANG_CELLS = 9, CAST_GRAV = 420;
+  const lengthCells = (m) => Math.min(ROD_MAX, Math.max(40, m * ROD_CPM));
+  const aimVec = () => { const a = (P.dir * Math.PI) / 4; return { x: Math.sin(a), y: Math.cos(a) }; };
+  /** 대 3D 방향(지도 틀 — X 오른쪽 · Y 카메라 쪽 · Z 위) */
+  function rodDir(aim, thetaDeg, sideDeg) {
+    const th = (thetaDeg * Math.PI) / 180, sd = (sideDeg * Math.PI) / 180, rx = -aim.y, ry = aim.x, c = Math.cos(th), s2 = Math.sin(th);
+    let X = c * aim.x, Y = c * aim.y, Z = s2;
+    X = X * Math.cos(sd) + rx * Math.sin(sd); Y = Y * Math.cos(sd) + ry * Math.sin(sd); Z *= Math.cos(sd);
+    const l = Math.hypot(X, Y, Z) || 1;
+    return [X / l, Y / l, Z / l];
+  }
+  const proj3 = (v) => [v[0], v[1] * SP - v[2] * CP];
+  /** 쥔 손(굽기가 칸마다 남긴 자리) — 없으면 몸 오른쪽 가슴께 */
+  function handOf(name) {
+    const h = D.hands?.[name], left = Math.round(P.x) - 32, top = Math.round(P.y) - 80;
+    return h ? { x: left + h[0], y: top + h[1], front: h[2] === 1 } : { x: P.x + 5, y: P.y - 24, front: true };
+  }
+  function rodPoint(H, Lc, d, f, t) {
+    const [px, py] = proj3(d);
+    let x = H.x + px * Lc * t, y = H.y + py * Lc * t;
+    if (t > 0) {
+      // 휨 — 끝으로 갈수록(t²) · 휘두름에 뒤로 · 무게로 아래
+      const th = (f.theta * Math.PI) / 180, [ex, ey] = proj3([-Math.sin(th) * f.aim.x, -Math.sin(th) * f.aim.y, Math.cos(th)]), k = Lc * t * t;
+      x += ex * k * 0.24 * f.lagBend;
+      y += ey * k * 0.24 * f.lagBend + CP * k * 0.13 * f.droop;
+    }
+    return [x, y];
+  }
+  const castWind = () => { if (O.wind <= 0) return { x: 0, y: 0 }; const to = ((O.windFrom + 180) * Math.PI) / 180, a = O.wind * 5; return { x: Math.sin(to) * a, y: -Math.cos(to) * a }; };
+
+  function startCharge() {
+    if (P.busy > 0 || P.cs) return;
     if (P.tip) { say('대가 손에 없다 — 「새 대로」', 'mute'); return; }
+    if (O.rig === 'none') { say('매단 채비가 없다', 'mute'); return; }
     if (P.wrapped) {
       if (Math.random() < snapChance(q())) { damage('rod_tip', '감긴 채 던졌다'); return; }
       say('줄이 감겨 채비가 나가지 않는다', 'warn'); return;
     }
-    P.stow = 'hang'; P.cast = 700;
-    say(P.guide ? '던졌다 — 비거리 ×0.95 · 줄 마모 ×3 (깨진 끝 가이드)' : '던졌다');
+    P.stow = 'hang';
+    const sk = styleKey();
+    P.cs = { phase: 'charge', sk, style: CAST_STYLES[sk], kind: O.rig, clock: 0, power: 0, target: 0.45 + Math.random() * 0.4, hang: null, trail: null };
     refresh();
+  }
+  function releaseCharge() {
+    const c = P.cs; if (!c || c.phase !== 'charge') return;
+    c.onTarget = Math.abs(c.power - c.target) <= c.style.targetHalf;
+    c.from = castTheta(c.style, c.power); c.ms = 0; c.releaseT = swingReleaseT(c.style, c.from); c.released = false; c.phase = 'swing';
+    log(`휘두름 — ${STYLE_KO[c.sk]} · 힘 ${Math.round(c.power * 100)}%${c.onTarget ? ' · 정투' : ''}`, c.onTarget ? '' : 'mute');
+  }
+  function stepCast(dtMs) {
+    const c = P.cs; if (!c) return;
+    const dms = Math.min(50, dtMs) * O.slow, dt = dms / 1000;
+    c.clock += dms;
+    if (c.phase === 'charge') { c.power = (Math.sin(c.clock / 320) + 1) / 2; return; }
+    if (c.phase === 'swing') {
+      c.ms += dms;
+      const t = c.ms / c.style.swingMs;
+      if (!c.released && t >= c.releaseT) {
+        c.released = true;
+        // 놓는 자리 = 놓는 기울기의 대 끝 — 땅 자리는 손에서 대의 가로 몫만큼 앞 · 높이는 그 땅 자리와 화면 대 끝의 차이
+        const aim = aimVec(), H = handOf(`v${P.dir}_31`), Lc = lengthCells(O.rodLen), d = rodDir(aim, c.style.thetaRelease, c.style.sideDeg), [px, py] = proj3(d);
+        const tx = H.x + px * Lc, ty = H.y + py * Lc, gy = P.y + d[1] * Lc;
+        const k = (P.guide ? 0.95 : 1), hor = ((170 + c.power * 230 + 60) * k) / c.style.loft, ver = (120 + c.power * 150) * c.style.loft;
+        c.proj = { x: tx, y: gy, z: Math.max(6, gy - ty), vx: aim.x * hor, vy: aim.y * hor, vz: ver, wind: castWind() };
+      }
+      if (t >= 1) c.phase = c.released ? 'flight' : 'settle';
+      return;
+    }
+    if (c.phase === 'flight' && c.proj) {
+      const pr = c.proj;
+      pr.vx += (pr.wind.x - pr.vx * 0.4) * dt; pr.vy += (pr.wind.y - pr.vy * 0.4) * dt; pr.vz -= CAST_GRAV * dt;
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
+      if (pr.z <= 0) { pr.z = 0; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y); log(`착수 — ${Math.round(Math.hypot(pr.x - P.x, pr.y - P.y) / 32 * 5) / 5}m 쯤`, 'mute'); }
+      return;
+    }
+    if (c.phase === 'settle') { c.since = (c.since ?? 0) + dms; if (c.since > 1400) { c.phase = 'back'; c.back = 0; } return; }
+    if (c.phase === 'back') {
+      c.back += dms;
+      const H = handOf(`v${P.dir}_31`), k = cl01(c.back / 900), e = k * k;
+      const tip = c.lastTip ?? H;
+      if (c.proj) { c.proj.x = c.land.x + (tip.x - c.land.x) * e; c.proj.y = c.land.y + (tip.y + 12 - c.land.y) * e; c.proj.z = Math.sin(k * Math.PI) * 6; }
+      if (k >= 1) { P.cs = null; restDangle(); refresh(); }
+    }
+  }
+  /** 이번 프레임의 대 그림(게임 rodCastFrame과 같은 값) */
+  function castFrame() {
+    const c = P.cs; if (!c) return null;
+    const base = { aim: aimVec(), sideDeg: c.style.sideDeg, kind: c.kind, wind: castWind() };
+    if (c.phase === 'charge') return { ...base, phase: 'charge', theta: castTheta(c.style, c.power), lagBend: 0, droop: 0.15 };
+    if (c.phase === 'swing') { const t = Math.min(1, c.ms / c.style.swingMs); return { ...base, phase: 'swing', theta: swingTheta(c.style, c.from, t), lagBend: Math.sin(Math.PI * Math.min(1, t * 1.15)), droop: 0.1 }; }
+    const rig = c.proj ? { x: c.proj.x, y: c.proj.y - c.proj.z, vx: c.proj.vx, vy: c.proj.vy - c.proj.vz } : null;
+    if (c.phase === 'flight' && rig) return { ...base, phase: 'flight', theta: c.style.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
+    if (c.phase === 'back' && rig) return { ...base, phase: 'flight', theta: 50, lagBend: 0, droop: 0.2, rig };
+    if (c.phase === 'settle' && rig) return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35, rig, since: c.since ?? 0 };
+    return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35 };
+  }
+  const splashes = [];
+  function splash(x, y) { for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 14 + Math.random() * 18; splashes.push({ x, y, dx: Math.cos(a) * v, dy: Math.sin(a) * v, t: 0 }); } }
+
+  /** 손 쪽 그림 — 표적 호 · 대 · 가이드 · 릴 · 매단 채비(사람 칸 격자) */
+  function drawRodNear(f, H, cx, cy, dtMs) {
+    const c = P.cs, Lc = lengthCells(O.rodLen), d = rodDir(f.aim, f.theta, f.sideDeg);
+    const dot = (x, y, col, a = 1) => { ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(Math.round(x) - cx, Math.round(y) - cy, 1, 1); ctx.globalAlpha = 1; };
+    // 표적 호(힘을 모으는 동안) — 대 끝이 힘 0 ~ 1에 그리는 길 · 표적은 황동
+    if (f.phase === 'charge') {
+      let prev = null;
+      for (let i = 0; i <= 40; i++) {
+        const p = i / 40, [px, py] = proj3(rodDir(f.aim, castTheta(c.style, p), f.sideDeg)), ix = Math.round(H.x + px * Lc), iy = Math.round(H.y + py * Lc);
+        if (prev && prev[0] === ix && prev[1] === iy) continue;
+        prev = [ix, iy];
+        if (Math.abs(p - c.target) <= c.style.targetHalf) { dot(ix + 1, iy + 2, '#1a1d24', 0.7); dot(ix + 2, iy + 1, '#1a1d24', 0.7); dot(ix, iy, '#e0b04c'); dot(ix + 1, iy, '#e0b04c'); dot(ix, iy + 1, '#8a6a2c'); dot(ix + 1, iy + 1, '#8a6a2c'); }
+        else if (i % 2 === 0) { dot(ix + 1, iy + 1, '#1a1d24', 0.55); dot(ix, iy, '#f4f1e8', 0.9); }
+      }
+    }
+    // 대 — 손잡이(손 뒤 · 굵게) · 블랭크(가늘게) · 가이드
+    let lx = NaN, ly = NaN;
+    const n = Math.ceil(Lc * (1 + ROD_BUTT)) * 2;
+    for (let i = 0; i <= n; i++) {
+      const t = -ROD_BUTT + ((1 + ROD_BUTT) * i) / n, [wx, wy] = rodPoint(H, Lc, d, f, t), ix = Math.round(wx), iy = Math.round(wy);
+      if (ix === lx && iy === ly) continue;
+      lx = ix; ly = iy;
+      if (t < 0.06) { dot(ix, iy, '#17191d'); dot(ix, iy + 1, '#17191d'); } else dot(ix, iy, '#2c313a');
+    }
+    for (const t of [0.34, 0.54, 0.71, 0.85]) { const [wx, wy] = rodPoint(H, Lc, d, f, t); dot(wx, wy + 1, '#a9b2bc'); }
+    if (P.guide) { const [wx, wy] = rodPoint(H, Lc, d, f, 0.985); dot(wx - 1, wy, '#e8702a'); dot(wx, wy - 1, '#e8702a'); }
+    // 릴 — 손 조금 앞 · 대 아래
+    {
+      const [wx, wy] = rodPoint(H, Lc, d, f, 0.05), ix = Math.round(wx), iy = Math.round(wy);
+      const rows = { spin: ['.k.', 'kmk', 'kMk', '.k.'], bait: ['kkk', 'mMm'], drum: ['.kk.', 'kmMk', 'kMmk', '.kk.'] }[O.reel], oy = O.reel === 'bait' ? -2 : 1, ox = -Math.floor(rows[0].length / 2);
+      rows.forEach((row, j) => [...row].forEach((ch, k) => { if (ch !== '.') dot(ix + ox + k, iy + oy + j, ch === 'k' ? '#1c1e22' : ch === 'm' ? '#9aa3ad' : '#5f6874'); }));
+    }
+    const [tipX, tipY] = rodPoint(H, Lc, d, f, 1);
+    c.lastTip = { x: tipX, y: tipY };
+    // 대 끝에 매단 채비(던지기 전) — 진자
+    if (f.phase === 'charge' || f.phase === 'swing') {
+      const L = f.kind === 'lure' ? 6 : HANG_CELLS, dt = (Math.min(50, dtMs) * O.slow) / 1000;
+      let h = c.hang;
+      if (!h || Math.hypot(tipX - h.tx, tipY - h.ty) > 60) h = c.hang = { x: tipX, y: tipY + L, vx: 0, vy: 0, tx: tipX, ty: tipY };
+      const steps = 8, hs = dt / steps, ptx = h.tx, pty = h.ty, tvx = dt > 0 ? (tipX - ptx) / dt : 0, tvy = dt > 0 ? (tipY - pty) / dt : 0;
+      for (let k = 1; k <= steps && hs > 0; k++) {
+        const kx = ptx + ((tipX - ptx) * k) / steps, ky = pty + ((tipY - pty) * k) / steps;
+        h.vy += 1500 * hs; const damp = Math.exp(-3.2 * hs); h.vx *= damp; h.vy *= damp;
+        const rx = h.vx - tvx, ry = h.vy - tvy, rs = Math.hypot(rx, ry);
+        if (rs > 80) { h.vx = tvx + (rx / rs) * 80; h.vy = tvy + (ry / rs) * 80; }
+        let nx = h.x + h.vx * hs, ny = h.y + h.vy * hs;
+        const ddx = nx - kx, ddy = ny - ky, l = Math.hypot(ddx, ddy) || 1;
+        nx = kx + (ddx / l) * L; ny = ky + (ddy / l) * L;
+        h.vx = (nx - h.x) / hs; h.vy = (ny - h.y) / hs; h.x = nx; h.y = ny;
+      }
+      h.tx = tipX; h.ty = tipY;
+      const x0 = Math.round(tipX), y0 = Math.round(tipY), x1 = Math.round(h.x), y1 = Math.round(h.y), m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let k = 1; k <= m; k++) dot(x0 + ((x1 - x0) * k) / m, y0 + ((y1 - y0) * k) / m, '#e9edf1', 0.7);
+      drawShape(f.kind, x1 - cx, y1 - cy);
+    }
+  }
+  /** 날아가는 · 내려앉은 채비 — 대 끝에서 줄(바람 쪽으로 휨 · 내려앉으면 늘어짐) */
+  function drawRodFar(f, cx, cy, dtMs) {
+    const c = P.cs; if (!f.rig || !c.lastTip) return;
+    const tipX = c.lastTip.x, tipY = c.lastTip.y, R2 = { x: f.rig.x, y: f.rig.y }, since = f.since ?? 0;
+    if (f.phase === 'settle') R2.y += Math.sin(since * 0.024) * 2.2 * Math.exp(-since / 320) + 1;
+    const wl = Math.hypot(f.wind.x, f.wind.y), wk = wl > 0 ? Math.min(46, wl * 0.11) / wl : 0;
+    const slack = f.phase === 'flight' ? 0.06 : 0.16, span = Math.hypot(R2.x - tipX, R2.y - tipY);
+    const C = { x: (tipX + R2.x) / 2 + f.wind.x * wk, y: (tipY + R2.y) / 2 + f.wind.y * wk + span * slack };
+    ctx.strokeStyle = 'rgba(233,237,241,.8)'; ctx.lineWidth = 1; ctx.beginPath();
+    const segs = Math.max(8, Math.min(40, Math.round(span / 10)));
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, cc = t * t;
+      const x = Math.round(a * tipX + b * C.x + cc * R2.x) + 0.5 - cx, y = Math.round(a * tipY + b * C.y + cc * R2.y) + 0.5 - cy;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    const gx = Math.round(R2.x), gy = Math.round(R2.y);
+    // 찌 채비 — 찌 아래 봉돌 · 바늘이 뒤따라 흔들린다
+    if (f.phase === 'flight' && (f.kind === 'ball' || f.kind === 'stick')) {
+      const sp = Math.hypot(f.rig.vx, f.rig.vy) || 1, want = { x: R2.x - (f.rig.vx / sp) * 9, y: R2.y - (f.rig.vy / sp) * 9 + 5 };
+      const tr = c.trail ?? (c.trail = { ...want }), k = 1 - Math.exp(-((Math.min(50, dtMs) * O.slow) / 1000) * 9);
+      tr.x += (want.x - tr.x) * k; tr.y += (want.y - tr.y) * k;
+      ctx.strokeStyle = 'rgba(233,237,241,.55)'; ctx.beginPath(); ctx.moveTo(gx + 0.5 - cx, gy + 0.5 - cy); ctx.lineTo(Math.round(tr.x) + 0.5 - cx, Math.round(tr.y) + 0.5 - cy); ctx.stroke();
+      drawShape('sinker', Math.round(tr.x) - cx, Math.round(tr.y) - 1 - cy);
+    } else c.trail = null;
+    const spin = (f.kind === 'lure' || f.kind === 'sinker') && f.phase === 'flight' && Math.floor(now / 70) % 2 === 1;
+    drawShape(f.kind, gx - cx, gy - 1 - cy, spin);
   }
 
   // ── 입력 — 화살표 · WASD · Shift 뛰기 · H · 화면 누르고 있기 ──
@@ -170,9 +380,9 @@
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
     if (k === 'h' && !e.repeat) pressH();
-    if (k === 'c' && !e.repeat) cast();
+    if (k === 'c' && !e.repeat) startCharge();
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === 'c') releaseCharge(); });
   window.addEventListener('blur', () => keys.clear());
   let ptr = null;
   const toWorld = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * VW + cam.x, y: ((e.clientY - r.top) / r.height) * VH + cam.y }; };
@@ -188,14 +398,14 @@
     const dt = Math.min(dtMs, 50) / 1000;
     now += dtMs;
     if (P.busy > 0) { P.busy -= dtMs; if (P.busy <= 0) { P.busy = 0; const f = P.busyDone; P.busyDone = null; f?.(); refresh(); } }
-    if (P.cast > 0) P.cast = Math.max(0, P.cast - dtMs);
+    stepCast(dtMs);
     let ix = 0, iy = 0;
     if (keys.has('arrowleft') || keys.has('a')) ix -= 1;
     if (keys.has('arrowright') || keys.has('d')) ix += 1;
     if (keys.has('arrowup') || keys.has('w')) iy -= 1;
     if (keys.has('arrowdown') || keys.has('s')) iy += 1;
     if (ptr && !ix && !iy) { const dx = ptr.x - P.x, dy = ptr.y - (P.y - 20); if (Math.hypot(dx, dy) > 10) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); ix = Math.round(Math.cos(a)); iy = Math.round(Math.sin(a)); } }
-    if (P.busy > 0 || P.cast > 0) { ix = 0; iy = 0; }
+    if (P.busy > 0 || P.cs) { ix = 0; iy = 0; }
     const want = ix || iy;
     P.running = !!want && (keys.has('shift') || O.runLock);
     const sp = WALK * (P.running ? RUN_MULT : 1), n = Math.hypot(ix, iy) || 1;
@@ -231,10 +441,16 @@
       P.stepT += dtMs; while (P.stepT >= step) { P.stepT -= step; P.phase = (P.phase + 1) % 12; }
     } else { P.idleT += dtMs; if (P.idleT >= 300) { P.idleT = 0; P.idleI = (P.idleI + 1) % 4; } }
     updateDog(dtMs);
-    cam.x = Math.max(0, Math.min(WW - VW, P.x - VW / 2)); cam.y = Math.max(0, Math.min(WH - VH, P.y - 40 - VH / 2));
+    // 날아가는 채비가 화면 밖이면 카메라가 좇는다(게임 updateCastCamera)
+    const fol = P.cs?.proj && P.cs.phase !== 'swing' ? { x: P.cs.proj.x, y: P.cs.proj.y - P.cs.proj.z } : null;
+    const want2 = fol && (Math.abs(fol.x - P.x) > VW / 2 - 60 || Math.abs(fol.y - P.y) > VH / 2 - 60) ? { x: (fol.x + P.x) / 2, y: (fol.y + P.y) / 2 } : { x: P.x, y: P.y - 40 };
+    const tx2 = Math.max(0, Math.min(WW - VW, want2.x - VW / 2)), ty2 = Math.max(0, Math.min(WH - VH, want2.y - VH / 2));
+    cam.x += (tx2 - cam.x) * Math.min(1, dtMs / 120); cam.y += (ty2 - cam.y) * Math.min(1, dtMs / 120);
   }
   function frameCol() {
-    if (P.cast > 0) return 29 + Math.min(4, Math.floor(((700 - P.cast) / 700) * 5));
+    // 362 낚시 자세 — 힘 모으기 · 놓기 전 = 젖힘(30) · 놓은 뒤 · 날아감 = 놓음(31) · 내려앉음 = 쥐고 기다림(29)
+    const c = P.cs;
+    if (c) return c.phase === 'charge' ? 30 : c.phase === 'swing' ? (c.ms / c.style.swingMs < c.releaseT ? 30 : 31) : c.phase === 'settle' ? 29 : 31;
     if (P.moving) return (P.running ? 16 : 4) + P.phase;
     return P.idleI;
   }
@@ -261,7 +477,7 @@
     S.tx = tx; S.ty = ty;
   }
   function drawDangle(cx, cy) {
-    if (!hasRig() || P.cast > 0) return;
+    if (!hasRig() || P.cs) return;
     const S = dangle, stow = effStow();
     if (stow === 'keeper' && !P.wrapped) return;
     const x0 = Math.round(S.tx - cx), y0 = Math.round(S.ty - cy);
@@ -302,11 +518,16 @@
     const ld = Math.hypot(DG.x - p.x, DG.y - p.y);
     if (ld > LEASH) { const k = LEASH / ld, nx = p.x + (DG.x - p.x) * k, ny = p.y + (DG.y - p.y) * k; if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; } else if (ld > LEASH * 2) { DG.x = p.x - 20; DG.y = p.y + 6; } }
   }
+  /** 지금 개 그림 칸(자세 · 몇째 장 · 열) */
+  function dogFrame() {
+    const anim = SEQ[DG.anim] ? DG.anim : 'idle', [c0, n] = SEQ[anim];
+    const ms = anim === 'walk' ? 95 : anim === 'run' ? 70 : anim === 'sniff' ? 220 : 900;
+    const idx = n > 1 ? ((Math.floor(DG.t / ms) % n) + n) % n : 0;
+    return { anim, idx, col: c0 + idx };
+  }
   function drawDog(cx, cy) {
     const im = petImg(O.dog, O.gear); if (!im.complete || !im.naturalWidth) return;
-    const [c0, n] = SEQ[DG.anim] || SEQ.idle;
-    const ms = DG.anim === 'walk' ? 95 : DG.anim === 'run' ? 70 : DG.anim === 'sniff' ? 220 : 900;
-    const col = c0 + (n > 1 ? Math.floor(DG.t / ms) % n : 0);
+    const { col } = dogFrame();
     const x = Math.round(DG.x) - 32 - cx, y = Math.round(DG.y) - PET_FOOT - cy;
     ctx.drawImage(im, col * 64, DG.dir * 64, 64, 64, x, y, 64, 64);
   }
@@ -316,13 +537,53 @@
     const off = f.startsWith('down') && f !== 'down' ? [-6, 6] : f === 'down' ? [-10, 9] : f.startsWith('up') && f !== 'up' ? [6, -6] : f === 'up' ? [9, -10] : f === 'right' ? [2, -1] : [1, -2];
     return { x: P.x + off[1], y: P.y - 20 };
   }
+  // ── 370(2) 목줄 입체 가림(Leash3D 그대로) — 손 · 고리 두 점을 3D로 잇고, 토막마다 개 · 사람 그림 깊이와 견줘 가려지면 건너뛴다 ──
+  const LEASH_EPS = 1.5;
+  const ptAboveGround = (x, s2, ground) => { const z = Math.max(0, (ground - s2) / CP); return { x, s: s2, w: s2 * COT + z / SP }; };
+  const heightOf = (p) => (p.w - p.s * COT) * SP;
+  /** 사람 그림 깊이(월드) — 지금 칸 */
+  function manDepth(wx, wy) {
+    const m = depthMap('play369/player_d.png'), name = `v${P.dir}_${frameCol()}`, fr = D.frames[name];
+    if (!m || !fr) return null;
+    const left = Math.round(P.x) - 32, top = Math.round(P.y) - 80, u = Math.floor(wx - left), v = Math.floor(wy - top);
+    if (u < 0 || v < 0 || u >= 64 || v >= 80) return null;
+    const d = depthAt(m, fr[0] + u, fr[1] + v);
+    return d === null ? null : d + top * COT;
+  }
+  function dogDepth(wx, wy) {
+    const m = depthMap(`play369/pet_${O.dog}_${O.gear}_d.png`); if (!m) return null;
+    const left = Math.round(DG.x) - 32, top = Math.round(DG.y) - PET_FOOT, u = Math.floor(wx - left), v = Math.floor(wy - top);
+    if (u < 0 || v < 0 || u >= 64 || v >= 64) return null;
+    const d = depthAt(m, dogFrame().col * 64 + u, DG.dir * 64 + v);
+    return d === null ? null : d + top * COT;
+  }
+  const leashStat = { shown: 0, hidden: 0 };
   function drawLeash(cx, cy) {
-    const at = D.pets.dogs[O.dog].att[O.gear === 'collar' ? 'neck' : 'back'][DG.dir];
-    const sitDy = DG.anim === 'sit' ? 3 : 0;
-    const nx = Math.round(DG.x) + at[0], ny = Math.round(DG.y) + at[1] + sitDy, h = handPx();
-    const dist = Math.hypot(nx - h.x, ny - h.y), sag = Math.max(0, 1 - dist / LEASH) * 14;
-    ctx.strokeStyle = '#c83a3a'; ctx.lineWidth = 1.5; ctx.beginPath();
-    ctx.moveTo(h.x - cx, h.y - cy); ctx.quadraticCurveTo((h.x + nx) / 2 - cx, (h.y + ny) / 2 + sag - cy, nx - cx, ny - cy); ctx.stroke();
+    const tab = D.pets.dogs[O.dog].att[O.gear === 'collar' ? 'neck' : 'back'], { anim, idx } = dogFrame();
+    const at = (tab[anim] ?? tab.idle)[Math.min(idx, (tab[anim] ?? tab.idle).length - 1)][DG.dir];
+    const fx = Math.round(DG.x), fy = Math.round(DG.y);
+    const b = { x: fx + at[0], s: fy + at[1], w: at[2] + fy * COT };
+    // 손 — 손 픽셀(없으면 둘레 2칸에서 가장 가까운 칠한 칸)의 깊이 · 그것도 없으면 몸 가운데 어림
+    const h = handPx();
+    let a = null, bd = 1e9;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const d = manDepth(h.x + dx + 0.5, h.y + dy + 0.5); if (d !== null && dx * dx + dy * dy < bd) { bd = dx * dx + dy * dy; a = { x: h.x, s: h.y, w: d + 0.5 }; } }
+    if (!a) a = ptAboveGround(h.x, h.y, P.y);
+    const dist = Math.hypot(b.x - a.x, b.s - a.s), sag = Math.max(0, 1 - dist / LEASH) * 14;
+    const za = heightOf(a), zb = heightOf(b), sagZ = sag / CP, n = Math.max(2, Math.ceil((dist + sag * 2) * 2));
+    let lx = NaN, ly = NaN; leashStat.shown = 0; leashStat.hidden = 0;
+    ctx.fillStyle = '#c83a3a';
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      let x = a.x + (b.x - a.x) * t, s2 = a.s + (b.s - a.s) * t, w = a.w + (b.w - a.w) * t;
+      const sg = Math.min(4 * t * (1 - t) * sagZ, Math.max(0, za + (zb - za) * t - 0.5));
+      s2 += sg * CP; w -= sg * SP;
+      const px = Math.floor(x), py = Math.floor(s2);
+      if (px === lx && py === ly) continue;
+      lx = px; ly = py;
+      const dd = dogDepth(px + 0.5, py + 0.5), md = manDepth(px + 0.5, py + 0.5);
+      if ((dd !== null && dd > w + LEASH_EPS) || (md !== null && md > w + LEASH_EPS)) { leashStat.hidden++; continue; }
+      ctx.fillRect(px - cx, py - cy, 1, 1); leashStat.shown++;
+    }
   }
 
   // ── 그리기 ──
@@ -339,7 +600,10 @@
     items.push({ y: P.y, f: () => {
       const left = Math.round(P.x) - 32, top = Math.round(P.y) - 80;
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(P.x - cx, P.y - cy - 1, 11, 4, 0, 0, 7); ctx.fill();
+      const cf = castFrame(), H = cf ? handOf(name) : null;
+      if (cf && H && !H.front) drawRodNear(cf, H, cx, cy, dtMs);   // 손이 몸 뒤면 대도 몸 뒤
       if (fr && pImg.complete) ctx.drawImage(pImg, fr[0], fr[1], 64, 80, left - cx, top - cy, 64, 80);
+      if (cf && H && H.front) drawRodNear(cf, H, cx, cy, dtMs);
       const tip = D.tips[name];
       if (tip) stepDangle(left + tip[0], top + tip[1], dtMs / 1000); else restDangle();
       if (tip) drawDangle(cx, cy);
@@ -347,6 +611,14 @@
     } });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
     if (O.dog !== 'none') drawLeash(cx, cy);
+    // 날아가는 줄 · 채비(세계 격자 · 맨 위) · 물보라
+    { const cf = castFrame(); if (cf) drawRodFar(cf, cx, cy, dtMs); }
+    for (let i = splashes.length - 1; i >= 0; i--) {
+      const sp = splashes[i]; sp.t += (dtMs * O.slow) / 420;
+      if (sp.t >= 1) { splashes.splice(i, 1); continue; }
+      const up = sp.t < 0.5 ? sp.t * 2 : 2 - sp.t * 2;
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : '#cfe8f6'; ctx.fillRect(Math.round(sp.x + sp.dx * sp.t) - cx, Math.round(sp.y + sp.dy * (1 - (1 - up) * (1 - up))) - cy, 2, 2);
+    }
     // 대 끝 돋보기(4배 · 왼쪽 아래)
     const tip2 = D.tips[name];
     if (tip2) {
@@ -403,18 +675,25 @@
   seg('pGear', 'gear');
   $('pWind').addEventListener('input', (e) => { O.wind = Number(e.target.value); $('pWindOut').textContent = `${O.wind} m/s`; refresh(); });
   $('pH').addEventListener('click', pressH);
-  $('pCast').addEventListener('click', cast);
+  // 던지기 단추 — 누르고 있으면 힘을 모으고(대가 젖혀진다) 떼면 휘두른다(게임과 같다)
+  $('pCast').addEventListener('pointerdown', (e) => { e.preventDefault(); startCharge(); });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('pCast').addEventListener(ev, releaseCharge);
+  seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel');
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });
   $('pNew').addEventListener('click', () => { Object.assign(P, { stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, jolts: 0 }); restDangle(); log('새 대로 바꿨다'); refresh(); });
 
   // ── 돌리기 ──
   let last = performance.now();
   function frame(t) {
-    const dt = Math.min(100, t - last); last = t;
+    const dt = Math.max(0, Math.min(100, t - last)); last = t;   // 첫 rAF 시각이 시작 시각보다 앞설 수 있다(음수 → 개 그림 칸 −1)
     if (playVisible()) { update(dt); draw(dt); }
     requestAnimationFrame(frame);
   }
   refresh();
-  log('화살표 · WASD로 걷기 · Shift로 뛰기 · H 거두기 · C 던지기 (화면을 누르고 있으면 그쪽으로 걷는다)', 'mute');
+  log('화살표 · WASD로 걷기 · Shift로 뛰기 · H 거두기 · C를 누르고 있다가 황동 칸에서 떼면 던지기 (화면을 누르고 있으면 그쪽으로 걷는다)', 'mute');
+  // 깊이 지도 미리 싣기
+  depthMap('play369/player_d.png');
+  for (const [b, info] of Object.entries(D.pets.dogs)) for (const g of info.gears) depthMap(`play369/pet_${b}_${g}_d.png`);
+  window.__PLAY370 = { P, DG, O, cam, leashStat, castFrame, startCharge, releaseCharge };
   requestAnimationFrame(frame);
 })();

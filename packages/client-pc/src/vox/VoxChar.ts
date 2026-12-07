@@ -16,6 +16,7 @@ import { CELL, DIRS, GY, ramp, raycast, renderA } from './render.mjs';
 import { ANIMS } from './anim.mjs';
 import { drawUmbrella, markRodHand, type VoxUmbrella } from './umbrella.mjs';
 import STAMP from './stamp.json';
+import { DEPTH_COT, DEPTH_EMPTY, DEPTH_Q } from './depth.js';
 
 /** 8방향 이름(행 차례) — 아래 · 오른쪽 아래 · 오른쪽 · 오른쪽 위 · 위 · 왼쪽 위 · 왼쪽 · 왼쪽 아래 */
 export type VoxDir = 'down' | 'downright' | 'right' | 'upright' | 'up' | 'upleft' | 'left' | 'downleft';
@@ -162,7 +163,8 @@ export const VOX_TALL_EXTRA = 16;
 export function voxCellH(cfg: CharConfig): number { return cfg.outfit.held === 'umbrella' || cfg.outfit.held === 'rod' ? CELL + VOX_TALL_EXTRA : CELL; }   // 360 세워 든 낚싯대 끝도 머리 위로 나간다
 
 /** 한 칸 굽기 — 발 줄 맞춤(dy) · 늘린 칸이면 위 줄은 발 줄을 내려 다시 쏜 결과에서(얼굴 도장 없이 · 겹친 줄로 테두리를 잇는다) */
-function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf> | null, dy: number, CH: number, headOver = true): Uint8ClampedArray {
+/** `depthOut` — 370(2) 깊이 지도(CELL × CH · `depth.ts` 약속)를 채운다. 광선이 닿은 칸 = 40 − t(광선 깊이) · 테 · 도장 칸 = 가장 앞 이웃 */
+function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildParts>, look: VoxLook, yaw: number, face: ReturnType<typeof voxFaceOf> | null, dy: number, CH: number, headOver = true, depthOut?: Int16Array): Uint8ClampedArray {
   const E = CH - CELL;
   const rcMain = raycast(vg, yaw, headOver), rcUp = E > 0 ? raycast(vg, yaw, headOver, GY + E) : null;
   const main = renderA(vg, built, look, yaw, face ? { face, rc: rcMain } : { rc: rcMain, eyes: false });
@@ -178,6 +180,14 @@ function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildP
     else if (up && rcUp && y < 0 && y + E >= 0) { src = up; sy = y + E; rc = rcUp; }   // 위 칸은 발 줄을 E만큼 내려 쏘았다 — 본 칸 줄 y = 위 칸 줄 y + E
     if (!src) continue;
     out.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), r * CELL * 4);
+    if (depthOut) {
+      // 모형 원점(발)은 본 칸 GY줄 · 늘린 칸이면 E · 발 맞춤 dy만큼 아래 — 깊이 = (40 − t) + 원점 줄 × cot20
+      const base = (GY + E + dy) * DEPTH_COT;
+      for (let x = 0; x < CELL; x++) {
+        if (rc.hit[sy * CELL + x]! < 0) continue;
+        depthOut[r * CELL + x] = Math.round((40 - (rc.depth as Float32Array)[sy * CELL + x]! + base) * DEPTH_Q);
+      }
+    }
     if (hitOf && depOf) for (let x = 0; x < CELL; x++) { hitOf[r * CELL + x] = rc.hit[sy * CELL + x]!; depOf[r * CELL + x] = (rc.depth as Float32Array)[sy * CELL + x]!; }
   }
   if (umb && hitOf && depOf) {
@@ -200,25 +210,48 @@ function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildP
   // 362 낚시 자세 — 낚싯대를 쥔 손 자리(대 · 릴 · 줄은 게임이 그린다)
   const grip = (built as { rodGrip?: { hand: number[]; headC: number[] } | null }).rodGrip;
   if (grip) markRodHand(out, CH, E, dy, grip, yaw);
+  if (depthOut) {
+    // 테 · 도장 · 대 칸 — 4이웃 중 가장 앞 칸의 깊이(한 겹)
+    const fill: [number, number][] = [];
+    for (let i = 0; i < CELL * CH; i++) {
+      if (!out[i * 4 + 3] || depthOut[i] !== DEPTH_EMPTY) continue;
+      const x = i % CELL, r = (i - x) / CELL;
+      let best: number = DEPTH_EMPTY;
+      for (const [dx, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const xx = x + dx, rr = r + dr;
+        if (xx < 0 || rr < 0 || xx >= CELL || rr >= CH) continue;
+        const q = depthOut[rr * CELL + xx]!;
+        if (q > best) best = q;
+      }
+      if (best !== DEPTH_EMPTY) fill.push([i, best]);
+    }
+    for (const [i, q] of fill) depthOut[i] = q;
+  }
   return out;
 }
 
-export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: number) => void): { w: number; h: number; data: Uint8ClampedArray } {
+export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: number) => void): { w: number; h: number; data: Uint8ClampedArray; depth: Int16Array } {
   const look = voxLookOf(cfg), face = voxFaceOf(cfg), CH = voxCellH(cfg);
   const w = CELL * VOX_COLS.length, h = CH * DIRS.length;
   const data = new Uint8ClampedArray(w * h * 4);
+  const depth = new Int16Array(w * h).fill(DEPTH_EMPTY);   // 370(2) 목줄 입체 가림
+  const cd = new Int16Array(CELL * CH);
   // 발 기준 줄을 게임 셀(`CHAR_FOOT_Y`)에 맞춘다 — 굽는 칸은 GY에 발을 둔다. 358 — 몸을 줄인 사람은 뜬 발만큼 더 내린다(화면 세로 = cos 20°)
   const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
   VOX_COLS.forEach(([anim, i], col) => {
     const built = buildParts(look, ANIMS[anim].pose(i));
     const vg = voxelize(built);
     DIRS.forEach(([, yaw], row) => {
-      const cell = cellOf(vg, built, look, yaw, face, dy, CH);
-      for (let y = 0; y < CH; y++) data.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((row * CH + y) * w + col * CELL) * 4);
+      cd.fill(DEPTH_EMPTY);
+      const cell = cellOf(vg, built, look, yaw, face, dy, CH, true, cd);
+      for (let y = 0; y < CH; y++) {
+        data.set(cell.subarray(y * CELL * 4, (y + 1) * CELL * 4), ((row * CH + y) * w + col * CELL) * 4);
+        depth.set(cd.subarray(y * CELL, (y + 1) * CELL), (row * CH + y) * w + col * CELL);
+      }
     });
     onCell?.(col + 1, VOX_COLS.length);
   });
-  return { w, h, data };
+  return { w, h, data, depth };
 }
 
 /** 359(2) 검수 · 미리보기용 — 대기 첫 자세 방향 몇 개(늘린 칸이면 64 × 80) */

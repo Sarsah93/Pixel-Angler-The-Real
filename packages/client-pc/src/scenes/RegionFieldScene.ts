@@ -47,7 +47,7 @@ import {
 import { openContextMenu } from '../ui/ContextMenu.js';
 import { PeerInfoPanel } from '../ui/PeerInfoPanel.js';
 import { TradePanel } from '../ui/TradePanel.js';
-import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox } from '../ui/CharacterSprite.js';
+import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox, charDepthAt } from '../ui/CharacterSprite.js';
 import { NuisanceField } from '../ui/NuisanceField.js';
 import { planBuildingUnits, drawBuildingUnit, packUnits, labelBuildingComps, unitBodyRects, pointInPoly, doorEdgeOf, doorPointsOf, type BuildingUnit } from './field/BuildingArt.js';
 import type { MarineNuisance } from '@tra/core';
@@ -8075,6 +8075,8 @@ export class RegionFieldScene extends Phaser.Scene {
         const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' : 'R') : o.held !== 'none' ? 'R' : undefined;
         return leashHandPx(this.playerSprite.x, this.playerSprite.y, this.playerFacing, tx, busy);
       },
+      playerImage: () => this.playerSprite ?? null,
+      playerDepthAt: (wx, wy) => (this.playerSprite ? charDepthAt(this.playerSprite, wx, wy) : null),   // 370(2) 목줄 입체 가림
       tile: TR,
       metersPerTile: 5,
       terrainAtPx: (x, y) => { const [c, r] = tileOf(x, y); return this.terrainAt(c, r) ?? null; },

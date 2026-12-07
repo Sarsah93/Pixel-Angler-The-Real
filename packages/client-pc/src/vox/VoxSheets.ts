@@ -9,12 +9,14 @@
 import type { CharConfig } from '@tra/core';
 import { voxShapeKey } from './VoxChar.js';
 import { VOX_CHAR_FILES } from '../data/VoxCharManifest.js';
+import { DEPTH_EMPTY, DEPTH_Q } from './depth.js';
 
 /** 그림 판 — `vox/` 그리기 코드 · 자세 · 옷 모형을 바꾸면 올린다 */
 export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 두건 띠 무늬 · 앞머리 길이 · 머리 모양 12   // e — 모자 · 머리카락과 살의 경계선 · 챙 그늘 · 모자 쓰면 앞머리 숨김(353)   // d — 정면 · 대각선 눈 · 살 도장 다시(353 사용자 코드)   // c — 걷기 · 달리기 12장   // b — 옷 · 장비 모형 · 옷 색은 팔레트 교체(키에서 옷 색을 뺐다)
 
 /** `lite` = 미리 구운 파일(359 — 마을 사람이 쓰는 4방향 걷기 · 앉기 · 낚시 칸만 담았다). 주인공은 온 시트를 따로 굽는다 */
-export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean }
+/** `depth` = 370(2) 깊이 지도(시트와 같은 크기 · `depth.ts` 약속) — 옛 저장분 · 미리 구운 파일에는 없다 */
+export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean; depth?: Int16Array }
 
 function hash(s: string): string {
   let h = 5381;
@@ -58,14 +60,17 @@ async function idbGet(key: string): Promise<VoxSheet | null> {
   return new Promise((res) => {
     try {
       const rq = d.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-      rq.onsuccess = () => { const v = rq.result as { w: number; h: number; data: ArrayBuffer } | undefined; res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data) } : null); };
+      rq.onsuccess = () => {
+        const v = rq.result as { w: number; h: number; data: ArrayBuffer; depth?: ArrayBuffer } | undefined;
+        res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data), ...(v.depth ? { depth: new Int16Array(v.depth) } : {}) } : null);
+      };
       rq.onerror = () => res(null);
     } catch { res(null); }
   });
 }
 async function idbPut(key: string, s: VoxSheet): Promise<void> {
   const d = await db(); if (!d) return;
-  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0) }, key); } catch { /* 저장 못 해도 이번 판은 메모리로 */ }
+  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0), ...(s.depth ? { depth: s.depth.buffer.slice(0) } : {}) }, key); } catch { /* 저장 못 해도 이번 판은 메모리로 */ }
 }
 
 // ── 웹 워커 — 하나를 돌려 쓴다(차례대로) ──
@@ -74,12 +79,12 @@ const waiting = new Map<number, { key: string; done: (s: VoxSheet | null) => voi
 function getWorker(): Worker | null {
   if (worker) return worker;
   try { worker = new Worker(new URL('./voxWorker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
-  worker.onmessage = (e: MessageEvent<{ id: number; progress?: number; w?: number; h?: number; data?: Uint8ClampedArray; error?: string }>) => {
+  worker.onmessage = (e: MessageEvent<{ id: number; progress?: number; w?: number; h?: number; data?: Uint8ClampedArray; depth?: Int16Array; error?: string }>) => {
     const m = e.data, job = waiting.get(m.id);
     if (!job) return;
     if (m.progress !== undefined) { progress.set(job.key, m.progress); return; }
     waiting.delete(m.id); progress.delete(job.key);
-    job.done(m.data && m.w && m.h ? { w: m.w, h: m.h, data: m.data } : null);
+    job.done(m.data && m.w && m.h ? { w: m.w, h: m.h, data: m.data, ...(m.depth ? { depth: m.depth } : {}) } : null);
   };
   return worker;
 }
@@ -122,12 +127,40 @@ export function requestVoxSheet(cfg: CharConfig, full = false): Promise<VoxSheet
       if (s) void idbPut(key, s);
     }
     if (s) mem.set(key, s); else failed.add(key);
+    if (s && !s.lite && !s.depth) bakeDepthLater(key, cfg);   // 370(2) 깊이 지도 없이 저장된 옛 시트 — 화면 밖에서 다시 구워 깊이만 붙인다
     for (const fn of listeners) fn(key);   // 368(2) 실패도 알린다 — 투명 대기 중인 사람이 옛 그림으로 선다
     pending.delete(pkey);
     return s;
   })();
   pending.set(pkey, p);
   return p;
+}
+
+/**
+ * 370(2) — 깊이 지도가 없는 시트(371 이전 브라우저 저장분)에 깊이만 붙인다. 그림은 그대로(같은 모양 · 같은 판)이라 바꿔 끼우지 않는다.
+ * 굽는 동안(5 ~ 8초) 목줄은 사람 몸에 가려지지 않는다 — 개 그림에만.
+ */
+const depthPending = new Set<string>();
+function bakeDepthLater(key: string, cfg: CharConfig): void {
+  if (depthPending.has(key)) return;
+  const w = getWorker();
+  if (!w) return;
+  depthPending.add(key);
+  void new Promise<VoxSheet | null>((done) => { const id = ++seq; waiting.set(id, { key: key + '#d', done }); w.postMessage({ id, cfg }); }).then((fresh) => {   // 진행 막대는 따로 키(그림은 이미 떠 있다)
+    depthPending.delete(key);
+    const cur = mem.get(key);
+    if (!fresh?.depth || !cur || cur.lite || cur.w !== fresh.w || cur.h !== fresh.h) return;
+    cur.depth = fresh.depth;
+    void idbPut(key, cur);
+  });
+}
+
+/** 370(2) 시트 픽셀(x, y)의 깊이(`depth.ts` 약속 · 칸 윗줄 = 땅 y 0) — 빈 칸 · 깊이 없음이면 null */
+export function voxDepthAt(key: string, x: number, y: number): number | null {
+  const s = mem.get(key);
+  if (!s?.depth || x < 0 || y < 0 || x >= s.w || y >= s.h) return null;
+  const q = s.depth[y * s.w + x]!;
+  return q === DEPTH_EMPTY ? null : q / DEPTH_Q;
 }
 
 // dev 하네스 — 같은 모듈 인스턴스로 시트를 굽고 볼 수 있게(배포본에는 없다)

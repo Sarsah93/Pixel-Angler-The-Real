@@ -8,9 +8,11 @@
 import Phaser from 'phaser';
 import type { PetBreedId, PetGrowth, PetWalkGear } from '@tra/core';
 import { PET_CELL, PET_COLS, PET_DIRS, petSheetKey, renderPetSheet } from './VoxPet.js';
+import { DEPTH_EMPTY, DEPTH_Q } from './depth.js';
 import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture } from '../ui/CanvasTextureGuard.js';
 
-export interface PetSheet { w: number; h: number; data: Uint8ClampedArray }
+/** `depth` = 370(2) 깊이 지도(시트와 같은 크기 · `VoxPet` DEPTH_* 약속) — 옛 저장분에는 없다 */
+export interface PetSheet { w: number; h: number; data: Uint8ClampedArray; depth?: Int16Array }
 
 const mem = new Map<string, PetSheet>();
 const pending = new Map<string, Promise<PetSheet | null>>();
@@ -38,14 +40,17 @@ async function idbGet(key: string): Promise<PetSheet | null> {
   return new Promise((res) => {
     try {
       const rq = d.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-      rq.onsuccess = () => { const v = rq.result as { w: number; h: number; data: ArrayBuffer } | undefined; res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data) } : null); };
+      rq.onsuccess = () => {
+        const v = rq.result as { w: number; h: number; data: ArrayBuffer; depth?: ArrayBuffer } | undefined;
+        res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data), ...(v.depth ? { depth: new Int16Array(v.depth) } : {}) } : null);
+      };
       rq.onerror = () => res(null);
     } catch { res(null); }
   });
 }
 async function idbPut(key: string, s: PetSheet): Promise<void> {
   const d = await db(); if (!d) return;
-  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0) }, key); } catch { /* 이번 판은 메모리로 */ }
+  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0), ...(s.depth ? { depth: s.depth.buffer.slice(0) } : {}) }, key); } catch { /* 이번 판은 메모리로 */ }
 }
 
 let worker: Worker | null = null, seq = 0;
@@ -53,11 +58,11 @@ const waiting = new Map<number, (s: PetSheet | null) => void>();
 function getWorker(): Worker | null {
   if (worker) return worker;
   try { worker = new Worker(new URL('./petWorker.ts', import.meta.url), { type: 'module' }); } catch { return null; }
-  worker.onmessage = (e: MessageEvent<{ id: number; w?: number; h?: number; data?: Uint8ClampedArray }>) => {
+  worker.onmessage = (e: MessageEvent<{ id: number; w?: number; h?: number; data?: Uint8ClampedArray; depth?: Int16Array }>) => {
     const m = e.data, done = waiting.get(m.id);
     if (!done) return;
     waiting.delete(m.id);
-    done(m.data && m.w && m.h ? { w: m.w, h: m.h, data: m.data } : null);
+    done(m.data && m.w && m.h ? { w: m.w, h: m.h, data: m.data, ...(m.depth ? { depth: m.depth } : {}) } : null);
   };
   return worker;
 }
@@ -87,6 +92,17 @@ export function requestPetSheet(breedId: PetBreedId, growth: PetGrowth, gear: Pe
 }
 
 export const petFrameName = (row: number, col: number): string => `p${row}_${col}`;
+
+/**
+ * 370(2) 시트 픽셀(x, y)의 깊이(칸 윗줄을 땅 y 0에 둔 값 · px · 클수록 앞) — 빈 칸 · 깊이 없는 시트면 null.
+ * 월드 깊이 = 값 + 칸 윗줄 월드 y × `DEPTH_COT`(`vox/depth.ts`).
+ */
+export function petDepthAt(key: string, x: number, y: number): number | null {
+  const s = mem.get(key);
+  if (!s?.depth || x < 0 || y < 0 || x >= s.w || y >= s.h) return null;
+  const q = s.depth[y * s.w + x]!;
+  return q === DEPTH_EMPTY ? null : q / DEPTH_Q;
+}
 
 /** 시트가 있으면 Phaser 텍스처(키 = 시트 키)로 — 없으면 굽기를 걸고 null */
 export function ensurePetTexture(scene: Phaser.Scene, breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): string | null {
