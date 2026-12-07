@@ -23,7 +23,7 @@ export type VoxDir = 'down' | 'downright' | 'right' | 'upright' | 'up' | 'upleft
 export const VOX_DIRS: VoxDir[] = DIRS.map(([n]) => n as VoxDir);
 export const VOX_CELL = CELL;
 
-type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish';
+type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish' | 'cast';
 /** 열 차례 — [동작, 그 동작의 몇 번째] */
 export const VOX_COLS: [AnimName, number][] = [
   ...[0, 1, 2, 3].map((i): [AnimName, number] => ['idle', i]),
@@ -31,9 +31,10 @@ export const VOX_COLS: [AnimName, number][] = [
   ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['run12', i]),
   ['sit', 0],
   ...[0, 1, 2, 3, 4].map((i): [AnimName, number] => ['fish', i]),
+  ...Array.from({ length: 8 }, (_, i): [AnimName, number] => ['cast', i]),   // 371 던지기(오버헤드 4 · 쓰리쿼터 4) — 주인공 온 시트만(마을 사람 가벼운 시트에는 없다)
 ];
 /** 동작마다 첫 열 · 수 */
-export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
+export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5], cast: [34, 8] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
 
 const pick = (arr: readonly number[], i: number): number => arr[Math.max(0, Math.min(arr.length - 1, i | 0))]!;
 

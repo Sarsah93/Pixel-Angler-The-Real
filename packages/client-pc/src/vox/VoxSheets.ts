@@ -7,7 +7,7 @@
  * 굽기가 끝나면 `onVoxSheetReady`로 알린다(스프라이트가 옛 코드 그림에서 갈아입는다).
  */
 import type { CharConfig } from '@tra/core';
-import { voxShapeKey } from './VoxChar.js';
+import { VOX_CELL, VOX_COLS, voxShapeKey } from './VoxChar.js';
 import { VOX_CHAR_FILES } from '../data/VoxCharManifest.js';
 import { DEPTH_EMPTY, DEPTH_Q } from './depth.js';
 
@@ -119,6 +119,8 @@ export function requestVoxSheet(cfg: CharConfig, full = false): Promise<VoxSheet
   const usePre = voxPrebaked(key) && !full;
   p = (async () => {
     let s = usePre ? await loadPrebaked(key) : await idbGet(key);
+    // 371 — 열이 늘기 전에 저장한 온 시트(던지기 칸이 없다)는 다시 굽는다(그림 판은 그대로 — 미리 구운 마을 사람 파일을 지키려고)
+    if (s && !usePre && s.w < VOX_CELL * VOX_COLS.length) s = null;
     if (!s && !usePre) {
       const w = getWorker();
       if (!w) return null;

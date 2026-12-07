@@ -153,7 +153,7 @@ packages/client-pc/public/data/<region>/<mapId>.json
 - **맵 간 이동**: `scene.restart({ region, mapId, entryEdge, entryT })` — 지형 그래프(`SOKCHO_MAP_GRAPH`)의 링크 방향으로 엣지 접근 시 인접 맵 로드. 진입 엣지 반대편에서 스폰.
 - **충돌**: 바다·건물 타일을 행 단위로 병합한 정적 바디 + `physics.add.collider`.
 - **렌더**: 타일을 `generateTexture`로 1회 베이킹 후 이미지 배치(맵당 텍스처 캐시).
-- **낚시 캐스팅**: 바다 인접 + 낚싯대(퀵슬롯 0) 상태에서 좌클릭 유지 → 차지 → 릴리즈 시 찌 캐스팅 → 착수하면 `FirstPersonFishingScene`(§4)을 `pause + launch`.
+- **낚시 캐스팅**: 바다 인접 + 낚싯대(퀵슬롯 0) 상태에서 좌클릭 또는 `C` 유지 → 힘이 한 번 차오름(대를 젖힘) → 떼면 휘두름 → **휘두르는 도중 한 번 더 누르면 원줄을 놓는다**(371 방아쇠 — 그 대 기울기가 탄도 · 안 누르면 앞에 처박힘) → 착수하면 `FirstPersonFishingScene`(§4)을 `pause + launch`. 던지기 자세(오버헤드 · 쓰리쿼터)는 장비창에서 고른다(「만리포 서프」 뒤).
 
 ### 속초 맵 체인 (7개)
 ```

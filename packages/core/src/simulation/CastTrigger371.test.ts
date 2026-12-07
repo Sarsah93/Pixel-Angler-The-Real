@@ -36,8 +36,8 @@ describe('371 던지기 — 자세 · 방아쇠', () => {
     expect(spec.sideDeg).toBeGreaterThanOrEqual(CAST_FORMS.threequarter.sideDeg);
     const novice = evaluateCastTrigger(base({ form: 'threequarter', spec, skill: 0 }));
     const pro = evaluateCastTrigger(base({ form: 'threequarter', spec, skill: threeQuarterSkill(400) }));
-    expect(pro.powerMult).toBeCloseTo(1.3, 5);
-    expect(novice.powerMult).toBeCloseTo(1, 5);
+    expect(pro.distMult).toBeCloseTo(1.3, 5);
+    expect(novice.distMult).toBeCloseTo(1, 5);
     expect(CAST_FORMS.threequarter.spaceM).toBeGreaterThan(0);
     expect(leaderNeedKg(113, 'threequarter')).toBeGreaterThan(leaderNeedKg(113, 'overhead'));
   });

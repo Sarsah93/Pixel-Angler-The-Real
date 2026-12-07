@@ -28,12 +28,13 @@ import { buildItemDetail } from './ItemDetailPanel.js';
 import { createItemIcon } from './ItemIcon.js';
 import { addPixelIcon } from './PixelIcon.js';
 import { clampTextWidth } from './TextFit.js';
+import { GameState } from '../store/GameState.js';
 import { ensureCharSheet, charFrameName, isVoxTexture, voxFrameName } from './CharacterSprite.js';
 import { VOX_SEQ } from '../vox/VoxChar.js';
 import { onVoxSheetReady } from '../vox/VoxSheets.js';
 import { characterLook } from '../data/EquipOutfit.js';
 import { CHAR_CELL, CHAR_FOOT_Y } from '@tra/core';
-import { maybeStartTour, type TourOptions } from './GuideTour.js';
+import { maybeStartTour, tourSeen, type TourOptions } from './GuideTour.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { playSfx } from '../audio/SfxBank.js';
 
@@ -134,7 +135,7 @@ export class EquipmentPanel extends DraggablePanel {
   private tourHovered: string | null = null;
   /** 355 미리보기 — 바라보는 쪽(0 = 아래 · 시계 방향 45도씩 · VOX_DIRS 차례) · 동작 */
   private previewRow = 0;
-  private previewAnim: 'idle' | 'walk' | 'run' = 'idle';
+  private previewAnim: 'idle' | 'walk' | 'run' | 'cast' = 'idle';
   private previewSpr?: Phaser.GameObjects.Image;
   private previewFloor?: Phaser.GameObjects.Graphics;
   private previewT = 0;
@@ -170,6 +171,25 @@ export class EquipmentPanel extends DraggablePanel {
     scene.events.on('inventory-changed', this.render, this);
     scene.events.on('inventory-drop', this.onInventoryDrop, this);
     maybeStartTour(scene, () => this.buildTour());
+    // 371 — 쓰리쿼터를 배운 뒤 처음 열 때: 「던지기」 칸 → 자세 고르기를 가리킨다(R11 · R15)
+    if (GameState.castThreeQuarterLearned && !tourSeen('cast_form')) maybeStartTour(scene, () => this.buildCastFormTour());
+  }
+
+  /** 371 던지기 칸 · 자세 칸 자리(패널 안 좌표 — 그릴 때 적어 둔다) */
+  private castChipAt: { x: number; y: number; w: number; h: number } | null = null;
+  private castFormAt: { x: number; y: number; w: number; h: number } | null = null;
+  private buildCastFormTour(): TourOptions | null {
+    if (!this.castChipAt) return null;
+    const r = (a: { x: number; y: number; w: number; h: number } | null): Phaser.Geom.Rectangle | null => (a ? this.localRect(a.x, a.y, a.w, a.h) : null);
+    return {
+      id: 'cast_form',
+      anchor: () => this.panelBounds(),
+      alive: () => this.active && !!this.scene,
+      steps: [
+        { text: '던지기', target: () => r(this.castChipAt), wait: () => this.previewAnim === 'cast' },
+        { text: '던지기 자세 고르기', target: () => r(this.castFormAt) },
+      ],
+    };
   }
 
   // ═══════════════════════════════════════════════════
@@ -519,23 +539,48 @@ export class EquipmentPanel extends DraggablePanel {
     };
   }
 
-  /** 355 동작 칸(서기 · 걷기 · 달리기) — 칸마다 그 동작 첫 장의 작은 그림 */
+  /** 355 동작 칸(서기 · 걷기 · 달리기) — 칸마다 그 동작 첫 장의 작은 그림. 371 — 쓰리쿼터를 배웠으면 「던지기」 칸 + 자세 고르기 */
   private drawAnimChips(texKey: string, cx: number, y: number): void {
-    const kinds: ('idle' | 'walk' | 'run')[] = ['idle', 'walk', 'run'];
+    const learned = GameState.castThreeQuarterLearned && this.scene.textures.get(texKey).has(voxFrameName(2, VOX_SEQ.cast[0]));
+    const kinds: ('idle' | 'walk' | 'run' | 'cast')[] = learned ? ['idle', 'walk', 'run', 'cast'] : ['idle', 'walk', 'run'];
+    if (!learned && this.previewAnim === 'cast') this.previewAnim = 'idle';
     const CW = 46, CH = 40, GAPX = 8;
-    const x0 = cx - (CW * 3 + GAPX * 2) / 2;
+    const x0 = cx - (CW * kinds.length + GAPX * (kinds.length - 1)) / 2;
     kinds.forEach((k, i) => {
       const x = x0 + i * (CW + GAPX);
       const on = this.previewAnim === k;
       const g = this.scene.add.graphics();
       g.fillStyle(on ? 0x3a3020 : 0x1c2027, 1); g.fillRect(x, y, CW, CH);
       g.lineStyle(on ? 2 : 1, on ? 0xd9a441 : 0x4d5667, 1); g.strokeRect(x, y, CW, CH);
-      const col = VOX_SEQ[k][0] + (k === 'idle' ? 0 : 3);
+      const col = k === 'cast' ? VOX_SEQ.cast[0] + this.castFormBase() + 2 : VOX_SEQ[k][0] + (k === 'idle' ? 0 : 3);
+      if (k === 'cast') this.castChipAt = { x, y, w: CW, h: CH };
       // 3배 시트를 1/6로 — 칸 32px(캐릭터 약 26px)
       const ic = this.scene.add.image(x + CW / 2, y + CH - 2, texKey, voxFrameName(2, col)).setOrigin(0.5, 0.86).setScale(1 / 6);
       const hit = this.scene.add.rectangle(x + CW / 2, y + CH / 2, CW, CH, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => { if (this.previewAnim === k) return; this.previewAnim = k; this.previewT = 0; playSfx('tab'); this.render(); });
       this.bodyC.add([g, ic, hit]);
+    });
+    if (this.previewAnim === 'cast') this.drawCastFormChips(cx, y + CH + 6);
+  }
+
+  /** 371 던지기 자세 — 둘 중 하나를 골라 둔다(필드에서 던질 때 쓴다) */
+  private castFormBase(): number { return GameState.castForm === 'threequarter' ? 4 : 0; }
+  private drawCastFormChips(cx: number, y: number): void {
+    const forms: ['overhead' | 'threequarter', string][] = [['overhead', '오버헤드'], ['threequarter', '쓰리쿼터']];
+    const W = 74, H = 20, GAPX = 8, x0 = cx - (W * 2 + GAPX) / 2;
+    const lbl = this.scene.add.text(cx, y, '던지기 자세', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2' }).setOrigin(0.5, 0);
+    this.bodyC.add(lbl);
+    const top = y + lbl.height + 2;
+    this.castFormAt = { x: x0, y, w: W * 2 + GAPX, h: top + H - y };
+    forms.forEach(([f, name], i) => {
+      const x = x0 + i * (W + GAPX), on = GameState.castForm === f;
+      const g = this.scene.add.graphics();
+      g.fillStyle(on ? 0x3a3020 : 0x1c2027, 1); g.fillRect(x, top, W, H);
+      g.lineStyle(on ? 2 : 1, on ? 0xd9a441 : 0x4d5667, 1); g.strokeRect(x, top, W, H);
+      const t = clampTextWidth(this.scene.add.text(x + W / 2, top + H / 2, name, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: on ? '#f0d9a0' : '#c9ced8' }).setOrigin(0.5), W - 6);
+      const hit = this.scene.add.rectangle(x + W / 2, top + H / 2, W, H, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => { if (on) return; GameState.setCastForm(f); this.previewT = 0; playSfx('tab'); this.render(); });
+      this.bodyC.add([g, t, hit]);
     });
   }
 
@@ -545,8 +590,8 @@ export class EquipmentPanel extends DraggablePanel {
     if (!spr || !spr.active) return;
     const key = spr.texture.key;
     if (!isVoxTexture(key)) return;   // 굽는 동안의 옛 그림은 정면 한 장
-    const [c0, n] = VOX_SEQ[this.previewAnim];
-    const ms = this.previewAnim === 'idle' ? 300 : this.previewAnim === 'walk' ? 58 : 40;
+    const [c0, n] = this.previewAnim === 'cast' ? [VOX_SEQ.cast[0] + this.castFormBase(), 4] : VOX_SEQ[this.previewAnim];   // 371 고른 자세의 넉 장
+    const ms = this.previewAnim === 'idle' ? 300 : this.previewAnim === 'cast' ? 320 : this.previewAnim === 'walk' ? 58 : 40;
     const f = Math.floor(this.previewT / ms) % n;
     spr.setFrame(voxFrameName(this.previewRow, c0 + f));
   }

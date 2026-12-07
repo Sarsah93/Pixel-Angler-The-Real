@@ -118,7 +118,7 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin' };
+  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0 };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
     stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
@@ -180,11 +180,31 @@
   const cl01 = (v) => Math.max(0, Math.min(1, v));
   const castTheta = (sp, p) => sp.thetaRest + (sp.thetaBack - sp.thetaRest) * cl01(p);
   const swingTheta = (sp, from, t) => { const k = cl01(t), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; return from + (sp.thetaFollow - from) * e; };
-  function swingReleaseT(sp, from) {
-    if (from <= sp.thetaRelease) return 0;
-    let lo = 0, hi = 1;
-    for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (swingTheta(sp, from, m) > sp.thetaRelease) lo = m; else hi = m; }
-    return (lo + hi) / 2;
+  // 371 젖힘 + 방아쇠(게임 core `CastRelease` — CAST_FORMS · castSpecFor · chargePowerAt · evaluateCastTrigger 그대로)
+  const CAST_FORMS = {
+    overhead: { sideDeg: 6, thetaBack: 165, windowDeg: 12, distMax: 1, driftK: 0.3 },
+    threequarter: { sideDeg: 42, thetaBack: 200, windowDeg: 9, distMax: 1.3, driftK: 1 },
+  };
+  const FORM_KO = { overhead: '오버헤드', threequarter: '쓰리쿼터' };
+  function castSpecFor(st, form) {
+    const f = CAST_FORMS[form], tq = form === 'threequarter';
+    return { ...st, sideDeg: tq ? Math.max(st.sideDeg, f.sideDeg) : Math.min(st.sideDeg, f.sideDeg), thetaBack: tq ? Math.max(st.thetaBack, f.thetaBack) : Math.min(st.thetaBack, f.thetaBack), swingMs: Math.max(720, st.swingMs) };
+  }
+  const chargePowerAt = (ms) => { const k = cl01(ms / 1100); return 1 - (1 - k) * (1 - k); };
+  function evaluateTrigger(sp, form, relTheta, skill) {
+    const f = CAST_FORMS[form], theta = relTheta ?? sp.thetaFollow, err = (theta - sp.thetaRelease) / f.windowDeg, miss = Math.max(0, Math.abs(err) - 1), on = miss === 0;
+    const r = { err, on, flaw: 'none', drift: 0, powerMult: Math.max(0.35, 1 - 0.18 * miss * miss), dist: 1 + (f.distMax - 1) * skill * (on ? 1 : Math.max(0, 1 - miss)), loft: Math.max(0.45, Math.min(1.8, 1 + 0.22 * err)) };
+    if (!on) r.drift = (Math.random() < 0.5 ? -1 : 1) * Math.min(22, miss * 10 * f.driftK + (form === 'threequarter' ? 2 : 0));
+    else if (form === 'threequarter' && skill < 1) r.drift = (Math.random() < 0.5 ? -1 : 1) * (1 - skill) * 4 * Math.random();
+    if (relTheta === null || err < -2.2) { r.flaw = 'short'; r.powerMult = Math.min(r.powerMult, 0.3); r.loft = 0.45; }
+    return r;
+  }
+  /** 던지기 자세 칸(오버헤드 34 ~ 37 · 쓰리쿼터 38 ~ 41) — 대 기울기에 가장 가까운 칸 */
+  const POSE_TH = { overhead: [165, 115, 70, 45], threequarter: [200, 130, 75, 45] };
+  function castCol(form, theta) {
+    const th = POSE_TH[form]; let b = 0;
+    for (let i = 1; i < 4; i++) if (Math.abs(th[i] - theta) < Math.abs(th[b] - theta)) b = i;
+    return 34 + (form === 'threequarter' ? 4 : 0) + b;
   }
   const styleKey = () => (O.rig === 'lure' ? 'lure' : O.rig === 'sinker' ? 'surf' : 'float');
   const PITCH = (20 * Math.PI) / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH), COT = CP / SP;
@@ -228,41 +248,54 @@
     }
     P.stow = 'hang';
     const sk = styleKey();
-    P.cs = { phase: 'charge', sk, style: CAST_STYLES[sk], kind: O.rig, clock: 0, power: 0, target: 0.45 + Math.random() * 0.4, hang: null, trail: null };
+    P.cs = { phase: 'charge', sk, form: O.form, style: castSpecFor(CAST_STYLES[sk], O.form), kind: O.rig, clock: 0, power: 0, target: 0.45 + Math.random() * 0.4, hang: null, trail: null };
     refresh();
   }
   function releaseCharge() {
     const c = P.cs; if (!c || c.phase !== 'charge') return;
-    c.onTarget = Math.abs(c.power - c.target) <= c.style.targetHalf;
-    c.from = castTheta(c.style, c.power); c.ms = 0; c.releaseT = swingReleaseT(c.style, c.from); c.released = false; c.phase = 'swing';
-    log(`휘두름 — ${STYLE_KO[c.sk]} · 힘 ${Math.round(c.power * 100)}%${c.onTarget ? ' · 정투' : ''}`, c.onTarget ? '' : 'mute');
+    c.from = castTheta(c.style, c.power); c.ms = 0; c.released = false; c.relTheta = null; c.phase = 'swing';
+    log(`휘두름 — ${FORM_KO[c.form]} · ${STYLE_KO[c.sk]} · 힘 ${Math.round(c.power * 100)}%`, 'mute');
+  }
+  /** 371 방아쇠 — 휘두르는 도중 C를 한 번 더(그 순간의 대 기울기가 탄도각) */
+  function trigger() {
+    const c = P.cs; if (!c || c.phase !== 'swing') return false;
+    if (!c.released) { c.relTheta = swingTheta(c.style, c.from, Math.min(1, c.ms / c.style.swingMs)); releaseLine(); }
+    return true;
+  }
+  function releaseLine() {
+    const c = P.cs; if (!c || c.released) return;
+    c.released = true;
+    const res = evaluateTrigger(c.style, c.form, c.relTheta, O.skill);
+    c.res = res;
+    const a = (res.drift * Math.PI) / 180, a0 = aimVec(), aim = { x: a0.x * Math.cos(a) - a0.y * Math.sin(a), y: a0.x * Math.sin(a) + a0.y * Math.cos(a) };
+    // 놓는 자리 = 지금 대 기울기의 대 끝(손 = 지금 자세 칸) — 땅 자리는 손에서 대의 가로 몫만큼 앞 · 높이는 그 땅 자리와 화면 대 끝의 차이
+    const th = c.relTheta ?? c.style.thetaFollow, H = handOf(`v${P.dir}_${castCol(c.form, th)}`), Lc = lengthCells(O.rodLen), d = rodDir(aim, th, c.style.sideDeg), [px, py] = proj3(d);
+    const tx = H.x + px * Lc, ty = H.y + py * Lc, gy = P.y + d[1] * Lc;
+    const k = (P.guide ? 0.95 : 1) * res.dist, p = c.power * res.powerMult, loft = c.style.loft * res.loft;
+    const hor = ((170 + p * 230 + 60) * k) / loft, ver = (120 + p * 150) * loft;
+    c.proj = { x: tx, y: gy, z: Math.max(6, gy - ty), vx: aim.x * hor, vy: aim.y * hor, vz: ver, wind: castWind() };
+    const why = res.flaw === 'short' ? (c.relTheta === null ? '놓치지 않아 앞에 처박힘' : '늦게 놓아 낮게 처박힘') : res.on ? '정투' : res.err > 0 ? '일찍 놓아 높이 뜸' : '늦게 놓아 낮게';
+    log(`놓음 — 대 ${Math.round(th)}° · ${why}${res.drift ? ` · 옆으로 ${Math.abs(res.drift).toFixed(1)}°` : ''}`, res.on ? '' : 'warn');
   }
   function stepCast(dtMs) {
     const c = P.cs; if (!c) return;
     const dms = Math.min(50, dtMs) * O.slow, dt = dms / 1000;
     c.clock += dms;
-    if (c.phase === 'charge') { c.power = (Math.sin(c.clock / 320) + 1) / 2; return; }
+    if (c.phase === 'charge') { c.power = chargePowerAt(c.clock); return; }   // 371 한 번 차오른다(왕복 없음)
     if (c.phase === 'swing') {
       c.ms += dms;
       const t = c.ms / c.style.swingMs;
-      if (!c.released && t >= c.releaseT) {
-        c.released = true;
-        // 놓는 자리 = 놓는 기울기의 대 끝 — 땅 자리는 손에서 대의 가로 몫만큼 앞 · 높이는 그 땅 자리와 화면 대 끝의 차이
-        const aim = aimVec(), H = handOf(`v${P.dir}_31`), Lc = lengthCells(O.rodLen), d = rodDir(aim, c.style.thetaRelease, c.style.sideDeg), [px, py] = proj3(d);
-        const tx = H.x + px * Lc, ty = H.y + py * Lc, gy = P.y + d[1] * Lc;
-        const k = (P.guide ? 0.95 : 1), hor = ((170 + c.power * 230 + 60) * k) / c.style.loft, ver = (120 + c.power * 150) * c.style.loft;
-        c.proj = { x: tx, y: gy, z: Math.max(6, gy - ty), vx: aim.x * hor, vy: aim.y * hor, vz: ver, wind: castWind() };
-      }
-      if (t >= 1) c.phase = c.released ? 'flight' : 'settle';
-      return;
+      if (!c.released && t >= 1) releaseLine();   // 끝까지 누르지 않음 — 앞에 처박힌다
+      if (t >= 1) c.phase = 'flight';
     }
-    if (c.phase === 'flight' && c.proj) {
+    if ((c.phase === 'flight' || (c.phase === 'swing' && c.released)) && c.proj && !c.landed) {
+      // 371 — 놓은 순간부터 난다(대는 끝 자리까지 휘두름을 마저 한다)
       const pr = c.proj;
       pr.vx += (pr.wind.x - pr.vx * 0.4) * dt; pr.vy += (pr.wind.y - pr.vy * 0.4) * dt; pr.vz -= CAST_GRAV * dt;
       pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
-      if (pr.z <= 0) { pr.z = 0; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y); log(`착수 — ${Math.round(Math.hypot(pr.x - P.x, pr.y - P.y) / 32 * 5) / 5}m 쯤`, 'mute'); }
-      return;
+      if (pr.z <= 0) { pr.z = 0; c.landed = true; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y); log(`착수 — ${Math.round(Math.hypot(pr.x - P.x, pr.y - P.y) / 32 * 5) / 5}m 쯤`, 'mute'); }
     }
+    if (c.phase === 'flight') return;
     if (c.phase === 'settle') {
       c.since = (c.since ?? 0) + dms;
       if (c.since > 1400) {
@@ -292,7 +325,7 @@
     const c = P.cs; if (!c) return null;
     const base = { aim: aimVec(), sideDeg: c.style.sideDeg, kind: c.kind, wind: castWind() };
     if (c.phase === 'charge') return { ...base, phase: 'charge', theta: castTheta(c.style, c.power), lagBend: 0, droop: 0.15 };
-    if (c.phase === 'swing') { const t = Math.min(1, c.ms / c.style.swingMs); return { ...base, phase: 'swing', theta: swingTheta(c.style, c.from, t), lagBend: Math.sin(Math.PI * Math.min(1, t * 1.15)), droop: 0.1 }; }
+    if (c.phase === 'swing') { const t = Math.min(1, c.ms / c.style.swingMs); return { ...base, phase: 'swing', theta: swingTheta(c.style, c.from, t), lagBend: Math.sin(Math.PI * Math.min(1, t * 1.15)), droop: 0.1, trigger: c.released ? null : { theta: c.style.thetaRelease, half: CAST_FORMS[c.form].windowDeg } }; }
     const rig = c.proj ? { x: c.proj.x, y: c.proj.y - c.proj.z, vx: c.proj.vx, vy: c.proj.vy - c.proj.vz } : null;
     if (c.phase === 'flight' && rig) return { ...base, phase: 'flight', theta: c.style.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
     if (c.phase === 'back' && rig) return { ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, rig: { ...rig, vx: c.back?.vx ?? 0, vy: c.back?.vy ?? 0 } };
@@ -314,6 +347,18 @@
         if (prev && prev[0] === ix && prev[1] === iy) continue;
         prev = [ix, iy];
         if (Math.abs(p - c.target) <= c.style.targetHalf) { dot(ix + 1, iy + 2, '#1a1d24', 0.7); dot(ix + 2, iy + 1, '#1a1d24', 0.7); dot(ix, iy, '#e0b04c'); dot(ix + 1, iy, '#e0b04c'); dot(ix, iy + 1, '#8a6a2c'); dot(ix + 1, iy + 1, '#8a6a2c'); }
+        else if (i % 2 === 0) { dot(ix + 1, iy + 1, '#1a1d24', 0.55); dot(ix, iy, '#f4f1e8', 0.9); }
+      }
+    }
+    // 371 방아쇠 창(휘두르는 동안) — 대 끝이 지나갈 길 위, 놓기 좋은 기울기 둘레가 황동
+    if (f.phase === 'swing' && f.trigger) {
+      const tg = f.trigger, lo = tg.theta - tg.half * 3, hi = tg.theta + tg.half * 3;
+      let prev = null;
+      for (let i = 0; i <= 36; i++) {
+        const th = lo + ((hi - lo) * i) / 36, [px, py] = proj3(rodDir(f.aim, th, f.sideDeg)), ix = Math.round(H.x + px * Lc), iy = Math.round(H.y + py * Lc);
+        if (prev && prev[0] === ix && prev[1] === iy) continue;
+        prev = [ix, iy];
+        if (Math.abs(th - tg.theta) <= tg.half) { dot(ix + 1, iy + 2, '#1a1d24', 0.7); dot(ix + 2, iy + 1, '#1a1d24', 0.7); dot(ix, iy, '#e0b04c'); dot(ix + 1, iy, '#e0b04c'); dot(ix, iy + 1, '#8a6a2c'); dot(ix + 1, iy + 1, '#8a6a2c'); }
         else if (i % 2 === 0) { dot(ix + 1, iy + 1, '#1a1d24', 0.55); dot(ix, iy, '#f4f1e8', 0.9); }
       }
     }
@@ -395,7 +440,7 @@
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
     if (k === 'h' && !e.repeat) pressH();
-    if (k === 'c' && !e.repeat) startCharge();
+    if (k === 'c' && !e.repeat) { if (!trigger()) startCharge(); }   // 371 휘두르는 도중이면 방아쇠
   });
   window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === 'c') releaseCharge(); });
   window.addEventListener('blur', () => keys.clear());
@@ -465,7 +510,9 @@
   function frameCol() {
     // 362 낚시 자세 — 힘 모으기 · 놓기 전 = 젖힘(30) · 놓은 뒤 · 날아감 = 놓음(31) · 내려앉음 = 쥐고 기다림(29)
     const c = P.cs;
-    if (c) return c.phase === 'charge' ? 30 : c.phase === 'swing' ? (c.ms / c.style.swingMs < c.releaseT ? 30 : 31) : c.phase === 'settle' ? 29 : c.phase === 'back' ? (Math.floor(now / 170) % 2 ? 32 : 33) : 31;   // 371 감기 — 손잡이를 돌리는 두 장
+    // 371 던지기 — 대 기울기에 맞춘 자세 칸(오버헤드 · 쓰리쿼터 넉 장씩)
+    if (c && (c.phase === 'charge' || c.phase === 'swing' || c.phase === 'flight')) return castCol(c.form, c.phase === 'charge' ? castTheta(c.style, c.power) : c.phase === 'swing' ? swingTheta(c.style, c.from, Math.min(1, c.ms / c.style.swingMs)) : c.style.thetaFollow);
+    if (c) return c.phase === 'settle' ? 29 : c.phase === 'back' ? (Math.floor(now / 170) % 2 ? 32 : 33) : 31;   // 371 감기 — 손잡이를 돌리는 두 장
     if (P.moving) return (P.running ? 16 : 4) + P.phase;
     return P.idleI;
   }
@@ -699,9 +746,9 @@
   $('pWind').addEventListener('input', (e) => { O.wind = Number(e.target.value); $('pWindOut').textContent = `${O.wind} m/s`; refresh(); });
   $('pH').addEventListener('click', pressH);
   // 던지기 단추 — 누르고 있으면 힘을 모으고(대가 젖혀진다) 떼면 휘두른다(게임과 같다)
-  $('pCast').addEventListener('pointerdown', (e) => { e.preventDefault(); startCharge(); });
+  $('pCast').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!trigger()) startCharge(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('pCast').addEventListener(ev, releaseCharge);
-  seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel');
+  seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill');
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });
   $('pNew').addEventListener('click', () => { Object.assign(P, { stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, jolts: 0 }); restDangle(); log('새 대로 바꿨다'); refresh(); });
 
@@ -713,10 +760,10 @@
     requestAnimationFrame(frame);
   }
   refresh();
-  log('화살표 · WASD로 걷기 · Shift로 뛰기 · H 거두기 · C를 누르고 있다가 황동 칸에서 떼면 던지기 (화면을 누르고 있으면 그쪽으로 걷는다)', 'mute');
+  log('화살표 · WASD로 걷기 · Shift로 뛰기 · H 거두기 · C를 누르고 있다 떼면 휘두르고, 휘두르는 도중 대 끝이 황동을 지날 때 C를 한 번 더 (화면을 누르고 있으면 그쪽으로 걷는다)', 'mute');
   // 깊이 지도 미리 싣기
   depthMap('play369/player_d.png');
   for (const [b, info] of Object.entries(D.pets.dogs)) for (const g of info.gears) depthMap(`play369/pet_${b}_${g}_d.png`);
-  window.__PLAY370 = { P, DG, O, cam, leashStat, castFrame, startCharge, releaseCharge };
+  window.__PLAY370 = { P, DG, O, cam, leashStat, castFrame, startCharge, releaseCharge, trigger };
   requestAnimationFrame(frame);
 })();

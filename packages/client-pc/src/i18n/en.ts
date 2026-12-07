@@ -138,6 +138,15 @@ const EN_BASE: Record<string, string> = {
   '옆으로 샘': 'Drifted sideways',
   '[낚시] 크게 젖히다 뒤에 걸렸다 — 풀고 다시 던지자.': '[Fishing] Wound up too far and snagged behind — free it and cast again.',
   '[낚시] 세게 휘두르다 미끼가 떨어져 나갔다 — 빈 바늘이다.': '[Fishing] The bait flew off on a hard swing — the hook is bare.',
+  // 371 젖힘 + 방아쇠 · 던지기 자세
+  '황동에서 한 번 더': 'Press again on the brass',
+  '뒤가 좁다\n오버헤드로 던진다': 'No room behind\nCasting overhead',
+  '딱\n봉돌이 끊겨 날아갔다': 'Snap\nThe sinker cracked off',
+  '던지기 자세': 'Casting style',
+  '오버헤드': 'Overhead',
+  '쓰리쿼터': 'Three-quarter',
+  '던지기': 'Cast',
+  '던지기 자세 고르기': 'Pick a casting style',
   '[낚시] 백래시 — 스풀이 줄보다 빨리 돌아 줄이 뭉쳤다. 푸는 중.': '[Fishing] Backlash — the spool overran the line. Untangling.',
   '[낚시] 줄이 엉켰다 — 푸는 중.': '[Fishing] The line tangled — untangling.',
   '착수 산포 반경 -22%/랭크 · 놓는 때 표적이 넓어진다': 'Landing scatter radius -22% per rank · wider release-timing target',
@@ -960,6 +969,7 @@ export const EN_RULES: Rule[] = [
   ...EN_CURE_RULES,    // 285차 갈무리 · 씨 받기(문장이 정해진 것 — 넓은 「— 」 규칙보다 먼저)
   ...EN_TALK_RULES,    // 286차 실패(거절) · 장면 속 건네받기
   [/^(\d+)세$/, (m) => `Age ${m[1]}`],
+  [/^\[낚시\] 휘두르는 힘에 원줄이 끊겼다 — 잃은 것: (.+)\. 봉돌이 무거우면 원줄을 굵게 하자\.$/, (m) => `[Fishing] The main line snapped on the swing — lost: ${m[1]}. Use a heavier main line for heavy sinkers.`],
   // ── 356차 들꽃 ──
   [/^(.+) — 꽃병에 꽂았다$/, (m, tr) => `Put the ${tr(m[1])} in the vase`],
   [/^누른 꽃 꺼내기 \((\d+)\)$/, 'Take out pressed flowers ($1)'],

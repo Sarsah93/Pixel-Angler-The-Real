@@ -589,9 +589,19 @@ export class CharacterSprite {
 
   get currentPose(): CharFrame | null { return this.pose; }
 
+  /** 371 던지기 자세 칸(0 ~ 7 — `VOX_SEQ.cast`). 복셀 온 시트에만 있다 — 없으면 `setPose`의 낚시 자세. null = 풀기 */
+  private castCol: number | null = null;
+  setCastCol(i: number | null): void {
+    if (this.castCol === i) return;
+    this.castCol = i;
+    this.applyFrame();
+  }
+
   private applyFrame(): void {
     if (isVoxTexture(this.texKey)) {
-      const col = this.walking ? (this.running ? VOX_SEQ.run[0] : VOX_SEQ.walk[0]) + (this.phase % VOX_STEP_N)
+      const cc = this.castCol !== null && !this.walking ? VOX_SEQ.cast[0] + this.castCol : -1;
+      const col = cc >= 0 && this.image.scene.textures.get(this.texKey).has(voxFrameName(this.row, cc)) ? cc
+        : this.walking ? (this.running ? VOX_SEQ.run[0] : VOX_SEQ.walk[0]) + (this.phase % VOX_STEP_N)
         : this.pose !== null ? COL_OF_LEGACY[this.pose]! : VOX_SEQ.idle[0] + this.idleI;
       this.image.setTexture(this.texKey, voxFrameName(this.row, col));
       return;

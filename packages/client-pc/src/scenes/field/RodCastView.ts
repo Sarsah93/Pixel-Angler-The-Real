@@ -41,6 +41,8 @@ export interface RodCastFrame {
   kind: DangleKind;
   /** charge — 표적 호 */
   gauge?: { spec: CastStyleSpec; windup: number; target: number | null; half: number };
+  /** 371 swing — 방아쇠 창(놓기 좋은 대 기울기 · 반폭 도). 놓았으면 없음 */
+  trigger?: { theta: number; half: number };
   /** flight · settle · tangle — 채비 화면 자리(y = 땅 y − 높이) · 속도 */
   rig?: { x: number; y: number; vx: number; vy: number };
   /** 바람(지도 px/s² — 줄이 휜다) */
@@ -74,6 +76,8 @@ export class RodCastView {
 
   /** 362 표적 호의 황동 칸 둘레(세계 px) — 처음 던질 때 가리킴 가이드가 짚는다. 힘을 모으는 중이 아니면 null */
   targetRect: Phaser.Geom.Rectangle | null = null;
+  /** 371 휘두르는 동안 방아쇠 창(황동)의 세계 사각형 — 안내 말풍선이 가리킨다 */
+  triggerRect: Phaser.Geom.Rectangle | null = null;
 
   /** 지금 대 끝(세계 px) — 휘두름에서 채비를 놓는 자리 */
   get tip(): { x: number; y: number } { return { ...this.lastTip }; }
@@ -173,6 +177,28 @@ export class RodCastView {
         else if (i % 2 === 0) { dot(near, ix + 1, iy + 1, 0x1a1d24, 0.55); dot(near, ix, iy, 0xf4f1e8, 0.9); }
       }
       if (bx1 > bx0) this.targetRect = new Phaser.Geom.Rectangle(bx0, by0, bx1 - bx0, by1 - by0);
+    }
+
+    // ── 371 방아쇠 창(휘두르는 동안) — 대 끝이 지나갈 길 위, 놓기 좋은 기울기 둘레가 황동 ──
+    this.triggerRect = null;
+    if (f.phase === 'swing' && f.trigger) {
+      const tg = f.trigger;
+      let prev: [number, number] | null = null;
+      let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
+      const lo = tg.theta - tg.half * 3, hi = tg.theta + tg.half * 3;
+      for (let i = 0; i <= 36; i++) {
+        const th = lo + ((hi - lo) * i) / 36, dd = RodCastView.rodDir(f.aim, th, f.sideDeg);
+        const [px, py] = RodCastView.proj(dd), ix = cx(H.x + px * Lc * u), iy = cy(H.y + py * Lc * u);
+        if (prev && prev[0] === ix && prev[1] === iy) continue;
+        prev = [ix, iy];
+        const inT = Math.abs(th - tg.theta) <= tg.half;
+        if (inT) {
+          const wx = H.left + ix * u, wy = H.top + iy * u;
+          bx0 = Math.min(bx0, wx); by0 = Math.min(by0, wy); bx1 = Math.max(bx1, wx + 2 * u); by1 = Math.max(by1, wy + 2 * u);
+          dot(near, ix + 1, iy + 2, 0x1a1d24, 0.7); dot(near, ix + 2, iy + 1, 0x1a1d24, 0.7); dot(near, ix, iy, BRASS); dot(near, ix + 1, iy, BRASS); dot(near, ix, iy + 1, BRASS_DIM); dot(near, ix + 1, iy + 1, BRASS_DIM);
+        } else if (i % 2 === 0) { dot(near, ix + 1, iy + 1, 0x1a1d24, 0.55); dot(near, ix, iy, 0xf4f1e8, 0.9); }
+      }
+      if (bx1 > bx0) this.triggerRect = new Phaser.Geom.Rectangle(bx0, by0, bx1 - bx0, by1 - by0);
     }
 
     // ── 대 — 손잡이(손 뒤 · 굵게) · 블랭크(가늘게) · 가이드 ──

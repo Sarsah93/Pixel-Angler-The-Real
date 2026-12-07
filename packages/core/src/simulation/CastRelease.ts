@@ -225,6 +225,8 @@ export interface CastTriggerResult extends CastReleaseResult {
   err: number;
   /** 날아가는 높이 배율(일찍 = 높게 · 늦게 = 낮게) */
   loftMult: number;
+  /** 비거리 배율(쓰리쿼터 숙련 — 수평 속도에 곱한다 · `powerMult`와 따로) */
+  distMult: number;
 }
 
 /**
@@ -241,8 +243,8 @@ export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
   const onTarget = miss === 0;
   const dist = 1 + (f.distMax - 1) * inp.skill * (onTarget ? 1 : Math.max(0, 1 - miss));
   const res: CastTriggerResult = {
-    onTarget, miss, over: err < 0, flaw: 'none', driftDeg: 0, err,
-    powerMult: dist * Math.max(0.35, 1 - 0.18 * miss * miss),
+    onTarget, miss, over: err < 0, flaw: 'none', driftDeg: 0, err, distMult: dist,
+    powerMult: Math.max(0.35, 1 - 0.18 * miss * miss),
     scatterMult: onTarget ? 0.5 : 1 + miss * 0.8,
     loftMult: Math.max(0.45, Math.min(1.8, 1 + 0.22 * err)),
   };

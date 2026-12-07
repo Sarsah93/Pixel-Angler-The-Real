@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 370(3) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 371 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 370(3)차) — 켤 때 요청 줄이기(그림 묶은 판 · 다시 받기)**
+**최근 변경 (2026-12-07 371차) — 젖힘 + 방아쇠 · 오버헤드 / 쓰리쿼터 · 끌려오는 회수 · 목줄 토막 깊이 · 일지 멈춤**
+
+- 던지기 = 누르는 동안 힘이 한 번 차오르고(1.1초) 떼면 720ms 휘두름 · 휘두르는 도중 C · 왼쪽 버튼 = 원줄 놓기(그 대 기울기가 탄도 · 안 누르면 처박힘 · 황동 창) · C 키 던지기 신설(core `evaluateCastTrigger`).
+- 던지기 자세 — 쓰리쿼터는 「만리포 서프」(M4-08) 뒤 장비창에서 고름 · 비거리 숙련 ×1.3 · 옆 샘 · 뒤 · 옆 2.5m 공간 · 끊긴 봉돌 · 복셀 자세 여덟 칸(열 34 ~ 41 · `VOX_VER` 그대로).
+- 회수 = 릴 감는 속도로 줄 따라 끌림 · 목줄 = 땅 y 띠마다 깊이(`LeashBands`) · 일지 멈춤 = 안내 가림 판정 · 막는 안내 숨김 · ESC.
+- 상세: [371 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-371-cast-trigger-forms.md).
+
+**이전 변경 (2026-12-07 370(3)차) — 켤 때 요청 줄이기(그림 묶은 판 · 다시 받기)**
 
 - QA 「Rate limit exceeded」(GitHub Pages) — 켜서 메인 메뉴까지 요청 3,534번이었다. 빌드 뒤 `tools/pack_boot_images.cjs`가 켤 때 싣는 PNG 3,538장을 4096px 판 15장(내용 해시 이름)으로 묶는다.
 - `boot/PackedImages.ts` — BootScene `load.image`를 가로채 판을 바이트로 받고 칸을 잘라 원래 키로 등록(ImageBitmap) · 판을 못 받으면 낱개로. 요청 57번 · 9.8초 · 픽셀 40/40 같음.
@@ -344,10 +351,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 고리는 그 자세의 몸 틀(기울기 · 앉음 · 엎드림)로 옮긴 몸 겉 위(`petAttachPx(…, anim, idx)` — 옛 `sitDy` 삭제) · 행인의 개도 입체(개 그림만).
 - 시험장(`docs/artifacts/vox346/play369`) — 같은 가림 · 곧은 대 휘두름(`RodCastView` 그대로) · 대 길이 · 릴 · 빠르기 ×0.12.
 - 상세: [370(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-370b-leash-depth-cast-playground.md).
-
-**이전 변경 (2026-12-07 370차) — 식당 넓히기(갈래 여덟 · 탁자 여섯 · 구워 먹기 · 손님)**
-
-- 음식점 2,474곳을 갈래 여덟으로(`tools/classify_dine.py` — OSM 원래 이름 · cuisine · 바닷가 80m · 해시 → pois `dine`) · 갈래 메뉴 · 실제 영업시간(자정 넘김) · 간판 갈래 색(옛 지도).
-- 탁자 여섯(드럼통 · 석쇠 탁자 + 덕트 · 포차 원탁 · 좌식 · 회전 원탁 · 2인) — 붙박이 6종 3D 굽기 · 손님(core `DineCrowd` — 시각 · 요일 · 비 · 축제 · 자리 2개는 늘 남김).
-- 「구워 먹기」 — 석쇠 의자 → 불요리 창(연탄 화덕 `yeontan_table` · 탁자 화덕은 세이브에 안 남음) · 고기 넷 · 쌈 · 구이 레시피 5 · 조개구이 상차림 값 4,000원 · 고깃집 소금.
-- 상세: [370 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-370-restaurant-styles.md).

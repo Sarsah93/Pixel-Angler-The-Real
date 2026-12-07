@@ -290,6 +290,8 @@ interface SaveData {
   cureQueue?: CureQueueSave;
   /** 1회성 안내 플래그 (chumGuideSeen 등 — 최초 표시 여부) */
   flags?: Record<string, boolean>;
+  /** 371 — 세는 값(쓰리쿼터로 던진 횟수 `cast_tq` 등 · 구세이브 = 없음) */
+  counters?: Record<string, number>;
   /** 맵별 오브젝트 월드 상태 — 초기 배치 − removed + moved + placed (HOMETOWN_HOME_SPEC) */
   worldObjects?: Record<string, WorldObjectState>;
   /** 178차 — 바닥에 놓인 아이템(내려놓기/줍기). 구세이브에는 없다 */
@@ -384,6 +386,8 @@ export class GameStateManager {
   private _recentFarmTiers: number[] = [];
   /** 1회성 안내 플래그 (세이브 대상) — 예: chumGuideSeen */
   private _flags: Record<string, boolean> = {};
+  /** 371 — 세는 값(세이브 대상) */
+  private _counters: Record<string, number> = {};
   /** 맵별 오브젝트 월드 상태 (세이브 대상) — key = mapId */
   private _worldObjects: Record<string, WorldObjectState> = {};
   private _currentSpotId: string | null = null;
@@ -505,6 +509,7 @@ export class GameStateManager {
     this._lastHarborRegionId = saved.lastHarborRegionId && saved.lastHarborRegionId !== 'hometown'
       ? saved.lastHarborRegionId : 'gangwon_sokcho';
     this._flags = saved.flags ?? {};
+    this._counters = saved.counters ?? {};
     this._worldObjects = saved.worldObjects ?? {};
     // 쿨러 복원 — 저장~로드 사이 실경과 시간을 sync로 반영 (어획 신선도/매질 만료, 밑밥은 그대로)
     CoolerStore.deserialize(saved.coolerBox);
@@ -1922,6 +1927,7 @@ export class GameStateManager {
       regionalPlots: RegionalPlotStore.serialize(),   // 300차
       cureQueue: CureQueue.serialize(),   // 285차
       flags: this._flags,
+      counters: this._counters,
       worldObjects: this._worldObjects,
       discoveries: DiscoveryStore.serialize(),
       vitals: { hunger: this._hunger, hydration: this._hydration, statuses: this._statuses },
@@ -1939,6 +1945,19 @@ export class GameStateManager {
   setFlag(key: string, value = true): void {
     this._flags[key] = value;
   }
+
+  /** 371 — 세는 값 */
+  getCounter(key: string): number { return this._counters[key] ?? 0; }
+  addCounter(key: string, n = 1): number { return (this._counters[key] = (this._counters[key] ?? 0) + n); }
+
+  /**
+   * 371 — 쓰리쿼터 던지기를 배웠나. 「만리포 서프」(M4-08 · 탁새벽 — 「제게도 가르쳐 주세요」)를 끝내면 배운다.
+   * dev 「모든 지역 열기」(F10)처럼 플래그로도 연다(`cast_tq_open`).
+   */
+  get castThreeQuarterLearned(): boolean { return this._completedQuestIds.has('M4-08') || !!this._flags['cast_tq_open']; }
+  /** 371 — 고른 던지기 자세(배우기 전에는 늘 오버헤드) */
+  get castForm(): 'overhead' | 'threequarter' { return this.castThreeQuarterLearned && this._flags['cast_form_tq'] ? 'threequarter' : 'overhead'; }
+  setCastForm(f: 'overhead' | 'threequarter'): void { this._flags['cast_form_tq'] = f === 'threequarter'; }
 
   // ─── 저장 정책 (HOMETOWN_HOME_SPEC — "집 침대에서만 저장") ───
 
@@ -2285,6 +2304,7 @@ export class GameStateManager {
     this._skills = createDefaultSkills();
     this._skillRanks = {};
     this._flags = {};
+    this._counters = {};
     this._skillProf = {};
     this._bonusSkillPoints = 0;
     this._upkeepLedger = {};
