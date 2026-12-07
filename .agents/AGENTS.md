@@ -335,6 +335,7 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 하네스 Y자 · H자 · 조끼 × S · M · L(core `harnessSizeFor` — 지금 몸무게) · 「산책 가자」 → 「무엇을 채울까」 · `pets.walkGear` · 복셀 시트에 칠해 굽기(`gearColorAt`).
 - 줄 끝은 모형에서 계산(`petAttachPx` 목 앞 / 등 고리) · 사람 쪽은 손(`leashHandPx` — 그림 바닥 − 20px · 빈손) · 행인의 개는 옆 24px.
 - 먹기 자세 고개 숙임(`headPitch`) · 인사용 `sniff` 자세(시트 25열 · 판 `pv368c`) · 마을 사람 복셀 파일을 싣는 동안 투명 칸(`chr_blank_*` · 실패하면 옛 그림).
+- (3) 숙인 자세 해부 — 앞몸 낮춤(−14°) · 앞다리 두 마디 굽힘 · 두 마디 목(뒤통수) · 털 무늬 몸 기준 좌표(판 `pv368d` · 등 혹 · 끊긴 목 · 목 윗면 흰 얼룩 고침).
 - 상세: [368(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-368b-harness-hand-poses.md).
 
 **이전 변경 (2026-12-07 368차) — 산책 동행 · 냄새 찾기 · 텃밭 지키기**

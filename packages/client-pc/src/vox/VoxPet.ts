@@ -32,7 +32,7 @@ export type PetDir = typeof PET_DIRS[number];
 const DIR_DEG = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** 그림 판 — 모형 · 자세를 바꾸면 올린다(브라우저 저장의 옛 시트를 버린다) */
-export const PET_VOX_VER = 'pv368c';   // 368(2) 고개 숙임(먹기 · 냄새 맡기 — 코가 아래) · 냄새 맡기 자세
+export const PET_VOX_VER = 'pv368d';   // 368(3) 숙인 자세 해부 — 앞몸 낮춤 · 앞다리 굽힘 · 두 마디 목   // 368(2) 고개 숙임(먹기 · 냄새 맡기 — 코가 아래) · 냄새 맡기 자세
 /** 368(2) 하네스를 채운 시트는 따로(목걸이 = 옛 키 그대로) */
 export function petSheetKey(breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): string {
   return `${PET_VOX_VER}_${breedId}_${growth}${gear === 'collar' ? '' : `_${gear}`}`;
@@ -90,6 +90,8 @@ interface PoseP {
   headFloor?: number;
   /** 368(2) 고개 숙임(도 — + = 코가 아래 · 귀가 앞으로). 없으면 머리를 세운 채(옛 먹기 자세는 목이 뒤집혀 보였다) */
   headPitch?: number;
+  /** 368(3) 앞다리 굽힘(도) — 팔꿈치가 뒤로 빠지며 앞몸이 낮아진다(바닥에 코를 댈 때) */
+  frontBend?: number;
   /** 숨쉬기(몸 굵기 배) */
   breathe: number;
 }
@@ -112,9 +114,10 @@ function poseOf(anim: PetAnim, i: number, cat: boolean): PoseP {
     case 'beg': return { ...base, sit: true, pawUp: true, tailUp: -70, headDrop: -0.5 };
     case 'lie': return { ...base, lie: true, tailUp: -40 };
     case 'sleep': return { ...base, lie: true, headDrop: 2.2, headFwd: 0.8, headTurn: 28, eyesClosed: true, tailUp: -60, tailSway: 60 };
-    case 'eat': return { ...base, headFloor: i ? 0.9 : 0.4, headFwd: 5.2, headPitch: 55, pitch: -4, tailUp: cat ? 40 : 25 };
+    // 368(3) 먹기 — 앞몸을 낮추고(몸 −14°) 앞다리를 굽힌 채 목을 앞으로 길게 뻗어 코를 바닥에 · 등 → 목 → 정수리가 한 곡선
+    case 'eat': return { ...base, headFloor: i ? 0.9 : 0.5, headFwd: 4.2, headPitch: 58, pitch: -14, frontBend: 26, tailUp: cat ? 40 : 25 };
     // 368(2) 냄새 맡기(인사 · 냄새 따라가기) — 고개를 반쯤 숙이고 코를 앞으로 · 꼬리 흔듦
-    case 'sniff': return { ...base, headDrop: i ? 2.6 : 2.1, headFwd: 2.2, headPitch: 38, tailUp: cat ? 45 : 35, tailSway: i ? 14 : -14 };
+    case 'sniff': return { ...base, headDrop: i ? 2.4 : 1.9, headFwd: 2.2, headPitch: 36, pitch: -6, frontBend: 10, tailUp: cat ? 45 : 35, tailSway: i ? 14 : -14 };
     case 'stretch': return { ...base, bow: true, swing: [42, 42, 0, 0], pitch: -14, tailUp: cat ? 70 : 45, headDrop: 1.5 };
   }
 }
@@ -173,7 +176,14 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
       const a = deg(sw), len = top[2] - 0.9;
       foot = [sx * G * 0.24, top[1] + Math.sin(a) * len, Math.max(0.9, top[2] - Math.cos(a) * len)];
     }
-    prims.push(cone(part, top, foot, legR * 1.05, legR * 0.9));
+    if (front && pp.frontBend && !pp.lie && !pp.sit && !pp.bow) {
+      // 368(3) 굽힌 앞다리 — 어깨 → 팔꿈치(뒤로 빠짐) → 발. 다리 길이는 그대로라 앞몸이 낮아진 만큼 꺾인다
+      const b = deg(pp.frontBend), seg = (legH * 0.98) / 2;
+      const midZ = (top[2] + foot[2]) / 2;
+      const elbow: V3 = [(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2 - Math.sin(b) * seg * 0.9, midZ + Math.sin(b) * seg * 0.15];
+      prims.push(cone(part, top, elbow, legR * 1.08, legR * 0.98));
+      prims.push(cone(part, elbow, foot, legR * 0.98, legR * 0.9));
+    } else prims.push(cone(part, top, foot, legR * 1.05, legR * 0.9));
     prims.push(ell(part, [foot[0], foot[1] + legR * 0.35, foot[2]], [legR * 1.05, legR * 1.35, legR * 0.85]));
   }
   // 목 · 머리
@@ -196,8 +206,18 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
     const tip = hp(0, H * 0.36 + mz0 * 1.05, -H * 0.18);
     headC[2] += pp.headFloor + 0.3 - tip[2];
   }
-  // 목은 머리 뒤 아래(머리 틀 기준)로 — 고개를 숙여도 정수리 쪽이 앞을 본다
-  prims.push(cone('body', neckBase, hp(0, -H * 0.12, -H * 0.15), G * 0.34, H * 0.3));
+  if (pp.headPitch) {
+    // 368(3) 숙인 목 — 어깨 앞(등선 안쪽)에서 나와 위로 살짝 굽은 두 마디로 뒤통수에 붙는다.
+    //   옛 한 마디 목은 등선 위 어깨에서 솟아(낙타 혹) 머리 밑에 붙었다(목과 머리가 끊겨 보였다)
+    const base = T([0, L * 0.38, hipZ + G * 0.1]);
+    const nape = hp(0, -H * 0.3, H * 0.04);
+    const mid: V3 = [(base[0] + nape[0]) / 2, (base[1] + nape[1]) / 2, (base[2] + nape[2]) / 2 + H * 0.14];
+    prims.push(cone('body', base, mid, G * 0.36, G * 0.31));
+    prims.push(cone('body', mid, nape, G * 0.31, H * 0.36));
+  } else {
+    // 목은 머리 뒤 아래(머리 틀 기준)로
+    prims.push(cone('body', neckBase, hp(0, -H * 0.12, -H * 0.15), G * 0.34, H * 0.3));
+  }
   const hr: V3 = [H * 0.5, H * 0.46, H * 0.46];
   prims.push(ell('head', headC, hr));
   const mz = B.muzzle * sc.head;
@@ -452,7 +472,10 @@ function renderFrame(breed: PetBreed, growth: PetGrowth, anim: PetAnim, idx: num
           // 곱슬(푸들 · 비숑) — 털 뭉치마다 한 단 오르내림
           if (breed.body.curly && best.part !== 'muzzle' && t > 1 && blob(x, y, z, 1.4, 21) < 0.38) t -= 1;
           const gc = (best.part === 'body' || best.part === 'mane') ? gearColorAt(gear, [x, y, z], frame) : null;   // 368(2) 하네스
-          const c0 = gc ?? coatColor(breed, best.part, [x, y, z], ctx, senior);
+          // 368(3) 몸통 무늬(배 · 가슴 흰 털)는 몸 기준 좌표로 — 숙이거나 앉아도 가슴은 가슴에 남는다(목 윗면에 흰 얼룩이 생겼다)
+          const lp = (best.part === 'body' || best.part === 'mane') && (frame.pitch !== 0 || frame.sitDrop !== 0)
+            ? (() => { const q = bodyLocal([x, y, z], frame); return [q[0], q[1], q[2] + frame.hipZ] as V3; })() : [x, y, z] as V3;
+          const c0 = gc ?? coatColor(breed, best.part, lp, ctx, senior);
           zb[i] = depth; baseCol[i] = c0; tone[i] = t; grp[i] = GROUP[best.part];
         }
   }
