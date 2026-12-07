@@ -1,0 +1,420 @@
+/* 369까지 시험장 — 게임이 구운 주인공(대를 세워 든 8방향) · 하네스 찬 개 그림을 싣고, 369 판정(바닥 속도 변화 · 확률 · 바람 · 3D 진자)을 옮겨 돌린다.
+   규칙 원본: core simulation/RodCarry.ts · config/tuning.ts rodCarry · client scenes/field/RodDangle.ts · WalkDogField.ts(목줄 따라오기 · 손 자리) */
+(() => {
+  const D = window.PLAY369_DATA;
+  const cv = document.getElementById('pc');
+  if (!D || !cv) return;
+  const ctx = cv.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  let VW = cv.width, VH = cv.height;
+  const WW = 1280, WH = 720;
+  // 좁은 화면(휴대폰)은 보는 판을 줄여 사람이 크게 보이게
+  function fit() { const w = cv.parentElement.clientWidth || 640, [nw, nh] = w < 600 ? [320, 250] : [640, 336]; if (cv.width !== nw) { cv.width = nw; cv.height = nh; } VW = cv.width; VH = cv.height; }
+  fit(); window.addEventListener('resize', fit);
+  const zoomC = document.createElement('canvas'); zoomC.width = 28; zoomC.height = 28;
+
+  // ── 369 규칙(게임 값 그대로) ──
+  const R = { joltMinRel: 1.25, tangleBase: 0.008, tangleWindRefMs: 8, heavyHitBase: 0.012, reeledHeavyMult: 0.5, wallHit: 0.006, branchHit: 0.004, doorHit: 0.02,
+    doorRunGraceMs: 700, tipShareTelescopic: 0.15, tipSharePlugIn: 0.5, wrappedCastSnap: 0.35, untangleMs: 1200, keeperMs: 600, windAccelPerMs2: 4, windGust: 0.35 };
+  const WALK = 294, RUN_MULT = 1.55;
+  const nextRigStow = (cur, canKeeper) => cur === 'hang' ? (canKeeper ? 'keeper' : 'reeled') : cur === 'keeper' ? 'reeled' : 'hang';
+  const isJolt = (p, c, walk, wasFast) => wasFast && Math.hypot(c.x - p.x, c.y - p.y) / walk >= R.joltMinRel;
+  const tangleChance = (stow, wind, q) => stow !== 'hang' ? 0 : Math.min(0.5, R.tangleBase * (1 + Math.max(0, wind) / R.tangleWindRefMs) * q);
+  const heavyChance = (stow, load, q) => stow === 'keeper' || load !== 'over' ? 0 : Math.min(0.5, R.heavyHitBase * (stow === 'reeled' ? R.reeledHeavyMult : 1) * q);
+  const impactChance = (kind, q) => Math.min(0.5, (kind === 'wall' ? R.wallHit : kind === 'branch' ? R.branchHit : R.doorHit) * q);
+  const impactFault = (tele, rnd) => rnd < (tele ? R.tipShareTelescopic : R.tipSharePlugIn) ? 'rod_tip' : 'rod_guide';
+  const snapChance = (q) => Math.min(0.9, R.wrappedCastSnap * Math.max(0.5, q));
+  function windAccel(ms, fromDeg, t) {
+    if (ms <= 0) return { x: 0, d: 0 };
+    const to = ((fromDeg + 180) * Math.PI) / 180;
+    const gust = 1 + R.windGust * (0.6 * Math.sin(t * 1.7) + 0.4 * Math.sin(t * 4.3 + 1.1));
+    const a = R.windAccelPerMs2 * ms * ms * gust;
+    return { x: Math.sin(to) * a, d: -Math.cos(to) * a };
+  }
+
+  // ── 매단 것(RodDangle 그림 그대로) ──
+  const LINE = 5, GRAV = 2000, DRAG = 3.5, REL_MAX = 70, DEPTH_K = 0.5;
+  const WIND_K = { ball: 1, stick: 0.9, sub: 0.6, hook: 0.7, lure: 0.35, sinker: 0.3, none: 0 };
+  const SHAPES = {
+    ball: { rows: ['.k.', '#ab#', '#bc#', '.##.', '.k.'], ox: 1 }, stick: { rows: ['rr', 'rr', 'yy', 'ww', 'ws', 'ws', 'ws', 'kk'], ox: 1 },
+    lure: { rows: ['k', 'mM', 'mM', 'mM', 'm', 'k'], ox: 0 }, sinker: { rows: ['k', 'n', 'nN', 'nN', 'N'], ox: 0 },
+  };
+  const PAL = { '#': '#96341a', a: '#ff963c', b: '#e4601c', c: '#c84e14', k: '#2a2c30', r: '#cc1e1e', y: '#fadc28', w: '#f0f0eb', s: '#c8c8c3', m: '#c9d2dc', M: '#5a6e86', n: '#6b6f75', N: '#45484d' };
+  function drawShape(kind, x, y) {
+    const sh = SHAPES[kind]; if (!sh) return;
+    sh.rows.forEach((row, j) => [...row].forEach((ch, i) => { const c = PAL[ch]; if (!c) return; ctx.fillStyle = c; ctx.fillRect(x + i - sh.ox, y + 1 + j, 1, 1); }));
+  }
+  const RIG_NAME = { ball: '구멍찌 채비', stick: '막대찌 채비', sinker: '무거운 봉돌 채비', lure: '루어', none: '빈 대' };
+
+  // ── 그림 ──
+  const pImg = new Image(); pImg.src = 'play369/player.png';
+  const petCache = {};
+  const petImg = (b, g) => petCache[b + g] ??= Object.assign(new Image(), { src: `play369/pet_${b}_${g}.png` });
+  const DIRS8 = ['down', 'downright', 'right', 'upright', 'up', 'upleft', 'left', 'downleft'];
+  // 8방향 행 — 아래 0 · 오른쪽 아래 1 · 오른쪽 2 … (atan2(x, y): 아래 0° · 오른쪽 90°)
+  const dirOf = (vx, vy) => ((Math.round(Math.atan2(vx, vy) / (Math.PI / 4)) % 8) + 8) % 8;
+
+  // ── 무대 — 집(문) · 나무 셋 · 풀밭 · 길 ──
+  const HOUSE = { x: 560, y: 70, w: 300, h: 170, door: { x: 692, w: 36 } };
+  const TREES = [{ x: 300, y: 430, r: 46 }, { x: 980, y: 470, r: 50 }, { x: 640, y: 600, r: 40 }];
+  const SOLIDS = [{ x: HOUSE.x, y: HOUSE.y, w: HOUSE.w, h: HOUSE.h }, ...TREES.map((t) => ({ x: t.x - 6, y: t.y - 6, w: 12, h: 8 }))];
+  const MAT = { x: HOUSE.door.x, y: HOUSE.y + HOUSE.h, w: HOUSE.door.w, h: 10 };
+  const hit = (r, x, y) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+  const FOOT = { w: 14, h: 6 };
+  function blockedAt(x, y) {
+    if (x < 12 || x > WW - 12 || y < 70 || y > WH - 4) return 'edge';
+    for (const s of SOLIDS) if (x + FOOT.w / 2 > s.x && x - FOOT.w / 2 < s.x + s.w && y > s.y && y - FOOT.h < s.y + s.h) return 'wall';
+    return null;
+  }
+  const bgCanvas = document.createElement('canvas'); bgCanvas.width = WW; bgCanvas.height = WH;
+  (() => {
+    const g = bgCanvas.getContext('2d');
+    g.fillStyle = '#5b9a3c'; g.fillRect(0, 0, WW, WH);
+    let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = rnd() < 0.5 ? '#4f8a33' : '#69a947'; g.fillRect(Math.floor(rnd() * WW), Math.floor(rnd() * WH), 2, 1); }
+    g.fillStyle = '#c9b98f'; g.fillRect(0, 300, WW, 46); g.fillRect(HOUSE.door.x - 10, HOUSE.y + HOUSE.h, HOUSE.door.w + 20, 300 - HOUSE.y - HOUSE.h);
+    g.fillStyle = '#b7a77c'; for (let x = 0; x < WW; x += 24) g.fillRect(x, 322, 12, 1);
+    g.fillStyle = '#e2d3a6'; g.fillRect(0, 300, WW, 2);
+  })();
+  function drawHouse(cx, cy) {
+    const x = HOUSE.x - cx, y = HOUSE.y - cy, w = HOUSE.w, h = HOUSE.h;
+    ctx.fillStyle = '#7d4a36'; ctx.fillRect(x - 8, y - 46, w + 16, h - 60 + 46);   // 지붕
+    ctx.fillStyle = '#93583f'; for (let k = 0; k < 7; k++) ctx.fillRect(x - 8, y - 46 + k * 16, w + 16, 3);
+    ctx.fillStyle = '#e7dcc6'; ctx.fillRect(x, y + h - 60, w, 60);   // 벽
+    ctx.fillStyle = '#c9bca3'; ctx.fillRect(x, y + h - 60, w, 3);
+    ctx.fillStyle = '#5c7d96'; for (const wx of [30, 90, 210, 250]) ctx.fillRect(x + wx, y + h - 46, 22, 18);
+    ctx.fillStyle = '#5a3a26'; ctx.fillRect(HOUSE.door.x - cx, y + h - 44, HOUSE.door.w, 44);   // 문
+    ctx.fillStyle = '#d8b04a'; ctx.fillRect(HOUSE.door.x - cx + HOUSE.door.w - 8, y + h - 24, 3, 3);
+    ctx.fillStyle = '#8b6b4a'; ctx.fillRect(MAT.x - cx - 4, MAT.y - cy, MAT.w + 8, MAT.h);   // 문 매트
+  }
+  function drawTree(t, cx, cy, canopy) {
+    const x = t.x - cx, y = t.y - cy;
+    if (!canopy) { ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(x, y - 2, t.r * 0.8, t.r * 0.32, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#6b4a2c'; ctx.fillRect(x - 5, y - 40, 10, 40); return; }
+    ctx.fillStyle = '#2f6b2a'; ctx.beginPath(); ctx.arc(x, y - 62, t.r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3f8a34'; ctx.beginPath(); ctx.arc(x - 10, y - 70, t.r * 0.72, 0, 7); ctx.fill();
+    ctx.fillStyle = '#58a646'; ctx.beginPath(); ctx.arc(x - 16, y - 78, t.r * 0.36, 0, 7); ctx.fill();
+  }
+  // 수관 밑(바닥에 비친 그늘) — 대 끝이 가지에 닿는 자리
+  const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
+
+  // ── 상태 ──
+  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false };
+  const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
+    stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0,
+    prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
+  const DG = { x: 380, y: 450, dir: 0, anim: 'idle', t: 0, trail: [], still: 0 };
+  const dangle = { x: 0, d: 0, z: LINE, vx: 0, vd: 0, vz: 0, tx: 0, ty: 0, init: false };
+  let now = 0;
+
+  const logEl = $('pLog'), logs = [];
+  function log(msg, tone) {
+    const m = Math.floor(now / 60000), s = Math.floor((now / 1000) % 60);
+    logs.unshift({ t: `${m}:${String(s).padStart(2, '0')}`, msg, tone });
+    logs.length = Math.min(logs.length, 14);
+    logEl.innerHTML = logs.map((l) => `<li class="${l.tone || ''}"><span>${l.t}</span>${l.msg}</li>`).join('');
+  }
+  let toast = { msg: '', until: 0 };
+  const say = (msg, tone) => { toast = { msg, until: now + 1600 }; log(msg, tone); };
+
+  const hasRig = () => O.rig !== 'none' && !P.tip;
+  const effStow = () => P.stow === 'keeper' && O.rig === 'none' ? 'hang' : P.stow;
+  const q = () => O.q * O.mult;
+
+  function damage(fault, why) {
+    if (fault === 'rod_tip') { P.tip = true; P.wrapped = false; say(`딱 — 초릿대가 부러졌다 (${why})`, 'bad'); }
+    else { P.guide = true; say(`툭 — 끝 가이드가 깨졌다 (${why})`, 'warn'); }
+    refresh();
+  }
+  function impact(kind) {
+    if (P.tip) return;
+    const p = impactChance(kind, q());
+    if (Math.random() < p) damage(impactFault(O.tele, Math.random()), kind === 'door' ? '뛰어 들어가다 문틀에 닿았다' : kind === 'branch' ? '뛰다 나뭇가지에 걸렸다' : '뛰다 대 끝이 부딪혔다');
+    else log(`${kind === 'door' ? '문틀' : kind === 'branch' ? '나뭇가지' : '벽'} — 닿을 뻔했다 (확률 ${(p * 100).toFixed(1)}%)`, 'mute');
+  }
+  function jolt() {
+    P.jolts++; refresh();
+    if (P.wrapped || !hasRig()) { log(P.wrapped ? '흔들림 — 이미 감겨 있다' : '흔들림 — 매단 것이 없다', 'mute'); return; }
+    const stow = effStow(), tc = tangleChance(stow, O.wind, q());
+    if (Math.random() < tc) { P.wrapped = true; say('줄이 대 끝에 감겼다 — [H]로 풀기', 'warn'); refresh(); return; }
+    const hc = O.rig === 'sinker' ? heavyChance(stow, 'over', q()) : 0;
+    if (hc > 0 && Math.random() < hc) { damage('rod_guide', '무거운 채비가 흔들려 대 끝을 때렸다'); return; }
+    log(`흔들림 — 감김 ${(tc * 100).toFixed(1)}%${O.rig === 'sinker' ? ` · 가이드 ${(hc * 100).toFixed(1)}%` : ''} · 무사`, 'mute');
+  }
+  function pressH() {
+    if (P.busy > 0 || P.cast > 0) return;
+    if (P.tip) { say('대가 손에 없다 — 「새 대로」', 'mute'); return; }
+    if (O.rig === 'none') { say('매단 채비가 없다', 'mute'); return; }
+    if (P.wrapped) { busy(R.untangleMs, '줄 푸는 중', () => { P.wrapped = false; say('줄을 풀었다'); }); return; }
+    const next = nextRigStow(P.stow, O.rig !== 'none');
+    const done = () => { P.stow = next; say(next === 'keeper' ? '훅 키퍼에 걸었다' : next === 'reeled' ? '끝까지 감아올렸다' : '풀어 내렸다'); refresh(); };
+    if (next === 'keeper') busy(R.keeperMs, '훅 키퍼에 거는 중', done); else done();
+  }
+  function busy(ms, what, done) { P.busy = ms; P.busyWhat = what; P.busyDone = done; refresh(); }
+  function cast() {
+    if (P.busy > 0 || P.cast > 0) return;
+    if (P.tip) { say('대가 손에 없다 — 「새 대로」', 'mute'); return; }
+    if (P.wrapped) {
+      if (Math.random() < snapChance(q())) { damage('rod_tip', '감긴 채 던졌다'); return; }
+      say('줄이 감겨 채비가 나가지 않는다', 'warn'); return;
+    }
+    P.stow = 'hang'; P.cast = 700;
+    say(P.guide ? '던졌다 — 비거리 ×0.95 · 줄 마모 ×3 (깨진 끝 가이드)' : '던졌다');
+    refresh();
+  }
+
+  // ── 입력 — 화살표 · WASD · Shift 뛰기 · H · 화면 누르고 있기 ──
+  const keys = new Set();
+  const playVisible = () => !$('tab-play').hidden;
+  window.addEventListener('keydown', (e) => {
+    if (!playVisible() || e.target.closest('input,select,textarea')) return;
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
+    if (k === 'h' && !e.repeat) pressH();
+    if (k === 'c' && !e.repeat) cast();
+  });
+  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+  window.addEventListener('blur', () => keys.clear());
+  let ptr = null;
+  const toWorld = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * VW + cam.x, y: ((e.clientY - r.top) / r.height) * VH + cam.y }; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr = toWorld(e); cv.focus({ preventScroll: true }); });
+  cv.addEventListener('pointermove', (e) => { if (ptr) ptr = toWorld(e); });
+  const ptrEnd = () => { ptr = null; };
+  cv.addEventListener('pointerup', ptrEnd); cv.addEventListener('pointercancel', ptrEnd);
+
+  const cam = { x: 0, y: 0 };
+
+  // ── 갱신 ──
+  function update(dtMs) {
+    const dt = Math.min(dtMs, 50) / 1000;
+    now += dtMs;
+    if (P.busy > 0) { P.busy -= dtMs; if (P.busy <= 0) { P.busy = 0; const f = P.busyDone; P.busyDone = null; f?.(); refresh(); } }
+    if (P.cast > 0) P.cast = Math.max(0, P.cast - dtMs);
+    let ix = 0, iy = 0;
+    if (keys.has('arrowleft') || keys.has('a')) ix -= 1;
+    if (keys.has('arrowright') || keys.has('d')) ix += 1;
+    if (keys.has('arrowup') || keys.has('w')) iy -= 1;
+    if (keys.has('arrowdown') || keys.has('s')) iy += 1;
+    if (ptr && !ix && !iy) { const dx = ptr.x - P.x, dy = ptr.y - (P.y - 20); if (Math.hypot(dx, dy) > 10) { const a = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4); ix = Math.round(Math.cos(a)); iy = Math.round(Math.sin(a)); } }
+    if (P.busy > 0 || P.cast > 0) { ix = 0; iy = 0; }
+    const want = ix || iy;
+    P.running = !!want && (keys.has('shift') || O.runLock);
+    const sp = WALK * (P.running ? RUN_MULT : 1), n = Math.hypot(ix, iy) || 1;
+    const v = want ? { x: (ix / n) * sp, y: (iy / n) * sp } : { x: 0, y: 0 };
+    let blocked = null;
+    if (want) {
+      const nx = P.x + v.x * dt, ny = P.y + v.y * dt;
+      const bx = blockedAt(nx, P.y); if (!bx) P.x = nx; else blocked = blocked || bx;
+      const by = blockedAt(P.x, ny); if (!by) P.y = ny; else blocked = blocked || by;
+      P.dir = dirOf(ix, iy);
+    }
+    P.moving = !!want;
+    // 369 판정 — 대를 든 채(채비 상관없이 부딪힘 · 흔들림은 매단 채만)
+    if (!P.tip) {
+      if (isJolt(P.prevV, v, WALK, P.wasFast)) jolt();
+      const pushing = blocked === 'wall';
+      if (pushing && !P.pushing && P.wasFast) impact('wall');
+      P.pushing = pushing;
+      for (const t of TREES) { const u = underCanopy(t, P.x, P.y); if (u && !P.under.has(t) && P.running) impact('branch'); if (u) P.under.add(t); else P.under.delete(t); }
+    }
+    if (P.running) P.lastRunAt = now;
+    P.prevV = v; P.wasFast = P.running;
+    // 문 — 매트를 밟고 위로 들어가면 들어갔다 나온다
+    if (hit(MAT, P.x, P.y - 1) && iy < 0) {
+      const ran = now - P.lastRunAt < R.doorRunGraceMs;
+      log(ran ? '뛰어 와서 곧장 문으로 들어갔다' : '걸어서 문으로 들어갔다', 'mute');
+      if (ran) impact('door');
+      P.y = MAT.y + MAT.h + 34; P.prevV = { x: 0, y: 0 }; P.wasFast = false; restDangle();
+    }
+    // 걸음 그림 — 12장 · 걷기 50ms(150 × 4 / 12) · 달리기 1.55배 빠르게
+    if (P.moving) {
+      const step = 50 / (P.running ? RUN_MULT : 1);
+      P.stepT += dtMs; while (P.stepT >= step) { P.stepT -= step; P.phase = (P.phase + 1) % 12; }
+    } else { P.idleT += dtMs; if (P.idleT >= 300) { P.idleT = 0; P.idleI = (P.idleI + 1) % 4; } }
+    updateDog(dtMs);
+    cam.x = Math.max(0, Math.min(WW - VW, P.x - VW / 2)); cam.y = Math.max(0, Math.min(WH - VH, P.y - 40 - VH / 2));
+  }
+  function frameCol() {
+    if (P.cast > 0) return 29 + Math.min(4, Math.floor(((700 - P.cast) / 700) * 5));
+    if (P.moving) return (P.running ? 16 : 4) + P.phase;
+    return P.idleI;
+  }
+
+  // ── 진자(3D · RodDangle과 같은 식, 한 칸 = 1px) ──
+  function restDangle() { dangle.init = false; }
+  function stepDangle(tx, ty, dt) {
+    const S = dangle;
+    if (!S.init || Math.hypot(tx - S.tx, ty - S.ty) > 30) { Object.assign(S, { x: tx, d: ty, z: LINE, vx: 0, vd: 0, vz: 0, tx, ty, init: true }); return; }
+    const steps = 8, h = dt / steps, ptx = S.tx, pty = S.ty;
+    const tvx = dt > 0 ? (tx - ptx) / dt : 0, tvd = dt > 0 ? (ty - pty) / dt : 0;
+    const w = windAccel(O.wind, O.windFrom, now / 1000), wk = WIND_K[O.rig] ?? 0;
+    for (let k = 1; k <= steps && h > 0; k++) {
+      const kx = ptx + ((tx - ptx) * k) / steps, kd = pty + ((ty - pty) * k) / steps;
+      S.vz += GRAV * h; S.vx += w.x * wk * h; S.vd += w.d * wk * h;
+      const damp = Math.exp(-DRAG * h); S.vx *= damp; S.vd *= damp; S.vz *= damp;
+      const rx = S.vx - tvx, rd = S.vd - tvd, rz = S.vz, rs = Math.hypot(rx, rd, rz);
+      if (rs > REL_MAX) { S.vx = tvx + (rx / rs) * REL_MAX; S.vd = tvd + (rd / rs) * REL_MAX; S.vz = (rz / rs) * REL_MAX; }
+      let nx = S.x + S.vx * h, nd = S.d + S.vd * h, nz = S.z + S.vz * h;
+      const dx = nx - kx, dd = nd - kd, l = Math.hypot(dx, dd, nz) || 1;
+      nx = kx + (dx / l) * LINE; nd = kd + (dd / l) * LINE; nz = (nz / l) * LINE;
+      S.vx = (nx - S.x) / h; S.vd = (nd - S.d) / h; S.vz = (nz - S.z) / h; S.x = nx; S.d = nd; S.z = nz;
+    }
+    S.tx = tx; S.ty = ty;
+  }
+  function drawDangle(cx, cy) {
+    if (!hasRig() || P.cast > 0) return;
+    const S = dangle, stow = effStow();
+    if (stow === 'keeper' && !P.wrapped) return;
+    const x0 = Math.round(S.tx - cx), y0 = Math.round(S.ty - cy);
+    if (P.wrapped) {
+      ctx.fillStyle = 'rgba(40,44,52,.9)';
+      for (const [dx, dy] of [[-1, 0], [1, 1], [-1, 2], [1, 3], [-1, 4]]) ctx.fillRect(x0 + dx, y0 + dy, 1, 1);
+      drawShape(O.rig, x0 + 2, y0 + 2); return;
+    }
+    if (stow === 'reeled') { drawShape(O.rig, x0, y0); return; }
+    const sy = S.ty + S.z + (S.d - S.ty) * DEPTH_K;
+    const x1 = Math.round(S.x - cx), y1 = Math.round(sy - cy), n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    ctx.fillStyle = 'rgba(40,44,52,.75)';
+    for (let k = 1; k <= n; k++) ctx.fillRect(Math.round(x0 + ((x1 - x0) * k) / n), Math.round(y0 + ((y1 - y0) * k) / n), 1, 1);
+    drawShape(O.rig, x1, y1);
+  }
+
+  // ── 개 — 목줄 2m(64px) · 지나온 자리를 따라온다 · 손에서 줄 ──
+  const LEASH = 64, PET_FOOT = 58, SEQ = D.pets.seq;
+  function updateDog(dtMs) {
+    if (O.dog === 'none') return;
+    const p = { x: P.x, y: P.y };
+    const last = DG.trail[DG.trail.length - 1];
+    if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 2) { DG.trail.push(p); if (DG.trail.length > 90) DG.trail.shift(); }
+    const follow = LEASH * 0.6;
+    let tgt = DG.trail[0] ?? p;
+    for (let k = DG.trail.length - 1; k >= 0; k--) { const q2 = DG.trail[k]; if (Math.hypot(q2.x - p.x, q2.y - p.y) >= follow) { tgt = q2; break; } }
+    const tx = tgt.x, ty = tgt.y + 2, dx = tx - DG.x, dy = ty - DG.y, d = Math.hypot(dx, dy);
+    // 주인이 뛰면 개도 뛴다(게임은 0.09 · 0.11px/ms — 주인이 빠르면 목줄이 끌어 준다)
+    let speed = d > LEASH * 0.4 ? (P.moving ? (P.running ? 0.3 : 0.2) : 0.06) : 0;
+    DG.t += dtMs;
+    if (!P.moving && d < LEASH * 0.5) { speed = 0; DG.still += dtMs; DG.anim = DG.still > 6000 ? 'sit' : DG.still > 2500 ? 'sniff' : 'idle'; }
+    else DG.still = 0;
+    if (speed > 0 && d > 1.5) {
+      const st = Math.min(d, speed * dtMs), nx = DG.x + (dx / d) * st, ny = DG.y + (dy / d) * st;
+      if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; } else if (!blockedAt(nx, DG.y)) DG.x = nx; else if (!blockedAt(DG.x, ny)) DG.y = ny;
+      DG.anim = speed >= 0.25 ? 'run' : 'walk'; DG.dir = dirOf(dx, dy);
+    }
+    const ld = Math.hypot(DG.x - p.x, DG.y - p.y);
+    if (ld > LEASH) { const k = LEASH / ld, nx = p.x + (DG.x - p.x) * k, ny = p.y + (DG.y - p.y) * k; if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; } else if (ld > LEASH * 2) { DG.x = p.x - 20; DG.y = p.y + 6; } }
+  }
+  function drawDog(cx, cy) {
+    const im = petImg(O.dog, O.gear); if (!im.complete || !im.naturalWidth) return;
+    const [c0, n] = SEQ[DG.anim] || SEQ.idle;
+    const ms = DG.anim === 'walk' ? 95 : DG.anim === 'run' ? 70 : DG.anim === 'sniff' ? 220 : 900;
+    const col = c0 + (n > 1 ? Math.floor(DG.t / ms) % n : 0);
+    const x = Math.round(DG.x) - 32 - cx, y = Math.round(DG.y) - PET_FOOT - cy;
+    ctx.drawImage(im, col * 64, DG.dir * 64, 64, 64, x, y, 64, 64);
+  }
+  // 손 자리(WalkDogField.leashHandPx — 오른손은 대 · 줄은 왼손)
+  function handPx() {
+    const f = DIRS8[P.dir];
+    const off = f.startsWith('down') && f !== 'down' ? [-6, 6] : f === 'down' ? [-10, 9] : f.startsWith('up') && f !== 'up' ? [6, -6] : f === 'up' ? [9, -10] : f === 'right' ? [2, -1] : [1, -2];
+    return { x: P.x + off[1], y: P.y - 20 };
+  }
+  function drawLeash(cx, cy) {
+    const at = D.pets.dogs[O.dog].att[O.gear === 'collar' ? 'neck' : 'back'][DG.dir];
+    const sitDy = DG.anim === 'sit' ? 3 : 0;
+    const nx = Math.round(DG.x) + at[0], ny = Math.round(DG.y) + at[1] + sitDy, h = handPx();
+    const dist = Math.hypot(nx - h.x, ny - h.y), sag = Math.max(0, 1 - dist / LEASH) * 14;
+    ctx.strokeStyle = '#c83a3a'; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(h.x - cx, h.y - cy); ctx.quadraticCurveTo((h.x + nx) / 2 - cx, (h.y + ny) / 2 + sag - cy, nx - cx, ny - cy); ctx.stroke();
+  }
+
+  // ── 그리기 ──
+  function draw(dtMs) {
+    ctx.imageSmoothingEnabled = false;
+    const cx = Math.round(cam.x), cy = Math.round(cam.y);
+    ctx.drawImage(bgCanvas, cx, cy, VW, VH, 0, 0, VW, VH);
+    for (const t of TREES) { const x = t.x - cx, y = t.y - 10 - cy; ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.ellipse(x, y, t.r * 0.95, t.r * 0.55, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    // 차례 — 발 y가 작은 것부터
+    const col = frameCol(), name = `v${P.dir}_${col}`, fr = D.frames[name];
+    const items = [{ y: HOUSE.y + HOUSE.h, f: () => drawHouse(cx, cy) }];
+    for (const t of TREES) items.push({ y: t.y, f: () => { drawTree(t, cx, cy, false); drawTree(t, cx, cy, true); } });
+    if (O.dog !== 'none') items.push({ y: DG.y, f: () => drawDog(cx, cy) });
+    items.push({ y: P.y, f: () => {
+      const left = Math.round(P.x) - 32, top = Math.round(P.y) - 80;
+      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(P.x - cx, P.y - cy - 1, 11, 4, 0, 0, 7); ctx.fill();
+      if (fr && pImg.complete) ctx.drawImage(pImg, fr[0], fr[1], 64, 80, left - cx, top - cy, 64, 80);
+      const tip = D.tips[name];
+      if (tip) stepDangle(left + tip[0], top + tip[1], dtMs / 1000); else restDangle();
+      if (tip) drawDangle(cx, cy);
+      if (P.guide && tip && !P.tip) { ctx.fillStyle = '#e8702a'; ctx.fillRect(Math.round(left + tip[0] - cx) - 2, Math.round(top + tip[1] - cy) - 2, 2, 2); }
+    } });
+    items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
+    if (O.dog !== 'none') drawLeash(cx, cy);
+    // 대 끝 돋보기(4배 · 왼쪽 아래)
+    const tip2 = D.tips[name];
+    if (tip2) {
+      const zx = Math.round(P.x - 32 + tip2[0] - cx) - 14, zy = Math.round(P.y - 80 + tip2[1] - cy) - 8;
+      const zc = zoomC.getContext('2d'); zc.clearRect(0, 0, 28, 28); zc.drawImage(cv, zx, zy, 28, 28, 0, 0, 28, 28);
+      const Z = VW < 600 ? 2 : 4, bx = 6, by = VH - 28 * Z - 6;
+      ctx.fillStyle = 'rgba(21,26,33,.55)'; ctx.fillRect(bx - 2, by - 2, 28 * Z + 4, 28 * Z + 4);
+      ctx.drawImage(zoomC, 0, 0, 28, 28, bx, by, 28 * Z, 28 * Z);
+    }
+    // 바람 화살(오른쪽 위)
+    if (O.wind > 0) {
+      const to = ((O.windFrom + 180) * Math.PI) / 180, ax = VW - 34, ay = 30, L2 = 10 + O.wind * 1.2;
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(ax - Math.sin(to) * L2 / 2, ay + Math.cos(to) * L2 / 2); ctx.lineTo(ax + Math.sin(to) * L2 / 2, ay - Math.cos(to) * L2 / 2); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ax + Math.sin(to) * L2 / 2, ay - Math.cos(to) * L2 / 2, 3, 0, 7); ctx.fill();
+    }
+    // 머리 위 말(흰 테 검은 글자 — R14)
+    const msg = P.busy > 0 ? P.busyWhat : now < toast.until ? toast.msg : '';
+    if (msg) {
+      ctx.font = '600 13px "IBM Plex Sans KR", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+      const tx = Math.round(P.x - cx), ty = Math.round(P.y - cy - 92);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeText(msg, tx, ty); ctx.fillStyle = '#151a21'; ctx.fillText(msg, tx, ty);
+      if (P.busy > 0) { const w = 40, f = 1 - P.busy / (P.busyWhat === '줄 푸는 중' ? R.untangleMs : R.keeperMs); ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.fillRect(tx - w / 2, ty + 5, w, 4); ctx.fillStyle = '#e8702a'; ctx.fillRect(tx - w / 2, ty + 5, w * f, 4); }
+    }
+  }
+
+  // ── 상태 칸 · 단추 ──
+  const STOW_KO = { hang: '매달기', keeper: '훅 키퍼', reeled: '감아올림' };
+  function refresh() {
+    const st = effStow();
+    $('psStow').textContent = P.tip ? '대 없음' : O.rig === 'none' ? '매단 것 없음' : STOW_KO[st];
+    $('psLine').textContent = P.wrapped ? '대 끝에 감김' : '풀려 있음'; $('psLine').className = P.wrapped ? 'warn' : '';
+    $('psGuide').textContent = P.guide ? '깨짐(비거리 ×0.95 · 줄 마모 ×3)' : '멀쩡함'; $('psGuide').className = P.guide ? 'warn' : '';
+    $('psTip').textContent = P.tip ? '부러짐 — 손에서 내림' : '멀쩡함'; $('psTip').className = P.tip ? 'bad' : '';
+    $('psJolt').textContent = String(P.jolts);
+    const tc = tangleChance(st, O.wind, q()), hc = O.rig === 'sinker' ? heavyChance(st, 'over', q()) : 0;
+    $('psOdds').textContent = `감김 ${(tc * 100).toFixed(1)}% · 가이드 ${(hc * 100).toFixed(1)}% · 벽 ${(impactChance('wall', q()) * 100).toFixed(1)}% · 가지 ${(impactChance('branch', q()) * 100).toFixed(1)}% · 문틀 ${(impactChance('door', q()) * 100).toFixed(1)}%`;
+    $('pH').textContent = P.wrapped ? '[H] 풀기' : `[H] 거두기 — 다음: ${STOW_KO[nextRigStow(P.stow, O.rig !== 'none')]}`;
+    $('pRunLock').setAttribute('aria-pressed', String(O.runLock));
+    const gearSeg = $('pGear');
+    gearSeg.querySelectorAll('button').forEach((b) => { b.disabled = O.dog === 'none' || !D.pets.dogs[O.dog]?.gears.includes(b.dataset.v); b.setAttribute('aria-pressed', String(b.dataset.v === O.gear)); });
+  }
+  function seg(id, key, after) {
+    const el = $(id);
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      const v = b.dataset.v; O[key] = /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : v === 'true' ? true : v === 'false' ? false : v;
+      el.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      after?.(); refresh();
+    });
+  }
+  seg('pRig', 'rig', () => { if (O.rig === 'none') P.wrapped = false; restDangle(); log(`채비 — ${RIG_NAME[O.rig]}`, 'mute'); });
+  seg('pTele', 'tele'); seg('pQ', 'q'); seg('pMult', 'mult'); seg('pWindFrom', 'windFrom');
+  seg('pDog', 'dog', () => { if (O.dog !== 'none' && !D.pets.dogs[O.dog].gears.includes(O.gear)) O.gear = 'collar'; DG.x = P.x - 30; DG.y = P.y + 4; DG.trail = []; });
+  seg('pGear', 'gear');
+  $('pWind').addEventListener('input', (e) => { O.wind = Number(e.target.value); $('pWindOut').textContent = `${O.wind} m/s`; refresh(); });
+  $('pH').addEventListener('click', pressH);
+  $('pCast').addEventListener('click', cast);
+  $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });
+  $('pNew').addEventListener('click', () => { Object.assign(P, { stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, jolts: 0 }); restDangle(); log('새 대로 바꿨다'); refresh(); });
+
+  // ── 돌리기 ──
+  let last = performance.now();
+  function frame(t) {
+    const dt = Math.min(100, t - last); last = t;
+    if (playVisible()) { update(dt); draw(dt); }
+    requestAnimationFrame(frame);
+  }
+  refresh();
+  log('화살표 · WASD로 걷기 · Shift로 뛰기 · H 거두기 · C 던지기 (화면을 누르고 있으면 그쪽으로 걷는다)', 'mute');
+  requestAnimationFrame(frame);
+})();

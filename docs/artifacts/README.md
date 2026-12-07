@@ -65,4 +65,4 @@ console.log('어종',n(c.FISH_DATABASE),'작물',n(c.CROP_DATABASE),'퀘스트',
 
 | 시안 | 주소 | 원본 |
 |---|---|---|
-| 복셀 캐릭터 시안판(346) | https://claude.ai/artifact/LZ1K58wCHrwFc5fbXLGnm1 | [`vox346/index.html`](vox346/index.html) · 그리기 코드 [`tools/vox346/`](../../tools/vox346/README.md) |
+| 복셀 캐릭터 시안판(346) — Version 34 = 첫 탭 「369까지 시험장」 | https://claude.ai/artifact/LZ1K58wCHrwFc5fbXLGnm1 | [`vox346/index.html`](vox346/index.html) · 그리기 코드 [`tools/vox346/`](../../tools/vox346/README.md) · 시험장 [`vox346/play369/`](vox346/play369/play.js)(게임이 구운 주인공 시트 · 대 끝 좌표 · 하네스 개 시트 + 369 판정을 옮긴 `play.js` — 그림을 다시 뽑으려면 dev 서버에서 주인공 텍스처 · `rodTipAt`을 읽고, 개는 `renderPetSheet(…, gear)`) |
