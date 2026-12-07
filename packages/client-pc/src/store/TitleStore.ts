@@ -169,6 +169,13 @@ class TitleStoreImpl {
     this.check();
   }
 
+  /** 367차 — 맹견 허가 뒤 마음이 풀린 이웃 수(지금 값 — `HomeStore.late.waryEased`) */
+  syncWaryEased(n: number): void {
+    if (n <= this.stat('waryEased')) return;
+    this.stats.waryEased = n;
+    this.check();
+  }
+
   /** 356차 — 꺾어 본 들꽃 종 수(지금 값 — `FloraStore.seen`) */
   syncFlowers(n: number): void {
     if (n <= this.stat('flowerSpecies')) return;

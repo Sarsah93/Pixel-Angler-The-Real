@@ -60,8 +60,11 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, type ProgressAskDef } from '@tra/core';
+import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, type ProgressAskDef, type LateStoryDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
+import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
+import { takeLateStoryPet, lateTakeLog, defaultName } from './LatePetFlow.js';
+import { NameDialog } from './Dialogs.js';
 import { SHOP_CATALOG, BUILDING_HOURS, BUILDING_LABEL, type BuildingKind } from '../data/ShopCatalog.js';
 import { VoiceTyper } from '../audio/Voice.js';
 import { playUiClick } from '../audio/Sfx.js';
@@ -171,6 +174,8 @@ export class DialoguePanel extends DraggablePanel {
   private readonly onClose: () => void;
   private readonly regionId: string;
   private readonly onTrade?: (shopId: string) => void;
+  /** 367차 — 대화 창 위에 연 이름 짓기 창 */
+  private nameDlg?: NameDialog;
   private readonly onScene?: (req: DialogueSceneRequest) => void;
   private view: View = 'menu';
   /** 214차 — 문 앞 대화(첫 인사만 바뀐다) · 216차 'inside' = 그 사람 집 안 */
@@ -276,6 +281,7 @@ export class DialoguePanel extends DraggablePanel {
     this.actTimer?.remove(); this.actTimer = undefined;
     if (this.staged) { this.staged = false; this.stage?.end(); }   // 286차 — 담배 · 연기 · 카메라를 되돌린다
     this.caretTween?.stop();
+    this.nameDlg?.destroy(); this.nameDlg = undefined;   // 367차
     this.scene?.input?.keyboard?.off('keydown', this.keyHandler);
     this.scene?.events?.off('postupdate', this.postUpdate);
     this.logMask?.destroy();
@@ -291,6 +297,7 @@ export class DialoguePanel extends DraggablePanel {
 
   private onKey(ev: KeyboardEvent): void {
     if (GuideTour.blocksKey(ev.code)) return;   // 253차 — 물어보기 가이드 말풍선이 받는다
+    if (this.nameDlg) return;   // 367차 — 대화 창 위에서 이름을 짓는 동안은 이름 창이 키를 받는다
     if (this.busy) {
       if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); this.advance(); }
       return;
@@ -650,6 +657,14 @@ export class DialoguePanel extends DraggablePanel {
       const [ko] = NPC_IDLE[this.npcId] ?? (['…', '…'] as const);
       paras.push(`"${ko}"`);
     }
+    // 367차 — 개를 무서워하던 이웃: 집에 허가 없는 맹견이 있으면 조심스러운 한마디 · 허가가 나면 한 번 풀린다
+    if (greet) {
+      const w = waryNeighborLine(this.npcId, HomeStore.ownedPets(), HomeStore.late);
+      if (w) {
+        paras.push(`"${w.line}"`);
+        if (w.eased) { (HomeStore.late.waryEased ??= []).push(this.npcId); GameState.markDirty(); TitleStore.syncWaryEased(HomeStore.late.waryEased.length); }
+      }
+    }
     // 356 C — 보이지 않는 운의 유일한 실마리: 운이 아주 높거나 낮을 때 바다 노인들이 가끔 한마디(숫자 · 칸 · 일지에는 없다)
     if (greet && KARMA_ELDERS.has(this.npcId) && Math.random() < 0.35) {
       const h = KarmaStore.hint();
@@ -680,6 +695,9 @@ export class DialoguePanel extends DraggablePanel {
     if (this.npcId !== 'coop' && this.giftableItems().length > 0) {
       rows.push({ label: '드리고 싶은 게 있어요.', hint: StoryStore.canGiftTo(this.npcId) ? undefined : '오늘은 이미 드렸다', action: () => this.enterGift() });
     }
+    // 367차 — 이 사람에게 들어온 사연(소유권 포기 · 은퇴)
+    const late = lateStoryOfNpc(HomeStore.late, this.npcId);
+    if (late) rows.push({ label: '무슨 일 있으세요?', hint: '사연', action: () => this.enterLateStory(late) });
     // 366차 — 맡아 주는 이웃(탁새벽네 · 해녀 모녀): 이동장에 넣어 온 아이를 맡기고, 맡긴 아이를 데려간다
     const keeper = keeperOfNpc(this.npcId);
     if (keeper) {
@@ -782,6 +800,39 @@ export class DialoguePanel extends DraggablePanel {
     if (!run) return;
     this.onClose();
     run(req);
+  }
+
+  // ═══════════ 367차 늦은 품종 사연 ═══════════
+  /** 사연 — 그 사람의 말과 내 말(`> `)을 주고받고, 데려갈지 묻는다 */
+  private enterLateStory(st: LateStoryDef): void {
+    const items: QItem[] = st.talkKo.map((l) => (l.startsWith('> ')
+      ? { cue: 'line', who: 'player', text: DialoguePanel.quote(l.slice(2)) }
+      : { cue: 'line', who: this.npcId, text: DialoguePanel.quote(l) }));
+    const sp = PET_BREEDS[st.breedId!].species;
+    const cur = HomeStore.pets[sp];
+    const blocked = !!cur && HomeStore.pets.carried !== sp;
+    this.play(items, [
+      { label: `${st.callName || '그 아이'}, 제가 데려갈게요.`, hint: blocked ? `집에 ${cur!.name}${particle(cur!.name, '이', '가')} 있다` : undefined, disabled: blocked,
+        action: () => this.acceptLateStory(st) },
+      { label: '조금만 생각해 볼게요.', action: () => this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(st.waitKo) }], [this.backRow(), this.exitRow()], true) },
+    ], true);
+  }
+
+  /** 데려가겠다 — 대화 창 위에서 이름을 짓고, 그 사람이 이동장째 넘겨준다(그 사람의 말로 맺는다) */
+  private acceptLateStory(st: LateStoryDef): void {
+    const sp = PET_BREEDS[st.breedId!].species;
+    const d: NameDialog = new NameDialog(this.scene, '이름 짓기', st.callName || defaultName(sp), (name) => {
+      d.destroy();
+      this.nameDlg = undefined;
+      const r = takeLateStoryPet(st, name, st.regionKey ?? this.regionId);
+      if (!r.ok) { this.play([r.why ?? '…'], [this.backRow(), this.exitRow()], true); return; }
+      this.scene.events.emit('inventory-changed');
+      this.scene.events.emit('chat-log', lateTakeLog(name, r));
+      const lines = [...st.takeKo];
+      this.play(lines.map((l) => ({ cue: 'line' as const, who: this.npcId, text: DialoguePanel.quote(l) })), [this.exitRow()], true);
+    }, () => { d.destroy(); this.nameDlg = undefined; });
+    this.nameDlg = d;
+    this.scene.add.existing(d);
   }
 
   // ═══════════ 366차 맡기기 ═══════════

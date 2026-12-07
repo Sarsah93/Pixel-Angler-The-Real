@@ -155,6 +155,16 @@ export const PET_SICK_SELF_HEAL_MS: Readonly<Record<'tummy' | 'skin', number>> =
 
 /** 배고파 조르는가 */
 export function petHungry(pet: PetState): boolean { return pet.stats.full < 25; }
+/**
+ * 367차 — 주인 몫 배율(맹견 소유자 교육을 마친 집 — `PetLateBreeds.trainGainMult` · `careAffectionMult`).
+ * 집 살림이 바뀔 때 클라이언트가 한 번 넣는다(`setPetOwnerMults`). 기본은 1.
+ */
+export const PET_OWNER_MULTS = { affection: 1, train: 1 };
+export function setPetOwnerMults(m: { affection: number; train: number }): void {
+  PET_OWNER_MULTS.affection = m.affection;
+  PET_OWNER_MULTS.train = m.train;
+}
+
 /** 배불러 안 먹는가 */
 export function petFull(pet: PetState): boolean { return pet.stats.full > 85; }
 
@@ -162,7 +172,7 @@ export function petFull(pet: PetState): boolean { return pet.stats.full > 85; }
 export function feedPet(pet: PetState, fullGain: number, nowMs: number, liked = false): void {
   const s = pet.stats;
   s.full = clamp100(s.full + fullGain);
-  s.affection = clamp100(s.affection + (liked ? 4 : 2.5));
+  s.affection = clamp100(s.affection + (liked ? 4 : 2.5) * PET_OWNER_MULTS.affection);
   s.mood = clamp100(s.mood + (liked ? 12 : 5));
   pet.fedMs = nowMs;
 }
@@ -171,7 +181,7 @@ export function feedPet(pet: PetState, fullGain: number, nowMs: number, liked = 
 export function petPetting(pet: PetState, nowMs: number): boolean {
   const gap = nowMs - pet.lastPetMs > 10 * 60_000;
   if (gap) {
-    pet.stats.affection = clamp100(pet.stats.affection + 2 * (1 + pet.personality.social * 0.3));
+    pet.stats.affection = clamp100(pet.stats.affection + 2 * (1 + pet.personality.social * 0.3) * PET_OWNER_MULTS.affection);
     pet.stats.mood = clamp100(pet.stats.mood + 4);
   }
   pet.lastPetMs = nowMs;

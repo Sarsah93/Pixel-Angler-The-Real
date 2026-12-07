@@ -251,6 +251,12 @@ export const EN_HOME: Record<string, string> = {
   '동물병원': 'Animal hospital', '보호 중인 아이': 'Animals in care', '진료 받기': 'See the vet', '맡긴 아이 데려오기': 'Pick up a boarded pet',
   '물건 보기': 'Browse goods', '사료 · 이동장 · 약': 'Food, carriers, medicine', '이동장에 넣어 데려와야 한다': 'Bring them in a carrier',
   '언제든 데리러 온다': 'Pick up anytime', '맡긴다': 'Leave them here', '공고를 묻는다': 'Ask about the notice',
+  // 367차 — 늦은 품종 이야기
+  '무슨 일 있으세요?': 'Is something wrong?', '사연': 'A story', '조금만 생각해 볼게요.': 'Let me think about it a little.',
+  '게시판 보기': 'Read the notice board', '브리더 분양': 'Breeder adoption', '맹견 사육허가': 'Dangerous-breed permit',
+  '동물등록': 'Registration', '중성화': 'Neutering', '맹견 책임보험': 'Liability insurance', '기질평가': 'Temperament test', '소유자 교육': 'Owner training',
+  '무료': 'Free', '동물병원 게시판에 새 공고가 붙었다.': 'A new notice went up on the animal hospital board.',
+  '바다결 캐터리 앤 켄넬': 'Badagyeol Cattery & Kennel',
   '방파제에서 데려온 강아지': 'The puppy from the breakwater', '진료 · 맡기기': 'Checkups and boarding', '나가는 곳': 'Way out',
   '[F] 진료 접수': '[F] Reception', '[F] 보호 중인 아이': '[F] Animals in care',
   '수의사': 'Vet', '수의사 한지우': 'Vet Han Jiwoo', '데려가기': 'Adopt', '더 생각하기': 'Think it over', '나중에': 'Later',
@@ -337,6 +343,7 @@ export const EN_HOME_RULES: [RegExp, (m: RegExpMatchArray, tr: (s: string) => st
   [/^고양이가 (.+)을\(를\) 맛있게 먹는다\.$/, (m, tr) => `The cat happily eats the ${tr(m[1])}.`],
   [/^(.+) — 수조에 넣었다$/, (m, tr) => `${tr(m[1])} — into the aquarium`],
   [/^오늘은 (\d+)일째$/, (m) => `Today is day ${m[1]}`],
+  [/^(.+) 씨가 할 말이 있는 것 같다\.$/, (m, tr) => `${tr(m[1])} seems to have something to tell me.`],   // 367차
   [/^(.+) x(\d+) — 집 「넣어 둔 가구」로 보냈습니다 \(-(.+)원\)$/, (m, tr) => `${tr(m[1])} x${m[2]} — delivered to your Stored furniture at home (-${m[3]} won)`],
   [/^(.+) (\d+)cm$/, (m, tr) => `${tr(m[1])} ${m[2]}cm`],
   [/^(.+) — 넣어 두었다$/, (m, tr) => `${tr(m[1])} — put away`],

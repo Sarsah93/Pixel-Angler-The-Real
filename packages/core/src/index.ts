@@ -1142,3 +1142,4 @@ export * from './simulation/PetSim.js';
 // 365차 — 반려동물 돌봄(먹이 · 한 끼 g · 놀이 · 털 손질 · 훈련 · 화장실 · 도움 효과 · 길고양이)
 export * from './simulation/PetCare.js';
 export * from './simulation/PetClinic.js';
+export * from './simulation/PetLateBreeds.js';

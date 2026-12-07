@@ -93,10 +93,13 @@ export interface VetExamResult {
   linesKo: string[];
 }
 
-/** 진료 — 병이면 약을 처방하고 첫날 약은 병원에서 먹인다. 접종이 안 됐으면 함께 맞힌다 · 등록도 해 준다 */
-export function examPet(pet: PetState, nowMs: number): VetExamResult {
+/**
+ * 진료 — 병이면 약을 처방하고 첫날 약은 병원에서 먹인다. 접종이 안 됐으면 함께 맞힌다 · 등록도 해 준다.
+ * `costMult` — 367차 맹견 책임보험(진료 · 약값 반 · 접종은 제값).
+ */
+export function examPet(pet: PetState, nowMs: number, costMult = 1): VetExamResult {
   const lines: string[] = [];
-  let cost = VET_PRICES.exam;
+  let cost = Math.round(VET_PRICES.exam * costMult);
   let medDays = 0;
   const sick = pet.sick?.kind ?? null;
   if (pet.sick) {
@@ -104,7 +107,7 @@ export function examPet(pet: PetState, nowMs: number): VetExamResult {
     pet.sick.diagnosed = true;
     pet.sick.medsLeft = medDays - 1;
     pet.sick.medDay = kstDayIndex(nowMs);
-    cost += VET_PRICES.medPerDay * medDays;
+    cost += Math.round(VET_PRICES.medPerDay * medDays * costMult);
     lines.push(pet.sick.kind === 'tummy' ? '속이 좀 탈이 났네요. 먹은 게 안 맞았나 봐요.' : '피부가 붉게 올라왔어요. 털 관리를 조금 더 해 주세요.');
     lines.push(medDays > 1 ? `약은 오늘 먹였어요. 내일부터 하루 한 번씩 ${medDays - 1}일 더 주세요.` : '약은 오늘 먹였어요.');
     if (pet.sick.medsLeft <= 0) pet.sick = null;
@@ -294,10 +297,10 @@ export function boardedSettle(pet: PetState): void {
   pet.stats.coat = Math.max(pet.stats.coat, 55);
 }
 
-/** 이동장 두 가지 — 작은 이동장(고양이 · 작은 개) · 큰 켄넬(중형견) */
+/** 이동장 두 가지 — 작은 이동장(고양이 · 작은 개) · 큰 켄넬(중 · 대형견) */
 export const PET_CARRIERS = {
   small: { maxKg: 9, selfKg: 1.2 },
-  kennel: { maxKg: 32, selfKg: 4.5 },
+  kennel: { maxKg: 40, selfKg: 4.5 },   // 367 — 골든 리트리버(최대 34kg)까지
 } as const;
 export type PetCarrierKind = keyof typeof PET_CARRIERS;
 

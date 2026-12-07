@@ -17,7 +17,7 @@
  */
 
 import type Phaser from 'phaser';
-import { REGIONAL_SPECIALTIES, FISH_DATABASE, SHORE_CREATURE_DATABASE, STORY_QUESTS, FESTIVALS, festivalById, festivalPeriodLabel, festivalPhase } from '@tra/core';
+import { REGIONAL_SPECIALTIES, FISH_DATABASE, SHORE_CREATURE_DATABASE, STORY_QUESTS, FESTIVALS, festivalById, festivalPeriodLabel, festivalPhase, LATE_STORIES, PERMIT_STEPS, completePermitStep } from '@tra/core';
 import { devSetFestivalDate, festivalDevOverride } from '../data/FestivalClock.js';   // 298차
 import { getLicenseByType, type LicenseType } from '@tra/core';
 import { GameState } from '../store/GameState.js';
@@ -391,6 +391,27 @@ function buildPetSection(box: HTMLElement): void {
   };
   row3.append(carrier, sick, pup, pupEnd);
   body.appendChild(row3);
+  // 367차 — 늦은 품종: 사연 전부 들어옴 · 핏불 허가 다섯 단계 끝
+  const row4 = document.createElement('div');
+  Object.assign(row4.style, { display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center', marginTop: '3px' });
+  const lateAll = document.createElement('button'); lateAll.textContent = '사연 전부 들어옴'; styleBtn(lateAll);
+  lateAll.onclick = () => {
+    const d = kstDayIndex(Date.now());
+    const L = HomeStore.late;
+    for (const st of LATE_STORIES) if (!L.arrived.some((a) => a.id === st.id)) L.arrived.push({ id: st.id, day: d });
+    L.lastDay = d;
+    info.textContent = `사연 ${L.arrived.length}편 · 인물에게 「무슨 일 있으세요?」 · 병원 게시판`;
+  };
+  const permitAll = document.createElement('button'); permitAll.textContent = '맹견 허가 끝'; styleBtn(permitAll);
+  permitAll.onclick = () => {
+    const dog = HomeStore.ownedPets().find((p) => p.breedId === 'dog_pitbull');
+    if (!dog) { info.textContent = '핏불이 없다'; return; }
+    for (const s of PERMIT_STEPS) completePermitStep(dog, s.id);
+    HomeStore.syncOwnerMults();
+    info.textContent = '허가 — 진료비 반 · 훈련 두 배';
+  };
+  row4.append(lateAll, permitAll);
+  body.appendChild(row4);
   const info = document.createElement('div');
   Object.assign(info.style, { color: '#7fe0b0', fontSize: '10px', marginTop: '3px' });
   info.textContent = `오늘 KST 날 ${kstDayIndex(Date.now())}`;

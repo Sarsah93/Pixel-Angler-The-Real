@@ -86,7 +86,10 @@ export type TitleStatKey =
   /** 꺾어 본 들꽃 종 수(지금 값) */
   | 'flowerSpecies'
   /** 좋아하는 꽃을 받아 본 사람 수(사람마다 한 번) */
-  | 'flowerLoved';
+  | 'flowerLoved'
+  // ── 367차 늦은 품종 ──
+  /** 맹견 사육허가 뒤 마음이 풀린 이웃 수(지금 값) */
+  | 'waryEased';
 
 /** 소소한 효과 종류 — 단 타이틀 하나만 적용된다 */
 export type TitleEffectKind =

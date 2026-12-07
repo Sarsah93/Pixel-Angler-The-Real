@@ -28,7 +28,8 @@ import {
   PET_BREEDS, createPet, petAgeMonths, tickPet, petMealGramsOf, kibbleFullGain, PET_FOOD_FULL, toiletAfterMeal, toiletMoodPenalty,
   toiletAccidentChance, waterMoodBonus, newToilet, newStrayCat, kstDayIndex, petShelfDecayMult, mouseGiftChance,
   newRescueDog, rollSkinSick, toiletLevel, boardedSettle, petWeightKg, fitsCarrier, carriedPetWeightKg, PET_CARRIERS, particle,
-  type PetCarrierKind,
+  newLateBreedState, rollLateStoryArrival, setPetOwnerMults, careAffectionMult, trainGainMult, vetCostMult,
+  type PetCarrierKind, type LateBreedState, type LateStoryDef,
 } from '@tra/core';
 
 /** 365차 — 밥그릇에 담긴 것(종마다) */
@@ -133,10 +134,12 @@ export interface PetCareSave {
   shelterTaken?: string[];
   /** 366차 — 이동장 종류(데리고 나온 아이가 들어 있는) */
   carrierKind?: PetCarrierKind;
+  /** 367차 — 늦은 품종 이야기(들어온 사연 · 끝난 사연 · 브리더) */
+  late?: LateBreedState;
 }
 
 function newPetCare(): PetCareSave {
-  return { bowls: { cat: null, dog: null }, toilets: { cat: newToilet(), dog: newToilet() }, accidents: [], stray: newStrayCat(), rescue: newRescueDog(), shelterTaken: [] };
+  return { bowls: { cat: null, dog: null }, toilets: { cat: newToilet(), dog: newToilet() }, accidents: [], stray: newStrayCat(), rescue: newRescueDog(), shelterTaken: [], late: newLateBreedState() };
 }
 
 /** 356 C — 꽃병에 꽂힌 꽃 */
@@ -202,6 +205,24 @@ export class HomeStoreManager {
 
   /** 집에 있는 아이들(고양이 · 강아지 순) */
   homePets(): PetState[] { return [this.pets.cat, this.pets.dog].filter((p): p is PetState => !!p); }
+
+  /** 367차 — 내 아이 전부(맡긴 아이 포함) */
+  ownedPets(): PetState[] { return [...this.homePets(), ...this.pets.boarded.map((b) => b.pet)]; }
+
+  /** 367차 — 늦은 품종 이야기 저장(없으면 새로) */
+  get late(): LateBreedState { return (this.care.late ??= newLateBreedState()); }
+
+  /** 367차 — 맹견 허가를 마친 집의 주인 몫 배율(정 · 훈련)을 core에 넣는다 · 진료비 배율 */
+  syncOwnerMults(): void {
+    const all = this.ownedPets();
+    setPetOwnerMults({ affection: careAffectionMult(all), train: trainGainMult(all) });
+  }
+  vetCostMult(): number { return vetCostMult(this.ownedPets()); }
+
+  /** 367차 — 오늘 새 사연이 들어오는가(필드 · 집에 들어올 때 한 번씩) */
+  rollLateStory(canMeet: (s: LateStoryDef) => boolean, now = Date.now()): LateStoryDef | null {
+    return rollLateStoryArrival(this.late, this.ownedPets(), now, canMeet);
+  }
 
   /**
    * 켜 둔 동안 흐른 만큼 스탯을 흘린다 — 집 안이면 하는 일대로(activity), 밖에 있으면 쉼.
@@ -822,8 +843,17 @@ export class HomeStoreManager {
         rescue: { ...newRescueDog(), ...(c.rescue ?? {}) },
         shelterTaken: Array.isArray(c.shelterTaken) ? c.shelterTaken.filter((x) => typeof x === 'string').slice(-60) : [],
         carrierKind: c.carrierKind === 'kennel' ? 'kennel' : c.carrierKind === 'small' ? 'small' : undefined,
+        // 367차 — 늦은 품종 이야기(없으면 새로 · 칸마다 빈 값은 기본값)
+        late: {
+          ...newLateBreedState(), ...(c.late ?? {}),
+          arrived: Array.isArray(c.late?.arrived) ? c.late.arrived.filter((a) => a && typeof a.id === 'string').map((a) => ({ id: a.id, day: Number(a.day) || 0 })) : [],
+          done: Array.isArray(c.late?.done) ? c.late.done.filter((x) => typeof x === 'string') : [],
+          breederTaken: Array.isArray(c.late?.breederTaken) ? c.late.breederTaken.filter((x) => typeof x === 'string').slice(-60) : [],
+          waryEased: Array.isArray(c.late?.waryEased) ? c.late.waryEased.filter((x) => typeof x === 'string') : [],
+        },
       };
     }
+    this.syncOwnerMults();   // 367차 — 허가 받은 집의 정 · 훈련 배율
     if (s.tanks && typeof s.tanks === 'object') {
       for (const [k, v] of Object.entries(s.tanks)) {
         if (Array.isArray(v)) this.tanks[k] = v.filter((f) => f && typeof f.speciesId === 'string').slice(0, TANK_SLOTS).map((f) => ({ ...f }));
@@ -844,6 +874,7 @@ export class HomeStoreManager {
     this.pets = { cat: null, dog: null, boarded: [], carried: null };
     this.petsTickMs = Date.now();
     this.care = newPetCare();
+    this.syncOwnerMults();
     this.tanks = {};
     this.discarded = [];
   }
@@ -882,7 +913,7 @@ export function createHomeViewStore(iv: MpHomeInteriorView | undefined, now = Da
 function clonePet(p: PetState): PetState {
   return {
     ...p, stats: { ...p.stats }, personality: { ...p.personality }, training: { ...(p.training ?? { sit: 0, paw: 0, wait: 0 }) },
-    sick: p.sick ? { ...p.sick } : null,
+    sick: p.sick ? { ...p.sick } : null, permitSteps: p.permitSteps ? [...p.permitSteps] : undefined,
     lastPlayMs: p.lastPlayMs ?? 0, lastGroomMs: p.lastGroomMs ?? 0, lastCalmMs: p.lastCalmMs ?? 0, lastPetMs: p.lastPetMs ?? 0,
   };
 }
@@ -892,6 +923,7 @@ function clonePetCare(c: PetCareSave): PetCareSave {
     toilets: { cat: { ...c.toilets.cat }, dog: { ...c.toilets.dog } }, accidents: c.accidents.map((a) => ({ ...a })),
     stray: { ...c.stray, fedDays: [...c.stray.fedDays] },
     rescue: { ...(c.rescue ?? newRescueDog()) }, shelterTaken: [...(c.shelterTaken ?? [])],
+    late: c.late ? { ...c.late, arrived: c.late.arrived.map((a) => ({ ...a })), done: [...c.late.done], breederTaken: [...c.late.breederTaken], waryEased: [...(c.late.waryEased ?? [])] } : newLateBreedState(),
   };
 }
 function clonePets(h: PetHousehold): PetHousehold {

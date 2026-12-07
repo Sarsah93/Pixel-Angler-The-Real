@@ -63,7 +63,7 @@ export const PET_BREEDS: Readonly<Record<PetBreedId, PetBreed>> = {
     id: 'cat_scottishfold', species: 'cat', nameKo: '스코티시폴드', nameEn: 'Scottish Fold', size: 'small', adultKg: [3, 6], adultMonths: 12, seniorMonths: 120,
     body: { length: 21, girth: 12, leg: 6, head: 13, muzzle: 1.2, ear: 'fold', tail: 'long', fur: 0.3 },
     coat: { pattern: 'tabby', base: 0xbab3a7, second: 0x6e665c, third: 0xf0ece4, eye: 0xd8a032, nose: CAT_NOSE },
-    temper: { active: -0.2, social: 0.5 }, scent: 0, groom: 1.2, late: true, routes: ['rehome', 'breeder'],
+    temper: { active: -0.2, social: 0.5 }, scent: 0, groom: 1.2, late: true, routes: ['rehome'],   // 367 — 등록 브리더는 폴드끼리 교배하지 않는다(관절 병)
     descKo: '앞으로 접힌 귀와 둥근 얼굴. 접힌 귀를 만드는 유전 탓에 관절이 약해 꾸준히 살펴야 한다.',
   },
   cat_abyssinian: {

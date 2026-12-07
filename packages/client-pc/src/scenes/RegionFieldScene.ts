@@ -21,7 +21,7 @@ import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
-import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle, keeperOfNpc, newRescueDog, kstDayIndex } from '@tra/core';
+import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle, keeperOfNpc, newRescueDog, kstDayIndex, isRegionOpenAtChapter, type LateStoryDef } from '@tra/core';
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
 import { RodCastView, type RodCastFrame } from './field/RodCastView.js';
@@ -50,7 +50,7 @@ import { planBuildingUnits, drawBuildingUnit, packUnits, labelBuildingComps, uni
 import type { MarineNuisance } from '@tra/core';
 // 288차 — dev 콘솔 「해루질 놀이 바로 시작」
 import { getCreatureById, creatureTools, forageLossLineKo, FORAGE_TOOL_LABEL, rollForageHarvest, forageImageSizeScale, rodFishingClosure } from '@tra/core';
-import { DevHooks } from '../dev/DevMode.js';
+import { DevHooks, isAllRegionsOpen } from '../dev/DevMode.js';
 import { RegionLight, RegionBuilding,
   REGION_MAP_GRAPHS,
   getRegionMapNode,
@@ -164,7 +164,7 @@ import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { WorldDepletionStore } from '../store/WorldDepletionStore.js';
 import { WeatherSync } from '../net/WeatherSync.js';
 import { ConsignListPanel } from '../ui/ConsignListPanel.js';
-import { STORY_NPC_PLACEMENTS, STORY_PLACES, STORY_FIELD_TRIGGERS, STORY_GUEST_ANCHORS, STORY_GUEST_OFFSETS, type StoryNpcPlacement, type StoryFieldTrigger } from '../data/StoryNpcs.js';
+import { STORY_NPC_PLACEMENTS, STORY_PLACES, STORY_FIELD_TRIGGERS, STORY_GUEST_ANCHORS, STORY_GUEST_OFFSETS, npcHomeRegions, type StoryNpcPlacement, type StoryFieldTrigger } from '../data/StoryNpcs.js';
 import { GroundItemStore, type GroundItem } from '../store/GroundItemStore.js';
 import { InteractChoicePanel, type InteractOption } from '../ui/InteractChoicePanel.js';
 import { createItemIcon, itemImageKeyOf } from '../ui/ItemIcon.js';
@@ -1191,6 +1191,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.initFarmField();   // 247차 — 텃밭 칸 그림은 이 시스템이 그린다(홈타운 그림보다 먼저)
     if (this.region === 'hometown') { this.renderHomeObjects(); this.setupStray(); }
     this.setupRescuePup();   // 366차 — 속초 방파제의 황구 새끼
+    this.rollLateStory();    // 367차 — 늦은 품종 사연이 들어오는가
     // 178차 — 바닥에 놓아둔 물건은 지역과 무관하게 그린다(세이브에서 복원)
     this.renderGroundItems();
     this.events.once('shutdown', () => {
@@ -1283,6 +1284,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
     // 인벤토리 조작으로 퀵슬롯이 바뀌면 HUD 갱신 (restart 중복 등록 방지)
     this.events.off('inventory-changed');
+    this.events.off('chat-log');
+    this.events.on('chat-log', (line: string) => this.hud?.pushLog(line));   // 367차 — 대화 창이 남기는 한 줄
     this.events.on('inventory-changed', () => {
       this.hud?.refreshQuickslots();
       // 151차 — 착용이 바뀌면 페이퍼돌도 바뀐다(모자·조끼·가방·손에 든 대).
@@ -7799,6 +7802,26 @@ export class RegionFieldScene extends Phaser.Scene {
     const x = spot.c * TR + TR / 2, y = spot.r * TR + TR - 4;
     this.rescuePup = new RescuePupField(this, x, y, 20 + y * Y_SORT.k + 0.0005);
     this.events.once('shutdown', () => { this.rescuePup?.destroy(); this.rescuePup = undefined; });
+  }
+
+  /**
+   * 367차 — 늦은 품종 사연: 첫 아이와 7일 · 정 60이 넘으면 들어오고, 3일마다 하나씩. 인물 사연은 그 사람의 고장이 열려 있어야 한다.
+   * 들어오면 지역 채널 한 줄(누가 · 어디서) — 인물 사연은 그 사람과의 대화 「무슨 일 있으세요?」, 게시판은 동물병원 접수대.
+   */
+  private rollLateStory(): void {
+    if (GameState.visitingHometown) return;
+    const ch = StoryStore.currentChapter();
+    const canMeet = (st: LateStoryDef): boolean => {
+      if (st.kind !== 'npc' || !st.npcId) return true;
+      return isAllRegionsOpen() || npcHomeRegions(st.npcId).some((r) => isRegionOpenAtChapter(r, ch));
+    };
+    const st = HomeStore.rollLateStory(canMeet);
+    if (!st) return;
+    GameState.markDirty();
+    const who = st.kind === 'npc' ? getStoryNpc(st.npcId!)?.nameKo ?? '' : '';
+    this.time.delayedCall(2500, () => this.hud?.pushLog(st.kind === 'npc'
+      ? `${who} 씨가 할 말이 있는 것 같다.`
+      : '동물병원 게시판에 새 공고가 붙었다.'));
   }
 
   /** 플레이어 자리에서 걸어서 닿는 첫 방파제 칸 → 방파제를 따라 12칸 더(끝 쪽) */

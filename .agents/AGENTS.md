@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-06 366 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 367 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-06 366차) — 동물병원(보호소 겸) · 이동장 · 맡는 이웃 · 첫 강아지**
+**최근 변경 (2026-12-07 367차) — 늦은 품종 이야기 · 등록 브리더 · 맹견 사육허가**
+
+- core `simulation/PetLateBreeds.ts` — 사연 12편(인물 7 · 병원 게시판 4 · 브리더 안내) · 첫 아이 7일 · 정 60 → 첫 사연 · 3일 간격 · 감천 등록 브리더(실제 시세).
+- 핏불 허가 다섯 단계(접수대 · 425,000) · 이득 — 집 아이 진료 · 약값 반 · 훈련 2배 · 정 1.25배(`PET_OWNER_MULTS`) · 경계 이웃 다섯 · 칭호 「편견 너머」.
+- `ui/LatePetFlow.ts` · 대화 「무슨 일 있으세요?」 → 대화 창 위 이름 짓기 · 그 사람 이동장째 넘겨받기 · `HomeStore.care.late`(백필).
+- 상세: [367 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-367-late-breed-stories.md).
+
+**이전 변경 (2026-12-06 366차) — 동물병원(보호소 겸) · 이동장 · 맡는 이웃 · 첫 강아지**
 
 - 동물병원 15곳(가게 종류 `vet` · 손 자리 · 다른 가게 문 0곳 이동 · 설계 격자 다시 굽기 뒤 `assign_styles` · 새 건물 그림 3) · 실내 보호 칸 넷.
 - core `simulation/PetClinic.ts` — 진료 · 약 · 배탈 · 피부병 · 보호 칸 주간 목록 · 입양 · 구조 공고 10일 · 맡는 이웃 · 이동장 둘.
@@ -343,11 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - core `simulation/PetCare.ts` — 먹이 판정 · 사료 g · 놀이 · 털 손질 · 훈련 · 화장실 · 배웅(+4%) · 소파(+25%) · 쥐(선반 신선도).
 - 용품 아이템 16(`data/PetItems.ts` · 봉지 덜기 `packUses`) · 가구 9종 25장 · 레시피 「반려동물 생선밥」 · `ui/PetCarePanels.ts` · `HomeStore.care`(백필 · 세대 그대로).
 - 상세: [365 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-365-pet-care-first-cat.md).
-
-**이전 변경 (2026-12-06 364차) — 반려동물 기반(고양이 10 · 강아지 12 · 복셀 8방향 · 욕구 점수 · 저장 칸)**
-
-- core `types/Pets.ts` · `PetDatabase`(품종 22) · `PetSim`(스탯 다섯 · 켜 둔 동안 · 하루 = 1개월 · 성장 넷 · 성격 두 축 · 욕구 점수 15행동).
-- 복셀 네발 인형(`vox/VoxPet.ts` — 8방향 × 23칸 · 워커 · IndexedDB) · `ui/HomePet.ts`가 `HomeCat`을 대신(비 창가 · 천둥 숨기 · 햇빛 칸 · 마중 · 겹쳐 서지 않기).
-- `HomeStore.pets`(고양이 칸 · 강아지 칸 · 맡김) · 이름 짓기 `NameDialog` · 세이브 세대 5 · 계획서 `.agents/PET_SPEC.md`.
-- 상세: [364 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-364-pets-foundation.md).
-

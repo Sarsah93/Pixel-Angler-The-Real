@@ -215,6 +215,13 @@ export const TITLE_DATABASE: TitleDef[] = [
     storyKo: '아는 사람 모두에게 그 사람이 제일 좋아하는 것을 한 번씩 건넸다. 이 동네에서 내 보따리는 비어 있을 날이 없다.',
     storyEn: 'I have handed everyone I know the one thing they love most. In this town my bag is never empty for long.',
   },
+  // ───────── 367차 늦은 품종(사용자 결정 「마을의 시선이 바뀜 — 칭호 「편견 너머」」) ─────────
+  {
+    id: 'beyond_prejudice', nameKo: '편견 너머', nameEn: 'Beyond Prejudice', rarity: 'rare',
+    paths: [[r('waryEased', 5)]], effect: 'giftWarmth',   // 5 = PetLateBreeds.WARY_NEIGHBOR_COUNT(시험이 맞춘다)
+    storyKo: '투견장에서 나온 개와 허가를 받고 함께 걸었다. 개를 무서워하던 이웃들이 이제 먼저 이름을 부른다.',
+    storyEn: 'I got the permit and walked with the dog from the fighting ring. The neighbors who feared dogs now call its name first.',
+  },
   // ───────── 356차 들꽃(사용자 결정 — 4종 · 8종 · 좋아하는 꽃을 열 사람에게) ─────────
   {
     id: 'flower_walker', nameKo: '바닷길 꽃구경꾼', nameEn: 'Seaside Flower Walker', rarity: 'common',
@@ -368,6 +375,7 @@ export const TITLE_STAT_LABEL_KO: Record<TitleReq['stat'], string> = {
   giftLoved: '아주 좋아하는 선물을 받은 사람 수',
   flowerSpecies: '꺾어 본 들꽃 종류',
   flowerLoved: '좋아하는 꽃을 받은 사람 수',
+  waryEased: '맹견 허가 뒤 마음이 풀린 이웃 수',
 };
 
 /** 사람이 읽는 조건 — 「놓아준 고기 200」 · 경로가 여럿이면 「또는」 */

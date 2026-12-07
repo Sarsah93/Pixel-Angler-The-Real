@@ -174,7 +174,13 @@ export interface PetState {
   // ── 366차 — 병원 ──
   /** 동물 등록(입양 · 진료 때 병원이 해 준다) */
   registered?: boolean;
+  // ── 367차 — 맹견 사육허가 ──
+  /** 마친 허가 단계(다섯을 다 마치면 `permit`) */
+  permitSteps?: PermitStepId[];
 }
+
+/** 367차 — 맹견 사육허가 다섯 단계(동물등록 · 중성화 · 책임보험 · 기질평가 · 소유자 교육) */
+export type PermitStepId = 'register' | 'neuter' | 'insurance' | 'temperament' | 'education';
 
 /** 365차 — 훈련 명령(고양이는 「이리 와」만 — 숙련은 `training.sit` 자리에 둔다) */
 export type PetCommand = 'sit' | 'paw' | 'wait' | 'come';

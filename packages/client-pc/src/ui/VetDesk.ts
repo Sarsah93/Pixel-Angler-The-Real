@@ -27,6 +27,7 @@ import { PET_ITEMS } from '../data/PetItems.js';
 import { ensurePetTexture, onPetSheetReady, petFrameName } from '../vox/PetSheets.js';
 import { PET_FOOT_Y, PET_CELL } from '../vox/VoxPet.js';
 import { GAME_WIDTH } from '../PhaserConfig.js';
+import { lateVetOptions } from './LatePetFlow.js';
 
 /** 병원 창이 씬에 바라는 것 */
 export interface VetHost {
@@ -49,17 +50,17 @@ export function vetNameKo(dataRegion: string): string {
   return dataRegion === 'sokcho_v2' ? '수의사 한지우' : '수의사';
 }
 
-const won = (n: number): string => `${n.toLocaleString('ko-KR')}원`;
+export const won = (n: number): string => `${n.toLocaleString('ko-KR')}원`;
 
 /** 나이 — 1년 안이면 개월, 넘으면 살 */
 export function petAgeKo(months: number): string {
   return months < 12 ? `${Math.max(1, months)}개월` : `${Math.floor(months / 12)}살`;
 }
 
-const sexKo = (s: 'm' | 'f'): string => (s === 'm' ? '수컷' : '암컷');
+export const sexKo = (s: 'm' | 'f'): string => (s === 'm' ? '수컷' : '암컷');
 
 /** 수의사의 말을 혼잣말 창으로 — 따옴표 「」로 감싼다 */
-function vetSays(host: VetHost, lines: string[], after?: () => void): void {
+export function vetSays(host: VetHost, lines: string[], after?: () => void): void {
   host.openPopup((close) => new MonologuePanel(host.scene, lines.map((l) => (l.startsWith('「') ? l : `「${l}」`)), () => { close(); after?.(); }, vetNameKo(host.dataRegion)));
 }
 
@@ -73,7 +74,7 @@ export function openVetDesk(host: VetHost): void {
   if (carried) {
     opts.push({
       label: `${carried.name} 진료 받기`,
-      note: carried.sick ? `${PET_SICK_NAME_KO[carried.sick.kind]} 같다` : `진료비 ${won(VET_PRICES.exam)}부터`,
+      note: carried.sick ? `${PET_SICK_NAME_KO[carried.sick.kind]} 같다` : `진료비 ${won(Math.round(VET_PRICES.exam * HomeStore.vetCostMult()))}부터`,
       run: () => doExam(host, carried),
     });
     opts.push({ label: `${carried.name} 맡기기`, note: '언제든 데리러 온다', run: () => doBoard(host, carried) });
@@ -91,6 +92,7 @@ export function openVetDesk(host: VetHost): void {
   if (host.dataRegion === 'sokcho_v2' && rescue && (rescue.stage === 'found' || rescue.stage === 'noticed')) {
     opts.push({ label: '방파제에서 데려온 강아지', note: rescue.stage === 'found' ? '맡긴다' : '공고를 묻는다', run: () => doRescue(host) });
   }
+  opts.push(...lateVetOptions(host));   // 367차 — 게시판 · 브리더 · 맹견 허가
   opts.push({ label: '물건 보기', note: '사료 · 이동장 · 약', run: () => host.openShop() });
 
   const x = Math.round(GAME_WIDTH / 2 - 260);
@@ -101,17 +103,18 @@ export function openVetDesk(host: VetHost): void {
 function doExam(host: VetHost, pet: PetState): void {
   const now = Date.now();
   // 값 미리 셈 — 진료는 되돌릴 수 없으니 복사본으로 잰다
-  const probe = examPet(structuredClone(pet), now);
+  const mult = HomeStore.vetCostMult();   // 367차 — 맹견 책임보험
+  const probe = examPet(structuredClone(pet), now, mult);
   const coins = GameState.player?.inventory.coins ?? 0;
   if (coins < probe.cost) {
     vetSays(host, [`진료비가 ${won(probe.cost)} 나와요.`, '준비되면 다시 오세요.']);
     return;
   }
-  const r = examPet(pet, now);
+  const r = examPet(pet, now, mult);
   GameState.addCoins(-r.cost, true, 'clinic');
   GameState.markDirty();
   host.log(`[동물병원] ${pet.name} 진료 — ${won(r.cost)}`);
-  vetSays(host, [...r.linesKo, `오늘은 ${won(r.cost)}이에요.`]);
+  vetSays(host, [...r.linesKo, ...(mult < 1 ? ['맹견 책임보험으로 진료비랑 약값은 반만 받을게요.'] : []), `오늘은 ${won(r.cost)}이에요.`]);
 }
 
 function doBoard(host: VetHost, pet: PetState): void {
@@ -201,22 +204,25 @@ function finishTake(host: VetHost, animal: ShelterAnimal | null, name: string): 
     (HomeStore.care.rescue ??= newRescueDog()).stage = 'adopted';
   }
   // 처음 맞는 종이면 기본 한 벌(화장실 · 밥그릇 · 사료 한 봉지)
-  const firstOfKind = !HomeStore.placedOrStoredHas(PET_BREEDS[pet.breedId].species === 'cat' ? 'litter_box' : 'pad_tray');
-  if (firstOfKind) {
-    const sp = PET_BREEDS[pet.breedId].species;
-    HomeStore.addStored(sp === 'cat' ? 'litter_box' : 'pad_tray');
-    if (!HomeStore.placedOrStoredHas('pet_bowl')) HomeStore.addStored('pet_bowl');
-    if (!HomeStore.placedOrStoredHas('water_bowl')) HomeStore.addStored('water_bowl');
-    const bag = PET_ITEMS[sp === 'cat' ? 'pet_kibble_cat_1kg' : 'pet_kibble_dog_1kg'];
-    if (bag) InventoryStore.addItem({ ...bag }, 1);
-    if (sp === 'dog') { const pads = PET_ITEMS.pet_pads; if (pads) InventoryStore.addItem({ ...pads }, 1); }
-  }
+  const firstOfKind = giveFirstKit(PET_BREEDS[pet.breedId].species);
   GameState.markDirty();
   host.changed();
   host.log(`[동물병원] ${name}${particle(name, '이', '가')} 이동장에 들어갔다${r.swapped ? ` — ${r.swapped.name}${particle(r.swapped.name, '은', '는')} 병원에 맡겼다` : ''}`);
   vetSays(host, rescue
     ? [`${name}. 좋은 이름이네요.`, '이동장은 병원 걸 가져가세요. 패드랑 사료도 조금 챙겨 뒀어요.', '아프면 언제든 데려오세요.']
     : [`${name}. 좋은 이름이네요.`, firstOfKind ? '밥그릇이랑 화장실, 사료 조금 같이 챙겨 드릴게요.' : '잘 부탁드려요.', '아프면 언제든 데려오세요.']);
+}
+
+/** 처음 맞는 종이면 기본 한 벌(화장실 · 밥그릇 · 물그릇 · 사료 한 봉지 · 강아지 패드) — @returns 주었는가 */
+export function giveFirstKit(sp: 'cat' | 'dog'): boolean {
+  if (HomeStore.placedOrStoredHas(sp === 'cat' ? 'litter_box' : 'pad_tray')) return false;
+  HomeStore.addStored(sp === 'cat' ? 'litter_box' : 'pad_tray');
+  if (!HomeStore.placedOrStoredHas('pet_bowl')) HomeStore.addStored('pet_bowl');
+  if (!HomeStore.placedOrStoredHas('water_bowl')) HomeStore.addStored('water_bowl');
+  const bag = PET_ITEMS[sp === 'cat' ? 'pet_kibble_cat_1kg' : 'pet_kibble_dog_1kg'];
+  if (bag) InventoryStore.addItem({ ...bag }, 1);
+  if (sp === 'dog') { const pads = PET_ITEMS.pet_pads; if (pads) InventoryStore.addItem({ ...pads }, 1); }
+  return true;
 }
 
 /** 보호 칸 [F] — 이번 주 이 고장 병원에 있는 아이들 */

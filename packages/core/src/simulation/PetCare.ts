@@ -13,7 +13,7 @@
 import type { PetBreed, PetCommand, PetFoodItemLike, PetFoodVerdict, PetSpecies, PetState, StrayCatState } from '../types/Pets.js';
 import { PET_BREEDS } from '../db-schema/PetDatabase.js';
 import { kstDayIndex } from './FarmSim.js';
-import { PET_SICK_SELF_HEAL_MS, petAgeMonths, petWeightKg } from './PetSim.js';
+import { PET_OWNER_MULTS, PET_SICK_SELF_HEAL_MS, petAgeMonths, petWeightKg } from './PetSim.js';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -95,7 +95,7 @@ export function playWithPet(pet: PetState, score01: number, nowMs: number): void
   const q = clamp(score01, 0, 1);
   const s = pet.stats;
   s.mood = clamp100(s.mood + 6 + 16 * q);
-  s.affection = clamp100(s.affection + 1 + 3 * q);
+  s.affection = clamp100(s.affection + (1 + 3 * q) * PET_OWNER_MULTS.affection);
   s.energy = clamp100(s.energy - 12 - 8 * q);
   pet.lastPlayMs = nowMs;
 }
@@ -122,7 +122,7 @@ export function groomPet(pet: PetState, kind: PetGroomKind, q01: number, nowMs: 
   if (kind === 'brush') {
     coatGain = (fresh ? 30 : 10) * q;
     s.mood = clamp100(s.mood + (breed.species === 'cat' ? 6 : 4) * q);
-    s.affection = clamp100(s.affection + 1.5 * q);
+    s.affection = clamp100(s.affection + 1.5 * q * PET_OWNER_MULTS.affection);
     pet.lastBrushMs = nowMs;
   } else if (kind === 'bath') {
     coatGain = (fresh ? 55 : 15) * q;
@@ -192,12 +192,12 @@ export function trainPet(pet: PetState, cmd: PetCommand, nowMs: number, rnd: () 
   if (obeyed) {
     if ((pet.trainGains ?? 0) < PET_TRAIN_DAILY_GAINS) {
       const cur = petCommandSkill(pet, cmd);
-      gain = Math.round(Math.max(1, 9 * (1 - cur / 115)) * 10) / 10;
+      gain = Math.round(Math.max(1, 9 * (1 - cur / 115)) * PET_OWNER_MULTS.train * 10) / 10;
       const key = cmd === 'come' ? 'sit' : cmd;
       pet.training[key] = clamp100(pet.training[key] + gain);
       pet.trainGains = (pet.trainGains ?? 0) + 1;
     }
-    pet.stats.affection = clamp100(pet.stats.affection + 1);
+    pet.stats.affection = clamp100(pet.stats.affection + PET_OWNER_MULTS.affection);
     pet.stats.full = clamp100(pet.stats.full + PET_FOOD_FULL.treat!);
   }
   return { obeyed, gain, tooMuch, treatUsed: obeyed };
