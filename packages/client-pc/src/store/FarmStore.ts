@@ -44,6 +44,8 @@ import {
   // 285차 — 씨 받기 · 받은 씨앗 · 갈무리 설비
   isSavedSeedId, applySavedSeed, seedSaveBlockKo, saveSeedsCell, seedPacketsFromGrain, savedSeedItemId, parseProduceId, cropOfProduce,
   CURE_STATION_FACILITY,
+  // 368차 — 텃밭 지키기(새 · 고라니 · 멧돼지 · 밤 도둑)
+  birdScareMult, rollGardenRaid, applyGardenRaid, raidNightsToRoll, raidLastNight, monthOfDay, walkHashStr, GARDEN_RAIDERS, particle,
   type CropDef, type FarmEnv, type FarmFacility, type FarmHarvestResult, type FarmPlantCtx, type FarmPlotState, type LicenseType,
   type CareStatus, type CareTaskId, type CropDisease, type FarmCellState, type WaterAmount, type CropCultivation, type MoistureState,
 } from '@tra/core';
@@ -202,6 +204,8 @@ export class FarmStoreImpl {
   plotLock(id: string): string | null { return this.locks.get(id) ?? null; }
 
   has(id: string): boolean { return this.plots.has(id); }
+  /** 368차 — 구획 id 전부(dev · 하네스) */
+  plotIds(): string[] { return [...this.plots.keys()]; }
 
   /** 무엇이든 자라고 있는가(설치물 회수 막기) */
   hasCrops(id: string): boolean {
@@ -344,7 +348,13 @@ export class FarmStoreImpl {
     if (at === undefined && nowMs - this.lastAdvanceMs < 1000) return;
     this.lastAdvanceMs = nowMs;
     const env = this.env(nowMs);
-    for (const p of this.plots.values()) advancePlot(p, nowMs, env);
+    for (const [pid, p] of this.plots) {
+      // 368차 — 밤의 짐승 · 도둑 → 낮의 새(개가 쫓고 허수아비가 겁준다)
+      this.rollRaids(pid, p, nowMs);
+      const g = p.site === 'plot' ? this.guardOf(pid).guard : 0;
+      const scare = p.facilities.includes('scarecrow');
+      advancePlot(p, nowMs, g > 0 || scare ? { ...env, birdMult: birdScareMult(g, scare) } : env);
+    }
     this.scanNotices(nowMs);
   }
 
@@ -354,7 +364,7 @@ export class FarmStoreImpl {
    */
   private scanNotices(nowMs: number): void {
     for (const [pid, p] of this.plots) {
-      const place = pid === INDOOR_PLOT ? '집 안 선반' : isRegionalPlotId(pid) ? `${regionalPlotOffer(regionOfRegionalPlot(pid))?.nurseryKo ?? ''} 빌린 밭`.trim() : '텃밭';   // 300차
+      const place = this.placeKo(pid);   // 300차 · 368차 — 구획 이름 한 곳
       const groups = new Map<string, { cells: number[]; line: (where: string) => string }>();
       const add = (key: string, gkey: string, cell: number, line: (where: string) => string): void => {
         if (this.noticed.has(key)) return;
@@ -395,6 +405,42 @@ export class FarmStoreImpl {
         this.notices.push(g.line(where));
       }
     }
+  }
+
+  // ── 368차 — 텃밭 지키기 ──────────────────────────────
+
+  /** 구획을 지키는 개(세기 0 ~ 1 · 이름) — GameState가 넣는다(이 스토어는 집 살림을 모른다) */
+  private guardOf: (plotId: string) => { guard: number; name: string } = () => ({ guard: 0, name: '' });
+  setGardenGuard(fn: (plotId: string) => { guard: number; name: string }): void { this.guardOf = fn; }
+
+  /** 구획 이름(알림 끝 괄호) */
+  private placeKo(pid: string): string {
+    return pid === INDOOR_PLOT ? '집 안 선반' : isRegionalPlotId(pid) ? `${regionalPlotOffer(regionOfRegionalPlot(pid))?.nurseryKo ?? ''} 빌린 밭`.trim() : '텃밭';
+  }
+
+  /** 지난밤들 — 고라니 · 멧돼지 · 밤 도둑(들의 밭일수록 · 막는 것 없을수록 · 개가 쫓는다) */
+  private rollRaids(pid: string, p: FarmPlotState, nowMs: number): void {
+    if (p.site !== 'plot') return;
+    if (p.raidDay === undefined) { p.raidDay = raidLastNight(nowMs); return; }   // 처음 보는 구획 · 옛 저장 — 그날부터
+    const nights = raidNightsToRoll(p.raidDay, nowMs);
+    if (!nights.length) return;
+    const { guard, name } = this.guardOf(pid);
+    const ctx = { rural: isRegionalPlotId(pid) ? 1 : 0.5, guard, fence: p.facilities.includes('fenceNet'), scarecrow: p.facilities.includes('scarecrow') };
+    const salt = (p.salt ?? 0) ^ walkHashStr(pid);
+    const place = this.placeKo(pid);
+    for (const d of nights) {
+      const r = rollGardenRaid(d, salt, ctx, monthOfDay(d));
+      if (!r) continue;
+      const who = GARDEN_RAIDERS[r.kind].nameKo;
+      if (r.chased) {
+        this.notices.push(`[텃밭] 밤새 ${name}${particle(name, '이', '가')} 짖어 ${who}${particle(who, '을', '를')} 쫓아냈다 (${place})`);
+        continue;
+      }
+      const hit = applyGardenRaid(r.kind, p.cells, d, salt);
+      if (hit.length) this.notices.push(`[텃밭] 밤사이 ${who}${particle(who, '이', '가')} 다녀갔다 — ${hit.length}칸이 상했다 (${place})`);
+    }
+    p.raidDay = nights[nights.length - 1];
+    GameState.markDirty();
   }
 
   /** 238차 — 모아 둔 알림을 꺼낸다(필드 HUD 로그 · 떠오르는 안내) */
@@ -1168,6 +1214,7 @@ export class FarmStoreImpl {
         // 247차 — 구획 난수 씨 · 흙에 떨어진 씨(구세이브는 없다 — 0 · 빈 은행)
         ...(typeof p.salt === 'number' ? { salt: p.salt } : {}),
         ...(Array.isArray(p.seedBank) ? { seedBank: p.seedBank.filter((x): x is string => typeof x === 'string').slice(-6) } : {}),
+        ...(typeof p.raidDay === 'number' ? { raidDay: p.raidDay } : {}),   // 368차 — 짐승 · 도둑 굴린 날(없으면 그날부터)
       });
     }
     // 245차 — 구세이브: 245차에 생긴 일 때문에 자라던 작물이 로드 직후 「놓친 일」로 한꺼번에 깎이지 않게 지난 차례를 벌 없이 넘긴다

@@ -1439,6 +1439,13 @@ export const FARM_SUPPLIES: FarmSupplyDef[] = [
   { itemId: 'farm_crock', nameKo: '장독 (옹기 20L)', nameEn: 'Crock (20L onggi)', price: 35000, kind: 'facility', facility: 'crock', site: 'plot', shop: 'daily', icon: 'it_crock',
     descKo: '숨 쉬는 옹기 항아리. 깻잎 · 콩잎을 간장 · 소금물에 담가 장아찌로 삭힌다.',
     descEn: 'A breathing earthenware jar. Perilla and bean leaves are steeped in soy or brine and left to cure into pickles.' },
+  // 368차 — 텃밭 지키기(짐승 · 새). 값은 소매 시세(허수아비 2 ~ 3만 · 고라니 방지망 20m 3 ~ 5만)
+  { itemId: 'farm_scarecrow', nameKo: '허수아비', nameEn: 'Scarecrow', price: 22000, kind: 'facility', facility: 'scarecrow', site: 'plot', shop: 'daily', icon: 'it_farm_scarecrow',
+    descKo: '밀짚모자를 씌운 허수아비. 새와 고라니가 조금 덜 온다. 지키는 개만큼은 아니다.',
+    descEn: 'A scarecrow in a straw hat. Birds and water deer come a little less often. Not as good as a dog on guard.' },
+  { itemId: 'farm_fence_net', nameKo: '울타리 그물 (한 구획 분)', nameEn: 'Fence net (one bed)', price: 38000, kind: 'facility', facility: 'fenceNet', site: 'plot', shop: 'daily', icon: 'it_farm_fence_net',
+    descKo: '말뚝을 박고 둘러치는 그물. 고라니는 거의 막고, 멧돼지도 절반은 돌아간다.',
+    descEn: 'Netting strung on stakes around the bed. Keeps out almost every water deer and turns back half the wild boars.' },
   { itemId: 'farm_hydro_rack', nameKo: '수경 재배기', nameEn: 'Hydroponic rack', price: 89000, kind: 'facility', facility: 'hydroRack', site: 'indoor', rarity: 'uncommon',
     descKo: '불빛과 물이 도는 두 칸 선반. 잎채소를 철과 상관없이 집 안에서 기른다.', descEn: 'A two-shelf rack with grow lights and circulating water. Grows leafy greens indoors in any season.' },
   // ── 238차 — 종묘사 자재(관리 작업에 쓴다). 값은 소매 시세를 칸 한 번 분으로 나눈 게임 값

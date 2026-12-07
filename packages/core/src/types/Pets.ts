@@ -177,6 +177,26 @@ export interface PetState {
   // ── 367차 — 맹견 사육허가 ──
   /** 마친 허가 단계(다섯을 다 마치면 `permit`) */
   permitSteps?: PermitStepId[];
+  // ── 368차 — 산책 ──
+  /** 하루 산책 기록(걸은 거리 · 거른 날 · 살) — `simulation/PetWalk.ts` */
+  walk?: PetWalkLog;
+}
+
+/** 368차 — 산책 기록(강아지마다) */
+export interface PetWalkLog {
+  /** 이 기록의 KST 날 */
+  day: number;
+  /** 그날 걸은 거리(m — 지도 미터) */
+  m: number;
+  /** 그날 똥을 몇 번 쌌나 */
+  poops: number;
+  /** 하루 걸음을 채운 날이 이어진 수 · 거른 날이 이어진 수 */
+  metStreak: number;
+  missedStreak: number;
+  /** 살(0 ~ 0.25 — 몸무게 배율에 더한다) */
+  fat: number;
+  /** 그날 걸음을 채웠다고 알렸나 */
+  metNoted?: boolean;
 }
 
 /** 367차 — 맹견 사육허가 다섯 단계(동물등록 · 중성화 · 책임보험 · 기질평가 · 소유자 교육) */
@@ -253,6 +273,8 @@ export interface PetHousehold {
   boarded: PetBoarded[];
   /** 366차 — 이동장에 넣어 데리고 나온 아이(그 칸의 종 · 집에는 없다) */
   carried?: PetSpecies | null;
+  /** 368차 — 산책 나간 강아지(목줄 — 집에는 없다 · 집에 들어오면 끝) */
+  walking?: boolean;
 }
 
 /** 집 안에서 하는 일(욕구 점수로 고른다) */

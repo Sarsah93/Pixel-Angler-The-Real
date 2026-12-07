@@ -24,6 +24,13 @@ export const QUEST_REWARD_ITEMS: InvItemTemplate[] = [
     basePrice: 0, equippable: false, bound: true },
   { id: 'qd_food_box', name: '정옥선의 반찬통', icon: '', iconTexture: 'px:it_food_box', category: 'quest', subCategory: '심부름',
     basePrice: 0, equippable: false, bound: true },
+  // 368차 — 냄새 일감: 강아지가 냄새로 찾아낸 잃은 물건(그 사람에게 돌려주면 가방에서 빠진다)
+  { id: 'quest_scent_keys', name: '문필구의 찌방 열쇠 꾸러미', icon: '', iconTexture: 'px:it_quest_keys', category: 'quest', subCategory: '잃은 물건',
+    basePrice: 0, equippable: false, bound: true },
+  { id: 'quest_scent_ring', name: '정옥선의 은가락지', icon: '', iconTexture: 'px:it_quest_ring', category: 'quest', subCategory: '잃은 물건',
+    basePrice: 0, equippable: false, bound: true },
+  { id: 'quest_scent_knife', name: '탁만수의 대나무 깎는 칼', icon: '', iconTexture: 'px:it_quest_knife', category: 'quest', subCategory: '잃은 물건',
+    basePrice: 0, equippable: false, bound: true },
   // 188차 — 프롤로그(M1-01): 아버지의 낚시 상자에서 나온 가족사진. 뒷면(상세보기)에 「영금정」
   { id: 'quest_family_photo', name: '가족사진', icon: '', iconTexture: 'art_family_photo', category: 'quest', subCategory: '이야기 물건',
     basePrice: 0, equippable: false, bound: true },

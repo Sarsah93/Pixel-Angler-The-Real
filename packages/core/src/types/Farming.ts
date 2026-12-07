@@ -53,7 +53,9 @@ export type FarmFacility =
   | 'coldWater'    // 냉수 순환 수조(고추냉이 자격)
   | 'sproutJar'    // 콩나물 시루(실내 — 시루 · 새싹 자격)
   | 'dryingRack'   // 285차 — 건조 걸대(텃밭 — 시래기 · 옥수수수염을 걸어 말린다 · `rules/HomeCure.ts`)
-  | 'crock';       // 285차 — 장독(텃밭 — 깻잎 · 콩잎 장아찌를 담근다)
+  | 'crock'        // 285차 — 장독(텃밭 — 깻잎 · 콩잎 장아찌를 담근다)
+  | 'scarecrow'    // 368차 — 허수아비(텃밭 — 새 · 고라니를 조금 겁준다)
+  | 'fenceNet';    // 368차 — 울타리 그물(텃밭 — 고라니 · 멧돼지를 막는다)
 
 /** 심는 방법 하나 */
 export interface CropStart {
@@ -697,6 +699,8 @@ export interface FarmPlotState {
   salt?: number;
   /** 247차 — 이 텃밭 흙에 떨어진 씨(씨가 여문 작물 id · 최근 6개) — 묵힌 칸에 저절로 난다 */
   seedBank?: string[];
+  /** 368차 — 짐승 · 도둑을 마지막으로 굴린 KST 날(구세이브 · 새 구획은 없음 → 그날부터) */
+  raidDay?: number;
 }
 
 /** 성장 계산 환경 — 클라이언트가 주입한다(날씨 · 스킬) */
@@ -707,6 +711,8 @@ export interface FarmEnv {
   powerOff?: boolean;
   /** 238차 — 지금 이 시각의 기온(℃ · 실황이 있을 때) — 서리 판정 보조. 없으면 기후 통계 */
   tempC?: number;
+  /** 368차 — 새 피해 배율(개가 쫓고 허수아비가 겁준다 — `birdScareMult`). 없으면 1 */
+  birdMult?: number;
   /** 스킬 배율 — 없으면 0랭크 */
   skill?: {
     /** 물 마름 감소(0.2/랭크 → 0.8배) */

@@ -543,6 +543,7 @@ export function dailyCare(
     if (dd.soggy && cell.moisture > 0.85) m *= dd.soggy;
     if (!indoor && plot.facilities.includes('greenhouse')) m *= dd.greenhouse;
     if (prot) m *= prot.mult;
+    if (dd.kind === 'bird' && env.birdMult !== undefined) m *= env.birdMult;   // 368차 — 개 · 허수아비
     if (u01(hash32(day, salt ^ (0x51 + i * 977))) < base * m) {
       cell.diseases[d] = { severity: CARE_TUNING.onset, sinceMs: ms };
       report.onset.push(d);

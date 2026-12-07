@@ -60,7 +60,7 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, type ProgressAskDef, type LateStoryDef } from '@tra/core';
+import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
 import { takeLateStoryPet, lateTakeLog, defaultName } from './LatePetFlow.js';
@@ -698,6 +698,8 @@ export class DialoguePanel extends DraggablePanel {
     // 367차 — 이 사람에게 들어온 사연(소유권 포기 · 은퇴)
     const late = lateStoryOfNpc(HomeStore.late, this.npcId);
     if (late) rows.push({ label: '무슨 일 있으세요?', hint: '사연', action: () => this.enterLateStory(late) });
+    // 368차 — 냄새 일감: 이 사람이 잃은 물건(강아지가 온 지 이틀 뒤부터 · 하나씩) · 찾아 온 물건 돌려주기
+    for (const r of this.scentJobRows()) rows.push(r);
     // 366차 — 맡아 주는 이웃(탁새벽네 · 해녀 모녀): 이동장에 넣어 온 아이를 맡기고, 맡긴 아이를 데려간다
     const keeper = keeperOfNpc(this.npcId);
     if (keeper) {
@@ -833,6 +835,41 @@ export class DialoguePanel extends DraggablePanel {
     }, () => { d.destroy(); this.nameDlg = undefined; });
     this.nameDlg = d;
     this.scene.add.existing(d);
+  }
+
+  // ═══════════ 368차 냄새 일감 ═══════════
+  private scentJobRows(): ChoiceRow[] {
+    const ws = HomeStore.walkSave;
+    const out: ChoiceRow[] = [];
+    const dog = HomeStore.pets.dog;
+    const offer = offerableScentJob(this.npcId, ws.jobs, dog ? dog.adoptedDay : null, Date.now());
+    if (offer) out.push({ label: '뭘 찾고 계세요?', hint: '잃은 물건', action: () => this.enterScentJob(offer) });
+    for (const j of SCENT_JOBS) {
+      if (j.npcId !== this.npcId || ws.jobs[j.id]?.stage !== 'found' || !InventoryStore.find(j.itemId)) continue;
+      out.push({ label: `${j.itemKo}, 찾았어요.`, action: () => this.returnScentJob(j) });
+    }
+    return out;
+  }
+
+  private enterScentJob(j: ScentJobDef): void {
+    this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(j.askKo) }], [
+      { label: '산책하면서 찾아볼게요.', action: () => {
+        HomeStore.walkSave.jobs[j.id] = { stage: 'active', day: kstDayIndex(Date.now()) };
+        GameState.markDirty();
+        this.play([{ cue: 'line', who: 'player', text: DialoguePanel.quote('바람 부는 쪽으로 코를 대면 찾을 거예요.') }], [this.backRow(), this.exitRow()], true);
+      } },
+      { label: '다음에 찾아볼게요.', action: () => this.enterMenu(false) },
+    ], true);
+  }
+
+  private returnScentJob(j: ScentJobDef): void {
+    InventoryStore.removeQty(j.itemId, 1);
+    HomeStore.walkSave.jobs[j.id] = { stage: 'done', day: kstDayIndex(Date.now()) };
+    GameState.addCoins(j.rewardWon, false, 'quest');
+    StoryStore.addAffinity(this.npcId, j.rewardAffinity);
+    GameState.markDirty();
+    this.scene.events.emit('inventory-changed');
+    this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(j.thanksKo) }], [this.backRow(), this.exitRow()], true);
   }
 
   // ═══════════ 366차 맡기기 ═══════════

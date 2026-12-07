@@ -432,6 +432,14 @@ export class HomeInteriorScene extends Phaser.Scene {
     this.sunG = this.add.graphics().setDepth(2).setBlendMode(Phaser.BlendModes.ADD);
     this.petTickAcc = 0;
     this.sendOffShown = false;   // 365차
+    // 368차 — 산책 나갔던 강아지는 집에 들어오면 목줄을 푼다
+    if (!this.visit) {
+      const walked = this.hs.endWalk();
+      if (walked) {
+        GameState.markDirty();
+        this.time.delayedCall(700, () => this.flash(`목줄을 풀자 ${walked.name}${particle(walked.name, '이', '가')} 물그릇으로 달려간다.`));
+      }
+    }
     // 366차 — 이동장에 넣어 데리고 나갔던 아이는 집에 들어오면 나온다
     if (!this.visit) {
       const back = this.hs.releaseCarried();
@@ -1960,6 +1968,8 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (this.supplyItem('shampoo')) items.push({ label: '목욕', color: '#9fe8d8', run: () => this.startGroom(p, st, 'bath'), action: 'cat' });
     if (this.hasTool('clipper')) items.push({ label: '발톱 깎기', color: '#f0c0a0', run: () => this.startGroom(p, st, 'nails'), action: 'cat' });
     if (this.treatItem(sp)) items.push({ label: '훈련', color: '#c8f0a0', run: () => this.openTrainMenu(p, st), action: 'cat' });
+    // 368차 — 산책(강아지 · 목줄)
+    if (!this.visit && sp === 'dog') items.push({ label: '산책 가자', color: '#c8e8a0', run: () => this.startWalk(p, st), action: 'cat' });
     // 366차 — 이동장(병원 · 맡기기에 데려갈 때)
     if (!this.visit && InventoryStore.items.some((i) => i.petCarrier && i.qty > 0)) {
       items.push({ label: '이동장에 넣기', color: '#9ad0f0', run: () => this.putPetInCarrier(p, st), action: 'cat' });
@@ -1977,6 +1987,18 @@ export class HomeInteriorScene extends Phaser.Scene {
     playSfx('panel_open', { gain: 0.4, pitch: 1.3 });
     GameState.markDirty();
     this.flash(cured ? `${st.name}${particle(st.name, '이', '가')} 다 나았다.` : `약을 먹였다. ${st.sick?.medsLeft ?? 0}번 남았다.`);
+  }
+
+  /** 368차 — 목줄을 채운다 · 문을 나서면 함께 걷는다(집에는 없다) */
+  private startWalk(p: HomePet, st: PetState): void {
+    this.closeMenu();
+    const r = this.hs.startWalk();
+    if (!r.ok) { p.shy(); this.flash(r.why ?? '나갈 수 없다.'); return; }
+    const i = this.pets.indexOf(p);
+    if (i >= 0) { this.pets.splice(i, 1); p.destroy(); }
+    GameState.markDirty();
+    playSfx('dog_yip', { gain: 0.5 });
+    this.flash(`${st.name}${particle(st.name, '이', '가')} 꼬리를 흔들며 문 앞에서 기다린다.`);
   }
 
   /** 366차 — 이동장에 넣는다 · 집을 나서면 들고 나간다(무게도 짐에 든다) */

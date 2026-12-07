@@ -321,7 +321,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 367 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-07 368 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -330,7 +330,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-07 367차) — 늦은 품종 이야기 · 등록 브리더 · 맹견 사육허가**
+**최근 변경 (2026-12-07 368차) — 산책 동행 · 냄새 찾기 · 텃밭 지키기**
+
+- core `simulation/PetWalk.ts` — 목줄(2m · 맹견 1.2m + 입마개) · 모래 · 풀밭에서만 풀어 주기 · 부르기 · 하루 걸음(켠 날만 매듭) · 똥 · 냄새 거리(풍향) · 개 인사 · 텃밭 습격 셋 · 냄새 일감 셋.
+- `scenes/field/WalkDogField.ts`(목줄 따라오기 · 공 · 냄새 당기기 · 지나는 개) · 집 메뉴 「산책 가자」 · 집에 들어오면 끝 · `HomeStore.walkSave`(백필).
+- FarmStore 지난밤 습격(들의 밭일수록 · 집 개가 쫓음 · `setGardenGuard`) · `FarmEnv.birdMult` · 설비 허수아비 · 울타리 그물.
+- 상세: [368 워크로그](../docs/wiki/03-WORKLOG/2026-12-07-368-dog-walks.md).
+
+**이전 변경 (2026-12-07 367차) — 늦은 품종 이야기 · 등록 브리더 · 맹견 사육허가**
 
 - core `simulation/PetLateBreeds.ts` — 사연 12편(인물 7 · 병원 게시판 4 · 브리더 안내) · 첫 아이 7일 · 정 60 → 첫 사연 · 3일 간격 · 감천 등록 브리더(실제 시세).
 - 핏불 허가 다섯 단계(접수대 · 425,000) · 이득 — 집 아이 진료 · 약값 반 · 훈련 2배 · 정 1.25배(`PET_OWNER_MULTS`) · 경계 이웃 다섯 · 칭호 「편견 너머」.
@@ -343,10 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - core `simulation/PetClinic.ts` — 진료 · 약 · 배탈 · 피부병 · 보호 칸 주간 목록 · 입양 · 구조 공고 10일 · 맡는 이웃 · 이동장 둘.
 - `ui/VetDesk.ts` · 이동장(`pets.carried` · 짐 무게) · 탁새벽네 · 해녀 모녀 대화 선택지 · 속초 방파제 황구 새끼(`RescuePupField`).
 - 상세: [366 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-366-vet-shelter-first-dog.md).
-
-**이전 변경 (2026-12-06 365차) — 첫 고양이 이야기 · 돌봄 넓히기 · 도움 기능**
-
-- 첫 출조 뒤 우편함 옆 치즈 길고양이(`scenes/field/StrayCatField.ts`) — 서로 다른 날 사흘 밥 → 이름 짓기 · 기본 한 벌(가구 셋 · 사료).
-- core `simulation/PetCare.ts` — 먹이 판정 · 사료 g · 놀이 · 털 손질 · 훈련 · 화장실 · 배웅(+4%) · 소파(+25%) · 쥐(선반 신선도).
-- 용품 아이템 16(`data/PetItems.ts` · 봉지 덜기 `packUses`) · 가구 9종 25장 · 레시피 「반려동물 생선밥」 · `ui/PetCarePanels.ts` · `HomeStore.care`(백필 · 세대 그대로).
-- 상세: [365 워크로그](../docs/wiki/03-WORKLOG/2026-12-06-365-pet-care-first-cat.md).

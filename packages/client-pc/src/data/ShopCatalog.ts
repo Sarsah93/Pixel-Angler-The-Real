@@ -222,7 +222,7 @@ const LURE_KIND_TEXTURE: Record<string, string> = {
   worm_grub: 'item_soft_worm', soft_jerkbait: 'item_lure_shad', plug_minnow: 'item_minnow', metal_jig: 'item_metal_jig',
   spoon: 'art_lure_spoon', spinner: 'art_lure_spinner', egi: 'art_lure_egi', tairaba: 'art_lure_tairaba',
 };
-function lureTemplate(lureId: string): InvItemTemplate {
+export function lureTemplate(lureId: string): InvItemTemplate {
   const spec = getLureSpec(lureId);
   if (!spec) throw new Error(`[ShopCatalog] 루어 카탈로그에 없는 id: ${lureId}`);
   return {

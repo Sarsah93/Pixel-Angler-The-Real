@@ -80,7 +80,7 @@ const PROCESS_LABEL: Record<'thresh' | 'pick' | 'gather', string> = { thresh: '�
 const FACILITY_ICON: Record<FarmFacility, string> = {
   compost: 'it_compost', rainBarrel: 'it_rain_barrel', greenhouse: 'it_tunnel', shade: 'it_shade_net',
   hydroRack: 'it_hydro_rack', coldWater: 'it_cold_tank', sproutJar: 'it_sprout_jar',
-  dryingRack: 'it_drying_rack', crock: 'it_crock',
+  dryingRack: 'it_drying_rack', crock: 'it_crock', scarecrow: 'it_farm_scarecrow', fenceNet: 'it_farm_fence_net',
 };
 
 /** 285차 — 갈무리 설비(누르면 갈무리 창) */

@@ -1143,3 +1143,4 @@ export * from './simulation/PetSim.js';
 export * from './simulation/PetCare.js';
 export * from './simulation/PetClinic.js';
 export * from './simulation/PetLateBreeds.js';
+export * from './simulation/PetWalk.js';

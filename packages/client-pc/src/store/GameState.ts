@@ -95,6 +95,13 @@ import { ShopStore, type ShopSaveState } from './ShopStore.js';
 import { setAuctionBidMult } from '../data/Consignment.js';
 import { CraftingStore, type CraftingSaveState } from './CraftingStore.js';
 import { FarmStore, type FarmSaveState } from './FarmStore.js';
+import { petGuardStrength, isRegionalPlotId as isRentPlot } from '@tra/core';
+// 368차 — 텃밭을 지키는 개: 집 마당 구획만(빌린 밭은 집에서 멀다) · 맡긴 아이는 지키지 못한다
+FarmStore.setGardenGuard((plotId) => {
+  const dog = HomeStore.pets.dog;
+  if (!dog || isRentPlot(plotId) || plotId === 'indoor') return { guard: 0, name: '' };
+  return { guard: petGuardStrength(dog), name: dog.name };
+});
 import { TitleStore, type TitleSaveState } from './TitleStore.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { WorldDepletionStore } from './WorldDepletionStore.js';

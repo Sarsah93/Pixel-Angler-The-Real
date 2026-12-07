@@ -313,6 +313,11 @@ export class AmbientNpcSystem {
     }
   }
 
+  /** 368차 — 행인 자리(지나는 개가 따라 걷는다 · 사람마다 고정 id) */
+  walkerPositions(): { id: number; x: number; y: number; moving: boolean }[] {
+    return this.npcs.map((n, i) => ({ id: i, x: n.walker.x, y: n.walker.y, moving: n.walker.isMoving }));
+  }
+
   destroy(): void {
     for (const n of this.npcs) n.walker.destroy();
     this.npcs = [];

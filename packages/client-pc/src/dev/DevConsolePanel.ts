@@ -37,6 +37,8 @@ import type { InvItemTemplate } from '../store/InventoryStore.js';
 import { PET_BREED_IDS, PET_BREEDS, createPet, kstDayIndex } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';
 import { PET_ITEMS } from '../data/PetItems.js';   // 365차
+import { FarmStore } from '../store/FarmStore.js';   // 368차
+import { SCENT_JOBS } from '@tra/core';
 
 let mounted = false;
 let root: HTMLDivElement | null = null;
@@ -410,7 +412,31 @@ function buildPetSection(box: HTMLElement): void {
     HomeStore.syncOwnerMults();
     info.textContent = '허가 — 진료비 반 · 훈련 두 배';
   };
-  row4.append(lateAll, permitAll);
+  // 368차 — 산책: 목줄 · 입마개 · 배변봉투 · 공 지급 · 냄새 일감 바로 받기 · 텃밭 짐승 밤(지난 사흘 다시 굴림)
+  const walkKit = document.createElement('button'); walkKit.textContent = '산책 용품'; styleBtn(walkKit);
+  walkKit.onclick = () => {
+    for (const id of ['pet_leash', 'pet_muzzle', 'pet_poop_bags', 'pet_ball']) {
+      const d = PET_ITEMS[id];
+      if (d && !InventoryStore.find(id)) InventoryStore.addItem({ ...d } as InvItemTemplate, 1);
+    }
+    info.textContent = '목줄 · 입마개 · 배변봉투 · 공 — 집에서 강아지 [F] 「산책 가자」';
+  };
+  const jobNow = document.createElement('button'); jobNow.textContent = '냄새 일감 받기'; styleBtn(jobNow);
+  jobNow.onclick = () => {
+    const ws = HomeStore.walkSave;
+    const next = SCENT_JOBS.find((j) => ws.jobs[j.id]?.stage !== 'done');
+    if (!next) { info.textContent = '냄새 일감을 다 했다'; return; }
+    ws.jobs[next.id] = { stage: 'active', day: kstDayIndex(Date.now()) };
+    info.textContent = `${next.itemKo} — 속초에서 산책`;
+  };
+  const raidNow = document.createElement('button'); raidNow.textContent = '텃밭 사흘 밤'; styleBtn(raidNow);
+  raidNow.onclick = () => {
+    const back = kstDayIndex(Date.now()) - 4;
+    for (const id of FarmStore.plotIds()) { const p = FarmStore.plot(id); if (p.site === 'plot') p.raidDay = back; }
+    FarmStore.advanceAll(Date.now());
+    info.textContent = FarmStore.takeNotices(6).join(' / ') || '지난 사흘 밤 — 아무 일 없었다';
+  };
+  row4.append(lateAll, permitAll, walkKit, jobNow, raidNow);
   body.appendChild(row4);
   const info = document.createElement('div');
   Object.assign(info.style, { color: '#7fe0b0', fontSize: '10px', marginTop: '3px' });

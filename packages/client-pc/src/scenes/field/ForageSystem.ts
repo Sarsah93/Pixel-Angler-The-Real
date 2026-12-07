@@ -725,7 +725,8 @@ export class ForageSystem {
       const img = this.spotSprites.get(s.id);
       if (!img) continue;
       const d = Math.hypot(img.x - p.x, img.y - p.y);
-      const visible = night ? (lm > 0 && d <= radiusPx) : (s.minLampLumens === 0 && d <= Math.max(radiusPx, tr * 12));
+      const visible = (night ? (lm > 0 && d <= radiusPx) : (s.minLampLumens === 0 && d <= Math.max(radiusPx, tr * 12)))
+        || (this.revealed.get(s.id) ?? 0) > Date.now();   // 368차 — 개가 냄새로 찾아 둔 자리
       img.setVisible(visible);
       const baseA = s.kind === 'shallows' ? 0.8 : 1;
       // 233차 — 남이 채집 중이면 흐리게(손댈 수 없다)
@@ -1225,6 +1226,24 @@ export class ForageSystem {
 
   /** 현재 스팟 목록 (검증 하네스용) */
   allSpots(): ForageSpot[] { return this.spots.slice(); }
+
+  // ═══════════════════════════════════════════════════
+  // 368차 — 산책 개가 냄새로 찾는 자리
+  // ═══════════════════════════════════════════════════
+
+  /** 개가 찾아 둔 자리 → 이 시각까지 보인다(낮 · 밤 · 랜턴과 상관없이) */
+  private revealed = new Map<string, number>();
+  reveal(id: string, untilMs = Date.now() + 5 * 60_000): void { this.revealed.set(id, untilMs); }
+  /** 지금 안 보이는 자리(냄새 후보) — 반경(px) 안 · 그림 자리 */
+  hiddenSpotsNear(x: number, y: number, r: number): { id: string; x: number; y: number }[] {
+    const out: { id: string; x: number; y: number }[] = [];
+    for (const s of this.spots) {
+      const img = this.spotSprites.get(s.id);
+      if (!img || img.visible || this.busyBy(s.id)) continue;
+      if (Math.hypot(img.x - x, img.y - y) <= r) out.push({ id: s.id, x: img.x, y: img.y });
+    }
+    return out;
+  }
   farmsList(): FishFarm[] { return this.farms; }
   /**
    * dev: 특정 스팟을 강제로 지정 생물로 바꿔 검증 (조례 판정 재현).

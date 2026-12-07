@@ -30,7 +30,19 @@ import {
   newRescueDog, rollSkinSick, toiletLevel, boardedSettle, petWeightKg, fitsCarrier, carriedPetWeightKg, PET_CARRIERS, particle,
   newLateBreedState, rollLateStoryArrival, setPetOwnerMults, careAffectionMult, trainGainMult, vetCostMult,
   type PetCarrierKind, type LateBreedState, type LateStoryDef,
+  touchWalkDay, walkMoodAdj, canStartWalk, PET_LEASH_ID, PET_MUZZLE_ID, type ScentJobStage,
 } from '@tra/core';
+
+/** 368차 — 산책 살림(냄새 일감 진행 · 경계 이웃을 지나친 날 · 주운 떨어진 물건) */
+export interface PetWalkSave {
+  /** 냄새 일감 — 맡은 날(자리 씨) · 단계 */
+  jobs: Record<string, { stage: ScentJobStage; day: number }>;
+  /** 경계하던 이웃 곁을 입마개 · 짧은 줄로 지나간 KST 날(이웃마다 하루 한 번) */
+  wary: Record<string, number>;
+  /** 주운 떨어진 물건(`고장:날:번호`) — 최근 40개 */
+  lostTaken: string[];
+}
+export function newPetWalkSave(): PetWalkSave { return { jobs: {}, wary: {}, lostTaken: [] }; }
 
 /** 365차 — 밥그릇에 담긴 것(종마다) */
 export interface PetBowl {
@@ -136,10 +148,12 @@ export interface PetCareSave {
   carrierKind?: PetCarrierKind;
   /** 367차 — 늦은 품종 이야기(들어온 사연 · 끝난 사연 · 브리더) */
   late?: LateBreedState;
+  /** 368차 — 산책 살림 */
+  walk?: PetWalkSave;
 }
 
 function newPetCare(): PetCareSave {
-  return { bowls: { cat: null, dog: null }, toilets: { cat: newToilet(), dog: newToilet() }, accidents: [], stray: newStrayCat(), rescue: newRescueDog(), shelterTaken: [], late: newLateBreedState() };
+  return { bowls: { cat: null, dog: null }, toilets: { cat: newToilet(), dog: newToilet() }, accidents: [], stray: newStrayCat(), rescue: newRescueDog(), shelterTaken: [], late: newLateBreedState(), walk: newPetWalkSave() };
 }
 
 /** 356 C — 꽃병에 꽂힌 꽃 */
@@ -212,6 +226,34 @@ export class HomeStoreManager {
   /** 367차 — 늦은 품종 이야기 저장(없으면 새로) */
   get late(): LateBreedState { return (this.care.late ??= newLateBreedState()); }
 
+  // ── 산책 (368차) ─────────────────────────────────
+
+  /** 368차 — 산책 살림(없으면 새로) */
+  get walkSave(): PetWalkSave { return (this.care.walk ??= newPetWalkSave()); }
+
+  /** 368차 — 지금 산책 나와 있는 강아지 */
+  walkingDog(): PetState | null { return this.pets.walking && this.pets.dog ? this.pets.dog : null; }
+
+  /** 368차 — 산책을 나선다(목줄 · 맹견 입마개 · 아프지 않음 · 이동장에 든 아이가 아님) */
+  startWalk(now = Date.now()): { ok: boolean; why?: string } {
+    const dog = this.pets.dog;
+    if (this.pets.carried === 'dog') return { ok: false, why: '이동장에 들어 있다.' };
+    const r = canStartWalk(dog, { leash: !!InventoryStore.find(PET_LEASH_ID), muzzle: !!InventoryStore.find(PET_MUZZLE_ID) });
+    if (!r.ok) return { ok: false, why: r.whyKo };
+    this.settlePets(now);
+    this.pets.walking = true;
+    return { ok: true };
+  }
+
+  /** 368차 — 산책을 마친다(집에 들어오면) — 돌아온 아이 */
+  endWalk(now = Date.now()): PetState | null {
+    const dog = this.walkingDog();
+    if (!dog) { this.pets.walking = false; return null; }
+    this.settlePets(now);
+    this.pets.walking = false;
+    return dog;
+  }
+
   /** 367차 — 맹견 허가를 마친 집의 주인 몫 배율(정 · 훈련)을 core에 넣는다 · 진료비 배율 */
   syncOwnerMults(): void {
     const all = this.ownedPets();
@@ -235,7 +277,8 @@ export class HomeStoreManager {
       const step = Math.min(dt, 10 * 60_000);
       for (const p of this.homePets()) {
         const sp = PET_BREEDS[p.breedId].species;
-        const out = this.pets.carried === sp;   // 366 — 이동장에 넣어 데리고 나간 아이는 집 형편과 상관없다
+        const out = this.pets.carried === sp || (sp === 'dog' && !!this.pets.walking);   // 366 — 이동장 · 368 — 산책 나간 아이는 집 형편과 상관없다
+        if (sp === 'dog') touchWalkDay(p, now);   // 368 — 날이 바뀌면 지난 날 산책을 매듭(켠 날만)
         tickPet(p, step, out ? 'rest' : activity?.(p) ?? 'rest', now, out ? 0 : this.petMoodAdj(sp, now));
         // 366차 — 털 · 목욕 · 화장실을 거르면 피부병
         rollSkinSick(p, toiletLevel(this.care.toilets[sp]), step, now);
@@ -261,7 +304,8 @@ export class HomeStoreManager {
   /** 집 형편이 기분 목표에 더하는 값 — 화장실 · 물그릇 */
   petMoodAdj(sp: PetSpecies, now = Date.now()): number {
     const hasWater = this.placed.some((f) => f.kind === 'water_bowl');
-    return -toiletMoodPenalty(this.care.toilets[sp]) + (hasWater ? waterMoodBonus(this.care.waterDay, now) : -4);
+    const dogWalk = sp === 'dog' && this.pets.dog ? walkMoodAdj(this.pets.dog) : 0;   // 368 — 산책을 거르면 처진다
+    return -toiletMoodPenalty(this.care.toilets[sp]) + (hasWater ? waterMoodBonus(this.care.waterDay, now) : -4) + dogWalk;
   }
 
   /** 이 종의 화장실 가구가 놓였나(고양이 = 모래 화장실 · 강아지 = 배변판) */
@@ -351,7 +395,10 @@ export class HomeStoreManager {
 
   /** 집에 있는 아이(이동장에 넣어 나간 아이는 빼고) */
   presentPets(): PetState[] {
-    return this.homePets().filter((p) => PET_BREEDS[p.breedId].species !== this.pets.carried);
+    return this.homePets().filter((p) => {
+      const sp = PET_BREEDS[p.breedId].species;
+      return sp !== this.pets.carried && !(sp === 'dog' && this.pets.walking);   // 368 — 산책 나간 아이
+    });
   }
 
   /** 이 아이에 맞는 이동장을 가방에 갖고 있나 — 작은 것부터 */
@@ -368,6 +415,7 @@ export class HomeStoreManager {
     const p = this.pets[sp];
     if (!p) return { ok: false };
     if (this.pets.carried) return { ok: false, why: '이동장은 한 마리만 들 수 있다.' };
+    if (sp === 'dog' && this.pets.walking) return { ok: false, why: '지금 산책 중이다.' };
     const k = this.carrierFor(p, now);
     if (!k) {
       const has = InventoryStore.items.some((i) => i.petCarrier && i.qty > 0);
@@ -825,8 +873,10 @@ export class HomeStoreManager {
         dog: ok(s.pets.dog) && PET_BREEDS[s.pets.dog.breedId].species === 'dog' ? clonePet(s.pets.dog) : null,
         boarded: (s.pets.boarded ?? []).filter((b) => b && ok(b.pet)).map((b) => ({ pet: clonePet(b.pet), keeperId: String(b.keeperId ?? 'neighbor'), sinceMs: Number(b.sinceMs) || Date.now() })),
         carried: s.pets.carried === 'cat' || s.pets.carried === 'dog' ? s.pets.carried : null,
+        walking: !!s.pets.walking,
       };
       if (this.pets.carried && !this.pets[this.pets.carried]) this.pets.carried = null;
+      if (this.pets.walking && (!this.pets.dog || this.pets.carried === 'dog')) this.pets.walking = false;
     }
     this.petsTickMs = Date.now();
     // 365차 — 반려동물 살림(없으면 새것 · 칸마다 빈 값은 기본값)
@@ -851,6 +901,13 @@ export class HomeStoreManager {
           breederTaken: Array.isArray(c.late?.breederTaken) ? c.late.breederTaken.filter((x) => typeof x === 'string').slice(-60) : [],
           waryEased: Array.isArray(c.late?.waryEased) ? c.late.waryEased.filter((x) => typeof x === 'string') : [],
         },
+        // 368차 — 산책 살림(없으면 새로)
+        walk: {
+          jobs: Object.fromEntries(Object.entries(c.walk?.jobs ?? {}).filter(([, j]) => j && (j.stage === 'active' || j.stage === 'found' || j.stage === 'done'))
+            .map(([k, j]) => [k, { stage: j.stage, day: Number(j.day) || 0 }])),
+          wary: Object.fromEntries(Object.entries(c.walk?.wary ?? {}).filter(([, d]) => typeof d === 'number')),
+          lostTaken: Array.isArray(c.walk?.lostTaken) ? c.walk.lostTaken.filter((x) => typeof x === 'string').slice(-40) : [],
+        },
       };
     }
     this.syncOwnerMults();   // 367차 — 허가 받은 집의 정 · 훈련 배율
@@ -871,7 +928,7 @@ export class HomeStoreManager {
     this.watered = { plant: Date.now() };
     this.vases = {};
     this.lampOn = {};
-    this.pets = { cat: null, dog: null, boarded: [], carried: null };
+    this.pets = { cat: null, dog: null, boarded: [], carried: null, walking: false };
     this.petsTickMs = Date.now();
     this.care = newPetCare();
     this.syncOwnerMults();
@@ -913,7 +970,7 @@ export function createHomeViewStore(iv: MpHomeInteriorView | undefined, now = Da
 function clonePet(p: PetState): PetState {
   return {
     ...p, stats: { ...p.stats }, personality: { ...p.personality }, training: { ...(p.training ?? { sit: 0, paw: 0, wait: 0 }) },
-    sick: p.sick ? { ...p.sick } : null, permitSteps: p.permitSteps ? [...p.permitSteps] : undefined,
+    sick: p.sick ? { ...p.sick } : null, permitSteps: p.permitSteps ? [...p.permitSteps] : undefined, walk: p.walk ? { ...p.walk } : undefined,
     lastPlayMs: p.lastPlayMs ?? 0, lastGroomMs: p.lastGroomMs ?? 0, lastCalmMs: p.lastCalmMs ?? 0, lastPetMs: p.lastPetMs ?? 0,
   };
 }
@@ -924,10 +981,11 @@ function clonePetCare(c: PetCareSave): PetCareSave {
     stray: { ...c.stray, fedDays: [...c.stray.fedDays] },
     rescue: { ...(c.rescue ?? newRescueDog()) }, shelterTaken: [...(c.shelterTaken ?? [])],
     late: c.late ? { ...c.late, arrived: c.late.arrived.map((a) => ({ ...a })), done: [...c.late.done], breederTaken: [...c.late.breederTaken], waryEased: [...(c.late.waryEased ?? [])] } : newLateBreedState(),
+    walk: c.walk ? { jobs: Object.fromEntries(Object.entries(c.walk.jobs).map(([k, j]) => [k, { ...j }])), wary: { ...c.walk.wary }, lostTaken: [...c.walk.lostTaken] } : newPetWalkSave(),
   };
 }
 function clonePets(h: PetHousehold): PetHousehold {
-  return { cat: h.cat ? clonePet(h.cat) : null, dog: h.dog ? clonePet(h.dog) : null, boarded: h.boarded.map((b) => ({ ...b, pet: clonePet(b.pet) })), carried: h.carried ?? null };
+  return { cat: h.cat ? clonePet(h.cat) : null, dog: h.dog ? clonePet(h.dog) : null, boarded: h.boarded.map((b) => ({ ...b, pet: clonePet(b.pet) })), carried: h.carried ?? null, walking: !!h.walking };
 }
 /** 364차 — 손님에게 보낼 반려동물 모습 */
 export function petsView(h: PetHousehold, now = Date.now()): NonNullable<MpHomeInteriorView['pets']> {

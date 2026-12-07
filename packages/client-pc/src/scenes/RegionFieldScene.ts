@@ -142,6 +142,11 @@ import type { MiniMarker, QuestTrackerEntry } from '../ui/RegionHud.js';
 import { TextInput } from '../ui/TextInput.js';
 import { MonologuePanel, OPENING_MONOLOGUE } from '../ui/MonologuePanel.js';
 import { RescuePupField } from './field/RescuePupField.js';
+import { WalkDogField, PasserbyDogs, type ScentTarget } from './field/WalkDogField.js';   // 368차 — 산책 동행
+import {
+  lostFindsOfDay, coinPouchWon, SCENT_JOBS, scentJobSeed, POOP_WITNESS_M, POOP_LEFT_AFFINITY, WARY_NEIGHBORS, WARY_WALK_AFFINITY,
+  PET_POOP_BAGS_ID, seededRandom, canUnleash, walkHashStr,
+} from '@tra/core';
 import { openVetDesk, openShelter, placeShelterAnimals, placeBoardedPets, type VetHost } from '../ui/VetDesk.js';
 import { GuideTour, maybeStartTour, tourSeen, type TourOptions } from '../ui/GuideTour.js';
 import { PrologueCoach, type CoachStage } from '../ui/PrologueCoach.js';
@@ -260,7 +265,7 @@ import { hideLoadingAfterRender, isLoadingShown, setLoadingProgress, setLoadingS
 import { setAmbience } from '../audio/Ambience.js';
 import { playMusic, type MusicPlace } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
-import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, BUILDING_HOURS, shopHoursState, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf } from '../data/ShopCatalog.js';
+import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, BUILDING_HOURS, shopHoursState, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf, lureTemplate } from '../data/ShopCatalog.js';
 import { playSfx } from '../audio/SfxBank.js';
 
 interface RegionFieldInit {
@@ -1191,6 +1196,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.initFarmField();   // 247차 — 텃밭 칸 그림은 이 시스템이 그린다(홈타운 그림보다 먼저)
     if (this.region === 'hometown') { this.renderHomeObjects(); this.setupStray(); }
     this.setupRescuePup();   // 366차 — 속초 방파제의 황구 새끼
+    this.setupWalkDog();   // 368차 — 산책 나온 강아지
     this.rollLateStory();    // 367차 — 늦은 품종 사연이 들어오는가
     // 178차 — 바닥에 놓아둔 물건은 지역과 무관하게 그린다(세이브에서 복원)
     this.renderGroundItems();
@@ -5699,6 +5705,15 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateObjectProximity();
     this.stray?.update(delta);   // 365차 — 우편함 옆 길고양이
     this.rescuePup?.update(delta, this.playerBody.x, this.playerBody.y, TR);   // 366차
+    if (this.walkDog) {   // 368차 — 산책
+      const pm = Math.hypot(this.playerBody.x - this.walkPrev.x, this.playerBody.y - this.walkPrev.y) > 0.3;
+      this.walkPrev = { x: this.playerBody.x, y: this.playerBody.y, moving: pm };
+      this.walkDog.update(delta);
+    }
+    if (this.passDogs && this.ambientNpcs && !this.cinematicActive) {
+      const mp = this.cameras.main.midPoint;
+      this.passDogs.update(delta, this.ambientNpcs.walkerPositions(), mp.x, mp.y);
+    }
     this.maybeSeeStray();
     this.updateWaterProximity();
     this.farmField?.update(delta);   // 247차 — 텃밭 칸 겨누기 · 칸 정보 · 물 붓기
@@ -6557,6 +6572,11 @@ export class RegionFieldScene extends Phaser.Scene {
   private stray?: StrayCatField;
   /** 366차 — 방파제에 묶인 강아지 */
   private rescuePup?: RescuePupField;
+  /** 368차 — 산책 나온 강아지 · 지나는 개 · 그날 떨어진 물건(냄새로만 찾는다) */
+  private walkDog?: WalkDogField;
+  private passDogs?: PasserbyDogs;
+  private lostFinds: { key: string; x: number; y: number; itemId: string; nameKo: string; seed: number }[] = [];
+  private walkPrev = { x: 0, y: 0, moving: false };
   private iceDropMarker?: Phaser.GameObjects.Container;
 
   private placeStoryTriggers(): void {
@@ -7197,9 +7217,13 @@ export class RegionFieldScene extends Phaser.Scene {
       // 294차 — 땅 넓이 상한: 걷는 땅이 좁은 섬(독도 — 약 1만 칸)에 낮 120명이 몰려 한 화면에 12명이 섰다. 1,500칸당 한 명 · 최소 6.
       this.ambientNpcs.spawn(`${this.region}:${this.mapId}`, this.storyNpcs.map((n) => ({ c: Math.floor(n.x / TR), r: Math.floor((n.y - 1) / TR) })), Math.min(crowd, Math.round(this.ambientLandCap(crowd) * festMul)));   // 298차 — 절정 주는 땅 상한도 두 배(1,500칸당 2명)
     }
+    // 368차 — 지나는 개(행인 몇이 데리고 걷는다)
+    this.passDogs?.destroy();
+    this.passDogs = this.ambientNpcs ? new PasserbyDogs(this, walkHashStr(`${this.region}:${this.mapId}`), (y) => 20 + y * Y_SORT.k + 0.0004) : undefined;
     this.events.once('shutdown', () => {
       this.sceneExtras = [];   // 씬이 내려가며 오브젝트는 같이 파괴된다
       this.ambientNpcs?.destroy(); this.ambientNpcs = undefined;
+      this.passDogs?.destroy(); this.passDogs = undefined;
       for (const n of this.storyNpcs) n.ai?.destroy();
     });
   }
@@ -7783,6 +7807,188 @@ export class RegionFieldScene extends Phaser.Scene {
       depthOf: (y) => 20 + y * Y_SORT.k + 0.0005,
     }, () => HomeStore.care.stray);
     this.events.once('shutdown', () => { this.stray?.destroy(); this.stray = undefined; });
+  }
+
+  // ═══════════════════════════════════════════════════
+  // 368차 — 산책 동행: 목줄 단 강아지 · 냄새(바람) · 똥 · 지나는 개 · 경계하던 이웃
+  // ═══════════════════════════════════════════════════
+
+  private setupWalkDog(): void {
+    this.walkDog?.destroy();
+    this.walkDog = undefined;
+    this.lostFinds = [];
+    if (!HomeStore.walkingDog()) return;
+    this.walkPrev = { x: this.playerBody.x, y: this.playerBody.y, moving: false };
+    const tileOf = (x: number, y: number): [number, number] => [Math.floor(x / TR), Math.floor((y - 1) / TR)];
+    this.walkDog = new WalkDogField(this, {
+      player: () => ({ x: this.playerBody.x, y: this.playerBody.y, moving: this.walkPrev.moving, facing: this.playerFacing }),
+      tile: TR,
+      metersPerTile: 5,
+      terrainAtPx: (x, y) => { const [c, r] = tileOf(x, y); return this.terrainAt(c, r) ?? null; },
+      walkablePx: (x, y) => { const [c, r] = tileOf(x, y); return this.isWalkable(c, r); },
+      depthOf: (y) => 20 + y * Y_SORT.k + 0.0005,
+      wind: () => {
+        const kma = ExternalDataStore.getKmaWeather(this.region);
+        const env = GameState.environment.environment;
+        const marine = ExternalDataStore.getRegionMarineWeather(this.region);
+        return { fromDeg: kma?.windDirectionDeg ?? env?.weather.windDirectionDeg ?? null, speed: kma?.windSpeedMs ?? marine?.windSpeedMs ?? env?.weather.windSpeedMs ?? 0 };
+      },
+      scentTargets: () => this.walkScentTargets(),
+      onFound: (t) => this.onWalkScentFound(t),
+      passerbyDogs: () => this.passDogs?.list() ?? [],
+      busy: () => this.charging || this.uiBlocked,
+      tied: () => !!this.interior,
+      say: (msg) => this.floatingHint(msg),
+      onProgress: () => GameState.markDirty(),
+      onPoopLeft: (x, y) => this.onWalkPoopLeft(x, y),
+      onMuzzledTick: (x, y) => this.onWalkMuzzledTick(x, y),
+    }, () => HomeStore.walkingDog());
+    this.placeLostFinds();
+    this.events.once('shutdown', () => { this.walkDog?.destroy(); this.walkDog = undefined; });
+  }
+
+  /** 데이터 지역(심리스) 또는 지역 키 */
+  private walkRegionKey(): string { return this.seamlessDef?.dataRegion ?? this.region; }
+
+  /** 그날 이 고장의 떨어진 물건 — 내린 자리 둘레(6 ~ 28칸)의 걷는 칸(같은 날 같은 물건 · 주운 것은 다시 없다) */
+  private placeLostFinds(): void {
+    const region = this.walkRegionKey();
+    const now = Date.now();
+    const { seed, picks } = lostFindsOfDay(region, now);
+    const day = kstDayIndex(now);
+    const rnd = seededRandom(seed ^ 0x5bd1);
+    const pc = Math.floor(this.playerBody.x / TR), pr = Math.floor((this.playerBody.y - 1) / TR);
+    const OK = new Set(['sidewalk', 'land', 'grass', 'sand', 'pier', 'paved', 'dirt']);
+    picks.forEach((f, i) => {
+      const key = `${region}:${day}:${i}`;
+      if (HomeStore.walkSave.lostTaken.includes(key)) return;
+      for (let k = 0; k < 80; k++) {
+        const a = rnd() * Math.PI * 2, r = 6 + rnd() * 22;
+        const c = Math.round(pc + Math.cos(a) * r), rr = Math.round(pr + Math.sin(a) * r);
+        if (!this.isWalkable(c, rr) || !OK.has(this.terrainAt(c, rr) ?? '')) continue;
+        this.lostFinds.push({ key, x: c * TR + TR / 2, y: rr * TR + TR - 6, itemId: f.itemId, nameKo: f.nameKo, seed: seed + i });
+        break;
+      }
+    });
+  }
+
+  /** 냄새 맡을 것 — 숨은 채집 자리 · 떨어진 물건 · 일감 물건(개 둘레 14칸 안) */
+  private walkScentTargets(): ScentTarget[] {
+    const wd = this.walkDog;
+    if (!wd) return [];
+    const R = TR * 14;
+    const out: ScentTarget[] = [];
+    for (const s of this.forage?.hiddenSpotsNear(wd.x, wd.y, R) ?? []) out.push({ key: `forage:${s.id}`, x: s.x, y: s.y, kind: 'forage' });
+    for (const f of this.lostFinds) if (Math.hypot(f.x - wd.x, f.y - wd.y) < R) out.push({ key: `lost:${f.key}`, x: f.x, y: f.y, kind: 'lost' });
+    for (const j of this.activeScentJobSpots()) if (Math.hypot(j.x - wd.x, j.y - wd.y) < R) out.push({ key: `job:${j.id}`, x: j.x, y: j.y, kind: 'job' });
+    return out;
+  }
+
+  /** 맡은 냄새 일감의 물건 자리 — 그 사람 자리에서 정해진 거리의 걷는 칸(맡은 날 씨 · 이 고장일 때만) */
+  private activeScentJobSpots(): { id: string; x: number; y: number }[] {
+    const region = this.walkRegionKey();
+    const out: { id: string; x: number; y: number }[] = [];
+    for (const j of SCENT_JOBS) {
+      const st = HomeStore.walkSave.jobs[j.id];
+      if (!st || st.stage !== 'active' || j.regionKey !== region) continue;
+      const n = this.storyNpcs.find((x) => x.def.npcId === j.npcId);
+      if (!n || n.def.tx === undefined || n.def.ty === undefined) continue;
+      const rnd = seededRandom(scentJobSeed(j.id, st.day));
+      for (let k = 0; k < 120; k++) {
+        const a = rnd() * Math.PI * 2, r = j.distTiles[0] + rnd() * (j.distTiles[1] - j.distTiles[0]);
+        const c = Math.round(n.def.tx + Math.cos(a) * r), rr = Math.round(n.def.ty + Math.sin(a) * r);
+        if (!this.isWalkable(c, rr)) continue;
+        out.push({ id: j.id, x: c * TR + TR / 2, y: rr * TR + TR - 6 });
+        break;
+      }
+    }
+    return out;
+  }
+
+  /** 냄새를 따라가 찾았다 */
+  private onWalkScentFound(t: ScentTarget): void {
+    const name = HomeStore.walkingDog()?.name ?? '';
+    if (t.kind === 'forage') {
+      this.forage?.reveal(t.key.slice('forage:'.length));
+      this.floatingHint(`${name}${particle(name, '이', '가')} 발로 땅을 긁는다`);
+      return;
+    }
+    if (t.kind === 'lost') {
+      const f = this.lostFinds.find((x) => `lost:${x.key}` === t.key);
+      if (!f) return;
+      this.lostFinds = this.lostFinds.filter((x) => x !== f);
+      HomeStore.walkSave.lostTaken = [...HomeStore.walkSave.lostTaken, f.key].slice(-40);
+      if (f.itemId === 'lost_coin_pouch') {
+        const won = coinPouchWon(f.seed);
+        GameState.addCoins(won, true, 'other');
+        this.floatingHint(`${f.nameKo} — ${won.toLocaleString()}원`);
+      } else {
+        const tpl = this.shopTemplateOf(f.itemId);
+        if (tpl && InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, 1)) this.floatingHint(f.nameKo);
+        else this.floatingHint('가방에 자리가 없다');
+        this.events.emit('inventory-changed');
+      }
+      GameState.markDirty();
+      return;
+    }
+    const j = SCENT_JOBS.find((x) => `job:${x.id}` === t.key);
+    if (!j) return;
+    const tpl = this.shopTemplateOf(j.itemId);
+    if (!tpl || !InventoryStore.addItem(tpl, 1)) { this.floatingHint('가방에 자리가 없다'); return; }
+    HomeStore.walkSave.jobs[j.id] = { ...HomeStore.walkSave.jobs[j.id]!, stage: 'found' };
+    GameState.markDirty();
+    this.events.emit('inventory-changed');
+    this.floatingHint(`${j.itemKo}${particle(j.itemKo, '을', '를')} 찾았다`);
+    this.hud?.pushLog(`[산책] ${name}${particle(name, '이', '가')} ${j.itemKo}${particle(j.itemKo, '을', '를')} 찾아냈다`);
+  }
+
+  /** 368차 — 아이템 틀(일감 물건 · 가게 진열 어디서든) */
+  private shopTemplateOf(id: string): import('../store/InventoryStore.js').InvItemTemplate | undefined {
+    const q = QUEST_REWARD_ITEMS.find((i) => i.id === id);
+    if (q) return q;
+    if (id.startsWith('lure_')) { try { return lureTemplate(id); } catch { return undefined; } }
+    for (const def of Object.values(SHOP_CATALOG)) {
+      const e = def.sells.find((x) => x.id === id);
+      if (e) { const { price: _p, maxPerPurchase: _m, ...tpl } = e; return tpl as import('../store/InventoryStore.js').InvItemTemplate; }
+    }
+    return undefined;
+  }
+
+  /** 똥 치우기 — 배변봉투 한 장 */
+  private pickWalkPoop(i: number): void {
+    const bag = InventoryStore.items.find((it) => it.id === PET_POOP_BAGS_ID && it.qty > 0);
+    if (!bag) { this.floatingHint('배변봉투가 없다'); return; }
+    takeFromPack(bag, 1);
+    if (bag.qty <= 0) InventoryStore.removeQty(PET_POOP_BAGS_ID, 0);
+    this.walkDog?.pickPoop(i);
+    this.events.emit('inventory-changed');
+    GameState.markDirty();
+    this.floatingHint('봉투에 담았다');
+  }
+
+  /** 똥을 두고 간 채 말미가 지났다 — 곁에서 본 인물의 우호도가 준다 */
+  private onWalkPoopLeft(x: number, y: number): void {
+    const R = (POOP_WITNESS_M / 5) * TR;
+    const w = this.storyNpcs.find((n) => !n.atHome && Math.hypot(n.x - x, n.y - y) < R);
+    if (!w) return;
+    StoryStore.addAffinity(w.def.npcId, POOP_LEFT_AFFINITY);
+    const nm = getStoryNpc(w.def.npcId)?.nameKo ?? '';
+    this.hud?.pushLog(`[산책] ${nm}${particle(nm, '이', '가')} 치우지 않은 똥을 보고 얼굴을 찌푸렸다`);
+  }
+
+  /** 입마개 · 짧은 줄로 걷는 중 — 곁(3칸)의 경계하던 이웃은 하루 한 번 마음이 조금 풀린다 */
+  private onWalkMuzzledTick(x: number, y: number): void {
+    const day = kstDayIndex(Date.now());
+    for (const n of this.storyNpcs) {
+      const id = n.def.npcId;
+      if (n.atHome || !WARY_NEIGHBORS[id] || HomeStore.walkSave.wary[id] === day) continue;
+      if (Math.hypot(n.x - x, n.y - y) > TR * 3) continue;
+      HomeStore.walkSave.wary[id] = day;
+      StoryStore.addAffinity(id, WARY_WALK_AFFINITY);
+      GameState.markDirty();
+      const nm = getStoryNpc(id)?.nameKo ?? '';
+      this.hud?.pushLog(`[산책] ${nm}${particle(nm, '이', '가')} 입마개를 한 녀석을 한 번 더 본다`);
+    }
   }
 
   /**
@@ -9085,6 +9291,21 @@ export class RegionFieldScene extends Phaser.Scene {
         }
       }
       else opts.push({ label: `${nm}${gwa} 대화하기`, note, run: () => this.openDialogue(id), action: 'npc' });
+    }
+    // 368차 — 산책 — 똥 치우기 · 풀어 주기 / 부르기 · 공 던지기
+    if (this.walkDog) {
+      const wd = this.walkDog;
+      const pi = wd.poopNear(this.playerBody.x, this.playerBody.y);
+      if (pi >= 0) opts.push({ label: '똥 치우기', run: () => this.pickWalkPoop(pi), action: 'stray' });
+      if (Math.hypot(wd.x - this.playerBody.x, wd.y - this.playerBody.y) < TR * 1.8) {
+        const dog = HomeStore.walkingDog();
+        if (wd.offLeash) {
+          opts.push({ label: '부르기', run: () => this.floatingHint(wd.call()), action: 'stray' });
+          if (InventoryStore.items.some((i) => i.petTool === 'ball' && i.qty > 0) && !wd.busyBall) opts.push({ label: '공 던지기', run: () => { if (!wd.throwBall()) this.floatingHint('지금은 쉬고 싶어 한다'); }, action: 'stray' });
+        } else if (dog && canUnleash(dog, this.terrainAt(Math.floor(this.playerBody.x / TR), Math.floor((this.playerBody.y - 1) / TR))).ok) {
+          opts.push({ label: '목줄 풀어 주기', run: () => this.floatingHint(wd.toggleLeash()), action: 'stray' });
+        }
+      }
     }
     // 366차 — 방파제에 묶인 강아지
     if (this.rescuePup && this.rescuePup.near(this.playerBody.x, this.playerBody.y, TR)) {
