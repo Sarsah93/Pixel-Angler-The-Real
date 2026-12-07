@@ -927,7 +927,7 @@ export type {
 } from './types/Cooking.js';
 export {
   HEAT_SOURCES, COOKWARES, FUELS, getHeatSource, getCookware, getFuel,
-  HEAT_FRAC, HEAT_LABEL_KO, HEAT_LABEL_EN, COOKWARE_KIND_KO,
+  HEAT_FRAC, HEAT_LABEL_KO, HEAT_LABEL_EN, COOKWARE_KIND_KO, TABLE_GRILL_COOKWARE,
 } from './db-schema/CookwareDatabase.js';
 export type { CookableItemLike, IngredientMatch } from './db-schema/CookIngredientDatabase.js';
 export { COOK_INGREDIENTS, getCookIngredient, ingredientOfItem } from './db-schema/CookIngredientDatabase.js';
@@ -1151,3 +1151,7 @@ export {
   nextRigStow, isCarryJolt, carryTangleChance, carryHeavyHitChance, carryImpactChance, carryImpactFault,
   wrappedCastSnapChance, carryWindAccel,
 } from './simulation/RodCarry.js';
+// 370차 — 식당 갈래 · 손님 북적임
+export type { DineStyle, DineStyleDef, DineTable, DineCrowdEnv } from './types/Dine.js';
+export { DINE_STYLES, DINE_STYLE_IDS, dineStyleFromName, dineIsOld, dineTableOf, dineIsOpen } from './db-schema/DineStyles.js';
+export { dineOccupancy, dineArrivalPerMin, dineInitialGuests, dineStayMinutes } from './simulation/DineCrowd.js';

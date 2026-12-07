@@ -257,11 +257,11 @@ export class CookingPanel extends DraggablePanel {
       y += 28;
       void cwd;
     }
-    if (cw) {
+    if (cw && !CookingStore.isTable(this.stove)) {   // 370차 — 식당 석쇠는 내리지 않는다
       mkBtn(14, y, L_W - 24, '용기 내리기', true, () => { const r = CookingStore.detachCookware(this.stove); playSfx(r.ok ? 'unplace' : 'deny'); this.say(r.message); this.cbs.onChanged?.(); this.renderAll(); });
       y += 28;
     }
-    if (!CookingStore.isHome(this.stove)) {
+    if (!CookingStore.isFixed(this.stove)) {
       const cans = InventoryStore.items.filter((i) => i.fuelId && i.qty > 0);
       const need = this.stove.fuelRemainMin <= 27;
       y += 6;
@@ -533,7 +533,7 @@ export class CookingPanel extends DraggablePanel {
       });
       this.dynC.add([rect, t]);
     });
-    const wl = sc.add.text(C_X + 40, hy + 28, `화력 ${Math.round(effectiveHeatW(src, s.heat, CookingStore.isHome(this.stove) ? 0 : CookingStore.windProvider(this.stove.mapId)))}W${!CookingStore.isHome(this.stove) ? ` · 바람 ${CookingStore.windProvider(this.stove.mapId).toFixed(1)}m/s` : ''}${!CookingStore.fuelOk(this.stove) ? ' · 연료 없음' : ''}`, { fontFamily: FONT, fontSize: '9px', color: '#9CA3B2' });
+    const wl = sc.add.text(C_X + 40, hy + 28, `화력 ${Math.round(effectiveHeatW(src, s.heat, CookingStore.isFixed(this.stove) ? 0 : CookingStore.windProvider(this.stove.mapId)))}W${!CookingStore.isHome(this.stove) ? ` · 바람 ${CookingStore.windProvider(this.stove.mapId).toFixed(1)}m/s` : ''}${!CookingStore.fuelOk(this.stove) ? ' · 연료 없음' : ''}`, { fontFamily: FONT, fontSize: '9px', color: '#9CA3B2' });
     this.dynC.add(wl);
     // ── 진행 · 상태 · 사건 ──
     const py = hy + 48;

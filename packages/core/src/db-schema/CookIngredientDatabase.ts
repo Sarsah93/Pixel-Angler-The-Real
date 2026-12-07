@@ -32,6 +32,11 @@ export const COOK_INGREDIENTS: CookIngredientDef[] = [
   I('oyster', '굴', 'Oyster', 'main', 'g', 1, 62, 150, 230),
   I('abalone', '전복', 'Abalone', 'main', 'g', 1, 60, 900, 230),   // 죽에서 쌀과 함께 오래 끓여도 무르지 않는다
   I('eel', '장어', 'Eel', 'main', 'g', 1, 60, 540, 220),
+  // 370차 — 고깃집 고기(1인분 200 ~ 250g · 석쇠에 굽는다). 소갈비는 양념이 배어 있어 간 · 단맛을 실어 온다
+  I('pork_belly', '삼겹살', 'Pork belly', 'main', 'g', 1, 63, 420, 230),
+  I('pork_neck', '목살', 'Pork neck', 'main', 'g', 1, 63, 450, 230),
+  I('black_pork', '흑돼지', 'Jeju black pork', 'main', 'g', 1, 63, 450, 230),
+  I('beef_galbi', '양념 소갈비', 'Marinated beef short rib', 'main', 'g', 1, 60, 380, 215, { saltGPerUnit: 0.012, sugarGPerUnit: 0.03 }),
   // ── 국물 채소 ──
   I('radish', '무', 'Radish', 'base', 'ea', 100, 70, 600, 200),
   I('leek', '대파', 'Green onion', 'finish', 'ea', 25, 70, 100, 225),
@@ -50,6 +55,8 @@ export const COOK_INGREDIENTS: CookIngredientDef[] = [
   I('sweetpotato_stem', '고구마줄기', 'Sweet potato stems', 'veg', 'ea', 300, 70, 300, 205),
   I('taro_stem', '토란대', 'Taro stems', 'veg', 'ea', 300, 75, 540, 205),
   I('namul', '나물', 'Greens (namul)', 'veg', 'ea', 200, 70, 240, 205),
+  // 370차 — 쌈 채소(상추 · 깻잎 한 줌) — 굽지 않고 곁들인다(익는 온도를 높게 둬 「덜 익음」이 되지 않는다)
+  I('ssam', '쌈 채소', 'Wrap greens', 'finish', 'ea', 100, 0, 1, 999),
   // ── 양념 (spoon = 1큰술 = 정량 1) ──
   I('salt', '소금', 'Salt', 'season', 'spoon', 15, 0, 1, 999, { saltGPerUnit: 15 }),
   I('soy', '국간장', 'Soup soy sauce', 'season', 'spoon', 15, 0, 1, 999, { saltGPerUnit: 2.4 }),
@@ -124,7 +131,14 @@ export interface IngredientMatch {
  * ⚠ 어종 id를 여기 나열하지 않는다 — 장어·오징어만 **재료 종류가 다른** 예외 집합이다.
  */
 export function ingredientOfItem(item: CookableItemLike): IngredientMatch | null {
-  if (item.cookIngredient && BY_ID.has(item.cookIngredient)) return { ing: item.cookIngredient, units: 1 };
+  if (item.cookIngredient && BY_ID.has(item.cookIngredient)) {
+    // 370차 — g로 세는 재료를 묶음 아이템(고기 1인분 200g)으로 팔면 그 묶음의 무게가 단위다
+    if (BY_ID.get(item.cookIngredient)!.unit === 'g' && item.weightG) {
+      const g = Math.max(1, Math.round(item.weightG));
+      return { ing: item.cookIngredient, units: g, weightG: g };
+    }
+    return { ing: item.cookIngredient, units: 1 };
+  }
   const w = Math.max(1, Math.round(item.weightG ?? 0));
   // 손질 부산물 — 머리·척추·갈빗대 = 서더리
   if (item.byproductKind === 'head' || item.byproductKind === 'spine' || item.byproductKind === 'rib' || item.byproductKind === 'boneHead') {

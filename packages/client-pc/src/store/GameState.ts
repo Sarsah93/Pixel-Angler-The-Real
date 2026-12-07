@@ -469,7 +469,7 @@ export class GameStateManager {
     {
       const savedAt = saved.player?.lastSavedAt ? new Date(saved.player.lastSavedAt).getTime() : Date.now();
       const gap = Math.max(0, Date.now() - savedAt);
-      this._deployedStoves = (saved.deployedStoves ?? []).map((st) => ({ ...st, lastTickMs: st.lastTickMs + gap }));
+      this._deployedStoves = (saved.deployedStoves ?? []).filter((st) => st.instanceId !== 'table_grill').map((st) => ({ ...st, lastTickMs: st.lastTickMs + gap }));
       // 207차 한 대(`parkedRod`) → 208차 여러 대. 구세이브 = 거치 없음
       //  280차 — 거치대에 옮겨 둔 미끼의 신선도 시계도 같은 규칙으로 민다(가방 미끼는 멈추는데 거치대 미끼만 상해 돌아왔다)
       const rods: ParkedRodSave[] = saved.parkedRods ?? (saved.parkedRod ? [saved.parkedRod] : []);

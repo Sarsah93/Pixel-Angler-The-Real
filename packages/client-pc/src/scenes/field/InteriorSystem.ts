@@ -36,7 +36,7 @@ import { addPixelIcon } from '../../ui/PixelIcon.js';
 import { GameState } from '../../store/GameState.js';   // 324차 — 짐 무게(과적) 걸음 배율
 
 /** 363 — 좌석 윗면 높이(3D 단위 = px) — `tools/prerender/fixtures.py` 모형과 같은 값 */
-const SEAT_Z: Partial<Record<FixtureArt, number>> = { chair: 15.6, bench: 15.4, sofa: 15, cushion: 3 };
+const SEAT_Z: Partial<Record<FixtureArt, number>> = { chair: 15.6, bench: 15.4, sofa: 15, cushion: 3, stool: 15, plastic_stool: 13.6 };   // 370 스툴 · 빨간 의자
 
 /** 겹층 depth — 배경 · 집기/사람(+y) · 안내 */
 const D_BACK = 70;
@@ -67,6 +67,10 @@ export interface InteriorHost {
   onTalk?(npcId: string): void;
   /** 300차 — 집기 [F] 안내 글을 상황에 맞게(빌린 밭이 있으면 「빌린 밭」) — 없으면 기본 글 */
   actionHint?(action: InteriorAction): string | undefined;
+  /** 370차 — 석쇠 탁자 의자에서 「구워 먹기」(식당 탁자 화덕 · 불요리 창) */
+  onGrill?(): void;
+  /** 370차 — 석쇠 위에 무엇이 올라 있나(연기) */
+  grillBusy?(): boolean;
 }
 
 export interface InteriorEnter {
@@ -104,6 +108,14 @@ export class InteriorSystem {
   private enteredAt: number;
   private leaving = false;
   private keyFn: (ev: KeyboardEvent) => void;
+  /** 370차 — 석쇠 연기 */
+  private smokeAcc = 0;
+  private readonly puffs = new Set<Phaser.GameObjects.Arc>();
+  /** 370차 — 손님(빈 의자에 앉은 마을 사람) · 도착 확률은 필드가 준다(시각 · 요일 · 비 · 축제) */
+  private guests: { f: FixtureDef; img: Phaser.GameObjects.Image; leaveAt: number }[] = [];
+  private guestCfg?: { seed: string; perMin: () => number; stayMin: () => number };
+  private guestSerial = 0;
+  private guestAcc = 0;
 
   constructor(scene: Phaser.Scene, host: InteriorHost, enter: InteriorEnter) {
     this.scene = scene;
@@ -305,6 +317,8 @@ export class InteriorSystem {
 
   update(delta: number, cursors: Phaser.Types.Input.Keyboard.CursorKeys, blocked: boolean): void {
     this.facePeople();
+    this.tickSmoke(delta);
+    this.tickGuests(delta);
     if (this.leaving) return;
     if (this.seat) { this.applySeatPose(); this.hint.setVisible(false); return; }
     if (blocked || this.menu) {
@@ -381,6 +395,7 @@ export class InteriorSystem {
     let bestD = REACH_PX;
     for (const f of L.fixtures) {
       if (!f.action) continue;
+      if (f.action === 'sit' && this.guestAt(f)) continue;   // 370차 — 손님이 앉은 자리
       const x0 = this.ox + f.tx * L.it, y0 = this.oy + f.ty * L.it;
       const dx = Math.max(x0 - this.px, 0, this.px - (x0 + f.fw * L.it));
       const dy = Math.max(y0 - this.py, 0, this.py - (y0 + f.fh * L.it));
@@ -453,6 +468,103 @@ export class InteriorSystem {
     this.host.onLeave();
   }
 
+  // ── 손님(370차) ─────────────────────────────────────
+
+  /** 앉을 수 있는 빈 자리(손님 · 내가 앉은 자리를 뺀다) */
+  private freeSeats(): FixtureDef[] {
+    const taken = new Set(this.guests.map((g) => g.f.id));
+    if (this.seat) taken.add(this.seat.f.id);
+    return this.layout.fixtures.filter((f) => f.action === 'sit' && !taken.has(f.id));
+  }
+
+  /** 이 자리에 손님이 앉아 있나 */
+  private guestAt(f: FixtureDef): boolean { return this.guests.some((g) => g.f.id === f.id); }
+
+  /**
+   * 손님을 들인다 — 처음 `initial`명은 이미 앉아 있고(남은 시간은 머무는 시간의 아무 때), 그 뒤로는 분당 `perMin()`명꼴로 온다.
+   * 머무는 시간 = `stayMin()`(분 · 게임 시계는 실시간)
+   */
+  enableGuests(initial: number, seed: string, perMin: () => number, stayMin: () => number): void {
+    this.guestCfg = { seed, perMin, stayMin };
+    const now = this.scene.time.now;
+    const free = Phaser.Utils.Array.Shuffle(this.freeSeats());
+    for (let i = 0; i < initial && i < free.length; i++) this.seatGuest(free[i]!, now + stayMin() * 60_000 * Math.random(), false);
+  }
+
+  private seatGuest(f: FixtureDef, leaveAt: number, fade: boolean): void {
+    const L = this.layout, scene = this.scene;
+    const cfg = dressedOf(`${this.guestCfg?.seed ?? 'dine'}:guest${this.guestSerial++}`, undefined, true);
+    const dir: CharDir = f.seatDir ?? 'down';
+    const sheet = ensureCharSheet(scene, cfg, CHAR_SCALE);
+    const img = scene.add.image(0, 0, sheet, charFrameName(dir, CHAR_SIT)).setOrigin(0.5, 1).setScrollFactor(0);
+    retextureOnVox(img, cfg);
+    // 내가 앉을 때와 같은 자리 · 같은 자르기(applySeatPose)
+    const sx = this.ox + (f.tx + 0.5) * L.it;
+    const sy = this.oy + (f.ty + f.fh / 2) * L.it - Math.round((SEAT_Z[f.art] ?? 14) * 0.94) + 6;
+    const fh = img.frame.height;
+    img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
+    img.setPosition(sx, sy + (fh - SEAT_ROWS) - 6);
+    const back = dir === 'up' && (f.art === 'chair' || f.art === 'sofa' || f.art === 'plastic_stool');
+    img.setDepth(this.fixtureDepth(f) + (back ? -0.0005 : 0.0005));
+    this.objs.push(img);
+    if (fade) { img.setAlpha(0); scene.tweens.add({ targets: img, alpha: 1, duration: 500 }); }
+    this.guests.push({ f, img, leaveAt });
+  }
+
+  private tickGuests(delta: number): void {
+    const c = this.guestCfg;
+    if (!c) return;
+    const now = this.scene.time.now;
+    for (const g of [...this.guests]) {
+      if (now < g.leaveAt) continue;
+      this.guests.splice(this.guests.indexOf(g), 1);
+      this.scene.tweens.add({ targets: g.img, alpha: 0, duration: 500, onComplete: () => g.img.destroy() });
+    }
+    this.guestAcc += delta;
+    if (this.guestAcc < 1000) return;
+    this.guestAcc -= 1000;
+    if (Math.random() >= c.perMin() / 60) return;
+    const free = this.freeSeats();
+    if (free.length <= 2) return;   // 내가 앉을 자리는 늘 남긴다
+    this.seatGuest(free[Math.floor(Math.random() * free.length)]!, now + c.stayMin() * 60_000, true);
+  }
+
+  /** dev — 손님 수 */
+  get guestCount(): number { return this.guests.length; }
+
+  // ── 석쇠 연기(370차) ────────────────────────────────
+
+  /** 앉은 의자에 가장 가까운 석쇠 탁자 */
+  private grillTable(): FixtureDef | null {
+    const s = this.seat;
+    if (!s?.f.grill) return null;
+    let best: FixtureDef | null = null, bd = Infinity;
+    for (const f of this.layout.fixtures) {
+      if (f.art !== 'grill_table' && f.art !== 'drum_table') continue;
+      const d = Math.hypot(f.tx + f.fw / 2 - (s.f.tx + 0.5), f.ty + f.fh / 2 - (s.f.ty + 0.5));
+      if (d < bd) { bd = d; best = f; }
+    }
+    return best;
+  }
+
+  /** 석쇠에 올린 것이 있으면 탁자 한가운데에서 연기가 오른다(덕트 쪽으로 빨려 들 듯 가늘게) */
+  private tickSmoke(delta: number): void {
+    const t = this.host.grillBusy?.() ? this.grillTable() : null;
+    if (!t) { this.smokeAcc = 0; return; }
+    this.smokeAcc += delta;
+    if (this.smokeAcc < 260) return;
+    this.smokeAcc = 0;
+    const L = this.layout;
+    const x = this.ox + (t.tx + t.fw / 2) * L.it + Phaser.Math.Between(-6, 6);
+    const y = this.oy + (t.ty + t.fh / 2) * L.it - 22;
+    const p = this.scene.add.circle(x, y, Phaser.Math.Between(3, 5), 0xd8d4cc, 0.55).setScrollFactor(0).setDepth(this.fixtureDepth(t) + 0.002);
+    this.puffs.add(p);
+    this.scene.tweens.add({
+      targets: p, y: y - 40 - Phaser.Math.Between(0, 14), x: x + Phaser.Math.Between(-8, 8), scale: 2.4, alpha: 0, duration: 1500,
+      onComplete: () => { this.puffs.delete(p); p.destroy(); },
+    });
+  }
+
   // ── 앉기 ────────────────────────────────────────────
 
   private sitOn(f: FixtureDef): void {
@@ -471,6 +583,7 @@ export class InteriorSystem {
     this.hint.setVisible(false);
     this.applySeatPose();
     const items: MenuItem[] = [];
+    if (f.grill && this.host.onGrill) items.push({ label: '구워 먹기', color: '#ffb070', run: () => this.host.onGrill?.() });   // 370차
     if (L.template === 'food') items.push({ label: '식사하기', color: '#ffd9a0', run: () => this.host.onMeal() });
     items.push({ label: '일어나기', run: () => this.standUp() });
     this.openMenu(items);
@@ -486,7 +599,7 @@ export class InteriorSystem {
     img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
     img.setPosition(this.px, this.py + (fh - SEAT_ROWS) - 6);
     // 등을 보이고 앉으면(위를 본다) 의자 등받이 · 소파 등이 몸 앞에 온다
-    const back = s.f.seatDir === 'up' && (s.f.art === 'chair' || s.f.art === 'sofa');
+    const back = s.f.seatDir === 'up' && (s.f.art === 'chair' || s.f.art === 'sofa' || s.f.art === 'plastic_stool');
     img.setDepth(this.fixtureDepth(s.f) + (back ? -0.0005 : 0.0005));
   }
 
@@ -580,6 +693,11 @@ export class InteriorSystem {
     this.char.image.setCrop();
     for (const o of this.objs) o.destroy();
     this.objs.length = 0;
+    for (const p of this.puffs) { this.scene.tweens.killTweensOf(p); p.destroy(); }
+    for (const g of this.guests) this.scene.tweens.killTweensOf(g.img);
+    this.guests = [];
+    this.guestCfg = undefined;
+    this.puffs.clear();
     this.people = [];
     this.flashMsg = undefined;
   }

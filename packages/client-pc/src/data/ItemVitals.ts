@@ -88,6 +88,25 @@ export const ITEM_VITALS: Record<string, ItemVitalsDef> = {
   shop_soju:      { ...nut('shop_soju'), fatigueRestore: 10 },
 
   // ── 회(사시미) ──
+  // 370차 — 식당 갈래 메뉴(허기 · 수분은 영양표 · 체력 · 피로는 여기)
+  dine_mulhoe: { ...nut('dine_mulhoe'), hpRestore: 15, fatigueRestore: 8 },
+  dine_hoedeopbap: { ...nut('dine_hoedeopbap'), hpRestore: 15, fatigueRestore: 8 },
+  dine_doenjang: { ...nut('dine_doenjang'), hpRestore: 10, fatigueRestore: 8 },
+  dine_naengmyeon: { ...nut('dine_naengmyeon'), hpRestore: 10, fatigueRestore: 5 },
+  dine_jogaetang: { ...nut('dine_jogaetang'), hpRestore: 15, fatigueRestore: 12 },
+  dine_dwaeji_gukbap: { ...nut('dine_dwaeji_gukbap'), hpRestore: 25, fatigueRestore: 15 },
+  dine_haejangguk: { ...nut('dine_haejangguk'), hpRestore: 20, fatigueRestore: 18 },
+  dine_sundae: { ...nut('dine_sundae'), hpRestore: 10, fatigueRestore: 5 },
+  dine_baekban: { ...nut('dine_baekban'), hpRestore: 25, fatigueRestore: 15 },
+  dine_kimchi_jjigae: { ...nut('dine_kimchi_jjigae'), hpRestore: 15, fatigueRestore: 10 },
+  dine_eomuktang: { ...nut('dine_eomuktang'), hpRestore: 15, fatigueRestore: 10 },
+  dine_gyeranmari: { ...nut('dine_gyeranmari'), hpRestore: 10, fatigueRestore: 5 },
+  dine_jjajang: { ...nut('dine_jjajang'), hpRestore: 15, fatigueRestore: 5 },
+  dine_jjamppong: { ...nut('dine_jjamppong'), hpRestore: 20, fatigueRestore: 10 },
+  dine_tangsuyuk: { ...nut('dine_tangsuyuk'), hpRestore: 15, fatigueRestore: 5 },
+  dine_tteokbokki: { ...nut('dine_tteokbokki'), hpRestore: 8, fatigueRestore: 0 },
+  dine_gimbap: { ...nut('dine_gimbap'), hpRestore: 5, fatigueRestore: 0 },
+  dine_chicken: { ...nut('dine_chicken'), hpRestore: 15, fatigueRestore: 3 },
   shop_assorted_sashimi_small:        { ...nut('shop_assorted_sashimi_small'), hpRestore: 10, fatigueRestore: 5 },
   shop_black_sea_bream_sashimi_small: { ...nut('shop_black_sea_bream_sashimi_small'), hpRestore: 12, fatigueRestore: 8 },
 

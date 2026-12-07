@@ -63,7 +63,8 @@
   "nameEn": "Jeonjo Sashimi House",
   "tx": 1053,
   "ty": 121,
-  "osmId": 368970928
+  "osmId": 368970928,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -71,7 +72,8 @@
   "nameEn": "Gilchun Sashimi House",
   "tx": 463,
   "ty": 427,
-  "osmId": 368971004
+  "osmId": 368971004,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -79,7 +81,8 @@
   "nameEn": "Dodo Sashimi House",
   "tx": 507,
   "ty": 476,
-  "osmId": 368971022
+  "osmId": 368971022,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -87,7 +90,8 @@
   "nameEn": "Ihu Sashimi House",
   "tx": 223,
   "ty": 634,
-  "osmId": 368971030
+  "osmId": 368971030,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -95,7 +99,8 @@
   "nameEn": "Mulsang Sashimi House",
   "tx": 821,
   "ty": 295,
-  "osmId": 368971037
+  "osmId": 368971037,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -103,7 +108,8 @@
   "nameEn": "Doyang Sashimi House",
   "tx": 444,
   "ty": 447,
-  "osmId": 368971092
+  "osmId": 368971092,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -111,7 +117,8 @@
   "nameEn": "Chilsipreu Sashimi House",
   "tx": 785,
   "ty": 326,
-  "osmId": 368971124
+  "osmId": 368971124,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -119,7 +126,8 @@
   "nameEn": "Sambeonjeu Sashimi House",
   "tx": 791,
   "ty": 325,
-  "osmId": 368971176
+  "osmId": 368971176,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -127,7 +135,8 @@
   "nameEn": "Donjige Sashimi House",
   "tx": 436,
   "ty": 478,
-  "osmId": 368971279
+  "osmId": 368971279,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -135,7 +144,8 @@
   "nameEn": "Sasuhaenya Sashimi House",
   "tx": 711,
   "ty": 347,
-  "osmId": 368971312
+  "osmId": 368971312,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -143,7 +153,8 @@
   "nameEn": "Naedobadeong Sashimi House",
   "tx": 6,
   "ty": 647,
-  "osmId": 368971355
+  "osmId": 368971355,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -151,7 +162,8 @@
   "nameEn": "Baeksung Sashimi House",
   "tx": 793,
   "ty": 324,
-  "osmId": 368971855
+  "osmId": 368971855,
+  "dine": "sashimi"
  },
  {
   "type": "lighthouse",
@@ -175,7 +187,8 @@
   "nameEn": "Tokkiwa Geobukeu",
   "tx": 972,
   "ty": 138,
-  "osmId": 3786965939
+  "osmId": 3786965939,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -208,7 +221,8 @@
   "nameEn": "Badangjomnyeojeup",
   "tx": 930,
   "ty": 133,
-  "osmId": 4928243121
+  "osmId": 4928243121,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -216,7 +230,8 @@
   "nameEn": "Fish & Chyps",
   "tx": 1020,
   "ty": 108,
-  "osmId": 5512662122
+  "osmId": 5512662122,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -224,7 +239,8 @@
   "nameEn": "Sea Food Pib",
   "tx": 1113,
   "ty": 140,
-  "osmId": 5512663322
+  "osmId": 5512663322,
+  "dine": "shellgrill"
  },
  {
   "type": "viewpoint",
@@ -296,7 +312,8 @@
   "nameEn": "Burgeria",
   "tx": 1013,
   "ty": 400,
-  "osmId": 9813550151
+  "osmId": 9813550151,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -331,7 +348,8 @@
   "nameEn": "Jamae Guksu Nu 2",
   "tx": 349,
   "ty": 583,
-  "osmId": 10536925609
+  "osmId": 10536925609,
+  "dine": "bbq"
  },
  {
   "type": "toilet",
@@ -785,7 +803,8 @@
   "nameEn": "Badageul Sashimi House",
   "tx": 566,
   "ty": 375,
-  "osmId": 14236175054
+  "osmId": 14236175054,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -802,7 +821,8 @@
   "nameEn": "Aranchiu",
   "tx": 573,
   "ty": 364,
-  "osmId": 14236175057
+  "osmId": 14236175057,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -810,7 +830,8 @@
   "nameEn": "Sam Sashimi House",
   "tx": 588,
   "ty": 361,
-  "osmId": 14236175058
+  "osmId": 14236175058,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",
@@ -826,7 +847,8 @@
   "nameEn": "Jeongdwaejeu Restaurant",
   "tx": 598,
   "ty": 356,
-  "osmId": 14236175087
+  "osmId": 14236175087,
+  "dine": "bbq"
  },
  {
   "type": "lodging",
@@ -842,7 +864,8 @@
   "nameEn": "Doduhangpogo Sashimi House",
   "tx": 478,
   "ty": 409,
-  "osmId": 274998487
+  "osmId": 274998487,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -850,7 +873,8 @@
   "nameEn": "Haenyeowabadeo",
   "tx": 471,
   "ty": 409,
-  "osmId": 274998494
+  "osmId": 274998494,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -867,7 +891,8 @@
   "nameEn": "Deungdaewabadeong",
   "tx": 455,
   "ty": 418,
-  "osmId": 274998557
+  "osmId": 274998557,
+  "dine": "sashimi"
  },
  {
   "type": "market",
@@ -941,7 +966,8 @@
   "nameEn": "Ssangeol Sashimi House",
   "tx": 973,
   "ty": 124,
-  "osmId": 375326316
+  "osmId": 375326316,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -949,7 +975,8 @@
   "nameEn": "Oegajeup",
   "tx": 963,
   "ty": 126,
-  "osmId": 375326319
+  "osmId": 375326319,
+  "dine": "sashimi"
  },
  {
   "type": "lodging",
@@ -965,7 +992,8 @@
   "nameEn": "Haebyeonkonseoti",
   "tx": 956,
   "ty": 131,
-  "osmId": 375326326
+  "osmId": 375326326,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -973,7 +1001,8 @@
   "nameEn": "Nobeulhausi",
   "tx": 935,
   "ty": 135,
-  "osmId": 375326334
+  "osmId": 375326334,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -981,7 +1010,8 @@
   "nameEn": "Marinboeu Sashimi House",
   "tx": 924,
   "ty": 135,
-  "osmId": 375326336
+  "osmId": 375326336,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -989,7 +1019,8 @@
   "nameEn": "Haebyeonpunggyang Sashimi House",
   "tx": 918,
   "ty": 138,
-  "osmId": 375326339
+  "osmId": 375326339,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -997,7 +1028,8 @@
   "nameEn": "Buraeuk",
   "tx": 915,
   "ty": 138,
-  "osmId": 375326340
+  "osmId": 375326340,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1005,7 +1037,8 @@
   "nameEn": "Ssangbung Naengmyeon",
   "tx": 914,
   "ty": 144,
-  "osmId": 375326341
+  "osmId": 375326341,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -1013,7 +1046,8 @@
   "nameEn": "Seonmyang Sashimi House",
   "tx": 905,
   "ty": 144,
-  "osmId": 375326342
+  "osmId": 375326342,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1021,7 +1055,8 @@
   "nameEn": "Yung Galbi",
   "tx": 898,
   "ty": 153,
-  "osmId": 375326344
+  "osmId": 375326344,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -1029,7 +1064,8 @@
   "nameEn": "Sunokinemyeonggeo",
   "tx": 463,
   "ty": 433,
-  "osmId": 375326624
+  "osmId": 375326624,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -1037,7 +1073,8 @@
   "nameEn": "Olreeochun",
   "tx": 213,
   "ty": 626,
-  "osmId": 375326627
+  "osmId": 375326627,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -1045,7 +1082,8 @@
   "nameEn": "Jejuihobadeong",
   "tx": 206,
   "ty": 627,
-  "osmId": 375326629
+  "osmId": 375326629,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1053,7 +1091,8 @@
   "nameEn": "Naedobadeong Sashimi House",
   "tx": 6,
   "ty": 648,
-  "osmId": 375326796
+  "osmId": 375326796,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",

@@ -106,6 +106,8 @@ export type PoiType =
   | 'pavilion';
 
 /** OSM 심리스 POI — 타일과 분리된 `pois.json` 항목 */
+import type { DineStyle } from './Dine.js';
+
 export interface RegionPoi {
   type: PoiType;
   /** type='shop'일 때 OSM shop=* 값 보존 (seafood/convenience/supermarket …) */
@@ -130,6 +132,8 @@ export interface RegionPoi {
    * (`tools/merge_capture_pois.py` — osmId는 음수라 OSM id와 겹치지 않는다).
    */
   src?: 'osm' | 'capture';
+  /** 370차 — 음식점 갈래(`tools/classify_dine.py`가 원래 이름 · cuisine으로 적는다). 없으면 클라이언트가 화면 이름으로 가른다 */
+  dine?: DineStyle;
 }
 
 /** 차도 중심선 벡터 (build_osm_tilemap.py roads.json) — 타일 좌표 폴리라인 */

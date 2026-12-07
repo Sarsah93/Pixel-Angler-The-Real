@@ -204,7 +204,8 @@
   "nameEn": "Yonggung-gol Sashimi House",
   "tx": 98,
   "ty": 267,
-  "osmId": 368956694
+  "osmId": 368956694,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -212,7 +213,8 @@
   "nameEn": "Juyeon Sashimi House",
   "tx": 380,
   "ty": 283,
-  "osmId": 368957201
+  "osmId": 368957201,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -220,7 +222,8 @@
   "nameEn": "Aram Sashimi House",
   "tx": 128,
   "ty": 25,
-  "osmId": 368958356
+  "osmId": 368958356,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -228,7 +231,8 @@
   "nameEn": "Donggok Sashimi House",
   "tx": 433,
   "ty": 24,
-  "osmId": 368958465
+  "osmId": 368958465,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -236,7 +240,8 @@
   "nameEn": "Cheongha Sashimi House",
   "tx": 434,
   "ty": 126,
-  "osmId": 368958547
+  "osmId": 368958547,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -244,7 +249,8 @@
   "nameEn": "Gampori Sashimi House",
   "tx": 392,
   "ty": 3,
-  "osmId": 368958576
+  "osmId": 368958576,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -252,7 +258,8 @@
   "nameEn": "Buseong Sashimi House",
   "tx": 96,
   "ty": 252,
-  "osmId": 368959812
+  "osmId": 368959812,
+  "dine": "sashimi"
  },
  {
   "type": "viewpoint",
@@ -359,7 +366,8 @@
   "nameEn": "Halmae-ne Bunsik",
   "tx": 369,
   "ty": 236,
-  "osmId": 4684573392
+  "osmId": 4684573392,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -402,7 +410,8 @@
   "nameEn": "Burgeria",
   "tx": 399,
   "ty": 110,
-  "osmId": 4686337381
+  "osmId": 4686337381,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -427,7 +436,8 @@
   "nameEn": "Haedong-ru",
   "tx": 420,
   "ty": 125,
-  "osmId": 4686337384
+  "osmId": 4686337384,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -498,7 +508,8 @@
   "nameEn": "",
   "tx": 383,
   "ty": 243,
-  "osmId": 5647370423
+  "osmId": 5647370423,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -506,7 +517,8 @@
   "nameEn": "Yongho Halmae Patbingsu",
   "tx": 383,
   "ty": 17,
-  "osmId": 5774214253
+  "osmId": 5774214253,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -514,7 +526,8 @@
   "nameEn": "Good Duck House",
   "tx": 437,
   "ty": 26,
-  "osmId": 6885874785
+  "osmId": 6885874785,
+  "dine": "bbq"
  },
  {
   "type": "toilet",
@@ -570,7 +583,8 @@
   "nameEn": "Jeongi Bunsik",
   "tx": 394,
   "ty": 256,
-  "osmId": 8998693017
+  "osmId": 8998693017,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -578,7 +592,8 @@
   "nameEn": "Samdong-ne Gukbap",
   "tx": 419,
   "ty": 103,
-  "osmId": 9229939717
+  "osmId": 9229939717,
+  "dine": "gukbap"
  },
  {
   "type": "viewpoint",
@@ -756,7 +771,8 @@
   "nameEn": "Max's Burger",
   "tx": 176,
   "ty": 46,
-  "osmId": 566231562
+  "osmId": 566231562,
+  "dine": "snack"
  },
  {
   "type": "shop",

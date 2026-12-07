@@ -13,7 +13,8 @@
   "nameEn": "Seohaebadeo Sashimi House",
   "tx": 589,
   "ty": 227,
-  "osmId": 368971676
+  "osmId": 368971676,
+  "dine": "sashimi"
  },
  {
   "type": "lighthouse",

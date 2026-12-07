@@ -21,6 +21,9 @@ import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
+import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
+import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
+import { cookCornerTemplate } from '../data/CookItems.js';
 import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle, keeperOfNpc, newRescueDog, kstDayIndex, isRegionOpenAtChapter, type LateStoryDef } from '@tra/core';
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
@@ -128,7 +131,7 @@ import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
 import type { ParkedRodSave } from '../store/GameState.js';
 import { StoveDeployPanel } from '../ui/StoveDeployPanel.js';
 import { CookingPanel } from '../ui/CookingPanel.js';
-import { CookingStore } from '../store/CookingStore.js';
+import { CookingStore, TABLE_GRILL_ID } from '../store/CookingStore.js';
 import { CraftingStore } from '../store/CraftingStore.js';
 import { CraftResultDialog } from '../ui/CraftResultDialog.js';
 import { LicensePanel } from '../ui/LicensePanel.js';
@@ -267,7 +270,7 @@ import { hideLoadingAfterRender, isLoadingShown, setLoadingProgress, setLoadingS
 import { setAmbience } from '../audio/Ambience.js';
 import { playMusic, type MusicPlace } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
-import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, BUILDING_HOURS, shopHoursState, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf, lureTemplate } from '../data/ShopCatalog.js';
+import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, shopHoursState, shopHoursFor, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf, lureTemplate } from '../data/ShopCatalog.js';
 import { playSfx } from '../audio/SfxBank.js';
 
 interface RegionFieldInit {
@@ -2583,20 +2586,26 @@ export class RegionFieldScene extends Phaser.Scene {
       if (kind) {
         this.buildings.push({
           x: door.x, y: door.y, kind,
-          branch: { key: `${this.region}:osm:${poi.osmId || `${poi.tx},${poi.ty}`}`, name: poi.name || BUILDING_LABEL[kind] },
+          branch: {
+            key: `${this.region}:osm:${poi.osmId || `${poi.tx},${poi.ty}`}`, name: poi.name || BUILDING_LABEL[kind],
+            // 370차 — 음식점 갈래(도구가 적은 것 · 없으면 화면 이름으로)
+            ...(kind === 'restaurant' ? { dine: poi.dine ?? dineStyleFromName(poi.name ?? '', poi.osmId || poi.tx * 7919 + poi.ty), seed: poi.osmId || poi.tx * 7919 + poi.ty } : {}),
+          },
           stall: this.isStallPoi(poi) || undefined,
         });
         // 물품 상점(1)이 음식점·카페·주점(0)보다 미니맵 셀을 먼저 차지한다
         const goods = kind !== 'restaurant' && kind !== 'cafe' && kind !== 'pub';
         // 200차 — 지도 정보 카드: 이름 + 가게 종류(이름이 곧 종류면 생략) + 파는 것
         const shopName = poi.name || BUILDING_LABEL[kind];
+        const dine = this.buildings[this.buildings.length - 1]!.branch.dine;   // 370차 — 식당 갈래
+        const kindLabel = dine ? DINE_STYLES[dine].nameKo : BUILDING_LABEL[kind];
         this.miniShopMarkers.push({
           wx: door.x, wy: door.y,
           icon: RegionFieldScene.MINI_SHOP_ICON[kind], priority: goods ? 1 : 0,
           label: shopName,
-          sub: shopName === BUILDING_LABEL[kind] ? undefined : BUILDING_LABEL[kind],
-          goods: BUILDING_GOODS[kind],
-          hours: BUILDING_HOURS[kind],   // 201차 — 카드에 지금 열림·닫힘
+          sub: shopName === kindLabel ? undefined : kindLabel,
+          goods: dine ? dineGoodsLine(dine, this.region) : BUILDING_GOODS[kind],
+          hours: shopHoursFor(kind, dine),   // 201차 — 카드에 지금 열림·닫힘 · 370 식당은 갈래마다
         });
       }
       else if ((poi.name ?? '') !== '' || RegionFieldScene.POI_LABEL[poi.type] !== undefined) {
@@ -2660,7 +2669,9 @@ export class RegionFieldScene extends Phaser.Scene {
         // 266차 — [F] 자리가 그림의 문에서 2.5칸 넘게 떨어졌으면(옛 폴백) 벽 간판 대신 [F] 자리 옆에 세운다 — 간판은 거래하는 곳을 가리킨다
         const wallAt = wu && wdp && Math.hypot(door.x - wdp[0], door.y - wdp[1]) <= TR * 2.5 ? { u: wu, dp: wdp } : undefined;
         const at = this.shopSignSpot(door, poi.osmId | 0, signDoors, wallAt);
-        if (at) objs.push(...this.addShopSign(at.x, at.y, kind, { poi: i, door, via: at.via }, at.depthY));
+        // 370차 — 식당 간판 판은 갈래 색(횟집 남색 · 고깃집 주홍 …)
+        const accent = kind === 'restaurant' && poi.dine ? DINE_STYLES[poi.dine].accent : undefined;
+        if (at) objs.push(...this.addShopSign(at.x, at.y, kind, { poi: i, door, via: at.via }, at.depthY, accent));
       }
     }
     this.poiObjects.set(key, objs);
@@ -2754,15 +2765,16 @@ export class RegionFieldScene extends Phaser.Scene {
    * 자리는 `shopSignSpot`(239차 규칙)이 정하고, y 정렬로 사람 앞뒤가 맞는다. `sx, sy` = 기둥 밑.
    */
   private addShopSign(
-    sx: number, sy: number, kind: BuildingKind, meta?: { poi: number; door: { x: number; y: number }; via: string }, depthY?: number,
+    sx: number, sy: number, kind: BuildingKind, meta?: { poi: number; door: { x: number; y: number }; via: string }, depthY?: number, accent?: number,
   ): Phaser.GameObjects.GameObject[] {
-    const base = `poi_sign_${kind}`;
+    const base = accent === undefined ? `poi_sign_${kind}` : `poi_sign_${kind}_${accent.toString(16)}`;
     const col: Record<BuildingKind, number> = {
       convenience: 0x2f8a57, mart: 0xc8662a, market: 0x2a6aa8, restaurant: 0xa8402a,
       cafe: 0x6a4a2a, pub: 0x7a2a3a, pharmacy: 0x2a8a7a, daily: 0xb83a4a, nursery: 0x4a8a3a, mill: 0x8a5a2a, tackle: 0x2a7ab8, processor: 0x9a6a3a, hardware: 0x5a6a7a, clothes: 0x8a4a7a, brand: 0x2a3a5a, vet: 0x3a9ab0,
     };
     // 339차 — 큰 지도(타일 64px)는 코드로 찍은 간판(48 × 68px · 도트 입자 2px · 아이콘 2배). 옛 판은 24 × 32px이라 문(32 × 50px) 옆에서 작았다
-    const art = mapArtScale(TR) > 1 ? signboardTexture(this, col[kind]) : null;
+    const plate = accent ?? col[kind];
+    const art = mapArtScale(TR) > 1 ? signboardTexture(this, plate) : null;
     if (art) {
       const depth = 20 + (depthY ?? sy) * Y_SORT.k + 0.0004;
       const board = this.add.image(sx, sy, art).setOrigin(0.5, SIGNBOARD.originY).setDepth(depth);
@@ -2777,7 +2789,7 @@ export class RegionFieldScene extends Phaser.Scene {
       g.fillStyle(0x3a2616, 1); g.fillRect(10, 18, 4, 12);            // 기둥
       g.fillStyle(0x000000, 0.25); g.fillEllipse(12, 30, 14, 4);       // 그림자
       g.fillStyle(0x1a1410, 1); g.fillRect(0, 0, 24, 20);             // 판 테
-      g.fillStyle(col[kind], 1); g.fillRect(1, 1, 22, 18);             // 판
+      g.fillStyle(plate, 1); g.fillRect(1, 1, 22, 18);             // 판
       g.fillStyle(0xffffff, 0.18); g.fillRect(1, 1, 22, 3);            // 윗면 빛
       g.generateTexture(base, 24, 32);
       g.destroy();
@@ -4081,7 +4093,7 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private enterBuilding(kind: BuildingKind, branch?: MarketBranch, stall = false): void {
     // 202차 — 문 닫은 시간엔 거래하지 않는다(사용자 지시). 문 앞에서 혼잣말로 알려 준다.
-    const hours = BUILDING_HOURS[kind];
+    const hours = shopHoursFor(kind, branch?.dine);   // 370차 — 식당은 갈래마다(포차 밤 · 국밥 24시간)
     const k = kstParts(new Date());
     const hh = Number(k.hh), mi = Number(k.mi);
     if (hours !== 'always' && shopHoursState(hours, hh, mi).tone === 'closed') {
@@ -4112,7 +4124,11 @@ export class RegionFieldScene extends Phaser.Scene {
       this.dismountBike();   // 실내에선 자전거에서 내린다
       this.charging = false;
       this.chargeBar?.clear();
-      const layout0 = home?.layout ?? interiorLayoutOf(kind, name);
+      // 370차 — 식당은 갈래 · 탁자대로(노포 고깃집 = 드럼통)
+      const dine = kind === 'restaurant' && branch?.dine ? { style: branch.dine, table: dineTableOf(branch.dine, name, branch.seed ?? 0) } : undefined;
+      const layout0 = home?.layout ?? interiorLayoutOf(kind, name, dine);
+      CookingStore.clearTableGrill();
+      this.dineVisit = { fee: false, salt: false };
       // 300차 — 종묘사의 밭 빌리는 탁자는 그 고장에 빌릴 밭이 있고 그 종묘사일 때만 [F]가 된다(다른 종묘사 · 화원은 그냥 탁자)
       const offer = kind === 'nursery' ? regionalPlotOffer(this.region) : undefined;
       const layout = kind === 'nursery' && !(offer && offer.nurseryKo === name)
@@ -4125,12 +4141,28 @@ export class RegionFieldScene extends Phaser.Scene {
         onMeal: () => { GameState.mealAtTable = true; this.openMealBag(); },
         onLeave: () => this.leaveInterior(),
         onTalk: (id) => this.openDialogue(id, 'inside'),
+        onGrill: () => this.openTableGrill(),   // 370차
+        grillBusy: () => !!CookingStore.byId(TABLE_GRILL_ID)?.session?.contents.length,
       }, {
         layout,
         seed: home ? `home:${home.npcId}` : `interior:${branch?.key ?? `${this.region}:${kind ?? 'clinic'}`}`,
         greetKo: home?.greetKo,
       });
       if (home) this.interior.setMark(home.npcId, this.npcMarkerIcon(home.npcId, false));
+      // 370차 — 식당 손님: 들어설 때 앉아 있는 사람 + 이후 도착(시각 · 요일 · 비 · 축제)
+      if (dine) {
+        const style = dine.style, seats = layout.fixtures.filter((f) => f.action === 'sit').length;
+        const env = (): DineCrowdEnv => {
+          const k = kstParts(new Date());
+          return {
+            hour: Number(k.hh), minute: Number(k.mi), weekday: toKstDate().getUTCDay(),
+            rain: ExternalDataStore.getWeatherKind(this.region) === 'rain',
+            festival: activeFestivalsOfRegion(GameState.currentRegionId, festivalNow()).length > 0,
+          };
+        };
+        const first = Math.min(Math.max(0, seats - 2), dineInitialGuests(style, seats, env()));
+        this.interior.enableGuests(first, `dine:${branch?.key ?? name}`, () => dineArrivalPerMin(style, seats, env()), () => dineStayMinutes(style));
+      }
       // 366차 — 맡아 주는 이웃 집이면 맡긴 아이가 바닥에 있다
       const kp = home ? keeperOfNpc(home.npcId) : null;
       if (kp) {
@@ -4154,6 +4186,44 @@ export class RegionFieldScene extends Phaser.Scene {
     }, 220, false);
   }
 
+  /** 370차 — 이번 식당 걸음(상차림 값 · 소금은 한 번씩) */
+  private dineVisit: { fee: boolean; salt: boolean } | null = null;
+
+  /**
+   * 370차 「구워 먹기」 — 탁자 연탄 석쇠에 직접 굽는다(불요리 창 · 연탄 화덕).
+   * 조개구이집은 가게 조개 모둠 없이 앉으면 상차림 값을 한 번 받는다(내가 잡은 것을 굽는다) · 고깃집은 소금 한 줌을 내준다.
+   */
+  private openTableGrill(): void {
+    const at = this.interiorAt;
+    const style = at?.branch?.dine;
+    const v = this.dineVisit;
+    if (!at || !style || !v) return;
+    const open = (): void => {
+      if (style === 'bbq' && !v.salt) {
+        v.salt = true;
+        const salt = cookCornerTemplate('cook_salt');
+        if (salt && InventoryStore.addItem(salt, 1, { silent: true })) this.interior?.flash('소금 한 줌');
+      }
+      const st = CookingStore.ensureTableGrill();
+      this.openPopup((close) => new CookingPanel(this, GAME_WIDTH / 2 - 450, 60, st, {
+        onClose: close, onChanged: () => this.events.emit('inventory-changed'),
+      }));
+    };
+    const ownPlatter = InventoryStore.items.some((i) => i.id === 'dine_shell_platter');
+    if (style === 'shellgrill' && !v.fee && !ownPlatter) {
+      const fee = SHELLGRILL_TABLE_FEE;
+      this.openPopup((close) => new ConfirmDialog(this, `상차림 값 ${fee.toLocaleString()}원`, () => {
+        close();
+        if (GameState.player.inventory.coins < fee) { this.interior?.flash('돈이 모자란다'); return; }
+        GameState.addCoins(-fee, true, 'shop');
+        v.fee = true;
+        open();
+      }, close, { yes: '내고 굽기', no: '그만두기' }));
+      return;
+    }
+    open();
+  }
+
   /** 실내 → 필드(문 앞). 열린 거래 창 · 고를 거리는 먼저 닫는다 */
   private leaveInterior(instant = false): void {
     const it = this.interior;
@@ -4161,6 +4231,9 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!instant) playSfx('door_close');
     const done = (): void => {
       while (this.popupStack.length) this.popupStack[this.popupStack.length - 1]!.close();
+      // 370차 — 석쇠에 남긴 것은 가게가 치운다
+      if (CookingStore.clearTableGrill()) this.hud?.pushLog('[식당] 석쇠에 남긴 것은 가게에서 치웠다');
+      this.dineVisit = null;
       it.destroy();
       this.interior = null;
       this.interiorAt = null;
@@ -4296,7 +4369,7 @@ export class RegionFieldScene extends Phaser.Scene {
         : '아직 문을 열기 전이다. 셔터가 반쯤 올라가 있고, 안에서 진열대를 채우고 있다.')
       : (food ? '가게 불이 꺼져 있다. 의자가 모두 테이블 위에 올라가 있다.'
         : '셔터가 내려가 있다. 오늘 장사는 끝났다.');
-    const sign = `문에 붙은 안내문 — 「영업시간 ${hhmm(hours.open)} ~ ${hhmm(hours.close)}」.`;
+    const sign = `문에 붙은 안내문 — 「영업시간 ${hhmm(hours.open)} ~ ${hhmm(hours.close % 24)}」.`;
     const when = beforeOpen ? `${hhmm(hours.open)}에 연다. 그때 다시 와야겠다.` : `내일 ${hhmm(hours.open)}에 다시 와야겠다.`;
     this.hud?.pushLog(`[상점] ${BUILDING_LABEL[kind]} — 영업시간이 아니다`);
     TitleStore.bump('closedDoor');   // 203차 — 「올빼미」
@@ -4306,7 +4379,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private openShop(kind: BuildingKind, branch?: MarketBranch, tab: 'buy' | 'consign' = 'buy', stall = false): void {
     if (this.shopPanel) return;
     this.dismountBike();   // 실내(상점)에선 자전거에서 내린다
-    const shop = shopDefFor(kind, branch?.name);   // 359(2) 브랜드 매장은 간판의 브랜드만
+    const shop = shopDefFor(kind, branch?.name, branch?.dine, this.region);   // 370차 — 식당은 갈래의 메뉴   // 359(2) 브랜드 매장은 간판의 브랜드만
     // 196차 — 판매처(지점)를 알려 둔다: 매입가의 가게 수요·시세 하락과 인벤 화살표가 이 지점 기준이 된다
     const where = branch ?? { key: `${this.region}:${kind}`, name: shop.name };
     MarketStore.open(where);

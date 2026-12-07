@@ -27,6 +27,9 @@ export interface MarketBranch {
   key: string;
   /** 표시 이름(상호) */
   name: string;
+  /** 370차 — 음식점 갈래(횟집 · 고깃집 …) · 노포 여부를 가르는 가게 씨앗(osmId) */
+  dine?: import('@tra/core').DineStyle;
+  seed?: number;
 }
 
 export interface MarketQuote {

@@ -342,6 +342,7 @@ const RISE: Record<FixtureArt, number> = {
   oil_press: 30,   // 284차 — 방앗간 압착기
   drying_rack: 30,   // 295차 — 가공장 덕장
   pen: 10,   // 366차 — 보호 칸(낮은 울타리)
+  grill_table: 14, drum_table: 16, stool: 12, plastic_table: 12, plastic_stool: 12, rotary_table: 12,   // 370차 식당(구운 그림이 없을 때의 옛 그림)
 };
 
 export function fixtureRise(art: FixtureArt): number { return RISE[art]; }

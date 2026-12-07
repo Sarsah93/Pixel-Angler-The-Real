@@ -377,3 +377,8 @@ def main() -> None:
 
 if __name__ == '__main__':
     main()
+    if not ADD:
+        # 370차 — 음식점 갈래(dine)를 다시 적는다(캡처 가게도 받는다 · 원래 이름은 OSM 캐시에서만 읽는다)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from classify_dine import classify_region
+        classify_region(REGION)

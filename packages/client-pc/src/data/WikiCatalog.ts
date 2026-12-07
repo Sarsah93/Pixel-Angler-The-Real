@@ -17,6 +17,8 @@ import { MILL_ITEM_TEMPLATES } from './MillItems.js';
 import { CURE_ITEM_TEMPLATES, cureItemDesc } from './CureItems.js';
 import { InventoryStore } from '../store/InventoryStore.js';
 import { SHOP_CATALOG, BUILDING_LABEL, NPC_SHOP_EXTRAS, NPC_SHOP_LABEL } from './ShopCatalog.js';
+import { dineMenu } from './DineMenus.js';   // 370차
+import { DINE_STYLES, DINE_STYLE_IDS } from '@tra/core';
 
 export interface WikiItemEntry {
   id: string;
@@ -80,6 +82,21 @@ export function buildItemWikiCatalog(): WikiItemEntry[] {
           tpl: e,
         });
       }
+    }
+  }
+
+  // 2a) 370차 — 식당 갈래 메뉴(갈래 이름이 「파는 곳」)
+  for (const style of DINE_STYLE_IDS) {
+    const where = DINE_STYLES[style].nameKo;
+    const legacy = (id: string) => SHOP_CATALOG.restaurant.sells.find((e) => e.id === id) ?? SHOP_CATALOG.pub.sells.find((e) => e.id === id);
+    for (const e of dineMenu(style, legacy)) {
+      const prev = map.get(e.id);
+      if (prev) { if (!prev.soldAt.includes(where)) prev.soldAt.push(where); continue; }
+      map.set(e.id, {
+        id: e.id, name: e.name, icon: e.icon, iconTexture: e.iconTexture,
+        category: e.category, subCategory: e.subCategory, basePrice: e.basePrice,
+        desc: (e as { desc?: string }).desc, soldAt: [where], isSeed: false, tpl: e,
+      });
     }
   }
 

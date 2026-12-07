@@ -95,7 +95,8 @@
   "nameEn": "Geumsang Sashimi House",
   "tx": 64,
   "ty": 500,
-  "osmId": 368968929
+  "osmId": 368968929,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -103,7 +104,8 @@
   "nameEn": "Nammyan Sashimi House",
   "tx": 67,
   "ty": 500,
-  "osmId": 368969012
+  "osmId": 368969012,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -111,7 +113,8 @@
   "nameEn": "Daegyu Sashimi House",
   "tx": 142,
   "ty": 673,
-  "osmId": 368969085
+  "osmId": 368969085,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -119,7 +122,8 @@
   "nameEn": "Ekseupu Sashimi House",
   "tx": 372,
   "ty": 419,
-  "osmId": 368969281
+  "osmId": 368969281,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -127,7 +131,8 @@
   "nameEn": "Yeonyukgyu Sashimi House",
   "tx": 159,
   "ty": 654,
-  "osmId": 368969288
+  "osmId": 368969288,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -135,7 +140,8 @@
   "nameEn": "Dolmunasanghoe",
   "tx": 313,
   "ty": 542,
-  "osmId": 368969422
+  "osmId": 368969422,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -143,7 +149,8 @@
   "nameEn": "Munhwo Sashimi House",
   "tx": 144,
   "ty": 668,
-  "osmId": 368969496
+  "osmId": 368969496,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -151,7 +158,8 @@
   "nameEn": "Isunseun Sashimi House",
   "tx": 133,
   "ty": 674,
-  "osmId": 368969498
+  "osmId": 368969498,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -159,7 +167,8 @@
   "nameEn": "Dangmeoricheotjeup",
   "tx": 24,
   "ty": 723,
-  "osmId": 368969568
+  "osmId": 368969568,
+  "dine": "sashimi"
  },
  {
   "type": "ferry_terminal",
@@ -192,7 +201,8 @@
   "nameEn": "Ajukachikin",
   "tx": 226,
   "ty": 375,
-  "osmId": 4629657305
+  "osmId": 4629657305,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -200,7 +210,8 @@
   "nameEn": "Daegyang Restaurant",
   "tx": 236,
   "ty": 364,
-  "osmId": 4629701386
+  "osmId": 4629701386,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -208,7 +219,8 @@
   "nameEn": "Joteunmacheo",
   "tx": 221,
   "ty": 388,
-  "osmId": 4629723700
+  "osmId": 4629723700,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -216,7 +228,8 @@
   "nameEn": "Jangso Restaurant",
   "tx": 254,
   "ty": 358,
-  "osmId": 4630267205
+  "osmId": 4630267205,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -224,7 +237,8 @@
   "nameEn": "Yeongseonae Gukbap",
   "tx": 245,
   "ty": 352,
-  "osmId": 4630267293
+  "osmId": 4630267293,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -232,7 +246,8 @@
   "nameEn": "Deokchong Restaurant",
   "tx": 260,
   "ty": 338,
-  "osmId": 4630274545
+  "osmId": 4630274545,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -316,7 +331,8 @@
   "nameEn": "Mister Pie",
   "tx": 29,
   "ty": 464,
-  "osmId": 5268084238
+  "osmId": 5268084238,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -374,7 +390,8 @@
   "nameEn": "Ssyongssyungdonkkaseu",
   "tx": 195,
   "ty": 419,
-  "osmId": 5903594885
+  "osmId": 5903594885,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -382,7 +399,8 @@
   "nameEn": "Samhakjeup",
   "tx": 278,
   "ty": 510,
-  "osmId": 5906001785
+  "osmId": 5906001785,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -390,7 +408,8 @@
   "nameEn": "Kingseuteopija",
   "tx": 201,
   "ty": 427,
-  "osmId": 6770881861
+  "osmId": 6770881861,
+  "dine": "snack"
  },
  {
   "type": "info",
@@ -406,7 +425,8 @@
   "nameEn": "Cheonghe Restaurant",
   "tx": 261,
   "ty": 513,
-  "osmId": 7719254785
+  "osmId": 7719254785,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -414,7 +434,8 @@
   "nameEn": "Daejeonjojeongyukjeom",
   "tx": 31,
   "ty": 490,
-  "osmId": 8515697879
+  "osmId": 8515697879,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -422,7 +443,8 @@
   "nameEn": "Migeo Kalguksu",
   "tx": 245,
   "ty": 234,
-  "osmId": 8515702411
+  "osmId": 8515702411,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -430,7 +452,8 @@
   "nameEn": "Ilgwong",
   "tx": 247,
   "ty": 245,
-  "osmId": 8515702414
+  "osmId": 8515702414,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -438,7 +461,8 @@
   "nameEn": "Eoyukchun",
   "tx": 30,
   "ty": 451,
-  "osmId": 8515707530
+  "osmId": 8515707530,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -446,7 +470,8 @@
   "nameEn": "Gwangyangsutbulgogeu",
   "tx": 60,
   "ty": 475,
-  "osmId": 8515707531
+  "osmId": 8515707531,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -454,7 +479,8 @@
   "nameEn": "Noraemeu Restaurant",
   "tx": 120,
   "ty": 486,
-  "osmId": 8515707533
+  "osmId": 8515707533,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -462,7 +488,8 @@
   "nameEn": "Bukgyangbanjeom",
   "tx": 170,
   "ty": 465,
-  "osmId": 8515707534
+  "osmId": 8515707534,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -470,7 +497,8 @@
   "nameEn": "Honeom Galbi",
   "tx": 216,
   "ty": 373,
-  "osmId": 8515707535
+  "osmId": 8515707535,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -478,7 +506,8 @@
   "nameEn": "Nokwan Galbi",
   "tx": 281,
   "ty": 320,
-  "osmId": 8515707536
+  "osmId": 8515707536,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -486,7 +515,8 @@
   "nameEn": "Odongduhoegwan",
   "tx": 402,
   "ty": 448,
-  "osmId": 8515707537
+  "osmId": 8515707537,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -494,7 +524,8 @@
   "nameEn": "Osanghoegwan",
   "tx": 275,
   "ty": 500,
-  "osmId": 8515707538
+  "osmId": 8515707538,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -502,7 +533,8 @@
   "nameEn": "Bokchon Restaurant",
   "tx": 74,
   "ty": 497,
-  "osmId": 8515707682
+  "osmId": 8515707682,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -510,7 +542,8 @@
   "nameEn": "Iljooriteong",
   "tx": 62,
   "ty": 475,
-  "osmId": 8515707694
+  "osmId": 8515707694,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -518,7 +551,8 @@
   "nameEn": "Gubek Restaurant",
   "tx": 37,
   "ty": 516,
-  "osmId": 8515707700
+  "osmId": 8515707700,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -526,7 +560,8 @@
   "nameEn": "Yeonhwajang",
   "tx": 374,
   "ty": 406,
-  "osmId": 8515707705
+  "osmId": 8515707705,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -534,7 +569,8 @@
   "nameEn": "2beongwangjujeup",
   "tx": 51,
   "ty": 566,
-  "osmId": 8515710802
+  "osmId": 8515710802,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -542,7 +578,8 @@
   "nameEn": "Mujinjangmatjeup",
   "tx": 52,
   "ty": 562,
-  "osmId": 8515710804
+  "osmId": 8515710804,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -550,7 +587,8 @@
   "nameEn": "Hwayeong Restaurant",
   "tx": 240,
   "ty": 360,
-  "osmId": 8515710811
+  "osmId": 8515710811,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -558,7 +596,8 @@
   "nameEn": "Ansang Restaurant",
   "tx": 187,
   "ty": 446,
-  "osmId": 8515710816
+  "osmId": 8515710816,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -566,7 +605,8 @@
   "nameEn": "Yeosusaejogae Haengunmugunghwo",
   "tx": 168,
   "ty": 465,
-  "osmId": 8515711327
+  "osmId": 8515711327,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -574,7 +614,8 @@
   "nameEn": "Deulkkaenareo",
   "tx": 73,
   "ty": 481,
-  "osmId": 8515711349
+  "osmId": 8515711349,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -582,7 +623,8 @@
   "nameEn": "Janggundu Sashimi House",
   "tx": 128,
   "ty": 683,
-  "osmId": 8515712148
+  "osmId": 8515712148,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -590,7 +632,8 @@
   "nameEn": "Napolreu Sashimi House",
   "tx": 232,
   "ty": 642,
-  "osmId": 8515712161
+  "osmId": 8515712161,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -598,7 +641,8 @@
   "nameEn": "Jeonmangjoteunyeoso Sashimi House",
   "tx": 167,
   "ty": 645,
-  "osmId": 8515712162
+  "osmId": 8515712162,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -606,7 +650,8 @@
   "nameEn": "Yeosumatjiphoetjip(gu Mudeungseon)",
   "tx": 237,
   "ty": 643,
-  "osmId": 8515712173
+  "osmId": 8515712173,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -614,7 +659,8 @@
   "nameEn": "Yuramsanhoesenteo",
   "tx": 135,
   "ty": 714,
-  "osmId": 8515712182
+  "osmId": 8515712182,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -622,7 +668,8 @@
   "nameEn": "Ekseupohaemulyecheon",
   "tx": 233,
   "ty": 642,
-  "osmId": 8515712198
+  "osmId": 8515712198,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -630,7 +677,8 @@
   "nameEn": "Byeoljubo Sashimi House",
   "tx": 370,
   "ty": 402,
-  "osmId": 8515712200
+  "osmId": 8515712200,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -638,7 +686,8 @@
   "nameEn": "Namwon Chunhyanggul",
   "tx": 52,
   "ty": 555,
-  "osmId": 8515712218
+  "osmId": 8515712218,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -646,7 +695,8 @@
   "nameEn": "Nangmanhaemulsamheop",
   "tx": 88,
   "ty": 498,
-  "osmId": 8515712231
+  "osmId": 8515712231,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -654,7 +704,8 @@
   "nameEn": "Hyemeubokjip",
   "tx": 97,
   "ty": 494,
-  "osmId": 8515712232
+  "osmId": 8515712232,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -662,7 +713,8 @@
   "nameEn": "Hanrya Restaurant",
   "tx": 121,
   "ty": 490,
-  "osmId": 8515712244
+  "osmId": 8515712244,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -670,7 +722,8 @@
   "nameEn": "Gwangjangmigeo",
   "tx": 93,
   "ty": 494,
-  "osmId": 8515712248
+  "osmId": 8515712248,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -678,7 +731,8 @@
   "nameEn": "Ottugi Sikdang",
   "tx": 28,
   "ty": 561,
-  "osmId": 8515712251
+  "osmId": 8515712251,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -686,7 +740,8 @@
   "nameEn": "Jeongganegat·galchijorimsaengseongueu",
   "tx": 227,
   "ty": 641,
-  "osmId": 8515712252
+  "osmId": 8515712252,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -694,7 +749,8 @@
   "nameEn": "Myeongpumnaruta",
   "tx": 185,
   "ty": 639,
-  "osmId": 8515712258
+  "osmId": 8515712258,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -702,7 +758,8 @@
   "nameEn": "Kongsiro",
   "tx": 233,
   "ty": 366,
-  "osmId": 8515712268
+  "osmId": 8515712268,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -710,7 +767,8 @@
   "nameEn": "Cheongchonpaseuta",
   "tx": 59,
   "ty": 460,
-  "osmId": 8515712272
+  "osmId": 8515712272,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -718,7 +776,8 @@
   "nameEn": "Odongdohaeyeong Restaurant",
   "tx": 407,
   "ty": 453,
-  "osmId": 8515712273
+  "osmId": 8515712273,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -726,7 +785,8 @@
   "nameEn": "Nangmangoraehoesamheop",
   "tx": 169,
   "ty": 540,
-  "osmId": 8515712347
+  "osmId": 8515712347,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -734,7 +794,8 @@
   "nameEn": "Samhapssadago",
   "tx": 171,
   "ty": 541,
-  "osmId": 8515712363
+  "osmId": 8515712363,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -742,7 +803,8 @@
   "nameEn": "Jame Restaurant",
   "tx": 53,
   "ty": 551,
-  "osmId": 8515712402
+  "osmId": 8515712402,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -750,7 +812,8 @@
   "nameEn": "Pungseon Restaurant",
   "tx": 88,
   "ty": 494,
-  "osmId": 8515712412
+  "osmId": 8515712412,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -758,7 +821,8 @@
   "nameEn": "Ukuya&olttak",
   "tx": 75,
   "ty": 469,
-  "osmId": 8515712469
+  "osmId": 8515712469,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -766,7 +830,8 @@
   "nameEn": "Deungde Sashimi House",
   "tx": 661,
   "ty": 352,
-  "osmId": 8515712478
+  "osmId": 8515712478,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -774,7 +839,8 @@
   "nameEn": "Geobuksansanghoe",
   "tx": 200,
   "ty": 545,
-  "osmId": 8515712658
+  "osmId": 8515712658,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -782,7 +848,8 @@
   "nameEn": "Mulmangchoseolreongtangjeonmuneopsu",
   "tx": 30,
   "ty": 454,
-  "osmId": 8515712818
+  "osmId": 8515712818,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -964,7 +1031,8 @@
   "nameEn": "Deobinseubaiyussisseu",
   "tx": 211,
   "ty": 695,
-  "osmId": 12475491030
+  "osmId": 12475491030,
+  "dine": "baekban"
  },
  {
   "type": "info",
@@ -980,7 +1048,8 @@
   "nameEn": "Joseonjeeul Gukbap",
   "tx": 242,
   "ty": 397,
-  "osmId": 12477219510
+  "osmId": 12477219510,
+  "dine": "gukbap"
  },
  {
   "type": "info",
@@ -1133,7 +1202,8 @@
   "nameEn": "Namseon Restaurant",
   "tx": 19,
   "ty": 547,
-  "osmId": 12627899268
+  "osmId": 12627899268,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1168,7 +1238,8 @@
   "nameEn": "Seommail",
   "tx": 31,
   "ty": 528,
-  "osmId": 12627899290
+  "osmId": 12627899290,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -1176,7 +1247,8 @@
   "nameEn": "Busansongduhoesenta",
   "tx": 31,
   "ty": 529,
-  "osmId": 12627899291
+  "osmId": 12627899291,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1184,7 +1256,8 @@
   "nameEn": "Gongjo Sashimi House",
   "tx": 31,
   "ty": 531,
-  "osmId": 12627899292
+  "osmId": 12627899292,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1192,7 +1265,8 @@
   "nameEn": "Chanoksanghoe",
   "tx": 31,
   "ty": 532,
-  "osmId": 12627899293
+  "osmId": 12627899293,
+  "dine": "shellgrill"
  },
  {
   "type": "shop",
@@ -1245,7 +1319,8 @@
   "nameEn": "Namdobapseong",
   "tx": 20,
   "ty": 531,
-  "osmId": 12627899326
+  "osmId": 12627899326,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1280,7 +1355,8 @@
   "nameEn": "Incheolnae",
   "tx": 11,
   "ty": 527,
-  "osmId": 12627899474
+  "osmId": 12627899474,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -1315,7 +1391,8 @@
   "nameEn": "Jabung Restaurant",
   "tx": 16,
   "ty": 523,
-  "osmId": 12627923644
+  "osmId": 12627923644,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1386,7 +1463,8 @@
   "nameEn": "Suncheongwangyeong Sashimi House",
   "tx": 26,
   "ty": 524,
-  "osmId": 12627967509
+  "osmId": 12627967509,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -1403,7 +1481,8 @@
   "nameEn": "Suminejukjeup",
   "tx": 34,
   "ty": 525,
-  "osmId": 12627967511
+  "osmId": 12627967511,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1456,7 +1535,8 @@
   "nameEn": "Mansae Restaurant",
   "tx": 35,
   "ty": 519,
-  "osmId": 12627967536
+  "osmId": 12627967536,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1464,7 +1544,8 @@
   "nameEn": "Sokpuleu Restaurant",
   "tx": 30,
   "ty": 519,
-  "osmId": 12627967557
+  "osmId": 12627967557,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1481,7 +1562,8 @@
   "nameEn": "Golmuk Restaurant",
   "tx": 13,
   "ty": 516,
-  "osmId": 12627967626
+  "osmId": 12627967626,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1489,7 +1571,8 @@
   "nameEn": "Baekjae Restaurant",
   "tx": 21,
   "ty": 511,
-  "osmId": 12627967693
+  "osmId": 12627967693,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1497,7 +1580,8 @@
   "nameEn": "Badasaeo Mart",
   "tx": 21,
   "ty": 513,
-  "osmId": 12627967694
+  "osmId": 12627967694,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -1505,7 +1589,8 @@
   "nameEn": "Chunhyanggul Restaurant",
   "tx": 18,
   "ty": 511,
-  "osmId": 12627967731
+  "osmId": 12627967731,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -1513,7 +1598,8 @@
   "nameEn": "Sandeulaebapseong",
   "tx": 33,
   "ty": 517,
-  "osmId": 12627967803
+  "osmId": 12627967803,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1521,7 +1607,8 @@
   "nameEn": "Mirine Restaurant",
   "tx": 29,
   "ty": 517,
-  "osmId": 12627967804
+  "osmId": 12627967804,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1529,7 +1616,8 @@
   "nameEn": "Yeosumatjeup",
   "tx": 31,
   "ty": 517,
-  "osmId": 12627967805
+  "osmId": 12627967805,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1537,7 +1625,8 @@
   "nameEn": "Hyeonjigukbeop Jokbal",
   "tx": 27,
   "ty": 517,
-  "osmId": 12627967806
+  "osmId": 12627967806,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -1563,7 +1652,8 @@
   "nameEn": "Namyeong Restaurant",
   "tx": 37,
   "ty": 512,
-  "osmId": 12627967885
+  "osmId": 12627967885,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1571,7 +1661,8 @@
   "nameEn": "Nokwan Restaurant",
   "tx": 35,
   "ty": 512,
-  "osmId": 12627967886
+  "osmId": 12627967886,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1650,7 +1741,8 @@
   "nameEn": "Cheongwanori",
   "tx": 16,
   "ty": 508,
-  "osmId": 12627989133
+  "osmId": 12627989133,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -1658,7 +1750,8 @@
   "nameEn": "Yeongaetungjangeo",
   "tx": 15,
   "ty": 508,
-  "osmId": 12627989134
+  "osmId": 12627989134,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1666,7 +1759,8 @@
   "nameEn": "Ihwajangeoyoreu",
   "tx": 14,
   "ty": 508,
-  "osmId": 12627989143
+  "osmId": 12627989143,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -1674,7 +1768,8 @@
   "nameEn": "7gongjujangeoteong",
   "tx": 12,
   "ty": 507,
-  "osmId": 12627989144
+  "osmId": 12627989144,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -1700,7 +1795,8 @@
   "nameEn": "Gyodung Restaurant",
   "tx": 0,
   "ty": 503,
-  "osmId": 12627989281
+  "osmId": 12627989281,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1708,7 +1804,8 @@
   "nameEn": "Meksikeonchikin",
   "tx": 28,
   "ty": 507,
-  "osmId": 12628021679
+  "osmId": 12628021679,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -1725,7 +1822,8 @@
   "nameEn": "Changhyeonnae Sashimi House",
   "tx": 37,
   "ty": 509,
-  "osmId": 12628027106
+  "osmId": 12628027106,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -1742,7 +1840,8 @@
   "nameEn": "Areo Restaurant",
   "tx": 33,
   "ty": 509,
-  "osmId": 12628027118
+  "osmId": 12628027118,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1750,7 +1849,8 @@
   "nameEn": "Myeongsang Restaurant",
   "tx": 32,
   "ty": 509,
-  "osmId": 12628027119
+  "osmId": 12628027119,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1758,7 +1858,8 @@
   "nameEn": "Hwanggim Haejangguk",
   "tx": 30,
   "ty": 509,
-  "osmId": 12628027120
+  "osmId": 12628027120,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -1766,7 +1867,8 @@
   "nameEn": "Myeongcheong Restaurant",
   "tx": 36,
   "ty": 509,
-  "osmId": 12628027129
+  "osmId": 12628027129,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -1774,7 +1876,8 @@
   "nameEn": "Gohyangmatjeup",
   "tx": 35,
   "ty": 509,
-  "osmId": 12628027130
+  "osmId": 12628027130,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -1809,7 +1912,8 @@
   "nameEn": "Moduuijok",
   "tx": 30,
   "ty": 505,
-  "osmId": 12628027177
+  "osmId": 12628027177,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1870,7 +1974,8 @@
   "nameEn": "Seongajinmijangeoteong",
   "tx": 19,
   "ty": 499,
-  "osmId": 12628027292
+  "osmId": 12628027292,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -1920,7 +2025,8 @@
   "nameEn": "Isunsinbapseong",
   "tx": 22,
   "ty": 490,
-  "osmId": 12628027343
+  "osmId": 12628027343,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -1981,7 +2087,8 @@
   "nameEn": "Yeosu Gimbap Hottak",
   "tx": 4,
   "ty": 484,
-  "osmId": 12628065110
+  "osmId": 12628065110,
+  "dine": "snack"
  },
  {
   "type": "pharmacy",
@@ -2031,7 +2138,8 @@
   "nameEn": "Yeosuyokbu Haejangguk",
   "tx": 31,
   "ty": 500,
-  "osmId": 12628094782
+  "osmId": 12628094782,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -2039,7 +2147,8 @@
   "nameEn": "Ollim Pizza Syap",
   "tx": 28,
   "ty": 489,
-  "osmId": 12628094788
+  "osmId": 12628094788,
+  "dine": "snack"
  },
  {
   "type": "pharmacy",
@@ -2088,7 +2197,8 @@
   "nameEn": "Burimsojukona",
   "tx": 38,
   "ty": 488,
-  "osmId": 12628094855
+  "osmId": 12628094855,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -2105,7 +2215,8 @@
   "nameEn": "Mom's Kitchen",
   "tx": 49,
   "ty": 488,
-  "osmId": 12628094907
+  "osmId": 12628094907,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -2122,7 +2233,8 @@
   "nameEn": "Gwangjangseodehoe",
   "tx": 58,
   "ty": 492,
-  "osmId": 12628094971
+  "osmId": 12628094971,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -2165,7 +2277,8 @@
   "nameEn": "Gilsun Restaurant",
   "tx": 63,
   "ty": 492,
-  "osmId": 12628094984
+  "osmId": 12628094984,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2173,7 +2286,8 @@
   "nameEn": "Bongjang Restaurant",
   "tx": 54,
   "ty": 496,
-  "osmId": 12628115299
+  "osmId": 12628115299,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2181,7 +2295,8 @@
   "nameEn": "Yuhwo Restaurant",
   "tx": 67,
   "ty": 498,
-  "osmId": 12628137983
+  "osmId": 12628137983,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2189,7 +2304,8 @@
   "nameEn": "Woneong Restaurant",
   "tx": 56,
   "ty": 496,
-  "osmId": 12628138818
+  "osmId": 12628138818,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2223,7 +2339,8 @@
   "nameEn": "Pungseongdolgopchangjeonmon",
   "tx": 64,
   "ty": 496,
-  "osmId": 12628138878
+  "osmId": 12628138878,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -2285,7 +2402,8 @@
   "nameEn": "Jeonjudolsotbeop",
   "tx": 76,
   "ty": 497,
-  "osmId": 12628190338
+  "osmId": 12628190338,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2365,7 +2483,8 @@
   "nameEn": "Araseugangjang",
   "tx": 82,
   "ty": 502,
-  "osmId": 12628190372
+  "osmId": 12628190372,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -2400,7 +2519,8 @@
   "nameEn": "Saengsaengmail",
   "tx": 68,
   "ty": 489,
-  "osmId": 12628190416
+  "osmId": 12628190416,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -2408,7 +2528,8 @@
   "nameEn": "Jungeong Restaurant",
   "tx": 68,
   "ty": 490,
-  "osmId": 12628190417
+  "osmId": 12628190417,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2416,7 +2537,8 @@
   "nameEn": "Apgujeongnalrareu",
   "tx": 68,
   "ty": 492,
-  "osmId": 12628190418
+  "osmId": 12628190418,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -2424,7 +2546,8 @@
   "nameEn": "Koseuteunosoe",
   "tx": 68,
   "ty": 488,
-  "osmId": 12628190423
+  "osmId": 12628190423,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -2432,7 +2555,8 @@
   "nameEn": "Daesang Restaurant",
   "tx": 75,
   "ty": 493,
-  "osmId": 12628190442
+  "osmId": 12628190442,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2440,7 +2564,8 @@
   "nameEn": "Yeosusasisacheolsamcheuhoe",
   "tx": 77,
   "ty": 493,
-  "osmId": 12628190459
+  "osmId": 12628190459,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2448,7 +2573,8 @@
   "nameEn": "Mobam Restaurant",
   "tx": 79,
   "ty": 493,
-  "osmId": 12628190460
+  "osmId": 12628190460,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2456,7 +2582,8 @@
   "nameEn": "Baekgim Restaurant",
   "tx": 80,
   "ty": 493,
-  "osmId": 12628190461
+  "osmId": 12628190461,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2464,7 +2591,8 @@
   "nameEn": "Sunsimwan",
   "tx": 81,
   "ty": 493,
-  "osmId": 12628190462
+  "osmId": 12628190462,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -2481,7 +2609,8 @@
   "nameEn": "Jongpoessu",
   "tx": 78,
   "ty": 490,
-  "osmId": 12628190476
+  "osmId": 12628190476,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -2489,7 +2618,8 @@
   "nameEn": "Yetituriteulindieo",
   "tx": 81,
   "ty": 490,
-  "osmId": 12628190489
+  "osmId": 12628190489,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -2497,7 +2627,8 @@
   "nameEn": "Yeonghwo Restaurant",
   "tx": 82,
   "ty": 494,
-  "osmId": 12628190495
+  "osmId": 12628190495,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2505,7 +2636,8 @@
   "nameEn": "Gorya Restaurant",
   "tx": 82,
   "ty": 493,
-  "osmId": 12628190500
+  "osmId": 12628190500,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2513,7 +2645,8 @@
   "nameEn": "Myeongseunnakji",
   "tx": 83,
   "ty": 491,
-  "osmId": 12628190505
+  "osmId": 12628190505,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -2537,7 +2670,8 @@
   "nameEn": "Banhadeo",
   "tx": 86,
   "ty": 497,
-  "osmId": 12628190532
+  "osmId": 12628190532,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -2562,7 +2696,8 @@
   "nameEn": "Momu Restaurant",
   "tx": 98,
   "ty": 499,
-  "osmId": 12628190621
+  "osmId": 12628190621,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2595,7 +2730,8 @@
   "nameEn": "Haeyeong Restaurant",
   "tx": 90,
   "ty": 494,
-  "osmId": 12628190665
+  "osmId": 12628190665,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2603,7 +2739,8 @@
   "nameEn": "Chungmo Gimbap",
   "tx": 85,
   "ty": 493,
-  "osmId": 12628190680
+  "osmId": 12628190680,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -2611,7 +2748,8 @@
   "nameEn": "Iloseom Restaurant",
   "tx": 87,
   "ty": 493,
-  "osmId": 12628190681
+  "osmId": 12628190681,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2628,7 +2766,8 @@
   "nameEn": "Aguhalmiseodaedaegeom",
   "tx": 86,
   "ty": 491,
-  "osmId": 12628190691
+  "osmId": 12628190691,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -2715,7 +2854,8 @@
   "nameEn": "Wonjoseoulkkakdugeu",
   "tx": 64,
   "ty": 476,
-  "osmId": 12628232055
+  "osmId": 12628232055,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2758,7 +2898,8 @@
   "nameEn": "Nokwan Restaurant",
   "tx": 52,
   "ty": 559,
-  "osmId": 12629737019
+  "osmId": 12629737019,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2820,7 +2961,8 @@
   "nameEn": "Geuhaenamsandong65beonjeu",
   "tx": 35,
   "ty": 669,
-  "osmId": 12629754620
+  "osmId": 12629754620,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -2828,7 +2970,8 @@
   "nameEn": "Gungjan Sashimi House",
   "tx": 28,
   "ty": 662,
-  "osmId": 12629754638
+  "osmId": 12629754638,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -2836,7 +2979,8 @@
   "nameEn": "Yeosugyedanjeup",
   "tx": 46,
   "ty": 699,
-  "osmId": 12629754813
+  "osmId": 12629754813,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -2844,7 +2988,8 @@
   "nameEn": "Hwangganehamu",
   "tx": 33,
   "ty": 708,
-  "osmId": 12629754976
+  "osmId": 12629754976,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -2852,7 +2997,8 @@
   "nameEn": "Haegungsyabeusyabi",
   "tx": 27,
   "ty": 723,
-  "osmId": 12629755120
+  "osmId": 12629755120,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -2860,7 +3006,8 @@
   "nameEn": "Hayanjeup",
   "tx": 33,
   "ty": 723,
-  "osmId": 12629755133
+  "osmId": 12629755133,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -2868,7 +3015,8 @@
   "nameEn": "Seonchanggeo",
   "tx": 35,
   "ty": 719,
-  "osmId": 12629755138
+  "osmId": 12629755138,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2885,7 +3033,8 @@
   "nameEn": "Haechonsanjangeosutbulgueu",
   "tx": 12,
   "ty": 417,
-  "osmId": 12642681029
+  "osmId": 12642681029,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -2893,7 +3042,8 @@
   "nameEn": "Sinhwaro",
   "tx": 17,
   "ty": 429,
-  "osmId": 12643639688
+  "osmId": 12643639688,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -2910,7 +3060,8 @@
   "nameEn": "Chungmuboribeop",
   "tx": 26,
   "ty": 430,
-  "osmId": 12643666098
+  "osmId": 12643666098,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -2945,7 +3096,8 @@
   "nameEn": "Ijusamgyetang",
   "tx": 1,
   "ty": 431,
-  "osmId": 12643666191
+  "osmId": 12643666191,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -2953,7 +3105,8 @@
   "nameEn": "Sangdu Restaurant",
   "tx": 0,
   "ty": 433,
-  "osmId": 12643666197
+  "osmId": 12643666197,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -2961,7 +3114,8 @@
   "nameEn": "Gogisarangsutsareong",
   "tx": 3,
   "ty": 436,
-  "osmId": 12643666224
+  "osmId": 12643666224,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -2969,7 +3123,8 @@
   "nameEn": "Hyeongjesutbol Galbi",
   "tx": 0,
   "ty": 443,
-  "osmId": 12643666361
+  "osmId": 12643666361,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -2986,7 +3141,8 @@
   "nameEn": "Deungnamubulgogeu",
   "tx": 4,
   "ty": 441,
-  "osmId": 12643666371
+  "osmId": 12643666371,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -2994,7 +3150,8 @@
   "nameEn": "Geumbujang",
   "tx": 6,
   "ty": 444,
-  "osmId": 12643666380
+  "osmId": 12643666380,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -3011,7 +3168,8 @@
   "nameEn": "Buttumeok",
   "tx": 13,
   "ty": 443,
-  "osmId": 12643666411
+  "osmId": 12643666411,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -3019,7 +3177,8 @@
   "nameEn": "Geumbuk Restaurant",
   "tx": 9,
   "ty": 444,
-  "osmId": 12643666435
+  "osmId": 12643666435,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -3027,7 +3186,8 @@
   "nameEn": "Kkomaengeu",
   "tx": 11,
   "ty": 447,
-  "osmId": 12643666458
+  "osmId": 12643666458,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -3051,7 +3211,8 @@
   "nameEn": "Haete Restaurant",
   "tx": 12,
   "ty": 450,
-  "osmId": 12643666493
+  "osmId": 12643666493,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -3111,7 +3272,8 @@
   "nameEn": "Isaacs Toast",
   "tx": 6,
   "ty": 473,
-  "osmId": 12644654048
+  "osmId": 12644654048,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -3145,7 +3307,8 @@
   "nameEn": "Sujeongmacheo",
   "tx": 2,
   "ty": 460,
-  "osmId": 12644689401
+  "osmId": 12644689401,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -3171,7 +3334,8 @@
   "nameEn": "Doradoreo",
   "tx": 16,
   "ty": 461,
-  "osmId": 12644689489
+  "osmId": 12644689489,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -3215,7 +3379,8 @@
   "nameEn": "Porisseolguksu",
   "tx": 11,
   "ty": 470,
-  "osmId": 12644689560
+  "osmId": 12644689560,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -3223,7 +3388,8 @@
   "nameEn": "Eunhyae Restaurant",
   "tx": 9,
   "ty": 470,
-  "osmId": 12644689561
+  "osmId": 12644689561,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -3231,7 +3397,8 @@
   "nameEn": "Deurimkona",
   "tx": 14,
   "ty": 464,
-  "osmId": 12644689563
+  "osmId": 12644689563,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -3239,7 +3406,8 @@
   "nameEn": "Ssalssalmatindak",
   "tx": 21,
   "ty": 462,
-  "osmId": 12644689576
+  "osmId": 12644689576,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -3265,7 +3433,8 @@
   "nameEn": "Gimbap Nagwon",
   "tx": 21,
   "ty": 467,
-  "osmId": 12644689607
+  "osmId": 12644689607,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -3464,7 +3633,8 @@
   "nameEn": "Gupnae Chicken",
   "tx": 29,
   "ty": 447,
-  "osmId": 12645059842
+  "osmId": 12645059842,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -3472,7 +3642,8 @@
   "nameEn": "Wonjoagumail",
   "tx": 28,
   "ty": 447,
-  "osmId": 12645059843
+  "osmId": 12645059843,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -3480,7 +3651,8 @@
   "nameEn": "Hongsimeu",
   "tx": 26,
   "ty": 449,
-  "osmId": 12645059844
+  "osmId": 12645059844,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -3524,7 +3696,8 @@
   "nameEn": "Kkatureu",
   "tx": 26,
   "ty": 442,
-  "osmId": 12645059928
+  "osmId": 12645059928,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -3567,7 +3740,8 @@
   "nameEn": "Jangsseubo",
   "tx": 29,
   "ty": 451,
-  "osmId": 12645465689
+  "osmId": 12645465689,
+  "dine": "bbq"
  },
  {
   "type": "bank",
@@ -3583,7 +3757,8 @@
   "nameEn": "Midoritaku",
   "tx": 32,
   "ty": 449,
-  "osmId": 12645465691
+  "osmId": 12645465691,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -3591,7 +3766,8 @@
   "nameEn": "Dodeom",
   "tx": 30,
   "ty": 456,
-  "osmId": 12645477807
+  "osmId": 12645477807,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -3599,7 +3775,8 @@
   "nameEn": "Eumsikcheongok",
   "tx": 32,
   "ty": 455,
-  "osmId": 12645477808
+  "osmId": 12645477808,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -3759,7 +3936,8 @@
   "nameEn": "Maihomjeontongpatjok",
   "tx": 39,
   "ty": 471,
-  "osmId": 12645477948
+  "osmId": 12645477948,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -3838,7 +4016,8 @@
   "nameEn": "Bonggune Bapburger",
   "tx": 44,
   "ty": 464,
-  "osmId": 12645478045
+  "osmId": 12645478045,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -3846,7 +4025,8 @@
   "nameEn": "Boseutun",
   "tx": 49,
   "ty": 464,
-  "osmId": 12645478063
+  "osmId": 12645478063,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -3872,7 +4052,8 @@
   "nameEn": "Pizza Scuola",
   "tx": 50,
   "ty": 469,
-  "osmId": 12645478079
+  "osmId": 12645478079,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -3925,7 +4106,8 @@
   "nameEn": "Geoljaktteokbokeuchikin",
   "tx": 41,
   "ty": 458,
-  "osmId": 12645478124
+  "osmId": 12645478124,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -3933,7 +4115,8 @@
   "nameEn": "Ogonggueu",
   "tx": 41,
   "ty": 456,
-  "osmId": 12645478129
+  "osmId": 12645478129,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -3941,7 +4124,8 @@
   "nameEn": "Palgyechun",
   "tx": 40,
   "ty": 454,
-  "osmId": 12645478142
+  "osmId": 12645478142,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -3949,7 +4133,8 @@
   "nameEn": "Sanjeonsujan",
   "tx": 39,
   "ty": 452,
-  "osmId": 12645478153
+  "osmId": 12645478153,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -4037,7 +4222,8 @@
   "nameEn": "Jihwajeo",
   "tx": 31,
   "ty": 439,
-  "osmId": 12645496632
+  "osmId": 12645496632,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -4261,7 +4447,8 @@
   "nameEn": "Matneosusan",
   "tx": 87,
   "ty": 443,
-  "osmId": 12646868502
+  "osmId": 12646868502,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -4269,7 +4456,8 @@
   "nameEn": "Yeosugejangsubeun Restaurant",
   "tx": 57,
   "ty": 471,
-  "osmId": 12647177813
+  "osmId": 12647177813,
+  "dine": "sashimi"
  },
  {
   "type": "bank",
@@ -4293,7 +4481,8 @@
   "nameEn": "Yureubanjeom",
   "tx": 64,
   "ty": 473,
-  "osmId": 12647177850
+  "osmId": 12647177850,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -4301,7 +4490,8 @@
   "nameEn": "Agugadin",
   "tx": 63,
   "ty": 472,
-  "osmId": 12647177851
+  "osmId": 12647177851,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -4309,7 +4499,8 @@
   "nameEn": "Jorongbeok",
   "tx": 60,
   "ty": 471,
-  "osmId": 12647177852
+  "osmId": 12647177852,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -4486,7 +4677,8 @@
   "nameEn": "Jinneomgejang",
   "tx": 64,
   "ty": 465,
-  "osmId": 12647198250
+  "osmId": 12647198250,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -4717,7 +4909,8 @@
   "nameEn": "Temeo Ramyeon",
   "tx": 83,
   "ty": 459,
-  "osmId": 12647198440
+  "osmId": 12647198440,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -4743,7 +4936,8 @@
   "nameEn": "Donkkaseucheongok",
   "tx": 78,
   "ty": 457,
-  "osmId": 12647198459
+  "osmId": 12647198459,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -4837,7 +5031,8 @@
   "nameEn": "Jinnamuk",
   "tx": 74,
   "ty": 476,
-  "osmId": 12647605106
+  "osmId": 12647605106,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -4845,7 +5040,8 @@
   "nameEn": "Yetnalgeujeup",
   "tx": 78,
   "ty": 477,
-  "osmId": 12647605107
+  "osmId": 12647605107,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -4896,7 +5092,8 @@
   "nameEn": "Burgeria",
   "tx": 76,
   "ty": 466,
-  "osmId": 12647605144
+  "osmId": 12647605144,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -4947,7 +5144,8 @@
   "nameEn": "GolmoksikdeongPSpaseuta",
   "tx": 86,
   "ty": 473,
-  "osmId": 12647605196
+  "osmId": 12647605196,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -4955,7 +5153,8 @@
   "nameEn": "Anjanebapseong",
   "tx": 84,
   "ty": 472,
-  "osmId": 12647605207
+  "osmId": 12647605207,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -4998,7 +5197,8 @@
   "nameEn": "Isaacs Toast",
   "tx": 91,
   "ty": 466,
-  "osmId": 12647809896
+  "osmId": 12647809896,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -5068,7 +5268,8 @@
   "nameEn": "Isunsin Galbi Teong",
   "tx": 91,
   "ty": 482,
-  "osmId": 12647811537
+  "osmId": 12647811537,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -5100,7 +5301,8 @@
   "nameEn": "Yeosugalchihanseong",
   "tx": 95,
   "ty": 480,
-  "osmId": 12647811556
+  "osmId": 12647811556,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -5108,7 +5310,8 @@
   "nameEn": "Yeosugwangjeong Gukbap",
   "tx": 98,
   "ty": 481,
-  "osmId": 12647811566
+  "osmId": 12647811566,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -5161,7 +5364,8 @@
   "nameEn": "Suninebapseong",
   "tx": 100,
   "ty": 475,
-  "osmId": 12647945291
+  "osmId": 12647945291,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -5196,7 +5400,8 @@
   "nameEn": "Tong Mandu Jeup",
   "tx": 96,
   "ty": 464,
-  "osmId": 12648785367
+  "osmId": 12648785367,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -5221,7 +5426,8 @@
   "nameEn": "Seool Haejangguk",
   "tx": 103,
   "ty": 466,
-  "osmId": 12648785392
+  "osmId": 12648785392,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -5264,7 +5470,8 @@
   "nameEn": "Yeosubunsikjinnamgwon",
   "tx": 105,
   "ty": 461,
-  "osmId": 12648795719
+  "osmId": 12648795719,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -5322,7 +5529,8 @@
   "nameEn": "Isunsinsujaebeogeo",
   "tx": 103,
   "ty": 484,
-  "osmId": 12649138719
+  "osmId": 12649138719,
+  "dine": "snack"
  },
  {
   "type": "bank",
@@ -5347,7 +5555,8 @@
   "nameEn": "Memeul Restaurant",
   "tx": 110,
   "ty": 478,
-  "osmId": 12649138731
+  "osmId": 12649138731,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -5364,7 +5573,8 @@
   "nameEn": "Suninebapseong",
   "tx": 109,
   "ty": 474,
-  "osmId": 12649138745
+  "osmId": 12649138745,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5372,7 +5582,8 @@
   "nameEn": "Yujang Haejangguk",
   "tx": 107,
   "ty": 473,
-  "osmId": 12649138750
+  "osmId": 12649138750,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -5397,7 +5608,8 @@
   "nameEn": "Badeo Gimbap",
   "tx": 108,
   "ty": 470,
-  "osmId": 12649138773
+  "osmId": 12649138773,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -5405,7 +5617,8 @@
   "nameEn": "Sanhebanjeom",
   "tx": 107,
   "ty": 471,
-  "osmId": 12649138774
+  "osmId": 12649138774,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -5456,7 +5669,8 @@
   "nameEn": "Kongbol",
   "tx": 111,
   "ty": 469,
-  "osmId": 12649138824
+  "osmId": 12649138824,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5464,7 +5678,8 @@
   "nameEn": "Nasigoreng",
   "tx": 111,
   "ty": 468,
-  "osmId": 12649138825
+  "osmId": 12649138825,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -5481,7 +5696,8 @@
   "nameEn": "Yeosugejangbaekbannangmanbyeolseuk",
   "tx": 109,
   "ty": 468,
-  "osmId": 12649138843
+  "osmId": 12649138843,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",
@@ -5682,7 +5898,8 @@
   "nameEn": "Gubung Mandu",
   "tx": 115,
   "ty": 484,
-  "osmId": 12649441533
+  "osmId": 12649441533,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5690,7 +5907,8 @@
   "nameEn": "Sambuk Restaurant",
   "tx": 117,
   "ty": 485,
-  "osmId": 12649441534
+  "osmId": 12649441534,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5698,7 +5916,8 @@
   "nameEn": "Hamnammyeonuk",
   "tx": 118,
   "ty": 485,
-  "osmId": 12649441535
+  "osmId": 12649441535,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -5732,7 +5951,8 @@
   "nameEn": "Jinbuk Restaurant",
   "tx": 118,
   "ty": 481,
-  "osmId": 12649441608
+  "osmId": 12649441608,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5740,7 +5960,8 @@
   "nameEn": "Toreu450",
   "tx": 120,
   "ty": 482,
-  "osmId": 12649441609
+  "osmId": 12649441609,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5748,7 +5969,8 @@
   "nameEn": "Yeoso Jjamppong",
   "tx": 121,
   "ty": 482,
-  "osmId": 12649441610
+  "osmId": 12649441610,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -5774,7 +5996,8 @@
   "nameEn": "Huimeongseoneo",
   "tx": 123,
   "ty": 478,
-  "osmId": 12649441635
+  "osmId": 12649441635,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -5782,7 +6005,8 @@
   "nameEn": "Golbaengidakkam",
   "tx": 120,
   "ty": 473,
-  "osmId": 12649441652
+  "osmId": 12649441652,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -5790,7 +6014,8 @@
   "nameEn": "Namdohanseong",
   "tx": 122,
   "ty": 475,
-  "osmId": 12649441654
+  "osmId": 12649441654,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -5966,7 +6191,8 @@
   "nameEn": "Urinae Restaurant",
   "tx": 128,
   "ty": 500,
-  "osmId": 12650281657
+  "osmId": 12650281657,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -5974,7 +6200,8 @@
   "nameEn": "Yetnaljangtabaekban",
   "tx": 126,
   "ty": 499,
-  "osmId": 12650281670
+  "osmId": 12650281670,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -6225,7 +6452,8 @@
   "nameEn": "Endolpeunseoneo",
   "tx": 126,
   "ty": 477,
-  "osmId": 12651662312
+  "osmId": 12651662312,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -6242,7 +6470,8 @@
   "nameEn": "Joseonsamheop",
   "tx": 127,
   "ty": 486,
-  "osmId": 12651662389
+  "osmId": 12651662389,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -6331,7 +6560,8 @@
   "nameEn": "Choryuhyeong",
   "tx": 140,
   "ty": 499,
-  "osmId": 12651662417
+  "osmId": 12651662417,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -6348,7 +6578,8 @@
   "nameEn": "Donsareong",
   "tx": 142,
   "ty": 503,
-  "osmId": 12651662436
+  "osmId": 12651662436,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -6452,7 +6683,8 @@
   "nameEn": "Matnahoetteuneunjeup",
   "tx": 153,
   "ty": 525,
-  "osmId": 12651724295
+  "osmId": 12651724295,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -6512,7 +6744,8 @@
   "nameEn": "Seusihaeeul",
   "tx": 146,
   "ty": 523,
-  "osmId": 12651769165
+  "osmId": 12651769165,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6520,7 +6753,8 @@
   "nameEn": "Dosieobo",
   "tx": 147,
   "ty": 526,
-  "osmId": 12651769171
+  "osmId": 12651769171,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6528,7 +6762,8 @@
   "nameEn": "Geobokseoneo",
   "tx": 149,
   "ty": 533,
-  "osmId": 12651835788
+  "osmId": 12651835788,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6536,7 +6771,8 @@
   "nameEn": "Dosieobo 2hojeom",
   "tx": 151,
   "ty": 534,
-  "osmId": 12651835799
+  "osmId": 12651835799,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",
@@ -6552,7 +6788,8 @@
   "nameEn": "Sammeu Sashimi House",
   "tx": 153,
   "ty": 539,
-  "osmId": 12651835805
+  "osmId": 12651835805,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6560,7 +6797,8 @@
   "nameEn": "Jjongpo Geumbao",
   "tx": 167,
   "ty": 538,
-  "osmId": 12651835824
+  "osmId": 12651835824,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6568,7 +6806,8 @@
   "nameEn": "Donggeunisutbuldumareuchikin",
   "tx": 172,
   "ty": 538,
-  "osmId": 12651835837
+  "osmId": 12651835837,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -6584,7 +6823,8 @@
   "nameEn": "Yeosugulgueu",
   "tx": 175,
   "ty": 542,
-  "osmId": 12651835839
+  "osmId": 12651835839,
+  "dine": "shellgrill"
  },
  {
   "type": "shop",
@@ -6601,7 +6841,8 @@
   "nameEn": "Yeosusekkeu",
   "tx": 176,
   "ty": 539,
-  "osmId": 12651835841
+  "osmId": 12651835841,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -6609,7 +6850,8 @@
   "nameEn": "Nangmanmatjipsamhapgamasutchikin",
   "tx": 170,
   "ty": 538,
-  "osmId": 12651835842
+  "osmId": 12651835842,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -6617,7 +6859,8 @@
   "nameEn": "Jjongpobambadeo Pocha",
   "tx": 202,
   "ty": 545,
-  "osmId": 12651866034
+  "osmId": 12651866034,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -6625,7 +6868,8 @@
   "nameEn": "Nangmanjoge Pocha",
   "tx": 200,
   "ty": 546,
-  "osmId": 12651866035
+  "osmId": 12651866035,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -6633,7 +6877,8 @@
   "nameEn": "Beomatgeon",
   "tx": 202,
   "ty": 546,
-  "osmId": 12651866036
+  "osmId": 12651866036,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6641,7 +6886,8 @@
   "nameEn": "Jjongpo25seu",
   "tx": 203,
   "ty": 545,
-  "osmId": 12651866037
+  "osmId": 12651866037,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -6649,7 +6895,8 @@
   "nameEn": "Nangmanbambadeo Pocha",
   "tx": 203,
   "ty": 547,
-  "osmId": 12651866038
+  "osmId": 12651866038,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -6657,7 +6904,8 @@
   "nameEn": "Noryang Tongdak",
   "tx": 209,
   "ty": 547,
-  "osmId": 12651866039
+  "osmId": 12651866039,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -6707,7 +6955,8 @@
   "nameEn": "Nangmangamasutchikin",
   "tx": 217,
   "ty": 549,
-  "osmId": 12651866057
+  "osmId": 12651866057,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -6723,7 +6972,8 @@
   "nameEn": "Daeheosusan",
   "tx": 157,
   "ty": 463,
-  "osmId": 12651869151
+  "osmId": 12651869151,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -6749,7 +6999,8 @@
   "nameEn": "Risichikin Yeosujeom",
   "tx": 153,
   "ty": 451,
-  "osmId": 12655489548
+  "osmId": 12655489548,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -6766,7 +7017,8 @@
   "nameEn": "Higesobeo",
   "tx": 165,
   "ty": 512,
-  "osmId": 12656945617
+  "osmId": 12656945617,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -6790,7 +7042,8 @@
   "nameEn": "Badasikteok",
   "tx": 171,
   "ty": 525,
-  "osmId": 12657839394
+  "osmId": 12657839394,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -6881,7 +7134,8 @@
   "nameEn": "Bum177",
   "tx": 240,
   "ty": 540,
-  "osmId": 12657884481
+  "osmId": 12657884481,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -6889,7 +7143,8 @@
   "nameEn": "Amsirungguksu",
   "tx": 243,
   "ty": 537,
-  "osmId": 12657884504
+  "osmId": 12657884504,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -6914,7 +7169,8 @@
   "nameEn": "Sangmochobap",
   "tx": 262,
   "ty": 522,
-  "osmId": 12657884586
+  "osmId": 12657884586,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6922,7 +7178,8 @@
   "nameEn": "Gwangjangseodehoe",
   "tx": 263,
   "ty": 520,
-  "osmId": 12657884587
+  "osmId": 12657884587,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -6930,7 +7187,8 @@
   "nameEn": "Quiznus",
   "tx": 267,
   "ty": 515,
-  "osmId": 12657884597
+  "osmId": 12657884597,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -6938,7 +7196,8 @@
   "nameEn": "Daldeongeu Restaurant",
   "tx": 269,
   "ty": 513,
-  "osmId": 12657884607
+  "osmId": 12657884607,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -6988,7 +7247,8 @@
   "nameEn": "Beolseudeibeigil",
   "tx": 213,
   "ty": 529,
-  "osmId": 12658009676
+  "osmId": 12658009676,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -7004,7 +7264,8 @@
   "nameEn": "Yeosukkokdaegiyeonteon1",
   "tx": 217,
   "ty": 529,
-  "osmId": 12658009678
+  "osmId": 12658009678,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -7030,7 +7291,8 @@
   "nameEn": "Gileonneu",
   "tx": 253,
   "ty": 525,
-  "osmId": 12658071399
+  "osmId": 12658071399,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7038,7 +7300,8 @@
   "nameEn": "Sakurayeo",
   "tx": 255,
   "ty": 521,
-  "osmId": 12658119120
+  "osmId": 12658119120,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -7046,7 +7309,8 @@
   "nameEn": "Yeosudolmuneotaku",
   "tx": 256,
   "ty": 520,
-  "osmId": 12658119129
+  "osmId": 12658119129,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -7063,7 +7327,8 @@
   "nameEn": "Seomindakbeol",
   "tx": 262,
   "ty": 512,
-  "osmId": 12658119273
+  "osmId": 12658119273,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7071,7 +7336,8 @@
   "nameEn": "Bapireong",
   "tx": 182,
   "ty": 466,
-  "osmId": 12658119331
+  "osmId": 12658119331,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -7087,7 +7353,8 @@
   "nameEn": "Yeoso Restaurant",
   "tx": 203,
   "ty": 466,
-  "osmId": 12658119408
+  "osmId": 12658119408,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7095,7 +7362,8 @@
   "nameEn": "Somunnansutbol Galbi",
   "tx": 207,
   "ty": 467,
-  "osmId": 12658119409
+  "osmId": 12658119409,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -7120,7 +7388,8 @@
   "nameEn": "Bapmeokgogeo",
   "tx": 235,
   "ty": 475,
-  "osmId": 12658160969
+  "osmId": 12658160969,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -7137,7 +7406,8 @@
   "nameEn": "Bokdeongeu Restaurant",
   "tx": 250,
   "ty": 480,
-  "osmId": 12658161009
+  "osmId": 12658161009,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7154,7 +7424,8 @@
   "nameEn": "Kokoneotreeun",
   "tx": 270,
   "ty": 496,
-  "osmId": 12658161270
+  "osmId": 12658161270,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -7162,7 +7433,8 @@
   "nameEn": "Milkisyeop",
   "tx": 270,
   "ty": 494,
-  "osmId": 12658161271
+  "osmId": 12658161271,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -7205,7 +7477,8 @@
   "nameEn": "Renju",
   "tx": 217,
   "ty": 453,
-  "osmId": 12662088159
+  "osmId": 12662088159,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -7221,7 +7494,8 @@
   "nameEn": "Chorokdaemon",
   "tx": 214,
   "ty": 457,
-  "osmId": 12662088162
+  "osmId": 12662088162,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -7229,7 +7503,8 @@
   "nameEn": "Golmokgil Sikteok",
   "tx": 212,
   "ty": 456,
-  "osmId": 12662088163
+  "osmId": 12662088163,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -7254,7 +7529,8 @@
   "nameEn": "Opalgung",
   "tx": 277,
   "ty": 495,
-  "osmId": 12662098068
+  "osmId": 12662098068,
+  "dine": "chinese"
  },
  {
   "type": "lodging",
@@ -7287,7 +7563,8 @@
   "nameEn": "Uleommabapseong",
   "tx": 270,
   "ty": 510,
-  "osmId": 12662098085
+  "osmId": 12662098085,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7295,7 +7572,8 @@
   "nameEn": "Miseuteorakseun",
   "tx": 272,
   "ty": 510,
-  "osmId": 12662098086
+  "osmId": 12662098086,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7312,7 +7590,8 @@
   "nameEn": "Badayangpunidongtaeteong",
   "tx": 275,
   "ty": 510,
-  "osmId": 12662098088
+  "osmId": 12662098088,
+  "dine": "gukbap"
  },
  {
   "type": "lodging",
@@ -7328,7 +7607,8 @@
   "nameEn": "Goksang Restaurant",
   "tx": 206,
   "ty": 460,
-  "osmId": 12662098614
+  "osmId": 12662098614,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7354,7 +7634,8 @@
   "nameEn": "Yetgoil Restaurant",
   "tx": 204,
   "ty": 453,
-  "osmId": 12662098670
+  "osmId": 12662098670,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7371,7 +7652,8 @@
   "nameEn": "Tegi42",
   "tx": 207,
   "ty": 448,
-  "osmId": 12662098719
+  "osmId": 12662098719,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7379,7 +7661,8 @@
   "nameEn": "Bujeo Restaurant",
   "tx": 288,
   "ty": 512,
-  "osmId": 12662130017
+  "osmId": 12662130017,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7396,7 +7679,8 @@
   "nameEn": "Dagiyeo",
   "tx": 291,
   "ty": 527,
-  "osmId": 12662130104
+  "osmId": 12662130104,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -7413,7 +7697,8 @@
   "nameEn": "24sihyugeseul Restaurant",
   "tx": 297,
   "ty": 531,
-  "osmId": 12662130117
+  "osmId": 12662130117,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7421,7 +7706,8 @@
   "nameEn": "Nangmanpocha2beonoesangeunyeopjipeuru",
   "tx": 301,
   "ty": 535,
-  "osmId": 12662130121
+  "osmId": 12662130121,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -7438,7 +7724,8 @@
   "nameEn": "Dolmuneosanghoebyeolgwon",
   "tx": 315,
   "ty": 543,
-  "osmId": 12662130126
+  "osmId": 12662130126,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -7446,7 +7733,8 @@
   "nameEn": "Jjongpobeulrusi",
   "tx": 321,
   "ty": 546,
-  "osmId": 12662130134
+  "osmId": 12662130134,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -7454,7 +7742,8 @@
   "nameEn": "Jasandolmuneosamheop Ramyeon",
   "tx": 322,
   "ty": 547,
-  "osmId": 12662130135
+  "osmId": 12662130135,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -7462,7 +7751,8 @@
   "nameEn": "Yeosubambadeo",
   "tx": 346,
   "ty": 563,
-  "osmId": 12662231533
+  "osmId": 12662231533,
+  "dine": "shellgrill"
  },
  {
   "type": "restaurant",
@@ -7470,7 +7760,8 @@
   "nameEn": "Jonghwajeup Restaurant",
   "tx": 347,
   "ty": 564,
-  "osmId": 12662231534
+  "osmId": 12662231534,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7495,7 +7786,8 @@
   "nameEn": "Nangmanpocha10beonjonghwadongneombeowan",
   "tx": 375,
   "ty": 567,
-  "osmId": 12662231596
+  "osmId": 12662231596,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -7512,7 +7804,8 @@
   "nameEn": "Meokgeoreupudeu",
   "tx": 418,
   "ty": 483,
-  "osmId": 12662238119
+  "osmId": 12662238119,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7554,7 +7847,8 @@
   "nameEn": "Bomulsam",
   "tx": 282,
   "ty": 491,
-  "osmId": 12663074863
+  "osmId": 12663074863,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -7616,7 +7910,8 @@
   "nameEn": "Pizza Alvaro",
   "tx": 347,
   "ty": 415,
-  "osmId": 12666270698
+  "osmId": 12666270698,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -7624,7 +7919,8 @@
   "nameEn": "Ekseuposeom Pocha",
   "tx": 353,
   "ty": 412,
-  "osmId": 12666270707
+  "osmId": 12666270707,
+  "dine": "pocha"
  },
  {
   "type": "cafe",
@@ -7648,7 +7944,8 @@
   "nameEn": "Yeosugejeong Sashimi House",
   "tx": 403,
   "ty": 451,
-  "osmId": 12666682206
+  "osmId": 12666682206,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -7665,7 +7962,8 @@
   "nameEn": "Jeonjo Restaurant",
   "tx": 396,
   "ty": 441,
-  "osmId": 12666682225
+  "osmId": 12666682225,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7673,7 +7971,8 @@
   "nameEn": "Nakwan Restaurant",
   "tx": 389,
   "ty": 434,
-  "osmId": 12666682298
+  "osmId": 12666682298,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7690,7 +7989,8 @@
   "nameEn": "Odongdonangmeon Pocha",
   "tx": 384,
   "ty": 429,
-  "osmId": 12669522739
+  "osmId": 12669522739,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -7724,7 +8024,8 @@
   "nameEn": "Keoltochikin",
   "tx": 372,
   "ty": 411,
-  "osmId": 12669522852
+  "osmId": 12669522852,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -7732,7 +8033,8 @@
   "nameEn": "Sujangbanjeom",
   "tx": 360,
   "ty": 396,
-  "osmId": 12669522902
+  "osmId": 12669522902,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -7749,7 +8051,8 @@
   "nameEn": "Nolsi365",
   "tx": 341,
   "ty": 244,
-  "osmId": 12669768618
+  "osmId": 12669768618,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7757,7 +8060,8 @@
   "nameEn": "Sinjanegatmukeunjigimchijjeum",
   "tx": 339,
   "ty": 242,
-  "osmId": 12669768974
+  "osmId": 12669768974,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7765,7 +8069,8 @@
   "nameEn": "Yukhaegongsukhoecheongok",
   "tx": 358,
   "ty": 78,
-  "osmId": 12670086892
+  "osmId": 12670086892,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -7773,7 +8078,8 @@
   "nameEn": "Yeosuaenhoesenteo",
   "tx": 357,
   "ty": 43,
-  "osmId": 12670086922
+  "osmId": 12670086922,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",
@@ -7833,7 +8139,8 @@
   "nameEn": "Chamjoin Restaurant",
   "tx": 202,
   "ty": 425,
-  "osmId": 12671288484
+  "osmId": 12671288484,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7841,7 +8148,8 @@
   "nameEn": "Hansol Dosirak",
   "tx": 201,
   "ty": 423,
-  "osmId": 12671288485
+  "osmId": 12671288485,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -7849,7 +8157,8 @@
   "nameEn": "Pikpiksaendeuwichi&saelreodi",
   "tx": 201,
   "ty": 424,
-  "osmId": 12671288486
+  "osmId": 12671288486,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -7875,7 +8184,8 @@
   "nameEn": "Hogeo Yeosujeom",
   "tx": 206,
   "ty": 408,
-  "osmId": 12671298025
+  "osmId": 12671298025,
+  "dine": "pocha"
  },
  {
   "type": "hospital",
@@ -7907,7 +8217,8 @@
   "nameEn": "Maeksikeonchikin",
   "tx": 199,
   "ty": 437,
-  "osmId": 12672290645
+  "osmId": 12672290645,
+  "dine": "snack"
  },
  {
   "type": "pharmacy",
@@ -7923,7 +8234,8 @@
   "nameEn": "Wangdaebeok Restaurant",
   "tx": 202,
   "ty": 430,
-  "osmId": 12672290683
+  "osmId": 12672290683,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7931,7 +8243,8 @@
   "nameEn": "Namwan Restaurant",
   "tx": 204,
   "ty": 431,
-  "osmId": 12672290684
+  "osmId": 12672290684,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -7948,7 +8261,8 @@
   "nameEn": "Hwamol Restaurant",
   "tx": 297,
   "ty": 405,
-  "osmId": 12672339892
+  "osmId": 12672339892,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -7956,7 +8270,8 @@
   "nameEn": "Nangnangorijeup",
   "tx": 341,
   "ty": 413,
-  "osmId": 12672397408
+  "osmId": 12672397408,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -8000,7 +8315,8 @@
   "nameEn": "Naejogok Gukbap",
   "tx": 215,
   "ty": 394,
-  "osmId": 12672464592
+  "osmId": 12672464592,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -8017,7 +8333,8 @@
   "nameEn": "Nangnangorijeup",
   "tx": 211,
   "ty": 401,
-  "osmId": 12672469890
+  "osmId": 12672469890,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -8034,7 +8351,8 @@
   "nameEn": "Joseonjeilppya Haejangguk",
   "tx": 245,
   "ty": 398,
-  "osmId": 12672491830
+  "osmId": 12672491830,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -8059,7 +8377,8 @@
   "nameEn": "Guigueu Restaurant",
   "tx": 232,
   "ty": 384,
-  "osmId": 12672619023
+  "osmId": 12672619023,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -8101,7 +8420,8 @@
   "nameEn": "Susieo",
   "tx": 234,
   "ty": 381,
-  "osmId": 12673081172
+  "osmId": 12673081172,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -8127,7 +8447,8 @@
   "nameEn": "Gimbap Mail",
   "tx": 243,
   "ty": 352,
-  "osmId": 12673081355
+  "osmId": 12673081355,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8144,7 +8465,8 @@
   "nameEn": "Baekcheonseoneomail",
   "tx": 247,
   "ty": 355,
-  "osmId": 12673081379
+  "osmId": 12673081379,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -8161,7 +8483,8 @@
   "nameEn": "Geotramen",
   "tx": 256,
   "ty": 334,
-  "osmId": 12673081476
+  "osmId": 12673081476,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8178,7 +8501,8 @@
   "nameEn": "Yungudong",
   "tx": 197,
   "ty": 409,
-  "osmId": 12673163315
+  "osmId": 12673163315,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8221,7 +8545,8 @@
   "nameEn": "Silnaenangmeon Pocha",
   "tx": 192,
   "ty": 422,
-  "osmId": 12673163354
+  "osmId": 12673163354,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -8229,7 +8554,8 @@
   "nameEn": "Bapgujeongrodeu",
   "tx": 189,
   "ty": 421,
-  "osmId": 12673163359
+  "osmId": 12673163359,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -8245,7 +8571,8 @@
   "nameEn": "Yukyukgeon",
   "tx": 269,
   "ty": 369,
-  "osmId": 12673271951
+  "osmId": 12673271951,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -8253,7 +8580,8 @@
   "nameEn": "Basumkicheun",
   "tx": 273,
   "ty": 377,
-  "osmId": 12673271952
+  "osmId": 12673271952,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -8261,7 +8589,8 @@
   "nameEn": "1967badajiim",
   "tx": 272,
   "ty": 375,
-  "osmId": 12673271953
+  "osmId": 12673271953,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -8295,7 +8624,8 @@
   "nameEn": "Ttore Gimbap",
   "tx": 266,
   "ty": 386,
-  "osmId": 12673272224
+  "osmId": 12673272224,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8338,7 +8668,8 @@
   "nameEn": "Poyureseutoreong",
   "tx": 313,
   "ty": 400,
-  "osmId": 12675395156
+  "osmId": 12675395156,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8382,7 +8713,8 @@
   "nameEn": "Najujeun Gomtang",
   "tx": 334,
   "ty": 385,
-  "osmId": 12675442217
+  "osmId": 12675442217,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -8390,7 +8722,8 @@
   "nameEn": "Bapjangindwaejijjige",
   "tx": 335,
   "ty": 382,
-  "osmId": 12675442380
+  "osmId": 12675442380,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -8467,7 +8800,8 @@
   "nameEn": "BHK Chicken",
   "tx": 269,
   "ty": 320,
-  "osmId": 12675496429
+  "osmId": 12675496429,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8502,7 +8836,8 @@
   "nameEn": "Jjukkumeu",
   "tx": 193,
   "ty": 427,
-  "osmId": 12675524417
+  "osmId": 12675524417,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -8510,7 +8845,8 @@
   "nameEn": "Eommeo Restaurant",
   "tx": 193,
   "ty": 428,
-  "osmId": 12675524418
+  "osmId": 12675524418,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -8527,7 +8863,8 @@
   "nameEn": "Gimbap Nuri",
   "tx": 192,
   "ty": 436,
-  "osmId": 12675524434
+  "osmId": 12675524434,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -8535,7 +8872,8 @@
   "nameEn": "Jeongseongdaminsamgyetang",
   "tx": 188,
   "ty": 439,
-  "osmId": 12675524446
+  "osmId": 12675524446,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -8560,7 +8898,8 @@
   "nameEn": "Welbingeommeobunsik",
   "tx": 166,
   "ty": 457,
-  "osmId": 12675524529
+  "osmId": 12675524529,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -8568,7 +8907,8 @@
   "nameEn": "Dakirangnoljeo",
   "tx": 167,
   "ty": 458,
-  "osmId": 12675524534
+  "osmId": 12675524534,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -8610,7 +8950,8 @@
   "nameEn": "Motita",
   "tx": 158,
   "ty": 432,
-  "osmId": 12675534347
+  "osmId": 12675534347,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -8618,7 +8959,8 @@
   "nameEn": "Gohyeong Restaurant",
   "tx": 184,
   "ty": 453,
-  "osmId": 12675535553
+  "osmId": 12675535553,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -8626,7 +8968,8 @@
   "nameEn": "Chakhanjjungseuk",
   "tx": 180,
   "ty": 424,
-  "osmId": 12675536050
+  "osmId": 12675536050,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -8634,7 +8977,8 @@
   "nameEn": "Sanhu Restaurant",
   "tx": 182,
   "ty": 424,
-  "osmId": 12675536051
+  "osmId": 12675536051,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -8642,7 +8986,8 @@
   "nameEn": "Gohing Restaurant",
   "tx": 185,
   "ty": 427,
-  "osmId": 12675545926
+  "osmId": 12675545926,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -8703,7 +9048,8 @@
   "nameEn": "Kusiyakkeu",
   "tx": 207,
   "ty": 392,
-  "osmId": 12678083520
+  "osmId": 12678083520,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -8729,7 +9075,8 @@
   "nameEn": "Gonghwadongumujeup",
   "tx": 208,
   "ty": 377,
-  "osmId": 12678083929
+  "osmId": 12678083929,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -8737,7 +9084,8 @@
   "nameEn": "Hangukjeontongchuncheondeok Galbi",
   "tx": 211,
   "ty": 380,
-  "osmId": 12678083932
+  "osmId": 12678083932,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -8745,7 +9093,8 @@
   "nameEn": "Dongmon Restaurant",
   "tx": 215,
   "ty": 377,
-  "osmId": 12678178366
+  "osmId": 12678178366,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -8770,7 +9119,8 @@
   "nameEn": "Urijeup Restaurant",
   "tx": 256,
   "ty": 321,
-  "osmId": 12678192819
+  "osmId": 12678192819,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -8805,7 +9155,8 @@
   "nameEn": "Yeosumat Gimbap Nareo",
   "tx": 258,
   "ty": 318,
-  "osmId": 12678192839
+  "osmId": 12678192839,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -8813,7 +9164,8 @@
   "nameEn": "Myeongpummatjeup",
   "tx": 259,
   "ty": 317,
-  "osmId": 12678192844
+  "osmId": 12678192844,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -8821,7 +9173,8 @@
   "nameEn": "Munhwobunsik",
   "tx": 261,
   "ty": 312,
-  "osmId": 12678192861
+  "osmId": 12678192861,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -8829,7 +9182,8 @@
   "nameEn": "Hongpu",
   "tx": 214,
   "ty": 372,
-  "osmId": 12678212712
+  "osmId": 12678212712,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -8855,7 +9209,8 @@
   "nameEn": "Naenae Chicken",
   "tx": 229,
   "ty": 359,
-  "osmId": 12678212775
+  "osmId": 12678212775,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -8888,7 +9243,8 @@
   "nameEn": "Sseoltongdak",
   "tx": 238,
   "ty": 347,
-  "osmId": 12678212867
+  "osmId": 12678212867,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -8896,7 +9252,8 @@
   "nameEn": "Cheonanmon",
   "tx": 235,
   "ty": 345,
-  "osmId": 12678212872
+  "osmId": 12678212872,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -8904,7 +9261,8 @@
   "nameEn": "Bongpyeongmeokguksu",
   "tx": 223,
   "ty": 337,
-  "osmId": 12678213100
+  "osmId": 12678213100,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -8921,7 +9279,8 @@
   "nameEn": "Eommasun Restaurant",
   "tx": 238,
   "ty": 334,
-  "osmId": 12678224763
+  "osmId": 12678224763,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -8929,7 +9288,8 @@
   "nameEn": "Yeosuttukbaegeu",
   "tx": 248,
   "ty": 332,
-  "osmId": 12678240005
+  "osmId": 12678240005,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -8937,7 +9297,8 @@
   "nameEn": "Jinmeubanjeom",
   "tx": 250,
   "ty": 323,
-  "osmId": 12678240065
+  "osmId": 12678240065,
+  "dine": "chinese"
  },
  {
   "type": "restaurant",
@@ -8945,7 +9306,8 @@
   "nameEn": "Sikdeong Pocha",
   "tx": 251,
   "ty": 325,
-  "osmId": 12678240066
+  "osmId": 12678240066,
+  "dine": "pocha"
  },
  {
   "type": "restaurant",
@@ -8953,7 +9315,8 @@
   "nameEn": "Eommameot Restaurant",
   "tx": 248,
   "ty": 325,
-  "osmId": 12678240067
+  "osmId": 12678240067,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -8979,7 +9342,8 @@
   "nameEn": "Hyugesubunsik",
   "tx": 233,
   "ty": 335,
-  "osmId": 12679304447
+  "osmId": 12679304447,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -8996,7 +9360,8 @@
   "nameEn": "Jeulgeounsaenghwolbunsik",
   "tx": 230,
   "ty": 333,
-  "osmId": 12679304461
+  "osmId": 12679304461,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -9013,7 +9378,8 @@
   "nameEn": "Myeongso Restaurant",
   "tx": 239,
   "ty": 324,
-  "osmId": 12679313941
+  "osmId": 12679313941,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9030,7 +9396,8 @@
   "nameEn": "Wonjo40ban",
   "tx": 245,
   "ty": 318,
-  "osmId": 12679313993
+  "osmId": 12679313993,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -9038,7 +9405,8 @@
   "nameEn": "Pocheobunsik",
   "tx": 242,
   "ty": 321,
-  "osmId": 12679313994
+  "osmId": 12679313994,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -9064,7 +9432,8 @@
   "nameEn": "Dayang Restaurant",
   "tx": 243,
   "ty": 315,
-  "osmId": 12679314036
+  "osmId": 12679314036,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9108,7 +9477,8 @@
   "nameEn": "Meokgimeonhoe",
   "tx": 219,
   "ty": 333,
-  "osmId": 12679675166
+  "osmId": 12679675166,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -9222,7 +9592,8 @@
   "nameEn": "Hilsi Jokbal",
   "tx": 227,
   "ty": 174,
-  "osmId": 12686381123
+  "osmId": 12686381123,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -9247,7 +9618,8 @@
   "nameEn": "Saengsaengyeona",
   "tx": 232,
   "ty": 179,
-  "osmId": 12686478627
+  "osmId": 12686478627,
+  "dine": "pocha"
  },
  {
   "type": "shop",
@@ -9264,7 +9636,8 @@
   "nameEn": "Guksunamo",
   "tx": 235,
   "ty": 195,
-  "osmId": 12686478702
+  "osmId": 12686478702,
+  "dine": "gukbap"
  },
  {
   "type": "cafe",
@@ -9280,7 +9653,8 @@
   "nameEn": "Suyuriudongjeup",
   "tx": 236,
   "ty": 196,
-  "osmId": 12686478704
+  "osmId": 12686478704,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -9297,7 +9671,8 @@
   "nameEn": "Rahongbangmarateong",
   "tx": 243,
   "ty": 201,
-  "osmId": 12686478707
+  "osmId": 12686478707,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -9314,7 +9689,8 @@
   "nameEn": "Dagiyeo",
   "tx": 249,
   "ty": 198,
-  "osmId": 12686478709
+  "osmId": 12686478709,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -9322,7 +9698,8 @@
   "nameEn": "Jjangjoamacheo",
   "tx": 254,
   "ty": 210,
-  "osmId": 12686537012
+  "osmId": 12686537012,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -9330,7 +9707,8 @@
   "nameEn": "Deokchongagujjim",
   "tx": 255,
   "ty": 211,
-  "osmId": 12686537013
+  "osmId": 12686537013,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -9338,7 +9716,8 @@
   "nameEn": "Ekseuposikyok Restaurant",
   "tx": 256,
   "ty": 213,
-  "osmId": 12686537014
+  "osmId": 12686537014,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -9346,7 +9725,8 @@
   "nameEn": "Gyeolgukonil Gamjatang",
   "tx": 255,
   "ty": 209,
-  "osmId": 12686537016
+  "osmId": 12686537016,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -9417,7 +9797,8 @@
   "nameEn": "Hoedamjeong",
   "tx": 261,
   "ty": 225,
-  "osmId": 12686537029
+  "osmId": 12686537029,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9434,7 +9815,8 @@
   "nameEn": "Dadohe",
   "tx": 267,
   "ty": 306,
-  "osmId": 12686581037
+  "osmId": 12686581037,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -9442,7 +9824,8 @@
   "nameEn": "Ekseupomatjeup",
   "tx": 266,
   "ty": 307,
-  "osmId": 12686581038
+  "osmId": 12686581038,
+  "dine": "bbq"
  },
  {
   "type": "restaurant",
@@ -9450,7 +9833,8 @@
   "nameEn": "Yeokjeon Sashimi House Pojangjeonmon",
   "tx": 265,
   "ty": 309,
-  "osmId": 12686581040
+  "osmId": 12686581040,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -9458,7 +9842,8 @@
   "nameEn": "Dukkeobeu Restaurant",
   "tx": 261,
   "ty": 307,
-  "osmId": 12686581070
+  "osmId": 12686581070,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -9466,7 +9851,8 @@
   "nameEn": "Hyeongjae Restaurant",
   "tx": 259,
   "ty": 307,
-  "osmId": 12686581071
+  "osmId": 12686581071,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -9474,7 +9860,8 @@
   "nameEn": "Chikinran2",
   "tx": 260,
   "ty": 306,
-  "osmId": 12686581072
+  "osmId": 12686581072,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -9490,7 +9877,8 @@
   "nameEn": "Gwangwoninae",
   "tx": 257,
   "ty": 304,
-  "osmId": 12686614182
+  "osmId": 12686614182,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -9507,7 +9895,8 @@
   "nameEn": "Hwanggeummatjeup",
   "tx": 251,
   "ty": 299,
-  "osmId": 12686618131
+  "osmId": 12686618131,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -9515,7 +9904,8 @@
   "nameEn": "Huireok",
   "tx": 243,
   "ty": 290,
-  "osmId": 12690166405
+  "osmId": 12690166405,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9532,7 +9922,8 @@
   "nameEn": "Hwangtojanggunchikinbabekyo",
   "tx": 254,
   "ty": 244,
-  "osmId": 12690210004
+  "osmId": 12690210004,
+  "dine": "bbq"
  },
  {
   "type": "shop",
@@ -9584,7 +9975,8 @@
   "nameEn": "95guseutu",
   "tx": 268,
   "ty": 195,
-  "osmId": 12690223259
+  "osmId": 12690223259,
+  "dine": "snack"
  },
  {
   "type": "bank",
@@ -9617,7 +10009,8 @@
   "nameEn": "Ekseupohaemulsamheop",
   "tx": 284,
   "ty": 185,
-  "osmId": 12690223281
+  "osmId": 12690223281,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -9634,7 +10027,8 @@
   "nameEn": "Imonae Gimbap",
   "tx": 253,
   "ty": 160,
-  "osmId": 12690224822
+  "osmId": 12690224822,
+  "dine": "snack"
  },
  {
   "type": "cafe",
@@ -9650,7 +10044,8 @@
   "nameEn": "Ttobongne Tongdak",
   "tx": 252,
   "ty": 175,
-  "osmId": 12690224824
+  "osmId": 12690224824,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -9676,7 +10071,8 @@
   "nameEn": "Jadan Chicken",
   "tx": 264,
   "ty": 168,
-  "osmId": 12690224827
+  "osmId": 12690224827,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -9711,7 +10107,8 @@
   "nameEn": "Doyeo Jokbal",
   "tx": 273,
   "ty": 182,
-  "osmId": 12690224832
+  "osmId": 12690224832,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9754,7 +10151,8 @@
   "nameEn": "Chondakidumareu",
   "tx": 264,
   "ty": 148,
-  "osmId": 12691304369
+  "osmId": 12691304369,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -9762,7 +10160,8 @@
   "nameEn": "Chamsutgogitgeon",
   "tx": 281,
   "ty": 142,
-  "osmId": 12691304437
+  "osmId": 12691304437,
+  "dine": "bbq"
  },
  {
   "type": "cafe",
@@ -9823,7 +10222,8 @@
   "nameEn": "Gyedungchikin",
   "tx": 121,
   "ty": 181,
-  "osmId": 12695815115
+  "osmId": 12695815115,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -9831,7 +10231,8 @@
   "nameEn": "Hongteong",
   "tx": 121,
   "ty": 182,
-  "osmId": 12695815116
+  "osmId": 12695815116,
+  "dine": "gukbap"
  },
  {
   "type": "restaurant",
@@ -9839,7 +10240,8 @@
   "nameEn": "Kkochipinbeom",
   "tx": 122,
   "ty": 182,
-  "osmId": 12695815118
+  "osmId": 12695815118,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -9856,7 +10258,8 @@
   "nameEn": "Dongnehaengbokbapseong",
   "tx": 118,
   "ty": 181,
-  "osmId": 12695815120
+  "osmId": 12695815120,
+  "dine": "baekban"
  },
  {
   "type": "restaurant",
@@ -9864,7 +10267,8 @@
   "nameEn": "Deokchongbanjeom",
   "tx": 110,
   "ty": 181,
-  "osmId": 12695815127
+  "osmId": 12695815127,
+  "dine": "chinese"
  },
  {
   "type": "shop",
@@ -9890,7 +10294,8 @@
   "nameEn": "Baettak",
   "tx": 110,
   "ty": 177,
-  "osmId": 12695815140
+  "osmId": 12695815140,
+  "dine": "baekban"
  },
  {
   "type": "shop",
@@ -9907,7 +10312,8 @@
   "nameEn": "Suyeonnurungjibaeksok",
   "tx": 120,
   "ty": 137,
-  "osmId": 12695844535
+  "osmId": 12695844535,
+  "dine": "baekban"
  },
  {
   "type": "cafe",
@@ -9923,7 +10329,8 @@
   "nameEn": "Meksikeonchikin",
   "tx": 116,
   "ty": 189,
-  "osmId": 12695922438
+  "osmId": 12695922438,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -9931,7 +10338,8 @@
   "nameEn": "Daegawong Jokbal",
   "tx": 117,
   "ty": 189,
-  "osmId": 12695922439
+  "osmId": 12695922439,
+  "dine": "gukbap"
  },
  {
   "type": "shop",
@@ -9948,7 +10356,8 @@
   "nameEn": "Damoeo Sashimi House",
   "tx": 202,
   "ty": 754,
-  "osmId": 12761800085
+  "osmId": 12761800085,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -9956,7 +10365,8 @@
   "nameEn": "Dolsanhoemyeonggeo",
   "tx": 203,
   "ty": 751,
-  "osmId": 12761800086
+  "osmId": 12761800086,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -9964,7 +10374,8 @@
   "nameEn": "Yeosu Daege Jikpanjeong",
   "tx": 135,
   "ty": 671,
-  "osmId": 12761800282
+  "osmId": 12761800282,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -9989,7 +10400,8 @@
   "nameEn": "Badeo Sashimi House",
   "tx": 149,
   "ty": 658,
-  "osmId": 12762209326
+  "osmId": 12762209326,
+  "dine": "sashimi"
  },
  {
   "type": "lodging",
@@ -10057,7 +10469,8 @@
   "nameEn": "Baekchu Sashimi House",
   "tx": 182,
   "ty": 640,
-  "osmId": 12762209700
+  "osmId": 12762209700,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -10083,7 +10496,8 @@
   "nameEn": "Yageongejang",
   "tx": 191,
   "ty": 639,
-  "osmId": 12762223142
+  "osmId": 12762223142,
+  "dine": "sashimi"
  },
  {
   "type": "restaurant",
@@ -10091,7 +10505,8 @@
   "nameEn": "Badeom Restaurant",
   "tx": 262,
   "ty": 645,
-  "osmId": 12762224358
+  "osmId": 12762224358,
+  "dine": "baekban"
  },
  {
   "type": "lodging",
@@ -10168,7 +10583,8 @@
   "nameEn": "Dagiyeo",
   "tx": 321,
   "ty": 646,
-  "osmId": 12762274803
+  "osmId": 12762274803,
+  "dine": "snack"
  },
  {
   "type": "restaurant",
@@ -10176,7 +10592,8 @@
   "nameEn": "Eojanggon Sashimi House",
   "tx": 238,
   "ty": 743,
-  "osmId": 12762450376
+  "osmId": 12762450376,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -10245,7 +10662,8 @@
   "nameEn": "Sigolsangchareum",
   "tx": 363,
   "ty": 673,
-  "osmId": 12765420346
+  "osmId": 12765420346,
+  "dine": "sashimi"
  },
  {
   "type": "shop",
@@ -10270,7 +10688,8 @@
   "nameEn": "Kamelrieohoesenteo",
   "tx": 661,
   "ty": 348,
-  "osmId": 12778073272
+  "osmId": 12778073272,
+  "dine": "sashimi"
  },
  {
   "type": "cafe",

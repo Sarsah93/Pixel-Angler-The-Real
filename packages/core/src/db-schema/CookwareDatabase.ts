@@ -18,7 +18,16 @@ export const HEAT_SOURCES: HeatSourceDef[] = [
     id: 'portable_gas', nameKo: '휴대용 가스스토브', nameEn: 'Portable gas stove',
     maxHeatW: 1900, windSensitivity: 0.6, infiniteFuel: false, stage: 'field',
   },
+  // 370차 — 고깃집 · 조개구이집 탁자 가운데 연탄 화덕(가게가 불을 넣어 준다 · 연료 걱정 없음 · 실내라 바람 없음)
+  //   연탄 한 장 ≈ 3kW 남짓 — 가스레인지보다 세다. 석쇠만 올린다(`TABLE_GRILL_COOKWARE`).
+  {
+    id: 'yeontan_table', nameKo: '연탄 화덕', nameEn: 'Briquette grill',
+    maxHeatW: 2600, windSensitivity: 0, infiniteFuel: true, stage: 'table',
+  },
 ];
+
+/** 370차 — 식당 탁자 화덕에 늘 올라 있는 용기 */
+export const TABLE_GRILL_COOKWARE = 'grill_grate';
 
 export const COOKWARES: CookwareDef[] = [
   { id: 'pot_camp', nameKo: '코펠 냄비', nameEn: 'Camp pot', kind: 'pot', thermalMassJK: 380, capacityMl: 1800, maxTempC: 240, lossMult: 1 },

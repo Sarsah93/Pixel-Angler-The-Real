@@ -19,6 +19,8 @@ import { CURE_SUB } from './CureItems.js';
 import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
+import { DINE_ITEMS, MART_PORK_BELLY, dineMenu } from './DineMenus.js';   // 370차 식당 갈래
+import { DINE_STYLES, type DineStyle } from '@tra/core';
 import type { FurnKind } from './HomeFurniture.js';
 
 /** 건물(상점) 종류 */
@@ -106,11 +108,24 @@ export function shopHoursState(h: ShopHours, hour: number, minute: number): { te
   if (h === 'always') return { text: '24시간 영업', tone: 'open' };
   const pad = (n: number): string => `${String(n).padStart(2, '0')}:00`;
   const t = hour * 60 + minute;
-  const o = h.open * 60, c = h.close * 60;
-  if (t < o) return { text: `영업 전 · ${pad(h.open)} 개점`, tone: 'closed' };
-  if (t >= c) return { text: `영업 종료 · 내일 ${pad(h.open)} 개점`, tone: 'closed' };
-  if (c - t <= CLOSING_SOON_MIN) return { text: `곧 마감 · ${pad(h.close)}까지`, tone: 'soon' };
-  return { text: `영업 중 · ${pad(h.close)}까지`, tone: 'open' };
+  const o = h.open * 60;
+  // 370차 — 자정을 넘기는 가게(포차 18 → 3시 · 고깃집 17 → 24시): 닫는 시각을 다음 날로 본다
+  const c = (h.close <= h.open ? h.close + 24 : h.close) * 60;
+  const tt = h.close <= h.open && t < h.close * 60 ? t + 24 * 60 : t;
+  const closeLabel = pad(h.close % 24);
+  if (tt < o) return { text: `영업 전 · ${pad(h.open)} 개점`, tone: 'closed' };
+  if (tt >= c) return { text: `영업 종료 · ${h.close <= h.open ? '' : '내일 '}${pad(h.open)} 개점`, tone: 'closed' };
+  if (c - tt <= CLOSING_SOON_MIN) return { text: `곧 마감 · ${closeLabel}까지`, tone: 'soon' };
+  return { text: `영업 중 · ${closeLabel}까지`, tone: 'open' };
+}
+
+/** 370차 — 가게 한 곳의 영업시간(식당은 갈래마다) */
+export function shopHoursFor(kind: BuildingKind, dine?: DineStyle): ShopHours {
+  if (kind === 'restaurant' && dine) {
+    const d = DINE_STYLES[dine];
+    return d.open === d.close ? 'always' : { open: d.open, close: d.close };
+  }
+  return BUILDING_HOURS[kind];
 }
 
 /** 상점 판매 품목 (인벤토리 템플릿 + 가격/구매 한도) */
@@ -949,9 +964,17 @@ SHOP_CATALOG.daily.sells.push(...clothingEntries('daily'));
 SHOP_CATALOG.daily.sells.push(...PET_SALES_DAILY);
 SHOP_CATALOG.mart.sells.push(...PET_SALES_MART);
 SHOP_CATALOG.convenience.sells.push(...clothingEntries('convenience'));
+// 370차 — 식자재마트 삼겹살(캠핑 불요리) · 식당 갈래 메뉴의 효과 주입(아래 applyItemVitals가 SHOP_CATALOG만 돈다)
+SHOP_CATALOG.mart.sells.push(MART_PORK_BELLY as ShopEntry);
+for (const e of Object.values(DINE_ITEMS)) applyItemVitals(e);
 
-/** 359(2) 가게 한 곳의 진열 — 브랜드 매장은 간판(가게 이름)의 브랜드만 판다 */
-export function shopDefFor(kind: BuildingKind, shopName?: string): ShopDef {
+/** 359(2) 가게 한 곳의 진열 — 브랜드 매장은 간판(가게 이름)의 브랜드만 판다 · 370 식당은 갈래의 메뉴 */
+export function shopDefFor(kind: BuildingKind, shopName?: string, dine?: DineStyle, region?: string): ShopDef {
+  if (kind === 'restaurant' && dine) {
+    const d = DINE_STYLES[dine];
+    const legacy = (id: string): ShopEntry | undefined => SHOP_CATALOG.restaurant.sells.find((e) => e.id === id) ?? SHOP_CATALOG.pub.sells.find((e) => e.id === id);
+    return { ...SHOP_CATALOG.restaurant, name: d.nameKo, greeting: d.greetKo, buysProduce: d.buysProduce, sells: dineMenu(dine, legacy, region) as ShopEntry[] };
+  }
   if (kind !== 'brand') return SHOP_CATALOG[kind];
   const b = brandOfShopName(shopName) ?? 'tideway';
   const bd = CLOTHING_BRANDS[b];
@@ -975,6 +998,7 @@ for (const def of Object.values(SHOP_CATALOG)) for (const e of def.sells) {
   for (const b of e.bundle ?? []) SHOP_ITEM_IDS.add(b.tpl.id);
   if (e.unpack) SHOP_ITEM_IDS.add(e.unpack.id);
 }
+for (const id of Object.keys(DINE_ITEMS)) SHOP_ITEM_IDS.add(id);   // 370차 — 식당 갈래 메뉴
 
 /**
  * 223차 — 도면 종이. 도면 DB의 `learn: { via: 'shop' }` 가 가게(건물 종류)와 값을 정한다 —

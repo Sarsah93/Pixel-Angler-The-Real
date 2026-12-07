@@ -27,7 +27,7 @@ export interface HeatSourceDef {
   /** 연료 무한(집 가스레인지) */
   infiniteFuel: boolean;
   /** 어디에 서는가 */
-  stage: 'home' | 'field';
+  stage: 'home' | 'field' | 'table';   // 370 — table = 식당 탁자 가운데 연탄 화덕
 }
 
 export interface CookwareDef {

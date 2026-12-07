@@ -144,7 +144,7 @@ export const CROP_DATABASE: CropDef[] = [
     // 포기간 25~30cm → 칸당 9포기 · 잎 따기 4일마다 포기당 25g 안팎 · 한여름은 꽃대가 올라 멈춘다
     starts: [seed('lettuce', [3, 4, 5, 8, 9], 0.62, 55, 200), seedling('lettuce', [4, 5, 9, 10], 9, 25, 300)],
     harvest: { itemId: 'crop_lettuce', nameKo: '청치마 한 줌 (100g)', nameEn: 'Cheongchima, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 6 },
-    price: { base: 1200, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1200, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '흔히 「상추」라 부르는 청상추. 겉잎부터 따면 속에서 계속 올라온다. 여름 더위에는 꽃대가 서서 잎이 쓰다.',
     noteEn: 'The everyday green "sangchu". Pick the outer leaves and new ones keep coming from the centre. In summer heat it bolts and the leaves turn bitter.',
   },
@@ -153,7 +153,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('jeokchima', [3, 4, 5, 8, 9], 0.62, 55, 200), seedling('jeokchima', [4, 5, 9, 10], 9, 25, 300)],
     harvest: { itemId: 'crop_jeokchima', nameKo: '적치마 한 줌 (100g)', nameEn: 'Jeokchima, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 6 },
-    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '잎끝이 자주색으로 물드는 적상추. 햇빛을 많이 받을수록 붉다. 쌈에 가장 많이 오르는 품종.',
     noteEn: 'Red-tipped leaf lettuce — the more sun, the redder. The variety most often on a ssam table.',
   },
@@ -162,7 +162,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('kkot_lettuce', [3, 4, 5, 8, 9], 0.6, 55, 220), seedling('kkot_lettuce', [4, 5, 9, 10], 9, 25, 320)],
     harvest: { itemId: 'crop_kkot_lettuce', nameKo: '꽃상추 한 줌 (100g)', nameEn: 'Kkot-sangchu, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 5 },
-    price: { base: 1400, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1400, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '잎 가장자리가 꽃잎처럼 갈라지고 끝이 붉다. 잎이 얇아 더위에 약하고 하루만 지나도 시든다.',
     noteEn: 'Leaves split like petals with red tips. Thin leaves — dislikes heat and wilts within a day.',
   },
@@ -171,7 +171,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('cheongchukmyeon', [3, 4, 5, 8, 9], 0.62, 55, 200), seedling('cheongchukmyeon', [4, 5, 9, 10], 9, 25, 300)],
     harvest: { itemId: 'crop_cheongchukmyeon', nameKo: '청축면 한 줌 (100g)', nameEn: 'Cheongchukmyeon, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 6 },
-    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '잎이 곱슬곱슬 오그라드는(축면) 청상추. 포기가 둥글게 차서 한 번에 따는 양이 많다.',
     noteEn: 'Crinkled ("chukmyeon") green lettuce. Forms a round bush, so each picking is generous.',
   },
@@ -180,7 +180,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('jeokchukmyeon', [3, 4, 5, 8, 9], 0.6, 55, 220), seedling('jeokchukmyeon', [4, 5, 9, 10], 9, 25, 320)],
     harvest: { itemId: 'crop_jeokchukmyeon', nameKo: '적축면 한 줌 (100g)', nameEn: 'Jeokchukmyeon, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 6 },
-    price: { base: 1400, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1400, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '곱슬잎이 자줏빛으로 물드는 적상추. 색이 진할수록 값을 더 쳐준다.',
     noteEn: 'Crinkled red lettuce. Deeper colour fetches a better price.',
   },
@@ -189,7 +189,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('saengchae', [3, 4, 5, 8, 9], 0.62, 55, 200), seedling('saengchae', [4, 5, 9, 10], 9, 25, 300)],
     harvest: { itemId: 'crop_saengchae', nameKo: '생채 한 줌 (100g)', nameEn: 'Saengchae, a handful (100g)', qtyPerCell: [2, 3], repeat: { everyDays: 4, times: 10 }, holdDays: 6 },
-    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 },
+    price: { base: 1300, season: P_LETTUCE, volatility: 0.3 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '연한 잎이 속부터 겹겹이 차는 잎상추. 쌉쌀한 맛이 적어 무침 · 겉절이로 쓴다.',
     noteEn: 'Loose-leaf lettuce that fills from the centre. Little bitterness — used for salads and quick kimchi.',
   },
@@ -199,7 +199,7 @@ export const CROP_DATABASE: CropDef[] = [
     // 포기째 한 번 — 정식 뒤 35~40일 · 포기 300g 안팎 · 칸당 9포기
     starts: [seed('cheongromaine', [3, 4, 5, 8, 9], 0.6, 65, 260), seedling('cheongromaine', [4, 5, 9, 10], 9, 40, 400)],
     harvest: { itemId: 'crop_cheongromaine', nameKo: '청로메인 (1포기 · 약 300g)', nameEn: 'Green romaine (1 head, about 300g)', qtyPerCell: [8, 9], holdDays: 5 },
-    price: { base: 1500, season: P_LETTUCE, volatility: 0.2 },
+    price: { base: 1500, season: P_LETTUCE, volatility: 0.2 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '잎이 곧게 서서 포기를 이룬다. 겉잎을 따지 않고 포기째 벤다. 아삭하고 단맛이 있어 샐러드용.',
     noteEn: 'Upright leaves form a head; cut whole rather than picking leaves. Crisp and slightly sweet — a salad lettuce.',
   },
@@ -208,7 +208,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [3, 4, 5, 6, 9, 10, 11], water: 'high',
     starts: [seed('jeokromaine', [3, 4, 5, 8, 9], 0.58, 65, 280), seedling('jeokromaine', [4, 5, 9, 10], 9, 40, 420)],
     harvest: { itemId: 'crop_jeokromaine', nameKo: '적로메인 (1포기 · 약 300g)', nameEn: 'Red romaine (1 head, about 300g)', qtyPerCell: [8, 9], holdDays: 5 },
-    price: { base: 1700, season: P_LETTUCE, volatility: 0.2 },
+    price: { base: 1700, season: P_LETTUCE, volatility: 0.2 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '잎이 적갈색으로 물든 로메인. 서늘할수록 색이 깊고, 더우면 녹색으로 돌아온다.',
     noteEn: 'Romaine with reddish-brown leaves. Cool weather deepens the colour; heat turns it back to green.',
   },
@@ -218,7 +218,7 @@ export const CROP_DATABASE: CropDef[] = [
     // 반결구 — 속잎이 버터처럼 부드럽다 · 포기 250g 안팎
     starts: [seed('butterhead', [3, 4, 5, 8, 9], 0.58, 65, 280), seedling('butterhead', [4, 5, 9, 10], 9, 40, 420)],
     harvest: { itemId: 'crop_butterhead', nameKo: '버터헤드 (1포기 · 약 250g)', nameEn: 'Butterhead (1 head, about 250g)', qtyPerCell: [8, 9], holdDays: 4 },
-    price: { base: 1800, season: P_LETTUCE, volatility: 0.2 },
+    price: { base: 1800, season: P_LETTUCE, volatility: 0.2 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     noteKo: '속잎이 버터처럼 부드럽게 겹치는 반결구 상추. 잎이 연해 상하기 쉽고, 포기째 거둬 바로 판다.',
     noteEn: 'Semi-heading lettuce with soft, buttery inner leaves. Bruises easily — cut whole and sell soon.',
   },
@@ -227,7 +227,7 @@ export const CROP_DATABASE: CropDef[] = [
     inMart: true, site: 'plot', growMonths: [5, 6, 7, 8, 9], water: 'mid',
     starts: [seed('perilla', [4, 5], 0.7, 60, 200), seedling('perilla', [5, 6], 4, 35, 300)],
     harvest: { itemId: 'crop_perilla', nameKo: '깻잎 한 묶음 (20장)', nameEn: 'Perilla leaves, a bundle (20 leaves)', qtyPerCell: [2, 3], repeat: { everyDays: 5, times: 12 }, holdDays: 7 },
-    price: { base: 800, season: P_PERILLA, volatility: 0.2 },
+    price: { base: 800, season: P_PERILLA, volatility: 0.2 }, cookIngredient: 'ssam',   // 370차 — 고깃집 쌈
     // 284차 — 깻순(순지르기한 새순 — 관리 일 `pinch_tip`에서 나온다 · 들깨 밭에서도 같은 것) · 데쳐 볶는 나물
     byproducts: [{
       itemId: 'crop_perilla_shoot', nameKo: '깻순 한 줌 (100g)', nameEn: 'Perilla shoots, a handful (100g)', kind: 'food', at: 'care',

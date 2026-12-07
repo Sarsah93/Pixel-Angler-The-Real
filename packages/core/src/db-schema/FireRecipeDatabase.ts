@@ -62,6 +62,22 @@ const PET_MEAL_STAGES: RecipeStageDef[] = [
   ST('식혀서 한 끼씩 나눈다', 'Let it cool and portion it out', 'final'),
 ];
 
+/** 370차 — 탁자 석쇠 고기 구이: 연탄에 석쇠를 달구고 고기를 올려 뒤집어 가며 굽는다 */
+const MEAT_GRILL_STAGES: RecipeStageDef[] = [
+  ST('연탄 불에 석쇠를 달군다', 'Heat the grate over the briquette', 'start'),
+  ST('달궈지면 고기를 올린다', 'When hot, lay the meat on', 'boil'),
+  ST('한 면이 익으면 뒤집는다', 'Turn it when one side is done', 'mainCooked'),
+  ST('기름장 · 쌈을 곁들인다', 'Serve with salted sesame oil and wraps', 'final'),
+];
+
+/** 370차 — 조개구이: 석쇠에 조개를 올려 입이 벌어질 때까지 */
+const SHELL_GRILL_STAGES: RecipeStageDef[] = [
+  ST('연탄 불에 석쇠를 달군다', 'Heat the grate over the briquette', 'start'),
+  ST('조개를 올린다', 'Lay the shellfish on', 'boil'),
+  ST('입이 벌어지면 뒤집어 국물을 지킨다', 'When they open, turn them to keep the juice', 'mainCooked'),
+  ST('마늘 · 고추를 얹는다', 'Top with garlic and chili', 'final'),
+];
+
 export const FIRE_RECIPES: FireRecipeDef[] = [
   {
     id: 'stew_red', nameKo: '서더리 매운탕', nameEn: 'Fish-frame maeuntang', family: 'stew_red', photoKey: 'food_stew_red',
@@ -385,6 +401,80 @@ export const FIRE_RECIPES: FireRecipeDef[] = [
     stages: PET_MEAL_STAGES, doneWhen: 'mainCooked', tempBand: [85, 100], servingC: 30, coolTauMin: 35, textureDecayPerHour: 0.05,
     cookMin: 18, servings: 4, baseValueKrw: 0,
     vitals: { hungerRestore: 0, hydrationRestore: 0, hpRestore: 0, fatigueRestore: 0 },
+  },
+  // ── 370차 — 식당 탁자 석쇠(고깃집 · 조개구이집) · 마트 삼겹살로 캠핑에서도 ──
+  {
+    id: 'grill_pork_belly', nameKo: '삼겹살 구이', nameEn: 'Grilled pork belly', family: 'grill',
+    descKo: '연탄 석쇠에 삼겹살을 노릇하게 굽는다. 기름장에 찍어 쌈에 싸 먹는다.',
+    descEn: "Pork belly browned over the briquette grill, dipped in salted sesame oil and wrapped.",
+    cookware: ['grate', 'pan'],
+    required: [
+      R('pork_belly', 'main', 150, 600, 1),
+      R('salt', 'season', 0.25, 1, 3, { ideal: 0.5 }),
+    ],
+    optional: [R('ssam', 'finish', 1, 3, 3), R('garlic', 'season', 0.25, 1, 3), R(['chili_green', 'chili_red'], 'finish', 1, 2, 3)],
+    maxExtraKinds: 3, targetSaltPct: 0.9, targetSugarSpoons: 0,
+    stages: MEAT_GRILL_STAGES, doneWhen: 'mainCooked', tempBand: [170, 230], servingC: 60, coolTauMin: 12, textureDecayPerHour: 0.35,
+    flipEverySec: 150, cookMin: 10, servings: 1, baseValueKrw: 16000,
+    vitals: { hungerRestore: 27, hydrationRestore: 1, hpRestore: 30, fatigueRestore: 10 },
+  },
+  {
+    id: 'grill_pork_neck', nameKo: '목살 구이', nameEn: 'Grilled pork neck', family: 'grill',
+    descKo: '기름이 적고 쫄깃한 목살을 두툼하게 굽는다.',
+    descEn: "Lean, chewy pork neck grilled in thick cuts.",
+    cookware: ['grate', 'pan'],
+    required: [
+      R('pork_neck', 'main', 150, 600, 1),
+      R('salt', 'season', 0.25, 1, 3, { ideal: 0.5 }),
+    ],
+    optional: [R('ssam', 'finish', 1, 3, 3), R('garlic', 'season', 0.25, 1, 3), R(['chili_green', 'chili_red'], 'finish', 1, 2, 3)],
+    maxExtraKinds: 3, targetSaltPct: 0.9, targetSugarSpoons: 0,
+    stages: MEAT_GRILL_STAGES, doneWhen: 'mainCooked', tempBand: [170, 230], servingC: 60, coolTauMin: 12, textureDecayPerHour: 0.35,
+    flipEverySec: 150, cookMin: 10, servings: 1, baseValueKrw: 16000,
+    vitals: { hungerRestore: 22, hydrationRestore: 1, hpRestore: 28, fatigueRestore: 10 },
+  },
+  {
+    id: 'grill_black_pork', nameKo: '흑돼지 구이', nameEn: 'Grilled Jeju black pork', family: 'grill',
+    descKo: '두꺼운 흑돼지를 멜젓 대신 소금에 찍어 먹는다. 껍질이 쫄깃하다.',
+    descEn: "Thick Jeju black pork with its chewy rind, eaten with salt.",
+    cookware: ['grate', 'pan'],
+    required: [
+      R('black_pork', 'main', 150, 600, 1),
+      R('salt', 'season', 0.25, 1, 3, { ideal: 0.5 }),
+    ],
+    optional: [R('ssam', 'finish', 1, 3, 3), R('garlic', 'season', 0.25, 1, 3), R(['chili_green', 'chili_red'], 'finish', 1, 2, 3)],
+    maxExtraKinds: 3, targetSaltPct: 0.9, targetSugarSpoons: 0,
+    stages: MEAT_GRILL_STAGES, doneWhen: 'mainCooked', tempBand: [170, 230], servingC: 60, coolTauMin: 12, textureDecayPerHour: 0.35,
+    flipEverySec: 150, cookMin: 10, servings: 1, baseValueKrw: 22000,
+    vitals: { hungerRestore: 25, hydrationRestore: 1, hpRestore: 32, fatigueRestore: 12 },
+  },
+  {
+    id: 'grill_beef_galbi', nameKo: '소갈비 구이', nameEn: 'Grilled marinated beef ribs', family: 'grill',
+    descKo: '간장 양념이 밴 소갈비를 타지 않게 자주 뒤집으며 굽는다.',
+    descEn: "Soy-marinated beef ribs, turned often so the sugar does not burn.",
+    cookware: ['grate', 'pan'],
+    required: [
+      R('beef_galbi', 'main', 200, 750, 1),
+    ],
+    optional: [R('ssam', 'finish', 1, 3, 3), R('garlic', 'season', 0.25, 1, 3), R(['chili_green', 'chili_red'], 'finish', 1, 2, 3)],
+    maxExtraKinds: 3, targetSaltPct: 1.0, targetSugarSpoons: 0.6,
+    stages: MEAT_GRILL_STAGES, doneWhen: 'mainCooked', tempBand: [170, 230], servingC: 60, coolTauMin: 12, textureDecayPerHour: 0.35,
+    flipEverySec: 150, cookMin: 10, servings: 1, baseValueKrw: 36000,
+    vitals: { hungerRestore: 26, hydrationRestore: 1, hpRestore: 38, fatigueRestore: 14 },
+  },
+  {
+    id: 'grill_shellfish', nameKo: '조개구이', nameEn: 'Grilled shellfish', family: 'grill',
+    descKo: '석쇠에 조개를 올려 입이 벌어질 때까지 굽는다. 바닷물 간이 그대로 배어 있다.',
+    descEn: 'Shellfish on the grate until they pop open — seasoned by the sea itself.',
+    cookware: ['grate'],
+    required: [
+      R(['clam', 'mussel', 'oyster', 'abalone'], 'main', 150, 1500, 1),
+    ],
+    optional: [R('garlic', 'season', 0.25, 1, 3), R(['chili_green', 'chili_red'], 'finish', 1, 2, 3)],
+    maxExtraKinds: 2, targetSaltPct: 0, targetSugarSpoons: 0,
+    stages: SHELL_GRILL_STAGES, doneWhen: 'mainCooked', tempBand: [140, 220], servingC: 60, coolTauMin: 12, textureDecayPerHour: 0.4,
+    cookMin: 8, servings: 1, baseValueKrw: 18000,
+    vitals: { hungerRestore: 12, hydrationRestore: 7, hpRestore: 22, fatigueRestore: 14 },
   },
 ];
 

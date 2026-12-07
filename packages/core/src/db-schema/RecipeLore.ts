@@ -120,6 +120,47 @@ export const RECIPE_LORE: Record<string, RecipeLore> = {
     ingredientTipKo: '여수 앞바다 갯장어(하모) — 「잔잔함」을 끝내면 정우미에게 배웁니다.',
     ingredientTipEn: 'Pike conger (hamo) from Yeosu waters — taught by Jeong Umi after “Stillness”.',
   },
+  // ── 370차 — 탁자 석쇠 ──
+  grill_pork_belly: {
+    shortDescriptionKo: '연탄 석쇠에 노릇하게 구운 삼겹살. 기름장에 찍어 쌈에 싼다.',
+    shortDescriptionEn: 'Pork belly browned on a briquette grill, dipped and wrapped.',
+    cookingTipKo: '석쇠가 충분히 달궈진 뒤 올리고, 핏물이 비치면 한 번 뒤집습니다.',
+    cookingTipEn: 'Lay it on only once the grate is hot; turn once when the juices show.',
+    ingredientTipKo: '고깃집에서 1인분씩 사거나 식자재마트 삼겹살로. 텃밭 상추 · 깻잎이 쌈이 됩니다.',
+    ingredientTipEn: 'Buy it by the portion at a barbecue house or from the grocery. Garden lettuce and perilla make the wraps.',
+  },
+  grill_pork_neck: {
+    shortDescriptionKo: '두툼하게 썬 목살 구이 — 기름이 적고 쫄깃하다.',
+    shortDescriptionEn: 'Thick-cut pork neck — lean and chewy.',
+    cookingTipKo: '두께가 있어 겉만 타기 쉽습니다. 불 가장자리로 옮겨 속까지 익히세요.',
+    cookingTipEn: 'Thick cuts char outside first — move it to the edge of the fire to cook through.',
+    ingredientTipKo: '고깃집 목살 1인분.',
+    ingredientTipEn: 'A portion of pork neck from a barbecue house.',
+  },
+  grill_black_pork: {
+    shortDescriptionKo: '껍질째 두껍게 썬 제주 흑돼지 구이.',
+    shortDescriptionEn: 'Thick Jeju black pork, rind on.',
+    cookingTipKo: '껍질 쪽을 먼저 바짝 굽고 소금에 찍어 먹습니다.',
+    cookingTipEn: 'Crisp the rind side first and eat it with salt.',
+    ingredientTipKo: '고깃집 흑돼지 1인분.',
+    ingredientTipEn: 'A portion of black pork from a barbecue house.',
+  },
+  grill_beef_galbi: {
+    shortDescriptionKo: '간장 양념에 재운 소갈비 구이.',
+    shortDescriptionEn: 'Soy-marinated beef ribs.',
+    cookingTipKo: '양념의 단맛이 금방 탑니다. 자주 뒤집고 소금은 넣지 않습니다.',
+    cookingTipEn: 'The sweet marinade burns fast. Turn often and add no salt.',
+    ingredientTipKo: '고깃집 양념 소갈비 1인분 — 이미 간이 되어 있습니다.',
+    ingredientTipEn: 'A portion of marinated ribs — already seasoned.',
+  },
+  grill_shellfish: {
+    shortDescriptionKo: '석쇠 위에서 입을 벌린 조개 — 바닷물 간 그대로.',
+    shortDescriptionEn: 'Shellfish popped open on the grate, seasoned by the sea.',
+    cookingTipKo: '입이 벌어지면 바로 뒤집어 국물을 지킵니다. 간은 하지 않습니다.',
+    cookingTipEn: 'Turn them as soon as they open to keep the juice. No salt.',
+    ingredientTipKo: '조개구이집 모둠이나 해루질로 캔 바지락 · 홍합 · 굴 · 전복. 잡아 온 것은 상차림 값만 냅니다.',
+    ingredientTipEn: 'The house platter, or clams, mussels, oysters and abalone you foraged — bring your own and pay only for the table.',
+  },
 };
 
 /** 어종별 변형 전용 설명 (§4 — 매운탕 3종 · 255차 대표 조합). 없으면 `variantDescription()`이 틀(`RECIPE_VARIANT_DESC`)로 문장을 만든다 */

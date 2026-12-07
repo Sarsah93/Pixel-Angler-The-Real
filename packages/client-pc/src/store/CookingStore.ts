@@ -13,7 +13,7 @@
 
 import { cvCss, shapeCuesOn } from '../ui/ColorAssist.js';
 import { FISH_DATABASE,
-  TUNING, getHeatSource, getCookware, getFuel, getFireRecipe, getCookIngredient, ingredientOfItem, reqFor,
+  TUNING, TABLE_GRILL_COOKWARE, getHeatSource, getCookware, getFuel, getFireRecipe, getCookIngredient, ingredientOfItem, reqFor,
   createCookSession, canAddIngredient, addIngredient as coreAddIngredient, setHeat as coreSetHeat, flip as coreFlip,
   stepCook, finishCook, dishStarsAt, dishValueKrw, dishVitalsMult, dishItemName, checkComposition,
   isVariantRecipe, createDishInstance, cookSpeciesNames, recipeEffectOf, dishDiscoveryId, isFarmProduce, namulVariantOf,
@@ -27,6 +27,8 @@ import { DiscoveryStore } from './DiscoveryStore.js';
 import { prologueProtects, PROLOGUE_PROTECT_MSG } from './Prologue.js';
 
 export const HOME_STOVE_ID = 'home_stove';
+/** 370차 — 식당 탁자 연탄 화덕(앉은 동안만 있다 · 일어나 나가면 치운다) */
+export const TABLE_GRILL_ID = 'table_grill';
 /** 요리 아이템 신선도 배율 — dishStarsAt(condMult) */
 const COND_MULT: Record<string, number> = { live: 1, fresh: 1, chilled: 1, normal: 0.7, frozen: 0.9, thawed: 0.75, bad: 0.25, spoiled: 0 };
 
@@ -69,6 +71,34 @@ class CookingStoreClass {
   }
 
   isHome(st: DeployedStove): boolean { return st.instanceId === HOME_STOVE_ID; }
+  /** 370차 — 식당 탁자 연탄 화덕인가 */
+  isTable(st: DeployedStove): boolean { return st.instanceId === TABLE_GRILL_ID; }
+  /** 370차 — 가게 · 집에 붙은 화구(연료 무한 · 바람 없음 · 회수 · 용기 갈기 없음) */
+  isFixed(st: DeployedStove): boolean { return this.isHome(st) || this.isTable(st); }
+
+  /** 370차 — 식당 탁자 화덕 — 석쇠가 늘 올라 있고 연탄은 가게가 넣는다 */
+  ensureTableGrill(): DeployedStove {
+    let st = this.byId(TABLE_GRILL_ID);
+    if (!st) {
+      st = {
+        instanceId: TABLE_GRILL_ID, heatSourceId: 'yeontan_table', mapId: 'dine', tileX: 0, tileY: 0,
+        fuelRemainMin: -1, cookwareId: TABLE_GRILL_COOKWARE, cookwareItemId: null, stoveItemId: null,
+        placedAtMs: Date.now(), lastTickMs: Date.now(), session: null,
+      };
+      GameState.deployedStoves.push(st);
+    }
+    return st;
+  }
+
+  /** 370차 — 탁자를 떠난다 — 화덕을 치운다(석쇠 위 것은 그대로 두고 나온다) · 남긴 것이 있었는가 */
+  clearTableGrill(): boolean {
+    const idx = GameState.deployedStoves.findIndex((s) => s.instanceId === TABLE_GRILL_ID);
+    if (idx < 0) return false;
+    const left = !!GameState.deployedStoves[idx]!.session?.contents.length;
+    GameState.deployedStoves.splice(idx, 1);
+    GameState.markDirty();
+    return left;
+  }
 
   // ═══════════════════════════════════════════════
   // 설치 · 회수 · 연료 · 용기
@@ -99,7 +129,7 @@ class CookingStoreClass {
    */
   undoPlace(st: DeployedStove, fuelItem: InvItem): boolean {
     const idx = GameState.deployedStoves.indexOf(st);
-    if (idx < 0 || this.isHome(st) || (st.session && st.session.contents.length > 0)) return false;
+    if (idx < 0 || this.isFixed(st) || (st.session && st.session.contents.length > 0)) return false;
     if (st.stoveItemId) InventoryStore.recoverPlaceable(st.stoveItemId);
     if (st.cookwareItemId) InventoryStore.recoverPlaceable(st.cookwareItemId);
     InventoryStore.giveBack(fuelItem, 1);
@@ -111,6 +141,7 @@ class CookingStoreClass {
   /** 회수 가능 사유 — 조리 중·완성 얹힘이면 거부 */
   recoverBlockReason(st: DeployedStove): string | null {
     if (this.isHome(st)) return '집 가스레인지는 회수할 수 없습니다';
+    if (this.isTable(st)) return '가게 화덕입니다';
     if (st.session && st.session.contents.length > 0) return '먼저 요리를 내리세요';
     return null;
   }
@@ -149,6 +180,7 @@ class CookingStoreClass {
   }
 
   detachCookware(st: DeployedStove): CookActionResult {
+    if (this.isTable(st)) return { ok: false, message: '가게 석쇠입니다' };   // 370차
     if (!st.cookwareItemId) return { ok: false, message: '장착된 용기가 없습니다' };
     if (st.session && st.session.contents.length > 0) return { ok: false, message: '먼저 요리를 내리세요' };
     if (!InventoryStore.recoverPlaceable(st.cookwareItemId)) return { ok: false, message: '인벤토리 칸이 부족합니다' };
@@ -160,7 +192,7 @@ class CookingStoreClass {
   addFuel(st: DeployedStove, canItem: InvItem): CookActionResult {
     const fuel = getFuel(canItem.fuelId ?? '');
     if (!fuel || fuel.heatSourceId !== st.heatSourceId) return { ok: false, message: '이 화구에 맞는 연료가 아닙니다' };
-    if (this.isHome(st)) return { ok: false, message: '집 가스레인지는 연료가 필요 없습니다' };
+    if (this.isFixed(st)) return { ok: false, message: this.isTable(st) ? '연탄은 가게에서 넣어 줍니다' : '집 가스레인지는 연료가 필요 없습니다' };
     if (st.fuelRemainMin > fuel.minutesPerUnit * 0.5) return { ok: false, message: '아직 연료가 남아 있습니다' };
     if (!InventoryStore.removeQty(canItem.id, 1)) return { ok: false, message: '캐니스터가 없습니다' };
     st.fuelRemainMin = Math.max(0, st.fuelRemainMin) + fuel.minutesPerUnit;
@@ -211,7 +243,8 @@ class CookingStoreClass {
     if (def.unit === 'g') {
       // 156차 — 주재료 어종은 아이템이 사라진 뒤에도 요리 개체가 알아야 한다(255차 — 전복죽을 뺀 여덟 요리 · 채집 조개도 생물 id)
       const r = this.addIngredientRaw(st, m.ing, m.units, fresh01, item.id, m.weightG, item.speciesId);
-      if (r.ok) { InventoryStore.removeItem(item.id, false); if (item.toxin) st.toxin = true; if (item.traded) st.traded = true; }   // 229차 — 독은 냄비로 옮겨 간다 · 233차 거래품 계보도
+      // 370차 — 묶음으로 쌓인 g 재료(고기 1인분)는 하나만 뺀다(어획물은 언제나 한 마리 한 칸)
+      if (r.ok) { if (item.qty > 1) InventoryStore.removeQty(item.id, 1); else InventoryStore.removeItem(item.id, false); if (item.toxin) st.toxin = true; if (item.traded) st.traded = true; }   // 229차 — 독은 냄비로 옮겨 간다 · 233차 거래품 계보도
       return r;
     }
     const perQty = item.cookUnitsPerQty ?? 1;
@@ -283,7 +316,7 @@ class CookingStoreClass {
     const rank = GameState.skillRanks['life_cook'] ?? 0;
     // 235차 — 요리 스킬 2단계부터 가게 채소로도 반 개(4.5)까지 오른다(별 다섯은 직접 기른 채소만)
     const dish = finishCook(s, r, cw, {
-      nowMs: Date.now(), skillRank: rank, stoveKind: this.isHome(st) ? 'home' : 'field', halfStar: rank >= 2,
+      nowMs: Date.now(), skillRank: rank, stoveKind: this.isFixed(st) ? 'home' : 'field', halfStar: rank >= 2,
     });
     // 365차 — 반려동물 생선밥: 사람 요리가 아니다 — 뼈를 바른 한 그릇씩(주재료 약 80g에 한 그릇 · 1 ~ 8)
     if (r.id === 'pet_fishmeal' && !dish.burnt) {
@@ -419,7 +452,7 @@ class CookingStoreClass {
     let simSec = (gapMs / 1000) * TUNING.cook.timeScale;
     // 오래 비운 뒤(1시간 초과 실경과)는 시뮬 상한 — 어차피 탔거나 식었다
     simSec = Math.min(simSec, 6 * 3600);
-    const env: CookEnv = { windMps: this.isHome(st) ? 0 : this.windProvider(st.mapId), ambientC: 20, fuelOk: this.fuelOk(st) };
+    const env: CookEnv = { windMps: this.isFixed(st) ? 0 : this.windProvider(st.mapId), ambientC: 20, fuelOk: this.fuelOk(st) };
     let changed = false;
     while (simSec > 0) {
       const dt = Math.min(5, simSec);

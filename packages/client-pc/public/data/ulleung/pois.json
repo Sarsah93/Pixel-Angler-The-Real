@@ -21,7 +21,8 @@
   "nameEn": "Ulring Sashimi House",
   "tx": 573,
   "ty": 714,
-  "osmId": 368971860
+  "osmId": 368971860,
+  "dine": "sashimi"
  },
  {
   "type": "ferry_terminal",
@@ -247,7 +248,8 @@
   "nameEn": "Burgeria",
   "tx": 536,
   "ty": 692,
-  "osmId": 9113577817
+  "osmId": 9113577817,
+  "dine": "snack"
  },
  {
   "type": "shop",
@@ -342,7 +344,8 @@
   "nameEn": "Arireong Restaurant",
   "tx": 614,
   "ty": 494,
-  "osmId": 12944842980
+  "osmId": 12944842980,
+  "dine": "baekban"
  },
  {
   "type": "shop",

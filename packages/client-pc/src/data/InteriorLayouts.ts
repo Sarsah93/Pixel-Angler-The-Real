@@ -20,7 +20,8 @@
  *   붙박이 그림은 3D로 굽는다(`tools/prerender/fixtures.py` → `PrerenderFixtureArt` · 키 = `fixtureArtKey`).
  */
 
-import type { CharDir, CharRole } from '@tra/core';
+import type { CharDir, CharRole, DineStyle, DineTable } from '@tra/core';
+import { DINE_STYLES, DINE_STYLE_IDS } from '@tra/core';
 import type { BuildingKind } from './ShopCatalog.js';
 
 /** 실내 틀 */
@@ -42,7 +43,9 @@ export type FixtureArt =
   // 284차 — 방앗간 압착기
   | 'oil_press'
   // 366차 — 동물병원 보호 칸(낮은 울타리 · 깔개)
-  | 'pen';
+  | 'pen'
+  // 370차 — 식당 갈래(고깃집 석쇠 원탁 · 노포 드럼통 · 둥근 스툴 · 포차 플라스틱 원탁 · 빨간 의자 · 중식 회전 원탁)
+  | 'grill_table' | 'drum_table' | 'stool' | 'plastic_table' | 'plastic_stool' | 'rotary_table';
 
 export interface FixtureDef {
   id: string;
@@ -58,6 +61,8 @@ export interface FixtureDef {
   seatDir?: CharDir;
   /** 363차 — 붙박이 앞(쓰는 쪽)이 보는 방향(기본 아래). 세로 계산대 = 'left'. 앉는 것은 `seatDir`를 따른다 */
   face?: CharDir;
+  /** 370차 — 석쇠 원탁에 붙은 자리 — 앉으면 「구워 먹기」 */
+  grill?: boolean;
 }
 
 /** 실내의 사람(점원 · 간호사 · 경매사) — 발 위치(칸 단위 실수) */
@@ -218,6 +223,78 @@ function foodLayout(kind: BuildingKind): InteriorLayout {
       ...table('t5', 12, 11),
     ],
     people: [{ tx: 12.5, ty: 3.3, dir: 'down', role: v.role, greetKo: v.greet }],
+    mat: { tx: 8, fw: 2 },
+  };
+}
+
+/**
+ * 370차 — 식당 갈래별 배치(18×15칸 · 1m 칸 · 계산대 · 문 매트 자리는 옛 식당과 같다).
+ *  - 석쇠 원탁(스테인리스 · 노포 드럼통) 2×2칸 + 둥근 스툴 넷(탁자를 바라본다 · 앉으면 「구워 먹기」) — 고깃집 · 조개구이집
+ *  - 플라스틱 원탁 + 빨간 의자 넷 — 포장마차
+ *  - 앉은뱅이 밥상 + 방석 넷 — 국밥집 · 백반집 · 횟집(좌식)
+ *  - 6인 회전 원탁 — 중식당 · 2인 탁자 — 분식
+ * 가운데 8 · 9열은 문 매트에서 계산대로 가는 길이라 비운다.
+ */
+const DINE_LOOK: Record<DineTable, { floor: FloorStyle; wall: WallStyle; decor: InteriorLayout['wallDecor']; corner: FixtureDef[] }> = {
+  two_seat: { floor: 'wood', wall: 'warm', decor: ['kitchen', 'menu', 'window'], corner: [{ id: 'plant_a', art: 'plant', tx: 0, ty: 2, fw: 1, fh: 1 }] },
+  grill_steel: { floor: 'concrete', wall: 'warm', decor: ['menu', 'window', 'clock'], corner: [{ id: 'ice', art: 'ice_chest', tx: 0, ty: 2, fw: 2, fh: 1 }, { id: 'boxes', art: 'stock_boxes', tx: 3, ty: 2, fw: 2, fh: 1 }] },
+  grill_drum: { floor: 'concrete', wall: 'pub', decor: ['menu', 'clock', 'bottles'], corner: [{ id: 'barrel_a', art: 'barrel', tx: 0, ty: 2, fw: 1, fh: 1 }, { id: 'boxes', art: 'stock_boxes', tx: 2, ty: 2, fw: 2, fh: 1 }] },
+  plastic_round: { floor: 'concrete', wall: 'pub', decor: ['bottles', 'menu', 'clock'], corner: [{ id: 'barrel_a', art: 'barrel', tx: 0, ty: 2, fw: 1, fh: 1 }, { id: 'ice', art: 'ice_chest', tx: 2, ty: 2, fw: 2, fh: 1 }] },
+  floor: { floor: 'ondol', wall: 'warm', decor: ['kitchen', 'menu', 'window'], corner: [{ id: 'tank', art: 'fish_tank', tx: 0, ty: 2, fw: 4, fh: 1 }] },
+  rotary: { floor: 'dark_wood', wall: 'warm', decor: ['menu', 'window', 'clock'], corner: [{ id: 'plant_a', art: 'plant', tx: 0, ty: 2, fw: 1, fh: 1 }, { id: 'plant_b', art: 'plant', tx: 6, ty: 2, fw: 1, fh: 1 }] },
+};
+
+function dineSeats(table: DineTable): FixtureDef[] {
+  const out: FixtureDef[] = [];
+  const S = (id: string, art: FixtureArt, tx: number, ty: number, dir: CharDir, grill = false): FixtureDef =>
+    ({ id, art, tx, ty, fw: 1, fh: 1, action: 'sit', seatDir: dir, ...(grill ? { grill: true } : {}) });
+  if (table === 'grill_steel' || table === 'grill_drum') {
+    const art: FixtureArt = table === 'grill_drum' ? 'drum_table' : 'grill_table';
+    ([[2, 7], [12, 7], [2, 11], [12, 11]] as const).forEach(([tx, ty], i) => {
+      out.push({ id: `g${i}`, art, tx, ty, fw: 2, fh: 2 },
+        S(`g${i}_l`, 'stool', tx - 1, ty, 'right', true), S(`g${i}_r`, 'stool', tx + 2, ty + 1, 'left', true),
+        S(`g${i}_t`, 'stool', tx + 1, ty - 1, 'down', true), S(`g${i}_b`, 'stool', tx, ty + 2, 'up', true));
+    });
+  } else if (table === 'plastic_round') {
+    ([[2, 7], [5, 7], [12, 7], [15, 7], [2, 11], [5, 11], [12, 11], [15, 11]] as const).forEach(([tx, ty], i) => {
+      out.push({ id: `p${i}`, art: 'plastic_table', tx, ty, fw: 1, fh: 1 },
+        S(`p${i}_l`, 'plastic_stool', tx - 1, ty, 'right'), S(`p${i}_r`, 'plastic_stool', tx + 1, ty, 'left'),
+        S(`p${i}_t`, 'plastic_stool', tx, ty - 1, 'down'), S(`p${i}_b`, 'plastic_stool', tx, ty + 1, 'up'));
+    });
+  } else if (table === 'floor') {
+    ([[1, 7], [4, 7], [12, 7], [15, 7], [1, 11], [4, 11], [12, 11], [15, 11]] as const).forEach(([tx, ty], i) => {
+      out.push({ id: `f${i}`, art: 'low_table', tx, ty, fw: 2, fh: 1 },
+        S(`f${i}_a`, 'cushion', tx, ty - 1, 'down'), S(`f${i}_b`, 'cushion', tx + 1, ty - 1, 'down'),
+        S(`f${i}_c`, 'cushion', tx, ty + 1, 'up'), S(`f${i}_d`, 'cushion', tx + 1, ty + 1, 'up'));
+    });
+  } else if (table === 'rotary') {
+    ([[2, 7], [12, 7]] as const).forEach(([tx, ty], i) => {
+      out.push({ id: `r${i}`, art: 'rotary_table', tx, ty, fw: 3, fh: 3 },
+        S(`r${i}_t1`, 'chair', tx, ty - 1, 'down'), S(`r${i}_t2`, 'chair', tx + 2, ty - 1, 'down'),
+        S(`r${i}_b1`, 'chair', tx, ty + 3, 'up'), S(`r${i}_b2`, 'chair', tx + 2, ty + 3, 'up'),
+        S(`r${i}_l`, 'chair', tx - 1, ty + 1, 'right'), S(`r${i}_r`, 'chair', tx + 3, ty + 1, 'left'));
+    });
+  } else {
+    ([[1, 6], [6, 7], [13, 7], [2, 10], [12, 11]] as const).forEach(([tx, ty], i) => out.push({ id: `t${i}`, art: 'table', tx, ty, fw: 2, fh: 1 },
+      S(`t${i}_c1`, 'chair', tx, ty + 1, 'up'), S(`t${i}_c2`, 'chair', tx + 1, ty + 1, 'up')));
+  }
+  return out;
+}
+
+/** 370차 — 식당 한 곳의 배치(갈래 · 탁자 모양) */
+export function dineLayout(style: DineStyle, table: DineTable): InteriorLayout {
+  const d = DINE_STYLES[style], look = DINE_LOOK[table];
+  return {
+    key: `dine_${style}_${table}`, template: 'food', it: IT, cols: 18, rows: 15,
+    floor: look.floor, wall: look.wall, accent: d.accent, goods: [0xe8c070, 0xc85a3a, 0x8ac06a, 0xf0e8d8],
+    wallDecor: look.decor,
+    fixtures: [
+      ...look.corner,
+      { id: 'counter_side', art: 'counter', tx: 9, ty: 2, fw: 1, fh: 2, face: 'left' },
+      { id: 'counter', art: 'counter', tx: 9, ty: 4, fw: 9, fh: 1, action: 'trade' },
+      ...dineSeats(table),
+    ],
+    people: [{ tx: 12.5, ty: 3.3, dir: 'down', role: 'cook', greetKo: d.greetKo }],
     mat: { tx: 8, fw: 2 },
   };
 }
@@ -457,8 +534,9 @@ export function homeLayoutOf(npcId: string): InteriorLayout | null {
 }
 
 /** 건물 종류 + 상호 → 실내 배치. 보건소는 `kind = null` */
-export function interiorLayoutOf(kind: BuildingKind | null, name: string): InteriorLayout {
+export function interiorLayoutOf(kind: BuildingKind | null, name: string, dine?: { style: DineStyle; table: DineTable }): InteriorLayout {
   if (kind === null) return clinicLayout();
+  if (kind === 'restaurant' && dine) return dineLayout(dine.style, dine.table);   // 370차
   if (kind === 'vet') return vetLayout();   // 366차
   const t = interiorTemplateOf(kind, name);
   if (t === 'auction') return auctionLayout();
@@ -471,6 +549,8 @@ export function interiorLayoutOf(kind: BuildingKind | null, name: string): Inter
 export const SAMPLE_LAYOUTS = (): InteriorLayout[] => [
   storeLayout('convenience'), storeLayout('mart'), storeLayout('daily'), storeLayout('pharmacy'), storeLayout('nursery'), storeLayout('mill'), storeLayout('processor'), storeLayout('hardware'), storeLayout('clothes'), storeLayout('brand'),
   foodLayout('restaurant'), foodLayout('cafe'), foodLayout('pub'),
+  // 370차 — 식당 갈래 배치(탁자 모양마다 · 간판 색이 든 계산대는 갈래마다)
+  ...DINE_STYLE_IDS.map((st) => dineLayout(st, DINE_STYLES[st].table)), dineLayout('bbq', 'grill_drum'),
   tackleLayout(), clinicLayout(), vetLayout(), auctionLayout(),
   ...Object.entries(HOME_LAYOUTS).map(([id, f]) => f(id)),
 ];
@@ -480,7 +560,7 @@ const GOODS_ART: ReadonlySet<FixtureArt> = new Set<FixtureArt>(['wall_shelf', 'c
 
 /** 363차 — 붙박이가 실제로 보는 쪽(앉는 것은 앉은 사람이 보는 쪽 · 나머지는 `face` · 기본 아래) */
 export function fixtureFace(f: FixtureDef): CharDir {
-  if (f.seatDir && (f.art === 'chair' || f.art === 'sofa' || f.art === 'cushion' || f.art === 'bench')) return f.seatDir;
+  if (f.seatDir && (f.art === 'chair' || f.art === 'sofa' || f.art === 'cushion' || f.art === 'bench' || f.art === 'plastic_stool')) return f.seatDir;   // 370 — 빨간 의자도 등받이가 있다
   return f.face ?? 'down';
 }
 

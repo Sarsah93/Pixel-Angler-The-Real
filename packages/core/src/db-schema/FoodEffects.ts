@@ -50,6 +50,17 @@ export const RECIPE_EFFECTS: Record<string, FoodEffectDef> = {
     nameKo: '덕장 마을의 저녁', nameEn: 'Supper by the racks', descKo: '40분 동안 허기 감소 속도 -10%', descEn: 'Hunger drains 10% slower for 40 min' },
   stew_hamo_yeosu: { id: 'summer_restore', kind: 'fatigue_recovery', magnitude: 0.1, durationMin: 35,
     nameKo: '여름 보양', nameEn: 'Summer restorative', descKo: '35분 동안 피로 감소량 +10%', descEn: 'Fatigue recovers 10% faster for 35 min' },
+  // ── 370차 — 탁자 석쇠 ──
+  grill_pork_belly: { id: 'hearty_pork', kind: 'satiety', magnitude: 0.12, durationMin: 50,
+    nameKo: '배부른 저녁', nameEn: 'Full supper', descKo: '50분 동안 허기 감소 속도 -12%', descEn: 'Hunger drains 12% slower for 50 min' },
+  grill_pork_neck: { id: 'hearty_neck', kind: 'satiety', magnitude: 0.1, durationMin: 45,
+    nameKo: '든든함', nameEn: 'Hearty', descKo: '45분 동안 허기 감소 속도 -10%', descEn: 'Hunger drains 10% slower for 45 min' },
+  grill_black_pork: { id: 'island_pork', kind: 'satiety', magnitude: 0.12, durationMin: 50,
+    nameKo: '섬 돼지 한 판', nameEn: 'Island pork', descKo: '50분 동안 허기 감소 속도 -12%', descEn: 'Hunger drains 12% slower for 50 min' },
+  grill_beef_galbi: { id: 'feast', kind: 'fatigue_recovery', magnitude: 0.12, durationMin: 45,
+    nameKo: '잔칫날', nameEn: 'Feast day', descKo: '45분 동안 피로 회복량 +12%', descEn: 'Fatigue recovers 12% faster for 45 min' },
+  grill_shellfish: { id: 'seaside_night', kind: 'fatigue_recovery', magnitude: 0.08, durationMin: 30,
+    nameKo: '바닷가의 밤', nameEn: 'Night by the sea', descKo: '30분 동안 피로 회복량 +8%', descEn: 'Fatigue recovers 8% faster for 30 min' },
 };
 
 export function recipeEffectOf(recipeId: string): FoodEffectDef | undefined {

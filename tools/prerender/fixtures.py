@@ -477,12 +477,78 @@ def pen():                                               # 366 동물병원 보�
     fence(X1, Y0, X1, Y1, 18)          # 오른쪽
     fence(X0, Y0, X1, Y0, 10)          # 앞(남) — 낮게(안의 아이가 보이게)
 
+# ── 370차 식당 갈래 ──
+def _yeontan(cx, cy, z):                                 # 가운데 연탄 화덕 — 쇠 테 · 붉은 연탄 · 석쇠
+    B.cyl(metal(), cx, cy, 7.4, z - 0.6, z + 0.4, 16)
+    B.cyl(mat('Coal', 0x3a2a26), cx, cy, 6.2, z - 0.2, z + 0.6, 16)
+    for (dx, dy) in ((0, 0), (-3, -2), (3, -2), (-3, 2), (3, 2), (0, -4), (0, 4)):
+        B.cyl(mat('Ember', 0xe8602a, 'white'), cx + dx, cy + dy, 0.9, z + 0.6, z + 0.9, 6)
+    for i in range(-3, 4):                               # 석쇠 살
+        B.box(mat('Grate', 0x8a9098, 'metal'), cx - 6.4, cy + i * 1.8 - 0.25, z + 1.0, cx + 6.4, cy + i * 1.8 + 0.25, z + 1.4)
+
+def _duct(cx, cy, z):                                    # 배기 덕트 — 천장에서 내려온 은색 관 · 깔때기
+    st = mat('Duct', 0xc8ccd2, 'metal')
+    B.cyl(st, cx, cy, 2.6, z + 18, z + 44, 12)
+    B.cyl(st, cx, cy, 8.5, z + 14, z + 18, 16, r1=3.0)
+
+def grill_table():                                       # 고깃집 스테인리스 원탁(2 × 2칸) — 한 다리 · 가운데 연탄 · 배기 덕트
+    st = steel()
+    B.cyl(metal(), 0, 0, 3.0, 0, 21, 10); B.cyl(metal(), 0, 0, 9, 0, 1.2, 14)
+    B.cyl(st, 0, 0, 24, 21, 23, 28)
+    B.cyl(mat('Rim', 0x8a9098, 'metal'), 0, 0, 24.4, 22.4, 23.2, 28)
+    _yeontan(0, 0, 23)
+    for a_ in (30, 150, 270):                            # 쌈 접시 · 반찬
+        x, y = 16 * math.cos(math.radians(a_)), 16 * math.sin(math.radians(a_))
+        B.cyl(white(), x, y, 3.2, 23, 23.8, 10)
+        B.blob(mat('Side%d' % a_, [0x5ab04a, 0xc8502a, 0xe8c070][a_ // 120 % 3], 'leaf'), (x, y, 24.4), 1.6, 1, squash=0.5)
+    _duct(0, 0, 23)
+
+def drum_table():                                        # 노포 드럼통 탁자 — 기름 드럼 몸통 · 둥근 상판 · 연탄
+    drum = mat('Drum', 0x2f5a7a, 'metal')
+    B.cyl(drum, 0, 0, 13, 0, 21, 16)
+    for z in (5, 14): B.cyl(mat('DrumRib', 0x24485f), 0, 0, 13.4, z, z + 1.2, 16)
+    B.cyl(mat('DrumTop', 0x9aa0a8, 'metal'), 0, 0, 22, 21, 23, 24)
+    _yeontan(0, 0, 23)
+    for a_ in (60, 200):
+        x, y = 15 * math.cos(math.radians(a_)), 15 * math.sin(math.radians(a_))
+        B.cyl(white(), x, y, 3.0, 23, 23.8, 10)
+    B.cyl(mat('Soju', 0x3a9a5a, 'glass'), 12, -12, 1.4, 23, 30, 8)
+
+def stool():                                             # 둥근 스툴 — 쇠 다리 넷 · 둥근 방석
+    legs(metal(), -5, -5, 5, 5, 13, 1.1)
+    B.cyl(mat('StoolSeat', 0xb03a2a), 0, 0, 7.2, 13, 15, 14)
+
+def plastic_table():                                     # 포장마차 플라스틱 원탁(1칸) — 주황 상판 · 굵은 다리
+    pl = mat('PlasticTop', 0xe07a2a)
+    legs(mat('PlasticLeg', 0xd06a22), -9, -9, 9, 9, 20, 2.2)
+    B.cyl(pl, 0, 0, 14.5, 20, 22, 20)
+    B.cyl(mat('Pot', 0x9aa0a8, 'metal'), 0, 0, 5, 22, 26, 14)
+    B.cyl(mat('Broth', 0xc8702a), 0, 0, 4.4, 25.6, 26.2, 14)
+    B.cyl(mat('SojuB', 0x3a9a5a, 'glass'), 9, -7, 1.3, 22, 28.5, 8)
+
+def plastic_stool():                                     # 빨간 플라스틱 의자 — 낮은 등받이(북쪽)
+    red = mat('PlasticRed', 0xc8302a)
+    legs(red, -6.5, -6.5, 6.5, 6.5, 12, 1.6)
+    B.box(red, -7, -7, 12, 7, 7, 13.6, bevel=0.4)
+    B.box(red, -7, 5.2, 13.6, 7, 6.8, 22, bevel=0.4)
+
+def rotary_table():                                      # 중식 6인 회전 원탁(3 × 3칸) — 빨간 천 · 유리 돌림판 · 요리
+    B.cyl(dark(), 0, 0, 4, 0, 22, 10)
+    B.cyl(mat('Cloth', 0xb02a3a), 0, 0, 40, 22, 24, 32)
+    B.cyl(mat('ClothHem', 0x8a1f2c), 0, 0, 40.5, 19, 22, 32)
+    B.cyl(glass(), 0, 0, 20, 24, 25, 28)
+    for i, c in enumerate((0x3a2a20, 0xd8a040, 0xc8502a)):
+        ang = math.radians(i * 120 + 20)
+        B.cyl(white(), 12 * math.cos(ang), 12 * math.sin(ang), 4.5, 25, 26, 14)
+        B.blob(mat('Dish%d' % i, c), (12 * math.cos(ang), 12 * math.sin(ang), 26.6), 3, 1, squash=0.45)
+
 MODELS = {k: v for k, v in globals().items() if callable(v) and k in {
     'wall_shelf', 'cooler', 'gondola', 'counter', 'back_shelf', 'stock_boxes', 'table', 'chair', 'fish_tank', 'plant', 'barrel',
     'book_shelf', 'rod_rack', 'lure_wall', 'bait_fridge', 'display_table', 'ice_chest', 'drying_rack', 'reception', 'partition',
     'bench', 'exam_bed', 'med_cabinet', 'scale', 'water_cooler', 'crate_row', 'podium', 'ice_pile', 'hand_cart', 'wardrobe', 'tv',
     'sink', 'fridge', 'low_table', 'cushion', 'futon', 'futon_open', 'bed', 'desk', 'sofa', 'rug', 'suitcase', 'bamboo',
-    'tool_wall', 'workbench', 'oil_press', 'pen'}}
+    'tool_wall', 'workbench', 'oil_press', 'pen',
+    'grill_table', 'drum_table', 'stool', 'plastic_table', 'plastic_stool', 'rotary_table'}}
 
 def bench():                                             # 대기 의자 — 이어 붙은 좌석 · 등받이(북쪽)
     fr = metal(); seat = mat('BenchSeat', 0x4a8a72)

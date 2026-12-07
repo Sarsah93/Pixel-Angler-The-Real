@@ -66,6 +66,31 @@ export const FOOD_NUTRITION: Record<string, FoodNutrition> = {
   grill_tilefish_jeju: { g: 300, kcal: 400, ml: 40 },
   braise_saury_guryongpo: { g: 400, kcal: 600, ml: 120 },
   stew_hamo_yeosu:  { g: 600, kcal: 520, ml: 400 },
+  // 370차 — 식당 갈래 메뉴(다 된 음식 1인분)
+  dine_mulhoe: { g: 500, kcal: 420, ml: 350 },
+  dine_hoedeopbap: { g: 450, kcal: 560, ml: 120 },
+  dine_doenjang: { g: 400, kcal: 180, ml: 300 },
+  dine_naengmyeon: { g: 650, kcal: 480, ml: 450 },
+  dine_jogaetang: { g: 600, kcal: 220, ml: 450 },
+  dine_dwaeji_gukbap: { g: 700, kcal: 650, ml: 450 },
+  dine_haejangguk: { g: 700, kcal: 500, ml: 450 },
+  dine_sundae: { g: 300, kcal: 550, ml: 40 },
+  dine_baekban: { g: 650, kcal: 720, ml: 250 },
+  dine_kimchi_jjigae: { g: 450, kcal: 300, ml: 300 },
+  dine_eomuktang: { g: 700, kcal: 420, ml: 450 },
+  dine_gyeranmari: { g: 250, kcal: 380, ml: 40 },
+  dine_jjajang: { g: 650, kcal: 780, ml: 120 },
+  dine_jjamppong: { g: 800, kcal: 690, ml: 450 },
+  dine_tangsuyuk: { g: 400, kcal: 920, ml: 40 },
+  dine_tteokbokki: { g: 350, kcal: 480, ml: 120 },
+  dine_gimbap: { g: 250, kcal: 420, ml: 40 },
+  dine_chicken: { g: 350, kcal: 900, ml: 40 },
+  // 370차 — 탁자 석쇠 구이 1인분(고기 200 ~ 250g · 쌈 곁들임 제외)
+  grill_pork_belly: { g: 200, kcal: 660, ml: 30 },
+  grill_pork_neck:  { g: 200, kcal: 520, ml: 35 },
+  grill_black_pork: { g: 200, kcal: 600, ml: 30 },
+  grill_beef_galbi: { g: 250, kcal: 620, ml: 45 },
+  grill_shellfish:  { g: 400, kcal: 280, ml: 150 },
 };
 
 /** 영양 → 허기·수분 회복 % (하루 필요량 대비) */
