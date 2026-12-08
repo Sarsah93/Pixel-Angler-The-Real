@@ -890,7 +890,10 @@
     const follow = LEASH * 0.6;
     let tgt = DG.trail[0] ?? p;
     for (let k = DG.trail.length - 1; k >= 0; k--) { const q2 = DG.trail[k]; if (Math.hypot(q2.x - p.x, q2.y - p.y) >= follow) { tgt = q2; break; } }
-    const tx = tgt.x, ty = tgt.y + 2, dx = tx - DG.x, dy = ty - DG.y, d = Math.hypot(dx, dy);
+    let tx = tgt.x, ty = tgt.y + 2;
+    // 371(5) 돌아서 반대로 가면 지나온 자리 목표가 개가 선 자리 — 주인 쪽 줄 0.6만큼 뒤를 노린다(게임 WalkDogField와 같은 식)
+    { const dogD = Math.hypot(DG.x - p.x, DG.y - p.y); if (P.moving && dogD > follow && Math.hypot(tx - p.x, ty - p.y) >= dogD - 2) { tx = p.x + ((DG.x - p.x) / dogD) * follow; ty = p.y + ((DG.y - p.y) / dogD) * follow; } }
+    const dx = tx - DG.x, dy = ty - DG.y, d = Math.hypot(dx, dy);
     // 주인이 뛰면 개도 뛴다(게임은 0.09 · 0.11px/ms — 주인이 빠르면 목줄이 끌어 준다)
     let speed = d > LEASH * 0.4 ? (P.moving ? (P.running ? 0.3 : 0.2) : 0.06) : 0;
     DG.t += dtMs;
@@ -902,7 +905,12 @@
       DG.anim = speed >= 0.25 ? 'run' : 'walk'; DG.dir = dirOf(dx, dy);
     }
     const ld = Math.hypot(DG.x - p.x, DG.y - p.y);
-    if (ld > LEASH) { const k = LEASH / ld, nx = p.x + (DG.x - p.x) * k, ny = p.y + (DG.y - p.y) * k; if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; } else if (ld > LEASH * 2) { DG.x = p.x - 20; DG.y = p.y + 6; } }
+    if (ld > LEASH) {
+      const k = LEASH / ld, nx = p.x + (DG.x - p.x) * k, ny = p.y + (DG.y - p.y) * k;
+      // 371(5) 끌려올 때는 주인 쪽을 보고 걷거나 뛴다(앉은 자세 · 옛 방향 그대로 미끄러지지 않게)
+      if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; DG.anim = P.running ? 'run' : 'walk'; DG.dir = dirOf(p.x - DG.x, p.y - DG.y); DG.still = 0; }
+      else if (ld > LEASH * 2) { DG.x = p.x - 20; DG.y = p.y + 6; }
+    }
   }
   /** 지금 개 그림 칸(자세 · 몇째 장 · 열) */
   function dogFrame() {

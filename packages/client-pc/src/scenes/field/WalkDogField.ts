@@ -329,6 +329,10 @@ export class WalkDogField {
         if (Math.hypot(q.x - p.x, q.y - p.y) >= follow) { target = q; break; }
       }
       tx = target.x; ty = target.y + 2;
+      // 371(5) 주인이 돌아서 반대쪽으로 가면 지나온 자리 목표가 개가 이미 선 자리(개보다 주인에게 멀다) — 그때는 주인 쪽으로 줄 길이 0.6만큼 뒤를 노린다
+      //   (옛 식은 「안 움직여도 됨」이 되어 줄에만 끌려왔다 — 사용자 리포트 「펫이 저 상태로 끌려오는 현상」)
+      const dogD = Math.hypot(this.x - p.x, this.y - p.y);
+      if (p.moving && dogD > follow && Math.hypot(tx - p.x, ty - p.y) >= dogD - 2) { tx = p.x + ((this.x - p.x) / dogD) * follow; ty = p.y + ((this.y - p.y) / dogD) * follow; }
       const d = Math.hypot(tx - this.x, ty - this.y);
       speed = d > leashPx * 0.4 ? (p.moving ? 0.09 : 0.06) : 0;
       if (!p.moving && d < leashPx * 0.5) {
@@ -357,7 +361,11 @@ export class WalkDogField {
       if (ld > leashPx) {
         const k = leashPx / ld;
         const nx = p.x + (this.x - p.x) * k, ny = p.y + (this.y - p.y) * k;
-        if (this.host.walkablePx(nx, ny)) { this.addDistance(Math.hypot(nx - this.x, ny - this.y), pet, now); this.x = nx; this.y = ny; }
+        if (this.host.walkablePx(nx, ny)) {
+          this.addDistance(Math.hypot(nx - this.x, ny - this.y), pet, now); this.x = nx; this.y = ny;
+          // 371(5) 끌려올 때는 주인 쪽을 보고 걷거나 뛴다(앉은 자세 · 옛 방향 그대로 미끄러지지 않게)
+          this.anim = ld - leashPx > 0.06 * delta ? 'run' : 'walk'; this.dir = dirOf(p.x - this.x, p.y - this.y); this.modeMs = 0;
+        }
         else if (ld > leashPx * 2) this.placeNear(p.x, p.y);
       }
     }
