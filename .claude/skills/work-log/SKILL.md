@@ -46,6 +46,7 @@ description: Pixel Angler 작업 기록·문서 체계 (docs/wiki 4층 — 구�
    - 구현 라이브러리 — 항목 상태 · 차수 · 머리 숫자(core dist 실측) · 바닥 줄.
    - 남은 과업 설계 — 현황 표 · 대과제 단계 · 사용자 대기 큐 · 착수 순서.
    - 채비 모딩 순서도 — `RigTree.childrenOf`가 바뀌었으면 칸 · 갈래 · 규칙 · 경로 예시. 그대로면 첫 문단의 「N차 기준」만 올린다.
+   - **복셀 캐릭터 시안(371(2) 사용자 지시 — 아티팩트를 갱신할 때마다 함께)** — `docs/artifacts/vox346/`(시험장 `play369/` 그림 · 판정을 게임과 같게 · 「해 볼 것」 · 차수 줄) → `root` + `files`로 같은 주소에 발행.
    - 원본은 `docs/artifacts/*.html`을 고쳐 발행한다(세션 scratchpad는 사라진다). 발행 전 `node tools/check_artifact_page.cjs`로
      넘침 · 겹침 · pageerror 0과 밝음 · 어두움 · 폰 폭 스크린샷을 본다. 워크로그 §8에 네 주소와 판(Version)을 적는다.
 

@@ -552,7 +552,7 @@ export class EquipmentPanel extends DraggablePanel {
       const g = this.scene.add.graphics();
       g.fillStyle(on ? 0x3a3020 : 0x1c2027, 1); g.fillRect(x, y, CW, CH);
       g.lineStyle(on ? 2 : 1, on ? 0xd9a441 : 0x4d5667, 1); g.strokeRect(x, y, CW, CH);
-      const col = k === 'cast' ? VOX_SEQ.cast[0] + this.castFormBase() + 2 : VOX_SEQ[k][0] + (k === 'idle' ? 0 : 3);
+      const col = k === 'cast' ? VOX_SEQ.cast[0] + this.castFormBase() + 3 : VOX_SEQ[k][0] + (k === 'idle' ? 0 : 3);
       if (k === 'cast') this.castChipAt = { x, y, w: CW, h: CH };
       // 3배 시트를 1/6로 — 칸 32px(캐릭터 약 26px)
       const ic = this.scene.add.image(x + CW / 2, y + CH - 2, texKey, voxFrameName(2, col)).setOrigin(0.5, 0.86).setScale(1 / 6);
@@ -564,7 +564,7 @@ export class EquipmentPanel extends DraggablePanel {
   }
 
   /** 371 던지기 자세 — 둘 중 하나를 골라 둔다(필드에서 던질 때 쓴다) */
-  private castFormBase(): number { return GameState.castForm === 'threequarter' ? 4 : 0; }
+  private castFormBase(): number { return GameState.castForm === 'threequarter' ? 6 : 0; }   // 371(2) 자세마다 6장
   private drawCastFormChips(cx: number, y: number): void {
     const forms: ['overhead' | 'threequarter', string][] = [['overhead', '오버헤드'], ['threequarter', '쓰리쿼터']];
     const W = 74, H = 20, GAPX = 8, x0 = cx - (W * 2 + GAPX) / 2;
@@ -590,8 +590,8 @@ export class EquipmentPanel extends DraggablePanel {
     if (!spr || !spr.active) return;
     const key = spr.texture.key;
     if (!isVoxTexture(key)) return;   // 굽는 동안의 옛 그림은 정면 한 장
-    const [c0, n] = this.previewAnim === 'cast' ? [VOX_SEQ.cast[0] + this.castFormBase(), 4] : VOX_SEQ[this.previewAnim];   // 371 고른 자세의 넉 장
-    const ms = this.previewAnim === 'idle' ? 300 : this.previewAnim === 'cast' ? 320 : this.previewAnim === 'walk' ? 58 : 40;
+    const [c0, n] = this.previewAnim === 'cast' ? [VOX_SEQ.cast[0] + this.castFormBase(), 6] : VOX_SEQ[this.previewAnim];   // 371 고른 자세의 넉 장
+    const ms = this.previewAnim === 'idle' ? 300 : this.previewAnim === 'cast' ? 210 : this.previewAnim === 'walk' ? 58 : 40;
     const f = Math.floor(this.previewT / ms) % n;
     spr.setFrame(voxFrameName(this.previewRow, c0 + f));
   }

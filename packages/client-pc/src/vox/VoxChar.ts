@@ -23,7 +23,7 @@ export type VoxDir = 'down' | 'downright' | 'right' | 'upright' | 'up' | 'upleft
 export const VOX_DIRS: VoxDir[] = DIRS.map(([n]) => n as VoxDir);
 export const VOX_CELL = CELL;
 
-type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish' | 'cast';
+type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish' | 'cast' | 'crank';
 /** 열 차례 — [동작, 그 동작의 몇 번째] */
 export const VOX_COLS: [AnimName, number][] = [
   ...[0, 1, 2, 3].map((i): [AnimName, number] => ['idle', i]),
@@ -31,10 +31,11 @@ export const VOX_COLS: [AnimName, number][] = [
   ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['run12', i]),
   ['sit', 0],
   ...[0, 1, 2, 3, 4].map((i): [AnimName, number] => ['fish', i]),
-  ...Array.from({ length: 8 }, (_, i): [AnimName, number] => ['cast', i]),   // 371 던지기(오버헤드 4 · 쓰리쿼터 4) — 주인공 온 시트만(마을 사람 가벼운 시트에는 없다)
+  ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['cast', i]),   // 371 던지기 · 371(2) 오버헤드 6 · 쓰리쿼터 6 — 주인공 온 시트만(마을 사람 가벼운 시트에는 없다)
+  ...[0, 1, 2, 3].map((i): [AnimName, number] => ['crank', i]),   // 371(2) 감기 넉 장(반대 손이 핸들을 돈다)
 ];
 /** 동작마다 첫 열 · 수 */
-export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5], cast: [34, 8] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
+export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5], cast: [34, 12], crank: [46, 4] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
 
 const pick = (arr: readonly number[], i: number): number => arr[Math.max(0, Math.min(arr.length - 1, i | 0))]!;
 
@@ -69,6 +70,9 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   if (o.held === 'umbrella') { w.umb = 5; w.umbHand = o.umbHand === 'L' ? 'L' : 'R'; }
   else if (o.held === 'rod') { w.heldv = 4; w.reel = o.reelLook ?? 'spin'; }   // 361 릴 생김새 · 대 끝 자리 표시(찌를 매다는 곳) · 362 낚시 자세의 대는 게임이 그린다(쥔 손 자리 표시)
   else if (o.held !== 'none') w.heldv = 2;   // 360 든 것은 그 사람의 오른손 · 낚싯대는 세워 든다(옛 시트와 키를 가른다)   // 359(5) 곧은 우산(수식 그리기) · 쥔 손
+  // 371(2) 왼손으로 쥠 — 거울 자세(오른손은 키에 넣지 않아 옛 시트 · 마을 사람 파일 키가 그대로)
+  //   ⚠ 위 if / else 사슬 밖에 둔다 — 사슬 가운데 끼우면 우산 · 낚싯대에도 heldv 2가 붙어 마을 사람 파일 키 275개가 바뀐다(371(2) 실측)
+  if (o.held !== 'none' && o.held !== 'umbrella' && o.heldHand === 'L') w.heldHand = 'L';
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;

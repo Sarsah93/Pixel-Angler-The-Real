@@ -209,13 +209,12 @@ const HOTKEY_SECTIONS: HotkeySection[] = [
 // ─────────────────────────────────────────────
 // 씬 클래스
 // ─────────────────────────────────────────────
-type SettingsTab = 'hotkey' | 'display' | 'fishing' | 'audio' | 'language' | 'access';
+type SettingsTab = 'hotkey' | 'display' | 'audio' | 'language' | 'access';   // 371(2) 「낚시」 탭(낚싯대 · 릴 핸들 위치)은 없앴다 — 장비창 손 칸이 정한다
 
 /** 탭 순서 · 이름 — 251차 「접근성」 추가(탭 6개 · 폭 120) */
 const TAB_DEFS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'hotkey', label: '단축키' },
   { id: 'display', label: '화면' },
-  { id: 'fishing', label: '낚시' },
   { id: 'audio', label: '음향' },
   { id: 'language', label: '언어' },
   { id: 'access', label: '접근성' },
@@ -353,7 +352,6 @@ export class SettingsScene extends Phaser.Scene {
     switch (this.currentTab) {
       case 'hotkey':   this.renderHotkeyTab(); break;
       case 'display':  this.renderDisplayTab(); break;
-      case 'fishing':  this.renderFishingTab(); break;
       case 'audio':    this.renderAudioTab(); break;
       case 'language': this.renderLanguageTab(); break;
       case 'access':   this.renderAccessTab(); break;
@@ -545,74 +543,6 @@ export class SettingsScene extends Phaser.Scene {
       });
       this.contentContainer.add([sLabel, swG, swText, swHit]);
     }
-  }
-
-  // ── 낚시 탭 (1인칭 로드/릴 위치) ──────────────────────
-  private renderFishingTab(): void {
-    const panelX = (GAME_WIDTH - 800) / 2;
-    const panelY = (GAME_HEIGHT - 560) / 2;
-    const startX = panelX + 60;
-    const startY = panelY + 130;
-
-    const items: {
-      key: 'rodSide' | 'reelHandle'; label: string; desc: string;
-      options: { value: 'left' | 'right'; label: string }[];
-    }[] = [
-      {
-        key: 'rodSide', label: '낚싯대(로드) 위치',
-        desc: '1인칭 낚시 뷰에서 낚싯대가 놓일 화면 방향 — 화면 중앙 기준 좌/우 반대편에 그려집니다.',
-        options: [{ value: 'left', label: '좌 (좌수)' }, { value: 'right', label: '우 (우수)' }],
-      },
-      {
-        key: 'reelHandle', label: '릴 핸들 위치',
-        desc: '로드에 장착된 스피닝릴의 핸들(감는 손잡이) 방향 — 화면이 아닌 로드 기준 좌/우입니다.',
-        options: [{ value: 'left', label: '좌' }, { value: 'right', label: '우' }],
-      },
-    ];
-
-    items.forEach((item, i) => {
-      const iy = startY + i * 130;
-
-      const label = this.add.text(startX, iy, item.label, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
-      });
-      const desc = this.add.text(startX, iy + 22, item.desc, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted,
-        wordWrap: { width: 640 },
-      });
-      this.contentContainer.add([label, desc]);
-
-      item.options.forEach((opt, j) => {
-        const bx = startX + j * 180;
-        const by = iy + 52;
-        const selected = this.settings[item.key] === opt.value;
-
-        const bg = this.add.graphics();
-        paintOptionButton(bg, bx, by, 164, 40, selected);
-
-        const txt = this.add.text(bx + 82, by + 20, opt.label, {
-          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px',
-          color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
-        }).setOrigin(0.5);
-
-        const hit = this.add.rectangle(bx + 82, by + 20, 164, 40, 0xffffff, 0)
-          .setInteractive({ useHandCursor: true });
-        hit.on('pointerdown', () => {
-          this.settings[item.key] = opt.value;
-          saveSettings(this.settings);
-          this.contentContainer.removeAll(true);
-          this.renderTab();
-        });
-
-        this.contentContainer.add([bg, txt, hit]);
-      });
-    });
-
-    const note = this.add.text(startX, startY + 280,
-      '※ 변경 즉시 저장되며, 다음 1인칭 낚시 진입부터 반영됩니다.', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: UI_TEXT.muted, fontStyle: 'italic',
-      });
-    this.contentContainer.add(note);
   }
 
   // ── 단축키 탭 (섹션별 2열: 좌=필드 / 우=1인칭 낚시·파이팅) ─────────────────

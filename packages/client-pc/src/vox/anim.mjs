@@ -47,31 +47,57 @@ export function fish(i) {
     case 0: return { ...stand, lean: 4, armL: { swing: 38, abduct: 4, elbow: 58 }, armR: { swing: 30, abduct: 6, elbow: 70 } };
     case 1: return { ...stand, lean: -6, twist: -14, armL: { swing: -10, abduct: 8, elbow: 40 }, armR: { swing: 150, abduct: 12, elbow: 40 } };
     case 2: return { ...stand, lean: 10, twist: 8, armL: { swing: 70, abduct: 4, elbow: 20 }, armR: { swing: 95, abduct: 6, elbow: 14 } };
-    case 3: return { ...stand, lean: 5, armL: { swing: 40, abduct: 4, elbow: 60 }, armR: { swing: 34, abduct: 14, elbow: 88 } };
-    default: return { ...stand, lean: 5, armL: { swing: 40, abduct: 4, elbow: 60 }, armR: { swing: 48, abduct: 8, elbow: 62 } };
+    case 3: return crank(0);   // 371(2) 감기 — 대 쥔 손 고정 · 반대 손이 핸들(마을 사람은 이 두 장 · 주인공은 감기 넉 장 `crank`)
+    default: return crank(2);
   }
 }
 
 /**
- * 371 — 던지기 여덟(사용자 사진 · 설명 — 오른손이 손잡이와 릴 다리를 쥐고 왼손은 손잡이 끝). 게임 `CAST_POSE_THETA` 차례 = 대 기울기에 맞춰 고른다.
- *  0 ~ 3 오버헤드(왼발 앞 · 정면): 0 젖힘(대가 거의 수평으로 머리 위 뒤) · 1 머리 위로 끌어옴 · 2 놓음(오른 주먹이 머리 위 앞) · 3 45°에서 멈춤
- *  4 ~ 7 쓰리쿼터(몸 3시 · 체중 오른발 70~80% → 왼발 · 허리 → 어깨 → 팔): 4 젖힘(대 끝이 뒤 땅 가까이 · 왼손 가슴 앞)
- *        5 허리가 돌며 끌어옴 · 6 머리 위에서 놓음 · 7 마무리(왼무릎 굽힘 · 왼손 허리와 가슴 사이 · 대 45°)
- * 오른팔(armR) = 낚싯대를 쥔 손(낚시 자세 `fishing` — 굽기가 두 팔을 바꾼다)
+ * 371 — 던지기(사용자 사진 · 설명 — 오른손이 손잡이와 릴 다리를 쥐고 왼손은 손잡이 끝). 게임 `CAST_POSE_THETA` 차례 = 대 기울기에 맞춰 고른다.
+ * 371(2) 자세마다 6장(채찍처럼 끊김 없이 — 사용자 「쫀득하게」) · 그 사람 기준으로 쓴다(armR = 대를 쥔 손 · legL = 왼발 — 굽기가 거울 · 왼손잡이를 처리).
+ *  0 ~ 5 오버헤드(왼발 앞 · 정면): 젖힘(대가 거의 수평으로 머리 뒤) · 끌어오기 시작 · 머리 위 · 놓음(오른 주먹이 머리 위 앞) · 뻗음 · 45°에서 멈춤
+ *  6 ~ 11 쓰리쿼터(몸 3시 · 체중 오른발 70~80% → 왼발 · 허리 → 어깨 → 팔): 젖힘(대 끝이 뒤 땅 가까이 · 왼손 가슴 앞) · 허리 돌림 · 어깨 ·
+ *          머리 위에서 놓음 · 뻗음 · 마무리(왼무릎 굽힘 · 체중 왼발 · 왼손 허리와 가슴 사이 · 대 45° 아래로 안 내림)
  */
 export function cast(i) {
   const fs = { fishing: true };
-  const ohLegs = { legL: { swing: 14, knee: 6, foot: 0 }, legR: { swing: -12, knee: 4, foot: 0 } };
+  const oh = (lean, twist, armR, armL, legs = {}) => ({ ...fs, lean, twist, armR, armL,
+    legL: { swing: 14, knee: 6, foot: 0, ...legs.L }, legR: { swing: -12, knee: 4, foot: 0, ...legs.R } });
   switch (i) {
-    case 0: return { ...fs, ...ohLegs, lean: -6, twist: -10, headYaw: 6, armR: { swing: 165, abduct: 22, elbow: 70 }, armL: { swing: 118, abduct: -6, elbow: 72 } };
-    case 1: return { ...fs, ...ohLegs, lean: 0, twist: -4, armR: { swing: 158, abduct: 14, elbow: 38 }, armL: { swing: 112, abduct: -4, elbow: 62 } };
-    case 2: return { ...fs, ...ohLegs, lean: 8, twist: 4, armR: { swing: 132, abduct: 8, elbow: 12 }, armL: { swing: 78, abduct: -4, elbow: 80 } };
-    case 3: return { ...fs, legL: { swing: 16, knee: 10, foot: 0 }, legR: { swing: -14, knee: 6, foot: 12 }, lean: 12, twist: 6, armR: { swing: 100, abduct: 6, elbow: 10 }, armL: { swing: 48, abduct: -2, elbow: 92 } };
-    case 4: return { ...fs, legL: { swing: -16, knee: 4, foot: 0 }, legR: { swing: 10, knee: 20, foot: 0 }, bob: -0.6, lean: -4, twist: -70, headYaw: 62, armR: { swing: -30, abduct: 48, elbow: 18 }, armL: { swing: 72, abduct: -24, elbow: 96 } };
-    case 5: return { ...fs, legL: { swing: -8, knee: 8, foot: 0 }, legR: { swing: 6, knee: 14, foot: 0 }, bob: -0.4, lean: 0, twist: -40, headYaw: 34, armR: { swing: 70, abduct: 60, elbow: 30 }, armL: { swing: 80, abduct: -18, elbow: 90 } };
-    case 6: return { ...fs, legL: { swing: 6, knee: 10, foot: 0 }, legR: { swing: -10, knee: 8, foot: 8 }, lean: 6, twist: -4, headYaw: 4, armR: { swing: 140, abduct: 14, elbow: 14 }, armL: { swing: 62, abduct: -8, elbow: 92 } };
-    default: return { ...fs, legL: { swing: 14, knee: 18, foot: 0 }, legR: { swing: -20, knee: 8, foot: 26 }, bob: -0.5, lean: 10, twist: 14, armR: { swing: 98, abduct: 6, elbow: 10 }, armL: { swing: 34, abduct: -6, elbow: 100 } };
+    case 0: return oh(-6, -10, { swing: 165, abduct: 22, elbow: 70 }, { swing: 118, abduct: -6, elbow: 72 });
+    case 1: return oh(-3, -6, { swing: 160, abduct: 18, elbow: 54 }, { swing: 112, abduct: -6, elbow: 66 });
+    case 2: return oh(2, -2, { swing: 150, abduct: 12, elbow: 30 }, { swing: 100, abduct: -4, elbow: 70 });
+    case 3: return oh(7, 3, { swing: 132, abduct: 8, elbow: 12 }, { swing: 78, abduct: -4, elbow: 82 });
+    case 4: return oh(10, 5, { swing: 112, abduct: 6, elbow: 10 }, { swing: 58, abduct: -3, elbow: 90 }, { R: { foot: 8 } });
+    case 5: return oh(12, 6, { swing: 100, abduct: 6, elbow: 10 }, { swing: 44, abduct: -2, elbow: 96 }, { L: { knee: 10 }, R: { swing: -14, foot: 12 } });
+    case 6: return { ...fs, legL: { swing: -14, knee: 4, foot: 0 }, legR: { swing: 8, knee: 20, foot: 0 }, bob: -0.6, lean: -4, twist: -75, headYaw: 62,
+      armR: { swing: -30, abduct: 48, elbow: 18 }, armL: { swing: 72, abduct: -24, elbow: 96 } };
+    case 7: return { ...fs, legL: { swing: -10, knee: 6, foot: 0 }, legR: { swing: 6, knee: 16, foot: 0 }, bob: -0.5, lean: -2, twist: -58, headYaw: 48,
+      armR: { swing: 10, abduct: 58, elbow: 24 }, armL: { swing: 78, abduct: -22, elbow: 94 } };
+    case 8: return { ...fs, legL: { swing: -4, knee: 8, foot: 0 }, legR: { swing: 2, knee: 12, foot: 0 }, bob: -0.3, lean: 1, twist: -38, headYaw: 32,
+      armR: { swing: 70, abduct: 58, elbow: 30 }, armL: { swing: 82, abduct: -18, elbow: 90 } };
+    case 9: return { ...fs, legL: { swing: 6, knee: 10, foot: 0 }, legR: { swing: -10, knee: 6, foot: 6 }, lean: 6, twist: -8, headYaw: 6,
+      armR: { swing: 140, abduct: 16, elbow: 14 }, armL: { swing: 66, abduct: -8, elbow: 92 } };
+    case 10: return { ...fs, legL: { swing: 10, knee: 16, foot: 0 }, legR: { swing: -16, knee: 8, foot: 18 }, lean: 9, twist: 6,
+      armR: { swing: 110, abduct: 8, elbow: 10 }, armL: { swing: 46, abduct: -6, elbow: 98 } };
+    default: return { ...fs, legL: { swing: 14, knee: 18, foot: 0 }, legR: { swing: -20, knee: 8, foot: 26 }, bob: -0.5, lean: 10, twist: 14,
+      armR: { swing: 98, abduct: 6, elbow: 10 }, armL: { swing: 34, abduct: -6, elbow: 100 } };
   }
+}
+
+/**
+ * 371(2) 감기 넉 장 — 대를 쥔 손(armR)은 허리 앞에 고정하고, 반대 손(armL)이 릴 핸들을 한 바퀴(12 · 3 · 6 · 9시) 돌린다.
+ * 사용자 리포트 「로드를 든 오른손이 흔들리는 · 릴링을 하는 것처럼 보임」 — 옛 감기 두 장은 대를 쥔 팔을 흔들었다.
+ */
+const CRANK = [
+  { swing: 46, abduct: -6, elbow: 72 },
+  { swing: 54, abduct: -11, elbow: 58 },
+  { swing: 46, abduct: -7, elbow: 46 },
+  { swing: 38, abduct: -2, elbow: 60 },
+];
+export function crank(i) {
+  return { fishing: true, lean: 5, legL: { swing: 6, knee: 6, foot: 0 }, legR: { swing: -6, knee: 6, foot: 0 },
+    armR: { swing: 36, abduct: 8, elbow: 76 }, armL: { ...CRANK[i % 4] } };
 }
 
 export const ANIMS = {
@@ -84,5 +110,6 @@ export const ANIMS = {
   run12: { n: 12, ms: 40, pose: (i) => run(i, 12) },
   sit: { n: 1, ms: 0, pose: () => sit() },
   fish: { n: 5, ms: 0, pose: (i) => fish(i) },
-  cast: { n: 8, ms: 0, pose: (i) => cast(i) },   // 371 던지기 자세(오버헤드 4 · 쓰리쿼터 4)
+  cast: { n: 12, ms: 0, pose: (i) => cast(i) },   // 371 던지기 자세 · 371(2) 오버헤드 6 · 쓰리쿼터 6
+  crank: { n: 4, ms: 100, pose: (i) => crank(i) },   // 371(2) 감기 넉 장(반대 손이 핸들을 돈다)
 };

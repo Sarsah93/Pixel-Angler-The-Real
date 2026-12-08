@@ -19,6 +19,7 @@
 
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
+import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
@@ -72,10 +73,12 @@ import { RegionLight, RegionBuilding,
   CAST_STYLES,
   CAST_WINDUP_SPEED,
   castTheta,
-  swingTheta,
   castStyleOf,
   castSpecFor,
   chargePowerAt,
+  swingThetaAt,
+  swingTotalMs,
+  swingReleaseAtMs,
   evaluateCastTrigger,
   threeQuarterSkill,
   CAST_FORMS,
@@ -261,7 +264,7 @@ import { CoolerStore } from '../store/CoolerStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { KarmaStore } from '../store/KarmaStore.js';   // 371 끊긴 봉돌
-import { playCast, playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap } from '../audio/Sfx.js';
+import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick } from '../audio/Sfx.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
 import { dressedOf, regionWear, regionWindy, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
 import { offlineWakeLines } from '../data/WakeLines.js';
@@ -362,13 +365,13 @@ const LEGACY_GRAIN_SEAM: Record<string, readonly number[]> = {
 const QUEST_ARROW_MAIN = 0xffd257;
 const QUEST_ARROW_SUB = 0x4f8dff;
 
-/** 371 던지기 자세 칸 — 대 기울기(도)에 가장 가까운 칸(오버헤드 0 ~ 3 · 쓰리쿼터 4 ~ 7 · `vox/anim.mjs` `cast`) */
-const CAST_POSE_THETA: Record<CastForm, number[]> = { overhead: [165, 115, 70, 45], threequarter: [200, 130, 75, 45] };
+/** 371 던지기 자세 칸 — 대 기울기(도)에 가장 가까운 칸(371(2) 오버헤드 0 ~ 5 · 쓰리쿼터 6 ~ 11 · `vox/anim.mjs` `cast`) — 시트 열(`VOX_SEQ.cast`) */
+const CAST_POSE_THETA: Record<CastForm, number[]> = { overhead: [165, 140, 105, 75, 55, 40], threequarter: [200, 165, 130, 90, 60, 45] };
 function castPoseCol(form: CastForm, theta: number): number {
   const th = CAST_POSE_THETA[form];
   let best = 0;
   for (let i = 1; i < th.length; i++) if (Math.abs(th[i]! - theta) < Math.abs(th[best]! - theta)) best = i;
-  return (form === 'threequarter' ? 4 : 0) + best;
+  return VOX_SEQ.cast[0] + (form === 'threequarter' ? 6 : 0) + best;
 }
 
 export class RegionFieldScene extends Phaser.Scene {
@@ -707,7 +710,9 @@ export class RegionFieldScene extends Phaser.Scene {
    * 휘두르는 중 — 젖힌 기울기 · 경과 · 힘 · 놓았나.
    * 371 「젖힘 + 방아쇠」(사용자 결정) — 휘두르는 도중 한 번 더 누른 순간의 대 기울기(`releaseTheta`)가 탄도각이다. 끝까지 안 누르면 null(처박힘).
    */
-  private castSwing: { from: number; ms: number; released: boolean; power: number; releaseTheta: number | null } | null = null;
+  private castSwing: { from: number; ms: number; drive: number; released: boolean; power: number; releaseDt: number | null } | null = null;
+  /** 371(2) 놓는 순간 잠깐 멈춤(히트스톱 · ms 남음) — 휘두름 · 비행이 함께 선다 */
+  private castHitStop = 0;
   /** 371 이번 던지기 자세(오버헤드 · 쓰리쿼터 — 공간이 좁으면 오버헤드) */
   private castForm: CastForm = 'overhead';
   /** 이번 던지기 결과 · 내려앉은 뒤(1인칭으로 넘어가기 전) · 엉킴 · 걸림 · 되감는 중 */
@@ -876,7 +881,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.rodDangle = new RodDangle(this);   // 361 세워 든 낚싯대 끝의 찌 · 루어(프레임 끝에 스스로 돈다)
     this.events.once('shutdown', () => { this.rodDangle?.destroy(); this.rodDangle = null; });
     // 362 던지기 — 낚시 자세의 낚싯대 · 릴 · 줄 · 채비(프레임 끝에 스스로 그린다)
-    this.rodView = new RodCastView(this, () => this.charSprite?.image, () => this.rodCastFrame());
+    this.rodView = new RodCastView(this, () => this.charSprite?.image, () => this.rodCastFrame(), (y) => 20 + y * Y_SORT.k);   // 371(2) 줄 · 찌는 땅 y 띠 깊이
     this.events.once('shutdown', () => { this.rodView?.destroy(); this.rodView = null; });
     this.fogBlobs = [];
     this.snowFlakes = [];
@@ -4820,7 +4825,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const img = this.charSprite?.image;
     let ox = this.playerBody.x, oy = this.playerBody.y, oz = 6;
     if (img) {
-      const t = RodCastView.tipAt(img, dir, this.castStyle.thetaRelease, this.castStyle.sideDeg, this.castRodLengthM());
+      const t = RodCastView.tipAt(img, dir, this.castStyle.thetaRelease, this.castStyle.sideDeg * this.castHandSign(), this.castRodLengthM());
       ox = t.x; oy = this.playerBody.y + this.PLAYER_FOOT_OFFSET + t.groundDy; oz = Math.max(6, oy - t.y);
     }
     return {
@@ -4839,11 +4844,16 @@ export class RegionFieldScene extends Phaser.Scene {
     return this.castStyle.targetHalf + 0.015 * GameState.skillRank('fish_scatter');
   }
 
+  /** 371(2) 대를 쥔 손(장비창 손 칸 — 사용자 결정) · 왼손이면 대가 왼쪽으로 눕고 쓰리쿼터 공간도 왼쪽 */
+  private castHand(): 'L' | 'R' { return InventoryStore.handRod?.equippedHand === 'L' ? 'L' : 'R'; }
+  private castHandSign(): number { return this.castHand() === 'L' ? -1 : 1; }
+
   /** 362 — 낚싯대 그림 한 프레임(던지기 상태에서) · 던지는 중이 아니면 null */
   private rodCastFrame(): RodCastFrame | null {
+    if (!this.playerBody || !(this.charging || this.castSwing || this.castBobber)) return null;   // 371(2) 몸이 생기기 전 · 던지는 중이 아니면 그리지 않는다
     const base = {
-      aim: this.lastAimDir, sideDeg: this.castStyle.sideDeg, lengthM: this.castRodLengthM(), reel: this.castReelLook(),
-      kind: this.castKind, wind: this.castWind,
+      aim: this.lastAimDir, sideDeg: this.castStyle.sideDeg * this.castHandSign(), lengthM: this.castRodLengthM(), reel: this.castReelLook(),
+      kind: this.castKind, wind: this.castWind, footY: this.playerBody.y + this.PLAYER_FOOT_OFFSET, hand: this.castHand(),
     };
     if (this.charging) {
       if (this.holeSpot && this.time.now - this.chargeDownAt < TUNING.hole.tapMs) return null;
@@ -4854,14 +4864,16 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     const sw = this.castSwing;
     if (sw) {
-      const t = Math.min(1, sw.ms / this.castStyle.swingMs);
+      // 371(2) 방아쇠 창 = 놓기 좋은 순간 ± 창 ms 동안 대 끝이 지나는 기울기(시간 판정을 그림으로)
+      const at = swingReleaseAtMs(sw.drive), W = CAST_FORMS[this.castForm].windowMs;
+      const a = swingThetaAt(this.castStyle, sw.from, at - W, sw.drive), b = swingThetaAt(this.castStyle, sw.from, at + W, sw.drive);
       return {
-        ...base, phase: 'swing', theta: swingTheta(this.castStyle, sw.from, t), lagBend: Math.sin(Math.PI * Math.min(1, t * 1.15)), droop: 0.1,
-        trigger: sw.released ? undefined : { theta: this.castStyle.thetaRelease, half: CAST_FORMS[this.castForm].windowDeg },   // 371 방아쇠 창
+        ...base, phase: 'swing', theta: this.castSwingTheta() ?? sw.from, lagBend: 0, droop: 0.1,
+        trigger: sw.released ? undefined : { theta: this.castStyle.thetaRelease, lo: Math.min(a, b), hi: Math.max(a, b) },
       };
     }
     const b = this.castBobber;
-    const rig = b ? { x: b.x, y: b.y, vx: this.castProj?.vx ?? 0, vy: (this.castProj?.vy ?? 0) - (this.castProj?.vz ?? 0) } : undefined;
+    const rig = b ? { x: b.x, y: b.y, vx: this.castProj?.vx ?? 0, vy: (this.castProj?.vy ?? 0) - (this.castProj?.vz ?? 0), gy: this.castShadow?.y ?? b.y } : undefined;
     if (this.castTangle && rig) return { ...base, phase: 'tangle', theta: 58, lagBend: 0, droop: 0.2, rig, since: this.time.now - this.castTangle.at };
     if (this.castProj && rig) return { ...base, phase: 'flight', theta: this.castStyle.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
     const cr = this.castReel;
@@ -4870,9 +4882,12 @@ export class RegionFieldScene extends Phaser.Scene {
       const hop = !cr.water && cr.lift === 0 ? Math.abs(Math.sin(cr.travelled * 0.12)) * 3 : 0;
       const lift = cr.lift > 0 ? cr.lift * 26 : 0;
       const k = this.castKind, floats = k === 'ball' || k === 'stick';
+      // 371(2) 감는 동안 대는 끌려오는 채비 쪽을 향한다(처음 조준 쪽 고정이 아니라)
+      const fx = rig.x - this.playerBody.x, fy = rig.y - (this.playerBody.y + this.PLAYER_FOOT_OFFSET), fl = Math.hypot(fx, fy);
+      if (fl > 20) base.aim = { x: fx / fl, y: fy / fl };
       return {
-        ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12,
-        rig: { x: rig.x, y: rig.y - hop - lift, vx: cr.vx, vy: cr.vy },
+        ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, crank: this.crankIndex(),
+        rig: { x: rig.x, y: rig.y - hop - lift, vx: cr.vx, vy: cr.vy, gy: rig.y },
         under: cr.water && cr.lift === 0 && !floats, wake: cr.water && cr.lift === 0 && floats,
       };
     }
@@ -5068,9 +5083,9 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     // 371 「젖힘 + 방아쇠」 — 떼면 휘두르기 시작. 원줄은 휘두르는 도중 한 번 더 누를 때 놓는다(`castTrigger`) — 그 순간의 대 기울기가 탄도각.
     const from = castTheta(this.castStyle, power, this.castWindup);
-    this.castSwing = { from, ms: 0, released: false, power, releaseTheta: null };
+    this.castSwing = { from, ms: 0, drive: CAST_FORMS[this.castForm].driveMs, released: false, power, releaseDt: null };
     this.castBusy = true;
-    playCast(power);   // 211차 — 휙(세게 던질수록 길고 높게)
+    // 371(2) 「휙」은 놓는 순간(`releaseCastLine`) — 휘두르기 시작에는 소리를 내지 않는다
   }
 
   /** 362 — 뒤(대 길이 안)에 건물 · 절벽이 있나 — 크게 젖히면 걸린다 */
@@ -5084,17 +5099,25 @@ export class RegionFieldScene extends Phaser.Scene {
     return false;
   }
 
-  /** 371 휘두르는 지금의 대 기울기(도) */
+  /** 371 휘두르는 지금의 대 기울기(도) — 371(2) 채찍 곡선(멈칫 → 급가속 → 탁 멈춤) */
   private castSwingTheta(): number | null {
     const sw = this.castSwing;
-    return sw ? swingTheta(this.castStyle, sw.from, Math.min(1, sw.ms / this.castStyle.swingMs)) : null;
+    return sw ? swingThetaAt(this.castStyle, sw.from, Math.min(sw.ms, swingTotalMs(sw.drive)), sw.drive) : null;
   }
+
+  private lastCrankTick = -1;
+  /** 371(2) 감기 핸들 자리(0 ~ 3) — 감는 속도(초당 2.5바퀴)로 돈다 */
+  private crankIndex(): number { return Math.floor(this.time.now / 100) % 4; }
 
   /** 371 방아쇠 — 휘두르는 도중 한 번 더 누름(C · 왼쪽 버튼). 놓았으면 true(입력을 먹는다) */
   private castTrigger(): boolean {
     const sw = this.castSwing;
     if (!sw) return false;
-    if (!sw.released) { sw.releaseTheta = this.castSwingTheta(); this.releaseCastLine(); }
+    if (!sw.released) {
+      sw.releaseDt = sw.ms - swingReleaseAtMs(sw.drive);   // 371(2) 판정은 시간(± 창 ms)
+      this.castHitStop = 45;   // 371(2) 놓는 순간 잠깐 멈춤(쫀득함)
+      this.releaseCastLine();
+    }
     return true;
   }
 
@@ -5103,11 +5126,12 @@ export class RegionFieldScene extends Phaser.Scene {
     const sw = this.castSwing;
     if (!sw) return;
     // 371 처음 배우는 동안(방아쇠 안내를 끝까지 보기 전) 놓기 전 휘두름을 느리게
+    if (this.castHitStop > 0) { this.castHitStop -= deltaMs; return; }
     const learn = !sw.released && !tourSeen('cast_trigger') ? 0.4 : 1;
     sw.ms += Math.min(50, deltaMs) * learn;
-    const t = sw.ms / this.castStyle.swingMs;
-    if (!sw.released && t >= 1) this.releaseCastLine();
-    if (t >= 1 && this.castSwing === sw) this.castSwing = null;
+    const done = sw.ms >= swingTotalMs(sw.drive);
+    if (!sw.released && done) this.releaseCastLine();
+    if (done && this.castSwing === sw) this.castSwing = null;
   }
 
   /** 371 원줄을 놓는 순간 — 대 기울기로 결과를 내고 채비를 날리거나(실수대로) 뒤에 걸린다 · 힘줄이 약하면 끊긴다 */
@@ -5117,7 +5141,7 @@ export class RegionFieldScene extends Phaser.Scene {
     sw.released = true;
     const form = this.castForm, inv = InventoryStore;
     const res = evaluateCastTrigger({
-      spec: this.castStyle, form, releaseTheta: sw.releaseTheta, power: sw.power, reel: this.castReelLook(),
+      spec: this.castStyle, form, releaseDtMs: sw.releaseDt, power: sw.power, reel: this.castReelLook(),
       naturalBait: inv.rigMode === 'bait' && inv.baitNodeFilled(0),
       windup: this.castWindup, obstacleBehind: this.castObstacleBehind(),
       skill: threeQuarterSkill(GameState.getCounter('cast_tq')),
@@ -5151,6 +5175,10 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     const a = (res.driftDeg * Math.PI) / 180, d = this.lastAimDir;
     const dir = { x: d.x * Math.cos(a) - d.y * Math.sin(a), y: d.x * Math.sin(a) + d.y * Math.cos(a) };
+    // 371(2) 소리 — 놓는 순간의 「휙」(빠를수록 높게) · 날아가는 동안 줄 풀리는 소리
+    const speed = Math.min(1, sw.power * 0.6 + (res.onTarget ? 0.4 : 0.2));
+    playCastWhoosh(speed);
+    if (res.flaw !== 'short') playSpoolOut(0.6 + sw.power * 1.1);
     this.startCastFlight(dir, sw.power * res.powerMult, res, res.loftMult, res.distMult);
   }
 
@@ -5160,7 +5188,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private castSpaceBlocked(): boolean {
     const img = this.charSprite?.image;
     const px = RodCastView.lengthCells(CAST_FORMS.threequarter.spaceM) * (img ? img.displayWidth / 64 : 1);
-    const d = this.lastAimDir, side = { x: -d.y, y: d.x };   // 쥔 손(오른손) 쪽
+    const hs = this.castHandSign(), d = this.lastAimDir, side = { x: -d.y * hs, y: d.x * hs };   // 쥔 손 쪽(371(2) 왼손이면 왼쪽)
     const fx = this.playerBody.x, fy = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
     const pts: { x: number; y: number }[] = [];
     for (const k of [0.4, 0.75, 1]) {
@@ -5240,6 +5268,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private stepCastFlight(deltaMs: number): void {
     const proj = this.castProj;
     if (!proj || !this.castShadow || !this.castBobber) return;
+    if (this.castHitStop > 0 && !this.castSwing) { this.castHitStop -= deltaMs; return; }   // 371(2) 히트스톱(휘두름이 끝났으면 여기서 센다)
+    if (this.castHitStop > 0) return;
 
     // 362 — 정점 느려짐: 멀리 던진 채비는 꼭대기에서 잠깐 느리게 보인다(그림만 — 거의 같은 자리에 떨어진다)
     const longCast = Math.hypot(proj.vx, proj.vy) > 260 || proj.t > 0.9;
@@ -5247,7 +5277,7 @@ export class RegionFieldScene extends Phaser.Scene {
     stepCast(proj, Math.min(0.05, deltaMs / 1000) * slow);
 
     // 그림자: 순수 XY / 찌: y - z 보정 (포물선)
-    this.castShadow.setPosition(proj.x, proj.y);
+    this.castShadow.setPosition(proj.x, proj.y).setDepth(20 + proj.y * Y_SORT.k - 0.0002);   // 371(2) 그림자 깊이 = 그 땅 y
     const shadowScale = Math.max(0.4, 1 - proj.z / 260);
     this.castShadow.setScale(shadowScale);
     this.castBobber.setPosition(proj.x, proj.y - proj.z);
@@ -5286,7 +5316,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 362 — 줄 엉킴 · 백래시: 채비가 가까이 떨어지고 줄을 푸는 동안 기다린다(1인칭으로 넘어가지 않는다)
     const flaw = this.castResult?.flaw;
     if (flaw === 'tangle' || flaw === 'backlash') {
-      if (onWater) { this.rodView?.splash(proj.x, proj.y, 0.2); playSplash(0.2); }
+      if (onWater) { this.rodView?.splash(proj.x, proj.y, 0.2, 20 + proj.y * Y_SORT.k + 0.0003); playSplash(0.2); }
       const ms = flaw === 'backlash' ? 2600 : 1700;
       this.castTangle = { at: this.time.now, ms };
       this.floatingHint(flaw === 'backlash' ? '백래시' : '줄 엉킴');
@@ -5318,10 +5348,10 @@ export class RegionFieldScene extends Phaser.Scene {
     this.waves.emit('cast', proj.x, proj.y);   // MOTION_FX — 착수 고리(어선 물결보다 훨씬 작다)
     // 362 착수 — 물보라 · 풍덩(채비가 무거울수록 크게) · 찌가 잠겼다 떠오르는 동안 기다린다
     const size = Math.min(1, InventoryStore.getRigTotalWeightG() / 120);
-    this.rodView?.splash(proj.x, proj.y, size);
+    this.rodView?.splash(proj.x, proj.y, size, 20 + proj.y * Y_SORT.k + 0.0003);   // 371(2) 물보라 깊이 = 그 땅 y
     playSplash(size);
     this.castSettleAt = this.time.now;
-    const ripple = this.add.circle(proj.x, proj.y, 3, 0x000000, 0).setStrokeStyle(2, 0xdff0ff, 0.9).setDepth(21);
+    const ripple = this.add.circle(proj.x, proj.y, 3, 0x000000, 0).setStrokeStyle(2, 0xdff0ff, 0.9).setDepth(20 + proj.y * Y_SORT.k - 0.0001);
     this.tweens.add({ targets: ripple, scale: 4, alpha: 0, duration: 700, onComplete: () => ripple.destroy() });
 
     // 138차 — 착수점에 해파리·불가사리가 걸리면 **씬 전환 없이** 훌치기로 끌어온다.
@@ -5469,12 +5499,16 @@ export class RegionFieldScene extends Phaser.Scene {
     const water = this.terrainAt(Math.floor(b.x / TR), Math.floor(b.y / TR)) === 'water';
     this.castReel = { x: b.x, y: b.y, water, v, lift: 0, vx: 0, vy: 0, travelled: 0 };
     this.castShadow?.setAlpha(0);
+    playBailClick();   // 371(2) 베일을 닫고 감기 시작
   }
 
   /** 371 — 회수 한 프레임: 대 끝 아래 땅 쪽으로 줄을 따라 · 물 → 땅이 되면 들어 올림 · 다 오면 정리 */
   private stepCastReel(deltaMs: number): void {
     const r = this.castReel;
     if (!r) return;
+    // 371(2) 래칫 딸깍 — 핸들 자리가 바뀔 때마다(초당 열 번)
+    const ci = this.crankIndex();
+    if (ci !== this.lastCrankTick) { this.lastCrankTick = ci; playReelTick(0.1); }
     const dt = Math.min(0.05, deltaMs / 1000);
     const aim = this.lastAimDir;
     const tx = this.playerBody.x + aim.x * 18, ty = this.playerBody.y + this.PLAYER_FOOT_OFFSET + aim.y * 18;
@@ -8238,8 +8272,9 @@ export class RegionFieldScene extends Phaser.Scene {
     this.walkDog = new WalkDogField(this, {
       player: () => ({ x: this.playerBody.x, y: this.playerBody.y, moving: this.walkPrev.moving, facing: this.playerFacing }),
       playerHand: (tx) => {
-        const o = this.charSprite?.getConfig().outfit ?? { held: 'none' as const, umbHand: undefined };
-        const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' : 'R') : o.held !== 'none' ? 'R' : undefined;
+        const o = this.charSprite?.getConfig().outfit ?? { held: 'none' as const, umbHand: undefined, heldHand: undefined };
+        // 371(2) 대 · 도구를 쥔 손은 장비창 손 칸 그대로(왼손이면 목줄은 오른손)
+        const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' : 'R') : o.held !== 'none' ? (o.heldHand === 'L' ? 'L' : 'R') : undefined;
         return leashHandPx(this.playerSprite.x, this.playerSprite.y, this.playerFacing, tx, busy);
       },
       playerImage: () => this.playerSprite ?? null,
@@ -10610,7 +10645,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 371 — 던지는 동안 팔 · 몸은 대 기울기에 맞춘 던지기 자세(오버헤드 · 쓰리쿼터 여덟 칸)
     const castTh = this.charging ? (this.holeSpot && this.time.now - this.chargeDownAt < TUNING.hole.tapMs ? null : castTheta(this.castStyle, this.chargePower, this.castWindup))
       : sw ? this.castSwingTheta() : this.castProj ? this.castStyle.thetaFollow : null;
-    this.charSprite.setCastCol(castTh === null ? null : castPoseCol(this.castForm, castTh));
+    this.charSprite.setCastCol(castTh !== null ? castPoseCol(this.castForm, castTh) : this.castReel ? VOX_SEQ.crank[0] + this.crankIndex() : null);   // 371(2) 감기 넉 장
     this.charSprite.setPose(this.charging ? CHAR_FISH.windup
       : sw ? (!sw.released ? CHAR_FISH.windup : CHAR_FISH.release)
         : this.castReel ? (Math.floor(this.time.now / 170) % 2 ? CHAR_FISH.reelA : CHAR_FISH.reelB)   // 371 감기 — 손잡이를 돌린다

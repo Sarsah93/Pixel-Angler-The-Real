@@ -329,6 +329,36 @@ export function playCast(power01 = 0.7): void {
   noise(ac, { at: 0.12, dur: 0.5 + p * 0.4, peak: 0.025, attack: 0.05, filter: 'highpass', f0: 5000, q: 0.5 });
 }
 
+/**
+ * 371(2) 채찍 휘두름 — 놓는 순간의 「휙」(대 끝 빠르기대로 높고 짧게). 사용자 결정 「쫀득하게」 — 휘두르기 시작이 아니라 놓는 순간에 낸다.
+ */
+export function playCastWhoosh(speed01 = 0.7): void {
+  const ac = audioContext();
+  if (!ac) return;
+  note('cast');
+  const v = Math.max(0.2, Math.min(1, speed01));
+  noise(ac, { dur: 0.11 + v * 0.07, peak: 0.1 + v * 0.07, attack: 0.008, filter: 'bandpass', f0: 900 + v * 700, f1: 3800 + v * 2400, q: 2.2 });
+  tone(ac, { type: 'sine', f0: 240 + v * 160, f1: 120, dur: 0.08, peak: 0.03, attack: 0.004 });
+}
+
+/** 371(2) 날아가는 동안 원줄이 스풀에서 풀리는 사르륵(날아가는 시간만큼 · 끝으로 잦아든다) */
+export function playSpoolOut(durSec = 1): void {
+  const ac = audioContext();
+  if (!ac) return;
+  note('cast');
+  const d = Math.max(0.25, Math.min(3, durSec));
+  noise(ac, { dur: d, peak: 0.03, attack: 0.03, filter: 'bandpass', f0: 5200, f1: 3600, q: 0.9 });
+}
+
+/** 371(2) 착수 뒤 베일을 닫는 「탁」 */
+export function playBailClick(): void {
+  const ac = audioContext();
+  if (!ac) return;
+  note('reel');
+  tone(ac, { type: 'square', f0: 1700, f1: 900, dur: 0.03, peak: 0.05, attack: 0.001 });
+  noise(ac, { dur: 0.04, peak: 0.03, filter: 'highpass', f0: 3000, q: 0.7 });
+}
+
 /** 착수 — 풍덩(채비가 무거울수록 낮고 크게) */
 export function playSplash(size01 = 0.4): void {
   const ac = audioContext();

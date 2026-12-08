@@ -474,7 +474,7 @@ export { launchCast, stepCast, simulateCastTrajectory, solveCastPower } from './
 // 362 던지기 — 채비별 휘두름 · 놓는 때 표적 · 실수
 export type { CastStyle, CastStyleSpec, CastFlaw, CastReleaseInput, CastReleaseResult, CastForm, CastFormSpec, CastTriggerInput, CastTriggerResult } from './simulation/CastRelease.js';
 export { CAST_STYLES, CAST_WINDUP_DEG, CAST_WINDUP_SPEED, castTheta, swingTheta, swingReleaseT, evaluateCastRelease, castStyleOf,
-  CAST_FORMS, CAST_TRIGGER_SWING_MS, CAST_FILL_MS, castSpecFor, chargePowerAt, threeQuarterSkill, leaderNeedKg, evaluateCastTrigger } from './simulation/CastRelease.js';   // 371 자세 · 방아쇠
+  CAST_FORMS, CAST_TRIGGER_SWING_MS, CAST_FILL_MS, castSpecFor, chargePowerAt, threeQuarterSkill, leaderNeedKg, evaluateCastTrigger, CAST_HOLD_MS, CAST_FOLLOW_MS, swingTotalMs, swingReleaseAtMs, swingThetaAt } from './simulation/CastRelease.js';   // 371 자세 · 방아쇠
 export type { TideVector, RigPhysicsParams, UnderwaterRigState, UnderwaterStepInput, SinkRateResult } from './simulation/UnderwaterSinkPhysics.js';
 export { createUnderwaterRig, computeSinkSpeed, stepUnderwater, isHoldState, computeSinkRate } from './simulation/UnderwaterSinkPhysics.js';
 export type { LineTensionInput, LineTensionOutput } from './simulation/LineTensionPhysics.js';

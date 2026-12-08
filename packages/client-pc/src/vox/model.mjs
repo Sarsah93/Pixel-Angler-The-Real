@@ -166,9 +166,18 @@ export function buildParts(look, pose) {
   // 360 든 것(낚싯대 · 뜰채 · 상자 · 통)은 그 사람의 오른손(모형 −x — 굽기 카메라 거울상)에 든다.
   //   낚시 자세는 던지는 팔이 오른손이 되게 두 팔 자세를 바꾸고 몸 비틀기를 뒤집는다 · 걷기 · 서기의 낚싯대는 세워 든다(`ROD_CARRY`)
   const HK0 = look.held ?? 'none', holdsTool = HK0 !== 'none' && HK0 !== 'umbrella';
-  if (holdsTool && P.fishing) { const a = P.armL; P.armL = P.armR; P.armR = a; P.twist = -(P.twist ?? 0); }
+  // 371(2) 쥔 손(장비창 손 칸 — 사용자 결정) · 왼손이면 모든 자세가 오른손 자세의 거울이다(릴 핸들은 반대 손).
+  //   낚시 자세는 「그 사람 기준」으로 쓴다(armR = 대를 쥔 손 · legL = 왼발). 굽기 카메라가 거울상이라(모형 −x = 그 사람의 오른쪽)
+  //   오른손잡이는 팔 · 다리를 바꾸고 비틀기 · 고개 돌림을 뒤집어 모형에 얹는다. 왼손잡이는 그 거울이므로 그대로 얹는다.
+  //   (371 전에는 다리를 바꾸지 않아 「왼발 앞」이 오른발 앞으로 구워졌다)
+  const lefty = holdsTool && look.heldHand === 'L';
+  if (holdsTool && P.fishing && !lefty) {
+    const a = P.armL; P.armL = P.armR; P.armR = a;
+    const l = P.legL; P.legL = P.legR; P.legR = l;
+    P.twist = -(P.twist ?? 0); P.headYaw = -(P.headYaw ?? 0);
+  }
   const rodCarry = HK0 === 'rod' && !P.fishing;
-  if (rodCarry) P.armL = UMB_HOLD.pose;
+  if (rodCarry) P[lefty ? 'armR' : 'armL'] = UMB_HOLD.pose;
   const f = look.sex === 'f';
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
@@ -362,7 +371,7 @@ export function buildParts(look, pose) {
     }
   }
   // 359(5) 우산 · 360 세워 든 낚싯대 — 쥔 손 · 대 방향(몸 기준 · 쥔 손 쪽으로 거울) · 머리 가운데(갓 높이 · 가림 기준)
-  const carrySide = umbSide || (rodCarry ? -1 : 0);
+  const carrySide = umbSide || (rodCarry ? (lefty ? 1 : -1) : 0);
   const umbrella = carrySide ? (() => {
     const g = hands[carrySide < 0 ? 'L' : 'R'], d = UMB_HOLD.dir, n = Math.hypot(d[0], d[1], d[2]);
     return { kind: umbSide ? 'umbrella' : 'rod', reel: look.reel ?? 'spin', side: carrySide, grip: [...g], dir: [d[0] * carrySide / n, d[1] / n, d[2] / n], headC: [...head.o] };
@@ -372,8 +381,8 @@ export function buildParts(look, pose) {
   let rodHand = null;   // 362 낚시 자세 — 낚싯대를 쥔 손(그 사람의 오른손)
   if (HK !== 'none') {
     // 360 그 사람의 오른손 = 모형 왼팔(−x) — 손바닥 앞 방향의 가로 성분도 거울
-    const H = hands.L, eR = armL.elbow.R;
-    const dirL = (v) => { const w = ap(eR, [-v[0], v[1], v[2]]), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
+    const H = lefty ? hands.R : hands.L, eR = (lefty ? armR : armL).elbow.R, mx = lefty ? 1 : -1;   // 371(2) 왼손이면 모형 오른팔(+x)
+    const dirL = (v) => { const w = ap(eR, [mx * v[0], v[1], v[2]]), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
     const fwd = dirL([0.25, 1.6, 0.75]), down = dirL([0, 0, -1]);
     const pt = (k) => add(H, scl(fwd, k));
     if (HK === 'rod') {

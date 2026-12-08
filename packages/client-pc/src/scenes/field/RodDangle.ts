@@ -16,7 +16,8 @@
  *    줄이 감기면 대 끝에 감긴 줄과 붙은 채비가 보인다(InventoryStore `effectiveRigStow` · `rodTipWrapped`).
  */
 import Phaser from 'phaser';
-import { liveCharacterImages, rodTipAt } from '../../ui/CharacterSprite.js';
+import { charDepthAt, liveCharacterImages, rodTipAt } from '../../ui/CharacterSprite.js';
+import { DEPTH_COT, DEPTH_CP, DEPTH_SP } from '../../vox/depth.js';
 import { InventoryStore, isSubFloatItem } from '../../store/InventoryStore.js';
 import { carryWindAccel } from '@tra/core';
 
@@ -193,12 +194,22 @@ export class RodDangle {
     const sy = st.ty + st.z + (st.d - st.ty) * DEPTH_K;
     const x0 = cx(st.tx), y0 = cy(st.ty), x1 = cx(st.x), y1 = cy(sy);
     const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+    // 371(2) 입체 가림 — 사용자 리포트 「뒷모습일 때 … 캐릭터보다 앞에서 보임」. 대 끝 픽셀의 깊이(주인공 그림 깊이 지도)에서
+    //   내려온 만큼(높이가 낮아짐) · 앞으로 나온 만큼 깊이를 세어, 몸 · 머리보다 뒤면 찍지 않는다. 깊이 지도가 없는 사람(마을 사람)은 그대로.
+    const wTip = charDepthAt(img, st.tx, st.ty);
+    const hidden = (wx: number, wy: number, k: number): boolean => {
+      if (wTip === null) return false;
+      const w = wTip - st.z * k * (DEPTH_SP / DEPTH_CP) + (st.d - st.ty) * k * DEPTH_COT;
+      const dd = charDepthAt(img, wx + 0.5 * u, wy + 0.5 * u);
+      return dd !== null && dd > w + 1.5;
+    };
     g.fillStyle(LINE_COLOR, LINE_ALPHA);
     for (let k = 1; k <= n; k++) {
       const px = Math.round(x0 + ((x1 - x0) * k) / n), py = Math.round(y0 + ((y1 - y0) * k) / n);
+      if (hidden(left + px * u, top + py * u, k / n)) continue;
       g.fillRect(left + px * u, top + py * u, u, u);
     }
-    drawRigShape(g, st.kind, left + x1 * u, top + y1 * u, u);
+    if (!hidden(left + x1 * u, top + y1 * u, 1)) drawRigShape(g, st.kind, left + x1 * u, top + y1 * u, u);
   }
 
   destroy(): void {

@@ -154,8 +154,12 @@ export interface CastFormSpec {
   sideDeg: number;
   /** 가장 젖힌 대 기울기(도) — 쓰리쿼터는 대 끝이 뒤 땅 가까이(180 넘음) */
   thetaBack: number;
-  /** 방아쇠 창 반폭(도) — 이 안에서 놓으면 정투 */
+  /** 방아쇠 창 반폭(도) — 371 첫 판(371(2)부터 판정은 `windowMs`) */
   windowDeg: number;
+  /** 371(2) 방아쇠 창 반폭(ms) — 놓기 좋은 순간 ± 이 안에서 누르면 정투(사용자 결정 「판정은 시간으로」 — 채찍처럼 빨라져도 누를 수 있게) */
+  windowMs: number;
+  /** 371(2) 젖힌 자리 → 놓는 자리까지 끌어오는 시간(ms) — 갈수록 빨라진다 */
+  driveMs: number;
   /** 숙련 끝의 비거리 배율(쓰리쿼터만 1보다 크다) */
   distMax: number;
   /** 놓는 때가 어긋난 만큼 옆으로 새는 정도 */
@@ -167,14 +171,37 @@ export interface CastFormSpec {
 }
 
 export const CAST_FORMS: Record<CastForm, CastFormSpec> = {
-  overhead: { sideDeg: 6, thetaBack: 165, windowDeg: 12, distMax: 1, driftK: 0.3, spaceM: 0, leaderExtraLb: 0 },
-  threequarter: { sideDeg: 42, thetaBack: 200, windowDeg: 9, distMax: 1.3, driftK: 1, spaceM: 2.5, leaderExtraLb: 10 },
+  overhead: { sideDeg: 6, thetaBack: 165, windowDeg: 12, windowMs: 70, driveMs: 280, distMax: 1, driftK: 0.3, spaceM: 0, leaderExtraLb: 0 },
+  threequarter: { sideDeg: 42, thetaBack: 200, windowDeg: 9, windowMs: 55, driveMs: 330, distMax: 1.3, driftK: 1, spaceM: 2.5, leaderExtraLb: 10 },
 };
 
 /** 방아쇠를 맞출 수 있게 휘두름을 늘인 시간(ms) — 실제 0.2 ~ 0.3초로는 사람이 누를 수 없다 */
 export const CAST_TRIGGER_SWING_MS = 720;
 /** 힘이 다 차는 시간(ms) */
 export const CAST_FILL_MS = 1100;
+
+/**
+ * 371(2) 채찍 휘두름의 시간 곡선(사용자 결정 「멈춤 → 급가속 → 탁 멈춤」).
+ *  - 젖힌 끝에서 `CAST_HOLD_MS` 동안 조금 더 젖혀지며(대가 실린다) 멈칫한다.
+ *  - `driveMs` 동안 놓는 기울기까지 갈수록 빨라진다(u^2.2 — 놓는 순간이 가장 빠르다).
+ *  - 놓은 뒤 `CAST_FOLLOW_MS` 동안 45° 언저리(끝 자리)로 급히 잦아들어 탁 멈춘다.
+ */
+export const CAST_HOLD_MS = 90;
+export const CAST_FOLLOW_MS = 170;
+const HOLD_EXTRA_DEG = 5;
+/** 휘두름 전체 시간(ms) */
+export function swingTotalMs(driveMs: number): number { return CAST_HOLD_MS + driveMs + CAST_FOLLOW_MS; }
+/** 놓기 좋은 순간(ms — 휘두름 시작부터) */
+export function swingReleaseAtMs(driveMs: number): number { return CAST_HOLD_MS + driveMs; }
+/** 휘두름 ms 뒤 대 기울기(도) */
+export function swingThetaAt(spec: CastStyleSpec, fromTheta: number, ms: number, driveMs: number): number {
+  const top = fromTheta + HOLD_EXTRA_DEG;
+  if (ms <= CAST_HOLD_MS) { const k = Math.max(0, ms) / CAST_HOLD_MS; return fromTheta + HOLD_EXTRA_DEG * (1 - (1 - k) * (1 - k)); }
+  const t = ms - CAST_HOLD_MS;
+  if (t <= driveMs) { const u = t / driveMs; return top + (spec.thetaRelease - top) * Math.pow(u, 2.2); }
+  const v = Math.min(1, (t - driveMs) / CAST_FOLLOW_MS), e = 1 - Math.pow(1 - v, 3);
+  return spec.thetaRelease + (spec.thetaFollow - spec.thetaRelease) * e;
+}
 
 /** 채비 휘두름 + 자세 → 이번에 쓸 휘두름 */
 export function castSpecFor(style: CastStyleSpec, form: CastForm): CastStyleSpec {
@@ -205,8 +232,8 @@ export function leaderNeedKg(sinkerG: number, form: CastForm): number {
 export interface CastTriggerInput {
   spec: CastStyleSpec;
   form: CastForm;
-  /** 놓은 순간의 대 기울기(도) — null = 끝까지 놓지 않았다(휘두름 끝에서 놓친다) */
-  releaseTheta: number | null;
+  /** 371(2) 누른 순간 − 놓기 좋은 순간(ms · 음수 = 일찍) — null = 끝까지 누르지 않았다(휘두름 끝에서 놓친다) */
+  releaseDtMs: number | null;
   power: number;
   reel: 'spin' | 'bait' | 'drum' | 'drum_l' | 'none';
   naturalBait: boolean;
@@ -221,7 +248,7 @@ export interface CastTriggerInput {
 }
 
 export interface CastTriggerResult extends CastReleaseResult {
-  /** 놓는 때 어긋남(창 반폭 단위 · + = 일찍 · − = 늦게) */
+  /** 놓는 때 어긋남(창 반폭 단위 · + = 일찍 · − = 늦게) — 371(2) 시간 창 기준 */
   err: number;
   /** 날아가는 높이 배율(일찍 = 높게 · 늦게 = 낮게) */
   loftMult: number;
@@ -237,8 +264,7 @@ export interface CastTriggerResult extends CastReleaseResult {
  */
 export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
   const f = CAST_FORMS[inp.form], r = inp.rand;
-  const theta = inp.releaseTheta ?? inp.spec.thetaFollow;
-  const err = (theta - inp.spec.thetaRelease) / f.windowDeg;
+  const err = inp.releaseDtMs === null ? -3 : -inp.releaseDtMs / f.windowMs;
   const miss = Math.max(0, Math.abs(err) - 1);
   const onTarget = miss === 0;
   const dist = 1 + (f.distMax - 1) * inp.skill * (onTarget ? 1 : Math.max(0, 1 - miss));
@@ -256,7 +282,7 @@ export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
   }
   if (!onTarget) res.driftDeg = (r() < 0.5 ? -1 : 1) * Math.min(22, miss * 10 * f.driftK + (inp.form === 'threequarter' ? 2 : 0));
   else if (inp.form === 'threequarter' && inp.skill < 1) res.driftDeg = (r() < 0.5 ? -1 : 1) * (1 - inp.skill) * 4 * r();
-  if (inp.releaseTheta === null || err < -2.2) { res.flaw = 'short'; res.powerMult = Math.min(res.powerMult, 0.3); res.loftMult = 0.45; return res; }
+  if (inp.releaseDtMs === null || err < -2.2) { res.flaw = 'short'; res.powerMult = Math.min(res.powerMult, 0.3); res.loftMult = 0.45; return res; }
   if (inp.reel === 'bait' && inp.power > 0.85 && miss > 0.8 && r() < Math.min(0.4, (miss - 0.8) * 0.8)) { res.flaw = 'backlash'; res.powerMult = 0.22; return res; }
   if (miss > 1.2 && r() < Math.min(0.2, (miss - 1.2) * 0.25)) { res.flaw = 'tangle'; res.powerMult = 0.25; return res; }
   if (inp.naturalBait && inp.power > 0.85 && miss > 0.6 && r() < 0.08) res.flaw = 'bait_off';

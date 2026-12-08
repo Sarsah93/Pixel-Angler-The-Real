@@ -31,6 +31,8 @@ export interface GearLook {
   gloves?: boolean; glovesColor?: number;
   pack?: boolean; packColor?: number;
   held?: HeldKind;
+  /** 371(2) 쥔 손(왼손 칸) */
+  heldHand?: 'L' | 'R';
 }
 
 /**
@@ -117,7 +119,7 @@ function heldOf(tool: InvItem['tool']): HeldKind | undefined {
 /** 아이템 하나의 외형 자국 (등재 우선 → 부위·이름 추론) */
 export function gearLookOf(item: InvItem): GearLook | undefined {
   const held = heldOf(item.tool);
-  if (held) return { held };
+  if (held) return item.equippedHand === 'L' ? { held, heldHand: 'L' } : { held };   // 371(2) 쥔 손 = 장비창 손 칸
   // 359(2) 겉옷 · 우산 표(core `CLOTHING_SPECS`) — 패딩 · 경량 조끼 · 우비(우산은 입지 않는다 — 비 올 때 저절로 편다)
   const cs = clothingSpecOf(item.id);
   if (cs && cs.kind !== 'umbrella') {
@@ -146,7 +148,7 @@ export function outfitWithGear(base: CharOutfit, worn: InvItem[] = InventoryStor
     if (g.shoes) { o.shoes = g.shoes; if (g.shoesColor !== undefined) o.shoesColor = g.shoesColor; }
     if (g.gloves) { o.gloves = true; if (g.glovesColor !== undefined) o.glovesColor = g.glovesColor; }
     if (g.pack) { o.pack = true; if (g.packColor !== undefined) o.packColor = g.packColor; }
-    if (g.held) o.held = g.held;
+    if (g.held) { o.held = g.held; if (g.heldHand === 'L') o.heldHand = 'L'; else delete o.heldHand; }
   }
   // 조끼만 걸치고 상의가 없으면 맨몸에 조끼가 된다 — 기본 티를 받쳐 입힌다.
   if (o.outer !== 'none' && o.shirt === 'none') o.shirt = 'tee';

@@ -113,7 +113,6 @@ import { GuidePanel } from '../ui/GuidePanel.js';
 import { GuideTour, maybeStartTour } from '../ui/GuideTour.js';
 import { GuideCatKey } from '../data/GuideContent.js';
 import { resolveFishTexture } from '../data/FishTextures.js';
-import { loadSettings } from './SettingsScene.js';
 import { fadeOutThen } from './SceneFade.js';
 import { t } from '../i18n/I18n.js';
 import { playSfx } from '../audio/SfxBank.js';
@@ -687,10 +686,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.refreshFeedingActivity();
     this.time.addEvent({ delay: 60_000, loop: true, callback: () => this.refreshFeedingActivity() });
 
-    // 설정 연동: 로드 화면 위치(좌/우) + 릴 핸들 위치(로드 기준 좌/우)
-    const settings = loadSettings();
-    this.rodSide = settings.rodSide;
-    this.reelHandleSide = settings.reelHandle;
+    // 371(2) 대를 쥔 손 = 장비창 손 칸(사용자 결정) · 릴 핸들은 늘 반대 손(대가 오른손이면 핸들은 왼쪽 — 같은 쪽이면 감을 수 없다).
+    //   옛 설정 「낚싯대 위치」 · 「릴 핸들 위치」는 없앴다(필드 던지기 · 감기 자세와 한 규칙).
+    this.rodSide = InventoryStore.handRod?.equippedHand === 'L' ? 'left' : 'right';
+    this.reelHandleSide = this.rodSide === 'right' ? 'left' : 'right';
 
     // 채비 모드 판별 — 루어 모드 우선, 아니면 원투(찌 없이 도래 직결) 여부
     this.lureMode = InventoryStore.rigMode === 'lure';

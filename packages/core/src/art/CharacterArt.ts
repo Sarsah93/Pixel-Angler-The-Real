@@ -225,6 +225,8 @@ export interface CharOutfit {
   umbColor?: Rgb;
   /** 359(5) 우산을 쥔 손(없으면 오른손) */
   umbHand?: 'L' | 'R';
+  /** 371(2) 손 도구(낚싯대 · 뜰채 · 물뿌리개)를 쥔 손 — 장비창 손 칸(없으면 오른손). 왼손이면 자세가 거울이고 릴 핸들은 반대 손 */
+  heldHand?: 'L' | 'R';
   /** 361 세워 든 낚싯대의 릴 모양(주인공 = 장착한 릴 종류 · 없으면 스피닝) */
   reelLook?: ReelLook;
   outer: OuterKind; outerColor: Rgb;

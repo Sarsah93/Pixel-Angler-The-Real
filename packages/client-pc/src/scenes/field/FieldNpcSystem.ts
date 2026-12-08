@@ -317,7 +317,7 @@ export class AmbientNpcSystem {
   walkerPositions(): { id: number; x: number; y: number; moving: boolean; dir: string; imgY: number; busy?: 'L' | 'R' }[] {
     return this.npcs.map((n, i) => {
       const o = n.walker.spr.getConfig().outfit;
-      const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' as const : 'R' as const) : o.held !== 'none' ? 'R' as const : undefined;
+      const busy = o.held === 'umbrella' ? (o.umbHand === 'L' ? 'L' as const : 'R' as const) : o.held !== 'none' ? (o.heldHand === 'L' ? 'L' as const : 'R' as const) : undefined;
       return { id: i, x: n.walker.x, y: n.walker.y, moving: n.walker.isMoving, dir: n.walker.dir, imgY: n.walker.image.y, busy };
     });
   }

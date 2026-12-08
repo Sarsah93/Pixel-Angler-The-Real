@@ -9,11 +9,19 @@
  *
  * 대는 굽기가 칸마다 남긴 쥔 손 자리(`rodHandAt`)에서 3D 방향으로 뻗어 굽기 카메라(20° 내려다봄)와 같은 투영으로 그린다 — 몸 그림과 어긋나지 않는다.
  * 손 가까운 대 · 매단 채비는 사람 칸 격자로 찍고(도트가 흐려지지 않게), 날아가는 줄 · 채비는 세계 px 격자로 찍는다.
+ *
+ * 371(2) — 사용자 리포트 「뒷모습일 때 릴링 회수 시 찌와 라인이 캐릭터보다 앞에서 보임 … 목줄 때와 같은 실수」:
+ *  - 줄 · 찌 · 물결은 땅 y 띠마다 깊이를 매긴다(`LeashBands` — 나무 · 건물 · 사람과 같은 규칙). 옛: 고정 깊이 23.
+ *  - 대 · 매단 채비 · 줄의 점마다 3D 깊이를 세어 사람 그림 깊이 지도(`charDepthAt`)보다 뒤면 찍지 않는다(목줄 370(2)과 같은 자).
+ *  - 쥔 손(장비창 손 칸): 왼손이면 대가 왼쪽으로 눕고 릴 핸들은 반대 손 쪽.
+ *  - 채찍: 대 휨은 대 기울기의 각가속도로 구동하는 감쇠 스프링(젖힐 때 뒤로 · 놓은 뒤 튕겨 끝이 떨림) · 대 끝 잔상 · 놓은 직후 줄 고리.
  */
 import Phaser from 'phaser';
 import { castTheta, type CastStyleSpec, type ReelLook } from '@tra/core';
-import { rodHandAt } from '../../ui/CharacterSprite.js';
+import { charDepthAt, rodHandAt } from '../../ui/CharacterSprite.js';
 import { drawRigShape, type DangleKind } from './RodDangle.js';
+import { LeashBands, handPoint, pointAboveGround } from './Leash3D.js';
+import { DEPTH_CP, DEPTH_SP } from '../../vox/depth.js';
 
 const PITCH = (20 * Math.PI) / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
 /** 1m = 33칸(키 56칸 ≈ 1.7m) · 대 길이 상한 = 키의 2.2배 · 손 뒤 손잡이 몫 */
@@ -41,10 +49,16 @@ export interface RodCastFrame {
   kind: DangleKind;
   /** charge — 표적 호 */
   gauge?: { spec: CastStyleSpec; windup: number; target: number | null; half: number };
-  /** 371 swing — 방아쇠 창(놓기 좋은 대 기울기 · 반폭 도). 놓았으면 없음 */
-  trigger?: { theta: number; half: number };
-  /** flight · settle · tangle — 채비 화면 자리(y = 땅 y − 높이) · 속도 */
-  rig?: { x: number; y: number; vx: number; vy: number };
+  /** 371 swing — 방아쇠 창. 371(2) 판정은 시간(± 창 ms) — 그 시간 동안 대 끝이 지나는 기울기 [lo, hi] · 가운데. 놓았으면 없음 */
+  trigger?: { theta: number; lo: number; hi: number };
+  /** flight · settle · tangle — 채비 화면 자리(y = 땅 y − 높이) · 속도 · 371(2) 땅 y(깊이 띠) */
+  rig?: { x: number; y: number; vx: number; vy: number; gy?: number };
+  /** 371(2) 사람 발 땅 y(대 · 줄 깊이의 기준) */
+  footY: number;
+  /** 371(2) 대를 쥔 손(장비창 손 칸) — 릴 핸들은 반대 손 */
+  hand: 'L' | 'R';
+  /** 371(2) 감는 중 릴 핸들 자리(0 ~ 3 — 12 · 3 · 6 · 9시) */
+  crank?: number;
   /** 바람(지도 px/s² — 줄이 휜다) */
   wind: { x: number; y: number };
   /** settle · tangle 경과(ms) */
@@ -59,7 +73,17 @@ interface Hang { x: number; y: number; vx: number; vy: number; tx: number; ty: n
 
 export class RodCastView {
   private readonly near: Phaser.GameObjects.Graphics;
-  private readonly far: Phaser.GameObjects.Graphics;
+  /** 371(2) 줄 · 찌 · 물결 — 땅 y 띠마다 깊이 */
+  private readonly bands: LeashBands;
+  /** 371(2) 대 휨 스프링(+ = 대 기울기가 커지는 쪽 = 휘두름의 뒤) · 직전 기울기 · 각속도 */
+  private bend = 0;
+  private bendV = 0;
+  private prevTheta: number | null = null;
+  private prevOmega = 0;
+  /** 371(2) 대 끝 잔상(세계 px · 남은 시간 ms) · 비행 시작 시각(줄 고리) */
+  private tipTrail: { x: number; y: number; t: number }[] = [];
+  private flightAt = 0;
+  private lastPhase: RodCastPhase | null = null;
   private hang: Hang | null = null;
   private trail: { x: number; y: number } | null = null;
   private lastTip = { x: 0, y: 0 };
@@ -68,9 +92,10 @@ export class RodCastView {
     private readonly scene: Phaser.Scene,
     private readonly getImage: () => Phaser.GameObjects.Image | undefined,
     private readonly getFrame: () => RodCastFrame | null,
+    depthOf: (groundY: number) => number = (y) => 20 + y * 0.001,
   ) {
     this.near = scene.add.graphics().setVisible(false);
-    this.far = scene.add.graphics().setDepth(23).setVisible(false);
+    this.bands = new LeashBands(scene, depthOf, 0.0007);
     scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
   }
 
@@ -90,9 +115,10 @@ export class RodCastView {
 
   private hide(): void {
     this.near.clear().setVisible(false);
-    this.far.clear().setVisible(false);
+    this.bands.clear();
     this.hang = null;
     this.trail = null;
+    this.prevTheta = null; this.bend = 0; this.bendV = 0; this.tipTrail = []; this.lastPhase = null;
   }
 
   /** 대 3D 방향(지도 틀 — X 오른쪽 · Y 카메라 쪽 · Z 위) */
@@ -150,14 +176,51 @@ export class RodCastView {
     return { x: H.x + px * Lc * H.u, y: H.y + py * Lc * H.u, groundDy: d[1] * Lc * H.u };
   }
 
-  private draw(f: RodCastFrame, img: Phaser.GameObjects.Image, dt: number): void {
-    const H = RodCastView.handOf(img), u = H.u, Lc = RodCastView.lengthCells(f.lengthM);
+  /**
+   * 371(2) 대 휨 스프링 — 대 기울기의 각가속도가 끝을 반대로 민다(젖히고 끌어올 때 뒤로 휘고, 45°에서 탁 멈추면 앞으로 튕겨 2 ~ 3번 떨림).
+   * 「휘두름의 뒤」(+) = 대 기울기가 커지는 쪽. 감쇠 0.18 · 3.2Hz.
+   */
+  private stepBend(theta: number, dt: number, phase: RodCastPhase): number {
+    if (dt <= 0) return this.bend;
+    const jump = this.prevTheta === null || this.lastPhase === null || (phase === 'charge' && this.lastPhase !== 'charge');
+    if (jump) { this.prevTheta = theta; this.prevOmega = 0; this.bend = 0; this.bendV = 0; return 0; }
+    const omega = (theta - this.prevTheta!) / dt, alpha = (omega - this.prevOmega) / dt;
+    this.prevTheta = theta; this.prevOmega = omega;
+    const K = 404, C = 7.2, G = 0.14;
+    const steps = 6, h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      this.bendV += (-K * this.bend - C * this.bendV - G * Math.max(-6000, Math.min(6000, alpha))) * h;
+      this.bend += this.bendV * h;
+    }
+    this.bend = Math.max(-1.3, Math.min(1.5, this.bend));
+    return this.bend;
+  }
+
+  private draw(f0: RodCastFrame, img: Phaser.GameObjects.Image, dt: number): void {
+    const H = RodCastView.handOf(img), u = H.u, Lc = RodCastView.lengthCells(f0.lengthM);
+    // 371(2) 대 휨 — 엉킴만 씬 값(흔들림) · 나머지는 스프링
+    const spring = this.stepBend(f0.theta, dt, f0.phase);
+    const f: RodCastFrame = f0.phase === 'tangle' ? f0 : { ...f0, lagBend: spring + (f0.phase === 'swing' ? 0 : 0) };
+    if (f.phase === 'flight' && this.lastPhase !== 'flight') this.flightAt = this.scene.time.now;
+    this.lastPhase = f.phase;
     const d = RodCastView.rodDir(f.aim, f.theta, f.sideDeg);
-    const near = this.near, far = this.far;
-    near.clear().setVisible(true).setDepth(img.depth + (H.front ? 0.0006 : -0.0006));
-    far.clear().setVisible(f.phase !== 'charge' && f.phase !== 'swing');
+    const near = this.near;
+    near.clear().setVisible(true).setDepth(img.depth + 0.0006);
+    this.bands.begin(LINE);
     const cx = (wx: number) => Math.round((wx - H.left) / u), cy = (wy: number) => Math.round((wy - H.top) / u);
+    // ── 371(2) 입체 가림 — 사람 그림 깊이 지도보다 뒤인 점은 찍지 않는다 ──
+    const depthAt = (wx: number, wy: number): number | null => charDepthAt(img, wx, wy);
+    const occ = (wx: number, wy: number, w: number): boolean => { const dd = depthAt(wx + 0.5 * u, wy + 0.5 * u); return dd !== null && dd > w + 1.5; };
+    const hp = handPoint(H.x, H.y, f.footY, depthAt);
+    const dw = (d[1] * DEPTH_CP + d[2] * DEPTH_SP) * Lc * u;   // 대를 따라 손 → 끝 깊이 차
+    const gTip = f.footY + d[1] * Lc * u;                       // 대 끝의 땅 y
+    /** 대 위 점 t의 땅 y 띠 — 몸 가까이(±12px)는 사람 바로 앞 그래픽 */
+    const rodG = (t: number): Phaser.GameObjects.Graphics => { const gy = f.footY + d[1] * Lc * u * t; return Math.abs(gy - f.footY) < 12 ? near : this.bands.at(gy); };
     const dot = (g: Phaser.GameObjects.Graphics, ix: number, iy: number, c: number, a = 1) => g.fillStyle(c, a).fillRect(H.left + ix * u, H.top + iy * u, u, u);
+    const odot = (g: Phaser.GameObjects.Graphics, ix: number, iy: number, w: number, c: number, a = 1): void => {
+      const wx = H.left + ix * u, wy = H.top + iy * u;
+      if (!occ(wx, wy, w)) g.fillStyle(c, a).fillRect(wx, wy, u, u);
+    };
 
     // ── 표적 호(힘을 모으는 동안) — 대 끝이 힘 0 ~ 1에 그리는 길 · 표적은 황동 ──
     this.targetRect = null;
@@ -179,19 +242,19 @@ export class RodCastView {
       if (bx1 > bx0) this.targetRect = new Phaser.Geom.Rectangle(bx0, by0, bx1 - bx0, by1 - by0);
     }
 
-    // ── 371 방아쇠 창(휘두르는 동안) — 대 끝이 지나갈 길 위, 놓기 좋은 기울기 둘레가 황동 ──
+    // ── 371 방아쇠 창(휘두르는 동안) — 대 끝이 지나갈 길 위. 371(2) 황동 = 판정 시간(±창) 동안 대 끝이 지나는 기울기 ──
     this.triggerRect = null;
     if (f.phase === 'swing' && f.trigger) {
-      const tg = f.trigger;
+      const tg = f.trigger, half = Math.max(2, (tg.hi - tg.lo) / 2);
       let prev: [number, number] | null = null;
       let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
-      const lo = tg.theta - tg.half * 3, hi = tg.theta + tg.half * 3;
-      for (let i = 0; i <= 36; i++) {
-        const th = lo + ((hi - lo) * i) / 36, dd = RodCastView.rodDir(f.aim, th, f.sideDeg);
+      const lo = tg.lo - half * 2, hi = tg.hi + half * 2;
+      for (let i = 0; i <= 40; i++) {
+        const th = lo + ((hi - lo) * i) / 40, dd = RodCastView.rodDir(f.aim, th, f.sideDeg);
         const [px, py] = RodCastView.proj(dd), ix = cx(H.x + px * Lc * u), iy = cy(H.y + py * Lc * u);
         if (prev && prev[0] === ix && prev[1] === iy) continue;
         prev = [ix, iy];
-        const inT = Math.abs(th - tg.theta) <= tg.half;
+        const inT = th >= tg.lo && th <= tg.hi;
         if (inT) {
           const wx = H.left + ix * u, wy = H.top + iy * u;
           bx0 = Math.min(bx0, wx); by0 = Math.min(by0, wy); bx1 = Math.max(bx1, wx + 2 * u); by1 = Math.max(by1, wy + 2 * u);
@@ -201,7 +264,16 @@ export class RodCastView {
       if (bx1 > bx0) this.triggerRect = new Phaser.Geom.Rectangle(bx0, by0, bx1 - bx0, by1 - by0);
     }
 
-    // ── 대 — 손잡이(손 뒤 · 굵게) · 블랭크(가늘게) · 가이드 ──
+    // ── 371(2) 대 끝 잔상 — 휘두르는 동안 · 놓은 직후(채찍 끝이 그은 자리) ──
+    const now = this.scene.time.now;
+    this.tipTrail = this.tipTrail.filter((p) => now - p.t < 110);
+    for (let i = 1; i < this.tipTrail.length; i++) {
+      const a = this.tipTrail[i - 1]!, b = this.tipTrail[i]!, k = 1 - (now - b.t) / 110;
+      const m = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / u));
+      for (let j = 0; j <= m; j += 2) dot(near, cx(a.x + ((b.x - a.x) * j) / m), cy(a.y + ((b.y - a.y) * j) / m), 0xf4f1e8, 0.45 * k);
+    }
+
+    // ── 대 — 손잡이(손 뒤 · 굵게) · 블랭크(가늘게) · 가이드 — 371(2) 점마다 입체 가림 · 땅 y 띠 ──
     let lastX = NaN, lastY = NaN;
     const n = Math.ceil(Lc * (1 + ROD_BUTT)) * 2;
     for (let i = 0; i <= n; i++) {
@@ -209,16 +281,17 @@ export class RodCastView {
       const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, t), ix = cx(wx), iy = cy(wy);
       if (ix === lastX && iy === lastY) continue;
       lastX = ix; lastY = iy;
-      if (t < 0.06) { dot(near, ix, iy, GRIP); dot(near, ix, iy + 1, GRIP); }
-      else dot(near, ix, iy, BLANK);
+      const w = hp.w + dw * t, g = rodG(t);
+      if (t < 0.06) { odot(g, ix, iy, w, GRIP); odot(g, ix, iy + 1, w, GRIP); }
+      else odot(g, ix, iy, w, BLANK);
     }
     for (const t of [0.34, 0.54, 0.71, 0.85]) {
       const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, t);
-      dot(near, cx(wx), cy(wy) + 1, GUIDE);
+      odot(rodG(t), cx(wx), cy(wy) + 1, hp.w + dw * t, GUIDE);
     }
-    // ── 릴 — 손 조금 앞 · 대 아래(베이트는 위) ──
+    // ── 릴 — 손 조금 앞 · 대 아래(베이트는 위) · 371(2) 핸들은 반대 손 쪽(감는 동안 돈다) ──
     {
-      const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, 0.05), ix = cx(wx), iy = cy(wy);
+      const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, 0.05), ix = cx(wx), iy = cy(wy), w = hp.w + dw * 0.05;
       const REEL: Record<Exclude<ReelLook, 'none'>, string[]> = {
         spin: ['.k.', 'kmk', 'kMk', '.k.'],
         bait: ['kkk', 'mMm'],
@@ -229,14 +302,27 @@ export class RodCastView {
         const rows = REEL[f.reel], oy = f.reel === 'bait' ? -2 : 1, ox = -Math.floor(rows[0]!.length / 2);
         rows.forEach((row, j) => [...row].forEach((ch, k) => {
           if (ch === '.') return;
-          dot(near, ix + ox + k, iy + oy + j, ch === 'k' ? 0x1c1e22 : ch === 'm' ? 0x9aa3ad : 0x5f6874);
+          odot(near, ix + ox + k, iy + oy + j, w, ch === 'k' ? 0x1c1e22 : ch === 'm' ? 0x9aa3ad : 0x5f6874);
         }));
+        // 핸들 — 대를 쥔 손의 반대쪽(그 사람 기준) · 감는 중이면 넉 자리로 돈다
+        // 그 사람의 오른쪽 = (−aim.y, aim.x)(rodDir의 옆 방향 — 아래를 볼 때 화면 왼쪽) · 오른손잡이는 그 반대(왼쪽)
+        const sgn = f.hand === 'L' ? 1 : -1;
+        const side: [number, number, number] = [sgn * -f.aim.y, sgn * f.aim.x, 0];
+        const [sx, sy] = RodCastView.proj(side), sl = Math.hypot(sx, sy) || 1;
+        const hx = sx / sl, hy = sy / sl;
+        const ph = ((f.crank ?? 1) % 4) * (Math.PI / 2), cr = Math.cos(ph), sr = Math.sin(ph);
+        const kx = Math.round(ix + hx * 2.5 + cr * hx * 1.2), ky = Math.round(iy + oy + 1 + hy * 2.5 - sr * 2);
+        const sideW = w + (side[1] * DEPTH_CP) * 3 * u;
+        odot(near, Math.round(ix + hx * 1.5), Math.round(iy + oy + 1 + hy * 1.5), sideW, 0x1c1e22);
+        odot(near, kx, ky, sideW, 0xd8dde3);
       }
     }
     const [tipX, tipY] = RodCastView.rodPoint(H, u, Lc, d, f, 1);
     this.lastTip = { x: tipX, y: tipY };
+    const wTip = hp.w + dw;
+    if (f.phase === 'swing' || (f.phase === 'flight' && now - this.flightAt < 130)) this.tipTrail.push({ x: tipX, y: tipY, t: now });
 
-    // ── 대 끝에 매단 채비(던지기 전) — 진자 ──
+    // ── 대 끝에 매단 채비(던지기 전) — 진자 · 371(2) 입체 가림 ──
     if (f.phase === 'charge' || f.phase === 'swing') {
       const L = (f.kind === 'lure' ? 6 : HANG_CELLS) * u;
       let h = this.hang;
@@ -258,33 +344,45 @@ export class RodCastView {
       h.tx = tipX; h.ty = tipY;
       const x0 = cx(tipX), y0 = cy(tipY), x1 = cx(h.x), y1 = cy(h.y);
       const m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-      for (let k = 1; k <= m; k++) dot(near, Math.round(x0 + ((x1 - x0) * k) / m), Math.round(y0 + ((y1 - y0) * k) / m), LINE, 0.7);
-      drawRigShape(near, f.kind, H.left + x1 * u, H.top + y1 * u, u);
+      const gH = Math.abs(gTip - f.footY) < 12 ? near : this.bands.at(gTip);
+      // 매단 줄의 깊이 — 대 끝에서 아래로 내려온 만큼 앞으로(높이가 낮아진다)
+      for (let k = 1; k <= m; k++) {
+        const py = Math.round(y0 + ((y1 - y0) * k) / m);
+        odot(gH, Math.round(x0 + ((x1 - x0) * k) / m), py, wTip - (py - y0) * u * (DEPTH_SP / DEPTH_CP), LINE, 0.7);
+      }
+      if (!occ(H.left + x1 * u, H.top + y1 * u, wTip - (y1 - y0) * u * (DEPTH_SP / DEPTH_CP))) drawRigShape(gH, f.kind, H.left + x1 * u, H.top + y1 * u, u);
+      this.bands.end();
       return;
     }
     this.hang = null;
-    if (!f.rig) return;
+    if (!f.rig) { this.bands.end(); return; }
 
-    // ── 날아가는 · 내려앉은 채비 — 대 끝에서 줄(바람 쪽으로 휨 · 내려앉으면 늘어짐) ──
+    // ── 날아가는 · 내려앉은 채비 — 대 끝에서 줄(바람 쪽으로 휨 · 내려앉으면 늘어짐) · 371(2) 땅 y 띠 · 입체 가림 ──
     const R = { x: f.rig.x, y: f.rig.y };
+    const gR = f.rig.gy ?? f.rig.y;
     const since = f.since ?? 0;
     if (f.phase === 'settle') R.y += Math.sin(since * 0.024) * 2.2 * u * Math.exp(-since / 320) + u;   // 찌가 잠겼다 떠오른다
     const wl = Math.hypot(f.wind.x, f.wind.y), wk = wl > 0 ? Math.min(46, wl * 0.11) / wl : 0;
-    const slack = f.phase === 'flight' ? 0.06 : f.phase === 'settle' ? 0.16 : f.phase === 'reel' ? 0.03 : 0.22;   // 371 감는 동안은 줄이 거의 팽팽
+    // 371(2) 놓은 직후 줄이 고리로 펴져 나간다(처짐이 크게 시작해 0.12초에 잦아든다)
+    const loop = f.phase === 'flight' ? 0.28 * Math.exp(-(now - this.flightAt) / 120) : 0;
+    const slack = (f.phase === 'flight' ? 0.06 : f.phase === 'settle' ? 0.16 : f.phase === 'reel' ? 0.03 : 0.22) + loop;   // 371 감는 동안은 줄이 거의 팽팽
     const span = Math.hypot(R.x - tipX, R.y - tipY);
     const C = { x: (tipX + R.x) / 2 + f.wind.x * wk, y: (tipY + R.y) / 2 + f.wind.y * wk + span * slack };
-    far.lineStyle(1, LINE, 0.8).beginPath();
-    const segs = Math.max(8, Math.min(40, Math.round(span / 10)));
+    const wR = pointAboveGround(R.x, R.y, gR).w;
+    const segs = Math.max(8, Math.min(400, Math.round(span)));
+    let lx = NaN, ly = NaN;
     for (let i = 0; i <= segs; i++) {
       const t = i / segs, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
-      const x = Math.round(a * tipX + b * C.x + c * R.x) + 0.5, y = Math.round(a * tipY + b * C.y + c * R.y) + 0.5;
-      if (i === 0) far.moveTo(x, y); else far.lineTo(x, y);
+      const x = Math.round(a * tipX + b * C.x + c * R.x), y = Math.round(a * tipY + b * C.y + c * R.y);
+      if (x === lx && y === ly) continue;
+      lx = x; ly = y;
+      const gy = gTip + (gR - gTip) * t, w = wTip + (wR - wTip) * t;
+      if (occ(x - 0.5 * u, y - 0.5 * u, w)) continue;
+      this.bands.at(gy).fillStyle(LINE, 0.8).fillRect(x, y, 1, 1);
     }
-    far.strokePath();
-    // 대 끝 가까이는 사람 칸 격자로 한 칸 더(줄이 대 끝에서 떨어져 보이지 않게)
-    dot(near, cx(tipX), cy(tipY), LINE, 0.7);
-    const gx = Math.round(R.x / u) * u, gy = Math.round(R.y / u) * u;
-    const spin = (f.kind === 'lure' || f.kind === 'sinker') && f.phase === 'flight' && Math.floor(this.scene.time.now / 70) % 2 === 1;
+    const rigG = this.bands.at(gR);
+    const gx = Math.round(R.x / u) * u, gyR = Math.round(R.y / u) * u;
+    const spin = (f.kind === 'lure' || f.kind === 'sinker') && f.phase === 'flight' && Math.floor(now / 70) % 2 === 1;
     // 찌 채비 — 찌 아래 봉돌 · 바늘이 뒤따라 흔들린다(따로 흔들림)
     if (f.phase === 'flight' && (f.kind === 'ball' || f.kind === 'stick' || f.kind === 'sub')) {
       const sp = Math.hypot(f.rig.vx, f.rig.vy) || 1;
@@ -292,12 +390,12 @@ export class RodCastView {
       const tr = this.trail ?? (this.trail = { ...want });
       const k = 1 - Math.exp(-dt * 9);
       tr.x += (want.x - tr.x) * k; tr.y += (want.y - tr.y) * k;
-      far.lineStyle(1, LINE, 0.55).lineBetween(gx + 0.5, gy + 0.5, Math.round(tr.x) + 0.5, Math.round(tr.y) + 0.5);
-      drawRigShape(far, 'sinker', Math.round(tr.x / u) * u, Math.round(tr.y / u) * u - u, u);
+      rigG.lineStyle(1, LINE, 0.55).lineBetween(gx + 0.5, gyR + 0.5, Math.round(tr.x) + 0.5, Math.round(tr.y) + 0.5);
+      drawRigShape(rigG, 'sinker', Math.round(tr.x / u) * u, Math.round(tr.y / u) * u - u, u);
     } else this.trail = null;
     // 371 감기 — 물속 채비는 그리지 않고 줄이 수면을 뚫는 자리에 작은 물결 · 수면 찌는 뒤로 물결 자국(V)
     if (f.phase === 'reel') {
-      const wdot = (x: number, y: number, c: number, a: number): void => { far.fillStyle(c, a).fillRect(Math.round(x / u) * u, Math.round(y / u) * u, u, u); };
+      const wdot = (x: number, y: number, c: number, a: number): void => { if (!occ(x, y, wR)) rigG.fillStyle(c, a).fillRect(Math.round(x / u) * u, Math.round(y / u) * u, u, u); };
       const sp = Math.hypot(f.rig.vx, f.rig.vy);
       if (f.wake && sp > 1) {
         const bx = -f.rig.vx / sp, by = -f.rig.vy / sp, px = -by, py = bx;
@@ -308,32 +406,34 @@ export class RodCastView {
         }
       }
       if (f.under) {
-        const wob = Math.floor(this.scene.time.now / 120) % 2;
+        const wob = Math.floor(now / 120) % 2;
         for (let k = 1; k <= 2; k++) {   // 줄이 수면을 뚫는 자리 — 좌우로 벌어지는 물결
           wdot(R.x - (k + wob) * u, R.y + (k - 1) * u, 0xdff0ff, 0.85 - k * 0.2);
           wdot(R.x + (k + wob) * u, R.y + (k - 1) * u, 0xdff0ff, 0.85 - k * 0.2);
         }
+        this.bands.end();
         return;
       }
     }
-    drawRigShape(far, f.kind, gx, gy - u, u, spin);
+    if (!occ(gx, gyR - u, wR)) drawRigShape(rigG, f.kind, gx, gyR - u, u, spin);
     // 엉킴 — 릴 둘레에 줄 뭉치
     if (f.phase === 'tangle') {
       const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, 0.05), ix = cx(wx), iy = cy(wy);
       const wob = Math.floor(since / 90);
       for (let k = 0; k < 9; k++) {
         const a = k * 0.9 + wob * 0.6;
-        dot(near, ix + Math.round(Math.cos(a) * (2 + (k % 3))), iy + 1 + Math.round(Math.sin(a) * 2), LINE, 0.85);
+        odot(near, ix + Math.round(Math.cos(a) * (2 + (k % 3))), iy + 1 + Math.round(Math.sin(a) * 2), hp.w + dw * 0.05, LINE, 0.85);
       }
     }
+    this.bands.end();
   }
 
   /** 착수 물보라 — 작은 물방울이 튀어 오르다 떨어진다(크기 0~1) */
-  splash(x: number, y: number, size01: number): void {
+  splash(x: number, y: number, size01: number, depth = 22): void {
     const n = 6 + Math.round(size01 * 6);
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 14 + Math.random() * 18 * (0.6 + size01);
-      const p = this.scene.add.rectangle(Math.round(x), Math.round(y), 2, 2, i % 3 === 0 ? 0xffffff : 0xcfe8f6).setDepth(22).setOrigin(0, 0);
+      const p = this.scene.add.rectangle(Math.round(x), Math.round(y), 2, 2, i % 3 === 0 ? 0xffffff : 0xcfe8f6).setDepth(depth).setOrigin(0, 0);
       const dx = Math.cos(a) * v, dy = Math.sin(a) * v;
       this.scene.tweens.add({ targets: p, x: x + dx, duration: 420, ease: 'Linear' });
       this.scene.tweens.add({ targets: p, y: y + dy, duration: 210, ease: 'Quad.easeOut', yoyo: true, onComplete: () => p.destroy() });
@@ -343,6 +443,6 @@ export class RodCastView {
   destroy(): void {
     this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPostUpdate, this);
     this.near.destroy();
-    this.far.destroy();
+    this.bands.destroy();
   }
 }
