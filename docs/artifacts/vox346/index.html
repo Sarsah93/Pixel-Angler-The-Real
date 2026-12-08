@@ -184,9 +184,13 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
       <button data-v="1" aria-pressed="true">게임 빠르기</button><button data-v="0.35" aria-pressed="false">느리게 ×0.35</button><button data-v="0.12" aria-pressed="false">아주 느리게 ×0.12</button></div></fieldset>
     <fieldset><legend>371(5) 던지기 돕기</legend><div class="seg" id="pPre"><button data-v="true" aria-pressed="true">미리 계산 켜기</button><button data-v="false" aria-pressed="false">미리 계산 끄기</button></div>
       <div class="seg" id="pCastN" style="margin-top:6px"><button data-v="0" aria-pressed="true">처음(창 넓게)</button><button data-v="100" aria-pressed="false">100번 던짐</button><button data-v="200" aria-pressed="false">익숙함(창 좁게)</button></div>
-      <div class="seg" id="pFlightX" style="margin-top:6px"><button data-v="5.2" aria-pressed="true">날아감 5.2배</button><button data-v="1" aria-pressed="false">실제 시간</button></div>
       <div class="seg" id="pRec" style="margin-top:6px"><button data-v="true" aria-pressed="true">새 기록 알림 켜기</button><button data-v="false" aria-pressed="false">새 기록 알림 끄기</button></div>
       <div class="seg" id="pCastSpeed" style="margin-top:6px"><button data-v="learn" aria-pressed="true">배우는 중(첫 캐스팅 전)</button><button data-v="slow" aria-pressed="false">배운 뒤 느리게</button><button data-v="fast" aria-pressed="false">배운 뒤 빠르게</button></div></fieldset>
+    <fieldset><legend>날아가고 감기는 빠르기 (막대)</legend>
+      <label class="range" for="pFlightX"><span class="rl">날아가는 시계</span><output id="pFlightXOut">×5.2</output><input type="range" id="pFlightX" min="0.5" max="8" step="0.1" value="5.2"></label>
+      <label class="range" for="pReelX" style="margin-top:6px"><span class="rl">감는 시계</span><output id="pReelXOut">×4.0</output><input type="range" id="pReelX" min="1" max="6" step="0.1" value="4"></label>
+      <label class="range" for="pSettleX" style="margin-top:6px"><span class="rl">줄 자리 잡는 시계</span><output id="pSettleXOut">×2.1</output><input type="range" id="pSettleX" min="1" max="3" step="0.1" value="2.1"></label>
+      <div class="seg" id="pSpeedReset" style="margin-top:6px"><button data-v="game" aria-pressed="false">게임 값으로</button><button data-v="real" aria-pressed="false">모두 실제 시간(×1)</button></div></fieldset>
     <fieldset><legend>대 이음 방식</legend><div class="seg" id="pTele">
       <button data-v="true" aria-pressed="true">뽑기식 (초릿대가 속에)</button><button data-v="false" aria-pressed="false">꽂기식 (초릿대가 밖에)</button></div></fieldset>
     <fieldset><legend>대 품질</legend><div class="seg" id="pQ">
@@ -223,6 +227,7 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
     <dt>370</dt><dd>식당 넓히기 — 갈래 여덟 · 탁자 여섯 · 연탄 화덕 「구워 먹기」 · 손님</dd>
     <dt>370(2)</dt><dd>목줄 입체 가림 — 개 · 사람 그림을 굽을 때 깊이 지도도 함께 굽고, 줄 토막마다 앞뒤를 견준다 · 고리는 그 자세(앉음 · 엎드림 · 숙임)의 등 위 · 시험장에 곧은 대 휘두르기</dd>
     <dt>371</dt><dd>젖힘 + 방아쇠(한 번 차오르는 힘 · 휘두르는 도중 한 번 더 눌러 놓기) · 던지기 자세 오버헤드 / 쓰리쿼터(이야기 「만리포 서프」에서 배움) · 자세 여덟 칸 · 끌려오는 회수 · 목줄 토막 깊이</dd>
+    <dt>빠르기 막대</dt><dd>날아가는 시계 · 감는 시계 · 줄 자리 잡는 시계를 막대로 조절(게임 값 ×5.2 · ×4 · ×2.1 · 모두 ×1 단추) — 착수 직전 「번쩍 꽂힘」 원인 보기용</dd>
     <dt>371(5) 고침</dt><dd>쥔 손이 몸 뒤쪽이면 대는 몸 · 머리에 늘 가려짐(방향으로 가름) · 위 · 아래를 볼 때 머리가 대를 가림 · 세워 든 대는 머리가 아래쪽을 가림 · 착수 그림 = 발 기준 지도 자(고리와 같은 자) · 날아가는 동안 대 각도도 같은 시계 · 던지기 빠르기(배우는 중 · 느리게 · 빠르게) · 돌아서면 개가 스스로 따라옴(줄에 끌릴 때도 걷기 · 뛰기)</dd>
     <dt>371(5)</dt><dd>던지기 돕기 — 조준 띠 · 세 고리 · 예상 자리 · 황동 칸을 물리의 가장 좋은 순간에(칸 안 보정 · 처음엔 넓게) · 처음 몇 번 느리게 · 누른 자리 표시(호 위) · 소리 · 떨어진 자리에 거리 · 새 기록 · 감기 4배 · 날아가는 시계 5.2배 · 찌 탄도 낮게 · 줄은 대 끝에서 풀려 나와 펴진다 · 감으면 늘어진 줄이 먼저 펴진다</dd>
     <dt>371(4)</dt><dd>던지기 물리 — 대는 가이드 마디 사슬(끝으로 갈수록 가볍고 무름) · 휘두르는 동안 채비가 대 끝에 매달려 끌려오다 놓는 순간 제 속도로 난다 · 줄 풀림 장력 · 줄 마디(배 · 늦게 내려앉음) · 찌 채비 두 몸 · 엉킴 · 페더링 · 베이트 백래시 · 미리보기 · 시험장도 같은 식</dd>
