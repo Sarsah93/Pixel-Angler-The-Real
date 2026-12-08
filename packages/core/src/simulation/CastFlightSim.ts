@@ -64,7 +64,7 @@ export const CAST_ARM_M = 0.35;
  */
 const ROD_SEGS = 5, ROD_MASS_SHARE = [0.32, 0.25, 0.19, 0.14, 0.1], ROD_TAPER = 0.7, SUB_DT = 1 / 480;
 /** 스풀 풀림 저항(N) · 페더링 더함 */
-const SPOOL_T = { spinning: 0.03, bait: 0.05 } as const;
+const SPOOL_T = { spinning: 0.008, bait: 0.05 } as const;   // 371(5) 스피닝은 줄이 스풀 턱을 미끄러져 나가 저항이 아주 작다(≈ 0.8gf) — 옛 0.03N은 1g 채비를 줄에 매달아 두었다
 const FEATHER_T = 0.35;
 
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -148,9 +148,13 @@ export class CastFlightSim {
   B: Body | null;
   /** 풀려 나간 줄(m) */
   lineOut = 0;
+  /** 371(5) 줄 마디가 마지막으로 깔린 길이(이보다 늘면 대 끝에서 새 줄이 나온다) */
+  private lineLaid = 0;
   /** 줄 마디(대 끝 → A) — 놓은 뒤 */
   nodes: V3[] = [];
   private nodesPrev: V3[] = [];
+  /** 371(5) 미리보기 계산 — 놓은 뒤 대 마디를 돌리지 않는다 */
+  lite = false;
   /** 페더링 중(손가락으로 스풀을 누름) */
   feather = false;
   /** 베이트 — 스풀이 내는 줄 속도 · 남은 줄 · 백래시 */
@@ -273,6 +277,7 @@ export class CastFlightSim {
     this.lineOut = Math.max(this.setup.dropM, len(sub(this.A.p, this.tip)));
     this.spoolV = 0;
     this.nodes = []; this.nodesPrev = [];
+    this.lineLaid = this.lineOut;
     for (let i = 0; i <= LINE_NODES; i++) {
       const p = add(this.tip, scl(sub(this.A.p, this.tip), i / LINE_NODES));
       this.nodes.push(p); this.nodesPrev.push(p);
@@ -295,7 +300,9 @@ export class CastFlightSim {
   stepFlight(theta: number, dt: number): boolean {
     if (dt <= 0 || this.phase === 'swing') return false;
     // 대 — 놓은 뒤에도 마디가 차례로 풀리며 튕기고, 풀려 나가는 줄이 끝을 채비 쪽으로 조금 당긴다
-    { const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
+    //   371(5) 미리보기(`lite`)는 놓은 뒤 대를 돌리지 않는다(대 끝은 놓은 자리 — 착수 차이 1% 안팎 · 계산은 수십 배 가볍다)
+    if (this.lite) this.tipV = [0, 0, 0];
+    else { const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
       for (let k = 1; k <= n; k++) { this.stepRod(th0 + ((theta - th0) * k) / n, h, this.phase === 'flight' ? this.tipPull : null); this.syncTip(h); } }
     let justLanded = false;
     if (this.phase === 'flight') {
@@ -313,21 +320,28 @@ export class CastFlightSim {
         if (this.overrunM > 0.6) this.backlash = true;
       }
       // 줄 장력은 채비를 대 끝 쪽으로 당긴다 · 옆바람은 줄 배를 밀어 채비를 바람 아래로 끈다
-      // 줄이 풀려 나갈 때만 장력이 걸린다(채비가 대 끝 쪽으로 오면 줄은 느슨 — 스풀 마찰이 채비를 공중에 붙들지 않게)
-      const taut = len(sub(this.A.p, this.tip)) >= this.lineOut - 1e-3;
-      const T = taut && vOut > 0 ? this.lineTension(vOut) : 0;
+      // 줄이 풀려 나갈 때만 장력이 걸린다(채비가 대 끝 쪽으로 오면 스풀은 서고 줄은 느슨 — 스풀 마찰이 채비를 공중에 붙들지 않게).
+      //   371(5) 배가 진 줄도 풀려 나가는 동안은 스풀 마찰 · 줄 공기저항을 채비에 전한다(직선 거리로 팽팽함을 가르면 배가 진 줄이 장력을 잃어 두 배를 날았다)
+      const T = vOut > 0 ? this.lineTension(vOut) : 0;
       this.tipPull = scl(n, -T);   // 줄은 대 끝을 채비 쪽으로 당긴다(n = 채비 → 대 끝)
       const wv = this.wind, wn = dot(wv, n), wPerp = sub(wv, scl(n, wn)), wp = len(wPerp);
       const windPush = wp > 1e-6 ? scl(wPerp, (0.5 * RHO_AIR * 1.0 * (this.setup.lineDiaMm / 1000) * this.lineOut * wp * 0.5) / this.A.m) : ([0, 0, 0] as V3);
       // 찌 채비(유동찌)는 원줄이 찌 구멍을 지나 봉돌 · 바늘 쪽에 묶여 있다 — 줄 장력은 봉돌이 받고 찌는 줄 위를 미끄러져 제 무게대로 난다
       //   (그래서 무거운 구멍찌가 앞서고 미끼가 따라온다 · 가벼운 찌에 무거운 봉돌이면 봉돌이 앞)
       const sliding = !!(this.B && this.setup.lead && !this.tangled);
+      // 371(5) 스풀 마찰 · 줄 저항은 풀려 나가는 줄을 멈출 뿐 채비를 대 끝 쪽으로 되돌리지 않는다(가벼운 채비가 줄에 끌려 공중에 뜨던 것)
+      const stopAt = (body: Body, dir: V3): void => {
+        const w = dot(sub(body.v, this.tipV), dir);
+        if (w > 0) body.v = sub(body.v, scl(dir, w));
+      };
       this.integrate(this.A, dt, sliding ? windPush : add(scl(n, T / this.A.m), windPush));
+      if (!sliding && T > 0) stopAt(this.A, n);
       if (this.B && this.setup.lead) {
         if (this.tangled) { this.B.p = [...this.A.p]; this.B.v = [...this.A.v]; }
         else {
-          const tb = sub(this.tip, this.B.p), lb = len(tb) || 1;
-          this.integrate(this.B, dt, scl(tb, T / (this.B.m * lb)));
+          const tb = sub(this.tip, this.B.p), lb = len(tb) || 1, nb = scl(tb, 1 / lb);
+          this.integrate(this.B, dt, scl(nb, T / this.B.m));
+          if (T > 0) stopAt(this.B, nb);
         }
       }
       // 줄 길이 — 끌려 나가는 만큼 풀린다(백래시면 그 자리에서 잠긴다)
@@ -343,6 +357,8 @@ export class CastFlightSim {
         this.tangleSec = slack && catching ? this.tangleSec + dt : Math.max(0, this.tangleSec - dt * 0.5);
         if (this.tangleSec > 0.3) this.tangled = true;
       }
+      // 371(5) 줄에 매달려 오래 떠 있는 아주 가벼운 채비는(8초) 그 아래 수면에 내려앉은 것으로 본다(대 끝에 매달린 채 끝나지 않게)
+      if (this.flightSec > 8 && this.A.p[2] > 0) this.A.p[2] = 0;
       if (this.A.p[2] <= 0) {
         this.A.p[2] = 0; this.landAt = [...this.A.p]; this.phase = 'landed'; justLanded = true;
         if (this.B) { this.B.p[2] = Math.max(0, this.B.p[2]); }
@@ -355,27 +371,86 @@ export class CastFlightSim {
     return justLanded;
   }
 
-  /** 줄 마디(위치 기반) — 무게 · 공기저항(옆으로 받는 저항이 커 배가 진다) · 바람 · 땅에 닿으면 멈춤 */
+  /**
+   * 371(5) 감아 들이기(착수 뒤) — 감는 만큼 줄이 대 끝 가이드로 들어간다(채비 끝에서부터 같은 간격으로 다시 짚어 대 끝 쪽 재질이 사라짐).
+   * 늘어진 줄(배)이 먼저 펴지고, 줄 길이가 대 끝 ~ 채비 거리보다 짧아지면(팽팽) 그때부터 채비가 끌려온다.
+   * `rigMoves` = 채비를 여기서 끌지(시험장) · 씬이 지형대로 직접 옮길지(게임 — 이때는 팽팽한지만 알려 준다).
+   * 반환: 팽팽한가 · 대 끝까지 남은 거리(m)
+   */
+  reelIn(theta: number, dt: number, reelMps: number, rigMoves = true): { taut: boolean; distM: number } {
+    if (dt <= 0 || this.phase !== 'landed') return { taut: false, distM: len(sub(this.A.p, this.tip)) };
+    { const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
+      for (let k = 1; k <= n; k++) { this.stepRod(th0 + ((theta - th0) * k) / n, h, null); this.syncTip(h); } }
+    const chord = len(sub(this.A.p, this.tip));
+    this.lineOut = Math.max(0.3, this.lineOut - reelMps * dt);
+    const taut = this.lineOut <= chord + 1e-3;
+    if (taut && rigMoves) {
+      // 채비는 물 위(z 0)로 대 끝 아래 땅 자리 쪽으로 끌려온다 — 줄 길이만큼 남게
+      const g: V3 = [this.tip[0], this.tip[1], 0], d = sub(this.A.p, g), dl = len(d) || 1;
+      const want = Math.sqrt(Math.max(0, this.lineOut * this.lineOut - this.tip[2] * this.tip[2]));
+      // 대를 세우며 대 끝이 움직여도 채비가 한 번에 튀지 않게 — 감는 빠르기의 1.5배까지만 끌려온다
+      if (dl > want) this.A.p = add(g, scl(d, Math.max(want, dl - reelMps * 1.5 * dt) / dl));
+      if (this.B && this.setup.lead) rope(this.A, this.B, this.setup.lead.lenM, true);
+    }
+    this.payoutLine(); this.lineLaid = this.lineOut;
+    this.stepLine(dt);
+    return { taut, distM: len(sub(this.A.p, this.tip)) };
+  }
+
+  /**
+   * 371(5) 줄은 대 끝 가이드에서 풀려 나온다 — 이미 나간 줄(재질)은 채비 쪽에 그대로 있고, 늘어난 몫만큼 새 줄이 대 끝에 생긴다.
+   * 마디 수는 그대로라 채비 끝에서부터 같은 간격으로 옛 줄을 따라 다시 짚는다(대 끝 쪽 마디가 핀에 꽂힌 듯 남지 않게 — 사용자 리포트).
+   * 옛 줄 길이를 넘는 마디는 새로 나온 줄이라 대 끝에서 시작한다. 이전 자리(속도)도 같은 자리에서 짚어 운동량을 잇는다.
+   */
+  private payoutLine(): void {
+    const N = this.nodes.length - 1;
+    if (N < 1) return;
+    const rest = this.lineOut / N, arc: number[] = [0];
+    for (let i = N; i > 0; i--) arc.push(arc[arc.length - 1]! + len(sub(this.nodes[i - 1]!, this.nodes[i]!)));
+    const total = arc[arc.length - 1]!, P: V3[] = [], Q: V3[] = [];
+    for (let i = 0; i <= N; i++) {
+      const a = (N - i) * rest;
+      if (a >= total) { P.push([...this.nodes[0]!]); Q.push([...this.nodes[0]!]); continue; }
+      let k = 1;
+      while (k < arc.length - 1 && arc[k]! < a) k++;
+      const j0 = N - (k - 1), j1 = N - k, seg = arc[k]! - arc[k - 1]!, t = seg > 1e-9 ? (a - arc[k - 1]!) / seg : 0;
+      P.push(add(this.nodes[j0]!, scl(sub(this.nodes[j1]!, this.nodes[j0]!), t)));
+      Q.push(add(this.nodesPrev[j0]!, scl(sub(this.nodesPrev[j1]!, this.nodesPrev[j0]!), t)));
+    }
+    this.nodes = P; this.nodesPrev = Q;
+  }
+
+  /** 줄 마디(위치 기반) — 무게 · 공기저항(옆으로 받는 저항이 커 배가 진다 · 줄 따라 미끄러지는 저항은 작다) · 바람 · 땅에 닿으면 멈춤 */
   private stepLine(dt: number): void {
     const N = this.nodes.length - 1;
     if (N < 1) return;
-    const rest = this.lineOut / N, damp = Math.exp(-2.2 * dt);
+    if (this.phase === 'flight' && this.lineOut > this.lineLaid + 1e-4) { this.payoutLine(); this.lineLaid = this.lineOut; }
+    const damp = Math.exp(-2.2 * dt);
     let allDown = true;
     for (let i = 1; i < N; i++) {
       const p = this.nodes[i]!, q = this.nodesPrev[i]!;
       if (p[2] <= 0 && this.phase === 'landed') { this.nodesPrev[i] = [...p]; continue; }
       allDown = false;
       const v = scl(sub(p, q), 1 / dt), rv = sub(v, this.wind);
-      const acc: V3 = add([0, 0, -G], scl(rv, -1.6));
+      const tg = sub(this.nodes[i + 1]!, this.nodes[i - 1]!), tl = len(tg), t1 = tl > 1e-9 ? scl(tg, 1 / tl) : ([0, 0, 0] as V3);
+      const along = scl(t1, dot(rv, t1)), across = sub(rv, along);
+      const acc: V3 = add([0, 0, -G], add(scl(across, -5), scl(along, -0.15)));   // 옆으로 떨어지는 줄의 끝속도 ≈ 2m/s(0.3mm 나일론)
       const np = add(p, add(scl(sub(p, q), damp), scl(acc, dt * dt)));
       this.nodesPrev[i] = p; this.nodes[i] = np;
     }
     this.nodes[0] = [...this.tip];
     this.nodes[N] = [...this.A.p];
+    // 371(5) 공기에 밀려 배가 진 만큼 줄이 더 풀려 나간다(줄 길이 = 대 끝 ~ 채비 직선이 아니라 휜 줄의 길이 — 당겨 펴지 않는다) — 떨어진 뒤 늘어진 줄이 남는다
+    if (this.phase === 'flight' && !this.backlash) {
+      let arc = 0;
+      for (let i = 0; i < N; i++) arc += len(sub(this.nodes[i + 1]!, this.nodes[i]!));
+      if (arc > this.lineOut) { this.lineOut = arc; this.lineLaid = arc; }
+    }
+    const rest2 = this.lineOut / N;
     for (let it = 0; it < 6; it++) for (let i = 0; i < N; i++) {
       const a = this.nodes[i]!, b = this.nodes[i + 1]!, d = sub(b, a), l = len(d);
-      if (l <= rest || l < 1e-9) continue;
-      const c = scl(d, ((l - rest) / l) * 0.5);
+      if (l <= rest2 || l < 1e-9) continue;
+      const c = scl(d, ((l - rest2) / l) * 0.5);
       if (i > 0) this.nodes[i] = add(a, c);
       if (i + 1 < N) this.nodes[i + 1] = sub(b, c);
     }
@@ -408,7 +483,7 @@ export function simulateCastLanding(setup: CastSimSetup, spec: CastStyleSpec, fr
   let ms = 0;
   while (ms < releaseAtMs) { ms += dt * 1000; sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt); }
   sim.release();
-  sim.nodes = []; // 미리보기는 줄 그림이 필요 없다
+  // 371(5) 줄 마디도 돌린다 — 배가 진 줄 길이만큼 줄 공기저항이 달라져 실제 착수와 어긋나지 않게
   for (let i = 0; i < 20 / dt && sim.phase === 'flight'; i++) { ms += dt * 1000; sim.stepFlight(swingThetaAt(spec, fromTheta, ms, driveMs), dt); }
   return { land: sim.landAt, flightSec: sim.flightSec, tangled: sim.tangled, backlash: sim.backlash };
 }
@@ -423,9 +498,10 @@ export interface CastLandingTrace { land: V3 | null; flightSec: number; tangled:
 export function* castLandingSteps(setup: CastSimSetup, spec: CastStyleSpec, fromTheta: number, driveMs: number, releaseAtMs = CAST_HOLD_MS + driveMs, dt = 1 / 240, chunk = 12): Generator<void, CastLandingTrace, void> {
   const sim = new CastFlightSim(setup, fromTheta);
   let ms = 0, n = 0;
-  while (ms < releaseAtMs) { ms += dt * 1000; sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt); if (++n % chunk === 0) yield; }
+  while (ms + dt * 1000 <= releaseAtMs) { ms += dt * 1000; sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt); if (++n % chunk === 0) yield; }
+  { const rest = (releaseAtMs - ms) / 1000; if (rest > 1e-6) { sim.stepSwing(swingThetaAt(spec, fromTheta, releaseAtMs, driveMs), rest); ms = releaseAtMs; } }
   sim.release();
-  sim.nodes = [];
+  // 371(5) 줄 마디도 돌린다(실제와 같은 줄 길이 · 공기저항)
   const path: V3[] = [[...sim.A.p]];
   let acc = 0;
   for (let i = 0; i < 20 / dt && sim.phase === 'flight'; i++) {
@@ -436,4 +512,64 @@ export function* castLandingSteps(setup: CastSimSetup, spec: CastStyleSpec, from
   }
   if (sim.landAt) path.push([...sim.landAt]);
   return { land: sim.landAt, flightSec: sim.flightSec, tangled: sim.tangled, backlash: sim.backlash, path };
+}
+
+/** 371(5) 놓는 때 표 — 이 힘에서 가장 멀리 가는 순간(정중앙 기준 ms)과 황동 창 양 끝(보정 뒤)의 착수 */
+export interface CastTimingTrace { bestOffMs: number; best: CastLandingTrace; early: CastLandingTrace; late: CastLandingTrace }
+
+/** 창 안 보정 — 창 안에서 놓으면 어긋남의 이만큼만 남는다(나머지는 가장 좋은 순간 쪽으로 당김) */
+export const CAST_WINDOW_ASSIST = 0.3;
+
+/**
+ * 371(5) 놓는 때 찾기 — 정중앙 −30 · 0 · +30 · +60ms의 착수를 재고 포물선으로 가장 먼 순간을 찾는다(채비 · 힘마다 다르다 — 원투는 정중앙, 찌는 조금 늦게).
+ * 그 순간 ± `windowMs` × 보정 몫(창 양 끝에서 놓았을 때 실제로 놓이는 때)의 착수도 함께 잰다(일찍 · 맞게 · 늦게 세 고리).
+ */
+export function* castTimingSteps(setup: CastSimSetup, spec: CastStyleSpec, fromTheta: number, driveMs: number, windowMs: number): Generator<void, CastTimingTrace, void> {
+  const at = CAST_HOLD_MS + driveMs, probe = [-30, 0, 30, 60], d: number[] = [];
+  const traces = new Map<number, CastLandingTrace>();
+  for (const o of probe) {
+    const t = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + o);
+    traces.set(o, t); d.push(t.land ? Math.hypot(t.land[0], t.land[1]) : 0);
+  }
+  let k = 0;
+  for (let i = 1; i < d.length; i++) if (d[i]! > d[k]!) k = i;
+  let best = probe[k]!;
+  if (k > 0 && k < probe.length - 1) {
+    const a = d[k - 1]!, b = d[k]!, c = d[k + 1]!, den = a - 2 * b + c;
+    if (den < -1e-6) best = probe[k]! + Math.max(-15, Math.min(15, (30 * (a - c)) / (2 * den)));
+  }
+  best = Math.round(best);
+  const bestT = traces.get(best) ?? (yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best));
+  const half = windowMs * CAST_WINDOW_ASSIST;
+  const early = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best - half);
+  const late = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best + half);
+  return { bestOffMs: best, best: bestT, early, late };
+}
+
+/**
+ * 371(5) 창 안 보정 — 실제로 누른 때(`pressOffMs`)를 가장 좋은 순간 쪽으로 당긴 때(창 안에서만)를 돌려준다. 창 밖은 그대로.
+ */
+export function assistedReleaseOff(pressOffMs: number, bestOffMs: number, windowMs: number): number {
+  const d = pressOffMs - bestOffMs;
+  if (Math.abs(d) > windowMs) return pressOffMs;
+  return bestOffMs + d * CAST_WINDOW_ASSIST;
+}
+
+/**
+ * 371(5) 그 때까지 휘두른 물리(놓기 전) — 같은 휘두름을 처음부터 다시 돌린다. 창 안 보정은 당겨진 때의 이 물리로 바꿔 놓는다
+ * (대 · 채비 자리와 속도가 모두 그 때의 것 — 예상 자리와 실제 착수가 같다 · 채비가 옮겨지는 몫은 수십 ms 동안의 움직임뿐).
+ */
+export function castSwungTo(setup: CastSimSetup, spec: CastStyleSpec, fromTheta: number, driveMs: number, releaseAtMs: number, dt = 1 / 240): CastFlightSim {
+  const sim = new CastFlightSim(setup, fromTheta);
+  let ms = 0;
+  while (ms + dt * 1000 <= releaseAtMs) { ms += dt * 1000; sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt); }
+  const rest = (releaseAtMs - ms) / 1000;
+  if (rest > 1e-6) sim.stepSwing(swingThetaAt(spec, fromTheta, releaseAtMs, driveMs), rest);
+  return sim;
+}
+
+/** 371(5) 그 때 놓았을 때의 채비 속도(찌 채비는 봉돌도) */
+export function castReleaseVelocity(setup: CastSimSetup, spec: CastStyleSpec, fromTheta: number, driveMs: number, releaseAtMs: number, dt = 1 / 240): { a: V3; b: V3 | null } {
+  const sim = castSwungTo(setup, spec, fromTheta, driveMs, releaseAtMs, dt);
+  return { a: [...sim.A.v], b: sim.B ? [...sim.B.v] : null };
 }

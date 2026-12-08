@@ -49,13 +49,15 @@ describe('371(4) 던지기 물리', () => {
       let ms = 0;
       while (ms < swingReleaseAtMs(drive)) { ms += 1000 / 240; sim.stepSwing(swingThetaAt(fs, from, ms, drive), 1 / 240); }
       sim.release();
-      for (let i = 0; i < 480 && sim.phase === 'flight'; i++) { ms += 1000 / 240; sim.stepFlight(swingThetaAt(fs, from, ms, drive), 1 / 240); }
-      return sim;
+      // 처음 1초 동안 봉돌 − 찌(y) 평균 — + 이면 찌가 앞(조준 y −)
+      let sum = 0, n = 0;
+      for (let i = 0; i < 240 && sim.phase === 'flight'; i++) { ms += 1000 / 240; sim.stepFlight(swingThetaAt(fs, from, ms, drive), 1 / 240); sum += sim.B!.p[1] - sim.A.p[1]; n++; }
+      return { sim, lead: sum / Math.max(1, n) };
     };
     const heavyFloat = fly(1.5, 8), lightFloat = fly(8, 1);
-    expect(heavyFloat.tangled).toBe(false);
-    expect(heavyFloat.A.p[1]).toBeLessThan(heavyFloat.B!.p[1]);   // 무거운 구멍찌(9.6g) + 가벼운 봉돌 · 미끼 — 찌가 앞(y −)
-    expect(lightFloat.B!.p[1]).toBeLessThan(lightFloat.A.p[1]);   // 가벼운 찌(4g) + 봉돌 8g — 봉돌이 앞
+    expect(heavyFloat.sim.tangled).toBe(false);
+    expect(heavyFloat.lead).toBeGreaterThan(0);   // 무거운 구멍찌(9.6g) + 가벼운 봉돌 · 미끼 — 찌가 앞
+    expect(lightFloat.lead).toBeLessThan(0);      // 가벼운 찌(4g) + 봉돌 8g — 봉돌이 앞
   });
   it('페더링하면 짧아진다 · 옆바람은 채비를 바람 아래로', () => {
     const drive = castDriveMs(CAST_FORMS.overhead.driveMs, 1), from = castTheta(spec, 1, 0);

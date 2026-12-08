@@ -35,8 +35,9 @@ export interface CastStyleSpec {
 
 /** 채비별 휘두름 — 원투는 크게 넘기고 루어 · 에기는 짧고 빠르다 */
 export const CAST_STYLES: Record<CastStyle, CastStyleSpec> = {
+  // 371(5) 찌는 낮게(꼭대기 6 ~ 12m — 옛 100°는 18m로 떠 오래 머물렀다 · 살짝 누르면 3m · 힘껏 41m)
   // 371(4) 놓기 좋은 순간(thetaRelease)은 던지기 물리(`CastFlightSim`)가 가장 멀리 보내는 대 각도 — 대가 줄 힘으로 휘었다 풀리며 끝이 위로 튀어 채비가 30 ~ 40°로 뜬다
-  float: { thetaRest: 110, thetaBack: 140, thetaRelease: 100, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
+  float: { thetaRest: 85, thetaBack: 140, thetaRelease: 78, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
   surf: { thetaRest: 115, thetaBack: 172, thetaRelease: 105, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
   lure: { thetaRest: 115, thetaBack: 150, thetaRelease: 105, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
   egi: { thetaRest: 110, thetaBack: 150, thetaRelease: 100, thetaFollow: 14, swingMs: 190, sideDeg: 22, loft: 0.86, targetHalf: 0.065 },
@@ -257,6 +258,8 @@ export interface CastTriggerInput {
   sinkerG: number;
   lineKg: number | null;
   rand: () => number;
+  /** 371(5) 이번 창 반폭(ms — 던질수록 좁아짐 `castWindowMs`) · 없으면 자세 기본값 */
+  windowMs?: number;
 }
 
 export interface CastTriggerResult extends CastReleaseResult {
@@ -276,7 +279,7 @@ export interface CastTriggerResult extends CastReleaseResult {
  */
 export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
   const f = CAST_FORMS[inp.form], r = inp.rand;
-  const err = inp.releaseDtMs === null ? -3 : -inp.releaseDtMs / f.windowMs;
+  const err = inp.releaseDtMs === null ? -3 : -inp.releaseDtMs / (inp.windowMs ?? f.windowMs);
   const miss = Math.max(0, Math.abs(err) - 1);
   const onTarget = miss === 0;
   const dist = 1 + (f.distMax - 1) * inp.skill * (onTarget ? 1 : Math.max(0, 1 - miss));
@@ -299,4 +302,13 @@ export function evaluateCastTrigger(inp: CastTriggerInput): CastTriggerResult {
   if (miss > 1.2 && r() < Math.min(0.2, (miss - 1.2) * 0.25)) { res.flaw = 'tangle'; res.powerMult = 0.25; return res; }
   if (inp.naturalBait && inp.power > 0.85 && miss > 0.6 && r() < 0.08) res.flaw = 'bait_off';
   return res;
+}
+
+/**
+ * 371(5) 황동 창 반폭(ms) — 처음엔 넓고(오버헤드 120 · 쓰리쿼터 105) 던질수록 자세 기본값(70 · 55)까지 좁아진다(200번이면 다 익는다).
+ * 좁아진 만큼 창 안 결과는 가장 좋은 순간에 더 가깝다(보정 몫은 같고 어긋남 자체가 작다).
+ */
+export function castWindowMs(form: CastForm, throws: number): number {
+  const f = CAST_FORMS[form], k = Math.max(0, Math.min(1, throws / 200));
+  return f.windowMs + 50 * (1 - k);
 }

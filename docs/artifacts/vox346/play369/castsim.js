@@ -19,17 +19,23 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-lwC7yD/entry.ts
+  // ../../../tmp/castsim-uLZjeD/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
     CAST_STYLES: () => CAST_STYLES,
+    CAST_WINDOW_ASSIST: () => CAST_WINDOW_ASSIST,
     CastFlightSim: () => CastFlightSim,
+    assistedReleaseOff: () => assistedReleaseOff,
     castBodyOf: () => castBodyOf,
     castDriveMs: () => castDriveMs,
     castLandingSteps: () => castLandingSteps,
+    castReleaseVelocity: () => castReleaseVelocity,
     castSpecFor: () => castSpecFor,
+    castSwungTo: () => castSwungTo,
     castTheta: () => castTheta,
+    castTimingSteps: () => castTimingSteps,
+    castWindowMs: () => castWindowMs,
     chargePowerAt: () => chargePowerAt,
     evaluateCastTrigger: () => evaluateCastTrigger,
     lineDiaMmOf: () => lineDiaMmOf,
@@ -41,8 +47,9 @@ var CASTSIM = (() => {
 
   // packages/core/src/simulation/CastRelease.ts
   var CAST_STYLES = {
+    // 371(5) 찌는 낮게(꼭대기 6 ~ 12m — 옛 100°는 18m로 떠 오래 머물렀다 · 살짝 누르면 3m · 힘껏 41m)
     // 371(4) 놓기 좋은 순간(thetaRelease)은 던지기 물리(`CastFlightSim`)가 가장 멀리 보내는 대 각도 — 대가 줄 힘으로 휘었다 풀리며 끝이 위로 튀어 채비가 30 ~ 40°로 뜬다
-    float: { thetaRest: 110, thetaBack: 140, thetaRelease: 100, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
+    float: { thetaRest: 85, thetaBack: 140, thetaRelease: 78, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
     surf: { thetaRest: 115, thetaBack: 172, thetaRelease: 105, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
     lure: { thetaRest: 115, thetaBack: 150, thetaRelease: 105, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
     egi: { thetaRest: 110, thetaBack: 150, thetaRelease: 100, thetaFollow: 14, swingMs: 190, sideDeg: 22, loft: 0.86, targetHalf: 0.065 }
@@ -113,7 +120,7 @@ var CASTSIM = (() => {
   }
   function evaluateCastTrigger(inp) {
     const f = CAST_FORMS[inp.form], r = inp.rand;
-    const err = inp.releaseDtMs === null ? -3 : -inp.releaseDtMs / f.windowMs;
+    const err = inp.releaseDtMs === null ? -3 : -inp.releaseDtMs / (inp.windowMs ?? f.windowMs);
     const miss = Math.max(0, Math.abs(err) - 1);
     const onTarget = miss === 0;
     const dist = 1 + (f.distMax - 1) * inp.skill * (onTarget ? 1 : Math.max(0, 1 - miss));
@@ -163,6 +170,10 @@ var CASTSIM = (() => {
     if (inp.naturalBait && inp.power > 0.85 && miss > 0.6 && r() < 0.08) res.flaw = "bait_off";
     return res;
   }
+  function castWindowMs(form, throws) {
+    const f = CAST_FORMS[form], k = Math.max(0, Math.min(1, throws / 200));
+    return f.windowMs + 50 * (1 - k);
+  }
 
   // packages/core/src/simulation/CastFlightSim.ts
   var G = 9.81;
@@ -174,7 +185,7 @@ var CASTSIM = (() => {
   var ROD_MASS_SHARE = [0.32, 0.25, 0.19, 0.14, 0.1];
   var ROD_TAPER = 0.7;
   var SUB_DT = 1 / 480;
-  var SPOOL_T = { spinning: 0.03, bait: 0.05 };
+  var SPOOL_T = { spinning: 8e-3, bait: 0.05 };
   var FEATHER_T = 0.35;
   var add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   var sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -248,9 +259,13 @@ var CASTSIM = (() => {
       __publicField(this, "B");
       /** 풀려 나간 줄(m) */
       __publicField(this, "lineOut", 0);
+      /** 371(5) 줄 마디가 마지막으로 깔린 길이(이보다 늘면 대 끝에서 새 줄이 나온다) */
+      __publicField(this, "lineLaid", 0);
       /** 줄 마디(대 끝 → A) — 놓은 뒤 */
       __publicField(this, "nodes", []);
       __publicField(this, "nodesPrev", []);
+      /** 371(5) 미리보기 계산 — 놓은 뒤 대 마디를 돌리지 않는다 */
+      __publicField(this, "lite", false);
       /** 페더링 중(손가락으로 스풀을 누름) */
       __publicField(this, "feather", false);
       /** 베이트 — 스풀이 내는 줄 속도 · 남은 줄 · 백래시 */
@@ -375,6 +390,7 @@ var CASTSIM = (() => {
       this.spoolV = 0;
       this.nodes = [];
       this.nodesPrev = [];
+      this.lineLaid = this.lineOut;
       for (let i = 0; i <= LINE_NODES; i++) {
         const p = add(this.tip, scl(sub(this.A.p, this.tip), i / LINE_NODES));
         this.nodes.push(p);
@@ -395,7 +411,8 @@ var CASTSIM = (() => {
      */
     stepFlight(theta, dt) {
       if (dt <= 0 || this.phase === "swing") return false;
-      {
+      if (this.lite) this.tipV = [0, 0, 0];
+      else {
         const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
         for (let k = 1; k <= n; k++) {
           this.stepRod(th0 + (theta - th0) * k / n, h, this.phase === "flight" ? this.tipPull : null);
@@ -416,20 +433,25 @@ var CASTSIM = (() => {
           }
           if (this.overrunM > 0.6) this.backlash = true;
         }
-        const taut = len(sub(this.A.p, this.tip)) >= this.lineOut - 1e-3;
-        const T = taut && vOut > 0 ? this.lineTension(vOut) : 0;
+        const T = vOut > 0 ? this.lineTension(vOut) : 0;
         this.tipPull = scl(n, -T);
         const wv = this.wind, wn = dot(wv, n), wPerp = sub(wv, scl(n, wn)), wp = len(wPerp);
         const windPush = wp > 1e-6 ? scl(wPerp, 0.5 * RHO_AIR * 1 * (this.setup.lineDiaMm / 1e3) * this.lineOut * wp * 0.5 / this.A.m) : [0, 0, 0];
         const sliding = !!(this.B && this.setup.lead && !this.tangled);
+        const stopAt = (body, dir) => {
+          const w = dot(sub(body.v, this.tipV), dir);
+          if (w > 0) body.v = sub(body.v, scl(dir, w));
+        };
         this.integrate(this.A, dt, sliding ? windPush : add(scl(n, T / this.A.m), windPush));
+        if (!sliding && T > 0) stopAt(this.A, n);
         if (this.B && this.setup.lead) {
           if (this.tangled) {
             this.B.p = [...this.A.p];
             this.B.v = [...this.A.v];
           } else {
-            const tb = sub(this.tip, this.B.p), lb = len(tb) || 1;
-            this.integrate(this.B, dt, scl(tb, T / (this.B.m * lb)));
+            const tb = sub(this.tip, this.B.p), lb = len(tb) || 1, nb = scl(tb, 1 / lb);
+            this.integrate(this.B, dt, scl(nb, T / this.B.m));
+            if (T > 0) stopAt(this.B, nb);
           }
         }
         const dNow = len(sub(this.A.p, this.tip));
@@ -442,6 +464,7 @@ var CASTSIM = (() => {
           this.tangleSec = slack && catching ? this.tangleSec + dt : Math.max(0, this.tangleSec - dt * 0.5);
           if (this.tangleSec > 0.3) this.tangled = true;
         }
+        if (this.flightSec > 8 && this.A.p[2] > 0) this.A.p[2] = 0;
         if (this.A.p[2] <= 0) {
           this.A.p[2] = 0;
           this.landAt = [...this.A.p];
@@ -458,11 +481,71 @@ var CASTSIM = (() => {
       this.stepLine(dt);
       return justLanded;
     }
-    /** 줄 마디(위치 기반) — 무게 · 공기저항(옆으로 받는 저항이 커 배가 진다) · 바람 · 땅에 닿으면 멈춤 */
+    /**
+     * 371(5) 감아 들이기(착수 뒤) — 감는 만큼 줄이 대 끝 가이드로 들어간다(채비 끝에서부터 같은 간격으로 다시 짚어 대 끝 쪽 재질이 사라짐).
+     * 늘어진 줄(배)이 먼저 펴지고, 줄 길이가 대 끝 ~ 채비 거리보다 짧아지면(팽팽) 그때부터 채비가 끌려온다.
+     * `rigMoves` = 채비를 여기서 끌지(시험장) · 씬이 지형대로 직접 옮길지(게임 — 이때는 팽팽한지만 알려 준다).
+     * 반환: 팽팽한가 · 대 끝까지 남은 거리(m)
+     */
+    reelIn(theta, dt, reelMps, rigMoves = true) {
+      if (dt <= 0 || this.phase !== "landed") return { taut: false, distM: len(sub(this.A.p, this.tip)) };
+      {
+        const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
+        for (let k = 1; k <= n; k++) {
+          this.stepRod(th0 + (theta - th0) * k / n, h, null);
+          this.syncTip(h);
+        }
+      }
+      const chord = len(sub(this.A.p, this.tip));
+      this.lineOut = Math.max(0.3, this.lineOut - reelMps * dt);
+      const taut = this.lineOut <= chord + 1e-3;
+      if (taut && rigMoves) {
+        const g = [this.tip[0], this.tip[1], 0], d = sub(this.A.p, g), dl = len(d) || 1;
+        const want = Math.sqrt(Math.max(0, this.lineOut * this.lineOut - this.tip[2] * this.tip[2]));
+        if (dl > want) this.A.p = add(g, scl(d, Math.max(want, dl - reelMps * 1.5 * dt) / dl));
+        if (this.B && this.setup.lead) rope(this.A, this.B, this.setup.lead.lenM, true);
+      }
+      this.payoutLine();
+      this.lineLaid = this.lineOut;
+      this.stepLine(dt);
+      return { taut, distM: len(sub(this.A.p, this.tip)) };
+    }
+    /**
+     * 371(5) 줄은 대 끝 가이드에서 풀려 나온다 — 이미 나간 줄(재질)은 채비 쪽에 그대로 있고, 늘어난 몫만큼 새 줄이 대 끝에 생긴다.
+     * 마디 수는 그대로라 채비 끝에서부터 같은 간격으로 옛 줄을 따라 다시 짚는다(대 끝 쪽 마디가 핀에 꽂힌 듯 남지 않게 — 사용자 리포트).
+     * 옛 줄 길이를 넘는 마디는 새로 나온 줄이라 대 끝에서 시작한다. 이전 자리(속도)도 같은 자리에서 짚어 운동량을 잇는다.
+     */
+    payoutLine() {
+      const N = this.nodes.length - 1;
+      if (N < 1) return;
+      const rest = this.lineOut / N, arc = [0];
+      for (let i = N; i > 0; i--) arc.push(arc[arc.length - 1] + len(sub(this.nodes[i - 1], this.nodes[i])));
+      const total = arc[arc.length - 1], P = [], Q = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (N - i) * rest;
+        if (a >= total) {
+          P.push([...this.nodes[0]]);
+          Q.push([...this.nodes[0]]);
+          continue;
+        }
+        let k = 1;
+        while (k < arc.length - 1 && arc[k] < a) k++;
+        const j0 = N - (k - 1), j1 = N - k, seg = arc[k] - arc[k - 1], t = seg > 1e-9 ? (a - arc[k - 1]) / seg : 0;
+        P.push(add(this.nodes[j0], scl(sub(this.nodes[j1], this.nodes[j0]), t)));
+        Q.push(add(this.nodesPrev[j0], scl(sub(this.nodesPrev[j1], this.nodesPrev[j0]), t)));
+      }
+      this.nodes = P;
+      this.nodesPrev = Q;
+    }
+    /** 줄 마디(위치 기반) — 무게 · 공기저항(옆으로 받는 저항이 커 배가 진다 · 줄 따라 미끄러지는 저항은 작다) · 바람 · 땅에 닿으면 멈춤 */
     stepLine(dt) {
       const N = this.nodes.length - 1;
       if (N < 1) return;
-      const rest = this.lineOut / N, damp = Math.exp(-2.2 * dt);
+      if (this.phase === "flight" && this.lineOut > this.lineLaid + 1e-4) {
+        this.payoutLine();
+        this.lineLaid = this.lineOut;
+      }
+      const damp = Math.exp(-2.2 * dt);
       let allDown = true;
       for (let i = 1; i < N; i++) {
         const p = this.nodes[i], q = this.nodesPrev[i];
@@ -472,17 +555,28 @@ var CASTSIM = (() => {
         }
         allDown = false;
         const v = scl(sub(p, q), 1 / dt), rv = sub(v, this.wind);
-        const acc = add([0, 0, -G], scl(rv, -1.6));
+        const tg = sub(this.nodes[i + 1], this.nodes[i - 1]), tl = len(tg), t1 = tl > 1e-9 ? scl(tg, 1 / tl) : [0, 0, 0];
+        const along = scl(t1, dot(rv, t1)), across = sub(rv, along);
+        const acc = add([0, 0, -G], add(scl(across, -5), scl(along, -0.15)));
         const np = add(p, add(scl(sub(p, q), damp), scl(acc, dt * dt)));
         this.nodesPrev[i] = p;
         this.nodes[i] = np;
       }
       this.nodes[0] = [...this.tip];
       this.nodes[N] = [...this.A.p];
+      if (this.phase === "flight" && !this.backlash) {
+        let arc = 0;
+        for (let i = 0; i < N; i++) arc += len(sub(this.nodes[i + 1], this.nodes[i]));
+        if (arc > this.lineOut) {
+          this.lineOut = arc;
+          this.lineLaid = arc;
+        }
+      }
+      const rest2 = this.lineOut / N;
       for (let it = 0; it < 6; it++) for (let i = 0; i < N; i++) {
         const a = this.nodes[i], b = this.nodes[i + 1], d = sub(b, a), l = len(d);
-        if (l <= rest || l < 1e-9) continue;
-        const c = scl(d, (l - rest) / l * 0.5);
+        if (l <= rest2 || l < 1e-9) continue;
+        const c = scl(d, (l - rest2) / l * 0.5);
         if (i > 0) this.nodes[i] = add(a, c);
         if (i + 1 < N) this.nodes[i + 1] = sub(b, c);
       }
@@ -510,13 +604,19 @@ var CASTSIM = (() => {
   function* castLandingSteps(setup, spec, fromTheta, driveMs, releaseAtMs = CAST_HOLD_MS + driveMs, dt = 1 / 240, chunk = 12) {
     const sim = new CastFlightSim(setup, fromTheta);
     let ms = 0, n = 0;
-    while (ms < releaseAtMs) {
+    while (ms + dt * 1e3 <= releaseAtMs) {
       ms += dt * 1e3;
       sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt);
       if (++n % chunk === 0) yield;
     }
+    {
+      const rest = (releaseAtMs - ms) / 1e3;
+      if (rest > 1e-6) {
+        sim.stepSwing(swingThetaAt(spec, fromTheta, releaseAtMs, driveMs), rest);
+        ms = releaseAtMs;
+      }
+    }
     sim.release();
-    sim.nodes = [];
     const path = [[...sim.A.p]];
     let acc = 0;
     for (let i = 0; i < 20 / dt && sim.phase === "flight"; i++) {
@@ -531,6 +631,49 @@ var CASTSIM = (() => {
     }
     if (sim.landAt) path.push([...sim.landAt]);
     return { land: sim.landAt, flightSec: sim.flightSec, tangled: sim.tangled, backlash: sim.backlash, path };
+  }
+  var CAST_WINDOW_ASSIST = 0.3;
+  function* castTimingSteps(setup, spec, fromTheta, driveMs, windowMs) {
+    const at = CAST_HOLD_MS + driveMs, probe = [-30, 0, 30, 60], d = [];
+    const traces = /* @__PURE__ */ new Map();
+    for (const o of probe) {
+      const t = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + o);
+      traces.set(o, t);
+      d.push(t.land ? Math.hypot(t.land[0], t.land[1]) : 0);
+    }
+    let k = 0;
+    for (let i = 1; i < d.length; i++) if (d[i] > d[k]) k = i;
+    let best = probe[k];
+    if (k > 0 && k < probe.length - 1) {
+      const a = d[k - 1], b = d[k], c = d[k + 1], den = a - 2 * b + c;
+      if (den < -1e-6) best = probe[k] + Math.max(-15, Math.min(15, 30 * (a - c) / (2 * den)));
+    }
+    best = Math.round(best);
+    const bestT = traces.get(best) ?? (yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best));
+    const half = windowMs * CAST_WINDOW_ASSIST;
+    const early = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best - half);
+    const late = yield* castLandingSteps(setup, spec, fromTheta, driveMs, at + best + half);
+    return { bestOffMs: best, best: bestT, early, late };
+  }
+  function assistedReleaseOff(pressOffMs, bestOffMs, windowMs) {
+    const d = pressOffMs - bestOffMs;
+    if (Math.abs(d) > windowMs) return pressOffMs;
+    return bestOffMs + d * CAST_WINDOW_ASSIST;
+  }
+  function castSwungTo(setup, spec, fromTheta, driveMs, releaseAtMs, dt = 1 / 240) {
+    const sim = new CastFlightSim(setup, fromTheta);
+    let ms = 0;
+    while (ms + dt * 1e3 <= releaseAtMs) {
+      ms += dt * 1e3;
+      sim.stepSwing(swingThetaAt(spec, fromTheta, ms, driveMs), dt);
+    }
+    const rest = (releaseAtMs - ms) / 1e3;
+    if (rest > 1e-6) sim.stepSwing(swingThetaAt(spec, fromTheta, releaseAtMs, driveMs), rest);
+    return sim;
+  }
+  function castReleaseVelocity(setup, spec, fromTheta, driveMs, releaseAtMs, dt = 1 / 240) {
+    const sim = castSwungTo(setup, spec, fromTheta, driveMs, releaseAtMs, dt);
+    return { a: [...sim.A.v], b: sim.B ? [...sim.B.v] : null };
   }
   return __toCommonJS(entry_exports);
 })();
