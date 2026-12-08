@@ -35,10 +35,11 @@ export interface CastStyleSpec {
 
 /** 채비별 휘두름 — 원투는 크게 넘기고 루어 · 에기는 짧고 빠르다 */
 export const CAST_STYLES: Record<CastStyle, CastStyleSpec> = {
-  float: { thetaRest: 80, thetaBack: 140, thetaRelease: 72, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
-  surf: { thetaRest: 85, thetaBack: 172, thetaRelease: 66, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
-  lure: { thetaRest: 70, thetaBack: 128, thetaRelease: 44, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
-  egi: { thetaRest: 75, thetaBack: 150, thetaRelease: 52, thetaFollow: 14, swingMs: 190, sideDeg: 22, loft: 0.86, targetHalf: 0.065 },
+  // 371(4) 놓기 좋은 순간(thetaRelease)은 던지기 물리(`CastFlightSim`)가 가장 멀리 보내는 대 각도 — 대가 줄 힘으로 휘었다 풀리며 끝이 위로 튀어 채비가 30 ~ 40°로 뜬다
+  float: { thetaRest: 110, thetaBack: 140, thetaRelease: 100, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
+  surf: { thetaRest: 115, thetaBack: 172, thetaRelease: 105, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
+  lure: { thetaRest: 115, thetaBack: 150, thetaRelease: 105, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
+  egi: { thetaRest: 110, thetaBack: 150, thetaRelease: 100, thetaFollow: 14, swingMs: 190, sideDeg: 22, loft: 0.86, targetHalf: 0.065 },
 };
 
 /** 젖힘(누른 채 뒤로 끌기)이 더 싣는 기울기(도) · 수평 속도 배율 */
@@ -189,8 +190,12 @@ export const CAST_FILL_MS = 1100;
 export const CAST_HOLD_MS = 90;
 export const CAST_FOLLOW_MS = 170;
 const HOLD_EXTRA_DEG = 5;
+/** 371(4) 힘에 따른 끌어오는 시간(ms) — 살짝 젖히면 힘도 살살(힘 1 = `driveMs` · 힘 0 = 3.2배 느리게). 판정 창 · 그림 · 물리가 같은 값 */
+export function castDriveMs(driveMs: number, power: number): number { const q = 1 - Math.max(0, Math.min(1, power)); return driveMs * (1 + 2.2 * q * q); }
 /** 휘두름 전체 시간(ms) */
-export function swingTotalMs(driveMs: number): number { return CAST_HOLD_MS + driveMs + CAST_FOLLOW_MS; }
+export function swingTotalMs(driveMs: number): number { return CAST_HOLD_MS + driveMs + CAST_FOLLOW_MS + CAST_SETTLE_MS; }
+/** 371(4) 마무리 뒤 대를 마무리 기울기까지 천천히 내리는 시간(ms) */
+export const CAST_SETTLE_MS = 220;
 /** 놓기 좋은 순간(ms — 휘두름 시작부터) */
 export function swingReleaseAtMs(driveMs: number): number { return CAST_HOLD_MS + driveMs; }
 /** 휘두름 ms 뒤 대 기울기(도) */
@@ -199,8 +204,15 @@ export function swingThetaAt(spec: CastStyleSpec, fromTheta: number, ms: number,
   if (ms <= CAST_HOLD_MS) { const k = Math.max(0, ms) / CAST_HOLD_MS; return fromTheta + HOLD_EXTRA_DEG * (1 - (1 - k) * (1 - k)); }
   const t = ms - CAST_HOLD_MS;
   if (t <= driveMs) { const u = t / driveMs; return top + (spec.thetaRelease - top) * Math.pow(u, 2.2); }
-  const v = Math.min(1, (t - driveMs) / CAST_FOLLOW_MS), e = 1 - Math.pow(1 - v, 3);
-  return spec.thetaRelease + (spec.thetaFollow - spec.thetaRelease) * e;
+  // 371(4) 마무리 — 놓는 순간의 각속도에서 줄어들기만 한다(옛: 놓은 뒤가 4배 빨라 10 ~ 20ms 늦게 놓으면 비거리가 몇 배로 튀었다).
+  //   그 빠르기로 고르게 멈추며(`CAST_FOLLOW_MS` 안 · 마무리 기울기를 넘지 않게) · 남은 만큼은 천천히 내린다(`CAST_SETTLE_MS`)
+  const w0 = ((spec.thetaRelease - top) * 2.2) / driveMs, gap = spec.thetaFollow - spec.thetaRelease;
+  const T = w0 !== 0 && gap / w0 > 0 ? Math.min(CAST_FOLLOW_MS, (2 * gap) / w0) : CAST_FOLLOW_MS;
+  const t2 = t - driveMs;
+  if (t2 <= T) return spec.thetaRelease + w0 * (t2 - (t2 * t2) / (2 * T));
+  const th1 = spec.thetaRelease + (w0 * T) / 2;
+  const v = Math.min(1, (t2 - T) / CAST_SETTLE_MS), e = v * v * (3 - 2 * v);
+  return th1 + (spec.thetaFollow - th1) * e;
 }
 
 /** 채비 휘두름 + 자세 → 이번에 쓸 휘두름 */

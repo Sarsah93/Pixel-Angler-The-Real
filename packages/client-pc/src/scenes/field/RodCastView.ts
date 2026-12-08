@@ -71,6 +71,39 @@ export interface RodCastFrame {
   pull?: { frac: number; p: number };
   /** 371(3) 그리기 안 — 스프링을 거친 처짐을 줄 방향으로 편 값(대 끝 몫 px · 휨새) */
   pullVec?: { x: number; y: number; p: number };
+  /** 371(4) 던지기 물리(core `CastFlightSim`) — 있으면 매단 채비 · 날아가는 채비 · 줄을 이 값으로 그린다 */
+  sim?: CastSimDraw;
+}
+
+/**
+ * 371(4) 던지기 물리 한 프레임 — 자리는 m(손 기준 지도 틀 · z 위).
+ * 화면 자리 = 닻(놓는 순간의 대 끝 화면 자리 · 놓기 전에는 지금 대 끝) + (점 − 닻 sim 자리) × px/m(지도 그대로 — y 땅 · y − z 화면).
+ * 놓은 뒤 대 끝은 그림의 대 끝에 붙도록 차이를 대 끝 가까운 점에만 더한다(1m마다 e배로 줄어 — 바깥으로 갈수록 지도 자리).
+ */
+export interface CastSimDraw {
+  released: boolean;
+  anchor: { x: number; y: number; gy: number } | null;
+  anchorSim: [number, number, number];
+  tipSim: [number, number, number];
+  ppm: number;
+  /** 줄 마디(대 끝 → 채비) — 놓기 전에는 대 끝 · 채비 둘 */
+  nodes: [number, number, number][];
+  rig: [number, number, number];
+  /** 찌 채비의 봉돌(찌 아래 · 따로 난다) */
+  lead?: [number, number, number];
+}
+
+/** 371(4) sim 점 → 화면(지도 px) — `CastSimDraw` 설명대로 */
+export function simToScreen(s: CastSimDraw, p: [number, number, number], tip: { x: number; y: number; gy: number }): { x: number; y: number; gy: number } {
+  const a = s.released && s.anchor ? s.anchor : tip, o = s.released && s.anchor ? s.anchorSim : s.tipSim;
+  const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
+  let x = a.x + dx * s.ppm, gy = a.gy + dy * s.ppm, y = a.y + (dy - dz) * s.ppm;
+  if (s.released && s.anchor) {
+    const t0 = s.tipSim, tx = a.x + (t0[0] - o[0]) * s.ppm, ty = a.y + (t0[1] - o[1] - (t0[2] - o[2])) * s.ppm, tg = a.gy + (t0[1] - o[1]) * s.ppm;
+    const w = Math.exp(-Math.hypot(p[0] - t0[0], p[1] - t0[1], p[2] - t0[2]));
+    x += (tip.x - tx) * w; y += (tip.y - ty) * w; gy += (tip.gy - tg) * w;
+  }
+  return { x, y, gy };
 }
 
 interface Hang { x: number; y: number; vx: number; vy: number; tx: number; ty: number }
@@ -95,6 +128,7 @@ export class RodCastView {
   private hang: Hang | null = null;
   private trail: { x: number; y: number } | null = null;
   private lastTip = { x: 0, y: 0 };
+  private lastTipGy = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -114,6 +148,8 @@ export class RodCastView {
 
   /** 지금 대 끝(세계 px) — 휘두름에서 채비를 놓는 자리 */
   get tip(): { x: number; y: number } { return { ...this.lastTip }; }
+  /** 371(4) 대 끝 화면 자리 + 그 땅 y(던지기 물리의 닻) */
+  get tipGround(): { x: number; y: number; gy: number } { return { ...this.lastTip, gy: this.lastTipGy }; }
 
   private onPostUpdate(_t: number, delta: number): void {
     const f = this.getFrame(), img = this.getImage();
@@ -351,10 +387,18 @@ export class RodCastView {
     }
     const [tipX, tipY] = RodCastView.rodPoint(H, u, Lc, d, f, 1);
     this.lastTip = { x: tipX, y: tipY };
+    this.lastTipGy = gTip;
     const wTip = hp.w + dw;
     if (f.phase === 'swing' || (f.phase === 'flight' && now - this.flightAt < 130)) this.tipTrail.push({ x: tipX, y: tipY, t: now });
 
     // ── 대 끝에 매단 채비(던지기 전) — 진자 · 371(2) 입체 가림 ──
+    if (f.sim && !f.sim.released && f.phase === 'swing') {
+      // 371(4) 휘두르는 동안 — 물리의 채비 자리(대 끝에 끌려오는 진자 · 놓는 순간에도 대 끝 뒤에 있다)
+      this.drawSimLine(f, f.sim, { x: tipX, y: tipY, gy: gTip }, wTip, occ, now);
+      this.hang = null;
+      this.bands.end();
+      return;
+    }
     if (f.phase === 'charge' || f.phase === 'swing') {
       const L = (f.kind === 'lure' ? 6 : HANG_CELLS) * u;
       let h = this.hang;
@@ -387,6 +431,13 @@ export class RodCastView {
       return;
     }
     this.hang = null;
+    if (f.sim && f.phase !== 'reel') {
+      // 371(4) 날아가는 · 내려앉는 채비와 줄 — 물리의 줄 마디 그대로(공기에 밀려 배가 지고 · 채비보다 늦게 내려앉는다)
+      this.drawSimLine(f, f.sim, { x: tipX, y: tipY, gy: gTip }, wTip, occ, now);
+      if (f.phase === 'tangle') this.drawTangle(f, H, u, Lc, d, hp.w + dw * 0.05, f.since ?? 0);
+      this.bands.end();
+      return;
+    }
     if (!f.rig) { this.bands.end(); return; }
 
     // ── 날아가는 · 내려앉은 채비 — 대 끝에서 줄(바람 쪽으로 휨 · 내려앉으면 늘어짐) · 371(2) 땅 y 띠 · 입체 가림 ──
@@ -449,15 +500,58 @@ export class RodCastView {
     }
     if (!occ(gx, gyR - u, wR)) drawRigShape(rigG, f.kind, gx, gyR - u, u, spin);
     // 엉킴 — 릴 둘레에 줄 뭉치
-    if (f.phase === 'tangle') {
-      const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, 0.05), ix = cx(wx), iy = cy(wy);
-      const wob = Math.floor(since / 90);
-      for (let k = 0; k < 9; k++) {
-        const a = k * 0.9 + wob * 0.6;
-        odot(near, ix + Math.round(Math.cos(a) * (2 + (k % 3))), iy + 1 + Math.round(Math.sin(a) * 2), hp.w + dw * 0.05, LINE, 0.85);
+    if (f.phase === 'tangle') this.drawTangle(f, H, u, Lc, d, hp.w + dw * 0.05, since);
+    this.bands.end();
+  }
+
+  /** 엉킴 · 백래시 — 릴 둘레에 줄 뭉치 */
+  private drawTangle(f: RodCastFrame, H: { x: number; y: number; left: number; top: number }, u: number, Lc: number, d: [number, number, number], w: number, since: number): void {
+    const [wx, wy] = RodCastView.rodPoint(H, u, Lc, d, f, 0.05), ix = Math.round((wx - H.left) / u), iy = Math.round((wy - H.top) / u);
+    const wob = Math.floor(since / 90);
+    for (let k = 0; k < 9; k++) {
+      const a = k * 0.9 + wob * 0.6, px = H.left + (ix + Math.round(Math.cos(a) * (2 + (k % 3)))) * u, py = H.top + (iy + 1 + Math.round(Math.sin(a) * 2)) * u;
+      const dd = charDepthAt(this.getImage()!, px + 0.5 * u, py + 0.5 * u);
+      if (dd === null || dd <= w + 1.5) this.near.fillStyle(LINE, 0.85).fillRect(px, py, u, u);
+    }
+  }
+
+  /**
+   * 371(4) 물리 줄 · 채비 그리기 — 줄 마디를 잇는 1px 선(땅 y 띠 · 입체 가림) · 채비 모양 · 찌 채비 봉돌(찌 아래 목줄).
+   * 대 끝 가까운 점은 그림의 대 끝에 붙는다(`simToScreen`).
+   */
+  private drawSimLine(f: RodCastFrame, s: CastSimDraw, tip: { x: number; y: number; gy: number }, wTip: number,
+    occ: (wx: number, wy: number, w: number) => boolean, now: number): void {
+    const H = RodCastView.handOf(this.getImage()!), u = H.u;
+    const pts = s.nodes.map((p) => simToScreen(s, p, tip));
+    pts[0] = { ...tip };
+    const R = simToScreen(s, s.rig, tip);
+    if (pts.length < 2) pts.push(R); else pts[pts.length - 1] = R;
+    const wR = pointAboveGround(R.x, R.y, R.gy).w;
+    // 줄 — 마디마다 곧게 잇고 픽셀마다 땅 y · 깊이를 섞는다
+    let lx = NaN, ly = NaN;
+    const total = pts.length - 1;
+    for (let i = 0; i < total; i++) {
+      const a = pts[i]!, b = pts[i + 1]!, m = Math.max(1, Math.min(600, Math.round(Math.hypot(b.x - a.x, b.y - a.y))));
+      for (let j = 0; j <= m; j++) {
+        const t = j / m, x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+        if (x === lx && y === ly) continue;
+        lx = x; ly = y;
+        const along = (i + t) / total, gy = a.gy + (b.gy - a.gy) * t, w = wTip + (wR - wTip) * along;
+        if (occ(x - 0.5 * u, y - 0.5 * u, w)) continue;
+        this.bands.at(gy).fillStyle(LINE, 0.8).fillRect(x, y, 1, 1);
       }
     }
-    this.bands.end();
+    const rigG = this.bands.at(R.gy);
+    const gx = Math.round(R.x / u) * u, gyR = Math.round(R.y / u) * u;
+    if (s.lead) {
+      const L = simToScreen(s, s.lead, tip), lg = this.bands.at(L.gy);
+      lg.lineStyle(1, LINE, 0.55).lineBetween(gx + 0.5, gyR + 0.5, Math.round(L.x) + 0.5, Math.round(L.y) + 0.5);
+      if (!occ(L.x, L.y - u, pointAboveGround(L.x, L.y, L.gy).w)) drawRigShape(lg, 'sinker', Math.round(L.x / u) * u, Math.round(L.y / u) * u - u, u);
+    }
+    const spin = (f.kind === 'lure' || f.kind === 'sinker') && f.phase === 'flight' && Math.floor(now / 70) % 2 === 1;
+    let ry = gyR - u;
+    if (f.phase === 'settle') ry += Math.round(Math.sin((f.since ?? 0) * 0.024) * 2.2 * Math.exp(-(f.since ?? 0) / 320)) * u + u;   // 찌가 잠겼다 떠오른다
+    if (!occ(gx, ry, wR)) drawRigShape(rigG, f.kind, gx, ry, u, spin);
   }
 
   /** 착수 물보라 — 작은 물방울이 튀어 오르다 떨어진다(크기 0~1) */

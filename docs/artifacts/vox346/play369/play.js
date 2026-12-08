@@ -178,36 +178,36 @@
   }
   function busy(ms, what, done) { P.busy = ms; P.busyWhat = what; P.busyDone = done; refresh(); }
   // ── 362 던지기 — 곧은 대 휘두름(RodCastView · CastRelease · CastingPhysicsEngine 그대로 · 한 칸 = 1px) ──
-  const CAST_STYLES = {
-    float: { thetaRest: 80, thetaBack: 140, thetaRelease: 72, thetaFollow: 30, swingMs: 320, sideDeg: 14, loft: 1.3, targetHalf: 0.1 },
-    surf: { thetaRest: 85, thetaBack: 172, thetaRelease: 66, thetaFollow: 18, swingMs: 260, sideDeg: 8, loft: 0.82, targetHalf: 0.1 },
-    lure: { thetaRest: 70, thetaBack: 128, thetaRelease: 44, thetaFollow: 12, swingMs: 170, sideDeg: 34, loft: 0.78, targetHalf: 0.06 },
-  };
+  // 371(4) 던지기 물리 — 게임 core(`CastRelease` · `CastFlightSim`)를 그대로 묶은 `castsim.js`(window.CASTSIM)
+  const C4 = window.CASTSIM;
+  const CAST_STYLES = C4.CAST_STYLES, CAST_FORMS = C4.CAST_FORMS, castSpecFor = C4.castSpecFor, chargePowerAt = (ms) => C4.chargePowerAt(ms);
   const STYLE_KO = { float: '찌 — 부드럽게 높이', surf: '원투 — 크게 넘겨 낮고 길게', lure: '루어 — 짧고 빠르게 · 옆으로 비스듬히' };
   const cl01 = (v) => Math.max(0, Math.min(1, v));
-  const castTheta = (sp, p) => sp.thetaRest + (sp.thetaBack - sp.thetaRest) * cl01(p);
-  // 371 젖힘 + 방아쇠(게임 core `CastRelease` — CAST_FORMS · castSpecFor · chargePowerAt · evaluateCastTrigger 그대로)
-  const CAST_FORMS = {
-    overhead: { sideDeg: 6, thetaBack: 165, windowMs: 70, driveMs: 280, distMax: 1, driftK: 0.3 },
-    threequarter: { sideDeg: 42, thetaBack: 200, windowMs: 55, driveMs: 330, distMax: 1.3, driftK: 1 },
-  };
-  // 371(2) 채찍 휘두름(core swingThetaAt) — 젖힌 끝에서 멈칫(90ms · +5°) → 갈수록 빨라지며 끌어옴(u^2.2) → 놓는 자리에서 45° 언저리로 탁(170ms)
-  const CAST_HOLD_MS = 90, CAST_FOLLOW_MS = 170, HOLD_EXTRA_DEG = 5;
-  const swingTotalMs = (dr) => CAST_HOLD_MS + dr + CAST_FOLLOW_MS, swingReleaseAtMs = (dr) => CAST_HOLD_MS + dr;
-  function swingThetaAt(sp, from, ms, dr) {
-    const top = from + HOLD_EXTRA_DEG;
-    if (ms <= CAST_HOLD_MS) { const k = Math.max(0, ms) / CAST_HOLD_MS; return from + HOLD_EXTRA_DEG * (1 - (1 - k) * (1 - k)); }
-    const t = ms - CAST_HOLD_MS;
-    if (t <= dr) { const u = t / dr; return top + (sp.thetaRelease - top) * Math.pow(u, 2.2); }
-    const v = Math.min(1, (t - dr) / CAST_FOLLOW_MS), e = 1 - Math.pow(1 - v, 3);
-    return sp.thetaRelease + (sp.thetaFollow - sp.thetaRelease) * e;
+  const castTheta = (sp, p) => C4.castTheta(sp, p, 0);
+  const swingTotalMs = C4.swingTotalMs, swingReleaseAtMs = C4.swingReleaseAtMs, swingThetaAt = C4.swingThetaAt;
+  /** 시험장 땅 한 칸 32px = 5m */
+  const SIM_PPM = 32 / 5;
+  /** sim 점(m) → 화면 — 게임 `simToScreen`과 같은 식(대 끝 가까운 점은 그림의 대 끝에 붙는다) */
+  function simToScreen(c, p, tip) {
+    const rel = c.sim.phase !== 'swing' && c.anchor, a = rel ? c.anchor : tip, o = rel ? c.anchorSim : c.sim.tip;
+    const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
+    let x = a.x + dx * SIM_PPM, g = a.g + dy * SIM_PPM, y = a.y + (dy - dz) * SIM_PPM;
+    if (rel) {
+      const t0 = c.sim.tip, tx = a.x + (t0[0] - o[0]) * SIM_PPM, ty = a.y + (t0[1] - o[1] - (t0[2] - o[2])) * SIM_PPM, tg = a.g + (t0[1] - o[1]) * SIM_PPM;
+      const w = Math.exp(-Math.hypot(p[0] - t0[0], p[1] - t0[1], p[2] - t0[2]));
+      x += (tip.x - tx) * w; y += (tip.y - ty) * w; g += (tip.g - tg) * w;
+    }
+    return { x, y, g };
+  }
+  /** 시험장 채비 → 물리 준비(찌 3g 봉돌 + 8호 찌 · 원투 40g · 루어 15g · 대 길이 단추 → 대 강성) */
+  function simSetup(c) {
+    const kind = O.rig === 'sinker' ? 'sinker' : O.rig === 'lure' ? 'lure' : 'float';
+    const b = C4.castBodyOf(kind, kind === 'sinker' ? 40 : kind === 'lure' ? 15 : 3, kind === 'float' ? 8 : 0);
+    const to = ((O.windFrom + 180) * Math.PI) / 180, w = O.wind > 0 ? { x: Math.sin(to) * O.wind, y: -Math.cos(to) * O.wind } : { x: 0, y: 0 };
+    return { hand: [0, 0, 1.3], aim: aimVec(), sideDeg: c.style.sideDeg * handSign(), rodLenM: O.rodLen, dropM: b.dropM, main: b.main, ...(b.lead ? { lead: b.lead } : {}),
+      lineDiaMm: C4.lineDiaMmOf(kind === 'sinker' ? 4 : 2), reel: O.reel === 'bait' ? 'bait' : 'spinning', windMps: w, rodLoadMaxG: O.rodLen <= 2.5 ? 7 : O.rodLen <= 4 ? 113 : 15, brake: 14 };
   }
   const FORM_KO = { overhead: '오버헤드', threequarter: '쓰리쿼터' };
-  function castSpecFor(st, form) {
-    const f = CAST_FORMS[form], tq = form === 'threequarter';
-    return { ...st, sideDeg: tq ? Math.max(st.sideDeg, f.sideDeg) : Math.min(st.sideDeg, f.sideDeg), thetaBack: tq ? Math.max(st.thetaBack, f.thetaBack) : Math.min(st.thetaBack, f.thetaBack), swingMs: Math.max(720, st.swingMs) };
-  }
-  const chargePowerAt = (ms) => { const k = cl01(ms / 1100); return 1 - (1 - k) * (1 - k); };
   function evaluateTrigger(sp, form, releaseDtMs, skill) {
     const f = CAST_FORMS[form], err = releaseDtMs === null ? -3 : -releaseDtMs / f.windowMs, miss = Math.max(0, Math.abs(err) - 1), on = miss === 0;
     const r = { err, on, flaw: 'none', drift: 0, powerMult: Math.max(0.35, 1 - 0.18 * miss * miss), dist: 1 + (f.distMax - 1) * skill * (on ? 1 : Math.max(0, 1 - miss)), loft: Math.max(0.45, Math.min(1.8, 1 + 0.22 * err)) };
@@ -295,13 +295,16 @@
   function releaseCharge() {
     const c = P.cs; if (!c || c.phase !== 'charge') return;
     c.from = castTheta(c.style, c.power); c.ms = 0; c.released = false; c.relTheta = null; c.phase = 'swing';
+    // 371(4) 힘이 약할수록 느리게 휘두른다 · 채비는 대 끝에 줄로 매달려 끌려온다(물리)
+    c.drive = C4.castDriveMs(CAST_FORMS[c.form].driveMs, c.power);
+    c.sim = new C4.CastFlightSim(simSetup(c), c.from); c.anchor = null;
     log(`휘두름 — ${FORM_KO[c.form]} · ${STYLE_KO[c.sk]} · 힘 ${Math.round(c.power * 100)}%`, 'mute');
   }
   /** 371 방아쇠 — 휘두르는 도중 C를 한 번 더(그 순간의 대 기울기가 탄도각) */
   function trigger() {
     const c = P.cs; if (!c || c.phase !== 'swing') return false;
     if (!c.released) {
-      const dr = CAST_FORMS[c.form].driveMs;
+      const dr = c.drive;
       c.relTheta = swingThetaAt(c.style, c.from, c.ms, dr); c.releaseDt = c.ms - swingReleaseAtMs(dr);
       c.hitStop = 45;   // 371(2) 놓는 순간 잠깐 멈칫(히트스톱)
       releaseLine();
@@ -313,13 +316,21 @@
     c.released = true;
     const res = evaluateTrigger(c.style, c.form, c.relTheta === null ? null : c.releaseDt, O.skill);
     c.res = res;
-    const a = (res.drift * Math.PI) / 180, a0 = aimVec(), aim = { x: a0.x * Math.cos(a) - a0.y * Math.sin(a), y: a0.x * Math.sin(a) + a0.y * Math.cos(a) };
-    // 놓는 자리 = 지금 대 기울기의 대 끝(손 = 지금 자세 칸) — 땅 자리는 손에서 대의 가로 몫만큼 앞 · 높이는 그 땅 자리와 화면 대 끝의 차이
-    const th = c.relTheta ?? c.style.thetaFollow, H = handOf(`v${P.dir}_${castCol(c.form, th)}`), Lc = lengthCells(O.rodLen), d = rodDir(aim, th, c.style.sideDeg * handSign()), [px, py] = proj3(d);
-    const tx = H.x + px * Lc, ty = H.y + py * Lc, gy = P.y + d[1] * Lc;
-    const k = (P.guide ? 0.95 : 1) * res.dist, p = c.power * res.powerMult, loft = c.style.loft * res.loft;
-    const hor = ((170 + p * 230 + 60) * k) / loft, ver = (120 + p * 150) * loft;
-    c.proj = { x: tx, y: gy, z: Math.max(6, gy - ty), vx: aim.x * hor, vy: aim.y * hor, vz: ver, wind: castWind() };
+    if (c.relTheta === null) {
+      // 371(4) 끝까지 놓지 않았다 — 원줄이 손가락에 걸려 채비가 대 끝을 감아 돌고 매달린다(날아가지 않는다)
+      log('줄을 놓지 않았다 — 채비가 대 끝을 감아 돈다', 'warn');
+      c.held = 1000;
+      return;
+    }
+    // 371(4) 놓는 순간 — 채비는 대 끝 뒤 제자리 · 제 속도로 난다(대 끝에서 발사되지 않는다) · 옆으로 샌 만큼 수평 속도를 돌린다
+    const a = (res.drift * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), sim = c.sim;
+    sim.release();
+    for (const b of [sim.A, sim.B]) if (b) b.v = [b.v[0] * ca - b.v[1] * sa, b.v[0] * sa + b.v[1] * ca, b.v[2]];
+    c.anchor = c.lastTip ? { x: c.lastTip.x, y: c.lastTip.y, g: c.lastTip.g } : { x: P.x, y: P.y - 60, g: P.y };
+    c.anchorSim = [...sim.tip];
+    const R = simToScreen(c, sim.A.p, c.anchor);
+    c.proj = { x: R.x, y: R.g, z: Math.max(0, R.g - R.y), vx: 0, vy: 0, vz: 0 };
+    const th = c.relTheta;
     const why = res.flaw === 'short' ? (c.relTheta === null ? '놓치지 않아 앞에 처박힘' : '늦게 놓아 낮게 처박힘') : res.on ? '정투' : res.err > 0 ? '일찍 놓아 높이 뜸' : '늦게 놓아 낮게';
     log(`놓음 — 대 ${Math.round(th)}° · ${c.relTheta === null ? '' : `${c.releaseDt > 0 ? '+' : ''}${Math.round(c.releaseDt)}ms · `}${why}${res.drift ? ` · 옆으로 ${Math.abs(res.drift).toFixed(1)}°` : ''}`, res.on ? '' : 'warn');
   }
@@ -331,18 +342,33 @@
     if (c.phase === 'swing') {
       if (c.hitStop > 0) { c.hitStop -= dms; return; }   // 371(2) 히트스톱 — 휘두름 · 비행이 45ms 멈춘다
       c.ms += dms;
-      const tot = swingTotalMs(CAST_FORMS[c.form].driveMs);
-      if (!c.released && c.ms >= tot) releaseLine();   // 끝까지 누르지 않음 — 앞에 처박힌다
-      if (c.ms >= tot) c.phase = 'flight';
+      const tot = swingTotalMs(c.drive);
+      if (c.sim.phase === 'swing') c.sim.stepSwing(swingThetaAt(c.style, c.from, Math.min(c.ms, tot), c.drive), dt);   // 371(4) 놓기 전 — 물리 대 · 매단 채비
+      if (!c.released && c.ms >= tot) releaseLine();   // 끝까지 누르지 않음 — 채비가 대 끝을 감아 돈다
+      if (c.ms >= tot) c.phase = c.held ? 'held' : 'flight';
+    }
+    if (c.phase === 'held') {
+      c.sim.stepSwing(c.style.thetaFollow, dt); c.held -= dms;
+      if (c.held <= 0) { P.cs = null; restDangle(); refresh(); }
+      return;
     }
     if (c.released && c.flightAt == null) c.flightAt = c.clock;   // 371(2) 줄 고리 · 잔상은 놓은 순간부터
     if ((c.phase === 'flight' || (c.phase === 'swing' && c.released)) && c.proj && !c.landed) {
       // 371 — 놓은 순간부터 난다(대는 끝 자리까지 휘두름을 마저 한다)
-      const pr = c.proj;
-      pr.vx += (pr.wind.x - pr.vx * 0.4) * dt; pr.vy += (pr.wind.y - pr.vy * 0.4) * dt; pr.vz -= CAST_GRAV * dt;
-      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.z += pr.vz * dt;
-      if (pr.z <= 0) { pr.z = 0; c.landed = true; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y); log(`착수 — ${Math.round(Math.hypot(pr.x - P.x, pr.y - P.y) / 32 * 5) / 5}m 쯤`, 'mute'); }
-    }
+      // 371(4) 물리 한 걸음 — 대 끝은 휘두름 마무리로 · 채비는 줄을 끌며 난다 · C를 누르고 있으면 페더링
+      const pr = c.proj, sim = c.sim, wasBl = sim.backlash;
+      sim.feather = keys.has('c');
+      sim.stepFlight(swingThetaAt(c.style, c.from, Math.min(c.ms, swingTotalMs(c.drive)), c.drive), dt);
+      if (c.phase === 'flight') c.ms += dms;
+      if (sim.backlash && !wasBl) log('백래시 — 스풀이 줄보다 빨리 돌았다', 'warn');
+      const R = simToScreen(c, sim.A.p, c.lastTip ? { x: c.lastTip.x, y: c.lastTip.y, g: c.lastTip.g } : c.anchor);
+      pr.vx = (R.x - pr.x) / dt; pr.vy = (R.g - pr.y) / dt; pr.vz = (Math.max(0, R.g - R.y) - pr.z) / dt;
+      pr.x = R.x; pr.y = R.g; pr.z = Math.max(0, R.g - R.y);
+      if (sim.phase === 'landed') {
+        pr.z = 0; c.landed = true; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y);
+        log(`착수 — ${Math.hypot(sim.landAt[0], sim.landAt[1]).toFixed(1)}m${sim.tangled ? ' · 줄 엉킴' : ''}${sim.feather ? ' · 페더링' : ''}`, sim.tangled ? 'warn' : 'mute');
+      }
+    } else if (c.sim && c.sim.phase === 'landed' && c.phase === 'settle') c.sim.stepFlight(c.style.thetaFollow, dt);   // 줄이 채비보다 늦게 내려앉는다
     if (c.phase === 'flight') return;
     if (c.phase === 'settle') {
       c.since = (c.since ?? 0) + dms;
@@ -389,11 +415,12 @@
     const base = { aim: aimVec(), sideDeg: c.style.sideDeg * handSign(), kind: c.kind, wind: castWind() };
     if (c.phase === 'charge') return { ...base, phase: 'charge', theta: castTheta(c.style, c.power), lagBend: 0, droop: 0.15 };
     if (c.phase === 'swing') {
-      const f = CAST_FORMS[c.form], at = swingReleaseAtMs(f.driveMs);
+      const f = CAST_FORMS[c.form], at = swingReleaseAtMs(c.drive);
       // 방아쇠 창 = 놓기 좋은 순간 ± windowMs 동안 대가 지나는 기울기(채찍이라 빨라질수록 창이 넓게 보인다)
-      const lo = swingThetaAt(c.style, c.from, at + f.windowMs, f.driveMs), hi = swingThetaAt(c.style, c.from, at - f.windowMs, f.driveMs);
-      return { ...base, phase: 'swing', theta: swingThetaAt(c.style, c.from, c.ms, f.driveMs), lagBend: 0, droop: 0.1, trigger: c.released ? null : { theta: c.style.thetaRelease, lo, hi } };
+      const lo = swingThetaAt(c.style, c.from, at + f.windowMs, c.drive), hi = swingThetaAt(c.style, c.from, at - f.windowMs, c.drive);
+      return { ...base, phase: 'swing', theta: swingThetaAt(c.style, c.from, c.ms, c.drive), lagBend: 0, droop: 0.1, trigger: c.released ? null : { theta: c.style.thetaRelease, lo, hi } };
     }
+    if (c.phase === 'held') return { ...base, phase: 'swing', theta: c.style.thetaFollow, lagBend: 0, droop: 0.1 };
     const rig = c.proj ? { x: c.proj.x, y: c.proj.y - c.proj.z, vx: c.proj.vx, vy: c.proj.vy - c.proj.vz } : null;
     if (c.phase === 'flight' && rig) return { ...base, phase: 'flight', theta: c.style.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
     if (c.phase === 'back' && rig) return { ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, crank: crankIdx(), rig: { ...rig, vx: c.back?.vx ?? 0, vy: c.back?.vy ?? 0 } };
@@ -494,6 +521,16 @@
       pdot(ix + hx * 1.5, iy + oy + 1 + hy * 1.5, '#1c1e22', 1, sw, g);
       pdot(ix + hx * 2.5 + cr * hx * 1.2, iy + oy + 1 + hy * 2.5 - sr * 2, '#d8dde3', 1, sw, g);
     }
+    // 371(4) 휘두르는 동안 — 물리의 채비 자리(대 끝에 끌려오는 진자 · 놓는 순간에도 대 끝 뒤)
+    if (f.phase === 'swing' && c.sim && c.sim.phase === 'swing') {
+      const tip = { x: tipX, y: tipY, g: gAt(1) }, R2 = simToScreen(c, c.sim.A.p, tip);
+      const m = Math.max(1, Math.round(Math.hypot(R2.x - tipX, R2.y - tipY)));
+      for (let k = 1; k <= m; k++) pdot(tipX + ((R2.x - tipX) * k) / m, tipY + ((R2.y - tipY) * k) / m, '#e9edf1', 0.7, wTip, gAt(1));
+      if (c.sim.B) { const L2 = simToScreen(c, c.sim.B.p, tip); shapePx('sinker', Math.round(L2.x), Math.round(L2.y) - 1, false, wTip, gAt(1)); }
+      shapePx(f.kind, Math.round(R2.x), Math.round(R2.y), false, wTip, gAt(1));
+      c.hang = null;
+      return;
+    }
     // 대 끝에 매단 채비(던지기 전) — 진자 · 깊이는 대 끝
     if (f.phase === 'charge' || f.phase === 'swing') {
       const L = f.kind === 'lure' ? 6 : HANG_CELLS, dt = (Math.min(50, dtMs) * O.slow) / 1000;
@@ -520,6 +557,32 @@
   function drawRodFar(f, dtMs) {
     const c = P.cs; if (!f.rig || !c.lastTip || !c.proj) return;
     const tipX = c.lastTip.x, tipY = c.lastTip.y, wTip = c.lastTip.w, gTip = c.lastTip.g, R2 = { x: f.rig.x, y: f.rig.y }, since = f.since ?? 0;
+    if (c.sim && c.sim.phase !== 'swing' && f.phase !== 'reel') {
+      // 371(4) 물리 줄 마디 그대로 — 공기에 밀려 배가 지고 · 채비보다 늦게 내려앉는다 · 찌 채비는 봉돌이 따로 난다
+      const tip = { x: tipX, y: tipY, g: gTip }, pts = c.sim.nodes.map((q) => simToScreen(c, q, tip));
+      pts[0] = tip; const RR = simToScreen(c, c.sim.A.p, tip); pts[pts.length - 1] = RR;
+      const wR2 = ptAboveGround(RR.x, RR.y, RR.g).w, tot = pts.length - 1;
+      let lx2 = NaN, ly2 = NaN;
+      for (let i = 0; i < tot; i++) {
+        const a = pts[i], b = pts[i + 1], m = Math.max(1, Math.min(600, Math.round(Math.hypot(b.x - a.x, b.y - a.y))));
+        for (let j = 0; j <= m; j++) {
+          const t = j / m, x = Math.round(a.x + (b.x - a.x) * t), y = Math.round(a.y + (b.y - a.y) * t);
+          if (x === lx2 && y === ly2) continue;
+          lx2 = x; ly2 = y;
+          pdot(x, y, '#e9edf1', 0.8, wTip + (wR2 - wTip) * ((i + t) / tot), a.g + (b.g - a.g) * t);
+        }
+      }
+      if (c.sim.B) {
+        const L2 = simToScreen(c, c.sim.B.p, tip), m = Math.max(1, Math.round(Math.hypot(L2.x - RR.x, L2.y - RR.y)));
+        for (let j = 1; j <= m; j++) pdot(RR.x + ((L2.x - RR.x) * j) / m, RR.y + ((L2.y - RR.y) * j) / m, '#e9edf1', 0.55, wR2, RR.g);
+        shapePx('sinker', Math.round(L2.x), Math.round(L2.y) - 1, false, wR2, L2.g);
+      }
+      let ry = RR.y;
+      if (f.phase === 'settle') ry += Math.sin(since * 0.024) * 2.2 * Math.exp(-since / 320) + 1;
+      const spin = (f.kind === 'lure' || f.kind === 'sinker') && f.phase === 'flight' && Math.floor(now / 70) % 2 === 1;
+      shapePx(f.kind, Math.round(RR.x), Math.round(ry) - 1, spin, wR2, RR.g);
+      return;
+    }
     if (f.phase === 'settle') R2.y += Math.sin(since * 0.024) * 2.2 * Math.exp(-since / 320) + 1;
     const gR = c.proj.y, wR = ptAboveGround(R2.x, R2.y, gR).w;
     const wl = Math.hypot(f.wind.x, f.wind.y), wk = wl > 0 ? Math.min(46, wl * 0.11) / wl : 0;
@@ -635,7 +698,7 @@
     // 362 낚시 자세 — 힘 모으기 · 놓기 전 = 젖힘(30) · 놓은 뒤 · 날아감 = 놓음(31) · 내려앉음 = 쥐고 기다림(29)
     const c = P.cs;
     // 371 던지기 — 대 기울기에 맞춘 자세 칸(오버헤드 · 쓰리쿼터 넉 장씩)
-    if (c && (c.phase === 'charge' || c.phase === 'swing' || c.phase === 'flight')) return castCol(c.form, c.phase === 'charge' ? castTheta(c.style, c.power) : c.phase === 'swing' ? swingThetaAt(c.style, c.from, c.ms, CAST_FORMS[c.form].driveMs) : c.style.thetaFollow);
+    if (c && (c.phase === 'charge' || c.phase === 'swing' || c.phase === 'flight' || c.phase === 'held')) return castCol(c.form, c.phase === 'charge' ? castTheta(c.style, c.power) : c.phase === 'swing' ? swingThetaAt(c.style, c.from, c.ms, c.drive) : c.style.thetaFollow);
     if (c) return c.phase === 'settle' ? 29 : c.phase === 'back' ? 46 + crankIdx() : 31;   // 371(2) 감기 넉 장 — 반대 손이 핸들을 돌린다
     if (P.moving) return (P.running ? 16 : 4) + P.phase;
     return P.idleI;
