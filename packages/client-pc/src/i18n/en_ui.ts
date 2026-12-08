@@ -81,6 +81,7 @@ export const EN_UI: Record<string, string> = {
     'Shows pins for places such as bus stops and ferry terminals on the minimap along with shop pins. The full map (M) always shows them. No names are drawn on the ground — shops have a small sign out front, and the name appears when you walk up.',
   '캐릭터와 NPC의 이름표는 이 설정과 상관없이 늘 보입니다.': 'Name tags over characters and NPCs always stay visible, whatever this is set to.',
   '할 일 위치 안내': 'Task direction guide',
+  '새 기록 알림': 'New record notice',
   '지금 할 일의 목표 방향을 가리키는 화살표를 캐릭터 주변에 띄웁니다. 끄면 화살표만 사라지고, 일지(J)와 「지금 할 일」의 안내 문구는 그대로 남습니다.':
     'Shows an arrow near your character pointing toward the current task. Turn it off and only the arrow goes — the journal (J) and the Current Task panel still tell you where to go.',
   '안내 말풍선': 'Guide bubbles',

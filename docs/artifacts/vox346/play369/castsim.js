@@ -19,7 +19,7 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-uLZjeD/entry.ts
+  // ../../../tmp/castsim-KloU3K/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
@@ -487,7 +487,7 @@ var CASTSIM = (() => {
      * `rigMoves` = 채비를 여기서 끌지(시험장) · 씬이 지형대로 직접 옮길지(게임 — 이때는 팽팽한지만 알려 준다).
      * 반환: 팽팽한가 · 대 끝까지 남은 거리(m)
      */
-    reelIn(theta, dt, reelMps, rigMoves = true) {
+    reelIn(theta, dt, reelMps, rigMoves = true, lineClock = 1) {
       if (dt <= 0 || this.phase !== "landed") return { taut: false, distM: len(sub(this.A.p, this.tip)) };
       {
         const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
@@ -507,7 +507,7 @@ var CASTSIM = (() => {
       }
       this.payoutLine();
       this.lineLaid = this.lineOut;
-      this.stepLine(dt);
+      this.stepLine(dt * lineClock);
       return { taut, distM: len(sub(this.A.p, this.tip)) };
     }
     /**

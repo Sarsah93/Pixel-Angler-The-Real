@@ -173,11 +173,27 @@ export class EquipmentPanel extends DraggablePanel {
     maybeStartTour(scene, () => this.buildTour());
     // 371 — 쓰리쿼터를 배운 뒤 처음 열 때: 「던지기」 칸 → 자세 고르기를 가리킨다(R11 · R15)
     if (GameState.castThreeQuarterLearned && !tourSeen('cast_form')) maybeStartTour(scene, () => this.buildCastFormTour());
+    // 371(5) — 「첫 캐스팅」을 끝낸 뒤 처음 열 때: 「던지기」 칸 → 빠르기 고르기를 가리킨다(R11 · R15)
+    else if (GameState.castSpeedLearned && !tourSeen('cast_speed')) maybeStartTour(scene, () => this.buildCastSpeedTour());
   }
 
   /** 371 던지기 칸 · 자세 칸 자리(패널 안 좌표 — 그릴 때 적어 둔다) */
   private castChipAt: { x: number; y: number; w: number; h: number } | null = null;
   private castFormAt: { x: number; y: number; w: number; h: number } | null = null;
+  private castSpeedAt: { x: number; y: number; w: number; h: number } | null = null;
+  private buildCastSpeedTour(): TourOptions | null {
+    if (!this.castChipAt) return null;
+    const r = (a: { x: number; y: number; w: number; h: number } | null): Phaser.Geom.Rectangle | null => (a ? this.localRect(a.x, a.y, a.w, a.h) : null);
+    return {
+      id: 'cast_speed',
+      anchor: () => this.panelBounds(),
+      alive: () => this.active && !!this.scene,
+      steps: [
+        { text: '던지기', target: () => r(this.castChipAt), wait: () => this.previewAnim === 'cast' },
+        { text: '던지기 빠르기 고르기', target: () => r(this.castSpeedAt) },
+      ],
+    };
+  }
   private buildCastFormTour(): TourOptions | null {
     if (!this.castChipAt) return null;
     const r = (a: { x: number; y: number; w: number; h: number } | null): Phaser.Geom.Rectangle | null => (a ? this.localRect(a.x, a.y, a.w, a.h) : null);
@@ -539,9 +555,12 @@ export class EquipmentPanel extends DraggablePanel {
     };
   }
 
-  /** 355 동작 칸(서기 · 걷기 · 달리기) — 칸마다 그 동작 첫 장의 작은 그림. 371 — 쓰리쿼터를 배웠으면 「던지기」 칸 + 자세 고르기 */
+  /**
+   * 355 동작 칸(서기 · 걷기 · 달리기) — 칸마다 그 동작 첫 장의 작은 그림. 371 — 쓰리쿼터를 배웠으면 「던지기」 칸 + 자세 고르기.
+   * 371(5) — 「첫 캐스팅」을 끝냈어도 「던지기」 칸이 생기고 빠르기를 고른다(자세 줄은 쓰리쿼터를 배운 뒤에만).
+   */
   private drawAnimChips(texKey: string, cx: number, y: number): void {
-    const learned = GameState.castThreeQuarterLearned && this.scene.textures.get(texKey).has(voxFrameName(2, VOX_SEQ.cast[0]));
+    const learned = (GameState.castThreeQuarterLearned || GameState.castSpeedLearned) && this.scene.textures.get(texKey).has(voxFrameName(2, VOX_SEQ.cast[0]));
     const kinds: ('idle' | 'walk' | 'run' | 'cast')[] = learned ? ['idle', 'walk', 'run', 'cast'] : ['idle', 'walk', 'run'];
     if (!learned && this.previewAnim === 'cast') this.previewAnim = 'idle';
     const CW = 46, CH = 40, GAPX = 8;
@@ -560,12 +579,37 @@ export class EquipmentPanel extends DraggablePanel {
       hit.on('pointerdown', () => { if (this.previewAnim === k) return; this.previewAnim = k; this.previewT = 0; playSfx('tab'); this.render(); });
       this.bodyC.add([g, ic, hit]);
     });
-    if (this.previewAnim === 'cast') this.drawCastFormChips(cx, y + CH + 6);
+    if (this.previewAnim === 'cast') {
+      let yy = y + CH + 6;
+      if (GameState.castThreeQuarterLearned) yy = this.drawCastFormChips(cx, yy) + 6;
+      if (GameState.castSpeedLearned) this.drawCastSpeedChips(cx, yy);
+    }
+  }
+
+  /** 371(5) 던지기 빠르기 — 느리게(황동 가까이에서 느려짐 · 기본) / 빠르게(실제 빠르기) */
+  private drawCastSpeedChips(cx: number, y: number): number {
+    const opts: [boolean, string][] = [[false, '느리게'], [true, '빠르게']];
+    const W = 74, H = 20, GAPX = 8, x0 = cx - (W * 2 + GAPX) / 2;
+    const lbl = this.scene.add.text(cx, y, '던지기 빠르기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2' }).setOrigin(0.5, 0);
+    this.bodyC.add(lbl);
+    const top = y + lbl.height + 2;
+    this.castSpeedAt = { x: x0, y, w: W * 2 + GAPX, h: top + H - y };
+    opts.forEach(([fast, name], i) => {
+      const x = x0 + i * (W + GAPX), on = GameState.castSpeedFast === fast;
+      const g = this.scene.add.graphics();
+      g.fillStyle(on ? 0x3a3020 : 0x1c2027, 1); g.fillRect(x, top, W, H);
+      g.lineStyle(on ? 2 : 1, on ? 0xd9a441 : 0x4d5667, 1); g.strokeRect(x, top, W, H);
+      const t = clampTextWidth(this.scene.add.text(x + W / 2, top + H / 2, name, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: on ? '#f0d9a0' : '#c9ced8' }).setOrigin(0.5), W - 6);
+      const hit = this.scene.add.rectangle(x + W / 2, top + H / 2, W, H, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+      hit.on('pointerdown', () => { if (on) return; GameState.setCastSpeedFast(fast); playSfx('tab'); this.render(); });
+      this.bodyC.add([g, t, hit]);
+    });
+    return top + H;
   }
 
   /** 371 던지기 자세 — 둘 중 하나를 골라 둔다(필드에서 던질 때 쓴다) */
   private castFormBase(): number { return GameState.castForm === 'threequarter' ? 6 : 0; }   // 371(2) 자세마다 6장
-  private drawCastFormChips(cx: number, y: number): void {
+  private drawCastFormChips(cx: number, y: number): number {
     const forms: ['overhead' | 'threequarter', string][] = [['overhead', '오버헤드'], ['threequarter', '쓰리쿼터']];
     const W = 74, H = 20, GAPX = 8, x0 = cx - (W * 2 + GAPX) / 2;
     const lbl = this.scene.add.text(cx, y, '던지기 자세', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9CA3B2' }).setOrigin(0.5, 0);
@@ -582,6 +626,7 @@ export class EquipmentPanel extends DraggablePanel {
       hit.on('pointerdown', () => { if (on) return; GameState.setCastForm(f); this.previewT = 0; playSfx('tab'); this.render(); });
       this.bodyC.add([g, t, hit]);
     });
+    return top + H;
   }
 
   /** 지금 방향 · 동작 · 시간에 맞는 칸 */

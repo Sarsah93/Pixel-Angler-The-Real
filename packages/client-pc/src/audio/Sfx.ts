@@ -341,6 +341,15 @@ export function playCastWhoosh(speed01 = 0.7): void {
   tone(ac, { type: 'sine', f0: 240 + v * 160, f1: 120, dur: 0.08, peak: 0.03, attack: 0.004 });
 }
 
+/** 371(5) 놓은 때 — 맞게 놓으면 맑게 올라가는 소리 · 어긋나면 낮고 탁한 소리 */
+export function playCastTiming(ok: boolean): void {
+  const ac = audioContext();
+  if (!ac) return;
+  note('cast');
+  if (ok) tone(ac, { type: 'triangle', f0: 1320, f1: 1760, dur: 0.16, peak: 0.06, attack: 0.004 });
+  else tone(ac, { type: 'square', f0: 190, f1: 150, dur: 0.11, peak: 0.035, attack: 0.004 });
+}
+
 /** 371(2) 날아가는 동안 원줄이 스풀에서 풀리는 사르륵(날아가는 시간만큼 · 끝으로 잦아든다) */
 export function playSpoolOut(durSec = 1): void {
   const ac = audioContext();

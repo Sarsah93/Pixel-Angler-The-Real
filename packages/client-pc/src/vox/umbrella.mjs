@@ -11,6 +11,8 @@
  * 왜 복셀이 아닌가: SD 머리가 어깨까지 덮어, 배 앞에서 뒤통수 뒤로 가는 곧은 대는 머리 · 어깨를 꿰뚫는다.
  *  그래서 대 · 손잡이는 머리 · 몸통 「가운데 면」으로 가린다 — 대가 그 면보다 카메라 쪽이면 머리 위에 그리고, 뒤면 머리가 가린다
  *  (정면 = 머리 뒤로 숨음 · 뒤 = 뒤통수 위에 보임 · 옆 = 쥔 손 쪽에서는 얼굴 위에 보임). 팔 · 손 · 다리는 실제 깊이로 가린다.
+ *  371(5) 세워 든 낚싯대는 이 면을 쓰지 않는다 — 배 앞에서 곧게 선 대는 SD 머리 안을 지나므로 머리가 늘 가리고 대는 머리 위로만 보인다
+ *  (사용자 리포트 「낚싯대가 왜 캐릭터 머리 중간에서 솟아나오듯 보이는 거지?」).
  *  갓은 실제 깊이로 섞는다(머리 위에 떠 있어 꿰뚫지 않는다).
  *
  * 칸 그림에 넣는 갓은 색이 아니라 「명암 단계」다 — 알파 값이 단계를 말하고(`UMB_A_*`), 텍스처를 만들 때
@@ -311,7 +313,7 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
     let show;
     if (!under || !p) show = true;
     else if (t === 1 || t === 4) show = ld[i] < vox.depth[i];
-    else if (HEAD_SET.has(p)) show = lY[i] > yHead;
+    else if (HEAD_SET.has(p)) show = u.kind === 'rod' ? false : lY[i] > yHead;   // 371(5) 세워 든 낚싯대는 큰 머리가 대 아래쪽을 늘 가린다(360 의도 · 사용자 결정) — 우산은 359(5) 그대로
     else if (TORSO_SET.has(p)) show = lY[i] > yTorso;
     else show = ld[i] < vox.depth[i];
     if (!show) continue;

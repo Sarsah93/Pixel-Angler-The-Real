@@ -22,6 +22,7 @@ import { charDepthAt, rodHandAt } from '../../ui/CharacterSprite.js';
 import { drawRigShape, type DangleKind } from './RodDangle.js';
 import { LeashBands, handPoint, pointAboveGround } from './Leash3D.js';
 import { DEPTH_CP, DEPTH_SP } from '../../vox/depth.js';
+import { cv } from '../../ui/ColorAssist.js';
 
 const PITCH = (20 * Math.PI) / 180, SP = Math.sin(PITCH), CP = Math.cos(PITCH);
 /** 1m = 33칸(키 56칸 ≈ 1.7m) · 대 길이 상한 = 키의 2.2배 · 손 뒤 손잡이 몫 */
@@ -50,7 +51,8 @@ export interface RodCastFrame {
   /** charge — 표적 호 */
   gauge?: { spec: CastStyleSpec; windup: number; target: number | null; half: number };
   /** 371 swing — 방아쇠 창. 371(2) 판정은 시간(± 창 ms) — 그 시간 동안 대 끝이 지나는 기울기 [lo, hi] · 가운데. 놓았으면 없음 */
-  trigger?: { theta: number; lo: number; hi: number };
+  /** 371(5) mark = 누른 자리(기울기 · 황동 안인가 · 보이는 정도) — 누른 뒤 1초 남는다 */
+  trigger?: { theta: number; lo: number; hi: number; mark?: { theta: number; inside: boolean; a: number } | null };
   /** flight · settle · tangle — 채비 화면 자리(y = 땅 y − 높이) · 속도 · 371(2) 땅 y(깊이 띠) */
   rig?: { x: number; y: number; vx: number; vy: number; gy?: number };
   /** 371(2) 사람 발 땅 y(대 · 줄 깊이의 기준) */
@@ -77,8 +79,10 @@ export interface RodCastFrame {
 
 /**
  * 371(4) 던지기 물리 한 프레임 — 자리는 m(손 기준 지도 틀 · z 위).
- * 화면 자리 = 닻(놓는 순간의 대 끝 화면 자리 · 놓기 전에는 지금 대 끝) + (점 − 닻 sim 자리) × px/m(지도 그대로 — y 땅 · y − z 화면).
- * 놓은 뒤 대 끝은 그림의 대 끝에 붙도록 차이를 대 끝 가까운 점에만 더한다(1m마다 e배로 줄어 — 바깥으로 갈수록 지도 자리).
+ * 371(5) 화면 자리 = 발(물리 원점) + 점 × px/m — 지도 자(세 고리 · 예상 자리 · 물 · 땅 판정과 같은 자). 높이는 땅 자리 − 높이 × px/m.
+ *   옛 식은 놓는 순간 그림의 대 끝(사람 크기 자)을 닻으로 잡아 대 기울기만큼 착수가 2 ~ 4m 어긋났다(사용자 리포트 「이렇게까지 뒤로 갈 일이야?」).
+ * 그림의 대 끝은 사람 크기 자라 지도 자리와 다르다 — 그 차이(닻 − 닻의 지도 자리)를 `lift`(0 ~ 1)만큼 모든 점에 더한다(휘두르는 동안 1 → 놓은 뒤 0).
+ * 줄 마디는 남은 차이를 그릴 때 대 끝 1 → 채비 0으로 줄 따라 고르게 나눠 더한다(점마다 거리로 붙이면 대 끝에서 줄이 꺾였다).
  */
 export interface CastSimDraw {
   released: boolean;
@@ -86,6 +90,10 @@ export interface CastSimDraw {
   anchorSim: [number, number, number];
   tipSim: [number, number, number];
   ppm: number;
+  /** 371(5) 물리 원점(발)의 화면 자리 — 휘두르기 시작할 때 굳힌다 */
+  origin: { x: number; gy: number };
+  /** 371(5) 그림의 대 끝 높이를 따라가는 몫(휘두름 1 · 놓은 뒤 시간과 채비 높이로 0까지 · 내려앉으면 0) */
+  lift: number;
   /** 줄 마디(대 끝 → 채비) — 놓기 전에는 대 끝 · 채비 둘 */
   nodes: [number, number, number][];
   rig: [number, number, number];
@@ -95,15 +103,23 @@ export interface CastSimDraw {
 
 /** 371(4) sim 점 → 화면(지도 px) — `CastSimDraw` 설명대로 */
 export function simToScreen(s: CastSimDraw, p: [number, number, number], tip: { x: number; y: number; gy: number }): { x: number; y: number; gy: number } {
-  const a = s.released && s.anchor ? s.anchor : tip, o = s.released && s.anchor ? s.anchorSim : s.tipSim;
-  const dx = p[0] - o[0], dy = p[1] - o[1], dz = p[2] - o[2];
-  let x = a.x + dx * s.ppm, gy = a.gy + dy * s.ppm, y = a.y + (dy - dz) * s.ppm;
-  if (s.released && s.anchor) {
-    const t0 = s.tipSim, tx = a.x + (t0[0] - o[0]) * s.ppm, ty = a.y + (t0[1] - o[1] - (t0[2] - o[2])) * s.ppm, tg = a.gy + (t0[1] - o[1]) * s.ppm;
-    const w = Math.exp(-Math.hypot(p[0] - t0[0], p[1] - t0[1], p[2] - t0[2]));
-    x += (tip.x - tx) * w; y += (tip.y - ty) * w; gy += (tip.gy - tg) * w;
-  }
-  return { x, y, gy };
+  const rel = s.released && s.anchor, a = rel ? s.anchor! : tip, o = rel ? s.anchorSim : s.tipSim;
+  const map = (q: [number, number, number]): { x: number; y: number; gy: number } => {
+    const gy = s.origin.gy + q[1] * s.ppm;
+    return { x: s.origin.x + q[0] * s.ppm, y: gy - q[2] * s.ppm, gy };
+  };
+  const m = map(p), mo = map(o), k = s.lift;
+  return { x: m.x + (a.x - mo.x) * k, y: m.y + (a.y - mo.y) * k, gy: m.gy + (a.gy - mo.gy) * k };
+}
+
+/** 371(5) 줄 마디 화면 자리 — 끝 점(채비)은 그대로 · 그림의 대 끝과의 차이를 대 끝 1 → 채비 0으로 고르게 더한다 */
+export function simLinePoints(s: CastSimDraw, tip: { x: number; y: number; gy: number }): { x: number; y: number; gy: number }[] {
+  const pts = s.nodes.map((p) => simToScreen(s, p, tip));
+  const R = simToScreen(s, s.rig, tip);
+  if (pts.length < 2) pts.push(R); else pts[pts.length - 1] = R;
+  const st = simToScreen(s, s.tipSim, tip), ex = tip.x - st.x, ey = tip.y - st.y, eg = tip.gy - st.gy, N = pts.length - 1;
+  for (let i = 0; i < N; i++) { const w = 1 - i / N; pts[i] = { x: pts[i]!.x + ex * w, y: pts[i]!.y + ey * w, gy: pts[i]!.gy + eg * w }; }
+  return pts;
 }
 
 interface Hang { x: number; y: number; vx: number; vy: number; tx: number; ty: number }
@@ -279,6 +295,19 @@ export class RodCastView {
     // ── 371(2) 입체 가림 — 사람 그림 깊이 지도보다 뒤인 점은 찍지 않는다 ──
     const depthAt = (wx: number, wy: number): number | null => charDepthAt(img, wx, wy);
     const occ = (wx: number, wy: number, w: number): boolean => { const dd = depthAt(wx + 0.5 * u, wy + 0.5 * u); return dd !== null && dd > w + 1.5; };
+    // ── 371(5) 대 · 릴 · 매단 채비는 쥔 손이 몸의 어느 쪽인가로 먼저 가른다(기하 — 깊이 숫자만으로는 SD 큰 머리를 뚫고 나왔다) ──
+    //   대는 쥔 손을 지나는 세로 면 안에서만 움직인다. 손이 카메라 반대쪽이면 그 면이 몸 가운데보다 뒤 → 몸 · 머리에 늘 가려진다
+    //   (사용자 리포트 「손이 몸 뒤쪽이면 어떠한 일이 있더라도 몸 앞으로 나오면 안 됨」 — 오른손이면 왼쪽 위 · 왼쪽 · 왼쪽 아래 / 왼손이면 오른쪽 위 · 오른쪽 · 오른쪽 아래).
+    //   위 · 아래를 보는 방향은 젖힌 대가 큰 머리 뒤를 지난다 → 손보다 위 칸(머리)에 가려진다(사용자 결정 — 손이 카메라 쪽인 뒷모습 대각선 포함).
+    //   옆모습(오른쪽 · 왼쪽 정면)에 손이 카메라 쪽이면 대가 뺨 앞을 지나므로 실제 깊이 그대로.
+    const side = f.hand === 'L' ? { x: f.aim.y, y: -f.aim.x } : { x: -f.aim.y, y: f.aim.x };
+    const handFar = side.y < -0.3, headHides = Math.abs(f.aim.y) > 0.3;
+    const occRod = (wx: number, wy: number, w: number): boolean => {
+      const dd = depthAt(wx + 0.5 * u, wy + 0.5 * u);
+      if (dd === null) return false;
+      if (handFar || (headHides && wy < H.y - u)) return true;
+      return dd > w + 1.5;
+    };
     const hp = handPoint(H.x, H.y, f.footY, depthAt);
     const dw = (d[1] * DEPTH_CP + d[2] * DEPTH_SP) * Lc * u;   // 대를 따라 손 → 끝 깊이 차
     const gTip = f.footY + d[1] * Lc * u;                       // 대 끝의 땅 y
@@ -287,7 +316,7 @@ export class RodCastView {
     const dot = (g: Phaser.GameObjects.Graphics, ix: number, iy: number, c: number, a = 1) => g.fillStyle(c, a).fillRect(H.left + ix * u, H.top + iy * u, u, u);
     const odot = (g: Phaser.GameObjects.Graphics, ix: number, iy: number, w: number, c: number, a = 1): void => {
       const wx = H.left + ix * u, wy = H.top + iy * u;
-      if (!occ(wx, wy, w)) g.fillStyle(c, a).fillRect(wx, wy, u, u);
+      if (!occRod(wx, wy, w)) g.fillStyle(c, a).fillRect(wx, wy, u, u);
     };
 
     // ── 표적 호(힘을 모으는 동안) — 대 끝이 힘 0 ~ 1에 그리는 길 · 표적은 황동 ──
@@ -312,11 +341,11 @@ export class RodCastView {
 
     // ── 371 방아쇠 창(휘두르는 동안) — 대 끝이 지나갈 길 위. 371(2) 황동 = 판정 시간(±창) 동안 대 끝이 지나는 기울기 ──
     this.triggerRect = null;
-    if (f.phase === 'swing' && f.trigger) {
-      const tg = f.trigger, half = Math.max(2, (tg.hi - tg.lo) / 2);
+    if (f.trigger) {
+      const tg = f.trigger, half = Math.max(2, (tg.hi - tg.lo) / 2), mk = tg.mark;
       let prev: [number, number] | null = null;
       let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
-      const lo = tg.lo - half * 2, hi = tg.hi + half * 2;
+      const lo = Math.min(tg.lo - half * 2, mk ? mk.theta - 2 : Infinity), hi = Math.max(tg.hi + half * 2, mk ? mk.theta + 2 : -Infinity);
       for (let i = 0; i <= 40; i++) {
         const th = lo + ((hi - lo) * i) / 40, dd = RodCastView.rodDir(f.aim, th, f.sideDeg);
         const [px, py] = RodCastView.proj(dd), ix = cx(H.x + px * Lc * u), iy = cy(H.y + py * Lc * u);
@@ -330,6 +359,15 @@ export class RodCastView {
         } else if (i % 2 === 0) { dot(near, ix + 1, iy + 1, 0x1a1d24, 0.55); dot(near, ix, iy, 0xf4f1e8, 0.9); }
       }
       if (bx1 > bx0) this.triggerRect = new Phaser.Geom.Rectangle(bx0, by0, bx1 - bx0, by1 - by0);
+      // 371(5) 누른 자리 — 황동 안 초록 · 밖 빨강(호의 뒤쪽 = 일찍 · 앞쪽 = 늦게 — 사용자 결정 「막대를 호에 합치기」)
+      if (mk && mk.a > 0) {
+        const [px, py] = RodCastView.proj(RodCastView.rodDir(f.aim, mk.theta, f.sideDeg)), ix = cx(H.x + px * Lc * u), iy = cy(H.y + py * Lc * u);
+        const col = cv(mk.inside ? 0x4af2a1 : 0xff6a5a);
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+          const m = Math.abs(dx) + Math.abs(dy);
+          if (m <= 3) dot(near, ix + dx, iy + dy, m === 3 ? 0x1a1d24 : m === 0 ? 0xffffff : col, mk.a);
+        }
+      }
     }
 
     // ── 371(2) 대 끝 잔상 — 휘두르는 동안 · 놓은 직후(채찍 끝이 그은 자리) ──
@@ -394,7 +432,7 @@ export class RodCastView {
     // ── 대 끝에 매단 채비(던지기 전) — 진자 · 371(2) 입체 가림 ──
     if (f.sim && !f.sim.released && f.phase === 'swing') {
       // 371(4) 휘두르는 동안 — 물리의 채비 자리(대 끝에 끌려오는 진자 · 놓는 순간에도 대 끝 뒤에 있다)
-      this.drawSimLine(f, f.sim, { x: tipX, y: tipY, gy: gTip }, wTip, occ, now);
+      this.drawSimLine(f, f.sim, { x: tipX, y: tipY, gy: gTip }, wTip, occRod, now);   // 371(5) 휘두르는 동안 매단 채비도 대와 같은 가림
       this.hang = null;
       this.bands.end();
       return;
@@ -426,7 +464,7 @@ export class RodCastView {
         const py = Math.round(y0 + ((y1 - y0) * k) / m);
         odot(gH, Math.round(x0 + ((x1 - x0) * k) / m), py, wTip - (py - y0) * u * (DEPTH_SP / DEPTH_CP), LINE, 0.7);
       }
-      if (!occ(H.left + x1 * u, H.top + y1 * u, wTip - (y1 - y0) * u * (DEPTH_SP / DEPTH_CP))) drawRigShape(gH, f.kind, H.left + x1 * u, H.top + y1 * u, u);
+      if (!occRod(H.left + x1 * u, H.top + y1 * u, wTip - (y1 - y0) * u * (DEPTH_SP / DEPTH_CP))) drawRigShape(gH, f.kind, H.left + x1 * u, H.top + y1 * u, u);
       this.bands.end();
       return;
     }
@@ -452,7 +490,10 @@ export class RodCastView {
     const span = Math.hypot(R.x - tipX, R.y - tipY);
     const C = { x: (tipX + R.x) / 2 + f.wind.x * wk, y: (tipY + R.y) / 2 + f.wind.y * wk + span * slack };
     const wR = pointAboveGround(R.x, R.y, gR).w;
-    const segs = Math.max(8, Math.min(400, Math.round(span)));
+    // 371(5) 감는 동안 물리 줄이 있으면 그 마디대로(늘어진 줄이 먼저 펴진다 — 착수 때 줄이 순간이동하지 않는다)
+    const simReel = f.phase === 'reel' && !!f.sim;
+    if (simReel) this.drawSimLine(f, f.sim!, { x: tipX, y: tipY, gy: gTip }, wTip, occ, now, true);
+    const segs = simReel ? -1 : Math.max(8, Math.min(400, Math.round(span)));
     let lx = NaN, ly = NaN;
     for (let i = 0; i <= segs; i++) {
       const t = i / segs, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
@@ -520,12 +561,9 @@ export class RodCastView {
    * 대 끝 가까운 점은 그림의 대 끝에 붙는다(`simToScreen`).
    */
   private drawSimLine(f: RodCastFrame, s: CastSimDraw, tip: { x: number; y: number; gy: number }, wTip: number,
-    occ: (wx: number, wy: number, w: number) => boolean, now: number): void {
+    occ: (wx: number, wy: number, w: number) => boolean, now: number, lineOnly = false): void {
     const H = RodCastView.handOf(this.getImage()!), u = H.u;
-    const pts = s.nodes.map((p) => simToScreen(s, p, tip));
-    pts[0] = { ...tip };
-    const R = simToScreen(s, s.rig, tip);
-    if (pts.length < 2) pts.push(R); else pts[pts.length - 1] = R;
+    const pts = simLinePoints(s, tip), R = pts[pts.length - 1]!;
     const wR = pointAboveGround(R.x, R.y, R.gy).w;
     // 줄 — 마디마다 곧게 잇고 픽셀마다 땅 y · 깊이를 섞는다
     let lx = NaN, ly = NaN;
@@ -541,6 +579,7 @@ export class RodCastView {
         this.bands.at(gy).fillStyle(LINE, 0.8).fillRect(x, y, 1, 1);
       }
     }
+    if (lineOnly) return;   // 371(5) 감는 동안 — 줄만(채비 · 물결은 감기 그림이)
     const rigG = this.bands.at(R.gy);
     const gx = Math.round(R.x / u) * u, gyR = Math.round(R.y / u) * u;
     if (s.lead) {

@@ -29,7 +29,7 @@ import { createPet, feedStrayCat, strayFedToday, petFoodVerdict, particle, keepe
 import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
 import { RodCastView, simToScreen, type CastSimDraw, type RodCastFrame } from './field/RodCastView.js';
-import { CastPreview } from './field/CastPreview.js';
+import { CastPreview, type PreviewAt } from './field/CastPreview.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
 import type { TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
@@ -67,7 +67,7 @@ import { RegionLight, RegionBuilding,
   RegionMapNode,
   RegionTerrain,
   EdgeDir,
-  CastFlightSim, castBodyOf, lineDiaMmOf, castDriveMs,
+  CastFlightSim, castBodyOf, lineDiaMmOf, castDriveMs, castSwungTo, assistedReleaseOff, castWindowMs, castLandingSteps,
   type CastSimSetup, type V3,
   CastProjectile,
   CAST_STYLES,
@@ -262,7 +262,7 @@ import { CoolerStore } from '../store/CoolerStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { KarmaStore } from '../store/KarmaStore.js';   // 371 끊긴 봉돌
-import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick } from '../audio/Sfx.js';
+import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick, playCastTiming } from '../audio/Sfx.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
 import { dressedOf, regionWear, regionWindy, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
 import { offlineWakeLines } from '../data/WakeLines.js';
@@ -706,7 +706,15 @@ export class RegionFieldScene extends Phaser.Scene {
    * 휘두르는 중 — 젖힌 기울기 · 경과 · 힘 · 놓았나.
    * 371 「젖힘 + 방아쇠」(사용자 결정) — 휘두르는 도중 한 번 더 누른 순간의 대 기울기(`releaseTheta`)가 탄도각이다. 끝까지 안 누르면 null(처박힘).
    */
-  private castSwing: { from: number; ms: number; drive: number; released: boolean; power: number; releaseDt: number | null } | null = null;
+  /** 371(5) bestOff = 이 힘에서 가장 멀리 가는 놓는 때(ms · 놓기 좋은 순간 기준 — 미리 센 표) · win = 황동 창 반폭(ms · 던질수록 좁아짐) · pv = 세 고리 · pressOff = 누른 때 */
+  private castSwing: { from: number; ms: number; drive: number; released: boolean; power: number; releaseDt: number | null; bestOff: number; win: number; pv: PreviewAt | null; pressOff: number } | null = null;
+  /** 371(5) 놓은 때 막대(머리 위 — 가장 좋은 순간 기준 어긋남 ms · 창) · 놓는 순간 예상 자리(지도 px) · 놓은 시각 */
+  private castFb: { off: number; win: number; at: number; theta: number } | null = null;
+  private castPred: { x: number; y: number } | null = null;
+  private castPredM: V3 | null = null;
+  /** 371(5) 착수 거리 이름표(떨어진 자리 위 2초 — 사용자 결정) */
+  private castDistTag?: Phaser.GameObjects.Text;
+  private castRelAtMs = 0;
   /**
    * 371(4) 던지기 물리(core `CastFlightSim` — 사용자 결정 「전부 물리로」) · 휘두름 시계(놓은 뒤에도 대 끝 마무리 기울기를 센다) ·
    * 놓는 순간의 대 끝 화면 자리(지도 자리의 닻) · 조준 미리보기 표 · 페더링(날아가는 동안 C · 왼쪽 버튼을 누르고 있음)
@@ -879,6 +887,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
     this.castReel = null;
     this.castSim = null; this.castSimAnchor = null; this.castCHeld = false;
+    this.castDistTag = undefined; this.castFb = null; this.castPred = null; this.castPredM = null; this.castArcLast = null;   // 371(5)
     this.castWindup = 0;
     this.rainDrops = [];
     // 359(5) 우산 빗방울 — create마다 새로(씬 인스턴스는 재사용된다)
@@ -4871,12 +4880,18 @@ export class RegionFieldScene extends Phaser.Scene {
     const sim = this.castSim;
     if (!sim) return null;
     const released = sim.phase !== 'swing';
+    // 371(5) 그림의 대 끝 높이를 따라가는 몫 — 휘두름 1 · 날아가는 동안 놓은 뒤 0.35초와 채비 높이로 0까지 · 내려앉으면 0
+    const tz = Math.max(0.5, (released ? this.castSimAnchorSim : sim.tip)[2]);
+    const lift = !released ? 1 : sim.phase !== 'flight' ? 0
+      : Math.exp(-(this.time.now - this.castRelAtMs) / 350) * Phaser.Math.Clamp(sim.A.p[2] / tz, 0, 1);
     return {
-      released, anchor: this.castSimAnchor, anchorSim: this.castSimAnchorSim, tipSim: sim.tip, ppm: 1 / this.metersPerPx(),
+      released, anchor: this.castSimAnchor, anchorSim: this.castSimAnchorSim, tipSim: sim.tip, ppm: 1 / this.metersPerPx(), lift, origin: this.castSimOrigin,
       nodes: released && sim.nodes.length > 1 ? sim.nodes : [sim.tip, sim.A.p], rig: sim.A.p, ...(sim.B ? { lead: sim.B.p } : {}),
     };
   }
   private castSimAnchorSim: V3 = [0, 0, 0];
+  /** 371(5) 물리 원점(발)의 화면 자리 — 휘두르기 시작할 때 굳힌다(감는 동안 사람이 움직여도 채비 자리가 따라 움직이지 않게) */
+  private castSimOrigin = { x: 0, gy: 0 };
 
   /** 362 — 놓는 때 표적 반폭(채비대로 · 정투 랭크마다 넓어진다) */
   private castTargetHalf(): number {
@@ -4887,13 +4902,35 @@ export class RegionFieldScene extends Phaser.Scene {
   private castHand(): 'L' | 'R' { return InventoryStore.handRod?.equippedHand === 'L' ? 'L' : 'R'; }
   private castHandSign(): number { return this.castHand() === 'L' ? -1 : 1; }
 
+  /**
+   * 371(5) 방아쇠 창 = 물리의 가장 좋은 순간 ± 창 반폭 동안 대 끝이 지나는 기울기(황동) · 누른 뒤 1초는 남겨 누른 자리를 찍는다
+   * (사용자 결정 「막대를 호에 합치기」 — 황동 안 초록 · 밖 빨강 · 호의 뒤쪽 = 일찍 · 앞쪽 = 늦게)
+   */
+  private castTriggerArc(): { trigger?: { theta: number; lo: number; hi: number; mark: { theta: number; inside: boolean; a: number } | null } } {
+    const sw = this.castSwing, fb = this.castFb, now = this.time.now;
+    if (sw && !sw.released) {
+      const at = swingReleaseAtMs(sw.drive) + sw.bestOff, W = sw.win;
+      const a = swingThetaAt(this.castStyle, sw.from, at - W, sw.drive), b = swingThetaAt(this.castStyle, sw.from, at + W, sw.drive);
+      this.castArcLast = { theta: this.castStyle.thetaRelease, lo: Math.min(a, b), hi: Math.max(a, b) };
+      return { trigger: { ...this.castArcLast, mark: null } };
+    }
+    if (!fb || !this.castArcLast || now - fb.at > 1000) return {};
+    return { trigger: { ...this.castArcLast, mark: { theta: fb.theta, inside: Math.abs(fb.off) <= fb.win, a: 1 - Math.max(0, (now - fb.at - 700) / 300) } } };
+  }
+  private castArcLast: { theta: number; lo: number; hi: number } | null = null;
+
+  /** 371(5) 이 자세로 던진 수(창이 좁아지는 숙련) */
+  private castThrows(): number { return GameState.getCounter(this.castForm === 'threequarter' ? 'cast_tq' : 'cast_oh'); }
+  /** 371(5) 황동 창 반폭(ms) — 처음 넓게(±0.12초) → 200번 던지면 자세 본래 폭 */
+  private castWindowNow(): number { return castWindowMs(this.castForm, this.castThrows()); }
+
   /** 362 — 낚싯대 그림 한 프레임(던지기 상태에서) · 던지는 중이 아니면 null */
   private rodCastFrame(): RodCastFrame | null {
     if (!this.playerBody || !(this.charging || this.castSwing || this.castBobber || this.castSim)) return null;   // 371(2) 몸이 생기기 전 · 던지는 중이 아니면 그리지 않는다
     const base = {
       aim: this.lastAimDir, sideDeg: this.castStyle.sideDeg * this.castHandSign(), lengthM: this.castRodLengthM(), reel: this.castReelLook(),
       kind: this.castKind, wind: this.castWind, footY: this.playerBody.y + this.PLAYER_FOOT_OFFSET, hand: this.castHand(),
-      ...(this.castSim && !this.castReel ? { sim: this.castSimDraw()! } : {}),
+      ...(this.castSim ? { sim: this.castSimDraw()! } : {}),   // 371(5) 감는 동안에도 물리 줄
     };
     if (this.charging) {
       if (this.holeSpot && this.time.now - this.chargeDownAt < TUNING.hole.tapMs) return null;
@@ -4905,18 +4942,13 @@ export class RegionFieldScene extends Phaser.Scene {
     const sw = this.castSwing;
     if (sw) {
       // 371(2) 방아쇠 창 = 놓기 좋은 순간 ± 창 ms 동안 대 끝이 지나는 기울기(시간 판정을 그림으로)
-      const at = swingReleaseAtMs(sw.drive), W = CAST_FORMS[this.castForm].windowMs;
-      const a = swingThetaAt(this.castStyle, sw.from, at - W, sw.drive), b = swingThetaAt(this.castStyle, sw.from, at + W, sw.drive);
-      return {
-        ...base, phase: 'swing', theta: this.castSwingTheta() ?? sw.from, lagBend: 0, droop: 0.1,
-        trigger: sw.released ? undefined : { theta: this.castStyle.thetaRelease, lo: Math.min(a, b), hi: Math.max(a, b) },
-      };
+      return { ...base, phase: 'swing', theta: this.castSwingTheta() ?? sw.from, lagBend: 0, droop: 0.1, ...this.castTriggerArc() };
     }
     if (this.castSim?.phase === 'swing') return { ...base, phase: 'swing', theta: this.castStyle.thetaFollow, lagBend: 0, droop: 0.1 };   // 371(4) 원줄을 놓지 않았다 — 채비가 대 끝을 감아 돈다
     const b = this.castBobber;
     const rig = b ? { x: b.x, y: b.y, vx: this.castProj?.vx ?? 0, vy: (this.castProj?.vy ?? 0) - (this.castProj?.vz ?? 0), gy: this.castShadow?.y ?? b.y } : undefined;
     if (this.castTangle && rig) return { ...base, phase: 'tangle', theta: 58, lagBend: 0, droop: 0.2, rig, since: this.time.now - this.castTangle.at };
-    if (this.castProj && rig) return { ...base, phase: 'flight', theta: this.castStyle.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig };
+    if (this.castProj && rig) return { ...base, phase: 'flight', theta: this.castStyle.thetaFollow + 10, lagBend: -0.3, droop: 0.25, rig, ...this.castTriggerArc() };
     const cr = this.castReel;
     if (cr && rig) {
       // 371 — 감는 동안 대를 세워 든다 · 땅 위는 튀며 · 물가에서는 들어 올린다(채비가 대 끝으로)
@@ -5135,9 +5167,12 @@ export class RegionFieldScene extends Phaser.Scene {
     const from = castTheta(this.castStyle, power, this.castWindup);
     // 371(4) 휘두름은 힘이 약할수록 느리다(`castDriveMs`) · 채비는 대 끝에 줄로 매달려 끌려온다(물리)
     const drive = this.castDrive(power);
-    this.castSwing = { from, ms: 0, drive, released: false, power, releaseDt: null };
+    // 371(5) 이 힘에서 가장 멀리 가는 순간(미리 센 표 — 아직 못 셌으면 놓기 좋은 순간 그대로) · 창 반폭(처음 넓게 → 던질수록 좁게)
+    const pv = this.castPreview.at(power, this.castWindup);
+    this.castSwing = { from, ms: 0, drive, released: false, power, releaseDt: null, bestOff: pv?.bestOff ?? 0, win: this.castWindowNow(), pv, pressOff: 0 };
     this.castSim = new CastFlightSim(this.castSimSetup(this.lastAimDir), from);
     this.castSimClock = { from, drive, ms: 0 };
+    this.castSimOrigin = { x: this.playerBody.x, gy: this.playerBody.y + this.PLAYER_FOOT_OFFSET };
     this.castSimAnchor = null;
     this.castBusy = true;
     // 371(2) 「휙」은 놓는 순간(`releaseCastLine`) — 휘두르기 시작에는 소리를 내지 않는다
@@ -5169,7 +5204,9 @@ export class RegionFieldScene extends Phaser.Scene {
     const sw = this.castSwing;
     if (!sw) return false;
     if (!sw.released) {
-      sw.releaseDt = sw.ms - swingReleaseAtMs(sw.drive);   // 371(2) 판정은 시간(± 창 ms)
+      // 371(2) 판정은 시간(± 창 ms) · 371(5) 가장 좋은 순간 기준
+      sw.pressOff = sw.ms - swingReleaseAtMs(sw.drive);
+      sw.releaseDt = sw.pressOff - sw.bestOff;
       this.castHitStop = 45;   // 371(2) 놓는 순간 잠깐 멈춤(쫀득함)
       this.releaseCastLine();
     }
@@ -5182,7 +5219,9 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!sw) return;
     // 371 처음 배우는 동안(방아쇠 안내를 끝까지 보기 전) 놓기 전 휘두름을 느리게
     if (this.castHitStop > 0) { this.castHitStop -= deltaMs; return; }
-    const learn = !sw.released && !tourSeen('cast_trigger') ? 0.4 : 1;
+    // 371(5) 황동 가까이에서 느리게 — 「첫 캐스팅」(M1-05)을 끝내기 전에는 늘 · 배운 뒤에는 장비창에서 「느리게」를 고르면(기본 · 사용자 결정)
+    const A = TUNING.castAssist, nearWin = Math.abs(sw.ms - (swingReleaseAtMs(sw.drive) + sw.bestOff)) < sw.win * 2;
+    const learn = sw.released ? 1 : !tourSeen('cast_trigger') ? 0.4 : !GameState.castSpeedFast && nearWin ? A.learnSlow : 1;
     const inc = Math.min(50, deltaMs) * learn;
     sw.ms += inc;
     // 371(4) 놓기 전 — 물리 대 · 매단 채비를 같은 시계로(배울 때 느리게 도는 것도 함께)
@@ -5204,10 +5243,15 @@ export class RegionFieldScene extends Phaser.Scene {
       naturalBait: inv.rigMode === 'bait' && inv.baitNodeFilled(0),
       windup: this.castWindup, obstacleBehind: this.castObstacleBehind(),
       skill: threeQuarterSkill(GameState.getCounter('cast_tq')),
-      sinkerG: inv.getRigTotalWeightG(), lineKg: inv.lineNominalCapacityKg() ?? null, rand: Math.random,
+      sinkerG: inv.getRigTotalWeightG(), lineKg: inv.lineNominalCapacityKg() ?? null, rand: Math.random, windowMs: sw.win,
     });
-    if (form === 'threequarter') GameState.addCounter('cast_tq');
+    GameState.addCounter(form === 'threequarter' ? 'cast_tq' : 'cast_oh');   // 371(5) 던진 수 — 창이 좁아지는 숙련
     this.castResult = res;
+    // 371(5) 누른 자리(호 위 1초) · 소리 — 황동 안이면 맑게 · 밖이면 탁하게
+    if (sw.releaseDt !== null) {
+      this.castFb = { off: sw.releaseDt, win: sw.win, at: this.time.now, theta: swingThetaAt(this.castStyle, sw.from, swingReleaseAtMs(sw.drive) + sw.pressOff, sw.drive) };
+      playCastTiming(Math.abs(sw.releaseDt) <= sw.win);
+    }
     // 371(4) 엉킴 · 백래시는 물리가 가른다(찌 채비 두 몸 · 베이트 스풀) — 주사위 몫은 버린다
     if (res.flaw === 'tangle' || res.flaw === 'backlash') { res.flaw = 'none'; res.powerMult = 1; }
     if (res.flaw === 'snag') {
@@ -5279,6 +5323,27 @@ export class RegionFieldScene extends Phaser.Scene {
     return false;
   }
 
+  /**
+   * 371(5) 착수 거리 — 떨어진 자리 위에 2초(흰 테 검은 글자 — R14 · 사용자 결정 「떨어진 자리」).
+   * 장비(채비 종류 · 대 · 릴 · 자세)마다 최고 기록을 세고, 깼을 때만 「새 기록」(설정 「새 기록 알림」으로 끈다 · 처음 던진 것은 기록만).
+   */
+  private showCastDistance(x: number, y: number, sim: CastFlightSim): void {
+    const L = sim.landAt;
+    if (!L) return;
+    const dM = Math.hypot(L[0], L[1]), dm = Math.round(dM * 10);
+    const inv = InventoryStore, key = `cast_rec|${this.castKind}|${inv.handRod?.id ?? ''}|${inv.reelSpec?.kind ?? ''}|${this.castForm}`;
+    const prev = GameState.getCounter(key);
+    if (dm > prev) GameState.addCounter(key, dm - prev);
+    const isRec = prev > 0 && dm > prev && loadSettings().showCastRecord !== false;
+    this.castDistTag?.destroy();
+    const t = this.add.text(Math.round(x), Math.round(y) - 14, isRec ? `새 기록 ${dM.toFixed(1)}m` : `${dM.toFixed(1)}m`, worldLabelStyle(isRec ? 13 : 12))
+      .setOrigin(0.5, 1).setDepth(63);
+    this.castDistTag = t;
+    if (isRec) playQuestChime(false);
+    this.tweens.add({ targets: t, y: t.y - 6, duration: 2000, ease: 'Sine.easeOut' });
+    this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 500, onComplete: () => { t.destroy(); if (this.castDistTag === t) this.castDistTag = undefined; } });
+  }
+
   /** 비행 중 채비가 화면 밖으로 나가면 카메라가 좇는다 (127차 P6) */
   private updateCastCamera(): void {
     const b = this.castBobber;
@@ -5314,11 +5379,29 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castWeatherEff = eff;
     GameState.addProficiency('cast');   // 140차 — 롱캐스트·정투·원투·스풀 숙련은 던져야 는다
     // 371(4) 놓는 순간 — 채비는 대 끝 뒤 제자리 · 제 속도로 난다(대 끝에서 발사되지 않는다). 옆으로 샌 만큼 수평 속도를 돌린다
+    // 371(5) 놓는 때 — 창 안이면 가장 좋은 순간 쪽으로 당긴 때(창 밖은 누른 때 그대로) · 그 때까지 같은 휘두름을 다시 돌린 물리로 놓는다
+    //   (대 · 채비 자리와 속도가 모두 그 때의 것 — 예상 자리와 실제 착수가 같다)
+    const sw = this.castSwing;
+    if (sw && sw.releaseDt !== null) {
+      const relAt = swingReleaseAtMs(sw.drive) + assistedReleaseOff(sw.pressOff, sw.bestOff, sw.win), setup = this.castSimSetup(this.lastAimDir);
+      this.castSim = castSwungTo(setup, this.castStyle, sw.from, sw.drive, relAt);
+      this.castSimClock.ms = relAt;   // 371(5) 물리 시계 — 놓은 때부터 날아가는 시계로 센다(대 마무리 각도 같은 시계)
+      // 놓는 순간 예상 자리 — 같은 물리로 끝까지(옆으로 샘은 아래에서 함께 돌린다)
+      const g = castLandingSteps(setup, this.castStyle, sw.from, sw.drive, relAt);
+      let r = g.next();
+      while (!r.done) r = g.next();
+      this.castPredM = r.value.land;
+    } else this.castPredM = null;
     const sim = this.castSim!;
     sim.release();
+    this.castRelAtMs = this.time.now;
     const a = ((res?.driftDeg ?? 0) * Math.PI) / 180;
     const ca = Math.cos(a), sa = Math.sin(a);
     for (const b of [sim.A, sim.B]) if (b) b.v = [b.v[0] * ca - b.v[1] * sa, b.v[0] * sa + b.v[1] * ca, b.v[2]];
+    if (this.castPredM) {
+      const L = this.castPredM, ppm = 1 / this.metersPerPx(), fx = this.playerBody.x, fy = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
+      this.castPred = { x: fx + (L[0] * ca - L[1] * sa) * ppm, y: fy + (L[0] * sa + L[1] * ca) * ppm };
+    } else this.castPred = null;
     this.castSimAnchor = this.rodView?.tipGround ?? null;
     this.castSimAnchorSim = [...sim.tip];
     const R = this.castSimScreen(sim.A.p);
@@ -5349,12 +5432,14 @@ export class RegionFieldScene extends Phaser.Scene {
     const sim = this.castSim;
     if (!sim) { this.castProj = null; this.clearCastFlight(); return; }
     const dt = Math.min(0.05, deltaMs / 1000), ck = this.castSimClock;
-    ck.ms += dt * 1000;
     const wasFeather = sim.feather;
     sim.feather = this.castCHeld || this.input.activePointer.leftButtonDown();
     if (sim.feather && !wasFeather) playReelTick(0.25);
     const wasBacklash = sim.backlash;
-    sim.stepFlight(swingThetaAt(this.castStyle, ck.from, Math.min(ck.ms, swingTotalMs(ck.drive)), ck.drive), dt);
+    // 371(5) 날아가는 동안만 시계를 빨리(캐릭터 크기 기준 2.6배 — 궤적 · 거리는 그대로) · 1/240초씩 잘게 돌려 예상 자리와 같은 궤적
+    //   대 마무리 각도 같은 시계로 센다(실제 시간으로 세면 일찍 놓은 짧은 비행에서 줄 당김이 달라져 예상 고리와 갈렸다 — 예상 자리와 같은 식)
+    { const tot = dt * TUNING.castAssist.flightTimeX, n = Math.max(1, Math.ceil(tot * 240)), h = tot / n;
+      for (let i = 0; i < n && sim.phase === 'flight'; i++) { ck.ms += h * 1000; sim.stepFlight(swingThetaAt(this.castStyle, ck.from, ck.ms, ck.drive), h); } }
     if (sim.backlash && !wasBacklash) playLineSnap();   // 스풀이 잠기는 소리 — 글은 떨어진 뒤 한 번(엉킴 · 백래시 갈래)
     const R = this.castSimScreen(sim.A.p);
     proj.vx = (R.x - proj.x) / dt; proj.vy = (R.gy - proj.y) / dt; proj.vz = (R.gy - R.y - proj.z) / dt;
@@ -5377,6 +5462,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
     // ── 착수 판정 (z <= 0) ──
     this.castProj = null;
+    this.castPred = null;
+    this.showCastDistance(proj.x, proj.y, sim);
     // 착수 후 0.4초 홀드 뒤 플레이어 추적 복귀 (1인칭 인계 시엔 resume에서 복귀)
     if (this.castCamFollow) this.time.delayedCall(400, () => this.restoreCamFollow());
 
@@ -5388,13 +5475,12 @@ export class RegionFieldScene extends Phaser.Scene {
       const aim = { x: (proj.x - this.playerBody.x) / (flightDist || 1), y: (proj.y - this.playerBody.y) / (flightDist || 1) };
       const p2 = applyCastScatter({ x: proj.x, y: proj.y }, aim, radius);
       const side = (p2.x - proj.x) * -aim.y + (p2.y - proj.y) * aim.x;
-      proj.x += -aim.y * side; proj.y += aim.x * side;
-      this.castShadow?.setPosition(proj.x, proj.y);
-      this.castBobber?.setPosition(proj.x, proj.y - 6);
       // 물리 그림의 채비 자리도 함께 옮긴다(줄 끝)
       const ppm = 1 / this.metersPerPx();
       sim.A.p[0] += (-aim.y * side) / ppm; sim.A.p[1] += (aim.x * side) / ppm;
     }
+    // 371(5) 착수한 채비 그림 = 물리 자리 그대로(옛 식은 착수 지점 − 6px에 놓아 회수 첫 프레임에 찌가 12px 튀었다 — 사용자 리포트 1)
+    { const L = this.castSimScreen(sim.A.p); proj.x = L.x; proj.y = L.gy; this.castShadow?.setPosition(L.x, L.gy); this.castBobber?.setPosition(L.x, L.gy); }
     // 371(4) 엉킴 · 백래시는 물리 결과(찌 채비 두 몸이 감김 · 베이트 스풀이 줄보다 빨리 돎)
     if (this.castResult && (sim.tangled || sim.backlash)) this.castResult = { ...this.castResult, flaw: sim.backlash ? 'backlash' : 'tangle', onTarget: false };
     this.castWeatherEff = undefined;
@@ -5580,13 +5666,17 @@ export class RegionFieldScene extends Phaser.Scene {
     const b = this.castBobber;
     if (!b) { this.clearCastFlight(); return; }
     this.castRetrieving = true;
-    this.castSim = null;   // 371(4) 감는 동안은 감기 그림(줄 따라 끌려옴)이 이어받는다
+    // 371(5) 내려앉은 물리는 감는 동안에도 이어 간다 — 감는 만큼 줄이 대 끝으로 들어가고, 늘어진 줄이 먼저 펴진 뒤 채비가 끌려온다
+    //   (착수 자리 · 줄 마디가 그대로라 회수 첫 프레임에 찌 · 줄이 순간이동하지 않는다 — 사용자 리포트)
+    if (this.castSim && this.castSim.phase !== 'landed') this.castSim = null;
     // 1회전 권취(cm) ≈ π × 스풀 지름 × 기어비 — 지름은 번수로 어림(2500번 ≈ 4.5cm · 베이트 ≈ 3.4cm). 2500번 5.2:1 ≈ 73cm(실제 제원 70~80cm)
     const reel = InventoryStore.reelSpec;
     const spoolCm = !reel ? 4.5 : reel.kind === 'bait' ? 3.4 : Phaser.Math.Clamp(3.2 + reel.size / 2000, 3.2, 7);
     const mps = (Math.PI * spoolCm * (reel?.gearRatio ?? 5.2) * 2.5) / 100;
+    // 371(5) 물리가 있으면 찌 자리는 물리 자리에서 시작한다(그림 자리와 한 점 — 첫 프레임에 튀지 않게)
+    if (this.castSim?.phase === 'landed') { const L = this.castSimScreen(this.castSim.A.p); b.setPosition(L.x, L.gy); }
     const dist = Math.hypot(b.x - this.playerBody.x, b.y - (this.playerBody.y + this.PLAYER_FOOT_OFFSET));
-    const v = Math.max(mps * 32, dist / 6);
+    const v = Math.max(mps * 32, dist / 6);   // 물리가 없을 때(뒤에 걸림 등)만 쓰는 곧은 끌림 빠르기
     const water = this.terrainAt(Math.floor(b.x / TR), Math.floor(b.y / TR)) === 'water';
     this.castReel = { x: b.x, y: b.y, water, v, lift: 0, vx: 0, vy: 0, travelled: 0, mps };
     this.castShadow?.setAlpha(0);
@@ -5603,7 +5693,20 @@ export class RegionFieldScene extends Phaser.Scene {
     const dt = Math.min(0.05, deltaMs / 1000);
     const aim = this.lastAimDir;
     const tx = this.playerBody.x + aim.x * 18, ty = this.playerBody.y + this.PLAYER_FOOT_OFFSET + aim.y * 18;
-    if (r.lift > 0) {
+    const sim = this.castSim;
+    if (r.lift === 0 && sim && sim.phase === 'landed') {
+      // 371(5) 물리 감기 — 릴 권사 × 2(사용자 결정) · 줄이 자리 잡는 시계 1.4배 · 채비는 팽팽해진 뒤에만 끌려온다
+      const A = TUNING.castAssist;
+      sim.reelIn(52, dt, r.mps * A.reelX, true, A.lineSettleX);
+      const R = this.castSimScreen(sim.A.p);
+      r.vx = (R.x - r.x) / dt; r.vy = (R.gy - r.y) / dt;
+      r.travelled += Math.hypot(R.x - r.x, R.gy - r.y);
+      r.x = R.x; r.y = R.gy;
+      const onWater = this.terrainAt(Math.floor(r.x / TR), Math.floor(r.y / TR)) === 'water';
+      const near = Math.hypot(sim.A.p[0] - sim.tip[0], sim.A.p[1] - sim.tip[1]) < 1.2;
+      if ((r.water && !onWater) || near) { r.lift = 0.0001; this.castSim = null; }   // 물가에 닿았다 · 발밑까지 왔다 → 들어 올린다
+      r.water = onWater;
+    } else if (r.lift > 0) {
       r.lift = Math.min(1, r.lift + dt / 0.35);
       if (r.lift >= 1) { this.castReel = null; this.clearCastFlight(); return; }
     } else {
@@ -5636,6 +5739,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
     this.castReel = null;
     this.castSim = null; this.castSimAnchor = null;
+    this.castPred = null;
   }
 
   /**
@@ -6206,8 +6310,15 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.castSwing) this.stepCastSwing(delta);   // 362 휘두름 — 놓는 순간 채비가 대 끝을 떠난다
     if (this.castProj) this.stepCastFlight(delta);
     else if (this.castSim?.phase === 'swing' && !this.castSwing) this.castSim.stepSwing(this.castStyle.thetaFollow, Math.min(0.05, delta / 1000));   // 371(4) 놓지 않은 채비가 대 끝을 감아 돈다
-    else if (this.castSim?.phase === 'landed') this.castSim.stepFlight(this.castStyle.thetaFollow, Math.min(0.05, delta / 1000));   // 371(4) 줄이 채비보다 늦게 내려앉는다
+    else if (this.castSim?.phase === 'landed' && !this.castReel) this.castSim.stepFlight(this.castStyle.thetaFollow, Math.min(0.05, delta / 1000) * TUNING.castAssist.lineSettleX);   // 371(4) 줄이 채비보다 늦게 내려앉는다 · 371(5) 자리 잡는 시계 1.4배
     if (this.castReel) this.stepCastReel(delta);   // 371 끌려오는 회수
+    this.drawCastAfter();   // 371(5) 휘두르는 동안 세 고리 · 날아가는 동안 예상 자리
+    this.precomputeCast();   // 371(5) 물가에 서 있는 동안 미리 센다
+    // 371(5) 「첫 캐스팅」을 끝낸 뒤 한 번 — 배운 것만 알린다(고르는 곳은 장비창이 처음 열릴 때 가리킨다 · R15)
+    if (GameState.castSpeedLearned && !GameState.getFlag('cast_speed_told') && !this.uiBlocked && !this.castBusy) {
+      GameState.setFlag('cast_speed_told');
+      this.floatingHint('던지기 빠르기를 배웠다');
+    }
     // 146차 — 멀티 동기화는 **팝업이 열려 있어도** 돈다. 거래창·인벤 열고 있는 동안 남이 얼어붙거나
     //   확정된 거래가 영영 적용되지 않던 결함(실측). 밀어내기만 uiBlocked를 스스로 본다.
     this.syncPeers(delta);
@@ -11011,6 +11122,75 @@ export class RegionFieldScene extends Phaser.Scene {
     return new Phaser.Geom.Rectangle(sx - 30, sy - 60, 60, 76);
   }
 
+  /**
+   * 371(5) 조준 띠(실제로 날아갈 줄기) · 일찍 · 늦게 놓았을 때 떨어질 자리(점선 고리 — 하늘색 · 주황) — 글 대신 가리킴(R15).
+   * 맞게 놓았을 때 자리는 원래 고리(물이면 초록 · 땅이면 빨강)가 그린다. 표가 차기 전에는 발치에서 도는 점(세는 중).
+   */
+  private drawCastRings(pv: PreviewAt | null, fx: number, fy: number, ppm: number): void {
+    const g = this.aimG;
+    if (!g) return;
+    const aim = this.lastAimDir, far = (pv?.dist ?? 25) + 6;
+    for (let d = 2; d <= far; d += 1.2) g.fillStyle(0xf4f1e8, 0.28).fillRect(Math.round(fx + aim.x * d * ppm), Math.round(fy + aim.y * d * ppm), 2, 2);
+    if (!pv) {
+      const cx = fx + aim.x * 30, cy = fy + aim.y * 30;
+      for (let i = 0; i < 3; i++) { const t = this.time.now / 200 + i * 2.1; g.fillStyle(0xf4f1e8, 0.8).fillRect(Math.round(cx + Math.cos(t) * 5), Math.round(cy + Math.sin(t) * 3), 2, 2); }
+      return;
+    }
+    const ring = (m: V3 | null, col: number): void => {
+      if (!m) return;
+      const x = fx + m[0] * ppm, y = fy + m[1] * ppm;
+      for (let i = 0; i < 20; i += 2) {
+        const a0 = (i / 20) * Math.PI * 2;
+        g.fillStyle(cv(col), 0.85).fillRect(Math.round(x + Math.cos(a0) * 7), Math.round(y + Math.sin(a0) * 4), 2, 2);
+      }
+    };
+    ring(pv.early, 0x9fd0e4); ring(pv.late, 0xe8a07a);
+  }
+
+  /** 371(5) 휘두르는 동안 — 누를 때 본 세 고리를 그대로 · 놓은 뒤 날아가는 동안 — 놓는 순간 예상 자리(흰 고리) */
+  private drawCastAfter(): void {
+    const g = this.aimG;
+    if (!g || this.charging) return;
+    const sw = this.castSwing, pred = this.castPred;
+    if (!(sw && !sw.released) && !(pred && this.castProj)) { if (this.castAfterDrawn) { g.clear(); this.castAfterDrawn = false; } return; }
+    g.clear(); this.castAfterDrawn = true;
+    const ppm = 1 / this.metersPerPx(), fx = this.playerBody.x, fy = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
+    if (sw && !sw.released) {
+      const pv = sw.pv;
+      this.drawCastRings(pv, fx, fy, ppm);
+      if (pv) { const x = fx + pv.land[0] * ppm, y = fy + pv.land[1] * ppm; g.lineStyle(1.5, cv(0xe0b04c), 0.95).strokeEllipse(x, y, 16, 9); }
+      return;
+    }
+    if (pred) { g.lineStyle(1.5, 0xffffff, 0.95).strokeEllipse(pred.x, pred.y, 16, 9); g.fillStyle(0xffffff, 0.95).fillRect(Math.round(pred.x) - 1, Math.round(pred.y) - 1, 2, 2); }
+  }
+  private castAfterDrawn = false;
+
+  /** 371(4) 조준 미리보기 표를 청한다(장비 · 자세 · 젖힘 · 창 폭 · 바람이 불면 조준까지 — 같으면 다시 세지 않는다) */
+  private requestCastPreview(): void {
+    const inv = InventoryStore, windM = this.castWindMps(), windy = Math.hypot(windM.x, windM.y) > 0.5;
+    const aimKey = windy ? Math.round(Math.atan2(this.lastAimDir.y, this.lastAimDir.x) / (Math.PI / 8)) : 0;
+    const gearKey = [this.castForm, this.castStyleKey(), this.castKind, inv.getRigTotalWeightG().toFixed(1), inv.rigFloat?.floatBuoyG ?? 0,
+      inv.rigMainLineItem?.id ?? '', inv.reelSpec?.kind ?? '', inv.handRod?.id ?? '', this.castHand(), aimKey, Math.round(windM.x), Math.round(windM.y), this.castSpeedK().toFixed(3), this.castWindowNow()].join('|');
+    const aimNow = { ...this.lastAimDir }, wu = Math.round(this.castWindup * 4) / 4, win = this.castWindowNow();
+    this.castPreview.request(gearKey, this.castWindup, (P) => ({
+      setup: this.castSimSetup(aimNow), spec: this.castStyle, from: castTheta(this.castStyle, P, wu), drive: this.castDrive(P), windowMs: win,
+    }));
+  }
+
+  /**
+   * 371(5) 물가에 대를 들고 서 있는 동안 미리 센다(젖힘 없는 표) — 누른 뒤 세 고리를 기다리지 않게.
+   * 프레임마다 3ms만(누르는 동안은 8ms). 장비 · 자세가 그대로면 다시 세지 않는다.
+   */
+  private precomputeCast(): void {
+    if (!this.nearWater || this.charging || this.castBusy || this.holeSpot || !InventoryStore.handRod || this.uiBlocked) return;
+    this.castKind = playerDangleKind();
+    this.castForm = GameState.castForm;
+    this.castStyle = castSpecFor(CAST_STYLES[this.castStyleKey()], this.castForm);
+    this.castWindup = 0;
+    this.requestCastPreview();
+    this.castPreview.tick(3);
+  }
+
   private updateCharge(): void {
     if (!this.charging || !this.chargeBar) return;
     // 구멍 위에서는 탭 유예(`TUNING.hole.tapMs`) 동안 아무것도 그리지 않는다 —
@@ -11036,15 +11216,8 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.time.now - this.chargeDownAt > 250) this.maybeCastTimingTour();
 
     // ── 371(4) 조준 미리보기 — 실제 던지기와 같은 물리로 힘마다 미리 센 표(장비 · 자세 · 젖힘 · 바람이 불면 조준까지) ──
-    const inv = InventoryStore, windM = this.castWindMps(), windy = Math.hypot(windM.x, windM.y) > 0.5;
-    const aimKey = windy ? Math.round(Math.atan2(this.lastAimDir.y, this.lastAimDir.x) / (Math.PI / 8)) : 0;
-    const gearKey = [this.castForm, this.castStyleKey(), this.castKind, inv.getRigTotalWeightG().toFixed(1), inv.rigFloat?.floatBuoyG ?? 0,
-      inv.rigMainLineItem?.id ?? '', inv.reelSpec?.kind ?? '', inv.handRod?.id ?? '', this.castHand(), aimKey, Math.round(windM.x), Math.round(windM.y), this.castSpeedK().toFixed(3)].join('|');
-    const aimNow = { ...this.lastAimDir }, wu = Math.round(this.castWindup * 4) / 4;
-    this.castPreview.request(gearKey, this.castWindup, (P) => ({
-      setup: this.castSimSetup(aimNow), spec: this.castStyle, from: castTheta(this.castStyle, P, wu), drive: this.castDrive(P),
-    }));
-    this.castPreview.tick(5);
+    this.requestCastPreview();
+    this.castPreview.tick(8);
     const ppm = 1 / this.metersPerPx(), fx = this.playerBody.x, fy = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
     // 놓는 때 표적 — 조준한 곳까지 닿는 힘(표를 거꾸로)
     this.castTarget = this.castPreview.powerFor(Math.hypot(pw.x - fx, pw.y - fy) / ppm, this.castWindup);
@@ -11063,6 +11236,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.aimG.fillCircle(fx + pt[0] * ppm, fy + (pt[1] - pt[2]) * ppm, 1.6);
     }
     const last = pv ? { x: fx + pv.land[0] * ppm, y: fy + pv.land[1] * ppm } : null;
+    this.drawCastRings(pv, fx, fy, ppm);
     if (last) {
       const landsWater = this.terrainAt(Math.floor(last.x / TR), Math.floor(last.y / TR)) === 'water';
       this.aimG.lineStyle(1.5, cv(landsWater ? 0x4af2a1 : 0xff6a5a), 0.9);

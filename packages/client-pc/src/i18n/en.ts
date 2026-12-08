@@ -147,6 +147,11 @@ const EN_BASE: Record<string, string> = {
   '쓰리쿼터': 'Three-quarter',
   '던지기': 'Cast',
   '던지기 자세 고르기': 'Pick a casting style',
+  '던지기 빠르기': 'Casting speed',
+  '던지기 빠르기 고르기': 'Pick a casting speed',
+  '느리게': 'Slow',
+  '빠르게': 'Fast',
+  '던지기 빠르기를 배웠다': 'Learned casting speed',
   '[낚시] 백래시 — 스풀이 줄보다 빨리 돌아 줄이 뭉쳤다. 푸는 중.': '[Fishing] Backlash — the spool overran the line. Untangling.',
   '[낚시] 줄이 엉켰다 — 푸는 중.': '[Fishing] The line tangled — untangling.',
   '착수 산포 반경 -22%/랭크 · 놓는 때 표적이 넓어진다': 'Landing scatter radius -22% per rank · wider release-timing target',
@@ -969,6 +974,7 @@ export const EN_RULES: Rule[] = [
   ...EN_CURE_RULES,    // 285차 갈무리 · 씨 받기(문장이 정해진 것 — 넓은 「— 」 규칙보다 먼저)
   ...EN_TALK_RULES,    // 286차 실패(거절) · 장면 속 건네받기
   [/^(\d+)세$/, (m) => `Age ${m[1]}`],
+  [/^새 기록 (\d+(?:\.\d+)?)m$/, 'New record $1m'],   // 371(5) 던지기 거리
   [/^\[낚시\] 휘두르는 힘에 원줄이 끊겼다 — 잃은 것: (.+)\. 봉돌이 무거우면 원줄을 굵게 하자\.$/, (m) => `[Fishing] The main line snapped on the swing — lost: ${m[1]}. Use a heavier main line for heavy sinkers.`],
   // ── 356차 들꽃 ──
   [/^(.+) — 꽃병에 꽂았다$/, (m, tr) => `Put the ${tr(m[1])} in the vase`],

@@ -21,7 +21,7 @@ export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 
  * `VOX_VER`(시트 키 · 미리 구운 마을 사람 파일 이름)와 따로다 — 마을 사람 파일은 굽기 도구로 다시 굽는다.
  *  1 = 371(3) 쥔 손 실제 깊이 · 감기 팔 IK
  */
-export const VOX_SHEET_REV = 1;
+export const VOX_SHEET_REV = 2;   // 371(5) 세워 든 낚싯대 — 머리가 대 아래쪽을 가림
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean; depth?: Int16Array }
 
 function hash(s: string): string {

@@ -452,6 +452,15 @@ export interface TuningConfig {
     /** 조류 세기 경계 (m/s) — 정지 / 약함 / 중간(이상=강함) */
     stillCur: number; weakCur: number; mediumCur: number;
   };
+  // ── 371(5) 던지기 돕기 (feel — 사용자 결정 「비행 시계만 빠르게 · 캐릭터 크기 기준 2.6배」 · 「처음 몇 번 슬로 모션」) ──
+  castAssist: {
+    /** 날아가는 동안만 시계 배율 — 궤적 · 거리는 그대로(사람 크기 그림에 맞춘 빠르기) */
+    flightTimeX: number;
+    /** 「느리게」(첫 캐스팅 전에는 늘 · 배운 뒤 고르면) 황동 가까이에서 휘두름 빠르기(1 = 그대로) */
+    learnSlow: number;
+    /** 착수 뒤 감기 빠르기 배율(릴 권사 × 이 값 — 사용자 결정 2배) · 착수 뒤 줄이 자리 잡는 시계 배율(사용자 결정 1.4배) */
+    reelX: number; lineSettleX: number;
+  };
   // ── 파이트 ←/→ + 릴링 물고기 견인 (feel — §3) ──
   fightPull: {
     /** 물고기 무대 횡 견인 속도 (px/s — f2d 좌표계) */
@@ -1673,6 +1682,7 @@ export const TUNING: TuningConfig = {
   twitch: { riseM: 1.0, riseSec: 0.2 },
   foam: { spreadPx: 30 },
   view: { seaBands: 14, skyBands: 12, rainSplashPerSec: 48, rainRippleMaxPx: 16 },
+  castAssist: { flightTimeX: 5.2, learnSlow: 0.35, reelX: 4, lineSettleX: 2.1 },   // 371(5) 사용자 조율 — 투척 2.6 → 5.2 · 감기 2 → 4 · 줄 1.4 → 2.1
   castMove: {
     tinyMps: 0.15, slowMps: 0.35, normalMps: 0.6, lotsMps: 0.9, boldMps: 1.3,
     stillCur: 0.05, weakCur: 0.18, mediumCur: 0.35,
@@ -2268,6 +2278,10 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'view.skyBands', min: 4, max: 20, step: 1, category: 'feel', label: '하늘 밴드 수' },
   { path: 'view.rainSplashPerSec', min: 0, max: 120, step: 2, category: 'feel', label: '수면 빗방울(초당)' },
   { path: 'view.rainRippleMaxPx', min: 4, max: 30, step: 1, category: 'feel', label: '빗방울 물결 크기(px)' },
+  { path: 'castAssist.flightTimeX', min: 1, max: 8, step: 0.1, category: 'feel', label: '던지기 날아가는 시계 배율' },
+  { path: 'castAssist.reelX', min: 1, max: 6, step: 0.1, category: 'feel', label: '착수 뒤 감기 빠르기 배율' },
+  { path: 'castAssist.lineSettleX', min: 1, max: 3, step: 0.1, category: 'feel', label: '착수 뒤 줄 자리 잡는 시계' },
+  { path: 'castAssist.learnSlow', min: 0.2, max: 1, step: 0.05, category: 'feel', label: '「느리게」 황동 근처 빠르기' },
   { path: 'castMove.slowMps', min: 0.15, max: 0.6, step: 0.05, category: 'feel', label: '횡이동 서서히(m/s)' },
   { path: 'castMove.normalMps', min: 0.3, max: 1.0, step: 0.05, category: 'feel', label: '횡이동 보통(m/s)' },
   { path: 'castMove.lotsMps', min: 0.6, max: 1.4, step: 0.05, category: 'feel', label: '횡이동 많이(m/s)' },

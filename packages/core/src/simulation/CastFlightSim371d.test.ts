@@ -42,7 +42,7 @@ describe('371(4) 던지기 물리', () => {
   });
   it('찌 채비 — 무게 대비 저항이 작은 쪽이 앞선다 · 정투는 엉키지 않는다', () => {
     const fs = castSpecFor(CAST_STYLES.float, 'overhead');
-    const fly = (rigG: number, buoyG: number): CastFlightSim => {
+    const fly = (rigG: number, buoyG: number): { sim: CastFlightSim; lead: number } => {
       const b = castBodyOf('float', rigG, buoyG);
       const setup: CastSimSetup = { hand: [0, 0, 1.3], aim: { x: 0, y: -1 }, sideDeg: fs.sideDeg, rodLenM: 5.3, dropM: b.dropM, main: b.main, lead: b.lead, lineDiaMm: lineDiaMmOf(3), reel: 'spinning', windMps: { x: 0, y: 0 }, rodLoadMaxG: 15 };
       const drive = castDriveMs(CAST_FORMS.overhead.driveMs, 1), from = castTheta(fs, 1, 0), sim = new CastFlightSim(setup, from);

@@ -1958,6 +1958,14 @@ export class GameStateManager {
   /** 371 — 고른 던지기 자세(배우기 전에는 늘 오버헤드) */
   get castForm(): 'overhead' | 'threequarter' { return this.castThreeQuarterLearned && this._flags['cast_form_tq'] ? 'threequarter' : 'overhead'; }
   setCastForm(f: 'overhead' | 'threequarter'): void { this._flags['cast_form_tq'] = f === 'threequarter'; }
+  /**
+   * 371(5) — 던지기 빠르기를 고를 수 있나. 「첫 캐스팅」(M1-05)을 끝내면 배운다(그 전에는 황동 근처에서 늘 느려진다 — 사용자 결정).
+   * dev 「모든 지역 열기」(F10)처럼 플래그로도 연다(`cast_tq_open`).
+   */
+  get castSpeedLearned(): boolean { return this._completedQuestIds.has('M1-05') || !!this._flags['cast_tq_open']; }
+  /** 371(5) — 배운 뒤 「빠르게」를 골랐나(기본 느리게 — 사용자 결정 · 배우기 전에는 늘 false) */
+  get castSpeedFast(): boolean { return this.castSpeedLearned && !!this._flags['cast_speed_fast']; }
+  setCastSpeedFast(v: boolean): void { this._flags['cast_speed_fast'] = v; }
 
   // ─── 저장 정책 (HOMETOWN_HOME_SPEC — "집 침대에서만 저장") ───
 

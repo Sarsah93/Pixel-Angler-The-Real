@@ -377,7 +377,7 @@ export class CastFlightSim {
    * `rigMoves` = 채비를 여기서 끌지(시험장) · 씬이 지형대로 직접 옮길지(게임 — 이때는 팽팽한지만 알려 준다).
    * 반환: 팽팽한가 · 대 끝까지 남은 거리(m)
    */
-  reelIn(theta: number, dt: number, reelMps: number, rigMoves = true): { taut: boolean; distM: number } {
+  reelIn(theta: number, dt: number, reelMps: number, rigMoves = true, lineClock = 1): { taut: boolean; distM: number } {
     if (dt <= 0 || this.phase !== 'landed') return { taut: false, distM: len(sub(this.A.p, this.tip)) };
     { const n = Math.max(1, Math.ceil(dt / SUB_DT)), h = dt / n, th0 = this.theta;
       for (let k = 1; k <= n; k++) { this.stepRod(th0 + ((theta - th0) * k) / n, h, null); this.syncTip(h); } }
@@ -393,7 +393,7 @@ export class CastFlightSim {
       if (this.B && this.setup.lead) rope(this.A, this.B, this.setup.lead.lenM, true);
     }
     this.payoutLine(); this.lineLaid = this.lineOut;
-    this.stepLine(dt);
+    this.stepLine(dt * lineClock);   // 371(5) 줄이 자리 잡는 시계(사용자 결정 1.4배 — 줄의 물리는 그대로 · 빠르기만)
     return { taut, distM: len(sub(this.A.p, this.tip)) };
   }
 

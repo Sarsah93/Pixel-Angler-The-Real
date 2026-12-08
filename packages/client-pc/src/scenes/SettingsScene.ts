@@ -81,6 +81,8 @@ export interface GameSettings {
    * 기본 켬. 끄면 새 말풍선이 뜨지 않고 떠 있던 것도 닫힌다(본 것으로 치지 않는다 — `ui/GuideTour.setGuideTipsEnabled`).
    */
   showGuideTips: boolean;
+  /** 371(5) — 던지기 새 기록 알림(기본 켬). 끄면 떨어진 자리에 거리만 뜨고 「새 기록」은 알리지 않는다(기록은 계속 센다) */
+  showCastRecord: boolean;
   /** 251차 — 마우스 포인터 색: 찌(빨강) · 야광찌(형광 연두노랑 — 색약 배려) · 운영체제 기본 */
   cursorStyle: CursorStyle;
   /** 251차 — 기본 포인터 흰 테: 0 없음 · 1 옅게 · 2 또렷하게 (누를 수 있는 곳은 한 단계 더 진하게) */
@@ -105,6 +107,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   showFieldLabels: false,
   showQuestGuide: true,
   showGuideTips: true,
+  showCastRecord: true,
   cursorStyle: DEFAULT_CURSOR_OPTIONS.style,
   cursorEdge: DEFAULT_CURSOR_OPTIONS.edge,
   cursorScale: DEFAULT_CURSOR_OPTIONS.scale,
@@ -417,6 +420,28 @@ export class SettingsScene extends Phaser.Scene {
       });
     this.contentContainer.add([gLabel, gDesc]);
     const guideBy = Math.max(gy + 62, Math.ceil(gDesc.y + gDesc.height + 8));
+    // ── 371(5) 던지기 새 기록 알림 — 자리가 없어 「할 일 위치 안내」 단추 줄 오른쪽에 둔다(「화면 확대」와 같은 스위치) ──
+    {
+      const rx = startX + 372, midY = guideBy + 20;
+      const rLabel = this.add.text(rx, midY, '새 기록 알림', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const swX = rx + Math.ceil(rLabel.width) + 14, swW = 34, swH = 16;
+      const swG = this.add.graphics();
+      const swText = this.add.text(swX + swW + 8, midY, '', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const paint = (): void => {
+        const on = this.settings.showCastRecord !== false;
+        swG.clear();
+        paintPixelSwitch(swG, swX, midY - swH / 2, swW, swH, on, cv(0x52b788));
+        swText.setText(on ? '켬' : '끔').setColor(on ? cvCss('#7fd6a8') : UI_TEXT.muted);
+      };
+      paint();
+      const swHit = this.add.rectangle(swX + swW / 2 + 16, midY, swW + 44, 26, 0xffffff, 0).setInteractive({ useHandCursor: true });
+      swHit.on('pointerdown', () => { this.settings.showCastRecord = this.settings.showCastRecord === false; saveSettings(this.settings); paint(); });
+      this.contentContainer.add([rLabel, swG, swText, swHit]);
+    }
 
     ([{ v: true, t: '켬' }, { v: false, t: '끔' }] as const).forEach((opt, j) => {
       const bx = startX + j * 180;
