@@ -16,6 +16,12 @@ export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 
 
 /** `lite` = 미리 구운 파일(359 — 마을 사람이 쓰는 4방향 걷기 · 앉기 · 낚시 칸만 담았다). 주인공은 온 시트를 따로 굽는다 */
 /** `depth` = 370(2) 깊이 지도(시트와 같은 크기 · `depth.ts` 약속) — 옛 저장분 · 미리 구운 파일에는 없다 */
+/**
+ * 371(3) 브라우저에 저장한 온 시트(주인공 · 캐릭터 만들기)의 그림 판 — 자세 · 깊이 약속이 바뀌면 1 올린다.
+ * `VOX_VER`(시트 키 · 미리 구운 마을 사람 파일 이름)와 따로다 — 마을 사람 파일은 굽기 도구로 다시 굽는다.
+ *  1 = 371(3) 쥔 손 실제 깊이 · 감기 팔 IK
+ */
+export const VOX_SHEET_REV = 1;
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean; depth?: Int16Array }
 
 function hash(s: string): string {
@@ -61,8 +67,9 @@ async function idbGet(key: string): Promise<VoxSheet | null> {
     try {
       const rq = d.transaction(STORE, 'readonly').objectStore(STORE).get(key);
       rq.onsuccess = () => {
-        const v = rq.result as { w: number; h: number; data: ArrayBuffer; depth?: ArrayBuffer } | undefined;
-        res(v ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data), ...(v.depth ? { depth: new Int16Array(v.depth) } : {}) } : null);
+        const v = rq.result as { w: number; h: number; data: ArrayBuffer; depth?: ArrayBuffer; rev?: number } | undefined;
+        // 371(3) 그림 판(`VOX_SHEET_REV`)이 다른 저장분은 버리고 다시 굽는다 — 자세 · 깊이만 바뀌어 키 · 폭이 그대로일 때
+        res(v && (v.rev ?? 0) === VOX_SHEET_REV ? { w: v.w, h: v.h, data: new Uint8ClampedArray(v.data), ...(v.depth ? { depth: new Int16Array(v.depth) } : {}) } : null);
       };
       rq.onerror = () => res(null);
     } catch { res(null); }
@@ -70,7 +77,7 @@ async function idbGet(key: string): Promise<VoxSheet | null> {
 }
 async function idbPut(key: string, s: VoxSheet): Promise<void> {
   const d = await db(); if (!d) return;
-  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, data: s.data.buffer.slice(0), ...(s.depth ? { depth: s.depth.buffer.slice(0) } : {}) }, key); } catch { /* 저장 못 해도 이번 판은 메모리로 */ }
+  try { d.transaction(STORE, 'readwrite').objectStore(STORE).put({ w: s.w, h: s.h, rev: VOX_SHEET_REV, data: s.data.buffer.slice(0), ...(s.depth ? { depth: s.depth.buffer.slice(0) } : {}) }, key); } catch { /* 저장 못 해도 이번 판은 메모리로 */ }
 }
 
 // ── 웹 워커 — 하나를 돌려 쓴다(차례대로) ──

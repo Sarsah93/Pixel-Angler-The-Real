@@ -214,7 +214,7 @@ function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildP
   }
   // 362 낚시 자세 — 낚싯대를 쥔 손 자리(대 · 릴 · 줄은 게임이 그린다)
   const grip = (built as { rodGrip?: { hand: number[]; headC: number[] } | null }).rodGrip;
-  if (grip) markRodHand(out, CH, E, dy, grip, yaw);
+  if (grip) markRodHand(out, CH, E, dy, grip, yaw, depthOut, DEPTH_Q, DEPTH_COT);   // 371(3) 손의 실제 깊이를 깊이 지도에
   if (depthOut) {
     // 테 · 도장 · 대 칸 — 4이웃 중 가장 앞 칸의 깊이(한 겹)
     const fill: [number, number][] = [];

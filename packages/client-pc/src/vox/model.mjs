@@ -340,9 +340,41 @@ export function buildParts(look, pose) {
   }
   // 팔 — 어깨 → 팔꿈치 → 손(엄지 따로)
   const shX = (f ? 6.0 : look.maleWide ? 7.1 : 6.7) * bw;
-  const arm = (s, A) => {
+  /** 팔 관절 자리(어깨 · 팔꿈치 틀 · 손) — 그리기와 371(3) 역운동학이 같이 쓴다 */
+  const armJoints = (s, A) => {
     const sh = child(torso, mul(Ry(-s * A.abduct), Rx(A.swing)), [s * shX, 0, 12.6 + P.breath * 0.5]);
     const elbow = child(sh, A.rot ? mul(Rz(s * A.rot), Rx(A.elbow)) : Rx(A.elbow), [0, 0, -5.4]);   // 359(5) rot = 위팔 안쪽 돌림(아래팔이 배 앞으로 — 우산 쥔 손)
+    return { sh, elbow, hand: at(elbow, [0, 0.2, -5.9]) };
+  };
+  // 371(3) 감기 — 감는 손을 릴 핸들 손잡이 자리에 붙인다(사용자 「릴링하는 팔의 위치가 너무 앞으로만 뻗어있네 … 릴 쪽으로 붙여야」).
+  //   대 쥔 손 → 대 방향(조준 앞 52° 위 · 쥔 손 쪽으로 조금) → 릴 몸(손 바로 앞 · 대 아래) → 핸들 축(감는 손 쪽 옆) → 손잡이가 넉 자리(위 · 앞 · 아래 · 뒤)를 돈다.
+  //   감는 팔 각도는 손이 손잡이에 닿고 팔꿈치가 옆구리 가까이 오도록 찾는다(두 마디 + 위팔 돌림).
+  if (HK0 === 'rod' && P.fishing && P.crankPhase != null) {
+    const rs = lefty ? 1 : -1, cs = -rs, ck = cs < 0 ? 'armL' : 'armR';
+    const RH = armJoints(rs, P[rs < 0 ? 'armL' : 'armR']).hand;
+    const tw = (v) => { const w = ap(torso.R, v), l = len(w) || 1; return [w[0] / l, w[1] / l, w[2] / l]; };
+    const th = (52 * Math.PI) / 180, rd = tw([rs * 0.12, Math.cos(th), Math.sin(th)]);
+    const dn0 = [0, 0, -1], dp = sub(dn0, scl(rd, dot(dn0, rd))), dl = len(dp) || 1, dn = scl(dp, 1 / dl);
+    const side = tw([cs, 0, 0]);
+    const reel = add(add(RH, scl(rd, 1.2)), scl(dn, 2.6));
+    const axis = add(reel, scl(side, 2.8)), ph = ((P.crankPhase % 4) * Math.PI) / 2;
+    const knob = add(axis, add(scl(scl(dn, -1), 2.0 * Math.cos(ph)), scl(rd, 2.0 * Math.sin(ph))));   // 0 = 위(12시) · 1 = 앞 · 2 = 아래 · 3 = 뒤
+    const tgt = add(knob, scl(side, 0.9));   // 손 가운데는 손잡이 바깥쪽
+    const tuck = at(torso, [cs * shX * 0.92, 1.6, 7.4]);   // 옆구리 앞 — 팔꿈치가 머물 자리
+    const cost = (A) => { const j = armJoints(cs, A), e = sub(j.hand, tgt), q = sub(at(j.elbow, [0, 0, 0]), tuck); return dot(e, e) + 0.12 * dot(q, q); };
+    let best = { swing: 30, abduct: -10, elbow: 80, rot: 20 }, bc = cost(best);
+    for (let sw = -20; sw <= 100; sw += 10) for (let ab = -60; ab <= 30; ab += 10) for (let el = 10; el <= 150; el += 10) for (let ro = -10; ro <= 80; ro += 15) {
+      const A = { swing: sw, abduct: ab, elbow: el, rot: ro }, c = cost(A);
+      if (c < bc) { bc = c; best = A; }
+    }
+    for (const st of [5, 2, 1, 0.5]) for (let it = 0; it < 6; it++) for (const k of ['swing', 'abduct', 'elbow', 'rot']) for (const d of [-st, st]) {
+      const A = { ...best, [k]: best[k] + d }, c = cost(A);
+      if (c < bc) { bc = c; best = A; }
+    }
+    P[ck] = best;
+  }
+  const arm = (s, A) => {
+    const { sh, elbow } = armJoints(s, A);
     const wrist = at(elbow, [0, 0, -4.8]);
     const S = at(sh, [0, 0, 0]), E = at(elbow, [0, 0, 0]);
     // 351 ② 소매 — 반팔(티) · 긴팔(셔츠는 걷어 팔뚝 위까지 · 후드 · 니트는 손목까지) · 점퍼는 겉옷 색으로 손목까지

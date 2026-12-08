@@ -67,6 +67,10 @@ export interface RodCastFrame {
   under?: boolean;
   /** 371 reel — 수면 위를 끌려오는 찌(뒤로 물결 자국) */
   wake?: boolean;
+  /** 371(3) reel — 채비 저항이 당기는 초릿대 처짐 목표(대 길이 대비 · 휨새 p — 대 위 점 t의 처짐 = frac × t^p) */
+  pull?: { frac: number; p: number };
+  /** 371(3) 그리기 안 — 스프링을 거친 처짐을 줄 방향으로 편 값(대 끝 몫 px · 휨새) */
+  pullVec?: { x: number; y: number; p: number };
 }
 
 interface Hang { x: number; y: number; vx: number; vy: number; tx: number; ty: number }
@@ -77,6 +81,10 @@ export class RodCastView {
   private readonly bands: LeashBands;
   /** 371(2) 대 휨 스프링(+ = 대 기울기가 커지는 쪽 = 휘두름의 뒤) · 직전 기울기 · 각속도 */
   private bend = 0;
+  /** 371(3) 회수 처짐(스프링) · 휨새 */
+  private pullX = 0;
+  private pullV = 0;
+  private pullP = 2.4;
   private bendV = 0;
   private prevTheta: number | null = null;
   private prevOmega = 0;
@@ -118,7 +126,7 @@ export class RodCastView {
     this.bands.clear();
     this.hang = null;
     this.trail = null;
-    this.prevTheta = null; this.bend = 0; this.bendV = 0; this.tipTrail = []; this.lastPhase = null;
+    this.prevTheta = null; this.bend = 0; this.bendV = 0; this.tipTrail = []; this.lastPhase = null; this.pullX = 0; this.pullV = 0;
   }
 
   /** 대 3D 방향(지도 틀 — X 오른쪽 · Y 카메라 쪽 · Z 위) */
@@ -164,6 +172,8 @@ export class RodCastView {
       const k = Lc * t * t * u;
       x += ex * k * 0.24 * f.lagBend;
       y += ey * k * 0.24 * f.lagBend + CP * k * 0.13 * f.droop;
+      // 371(3) 회수 — 채비 쪽(줄 방향)으로 당겨진 초릿대
+      if (f.pullVec) { const q = Math.pow(t, f.pullVec.p); x += f.pullVec.x * q; y += f.pullVec.y * q; }
     }
     return [x, y];
   }
@@ -201,6 +211,28 @@ export class RodCastView {
     // 371(2) 대 휨 — 엉킴만 씬 값(흔들림) · 나머지는 스프링
     const spring = this.stepBend(f0.theta, dt, f0.phase);
     const f: RodCastFrame = f0.phase === 'tangle' ? f0 : { ...f0, lagBend: spring + (f0.phase === 'swing' ? 0 : 0) };
+    // 371(3) 회수 처짐 — 장력 목표를 스프링(3.2Hz · 감쇠 0.18)으로 따라가 까딱 · 들어 올릴 때 튕김이 생긴다
+    {
+      const want = f0.phase === 'reel' && f0.pull ? f0.pull.frac : 0;
+      if (f0.pull) this.pullP = f0.pull.p;
+      const n = 6, h = dt / n;
+      for (let i = 0; i < n && dt > 0; i++) { this.pullV += (404 * (want - this.pullX) - 7.2 * this.pullV) * h; this.pullX += this.pullV * h; }
+      this.pullX = Math.max(-0.05, Math.min(0.2, this.pullX));
+      if (Math.abs(this.pullX) > 2e-4 && f.rig) {
+        const Hh = RodCastView.handOf(img), L0 = RodCastView.lengthCells(f0.lengthM), d0 = RodCastView.rodDir(f.aim, f.theta, f.sideDeg);
+        // 3D(rodDir 틀 — 땅 거리 = 화면 y ÷ sin20 · 높이 = 화면 y × cos20)에서 대 끝 → 채비 방향의 「대 축에 수직인 몫」으로 휜다
+        //   (화면 평면에서 줄 쪽으로 당기면 정면 · 뒷모습처럼 줄이 대와 거의 나란할 때 대가 휘지 않고 짧아지기만 했다)
+        const L = L0 * Hh.u, gR = f.rig.gy ?? f.rig.y;
+        const zH = Math.max(0, (f.footY - Hh.y) / CP), zR = Math.max(0, (gR - f.rig.y) / CP);
+        const rig3: [number, number, number] = [f.rig.x - Hh.x, (gR - f.footY) / SP, zR - zH];
+        const ux0 = rig3[0] - d0[0] * L, uy0 = rig3[1] - d0[1] * L, uz0 = rig3[2] - d0[2] * L;
+        const ud = ux0 * d0[0] + uy0 * d0[1] + uz0 * d0[2];
+        let wx = ux0 - ud * d0[0], wy = uy0 - ud * d0[1], wz = uz0 - ud * d0[2];
+        const wl = Math.hypot(wx, wy, wz) || 1; wx /= wl; wy /= wl; wz /= wl;
+        const [px, py] = RodCastView.proj([wx, wy, wz]), a = this.pullX * L;
+        f.pullVec = { x: px * a, y: py * a, p: this.pullP };
+      }
+    }
     if (f.phase === 'flight' && this.lastPhase !== 'flight') this.flightAt = this.scene.time.now;
     this.lastPhase = f.phase;
     const d = RodCastView.rodDir(f.aim, f.theta, f.sideDeg);

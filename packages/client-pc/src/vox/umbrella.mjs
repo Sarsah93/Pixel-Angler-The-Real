@@ -350,14 +350,24 @@ export function drawUmbrella(cell, CH, E, dyOff, u, yawDeg, look, vox) {
 
 /**
  * 362 낚시 자세 — 쥔 손 자리를 칸에 표시한다(대 · 릴 · 줄은 게임이 조준 방향 · 힘대로 그린다 · `RodCastView`).
- * 손이 몸통 가운데 면보다 카메라 쪽이면 앞(대를 사람 앞에 그린다) · 아니면 뒤.
+ * 371(3) 깊이 지도(`depthOut`)의 그 픽셀에 **손의 실제 깊이**를 적는다 — 손이 몸에 가려지면 그 픽셀의 깊이는 손을 가린 몸 겉이라
+ *   (사용자 리포트 「낚싯대가 캐릭터 앞으로」 — 뒤를 볼 때 7.8 ~ 11.7px 앞 · 던지기 최대 18.8px), 대가 몸 깊이에서 출발해 몸 위에 그려졌다.
+ *   앞 · 뒤 표시도 몸통 면 하나가 아니라 그 픽셀의 겉 깊이와 견준다(가린 것이 팔 · 머리여도 맞게).
  */
-export function markRodHand(cell, CH, E, dyOff, grip, yawDeg) {
+export function markRodHand(cell, CH, E, dyOff, grip, yawDeg, depthOut, depthQ = 8, depthCot = CP / SP) {
   const cam = camOf(yawDeg), q = projOf(grip.hand, cam);
   const x = Math.round(q.sx + GX - 0.5), r = Math.round(q.sy + GY + E + dyOff - 0.5);
   if (x < 0 || r < 0 || x >= CELL || r >= CH) return;
-  const yHand = q.Yv, yTorso = -grip.headC[0] * cam.sa + (grip.headC[1] + UMB_TORSO_PLANE) * cam.ca;
-  const o = (r * CELL + x) * 4;
+  const i = r * CELL + x, o = i * 4;
+  let front;
+  if (depthOut) {
+    const hand = Math.round((40 - q.t + (GY + E + dyOff) * depthCot) * depthQ), surf = depthOut[i];
+    front = !cell[o + 3] || surf === -32768 || surf - hand <= 2.5 * depthQ;   // 손 두께(1 ~ 2px)만큼은 앞
+    depthOut[i] = hand;
+  } else {
+    const yHand = q.Yv, yTorso = -grip.headC[0] * cam.sa + (grip.headC[1] + UMB_TORSO_PLANE) * cam.ca;
+    front = yHand > yTorso;
+  }
   if (!cell[o + 3]) { cell[o] = 0x2a; cell[o + 1] = 0x2e; cell[o + 2] = 0x36; }
-  cell[o + 3] = yHand > yTorso ? UMB_A_ROD_HAND_FRONT : UMB_A_ROD_HAND_BACK;
+  cell[o + 3] = front ? UMB_A_ROD_HAND_FRONT : UMB_A_ROD_HAND_BACK;
 }

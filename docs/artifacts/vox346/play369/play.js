@@ -125,7 +125,7 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R' };
+  const O = { rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
     stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
@@ -252,9 +252,31 @@
       const th = (f.theta * Math.PI) / 180, [ex, ey] = proj3([-Math.sin(th) * f.aim.x, -Math.sin(th) * f.aim.y, Math.cos(th)]), k = Lc * t * t;
       x += ex * k * 0.24 * f.lagBend;
       y += ey * k * 0.24 * f.lagBend + CP * k * 0.13 * f.droop;
+      if (f.pullVec) { const q = Math.pow(t, f.pullVec.p); x += f.pullVec.x * q; y += f.pullVec.y * q; }   // 371(3) 회수 처짐
     }
     return [x, y];
   }
+  // ── 371(3) 회수 장력 · 초릿대 처짐(core RetrieveTension 그대로 — 시험장 땅은 물로 본다) ──
+  const RT_MU = { sand: 0.45, gravel: 0.6, rock: 0.7 }, RT_SUB = 1 - 1.025 / 11.3;
+  const dragG = (cda, v) => ((0.5 * 1025 * cda * v * v) / 9.81) * 1000;
+  const hash01 = (n) => { let x = Math.imul(n | 0, 0x9e3779b1) ^ 0x85ebca6b; x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d); x ^= x >>> 13; return ((x >>> 0) % 100000) / 100000; };
+  /** 시험장 채비 → 장력 입력(찌 3g + 8g 찌 · 무거운 봉돌 40g · 루어 15g 미노우) */
+  function rigTension(medium, t, v) {
+    const kind = O.rig === 'sinker' ? 'sinker' : O.rig === 'lure' ? 'lure' : O.rig === 'none' ? 'bare' : 'float';
+    const W = kind === 'sinker' ? 40 : kind === 'lure' ? 15 : kind === 'float' ? 3 : 1, Ws = W * RT_SUB, fb = kind === 'float' ? 8 : 0;
+    let steady = 0, osc = 0;
+    if (medium === 'air') steady = W + fb * 0.35;
+    else if (kind === 'sinker' || kind === 'bare') {
+      const bottom = O.bottom, mu = RT_MU[bottom]; steady = mu * Ws + dragG(1e-4, v);
+      if (bottom !== 'sand') { const slot = Math.floor(t / 0.3), into = t - slot * 0.3, p = bottom === 'rock' ? 0.45 : 0.25; if (hash01(slot) < p) osc += mu * Ws * (0.8 + 0.7 * hash01(slot + 7919)) * Math.exp(-into / 0.12); }
+    } else if (kind === 'lure') { const drag = dragG(2.2e-4, v); steady = drag + Ws * 0.2; osc += drag * 0.28 * Math.sin(2 * Math.PI * 8 * t); }
+    else { const d = 0.014 * Math.cbrt(fb), cda = 0.5 * Math.PI * d * d / 4; steady = dragG(cda, v) + dragG(0.6e-4, v) + Ws * 0.25; osc += Math.min(steady * 0.8, 18 * O.wave) * Math.sin((2 * Math.PI * t) / (3 + O.wave)); }
+    if (medium !== 'air') osc += steady * 0.12 * Math.sin(2 * Math.PI * 2.5 * t);
+    return Math.max(0, steady + osc);
+  }
+  /** 대 길이 단추 → 대 쓰임(적합 채비 무게 상한 · 휨새) — 2.1m 루어대 · 3.6m 원투대 · 5.3m 갯바위 찌낚시대 */
+  const rodBend = () => O.rodLen <= 2.5 ? { F: 7 * 2.5, p: 3.0 } : O.rodLen <= 4 ? { F: 113 * 2.0, p: 2.6 } : { F: 15 * 2.2, p: 2.0 };
+  const PS = { x: 0, v: 0, p: 2.4, T: 0 };
   const castWind = () => { if (O.wind <= 0) return { x: 0, y: 0 }; const to = ((O.windFrom + 180) * Math.PI) / 180, a = O.wind * 5; return { x: Math.sin(to) * a, y: -Math.cos(to) * a }; };
 
   function startCharge() {
@@ -347,7 +369,21 @@
     }
   }
   /** 이번 프레임의 대 그림(게임 rodCastFrame과 같은 값) · 371(2) 휨은 스프링 값 */
-  function castFrame() { const f = castFrame0(); if (f) f.lagBend = BS.bend; return f; }
+  function castFrame() {
+    const f = castFrame0(); if (!f) return f;
+    f.lagBend = BS.bend;
+    // 371(3) 회수 처짐 — 3D에서 대 끝 → 채비 방향의 「대 축에 수직인 몫」(게임 RodCastView와 같은 식)
+    const c = P.cs;
+    if (Math.abs(PS.x) > 2e-4 && c && c.proj) {
+      const H = handOf(`v${P.dir}_${frameCol()}`), d0 = rodDir(f.aim, f.theta, f.sideDeg), L = lengthCells(O.rodLen), gR = c.proj.y;
+      const zH = Math.max(0, (P.y - H.y) / CP), rig3 = [c.proj.x - H.x, (gR - P.y) / SP, c.proj.z - zH];
+      const u = [rig3[0] - d0[0] * L, rig3[1] - d0[1] * L, rig3[2] - d0[2] * L], ud = u[0] * d0[0] + u[1] * d0[1] + u[2] * d0[2];
+      let w = [u[0] - ud * d0[0], u[1] - ud * d0[1], u[2] - ud * d0[2]]; const wl = Math.hypot(...w) || 1; w = w.map((q) => q / wl);
+      const [px, py] = proj3(w), a = PS.x * L;
+      f.pullVec = { x: px * a, y: py * a, p: PS.p };
+    }
+    return f;
+  }
   function castFrame0() {
     const c = P.cs; if (!c) return null;
     const base = { aim: aimVec(), sideDeg: c.style.sideDeg * handSign(), kind: c.kind, wind: castWind() };
@@ -542,6 +578,11 @@
     if (P.busy > 0) { P.busy -= dtMs; if (P.busy <= 0) { P.busy = 0; const f = P.busyDone; P.busyDone = null; f?.(); refresh(); } }
     stepCast(dtMs);
     { const cf = castFrame0(); if (cf) stepBend(cf.theta, (Math.min(50, dtMs) * O.slow) / 1000, cf.phase); else BS.pth = null; }
+    // 371(3) 회수 처짐 — 장력 목표를 스프링으로(감는 동안만 · 들어 올리면 공중 무게)
+    { const c = P.cs, dt = (Math.min(50, dtMs) * O.slow) / 1000; let want = 0;
+      if (c && c.phase === 'back' && c.back) { const rb = rodBend(); PS.T = rigTension(c.back.lift > 0 ? 'air' : 'water', (c.clock ?? 0) / 1000, 1.8); want = 0.12 * (1 - Math.exp(-PS.T / rb.F)); PS.p = rb.p; } else PS.T = 0;   // 감는 속도 1.8m/s = 2500번 릴 5.2:1 · 초당 2.5바퀴(게임 castReel.mps)
+      for (let i = 0; i < 6 && dt > 0; i++) { PS.v += (404 * (want - PS.x) - 7.2 * PS.v) * (dt / 6); PS.x += PS.v * (dt / 6); }
+      PS.x = Math.max(-0.05, Math.min(0.2, PS.x)); }
     let ix = 0, iy = 0;
     if (keys.has('arrowleft') || keys.has('a')) ix -= 1;
     if (keys.has('arrowright') || keys.has('d')) ix += 1;
@@ -843,7 +884,7 @@
   // 던지기 단추 — 누르고 있으면 힘을 모으고(대가 젖혀진다) 떼면 휘두른다(게임과 같다)
   $('pCast').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!trigger()) startCharge(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('pCast').addEventListener(ev, releaseCharge);
-  seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill'); seg('pHand', 'hand', () => { restDangle(); log(`대를 쥔 손 — ${O.hand === 'L' ? '왼손(거울로 구운 그림 · 릴 핸들은 오른쪽)' : '오른손(릴 핸들은 왼쪽)'}`, 'mute'); });
+  seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill'); seg('pBottom', 'bottom'); seg('pWave', 'wave'); seg('pHand', 'hand', () => { restDangle(); log(`대를 쥔 손 — ${O.hand === 'L' ? '왼손(거울로 구운 그림 · 릴 핸들은 오른쪽)' : '오른손(릴 핸들은 왼쪽)'}`, 'mute'); });
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });
   $('pNew').addEventListener('click', () => { Object.assign(P, { stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, jolts: 0 }); restDangle(); log('새 대로 바꿨다'); refresh(); });
 
@@ -859,6 +900,6 @@
   // 깊이 지도 미리 싣기
   depthMap('play369/player_d.png'); depthMap('play369/playerL_d.png');
   for (const [b, info] of Object.entries(D.pets.dogs)) for (const g of info.gears) depthMap(`play369/pet_${b}_${g}_d.png`);
-  window.__PLAY370 = { P, DG, O, cam, leashStat, castFrame, startCharge, releaseCharge, trigger, BS, rodStat: () => ({ px: rodPx.length, top: topPx.length }) };
+  window.__PLAY370 = { P, DG, O, cam, leashStat, castFrame, startCharge, releaseCharge, trigger, BS, PS, rodStat: () => ({ px: rodPx.length, top: topPx.length }) };
   requestAnimationFrame(frame);
 })();

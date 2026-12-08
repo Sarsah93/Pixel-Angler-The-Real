@@ -97,7 +97,7 @@ const CRANK = [
 ];
 export function crank(i) {
   return { fishing: true, lean: 5, legL: { swing: 6, knee: 6, foot: 0 }, legR: { swing: -6, knee: 6, foot: 0 },
-    armR: { swing: 36, abduct: 8, elbow: 76 }, armL: { ...CRANK[i % 4] } };
+    armR: { swing: 36, abduct: 8, elbow: 76 }, armL: { ...CRANK[i % 4] }, crankPhase: i % 4 };   // 371(3) 대를 들었으면 감는 팔은 `model.mjs`가 핸들 손잡이에 붙인다(위 표는 대 없을 때)
 }
 
 export const ANIMS = {

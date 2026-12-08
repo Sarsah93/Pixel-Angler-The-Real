@@ -44,6 +44,7 @@ import {
   activeFestivalsOfRegion, FESTIVAL_PEAK_CROWD,   // 298차 — 축제
   pruneRoads, vehicleBudget,   // 301차 — 도로망 정리(토막 · 바다 위 도로 빼기 · 차량 예산)
   brandOfShopName,   // 359(2) — 옷 브랜드 매장
+  retrieveTension, rodTipDeflection, lureWobbleOf, type RetrieveRigKind, type RetrieveMedium, type RetrieveBottom,   // 371(3) 회수 처짐
 } from '@tra/core';
 import { openContextMenu } from '../ui/ContextMenu.js';
 import { PeerInfoPanel } from '../ui/PeerInfoPanel.js';
@@ -724,7 +725,7 @@ export class RegionFieldScene extends Phaser.Scene {
    * 371 — 끌려오는 회수(사용자 「자석처럼 되돌아오는 것이 아니라 … 질질 끌려오듯이」). 채비 땅 자리 · 물 위인가 · 속도(px/s) ·
    * 물가에서 들어 올리는 중(0~1) · 땅 위 튐. 옛 `retrieveCastToPlayer`는 0.3초 트윈으로 사람에게 날아왔다.
    */
-  private castReel: { x: number; y: number; water: boolean; v: number; lift: number; vx: number; vy: number; travelled: number } | null = null;
+  private castReel: { x: number; y: number; water: boolean; v: number; lift: number; vx: number; vy: number; travelled: number; mps: number } | null = null;   // 371(3) mps = 감는 속도(m/s — 장력)
 
   // UI
   private promptText!: Phaser.GameObjects.Text;
@@ -4886,7 +4887,7 @@ export class RegionFieldScene extends Phaser.Scene {
       const fx = rig.x - this.playerBody.x, fy = rig.y - (this.playerBody.y + this.PLAYER_FOOT_OFFSET), fl = Math.hypot(fx, fy);
       if (fl > 20) base.aim = { x: fx / fl, y: fy / fl };
       return {
-        ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, crank: this.crankIndex(),
+        ...base, phase: 'reel', theta: 52, lagBend: 0, droop: 0.12, crank: this.crankIndex(), pull: this.castPull(cr),
         rig: { x: rig.x, y: rig.y - hop - lift, vx: cr.vx, vy: cr.vy, gy: rig.y },
         under: cr.water && cr.lift === 0 && !floats, wake: cr.water && cr.lift === 0 && floats,
       };
@@ -4894,6 +4895,27 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.castRetrieving && rig) return { ...base, phase: 'flight', theta: 50, lagBend: 0, droop: 0.2, rig };
     if (this.castSettleAt && rig) return { ...base, phase: 'settle', theta: 42, lagBend: 0, droop: 0.35, rig, since: this.time.now - this.castSettleAt };
     return null;
+  }
+
+  /**
+   * 371(3) 회수 중 초릿대 처짐 — 채비 저항(core `retrieveTension` — 찌 물저항 · 바닥 끌기 · 루어 떨림 · 공중 무게 · 핸들 주기 · 파도)을
+   * 대 무르기(`rodTipDeflection` — 적합 채비 무게 · 쓰임별 휨새)로 바꾼다. 바닥 갈래는 자리 해시(3칸 묶음 — 모래 6 · 자갈 2.5 · 바위 1.5).
+   */
+  private castPull(cr: { x: number; y: number; water: boolean; lift: number; mps: number }): { frac: number; p: number } {
+    const k = this.castKind;
+    const kind: RetrieveRigKind = k === 'ball' || k === 'stick' || k === 'sub' ? 'float' : k === 'lure' ? 'lure' : k === 'sinker' ? 'sinker' : 'bare';
+    const medium: RetrieveMedium = cr.lift > 0 ? 'air' : !cr.water ? 'ground' : kind === 'float' ? 'surface' : kind === 'lure' ? 'midwater' : 'bottom';
+    const hx = Math.floor(cr.x / (TR * 3)), hy = Math.floor(cr.y / (TR * 3));
+    const hv = ((Math.imul(hx, 73856093) ^ Math.imul(hy, 19349663)) >>> 0) % 1000 / 1000;
+    const bottom: RetrieveBottom = hv < 0.6 ? 'sand' : hv < 0.85 ? 'gravel' : 'rock';
+    const inv = InventoryStore, lure = inv.rigLure;
+    const t = retrieveTension({
+      kind, medium, bottom, rigWeightG: inv.getRigTotalWeightG(), floatBuoyG: Math.max(0, inv.rigFloat?.floatBuoyG ?? 0),
+      wobble: lure ? lureWobbleOf(lure.name) : 'none', speedMps: cr.mps, tSec: this.time.now / 1000, crankHz: 2.5,
+      waveM: ExternalDataStore.getWaveHeightM(this.region) ?? 0.3,
+    });
+    const rod = inv.handRodSpec;
+    return rodTipDeflection(t.totalG, rod ? { use: rod.use, loadG: rod.loadG } : { use: 'budget', loadG: [5, 30] });
   }
 
   /** 362 — 이번 던지기의 바람(줄이 휜다 · 지도 px/s²) */
@@ -5497,7 +5519,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const dist = Math.hypot(b.x - this.playerBody.x, b.y - (this.playerBody.y + this.PLAYER_FOOT_OFFSET));
     const v = Math.max(mps * 32, dist / 6);
     const water = this.terrainAt(Math.floor(b.x / TR), Math.floor(b.y / TR)) === 'water';
-    this.castReel = { x: b.x, y: b.y, water, v, lift: 0, vx: 0, vy: 0, travelled: 0 };
+    this.castReel = { x: b.x, y: b.y, water, v, lift: 0, vx: 0, vy: 0, travelled: 0, mps };
     this.castShadow?.setAlpha(0);
     playBailClick();   // 371(2) 베일을 닫고 감기 시작
   }
