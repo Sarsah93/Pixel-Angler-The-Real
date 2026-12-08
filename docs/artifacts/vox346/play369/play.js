@@ -125,7 +125,7 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { pre: true, castN: 0, flightX: 5.2, reelX: 4, settleX: 2.1, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
+  const O = { pre: true, castN: 0, flightX: 5.2, reelX: 4, settleX: 2.1, chargeX: 1, swingX: 1, fastChargeX: 1.8, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
     stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
@@ -398,16 +398,19 @@
     const why = res.flaw === 'short' ? (c.relTheta === null ? '놓치지 않아 앞에 처박힘' : '늦게 놓아 낮게 처박힘') : res.on ? '정투' : res.err > 0 ? '일찍 놓아 높이 뜸' : '늦게 놓아 낮게';
     log(`놓음 — 대 ${Math.round(th)}° · ${c.relTheta === null ? '' : `${c.releaseDt > 0 ? '+' : ''}${Math.round(c.releaseDt)}ms · `}${why}${res.drift ? ` · 옆으로 ${Math.abs(res.drift).toFixed(1)}°` : ''}`, res.on ? '' : 'warn');
   }
+  /** 371(5) 젖히는(힘 모으는) 시계 배율 — 막대 × 「배운 뒤 빠르게」(게임 TUNING castAssist.chargeX · fastChargeX) */
+  const chargeRate = () => O.chargeX * (O.castSpeed === 'fast' ? O.fastChargeX : 1);
   function stepCast(dtMs) {
     const c = P.cs; if (!c) return;
     const dms = Math.min(50, dtMs) * O.slow, dt = dms / 1000;
     c.clock += dms;
-    if (c.phase === 'charge') { c.power = chargePowerAt(c.clock); return; }   // 371 한 번 차오른다(왕복 없음)
+    // 371 한 번 차오른다(왕복 없음) · 371(5) 젖히는 빠르기 막대 × 「배운 뒤 빠르게」면 젖힘도 빠르게(사용자 리포트 — 던지는 것만 빨라졌다)
+    if (c.phase === 'charge') { c.chargeMs = (c.chargeMs ?? 0) + dms * chargeRate(); c.power = chargePowerAt(c.chargeMs); return; }
     if (c.phase === 'swing') {
       if (c.hitStop > 0) { c.hitStop -= dms; return; }   // 371(2) 히트스톱 — 휘두름 · 비행이 45ms 멈춘다
       // 371(5) 황동 근처에서 휘두름이 느려진다 — 「첫 캐스팅」 퀘스트를 끝내기 전(배우는 중)에는 늘 · 배운 뒤에는 「느리게」를 고르면(사용자 결정 · 기본 느리게)
       const near = !c.released && O.castSpeed !== 'fast' && Math.abs(c.ms - (swingReleaseAtMs(c.drive) + c.bestOff)) < c.win * 2;
-      const sms = near ? dms * 0.35 : dms, sdt = sms / 1000;
+      const sms = (near ? dms * 0.35 : dms) * O.swingX, sdt = sms / 1000;   // 371(5) 뻗는 빠르기 막대(물리는 휘두름 시계로 돌아 결과는 그대로)
       c.ms += sms;
       const tot = swingTotalMs(c.drive);
       if (c.sim.phase === 'swing') c.sim.stepSwing(swingThetaAt(c.style, c.from, Math.min(c.ms, tot), c.drive), sdt);   // 371(4) 놓기 전 — 물리 대 · 매단 채비
@@ -1101,12 +1104,16 @@
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('pCast').addEventListener(ev, releaseCharge);
   seg('pPre', 'pre'); seg('pCastN', 'castN', () => { P.casts = O.castN ? 99 : 0; });
   // 날아가고 감기는 빠르기 막대 — 게임 TUNING castAssist(flightTimeX · reelX · lineSettleX)와 같은 값
-  const SPEED = [['pFlightX', 'flightX'], ['pReelX', 'reelX'], ['pSettleX', 'settleX']];
-  const showSpeed = () => { for (const [id, k] of SPEED) { $(id).value = String(O[k]); $(id + 'Out').textContent = `×${O[k].toFixed(1)}`; } };
+  const SPEED = [['pChargeX', 'chargeX'], ['pSwingX', 'swingX'], ['pFlightX', 'flightX'], ['pReelX', 'reelX'], ['pSettleX', 'settleX']];
+  const showSpeed = () => {
+    for (const [id, k] of SPEED) { $(id).value = String(O[k]); $(id + 'Out').textContent = `×${O[k].toFixed(1)}`; }
+    // 「배운 뒤 빠르게」면 젖힘에 빠르게 몫이 곱해진다 — 실제 배율을 함께 보인다
+    if (O.castSpeed === 'fast') $('pChargeXOut').textContent = `×${O.chargeX.toFixed(1)} (빠르게 → ×${chargeRate().toFixed(1)})`;
+  };
   for (const [id, k] of SPEED) $(id).addEventListener('input', (e) => { O[k] = Number(e.target.value); showSpeed(); refresh(); });
   $('pSpeedReset').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
-    Object.assign(O, b.dataset.v === 'real' ? { flightX: 1, reelX: 1, settleX: 1 } : { flightX: 5.2, reelX: 4, settleX: 2.1 }); showSpeed(); refresh(); });
-  seg('pRec', 'rec'); seg('pCastSpeed', 'castSpeed');
+    Object.assign(O, b.dataset.v === 'real' ? { chargeX: 1, swingX: 1, flightX: 1, reelX: 1, settleX: 1 } : { chargeX: 1, swingX: 1, flightX: 5.2, reelX: 4, settleX: 2.1 }); showSpeed(); refresh(); });
+  seg('pRec', 'rec'); seg('pCastSpeed', 'castSpeed', showSpeed);
   seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill'); seg('pBottom', 'bottom'); seg('pWave', 'wave'); seg('pHand', 'hand', () => { restDangle(); log(`대를 쥔 손 — ${O.hand === 'L' ? '왼손(거울로 구운 그림 · 릴 핸들은 오른쪽)' : '오른손(릴 핸들은 왼쪽)'}`, 'mute'); });
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });
   $('pNew').addEventListener('click', () => { Object.assign(P, { stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, jolts: 0 }); restDangle(); log('새 대로 바꿨다'); refresh(); });

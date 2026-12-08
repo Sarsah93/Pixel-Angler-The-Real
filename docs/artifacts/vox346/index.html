@@ -186,8 +186,10 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
       <div class="seg" id="pCastN" style="margin-top:6px"><button data-v="0" aria-pressed="true">처음(창 넓게)</button><button data-v="100" aria-pressed="false">100번 던짐</button><button data-v="200" aria-pressed="false">익숙함(창 좁게)</button></div>
       <div class="seg" id="pRec" style="margin-top:6px"><button data-v="true" aria-pressed="true">새 기록 알림 켜기</button><button data-v="false" aria-pressed="false">새 기록 알림 끄기</button></div>
       <div class="seg" id="pCastSpeed" style="margin-top:6px"><button data-v="learn" aria-pressed="true">배우는 중(첫 캐스팅 전)</button><button data-v="slow" aria-pressed="false">배운 뒤 느리게</button><button data-v="fast" aria-pressed="false">배운 뒤 빠르게</button></div></fieldset>
-    <fieldset><legend>날아가고 감기는 빠르기 (막대)</legend>
-      <label class="range" for="pFlightX"><span class="rl">날아가는 시계</span><output id="pFlightXOut">×5.2</output><input type="range" id="pFlightX" min="0.5" max="8" step="0.1" value="5.2"></label>
+    <fieldset><legend>젖히고 뻗고 날아가고 감기는 빠르기 (막대)</legend>
+      <label class="range" for="pChargeX"><span class="rl">젖히는 빠르기 (C를 누르는 동안)</span><output id="pChargeXOut">×1.0</output><input type="range" id="pChargeX" min="0.5" max="3" step="0.1" value="1"></label>
+      <label class="range" for="pSwingX" style="margin-top:6px"><span class="rl">뻗는 빠르기 (C를 뗀 뒤 휘두름)</span><output id="pSwingXOut">×1.0</output><input type="range" id="pSwingX" min="0.3" max="2.5" step="0.1" value="1"></label>
+      <label class="range" for="pFlightX" style="margin-top:6px"><span class="rl">날아가는 시계</span><output id="pFlightXOut">×5.2</output><input type="range" id="pFlightX" min="0.5" max="8" step="0.1" value="5.2"></label>
       <label class="range" for="pReelX" style="margin-top:6px"><span class="rl">감는 시계</span><output id="pReelXOut">×4.0</output><input type="range" id="pReelX" min="1" max="6" step="0.1" value="4"></label>
       <label class="range" for="pSettleX" style="margin-top:6px"><span class="rl">줄 자리 잡는 시계</span><output id="pSettleXOut">×2.1</output><input type="range" id="pSettleX" min="1" max="3" step="0.1" value="2.1"></label>
       <div class="seg" id="pSpeedReset" style="margin-top:6px"><button data-v="game" aria-pressed="false">게임 값으로</button><button data-v="real" aria-pressed="false">모두 실제 시간(×1)</button></div></fieldset>

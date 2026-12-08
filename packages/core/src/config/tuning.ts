@@ -460,6 +460,10 @@ export interface TuningConfig {
     learnSlow: number;
     /** 착수 뒤 감기 빠르기 배율(릴 권사 × 이 값 — 사용자 결정 2배) · 착수 뒤 줄이 자리 잡는 시계 배율(사용자 결정 1.4배) */
     reelX: number; lineSettleX: number;
+    /** 젖히는(C를 누르는 동안 힘이 차는) 시계 배율 · 뻗는(C를 뗀 뒤 휘두름) 시계 배율 — 물리는 휘두름 시계로 돌아 착수는 그대로 */
+    chargeX: number; swingX: number;
+    /** 「배운 뒤 빠르게」일 때 젖힘에 더 곱하는 배율(371(5) 사용자 리포트 — 던지는 것만 빨라지고 젖힘은 느렸다) */
+    fastChargeX: number;
   };
   // ── 파이트 ←/→ + 릴링 물고기 견인 (feel — §3) ──
   fightPull: {
@@ -1682,7 +1686,7 @@ export const TUNING: TuningConfig = {
   twitch: { riseM: 1.0, riseSec: 0.2 },
   foam: { spreadPx: 30 },
   view: { seaBands: 14, skyBands: 12, rainSplashPerSec: 48, rainRippleMaxPx: 16 },
-  castAssist: { flightTimeX: 5.2, learnSlow: 0.35, reelX: 4, lineSettleX: 2.1 },   // 371(5) 사용자 조율 — 투척 2.6 → 5.2 · 감기 2 → 4 · 줄 1.4 → 2.1
+  castAssist: { flightTimeX: 5.2, learnSlow: 0.35, reelX: 4, lineSettleX: 2.1, chargeX: 1, swingX: 1, fastChargeX: 1.8 },   // 371(5) 사용자 조율 — 투척 2.6 → 5.2 · 감기 2 → 4 · 줄 1.4 → 2.1
   castMove: {
     tinyMps: 0.15, slowMps: 0.35, normalMps: 0.6, lotsMps: 0.9, boldMps: 1.3,
     stillCur: 0.05, weakCur: 0.18, mediumCur: 0.35,
@@ -2282,6 +2286,9 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'castAssist.reelX', min: 1, max: 6, step: 0.1, category: 'feel', label: '착수 뒤 감기 빠르기 배율' },
   { path: 'castAssist.lineSettleX', min: 1, max: 3, step: 0.1, category: 'feel', label: '착수 뒤 줄 자리 잡는 시계' },
   { path: 'castAssist.learnSlow', min: 0.2, max: 1, step: 0.05, category: 'feel', label: '「느리게」 황동 근처 빠르기' },
+  { path: 'castAssist.chargeX', min: 0.5, max: 3, step: 0.1, category: 'feel', label: '던지기 젖히는 빠르기' },
+  { path: 'castAssist.swingX', min: 0.3, max: 2.5, step: 0.1, category: 'feel', label: '던지기 뻗는 빠르기' },
+  { path: 'castAssist.fastChargeX', min: 1, max: 3, step: 0.1, category: 'feel', label: '「빠르게」 젖힘 배율' },
   { path: 'castMove.slowMps', min: 0.15, max: 0.6, step: 0.05, category: 'feel', label: '횡이동 서서히(m/s)' },
   { path: 'castMove.normalMps', min: 0.3, max: 1.0, step: 0.05, category: 'feel', label: '횡이동 보통(m/s)' },
   { path: 'castMove.lotsMps', min: 0.6, max: 1.4, step: 0.05, category: 'feel', label: '횡이동 많이(m/s)' },

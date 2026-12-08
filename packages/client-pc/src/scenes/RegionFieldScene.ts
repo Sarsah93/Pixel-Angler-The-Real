@@ -5222,7 +5222,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 371(5) 황동 가까이에서 느리게 — 「첫 캐스팅」(M1-05)을 끝내기 전에는 늘 · 배운 뒤에는 장비창에서 「느리게」를 고르면(기본 · 사용자 결정)
     const A = TUNING.castAssist, nearWin = Math.abs(sw.ms - (swingReleaseAtMs(sw.drive) + sw.bestOff)) < sw.win * 2;
     const learn = sw.released ? 1 : !tourSeen('cast_trigger') ? 0.4 : !GameState.castSpeedFast && nearWin ? A.learnSlow : 1;
-    const inc = Math.min(50, deltaMs) * learn;
+    const inc = Math.min(50, deltaMs) * learn * (sw.released ? 1 : A.swingX);   // 371(5) 뻗는 빠르기(물리는 이 시계로 돌아 착수는 그대로)
     sw.ms += inc;
     // 371(4) 놓기 전 — 물리 대 · 매단 채비를 같은 시계로(배울 때 느리게 도는 것도 함께)
     const sim = this.castSim;
@@ -11201,7 +11201,9 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
     // 371 — 누르는 동안 한 번 차오른다(왕복 없음 · 사용자 결정 「젖힘 + 방아쇠」). 힘은 대 기울기로 보인다(대 끝 호 위 황동 = 조준한 곳까지 닿는 힘)
-    this.chargePower = chargePowerAt(this.time.now - this.chargeDownAt - (this.holeSpot ? TUNING.hole.tapMs : 0));
+    //   371(5) 젖히는 빠르기(TUNING castAssist.chargeX) × 「배운 뒤 빠르게」면 젖힘도 빠르게(fastChargeX — 사용자 리포트 「던지는 것만 빨라졌다」)
+    { const A = TUNING.castAssist, rate = A.chargeX * (GameState.castSpeedFast ? A.fastChargeX : 1);
+      this.chargePower = chargePowerAt((this.time.now - this.chargeDownAt - (this.holeSpot ? TUNING.hole.tapMs : 0)) * rate); }
     this.chargeBar.clear();
 
     // ── 조준: 마우스 방향 = 발사 각도(자유 · 몸만 8방향) · 몸 쪽으로 끌어당기면 젖힘(362) ──
