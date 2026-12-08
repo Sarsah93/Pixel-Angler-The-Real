@@ -193,6 +193,15 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
       <label class="range" for="pReelX" style="margin-top:6px"><span class="rl">감는 시계</span><output id="pReelXOut">×6.0</output><input type="range" id="pReelX" min="1" max="8" step="0.1" value="6"></label>
       <label class="range" for="pSettleX" style="margin-top:6px"><span class="rl">줄 자리 잡는 시계</span><output id="pSettleXOut">×2.0</output><input type="range" id="pSettleX" min="1" max="3" step="0.1" value="2"></label>
       <div class="seg" id="pSpeedReset" style="margin-top:6px"><button data-v="game" aria-pressed="false">게임 값으로</button><button data-v="real" aria-pressed="false">모두 실제 시간(×1)</button></div></fieldset>
+    <fieldset><legend>371(6) 드랙 노브 · 베일 (휠 · R)</legend>
+      <div class="seg" id="pLine"><button data-v="3" aria-pressed="true">줄 3kg</button><button data-v="6" aria-pressed="false">줄 6kg</button><button data-v="12" aria-pressed="false">줄 12kg</button></div>
+      <div class="seg" id="pReelMax" style="margin-top:6px"><button data-v="5" aria-pressed="true">릴 최대 5kg</button><button data-v="12" aria-pressed="false">릴 12kg</button><button data-v="25" aria-pressed="false">큰 릴 25kg</button></div>
+      <canvas id="dragGauge" width="300" height="44" style="width:100%;max-width:300px;margin-top:8px;display:block" aria-label="드랙 노브 칸 열둘 — 황동 테는 권하는 칸, 빨강은 줄보다 센 칸"></canvas>
+      <output id="dragNow" style="display:block;font-size:13px">-</output>
+      <div class="seg" id="pFishKg" style="margin-top:6px"><button data-v="1" aria-pressed="false">감성돔 1kg</button><button data-v="2" aria-pressed="false">2kg</button><button data-v="3" aria-pressed="true">3kg</button><button data-v="8" aria-pressed="false">8kg</button></div>
+      <div class="seg" style="margin-top:6px"><button id="dragTest" aria-pressed="false">드랙 싸움 시험 (40초 내내 감기)</button></div>
+      <canvas id="dragPlot" width="300" height="130" style="width:100%;max-width:300px;margin-top:8px;display:block" aria-label="싸움 기록 — 초록 장력 · 흰 점선 드랙 · 빨강 줄 세기 · 파랑 나간 줄"></canvas>
+      <output id="dragOut" style="display:block;font-size:13px">-</output></fieldset>
     <fieldset><legend>대 이음 방식</legend><div class="seg" id="pTele">
       <button data-v="true" aria-pressed="true">뽑기식 (초릿대가 속에)</button><button data-v="false" aria-pressed="false">꽂기식 (초릿대가 밖에)</button></div></fieldset>
     <fieldset><legend>대 품질</legend><div class="seg" id="pQ">
@@ -229,6 +238,7 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
     <dt>370</dt><dd>식당 넓히기 — 갈래 여덟 · 탁자 여섯 · 연탄 화덕 「구워 먹기」 · 손님</dd>
     <dt>370(2)</dt><dd>목줄 입체 가림 — 개 · 사람 그림을 굽을 때 깊이 지도도 함께 굽고, 줄 토막마다 앞뒤를 견준다 · 고리는 그 자세(앉음 · 엎드림 · 숙임)의 등 위 · 시험장에 곧은 대 휘두르기</dd>
     <dt>371</dt><dd>젖힘 + 방아쇠(한 번 차오르는 힘 · 휘두르는 도중 한 번 더 눌러 놓기) · 던지기 자세 오버헤드 / 쓰리쿼터(이야기 「만리포 서프」에서 배움) · 자세 여덟 칸 · 끌려오는 회수 · 목줄 토막 깊이</dd>
+    <dt>371(6) 드랙 · 베일</dt><dd>무대 위에서 휠을 굴리면 드랙 노브가 돈다(위로 조임 · 12칸 · 머리 위 칸 게이지) · 처음은 줄 세기 30% 칸 · 착수하면 베일이 열린 채 · R로 열고 닫음 · 감기 시작하면 저절로 닫힘 · 「드랙 싸움 시험」 = 게임 싸움 식(core FightingPhase · 피로 FishFatigueModel · 감성돔)을 패턴 대응 없이 40초 감기만 하며 돌려 장력 · 미끄럼 · 나간 줄 · 결과를 그린다</dd>
     <dt>빠르기 막대</dt><dd>사용자 조율 값이 기본(젖힘 ×1.6 · 뻗음 ×1.4 · 날아감 ×2 · 감기 ×6 → 던진 횟수 200번이면 ×7(백래시 · 엉킴 난 판은 ×6) · 줄 ×2) — 날아가는 시계 · 감는 시계 · 줄 자리 잡는 시계를 막대로 조절(게임 값 ×5.2 · ×4 · ×2.1 · 모두 ×1 단추) — 착수 직전 「번쩍 꽂힘」 원인 보기용</dd>
     <dt>371(5) 고침</dt><dd>쥔 손이 몸 뒤쪽이면 대는 몸 · 머리에 늘 가려짐(방향으로 가름) · 위 · 아래를 볼 때 머리가 대를 가림 · 세워 든 대는 머리가 아래쪽을 가림 · 착수 그림 = 발 기준 지도 자(고리와 같은 자) · 날아가는 동안 대 각도도 같은 시계 · 던지기 빠르기(배우는 중 · 느리게 · 빠르게) · 돌아서면 개가 스스로 따라옴(줄에 끌릴 때도 걷기 · 뛰기)</dd>
     <dt>371(5)</dt><dd>던지기 돕기 — 조준 띠 · 세 고리 · 예상 자리 · 황동 칸을 물리의 가장 좋은 순간에(칸 안 보정 · 처음엔 넓게) · 처음 몇 번 느리게 · 누른 자리 표시(호 위) · 소리 · 떨어진 자리에 거리 · 새 기록 · 감기 4배 · 날아가는 시계 5.2배 · 찌 탄도 낮게 · 줄은 대 끝에서 풀려 나와 펴진다 · 감으면 늘어진 줄이 먼저 펴진다</dd>

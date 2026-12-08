@@ -19,13 +19,17 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-KloU3K/entry.ts
+  // ../../../tmp/castsim-UtaS88/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
     CAST_STYLES: () => CAST_STYLES,
     CAST_WINDOW_ASSIST: () => CAST_WINDOW_ASSIST,
     CastFlightSim: () => CastFlightSim,
+    DRAG_ADVISED_LINE_FRAC: () => DRAG_ADVISED_LINE_FRAC,
+    DRAG_NOTCHES: () => DRAG_NOTCHES,
+    FightingPhase: () => FightingPhase,
+    FishFatigueModel: () => FishFatigueModel,
     assistedReleaseOff: () => assistedReleaseOff,
     castBodyOf: () => castBodyOf,
     castDriveMs: () => castDriveMs,
@@ -37,7 +41,12 @@ var CASTSIM = (() => {
     castTimingSteps: () => castTimingSteps,
     castWindowMs: () => castWindowMs,
     chargePowerAt: () => chargePowerAt,
+    defaultDragNotch: () => defaultDragNotch,
+    dragBandOf: () => dragBandOf,
+    dragKgAtNotch: () => dragKgAtNotch,
+    dragNotchForLineFrac: () => dragNotchForLineFrac,
     evaluateCastTrigger: () => evaluateCastTrigger,
+    hooksetDragMult: () => hooksetDragMult,
     lineDiaMmOf: () => lineDiaMmOf,
     swingReleaseAtMs: () => swingReleaseAtMs,
     swingThetaAt: () => swingThetaAt,
@@ -674,6 +683,1276 @@ var CASTSIM = (() => {
   function castReleaseVelocity(setup, spec, fromTheta, driveMs, releaseAtMs, dt = 1 / 240) {
     const sim = castSwungTo(setup, spec, fromTheta, driveMs, releaseAtMs, dt);
     return { a: [...sim.A.v], b: sim.B ? [...sim.B.v] : null };
+  }
+
+  // packages/core/src/config/tuning.ts
+  var TUNING = {
+    retrieve: {
+      anchorYRatio: 0.7,
+      growFactor: 2,
+      castScaleMin: 0.72,
+      durationHintMs: 1200,
+      mainLineWidth: 1.4,
+      mainLineAlphaFactor: 0.5,
+      shadowAlphaFar: 0.15,
+      shadowAlphaNear: 0.9,
+      sinkCameoMs: 800,
+      sinkCameoDescentPx: 14,
+      forwardCurrentScaleK: 0
+    },
+    seabed: { rigClearanceM: 0.15, followRiseMps: 3 },
+    zone: { sinkMultCap: 1.6 },
+    float: { biteDipS1M: 0.06, biteDipS2M: 0.14, biteDipS3M: 0.4, biteFadeSpanPx: 26 },
+    subfloat: { buoyancyDepthM: 0.8, appearFrom: 0.9 },
+    // 밑밥 확산 rev2 — 8초 수명·조류 감쇠 침강·속도벡터 정렬 타원·지형 코팅.
+    // 종류별 기본 침강(baseSink 역할)은 chumTypes.sinkRate가 담당 (강조류=경단 전략 유지).
+    chum: {
+      lifetimeMs: 8e3,
+      alphaStart: 0.9,
+      alphaCurvePow: 1.4,
+      minSinkMps: 0.12,
+      currentSinkDamp: 0.6,
+      currentRefMps: 0.5,
+      rMajor0: 0.3,
+      rMinor0: 0.3,
+      spreadMajorMps: 0.7,
+      spreadMinorMps: 0.3,
+      rMinorMaxM: 1.2,
+      elongK: 1.5,
+      tiltMaxDeg: 72,
+      coatMs: 2e3,
+      coatClearanceM: 0.1,
+      bottomSyncBonus: 0.2
+    },
+    frontSplash: { seepFadeMs: 1800, leanK: 0.4 },
+    // predictGhost 기본 off — 드리프트 경로 예측선은 표시하지 않고, 수평뷰 조류 방향을
+    // 보고 감으로 리드를 잡는 플레이를 유도한다 (피드백 ④. dev 튜닝 패널에서 재활성 가능)
+    chumThrow: { pointCount: 13, predictGhost: false, cloudBaseR: 6 },
+    chumSync: { depthSigmaM: 0.8, horizSigmaM: 1.2, currentDWeight: 0.6, syncToBiteMul: 1 },
+    chumTypes: {
+      powder: { sinkRate: 0.5, spreadGrow: 0.9, driftAffinity: 1 },
+      // 크릴/미세 집어제
+      grain: { sinkRate: 0.9, spreadGrow: 0.6, driftAffinity: 0.7 },
+      // 압맥·보리
+      ball: { sinkRate: 1.5, spreadGrow: 0.35, driftAffinity: 0.4 }
+      // 무거운 경단
+    },
+    fight: {
+      sideLoadCoef: 0.85,
+      steerRate: 2.6,
+      maxLeanRad: 1.05,
+      turnRate: 1.4,
+      swimSpeed: 6,
+      baseFatigue: 5e-3,
+      dragFatigue: 0.015,
+      lateralFatigue: 0.02,
+      lowStaminaRoll: 0.15,
+      burstProbPerSec: 4.8,
+      phaseRun: 0.65,
+      phaseLull: 0.35,
+      phaseSurge: 0.15,
+      recoverRatePerSec: 0.02
+    },
+    // ⚠ mockup 초기값 (116차) — 실플레이 조율 후 F8 스냅샷으로 확정. 근거: 25cm 감성돔(0.3kg)
+    //   여 박기 순간 인장 0.8~1.5kg(체중 3~5배) · 1.2~1.5호 목줄(2.5~3kg)이면 여유 — 사용자 제공 문헌.
+    // 133차 — 비만도. 감성돔 40cm 표준 953g 기준: 한겨울 알 밴 개체 ≈ 1.10배(1.05kg)
+    lwr: {
+      winterMonths: [11, 12, 1, 2],
+      winterGain: 0.07,
+      roeGain: 0.09,
+      postSpawnLoss: 0.08,
+      varianceSd: 0.05,
+      minFactor: 0.82,
+      maxFactor: 1.22
+    },
+    fightPhys: {
+      staticFrac: 0.35,
+      // 301(2) — 참치류 5.0(P-0029): 방어류 5.5에 체급 보정(평균 체장 잿방어 95cm : 참다랑어 110cm — 근력 ∝ L² · 체중 ∝ L³) · 25.3kg 평균 개체 요구 장력 ≈ 134kg(잿방어 62kg의 2.2배)
+      // 324 — 새치류 4.5: 참치류보다 순간 가속은 조금 낮고(긴 몸 · 뛰어오르며 힘을 흩는다) 러닝은 길다
+      burst: { seabream: 4, amberjack: 5.5, tuna: 5, billfish: 4.5, mackerel: 3, rockfish: 2.5, flatfish: 2, seabass: 3.5, cephalopod: 1.5, other: 2.2 },
+      // 324 — 체급 보정: 참치류 110cm(25kg) · 새치류 전장 170cm(약 25kg) · 방어류 120cm가 기준 — 그보다 크면 배수가 (기준/체장)^1.5로 준다.
+      //   지수 1.5 = 합사 8호(72kg)가 100kg급 참다랑어의 시작 · 10~12호가 여유(실제 참다랑어 캐스팅 채비와 같은 급).
+      //   1.0이면 180cm · 111kg에 합사 10호가 빠듯하고 200cm는 12호로도 못 올린다(패턴에 다 맞게 답해도 충격 파단).
+      burstRefCm: { tuna: 110, billfish: 170, amberjack: 120 },
+      burstSizeExp: 1.5,
+      subdueRefStamina: 17,
+      // 17 = 참다랑어 110cm(25kg)급 — 301(2)에 맞춘 그 체급까지는 대응만으로 제압된다(그대로)
+      escapeRefStamina: 8,
+      safeDragFrac: 0.8,
+      // 8 = 부시리 · 잿방어 95cm급 — 그 아래 고기는 그대로다
+      // 324차 — 되살아남. 111kg 참다랑어(풀 40.5) = 두 번까지 · 한 번에 겨루기 약 12초 · 줄 20m 남짓
+      secondWind: {
+        minStamina: 17,
+        perStamina: 12,
+        maxCount: 3,
+        chance: [0.9, 0.65, 0.4],
+        atFracMin: 0.4,
+        atFracMax: 0.8,
+        minDistM: 15,
+        recoverFrac: 0.07,
+        bonusDrop: 30,
+        decay: 0.75,
+        warnSec: 0.8,
+        patternSecMin: 2.4,
+        patternSecMax: 3.6
+      },
+      // 133차 — idle(유영) 부하 0.22 → 0.10. 구 값은 **감고만 있어도** 체중의 0.9배가 걸려
+      //   1.8kg 감성돔이 1.5호 목줄(2.7kg)에 124%를 띄웠다(시뮬 랜딩 0/300).
+      pullIdle: 0.1,
+      pullDive: 1,
+      pullLateral: 0.8,
+      pullJump: 0.35,
+      goodResponseMult: 0.6,
+      badResponseMult: 1.35,
+      // reelLoadKg = 낚시인 자체 당김. 구 0.6은 1.5호 목줄의 22%를 상수로 먹었다 —
+      //   소형어 슬랙 이탈은 132차 체급 게이트가 이미 막으므로 0.25로 낮춘다(133차).
+      reelLoadMult: 1.1,
+      reelLoadKg: 0.25,
+      holdStiffMult: 1.1,
+      slackMult: 0.7,
+      dragCapFrac: 0.85,
+      reelDragCapFrac: 0.97,
+      shockBreakFrac: 2.8,
+      shockDragRelief: 0.5,
+      safeFloorFrac: 0.45,
+      tensionRiseRate: 3.2,
+      tensionFallRate: 2.6,
+      slackHookOffBelow: 6,
+      slackHookOffSec: 1.5,
+      slackOpenGraceMult: 0.4,
+      dragInTimeScale: 0.7,
+      subdueReelRate: 5,
+      subdueGoodRate: 13,
+      subdueBadRate: 9,
+      subdueDecay: 3,
+      subdueDiveLoss: 10,
+      subdueFatigueWeight: 0.7,
+      firstPatternSec: 1.4,
+      escapeFatigueFloor: 0.35,
+      // 133차 — 체형 배수. burst는 어종군이 이미 크기를 담으므로 **체형이 군의 전제와 다를 때만**
+      //   1을 벗어난다(갈치·붕장어 = 'other' 2.2 × 0.62 ≈ 1.4 — 가늘어 직선으로는 못 당긴다).
+      form: {
+        deepBody: { burst: 1, staticMult: 1.2, resist: 1.05, thrashHz: 0, thrashAmp: 0, hookOff: 1 },
+        fusiform: { burst: 1, staticMult: 0.9, resist: 1.15, thrashHz: 0, thrashAmp: 0, hookOff: 1 },
+        elongated: { burst: 0.62, staticMult: 0.55, resist: 0.85, thrashHz: 1.2, thrashAmp: 0.45, hookOff: 1.45 },
+        flat: { burst: 0.8, staticMult: 1.9, resist: 1.1, thrashHz: 0, thrashAmp: 0, hookOff: 0.85 },
+        globular: { burst: 0.7, staticMult: 1.3, resist: 0.8, thrashHz: 0.5, thrashAmp: 0.18, hookOff: 0.95 },
+        cephalopod: { burst: 0.9, staticMult: 1, resist: 0.75, thrashHz: 0.8, thrashAmp: 0.25, hookOff: 1.2 },
+        roundish: { burst: 1, staticMult: 1, resist: 1, thrashHz: 0, thrashAmp: 0, hookOff: 1 }
+      }
+    },
+    // 132차 — 거리 정합. 실효 회수 속도 ≈ 1.7m/s (실렌더 복섬 10m 10.0s / 20m 15.0s — 133차 재확인)
+    fightDist: {
+      landRangeM: 2.5,
+      // 133차 — 2.4 → 2.05. 체급 보정 안전대(safeFloorFrac)로 소형어가 늘 '안전대 릴링'이 되어
+      //   제압이 빨라진 만큼 되돌린다(실렌더 복섬 10m 10.0s / 20m 15.0s = 사용자 시나리오 목표).
+      reelBaseMps: 2.05,
+      reelWeightK: 0.55,
+      reelMinMps: 0.35,
+      subduedReelMult: 1.35,
+      resistFrac: 2,
+      fleePowerBase: 0.6,
+      fleePowerGain: 0.6,
+      fleeIdle: 1,
+      fleeDive: 1.25,
+      fleeLateral: 1.3,
+      fleeJump: 0.5,
+      patternHoldFrac: 0.92,
+      reelHoldCap: 0.92,
+      subdueFleeCut: 0.9,
+      runSpreadDeg: 50,
+      lateralAngDeg: 78,
+      runRepickSec: 3.2,
+      latMaxM: 6,
+      latRecenterRate: 0.9,
+      depthRate: 1.1,
+      depthDive: 0.92,
+      depthJump: 0.05,
+      depthCruise: 0.55,
+      depthSubdued: 0.06
+    },
+    rod: {
+      maxBendRad: 1.15,
+      sub: 6,
+      tipSegments: 5,
+      tipShare: [0.08, 0.14, 0.2, 0.26, 0.32],
+      maxTipBendDeg: 90,
+      nearGain: 0.8,
+      offscreenGain: 1.6,
+      tipLenRatio: 0.42,
+      smoothLerp: 0.25,
+      alignRefDeg: 20,
+      latRampPow: 1.6,
+      foldMax: 0.8,
+      powerCapacityKg: { UL: 1.5, L: 2.5, ML: 4, M: 6, MH: 9, H: 13, XH: 20 },
+      actionTipBias: { slow: 0.4, moderato: 0.5, regular: 0.6, moderatoFast: 0.7, fast: 0.8, extraFast: 0.9 }
+    },
+    visual: {
+      bobberAlphaFactor: 1.15,
+      shadowAlphaMin: 0.15,
+      depthAlphaMin: 0.25,
+      lineColorWarn: 0.6,
+      lineColorCritical: 0.85
+    },
+    hold: { liftM: 0.02, liftRateMps: 0.2 },
+    // 309차 — 옛 고정 동작(0.7초에 1m 올랐다 0.6m 내림 · 오르는 데 0.32초)을 「빠르게 오르고 무게대로 가라앉기」로
+    twitch: { riseM: 1, riseSec: 0.2 },
+    foam: { spreadPx: 30 },
+    view: { seaBands: 14, skyBands: 12, rainSplashPerSec: 48, rainRippleMaxPx: 16 },
+    castAssist: { flightTimeX: 2, learnSlow: 0.35, reelX: 6, reelSkillX: 1, lineSettleX: 2, chargeX: 1.6, swingX: 1.4, fastChargeX: 1.8 },
+    // 371(5) 사용자 조율(시험장 막대) — 젖힘 1.6 · 뻗음 1.4 · 날아감 2 · 감기 6(숙련 7) · 줄 2
+    castMove: {
+      tinyMps: 0.15,
+      slowMps: 0.35,
+      normalMps: 0.6,
+      lotsMps: 0.9,
+      boldMps: 1.3,
+      stillCur: 0.05,
+      weakCur: 0.18,
+      mediumCur: 0.35
+    },
+    fightPull: { lateralStagePerSec: 60 },
+    leader: { baseDeg: 8, holdDeg: 34, curGain: 60, maxDeg: 78, defaultLenM: 1.2 },
+    // 침강 rev2 — 라인각 모델 (실측: 약조류에서 10g도 바닥, 스윕 시작 10g@0.3·30g@0.6·60g@1.0 m/s).
+    //   angleK 35·weightExp 0.6로 스윕 온셋 재현, 종단속도 무게 약비례(10g≈0.5·30g≈1.3·60g≈1.6).
+    // 301차 — 실세계 대조(워크로그 301 §2): 납 3g 구만 떨어뜨리면 약 1.5m/s지만 줄(3호 나일론 Ø0.285mm) 10m를 끌면
+    //   표면 마찰이 수중 무게(0.027N)와 맞먹어 0.6~0.8m/s — 모델 3g 봉돌 0.67 · 3호(11g) 1.13 · 20호(75g) 2.4m/s가 그 밴드 안이다.
+    //   조류 0.2m/s(0.4노트)에 3g 봉돌은 줄 20m의 횡저항(≈0.14N)이 수중 무게의 5배라 쓸린다 — 단 **떠오르지 않고** 느리게 가라앉으며 하류로 끌린다.
+    sink: {
+      angleK: 35,
+      weightExp: 0.6,
+      sweptAngleDeg: 72,
+      sweptHysteresisDeg: 6,
+      currentRefMps: 0.45,
+      dragC: { metalJig: 1, minnow: 1.2, egi: 1.5, softPlastic: 1.3, sinker: 0.75 },
+      vTermRefMps: { metalJig: 1.3, minnow: 0.85, egi: 0.5, softPlastic: 0.9, sinker: 1.5 },
+      vTermRefG: 30,
+      vTermWeightExp: 0.4,
+      vTermMin: 0.12,
+      vTermMax: 2.6,
+      residualSweptMps: 0.03,
+      reelAngleDeg: 45,
+      sweptDriftK: 1
+    },
+    // 홈타운·출조 — 일괄 ₩10,000 출발 1회 + 귀가 무료 · 저장 = 집 침대에서만
+    travel: { baseFareKrw: 1e4, returnFareKrw: 0 },
+    save: { allowedTags: ["hometown_interior"] },
+    sleep: { minFatiguePct: 50, minAwakeMin: 60, fullNightSec: 15, offlineSleepHours: 4 },
+    hometown: { mapW: 48, mapH: 32, seaRatio: 0.3 },
+    // 회뜨기 흐름 — 자동 방향 스냅 on(먹통 방지) · 회칼 하드락 off(막칼 폴백)
+    // autoOrient=false (2026-07-30 자유 손질 개편) — 자동 뒤집기 폐지, 수동 상하/좌우 뒤집기 버튼
+    butchery: {
+      autoOrient: false,
+      flipAnimMs: 220,
+      knifeHardLock: false,
+      guideAnimMs: 2e3,
+      actionAnimMs: 2e3,
+      knifeFollowDelayMs: 100,
+      knifeFollowSpeedPx: 240,
+      knifeLenPx: 74,
+      knifeTiltDeg: 34,
+      knifeBuryFrac: 0.3
+    },
+    ceph: {
+      nerveTolerance: 0.045,
+      nerveScissorsBonus: 1.4,
+      shimeInkRiskCut: 0.6,
+      slitDepthBand: 0.035,
+      slitDepthFailCount: 3,
+      slitBandNoShime: 0.5,
+      inkBurstSpeed: 0.6,
+      inkPenaltyMult: 0.85,
+      inkStainScrubAdd: 0.25,
+      peelBreakPenalty: 0.06,
+      peelTargetCoverage: 0.92,
+      penPullTolerance: 0.05,
+      peelStopBand: [0.82, 0.94],
+      peelTowelMissMult: 3,
+      boneLiftAngleMax: 22,
+      boneLiftNoMembrane: 0.5,
+      boneBreakPenalty: 0.1,
+      boneFragScrubAdd: 0.15,
+      invertProgressTarget: 0.9,
+      invertSpeedMax: 0.55,
+      invertTearGradeDrop: 1,
+      beakPullTolerance: 0.05,
+      saltAmountBand: [0.6, 1],
+      saltMissScrubAdd: 0.2,
+      saltOverGradeMult: 0.94,
+      slimeScrubTarget: 0.85,
+      slimeScrubCycles: 6,
+      slimeLeftGradeDrop: 1,
+      unlockSkillLv: 0
+    },
+    // 데이터 테이블 (대표값 — 나머지 어종 동일 형식으로 채움)
+    flora: {
+      clusterSpacingTiles: 56,
+      plantSpreadTiles: 2.4,
+      plantMinGapTiles: 0.8,
+      daysPerDegree: 3,
+      maxShiftDays: 10,
+      anomalyWeight: 0.06,
+      anomalyClampC: 4,
+      budDays: 7,
+      budAfterHours: 24,
+      regrowHours: 48,
+      stormRainMm: 8,
+      stormWindMs: 12,
+      stormHours: 36,
+      stormDropFrac: 0.45,
+      wiltHours: 72,
+      reachPx: 60
+    },
+    tetrapod: { slipChance: 0.35, wetMult: 1.7, gripMult: 0.3, wetWaveM: 1.5, hpLoss: 6, dropChance: 0.2, rerollMs: 1500 },
+    forage: {
+      spotsPerHundred: 5,
+      lowTideBonus: 1.6,
+      respawnMinutes: 60,
+      maxSpots: 220,
+      hillSpotsPerHundred: 0.6,
+      hillMaxSpots: 24,
+      // 299차 — 산나물
+      depleteMinHours: 24,
+      depleteMaxHours: 48,
+      baseSuccess: 0.72,
+      toolMatchBonus: 0.18,
+      octopusEscape: 0.35,
+      handInjuryStamina: 15,
+      holdMsBase: 900,
+      lampRadiusPer100lm: 0.55,
+      dayRadiusTiles: 3,
+      maxWindMps: 12,
+      maxWaveM: 1.5,
+      slipWaveM: 1,
+      slipChanceBase: 0.04,
+      slipChanceSwell: 0.22,
+      enforcementChance: 0.25,
+      toxinPoisonChance: 0.6
+    },
+    trap: { lossRiskMult: 1, minSoakHours: 1, maxRangeTiles: 4, maxWaterDistTiles: 3 },
+    cook: {
+      timeScale: 6,
+      lossWPerK: 9,
+      boilC: 95,
+      panHotC: 150,
+      rateCap: 1.6,
+      rateExp: 2.2,
+      burnSec: 120,
+      flipBurnC: 140,
+      dryBurnSec: 180,
+      burntThreshold: 0.6,
+      finalStageAfterSec: 90,
+      overcookWarnSec: 240,
+      reduceRatio: 0.55,
+      saltSigmaPct: 0.28,
+      sugarSigmaSpoons: 1,
+      starThreshold: 0.72,
+      storeProduceTotalCap: 85,
+      storeProduceTotalCapHalf: 92,
+      finishGateMin: 0.6,
+      finishCap: 0.55,
+      skillPerRank: 0.05,
+      windCalmMps: 3,
+      windSpanMps: 9,
+      placeRangeTiles: 3,
+      solidVolumeFrac: 0.6,
+      idleWarnMin: 3,
+      xpTotalRef: 70,
+      ingredientQuality: { freshnessWeight: 0.2, fatnessWeight: 0.3, brothWeight: 0.3 },
+      dishEffect: {
+        refWeightG: 800,
+        weightExp: 0.5,
+        weightMultMin: 0.7,
+        weightMultMax: 1.4,
+        minMultiplier: 0.35,
+        maxMultiplier: 1.7,
+        effectMinOverall: 60,
+        effectMultMin: 0.5,
+        effectMultMax: 1.5
+      },
+      // 255차 — 어종별 효과 보정 (mockup, 실플레이 조율 대기). s = 재료 점수 0~1 (0.5 = 레시피 기본값 그대로)
+      variantEffect: {
+        // 매운탕 — 156차 그대로: 기름질수록 포만감이 오래 간다(지속 0.8~1.2배), 크기는 고정
+        stew_red: { weights: { fatness: 1 }, magSpan: 0, durSpan: 0.4 },
+        stew_red_whole: { weights: { fatness: 1 }, magSpan: 0, durSpan: 0.4 },
+        // 지리 — 비린 향이 적고 신선할수록 「맑은 속」이 세고 길다(스펙 §5 「신선도 · 비린 향 영향 매우 높음」) · 국물 기여 보조
+        stew_clear: { weights: { clean: 0.45, freshness: 0.35, brothContribution: 0.2 }, magSpan: 0.8, durSpan: 0.8 },
+        // 생선구이 — 지방감 · 촉촉함 → 「고소한 한 끼」. 1인분이라 중량 기준이 가볍다
+        grill_fish: { weights: { fatness: 0.6, moistureRetention: 0.4 }, magSpan: 0.8, durSpan: 0.8, refWeightG: 450 },
+        // 생선조림 — 탄탄한 살이 오래 졸여도 버틴다 → 「든든함」 지속 · 풍미 보조
+        braise_fish: { weights: { texture: 0.7, flavorStrength: 0.3 }, magSpan: 0.4, durSpan: 0.8, refWeightG: 650 },
+        // 오징어볶음 — 살 식감(두툼 · 탄탄) · 단맛 → 「활력」
+        stirfry_squid: { weights: { texture: 0.6, sweetness: 0.4 }, magSpan: 0.8, durSpan: 0.8, refWeightG: 450 },
+        // 조개탕 — 국물 기여 · 신선도 → 「개운함」
+        soup_clam: { weights: { brothContribution: 0.7, freshness: 0.3 }, magSpan: 0.8, durSpan: 0.8, refWeightG: 550 },
+        // 장어구이 — 지방감 · 풍미 → 「원기회복」
+        grill_eel: { weights: { fatness: 0.7, flavorStrength: 0.3 }, magSpan: 0.6, durSpan: 0.6, refWeightG: 500 }
+      },
+      naming: { freshThreshold: 90, premiumThreshold: 95, fattyThreshold: 0.8 },
+      pricing: { ingredientMultiplier: 0.2, qualityMultiplier: 0.9, freshnessMultiplier: 0.3 }
+    },
+    snag: {
+      questFirstMult: 0.3,
+      leaderCutM: 1.5,
+      mainLineCutM: 8,
+      dragHazardPerM: 0.08,
+      sinkerReachM: 0.25,
+      lureReachM: 0.45,
+      floatReachBaseM: 0.35,
+      floatReachFlowM: 0.9,
+      dragMinMps: 0.03,
+      waveRollMinM: 0.8,
+      waveSinkerGPerM: 55,
+      waveDriftMps: 0.06,
+      stuckDipM: 0.05,
+      stuckBobAmpM: 0.035,
+      stuckBendDeg: 11
+    },
+    lineWear: {
+      strengthLossAtWorn: 0.5,
+      fatigueK: 0.01,
+      fatigueThreshold: 0.5,
+      shockK: 0.06,
+      landingLeaderMult: 1.5,
+      landingMainMult: 0.4,
+      snagPullLeader: 0.12,
+      snagPullMain: 0.04,
+      castK: 2e-3,
+      castLeaderFrac: 1 / 3,
+      dragPerM: 8e-3,
+      dragMainFrac: 0.2,
+      nylonWetLoss: 0.08,
+      retieLeaderM: 1.5,
+      retieMainM: 3,
+      stageLight: 0.2,
+      stageHeavy: 0.5,
+      stageCritical: 0.8
+    },
+    rodHolder: {
+      biteWindowSec: 25,
+      missBaitLossChance: 0.5,
+      parkedBiteMult: 0.8,
+      reachTiles: 2.2,
+      maxHolders: 3,
+      selfHookSurf: 0.45,
+      selfHookOther: 0.15,
+      hookedEscapePerSec: 1 / 90,
+      fightTanglePerSec: 0.02,
+      fightTangleLateralM: 4
+    },
+    rodSpec: {
+      lengthCastK: 0.05,
+      underLoadFloor: 0.75,
+      overLoadSlope: 0.6,
+      overLoadFloor: 0.55,
+      dangerRatio: 1.3,
+      tipSnapPowerMin: 0.85,
+      tipSnapScale: 0.2,
+      tipSnapMax: 0.35,
+      holeMaxLenM: 3,
+      holeLongSlipMult: 1.4
+    },
+    rodCarry: {
+      joltMinRel: 1.25,
+      tangleBase: 8e-3,
+      tangleWindRefMs: 8,
+      heavyHitBase: 0.012,
+      reeledHeavyMult: 0.5,
+      wallHit: 6e-3,
+      branchHit: 4e-3,
+      doorHit: 0.02,
+      doorRunGraceMs: 700,
+      tipShareTelescopic: 0.15,
+      tipSharePlugIn: 0.5,
+      wrappedCastSnap: 0.35,
+      untangleMs: 1200,
+      keeperMs: 600,
+      windAccelPerMs2: 4,
+      windGust: 0.35
+    },
+    reelFight: {
+      refCmPerTurn: 78,
+      bigReelFloorRef: 4e3,
+      // 4000번까지는 그대로 · 8000번 1.41배 · 20000번 2.24배 · 30000번 2.74배
+      sizePowerExp: 0.3,
+      baitWindMult: 0.85,
+      slipMpsPerKg: 0.35,
+      slipMaxMps: 1.6,
+      slipReelCut: 1,
+      // 371(6) 미끄러지는 동안 감으면 거리가 줄지 않고 줄이 꼬인다(사용자 결정)
+      twistWearPerSec: 0.012,
+      gearLoadExp: 1
+    },
+    tidePhase: {
+      eastSeaK: 0.3,
+      eastSeaFlowK: 0.4,
+      speciesScale: 1,
+      sizeScale: 1,
+      chumBankPerThrow: 0.2,
+      chumBankMax: 1,
+      chumBankSyncBonus: 0.3,
+      chumBankDecayPerSec: 0.01,
+      chumBandPerFlow: 0.8,
+      surfRollFlow: 0.6,
+      surfSinkerMinG: 94,
+      surfRollBite: 0.85,
+      surfRollSnag: 1.3,
+      surfRollDriftMps: 0.15,
+      surfEarlyBite: 1.1,
+      lureFlowHigh: 0.7,
+      holeLow: 0.6,
+      holeHigh: 1.2,
+      forageWindowBonus: 0.2,
+      trapFlowSpan: 0.3
+    },
+    hole: {
+      depthMultTetrapod: 1.15,
+      depthMultRiprap: 0.85,
+      depthVarianceM: 0.9,
+      tideDepthM: 0.8,
+      minDepthM: 1.5,
+      maxDepthM: 9,
+      distanceM: 1.2,
+      distanceVarianceM: 0.8,
+      snagMultTetrapod: 2.2,
+      snagMultRiprap: 1.7,
+      slipChanceTetrapod: 0.06,
+      slipChanceRiprap: 0.03,
+      slipWaveM: 1,
+      slipWaveSlope: 0.28,
+      budgetRodPriceWon: 6e4,
+      tapMs: 320
+    },
+    xp: {
+      rarityCommon: 10,
+      rarityUncommon: 25,
+      rarityRare: 60,
+      rarityEpic: 150,
+      rarityLegendary: 400,
+      sizeFactorMin: 0.5,
+      sizeFactorMax: 3,
+      firstDiscoveryMult: 5,
+      butcherBase: 30,
+      sashimiBase: 50,
+      forageBase: 12,
+      craftBase: 15,
+      cookBase: 12,
+      lawfulReleaseMult: 0.5
+    },
+    // 324차 — 사용자 지정 경계 40 · 55 · 70kg. 55kg에서 걷기 −20% · 달리기 가산 60% 깎임, 70kg 직전 걷기 −65%
+    encumbrance: {
+      freeKg: 40,
+      heavyKg: 55,
+      maxKg: 70,
+      moveAtHeavy: 0.8,
+      moveAtMax: 0.35,
+      runBonusAtHeavy: 0.4,
+      drainAtHeavy: [1.2, 1.3, 1.5],
+      drainAtMax: [1.5, 1.7, 2.4],
+      haulBaseWon: 15e3,
+      haulPerKgWon: 300
+    },
+    vitals: {
+      // 155차 — 하루 세 끼 기준 재보정(사용자 지시). 전형적 하루(수면 8h·대기 6h·걷기 8h·달리기 2h)의 소모가
+      //  허기 ≈105 · 수분 ≈134가 되게 — 정식 한 끼(≈800 kcal)가 33%이니 세 끼 + 물 두세 병이 하루다.
+      //  (구 값은 허기 163 · 수분 226 = 다섯 끼·물 일곱 병 — 먹기만 하는 게임이 됐다)
+      drainIdle: [3.2, 4, 0],
+      drainSit: [3.2, 4, -16],
+      drainWalk: [6, 8, 12],
+      drainRun: [14, 18, 44],
+      drainBike: [9, 12, 20],
+      drainForage: [9, 12, 32],
+      costCast: [0.2, 0.3, 0.4],
+      costFightWin: [1.2, 1.8, 3],
+      costFightLose: [0.7, 1, 2],
+      costButcher: [0.8, 0.6, 2],
+      costSashimi: [1.2, 0.8, 3],
+      costTravel: [5, 6, 10],
+      costCraft: [0.4, 0.3, 0.8],
+      costCook: [0.3, 0.4, 0.6],
+      lowPct: 20,
+      lowMovePenalty: 0.2,
+      lowFatigueMult: 1.3,
+      zeroHpPerMin: 2,
+      hotC: 28,
+      hotHydrationMult: 1.5,
+      coldC: 5,
+      coldHungerMult: 1.3,
+      coldResistBufferC: 2,
+      sleepFatigueTo: 0,
+      sleepHpPct: 0.5,
+      sleepHungerCost: 10,
+      sleepHydrationCost: 10,
+      runSpeedMult: 1.55,
+      runFatigueGatePct: 85,
+      runBlockWhenLow: true,
+      bigMapWalkMult: 1.4
+    },
+    craft: {
+      failLossChance: 0.5,
+      benchOfflineCapH: 8,
+      cancelFullUpTo: 0.25,
+      cancelHalfUpTo: 0.5,
+      qualityGood: 0.22,
+      qualityGreat: 0.03,
+      qualityBonusCap: 0.1,
+      masterySuccessPerLv: 0.01,
+      masteryTimePerLv: 0.02,
+      masteryQualityPerLv: 0.01,
+      masteryFailShare: 0.2,
+      handFatigueAt: 0.8,
+      handFatiguePenalty: 0.1,
+      handInjuryPenalty: 0.15,
+      handIllPenalty: 0.08,
+      handDrunkPenalty: 0.1,
+      levelBonusPer10: 0.03,
+      levelBonusCap: 0.09,
+      scrapReturn: 0.4,
+      scrapLearnPerDex: 4e-3,
+      scrapLearnCap: 0.8,
+      medicineShortenMin: 60,
+      medicRelapseMult: 1,
+      workbenchPrice: 18e4,
+      hospitalFee: 45e3
+    },
+    status: {
+      progressRollMin: 30,
+      progressChance: 0.35,
+      selfHealMin: 90,
+      relapseBleed: 0.3,
+      relapseFracture: 0.25,
+      recoveryMin: 30,
+      exhaustClearPct: 50,
+      // 188차 — 보수적: 영상 5°C에서 맨몸으로 한 시간 ≈ 8%, 비까지 오면 ≈ 13%. 옷 세 벌이면 40%로 준다.
+      chillColdC: 5,
+      chillRainC: 14,
+      chillColdPerHour: 0.08,
+      chillRainPerHour: 0.06,
+      chillFreezeMult: 1.5,
+      chillLayerCut: 0.2,
+      warmBuffMin: 60,
+      spawnChance: 0.5
+    },
+    presence: {
+      seasonAdjacent: 0.7,
+      seasonOff: 0.35,
+      tempSpanC: 6,
+      tempFloor: 0.12,
+      seaFloor: 0.015,
+      minPresence: 5e-3,
+      storyFloor: 0.25,
+      rateExponent: 0.5,
+      rateRef: 0.5,
+      rateFloor: 0.4
+    },
+    castWeather: {
+      calmMs: 3,
+      distPerMs: 0.045,
+      tailGain: 0.02,
+      distMultMin: 0.55,
+      scatterPerMs: 0.1,
+      scatterMultMax: 2.5,
+      driftPerMs: 0.035,
+      driftMax: 0.35,
+      windCompCap: 0.3,
+      baseScatter: 0.1,
+      rainCurrentGain: 0.45,
+      rainSnagGain: 0.55,
+      rainScatterGain: 0.15,
+      closeWaveM: 3,
+      closeWindMps: 14
+    },
+    collapse: {
+      dimMs: 500,
+      popupDelayMs: 2e3,
+      faintFatiguePct: 80,
+      deathCoinLossRate: 0.15,
+      deathDropInventory: 0,
+      deathReviveHpPct: 50,
+      deathReviveVitalsPct: 50
+    },
+    story: {
+      ch1DeadlineDays: 180,
+      missCostKrw: 2e5,
+      missRepPerDay: 1,
+      meetingBaseYes: 0.55,
+      meetingRepSlope: 4e-3,
+      skipVerbose: 0
+    },
+    upkeep: {
+      renewFeeRate: 0.25,
+      renewFeeFloorKrw: 2e3,
+      renewIntervalDays: 180,
+      warnDays: 14,
+      overdueRepPerDay: 1,
+      overdueRepCap: 3,
+      overdueEnforceMult: 1.6,
+      coopDuesKrw: 12e3,
+      coopDuesDays: 30,
+      coopDuesFeeCut: 5e-3,
+      vesselUpkeepKrw: 18e4,
+      vesselUpkeepDays: 90,
+      hygieneFeeKrw: 45e3,
+      hygieneDays: 120,
+      hygieneRetestKrw: 3e4,
+      groundFeeMemberKrw: 1e3,
+      groundFeeOutsiderKrw: 5e3,
+      hydroPowerKrw: 6500,
+      hydroPowerDays: 30,
+      farmRentKrw: 5e3,
+      farmRentDays: 30
+    },
+    rep: {
+      harborMax: 100,
+      seaMin: -10,
+      seaMax: 10,
+      seaReleaseUndersize: 0.5,
+      seaRescue: 1,
+      seaIllegalKeep: -1,
+      seaRestrictedEntry: -0.5,
+      seaVillageFisheryViolation: -2,
+      harborCommunityWork: 3,
+      harborFreeDelivery: 2,
+      harborAbandonedRequest: -5,
+      harborEnforcementCaught: -5
+    },
+    law: {
+      enforceRodSell: 2,
+      // 2 = 법(M1-06)을 배운 뒤부터 강제 (135차 — 구세이브·테스터 회귀 0)
+      // 벌금 = min(한도, max(기본, 가진 돈 × 비율)). 229차의 「정액 1천만원」을 종류별 · 재산 비례로 바꿨다(mockup)
+      fines: {
+        ordinance: { baseWon: 1e6, ratio: 0.3, capWon: 1e7 },
+        sizeSeason: { baseWon: 8e5, ratio: 0, capWon: 8e5 },
+        unlicensed: { baseWon: 3e6, ratio: 0.3, capWon: 3e7 }
+      },
+      repeatMaxMult: 2
+    },
+    spool: {
+      openFrictionKg: 0.06,
+      payoutGainMpsPerKg: 2.2,
+      maxPayoutMps: 3.5,
+      idlePayoutMps: 0.25,
+      dragSlipMpsPerKg: 1.4,
+      bailLeakMps: 0.06,
+      curPullK: 1.15,
+      windPullK: 0.035,
+      weightPullFrac: 0.55,
+      maxLineM: 150,
+      minLineM: 0.8,
+      castSlackM: 0.6,
+      maxSlackM: 4,
+      tautFollowRate: 3.2,
+      fightOpenLoadMult: 0.18,
+      fightRunBonus: 1.35
+    },
+    auction: {
+      feeRateBase: 0.06,
+      feeRateMin: 0.03,
+      feeRepSlope: 3e-4,
+      callSecPerLot: 6,
+      bidTickSec: 0.45,
+      bidStepWon: 300,
+      startFrac: 0.7,
+      npcMaxLow: 0.8,
+      npcMaxHigh: 1.4,
+      crateBonus: 1.08,
+      hammerHoldSec: 1.1
+    },
+    job: { wageMult: 1, costMult: 1, fatigueLimit: 88 },
+    affinity: {
+      subGateMin: -0.4,
+      rewardHostile: 0.7,
+      rewardCold: 0.85,
+      rewardWarm: 1.15,
+      rewardClose: 1.3,
+      mainCoinBand: 0.1,
+      jobWageSlope: 0.15,
+      onSubComplete: 0.08,
+      onMainComplete: 0.04,
+      toneBlunt: 0,
+      toneHonest: 0.03,
+      toneJoke: 0.01
+    },
+    proficiency: { xpMult: 1 },
+    inventory: { devSlotsPerTab: 25, baseCols: 2, baseRows: 5 },
+    fatigueStaminaBase: {
+      yellowtail: 1.6,
+      amberjack: 1.7,
+      greater_amberjack: 1.9,
+      spanish_mackerel: 1,
+      pacific_cod: 1.2,
+      red_seabream: 1.1,
+      sea_bass: 0.95,
+      flatfish: 0.7,
+      squid: 0.55,
+      cuttlefish: 0.55,
+      blue_rockfish: 0.6
+    },
+    yieldBaseRate: {
+      flatfish: 0.48,
+      yellowtail: 0.52,
+      amberjack: 0.52,
+      greater_amberjack: 0.53,
+      red_seabream: 0.42,
+      sea_bass: 0.45,
+      spanish_mackerel: 0.5,
+      blue_rockfish: 0.38,
+      pacific_cod: 0.32
+    },
+    yieldSliceGram: {
+      flatfish: 9,
+      yellowtail: 14,
+      amberjack: 14,
+      greater_amberjack: 15,
+      red_seabream: 11,
+      sea_bass: 11,
+      spanish_mackerel: 13,
+      blue_rockfish: 10,
+      pacific_cod: 12
+    },
+    knifeToolFactor: { utility: 0.85, sashimi: 1, yanagiba: 1.1 },
+    yieldSkill: { base: 0.8, perLevel: 0.03, accuracyWeight: 0.15 },
+    freshnessFactor: { live: 1.05, chilled: 1, frozen: 0.9, spoiled: 0.7 }
+  };
+
+  // packages/core/src/simulation/FightingPhase.ts
+  var SAFE_MIN = 30;
+  var SAFE_MAX = 80;
+  var PATTERN_BASE_MIN = 3.6;
+  var PATTERN_BASE_SPAN = 4.6;
+  var FightingPhase = class {
+    constructor(fish) {
+      __publicField(this, "tension", 50);
+      /** 랜딩 진행도 0~100 — 132차부터 거리 진행도(호출부 주입) 미러 */
+      __publicField(this, "progress", 0);
+      /** 제압도 0~100 — 피로 잔여 기저 + 대응 누적 */
+      __publicField(this, "subdue", 0);
+      /** 대응·릴링으로 쌓인 제압 보너스 (음수 가능 — 오대응 누적) */
+      __publicField(this, "subdueBonus", 0);
+      __publicField(this, "pattern", "none");
+      /** 횡이동 러닝 방향 — lateral 패턴 추첨 시 좌/우 결정 */
+      __publicField(this, "lateralDir", 1);
+      __publicField(this, "patternTimer", 0);
+      __publicField(this, "nextPatternIn");
+      __publicField(this, "done", false);
+      __publicField(this, "slackTimer", 0);
+      __publicField(this, "slackRisk", 0);
+      __publicField(this, "lastDemandKg", 0);
+      /** 210차 — 릴 드랙 미끄럼(kg) · 지금 드랙(kg) */
+      __publicField(this, "lastDragSlipKg", 0);
+      __publicField(this, "lastDragKg", 0);
+      /** 371(6) 지난 걸음의 노브 드랙(kg · 0 = 옛 규칙) */
+      __publicField(this, "knobDragKg", 0);
+      __publicField(this, "lastResponse", "neutral");
+      __publicField(this, "power");
+      __publicField(this, "tackleA");
+      __publicField(this, "baseEscape");
+      __publicField(this, "weights");
+      __publicField(this, "intervalMult");
+      __publicField(this, "fragility");
+      /** 물리 모드 파라미터 (없으면 구 상수 모드) */
+      __publicField(this, "weightKg");
+      __publicField(this, "burst");
+      __publicField(this, "lineCapKg");
+      __publicField(this, "physical");
+      /** 210차 — 릴 최대 드랙(kg, 0 = 줄만) · 기어 배율 */
+      __publicField(this, "reelDragKg");
+      __publicField(this, "tensionResist");
+      __publicField(this, "subdueBonusCap");
+      __publicField(this, "gearK");
+      /** 체형 배수 (정적하중·추력·요동·바늘빠짐) */
+      __publicField(this, "form");
+      /** 요동 위상 (장어·리본형 텐션 출렁임) */
+      __publicField(this, "thrashPhase", Math.random() * Math.PI * 2);
+      /** 324차 — 이번 틱의 충격 파단 임계(kg) */
+      __publicField(this, "lastShockCapKg", 0);
+      this.power = fish.powerFactor;
+      this.tackleA = fish.tackleA ?? 0.7;
+      this.baseEscape = fish.baseEscapePerSec ?? 0.05;
+      this.weights = fish.patternWeights ?? { jump: 0.15, dive: 0.45, lateral: 0.4 };
+      this.intervalMult = fish.intervalMult ?? 1.15;
+      this.form = TUNING.fightPhys.form[fish.bodyForm ?? "roundish"] ?? TUNING.fightPhys.form.roundish;
+      this.fragility = (fish.mouthFragility ?? 0.15) * this.form.hookOff;
+      this.weightKg = fish.weightKg ?? 0;
+      this.burst = fish.burstMult ?? 2.2;
+      this.lineCapKg = fish.lineCapacityKg ?? 0;
+      this.physical = this.weightKg > 0 && this.lineCapKg > 0;
+      this.reelDragKg = fish.reelDragKg ?? 0;
+      this.tensionResist = Math.max(1, fish.tensionResist ?? 1);
+      this.subdueBonusCap = Math.max(0, Math.min(100, fish.subdueBonusCap ?? 100));
+      this.gearK = fish.reelGearK ?? 1;
+      this.nextPatternIn = TUNING.fightPhys.firstPatternSec * (0.6 + Math.random() * 0.8);
+    }
+    /** 어종 가중치 기반 패턴 추첨 */
+    pickPattern() {
+      const total = this.weights.jump + this.weights.dive + this.weights.lateral;
+      if (total <= 0) return "dive";
+      let roll = Math.random() * total;
+      roll -= this.weights.jump;
+      if (roll <= 0) return "jump";
+      roll -= this.weights.dive;
+      if (roll <= 0) return "dive";
+      return "lateral";
+    }
+    /** 현재 패턴에 대한 대응 판정 — 텐션 감쇠/증폭과 탈출 배수가 공유 */
+    judgeResponse(holding, reeling, steer, spoolOpen = false) {
+      switch (this.pattern) {
+        case "dive":
+          return spoolOpen ? "bad" : holding ? "good" : "bad";
+        case "jump":
+          return spoolOpen || !reeling && !holding ? "good" : "bad";
+        case "lateral":
+          if (holding) return "bad";
+          if (steer === this.lateralDir) return "good";
+          return "neutral";
+        default:
+          return "neutral";
+      }
+    }
+    /**
+     * 324차 — 제압된 큰 고기가 다시 힘을 쓴다(되살아남). 대응 몫을 덜어 내고 패턴 하나를 바로 일으킨다.
+     * 지친 고기는 뛰어오르지 못한다 — 여 박기 · 횡이동만(그 어종의 패턴 가중대로 뽑는다).
+     * @returns 일으킨 패턴
+     */
+    revive(bonusDrop, patternSec, rnd = Math.random) {
+      if (this.done) return "none";
+      this.subdueBonus = Math.max(-40, this.subdueBonus - Math.max(0, bonusDrop));
+      const d = Math.max(0, this.weights.dive), l = Math.max(0, this.weights.lateral);
+      this.pattern = d + l <= 0 || rnd() * (d + l) < d ? "dive" : "lateral";
+      if (this.pattern === "lateral") this.lateralDir = rnd() < 0.5 ? -1 : 1;
+      this.patternTimer = Math.max(0.5, patternSec);
+      this.slackTimer = 0;
+      this.slackRisk = 0;
+      return this.pattern;
+    }
+    update(input) {
+      if (this.done) return this.status("none", 0);
+      const { dtSec, holding, reeling } = input;
+      const steer = input.steerDir ?? 0;
+      if (this.pattern === "none") {
+        this.nextPatternIn -= dtSec;
+        if (this.nextPatternIn <= 0) {
+          this.pattern = this.pickPattern();
+          this.patternTimer = 1.6 + Math.random() * 1.4;
+          if (this.pattern === "lateral") this.lateralDir = Math.random() < 0.5 ? -1 : 1;
+        }
+      } else {
+        this.patternTimer -= dtSec;
+        if (this.patternTimer <= 0) {
+          this.pattern = "none";
+          this.nextPatternIn = (PATTERN_BASE_MIN + Math.random() * PATTERN_BASE_SPAN) * this.intervalMult;
+        }
+      }
+      const response = this.judgeResponse(holding, reeling, steer, !!input.spoolOpen);
+      this.lastResponse = response;
+      if (this.physical) {
+        this.updateTensionPhysical(input, response);
+      } else {
+        this.updateTensionLegacy(input);
+      }
+      if (this.pattern === "lateral" && steer !== 0) {
+        if (steer === this.lateralDir) this.subdueBonus += 4 * dtSec;
+        else {
+          this.subdueBonus += 7 * dtSec;
+          if (!this.physical) this.tension += 19 * dtSec;
+        }
+      }
+      this.tension = Math.max(0, Math.min(100, this.tension));
+      const P = TUNING.fightPhys;
+      if (reeling) {
+        const inSafe = this.tension >= this.safeMin() && this.tension <= SAFE_MAX;
+        this.subdueBonus += (inSafe ? P.subdueReelRate : P.subdueReelRate * 0.28) * dtSec * (1.25 - this.power * 0.45);
+      } else if (!holding) {
+        this.subdueBonus -= P.subdueDecay * dtSec;
+      }
+      if (response === "good") this.subdueBonus += P.subdueGoodRate * dtSec;
+      else if (response === "bad") this.subdueBonus -= P.subdueBadRate * dtSec;
+      if (this.pattern === "dive" && !holding) this.subdueBonus -= P.subdueDiveLoss * dtSec;
+      this.subdueBonus = Math.max(-40, Math.min(this.subdueBonusCap, this.subdueBonus));
+      const fatigueRatio = input.fatigueRatio ?? 1;
+      this.subdue = Math.max(0, Math.min(
+        100,
+        (1 - fatigueRatio) * 100 * P.subdueFatigueWeight + this.subdueBonus
+      ));
+      this.progress = input.landProgress !== void 0 ? Math.max(0, Math.min(100, input.landProgress)) : this.subdue;
+      if (this.tension >= 100) return this.finish("line_break");
+      if (this.physical) {
+        if (this.maxDemandPct() > P.slackHookOffBelow * 1.5) {
+          if (this.tension < P.slackHookOffBelow) {
+            this.slackTimer += dtSec * (input.spoolOpen ? P.slackOpenGraceMult : 1);
+          } else this.slackTimer = 0;
+          this.slackRisk = Math.min(1, this.slackTimer / P.slackHookOffSec);
+          if (this.slackTimer >= P.slackHookOffSec) return this.finish("hook_off");
+        } else {
+          this.slackTimer = 0;
+          this.slackRisk = 0;
+        }
+      } else if (this.tension <= 0) {
+        return this.finish("hook_off");
+      }
+      if (this.progress >= 100) return this.finish("landed");
+      if (this.tension > 85 && Math.random() < this.fragility * 0.45 * dtSec) {
+        return this.finish("hook_off");
+      }
+      const safeMin = this.safeMin();
+      const tensionDeviation = this.tension < safeMin ? (safeMin - this.tension) / Math.max(1, safeMin) : this.tension > SAFE_MAX ? (this.tension - SAFE_MAX) / (100 - SAFE_MAX) : 0;
+      const mTension = 1 + tensionDeviation * 2.5;
+      let mPattern = 1;
+      if (this.pattern === "jump" && response === "bad") mPattern = 3;
+      if (this.pattern === "dive" && response === "bad") mPattern = 2.2;
+      if (this.pattern === "lateral" && response === "bad") mPattern = 2.4;
+      const mFatigue = P.escapeFatigueFloor + (1 - P.escapeFatigueFloor) * fatigueRatio;
+      const escapeProb = this.baseEscape * mTension * mPattern * mFatigue * (1 - this.tackleA);
+      if (Math.random() < escapeProb * dtSec) {
+        return this.finish("escaped");
+      }
+      return this.status("none", escapeProb);
+    }
+    /**
+     * 물리 텐션 — 요구 장력(kgf)을 라인 강도로 나눠 게이지 목표를 만들고 부드럽게 추종한다.
+     * 구조: 체중 × (정적 + 순간가속 × 패턴 × 피로 × 대응) → 입력 부하(릴링/버티기/슬랙) → 드랙 상한.
+     */
+    updateTensionPhysical(input, response) {
+      const P = TUNING.fightPhys;
+      const { dtSec, holding, reeling } = input;
+      const gate = input.thrustGate ?? 1;
+      const patternMult = this.pattern === "dive" ? P.pullDive : this.pattern === "lateral" ? P.pullLateral : this.pattern === "jump" ? P.pullJump : P.pullIdle;
+      const respMult = response === "good" ? P.goodResponseMult : response === "bad" ? P.badResponseMult : 1;
+      let demand = this.weightKg * (P.staticFrac * this.form.staticMult + this.burst * this.form.burst * patternMult * gate * respMult);
+      if (this.form.thrashAmp > 0) {
+        this.thrashPhase += dtSec * this.form.thrashHz * Math.PI * 2;
+        demand *= 1 + Math.sin(this.thrashPhase) * this.form.thrashAmp * Math.min(1, gate);
+      }
+      if (reeling) demand = demand * P.reelLoadMult + P.reelLoadKg * Math.pow(this.gearK, TUNING.reelFight.gearLoadExp);
+      else if (!holding) demand *= P.slackMult;
+      if (input.spoolOpen) demand *= TUNING.spool.fightOpenLoadMult;
+      if (holding && this.pattern !== "dive") demand *= P.holdStiffMult;
+      const knob = input.dragKg !== void 0 && input.dragKg > 0;
+      const lineDrag = knob ? input.dragKg : this.lineCapKg * (reeling ? P.reelDragCapFrac : P.dragCapFrac);
+      const dragKg = this.reelDragKg > 0 ? Math.min(lineDrag, this.reelDragKg) : lineDrag;
+      this.lastDragKg = dragKg;
+      this.lastDragSlipKg = 0;
+      this.knobDragKg = knob ? dragKg : 0;
+      const lineDragBase = this.lineCapKg * P.dragCapFrac;
+      const slipAt = knob ? dragKg : this.reelDragKg;
+      const shockRelief = slipAt > 0 && slipAt < lineDragBase ? Math.pow(lineDragBase / slipAt, P.shockDragRelief) : 1;
+      this.lastShockCapKg = this.lineCapKg * P.shockBreakFrac * shockRelief;
+      if (demand <= this.lastShockCapKg) {
+        if (knob ? demand > dragKg : this.reelDragKg > 0 && this.reelDragKg < lineDrag && demand > this.reelDragKg) {
+          this.lastDragSlipKg = demand - (knob ? dragKg : this.reelDragKg);
+        }
+        demand = Math.min(demand, dragKg);
+      }
+      this.lastDemandKg = demand;
+      const target = Math.max(0, Math.min(140, demand / this.lineCapKg * 100));
+      const rate = target > this.tension ? P.tensionRiseRate / this.tensionResist : P.tensionFallRate;
+      this.tension += (target - this.tension) * Math.min(1, dtSec * rate);
+    }
+    /**
+     * 이 체급이 이 라인에 **걸 수 있는 최대 요구 장력**(게이지 %). 체급 게이트의 단일 소스 —
+     * 슬랙 바늘 빠짐(132차)과 슬랙 탈출 가중(133차)이 함께 쓴다.
+     */
+    maxDemandPct() {
+      if (!this.physical) return 100;
+      return this.weightKg * (TUNING.fightPhys.staticFrac * this.form.staticMult + this.burst * this.form.burst) / this.lineCapKg * 100;
+    }
+    /**
+     * 체급 보정 안전대 하한 — 이 체급이 걸 수 있는 최대 장력의 safeFloorFrac (상한 SAFE_MIN).
+     * 소형어가 영영 "느슨함" 판정을 받아 탈출·제압 지연을 겪던 것을 해소(133차).
+     */
+    safeMin() {
+      if (!this.physical) return SAFE_MIN;
+      let floor = Math.min(SAFE_MIN, this.maxDemandPct() * TUNING.fightPhys.safeFloorFrac);
+      if (this.reelDragKg > 0) floor = Math.min(floor, this.reelDragKg / this.lineCapKg * 100 * TUNING.fightPhys.safeDragFrac);
+      if (this.knobDragKg > 0) floor = Math.min(floor, this.knobDragKg / this.lineCapKg * 100 * TUNING.fightPhys.safeDragFrac);
+      return floor;
+    }
+    /** 구 상수 모드 (레거시 호출 호환) */
+    updateTensionLegacy(input) {
+      const { dtSec, holding, reeling } = input;
+      let fishPull = 14 + this.power * 34;
+      if (this.pattern === "dive") fishPull *= 1.7;
+      if (this.pattern === "lateral") fishPull *= 1.35;
+      if (this.pattern === "jump") fishPull *= 0.5;
+      if (reeling) this.tension += (16 + fishPull * 0.45) * dtSec;
+      if (holding) this.tension += (10 + fishPull * 0.3) * dtSec;
+      if (!reeling && !holding) this.tension -= (24 + this.power * 10) * dtSec;
+      if (this.pattern === "jump" && (reeling || holding)) this.tension += 26 * dtSec;
+      if (this.pattern === "lateral" && holding) this.tension += 22 * dtSec;
+      if (this.pattern === "lateral" && (input.steerDir ?? 0) === this.lateralDir) this.tension -= 15 * dtSec;
+    }
+    finish(event) {
+      this.done = true;
+      return this.status(event, 0);
+    }
+    status(event, escapeProbPerSec) {
+      return {
+        tension: this.tension,
+        progress: this.progress,
+        subdue: this.subdue,
+        pattern: this.pattern,
+        patternTimeLeft: Math.max(0, this.patternTimer),
+        event,
+        escapeProbPerSec,
+        lateralDir: this.lateralDir,
+        demandKg: this.lastDemandKg,
+        lineCapKg: this.lineCapKg,
+        dragSlipKg: this.lastDragSlipKg,
+        dragKg: this.lastDragKg,
+        response: this.lastResponse,
+        slackRisk: this.slackRisk,
+        safeMinPct: this.physical ? this.safeMin() : SAFE_MIN
+      };
+    }
+  };
+
+  // packages/core/src/simulation/FishFatigueModel.ts
+  var STAMINA_BASE = {
+    yellowtail: 1.7,
+    // 방어
+    amberjack: 1.8,
+    // 부시리
+    greater_amberjack: 1.9,
+    // 잿방어
+    bluefin_tuna: 2.4,
+    // 참다랑어 — 301(2) 참치류: 부분 온혈이라 방어류보다 오래 달린다(「한 번 달리면 줄이 수백 미터」)
+    bigeye_tuna: 2.3,
+    // 눈다랑어 — 324: 참다랑어에 버금간다(깊이 박는 지구전)
+    swordfish: 2.6,
+    // 황새치 — 324: 가장 오래 버티는 고기(밤새 싸우는 일도 있다)
+    striped_marlin: 2.1,
+    // 청새치 — 324: 뛰어오르며 빨리 지친다(방어류보다는 오래)
+    spanish_mackerel: 1,
+    // 삼치
+    pacific_cod: 1.2,
+    // 대구
+    red_seabream: 1.1,
+    // 참돔
+    sea_bass: 0.95,
+    // 농어
+    flatfish: 0.7,
+    // 광어
+    squid: 0.55,
+    // 무늬오징어
+    cuttlefish: 0.55,
+    // 갑오징어
+    blue_rockfish: 0.6
+    // 청볼락
+  };
+  var DEFAULT_STAMINA_BASE = 0.9;
+  function staminaMaxFor(speciesId, weightKg) {
+    const base = STAMINA_BASE[speciesId] ?? DEFAULT_STAMINA_BASE;
+    return base * Math.max(0.35, Math.pow(Math.max(0.05, weightKg), 0.6));
+  }
+  var PHASE_GATE = {
+    RUN: 1,
+    LULL: 0.62,
+    SURGE: 0.5,
+    SPENT: 0.22
+  };
+  var FishFatigueModel = class {
+    constructor(speciesId, weightKg, runPower = 1) {
+      __publicField(this, "staminaMax");
+      __publicField(this, "stamina");
+      __publicField(this, "runPower");
+      /** 다음 서지까지 남은 시간 (초) */
+      __publicField(this, "surgeIn", 3 + Math.random() * 0);
+      // 결정성: 첫 값은 update의 rng로 재설정
+      /** 진행 중 서지 잔여 시간 */
+      __publicField(this, "surgeLeft", 0);
+      __publicField(this, "surgeSeeded", false);
+      this.staminaMax = staminaMaxFor(speciesId, weightKg);
+      this.stamina = this.staminaMax;
+      this.runPower = runPower;
+    }
+    /**
+     * 324차 — 되살아남: 스태미나를 풀의 `frac`만큼 되찾는다. 완전히 지친 고기(제압 페이즈 0.15 이하)도
+     * 적어도 `0.15 + frac`까지는 올라와 한 번은 다시 힘을 쓴다.
+     */
+    recover(frac) {
+      const f = Math.max(0, frac);
+      const next = Math.max(this.stamina + f * this.staminaMax, (0.15 + f) * this.staminaMax);
+      this.stamina = Math.min(this.staminaMax, next);
+      this.surgeLeft = 0;
+    }
+    /** 잔여 비율 (0~1) */
+    get ratio() {
+      return this.staminaMax > 0 ? this.stamina / this.staminaMax : 0;
+    }
+    get phase() {
+      const r = this.ratio;
+      if (r > 0.65) return "RUN";
+      if (r > 0.35) return "LULL";
+      if (r > 0.15) return "SURGE";
+      return "SPENT";
+    }
+    update(input) {
+      const { dtSec, reeling, holding, tensionRatio } = input;
+      const rng = input.randomUnit;
+      const recovering = !reeling && !holding && tensionRatio < 0.25 && this.ratio < 0.98;
+      const recoverFrac = recovering ? 0.025 : 0;
+      const drainFrac = recovering ? 0 : 8e-3 + Math.max(0, tensionRatio) * 0.05 + (reeling ? 0.014 : 0) + (holding ? 8e-3 : 0);
+      this.stamina = Math.max(0, Math.min(
+        this.staminaMax,
+        this.stamina + recoverFrac * dtSec * this.staminaMax - drainFrac * dtSec * Math.sqrt(this.staminaMax)
+      ));
+      const phase = this.phase;
+      let surgeBurst = 0;
+      if (phase !== "SPENT" && rng !== void 0) {
+        if (!this.surgeSeeded) {
+          this.surgeSeeded = true;
+          this.surgeIn = (phase === "SURGE" ? 2 : 5) + rng * (phase === "SURGE" ? 2 : 4);
+        }
+        if (this.surgeLeft > 0) {
+          this.surgeLeft -= dtSec;
+          surgeBurst = Math.max(0.2, this.ratio) * this.runPower * 1.2;
+        } else {
+          this.surgeIn -= dtSec;
+          if (this.surgeIn <= 0) {
+            this.surgeLeft = 0.5;
+            this.surgeIn = (phase === "SURGE" ? 2 : 5) + rng * (phase === "SURGE" ? 2 : 4);
+          }
+        }
+      }
+      return {
+        phase,
+        ratio: this.ratio,
+        thrustGate: PHASE_GATE[phase] + surgeBurst,
+        surgeBurst,
+        recovering
+      };
+    }
+  };
+
+  // packages/core/src/simulation/RodFit.ts
+  var DRAG_NOTCHES = 12;
+  var DRAG_DEFAULT_LINE_FRAC = 0.3;
+  var DRAG_ADVISED_LINE_FRAC = [0.25, 1 / 3];
+  function dragKgAtNotch(reelMaxKg, notch) {
+    const n = Math.max(1, Math.min(DRAG_NOTCHES, Math.round(notch)));
+    return Math.max(0, reelMaxKg) * (n / DRAG_NOTCHES) ** 2;
+  }
+  function dragNotchForLineFrac(reelMaxKg, lineCapKg, lineFrac) {
+    if (!(reelMaxKg > 0)) return DRAG_NOTCHES;
+    const k = Math.sqrt(Math.max(0, lineCapKg * lineFrac / reelMaxKg));
+    return Math.max(1, Math.min(DRAG_NOTCHES, Math.round(k * DRAG_NOTCHES)));
+  }
+  function defaultDragNotch(reelMaxKg, lineCapKg) {
+    return dragNotchForLineFrac(reelMaxKg, lineCapKg, DRAG_DEFAULT_LINE_FRAC);
+  }
+  function dragBandOf(dragKg, lineCapKg) {
+    if (!(lineCapKg > 0)) return "advised";
+    const f = dragKg / lineCapKg;
+    if (f >= 1) return "over";
+    if (f > DRAG_ADVISED_LINE_FRAC[1] + 0.02) return "firm";
+    if (f < DRAG_ADVISED_LINE_FRAC[0] - 0.02) return "loose";
+    return "advised";
+  }
+  function hooksetDragMult(dragKg, lineCapKg) {
+    if (!(lineCapKg > 0)) return 1;
+    const f = dragKg / lineCapKg;
+    if (f >= 0.15) return 1;
+    return Math.max(0.4, 0.4 + 0.6 * (f / 0.15));
   }
   return __toCommonJS(entry_exports);
 })();

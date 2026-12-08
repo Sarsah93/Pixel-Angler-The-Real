@@ -531,7 +531,10 @@ export {
   reelLineCapacityM, reelHoldsLine, rodDragFit, REEL_MIN_LINE_M,   // 324차 — 줄 · 릴 · 대 궁합
   // 210차 — 릴 드랙 · 기어비 → 파이팅
   reelSpoolDiamCm, reelCmPerTurn, reelGearK, reelWindLoad, reelRetrieveMps, reelFloorK, effectiveDragKg, reelDragBinds,
+  // 371(6) 드랙 노브(마우스 휠)
+  DRAG_NOTCHES, DRAG_DEFAULT_LINE_FRAC, DRAG_ADVISED_LINE_FRAC, dragKgAtNotch, dragNotchForLineFrac, defaultDragNotch, dragBandOf, hooksetDragMult,
 } from './simulation/RodFit.js';
+export type { DragBand } from './simulation/RodFit.js';
 export type { ChumBall, ChumProbePos, ChumParcel, ChumDrift, ChumSyncTarget, ChumPathPrediction, ChumSyncOpts } from './simulation/ChumPhysics.js';
 export {
   ChumPhysics, CHUM_PARCEL_TTL_SEC,

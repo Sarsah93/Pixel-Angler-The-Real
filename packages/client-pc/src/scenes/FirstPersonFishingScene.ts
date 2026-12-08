@@ -66,12 +66,13 @@ import {
   FISH_DATABASE,
 } from '@tra/core';
 import {
-  reelGearK, reelRetrieveMps, effectiveDragKg, reelCmPerTurn,
+  reelGearK, reelRetrieveMps, reelCmPerTurn, hooksetDragMult,
 } from '@tra/core';
 import {
   playSplash, playBiteTick, playHookSet, playHookMiss, playReelTick, playDragZing, playLineSnap,
-  playCatchFanfare, playRelease,
+  playCatchFanfare, playRelease, playBailClick, playDragClick,
 } from '../audio/Sfx.js';
+import { reelDragKgNow, stepReelDrag, reelDragView, lineCapNowKg } from '../store/ReelDrag.js';
 import { setAmbience } from '../audio/Ambience.js';
 import { playMusic } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
@@ -165,6 +166,13 @@ export interface FirstPersonFishingInit {
    * `phase` 'bite'면 초릿대가 움직이는 중 — 바로 입질 시퀀스로, 'snagged'면 걸린 채로 시작한다.
    */
   parked?: { rig: ParkedRigSnapshot; phase: ParkedRodPhase };
+  /**
+   * 371(6) 필드 착수에서 넘긴 줄 상태 — 던진 물리(core `CastFlightSim`)가 착수 순간 스풀에서 내보낸 줄(m) ·
+   * 엉킴(찌 채비 두 몸이 감김 · 베이트 백래시). 줄은 이 길이를 이어 쓴다(옛: 던진 거리로 스풀을 새로 만들었다).
+   */
+  castLine?: { lineOutM: number; tangled: boolean };
+  /** 371(6) 착수 뒤 베일(베이트 릴은 클러치)이 열린 채로 시작한다 — 던질 때 열었으니. 핸들을 처음 돌리면 닫힌다 */
+  bailOpen?: boolean;
 }
 
 /** 207차 — 봉돌이 구르지 않는 기본값 */
@@ -445,7 +453,29 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 스풀에서 풀려나간 원줄 길이 — 채비 위치를 구속하는 실제 상태 */
   private spool: SpoolState = { lineOutM: 0 };
   /** R 홀드 = 베일 개방 */
-  private spoolKey?: Phaser.Input.Keyboard.Key;
+  /**
+   * 371(6) 베일(베이트 릴은 클러치)이 열려 있나 — R 한 번 = 열기 / 다시 = 닫기(사용자 결정 「전환」).
+   * 핸들을 처음 돌리면 저절로 닫힌다(실제 스피닝 릴). 착수 뒤에는 열린 채로 시작한다(`cfg.bailOpen`).
+   */
+  private bailOpen = false;
+  /** 371(6) 던진 채비가 엉켰다(착수 물리) — 입질이 확 준다 */
+  private castTangled = false;
+  /** 371(6) 드랙이 미끄러지는 동안 감은 시간(초) — 줄이 꼬인다(줄 마모) */
+  private lineTwistSec = 0;
+  private twistWarnAt = 0;
+  /** 371(6) 드랙 노브 표시(휠을 돌린 뒤 잠깐) */
+  private dragHudUntil = 0;
+  /** 371(6) 드랙 · 베일 가리킴을 이번 판에 물었나(본 적 있으면 `maybeStartTour`가 건너뛴다) */
+  private dragTourAsked = false;
+  private dragFightTourAsked = false;
+  private fightTourAt = 0;
+  /** 371(6) 휠을 돌린 횟수(가리킴 「직접 해 보기」 판정) */
+  private wheelTurns = 0;
+  /** 371(6) 릴 앞 드랙 노브 화면 자리(노브 게이지가 이 옆에 뜬다 — 화면 끝 상수가 아니라 릴에 붙는다) */
+  private reelKnobPos: { x: number; y: number } | null = null;
+  /** 371(6) 이 고기 · 이 드랙의 안전 구간 아래 끝(게이지 · 줄 색) */
+  private lastSafeMinPct = 30;
+  private dragHudG?: Phaser.GameObjects.Graphics;
   /** 직전 프레임 스풀 결과 (HUD·파이팅 공용) */
   private spoolSlackM = 0;
   private spoolTaut = false;
@@ -484,7 +514,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private lastTapAt = 0;
   private pointerDownAt = 0;
   /** 파이팅 과부하 릴링 (텐션 한계에서 무리한 입력) 누적 */
-  private overstrain = 0;
   /** 273차 — 이번 낚시에서 알린 줄 마모 단계(역할별 — 오르는 쪽만 한 번씩) */
   private lineWearNoticed: Record<LineRole, LineWearStage> = { main: 'fresh', leader: 'fresh' };
 
@@ -581,6 +610,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.floatSinkVisM = 0;
     this.distM = data.castDistanceM;
     this.spool = initSpool(data.castDistanceM, 0.3);
+    // 371(6) 착수 물리가 내보낸 줄을 이어 쓴다(늘어진 줄 · 엉킴 그대로) · 베일은 열린 채
+    //   늘어진 줄은 스풀 「넘침」(백래시 판정) 문턱 아래까지만 이어 받는다 — 착수 직후의 공중 배는 이미 물에 내려앉았다
+    if (data.castLine && data.castLine.lineOutM > this.spool.lineOutM) this.spool.lineOutM = Math.min(data.castLine.lineOutM, this.spool.lineOutM + TUNING.spool.maxSlackM * 0.75);
+    this.castTangled = !!data.castLine?.tangled;
+    this.bailOpen = !!data.bailOpen && !data.parked && !data.hole;
+    this.lineTwistSec = 0;
+    this.dragHudUntil = 0;
+    this.dragTourAsked = false; this.dragFightTourAsked = false;
+    this.dragHudG = undefined;   // 371(6) 다시 들어올 때 지난 판의 그래픽을 쓰지 않는다(scene-transition)
+    this.reelKnobPos = null;
     // 136차 — 베일 휨 고장이면 닫아도 줄이 샌다 (유저가 이상을 눈치채는 단서)
     this.bailBent = InventoryStore.equippedReel?.fault === 'reel_bail';
     this.wearRolled = false;
@@ -592,7 +631,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.twitchCooldown = 0;
     this.lastTapAt = 0;
     this.pointerDownAt = 0;
-    this.overstrain = 0;
     this.lineWearNoticed = { main: lineWearStage(InventoryStore.lineWearOf('main')), leader: lineWearStage(InventoryStore.lineWearOf('leader')) };
     this.guideHub = undefined;
     this.prevStage = null;
@@ -739,8 +777,18 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // (구 드리프트 다트(keydown)는 폐기 — 홀드 기반 조류 연동 이동으로 대체. Task 7)
     this.steerLeftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
     this.steerRightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
-    // 136차 — R 홀드 = 스풀(베일) 개방. 탑다운의 자전거 R과 씬이 다르므로 충돌 없음.
-    this.spoolKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R);
+    // 136차 — R = 스풀(베일) 개방. 탑다운의 자전거 R과 씬이 다르므로 충돌 없음.
+    //   371(6) 누르고 있기 → 한 번 누르면 열고 다시 누르면 닫는다(흘림 채비를 원하는 거리에서 멈추기 · 사용자 결정)
+    this.input.keyboard!.on('keydown-R', (ev: KeyboardEvent) => {
+      if (ev.repeat || this.guideHub || this.coolerPanel || this.invPanel) return;
+      if (this.fpState !== 'drift' && this.fpState !== 'fighting') return;
+      this.setBail(!this.bailOpen);
+    });
+    // 371(6) 마우스 휠 = 릴 드랙 노브(위로 굴리면 조이고 아래로 굴리면 푼다 · 싸움 중에도)
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      if (this.guideHub || this.coolerPanel || this.invPanel || dy === 0) return;
+      this.turnDragKnob(dy < 0 ? 1 : -1);
+    });
     this.input.keyboard!.on('keydown-C', () => this.tossChum());
     this.input.keyboard!.on('keydown-I', () => this.toggleFpInventory());
     this.input.keyboard!.on('keydown-ESC', () => {
@@ -960,10 +1008,20 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.fpState !== 'drift') return;
     // 207차 — 걸린 채비를 채면 바닥이 버틴다 → 대처 창
     if (this.snagStuck) { this.onSnagged(); return; }
+    // 371(6) 베일이 열린 채 채면 먼저 베일을 닫느라 한 박자 늦고(늘어진 줄) · 드랙이 너무 풀렸으면 스풀이 돌아 바늘이 덜 박힌다
+    const bailWasOpen = this.bailOpen;
+    if (bailWasOpen) this.setBail(false);
     const r = this.biteSeq.attemptHook(GameState.skillBonus('hook_set'));   // 222차 — 「챔질 타이밍」
     if (r.reason === 'no_bite') {
       this.flashState(r.message);
       return;
+    }
+    if (r.success) {
+      const keep = hooksetDragMult(this.currentDragKg(), lineCapNowKg()) * (bailWasOpen ? 0.5 : 1);
+      if (keep < 1 && Math.random() > keep) {
+        r.success = false;
+        r.message = bailWasOpen ? '베일을 닫는 사이 줄이 늘어져 바늘이 박히지 않았습니다' : '드랙이 너무 풀려 챔질 힘이 바늘까지 가지 않았습니다';
+      }
     }
     if (r.success && this.pendingFish) {
       this.enterFight();
@@ -1086,7 +1144,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.pendingSchool = []; this.pendingSchoolHooks = []; this.pendingBittenHook = null;
     this.schoolMult = SCHOOL_FIGHT_MULT[(1 + this.schoolExtras.length) as SchoolCount] ?? 1;
     this.fpState = 'fighting';
-    this.overstrain = 0;
     this.events.emit('Biting');
 
     // 챔질 순간 미끼 1개 소모 (루어는 닳지 않음)
@@ -1168,7 +1225,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.cameras.main.shake(180, 0.004);
     this.playHookUpEffect();
     this.prevStage = null;
-    this.stateText.setText('챔질 성공! 텐션을 30~80 사이로 지키세요');   // 199차 — 키 안내는 파이트 가이드로
+    this.stateText.setText('챔질 성공! 초록 칸을 지키세요');   // 199차 — 키 안내는 파이트 가이드로
 
     // 최초 파이팅 — 파이트 튜토리얼(게임 정지 · 계속하기 · 다시 표시 안 함)
     if (!GameState.getFlag('guideSeen.fight')) {
@@ -1326,8 +1383,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    * 210차 — 릴 최대 드랙보다 세게 조일 수는 없다(약한 릴은 줄보다 먼저 미끄러진다).
    */
   private currentDragKg(): number {
-    const capKg = Math.max(0.8, (InventoryStore.lineCapacityKg() ?? 3) * TitleStore.modifiers().lineMult);
-    return effectiveDragKg(capKg, 0.55, InventoryStore.reelSpec);
+    // 371(6) 릴 노브 드랙 하나(마우스 휠) — 줄 풀림과 싸움이 같은 값을 쓴다(옛: 스풀 0.55 · 싸움 0.85 / 0.97 상수)
+    return reelDragKgNow();
   }
 
   /**
@@ -1458,7 +1515,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       tension: 24, progress: this.landProgress(), subdue: 100,
       pattern: 'none', patternTimeLeft: 0,
       event: 'none', escapeProbPerSec: 0, lateralDir: 1, slackRisk: 0,
-      demandKg: 0, lineCapKg: 0, response: 'neutral', dragSlipKg: 0, dragKg: this.currentDragKg(),
+      demandKg: 0, lineCapKg: 0, response: 'neutral', dragSlipKg: 0, dragKg: this.currentDragKg(), safeMinPct: this.lastSafeMinPct,
     });
     this.patternText
       .setText(this.secondWindWarnT > 0
@@ -2153,6 +2210,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       return;
     }
 
+    // 371(6) 핸들을 처음 돌리면 베일이 저절로 닫힌다(드리프트는 220ms 넘게 누른 감기부터 — 짧은 탭은 대 액션)
+    if (this.bailOpen && this.reeling && (this.fpState === 'fighting' || (this.fpState === 'drift' && this.time.now - this.pointerDownAt > 220))) {
+      this.setBail(false);
+    }
+    this.drawDragKnobHud();
+
     // 209차 — 거치해 둔 다른 낚싯대도 계속 산다(필드가 멈춰 있어 1인칭이 대신 굴린다 · 파이팅 중 옆 째기는 엉킴)
     this.tickParkedRods(deltaMs);
 
@@ -2222,6 +2285,22 @@ export class FirstPersonFishingScene extends Phaser.Scene {
           target: () => new Phaser.Geom.Rectangle(b.x - 72, b.y - 20, 144, 40),
         }],
         alive: () => this.fpState === 'drift' && b.visible,
+      }));
+    }
+
+    // 371(6) 처음 물에 섰을 때 한 번 — 릴 앞 드랙 노브(휠) · 베일(R)을 짚는다(R15 가리킴 · 글 나열 없이)
+    if (this.fpState === 'drift' && this.reelKnobPos && InventoryStore.reelSpec && !this.dragTourAsked) {
+      this.dragTourAsked = true;
+      const knob = (): Phaser.Geom.Rectangle | null => this.reelKnobPos ? new Phaser.Geom.Rectangle(this.reelKnobPos.x - 18, this.reelKnobPos.y - 18, 36, 36) : null;
+      const bait = InventoryStore.reelSpec.kind === 'bait';
+      maybeStartTour(this, () => ({
+        id: 'reel_drag',
+        steps: [
+          // 직접 해 보기(passive — 화면을 막지 않는다): 휠을 한 칸 돌리면 다음 · 열린 베일을 닫으면(R · 감기) 끝
+          { text: '드랙\n휠', target: knob, passive: true, onEnter: () => { this.dragHudUntil = this.time.now + 4000; this.wheelTurns = 0; }, wait: () => this.wheelTurns > 0 },
+          { text: bait ? '클러치\nR' : '베일\nR', target: knob, passive: true, skipIf: () => !this.bailOpen, wait: () => !this.bailOpen },
+        ],
+        alive: () => this.fpState === 'drift',
       }));
     }
 
@@ -2406,7 +2485,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.rig.baitZ = prevZ;   // stepUnderwater 수직 침강 취소 (수평 드리프트는 유지) — 이중적용 방지
       const bottom = this.getBottomDepthAt();
       // 312차 — 아래 릴링 블록과 같은 판정(베일(R)이 열려 있으면 감기지 않는다 — 옛 판정은 R + 좌클릭이면 채비가 중층에 얼었다)
-      const retrieving0 = this.reeling && !this.spoolKey?.isDown && this.time.now - this.pointerDownAt > 220;
+      const retrieving0 = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
       // 라인각 모델 rev2 — 실제 조류 속도(m/s)를 그대로 넘긴다 (구 cur01 클램프는 약~강조류를
       // 전부 1로 뭉개 약조류 침강을 막았음). 조류 존 보정(조경지대=잘 가라앉음 → θ↓ / 본류 θ↑)
       const curMps = Math.hypot(tide.x, tide.y);
@@ -2497,7 +2576,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // ── 릴링 (좌클릭 홀드 220ms+): 거리 좁힘 + 화면 좌/우측에 따른 방향 당김 ──
     //   136차 — **베일이 열려 있으면 감을 수 없다**(스풀이 헛돈다). R을 떼야 회수가 시작된다.
-    const spoolOpen = !!this.spoolKey?.isDown;
+    const spoolOpen = !!this.bailOpen;
     const retrieving = this.reeling && !spoolOpen && this.time.now - this.pointerDownAt > 220;
     let frameReelMps = 0;
     if (retrieving) {
@@ -2897,7 +2976,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return GameState.skillMult('bite_chance') * (foul ? GameState.skillMult('weather_bite') : 1) * (isNightNowKst() ? GameState.skillMult('night_bite') : 1)
       * TitleStore.biteMultNow(foul)   // 203차 · 204차 — 단 타이틀 효과(입질 · 밤/새벽 · 물때 단계 · 궂은 날)
       * KarmaStore.mult('bite')   // 356 C — 보이지 않는 운(오늘 듣는 갈래면 ±3% 안)
-      * (1 + (HomeStore.care.sendOffActive ?? 0));   // 365차 — 반려동물 배웅(그날 첫 출조 · 정 100 = +4%)
+      * (1 + (HomeStore.care.sendOffActive ?? 0))   // 365차 — 반려동물 배웅(그날 첫 출조 · 정 100 = +4%)
+      * (this.castTangled ? 0.3 : 1);   // 371(6) 엉킨 채비(착수 물리) — 미끼가 제대로 서지 않는다
   }
 
   private buildSpawnCtx(inReef: boolean): SpawnContext {
@@ -3035,7 +3115,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.rodBendDeg = T.stuckBendDeg + Math.sin(t * 0.5) * 0.4;
     }
     this.floatSinkVisM += (this.floatSinkM - this.floatSinkVisM) * Math.min(1, dt * 4);
-    const retrieving = this.reeling && !this.spoolKey?.isDown && this.time.now - this.pointerDownAt > 220;
+    const retrieving = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
     if (retrieving || this.hKey?.isDown || this.upKey?.isDown) this.onSnagged();
   }
 
@@ -3509,7 +3589,13 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const RF = TUNING.reelFight;
     const slipKg = spoolOpen || subdued || this.dragInMode ? 0 : st.dragSlipKg;
     const slip01 = slipKg > 0 ? Math.min(1, slipKg / Math.max(0.1, st.demandKg + slipKg)) : 0;
-    reelMps *= 1 - slip01 * RF.slipReelCut;
+    // 371(6) 미끄러지는 동안 감으면 스풀이 헛돌아 거리가 줄지 않고(`slipReelCut` 1) 원줄이 꼬인다(마모)
+    if (slipKg > 0 && reeling) {
+      reelMps *= 1 - RF.slipReelCut;
+      this.lineTwistSec += dt;
+      this.bumpLineWear('main', RF.twistWearPerSec * dt);
+      if (this.lineTwistSec > 1.2 && this.time.now - this.twistWarnAt > 4000) { this.twistWarnAt = this.time.now; this.flashState('줄이 꼬인다'); }
+    } else this.lineTwistSec = Math.max(0, this.lineTwistSec - dt * 0.5);
     const slipOutMps = Math.min(RF.slipMaxMps, slipKg * RF.slipMpsPerKg);
     const holdMps = st.pattern !== 'none'
       ? reelCap * D.patternHoldFrac * resist01 * formResist
@@ -3562,24 +3648,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.dragInMode) { this.updateDragIn(dt); return; }
 
     // ── 136차 줄 주기(R) — 베일을 열면 감을 수 없고, 하중이 실리지 않아 텐션이 급락한다 ──
-    const spoolOpen = !!this.spoolKey?.isDown;
+    const spoolOpen = !!this.bailOpen;
 
-    // ── 텐션 저항: 텐션이 높을수록 릴링이 미끄러진다 (게이지 끝에서 힘겹게 오름) ──
-    const tensionNow = this.fight.tension;
-    const resist = tensionNow > 70 ? Math.min(0.9, (tensionNow - 70) / 30 * 0.9) : 0;
-    const effectiveReeling = this.reeling && !spoolOpen && Math.random() >= resist;
-
-    // 저항을 이기려는 초과 입력: 한계 텐션(88+)에서 릴링을 계속 누르면 과부하 누적 → 줄터짐
-    //  (줄을 내주는 중이면 하중 자체가 실리지 않으므로 과부하도 쌓이지 않는다)
-    if (this.reeling && !spoolOpen && tensionNow > 88) {
-      this.overstrain += dt;
-      if (this.overstrain > 0.55) {
-        this.forceLineBreak();
-        return;
-      }
-    } else {
-      this.overstrain = Math.max(0, this.overstrain - dt * 1.5);
-    }
+    // 371(6) — 옛 「텐션 70 위 감기 헛돎(무작위)」 · 「88 위에서 0.55초 감으면 줄터짐」을 없앴다.
+    //   드랙이 그 일을 한다: 장력이 드랙을 넘으면 스풀이 미끄러져 감아도 거리가 줄지 않고 줄이 꼬인다(아래 `stepFightKinematics`).
+    //   줄이 터지는 것은 드랙을 줄보다 세게 잠갔을 때(장력이 줄 세기에 닿음)와 드랙이 못 따라가는 순간 충격뿐이다(core `FightingPhase`).
+    const effectiveReeling = this.reeling && !spoolOpen;
 
     // 로드 스티어 (←/→) — 횡이동 러닝과 같은쪽 = 버티기 / 반대쪽 = 제압 (core 밀당)
     const steerDir: -1 | 0 | 1 = this.steerLeftKey?.isDown ? -1 : this.steerRightKey?.isDown ? 1 : 0;
@@ -3594,8 +3668,29 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       landProgress,
       fatigueRatio: this.lastFatigue?.ratio,      // 피로 잔여 → 제압도 기저
       spoolOpen,
+      dragKg: this.currentDragKg(),               // 371(6) 릴 노브 드랙(휠 — 싸움 중에도 돌린다)
     });
     this.fightSubdue = st.subdue;
+    // 371(6) 첫 싸움에 한 번 — 게이지 위 흰 삼각(드랙) = 장력이 멈추고 줄이 풀리는 자리
+    if (!this.dragFightTourAsked && st.lineCapKg > 0) {
+      this.dragFightTourAsked = true;
+      maybeStartTour(this, () => ({
+        id: 'fight_drag',
+        steps: [{
+          passive: true,   // 싸움을 막지 않는다 — 3.5초 보이고 접힌다
+          wait: () => this.time.now - this.fightTourAt > 3500,
+          onEnter: () => { this.fightTourAt = this.time.now; },
+          text: '드랙\n넘으면 줄이 풀린다',
+          target: () => {
+            const f = this.fight; if (!f) return null;
+            const bw = 420, bx = GAME_WIDTH / 2 - bw / 2;
+            const dk = Math.min(1, this.currentDragKg() / Math.max(0.1, lineCapNowKg()));
+            return new Phaser.Geom.Rectangle(bx + bw * dk - 14, 54 - 14, 28, 36);
+          },
+        }],
+        alive: () => this.fpState === 'fighting',
+      }));
+    }
     this.applyFightWear(st.tension / 100, dt);   // 273차 — 한계 근처에서 버틴 시간만큼 줄이 지친다
 
     // ── 피로 페이즈 갱신 — 장력·릴링·견제가 피로를 누적, 슬랙이면 회복(긴장 유지) ──
@@ -3704,7 +3799,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
           playLineSnap();   // 211차
           LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
           this.failAndExit(floatToo ? '줄터짐! 찌까지 터졌습니다' : '줄터짐! 목줄이 터졌습니다',
-            `텐션이 한계를 넘어 ${floatToo ? '찌 위에서' : '목줄이'} 터졌습니다.\n손실: ${lost.join(', ')}\n\nU 채비하기에서 재장착 후 다시 캐스팅하세요.`);
+            `${st.dragKg >= st.lineCapKg ? '드랙을 줄보다 세게 잠가' : '드랙이 못 따라가는 순간 충격에'} ${floatToo ? '찌 위에서' : '목줄이'} 터졌습니다.\n손실: ${lost.join(', ')}\n\nU 채비하기에서 재장착 후 다시 캐스팅하세요.`);
           break;
         }
         case 'hook_off': {
@@ -3759,18 +3854,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.failAndExit('바늘이 펴졌습니다',
       `줄과 드랙이 바늘보다 세서, 큰 고기의 힘을 바늘이 버티지 못했습니다.\n손실: ${lost.join(', ')}\n\n`
       + '큰 고기를 노리는 채비에는 굵은 바늘(돌돔 바늘 · 참치 서클 훅)을 묶으세요.');
-  }
-
-  private forceLineBreak(): void {
-    // dev 무적(갓모드): 줄이 터지지 않는다 (손실·강제 종료 전부 무시)
-    if (isGod()) return;
-    const floatToo = Math.random() < 0.3;
-    const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');   // 206차 — 트리 기준
-    TitleStore.bump('lineBreak');
-    playLineSnap();   // 211차
-    LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
-    this.failAndExit('무리한 릴링! 줄이 터졌습니다',
-      `한계 텐션에서 릴링을 강행해 라인이 파단됐습니다.\n손실: ${lost.join(', ')}\n\n텐션이 높을 때는 릴링을 멈추고 드랙으로 버티세요.`);
   }
 
   /**
@@ -4405,14 +4488,60 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    * 드리프트 상태 조작 안내. 149차 — 구멍치기는 **흘리는 낚시가 아니다**:
    * 발밑 수직이라 횡이동·뒷줄견제·밑밥 리드가 의미 없고, 대신 들었다 내리는 고패질이 전부다.
    */
+  /**
+   * 371(6) 베일(베이트 릴은 클러치)을 열고 닫는다 — R · 핸들 첫 바퀴 · 챔질. 「탁」 소리와 릴 그림의 베일 암이 함께 바뀐다.
+   */
+  private setBail(open: boolean): void {
+    if (this.bailOpen === open) return;
+    this.bailOpen = open;
+    playBailClick();
+  }
+
+  /** 371(6) 휠 한 칸 — 드랙 노브를 돌린다(칸 끝이면 소리 없이 그대로) · 노브 게이지를 잠깐 띄운다 */
+  private turnDragKnob(delta: 1 | -1): void {
+    this.wheelTurns++;
+    const n = stepReelDrag(delta);
+    this.dragHudUntil = this.time.now + 1400;
+    if (n === null) return;
+    const v = reelDragView();
+    playDragClick(n / v.notches, delta > 0);
+  }
+
+  /**
+   * 371(6) 노브 게이지 — 릴 앞 노브 옆에 칸 열둘 · 권하는 칸 황동 테 · 지금 칸 채움(줄보다 센 칸은 빨강 빗금).
+   * 글이 아니라 칸과 색으로 읽힌다(R15). 휠을 돌린 뒤 1.4초만 보인다.
+   */
+  private drawDragKnobHud(): void {
+    const g = this.dragHudG ?? (this.dragHudG = this.add.graphics().setDepth(118));
+    g.clear();
+    if (this.time.now > this.dragHudUntil || !this.reelKnobPos) return;
+    const v = reelDragView();
+    if (!v.hasReel) return;
+    const cw = 7, ch = 12, gap = 2, w = v.notches * (cw + gap) - gap;
+    const x0 = Math.round(this.reelKnobPos.x - w / 2), y0 = Math.round(this.reelKnobPos.y - 34);
+    g.fillStyle(0x101820, 0.88); g.fillRoundedRect(x0 - 5, y0 - 5, w + 10, ch + 10, 4);
+    for (let i = 1; i <= v.notches; i++) {
+      const x = x0 + (i - 1) * (cw + gap);
+      const kg = v.reelMaxKg * (i / v.notches) ** 2;
+      const overLine = kg >= v.lineCapKg;
+      const fill = i <= v.notch;
+      g.fillStyle(fill ? (overLine ? cv(0xff5a4a) : cv(0x4af2a1)) : 0x2a3340, 1);
+      g.fillRect(x, y0, cw, ch);
+      if (overLine) drawHatch(g, x, y0, cw, ch, 0x101418, 0.6, 4);
+      if (i >= v.advisedLo && i <= v.advisedHi) { g.lineStyle(1.5, 0xc9a24a, 1); g.strokeRect(x - 1, y0 - 1, cw + 2, ch + 2); }
+    }
+    g.lineStyle(1, 0x2a5a8a, 1); g.strokeRoundedRect(x0 - 5, y0 - 5, w + 10, ch + 10, 4);
+  }
+
   /** 199차 — 스풀(베일)을 열고 닫는 순간 상태 줄만 바꾼다(구 하단 조작 띠가 하던 상황 알림) */
   private lastSpoolOpen = false;
   private refreshSpoolState(): void {
-    const open = !!this.spoolKey?.isDown && (this.fpState === 'drift' || this.fpState === 'fighting');
+    const open = !!this.bailOpen && (this.fpState === 'drift' || this.fpState === 'fighting');
     if (open === this.lastSpoolOpen) return;
     this.lastSpoolOpen = open;
-    if (open) this.stateText.setText(this.fpState === 'fighting' ? '줄 주는 중 — 고기가 원하는 방향으로 달립니다' : '스풀 개방 — 원줄이 나갑니다');
-    else if (this.fpState === 'fighting') this.stateText.setText('파이팅 — 텐션을 30~80 사이로 지키세요');
+    const bait = InventoryStore.reelSpec?.kind === 'bait';   // 371(6) 베이트 릴은 베일이 아니라 클러치
+    if (open) this.stateText.setText(this.fpState === 'fighting' ? '줄 주는 중 — 고기가 원하는 방향으로 달립니다' : bait ? '클러치 열림 — 원줄이 나갑니다' : '베일 열림 — 원줄이 나갑니다');
+    else if (this.fpState === 'fighting') this.stateText.setText('파이팅 — 초록 칸을 지키세요');
     else if (this.fpState === 'drift') this.stateText.setText(this.driftHintText());
   }
 
@@ -5121,12 +5250,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const bw = 420, bx = GAME_WIDTH / 2 - bw / 2, by = 54;
     g.fillStyle(0x101820, 0.9);
     g.fillRoundedRect(bx, by, bw, 18, 4);
-    // 안전 구간
+    // 안전 구간 — 371(6) 아래 끝은 이 드랙에서의 하한(드랙을 풀면 함께 내려간다 · 옛 30 고정)
+    this.lastSafeMinPct = st.safeMinPct;
+    const sLo = Math.max(0, Math.min(0.8, st.safeMinPct / 100));
     g.fillStyle(cv(0x1d4a30), 0.9);
-    g.fillRect(bx + bw * 0.3, by, bw * 0.5, 18);
+    g.fillRect(bx + bw * sLo, by, bw * (0.8 - sLo), 18);
+    // 371(6) 권하는 드랙(줄 세기의 1/4 ~ 1/3) — 황동 띠(게이지 아래 가장자리)
+    g.fillStyle(0xc9a24a, 0.95);
+    g.fillRect(bx + bw * 0.25, by + 18, bw * (1 / 3 - 0.25), 3);
     // 현재 텐션 — 251차 색 구분 보정
     const tRatio = st.tension / 100;
-    const tColor = cv(st.tension < 30 ? 0x66b8ff : st.tension > 80 ? 0xff5a4a : 0x4af2a1);
+    const tColor = cv(st.tension < st.safeMinPct ? 0x66b8ff : st.tension > 80 ? 0xff5a4a : 0x4af2a1);
     g.fillStyle(tColor, 1);
     g.fillRoundedRect(bx, by, bw * tRatio, 18, 4);
     // 251차 — 「모양으로도 표시」: 위험(80 위)에 빗금 · 안전 구간 경계 30 · 80 눈금(채움이 띠를 덮어도 보이게)
@@ -5137,6 +5271,15 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
     g.lineStyle(1.5, 0x2a5a8a, 1);
     g.strokeRoundedRect(bx, by, bw, 18, 4);
+    // 371(6) 드랙 = 장력이 멈추는 자리(넘으면 스풀이 미끄러진다) — 아래로 향한 흰 삼각(줄보다 세면 오른쪽 끝에 빨강)
+    if (st.lineCapKg > 0) {
+      const over = st.dragKg >= st.lineCapKg;
+      const dx = bx + bw * Math.min(1, st.dragKg / st.lineCapKg);
+      g.fillStyle(over ? cv(0xff5a4a) : 0xffffff, 1);
+      g.fillTriangle(dx - 5, by - 8, dx + 5, by - 8, dx, by - 1);
+      g.lineStyle(1, 0x101418, 0.9);
+      g.strokeTriangle(dx - 5, by - 8, dx + 5, by - 8, dx, by - 1);
+    }
 
     // ── 랜딩 진행 바 = **거리 진행도** (132차) — 수심 패널 거리축·수평뷰와 같은 값 ──
     g.fillStyle(0x101820, 0.9);
@@ -5171,7 +5314,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       g.strokeRoundedRect(sx, sy, sw, 8, 3);
       // ⚠ 합성 문자열은 사전을 비껴간다 — 붙이기 전에 t()로 번역한다(131차 교훈)
       const left = TUNING.fightPhys.slackHookOffSec * (1 - st.slackRisk)
-        / (this.spoolKey?.isDown ? TUNING.fightPhys.slackOpenGraceMult : 1);
+        / (this.bailOpen ? TUNING.fightPhys.slackOpenGraceMult : 1);
       this.slackWarnText
         .setText(`${t('줄이 느슨합니다 — 바늘 빠짐까지')} ${left.toFixed(1)}${t('초')}`)
         .setColor(cvCss(st.slackRisk > 0.6 ? '#ff5a4a' : '#ffb26b'))
@@ -5191,7 +5334,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         .setColor(cvCss(st.response === 'good' ? '#4af2a1' : '#ff5a4a')).setVisible(true);
     } else this.responseText.setVisible(false);
     this.probText.setText([
-      `텐션 ${st.tension.toFixed(0)} / 100  (안전 30~80)${load ? '  ' + load : ''}`,
+      `텐션 ${st.tension.toFixed(0)} / 100  (안전 ${Math.round(st.safeMinPct)}~80)${load ? '  ' + load : ''}`,
       dragLine,
       `랜딩 ${st.progress.toFixed(0)}%  (남은 거리 ${Math.max(0, this.distM - TUNING.fightDist.landRangeM).toFixed(1)}m)`,
       `제압 ${st.subdue.toFixed(0)}%${st.subdue >= 100 ? ' — 완전 제압!' : ''}`,
@@ -5370,8 +5513,20 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     g.fillCircle(spx, spy, 4);
     g.lineStyle(1.5, 0xb8c2cc, 1);
     g.beginPath();
-    g.arc(spx, spy, 8.5, ang0 - 1.15, ang0 + 1.15);
+    // 371(6) 베일 암 — 열리면 반대쪽으로 젖혀진다(베이트 릴은 클러치라 그대로 · 아래 노브만)
+    const bailFlip = this.bailOpen && InventoryStore.reelSpec?.kind !== 'bait' ? Math.PI : 0;
+    g.arc(spx, spy, 8.5, ang0 - 1.15 + bailFlip, ang0 + 1.15 + bailFlip);
     g.strokePath();
+    // 371(6) 앞 드랙 노브 — 스풀 앞 둥근 손잡이 · 칸만큼 돌아간 눈금(마우스 휠)
+    {
+      const dv = reelDragView();
+      const kx = spx + Math.cos(ang0) * 6, ky = spy + Math.sin(ang0) * 6;
+      g.fillStyle(0x3a3a44, 1); g.fillCircle(kx, ky, 4.2);
+      g.lineStyle(1, 0xc9a24a, 1); g.strokeCircle(kx, ky, 4.2);
+      const a = -Math.PI * 0.8 + (Math.PI * 1.6) * ((dv.notch - 1) / Math.max(1, dv.notches - 1));
+      g.lineStyle(1.5, 0xffe28a, 1); g.lineBetween(kx, ky, kx + Math.cos(a) * 3.6, ky + Math.sin(a) * 3.6);
+      this.reelKnobPos = { x: kx, y: ky };
+    }
     // 핸들 — **로드 기준** 좌/우 (버트→팁 진행 방향에서 본 좌/우, 설정 연동)
     const handleN = ang0 + (this.reelHandleSide === 'left' ? -1 : 1) * (Math.PI / 2);
     const hx = rcx + Math.cos(handleN) * 15;
@@ -5392,7 +5547,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     let drawAlpha = lineAlpha;
     if (this.fight) {
       const t = this.fight.tension;
-      lineColor = cv(t < 30 ? 0x66b8ff : t > 80 ? 0xff5a4a : 0x4af2a1);
+      lineColor = cv(t < this.lastSafeMinPct ? 0x66b8ff : t > 80 ? 0xff5a4a : 0x4af2a1);
       drawAlpha = Math.max(lineAlpha, 0.75);   // 파이팅 텐션 피드백은 항상 또렷하게
     }
     g.lineStyle(TUNING.retrieve.mainLineWidth, lineColor, drawAlpha);

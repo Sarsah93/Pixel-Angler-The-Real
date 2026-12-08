@@ -994,8 +994,10 @@ export interface TuningConfig {
     /** 드랙 미끄럼 1kg당 줄이 나가는 속도(m/s) · 상한 */
     slipMpsPerKg: number;
     slipMaxMps: number;
-    /** 드랙이 미끄러지는 동안 감기 손실 상한(0~1 — 1이면 미끄러지는 만큼 전부 헛돈다) */
+    /** 드랙이 미끄러지는 동안 감기 손실(0~1 — 1이면 감아도 스풀이 헛돌아 거리가 줄지 않는다 · 371(6) 0.85 → 1) */
     slipReelCut: number;
+    /** 371(6) 드랙이 미끄러지는 동안 감으면 원줄이 꼬여 닳는다 — 초당 마모(0 ~ 1 눈금 · 「쓸림」 0.2) */
+    twistWearPerSec: number;
     /** 감는 중 하중(reelLoadKg)에 기어 배율을 몇 제곱으로 곱하나 — 하이기어는 감을 때 더 당긴다 */
     gearLoadExp: number;
   };
@@ -1869,7 +1871,8 @@ export const TUNING: TuningConfig = {
     baitWindMult: 0.85,
     slipMpsPerKg: 0.35,
     slipMaxMps: 1.6,
-    slipReelCut: 0.85,
+    slipReelCut: 1,   // 371(6) 미끄러지는 동안 감으면 거리가 줄지 않고 줄이 꼬인다(사용자 결정)
+    twistWearPerSec: 0.012,
     gearLoadExp: 1,
   },
   tidePhase: {
@@ -2112,6 +2115,7 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'rodCarry.windAccelPerMs2', min: 0, max: 20, step: 0.5, category: 'feel', label: '매단 채비 바람 흔들림' },
   { path: 'reelFight.slipMpsPerKg', min: 0, max: 1.5, step: 0.05, category: 'balance', label: '드랙 미끄럼 줄 방출(m/s·kg)' },
   { path: 'reelFight.slipReelCut', min: 0, max: 1, step: 0.05, category: 'balance', label: '드랙 미끄럼 감기 손실' },
+  { path: 'reelFight.twistWearPerSec', min: 0, max: 0.05, step: 0.002, category: 'balance', label: '미끄러질 때 감기 — 줄 꼬임 마모(초당)' },
   { path: 'reelFight.sizePowerExp', min: 0, max: 1, step: 0.05, category: 'balance', label: '릴 크기 감기 힘 지수' },
   { path: 'reelFight.bigReelFloorRef', min: 1000, max: 20000, step: 500, category: 'balance', label: '회수 바닥이 커지기 시작하는 번수' },
   { path: 'reelFight.gearLoadExp', min: 0, max: 2, step: 0.1, category: 'balance', label: '하이기어 감기 하중 지수' },

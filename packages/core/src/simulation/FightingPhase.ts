@@ -72,6 +72,13 @@ export interface FightInput {
    * 바늘털이(jump) 정대응으로 인정된다. 대가는 **거리 손실 + 제압도 정체 + 슬랙 바늘빠짐 위험**.
    */
   spoolOpen?: boolean;
+  /**
+   * 371(6) — **지금 드랙(kg) · 릴 노브(마우스 휠)**. 지정하면 이 값 하나가 드랙이다(줄 세기 몫 상수를 쓰지 않는다).
+   * 요구 장력이 드랙을 넘으면 스풀이 미끄러져 장력은 드랙에서 멈추고 넘친 만큼(`dragSlipKg`) 고기가 줄을 끌고 나간다.
+   * 줄이 터지는 것은 드랙을 줄보다 세게 잠갔을 때(장력이 줄 세기에 닿음)와 드랙이 못 따라가는 순간 충격뿐이다.
+   * 릴 최대 드랙(`reelDragKg`)보다 세게 잠글 수는 없다. 미지정 = 옛 규칙(줄 세기 × 0.85 / 감는 중 0.97).
+   */
+  dragKg?: number;
 }
 
 export type FightEvent = 'none' | 'landed' | 'escaped' | 'line_break' | 'hook_off';
@@ -107,6 +114,8 @@ export interface FightStatus {
    * 줄을 주는 동안 **경고를 눈으로 볼 수 있어야** 억울하지 않다 — HUD가 이 값을 그린다.
    */
   slackRisk: number;
+  /** 371(6) 이 고기 · 이 드랙에서 「느슨함」이 시작되는 게이지 값(안전 구간 아래 끝 — 드랙을 풀면 함께 내려간다) */
+  safeMinPct: number;
 }
 
 export interface FightingFishSpec {
@@ -170,6 +179,8 @@ export class FightingPhase {
   /** 210차 — 릴 드랙 미끄럼(kg) · 지금 드랙(kg) */
   private lastDragSlipKg = 0;
   private lastDragKg = 0;
+  /** 371(6) 지난 걸음의 노브 드랙(kg · 0 = 옛 규칙) */
+  private knobDragKg = 0;
   private lastResponse: FightResponse = 'neutral';
 
   private readonly power: number;
@@ -415,20 +426,25 @@ export class FightingPhase {
     //  터진다. 일상적인 파단은 이제 "한계 텐션에서 릴링 강행"(과부하)이 담당한다.
     //  210차 — 릴 최대 드랙이 줄 쪽 상한보다 약하면 **릴이 먼저 미끄러진다**. 줄은 지키지만
     //  넘친 장력만큼(dragSlipKg) 고기가 줄을 끌고 나간다(거리 물리는 호출부). 충격 하중은 그대로 터진다.
-    const lineDrag = this.lineCapKg * (reeling ? P.reelDragCapFrac : P.dragCapFrac);
+    //  371(6) — 노브 드랙(`input.dragKg`)이 오면 그것이 드랙이다. 줄 세기 몫 상수는 옛 호출부만 쓴다.
+    const knob = input.dragKg !== undefined && input.dragKg > 0;
+    const lineDrag = knob ? input.dragKg! : this.lineCapKg * (reeling ? P.reelDragCapFrac : P.dragCapFrac);
     const dragKg = this.reelDragKg > 0 ? Math.min(lineDrag, this.reelDragKg) : lineDrag;
     this.lastDragKg = dragKg;
     this.lastDragSlipKg = 0;
+    this.knobDragKg = knob ? dragKg : 0;
     //  324차 — 릴 드랙이 줄보다 훨씬 약하게 물린 채비(큰 고기 채비 — 합사 12호 108kg에 드랙 30kg)는
     //  스풀이 일찍 돌기 시작해 충격을 드랙이 먼저 받아 낸다. 충격 임계가 √(줄 쪽 상한 ÷ 릴 드랙)배로 는다.
     //  릴 드랙이 줄 쪽 상한 이상인 채비(대부분의 옛 채비)는 그대로다.
+    //  371(6) 노브 드랙도 같은 이치 — 드랙을 풀어 둘수록 스풀이 일찍 돌아 충격을 먼저 받아 낸다.
     const lineDragBase = this.lineCapKg * P.dragCapFrac;
-    const shockRelief = this.reelDragKg > 0 && this.reelDragKg < lineDragBase
-      ? Math.pow(lineDragBase / this.reelDragKg, P.shockDragRelief) : 1;
+    const slipAt = knob ? dragKg : this.reelDragKg;
+    const shockRelief = slipAt > 0 && slipAt < lineDragBase
+      ? Math.pow(lineDragBase / slipAt, P.shockDragRelief) : 1;
     this.lastShockCapKg = this.lineCapKg * P.shockBreakFrac * shockRelief;
     if (demand <= this.lastShockCapKg) {
-      if (this.reelDragKg > 0 && this.reelDragKg < lineDrag && demand > this.reelDragKg) {
-        this.lastDragSlipKg = demand - this.reelDragKg;
+      if (knob ? demand > dragKg : (this.reelDragKg > 0 && this.reelDragKg < lineDrag && demand > this.reelDragKg)) {
+        this.lastDragSlipKg = demand - (knob ? dragKg : this.reelDragKg);
       }
       demand = Math.min(demand, dragKg);
     }
@@ -459,6 +475,8 @@ export class FightingPhase {
     // 324차 — 릴 드랙이 줄보다 훨씬 약하면(굵은 합사 + 드랙 한계) 드랙이 미끄러져 게이지를 안전대까지 올릴 수 없다.
     //   「못 거는 장력을 못 걸었다고 벌하지 않는다」(133차)와 같은 이치 — 드랙이 허락하는 장력의 80%를 하한으로 본다.
     if (this.reelDragKg > 0) floor = Math.min(floor, this.reelDragKg / this.lineCapKg * 100 * TUNING.fightPhys.safeDragFrac);
+    //   371(6) 노브 드랙을 풀어 두었어도 같다 — 드랙이 허락하는 장력의 80%가 하한(풀어 둔 드랙을 「느슨함」으로 벌하지 않는다).
+    if (this.knobDragKg > 0) floor = Math.min(floor, this.knobDragKg / this.lineCapKg * 100 * TUNING.fightPhys.safeDragFrac);
     return floor;
   }
 
@@ -498,6 +516,7 @@ export class FightingPhase {
       dragKg: this.lastDragKg,
       response: this.lastResponse,
       slackRisk: this.slackRisk,
+      safeMinPct: this.physical ? this.safeMin() : SAFE_MIN,
     };
   }
 }

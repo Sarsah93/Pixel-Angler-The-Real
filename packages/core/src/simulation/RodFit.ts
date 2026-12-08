@@ -221,6 +221,60 @@ export function effectiveDragKg(lineCapKg: number, lineFrac: number, reel: ReelI
   return reel ? Math.min(byLine, reel.maxDragKg) : byLine;
 }
 
+// ── 371(6) 드랙 조절 — 릴 노브 칸(마우스 휠) ──
+/** 드랙 노브 칸 수(1 ~ 12 — 0은 없다 · 아주 풀어도 조금은 잡는다) */
+export const DRAG_NOTCHES = 12;
+/** 처음 쓰는 릴 · 옛 세이브의 기본 드랙 — 줄 세기의 이 몫(권하는 범위 1/4 ~ 1/3의 가운데 · 사용자 결정) */
+export const DRAG_DEFAULT_LINE_FRAC = 0.3;
+/** 권하는 드랙 범위(줄 세기의 몫) — 게이지의 황동 눈금 */
+export const DRAG_ADVISED_LINE_FRAC: readonly [number, number] = [0.25, 1 / 3];
+
+/**
+ * 노브 칸 → 드랙(kg). 칸은 릴 최대 드랙을 **제곱 눈금**으로 나눈다 — 실제 드랙 와셔처럼 풀린 쪽은 촘촘하고 조인 쪽은 성글다.
+ * (가는 줄에 큰 릴을 물려도 아랫칸으로 줄 세기의 1/4 언저리를 맞출 수 있다 — 25kg 릴 1칸 0.17kg · 3칸 1.6kg)
+ */
+export function dragKgAtNotch(reelMaxKg: number, notch: number): number {
+  const n = Math.max(1, Math.min(DRAG_NOTCHES, Math.round(notch)));
+  return Math.max(0, reelMaxKg) * (n / DRAG_NOTCHES) ** 2;
+}
+
+/** 줄 세기의 몫 → 가장 가까운 칸(1 ~ 12) — 기본 칸 · 황동 눈금 자리 */
+export function dragNotchForLineFrac(reelMaxKg: number, lineCapKg: number, lineFrac: number): number {
+  if (!(reelMaxKg > 0)) return DRAG_NOTCHES;
+  const k = Math.sqrt(Math.max(0, (lineCapKg * lineFrac) / reelMaxKg));
+  return Math.max(1, Math.min(DRAG_NOTCHES, Math.round(k * DRAG_NOTCHES)));
+}
+
+/** 처음 쓰는 릴의 칸 — 줄 세기의 30%에 가장 가까운 칸 */
+export function defaultDragNotch(reelMaxKg: number, lineCapKg: number): number {
+  return dragNotchForLineFrac(reelMaxKg, lineCapKg, DRAG_DEFAULT_LINE_FRAC);
+}
+
+/**
+ * 371(6) 지금 드랙이 줄 세기에 견줘 어디인가 — 「느슨함」(1/4 아래) · 「알맞음」 · 「셈」(1/3 위) · 「줄보다 셈」(줄이 먼저 터진다).
+ * 화면은 글이 아니라 게이지 색 · 눈금으로 보인다.
+ */
+export type DragBand = 'loose' | 'advised' | 'firm' | 'over';
+export function dragBandOf(dragKg: number, lineCapKg: number): DragBand {
+  if (!(lineCapKg > 0)) return 'advised';
+  const f = dragKg / lineCapKg;
+  if (f >= 1) return 'over';
+  if (f > DRAG_ADVISED_LINE_FRAC[1] + 0.02) return 'firm';
+  if (f < DRAG_ADVISED_LINE_FRAC[0] - 0.02) return 'loose';
+  return 'advised';
+}
+
+/**
+ * 371(6) 드랙이 너무 풀리면 챔질이 덜 박힌다 — 줄 세기의 몫이 0.15 아래면 줄어든다(0.05면 반 · 그 아래 0.4배까지).
+ * 실제로 드랙이 헐거우면 챔질하는 순간 스풀이 돌아 바늘 끝까지 힘이 가지 않는다.
+ */
+export function hooksetDragMult(dragKg: number, lineCapKg: number): number {
+  if (!(lineCapKg > 0)) return 1;
+  const f = dragKg / lineCapKg;
+  if (f >= 0.15) return 1;
+  return Math.max(0.4, 0.4 + 0.6 * (f / 0.15));
+}
+
 /** 릴 드랙이 줄보다 먼저 미끄러지나(드랙이 줄을 지키는 채비인가) */
 export function reelDragBinds(lineCapKg: number, lineFrac: number, reel: ReelItemSpec | undefined): boolean {
   return !!reel && reel.maxDragKg < lineCapKg * lineFrac;

@@ -299,6 +299,8 @@ export interface InvItem {
   plateWip?: PlateWipData;
   /** 136차 — 장비 고장·파손 상태 (없으면 정상) */
   fault?: GearFaultId;
+  /** 371(6) 릴 드랙 노브 칸(1 ~ 12 · 마우스 휠). 없으면 줄 세기의 30%에 가장 가까운 칸(`defaultDragNotch` — 옛 세이브 · 새 릴) */
+  dragNotch?: number;
   /** 359(2) 겉옷 · 우산이 닳은 정도(0 ~ 100 · 없으면 새것) — 다 닳으면 따뜻함 · 방수가 절반. 옷가게 · 브랜드 매장에서 수선 */
   wearPct?: number;
   /** 222차 — 손으로 만든 장비의 품질(좋음 · 훌륭함). 고장이 날 때 그만큼 버틴다(`setFault`) */

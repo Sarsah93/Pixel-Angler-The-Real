@@ -125,7 +125,7 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { pre: true, castN: 0, flightX: 2, reelX: 6, reelSkillX: 1, settleX: 2, chargeX: 1.6, swingX: 1.4, fastChargeX: 1.8, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
+  const O = { pre: true, castN: 0, flightX: 2, reelX: 6, reelSkillX: 1, lineKg: 3, reelMaxKg: 5, fishKg: 3, dragNotch: 0, settleX: 2, chargeX: 1.6, swingX: 1.4, fastChargeX: 1.8, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
     stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
@@ -167,6 +167,73 @@
     if (hc > 0 && Math.random() < hc) { damage('rod_guide', '무거운 채비가 흔들려 대 끝을 때렸다'); return; }
     log(`흔들림 — 감김 ${(tc * 100).toFixed(1)}%${O.rig === 'sinker' ? ` · 가이드 ${(hc * 100).toFixed(1)}%` : ''} · 무사`, 'mute');
   }
+  // ── 371(6) 드랙 노브 · 베일 ──
+  let knobHudUntil = 0;
+  /** 지금 칸 · 드랙 kg · 권하는 칸(게임 store/ReelDrag와 같은 식 — core 노브 함수) */
+  function dragView() {
+    const notch = O.dragNotch >= 1 ? O.dragNotch : C4.defaultDragNotch(O.reelMaxKg, O.lineKg);
+    return { notch, notches: C4.DRAG_NOTCHES, kg: C4.dragKgAtNotch(O.reelMaxKg, notch), reelMaxKg: O.reelMaxKg, lineKg: O.lineKg,
+      lo: C4.dragNotchForLineFrac(O.reelMaxKg, O.lineKg, C4.DRAG_ADVISED_LINE_FRAC[0]), hi: C4.dragNotchForLineFrac(O.reelMaxKg, O.lineKg, C4.DRAG_ADVISED_LINE_FRAC[1]),
+      band: C4.dragBandOf(C4.dragKgAtNotch(O.reelMaxKg, notch), O.lineKg) };
+  }
+  function knobClick(t01, up) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+      o.type = 'square'; o.frequency.setValueAtTime((up ? 1500 : 1200) + t01 * 900, t); o.frequency.exponentialRampToValueAtTime(700 + t01 * 400, t + 0.022);
+      g.gain.setValueAtTime(0.045, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + 0.04);
+    } catch { /* 소리 없이 */ }
+  }
+  function bailClick() { knobClick(0.2, false); }
+  function turnKnob(delta) {
+    const v = dragView(), n = Math.max(1, Math.min(v.notches, v.notch + delta));
+    knobHudUntil = now + 1400;
+    if (n === v.notch) return;
+    O.dragNotch = n; knobClick(n / v.notches, delta > 0); drawDragGauge();
+  }
+  function toggleBail() {
+    const c = P.cs; if (!c || !c.landed || c.phase !== 'settle') { log('베일 — 채비가 물에 있을 때(착수 뒤)', 'mute'); return; }
+    c.bail = !c.bail; bailClick(); log(c.bail ? '베일 열림 — 원줄이 나간다' : '베일 닫힘', 'mute');
+  }
+  function drawDragGauge() {
+    const g = $('dragGauge'); if (!g) return;
+    const x = g.getContext('2d'), v = dragView(), W = g.width, H = g.height, cw = (W - 12) / v.notches - 3;
+    x.clearRect(0, 0, W, H);
+    for (let i = 1; i <= v.notches; i++) {
+      const px = 6 + (i - 1) * (cw + 3), kg = C4.dragKgAtNotch(v.reelMaxKg, i), over = kg >= v.lineKg;
+      x.fillStyle = i <= v.notch ? (over ? '#ff5a4a' : '#4af2a1') : '#2a3340'; x.fillRect(px, 10, cw, 22);
+      if (over) { x.strokeStyle = 'rgba(16,20,24,.6)'; x.lineWidth = 1; for (let d = -22; d < cw; d += 5) { x.beginPath(); x.moveTo(px + d, 32); x.lineTo(px + d + 22, 10); x.stroke(); } x.clearRect(px + cw, 8, 3, 26); }
+      if (i >= v.lo && i <= v.hi) { x.strokeStyle = '#c9a24a'; x.lineWidth = 2; x.strokeRect(px - 1, 9, cw + 2, 24); }
+    }
+    $('dragNow').textContent = `${v.notch}칸 · 드랙 ${v.kg.toFixed(2)}kg = 줄 세기의 ${Math.round(v.kg / v.lineKg * 100)}% · ${{ loose: '느슨함', advised: '알맞음', firm: '셈', over: '줄보다 셈(터진다)' }[v.band]}`;
+  }
+  /** 371(6) 드랙 싸움 시험 — 게임 싸움 식(core FightingPhase · 노브 드랙)을 40초 · 늘 감기로 돌린다 */
+  function runDragTest() {
+    const v = dragView(), f = new C4.FightingPhase({ powerFactor: 0.75, tackleA: 0.7, patternWeights: { jump: 0.2, dive: 0.5, lateral: 0.3 }, intervalMult: 1, mouthFragility: 0,
+      weightKg: O.fishKg, burstMult: 4, bodyForm: 'roundish', lineCapacityKg: O.lineKg, reelDragKg: O.reelMaxKg, baseEscapePerSec: 0 });
+    // 게임과 같게 고기가 지친다(core FishFatigueModel — 감성돔 기준) · 패턴 대응 없이 늘 감는다(가장 거친 조작)
+    const fat = new C4.FishFatigueModel('black_porgy', O.fishKg, 1);
+    const tr = [], dt = 0.05; let out = 0, slip = 0, ev = 'none', t = 0, last = null;
+    for (; t < 40 && ev === 'none'; t += dt) {
+      const st = f.update({ dtSec: dt, holding: false, reeling: true, thrustGate: last?.thrustGate ?? 1, fatigueRatio: last?.ratio ?? 1, landProgress: 0, dragKg: v.kg });
+      last = fat.update({ dtSec: dt, reeling: true, holding: false, tensionRatio: st.tension / 100, randomUnit: Math.random() });
+      if (st.dragSlipKg > 0) { slip += dt; out += Math.min(1.6, st.dragSlipKg * 0.35) * dt; }
+      ev = st.event; tr.push({ t, T: st.tension, out });
+    }
+    const g = $('dragPlot'), x = g.getContext('2d'), W = g.width, H = g.height, py = (pct) => H - 8 - (H - 16) * Math.min(1.2, pct / 100) / 1.2, px = (tt) => 6 + (W - 12) * tt / 40;
+    x.clearRect(0, 0, W, H); x.fillStyle = '#101820'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#ff5a4a'; x.lineWidth = 1; x.beginPath(); x.moveTo(6, py(100)); x.lineTo(W - 6, py(100)); x.stroke();
+    x.setLineDash([4, 3]); x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(6, py(v.kg / O.lineKg * 100)); x.lineTo(W - 6, py(v.kg / O.lineKg * 100)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = 'rgba(201,162,74,.35)'; x.fillRect(6, py(100 / 3), W - 12, py(25) - py(100 / 3));
+    const om = Math.max(5, out);
+    x.strokeStyle = '#66b8ff'; x.beginPath(); tr.forEach((r, i) => { const yy = H - 8 - (H - 16) * r.out / om; i ? x.lineTo(px(r.t), yy) : x.moveTo(px(r.t), yy); }); x.stroke();
+    x.strokeStyle = '#4af2a1'; x.lineWidth = 1.5; x.beginPath(); tr.forEach((r, i) => (i ? x.lineTo(px(r.t), py(r.T)) : x.moveTo(px(r.t), py(r.T)))); x.stroke();
+    const end = ev === 'line_break' ? `줄이 터졌다(${t.toFixed(1)}초)` : ev === 'hook_off' ? `바늘이 빠졌다(${t.toFixed(1)}초)` : ev === 'escaped' ? '놓쳤다' : '40초 버팀';
+    $('dragOut').textContent = `${end} · 미끄러진 시간 ${slip.toFixed(1)}초 · 나간 줄 ${out.toFixed(1)}m(그동안 감아도 거리 0 · 줄 꼬임)`;
+    log(`드랙 싸움 시험 — 고기 ${O.fishKg}kg · 줄 ${O.lineKg}kg · 드랙 ${v.kg.toFixed(2)}kg → ${end}`, ev === 'line_break' ? 'warn' : 'mute');
+  }
+
   function pressH() {
     if (P.busy > 0 || P.cs) return;
     if (P.tip) { say('대가 손에 없다 — 「새 대로」', 'mute'); return; }
@@ -440,7 +507,7 @@
       pr.vx = (R.x - pr.x) / dt; pr.vy = (R.g - pr.y) / dt; pr.vz = (Math.max(0, R.g - R.y) - pr.z) / dt;
       pr.x = R.x; pr.y = R.g; pr.z = Math.max(0, R.g - R.y);
       if (sim.phase === 'landed') {
-        pr.z = 0; c.landed = true; c.phase = 'settle'; c.since = 0; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y);
+        pr.z = 0; c.landed = true; c.phase = 'settle'; c.since = 0; c.bail = true; c.land = { x: pr.x, y: pr.y }; splash(pr.x, pr.y);   // 371(6) 던질 때 연 베일은 열린 채(c.bail)
         c.landTip = c.lastTip ? { x: c.lastTip.x, y: c.lastTip.y, g: c.lastTip.g } : c.anchor;
         const dM = Math.hypot(sim.landAt[0], sim.landAt[1]), rk = `${O.rig}|${O.rodLen}|${O.reel}|${O.form}`;
         P.rec = P.rec || {};
@@ -461,6 +528,7 @@
         // 371 — 끌려오는 회수(사용자 「자석처럼 … 아니라 … 질질 끌려오듯이」): 감는 속도(약 2m/s · 32px = 1m)로 땅을 튀며 · 6초 넘지 않게
         const d0 = Math.hypot(c.land.x - P.x, c.land.y - P.y);
         c.phase = 'back'; c.back = { v: Math.max(2 * 32, d0 / 6), lift: 0, trav: 0, vx: 0, vy: 0 };
+        if (c.bail) { c.bail = false; bailClick(); log('베일 닫힘 — 핸들 첫 바퀴', 'mute'); }   // 371(6) 감기 시작 = 닫힘
       }
       return;
     }
@@ -758,6 +826,7 @@
     const k = e.key.toLowerCase();
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd', 'shift'].includes(k)) { keys.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
     if (k === 'h' && !e.repeat) pressH();
+    if (k === 'r' && !e.repeat) toggleBail();   // 371(6) 베일 열기 / 닫기
     if (k === 'c' && !e.repeat) { if (!trigger()) startCharge(); }   // 371 휘두르는 도중이면 방아쇠
   });
   window.addEventListener('keyup', (e) => { const k = e.key.toLowerCase(); keys.delete(k); if (k === 'c') releaseCharge(); });
@@ -765,6 +834,8 @@
   let ptr = null;
   const toWorld = (e) => { const r = cv.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * VW + cam.x, y: ((e.clientY - r.top) / r.height) * VH + cam.y }; };
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptr = toWorld(e); cv.focus({ preventScroll: true }); });
+  // 371(6) 휠 = 드랙 노브(위로 조임 · 아래로 풂) — 대를 든 채(게임 필드와 같은 규칙) · 페이지는 굴리지 않는다
+  cv.addEventListener('wheel', (e) => { if (P.tip) return; e.preventDefault(); turnKnob(e.deltaY < 0 ? 1 : -1); }, { passive: false });
   cv.addEventListener('pointermove', (e) => { if (ptr) ptr = toWorld(e); });
   const ptrEnd = () => { ptr = null; };
   cv.addEventListener('pointerup', ptrEnd); cv.addEventListener('pointercancel', ptrEnd);
@@ -1060,6 +1131,16 @@
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.strokeText(dtg.msg, tx, ty); ctx.fillStyle = '#151a21'; ctx.fillText(dtg.msg, tx, ty);
       ctx.globalAlpha = 1;
     }
+    // 371(6) 머리 위 드랙 칸 게이지(휠을 굴린 뒤 1.4초)
+    if (now < knobHudUntil) {
+      const v = dragView(), cw = 4, ch = 7, w = v.notches * (cw + 1) - 1, x0 = Math.round(P.x - cx - w / 2), y0 = Math.round(P.y - cy - 78);
+      ctx.fillStyle = 'rgba(16,24,32,.85)'; ctx.fillRect(x0 - 3, y0 - 3, w + 6, ch + 6);
+      for (let i = 1; i <= v.notches; i++) {
+        const x = x0 + (i - 1) * (cw + 1), over = C4.dragKgAtNotch(v.reelMaxKg, i) >= v.lineKg;
+        ctx.fillStyle = i <= v.notch ? (over ? '#ff5a4a' : '#4af2a1') : '#2a3340'; ctx.fillRect(x, y0, cw, ch);
+        if (i >= v.lo && i <= v.hi) { ctx.strokeStyle = '#c9a24a'; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y0 - 0.5, cw + 1, ch + 1); }
+      }
+    }
     // 머리 위 말(흰 테 검은 글자 — R14)
     const msg = P.busy > 0 ? P.busyWhat : now < toast.until ? toast.msg : '';
     if (msg) {
@@ -1116,6 +1197,8 @@
   for (const [id, k] of SPEED) $(id).addEventListener('input', (e) => { O[k] = Number(e.target.value); showSpeed(); refresh(); });
   $('pSpeedReset').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
     Object.assign(O, b.dataset.v === 'real' ? { chargeX: 1, swingX: 1, flightX: 1, reelX: 1, settleX: 1 } : { chargeX: 1.6, swingX: 1.4, flightX: 2, reelX: 6, settleX: 2 }); showSpeed(); refresh(); });
+  seg('pLine', 'lineKg', () => { O.dragNotch = 0; drawDragGauge(); }); seg('pReelMax', 'reelMaxKg', () => { O.dragNotch = 0; drawDragGauge(); }); seg('pFishKg', 'fishKg');
+  $('dragTest').addEventListener('click', runDragTest); drawDragGauge();
   seg('pRec', 'rec'); seg('pCastSpeed', 'castSpeed', showSpeed);
   seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill'); seg('pBottom', 'bottom'); seg('pWave', 'wave'); seg('pHand', 'hand', () => { restDangle(); log(`대를 쥔 손 — ${O.hand === 'L' ? '왼손(거울로 구운 그림 · 릴 핸들은 오른쪽)' : '오른손(릴 핸들은 왼쪽)'}`, 'mute'); });
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });

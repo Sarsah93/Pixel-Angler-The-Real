@@ -421,6 +421,16 @@ export function playReelTick(load01 = 0): void {
   tone(ac, { type: 'square', f0: 2400 - l * 1100, dur: 0.018, peak: 0.022 + l * 0.01, attack: 0.001 });
 }
 
+/** 371(6) 드랙 노브 한 칸 — 「딱」(조일수록 높게 · 풀면 낮게) */
+export function playDragClick(tight01 = 0.5, tighten = true): void {
+  const ac = audioContext();
+  if (!ac) return;
+  note('reel');
+  const k = Math.max(0, Math.min(1, tight01));
+  tone(ac, { type: 'square', f0: (tighten ? 1500 : 1200) + k * 900, f1: 700 + k * 400, dur: 0.022, peak: 0.045, attack: 0.001 });
+  noise(ac, { dur: 0.025, peak: 0.02, filter: 'highpass', f0: 3500, q: 0.7 });
+}
+
 /** 드랙이 풀린다 — 스풀이 역회전하는 지지직(세기 0~1 — 넘친 장력만큼 촘촘하게) */
 export function playDragZing(intensity01 = 0.5): void {
   const ac = audioContext();

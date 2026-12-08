@@ -262,7 +262,8 @@ import { CoolerStore } from '../store/CoolerStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { KarmaStore } from '../store/KarmaStore.js';   // 371 끊긴 봉돌
-import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick, playCastTiming } from '../audio/Sfx.js';
+import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick, playCastTiming, playDragClick } from '../audio/Sfx.js';
+import { stepReelDrag, reelDragView } from '../store/ReelDrag.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
 import { dressedOf, regionWear, regionWindy, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
 import { offlineWakeLines } from '../data/WakeLines.js';
@@ -887,6 +888,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
     this.castReel = null;
     this.castSim = null; this.castSimAnchor = null; this.castCHeld = false;
+    this.fieldDragG = undefined; this.fieldDragHudUntil = 0;   // 371(6) 다시 들어올 때 지난 판 그래픽을 쓰지 않는다
     this.castDistTag = undefined; this.castFb = null; this.castPred = null; this.castPredM = null; this.castArcLast = null;   // 371(5)
     this.castWindup = 0;
     this.rainDrops = [];
@@ -3669,6 +3671,15 @@ export class RegionFieldScene extends Phaser.Scene {
       });
     }
 
+    // 371(6) 대를 세워 들고 있으면 마우스 휠 = 릴 드랙 노브(위로 조임 · 아래로 풂) — 머리 위에 칸 게이지가 잠깐 뜬다
+    this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
+      if (dy === 0 || this.uiBlocked || !this.rodHeldUp() || !InventoryStore.reelSpec) return;
+      const delta: 1 | -1 = dy < 0 ? 1 : -1;
+      const n = stepReelDrag(delta);
+      this.fieldDragHudUntil = this.time.now + 1400;
+      if (n !== null) playDragClick(n / reelDragView().notches, delta > 0);
+    });
+
     // 좌클릭 차지 캐스팅 (바다 인접 + 낚싯대 슬롯) / 설치 모드 중엔 설치 확정
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (import.meta.env.DEV && this.seamless && isMapEditorOpen() && p.rightButtonDown() && mapEditorState.mode === 'road') {
@@ -3904,6 +3915,33 @@ export class RegionFieldScene extends Phaser.Scene {
   private lastRunAt = -1e9;
   /** 훅 키퍼에 걸기 · 감긴 줄 풀기 동안 멈춰 선다 */
   private carryBusyUntil = 0;
+
+  /** 371(6) 휠로 드랙을 돌린 뒤 머리 위 칸 게이지를 보일 때까지(시각 ms) */
+  private fieldDragHudUntil = 0;
+  private fieldDragG?: Phaser.GameObjects.Graphics;
+
+  /**
+   * 371(6) 머리 위 드랙 칸 게이지 — 칸 열둘 · 권하는 칸 황동 테 · 지금 칸까지 채움(줄보다 센 칸은 빨강).
+   * 글 없이 칸과 색(R15) · 사람을 따라다닌다(화면 고정이 아니다).
+   */
+  private drawFieldDragHud(): void {
+    const show = this.time.now <= this.fieldDragHudUntil && this.rodHeldUp() && !!this.playerBody;
+    if (!show) { this.fieldDragG?.clear(); return; }
+    const g = this.fieldDragG ?? (this.fieldDragG = this.add.graphics());
+    g.clear();
+    const v = reelDragView();
+    const cw = 4, ch = 7, gap = 1, w = v.notches * (cw + gap) - gap;
+    const x0 = Math.round(this.playerBody.x - w / 2), y0 = Math.round(this.playerBody.y - 74);
+    g.setDepth(20 + this.playerBody.y * Y_SORT.k + 0.01);
+    g.fillStyle(0x101820, 0.85); g.fillRect(x0 - 3, y0 - 3, w + 6, ch + 6);
+    for (let i = 1; i <= v.notches; i++) {
+      const x = x0 + (i - 1) * (cw + gap);
+      const overLine = v.reelMaxKg * (i / v.notches) ** 2 >= v.lineCapKg;
+      g.fillStyle(i <= v.notch ? cv(overLine ? 0xff5a4a : 0x4af2a1) : 0x2a3340, 1);
+      g.fillRect(x, y0, cw, ch);
+      if (i >= v.advisedLo && i <= v.advisedHi) { g.lineStyle(1, 0xc9a24a, 1); g.strokeRect(x - 0.5, y0 - 0.5, cw + 1, ch + 1); }
+    }
+  }
 
   /** 대를 세워 들고 있나(그림에 대가 있다 — 360) */
   private rodHeldUp(): boolean {
@@ -5539,7 +5577,9 @@ export class RegionFieldScene extends Phaser.Scene {
 
     // 착수 파문 → 1인칭 낚시 뷰 진입
     this.hud?.pushLog('[낚시] 착수! 1인칭 낚시 모드 진입');
-    this.time.delayedCall(420, () => this.enterFirstPersonFishing(proj.x, proj.y, col, row));
+    // 371(6) 착수 순간의 줄 상태 — 1인칭이 이 줄을 이어 쓴다(풀린 줄 · 엉킴 · 베일은 열린 채)
+    const castLine = sim ? { lineOutM: sim.lineOut, tangled: sim.tangled || sim.backlash } : undefined;
+    this.time.delayedCall(420, () => this.enterFirstPersonFishing(proj.x, proj.y, col, row, castLine));
   }
 
   /**
@@ -5766,7 +5806,7 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   /** 착수 → 1인칭 낚시 씬 진입 (pause + launch — 복귀 시 위치 보존) */
-  private enterFirstPersonFishing(landX: number, landY: number, col: number, row: number): void {
+  private enterFirstPersonFishing(landX: number, landY: number, col: number, row: number, castLine?: { lineOutM: number; tangled: boolean }): void {
     this.lastCastLand = { x: landX, y: landY };
     this.castSettleAt = 0;   // 362 — 내려앉은 채비 그림은 1인칭이 이어받는다
     const distPx = Math.hypot(landX - this.playerBody.x, landY - this.playerBody.y);
@@ -5804,6 +5844,8 @@ export class RegionFieldScene extends Phaser.Scene {
         spotKind: this.standingSpotKind(),
         footing: this.standingFooting(), tideLiftM: this.tideLiftM(),
         splashed: true,   // 362 — 풍덩은 필드 착수에서 이미 울렸다
+        castLine,         // 371(6) 착수 물리의 줄(풀린 길이 · 엉킴)
+        bailOpen: true,   // 371(6) 던질 때 연 베일은 열린 채 — 핸들 첫 바퀴 · R로 닫는다
       });
     }, 260, false);
   }
@@ -6267,6 +6309,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     // init → create 사이 또는 shutdown 직전의 stale update 차단.
     if (this.bootFailed || !this.playerBody?.active) return;
+    this.drawFieldDragHud();   // 371(6) 휠 드랙 칸 게이지
     this.craftTickT -= delta;
     if (this.craftTickT <= 0) { this.craftTickT = 250; this.pumpCrafting(); }
     pumpTitleBanners(this);   // 203차 — 숨은 업적 달성 배너
