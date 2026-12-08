@@ -125,7 +125,7 @@
   const underCanopy = (t, x, y) => Math.hypot((x - t.x) / (t.r * 0.95), (y - (t.y - 10)) / (t.r * 0.55)) < 1;
 
   // ── 상태 ──
-  const O = { pre: true, castN: 0, flightX: 5.2, reelX: 4, settleX: 2.1, chargeX: 1, swingX: 1, fastChargeX: 1.8, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
+  const O = { pre: true, castN: 0, flightX: 2, reelX: 6, reelSkillX: 1, settleX: 2, chargeX: 1.6, swingX: 1.4, fastChargeX: 1.8, rec: true, castSpeed: 'learn', rig: 'ball', tele: true, q: 1, wind: 0, windFrom: 270, mult: 1, dog: 'dog_jindo_yellow', gear: 'y', runLock: false, rodLen: 3.6, slow: 1, reel: 'spin', form: 'overhead', skill: 0, hand: 'R', bottom: 'sand', wave: 0.5 };
   const P = { x: 420, y: 470, dir: 0, moving: false, running: false, phase: 0, stepT: 0, idleI: 0, idleT: 0,
     stow: 'hang', wrapped: false, guide: false, tip: false, busy: 0, busyDone: null, busyWhat: '', cast: 0, cs: null,
     prevV: { x: 0, y: 0 }, wasFast: false, pushing: false, lastRunAt: -1e9, under: new Set(), jolts: 0 };
@@ -399,6 +399,8 @@
     log(`놓음 — 대 ${Math.round(th)}° · ${c.relTheta === null ? '' : `${c.releaseDt > 0 ? '+' : ''}${Math.round(c.releaseDt)}ms · `}${why}${res.drift ? ` · 옆으로 ${Math.abs(res.drift).toFixed(1)}°` : ''}`, res.on ? '' : 'warn');
   }
   /** 371(5) 젖히는(힘 모으는) 시계 배율 — 막대 × 「배운 뒤 빠르게」(게임 TUNING castAssist.chargeX · fastChargeX) */
+  /** 371(5) 감기 배율 — 막대 + 숙련 몫(던진 횟수 200번에 +1 · 백래시 · 엉킴 난 판은 빼고 — 게임 castAssist.reelSkillX) */
+  const reelRate = (c) => O.reelX + O.reelSkillX * (c?.sim && (c.sim.backlash || c.sim.tangled) ? 0 : Math.min(1, (P.casts ?? 0) / 200));
   const chargeRate = () => O.chargeX * (O.castSpeed === 'fast' ? O.fastChargeX : 1);
   function stepCast(dtMs) {
     const c = P.cs; if (!c) return;
@@ -464,7 +466,7 @@
     }
     if (c.phase === 'back' && c.sim && c.sim.phase === 'landed') {
       // 371(5) 감는 만큼 줄이 대 끝으로 들어간다 — 늘어진 줄이 먼저 펴지고, 팽팽해지면 그때 찌가 끌려온다(찌는 떨어진 자리에서 그대로 출발)
-      const r = c.sim.reelIn(52, dt, 1.8 * O.reelX, true, O.settleX), A = c.sim.A.p, T = c.sim.tip;
+      const r = c.sim.reelIn(52, dt, 1.8 * reelRate(c), true, O.settleX), A = c.sim.A.p, T = c.sim.tip;
       const R = simToScreen(c, A, c.landTip);
       c.back.vx = (R.x - c.proj.x) / Math.max(dt, 1e-3); c.back.vy = (R.g - c.proj.y) / Math.max(dt, 1e-3);
       c.proj.x = R.x; c.proj.y = R.g; c.proj.z = 0; c.back.taut = r.taut;
@@ -780,7 +782,7 @@
     { const cf = castFrame0(); if (cf) stepBend(cf.theta, (Math.min(50, dtMs) * O.slow) / 1000, cf.phase); else BS.pth = null; }
     // 371(3) 회수 처짐 — 장력 목표를 스프링으로(감는 동안만 · 들어 올리면 공중 무게)
     { const c = P.cs, dt = (Math.min(50, dtMs) * O.slow) / 1000; let want = 0;
-      if (c && c.phase === 'back' && c.back) { const rb = rodBend(); PS.T = rigTension(c.back.lift > 0 ? 'air' : 'water', (c.clock ?? 0) / 1000, 1.8 * O.reelX); want = 0.12 * (1 - Math.exp(-PS.T / rb.F)); PS.p = rb.p; } else PS.T = 0;   // 감는 속도 3.6m/s = 2500번 릴 5.2:1 · 초당 2.5바퀴 × 2(371(5) 사용자 결정 2배)
+      if (c && c.phase === 'back' && c.back) { const rb = rodBend(); PS.T = rigTension(c.back.lift > 0 ? 'air' : 'water', (c.clock ?? 0) / 1000, 1.8 * reelRate(c)); want = 0.12 * (1 - Math.exp(-PS.T / rb.F)); PS.p = rb.p; } else PS.T = 0;   // 감는 속도 3.6m/s = 2500번 릴 5.2:1 · 초당 2.5바퀴 × 2(371(5) 사용자 결정 2배)
       for (let i = 0; i < 6 && dt > 0; i++) { PS.v += (404 * (want - PS.x) - 7.2 * PS.v) * (dt / 6); PS.x += PS.v * (dt / 6); }
       PS.x = Math.max(-0.05, Math.min(0.2, PS.x)); }
     let ix = 0, iy = 0;
@@ -1102,17 +1104,18 @@
   // 던지기 단추 — 누르고 있으면 힘을 모으고(대가 젖혀진다) 떼면 휘두른다(게임과 같다)
   $('pCast').addEventListener('pointerdown', (e) => { e.preventDefault(); if (!trigger()) startCharge(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) $('pCast').addEventListener(ev, releaseCharge);
-  seg('pPre', 'pre'); seg('pCastN', 'castN', () => { P.casts = O.castN ? 99 : 0; });
+  seg('pPre', 'pre'); seg('pCastN', 'castN', () => { P.casts = O.castN; showSpeed?.(); });
   // 날아가고 감기는 빠르기 막대 — 게임 TUNING castAssist(flightTimeX · reelX · lineSettleX)와 같은 값
   const SPEED = [['pChargeX', 'chargeX'], ['pSwingX', 'swingX'], ['pFlightX', 'flightX'], ['pReelX', 'reelX'], ['pSettleX', 'settleX']];
   const showSpeed = () => {
     for (const [id, k] of SPEED) { $(id).value = String(O[k]); $(id + 'Out').textContent = `×${O[k].toFixed(1)}`; }
     // 「배운 뒤 빠르게」면 젖힘에 빠르게 몫이 곱해진다 — 실제 배율을 함께 보인다
+    $('pReelXOut').textContent = `×${O.reelX.toFixed(1)} (지금 ×${reelRate(P.cs).toFixed(1)})`;
     if (O.castSpeed === 'fast') $('pChargeXOut').textContent = `×${O.chargeX.toFixed(1)} (빠르게 → ×${chargeRate().toFixed(1)})`;
   };
   for (const [id, k] of SPEED) $(id).addEventListener('input', (e) => { O[k] = Number(e.target.value); showSpeed(); refresh(); });
   $('pSpeedReset').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return;
-    Object.assign(O, b.dataset.v === 'real' ? { chargeX: 1, swingX: 1, flightX: 1, reelX: 1, settleX: 1 } : { chargeX: 1, swingX: 1, flightX: 5.2, reelX: 4, settleX: 2.1 }); showSpeed(); refresh(); });
+    Object.assign(O, b.dataset.v === 'real' ? { chargeX: 1, swingX: 1, flightX: 1, reelX: 1, settleX: 1 } : { chargeX: 1.6, swingX: 1.4, flightX: 2, reelX: 6, settleX: 2 }); showSpeed(); refresh(); });
   seg('pRec', 'rec'); seg('pCastSpeed', 'castSpeed', showSpeed);
   seg('pRodLen', 'rodLen'); seg('pSlow', 'slow'); seg('pReel', 'reel'); seg('pForm', 'form'); seg('pSkill', 'skill'); seg('pBottom', 'bottom'); seg('pWave', 'wave'); seg('pHand', 'hand', () => { restDangle(); log(`대를 쥔 손 — ${O.hand === 'L' ? '왼손(거울로 구운 그림 · 릴 핸들은 오른쪽)' : '오른손(릴 핸들은 왼쪽)'}`, 'mute'); });
   $('pRunLock').addEventListener('click', () => { O.runLock = !O.runLock; refresh(); });

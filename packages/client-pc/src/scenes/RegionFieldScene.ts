@@ -5695,9 +5695,11 @@ export class RegionFieldScene extends Phaser.Scene {
     const tx = this.playerBody.x + aim.x * 18, ty = this.playerBody.y + this.PLAYER_FOOT_OFFSET + aim.y * 18;
     const sim = this.castSim;
     if (r.lift === 0 && sim && sim.phase === 'landed') {
-      // 371(5) 물리 감기 — 릴 권사 × 2(사용자 결정) · 줄이 자리 잡는 시계 1.4배 · 채비는 팽팽해진 뒤에만 끌려온다
+      // 371(5) 물리 감기 — 릴 권사 × 감기 배율(사용자 조율 6배 · 숙련되면 7배) · 줄이 자리 잡는 시계 · 채비는 팽팽해진 뒤에만 끌려온다
+      //   숙련 몫은 던진 횟수(두 자세 합)로 — 백래시 · 엉킴이 난 판은 줄을 풀어 가며 감아야 하니 더하지 않는다
       const A = TUNING.castAssist;
-      sim.reelIn(52, dt, r.mps * A.reelX, true, A.lineSettleX);
+      const skill = sim.backlash || sim.tangled ? 0 : Math.min(1, (GameState.getCounter('cast_oh') + GameState.getCounter('cast_tq')) / 200);
+      sim.reelIn(52, dt, r.mps * (A.reelX + A.reelSkillX * skill), true, A.lineSettleX);
       const R = this.castSimScreen(sim.A.p);
       r.vx = (R.x - r.x) / dt; r.vy = (R.gy - r.y) / dt;
       r.travelled += Math.hypot(R.x - r.x, R.gy - r.y);

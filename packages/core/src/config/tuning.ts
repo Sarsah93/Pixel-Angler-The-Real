@@ -460,6 +460,8 @@ export interface TuningConfig {
     learnSlow: number;
     /** 착수 뒤 감기 빠르기 배율(릴 권사 × 이 값 — 사용자 결정 2배) · 착수 뒤 줄이 자리 잡는 시계 배율(사용자 결정 1.4배) */
     reelX: number; lineSettleX: number;
+    /** 감기 숙련 몫 — 던진 횟수(두 자세 합 200번에 다 익음)만큼 감기 배율에 더한다(백래시 · 엉킴이 난 판은 더하지 않음 · 사용자 결정 6 → 7배) */
+    reelSkillX: number;
     /** 젖히는(C를 누르는 동안 힘이 차는) 시계 배율 · 뻗는(C를 뗀 뒤 휘두름) 시계 배율 — 물리는 휘두름 시계로 돌아 착수는 그대로 */
     chargeX: number; swingX: number;
     /** 「배운 뒤 빠르게」일 때 젖힘에 더 곱하는 배율(371(5) 사용자 리포트 — 던지는 것만 빨라지고 젖힘은 느렸다) */
@@ -1686,7 +1688,7 @@ export const TUNING: TuningConfig = {
   twitch: { riseM: 1.0, riseSec: 0.2 },
   foam: { spreadPx: 30 },
   view: { seaBands: 14, skyBands: 12, rainSplashPerSec: 48, rainRippleMaxPx: 16 },
-  castAssist: { flightTimeX: 5.2, learnSlow: 0.35, reelX: 4, lineSettleX: 2.1, chargeX: 1, swingX: 1, fastChargeX: 1.8 },   // 371(5) 사용자 조율 — 투척 2.6 → 5.2 · 감기 2 → 4 · 줄 1.4 → 2.1
+  castAssist: { flightTimeX: 2, learnSlow: 0.35, reelX: 6, reelSkillX: 1, lineSettleX: 2, chargeX: 1.6, swingX: 1.4, fastChargeX: 1.8 },   // 371(5) 사용자 조율(시험장 막대) — 젖힘 1.6 · 뻗음 1.4 · 날아감 2 · 감기 6(숙련 7) · 줄 2
   castMove: {
     tinyMps: 0.15, slowMps: 0.35, normalMps: 0.6, lotsMps: 0.9, boldMps: 1.3,
     stillCur: 0.05, weakCur: 0.18, mediumCur: 0.35,
@@ -2283,7 +2285,8 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'view.rainSplashPerSec', min: 0, max: 120, step: 2, category: 'feel', label: '수면 빗방울(초당)' },
   { path: 'view.rainRippleMaxPx', min: 4, max: 30, step: 1, category: 'feel', label: '빗방울 물결 크기(px)' },
   { path: 'castAssist.flightTimeX', min: 1, max: 8, step: 0.1, category: 'feel', label: '던지기 날아가는 시계 배율' },
-  { path: 'castAssist.reelX', min: 1, max: 6, step: 0.1, category: 'feel', label: '착수 뒤 감기 빠르기 배율' },
+  { path: 'castAssist.reelX', min: 1, max: 8, step: 0.1, category: 'feel', label: '착수 뒤 감기 빠르기 배율' },
+  { path: 'castAssist.reelSkillX', min: 0, max: 3, step: 0.1, category: 'feel', label: '감기 숙련 몫(200번에 다 더함)' },
   { path: 'castAssist.lineSettleX', min: 1, max: 3, step: 0.1, category: 'feel', label: '착수 뒤 줄 자리 잡는 시계' },
   { path: 'castAssist.learnSlow', min: 0.2, max: 1, step: 0.05, category: 'feel', label: '「느리게」 황동 근처 빠르기' },
   { path: 'castAssist.chargeX', min: 0.5, max: 3, step: 0.1, category: 'feel', label: '던지기 젖히는 빠르기' },
