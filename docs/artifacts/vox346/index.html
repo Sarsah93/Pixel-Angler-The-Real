@@ -168,6 +168,8 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
     <button type="button" id="fp3dBail" class="pbig">[R] 베일 열기 · 닫기</button>
     <button type="button" id="fp3dSound" class="pbig" aria-pressed="false">소리 켜기</button>
     <button type="button" id="fp3dTutorBtn" class="pbig" aria-pressed="true">튜토리얼 안내 끄기</button>
+    <button type="button" id="fp3dStep" class="pbig">[F] 테트라포드 발판으로 내려서기 · 올라서기</button>
+    <button type="button" id="fp3dRigSnag" class="pbig">채비 밑걸림 시험(입질 전)</button>
   </div>
   <div class="ctrl">
     <fieldset><legend>낚시 자리 · 바라보는 쪽</legend><div class="seg" id="fp3dSpot">
@@ -186,6 +188,13 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
       <label class="range" for="fp3dDist" style="margin-top:6px"><span class="rl">걸린 거리</span><output id="fp3dDistOut">35m</output><input type="range" id="fp3dDist" min="8" max="80" step="1" value="35"></label>
       <label class="range" for="fp3dReelSpd" style="margin-top:6px"><span class="rl">감는 빠르기 (힘을 안 받을 때 · 힘 받으면 느려짐)</span><output id="fp3dReelSpdOut">1.2m/s</output><input type="range" id="fp3dReelSpd" min="0.4" max="2.5" step="0.1" value="1.2"></label>
       <label class="range" for="fp3dShadowX" style="margin-top:6px"><span class="rl">고기 크기 과장 (1 = 실제 크기 · 뛸 때는 0.9배)</span><output id="fp3dShadowXOut">×2.5</output><input type="range" id="fp3dShadowX" min="1" max="4" step="0.1" value="2.5"></label></fieldset>
+    <fieldset><legend>발판 · 미끄러짐 · 단속</legend>
+      <div class="seg" id="fp3dShoe"><button data-v="sneaker">운동화</button><button data-v="felt">갯바위화(펠트)</button><button data-v="spike">스파이크</button></div>
+      <div class="seg" id="fp3dCtrl" style="margin-top:6px"><button data-v="false">테트라포드 출입 허용</button><button data-v="true">출입 통제 방파제(단속)</button></div></fieldset>
+    <fieldset><legend>개체 성격 (기본 = 무작위 — 어종 · 크기로 가중)</legend><div class="seg" id="fp3dPers">
+      <button data-v="">무작위</button><button data-v="easy">순순히</button><button data-v="stubborn">끝까지 버팀</button><button data-v="late">다 와서 몸부림</button><button data-v="early">초반 폭주</button><button data-v="digger">처박기</button><button data-v="jumper">바늘털이</button><button data-v="runner">멀리 달림</button></div></fieldset>
+    <fieldset><legend>팔이 버티는 세기 (대가 빨려 드는 정도)</legend>
+      <label class="range" for="fp3dArm"><span class="rl">세기</span><output id="fp3dArmOut">14</output><input type="range" id="fp3dArm" min="5" max="35" step="1" value="14"></label></fieldset>
     <fieldset><legend>장력 알림 (질문 2 — 고르며 비교)</legend><div class="seg" id="fp3dCue">
       <button data-v="bend">대 휨 · 드랙 소리만</button><button data-v="tremble">+ 한계 가까우면 초릿대 떨림 · 줄 번쩍 · 줄 우는 소리</button><button data-v="arc">+ 릴 옆 작은 호(접근성)</button></div></fieldset>
   </div>
