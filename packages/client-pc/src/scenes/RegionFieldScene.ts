@@ -22,6 +22,8 @@ import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
+import { buildFp3dStage, fp3dBearing, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대
+import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
 import { cookCornerTemplate } from '../data/CookItems.js';
@@ -5104,6 +5106,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private enterHoleFishing(): void {
     const hole = this.holeSpot;
     if (!hole || this.castBusy || this.isTransitioning) return;
+    // 373 — 구멍치기는 3D 1인칭으로 옮기는 동안 잠시 쉰다
+    if (FP3D_PAUSED.hole) { this.floatingHint('구멍치기는 준비 중이다'); return; }
     // 미끄러짐 — 파고 반영 (테트라포드 안전, M1-04 학습 태그)
     const waveM = ExternalDataStore.getWaveHeightM(this.region) ?? 0.5;
     if (Math.random() < holeSlipChance(hole, waveM)) {
@@ -5789,6 +5793,7 @@ export class RegionFieldScene extends Phaser.Scene {
    * 초릿대가 움직이는 중이었으면 입질이 이어지고, 휘어 있었으면 걸린 채로 시작한다.
    */
   private pickUpParkedRod(rod: ParkedRodSave): void {
+    if (FP3D_PAUSED.park) { this.floatingHint('거치대는 준비 중이다'); return; }   // 373 — 3D 1인칭으로 옮기는 동안 쉰다
     if (this.isTransitioning) return;
     this.lastCastLand = { x: rod.landX, y: rod.landY };
     this.hud?.pushLog(rod.phase === 'bite' ? '[거치대] 낚싯대를 집어 들었다 — 초릿대가 움직인다'
@@ -5829,6 +5834,7 @@ export class RegionFieldScene extends Phaser.Scene {
       : nearSea ? 'sand' : 'gravel';
 
     // keepTransitioning=false — pause+launch(씬 살아있음). 폴백 타이머로 멈춤 방지.
+    const stage = this.fp3dStageFor(landX, landY);   // 373 그 자리 3D 무대(설계 격자 · 옛 지도는 지도 칸)
     this.fadeOutThen(() => {
       // 착수점이 보일링/스쿨링 패치와 겹치면 입질 보너스/페널티를 1인칭에 전달
       const fieldEvent = this.fieldEvents?.getLandingBonus(landX, landY);
@@ -5846,8 +5852,24 @@ export class RegionFieldScene extends Phaser.Scene {
         splashed: true,   // 362 — 풍덩은 필드 착수에서 이미 울렸다
         castLine,         // 371(6) 착수 물리의 줄(풀린 길이 · 엉킴)
         bailOpen: true,   // 371(6) 던질 때 연 베일은 열린 채 — 핸들 첫 바퀴 · R로 닫는다
+        stage,
       });
     }, 260, false);
+  }
+
+  /**
+   * 373 — 1인칭 3D 무대: 선 자리 둘레를 지도에서 잘라 낸다(같은 자리는 언제나 같은 무대).
+   * 설계 격자가 있는 지역은 지형 · 건물 · 소품 · 등대까지, 옛 지도(홈타운 등)는 지도 칸만.
+   * 바라보는 쪽 = 선 자리에서 착수점.
+   */
+  private fp3dStageFor(landX: number, landY: number): Fp3dStage {
+    const px = this.playerBody.x / TR, py = this.playerBody.y / TR;
+    const facing = fp3dBearing(px, py, landX / TR, landY / TR);
+    const dr = this.seamlessDef?.dataRegion ?? this.region;
+    const lights = this.seamlessDef?.hasLights ? ((this.cache.json.get(`rlights_${dr}`) as RegionLight[] | undefined) ?? []) : [];
+    const td = this.townDesign;
+    const design = td?.terrain ? { ...td, terrain: td.terrain } : { terrain: this.mapData.terrain };
+    return buildFp3dStage({ region: dr, design, lights, standX: px, standY: py, facing });
   }
 
   /**

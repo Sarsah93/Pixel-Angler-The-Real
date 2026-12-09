@@ -36,10 +36,7 @@ import {
   createUnderwaterRig, stepUnderwater, isHoldState, computeSinkRate, SinkBodyType,
   UnderwaterRigState, RigPhysicsParams, TideVector,
   LineTensionPhysics, BiteProbabilityEngine,
-  ChumParcel, createChumParcel, stepChum, maxChumSync, predictChumPath,
-  isChumExpired, chumAlpha01, chumEllipseRadii,
-  spawnFish, SpawnedFish, FightingPhase, FightStatus,
-  calculateTideInfo, getBaitAffinity, candidateCount, BaitKey, SpawnContext, earthwormSeaFade,
+  ChumParcel, createChumParcel, stepChum, maxChumSync, isChumExpired, spawnFish, SpawnedFish, FightingPhase, calculateTideInfo, getBaitAffinity, candidateCount, BaitKey, SpawnContext, earthwormSeaFade,
   speciesBiteReadiness, rollSchoolHookup, schoolKitMult, SCHOOL_FIGHT_MULT, type SchoolCount,
   FLASHER_ONLY_BITE_MULT, FLASHER_TARGET_SPECIES,
   getAreaSnagRiskMult,
@@ -50,10 +47,7 @@ import {
   tideFlowStateAt, tideFlowSizeBias, type TideFlowState,
   tideRegionK, tideRegionFlowK, tideFlow01, tideWaterLevel01, regionalSizeBias,
   chumBankDeposit, chumBankRelease, chumBandSigmaMult, surfSinkerTide, lureKindTideMult, holeWaterLevelMult,
-  getMovementProfile, pickRunHeading,
-  FishFatigueModel, FatigueTick, FATIGUE_PHASE_LABEL,
-  fightBurstMult, fightBodyFormOf, fishRarity, RARITY_STYLE, lineHoOf, reelLineCapacityM, encumbranceOf, haulFeeWon, fightEscapeScale, fightSubdueBonusCap, rollSecondWind, type SecondWindPlan,
-  fishImageSizeScale,
+  getMovementProfile, fightBurstMult, fightBodyFormOf, fishRarity, encumbranceOf, haulFeeWon, fightEscapeScale, fightSubdueBonusCap, fishImageSizeScale,
   TUNING,
   computeCastWeather, rodFitsHole,
   type CastWeatherEffect,
@@ -66,10 +60,10 @@ import {
   FISH_DATABASE,
 } from '@tra/core';
 import {
-  reelGearK, reelRetrieveMps, reelCmPerTurn, hooksetDragMult,
+  reelGearK, reelCmPerTurn, hooksetDragMult,
 } from '@tra/core';
 import {
-  playSplash, playBiteTick, playHookSet, playHookMiss, playReelTick, playDragZing, playLineSnap,
+  playSplash, playHookMiss, playReelTick, playLineSnap,
   playCatchFanfare, playRelease, playBailClick, playDragClick,
 } from '../audio/Sfx.js';
 import { reelDragKgNow, stepReelDrag, reelDragView, lineCapNowKg } from '../store/ReelDrag.js';
@@ -77,7 +71,7 @@ import { setAmbience } from '../audio/Ambience.js';
 import { playMusic } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
 import {
-  snagDragChance, snagHazardPerM, sinkerHoldsBottom, snagProximity,
+  snagDragChance, sinkerHoldsBottom, snagProximity,
   type SnagRigKind, type SinkerHoldResult, type ParkedRigSnapshot, type ParkedRodPhase, type ParkedRodEvent,
 } from '@tra/core';
 // 273차 — 원줄 · 목줄 내구도: 던지기 · 바닥 끌림 · 파이팅 피로 · 랜딩 충격 · 밑걸림 당김이 묶인 줄에 쌓인다
@@ -85,29 +79,26 @@ import {
   castWear, fightFatigueWear, lineTensionRatioOf, landingShockWear, snagPullWear, bottomDragWear, lineWearStage, LINE_WEAR_STAGE_ORDER, LINE_ROLE_KO,
   type LineRole, type LineWearStage,
 } from '@tra/core';
-import { drawRigIcon, RigIconKind } from '../ui/RigIconRenderer.js';
 import { GameState } from '../store/GameState.js';
 import { KarmaStore } from '../store/KarmaStore.js';   // 356 C — 보이지 않는 운
 import { TitleStore } from '../store/TitleStore.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { pumpTitleBanners } from '../ui/TitleBanner.js';
-import { pumpTideFlow, tideSenseLabel, queueTideLoreNote } from '../ui/TideFlowNotifier.js';
+import { pumpTideFlow, queueTideLoreNote } from '../ui/TideFlowNotifier.js';
 import { pumpMillReady } from '../ui/MillNotifier.js';
 import { TideLoreStore } from '../store/TideLoreStore.js';
 import { baitKeyOf } from '../store/RigParts.js';
 import { InventoryStore, RigStepKey, CARD_RIG_INFO, netReachFromName } from '../store/InventoryStore.js';
-import { isGod } from '../dev/DevMode.js';
 import { CoolerStore, COOLER_CAPACITY } from '../store/CoolerStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { applyScreenFixed } from '../ui/DraggablePanel.js';
-import { cv, cvCss, drawHatch, shapeCuesOn } from '../ui/ColorAssist.js';
+import { cv, cvCss, shapeCuesOn } from '../ui/ColorAssist.js';
 import { CoolerPanel } from '../ui/CoolerPanel.js';
 import { CoolerSwapPanel } from '../ui/CoolerSwapPanel.js';
 import { ConfirmDialog } from '../ui/Dialogs.js';
 import { MailboxStore } from '../store/MailboxStore.js';   // 324차 — 큰 고기 용달(집 앞 우편함)
-import { tagUiRect } from '../ui/ScreenReserve.js';
 import { InventoryPanel } from '../ui/InventoryPanel.js';
 import { ItemDetailPanel } from '../ui/ItemDetailPanel.js';
 import { GuidePanel } from '../ui/GuidePanel.js';
@@ -115,9 +106,12 @@ import { GuideTour, maybeStartTour } from '../ui/GuideTour.js';
 import { GuideCatKey } from '../data/GuideContent.js';
 import { resolveFishTexture } from '../data/FishTextures.js';
 import { fadeOutThen } from './SceneFade.js';
-import { t } from '../i18n/I18n.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
+import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
+import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape } from '../fp3d/fp3dEngine.mjs';
+import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
+import type { Fp3dStage } from '@tra/core';
 
 export interface FirstPersonFishingInit {
   /** 362 — 필드 착수에서 풍덩을 이미 울렸다(1인칭을 열며 다시 울리지 않는다) */
@@ -173,6 +167,8 @@ export interface FirstPersonFishingInit {
   castLine?: { lineOutM: number; tangled: boolean };
   /** 371(6) 착수 뒤 베일(베이트 릴은 클러치)이 열린 채로 시작한다 — 던질 때 열었으니. 핸들을 처음 돌리면 닫힌다 */
   bailOpen?: boolean;
+  /** 373 그 자리 3D 무대(필드가 지도에서 잘라 넘긴다 — core `buildFp3dStage`) */
+  stage?: Fp3dStage;
 }
 
 /** 207차 — 봉돌이 구르지 않는 기본값 */
@@ -206,17 +202,12 @@ const HOMETOWN_SPECIES = [
 const VIEW_EDGE_MARGIN = 220;
 
 // ── 수평뷰(plan)/수심 패널 지오메트리 — 렌더와 밑밥 마스크(rev2)가 공유하는 단일 소스 ──
-const PLAN_X = 16, PLAN_Y = 408, PLAN_W = 232, PLAN_H = 212;
+const PLAN_X = 16, PLAN_Y = 408, PLAN_W = 232;
 /** 209차 — 거치대 칩(평면 판 위 한 줄 · 최대 3개가 판 폭에 맞는다) */
 const PARK_CHIP_W = 72, PARK_CHIP_H = 26, PARK_CHIP_GAP = 8;
 const PARK_CHIP_COLOR: Record<ParkedRodPhase, number> = {
   waiting: 0x5a7a96, bite: 0xffd257, hooked: 0xff6a4a, snagged: 0xd0903a, tangled: 0xb07ad8,
 };
-const DP_W = 338, DP_H = 288;
-const DP_X = GAME_WIDTH - DP_W - 14, DP_Y = 44;
-const DP_BOX_X = DP_X + 14, DP_BOX_W = 196;
-const DP_GAUGE_TOP = DP_Y + 66, DP_GAUGE_H = DP_H - 92;
-
 /**
  * 랜딩/회수 완료(result) 후 남은 수면 거리를 발앞으로 당겨 붙이는 속도(m/s).
  * 랜딩 판정이 발앞 3m에서 나기 때문에, 그대로 두면 거리축 마커가 캐릭터 아이콘에
@@ -224,15 +215,6 @@ const DP_GAUGE_TOP = DP_Y + 66, DP_GAUGE_H = DP_H - 92;
  */
 const LANDED_PULL_MPS = 6;
 
-/**
- * 수심 정보 거리축 물고기 아이콘 색 — 희귀도 6단계 중 **괴물급(≥2.4×)만 대물(빨강)로 낮춰** 표시.
- * 검붉은색을 미리 보여주지 않아, 랜딩 후 어획 팝업에서 더 강한 개체임을 확인하는
- * 서프라이즈를 남긴다 (119차 ⑤-2, 사용자 지정).
- */
-function depthFishTint(speciesId: string, lengthCm: number): number {
-  const r = fishRarity(speciesId, lengthCm);
-  return r.tier === 'monster' ? RARITY_STYLE.trophy.tint : r.tint;
-}
 /**
  * 회수 수렴 앵커/최대 배율/투척점 수 등 튜닝 스칼라는 TUNING(core 단일 소스)에서
  * 매 프레임 읽는다 — dev 튜닝 패널(F8)의 슬라이더 변경이 리빌드 없이 반영된다.
@@ -246,23 +228,6 @@ function depthFishTint(speciesId: string, lengthCm: number): number {
 const CHUM_THROW_SPACING_M = 1.5;
 
 // ── 연속 보간 헬퍼 (FP_FLOAT_RIG_DEPTH_SPEC §7 — 분기점 급전환 금지) ──────
-/** 역보간 (0~1 클램프) */
-function invLerp01(a: number, b: number, x: number): number {
-  return a === b ? 0 : Phaser.Math.Clamp((x - a) / (b - a), 0, 1);
-}
-/**
- * 앵커 포인트 조각 보간 — 모든 α는 진행도 변수에 대한 연속 lerp로 계산한다.
- * 예) [[0.9,0.10],[0.95,0.30]] 이면 0.93 → 0.22 자동 보간 (step 금지).
- */
-function piecewiseLerp(x: number, pts: [number, number][]): number {
-  if (x <= pts[0][0]) return pts[0][1];
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, y0] = pts[i - 1];
-    const [x1, y1] = pts[i];
-    if (x <= x1) return Phaser.Math.Linear(y0, y1, invLerp01(x0, x1, x));
-  }
-  return pts[pts.length - 1][1];
-}
 
 // 어종 → 실사 픽셀 생선 이미지 텍스처 해소 (공용 모듈 — 인벤토리 폴백과 동일 소스)
 
@@ -280,35 +245,13 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private chumParcels: ChumParcel[] = [];
   /** 현재 선택된 투척점 인덱스 (커서 X 최근접 스냅) */
   private chumThrowIdx = Math.floor(TUNING.chumThrow.pointCount / 2);
-  /** 선택 투척점의 궤적 최대 동조율 예측 (미표시 시 -1) */
-  private chumPredPeak = -1;
-  /** 투척점 행/예측 고스트/파슬 구름 전용 레이어 */
-  private chumG!: Phaser.GameObjects.Graphics;
-  // ── 밑밥 rev2 3뷰 레이어 (각 창 사각형 지오메트리 마스크로 클립 — 창 밖 오버플로 금지) ──
-  /** 정면뷰 표면 확산(스며듦) 레이어 — 수면 밴드 마스크 */
-  private chumFrontG!: Phaser.GameObjects.Graphics;
-  /** 수평뷰 파슬 레이어 — plan 박스 마스크 */
-  private chumPlanG!: Phaser.GameObjects.Graphics;
-  /** 수직뷰 파슬+지형 코팅 레이어 — 수심 게이지 박스 마스크 */
-  private chumDepthG!: Phaser.GameObjects.Graphics;
   private fight: FightingPhase | null = null;
-  /** 210차 — 릴 드랙이 미끄러지는 중(넘친 장력만큼 줄이 나간다) — 하네스 · 연출 */
-  private dragSlipping = false;
-  /** 324차 — 이 릴에 이 원줄이 감긴 길이(m) · 스풀 끝에서 끌려 나간 시간 · 바늘이 버티는 힘(kg) · 바늘에 무리가 간 시간 */
-  private fightSpoolCapM = 150;
-  private spoolOutT = 0;
-  private hookKg = Infinity;
-  private hookStrainT = 0;
   /**
    * 324차 — 되살아남(사용자 「큰 개체들은 제압 뒤 … 갑자기 다시 힘을 쓰면서 살아나서 쳐박기, 횡이동 등 액션을 할 수도 있어. (실제로도 그럼)」).
    * 끌어오기를 시작할 때 굴린 계획(없으면 null) · 이 싸움에서 되살아난 횟수 · 예고 남은 시간(초).
    */
-  private secondWind: SecondWindPlan | null = null;
-  private secondWindUsed = 0;
-  private secondWindWarnT = 0;
   /** 211차 — 릴 딸깍 누적(감은 m) · 드랙 지지직 간격 */
   private reelSoundAccM = 0;
-  private dragZingT = 0;
 
   /**
    * 211차 — 감은 길이로 릴 딸깍을 낸다. 핸들 ¼바퀴(한 바퀴 감기 ÷ 4)마다 한 번 —
@@ -326,7 +269,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private hookedFish: SpawnedFish | null = null;
 
   private zLimitM = 5;
-  private pxPerMZ = 30;
   /** 이번 출조의 날씨 계수 (127차) — 강수 유속·밑걸림 배율 소비 */
   private castWx!: CastWeatherEffect;
   private tideBase = 0.3;
@@ -355,18 +297,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private schoolMult = 1;
   /** dev — 다음 입질의 마릿수 강제(하네스) */
   devSchoolForce: SchoolCount | null = null;
-  /** 현재 초릿대 굽힘 각도 (도) — 입질/파이팅 렌더 공용 */
-  private rodBendDeg = 0;
-  /** 부호 포함 벤딩 각(도, 스무딩) — 부호 = 하중 side (renderRod rev2, 전환 시 0 경유) */
-  private rodBendSmDeg = 0;
-  /** 전방 말림 0~1 (스무딩) — 축 정렬+손잡이쪽 축하중 시 초릿대 z 말림(투영 축소) */
-  private rodFoldSm = 0;
-  /** 파이트 중 물고기 스크린 좌표 (renderRigVisuals가 기록 — 로드 벤딩 하중 앵커) */
-  private fightFishScreen: { x: number; y: number } | null = null;
   /** 낚싯대 화면 위치 (설정 연동 — 화면 중앙 기준 좌/우) */
   private rodSide: 'left' | 'right' = 'right';
-  /** 릴 핸들 위치 (설정 연동 — 로드 기준 좌/우) */
-  private reelHandleSide: 'left' | 'right' = 'left';
   /** 찌 잠김 깊이 (m) — 입질 단계별 0.05/0.10/0.25 */
   private floatSinkM = 0;
   /** 렌더용 찌 잠김(부드러운 보간) — 입질 dip/복귀를 급전환 없이 표현 (챔질 놓침 후 원래대로 떠오름) */
@@ -374,63 +306,30 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 원투(찌 없이 도래 직결) 모드 — 찌 없이 초릿대 끝으로 입질 판단 */
   private surfMode = false;
 
-  // ── 파이트 2D 시뮬 (상단 앵커 수중 단면 좌표 — 렌더는 정면/수평/수직뷰가 담당) ──
-  /** 무대 로컬 좌표 (원 중심 원점, +y 아래=수심) */
-  private f2dPos = { x: 0, y: 90 };
-  private f2dHeading = Math.PI / 2;
-  private f2dRunTimer = 0;
-  private f2dPrevPattern: string = 'none';
-  private f2dProfile = getMovementProfile('default');
   /** ←/→ 로드 스티어 키 */
   private steerLeftKey?: Phaser.Input.Keyboard.Key;
   private steerRightKey?: Phaser.Input.Keyboard.Key;
-  /** 파이트 물고기 깊이 정규화(0=수면~1=깊음) — 찌 투명도/실루엣 알파 연동 */
-  private fightDepthNorm = 0;
   /**
    * 완전 제압(subdue 100 또는 피로 SPENT) 후 끌어오기 모드 — 저항이 멈추고 릴링만 남는다.
    * 132차: 거리 물리는 파이트와 동일(같은 회수 속도 식)하고, 도주분만 사라진다.
    */
   private dragInMode = false;
-  // ── 132차 파이트 거리 물리 (수평뷰·수심뷰·진행도 게이지의 단일 소스) ──
-  /** 챔질 순간의 수면 거리 (m) — 랜딩 진행도 = 1 − distM/hookDistM */
-  private hookDistM = 0;
   /** 물고기 횡 오프셋 (m, + = 우) — 수평뷰 좌우/정면뷰 무대 x의 정본 */
   private fleeLatM = 0;
   /**
    * 수평면 도주각 (rad, 0 = **플레이어 반대쪽 정면**). 저항은 언제나 유저 반대쪽이므로
    * 이 각은 ±90° 안에서만 움직인다 — 수평뷰의 "왼쪽 / 가운데 위 / 오른쪽"(사용자 요구 2).
    */
-  private fleePlanAng = 0;
-  /** 도주각 재추첨 타이머 (초) */
-  private fleeRepickT = 0;
-  /** 직전 틱 제압도 (0~100) — 렌더/판정 공유 */
-  private fightSubdue = 0;
   /** 파이트 경과 (게임 시간 초) — 챔질~랜딩. 결과 안내 표기 + 하네스 타이밍 측정 */
   private fightElapsedSec = 0;
-  /** 파이트 패턴 대응 판정 배지 (116차) */
-  private responseText!: Phaser.GameObjects.Text;
   /** 136차 — 줄 주기 슬랙 경고 (바늘 빠짐까지 남은 시간) */
   private slackWarnText!: Phaser.GameObjects.Text;
-  /** 끌어오기 방향 안내 화살표 (116차) */
-  private dragPromptText!: Phaser.GameObjects.Text;
-  /** 좌측 수평뷰(plan) 전용 그래픽스 */
-  private planG!: Phaser.GameObjects.Graphics;
-  /** 파이트 피로 모델 (RUN/LULL/SURGE/SPENT — thrust 게이트) */
-  private fatigue: FishFatigueModel | null = null;
-  private lastFatigue: FatigueTick | null = null;
-  /** 정면 뷰 채비/물고기 표시 heading — 머리가 먼저 돌고 몸이 따라오는 선행 lerp */
-  private visHeading = 0;
-  /** 수평뷰(plan) 이동 방향 추적용 이전 프레임 (baitX, distM) */
-  private planPrev = { x: 0, d: 0 };
-  private planHeading = -Math.PI / 2;
   /** 루어 모드 (rigMode === 'lure') — 찌 없이 루어 자체 침강/리트리브 */
   private lureMode = false;
   /** 장착 루어 스펙 (루어 모드일 때) */
   private lureSpec?: LureSpec;
   /** 루어 침강 프로파일 (sinkType/sinkRate/dive) */
   private lureSink?: LureSinkProfile;
-  /** 침강 물리 — 현재 라인각(도) + 못뚫음(표층 쓸림) 상태 (루어/봉돌, HUD/수직뷰 표기) */
-  private rigLineAngleDeg = 60;
   private rigSwept = false;
   /** 루어 액션 반응형 입질 배율 (방치 0.15 ~ 트위칭 3.0, 지깅 보정) — 게이지 표기용 */
   private lureActionMult = 1;
@@ -460,26 +359,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private bailOpen = false;
   /** 371(6) 던진 채비가 엉켰다(착수 물리) — 입질이 확 준다 */
   private castTangled = false;
-  /** 371(6) 드랙이 미끄러지는 동안 감은 시간(초) — 줄이 꼬인다(줄 마모) */
-  private lineTwistSec = 0;
-  private twistWarnAt = 0;
-  /** 371(6) 드랙 노브 표시(휠을 돌린 뒤 잠깐) */
-  private dragHudUntil = 0;
   /** 371(6) 드랙 · 베일 가리킴을 이번 판에 물었나(본 적 있으면 `maybeStartTour`가 건너뛴다) */
   private dragTourAsked = false;
-  private dragFightTourAsked = false;
-  private fightTourAt = 0;
   /** 371(6) 휠을 돌린 횟수(가리킴 「직접 해 보기」 판정) */
   private wheelTurns = 0;
   /** 371(6) 릴 앞 드랙 노브 화면 자리(노브 게이지가 이 옆에 뜬다 — 화면 끝 상수가 아니라 릴에 붙는다) */
   private reelKnobPos: { x: number; y: number } | null = null;
-  /** 371(6) 이 고기 · 이 드랙의 안전 구간 아래 끝(게이지 · 줄 색) */
-  private lastSafeMinPct = 30;
-  private dragHudG?: Phaser.GameObjects.Graphics;
-  /** 직전 프레임 스풀 결과 (HUD·파이팅 공용) */
-  private spoolSlackM = 0;
-  private spoolTaut = false;
-  private spoolPayoutMps = 0;
   private spoolWarnedAt = 0;
   /** 베일 변형 고장 — 닫아도 줄이 샌다 (내구도 시스템 연동) */
   private bailBent = false;
@@ -490,21 +375,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 장비 마모·고장 판정은 출조 1사이클에 한 번만 */
   private wearRolled = false;
 
-  // ── 실시간 날씨 파티클 (하늘 배경 연동 — 2026-07-20) ──
-  private fpRainDrops: { obj: Phaser.GameObjects.Rectangle; speed: number }[] = [];
-  private fpSnowFlakes: { obj: Phaser.GameObjects.Arc; speed: number; sway: number }[] = [];
-  private fpFogBlobs: { obj: Phaser.GameObjects.Ellipse; speed: number }[] = [];
-  /**
-   * 259차 — 수면 빗방울(사용자 「비올 때, 실제처럼 바다에 빗물이 튀는 등 영향을 받는 표현」). 비 · 소나기 · 진눈깨비일 때만 만든다.
-   * `mult` = 날씨 · 강수량 배율, `dim` = 시간대 밝기. 하나 = 떨어진 자리 · 원근(0 먼바다 ~ 1 발밑) · 나이 · 튀는 물방울.
-   */
-  private rainSplash: {
-    g: Phaser.GameObjects.Graphics; mult: number; dim: number; acc: number;
-    list: { x: number; y: number; d: number; p: number; age: number; life: number; r: number; drops: { vx: number; vy: number }[] }[];
-  } | null = null;
   private lastTidal: TidalInfluence | null = null;
-  private distText!: Phaser.GameObjects.Text;
-  private foamParticles: Phaser.GameObjects.Arc[] = [];
 
   // ── 리프트/루어 액션 상태 ──
   /** 채비 자세 (우측 모식도 애니메이션) */
@@ -524,45 +395,29 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private prevStage: number | null = null;
   /** 조류 존 전환 감지용 (토스트 1회) */
   private prevZone: string | null = null;
-  /** 텐션 위험 비네트 그래픽 */
-  private vignetteG!: Phaser.GameObjects.Graphics;
 
   // 입력
   private hKey!: Phaser.Input.Keyboard.Key;
   private upKey!: Phaser.Input.Keyboard.Key;
   private reeling = false;
 
-  // 렌더 오브젝트
-  private waveG!: Phaser.GameObjects.Graphics;
-  private dynamicG!: Phaser.GameObjects.Graphics;   // 라인/미끼/찌 연결 등 매 프레임
-  private rodG!: Phaser.GameObjects.Graphics;
-  /** 우측 수심 모식도 전용 레이어 — 낚싯대(depth 60)보다 위에 그려 겹침 방지 */
-  private panelG!: Phaser.GameObjects.Graphics;
   /**
    * 회수 세트 컨테이너 — 로드팁 아래 물리 채비를 한 덩어리로 (모드별 구성):
    *  찌 채비 = 찌+목줄+봉돌+미끼(+제압 물고기) / 루어 = 루어(+물고기, 찌 없음).
    * scale/pos/alpha는 이 컨테이너에만 적용 — 원줄(초릿대→세트 top)은 컨테이너
    * 밖(renderRod)에서 매 프레임 재드로우 (scale로 굵기·길이가 왜곡되지 않게 분리).
    */
-  private retrieveGroup!: Phaser.GameObjects.Container;
-  /** 세트 내용 드로잉 (로컬 좌표 — (0,0) = 세트 top 앵커) */
-  private setG!: Phaser.GameObjects.Graphics;
-  /** 세트 top 앵커 월드 좌표 — 원줄(초릿대→세트) 연결점 */
-  private groupTopWorld = { x: GAME_WIDTH / 2, y: WATERLINE };
   /** 착수 침강 카메오 시작 시각 — -1 = 착수 직후 시작 대기 / 0 = 종료·취소 */
   private sinkCameoStart = -1;
   /**
    * 구멍찌 완전 잠김 래치 — 입질 3단계 진입 또는 파이팅 시작 시 true.
    * 래치 중 구멍찌는 숨김 유지, 회수 후반(appearFrom~1)에 수면 위로 떠오르며 재등장.
    */
-  private floatSubmerged = false;
 
   // UI
   private uiG!: Phaser.GameObjects.Graphics;
-  private probText!: Phaser.GameObjects.Text;
   private stateText!: Phaser.GameObjects.Text;
   private patternText!: Phaser.GameObjects.Text;
-  private depthValsText!: Phaser.GameObjects.Text;
   private coolerCatchText!: Phaser.GameObjects.Text;
   private coolerChumText!: Phaser.GameObjects.Text;
   /** 어창(쿨러) 3x3 팝업 — 열림 중 낚시 입력 차단 */
@@ -585,7 +440,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.fpState = 'drift';
     this.soakSec = 0;
     this.fight = null;
-    this.dragSlipping = false;
+
     this.hookedFish = null;
     this.pendingFish = null;
     this.pendingSchool = []; this.pendingSchoolHooks = []; this.pendingBittenHook = null;
@@ -595,17 +450,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.sessionCatch = [];
     this.chumParcels = [];
     this.chumThrowIdx = Math.floor(TUNING.chumThrow.pointCount / 2);
-    this.chumPredPeak = -1;
-    this.groupTopWorld = { x: GAME_WIDTH / 2, y: WATERLINE };
+
+
     this.sinkCameoStart = -1;
-    this.floatSubmerged = false;
+
     this.resultContainer = undefined;
     this.biteSeq = new BiteSequenceEngine();
     InventoryStore.beginCast();   // 306차 — 새로 던진 채비: 물속 바늘에 미끼가 꿰여 있다
-    this.rodBendDeg = 0;
-    this.rodBendSmDeg = 0;
-    this.rodFoldSm = 0;
-    this.fightFishScreen = null;
+
+
+
+
     this.floatSinkM = 0;
     this.floatSinkVisM = 0;
     this.distM = data.castDistanceM;
@@ -615,17 +470,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (data.castLine && data.castLine.lineOutM > this.spool.lineOutM) this.spool.lineOutM = Math.min(data.castLine.lineOutM, this.spool.lineOutM + TUNING.spool.maxSlackM * 0.75);
     this.castTangled = !!data.castLine?.tangled;
     this.bailOpen = !!data.bailOpen && !data.parked && !data.hole;
-    this.lineTwistSec = 0;
-    this.dragHudUntil = 0;
-    this.dragTourAsked = false; this.dragFightTourAsked = false;
-    this.dragHudG = undefined;   // 371(6) 다시 들어올 때 지난 판의 그래픽을 쓰지 않는다(scene-transition)
+
+
+    this.dragTourAsked = false; 
+    // 371(6) 다시 들어올 때 지난 판의 그래픽을 쓰지 않는다(scene-transition)
     this.reelKnobPos = null;
     // 136차 — 베일 휨 고장이면 닫아도 줄이 샌다 (유저가 이상을 눈치채는 단서)
     this.bailBent = InventoryStore.equippedReel?.fault === 'reel_bail';
     this.wearRolled = false;
     this.spoolOverrunT = 0;
     this.lastTidal = null;
-    this.foamParticles = [];
+
     this.rigPose = 'idle';
     this.poseTimer = 0;
     this.twitchCooldown = 0;
@@ -636,10 +491,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.prevStage = null;
     this.prevZone = null;
     this.holdAnchorZ = null;
-    this.fpRainDrops = [];
-    this.fpSnowFlakes = [];
-    this.fpFogBlobs = [];
-    this.rainSplash = null;
+
+
+
+
   }
 
   create(): void {
@@ -652,7 +507,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 273차 — 던질 때마다 줄이 가이드를 지난다(합사가 가장 크게) · 이미 끊어지기 직전인 줄은 바로 일러 준다
     this.applyCastWear();
     // 211차 — 착수 풍덩(채비가 무거울수록 낮고 크게) · 바닷가 배경음
-    this.reelSoundAccM = 0; this.dragZingT = 0;
+    this.reelSoundAccM = 0; 
     if (!this.cfg.splashed) playSplash(Math.min(1, InventoryStore.getRigTotalWeightG() / 120));
     {
       // 253차 — 비 · 바람 · 천둥도 기상 실데이터로(센 바람은 파도를 키운다)
@@ -661,10 +516,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
     void playMusic('fishing');   // 261차 — 배경 음악: 기다림
     // 207차 — 끌림 거리 · 걸림 상태 · 봉돌 굴림도 캐스팅마다 새로
-    this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.parkTourAsked = false; this.parkChipAcc = 0; this.parkToastUntil = 0; this.snagHazardNow = 0; this.sinkerHold = SINKER_HOLDS;
+    this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.parkTourAsked = false; this.parkChipAcc = 0; this.parkToastUntil = 0; this.sinkerHold = SINKER_HOLDS;
     this.lastBiteProbPerSec = 0; this.lastSnagRisk = 1;
-    const zMax = this.cfg.zMaxM;
-    this.pxPerMZ = Math.min(46, (GAME_HEIGHT - WATERLINE - 110) / Math.max(2, zMax));
+
     // 면사매듭 제거(전유동) 시 Z_limit 무한 — 바닥까지 무한 침강
     this.zLimitM = InventoryStore.hasFloatStop ? InventoryStore.rigDepthLimitM : Number.POSITIVE_INFINITY;
 
@@ -727,7 +581,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 371(2) 대를 쥔 손 = 장비창 손 칸(사용자 결정) · 릴 핸들은 늘 반대 손(대가 오른손이면 핸들은 왼쪽 — 같은 쪽이면 감을 수 없다).
     //   옛 설정 「낚싯대 위치」 · 「릴 핸들 위치」는 없앴다(필드 던지기 · 감기 자세와 한 규칙).
     this.rodSide = InventoryStore.handRod?.equippedHand === 'L' ? 'left' : 'right';
-    this.reelHandleSide = this.rodSide === 'right' ? 'left' : 'right';
+
 
     // 채비 모드 판별 — 루어 모드 우선, 아니면 원투(찌 없이 도래 직결) 여부
     this.lureMode = InventoryStore.rigMode === 'lure';
@@ -743,31 +597,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     //   원투 게이지 바닥에 노란 「매듭 한계선」을 긋고 디버그 줄에 「매듭 5m」를 찍었다(사용자 「채비가 바닥까지 내려가지 않네」의 한 원인)
     if (this.surfMode) this.zLimitM = Number.POSITIVE_INFINITY;
 
-    this.buildBackdrop();
-    this.dynamicG = this.add.graphics().setDepth(30);
-    this.chumG = this.add.graphics().setDepth(33);    // 밑밥 투척점 행/예측 고스트 (마스크 없음)
-    // ── 밑밥 rev2 3뷰 레이어 + 지오메트리 마스크 (창 밖 오버플로 클립 — 스펙 §3) ──
-    // 마스크 Graphics는 디스플레이 리스트 밖 — scrollFactor 0 필수 (33차 교훈. FP 카메라는
-    // 정지 상태지만 방어적으로 고정), 씬 shutdown 시 명시 파괴 (stop/start 반복 누수 방지).
-    this.chumFrontG = this.add.graphics().setDepth(32);
-    const chumFrontMask = this.make.graphics({}, false).setScrollFactor(0);
-    chumFrontMask.fillRect(0, WATERLINE - 16, GAME_WIDTH, 560 - WATERLINE);
-    this.chumFrontG.setMask(chumFrontMask.createGeometryMask());
-    this.chumPlanG = this.add.graphics().setDepth(81);
-    const chumPlanMask = this.make.graphics({}, false).setScrollFactor(0);
-    chumPlanMask.fillRect(PLAN_X + 2, PLAN_Y + 2, PLAN_W - 4, PLAN_H - 4);
-    this.chumPlanG.setMask(chumPlanMask.createGeometryMask());
-    this.chumDepthG = this.add.graphics().setDepth(86);
-    const chumDepthMask = this.make.graphics({}, false).setScrollFactor(0);
-    chumDepthMask.fillRect(DP_BOX_X + 1, DP_GAUGE_TOP + 1, DP_BOX_W - 2, DP_GAUGE_H - 2);
-    this.chumDepthG.setMask(chumDepthMask.createGeometryMask());
-    this.events.once('shutdown', () => {
-      chumFrontMask.destroy(); chumPlanMask.destroy(); chumDepthMask.destroy();
-    });
-    this.buildRetrieveGroup();                        // 회수 세트 컨테이너 (depth 35)
-    this.rodG = this.add.graphics().setDepth(60);
-    this.panelG = this.add.graphics().setDepth(85);   // 수심 모식도 — 낚싯대 위
-    tagUiRect(this.panelG, 'fp.depthPanel', DP_X, DP_Y, DP_W, DP_H);   // 199차 — 겹침 감사가 볼 수 있게
+    // 373 — 화면 전체를 3D 엔진이 그린다(옛 2D 화면은 없앴다 — 사용자 결정). 싣는 동안은 검은 화면
+    this.fp3d?.destroy();
+    this.fp3d = new Fp3dLayer(this);
+    this.events.once('shutdown', () => { this.fp3d?.destroy(); this.fp3d = undefined; });
+    this.startFp3d();
     this.buildUi();
 
     // 입력
@@ -789,7 +623,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       if (this.guideHub || this.coolerPanel || this.invPanel || dy === 0) return;
       this.turnDragKnob(dy < 0 ? 1 : -1);
     });
-    this.input.keyboard!.on('keydown-C', () => this.tossChum());
+    this.input.keyboard!.on('keydown-C', () => { if (!FP3D_PAUSED.chum) this.tossChum(); });   // 373 — 밑밥은 3D로 옮기는 동안 쉰다
+    // 373 — 싸움 · 랜딩 조작은 3D 엔진의 것(뜰채 N · 갸프 K · 턱 잡기 G · Space · W/A/S/D · 발판 F)
+    const FP3D_KEYS = new Set(['KeyN', 'KeyK', 'KeyG', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyF']);
+    this.input.keyboard!.on('keydown', (ev: KeyboardEvent) => {
+      if (this.fpState !== 'fighting' || ev.repeat || !FP3D_KEYS.has(ev.code) || this.coolerPanel || this.invPanel || this.guideHub) return;
+      this.fp3d?.api?.key(ev.code, true);
+    });
+    this.input.keyboard!.on('keyup', (ev: KeyboardEvent) => { if (FP3D_KEYS.has(ev.code)) this.fp3d?.api?.key(ev.code, false); });
     this.input.keyboard!.on('keydown-I', () => this.toggleFpInventory());
     this.input.keyboard!.on('keydown-ESC', () => {
       // 198차 — 확인 창·쿨러 정리 창이 떠 있으면 ESC는 그 창만 닫는다(고기를 둔 채 필드로 나가지 않게)
@@ -844,24 +685,28 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     });
 
     // ── 가이드/이펙트 계층 (2026-07-19) ──
-    this.vignetteG = this.add.graphics().setDepth(99);
+
     // 199차 — 하단 조작 안내 띠(「우클릭 챔질 · 좌클릭 릴링 · …」)는 R11(창에 조작 안내 금지)로 지웠다.
     //   조작은 상황 가이드(회수·입질·파이트·밑밥 — 첫 상황에서 게임을 멈추고 연다)와 F1 가이드북이 알려 준다.
     this.buildHelpButton();
     this.buildGuideBookButton();
-    this.buildChumGuideButton();
+    if (!FP3D_PAUSED.chum) this.buildChumGuideButton();
     // F1 또는 / (물음표) 키 = 가이드 허브 토글
     this.input.keyboard!.on('keydown-F1', () => this.toggleGuideHub());
     this.input.keyboard!.on('keydown-FORWARD_SLASH', () => this.toggleGuideHub());
     // 첫 진입 시 회수/조작 가이드 1회 자동 표시 (세이브 플래그 —
     // 구 텍스트 가이드를 본 레거시 유저(localStorage)는 건너뛴다)
-    if (!GameState.getFlag('guideSeen.retrieve') && !localStorage.getItem('tra_fp_guide_seen')) {
+    //   373 — 옛 2D 화면을 찍은 글 가이드라 3D 화면에서는 자동으로 열지 않는다(가리킴 안내로 다시 짠다)
+    if (!this.fp3d && !GameState.getFlag('guideSeen.retrieve') && !localStorage.getItem('tra_fp_guide_seen')) {
       this.time.delayedCall(400, () => this.openTutorial('retrieve'));
     }
 
-    this.buildParkButton();
-    this.buildParkChips();   // 209차 — 걸어 둔 다른 낚싯대 상태(평면 판 위)
-    if (this.cfg.parked) this.restoreParked(this.cfg.parked.rig, this.cfg.parked.phase);
+    // 373 — 거치대는 3D로 옮기는 동안 쉰다(필드도 다시 잡기를 막는다)
+    if (!FP3D_PAUSED.park) {
+      this.buildParkButton();
+      this.buildParkChips();   // 209차 — 걸어 둔 다른 낚싯대 상태(평면 판 위)
+      if (this.cfg.parked) this.restoreParked(this.cfg.parked.rig, this.cfg.parked.phase);
+    }
 
     this.cameras.main.fadeIn(320, 2, 12, 24);
   }
@@ -1029,10 +874,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       // 챔질 실패 — 물고기는 떠난다. 루어는 소모되지 않고, 실미끼만 소모성.
       // 1단계(약은 입질) 실패는 60% 확률로 미끼가 살아남는다(가볍게 건드린 정도).
       this.pendingFish = null;
-      this.rodBendDeg = 0;
+
       this.floatSinkM = 0;
       // 챔질 실패 시에도 잠김 래치 해제 → 찌가 원래대로 다시 떠오른다 (floatSinkVisM 보간)
-      this.floatSubmerged = false;
+
       let baitKept = false;
       if (InventoryStore.hookNeedsBait()) {
         if (r.stage === 1 && Math.random() < 0.6) baitKept = true;
@@ -1051,86 +896,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
   }
 
-  // ═══════════════════════════════════════════════════
-  // 이벤트 이펙트 (입질 단계 / 챔질 성공 / 조류 존 전환)
-  // ═══════════════════════════════════════════════════
-  /**
-   * 입질 단계 진입 이펙트 — 찌 파문 + 느낌표 + 강도별 카메라 쉐이크.
-   * 3단계는 "지금 챔질!" 강조까지 (유저가 챔질 타이밍을 시각으로 읽도록).
-   */
-  private playStageEffect(stage: number): void {
-    playBiteTick(stage);   // 211차 — 초릿대 톡 · 톡톡 · 쿡
-    const fx = this.screenX(this.rig.floatX);
-    const conf = [
-      { marks: '!', color: '#ffe28a', ripple: 10, shake: 0 },
-      { marks: '!!', color: '#ffab54', ripple: 16, shake: 0.0018 },
-      { marks: '!!!', color: '#ff5a4a', ripple: 24, shake: 0.0042 },
-    ][stage - 1] ?? { marks: '!', color: '#ffe28a', ripple: 10, shake: 0 };
-
-    // 찌 파문 (단계별 크기)
-    for (let i = 0; i < stage; i++) {
-      const rip = this.add.circle(fx, WATERLINE + 2, 5, 0x000000, 0)
-        .setStrokeStyle(2, 0xeaf6ff, 0.85).setDepth(36);
-      this.tweens.add({
-        targets: rip, scale: conf.ripple / 5, alpha: 0,
-        duration: 550 + i * 160, delay: i * 110, onComplete: () => rip.destroy(),
-      });
-    }
-    // 느낌표 (찌 위로 떠오르며 사라짐)
-    const mark = this.add.text(fx, WATERLINE - 26, conf.marks, {
-      fontFamily: 'monospace', fontSize: `${16 + stage * 4}px`, color: conf.color, fontStyle: 'bold',
-      stroke: '#0a1628', strokeThickness: 4,
-    }).setOrigin(0.5).setDepth(96);
-    this.tweens.add({ targets: mark, y: WATERLINE - 52, alpha: 0, duration: 900, onComplete: () => mark.destroy() });
-
-    if (conf.shake > 0) this.cameras.main.shake(140 + stage * 40, conf.shake);
-    if (stage === 3) {
-      // 187차 — y 168 → 196: 조경지대 진입 안내(y 148 · 높이 ≈29)와 겹치지 않게 그 아래로
-      const now = this.add.text(GAME_WIDTH / 2, 196, '지금 챔질!', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '22px', color: '#ff5a4a', fontStyle: 'bold',
-        stroke: '#0a1628', strokeThickness: 5,
-      }).setOrigin(0.5).setDepth(96).setScale(0.6);
-      this.tweens.add({ targets: now, scale: 1, duration: 130, ease: 'Back.easeOut' });
-      this.tweens.add({ targets: now, alpha: 0, delay: 850, duration: 250, onComplete: () => now.destroy() });
-    } else {
-      this.flashState(stage === 1 ? '미끼를 건드립니다… (1단계)' : '부분 섭취 중! (2단계)');
-    }
-  }
-
-  /** 300 D — 지금 떠 있는 존 토스트 · 줄 마모 알림(새 줄이 오면 먼저 지운다 — 경계를 오가면 같은 자리에 겹쳐 찍혔다) */
-  private zoneToast?: Phaser.GameObjects.Text;
   private wearNotice?: Phaser.GameObjects.Text;
-
-  /** 조류 존 전환 토스트 — 조경지대 진입 강조 / 본류 진입 경고 */
-  private showZoneToast(zone: string, label: string): void {
-    const isRip = zone === 'rip';
-    const isMain = zone === 'main';
-    if (!isRip && !isMain) return;   // 일반 존 전환은 조용히 (우측 패널 라벨로 충분)
-    // 187차 — 파이팅 중에는 띄우지 않는다. 문구가 채비를 흘릴 때의 조언(입질 확률 · 회수)이라 뜻이 없고,
-    //   y 148 자리가 패턴 경고(104~136) · 슬랙 경고(142~) 와 포개졌다(실캡처).
-    if (this.fpState === 'fighting') return;
-    const msg = isRip ? `${label} 진입 — 입질 확률 급상승!` : `${label} 진입 — 채비 정렬 불가, 릴링으로 회수하세요`;
-    // 257차 — 바탕 상자 없이 흰 테 글자 · 회수해야 하는 쪽은 짙은 빨강
-    if (this.zoneToast?.active) { this.tweens.killTweensOf(this.zoneToast); this.zoneToast.destroy(); }
-    const t = this.add.text(GAME_WIDTH / 2, 148, msg, worldLabelStyle(14, { ink: isRip ? undefined : WORLD_LABEL_WARN })).setOrigin(0.5).setDepth(96).setAlpha(0);
-    this.zoneToast = t;
-    this.tweens.add({ targets: t, alpha: 1, duration: 200 });
-    this.tweens.add({ targets: t, alpha: 0, delay: 2400, duration: 400, onComplete: () => t.destroy() });
-  }
-
-  /** 챔질 성공 배너 — HOOK UP! 플래시 */
-  private playHookUpEffect(): void {
-    playHookSet();   // 211차
-    const banner = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 90, 'HOOK UP!', {
-      fontFamily: 'monospace', fontSize: '42px', color: '#4af2a1', fontStyle: 'bold',
-      stroke: '#0a1628', strokeThickness: 8,
-    }).setOrigin(0.5).setDepth(96).setScale(0.4).setAlpha(0);
-    this.tweens.add({ targets: banner, scale: 1, alpha: 1, duration: 160, ease: 'Back.easeOut' });
-    this.tweens.add({ targets: banner, alpha: 0, y: GAME_HEIGHT / 2 - 120, delay: 900, duration: 300, onComplete: () => banner.destroy() });
-    // 화면 플래시
-    const flash = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0xffffff, 0.22).setDepth(95);
-    this.tweens.add({ targets: flash, alpha: 0, duration: 260, onComplete: () => flash.destroy() });
-  }
 
   /** 챔질 성공 — 파이팅 돌입 (기존 자동 진입 로직 이관) */
   private enterFight(): void {
@@ -1154,7 +920,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     //   목줄이 없는 채비(구세이브 등)는 3kg(1.5호급)로 간주 — 텐션 게이지 분모가 0이 되지 않게.
     const lineCap = (InventoryStore.lineCapacityKg() ?? 3) * TitleStore.modifiers().lineMult   // 203차 — 타이틀 줄 강도
       * GameState.skillMult('line_strength');   // 222차 — 「라인 관리」
-    this.fight = new FightingPhase({
+    // 373 — 싸움 생성 값은 게임 규칙 그대로 만들고, 싸움 · 랜딩은 3D 엔진이 굴린다(같은 core FightingPhase)
+    const fightOpts = {
       powerFactor: f.powerFactor * this.schoolMult,
       tackleA: this.computeTackleA(),
       patternWeights: f.fight.patternWeights,
@@ -1174,63 +941,19 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       reelDragKg: InventoryStore.reelSpec?.maxDragKg,
       tensionResist: GameState.skillMult('drag_control'),   // 222차 — 「드랙 제어」
       reelGearK: reelGearK(InventoryStore.reelSpec),
-    });
+    };
 
-    // ── 파이트 2D 무대 초기화 (상단 앵커 수중 단면뷰) ──
-    this.f2dProfile = getMovementProfile(f.speciesId);
-    this.f2dPos = { x: (Math.random() - 0.5) * 70, y: 95 + Math.random() * 25 };
-    this.f2dHeading = pickRunHeading(
-      this.f2dProfile, Math.atan2(this.f2dPos.y, this.f2dPos.x), Math.random(), Math.random(),
-    );
-    this.f2dRunTimer = 0;
-    this.f2dPrevPattern = 'none';
+    // 132차 — 챔질 거리 = 파이트 길이(결과 · 기록용)
 
-    // ── 132차 거리 물리 초기화 — 챔질 거리가 랜딩 진행도의 분모(= 파이트 길이) ──
-    // ⚠ 188차 — 구멍치기는 수면 거리가 발밑(1.2±0.8m)이라 **랜딩 판정 거리(2.5m) 안에서** 챔질된다.
-    //   그대로 두면 진행도가 첫 프레임에 100%가 되어 걸자마자 랜딩됐다(AG ②c 실측).
-    //   구멍 속 고기와의 거리는 수평이 아니라 **블록 사이로 내려간 줄 길이**다 — 구멍 깊이만큼을
-    //   파이트 길이로 잡는다(얕은 구멍도 최소 2m는 겨룬다).
-    const hole = this.cfg.hole;
-    if (hole) this.distM = TUNING.fightDist.landRangeM + Math.max(2, hole.depthM);
-    this.hookDistM = Math.max(TUNING.fightDist.landRangeM + 0.5, this.distM);
-    // 324차 — 이 릴에 이 원줄이 감긴 길이(스풀이 바닥나는 거리) · 바늘이 버티는 힘
-    {
-      const main = InventoryStore.rigMainLineItem;
-      const no = main ? lineHoOf(main) : null;
-      const reelSp = InventoryStore.reelSpec;
-      const byReel = reelSp && no ? reelLineCapacityM(reelSp, no) : TUNING.spool.maxLineM;
-      const byLine = main?.lineLengthM !== undefined ? Math.max(0, main.lineLengthM - (main.lineUsedM ?? 0)) : Infinity;
-      this.fightSpoolCapM = Math.max(this.hookDistM + 10, Math.min(byReel, byLine));
-      this.spoolOutT = 0;
-      this.hookKg = InventoryStore.hookStrengthKg();
-      this.hookStrainT = 0;
-      this.secondWind = null;
-      this.secondWindUsed = 0;
-      this.secondWindWarnT = 0;
-    }
-    this.fleeLatM = this.rig.baitX;
-    this.fleePlanAng = (Math.random() - 0.5) * Phaser.Math.DegToRad(TUNING.fightDist.runSpreadDeg * 2);
-    this.fleeRepickT = 0;
-    this.fightSubdue = 0;
     this.fightElapsedSec = 0;
-
-    // ── 피로 페이즈 모델 (어종 × 사이즈 — RUN/LULL/SURGE/SPENT, thrust 게이트) ──
-    this.fatigue = new FishFatigueModel(f.speciesId, f.weightG / 1000 * this.schoolMult, this.f2dProfile.runPower);
-    this.lastFatigue = null;
-    this.fightDepthNorm = 0;
-
-    // 물고기 표현은 정면뷰 거리 기반 **방향 타원 그림자**가 전담 (renderRigVisuals —
-    // 구 fishShadow 타원 접근 트윈은 아이콘과 겹쳐 보여 폐기, 피드백 ②)
-    this.floatSubmerged = true;   // 파이트 = 구멍찌 완전 잠김 래치 (회수 후반 재등장)
-    this.cameras.main.shake(180, 0.004);
-    this.playHookUpEffect();
-    this.prevStage = null;
-    this.stateText.setText('챔질 성공! 초록 칸을 지키세요');   // 199차 — 키 안내는 파이트 가이드로
-
-    // 최초 파이팅 — 파이트 튜토리얼(게임 정지 · 계속하기 · 다시 표시 안 함)
-    if (!GameState.getFlag('guideSeen.fight')) {
-      this.time.delayedCall(700, () => this.openTutorial('fight'));
+    // 373 — 엔진에 고기를 넘긴다: 찌가 있던 자리에서 문다 · 성격 · 바늘 자리 · 가장 약한 곳 · 뜰채 · 턱 잡기 · 들어 올리기는 엔진
+    const api = this.fp3d?.api;
+    if (api) {
+      api.F.bail = false;
+      api.hookUp({ ...this.fp3dGear(f), fightOpts, runPower: getMovementProfile(f.speciesId).runPower });
     }
+    this.cameras.main.shake(180, 0.004);
+    this.prevStage = null;
   }
 
   /**
@@ -1244,9 +967,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.pendingFish = spawnFish(ctx);
     this.rollSchool(ctx, this.pendingFish);
     this.enterFight();
-    if (this.fight && pattern) {
-      this.fight.pattern = pattern;
-      (this.fight as unknown as { lateralDir: number }).lateralDir = lateralDir;   // dev 강제 — private 우회
+    // 373 — 싸움은 3D 엔진이 굴린다(엔진 안 FightingPhase)
+    const fight = this.fp3d?.api?.F.fight as FightingPhase | undefined;
+    if (fight && pattern) {
+      fight.pattern = pattern;
+      (fight as unknown as { lateralDir: number }).lateralDir = lateralDir;   // dev 강제 — private 우회
     }
   }
 
@@ -1328,52 +1053,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return reeling ? M.tinyMps : 0;                            // 강함 → 막힘(제자리), 릴링 시 조금씩
   }
 
-  // ═══════════════════════════════════════════════════
-  // 파이트 2D 시뮬 — 상단 앵커 수중 단면 좌표 (가로=횡 러닝 / 세로=수심)
-  //  v2: 중앙 원형 무대 "렌더"는 제거 — 정면 뷰(drawRigIcon 물고기)·수평뷰·수직뷰가
-  //  이 시뮬 상태(f2dPos/f2dHeading/fightDepthNorm)를 직접 소비한다.
-  // ═══════════════════════════════════════════════════
-  private updateFight2DSim(dt: number, st: FightStatus, reeling: boolean): void {
-    if (!this.hookedFish) return;
-    const R = 132;                                  // 무대 반경 (시뮬 좌표계)
-    const anchorX = 0, anchorY = -R + 14;           // 로드 팁 앵커 (로컬)
-
-    // ── 모션: 패턴 → heading (jump=상방 / dive=하방 / lateral=좌우 / none=프로필 러닝) ──
-    if (st.pattern !== this.f2dPrevPattern) {
-      this.f2dPrevPattern = st.pattern;
-      const spread = (Math.random() - 0.5) * 0.5;
-      if (st.pattern === 'jump') this.f2dHeading = -Math.PI / 2 + spread;
-      else if (st.pattern === 'dive') this.f2dHeading = Math.PI / 2 + spread;
-      else if (st.pattern === 'lateral') this.f2dHeading = (st.lateralDir < 0 ? Math.PI : 0) + spread * 0.5;
-      else this.f2dHeading = pickRunHeading(this.f2dProfile, Math.atan2(this.f2dPos.y - anchorY, this.f2dPos.x), Math.random(), Math.random());
-    }
-    this.f2dRunTimer += dt;
-    if (st.pattern === 'none' && this.f2dRunTimer >= this.f2dProfile.runDurationSec) {
-      this.f2dRunTimer = 0;
-      this.f2dHeading = pickRunHeading(this.f2dProfile, Math.atan2(this.f2dPos.y - anchorY, this.f2dPos.x), Math.random(), Math.random());
-    }
-
-    // 제압 근접(제압도 82+ 또는 피로 SPENT) — 머리를 앵커 쪽으로 돌린다(끌려오는 자세)
-    const subdued = st.subdue >= 82 || this.lastFatigue?.phase === 'SPENT';
-    if (subdued) {
-      const toAnchor = Math.atan2(anchorY - this.f2dPos.y, anchorX - this.f2dPos.x);
-      let d = toAnchor - this.f2dHeading;
-      while (d > Math.PI) d -= Math.PI * 2;
-      while (d < -Math.PI) d += Math.PI * 2;
-      this.f2dHeading += d * 1.6 * dt;
-    }
-
-    // ── 132차: 무대 좌표는 **물리에서 파생**된다 (구 구현은 여기서 별도 추진/견인을
-    //   적분해 거리·수심과 따로 놀았다 — 세 뷰가 어긋난 근본 원인 중 하나).
-    //   x = 횡 오프셋(m→px), y = 수심 정규화 → 무대 세로. 클램프는 무대 원 안쪽.
-    void reeling;
-    this.f2dPos.x = Phaser.Math.Clamp(this.fleeLatM * 22, -(R - 18), R - 18);
-    this.f2dPos.y = anchorY + 26 + this.fightDepthNorm * (R * 1.5 - 26);
-    const dC = Math.hypot(this.f2dPos.x, this.f2dPos.y);
-    const maxR = R - 18;
-    if (dC > maxR) { this.f2dPos.x *= maxR / dC; this.f2dPos.y *= maxR / dC; }
-  }
-
   // ═══════════════════════════════════════════════════════════════
   // 136차 — 스풀·베일 (전유동/흘림 · 줄 주기)
   // ═══════════════════════════════════════════════════════════════
@@ -1405,9 +1084,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       dtSec: dt, open, reelMps, pullKg,
       dragKg: this.currentDragKg(), requiredM: required, bailBent: this.bailBent,
     });
-    this.spoolSlackM = sp.slackM;
-    this.spoolTaut = sp.taut;
-    this.spoolPayoutMps = sp.payoutMps;
+
+
+
     this.spoolOverrunT = sp.overrun ? this.spoolOverrunT + dt : Math.max(0, this.spoolOverrunT - dt * 0.5);
 
     if (sp.taut && required > 0.05) {
@@ -1423,126 +1102,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (sp.spooled && this.time.now - this.spoolWarnedAt > 4000) {
       this.spoolWarnedAt = this.time.now;
       this.flashState('스풀이 바닥났습니다 — 더는 줄을 줄 수 없습니다');
-    }
-  }
-
-  /** 파이트 상태 정리 (랜딩/실패/재캐스팅) — v2: 중앙 무대 렌더 제거, 시뮬 상태만 리셋 */
-  private clearFight2DStage(): void {
-    this.fightDepthNorm = 0;
-    this.dragInMode = false;
-    this.fleeLatM = 0;
-    this.fleePlanAng = 0;
-    this.fleeRepickT = 0;
-    this.fightSubdue = 0;
-    this.dragPromptText?.setVisible(false);
-    this.responseText?.setVisible(false);
-    this.slackWarnText?.setVisible(false);
-  }
-
-  /** 제압 성공 → 끌어오기 시작 — 지친 고기가 세트에 편입되어 수면에 떠서 끌려온다 */
-  private beginDragIn(): void {
-    this.dragInMode = true;
-    // 324차 — 큰 고기는 끌려오다 다시 힘을 쓴다. 이번 끌어오기에서 되살아날지 · 어디서일지 지금 굴린다
-    const f = this.hookedFish;
-    this.secondWind = f
-      ? rollSecondWind(f.speciesId, f.weightG / 1000 * this.schoolMult, this.secondWindUsed, this.distM, TUNING.fightDist.landRangeM)
-      : null;
-    this.secondWindWarnT = 0;
-    this.flashState(this.secondWindUsed > 0
-      ? '다시 제압했습니다 — 끝까지 끌어오세요'
-      : '제압 성공! 지친 고기를 릴링으로 발앞까지 끌어오세요');
-  }
-
-  /**
-   * 324차 — 되살아남: 제압돼 끌려오던 큰 고기가 다시 힘을 쓴다.
-   * 스태미나를 조금 되찾고 대응 몫이 덜려 제압이 풀리고, 여 박기나 횡이동이 바로 일어난다 — 끌어오기를 멈추고 다시 겨룬다.
-   */
-  private reviveFish(): void {
-    const plan = this.secondWind;
-    this.secondWind = null;
-    this.secondWindWarnT = 0;
-    if (!plan || !this.fight) return;
-    this.secondWindUsed++;
-    this.dragInMode = false;
-    this.fatigue?.recover(plan.recoverFrac);
-    // 끌어오는 동안 멈춰 있던 피로 값을 지금 값으로(제압 판정이 옛 값을 보지 않게)
-    this.lastFatigue = this.fatigue?.update({ dtSec: 0, reeling: false, holding: false, tensionRatio: 0 }) ?? this.lastFatigue;
-    this.fight.revive(plan.bonusDrop, plan.patternSec);
-    this.fleeRepickT = 0;
-    this.dragPromptText.setVisible(false);
-    playDragZing(1);
-    this.flashState('고기가 다시 힘을 씁니다!');
-  }
-
-  /**
-   * 제압 후 끌어오기 틱 — 저항은 사라지고(도주 시뮬 정지) 릴링만 거리를 좁힌다.
-   * 방치하면 아주 천천히 풀려나가며, 발앞 3m 도달 시 정식 랜딩.
-   */
-  private updateDragIn(dt: number): void {
-    const D = TUNING.fightDist;
-    // 132차 — 파이트와 **같은 회수 식**을 쓴다(구 구현의 상수 2.4m/s는 거리·무게와 무관했다).
-    //   방치하면 지친 고기가 아주 천천히 되풀려 나간다.
-    const reelMps = this.reeling ? this.fightReelMps(true) : -0.15;
-    // 324차 — 드랙 미끄럼으로 챔질 거리의 1.6배보다 멀리 끌려 나간 고기도 그 자리에서부터 끌어온다(옛 상한으로 순간 이동하지 않는다)
-    this.distM = Phaser.Math.Clamp(this.distM - reelMps * dt, D.landRangeM * 0.4, Math.max(this.hookDistM * 1.6, this.fightSpoolCapM));
-
-    // 324차 — 되살아남: 굴려 둔 자리까지 끌려오면 초릿대가 다시 처박히는 낌새(예고) → 잠시 뒤 다시 싸움
-    if (this.secondWind && this.secondWindWarnT <= 0 && this.distM <= this.secondWind.atM) {
-      this.secondWindWarnT = Math.max(0.05, TUNING.fightPhys.secondWind.warnSec);
-      playDragZing(0.5);
-      this.flashState('고기가 다시 힘을 씁니다!');   // 윗줄의 「제압 성공」 글도 바꾼다
-    }
-    if (this.secondWindWarnT > 0) {
-      this.secondWindWarnT -= dt;
-      if (this.secondWindWarnT <= 0) { this.reviveFish(); return; }
-    }
-
-    // 지친 롤 — 수면 부상 + 횡 편차가 중앙으로 수렴 (질질 끌려오는 자세)
-    this.fightDepthNorm = Math.max(D.depthSubdued, this.fightDepthNorm - dt * 0.5);
-    const bottom = this.getBottomDepthAt();
-    const targetZ = Phaser.Math.Clamp(this.fightDepthNorm * bottom, 0.3, bottom);
-    this.rig.baitZ += (targetZ - this.rig.baitZ) * Math.min(1, dt * 2.5);
-    this.fleeLatM *= Math.max(0, 1 - dt * 0.8);
-    this.f2dPos.x = Phaser.Math.Clamp(this.fleeLatM * 22, -114, 114);
-    this.f2dPos.y = -118 + 26 + this.fightDepthNorm * (132 * 1.5 - 26);
-    this.f2dHeading = this.lerpHeading(this.f2dHeading, Math.PI / 2, 0.05);
-    // 324차 — 되살아남 예고 동안에는 초릿대가 다시 깊이 처박힌다
-    this.rodBendDeg = this.secondWindWarnT > 0
-      ? 46 + Math.sin(this.time.now / 45) * 7
-      : 24 + Math.sin(this.time.now / 160) * 4;
-
-    this.renderFightUi({
-      tension: 24, progress: this.landProgress(), subdue: 100,
-      pattern: 'none', patternTimeLeft: 0,
-      event: 'none', escapeProbPerSec: 0, lateralDir: 1, slackRisk: 0,
-      demandKg: 0, lineCapKg: 0, response: 'neutral', dragSlipKg: 0, dragKg: this.currentDragKg(), safeMinPct: this.lastSafeMinPct,
-    });
-    this.patternText
-      .setText(this.secondWindWarnT > 0
-        ? '초릿대가 다시 처박힙니다 — 고기가 힘을 씁니다!'
-        : '제압 완료! 릴링으로 끌어오세요 — 남은 '
-          + `${Math.max(0, this.distM - TUNING.fightDist.landRangeM).toFixed(1)}m`)
-      .setVisible(true);
-    // 물고기 머리가 치우친 쪽으로 ←/→ + 릴링 = 견인. 화살표를 물고기 바로 위에 크게 (슬로우 중)
-    const off = this.f2dPos.x;
-    const fs = this.fightFishScreen;
-    const px = fs ? fs.x : GAME_WIDTH / 2, py = fs ? fs.y - 70 : GAME_HEIGHT / 2 - 40;
-    const pulse = 0.85 + Math.sin(this.time.now / 140) * 0.15;
-    if (this.secondWindWarnT > 0) {
-      this.dragPromptText.setVisible(false);   // 예고 동안에는 「릴링 유지」를 권하지 않는다
-    } else if (Math.abs(off) > 6) {
-      this.dragPromptText
-        .setText(off > 0 ? '◀ ←키 + 릴링' : '→키 + 릴링 ▶')
-        .setPosition(px, py).setScale(pulse).setVisible(true);
-    } else {
-      this.dragPromptText.setText('▲ 릴링 유지').setPosition(px, py).setScale(pulse).setVisible(true);
-    }
-
-    if (this.distM <= TUNING.fightDist.landRangeM) {
-      this.dragInMode = false;
-      this.patternText.setVisible(false);
-      this.dragPromptText.setVisible(false);
-      this.onLanded();
     }
   }
 
@@ -1584,370 +1143,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
 
   // ═══════════════════════════════════════════════════
-  // 배경 레이어 (하늘/수면/수중/해저)
-  // ═══════════════════════════════════════════════════
-  private buildBackdrop(): void {
-    const g = this.add.graphics().setDepth(0);
-
-    // ── 실시간 시간대 × 날씨 반영 (기상청/해양기상 실데이터 캐시) ──
-    const hour = kstHour();
-    const isNight = hour >= 20 || hour < 5;
-    const isDusk = (hour >= 17 && hour < 20) || (hour >= 5 && hour < 7);
-    const weather = ExternalDataStore.getWeatherKind(this.cfg.region);
-    const gloomy = weather === 'cloudy' || weather === 'rain' || weather === 'shower' || weather === 'sleet';
-
-    // 하늘 팔레트 매트릭스 (위→아래 4밴드)
-    let skyBands: number[];
-    if (isNight) {
-      skyBands = gloomy
-        ? [0x05080f, 0x080c16, 0x0b111e, 0x0e1626]
-        : [0x040a18, 0x081226, 0x0d1a32, 0x122240];
-    } else if (isDusk) {
-      skyBands = gloomy
-        ? [0x2e2838, 0x453647, 0x5c4452, 0x74525c]
-        : [0x3a2650, 0x6f3a5c, 0xc4552e, 0xe8945a];
-    } else if (weather === 'fog') {
-      skyBands = [0xaab6c0, 0xb4bfc8, 0xbec8d0, 0xc8d1d8];
-    } else if (gloomy) {
-      skyBands = weather === 'cloudy'
-        ? [0x93a4b4, 0x9fb0c0, 0xacbcca, 0xbac8d4]
-        : [0x6d7e8f, 0x77889a, 0x8494a4, 0x91a0b0];   // 비/소나기 — 더 낮게 깔린 하늘
-    } else {
-      skyBands = [0x8fc4e8, 0x9ecfee, 0xb2dcf4, 0xc8e8fa];
-    }
-    // 하늘 — 4 앵커 색을 skyBands개(기본 12)로 보간해 촘촘하게 (§4 — 띠 도드라짐 완화)
-    const skySub = Math.max(4, Math.round(TUNING.view.skyBands));
-    for (let i = 0; i < skySub; i++) {
-      const seg = (i / (skySub - 1)) * (skyBands.length - 1);
-      const a = skyBands[Math.floor(seg)];
-      const b = skyBands[Math.min(skyBands.length - 1, Math.ceil(seg))];
-      const t2 = seg - Math.floor(seg);
-      const r = Math.round(((a >> 16) & 0xff) + ((((b >> 16) & 0xff) - ((a >> 16) & 0xff)) * t2));
-      const gg = Math.round(((a >> 8) & 0xff) + ((((b >> 8) & 0xff) - ((a >> 8) & 0xff)) * t2));
-      const bl = Math.round((a & 0xff) + (((b & 0xff) - (a & 0xff)) * t2));
-      g.fillStyle((r << 16) | (gg << 8) | bl, 1);
-      g.fillRect(0, (WATERLINE / skySub) * i, GAME_WIDTH, WATERLINE / skySub + 1);
-    }
-
-    // 밤하늘 별 + 달 (맑은 밤에만 선명)
-    if (isNight && !gloomy && weather !== 'fog') {
-      for (let i = 0; i < 46; i++) {
-        const star = this.add.rectangle(
-          Math.random() * GAME_WIDTH, Math.random() * (WATERLINE - 60),
-          1 + Math.round(Math.random()), 1 + Math.round(Math.random()),
-          0xffffff, 0.3 + Math.random() * 0.6,
-        ).setDepth(1);
-        this.tweens.add({
-          targets: star, alpha: 0.1,
-          duration: 1200 + Math.random() * 2400, yoyo: true, repeat: -1,
-          delay: Math.random() * 2000,
-        });
-      }
-      const moonX = GAME_WIDTH * 0.78, moonY = 66;
-      this.add.circle(moonX, moonY, 26, 0xeef2dc, 0.14).setDepth(1);
-      this.add.circle(moonX, moonY, 15, 0xeef2dc, 0.95).setDepth(1);
-      this.add.circle(moonX + 5, moonY - 3, 12, skyBands[0], 1).setDepth(1);
-    } else if (isDusk && !gloomy) {
-      // 노을 태양 (수평선에 낮게)
-      this.add.circle(GAME_WIDTH * 0.3, WATERLINE - 38, 20, 0xffc46a, 0.9).setDepth(1);
-      this.add.circle(GAME_WIDTH * 0.3, WATERLINE - 38, 34, 0xff9a4a, 0.18).setDepth(1);
-    } else if (!isNight && !gloomy && weather !== 'fog') {
-      // 맑은 낮 태양광
-      this.add.circle(GAME_WIDTH * 0.2, 70, 22, 0xfff2c8, 0.55).setDepth(1);
-      this.add.circle(GAME_WIDTH * 0.2, 70, 40, 0xfff2c8, 0.14).setDepth(1);
-    }
-
-    // 흐림/비 — 낮게 깔린 구름 띠
-    if (gloomy && !isNight) {
-      for (let i = 0; i < 5; i++) {
-        const cw = 220 + Math.random() * 200;
-        const cloud = this.add.ellipse(
-          Math.random() * GAME_WIDTH, 30 + Math.random() * (WATERLINE * 0.5),
-          cw, 34 + Math.random() * 22, 0x5a6a7a, 0.28 + Math.random() * 0.14,
-        ).setDepth(1);
-        this.tweens.add({
-          targets: cloud, x: cloud.x + 120, duration: 24000 + Math.random() * 18000,
-          yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
-        });
-      }
-    }
-
-    // 수평선 원경 (먼 산/방파제 실루엣 — 안개 시 거의 소실)
-    g.fillStyle(isNight ? 0x0a1420 : 0x6f93ad, weather === 'fog' ? 0.15 : 0.55);
-    g.fillRect(0, WATERLINE - 26, GAME_WIDTH, 26);
-
-    // 수중 그라데이션 (깊어질수록 어둡게 — 시간대/날씨 밝기 배율)
-    const waterDim = isNight ? 0.45 : isDusk ? 0.7 : gloomy ? 0.75 : weather === 'fog' ? 0.85 : 1;
-    const depthPx = GAME_HEIGHT - WATERLINE;
-    // 반전 그라데이션 (§4) — 상단(먼바다·착수면)이 가장 어둡고/깊게, 하단(근거리·로드
-    // 손잡이)이 옅게. 2D로 원근(3D)을 간접 표현: 근거리=얕게 보이는 게 자연스럽다. 14밴드.
-    const seaBands = Math.max(4, Math.round(TUNING.view.seaBands));
-    const DEEP = { r: 0x07, g: 0x1c, b: 0x33 };      // 상단 — 깊은 먼바다
-    const SHALLOW = { r: 0x3a, g: 0x7e, b: 0xa4 };   // 하단 — 옅은 근거리
-    for (let i = 0; i < seaBands; i++) {
-      const t = i / seaBands;   // 0 상단(깊음) → 1 하단(얕음)
-      const r = Math.floor((DEEP.r * (1 - t) + SHALLOW.r * t) * waterDim);
-      const gg = Math.floor((DEEP.g * (1 - t) + SHALLOW.g * t) * waterDim);
-      const b = Math.floor((DEEP.b * (1 - t) + SHALLOW.b * t) * waterDim);
-      g.fillStyle((r << 16) | (gg << 8) | b, 1);
-      g.fillRect(0, WATERLINE + (depthPx / seaBands) * i, GAME_WIDTH, depthPx / seaBands + 1);
-    }
-
-    // 날씨 파티클 (비/눈/안개 — 화면 전면, 수심 패널(85) 아래)
-    if (weather === 'rain' || weather === 'sleet') this.spawnFpRain(70);
-    else if (weather === 'shower') this.spawnFpRain(110);
-    // 259차 — 수면에 빗방울이 튀고 물결이 번진다(소나기 ×1.8 · 진눈깨비 ×0.6 · 시간당 강수량이 있으면 그만큼)
-    const splashKind = weather === 'shower' ? 1.8 : weather === 'sleet' ? 0.6 : weather === 'rain' ? 1 : 0;
-    if (splashKind > 0) {
-      const mm = ExternalDataStore.getKmaWeather(this.cfg.region)?.rain1hMm;
-      const amount = typeof mm === 'number' && mm > 0 ? Phaser.Math.Clamp(0.7 + mm * 0.12, 0.7, 2) : 1;
-      this.rainSplash = { g: this.add.graphics().setDepth(22), mult: splashKind * amount, dim: 0.55 + 0.45 * waterDim, acc: 0, list: [] };
-    }
-    else if (weather === 'snow') this.spawnFpSnow(50);
-    else if (weather === 'fog') this.spawnFpFog();
-
-    // 파도 라인 렌더러 (매 프레임 갱신)
-    this.waveG = this.add.graphics().setDepth(20);
-
-    // 기포 파티클 (단순 원 상승 트윈 반복)
-    for (let i = 0; i < 10; i++) {
-      const bx = 80 + Math.random() * (GAME_WIDTH - 160);
-      const by = WATERLINE + 60 + Math.random() * (depthPx - 120);
-      const bubble = this.add.circle(bx, by, 1.5 + Math.random() * 2, 0xcfeaff, 0.25).setDepth(21);
-      this.tweens.add({
-        targets: bubble, y: WATERLINE + 8, alpha: 0,
-        duration: 5000 + Math.random() * 6000, repeat: -1, delay: Math.random() * 4000,
-        onRepeat: () => { bubble.setPosition(80 + Math.random() * (GAME_WIDTH - 160), by); bubble.setAlpha(0.25); },
-      });
-    }
-
-    // ── 전경: 캐릭터가 서 있는 육지 지형 (지도 기반 — 해저 지형은 표시하지 않음) ──
-    this.drawShoreForeground();
-  }
-
-  /** 1인칭 빗줄기 (바람 사선 — 수심 패널 아래 depth 70) */
-  private spawnFpRain(count: number): void {
-    for (let i = 0; i < count; i++) {
-      const obj = this.add.rectangle(
-        Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT, 1.5, 12, 0xcfe0f0, 0.45,
-      ).setDepth(70).setAngle(10);
-      this.fpRainDrops.push({ obj, speed: 560 + Math.random() * 280 });
-    }
-  }
-
-  /** 1인칭 눈송이 */
-  private spawnFpSnow(count: number): void {
-    for (let i = 0; i < count; i++) {
-      const obj = this.add.circle(
-        Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT,
-        1.5 + Math.random() * 1.3, 0xf2f7fc, 0.85,
-      ).setDepth(70);
-      this.fpSnowFlakes.push({ obj, speed: 50 + Math.random() * 45, sway: Math.random() * Math.PI * 2 });
-    }
-  }
-
-  /** 1인칭 안개 — 수평선을 지우는 헤이즈 + 드리프트 블롭 */
-  private spawnFpFog(): void {
-    // 수평선 부근 짙은 헤이즈 띠
-    this.add.rectangle(GAME_WIDTH / 2, WATERLINE - 10, GAME_WIDTH, 120, 0xc4ced6, 0.3).setDepth(58);
-    this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0xc8d2da, 0.1).setDepth(58);
-    for (let i = 0; i < 5; i++) {
-      const obj = this.add.ellipse(
-        Math.random() * GAME_WIDTH, WATERLINE - 60 + Math.random() * 160,
-        360 + Math.random() * 200, 90 + Math.random() * 60,
-        0xd0d9e0, 0.1 + Math.random() * 0.08,
-      ).setDepth(58);
-      this.fpFogBlobs.push({ obj, speed: 5 + Math.random() * 9 });
-    }
-  }
-
-  /** 1인칭 날씨 파티클 이동 (update 루프) */
-  private updateFpWeather(dtSec: number): void {
-    for (const d of this.fpRainDrops) {
-      d.obj.y += d.speed * dtSec;
-      d.obj.x += 70 * dtSec;
-      if (d.obj.y > GAME_HEIGHT + 14) { d.obj.y = -14; d.obj.x = Math.random() * GAME_WIDTH; }
-      if (d.obj.x > GAME_WIDTH + 8) d.obj.x = -8;
-    }
-    for (const s of this.fpSnowFlakes) {
-      s.obj.y += s.speed * dtSec;
-      s.obj.x += Math.sin(this.time.now / 800 + s.sway) * 18 * dtSec;
-      if (s.obj.y > GAME_HEIGHT + 6) { s.obj.y = -6; s.obj.x = Math.random() * GAME_WIDTH; }
-    }
-    for (const f of this.fpFogBlobs) {
-      f.obj.x += f.speed * dtSec;
-      if (f.obj.x - f.obj.width / 2 > GAME_WIDTH) f.obj.x = -f.obj.width / 2;
-    }
-    this.updateRainSplash(dtSec);
-  }
-
-  /**
-   * 259차 — 수면 빗방울. 떨어진 자리에 물방울 두세 알이 0.2초 튀어 오르고, 원근에 맞춘 납작한 고리가 번지며 옅어진다.
-   * 먼바다(수평선 쪽)는 작고 납작하게, 발밑은 크고 둥글게 · 가까운 것은 고리가 두 겹. 수는 `TUNING.view.rainSplashPerSec`.
-   * 그래픽 한 장에 매 프레임 다시 그린다(동시에 수십 개 — 상한 220).
-   */
-  private updateRainSplash(dtSec: number): void {
-    const rs = this.rainSplash;
-    if (!rs || !rs.g.active) return;
-    const top = WATERLINE + 3, bottom = GAME_HEIGHT - 40;
-    rs.acc = Math.min(rs.acc + TUNING.view.rainSplashPerSec * rs.mult * dtSec, 12);
-    while (rs.acc >= 1 && rs.list.length < 220) {
-      rs.acc -= 1;
-      const d = Math.random();                     // 0 = 수평선 · 1 = 발밑 — 화면 줄마다 고르게(먼 줄은 넓은 바다가 눌려 촘촘해 보인다)
-      const p = 0.18 + 0.82 * d;                   // 원근 배율
-      const nDrops = d > 0.3 ? 2 + Math.floor(Math.random() * 2) : 0;
-      rs.list.push({
-        x: Math.random() * GAME_WIDTH, y: top + (bottom - top) * d, d, p, age: 0,
-        life: 0.4 + 0.45 * p, r: Math.max(1.5, TUNING.view.rainRippleMaxPx * p),
-        drops: Array.from({ length: nDrops }, () => ({ vx: (Math.random() * 2 - 1) * 40 * p, vy: -(50 + Math.random() * 60) * p })),
-      });
-    }
-    const g = rs.g;
-    g.clear();
-    rs.list = rs.list.filter((sp) => (sp.age += dtSec) < sp.life);
-    for (const sp of rs.list) {
-      const k = sp.age / sp.life;
-      const flat = 0.16 + 0.3 * sp.d;               // 고리 납작함(높이 / 너비) — 먼 곳일수록 납작
-      const x = Math.round(sp.x), y = Math.round(sp.y);
-      const r = 1 + (sp.r - 1) * (1 - (1 - k) * (1 - k));
-      g.lineStyle(1, 0xe2f2fb, (1 - k) * 0.6 * rs.dim);
-      g.strokeEllipse(x, y, r * 2, Math.max(1, r * 2 * flat));
-      if (sp.p > 0.5 && k > 0.3) {                 // 가까운 것은 안쪽 고리가 한 겹 더
-        const k2 = (k - 0.3) / 0.7;
-        const r2 = 1 + (sp.r * 0.55 - 1) * k2;
-        g.lineStyle(1, 0xe2f2fb, (1 - k2) * 0.4 * rs.dim);
-        g.strokeEllipse(x, y, r2 * 2, Math.max(1, r2 * 2 * flat));
-      }
-      if (sp.age < 0.07) { g.fillStyle(0xf2faff, 0.85 * rs.dim); g.fillRect(x - 1, y - 1, 2, 2); }   // 닿는 순간 반짝
-      if (sp.age < 0.22 && sp.drops.length) {
-        g.fillStyle(0xeaf6ff, (1 - sp.age / 0.22) * 0.9 * rs.dim);
-        const sz = sp.p > 0.65 ? 2 : 1;
-        for (const dr of sp.drops) {
-          const px = sp.x + dr.vx * sp.age, py = sp.y + dr.vy * sp.age + 350 * sp.p * sp.age * sp.age;
-          g.fillRect(Math.round(px), Math.round(py), sz, sz);
-        }
-      }
-    }
-  }
-
-  /** 화면 최하단 육지 전경 (모래/잔디/자갈 — 캐스팅한 지점의 지형) */
-  private drawShoreForeground(): void {
-    const kind = this.cfg.shoreKind ?? 'gravel';
-    const h = 64;
-    const y0 = GAME_HEIGHT - h;
-    const g = this.add.graphics().setDepth(55);
-
-    const palette: Record<string, { base: number; dark: number; speck: number }> = {
-      sand:   { base: 0xd9c99b, dark: 0xc4b285, speck: 0xf0e4bf },
-      grass:  { base: 0x6f9a4c, dark: 0x5d8340, speck: 0x8ab364 },
-      gravel: { base: 0x8b8577, dark: 0x736e60, speck: 0xa8a292 },
-    };
-    const p = palette[kind];
-
-    // 물가 경계 (젖은 띠)
-    g.fillStyle(p.dark, 1);
-    g.fillRect(0, y0 - 6, GAME_WIDTH, 6);
-    // 본체
-    g.fillStyle(p.base, 1);
-    g.fillRect(0, y0, GAME_WIDTH, h);
-    // 도트 질감 (자갈 알갱이/모래 반점/풀잎)
-    for (let i = 0; i < 140; i++) {
-      const sx = Math.random() * GAME_WIDTH;
-      const sy = y0 + 4 + Math.random() * (h - 8);
-      if (kind === 'gravel') {
-        g.fillStyle(Math.random() < 0.5 ? p.dark : p.speck, 1);
-        g.fillEllipse(sx, sy, 5 + Math.random() * 6, 3 + Math.random() * 4);
-      } else if (kind === 'grass') {
-        g.fillStyle(p.speck, 0.9);
-        g.fillRect(sx, sy, 2, 4 + Math.random() * 3);
-      } else {
-        g.fillStyle(Math.random() < 0.5 ? p.dark : p.speck, 0.8);
-        g.fillRect(sx, sy, 2, 2);
-      }
-    }
-  }
-
-  /**
-   * 회수 세트 컨테이너 생성 — 세트 내용은 setG(로컬 좌표)에 매 프레임 재드로우하고,
-   * 컨테이너의 pos/scale/alpha만 retrieveT 매핑으로 구동한다 (A-2).
-   */
-  private buildRetrieveGroup(): void {
-    this.setG = this.add.graphics();
-    this.retrieveGroup = this.add.container(GAME_WIDTH / 2, WATERLINE, [this.setG]).setDepth(35);
-  }
-
-  /**
-   * 구멍찌 드로잉 (주황 몸통 + 스템 + 수면 경계 얇은 밴드) — 세트 로컬/파이트 절대 좌표 공용.
-   * 흰 몸통은 제거 — 수중찌처럼 붙어 보이던 문제 (스펙 §3, 수중찌는 drawSubFloatShape로 분리).
-   */
-  private drawFloatShape(g: Phaser.GameObjects.Graphics, x: number, y: number, scale: number, alpha: number): void {
-    g.fillStyle(0x222222, alpha);
-    g.fillRect(x - 1 * scale, y - 16 * scale, 2 * scale, 8 * scale);
-    g.fillStyle(0xff6a2a, alpha);
-    g.fillEllipse(x, y - 4 * scale, 10 * scale, 13 * scale);
-    g.fillStyle(0xfff4e0, alpha * 0.9);
-    g.fillRect(x - 4.5 * scale, y + 3 * scale, 9 * scale, 2.6 * scale);
-  }
-
-  /** 수중찌 드로잉 (흰 구슬) — 드리프트·파이트 내내 잠겨 숨겨져 있다가 회수 후반에만 등장 */
-  private drawSubFloatShape(g: Phaser.GameObjects.Graphics, x: number, y: number, scale: number, alpha: number): void {
-    g.fillStyle(0xffffff, alpha);
-    g.fillEllipse(x, y, 8 * scale, 10 * scale);
-    g.lineStyle(1, 0xb8c4cc, alpha * 0.8);
-    g.strokeEllipse(x, y, 8 * scale, 10 * scale);
-  }
-
-  // ═══════════════════════════════════════════════════
   // UI (게이지/쿨러/버튼)
   // ═══════════════════════════════════════════════════
   private buildUi(): void {
     this.uiG = this.add.graphics().setDepth(80);
-    // 좌측 하단 수평뷰(top-down plan) — 정보 텍스트는 좌상단 (v2.1 재배치)
-    this.planG = this.add.graphics().setDepth(80);
-    tagUiRect(this.planG, 'fp.planView', PLAN_X, PLAN_Y, PLAN_W, PLAN_H);   // 199차 — 겹침 감사
-    this.add.text(24, 413, '수평뷰 (위에서 본 평면)', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7a98ac', fontStyle: 'bold',
-    }).setDepth(81);
-
-    this.stateText = this.add.text(GAME_WIDTH / 2, 16, this.driftHintText(), {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4fd', fontStyle: 'bold',
-      backgroundColor: '#0a1628cc', padding: { x: 12, y: 5 },
-    }).setOrigin(0.5, 0).setDepth(90);
-
-    // 257차 — 떠오르는 안내는 바탕 상자 없이 흰 테 글자(R14)
-    this.responseText = this.add.text(GAME_WIDTH / 2, 96, '', worldLabelStyle(13)).setOrigin(0.5).setDepth(105).setVisible(false);
+    // 373 — 3D 화면에는 글 띠를 두지 않는다(사용자 결정 「겹침 그림과 짧은 말풍선만」). 상태 줄은 숨긴 채 기록용으로만 남긴다
+    this.stateText = this.add.text(GAME_WIDTH / 2, 16, this.driftHintText(), worldLabelStyle(13)).setOrigin(0.5, 0).setDepth(90).setVisible(false);
     this.slackWarnText = this.add.text(GAME_WIDTH / 2, 112, '', worldLabelStyle(12, { ink: WORLD_LABEL_WARN })).setOrigin(0.5, 0).setDepth(105).setVisible(false);
-    // 끌어오기 방향 안내 — 물고기 위에 큰 화살표 (좌하단 수평뷰가 안 보인다는 피드백 116차 ①)
-    this.dragPromptText = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, '', {
-      // 132차 — 34px는 화면 한가운데를 덮어 채비·물고기를 가렸다(실캡처). 안내는 작게.
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#ffe28a', fontStyle: 'bold',
-      stroke: '#0a1628', strokeThickness: 5,
-    }).setOrigin(0.5).setDepth(112).setVisible(false);
     this.patternText = this.add.text(GAME_WIDTH / 2, 120, '', worldLabelStyle(17, { ink: WORLD_LABEL_WARN })).setOrigin(0.5).setDepth(90).setVisible(false);
-
-    this.probText = this.add.text(20, 96, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#9fd0e4', lineSpacing: 5,
-      backgroundColor: '#0a162899', padding: { x: 8, y: 6 },
-    }).setDepth(90);
-
-    // 수면 거리 + 조류 존 (반탄류에서는 가만히 있어도 거리가 조금씩 늘어난다)
-    this.distText = this.add.text(GAME_WIDTH - 18, 38,
-      `수면 거리 ${this.cfg.castDistanceM.toFixed(1)}m`, {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#eaf6ff', fontStyle: 'bold',
-        backgroundColor: '#0a162899', padding: { x: 8, y: 4 },
-      }).setOrigin(1, 1).setDepth(90);
-
-    // 수심 패널 제목 + 실시간 수치 (패널 본체는 renderDepthPanel에서 그림)
-    // 패널: px = GAME_WIDTH-352, pw 338 (2026-07-20 소폭 축소). 제목은 패널 중앙, 수치는 게이지 박스 우측 열.
-    this.add.text(GAME_WIDTH - 352 + 169, 58, '수심 정보', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#7fb8d8', fontStyle: 'bold',
-    }).setOrigin(0.5).setDepth(91);
-    // wordWrap = 게이지 박스 우측 텍스트 열 폭 (텍스트 x=1152 → 패널 우측 DP_X+DP_W=1266).
-    // 라인각 등 긴 행이 패널 밖으로 넘치지 않게 열 안에서 줄바꿈 (텍스트 전수조사 규칙).
-    this.depthValsText = this.add.text(GAME_WIDTH - 352 + 224, 112, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#d0e8f5', lineSpacing: 11,
-      wordWrap: { width: DP_X + DP_W - (GAME_WIDTH - 352 + 224) - 6 },
-    }).setDepth(91);
 
     // ── 쿨러 (중앙 하단 — 어획 보관함 / 밑밥 보관함 2분할) ──
     this.buildCooler();
@@ -2169,13 +1372,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return Phaser.Math.Linear(WATERLINE + 4, this.retrieveAnchorY(), p);
   }
 
-  /** 수심 z → 스크린 Y — 기준 수면(surfY) 아래. 멀수록 수심 표현을 압축(원근). */
-  private depthY(z: number, surfY = this.surfaceYAt(this.distM)): number {
-    const near = Phaser.Math.Clamp(
-      (surfY - (WATERLINE + 4)) / Math.max(1, this.retrieveAnchorY() - WATERLINE - 4), 0, 1);
-    return surfY + z * this.pxPerMZ * (0.5 + 0.5 * near);
-  }
-
   // 여 밭 판정은 해저 지형 프로필(this.seabed.isRockAt(distM))로 일원화 —
   // 측면 X 해시 방식(구 isReefAt)은 제거됨 (2026-07-20, Q3).
 
@@ -2194,7 +1390,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.dragInMode) dt *= TUNING.fightPhys.dragInTimeScale;
 
     // 실시간 날씨 파티클 (비/눈/안개)
-    this.updateFpWeather(dt);
+    this.stepFp3d(dt);   // 373 3D 화면(엔진 한 프레임 · 화면 텍스처)
 
     // 도우미/밑밥 가이드 열람 중 — 낚시 진행(조류/침강/입질/파이팅)만 일시정지.
     // 실시간 시계·날씨 연출은 계속되고, 가이드를 닫는 순간부터 액션이 재개된다.
@@ -2214,7 +1410,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.bailOpen && this.reeling && (this.fpState === 'fighting' || (this.fpState === 'drift' && this.time.now - this.pointerDownAt > 220))) {
       this.setBail(false);
     }
-    this.drawDragKnobHud();
 
     // 209차 — 거치해 둔 다른 낚싯대도 계속 산다(필드가 멈춰 있어 1인칭이 대신 굴린다 · 파이팅 중 옆 째기는 엉킴)
     this.tickParkedRods(deltaMs);
@@ -2236,9 +1431,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.lastTidal = influence;
     // 존 전환 토스트 (조경지대 진입 강조 / 본류 경고)
     if (influence.zone !== this.prevZone) {
-      if (this.prevZone !== null && this.fpState === 'drift') {
-        this.showZoneToast(influence.zone, influence.label);
-      }
       this.prevZone = influence.zone;
     }
     if (landed) {
@@ -2271,7 +1463,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     };
 
     if (this.fpState === 'drift') this.updateDrift(dt, tide, influence);
-    else if (this.fpState === 'fighting') this.updateFighting(dt, tide);
+    else if (this.fpState === 'fighting') this.updateFighting3D(dt);
     const canPark = this.canPark();
     this.parkBtn?.setVisible(canPark);
     // 207차 — 단추가 처음 보이는 순간 말풍선으로 한 번 짚는다(창에 설명 문구를 두지 않는다 — R11)
@@ -2297,7 +1489,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         id: 'reel_drag',
         steps: [
           // 직접 해 보기(passive — 화면을 막지 않는다): 휠을 한 칸 돌리면 다음 · 열린 베일을 닫으면(R · 감기) 끝
-          { text: '드랙\n휠', target: knob, passive: true, onEnter: () => { this.dragHudUntil = this.time.now + 4000; this.wheelTurns = 0; }, wait: () => this.wheelTurns > 0 },
+          { text: '드랙\n휠', target: knob, passive: true, onEnter: () => { this.wheelTurns = 0; }, wait: () => this.wheelTurns > 0 },
           { text: bait ? '클러치\nR' : '베일\nR', target: knob, passive: true, skipIf: () => !this.bailOpen, wait: () => !this.bailOpen },
         ],
         alive: () => this.fpState === 'drift',
@@ -2323,39 +1515,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     );
 
     this.updateChumParcels(dt, hoursNow);
-    this.renderChumLayer();
-    this.renderChumSideViews();
-    this.renderWater(dt);
-    this.renderFoam(influence);
-    this.renderRigVisuals();
-    this.renderPlanView();
-    this.renderRod();
     this.refreshSpoolState();
-    this.renderTensionVignette();
-    this.distText?.setText(`수면 거리 ${this.distM.toFixed(1)}m · ${influence.label}`);
-  }
-
-  /** 텐션 위험 비네트 — 파이팅 중 텐션 85+ 시 화면 테두리 붉은 펄스 */
-  private renderTensionVignette(): void {
-    const g = this.vignetteG;
-    g.clear();
-    if (this.fpState !== 'fighting' || !this.fight) return;
-    const tension = this.fight.tension;
-    if (tension <= 82) return;
-    const danger = Math.min(1, (tension - 82) / 18);
-    const pulse = 0.55 + 0.45 * Math.sin(this.time.now / 110);
-    const alpha = 0.16 * danger * pulse + 0.06 * danger;
-    const t = 26 + danger * 18;   // 테두리 두께
-    g.fillStyle(cv(0xff3a2a), alpha);
-    g.fillRect(0, 0, GAME_WIDTH, t);
-    g.fillRect(0, GAME_HEIGHT - t, GAME_WIDTH, t);
-    g.fillRect(0, t, t, GAME_HEIGHT - t * 2);
-    g.fillRect(GAME_WIDTH - t, t, t, GAME_HEIGHT - t * 2);
-    // 251차 — 「모양으로도 표시」: 붉은 테두리가 거의 안 보이는 눈(제1색각)을 위해 흰 선이 함께 맥박친다
-    if (shapeCuesOn()) {
-      g.lineStyle(3, 0xffffff, 0.25 + 0.5 * danger * pulse);
-      g.strokeRect(t - 2, t - 2, GAME_WIDTH - (t - 2) * 2, GAME_HEIGHT - (t - 2) * 2);
-    }
   }
 
   /**
@@ -2367,7 +1527,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.fpState = 'result';   // 회수 중 입질/입력 차단
     this.biteSeq.reset();
     this.pendingFish = null;
-    this.rodBendDeg = 0;
+
     this.floatSinkM = 0;
     this.reeling = false;
 
@@ -2384,25 +1544,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     this.registry.set('fp_exit_msg', msg);
     this.time.delayedCall(900, () => this.exitToField());
-  }
-
-  /** 조경지대 포말 이펙트 — Hit Zone에 있을 때 찌 주변 수면에 거품 띠 */
-  private renderFoam(influence: TidalInfluence): void {
-    const inRip = influence.zone === 'rip';
-    if (inRip && this.foamParticles.length < 14 && Math.random() < 0.3) {
-      // 찌 실제 화면 위치 부근에 좁게 뭉쳐 생성 (수면 전역 띠가 아니라 찌 반탄류 표현, §3)
-      const fx = this.groupTopWorld.x + (Math.random() - 0.5) * TUNING.foam.spreadPx;
-      const fy = this.surfaceYAt(this.distM) + (Math.random() - 0.5) * 5;
-      const foam = this.add.circle(fx, fy, 1.5 + Math.random() * 2.5, 0xffffff, 0.5).setDepth(22);
-      this.foamParticles.push(foam);
-      this.tweens.add({
-        targets: foam, alpha: 0, scale: 1.8, duration: 1400 + Math.random() * 900,
-        onComplete: () => {
-          foam.destroy();
-          this.foamParticles = this.foamParticles.filter((f) => f !== foam);
-        },
-      });
-    }
   }
 
   /**
@@ -2500,7 +1641,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         }
         this.rig.settled = false;
         this.rigSwept = false;
-        this.rigLineAngleDeg = retrieving0 ? TUNING.sink.reelAngleDeg : 22;
+
       } else {
         // 싱킹 루어(무게=루어) / 봉돌 채비(무게=봉돌) — 조류×무게 침강
         const isSinkerRig = !this.lureMode && this.surfMode;
@@ -2512,7 +1653,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         rigSinkMps = sr.sinkRateMps;
         if (retrieving0) {
           // 릴링 — 채비 상승은 아래 릴링 블록이 담당. 라인각만 상승각으로 표기.
-          this.rigLineAngleDeg = TUNING.sink.reelAngleDeg;
+
         } else if (sr.swept) {
           // 조류 못 뚫음(스윕) → 침강이 거의 멎고(잔류 `residualSweptMps`) 조류 방향(하류)으로 쓸린다.
           // 301차 — **떠오르지 않는다**(사용자 「3g 봉돌도 물에 던지면 잠길 수밖에 … 무게는 침강 속도를 가를 뿐, 가볍다고 채비가 부상하는 건 말이 안 됨」).
@@ -2522,12 +1663,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
           const sweptDx = tide.x * TUNING.sink.sweptDriftK * dt;
           this.rig.floatX += sweptDx; this.rig.baitX += sweptDx;
           this.rig.settled = this.rig.baitZ >= bottom - 0.05;
-          this.rigLineAngleDeg = sr.lineAngleDeg;
+
         } else {
           // 임계 뚫음 → 종단속도 포화 침강 (초과 무게↑ = 빠름)
           this.rig.baitZ = Math.min(bottom, this.rig.baitZ + sr.sinkRateMps * dt);
           this.rig.settled = this.rig.baitZ >= bottom - 0.05;
-          this.rigLineAngleDeg = sr.lineAngleDeg;
+
           // 205차 — 물살이 센 물때에 봉돌이 가벼우면 바닥에서 구르며 하류로 끌린다
           // 207차 — 굴림 원인을 물살 · 파도로 나눴다. 파도는 거리(발 앞)로, 물살은 하류(옆)로 민다.
           //   구르지 않는 봉돌은 그 자리에 멈춘다(stepUnderwater의 수평 표류를 되돌린다).
@@ -2714,7 +1855,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       kind: snagKind, flow01: tn?.flow01 ?? Math.min(1, Math.hypot(tide.x, tide.y) / 0.6), riskMult: snagRisk,
     };
     const dragM = holding || !this.dragPrev ? 0 : Math.hypot(this.rig.baitX - this.dragPrev.x, this.distM - this.dragPrev.d);
-    this.snagHazardNow = snagHazardPerM(snagGeom);
+
     // 273차 — 여 위를 끌린 만큼 줄이 긁힌다(걸리지 않아도 목줄은 상한다)
     if (snagGeom.inReef && dragM > 0 && !this.snagStuck) this.applyBottomDragWear(dragM, snagProximity(snagKind, snagGeom.clearanceM, snagGeom.flow01));
     const snagNow = !this.biteSeq.active && !this.pendingFish
@@ -2778,7 +1919,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // ── 입질 시퀀스 진행 (초릿대 굽힘/찌 잠김 구동) ──
     const seq = this.biteSeq.update(dt);
-    this.rodBendDeg = seq.bendAngleDeg;
+
     // 잠김 깊이 = TUNING.float.biteDip* 데이터 재매핑 (core 기본 진폭 0.05/0.10/0.25 대비 배율 —
     // 1단계 살짝 / 2단계 더 깊이 / 3단계 쭉. core BiteSequenceEngine은 불변)
     const dipScale = seq.activeStage === 1 ? TUNING.float.biteDipS1M / 0.05
@@ -2789,13 +1930,13 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 급전환 없이 원래 수면 높이로 스르르 떠오른다 ("분기점 즉시전환 금지" 원칙)
     this.floatSinkVisM += (this.floatSinkM - this.floatSinkVisM) * Math.min(1, dt * 8);
     // 3단계(완전 흡입) 진입 = 구멍찌 완전 잠김 래치 (파이트 진입 시에도 래치 — attemptHookset)
-    if (seq.activeStage === 3) this.floatSubmerged = true;
+    if (seq.activeStage === 3) 
     // 단계 진입 순간 1회 이펙트 (파문/느낌표/쉐이크 — 강도별)
     if (seq.activeStage !== this.prevStage) {
-      if (seq.activeStage !== null) this.playStageEffect(seq.activeStage);
+      if (seq.activeStage === 3) this.cameras.main.shake(160, 0.003);   // 373 — 찌 · 초릿대는 3D가 보인다 · 3단계만 손에 툭
       // 첫 입질(1단계) 진입 순간 — 게임을 멈추고 "입질 읽기 · 챔질 타이밍" 튜토리얼 (116차 ② —
       //   챔질한 뒤에 타이밍 설명이 뜨던 것을 **입질 시작 시점**으로)
-      if (seq.activeStage !== null && this.prevStage === null && !GameState.getFlag('guideSeen.bite')) {
+      if (seq.activeStage !== null && this.prevStage === null && !GameState.getFlag('guideSeen.bite') && !this.fp3d) {
         this.openTutorial('bite');
       }
       this.prevStage = seq.activeStage;
@@ -2806,7 +1947,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       // 찌가 원래대로 다시 떠오르게 한다 (floatSinkVisM 보간으로 부드럽게 상승·재등장).
       //   306차 — 「끝났다」는 끝난 틱에 한 번만 온다(옛 엔진은 매 틱 참이라 매 프레임 미끼를 하나씩 먹혀 가방의 미끼가 전부 사라졌다).
       //   따먹힌 바늘은 이번 캐스팅 동안 빈 바늘이다 — 가방에 남은 미끼가 물속에서 저절로 다시 꿰이지 않는다.
-      this.floatSubmerged = false;
+
       this.pendingFish = null;
       const stolen = InventoryStore.hookNeedsBait() ? InventoryStore.stripBittenBait() : null;
       this.refreshCoolerUi();
@@ -2829,11 +1970,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // ── UI 게이지 갱신 ──
     // 207차 — 「밑걸림 주의」는 여 위를 **움직이는** 동안만(멈춘 채비는 걸리지 않는다)
-    const moving = dragM / Math.max(dt, 1e-3) >= TUNING.snag.dragMinMps;
-    this.renderGauges(tick.probPerSec, sync, inReef, hold,
-      moving ? Math.min(1, this.snagHazardNow / Math.max(1e-6, TUNING.snag.dragHazardPerM)) : 0, tick.actionTimeLeft);
-
-    if (snagNow) {
+    if (snagNow && !FP3D_PAUSED.snag) {   // 373 — 봉돌 · 채비 밑걸림은 3D로 옮기는 동안 잠시 쉰다
       this.enterSnagStuck(snagKind);
     } else if (tick.event === 'bite' && !this.biteSeq.active && !this.pendingFish
       // 288차 — 이 자리 · 이 미끼로 올 고기가 하나도 없으면 입질이 아니다(옛 `spawnFish`는 빈 후보에서 55종 아무거나 뽑았다 — 입질 감사 F26)
@@ -2880,8 +2017,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private snagQuestMult = 1;
   /** 207차 — 프레임 시작 때 미끼 위치 — 이번 프레임 바닥 위를 끌린 거리를 잰다 */
   private dragPrev: { x: number; d: number } | null = null;
-  /** 207차 — 지금 1m 끌릴 때의 밑걸림 위험(게이지 · 거치 스냅샷) */
-  private snagHazardNow = 0;
   /** 207차 — 원투 봉돌이 물살 · 파도에 구르는가 */
   private sinkerHold: SinkerHoldResult = SINKER_HOLDS;
   /** 207차 — 마지막 입질 확률(초당)과 밑걸림 위험 배율 — 거치대 스냅샷에 넘긴다 */
@@ -3108,11 +2243,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.rig.floatX = st.floatX;
       const tug = Math.max(0, Math.sin(t * 0.9) * Math.sin(t * 0.31 + 1.2));
       this.floatSinkM = T.stuckDipM + T.stuckBobAmpM * (tug * 2 - 0.6);
-      this.rodBendDeg = 3 + tug * 2;
+
     } else {
       // 초릿대 — 일정하게 휜 채(물고기의 떨림 · 리듬이 없다)
       this.floatSinkM = 0;
-      this.rodBendDeg = T.stuckBendDeg + Math.sin(t * 0.5) * 0.4;
+
     }
     this.floatSinkVisM += (this.floatSinkM - this.floatSinkVisM) * Math.min(1, dt * 4);
     const retrieving = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
@@ -3513,349 +2648,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 1, duration: 150, hold: 2800, yoyo: true, onComplete: () => t.destroy() });
   }
 
-  // ── 파이팅 상태 ──────────────────────────────────────
-  /**
-   * 랜딩 진행도(0~100) = **거리 진행도** (132차 정합의 핵심).
-   * 챔질 순간의 거리에서 발앞(`landRangeM`)까지 좁혀오면 100 — 상단 진행 바 · 수심 패널
-   * 거리축 · 수평뷰 마커가 전부 이 한 값에서 나오므로 서로 어긋날 수 없다.
-   */
-  private landProgress(): number {
-    const L = TUNING.fightDist.landRangeM;
-    const span = Math.max(0.5, this.hookDistM - L);
-    return Phaser.Math.Clamp((1 - (this.distM - L) / span) * 100, 0, 100);
-  }
-
-  /** 완전 제압 — 제압도 만렙 또는 피로 SPENT (저항 소멸 → 끌어오기) */
-  private isSubdued(st: FightStatus): boolean {
-    return st.subdue >= 100 || this.lastFatigue?.phase === 'SPENT';
-  }
-
-  /**
-   * 릴링 회수 속도 (m/s) — 무게가 클수록 느리게 감긴다.
-   * `reelBaseMps × 기어 배율 / (1 + kg × reelWeightK × 감기 부하)`, 완전 제압 시 보너스.
-   * 210차 — 기어비 × 스풀 둘레(한 바퀴 회수 길이)가 길수록 빨리 감기지만, 무거운 고기에는 감기 부하가
-   *   이득을 깎는다(core `reelRetrieveMps`). 릴이 없으면 기준 릴(배율 1)과 같다.
-   */
-  private fightReelMps(subdued: boolean): number {
-    const D = TUNING.fightDist;
-    const kg = (this.hookedFish?.weightG ?? 300) / 1000 * this.schoolMult;   // 195차 — 무리 걸림은 그만큼 무겁다
-    const v = reelRetrieveMps(D.reelBaseMps, D.reelMinMps, kg, D.reelWeightK, InventoryStore.reelSpec);
-    return v * (subdued ? D.subduedReelMult : 1);
-  }
-
-  /**
-   * 파이트 3D 운동 — 횡(fleeLatM) · 거리(distM) · 수심(fightDepthNorm/baitZ).
-   *
-   * **저항은 언제나 플레이어 반대쪽**(사용자 요구 2): 수평면 도주각 `fleePlanAng`은
-   * 0(정면으로 멀어짐) 기준 ±`runSpreadDeg` 안에서만 움직이고, 전진 성분은 `max(0, cos)`라
-   * 도주가 플레이어 쪽으로 향하는 일이 없다. 수평뷰에서는 왼쪽/가운데 위/오른쪽으로,
-   * 수심 패널에서는 (오른쪽이 나이므로) 왼쪽으로 달아나는 것으로 동시에 보인다.
-   */
-  private stepFightKinematics(dt: number, st: FightStatus, reeling: boolean, spoolOpen = false): void {
-    if (!this.hookedFish) return;
-    const D = TUNING.fightDist;
-    const f = this.hookedFish;
-    const subdued = this.isSubdued(st);
-
-    // ① 도주 방향 — 횡이동 패턴은 거의 옆, 그 외는 주기적으로 재추첨되는 러닝 방향
-    this.fleeRepickT -= dt;
-    if (st.pattern === 'lateral') {
-      this.fleePlanAng = Phaser.Math.DegToRad(D.lateralAngDeg) * st.lateralDir;
-    } else if (this.fleeRepickT <= 0) {
-      this.fleeRepickT = D.runRepickSec;
-      this.fleePlanAng = (Math.random() - 0.5) * 2 * Phaser.Math.DegToRad(D.runSpreadDeg);
-    }
-
-    // ② 도주 속도 — 체급 × 피로 게이트 × 패턴 × (1 − 제압도). 완전 제압/끌어오기면 0
-    const gate = this.lastFatigue?.thrustGate ?? 0.6;
-    const patMul = st.pattern === 'dive' ? D.fleeDive
-      : st.pattern === 'lateral' ? D.fleeLateral
-      : st.pattern === 'jump' ? D.fleeJump : D.fleeIdle;
-    const sub01 = Phaser.Math.Clamp(st.subdue / 100, 0, 1);
-    // 저항 세기는 **회수 속도 대비 비율** — 생생할수록(gate↑) 제압 전일수록(sub01↓) 크다.
-    //   reelCap은 릴링 여부와 무관한 기준값이라, 손을 놓아도 고기는 줄을 끌고 나간다.
-    const resist01 = (this.dragInMode || subdued) ? 0 : gate * (1 - sub01 * D.subdueFleeCut);
-    const reelCap = this.fightReelMps(false);
-    // 133차 — 체형 배수: 방추형(회유어)은 줄을 끌고 나가고, 장어형은 직선 도주력이 약하다
-    const formResist = TUNING.fightPhys.form[f.bodyForm ?? fightBodyFormOf(f.speciesId)].resist;
-    const resistMps = reelCap * D.resistFrac
-      * (D.fleePowerBase + f.powerFactor * this.schoolMult * D.fleePowerGain) * resist01 * patMul * formResist;
-
-    // ③ 거리 = 도주 전진분 − 릴링 회수분 (랜딩의 유일한 시계)
-    //    패턴이 진행되는 동안에는 물고기가 줄을 버텨(하한 holdMps) 릴링이 거의 거리를 못 번다 —
-    //    이 구간이 "패턴 대응으로 제압도를 쌓는" 상호작용 몫이고, 제압·피로가 오르면 무너진다.
-    let reelMps = reeling ? this.fightReelMps(subdued) : 0;
-    // 210차 — 릴 드랙이 미끄러지면(요구 장력 > 릴 최대 드랙) 감아도 스풀이 헛돌고, 넘친 만큼 줄이 나간다
-    const RF = TUNING.reelFight;
-    const slipKg = spoolOpen || subdued || this.dragInMode ? 0 : st.dragSlipKg;
-    const slip01 = slipKg > 0 ? Math.min(1, slipKg / Math.max(0.1, st.demandKg + slipKg)) : 0;
-    // 371(6) 미끄러지는 동안 감으면 스풀이 헛돌아 거리가 줄지 않고(`slipReelCut` 1) 원줄이 꼬인다(마모)
-    if (slipKg > 0 && reeling) {
-      reelMps *= 1 - RF.slipReelCut;
-      this.lineTwistSec += dt;
-      this.bumpLineWear('main', RF.twistWearPerSec * dt);
-      if (this.lineTwistSec > 1.2 && this.time.now - this.twistWarnAt > 4000) { this.twistWarnAt = this.time.now; this.flashState('줄이 꼬인다'); }
-    } else this.lineTwistSec = Math.max(0, this.lineTwistSec - dt * 0.5);
-    const slipOutMps = Math.min(RF.slipMaxMps, slipKg * RF.slipMpsPerKg);
-    const holdMps = st.pattern !== 'none'
-      ? reelCap * D.patternHoldFrac * resist01 * formResist
-        * (D.fleePowerBase + f.powerFactor * this.schoolMult * D.fleePowerGain)
-      : 0;
-    let fwd = Math.max(holdMps, Math.max(0, Math.cos(this.fleePlanAng)) * resistMps);
-    // 136차 — 줄을 내주면 물고기는 제 방향으로 거침없이 달린다(거리 손실 = 줄 주기의 대가)
-    if (spoolOpen) fwd *= TUNING.spool.fightRunBonus;
-    // 릴링 중에는 도주 전진을 회수 속도 아래로 묶는다 — **감는 동안은 항상 조금씩 가까워진다**.
-    //   손을 놓으면(reelMps 0) 상한이 사라져 물고기가 줄을 끌고 나간다.
-    if (reeling) fwd = Math.min(fwd, reelMps * D.reelHoldCap);
-    this.dragSlipping = slipKg > 0;
-    // 211차 — 소리: 감은 만큼 릴 딸깍(핸들 ¼바퀴마다) · 드랙이 풀리면 지지직
-    this.tickReelSound(dt, reelMps, st.tension / 100);
-    if (slipKg > 0) {
-      this.dragZingT -= dt;
-      if (this.dragZingT <= 0) { this.dragZingT = 0.14; playDragZing(slip01); }
-    }
-    // 324차 — 도주만으로는 챔질 거리의 1.6배를 넘지 못한다(옛 규칙 그대로). 드랙이 미끄러져 풀려 나가는 줄은
-    //   스풀에 줄이 남아 있는 한 계속 나간다 — 큰 고기에 작은 릴이면 스풀이 바닥난다(`fightSpoolCapM`).
-    {
-      const softCap = this.hookDistM * 1.6;
-      let next = this.distM + (fwd - reelMps) * dt;
-      if (next > this.distM) next = Math.max(this.distM, Math.min(next, softCap));
-      next += slipOutMps * dt;
-      const cap = Math.max(softCap, this.fightSpoolCapM);
-      this.distM = Phaser.Math.Clamp(next, D.landRangeM * 0.4, cap);
-      // 스풀 끝에서도 계속 끌려 나가면 0.8초 뒤 줄이 다 풀려 끊어진다
-      this.spoolOutT = slipOutMps > 0 && this.distM >= cap - 0.05 ? this.spoolOutT + dt : 0;
-    }
-
-    // ④ 횡 — 도주 횡분 + 릴링/제압 시 중앙 수렴 (끌려오면 정면으로 정렬)
-    this.fleeLatM = Phaser.Math.Clamp(
-      this.fleeLatM + Math.sin(this.fleePlanAng) * resistMps * dt, -D.latMaxM, D.latMaxM);
-    if ((reeling || subdued) && !spoolOpen) this.fleeLatM *= Math.max(0, 1 - dt * D.latRecenterRate);
-
-    // ⑤ 수심 — 패턴 목표로 추종 후 **실수심(m)** 으로 투영 (수심 패널이 그대로 소비)
-    const depthTarget = subdued ? D.depthSubdued
-      : st.pattern === 'dive' ? D.depthDive
-      : st.pattern === 'jump' ? D.depthJump : D.depthCruise;
-    this.fightDepthNorm += (depthTarget - this.fightDepthNorm) * Math.min(1, dt * D.depthRate);
-    const bottomNow = this.getBottomDepthAt();
-    const targetZ = Phaser.Math.Clamp(this.fightDepthNorm * bottomNow, 0.3, bottomNow);
-    this.rig.baitZ += (targetZ - this.rig.baitZ) * Math.min(1, dt * 2.5);
-  }
-
-  private updateFighting(dt: number, tide: TideVector = { x: 0, y: 0 }): void {
-    if (!this.fight || !this.hookedFish) return;
-    this.fightElapsedSec += dt;
-    if (this.dragInMode) { this.updateDragIn(dt); return; }
-
-    // ── 136차 줄 주기(R) — 베일을 열면 감을 수 없고, 하중이 실리지 않아 텐션이 급락한다 ──
-    const spoolOpen = !!this.bailOpen;
-
-    // 371(6) — 옛 「텐션 70 위 감기 헛돎(무작위)」 · 「88 위에서 0.55초 감으면 줄터짐」을 없앴다.
-    //   드랙이 그 일을 한다: 장력이 드랙을 넘으면 스풀이 미끄러져 감아도 거리가 줄지 않고 줄이 꼬인다(아래 `stepFightKinematics`).
-    //   줄이 터지는 것은 드랙을 줄보다 세게 잠갔을 때(장력이 줄 세기에 닿음)와 드랙이 못 따라가는 순간 충격뿐이다(core `FightingPhase`).
-    const effectiveReeling = this.reeling && !spoolOpen;
-
-    // 로드 스티어 (←/→) — 횡이동 러닝과 같은쪽 = 버티기 / 반대쪽 = 제압 (core 밀당)
-    const steerDir: -1 | 0 | 1 = this.steerLeftKey?.isDown ? -1 : this.steerRightKey?.isDown ? 1 : 0;
-    // 버티기(홀드) = 방향키 ↑ (구 H → 파이트는 ↑로 통일)
-    const fightHolding = this.upKey.isDown;
-    // 132차 — 랜딩 진행도 = **거리 진행도**. 화면 상단 진행 바와 수심 패널 거리축,
-    //   수평뷰 마커가 전부 이 한 값(distM)에서 나온다(사용자 요구 1·5).
-    const landProgress = this.landProgress();
-    const st = this.fight.update({
-      dtSec: dt, holding: fightHolding, reeling: effectiveReeling, steerDir,
-      thrustGate: this.lastFatigue?.thrustGate,   // 직전 틱 피로 게이트 — 지칠수록 요구 장력↓
-      landProgress,
-      fatigueRatio: this.lastFatigue?.ratio,      // 피로 잔여 → 제압도 기저
-      spoolOpen,
-      dragKg: this.currentDragKg(),               // 371(6) 릴 노브 드랙(휠 — 싸움 중에도 돌린다)
-    });
-    this.fightSubdue = st.subdue;
-    // 371(6) 첫 싸움에 한 번 — 게이지 위 흰 삼각(드랙) = 장력이 멈추고 줄이 풀리는 자리
-    if (!this.dragFightTourAsked && st.lineCapKg > 0) {
-      this.dragFightTourAsked = true;
-      maybeStartTour(this, () => ({
-        id: 'fight_drag',
-        steps: [{
-          passive: true,   // 싸움을 막지 않는다 — 3.5초 보이고 접힌다
-          wait: () => this.time.now - this.fightTourAt > 3500,
-          onEnter: () => { this.fightTourAt = this.time.now; },
-          text: '드랙\n넘으면 줄이 풀린다',
-          target: () => {
-            const f = this.fight; if (!f) return null;
-            const bw = 420, bx = GAME_WIDTH / 2 - bw / 2;
-            const dk = Math.min(1, this.currentDragKg() / Math.max(0.1, lineCapNowKg()));
-            return new Phaser.Geom.Rectangle(bx + bw * dk - 14, 54 - 14, 28, 36);
-          },
-        }],
-        alive: () => this.fpState === 'fighting',
-      }));
-    }
-    this.applyFightWear(st.tension / 100, dt);   // 273차 — 한계 근처에서 버틴 시간만큼 줄이 지친다
-
-    // ── 피로 페이즈 갱신 — 장력·릴링·견제가 피로를 누적, 슬랙이면 회복(긴장 유지) ──
-    this.lastFatigue = this.fatigue?.update({
-      dtSec: dt, reeling: effectiveReeling, holding: fightHolding,
-      tensionRatio: st.tension / 100, randomUnit: Math.random(),
-    }) ?? null;
-
-    // ── Task 7 §3: ←/→ + 릴링 = 물고기 횡 견인 (수평뷰·정면뷰 f2dPos.x 소비) ──
-    // 물고기가 횡으로 달리며 힘을 줄 때(lateral) 반대쪽 견인은 힘의 상충으로 제자리 유지(조류처럼),
-    // 그 외(횡 힘 없음/같은쪽)에는 방향키 방향으로 서서히 끌려온다.
-    if (effectiveReeling && steerDir !== 0) {
-      const fishLatForce = st.pattern === 'lateral' ? st.lateralDir : 0;
-      const opposing = fishLatForce !== 0 && Math.sign(fishLatForce) !== steerDir;
-      if (!opposing) {
-        // 견인은 미터 단위 횡 오프셋(fleeLatM)에 적용 — 무대 px(f2dPos.x)는 이 값에서 파생된다
-        const L = TUNING.fightDist.latMaxM;
-        this.fleeLatM = Phaser.Math.Clamp(
-          this.fleeLatM + steerDir * (TUNING.fightPull.lateralStagePerSec / 22) * dt, -L, L);
-      }
-    }
-
-    this.rodBendDeg = 20 + (st.tension / 100) * 45;   // 파이팅 중 초릿대는 텐션 비례로 휨
-
-    // ── 132차 파이트 3D 운동 (횡 · 거리 · 수심) — 세 뷰가 같은 물리를 소비 ──
-    this.stepFightKinematics(dt, st, effectiveReeling, spoolOpen);
-    // 324차 — 스풀이 바닥났다: 큰 고기가 드랙을 이기고 줄을 다 끌고 나갔다
-    if (this.spoolOutT > 0.8 && st.event === 'none' && !isGod()) { this.failSpooledOut(); return; }
-    // 324차 — 바늘이 펴진다: 줄 · 드랙이 바늘보다 세서, 바늘에 걸리는 힘이 버티는 힘을 넘은 채 0.6초
-    if (st.event === 'none' && st.demandKg > this.hookKg) {
-      this.hookStrainT += dt;
-      if (this.hookStrainT > 0.6 && !isGod()) { this.failHookBent(); return; }
-    } else this.hookStrainT = Math.max(0, this.hookStrainT - dt);
-    // 210차 — 드랙이 미끄러지는 동안 초릿대가 잘게 떨린다(스풀이 역회전하며 줄이 풀린다)
-    if (this.dragSlipping) this.rodBendDeg += Math.sin(this.time.now / 35) * 2.5;
-
-    // ── 줄 주기 중 스풀 방출 + 조류에 따른 횡 흐름 (실시간 연동) ──
-    //  물고기가 원하는 방향(수평뷰의 좌/좌상/상/우상/우)으로 달리는 동안 줄이 나가고,
-    //  느슨해진 원줄은 조류에 밀려 함께 흐른다.
-    {
-      const required = Math.hypot(this.distM, this.fleeLatM, this.rig.baitZ);
-      const sp = stepSpool(this.spool, {
-        dtSec: dt, open: spoolOpen, reelMps: effectiveReeling ? this.fightReelMps(false) : 0,
-        pullKg: st.demandKg, dragKg: this.currentDragKg(),
-        requiredM: required, bailBent: this.bailBent,
-      });
-      this.spoolSlackM = sp.slackM;
-      this.spoolTaut = sp.taut;
-      this.spoolPayoutMps = sp.payoutMps;
-      this.spoolOverrunT = sp.overrun ? this.spoolOverrunT + dt : Math.max(0, this.spoolOverrunT - dt * 0.5);
-      if (spoolOpen) {
-        this.fleeLatM = Phaser.Math.Clamp(
-          this.fleeLatM + tide.x * 0.35 * dt, -TUNING.fightDist.latMaxM, TUNING.fightDist.latMaxM);
-        if (sp.spooled && this.time.now - this.spoolWarnedAt > 4000) {
-          this.spoolWarnedAt = this.time.now;
-          this.flashState('스풀이 바닥났습니다 — 더는 줄을 줄 수 없습니다');
-        }
-      }
-    }
-    // 무대(정면뷰) 좌표는 위 물리에서 **파생**된다 — heading만 패턴/프로필로 갱신(이중 시뮬 금지)
-    this.updateFight2DSim(dt, st, effectiveReeling);
-
-    // 완전 제압 → 끌어오기 (저항 소멸, 릴링만 남음 — 사용자 요구 3)
-    if (!this.dragInMode && this.isSubdued(st) && this.distM > TUNING.fightDist.landRangeM) {
-      this.beginDragIn();
-    }
-
-    this.renderFightUi(st);
-
-    // 패턴 경고 — 피로 서지 버스트가 최우선
-    if ((this.lastFatigue?.surgeBurst ?? 0) > 0) {
-      this.patternText.setText('파상 저항! 순간 폭발 — 릴링 신중!').setVisible(true);
-    } else if (st.pattern === 'jump') {
-      this.patternText.setText('바늘털이! 릴링 멈추고 ↑를 떼세요!').setVisible(true);
-    } else if (st.pattern === 'dive') {
-      this.patternText.setText('여 박기! 릴링을 멈추고 ↑를 꾹 눌러 버티세요!').setVisible(true);
-    } else if (st.pattern === 'lateral') {
-      this.patternText
-        .setText(`횡으로 쏩니다! 릴링을 멈추고 ${st.lateralDir < 0 ? '←' : '→'} 같은쪽 스티어로 버티세요!`)
-        .setVisible(true);
-    } else if ((TUNING.fightPhys.form[this.hookedFish.bodyForm ?? 'roundish'].thrashAmp) >= 0.4) {
-      // 133차 — 장어·리본형: 패턴이 없어도 몸을 비틀어 텐션이 출렁인다(요구 장력 주기 변동)
-      this.patternText.setText('몸을 비틀며 요동칩니다 — 텐션이 출렁이니 안전대를 지키세요').setVisible(true);
-    } else {
-      this.patternText.setVisible(false);
-    }
-
-    if (st.event !== 'none') {
-      this.patternText.setVisible(false);
-      switch (st.event) {
-        case 'landed': {
-          // 132차 — 랜딩 진행도 = 거리 진행도라, 이 이벤트는 **발앞 도달** 그 자체다.
-          this.flashState(`랜딩! 파이팅 ${this.fightElapsedSec.toFixed(1)}초`);
-          this.dragInMode = false;
-          this.patternText.setVisible(false);
-          this.dragPromptText.setVisible(false);
-          this.onLanded();
-          break;
-        }
-        case 'line_break': {
-          // 목줄 터짐 — 30% 확률로 찌(원줄 파단 — 수중찌 포함)까지 함께 손실.
-          // 루어 모드는 루어도 목줄째 손실.
-          const floatToo = Math.random() < 0.3;
-          const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');   // 206차 — 트리 기준
-          TitleStore.bump('lineBreak');   // 203차 — 「줄 끊는 사람」
-          playLineSnap();   // 211차
-          LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
-          this.failAndExit(floatToo ? '줄터짐! 찌까지 터졌습니다' : '줄터짐! 목줄이 터졌습니다',
-            `${st.dragKg >= st.lineCapKg ? '드랙을 줄보다 세게 잠가' : '드랙이 못 따라가는 순간 충격에'} ${floatToo ? '찌 위에서' : '목줄이'} 터졌습니다.\n손실: ${lost.join(', ')}\n\nU 채비하기에서 재장착 후 다시 캐스팅하세요.`);
-          break;
-        }
-        case 'hook_off': {
-          LedgerStore.lost('hookOff');   // 211차
-          // 미끼 털림 / 복어류는 목줄째 절단
-          if (this.hookedFish?.lineCutter) {
-            const lost = this.applyLineLoss('cutter');   // 206차 — 도래 아래 전부(목줄은 길이만)
-            this.failAndExit('복어가 목줄을 끊었습니다!',
-              `날카로운 이빨에 목줄째 잘려나갔습니다.\n손실: ${lost.join(', ')}`);
-          } else {
-            // 바늘 빠짐 — 바늘은 원줄에 남고 미끼만 털린다 (루어 채비는 손실 없음)
-            const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
-            this.failAndExit('미끼가 털렸습니다',
-              lost.length
-                ? `바늘이 빠지며 미끼를 잃었습니다.\n손실: ${lost.join(', ')}\n\n미끼를 다시 달고 캐스팅하세요.`
-                : '바늘이 빠졌습니다. 루어는 무사히 회수했습니다.\n\n다시 캐스팅하세요.');
-          }
-          break;
-        }
-        case 'escaped': {
-          playHookMiss();   // 211차
-          LedgerStore.lost('escaped');
-          const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
-          this.failAndExit('놓쳤다! 물고기가 탈출했습니다',
-            `${lost.length ? `물고기가 탈출하며 미끼를 채갔습니다.\n손실: ${lost.join(', ')}` : '물고기가 탈출했습니다. 루어는 무사히 회수했습니다.'}\n패턴(바늘털이/여 박기/횡이동)에 맞게 대응하세요.`);
-          break;
-        }
-      }
-    }
-  }
-
-  /**
-   * 과부하 줄터짐 — 한계 텐션에서 저항을 무시하고 릴링을 강행했을 때.
-   * (텐션 저항 시스템: 릴링이 미끄러지는데도 초과 입력을 유지하면 강제 파단)
-   */
-  /** 324차 — 스풀이 바닥났다(줄이 다 풀려 끊어진다 — 채비 전부와 원줄을 잃는다) */
-  private failSpooledOut(): void {
-    const lost = this.applyLineLoss('above_float');
-    TitleStore.bump('lineBreak');
-    playLineSnap();
-    LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');   // 356 C — 끊고 간 채비
-    this.failAndExit('스풀이 바닥났다! 줄이 다 풀려 끊어졌습니다',
-      `고기가 드랙을 이기고 감아 둔 줄 ${Math.round(this.fightSpoolCapM)}m를 다 끌고 나갔습니다.\n손실: ${lost.join(', ')}\n\n`
-      + '큰 고기에는 드랙이 센 릴과 줄이 넉넉히 감기는 큰 릴을 쓰세요.');
-  }
-
-  /** 324차 — 바늘이 펴졌다(굵은 줄 · 센 드랙에 작은 바늘) */
-  private failHookBent(): void {
-    LedgerStore.lost('hookOff');
-    playHookMiss();
-    const lost = InventoryStore.loseRigParts(['hook', 'bait'] as RigStepKey[]);
-    this.failAndExit('바늘이 펴졌습니다',
-      `줄과 드랙이 바늘보다 세서, 큰 고기의 힘을 바늘이 버티지 못했습니다.\n손실: ${lost.join(', ')}\n\n`
-      + '큰 고기를 노리는 채비에는 굵은 바늘(돌돔 바늘 · 참치 서클 훅)을 묶으세요.');
-  }
-
   /**
    * 낚시 실패 — 채비 손실 안내 후 즉시 1인칭 모드 해제 (필드 복귀).
    * 재캐스팅은 U 채비하기에서 손실 부품 재장착 후 가능.
@@ -3867,7 +2659,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (faults.length > 0) body += `\n\n[장비] ${faults.join(' · ')}`;
     this.fpState = 'result';
     this.fight = null;
-    this.clearFight2DStage();
     this.patternText.setVisible(false);
     this.slackWarnText.setVisible(false);
     this.uiG.clear();
@@ -3902,7 +2693,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       //   195차 — 무리 걸림이면 같이 올라온 개체도 한 마리씩 기록한다(도감·숙련·퀘스트 집계가 마릿수만큼)
       const hooked = [f, ...this.schoolExtras];
       // 196차 — 들어뽕: 물 밖으로 들어 올리다 바늘이 빠진다(최대 한 마리). 빠진 고기는 기록하지 않는다
-      const drop = this.rollLanding(hooked);
+      //   373 — 들어 올리다 빠지는 일은 3D 엔진의 들어뽑기 · 뜰채 · 턱 잡기가 이미 정했다(여기서 한 번 더 굴리지 않는다)
+      const drop = this.rollLanding(this.fp3d?.api ? [] : hooked);
       const school = drop.droppedIndex === null ? hooked : hooked.filter((_, i) => i !== drop.droppedIndex);
       if (school.length >= 2) TitleStore.bump('doubleHook');   // 204차 — 「쌍걸이 복권」(올라온 것만)
       // 205차 — 이 어종이 잘 무는 물때에 잡았다면 그 한 줄이 기록으로 남는다(처음 한 번)
@@ -3925,8 +2717,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       // 보관/방생 선택은 유저 몫 — 결정 패널은 세트 접근 애니가 정착한 뒤 표시 (겹침 방지)
       this.fpState = 'result';
       this.fight = null;
-      this.clearFight2DStage();
-      this.time.delayedCall(420, () => {
+        this.time.delayedCall(420, () => {
         if (this.fpState !== 'result' || this.resultContainer) return;
         if (drop.droppedIndex === null) { this.showCatchDecisionPanel(school, extra, fishTexture); return; }
         // 낚시 성공 팝업(올라온 그대로) 위에 「바늘이 빠졌다」 알림을 한 장 더 띄운다
@@ -4412,7 +3203,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private finishFight(title: string, body: string, color: string, fishTexture?: string, imgScale = 1): void {
     this.fpState = 'result';
     this.fight = null;
-    this.clearFight2DStage();
     this.showResultPanel(title, body, color, fishTexture, imgScale);
   }
 
@@ -4501,36 +3291,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private turnDragKnob(delta: 1 | -1): void {
     this.wheelTurns++;
     const n = stepReelDrag(delta);
-    this.dragHudUntil = this.time.now + 1400;
+
     if (n === null) return;
     const v = reelDragView();
     playDragClick(n / v.notches, delta > 0);
-  }
-
-  /**
-   * 371(6) 노브 게이지 — 릴 앞 노브 옆에 칸 열둘 · 권하는 칸 황동 테 · 지금 칸 채움(줄보다 센 칸은 빨강 빗금).
-   * 글이 아니라 칸과 색으로 읽힌다(R15). 휠을 돌린 뒤 1.4초만 보인다.
-   */
-  private drawDragKnobHud(): void {
-    const g = this.dragHudG ?? (this.dragHudG = this.add.graphics().setDepth(118));
-    g.clear();
-    if (this.time.now > this.dragHudUntil || !this.reelKnobPos) return;
-    const v = reelDragView();
-    if (!v.hasReel) return;
-    const cw = 7, ch = 12, gap = 2, w = v.notches * (cw + gap) - gap;
-    const x0 = Math.round(this.reelKnobPos.x - w / 2), y0 = Math.round(this.reelKnobPos.y - 34);
-    g.fillStyle(0x101820, 0.88); g.fillRoundedRect(x0 - 5, y0 - 5, w + 10, ch + 10, 4);
-    for (let i = 1; i <= v.notches; i++) {
-      const x = x0 + (i - 1) * (cw + gap);
-      const kg = v.reelMaxKg * (i / v.notches) ** 2;
-      const overLine = kg >= v.lineCapKg;
-      const fill = i <= v.notch;
-      g.fillStyle(fill ? (overLine ? cv(0xff5a4a) : cv(0x4af2a1)) : 0x2a3340, 1);
-      g.fillRect(x, y0, cw, ch);
-      if (overLine) drawHatch(g, x, y0, cw, ch, 0x101418, 0.6, 4);
-      if (i >= v.advisedLo && i <= v.advisedHi) { g.lineStyle(1.5, 0xc9a24a, 1); g.strokeRect(x - 1, y0 - 1, cw + 2, ch + 2); }
-    }
-    g.lineStyle(1, 0x2a5a8a, 1); g.strokeRoundedRect(x0 - 5, y0 - 5, w + 10, ch + 10, 4);
   }
 
   /** 199차 — 스풀(베일)을 열고 닫는 순간 상태 줄만 바꾼다(구 하단 조작 띠가 하던 상황 알림) */
@@ -4552,1008 +3316,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return '채비 흘리는 중';
   }
 
-  // ═══════════════════════════════════════════════════
-  // 렌더링 (파도/라인/미끼/게이지/낚싯대)
-  // ═══════════════════════════════════════════════════
-  private renderWater(_dt: number): void {
-    const g = this.waveG;
-    g.clear();
-    // 수면 경계 파도 (사인 웨이브 2겹)
-    const t = this.time.now / 700;
-    g.lineStyle(2, 0xe6f6ff, 0.75);
-    g.beginPath();
-    for (let x = 0; x <= GAME_WIDTH; x += 8) {
-      const y = WATERLINE + Math.sin(x / 46 + t) * 3 + Math.sin(x / 21 - t * 1.4) * 1.6;
-      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
-    }
-    g.strokePath();
-    g.lineStyle(1, 0xbfe4f8, 0.4);
-    g.beginPath();
-    for (let x = 0; x <= GAME_WIDTH; x += 10) {
-      const y = WATERLINE + 7 + Math.sin(x / 38 - t * 1.2) * 2.4;
-      if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
-    }
-    g.strokePath();
-
-    // 해저 지형은 정면 뷰에 표시하지 않음 — 여 밭 여부는 좌측 게이지/우측 수심 패널로 안내
-  }
-
-  private renderRigVisuals(): void {
-    const g = this.dynamicG;
-    g.clear();
-
-    // ── 회수 매핑 (A-1): retrieveT = 1 − distM/castDist → easeOutCubic ──
-    const p = Phaser.Math.Easing.Cubic.Out(this.retrieveT());
-    const surfY = this.surfaceYAt(this.distM);
-    const fx = this.screenX(this.rig.floatX);
-    const wave = Math.sin(this.time.now / 500) * 2.2;
-    // 입질 단계별 찌 잠김 (1단계 0.05m / 2단계 0.10m / 3단계 0.25m) — 시각 배율 x3.
-    // 보간된 floatSinkVisM을 써서 어신 종료 후 찌가 부드럽게 원래대로 떠오르게 한다.
-    const sinkPx = this.floatSinkVisM * this.pxPerMZ * 3;
-    // ── 입질/챔질 시 채비 세트 전체가 물속으로 당겨지는 연출 ──
-    // 보간된 찌 잠김(floatSinkVisM)에 비례 — rodBendDeg는 어신 종료 시 즉시 0으로 스냅되지만
-    // 이 값은 부드럽게 복귀하므로, 챔질을 놓쳐도 세트가 튀지 않고 원래대로 스르르 떠오른다.
-    const bitePull = this.fpState !== 'fighting'
-      ? Phaser.Math.Clamp(this.floatSinkVisM / Math.max(0.01, TUNING.float.biteDipS3M), 0, 1.1) * 44
-      : 0;
-
-    // 세트 스케일 — 착수 최소(castScaleMin) → 70% 도달 시 ×growFactor (기본 2배).
-    // 전방(유저 쪽) 조류는 distM을 줄여 자연히 커지지만, 필요 시 forwardCurrentScaleK로 미세 가산.
-    const fwd = Math.max(0, -(this.lastTidal?.force.y ?? 0));
-    const setScale = TUNING.retrieve.castScaleMin
-      * (1 + p * (TUNING.retrieve.growFactor - 1))
-      * (1 + TUNING.retrieve.forwardCurrentScaleK * fwd);
-
-    // ── 표시 heading — 목표각으로 머리가 먼저 돌고(빠른 lerp) 몸이 따라온다 ──
-    this.visHeading = this.lerpHeading(this.visHeading, this.rigHeadingTarget(), 0.16);
-
-    if (this.fpState === 'fighting' && !this.dragInMode && this.hookedFish) {
-      // ── 활성 파이트 — 세트 그룹 숨김. 물고기는 아이콘이 아니라 **방향 타원 그림자**로만
-      //  표현하고, 먼 거리에선 아예 보이지 않는다 (접근 α: 9/10 0.10 → 9.5/10 0.30 → 도달 0.50).
-      this.retrieveGroup.setVisible(false);
-      const a = this.retrieveT();
-      const dn = this.fightDepthNorm;
-      // 물고기 견인 대각 이동 — 찌/원줄 앵커가 물고기 횡 방향으로 일부 딸려간다 (~15° 체감)
-      const latOff = Phaser.Math.Clamp(this.f2dPos.x * 0.35, -70, 70);
-      const fxF = Phaser.Math.Clamp(fx + latOff * 0.45, 30, GAME_WIDTH - 30);
-      const floatY = surfY + wave + dn * 30;
-      // 파이트 = 구멍찌 완전 잠김 래치 (스펙 §4 — 파이트 내내 숨김, 회수 후반 재등장)
-      if (!this.surfMode && !this.lureMode && !this.floatSubmerged) {
-        this.drawFloatShape(g, fxF, floatY, setScale, Phaser.Math.Clamp(1 - dn * 1.15, 0, 1));
-      }
-      const bxF = Phaser.Math.Clamp(fxF + this.f2dPos.x * 0.55, 30, GAME_WIDTH - 30);
-      const byF = surfY + 12 + dn * Math.max(40, Math.min(170, GAME_HEIGHT - 70 - surfY));
-      // 로드 벤딩 rev2 하중 앵커 — 파이트 중엔 물고기 스크린 좌표 (renderRod가 소비)
-      this.fightFishScreen = { x: bxF, y: byF };
-
-      const shadowA = this.shadowApproachAlpha(a) * Phaser.Math.Clamp(1 - dn * 0.5, 0.5, 1);
-      if (shadowA > 0.005) {
-        // 방향 타원 그림자 — 장축 = heading (좁은 끝 = 머리/꼬리), 가까울수록 크고 진하게
-        const len = (36 + this.hookedFish.powerFactor * 26) * this.shadowApproachGrow(a) * setScale;
-        const head = this.drawFishShadowOriented(g, bxF, byF, this.visHeading, len, shadowA);
-        // 수중 목줄 — 그림자 머리와 연결 (접근 알파 — 먼 거리에선 함께 숨김)
-        const leadA = this.rigApproachAlpha(a) * 0.6;
-        if (leadA > 0.01) {
-          g.lineStyle(1.4, 0xd8ecf8, leadA);
-          g.beginPath();
-          g.moveTo(fxF, this.surfMode || this.lureMode ? surfY + 6 : floatY + 4);
-          g.lineTo((fxF + head.x) / 2, (surfY + 6 + head.y) / 2);
-          g.lineTo(head.x, head.y);
-          g.strokePath();
-        }
-      }
-      // 원줄 연결점 — 항상 수면까지만 (찌 상단 / 수면 진입점 — 수면 아래 원줄 비표시).
-      // 구멍찌가 잠김 래치로 숨겨진 동안은 수면 진입점으로 종단한다.
-      this.groupTopWorld = this.surfMode || this.lureMode || this.floatSubmerged
-        ? { x: fxF, y: surfY + 4 }
-        : { x: fxF, y: floatY - 16 * setScale };
-    } else {
-      // ── 채비 세트 (retrieveGroup) — 드리프트/결과/제압 끌어오기(dragIn) 공통 ──
-      this.fightFishScreen = null;   // 비활성 파이트 — 로드 하중 앵커는 groupTopWorld
-      this.retrieveGroup.setVisible(true);
-      this.updateRetrieveGroup(p, fx, surfY + wave + bitePull, setScale, sinkPx);
-    }
-
-    // ── 우측 상단 수심 정보 패널 (전용 레이어 — 낚싯대와 겹치지 않음) ──
-    this.panelG.clear();
-    this.renderDepthPanel(this.panelG);
-  }
-
-  /**
-   * 회수 세트 갱신 (A-2) — 모드별 구성:
-   *  찌 채비 = 찌 + 목줄 + 좁쌀봉돌 + 미끼 (+dragIn 물고기), top 앵커 = 찌 상단
-   *  원투     = 수면 진입점 + 무게추 봉돌 + 미끼,             top 앵커 = 수면 진입점
-   *  루어     = 루어 (+물고기, 찌 없음),                      원줄 연결점 = 루어 라인타이
-   * scale/pos/alpha는 컨테이너에만 적용 → 세트 전체가 함께 딸려온다. 원줄은
-   * renderRod가 rodTip→groupTopWorld로 매 프레임 재드로우 (컨테이너에 넣으면
-   * scale로 굵기·길이가 왜곡되므로 분리 — 굵기 고정, 좌표만 갱신).
-   */
-  private updateRetrieveGroup(p: number, fx: number, gy: number, scale: number, sinkPx: number): void {
-    const sg = this.setG;
-    sg.clear();
-
-    // 컨테이너 변환 — x는 회수될수록 화면 중앙으로 수렴 (A-1). 알파는 요소별(찌 vs 수중) 분리
-    const gx = Phaser.Math.Linear(fx, GAME_WIDTH / 2, p);
-    this.retrieveGroup.setPosition(gx, gy).setScale(scale).setAlpha(1);
-
-    // ── 거리 → 투명도 (피드백 반영 — 후반 램프): 수중 채비는 이동 거리 7/8 지점까지
-    //  거의 보이지 않다가(α≤0.10) 7.5/8에서 α0.55, 도달 시 α1로 그라데이션 복구.
-    //  (easeOutCubic(vp)를 그대로 쓰면 절반 거리에서 이미 88%가 보이는 문제 — 선형 거리 기준으로 후반 집중)
-    //  SINK CAMEO: 착수 직후 무입력일 때만 수중 채비를 α0.5→0으로 잠깐 보여주며 살짝 하강.
-    const approach = this.retrieveT();
-    const cameo01 = this.sinkCameo01();
-    const cameoAlpha = cameo01 !== null ? Phaser.Math.Linear(0.5, 0, cameo01) : 0;
-    const cameoDescent = cameo01 !== null ? TUNING.retrieve.sinkCameoDescentPx * cameo01 : 0;
-    const la = Math.max(this.rigApproachAlpha(approach), cameoAlpha);   // 수중 요소 알파
-    const lineA = la * TUNING.retrieve.mainLineAlphaFactor;             // 수중 원줄/목줄 = 채비α × 0.5
-
-    // 로컬 좌표계 — (0,0) = 세트 top 앵커. 수심은 로컬 px 압축 (원근은 컨테이너 scale)
-    const dl = this.pxPerMZ * 0.55;
-    const latLocal = Phaser.Math.Clamp((this.rig.baitX - this.rig.floatX) * PX_PER_M_X * 0.6, -140, 140);
-    const maxLocal = Math.max(20, (GAME_HEIGHT - 46 - gy) / scale);
-    const depthLocal = Math.min(maxLocal, this.rig.baitZ * dl + cameoDescent);
-    const dragFish = this.dragInMode && !!this.hookedFish;
-    const foreshorten = this.rigPose === 'retrieve' ? 0.55 : 1;
-
-    if (this.lureMode) {
-      // ── B 모드: 루어 단독 (찌 없음) — "원줄이 바다에 꽂힌 느낌": 원줄은 **수면 진입점에서
-      //  종단**하고 수면 아래(진입점→루어) 원줄은 항상 비표시. 루어 자체도 접근 램프(la)로만
-      //  서서히 드러난다 (먼 거리 = 수면 진입 마커만 보임).
-      sg.fillStyle(0x9fd0e4, 0.85);
-      sg.fillCircle(0, 0, 2.4);   // 수면 진입 마커
-      if (dragFish) this.drawSetFish(sg, latLocal, depthLocal);
-      else drawRigIcon(sg, latLocal, depthLocal, this.currentIconKind(), this.visHeading, 1, la, foreshorten);
-      this.groupTopWorld = { x: gx, y: gy };
-      return;
-    }
-
-    // ── 찌/원투 공통: 수중 목줄 (top → 터미널, 정렬도 사선 — 세트 내부라 함께 scale) ──
-    const sinkLocal = this.surfMode ? 0 : sinkPx * 0.8;   // 찌 잠김 (로컬)
-    const lineTop = this.surfMode ? 2 : sinkLocal + 8;
-    const midX = latLocal / 2 + (1 - this.lineTension.alignmentIndex) * 14;
-    sg.lineStyle(1.2, 0xd8ecf8, lineA);
-    sg.beginPath();
-    sg.moveTo(0, lineTop);
-    sg.lineTo(midX, (lineTop + depthLocal) / 2);
-    sg.lineTo(latLocal, depthLocal - 4);
-    sg.strokePath();
-
-    if (this.surfMode) {
-      // 수면 진입점 마커 (원투 — 찌 없음. 수면 요소라 항상 표시)
-      sg.fillStyle(0x9fd0e4, 0.9);
-      sg.fillTriangle(-4, -2, 4, -2, 0, 5);
-      // 무게추 봉돌 — 터미널 바로 위 (바닥 공략 표현)
-      sg.fillStyle(0x6a6f78, la);
-      sg.fillEllipse(latLocal, depthLocal - 13, 7, 12);
-      sg.lineStyle(1, 0x2a2e34, la * 0.8);
-      sg.strokeEllipse(latLocal, depthLocal - 13, 7, 12);
-    } else {
-      // ── 구멍찌 — 잠김 깊이 → 연속 α 페이드 (잠길수록 옅어짐) + 3단계/파이트 래치 ──
-      let floatAlpha = Phaser.Math.Clamp(1 - sinkPx / TUNING.float.biteFadeSpanPx, 0, 1);
-      let floatYLocal = sinkLocal;
-      if (this.floatSubmerged) {
-        // 래치 중 숨김 — 회수 후반(appearFrom~1)에 수면 위로 떠오르며 재등장
-        const re = invLerp01(TUNING.subfloat.appearFrom, 1, approach);
-        floatAlpha = re;
-        floatYLocal = Phaser.Math.Linear(30, 0, re);
-        if (approach >= 0.999) this.floatSubmerged = false;
-      }
-      if (floatAlpha > 0.004) this.drawFloatShape(sg, 0, floatYLocal, 1, floatAlpha);
-
-      // ── 수중찌 — 드리프트·파이트 내내 잠겨 숨김, 회수 후반에만 등장하며 구멍찌 곁까지 상승 ──
-      // 등장 앵커 [appearFrom→0, 0.95→0.10, 1.00→1.0] (9.5/10 = 투명도 90%, 도달 = 0%)
-      const subA = piecewiseLerp(approach, [[TUNING.subfloat.appearFrom, 0], [0.95, 0.10], [1.0, 1.0]]);
-      if (subA > 0.004) {
-        const subYBase = Math.min(depthLocal - 8, lineTop + TUNING.subfloat.buoyancyDepthM * dl);
-        const subY = Phaser.Math.Linear(subYBase, floatYLocal + 9, invLerp01(0.95, 1, approach));
-        const subX = latLocal * Phaser.Math.Clamp(subY / Math.max(1, depthLocal), 0, 1);
-        this.drawSubFloatShape(sg, subX, subY, 1, subA);
-      }
-
-      // 좁쌀봉돌 (목줄 70% 지점 — 추후 tackle 커스터마이징 자리)
-      sg.fillStyle(0x3a3f48, la);
-      sg.fillCircle(Phaser.Math.Linear(0, latLocal, 0.7), Phaser.Math.Linear(lineTop, depthLocal, 0.7), 2.2);
-    }
-
-    // 터미널 — dragIn 제압 물고기 편입 or 미끼 아이콘
-    if (dragFish) this.drawSetFish(sg, latLocal, depthLocal);
-    else drawRigIcon(sg, latLocal, depthLocal, this.currentIconKind(), this.visHeading, 1, la, foreshorten);
-
-    // 원줄 연결점 (월드) — 찌 상단 / 원투 수면 진입점.
-    // 구멍찌 잠김 래치 중엔 수면 진입점 종단 (수면 아래 원줄 비표시 원칙)
-    this.groupTopWorld = {
-      x: gx,
-      y: this.surfMode || this.floatSubmerged ? gy : gy + (sinkLocal - 16) * scale,
-    };
-  }
-
-  /**
-   * 세트 편입 물고기 (dragIn) — 아이콘이 아니라 **방향 타원 그림자**로만 표현 (피드백 ②).
-   * 접근할수록 커지고 진해지며, 수면 부상은 updateDragIn의 fightDepthNorm이 구동.
-   */
-  private drawSetFish(sg: Phaser.GameObjects.Graphics, x: number, y: number): void {
-    const a = this.retrieveT();
-    const alpha = this.shadowApproachAlpha(a);
-    if (alpha <= 0.005) return;
-    const f = this.hookedFish!;
-    const roll = Math.sin(this.time.now / 240) * 0.12;   // 지친 요동 — 그림자 방향이 살짝 흔들림
-    const len = (34 + f.powerFactor * 26) * this.shadowApproachGrow(a);
-    this.drawFishShadowOriented(sg, x, y, this.visHeading + roll, len, alpha);
-  }
-
-  // ── 거리 접근 알파 곡선 (피드백 ①·② — 후반 집중 그라데이션) ──────────
-  /**
-   * 수중 채비(수중찌/목줄/봉돌/바늘/미끼/루어) 접근 알파.
-   * 이동 거리 기준: 7/8 지점 α0.10 → 7.5/8 α0.55 → 도달 α1.0 (그 전엔 숨김).
-   */
-  private rigApproachAlpha(a: number): number {
-    return piecewiseLerp(a, [[0.80, 0], [0.875, 0.10], [0.9375, 0.55], [1.0, 1.0]]);
-  }
-
-  /**
-   * 물고기 그림자 접근 알파 — 채비보다 늦게 드러난다.
-   * 9/10 지점 α0.10 → 9.5/10 α0.30 → 도달 α0.50 (그림자라 완전 불투명은 없음).
-   */
-  private shadowApproachAlpha(a: number): number {
-    return piecewiseLerp(a, [[0.85, 0], [0.90, 0.10], [0.95, 0.30], [1.0, 0.50]]);
-  }
-
-  /** 물고기 그림자 크기 배율 — 가까울수록 커진다 (등장 구간 0.85~1.0에서 0.6→1.3배) */
-  private shadowApproachGrow(a: number): number {
-    return Phaser.Math.Linear(0.6, 1.3, Phaser.Math.Clamp((a - 0.85) / 0.15, 0, 1));
-  }
-
-  /**
-   * 방향 타원 그림자 — 장축이 heading을 향해 좁은 양 끝이 머리/꼬리가 된다.
-   * 반환값 = 머리 끝 좌표 (릴링 채비 목줄과의 연결점 보장 — 피드백 ②).
-   */
-  private drawFishShadowOriented(
-    g: Phaser.GameObjects.Graphics, x: number, y: number,
-    heading: number, len: number, alpha: number,
-  ): { x: number; y: number } {
-    g.save();
-    g.translateCanvas(x, y);
-    g.rotateCanvas(heading);
-    g.fillStyle(0x07131e, alpha);
-    g.fillEllipse(0, 0, len, len * 0.34);
-    // 꼬리 쪽 얕은 지느러미 암시 (형상 힌트 — 과한 디테일 금지)
-    g.fillEllipse(-len * 0.52, 0, len * 0.16, len * 0.2);
-    g.restore();
-    return { x: x + Math.cos(heading) * len * 0.5, y: y + Math.sin(heading) * len * 0.5 };
-  }
-
-  /**
-   * 착수 침강 카메오 진행도 (0~1) — 비활성이면 null.
-   * 착수 직후 무입력·무조류일 때만 수중 채비를 잠깐 보여주는 연출 (스펙 §3-3).
-   * 릴링/액션/견제가 시작되면 즉시 취소되고 RETRIEVE 규칙(α=vp)으로 넘어간다.
-   */
-  private sinkCameo01(): number | null {
-    if (this.fpState !== 'drift') return null;
-    if (this.sinkCameoStart === -1) {
-      // 시작 대기 — 강한 조류면 카메오 생략 (채비가 흐르는 중이라 어울리지 않음)
-      const tf = this.lastTidal?.force;
-      if (tf && Math.hypot(tf.x, tf.y) > 0.35) { this.sinkCameoStart = 0; return null; }
-      this.sinkCameoStart = this.time.now;
-    }
-    if (this.sinkCameoStart <= 0) return null;
-    const t01 = (this.time.now - this.sinkCameoStart) / Math.max(100, TUNING.retrieve.sinkCameoMs);
-    if (t01 >= 1) { this.sinkCameoStart = 0; return null; }
-    return Phaser.Math.Clamp(t01, 0, 1);
-  }
-
-  /**
-   * 좌측 하단 수평뷰(top-down plan) — 위에서 본 평면: 하단 중앙 = 나, 위 = 캐스팅 방향.
-   * 거리 링(10m 간격) + 조류 화살표 + 채비/물고기 마커. 정면 뷰(원근)·수직뷰(수심)와
-   * 같은 스냅샷(distM·rig·f2d)을 소비해 물고기의 좌우/전후 이동을 명확히 보여준다.
-   * (v2.1 — 좌하단 재배치 + 링 반경을 가로/세로 모두 패널 안으로 클램프)
-   */
-  private renderPlanView(): void {
-    const g = this.planG;
-    g.clear();
-    // result(결과/결정 패널) 상태에서도 마지막 채비 위치를 계속 표시 (갑자기 사라지지 않게)
-
-    const PX = PLAN_X, PY = PLAN_Y, PW = PLAN_W, PH = PLAN_H;
-    g.fillStyle(0x08131f, 0.82);
-    g.fillRoundedRect(PX, PY, PW, PH, 8);
-    g.lineStyle(1.5, 0x2a5a8a, 0.9);
-    g.strokeRoundedRect(PX, PY, PW, PH, 8);
-
-    // 좌표 매핑 — planMapping()과 단일 소스 (밑밥 rev2 수평뷰가 같은 매핑 사용)
-    const { mx, my, s } = this.planMapping();
-    const maxD = Math.max(this.cfg.castDistanceM, this.distM, 12) * 1.15;
-
-    // 거리 링 (10m 간격 반원) + 캐스팅 방향 축선
-    g.lineStyle(1, 0x1c3c58, 0.85);
-    for (let d = 10; d <= maxD; d += 10) {
-      g.beginPath();
-      g.arc(mx, my, d * s, Math.PI, Math.PI * 2, false);
-      g.strokePath();
-    }
-    g.lineBetween(mx, my, mx, PY + 12);
-
-    // 나 (하단 중앙 — 위(캐스팅 방향)를 보는 삼각)
-    g.fillStyle(0xd8d4c8, 1);
-    g.fillTriangle(mx - 5, my + 5, mx + 5, my + 5, mx, my - 6);
-
-    // 조류 방향 + 강도 (우상단 — 셰브론 개수로 강도 표기: 약함 < / 중간 << / 매우 강함 <<<)
-    const tf = this.lastTidal?.force ?? { x: 0, y: 0 };
-    const tMag = Math.hypot(tf.x, tf.y);
-    if (tMag > 0.02) {
-      const ang = Math.atan2(-tf.y, tf.x);
-      const tier = tMag >= 0.40 ? 3 : tMag >= 0.15 ? 2 : 1;
-      const ax = PX + PW - 30, ay = PY + 20;
-      const hxA = Math.cos(ang), hyA = Math.sin(ang);
-      g.lineStyle(2, 0x5cd0ff, 0.9);
-      for (let i = 0; i < tier; i++) {
-        // 흐름 방향으로 나란히 배치되는 화살촉(셰브론)들 — 뒤에서 앞으로 진행
-        const off = (i - (tier - 1) / 2) * 7;
-        const cx = ax + hxA * off, cy = ay + hyA * off;
-        g.lineBetween(cx - hxA * 5 - hyA * 4.2, cy - hyA * 5 + hxA * 4.2, cx + hxA * 3.5, cy + hyA * 3.5);
-        g.lineBetween(cx - hxA * 5 + hyA * 4.2, cy - hyA * 5 - hxA * 4.2, cx + hxA * 3.5, cy + hyA * 3.5);
-      }
-    }
-
-    // (밑밥 파슬은 rev2부터 전용 마스크 레이어 chumPlanG — renderChumSideViews가 회전 타원으로 렌더)
-
-    // ── 채비/물고기 마커 (파이트 중엔 횡 러닝을 f2d 무대에서 투영) ──
-    const fight = this.fpState === 'fighting' && !!this.hookedFish;
-    // 132차 — 파이트 중 횡 위치의 정본은 fleeLatM(m). 무대 px를 되돌리지 않는다.
-    const latM = fight ? this.fleeLatM : this.rig.baitX;
-    const dM = this.distM;
-    const rx = Phaser.Math.Clamp(mx + latM * s * 1.6, PX + 12, PX + PW - 12);
-    const ry = Phaser.Math.Clamp(my - dM * s, PY + 14, my - 4);
-
-    // 이동 방향 → plan heading 선행 lerp (움직일 때만 갱신 — 머리가 먼저 돈다)
-    const dxm = latM - this.planPrev.x;
-    const ddm = dM - this.planPrev.d;
-    if (Math.hypot(dxm, ddm) > 0.015) {
-      this.planHeading = this.lerpHeading(this.planHeading, Math.atan2(-ddm, dxm), 0.3);
-    }
-    this.planPrev = { x: latM, d: dM };
-
-    // ── 줄 체인 (§2) — 찌낚시: 나→찌(원줄) + 찌→미끼(목줄, 찌는 중간 노드) ──
-    //  원투/루어/파이트는 찌가 없으므로 나→채비(물고기) 직결. 뒷줄견제 시에도 찌는
-    //  체인에서 빠지지 않고 원줄·목줄 사이의 실제 노드로 유지된다.
-    const floatMode = !fight && !this.surfMode && !this.lureMode;
-    if (floatMode) {
-      const fxp = Phaser.Math.Clamp(mx + this.rig.floatX * s * 1.6, PX + 12, PX + PW - 12);
-      g.lineStyle(1, 0xd8ecf8, 0.35);
-      g.lineBetween(mx, my - 5, fxp, ry);            // 원줄 (나 → 찌)
-      g.lineStyle(1, 0xbfe0f2, 0.3);
-      g.lineBetween(fxp, ry, rx, ry);                // 목줄 (찌 → 미끼)
-      g.fillStyle(0xff5a3c, 0.9);                    // 찌 마커 (중간 노드 — 주황 점)
-      g.fillCircle(fxp, ry, 2.6);
-    } else {
-      g.lineStyle(1, 0xd8ecf8, 0.35);
-      g.lineBetween(mx, my - 5, rx, ry);             // 나 → 채비/물고기 직결
-    }
-    drawRigIcon(g, rx, ry,
-      fight ? { t: 'fish', speciesId: this.hookedFish!.speciesId } : this.currentIconKind(),
-      this.planHeading, 0.72, 0.95);
-  }
-
-  /** 현재 채비 터미널 아이콘 종류 — 루어 kind / 미끼(웜·새우·살점) / 떡밥 */
-  private currentIconKind(): RigIconKind {
-    if (this.lureMode && this.lureSpec) return { t: 'lure', kind: this.lureSpec.kind };
-    const key = this.currentBaitKey();
-    if (key === 'worm_king' || key === 'worm_blue' || key === 'earthworm') return { t: 'bait', kind: 'worm' };
-    if (key === 'bread' || key === 'corn') return { t: 'chum' };
-    if (key === 'fishcut') return { t: 'bait', kind: 'strip' };
-    return { t: 'bait', kind: 'shrimp' };
-  }
-
-  /** 최단각 보간 — heading 선행 lerp의 공통 유틸 */
-  private lerpHeading(current: number, target: number, k: number): number {
-    let d = target - current;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    return current + d * k;
-  }
-
-  /** 채비/물고기 정면 뷰 목표 heading — 파이트는 무대 heading, 드리프트는 자세 기반 */
-  private rigHeadingTarget(): number {
-    if (this.fpState === 'fighting') return this.f2dHeading;
-    const drift = (this.lastTidal?.force.x ?? 0) >= 0 ? 1 : -1;
-    switch (this.rigPose) {
-      case 'lift': return -Math.PI / 2 + drift * 0.35;    // 상승
-      case 'fall': return Math.PI / 2 - drift * 0.3;      // 폴 (하강)
-      case 'retrieve': return drift > 0 ? Math.PI - 0.35 : 0.35;   // 내 쪽으로 끌려옴 (역방향)
-      case 'twitch': return drift * -0.5;                 // 측면 다트
-      case 'hop': return -Math.PI / 3;
-      default: return drift > 0 ? 0.22 : Math.PI - 0.22;  // 조류 방향으로 흘러감
-    }
-  }
-
-  /**
-   * 우측 상단 수심 모식도 — 상단 거리축(채비→나) + 수심층(상/중/바닥) +
-   * 찌(수면 경계)/면사매듭/채비 자세 아이콘 + 원투 다단 훅 도트.
-   */
-  private renderDepthPanel(g: Phaser.GameObjects.Graphics): void {
-    // 확장 레이아웃 — 좌측 넓은 게이지 박스(채비 좌우 이동까지 표현) + 우측 텍스트 열
-    // (2026-07-20: 낚싯대 개편에 맞춰 소폭 축소 354×302 → 338×288)
-    // 지오메트리 = 모듈 상수 단일 소스 (밑밥 rev2 마스크/코팅과 공유)
-    const pw = DP_W;
-    const ph = DP_H;
-    const px = DP_X;
-    const py = DP_Y;
-    const boxX = DP_BOX_X;                // 게이지 박스 좌측
-    const boxW = DP_BOX_W;                // 게이지 박스 폭 (넓게)
-    const gaugeTop = DP_GAUGE_TOP;
-    const gaugeH = DP_GAUGE_H;
-    const centerX = boxX + boxW / 2;      // 찌 기준 수직선
-
-    // 패널 배경
-    g.fillStyle(0x0a1628, 0.88);
-    g.fillRoundedRect(px, py, pw, ph, 6);
-    g.lineStyle(1.2, 0x2a5a8a, 0.9);
-    g.strokeRoundedRect(px, py, pw, ph, 6);
-
-    // ── 상단 거리축: [채비] ──▶── [나] — 릴링으로 거리가 좁혀지면 좌→우 이동 ──
-    const axL = px + 18, axR = px + pw - 20, axY = py + 34;
-    g.lineStyle(1.4, 0x3a6a92, 0.9);
-    g.lineBetween(axL + 12, axY, axR - 12, axY);
-    g.fillStyle(0x3a6a92, 0.9);
-    g.fillTriangle(axR - 12, axY - 4, axR - 12, axY + 4, axR - 4, axY);
-    // 좌: 채비(물고기) / 우: 사람(나) — 물고기는 머리가 '나'(우측)를 향한다 (119차 ⑤-1 좌우 반전)
-    g.fillStyle(0x7fb8d8, 1);
-    g.fillEllipse(axL + 10, axY, 11, 7);
-    g.fillTriangle(axL + 5, axY, axL, axY - 3.5, axL, axY + 3.5);
-    g.fillStyle(0xffce54, 1);
-    g.fillCircle(axR, axY - 6, 3.4);
-    g.fillRect(axR - 2, axY - 3, 4, 9);
-    // 현재 거리 마커
-    // 132차 — 파이트 중에는 거리축이 **상단 랜딩 바와 완전히 같은 값**이 되도록 한다:
-    //   분모 = 챔질 거리, 원점 = 발앞(landRangeM). 그래야 "물고기 아이콘이 사람 아이콘에
-    //   닿는 순간 = 진행도 100% = 실제 랜딩"이 세 군데에서 동시에 성립한다.
-    const fighting = this.fpState === 'fighting';
-    const maxD = Math.max(fighting ? this.hookDistM : this.cfg.castDistanceM, this.distM, 1);
-    const dRatio = fighting
-      ? this.landProgress() / 100
-      : 1 - Phaser.Math.Clamp(this.distM / maxD, 0, 1);
-    const mx = axL + 18 + (axR - axL - 36) * dRatio;
-    // 머리는 '나'(우측)를 향하고 꼬리가 뒤(좌측)에 온다 (119차 ⑤-1).
-    // 챔질 성공 후에는 1.2배 확대 + 희귀도 색으로 개체 급을 미리 가늠하게 한다 (119차 ⑤-2).
-    const hooked = this.hookedFish;
-    const ms = hooked ? 1.2 : 1;
-    // 132차 — 완전 제압되면 옆으로 누워(납작한 타원) 끌려온다 (사용자 요구 3 연출)
-    const rolled = this.dragInMode || this.fightSubdue >= 100;
-    g.fillStyle(cv(hooked ? depthFishTint(hooked.speciesId, hooked.lengthCm) : 0x4af2a1), 1);
-    g.fillEllipse(mx, axY, 10 * ms, (rolled ? 3.6 : 6) * ms);
-    // 251차 — 「모양으로도 표시」: 걸린 물고기 급을 머리 위 점 개수로도(소형 1 · 평균 2 · 우량 3 · 준대물 4 · 대물 이상 5)
-    if (hooked && shapeCuesOn()) {
-      const tier = fishRarity(hooked.speciesId, hooked.lengthCm).tier;
-      const pips = { small: 1, common: 2, fine: 3, big: 4, trophy: 5, monster: 5 }[tier];
-      g.fillStyle(0xffffff, 0.95);
-      for (let k = 0; k < pips; k++) g.fillRect(mx - pips * 2 + k * 4, axY - 10 * ms, 3, 3);
-    }
-    g.fillTriangle(mx - 5 * ms, axY, mx - 9 * ms, axY - (rolled ? 1.8 : 3) * ms,
-      mx - 9 * ms, axY + (rolled ? 1.8 : 3) * ms);
-
-    const bottomM = this.cfg.zMaxM;
-    const yOf = (z: number): number => gaugeTop + (Phaser.Math.Clamp(z, 0, bottomM) / bottomM) * gaugeH;
-
-    // ── 게이지 박스 (넓은 수직 단면) ──
-    g.fillStyle(0x0f2a40, 0.9);
-    g.fillRoundedRect(boxX, gaugeTop, boxW, gaugeH, 4);
-    g.lineStyle(1, 0x2a5a8a, 0.9);
-    g.strokeRoundedRect(boxX, gaugeTop, boxW, gaugeH, 4);
-
-    // 수심층 경계 (상/중/바닥 — 박스 전체 폭 가로선, 캡처 3 명세)
-    g.lineStyle(1, 0x33b0e0, 0.4);
-    g.lineBetween(boxX + 4, yOf(bottomM * 0.33), boxX + boxW - 4, yOf(bottomM * 0.33));
-    g.lineBetween(boxX + 4, yOf(bottomM * 0.72), boxX + boxW - 4, yOf(bottomM * 0.72));
-
-    // ── 해저 지형 단면 (거리 연속 — 채비 위치 중심 ±12m 창, 릴링 시 함께 흐름) ──
-    // 박스 좌측 = 채비 너머(멀리) / 우측 = 나(유저) 쪽 — 상단 거리축과 같은 방향감
-    this.renderSeabedSection(g, boxX, boxW, gaugeTop, gaugeH, yOf);
-
-    // (밑밥 파슬은 rev2부터 전용 마스크 레이어 chumDepthG — renderChumSideViews가
-    //  틸트 타원 + 지형 코팅으로 렌더. 관통 금지는 core stepChum 클램프가 보장)
-
-    // 채비 좌우 편차 (조류/릴링에 따른 X 이동 — 찌 기준)
-    const latPx = Phaser.Math.Clamp((this.rig.baitX - this.rig.floatX) * 10, -(boxW / 2 - 24), boxW / 2 - 24);
-    const rigX = centerX + latPx;
-
-    // 침강 라인 (수면 진입 → 채비, 좌우 편차 반영 사선)
-    g.lineStyle(1.4, 0x9fd0e4, 0.8);
-    g.lineBetween(centerX, yOf(this.surfMode ? 0 : this.floatSinkM), rigX, yOf(this.rig.baitZ));
-
-    if (this.surfMode) {
-      // 원투 모드: 찌 대신 수면 진입점만 표시하고, 채비 위에 무게추 봉돌을 그린다
-      g.fillStyle(0x9fd0e4, 0.9);
-      g.fillTriangle(centerX - 4, gaugeTop, centerX + 4, gaugeTop, centerX, gaugeTop + 6);
-      // 312차 — 봉돌 채비가 바닥에 닿았으면 봉돌을 바닥에 눕힌다(미끼는 목줄 끝에서 바닥 위 여유만큼 떠 있다).
-      //   옛 그림은 봉돌을 미끼보다 9px 위에 그려 바닥에 닿은 채비가 떠 보였다(사용자 「채비가 바닥까지 내려가지 않네」)
-      const bedZ = this.seabed.depthAt(this.distM);
-      const onBed = !this.lureMode && this.rig.baitZ >= bedZ - TUNING.seabed.rigClearanceM - 0.05;
-      const sinkerY = onBed ? yOf(bedZ) - 5 : yOf(this.rig.baitZ) - 9;
-      if (onBed) { g.lineStyle(1, 0x9fd0e4, 0.7); g.lineBetween(rigX, sinkerY, rigX, yOf(this.rig.baitZ)); }
-      g.fillStyle(0x6a6f78, 1);
-      g.fillEllipse(rigX, sinkerY, onBed ? 10 : 6, onBed ? 6 : 10);
-    } else {
-      // 찌 — 수면(0m) 상단 경계에 걸침 + 입질 잠김 반영
-      g.fillStyle(0xff6a2a, 1);
-      g.fillEllipse(centerX, yOf(this.floatSinkM) - 2, 11, 9);
-      g.fillStyle(0xfff4e0, 1);
-      g.fillEllipse(centerX, yOf(this.floatSinkM) + 4, 8, 7);
-    }
-
-    // 면사매듭 한계선 (박스 전체 폭 — 전유동이면 표시하지 않음)
-    if (Number.isFinite(this.zLimitM)) {
-      const zlY = yOf(Math.min(this.zLimitM, bottomM));
-      g.lineStyle(2, 0xffce54, 1);
-      g.lineBetween(boxX + 4, zlY, boxX + boxW - 4, zlY);
-    }
-
-    // ── 채비/루어 아이콘 (자세 애니메이션 — 머리는 내 위치인 우측을 향함) ──
-    const bz = yOf(this.rig.baitZ);
-    const poseAng: Record<typeof this.rigPose, number> = {
-      idle: 8, lift: -40, fall: 42, retrieve: 0, twitch: -34, hop: -24,
-    };
-    const ang = Phaser.Math.DegToRad(poseAng[this.rigPose]);
-    const hx = Math.cos(ang), hy = Math.sin(ang);
-    g.lineStyle(5, 0x4af2a1, 1);
-    g.lineBetween(rigX + hx * 8, bz + hy * 8, rigX - hx * 8, bz - hy * 8);
-    g.fillStyle(0xd6ffe8, 1);
-    g.fillCircle(rigX + hx * 9, bz + hy * 9, 3);
-    g.lineStyle(2.2, 0x4af2a1, 1);
-    g.lineBetween(rigX - hx * 8, bz - hy * 8, rigX - hx * 12, bz - hy * 12 - 3.5);
-    g.lineBetween(rigX - hx * 8, bz - hy * 8, rigX - hx * 12, bz - hy * 12 + 3.5);
-    // 리트리브 물결 (수평 이동 시 꼬리 뒤 파문)
-    if (this.rigPose === 'retrieve') {
-      g.lineStyle(1.2, 0xbfe4f8, 0.8);
-      for (let w = 0; w < 3; w++) {
-        const wx = rigX - 15 - w * 7;
-        g.beginPath();
-        g.arc(wx, bz, 4, -0.9, 0.9);
-        g.strokePath();
-      }
-    }
-
-    // ── 원투 카드 채비: 다단 훅 도트 (봉돌 위로 간격 배열) ──
-    const sp = InventoryStore.spreader;
-    const surfMode = this.surfMode;
-    if (surfMode && sp.kind === 'CARD_RIG' && sp.cardType) {
-      const info = CARD_RIG_INFO[sp.cardType];
-      for (let i = 0; i < (sp.hookBaits.length || info.hooks); i++) {
-        const hz = Math.max(0.3, this.rig.baitZ - (i + 1) * info.gapM);
-        const hyPx = yOf(hz);
-        const baited = !!sp.hookBaits[i];
-        g.fillStyle(baited ? 0xffe28a : 0x5d6f7e, 1);
-        g.fillCircle(rigX + 20, hyPx, 3.2);
-        g.lineStyle(1, 0x8898a8, 0.7);
-        g.lineBetween(rigX + 12, hyPx, rigX + 17, hyPx);
-      }
-    }
-
-    // 원투 모드 — 채비 부근 바닥 밀착 강조선 (지형 단면 위)
-    if (surfMode) {
-      const bedY = yOf(this.seabed.depthAt(this.distM));
-      g.lineStyle(1.5, 0xffce54, 0.8);
-      g.lineBetween(Math.max(boxX + 3, rigX - 26), bedY - 3, Math.min(boxX + boxW - 3, rigX + 26), bedY - 3);
-    }
-
-    // ── 우측 텍스트 열 (게이지 박스 밖 — 캡처 3 명세) ──
-    const inReefHere = this.seabed.isRockAt(this.distM);
-    const kelpHere = this.seabed.hasKelpAt(this.distM);
-    const bedHere = this.seabed.depthAt(this.distM);
-    const zoneLabel = this.lastTidal ? this.lastTidal.label.replace(' (Hit Zone)', '') : '';
-    const hitZone = this.lastTidal?.zone === 'rip';
-    // 원투 모드: 찌/매듭 대신 조법·초릿대 상태를 표기
-    const topRows = this.surfMode
-      ? ['원투 (찌 없음)', '입질은 초릿대 끝']
-      : [
-          `찌  ${this.floatSinkM > 0 ? `-${this.floatSinkM.toFixed(2)}m` : '0m'}`,
-          Number.isFinite(this.zLimitM) ? `매듭  ${this.zLimitM}m` : '매듭 없음 (전유동)',
-        ];
-    // 라인각 (루어/봉돌 침강 물리) — 적정 45~60° / 쓸림 / 무게 과부족
-    const la = this.rigLineAngleDeg;
-    const laRow = (this.lureMode || this.surfMode)
-      ? (this.rigSwept
-          ? `라인각 ${la.toFixed(0)}° 쓸림`   // 301 — 실제 각(구 「~80°」 고정 글)
-          : `라인각 ${la.toFixed(0)}° ${la <= 45 ? '충분' : la <= 60 ? '적정' : '부족'}`)
-      : null;
-    // 136차 — 스풀: 방출 중 / 여유줄 / 팽팽(끌려옴). 전유동·흘림 운용의 핵심 지표다.
-    //   ⚠ 우측 열은 110px뿐이라 한 줄로 압축한다 — 나간 줄 길이는 항상 같이 보여준다.
-    //   ⚠ 합성이라 사전을 비껴간다 — 조각마다 t()로 번역한다(131차 교훈).
-    const lineOut = `${t('줄')} ${this.spool.lineOutM.toFixed(1)}m`;
-    const spoolRow = this.spoolOverrunT > 0.05
-      ? `${lineOut} · ${t('백래시!')}`
-      : this.spoolPayoutMps > 0.01
-        ? `${lineOut} · ${t('방출')} ${this.spoolPayoutMps.toFixed(1)}`
-        : this.spoolTaut ? `${lineOut} · ${t('팽팽')}`
-          : `${lineOut} · ${t('여유')} ${this.spoolSlackM.toFixed(1)}m`;
-    this.depthValsText?.setText([
-      ...topRows,
-      `채비  ${this.rig.baitZ.toFixed(1)}m`,
-      // 312차 — 봉돌 채비가 바닥에 닿았으면 그렇다고(미끼는 바닥 위 여유만큼 떠 있어 두 수가 0.1 ~ 0.2m 다르다)
-      this.surfMode && !this.lureMode && this.rig.baitZ >= bedHere - TUNING.seabed.rigClearanceM - 0.05
-        ? `바닥  ${bedHere.toFixed(1)}m · ${t('닿음')}` : `바닥  ${bedHere.toFixed(1)}m`,
-      spoolRow,
-      ...(laRow ? [laRow] : []),
-      inReefHere ? (kelpHere ? '여 밭 + 수초' : '여 밭 (암초)') : '모래/갯벌',
-      hitZone ? `${zoneLabel} ★` : zoneLabel,
-      // 204차 — 「물때 감각」을 배웠으면 지금 물때
-      ...(tideSenseLabel() ? [tideSenseLabel()!] : []),
-    ].join('\n'));
-  }
-
-  /**
-   * 해저 지형 단면 렌더 — 채비 위치(distM) 중심 ±12m 거리 창.
-   * 암초는 어두운 바위색 + 거친 상단, 모래는 밝은 모래색 + 완만한 기복,
-   * 수초(켈프)는 암초 위에 흔들리는 녹색 줄기. 릴링으로 distM이 줄면
-   * 단면이 유저 쪽 지형으로 자연스럽게 스크롤된다.
-   */
-  private renderSeabedSection(
-    g: Phaser.GameObjects.Graphics,
-    boxX: number, boxW: number, gaugeTop: number, gaugeH: number,
-    yOf: (z: number) => number,
-  ): void {
-    const halfWinM = 12;
-    const step = 4;   // px 단위 컬럼 폭
-    const gaugeBottom = gaugeTop + gaugeH;
-    // 박스 x → 거리: 좌측 = distM + halfWin (멀리), 우측 = distM - halfWin (나 쪽)
-    const distAtX = (x: number): number =>
-      Math.max(0, this.distM + ((boxX + boxW / 2 - x) / (boxW / 2)) * halfWinM);
-
-    // 1) 바닥 채움 (컬럼 단위 — 암초/모래 색 구분)
-    for (let x = boxX + 2; x < boxX + boxW - 2; x += step) {
-      const d = distAtX(x + step / 2);
-      const bedY = Math.min(gaugeBottom - 1, yOf(this.seabed.depthAt(d)));
-      const rock = this.seabed.isRockAt(d);
-      g.fillStyle(rock ? 0x4a4438 : 0x8a7a58, 0.95);
-      g.fillRect(x, bedY, step, gaugeBottom - bedY);
-      // 상단 능선 하이라이트 (암초는 거친 밝은 선)
-      g.fillStyle(rock ? 0x6b6252 : 0xa89670, 0.9);
-      g.fillRect(x, bedY, step, 2);
-    }
-
-    // 2) 수초(켈프) — 암초 위 흔들리는 줄기 (6px 간격 샘플)
-    const sway = Math.sin(this.time.now / 900);
-    g.lineStyle(1.6, 0x3f9e63, 0.85);
-    for (let x = boxX + 6; x < boxX + boxW - 6; x += 6) {
-      const d = distAtX(x);
-      if (!this.seabed.hasKelpAt(d)) continue;
-      const bedY = Math.min(gaugeBottom - 2, yOf(this.seabed.depthAt(d)));
-      const hPx = Math.min(26, gaugeH * 0.16);
-      g.beginPath();
-      g.moveTo(x, bedY);
-      g.lineTo(x + sway * 2.2, bedY - hPx * 0.5);
-      g.lineTo(x + sway * 4, bedY - hPx);
-      g.strokePath();
-    }
-  }
-
-  /**
-   * 좌측 정보 텍스트 — v2: 임시 게이지 바 3종은 제거되고 그 자리에 수평뷰(plan)가
-   * 배치된다. 정렬도/동조율 등 수치는 수평뷰 아래 텍스트 블록으로 통합.
-   */
-  private renderGauges(probPerSec: number, chumSync: number, inReef: boolean, hold: boolean, snagProgress: number, actionLeft: number): void {
-    this.uiG.clear();
-
-    const lines = [
-      `정렬도 A ${(this.lineTension.alignmentIndex * 100).toFixed(0)}%`,
-      `밑밥 동조 ${(chumSync * 100).toFixed(0)}%${this.chumPredPeak >= 0 ? ` (투척 예측 ${(this.chumPredPeak * 100).toFixed(0)}%)` : ''}`,
-      `입질 확률 ${(probPerSec * 100).toFixed(1)}%/s${actionLeft > 0 ? '  [리액션 x2.0]' : ''}${this.lureMode ? (this.lureActionMult < 1 ? '  [루어 방치 x0.15 — 액션 필요!]' : `  [액션 x${this.lureActionMult.toFixed(1)}]`) : ''}`,
-      `피딩 ${this.feeding.label} x${this.feeding.activity.toFixed(2)}${this.cfg.fieldEvent ? `  [${this.cfg.fieldEvent.label} x${this.cfg.fieldEvent.biteMult.toFixed(1)}]` : ''}`,
-      `지형: ${inReef ? (hold ? '여 밭 안착 (x2.5)' : '여 밭') : '모래/갯벌'}${snagProgress > 0.3 ? '  · 밑걸림 주의' : ''}`,
-      `미끼 수심 ${this.rig.baitZ.toFixed(1)}m / 매듭 ${Number.isFinite(this.zLimitM) ? `${this.zLimitM}m` : '없음'} / 바닥 ${this.seabed.depthAt(this.distM).toFixed(1)}m (지점 최대 ${this.cfg.zMaxM.toFixed(0)}m)`,   // 312차 — 옛 「바닥」은 지점 최대 수심이었다
-    ];
-    this.probText.setText(lines.join('\n')).setPosition(16, 40);
-  }
-
-  private renderFightUi(st: FightStatus): void {
-    const g = this.uiG;
-    g.clear();
-
-    // 텐션 바 (상단 중앙 — 안전 구간 30~80 표시)
-    const bw = 420, bx = GAME_WIDTH / 2 - bw / 2, by = 54;
-    g.fillStyle(0x101820, 0.9);
-    g.fillRoundedRect(bx, by, bw, 18, 4);
-    // 안전 구간 — 371(6) 아래 끝은 이 드랙에서의 하한(드랙을 풀면 함께 내려간다 · 옛 30 고정)
-    this.lastSafeMinPct = st.safeMinPct;
-    const sLo = Math.max(0, Math.min(0.8, st.safeMinPct / 100));
-    g.fillStyle(cv(0x1d4a30), 0.9);
-    g.fillRect(bx + bw * sLo, by, bw * (0.8 - sLo), 18);
-    // 371(6) 권하는 드랙(줄 세기의 1/4 ~ 1/3) — 황동 띠(게이지 아래 가장자리)
-    g.fillStyle(0xc9a24a, 0.95);
-    g.fillRect(bx + bw * 0.25, by + 18, bw * (1 / 3 - 0.25), 3);
-    // 현재 텐션 — 251차 색 구분 보정
-    const tRatio = st.tension / 100;
-    const tColor = cv(st.tension < st.safeMinPct ? 0x66b8ff : st.tension > 80 ? 0xff5a4a : 0x4af2a1);
-    g.fillStyle(tColor, 1);
-    g.fillRoundedRect(bx, by, bw * tRatio, 18, 4);
-    // 251차 — 「모양으로도 표시」: 위험(80 위)에 빗금 · 안전 구간 경계 30 · 80 눈금(채움이 띠를 덮어도 보이게)
-    if (st.tension > 80) drawHatch(g, bx + bw * 0.8, by, bw * (Math.min(tRatio, 1) - 0.8), 18, 0x101418, 0.85, 6);
-    if (shapeCuesOn()) {
-      g.lineStyle(2, 0xffffff, 0.95);
-      for (const k of [0.3, 0.8]) g.lineBetween(bx + bw * k, by - 4, bx + bw * k, by + 22);
-    }
-    g.lineStyle(1.5, 0x2a5a8a, 1);
-    g.strokeRoundedRect(bx, by, bw, 18, 4);
-    // 371(6) 드랙 = 장력이 멈추는 자리(넘으면 스풀이 미끄러진다) — 아래로 향한 흰 삼각(줄보다 세면 오른쪽 끝에 빨강)
-    if (st.lineCapKg > 0) {
-      const over = st.dragKg >= st.lineCapKg;
-      const dx = bx + bw * Math.min(1, st.dragKg / st.lineCapKg);
-      g.fillStyle(over ? cv(0xff5a4a) : 0xffffff, 1);
-      g.fillTriangle(dx - 5, by - 8, dx + 5, by - 8, dx, by - 1);
-      g.lineStyle(1, 0x101418, 0.9);
-      g.strokeTriangle(dx - 5, by - 8, dx + 5, by - 8, dx, by - 1);
-    }
-
-    // ── 랜딩 진행 바 = **거리 진행도** (132차) — 수심 패널 거리축·수평뷰와 같은 값 ──
-    g.fillStyle(0x101820, 0.9);
-    g.fillRoundedRect(bx, by + 26, bw, 10, 3);
-    g.fillStyle(cv(this.dragInMode ? 0x4af2a1 : 0xffe28a), 0.95);
-    g.fillRoundedRect(bx, by + 26, bw * (st.progress / 100), 10, 3);
-    g.lineStyle(1, 0x2a5a8a, 0.9);
-    g.strokeRoundedRect(bx, by + 26, bw, 10, 3);
-    // 제압도 바 (얇게 — 랜딩 바 아래). 100 = 완전 제압 → 저항 소멸·끌어오기
-    g.fillStyle(0x101820, 0.9);
-    g.fillRoundedRect(bx, by + 39, bw, 6, 2);
-    g.fillStyle(cv(st.subdue >= 100 ? 0x4af2a1 : 0xc08cff), 0.95);
-    g.fillRoundedRect(bx, by + 39, bw * (st.subdue / 100), 6, 2);
-    g.lineStyle(1, 0x2a5a8a, 0.8);
-    g.strokeRoundedRect(bx, by + 39, bw, 6, 2);
-
-    // ── 136차 슬랙 경고 — 줄을 주는 동안 바늘 빠짐이 얼마나 임박했는지 **보여준다** ──
-    //   (경고 없이 빠지면 "왜 놓쳤는지 모르는" 상태가 된다 — 튜토리얼 대체)
-    if (st.slackRisk > 0.02) {
-      // 187차 — 패턴 경고(여 박기·바늘털이 — y 104~136)와 같은 자리였다(실캡처: 두 문구가 포개짐).
-      //   경고가 떠 있으면 그 아래로 내린다(경고 표시 여부는 직전 프레임 값 — 1프레임 지연은 보이지 않는다).
-      const sw = 260, sx = GAME_WIDTH / 2 - sw / 2;
-      const sy = this.patternText.visible
-        ? Math.round(this.patternText.y + this.patternText.height / 2 + 6)
-        : by + 50;
-      g.fillStyle(0x101820, 0.9);
-      g.fillRoundedRect(sx, sy, sw, 8, 3);
-      g.fillStyle(cv(st.slackRisk > 0.6 ? 0xff5a4a : 0xffb26b), 0.95);
-      g.fillRoundedRect(sx, sy, sw * st.slackRisk, 8, 3);
-      if (st.slackRisk > 0.6) drawHatch(g, sx, sy, sw * st.slackRisk, 8, 0x101418, 0.8, 5);
-      g.lineStyle(1, 0x2a5a8a, 0.8);
-      g.strokeRoundedRect(sx, sy, sw, 8, 3);
-      // ⚠ 합성 문자열은 사전을 비껴간다 — 붙이기 전에 t()로 번역한다(131차 교훈)
-      const left = TUNING.fightPhys.slackHookOffSec * (1 - st.slackRisk)
-        / (this.bailOpen ? TUNING.fightPhys.slackOpenGraceMult : 1);
-      this.slackWarnText
-        .setText(`${t('줄이 느슨합니다 — 바늘 빠짐까지')} ${left.toFixed(1)}${t('초')}`)
-        .setColor(cvCss(st.slackRisk > 0.6 ? '#ff5a4a' : '#ffb26b'))
-        .setPosition(GAME_WIDTH / 2, sy + 12).setVisible(true);
-    } else this.slackWarnText.setVisible(false);
-
-    const ft = this.lastFatigue;
-    const load = st.lineCapKg > 0 ? `하중 ${st.demandKg.toFixed(1)}kg / 줄 ${st.lineCapKg.toFixed(1)}kg` : '';
-    // 210차 — 드랙(줄 · 릴 중 약한 쪽)과 미끄럼 — 미끄러지면 줄이 풀려 나간다
-    const dragLine = st.lineCapKg > 0
-      ? (st.dragSlipKg > 0 ? `드랙 ${st.dragKg.toFixed(1)}kg — 줄이 풀려 나간다` : `드랙 ${st.dragKg.toFixed(1)}kg`)
-      : '';
-    // 패턴 대응 판정 — 맞게 대응하면 요구 장력이 감쇠돼 텐션이 오르지 않는다(116차 ③)
-    if (st.pattern !== 'none' && st.response !== 'neutral') {
-      this.responseText
-        .setText(st.response === 'good' ? '대응 OK — 텐션 억제 중' : '대응 실패 — 텐션 급등!')
-        .setColor(cvCss(st.response === 'good' ? '#4af2a1' : '#ff5a4a')).setVisible(true);
-    } else this.responseText.setVisible(false);
-    this.probText.setText([
-      `텐션 ${st.tension.toFixed(0)} / 100  (안전 ${Math.round(st.safeMinPct)}~80)${load ? '  ' + load : ''}`,
-      dragLine,
-      `랜딩 ${st.progress.toFixed(0)}%  (남은 거리 ${Math.max(0, this.distM - TUNING.fightDist.landRangeM).toFixed(1)}m)`,
-      `제압 ${st.subdue.toFixed(0)}%${st.subdue >= 100 ? ' — 완전 제압!' : ''}`,
-      this.hookedFish ? `상대: ??? (힘 ${(this.hookedFish.powerFactor * 100).toFixed(0)})` : '',
-      ft
-        ? `피로: ${FATIGUE_PHASE_LABEL[ft.phase]} (잔여 ${(ft.ratio * 100).toFixed(0)}%)`
-          + `${ft.recovering ? '  · 슬랙 — 물고기 회복 중!' : ''}${ft.phase === 'SPENT' ? '  — 랜딩 찬스!' : ''}`
-        : '',
-    ].join('\n')).setPosition(16, 40);
-  }
-
-  /**
-   * 낚싯대 뷰 — 하단 모서리(설정: 좌/우)에서 손잡이+스피닝릴이 시작되어
-   * 화면 중상단으로 뻗는 **5절 로드** (절 경계마다 가이드 링).
-   *
-   * 끝 3개 절(초릿대 구간)이 rodBendDeg에 따라 구부러지며, 방향은 **항상
-   * 물(찌·수면) 쪽**이다 — 우측 로드는 로드 직선 기준 좌측 아래,
-   * 좌측 로드는 우측 아래 (하늘 쪽으로 휘던 기존 버그 수정, 2026-07-20).
-   */
-  private renderRod(): void {
-    const g = this.rodG;
-    g.clear();
-
-    const right = this.rodSide === 'right';
-    const s = right ? 1 : -1;
-
-    // 기저 휨: H 견제/파이팅 기본 자세 — 입질(rodBendDeg)이 여기에 더해진다
-    const baseTension = this.fight ? 0.12 : (this.hKey?.isDown ? 0.18 : 0.06);
-    // 로드팁 추가 휨 — 끌려오는 채비 쪽으로, 접근 진행(부하) 비례 (스펙 §4)
-    const approachP = Phaser.Math.Easing.Cubic.Out(this.retrieveT());
-    const retrieveBend = (this.reeling || this.dragInMode) ? approachP * 10 : 0;
-    const bendDeg = this.rodBendDeg + retrieveBend;
-
-    // 손잡이(버트): 하단 모서리(릴이 보이도록 살짝 안쪽) / 무부하 팁 목표: 화면 중상단
-    const baseX = right ? GAME_WIDTH - 30 : 30;
-    const baseY = GAME_HEIGHT - 2;
-    const tipTargetX = GAME_WIDTH / 2 + s * 76;
-    const tipTargetY = 198 + baseTension * 50;
-
-    const ang0 = Math.atan2(tipTargetY - baseY, tipTargetX - baseX);
-    const totalLen = Math.hypot(tipTargetX - baseX, tipTargetY - baseY);
-
-    // ═══ 로드 벤딩 rev2 — 하중 side 5분절 점증 각도 · 일자 축 재교차 금지 ═══
-    // (구 OUT_AMP 비대칭 증폭 폐기 — 누적 ~190°가 일자 축을 뒤로 재교차해 "초릿대가
-    //  늘어난 것처럼" 되말리던 문제. 이제 상한 90°로 축을 넘지 않는 최대 굴곡까지만.)
-    // 가이드 링·릴 장착면 — 로드에 물리적으로 고정된 면 (힘 방향으로 뒤집히지 않음)
-    const mountSign = right ? -1 : 1;
-    const R = TUNING.rod;
-
-    // ── §3-1 하중 side + 정렬도 (cross = sin(축→하중 각)) — 좌/우 프리셋 자동 미러 ──
-    // 하중 앵커: 드리프트 = 찌/수면 진입점(groupTopWorld), 파이트 = 물고기 스크린 좌표.
-    // 하중이 로드 **일자 궤도 위**(정렬)면 측면 모멘트가 없다 — sin으로 부호(side)와
-    // 크기(축 이탈 정도)를 함께 얻어 정렬 시 벤딩이 0으로 연속 수렴(초릿대 펴짐)하고,
-    // alignRefDeg 이상 벗어나면 풀 벤딩. (구 sign×풀벤딩의 축 근처 임의 풀꺾임/스윕 제거)
-    const A = this.fpState === 'fighting' && this.fightFishScreen
-      ? this.fightFishScreen : this.groupTopWorld;
-    const ux = Math.cos(ang0), uy = Math.sin(ang0);
-    const tlx = A.x - tipTargetX, tly = A.y - tipTargetY;
-    const tlLen = Math.hypot(tlx, tly) || 1;
-    // 축→하중 각의 sin(측면 성분)·cos(축 성분) — 하나의 방향으로 두 효과를 연속 분배
-    const sinTheta = (ux * tly - uy * tlx) / tlLen;   // 부호 = 좌/우 side
-    const cosTheta = (ux * tlx + uy * tly) / tlLen;   // + = 팁 너머(순수 인장) / − = 손잡이쪽(축 역하중)
-    // 측면 램프 파워 커브 — 축 근처 소이탈(±5°)은 거의 티 안 나게 억제(§ latRampPow),
-    // alignRefDeg에서 풀 벤딩. |latSigned| = 측면 굴곡 비율, 나머지(1−|lat|) = 축 정렬분.
-    const sinRef = Math.max(1e-4, Math.sin(Phaser.Math.DegToRad(R.alignRefDeg)));
-    const latMag = Math.pow(Phaser.Math.Clamp(Math.abs(sinTheta) / sinRef, 0, 1), R.latRampPow);
-    const latSigned = (sinTheta >= 0 ? 1 : -1) * latMag;
-
-    // ── §3-4 벤딩 강도 — 입질/텐션 + 근접·화면밖 가산 (상한이 우선) ──
-    let rawBendDeg = bendDeg + baseTension * 22;
-    const near = 1 - Phaser.Math.Clamp(this.distM / Math.max(1, this.cfg.castDistanceM), 0, 1);
-    const off = Phaser.Math.Clamp(
-      (Math.abs(A.x - GAME_WIDTH / 2) - GAME_WIDTH * 0.42) / (GAME_WIDTH * 0.1), 0, 1);
-    rawBendDeg *= 1 + R.nearGain * near + R.offscreenGain * off;
-    // §3-3 축 재교차 금지: 누적이 일자 축 대비 90°(maxTipBendDeg)를 넘으면 팁이 축을
-    // 되넘어(되말림) 초릿대가 늘어난 것처럼 보인다 — 축을 넘지 않는 최대 굴곡까지만.
-    const totalBendDeg = Phaser.Math.Clamp(rawBendDeg, 0, R.maxTipBendDeg);
-    const forceFrac = totalBendDeg / Math.max(1, R.maxTipBendDeg);
-    // §3-5 측면 굴곡(화면 평면) — 부호 포함 스무딩. 축 근처에서 연속 0 수렴이라 전환 조용.
-    this.rodBendSmDeg = Phaser.Math.Linear(this.rodBendSmDeg, totalBendDeg * latSigned, R.smoothLerp);
-    const bendRad = (Math.abs(this.rodBendSmDeg) * Math.PI) / 180;
-    const bendSide = Math.sign(this.rodBendSmDeg) || 1;
-
-    // ── 전방 말림(포어쇼트닝) — 하중이 축 정렬 + 손잡이(릴) 쪽(cosθ<0)일수록 로드가
-    //  z(깊이)로 말려 투영상 초릿대가 짧아진다. 축 너머(cosθ>0, 순수 인장)면 길이 유지.
-    //  측면 굴곡분(1−|lat|)만큼만(정렬분에 비례) 적용 — 측면으로 꺾이면 말림은 양보한다.
-    const handleSide01 = Phaser.Math.Clamp(-cosTheta, 0, 1);       // 손잡이 쪽 정도
-    const alignFrac = 1 - Math.abs(latSigned);                     // 축 정렬분 (측면이면 0)
-    const foldTarget = R.foldMax * handleSide01 * alignFrac * forceFrac;
-    this.rodFoldSm = Phaser.Math.Linear(this.rodFoldSm, foldTarget, R.smoothLerp);
-
-    // ── 버트~초릿대 시작 = 직선 (두께·색 그라데이션 유지 — 벤딩은 초릿대에 집중) ──
-    const tipLen = totalLen * R.tipLenRatio;
-    let px = baseX, py = baseY;
-    // u = 로드 진행(0 버트 ~ 1 팁) — 가이드 링 크기·굵기 산정 공용
-    const joints: { x: number; y: number; ang: number; u: number }[] = [];
-    const widthAt = (u: number): number => Math.max(1.4, 7 - u * 5.6);   // u: 0(버트)~1(팁)
-    const BUTT_CHUNKS = 4;
-    for (let i = 0; i < BUTT_CHUNKS; i++) {
-      const u0 = (i / BUTT_CHUNKS) * (1 - R.tipLenRatio);
-      const u1 = ((i + 1) / BUTT_CHUNKS) * (1 - R.tipLenRatio);
-      const nx = baseX + Math.cos(ang0) * totalLen * u1;
-      const ny = baseY + Math.sin(ang0) * totalLen * u1;
-      g.lineStyle(widthAt(u0), u0 < 0.1 ? 0x27170d : 0x16161a, 1);   // 그립 → 블랭크
-      g.lineBetween(px, py, nx, ny);
-      px = nx; py = ny;
-      joints.push({ x: px, y: py, ang: ang0, u: u1 });
-    }
-
-    // ── §3-2 초릿대 5분절 점증 각도 — 끝으로 갈수록 큰 몫으로 하중 쪽 회전 ──
-    // + 전방 말림(rodFoldSm): 분절 투영 길이를 팁쪽일수록 더 축소 = "짧아 보임".
-    //   분절 가중 i/(n−1) → 총 축소분 = fold×0.5 (foldMax 0.8 → 최대 2/5 = 5단 중 2단).
-    const shares = R.tipShare;
-    const segLen = tipLen / Math.max(1, shares.length);
-    const denom = Math.max(1, shares.length - 1);
-    let ang = ang0;
-    for (let i = 0; i < shares.length; i++) {
-      ang += bendRad * shares[i] * bendSide;
-      const foldW = i / denom;                             // 0(초릿대 시작)~1(팁 최말단)
-      const fLen = segLen * (1 - this.rodFoldSm * foldW);
-      const nx = px + Math.cos(ang) * fLen;
-      const ny = py + Math.sin(ang) * fLen;
-      const u = (1 - R.tipLenRatio) + ((i + 1) / shares.length) * R.tipLenRatio;
-      // 끝 2분절(초릿대 최말단)만 흰색(형광) — 아래 분절은 로드 블랭크색과 일치
-      const tipColor = i >= shares.length - 2 ? 0xd8d4c8 : 0x16161a;
-      g.lineStyle(widthAt(u), tipColor, 1);
-      g.lineBetween(px, py, nx, ny);
-      px = nx; py = ny;
-      // 분절마다 조인트 등록 — 각 분절 경계에 원줄 가이드 링을 배치 (팁 최말단 제외)
-      joints.push({ x: px, y: py, ang, u });
-    }
-    // §3-3 안전장치 — 팁 끝이 일자 축을 재교차하면(상한 ≤110°에선 이론상 불가하지만 방어)
-    // 다음 프레임 벤딩을 줄여 원천 차단.
-    const endSide = Math.sign(ux * (py - baseY) - uy * (px - baseX)) || bendSide;
-    if (endSide !== bendSide) this.rodBendSmDeg *= 0.7;
-
-    // ── 가이드 링 (분절 경계마다 — 원줄이 통과하는 라인 가이드. 장착면 정적 mountSign 법선) ──
-    // 팁 최말단(마지막 조인트)은 형광 팁 마커가 대신하므로 제외. 크기는 로드 진행 u로
-    // 산정 — 버트쪽 크고 팁쪽 작게 (분절 수와 무관하게 항상 물리적으로 자연스럽게).
-    for (let i = 0; i < joints.length - 1; i++) {
-      const j = joints[i];
-      const n = j.ang + mountSign * (Math.PI / 2);
-      const footLen = 6 - j.u * 4;
-      const gx = j.x + Math.cos(n) * footLen;
-      const gy = j.y + Math.sin(n) * footLen;
-      g.lineStyle(1.2, 0x8898a8, 0.95);
-      g.lineBetween(j.x, j.y, gx, gy);
-      const ringR = Math.max(1.1, 3.4 - j.u * 2.2);
-      g.strokeCircle(gx + Math.cos(n) * ringR, gy + Math.sin(n) * ringR, ringR);
-    }
-
-    // 초릿대 끝 표식 (형광 팁 — 입질 강도별 색)
-    g.fillStyle(cv(bendDeg > 40 ? 0xff5a4a : bendDeg > 15 ? 0xffce54 : 0xff8a3d), 1);
-    g.fillCircle(px, py, 3);
-
-    // ── 스피닝릴 (버트에서 로드 길이 13% 지점, 가이드와 같은 면에 장착) ──
-    const reelDist = totalLen * 0.13;
-    const rx = baseX + Math.cos(ang0) * reelDist;
-    const ry = baseY + Math.sin(ang0) * reelDist;
-    const n0 = ang0 + mountSign * (Math.PI / 2);
-    const rcx = rx + Math.cos(n0) * 14;
-    const rcy = ry + Math.sin(n0) * 14;
-    // 스템 + 바디(기어박스)
-    g.lineStyle(3.5, 0x23232a, 1);
-    g.lineBetween(rx, ry, rcx, rcy);
-    g.fillStyle(0x2a2a32, 1);
-    g.fillCircle(rcx, rcy, 10);
-    g.lineStyle(1.2, 0x4a4a55, 1);
-    g.strokeCircle(rcx, rcy, 10);
-    // 스풀 (로드 축 앞쪽 — 감긴 라인 표현) + 베일 암
-    const spx = rcx + Math.cos(ang0) * 11;
-    const spy = rcy + Math.sin(ang0) * 11;
-    g.fillStyle(0x9aa4b0, 1);
-    g.fillCircle(spx, spy, 6.5);
-    g.fillStyle(0xe8e4da, 1);
-    g.fillCircle(spx, spy, 4);
-    g.lineStyle(1.5, 0xb8c2cc, 1);
-    g.beginPath();
-    // 371(6) 베일 암 — 열리면 반대쪽으로 젖혀진다(베이트 릴은 클러치라 그대로 · 아래 노브만)
-    const bailFlip = this.bailOpen && InventoryStore.reelSpec?.kind !== 'bait' ? Math.PI : 0;
-    g.arc(spx, spy, 8.5, ang0 - 1.15 + bailFlip, ang0 + 1.15 + bailFlip);
-    g.strokePath();
-    // 371(6) 앞 드랙 노브 — 스풀 앞 둥근 손잡이 · 칸만큼 돌아간 눈금(마우스 휠)
-    {
-      const dv = reelDragView();
-      const kx = spx + Math.cos(ang0) * 6, ky = spy + Math.sin(ang0) * 6;
-      g.fillStyle(0x3a3a44, 1); g.fillCircle(kx, ky, 4.2);
-      g.lineStyle(1, 0xc9a24a, 1); g.strokeCircle(kx, ky, 4.2);
-      const a = -Math.PI * 0.8 + (Math.PI * 1.6) * ((dv.notch - 1) / Math.max(1, dv.notches - 1));
-      g.lineStyle(1.5, 0xffe28a, 1); g.lineBetween(kx, ky, kx + Math.cos(a) * 3.6, ky + Math.sin(a) * 3.6);
-      this.reelKnobPos = { x: kx, y: ky };
-    }
-    // 핸들 — **로드 기준** 좌/우 (버트→팁 진행 방향에서 본 좌/우, 설정 연동)
-    const handleN = ang0 + (this.reelHandleSide === 'left' ? -1 : 1) * (Math.PI / 2);
-    const hx = rcx + Math.cos(handleN) * 15;
-    const hy = rcy + Math.sin(handleN) * 15;
-    g.lineStyle(2.5, 0x3a3a44, 1);
-    g.lineBetween(rcx, rcy, hx, hy);
-    g.fillStyle(0x8a8a96, 1);
-    g.fillCircle(hx, hy, 3.8);
-
-    // ── 원줄: 초릿대 끝 → 세트 top 앵커 (A-2 — 컨테이너 밖 동적 연결) ──
-    // 세트가 딸려오면 원줄이 자연히 따라오고 길이·각도가 축소된다.
-    // 굵기는 고정(scale 왜곡 없음 — TUNING.retrieve.mainLineWidth), 좌표만 매 프레임 갱신.
-    // α = 채비α × mainLineAlphaFactor(0.5) — 물고기보다 2배 투명 (스펙 §3-2).
-    //  수면 위 구간은 드리프트에서도 보이도록 하한(0.5×factor = 연한 반투명)을 둔다.
-    //  색: 비파이트 = 연한 흰색(0xeef6ff) / 파이팅 = 텐션 색 (느슨 파랑/안전 초록/위험 빨강)
-    const lineAlpha = Math.max(0.5, approachP) * TUNING.retrieve.mainLineAlphaFactor;
-    let lineColor = 0xeef6ff;
-    let drawAlpha = lineAlpha;
-    if (this.fight) {
-      const t = this.fight.tension;
-      lineColor = cv(t < this.lastSafeMinPct ? 0x66b8ff : t > 80 ? 0xff5a4a : 0x4af2a1);
-      drawAlpha = Math.max(lineAlpha, 0.75);   // 파이팅 텐션 피드백은 항상 또렷하게
-    }
-    g.lineStyle(TUNING.retrieve.mainLineWidth, lineColor, drawAlpha);
-    g.lineBetween(px, py, this.groupTopWorld.x, this.groupTopWorld.y);
-  }
-
   /**
    * 밑밥 파슬 시뮬 (B-2) — 각 파슬 위치의 조류(TidalCurrentEngine)로 (x, d) 드리프트
    * + z 침강 + 확산. 같은 parcel 데이터를 정면/수평/수직 세 뷰가 동시에 소비한다.
@@ -5571,206 +3333,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
   }
 
-  /** 회전 타원 — 밑밥 rev2 3뷰 공용 (캔버스 변환으로 tilt 각도 회전 렌더, 스펙 §2-3) */
-  private drawTiltedEllipse(
-    g: Phaser.GameObjects.Graphics,
-    cx: number, cy: number, rMajPx: number, rMinPx: number,
-    tiltRad: number, color: number, alpha: number,
-  ): void {
-    g.save();
-    g.translateCanvas(cx, cy);
-    g.rotateCanvas(tiltRad);
-    g.fillStyle(color, alpha);
-    g.fillEllipse(0, 0, rMajPx * 2, rMinPx * 2);
-    g.restore();
-  }
-
-  /** 수평뷰 좌표 매핑 (renderPlanView와 밑밥 수평뷰 렌더가 공유 — 단일 소스) */
-  private planMapping(): { mx: number; my: number; s: number } {
-    const maxD = Math.max(this.cfg.castDistanceM, this.distM, 12) * 1.15;
-    const s = Math.min((PLAN_H - 46) / maxD, (PLAN_W / 2 - 16) / maxD);
-    return { mx: PLAN_X + PLAN_W / 2, my: PLAN_Y + PLAN_H - 18, s };
-  }
-
-  /** 수심 게이지 z → 화면 y (renderDepthPanel과 밑밥 수직뷰가 공유) */
-  private depthGaugeYOf(z: number): number {
-    const bottomM = Math.max(0.5, this.cfg.zMaxM);
-    return DP_GAUGE_TOP + (Phaser.Math.Clamp(z, 0, bottomM) / bottomM) * DP_GAUGE_H;
-  }
-
-  /**
-   * 밑밥 rev2 — 수평뷰(top-down) + 수직뷰(수심 게이지) 파슬 렌더.
-   * 원(circle)이 아니라 **속도벡터 방향으로 신장·회전한 타원** (§2-3) — 조류 따라
-   * 비스듬히 흘러내리는 인상. 각 레이어는 창 사각형 마스크로 클립되어 밖으로 안 넘친다.
-   */
-  private renderChumSideViews(): void {
-    const pg = this.chumPlanG;
-    const dg = this.chumDepthG;
-    pg.clear();
-    dg.clear();
-    if (this.chumParcels.length === 0) return;
-
-    // ── 수평뷰 — 평면 (조류좌우 vx, 조류원근 vd) 방향 타원 ──
-    const { mx, my, s } = this.planMapping();
-    for (const pc of this.chumParcels) {
-      const a = chumAlpha01(pc) * 0.55;
-      if (a <= 0.012) continue;
-      const cxp = mx + pc.x * s * 1.6;
-      const cyp = my - pc.d * s;
-      const vpx = pc.vx * 1.6, vpy = -pc.vd;
-      const tilt = Math.abs(vpx) + Math.abs(vpy) > 0.0005 ? Math.atan2(vpy, vpx) : 0;
-      const { rMajorM, rMinorM } = chumEllipseRadii(pc, Math.hypot(pc.vx, pc.vd));
-      const sPx = s * 1.3;   // m → px (x 1.6s / d 1.0s 평균)
-      this.drawTiltedEllipse(pg, cxp, cyp,
-        Math.max(2.2, rMajorM * sPx), Math.max(1.6, rMinorM * sPx), tilt, 0xc9a86a, a);
-    }
-
-    // ── 수직뷰 — (조류좌우 vx, 침강 vz) 방향 틸트 타원 + 지형 코팅 (§3-B) ──
-    const centerX = DP_BOX_X + DP_BOX_W / 2;
-    const bottomM = Math.max(0.5, this.cfg.zMaxM);
-    const pxPerMLat = 10;
-    const pxPerMZ = DP_GAUGE_H / bottomM;
-    const halfWinM = 12;
-    const C = TUNING.chum;
-    const maxTiltDev = Phaser.Math.DegToRad(C.tiltMaxDeg);
-    for (const pc of this.chumParcels) {
-      const dNear = Math.abs(pc.d - this.distM);
-      if (dNear > 14) continue;
-      const prox = 1 - dNear / 14;
-
-      if (pc.contacted) {
-        // 지형 코팅 — 접촉 d 주변 바닥 윤곽을 따라 얇은 갈색 밴드 (슬로프 따라 번짐, 2s 페이드)
-        const coatT = Phaser.Math.Clamp((pc.ageSec - pc.contactAgeSec) / Math.max(0.001, C.coatMs / 1000), 0, 1);
-        const coatA = 0.55 * (1 - coatT) * prox;
-        if (coatA <= 0.015) continue;
-        const winM = 1.5 + coatT * 2.5;
-        dg.fillStyle(0xc9a56e, coatA);
-        const step = 4;
-        // 박스 x ↔ 거리 매핑 (renderSeabedSection과 동일: 좌측 = 멀리)
-        const xAtDist = (d: number): number => centerX - ((d - this.distM) / halfWinM) * (DP_BOX_W / 2);
-        const x0 = xAtDist(pc.d + winM), x1 = xAtDist(pc.d - winM);
-        for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x += step) {
-          const d2 = Math.max(0, this.distM + ((centerX - x) / (DP_BOX_W / 2)) * halfWinM);
-          const bedY = this.depthGaugeYOf(this.seabed.depthAt(d2));
-          dg.fillRect(x, bedY - 3, step, 3.5);
-        }
-        continue;
-      }
-
-      const a = chumAlpha01(pc) * 0.5 * prox;
-      if (a <= 0.012) continue;
-      const cxp = centerX + (pc.x - this.rig.floatX) * pxPerMLat;
-      const vpx = pc.vx * pxPerMLat, vpy = pc.vz * pxPerMZ;
-      // 틸트 = 속도 방향 — 수직(90°)에서 tiltMaxDeg 이내로만 눕힘 (완전 수평 과회전 방지)
-      let tilt = Math.abs(vpx) + Math.abs(vpy) > 0.0005 ? Math.atan2(vpy, vpx) : Math.PI / 2;
-      tilt = Math.PI / 2 + Phaser.Math.Clamp(tilt - Math.PI / 2, -maxTiltDev, maxTiltDev);
-      const { rMajorM, rMinorM } = chumEllipseRadii(pc, Math.hypot(pc.vx, pc.vz));
-      this.drawTiltedEllipse(dg, cxp, this.depthGaugeYOf(pc.z),
-        Math.max(2.6, rMajorM * pxPerMZ), Math.max(2, rMinorM * pxPerMZ), tilt, 0xc9a86a, a);
-    }
-  }
-
-  /**
-   * 밑밥 레이어 렌더 (B-1·B-4) — ① 파슬 구름 (정면 뷰: 침강+드리프트+확산)
-   * ② 투척점 스냅 행 (중앙 1 + 좌우 6 — 커서 X 최근접 강조)
-   * ③ 선택 투척점의 예측 드리프트 고스트 + 동조 피크 마커.
-   */
-  private renderChumLayer(): void {
-    const g = this.chumG;
-    g.clear();
-
-    // ── 정면뷰 = 표면 착수 확산(스며듦)만 (rev2 §3-C — 구 침강 구름 원 제거) ──
-    // 착수점 수면에서 타원이 가로로 번지며 seepFadeMs 동안 스며들 듯 소멸.
-    // 깊은 침강 표시는 수직뷰(수심 게이지)가 전담 — 정면에 큰 원이 떠다니지 않는다.
-    const fg = this.chumFrontG;
-    fg.clear();
-    const FS = TUNING.frontSplash;
-    this.chumParcels.forEach((pc, i) => {
-      const tMs = pc.ageSec * 1000;
-      if (tMs >= FS.seepFadeMs) return;
-      const t = tMs / FS.seepFadeMs;
-      const sx = this.screenX(pc.x);
-      if (sx < -60 || sx > GAME_WIDTH + 60) return;
-      const sy = this.surfaceYAt(pc.d) + 3;   // 표면 유지 — 아래로 내려가지 않음
-      const lean = (this.lastTidal?.force.x ?? 0) * FS.leanK;
-      // 갈색 확산 타원 2~3겹 — 조류 쪽으로 살짝 기울고(leanK) 흘러가며 페이드
-      for (let k = 0; k < 3; k++) {
-        const rx = 7 + k * 6 + t * 34;
-        const ry = Math.max(1.2, 3 + k * 1.2 - t * 1.5);
-        const a = TUNING.chum.alphaStart * (1 - t) * (0.30 - k * 0.08);
-        if (a <= 0.012) continue;
-        this.drawTiltedEllipse(fg, sx + lean * (8 + k * 6) * t, sy + k * 1.5, rx, ry, lean * 0.25, 0x9a7b4f, a);
-      }
-      // 알갱이 점묘 (스며듦 동안만 — 결정적 배치)
-      fg.fillStyle(0xc9a86a, 0.4 * (1 - t));
-      for (let k = 0; k < 5; k++) {
-        const aa = i * 2.4 + k * 1.26;
-        fg.fillCircle(sx + Math.cos(aa) * (6 + t * 22), sy + Math.sin(aa) * 2.2, 1.3);
-      }
-    });
-
-    // ── 투척점 행 + 예측 고스트 — 드리프트 상태 + 배합 밑밥 보유 시에만 ──
-    this.chumPredPeak = -1;
-    if (this.fpState !== 'drift' || this.guideHub) return;
-    if (!InventoryStore.hasCooler() || CoolerStore.chumRemaining <= 0) return;
-
-    const xs = this.chumSnapXs();
-    const rowY = this.surfaceYAt(this.distM);
-    // 커서 X 최근접 스냅 (높낮이 무시)
-    const px = this.input.activePointer.x;
-    let bi = this.chumThrowIdx;
-    let bd = Number.POSITIVE_INFINITY;
-    xs.forEach((x, i) => {
-      const d = Math.abs(this.screenX(x) - px);
-      if (d < bd) { bd = d; bi = i; }
-    });
-    this.chumThrowIdx = bi;
-
-    xs.forEach((x, i) => {
-      const sx = this.screenX(x);
-      if (i === bi) {
-        g.lineStyle(1.6, 0xffe28a, 0.95);
-        g.strokeCircle(sx, rowY, 7);
-        g.fillStyle(0xff5a3c, 1);
-        g.fillCircle(sx, rowY, 3.4);
-      } else {
-        g.fillStyle(0xff5a3c, 0.7);
-        g.fillCircle(sx, rowY, 2.6);
-      }
-    });
-
-    // ── 예측 드리프트 고스트 (조준) — 침강+조류 궤적 점선 + 동조 피크 마커 ──
-    if (!TUNING.chumThrow.predictGhost) { this.chumPredPeak = -1; return; }
-    const hoursNow = this.tideClockHours();
-    const inf = this.tidal.calc({ x: xs[bi], y: this.distM, z: Math.min(2, this.rig.baitZ) }, 0, hoursNow);
-    const pred = predictChumPath(
-      xs[bi], this.distM, { x: inf.force.x, d: inf.force.y },
-      { x: this.rig.baitX, d: this.distM, z: this.rig.baitZ },
-      this.cfg.zMaxM,
-      CoolerStore.chumTypeKey(),   // 현재 배합의 밑밥 종류 (침강/확산/조류 친화)
-      40, 0.5,
-      (d) => this.seabed.depthAt(d),   // rev2: 예측도 지형 접촉(코팅 정지) 반영
-    );
-    this.chumPredPeak = pred.peakSync;
-    g.lineStyle(1, 0xffe28a, 0.5);
-    for (let k = 0; k + 1 < pred.path.length; k += 2) {   // 2스텝 중 1 = 점선
-      const a = pred.path[k], b = pred.path[k + 1];
-      g.lineBetween(
-        this.screenX(a.x), this.depthY(a.z, this.surfaceYAt(a.d)),
-        this.screenX(b.x), this.depthY(b.z, this.surfaceYAt(b.d)),
-      );
-    }
-    // 동조 피크 별 마커 (밑밥=미끼 교차 지점)
-    const pk = pred.path[pred.peakIndex];
-    const pkx = this.screenX(pk.x);
-    const pky = this.depthY(pk.z, this.surfaceYAt(pk.d));
-    g.lineStyle(1.6, 0x7fe6b0, 0.95);
-    g.lineBetween(pkx - 6, pky, pkx + 6, pky);
-    g.lineBetween(pkx, pky - 6, pkx, pky + 6);
-    g.lineBetween(pkx - 4, pky - 4, pkx + 4, pky + 4);
-    g.lineBetween(pkx - 4, pky + 4, pkx + 4, pky - 4);
-  }
-
   private flashState(msg: string): void {
     this.stateText.setText(msg);
     this.time.delayedCall(2200, () => {
@@ -5786,6 +3348,170 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    * 쿨러 팝업(B/보관함 클릭) 우클릭 '인벤토리로 넣기'로 직접 옮겨야 하며,
    * 쿨러의 매질(해수/얼음) 규칙에 따라 신선도가 진행된다.
    */
+  // ═══════════════════════════════════════════════════
+  // 373 — 3D 화면(엔진) · 싸움 · 랜딩
+  // ═══════════════════════════════════════════════════
+  /** 3D 층 — 화면 전체를 그리는 엔진(시험장과 같은 원본) */
+  private fp3d?: Fp3dLayer;
+  /** 하늘 · 해 자리를 마지막으로 맞춘 때(ms) — 실시간 시계를 1분마다 따라간다 */
+  private fp3dSkyAt = 0;
+
+  /** 엔진을 싣는다 — 못 쓰면(WebGL 없음) 알리고 필드로 */
+  private startFp3d(): void {
+    const layer = this.fp3d;
+    const stage = this.cfg.stage;
+    if (!layer || !stage) { this.failNo3d(); return; }
+    this.fp3dSkyAt = this.time.now;
+    void layer.load({ stage, opts: this.fp3dOpts(), gear: this.fp3dGear(), onEnd: (i) => this.onFp3dEnd(i), depth: 0 }).then((ok) => {
+      if (layer !== this.fp3d) return;   // 그사이 씬을 나갔다
+      if (!ok) { this.failNo3d(); return; }
+      const api = layer.api!;
+      api.F.bail = !!this.bailOpen;
+      api.F.notch = reelDragView().notch;
+    });
+  }
+
+  /** WebGL을 못 쓰는 컴퓨터 — 알리고 필드로(채비는 그대로) */
+  private failNo3d(): void {
+    if (this.fpState === 'result') return;
+    this.fpState = 'result';
+    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, '이 컴퓨터에서는 낚시 화면을 열 수 없다\n하드웨어 가속을 켜 보자', { ...worldLabelStyle(16, { align: 'center' }), lineSpacing: 8 })
+      .setOrigin(0.5).setDepth(120);
+    this.registry.set('fp_exit_msg', '낚시 화면을 열지 못했다');
+    this.time.delayedCall(2600, () => this.exitToField());
+  }
+
+  /** 엔진 고를 것 — 실제 시각(KST) · 날씨 · 바람(실측 풍향 · 풍속) · 너울 · 물높이 · 물때 · 달 */
+  private fp3dOpts(): Record<string, unknown> {
+    const region = this.cfg.region;
+    const kma = ExternalDataStore.getKmaWeather(region);
+    const waveM = ExternalDataStore.getWaveHeightM(region) ?? 0.5;
+    const cs = calculateTideInfo().currentStrength;
+    return {
+      hour: kstHour() + Number(kstParts().mi) / 60,
+      month: Number(kstParts().mo),
+      weather: fp3dWeatherOf(ExternalDataStore.getWeatherKind(region)),
+      wave: Phaser.Math.Clamp(waveM / 2, 0, 1.2),
+      windFrom: kma?.windDirectionDeg ?? 0,
+      windMs: kma?.windSpeedMs ?? 2,
+      tide: Phaser.Math.Clamp(-(this.cfg.tideLiftM ?? 0), -1.2, 1.2),
+      tideK: cs > 0.66 ? 'spring' : cs < 0.33 ? 'neap' : 'mid',
+      realSun: true, px: 2, tutor: false, armK: 10, glove: 'none', spot: 0, turn: 0,
+    };
+  }
+
+  /** 어종 → 엔진 몸 모양(7) */
+  private fp3dShapeOf(speciesId: string, kg: number): Fp3dShape {
+    const form = fightBodyFormOf(speciesId);
+    if (form === 'flat') return 'flat';
+    if (form === 'cephalopod') return /octopus/.test(speciesId) ? 'octo' : /cuttle/.test(speciesId) ? 'cuttle' : 'squid';
+    if (form === 'fusiform' || form === 'elongated') return kg >= 20 ? 'tuna' : 'fusi';
+    return 'deep';
+  }
+
+  /** 엔진 장비 · 고기 — 대 길이 · 대가 견디는 힘 · 릴 드랙 · 원줄/목줄 세기(마모 반영) · 고기(있으면) */
+  private fp3dGear(f?: SpawnedFish): Fp3dGameFish {
+    const rod = InventoryStore.handRodSpec, reel = InventoryStore.reelSpec;
+    const lines = InventoryStore.lineWearView();
+    const mat = (m: string | undefined): string => (m === 'pe_braid' ? 'pe' : m === 'fluorocarbon' ? 'fluoro' : 'nylon');
+    const main = lines.find((l) => l.role === 'main'), leader = lines.find((l) => l.role === 'leader') ?? main;
+    const cap = InventoryStore.lineCapacityKg() ?? 3;
+    const kg = f ? f.weightG / 1000 * this.schoolMult : 1;
+    const floatRig = !this.lureMode && !this.surfMode;
+    return {
+      shape: f ? this.fp3dShapeOf(f.speciesId, kg) : 'deep',
+      fish: {
+        ...(f ? { ko: `${f.nameKo} ${kg.toFixed(2)}kg`, id: f.speciesId, kg, lenM: f.lengthCm / 100 } : {}),
+        line: cap, reel: reel?.maxDragKg ?? 3,
+        rodLen: rod?.lengthM ?? 3, rodKg: Math.max(0.3, (rod?.powerKg ?? 2) * 0.35),
+      },
+      rig: {
+        main: [mat(main?.material), main?.effectiveKg ?? cap],
+        leader: [mat(leader?.material), leader?.effectiveKg ?? cap],
+        conn: floatRig ? 'swivel' : 'direct',
+        rig: this.lureMode ? '루어' : this.surfMode ? '봉돌 · 바늘' : '찌 · 봉돌 · 도래',
+      },
+    };
+  }
+
+  /** 한 프레임 — 게임 값(마우스 · 감기 · 베일 · 드랙 · 찌 잠김 · 대 끝 · 채비 자리)을 엔진에 넣고 그린다 */
+  private stepFp3d(_dt: number): void {
+    const layer = this.fp3d, api = layer?.api;
+    if (!layer || !api) return;
+    // 마우스 자리 → 대의 좌우 · 세운 높이(시험장과 같은 조작). 마우스를 처음 움직이기 전에는 기본 겨눔(가운데 · 조금 아래)
+    const p = this.input.activePointer;
+    if (p.x !== 0 || p.y !== 0) {
+      api.IN.mx = Phaser.Math.Clamp((p.x / GAME_WIDTH) * 2 - 1, -1, 1);
+      api.IN.my = Phaser.Math.Clamp((p.y / GAME_HEIGHT) * 2 - 1, -1, 1);
+    }
+    const blocked = !!(this.guideHub || this.coolerPanel || this.invPanel || this.fpState === 'result');
+    api.IN.down = this.reeling && !blocked;
+    api.F.notch = reelDragView().notch;
+    if (this.fpState === 'drift') {
+      api.F.bail = !!this.bailOpen;
+      layer.ext.rig = { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
+      layer.ext.floatSink = this.floatSinkVisM;
+      layer.ext.tipKg = this.surfMode ? Math.min(1.5, this.floatSinkVisM * 2) : 0;   // 원투 · 루어 — 찌 대신 초릿대가 까딱
+    } else {
+      layer.ext.rig = null; layer.ext.floatSink = 0; layer.ext.tipKg = 0;
+    }
+    // 실시간 시계 — 1분마다 해 자리 · 하늘
+    if (this.time.now - this.fp3dSkyAt > 60_000) {
+      this.fp3dSkyAt = this.time.now;
+      api.O.hour = kstHour() + Number(kstParts().mi) / 60;
+      api.applySky();
+    }
+    layer.step(performance.now());
+    // 릴 노브 화면 자리 — 드랙 · 베일 가리킴 안내가 3D 릴을 가리킨다
+    this.reelKnobPos = layer.toGame(api.screen().reel);
+  }
+
+  /** 싸움 중 — 엔진이 싸움 · 랜딩을 굴린다. 게임은 거리 · 베일을 받아 적고, 줄 피로(마모)를 쌓는다 */
+  private updateFighting3D(dt: number): void {
+    const api = this.fp3d?.api;
+    if (!api || !this.hookedFish) return;
+    this.fightElapsedSec += dt;
+    this.distM = Math.max(0.3, api.F.dist);
+    if (this.bailOpen !== api.F.bail) this.bailOpen = api.F.bail;
+    this.applyFightWear(api.screen().tension, dt);   // 273차 — 한계 근처에서 버틴 시간만큼 줄이 지친다
+  }
+
+  /** 엔진이 싸움을 끝냈다 — 결과는 게임 규칙(쿨러 · 손실 · 기록 · 칭호) */
+  private onFp3dEnd(info: Fp3dEndInfo): void {
+    if (this.fpState !== 'fighting' || !this.hookedFish) return;
+    this.fightElapsedSec = info.t;
+    const ev = info.ev;
+    if (ev === 'landed') { this.onLanded(); return; }
+    if (ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'lift_break') {
+      // 가장 약한 곳이 끊어졌다 — 원줄 · 원줄 매듭이면 찌 위에서, 도래 · 목줄 · 바늘 매듭이면 목줄째
+      const floatToo = info.weak === 'main' || info.weak === 'conn';
+      const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');
+      TitleStore.bump('lineBreak');
+      playLineSnap();
+      LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');
+      const why = ev === 'rub_break' ? '줄이 바위에 쓸려' : ev === 'wedge_break' ? '바위 틈에 처박혀' : ev === 'lift_break' ? '들어 올리다' : '';
+      this.failAndExit(`줄이 터졌다${info.weakKo ? ` — ${info.weakKo}` : ''}`, `${why ? why + ' ' : ''}끊어졌다\n손실: ${lost.join(', ')}`);
+      return;
+    }
+    if (ev === 'hook_off' || ev === 'lift_off' || ev === 'spit') {
+      LedgerStore.lost('hookOff');
+      if (this.hookedFish.lineCutter) {
+        const lost = this.applyLineLoss('cutter');
+        this.failAndExit('목줄이 잘렸다', `이빨에 목줄째 잘렸다\n손실: ${lost.join(', ')}`);
+      } else {
+        const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
+        this.failAndExit(ev === 'spit' ? '미끼만 먹고 뱉었다' : ev === 'lift_off' ? '들어 올리다 바늘이 빠졌다' : '바늘이 빠졌다',
+          lost.length ? `손실: ${lost.join(', ')}` : '루어는 무사하다');
+      }
+      return;
+    }
+    if (ev === 'injury') { this.failAndExit('다쳐서 낚시를 멈췄다', '채비를 거두고 물러났다'); return; }
+    playHookMiss();
+    LedgerStore.lost('escaped');
+    const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
+    this.failAndExit('놓쳤다', lost.length ? `손실: ${lost.join(', ')}` : '루어는 무사하다');
+  }
+
   private exitToField(): void {
     // 188차 — 밑걸림 대처를 고르는 중에 나가면(ESC·그만하기) 채비가 바위에 박힌 채 손실 없이
     //   빠져나갔다(AG ②d). 박힌 줄을 두고 떠나는 것은 끊는 것과 같다 — [끊기]로 처리하고,

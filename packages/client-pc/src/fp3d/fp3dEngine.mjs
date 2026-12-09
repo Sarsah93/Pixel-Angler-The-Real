@@ -1388,19 +1388,32 @@ const SW = { next: 20 + Math.random() * 20, inc: -1, x: 0, z: 0 };
 const SHOE = { sneaker: { ko: '운동화', k: 1.0 }, felt: { ko: '갯바위화(펠트)', k: 0.45 }, spike: { ko: '스파이크', k: 0.32 } };
 const radial = (bear) => new THREE.Vector3(Math.sin(bear * D2R), 0, -Math.cos(bear * D2R));
 const worldAt = (bear, dist) => { const o = ORG.set ? ORG : cam0(); return [Math.sin(bear * D2R) * dist + o.x, Math.cos(bear * D2R) * -dist + o.z]; };
-function hookUp() {
+/** 373 게임 고기 · 장비 — 몸 모양(7)으로 시험장 어종 틀을 빌리고, 게임 값(이름 · 무게 · 길이 · 줄 · 드랙 · 대)을 덮는다 */
+const SHAPE_T = { deep: 'porgy', flat: 'flatfish', fusi: 'yellowtail', tuna: 'tuna', squid: 'squid', cuttle: 'cuttle', octo: 'octopus' };
+function setGameFish(g) {
+  const tk = SHAPE_T[g.shape] ?? 'porgy';
+  FISH.game = { ...FISH[tk], ...(g.fish ?? {}), shape: FISH[tk].shape };
+  RIGX.game = { ...RIGX[tk], ...(g.rig ?? {}) };
+  O.fish = 'game';
+}
+/** 입질을 건다 — 시험장은 어종 표에서 크기 · 성격을 굴리고, 게임(given)은 게임 core가 정한 고기(싸움 생성 값 · 무게)를 받는다 */
+function hookUp(given = null) {
+  if (given) setGameFish(given);
   const s = spec();
   if (F.on || F.rigSnag || P.lock > 0) return;
   // 개체 — 크기 편차(무게 ±) · 성격 · 기운(수온) · 줄 각 부분의 편차(줄 ±4% · 매듭 ±12%)
-  const sizeK = Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.3);
+  const sizeK = given ? 1 : Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.3);
   F.kg = s.kg * sizeK; F.lenK = Math.cbrt(sizeK);
   F.cond = cond();
   F.pers = O.pers && PERS[O.pers] ? O.pers : pickPers(s, sizeK); const pe = PERS[F.pers];
   const pw = { jump: s.pw.jump * pe.pw.jump, dive: s.pw.dive * pe.pw.dive, lateral: s.pw.lateral * pe.pw.lateral };
-  F.fight = new C4.FightingPhase({ powerFactor: s.power, tackleA: 0.7, patternWeights: pw, intervalMult: s.iv * pe.iv, mouthFragility: s.mf, weightKg: F.kg, burstMult: s.burst, bodyForm: s.form, lineCapacityKg: s.line, reelDragKg: s.reel, baseEscapePerSec: 0 });
+  const go = given?.fightOpts;
+  F.fight = go
+    ? new C4.FightingPhase({ ...go, patternWeights: { jump: go.patternWeights.jump * pe.pw.jump, dive: go.patternWeights.dive * pe.pw.dive, lateral: go.patternWeights.lateral * pe.pw.lateral }, intervalMult: (go.intervalMult ?? 1) * pe.iv })
+    : new C4.FightingPhase({ powerFactor: s.power, tackleA: 0.7, patternWeights: pw, intervalMult: s.iv * pe.iv, mouthFragility: s.mf, weightKg: F.kg, burstMult: s.burst, bodyForm: s.form, lineCapacityKg: s.line, reelDragKg: s.reel, baseEscapePerSec: 0 });
   // 산란을 막 마친 고기는 지구력이 덜하다 · 수온이 안 맞으면 둔하다
   const run = pe.run * (0.75 + 0.25 * F.cond.vigor) * (F.cond.spawn === 'post' ? 0.8 : F.cond.spawn === 'pre' ? 1.1 : 1);
-  F.fat = new C4.FishFatigueModel(s.id, F.kg, run);
+  F.fat = new C4.FishFatigueModel(s.id, F.kg, run * (given?.runPower ?? 1));
   F.var = lineVar();
   F.air = 0; F.wedge = null; F.wear = 0; F.rub = false; F.rubAt = null; F.rigSnag = null; F.broke = null;
   Object.assign(F, { last: null, t: 0, on: true, jump: null, rise: 0, prevPattern: 'none', jolt: 0, kickT: 0, endT: 0, inkT: 0, roll: 0, rollV: 0 });
@@ -1461,6 +1474,7 @@ function endFight(ev) {
   const lost = W ? ` · 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}` : ev === 'rod_drop' ? ` · 대 내구도 ${Math.round(P.rodDur)}%` : '';
   const C = F.cond ?? cond();
   const cs = `${O.month}월 수온 ${C.wt}°C${C.spawn ? ' · ' + { pre: '산란 앞', spawn: '산란 중', post: '산란 뒤' }[C.spawn] : ''}${C.dawn ? ' · 해 질 녘/새벽' : ''} · ${{ spring: '사리', mid: '중물', neap: '조금' }[C.tide]}`;
+  env.on?.('end', { ev, weak: W?.k ?? null, weakKo: W?.ko ?? null, kg: F.kg ?? 0, t: F.t ?? 0, pers: F.pers ?? null, persLine: PERS[F.pers]?.line ?? '', hpos: F.hpos ?? null, hposSay: F.hpos ? HPOS[F.hpos].say : '', gaffMark: F.gaffMark ?? null });
   logRow(`${spec().ko.replace(/ [\d.]+kg$/, '')} ${F.kg ? F.kg.toFixed(2) + 'kg' : ''} — ${t} · ${(F.t || 0).toFixed(1)}초 · 성격: ${PERS[F.pers]?.ko ?? '-'}${F.hpos ? ` · 바늘: ${HPOS[F.hpos].ko}` : ''}${F.air > 1 ? ` · 공기 먹임 ${F.air.toFixed(0)}초` : ''}${lost} · (${cs})`);
 }
 /** 잡은 직후 카드 — 무게 · 길이 · 성격 한 줄 · 바늘 걸린 자리 · 몸 상태(산란 뒤) · 걸린 시간 */
@@ -1719,6 +1733,8 @@ function drawHazards(list, u) {
 
 // ── 한 프레임 ──
 let tPrev = performance.now(), simT = 0, crank = 0;
+/** 373 게임이 읽는 화면 자리(0~1) · 장력 */
+const SCR = { reel: null, tip: null, float: null, tension: 0, slip: 0 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FV = new THREE.Vector3(), AIM = new THREE.Vector3();
 /** 372(5) 물고기가 없을 때의 채비 — 찌와 봉돌은 물속에 있는 몸이다. 대를 휘둘러도 찌는 따라오지 않는다.
@@ -1734,7 +1750,7 @@ function currents() {
   const a = 205 * D2R, b = 240 * D2R;   // 표층은 남남서로 · 속조류는 서남서로 더 약하게(시험값)
   return { sx: Math.sin(a) * sp, sz: -Math.cos(a) * sp, dx: Math.sin(b) * sp * 0.6, dz: -Math.cos(b) * sp * 0.6 };
 }
-const windMs = () => 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0);
+const windMs = () => (typeof O.windMs === 'number' ? O.windMs : 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0));
 function rigReset(tip) {
   const o = ORG.set ? ORG : cam0(), b = camYaw() + IN.rodYaw * 0.3;
   RIG.x = o.x + Math.sin(b * D2R) * F.floatDist; RIG.z = o.z - Math.cos(b * D2R) * F.floatDist;
@@ -2595,7 +2611,9 @@ function frame(now) {
   soundTick(dt, { bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-  if (DOM) { const tut = tutorState(tension, slip); drawOverlay(seat, tip, tension, tut); }
+  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; }
+  const tut = DOM ? tutorState(tension, slip) : null;
+  if (DOM) drawOverlay(seat, tip, tension, tut);
   const hz = [];
   if (SW.inc >= 0) hz.push({ k: 'wave', blink: true }); else if (free < O.wave * 1.7 + 0.5) hz.push({ k: 'wave' });
   if (P.foot && (P.wet > 0.45 || (nightK > 0.5 && (O.shoe ?? 'sneaker') === 'sneaker'))) hz.push({ k: 'slip' });
@@ -2719,12 +2737,18 @@ const t0 = performance.now();
 const nRects = buildGround(); const nTet = buildRocks(); buildBuildings(); buildLights(); buildProps(); buildMountains(); buildRig();
 // 인스턴스 묶음은 한 개의 경계 구(원점)로 화면 밖 판정을 해서, 원점을 등지면 통째로 사라진다 — 끈다
 scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
-const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd));
+// 바람 — 게임은 실측 풍향(O.windFrom — 불어오는 쪽 · 북 0°)을 넘긴다. 물결 무늬는 불어 가는 쪽으로 · 시험장은 40°
+if (typeof O.windFrom === 'number') { const bt = (O.windFrom + 180) * D2R; waterU.uWind.value.set(Math.sin(bt), -Math.cos(bt)); }
+else { const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd)); }
 applySky(); resize(); rodSetup(spec());
 const API = { rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 /** 게임 — 한 프레임(now = performance.now() 같은 ms) · 그린 캔버스 · 크기 · 치우기 */
 Object.assign(API, {
-  EXT, step: frame, canvas: cvs, size: () => [IW, IH],
+  EXT, step: frame, canvas: cvs, size: () => [IW, IH], host, LAND, screen: () => SCR,
+  /** 게임 장비(대 · 릴 · 줄) — 싸움 전에도 대 길이 · 휨이 장비대로 */
+  setGear: (g) => setGameFish(g),
+  /** 게임 키를 엔진 조작으로(뜰채 N · 갸프 K · 턱 G · Space · W/A/S/D · F) */
+  key: (code, down = true) => host.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: false })),
   dispose() {
     TIMERS.forEach((t) => clearInterval(t));
     try { AC?.close(); } catch (e) { /* 소리 없음 */ }
