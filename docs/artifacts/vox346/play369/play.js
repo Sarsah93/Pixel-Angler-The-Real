@@ -704,7 +704,10 @@
       const sgn = O.hand === 'L' ? 1 : -1, side = [sgn * -f.aim.y, sgn * f.aim.x, 0], [sx, sy] = proj3(side), sl = Math.hypot(sx, sy) || 1, hx = sx / sl, hy = sy / sl;
       const ph = ((f.crank ?? 1) % 4) * (Math.PI / 2), cr = Math.cos(ph), sr = Math.sin(ph), sw = w + side[1] * CP * 3;
       pdot(ix + hx * 1.5, iy + oy + 1 + hy * 1.5, '#1c1e22', 1, sw, g);
-      pdot(ix + hx * 2.5 + cr * hx * 1.2, iy + oy + 1 + hy * 2.5 - sr * 2, '#d8dde3', 1, sw, g);
+      // 374 손잡이는 핸들 축에 수직인 면에서 돈다(0 위 · 1 앞 · 2 아래 · 3 뒤 — 몸 그림 넉 장과 같은 원 · 게임 RodCastView와 같은 식)
+      const al = Math.hypot(f.aim.x, f.aim.y) || 1, ax = f.aim.x / al, ay = f.aim.y / al, c52 = Math.cos(52 * Math.PI / 180), s52 = Math.sin(52 * Math.PI / 180), KR = 2.2;
+      const [kdx, kdy] = proj3([KR * (-ax * s52 * cr + ax * c52 * sr), KR * (-ay * s52 * cr + ay * c52 * sr), KR * (c52 * cr + s52 * sr)]);
+      pdot(ix + hx * 2.5 + kdx, iy + oy + 1 + hy * 2.5 + kdy, '#d8dde3', 1, sw, g);
     }
     // 371(4) 휘두르는 동안 — 물리의 채비 자리(대 끝에 끌려오는 진자 · 놓는 순간에도 대 끝 뒤)
     if (f.phase === 'swing' && c.sim && c.sim.phase === 'swing') {

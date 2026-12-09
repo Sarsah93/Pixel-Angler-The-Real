@@ -323,7 +323,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 373 E · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 374 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -332,7 +332,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 373차 E) — 다친 몸 · 체력 · 대 놓침 · 143차 배포**
+**최근 변경 (2026-12-10 374차) — 릴 감는 방향 · 싸움 정보 반고리 · 놓친 순간**
+
+- 릴 손잡이는 위에서 앞(대 끝)으로 · 아래로 · 몸 쪽으로 — 3D 핸들 회전 부호(`rotation.x = -crank`) · 탑다운 손잡이 점을 핸들 축에 수직인 원으로(몸 그림 넉 장과 같은 원).
+- 시안 E2 — 릴 옆 반고리(`FpFightRing` — 장력 색 · 드랙 눈금 · 권하는 드랙 · 「5/12」 · 도움 켬 · 싸움 중만 · 엔진 호는 `EXT.gameRing`으로 끔).
+- 시안 G1 — 놓친 순간 한마디 + 잃은 채비 그림 줄(`showFpMissed` · `snapLoss`/`takeLoss`) · 까닭은 일지(`LedgerStore.gear`) · 흔들림 · 2초. 상세: [374 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-374-reel-crank-fight-ring-missed.md).
+
+**이전 변경 (2026-12-10 373차 E) — 다친 몸 · 체력 · 대 놓침 · 143차 배포**
 
 - 엔진 넘어짐 → 게임 몸 상태(찰과 = 출혈 · 새 `sprain_wrist` · `sprain_ankle` · 뼈 = 골절) · 골절이면 「심각한 골절로 낚시를 할 수 없다!」(1인칭에서 나감 · 필드에서 던지기 막음).
 - 엔진 체력 = 게임 HP(`syncFp3dBody` · `afterFp3dBody` — 1인칭엔 칸 없음 · 다쳤을 때 체력 50 · 30 · 15% 혼잣말) · 출혈 중 싸움은 1분 1.5 더 · 대 놓침 30% `rod_tip`.
@@ -343,9 +349,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - ? · 그만하기 단추 · 파란 어창 상자 삭제 → 허리 벨트(`FpBelt` — N · K · I · 어창 수) · ESC = `PauseMenu` · F1 · `/` = 키 칩 4초 · 싸움 안내 = 주인공 혼잣말 한 줄 + 키 칩 + 화살표 · 릴 고리(`FpGuideLine` · 엔진 `tutWord`).
 - 잡은 뒤: 엔진 들어 보이기 → 손에 든 모습(「손 보이지 않기 H」 = 고기만 돌려 보기 · 「다음」) → 기록지(사진 · 날짜 · 장소 · 물때 · 크기 · 성향 · 바늘 · 1 ~ 4 — `FpCatchShow`). 성향 · 바늘 자리는 아이템 · 상세보기 · 일지에.
 - core `FishingRecord373d` — 목구멍 바늘 놓아줘도 살기 어려움 · 신발 미끄럼 · 테트라포드 출입통제 100만 원 · 금지체장 갸프 80만 원(단속원이 지날 때) · 젖은 옷 → 오한. 상세: [373 D 워크로그](../docs/wiki/03-WORKLOG/2026-12-09-373d-fp-screen-catch-record.md).
-
-**이전 변경 (2026-12-09 373차 C(2)) — 1인칭 고운 점 · 조작 보기 · 허리에 찬 뜰채 · 갸프**
-
-- 설정 화면 「1인칭 화면」 굵은 점 · 고운 점(엔진 `setPx` · 곧바로 바뀜) · 40fps 아래 3초면 저절로 굵은 점.
-- `?` 단추(왼쪽 위) · F1 · `/` = 조작 보기(키를 대 끝 · 릴 · 손에 가리킴 · 멈추지 않음) · 1인칭 가이드 허브 삭제 · 싸우는 동안 단추 감춤 · ESC 싸움 중 확인.
-- 허리 칸 뜰채 · 갸프가 손에 들려 보이던 것 → `CharOutfit.waistL` · `waistR` · 복셀 허리 그림. Gemini 그림 11장은 크레딧 소진(402)으로 대기. 상세: [373 C(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-09-373c2-fp-controls-waist.md).

@@ -1587,7 +1587,7 @@ function drawOverlay(reelPos, tipPos, tensionFrac, tut) {
       ox.strokeStyle = '#000'; ox.lineWidth = 1; ox.strokeRect(x - u - 0.5, y - u - 0.5, 2 * u + 2, 2 * u + 2);
     }
   }
-  if (sz <= 1 && O.cue === 'arc' && F.on) {
+  if (sz <= 1 && O.cue === 'arc' && F.on && !EXT.gameRing) {   // 374 게임은 릴 옆 반고리(시안 E2)를 따로 그린다
     const r = 22 * u, a0 = Math.PI * 1.15, a1 = Math.PI * 1.85;
     ox.lineWidth = 3 * u; ox.strokeStyle = '#000'; ox.beginPath(); ox.arc(sx, sy, r, a0, a1); ox.stroke();
     ox.lineWidth = 2 * u; ox.strokeStyle = tensionFrac > 0.85 ? '#ff5a4a' : tensionFrac > 0.6 ? '#f0c830' : '#e8eef2';
@@ -2589,7 +2589,7 @@ function frame(now) {
   rig.reel.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rRight, rDown.clone().negate(), d0.clone().negate()));
   const crankRev = inV > 0 ? inV / 0.8 : reeling ? O.reelSpd * 0.15 : 0;   // 한 바퀴 0.8m(2500번 · 기어비 5.2)
   crank += dt * crankRev * Math.PI * 2;
-  rig.handle.rotation.x = crank;
+  rig.handle.rotation.x = -crank;   // 374 감는 쪽 — 손잡이가 위에서 대 끝 쪽(앞)으로 넘어가 아래로 내려오고 몸 쪽으로 돌아온다(사용자 「몸쪽에서 앞으로 · 위에서 아래로」 — 전에는 위에서 몸 쪽으로 거꾸로 돌았다)
   rig.bail.rotation.set(F.bail ? -1.25 : 0, 0, Math.PI / 2);
   rig.knob.rotation.z = F.notch * 0.5;
   // 가이드 — 대 밑(릴 쪽)으로 매달린 고리 · 줄은 고리 사이를 곧게 지난다

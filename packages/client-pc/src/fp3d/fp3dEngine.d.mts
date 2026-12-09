@@ -31,6 +31,8 @@ export interface Fp3dExt {
   patrolP?: number;
   /** 373 E 몸(체력 · 다친 몸)은 게임이 맡는다 — 엔진 출혈은 끄고, 체력은 게임이 매 프레임 넣는다 */
   gameBody?: boolean;
+  /** 374 시안 E2 — 릴 옆 반고리는 게임이 그린다(엔진의 릴 둘레 장력 호를 끈다) */
+  gameRing?: boolean;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */

@@ -88,7 +88,7 @@ import { pumpTideFlow, queueTideLoreNote } from '../ui/TideFlowNotifier.js';
 import { pumpMillReady } from '../ui/MillNotifier.js';
 import { TideLoreStore } from '../store/TideLoreStore.js';
 import { baitKeyOf } from '../store/RigParts.js';
-import { InventoryStore, RigStepKey, CARD_RIG_INFO, netReachFromName } from '../store/InventoryStore.js';
+import { InventoryStore, RigStepKey, CARD_RIG_INFO, netReachFromName, type InvItem } from '../store/InventoryStore.js';
 import { CoolerStore, COOLER_CAPACITY } from '../store/CoolerStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
@@ -120,7 +120,8 @@ import type { Fp3dStage } from '@tra/core';
 import { injuryStatusOf, rodDropBreaksTip, FRACTURE_NO_FISHING_KO, BLEED_FIGHT_EXTRA_HP_PER_MIN, FP_LOW_HP_LINES } from '@tra/core';   // 373 E 다친 몸 · 체력 · 대 놓침
 import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizePatrolChance, soakDurationMs, enforcementFineWon, getRegionById, calculateTideInfo as calcTide373d } from '@tra/core';   // 373 D
 import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
-import { FpBelt, FpGuideLine, makeKeyChip, type BeltSlotState } from '../fp3d/FpHud.js';
+import { FpBelt, FpGuideLine, FpFightRing, showFpMissed, makeKeyChip, type BeltSlotState, type FpLostItem } from '../fp3d/FpHud.js';
+import { DRAG_ADVISED_LINE_FRAC } from '@tra/core';   // 374 E2 권하는 드랙
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { outfitWithGear } from '../data/EquipOutfit.js';
 
@@ -489,6 +490,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.dragTourAsked = false; 
     // 371(6) 다시 들어올 때 지난 판의 그래픽을 쓰지 않는다(scene-transition)
     this.reelKnobPos = null;
+    this.missedShown = false; this.lossSnap = null;   // 374 G1 — 씬 인스턴스는 다시 쓰인다
     // 136차 — 베일 휨 고장이면 닫아도 줄이 샌다 (유저가 이상을 눈치채는 단서)
     this.bailBent = InventoryStore.equippedReel?.fault === 'reel_bail';
     this.wearRolled = false;
@@ -1138,6 +1140,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 373 D — 파란 어창 상자 · 「그만하기」 단추 대신 허리 벨트(뜰채 · 갸프 · 가방 · 어창 — 시안 B4). 그만두기는 ESC 일시정지 메뉴
     this.belt = new FpBelt(this, ['N', 'K', 'I', 'C']);
     this.guideLine = new FpGuideLine(this);
+    this.fightRing = new FpFightRing(this);   // 374 시안 E2 릴 옆 반고리
   }
 
   /** 373 D 어창 수는 벨트가 매 프레임 읽는다(옛 상자 글은 없앴다) */
@@ -2371,6 +2374,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 밑걸림 대처 실행 — 확률표(core) → 손실 적용 → 로드 과부하 판정 → 종료 */
   private resolveSnag(kind: 'pull' | 'break'): void {
     this.snagChoice = false;
+    this.snapLoss();   // 374 G1 — 잃은 채비를 그림으로
     const table = kind === 'pull' ? SNAG_PULL_UP : SNAG_BREAK_OFF;
     let row = rollSnagOutcome(table, Math.random());
     // 222차 — 「원줄 절약」: 통째로 뜯길 때 도래 위(찌 · 수중찌 · 도래)를 건질 확률
@@ -2573,8 +2577,20 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.uiG.clear();
 
     this.stateText.setText(title);
-    // 257차 — 결과 띠도 바탕 상자 없이 흰 테 글자
-    this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, `${title}\n\n${body}`, { ...worldLabelStyle(14, { align: 'center' }), lineSpacing: 6 }).setOrigin(0.5).setDepth(120);
+    if (this.fp3d?.api) {
+      // 374 시안 G1 — 3D 장면 위에 한마디 + 잃은 채비 그림 줄만 · 까닭은 일지(J) · 짧게 흔들림 · 2초 뒤 다음 던지기(필드)
+      const lost = this.takeLoss();
+      const why = body.replace(/\n+/g, ' ').replace(/\s*손실:.*$/, '').trim();
+      LedgerStore.gear(`${title}${why ? ` — ${why}` : ''}${lost.length ? ` · 잃은 것 ${lost.map((l) => l.item.name).join(', ')}` : ''}`);
+      this.fightRing?.update(false, null, 0, 0, [0, 0], 0, 0, 1);
+      this.guideLine?.update(null, { tip: null, reel: null, low: { x: 0, y: 0 } }, 9);
+      showFpMissed(this, title.split(' — ')[0]!, lost);   // 화면엔 한마디만(「줄이 터졌다」) — 끊어진 곳은 일지에
+      this.missedShown = true; this.fp3dSay?.setVisible(false);
+      this.cameras.main.shake(180, 0.004);
+    } else {
+      // 257차 — 결과 띠도 바탕 상자 없이 흰 테 글자
+      this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, `${title}\n\n${body}`, { ...worldLabelStyle(14, { align: 'center' }), lineSpacing: 6 }).setOrigin(0.5).setDepth(120);
+    }
 
     this.registry.set('fp_exit_msg', title);
     this.time.delayedCall(2000, () => this.exitToField());
@@ -3505,15 +3521,21 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 373 C 엔진이 한 말(빗나갔다 · 찍었다 · 그물이 찢어졌다 …) — 앞부분만 짧은 말풍선으로
     if (scr.say && scr.say.n !== this.fp3dSayN) {
       this.fp3dSayN = scr.say.n;
-      this.sayBubble(scr.say.t.split(' — ')[0], scr.say.cls === 'bad');
+      if (!this.missedShown) this.sayBubble(scr.say.t.split(' — ')[0], scr.say.cls === 'bad');   // 374 G1 놓친 한마디가 떠 있으면 같은 말을 또 띄우지 않는다
     }
     if (this.fp3dSay?.visible && (this.fp3dSayT -= dt) <= 0) this.fp3dSay.setVisible(false);
     this.updateControlsHint(layer, scr, dt);
+    // 374 시안 E2 — 릴 옆 반고리(장력 · 드랙 · 칸) · 「낚시 싸움 도움」을 켠 동안 · 싸우는 동안만. 엔진의 릴 둘레 호는 끈다(같은 정보 두 번)
+    layer.ext.gameRing = true;
+    const dv = reelDragView(), lc = Math.max(0.1, dv.lineCapKg);
+    this.fightRing?.update(fighting && this.fightAssist && !this.catchShow, this.reelKnobPos, Number(scr.tension), dv.dragKg / lc,
+      [DRAG_ADVISED_LINE_FRAC[0], DRAG_ADVISED_LINE_FRAC[1]], dv.notch, dv.notches, dt);
   }
 
   // ── 373 D 화면 위 것들 — 허리 벨트 · 상황 한마디 · 조작 칩 · 일시정지 메뉴 ──
   private belt?: FpBelt;
   private guideLine?: FpGuideLine;
+  private fightRing?: FpFightRing;
   private fpPause?: PauseMenu;
   private catchShow?: FpCatchShow;
   private quitConfirm: ConfirmDialog | null = null;
@@ -3758,6 +3780,23 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (k === 'net_pole' && this.fp3d?.ext) this.fp3d.ext.netSpec = null;   // 이 싸움에서는 더 못 쓴다
   }
 
+  // ── 374 G1 잃은 채비 — 손실 직전 가방을 찍어 두고, 나간 만큼을 그림 줄로 ──
+  private lossSnap: Map<string, { qty: number; item: InvItem }> | null = null;
+  private missedShown = false;
+  private snapLoss(): void {
+    this.lossSnap = new Map(InventoryStore.items.map((i) => [i.id, { qty: i.qty, item: { ...i } }]));
+  }
+  private takeLoss(): FpLostItem[] {
+    const snap = this.lossSnap; this.lossSnap = null;
+    if (!snap) return [];
+    const out: FpLostItem[] = [];
+    for (const [id, s] of snap) {
+      const now = InventoryStore.find(id), d = s.qty - (now?.qty ?? 0);
+      if (d > 0 && s.item.subCategory !== '어획물') out.push({ item: s.item, qty: d });
+    }
+    return out;
+  }
+
   // ── 373 E 몸 — 엔진 체력 = 게임 HP · 다친 몸 = 게임 몸 상태 · 대 놓침 = 초릿대 고장(사용자 결정 2026-12-09) ──
 
   /** 게임 HP를 엔진 체력(0 ~ 100)으로 넣고 다친 몸을 맞춘다 — 엔진은 이 값으로 미끄럼 · 넘어짐을 굴린다 */
@@ -3890,6 +3929,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 엔진이 싸움을 끝냈다 — 결과는 게임 규칙(쿨러 · 손실 · 기록 · 칭호) */
   private onFp3dEnd(info: Fp3dEndInfo): void {
     if (this.fpState !== 'fighting' || !this.hookedFish) return;
+    if (info.ev !== 'landed') this.snapLoss();   // 374 G1 — 잃은 채비를 그림으로
     this.fightElapsedSec = info.t;
     const ev = info.ev;
     if (ev === 'landed') { this.landedGaffMark = info.gaffMark ?? null; this.landedPers = info.pers ?? null; this.landedHpos = info.hpos ?? null; this.onLanded(); return; }

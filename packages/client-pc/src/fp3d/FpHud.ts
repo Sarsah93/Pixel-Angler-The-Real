@@ -200,3 +200,89 @@ export class FpGuideLine {
 
   clear(): void { this.hide(true); }
 }
+
+// ── 374 시안 E2 — 릴 옆 반고리(싸움 정보) ──────────────────────────────────────────
+
+/** 장력 색 — 초록(여유) → 황동(조심) → 빨강(줄 세기에 닿아 간다) */
+export function fightRingColor(frac: number): number {
+  return frac >= 0.85 ? 0xc8553d : frac >= 0.6 ? 0xe5a93b : 0x52b788;
+}
+
+/**
+ * 릴 옆 반고리 — 줄 장력(줄 세기의 몇 할인가)을 색 띠로, 드랙이 미끄러지기 시작하는 자리를 흰 눈금으로,
+ * 권하는 드랙(줄 세기의 1/4 ~ 1/3)을 바깥 황동 줄로 보이고, 아래에 드랙 칸(「5/12」)을 적는다.
+ * 「낚시 싸움 도움」을 켠 동안 · 싸우는 동안만(사용자 결정 — 시안 E2 · 물음 q18 「도움을 켠 동안만」).
+ */
+export class FpFightRing {
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly label: Phaser.GameObjects.Text;
+  private alpha = 0;
+
+  constructor(private readonly scene: Phaser.Scene, depth = 71) {
+    this.g = scene.add.graphics().setDepth(depth);
+    this.label = scene.add.text(0, 0, '', worldLabelStyle(12)).setOrigin(0.5, 0).setDepth(depth);
+    this.g.setScrollFactor(0); this.label.setScrollFactor(0);
+  }
+
+  /**
+   * @param on 보일 때인가(싸우는 중 · 도움 켬 · 릴이 화면 안)
+   * @param reel 릴 화면 자리(게임 좌표)
+   * @param tension 줄 장력 ÷ 줄 세기(0 ~ 1)
+   * @param drag 드랙 ÷ 줄 세기(장력이 여기 닿으면 스풀이 미끄러진다)
+   * @param advised 권하는 드랙 범위(줄 세기 비율)
+   */
+  update(on: boolean, reel: { x: number; y: number } | null, tension: number, drag: number, advised: [number, number], notch: number, notches: number, dt: number): void {
+    this.alpha = Phaser.Math.Clamp(this.alpha + (on && reel ? dt * 8 : -dt * 8), 0, 1);
+    const g = this.g;
+    g.clear();
+    if (this.alpha <= 0 || !reel) { this.label.setVisible(false); return; }
+    // 릴 왼쪽 위 — 릴 둘레 안내 고리(373 D) · 손과 겹치지 않게 한 뼘 떨어져
+    const cx = Math.round(reel.x - 124), cy = Math.round(reel.y - 14), R = 30, a0 = Math.PI, span = Math.PI;
+    const at = (f: number): number => a0 + span * Phaser.Math.Clamp(f, 0, 1);
+    const A = this.alpha;
+    g.lineStyle(11, 0x0c0e12, 0.62 * A).beginPath().arc(cx, cy, R, a0, a0 + span).strokePath();
+    // 권하는 드랙 — 바깥 가는 황동 줄
+    g.lineStyle(2, 0xe5a93b, 0.9 * A).beginPath().arc(cx, cy, R + 6, at(advised[0]), at(advised[1])).strokePath();
+    // 장력 띠 — 아슬아슬하면 깜빡
+    const t = Phaser.Math.Clamp(tension, 0, 1);
+    const blink = t >= 0.92 && Math.floor(this.scene.time.now / 160) % 2 === 0;
+    if (t > 0.005 && !blink) g.lineStyle(7, fightRingColor(t), A).beginPath().arc(cx, cy, R, a0, at(t)).strokePath();
+    // 드랙 눈금 — 장력이 여기 닿으면 줄이 나간다
+    const ad = at(drag), c = Math.cos(ad), s = Math.sin(ad);
+    g.lineStyle(3, 0x0c0e12, A).lineBetween(cx + c * (R - 7), cy + s * (R - 7), cx + c * (R + 7), cy + s * (R + 7));
+    g.lineStyle(1.5, 0xffffff, A).lineBetween(cx + c * (R - 6), cy + s * (R - 6), cx + c * (R + 6), cy + s * (R + 6));
+    this.label.setText(`${notch}/${notches}`).setPosition(cx, cy - 14).setAlpha(A).setVisible(true);
+  }
+
+  destroy(): void { this.g.destroy(); this.label.destroy(); }
+}
+
+// ── 374 시안 G1 — 놓친 순간(짧게 + 일지에) ─────────────────────────────────────────
+
+/** 잃은 채비 한 칸 */
+export interface FpLostItem { item: InvItem; qty: number }
+
+/**
+ * 놓친 순간 — 3D 장면 위에 한마디(「줄이 터졌다」)와 잃은 채비 그림 줄만 띄운다. 까닭은 일지(J)에 남기고,
+ * 2초 뒤 저절로 필드로(다음 던지기). 화면이 짧게 흔들린다(사용자 결정 — 시안 G1 · 물음 q20 · q21 · q22).
+ */
+export function showFpMissed(scene: Phaser.Scene, title: string, lost: readonly FpLostItem[], depth = 120): Phaser.GameObjects.Container {
+  const c = scene.add.container(0, 0).setDepth(depth);
+  applyScreenFixed(c);
+  const y0 = Math.round(GAME_HEIGHT * 0.3);
+  const head = scene.add.text(GAME_WIDTH / 2, y0, title, worldLabelStyle(24)).setOrigin(0.5);
+  c.add(head);
+  const shown = lost.slice(0, 8), S = 40, GAP = 10, w = shown.length * S + (shown.length - 1) * GAP;
+  shown.forEach((l, i) => {
+    const x = GAME_WIDTH / 2 - w / 2 + i * (S + GAP) + S / 2, y = y0 + 52;
+    const slot = scene.add.graphics();
+    slot.fillStyle(0x0c0e12, 0.55).fillRect(x - S / 2, y - S / 2, S, S);
+    slot.lineStyle(1, 0xc8553d, 0.9).strokeRect(x - S / 2 + 0.5, y - S / 2 + 0.5, S - 1, S - 1);
+    c.add(slot);
+    c.add(createItemIcon(scene, x, y, l.item, S - 8));
+    if (l.qty > 1) c.add(scene.add.text(x + S / 2 - 2, y + S / 2 - 1, `${l.qty}`, worldLabelStyle(11)).setOrigin(1, 1));
+  });
+  c.setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, duration: 160 });
+  return c;
+}

@@ -416,8 +416,13 @@ export class RodCastView {
         const side: [number, number, number] = [sgn * -f.aim.y, sgn * f.aim.x, 0];
         const [sx, sy] = RodCastView.proj(side), sl = Math.hypot(sx, sy) || 1;
         const hx = sx / sl, hy = sy / sl;
+        // 374 손잡이는 핸들 축(옆)에 수직인 면에서 돈다 — 0 위(대 쪽) · 1 앞(대 끝 쪽) · 2 아래 · 3 뒤(몸 쪽) = 몸 그림 넉 장(`vox/model.mjs` crankPhase)과 같은 원.
+        //   전에는 축 방향(옆)과 화면 세로로 돌아 손과 어긋나 거꾸로 감는 것처럼 보였다(사용자 「위에서 아래로 · 몸쪽에서 앞으로」).
         const ph = ((f.crank ?? 1) % 4) * (Math.PI / 2), cr = Math.cos(ph), sr = Math.sin(ph);
-        const kx = Math.round(ix + hx * 2.5 + cr * hx * 1.2), ky = Math.round(iy + oy + 1 + hy * 2.5 - sr * 2);
+        const al = Math.hypot(f.aim.x, f.aim.y) || 1, ax = f.aim.x / al, ay = f.aim.y / al, c52 = Math.cos((52 * Math.PI) / 180), s52 = Math.sin((52 * Math.PI) / 180);
+        const KR = 2.2;   // 손잡이 원 반지름(칸)
+        const [kdx, kdy] = RodCastView.proj([KR * (-ax * s52 * cr + ax * c52 * sr), KR * (-ay * s52 * cr + ay * c52 * sr), KR * (c52 * cr + s52 * sr)]);
+        const kx = Math.round(ix + hx * 2.5 + kdx), ky = Math.round(iy + oy + 1 + hy * 2.5 + kdy);
         const sideW = w + (side[1] * DEPTH_CP) * 3 * u;
         odot(near, Math.round(ix + hx * 1.5), Math.round(iy + oy + 1 + hy * 1.5), sideW, 0x1c1e22);
         odot(near, kx, ky, sideW, 0xd8dde3);
