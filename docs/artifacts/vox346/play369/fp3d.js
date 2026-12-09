@@ -588,6 +588,102 @@ function applySky() {
 }
 
 // ── 내 몸(카메라에 붙음) — 손 · 소매 · 대 · 릴 · 줄 ──
+// ── 372(7) 복셀 손 — 1인칭 전용(게임 캐릭터 모형의 손은 몸에 맞춘 작은 타원이라 코앞에선 덩어리로 보인다) ──
+//   한 칸 1.1cm 복셀 블록을 마디마다 쌓고 관절을 굽혀 자세를 바꾼다(복셀 인형 방식 — 블록은 늘이지 않는다).
+//   손목 = 원점 · 손가락은 −Z · 손등 = +Y(손바닥 −Y) · 엄지 = +X(오른손 — 왼손은 X 거울).
+//   색은 게임 캐릭터 살색(`model.mjs` skin 0xf0c8a0) · 손바닥은 밝게 · 마디 주름 · 손톱 · 소매는 남색 시보리
+const VOX = 0.011;
+const HCOL = { skin: 0xf0c8a0, palm: 0xf6d6b4, crease: 0xd9a97f, nail: 0xfae6d8, sleeve: 0x2b3a55, cuff: 0x22304a };
+const _voxGeo = new THREE.BoxGeometry(VOX, VOX, VOX);
+const _voxMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1c130c });   // 역광에서도 살색이 읽히게 아주 조금 스스로 밝다
+/** 복셀 블록 하나 — w × h × d 칸(가운데 정렬 x · y, z는 0에서 −d로) · col(i, j, k) → 색 */
+function voxBlock(w, h, d, col) {
+  const n = w * h * d, m = new THREE.InstancedMesh(_voxGeo, _voxMat, n);
+  const M = new THREE.Matrix4(), C = new THREE.Color(); let q = 0;
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) for (let k = 0; k < d; k++) {
+    M.makeTranslation((i - (w - 1) / 2) * VOX, (j - (h - 1) / 2) * VOX, -(k + 0.5) * VOX); m.setMatrixAt(q, M);
+    m.setColorAt(q, C.setHex(col(i, j, k, w, h, d))); q++;
+  }
+  m.frustumCulled = false; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  return m;
+}
+/** 손가락 마디 색 — 손등 쪽은 살색 · 손바닥 쪽은 밝게 · 마디 끝 줄은 주름 · 끝마디 손등 끝은 손톱 */
+const fingerCol = (tip) => (i, j, k, w, h, d) => (tip && j === h - 1 && k >= d - 1 ? HCOL.nail : j === 0 ? HCOL.palm : k === 0 ? HCOL.crease : HCOL.skin);
+const FINGERS = [   // 엄지 쪽부터 — x 자리(칸) · 마디 길이(칸)
+  { x: 3, len: [4, 3, 2] }, { x: 1, len: [4, 3, 3] }, { x: -1, len: [4, 3, 2] }, { x: -3, len: [3, 2, 2] },
+];
+function makeVoxHand(left) {
+  const root = new THREE.Group(), inner = new THREE.Group(); root.add(inner);
+  if (left) inner.scale.x = -1;
+  // 손바닥 8 × 3 × 9 칸 · 손목 쪽 소매 시보리
+  inner.add(voxBlock(8, 3, 9, (i, j, k) => (j === 0 ? HCOL.palm : k === 8 && j === 2 ? HCOL.crease : HCOL.skin)));
+  const cuff = voxBlock(6, 4, 3, (i, j, k) => (k === 0 ? HCOL.cuff : HCOL.sleeve)); cuff.position.z = 3 * VOX; inner.add(cuff);   // 손목 굵기 시보리
+  const fingers = FINGERS.map((f, fi) => {
+    const segs = []; let parent = inner, z = -9 * VOX;
+    f.len.forEach((L, si) => {
+      const g = new THREE.Group(); g.position.set(si === 0 ? f.x * VOX : 0, si === 0 ? 0.5 * VOX : 0, z); parent.add(g);
+      g.add(voxBlock(2, 2, L, fingerCol(si === 2)));
+      segs.push(g); parent = g; z = -L * VOX;
+    });
+    const tip = new THREE.Object3D(); tip.position.set(0, -VOX, z); parent.add(tip);
+    return { segs, tip };
+  });
+  // 엄지 — 손바닥 옆(손목 가까이)에서 바깥 · 앞으로 · 마디 셋
+  const tb = new THREE.Group(); tb.position.set(4.5 * VOX, -0.5 * VOX, -2 * VOX); inner.add(tb);
+  const tsegs = []; let tp = tb, tz = 0;
+  [3, 3, 2].forEach((L, si) => { const g = new THREE.Group(); g.position.z = tz; tp.add(g); g.add(voxBlock(2, 2, L, fingerCol(si === 2))); tsegs.push(g); tp = g; tz = -L * VOX; });
+  const ttip = new THREE.Object3D(); ttip.position.set(0, -VOX, tz); tp.add(ttip);
+  scene.add(root);
+  return { root, inner, left, fingers, thumb: { base: tb, segs: tsegs, tip: ttip }, cur: null };
+}
+/** 자세(도) — f = 손가락 넷 [뿌리 · 가운데 · 끝마디 굽힘] · s = 벌림 · t = 엄지 { yaw(앞으로) · opp(손바닥 쪽 돌림) · fl[마디 굽힘 셋] } */
+const HPOSE = {
+  grip: { f: [[72, 98, 55], [74, 100, 58], [76, 100, 58], [80, 100, 55]], s: [2, 0, -2, -5], t: { yaw: 52, opp: 62, fl: [10, 22, 20] } },
+  pinch: { f: [[42, 58, 38], [70, 92, 60], [80, 96, 60], [86, 98, 58]], s: [4, 0, -3, -6], t: { yaw: 40, opp: 72, fl: [12, 18, 20] } },
+  open: { f: [[14, 14, 8], [12, 12, 8], [14, 16, 8], [18, 18, 10]], s: [8, 2, -5, -12], t: { yaw: 62, opp: 22, fl: [0, 6, 6] } },
+  palm: { f: [[6, 8, 4], [5, 7, 4], [6, 8, 4], [8, 10, 6]], s: [4, 1, -3, -7], t: { yaw: 70, opp: 8, fl: [0, 4, 4] } },
+  jaw: { f: [[44, 62, 32], [56, 72, 40], [66, 78, 44], [72, 82, 46]], s: [3, 0, -3, -6], t: { yaw: 30, opp: 78, fl: [20, 32, 28] } },
+  reach: { f: [[28, 30, 14], [30, 32, 16], [34, 34, 16], [38, 38, 18]], s: [7, 2, -4, -10], t: { yaw: 58, opp: 40, fl: [6, 14, 12] } },
+};
+/** 자세 섞기 — 지금 각도에서 목표 자세로 부드럽게(쥐었다 놓을 때 손가락이 펴지는 것까지) */
+function setHandPose(h, name, dt) {
+  const T = HPOSE[name] ?? HPOSE.grip, k = h.cur ? 1 - Math.exp(-dt * 14) : 1;
+  if (!h.cur) h.cur = JSON.parse(JSON.stringify(T));
+  const C = h.cur;
+  for (let fi = 0; fi < 4; fi++) { for (let j = 0; j < 3; j++) C.f[fi][j] += (T.f[fi][j] - C.f[fi][j]) * k; C.s[fi] += (T.s[fi] - C.s[fi]) * k; }
+  C.t.yaw += (T.t.yaw - C.t.yaw) * k; C.t.opp += (T.t.opp - C.t.opp) * k; for (let j = 0; j < 3; j++) C.t.fl[j] += (T.t.fl[j] - C.t.fl[j]) * k;
+  h.fingers.forEach((f, fi) => f.segs.forEach((g, j) => { g.rotation.set(-C.f[fi][j] * D2R, j === 0 ? C.s[fi] * D2R : 0, 0); }));
+  const th = h.thumb;
+  th.base.rotation.set(0, 0, 0); th.base.rotateY(C.t.yaw * D2R); th.base.rotateZ(-C.t.opp * D2R);
+  th.segs.forEach((g, j) => { g.rotation.set(-C.t.fl[j] * D2R, 0, 0); });
+}
+/** 손 안의 한 점(손 원점 기준) — 쥔 자루가 지나는 자리 · 엄지와 검지 끝 사이(집는 자리) */
+const _hv = new THREE.Vector3();
+function handLocal(h, what) {
+  h.root.updateMatrixWorld(true);
+  if (what === 'pinch') { const a = h.fingers[0].tip.getWorldPosition(new THREE.Vector3()), b = h.thumb.tip.getWorldPosition(_hv); return h.root.worldToLocal(a.add(b).multiplyScalar(0.5)); }
+  if (what === 'grip') { const a = h.fingers[1].segs[1].getWorldPosition(new THREE.Vector3()), b = h.fingers[2].segs[1].getWorldPosition(_hv); return h.root.worldToLocal(a.add(b).multiplyScalar(0.5)).add(new THREE.Vector3(0, -0.8 * VOX, 0.4 * VOX)); }
+  if (what === 'palm') return new THREE.Vector3(0, -2 * VOX, -6 * VOX);
+  return new THREE.Vector3();
+}
+/** 손 놓기 — 손 안의 점(what)이 세계 점 P에 오게 · fingers = 손가락이 뻗는 쪽 · back = 손등이 보는 쪽(둘은 대충이어도 직교로 맞춘다) */
+function placeHand(h, pose, what, P, fingers, back, dt) {
+  setHandPose(h, pose, dt);
+  const Z = fingers.clone().normalize().negate(), Y = back.clone().addScaledVector(Z, -back.dot(Z)).normalize(), X = Y.clone().cross(Z).normalize();
+  h.root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+  h.root.position.set(0, 0, 0);
+  const a = handLocal(h, what).applyQuaternion(h.root.quaternion);
+  h.root.position.copy(P).sub(a);
+  h.root.visible = true;
+}
+/** 자루 · 대를 감아쥐기 — 엄지가 axis 쪽을 보게(오른손 · 왼손 거울 모두) */
+function gripAround(h, P, axis, back, dt) {
+  const ax = axis.clone().normalize(), b = back.clone().addScaledVector(ax, -back.dot(ax)).normalize();
+  const fingers = h.left ? ax.clone().cross(b) : b.clone().cross(ax);
+  placeHand(h, 'grip', 'grip', P, fingers, b, dt);
+}
+/** 손목 자리(세계) — 팔뚝은 여기서 팔꿈치로 */
+const wristW = (h) => h.root.localToWorld(new THREE.Vector3(0, 0, 2 * VOX));
 const rig = {};
 function buildRig() {
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
@@ -620,22 +716,12 @@ function buildRig() {
   rig.handleKnob = kn; rig.reel.add(rig.handle);
   rig.reel.scale.setScalar(1.45);
   scene.add(rig.reel);
-  // 손 · 소매 — 복셀 손(손가락 넷이 대를 감싸고 엄지는 대 위) · 남색 소매
-  const skin = lam(0xd9a47a), skinD = lam(0xb98460), sleeve = lam(0x2b3a55);
-  rig.handR = new THREE.Group();
-  const hb = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); rig.handR.add(m); };
-  for (let i = 0; i < 4; i++) hb(new THREE.BoxGeometry(0.03, 0.02, 0.019), i % 2 ? skinD : skin, -0.004, -0.014, -0.03 + i * 0.02);
-  hb(new THREE.BoxGeometry(0.02, 0.05, 0.08), skin, 0.024, 0.002, 0.0);
-  hb(new THREE.BoxGeometry(0.016, 0.014, 0.05), skin, 0.004, 0.018, -0.03);
-  hb(new THREE.BoxGeometry(0.06, 0.06, 0.04), sleeve, 0.02, -0.005, 0.07);
-  scene.add(rig.handR);
-  rig.armR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1), sleeve); scene.add(rig.armR);
-  rig.handL = new THREE.Group();
-  const lb = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); rig.handL.add(m); };
-  lb(new THREE.BoxGeometry(0.04, 0.045, 0.04), skin, -0.012, 0, 0);
-  for (let i = 0; i < 3; i++) lb(new THREE.BoxGeometry(0.012, 0.016, 0.03), i % 2 ? skinD : skin, 0.012, 0.016 - i * 0.016, 0.004);
-  scene.add(rig.handL);
-  rig.armL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 1), sleeve); scene.add(rig.armL);
+  // 손 · 소매 — 372(7) 복셀 손(makeVoxHand) · 팔뚝은 남색 소매(손목 시보리에서 팔꿈치로)
+  const sleeve = lam(HCOL.sleeve);
+  rig.vhR = makeVoxHand(false); rig.vhL = makeVoxHand(true);
+  rig.handR = rig.vhR.root; rig.handL = rig.vhL.root;
+  rig.armR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armR);
+  rig.armL = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armL);
   rig.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 33 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xe8eef2 }));
   rig.line.frustumCulled = false; scene.add(rig.line);
   // 가이드 속 줄(스풀 → 가이드 여섯 → 대 끝) · 물속 줄(물에 든 자리 → 입 — 흐리게, 물 위로 비쳐 보이는 자리)
@@ -1662,13 +1748,16 @@ const approach = (v, t, step) => (v < t ? Math.min(t, v + step) : Math.max(t, v 
 function landStep(dt, c) {
   const { up, right, fwdH, mouth } = c, cam = camera.position;
   if (mouth) LAND.mouthNow = mouth.clone();
-  const placeArm = (hand, pos) => {
-    const L = hand === 'L', g = L ? rig.handL : rig.handR;
-    g.position.copy(pos); g.quaternion.copy(camera.quaternion); g.scale.setScalar(1.25);
+  /** 랜딩의 손 — pose(쥐기 · 집기 · 펴기 · 받치기 · 턱 · 뻗기) · 자루를 쥘 땐 axis(엄지 쪽) · 아니면 fingers · back 방향 */
+  const placeArm = (hand, pos, pose = 'grip', o = {}) => {
+    const L = hand === 'L', vh = L ? rig.vhL : rig.vhR;
+    if (pose === 'grip' && o.axis) gripAround(vh, pos, o.axis, o.back ?? up.clone().negate(), dt);
+    else placeHand(vh, pose, o.what ?? (pose === 'palm' ? 'palm' : pose === 'pinch' || pose === 'jaw' ? 'pinch' : 'palm'), pos, o.fingers ?? fwdH, o.back ?? up, dt);
+    pos = wristW(vh);
     // 팔뚝만 — 팔꿈치는 옆구리 앞 아래(카메라 앞을 가로지르지 않게 · 손이 멀면 팔꿈치도 따라 나간다)
     const reach = Math.max(0, pos.clone().sub(cam).dot(fwdH) - 0.35);
     const elbow = cam.clone().addScaledVector(up, -0.62).addScaledVector(right, L ? -0.27 : 0.3).addScaledVector(fwdH, 0.1 + reach * 0.6);
-    stretch(L ? rig.armL : rig.armR, pos.clone().addScaledVector(fwdH, -0.03), elbow, 0.095);
+    stretch(L ? rig.armL : rig.armR, pos, elbow, L ? 0.05 : 0.054);
   };
   if (LAND.mode === 'net') {
     const N = netSpec(); LAND.t += dt;
@@ -1730,9 +1819,10 @@ function landStep(dt, c) {
     drawNet(H, C, LAND.ext, u, tilt, bagD, trail);
     if (LAND.fishIn) LAND.fishMouth.copy(C).addScaledVector(up, -bagD * 0.5).addScaledVector(u, -fishLen() * 0.5);
     // 손 — 왼손은 손잡이 끝 · 거둬들일 땐 오른손도 자루를 번갈아 당긴다
-    placeArm('L', H);
-    if (LAND.phase === 'retrieve' || LAND.phase === 'lift') { const d = tipA.clone().sub(H).normalize(), k = 0.25 + 0.3 * Math.abs(Math.sin(LAND.t * 3.2)); placeArm('R', H.clone().addScaledVector(d, Math.min(LAND.ext, 1.4) * k)); }
-    if (LAND.phase === 'untangle') { placeArm('R', C.clone().add(V(Math.sin(LAND.t * 9) * 0.04, 0.05 + Math.abs(Math.sin(LAND.t * 6)) * 0.03, Math.cos(LAND.t * 7) * 0.04))); }   // 그물코에서 바늘을 빼는 손
+    const hd = tipA.clone().sub(H).normalize();
+    placeArm('L', H, 'grip', { axis: hd, back: up.clone().negate() });   // 왼손 — 자루 끝을 아래에서 받쳐 쥠(손바닥 위)
+    if (LAND.phase === 'retrieve' || LAND.phase === 'lift') { const k = 0.25 + 0.3 * Math.abs(Math.sin(LAND.t * 3.2)); placeArm('R', H.clone().addScaledVector(hd, Math.min(LAND.ext, 1.4) * k), 'grip', { axis: hd, back: up }); }   // 오른손 — 위에서 덮어 쥐고 번갈아 당김
+    if (LAND.phase === 'untangle') { placeArm('R', C.clone().add(V(Math.sin(LAND.t * 9) * 0.04, 0.05 + Math.abs(Math.sin(LAND.t * 6)) * 0.03, Math.cos(LAND.t * 7) * 0.04)), 'pinch', { fingers: fwdH.clone().addScaledVector(up, -0.8), back: up }); }   // 그물코에서 바늘을 빼는 손
     return;
   }
   if (LAND.mode === 'gaff') {
@@ -1780,8 +1870,8 @@ function landStep(dt, c) {
     gaff.hookU.visible = HU.length > 0; if (HU.length) gaff.hookU.geometry.setFromPoints(HU);
     // 찍힌 고기 — 갈고리에 걸린 자리(입에서 s만큼 뒤)가 갈고리 끝 · 머리는 나를 향해 축 늘어짐
     if (LAND.fishIn) { LAND.u.copy(V(d.x, 0, d.z).normalize()); LAND.fishMouth.copy(hookPts[10]).addScaledVector(LAND.u, -fishLen() * LAND.gaffS); }
-    placeArm('L', H);
-    if (LAND.phase === 'retrieve' || LAND.phase === 'lift') placeArm('R', H.clone().addScaledVector(d, Math.min(LAND.ext, 1.2) * (0.3 + 0.25 * Math.abs(Math.sin(LAND.t * 3)))));
+    placeArm('L', H, 'grip', { axis: d, back: up.clone().negate() });
+    if (LAND.phase === 'retrieve' || LAND.phase === 'lift') placeArm('R', H.clone().addScaledVector(d, Math.min(LAND.ext, 1.2) * (0.3 + 0.25 * Math.abs(Math.sin(LAND.t * 3)))), 'grip', { axis: d, back: up });
     return;
   }
   if (LAND.mode === 'grip') {
@@ -1789,7 +1879,7 @@ function landStep(dt, c) {
     const L = LAND.hand === 'L', from = cam.clone().addScaledVector(fwdH, 0.3).addScaledVector(up, -0.4).addScaledVector(right, L ? -0.2 : 0.2);
     const to = (LAND.mouthNow ?? from).clone().addScaledVector(up, 0.02);
     const k = Math.min(1, LAND.t / 0.55), e = k * k * (3 - 2 * k);
-    placeArm(LAND.hand, from.clone().lerp(to, e));
+    placeArm(LAND.hand, from.clone().lerp(to, e), e < 0.85 ? 'reach' : 'jaw', { fingers: to.clone().sub(from).normalize(), back: up, what: e < 0.85 ? 'palm' : 'pinch' });   // 손을 펴고 뻗었다가 아래턱을 집는다
     if (k >= 1 && LAND.phase === 'reach') {
       LAND.phase = 'grab';
       const calm = F.kickT <= 0 && (F.st?.pattern ?? 'none') === 'none';
@@ -1812,15 +1902,15 @@ function landStep(dt, c) {
       pos = cam.clone().addScaledVector(fwdH, 0.55 + len * 0.6).addScaledVector(up, -0.02).addScaledVector(right, L ? -0.1 : 0.1);
       X = up.clone(); Zs = fwdH.clone().negate();
       X.applyAxisAngle(Zs, Math.sin(t * 15) * 0.28 * env); const twist = Math.sin(t * 15 + 1) * 0.45 * env + Math.sin(t * 1.3) * 0.08; Zs.applyAxisAngle(X, twist);
-      placeArm(LAND.hand, pos.clone().addScaledVector(up, 0.03));
+      placeArm(LAND.hand, pos.clone().addScaledVector(up, 0.01), 'jaw', { fingers: fwdH.clone().multiplyScalar(0.35).addScaledVector(up, -1), back: fwdH.clone().negate().addScaledVector(right, L ? -0.4 : 0.4) });   // 엄지는 입안 · 검지는 턱 밑
     } else if (LAND.kind === 'palms') {
       // 두 손바닥 위 — 옆으로 눕혀 머리는 잡은 쪽 손 · 가끔 머리 · 꼬리를 들썩
       const mid = cam.clone().addScaledVector(fwdH, 0.5 + len * 0.3).addScaledVector(up, -0.33);
       X = right.clone().multiplyScalar(L ? -1 : 1); Zs = up.clone();
       X.applyAxisAngle(fwdH, Math.sin(t * 12) * 0.22 * env); 
       pos = mid.clone().addScaledVector(X, len * 0.5);
-      placeArm('L', mid.clone().addScaledVector(right, -Math.min(0.2, len * 0.3)).addScaledVector(up, -0.03));
-      placeArm('R', mid.clone().addScaledVector(right, Math.min(0.2, len * 0.3)).addScaledVector(up, -0.03));
+      placeArm('L', mid.clone().addScaledVector(right, -Math.min(0.2, len * 0.3)).addScaledVector(up, -0.035), 'palm', { fingers: right.clone().multiplyScalar(0.6).addScaledVector(fwdH, 0.8), back: up.clone().negate() });   // 손바닥을 위로 받친다
+      placeArm('R', mid.clone().addScaledVector(right, Math.min(0.2, len * 0.3)).addScaledVector(up, -0.035), 'palm', { fingers: right.clone().multiplyScalar(-0.6).addScaledVector(fwdH, 0.8), back: up.clone().negate() });
     } else {
       // 발밑에 눕힘 — 너무 커서 들 수 없다
       // 받침 위에 옆으로 눕힘 — 몸 두께의 반만큼 띄워 배가 바닥에 닿게 · 가끔 꼬리로 바닥을 친다
@@ -1906,6 +1996,7 @@ function frame(now) {
   // 넘어지는 시점 — 원인마다: 옮겨 디디다 = 털썩 주저앉으며 옆으로 · 고기가 확 당겨 = 물 쪽으로 고꾸라짐 · 너울 = 뒤로 넘어가며 하늘이 보임
   const FK = { step: [0.7, 0.5, 0.35], surge: [0.45, 0.85, 0.12], swell: [0.8, -0.4, 0.55] }[P.fallKind] ?? [0.7, 0.5, 0.35];
   camera.position.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * FK[0] - LAND.camY, ORG.z).addScaledVector(fwdH, lean + (LAND.mode === 'grip' ? 0.4 : 0)).addScaledVector(right, shake);
+  { const sw = surfAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < sw) camera.position.y = sw; }   // 넘어져도 눈은 수면 위
   camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - lean * 0.4 - fall * FK[1] - LAND.camP; camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
   camera.updateMatrixWorld();
 
@@ -2007,8 +2098,8 @@ function frame(now) {
   // 대를 겨드랑이에 끼움 — 뜰채를 두 손으로 거둬들일 때 · 들어 보일 때(손잡이 끝을 오른 겨드랑이에 · 대는 비스듬히 위로)
   LAND.tuck = lerp(LAND.tuck, ((LAND.mode === 'net' || LAND.mode === 'gaff') && (LAND.phase === 'retrieve' || LAND.phase === 'lift' || LAND.phase === 'untangle')) || LAND.mode === 'hold' || LAND.mode === 'grip' ? 1 : 0, 1 - Math.exp(-dt * 4));
   if (LAND.tuck > 0.01) {
-    const tb = camera.position.clone().addScaledVector(up, -0.34).addScaledVector(right, 0.24).addScaledVector(fwdH, -0.1);
-    const ty = yaw + 34 * D2R, te = 40 * D2R, ta = V(Math.sin(ty) * Math.cos(te), Math.sin(te), -Math.cos(ty) * Math.cos(te));
+    const tb = camera.position.clone().addScaledVector(up, -0.5).addScaledVector(right, 0.22).addScaledVector(fwdH, -0.02);   // 오른 겨드랑이(눈보다 0.5m 아래)
+    const ty = yaw + 40 * D2R, te = 36 * D2R, ta = V(Math.sin(ty) * Math.cos(te), Math.sin(te), -Math.cos(ty) * Math.cos(te));
     butt.lerp(tb, LAND.tuck); AIM.lerp(ta, LAND.tuck).normalize();
   }
 
@@ -2151,16 +2242,19 @@ function frame(now) {
   } else rig.lineIn.geometry.setFromPoints([spoolW, ...gpts, tip]);
   // 손 · 소매
   const gripPt = pts[0].clone().addScaledVector(d0, 0.3);
-  rig.handR.position.copy(gripPt); rig.handR.quaternion.copy(rig.reel.quaternion); rig.handR.scale.setScalar(1.25);
-  const wristR = gripPt.clone().addScaledVector(d0, -0.09).addScaledVector(rRight, 0.02);
-  const elbowR = camera.position.clone().addScaledVector(up, -0.85).addScaledVector(right, 0.42).addScaledVector(fwdH, -0.05);
-  stretch(rig.armR, wristR, elbowR, 0.13);
+  // 대 쥔 오른손 — 릴 다리를 가운데 · 약지 사이에 끼고 대를 감아쥔다(손은 대 아래 · 손등은 아래 바깥 · 엄지는 대 끝 쪽)
+  //   대를 겨드랑이에 끼운 동안은 대 앞쪽(손잡이 끝에서 0.6m)을 가볍게 쥔다 — 릴 자리를 쥐면 손이 눈앞으로 올라와 화면을 덮는다
+  const gripAt = pts[0].clone().addScaledVector(d0, lerp(0.3, 0.6, LAND.tuck));
+  gripAround(rig.vhR, gripAt.addScaledVector(rDown, 0.004), d0, rDown.clone().multiplyScalar(0.55).addScaledVector(rRight, 0.85), dt);
+  // 팔꿈치 — 옆구리 앞 아래(팔뚝이 카메라 코앞을 가로지르지 않게)
+  const elbowR = camera.position.clone().addScaledVector(up, -0.66).addScaledVector(right, 0.32).addScaledVector(fwdH, 0.14);
+  stretch(rig.armR, wristW(rig.vhR), elbowR, 0.054);
+  // 감는 왼손 — 핸들 손잡이를 엄지 · 검지로 집고 나머지는 가볍게 말아 쥔다(손등은 바깥 왼쪽 · 손가락은 아래 앞으로)
   rig.handleKnob.updateMatrixWorld();
   const knobW = new THREE.Vector3().setFromMatrixPosition(rig.handleKnob.matrixWorld);
-  rig.handL.position.copy(knobW).addScaledVector(rRight, -0.018);
-  rig.handL.quaternion.copy(rig.reel.quaternion); rig.handL.scale.setScalar(1.25);
-  const elbowL = camera.position.clone().addScaledVector(up, -0.85).addScaledVector(right, -0.3).addScaledVector(fwdH, -0.05);
-  stretch(rig.armL, rig.handL.position.clone().addScaledVector(rRight, -0.02), elbowL, 0.12);
+  placeHand(rig.vhL, 'pinch', 'pinch', knobW, rDown.clone().multiplyScalar(0.8).addScaledVector(d0, 0.5), rRight.clone().negate(), dt);
+  const elbowL = camera.position.clone().addScaledVector(up, -0.66).addScaledVector(right, -0.24).addScaledVector(fwdH, 0.16);
+  stretch(rig.armL, wristW(rig.vhL), elbowL, 0.05);
   landStep(dt, { up, right, fwdH, yaw, mouth, surf, elbowL, elbowR, rRight });
 
   // 줄 — 대 끝 → 물에 든 자리(느슨할수록 처지고 바람에 배가 진다) → 물속(흐리게 비쳐 보임) → 입
@@ -2269,6 +2363,8 @@ function frame(now) {
   if (F.rub) hz.push({ k: 'rub', blink: Math.max(F.wearMain ?? 0, F.wearLeader ?? 0) > 0.6 });
   if (F.wedge || F.rigSnag) hz.push({ k: 'wedge' });
   drawHazards(hz, Math.max(1, Math.round(IW / 320)));
+  // 너울에 맞아 넘어짐 — 물보라가 화면을 하얗게 덮었다 걷힌다
+  if (P.fallT > 0 && P.fallKind === 'swell') { const a = 0.82 * cl((P.fallT - 0.3) / 1.5, 0, 1); ox.fillStyle = `rgba(232,240,244,${a.toFixed(3)})`; ox.fillRect(0, 0, IW, IH); }
   tutorEl.hidden = !tut; if (tut) { tutorSay.textContent = tut.say; tutorWhy.textContent = tut.why; }
   if (F.msgT > 0) { F.msgT -= dt; if (F.msgT <= 0) say(''); }
   if (F.catchT > 0) { F.catchT -= dt; if (F.catchT <= 0) $('fp3dCatch').hidden = true; }

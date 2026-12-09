@@ -103,6 +103,8 @@ export class WalkDogField {
   offLeash = false;
   private mode: Mode = 'heel';
   private modeMs = 0;
+  /** 372(5) 걷기 그림인데 자리가 그대로인 시간(ms) — 120ms 넘으면 서 있는 그림 */
+  private stuckMs = 0;
   /** 이번 외출에 걸은 거리(m) · 아직 넘기지 않은 거리 */
   private outingM = 0;
   private pendingM = 0;
@@ -342,6 +344,7 @@ export class WalkDogField {
     }
 
     // 움직이기(걸을 수 있는 칸만 · 축 나눠 미끄러지기)
+    const x0 = this.x, y0 = this.y;
     const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
     if (speed > 0 && d > 1.5) {
       const step = Math.min(d, speed * (tired ? 0.7 : 1) * delta);
@@ -358,7 +361,8 @@ export class WalkDogField {
     // 목줄 — 줄 길이보다 멀어지면 끌려온다(막힌 곳이면 곁으로)
     if (!this.offLeash && this.mode !== 'recall') {
       const ld = Math.hypot(this.x - p.x, this.y - p.y);
-      if (ld > leashPx) {
+      // 372(5) 줄 끝에 딱 붙어 선 개가 소수점 오차로 매 프레임 「끌려옴」이 되어 제자리 걸음하던 것 — 반 픽셀 여유(사용자 리포트 「측면에서 idle일 때 펫이 혼자 제자리 걸음함」)
+      if (ld > leashPx + 0.5) {
         const k = leashPx / ld;
         const nx = p.x + (this.x - p.x) * k, ny = p.y + (this.y - p.y) * k;
         if (this.host.walkablePx(nx, ny)) {
@@ -369,6 +373,11 @@ export class WalkDogField {
         else if (ld > leashPx * 2) this.placeNear(p.x, p.y);
       }
     }
+    // 372(5) 걷기 · 뛰기 그림은 실제로 움직였을 때만 — 막혀 못 가거나 줄 끝에서 멈추면 서 있는 그림(제자리 걸음 금지)
+    if ((this.anim === 'walk' || this.anim === 'run') && Math.hypot(this.x - x0, this.y - y0) < 0.004 * delta) {
+      this.stuckMs += delta;
+      if (this.stuckMs > 120) this.anim = 'idle';
+    } else this.stuckMs = 0;
     if (tired && !this.tiredSaid) { this.tiredSaid = true; this.host.say(`${pet.name}${particle(pet.name, '이', '가')} 헥헥거린다`); playSfx('dog_pant', { gain: 0.4 }); }
     if (!tired) this.tiredSaid = false;
 
