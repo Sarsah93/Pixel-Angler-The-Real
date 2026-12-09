@@ -53,6 +53,8 @@ jobs:
       - name: 빌드 (core · client-pc · server)
         env:
           VITE_DATA_GO_KR_API_KEY: ${{ secrets.VITE_DATA_GO_KR_API_KEY }}
+          # 143차 — client-pc 번들이 Node 기본 힙(약 2GB)을 넘어 러너에서 OOM(134)으로 멈췄다
+          NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build
 
       - name: 배포본 검사

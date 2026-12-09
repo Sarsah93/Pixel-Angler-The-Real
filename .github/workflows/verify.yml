@@ -34,6 +34,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: 빌드 (core · client-pc · server)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144   # 143차 — client-pc 번들이 기본 힙(약 2GB)을 넘었다
         run: pnpm run build
 
       # core 는 테스트 파일까지, server 도 함께 본다(빌드는 테스트 파일을 빼고, vitest 는 타입을 보지 않는다)
