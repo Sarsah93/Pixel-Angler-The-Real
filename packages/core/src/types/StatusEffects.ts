@@ -9,9 +9,10 @@
 
 import { TUNING } from '../config/tuning.js';
 
-/** 상태이상 식별자 (11종) */
+/** 상태이상 식별자 (13종 — 373 E 염좌 둘) */
 export type StatusEffectId =
   | 'food_poison' | 'bio_poison' | 'diarrhea' | 'bleed' | 'fracture'
+  | 'sprain_wrist' | 'sprain_ankle'
   | 'chill' | 'cold' | 'flu' | 'fever' | 'exhaust' | 'faint';
 
 /** 치료 수단 — UI 안내·아이템 게이트가 소비 */
@@ -75,7 +76,7 @@ export interface StatusBadge {
   color: number;
 }
 
-/** 11종 정의표 (§5-1) */
+/** 13종 정의표 (§5-1 · 373 E 염좌 둘) */
 export const STATUS_EFFECTS: readonly StatusEffectDef[] = [
   {
     id: 'food_poison', nameKo: '식중독', nameEn: 'Food Poisoning', badge: { icon: 'food_poison', color: 0x8fbf4a },
@@ -106,6 +107,19 @@ export const STATUS_EFFECTS: readonly StatusEffectDef[] = [
     descKo: '낙상·테트라포드 미끄러짐으로 뼈를 다쳤다. 걷기가 느려지고 자전거를 탈 수 없다.',
     descEn: 'A fall on the tetrapods broke a bone. Slower on foot and no cycling.',
     moveMult: 0.7, noBike: true, maxFatigueDelta: 10, cure: 'splint', relapseChance: 0.25,
+  },
+  {
+    // 373 E — 1인칭 낚시에서 미끄러져 넘어질 때(사용자 결정 「다친 몸을 게임 상태로 이을 것」)
+    id: 'sprain_wrist', nameKo: '손목 염좌', nameEn: 'Sprained Wrist', badge: { icon: 'sprain_wrist', color: 0xe0b48c },
+    descKo: '넘어지며 손목을 삐었다. 릴을 감는 힘과 버티는 힘이 약해진다. 붕대를 감고 쉬면 낫는다.',
+    descEn: 'Twisted a wrist in a fall. Reeling and holding the rod are weaker. Bandage it and rest.',
+    cure: 'bandage', selfHealMin: 120,
+  },
+  {
+    id: 'sprain_ankle', nameKo: '발목 염좌', nameEn: 'Sprained Ankle', badge: { icon: 'sprain_ankle', color: 0xe0b48c },
+    descKo: '넘어지며 발목을 삐었다. 걸음이 느려지고 테트라포드로 내려설 수 없다. 붕대를 감고 쉬면 낫는다.',
+    descEn: 'Twisted an ankle in a fall. You walk slower and cannot step down onto the tetrapods. Bandage it and rest.',
+    moveMult: 0.85, cure: 'bandage', selfHealMin: 120,
   },
   {
     id: 'chill', nameKo: '오한', nameEn: 'Chills', badge: { icon: 'chill', color: 0x8ccbe8 },

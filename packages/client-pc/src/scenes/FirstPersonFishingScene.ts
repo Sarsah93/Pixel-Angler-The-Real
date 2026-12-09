@@ -117,6 +117,7 @@ import { isGod } from '../dev/DevMode.js';
 import { rollSecondWind, lineHoOf, reelLineCapacityM, reelRetrieveMps, type SecondWindPlan, type FightStatus, type RigLossCause } from '@tra/core';
 import { landingNetSpecOf, gaffSpecOf, hoopRatedKg, netPoleBreakChance, netTearChance, NET_TORN_SLIP_CHANCE, type GaffMark } from '@tra/core';   // 373 C
 import type { Fp3dStage } from '@tra/core';
+import { injuryStatusOf, rodDropBreaksTip, FRACTURE_NO_FISHING_KO, BLEED_FIGHT_EXTRA_HP_PER_MIN, FP_LOW_HP_LINES } from '@tra/core';   // 373 E 다친 몸 · 체력 · 대 놓침
 import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizePatrolChance, soakDurationMs, enforcementFineWon, getRegionById, calculateTideInfo as calcTide373d } from '@tra/core';   // 373 D
 import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
 import { FpBelt, FpGuideLine, makeKeyChip, type BeltSlotState } from '../fp3d/FpHud.js';
@@ -3364,7 +3365,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const stage = this.cfg.stage;
     if (!layer || !stage) { this.failNo3d(); return; }
     this.fp3dSkyAt = this.time.now;
-    void layer.load({ stage, opts: this.fp3dOpts(), gear: this.fp3dGear(), onEnd: (i) => this.onFp3dEnd(i), onGear: (g) => this.onLandingGear(g.k), depth: 0 }).then((ok) => {
+    void layer.load({ stage, opts: this.fp3dOpts(), gear: this.fp3dGear(), onEnd: (i) => this.onFp3dEnd(i), onGear: (g) => this.onLandingGear(g.k), onInjury: (i) => this.onFp3dInjury(i.k), depth: 0 }).then((ok) => {
       if (layer !== this.fp3d) return;   // 그사이 씬을 나갔다
       if (!ok) { this.failNo3d(); return; }
       const api = layer.api!;
@@ -3490,7 +3491,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     layer.ext.patrolP = TETRAPOD_PATROL_P;
     if (this.guideHub || this.fpPause) return;
     this.tickLandingDraw(dt);
+    const hpBefore = this.syncFp3dBody(api);   // 373 E 엔진 체력 = 게임 HP(1인칭에서는 보이지 않는다)
     layer.step(performance.now());
+    this.afterFp3dBody(api, hpBefore, dt);
     this.catchShow?.update(dt);   // 373 D 들어 보이기 → 돌려 보기 → 기록지
     // 릴 노브 화면 자리 — 드랙 · 베일 가리킴 안내가 3D 릴을 가리킨다
     const scr = api.screen();
@@ -3747,11 +3750,65 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
 
   /** 엔진 — 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
-  private onLandingGear(k: 'net_torn' | 'net_pole' | 'patrol'): void {
+  private onLandingGear(k: 'net_torn' | 'net_pole' | 'patrol' | 'rod_drop'): void {
     if (k === 'patrol') { this.onPatrol('restricted'); return; }
+    if (k === 'rod_drop') { this.onRodDropped(false); return; }
     const it = this.landingNetId ? InventoryStore.find(this.landingNetId) : undefined;
     if (it) InventoryStore.setFault(it, k);
     if (k === 'net_pole' && this.fp3d?.ext) this.fp3d.ext.netSpec = null;   // 이 싸움에서는 더 못 쓴다
+  }
+
+  // ── 373 E 몸 — 엔진 체력 = 게임 HP · 다친 몸 = 게임 몸 상태 · 대 놓침 = 초릿대 고장(사용자 결정 2026-12-09) ──
+
+  /** 게임 HP를 엔진 체력(0 ~ 100)으로 넣고 다친 몸을 맞춘다 — 엔진은 이 값으로 미끄럼 · 넘어짐을 굴린다 */
+  private syncFp3dBody(api: NonNullable<Fp3dLayer['api']>): number {
+    if (this.fp3d?.ext) this.fp3d.ext.gameBody = true;
+    const v = GameState.vitals;
+    const pct = v.maxHp > 0 ? (v.hp / v.maxHp) * 100 : 100;
+    api.P.hp = pct;
+    const I = api.P.inj;
+    I.scrape = GameState.hasStatus('bleed');
+    I.wrist = GameState.hasStatus('sprain_wrist');
+    I.ankle = GameState.hasStatus('sprain_ankle');
+    I.fracture = GameState.hasStatus('fracture');
+    return pct;
+  }
+
+  /** 엔진이 깎은 체력(넘어짐) → 게임 HP · 싸우는 동안 피가 나면 더 빨리 · 체력이 낮아지면 혼잣말 */
+  private fpLowHpSaid = 0;
+  private afterFp3dBody(api: NonNullable<Fp3dLayer['api']>, before: number, dt: number): void {
+    const v = GameState.vitals;
+    if (v.maxHp <= 0) return;
+    let lose = Math.max(0, before - Number(api.P.hp)) / 100 * v.maxHp;
+    if (this.fpState === 'fighting' && GameState.hasStatus('bleed')) lose += BLEED_FIGHT_EXTRA_HP_PER_MIN * (dt / 60);
+    if (lose > 0) GameState.applyIntake(0, 0, -lose, 0);
+    const frac = GameState.vitals.hp / v.maxHp;
+    while (this.fpLowHpSaid < FP_LOW_HP_LINES.length && frac < FP_LOW_HP_LINES[this.fpLowHpSaid]!.below) {
+      // 다쳤을 때만 말한다(굶주림 · 피로로 깎인 체력은 필드의 몫)
+      if (GameState.hasStatus('bleed') || GameState.hasStatus('sprain_wrist') || GameState.hasStatus('sprain_ankle')) this.sayBubble(FP_LOW_HP_LINES[this.fpLowHpSaid]!.ko, true);
+      this.fpLowHpSaid++;
+    }
+  }
+
+  /** 엔진: 넘어져 다쳤다 → 게임 몸 상태. 골절이면 그 자리에서 낚시를 멈춘다 */
+  private onFp3dInjury(k: string): void {
+    const st = injuryStatusOf(k);
+    if (st) GameState.addStatus(st);
+    if (st !== 'fracture') return;
+    if (this.fpState === 'fighting') return;   // 싸우는 중이면 엔진이 싸움을 끝내고(injury) onFp3dEnd가 같은 말로 나간다
+    this.failAndExit(FRACTURE_NO_FISHING_KO, '부목을 대고 병원에 가야 한다');
+  }
+
+  /** 미끄러지며 대를 놓쳤다 — 30%면 바위에 부딪혀 초릿대가 부서진다 */
+  private onRodDropped(fighting: boolean): boolean {
+    const rod = InventoryStore.handRod;
+    const tip = !!rod && rodDropBreaksTip(Math.random());
+    if (rod && tip) InventoryStore.setFault(rod, 'rod_tip');
+    if (!fighting) {
+      if (tip) this.failAndExit('초릿대가 부서졌다', '미끄러지며 놓친 대가 바위에 부딪혔다');
+      else this.sayBubble('대를 다시 주워 들었다');
+    }
+    return tip;
   }
 
   /** 373 D 단속 — 출입통제 구역(테트라포드 위 · 어촌·어항법 과태료 100만 원 이하) · 금지체장 갸프(80만 원). 한 번 나온 동안 한 번만 매긴다 */
@@ -3881,7 +3938,15 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       }
       return;
     }
-    if (ev === 'injury') { this.failAndExit('다쳐서 낚시를 멈췄다', '채비를 거두고 물러났다'); return; }
+    if (ev === 'injury') { this.failAndExit(FRACTURE_NO_FISHING_KO, '부목을 대고 병원에 가야 한다'); return; }
+    if (ev === 'rod_drop') {
+      // 373 E 대가 손에서 빠지며 줄이 터지고 고기는 달아났다 · 30%면 초릿대도 부서진다
+      const tip = this.onRodDropped(true);
+      LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');
+      const lost = InventoryStore.applyRigLoss(InventoryStore.planRigLoss('line_break_leader'));
+      this.failAndExit('미끄러지며 대를 놓쳤다', `${tip ? '초릿대가 바위에 부딪혀 부서졌다' : '줄이 터지고 고기는 달아났다'}${lostLine(lost)}`);
+      return;
+    }
     if (!this.fp3dSound) playHookMiss();
     LedgerStore.lost('escaped');
     const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);

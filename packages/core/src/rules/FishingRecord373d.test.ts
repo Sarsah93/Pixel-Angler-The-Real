@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fp3dShoeOf, SHOE_SLIP, hookReleaseSurvival, fishPersonaOf, soakDurationMs, gaffUndersizePatrolChance } from './FishingRecord373d.js';
-import { chillRatePerHour } from '../types/StatusEffects.js';
+import { fp3dShoeOf, SHOE_SLIP, hookReleaseSurvival, fishPersonaOf, soakDurationMs, gaffUndersizePatrolChance, injuryStatusOf, rodDropBreaksTip, FP_LOW_HP_LINES } from './FishingRecord373d.js';
+import { chillRatePerHour, getStatusEffect } from '../types/StatusEffects.js';
 import { enforcementFineWon } from '../simulation/ForagingEngine.js';
 
 describe('373 D 기록 · 신발 · 단속 · 젖음', () => {
@@ -27,5 +27,25 @@ describe('373 D 기록 · 신발 · 단속 · 젖음', () => {
     const dry = chillRatePerHour({ feelsLikeC: 10, raining: false });
     const wet = chillRatePerHour({ feelsLikeC: 10, raining: false, soaked: 1 });
     expect(dry).toBe(0); expect(wet).toBeGreaterThan(0);
+  });
+});
+
+describe('373 E 다친 몸 · 대 놓침', () => {
+  it('다침은 게임 몸 상태로 — 타박은 남기지 않는다', () => {
+    expect(injuryStatusOf('scrape')).toBe('bleed');
+    expect(injuryStatusOf('wrist')).toBe('sprain_wrist');
+    expect(injuryStatusOf('ankle')).toBe('sprain_ankle');
+    expect(injuryStatusOf('fracture')).toBe('fracture');
+    expect(injuryStatusOf('bruise')).toBeNull();
+    expect(getStatusEffect('sprain_wrist')?.cure).toBe('bandage');
+    expect(getStatusEffect('sprain_ankle')?.moveMult).toBe(0.85);
+  });
+  it('대 놓침 — 30%면 초릿대가 부서진다', () => {
+    expect(rodDropBreaksTip(0.29)).toBe(true);
+    expect(rodDropBreaksTip(0.31)).toBe(false);
+  });
+  it('체력 혼잣말 문턱은 높은 것부터', () => {
+    const b = FP_LOW_HP_LINES.map((l) => l.below);
+    expect([...b].sort((x, y) => y - x)).toEqual(b);
   });
 });

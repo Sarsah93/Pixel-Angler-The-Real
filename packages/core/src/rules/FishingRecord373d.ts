@@ -84,3 +84,43 @@ export function soakDurationMs(wet: number): number {
   const w = Math.max(0, Math.min(1, Number.isFinite(wet) ? wet : 0));
   return w < 0.2 ? 0 : Math.round(w * 30 * 60_000);
 }
+
+// ── 373 E — 다친 몸 · 체력 · 대 놓침(사용자 결정 2026-12-09) ──────────────────
+
+/** 엔진이 넘어질 때 고르는 다침 — 엔진 `INJ`와 같은 키 */
+export type Fp3dInjury = 'bruise' | 'scrape' | 'wrist' | 'ankle' | 'fracture';
+
+/**
+ * 다침 → 게임 몸 상태(StatusEffects). 타박은 엔진 안에서 45초 팔 힘만 빠지고 끝나 몸 상태를 남기지 않는다.
+ * 찰과 = 출혈(붕대) · 손목 · 발목 삐끗 = 염좌(붕대 · 쉬기) · 뼈 = 골절(부목 · 병원 — 그 자리에서 낚시를 멈춘다).
+ */
+export function injuryStatusOf(k: string): 'bleed' | 'sprain_wrist' | 'sprain_ankle' | 'fracture' | null {
+  return k === 'scrape' ? 'bleed' : k === 'wrist' ? 'sprain_wrist' : k === 'ankle' ? 'sprain_ankle' : k === 'fracture' ? 'fracture' : null;
+}
+
+/** 골절이면 1인칭 낚시를 시작하지도 이어 가지도 못한다(사용자 결정 「심각한 골절로 인해 낚시를 할 수 없다!」) */
+export const FRACTURE_NO_FISHING_KO = '심각한 골절로 낚시를 할 수 없다!';
+
+/**
+ * 싸우는 동안 출혈은 더 빨리 체력을 깎는다 — 몸 상태 「출혈」 1분 1.5에 더하는 값(1분당).
+ * 출혈 중 싸움 10분이면 체력 30을 잃는다(평소 15) — 「스스로 그만둘 수밖에」(사용자 결정).
+ */
+export const BLEED_FIGHT_EXTRA_HP_PER_MIN = 1.5;
+
+/**
+ * 체력이 이만큼(최대의 비율) 아래로 내려갈 때 주인공이 혼잣말로 알린다 — 1인칭에서는 체력 칸을 보이지 않는다(사용자 결정).
+ * 높은 문턱부터 한 번씩.
+ */
+export const FP_LOW_HP_LINES: readonly { below: number; ko: string }[] = [
+  { below: 0.5, ko: '피가 멈추질 않는다' },
+  { below: 0.3, ko: '눈앞이 핑 돈다. 이제 그만 올라가야겠다' },
+  { below: 0.15, ko: '다리에 힘이 풀린다' },
+];
+
+/** 대를 놓쳐 바위에 떨어뜨리면 초릿대가 부서질 확률(사용자 결정 「대 놓침 → 초릿대 고장」 · 372(4) 제안 30%) */
+export const ROD_DROP_TIP_P = 0.3;
+
+/** 대 놓침 한 번 — 초릿대가 부서졌는가(난수 하나 · 시험용 rnd) */
+export function rodDropBreaksTip(rnd: number): boolean {
+  return rnd < ROD_DROP_TIP_P;
+}

@@ -29,10 +29,14 @@ export interface Fp3dExt {
   inspectRot?: { x: number; y: number; z: number };
   /** 373 D 테트라포드 위 단속 — 12초마다 걸릴 확률(밤엔 반) */
   patrolP?: number;
+  /** 373 E 몸(체력 · 다친 몸)은 게임이 맡는다 — 엔진 출혈은 끄고, 체력은 게임이 매 프레임 넣는다 */
+  gameBody?: boolean;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
-export interface Fp3dGearInfo { k: 'net_torn' | 'net_pole' | 'patrol' }
+export interface Fp3dGearInfo { k: 'net_torn' | 'net_pole' | 'patrol' | 'rod_drop' }
+/** 373 E 넘어져 다쳤다 — 엔진 `INJ` 키 · 그 뒤 엔진 체력 */
+export interface Fp3dInjuryInfo { k: 'bruise' | 'scrape' | 'wrist' | 'ankle' | 'fracture'; hp: number }
 
 /** 373 C 뜰채 — 자루(L · 마디 n) · 테 반지름 R(m) · 그물 재질 · 들 수 있는 무게 × 길이 · 테 한계 · 찢김 · 자루 꺾임 확률 */
 export interface Fp3dNetSpec {
@@ -118,7 +122,7 @@ export interface Fp3dApi {
   F: Record<string, unknown> & { on: boolean; bail: boolean; notch: number; dist: number; depth: number; t: number; kg?: number };
   LAND: Record<string, unknown> & { mode: string | null };
   /** 373 D 서는 자리 · 젖음(0~1) · 단속 횟수 */
-  P: Record<string, unknown> & { wet: number; fines: number; foot: unknown };
+  P: Record<string, unknown> & { wet: number; fines: number; foot: unknown; hp: number; inj: { bruise: number; scrape: boolean; wrist: boolean; ankle: boolean; fracture: boolean } };
   info: { rects: number; tetrapods: number; buildings: number; ms: number };
 }
 
@@ -129,7 +133,7 @@ export interface Fp3dEnv {
   dom?: boolean;
   ext?: Fp3dExt;
   opts?: Record<string, unknown>;
-  on?: (type: 'end' | 'gear', info: Fp3dEndInfo | Fp3dGearInfo) => void;
+  on?: (type: 'end' | 'gear' | 'injury', info: Fp3dEndInfo | Fp3dGearInfo | Fp3dInjuryInfo) => void;
 }
 
 export function createFp3d(env: Fp3dEnv): Fp3dApi | null;

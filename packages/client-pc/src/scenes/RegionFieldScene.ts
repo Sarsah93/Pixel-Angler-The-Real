@@ -22,7 +22,7 @@ import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
-import { buildFp3dStage, fp3dBearing, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대
+import { buildFp3dStage, fp3dBearing, FRACTURE_NO_FISHING_KO, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대 · 373 E 골절
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
@@ -4776,6 +4776,8 @@ export class RegionFieldScene extends Phaser.Scene {
       }
       return;
     }
+    // 373 E — 골절이면 낚시를 할 수 없다(사용자 결정 「심각한 골절로 인해 낚시를 할 수 없다!」 — 부목 · 병원)
+    if (GameState.hasStatus('fracture')) { this.floatingHint(FRACTURE_NO_FISHING_KO); return; }
     // 136차 — 고장난 장비 게이트: 부러진 대·엉킨 스풀로는 던질 수 없다
     const broken = [rod, InventoryStore.equippedReel, InventoryStore.rigFloat]
       .find((it) => it?.fault && !gearUsable(it.fault));

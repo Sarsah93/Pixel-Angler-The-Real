@@ -1736,11 +1736,12 @@ function slipCheck(kind, tensionFrac = 0) {
   sfx('fall');
   if (Math.random() < pDrop) {
     P.rodDur = Math.max(0, P.rodDur - (15 + Math.random() * 25));
-    if (F.on) endFight('rod_drop'); else { say('미끄러지며 대를 떨어뜨렸다', 'bad'); logRow(`대를 떨어뜨림 · 대 내구도 ${Math.round(P.rodDur)}%`); }
+    if (F.on) endFight('rod_drop'); else { say('미끄러지며 대를 떨어뜨렸다', 'bad'); logRow(`대를 떨어뜨림 · 대 내구도 ${Math.round(P.rodDur)}%`); env.on?.('gear', { k: 'rod_drop' }); }   // 373 E 게임이 초릿대 고장(30%)을 굴린다
   } else {
     const dmg = Math.round((5 + Math.random() * 10) * (P.foot ? 1 : 0.5));
     P.hp = Math.max(0, P.hp - dmg); P.lock = 1.8; P.fallT = 1.8; P.fallKind = kind; P.fallSide = Math.random() < 0.5 ? -1 : 1;
     const inj = injure(kind);
+    env.on?.('injury', { k: inj, hp: P.hp });   // 373 E 다친 몸 → 게임 몸 상태(출혈 · 염좌 · 골절)
     say(`미끄러져 넘어졌다 — ${INJ[inj].ko}`, 'bad'); logRow(`넘어짐(${{ step: '옮겨 디디다', surge: '고기가 확 당겨', swell: '너울에 맞아' }[kind]}) · ${INJ[inj].ko} → 게임 몸 상태: ${INJ[inj].game} · 체력 ${P.hp}`);
     if (inj === 'fracture' && F.on) endFight('injury');
   }
@@ -2232,7 +2233,7 @@ function landStep(dt, c) {
     if (k >= 1 && LAND.phase === 'reach') {
       LAND.phase = 'grab';
       const calm = F.kickT <= 0 && (F.st?.pattern ?? 'none') === 'none';
-      if (O.fish === 'flatfish' && !O.gripTool) { P.inj.scrape = true; logRow('맨손 턱 잡기 — 광어 이빨에 손을 베였다 → 게임 몸 상태: 「출혈」'); }
+      if (O.fish === 'flatfish' && !O.gripTool) { P.inj.scrape = true; logRow('맨손 턱 잡기 — 광어 이빨에 손을 베였다 → 게임 몸 상태: 「출혈」'); env.on?.('injury', { k: 'scrape', hp: P.hp }); }
       if (Math.random() < (calm ? 0.88 : 0.35) + (O.gripTool ? 0.08 : 0)) { sfx('splashOut', 0.3, 0, 1.5); startHold(null); }
       else { say(O.fish === 'flatfish' && !O.gripTool ? '이빨에 베이고 퍼덕여 놓쳤다' : '퍼덕여 손에서 빠졌다', 'bad'); F.kickT = 0.35; LAND.mode = null; if (Math.random() < 0.25 * (HPOS[F.hpos]?.mf ?? 1)) endFight('hook_off'); }
     }
@@ -2778,7 +2779,7 @@ function frame(now) {
   if (F.msgT > 0) { F.msgT -= dt; if (F.msgT <= 0) say(''); }
   if (F.catchT > 0 && !EXT.holdKeep) { F.catchT -= dt; if (F.catchT <= 0) $('fp3dCatch').hidden = true; }   // 373 D 게임이 기록지를 다 볼 때까지 들고 있는다
   if (P.inj.bruise > 0) P.inj.bruise -= dt;
-  if (P.inj.scrape && (P.bleedT += dt) > 10) { P.bleedT = 0; P.hp = Math.max(0, P.hp - 1); }   // 출혈 — 붕대 전까지 조금씩
+  if (P.inj.scrape && !EXT.gameBody && (P.bleedT += dt) > 10) { P.bleedT = 0; P.hp = Math.max(0, P.hp - 1); }   // 출혈 — 붕대 전까지 조금씩(373 E 게임에서는 몸 상태 「출혈」이 게임 체력을 깎는다 — EXT.gameBody)
   stat(tension, slip, T, bEl, bYaw);
   pv?.draw(simT);
 }
