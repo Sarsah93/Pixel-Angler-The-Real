@@ -338,6 +338,8 @@ export interface ChillExposure {
   coldResistRank?: number;
   /** 입고 있는 옷(상의·하의·모자·장갑) 수 */
   warmLayers?: number;
+  /** 373 D 너울 · 물보라에 젖은 옷(0 ~ 1) — 비가 그쳐도 젖어 있으면 비 맞은 것과 같이 센다 */
+  soaked?: number;
 }
 
 /**
@@ -351,7 +353,9 @@ export function chillRatePerHour(x: ChillExposure): number {
   const buffer = (x.coldResistRank ?? 0) * TUNING.vitals.coldResistBufferC;
   let rate = 0;
   if (feels <= t.chillColdC - buffer) rate += t.chillColdPerHour;
-  if (x.raining && feels <= t.chillRainC - buffer) rate += t.chillRainPerHour * Math.max(0, Math.min(1, x.rainExposure ?? 1));
+  // 373 D — 젖은 몫 = 비에 젖는 몫과 젖은 옷 가운데 큰 것
+  const wetK = Math.max(x.raining ? Math.max(0, Math.min(1, x.rainExposure ?? 1)) : 0, Math.max(0, Math.min(1, x.soaked ?? 0)));
+  if (wetK > 0 && feels <= t.chillRainC - buffer) rate += t.chillRainPerHour * wetK;
   if (rate <= 0) return 0;
   if (feels <= 0) rate *= t.chillFreezeMult;
   const layers = Math.max(0, Math.min(3, x.warmLayers ?? 0));

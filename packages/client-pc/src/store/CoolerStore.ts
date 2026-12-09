@@ -43,6 +43,9 @@ export interface CoolerFish {
   originRegion?: string;
   /** 373 C 갸프 자국(값이 내린다) · 인벤 이송 시 승계 */
   gaffMark?: 'head' | 'body' | 'tail';
+  /** 373 D 성향 · 바늘 걸린 자리 */
+  pers?: string;
+  hookPos?: string;
   /** 현재 신선도 상태 (매질 규칙에 따라 진행) */
   condition: InvCondition;
   /** 현재 상태에서 누적된 경과 시간 (ms) — 일시정지 구간은 누적되지 않음 */

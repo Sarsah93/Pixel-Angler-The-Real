@@ -96,6 +96,7 @@ export function buildLedgerCards(p: DayLedgerPage, names: LedgerNames): LedgerCa
     const biggest = [...p.catches].sort((a, b) => b.weightG - a.weightG)[0];
     const lines: string[] = [];
     if (biggest) lines.push(`가장 큰 고기 — ${biggest.nameKo} ${biggest.lengthCm.toFixed(0)}cm`);
+    if (biggest?.persLine) lines.push(biggest.persLine);   // 373 D 성향
     const kept = p.catches.filter((c) => c.fate === 'kept').length;
     const rel = p.catches.filter((c) => c.fate === 'released').length;
     const law = p.catches.filter((c) => c.fate === 'lawful').length;

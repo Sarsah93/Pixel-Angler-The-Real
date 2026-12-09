@@ -958,6 +958,7 @@ export class GameStateManager {
     const st = coreTickStatuses(this._statuses, dtMs, { chanceMult: this.skillMult('immunity') });
     // 188차 — 보온 남은 시간 차감 · 저온·비 노출로 오한 발생(AG ③b). 오한→감기→독감은 위 진행 체인이 잇는다.
     if (this._warmMs > 0) this._warmMs = Math.max(0, this._warmMs - dtMs);
+    if (this._soakMs > 0 && env.feelsLikeC !== undefined) this._soakMs = Math.max(0, this._soakMs - dtMs);   // 373 D 젖은 옷은 밖에서 마른다
     if (env.feelsLikeC !== undefined) this.wearClothes(dtMs);   // 359(2) 밖에서 입은 겉옷 · 펼친 우산이 닳는다
     if (this.rollChill(dtMs, env)) st.added.push('chill');
     // 상태이상 지속 피해 + 설사 등 추가 수분 소모
@@ -1246,6 +1247,17 @@ export class GameStateManager {
 
   /** 보온 남은 활동 시간(ms) — 이 동안 오한이 들지 않는다 (세이브 비대상: 수면·불로 언제든 다시 얻는다) */
   private _warmMs = 0;
+  /** 373 D 너울 · 물보라에 젖은 옷 — 남은 시간(ms · 밖에서 보낸 활동 시간) · 젖은 정도(0~1) */
+  private _soakMs = 0;
+  private _soakLevel = 0;
+  /** 373 D 1인칭에서 젖어 나왔다 — 더 많이 젖은 쪽이 이긴다 */
+  soak(wet: number, durationMs: number): void {
+    if (durationMs <= 0) return;
+    this._soakLevel = Math.max(this._soakMs > 0 ? this._soakLevel : 0, Math.max(0, Math.min(1, wet)));
+    this._soakMs = Math.max(this._soakMs, durationMs);
+  }
+  /** 지금 젖어 있는 정도(0~1 · 남은 시간이 줄수록 마른다) */
+  get soakedLevel(): number { return this._soakMs > 0 ? this._soakLevel * Math.min(1, this._soakMs / (10 * 60_000)) : 0; }
   get warmLeftMs(): number { return this._warmMs; }
 
   /**
@@ -1347,6 +1359,7 @@ export class GameStateManager {
       feelsLikeC: env.feelsLikeC, raining, rainExposure: this.rainExposureNow(),
       coldResistRank: env.coldResistRank ?? this.skillRank('life_cold'),
       warmLayers: this.warmLayers(),
+      soaked: this.soakedLevel,   // 373 D 너울에 젖은 옷
     });
     if (rate <= 0) return false;
     return this.rollStatus('chill', 1 - Math.exp(-rate * (dtMs / 3_600_000)));

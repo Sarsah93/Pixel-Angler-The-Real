@@ -93,6 +93,12 @@ class LedgerStoreImpl {
   }
 
   /** 방금 보관으로 적은 고기 n마리를 놓아줌으로 고친다(결정 창에서 놓아주기) */
+  /** 373 D 막 적은 고기에 성향 한 줄을 붙인다(마지막에 적은 같은 어종) */
+  persona(speciesId: string, line: string): void {
+    const p = this.page(); if (!p || !line) return;
+    for (let i = p.catches.length - 1; i >= 0; i--) if (p.catches[i]!.speciesId === speciesId) { p.catches[i]!.persLine = line; return; }
+  }
+
   released(n: number): void {
     const p = this.page();
     if (!p) return;

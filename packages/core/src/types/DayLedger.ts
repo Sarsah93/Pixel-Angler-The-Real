@@ -34,6 +34,8 @@ export interface LedgerCatch {
   weightG: number;
   /** 'kept' 보관 · 'released' 놓아줌 · 'lawful' 금지체장 · 금어기라 놓아줌 */
   fate: 'kept' | 'released' | 'lawful';
+  /** 373 D 잡은 고기의 성향 한 줄(「끝까지 버틴 녀석이었다」) */
+  persLine?: string;
 }
 
 /** 하루 한 장 */

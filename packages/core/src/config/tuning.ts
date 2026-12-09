@@ -17,7 +17,7 @@ import type { DishVariantEffectTuning } from '../types/Cooking.js';
 // 타입
 // ────────────────────────────────────────────────────────────
 /** 단속 위반 종류 — 실제 법의 벌칙 등급(`TUNING.law.fines`) */
-export type ViolationKind = 'ordinance' | 'sizeSeason' | 'unlicensed';
+export type ViolationKind = 'ordinance' | 'sizeSeason' | 'unlicensed' | 'restricted';
 /** 벌금 규칙 한 줄 — 벌금 = min(capWon, max(baseWon, 가진 돈 × ratio)) */
 export interface FineRule {
   /** 기본 금액(원) — 가진 돈이 적어도 이만큼은 문다 */
@@ -1431,6 +1431,7 @@ export interface TuningConfig {
      *  - `ordinance`  조례 위반 채취 · 포획 — 어촌계 어장 보호종, 산란기 도루묵 통발. 실제 법 「1천만 원 이하 벌금」.
      *  - `sizeSeason` 금어기 · 금지체장 위반 — 실제 법 「과태료 80만 원」(정액). ⚠ 지금은 잡는 즉시 자동 방생이라 **적발 지점이 없다**.
      *  - `unlicensed` 무허가 조업(어업인) — 실제 법 「3천만 원 이하 벌금」. ⚠ 지금은 설치 · 판매가 막힐 뿐 **적발 지점이 없다**.
+     *  - `restricted` 출입통제 구역 진입(373 D — 방파제 테트라포드 위) — 어촌·어항법 「과태료 100만 원 이하」.
      */
     fines: Record<ViolationKind, FineRule>;
     /**
@@ -1996,6 +1997,8 @@ export const TUNING: TuningConfig = {
       ordinance: { baseWon: 1_000_000, ratio: 0.3, capWon: 10_000_000 },
       sizeSeason: { baseWon: 800_000, ratio: 0, capWon: 800_000 },
       unlicensed: { baseWon: 3_000_000, ratio: 0.3, capWon: 30_000_000 },
+      // 373 D — 출입통제 구역(방파제 테트라포드 위) · 어촌·어항법 과태료 100만 원 이하(사용자 결정)
+      restricted: { baseWon: 1_000_000, ratio: 0, capWon: 1_000_000 },
     },
     repeatMaxMult: 2,
   },

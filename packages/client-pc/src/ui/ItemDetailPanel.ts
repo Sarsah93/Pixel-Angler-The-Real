@@ -8,7 +8,7 @@
 
 import Phaser from 'phaser';
 import { ensurePixelIcon, addPixelIcon } from './PixelIcon.js';
-import { getCreatureById, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById } from '@tra/core';
+import { getCreatureById, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById, fishPersonaOf } from '@tra/core';
 import { specialtyDisplayName } from '../data/SpecialtyTag.js';
 import { getBlueprint, CRAFT_STATION_LABEL, CRAFT_GROUP_LABEL, getQuestItem } from '@tra/core';
 import { clothingSpecOf, clothingDurabilityPct, clothingEffectMult, CLOTHING_BRANDS } from '@tra/core';   // 359(2) 겉옷 · 우산
@@ -404,7 +404,7 @@ function lineStrengthLabel(item: Pick<InvItem, 'name' | 'lineNo' | 'lineMaterial
   return v ? `${v.lb}lb (${v.kg}kg)` : '-';
 }
 
-function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'wearPct' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion'>): ItemDetailData {
+function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'wearPct' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion' | 'gaffMark' | 'pers' | 'hookPos'>): ItemDetailData {
   const rows: ItemDetailRow[] = [];
   let desc = '';
   // 229차 — 패류독소: 채취 금지 기간에 캔 조개(또는 그것이 들어간 요리). 모든 갈래의 맨 위에 보라 물방울로
@@ -896,6 +896,11 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
           });
         }
       }
+      // 373 D — 잡은 고기의 성향 · 삼킨 바늘 · 갸프 자국(기록지와 같은 글)
+      const pe = fishPersonaOf(item.pers);
+      if (pe) rows.push({ label: '성향', value: pe.line });
+      if (item.hookPos === 'throat') rows.push({ label: '바늘', value: '목구멍 깊이 삼켰다', color: '#e0a080' });
+      if (item.gaffMark) rows.push({ label: '상처', value: { head: '아가미 뒤에 갸프 자국', body: '몸통에 갸프 자국', tail: '꼬리 쪽에 갸프 자국' }[item.gaffMark], color: '#e0a080' });
       // ── 어종 정보 (FISH_DATABASE 조회 — 학명/영문명/제철/서식) ──
       const sp = item.speciesId ? FISH_DATABASE.find((f) => f.id === item.speciesId) : undefined;
       if (sp) {

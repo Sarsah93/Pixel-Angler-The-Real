@@ -21,10 +21,18 @@ export interface Fp3dExt {
   netSpec?: Fp3dNetSpec | null;
   /** 373 C 쓸 수 있는 갸프 제원 */
   gaffSpec?: { ko: string; L: number; n: number; moment: number } | null;
+  /** 373 D 잡은 고기를 들고 있는다(게임이 기록지를 닫을 때까지) */
+  holdKeep?: boolean;
+  /** 373 D 손 보이지 않기 — 고기만 눈앞에 띄워 돌려 본다 */
+  inspect?: boolean;
+  /** 373 D 돌려 본 각(라디안 — x 위아래 · y 좌우 · z 굴림) */
+  inspectRot?: { x: number; y: number; z: number };
+  /** 373 D 테트라포드 위 단속 — 12초마다 걸릴 확률(밤엔 반) */
+  patrolP?: number;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
-export interface Fp3dGearInfo { k: 'net_torn' | 'net_pole' }
+export interface Fp3dGearInfo { k: 'net_torn' | 'net_pole' | 'patrol' }
 
 /** 373 C 뜰채 — 자루(L · 마디 n) · 테 반지름 R(m) · 그물 재질 · 들 수 있는 무게 × 길이 · 테 한계 · 찢김 · 자루 꺾임 확률 */
 export interface Fp3dNetSpec {
@@ -68,7 +76,10 @@ export interface Fp3dScreen {
   /** 대 끝에 걸린 힘(kg) */
   tipKg: number;
   /** 싸움 안내 한마디 · 화살표 */
-  word: { w: string; arrow: string | null } | null;
+  /** 373 D 싸움 안내 — 주인공 혼잣말 한 줄 · 가리킬 자리 · 쓸 키 · 화살표 · 릴 고리 */
+  /** 373 D 들어 보인 고기 입 자리(0~1 — 기록지 사진을 그쪽으로 자른다) */
+  hold?: [number, number] | null;
+  word: { w: string; arrow: string | null; at?: 'tip' | 'reel' | 'low'; keys?: string[]; ring?: 'reel' } | null;
   /** 373 C 엔진이 한 말(n = 몇 번째 — 바뀌면 새 말) */
   say: { t: string; cls: string; n: number } | null;
 }
@@ -97,6 +108,8 @@ export interface Fp3dApi {
   jolt(sec?: number): void;
   /** 다음 프레임에 싸움을 끝낸다 */
   end(ev: string): void;
+  /** 373 D 들어 보이기를 끝낸다 */
+  holdEnd(): void;
   applySky(): void;
   dispose(): void;
   /** 조작 · 상태(엔진 안 값 — 게임이 읽고 쓴다) */
@@ -104,6 +117,8 @@ export interface Fp3dApi {
   O: Record<string, unknown> & { hour: number; weather: string; wave: number; px: number; tide: number; month: number; tideK: string; glove: string; realSun: boolean };
   F: Record<string, unknown> & { on: boolean; bail: boolean; notch: number; dist: number; depth: number; t: number; kg?: number };
   LAND: Record<string, unknown> & { mode: string | null };
+  /** 373 D 서는 자리 · 젖음(0~1) · 단속 횟수 */
+  P: Record<string, unknown> & { wet: number; fines: number; foot: unknown };
   info: { rects: number; tetrapods: number; buildings: number; ms: number };
 }
 

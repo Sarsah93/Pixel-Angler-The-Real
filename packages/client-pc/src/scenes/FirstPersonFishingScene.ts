@@ -117,6 +117,11 @@ import { isGod } from '../dev/DevMode.js';
 import { rollSecondWind, lineHoOf, reelLineCapacityM, reelRetrieveMps, type SecondWindPlan, type FightStatus, type RigLossCause } from '@tra/core';
 import { landingNetSpecOf, gaffSpecOf, hoopRatedKg, netPoleBreakChance, netTearChance, NET_TORN_SLIP_CHANCE, type GaffMark } from '@tra/core';   // 373 C
 import type { Fp3dStage } from '@tra/core';
+import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizePatrolChance, soakDurationMs, enforcementFineWon, getRegionById, calculateTideInfo as calcTide373d } from '@tra/core';   // 373 D
+import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
+import { FpBelt, FpGuideLine, makeKeyChip, type BeltSlotState } from '../fp3d/FpHud.js';
+import { PauseMenu } from '../ui/PauseMenu.js';
+import { outfitWithGear } from '../data/EquipOutfit.js';
 
 export interface FirstPersonFishingInit {
   /** 362 — 필드 착수에서 풍덩을 이미 울렸다(1인칭을 열며 다시 울리지 않는다) */
@@ -428,8 +433,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private uiG!: Phaser.GameObjects.Graphics;
   private stateText!: Phaser.GameObjects.Text;
   private patternText!: Phaser.GameObjects.Text;
-  private coolerCatchText!: Phaser.GameObjects.Text;
-  private coolerChumText!: Phaser.GameObjects.Text;
   /** 어창(쿨러) 3x3 팝업 — 열림 중 낚시 입력 차단 */
   private coolerPanel?: CoolerPanel;
   /** 인벤토리 팝업 (I 토글) — 쿨러 드래그 이송의 대상. 열림 중 낚시 입력 차단 */
@@ -630,7 +633,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     });
     // 371(6) 마우스 휠 = 릴 드랙 노브(위로 굴리면 조이고 아래로 굴리면 푼다 · 싸움 중에도)
     this.input.on('wheel', (_p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) => {
-      if (this.guideHub || this.coolerPanel || this.invPanel || dy === 0) return;
+      if (this.guideHub || this.coolerPanel || this.invPanel || this.fpPause || dy === 0) return;
+      if (this.catchShow?.onWheel(dy)) return;   // 373 D 손 보이지 않기 — 고기를 굴려 본다
       this.turnDragKnob(dy < 0 ? 1 : -1);
     });
     this.input.keyboard!.on('keydown-C', () => { if (!FP3D_PAUSED.chum) this.tossChum(); });   // 373 — 밑밥은 3D로 옮기는 동안 쉰다
@@ -644,6 +648,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.input.keyboard!.on('keyup', (ev: KeyboardEvent) => { if (FP3D_KEYS.has(ev.code)) this.fp3d?.api?.key(ev.code, false); });
     this.input.keyboard!.on('keydown-I', () => this.toggleFpInventory());
     this.input.keyboard!.on('keydown-ESC', () => {
+      if (this.fpPause) { this.closeFpPause(); return; }   // 373 D
       // 198차 — 확인 창·쿨러 정리 창이 떠 있으면 ESC는 그 창만 닫는다(고기를 둔 채 필드로 나가지 않게)
       if (this.releaseConfirm) { this.releaseConfirm.destroy(); this.releaseConfirm = null; return; }
       if (this.quitConfirm) { this.quitConfirm.destroy(); this.quitConfirm = null; return; }
@@ -658,9 +663,19 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         if (!this.coolerPanel.lockedOpen) this.closeCoolerPanel();
         return;
       }
-      if (this.ctrlHint) { this.toggleControlsHint(); return; }
-      if (this.fpState === 'fighting') { this.confirmQuitFight(); return; }   // 373 C(2) 싸움 중 그만두기는 한 번 더 묻는다
-      this.exitToField();
+      if (this.ctrlHint) { this.hideControlsHint(); return; }
+      // 373 D — ESC는 일시정지 메뉴(필드 · 집 · 가게와 같은 길 · 절대 규칙 16). 그만두기는 메뉴 안에서
+      this.openFpPause();
+    });
+    // 373 D 일시정지 메뉴 · 기록지 키
+    this.input.keyboard!.on('keydown', (ev: KeyboardEvent) => {
+      if (this.fpPause) {
+        if (ev.code === 'ArrowUp') this.fpPause.move(-1);
+        else if (ev.code === 'ArrowDown') this.fpPause.move(1);
+        else if (ev.code === 'Enter') this.fpPause.activate();
+        return;
+      }
+      if (this.catchShow && !this.coolerSwap?.active && !this.releaseConfirm && !this.coolerPanel && !this.invPanel) this.catchShow.onKey(ev.code);
     });
     this.input.keyboard!.on('keydown-SPACE', () => {
       if (this.coolerPanel || this.invPanel || this.guideHub) return;
@@ -668,6 +683,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       if (this.landingAlert) { this.landingAlert.close(); return; }
       if (this.coolerSwap?.active || this.releaseConfirm || GuideTour.active) return;
       // 155차 — 결과 화면에서 SPACE = 필드 복귀(재캐스팅 폐기)
+      if (this.fpPause || (this.catchShow && this.catchShow.phase !== 'done')) return;   // 373 D 기록지를 고르기 전
       if (this.fpState === 'result' && this.resultContainer) this.exitToField();
     });
     // 우클릭 = 챔질 (입질 시퀀스 판정) / 좌클릭 = 릴링(홀드)·루어 액션(탭/더블탭)
@@ -702,12 +718,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // 199차 — 하단 조작 안내 띠(「우클릭 챔질 · 좌클릭 릴링 · …」)는 R11(창에 조작 안내 금지)로 지웠다.
     //   조작은 상황 가이드(회수·입질·파이트·밑밥 — 첫 상황에서 게임을 멈추고 연다)와 F1 가이드북이 알려 준다.
-    this.buildHelpButton();
     if (!FP3D_PAUSED.chum) this.buildChumGuideButton();
     // 373 C(2) — F1 · / · ? = 조작 보기(3D 화면 위 실제 물건을 가리키는 짧은 말 · 싸움을 멈추지 않는다).
     //   옛 가이드 책 단추 · 가이드 허브는 1인칭에서 쓰지 않는다(긴 읽을거리는 필드 F1 도움말 한 곳)
-    this.input.keyboard!.on('keydown-F1', () => this.toggleControlsHint());
-    this.input.keyboard!.on('keydown-FORWARD_SLASH', () => this.toggleControlsHint());
+    this.input.keyboard!.addCapture('F1');
+    this.input.keyboard!.on('keydown-F1', (e: KeyboardEvent) => { e.preventDefault?.(); this.showControlsHint(); });
+    this.input.keyboard!.on('keydown-FORWARD_SLASH', () => this.showControlsHint());
     // 첫 진입 시 회수/조작 가이드 1회 자동 표시 (세이브 플래그 —
     // 구 텍스트 가이드를 본 레거시 유저(localStorage)는 건너뛴다)
     //   373 — 옛 2D 화면을 찍은 글 가이드라 3D 화면에서는 자동으로 열지 않는다(가리킴 안내로 다시 짠다)
@@ -728,27 +744,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   // ═══════════════════════════════════════════════════
   // 온보딩 가이드 / 도움말 (첫 진입 튜토리얼 + F1 재열람)
   // ═══════════════════════════════════════════════════
-  /** 도움말(?) 버튼 — 로드 반대편 하단(릴이 가려지지 않도록) */
-  private buildHelpButton(): void {
-    // 373 C(2) — 「그만하기」 옆에서 떼어 왼쪽 위로(잘못 눌러 그만두지 않게) · 싸움 중에는 숨긴다(마우스가 대라서)
-    const btn = this.add.container(36, 36).setDepth(95);
-    this.helpBtn = btn;
-    const g = this.add.graphics();
-    g.fillStyle(0x14324a, 0.95);
-    g.fillCircle(0, 0, 17);
-    g.lineStyle(1.5, 0x33b0e0, 1);
-    g.strokeCircle(0, 0, 17);
-    const q = this.add.text(0, 0, '?', {
-      fontFamily: 'monospace', fontSize: '16px', color: '#aee8ff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const hit = this.add.circle(0, 0, 17, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => q.setColor('#ffffff'));
-    hit.on('pointerout', () => q.setColor('#aee8ff'));
-    hit.on('pointerdown', () => this.toggleControlsHint());
-    btn.add([g, q, hit]);
-    applyScreenFixed(btn);
-  }
-
   // ── 통합 가이드 허브 (파이트·회수·밑밥·회뜨기 — 데이터 구동 GuidePanel) ──
   /** 허브 열기 — cat 지정 시 해당 탭으로 (열려 있으면 탭만 전환) */
   private openGuideHub(cat?: GuideCatKey): void {
@@ -1139,90 +1134,13 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.slackWarnText = this.add.text(GAME_WIDTH / 2, 112, '', worldLabelStyle(12, { ink: WORLD_LABEL_WARN })).setOrigin(0.5, 0).setDepth(105).setVisible(false);
     this.patternText = this.add.text(GAME_WIDTH / 2, 120, '', worldLabelStyle(17, { ink: WORLD_LABEL_WARN })).setOrigin(0.5).setDepth(90).setVisible(false);
 
-    // ── 쿨러 (중앙 하단 — 어획 보관함 / 밑밥 보관함 2분할) ──
-    this.buildCooler();
-
-    // ── 그만하기 버튼 (로드 반대편 하단 — 릴이 가려지지 않도록) ──
-    const exitX = this.rodSide === 'right' ? 92 : GAME_WIDTH - 92;
-    const exitBtn = this.add.container(exitX, GAME_HEIGHT - 44).setDepth(95);
-    this.exitBtn = exitBtn;
-    const ebg = this.add.graphics();
-    ebg.fillStyle(0x3a2020, 0.95);
-    ebg.fillRoundedRect(-72, -20, 144, 40, 6);
-    ebg.lineStyle(2, 0x8a4a4a, 1);
-    ebg.strokeRoundedRect(-72, -20, 144, 40, 6);
-    const etxt = this.add.text(0, 0, '그만하기', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#ffb0a0', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const ehit = this.add.rectangle(0, 0, 144, 40, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    ehit.on('pointerover', () => etxt.setColor('#ffffff'));
-    ehit.on('pointerout', () => etxt.setColor('#ffb0a0'));
-    ehit.on('pointerdown', () => this.exitToField());
-    exitBtn.add([ebg, etxt, ehit]);
-    applyScreenFixed(exitBtn);
+    // 373 D — 파란 어창 상자 · 「그만하기」 단추 대신 허리 벨트(뜰채 · 갸프 · 가방 · 어창 — 시안 B4). 그만두기는 ESC 일시정지 메뉴
+    this.belt = new FpBelt(this, ['N', 'K', 'I', 'C']);
+    this.guideLine = new FpGuideLine(this);
   }
 
-  /** 낚시용 쿨러 — 좌: 어창(클릭 시 3x3 팝업) / 우: 밑밥 게이지 (2026-07-20 확장) */
-  private buildCooler(): void {
-    // 373 — 쿨러는 화면 오른쪽 아래(사용자 지시 「어창/밑밥 위치를 우측 하단으로」) — 3D 화면 가운데(찌 · 고기)를 비운다
-    const cx = GAME_WIDTH - 16 - 174;
-    const cy = GAME_HEIGHT - 58;
-    const cooler = this.add.container(cx, cy).setDepth(92);
-
-    const g = this.add.graphics();
-    // 몸통 (좌우 340px — 어창/밑밥 2분할)
-    g.fillStyle(0x2664a0, 1);
-    g.fillRoundedRect(-170, -34, 340, 62, 8);
-    // 뚜껑
-    g.fillStyle(0x3a7cc0, 1);
-    g.fillRoundedRect(-174, -44, 348, 18, 6);
-    g.lineStyle(2, 0x143a5e, 1);
-    g.strokeRoundedRect(-170, -34, 340, 62, 8);
-    g.strokeRoundedRect(-174, -44, 348, 18, 6);
-    // 중앙 분리선 (2분할)
-    g.lineStyle(2, 0x143a5e, 0.9);
-    g.lineBetween(0, -26, 0, 24);
-    // 손잡이
-    g.lineStyle(3, 0x143a5e, 1);
-    g.strokeRoundedRect(-24, -52, 48, 10, 4);
-    cooler.add(g);
-
-    const catchLbl = this.add.text(-85, -22, '어창', {   // 199차 — '(클릭해서 열기)' 안내 글 삭제(R11)
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#cfe8ff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.coolerCatchText = this.add.text(-85, 2, '0마리', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#ffe28a', fontStyle: 'bold',
-    }).setOrigin(0.5);
-
-    const chumLbl = this.add.text(85, -22, '밑밥 (C)', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#cfe8ff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    this.coolerChumText = this.add.text(85, 2, '', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#ffe28a', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    cooler.add([catchLbl, this.coolerCatchText, chumLbl, this.coolerChumText]);
-
-    // 상호작용: 좌측 = 어창 3x3 팝업 / 우측 = 밑밥 투척
-    const catchHit = this.add.rectangle(-85, -6, 166, 54, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    catchHit.on('pointerdown', () => this.openCoolerPanel());
-    const chumHit = this.add.rectangle(85, -6, 166, 54, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    chumHit.on('pointerdown', () => this.tossChum());
-    cooler.add([catchHit, chumHit]);
-
-    applyScreenFixed(cooler);
-    this.refreshCoolerUi();
-  }
-
-  private refreshCoolerUi(): void {
-    // 쿨러(기타 아이템) 미보유 시 어창/밑밥 기능 비활성 표기
-    if (!InventoryStore.hasCooler()) {
-      this.coolerCatchText?.setText('쿨러 없음');
-      this.coolerChumText?.setText('사용 불가');
-      return;
-    }
-    this.coolerCatchText?.setText(`${CoolerStore.count()} / ${COOLER_CAPACITY}마리`);
-    this.coolerChumText?.setText(CoolerStore.chumRemaining > 0 ? `${CoolerStore.chumRemaining} / ${CoolerStore.chumMax}` : '비어있음');
-  }
+  /** 373 D 어창 수는 벨트가 매 프레임 읽는다(옛 상자 글은 없앴다) */
+  private refreshCoolerUi(): void { /* 벨트가 매 프레임 그린다 */ }
 
   // ── 어창(쿨러) 3x3 팝업 ─────────────────────────────
   private openCoolerPanel(): void {
@@ -1384,7 +1302,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // 도우미/밑밥 가이드 열람 중 — 낚시 진행(조류/침강/입질/파이팅)만 일시정지.
     // 실시간 시계·날씨 연출은 계속되고, 가이드를 닫는 순간부터 액션이 재개된다.
-    if (this.guideHub) return;
+    if (this.guideHub || this.fpPause) return;   // 373 D 일시정지 메뉴도
 
     // 생존 지표 드레인 (125차) — 1인칭 낚시 중에는 서 있는 상태(idle).
     // 가이드 열람(위 return) 중에는 진행하지 않는다 = 활동 시간만 계산.
@@ -2678,12 +2596,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       KarmaStore.add('gaff_undersize');
       LedgerStore.lost('escaped');
       const reason = f.protectReasonKo ?? (f.isClosedSeason ? '금어기' : `금지체장 이하`);
-      this.finishFight(`${f.nameKo} ${f.lengthCm}cm — 방생`,
+      // 373 D — 그 자리에 단속원이 지날 때만 적발(금지체장 벌금 80만 원 — 사용자 결정)
+      if (Math.random() < gaffUndersizePatrolChance(isNightNowKst())) this.onPatrol('sizeSeason');
+      if (this.fp3d?.api) { this.fpState = 'result'; this.fight = null; this.presentProtected(f, `${reason} 개체를 갸프로 찍었다`, '놓아줬지만 상처가 깊어 살기 어렵다'); }
+      else this.finishFight(`${f.nameKo} ${f.lengthCm}cm — 방생`,
         `${f.nameKo} ${f.lengthCm}cm / ${(f.weightG / 1000).toFixed(2)}kg / ${sexLabel}\n\n${reason} 개체를 갸프로 찍었다.\n놓아줬지만 상처가 깊어 살기 어렵다.`, '#e0a080', fishTexture, imgScale);
     } else if (protectedFish) {
       GameState.addLawfulReleaseXp(f.speciesId, f.lengthCm);   // 준법 방생 XP (124차 — 어획 XP × 0.5)
       const reason = f.protectReasonKo ?? (f.isClosedSeason ? '금어기' : `금지체장 이하`);   // 188차 — 대문어 8kg 조례
-      this.finishFight(`${f.nameKo} ${f.lengthCm}cm — 방생`,
+      if (this.fp3d?.api) { this.fpState = 'result'; this.fight = null; this.presentProtected(f, `${reason} 개체다`, '규정대로 놓아준다'); }
+      else this.finishFight(`${f.nameKo} ${f.lengthCm}cm — 방생`,
         `${f.nameKo} ${f.lengthCm}cm / ${(f.weightG / 1000).toFixed(2)}kg / ${sexLabel}\n\n${reason} 개체입니다. 규정에 따라 방생합니다.`, '#9fd0e4', fishTexture, imgScale);
     } else {
       // 도감/기록 등록은 어획 시점 (쿨러 보관/방생 선택과 무관)
@@ -2703,6 +2625,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       for (const x of school) {
         this.sessionCatch.push(`${x.nameKo} ${x.lengthCm}cm (${x.sex === 'M' ? '수컷' : '암컷'})`);
         GameState.addCaughtFish(x.speciesId, x.nameKo, x.lengthCm, x.weightG, 'rod', this.spotKind());
+        if (x === f) { const pe = fishPersonaOf(this.landedPers); if (pe) LedgerStore.persona(x.speciesId, pe.line); }   // 373 D 일지 한 줄
       }
       // 같이 물린 바늘의 미끼도 먹혔다(문 바늘은 챔질 때 이미 소모 · 반짝이 빈 바늘은 소모 없음)
       for (const h of this.schoolHooks) if (InventoryStore.baitNodeFilled(h)) InventoryStore.consumeBaitNode(h);
@@ -2714,7 +2637,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       // 보관/방생 선택은 유저 몫 — 결정 패널은 세트 접근 애니가 정착한 뒤 표시 (겹침 방지)
       this.fpState = 'result';
       this.fight = null;
-        this.time.delayedCall(420, () => {
+        this.time.delayedCall(this.fp3d?.api ? 0 : 420, () => {
         if (this.fpState !== 'result' || this.resultContainer) return;
         if (drop.droppedIndex === null) { this.showCatchDecisionPanel(school, extra, fishTexture); return; }
         // 낚시 성공 팝업(올라온 그대로) 위에 「바늘이 빠졌다」 알림을 한 장 더 띄운다
@@ -2859,6 +2782,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       condition: 'live' as const, equippable: false,
       speciesId: x.speciesId, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex, catchMethod: 'rod' as const,
       gaffMark: this.gaffMarkOf(x),   // 373 C 갸프 자국(값이 내린다)
+      pers: this.persOf(x), hookPos: this.hposOf(x),   // 373 D 성향 · 바늘 자리
       originRegion: GameState.originRegionId,   // 295차 — 가방으로 보관한 고기도 얻은 지역을 기억한다(294는 쿨러 쪽만 붙였다)
     });
     const haulButton: DecisionButton = {
@@ -2873,17 +2797,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
           items: school.map((x) => ({ tpl: invTpl(x), qty: 1 })),
         });
         GameState.markDirty();
-        this.showPostDecisionPanel(`용달로 집에 보냈습니다. 집 앞 우편함에서 찾으세요. (요금 ${haulFee.toLocaleString()}원)`, '#ffe28a', fishTexture, imgScale, n);
+        this.showPostDecisionPanel(`용달이 집 앞 우편함으로 실어다 준다 (요금 ${haulFee.toLocaleString()}원)`, '#ffe28a', fishTexture, imgScale, n);
       }),
     };
-    this.buildDecisionPanel(
-      `${lead.nameKo} ${lead.lengthCm}cm 낚음!${extra.length > 0 ? ` (+${extra.length})` : ''}`,
-      body, cvCss(rr.color), fishTexture,
-      [
+    const buttons: DecisionButton[] = [
         {
-          label: heavy ? '쿨러에 보관' : '쿨러에 보관하기', fill: 0x0d4a2e, stroke: 0x4af2a1, color: '#4af2a1',
+          label: '어창에 넣기', fill: 0x0d4a2e, stroke: 0x4af2a1, color: '#4af2a1',
           disabled: !hasCooler,
-          disabledHint: '쿨러가 없습니다 — 기타 아이템에 쿨러(아이스박스)가 필요합니다',
+          disabledHint: '어창(아이스박스)이 없다',
           onClick: () => {
             // 무리는 통째로 — 자리가 모자라면 한 마리도 넣지 않는다(반쯤 들어가고 나머지가 사라지지 않게)
             const free = COOLER_CAPACITY - CoolerStore.count();
@@ -2895,16 +2816,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
             for (const x of school) {
               CoolerStore.add({
                 speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm,
-                weightG: x.weightG, sex: x.sex, iconTexture: texOf(x), catchMethod: 'rod', originRegion: GameState.originRegionId, gaffMark: this.gaffMarkOf(x),
+                weightG: x.weightG, sex: x.sex, iconTexture: texOf(x), catchMethod: 'rod', originRegion: GameState.originRegionId, gaffMark: this.gaffMarkOf(x), pers: this.persOf(x), hookPos: this.hposOf(x),
               });
             }
             playSfx('cooler_in');
             this.refreshCoolerUi();
-            this.showPostDecisionPanel(n > 1 ? `쿨러에 ${n}마리 보관하였습니다.` : '쿨러에 보관하였습니다.', '#4af2a1', fishTexture, imgScale, n);
+            this.showPostDecisionPanel(n > 1 ? `어창에 ${n}마리 넣었다` : '어창에 넣었다', '#4af2a1', fishTexture, imgScale, n);
           },
         },
         {
-          label: heavy ? '가방에 보관' : '인벤토리에 보관하기', fill: 0x14425e, stroke: 0x33b0e0, color: '#aee8ff',
+          label: '가방에 넣기', fill: 0x14425e, stroke: 0x33b0e0, color: '#aee8ff',
           onClick: () => {
             // 개체마다 길이·무게가 달라 칸을 따로 쓴다 — 전부 들어갈 때만 넣는다(addBundle)
             const ok = InventoryStore.addBundle(school.map((x) => ({ tpl: invTpl(x), qty: 1 })));
@@ -2915,21 +2836,73 @@ export class FirstPersonFishingScene extends Phaser.Scene {
                 : '인벤토리(음식) 공간이 없습니다 — 방생하거나 자리를 비우세요');
               return;
             }
-            this.showPostDecisionPanel(n > 1
-              ? `인벤토리에 ${n}마리 보관하였습니다. (활어 10분부터 신선도 진행)`
-              : '인벤토리에 보관하였습니다. (활어 10분부터 신선도 진행)', '#aee8ff', fishTexture, imgScale, n);
+            this.showPostDecisionPanel(n > 1 ? `가방에 ${n}마리 넣었다` : '가방에 넣었다', '#aee8ff', fishTexture, imgScale, n);
           },
         },
         {
-          label: '방생하기', fill: 0x123a52, stroke: 0x5cd0ff, color: '#9fd0e4',
+          label: '놓아주기', fill: 0x123a52, stroke: 0x5cd0ff, color: '#9fd0e4',
           // 198차 — 잘못 눌러 놓치지 않게 한 번 더 묻는다(사용자 지시)
           onClick: () => this.confirmReleaseCatch(school, () => this.showPostDecisionPanel(
-            n > 1 ? `${n}마리를 모두 방생하였습니다.` : '해당 어종을 방생하였습니다.', '#9fd0e4', fishTexture, imgScale, n)),
+            n > 1 ? `${n}마리를 모두 놓아주었다` : '놓아주었다', '#9fd0e4', fishTexture, imgScale, n)),
         },
         ...(heavy ? [haulButton] : []),
-      ],
-      imgScale, n,
+    ];
+    // 373 D — 3D 화면이면 들어 보이기 → 돌려 보기 → 기록지(A3 · A6). 아니면 옛 결정 창
+    if (this.fp3d?.api) {
+      this.presentCatch(`${lead.nameKo} ${lead.lengthCm}cm`, n, this.catchRecord(school, extra, loadLine.trim()),
+        buttons.map((b, i) => ({ key: String(i + 1), label: b.label, disabled: b.disabled, hint: b.disabledHint, onPick: b.onClick })));
+      return;
+    }
+    this.buildDecisionPanel(
+      `${lead.nameKo} ${lead.lengthCm}cm 낚음!${extra.length > 0 ? ` (+${extra.length})` : ''}`,
+      body, cvCss(rr.color), fishTexture, buttons, imgScale, n,
     );
+  }
+
+  /** 373 D 기록지를 띄운다(처음이면 들어 보이기부터 · 이미 떠 있으면 고를 것만 바꾼다) */
+  private presentCatch(title: string, count: number, record: CatchRecordRow[], choices: CatchChoice[]): void {
+    if (this.catchShow) { this.catchShow.setChoices(choices, record, title, count); this.catchShow.setVisible(true); return; }
+    this.guideLine?.clear(); this.hideControlsHint();
+    this.catchShow = new FpCatchShow(this, { layer: this.fp3d!, title, count, record, choices, flash: (m) => this.sayBubble(m, true) });
+  }
+
+  /** 373 D 보호 개체(금지체장 · 금어기) — 기록지에 붉은 줄 · 고를 것은 놓아주기 하나 */
+  private presentProtected(f: SpawnedFish, why: string, after: string): void {
+    const rec = this.catchRecord([f], [], '');
+    rec.push({ label: '규정', value: why, warn: true });
+    this.presentCatch(`${f.nameKo} ${f.lengthCm}cm`, 1, rec, [{
+      key: '1', label: '놓아주기',
+      onPick: () => { playRelease(); this.showPostDecisionPanel(after, '#9fd0e4'); },
+    }]);
+  }
+
+  /** 373 D 기록지 줄 — 날짜 · 장소 · 물때 · 길이 · 무게 · 성별 · 성향 · 바늘 · 상처(가운뎃점 나열 없이 한 줄에 하나) */
+  private catchRecord(school: SpawnedFish[], extra: string[], loadLine: string): CatchRecordRow[] {
+    const f = this.hookedFish && school.includes(this.hookedFish) ? this.hookedFish : school[0];
+    const kp = kstParts();
+    const hh = Number(kp.hh), ampm = hh === 0 || hh >= 18 ? '밤' : hh < 5 ? '새벽' : hh < 12 ? '오전' : '오후';
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    const rows: CatchRecordRow[] = [
+      { label: '날짜', value: `${kp.mo}월 ${kp.d}일 ${ampm} ${h12}시 ${Number(kp.mi)}분` },
+      { label: '장소', value: getRegionById(this.cfg.region)?.nameKo ?? '바닷가' },
+    ];
+    const tn = this.tideNow(), ti = calcTide373d();
+    const flow = !tn ? '' : /flood/.test(tn.state.phase) ? '들물' : /ebb/.test(tn.state.phase) ? '날물' : '물 멈춤';
+    if (ti?.tidePhaseLabel) rows.push({ label: '물때', value: `${ti.tidePhaseLabel} ${flow}`.trim() });
+    const kg = f.weightG / 1000;
+    rows.push({ label: '크기', value: `${f.lengthCm}cm ${kg >= 1 ? `${kg.toFixed(2)}kg` : `${Math.round(f.weightG)}g`} ${f.sex === 'M' ? '수컷' : '암컷'}` });
+    const rr = fishRarity(f.speciesId, f.lengthCm);
+    rows.push({ label: '등급', value: rr.label });
+    const pe = fishPersonaOf(this.persOf(f));
+    if (pe) rows.push({ label: '성향', value: pe.line });
+    const hp = hookPosOf(this.hposOf(f));
+    if (hp) rows.push({ label: '바늘', value: hp.say, warn: this.hposOf(f) === 'throat' });
+    const gm = this.gaffMarkOf(f);
+    if (gm) rows.push({ label: '상처', value: { head: '아가미 뒤에 갸프 자국', body: '몸통에 갸프 자국', tail: '꼬리 쪽에 갸프 자국' }[gm], warn: gm !== 'head' });
+    if (school.length > 1) rows.push({ label: '함께', value: school.filter((x) => x !== f).map((x) => `${x.nameKo} ${x.lengthCm}cm`).join(', ') });
+    if (extra.length > 0) rows.push({ label: '덤', value: extra.join(', ') });
+    if (loadLine) rows.push({ label: '짐', value: loadLine, warn: true });
+    return rows;
   }
 
   /** 324차 — 용달 확인 창(무엇을 · 얼마에 · 어디로). 돈이 나가는 일이라 한 번 더 묻는다 */
@@ -2952,12 +2925,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private releaseConfirm: ConfirmDialog | null = null;
   private confirmReleaseCatch(school: SpawnedFish[], onYes: () => void): void {
     if (this.releaseConfirm) return;
-    const rows = school.map((x) => `${x.nameKo} ${x.lengthCm}cm${x === this.hookedFish && this.landedGaffMark ? ' — 갸프 자국이 깊다' : ''}`).join('\n');
+    const hurt = (x: SpawnedFish): string => x === this.hookedFish && this.landedGaffMark ? ' — 갸프 자국이 깊다' : this.hposOf(x) === 'throat' ? ' — 삼켰다' : '';
+    const rows = school.map((x) => `${x.nameKo} ${x.lengthCm}cm${hurt(x)}`).join('\n');
+    const weak = school.some((x) => hurt(x) !== '');   // 373 D 놓아줘도 살기 어렵다(삼킨 바늘 · 갸프 자국)
     const dlg = new ConfirmDialog(this,
-      `${school.length > 1 ? `${school.length}마리를 모두` : '이 고기를'} 방생할까요?\n${rows}\n방생한 고기는 되돌릴 수 없습니다.`,
+      `${school.length > 1 ? `${school.length}마리를 모두` : '이 고기를'} 놓아줄까요?\n${rows}\n${weak ? '놓아줘도 살기 어렵다.\n' : ''}놓아준 고기는 되돌릴 수 없습니다.`,
       () => { dlg.destroy(); this.releaseConfirm = null; TitleStore.bump('release', school.length); playRelease(); LedgerStore.released(school.length); onYes(); },
       () => { dlg.destroy(); this.releaseConfirm = null; },
-      { yes: '방생하기', no: '취소', danger: true });
+      { yes: '놓아주기', no: '취소', danger: true });
     this.add.existing(dlg);
     this.releaseConfirm = dlg;
   }
@@ -2965,13 +2940,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 196차 — 쿨러 정리 창(결정 패널을 내리고 연다 · [돌아가기]면 결정 패널을 다시 세운다) */
   private coolerSwap: CoolerSwapPanel | null = null;
   private openCoolerSwap(school: SpawnedFish[], extra: string[], fishTexture?: string): void {
-    this.resultContainer?.destroy();
+    this.catchShow?.setVisible(false);   // 373 D
+    if (!this.catchShow) this.resultContainer?.destroy();
     this.resultContainer = undefined;
     const lead = school.reduce((a, b) => (b.lengthCm > a.lengthCm ? b : a), school[0]);
     const imgScale = fishImageSizeScale(lead.speciesId, lead.lengthCm);
     this.coolerSwap = new CoolerSwapPanel(this, school.map((x) => ({
       speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex,
-      iconTexture: resolveFishTexture(x.speciesId, x.lengthCm, x.sex), gaffMark: this.gaffMarkOf(x), originRegion: GameState.originRegionId,
+      iconTexture: resolveFishTexture(x.speciesId, x.lengthCm, x.sex), gaffMark: this.gaffMarkOf(x), originRegion: GameState.originRegionId, pers: this.persOf(x), hookPos: this.hposOf(x),
     })), {
       onDone: (r) => {
         this.coolerSwap = null;
@@ -2997,6 +2973,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 보관/방생 후 안내 — [필드로 돌아가기] (155차 — 성공해도 같은 자리 재캐스팅은 없다) */
   private showPostDecisionPanel(message: string, color: string, fishTexture?: string, imgScale = 1, schoolCount = 1): void {
     const missing = InventoryStore.getMissingRigParts();
+    if (this.catchShow) {   // 373 D 기록지의 고를 것 자리에 결과 한 줄 · 「Space 필드로 돌아가기」
+      this.catchShow.setVisible(true);
+      this.catchShow.showResult(message, missing.length > 0 ? `채비가 모자라다 ${missing.join(', ')}` : undefined);
+      this.resultContainer = this.catchShow.root;
+      return;
+    }
     const buttons: DecisionButton[] = [{
       label: '필드로 돌아가기 (SPACE)', fill: 0x0d4a2e, stroke: 0x4af2a1, color: '#4af2a1',
       onClick: () => this.exitToField(),
@@ -3337,6 +3319,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
   private flashState(msg: string): void {
     this.stateText.setText(msg);
+    if (this.fp3d) this.sayBubble(msg, true);   // 373 D 3D 화면에서는 상태 줄이 숨어 있다 — 짧은 말풍선으로
     this.time.delayedCall(2200, () => {
       if (this.fpState === 'drift') this.stateText.setText(this.driftHintText());
     });
@@ -3363,8 +3346,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private fightAssist = true;
   /** 373 B 처음 세 번 싸움 — 도움 보조를 꺼도 안내 한마디가 나온다 */
   private fightTutor = false;
-  /** 373 B 싸움 한마디(흰 테 글자 — 대 끝 아래) */
-  private fp3dWord?: Phaser.GameObjects.Text;
   /** 324 → 373 B 스풀에 감아 둔 줄 · 바늘이 버티는 힘 · 바늘에 힘이 걸린 시간 */
   private fightSpoolCapM = 300;
   private hookKg = Infinity;
@@ -3401,7 +3382,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       const onPx = (n: number): void => { this.fp3dPx = n; this.fpsLowT = 0; layer.api?.setPx(n); };
       this.game.events.on('fp3d-px', onPx);
       this.events.once('shutdown', () => this.game.events.off('fp3d-px', onPx));
-      this.fp3dWord = this.add.text(0, 0, '', worldLabelStyle(18)).setOrigin(0.5, 0).setDepth(70).setVisible(false);
       this.fp3dSay = this.add.text(GAME_WIDTH / 2, 150, '', worldLabelStyle(20)).setOrigin(0.5).setDepth(72).setVisible(false);
     });
   }
@@ -3431,7 +3411,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       windMs: kma?.windSpeedMs ?? 2,
       tide: Phaser.Math.Clamp(-(this.cfg.tideLiftM ?? 0), -1.2, 1.2),
       tideK: cs > 0.66 ? 'spring' : cs < 0.33 ? 'neap' : 'mid',
-      realSun: true, px: 2, tutor: false, armK: 10, glove: 'none', spot: 0, turn: 0,
+      realSun: true, px: 2, tutor: false, armK: 10, glove: this.fp3dGlove(), shoe: this.fp3dShoe(), spot: 0, turn: 0,
+      ctrl: true,   // 373 D 방파제 테트라포드 위(F 발판)는 출입통제 구역(사용자 결정)
     };
   }
 
@@ -3506,100 +3487,154 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       api.applySky();
     }
     // 373 C 가이드 · 도움말이 열려 있으면 엔진을 멈춘다(373 A에서는 뒤에서 싸움이 계속 흘렀다)
-    if (this.guideHub) return;
+    layer.ext.patrolP = TETRAPOD_PATROL_P;
+    if (this.guideHub || this.fpPause) return;
     this.tickLandingDraw(dt);
     layer.step(performance.now());
+    this.catchShow?.update(dt);   // 373 D 들어 보이기 → 돌려 보기 → 기록지
     // 릴 노브 화면 자리 — 드랙 · 베일 가리킴 안내가 3D 릴을 가리킨다
     const scr = api.screen();
     this.reelKnobPos = layer.toGame(scr.reel);
-    // 373 B 싸움 한마디(화살표는 겹침 그림) — 대 끝 아래
+    // 373 D 상황 한마디(주인공 혼잣말 + 키 칩 · 화살표와 릴 고리는 엔진 겹침 그림) — 그 일이 일어난 자리 옆
     const tip = layer.toGame(scr.tip);
-    if (this.fp3dWord) {
-      if (fighting && scr.word && tip) {
-        this.fp3dWord.setText(t(scr.word.w)).setVisible(true)
-          .setPosition(Phaser.Math.Clamp(tip.x, 90, GAME_WIDTH - 90), Phaser.Math.Clamp(tip.y + 54, 40, GAME_HEIGHT - 170));
-      } else this.fp3dWord.setVisible(false);
-    }
+    this.guideLine?.update(fighting ? scr.word : null, { tip, reel: layer.toGame(scr.reel), low: { x: GAME_WIDTH / 2, y: (this.belt?.topY ?? GAME_HEIGHT - 80) - 22 } }, dt);
+    this.updateBelt(dt, scr);
     // 373 C 엔진이 한 말(빗나갔다 · 찍었다 · 그물이 찢어졌다 …) — 앞부분만 짧은 말풍선으로
     if (scr.say && scr.say.n !== this.fp3dSayN) {
       this.fp3dSayN = scr.say.n;
       this.sayBubble(scr.say.t.split(' — ')[0], scr.say.cls === 'bad');
     }
     if (this.fp3dSay?.visible && (this.fp3dSayT -= dt) <= 0) this.fp3dSay.setVisible(false);
-    // 373 C(2) 싸움 중에는 단추를 숨긴다(마우스가 대 방향이라 단추를 누르러 가면 대가 휘둘린다) · 조작 보기 따라가기
-    const hideBtns = fighting;
-    this.helpBtn?.setVisible(!hideBtns);
-    this.exitBtn?.setVisible(!hideBtns);
     this.updateControlsHint(layer, scr, dt);
   }
 
-  // ── 373 C(2) 조작 보기 — 3D 화면 위 실제 물건을 가리키는 짧은 말(창 · 글 나열 대신) ──
-  private helpBtn?: Phaser.GameObjects.Container;
-  private exitBtn?: Phaser.GameObjects.Container;
+  // ── 373 D 화면 위 것들 — 허리 벨트 · 상황 한마디 · 조작 칩 · 일시정지 메뉴 ──
+  private belt?: FpBelt;
+  private guideLine?: FpGuideLine;
+  private fpPause?: PauseMenu;
+  private catchShow?: FpCatchShow;
   private quitConfirm: ConfirmDialog | null = null;
-  private ctrlHint?: { g: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[]; key: string; ttl: number };
-  /** 입질을 처음 만났을 때 한 번 — 대 끝을 가리키는 「우클릭 챔질」 */
+  /** 조작 칩(? · F1 · 첫 입질) — 4초 뒤 저절로 사라진다(상시로 띄우지 않는다 — 사용자 지시) */
+  private ctrlHint?: { chips: Phaser.GameObjects.Container[]; key: string; ttl: number; sig: string };
+  /** 입질을 처음 만났을 때 한 번 — 대 끝 옆 「우클릭 챔질」 칩 */
   private biteHintShown = false;
 
-  private toggleControlsHint(ttl = 0): void {
-    if (this.ctrlHint) { this.ctrlHint.g.destroy(); this.ctrlHint.labels.forEach((l) => l.destroy()); this.ctrlHint = undefined; return; }
-    this.ctrlHint = { g: this.add.graphics().setDepth(74), labels: [], key: '', ttl };
+  /** 벨트 칸 상태 — 뜰채 · 갸프(허리 · 손 · 가방) · 가방 · 어창 수. 고기가 다 왔거나 안내가 그 키를 말하면 빛난다 */
+  private updateBelt(dt: number, scr: Fp3dScreen): void {
+    const b = this.belt;
+    if (!b) return;
+    const show = !this.catchShow;
+    b.setVisible(show);
+    if (!show) return;
+    const keys = new Set(scr.word?.keys ?? []);
+    const net = InventoryStore.landingTool('net')?.item ?? null, gaff = InventoryStore.landingTool('gaff')?.item ?? null;
+    const bag = InventoryStore.items.find((i) => i.equipped && i.subCategory === '가방') ?? null;
+    const cooler = InventoryStore.find('inv_cooler') ?? InventoryStore.find('inv_bakkan') ?? null;
+    const st: BeltSlotState[] = [
+      { key: 'N', item: net, hot: keys.has('N') },
+      { key: 'K', item: gaff, hot: keys.has('K') },
+      { key: 'I', item: bag, onClick: () => this.toggleFpInventory() },
+      { key: 'C', item: cooler, count: cooler ? `${CoolerStore.count()}/${COOLER_CAPACITY}` : '', onClick: () => this.openCoolerPanel() },
+    ];
+    b.set(st, dt, this.fpState === 'fighting');
   }
 
-  /** 지금 할 수 있는 조작 — 자리(대 끝 · 릴 · 손 아래)마다 짧은 말 */
-  private controlsFor(): { at: 'tip' | 'reel' | 'hands'; w: string }[] {
+  /** ? · F1 — 지금 쓸 수 있는 조작을 그 자리 옆 키 칩으로 4초(다시 누르면 접는다) */
+  private showControlsHint(ttl = 4): void {
+    if (this.ctrlHint) { this.hideControlsHint(); return; }
+    this.ctrlHint = { chips: [], key: '', ttl, sig: '' };
+  }
+  private hideControlsHint(): void {
+    this.ctrlHint?.chips.forEach((c) => c.destroy());
+    this.ctrlHint = undefined;
+  }
+
+  /** 지금 할 수 있는 조작 — 자리(대 끝 · 릴 · 아래)마다 키 칩 + 한 낱말 */
+  private controlsFor(): { at: 'tip' | 'reel' | 'low'; k: string; w: string }[] {
     if (this.fpState === 'fighting') return [
-      { at: 'tip', w: '마우스로 대 세우기' },
-      { at: 'reel', w: '좌클릭 감기' }, { at: 'reel', w: '휠 드랙' }, { at: 'reel', w: 'R 베일' },
-      { at: 'hands', w: 'N 뜰채' }, { at: 'hands', w: 'K 갸프' }, { at: 'hands', w: 'G 턱 잡기' }, { at: 'hands', w: 'F 발판' },
+      { at: 'tip', k: '마우스', w: '대 세우기' },
+      { at: 'reel', k: 'LMB', w: '감기' }, { at: 'reel', k: 'Wheel', w: '드랙' }, { at: 'reel', k: 'R', w: '베일' },
+      { at: 'low', k: 'N', w: '뜰채' }, { at: 'low', k: 'K', w: '갸프' }, { at: 'low', k: 'G', w: '턱 잡기' }, { at: 'low', k: 'F', w: '발판' },
     ];
     if (this.fpState === 'drift') return [
-      { at: 'tip', w: '우클릭 챔질' },
-      { at: 'reel', w: '좌클릭 감기' }, { at: 'reel', w: '휠 드랙' }, { at: 'reel', w: 'R 베일' },
-      { at: 'hands', w: '← → 채비 옮기기' }, { at: 'hands', w: 'I 가방' }, { at: 'hands', w: 'ESC 그만하기' },
+      { at: 'tip', k: 'RMB', w: '챔질' },
+      { at: 'reel', k: 'LMB', w: '감기' }, { at: 'reel', k: 'Wheel', w: '드랙' }, { at: 'reel', k: 'R', w: '베일' },
+      { at: 'low', k: '← →', w: '채비 옮기기' }, { at: 'low', k: 'ESC', w: '메뉴' },
     ];
     return [];
   }
 
   private updateControlsHint(layer: Fp3dLayer, scr: Fp3dScreen, dt: number): void {
-    // 첫 입질 — 대 끝에 「우클릭 챔질」 4초(멈추지 않는다)
+    // 첫 입질 — 대 끝 옆 「우클릭 챔질」 칩 4초(멈추지 않는다)
     if (!this.biteHintShown && this.fpState === 'drift' && this.prevStage != null && !GameState.getFlag('guideSeen.bite')) {
       this.biteHintShown = true;
       GameState.setFlag('guideSeen.bite');
-      if (!this.ctrlHint) { this.toggleControlsHint(4); this.ctrlHint!.key = 'bite'; }
+      if (!this.ctrlHint) { this.showControlsHint(4); this.ctrlHint!.key = 'bite'; }
     }
     const h = this.ctrlHint;
     if (!h) return;
-    if (h.ttl > 0 && (h.ttl -= dt) <= 0) { this.toggleControlsHint(); return; }
-    const items = h.key === 'bite' ? [{ at: 'tip' as const, w: '우클릭 챔질' }] : this.controlsFor();
+    if ((h.ttl -= dt) <= 0) { this.hideControlsHint(); return; }
+    const items = h.key === 'bite' ? [{ at: 'tip' as const, k: 'RMB', w: '챔질' }] : this.controlsFor();
     const sig = `${h.key}|${items.map((i) => i.w).join('/')}`;
-    if (h.labels.length !== items.length || (h.labels as unknown as { sig?: string }).sig !== sig) {
-      h.labels.forEach((l) => l.destroy());
-      h.labels = items.map((i) => this.add.text(0, 0, t(i.w), worldLabelStyle(15)).setOrigin(0.5).setDepth(75));
-      (h.labels as unknown as { sig?: string }).sig = sig;
+    if (h.sig !== sig) {
+      h.chips.forEach((c) => c.destroy());
+      h.chips = items.map((i) => {
+        const chip = makeKeyChip(this, i.k, 13);
+        const lb = this.add.text(chip.width / 2 + 6, 0, t(i.w), worldLabelStyle(15)).setOrigin(0, 0.5);
+        const c = this.add.container(0, 0, [chip, lb]).setDepth(75);
+        c.setSize(chip.width + 6 + lb.width, 26);
+        applyScreenFixed(c);
+        return c;
+      });
+      h.sig = sig;
     }
     const tip = layer.toGame(scr.tip) ?? { x: GAME_WIDTH * 0.6, y: 120 };
     const reel = layer.toGame(scr.reel) ?? { x: GAME_WIDTH * 0.62, y: GAME_HEIGHT * 0.68 };
-    const anchor = { tip: { x: Phaser.Math.Clamp(tip.x, 60, GAME_WIDTH - 60), y: Phaser.Math.Clamp(tip.y, 30, GAME_HEIGHT - 200) }, reel, hands: { x: GAME_WIDTH / 2, y: GAME_HEIGHT - 70 } };
-    const g = h.g; g.clear();
-    const count: Record<string, number> = { tip: 0, reel: 0, hands: 0 };
-    const total: Record<string, number> = { tip: 0, reel: 0, hands: 0 };
-    items.forEach((i) => { total[i.at]++; });
+    const count: Record<string, number> = { tip: 0, reel: 0, low: 0 };
+    const lows = items.filter((i) => i.at === 'low').length;
     items.forEach((i, k) => {
-      const a = anchor[i.at], n = count[i.at]++, lab = h.labels[k];
+      const c = h.chips[k], n = count[i.at]++;
       let x: number, y: number;
-      if (i.at === 'hands') { x = a.x + (n - (total.hands - 1) / 2) * 118; y = a.y; }
-      else if (i.at === 'reel') { x = a.x - 150; y = a.y - 60 + n * 26; }
-      else { x = a.x; y = a.y + (this.fpState === 'fighting' ? 84 : 46); }   // 싸움 중에는 안내 한마디(대 끝 + 54) 아래
-      x = Phaser.Math.Clamp(x, 70, GAME_WIDTH - 70); y = Phaser.Math.Clamp(y, 24, GAME_HEIGHT - 24);
-      lab.setPosition(x, y);
-      if (i.at !== 'hands') {   // 말 → 가리키는 물건까지 가는 선(흰 테 검은 선)
-        const ex = i.at === 'reel' ? x + lab.width / 2 + 4 : x, ey = i.at === 'reel' ? y : y - 12;
-        g.lineStyle(4, 0xffffff, 0.9).lineBetween(ex, ey, a.x, a.y);
-        g.lineStyle(2, 0x101418, 1).lineBetween(ex, ey, a.x, a.y);
-        g.fillStyle(0xffffff, 1).fillCircle(a.x, a.y, 4); g.fillStyle(0x101418, 1).fillCircle(a.x, a.y, 2.5);
-      }
+      if (i.at === 'low') { x = GAME_WIDTH / 2 + (n - (lows - 1) / 2) * 132 - 40; y = (this.belt?.topY ?? GAME_HEIGHT - 80) - 20; }
+      else if (i.at === 'reel') { x = reel.x - 190; y = reel.y - 70 + n * 30; }
+      else { x = tip.x - 40; y = tip.y + 40; }
+      c.setPosition(Phaser.Math.Clamp(x, 20, GAME_WIDTH - 170), Phaser.Math.Clamp(y, 24, GAME_HEIGHT - 24));
     });
+  }
+
+  /** 373 D 일시정지 메뉴(필드 · 집 · 가게와 같은 메뉴) — 계속하기 · 환경설정 · 낚시 그만하기 */
+  private openFpPause(): void {
+    if (this.fpPause) return;
+    this.reeling = false;
+    this.fpPause = new PauseMenu(this, [
+      { label: '계속하기', action: () => this.closeFpPause() },
+      { label: '환경설정', action: () => { this.closeFpPause(); this.scene.pause(); this.scene.launch('SettingsScene', { returnScene: 'FirstPersonFishingScene' }); } },
+      {
+        label: '낚시 그만하기',
+        action: () => {
+          if (this.catchShow && this.catchShow.phase !== 'done') { this.flashState('먼저 이 고기를 어떻게 할지 정하자'); return; }
+          this.closeFpPause();
+          if (this.fpState === 'fighting') this.confirmQuitFight(); else this.exitToField();
+        },
+      },
+    ]);
+  }
+  private closeFpPause(): void { this.fpPause?.close(); this.fpPause = undefined; }
+
+  /** 장비창 장갑 → 1인칭 손(엔진 장갑 셋 — 기모 · 목장갑 · 해루질 고무장갑) */
+  private fp3dGlove(): string {
+    const g = InventoryStore.items.find((i) => i.equipped && i.subCategory === '장갑');
+    if (!g) return 'none';
+    if (/고무|해루질/.test(g.name)) return 'rubber';
+    if (/목장갑|작업/.test(g.name) || g.id.startsWith('inv_gloves_work')) return 'work';
+    return 'fleece';
+  }
+
+  /** 신은 신발 → 엔진 미끄럼(운동화 1 · 갯바위 단화 0.45 · 스파이크 0.32 · 장화 0.8 — 사용자 결정) */
+  private fp3dShoe(): string {
+    const s = InventoryStore.items.find((i) => i.equipped && i.subCategory === '신발');
+    const look = outfitWithGear(GameState.character.outfit);
+    return fp3dShoeOf(s ? look.shoes : undefined, s?.name);
   }
 
   /** 373 C(2) 싸움 중 그만두기 — 고기를 놓는다 */
@@ -3634,6 +3669,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private fp3dSayT = 0;
   /** 엔진에서 갸프가 들어간 자리(잡은 고기에 남는다) */
   private landedGaffMark: GaffMark | null = null;
+  /** 373 D 엔진이 정한 이 고기의 성향 · 바늘 걸린 자리 */
+  private landedPers: string | null = null;
+  private landedHpos: string | null = null;
   private landingNetId?: string;
   private landingDrawSec = { net: 0, gaff: 0 };
   private landingOut = { net: false, gaff: false };
@@ -3645,6 +3683,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.fp3dSay.setText(t(text)).setColor(warn ? WORLD_LABEL_WARN : '#000000').setVisible(true);
     this.fp3dSayT = 2.2;
   }
+
+  /** 373 D 걸린 고기 하나의 성향 · 바늘 자리(무리 걸림 덤 고기는 없음) */
+  private persOf(x: SpawnedFish): string | undefined { return x === this.hookedFish && this.landedPers ? this.landedPers : undefined; }
+  private hposOf(x: SpawnedFish): string | undefined { return x === this.hookedFish && this.landedHpos ? this.landedHpos : undefined; }
 
   /** 잡은 고기 중 갸프로 찍은 것(걸린 고기 하나 — 무리 걸림 덤 고기는 아니다) */
   private gaffMarkOf(x: SpawnedFish): GaffMark | undefined {
@@ -3705,10 +3747,27 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
 
   /** 엔진 — 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
-  private onLandingGear(k: 'net_torn' | 'net_pole'): void {
+  private onLandingGear(k: 'net_torn' | 'net_pole' | 'patrol'): void {
+    if (k === 'patrol') { this.onPatrol('restricted'); return; }
     const it = this.landingNetId ? InventoryStore.find(this.landingNetId) : undefined;
     if (it) InventoryStore.setFault(it, k);
     if (k === 'net_pole' && this.fp3d?.ext) this.fp3d.ext.netSpec = null;   // 이 싸움에서는 더 못 쓴다
+  }
+
+  /** 373 D 단속 — 출입통제 구역(테트라포드 위 · 어촌·어항법 과태료 100만 원 이하) · 금지체장 갸프(80만 원). 한 번 나온 동안 한 번만 매긴다 */
+  private patrolFined = false;
+  private onPatrol(kind: 'restricted' | 'sizeSeason'): void {
+    if (this.patrolFined) { this.sayBubble('해경이 다시 내려가지 말라고 한다', true); return; }
+    this.patrolFined = true;
+    const coins = GameState.player.inventory.coins;
+    const fine = enforcementFineWon(coins, kind);
+    const paid = GameState.addCoins(-fine, false, 'fine') ? fine : (GameState.addCoins(-coins, false, 'fine'), coins);
+    const repLine = GameState.applyEnforcementRep();
+    GameState.markDirty();
+    this.cameras.main.flash(220, 200, 40, 40);
+    this.sayBubble(kind === 'restricted' ? `출입통제 구역이라 과태료 ${paid.toLocaleString()}원을 냈다` : `금지체장 단속에 걸려 벌금 ${paid.toLocaleString()}원을 냈다`, true);
+    this.registry.set('fp_exit_msg', kind === 'restricted' ? `테트라포드 출입통제 단속에 걸려 과태료 ${paid.toLocaleString()}원을 냈다` : `금지체장 고기를 갸프로 찍어 벌금 ${paid.toLocaleString()}원을 냈다`);
+    void repLine;
   }
 
   /** 싸움 중 — 엔진이 싸움 · 랜딩을 굴린다. 게임은 거리 · 베일을 받아 적고, 줄 피로(마모)를 쌓는다 */
@@ -3776,7 +3835,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.fpState !== 'fighting' || !this.hookedFish) return;
     this.fightElapsedSec = info.t;
     const ev = info.ev;
-    if (ev === 'landed') { this.landedGaffMark = info.gaffMark ?? null; this.onLanded(); return; }
+    if (ev === 'landed') { this.landedGaffMark = info.gaffMark ?? null; this.landedPers = info.pers ?? null; this.landedHpos = info.hpos ?? null; this.onLanded(); return; }
     if (ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'lift_break') {
       // 373 B — 끊어진 곳 아래 전부(사용자 결정): 원줄 · 원줄 매듭 = 원줄 부속부터 아래 전부 · 도래 매듭 · 목줄 = 도래 아래 · 바늘 매듭 = 바늘 · 미끼
       const cause: RigLossCause = info.weak === 'main' || info.weak === 'conn' ? 'line_break_main'
@@ -3836,6 +3895,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.snagChoice) { this.resolveSnag('break'); return; }
     // 207차 — 걸린 채로는 감아 들일 수 없다 — 먼저 대처한다
     if (this.snagStuck && this.fpState === 'drift') { this.onSnagged(); return; }
+    // 373 D 너울 · 물보라에 젖은 채 나가면 필드에서도 한동안 젖어 있다(추운 날이면 오한 — 비 맞은 것과 같은 길)
+    const wet = Number(this.fp3d?.api?.P.wet ?? 0);
+    if (wet > 0) GameState.soak(wet, soakDurationMs(wet));
+    this.catchShow?.destroy(); this.catchShow = undefined;
+    this.closeFpPause();
     fadeOutThen(this, () => {
       this.scene.stop();
       this.scene.resume('RegionFieldScene');

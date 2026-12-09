@@ -1170,3 +1170,5 @@ export {
 export type { DineStyle, DineStyleDef, DineTable, DineCrowdEnv } from './types/Dine.js';
 export { DINE_STYLES, DINE_STYLE_IDS, dineStyleFromName, dineIsOld, dineTableOf, dineIsOpen } from './db-schema/DineStyles.js';
 export { dineOccupancy, dineArrivalPerMin, dineInitialGuests, dineStayMinutes } from './simulation/DineCrowd.js';
+// 373 D — 잡은 고기 기록(성향 · 바늘 자리) · 신발 미끄럼 · 단속 · 젖음
+export * from './rules/FishingRecord373d.js';

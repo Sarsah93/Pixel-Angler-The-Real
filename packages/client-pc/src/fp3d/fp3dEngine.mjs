@@ -1413,7 +1413,7 @@ const P = { foot: null, move: null, hp: 100, rodDur: 100, lock: 0, fallT: 0, wet
 const ORG = { x: 0, y: 0, z: 0, set: false };
 /** 큰 너울(덮침) — 예고 3.2초(경고 표시 깜박 · 흰 마루가 다가옴 · 낮은 울림) → 테트라포드에 부딪힘 */
 const SW = { next: 20 + Math.random() * 20, inc: -1, x: 0, z: 0 };
-const SHOE = { sneaker: { ko: '운동화', k: 1.0 }, felt: { ko: '갯바위화(펠트)', k: 0.45 }, spike: { ko: '스파이크', k: 0.32 } };
+const SHOE = { sneaker: { ko: '운동화', k: 1.0 }, felt: { ko: '갯바위화(펠트)', k: 0.45 }, spike: { ko: '스파이크', k: 0.32 }, rubber: { ko: '갯바위 단화(논슬립 고무)', k: 0.45 }, boots: { ko: '장화', k: 0.8 } };   // 373 D 사용자 결정
 const radial = (bear) => new THREE.Vector3(Math.sin(bear * D2R), 0, -Math.cos(bear * D2R));
 const worldAt = (bear, dist) => { const o = ORG.set ? ORG : cam0(); return [Math.sin(bear * D2R) * dist + o.x, Math.cos(bear * D2R) * -dist + o.z]; };
 /** 373 게임 고기 · 장비 — 몸 모양(7)으로 시험장 어종 틀을 빌리고, 게임 값(이름 · 무게 · 길이 · 줄 · 드랙 · 대)을 덮는다 */
@@ -1593,6 +1593,12 @@ function drawOverlay(reelPos, tipPos, tensionFrac, tut) {
     ox.lineWidth = 2 * u; ox.strokeStyle = tensionFrac > 0.85 ? '#ff5a4a' : tensionFrac > 0.6 ? '#f0c830' : '#e8eef2';
     ox.beginPath(); ox.arc(sx, sy, r, a0, a0 + (a1 - a0) * cl(tensionFrac, 0, 1)); ox.stroke();
   }
+  if (tut?.ring === 'reel' && sz <= 1) {
+    // 373 D 릴 둘레 숨 쉬는 고리 — 「여기」를 가리킨다(글 대신)
+    const k = 0.5 + 0.5 * Math.sin(performance.now() / 220), r = (16 + 4 * k) * u;
+    ox.lineWidth = 3 * u; ox.strokeStyle = 'rgba(0,0,0,0.55)'; ox.beginPath(); ox.arc(sx, sy, r, 0, Math.PI * 2); ox.stroke();
+    ox.lineWidth = 2 * u; ox.strokeStyle = `rgba(240,192,64,${(0.55 + 0.45 * k).toFixed(2)})`; ox.beginPath(); ox.arc(sx, sy, r, 0, Math.PI * 2); ox.stroke();
+  }
   if (tut?.arrow) {
     let [tx, ty] = toScreen(tipPos); tx = cl(tx, 30 * u, IW - 30 * u); ty = cl(ty, 30 * u, IH - 60 * u);
     if (tut.arrow === 'wheel') {
@@ -1647,21 +1653,39 @@ function tutorState(tension, slip) {
   return { say: '고기가 멈춘 틈에 감으세요', why: '대 끝이 「쿡쿡」 = 고기가 머리를 흔드는 것, 쭉 끌려가면 달리는 것' };
 }
 
-/** 373 B 게임 싸움 안내 — 짧은 말 한마디 + 화살표(가리킴 · R15). 글로 늘어놓지 않는다 */
+/** 373 D 게임 싸움 안내 — 사용자 지시 「AI 같지 않으면서, 너무 단답형 명령조가 아니면서, 너무 많은 글이 아니면서, 필요하면 화살표 · 하이라이트」.
+ *  시험장 안내(tutorState)에서 따오되 게임에 맞게 — 주인공의 혼잣말 한 줄(보이는 것 + 하려는 것) · 가리킬 자리(at) · 쓸 키(keys) · 화살표 · 릴 둘레 고리(ring).
+ *  [Space]로 입질 걸기처럼 시험장에만 있는 조작 · 「왜」 설명 줄은 쓰지 않는다 */
 function tutWord(tension, slip) {
-  const st = F.st; if (!F.on || !st) return null;
-  if (F.free) return { w: '베일 닫기', arrow: 'up' };
-  if (F.wedge) return { w: '늦춰', arrow: null };
-  if (F.rub) return { w: '대를 세워', arrow: 'up' };
-  if (F.t < 2.2) return { w: '감아', arrow: null };
-  if (F.rise > 0 || F.jump || st.pattern === 'jump') return { w: '대를 낮춰', arrow: 'down' };
-  if (st.pattern === 'dive') return { w: '버텨', arrow: 'up' };
-  if (st.pattern === 'lateral') return { w: st.lateralDir > 0 ? '대를 왼쪽으로' : '대를 오른쪽으로', arrow: st.lateralDir > 0 ? 'left' : 'right' };
-  if (slip > 0.05) return { w: '감지 마', arrow: null };
-  if (tension > 0.85) return { w: '드랙 풀기', arrow: 'wheel' };
-  if (st.slackRisk > 0.4) return { w: '감아', arrow: null };
-  if (!LAND.mode && F.dist < 9 && (st.subdue ?? 0) > 45) return { w: F.kg > 6 && !spec().ceph ? '갸프 K' : '턱 잡기 G', arrow: 'down' };
-  if (st.subdue > 75) return { w: '끌어와', arrow: null };
+  const st = F.st;
+  if (LAND.mode === 'net') {
+    if (!LAND.reachOK) return { w: '뜰채가 닿지 않는다. 발판으로 내려가 볼까', at: 'low', keys: P.foot ? [] : ['F'], arrow: 'down' };
+    if (LAND.phase === 'lift' || LAND.phase === 'retrieve') return null;
+    if (!LAND.dipOn) return { w: '테를 고기 앞에 대고 담그자', at: 'low', keys: ['WASD', 'Space'], arrow: 'down' };
+    return { w: '머리부터 테 위로 끌어와서 뜨자', at: 'low', keys: ['Space'], arrow: 'up' };
+  }
+  if (LAND.mode === 'gaff') {
+    if (!LAND.reachOK) return { w: '갸프가 아직 닿지 않는다', at: 'low', arrow: 'down' };
+    if (LAND.phase === 'lift' || LAND.phase === 'retrieve') return null;
+    return { w: '아가미 뒤를 노려서 찍자', at: 'low', keys: ['WASD', 'Space'], arrow: 'down' };
+  }
+  if (LAND.mode) return null;
+  if (!F.on || !st) return null;
+  if (F.free) return { w: '물고 달린다. 베일을 닫아 걸자', at: 'reel', keys: ['R'], ring: 'reel', arrow: null };
+  if (F.wedge) return { w: '바위 틈에 박혔다. 잠깐 늦춰 주자', at: 'tip', arrow: null };
+  if (F.rub) return { w: '줄이 바위에 쓸린다. 대를 세워 띄우자', at: 'tip', arrow: 'up' };
+  if (F.t < 2.2) return { w: '걸렸다! 천천히 감아 들이자', at: 'reel', keys: ['LMB'], ring: 'reel', arrow: null };
+  if (F.rise > 0 || F.jump || st.pattern === 'jump') return { w: spec().ceph ? '솟구쳐 먹물을 쏜다. 감기를 멈추자' : '솟구친다. 대를 낮춰 받아 주자', at: 'tip', arrow: 'down' };
+  if (st.pattern === 'dive') return { w: '바닥으로 파고든다. 대를 세워 버티자', at: 'tip', arrow: 'up' };
+  if (st.pattern === 'lateral') return { w: '옆으로 달린다. 대를 반대로 눕히자', at: 'tip', arrow: st.lateralDir > 0 ? 'left' : 'right' };
+  if (slip > 0.05) return { w: '드랙이 운다. 지금은 감지 말고 버티자', at: 'reel', ring: 'reel', arrow: null };
+  if (tension > 0.85) return { w: '줄이 버거워한다. 드랙을 조금 풀어 주자', at: 'reel', keys: ['Wheel'], arrow: 'wheel' };
+  if (st.slackRisk > 0.4) return { w: '줄이 늘어졌다. 감아서 팽팽하게', at: 'reel', keys: ['LMB'], ring: 'reel', arrow: null };
+  if (F.dist < 9 && (st.subdue ?? 0) > 45) return F.kg > 6 && !spec().ceph
+    ? { w: '다 왔다. 갸프로 찍어 올리자', at: 'low', keys: ['K'], arrow: 'down' }
+    : { w: '다 왔다. 뜰채로 뜰까, 턱을 잡을까', at: 'low', keys: ['N', 'G'], arrow: 'down' };
+  if (!P.foot && F.dist < 15) return { w: '발판으로 내려가면 물이 보이겠다', at: 'low', keys: ['F'], arrow: null };
+  if (st.subdue > 75) return { w: '힘이 빠졌다. 이제 끌어오자', at: 'reel', keys: ['LMB'], arrow: null };
   return null;
 }
 
@@ -2211,6 +2235,20 @@ function landStep(dt, c) {
     }
     return;
   }
+  if (LAND.mode === 'hold' && EXT.inspect) {
+    // 373 D 손 보이지 않기 — 고기만 눈앞 가운데에 띄워 마우스로 돌려 본다(옆면이 나를 보는 자세에서 시작 · 머리 오른쪽)
+    // 카메라가 지금 보는 쪽 한가운데 · 몸 길이가 화면 폭의 절반쯤 되는 거리
+    const len = fishLen(), R = EXT.inspectRot ?? { x: 0, y: 0, z: 0 };
+    const cf = camera.getWorldDirection(V(0, 0, 0)), cr = cf.clone().cross(V(0, 1, 0)).normalize(), cu = cr.clone().cross(cf).normalize();
+    const C = cam.clone().addScaledVector(cf, 0.12 + len * 1.55);
+    const q = new THREE.Quaternion().setFromAxisAngle(cu, R.y).multiply(new THREE.Quaternion().setFromAxisAngle(cr, R.x)).multiply(new THREE.Quaternion().setFromAxisAngle(cf, R.z));
+    const X = cr.clone().applyQuaternion(q), Zs0 = cf.clone().negate().applyQuaternion(q);
+    const Yv = Zs0.clone().cross(X).normalize(), Zs = X.clone().cross(Yv).normalize();
+    const pos = C.clone().addScaledVector(X, len * 0.5);
+    fishMesh.matrixAutoUpdate = false; fishMesh.matrix.makeBasis(X, Yv, Zs).scale(V(len, len, len)).setPosition(pos); fishMesh.matrixWorldNeedsUpdate = true;
+    LAND.holdMouth = pos.clone(); fishMat.uniforms.uSurf.value = -999;
+    return;
+  }
   if (LAND.mode === 'hold') {
     LAND.t += dt;
     const len = fishLen(), L = LAND.hand === 'L', t = LAND.t;
@@ -2291,7 +2329,7 @@ function frame(now) {
   // 단속 — 출입 통제 방파제의 테트라포드 위(낮에 더 자주)
   if (O.ctrl && P.foot && !P.move) {
     P.patrolT += dt;
-    if (P.patrolT > 12) { P.patrolT = 0; if (Math.random() < 0.2 * (1 - 0.5 * nightK)) { P.fines += 1; sfx('whistle'); say('해경 단속 — 출입 통제 구역 · 과태료', 'bad'); logRow(`단속 ${P.fines}번째 · 과태료(시범 값 10만 원) · 상판으로 올라섬`); stepToggle(); } }
+    if (P.patrolT > 12) { P.patrolT = 0; if (Math.random() < (EXT.patrolP ?? 0.2) * (1 - 0.5 * nightK)) { P.fines += 1; sfx('whistle'); say('해경 단속 — 출입 통제 구역 · 과태료', 'bad'); logRow(`단속 ${P.fines}번째 · 과태료 · 상판으로 올라섬`); env.on?.('gear', { k: 'patrol' }); stepToggle(); } }   // 373 D 게임은 확률(EXT.patrolP)을 주고 과태료(어촌·어항법 100만 원 이하)는 게임이 매긴다
   } else P.patrolT = Math.max(0, P.patrolT - dt);
 
   // 겨눔 — 마우스 자리(좌우 = 방향 ±42° · 위아래 = 세운 높이 5 ~ 73°). 실제 대는 이 방향으로 팔이 끌어당길 뿐, 줄 힘에 빨려 간다
@@ -2715,9 +2753,12 @@ function frame(now) {
   if (F.knobT > 0) F.knobT -= dt;
   const bendLoad = cl(T / s.rodKg, 0, 1.5);
   soundTick(dt, { twist: EXT.twist ?? 0, bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
+  const hideRig = LAND.mode === 'hold' && EXT.inspect ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
+  hideRig.forEach((o) => { o.visible = false; });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  hideRig.forEach((o) => { o.visible = true; });
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; }
+  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
   if (!DOM) { O.tutor = !!EXT.tutor; O.cue = EXT.assist ? 'arc' : 'tremble'; SCR.word = EXT.tutor ? tutWord(tension, slip) : null; }
   const tut = DOM ? tutorState(tension, slip) : SCR.word;
   if (DOM || EXT.assist || EXT.tutor) drawOverlay(seat, tip, tension, tut);
@@ -2732,7 +2773,7 @@ function frame(now) {
   if (P.fallT > 0 && P.fallKind === 'swell') { const a = 0.82 * cl((P.fallT - 0.3) / 1.5, 0, 1); ox.fillStyle = `rgba(232,240,244,${a.toFixed(3)})`; ox.fillRect(0, 0, IW, IH); }
   tutorEl.hidden = !tut; if (tut) { tutorSay.textContent = tut.say; tutorWhy.textContent = tut.why; }
   if (F.msgT > 0) { F.msgT -= dt; if (F.msgT <= 0) say(''); }
-  if (F.catchT > 0) { F.catchT -= dt; if (F.catchT <= 0) $('fp3dCatch').hidden = true; }
+  if (F.catchT > 0 && !EXT.holdKeep) { F.catchT -= dt; if (F.catchT <= 0) $('fp3dCatch').hidden = true; }   // 373 D 게임이 기록지를 다 볼 때까지 들고 있는다
   if (P.inj.bruise > 0) P.inj.bruise -= dt;
   if (P.inj.scrape && (P.bleedT += dt) > 10) { P.bleedT = 0; P.hp = Math.max(0, P.hp - 1); }   // 출혈 — 붕대 전까지 조금씩
   stat(tension, slip, T, bEl, bYaw);
@@ -2878,6 +2919,8 @@ Object.assign(API, {
   jolt(sec = 0.25) { F.jolt = Math.max(F.jolt ?? 0, sec); F.kickT = 0.28; },
   /** 다음 프레임에 싸움을 끝낸다(게임이 판정한 것 — 바늘 펴짐) */
   end(ev) { if (F.on) F.pendingEnd = ev; },
+  /** 373 D 들어 보이기를 끝낸다(게임이 기록지를 닫았다) — 다시 던진 셈 */
+  holdEnd() { EXT.holdKeep = false; EXT.inspect = false; F.catchT = 0; },
   /** 게임 키를 엔진 조작으로(뜰채 N · 갸프 K · 턱 G · Space · W/A/S/D · F) */
   key: (code, down = true) => host.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, bubbles: false })),
   dispose() {
