@@ -960,7 +960,7 @@
   const LEASH = 64, PET_FOOT = 58, SEQ = D.pets.seq;
   function updateDog(dtMs) {
     if (O.dog === 'none') return;
-    const p = { x: P.x, y: P.y };
+    const p = { x: P.x, y: P.y }, x0 = DG.x, y0 = DG.y;
     const last = DG.trail[DG.trail.length - 1];
     if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 2) { DG.trail.push(p); if (DG.trail.length > 90) DG.trail.shift(); }
     const follow = LEASH * 0.6;
@@ -981,12 +981,16 @@
       DG.anim = speed >= 0.25 ? 'run' : 'walk'; DG.dir = dirOf(dx, dy);
     }
     const ld = Math.hypot(DG.x - p.x, DG.y - p.y);
-    if (ld > LEASH) {
+    if (ld > LEASH + 0.5) {   // 372(4) 줄 끝에 딱 붙어 선 개가 소수점 오차로 매 프레임 「끌려옴」이 되어 제자리 걸음하던 것 — 반 픽셀 여유
       const k = LEASH / ld, nx = p.x + (DG.x - p.x) * k, ny = p.y + (DG.y - p.y) * k;
       // 371(5) 끌려올 때는 주인 쪽을 보고 걷거나 뛴다(앉은 자세 · 옛 방향 그대로 미끄러지지 않게)
       if (!blockedAt(nx, ny)) { DG.x = nx; DG.y = ny; DG.anim = P.running ? 'run' : 'walk'; DG.dir = dirOf(p.x - DG.x, p.y - DG.y); DG.still = 0; }
       else if (ld > LEASH * 2) { DG.x = p.x - 20; DG.y = p.y + 6; }
     }
+    // 372(4) 걷기 · 뛰기 그림은 실제로 움직였을 때만 — 막혀 못 가거나 줄 끝에서 멈추면 서 있는 그림(제자리 걸음 금지)
+    const moved = Math.hypot(DG.x - x0, DG.y - y0);
+    if ((DG.anim === 'walk' || DG.anim === 'run') && moved < 0.004 * dtMs) { DG.stuck = (DG.stuck ?? 0) + dtMs; if (DG.stuck > 120) DG.anim = 'idle'; }
+    else DG.stuck = 0;
   }
   /** 지금 개 그림 칸(자세 · 몇째 장 · 열) */
   function dogFrame() {

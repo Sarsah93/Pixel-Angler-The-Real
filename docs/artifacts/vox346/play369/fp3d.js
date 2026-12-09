@@ -15,7 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false };
 try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 const save = () => { try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
 
@@ -1098,6 +1098,7 @@ function hookUp() {
   F.air = 0; F.wedge = null; F.wear = 0; F.rub = false; F.rubAt = null; F.rigSnag = null; F.broke = null;
   Object.assign(F, { last: null, t: 0, on: true, jump: null, rise: 0, prevPattern: 'none', jolt: 0, kickT: 0, endT: 0, inkT: 0, roll: 0, rollV: 0 });
   F.bear = camYaw() + IN.rodYaw * 0.5 + (Math.random() - 0.5) * 12; F.dist = F.d0 = O.dist; F.depth = 1.0;
+  if (RIG.set) { const o = ORG.set ? ORG : cam0(), dx = RIG.x - o.x, dz = RIG.z - o.z; F.bear = Math.atan2(dx, -dz) / D2R; F.dist = F.d0 = Math.max(6, Math.hypot(dx, dz)); }   // 찌가 있던 자리에서 문다
   F.fwd.copy(radial(F.bear));
   fishMesh.geometry = fishGeoOf(s.shape); fishMesh.visible = true;
   const [x, z] = worldAt(F.bear, F.dist); burst(x, z, 10, 0.8, s.lenM);
@@ -1139,13 +1140,14 @@ function weakParts() {
   let weak = parts[0]; for (const p of parts) if (p.kg < weak.kg) weak = p;
   return { parts, weak };
 }
-const ENDT = { injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
+const ENDT = { lift_break: '들어 올리다 줄이 터졌다', lift_off: '들어 올리다 바늘이 빠졌다', injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
 function endFight(ev) {
   const t = ENDT[ev] ?? '';
-  const breaks = ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break';
+  const breaks = ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'lift_break';
   const W = breaks ? weakParts().weak : null;
   if (ev === 'landed') showCatch(); else say(W ? `${t} — 끊어진 곳: ${W.ko}` : t, 'bad');
-  if (breaks || ev === 'rod_drop') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped' || ev === 'spit') sfx('pull');
+  if (breaks || ev === 'rod_drop') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped' || ev === 'spit' || ev === 'lift_off') sfx('pull');
+  if (ev !== 'landed' && LAND.mode) { LAND.mode = null; LAND.fishIn = false; hideNet(); }
   F.endE = F.entry ? F.entry.clone() : null; F.endT = ev === 'landed' ? 0 : 1.6;
   F.on = false; F.st = null; F.jump = null; F.free = null; fishMesh.visible = false; hookGlint.visible = false;
   if (W) { if (W.k === 'main' || W.k === 'conn') F.wearMain = 0; F.wearLeader = 0; }   // 새로 묶은 셈
@@ -1175,10 +1177,15 @@ const IN = { mx: 0, my: 0.1, down: false, rodYaw: 0, rodEl: 35 };
 host.addEventListener('pointermove', (e) => { const r = host.getBoundingClientRect(); IN.mx = cl(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); IN.my = cl(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); });
 host.addEventListener('pointerdown', (e) => { if (e.button === 0) { IN.down = true; host.setPointerCapture?.(e.pointerId); host.focus(); } });
 host.addEventListener('pointerup', () => { IN.down = false; });
+host.addEventListener('keyup', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) NK.delete(e.code[3].toLowerCase()); });
+host.addEventListener('blur', () => NK.clear());
 host.addEventListener('pointercancel', () => { IN.down = false; });
 host.addEventListener('wheel', (e) => { e.preventDefault(); const n = cl(F.notch + (e.deltaY < 0 ? 1 : -1), 0, C4.DRAG_NOTCHES); if (n !== F.notch) { F.notch = n; F.knobT = 1.6; sfx('detent', n / 12); } }, { passive: false });
 host.addEventListener('keydown', (e) => {
-  if (e.code === 'Space') { e.preventDefault(); if (!F.on) hookUp(); }
+  if (e.code === 'Space') { e.preventDefault(); if (LAND.mode === 'net' && LAND.phase === 'out') { if (!LAND.dipOn) LAND.dipOn = true; else if (LAND.dip > 0.7 && LAND.C && LAND.mouthNow) tryScoop(LAND.C, LAND.mouthNow); } else if (!F.on && !LAND.mode) hookUp(); }
+  if (e.code === 'KeyN') netToggle();
+  if (e.code === 'KeyG') tryGrip();
+  if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) { NK.add(e.code[3].toLowerCase()); if (LAND.mode === 'net') e.preventDefault(); }
   if (e.code === 'KeyR') { F.bail = !F.bail; sfx('bail'); }
   if (e.code === 'KeyF') stepToggle();
 });
@@ -1252,11 +1259,21 @@ function tutorState(tension, slip) {
   if (P.fallT > 0) return { say: '미끄러져 넘어졌습니다 — 잠깐 움직일 수 없습니다', why: '젖은 발판 · 밤 · 미끄러운 신발일수록 잘 미끄러집니다' };
   if (SW.inc >= 0 && (P.foot || free < O.wave * 2.6 + 1)) return { say: P.foot ? '큰 너울이 옵니다 — [F]로 상판에 올라서세요' : '큰 너울이 옵니다 — 물보라를 조심하세요', why: '먼바다 쪽에 흰 마루가 다가오고 낮게 울립니다 · 오른쪽 위 노란 세모가 깜박입니다', arrow: P.foot ? 'up' : null };
   if (F.rigSnag) return { say: '채비가 바닥에 걸렸습니다 — 대를 위아래로 크게 흔들어 보세요', why: '감아도 대가 묵직하게 휠 뿐 맥박이 없습니다 · 줄을 늦추고 기다려도 되고, 계속 당기면 끊어집니다', arrow: 'up' };
-  if (!F.on) return F.endT > 0 ? null : { say: '[Space]로 입질을 걸어 봅니다', why: '마우스를 움직이면 대가 따라 들립니다 — 위로 올리면 세우고, 좌우로 돌리면 눕힙니다' };
+  if (!F.on) return F.endT > 0 || LAND.mode ? null : { say: '[Space]로 입질을 걸어 봅니다', why: '마우스를 움직이면 대가 따라 들립니다 — 위로 올리면 세우고, 좌우로 돌리면 눕힙니다' };
   const st = F.st; if (!st) return null;
   if (F.wedge) return { say: '고기가 바위 틈에 처박혔습니다 — 줄을 늦추고 기다리거나 [F]로 자리를 옮겨 각도를 바꾸세요', why: '대는 묵직한데 맥박이 없습니다 · 세게 당기면 목줄이 바위에 쓸려 끊어집니다' };
   if (F.rub) return { say: '줄이 테트라포드에 쓸립니다 — 대를 세워 줄을 띄우세요', why: P.foot ? '줄이 꺾여 지나는 자리를 보세요 · 오래 쓸리면 끊어집니다' : '줄이 꺾여 지나는 자리를 보세요 · [F]로 발판에 내려서면 줄 각도가 섭니다', arrow: 'up' };
   if (F.t < 2.2 && !F.free) return { say: '걸었다! 좌클릭을 누르고 있으면 감깁니다', why: '대가 휘청 끌려 들어간 것 = 고기가 바늘을 물고 달아나려는 힘' };
+  if (LAND.mode === 'net') {
+    if (!LAND.reachOK) return { say: '뜰채가 닿지 않습니다', why: P.foot ? '고기를 더 끌어오거나 더 긴 뜰채' : '[F]로 발판에 내려서면 물이 가까워집니다', arrow: 'down' };
+    if (LAND.phase === 'lift') return { say: (F.kg + 0.4) * LAND.ext > NET_MOMENT ? '무거워 자루가 휩니다 — 물 위로 끌어당기는 중' : '떴다!', why: '' };
+    if (LAND.phase === 'retrieve') return { say: '대를 겨드랑이에 끼우고 자루를 거둬들입니다', why: '' };
+    if (!LAND.dipOn) return { say: '[W A S D]로 테를 고기 앞에', why: '[Space]로 테를 물에 담급니다', arrow: 'down' };
+    return { say: '대를 세워 고기를 테 위로 — [Space]로 뜹니다', why: '머리부터 들어오게 · 퍼덕일 땐 기다리기', arrow: 'up' };
+  }
+  if (LAND.mode === 'grip') return { say: '아래턱을 잡습니다', why: '퍼덕이는 순간엔 빠집니다' };
+  if (LAND.mode === 'hold') return null;
+  if (F.on && F.st && !F.free && F.dist < 9 && (F.st.subdue ?? 0) > 45) return { say: '[N] 뜰채로 뜨거나 그대로 감아 들어 올립니다', why: P.foot ? '물이 가까우면 [G]로 아래턱을 잡을 수도 있습니다' : '무거운 고기를 감아 들면 줄이 터질 수 있습니다', arrow: 'down' };
   if (F.free) return { say: '물고 달립니다 — 지금 베일을 닫으면 챔질', why: '좌클릭이나 R · 오래 두면 깊이 삼키거나 뱉어 버립니다', arrow: 'up' };
   if (F.bail) return { say: '베일이 열려 줄이 그냥 풀립니다 — 좌클릭하면 닫힙니다', why: '줄을 일부러 내줄 때만 엽니다(R)' };
   if (F.rise > 0 || F.jump || st.pattern === 'jump') return spec().ceph
@@ -1320,7 +1337,7 @@ function slipCheck(kind, tensionFrac = 0) {
     if (F.on) endFight('rod_drop'); else { say('미끄러지며 대를 떨어뜨렸다', 'bad'); logRow(`대를 떨어뜨림 · 대 내구도 ${Math.round(P.rodDur)}%`); }
   } else {
     const dmg = Math.round((5 + Math.random() * 10) * (P.foot ? 1 : 0.5));
-    P.hp = Math.max(0, P.hp - dmg); P.lock = 1.8; P.fallT = 1.8;
+    P.hp = Math.max(0, P.hp - dmg); P.lock = 1.8; P.fallT = 1.8; P.fallKind = kind; P.fallSide = Math.random() < 0.5 ? -1 : 1;
     const inj = injure(kind);
     say(`미끄러져 넘어졌다 — ${INJ[inj].ko}`, 'bad'); logRow(`넘어짐(${{ step: '옮겨 디디다', surge: '고기가 확 당겨', swell: '너울에 맞아' }[kind]}) · ${INJ[inj].ko} → 게임 몸 상태: ${INJ[inj].game} · 체력 ${P.hp}`);
     if (inj === 'fracture' && F.on) endFight('injury');
@@ -1390,6 +1407,287 @@ function drawHazards(list, u) {
 let tPrev = performance.now(), simT = 0, crank = 0;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FV = new THREE.Vector3(), AIM = new THREE.Vector3();
+/** 372(5) 물고기가 없을 때의 채비 — 찌와 봉돌은 물속에 있는 몸이다. 대를 휘둘러도 찌는 따라오지 않는다.
+ *  · 줄 길이(풀려 나간 만큼)는 그대로 — 대 끝이 멀어져 줄이 팽팽해지면 그 장력만큼만 찌가 끌려오고, 대 끝이 휜다.
+ *  · 물에서 끌리는 빠르기 = 장력 ÷ 물 저항. 봉돌이 아직 가라앉는 중이면 가볍게(흐느적), 다 내려가 채비가 서면 무겁게 끌린다.
+ *  · 표층 흐름은 찌를, 속조류(세기 · 방향이 다름)는 봉돌을 민다 — 봉돌이 찌 아래에서 비켜 서는 정도가 「정렬」.
+ *  · 바람은 물 위 줄에 배를 만들어, 줄이 느슨할수록 찌를 바람 쪽으로 조금씩 끈다.
+ *  · 베일이 열려 있으면 흐름 · 바람에 밀리는 만큼 줄이 그냥 풀려 나가고, 감으면(좌클릭) 줄이 줄어 찌가 끌려온다. */
+const RIG = { set: false, x: 0, z: 0, vx: 0, vz: 0, sd: 0, L: 25, slack: 0, Tn: 0, ux: 0, uz: 1, settle: 0, sx: 0, sz: 0 };
+const RIG_DEPTH = 3.5, SINK_MS = 0.28;
+function currents() {
+  const sp = { spring: 0.22, mid: 0.12, neap: 0.05 }[O.tideK] ?? 0.12;
+  const a = 205 * D2R, b = 240 * D2R;   // 표층은 남남서로 · 속조류는 서남서로 더 약하게(시험값)
+  return { sx: Math.sin(a) * sp, sz: -Math.cos(a) * sp, dx: Math.sin(b) * sp * 0.6, dz: -Math.cos(b) * sp * 0.6 };
+}
+const windMs = () => 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0);
+function rigReset(tip) {
+  const o = ORG.set ? ORG : cam0(), b = camYaw() + IN.rodYaw * 0.3;
+  RIG.x = o.x + Math.sin(b * D2R) * F.floatDist; RIG.z = o.z - Math.cos(b * D2R) * F.floatDist;
+  RIG.vx = RIG.vz = 0; RIG.sd = 0; RIG.sx = RIG.x; RIG.sz = RIG.z;
+  const surf = surfAt(RIG.x, RIG.z); RIG.L = Math.hypot(Math.hypot(tip.x - RIG.x, tip.z - RIG.z), tip.y - surf) + 2.5;   // 던진 뒤 줄은 물 위에 배가 져 2 ~ 3m 여유가 있다
+  RIG.set = true;
+}
+function rigStep(dt, tip, reelIn) {
+  if (!RIG.set) rigReset(tip);
+  const C = currents(), wd = waterU.uWind.value, W = windMs();
+  RIG.sd = Math.min(RIG_DEPTH, RIG.sd + dt * SINK_MS);
+  const settle = RIG.settle = RIG.sd / RIG_DEPTH;
+  if (reelIn) RIG.L -= O.reelSpd * dt;
+  let surf = surfAt(RIG.x, RIG.z), dx = tip.x - RIG.x, dz = tip.z - RIG.z, dh = Math.max(1e-3, Math.hypot(dx, dz));
+  let chord = Math.hypot(dh, tip.y - surf);
+  if (F.bail && !reelIn && chord > RIG.L - 0.5) RIG.L = chord + 0.5;   // 베일 열림 — 줄이 그냥 풀려 나간다
+  RIG.slack = RIG.L - chord;
+  RIG.Tn = RIG.slack < 0 ? Math.min(1.2, -RIG.slack * 1.5) : 0;   // 줄 · 초릿대가 늘어나 받아 주는 만큼
+  RIG.ux = dx / dh; RIG.uz = dz / dh;
+  const drag = 1.6 + 6 * settle, windK = 0.012 * W * (RIG.slack > 0 ? 1 : 0.3);
+  let tvx = C.sx * (1 - 0.6 * settle) + C.dx * 0.6 * settle + wd.x * windK + RIG.ux * RIG.Tn / drag;
+  let tvz = C.sz * (1 - 0.6 * settle) + C.dz * 0.6 * settle + wd.y * windK + RIG.uz * RIG.Tn / drag;
+  const sp = Math.hypot(tvx, tvz); if (sp > 0.45) { tvx *= 0.45 / sp; tvz *= 0.45 / sp; }   // 물속 채비가 끌리는 빠르기 상한
+  const k = 1 - Math.exp(-dt / 0.7);
+  RIG.vx += (tvx - RIG.vx) * k; RIG.vz += (tvz - RIG.vz) * k;
+  RIG.x += RIG.vx * dt; RIG.z += RIG.vz * dt;
+  // 줄은 늘지 않는다 — 그 이상은 대 끝 쪽으로 끌려온다(장력은 이미 대를 휘게 한다)
+  dx = tip.x - RIG.x; dz = tip.z - RIG.z; dh = Math.max(1e-3, Math.hypot(dx, dz)); surf = surfAt(RIG.x, RIG.z); chord = Math.hypot(dh, tip.y - surf);
+  if (chord > RIG.L + 0.2) { const want = Math.sqrt(Math.max(0, (RIG.L + 0.2) ** 2 - (tip.y - surf) ** 2)), m = dh - want; RIG.x += dx / dh * m; RIG.z += dz / dh * m; }
+  // 봉돌 — 속조류에 밀려 찌 아래에서 비켜 선다(가라앉는 동안은 찌 아래로 곧장)
+  RIG.sx = RIG.x + (C.dx - C.sx) * 8 * settle; RIG.sz = RIG.z + (C.dz - C.sz) * 8 * settle;
+  if (Math.hypot(tip.x - RIG.x, tip.z - RIG.z) < 4 || RIG.L < 4) RIG.set = false;   // 다 감았다 — 다시 던진 셈
+  return 0.025 + RIG.Tn;
+}
+
+// ── 372(5) 랜딩 — 뜰채 · 턱 잡기 · 들어뽑기 · 잡은 고기 들어 보이기 ──
+/** 뜰채 — 자루 길이 · 마디 수 · 테 반지름. 손잡이 마디(0.9m)는 늘 나와 있고, 나머지는 가는 끝 마디부터 필요한 길이만큼만 뽑는다(마지막 마디는 덜 뽑힐 수 있다) */
+const NETS = { '45': { ko: '4.5m', L: 4.5, n: 5, R: 0.25 }, '54': { ko: '5.4m', L: 5.4, n: 6, R: 0.275 }, '60': { ko: '6.0m', L: 6.0, n: 7, R: 0.3 }, '70': { ko: '7.0m', L: 7.0, n: 8, R: 0.3 }, '80': { ko: '8.0m', L: 8.0, n: 9, R: 0.3 } };
+const NET_BASE = 0.9, NET_MOMENT = 22;   // 들 수 있는 무게 × 펴진 길이(kg·m) — 넘으면 자루가 휘어 못 든다 → 물 위로 끌어당겨 짧게 한 뒤 든다
+const netSpec = () => NETS[O.net] ?? NETS['54'];
+const LAND = { mode: null, phase: '', ext: NET_BASE, tx: 0, tz: 0, dip: 0, dipOn: false, u: new THREE.Vector3(1, 0, 0), fishIn: false, fishMouth: new THREE.Vector3(), hand: 'L', t: 0, kind: '', tuck: 0, camY: 0, camP: 0, camF: 0, reachOK: true, prevC: null, vel: new THREE.Vector3(), clicks: 0, bagD: 0.45 };
+const NK = new Set();   // 뜰채 테를 옮기는 키(WASD — 인형 뽑기처럼)
+const net = {};
+function buildNet() {
+  const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
+  net.secs = [];
+  for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 6), lam(i === 0 ? 0x24272b : i % 2 ? 0x59606a : 0x4c535c)); m.visible = false; m.frustumCulled = false; scene.add(m); net.secs.push(m); }
+  const seg = (c) => { const l = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: c })); l.frustumCulled = false; l.visible = false; scene.add(l); return l; };
+  net.hoopA = seg(0xd2d6da); net.hoopU = seg(0xb6d2d8);   // 테 — 물 위 · 물속(비쳐 보임 — 물빛과 구별되게 밝게)
+  net.meshA = seg(0x2a3034); net.meshU = seg(0x14252b);   // 그물 — 물 위 · 물속(짙게)
+  net.handle = seg(0x202326);   // 자루 줄 — 가는 끝 마디가 1px보다 가늘어져도 보이게
+}
+buildNet();
+const fishLen = () => spec().lenM * (F.lenK ?? 1);
+/** 선분 하나를 물 위 / 물속(비쳐 보이는 자리)으로 나눠 담는다 */
+function pushSeg(a, b, A, U) {
+  const sa = surfAt(a.x, a.z), sb = surfAt(b.x, b.z), under = (a.y + b.y) / 2 < (sa + sb) / 2;
+  const pa = a.y < sa ? projectUW(a, sa) : a, pb = b.y < sb ? projectUW(b, sb) : b;
+  (under ? U : A).push(pa, pb);
+}
+/** 뜰채 그리기 — H(손잡이 끝) · 펴진 길이 · 테 가운데 C · 그물 깊이 · 그물 끌림 */
+function drawNet(H, C, ext, u, tilt, bagD, trail) {
+  const N = netSpec(), up = new THREE.Vector3(0, 1, 0), w = up.clone().cross(u).normalize();
+  const tip = C.clone().addScaledVector(u, -N.R * Math.cos(tilt)).addScaledVector(up, N.R * Math.sin(tilt));
+  const d = tip.clone().sub(H), L = Math.max(0.01, d.length()); d.normalize();
+  const droop = Math.min(0.35, 0.012 * ext * ext * (1 + (LAND.fishIn ? F.kg * 0.25 : 0)));
+  const along = (t) => H.clone().addScaledVector(d, L * t).add(new THREE.Vector3(0, -droop * t * (1 - t) * 4, 0));
+  // 마디 — 손잡이 마디 + 가는 끝부터 뽑힌 만큼
+  const segL = (N.L - NET_BASE) / (N.n - 1), lens = [Math.min(ext, NET_BASE)]; let e = Math.max(0, ext - NET_BASE);
+  const outs = new Array(N.n - 1).fill(0);
+  for (let m = N.n - 2; m >= 0; m--) { const a = Math.min(e, segL); outs[m] = a; e -= a; }
+  lens.push(...outs);
+  const tot = lens.reduce((a, b) => a + b, 0) || 1; let acc = 0;
+  const Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion();
+  net.secs.forEach((m, i) => {
+    if (i >= lens.length || lens[i] < 0.005) { m.visible = false; return; }
+    const a = along(acc / tot), b = along((acc + lens[i]) / tot); acc += lens[i];
+    const dd = b.clone().sub(a), r = lerp(0.016, 0.0065, i / Math.max(1, N.n - 1));
+    m.visible = true; m.position.copy(a).addScaledVector(dd, 0.5); m.quaternion.copy(q.setFromUnitVectors(Y, dd.clone().normalize())); m.scale.set(r, dd.length(), r);
+  });
+  // 테 — 기울기(물 밖에선 손잡이 쪽이 들림 · 담그면 수평) · 두 겹으로 굵게
+  const ring = (rr, dy) => Array.from({ length: 33 }, (_, k) => { const th = (k / 32) * Math.PI * 2; return C.clone().addScaledVector(u, Math.cos(th) * rr * Math.cos(tilt)).addScaledVector(up, -Math.cos(th) * rr * Math.sin(tilt) + dy).addScaledVector(w, Math.sin(th) * rr); });
+  const HA = [], HU = [], MA = [], MU = [];
+  for (const r0 of [ring(N.R, 0), ring(N.R * 0.985, 0.008)]) for (let k = 0; k < 32; k++) pushSeg(r0[k], r0[k + 1], HA, HU);
+  pushSeg(tip, ring(N.R, 0)[16], HA, HU);   // 테 이음쇠
+  // 그물 — 테에서 아래로 처진 주머니(물속에선 움직임 반대로 끌리고, 고기가 들면 깊어짐)
+  const rim = ring(N.R * 0.99, -0.004), rings = [];
+  for (let i = 1; i <= 4; i++) { const f = i / 4, cc = C.clone().addScaledVector(up, -bagD * f).addScaledVector(trail, f * f), rr = N.R * (1 - 0.72 * f); rings.push(Array.from({ length: 13 }, (_, k) => { const th = (k / 12) * Math.PI * 2; return cc.clone().addScaledVector(u, Math.cos(th) * rr).addScaledVector(w, Math.sin(th) * rr); })); }
+  const bottom = C.clone().addScaledVector(up, -bagD * 1.06).addScaledVector(trail, 1);
+  for (let k = 0; k < 12; k++) { const r0 = rim[Math.round(k * 32 / 12)]; let prev = r0; for (const rg of rings) { pushSeg(prev, rg[k], MA, MU); prev = rg[k]; } pushSeg(prev, bottom, MA, MU); }
+  for (const rg of rings) for (let k = 0; k < 12; k++) pushSeg(rg[k], rg[k + 1], MA, MU);
+  const set = (l, pts) => { l.visible = pts.length > 0; if (pts.length) l.geometry.setFromPoints(pts); };
+  { const hp = []; for (let k = 0; k < 12; k++) hp.push(along(k / 12), along((k + 1) / 12)); set(net.handle, hp); }
+  set(net.hoopA, HA); set(net.hoopU, HU); set(net.meshA, MA); set(net.meshU, MU);
+  return tip;
+}
+function hideNet() { net.secs.forEach((m) => { m.visible = false; }); [net.hoopA, net.hoopU, net.meshA, net.meshU, net.handle].forEach((l) => { l.visible = false; }); }
+/** [N] 뜰채 — 꺼내면 대는 한 손(감기 못 함) · 다시 누르면 접어 넣는다 */
+function netToggle() {
+  if (LAND.mode === 'net' && LAND.phase === 'out') { LAND.phase = 'stow'; return; }
+  if (!F.on || LAND.mode) return;
+  if (spec().kg > 8 && !spec().ceph) { say('이 고기는 뜰채에 안 들어간다 — 갸프가 필요하다', 'bad'); return; }
+  const m = F.entry ?? camera.position;
+  Object.assign(LAND, { mode: 'net', phase: 'out', ext: NET_BASE, tx: m.x, tz: m.z, dip: 0, dipOn: false, fishIn: false, t: 0, prevC: null, clicks: 0, bagD: 0.45 });
+  sfx('detent', 0.3);
+}
+/** 고기 가운데(입에서 몸 길이 반만큼 뒤) */
+function fishCenter(mouth) { return mouth.clone().addScaledVector(F.fwd, -fishLen() * 0.5); }
+/** [Space] 담근 테로 뜨기 — 고기 몸 가운데가 테 안에 있고, 머리부터 들어오면 성공 · 퍼덕이면 테에 부딪혀 달아난다 */
+function tryScoop(C, mouth) {
+  const N = netSpec(), fc = fishCenter(mouth), dh = Math.hypot(fc.x - C.x, fc.z - C.z);
+  if (fishLen() > N.R * 2 * 2.1) { say('테보다 너무 크다 — 들어가지 않는다', 'bad'); return; }
+  const inside = dh < N.R * 0.85 && mouth.y > C.y - 0.5;
+  if (!inside) { say(dh < N.R * 1.6 ? '테 가장자리에 걸쳤다 — 조금 더 끌어들이자' : '고기가 테 위에 없다'); if (dh < N.R * 1.3) { F.kickT = 0.3; } return; }
+  const headFirst = F.fwd.dot(new THREE.Vector3(C.x - mouth.x, 0, C.z - mouth.z).normalize()) < 0.2;   // 머리가 테 안쪽(손 쪽)을 향함
+  const thrash = (F.st?.pattern ?? 'none') !== 'none' || F.kickT > 0;
+  const p = (headFirst ? 0.95 : 0.65) * (thrash ? 0.45 : 1);
+  if (Math.random() < p) { LAND.fishIn = true; LAND.phase = 'lift'; LAND.t = 0; sfx('splashOut', 0.6, 0, 3); }
+  else { F.kickT = 0.35; sfx('splashOut', 0.5, 0, 3); say('테에 부딪혀 놀라 달아났다', 'bad'); if (Math.random() < 0.12 * (HPOS[F.hpos]?.mf ?? 1)) endFight('hook_off'); }
+}
+/** 들어뽑기 — 뜰채 · 손 없이 감아 들어 올림. 물 밖 무게 + 퍼덕임이 가장 약한 곳을 넘으면 끊어지고, 입술 바늘이면 빠지기 쉽다 */
+function liftOut() {
+  const s = spec();
+  if (F.kg > 6 && !s.ceph) { say('너무 크다 — 갸프로 찍어 올렸다(갸프 조작은 다음 차례)', 'ok'); startHold('ground'); return; }
+  const need = F.kg * 1.6 + 0.2;
+  if (need > weakParts().weak.kg) { endFight('lift_break'); return; }
+  if ((F.hpos === 'lip' || F.hpos === 'tentacle' || F.hpos === 'arm1') && F.kg > 0.4 && Math.random() < 0.35) { endFight('lift_off'); return; }
+  startHold(null);
+}
+/** [G] 턱 잡기 — 발판이 물에 가까울 때만(쪼그려 손이 닿는 1m 안) · 고기 쪽 손으로 아래턱을 잡는다 */
+function tryGrip() {
+  if (!F.on || LAND.mode) return;
+  const s = spec();
+  if (s.ceph) { say('두족류는 턱이 없다 — 뜰채로 뜨자'); return; }
+  if (F.kg > 6) { say('한 손으로 잡기엔 너무 크다'); return; }
+  const footY = P.foot ? P.foot.top.y : ORG.y - 1.62, m = LAND.mouthNow ?? F.entry ?? camera.position, surf = surfAt(m.x, m.z);   // 고기 입 자리로 잰다
+  if (footY - surf > 1.0) { say('손이 물까지 닿지 않는다 — 뜰채를 쓰자', 'bad'); return; }
+  if (Math.hypot(m.x - ORG.x, m.z - ORG.z) > 1.8) { say('아직 멀다 — 발 앞까지 끌어오자'); return; }
+  if ((F.st?.subdue ?? 0) < 45) { say('아직 힘이 남았다 — 더 지치게 하자'); return; }
+  const v = m.clone().project(camera);
+  Object.assign(LAND, { mode: 'grip', phase: 'reach', t: 0, hand: v.x < 0 ? 'L' : 'R' });
+}
+/** 잡은 고기 들어 보이기 — 가벼우면 한 손으로 아래턱 · 무거우면 두 손바닥 위 · 아주 크면 발밑에 눕힘 */
+function startHold(kind) {
+  const len = fishLen(), s = spec();
+  const k = kind ?? (F.kg <= 2.5 && len <= 0.6 && s.shape !== 'octo' ? 'hand' : F.kg <= 10 ? 'palms' : 'ground');
+  const hand = LAND.mode === 'grip' ? LAND.hand : 'L';
+  endFight('landed');
+  Object.assign(LAND, { mode: 'hold', kind: k, hand, t: 0, fishIn: false, phase: '' });
+  fishMesh.visible = true; hookGlint.visible = false; hideNet();
+}
+/** 372(5) 랜딩 한 걸음 — 뜰채(펴기 · 테 옮기기 · 담그기 · 뜨기 · 끌어당기기 · 거둬들이기 · 접기) · 턱 잡기 · 들어 보이기, 손 · 팔 자리까지 */
+const approach = (v, t, step) => (v < t ? Math.min(t, v + step) : Math.max(t, v - step));
+function landStep(dt, c) {
+  const { up, right, fwdH, mouth } = c, cam = camera.position;
+  if (mouth) LAND.mouthNow = mouth.clone();
+  const placeArm = (hand, pos) => {
+    const L = hand === 'L', g = L ? rig.handL : rig.handR;
+    g.position.copy(pos); g.quaternion.copy(camera.quaternion); g.scale.setScalar(1.25);
+    // 팔뚝만 — 팔꿈치는 옆구리 앞 아래(카메라 앞을 가로지르지 않게 · 손이 멀면 팔꿈치도 따라 나간다)
+    const reach = Math.max(0, pos.clone().sub(cam).dot(fwdH) - 0.35);
+    const elbow = cam.clone().addScaledVector(up, -0.62).addScaledVector(right, L ? -0.27 : 0.3).addScaledVector(fwdH, 0.1 + reach * 0.6);
+    stretch(L ? rig.armL : rig.armR, pos.clone().addScaledVector(fwdH, -0.03), elbow, 0.095);
+  };
+  if (LAND.mode === 'net') {
+    const N = netSpec(); LAND.t += dt;
+    const H = cam.clone().addScaledVector(up, -0.42).addScaledVector(right, -0.2).addScaledVector(fwdH, 0.32);   // 손잡이 끝(왼손)
+    if (LAND.phase === 'out') {
+      const mv = 1.8 * dt, f = (NK.has('w') ? 1 : 0) - (NK.has('s') ? 1 : 0), r = (NK.has('d') ? 1 : 0) - (NK.has('a') ? 1 : 0);
+      LAND.tx += (fwdH.x * f + right.x * r) * mv; LAND.tz += (fwdH.z * f + right.z * r) * mv;
+    }
+    // 끌어당기기 — 고기 무게 × 펴진 길이가 자루 한계를 넘으면 테를 물 위로 끌어당겨 짧게 한 뒤 든다
+    const heavy = LAND.fishIn && (F.kg + 0.4) * LAND.ext > NET_MOMENT;
+    if (LAND.phase === 'lift' && heavy) { const dx = H.x - LAND.tx, dz = H.z - LAND.tz, dd = Math.hypot(dx, dz) || 1; LAND.tx += dx / dd * dt * 0.9; LAND.tz += dz / dd * dt * 0.9; }
+    if (LAND.phase === 'retrieve') {
+      // 거둬들이기 — 대는 겨드랑이에 끼우고 두 손으로 자루를 당겨 마디를 접는다 · 테는 손 앞으로
+      const goal = cam.clone().addScaledVector(fwdH, 0.6).addScaledVector(up, -0.5);
+      const dx = goal.x - LAND.tx, dz = goal.z - LAND.tz, dd = Math.hypot(dx, dz);
+      if (dd > 0.02) { const st = Math.min(dd, dt * 1.3); LAND.tx += dx / dd * st; LAND.tz += dz / dd * st; }
+      LAND.cy = approach(LAND.cy ?? goal.y, goal.y, dt * 1.0);
+      if (dd < 0.05 && Math.abs(LAND.cy - goal.y) < 0.05) { startHold(null); return; }
+    }
+    const tsurf = surfAt(LAND.tx, LAND.tz);
+    const dipT = LAND.phase === 'lift' ? (heavy ? 0.15 : -1) : LAND.phase === 'retrieve' ? -1 : LAND.phase === 'stow' ? 0 : LAND.dipOn ? 1 : 0;
+    LAND.dip = lerp(LAND.dip, dipT, 1 - Math.exp(-dt * (dipT < 0 ? 2.2 : 3)));
+    let cy = tsurf + (LAND.dip >= 0 ? lerp(0.45, -0.28, LAND.dip) : lerp(0.45, 1.0, -LAND.dip));
+    if (LAND.phase === 'retrieve') cy = LAND.cy; else LAND.cy = cy;
+    if (LAND.phase === 'lift' && !heavy && LAND.dip < -0.85) { LAND.phase = 'retrieve'; LAND.cy = cy; }
+    const tilt = LAND.dip > 0 ? lerp(0.45, 0.05, LAND.dip) : LAND.fishIn ? 0.2 : 0.45;
+    let C = V(LAND.tx, cy, LAND.tz);
+    const u = V(C.x - H.x, 0, C.z - H.z); if (u.lengthSq() < 1e-6) u.copy(fwdH); u.normalize(); LAND.u.copy(u);
+    // 닿는 거리 — 자루가 다 펴져도 모자라면 테는 닿는 데까지만
+    const tipOf = (cc) => cc.clone().addScaledVector(u, -N.R * Math.cos(tilt)).addScaledVector(up, N.R * Math.sin(tilt));
+    let need = tipOf(C).distanceTo(H); LAND.reachOK = need <= N.L + 0.01;
+    // 펴기 · 접기 — 가는 끝 마디부터 필요한 만큼(거둘 땐 두 손으로 한 마디씩)
+    const want = LAND.phase === 'stow' ? NET_BASE : cl(need, NET_BASE, N.L);
+    LAND.ext = approach(LAND.ext, want, dt * (LAND.phase === 'retrieve' ? 1.4 : 3.2));
+    const segL = (N.L - NET_BASE) / (N.n - 1), clicks = Math.floor((LAND.ext - NET_BASE + 1e-3) / segL);
+    if (clicks !== LAND.clicks) { sfx('detent', 0.25 + clicks * 0.05); LAND.clicks = clicks; }
+    // 실제 테 자리 = 펴진 만큼의 자루 끝 + 테 반지름
+    const tipD = tipOf(C).sub(H); const tipA = H.clone().addScaledVector(tipD.normalize(), LAND.ext);
+    C = tipA.clone().addScaledVector(u, N.R * Math.cos(tilt)).addScaledVector(up, -N.R * Math.sin(tilt));
+    if (LAND.phase === 'stow' && LAND.ext <= NET_BASE + 0.01) { LAND.mode = null; hideNet(); return; }
+    // 그물 끌림 — 물속에서 움직이면 반대로 끌리고, 물 밖에선 살짝 흔들림
+    const vel = LAND.prevC ? C.clone().sub(LAND.prevC).divideScalar(Math.max(dt, 1e-3)) : V(0, 0, 0); LAND.prevC = C.clone();
+    LAND.vel.lerp(vel, 1 - Math.exp(-dt * 4));
+    const inWater = C.y < tsurf + 0.05, trail = inWater ? V(-LAND.vel.x, 0, -LAND.vel.z).multiplyScalar(0.3) : V(Math.sin(simT * 2.3) * 0.03, 0, Math.cos(simT * 1.9) * 0.03);
+    if (trail.length() > 0.3) trail.setLength(0.3);
+    const bagD = LAND.fishIn ? Math.max(0.38, fishLen() * 0.6) : inWater ? 0.5 : 0.42;
+    LAND.C = C.clone();
+    drawNet(H, C, LAND.ext, u, tilt, bagD, trail);
+    if (LAND.fishIn) LAND.fishMouth.copy(C).addScaledVector(up, -bagD * 0.5).addScaledVector(u, -fishLen() * 0.5);
+    // 손 — 왼손은 손잡이 끝 · 거둬들일 땐 오른손도 자루를 번갈아 당긴다
+    placeArm('L', H);
+    if (LAND.phase === 'retrieve' || LAND.phase === 'lift') { const d = tipA.clone().sub(H).normalize(), k = 0.25 + 0.3 * Math.abs(Math.sin(LAND.t * 3.2)); placeArm('R', H.clone().addScaledVector(d, Math.min(LAND.ext, 1.4) * k)); }
+    return;
+  }
+  if (LAND.mode === 'grip') {
+    LAND.t += dt;
+    const L = LAND.hand === 'L', from = cam.clone().addScaledVector(fwdH, 0.3).addScaledVector(up, -0.4).addScaledVector(right, L ? -0.2 : 0.2);
+    const to = (LAND.mouthNow ?? from).clone().addScaledVector(up, 0.02);
+    const k = Math.min(1, LAND.t / 0.55), e = k * k * (3 - 2 * k);
+    placeArm(LAND.hand, from.clone().lerp(to, e));
+    if (k >= 1 && LAND.phase === 'reach') {
+      LAND.phase = 'grab';
+      const calm = F.kickT <= 0 && (F.st?.pattern ?? 'none') === 'none';
+      if (O.fish === 'flatfish' && !O.gripTool) { P.inj.scrape = true; logRow('맨손 턱 잡기 — 광어 이빨에 손을 베였다 → 게임 몸 상태: 「출혈」'); }
+      if (Math.random() < (calm ? 0.88 : 0.35) + (O.gripTool ? 0.08 : 0)) { sfx('splashOut', 0.3, 0, 1.5); startHold(null); }
+      else { say(O.fish === 'flatfish' && !O.gripTool ? '이빨에 베이고 퍼덕여 놓쳤다' : '퍼덕여 손에서 빠졌다', 'bad'); F.kickT = 0.35; LAND.mode = null; if (Math.random() < 0.25 * (HPOS[F.hpos]?.mf ?? 1)) endFight('hook_off'); }
+    }
+    return;
+  }
+  if (LAND.mode === 'hold') {
+    LAND.t += dt;
+    const len = fishLen(), L = LAND.hand === 'L', t = LAND.t;
+    // 퍼덕임 — 1.2 ~ 2.6초마다 짧게 몰아치고 잦아든다
+    LAND.flapT = (LAND.flapT ?? 0) - dt; if (LAND.flapT <= 0) { LAND.flapT = 1.2 + Math.random() * 1.4; LAND.flapE = 1; }
+    LAND.flapE = Math.max(0, (LAND.flapE ?? 0) - dt * 1.6); const env = LAND.flapE;
+    let X, Zs, pos;
+    if (LAND.kind === 'hand') {
+      // 한 손으로 아래턱 — 머리가 위, 꼬리가 아래로 늘어지고 옆면이 나를 본다
+      // 팔을 뻗어 눈높이보다 조금 아래 · 몸길이만큼 떨어뜨려 고기 전체가 화면에 든다
+      pos = cam.clone().addScaledVector(fwdH, 0.55 + len * 0.6).addScaledVector(up, -0.02).addScaledVector(right, L ? -0.1 : 0.1);
+      X = up.clone(); Zs = fwdH.clone().negate();
+      X.applyAxisAngle(Zs, Math.sin(t * 15) * 0.28 * env); const twist = Math.sin(t * 15 + 1) * 0.45 * env + Math.sin(t * 1.3) * 0.08; Zs.applyAxisAngle(X, twist);
+      placeArm(LAND.hand, pos.clone().addScaledVector(up, 0.03));
+    } else if (LAND.kind === 'palms') {
+      // 두 손바닥 위 — 옆으로 눕혀 머리는 잡은 쪽 손 · 가끔 머리 · 꼬리를 들썩
+      const mid = cam.clone().addScaledVector(fwdH, 0.5 + len * 0.3).addScaledVector(up, -0.33);
+      X = right.clone().multiplyScalar(L ? -1 : 1); Zs = up.clone();
+      X.applyAxisAngle(fwdH, Math.sin(t * 12) * 0.22 * env); 
+      pos = mid.clone().addScaledVector(X, len * 0.5);
+      placeArm('L', mid.clone().addScaledVector(right, -Math.min(0.2, len * 0.3)).addScaledVector(up, -0.03));
+      placeArm('R', mid.clone().addScaledVector(right, Math.min(0.2, len * 0.3)).addScaledVector(up, -0.03));
+    } else {
+      // 발밑에 눕힘 — 너무 커서 들 수 없다
+      const gy = (P.foot ? P.foot.top.y : ORG.y - 1.62) + len * 0.1, mid = V(ORG.x, gy, ORG.z).addScaledVector(fwdH, 0.8 + len * 0.15);
+      X = right.clone(); Zs = up.clone(); X.applyAxisAngle(fwdH, Math.sin(t * 9) * 0.12 * env);
+      pos = mid.clone().addScaledVector(X, len * 0.5);
+    }
+    const Yv = Zs.clone().cross(X).normalize(); Zs = X.clone().cross(Yv).normalize();
+    fishMesh.matrixAutoUpdate = false; fishMesh.matrix.makeBasis(X, Yv, Zs).scale(V(len, len, len)).setPosition(pos); fishMesh.matrixWorldNeedsUpdate = true;
+    LAND.holdMouth = pos.clone();
+    fishMat.uniforms.uSurf.value = -999;   // 물 밖 — 비침 없음
+    if ((F.catchT ?? 0) <= 0) { LAND.mode = null; LAND.holdMouth = null; fishMesh.visible = false; RIG.set = false; }   // 다시 던진 셈
+  }
+}
 function projectUW(p, surf) {
   const d = surf - p.y; if (d <= 0) return p.clone();
   const A = V(p.x, surf - d * 0.75, p.z), C = camera.position, t = (surf + 0.07 - C.y) / (A.y - C.y);
@@ -1441,14 +1739,23 @@ function frame(now) {
   IN.rodYaw = lerp(IN.rodYaw, tYaw, 1 - Math.exp(-dt * 12)); IN.rodEl = lerp(IN.rodEl, tEl, 1 - Math.exp(-dt * 12));
 
   // 카메라 — 눈높이 고정 · 고기 쪽으로 살짝 따라감(±14°) · 대가 빨려 들면 몸이 앞으로 쏠림
-  const tFollow = F.on ? cl(wrap180(F.bear - camYaw()) * 0.4, -14, 14) : 0;
+  // 372(5) 랜딩 중 시점 — 뜰채는 발밑 물을 내려다보고 · 턱 잡기는 쪼그려 앉고 · 들어 보이기는 손을 본다
+  { const m = LAND.mode, k = LAND.kind;
+    const hoopP = m === 'net' && LAND.C ? cl(Math.atan2(camera.position.y - LAND.C.y, Math.max(0.5, Math.hypot(LAND.C.x - camera.position.x, LAND.C.z - camera.position.z))) / D2R - 13 - 6, 0, 45) : 0;
+    const gripP = m === 'grip' && LAND.mouthNow ? cl(Math.atan2(camera.position.y - LAND.mouthNow.y, Math.max(0.5, Math.hypot(LAND.mouthNow.x - camera.position.x, LAND.mouthNow.z - camera.position.z))) / D2R - 13 - 4, 0, 40) : 0;
+    const tP = m === 'net' ? hoopP : m === 'grip' ? gripP : m === 'hold' ? (k === 'ground' ? 40 : k === 'palms' ? 24 : 6) : 0;
+    const tY = m === 'grip' ? 0.38 : m === 'hold' && k === 'ground' ? 0.2 : 0;
+    LAND.camP = lerp(LAND.camP, tP * D2R, 1 - Math.exp(-dt * 3)); LAND.camY = lerp(LAND.camY, tY, 1 - Math.exp(-dt * 3)); }
+  const tFollow = LAND.mode === 'net' ? cl(wrap180(Math.atan2(LAND.tx - ORG.x, -(LAND.tz - ORG.z)) / D2R - camYaw()) * 0.5, -20, 20) : F.on ? cl(wrap180(F.bear - camYaw()) * 0.4, -14, 14) : 0;
   follow = lerp(follow, tFollow, 1 - Math.exp(-dt * 1.5));
   const yaw = (camYaw() + follow) * D2R;
   const fwdH = V(Math.sin(yaw), 0, -Math.cos(yaw)), right = V(Math.cos(yaw), 0, Math.sin(yaw)), up = V(0, 1, 0);
   const lean = Math.min(0.12, ROD.pull * 0.09), shake = F.kickT > 0 ? (Math.random() - 0.5) * 0.01 : 0;
   const fall = P.fallT > 0 ? Math.sin(Math.min(1, (1.8 - P.fallT) / 0.3) * Math.PI / 2) * Math.min(1, P.fallT / 0.6) : 0;
-  camera.position.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * 0.7, ORG.z).addScaledVector(fwdH, lean).addScaledVector(right, shake);
-  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - lean * 0.4 - fall * 0.5; camera.rotation.z = fall * 0.35;
+  // 넘어지는 시점 — 원인마다: 옮겨 디디다 = 털썩 주저앉으며 옆으로 · 고기가 확 당겨 = 물 쪽으로 고꾸라짐 · 너울 = 뒤로 넘어가며 하늘이 보임
+  const FK = { step: [0.7, 0.5, 0.35], surge: [0.45, 0.85, 0.12], swell: [0.8, -0.4, 0.55] }[P.fallKind] ?? [0.7, 0.5, 0.35];
+  camera.position.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * FK[0] - LAND.camY, ORG.z).addScaledVector(fwdH, lean + (LAND.mode === 'grip' ? 0.4 : 0)).addScaledVector(right, shake);
+  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - lean * 0.4 - fall * FK[1] - LAND.camP; camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
   camera.updateMatrixWorld();
 
   // 실제 대의 방향(팔이 끌려간 뒤) — 싸움 판정은 이것으로
@@ -1456,16 +1763,16 @@ function frame(now) {
 
   // 싸움
   let tension = 0, slip = 0, reeling = false, outV = 0, inV = 0, sideV = 0;
-  if (F.on) {
+  if (F.on && !LAND.fishIn) {
     const st0 = F.last;
-    reeling = IN.down && !F.bail && P.lock <= 0;
+    reeling = IN.down && !F.bail && P.lock <= 0 && !LAND.mode;   // 뜰채 · 턱 잡기 중엔 감는 손이 비어 있지 않다
     if (IN.down && F.bail && P.lock <= 0) { F.bail = false; sfx('bail'); }
     if (F.free && !F.bail) setHook(F.free.t);   // 베일을 닫는 순간이 챔질
     const fishRel = wrap180(F.bear - camYaw());
     const off = bYaw - fishRel;
     const holding = IN.rodEl > 52 && bEl > 30 && !reeling;
     const steerDir = Math.abs(off) < 12 ? 0 : off > 0 ? 1 : -1;
-    const landProgress = cl((1 - (F.dist - 2) / Math.max(1, F.d0 - 2)) * 100, 0, 100);
+    const landProgress = cl((1 - (F.dist - 2) / Math.max(1, F.d0 - 2)) * 100, 0, 99);   // 끝내기(들어 올림 · 뜰채 · 턱 잡기)는 이쪽이 정한다 — core가 「다 끌어왔다」로 먼저 끝내지 않게
     // 개체 성격 곡선 × 공기 먹임(머리를 일찍 수면으로 띄워 감으면 빨리 지친다)
     if (!F.wedge && F.depth < 0.9 && bEl > 45 && reeling && (F.st?.dragSlipKg ?? 0) <= 0) F.air += dt;
     F.env = PERS[F.pers].env(landProgress / 100) * (1 - 0.45 * Math.min(1, F.air / 6));
@@ -1500,6 +1807,17 @@ function frame(now) {
     const drift = !reeling && !F.bail ? 0.15 * (F.last?.thrustGate ?? 1) : 0;
     if (F.wedge) { outV = 0; inV = 0; }
     if (!F.jump && !F.wedge) F.dist = cl(F.dist + (outV + drift - inV) * dt, 1.5, 400);
+    // 뜰채 · 턱 잡기 중 — 감지 못하니 대를 세워 고기를 끌어들이고, 대 방향으로 고개를 돌린다(지친 고기만 따라온다)
+    if (LAND.mode === 'net' || LAND.mode === 'grip') {
+      const tired = cl(st.subdue / 100, 0.2, 1), calm = st.pattern === 'none' ? 1 : 0;
+      if (LAND.mode === 'net') {
+        // 고기는 내민 테 쪽으로만 끌려온다 — 테보다 가까이 오지 않는다(테를 고기 앞에 두고 대로 머리를 테 위로 끌어들인다)
+        const hd = LAND.C ? Math.hypot(LAND.C.x - ORG.x, LAND.C.z - ORG.z) : 3;
+        F.dist = Math.max(Math.max(1.2, hd - 0.35), F.dist - dt * 0.45 * tired * calm * (bEl > 40 ? 1 : 0.35));
+        F.bear += wrap180(camYaw() + bYaw - F.bear) * (1 - Math.exp(-dt * 0.6 * tired * calm));   // 대가 가리키는 쪽으로 고개를 돌린다
+      }
+      F.depth = Math.min(F.depth, 0.35 + (1 - tired) * 0.8);
+    }
     F.outV = outV;
     // 방향 — 옆으로 달림 · 맞받아 눕히면 고개가 돈다
     const bear0 = F.bear;
@@ -1526,18 +1844,27 @@ function frame(now) {
     // 처박힘 — 파고드는 고기가 바위 틈 바닥(걸림 지도) 위에서 깊이 들어가면
     if (!F.wedge && !F.jump && st.pattern === 'dive' && F.depth > 3.5) { const [x, z] = worldAt(F.bear, F.dist), sg = snagAt(x, z); if (sg && Math.random() < dt * 0.1 * sg * PERS[F.pers].dig) { F.wedge = { t: 0, bear0: F.bear, T: 0 }; F.depth = 7; } }
     F.prevPattern = st.pattern;
-    if (st.event !== 'none') endFight(st.event);
-    else if (F.dist <= 2.0 || (P.foot && Math.hypot(...worldAt(F.bear, F.dist).map((v, i) => v - (i ? ORG.z : ORG.x))) <= 2.2)) endFight('landed');
+    if (st.event === 'landed') { if (!LAND.mode) liftOut(); }   // 다 끌어왔다 = 그대로 감아 들어 올림(뜰채 · 턱 잡기 중이면 그쪽이 끝낸다)
+    else if (st.event !== 'none') endFight(st.event);
+    else if (!LAND.mode && reeling && (F.dist <= 2.0 || (P.foot && Math.hypot(...worldAt(F.bear, F.dist).map((v, i) => v - (i ? ORG.z : ORG.x))) <= 2.2))) liftOut();   // 발 앞에서 계속 감으면 그대로 들어 올림(감지 않으면 기다린다 — 뜰채 · 턱 잡기를 고를 틈)
   } else if (IN.down && F.bail) { F.bail = false; sfx('bail'); }
 
   // 손잡이 끝 · 겨눈 방향
   const butt = camera.position.clone().addScaledVector(up, -0.4).addScaledVector(right, 0.15).addScaledVector(fwdH, 0.3);
   const aYaw = yaw + IN.rodYaw * D2R, aEl = IN.rodEl * D2R;
   AIM.set(Math.sin(aYaw) * Math.cos(aEl), Math.sin(aEl), -Math.cos(aYaw) * Math.cos(aEl));
+  // 대를 겨드랑이에 끼움 — 뜰채를 두 손으로 거둬들일 때 · 들어 보일 때(손잡이 끝을 오른 겨드랑이에 · 대는 비스듬히 위로)
+  LAND.tuck = lerp(LAND.tuck, (LAND.mode === 'net' && (LAND.phase === 'retrieve' || LAND.phase === 'lift')) || LAND.mode === 'hold' || LAND.mode === 'grip' ? 1 : 0, 1 - Math.exp(-dt * 4));
+  if (LAND.tuck > 0.01) {
+    const tb = camera.position.clone().addScaledVector(up, -0.34).addScaledVector(right, 0.24).addScaledVector(fwdH, -0.1);
+    const ty = yaw + 34 * D2R, te = 40 * D2R, ta = V(Math.sin(ty) * Math.cos(te), Math.sin(te), -Math.cos(ty) * Math.cos(te));
+    butt.lerp(tb, LAND.tuck); AIM.lerp(ta, LAND.tuck).normalize();
+  }
 
   // 입(줄 끝) — 뛰는 중이면 공중의 그 자리, 아니면 거리 · 방향 · 수심
   let mouth = null, surf = 0;
-  if (F.on) {
+  if (F.on && LAND.fishIn) { mouth = LAND.fishMouth.clone(); surf = surfAt(mouth.x, mouth.z); }
+  else if (F.on) {
     if (F.jump) {
       const J = F.jump; if (!F.hold) { J.t += dt; J.vel.y -= 9.8 * dt; J.pos.addScaledVector(J.vel, dt); }   // F.hold = 검수용 멈춤
       const sy = surfAt(J.pos.x, J.pos.z);
@@ -1553,7 +1880,8 @@ function frame(now) {
   // 줄이 대 끝에 거는 힘 — 장력(core 요구 장력 · 드랙이 넘지 못하게 막음) × 맥박(머리 흔들기 · 꼬리 · 분사) · 챔질 순간 충격
   const tipPrev = rodPt(RN);
   let T = 0, E = null;
-  if (F.on) {
+  if (F.on && LAND.fishIn) { T = 0.05; E = mouth.clone(); }
+  else if (F.on) {
     const p = s.pulse, vig = cl(F.last?.thrustGate ?? 1, 0.2, 1.5);
     F.ph += dt * p.hz * (0.8 + 0.4 * vig) * Math.PI * 2;
     let pul = p.amp * vig * Math.pow(Math.max(0, Math.sin(F.ph)), p.sharp);
@@ -1570,8 +1898,11 @@ function frame(now) {
     else { const k = (tipPrev.y - surf) / Math.max(0.01, tipPrev.y - mouth.y); E = tipPrev.clone().lerp(mouth, cl(k, 0, 1)); }
   } else {
     const RS = F.rigSnag;
-    const [x, z] = RS ? [RS.x, RS.z] : worldAt(camYaw() + IN.rodYaw * 0.3, F.floatDist);
-    E = V(x, surfAt(x, z) + 0.02, z);
+    let rigT = 0;
+    const holding = LAND.mode === 'hold' && LAND.holdMouth;
+    if (!RS && !(F.endT > 0 && F.endE) && !holding) rigT = rigStep(dt, tipPrev, IN.down && !F.bail && P.lock <= 0);
+    const [x, z] = RS ? [RS.x, RS.z] : [RIG.x, RIG.z];
+    E = holding ? LAND.holdMouth.clone() : V(x, surfAt(x, z) + 0.02 - Math.min(0.06, RIG.Tn * 0.04), z);   // 들어 보이는 동안 줄은 고기 입의 바늘로
     if (RS) {
       // 채비 밑걸림 — 봉돌이 바닥에 걸려 찌가 끌려 들어감 · 감으면 죽은 무게(맥박 없음) · 대를 위아래로 흔들거나 늦춰 기다림 · 계속 당기면 끊김
       const rl = IN.down && !F.bail && P.lock <= 0; reeling = rl;
@@ -1590,8 +1921,9 @@ function frame(now) {
         logRow(`밑걸림 끊김 — 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}`);
       } }
     }
-    else if (F.endT > 0 && F.endE) { F.endT -= dt; E = F.endE; T = 0; }
-    else T = 0.025 + 0.01 * Math.sin(simT * 1.1);   // 찌 · 채비 무게 + 너울이 줄을 살짝 당겼다 놓음
+    else if (F.endT > 0 && F.endE) { F.endT -= dt; E = F.endE; T = 0; if (F.endT <= 0) RIG.set = false; }
+    else if (holding) T = 0.03;
+    else { T = rigT + 0.008 * Math.sin(simT * 1.1); reeling = IN.down && !F.bail && P.lock <= 0; inV = reeling && RIG.slack <= 0.3 ? O.reelSpd : 0; }   // 찌 · 채비 무게 + 줄 장력 + 너울
   }
   F.entry = E;
   // 줄이 테트라포드 · 사석에 닿음 — 물 위 줄(대 끝 → 물에 든 자리) · 물속 줄(→ 입)
@@ -1678,27 +2010,42 @@ function frame(now) {
   rig.handL.quaternion.copy(rig.reel.quaternion); rig.handL.scale.setScalar(1.25);
   const elbowL = camera.position.clone().addScaledVector(up, -0.85).addScaledVector(right, -0.3).addScaledVector(fwdH, -0.05);
   stretch(rig.armL, rig.handL.position.clone().addScaledVector(rRight, -0.02), elbowL, 0.12);
+  landStep(dt, { up, right, fwdH, yaw, mouth, surf, elbowL, elbowR, rRight });
 
   // 줄 — 대 끝 → 물에 든 자리(느슨할수록 처지고 바람에 배가 진다) → 물속(흐리게 비쳐 보임) → 입
   const lp = [], len = tip.distanceTo(E);
-  const sag = len * (F.on ? 0.05 * slack + 0.004 : F.endT > 0 ? 0.12 : 0.06) + 0.04;
-  const wind = waterU.uWind.value, windSide = V(wind.y, 0, -wind.x).multiplyScalar(len * 0.025 * slack);
+  const rigSlack = cl(RIG.slack, 0, 4);
+  const sag = F.on ? len * (0.05 * slack + 0.004) + 0.04 : F.endT > 0 ? len * 0.12 + 0.04 : len * 0.004 + rigSlack * 0.35 + 0.04;
+  const wind = waterU.uWind.value, windSide = V(wind.y, 0, -wind.x).multiplyScalar(F.on ? len * 0.025 * slack : len * 0.004 * windMs() * cl(rigSlack / 1.5, 0.1, 1));
   if (F.rubTop) { for (let i = 0; i <= 32; i++) { const t = i / 32, a = t < 0.5 ? tip.clone().lerp(F.rubTop.p, t * 2) : F.rubTop.p.clone().lerp(E, t * 2 - 1); lp.push(a); } }
   else for (let i = 0; i <= 32; i++) { const t = i / 32, k = 4 * t * (1 - t); lp.push(tip.clone().lerp(E, t).add(V(0, -sag * k, 0)).addScaledVector(windSide, k)); }
   rig.line.geometry.setFromPoints(lp);
   rig.line.material.color.setHex(O.cue !== 'bend' && tension > 0.92 && (simT * 20) % 2 < 1 ? 0xffffff : 0xd8e0e6);
   rig.lineUW.visible = !!(F.on && mouth && mouth.y < surf);
-  if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => { const t = i / 8, q2 = F.rubUW ? (t < 0.5 ? E.clone().lerp(F.rubUW.p, t * 2) : F.rubUW.p.clone().lerp(mouth, t * 2 - 1)) : E.clone().lerp(mouth, t); return projectUW(q2, surf); }));
+  if (!F.on && !LAND.mode && !F.rigSnag && !(F.endT > 0)) {
+    // 찌 → 봉돌(물속) — 비쳐 보이게. 가라앉는 동안은 짧고, 다 내려가면 속조류에 밀려 비스듬히
+    const sY = surfAt(RIG.x, RIG.z), S0 = V(RIG.sx, sY - RIG.sd, RIG.sz);
+    rig.lineUW.visible = RIG.sd > 0.2;
+    if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => projectUW(E.clone().lerp(S0, i / 8).add(V(0, -0.02, 0)), sY)));
+  }
+  else if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => { const t = i / 8, q2 = F.rubUW ? (t < 0.5 ? E.clone().lerp(F.rubUW.p, t * 2) : F.rubUW.p.clone().lerp(mouth, t * 2 - 1)) : E.clone().lerp(mouth, t); return projectUW(q2, surf); }));
 
   // 찌
-  rig.float.visible = !F.on && !(F.endT > 0 && !F.rigSnag);
-  if (rig.float.visible) { rig.float.position.copy(E); rig.float.rotation.z = Math.sin(simT * 1.7) * 0.15; }
+  rig.float.visible = !F.on && !(F.endT > 0 && !F.rigSnag) && LAND.mode !== 'hold';
+  if (rig.float.visible) {
+    // 봉돌이 가라앉기 전엔 찌가 누워 있다가 서고 · 줄에 끌리면 대 쪽으로 기울며 잠긴다
+    rig.float.position.copy(E);
+    const lie = F.rigSnag ? 0.3 : 1.35 * (1 - cl((RIG.settle - 0.25) / 0.6, 0, 1)), pull = Math.min(0.7, RIG.Tn * 0.45);
+    const ax = V(RIG.uz, 0, -RIG.ux); if (ax.lengthSq() < 1e-6) ax.set(1, 0, 0);
+    rig.float.quaternion.setFromAxisAngle(ax.normalize(), -(lie + pull) + Math.sin(simT * 1.7) * 0.12);
+  }
 
   // 고기 몸 — 입이 줄 끝 · 앞(대가리)은 헤엄치는 쪽, 끌려올 때는 낚시꾼 쪽 · 파고들면 머리를 숙이고 · 옆으로 달리면 기울고 · 지치면 눕는다
   if (F.on && mouth) {
     const st = F.st, rad = radial(F.bear);
     let fT, rollT = 0;
-    if (F.jump) { fT = F.jump.vel.clone().normalize(); rollT = Math.sin(F.jump.t * 38) * 0.8; }
+    if (LAND.fishIn) { fT = LAND.u.clone().negate(); rollT = 1.4 + Math.sin(simT * 7) * 0.15; }   // 그물 속 — 옆으로 누워 퍼덕임
+    else if (F.jump) { fT = F.jump.vel.clone().normalize(); rollT = Math.sin(F.jump.t * 38) * 0.8; }
     else if (s.ceph) { fT = rad.clone().negate().add(V(0, 0.15, 0)).normalize(); rollT = 0; }   // 두족류 = 다리(에기)가 줄 쪽 · 몸은 뒤로 물을 뿜으며 끌려감
     else if (F.wedge) fT = rad.clone().multiplyScalar(0.5).add(V(0, -0.86, 0)).normalize();
     else if (st?.pattern === 'dive') fT = rad.clone().multiplyScalar(0.82).add(V(0, -0.57, 0)).normalize();
@@ -1710,7 +2057,8 @@ function frame(now) {
     const X = F.fwd.clone(), Zs = X.clone().cross(up); if (Zs.lengthSq() < 1e-4) Zs.set(1, 0, 0); Zs.normalize();
     const Yv = Zs.clone().cross(X).normalize();
     Yv.applyAxisAngle(X, F.roll); Zs.applyAxisAngle(X, F.roll);
-    const above = F.jump ? 0.9 : 1, scl = s.lenM * (O.shadowX ?? 2.5) * above;
+    // 크기 과장은 멀 때만 — 가까이 오면(랜딩 거리) 실제 크기로 줄어 뜰채 · 손과 맞는다
+    const near = LAND.fishIn ? 0 : cl((F.dist - 3) / 9, 0, 1), above = F.jump ? 0.9 : 1, scl = fishLen() * lerp(1, O.shadowX ?? 2.5, near) * above;
     // 줄이 매이는 자리 = 바늘 걸린 자리 — 입가면 몸을 그만큼 비켜 놓아 줄이 턱 옆으로 든다
     const hp = F.hpos ? HPOS[F.hpos] : HPOS.lip, side = F.hside ?? 1;
     const att = X.clone().multiplyScalar(hp.at[0] * scl).addScaledVector(Yv, hp.at[1] * scl).addScaledVector(Zs, hp.at[2] * scl * side);
@@ -1820,6 +2168,10 @@ seg('fp3dCtrl', 'ctrl', (v) => v === 'true');
 seg('fp3dPers', 'pers', (v) => v);
 seg('fp3dTideK', 'tideK', String, drawOdds);
 seg('fp3dKnot', 'knot', String);
+seg('fp3dNetLen', 'net', String);
+seg('fp3dGripTool', 'gripTool', (v) => v === 'true');
+$('fp3dNet').addEventListener('click', () => { netToggle(); host.focus(); });
+$('fp3dGrip').addEventListener('click', () => { tryGrip(); host.focus(); });
 range('fp3dMonth', 'month', (v) => `${v}월 · 수온 ${SST[v]}°C`, drawOdds);
 /** 성격 확률 막대 — 지금 조건(어종 · 달 · 시각 · 물때)에서 평균 크기 개체가 받을 성격 비율 */
 function drawOdds() {
@@ -1834,7 +2186,7 @@ $('fp3dHeal').addEventListener('click', () => { P.inj = { bruise: 0, scrape: fal
 $('fp3dCatch').addEventListener('click', () => { $('fp3dCatch').hidden = true; F.catchT = 0; });
 range('fp3dArm', 'armK', (v) => `${v.toFixed(0)}${v < 10 ? ' — 약함(쉽게 끌려감)' : v > 20 ? ' — 셈(덜 끌려감)' : ' — 보통'}`);
 $('fp3dStep').addEventListener('click', () => { stepToggle(); host.focus(); });
-$('fp3dRigSnag').addEventListener('click', () => { if (F.on) return; const [x, z] = worldAt(camYaw() + IN.rodYaw * 0.3, F.floatDist); F.rigSnag = { x, z, T: 0 }; say('채비가 바닥에 걸렸다'); host.focus(); });
+$('fp3dRigSnag').addEventListener('click', () => { if (F.on) return; if (!RIG.set) return; const x = RIG.x, z = RIG.z; F.rigSnag = { x, z, T: 0 }; say('채비가 바닥에 걸렸다'); host.focus(); });
 seg('fp3dSun', 'realSun', (v) => v === 'true', applySky);
 const hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
 range('fp3dHour', 'hour', hh, applySky);
@@ -1878,6 +2230,6 @@ const nRects = buildGround(); const nTet = buildRocks(); buildBuildings(); build
 scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
 const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd));
 applySky(); resize(); rodSetup(spec());
-window.__FP3D = { O, F, IN, ROD, P, SW, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
+window.__FP3D = { rig, net, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 requestAnimationFrame(frame);
 })();
