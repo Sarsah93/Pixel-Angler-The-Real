@@ -22,7 +22,8 @@ export type KarmaSource =
   | 'quest_on_time'       // 의뢰를 기한 안에
   | 'loved_gift'          // 좋아하는 선물
   | 'offering'            // 고사 올리기
-  | 'poach';              // 마을어장 몰래 채취(적발과 무관)
+  | 'poach'               // 마을어장 몰래 채취(적발과 무관)
+  | 'gaff_undersize';     // 373 C 금지 체장 아래를 갸프로 찍음(가져갈 수도 없고 놓아줘도 살기 어렵다)
 
 /** 일마다 움직이는 양(−1 ~ +1 눈금) */
 export const KARMA_DELTA: Readonly<Record<KarmaSource, number>> = {
@@ -30,7 +31,7 @@ export const KARMA_DELTA: Readonly<Record<KarmaSource, number>> = {
   beach_trash: 0.05, lost_rig: -0.03,
   vase_night: 0.06, home_care: 0.02, cat_fed: 0.03,
   quest_on_time: 0.08, loved_gift: 0.05, offering: 0.15,
-  poach: -0.2,
+  poach: -0.2, gaff_undersize: -0.12,
 };
 
 /** 하룻밤마다 0으로 돌아가는 비율(1/4) */

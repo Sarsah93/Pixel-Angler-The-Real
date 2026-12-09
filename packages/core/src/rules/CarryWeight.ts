@@ -18,6 +18,7 @@ import { TUNING } from '../config/tuning.js';
 import { reelSpecFor, rodSpecFor } from '../db-schema/RodCatalog.js';
 import type { ReelItemSpec } from '../types/RodItem.js';
 import { itemBaseId } from './ItemInstance.js';
+import { landingNetSpecOf, gaffSpecOf } from './LandingGear.js';
 
 /** 무게를 셀 때 보는 아이템의 모습(클라이언트 `InvItem`이 그대로 들어온다) */
 export interface CarryWeightItem {
@@ -189,6 +190,8 @@ export function itemUnitWeightG(it: CarryWeightItem): number {
   const id = itemBaseId(it.id);
   if (it.tool === 'rod' || it.subCategory === '낚싯대') return rodSpecFor(id, it.name, it.basePrice).weightG;
   if (it.subCategory === '릴') return reelWeightG(reelSpecFor(id, it.name));
+  const landing = landingNetSpecOf(id) ?? gaffSpecOf(id);   // 373 C 뜰채 · 갸프 제원 표
+  if (landing) return landing.weightG;
   if (it.tool === 'net' || /^뜰채/.test(it.name)) {
     const reach = it.netReachM ?? Number(it.name.match(/(\d+(?:\.\d+)?)\s*m/)?.[1] ?? 5);
     return Math.round(250 + 85 * reach);

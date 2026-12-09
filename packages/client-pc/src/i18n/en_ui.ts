@@ -11,6 +11,21 @@
  */
 
 export const EN_UI: Record<string, string> = {
+  // 373 C 뜰채 · 갸프 · 엔진 말(앞부분만 말풍선)
+  '뜰채가 없다': 'No landing net', '갸프가 없다': 'No gaff', '가방에서 뜰채를 꺼낸다': 'Taking the net out of the bag', '가방에서 갸프를 꺼낸다': 'Taking the gaff out of the bag',
+  '찍었다': 'Gaffed', '빗나갔다': 'Missed', '그물이 찢어졌다': 'The net tore', '구멍으로 빠졌다': 'Slipped through the hole', '자루 마디가 부러졌다': 'A pole section snapped',
+  '꼬리 쪽에 걸렸다 빠졌다': 'Hooked the tail — it slipped off', '너무 커서 들 수 없다': 'Too heavy to lift', '너울에 고기가 테 위로 떴다': 'The swell lifted the fish over the hoop',
+  '두족류는 턱이 없다': 'Cephalopods have no jaw', '바늘이 그물에 엉켰다': 'The hook tangled in the mesh', '손이 물까지 닿지 않는다': "Your hand can't reach the water",
+  '아직 멀다': 'Still too far', '아직 힘이 남았다': 'It still has fight left', '이 고기는 뜰채에 안 들어간다': "This fish won't fit the net", '테보다 너무 크다': 'Too big for the hoop',
+  '테에 부딪혀 놀라 달아났다': 'It hit the hoop and bolted', '한 손으로 잡기엔 너무 크다': 'Too big to grab one-handed', '물고 달린다': 'It took it and ran',
+  '너울이 덮쳤다!': 'A swell broke over you!', '물보라를 뒤집어썼다': 'Soaked by spray', '미끄러지며 대를 떨어뜨렸다': 'Slipped and dropped the rod',
+  '내려설 발판이 없다(물에 잠겼거나 멀다)': 'No footing to step down to (submerged or too far)', '발목이 아파 테트라포드로 내려설 수 없다': "Your ankle hurts too much to step down",
+  '채비가 바닥에 걸렸다': 'The rig snagged the bottom', '흔들자 채비가 빠졌다': 'A shake freed the rig', '늦추고 기다리자 채비가 빠졌다': 'Slack and patience freed the rig', '줄 끝을 잘라 다시 맸다': 'Cut the line end and retied',
+  '허리 왼쪽에 차기': 'Wear on left hip', '허리 오른쪽에 차기': 'Wear on right hip', '허리(좌)': 'Hip (L)', '허리(우)': 'Hip (R)',
+  '뜰채 · 갸프 — 차고 있으면 곧바로 꺼낸다': 'Net or gaff — worn ones come out instantly',
+  '허리에는 뜰채나 갸프만 찰 수 있습니다.': 'Only a landing net or gaff can be worn on the hip.',
+  '아가미 뒤에 갸프 자국': 'Gaff mark behind the gills', '몸통에 갸프 자국': 'Gaff mark in the body', '꼬리 쪽에 갸프 자국': 'Gaff mark near the tail',
+  '그물 찢어짐': 'Torn net', '자루 마디 부러짐': 'Broken net pole',
   // ── 229차 표지판 · 파산 · 알 밴 암컷 · 패류독소 ──
   '표지판 읽기': 'Read signboard', '[F] 표지판 읽기': '[F] Read signboard', '어촌계 표지판': 'Village Signboard',
   '이 바다는 어촌계가 가꾸는 마을어장입니다. 어업인이 아닌 분은 전복 · 해삼 · 성게 · 홍합 · 문어를 잡을 수 없습니다.':

@@ -17,6 +17,7 @@ import { PROCESSED_SUB } from './ProcessedItems.js';   // 295차
 import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
 import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
+import { LANDING_NETS, GAFFS, type LandingGrade } from '@tra/core';   // 373 C 뜰채 · 갸프
 import { WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
 import { DINE_ITEMS, MART_PORK_BELLY, dineMenu } from './DineMenus.js';   // 370차 식당 갈래
@@ -470,6 +471,33 @@ const TACKLE_CORNER: ShopEntry[] = [
   ...BIG_GAME_TACKLE,
 ];
 
+/**
+ * 373 C 뜰채 · 갸프 — 세 등급(보급 · 중급 · 고급) · 세 가게(낚시용품점 = 전부 · 직판장 = 보급 · 중급 · 사이소 = 보급).
+ * 제원은 core `LANDING_NETS` · `GAFFS`. 허리 칸에 차면 1인칭에서 곧바로 꺼내고, 가방에만 있으면 꺼내는 데 시간이 든다.
+ */
+const LANDING_DESC: Record<LandingGrade, string> = {
+  basic: '알루미늄 자루 · 나일론 그물. 가볍고 빠르지만 바늘이 엉키고 이빨 고기에 잘 찢긴다.',
+  mid: '카본 자루 · 고무 그물. 바늘이 덜 엉키고 덜 찢긴다.',
+  high: '고탄성 카본 자루 · 고무 그물. 가볍고 단단해 무거운 고기도 버틴다.',
+};
+function landingEntries(grades: readonly LandingGrade[]): ShopEntry[] {
+  const nets: ShopEntry[] = LANDING_NETS.filter((n) => grades.includes(n.grade)).map((n) => ({
+    id: n.id, name: n.nameKo, icon: '', iconTexture: 'art_landing_net', category: 'gear' as const, subCategory: '손도구',
+    basePrice: Math.round(n.price * 0.83 / 1000) * 1000, price: n.price, maxPerPurchase: 1, equippable: true, tool: 'net' as const,
+    netReachM: n.poleM, netHoopCm: n.hoopCm,
+    desc: `자루 ${n.poleM}m는 발판에서 수면까지 닿는 높이, 테 ${n.hoopCm}cm는 담을 수 있는 고기 크기. ${LANDING_DESC[n.grade]}`,
+  }));
+  const gaffs: ShopEntry[] = GAFFS.filter((g) => grades.includes(g.grade)).map((g) => ({
+    id: g.id, name: g.nameKo, icon: '', iconTexture: 'art_gaff', category: 'gear' as const, subCategory: '손도구',
+    basePrice: Math.round(g.price * 0.83 / 1000) * 1000, price: g.price, maxPerPurchase: 1, equippable: true, tool: 'gaff' as const,
+    desc: `뜰채에 안 드는 큰 고기를 찍어 올리는 갈고리. 자루 ${g.poleM}m. 찍힌 자리에 상처가 남아 값이 내린다.`,
+  }));
+  return [...nets, ...gaffs];
+}
+const LANDING_ALL = landingEntries(['basic', 'mid', 'high']);
+const LANDING_MARKET = landingEntries(['basic', 'mid']);
+const LANDING_DAILY = landingEntries(['basic']);
+
 /** 직판장 채집·통발 코너 (121차) — 시행령 허용 도구(집게·갈고리·통발) + 헤드랜턴. 통발은 아이템 소유·설치 소모·수거 반환 */
 const FORAGE_CORNER: ShopEntry[] = [
   { id: 'inv_headlamp', name: '헤드랜턴 (800lm)', icon: '', iconTexture: 'art_headlamp', category: 'etc', subCategory: '해루질 도구', basePrice: 25000, price: 28000, maxPerPurchase: 1, equippable: false, lampLumens: 800, desc: '야간 채집 필수 — 루멘이 발견 반경. 100lm당 약 0.55타일.' },
@@ -482,11 +510,6 @@ const FORAGE_CORNER: ShopEntry[] = [
     desc: '세 발 갈퀴. 삽처럼 몸을 끊지 않고 펄·모래를 긁어 뒤집는다 — 갯지렁이 · 조개 파기.' },
   { id: 'inv_gloves_rubber', name: '해루질 고무장갑', icon: '', iconTexture: 'art_gloves_rubber', category: 'gear', subCategory: '장갑', basePrice: 5000, price: 6000, maxPerPurchase: 2, equippable: true,
     desc: '두꺼운 고무장갑. 굴 껍데기 · 게 집게 · 성게 가시에 덜 다친다.' },
-  // 196차 — 뜰채(손 도구 — 낚싯대 반대 손). 자루가 발판 높이 + 0.5m에 닿으면 들어 올릴 때 바늘이 빠지지 않는다
-  { id: 'shop_net_3', name: '뜰채 3m', icon: '', iconTexture: 'art_landing_net', category: 'gear', subCategory: '손도구', basePrice: 18000, price: 22000, maxPerPurchase: 1, equippable: true, tool: 'net', netReachM: 3, desc: '짧은 뜰채 — 갯바위·사석·해변처럼 수면이 가까운 자리용.' },
-  // 256차 — 5m는 시작 아이템과 같은 물건이라 시작 아이템 id(`inv_net`)를 판다(위키 · 가방에 「뜰채 5m」가 둘이던 것 — `ItemIdAlias`)
-  { id: 'inv_net', name: '뜰채 5m', icon: '', iconTexture: 'art_landing_net', category: 'gear', subCategory: '손도구', basePrice: 30000, price: 36000, maxPerPurchase: 1, equippable: true, tool: 'net', netReachM: 5, desc: '가장 흔한 길이 — 안벽·테트라포드까지 닿는다.' },
-  { id: 'shop_net_7', name: '뜰채 7m', icon: '', iconTexture: 'art_landing_net', category: 'gear', subCategory: '손도구', basePrice: 52000, price: 62000, maxPerPurchase: 1, equippable: true, tool: 'net', netReachM: 7, desc: '긴 자루 뜰채 — 높은 방파제 상판에서 간조 때도 수면에 닿는다.' },
   // 207차 — 원투 거치대(삼발이). 봉돌이 바닥에 안착하면 1인칭 「거치하기」로 걸어 두고 자리를 떠날 수 있다
   { id: 'shop_rod_holder', name: '원투 거치대 (삼발이)', icon: '', iconTexture: 'art_rod_holder', category: 'etc', subCategory: '낚시도구', basePrice: 16000, price: 19000, maxPerPurchase: 3, equippable: false, desc: '원투 낚싯대를 걸어 두는 삼발이 받침. 봉돌을 바닥에 내려 두고 기다리는 동안 초릿대 끝으로 입질을 본다.' },
   // 209차 — 용도별 낚싯대 14자루 · 릴 6개(제원은 core `RodCatalog` — id로 조회). 그림은 릴 종류로 가른다:
@@ -757,6 +780,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       ...TACKLE_CORNER,
       // 채집·통발 코너 (121차)
       ...FORAGE_CORNER,
+      ...LANDING_MARKET,   // 373 C 뜰채 · 갸프(보급 · 중급)
       // 조합 사무 코너 (127차) — 스킬 리스펙
       ...GUILD_CORNER,
     ],
@@ -833,6 +857,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       //  칼은 보급형(새 id · 수율 1.05) + 장인 야나기바(마트와 같은 객체) · 채비는 직판장 채비 코너의 기본 한 벌(같은 객체 — 값 · 묶음 수가 같다).
       KNIFE_YANAGIBA_BASIC, KNIFE_YANAGIBA,
       ...SAISO_BASIC_RIG,
+      ...LANDING_DAILY,   // 373 C 뜰채 · 갸프(보급)
       ...SASHIMI_PLATES,   // 309차 — 접시(밤에도 살 수 있게)
       ...CRAFT_LIFE_MATS, MAT_CLOTH,   // 310차 — 생활 제작 재료(철사 · 목재 · 에폭시 · 도료 · 무명천 — 밤에도)
       // 313차 — 캠핑 요리 한 벌(휴대용 스토브 · 부탄 캐니스터 · 코펠 냄비 · 양념)
@@ -938,6 +963,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
         ...pick('daily', ['inv_rod_budget', 'inv_reel_budget', 'inv_line_nylon3', 'inv_headlamp']),
         ...pick('mart', ['inv_breadbait_pack', 'inv_chum_krill_block', 'inv_chum_krill_block_thawed']),
         ...clothingEntries('tackle'),   // 359(2) 갯바위 낚시 패딩 · 우비
+        ...LANDING_ALL,   // 373 C 뜰채 · 갸프(세 등급)
       ];
     },
   },

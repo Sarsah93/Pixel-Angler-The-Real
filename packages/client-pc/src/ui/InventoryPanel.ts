@@ -1098,7 +1098,21 @@ export class InventoryPanel extends DraggablePanel {
     }
     // 착용 — 그리드의 아이템은 항상 미착용 상태다(착용 아이템은 장비창에만 존재).
     // 해제는 장비창(E)에서 슬롯 우클릭으로 수행한다.
-    if (item.equippable && item.tool) {
+    if (item.equippable && (item.tool === 'net' || item.tool === 'gaff')) {
+      // 373 C 뜰채 · 갸프 — 허리 칸(좌 · 우)에 찬다(1인칭에서 곧바로 꺼낸다)
+      (['L', 'R'] as const).forEach((side) => {
+        actions.push({
+          label: side === 'L' ? '허리 왼쪽에 차기' : '허리 오른쪽에 차기',
+          run: () => {
+            const r = InventoryStore.equipWaist(item.id, side);
+            playSfx(r.ok ? 'equip' : 'deny');
+            this.setStatus(r.ok ? `${item.name} → 허리(${side === 'L' ? '좌' : '우'})` : r.reason ?? '찰 수 없습니다.');
+            this.renderGrid();
+            this.scene.events.emit('inventory-changed');
+          },
+        });
+      });
+    } else if (item.equippable && item.tool) {
       // 손 도구(낚싯대/뜰채/회칼): 왼손/오른손 선택 착용 — 기존 장비는 그리드로 반환
       (['R', 'L'] as const).forEach((hand) => {
         actions.push({

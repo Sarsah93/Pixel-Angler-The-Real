@@ -71,6 +71,9 @@ const LEGS_GRID_W = LEGS_COLS * S + (LEGS_COLS - 1) * GAP;      // 342
 const LEGS_X0 = Math.round((PANEL_W - LEGS_GRID_W) / 2);        // 20
 const LEG_L_X = LEGS_X0 + 2 * (S + GAP);                        // 왼발 열 (가운데 좌측)
 const LEG_R_X = LEGS_X0 + 3 * (S + GAP);                        // 오른발 열 (가운데 우측)
+/** 373 C 허리 칸 — 다리 칸 줄의 예약 자리 가운데 하의 줄 바로 바깥(왼발 열 왼쪽 · 오른발 열 오른쪽) */
+const WAIST_L_X = LEGS_X0 + 1 * (S + GAP);
+const WAIST_R_X = LEGS_X0 + 4 * (S + GAP);
 
 // ── 슬롯 정의 ───────────────────────────────────────
 /**
@@ -85,6 +88,8 @@ interface EquipSlotDef {
   ghost: string;
   part?: string;
   hand?: 'L' | 'R';
+  /** 373 C 허리 칸(뜰채 · 갸프) */
+  waist?: 'L' | 'R';
   /** 좌우 한 쌍 — 같은 아이템이 양쪽 슬롯에 표시된다 */
   pair?: boolean;
   note: string;
@@ -120,6 +125,12 @@ const LEG_SLOTS: EquipSlotDef[] = [
   { key: 'pants', label: '하의', ghost: 'eq_pants', part: '하의', pair: true, note: '방수 / 보온' },
   { key: 'socks', label: '양말', ghost: 'eq_socks', pair: true, note: '보온 / 물집 방지 (준비 중)' },
   { key: 'shoes', label: '신발', ghost: 'eq_shoes', part: '신발', pair: true, note: '접지 마찰 계수 — 미끄러짐 방지' },
+];
+
+/** 373 C 허리 칸 둘 — 뜰채 · 갸프를 찬다(1인칭에서 곧바로 꺼낸다) */
+const WAIST_SLOTS: EquipSlotDef[] = [
+  { key: 'waist_l', label: '허리(좌)', ghost: 'it_net', waist: 'L', note: '뜰채 · 갸프 — 차고 있으면 곧바로 꺼낸다' },
+  { key: 'waist_r', label: '허리(우)', ghost: 'it_net', waist: 'R', note: '뜰채 · 갸프 — 차고 있으면 곧바로 꺼낸다' },
 ];
 
 /** 렌더된 슬롯 히트 정보 (드랍 라우팅용 — 패널 로컬 좌표) */
@@ -229,6 +240,8 @@ export class EquipmentPanel extends DraggablePanel {
       this.drawSlot(def, LEG_L_X, ly);
       this.drawSlot(def, LEG_R_X, ly);
     });
+    this.drawSlot(WAIST_SLOTS[0], WAIST_L_X, LEGS_Y);
+    this.drawSlot(WAIST_SLOTS[1], WAIST_R_X, LEGS_Y);
 
     this.applyFix();
   };
@@ -312,10 +325,10 @@ export class EquipmentPanel extends DraggablePanel {
       // 빈 슬롯 고스트 — 16x16 픽셀 아이콘(150차. 구 이모지는 §8-8 위반이었다)
       const ghost = addPixelIcon(this.scene, def.ghost, sx + S / 2, sy + S / 2 - 6, 24)
         ?? this.scene.add.text(sx + S / 2, sy + S / 2 - 6, '', { fontSize: '20px' }).setOrigin(0.5);
-      ghost.setAlpha(def.part || def.hand ? 0.34 : 0.17);
+      ghost.setAlpha(def.part || def.hand || def.waist ? 0.34 : 0.17);
       const lbl = clampTextWidth(this.scene.add.text(sx + S / 2, sy + S - 13, def.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px',
-        color: def.part || def.hand ? '#596171' : '#33475a',
+        color: def.part || def.hand || def.waist ? '#596171' : '#33475a',
       }).setOrigin(0.5, 0), S - 6);
       this.bodyC.add([ghost, lbl]);
     }
@@ -351,6 +364,7 @@ export class EquipmentPanel extends DraggablePanel {
   /** 슬롯에 해당하는 착용 아이템 */
   private itemOf(def: EquipSlotDef): InvItem | undefined {
     if (def.hand) return InventoryStore.getHandEquipped(def.hand);
+    if (def.waist) return InventoryStore.getWaistEquipped(def.waist);
     if (def.part) return InventoryStore.getEquipped(def.part);
     return undefined;
   }
@@ -448,6 +462,8 @@ export class EquipmentPanel extends DraggablePanel {
   /** 아이템에 맞는 기본 슬롯 (손 도구는 오른손 우선) */
   private autoSlotFor(item: InvItem): EquipSlotDef | undefined {
     if (!item.equippable) return undefined;
+    // 373 C 뜰채 · 갸프는 빈 허리 칸 먼저(둘 다 차 있으면 왼쪽을 갈아 끼운다)
+    if (item.tool === 'net' || item.tool === 'gaff') return WAIST_SLOTS.find((d) => !InventoryStore.getWaistEquipped(d.waist!)) ?? WAIST_SLOTS[0];
     if (item.tool) return RIGHT_SLOTS.find((d) => d.hand === 'R');
     return this.rects.map((r) => r.def).find((d) => d.part === item.subCategory);
   }
@@ -455,6 +471,11 @@ export class EquipmentPanel extends DraggablePanel {
   /** 슬롯에 아이템 장착 — 결과 안내 문구 반환 */
   private equipInto(def: EquipSlotDef, item: InvItem): string {
     if (!item.equippable) return `${item.name}은(는) 착용할 수 없는 아이템입니다.`;
+    if (def.waist) {
+      const r = InventoryStore.equipWaist(item.id, def.waist);
+      playSfx(r.ok ? 'equip' : 'deny');
+      return r.ok ? `${item.name} → ${def.label} 착용` : r.reason ?? '찰 수 없습니다.';
+    }
     if (def.hand) {
       if (!item.tool) return `${def.label} 슬롯에는 손에 드는 도구만 장착할 수 있습니다.`;
       const r = InventoryStore.equipHand(item.id, def.hand);

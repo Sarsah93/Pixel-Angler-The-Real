@@ -38,6 +38,9 @@ export interface SwapNewFish {
   weightG: number;
   sex: 'M' | 'F';
   iconTexture?: string;
+  /** 373 C 갸프 자국 */
+  gaffMark?: 'head' | 'body' | 'tail';
+  originRegion?: string;
 }
 
 export interface CoolerSwapResult {
@@ -293,7 +296,7 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
       const f = this.fresh[k];
       const ok = CoolerStore.addAt(slot, {
         speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm,
-        weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: 'rod',
+        weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: 'rod', gaffMark: f.gaffMark, originRegion: f.originRegion,
       });
       if (ok) stored.push(f);
     }

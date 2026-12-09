@@ -180,5 +180,10 @@ export const EN_RIG_RULES: [RegExp, (m: RegExpMatchArray, tr: (s: string) => str
   [/^빨간 깃 가지바늘 (\d)단 — 단마다 크릴·오징어살을 끼워 깊은 바닥의 열기 떼를 노린다\.$/,
     (m) => `${m[1]} red-skin branch hooks — bait each with krill or squid strip for red rockfish schools near the deep bottom.`],
   [/^뜰채 (\d+)m$/, (m) => `Landing Net ${m[1]}m`],
+  // 373 C 뜰채 · 갸프 세 등급
+  [/^뜰채 (\d+)m · 테 (\d+)cm \((보급|중급|고급)\)$/, (m) => `Landing Net ${m[1]}m · ${m[2]}cm hoop (${({ 보급: 'Basic', 중급: 'Mid', 고급: 'Pro' } as Record<string, string>)[m[3]]})`],
+  [/^갸프 ([\d.]+)m \((보급|중급|고급)\)$/, (m) => `Gaff ${m[1]}m (${({ 보급: 'Basic', 중급: 'Mid', 고급: 'Pro' } as Record<string, string>)[m[2]]})`],
+  [/^(.+) — 갸프 자국이 깊다$/, (m, tr) => `${tr(m[1])} — deep gaff wound`],
+  [/^(.+) → 허리\((좌|우)\)$/, (m, tr) => `${tr(m[1])} → hip (${m[2] === '좌' ? 'L' : 'R'})`],
   [/^발판에서 수면까지 ([\d.]+) m$/, (m) => `Up to ${m[1]} m above the water`],
 ];

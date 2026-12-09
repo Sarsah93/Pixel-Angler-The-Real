@@ -26,7 +26,9 @@ export type GearFaultId =
   | 'reel_handle'      // 핸들 부러짐 — 사용불가, 수리점
   | 'float_buoyancy'   // 찌 부력 변성 — 사용 가능, 입질 확률 감소, 수리 불가
   | 'float_cracked'    // 찌 깨짐 — 사용불가, 수리 불가(폐기)
-  | 'lure_damaged';    // 루어 부분 파손 — 사용 가능, 입질 확률 감소, 수리점(훅·아이 교체)
+  | 'lure_damaged'     // 루어 부분 파손 — 사용 가능, 입질 확률 감소, 수리점(훅·아이 교체)
+  | 'net_torn'         // 373 C 뜰채 그물 찢어짐 — 사용 가능(떠도 구멍으로 빠질 수 있다), 수리점
+  | 'net_pole';        // 373 C 뜰채 자루 마디 부러짐 — 사용불가, 수리점
 
 export type GearRepairKind = 'shop' | 'self_or_shop' | 'none';
 
@@ -119,6 +121,18 @@ export const GEAR_FAULTS: Record<GearFaultId, GearFaultDef> = {
     fixKo: '수리점에서 훅과 스플릿링을 갈아 끼운다.',
     usable: true, repair: 'shop', feeFrac: 0.25, minFee: 2000, biteMult: 0.72,
   },
+  net_torn: {
+    id: 'net_torn', labelKo: '그물 찢어짐', labelEn: 'Torn net',
+    descKo: '이빨 있는 고기를 뜨다 그물이 찢어졌다. 떠도 구멍으로 빠져나갈 수 있다.',
+    fixKo: '낚시용품점 · 수리점에서 그물을 갈아 끼운다.',
+    usable: true, repair: 'shop', feeFrac: 0.25, minFee: 3000,
+  },
+  net_pole: {
+    id: 'net_pole', labelKo: '자루 마디 부러짐', labelEn: 'Broken net pole',
+    descKo: '테가 담을 수 있는 무게를 넘는 고기를 들다 자루 마디가 꺾였다. 뽑히지 않는다.',
+    fixKo: '낚시용품점 · 수리점에서 마디를 갈아 끼운다.',
+    usable: false, repair: 'shop', feeFrac: 0.35, minFee: 6000,
+  },
 };
 
 /**
@@ -135,6 +149,8 @@ export const GEAR_FAULT_BASE: Record<GearFaultId, number> = {
   float_buoyancy: 0.005, // 300회 초과 시점부터 캐스팅 1회당 0.5%
   float_cracked: 0.5,    // 뭍·바위 충돌 1회당 50%
   lure_damaged: 0.35,    // 밑걸림 회수·충돌 1회당 35%
+  net_torn: 0,           // 373 C — 굴리지 않는다(이빨 고기 · 그물 재질 `netTearChance`)
+  net_pole: 0,           // 373 C — 굴리지 않는다(테 한계 `netPoleBreakChance`)
 };
 
 /** 과부하(밑걸림 강제 회수·대물) 시 절지 파단 확률 — 로드가 라인보다 약할 때만 */

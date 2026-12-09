@@ -41,6 +41,7 @@ export const ITEM_ID_ALIAS: Readonly<Record<string, string>> = {
   shop_float10: 'inv_float10',    // 구멍찌 1.0호 — 상점 · 제작 결과 · 시작 아이템
   shop_carbon3: 'inv_carbon15',   // AMSTRONG 카본 목줄 3호 · 150m — 상점이 둘을 다른 값(10,500 · 14,000원)에 같이 팔고 있었다
   inv_jighead: 'lure_jighead_3',  // 지그헤드 3g — 시작 아이템(낚시용품 탭) · 루어 카탈로그(루어 탭)
+  shop_net_7: 'net_m6_60',        // 373 C 뜰채 7m → 중급 6m · 테 60cm(자루 길이 3 ~ 6m로 정리)
 };
 
 /**

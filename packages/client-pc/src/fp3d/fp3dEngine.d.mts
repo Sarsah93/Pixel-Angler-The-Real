@@ -17,6 +17,19 @@ export interface Fp3dExt {
   twist?: number;
   /** 373 B 무리 걸림 — 같이 올라온 고기(몸 모양 · 길이 m) */
   extras?: { shape: Fp3dShape; lenM: number }[];
+  /** 373 C 쓸 수 있는 뜰채 제원(없으면 null — 게임이 [N]을 넘기지 않는다) */
+  netSpec?: Fp3dNetSpec | null;
+  /** 373 C 쓸 수 있는 갸프 제원 */
+  gaffSpec?: { ko: string; L: number; n: number; moment: number } | null;
+}
+
+/** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
+export interface Fp3dGearInfo { k: 'net_torn' | 'net_pole' }
+
+/** 373 C 뜰채 — 자루(L · 마디 n) · 테 반지름 R(m) · 그물 재질 · 들 수 있는 무게 × 길이 · 테 한계 · 찢김 · 자루 꺾임 확률 */
+export interface Fp3dNetSpec {
+  ko: string; L: number; n: number; R: number; mesh: 'nylon' | 'rubber'; moment: number; ratedKg: number;
+  torn: boolean; slipP: number; tearP: number; breakP: number;
 }
 
 /** 엔진 고기 · 장비 — 몸 모양(7)으로 시험장 어종 틀을 빌리고 게임 값으로 덮는다 */
@@ -43,7 +56,7 @@ export interface Fp3dEndInfo {
   persLine: string;
   hpos: string | null;
   hposSay: string;
-  gaffMark: string | null;
+  gaffMark: 'head' | 'body' | 'tail' | null;
 }
 
 export interface Fp3dScreen {
@@ -56,6 +69,8 @@ export interface Fp3dScreen {
   tipKg: number;
   /** 싸움 안내 한마디 · 화살표 */
   word: { w: string; arrow: string | null } | null;
+  /** 373 C 엔진이 한 말(n = 몇 번째 — 바뀌면 새 말) */
+  say: { t: string; cls: string; n: number } | null;
 }
 
 export interface Fp3dApi {
@@ -97,7 +112,7 @@ export interface Fp3dEnv {
   dom?: boolean;
   ext?: Fp3dExt;
   opts?: Record<string, unknown>;
-  on?: (type: 'end', info: Fp3dEndInfo) => void;
+  on?: (type: 'end' | 'gear', info: Fp3dEndInfo | Fp3dGearInfo) => void;
 }
 
 export function createFp3d(env: Fp3dEnv): Fp3dApi | null;

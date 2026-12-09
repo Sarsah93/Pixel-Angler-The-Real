@@ -12,7 +12,7 @@ import Phaser from 'phaser';
 import * as core from '@tra/core';
 import type { Fp3dStage, WeatherKind } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import type { Fp3dApi, Fp3dEndInfo, Fp3dExt, Fp3dGameFish } from './fp3dEngine.mjs';
+import type { Fp3dApi, Fp3dEndInfo, Fp3dGearInfo, Fp3dExt, Fp3dGameFish } from './fp3dEngine.mjs';
 
 /** WebGL을 쓸 수 있는가(엔진은 WebGL 1 이상 — three r128) */
 export function webglAvailable(): boolean {
@@ -38,6 +38,8 @@ export interface Fp3dLayerInit {
   /** 장비(대 · 릴 · 줄) — 싸움 전 대 모양 */
   gear?: Fp3dGameFish;
   onEnd: (info: Fp3dEndInfo) => void;
+  /** 373 C 뜰채가 상했다 */
+  onGear?: (info: Fp3dGearInfo) => void;
   depth?: number;
 }
 
@@ -61,7 +63,7 @@ export class Fp3dLayer {
       if (this.dead) return false;
       const api = eng.createFp3d({
         S: init.stage, C4: core, THREE: THREE as unknown, dom: false, ext: this.ext, opts: init.opts,
-        on: (type, info) => { if (type === 'end') init.onEnd(info); },
+        on: (type, info) => { if (type === 'end') init.onEnd(info as Fp3dEndInfo); else if (type === 'gear') init.onGear?.(info as Fp3dGearInfo); },
       });
       if (!api) return false;
       if (this.dead) { api.dispose(); return false; }

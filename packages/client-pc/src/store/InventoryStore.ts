@@ -24,6 +24,7 @@ import {
   newRigTree, setRigValue, dropMissingItems, RIG_SLOTS, missingParts as treeMissingParts, summarize as treeSummarize, treeFromLegacy, migrateRigTree,
   type RigTreeState, type RigValue, type RigSummary, type RigPartKind, type RigSlotKind, type RigItemView,
   FLASHER_TARGET_SPECIES,
+  landingNetSpecOf, gaffSpecOf, gaffSellMult, LANDING_DRAW_SEC, type GaffMark,
 } from '@tra/core';
 import { planRigLoss, TUNING as TUNING_RL, type RigLossCause, type RigLossPlan } from '@tra/core';
 // 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`)
@@ -183,7 +184,7 @@ export function condDesc(item: { condition?: InvCondition; condProfile?: InvItem
 }
 
 /** 손 도구 종류 (좌/우 손 착용 대상) */
-export type HandTool = 'rod' | 'net' | 'knife' | 'watering_can' | 'umbrella';   // 359(5) 우산 — 손에 든 때만 비 오면 편다(오른손 · 왼손)
+export type HandTool = 'rod' | 'net' | 'knife' | 'watering_can' | 'umbrella' | 'gaff';   // 373 C 갸프   // 359(5) 우산 — 손에 든 때만 비 오면 편다(오른손 · 왼손)
 
 /** 착용 손 (L = 왼손, R = 오른손) */
 export type EquipHand = 'L' | 'R';
@@ -243,6 +244,8 @@ export interface InvItem {
   tool?: HandTool;
   /** 착용 중인 손 (손 도구만) */
   equippedHand?: EquipHand;
+  /** 373 C 허리 칸에 찬 뜰채 · 갸프(좌 · 우) — 1인칭에서 꺼내는 데 시간이 들지 않는다 */
+  equippedWaist?: EquipHand;
 
   // ── 낚싯줄 스풀 제원 ──
   lineMaterial?: 'nylon' | 'fluorocarbon' | 'pe_braid' | 'monofilament';
@@ -263,6 +266,8 @@ export interface InvItem {
   cardTarget?: string;
   /** 196차 — 뜰채 자루 길이(m). 발판 높이 + 0.5m에 닿으면 바늘 빠짐 0 */
   netReachM?: number;
+  /** 373 C 뜰채 테 지름(cm) — 담을 수 있는 고기 크기 */
+  netHoopCm?: number;
 
   /**
    * 밑밥 재료 종류 (U 밑밥 품질 탭 드래그 앤 드랍 대상) —
@@ -280,6 +285,8 @@ export interface InvItem {
   lengthCm?: number;
   /** 개체 무게 (g) */
   weightG?: number;
+  /** 373 C 갸프로 찍은 자리(아가미 뒤 · 몸통 · 꼬리) — 값이 내리고 놓아줘도 살기 어렵다 */
+  gaffMark?: GaffMark;
   /**
    * 개체 성별 — 성별로 외형이 달라지는 어종의 이미지/도마 스프라이트 분기용
    * (돌돔 = 40cm↑ 수컷만 줄무늬 소실 · 용치놀래기 = 성전환 체색).
@@ -849,7 +856,7 @@ function createSeedItems(): InvItem[] {
     // ── 장비 (손/의류) ──
     { id: 'inv_rod',      name: '용상 파조기 1.5호 5.3m',   icon: '', iconTexture: 'item_spinning_rod', category: 'gear', subCategory: '손도구', qty: 1, basePrice: 185000, equippable: true, equipped: true, tool: 'rod', equippedHand: 'R' },
     { id: 'inv_reel',     name: '다이오 2500L 스피닝릴',    icon: '', iconTexture: 'item_reel_lever', category: 'gear', subCategory: '릴',     qty: 1, basePrice: 95000,  equippable: true, equipped: true },
-    { id: 'inv_net',      name: '뜰채 5m',                  icon: '', iconTexture: 'art_landing_net', category: 'gear', subCategory: '손도구', qty: 1, basePrice: 30000, equippable: true, tool: 'net', netReachM: 5 },
+    { id: 'inv_net',      name: '뜰채 5m · 테 50cm (보급)', icon: '', iconTexture: 'art_landing_net', category: 'gear', subCategory: '손도구', qty: 1, basePrice: 30000, equippable: true, tool: 'net', netReachM: 5, netHoopCm: 50 },
     { id: 'inv_cap',      name: '낚시 모자',                icon: '', iconTexture: 'art_cap', category: 'gear', subCategory: '모자',   qty: 1, basePrice: 12000, equippable: true },
     { id: 'inv_glasses',  name: '편광 안경',                icon: '', iconTexture: 'art_glasses', category: 'gear', subCategory: '안경',   qty: 1, basePrice: 45000, equippable: true },
     { id: 'inv_top',      name: '낚시 조끼',                icon: '', iconTexture: 'art_vest', category: 'gear', subCategory: '상의',   qty: 1, basePrice: 25000, equippable: true },
@@ -1492,7 +1499,7 @@ class InventoryStoreManager {
       if (firstId !== it.id) remap.set(it.id, firstId);
       keep.push({ ...it, id: firstId, qty: 1 });
       for (let k = 1; k < n; k++) {
-        extra.push({ ...it, id: this.nextInstanceId(it.id), qty: 1, equipped: false, equippedHand: undefined, fault: undefined, useCount: undefined });
+        extra.push({ ...it, id: this.nextInstanceId(it.id), qty: 1, equipped: false, equippedHand: undefined, equippedWaist: undefined, fault: undefined, useCount: undefined });
       }
     }
     this._items = keep;
@@ -1539,7 +1546,7 @@ class InventoryStoreManager {
       if (!it) continue;
       const qty = Math.min(q, it.qty);
       if (qty <= 0) continue;
-      items.push({ item: { ...it, qty, equipped: false, equippedHand: undefined }, qty });   // 280차 — 옮겨 둔 사본은 장착 표식 없이
+      items.push({ item: { ...it, qty, equipped: false, equippedHand: undefined, equippedWaist: undefined }, qty });   // 280차 — 옮겨 둔 사본은 장착 표식 없이
       if (it.qty > qty) it.qty -= qty;
       else this.deleteInstance(id);
     }
@@ -1560,7 +1567,7 @@ class InventoryStoreManager {
     const idMap = new Map<string, string>();   // 282차 — 거치대에 건 id → 가방에 다시 들어간 id(개체 번호가 새로 붙을 수 있다)
     for (const { item, qty } of g.items) {
       const { slot: _slot, qty: _q, ...tpl } = item;
-      const ids = this.addItemIds({ ...tpl, equipped: false, equippedHand: undefined }, qty, { silent: true });
+      const ids = this.addItemIds({ ...tpl, equipped: false, equippedHand: undefined, equippedWaist: undefined }, qty, { silent: true });
       if (!ids) { left.push({ item, qty }); continue; }
       const got = ids[0] ?? item.id;
       if (got !== item.id) idMap.set(item.id, got);
@@ -1782,10 +1789,13 @@ class InventoryStoreManager {
         kitHooks: i.kitHooks ?? sd?.kitHooks ?? (craftCard ? 3 : undefined),
         cardFlasher: i.cardFlasher ?? sd?.cardFlasher,
         // 196차 — 뜰채 자루 길이: 이름의 「N m」에서 읽는다(시드·상점 공통). 이모지 아이콘은 픽셀 아이콘으로 바꾼다
-        netReachM: i.netReachM ?? sd?.netReachM ?? (i.tool === 'net' ? netReachFromName(i.name) : undefined),
+        netReachM: landingNetSpecOf(i.id)?.poleM ?? i.netReachM ?? sd?.netReachM ?? (i.tool === 'net' ? netReachFromName(i.name) : undefined),
+        // 373 C — 뜰채 · 갸프 제원은 core 표가 정본(옛 「뜰채 5m」 → 「뜰채 5m · 테 50cm (보급)」)
+        netHoopCm: landingNetSpecOf(i.id)?.hoopCm ?? i.netHoopCm ?? (i.tool === 'net' ? 50 : undefined),
         // 193차 — 카드 채비는 아래 봉돌까지 한 벌(자중). 시드에 없는 상점 구매분은 단수로 추정
         sinkerWeightG: i.sinkerWeightG ?? sd?.sinkerWeightG ?? (rigPart === 'card_rig' ? ((i.kitHooks ?? 3) >= 7 ? 60 : (i.kitHooks ?? 3) >= 5 ? 45 : 38) : undefined),
-        name: (i.id === 'inv_swivel' && i.name === '면도래 8호') ? '핀 도래 8호'
+        name: landingNetSpecOf(i.id) ? landingNetSpecOf(i.id)!.nameKo : gaffSpecOf(i.id) ? gaffSpecOf(i.id)!.nameKo
+          : (i.id === 'inv_swivel' && i.name === '면도래 8호') ? '핀 도래 8호'
           : (i.id === 'inv_ragworm' && i.name === '갯지렁이') ? '청갯지렁이'   // 225차 — 상점 갑 이름과 맞춘다
           // 229차 — 크릴 개명(급랭 백크릴 600g · 미끼용 크릴). 구 상점 「냉동 크릴 (각크릴)」도 블록으로 본다
           : (i.id === 'inv_chum_krill_block' && /^냉동 크릴/.test(i.name)) ? '급랭 백크릴 600g (밑밥 블록)'
@@ -2022,7 +2032,9 @@ class InventoryStoreManager {
         // 301차 — 한 마리 바닥(core `fishPieceFloorKrw` 1,000원 × 상태 배율): 상점 6할을 거친 뒤에도 성한 생선은 마리당 1,000원 밑으로 안 내려간다
         //   (사용자 「꽁치 · 학꽁치 거의 100원 … 실제는 마리당 1~2천원은 되어야」). 보통 500 · 나쁨 100 · 부패 0.
         const floor = Math.round(fishPieceFloorKrw(speciesId) * stateMul);
-        return Math.max(floor, Math.round(base * stateMul * spMul * (shop ? SHOP_BUY_RATE : 1)));
+        // 373 C — 갸프 자국(아가미 뒤 −10% · 몸통 −20% · 꼬리 −15%) — 바닥값에도 같이
+        const gm = gaffSellMult(item.gaffMark);
+        return Math.max(Math.round(floor * gm), Math.round(base * stateMul * spMul * gm * (shop ? SHOP_BUY_RATE : 1)));
       }
       // 레거시 폴백 — 실측치가 없으면 기존 방식(기준가 × 시세 배율) × 상태 배율
       const factor = speciesId ? ExternalDataStore.getMarketPriceFactor(speciesId) : 1;
@@ -2342,7 +2354,7 @@ class InventoryStoreManager {
       const slot = this.findFreeSlot(template.category);
       if (slot < 0) break;   // 위에서 칸 수를 셌으므로 오지 않는다
       const item: InvItem = {
-        ...template, id, slot, qty: 1, equipped: false, equippedHand: undefined,
+        ...template, id, slot, qty: 1, equipped: false, equippedHand: undefined, equippedWaist: undefined,
         ...(k > 0 ? { fault: undefined, useCount: undefined } : {}),
         conditionSinceMs: template.condition ? template.conditionSinceMs ?? Date.now() : undefined,
       };
@@ -2591,7 +2603,7 @@ class InventoryStoreManager {
    * 같은 id 칸이 남아 있으면 수량만 늘고, 없으면 신선도 시계 · 표지를 그대로 단 채 빈 칸에 들어간다.
    */
   giveBack(item: InvItem, qty = 1): boolean {
-    const { slot: _slot, qty: _qty, equipped: _eq, equippedHand: _hand, ...tpl } = item;
+    const { slot: _slot, qty: _qty, equipped: _eq, equippedHand: _hand, equippedWaist: _waist, ...tpl } = item;
     return this.addItem(tpl as InvItemTemplate, qty, { silent: true });
   }
 
@@ -2676,6 +2688,7 @@ class InventoryStoreManager {
     if (!this.returnToGrid(item)) return { ok: false, reason: InventoryStoreManager.NO_ROOM };
     item.equipped = false;
     item.equippedHand = undefined;
+    item.equippedWaist = undefined;
     return { ok: true };
   }
 
@@ -2719,6 +2732,52 @@ class InventoryStoreManager {
   /** 부위(subCategory)별 현재 착용 아이템 (손 도구 제외 일반 장비) */
   getEquipped(subCategory: string): InvItem | undefined {
     return this._items.find((i) => i.equipped && i.subCategory === subCategory);
+  }
+
+  /**
+   * 373 C — 뜰채 · 갸프를 허리 칸(좌 · 우)에 찬다. 손 도구처럼 그리드에서 빠지고, 같은 칸에 있던 것은 그리드로 돌아간다.
+   * 허리에 찬 것은 1인칭에서 곧바로 꺼낸다(가방에만 있으면 꺼내는 데 `LANDING_DRAW_SEC`).
+   */
+  equipWaist(itemId: string, side: EquipHand): EquipResult {
+    const item = this.find(itemId);
+    if (!item || (item.tool !== 'net' && item.tool !== 'gaff')) return { ok: false, reason: '허리에는 뜰채나 갸프만 찰 수 있습니다.' };
+    if (item.equipped && item.equippedWaist === side) return { ok: true };
+    const prev = this._items.find((i) => i.equipped && i.equippedWaist === side);
+    const prevSlot = item.slot;
+    item.slot = SLOT_EQUIPPED;
+    if (prev && prev !== item) {
+      prev.equipped = false;
+      prev.equippedWaist = undefined;
+      if (!this.returnToGrid(prev)) {
+        prev.equipped = true;
+        prev.equippedWaist = side;
+        item.slot = prevSlot;
+        return { ok: false, reason: InventoryStoreManager.NO_ROOM };
+      }
+    }
+    item.equipped = true;
+    item.equippedHand = undefined;
+    item.equippedWaist = side;
+    return { ok: true };
+  }
+
+  /** 373 C 허리 칸에 찬 것 */
+  getWaistEquipped(side: EquipHand): InvItem | undefined {
+    return this._items.find((i) => i.equipped && i.equippedWaist === side);
+  }
+
+  /**
+   * 373 C 1인칭 랜딩 도구 — 쓸 수 있는 뜰채(또는 갸프) 하나와 꺼내는 데 드는 시간(초).
+   * 허리 · 손에 있으면 0, 가방에만 있으면 `LANDING_DRAW_SEC`. 쓸 수 없는 고장(자루 마디)은 건너뛴다. 없으면 null.
+   * 여럿이면 허리 · 손 것이 먼저, 그다음 긴 자루.
+   */
+  landingTool(kind: 'net' | 'gaff'): { item: InvItem; drawSec: number } | null {
+    const all = this._items.filter((i) => i.tool === kind && i.qty > 0 && gearUsable(i.fault));
+    if (!all.length) return null;
+    const reach = (i: InvItem): number => kind === 'net' ? (landingNetSpecOf(i.id)?.poleM ?? i.netReachM ?? 5) : (gaffSpecOf(i.id)?.poleM ?? 1.5);
+    all.sort((a, b) => (Number(!!b.equipped) - Number(!!a.equipped)) || reach(b) - reach(a));
+    const it = all[0];
+    return { item: it, drawSec: it.equipped ? 0 : LANDING_DRAW_SEC };
   }
 
   /** 지정한 손에 착용된 도구 */
