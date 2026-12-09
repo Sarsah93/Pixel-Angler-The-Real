@@ -182,11 +182,12 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
     <button type="button" id="fp3dStep" class="pbig">[F] 테트라포드 발판으로 내려서기 · 올라서기</button>
     <button type="button" id="fp3dRigSnag" class="pbig">채비 밑걸림 시험(입질 전)</button>
     <button type="button" id="fp3dNet" class="pbig">[N] 뜰채 꺼내기 · 접기 (테 = W A S D · Space = 담그기 / 뜨기)</button>
+    <button type="button" id="fp3dGaff" class="pbig">[K] 갸프 꺼내기 · 접기 (갈고리 = W A S D · Space = 찍기)</button>
     <button type="button" id="fp3dGrip" class="pbig">[G] 턱 잡기 (발판이 물에 가까울 때)</button>
     <button type="button" id="fp3dRetie" class="pbig">줄 끝 잘라 다시 매기(마모 없앰)</button>
     <button type="button" id="fp3dHeal" class="pbig">치료(시험장 — 다친 몸 · 체력 되돌림)</button>
   </div>
-  <p class="note" style="max-width:640px">랜딩(372(5)) — 고기가 지쳐 가까이 오면 [N]으로 뜰채를 꺼냅니다(대는 한 손 · 감기 못 함). 자루는 가는 끝 마디부터 필요한 길이만큼만 뽑히고, 다 펴도 모자라면 테가 닿는 데까지만 갑니다. [W A S D]로 테를 고기 앞에 옮기고 [Space]로 담근 뒤, 대를 세워 고기 머리를 테 위로 끌어들여 다시 [Space]로 뜹니다. 무거우면 물 위로 끌어당겨 자루를 짧게 한 뒤 들고, 대를 겨드랑이에 끼운 채 두 손으로 자루를 거둬들입니다. 발판이 물에 가까우면(1m 안) [G]로 아래턱을 잡을 수 있고, 발 앞에서 계속 감으면 그대로 들어 올립니다(무거우면 가장 약한 곳이 끊어짐). 고기가 없을 때 찌는 물속 채비라 대를 휘둘러도 따라오지 않습니다 — 감으면 끌려옵니다.</p>
+  <p class="note" style="max-width:640px">랜딩(372(5)) — 고기가 지쳐 가까이 오면 [N]으로 뜰채를 꺼냅니다(대는 한 손 · 감기 못 함). 자루는 가는 끝 마디부터 필요한 길이만큼만 뽑히고, 다 펴도 모자라면 테가 닿는 데까지만 갑니다. [W A S D]로 테를 고기 앞에 옮기고 [Space]로 담근 뒤, 대를 세워 고기 머리를 테 위로 끌어들여 다시 [Space]로 뜹니다. 무거우면 물 위로 끌어당겨 자루를 짧게 한 뒤 들고, 대를 겨드랑이에 끼운 채 두 손으로 자루를 거둬들입니다. 발판이 물에 가까우면(1m 안) [G]로 아래턱을 잡을 수 있고, 발 앞에서 계속 감으면 그대로 들어 올립니다(무거우면 가장 약한 곳이 끊어짐). 6kg이 넘는 고기는 [K] 갸프로 아가미 뒤를 찍어 올립니다(몸통을 찍으면 살이 상해 값이 깎임). 테는 손에 든 높이에 있고 물이 오르내립니다 — 물이 내려앉는 순간 뜨면 잘 들어오고, 솟는 순간엔 고기가 테 위로 뜹니다. 나일론 그물은 바늘(특히 세발 · 에기)이 엉켜 푸는 데 시간이 듭니다. 고기가 없을 때 찌는 물속 채비라 대를 휘둘러도 따라오지 않습니다 — 감으면 끌려옵니다.</p>
   <p class="note" style="max-width:640px">베일을 연 채(R) [Space]를 누르면 고기가 미끼를 물고 줄을 끌고 달립니다. 베일을 닫는 순간(좌클릭 · R)이 챔질이고, 오래 둘수록 깊이 삼킵니다(목구멍 바늘). 너무 오래 두면 뱉어 버립니다.</p>
   <div class="ctrl">
     <fieldset><legend>낚시 자리 · 바라보는 쪽</legend><div class="seg" id="fp3dSpot">
@@ -212,9 +213,11 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:3px}
       <label class="range" for="fp3dMonth"><span class="rl">달 (수온 · 산란)</span><output id="fp3dMonthOut">-</output><input type="range" id="fp3dMonth" min="1" max="12" step="1" value="12"></label>
       <div class="seg" id="fp3dTideK" style="margin-top:6px"><button data-v="spring">사리</button><button data-v="mid">중물</button><button data-v="neap">조금</button></div>
       <div class="fp3dodds" id="fp3dOdds" style="margin-top:8px" aria-label="지금 조건의 성격 확률"></div></fieldset>
-    <fieldset><legend>뜰채 · 턱 잡기</legend><div class="seg" id="fp3dNetLen">
+    <fieldset><legend>뜰채 · 턱 잡기 · 갸프</legend><div class="seg" id="fp3dNetLen">
       <button data-v="45">뜰채 4.5m</button><button data-v="54">5.4m</button><button data-v="60">6.0m</button><button data-v="70">7.0m</button><button data-v="80">8.0m</button></div>
-      <div class="seg" id="fp3dGripTool" style="margin-top:6px"><button data-v="false">맨손</button><button data-v="true">피시그립(집게)</button></div></fieldset>
+      <div class="seg" id="fp3dNetMesh" style="margin-top:6px"><button data-v="rubber">고무 그물(덜 엉킴 · 물에서 무거움)</button><button data-v="nylon">나일론 그물(가벼움 · 바늘이 엉킴)</button></div>
+      <div class="seg" id="fp3dGripTool" style="margin-top:6px"><button data-v="false">맨손</button><button data-v="true">피시그립(집게)</button></div>
+      <div class="seg" id="fp3dGaffLen" style="margin-top:6px"><button data-v="15">갸프 1.5m</button><button data-v="30">3m</button><button data-v="50">5m</button></div></fieldset>
     <fieldset><legend>원줄 쪽 매듭 (가장 약한 곳이 끊어집니다)</legend><div class="seg" id="fp3dKnot">
       <button data-v="auto">채비 기본(도래 = 클린치 · 합사 직결 = FG)</button><button data-v="clinch">개량 클린치</button><button data-v="palomar">팔로마</button><button data-v="uni">유니</button><button data-v="fg">FG</button></div></fieldset>
     <fieldset><legend>개체 성격 (기본 = 무작위 — 어종 · 크기 · 철 · 시각 · 물때로 가중)</legend><div class="seg" id="fp3dPers">
