@@ -15,7 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto' };
 try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 const save = () => { try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
 
@@ -32,6 +32,50 @@ const FISH = {
   octopus: { ko: '돌문어 2kg', id: 'octopus', kg: 2, lenM: 0.7, power: 0.55, pw: { jump: 0, dive: 0.8, lateral: 0.2 }, iv: 1.0, mf: 0.2, burst: 1.5, form: 'cephalopod', line: 12, reel: 10, rodLen: 2.0, rodKg: 2.4, action: 1.6, shape: 'octo', ceph: true, pulse: { hz: 0.25, amp: 0.06, sharp: 1, kick: 0 } },
 };
 if (!FISH[O.fish]) O.fish = 'porgy';
+/** 372(4) 채비 · 생태 — 원줄 · 목줄(재질 · 세기 kg) · 원줄과 목줄 잇기(도래 / 직결) · 바늘 매듭 · 산란 달 · 알맞은 수온 · 바늘 걸리는 자리 비율 · 이빨(목구멍 바늘일 때 목줄 닳음) */
+const RIGX = {
+  porgy: { run: 2.2, main: ['nylon', 3.0], leader: ['fluoro', 2.4], conn: 'swivel', hook: 'snell', spawn: [4, 5, 6], temp: [13, 22], hp: { lip: 0.35, corner: 0.45, throat: 0.2 }, teeth: 1.0, rig: '찌 · 찌멈춤 · 구슬 · 봉돌 · 도래' },
+  flatfish: { run: 1.6, main: ['pe', 6], leader: ['fluoro', 5], conn: 'direct', hook: 'snell', spawn: [3, 4, 5], temp: [11, 20], hp: { lip: 0.3, corner: 0.45, throat: 0.25 }, teeth: 2.2, rig: '다운샷 봉돌' },
+  yellowtail: { run: 4.5, main: ['pe', 12], leader: ['fluoro', 10], conn: 'direct', hook: 'clinch', spawn: [3, 4, 5], temp: [12, 22], hp: { lip: 0.45, corner: 0.5, throat: 0.05 }, teeth: 0.6, rig: '메탈 지그' },
+  tuna: { run: 7, main: ['pe', 40], leader: ['nylon', 36], conn: 'direct', hook: 'clinch', spawn: [5, 6, 7], temp: [15, 25], hp: { lip: 0.4, corner: 0.55, throat: 0.05 }, teeth: 0.8, rig: '펜슬 베이트' },
+  squid: { run: 1.8, main: ['pe', 4.5], leader: ['fluoro', 3.6], conn: 'direct', hook: 'clinch', spawn: [5, 6, 7], temp: [15, 25], hp: { tentacle: 0.35, arms: 0.65 }, teeth: 0, rig: '에기' },
+  cuttle: { run: 1.2, main: ['pe', 4.5], leader: ['fluoro', 3.6], conn: 'direct', hook: 'clinch', spawn: [3, 4, 5, 6], temp: [13, 23], hp: { tentacle: 0.3, arms: 0.7 }, teeth: 0, rig: '에기' },
+  octopus: { run: 0.6, main: ['pe', 12], leader: ['fluoro', 10], conn: 'direct', hook: 'clinch', spawn: [6, 7, 8], temp: [12, 23], hp: { arm1: 0.45, arms: 0.55 }, teeth: 0, rig: '문어 에기 · 봉돌' },
+};
+const rigx = () => RIGX[O.fish] ?? RIGX.porgy;
+/** 바늘 걸린 자리 — mf = 바늘 빠짐 배수 · wear = 목줄이 이빨 · 아가미에 닳는 정도 · at = 줄이 매이는 자리(고기 몸 길이 1 기준 · 입 = 원점 · +X 머리 · +Z 옆) · glint = 바늘이 밖에서 보임 */
+const HPOS = {
+  lip: { ko: '입술', say: '입술 끝에 살짝 걸려 있었다', mf: 2.0, wear: 0, at: [0, 0, 0], glint: true },
+  corner: { ko: '입가', say: '입가에 단단히 박혀 있었다', mf: 0.6, wear: 0, at: [-0.05, -0.012, 0.035], glint: true },
+  throat: { ko: '목구멍', say: '목구멍 깊이 삼켜 있었다', mf: 0.25, wear: 1, at: [0, 0, 0], glint: false },
+  tentacle: { ko: '촉완', say: '긴 촉완 끝에만 걸려 있었다', mf: 2.2, wear: 0, at: [0, 0, 0], glint: true },
+  arms: { ko: '다리 여럿', say: '다리 여럿이 바늘에 단단히 감겨 있었다', mf: 0.5, wear: 0, at: [0, 0, 0], glint: true },
+  arm1: { ko: '다리 하나', say: '다리 하나에만 걸려 있었다', mf: 1.6, wear: 0, at: [0, 0, 0], glint: true },
+};
+/** 매듭 — 줄 재질별 세기 효율. 업체 · 낚시 매체의 소규모 시험값 가운데쯤(표준 시험은 없다 — 2026-12 조사):
+ *  팔로마 카본 90 ~ 98% · 개량 클린치 나일론 약 88% / 카본 80 ~ 93% / 합사 약 70%(빠질 수 있음) · FG 흔히 80% 안팎(64 ~ 88%) ·
+ *  외걸이(바늘) 카본 3호 96% · 유니는 믿을 만한 수치가 없어 클린치와 FG 사이로 둔다 */
+const KNOT = {
+  clinch: { ko: '개량 클린치', nylon: 0.88, fluoro: 0.86, pe: 0.7 },
+  palomar: { ko: '팔로마', nylon: 0.93, fluoro: 0.93, pe: 0.85 },
+  uni: { ko: '유니', nylon: 0.86, fluoro: 0.84, pe: 0.75 },
+  fg: { ko: 'FG(합사 · 목줄 직결)', nylon: 0.82, fluoro: 0.82, pe: 0.82 },
+  snell: { ko: '외걸이 바늘 묶음', nylon: 0.93, fluoro: 0.94, pe: 0.75 },
+};
+const MAT = { nylon: '나일론', fluoro: '카본', pe: '합사' };
+/** 속초 앞바다 표층 수온(달마다 어림 · °C) */
+const SST = [0, 11, 9.5, 9.5, 11, 14, 17, 20, 23, 22, 19, 16, 13];
+/** 지금 조건 — 수온 · 산란(전 · 중 · 뒤) · 해 질 녘/새벽 · 물때 · 기운(알맞은 수온에서 멀수록 둔함) */
+function cond() {
+  const r = rigx(), m = O.month, wt = SST[m] ?? 15;
+  const sp = r.spawn, first = sp[0], last = sp[sp.length - 1];
+  const prev = (first + 10) % 12 + 1, next = last % 12 + 1;
+  const spawn = sp.includes(m) ? 'spawn' : m === prev ? 'pre' : m === next ? 'post' : '';
+  const el = sunAt(O.hour).el, dawn = el > -6 && el < 10;
+  const off = wt < r.temp[0] ? r.temp[0] - wt : wt > r.temp[1] ? wt - r.temp[1] : 0;
+  const vigor = 1 - cl(off / 8, 0, 0.55);
+  return { wt, spawn, dawn, tide: O.tideK, vigor };
+}
 
 // ── 렌더러 · 저해상도 그리기 ──
 const cvs = $('fp3dC'), ovl = $('fp3dO'), ox = ovl.getContext('2d');
@@ -624,7 +668,7 @@ const surfAt = (x, z) => waveAtJS(x, z, simT) + O.tide;
 //  손잡이 방향(팔)도 같은 힘의 모멘트를 받는다 — 마우스(겨눈 자리)로 돌아가려는 팔 스프링과 겨룬다 = 고기가 힘을 쓰면 대가 통째로 빨려 든다.
 const RN = 18;
 const ROD = { L: 5, seg: 0.3, K: 1, hz: 3, key: '', k: new Float64Array(RN), m: new Float64Array(RN), r: new Float64Array(RN * 3), w: new Float64Array(RN * 3), p: new Float64Array((RN + 1) * 3), d: new Float64Array(RN * 3), SM: new Float64Array(RN + 1), SX: new Float64Array(RN + 1), SZ: new Float64Array(RN + 1), b: new THREE.Vector3(0, 0.55, -1).normalize(), Om: new THREE.Vector3(), pull: 0 };
-const ARM_K = () => O.armK ?? 14;   // 팔이 대를 붙드는 강성(kgf·m / rad) — 14면 1kgf가 4m 끝에서 직각으로 당길 때 약 16° 끌려간다(시험장 막대)
+const ARM_K = () => (O.armK ?? 14) * (typeof P === 'undefined' ? 1 : injArm());   // 팔이 대를 붙드는 강성(kgf·m / rad) — 14면 1kgf가 4m 끝에서 직각으로 당길 때 약 16° 끌려간다(시험장 막대)
 function rotv(vx, vy, vz, rx, ry, rz, out, o) {
   const th = Math.hypot(rx, ry, rz);
   if (th < 1e-9) { out[o] = vx; out[o + 1] = vy; out[o + 2] = vz; return; }
@@ -854,6 +898,9 @@ const fishMat = new THREE.ShaderMaterial({
 });
 const fishMesh = new THREE.Mesh(new THREE.BufferGeometry(), fishMat);
 fishMesh.visible = false; fishMesh.frustumCulled = false; scene.add(fishMesh);
+/** 372(4) 바늘 — 입술 · 입가에 걸리면 물 밖에서 은빛 굽은 바늘이 보인다(목구멍은 안 보임 — 줄만 입속으로 든다) */
+const hookGlint = new THREE.Mesh(new THREE.TorusGeometry(1, 0.28, 3, 8, Math.PI * 1.25), new THREE.MeshBasicMaterial({ color: 0xf2f6f8 }));
+hookGlint.visible = false; hookGlint.frustumCulled = false; scene.add(hookGlint);
 const geoCache = {};
 const fishGeoOf = (shape) => (geoCache[shape] ??= fishGeo(shape));
 
@@ -941,7 +988,14 @@ function soundTick(dt, S2) {
   if (!live()) return;
   const t = AC.currentTime;
   // 드랙 클리커 — 스풀(반지름 2.2cm) 한 바퀴에 16번 · 줄이 1m/s로 나가면 약 115번/초
-  if (S2.outV > 0.02) {
+  if (S2.bail && S2.outV > 0.05) {
+    // 베일 열림 — 드랙 딸깍이 없다. 스풀에서 벗겨진 줄이 가이드를 스치는 사르륵 소리
+    if (SN.nextClick < t) SN.nextClick = t;
+    while (SN.nextClick < t + 0.08) {
+      nBurst({ node: SN.master, t: SN.nextClick }, { dur: 0.025, f: 1700 + Math.random() * 500, q: 1.2, gain: Math.min(0.05, 0.015 + S2.outV * 0.008) });
+      SN.nextClick += 1 / (S2.outV * 28) * (0.7 + Math.random() * 0.6);
+    }
+  } else if (S2.outV > 0.02) {
     const rate = S2.outV * 115;
     if (SN.nextClick < t) SN.nextClick = t;
     while (SN.nextClick < t + 0.08) {
@@ -985,24 +1039,42 @@ const dragKg = () => C4.dragKgAtNotch(spec().reel, F.notch);
 /** 개체 성격 — 같은 어종 · 같은 크기라도 힘 쓰는 결이 다르다(싸움 core 입력: 패턴 가중 · 간격 · 추진 게이트 · 지구력)
  *  env(p) = 거리 진행도 p(0 ~ 1)에 따른 힘 곡선 · pw = 패턴 가중 배수 · iv = 패턴 간격 배수 · run = 지구력 · dig = 처박기 성향 */
 const PERS = {
-  easy: { ko: '순순히 끌려옴', w: 1.0, env: (p) => 0.62, pw: { jump: 0.6, dive: 0.6, lateral: 0.7 }, iv: 1.6, run: 0.7, dig: 0.4 },
-  stubborn: { ko: '끝까지 버팀', w: 1.0, env: (p) => 1.08, pw: { jump: 1, dive: 1.2, lateral: 1.1 }, iv: 0.85, run: 1.35, dig: 1 },
-  late: { ko: '다 와서 몸부림', w: 1.0, env: (p) => (p < 0.65 ? 0.78 : 1.45), pw: { jump: 1.4, dive: 1.5, lateral: 1 }, iv: 1.0, run: 1.1, dig: 1.2 },
-  early: { ko: '초반에 폭주', w: 1.0, env: (p) => (p < 0.25 ? 1.45 : 0.72), pw: { jump: 1, dive: 1, lateral: 1.6 }, iv: 0.8, run: 0.9, dig: 0.8 },
-  digger: { ko: '바닥에 처박기', w: 1.0, env: (p) => 1.0, pw: { jump: 0.4, dive: 2.4, lateral: 0.7 }, iv: 0.9, run: 1.1, dig: 2.2 },
-  jumper: { ko: '바늘털이 잦음', w: 1.0, env: (p) => 0.95, pw: { jump: 3.2, dive: 0.6, lateral: 1 }, iv: 0.9, run: 1, dig: 0.6 },
-  runner: { ko: '멀리 달림', w: 1.0, env: (p) => 1.05, pw: { jump: 0.8, dive: 0.7, lateral: 2.2 }, iv: 0.85, run: 1.25, dig: 0.7 },
+  easy: { ko: '순순히 끌려옴', line: '순하게 따라온 녀석이었다', w: 1.0, env: (p) => 0.62, pw: { jump: 0.6, dive: 0.6, lateral: 0.7 }, iv: 1.6, run: 0.7, dig: 0.4 },
+  stubborn: { ko: '끝까지 버팀', line: '처음부터 끝까지 버틴 녀석이었다', w: 1.0, env: (p) => 1.08, pw: { jump: 1, dive: 1.2, lateral: 1.1 }, iv: 0.85, run: 1.35, dig: 1 },
+  late: { ko: '다 와서 몸부림', line: '다 와서 힘을 쓴 녀석이었다', w: 1.0, env: (p) => (p < 0.65 ? 0.78 : 1.45), pw: { jump: 1.4, dive: 1.5, lateral: 1 }, iv: 1.0, run: 1.1, dig: 1.2 },
+  early: { ko: '초반에 폭주', line: '걸리자마자 내달린 녀석이었다', w: 1.0, env: (p) => (p < 0.25 ? 1.45 : 0.72), pw: { jump: 1, dive: 1, lateral: 1.6 }, iv: 0.8, run: 0.9, dig: 0.8 },
+  digger: { ko: '바닥에 처박기', line: '바닥으로만 파고든 녀석이었다', w: 1.0, env: (p) => 1.0, pw: { jump: 0.4, dive: 2.4, lateral: 0.7 }, iv: 0.9, run: 1.1, dig: 2.2 },
+  jumper: { ko: '바늘털이 잦음', line: '자꾸 물 위로 솟구친 녀석이었다', w: 1.0, env: (p) => 0.95, pw: { jump: 3.2, dive: 0.6, lateral: 1 }, iv: 0.9, run: 1, dig: 0.6 },
+  runner: { ko: '멀리 달림', line: '멀리멀리 달아난 녀석이었다', w: 1.0, env: (p) => 1.05, pw: { jump: 0.8, dive: 0.7, lateral: 2.2 }, iv: 0.85, run: 1.25, dig: 0.7 },
 };
-/** 성격 고르기 — 어종 패턴 성향 · 개체 크기(평균보다 클수록 버티는 쪽)로 가중 */
-function pickPers(s, sizeK) {
+/** 성격 가중 — 어종 패턴 성향 · 개체 크기(평균보다 클수록 버티는 쪽) · 지금 조건(372(4) — 수온 · 산란 · 해 질 녘/새벽 · 물때) */
+function persWeights(s, sizeK, C = cond()) {
   const big = cl((sizeK - 1) * 2, -0.6, 0.9);
   const wt = { easy: 1.2 - big, stubborn: 0.7 + big, late: 0.8 + big * 0.5, early: 0.8, digger: 0.3 + s.pw.dive * 1.2, jumper: s.pw.jump > 0.05 ? 0.2 + s.pw.jump * 2.5 : 0, runner: 0.2 + s.pw.lateral * 1.2 };
+  // 수온 — 알맞은 수온에서 멀수록(찬물 · 너무 더운 물) 둔해져 순순히 끌려온다
+  const dull = 1 - C.vigor;   // 0 ~ 0.55
+  wt.easy *= 1 + dull * 3; wt.early *= 1 - dull; wt.runner *= 1 - dull; wt.stubborn *= 1 - dull * 0.6;
+  // 산란 — 앞두고는 먹이를 몰아 먹어 힘이 넘치고, 마친 뒤에는 기운이 빠진다(산란 중은 둔하게 버팀)
+  if (C.spawn === 'pre') { wt.stubborn *= 1.4; wt.early *= 1.4; wt.runner *= 1.2; wt.easy *= 0.6; }
+  if (C.spawn === 'spawn') { wt.easy *= 1.3; wt.digger *= 1.2; wt.early *= 0.7; }
+  if (C.spawn === 'post') { wt.easy *= 2.2; wt.stubborn *= 0.5; wt.early *= 0.6; wt.runner *= 0.6; }
+  // 해 질 녘 · 새벽 — 먹이 활동이 사나워진다
+  if (C.dawn) { wt.early *= 1.5; wt.jumper *= 1.3; wt.runner *= 1.3; wt.easy *= 0.7; }
+  // 물때 — 사리(센 물살)에는 물살을 타고 멀리 달리고, 조금에는 느긋하다
+  if (C.tide === 'spring') { wt.runner *= 1.5; wt.early *= 1.2; wt.easy *= 0.8; }
+  if (C.tide === 'neap') { wt.easy *= 1.3; wt.runner *= 0.75; }
+  return wt;
+}
+function pickPers(s, sizeK) {
+  const wt = persWeights(s, sizeK);
   let sum = 0; for (const k in wt) sum += Math.max(0, wt[k]);
   let r = Math.random() * sum; for (const k in wt) { r -= Math.max(0, wt[k]); if (r <= 0) return k; }
   return 'easy';
 }
+/** 지금 조건에서 평균 크기 개체의 성격 비율(시험장 표시용) */
+function persOdds() { const wt = persWeights(spec(), 1); let sum = 0; for (const k in wt) sum += Math.max(0, wt[k]); const o = {}; for (const k in wt) o[k] = Math.max(0, wt[k]) / sum; return o; }
 /** 나 — 서는 자리(상판 / 테트라포드 발판) · 이동 · 미끄러짐 · 체력 · 대 내구도 · 젖음 */
-const P = { foot: null, move: null, hp: 100, rodDur: 100, lock: 0, fallT: 0, wet: 0, fines: 0, patrolT: 0 };
+const P = { foot: null, move: null, hp: 100, rodDur: 100, lock: 0, fallT: 0, wet: 0, fines: 0, patrolT: 0, inj: { bruise: 0, scrape: false, wrist: false, ankle: false, fracture: false }, bleedT: 0 };
 const ORG = { x: 0, y: 0, z: 0, set: false };
 /** 큰 너울(덮침) — 예고 3.2초(경고 표시 깜박 · 흰 마루가 다가옴 · 낮은 울림) → 테트라포드에 부딪힘 */
 const SW = { next: 20 + Math.random() * 20, inc: -1, x: 0, z: 0 };
@@ -1012,30 +1084,90 @@ const worldAt = (bear, dist) => { const o = ORG.set ? ORG : cam0(); return [Math
 function hookUp() {
   const s = spec();
   if (F.on || F.rigSnag || P.lock > 0) return;
-  // 개체 — 크기 편차(무게 ±) · 성격
+  // 개체 — 크기 편차(무게 ±) · 성격 · 기운(수온) · 줄 각 부분의 편차(줄 ±4% · 매듭 ±12%)
   const sizeK = Math.exp((Math.random() + Math.random() + Math.random() - 1.5) * 0.3);
   F.kg = s.kg * sizeK; F.lenK = Math.cbrt(sizeK);
+  F.cond = cond();
   F.pers = O.pers && PERS[O.pers] ? O.pers : pickPers(s, sizeK); const pe = PERS[F.pers];
   const pw = { jump: s.pw.jump * pe.pw.jump, dive: s.pw.dive * pe.pw.dive, lateral: s.pw.lateral * pe.pw.lateral };
   F.fight = new C4.FightingPhase({ powerFactor: s.power, tackleA: 0.7, patternWeights: pw, intervalMult: s.iv * pe.iv, mouthFragility: s.mf, weightKg: F.kg, burstMult: s.burst, bodyForm: s.form, lineCapacityKg: s.line, reelDragKg: s.reel, baseEscapePerSec: 0 });
-  F.fat = new C4.FishFatigueModel(s.id, F.kg, pe.run);
-  F.air = 0; F.wedge = null; F.wear = 0; F.rub = false; F.rubAt = null; F.rigSnag = null;
-  Object.assign(F, { last: null, t: 0, on: true, bail: false, jump: null, rise: 0, prevPattern: 'none', jolt: 0.22, kickT: 0, endT: 0, inkT: 0, roll: 0, rollV: 0 });
+  // 산란을 막 마친 고기는 지구력이 덜하다 · 수온이 안 맞으면 둔하다
+  const run = pe.run * (0.75 + 0.25 * F.cond.vigor) * (F.cond.spawn === 'post' ? 0.8 : F.cond.spawn === 'pre' ? 1.1 : 1);
+  F.fat = new C4.FishFatigueModel(s.id, F.kg, run);
+  F.var = lineVar();
+  F.air = 0; F.wedge = null; F.wear = 0; F.rub = false; F.rubAt = null; F.rigSnag = null; F.broke = null;
+  Object.assign(F, { last: null, t: 0, on: true, jump: null, rise: 0, prevPattern: 'none', jolt: 0, kickT: 0, endT: 0, inkT: 0, roll: 0, rollV: 0 });
   F.bear = camYaw() + IN.rodYaw * 0.5 + (Math.random() - 0.5) * 12; F.dist = F.d0 = O.dist; F.depth = 1.0;
   F.fwd.copy(radial(F.bear));
   fishMesh.geometry = fishGeoOf(s.shape); fishMesh.visible = true;
   const [x, z] = worldAt(F.bear, F.dist); burst(x, z, 10, 0.8, s.lenM);
-  sfx('hookset'); sfx('splashOut', s.lenM, 0, F.dist);
-  say('');
+  sfx('splashOut', s.lenM, 0, F.dist);
+  // 베일이 열린 채 입질 — 고기가 미끼를 물고 줄을 끌고 간다(아직 바늘은 안 박힘). 베일을 닫는 순간이 챔질
+  F.hpos = null;
+  if (F.bail) { F.free = { t: 0, spit: 6 + Math.random() * 5 }; say('물고 달린다 — 줄이 풀려 나간다'); }
+  else { F.free = null; setHook(0); }
 }
+/** 줄 각 부분의 편차 — 줄은 제품 편차(±4%)만, 매듭은 묶을 때마다 크게 다르다(±12% — 조인 정도 · 침 바르기 · 꼬임 수) */
+const lineVar = () => ({ main: 0.96 + Math.random() * 0.08, leader: 0.96 + Math.random() * 0.08, conn: 0.88 + Math.random() * 0.24, sw: 0.88 + Math.random() * 0.24, hook: 0.88 + Math.random() * 0.24 });
+/** 챔질 — 바늘이 박힌다. 걸린 자리는 물고 있던 시간이 길수록 깊어진다(삼킴) */
+function setHook(freeT) {
+  const r = rigx(), hp = { ...r.hp };
+  if (hp.throat !== undefined) { const deep = cl(freeT / 6, 0, 1) * 0.5; hp.throat += deep; hp.lip *= 1 - deep * 0.6; }
+  let sum = 0; for (const k in hp) sum += hp[k];
+  let q = Math.random() * sum; F.hpos = Object.keys(hp)[0];
+  for (const k in hp) { q -= hp[k]; if (q <= 0) { F.hpos = k; break; } }
+  F.fight.fragility *= HPOS[F.hpos].mf; F.hside = Math.random() < 0.5 ? -1 : 1;
+  F.free = null; F.jolt = 0.22; sfx('hookset');
+}
+/** 줄의 각 부분 세기(kg) — 원줄 · 원줄 쪽 매듭 · (도래면) 도래 · 목줄 매듭 · 목줄 · 바늘 매듭 × 마모 × 편차. 가장 약한 곳이 끊어진다.
+ *  쓸림 마모는 원줄 가운데(테트라포드에 닿은 자리)와 입 둘레 목줄에 쌓인다 — 원줄과 목줄을 잇는 매듭은 닳지 않는다 */
+function weakParts() {
+  const r = rigx(), v = F.var ?? {};
+  const wM = 1 - 0.8 * cl(F.wearMain ?? 0, 0, 1), wL = 1 - 0.8 * cl(F.wearLeader ?? 0, 0, 1);
+  const [mMat, mKg] = r.main, [lMat, lKg] = r.leader;
+  const connK = O.knot !== 'auto' ? O.knot : r.conn === 'swivel' ? 'clinch' : mMat === 'pe' ? 'fg' : 'uni';
+  const parts = [{ k: 'main', ko: '원줄', kg: mKg * wM * (v.main ?? 1), lost: `원줄 아래 채비 전부(${r.rig} · 목줄 · 바늘)` }];
+  if (r.conn === 'swivel') {
+    parts.push({ k: 'conn', ko: `원줄과 도래를 맨 매듭(${KNOT[connK].ko})`, kg: mKg * KNOT[connK][mMat] * (v.conn ?? 1), lost: `${r.rig} · 목줄 · 바늘(찌가 줄 끝으로 빠져나감)` });
+    parts.push({ k: 'sw', ko: '도래와 목줄을 맨 매듭(개량 클린치)', kg: lKg * KNOT.clinch[lMat] * wL * (v.sw ?? 1), lost: '목줄 · 바늘' });
+  } else {
+    const kk = connK === 'fg' && mMat !== 'pe' ? 'uni' : connK;
+    parts.push({ k: 'conn', ko: `원줄 · 목줄 직결 매듭(${KNOT[kk].ko})`, kg: Math.min(mKg, lKg) * KNOT[kk][mMat] * (v.conn ?? 1), lost: `목줄 · ${r.rig} · 바늘` });
+  }
+  parts.push({ k: 'leader', ko: '목줄', kg: lKg * wL * (v.leader ?? 1), lost: '목줄 일부 · 바늘' });
+  parts.push({ k: 'hook', ko: `${r.rig.includes('에기') ? '에기 스냅' : '바늘'} 매듭(${KNOT[r.hook].ko})`, kg: lKg * KNOT[r.hook][lMat] * wL * (v.hook ?? 1), lost: r.rig.includes('에기') ? '에기' : '바늘' });
+  let weak = parts[0]; for (const p of parts) if (p.kg < weak.kg) weak = p;
+  return { parts, weak };
+}
+const ENDT = { injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
 function endFight(ev) {
-  const t = { landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', rub_break: '줄이 테트라포드에 쓸려 터졌다', wedge_break: '바위 틈에서 목줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' }[ev] ?? '';
-  say(t, ev === 'landed' ? 'ok' : 'bad');
-  if (ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'rod_drop') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped') sfx('pull');
+  const t = ENDT[ev] ?? '';
+  const breaks = ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break';
+  const W = breaks ? weakParts().weak : null;
+  if (ev === 'landed') showCatch(); else say(W ? `${t} — 끊어진 곳: ${W.ko}` : t, 'bad');
+  if (breaks || ev === 'rod_drop') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped' || ev === 'spit') sfx('pull');
   F.endE = F.entry ? F.entry.clone() : null; F.endT = ev === 'landed' ? 0 : 1.6;
-  F.on = false; F.st = null; F.jump = null; fishMesh.visible = false;
-  const lost = ev === 'rub_break' ? ' · 잃은 것: 원줄 아래 채비 전부' : ev === 'wedge_break' ? ' · 잃은 것: 목줄 · 바늘' : ev === 'rod_drop' ? ` · 대 내구도 ${Math.round(P.rodDur)}%` : '';
-  logRow(`${spec().ko} ${F.kg ? F.kg.toFixed(2) + 'kg' : ''} — ${t} · ${(F.t || 0).toFixed(1)}초 · 성격: ${PERS[F.pers]?.ko ?? '-'}${F.air > 1 ? ` · 공기 먹임 ${F.air.toFixed(0)}초` : ''}${lost}`);
+  F.on = false; F.st = null; F.jump = null; F.free = null; fishMesh.visible = false; hookGlint.visible = false;
+  if (W) { if (W.k === 'main' || W.k === 'conn') F.wearMain = 0; F.wearLeader = 0; }   // 새로 묶은 셈
+  const lost = W ? ` · 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}` : ev === 'rod_drop' ? ` · 대 내구도 ${Math.round(P.rodDur)}%` : '';
+  const C = F.cond ?? cond();
+  const cs = `${O.month}월 수온 ${C.wt}°C${C.spawn ? ' · ' + { pre: '산란 앞', spawn: '산란 중', post: '산란 뒤' }[C.spawn] : ''}${C.dawn ? ' · 해 질 녘/새벽' : ''} · ${{ spring: '사리', mid: '중물', neap: '조금' }[C.tide]}`;
+  logRow(`${spec().ko.replace(/ [\d.]+kg$/, '')} ${F.kg ? F.kg.toFixed(2) + 'kg' : ''} — ${t} · ${(F.t || 0).toFixed(1)}초 · 성격: ${PERS[F.pers]?.ko ?? '-'}${F.hpos ? ` · 바늘: ${HPOS[F.hpos].ko}` : ''}${F.air > 1 ? ` · 공기 먹임 ${F.air.toFixed(0)}초` : ''}${lost} · (${cs})`);
+}
+/** 잡은 직후 카드 — 무게 · 길이 · 성격 한 줄 · 바늘 걸린 자리 · 몸 상태(산란 뒤) · 걸린 시간 */
+function showCatch() {
+  const s = spec(), pe = PERS[F.pers], C = F.cond ?? cond();
+  const lenCm = Math.round(s.lenM * (F.lenK ?? 1) * 100);
+  const extra = C.spawn === 'post' ? '산란을 막 마쳐 몸이 홀쭉했다' : C.spawn === 'pre' ? '알을 품어 배가 묵직했다' : C.vigor < 0.7 ? '찬물에 몸이 굳어 있었다' : '';
+  $('fp3dCatchT').textContent = s.ko.replace(/ [\d.]+kg$/, '');
+  $('fp3dCatchL').textContent = `${lenCm}cm`; $('fp3dCatchW').textContent = `${F.kg.toFixed(2)}kg`;
+  $('fp3dCatchP').textContent = pe?.line ?? '';
+  $('fp3dCatchH').textContent = F.hpos ? HPOS[F.hpos].say : '';
+  $('fp3dCatchE').textContent = extra;
+  $('fp3dCatchE').hidden = !extra;
+  $('fp3dCatchS').textContent = `${Math.round(F.t || 0)}초 만에`;
+  const el = $('fp3dCatch'); el.hidden = false; F.catchT = 6;
+  sfx('splashIn', 0.4, 0, 2);
 }
 
 // ── 입력 ──
@@ -1124,7 +1256,8 @@ function tutorState(tension, slip) {
   const st = F.st; if (!st) return null;
   if (F.wedge) return { say: '고기가 바위 틈에 처박혔습니다 — 줄을 늦추고 기다리거나 [F]로 자리를 옮겨 각도를 바꾸세요', why: '대는 묵직한데 맥박이 없습니다 · 세게 당기면 목줄이 바위에 쓸려 끊어집니다' };
   if (F.rub) return { say: '줄이 테트라포드에 쓸립니다 — 대를 세워 줄을 띄우세요', why: P.foot ? '줄이 꺾여 지나는 자리를 보세요 · 오래 쓸리면 끊어집니다' : '줄이 꺾여 지나는 자리를 보세요 · [F]로 발판에 내려서면 줄 각도가 섭니다', arrow: 'up' };
-  if (F.t < 2.2) return { say: '걸었다! 좌클릭을 누르고 있으면 감깁니다', why: '대가 휘청 끌려 들어간 것 = 고기가 바늘을 물고 달아나려는 힘' };
+  if (F.t < 2.2 && !F.free) return { say: '걸었다! 좌클릭을 누르고 있으면 감깁니다', why: '대가 휘청 끌려 들어간 것 = 고기가 바늘을 물고 달아나려는 힘' };
+  if (F.free) return { say: '물고 달립니다 — 지금 베일을 닫으면 챔질', why: '좌클릭이나 R · 오래 두면 깊이 삼키거나 뱉어 버립니다', arrow: 'up' };
   if (F.bail) return { say: '베일이 열려 줄이 그냥 풀립니다 — 좌클릭하면 닫힙니다', why: '줄을 일부러 내줄 때만 엽니다(R)' };
   if (F.rise > 0 || F.jump || st.pattern === 'jump') return spec().ceph
     ? { say: '수면 가까이 솟구쳐 먹물을 쏩니다 — 대를 낮추고 감기를 멈추세요', why: '대 끝이 크게 튕기면 오징어가 물을 뿜으며 달아나는 것 — 세게 당기면 다리가 찢겨 빠집니다', arrow: 'down' }
@@ -1170,6 +1303,7 @@ function pickFoot() {
 function stepToggle() {
   if (P.move || P.lock > 0) return;
   if (P.foot) { const c = cam0(); P.move = { t: 0, dur: 1.2, from: { x: ORG.x, y: ORG.y, z: ORG.z }, to: { x: c.x, y: c.y, z: c.z }, foot: null }; return; }
+  if (P.inj.ankle || P.inj.fracture) { say('발목이 아파 테트라포드로 내려설 수 없다', 'bad'); return; }
   const f = pickFoot(); if (!f) { say('내려설 발판이 없다(물에 잠겼거나 멀다)'); return; }
   P.move = { t: 0, dur: 1.4, from: { x: ORG.x, y: ORG.y, z: ORG.z }, to: f, foot: f };
 }
@@ -1177,7 +1311,7 @@ function stepToggle() {
  *  넘어지면: 끄는 힘이 셀수록(장력) 대를 놓칠 확률이 커진다(대가 손에서 빠져 줄이 터짐 · 대 내구도) · 아니면 넘어져 잠깐 못 움직임 · 체력 */
 function slipCheck(kind, tensionFrac = 0) {
   const base = { step: 0.05, surge: 0.03, swell: 0.5 }[kind];
-  const pr = base * (0.25 + 1.5 * P.wet) * (1 + 0.6 * nightK) * SHOE[O.shoe ?? 'sneaker'].k * (P.foot ? 1 : 0.2);
+  const pr = base * (0.25 + 1.5 * P.wet) * (1 + 0.6 * nightK) * SHOE[O.shoe ?? 'sneaker'].k * (P.foot ? 1 : 0.2) * (P.hp < 40 ? 1.3 : 1) * (P.inj.ankle ? 1.5 : 1);   // 지치거나 발목을 다치면 더 잘 미끄러진다
   if (Math.random() >= pr) return false;
   const pDrop = F.on ? 0.1 + 0.55 * tensionFrac : 0.05;
   sfx('fall');
@@ -1187,10 +1321,34 @@ function slipCheck(kind, tensionFrac = 0) {
   } else {
     const dmg = Math.round((5 + Math.random() * 10) * (P.foot ? 1 : 0.5));
     P.hp = Math.max(0, P.hp - dmg); P.lock = 1.8; P.fallT = 1.8;
-    say(`미끄러져 넘어졌다 — 체력 −${dmg}`, 'bad'); logRow(`넘어짐(${{ step: '옮겨 디디다', surge: '고기가 확 당겨', swell: '너울에 맞아' }[kind]}) · 체력 ${P.hp}`);
+    const inj = injure(kind);
+    say(`미끄러져 넘어졌다 — ${INJ[inj].ko}`, 'bad'); logRow(`넘어짐(${{ step: '옮겨 디디다', surge: '고기가 확 당겨', swell: '너울에 맞아' }[kind]}) · ${INJ[inj].ko} → 게임 몸 상태: ${INJ[inj].game} · 체력 ${P.hp}`);
+    if (inj === 'fracture' && F.on) endFight('injury');
   }
   return true;
 }
+/** 372(4) 넘어진 몸 — 게임 몸 상태(StatusEffects)와 잇는 시안. 높은 발판 · 너울 · 이미 다친 몸일수록 무겁게 다친다.
+ *  타박 = 팔 힘이 잠깐 준다 · 찰과(출혈) = 체력이 조금씩 샌다(붕대) · 손목 삐끗 = 감기 · 팔 힘이 준다 · 발목 삐끗 = 발판으로 못 내려선다 · 골절 = 그 자리에서 낚시를 멈춘다(부목 · 병원) */
+const INJ = {
+  bruise: { ko: '타박 — 팔 힘이 잠깐 빠진다', game: '새 「타박상」(쉬면 낫는다)' },
+  scrape: { ko: '찰과 — 피가 난다', game: '「출혈」(붕대)' },
+  wrist: { ko: '손목을 삐끗했다 — 감기 · 버티기가 약해진다', game: '새 「염좌(손목)」(붕대 · 쉬기)' },
+  ankle: { ko: '발목을 삐끗했다 — 발판으로 내려설 수 없다', game: '새 「염좌(발목)」(붕대 · 쉬기)' },
+  fracture: { ko: '뼈를 다쳤다 — 낚시를 멈추고 구조를 청해야 한다', game: '「골절」(부목 · 병원)' },
+};
+function injure(kind) {
+  const I = P.inj, h = P.foot ? cl(P.foot.top.y - O.tide, 0, 4) : 0.5;
+  const hurt = (I.bruise > 0 ? 1 : 0) + (I.wrist ? 1 : 0) + (I.ankle ? 1 : 0) + (P.hp < 40 ? 1 : 0);
+  const heavy = (kind === 'swell' ? 1.6 : 1) * (1 + h * 0.25) * (1 + hurt * 0.35);
+  const w = { bruise: 0.6, scrape: 0.25 * heavy, wrist: 0.07 * heavy, ankle: 0.07 * heavy, fracture: P.foot ? 0.006 * heavy * heavy : 0 };
+  let sum = 0; for (const k in w) sum += w[k];
+  let q = Math.random() * sum, got = 'bruise'; for (const k in w) { q -= w[k]; if (q <= 0) { got = k; break; } }
+  if (got === 'bruise') I.bruise = 45; else if (got === 'scrape') I.scrape = true; else I[got] = true;
+  if (kind === 'swell') P.wet = 1;
+  return got;
+}
+const injArm = () => (P.inj.bruise > 0 ? 0.85 : 1) * (P.inj.wrist ? 0.7 : 1);
+const injReel = () => (P.inj.wrist ? 0.7 : 1);
 /** 줄이 닿는 몸 찾기 — 선분 A→B가 테트라포드 · 사석 구를 지나면 가장 깊이 파고든 것 */
 const _cq = new THREE.Vector3(), _cc = new THREE.Vector3();
 function contactOnSeg(A, B) {
@@ -1302,6 +1460,7 @@ function frame(now) {
     const st0 = F.last;
     reeling = IN.down && !F.bail && P.lock <= 0;
     if (IN.down && F.bail && P.lock <= 0) { F.bail = false; sfx('bail'); }
+    if (F.free && !F.bail) setHook(F.free.t);   // 베일을 닫는 순간이 챔질
     const fishRel = wrap180(F.bear - camYaw());
     const off = bYaw - fishRel;
     const holding = IN.rodEl > 52 && bEl > 30 && !reeling;
@@ -1311,7 +1470,13 @@ function frame(now) {
     if (!F.wedge && F.depth < 0.9 && bEl > 45 && reeling && (F.st?.dragSlipKg ?? 0) <= 0) F.air += dt;
     F.env = PERS[F.pers].env(landProgress / 100) * (1 - 0.45 * Math.min(1, F.air / 6));
     let st;
-    if (F.wedge) {
+    // 가장 약한 곳 — 그 세기가 곧 줄이 버티는 한계(core 줄 세기)
+    F.weakNow = weakParts(); F.fight.lineCapKg = Math.max(0.2, F.weakNow.weak.kg);
+    if (F.free) {
+      // 아직 바늘이 안 박힘 — 미끼를 물고 달아남 · 줄은 열린 스풀에서 그냥 풀림 · 오래 두면 뱉는다
+      F.free.t += dt;
+      st = { pattern: F.free.t < 2.5 ? 'lateral' : 'dive', lateralDir: F.free.dir ??= (Math.random() < 0.5 ? -1 : 1), dragSlipKg: 0, event: F.free.t > F.free.spit ? 'spit' : 'none', tension: 1, demandKg: 0.04, subdue: 0, thrustGate: 1 };
+    } else if (F.wedge) {
       // 바위 틈에 처박힘 — 고기는 쉬며 버티고(지구력 회복) · 줄은 죽은 무게 · 늦춰 기다리거나 각도를 바꾸면 빠져나온다
       const W2 = F.wedge; W2.t += dt; F.fat.recover(0.012 * dt);
       const slackNow = !reeling && (F.bail || (W2.T ?? 0) < 0.35);
@@ -1321,13 +1486,17 @@ function frame(now) {
     } else {
       st = F.fight.update({ dtSec: dt, holding, reeling, steerDir, thrustGate: (st0?.thrustGate ?? 1) * F.env, fatigueRatio: st0?.ratio ?? 1, landProgress, spoolOpen: F.bail, dragKg: dragKg() });
     }
-    F.last = F.wedge ? F.last : F.fat.update({ dtSec: dt, reeling, holding, tensionRatio: st.tension / 100, randomUnit: Math.random() });
+    F.last = F.wedge || F.free ? F.last : F.fat.update({ dtSec: dt, reeling, holding, tensionRatio: st.tension / 100, randomUnit: Math.random() });
     if (P.foot && (st.pattern === 'dive' || st.pattern === 'lateral') && F.prevPattern !== st.pattern) slipCheck('surge', st.tension / 100);
     F.st = st; F.t += dt;
+    if (F.hpos && HPOS[F.hpos].wear) F.wearLeader = (F.wearLeader ?? 0) + dt * 0.0035 * rigx().teeth * (0.4 + st.tension / 100);   // 목구멍 바늘 — 목줄이 이빨 · 아가미에 닳는다
     tension = st.tension / 100; slip = st.dragSlipKg;
     // 거리 — 미끄러지면 줄이 나가고(감아도 0) · 안 미끄러질 때만 감긴다(힘 받으면 느려짐)
-    outV = F.bail ? 1.4 : Math.min(2.5, slip * 0.35);
-    inV = reeling && slip <= 0 ? O.reelSpd * (1 - 0.35 * cl(tension * 1.5, 0, 1)) : 0;
+    // 베일이 열리면 고기가 헤엄치는 빠르기 그대로 줄이 풀려 나간다(스풀 저항 거의 없음) — 달리면 빠르게, 쉬면 천천히
+    const rx = rigx(), go = cl((F.last?.thrustGate ?? 1) * (F.env ?? 1), 0.3, 1.4);
+    const bailOut = F.free ? rx.run * 0.8 : rx.run * (st.pattern !== 'none' ? 1 : 0.3) * go;
+    outV = F.bail ? bailOut : Math.min(2.5, slip * 0.35);
+    inV = reeling && slip <= 0 ? O.reelSpd * injReel() * (1 - 0.35 * cl(tension * 1.5, 0, 1)) : 0;
     const drift = !reeling && !F.bail ? 0.15 * (F.last?.thrustGate ?? 1) : 0;
     if (F.wedge) { outV = 0; inV = 0; }
     if (!F.jump && !F.wedge) F.dist = cl(F.dist + (outV + drift - inV) * dt, 1.5, 400);
@@ -1412,10 +1581,13 @@ function frame(now) {
       if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); } }
       if (F.rigSnag && !rl && (F.bail || T < 0.2) && Math.random() < dt * 0.03) { F.rigSnag = null; say('늦추고 기다리자 채비가 빠졌다', 'ok'); }
       if (F.rigSnag && rl && T >= dragKg() - 1e-3) { RS.pull = (RS.pull ?? 0) + dt; outV = 0.12; if (RS.pull > 4) {
-        const leaderOnly = Math.random() < 0.15 + 0.35 * cl(F.wearLeader ?? 0, 0, 1) - 0.3 * cl(F.wearMain ?? 0, 0, 1);
+        // 드랙만으로는 안 끊긴다 — 줄을 손에 감아 당긴 셈. 가장 약한 곳(세기 × 마모 × 매듭 × 제품 편차)이 끊어진다
+        F.var = lineVar();
+        const W = weakParts().weak, good = W.k === 'hook' || W.k === 'leader' || W.k === 'sw';
         F.rigSnag = null; sfx('break'); F.endE = E.clone(); F.endT = 1.6;
-        say(leaderOnly ? '목줄만 터졌다(운이 좋다)' : '채비째 터졌다', leaderOnly ? 'ok' : 'bad');
-        logRow(`밑걸림 끊김 — 잃은 것: ${leaderOnly ? '목줄 · 바늘' : '찌 · 찌멈춤 · 구슬 · 봉돌 · 도래 · 목줄 · 바늘'}`);
+        if (W.k === 'main' || W.k === 'conn') F.wearMain = 0; F.wearLeader = 0;
+        say(`줄을 감아 당겨 끊었다 — 끊어진 곳: ${W.ko}`, good ? 'ok' : 'bad');
+        logRow(`밑걸림 끊김 — 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}`);
       } }
     }
     else if (F.endT > 0 && F.endE) { F.endT -= dt; E = F.endE; T = 0; }
@@ -1481,7 +1653,19 @@ function frame(now) {
   rig.guides.instanceMatrix.needsUpdate = true;
   rig.reel.updateMatrixWorld();
   const spoolW = V(0, -0.064, -0.067).applyMatrix4(rig.reel.matrixWorld);
-  rig.lineIn.geometry.setFromPoints([spoolW, ...gpts, tip]);
+  // 베일이 열려 줄이 풀려 나갈 때 — 스풀 테두리에서 고리째 벗겨진 줄이 첫 가이드까지 나선으로 흔들리며 빨려 나간다(약하게)
+  if (F.bail && outV > 0.25) {
+    F.coil = (F.coil ?? 0) + dt * Math.min(outV * 5, 8);
+    const g0 = gpts[0], ax = g0.clone().sub(spoolW), L0 = ax.length(); ax.normalize();
+    const u = ax.clone().cross(rRight).normalize(), w = ax.clone().cross(u).normalize();
+    const amp = Math.min(1, outV / 3), coil = [];
+    for (let i = 0; i <= 16; i++) {
+      const t = i / 16, rr = (0.024 * Math.pow(1 - t, 1.3) + 0.003 * Math.sin(Math.PI * t)) * (0.55 + 0.45 * amp), ph = F.coil + t * Math.PI * 2 * 2.5;
+      coil.push(spoolW.clone().addScaledVector(ax, L0 * t).addScaledVector(u, Math.cos(ph) * rr).addScaledVector(w, Math.sin(ph) * rr));
+    }
+    const mid = gpts[0].clone().lerp(gpts[1], 0.5).addScaledVector(u, Math.cos(F.coil * 1.3) * 0.005 * amp).addScaledVector(w, Math.sin(F.coil * 1.3) * 0.005 * amp);
+    rig.lineIn.geometry.setFromPoints([...coil, mid, ...gpts.slice(1), tip]);
+  } else rig.lineIn.geometry.setFromPoints([spoolW, ...gpts, tip]);
   // 손 · 소매
   const gripPt = pts[0].clone().addScaledVector(d0, 0.3);
   rig.handR.position.copy(gripPt); rig.handR.quaternion.copy(rig.reel.quaternion); rig.handR.scale.setScalar(1.25);
@@ -1527,8 +1711,13 @@ function frame(now) {
     const Yv = Zs.clone().cross(X).normalize();
     Yv.applyAxisAngle(X, F.roll); Zs.applyAxisAngle(X, F.roll);
     const above = F.jump ? 0.9 : 1, scl = s.lenM * (O.shadowX ?? 2.5) * above;
+    // 줄이 매이는 자리 = 바늘 걸린 자리 — 입가면 몸을 그만큼 비켜 놓아 줄이 턱 옆으로 든다
+    const hp = F.hpos ? HPOS[F.hpos] : HPOS.lip, side = F.hside ?? 1;
+    const att = X.clone().multiplyScalar(hp.at[0] * scl).addScaledVector(Yv, hp.at[1] * scl).addScaledVector(Zs, hp.at[2] * scl * side);
     fishMesh.matrixAutoUpdate = false;
-    fishMesh.matrix.makeBasis(X, Yv, Zs).scale(V(scl, scl, scl)).setPosition(mouth);
+    fishMesh.matrix.makeBasis(X, Yv, Zs).scale(V(scl, scl, scl)).setPosition(mouth.clone().sub(att));
+    hookGlint.visible = !!(F.hpos && hp.glint && mouth.y > surf - 0.02);
+    if (hookGlint.visible) { hookGlint.position.copy(mouth).addScaledVector(X, 0.012 * scl); hookGlint.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Zs, Yv)); hookGlint.scale.setScalar(0.014 * scl); }
     fishMesh.matrixWorldNeedsUpdate = true;
     fishMat.uniforms.uSurf.value = surf;
     fishMat.uniforms.uClar.value = (O.weather === 'rain' ? 0.6 : 1) * (0.55 + 0.45 * (1 - nightK));
@@ -1569,7 +1758,7 @@ function frame(now) {
 
   if (F.knobT > 0) F.knobT -= dt;
   const bendLoad = cl(T / s.rodKg, 0, 1.5);
-  soundTick(dt, { outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
+  soundTick(dt, { bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   const tut = tutorState(tension, slip);
@@ -1583,6 +1772,9 @@ function frame(now) {
   drawHazards(hz, Math.max(1, Math.round(IW / 320)));
   tutorEl.hidden = !tut; if (tut) { tutorSay.textContent = tut.say; tutorWhy.textContent = tut.why; }
   if (F.msgT > 0) { F.msgT -= dt; if (F.msgT <= 0) say(''); }
+  if (F.catchT > 0) { F.catchT -= dt; if (F.catchT <= 0) $('fp3dCatch').hidden = true; }
+  if (P.inj.bruise > 0) P.inj.bruise -= dt;
+  if (P.inj.scrape && (P.bleedT += dt) > 10) { P.bleedT = 0; P.hp = Math.max(0, P.hp - 1); }   // 출혈 — 붕대 전까지 조금씩
   stat(tension, slip, T, bEl, bYaw);
   pv?.draw(simT);
 }
@@ -1598,6 +1790,9 @@ function stat(tension, slip, T, bEl, bYaw) {
   const parts = [`자리 ${spot().name}`, `바라보는 쪽 ${Math.round((camYaw() + 360) % 360)}°`, `겨눔 ${Math.round(IN.rodYaw)}° · ${Math.round(IN.rodEl)}° → 실제 대 ${Math.round(bYaw)}° · ${Math.round(bEl)}°(끌려감 ${Math.round(ROD.pull / D2R)}°)`, `대 끝 힘 ${T.toFixed(2)}kgf`, `드랙 ${F.notch}칸 = ${dragKg().toFixed(2)}kg(줄 ${s.line}kg)`, F.bail ? '베일 열림' : '베일 닫힘'];
   if (F.on && F.st) parts.push(`거리 ${F.dist.toFixed(1)}m · 입 수심 ${F.depth.toFixed(1)}m · 장력 ${Math.round(tension * 100)}% · ${{ none: '-', jump: '바늘털이', dive: '파고들기', lateral: '옆으로 달림' }[F.st.pattern]}${slip > 0 ? ' · 줄 나감' : ''}`);
   else parts.push('[Space] 입질 걸기');
+  { const W = (F.on && F.weakNow) || weakParts(); parts.push(`가장 약한 곳 ${W.weak.ko} ${W.weak.kg.toFixed(2)}kg — ${W.parts.map((q) => `${q.ko.replace(/\(.*\)/, '')} ${q.kg.toFixed(2)}`).join(' / ')}`); }
+  { const C = cond(), I = P.inj, hurt = [I.bruise > 0 && '타박', I.scrape && '찰과(출혈)', I.wrist && '손목 삐끗', I.ankle && '발목 삐끗', I.fracture && '골절'].filter(Boolean);
+    parts.push(`${O.month}월 수온 ${C.wt}°C(알맞음 ${rigx().temp[0]} ~ ${rigx().temp[1]}°C · 기운 ${Math.round(C.vigor * 100)}%)${C.spawn ? ' · ' + { pre: '산란 앞', spawn: '산란 중', post: '산란 뒤' }[C.spawn] : ''}${C.dawn ? ' · 해 질 녘/새벽' : ''}${F.on && F.hpos ? ` · 바늘 ${HPOS[F.hpos].ko}` : ''}${F.free ? ' · 물고 달리는 중(챔질 전)' : ''} · 몸 ${hurt.length ? hurt.join(', ') : '멀쩡'}`); }
   parts.push(`서는 자리 ${P.move ? '옮기는 중' : P.foot ? `발판(물 위 ${(P.foot.top.y - O.tide).toFixed(1)}m)` : '상판'} · 젖음 ${Math.round(P.wet * 100)}% · 체력 ${P.hp} · 대 내구도 ${Math.round(P.rodDur)}% · 쓸림 원줄 ${Math.round((F.wearMain ?? 0) * 100)}% · 목줄 ${Math.round((F.wearLeader ?? 0) * 100)}%${F.wedge ? ' · 처박힘' : ''}${F.rigSnag ? ' · 밑걸림' : ''}`);
   $('fp3dStat').textContent = parts.join('  |  ');
 }
@@ -1618,11 +1813,25 @@ seg('fp3dSpot', 'spot', Number, () => { ORG.set = false; P.foot = null; P.move =
 seg('fp3dWeather', 'weather', String, applySky);
 seg('fp3dWave', 'wave', Number, applySky);
 seg('fp3dPx', 'px', Number, () => { IW = 0; resize(); });
-seg('fp3dFish', 'fish', String, () => { if (F.on) endFight('escaped'); F.notch = C4.defaultDragNotch(spec().reel, spec().line); });
+seg('fp3dFish', 'fish', String, () => { if (F.on) endFight('escaped'); F.notch = C4.defaultDragNotch(spec().reel, spec().line); F.wearMain = 0; F.wearLeader = 0; drawOdds(); });
 seg('fp3dCue', 'cue', String);
 seg('fp3dShoe', 'shoe', String);
 seg('fp3dCtrl', 'ctrl', (v) => v === 'true');
 seg('fp3dPers', 'pers', (v) => v);
+seg('fp3dTideK', 'tideK', String, drawOdds);
+seg('fp3dKnot', 'knot', String);
+range('fp3dMonth', 'month', (v) => `${v}월 · 수온 ${SST[v]}°C`, drawOdds);
+/** 성격 확률 막대 — 지금 조건(어종 · 달 · 시각 · 물때)에서 평균 크기 개체가 받을 성격 비율 */
+function drawOdds() {
+  const el = $('fp3dOdds'); if (!el) return;
+  const o = persOdds(), C = cond();
+  el.innerHTML = Object.keys(PERS).map((k) => `<div class="oddrow"><span>${PERS[k].ko}</span><i style="width:${Math.round(o[k] * 100 * 2.2)}%"></i><b>${Math.round(o[k] * 100)}%</b></div>`).join('')
+    + `<p class="oddcond">${spec().ko.replace(/ [\d.]+kg$/, '')} · ${O.month}월 수온 ${C.wt}°C(기운 ${Math.round(C.vigor * 100)}%)${C.spawn ? ' · ' + { pre: '산란 앞 — 힘이 넘침', spawn: '산란 중 — 둔하게 버팀', post: '산란 뒤 — 기운이 빠짐' }[C.spawn] : ''}${C.dawn ? ' · 해 질 녘/새벽 — 사나움' : ''} · ${{ spring: '사리 — 멀리 달림', mid: '중물', neap: '조금 — 느긋함' }[O.tideK]}</p>`;
+}
+setInterval(drawOdds, 1000); drawOdds();
+$('fp3dRetie').addEventListener('click', () => { F.wearMain = 0; F.wearLeader = 0; say('줄 끝을 잘라 다시 맸다', 'ok'); logRow('다시 매기 — 원줄 · 목줄 마모 없앰'); host.focus(); });
+$('fp3dHeal').addEventListener('click', () => { P.inj = { bruise: 0, scrape: false, wrist: false, ankle: false, fracture: false }; P.hp = 100; say('치료했다(시험장)', 'ok'); host.focus(); });
+$('fp3dCatch').addEventListener('click', () => { $('fp3dCatch').hidden = true; F.catchT = 0; });
 range('fp3dArm', 'armK', (v) => `${v.toFixed(0)}${v < 10 ? ' — 약함(쉽게 끌려감)' : v > 20 ? ' — 셈(덜 끌려감)' : ' — 보통'}`);
 $('fp3dStep').addEventListener('click', () => { stepToggle(); host.focus(); });
 $('fp3dRigSnag').addEventListener('click', () => { if (F.on) return; const [x, z] = worldAt(camYaw() + IN.rodYaw * 0.3, F.floatDist); F.rigSnag = { x, z, T: 0 }; say('채비가 바닥에 걸렸다'); host.focus(); });
@@ -1669,6 +1878,6 @@ const nRects = buildGround(); const nTet = buildRocks(); buildBuildings(); build
 scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
 const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd));
 applySky(); resize(); rodSetup(spec());
-window.__FP3D = { O, F, IN, ROD, P, SW, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
+window.__FP3D = { O, F, IN, ROD, P, SW, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 requestAnimationFrame(frame);
 })();
