@@ -109,7 +109,7 @@ import { fadeOutThen } from './SceneFade.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
-import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape } from '../fp3d/fp3dEngine.mjs';
+import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen } from '../fp3d/fp3dEngine.mjs';
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { loadSettings } from './SettingsScene.js';
 import { t } from '../i18n/I18n.js';
@@ -646,6 +646,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.input.keyboard!.on('keydown-ESC', () => {
       // 198차 — 확인 창·쿨러 정리 창이 떠 있으면 ESC는 그 창만 닫는다(고기를 둔 채 필드로 나가지 않게)
       if (this.releaseConfirm) { this.releaseConfirm.destroy(); this.releaseConfirm = null; return; }
+      if (this.quitConfirm) { this.quitConfirm.destroy(); this.quitConfirm = null; return; }
       if (this.coolerSwap?.active) { this.coolerSwap.onEsc(); return; }
       if (this.guideHub) { this.closeGuideHub(); return; }
       // 334차 — 가방이 띄운 확인 창 · 메뉴부터 접는다(가방만 닫히고 「정말 버리시겠습니까?」가 남지 않게)
@@ -657,6 +658,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         if (!this.coolerPanel.lockedOpen) this.closeCoolerPanel();
         return;
       }
+      if (this.ctrlHint) { this.toggleControlsHint(); return; }
+      if (this.fpState === 'fighting') { this.confirmQuitFight(); return; }   // 373 C(2) 싸움 중 그만두기는 한 번 더 묻는다
       this.exitToField();
     });
     this.input.keyboard!.on('keydown-SPACE', () => {
@@ -700,11 +703,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 199차 — 하단 조작 안내 띠(「우클릭 챔질 · 좌클릭 릴링 · …」)는 R11(창에 조작 안내 금지)로 지웠다.
     //   조작은 상황 가이드(회수·입질·파이트·밑밥 — 첫 상황에서 게임을 멈추고 연다)와 F1 가이드북이 알려 준다.
     this.buildHelpButton();
-    this.buildGuideBookButton();
     if (!FP3D_PAUSED.chum) this.buildChumGuideButton();
-    // F1 또는 / (물음표) 키 = 가이드 허브 토글
-    this.input.keyboard!.on('keydown-F1', () => this.toggleGuideHub());
-    this.input.keyboard!.on('keydown-FORWARD_SLASH', () => this.toggleGuideHub());
+    // 373 C(2) — F1 · / · ? = 조작 보기(3D 화면 위 실제 물건을 가리키는 짧은 말 · 싸움을 멈추지 않는다).
+    //   옛 가이드 책 단추 · 가이드 허브는 1인칭에서 쓰지 않는다(긴 읽을거리는 필드 F1 도움말 한 곳)
+    this.input.keyboard!.on('keydown-F1', () => this.toggleControlsHint());
+    this.input.keyboard!.on('keydown-FORWARD_SLASH', () => this.toggleControlsHint());
     // 첫 진입 시 회수/조작 가이드 1회 자동 표시 (세이브 플래그 —
     // 구 텍스트 가이드를 본 레거시 유저(localStorage)는 건너뛴다)
     //   373 — 옛 2D 화면을 찍은 글 가이드라 3D 화면에서는 자동으로 열지 않는다(가리킴 안내로 다시 짠다)
@@ -727,8 +730,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   // ═══════════════════════════════════════════════════
   /** 도움말(?) 버튼 — 로드 반대편 하단(릴이 가려지지 않도록) */
   private buildHelpButton(): void {
-    const bx = this.rodSide === 'right' ? 200 : GAME_WIDTH - 200;
-    const btn = this.add.container(bx, GAME_HEIGHT - 44).setDepth(95);
+    // 373 C(2) — 「그만하기」 옆에서 떼어 왼쪽 위로(잘못 눌러 그만두지 않게) · 싸움 중에는 숨긴다(마우스가 대라서)
+    const btn = this.add.container(36, 36).setDepth(95);
+    this.helpBtn = btn;
     const g = this.add.graphics();
     g.fillStyle(0x14324a, 0.95);
     g.fillCircle(0, 0, 17);
@@ -740,53 +744,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const hit = this.add.circle(0, 0, 17, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerover', () => q.setColor('#ffffff'));
     hit.on('pointerout', () => q.setColor('#aee8ff'));
-    hit.on('pointerdown', () => this.toggleGuideHub());
+    hit.on('pointerdown', () => this.toggleControlsHint());
     btn.add([g, q, hit]);
     applyScreenFixed(btn);
   }
 
-  /**
-   * 가이드북(?) 아이콘 — 우측 상단 수심 정보 패널 우측 아래 공간.
-   * 클릭 시 도우미 가이드 재열람 (F1/우하단 ? 버튼과 동일 동작).
-   */
-  private buildGuideBookButton(): void {
-    // 수심 패널: px = GAME_WIDTH-352, py = 44, 288 높이 → 바로 아래 우측 정렬
-    const bx = GAME_WIDTH - 42;
-    const by = 44 + 288 + 26;
-    const btn = this.add.container(bx, by).setDepth(95);
-    const g = this.add.graphics();
-    // 책 몸통 (펼침 방향 표지) + 책등
-    g.fillStyle(0x1c4a6a, 0.97);
-    g.fillRoundedRect(-17, -21, 34, 42, 5);
-    g.fillStyle(0x33b0e0, 1);
-    g.fillRoundedRect(-17, -21, 7, 42, { tl: 5, bl: 5, tr: 0, br: 0 });
-    g.lineStyle(1.5, 0x5cd0ff, 0.95);
-    g.strokeRoundedRect(-17, -21, 34, 42, 5);
-    // 페이지 줄 무늬
-    g.lineStyle(1, 0x8fd4f0, 0.4);
-    g.lineBetween(-6, -12, 12, -12);
-    g.lineBetween(-6, 12, 12, 12);
-    const q = this.add.text(3, 0, '?', {
-      fontFamily: 'monospace', fontSize: '19px', color: '#aee8ff', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const lbl = this.add.text(0, 32, '가이드', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: '#7fb8d8',
-    }).setOrigin(0.5);
-    const hit = this.add.rectangle(0, 0, 40, 48, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => { q.setColor('#ffffff'); lbl.setColor('#aee8ff'); });
-    hit.on('pointerout', () => { q.setColor('#aee8ff'); lbl.setColor('#7fb8d8'); });
-    hit.on('pointerdown', () => this.toggleGuideHub());
-    btn.add([g, q, lbl, hit]);
-    applyScreenFixed(btn);
-  }
-
   // ── 통합 가이드 허브 (파이트·회수·밑밥·회뜨기 — 데이터 구동 GuidePanel) ──
-  /** 허브 토글 (F1 / ? / 가이드북 버튼) — 열림 중 낚시 진행 일시정지 */
-  private toggleGuideHub(): void {
-    if (this.guideHub) { this.closeGuideHub(); return; }
-    this.openGuideHub();
-  }
-
   /** 허브 열기 — cat 지정 시 해당 탭으로 (열려 있으면 탭만 전환) */
   private openGuideHub(cat?: GuideCatKey): void {
     if (this.guideHub) {
@@ -1182,6 +1145,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // ── 그만하기 버튼 (로드 반대편 하단 — 릴이 가려지지 않도록) ──
     const exitX = this.rodSide === 'right' ? 92 : GAME_WIDTH - 92;
     const exitBtn = this.add.container(exitX, GAME_HEIGHT - 44).setDepth(95);
+    this.exitBtn = exitBtn;
     const ebg = this.add.graphics();
     ebg.fillStyle(0x3a2020, 0.95);
     ebg.fillRoundedRect(-72, -20, 144, 40, 6);
@@ -1416,6 +1380,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // 실시간 날씨 파티클 (비/눈/안개)
     this.stepFp3d(dt);   // 373 3D 화면(엔진 한 프레임 · 화면 텍스처)
+    this.watchFp3dFps(deltaMs);
 
     // 도우미/밑밥 가이드 열람 중 — 낚시 진행(조류/침강/입질/파이팅)만 일시정지.
     // 실시간 시계·날씨 연출은 계속되고, 가이드를 닫는 순간부터 액션이 재개된다.
@@ -3430,6 +3395,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.fp3dSound = st.sfxOn !== false;
       if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
       this.fightAssist = st.fightAssist !== false;
+      // 373 C(2) 화면 점 크기(설정 「1인칭 화면」) — 설정 창에서 바꾸면 곧바로
+      this.fp3dPx = st.fp3dFinePx ? 1 : 2;
+      api.setPx(this.fp3dPx);
+      const onPx = (n: number): void => { this.fp3dPx = n; this.fpsLowT = 0; layer.api?.setPx(n); };
+      this.game.events.on('fp3d-px', onPx);
+      this.events.once('shutdown', () => this.game.events.off('fp3d-px', onPx));
       this.fp3dWord = this.add.text(0, 0, '', worldLabelStyle(18)).setOrigin(0.5, 0).setDepth(70).setVisible(false);
       this.fp3dSay = this.add.text(GAME_WIDTH / 2, 150, '', worldLabelStyle(20)).setOrigin(0.5).setDepth(72).setVisible(false);
     });
@@ -3555,6 +3526,106 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.sayBubble(scr.say.t.split(' — ')[0], scr.say.cls === 'bad');
     }
     if (this.fp3dSay?.visible && (this.fp3dSayT -= dt) <= 0) this.fp3dSay.setVisible(false);
+    // 373 C(2) 싸움 중에는 단추를 숨긴다(마우스가 대 방향이라 단추를 누르러 가면 대가 휘둘린다) · 조작 보기 따라가기
+    const hideBtns = fighting;
+    this.helpBtn?.setVisible(!hideBtns);
+    this.exitBtn?.setVisible(!hideBtns);
+    this.updateControlsHint(layer, scr, dt);
+  }
+
+  // ── 373 C(2) 조작 보기 — 3D 화면 위 실제 물건을 가리키는 짧은 말(창 · 글 나열 대신) ──
+  private helpBtn?: Phaser.GameObjects.Container;
+  private exitBtn?: Phaser.GameObjects.Container;
+  private quitConfirm: ConfirmDialog | null = null;
+  private ctrlHint?: { g: Phaser.GameObjects.Graphics; labels: Phaser.GameObjects.Text[]; key: string; ttl: number };
+  /** 입질을 처음 만났을 때 한 번 — 대 끝을 가리키는 「우클릭 챔질」 */
+  private biteHintShown = false;
+
+  private toggleControlsHint(ttl = 0): void {
+    if (this.ctrlHint) { this.ctrlHint.g.destroy(); this.ctrlHint.labels.forEach((l) => l.destroy()); this.ctrlHint = undefined; return; }
+    this.ctrlHint = { g: this.add.graphics().setDepth(74), labels: [], key: '', ttl };
+  }
+
+  /** 지금 할 수 있는 조작 — 자리(대 끝 · 릴 · 손 아래)마다 짧은 말 */
+  private controlsFor(): { at: 'tip' | 'reel' | 'hands'; w: string }[] {
+    if (this.fpState === 'fighting') return [
+      { at: 'tip', w: '마우스로 대 세우기' },
+      { at: 'reel', w: '좌클릭 감기' }, { at: 'reel', w: '휠 드랙' }, { at: 'reel', w: 'R 베일' },
+      { at: 'hands', w: 'N 뜰채' }, { at: 'hands', w: 'K 갸프' }, { at: 'hands', w: 'G 턱 잡기' }, { at: 'hands', w: 'F 발판' },
+    ];
+    if (this.fpState === 'drift') return [
+      { at: 'tip', w: '우클릭 챔질' },
+      { at: 'reel', w: '좌클릭 감기' }, { at: 'reel', w: '휠 드랙' }, { at: 'reel', w: 'R 베일' },
+      { at: 'hands', w: '← → 채비 옮기기' }, { at: 'hands', w: 'I 가방' }, { at: 'hands', w: 'ESC 그만하기' },
+    ];
+    return [];
+  }
+
+  private updateControlsHint(layer: Fp3dLayer, scr: Fp3dScreen, dt: number): void {
+    // 첫 입질 — 대 끝에 「우클릭 챔질」 4초(멈추지 않는다)
+    if (!this.biteHintShown && this.fpState === 'drift' && this.prevStage != null && !GameState.getFlag('guideSeen.bite')) {
+      this.biteHintShown = true;
+      GameState.setFlag('guideSeen.bite');
+      if (!this.ctrlHint) { this.toggleControlsHint(4); this.ctrlHint!.key = 'bite'; }
+    }
+    const h = this.ctrlHint;
+    if (!h) return;
+    if (h.ttl > 0 && (h.ttl -= dt) <= 0) { this.toggleControlsHint(); return; }
+    const items = h.key === 'bite' ? [{ at: 'tip' as const, w: '우클릭 챔질' }] : this.controlsFor();
+    const sig = `${h.key}|${items.map((i) => i.w).join('/')}`;
+    if (h.labels.length !== items.length || (h.labels as unknown as { sig?: string }).sig !== sig) {
+      h.labels.forEach((l) => l.destroy());
+      h.labels = items.map((i) => this.add.text(0, 0, t(i.w), worldLabelStyle(15)).setOrigin(0.5).setDepth(75));
+      (h.labels as unknown as { sig?: string }).sig = sig;
+    }
+    const tip = layer.toGame(scr.tip) ?? { x: GAME_WIDTH * 0.6, y: 120 };
+    const reel = layer.toGame(scr.reel) ?? { x: GAME_WIDTH * 0.62, y: GAME_HEIGHT * 0.68 };
+    const anchor = { tip: { x: Phaser.Math.Clamp(tip.x, 60, GAME_WIDTH - 60), y: Phaser.Math.Clamp(tip.y, 30, GAME_HEIGHT - 200) }, reel, hands: { x: GAME_WIDTH / 2, y: GAME_HEIGHT - 70 } };
+    const g = h.g; g.clear();
+    const count: Record<string, number> = { tip: 0, reel: 0, hands: 0 };
+    const total: Record<string, number> = { tip: 0, reel: 0, hands: 0 };
+    items.forEach((i) => { total[i.at]++; });
+    items.forEach((i, k) => {
+      const a = anchor[i.at], n = count[i.at]++, lab = h.labels[k];
+      let x: number, y: number;
+      if (i.at === 'hands') { x = a.x + (n - (total.hands - 1) / 2) * 118; y = a.y; }
+      else if (i.at === 'reel') { x = a.x - 150; y = a.y - 60 + n * 26; }
+      else { x = a.x; y = a.y + (this.fpState === 'fighting' ? 84 : 46); }   // 싸움 중에는 안내 한마디(대 끝 + 54) 아래
+      x = Phaser.Math.Clamp(x, 70, GAME_WIDTH - 70); y = Phaser.Math.Clamp(y, 24, GAME_HEIGHT - 24);
+      lab.setPosition(x, y);
+      if (i.at !== 'hands') {   // 말 → 가리키는 물건까지 가는 선(흰 테 검은 선)
+        const ex = i.at === 'reel' ? x + lab.width / 2 + 4 : x, ey = i.at === 'reel' ? y : y - 12;
+        g.lineStyle(4, 0xffffff, 0.9).lineBetween(ex, ey, a.x, a.y);
+        g.lineStyle(2, 0x101418, 1).lineBetween(ex, ey, a.x, a.y);
+        g.fillStyle(0xffffff, 1).fillCircle(a.x, a.y, 4); g.fillStyle(0x101418, 1).fillCircle(a.x, a.y, 2.5);
+      }
+    });
+  }
+
+  /** 373 C(2) 싸움 중 그만두기 — 고기를 놓는다 */
+  private confirmQuitFight(): void {
+    if (this.quitConfirm) return;
+    const dlg = new ConfirmDialog(this, '고기를 놓고 그만둘까요?',
+      () => { dlg.destroy(); this.quitConfirm = null; this.exitToField(); },
+      () => { dlg.destroy(); this.quitConfirm = null; },
+      { yes: '그만두기', no: '계속 싸우기', danger: true });
+    this.add.existing(dlg);
+    this.quitConfirm = dlg;
+  }
+
+  // ── 373 C(2) 화면 점 크기 · 느려지면 굵은 점으로 ──
+  private fp3dPx = 2;
+  private fpsLowT = 0;
+  /** 고운 점(1px)에서 3초 넘게 초당 40장 아래면 굵은 점(2px)으로 돌아가고 한 번 알린다(설정은 그대로 — 다음 판에 다시 해 본다) */
+  private watchFp3dFps(deltaMs: number): void {
+    if (this.fp3dPx !== 1) return;
+    const fps = 1000 / Math.max(1, deltaMs);
+    this.fpsLowT = fps < 40 ? this.fpsLowT + deltaMs / 1000 : Math.max(0, this.fpsLowT - deltaMs / 2000);
+    if (this.fpsLowT > 3) {
+      this.fp3dPx = 2; this.fpsLowT = 0;
+      this.fp3d?.api?.setPx(2);
+      this.sayBubble('화면을 굵은 점으로 바꿨다');
+    }
   }
 
   // ── 373 C 뜰채 · 갸프 ──

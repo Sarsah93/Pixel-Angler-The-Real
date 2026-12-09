@@ -439,6 +439,25 @@ export function buildParts(look, pose) {
     }
   }
 
+  // 373 C(2) 허리에 찬 뜰채 · 갸프 — 골반 옆 홀더에서 아래 · 뒤로 비스듬히(그 사람의 왼쪽 = 모형 +x)
+  //   뜰채 = 접은 테(옆으로 세운 고리 + 그물) 아래로 줄인 자루 · 갸프 = 줄인 자루 위 갈고리
+  if (outfit === 'clothes') for (const [kind, s] of [[look.waistL, 1], [look.waistR, -1]]) {
+    if (kind !== 'net' && kind !== 'gaff') continue;
+    const x = s * 6.5 * bw, T = (v) => at(torso, v);
+    parts.push(roundBox(torso, [s * 5.6 * bw, -0.9, 4.3], [1.0, 1.5, 1.2], 0.4, MAT.held, 'torso', 3));   // 홀더 고리
+    if (kind === 'net') {
+      parts.push(capsule(T([x, -1.2, 3.4]), T([x + s * 0.5, -2.8, -6.4]), 0.9, 0.85, MAT.held2, 'torso', 3));
+      const C = T([x + s * 0.2, -1.9, 7.4]), nrm = ap(torso.R, [1, 0, 0]);
+      parts.push({ part: 'torso', mat: MAT.held2, prio: 3, d(p) { const v = sub(p, C), a = dot(v, nrm), rr = Math.sqrt(Math.max(0, dot(v, v) - a * a)); return Math.hypot(rr - 3.3, a) - 0.8; } });
+      parts.push(ellipsoid(frame(torso.R, C), [0, 0, 0], [0.8, 2.9, 2.9], MAT.held3, 'torso', 2));
+    } else {
+      const top = T([x, -0.4, 6.6]);
+      parts.push(capsule(T([x + s * 0.45, -2.2, -5.0]), top, 0.9, 0.85, MAT.held, 'torso', 3));
+      const bend = T([x, 1.4, 7.8]), tip = T([x, 2.3, 5.8]);
+      parts.push(capsule(top, bend, 0.8, 0.75, MAT.held2, 'torso', 3), capsule(bend, tip, 0.75, 0.55, MAT.held2, 'torso', 3));
+    }
+  }
+
   // 다리 — 골반(숙임 없음) 엉덩이 → 무릎 → 발목 → 신발(발바닥은 늘 수평에 가깝게)
   const leg = (s, Lg) => {
     const hip = child(root, Rx(Lg.swing), [s * 2.9 * bw, 0, 1.4]);

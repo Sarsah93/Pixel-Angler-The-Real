@@ -99,6 +99,8 @@ export interface GameSettings {
    * 옛 설정본에는 없다 → 켬.
    */
   fightAssist: boolean;
+  /** 373 C(2) 1인칭 3D 화면을 고운 점(1px · 1280×720)으로 — 기본은 굵은 점(2px · 640×360). 느려지면 저절로 굵은 점으로 돌아간다 */
+  fp3dFinePx?: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'pixelAngler_settings';
@@ -120,6 +122,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   colorVision: 'off',
   shapeCues: false,
   fightAssist: true,
+  fp3dFinePx: false,
 };
 
 /** 251차 — 설정값을 색 보정 모듈에 넣는다(부팅 · 설정 창이 부른다) */
@@ -580,6 +583,34 @@ export class SettingsScene extends Phaser.Scene {
         paint();
       });
       this.contentContainer.add([sLabel, swG, swText, swHit]);
+    }
+
+    // ── 373 C(2) 1인칭 화면 점 — 굵은 점(2px · 기본) / 고운 점(1px). 「글꼴」 줄 아래 ──
+    {
+      const midY = tipsBy + 66;
+      const pLabel = this.add.text(fx, midY, '1인칭 화면', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      this.contentContainer.add(pLabel);
+      ([{ v: false, t: '굵은 점' }, { v: true, t: '고운 점' }] as const).forEach((opt, j) => {
+        const bx = fx + 96 + j * 112, by = midY - 18;
+        const selected = (this.settings.fp3dFinePx === true) === opt.v;
+        const bg = this.add.graphics();
+        paintOptionButton(bg, bx, by, 104, 36, selected);
+        const txt = this.add.text(bx + 52, by + 18, opt.t, {
+          fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: selected ? UI_TEXT.accent : UI_TEXT.muted, fontStyle: 'bold',
+        }).setOrigin(0.5);
+        const hit = this.add.rectangle(bx + 52, by + 18, 104, 36, 0xffffff, 0).setInteractive({ useHandCursor: true });
+        hit.on('pointerdown', () => {
+          if ((this.settings.fp3dFinePx === true) === opt.v) return;
+          this.settings.fp3dFinePx = opt.v;
+          saveSettings(this.settings);
+          this.game.events.emit('fp3d-px', opt.v ? 1 : 2);   // 1인칭이 열려 있으면 바로 바꾼다
+          this.contentContainer.removeAll(true);
+          this.renderTab();
+        });
+        this.contentContainer.add([bg, txt, hit]);
+      });
     }
   }
 

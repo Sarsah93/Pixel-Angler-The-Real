@@ -73,6 +73,9 @@ function wearOf(cfg: CharConfig): Record<string, string | boolean | number> {
   // 371(2) 왼손으로 쥠 — 거울 자세(오른손은 키에 넣지 않아 옛 시트 · 마을 사람 파일 키가 그대로)
   //   ⚠ 위 if / else 사슬 밖에 둔다 — 사슬 가운데 끼우면 우산 · 낚싯대에도 heldv 2가 붙어 마을 사람 파일 키 275개가 바뀐다(371(2) 실측)
   if (o.held !== 'none' && o.held !== 'umbrella' && o.heldHand === 'L') w.heldHand = 'L';
+  // 373 C(2) 허리에 찬 뜰채 · 갸프(없으면 키에 넣지 않는다 — 옛 시트 · 마을 사람 파일 키 그대로)
+  if (o.waistL) w.waistL = o.waistL;
+  if (o.waistR) w.waistR = o.waistR;
   if (o.outer !== 'none' && o.outerTrim != null) w.outerTrim = o.outerTrim;   // 359(2) 브랜드 옷 배색 · 반사띠(주인공만 — 모양 키에 든다)
   if (o.outer !== 'none' && o.outerReflect) w.outerReflect = true;   // 359(2) 투명 비닐 우산은 따로 굽는다(반투명은 팔레트로 못 바꾼다)   // 359 띠 무늬는 색째 굽는다(드문 표식 — 모양 키에 든다)
   return w;

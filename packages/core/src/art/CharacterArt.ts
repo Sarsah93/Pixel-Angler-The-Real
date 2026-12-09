@@ -233,6 +233,9 @@ export interface CharOutfit {
   gloves: boolean; glovesColor: Rgb;
   pack: boolean; packColor: Rgb;
   held: HeldKind;
+  /** 373 C(2) 허리에 찬 뜰채 · 갸프(그 사람의 왼쪽 · 오른쪽 허리 — 장비창 허리 칸). 없으면 빈 허리 */
+  waistL?: 'net' | 'gaff';
+  waistR?: 'net' | 'gaff';
 }
 
 export interface CharConfig {
@@ -1578,6 +1581,8 @@ export function charCfgKey(cfg: CharConfig): string {
     o.shirt, o.shirtColor, o.pants, o.pantsColor, o.shoes, o.shoesColor,
     o.hat, o.hatColor, o.outer, o.outerColor, o.gloves ? 1 : 0, o.glovesColor,
     o.pack ? 1 : 0, o.packColor, o.held, l.vox ? JSON.stringify(l.vox) : '',
+    // 373 C(2) 허리에 찬 것 — 있을 때만 붙인다(옛 키 그대로)
+    ...(o.waistL || o.waistR ? [`w${o.waistL ?? '-'}${o.waistR ?? '-'}`] : []),
   ].join('_');
 }
 

@@ -13,7 +13,7 @@
 export const EN_UI: Record<string, string> = {
   // 373 C 뜰채 · 갸프 · 엔진 말(앞부분만 말풍선)
   '뜰채가 없다': 'No landing net', '갸프가 없다': 'No gaff', '가방에서 뜰채를 꺼낸다': 'Taking the net out of the bag', '가방에서 갸프를 꺼낸다': 'Taking the gaff out of the bag',
-  '찍었다': 'Gaffed', '빗나갔다': 'Missed', '그물이 찢어졌다': 'The net tore', '구멍으로 빠졌다': 'Slipped through the hole', '자루 마디가 부러졌다': 'A pole section snapped',
+  '찍었다': 'Gaffed', '마우스로 대 세우기': 'Mouse: raise the rod', '좌클릭 감기': 'Left-click: reel', '휠 드랙': 'Wheel: drag', 'R 베일': 'R: bail', 'N 뜰채': 'N: net', 'K 갸프': 'K: gaff', 'G 턱 잡기': 'G: jaw grip', 'F 발판': 'F: footing', '우클릭 챔질': 'Right-click: set the hook', '← → 채비 옮기기': '← →: move the rig', 'I 가방': 'I: bag', 'ESC 그만하기': 'ESC: quit', '고기를 놓고 그만둘까요?': 'Let the fish go and quit?', '그만두기': 'Quit', '계속 싸우기': 'Keep fighting', '화면을 굵은 점으로 바꿨다': 'Switched to coarse pixels', '1인칭 화면': 'First-person view', '굵은 점': 'Coarse', '고운 점': 'Fine', '빗나갔다': 'Missed', '그물이 찢어졌다': 'The net tore', '구멍으로 빠졌다': 'Slipped through the hole', '자루 마디가 부러졌다': 'A pole section snapped',
   '꼬리 쪽에 걸렸다 빠졌다': 'Hooked the tail — it slipped off', '너무 커서 들 수 없다': 'Too heavy to lift', '너울에 고기가 테 위로 떴다': 'The swell lifted the fish over the hoop',
   '두족류는 턱이 없다': 'Cephalopods have no jaw', '바늘이 그물에 엉켰다': 'The hook tangled in the mesh', '손이 물까지 닿지 않는다': "Your hand can't reach the water",
   '아직 멀다': 'Still too far', '아직 힘이 남았다': 'It still has fight left', '이 고기는 뜰채에 안 들어간다': "This fish won't fit the net", '테보다 너무 크다': 'Too big for the hoop',

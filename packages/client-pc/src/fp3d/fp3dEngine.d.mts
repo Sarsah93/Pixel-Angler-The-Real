@@ -88,6 +88,8 @@ export interface Fp3dApi {
   overlay: HTMLCanvasElement;
   /** 3D 소리 켜고 끄기 · 음량 */
   sound(on: boolean, vol?: number): void;
+  /** 373 C(2) 화면 점 크기 — 1 = 1280×720 · 2 = 640×360(기본) */
+  setPx(n: number): void;
   sfx(kind: string, v?: number, pan?: number, dist?: number): void;
   /** 되살아남(324) */
   revive(plan: { recoverFrac: number; bonusDrop: number; patternSec: number }): void;
