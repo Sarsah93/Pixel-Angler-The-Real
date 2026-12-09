@@ -1176,7 +1176,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
   /** 낚시용 쿨러 — 좌: 어창(클릭 시 3x3 팝업) / 우: 밑밥 게이지 (2026-07-20 확장) */
   private buildCooler(): void {
-    const cx = GAME_WIDTH / 2;
+    // 373 — 쿨러는 화면 오른쪽 아래(사용자 지시 「어창/밑밥 위치를 우측 하단으로」) — 3D 화면 가운데(찌 · 고기)를 비운다
+    const cx = GAME_WIDTH - 16 - 174;
     const cy = GAME_HEIGHT - 58;
     const cooler = this.add.container(cx, cy).setDepth(92);
 
