@@ -517,6 +517,8 @@ export {
 } from './simulation/LineWear.js';
 // 209차 — 낚싯대 · 릴 제원 + 판정 · 거치대 한 대 굴리기(탑다운 · 1인칭 공용)
 export { stepParkedRod } from './simulation/ParkedRodSim.js';
+export type { Fp3dDesignLike, Fp3dLightLike, Fp3dSpot, Fp3dStage, Fp3dMountains, BuildFp3dStageInput } from './simulation/Fp3dStage.js';
+export { buildFp3dStage, fp3dBearing, FP3D_REGION_GEO, FP3D_BUILDING_KINDS, FP3D_PROP_IDS, FP3D_STAGE_RADIUS } from './simulation/Fp3dStage.js';   // 373 3D 1인칭 무대
 export type {
   RodUse, ReelKind, RodLineBasis, RodItemSpec, ReelItemSpec, RodLoadState, RigStow, CarryImpact, RodCatalogEntry, ReelCatalogEntry,
 } from './types/RodItem.js';

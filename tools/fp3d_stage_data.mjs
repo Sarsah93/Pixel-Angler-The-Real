@@ -3,10 +3,12 @@
  * @description 372 3D 1인칭 시범 — 게임 지역 설계 격자(`public/data/<지역>/design.json`)에서 낚시 자리 둘레를 잘라
  * 시험장(`docs/artifacts/vox346/play369/fp3d_stage.js` · window.FP3D_STAGE)으로 내보낸다.
  * 지형 칸(5m) · 건물 발자국(층수) · 등대 · 소품 일부(배 · 부표 · 가로등 · 나무 · 바위 · 차)만 싣는다.
+ * 373 — 해 자리(위도 · 경도) · 달마다 수온 · 먼 산은 core `buildFp3dStage`와 같은 값(게임 무대와 한 벌). core를 먼저 빌드한다.
  *   node tools/fp3d_stage_data.mjs [지역=sokcho_v2]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { buildFp3dStage } from '../packages/core/dist/index.js';
 
 const root = resolve(import.meta.dirname, '..');
 const region = process.argv[2] || 'sokcho_v2';
@@ -64,7 +66,8 @@ if (green) {
   if (s && red) spots.push({ id: 'green_n', name: '초록 등대 방파제 — 빨간 등대 쪽', x: s.x + 0.5, y: s.y + 0.5, facing: Math.round(bearing(s.x, s.y, red.x, red.y)) });
 }
 
-const out = { region, tileM: D.tileMeters, x0, y0, W: x1 - x0, H: y1 - y0, rows, buildings, kinds: KIND, props, propIds: KEEP, lights: L, spots };
+const G = buildFp3dStage({ region, design: { terrain: ['.'] }, standX: 0, standY: 0, facing: 0 });   // 지역 값만 빌린다
+const out = { region, tileM: D.tileMeters, x0, y0, W: x1 - x0, H: y1 - y0, rows, buildings, kinds: KIND, props, propIds: KEEP, lights: L, spots , geo: G.geo, sst: G.sst, mountains: G.mountains };
 const file = join(root, 'docs/artifacts/vox346/play369/fp3d_stage.js');
 writeFileSync(file, `/* 372 — tools/fp3d_stage_data.mjs가 ${region} 설계 격자에서 자동 생성 · 손으로 고치지 않는다 */\nwindow.FP3D_STAGE=${JSON.stringify(out)};\n`);
 console.log('→', file, `${(out.W)}×${out.H}칸 · 건물 ${buildings.length} · 소품 ${props.length} · 등대 ${L.length}`, spots);
