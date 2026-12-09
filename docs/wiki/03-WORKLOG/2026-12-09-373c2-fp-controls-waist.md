@@ -62,7 +62,7 @@
 ## 6. 잔여 — 왜 안 했나 · 착수 조건
 
 - **뜰채 · 갸프 그림 11장**: Gemini 선불 크레딧 소진(402). 크레딧이 돌아오면 `NODE_USE_ENV_PROXY=1 node tools/gemini_tackle_art.cjs --out <폴더> --group landing` → `--install` → `node tools/tackle_cards.cjs` → `ShopCatalog.landingEntries` 아이콘 키 · 옛 세이브 아이콘 백필.
-- **1인칭 UI 다시 짜기**(사용자 요청 2): 결과 카드 · 어창 · 밑밥 칸 · 그만하기 · 말풍선 시안 5개 이상 + 질문 — 다음 일.
+- **1인칭 UI 다시 짜기**(사용자 요청 2): 시안판 발행 — https://claude.ai/artifact/HzthshzU7rDSaWS9cYWMgP (갈래 일곱 · 시안 36 · 질문 22 · 원본 `docs/mockups/fp_ui_373/`). 답을 받은 뒤 구현.
 - **373 D**: core 규칙 · 세이브 · 장갑 색 · 아티팩트 다섯.
 
 ## 7. 위험 · 부작용
