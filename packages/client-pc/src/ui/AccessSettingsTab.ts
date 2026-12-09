@@ -36,7 +36,7 @@ const BTN_W = 128;
 const BTN_H = 40;
 const BTN_GAP = 8;
 /** 줄 사이 틈(라벨 · 설명 · 칸 아래) */
-const ROW_GAP = 12;
+const ROW_GAP = 10;
 
 /** 운영체제 화살표 아이콘(고전 화살표 12×19 — B 검정 · W 흰색) — 「운영체제 기본」 칸 그림 */
 const SYSTEM_ARROW = [
@@ -222,6 +222,11 @@ export function renderAccessTab(host: AccessTabHost, panelX: number, panelY: num
     { value: false, label: '끔' },
     { value: true, label: '켬' },
   ], settings.shapeCues, (v) => { settings.shapeCues = v; host.commit(); host.rerender(); });
+  // 373 B — 1인칭 싸움 도움 표시(장력 호 · 드랙 칸 · 달리는 쪽 화살표)
+  y = optionRow<boolean>(host, x, y, '낚시 싸움 도움', '끄면 대가 휘는 모양과 소리로만 싸웁니다.', [
+    { value: false, label: '끔' },
+    { value: true, label: '켬' },
+  ], settings.fightAssist !== false, (v) => { settings.fightAssist = v; host.commit(); host.rerender(); });
   // 색 구분 미리보기는 「색 구분」 제목 높이에서 — 포인터 미리보기 아래 글(밝은 곳 · 어두운 곳)과 붙지 않게 틈을 둔다
   signalPreview(host, pvX, Math.max(sec2Y, Math.ceil(pvBottom + 12)), pvW);
 }

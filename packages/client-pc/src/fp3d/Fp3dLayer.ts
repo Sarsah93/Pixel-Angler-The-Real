@@ -6,7 +6,7 @@
  * - 엔진은 떼어 둔 WebGL 캔버스에 저해상도로 그리고, 이 층이 매 프레임 그것을 Phaser 캔버스 텍스처로 옮겨
  *   화면 크기로 늘린다(픽셀 아트 — 계단 없이 정수 배).
  * - WebGL을 못 쓰는 컴퓨터는 `load()`가 false — 씬이 알리고 필드로 돌려보낸다(옛 2D 화면은 없앴다).
- * - 무대는 core `buildFp3dStage`(설계 격자) 또는 `stageFromLegacyTerrain`(옛 지도 칸).
+ * - 무대는 core `buildFp3dStage`(설계 격자 · 옛 지도는 지도 칸).
  */
 import Phaser from 'phaser';
 import * as core from '@tra/core';
@@ -89,6 +89,8 @@ export class Fp3dLayer {
     if (tex.width !== w || tex.height !== h) { tex.setSize(w, h); this.img?.setDisplaySize(GAME_WIDTH, GAME_HEIGHT); }
     const ctx = tex.getContext();
     ctx.drawImage(api.canvas, 0, 0);
+    // 373 B 겹침 그림(도움 보조 · 싸움 안내 화살표) — 켰을 때만
+    if (this.ext.assist || this.ext.tutor) ctx.drawImage(api.overlay, 0, 0);
     tex.refresh();
   }
 

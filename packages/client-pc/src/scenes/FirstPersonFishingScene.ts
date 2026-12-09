@@ -111,6 +111,10 @@ import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
 import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape } from '../fp3d/fp3dEngine.mjs';
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
+import { loadSettings } from './SettingsScene.js';
+import { t } from '../i18n/I18n.js';
+import { isGod } from '../dev/DevMode.js';
+import { rollSecondWind, lineHoOf, reelLineCapacityM, reelRetrieveMps, type SecondWindPlan, type FightStatus, type RigLossCause } from '@tra/core';
 import type { Fp3dStage } from '@tra/core';
 
 export interface FirstPersonFishingInit {
@@ -170,6 +174,11 @@ export interface FirstPersonFishingInit {
   /** 373 그 자리 3D 무대(필드가 지도에서 잘라 넘긴다 — core `buildFp3dStage`) */
   stage?: Fp3dStage;
 }
+
+/** 373 B — 처음 세 번 싸움은 도움 보조를 꺼도 한마디 안내가 나온다(사용자 결정) */
+const FP3D_FIGHT_FLAGS = ['fp3d.fight1', 'fp3d.fight2', 'fp3d.fight3'] as const;
+/** 잃은 것 한 줄(없으면 빈 글) */
+const lostLine = (lost: string[]): string => (lost.length ? `\n손실: ${lost.join(', ')}` : '');
 
 /** 207차 — 봉돌이 구르지 않는 기본값 */
 const SINKER_HOLDS: SinkerHoldResult = { rolling: false, cause: 'none', shorewardMps: 0 };
@@ -946,6 +955,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 132차 — 챔질 거리 = 파이트 길이(결과 · 기록용)
 
     this.fightElapsedSec = 0;
+    // 373 B — 이 릴에 감아 둔 줄(스풀 바닥) · 바늘이 버티는 힘 · 되살아남 · 꼬임 · 안내 횟수
+    this.fightSpoolCapM = this.spoolCapacityM(this.distM);
+    this.hookKg = InventoryStore.hookStrengthKg();
+    this.hookStrainT = 0;
+    this.secondWind = null; this.secondWindRolled = false; this.secondWindUsed = 0; this.secondWindWarnT = 0;
+    this.lineTwistSec = 0;
+    {
+      const seen = FP3D_FIGHT_FLAGS.filter((k) => GameState.getFlag(k)).length;
+      this.fightTutor = seen < FP3D_FIGHT_FLAGS.length;
+      if (this.fightTutor) GameState.setFlag(FP3D_FIGHT_FLAGS[seen]!, true);
+    }
     // 373 — 엔진에 고기를 넘긴다: 찌가 있던 자리에서 문다 · 성격 · 바늘 자리 · 가장 약한 곳 · 뜰채 · 턱 잡기 · 들어 올리기는 엔진
     const api = this.fp3d?.api;
     if (api) {
@@ -1729,7 +1749,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       const withCurrent = Math.sign(cross) === side;
       const reelMps = 1.7 * (withCurrent ? 1.4 : 0.65);
       frameReelMps = reelMps;
-      this.tickReelSound(dt, reelMps, 0.05);   // 211차 — 빈 채비 감는 딸깍(가볍고 빠르다)
+      if (!this.fp3dSound) this.tickReelSound(dt, reelMps, 0.05);   // 211차 — 빈 채비 감는 딸깍(373 B — 엔진 소리가 켜져 있으면 엔진 기어 소리)
       this.distM = Math.max(0, this.distM - reelMps * dt);
       this.rig.floatX += side * (withCurrent ? 0.9 : 0.45) * dt;
       this.rig.baitX += side * (withCurrent ? 0.9 : 0.45) * dt;
@@ -3285,7 +3305,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private setBail(open: boolean): void {
     if (this.bailOpen === open) return;
     this.bailOpen = open;
-    playBailClick();
+    if (this.fp3dSound && this.fp3d?.api) this.fp3d.api.sfx('bail'); else playBailClick();   // 373 B — 엔진 소리가 켜져 있으면 엔진이 낸다
   }
 
   /** 371(6) 휠 한 칸 — 드랙 노브를 돌린다(칸 끝이면 소리 없이 그대로) · 노브 게이지를 잠깐 띄운다 */
@@ -3295,7 +3315,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     if (n === null) return;
     const v = reelDragView();
-    playDragClick(n / v.notches, delta > 0);
+    const api = this.fp3d?.api;
+    if (api) api.F.knobT = 1.6;   // 373 B 도움 보조 — 릴 옆 드랙 칸이 잠깐 보인다
+    if (this.fp3dSound && api) api.sfx('detent', n / v.notches); else playDragClick(n / v.notches, delta > 0);
   }
 
   /** 199차 — 스풀(베일)을 열고 닫는 순간 상태 줄만 바꾼다(구 하단 조작 띠가 하던 상황 알림) */
@@ -3356,6 +3378,25 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private fp3d?: Fp3dLayer;
   /** 하늘 · 해 자리를 마지막으로 맞춘 때(ms) — 실시간 시계를 1분마다 따라간다 */
   private fp3dSkyAt = 0;
+  /** 373 B 엔진 3D 소리가 켜져 있다(겹치는 게임 효과음 · 환경음은 끈다) */
+  private fp3dSound = false;
+  /** 373 B 설정 「낚시 싸움 도움」(장력 호 · 드랙 칸 · 화살표) */
+  private fightAssist = true;
+  /** 373 B 처음 세 번 싸움 — 도움 보조를 꺼도 안내 한마디가 나온다 */
+  private fightTutor = false;
+  /** 373 B 싸움 한마디(흰 테 글자 — 대 끝 아래) */
+  private fp3dWord?: Phaser.GameObjects.Text;
+  /** 324 → 373 B 스풀에 감아 둔 줄 · 바늘이 버티는 힘 · 바늘에 힘이 걸린 시간 */
+  private fightSpoolCapM = 300;
+  private hookKg = Infinity;
+  private hookStrainT = 0;
+  /** 324 → 373 B 되살아남 — 굴린 계획 · 이번 제압에서 굴렸나 · 되살아난 횟수 · 낌새 남은 시간 */
+  private secondWind: SecondWindPlan | null = null;
+  private secondWindRolled = false;
+  private secondWindUsed = 0;
+  private secondWindWarnT = 0;
+  /** 371(6) → 373 B 원줄 꼬임(드랙이 미끄러지는 동안 감은 시간) */
+  private lineTwistSec = 0;
 
   /** 엔진을 싣는다 — 못 쓰면(WebGL 없음) 알리고 필드로 */
   private startFp3d(): void {
@@ -3369,6 +3410,13 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       const api = layer.api!;
       api.F.bail = !!this.bailOpen;
       api.F.notch = reelDragView().notch;
+      // 373 B — 3D 소리(드랙 클리커 · 기어 · 대 삐걱 · 물보라 · 파도 · 바람 · 비)는 엔진이 · 겹치는 게임 환경음은 끈다
+      const st = loadSettings();
+      api.sound(st.sfxOn !== false, st.sfxOn !== false ? st.sfxVolume : 0);
+      this.fp3dSound = st.sfxOn !== false;
+      if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
+      this.fightAssist = st.fightAssist !== false;
+      this.fp3dWord = this.add.text(0, 0, '', worldLabelStyle(18)).setOrigin(0.5, 0).setDepth(70).setVisible(false);
     });
   }
 
@@ -3448,6 +3496,15 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const blocked = !!(this.guideHub || this.coolerPanel || this.invPanel || this.fpState === 'result');
     api.IN.down = this.reeling && !blocked;
     api.F.notch = reelDragView().notch;
+    // 373 B — 도움 보조 · 안내 · 감기 빠르기(릴 제원) · 스풀 · 대 · 꼬임 · 무리
+    const fighting = this.fpState === 'fighting';
+    layer.ext.assist = this.fightAssist;
+    layer.ext.tutor = fighting && (this.fightTutor || this.fightAssist);
+    api.O.reelSpd = fighting ? this.fightReelMps() : 1.7;
+    layer.ext.spoolCapM = fighting ? this.fightSpoolCapM : this.spoolCapacityM(this.distM);
+    layer.ext.rodPowerKg = InventoryStore.handRodSpec?.powerKg ?? 0;
+    layer.ext.twist = Math.min(1, this.lineTwistSec / 3);
+    layer.ext.extras = fighting ? this.schoolExtras.map((x) => ({ shape: this.fp3dShapeOf(x.speciesId, x.weightG / 1000), lenM: x.lengthCm / 100 })) : [];
     if (this.fpState === 'drift') {
       api.F.bail = !!this.bailOpen;
       layer.ext.rig = { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
@@ -3464,7 +3521,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
     layer.step(performance.now());
     // 릴 노브 화면 자리 — 드랙 · 베일 가리킴 안내가 3D 릴을 가리킨다
-    this.reelKnobPos = layer.toGame(api.screen().reel);
+    const scr = api.screen();
+    this.reelKnobPos = layer.toGame(scr.reel);
+    // 373 B 싸움 한마디(화살표는 겹침 그림) — 대 끝 아래
+    const tip = layer.toGame(scr.tip);
+    if (this.fp3dWord) {
+      if (fighting && scr.word && tip) {
+        this.fp3dWord.setText(t(scr.word.w)).setVisible(true)
+          .setPosition(Phaser.Math.Clamp(tip.x, 90, GAME_WIDTH - 90), Phaser.Math.Clamp(tip.y + 54, 40, GAME_HEIGHT - 170));
+      } else this.fp3dWord.setVisible(false);
+    }
   }
 
   /** 싸움 중 — 엔진이 싸움 · 랜딩을 굴린다. 게임은 거리 · 베일을 받아 적고, 줄 피로(마모)를 쌓는다 */
@@ -3475,6 +3541,56 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.distM = Math.max(0.3, api.F.dist);
     if (this.bailOpen !== api.F.bail) this.bailOpen = api.F.bail;
     this.applyFightWear(api.screen().tension, dt);   // 273차 — 한계 근처에서 버틴 시간만큼 줄이 지친다
+    const st = api.F.st as FightStatus | null;
+    if (!st) return;
+    const f = this.hookedFish;
+    // 324 → 373 B 바늘이 펴진다 — 바늘에 걸리는 힘이 버티는 힘을 넘은 채 0.6초
+    if (st.demandKg > this.hookKg) {
+      this.hookStrainT += dt;
+      if (this.hookStrainT > 0.6 && !isGod()) { this.hookStrainT = -99; api.end('hook_bent'); }
+    } else if (this.hookStrainT > 0) this.hookStrainT = Math.max(0, this.hookStrainT - dt);
+    // 324 → 373 B 되살아남 — 제압된 큰 고기가 가까이 와서 한 번 더 차고 나간다(낌새 → 잠시 뒤)
+    const last = api.F.last as { phase?: string } | null;
+    const subdued = st.subdue >= 100 || last?.phase === 'SPENT';
+    if (subdued && !this.secondWind && !this.secondWindRolled && this.distM > TUNING.fightDist.landRangeM) {
+      this.secondWindRolled = true;
+      this.secondWind = rollSecondWind(f.speciesId, f.weightG / 1000 * this.schoolMult, this.secondWindUsed, this.distM, TUNING.fightDist.landRangeM);
+    }
+    if (this.secondWind && this.secondWindWarnT <= 0 && this.distM <= this.secondWind.atM) {
+      this.secondWindWarnT = Math.max(0.05, TUNING.fightPhys.secondWind.warnSec);
+      api.jolt(0.3);
+    }
+    if (this.secondWindWarnT > 0) {
+      this.secondWindWarnT -= dt;
+      if (this.secondWindWarnT <= 0 && this.secondWind) {
+        api.revive(this.secondWind);
+        this.secondWindUsed++; this.secondWind = null; this.secondWindRolled = false;
+      }
+    }
+    // 371(6) → 373 B 드랙이 미끄러지는 동안 감으면 원줄이 꼬이며 닳는다(소리 · 스풀 줄 고리)
+    if (api.screen().slip > 0 && this.reeling && !this.bailOpen) {
+      this.lineTwistSec += dt;
+      this.bumpLineWear('main', TUNING.reelFight.twistWearPerSec * dt);
+    } else this.lineTwistSec = Math.max(0, this.lineTwistSec - dt * 0.5);
+  }
+
+  /** 373 B — 싸움 중 감기 빠르기: 릴 제원(기어비 · 번수) · 고기 무게(무리 걸림 포함) · 제압되면 빨라진다 */
+  private fightReelMps(): number {
+    const D = TUNING.fightDist;
+    const kg = (this.hookedFish?.weightG ?? 300) / 1000 * this.schoolMult;
+    const v = reelRetrieveMps(D.reelBaseMps, D.reelMinMps, kg, D.reelWeightK, InventoryStore.reelSpec);
+    const st = this.fp3d?.api?.F.st as FightStatus | null | undefined;
+    return v * ((st?.subdue ?? 0) >= 100 ? D.subduedReelMult : 1);
+  }
+
+  /** 324 → 373 B 이 릴에 이 원줄이 감긴 길이(스풀이 바닥나는 거리) — 지금 거리 + 10m보다 짧지 않게 */
+  private spoolCapacityM(minM: number): number {
+    const main = InventoryStore.rigMainLineItem;
+    const no = main ? lineHoOf(main) : null;
+    const reelSp = InventoryStore.reelSpec;
+    const byReel = reelSp && no ? reelLineCapacityM(reelSp, no) : TUNING.spool.maxLineM;
+    const byLine = main?.lineLengthM !== undefined ? Math.max(0, main.lineLengthM - (main.lineUsedM ?? 0)) : Infinity;
+    return Math.max(minM + 10, Math.min(byReel, byLine));
   }
 
   /** 엔진이 싸움을 끝냈다 — 결과는 게임 규칙(쿨러 · 손실 · 기록 · 칭호) */
@@ -3484,21 +3600,43 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const ev = info.ev;
     if (ev === 'landed') { this.onLanded(); return; }
     if (ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'lift_break') {
-      // 가장 약한 곳이 끊어졌다 — 원줄 · 원줄 매듭이면 찌 위에서, 도래 · 목줄 · 바늘 매듭이면 목줄째
-      const floatToo = info.weak === 'main' || info.weak === 'conn';
-      const lost = this.applyLineLoss(floatToo ? 'above_float' : 'leader');
+      // 373 B — 끊어진 곳 아래 전부(사용자 결정): 원줄 · 원줄 매듭 = 원줄 부속부터 아래 전부 · 도래 매듭 · 목줄 = 도래 아래 · 바늘 매듭 = 바늘 · 미끼
+      const cause: RigLossCause = info.weak === 'main' || info.weak === 'conn' ? 'line_break_main'
+        : info.weak === 'hook' ? 'hook_bait_lost' : 'line_break_leader';
+      const lost = InventoryStore.applyRigLoss(InventoryStore.planRigLoss(cause));
       TitleStore.bump('lineBreak');
-      playLineSnap();
+      if (!this.fp3dSound) playLineSnap();
       LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');
       const why = ev === 'rub_break' ? '줄이 바위에 쓸려' : ev === 'wedge_break' ? '바위 틈에 처박혀' : ev === 'lift_break' ? '들어 올리다' : '';
-      this.failAndExit(`줄이 터졌다${info.weakKo ? ` — ${info.weakKo}` : ''}`, `${why ? why + ' ' : ''}끊어졌다\n손실: ${lost.join(', ')}`);
+      this.failAndExit(`줄이 터졌다${info.weakKo ? ` — ${info.weakKo}` : ''}`, `${why ? why + ' ' : ''}끊어졌다${lostLine(lost)}`);
+      return;
+    }
+    if (ev === 'spool_out') {
+      const lost = this.applyLineLoss('above_float');
+      TitleStore.bump('lineBreak');
+      LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');
+      this.failAndExit('스풀이 바닥났다', `감아 둔 줄 ${Math.round(this.fightSpoolCapM)}m를 다 끌고 나갔다${lostLine(lost)}`);
+      return;
+    }
+    if (ev === 'hook_bent') {
+      LedgerStore.lost('hookOff');
+      const lost = InventoryStore.loseRigParts(['hook', 'bait'] as RigStepKey[]);
+      this.failAndExit('바늘이 펴졌다', `줄과 드랙이 바늘보다 셌다${lostLine(lost)}`);
+      return;
+    }
+    if (ev === 'rod_snap') {
+      const rod = InventoryStore.handRod;
+      if (rod) InventoryStore.setFault(rod, 'rod_section');
+      LedgerStore.lost('escaped');
+      const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
+      this.failAndExit('초릿대가 부러졌다', `대가 견디는 힘보다 세게 버텼다${lostLine(lost)}`);
       return;
     }
     if (ev === 'hook_off' || ev === 'lift_off' || ev === 'spit') {
       LedgerStore.lost('hookOff');
       if (this.hookedFish.lineCutter) {
         const lost = this.applyLineLoss('cutter');
-        this.failAndExit('목줄이 잘렸다', `이빨에 목줄째 잘렸다\n손실: ${lost.join(', ')}`);
+        this.failAndExit('목줄이 잘렸다', `이빨에 목줄째 잘렸다${lostLine(lost)}`);
       } else {
         const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
         this.failAndExit(ev === 'spit' ? '미끼만 먹고 뱉었다' : ev === 'lift_off' ? '들어 올리다 바늘이 빠졌다' : '바늘이 빠졌다',
@@ -3507,7 +3645,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       return;
     }
     if (ev === 'injury') { this.failAndExit('다쳐서 낚시를 멈췄다', '채비를 거두고 물러났다'); return; }
-    playHookMiss();
+    if (!this.fp3dSound) playHookMiss();
     LedgerStore.lost('escaped');
     const lost = InventoryStore.loseRigParts(['bait'] as RigStepKey[]);
     this.failAndExit('놓쳤다', lost.length ? `손실: ${lost.join(', ')}` : '루어는 무사하다');

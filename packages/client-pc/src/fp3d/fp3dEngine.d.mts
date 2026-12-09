@@ -5,6 +5,18 @@ export interface Fp3dExt {
   floatSink: number;
   tipKg: number;
   rig: { dist: number; lat: number; settle?: number; Tn?: number } | null;
+  /** 373 B 도움 보조 — 장력 호 · 드랙 칸을 겹침 그림에 */
+  assist?: boolean;
+  /** 373 B 싸움 안내(화살표 + 한마디) */
+  tutor?: boolean;
+  /** 373 B 스풀에 감아 둔 줄 길이(m) — 다 나가면 끊긴다 · 스풀이 얇아지는 그림 */
+  spoolCapM?: number;
+  /** 373 B 대가 견디는 힘(kg) */
+  rodPowerKg?: number;
+  /** 373 B 원줄 꼬임 0~1(소리 · 스풀 줄 고리) */
+  twist?: number;
+  /** 373 B 무리 걸림 — 같이 올라온 고기(몸 모양 · 길이 m) */
+  extras?: { shape: Fp3dShape; lenM: number }[];
 }
 
 /** 엔진 고기 · 장비 — 몸 모양(7)으로 시험장 어종 틀을 빌리고 게임 값으로 덮는다 */
@@ -40,6 +52,10 @@ export interface Fp3dScreen {
   float: [number, number] | null;
   tension: number;
   slip: number;
+  /** 대 끝에 걸린 힘(kg) */
+  tipKg: number;
+  /** 싸움 안내 한마디 · 화살표 */
+  word: { w: string; arrow: string | null } | null;
 }
 
 export interface Fp3dApi {
@@ -53,6 +69,17 @@ export interface Fp3dApi {
   setGear(g: Fp3dGameFish): void;
   hookUp(g?: Fp3dGameFish | null): void;
   key(code: string, down?: boolean): void;
+  /** 겹침 그림 캔버스(도움 보조 · 안내 화살표) */
+  overlay: HTMLCanvasElement;
+  /** 3D 소리 켜고 끄기 · 음량 */
+  sound(on: boolean, vol?: number): void;
+  sfx(kind: string, v?: number, pan?: number, dist?: number): void;
+  /** 되살아남(324) */
+  revive(plan: { recoverFrac: number; bonusDrop: number; patternSec: number }): void;
+  /** 대 끝이 툭 처박힘 */
+  jolt(sec?: number): void;
+  /** 다음 프레임에 싸움을 끝낸다 */
+  end(ev: string): void;
   applySky(): void;
   dispose(): void;
   /** 조작 · 상태(엔진 안 값 — 게임이 읽고 쓴다) */

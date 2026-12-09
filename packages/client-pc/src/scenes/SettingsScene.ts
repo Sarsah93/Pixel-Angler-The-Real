@@ -93,6 +93,12 @@ export interface GameSettings {
   colorVision: ColorVisionMode;
   /** 251차 — 모양으로도 표시: 색으로만 가르던 곳에 막힌 칸 X · 위험 빗금 · 눈금 · 기호를 더한다 */
   shapeCues: boolean;
+  /**
+   * 373 B — 1인칭 싸움 도움 표시(사용자 결정 「대 · 소리로만 + 도움 보조 켜고 끄기 · 설정 · 처음엔 켬」).
+   * 켜면 릴 둘레 장력 호 · 드랙 칸 · 고기가 달리는 쪽 화살표와 한마디가 보인다. 끄면 대 휨 · 소리로만 싸운다.
+   * 옛 설정본에는 없다 → 켬.
+   */
+  fightAssist: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'pixelAngler_settings';
@@ -113,6 +119,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   cursorScale: DEFAULT_CURSOR_OPTIONS.scale,
   colorVision: 'off',
   shapeCues: false,
+  fightAssist: true,
 };
 
 /** 251차 — 설정값을 색 보정 모듈에 넣는다(부팅 · 설정 창이 부른다) */
@@ -212,6 +219,8 @@ const HOTKEY_SECTIONS: HotkeySection[] = [
 // ─────────────────────────────────────────────
 // 씬 클래스
 // ─────────────────────────────────────────────
+/** 설정 창 높이 — 373 B에 560 → 600(접근성 탭 「낚시 싸움 도움」 줄이 아래 경계를 넘었다) */
+const SETTINGS_PANEL_H = 600;
 type SettingsTab = 'hotkey' | 'display' | 'audio' | 'language' | 'access';   // 371(2) 「낚시」 탭(낚싯대 · 릴 핸들 위치)은 없앴다 — 장비창 손 칸이 정한다
 
 /** 탭 순서 · 이름 — 251차 「접근성」 추가(탭 6개 · 폭 120) */
@@ -254,7 +263,7 @@ export class SettingsScene extends Phaser.Scene {
 
     // 패널 카드
     const panelW = 800;
-    const panelH = 560;
+    const panelH = SETTINGS_PANEL_H;
     const panelX = (GAME_WIDTH - panelW) / 2;
     const panelY = (GAME_HEIGHT - panelH) / 2;
 
@@ -338,7 +347,7 @@ export class SettingsScene extends Phaser.Scene {
     // 탭 배경 갱신
     const panelX = (GAME_WIDTH - 800) / 2;
     const tabStartX = panelX + 20;
-    const tabY = (GAME_HEIGHT - 560) / 2 + 56;
+    const tabY = (GAME_HEIGHT - SETTINGS_PANEL_H) / 2 + 56;
 
     TAB_DEFS.forEach(({ id }, i) => {
       const bg = this.tabBgs[id];
@@ -364,7 +373,7 @@ export class SettingsScene extends Phaser.Scene {
   // ── 화면 탭 (143차 — 필드 표시 옵션) ──────────────────
   private renderDisplayTab(): void {
     const panelX = (GAME_WIDTH - 800) / 2;
-    const panelY = (GAME_HEIGHT - 560) / 2;
+    const panelY = (GAME_HEIGHT - SETTINGS_PANEL_H) / 2;
     const startX = panelX + 60;
     const startY = panelY + 130;
 
@@ -573,7 +582,7 @@ export class SettingsScene extends Phaser.Scene {
   // ── 단축키 탭 (섹션별 2열: 좌=필드 / 우=1인칭 낚시·파이팅) ─────────────────
   private renderHotkeyTab(): void {
     const panelX = (GAME_WIDTH - 800) / 2;
-    const panelY = (GAME_HEIGHT - 560) / 2;
+    const panelY = (GAME_HEIGHT - SETTINGS_PANEL_H) / 2;
     const startX = panelX + 24;
     const startY = panelY + 106;
     const colW = 374;
@@ -624,7 +633,7 @@ export class SettingsScene extends Phaser.Scene {
   // ── 음향 탭 ───────────────────────────────────────────
   private renderAudioTab(): void {
     const panelX = (GAME_WIDTH - 800) / 2;
-    const panelY = (GAME_HEIGHT - 560) / 2;
+    const panelY = (GAME_HEIGHT - SETTINGS_PANEL_H) / 2;
     const startX = panelX + 60;
     const startY = panelY + 130;
 
@@ -791,13 +800,13 @@ export class SettingsScene extends Phaser.Scene {
         this.game.events.emit('a11y-changed');
       },
       rerender: () => { this.contentContainer.removeAll(true); this.renderTab(); },
-    }, (GAME_WIDTH - 800) / 2, (GAME_HEIGHT - 560) / 2);
+    }, (GAME_WIDTH - 800) / 2, (GAME_HEIGHT - SETTINGS_PANEL_H) / 2);
   }
 
   // ── 언어 탭 ───────────────────────────────────────────
   private renderLanguageTab(): void {
     const panelX = (GAME_WIDTH - 800) / 2;
-    const panelY = (GAME_HEIGHT - 560) / 2;
+    const panelY = (GAME_HEIGHT - SETTINGS_PANEL_H) / 2;
     const startX = panelX + 60;
     const startY = panelY + 130;
 
