@@ -15,7 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 10, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none' };
 try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 const save = () => { try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
 
@@ -944,7 +944,7 @@ const surfAt = (x, z) => waveAtJS(x, z, simT) + O.tide;
 //  손잡이 방향(팔)도 같은 힘의 모멘트를 받는다 — 마우스(겨눈 자리)로 돌아가려는 팔 스프링과 겨룬다 = 고기가 힘을 쓰면 대가 통째로 빨려 든다.
 const RN = 18;
 const ROD = { L: 5, seg: 0.3, K: 1, hz: 3, key: '', k: new Float64Array(RN), m: new Float64Array(RN), r: new Float64Array(RN * 3), w: new Float64Array(RN * 3), p: new Float64Array((RN + 1) * 3), d: new Float64Array(RN * 3), SM: new Float64Array(RN + 1), SX: new Float64Array(RN + 1), SZ: new Float64Array(RN + 1), b: new THREE.Vector3(0, 0.55, -1).normalize(), Om: new THREE.Vector3(), pull: 0 };
-const ARM_K = () => (O.armK ?? 14) * (typeof P === 'undefined' ? 1 : injArm());   // 팔이 대를 붙드는 강성(kgf·m / rad) — 14면 1kgf가 4m 끝에서 직각으로 당길 때 약 16° 끌려간다(시험장 막대)
+const ARM_K = () => (O.armK ?? 10) * (typeof P === 'undefined' ? 1 : injArm());   // 팔이 대를 붙드는 강성(kgf·m / rad) — 기본 10(372(8) 사용자 조율 「10 정도가 딱 적당」 · 14면 1kgf가 4m 끝에서 직각으로 당길 때 약 16° 끌려간다)
 function rotv(vx, vy, vz, rx, ry, rz, out, o) {
   const th = Math.hypot(rx, ry, rz);
   if (th < 1e-9) { out[o] = vx; out[o + 1] = vy; out[o + 2] = vz; return; }
