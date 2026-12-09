@@ -15,7 +15,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 14, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none' };
 try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 const save = () => { try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
 
@@ -595,6 +595,21 @@ function applySky() {
 //   색은 게임 캐릭터 살색(`model.mjs` skin 0xf0c8a0) · 손바닥은 밝게 · 마디 주름 · 손톱 · 소매는 남색 시보리
 const VOX = 0.011;
 const HCOL = { skin: 0xf0c8a0, palm: 0xf6d6b4, crease: 0xd9a97f, nail: 0xfae6d8, sleeve: 0x2b3a55, cuff: 0x22304a };
+const HCOL_BARE = { ...HCOL };
+// 372(8) 장갑 — 게임 착용 색(`data/EquipOutfit.ts` 기모 0x4a4550 · 목장갑 0xe8e2d4) · 해루질 고무장갑은 아이템 그림의 주황(게임 착용 표에는 아직 없음)
+//   edge = 손목 끝 띠(목장갑 시접) · long = 팔목을 덮는 긴 장갑(소매 시보리 자리도 장갑 색)
+const GLOVES = {
+  none: null,
+  fleece: { ko: '기모 장갑', col: 0x4a4550, palm: 0x3e3a44, crease: 0x34303a },
+  work: { ko: '목장갑', col: 0xe8e2d4, palm: 0xd9d2c2, crease: 0xc4bca8, edge: 0xd8b23a },
+  rubber: { ko: '해루질 고무장갑', col: 0xd8461e, palm: 0xc23c18, crease: 0xa83214, long: true },
+};
+const shade = (c, k) => { const C = new THREE.Color(c); C.multiplyScalar(k); return C.getHex(); };
+/** 장갑 고른 대로 손 색을 정한다(만들기 전에) — 손톱은 장갑에 덮인다 */
+function setHandPalette() {
+  const g = GLOVES[O.glove];
+  Object.assign(HCOL, HCOL_BARE, g ? { skin: g.col, palm: g.palm ?? shade(g.col, 0.93), crease: g.crease ?? shade(g.col, 0.82), nail: g.col, wristEdge: g.edge ?? null } : { wristEdge: null });
+}
 const _voxGeo = new THREE.BoxGeometry(VOX, VOX, VOX);
 const _voxMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x1c130c });   // 역광에서도 살색이 읽히게 아주 조금 스스로 밝다
 /** 복셀 블록 하나 — w × h × d 칸(가운데 정렬 x · y, z는 0에서 −d로) · col(i, j, k) → 색(null이면 그 칸은 비운다) */
@@ -611,6 +626,17 @@ function voxBlock(w, h, d, col) {
     m.setColorAt(q, C); q++;
   }
   m.frustumCulled = false; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  return m;
+}
+/** 복셀 채우기(372(8) 릴) — 칸 크기 cell로 상자 [x0, x1, y0, y1, z0, z1]를 훑어 fn(x, y, z)가 색을 주는 칸만 쌓는다(null이면 비움) */
+const _cellGeo = new Map(), _reelMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+function voxFill(cell, [x0, x1, y0, y1, z0, z1], fn) {
+  const cells = [];
+  for (let x = x0 + cell / 2; x < x1; x += cell) for (let y = y0 + cell / 2; y < y1; y += cell) for (let z = z0 + cell / 2; z < z1; z += cell) { const c = fn(x, y, z); if (c != null) cells.push([x, y, z, c]); }
+  if (!_cellGeo.has(cell)) _cellGeo.set(cell, new THREE.BoxGeometry(cell, cell, cell));
+  const m = new THREE.InstancedMesh(_cellGeo.get(cell), _reelMat, Math.max(1, cells.length)), M = new THREE.Matrix4(), C = new THREE.Color();
+  cells.forEach(([x, y, z, c], q) => { M.makeTranslation(x, y, z); m.setMatrixAt(q, M); m.setColorAt(q, C.setHex(c)); });
+  m.count = cells.length; m.frustumCulled = false; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   return m;
 }
 /** 손가락 마디 색 — 손등 쪽은 살색 · 손바닥 쪽은 밝게 · 마디 끝 줄은 주름 · 끝마디 손등 끝은 손톱 */
@@ -634,7 +660,7 @@ function makeVoxHand(left) {
   // 엄지 두덩 — 손바닥 쪽 엄지 뿌리 살(손바닥에서 한 칸 볼록)
   const th = voxBlock(3, 1, 4, () => HCOL.palm); th.position.set(2.5 * VOX, -2 * VOX, -1 * VOX); inner.add(th);
   //   손목(살) 짧은 토막 — 소매 시보리는 팔 쪽(armTo)에 붙는다: 손목이 팔꿈치 쪽으로 꺾여도 소매가 손등을 가리지 않게(372(8))
-  const wr = voxBlock(6, 3, 2, (i, j, k) => (j === 0 ? HCOL.palm : HCOL.skin)); wr.position.z = 2 * VOX; inner.add(wr);
+  const wr = voxBlock(6, 3, 2, (i, j, k) => (HCOL.wristEdge && k === 0 ? HCOL.wristEdge : j === 0 ? HCOL.palm : HCOL.skin)); wr.position.z = 2 * VOX; inner.add(wr);
   const fingers = FINGERS.map((f, fi) => {
     const segs = []; let parent = inner, z = -9 * VOX;
     f.len.forEach((L, si) => {
@@ -813,8 +839,11 @@ function elbowIK(h) {
   const hint = up.clone().multiplyScalar(-1).addScaledVector(right, L ? -0.55 : 0.55); hint.addScaledVector(n, -hint.dot(n)).normalize();
   return S.addScaledVector(n, x).addScaledVector(hint, r);
 }
-function armTo(h, _elbowOld, t) {
-  const elbow = elbowIK(h);
+//   follow = 아래팔이 손을 따른다(손 축 그대로 · 손목만 아래로 살짝 꺾임) — 대 쥔 손(372(8) 사용자 지시 「일자로 앞으로 주먹을 쥔 상태에서 손목만 살짝 밑으로 꺾는 형태 … 팔을 좌우 · 앞뒤로 당기는 자세」)
+function armTo(h, _elbowOld, t, follow = false) {
+  let elbow;
+  if (follow) { const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion); z.y -= 0.16; elbow = wristW(h).addScaledVector(z.normalize(), 0.27); }
+  else elbow = elbowIK(h);
   const arm = h.left ? rig.armL : rig.armR, cuff = h.left ? rig.cuffL : rig.cuffR, w = wristW(h), d = elbow.clone().sub(w).normalize();
   const a = w.clone().addScaledVector(d, 0.012);
   stretch(arm, a, elbow, t);
@@ -822,6 +851,15 @@ function armTo(h, _elbowOld, t) {
   arm.visible = cuff.visible = h.root.visible;
 }
 const rig = {};
+/** 긴 고무장갑은 소매 시보리 자리까지 장갑 색 */
+function applyGloveCuff() { const g = GLOVES[O.glove], c = g?.long ? g.col : HCOL_BARE.cuff; rig.cuffR?.material.color.setHex(c); rig.cuffL?.material.color.setHex(c); }
+/** 장갑을 바꾸면 두 손을 새 색으로 다시 쌓는다(자세 · 자리는 다음 프레임에 다시 잡힌다) */
+function rebuildHands() {
+  for (const k of ['vhR', 'vhL']) { const h = rig[k]; if (!h) continue; scene.remove(h.root); h.root.traverse((o) => { if (o.isInstancedMesh) o.dispose?.(); }); }
+  setHandPalette();
+  rig.vhR = makeVoxHand(false); rig.vhL = makeVoxHand(true); rig.handR = rig.vhR.root; rig.handL = rig.vhL.root;
+  applyGloveCuff();
+}
 function buildRig() {
   const lam = (c) => new THREE.MeshLambertMaterial({ color: c });
   rig.segs = 18;
@@ -834,33 +872,46 @@ function buildRig() {
   rig.grip = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.42, 8), lam(0x1e1e20)); scene.add(rig.grip);
   // 스피닝 릴(로컬: +y = 대 쪽 · -z = 대 끝 쪽 · -x = 핸들 쪽) — 다리 · 몸통 · 로터 · 스풀(감긴 줄) · 베일 · 핸들 · 드랙 노브
   rig.reel = new THREE.Group();
-  const add = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; rig.reel.add(m); return m; };
-  const gm = lam(0x4a5058), dk = lam(0x262a30), gold = lam(0xc9a24a), lineC = lam(0xdfe6ea);
-  add(new THREE.BoxGeometry(0.012, 0.012, 0.06), gm, 0, -0.004, 0);
-  add(new THREE.BoxGeometry(0.01, 0.045, 0.016), gm, 0, -0.028, 0.004);
-  add(new THREE.BoxGeometry(0.032, 0.04, 0.046), gm, 0, -0.064, 0.012);
-  add(new THREE.BoxGeometry(0.036, 0.008, 0.05), gold, 0, -0.044, 0.012);
-  add(new THREE.CylinderGeometry(0.024, 0.02, 0.026, 10), dk, 0, -0.064, -0.024, Math.PI / 2);
-  add(new THREE.CylinderGeometry(0.027, 0.027, 0.006, 12), gold, 0, -0.064, -0.04, Math.PI / 2);
-  add(new THREE.CylinderGeometry(0.021, 0.021, 0.022, 12), lineC, 0, -0.064, -0.054, Math.PI / 2);
-  add(new THREE.CylinderGeometry(0.026, 0.026, 0.005, 12), gold, 0, -0.064, -0.067, Math.PI / 2);
-  rig.knob = add(new THREE.CylinderGeometry(0.011, 0.011, 0.012, 8), lam(0xe0c070), 0, -0.064, -0.076, Math.PI / 2);
-  rig.bail = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0025, 4, 12, Math.PI), lam(0xd8dce0));
-  rig.bail.position.set(0, -0.064, -0.05); rig.reel.add(rig.bail);
-  rig.handle = new THREE.Group(); rig.handle.position.set(-0.02, -0.064, 0.016);
-  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.05, 0.008), gm); arm.position.set(-0.006, 0.025, 0); rig.handle.add(arm);
-  const kn = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.014), dk); kn.position.set(-0.018, 0.05, 0); rig.handle.add(kn);
-  rig.handleKnob = kn; rig.reel.add(rig.handle);
+  // 372(8) 복셀 릴 — 손과 같은 복셀 인형 방식(칸 4mm · 릴 배율 1.45면 5.8mm) · 도는 것(로터 쪽 핸들 · 베일 · 드랙 노브)은 그대로 돈다
+  //   로컬: +y = 대 쪽 · −z = 대 끝 쪽 · −x = 핸들 쪽 · 스풀 가운데 (0, −0.064) 축 = z
+  const RC = { gm: 0x4a5058, gm2: 0x3c4249, dk: 0x262a30, dk2: 0x1b1e22, gold: 0xc9a24a, gold2: 0xa9862f, line: 0xdfe6ea, line2: 0xc6d0d6, knob: 0xe0c070, mark: 0x2a2010, wire: 0xd8dce0 };
+  const SY = -0.064, cyl = (x, y, r) => Math.hypot(x, y - SY) <= r;
+  rig.reel.add(voxFill(0.004, [-0.006, 0.006, -0.010, 0.002, -0.030, 0.030], (x, y, z) => (Math.abs(z) > 0.024 && y < -0.006 ? null : RC.gm)));   // 다리(릴 시트에 물리는 발)
+  rig.reel.add(voxFill(0.004, [-0.006, 0.006, -0.048, -0.008, -0.004, 0.012], () => RC.gm2));   // 다리 기둥
+  rig.reel.add(voxFill(0.004, [-0.016, 0.016, -0.084, -0.044, -0.012, 0.036], (x, y, z) => {   // 몸통 — 모서리를 깎은 둥근 상자 · 위 띠는 금색
+    const ex = Math.abs(x) / 0.016, ey = Math.abs(y + 0.064) / 0.02, ez = Math.abs(z - 0.012) / 0.024;
+    if (ex * ex + ey * ey > 1.55 || ey * ey + ez * ez > 1.6) return null;
+    return y > -0.05 ? RC.gold : y < -0.078 ? RC.gm2 : RC.gm;
+  }));
+  rig.reel.add(voxFill(0.004, [-0.024, 0.024, SY - 0.024, SY + 0.024, -0.038, -0.010], (x, y, z) => {   // 로터 — 앞으로 갈수록 넓은 컵 · 창 넷
+    const r = 0.02 + 0.004 * (-0.010 - z) / 0.028; if (!cyl(x, y, r)) return null;
+    const a = Math.atan2(y - SY, x), win = Math.cos(a * 2) > 0.75 && z < -0.016 && z > -0.032 && Math.hypot(x, y - SY) > r - 0.005;
+    return win ? RC.dk2 : RC.dk;
+  }));
+  rig.reel.add(voxFill(0.004, [-0.028, 0.028, SY - 0.028, SY + 0.028, -0.044, -0.038], (x, y) => (cyl(x, y, 0.027) ? RC.gold : null)));   // 로터 테 금색
+  rig.reel.add(voxFill(0.004, [-0.022, 0.022, SY - 0.022, SY + 0.022, -0.064, -0.044], (x, y, z) => (cyl(x, y, 0.021) ? (Math.round(z / 0.004) % 2 ? RC.line : RC.line2) : null)));   // 스풀 — 감긴 줄(결)
+  rig.reel.add(voxFill(0.004, [-0.026, 0.026, SY - 0.026, SY + 0.026, -0.068, -0.064], (x, y) => (cyl(x, y, 0.026) ? RC.gold2 : null)));   // 스풀 앞턱
+  rig.knob = new THREE.Group(); rig.knob.position.set(0, SY, -0.068); rig.reel.add(rig.knob);   // 드랙 노브 — 축(z)으로 돈다 · 눈금 한 줄이 돌아가는 게 보인다
+  rig.knob.add(voxFill(0.004, [-0.012, 0.012, -0.012, 0.012, -0.014, 0], (x, y, z) => (Math.hypot(x, y) > 0.0115 ? null : z < -0.010 && Math.abs(x) < 0.003 && y > 0 ? RC.mark : RC.knob)));
+  rig.bail = new THREE.Group(); rig.bail.position.set(0, SY, -0.05); rig.reel.add(rig.bail);   // 베일 — 반원 철사(xy 평면 위쪽 반)
+  rig.bail.add(voxFill(0.003, [-0.033, 0.033, -0.003, 0.033, -0.0015, 0.0015], (x, y) => { const d = Math.hypot(x, y); return y >= -0.0015 && Math.abs(d - 0.03) < 0.0022 ? RC.wire : null; }));
+  rig.handle = new THREE.Group(); rig.handle.position.set(-0.02, SY, 0.016);
+  rig.handle.add(voxFill(0.004, [-0.010, -0.002, 0, 0.048, -0.004, 0.004], (x, y) => (y > 0.04 && x > -0.004 ? null : RC.gm)));   // 핸들 팔
+  rig.handleKnob = new THREE.Group(); rig.handleKnob.position.set(-0.018, 0.05, 0); rig.handle.add(rig.handleKnob);
+  rig.handleKnob.add(voxFill(0.004, [-0.012, 0.012, -0.008, 0.008, -0.008, 0.008], (x, y, z) => (Math.abs(y) > 0.006 && Math.abs(z) > 0.006 ? null : Math.abs(x) > 0.009 ? RC.dk2 : RC.dk)));   // 손잡이(통통한 T)
+  rig.reel.add(rig.handle);
   rig.reel.scale.setScalar(1.45);
   scene.add(rig.reel);
   // 손 · 소매 — 372(7) 복셀 손(makeVoxHand) · 팔뚝은 남색 소매(손목 시보리에서 팔꿈치로)
   const sleeve = lam(HCOL.sleeve);
+  setHandPalette();
   rig.vhR = makeVoxHand(false); rig.vhL = makeVoxHand(true);
   rig.handR = rig.vhR.root; rig.handL = rig.vhL.root;
   rig.armR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armR);
   rig.armL = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armL);
   rig.cuffR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lam(HCOL.cuff)); scene.add(rig.cuffR);
   rig.cuffL = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lam(HCOL.cuff)); scene.add(rig.cuffL);
+  applyGloveCuff();
   rig.line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 33 }, () => new THREE.Vector3())), new THREE.LineBasicMaterial({ color: 0xe8eef2 }));
   rig.line.frustumCulled = false; scene.add(rig.line);
   // 가이드 속 줄(스풀 → 가이드 여섯 → 대 끝) · 물속 줄(물에 든 자리 → 입 — 흐리게, 물 위로 비쳐 보이는 자리)
@@ -2358,7 +2409,7 @@ function frame(now) {
   crank += dt * crankRev * Math.PI * 2;
   rig.handle.rotation.x = crank;
   rig.bail.rotation.set(F.bail ? -1.25 : 0, 0, Math.PI / 2);
-  rig.knob.rotation.y = F.notch * 0.5;
+  rig.knob.rotation.z = F.notch * 0.5;
   // 가이드 — 대 밑(릴 쪽)으로 매달린 고리 · 줄은 고리 사이를 곧게 지난다
   const GI = [4, 7, 9, 12, 14, 16], gpts = [];
   GI.forEach((gi, k) => {
@@ -2389,12 +2440,14 @@ function frame(now) {
   //   대를 겨드랑이에 끼운 동안은 대 앞쪽(손잡이 끝에서 0.6m)을 가볍게 쥔다 — 릴 자리를 쥐면 손이 눈앞으로 올라와 화면을 덮는다
   const gripAt = pts[0].clone().addScaledVector(d0, lerp(0.3, 0.6, LAND.tuck));
   //   372(8) 낚시 쥐기 — 손바닥은 대 오른쪽에 붙고 손등은 바깥(오른쪽 조금 위) · 엄지는 대 위에 눕혀 끝 쪽 · 대는 손바닥을 비스듬히(검지 뿌리 → 손바닥 아래)
-  //   손등은 오른쪽과 눈 쪽 사이(그림 4 — 뒤에서 본 주먹 · 손목이 눈 쪽 아래로) · 엄지는 대의 위 면
-  const toEye = camera.position.clone().sub(gripAt); toEye.addScaledVector(d0, -toEye.dot(d0)).normalize();
-  gripAround(rig.vhR, gripAt, d0, rRight.clone().multiplyScalar(0.55).addScaledVector(toEye, 0.45), dt, 'grip', 40, 0.017, -8.4, 'rod', rDown.clone().negate());
+  //   372(8) 둘째 판 — 주먹은 대를 따라 앞으로(엄지 위 · 손등은 대의 오른쪽 수평) · 아래팔이 손을 따라 함께 돈다
+  //   (첫 판은 손등을 늘 눈 쪽으로 돌리고 팔꿈치를 옆구리에 묶어, 대를 오른쪽으로 돌리면 손목이 옆으로 90° 가까이 꺾였다)
+  //   φ 55° = 대가 손바닥을 비스듬히 지나 대 뒤끝이 아래팔 밑으로 — 대를 45° 세우면 아래팔이 거의 수평
+  const rodBack = d0.clone().cross(up); if (rodBack.lengthSq() < 1e-4) rodBack.copy(rRight); rodBack.normalize();
+  gripAround(rig.vhR, gripAt, d0, rodBack, dt, 'grip', 55, 0.017, -8.4, 'rod', rDown.clone().negate());
   // 팔꿈치 — 옆구리 앞 아래(팔뚝이 카메라 코앞을 가로지르지 않게)
   const elbowR = camera.position.clone().addScaledVector(up, -0.66).addScaledVector(right, 0.32).addScaledVector(fwdH, 0.14);
-  armTo(rig.vhR, elbowR, 0.054);
+  armTo(rig.vhR, elbowR, 0.054, true);
   // 감는 왼손 — 핸들 손잡이를 엄지 · 검지로 집고 나머지는 가볍게 말아 쥔다(손등은 바깥 왼쪽 · 손가락은 아래 앞으로)
   rig.handleKnob.updateMatrixWorld();
   const knobW = new THREE.Vector3().setFromMatrixPosition(rig.handleKnob.matrixWorld);
@@ -2565,6 +2618,7 @@ seg('fp3dNetLen', 'net', String);
 seg('fp3dGripTool', 'gripTool', (v) => v === 'true');
 seg('fp3dNetMesh', 'netMesh', String);
 seg('fp3dGaffLen', 'gaff', String);
+seg('fp3dGlove', 'glove', String, rebuildHands);
 $('fp3dGaff').addEventListener('click', () => { gaffToggle(); host.focus(); });
 $('fp3dNet').addEventListener('click', () => { netToggle(); host.focus(); });
 $('fp3dGrip').addEventListener('click', () => { tryGrip(); host.focus(); });
@@ -2626,6 +2680,6 @@ const nRects = buildGround(); const nTet = buildRocks(); buildBuildings(); build
 scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
 const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd));
 applySky(); resize(); rodSetup(spec());
-window.__FP3D = { wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
+window.__FP3D = { rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 requestAnimationFrame(frame);
 })();
