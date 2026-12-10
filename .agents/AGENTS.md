@@ -323,7 +323,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 376 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 378 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -332,20 +332,19 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 376차) — 이야기 안전 점검**
+**최근 변경 (2026-12-10 378차) — 입질 · 통발 결함 셋**
+
+- F30 통발 — 해루질과 같은 거르기(없는 달 · 동해 배율 `creatureSeaWeight`) · 통발 물고기에 낚시 존재 가중(`speciesPresence`).
+- F24 돌문어 — 해루질 · 통발 돌문어도 어종 id `octopus`(core `FORAGE_SPECIES_ALIAS` · `forageItemSpeciesId` · `forageCreatureOf`) · 쿨러 · 수조 `forage` 표식(팔 수 없음 유지) · 옛 칸 옮김.
+- F08 바닥 — 바위 · 모래 · 진흙(core `rules/BottomSubstrate` 구역 진흙 몫 19 · `SpawnContext.softBottom` · `softBottomFit` · `TUNING.bottom`) · 입질만(그림 그대로). 지킴 시험 `Bite378.test.ts` 11. 상세: [378 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-378-trap-octopus-bottom.md).
+
+**이전 변경 (2026-12-10 376차) — 이야기 안전 점검**
 
 - 191편 감사(장 잠금 · 출장 · 앞 편 0) — 막힘은 둘: 한 번뿐인 의뢰 5편을 거절하면 `declined`가 `isClosed`에 안 세어 뒤 편 22편 · 아크 완주(조행록 3 · 9 · 10 · 16장)가 영영 막혔고, 레벨 구간 2편(N16-1 · N17-1)은 레벨이 넘으면 사라졌다.
 - 사용자 결정 — 거절하면 그 줄이 함께 닫힘(core `closedByDecline` · `StoryStore.isClosed` · 뒤 편은 일지에 이름도 안 냄) · 레벨 위쪽 = `MAX_LEVEL` · 계절 의뢰 그대로.
 - 지킴 시험 core `StoryReach376.test.ts` 다섯. 대본 모순(CA ② ~ ⑤)은 다음. 상세: [376 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-376-story-reach-audit.md).
 
-**이전 변경 (2026-12-10 375차 (2)) — 거치대 창**
+**이전 변경 (2026-12-10 377차) — 손질 공용 뷰 3D 시안(보류)**
 
-- 원투 봉돌이 바닥에 닿은 뒤 걸어 나가면 묻지 않고 거치(사용자 결정 「저절로 거치」) — 1인칭 `windowParkBegin` → 엔진 `EXT.bare`(대 · 손 감춤) 3프레임 → 필드 `FishWaitWindow.snapshot`(6배로 잘라 48 × 32) → `windowParkCommit`(`fp_park`) → 창 끝에서 `RodHolderSystem.park`.
-- 거치대 창 줄 `scenes/field/RodHolderWindows`(대마다 한 장 + 점 대 · 입질 까딱 · 걸림 휨) — 필드는 HUD를 피해 위 · 1인칭은 왼쪽 위(사용자 제안) · 옛 2D 단추 · 칩 삭제.
-- 그 대 앞 [F] = 기다림 창(입질 이어짐 · 걸린 대는 바로 싸움) · 거치대 밑걸림은 잠시 끔(core `noSnag`) · `FP3D_PAUSED.park` false. 상세: [375(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-375b-rod-holder-windows.md).
-
-**이전 변경 (2026-12-10 375차) — 기다림 창**
-
-- 찌 · 원투 채비는 착수 뒤 탑다운에 남는다(345 A1 · 사용자 결정 넷) — 1인칭 씬을 `windowed`로 숨긴 채 굴리고, 필드 창(`scenes/field/FishWaitWindow`)이 3D 텍스처 `fp3d_view`를 잘라 3배로 보인다. 루어 · 에깅은 지금처럼 바로 1인칭.
-- 필드 우클릭 = 챔질 → 걸리면 `expandFromWindow`(필드 `pause` · 1인칭 보임) · 창 클릭 = 펼치기 · 걸으면 「채비를 거둘까?」 · 원투 창은 엔진 시선을 든다(`EXT.lookUp`).
-- 창 모드에서 놀던 시간 · 몸 · 알림은 필드만 센다 · 끝나면 필드가 1인칭 `shutdown`을 듣고 정리한다. 상세: [375 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-375-fish-wait-window.md).
+- 어종 옆모습 → 단면 타원 · 1px 3D 렌더 시안 12종 — 사용자 불채택(「너무 별로다」) · 코드 변경 없음 · 차수 대기.
+- 다음 길 = Gemini 어종 그림을 Tripo 같은 그림 → 3D 도구로(백로그 FQ). 상세: [377 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-377-butchery-view-3d-trial.md).

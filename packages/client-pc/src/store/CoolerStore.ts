@@ -23,6 +23,7 @@ import {
   InvCondition, CONDITION_NEXT, CONDITION_DURATION_MIN,
 } from './InventoryStore.js';
 import type { ChumTypeKey, CatchMethod } from '@tra/core';
+import { FORAGE_SPECIES_ALIAS } from '@tra/core';
 import { migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { DiscoveryStore } from './DiscoveryStore.js';   // 295차
 
@@ -46,6 +47,8 @@ export interface CoolerFish {
   /** 373 D 성향 · 바늘 걸린 자리 */
   pers?: string;
   hookPos?: string;
+  /** 378 — 갯것으로 잡은 개체(조례상 팔 수 없음). 어종 id로 든 돌문어처럼 생물 id만으로는 가를 수 없을 때 · 인벤 이송 시 승계 */
+  forage?: boolean;
   /** 현재 신선도 상태 (매질 규칙에 따라 진행) */
   condition: InvCondition;
   /** 현재 상태에서 누적된 경과 시간 (ms) — 일시정지 구간은 누적되지 않음 */
@@ -371,7 +374,9 @@ class CoolerStoreImpl {
       if (!f) return null;
       // 구버전/결손 필드 방어 — 신선도 필드 기본값 병합
       // 171차 — 통폐합된 어종 id는 현행 id로 옮긴다(구세이브 호환).
-      return { ...f, speciesId: migrateSpeciesId(f.speciesId) ?? f.speciesId, nameKo: migrateForageName(f.speciesId, f.nameKo),   // 288차 — 둥근성게 · 보라성게
+      // 378 — 갯것 별명(해루질 돌문어 → 돌문어)은 어종 id로 옮기고 채집물 표식을 붙인다
+      const fAlias = FORAGE_SPECIES_ALIAS[f.speciesId];
+      return { ...f, ...(fAlias ? { forage: true } : {}), speciesId: fAlias ?? migrateSpeciesId(f.speciesId) ?? f.speciesId, nameKo: migrateForageName(f.speciesId, f.nameKo),   // 288차 — 둥근성게 · 보라성게
         condition: f.condition ?? 'live', stateElapsedMs: f.stateElapsedMs ?? 0 };
     });
     this.medium = s.medium ?? 'none';

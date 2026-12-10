@@ -8,7 +8,7 @@
 
 import Phaser from 'phaser';
 import { ensurePixelIcon, addPixelIcon } from './PixelIcon.js';
-import { getCreatureById, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById, fishPersonaOf } from '@tra/core';
+import { forageCreatureOf, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById, fishPersonaOf } from '@tra/core';
 import { specialtyDisplayName } from '../data/SpecialtyTag.js';
 import { getBlueprint, CRAFT_STATION_LABEL, CRAFT_GROUP_LABEL, getQuestItem } from '@tra/core';
 import { clothingSpecOf, clothingDurabilityPct, clothingEffectMult, CLOTHING_BRANDS } from '@tra/core';   // 359(2) 겉옷 · 우산
@@ -852,7 +852,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     }
     case '채집물': {
       // 229차 — 해루질 채집물: 크기 · 무게 · (게는) 암수. 조례상 팔 수 없다
-      const cr = item.speciesId ? getCreatureById(item.speciesId) : undefined;
+      const cr = item.speciesId ? forageCreatureOf(item.speciesId) : undefined;   // 378 — 어종 id로 든 돌문어도
       if (item.lengthCm) rows.push({ label: '크기', value: `${item.lengthCm} cm` });
       if (item.weightG) rows.push({ label: '무게', value: item.weightG >= 1000 ? `${(item.weightG / 1000).toFixed(2)} kg` : `${item.weightG} g` });
       if (cr && isCrabCreature(cr) && item.sex) {
@@ -1210,7 +1210,7 @@ export class ItemDetailPanel extends DraggablePanel {
     if (fishTexKey) {
       const src = scene.textures.get(fishTexKey).getSourceImage() as HTMLImageElement;
       // 288차 — 채집물(갯것)은 그 종의 보통 크기 기준(사용자 「체장 등에 따른 이미지 크기 반영」 — 옛: 어종 표에 없어 늘 1.0)
-      const shore = item.forageCatch && item.speciesId ? getCreatureById(item.speciesId) : undefined;
+      const shore = item.forageCatch && item.speciesId ? forageCreatureOf(item.speciesId) : undefined;
       const sizeMul = shore && item.lengthCm ? forageImageSizeScale(shore, item.lengthCm)
         : item.speciesId && item.lengthCm ? fishImageSizeScale(item.speciesId, item.lengthCm) : 1;
       // refBox = 보통 크기 기준(228×90), capBox = 특대에도 패널 폭·이미지 영역(imgH) 안에 들어오게

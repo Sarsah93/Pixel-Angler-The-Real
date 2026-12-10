@@ -11,6 +11,8 @@ export const SPECIES_ID_MIGRATION: Readonly<Record<string, string>> = Object.fre
   // 171차 — '볼락'은 청볼락·황볼락을 아우르는 상위 이름이라 별도 종으로 두지 않는다(사용자 지시).
   //   구 일반 볼락의 형질(야간 상층 보일링)은 청볼락이 흡수했다.
   dark_banded_rockfish: 'blue_rockfish',
+  // 378차 — 해루질 돌문어는 낚은 돌문어와 한 동물이다(core `FORAGE_SPECIES_ALIAS`). 채집물 표식(forageCatch)은 그대로 남는다
+  octopus_vulgaris: 'octopus',
 });
 
 /** 어종 id 한 건을 현행 id로 옮긴다 (해당 없으면 원본 그대로). */

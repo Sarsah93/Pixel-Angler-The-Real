@@ -558,7 +558,7 @@ export class CoolerPanel extends DraggablePanel {
     const f = CoolerStore.get(idx);
     if (!f) return;
     // 해루질·통발 생물(ShoreCreatureDatabase id)은 '채집물' — 조례상 판매 금지 플래그 (121차)
-    const creature = getCreatureById(f.speciesId);
+    const creature = f.forage || !!getCreatureById(f.speciesId);   // 378 — 어종 id로 든 갯것(돌문어)도 채집물
     const ok = InventoryStore.addItem({
       id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
       name: `${f.nameKo} (${f.lengthCm}cm)`,

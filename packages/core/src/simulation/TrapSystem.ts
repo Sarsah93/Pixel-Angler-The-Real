@@ -16,7 +16,8 @@ import type { SpotType } from '../types/Environment.js';
 import type { TideInfo } from '../types/Environment.js';
 import { TUNING } from '../config/tuning.js';
 import { closedFor } from '../rules/ClosedSeason.js';
-import { seaOf } from '../rules/SpeciesPresence.js';
+import { seaOf, speciesPresence } from '../rules/SpeciesPresence.js';
+import { isEastSeaRegion } from './ForagingEngine.js';
 
 // ─────────────────────────────────────────────
 // 통발 설치 컨텍스트
@@ -102,6 +103,15 @@ export function harvestTrap(
   };
 }
 
+/**
+ * 378차(F30) — 통발에 드는 갯것의 바다 배율. 해루질(`rollForageSpots`)과 같은 표를 쓴다:
+ * 동해(`isEastSeaRegion` — 해루질과 같은 판정)면 `eastSeaWeight`(0 = 없다), 남해 · 서해 · 제주는 1. 지역을 모르면 1.
+ */
+export function creatureSeaWeight(creature: ShoreCreature, regionId: string | undefined): number {
+  if (!regionId) return 1;
+  return isEastSeaRegion(regionId) ? (creature.eastSeaWeight ?? 1) : 1;
+}
+
 /** 통발 포획 후보 — 해루질 생물 또는 어종(FishDatabase) */
 type TrapCandidate =
   | { kind: 'creature'; creature: ShoreCreature }
@@ -129,6 +139,9 @@ function calculateTrapCatch(
     // 295차 — 통발 전용 생물(독도새우)은 정해진 통발 · 바다에서만
     if (creature.trapTypes && !creature.trapTypes.includes(spec.type)) return false;
     if (creature.trapSeas && !creature.trapSeas.includes(seaOf(context.regionId))) return false;
+    // 378차(F30) — 해루질과 같은 거르기: 생태상 안 보이는 달 · 그 바다에 없는 종
+    if (creature.absentMonths?.includes(context.month)) return false;
+    if (creatureSeaWeight(creature, context.regionId) <= 0) return false;
     return true;
   });
 
@@ -175,6 +188,8 @@ function calculateTrapCatch(
       if (creature.category === 'cephalopod') {
         entryChance += (1 - context.currentStrength) * 15;
       }
+      // 378차(F30) — 동해에 드문 생물(꽃게 · 민꽃게 …)은 그 배율만큼 덜 든다
+      entryChance *= creatureSeaWeight(creature, context.regionId);
       if (Math.random() * 100 > entryChance) continue;
 
       // 크기/무게 계산
@@ -188,6 +203,8 @@ function calculateTrapCatch(
       // 어종 진입 확률 — 미끼 냄새 유인 기반. 제철이면 활발.
       let entryChance = 40;
       if (fish.peakSeasonMonths.includes(context.month)) entryChance += 15;
+      // 378차(F30) — 낚시와 같은 존재 가중(바다 · 철 · 평년 수온). 지역을 모르면 걸지 않는다
+      if (context.regionId) entryChance *= speciesPresence(fish.id, { region: context.regionId, month: context.month, day: context.day });
       if (Math.random() * 100 > entryChance) continue;
 
       // 무게 = 평균 밴드 내 균등 랜덤 (금지체장 미달 개체는 통발 틈으로 빠져나간 것으로 간주)

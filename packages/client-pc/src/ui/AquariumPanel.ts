@@ -117,7 +117,7 @@ export class AquariumPanel extends DraggablePanel {
         from: 'cooler', ref: idx,
         fish: {
           speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: f.catchMethod,
-          ...(f.toxin ? { toxin: true } : {}),   // 234차 — 표지는 수조를 거쳐도 남는다
+          ...(f.toxin ? { toxin: true } : {}), ...(f.forage ? { forage: true } : {}),   // 234차 — 표지는 수조를 거쳐도 남는다
         },
       });
     });
@@ -130,7 +130,7 @@ export class AquariumPanel extends DraggablePanel {
       speciesId: it.speciesId!, nameKo, lengthCm: it.lengthCm ?? 0, weightG: it.weightG ?? 0,
       sex: it.sex ?? 'M', iconTexture: it.iconTexture, catchMethod: it.catchMethod,
       // 234차 — 패류독소 · 거래품 표지를 수조로 옮긴다(꺼낼 때 그대로 돌려준다)
-      ...(it.toxin ? { toxin: true } : {}), ...(it.traded ? { traded: true } : {}),
+      ...(it.toxin ? { toxin: true } : {}), ...(it.traded ? { traded: true } : {}), ...(it.forageCatch ? { forage: true } : {}),
     };
   }
 
@@ -268,7 +268,7 @@ export class AquariumPanel extends DraggablePanel {
     const f = HomeStore.tank(this.tankId)[i];
     if (!f) return;
     if (InventoryStore.freeSlotCount('food') <= 0) { playSfx('deny'); this.setStatus('가방(음식)에 빈 칸이 없다', '#ff9a7a'); return; }
-    const creature = getCreatureById(f.speciesId);
+    const creature = f.forage || !!getCreatureById(f.speciesId);   // 378 — 어종 id로 든 갯것(돌문어)도 채집물
     const ok = InventoryStore.addItem({
       id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
       name: `${f.nameKo} (${f.lengthCm}cm)`, icon: '', iconTexture: tankFishTexture(f, this.scene),

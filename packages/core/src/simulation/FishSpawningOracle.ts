@@ -1005,6 +1005,11 @@ export interface SpawnContext {
   baitKey: BaitKey;
   /** 미끼가 여 밭(암초) 지형에 있는지 */
   inReef: boolean;
+  /**
+   * 378차(F08) — 바위가 아닌 바닥이 모래인지 진흙인지(`softBottomKindAt`). 없으면 옛 판정(모래 · 진흙을 가르지 않는다).
+   * `inReef`가 참이면 읽지 않는다.
+   */
+  softBottom?: 'sand' | 'mud';
   /** 야간 여부 */
   isNight: boolean;
   /**
@@ -1146,12 +1151,27 @@ export function classifyLayer(depthZ: number, zMax: number): SwimLayer {
 }
 
 /** 지형 적합 여부 */
-function terrainFit(spec: FishMasterSpec, inReef: boolean): number {
+function terrainFit(spec: FishMasterSpec, inReef: boolean, softBottom?: 'sand' | 'mud'): number {
   const reefLike = spec.habitat.some((h) => h === 'reef' || h === 'structure');
   const sandLike = spec.habitat.some((h) => h === 'sand' || h === 'mud' || h === 'open');
   const mixed = spec.habitat.includes('mixed');
   if (inReef) return reefLike || mixed ? 1 : 0.15;
-  return sandLike || mixed ? 1 : 0.25;
+  if (!softBottom) return sandLike || mixed ? 1 : 0.25;
+  return softBottomFit(spec.habitat, softBottom);
+}
+
+/**
+ * 378차(F08) — 바위 아닌 바닥(모래 · 진흙)에서의 지형 적합.
+ * 그 바닥을 맨 앞에 적은 종 1 · 뒤에 적은 종 `TUNING.bottom.secondFit` · 중층 · 섞인 바닥 종 1 ·
+ * 다른 무른 바닥만 사는 종 `TUNING.bottom.otherSoftFit` · 바위 종 0.25(옛 값).
+ */
+export function softBottomFit(habitat: readonly HabitatTerrain[], kind: 'sand' | 'mud'): number {
+  const i = habitat.indexOf(kind);
+  if (i === 0) return 1;
+  if (habitat.includes('open') || habitat.includes('mixed')) return 1;
+  if (i > 0) return TUNING.bottom.secondFit;
+  if (habitat.includes(kind === 'sand' ? 'mud' : 'sand')) return TUNING.bottom.otherSoftFit;
+  return 0.25;
 }
 
 /**
@@ -1171,7 +1191,7 @@ function intrinsicWeight(spec: FishMasterSpec, ctx: SpawnContext): number {
   // 서식 수심 범위 적합 (바닥 수심 기준 느슨하게)
   const depthW = ctx.zMax >= spec.minDepthM * 0.5 && ctx.zMax <= spec.maxDepthM * 1.5 ? 1 : 0.2;
   // 지형 적합
-  const terrW = terrainFit(spec, ctx.inReef);
+  const terrW = terrainFit(spec, ctx.inReef, ctx.softBottom);
   // 미끼 선호도 (미정의 미끼는 기본 5)
   const baitW = Math.max(0.03, baitPrefOf(spec, ctx.baitKey) / 50);
   // 물때 활성도

@@ -30,6 +30,7 @@ import {
   isToxinShellfish, toxinBanActive, toxinBanLabel,
   advanceRunner, decodeRunnerFlee, encodeRunnerFlee, runnerEpoch, runnerFleeKey,
   type RunnerAnchor, type RunnerCursor,
+  forageItemSpeciesId,
 } from '@tra/core';
 import { GameState } from '../../store/GameState.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
@@ -265,12 +266,13 @@ export function devGrantForage(c: ShoreCreature, countGather: boolean, pre?: For
       category: 'food', subCategory: '채집물',
       basePrice: Math.max(500, Math.round((res.weightG / 1000) * c.marketValuePerKg)),
       condition: 'live', equippable: false,
-      speciesId: c.id, lengthCm: res.sizeCm, weightG: res.weightG, forageCatch: true, originRegion: GameState.originRegionId,
+      speciesId: forageItemSpeciesId(c.id), lengthCm: res.sizeCm, weightG: res.weightG, forageCatch: true, originRegion: GameState.originRegionId,
       ...(res.sex ? { sex: res.sex } : {}),
     }, 1);
   }
   if (!ok) return false;
   DiscoveryStore.record('creature', c.id, 'dev');
+  if (forageItemSpeciesId(c.id) !== c.id) DiscoveryStore.record('fish', forageItemSpeciesId(c.id), 'dev');
   if (countGather) GameState.addActivityXp('forage');
   return true;
 }
@@ -1112,6 +1114,7 @@ export class ForageSystem {
       if (tpl && InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, qty)) {
         playSfx('forage_get');
         DiscoveryStore.record('creature', c.id, 'night_hunting');
+    if (forageItemSpeciesId(c.id) !== c.id) DiscoveryStore.record('fish', forageItemSpeciesId(c.id), 'night_hunting');   // 378 — 같은 동물(돌문어)은 어종 도감 칸도
         GameState.addActivityXp('forage');
         // 311차 — 쑥은 작물이 아니라 약초(제작 재료) — 가방의 「기타」 칸 · 이름은 가방 아이템 이름으로
         const isCrop = !!cropItemTemplate(c.harvestItemId);
@@ -1153,7 +1156,7 @@ export class ForageSystem {
     let coolerIdx = -1;
     let invId = '';
     if (InventoryStore.hasCooler() && !CoolerStore.isFull()) {
-      coolerIdx = CoolerStore.add({ speciesId: c.id, nameKo: c.nameKo, lengthCm: res.sizeCm, weightG: res.weightG, sex: res.sex ?? 'F', iconTexture: tex, originRegion: GameState.originRegionId, ...(toxin ? { toxin: true } : {}) });
+      coolerIdx = CoolerStore.add({ forage: true, speciesId: forageItemSpeciesId(c.id), nameKo: c.nameKo, lengthCm: res.sizeCm, weightG: res.weightG, sex: res.sex ?? 'F', iconTexture: tex, originRegion: GameState.originRegionId, ...(toxin ? { toxin: true } : {}) });
       if (coolerIdx >= 0) where = 'cooler';
     }
     if (where === 'none') {
@@ -1163,7 +1166,7 @@ export class ForageSystem {
         category: 'food', subCategory: '채집물',
         basePrice: Math.max(500, Math.round((res.weightG / 1000) * c.marketValuePerKg)),
         condition: 'live', equippable: false,
-        speciesId: c.id, lengthCm: res.sizeCm, weightG: res.weightG, forageCatch: true, originRegion: GameState.originRegionId,
+        speciesId: forageItemSpeciesId(c.id), lengthCm: res.sizeCm, weightG: res.weightG, forageCatch: true, originRegion: GameState.originRegionId,
         ...(res.sex ? { sex: res.sex } : {}), ...(toxin ? { toxin: true } : {}),
       }, 1);
       if (ok) where = 'inventory';

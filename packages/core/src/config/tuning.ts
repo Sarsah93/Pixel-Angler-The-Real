@@ -1248,6 +1248,15 @@ export interface TuningConfig {
    * 바람은 `calmMs` **초과분만** 작동하고, 스킬 보정은 바람 몫에만·`windCompCap`까지만 먹는다.
    */
   /**
+   * 378차(입질 감사 F08) — 바위 아닌 바닥(모래 · 진흙) 지형 적합(`softBottomFit`). 초기값은 근사 — 실플레이로 조율한다.
+   */
+  bottom: {
+    /** 그 바닥을 둘째 이후로 적은 종(모래 · 진흙 둘 다 사는 종의 덜 좋아하는 쪽) */
+    secondFit: number;
+    /** 다른 무른 바닥에서만 사는 종(진흙 바닥의 모래 종 · 모래 바닥의 진흙 종) */
+    otherSoftFit: number;
+  },
+  /**
    * 289차 — 어종 존재 가중(`rules/SpeciesPresence.ts`) — 바다 × 계절 × 수온. 사용자 결정 D1 「아예 0이 아니라 드물게」.
    * 초기값은 근사(mockup) — 실플레이로 조율한다.
    */
@@ -1955,6 +1964,7 @@ export const TUNING: TuningConfig = {
     chillColdC: 5, chillRainC: 14, chillColdPerHour: 0.08, chillRainPerHour: 0.06,
     chillFreezeMult: 1.5, chillLayerCut: 0.2, warmBuffMin: 60, spawnChance: 0.5,
   },
+  bottom: { secondFit: 0.85, otherSoftFit: 0.5 },
   presence: {
     seasonAdjacent: 0.7, seasonOff: 0.35,
     tempSpanC: 6, tempFloor: 0.12,
@@ -2174,6 +2184,8 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'castWeather.calmMs', min: 0, max: 8, step: 0.5, category: 'balance', label: '바람 무시 임계(m/s)' },
   { path: 'castWeather.closeWaveM', min: 1, max: 6, step: 0.1, category: 'balance', label: '낚시 통제 파고(m)' },
   { path: 'castWeather.closeWindMps', min: 6, max: 25, step: 0.5, category: 'balance', label: '낚시 통제 풍속(m/s)' },
+  { path: 'bottom.secondFit', min: 0.3, max: 1, step: 0.05, category: 'balance', label: '바닥 — 둘째로 좋아하는 바닥' },
+  { path: 'bottom.otherSoftFit', min: 0.05, max: 1, step: 0.05, category: 'balance', label: '바닥 — 안 사는 무른 바닥' },
   { path: 'presence.seasonAdjacent', min: 0.2, max: 1, step: 0.05, category: 'balance', label: '제철 앞뒤 달 가중' },
   { path: 'presence.seasonOff', min: 0.05, max: 1, step: 0.05, category: 'balance', label: '제철 밖 가중' },
   { path: 'presence.tempSpanC', min: 2, max: 12, step: 0.5, category: 'balance', label: '적수온 밖 하한까지(℃)' },

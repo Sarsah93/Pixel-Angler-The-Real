@@ -97,7 +97,7 @@ export {
   SINKER_BASE_DRAG_CD, SINKER_BUNDLE_DRAG_CD, SINKER_HOLE_FEEDBACK_MULT,
   sinkerWeightByHo, getWeightSinkerSpec,
 } from './db-schema/SinkerDatabase.js';
-export { SHORE_CREATURE_DATABASE, getCreatureById, getCreaturesByCategory, getCreaturesBySpotType, getActiveCreaturesByMonth } from './db-schema/ShoreCreatureDatabase.js';
+export { SHORE_CREATURE_DATABASE, getCreatureById, FORAGE_SPECIES_ALIAS, forageItemSpeciesId, forageCreatureOf, getCreaturesByCategory, getCreaturesBySpotType, getActiveCreaturesByMonth } from './db-schema/ShoreCreatureDatabase.js';
 export type { ShoreCreature, ShoreCreatureSize } from './db-schema/ShoreCreatureDatabase.js';
 export { TRAP_DATABASE, getTrapById, getTrapsByType } from './db-schema/TrapDatabase.js';
 export { RECIPE_DATABASE, getRecipeById, getRecipesByLocation, getRecipesByIngredient } from './db-schema/RecipeDatabase.js';
@@ -272,7 +272,7 @@ export type { CastInput, CastResult } from './simulation/CastingModel.js';
 export { evaluateFishingSafety, isGoldenHour, isNighttime, buildFishingEnvironment, getWindDirectionLabel } from './simulation/WeatherModel.js';
 export { canPerformNightHunting, getHuntableCreatures, attemptHunt, simulateNightHuntingSession } from './simulation/NightHuntingEngine.js';
 export type { NightHuntingContext } from './simulation/NightHuntingEngine.js';
-export { harvestTrap, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime } from './simulation/TrapSystem.js';
+export { harvestTrap, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
 
 // 인-맵 채집(해루질) · 어장 폴리곤 · 강원 조례 (121차)
 export type {
@@ -1173,3 +1173,7 @@ export { DINE_STYLES, DINE_STYLE_IDS, dineStyleFromName, dineIsOld, dineTableOf,
 export { dineOccupancy, dineArrivalPerMin, dineInitialGuests, dineStayMinutes } from './simulation/DineCrowd.js';
 // 373 D — 잡은 고기 기록(성향 · 바늘 자리) · 신발 미끄럼 · 단속 · 젖음
 export * from './rules/FishingRecord373d.js';
+
+// 378차(F08) — 바닥 질 셋(바위 · 모래 · 진흙)
+export { AREA_MUD_SHARE, mudShareOf, softBottomKindAt, BOTTOM_PATCH_M, type BottomKind } from './rules/BottomSubstrate.js';
+export { softBottomFit } from './simulation/FishSpawningOracle.js';

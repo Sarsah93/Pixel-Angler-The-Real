@@ -30,6 +30,7 @@
 
 import { HomeStore } from '../store/HomeStore.js';
 import Phaser from 'phaser';
+import { softBottomKindAt } from '@tra/core';   // 378차 — 바닥 질 셋
 import { isNightNow as isNightNowKst } from '@tra/core';
 import { presenceBiteRate } from '@tra/core';
 import {
@@ -2096,6 +2097,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       tideRegionK: tnSpawn?.k,
       baitKey: this.currentBaitKey(),
       inReef,
+      // 378차(F08) — 바위 아닌 바닥은 모래 · 진흙으로 가른다(구역 진흙 몫 · 던진 거리 4m 조각마다 · 같은 자리면 늘 같은 바닥)
+      softBottom: softBottomKindAt(GameState.currentSpotId, this.cfg.region, this.distM),
       // 288차 — 밤은 게임 전체가 쓰는 철 따라 바뀌는 밤(겨울 17~07시 · 화면 · 밤 스킬과 같다 — 옛 20~05시 고정은 겨울 초저녁을 낮으로 쳤다)
       isNight: isNightNowKst(),
       // KOSIS 시도별 어획량 캐시 → 지역 어종 스폰 가중치(289차 — 약한 보정 1.0~1.3 · 지역의 주 신호는 바다 가중이다)

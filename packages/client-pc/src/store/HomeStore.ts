@@ -25,6 +25,7 @@ import {
 } from '../data/HomeFurniture.js';
 import type { CatchMethod, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetSpecies, PetState, StrayCatState, PetToiletState, RescueDogState } from '@tra/core';
 import {
+  FORAGE_SPECIES_ALIAS,
   PET_BREEDS, createPet, petAgeMonths, tickPet, petMealGramsOf, kibbleFullGain, PET_FOOD_FULL, toiletAfterMeal, toiletMoodPenalty,
   toiletAccidentChance, waterMoodBonus, newToilet, newStrayCat, kstDayIndex, petShelfDecayMult, mouseGiftChance,
   newRescueDog, rollSkinSick, toiletLevel, boardedSettle, petWeightKg, fitsCarrier, carriedPetWeightKg, PET_CARRIERS, particle,
@@ -93,6 +94,8 @@ export interface TankFish {
   toxin?: boolean;
   /** 234차 — 거래로 받은 개체(233차 계보 표지) — 수조를 거쳐도 「직접 마련한 것만」 퀘스트에서 빠진다 */
   traded?: boolean;
+  /** 378 — 갯것으로 잡은 개체(조례상 팔 수 없음) — 수조를 거쳐도 남는다 */
+  forage?: boolean;
   /** 넣은 시각 (ms) */
   addedMs: number;
 }
@@ -933,7 +936,9 @@ export class HomeStoreManager {
     this.syncOwnerMults();   // 367차 — 허가 받은 집의 정 · 훈련 배율
     if (s.tanks && typeof s.tanks === 'object') {
       for (const [k, v] of Object.entries(s.tanks)) {
-        if (Array.isArray(v)) this.tanks[k] = v.filter((f) => f && typeof f.speciesId === 'string').slice(0, TANK_SLOTS).map((f) => ({ ...f }));
+        // 378 — 갯것 별명(해루질 돌문어 → 돌문어)은 어종 id로 옮기고 채집물 표식을 붙인다
+        if (Array.isArray(v)) this.tanks[k] = v.filter((f) => f && typeof f.speciesId === 'string').slice(0, TANK_SLOTS)
+          .map((f) => (FORAGE_SPECIES_ALIAS[f.speciesId] ? { ...f, speciesId: FORAGE_SPECIES_ALIAS[f.speciesId]!, forage: true } : { ...f }));
       }
     }
   }

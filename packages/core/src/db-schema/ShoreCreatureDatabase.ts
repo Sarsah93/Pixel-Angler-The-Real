@@ -724,6 +724,26 @@ export function getCreatureById(id: string): ShoreCreature | undefined {
   return SHORE_CREATURE_DATABASE.find((c) => c.id === id);
 }
 
+/**
+ * 378차(F24) — 갯것으로 잡아도 낚시 어종과 같은 동물이면 가방 · 쿨러에는 그 어종 id로 든다.
+ * 해루질 돌문어(`octopus_vulgaris`)는 에기로 낚은 돌문어(`octopus`)와 한 동물이다 — 손질 · 도감 · 레시피가 한 길로 간다.
+ * 갯것 규정(금어기 · 조례 · 그림)은 생물 id로 그대로 판정한다. 갯것 도감 칸도 생물 id로 채운다.
+ */
+export const FORAGE_SPECIES_ALIAS: Readonly<Record<string, string>> = Object.freeze({
+  octopus_vulgaris: 'octopus',
+});
+
+/** 잡은 갯것이 가방 · 쿨러에 들어갈 어종 id(별명이 없으면 생물 id 그대로) */
+export function forageItemSpeciesId(creatureId: string): string {
+  return FORAGE_SPECIES_ALIAS[creatureId] ?? creatureId;
+}
+
+/** 채집물 칸(`forageCatch`)의 어종 id → 그 갯것 생물(별명으로 든 돌문어도 해루질 생물로 찾는다) */
+export function forageCreatureOf(speciesId: string): ShoreCreature | undefined {
+  return getCreatureById(speciesId)
+    ?? SHORE_CREATURE_DATABASE.find((c) => FORAGE_SPECIES_ALIAS[c.id] === speciesId);
+}
+
 export function getCreaturesByCategory(category: ShoreCreatureCategory): ShoreCreature[] {
   return SHORE_CREATURE_DATABASE.filter((c) => c.category === category);
 }

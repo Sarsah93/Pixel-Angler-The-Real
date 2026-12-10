@@ -20,7 +20,7 @@ import {
   trapSeasonViolations, rollEnforcement, GANGWON_FORAGE_ORDINANCE,
   calculateTideInfo, TUNING,
 } from '@tra/core';
-import { isHometownRegion, hometownBlockReasonKo } from '@tra/core';   // 305차
+import { isHometownRegion, hometownBlockReasonKo, forageItemSpeciesId } from '@tra/core';   // 305차
 import { GameState } from '../../store/GameState.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { StoryStore } from '../../store/StoryStore.js';
@@ -463,7 +463,8 @@ export class TrapFieldSystem {
       : Math.round(Math.max(3, it.countOrWeightG / 20));
     const tex = fish ? resolveFishTexture(fish.id, lengthCm, 'F') : creature ? forageTexKey(creature) : undefined;
     if (InventoryStore.hasCooler() && !CoolerStore.isFull()) {
-      const idx = CoolerStore.add({ speciesId: it.creatureId, nameKo: it.nameKo, lengthCm, weightG: it.countOrWeightG, sex: 'F', iconTexture: tex, catchMethod: 'trap', originRegion: GameState.originRegionId });   // 295차 — 통발 어획도 얻은 지역
+      // 378 — 갯것은 어종 id로(통발 돌문어 → 돌문어) · 채집물 표식
+      const idx = CoolerStore.add({ speciesId: fish ? it.creatureId : forageItemSpeciesId(it.creatureId), nameKo: it.nameKo, lengthCm, weightG: it.countOrWeightG, sex: 'F', iconTexture: tex, catchMethod: 'trap', originRegion: GameState.originRegionId, ...(fish ? {} : { forage: true }) });   // 295차 — 통발 어획도 얻은 지역
       if (idx >= 0) return 'cooler';
     }
     const ok = InventoryStore.addItem({
@@ -472,7 +473,7 @@ export class TrapFieldSystem {
       category: 'food', subCategory: fish ? '어획물' : '채집물',
       basePrice: Math.max(500, Math.round((it.countOrWeightG / 1000) * (fish?.sashimiValuePerKg ?? creature?.marketValuePerKg ?? 5000))),
       condition: 'live', equippable: false,
-      speciesId: it.creatureId, lengthCm, weightG: it.countOrWeightG, catchMethod: 'trap', originRegion: GameState.originRegionId, ...(fish ? {} : { forageCatch: true }),
+      speciesId: fish ? it.creatureId : forageItemSpeciesId(it.creatureId), lengthCm, weightG: it.countOrWeightG, catchMethod: 'trap', originRegion: GameState.originRegionId, ...(fish ? {} : { forageCatch: true }),
     }, 1);
     return ok ? 'inventory' : 'none';
   }
