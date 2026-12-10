@@ -182,6 +182,12 @@ export interface FirstPersonFishingInit {
   bailOpen?: boolean;
   /** 373 그 자리 3D 무대(필드가 지도에서 잘라 넘긴다 — core `buildFp3dStage`) */
   stage?: Fp3dStage;
+  /**
+   * 375 기다림 창 — 찌 · 원투(봉돌) 채비는 착수 뒤 탑다운에 남는다(사용자 결정 「탑다운 + 작은 창」).
+   * 이 씬은 보이지 않은 채(입력 · 엔진 소리 끔) 기다림(조류 · 침강 · 입질)만 굴리고, 필드가 3D 화면 텍스처를 잘라 작은 창에 보인다.
+   * 필드에서 챔질해 걸리거나 창을 누르면 `expandFromWindow`로 화면 전체 1인칭이 된다.
+   */
+  windowed?: boolean;
 }
 
 /** 373 B — 처음 세 번 싸움은 도움 보조를 꺼도 한마디 안내가 나온다(사용자 결정) */
@@ -453,6 +459,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
   init(data: FirstPersonFishingInit): void {
     this.cfg = data;
+    this.windowed = !!data.windowed;   // 375 기다림 창
     this.fpState = 'drift';
     this.soakSec = 0;
     this.fight = null;
@@ -526,12 +533,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 211차 — 착수 풍덩(채비가 무거울수록 낮고 크게) · 바닷가 배경음
     this.reelSoundAccM = 0; 
     if (!this.cfg.splashed) playSplash(Math.min(1, InventoryStore.getRigTotalWeightG() / 120));
-    {
-      // 253차 — 비 · 바람 · 천둥도 기상 실데이터로(센 바람은 파도를 키운다)
-      const w = weatherSoundLevels(this.cfg.region);
-      setAmbience({ sea: Math.min(1, 0.9 * (1 + 0.2 * w.wind)), ...w });
-    }
-    void playMusic('fishing');   // 261차 — 배경 음악: 기다림
+    // 375 기다림 창이면 필드의 곡 · 환경음이 그대로 흐른다(펼칠 때 바꾼다)
+    if (!this.windowed) this.startFpSound();
     // 207차 — 끌림 거리 · 걸림 상태 · 봉돌 굴림도 캐스팅마다 새로
     this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.parkTourAsked = false; this.parkChipAcc = 0; this.parkToastUntil = 0; this.sinkerHold = SINKER_HOLDS;
     this.lastBiteProbPerSec = 0; this.lastSnagRisk = 1;
@@ -742,7 +745,73 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       if (this.cfg.parked) this.restoreParked(this.cfg.parked.rig, this.cfg.parked.phase);
     }
 
-    this.cameras.main.fadeIn(320, 2, 12, 24);
+    if (this.windowed) {
+      // 375 기다림 창 — 보이지 않고 입력을 받지 않는다(필드가 걷기 · 가방 · 챔질을 받는다)
+      this.scene.setVisible(false);
+      this.input.enabled = false;
+      this.input.keyboard!.enabled = false;
+      this.setBail(false);   // 착수하고 베일을 닫고 기다린다(창에서는 R을 쓸 수 없다)
+    } else this.cameras.main.fadeIn(320, 2, 12, 24);
+  }
+
+  /** 1인칭 곡 · 바닷가 환경음 */
+  private startFpSound(): void {
+    // 253차 — 비 · 바람 · 천둥도 기상 실데이터로(센 바람은 파도를 키운다)
+    const w = weatherSoundLevels(this.cfg.region);
+    setAmbience({ sea: Math.min(1, 0.9 * (1 + 0.2 * w.wind)), ...w });
+    void playMusic('fishing');   // 261차 — 배경 음악: 기다림
+  }
+
+  // ═══════════════════════════════════════════════════
+  // 375 기다림 창 — 필드가 부르는 것
+  // ═══════════════════════════════════════════════════
+
+  /** 지금 창 모드인가(필드가 창을 그릴지 정한다) */
+  isWindowed(): boolean { return this.windowed; }
+
+  /** 창에 비출 자리(엔진 화면 0~1) — 찌 채비는 찌, 원투는 초릿대. 엔진이 아직 없으면 null */
+  windowFocus(): { p: [number, number]; size: [number, number]; bite: boolean; stage: number | null } | null {
+    const api = this.fp3d?.api;
+    if (!api) return null;
+    const scr = api.screen();
+    // 원투 창 — 초릿대 끝이 화면 위쪽 1/3에 오도록 시선을 천천히 맞춘다(대를 세운 각은 그대로)
+    if (this.surfMode && scr.tip) this.windowLookUp = Phaser.Math.Clamp(this.windowLookUp + (0.3 - scr.tip[1]) * 4, 0, 60);
+    const p = (!this.surfMode && scr.float) ? scr.float : scr.tip;
+    if (!p) return null;
+    return { p, size: api.size(), bite: this.biteSeq.active, stage: this.prevStage ?? null };
+  }
+
+  /** 필드에서 우클릭 — 챔질(걸리면 다음 프레임에 화면 전체로 펼친다) */
+  windowStrike(): void {
+    if (this.windowed && this.fpState === 'drift') this.attemptHookset();
+  }
+
+  /** 필드에서 걷기 → 「거두기」 — 채비를 감아 들이고 끝낸다(필드가 회수 그림을 잇는다) */
+  windowRetrieve(): void {
+    if (!this.windowed) return;
+    this.biteSeq.reset();
+    this.scene.stop();
+  }
+
+  /** 창 → 화면 전체 1인칭(챔질해 걸렸다 · 창을 눌렀다) — 필드는 멈추고 이 씬이 보인다 */
+  expandFromWindow(): void {
+    if (!this.windowed) return;
+    this.windowed = false;
+    this.scene.setVisible(true);
+    this.input.enabled = true;
+    this.input.keyboard!.enabled = true;
+    this.cameras.main.fadeIn(180, 2, 12, 24);
+    this.startFpSound();
+    const api = this.fp3d?.api;
+    if (api) {
+      const st = loadSettings();
+      api.sound(st.sfxOn !== false, st.sfxOn !== false ? st.sfxVolume : 0);
+      if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
+      this.fp3dPx = st.fp3dFinePx ? 1 : 2;
+      api.setPx(this.fp3dPx);
+    }
+    this.scene.pause('RegionFieldScene');
+    this.game.events.emit('fp-window-expanded');
   }
 
   // ═══════════════════════════════════════════════════
@@ -1293,12 +1362,19 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   // ═══════════════════════════════════════════════════
   update(_time: number, deltaMs: number): void {
     let dt = Math.min(0.05, deltaMs / 1000);
-    LedgerStore.playTick(deltaMs);   // 211차 — 하루 기록 놀던 시간
-    GameState.noteAwake(deltaMs);   // 213차 — 잠 가부(깨어 논 시간)
-    pumpTitleBanners(this);   // 203차 — 숨은 업적 달성 배너(들어뽕 · 줄 터짐 · 방생 …)
-    // 204차 — 「물때 감각」: 파이팅 중엔 미뤘다가 끝나면 띄운다(패턴 경고 자리와 겹치지 않게)
-    pumpTideFlow(this, { toastY: 60, hold: this.fpState === 'fighting' });
-    pumpMillReady(this, { toastY: 84, hold: this.fpState === 'fighting' });   // 285차 — 방앗간 「다 됐다」
+    // 375 기다림 창 — 챔질해 걸렸으면(싸움) 화면 전체로 펼친다
+    if (this.windowed && this.fpState !== 'drift') this.expandFromWindow();
+    // 375 필드가 일시정지 메뉴 · 장면을 띄운 동안은 기다림도 멈춘다
+    if (this.windowed && (this.scene.get('RegionFieldScene') as unknown as { fpWindowHold?: () => boolean } | null)?.fpWindowHold?.()) return;
+    // 375 창 모드에서는 필드가 살아 있다 — 놀던 시간 · 몸 · 알림은 필드가 센다(두 번 세지 않게)
+    if (!this.windowed) {
+      LedgerStore.playTick(deltaMs);   // 211차 — 하루 기록 놀던 시간
+      GameState.noteAwake(deltaMs);   // 213차 — 잠 가부(깨어 논 시간)
+      pumpTitleBanners(this);   // 203차 — 숨은 업적 달성 배너(들어뽕 · 줄 터짐 · 방생 …)
+      // 204차 — 「물때 감각」: 파이팅 중엔 미뤘다가 끝나면 띄운다(패턴 경고 자리와 겹치지 않게)
+      pumpTideFlow(this, { toastY: 60, hold: this.fpState === 'fighting' });
+      pumpMillReady(this, { toastY: 84, hold: this.fpState === 'fighting' });   // 285차 — 방앗간 「다 됐다」
+    }
     // 제압 후 끌어오기(dragIn)는 슬로우 — 연출이 너무 빨라 방향 대응을 못 따라간다는 피드백(116차 ①)
     if (this.dragInMode) dt *= TUNING.fightPhys.dragInTimeScale;
 
@@ -1312,7 +1388,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // 생존 지표 드레인 (125차) — 1인칭 낚시 중에는 서 있는 상태(idle).
     // 가이드 열람(위 return) 중에는 진행하지 않는다 = 활동 시간만 계산.
-    const vit = GameState.tickVitals(deltaMs, 'idle');
+    const vit = this.windowed ? { fainted: false, dead: false } : GameState.tickVitals(deltaMs, 'idle');   // 375 창 모드 = 필드가 센다
     // 126차 P4 — 기절·사망 연출은 **필드 씬이 전담**한다(캐릭터 스프라이트가 거기 있다).
     //   여기서는 채비를 정리하고 즉시 빠져나가고, 다음 필드 틱이 쓰러짐을 감지한다.
     if ((vit.fainted || vit.dead) && this.fpState !== 'result') {
@@ -1395,7 +1471,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
 
     // 371(6) 처음 물에 섰을 때 한 번 — 릴 앞 드랙 노브(휠) · 베일(R)을 짚는다(R15 가리킴 · 글 나열 없이)
-    if (this.fpState === 'drift' && this.reelKnobPos && InventoryStore.reelSpec && !this.dragTourAsked) {
+    if (this.fpState === 'drift' && !this.windowed && this.reelKnobPos && InventoryStore.reelSpec && !this.dragTourAsked) {
       this.dragTourAsked = true;
       const knob = (): Phaser.Geom.Rectangle | null => this.reelKnobPos ? new Phaser.Geom.Rectangle(this.reelKnobPos.x - 18, this.reelKnobPos.y - 18, 36, 36) : null;
       const bait = InventoryStore.reelSpec.kind === 'bait';
@@ -3364,6 +3440,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private fp3dSound = false;
   /** 373 B 설정 「낚시 싸움 도움」(장력 호 · 드랙 칸 · 화살표) */
   private fightAssist = true;
+  /** 375 기다림 창 모드(보이지 않고 필드가 창으로 비춘다) */
+  private windowed = false;
+  /** 375 원투 창 — 시선을 드는 각(°) · 초릿대 끝이 화면 위 1/3에 오도록 프레임마다 맞춘다 */
+  private windowLookUp = 24;
   /** 374(2) 설정 「화면 흔들림」 */
   private shakeOn = true;
   /** 373 B 처음 세 번 싸움 — 도움 보조를 꺼도 안내 한마디가 나온다 */
@@ -3394,13 +3474,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       api.F.notch = reelDragView().notch;
       // 373 B — 3D 소리(드랙 클리커 · 기어 · 대 삐걱 · 물보라 · 파도 · 바람 · 비)는 엔진이 · 겹치는 게임 환경음은 끈다
       const st = loadSettings();
-      api.sound(st.sfxOn !== false, st.sfxOn !== false ? st.sfxVolume : 0);
       this.fp3dSound = st.sfxOn !== false;
-      if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
+      if (this.windowed) api.sound(false, 0);   // 375 창 모드 — 필드의 바닷가 소리가 흐른다(펼칠 때 켠다)
+      else {
+        api.sound(st.sfxOn !== false, st.sfxOn !== false ? st.sfxVolume : 0);
+        if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
+      }
       this.fightAssist = st.fightAssist !== false;
       this.shakeOn = st.screenShake !== false;
       // 373 C(2) 화면 점 크기(설정 「1인칭 화면」) — 설정 창에서 바꾸면 곧바로
-      this.fp3dPx = st.fp3dFinePx ? 1 : 2;
+      this.fp3dPx = this.windowed ? 2 : st.fp3dFinePx ? 1 : 2;   // 375 창은 굵은 점(창 배율이 정수 3)
       api.setPx(this.fp3dPx);
       const onPx = (n: number): void => { this.fp3dPx = n; this.fpsLowT = 0; layer.api?.setPx(n); };
       this.game.events.on('fp3d-px', onPx);
@@ -3416,6 +3499,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** WebGL을 못 쓰는 컴퓨터 — 알리고 필드로(채비는 그대로) */
   private failNo3d(): void {
     if (this.fpState === 'result') return;
+    if (this.windowed) { this.registry.set('fp_exit_msg', '낚시 화면을 열지 못했다'); this.scene.stop(); return; }   // 375 창 모드 — 필드가 알린다
     this.fpState = 'result';
     this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, '이 컴퓨터에서는 낚시 화면을 열 수 없다\n하드웨어 가속을 켜 보자', { ...worldLabelStyle(16, { align: 'center' }), lineSpacing: 8 })
       .setOrigin(0.5).setDepth(120);
@@ -3538,6 +3622,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 374 시안 E2 — 릴 옆 반고리(장력 · 드랙 · 칸) · 「낚시 싸움 도움」을 켠 동안 · 싸우는 동안만. 엔진의 릴 둘레 호는 끈다(같은 정보 두 번)
     layer.ext.gameRing = true;
     layer.ext.calm = !this.shakeOn;
+    layer.ext.lookUp = this.windowed && this.surfMode ? this.windowLookUp : 0;   // 375 원투 창 — 초릿대 끝을 본다
     const dv = reelDragView(), lc = Math.max(0.1, dv.lineCapKg);
     this.fightRing?.update(fighting && this.fightAssist && !this.catchShow, this.reelKnobPos, Number(scr.tension), dv.dragKg / lc,
       [DRAG_ADVISED_LINE_FRAC[0], DRAG_ADVISED_LINE_FRAC[1]], dv.notch, dv.notches, dt);
@@ -3605,7 +3690,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
   private updateControlsHint(layer: Fp3dLayer, scr: Fp3dScreen, dt: number): void {
     // 첫 입질 — 대 끝 옆 「우클릭 챔질」 칩 4초(멈추지 않는다)
-    if (!this.biteHintShown && this.fpState === 'drift' && this.prevStage != null && !GameState.getFlag('guideSeen.bite')) {
+    if (!this.windowed && !this.biteHintShown && this.fpState === 'drift' && this.prevStage != null && !GameState.getFlag('guideSeen.bite')) {   // 375 창 모드는 필드 창이 짚는다
       this.biteHintShown = true;
       GameState.setFlag('guideSeen.bite');
       if (!this.ctrlHint) { this.showControlsHint(4); this.ctrlHint!.key = 'bite'; }

@@ -155,7 +155,7 @@ packages/client-pc/public/data/<region>/<mapId>.json
 - **맵 간 이동**: `scene.restart({ region, mapId, entryEdge, entryT })` — 지형 그래프(`SOKCHO_MAP_GRAPH`)의 링크 방향으로 엣지 접근 시 인접 맵 로드. 진입 엣지 반대편에서 스폰.
 - **충돌**: 바다·건물 타일을 행 단위로 병합한 정적 바디 + `physics.add.collider`.
 - **렌더**: 타일을 `generateTexture`로 1회 베이킹 후 이미지 배치(맵당 텍스처 캐시).
-- **낚시 캐스팅**: 바다 인접 + 낚싯대(퀵슬롯 0) 상태에서 좌클릭 또는 `C` 유지 → 힘이 한 번 차오름(대를 젖힘) → 떼면 휘두름 → **휘두르는 도중 한 번 더 누르면 원줄을 놓는다**(371 방아쇠 — 그 대 기울기가 탄도 · 안 누르면 앞에 처박힘) → 착수하면 `FirstPersonFishingScene`(§4)을 `pause + launch`. 던지기 자세(오버헤드 · 쓰리쿼터)는 장비창에서 고른다(「만리포 서프」 뒤).
+- **낚시 캐스팅**: 바다 인접 + 낚싯대(퀵슬롯 0) 상태에서 좌클릭 또는 `C` 유지 → 힘이 한 번 차오름(대를 젖힘) → 떼면 휘두름 → **휘두르는 도중 한 번 더 누르면 원줄을 놓는다**(371 방아쇠 — 그 대 기울기가 탄도 · 안 누르면 앞에 처박힘) → 착수하면 루어 · 에깅은 `FirstPersonFishingScene`(§4)을 `pause + launch`, **찌 · 원투(봉돌)는 기다림 창**(375 — 1인칭 씬을 `windowed`로 숨긴 채 `launch` · 필드는 멈추지 않는다 · 필드 우클릭 = 챔질 · 창 클릭 = 펼치기 · 걸으면 「채비를 거둘까?」). 던지기 자세(오버헤드 · 쓰리쿼터)는 장비창에서 고른다(「만리포 서프」 뒤).
 
 ### 속초 맵 체인 (7개)
 ```
@@ -170,6 +170,7 @@ packages/client-pc/public/data/<region>/<mapId>.json
 ## 4. FirstPersonFishingScene — 1인칭 낚시 조작 (구 AGENTS §6c · 373 C 3D 기준)
 
 캐스팅 착수 시 RegionFieldScene `pause + launch`로 진입. 종료는 `stop + resume`.
+375 — 찌 · 원투는 먼저 **창 모드**(`windowed` — 보이지 않음 · 입력 · 엔진 소리 끔 · 굵은 점 · 베일 닫음 · 놀던 시간 · 몸은 필드가 센다)로 돌고, 필드 창(`scenes/field/FishWaitWindow`)이 엔진 텍스처 `fp3d_view`를 잘라 보인다. 걸리거나 창을 누르면 `expandFromWindow`(필드 `pause` · 이 씬 보임) — 그 뒤는 아래 조작 그대로.
 
 | 입력 | 기능 |
 |---|---|

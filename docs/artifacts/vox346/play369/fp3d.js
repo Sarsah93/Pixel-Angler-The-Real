@@ -2368,7 +2368,7 @@ function frame(now) {
   const FK = { step: [0.7, 0.5, 0.35], surge: [0.45, 0.85, 0.12], swell: [0.8, -0.4, 0.55] }[P.fallKind] ?? [0.7, 0.5, 0.35];
   camera.position.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * FK[0] - LAND.camY, ORG.z).addScaledVector(fwdH, lean + (LAND.mode === 'grip' ? 0.4 : 0)).addScaledVector(right, shake);
   { const sw = surfAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < sw) camera.position.y = sw; }   // 넘어져도 눈은 수면 위
-  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - lean * 0.4 - fall * FK[1] - LAND.camP; camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
+  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - lean * 0.4 - fall * FK[1] - LAND.camP + (EXT.lookUp ?? 0) * D2R;   // 375 기다림 창(원투) — 초릿대 끝이 화면 안에 들게 고개를 든다 camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
   camera.updateMatrixWorld();
 
   // 실제 대의 방향(팔이 끌려간 뒤) — 싸움 판정은 이것으로

@@ -323,7 +323,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 374(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 375 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -332,7 +332,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 374차 (2)) — 허리 벨트 판 · 화면 흔들림 설정 · 라인 카운터 릴 · 옆 달림 두 수 · 144차 배포**
+**최근 변경 (2026-12-10 375차) — 기다림 창**
+
+- 찌 · 원투 채비는 착수 뒤 탑다운에 남는다(345 A1 · 사용자 결정 넷) — 1인칭 씬을 `windowed`로 숨긴 채 굴리고, 필드 창(`scenes/field/FishWaitWindow`)이 3D 텍스처 `fp3d_view`를 잘라 3배로 보인다. 루어 · 에깅은 지금처럼 바로 1인칭.
+- 필드 우클릭 = 챔질 → 걸리면 `expandFromWindow`(필드 `pause` · 1인칭 보임) · 창 클릭 = 펼치기 · 걸으면 「채비를 거둘까?」 · 원투 창은 엔진 시선을 든다(`EXT.lookUp`).
+- 창 모드에서 놀던 시간 · 몸 · 알림은 필드만 센다 · 끝나면 필드가 1인칭 `shutdown`을 듣고 정리한다. 상세: [375 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-375-fish-wait-window.md).
+
+**이전 변경 (2026-12-10 374차 (2)) — 허리 벨트 판 · 화면 흔들림 설정 · 라인 카운터 릴 · 옆 달림 두 수 · 144차 배포**
 
 - 허리 벨트 가죽 띠 삭제 · 칸 한 단 밝게 · 릴 둘레 노란 고리(373 D) 삭제 — 조작이 화면 어디서나라 가리킬 곳이 아니었다.
 - 설정 「화면」 탭 「화면 흔들림」(`GameSettings.screenShake` · `ui/ScreenShake` 한 곳 · 엔진 `EXT.calm`) · 라인 카운터 릴 셋(`ReelItemSpec.lineCounter` 액정 · 숫자 바퀴 — 1인칭 `FpLineCounter` · 그림은 Gemini 대기).
@@ -344,9 +350,4 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 시안 E2 — 릴 옆 반고리(`FpFightRing` — 장력 색 · 드랙 눈금 · 권하는 드랙 · 「5/12」 · 도움 켬 · 싸움 중만 · 엔진 호는 `EXT.gameRing`으로 끔).
 - 시안 G1 — 놓친 순간 한마디 + 잃은 채비 그림 줄(`showFpMissed` · `snapLoss`/`takeLoss`) · 까닭은 일지(`LedgerStore.gear`) · 흔들림 · 2초. 상세: [374 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-374-reel-crank-fight-ring-missed.md).
 
-**이전 변경 (2026-12-10 373차 E) — 다친 몸 · 체력 · 대 놓침 · 143차 배포**
-
-- 엔진 넘어짐 → 게임 몸 상태(찰과 = 출혈 · 새 `sprain_wrist` · `sprain_ankle` · 뼈 = 골절) · 골절이면 「심각한 골절로 낚시를 할 수 없다!」(1인칭에서 나감 · 필드에서 던지기 막음).
-- 엔진 체력 = 게임 HP(`syncFp3dBody` · `afterFp3dBody` — 1인칭엔 칸 없음 · 다쳤을 때 체력 50 · 30 · 15% 혼잣말) · 출혈 중 싸움은 1분 1.5 더 · 대 놓침 30% `rod_tip`.
-- 143차 배포(373 D까지) — 러너 OOM으로 배포 · 검증 워크플로 빌드 힙 6GB. 상세: [373 E 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-373e-fp-body-link.md).
 

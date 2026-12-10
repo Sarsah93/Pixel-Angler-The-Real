@@ -253,6 +253,8 @@ import { MillPanel } from '../ui/MillPanel.js';
 import { ProcessPanel } from '../ui/ProcessPanel.js';   // 295차
 import { ShopStore } from '../store/ShopStore.js';
 import { ConfirmDialog, QuantityDialog, NameDialog } from '../ui/Dialogs.js';
+import { FishWaitWindow } from './field/FishWaitWindow.js';   // 375 기다림 창
+import type { FirstPersonFishingScene } from './FirstPersonFishingScene.js';
 import { AdvancedCraftPanel } from '../ui/AdvancedCraftPanel.js';
 import { paintTitlePlate } from '../ui/HudPanelStyle.js';
 import { DraggablePanel } from '../ui/DraggablePanel.js';
@@ -264,7 +266,7 @@ import { CoolerStore } from '../store/CoolerStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { KarmaStore } from '../store/KarmaStore.js';   // 371 끊긴 봉돌
-import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick, playCastTiming, playDragClick } from '../audio/Sfx.js';
+import { playSplash, playPickup, playQuestChime, playCoin, playKnock, playDoorbell, doorStyleOf, playRelease, playLineSnap, playCastWhoosh, playSpoolOut, playBailClick, playReelTick, playCastTiming, playDragClick, playBiteTick } from '../audio/Sfx.js';
 import { stepReelDrag, reelDragView } from '../store/ReelDrag.js';
 import { npcWhereabouts, routineOfNpc, type NpcHomeReason } from '@tra/core';
 import { dressedOf, regionWear, regionWindy, resetWardrobe, setFieldWear, tickWardrobe, trackImage, trackSprite, wardrobeCfg } from './field/WeatherDress.js';   // 359 — 날씨 차림
@@ -891,6 +893,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
     this.castReel = null;
     this.castSim = null; this.castSimAnchor = null; this.castCHeld = false;
+    this.fpWin = null;   // 375 기다림 창(씬 인스턴스는 다시 쓰인다 · 창 그림은 씬과 함께 사라졌다)
     this.fieldDragG = undefined; this.fieldDragHudUntil = 0;   // 371(6) 다시 들어올 때 지난 판 그래픽을 쓰지 않는다
     this.castDistTag = undefined; this.castFb = null; this.castPred = null; this.castPredM = null; this.castArcLast = null;   // 371(5)
     this.castWindup = 0;
@@ -3707,6 +3710,8 @@ export class RegionFieldScene extends Phaser.Scene {
       //   HUD 버튼·단축키 버튼·팝업·일시정지 메뉴 등 인터랙티브 오브젝트 위 클릭(over.length > 0)은
       //   그 오브젝트의 몫이지 맵 클릭이 아니다 — 힌트("바다 가까이에서 캐스팅하세요")도 여기서 끊는다.
       if (over.length > 0) return;
+      // 375 기다림 창 — 우클릭은 챔질, 좌클릭은 던지지 않는다(대는 물에 있다)
+      if (this.fpWin && !this.fpWin.expanded) { if (p.rightButtonDown()) this.strikeFpWindow(); return; }
       if (this.trapField?.placing) {
         if (p.rightButtonDown()) this.trapField.cancelPlacement();
         else if (p.leftButtonDown()) { const pw = this.pointerWorld(p); this.trapField.confirmAt(pw.x, pw.y); }
@@ -5583,7 +5588,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
 
     // 착수 파문 → 1인칭 낚시 뷰 진입
-    this.hud?.pushLog('[낚시] 착수! 1인칭 낚시 모드 진입');
+    if (InventoryStore.rigMode === 'lure') this.hud?.pushLog('[낚시] 착수! 1인칭 낚시 모드 진입');   // 375 찌 · 원투는 기다림 창이 따로 알린다
     // 371(6) 착수 순간의 줄 상태 — 1인칭이 이 줄을 이어 쓴다(풀린 줄 · 엉킴 · 베일은 열린 채)
     const castLine = sim ? { lineOutM: sim.lineOut, tangled: sim.tangled || sim.backlash } : undefined;
     this.time.delayedCall(420, () => this.enterFirstPersonFishing(proj.x, proj.y, col, row, castLine));
@@ -5816,7 +5821,9 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 착수 → 1인칭 낚시 씬 진입 (pause + launch — 복귀 시 위치 보존) */
   private enterFirstPersonFishing(landX: number, landY: number, col: number, row: number, castLine?: { lineOutM: number; tangled: boolean }): void {
     this.lastCastLand = { x: landX, y: landY };
-    this.castSettleAt = 0;   // 362 — 내려앉은 채비 그림은 1인칭이 이어받는다
+    // 375 찌 · 원투 채비는 탑다운에 남는다(기다림 창) — 내려앉은 채비 그림을 그대로 둔다. 루어는 지금처럼 1인칭
+    const windowed = InventoryStore.rigMode !== 'lure';
+    if (!windowed) this.castSettleAt = 0;   // 362 — 내려앉은 채비 그림은 1인칭이 이어받는다
     const distPx = Math.hypot(landX - this.playerBody.x, landY - this.playerBody.y);
     const castDistanceM = distPx * this.metersPerPx();   // 371(4) 지도 자 그대로(심리스 1칸 = 5m) — 던진 물리 거리와 같은 m
     const zMaxM = this.resolveCastDepth(castDistanceM);
@@ -5838,8 +5845,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
     // keepTransitioning=false — pause+launch(씬 살아있음). 폴백 타이머로 멈춤 방지.
     const stage = this.fp3dStageFor(landX, landY);   // 373 그 자리 3D 무대(설계 격자 · 옛 지도는 지도 칸)
-    this.fadeOutThen(() => {
-      // 착수점이 보일링/스쿨링 패치와 겹치면 입질 보너스/페널티를 1인칭에 전달
+    // 착수점이 보일링/스쿨링 패치와 겹치면 입질 보너스/페널티를 1인칭에 전달
+    const launch = (): Record<string, unknown> => {
       const fieldEvent = this.fieldEvents?.getLandingBonus(landX, landY);
       if (fieldEvent) {
         this.hud?.pushLog(`[이벤트] ${fieldEvent.label} — 입질 x${fieldEvent.biteMult.toFixed(1)}`);
@@ -5847,8 +5854,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.dismountBike();   // 낚시 진입 시 자동 하차
       MultiplayerClient.setActivity('fishing');   // 145차 — 이름표 옆 배지 + 밀어내기 제외
       TitleStore.recordCast();   // 203차 — 새벽 첫 줄 · 출조 캐스팅
-      this.scene.pause();
-      this.scene.launch('FirstPersonFishingScene', {
+      return {
         zMaxM, castDistanceM, reefSeed, region: this.region, shoreKind, fieldEvent,
         spotKind: this.standingSpotKind(),
         footing: this.standingFooting(), tideLiftM: this.tideLiftM(),
@@ -5856,8 +5862,107 @@ export class RegionFieldScene extends Phaser.Scene {
         castLine,         // 371(6) 착수 물리의 줄(풀린 길이 · 엉킴)
         bailOpen: true,   // 371(6) 던질 때 연 베일은 열린 채 — 핸들 첫 바퀴 · R로 닫는다
         stage,
-      });
+      };
+    };
+    if (windowed) { this.openFpWindow(launch(), landX); return; }
+    this.fadeOutThen(() => {
+      this.scene.pause();
+      this.scene.launch('FirstPersonFishingScene', launch());
     }, 260, false);
+  }
+
+  // ═══════════════════════════════════════════════════
+  // 375 기다림 창 — 찌 · 원투는 탑다운에 남아 작은 창으로 본다
+  // ═══════════════════════════════════════════════════
+
+  /** 375 기다림 창 — 필드가 일시정지 메뉴를 연 동안은 숨은 1인칭도 멈춘다(챔질할 수 없는 동안 입질이 지나가지 않게) */
+  fpWindowHold(): boolean { return this.isPaused || this.cinematicActive; }
+
+  /** 지금 기다림 창(1인칭 씬이 보이지 않은 채 돈다) */
+  private fpWin: { win: FishWaitWindow; expanded: boolean; biteStage: number | null; asking: boolean } | null = null;
+
+  /** 1인칭 씬을 창 모드로 띄우고 창을 연다 — 필드는 멈추지 않는다 */
+  private openFpWindow(data: Record<string, unknown>, landX: number): void {
+    this.closeFpWindow();
+    const fp = (): FirstPersonFishingScene | null => {
+      const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+      return sc && sc.sys.isActive() && sc.isWindowed() ? sc : null;
+    };
+    const cam = this.cameras.main;
+    const anchor = (): { px: number; py: number; dirX: number } => ({
+      px: (this.playerBody.x - cam.worldView.x) * cam.zoom,
+      py: (this.playerBody.y - cam.worldView.y) * cam.zoom,
+      dirX: landX - this.playerBody.x,
+    });
+    const kind = InventoryStore.isSurfRigReady() ? 'tip' : 'float';
+    const win = new FishWaitWindow(this, kind, anchor, () => fp()?.expandFromWindow(), () => fp()?.windowStrike());
+    this.fpWin = { win, expanded: false, biteStage: null, asking: false };
+    this.hud?.pushLog(kind === 'float' ? '[낚시] 찌를 지켜본다' : '[낚시] 초릿대를 지켜본다');
+    this.scene.launch('FirstPersonFishingScene', { ...data, windowed: true });
+    const sc = this.scene.get('FirstPersonFishingScene');
+    sc.events.once('shutdown', () => this.onFpWindowEnded());
+    this.game.events.off('fp-window-expanded', this.onFpWindowExpanded, this);
+    this.game.events.on('fp-window-expanded', this.onFpWindowExpanded, this);
+  }
+
+  private onFpWindowExpanded(): void {
+    if (this.fpWin) this.fpWin.expanded = true;
+  }
+
+  /** 한 프레임 — 창 그림 · 입질 소리 */
+  private stepFpWindow(dt: number): void {
+    const w = this.fpWin;
+    if (!w || w.expanded) return;
+    const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+    const focus = sc && sc.sys.isActive() && sc.isWindowed() ? sc.windowFocus() : null;
+    w.win.update(focus, dt);
+    const stage = focus?.stage ?? null;
+    if (stage !== w.biteStage) {
+      if (stage !== null) playBiteTick(stage);
+      // 처음 입질 — 우클릭이 챔질임을 창 아래에서 가리킨다(한 번)
+      if (stage !== null && w.biteStage === null && !GameState.getFlag('guideSeen.winStrike')) { GameState.setFlag('guideSeen.winStrike'); w.win.pointStrike(); }
+      w.biteStage = stage;
+    }
+  }
+
+  /** 우클릭 — 창 모드면 챔질하고 true */
+  private strikeFpWindow(): boolean {
+    if (!this.fpWin || this.fpWin.expanded) return false;
+    const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+    if (sc?.isWindowed()) sc.windowStrike();
+    return true;
+  }
+
+  /** 걸으려 하면 — 「채비를 거둘까?」(그 자리에 선 채 기다린다 · 사용자 결정) */
+  private askRetrieveFpWindow(): void {
+    const w = this.fpWin;
+    if (!w || w.expanded || w.asking) return;
+    w.asking = true;
+    this.openPopup((close) => new ConfirmDialog(this, '채비를 거둘까?', () => {
+      close();
+      const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+      if (sc?.isWindowed()) sc.windowRetrieve();
+    }, close, { yes: '감아 들이기', no: '계속 기다리기' }), () => { if (this.fpWin) this.fpWin.asking = false; });
+  }
+
+  /** 창 모드 1인칭이 끝났다(거두기 · 화면을 열지 못함 · 펼친 뒤 싸움이 끝남) */
+  private onFpWindowEnded(): void {
+    const w = this.fpWin;
+    this.game.events.off('fp-window-expanded', this.onFpWindowExpanded, this);
+    this.closeFpWindow();
+    if (!w || w.expanded) return;   // 펼쳤으면 필드의 resume이 정리한다
+    // 창에서 끝남 — 감아 들이는 그림으로 채비를 회수하고, 1인칭이 남긴 말이 있으면 알린다
+    MultiplayerClient.setActivity('field');
+    this.castSettleAt = 0;
+    this.retrieveCastToPlayer();
+    const exitMsg = this.registry.get('fp_exit_msg') as string | undefined;
+    if (exitMsg) { this.registry.remove('fp_exit_msg'); this.hud?.pushLog(`[낚시] ${exitMsg}`); this.floatingHint(exitMsg); }
+    this.suppressClickUntil = this.time.now + 300;
+  }
+
+  private closeFpWindow(): void {
+    this.fpWin?.win.destroy();
+    this.fpWin = null;
   }
 
   /**
@@ -6335,6 +6440,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // init → create 사이 또는 shutdown 직전의 stale update 차단.
     if (this.bootFailed || !this.playerBody?.active) return;
     this.drawFieldDragHud();   // 371(6) 휠 드랙 칸 게이지
+    this.stepFpWindow(Math.min(0.1, delta / 1000));   // 375 기다림 창
     this.craftTickT -= delta;
     if (this.craftTickT <= 0) { this.craftTickT = 250; this.pumpCrafting(); }
     pumpTitleBanners(this);   // 203차 — 숨은 업적 달성 배너
@@ -6591,6 +6697,8 @@ export class RegionFieldScene extends Phaser.Scene {
    * ⚠ 부활은 **저장하지 않는다** — 저장은 집 침대에서만(§SavePolicy)이라는 규칙을 건드리지 않는다.
    */
   private beginCollapse(kind: CollapseKind): void {
+    // 375 기다림 창 중에 쓰러지면 채비부터 거둔다(숨은 1인칭이 혼자 돌지 않게)
+    if (this.fpWin && !this.fpWin.expanded) (this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null)?.windowRetrieve();
     if (this.collapsing) return;
     if (this.interior) this.leaveInterior(true);   // 215차 — 쓰러지는 연출은 필드에서(실내 겹층에 가려진다)
     this.collapsing = true;
@@ -10837,6 +10945,8 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
     if (this.playerActionLocked || this.time.now < this.carryBusyUntil) {
+      // 375 기다림 창 — 걸으려 하면 채비를 거둘지 묻는다(그 자리에 선 채 기다린다)
+      if (this.fpWin && !this.uiBlocked && (this.cursors.left.isDown || this.cursors.right.isDown || this.cursors.up.isDown || this.cursors.down.isDown)) this.askRetrieveFpWindow();
       // 배타 액션(캐스팅 차지·비행) 중에는 이동 정지 — 조준/자세 유지 · 369 훅 키퍼에 걸기 · 감긴 줄 풀기도 서서 한다
       this.playerBody.setVelocity(0, 0);
       this.running = false;

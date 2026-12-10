@@ -98,6 +98,7 @@ export const EN_UI: Record<string, string> = {
   '할 일 위치 안내': 'Task direction guide',
   '새 기록 알림': 'New record notice',
   '화면 흔들림': 'Screen shake',   // 374(2)
+  '채비를 거둘까?': 'Reel in the rig?', '계속 기다리기': 'Keep waiting', '감아 들이기': 'Reel in', '초릿대': 'Rod tip', '챔질': 'Strike', '[낚시] 찌를 지켜본다': '[Fishing] Watching the float', '[낚시] 초릿대를 지켜본다': '[Fishing] Watching the rod tip',   // 375
   '지금 할 일의 목표 방향을 가리키는 화살표를 캐릭터 주변에 띄웁니다. 끄면 화살표만 사라지고, 일지(J)와 「지금 할 일」의 안내 문구는 그대로 남습니다.':
     'Shows an arrow near your character pointing toward the current task. Turn it off and only the arrow goes — the journal (J) and the Current Task panel still tell you where to go.',
   '안내 말풍선': 'Guide bubbles',
