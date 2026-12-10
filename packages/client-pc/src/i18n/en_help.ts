@@ -889,14 +889,14 @@ export const EN_HELP: Record<string, string> = {
     "Prevention: don't drag along the bottom over reef — lift before you reel, or hold the line (H) and the rig won't drag. With a float rig, set the depth a little shallower than the bottom and the leader tangles less (stronger current blows the leader deeper). Rain raises snags ×1.33 (×1.55 in showers). When the depth panel shows \"reef\" on the right, the bottom is rock.",
   '원투 거치대': 'Surf rod holder',
   '걸어 두고 기다리기': 'Set it down and wait',
-  '원투 거치대(삼발이)는 낚시점에서 삽니다. 원투 채비를 던져 봉돌이 바닥에 닿으면 1인칭 화면 아래 로드 반대편(그만하기 위)에 [거치하기]가 나타납니다.':
-    'Buy a surf rod holder (tripod) at the tackle shop. Once a surf rig is cast and the sinker touches bottom, [Set on holder] appears at the bottom of the first-person view, opposite the rod (above Quit).',
-  '거치하면 탑다운으로 나오고, 서 있던 자리에 거치대와 낚싯대가 섭니다. 채비는 물속에 그대로 있습니다 — 그동안 다른 일을 해도 됩니다.':
-    'You return to the top-down view and the holder and rod stand where you were. The rig stays in the water — you are free to do other things meanwhile.',
-  '입질이 오면 거치대 위에 「!」가 뜨고 초릿대 끝이 까딱거리며, 지역 채널에 [거치대] 한 줄이 남습니다. 25초 안에 가서 [F]로 낚싯대를 잡으면 1인칭에서 입질이 이어지고, 챔질은 직접 합니다. 늦으면 미끼를 따먹혔을 수 있습니다.':
-    'On a bite a "!" pops above the holder, the rod tip nods, and a [Rod holder] line appears in the area chat. Reach it within 25 seconds and pick it up with [F] — the bite carries on in first-person and the strike is yours. Too late and the bait may have been stolen.',
-  '바닥에 멈춘 봉돌은 걸리지 않습니다. 다만 물살이나 파도가 봉돌보다 세면 봉돌이 구르고, 여 위를 구르면 걸립니다 — 그러면 초릿대가 휜 채 꼼짝하지 않습니다.':
-    'A sinker resting on the bottom does not snag. But if the current or waves beat the sinker it rolls, and rolling over reef snags — then the rod tip stays bent and does not move.',
+  '원투 거치대(삼발이)는 낚시점에서 삽니다. 원투 채비를 던져 봉돌이 바닥에 닿은 뒤 걸어 나가면, 발 앞에 거치대를 세우고 낚싯대를 걸어 둡니다.':
+    'Buy a surf rod holder (tripod) at the tackle shop. Once a surf rig is cast and the sinker touches bottom, just walk away — a holder goes up in front of you and the rod is set on it.',
+  '기다림 창은 화면 위 거치대 창 줄로 접히고, 걸어 둔 대마다 작은 초릿대 창이 늘 보입니다. 채비는 물속에 그대로 있습니다 — 그동안 다른 일을 해도 됩니다.':
+    'The waiting window folds into the row of holder windows at the top of the screen — each set rod keeps a small rod-tip window. The rig stays in the water — you are free to do other things meanwhile.',
+  '입질이 오면 그 대의 창 테두리가 황동으로 깜빡이고 초릿대 끝이 까딱거리며, 지역 채널에 [거치대] 한 줄이 남습니다. 25초 안에 가서 [F]로 낚싯대를 잡으면 손에 든 대의 기다림 창이 되고, 우클릭으로 챔질합니다. 늦으면 미끼를 따먹혔을 수 있습니다.':
+    'On a bite that rod\'s window flashes brass, the tip nods, and a [Rod holder] line appears in the area chat. Reach it within 25 seconds and pick it up with [F] — it becomes your waiting window and you strike with right-click. Too late and the bait may be stolen.',
+  '바닥에 멈춘 봉돌은 그 자리에 있습니다. 물살이나 파도가 봉돌보다 세면 봉돌이 구르며 발 앞으로 끌려옵니다.':
+    'A sinker resting on the bottom stays put. If the current or waves beat the sinker, it rolls and drags toward your feet.',
   '여럿이 함께할 때 남이 걸어 둔 낚싯대는 보이기만 하고 잡을 수 없습니다.':
     "In multiplayer you can see other people's parked rods but cannot pick them up.",
   '가방에 낚싯대 한 벌(대 · 릴 · 끝채비)이 들어갈 자리가 없으면 거둘 수 없습니다. 다른 지역으로 떠나 자동으로 거둘 때 자리가 없으면 발밑에 내려놓고 지역 채널에 알립니다.':
@@ -922,8 +922,8 @@ export const EN_HELP: Record<string, string> = {
   '구멍치기에 3m가 넘는 긴 대를 쓰면 틈에서 들어 올리다 고기가 잘 빠집니다.':
     'Use a rod longer than 3m for hole fishing and fish tend to drop off as you lift them out of the gap.',
   '다른 대로 파이팅하는 동안': 'While you fight on another rod',
-  '한 대를 잡고 1인칭에 들어가 있어도 나머지 거치대는 계속 살아 있습니다. 평면 판 위의 칩이 거치대마다 상태를 보여 줍니다 — 노랑은 입질, 빨강은 고기가 걸림, 주황은 밑걸림, 보라는 엉킴입니다.':
-    'Even while you hold one rod in first person, your other holders keep fishing. The chips above the plan view show each holder — yellow is a bite, red is a fish on, orange is a snag, purple is a tangle.',
+  '한 대를 잡고 1인칭에 들어가 있어도 나머지 거치대는 계속 살아 있습니다. 화면 왼쪽 위 거치대 창 줄이 대마다 상태를 보여 줍니다 — 입질은 테두리가 깜빡이고, 고기가 걸린 대는 초릿대가 크게 휘어 들썩입니다.':
+    'Even while you hold one rod in first person, your other holders keep fishing. The row of holder windows at the top left shows each rod — a bite flashes the frame, and a hooked fish bends the tip hard and makes it jerk.',
   '아무도 잡지 않은 입질은 고기가 스스로 바늘에 걸리기도 합니다. 원투대에 무거운 봉돌일수록 잘 걸립니다. 걸린 대는 초릿대가 크게 휜 채 들썩이고, 잡으면 챔질 없이 바로 파이팅입니다. 오래 두면 빠질 수 있습니다.':
     'A bite nobody answers can hook itself — more often on a surf rod with a heavy sinker. A rod with a fish on bends hard and bucks; pick it up and the fight starts with no hookset. Leave it too long and the fish may come off.',
   '파이팅 중 고기가 옆으로 크게 째면 옆 거치대의 줄과 엉킬 수 있습니다. 엉킨 대는 잡으면 그 자리에서 목줄을 잘라 내고 감아 들입니다.':
@@ -985,8 +985,8 @@ export const EN_HELP: Record<string, string> = {
     'Trade and money: "Harbor trust +N" appears after quest rewards and paid work; "−N" appears daily while a deadline or a payment is overdue. The auction writes sold and unsold lots and consignment settlements to the channel, and multiplayer trades are logged as "Trade done — saved".',
   '성장: 새로 낚거나 얻은 것은 「도감에 새로 — N 키로 확인」, 스킬 숙련이 오르면 「[숙련] ○○ 2단계」, 숨은 시너지 스킬이 열리거나 숨은 업적을 이루면 화면 가운데 배너가 뜹니다. 상태 이상(허기 · 탈수 · 추위 · 멀미 등)이 생기면 상태 패널의 아이콘과 함께 채널에 한 줄이 뜹니다.':
     'Growth: anything new you catch or obtain shows "New in the codex — press N", a proficiency step shows "[Proficiency] ○○ level 2", and an unlocked hidden synergy skill or hidden achievement shows a banner in the middle of the screen. Status effects (hunger, dehydration, cold, seasickness and so on) add an icon to the status panel and one line to the channel.',
-  '알림을 놓쳤으면 지역 채널을 위로 스크롤합니다. 텃밭 · 거치대 · 할 일은 각각 텃밭 창(F) · 평면 판 · 일지(J)에서 지금 상태를 다시 볼 수 있습니다.':
-    'Missed a notice? Scroll the regional channel up. The garden, rod holders and quests show their current state in the garden window (F), the top-down board and the journal (J).',
+  '알림을 놓쳤으면 지역 채널을 위로 스크롤합니다. 텃밭 · 거치대 · 할 일은 각각 텃밭 창(F) · 거치대 창 줄 · 일지(J)에서 지금 상태를 다시 볼 수 있습니다.':
+    'Missed a notice? Scroll the regional channel up. The garden, rod holders and quests show their current state in the garden window (F), the holder window row and the journal (J).',
   '건물은 실제 지도의 윤곽 그대로 서 있습니다 — 아파트는 높고 옥상에 물탱크가 있고, 주택은 색색의 박공지붕, 상가는 1층에 유리문과 녹색 · 회색 옥상, 창고는 파란 패널 지붕, 시장 통로는 차양입니다. 문은 늘 남쪽(화면 아래) 벽에 있고, 건물 뒤(북쪽)로 들어가면 그 건물이 반투명해져 내가 보입니다.':
     'Buildings stand on their real map outlines — apartments are tall with water tanks on the roof, houses have coloured gable roofs, shops have glass fronts on the ground floor and green or grey rooftops, warehouses have blue panel roofs, and market walkways are canopies. Doors are always on the south (screen-bottom) wall, and when you walk behind a building (north of it) it turns translucent so you stay visible.',
   '간판은 문 양옆 가운데 차도도 건물도 아닌 쪽에 서고, 양옆이 다 막혀 있으면 가장 가까운 보도로 옮겨 섭니다. 같은 문을 쓰는 가게들은 간판 하나로 묶여 있으니, 간판 하나에 가게가 여럿일 수 있습니다 — 다가가면 [F] 안내가 가게 이름을 말합니다.':

@@ -43,7 +43,7 @@ export function stepParkedRod(rod: ParkedRodState, env: ParkedRodStepEnv): Parke
       const speed = roll.cause === 'wave' ? roll.shorewardMps : TUNING.tidePhase.surfRollDriftMps;
       const dragM = speed * dt;
       if (roll.cause === 'wave') rod.rig.distM = Math.max(1, rod.rig.distM - dragM);
-      if (env.rng() < snagDragChance({
+      if (!env.noSnag && env.rng() < snagDragChance({
         dragM, dtSec: dt, clearanceM: 0, inReef: rod.onReef, kind: 'sinker', flow01: env.flow01, riskMult: rod.snagRisk,
       })) {
         setPhase(rod, 'snagged', env.nowMs);

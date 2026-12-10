@@ -135,6 +135,7 @@ import { TrapFieldSystem } from './field/TrapFieldSystem.js';
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
 import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
+import { RodHolderWindows, registerHolderSnap, type HolderSnap } from './field/RodHolderWindows.js';
 import type { ParkedRodSave } from '../store/GameState.js';
 import { StoveDeployPanel } from '../ui/StoveDeployPanel.js';
 import { CookingPanel } from '../ui/CookingPanel.js';
@@ -589,6 +590,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private stoveField?: StoveFieldSystem;
   /** 207차 — 원투 거치대(걸어 둔 낚싯대 · 입질 연출 · [F]로 다시 잡기) */
   private rodHolder?: RodHolderSystem;
+  /** 375(2) 걸어 둔 낚싯대마다 초릿대 창 한 줄 */
+  private holderRow?: RodHolderWindows;
   /** 207차 — 마지막 착수점(월드 px) — 거치대 낚싯대가 이쪽으로 줄을 드리운다 */
   private lastCastLand: { x: number; y: number } | null = null;
   /** 면허(L) · 스킬(K) · 일지(J) 팝업 (122차) */
@@ -893,6 +896,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.castSwing = null; this.castResult = null; this.castSettleAt = 0; this.castTangle = null; this.castRetrieving = false;
     this.castReel = null;
     this.castSim = null; this.castSimAnchor = null; this.castCHeld = false;
+    this.holderRow = undefined;   // 375(2) 거치대 창 줄(씬과 함께 사라졌다)
     this.fpWin = null;   // 375 기다림 창(씬 인스턴스는 다시 쓰인다 · 창 그림은 씬과 함께 사라졌다)
     this.fieldDragG = undefined; this.fieldDragHudUntil = 0;   // 371(6) 다시 들어올 때 지난 판 그래픽을 쓰지 않는다
     this.castDistTag = undefined; this.castFb = null; this.castPred = null; this.castPredM = null; this.castArcLast = null;   // 371(5)
@@ -5798,24 +5802,32 @@ export class RegionFieldScene extends Phaser.Scene {
 
   /**
    * 207차 — 거치해 둔 낚싯대를 다시 잡는다. 걸어 둔 채비를 그대로 1인칭에 돌려 놓는다(캐스팅 · 침강 없이).
-   * 초릿대가 움직이는 중이었으면 입질이 이어지고, 휘어 있었으면 걸린 채로 시작한다.
+   * 375(2) — 잡으면 손에 든 대의 기다림 창이 된다(초릿대가 움직이면 우클릭 챔질 · 걸려 있던 고기는 곧바로 펼쳐 싸운다).
    */
   private pickUpParkedRod(rod: ParkedRodSave): void {
-    if (FP3D_PAUSED.park) { this.floatingHint('거치대는 준비 중이다'); return; }   // 373 — 3D 1인칭으로 옮기는 동안 쉰다
     if (this.isTransitioning) return;
     this.lastCastLand = { x: rod.landX, y: rod.landY };
     this.hud?.pushLog(rod.phase === 'bite' ? '[거치대] 낚싯대를 집어 들었다 — 초릿대가 움직인다'
       : rod.phase === 'hooked' ? '[거치대] 낚싯대를 집어 들었다 — 고기가 걸려 있다'
         : rod.phase === 'snagged' ? '[거치대] 낚싯대를 집어 들었다 — 바닥에 걸려 있다' : '[거치대] 낚싯대를 집어 들었다');
-    this.fadeOutThen(() => {
-      this.dismountBike();
-      MultiplayerClient.setActivity('fishing');
-      this.scene.pause();
-      this.scene.launch('FirstPersonFishingScene', {
-        ...rod.launch, region: this.region,
-        parked: { rig: rod.rig, phase: rod.phase },
-      });
-    }, 200, false);
+    this.dismountBike();
+    MultiplayerClient.setActivity('fishing');
+    // 탑다운 — 대를 든 자세와 물에 든 채비 자리(착수 그림 없이 내려앉은 채)
+    const dx = rod.landX - this.playerBody.x, dy = rod.landY - this.playerBody.y, dl = Math.hypot(dx, dy) || 1;
+    this.lastAimDir = { x: dx / dl, y: dy / dl };
+    this.clearCastFlight();
+    this.castKind = playerDangleKind();
+    this.castShadow = this.add.ellipse(rod.landX, rod.landY, 10, 5, 0x000000, 0.3).setDepth(21).setAlpha(0);
+    this.castBobber = this.add.circle(rod.landX, rod.landY, 4, 0xff5252).setDepth(23).setAlpha(0);
+    if (!this.castLineG) this.castLineG = this.add.graphics().setDepth(22);
+    this.castSettleAt = this.time.now - 5000;
+    this.castBusy = true;   // 물에 채비가 든 동안은 던지기 안내 · 새 캐스팅이 없다(창이 끝나면 회수가 푼다)
+    this.openFpWindow({
+      ...rod.launch, region: this.region,
+      parked: { rig: rod.rig, phase: rod.phase },
+      stage: this.fp3dStageFor(rod.landX, rod.landY),
+      splashed: true, bailOpen: false,
+    }, rod.landX);
   }
 
   /** 착수 → 1인칭 낚시 씬 진입 (pause + launch — 복귀 시 위치 보존) */
@@ -5879,7 +5891,7 @@ export class RegionFieldScene extends Phaser.Scene {
   fpWindowHold(): boolean { return this.isPaused || this.cinematicActive; }
 
   /** 지금 기다림 창(1인칭 씬이 보이지 않은 채 돈다) */
-  private fpWin: { win: FishWaitWindow; expanded: boolean; biteStage: number | null; asking: boolean } | null = null;
+  private fpWin: { win: FishWaitWindow; expanded: boolean; biteStage: number | null; asking: boolean; parking?: boolean; snap?: HolderSnap | null } | null = null;
 
   /** 1인칭 씬을 창 모드로 띄우고 창을 연다 — 필드는 멈추지 않는다 */
   private openFpWindow(data: Record<string, unknown>, landX: number): void {
@@ -5916,6 +5928,13 @@ export class RegionFieldScene extends Phaser.Scene {
     const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
     const focus = sc && sc.sys.isActive() && sc.isWindowed() ? sc.windowFocus() : null;
     w.win.update(focus, dt);
+    // 375(2) 거치 — 대 · 손을 뺀 화면이 실리면 한 장 찍고 거치를 마친다(창이 끝나면 거치대가 선다)
+    if (w.parking && sc && focus && sc.windowParkReady()) {
+      w.parking = false;
+      w.snap = w.win.snapshot(`rodwin_${Date.now().toString(36)}`, focus);
+      sc.windowParkCommit();
+      return;
+    }
     const stage = focus?.stage ?? null;
     if (stage !== w.biteStage) {
       if (stage !== null) playBiteTick(stage);
@@ -5936,7 +5955,14 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 걸으려 하면 — 「채비를 거둘까?」(그 자리에 선 채 기다린다 · 사용자 결정) */
   private askRetrieveFpWindow(): void {
     const w = this.fpWin;
-    if (!w || w.expanded || w.asking) return;
+    if (!w || w.expanded || w.asking || w.parking) return;
+    // 375(2) 봉돌이 바닥에 닿았고 거치대가 남았으면 묻지 않고 걸어 둔다(사용자 결정 「저절로 거치」)
+    const fp = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+    if (fp?.isWindowed() && fp.canWindowPark() && this.rodHolder?.canParkHere()) {
+      w.parking = true;
+      fp.windowParkBegin();
+      return;
+    }
     w.asking = true;
     this.openPopup((close) => new ConfirmDialog(this, '채비를 거둘까?', () => {
       close();
@@ -5951,6 +5977,25 @@ export class RegionFieldScene extends Phaser.Scene {
     this.game.events.off('fp-window-expanded', this.onFpWindowExpanded, this);
     this.closeFpWindow();
     if (!w || w.expanded) return;   // 펼쳤으면 필드의 resume이 정리한다
+    // 375(2) 걸어 나가며 거치 — 발 앞에 거치대를 세우고 창은 거치대 창 줄로 접힌다
+    const park = this.registry.get('fp_park') as ParkRequest | undefined;
+    if (park) {
+      this.registry.remove('fp_park');
+      MultiplayerClient.setActivity('field');
+      const at = { x: this.playerBody.x, y: this.playerBody.y };
+      const id = this.rodHolder?.park(park, at, this.lastCastLand ?? { x: at.x, y: at.y + TR * 3 }) ?? null;
+      if (id && w.snap) registerHolderSnap(id, w.snap);
+      else if (w.snap?.key && this.textures.exists(w.snap.key)) this.textures.remove(w.snap.key);
+      this.clearCastFlight();
+      if (id) {
+        this.holderRow?.update(0);
+        this.holderRow?.foldFrom(w.win.rect);
+        this.floatingHint('걸어 두자');
+        if (!GameState.getFlag('guideSeen.holderRow')) { GameState.setFlag('guideSeen.holderRow'); this.time.delayedCall(300, () => this.holderRow?.pointOnce()); }
+      }
+      this.suppressClickUntil = this.time.now + 300;
+      return;
+    }
     // 창에서 끝남 — 감아 들이는 그림으로 채비를 회수하고, 1인칭이 남긴 말이 있으면 알린다
     MultiplayerClient.setActivity('field');
     this.castSettleAt = 0;
@@ -6552,6 +6597,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.trapField?.update(delta);
     this.stoveField?.update(delta);
     this.rodHolder?.update(delta);
+    this.holderRow?.update(Math.min(0.1, delta / 1000));   // 375(2) 거치대 창 줄
     this.updateCharge();
     this.checkEdgeTransition();
   }
@@ -10866,12 +10912,15 @@ export class RegionFieldScene extends Phaser.Scene {
       scene: this, tr: TR, regionId: this.region, mapKey: common.mapKey,
       player: common.player, blocked: common.blocked, pushLog: common.pushLog, floatingHint: common.floatingHint,
       pickUp: (rod: ParkedRodSave) => this.pickUpParkedRod(rod),
+      pickUpBlocked: () => (this.fpWin ? '손에 든 낚싯대가 물에 있다' : null),
       dropAtFeet: (item, qty) => {
         const { c, r } = this.playerTile();
         GroundItemStore.drop(this.region, c, r, item, qty, true, this.groundMapKey);
         this.renderGroundItems();
       },
     });
+    const holderMapKey = common.mapKey;
+    this.holderRow = new RodHolderWindows(this, () => GameState.parkedRods.filter((r) => r.mapKey === holderMapKey), 'field');
     // 209차 — 1인칭 동안 필드는 멈춘다. 다른 거치대는 1인칭이 이 함수를 불러 대신 굴린다(파이팅 중 엉킴 포함)
     this.registry.set('rodHolderTick', (ms: number, tanglePerSec: number) => this.rodHolder?.simulate(ms, tanglePerSec) ?? []);
     if (import.meta.env.DEV) {
@@ -10892,6 +10941,7 @@ export class RegionFieldScene extends Phaser.Scene {
       ownedTrapField?.destroy();
       ownedStoveField?.destroy();
       ownedRodHolder?.destroy();
+      this.holderRow?.destroy(); this.holderRow = undefined;
       if (this.rodHolder === ownedRodHolder) { this.rodHolder = undefined; this.registry.remove('rodHolderTick'); }
       if (this.forage === ownedForage) this.forage = undefined;
       if (this.trapField === ownedTrapField) this.trapField = undefined;

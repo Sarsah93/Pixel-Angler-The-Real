@@ -13,6 +13,7 @@
  *    (`InventoryStore.takeRigForParking`), 다시 잡으면 돌아온다 — 다음 대를 던지려면 낚싯대 한 벌이 더 있어야 한다.
  *    채널 문구는 `[거치대 N]`(왼쪽부터 번호) · 2대 이상이면 거치대 아래 번호 표.
  *  - 세이브: `GameState.parkedRods`. 다른 지역 필드에 들어가면 두고 온 낚싯대를 거둬 온 것으로 친다(막힘 방지 — 한 벌이 가방으로).
+ *  - 375(2) — 탑다운 기다림 창에서 걸어 나가면 저절로 건다(`RegionFieldScene` · 창 줄 `RodHolderWindows`) · 잡으면 다시 기다림 창.
  *  - 209차 — 굴리는 규칙은 core `stepParkedRod`(탑다운 · 1인칭 공용). **1인칭 동안에도** 필드 대신 1인칭이
  *    `simulate`를 불러 다른 거치대가 계속 산다(registry `rodHolderTick`). 놓친 입질은 원투대일수록 고기가 스스로 걸리고
  *    (`hooked` — 초릿대가 크게 휜 채 들썩 · 빨간 「!」 · 잡으면 바로 파이팅), 1인칭 파이팅 중 고기가 옆으로 크게 째면
@@ -35,6 +36,7 @@ import { GroundItemStore } from '../../store/GroundItemStore.js';
 import { ExternalDataStore } from '../../store/ExternalDataStore.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { playSfx } from '../../audio/SfxBank.js';
+import { FP3D_PAUSED } from '../../fp3d/Fp3dPaused.js';
 
 export interface RodHolderHost {
   scene: Phaser.Scene;
@@ -47,6 +49,8 @@ export interface RodHolderHost {
   floatingHint: (msg: string) => void;
   /** 걸어 둔 낚싯대를 집어 1인칭으로 */
   pickUp: (rod: ParkedRodSave) => void;
+  /** 375(2) 지금 잡을 수 없는 까닭(손에 든 대가 물에 있다 등) — 없으면 null */
+  pickUpBlocked?: () => string | null;
   /** 234차 — 가방이 차서 못 돌려받은 대 · 릴을 발밑에 내려놓는다(씬이 맵 구분 · 바닥 그림을 맡는다) */
   dropAtFeet?: (item: InvItem, qty: number) => void;
 }
@@ -141,14 +145,20 @@ export class RodHolderSystem {
     return used < TUNING.rodHolder.maxHolders && used < InventoryStore.rodHolderCount();
   }
 
-  /** 1인칭 「거치하기」 → 발 앞에 거치대를 세우고 낚싯대 한 벌을 옮긴다 */
-  park(req: ParkRequest, player: { x: number; y: number }, land: { x: number; y: number }): void {
+  /** 375(2) 이 자리에 걸어 둘 수 있나(남의 집 홈타운 마당 · 상한) */
+  canParkHere(): boolean {
+    if (isHometownRegion(this.host.mapKey.split(':')[0]) && !GameState.canInHometown('place')) return false;
+    return RodHolderSystem.canParkMore();
+  }
+
+  /** 걸어 나가며 「거치」 → 발 앞에 거치대를 세우고 낚싯대 한 벌을 옮긴다 · 세운 대 id(못 세우면 null) */
+  park(req: ParkRequest, player: { x: number; y: number }, land: { x: number; y: number }): string | null {
     // 305차 — 남의 집 홈타운 마당에는 놓지 않는다(내 세이브에 들면 내 마당으로 간다)
     if (isHometownRegion(this.host.mapKey.split(':')[0]) && !GameState.canInHometown('place')) {
       this.host.floatingHint(hometownBlockReasonKo('place'));
-      return;
+      return null;
     }
-    if (!RodHolderSystem.canParkMore()) return;
+    if (!RodHolderSystem.canParkMore()) return null;
     const now = Date.now();
     // 거치대는 발 앞(착수점 쪽 한 칸)에 세운다 — 캐릭터와 겹치면 초릿대 · 「!」가 안 보인다.
     // 이미 세운 거치대와 붙으면 캐스팅 방향의 옆으로 비켜 세운다(삼발이 다리가 엉키지 않게)
@@ -189,6 +199,7 @@ export class RodHolderSystem {
     });
     this.holdCheckAt = 0;
     this.render();
+    return rod.id;
   }
 
   // ═══════════════════════════════════════════════════
@@ -340,7 +351,7 @@ export class RodHolderSystem {
       const ev = stepParkedRod(rod, {
         dtSec: deltaMs / 1000, flow01: this.flow01, waveM: this.waveM, baitless: this.baitless(rod),
         selfHookChance: rodSelfHookChance(this.parkedRodSpec(rod), rod.sinkerG),
-        tanglePerSec, nowMs: now, rng: Math.random,
+        tanglePerSec, nowMs: now, rng: Math.random, noSnag: FP3D_PAUSED.snag,
       });
       if (!ev) continue;
       GameState.markDirty();
@@ -445,6 +456,8 @@ export class RodHolderSystem {
   onInteractKey(): boolean {
     const rod = this.nearId ? this.mine().find((r) => r.id === this.nearId) : undefined;
     if (rod) {
+      const why = this.host.pickUpBlocked?.();
+      if (why) { this.host.floatingHint(why); return true; }
       // 234차 — 가방에 낚싯대 한 벌이 들어갈 자리가 없으면 거두지 않는다(구: 대 · 릴이 조용히 사라졌다 — 감사 높음-2)
       if (rod.gear && !InventoryStore.parkedGearFits(rod.gear)) {
         this.host.floatingHint('가방에 자리가 없다 — 낚싯대 한 벌이 들어갈 칸을 비운 뒤 거둔다');

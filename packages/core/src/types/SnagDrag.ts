@@ -63,6 +63,8 @@ export interface ParkedRodStepEnv {
   selfHookChance: number;
   /** 초당 엉킴 확률(1인칭 파이팅 중 고기가 옆으로 크게 짤 때만 > 0) */
   tanglePerSec: number;
+  /** 375(2) 밑걸림을 굴리지 않는다(1인칭 밑걸림이 3D로 옮겨지기 전까지 — 사용자 결정 「거치대 밑걸림도 잠시 끔」) */
+  noSnag?: boolean;
   /** 시각(ms · 기록용) · 난수 */
   nowMs: number;
   rng: () => number;

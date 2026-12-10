@@ -171,6 +171,7 @@ packages/client-pc/public/data/<region>/<mapId>.json
 
 캐스팅 착수 시 RegionFieldScene `pause + launch`로 진입. 종료는 `stop + resume`.
 375 — 찌 · 원투는 먼저 **창 모드**(`windowed` — 보이지 않음 · 입력 · 엔진 소리 끔 · 굵은 점 · 베일 닫음 · 놀던 시간 · 몸은 필드가 센다)로 돌고, 필드 창(`scenes/field/FishWaitWindow`)이 엔진 텍스처 `fp3d_view`를 잘라 보인다. 걸리거나 창을 누르면 `expandFromWindow`(필드 `pause` · 이 씬 보임) — 그 뒤는 아래 조작 그대로.
+375(2) — 원투 봉돌이 바닥에 닿은 뒤 걸어 나가면 저절로 거치한다(`canWindowPark` → `windowParkBegin` · 엔진 `EXT.bare` → 필드 `FishWaitWindow.snapshot` → `windowParkCommit`). 거치대 창 줄은 `scenes/field/RodHolderWindows`(필드 = HUD 피해 위 · 펼친 1인칭 = 왼쪽 위). 그 대 앞 [F]는 기다림 창으로 이어진다(걸린 대는 바로 펼침).
 
 | 입력 | 기능 |
 |---|---|

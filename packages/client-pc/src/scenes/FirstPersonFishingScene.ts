@@ -94,7 +94,7 @@ import { LedgerStore } from '../store/LedgerStore.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { applyScreenFixed } from '../ui/DraggablePanel.js';
-import { cv, cvCss, shapeCuesOn } from '../ui/ColorAssist.js';
+import { cvCss } from '../ui/ColorAssist.js';
 import { CoolerPanel } from '../ui/CoolerPanel.js';
 import { CoolerSwapPanel } from '../ui/CoolerSwapPanel.js';
 import { ConfirmDialog } from '../ui/Dialogs.js';
@@ -111,6 +111,8 @@ import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
 import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen } from '../fp3d/fp3dEngine.mjs';
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
+import { RodHolderWindows } from './field/RodHolderWindows.js';
+import type { ParkRequest } from './field/RodHolderSystem.js';
 import { loadSettings } from './SettingsScene.js';
 import { t } from '../i18n/I18n.js';
 import { isGod } from '../dev/DevMode.js';
@@ -224,14 +226,6 @@ const HOMETOWN_SPECIES = [
 ];
 /** 정면뷰 뷰 중심이 찌를 따라가지 않고 캐스터를 기준으로 유지할 화면 여백(px) — 이보다 밖으로 나가면 그만큼만 팬 */
 const VIEW_EDGE_MARGIN = 220;
-
-// ── 수평뷰(plan)/수심 패널 지오메트리 — 렌더와 밑밥 마스크(rev2)가 공유하는 단일 소스 ──
-const PLAN_X = 16, PLAN_Y = 408, PLAN_W = 232;
-/** 209차 — 거치대 칩(평면 판 위 한 줄 · 최대 3개가 판 폭에 맞는다) */
-const PARK_CHIP_W = 72, PARK_CHIP_H = 26, PARK_CHIP_GAP = 8;
-const PARK_CHIP_COLOR: Record<ParkedRodPhase, number> = {
-  waiting: 0x5a7a96, bite: 0xffd257, hooked: 0xff6a4a, snagged: 0xd0903a, tangled: 0xb07ad8,
-};
 /**
  * 랜딩/회수 완료(result) 후 남은 수면 거리를 발앞으로 당겨 붙이는 속도(m/s).
  * 랜딩 판정이 발앞 3m에서 나기 때문에, 그대로 두면 거리축 마커가 캐릭터 아이콘에
@@ -322,7 +316,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** dev — 다음 입질의 마릿수 강제(하네스) */
   devSchoolForce: SchoolCount | null = null;
   /** 낚싯대 화면 위치 (설정 연동 — 화면 중앙 기준 좌/우) */
-  private rodSide: 'left' | 'right' = 'right';
   /** 찌 잠김 깊이 (m) — 입질 단계별 0.05/0.10/0.25 */
   private floatSinkM = 0;
   /** 렌더용 찌 잠김(부드러운 보간) — 입질 dip/복귀를 급전환 없이 표현 (챔질 놓침 후 원래대로 떠오름) */
@@ -536,7 +529,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 375 기다림 창이면 필드의 곡 · 환경음이 그대로 흐른다(펼칠 때 바꾼다)
     if (!this.windowed) this.startFpSound();
     // 207차 — 끌림 거리 · 걸림 상태 · 봉돌 굴림도 캐스팅마다 새로
-    this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.parkTourAsked = false; this.parkChipAcc = 0; this.parkToastUntil = 0; this.sinkerHold = SINKER_HOLDS;
+    this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.windowParkFrames = -1; this.sinkerHold = SINKER_HOLDS;
     this.lastBiteProbPerSec = 0; this.lastSnagRisk = 1;
 
     // 면사매듭 제거(전유동) 시 Z_limit 무한 — 바닥까지 무한 침강
@@ -600,7 +593,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // 371(2) 대를 쥔 손 = 장비창 손 칸(사용자 결정) · 릴 핸들은 늘 반대 손(대가 오른손이면 핸들은 왼쪽 — 같은 쪽이면 감을 수 없다).
     //   옛 설정 「낚싯대 위치」 · 「릴 핸들 위치」는 없앴다(필드 던지기 · 감기 자세와 한 규칙).
-    this.rodSide = InventoryStore.handRod?.equippedHand === 'L' ? 'left' : 'right';
 
 
     // 채비 모드 판별 — 루어 모드 우선, 아니면 원투(찌 없이 도래 직결) 여부
@@ -738,12 +730,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.time.delayedCall(400, () => this.openTutorial('retrieve'));
     }
 
-    // 373 — 거치대는 3D로 옮기는 동안 쉰다(필드도 다시 잡기를 막는다)
-    if (!FP3D_PAUSED.park) {
-      this.buildParkButton();
-      this.buildParkChips();   // 209차 — 걸어 둔 다른 낚싯대 상태(평면 판 위)
-      if (this.cfg.parked) this.restoreParked(this.cfg.parked.rig, this.cfg.parked.phase);
-    }
+    // 375(2) 거치대 — 다시 잡은 대는 걸어 둔 채비 그대로. 펼친 화면에서는 다른 거치대가 위 가운데 창 줄로 보인다(필드와 같은 그림)
+    this.parkRow = new RodHolderWindows(this, () => this.parkedHere(), 'fp', 60);
+    if (this.cfg.parked) this.restoreParked(this.cfg.parked.rig, this.cfg.parked.phase);
 
     if (this.windowed) {
       // 375 기다림 창 — 보이지 않고 입력을 받지 않는다(필드가 걷기 · 가방 · 챔질을 받는다)
@@ -770,7 +759,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   isWindowed(): boolean { return this.windowed; }
 
   /** 창에 비출 자리(엔진 화면 0~1) — 찌 채비는 찌, 원투는 초릿대. 엔진이 아직 없으면 null */
-  windowFocus(): { p: [number, number]; size: [number, number]; bite: boolean; stage: number | null } | null {
+  windowFocus(): { p: [number, number]; size: [number, number]; bite: boolean; stage: number | null; reel: [number, number] | null } | null {
     const api = this.fp3d?.api;
     if (!api) return null;
     const scr = api.screen();
@@ -778,7 +767,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.surfMode && scr.tip) this.windowLookUp = Phaser.Math.Clamp(this.windowLookUp + (0.3 - scr.tip[1]) * 4, 0, 60);
     const p = (!this.surfMode && scr.float) ? scr.float : scr.tip;
     if (!p) return null;
-    return { p, size: api.size(), bite: this.biteSeq.active, stage: this.prevStage ?? null };
+    return { p, size: api.size(), bite: this.biteSeq.active, stage: this.prevStage ?? null, reel: scr.reel ?? null };
   }
 
   /** 필드에서 우클릭 — 챔질(걸리면 다음 프레임에 화면 전체로 펼친다) */
@@ -1454,21 +1443,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     if (this.fpState === 'drift') this.updateDrift(dt, tide, influence);
     else if (this.fpState === 'fighting') this.updateFighting3D(dt);
-    const canPark = this.canPark();
-    this.parkBtn?.setVisible(canPark);
-    // 207차 — 단추가 처음 보이는 순간 말풍선으로 한 번 짚는다(창에 설명 문구를 두지 않는다 — R11)
-    if (canPark && !this.parkTourAsked && this.parkBtn) {
-      this.parkTourAsked = true;
-      const b = this.parkBtn;
-      maybeStartTour(this, () => ({
-        id: 'rod_holder',
-        steps: [{
-          text: '바닥에 닿았다\n거치대에 걸어 둘 수 있다',
-          target: () => new Phaser.Geom.Rectangle(b.x - 72, b.y - 20, 144, 40),
-        }],
-        alive: () => this.fpState === 'drift' && b.visible,
-      }));
-    }
 
     // 371(6) 처음 물에 섰을 때 한 번 — 릴 앞 드랙 노브(휠) · 베일(R)을 짚는다(R15 가리킴 · 글 나열 없이)
     if (this.fpState === 'drift' && !this.windowed && this.reelKnobPos && InventoryStore.reelSpec && !this.dragTourAsked) {
@@ -2017,10 +1991,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    * 원투 · 루어는 초릿대가 휜 채 떨림이 없다. 감거나 챔질하거나 견제하면 그때 대처 창이 뜬다.
    */
   private snagStuck: { at: number; anchorX: number; anchorD: number; anchorZ: number; floatX: number; kind: SnagRigKind } | null = null;
-  /** 207차 — 「거치하기」 단추(원투 · 봉돌 안착 · 거치대 보유일 때만 보인다) */
-  private parkBtn?: Phaser.GameObjects.Container;
-  /** 207차 — 거치 말풍선을 이번 캐스팅에 이미 요청했나 */
-  private parkTourAsked = false;
+  /** 375(2) 창 모드 거치 — 대 · 손을 뺀 화면을 그린 프레임 수(-1 = 거치 중 아님) */
+  private windowParkFrames = -1;
+  /** 375(2) 펼친 화면의 다른 거치대 창 줄 */
+  private parkRow?: RodHolderWindows;
   /** 205차 — 물때 고인 밑밥 저장량 0~1(찌) */
   private chumBank = 0;
 
@@ -2252,42 +2226,31 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       && !this.guideHub && GameState.parkedRods.length < Math.min(TUNING.rodHolder.maxHolders, InventoryStore.rodHolderCount());
   }
 
-  /**
-   * 「거치하기」 단추 — 그만하기 · 도움말(?) 옆 같은 줄(로드 반대편 아래). 조건이 맞을 때만 보인다.
-   * 그만하기 위는 수평뷰 판(아래 끝 ≈ 620)과 겹친다 — 같은 줄 안쪽으로 둔다.
-   */
-  private buildParkButton(): void {
-    const x = this.rodSide === 'right' ? 302 : GAME_WIDTH - 302;
-    const btn = this.add.container(x, GAME_HEIGHT - 44).setDepth(95).setVisible(false);
-    const g = this.add.graphics();
-    g.fillStyle(0x1d3a2c, 0.95);
-    g.fillRoundedRect(-72, -20, 144, 40, 6);
-    g.lineStyle(2, 0x4fae7c, 1);
-    g.strokeRoundedRect(-72, -20, 144, 40, 6);
-    const txt = this.add.text(0, 0, '거치하기', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#b8f0cf', fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const hit = this.add.rectangle(0, 0, 144, 40, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
-    hit.on('pointerover', () => txt.setColor('#ffffff'));
-    hit.on('pointerout', () => txt.setColor('#b8f0cf'));
-    hit.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, ev: Phaser.Types.Input.EventData) => {
-      ev.stopPropagation();
-      this.reeling = false;
-      if (this.canPark()) this.parkRod();
-    });
-    btn.add([g, txt, hit]);
-    applyScreenFixed(btn);
-    this.parkBtn = btn;
+  // ═══════════════════════════════════════════════════
+  // 375(2) 창 모드 거치 — 걸어 나가면 저절로 거치대에 건다(사용자 결정)
+  // ═══════════════════════════════════════════════════
+
+  /** 지금 걸어 둘 수 있나(필드가 걸어 나갈 때 묻는다) */
+  canWindowPark(): boolean { return this.windowed && this.windowParkFrames < 0 && this.canPark(); }
+
+  /** 거치 시작 — 엔진이 대 · 손을 뺀 화면을 그리게 한다(필드가 그 한 장을 찍는다) */
+  windowParkBegin(): void { if (this.canWindowPark()) this.windowParkFrames = 0; }
+
+  /** 대 · 손을 뺀 화면이 텍스처에 실렸나 */
+  windowParkReady(): boolean { return this.windowParkFrames >= 3; }
+
+  /** 거치 마침 — 채비를 물속에 둔 채 끝낸다. 필드가 그 자리에 거치대를 세운다(`fp_park`) */
+  windowParkCommit(): void {
+    if (this.windowParkFrames < 0) return;
+    this.registry.set('fp_park', this.parkRequest());
+    this.biteSeq.reset();
+    this.fpState = 'result';
+    this.scene.stop();
   }
 
-  /**
-   * 거치 — 채비를 물속에 둔 채 탑다운으로 나간다. 탑다운이 그 자리에 거치대를 세우고(`fp_park`),
-   * 걸어 둔 동안 입질 · 봉돌 굴림을 이어서 굴린다. 채비 소모 · 마모 판정은 하지 않는다(아직 회수 전).
-   */
-  private parkRod(): void {
-    this.fpState = 'result';
-    this.parkBtn?.setVisible(false);
-    this.registry.set('fp_park', {
+  /** 거치 스냅샷 — 1인칭 채비 상태 그대로(필드 `RodHolderSystem.park`) */
+  private parkRequest(): ParkRequest {
+    return {
       launch: {
         zMaxM: this.cfg.zMaxM, castDistanceM: this.cfg.castDistanceM, reefSeed: this.cfg.reefSeed,
         shoreKind: this.cfg.shoreKind, spotKind: this.cfg.spotKind, footing: this.cfg.footing, tideLiftM: this.cfg.tideLiftM,
@@ -2300,13 +2263,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       onReef: this.seabed.isRockAt(this.distM),
       snagRisk: this.lastSnagRisk,
       sinkerG: InventoryStore.getSinkerWeightG(),
-    });
-    this.registry.set('fp_exit_msg', '낚싯대를 거치대에 걸어 두었다');
-    this.stateText.setText('낚싯대를 거치대에 걸어 두었다');
-    fadeOutThen(this, () => {
-      this.scene.stop();
-      this.scene.resume('RegionFieldScene');
-    }, 240, [2, 12, 24]);
+    };
   }
 
   /** 거치대에서 다시 잡았다 — 걸어 둔 채비 그대로(캐스팅 · 침강 연출 없이) */
@@ -2317,7 +2274,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.spool.lineOutM = Math.max(this.spool.lineOutM, rig.lineOutM);
     this.sinkCameoStart = 0;
     this.viewCenterX = rig.floatX;
-    if (phase === 'snagged') {
+    if (phase === 'snagged' && !FP3D_PAUSED.snag) {   // 375(2) 밑걸림이 3D로 옮겨지기 전에는 그냥 집는다
       this.enterSnagStuck('sinker');
     } else if (phase === 'bite') {
       // 초릿대가 움직이는 중에 잡았다 — 입질 시퀀스가 이어진다(챔질은 플레이어 몫)
@@ -2344,72 +2301,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   // 209차 — 걸어 둔 다른 낚싯대(1인칭 중에도 굴린다 · 평면 판 위 칩 · 알림 한 줄)
   // ═══════════════════════════════════════════════════════════════
 
-  private parkChipsC?: Phaser.GameObjects.Container;
-  private parkToast?: Phaser.GameObjects.Text;
-  private parkChipAcc = 0;
-  private parkToastUntil = 0;
-
-  /** 평면 판(수평뷰) 바로 위에 한 줄 — 칩 하나 = 거치대 하나(번호 · 초릿대 그림 · 상태 색) */
-  private buildParkChips(): void {
-    this.parkChipsC = this.add.container(PLAN_X, PLAN_Y - 8 - PARK_CHIP_H).setDepth(40);
-    this.parkToast = this.add.text(PLAN_X, PLAN_Y - 8 - PARK_CHIP_H - 6, '', worldLabelStyle(12, { wrap: PLAN_W - 12 })).setOrigin(0, 1)   // 257차.setDepth(40).setVisible(false);
-    this.renderParkChips();
-  }
-
-  /** 이 맵에 걸어 둔 내 낚싯대 — 칩 · 굴림 대상 */
+  /** 이 맵에 걸어 둔 내 낚싯대 — 창 줄 · 굴림 대상 */
   private parkedHere(): typeof GameState.parkedRods {
     const key = GameState.parkedRods.find((r) => r.regionId === this.cfg.region)?.mapKey;
     return key ? GameState.parkedRods.filter((r) => r.mapKey === key) : [];
   }
 
-  private renderParkChips(): void {
-    const c = this.parkChipsC;
-    if (!c) return;
-    c.removeAll(true);
-    const list = this.parkedHere();
-    c.setVisible(list.length > 0);
-    const t = this.time.now / 1000;
-    list.forEach((r, i) => {
-      const x = i * (PARK_CHIP_W + PARK_CHIP_GAP);
-      const col = cv(PARK_CHIP_COLOR[r.phase]);
-      const blink = (r.phase === 'bite' || r.phase === 'hooked') && Math.sin(t * 8) > 0;
-      const bg = this.add.rectangle(x, 0, PARK_CHIP_W, PARK_CHIP_H, blink ? 0x2a1c0a : 0x0a1628, 0.9)
-        .setOrigin(0, 0).setStrokeStyle(2, col, 1);
-      const g = this.add.graphics();
-      // 삼발이 + 초릿대 — 상태만큼 휜다(걸림 크게 · 입질 까딱)
-      const bx = x + 12, by = PARK_CHIP_H - 5;
-      g.lineStyle(1.5, 0x9aa8b4, 1);
-      g.lineBetween(bx, by - 10, bx - 4, by); g.lineBetween(bx, by - 10, bx + 4, by);
-      const bend = { waiting: 0, bite: Math.sin(t * 18) * 2, snagged: 4, hooked: 6 + Math.sin(t * 7) * 2, tangled: 2 }[r.phase];
-      g.lineStyle(2, 0x3a74aa, 1);
-      g.lineBetween(bx - 6, by - 6, bx + 14, by - 18 + bend);
-      g.fillStyle(col, 1);
-      g.fillRect(bx + 13, by - 19 + bend, 3, 3);
-      const n = this.add.text(x + PARK_CHIP_W - 8, PARK_CHIP_H / 2, String(i + 1), {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#e8f4ff', fontStyle: 'bold',
-      }).setOrigin(1, 0.5);
-      c.add([bg, g, n]);
-      // 251차 — 「모양으로도 표시」: 상태 기호(입질 ! · 걸림 !! · 밑걸림 X · 엉킴 물결) — 테 색만으로 가르던 것
-      if (shapeCuesOn() && r.phase !== 'waiting') {
-        const gx = x + 40, gy = PARK_CHIP_H / 2;
-        if (r.phase === 'bite' || r.phase === 'hooked') {
-          c.add(this.add.text(gx, gy, r.phase === 'hooked' ? '!!' : '!', {
-            fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#ffffff', fontStyle: 'bold',
-          }).setOrigin(0.5));
-        } else if (r.phase === 'snagged') {
-          g.lineStyle(2, 0xffffff, 1);
-          g.lineBetween(gx - 4, gy - 4, gx + 4, gy + 4); g.lineBetween(gx + 4, gy - 4, gx - 4, gy + 4);
-        } else {
-          g.lineStyle(2, 0xffffff, 1);
-          g.beginPath(); g.moveTo(gx - 6, gy);
-          for (let k = 1; k <= 6; k++) g.lineTo(gx - 6 + k * 2, gy + (k % 2 ? -3 : 3));
-          g.strokePath();
-        }
-      }
-    });
-  }
-
   private tickParkedRods(deltaMs: number): void {
+    // 375(2) 창 모드(기다림 창)에서는 필드가 살아 있어 필드가 굴린다 — 두 번 굴리지 않는다
+    if (this.windowed) return;
+    this.parkRow?.update(deltaMs / 1000);
     const fn = this.registry.get('rodHolderTick') as
       ((ms: number, tangle: number) => { n: number; event: ParkedRodEvent; msg: string }[]) | undefined;
     if (!fn) return;
@@ -2417,13 +2318,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const tangle = fighting && Math.abs(this.fleeLatM) >= TUNING.rodHolder.fightTangleLateralM
       ? TUNING.rodHolder.fightTanglePerSec : 0;
     const evs = fn(deltaMs, tangle);
-    if (evs.length && this.parkToast) {
-      this.parkToast.setText(evs[evs.length - 1].msg).setVisible(true);
-      this.parkToastUntil = this.time.now + 3500;
-    }
-    if (this.parkToast?.visible && this.time.now > this.parkToastUntil) this.parkToast.setVisible(false);
-    this.parkChipAcc += deltaMs;
-    if (evs.length || this.parkChipAcc > 120) { this.parkChipAcc = 0; this.renderParkChips(); }
+    if (evs.length) this.parkRow?.flash(evs[evs.length - 1].msg.replace(/^\[[^\]]*\]\s*/, ''));
   }
 
   private onSnagged(): void {
@@ -3623,6 +3518,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     layer.ext.gameRing = true;
     layer.ext.calm = !this.shakeOn;
     layer.ext.lookUp = this.windowed && this.surfMode ? this.windowLookUp : 0;   // 375 원투 창 — 초릿대 끝을 본다
+    // 375(2) 거치 순간 — 대 · 손을 뺀 화면을 몇 프레임 그린다(필드가 거치대 창 배경으로 한 장 찍는다)
+    layer.ext.bare = this.windowParkFrames >= 0;
+    if (this.windowParkFrames >= 0) this.windowParkFrames++;
     const dv = reelDragView(), lc = Math.max(0.1, dv.lineCapKg);
     this.fightRing?.update(fighting && this.fightAssist && !this.catchShow, this.reelKnobPos, Number(scr.tension), dv.dragKg / lc,
       [DRAG_ADVISED_LINE_FRAC[0], DRAG_ADVISED_LINE_FRAC[1]], dv.notch, dv.notches, dt);

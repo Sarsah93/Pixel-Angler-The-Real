@@ -2772,7 +2772,7 @@ function frame(now) {
   if (F.knobT > 0) F.knobT -= dt;
   const bendLoad = cl(T / s.rodKg, 0, 1.5);
   soundTick(dt, { twist: EXT.twist ?? 0, bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
-  const hideRig = LAND.mode === 'hold' && EXT.inspect ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
+  const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
   hideRig.forEach((o) => { o.visible = false; });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   hideRig.forEach((o) => { o.visible = true; });

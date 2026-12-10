@@ -16,12 +16,15 @@ import { UI } from '../../ui/UiTheme.js';
 import { fieldReserved, overlapsReserved, tagUiRect } from '../../ui/ScreenReserve.js';
 import { makeKeyChip } from '../../fp3d/FpHud.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
+import { HOLDER_SNAP_W, HOLDER_SNAP_H, type HolderSnap } from './RodHolderWindows.js';
 
 const TEX_KEY = 'fp3d_view';
 /** 창 안쪽(그림) 크기 — 엔진 텍스처 64 × 44점을 3배 */
 const K = 3, CW = 64, CH = 44;
 const IW = CW * K, IH = CH * K;
 const BAND = 16;
+/** 375(2) 거치대 창 배경 — 엔진 화면을 이 배만큼 넓게 잘라 줄인다 */
+const SNAP_ZOOM = 6;
 const W = IW + 4, H = IH + BAND + 4;
 
 export interface FishWaitFocus {
@@ -31,6 +34,8 @@ export interface FishWaitFocus {
   size: [number, number];
   /** 입질 중 */
   bite: boolean;
+  /** 375(2) 릴 자리(엔진 화면 0~1) — 거치대 창의 대 방향 */
+  reel?: [number, number] | null;
 }
 
 export class FishWaitWindow {
@@ -121,6 +126,30 @@ export class FishWaitWindow {
     const sy = Math.round(Phaser.Math.Clamp(this.cy - CH * 0.55, 0, Math.max(0, th - CH)));
     const ix = this.x + 2, iy = this.y + BAND + 2;
     img.setVisible(true).setCrop(sx, sy, CW, CH).setPosition(ix - sx * K, iy - sy * K);
+  }
+
+  /**
+   * 375(2) 거치 순간 한 장 — 대 · 손을 뺀 3D 화면(엔진 `EXT.bare`)에서 초릿대 끝 둘레를 잘라 새 텍스처로 남긴다.
+   * 거치대 창(`RodHolderWindows`)의 배경이 된다. 초릿대 끝 · 손잡이 쪽 방향은 그 위에 대를 다시 그릴 자리다.
+   */
+  snapshot(key: string, focus: FishWaitFocus): HolderSnap | null {
+    if (!this.scene.textures.exists(TEX_KEY)) return null;
+    const src = this.scene.textures.get(TEX_KEY).getSourceImage() as HTMLCanvasElement | HTMLImageElement;
+    const [tw, th] = focus.size;
+    const px = focus.p[0] * tw, py = focus.p[1] * th;
+    // 엔진 화면을 넓게(창의 SNAP_ZOOM배) 잘라 줄인다 — 초릿대 끝 둘레의 하늘만이 아니라 수평선 · 바다까지 든다
+    const cw = Math.min(tw, HOLDER_SNAP_W * SNAP_ZOOM), ch = Math.min(th, HOLDER_SNAP_H * SNAP_ZOOM);
+    const sx = Math.round(Phaser.Math.Clamp(px - cw / 2, 0, Math.max(0, tw - cw)));
+    const sy = Math.round(Phaser.Math.Clamp(py - ch * 0.12, 0, Math.max(0, th - ch)));
+    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    const ct = this.scene.textures.createCanvas(key, HOLDER_SNAP_W, HOLDER_SNAP_H);
+    if (!ct) return null;
+    ct.context.imageSmoothingEnabled = true;
+    ct.context.drawImage(src, sx, sy, cw, ch, 0, 0, HOLDER_SNAP_W, HOLDER_SNAP_H);
+    ct.refresh();
+    const reel = focus.reel;
+    const butt: [number, number] = reel ? [(reel[0] * tw - px) * HOLDER_SNAP_W / cw, (reel[1] * th - py) * HOLDER_SNAP_H / ch] : [30, 40];
+    return { key, tip: [(px - sx) * HOLDER_SNAP_W / cw, (py - sy) * HOLDER_SNAP_H / ch], butt };
   }
 
   /** 처음 입질 때 한 번 — 창 아래에 「우클릭 챔질」을 가리킨다(R15 · 3.5초) */

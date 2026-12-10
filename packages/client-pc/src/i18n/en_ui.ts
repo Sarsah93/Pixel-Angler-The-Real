@@ -141,7 +141,7 @@ export const EN_UI: Record<string, string> = {
   '베일 닫기': 'Close bail', '늦춰': 'Ease off', '대를 세워': 'Rod up', '감아': 'Reel', '대를 낮춰': 'Rod down', '버텨': 'Hold',
   '대를 왼쪽으로': 'Rod left', '대를 오른쪽으로': 'Rod right', '감지 마': "Don't reel", '드랙 풀기': 'Loosen drag',
   '갸프 K': 'Gaff K', '턱 잡기 G': 'Lip grip G', '끌어와': 'Bring it in',
-  '구멍치기는 준비 중이다': 'Hole fishing is not ready yet', '거치대는 준비 중이다': 'Rod holders are not ready yet',
+  '구멍치기는 준비 중이다': 'Hole fishing is not ready yet', '거치대는 준비 중이다': 'Rod holders are not ready yet', '걸어 두자': 'Let\'s set it on the holder', '걸어 둔 낚싯대': 'Rods on holders', '손에 든 낚싯대가 물에 있다': 'The rod in your hands is still in the water',   // 375(2)
   '이 컴퓨터에서는 낚시 화면을 열 수 없다\n하드웨어 가속을 켜 보자': "This computer can't open the fishing view\nTry turning on hardware acceleration",
   '스풀이 바닥났다': 'The spool ran out', '바늘이 펴졌다': 'The hook straightened', '초릿대가 부러졌다': 'The rod tip snapped',
   '막힌 칸 X, 위험 빗금, 막대 눈금을 더합니다.': 'Adds an X to blocked tiles, stripes to danger, ticks to bars.',
