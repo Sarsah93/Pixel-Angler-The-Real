@@ -348,9 +348,9 @@ describe('324 — 새 어종 3(눈다랑어 · 황새치 · 청새치)', () => {
 });
 
 describe('324 — 큰 고기용 장비', () => {
-  it('대 20 · 릴 20 — id가 겹치지 않고 만든 곳 · 내구도 배수 · 자중이 있다', () => {
+  it('대 20 · 릴 22 — id가 겹치지 않고 만든 곳 · 내구도 배수 · 자중이 있다', () => {
     expect(BIG_GAME_ROD_SHOP.length).toBe(20);
-    expect(BIG_GAME_REEL_SHOP.length).toBe(20);
+    expect(BIG_GAME_REEL_SHOP.length).toBe(22);   // 374(2) 라인 카운터 지깅릴 둘
     const ids = [...ROD_SHOP, ...REEL_SHOP, ...BIG_GAME_ROD_SHOP, ...BIG_GAME_REEL_SHOP].map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const r of BIG_GAME_ROD_SHOP) {

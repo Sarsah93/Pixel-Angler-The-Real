@@ -255,6 +255,10 @@ export interface TuningConfig {
     pullIdle: number; pullDive: number; pullLateral: number; pullJump: number;
     /** 패턴에 **맞게 대응**하면 요구 장력 감쇠 (로드·드랙이 흡수) / 틀리면 증폭 */
     goodResponseMult: number; badResponseMult: number;
+    /** 374(2) 옆 달림에 맞받아 눕힐 때(사이드 프레셔) 몸부림 몫 배율 — 머리를 돌리는 값 */
+    counterSteerMult: number;
+    /** 374(2) 대를 곧게 겨눠 완충이 0일 때 몸부림 몫이 더 커지는 몫(1 + 이 값 × (1 − 완충)) */
+    straightShockMult: number;
     /** 릴링 부하 (배수 + 상수 kg) · 버티기(↑) 강성 배수 · 슬랙(무입력) 배수 */
     reelLoadMult: number; reelLoadKg: number; holdStiffMult: number; slackMult: number;
     /** 무입력(버티기) 시 드랙이 미끄러지는 상한 (라인 강도 대비 비율) */
@@ -1636,6 +1640,7 @@ export const TUNING: TuningConfig = {
     //   1.8kg 감성돔이 1.5호 목줄(2.7kg)에 124%를 띄웠다(시뮬 랜딩 0/300).
     pullIdle: 0.10, pullDive: 1.0, pullLateral: 0.8, pullJump: 0.35,
     goodResponseMult: 0.6, badResponseMult: 1.35,
+    counterSteerMult: 1.15, straightShockMult: 0.6,
     // reelLoadKg = 낚시인 자체 당김. 구 0.6은 1.5호 목줄의 22%를 상수로 먹었다 —
     //   소형어 슬랙 이탈은 132차 체급 게이트가 이미 막으므로 0.25로 낮춘다(133차).
     reelLoadMult: 1.10, reelLoadKg: 0.25, holdStiffMult: 1.1, slackMult: 0.7,
@@ -2243,6 +2248,8 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'fight.recoverRatePerSec', min: 0.0, max: 0.06, step: 0.005, category: 'balance', label: '스태미나 회복' },
   { path: 'fightPhys.goodResponseMult', min: 0.3, max: 1.0, step: 0.05, category: 'balance', label: '패턴 정대응 감쇠' },
   { path: 'fightPhys.badResponseMult', min: 1.0, max: 2.0, step: 0.05, category: 'balance', label: '패턴 오대응 증폭' },
+  { path: 'fightPhys.counterSteerMult', min: 1.0, max: 1.6, step: 0.05, category: 'balance', label: '옆 달림 맞받아 눕히기 하중' },
+  { path: 'fightPhys.straightShockMult', min: 0, max: 1.5, step: 0.05, category: 'balance', label: '곧게 겨눔 충격 더함' },
   { path: 'fightPhys.dragCapFrac', min: 0.6, max: 1.0, step: 0.05, category: 'balance', label: '드랙 미끄럼 상한' },
   { path: 'fightPhys.reelDragCapFrac', min: 0.7, max: 1.2, step: 0.01, category: 'balance', label: '릴링 중 드랙 상한' },
   { path: 'fightPhys.shockBreakFrac', min: 1.5, max: 5.0, step: 0.1, category: 'balance', label: '충격 파단 임계(배)' },

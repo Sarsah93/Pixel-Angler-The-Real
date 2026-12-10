@@ -2,8 +2,8 @@
  * @file RodCatalog.ts
  * @description 낚싯대 · 릴 제원표 (209차).
  *
- * - 상점 라인업(수산물 직판장 채비 코너) = `ROD_SHOP` 14자루 · `REEL_SHOP` 6개.
- * - 324차 큰 고기용 = `BIG_GAME_ROD_SHOP` 20자루 · `BIG_GAME_REEL_SHOP` 20개(돌돔 · 지깅 · 캐스팅 · 스탠드업 — 만든 곳별로 자중 · 내구도가 다르다).
+ * - 상점 라인업(수산물 직판장 채비 코너) = `ROD_SHOP` 14자루 · `REEL_SHOP` 7개(374(2) 라인 카운터 베이트릴 하나 더).
+ * - 324차 큰 고기용 = `BIG_GAME_ROD_SHOP` 20자루 · `BIG_GAME_REEL_SHOP` 22개(돌돔 · 지깅 · 캐스팅 · 스탠드업 — 만든 곳별로 자중 · 내구도가 다르다 · 374(2) 라인 카운터 지깅릴 둘).
  * - 이미 있던 대(아버지 대 · 사이소 민물대 · 이야기 보상 · 수제)는 `ROD_SPEC_BY_ID`에 제원만 붙인다.
  * - 제원은 아이템에 저장하지 않는다 — id로 조회(구세이브 백필 불필요), 모르는 id는 이름 · 가격으로 추정.
  *
@@ -160,7 +160,7 @@ export const BIG_GAME_ROD_SHOP: RodCatalogEntry[] = [
     descKo: '봉돌 25~40호를 싣는 대물 원투대. 굵은 원줄로 큰 참돔 · 혹돔을 받는다.' },
 ];
 
-/** 상점 릴 6개 */
+/** 상점 릴 7개 */
 const reel = (kind: 'spinning' | 'bait', size: number, maxDragKg: number, gearRatio: number, lineCapM: number, castMult: number): ReelItemSpec =>
   ({ kind, size, maxDragKg, gearRatio, lineCapM, castMult });
 
@@ -183,6 +183,10 @@ export const REEL_SHOP: ReelCatalogEntry[] = [
     descKo: '고기어 · 강한 드랙의 쇼어지깅릴. 지그를 빠르게 감아 올리고 청물의 첫 질주를 버틴다.' },
   { id: 'reel_bait_150', nameKo: '레드씨 150 베이트릴', priceWon: 178000, spec: reel('bait', 150, 9, 6.3, 200, 0.85),
     descKo: '타이라바 · 슬로우지깅용 베이트릴. 클러치를 눌러 발밑에 떨어뜨리고 일정하게 감는다. 베이트대에만 맞는다.' },
+  // 374(2) 라인 카운터 — 그림은 아직 없다(베이트릴 그림을 쓴다 · Gemini로 그릴 자리 `art`)
+  { id: 'reel_bait_150c', nameKo: '레드씨 150 카운터 베이트릴', priceWon: 236000, art: 'item_reel_bait_150c',
+    spec: { ...reel('bait', 150, 9, 6.3, 200, 0.85), weightG: 245, lineCounter: 'digital' },
+    descKo: '레드씨 150에 숫자 창을 단 것. 풀린 줄이 0.1m까지 뜬다 — 바닥이 몇 m인지, 입질이 어느 깊이였는지 안다.' },
 ];
 
 /**
@@ -246,6 +250,13 @@ export const BIG_GAME_REEL_SHOP: ReelCatalogEntry[] = [
   { id: 'reel_jig_daio_35', nameKo: '다이오 솔티가 지깅 35', priceWon: 498000, art: 'item_reel_jig_daio',
     spec: bigReel('다이오', 1.25, 620, 'bait', 450, 15, 6.3, 533, 0.8),
     descKo: '드랙 15kg — 큰 잿방어를 바닥에서 떼어 내는 힘 있는 지깅릴.' },
+  // 374(2) 라인 카운터 지깅릴 — 숫자 바퀴(배터리 없음) · 액정(0.1m). 그림은 아직 없다(지깅릴 그림을 쓴다)
+  { id: 'reel_jig_banex_300c', nameKo: '바넥스 카이젠 지깅 300 카운터', priceWon: 198000, art: 'item_reel_jig_banex_c',
+    spec: { ...bigReel('바넥스', 1.0, 505, 'bait', 350, 9, 5.8, 380, 0.82), lineCounter: 'mechanical' },
+    descKo: '카이젠 300에 톱니 숫자 바퀴를 달았다. 풀린 줄을 1m 단위로 센다 — 배터리가 없어 바닷물에 덜 탄다.' },
+  { id: 'reel_jig_somano_2000c', nameKo: '소마노 오션지거 2000 CT', priceWon: 628000, art: 'item_reel_jig_somano_c',
+    spec: { ...bigReel('소마노', 1.3, 640, 'bait', 400, 10, 6.2, 400, 0.8), lineCounter: 'digital' },
+    descKo: '오션지거 2000에 액정 카운터. 지그가 지금 몇 m에 있는지 0.1m까지 보여 준다 — 어군이 있는 층을 다시 노린다.' },
   // ── 레버 드랙 트롤링 · 스탠드업 릴 ──
   { id: 'reel_ld_daio_50', nameKo: '다이오 씨라인 LD 50', priceWon: 520000, art: 'item_reel_ld_daio',
     spec: bigReel('다이오', 1.2, 2350, 'bait', 1000, 22, 3.1, 3200, 0.45, true),

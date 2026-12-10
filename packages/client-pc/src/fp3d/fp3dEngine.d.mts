@@ -33,6 +33,8 @@ export interface Fp3dExt {
   gameBody?: boolean;
   /** 374 시안 E2 — 릴 옆 반고리는 게임이 그린다(엔진의 릴 둘레 장력 호를 끈다) */
   gameRing?: boolean;
+  /** 374(2) 설정 「화면 흔들림」을 끔 — 고기 몸부림에 시점이 떨리지 않는다(넘어짐 · 쏠림은 그대로) */
+  calm?: boolean;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
@@ -81,11 +83,13 @@ export interface Fp3dScreen {
   slip: number;
   /** 대 끝에 걸린 힘(kg) */
   tipKg: number;
+  /** 374(2) 풀린 줄(m) — 싸움 중엔 고기까지 · 흘리는 동안엔 채비까지(라인 카운터 릴 숫자 창) */
+  lineM?: number;
   /** 싸움 안내 한마디 · 화살표 */
   /** 373 D 싸움 안내 — 주인공 혼잣말 한 줄 · 가리킬 자리 · 쓸 키 · 화살표 · 릴 고리 */
   /** 373 D 들어 보인 고기 입 자리(0~1 — 기록지 사진을 그쪽으로 자른다) */
   hold?: [number, number] | null;
-  word: { w: string; arrow: string | null; at?: 'tip' | 'reel' | 'low'; keys?: string[]; ring?: 'reel' } | null;
+  word: { w: string; arrow: string | null; at?: 'tip' | 'reel' | 'low'; keys?: string[] } | null;
   /** 373 C 엔진이 한 말(n = 몇 번째 — 바뀌면 새 말) */
   say: { t: string; cls: string; n: number } | null;
 }

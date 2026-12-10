@@ -54,7 +54,8 @@ export interface FightInput {
   /**
    * 로드 스티어 (←=-1 / 없음=0 / →=+1) — 파이트 2D 밀당 (2026-07).
    * 횡이동(lateral) 러닝 방향과 **같은 쪽으로 눕히면** 측면하중이 줄어 텐션 완화(버티기),
-   * **반대쪽(카운터 스티어)** 은 텐션이 치솟는 대신 물고기 머리를 돌려 제압(진행 보너스).
+   * **반대쪽(카운터 스티어 · 사이드 프레셔)** 은 하중이 조금 더 걸리는 대신(`counterSteerMult` — 드랙이 받는다) 물고기 머리를 돌려 제압(진행 보너스).
+   * 374(2) 둘 다 맞는 수다 — 달리는 쪽에 테트라포드 · 여가 있으면 반대로, 드랙이 울 만큼 버거우면 따라.
    */
   steerDir?: -1 | 0 | 1;
   /** 피로 페이즈 추진 게이트 (FishFatigueModel.thrustGate — 0.2~1.5). 미지정 = 1 */
@@ -79,6 +80,12 @@ export interface FightInput {
    * 릴 최대 드랙(`reelDragKg`)보다 세게 잠글 수는 없다. 미지정 = 옛 규칙(줄 세기 × 0.85 / 감는 중 0.97).
    */
   dragKg?: number;
+  /**
+   * 374(2) **대의 완충(0~1)** — 대와 대 끝에서 나가는 줄이 이루는 각으로 호출부가 정한다(사용자 결정 「곧게 겨눔 — 넣는다」).
+   * 1 = 대가 줄에 대해 크게 휘어 몸부림을 받아 낸다 · 0 = 대 끝을 고기 쪽으로 곧게 겨눠 휨이 없다(줄이 터지는 대표 실수).
+   * 순간 가속(몸부림) 몫이 `1 + straightShockMult × (1 − 완충)`배로 줄에 간다. 미지정 = 1(옛 호출부 그대로).
+   */
+  rodCushion?: number;
 }
 
 export type FightEvent = 'none' | 'landed' | 'escaped' | 'line_break' | 'hook_off';
@@ -402,10 +409,15 @@ export class FightingPhase {
       : this.pattern === 'lateral' ? P.pullLateral
       : this.pattern === 'jump' ? P.pullJump
       : P.pullIdle;
-    const respMult = response === 'good' ? P.goodResponseMult : response === 'bad' ? P.badResponseMult : 1;
+    // 374(2) 옆 달림에 맞받아 눕히기(사이드 프레셔) — 머리를 돌려 빨리 제압하는 대신 하중이 조금 더 걸린다(드랙이 받아 낸다).
+    //   따라 눕히기 = 정대응(×0.6 · 힘을 뺀다 — 고기는 계속 달리고 줄이 나간다). 둘 다 맞는 수(사용자 결정 「둘 다 맞는 수」).
+    const counter = this.pattern === 'lateral' && (input.steerDir ?? 0) === -this.lateralDir;
+    const respMult = response === 'good' ? P.goodResponseMult : response === 'bad' ? P.badResponseMult : counter ? P.counterSteerMult : 1;
+    // 374(2) 대의 완충 — 곧게 겨누면 몸부림이 휨에 먹히지 않고 줄로 바로 간다
+    const shockK = 1 + P.straightShockMult * (1 - Math.max(0, Math.min(1, input.rodCushion ?? 1)));
     // 133차 — 체형: 정적 하중 = 물살 받는 면적 / 순간 가속 = 직선 추력
     let demand = this.weightKg * (P.staticFrac * this.form.staticMult
-      + this.burst * this.form.burst * patternMult * gate * respMult);
+      + this.burst * this.form.burst * patternMult * gate * respMult * shockK);
     // 몸을 비트는 어종(장어·리본형)은 요구 장력이 주기적으로 출렁인다 — 지치면(gate↓) 잦아든다
     if (this.form.thrashAmp > 0) {
       this.thrashPhase += dtSec * this.form.thrashHz * Math.PI * 2;

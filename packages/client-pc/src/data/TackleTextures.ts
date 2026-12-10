@@ -225,6 +225,9 @@ export function reelArtKey(id: string, nameKo = ''): string {
   const base = baseId(id);
   const own = getReelCatalogEntry(base)?.art;   // 324차 — 이 릴만의 그림
   if (own && TACKLE_IMAGE_FILES[own]) return own;
+  // 374(2) 라인 카운터 릴은 그림이 아직 없다 — 숫자 창 없는 같은 릴의 그림(`…_c` → `…`)을 빌린다
+  const sib = own?.replace(/_?c$/, '');
+  if (sib && sib !== own && TACKLE_IMAGE_FILES[sib]) return sib;
   const s = reelSpecFor(base, nameKo);
   if (s.kind === 'bait') return 'item_bait_reel';
   if (LEVER_REEL_IDS.has(base) || /레버|LBD/.test(nameKo)) return 'item_reel_lever';

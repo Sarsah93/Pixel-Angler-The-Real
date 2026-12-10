@@ -81,6 +81,11 @@ export interface ReelItemSpec {
   durabilityMult?: number;
   /** 324차 — 레버 드랙(트롤링 · 스탠드업 릴). 드랙을 레버로 그때그때 조인다 — 큰 고기 전용 */
   leverDrag?: boolean;
+  /**
+   * 374(2) 라인 카운터 — 풀린 줄 길이(m)를 보여 주는 숫자 창(선상 · 지깅 베이트 · 양축릴).
+   * `digital` = 액정(0.1m 단위) · `mechanical` = 톱니로 도는 숫자 바퀴(1m 단위). 없으면 숫자 창이 없다
+   */
+  lineCounter?: 'digital' | 'mechanical';
 }
 
 /** 채비 무게가 대의 적합 범위 어디에 있나 */

@@ -45,6 +45,7 @@ import { WorldDepletionStore } from '../../store/WorldDepletionStore.js';
 import { StoryStore } from '../../store/StoryStore.js';
 import { KarmaStore } from '../../store/KarmaStore.js';
 import { playSfx } from '../../audio/SfxBank.js';
+import { shakeScreen } from '../../ui/ScreenShake.js';
 
 /** 씬이 넘기는 접근자 — 씬 내부를 직접 만지지 않는다 */
 export interface ForageHost {
@@ -1001,7 +1002,7 @@ export class ForageSystem {
         const dx = p.x - (s.tx * this.host.tr + this.host.tr / 2), dy = p.y - (s.ty * this.host.tr + this.host.tr / 2);
         const l = Math.hypot(dx, dy) || 1;
         this.host.knockback(dx / l, dy / l);
-        this.host.scene.cameras.main.shake(160, 0.005);
+        shakeScreen(this.host.scene, 160, 0.005);
         this.host.floatingHint(safety.warning ? '너울에 미끄러졌다! 갯바위 주의' : '이끼에 미끄러졌다!');
         // 125차: 단발 HP 감소 → 상태이상 승격 (골절 20% / 출혈 35%) · 127차 면역력 경유
         const r = Math.random();
@@ -1069,7 +1070,7 @@ export class ForageSystem {
     const inj = forageInjuryRoll(c, h.tool, InventoryStore.wearingGloves, Math.random, GameState.skillMult('hand_injury'));
     if (inj.injured) {
       GameState.updatePlayer({ stamina: Math.max(0, GameState.player.stamina - TUNING.forage.handInjuryStamina) });
-      this.host.scene.cameras.main.shake(140, 0.004);
+      shakeScreen(this.host.scene, 140, 0.004);
       const stName = inj.status && GameState.rollStatus(inj.status, 1) ? (inj.status === 'bio_poison' ? '생물중독' : '출혈') : '';
       const msg = inj.dropped
         ? `${c.nameKo}에 손을 다쳐 놓쳤다${stName ? ` · ${stName}` : ''}`
@@ -1202,7 +1203,7 @@ export class ForageSystem {
         if (where === 'cooler') CoolerStore.removeAt(coolerIdx);
         else InventoryStore.removeQty(invId, 1);
         this.host.scene.cameras.main.flash(260, 200, 40, 40);
-        this.host.scene.cameras.main.shake(200, 0.006);
+        shakeScreen(this.host.scene, 200, 0.006);
         // 229차 — 가진 돈으로 바로 낼 수 있으면 잃고, 모자라면 파산(암전 · 처음부터 — 사용자 지정).
         //   금액은 `enforcementFineWon`(기본 금액 · 가진 돈 비율 · 한도). `addCoins`는 모자라면 한 푼도 깎지 않고 false다
         if (enf.fineWon > 0 && !GameState.addCoins(-enf.fineWon, false, 'fine')) {

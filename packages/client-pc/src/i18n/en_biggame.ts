@@ -79,6 +79,11 @@ export const EN_BIGGAME: Record<string, string> = {
   '지깅 양축릴의 표준. 합사 3호 400m · 클러치를 눌러 지그를 곧장 내린다.': 'The standard jigging conventional reel. PE 3 × 400m — thumb the clutch and drop the jig straight down.',
   '다이오 솔티가 지깅 35': 'Daio Saltiga Jigging 35',
   '드랙 15kg — 큰 잿방어를 바닥에서 떼어 내는 힘 있는 지깅릴.': '15kg of drag — a powerful jigging reel for lifting big greater amberjack off the bottom.',
+  // 374(2) 라인 카운터 지깅릴
+  '바넥스 카이젠 지깅 300 카운터': 'Banex Kaizen Jigging 300 Counter',
+  '카이젠 300에 톱니 숫자 바퀴를 달았다. 풀린 줄을 1m 단위로 센다 — 배터리가 없어 바닷물에 덜 탄다.': 'A Kaizen 300 with a geared number wheel. Counts line out by the metre — no battery, so salt water bothers it less.',
+  '소마노 오션지거 2000 CT': 'Somano Ocean Jigger 2000 CT',
+  '오션지거 2000에 액정 카운터. 지그가 지금 몇 m에 있는지 0.1m까지 보여 준다 — 어군이 있는 층을 다시 노린다.': 'An Ocean Jigger 2000 with an LCD counter. Shows how deep the jig is to 0.1m — so you can go back to the layer the school was holding in.',
   '다이오 씨라인 LD 50': 'Daio Sealine LD 50',
   '보급형 레버 드랙 릴. 드랙 22kg · 굵은 줄을 깊이 감는다 — 눈다랑어 · 청새치급.': 'An entry lever-drag reel. 22kg of drag and deep capacity for thick line — bigeye and marlin class.',
   '펜슨 인터내셔널 30': 'Penson International 30',

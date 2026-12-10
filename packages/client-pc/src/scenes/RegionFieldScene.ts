@@ -281,6 +281,7 @@ import { playMusic, type MusicPlace } from '../audio/Music.js';
 import { weatherSoundLevels } from '../audio/WeatherSound.js';
 import { BuildingKind, BUILDING_LABEL, BUILDING_GOODS, shopHoursState, shopHoursFor, BUILDING_KIND_CYCLE, SHOP_CATALOG, shopDefFor, ShopEntry, packQtyOf, packLabelOf, lureTemplate } from '../data/ShopCatalog.js';
 import { playSfx } from '../audio/SfxBank.js';
+import { shakeScreen } from '../ui/ScreenShake.js';
 
 interface RegionFieldInit {
   region: string;
@@ -4001,7 +4002,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!rod || !InventoryStore.setFault(rod, fault)) return;
     if (fault === 'rod_tip') InventoryStore.rodTipWrapped = false;
     playSfx('deny');
-    this.cameras.main.shake(120, 0.003);
+    shakeScreen(this, 120, 0.003);
     this.floatingHint(fault === 'rod_tip' ? '딱 — 초릿대가 부러졌다' : '툭 — 끝 가이드가 깨졌다');
     this.hud?.pushLog(`[장비] ${rod.name} — ${GEAR_FAULTS[fault].labelKo}. ${why}`);
   }
@@ -6361,7 +6362,7 @@ export class RegionFieldScene extends Phaser.Scene {
           this.knockUntil = now + 260;
           const st = GameState.player.stamina;
           GameState.updatePlayer({ stamina: Math.max(0, st - 20) });
-          this.cameras.main.shake(180, 0.006);
+          shakeScreen(this, 180, 0.006);
           this.hud?.pushLog('[사고] 차량과 부딪혔습니다 — HP -20% · 차량 정지');
         }
       }

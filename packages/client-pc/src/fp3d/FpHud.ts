@@ -3,8 +3,8 @@
  * @description 373차 D — 1인칭 화면 위 것들을 다시 짰다(사용자 지시 「'?', '그만하기', '어창/밑밥' 디자인 바꾸라니까」 ·
  * 「'감아' … 너무 명령조 · AI 같지 않으면서 · 너무 많은 글이 아니면서 · 필요하면 화살표/하이라이트」 · 「글을 상시로 띄우면 안 되지 — 상황에 맞게」).
  *
- * - 허리 벨트(`FpBelt` — 시안 B4): 화면 아래 가운데 가죽 띠 한 줄에 칸 넷(뜰채 N · 갸프 K · 가방 I · 어창 수).
- *   평소엔 흐리고, 쓸 때가 오면(고기가 다 왔다 · 안내가 그 키를 말한다) 그 칸이 황동으로 빛난다.
+ * - 허리 벨트(`FpBelt` — 시안 B4): 화면 아래 가운데 칸 넷(뜰채 N · 갸프 K · 가방 I · 어창 수 — 374(2)에 뒤 가죽 띠는 걷었다).
+ *   평소엔 조금 흐리고, 쓸 때가 오면(고기가 다 왔다 · 안내가 그 키를 말한다) 그 칸이 황동으로 빛난다.
  *   「? 그만하기」 단추 · 파란 어창 상자는 없앴다 — 그만두기는 ESC 일시정지 메뉴(필드 · 집 · 가게와 같은 길).
  * - 상황 한마디(`FpGuideLine` — 시안 D2): 엔진이 정한 주인공의 혼잣말 한 줄을 그 일이 일어난 자리 옆(대 끝 · 릴 · 발밑)에
  *   흰 테 글자로 잠깐 띄우고, 쓸 키는 종이 키캡 칩으로 앞에 붙인다. 화살표 · 릴 둘레 고리는 엔진 겹침 그림이 그린다.
@@ -55,24 +55,19 @@ export interface BeltSlotState {
 }
 
 const SLOT = 46, GAP = 12;
+/** 374(2) 칸 색 — 창 칸(UI.raised · inset)보다 한 단 밝게(바다 · 하늘 위에서 칸이 묻히지 않게) */
+const SLOT_RIM = 0x6a7486, SLOT_FILL = 0x3d4554, SLOT_EMPTY = 0x2c323d;
 
 export class FpBelt {
   readonly root: Phaser.GameObjects.Container;
   private slots: { key: string; frame: Phaser.GameObjects.Graphics; icon?: Phaser.GameObjects.GameObject; itemId?: string; count: Phaser.GameObjects.Text; x: number }[] = [];
-  private alpha = 0.6;
+  private alpha = 0.85;
 
   constructor(private readonly scene: Phaser.Scene, keys: BeltSlotState['key'][]) {
     const n = keys.length, W = n * SLOT + (n - 1) * GAP;
     const cx = GAME_WIDTH / 2, y = GAME_HEIGHT - 40;
     this.root = scene.add.container(0, 0).setDepth(92);
-    // 가죽 띠(칸 뒤로 지나간다)
-    const strap = scene.add.graphics();
-    strap.fillStyle(0x2c1d10, 1).fillRect(cx - W / 2 - 40, y - 9, W + 80, 18);
-    strap.fillStyle(0x5c3f26, 1).fillRect(cx - W / 2 - 39, y - 8, W + 78, 16);
-    strap.fillStyle(0x8a623c, 1).fillRect(cx - W / 2 - 39, y - 8, W + 78, 2);
-    strap.fillStyle(0x3b2816, 1);
-    for (let x = cx - W / 2 - 34; x < cx + W / 2 + 36; x += 8) strap.fillRect(x, y + 5, 3, 1);   // 바느질
-    this.root.add(strap);
+    // 374(2) 사용자 지시 「슬롯들 뒤에 있는 나무 판떼기만 제거 · 슬롯들 조금 더 밝은 톤으로」 — 띠 없이 칸만 선다
     keys.forEach((k, i) => {
       const x = cx - W / 2 + i * (SLOT + GAP) + SLOT / 2;
       const frame = scene.add.graphics();
@@ -110,12 +105,12 @@ export class FpBelt {
       const x = s.x - SLOT / 2, yy = y - SLOT / 2;
       const pulse = st.hot ? 0.5 + 0.5 * Math.sin(now / 180) : 0;
       g.fillStyle(UI.edge, 1).fillRect(x, yy, SLOT, SLOT);
-      g.fillStyle(st.hot ? UI.brass : UI.bevelHi, st.hot ? 0.6 + 0.4 * pulse : 1).fillRect(x + 1, yy + 1, SLOT - 2, SLOT - 2);
-      g.fillStyle(st.item ? UI.raised : UI.inset, 1).fillRect(x + 3, yy + 3, SLOT - 6, SLOT - 6);
+      g.fillStyle(st.hot ? UI.brass : SLOT_RIM, st.hot ? 0.6 + 0.4 * pulse : 1).fillRect(x + 1, yy + 1, SLOT - 2, SLOT - 2);
+      g.fillStyle(st.item ? SLOT_FILL : SLOT_EMPTY, 1).fillRect(x + 3, yy + 3, SLOT - 6, SLOT - 6);
       (s.icon as unknown as { setAlpha?(a: number): void } | undefined)?.setAlpha?.(st.item ? 1 : 0.3);
     }
     // 평소엔 흐리게 · 쓸 때가 오면 또렷하게
-    const want = focus || states.some((s) => s.hot) ? 1 : 0.6;
+    const want = focus || states.some((s) => s.hot) ? 1 : 0.85;
     this.alpha += (want - this.alpha) * Math.min(1, dt * 6);
     this.root.setAlpha(this.alpha);
   }
@@ -261,6 +256,57 @@ export class FpFightRing {
 
 /** 잃은 채비 한 칸 */
 export interface FpLostItem { item: InvItem; qty: number }
+
+/**
+ * 374(2) 라인 카운터 숫자 창(물음 q19 — 사용자 결정 「라인 카운터 릴일 때만」).
+ * 장착한 릴이 숫자 창을 달았으면(`ReelItemSpec.lineCounter`) 릴 아래에 풀린 줄(m)을 띄운다 — 싸움 중엔 고기까지, 흘리는 동안엔 채비까지.
+ * 액정(`digital`) = 연두빛 바탕에 검은 숫자 0.1m · 숫자 바퀴(`mechanical`) = 검은 칸 셋에 흰 숫자 1m.
+ */
+export class FpLineCounter {
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly label: Phaser.GameObjects.Text;
+  private alpha = 0;
+
+  constructor(scene: Phaser.Scene) {
+    this.g = scene.add.graphics().setDepth(71).setScrollFactor(0);
+    this.label = scene.add.text(0, 0, '', { fontFamily: '"Courier New", monospace', fontSize: '15px', color: '#1d2a1a', fontStyle: 'bold' })
+      .setOrigin(0.5).setDepth(72).setScrollFactor(0);
+    this.g.setAlpha(0); this.label.setAlpha(0);
+  }
+
+  /** kind = 그 릴의 숫자 창(없으면 숨김) · reel = 릴 화면 자리 · lineM = 풀린 줄 */
+  update(kind: 'digital' | 'mechanical' | undefined, reel: { x: number; y: number } | null, lineM: number, dt: number): void {
+    const on = !!kind && !!reel;
+    this.alpha += ((on ? 1 : 0) - this.alpha) * Math.min(1, dt * 8);
+    this.g.setAlpha(this.alpha); this.label.setAlpha(this.alpha);
+    if (!on || !reel) return;
+    const W = 74, H = 24, cx = reel.x - 124, cy = reel.y + 40;   // 반고리(릴 왼쪽 · 반지름 30) 바로 아래
+    const x = cx - W / 2, y = cy - H / 2, g = this.g;
+    g.clear();
+    g.fillStyle(0x0c0e12, 0.9).fillRect(x - 2, y - 2, W + 4, H + 4);
+    const m = Math.max(0, lineM);
+    if (kind === 'digital') {
+      g.fillStyle(0x9fae8c, 1).fillRect(x, y, W, H);
+      g.fillStyle(0xb8c6a2, 1).fillRect(x, y, W, 2);
+      this.label.setColor('#1d2a1a').setText(`${m.toFixed(1)}m`);
+    } else {
+      // 숫자 바퀴 셋 — 칸마다 위아래 그늘(둥근 바퀴)
+      const cw = 18, gap = 3, x0 = cx - (cw * 3 + gap * 2) / 2 - 8;
+      g.fillStyle(0x2a2620, 1).fillRect(x, y, W, H);
+      for (let i = 0; i < 3; i++) {
+        const xx = x0 + i * (cw + gap);
+        g.fillStyle(0x111111, 1).fillRect(xx, y + 2, cw, H - 4);
+        g.fillStyle(0x000000, 0.5).fillRect(xx, y + 2, cw, 3).fillRect(xx, y + H - 5, cw, 3);
+      }
+      const d = String(Math.min(999, Math.round(m))).padStart(3, '0').split('').join(' ');
+      this.label.setColor('#f0ece1').setText(`${d} m`);
+    }
+    this.label.setPosition(cx, cy);
+  }
+
+  setVisible(v: boolean): void { this.g.setVisible(v); this.label.setVisible(v); }
+  destroy(): void { this.g.destroy(); this.label.destroy(); }
+}
 
 /**
  * 놓친 순간 — 3D 장면 위에 한마디(「줄이 터졌다」)와 잃은 채비 그림 줄만 띄운다. 까닭은 일지(J)에 남기고,

@@ -1596,12 +1596,7 @@ function drawOverlay(reelPos, tipPos, tensionFrac, tut) {
     ox.lineWidth = 2 * u; ox.strokeStyle = tensionFrac > 0.85 ? '#ff5a4a' : tensionFrac > 0.6 ? '#f0c830' : '#e8eef2';
     ox.beginPath(); ox.arc(sx, sy, r, a0, a0 + (a1 - a0) * cl(tensionFrac, 0, 1)); ox.stroke();
   }
-  if (tut?.ring === 'reel' && sz <= 1) {
-    // 373 D 릴 둘레 숨 쉬는 고리 — 「여기」를 가리킨다(글 대신)
-    const k = 0.5 + 0.5 * Math.sin(performance.now() / 220), r = (16 + 4 * k) * u;
-    ox.lineWidth = 3 * u; ox.strokeStyle = 'rgba(0,0,0,0.55)'; ox.beginPath(); ox.arc(sx, sy, r, 0, Math.PI * 2); ox.stroke();
-    ox.lineWidth = 2 * u; ox.strokeStyle = `rgba(240,192,64,${(0.55 + 0.45 * k).toFixed(2)})`; ox.beginPath(); ox.arc(sx, sy, r, 0, Math.PI * 2); ox.stroke();
-  }
+  // 374(2) 릴 둘레 숨 쉬는 고리(373 D)는 없앴다 — 사용자 지시 「이 노란 링 불필요하지 않을지」 · 조작은 화면 어디서나(좌클릭 · R)라 릴을 가리킬 일이 없고, 키 칩이 같은 말을 한다
   if (tut?.arrow) {
     let [tx, ty] = toScreen(tipPos); tx = cl(tx, 30 * u, IW - 30 * u); ty = cl(ty, 30 * u, IH - 60 * u);
     if (tut.arrow === 'wheel') {
@@ -1646,7 +1641,10 @@ function tutorState(tension, slip) {
     ? { say: '수면 가까이 솟구쳐 먹물을 쏩니다 — 대를 낮추고 감기를 멈추세요', why: '대 끝이 크게 튕기면 오징어가 물을 뿜으며 달아나는 것 — 세게 당기면 다리가 찢겨 빠집니다', arrow: 'down' }
     : { say: '바늘털이! 대를 낮추고 감기를 멈추세요', why: '고기가 솟구쳐 머리를 흔듭니다 — 줄이 팽팽하면 바늘이 튕겨 나갑니다', arrow: 'down' };
   if (st.pattern === 'dive') return { say: '바닥으로 파고듭니다! 대를 세워 버티세요', why: '대가 물 쪽으로 쭉 빨려 들고 그림자가 깊어져 흐려집니다 — 바닥 바위에 줄이 쓸리기 전에 띄워야 합니다', arrow: 'up' };
-  if (st.pattern === 'lateral') return { say: `옆으로 달립니다! 대를 ${st.lateralDir > 0 ? '왼쪽' : '오른쪽'}으로 눕히세요`, why: '줄이 한쪽으로 끌려가며 대가 옆으로 휩니다 — 반대로 눕히면 고기 머리가 돌아섭니다', arrow: st.lateralDir > 0 ? 'left' : 'right' };
+  if (st.pattern === 'lateral') return F.latBlock || !(tension > 0.7 || slip > 0.05)
+    ? { say: `옆으로 달립니다! 대를 ${st.lateralDir > 0 ? '왼쪽' : '오른쪽'}으로 눕혀 머리를 돌리세요`, why: F.latBlock ? '그쪽으로 가면 줄이 테트라포드 · 바위에 쓸립니다 — 반대로 눕히면(사이드 프레셔) 고기 머리가 돌아섭니다' : '반대로 눕히면(사이드 프레셔) 고기 머리가 돌아서 빨리 지칩니다 — 하중은 드랙이 받습니다', arrow: st.lateralDir > 0 ? 'left' : 'right' }
+    : { say: `세게 달립니다 — 대를 ${st.lateralDir > 0 ? '오른쪽' : '왼쪽'}으로 따라 눕혀 힘을 빼세요`, why: '따라 눕히면 줄에 걸리는 힘이 줄어듭니다 — 대신 고기는 계속 달려 줄이 나갑니다', arrow: st.lateralDir > 0 ? 'right' : 'left' };
+  if ((F.cushion ?? 1) < 0.2 && tension > 0.35) return { say: '대 끝이 고기를 곧게 겨눕니다 — 세워서 휘게 하세요', why: '대가 휘지 않으면 몸부림이 줄에 그대로 가서 터집니다', arrow: 'up' };
   if (slip > 0.05) return { say: '드랙이 줄을 내줍니다 — 감지 말고 대를 세워 버티세요', why: '「지이익」 = 고기 힘이 드랙보다 셉니다. 이때 감으면 들어오지 않고 줄만 꼬입니다' };
   if (tension > 0.85) return { say: '줄이 한계! 휠을 아래로 돌려 드랙을 푸세요', why: '대가 끝까지 휘어 떨리고 줄이 웁니다', arrow: 'wheel' };
   if (st.slackRisk > 0.4) return { say: '줄이 느슨합니다 — 감으세요', why: '대가 펴지고 줄이 처지면 바늘이 빠집니다' };
@@ -1674,16 +1672,23 @@ function tutWord(tension, slip) {
   }
   if (LAND.mode) return null;
   if (!F.on || !st) return null;
-  if (F.free) return { w: '물고 달린다. 베일을 닫아 걸자', at: 'reel', keys: ['R'], ring: 'reel', arrow: null };
+  if (F.free) return { w: '물고 달린다. 베일을 닫아 걸자', at: 'reel', keys: ['R'], arrow: null };
   if (F.wedge) return { w: '바위 틈에 박혔다. 잠깐 늦춰 주자', at: 'tip', arrow: null };
   if (F.rub) return { w: '줄이 바위에 쓸린다. 대를 세워 띄우자', at: 'tip', arrow: 'up' };
-  if (F.t < 2.2) return { w: '걸렸다! 천천히 감아 들이자', at: 'reel', keys: ['LMB'], ring: 'reel', arrow: null };
+  if ((F.cushion ?? 1) < 0.2 && tension > 0.35) return { w: '대가 줄과 일자다. 세워서 휘게 하자', at: 'tip', arrow: 'up' };   // 374(2) 곧게 겨눔
+  if (F.t < 2.2) return { w: '걸렸다! 천천히 감아 들이자', at: 'reel', keys: ['LMB'], arrow: null };
   if (F.rise > 0 || F.jump || st.pattern === 'jump') return { w: spec().ceph ? '솟구쳐 먹물을 쏜다. 감기를 멈추자' : '솟구친다. 대를 낮춰 받아 주자', at: 'tip', arrow: 'down' };
   if (st.pattern === 'dive') return { w: '바닥으로 파고든다. 대를 세워 버티자', at: 'tip', arrow: 'up' };
-  if (st.pattern === 'lateral') return { w: '옆으로 달린다. 대를 반대로 눕히자', at: 'tip', arrow: st.lateralDir > 0 ? 'left' : 'right' };
-  if (slip > 0.05) return { w: '드랙이 운다. 지금은 감지 말고 버티자', at: 'reel', ring: 'reel', arrow: null };
+  // 374(2) 옆 달림은 두 수 다 맞다 — 쓸릴 쪽이면 반대로(머리 돌리기) · 버거우면 따라(힘 빼기) · 아니면 반대로(빨리 제압)
+  if (st.pattern === 'lateral') {
+    const opp = st.lateralDir > 0 ? 'left' : 'right', same = st.lateralDir > 0 ? 'right' : 'left';
+    if (F.latBlock) return { w: '쓸릴 쪽으로 달린다. 반대로 눕혀 머리를 돌리자', at: 'tip', arrow: opp };
+    if (tension > 0.7 || slip > 0.05) return { w: '옆으로 세게 달린다. 따라 눕혀 힘을 빼자', at: 'tip', arrow: same };
+    return { w: '옆으로 달린다. 반대로 눕혀 머리를 돌리자', at: 'tip', arrow: opp };
+  }
+  if (slip > 0.05) return { w: '드랙이 운다. 지금은 감지 말고 버티자', at: 'reel', arrow: null };
   if (tension > 0.85) return { w: '줄이 버거워한다. 드랙을 조금 풀어 주자', at: 'reel', keys: ['Wheel'], arrow: 'wheel' };
-  if (st.slackRisk > 0.4) return { w: '줄이 늘어졌다. 감아서 팽팽하게', at: 'reel', keys: ['LMB'], ring: 'reel', arrow: null };
+  if (st.slackRisk > 0.4) return { w: '줄이 늘어졌다. 감아서 팽팽하게', at: 'reel', keys: ['LMB'], arrow: null };
   if (F.dist < 9 && (st.subdue ?? 0) > 45) return F.kg > 6 && !spec().ceph
     ? { w: '다 왔다. 갸프로 찍어 올리자', at: 'low', keys: ['K'], arrow: 'down' }
     : { w: '다 왔다. 뜰채로 뜰까, 턱을 잡을까', at: 'low', keys: ['N', 'G'], arrow: 'down' };
@@ -1771,6 +1776,7 @@ const injArm = () => (P.inj.bruise > 0 ? 0.85 : 1) * (P.inj.wrist ? 0.7 : 1);
 const injReel = () => (P.inj.wrist ? 0.7 : 1);
 /** 줄이 닿는 몸 찾기 — 선분 A→B가 테트라포드 · 사석 구를 지나면 가장 깊이 파고든 것 */
 const _cq = new THREE.Vector3(), _cc = new THREE.Vector3();
+const _cv = new THREE.Vector3();   // 374(2) 대 완충 계산용
 function contactOnSeg(A, B) {
   const minx = Math.min(A.x, B.x), maxx = Math.max(A.x, B.x), minz = Math.min(A.z, B.z), maxz = Math.max(A.z, B.z);
   const AB = B.clone().sub(A), L2 = AB.lengthSq(); if (L2 < 1e-6) return null;
@@ -2356,7 +2362,7 @@ function frame(now) {
   const yaw = (camYaw() + follow) * D2R;
   const fwdH = V(Math.sin(yaw), 0, -Math.cos(yaw)), right = V(Math.cos(yaw), 0, Math.sin(yaw)), up = V(0, 1, 0);
   BODY.fwd.copy(fwdH); BODY.right.copy(right); BODY.up.copy(up);
-  const lean = Math.min(0.12, ROD.pull * 0.09), shake = F.kickT > 0 ? (Math.random() - 0.5) * 0.01 : 0;
+  const lean = Math.min(0.12, ROD.pull * 0.09), shake = F.kickT > 0 && !EXT.calm ? (Math.random() - 0.5) * 0.01 : 0;
   const fall = P.fallT > 0 ? Math.sin(Math.min(1, (1.8 - P.fallT) / 0.3) * Math.PI / 2) * Math.min(1, P.fallT / 0.6) : 0;
   // 넘어지는 시점 — 원인마다: 옮겨 디디다 = 털썩 주저앉으며 옆으로 · 고기가 확 당겨 = 물 쪽으로 고꾸라짐 · 너울 = 뒤로 넘어가며 하늘이 보임
   const FK = { step: [0.7, 0.5, 0.35], surge: [0.45, 0.85, 0.12], swell: [0.8, -0.4, 0.55] }[P.fallKind] ?? [0.7, 0.5, 0.35];
@@ -2399,7 +2405,7 @@ function frame(now) {
       if ((slackNow && Math.random() < dt * 0.07) || (turned && Math.random() < dt * 0.4)) { F.wedge = null; F.depth = 5; say(turned ? '각도를 바꾸자 빠져나왔다' : '줄을 늦추자 스스로 빠져나왔다', 'ok'); }
       st = { ...(F.st ?? {}), pattern: 'none', dragSlipKg: 0, event: 'none', tension: Math.round((W2.T ?? 0) / s.line * 100) };
     } else {
-      st = F.fight.update({ dtSec: dt, holding, reeling, steerDir, thrustGate: (st0?.thrustGate ?? 1) * F.env, fatigueRatio: st0?.ratio ?? 1, landProgress, spoolOpen: F.bail, dragKg: dragKg() });
+      st = F.fight.update({ dtSec: dt, holding, reeling, steerDir, thrustGate: (st0?.thrustGate ?? 1) * F.env, fatigueRatio: st0?.ratio ?? 1, landProgress, spoolOpen: F.bail, dragKg: dragKg(), rodCushion: F.cushion ?? 1 });
     }
     F.last = F.wedge || F.free ? F.last : F.fat.update({ dtSec: dt, reeling, holding, tensionRatio: st.tension / 100, randomUnit: Math.random() });
     if (P.foot && (st.pattern === 'dive' || st.pattern === 'lateral') && F.prevPattern !== st.pattern) slipCheck('surge', st.tension / 100);
@@ -2546,6 +2552,18 @@ function frame(now) {
   F.rub = !!(F.on && (cTop || cUW)); F.rubTop = cTop; F.rubUW = cUW;
   const pullTo = cTop ? cTop.p : E;
   FV.subVectors(pullTo, tipPrev).normalize();
+  // 374(2) 대의 완충 — 대(ROD.b)와 대 끝에서 나가는 줄(FV)의 각. 곧게 겨누면(12° 아래) 0 · 50° 넘게 휘면 1 → core 몸부림 몫(곧게 겨눔 = 줄이 터지는 대표 실수)
+  //   줄 방향은 고기 입 쪽(팽팽해지면 힘이 그쪽으로 간다 · 늘어진 줄이 물에 드는 자리는 대 발밑이라 쓰지 않는다) — 테트라포드에 걸쳤으면 걸친 자리
+  if (F.on) { const to = cTop ? cTop.p : mouth ?? pullTo; _cv.subVectors(to, tipPrev).normalize(); F.cushion = cl((Math.acos(cl(ROD.b.dot(_cv), -1, 1)) / D2R - 12) / 38, 0, 1); } else F.cushion = 1;
+  // 374(2) 옆 달림 — 달리는 쪽(25° 앞)으로 가면 줄이 테트라포드 · 사석에 닿는가(0.5초마다) → 안내 한마디가 「반대로」 · 「따라」를 고른다
+  if (F.on && F.st?.pattern === 'lateral') {
+    F.latT = (F.latT ?? 0) - dt;
+    if (F.latT <= 0) {
+      F.latT = 0.5;
+      const [lx, lz] = worldAt(F.bear + F.st.lateralDir * 25, F.dist), ls = surfAt(lx, lz);
+      F.latBlock = !!(contactOnSeg(tipPrev, V(lx, ls, lz)) || (E && contactOnSeg(E, V(lx, ls - Math.max(0.5, F.depth), lz))));
+    }
+  } else { F.latBlock = false; F.latT = 0; }
   if (F.rub) {
     // 쓸림 — 장력 × 줄이 움직일 때(미끄러짐 · 감기 · 옆 달림) · 입에서 3m 안이면 목줄, 밖이면 원줄
     const moving = slip > 0 || inV > 0 || sideV > 0.5 || F.wedge ? 1 : 0.35;
@@ -2762,7 +2780,7 @@ function frame(now) {
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   hideRig.forEach((o) => { o.visible = true; });
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
+  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; SCR.lineM = F.on ? F.dist : RIG.set ? RIG.L : 0; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
   if (!DOM) { O.tutor = !!EXT.tutor; O.cue = EXT.assist ? 'arc' : 'tremble'; SCR.word = EXT.tutor ? tutWord(tension, slip) : null; }
   const tut = DOM ? tutorState(tension, slip) : SCR.word;
   if (DOM || EXT.assist || EXT.tutor) drawOverlay(seat, tip, tension, tut);

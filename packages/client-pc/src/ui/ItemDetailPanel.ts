@@ -552,6 +552,8 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     // 324차 — 큰 양축 · 레버 드랙 릴은 번수를 이름에 적는다(안쪽 값은 감기 계산용이라 보이지 않는다)
     rows.push({ label: '종류', value: rs.leverDrag ? '레버 드랙 릴(양축)' : rs.kind === 'bait' ? (rs.size >= 350 ? '양축릴' : `베이트릴 ${rs.size}`) : `스피닝릴 ${rs.size}번` });
     rows.push({ label: '최대 드랙', value: `${rs.maxDragKg}kg` });
+    // 374(2) 라인 카운터 — 풀린 줄 숫자 창
+    if (rs.lineCounter) rows.push({ label: '숫자 창', value: rs.lineCounter === 'digital' ? '풀린 줄 0.1m 단위(액정)' : '풀린 줄 1m 단위(숫자 바퀴)' });
     rows.push({ label: '기어비', value: `${rs.gearRatio.toFixed(1)} : 1` });
     // 210차 — 한 바퀴에 감기는 길이(기어비 × 스풀 둘레) — 파이팅 감기 속도가 이것으로 정해진다
     rows.push({ label: '한 바퀴 감기', value: `${Math.round(reelCmPerTurn(rs))}cm` });

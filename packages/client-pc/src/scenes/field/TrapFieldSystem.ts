@@ -31,6 +31,7 @@ import { DiscoveryStore } from '../../store/DiscoveryStore.js';
 import { resolveFishTexture } from '../../data/FishTextures.js';
 import { forageTexKey } from './ForageSystem.js';
 import { playSfx } from '../../audio/SfxBank.js';
+import { shakeScreen } from '../../ui/ScreenShake.js';
 
 export interface TrapHost {
   scene: Phaser.Scene;
@@ -390,7 +391,7 @@ export class TrapFieldSystem {
       GameState.updateTrap(t.instanceId, { lossRolled: true, isLostOrDamaged: lost });
       if (lost) {
         this.dropTrap(t.instanceId); GameState.markDirty(); this.renderAll();
-        this.host.scene.cameras.main.shake(180, 0.005);
+        shakeScreen(this.host.scene, 180, 0.005);
         this.host.floatingHint('통발이 조류에 쓸려 사라졌다…');
         this.host.pushLog(`[통발] ${spec?.nameKo ?? '통발'} 분실 — 조류 ${Math.round(tide.currentStrength * 100)}% · 침지 ${soakH.toFixed(1)}h`);
         return;

@@ -163,6 +163,9 @@ export const EN_GEAR: Record<string, string> = {
   '서프마스터 5000 원투 전용릴': 'Surfmaster 5000 Surf Reel',
   '블루러너 4000HG 쇼어지깅릴': 'Bluerunner 4000HG Shore Jigging Reel',
   '레드씨 150 베이트릴': 'Red Sea 150 Baitcasting Reel',
+  '레드씨 150 카운터 베이트릴': 'Red Sea 150 Counter Baitcasting Reel',   // 374(2)
+  '레드씨 150에 숫자 창을 단 것. 풀린 줄이 0.1m까지 뜬다 — 바닥이 몇 m인지, 입질이 어느 깊이였는지 안다.': 'A Red Sea 150 with a counter window. Shows line out to 0.1m — you know how deep the bottom is and where the bite came.',
+  '숫자 창': 'Counter', '풀린 줄 0.1m 단위(액정)': 'Line out, 0.1m (LCD)', '풀린 줄 1m 단위(숫자 바퀴)': 'Line out, 1m (number wheel)',
   '낭창한 저호수 찌낚시대. 벵에돔 · 학꽁치처럼 입이 약한 고기를 가벼운 찌로 노린다.':
     'A soft, light-grade float rod for soft-mouthed fish like opaleye and halfbeak on light floats.',
   '방파제 감성돔 · 벵에돔 범용 찌낚시대. 구멍찌 0.5~2호 채비가 제 무게다.':

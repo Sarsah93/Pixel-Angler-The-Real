@@ -120,10 +120,11 @@ import type { Fp3dStage } from '@tra/core';
 import { injuryStatusOf, rodDropBreaksTip, FRACTURE_NO_FISHING_KO, BLEED_FIGHT_EXTRA_HP_PER_MIN, FP_LOW_HP_LINES } from '@tra/core';   // 373 E 다친 몸 · 체력 · 대 놓침
 import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizePatrolChance, soakDurationMs, enforcementFineWon, getRegionById, calculateTideInfo as calcTide373d } from '@tra/core';   // 373 D
 import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
-import { FpBelt, FpGuideLine, FpFightRing, showFpMissed, makeKeyChip, type BeltSlotState, type FpLostItem } from '../fp3d/FpHud.js';
+import { FpBelt, FpGuideLine, FpFightRing, FpLineCounter, showFpMissed, makeKeyChip, type BeltSlotState, type FpLostItem } from '../fp3d/FpHud.js';
 import { DRAG_ADVISED_LINE_FRAC } from '@tra/core';   // 374 E2 권하는 드랙
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { outfitWithGear } from '../data/EquipOutfit.js';
+import { shakeScreen } from '../ui/ScreenShake.js';
 
 export interface FirstPersonFishingInit {
   /** 362 — 필드 착수에서 풍덩을 이미 울렸다(1인칭을 열며 다시 울리지 않는다) */
@@ -937,7 +938,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       api.F.bail = false;
       api.hookUp({ ...this.fp3dGear(f), fightOpts, runPower: getMovementProfile(f.speciesId).runPower });
     }
-    this.cameras.main.shake(180, 0.004);
+    shakeScreen(this, 180, 0.004);
     this.prevStage = null;
   }
 
@@ -1141,6 +1142,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.belt = new FpBelt(this, ['N', 'K', 'I', 'C']);
     this.guideLine = new FpGuideLine(this);
     this.fightRing = new FpFightRing(this);   // 374 시안 E2 릴 옆 반고리
+    this.lineCounter = new FpLineCounter(this);   // 374(2) 라인 카운터 릴 숫자 창
   }
 
   /** 373 D 어창 수는 벨트가 매 프레임 읽는다(옛 상자 글은 없앴다) */
@@ -1845,7 +1847,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (seq.activeStage === 3) 
     // 단계 진입 순간 1회 이펙트 (파문/느낌표/쉐이크 — 강도별)
     if (seq.activeStage !== this.prevStage) {
-      if (seq.activeStage === 3) this.cameras.main.shake(160, 0.003);   // 373 — 찌 · 초릿대는 3D가 보인다 · 3단계만 손에 툭
+      if (seq.activeStage === 3) shakeScreen(this, 160, 0.003);   // 373 — 찌 · 초릿대는 3D가 보인다 · 3단계만 손에 툭
       // 첫 입질(1단계) 진입 순간 — 게임을 멈추고 "입질 읽기 · 챔질 타이밍" 튜토리얼 (116차 ② —
       //   챔질한 뒤에 타이밍 설명이 뜨던 것을 **입질 시작 시점**으로)
       if (seq.activeStage !== null && this.prevStage === null && !GameState.getFlag('guideSeen.bite') && !this.fp3d) {
@@ -2583,10 +2585,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       const why = body.replace(/\n+/g, ' ').replace(/\s*손실:.*$/, '').trim();
       LedgerStore.gear(`${title}${why ? ` — ${why}` : ''}${lost.length ? ` · 잃은 것 ${lost.map((l) => l.item.name).join(', ')}` : ''}`);
       this.fightRing?.update(false, null, 0, 0, [0, 0], 0, 0, 1);
+      this.lineCounter?.update(undefined, null, 0, 1);
       this.guideLine?.update(null, { tip: null, reel: null, low: { x: 0, y: 0 } }, 9);
       showFpMissed(this, title.split(' — ')[0]!, lost);   // 화면엔 한마디만(「줄이 터졌다」) — 끊어진 곳은 일지에
       this.missedShown = true; this.fp3dSay?.setVisible(false);
-      this.cameras.main.shake(180, 0.004);
+      shakeScreen(this, 180, 0.004);
     } else {
       // 257차 — 결과 띠도 바탕 상자 없이 흰 테 글자
       this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, `${title}\n\n${body}`, { ...worldLabelStyle(14, { align: 'center' }), lineSpacing: 6 }).setOrigin(0.5).setDepth(120);
@@ -3361,6 +3364,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private fp3dSound = false;
   /** 373 B 설정 「낚시 싸움 도움」(장력 호 · 드랙 칸 · 화살표) */
   private fightAssist = true;
+  /** 374(2) 설정 「화면 흔들림」 */
+  private shakeOn = true;
   /** 373 B 처음 세 번 싸움 — 도움 보조를 꺼도 안내 한마디가 나온다 */
   private fightTutor = false;
   /** 324 → 373 B 스풀에 감아 둔 줄 · 바늘이 버티는 힘 · 바늘에 힘이 걸린 시간 */
@@ -3393,12 +3398,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.fp3dSound = st.sfxOn !== false;
       if (this.fp3dSound) setAmbience({ sea: 0, rain: 0, wind: 0, thunder: weatherSoundLevels(this.cfg.region).thunder });
       this.fightAssist = st.fightAssist !== false;
+      this.shakeOn = st.screenShake !== false;
       // 373 C(2) 화면 점 크기(설정 「1인칭 화면」) — 설정 창에서 바꾸면 곧바로
       this.fp3dPx = st.fp3dFinePx ? 1 : 2;
       api.setPx(this.fp3dPx);
       const onPx = (n: number): void => { this.fp3dPx = n; this.fpsLowT = 0; layer.api?.setPx(n); };
       this.game.events.on('fp3d-px', onPx);
       this.events.once('shutdown', () => this.game.events.off('fp3d-px', onPx));
+      // 374(2) 일시정지 메뉴 → 설정에서 바꾼 「낚시 싸움 도움」 · 「화면 흔들림」을 돌아오는 순간 다시 읽는다
+      const onResume = (): void => { const s2 = loadSettings(); this.fightAssist = s2.fightAssist !== false; this.shakeOn = s2.screenShake !== false; };
+      this.events.on('resume', onResume); this.events.on('wake', onResume);
+      this.events.once('shutdown', () => { this.events.off('resume', onResume); this.events.off('wake', onResume); });
       this.fp3dSay = this.add.text(GAME_WIDTH / 2, 150, '', worldLabelStyle(20)).setOrigin(0.5).setDepth(72).setVisible(false);
     });
   }
@@ -3527,15 +3537,19 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.updateControlsHint(layer, scr, dt);
     // 374 시안 E2 — 릴 옆 반고리(장력 · 드랙 · 칸) · 「낚시 싸움 도움」을 켠 동안 · 싸우는 동안만. 엔진의 릴 둘레 호는 끈다(같은 정보 두 번)
     layer.ext.gameRing = true;
+    layer.ext.calm = !this.shakeOn;
     const dv = reelDragView(), lc = Math.max(0.1, dv.lineCapKg);
     this.fightRing?.update(fighting && this.fightAssist && !this.catchShow, this.reelKnobPos, Number(scr.tension), dv.dragKg / lc,
       [DRAG_ADVISED_LINE_FRAC[0], DRAG_ADVISED_LINE_FRAC[1]], dv.notch, dv.notches, dt);
+    // 374(2) 라인 카운터 릴이면 릴 아래 숫자 창(풀린 줄 m) — 기록지 · 놓친 순간엔 접는다
+    this.lineCounter?.update(this.catchShow || this.missedShown ? undefined : InventoryStore.reelSpec?.lineCounter, this.reelKnobPos, Number(scr.lineM ?? 0), dt);
   }
 
   // ── 373 D 화면 위 것들 — 허리 벨트 · 상황 한마디 · 조작 칩 · 일시정지 메뉴 ──
   private belt?: FpBelt;
   private guideLine?: FpGuideLine;
   private fightRing?: FpFightRing;
+  private lineCounter?: FpLineCounter;
   private fpPause?: PauseMenu;
   private catchShow?: FpCatchShow;
   private quitConfirm: ConfirmDialog | null = null;

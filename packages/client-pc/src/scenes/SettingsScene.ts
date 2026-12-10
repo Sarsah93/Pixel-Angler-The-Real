@@ -101,6 +101,8 @@ export interface GameSettings {
   fightAssist: boolean;
   /** 373 C(2) 1인칭 3D 화면을 고운 점(1px · 1280×720)으로 — 기본은 굵은 점(2px · 640×360). 느려지면 저절로 굵은 점으로 돌아간다 */
   fp3dFinePx?: boolean;
+  /** 374(2) 화면 흔들림(놓친 순간 · 장비 고장 · 해루질 · 입질 손맛 · 1인칭 고기 몸부림) — 끄면 흔들지 않는다. 옛 설정본에는 없다 → 켬 */
+  screenShake?: boolean;
 }
 
 const SETTINGS_STORAGE_KEY = 'pixelAngler_settings';
@@ -123,6 +125,7 @@ const DEFAULT_SETTINGS: GameSettings = {
   shapeCues: false,
   fightAssist: true,
   fp3dFinePx: false,
+  screenShake: true,
 };
 
 /** 251차 — 설정값을 색 보정 모듈에 넣는다(부팅 · 설정 창이 부른다) */
@@ -417,6 +420,30 @@ export class SettingsScene extends Phaser.Scene {
       });
       this.contentContainer.add([bg, txt, hit]);
     });
+
+    // ── 374(2) 화면 흔들림 — 자리가 없어 「장소 핀」 단추 줄 오른쪽에 둔다(「새 기록 알림」과 같은 스위치) ──
+    //    놓친 순간 · 장비 고장 · 해루질 · 입질 손맛 · 1인칭 고기 몸부림(`ui/ScreenShake`)
+    {
+      const rx = startX + 372, midY = pinBy + 20;
+      const rLabel = this.add.text(rx, midY, '화면 흔들림', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '15px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const swX = rx + Math.ceil(rLabel.width) + 14, swW = 34, swH = 16;
+      const swG = this.add.graphics();
+      const swText = this.add.text(swX + swW + 8, midY, '', {
+        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: UI_TEXT.body, fontStyle: 'bold',
+      }).setOrigin(0, 0.5);
+      const paint = (): void => {
+        const on = this.settings.screenShake !== false;
+        swG.clear();
+        paintPixelSwitch(swG, swX, midY - swH / 2, swW, swH, on, cv(0x52b788));
+        swText.setText(on ? '켬' : '끔').setColor(on ? cvCss('#7fd6a8') : UI_TEXT.muted);
+      };
+      paint();
+      const swHit = this.add.rectangle(swX + swW / 2 + 16, midY, swW + 44, 26, 0xffffff, 0).setInteractive({ useHandCursor: true });
+      swHit.on('pointerdown', () => { this.settings.screenShake = this.settings.screenShake === false; saveSettings(this.settings); paint(); });
+      this.contentContainer.add([rLabel, swG, swText, swHit]);
+    }
 
     const note = this.add.text(startX, pinBy + 50,
       '캐릭터와 NPC의 이름표는 이 설정과 상관없이 늘 보입니다.', {

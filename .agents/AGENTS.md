@@ -323,7 +323,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 374 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 374(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -332,7 +332,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 374차) — 릴 감는 방향 · 싸움 정보 반고리 · 놓친 순간**
+**최근 변경 (2026-12-10 374차 (2)) — 허리 벨트 판 · 화면 흔들림 설정 · 라인 카운터 릴 · 옆 달림 두 수 · 144차 배포**
+
+- 허리 벨트 가죽 띠 삭제 · 칸 한 단 밝게 · 릴 둘레 노란 고리(373 D) 삭제 — 조작이 화면 어디서나라 가리킬 곳이 아니었다.
+- 설정 「화면」 탭 「화면 흔들림」(`GameSettings.screenShake` · `ui/ScreenShake` 한 곳 · 엔진 `EXT.calm`) · 라인 카운터 릴 셋(`ReelItemSpec.lineCounter` 액정 · 숫자 바퀴 — 1인칭 `FpLineCounter` · 그림은 Gemini 대기).
+- 옆 달림 두 수(사용자 결정) — 맞받아 = 머리 돌리기(하중 ×1.15) · 따라 = 힘 빼기(×0.6) · 한마디가 쓸릴 쪽 · 장력으로 고름 · 곧게 겨누면(`rodCushion`) 몸부림 몫 최대 ×1.6. 상세: [374(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-374b-belt-shake-counter-lateral.md).
+
+**이전 변경 (2026-12-10 374차) — 릴 감는 방향 · 싸움 정보 반고리 · 놓친 순간**
 
 - 릴 손잡이는 위에서 앞(대 끝)으로 · 아래로 · 몸 쪽으로 — 3D 핸들 회전 부호(`rotation.x = -crank`) · 탑다운 손잡이 점을 핸들 축에 수직인 원으로(몸 그림 넉 장과 같은 원).
 - 시안 E2 — 릴 옆 반고리(`FpFightRing` — 장력 색 · 드랙 눈금 · 권하는 드랙 · 「5/12」 · 도움 켬 · 싸움 중만 · 엔진 호는 `EXT.gameRing`으로 끔).
@@ -344,8 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 엔진 체력 = 게임 HP(`syncFp3dBody` · `afterFp3dBody` — 1인칭엔 칸 없음 · 다쳤을 때 체력 50 · 30 · 15% 혼잣말) · 출혈 중 싸움은 1분 1.5 더 · 대 놓침 30% `rod_tip`.
 - 143차 배포(373 D까지) — 러너 OOM으로 배포 · 검증 워크플로 빌드 힙 6GB. 상세: [373 E 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-373e-fp-body-link.md).
 
-**이전 변경 (2026-12-09 373차 D) — 1인칭 화면 다시 짜기 · 잡은 뒤 기록지 · 단속 · 젖음**
-
-- ? · 그만하기 단추 · 파란 어창 상자 삭제 → 허리 벨트(`FpBelt` — N · K · I · 어창 수) · ESC = `PauseMenu` · F1 · `/` = 키 칩 4초 · 싸움 안내 = 주인공 혼잣말 한 줄 + 키 칩 + 화살표 · 릴 고리(`FpGuideLine` · 엔진 `tutWord`).
-- 잡은 뒤: 엔진 들어 보이기 → 손에 든 모습(「손 보이지 않기 H」 = 고기만 돌려 보기 · 「다음」) → 기록지(사진 · 날짜 · 장소 · 물때 · 크기 · 성향 · 바늘 · 1 ~ 4 — `FpCatchShow`). 성향 · 바늘 자리는 아이템 · 상세보기 · 일지에.
-- core `FishingRecord373d` — 목구멍 바늘 놓아줘도 살기 어려움 · 신발 미끄럼 · 테트라포드 출입통제 100만 원 · 금지체장 갸프 80만 원(단속원이 지날 때) · 젖은 옷 → 오한. 상세: [373 D 워크로그](../docs/wiki/03-WORKLOG/2026-12-09-373d-fp-screen-catch-record.md).
