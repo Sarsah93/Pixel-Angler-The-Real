@@ -708,6 +708,7 @@ export type { InquiryTopicKind, InquiryGate, InquiryTopicDef, InquiryEffect, Inq
 export { INQUIRY_TOPICS, INQUIRY_NODES, INQUIRY_TOPICS_BASE } from './db-schema/StoryInquiry.js';
 export { QUEST_MEETING } from './db-schema/StoryMeeting.js';
 export { meetPlaceOf, questGuestsIn, meetStageOpenIn, npcRegionNow, type MeetStage, type MeetingCtx, type QuestGuest } from './rules/QuestMeeting.js';
+export { closedByDecline } from './rules/StoryClosure.js';   // 376
 export { topic as inquiryTopicDef, ask as inquiryAskDef } from './db-schema/StoryInquiryKit.js';
 export {
   INQUIRY_KIND_LABEL, inquiryTopic, inquiryNode, inquiryGateOk, inquiryKnows, inquiryKnownTopics, isInquiryActionNode,

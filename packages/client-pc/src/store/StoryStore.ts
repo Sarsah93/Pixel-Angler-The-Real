@@ -33,6 +33,7 @@ import { getFireRecipe,
   type TalkCtx, type StoryTalkDef, type TalkChoiceDef, type TalkEndDef, type NpcShopTerms, type StoryEndingDef,
   questGuestsIn, meetStageOpenIn, npcRegionNow, meetPlaceOf, type MeetingCtx, type QuestGuest,
   giftPrefOf, giftHomeRegionOf, giftReaction, giftLine, GIFT_AFFINITY, canGiftToday, flowerGiftOf, flowerGiftReaction, wildFlowerOf, type GiftItemView, type GiftReaction, type GiftLog,   // 297차
+  closedByDecline, MAX_LEVEL,
 } from '@tra/core';
 import { npcPlacedIn, npcHomeRegions, STORY_GUEST_ANCHORS, STORY_NPC_PLACEMENTS } from '../data/StoryNpcs.js';
 import {
@@ -380,7 +381,9 @@ class StoryStoreManager {
   /** 286차 — 실패로 닫혔는가(받는 자리에서 끝내 거절) */
   isFailed(id: string): boolean { return this.failed.has(id); }
   /** 286차 — 닫힌 편 = 끝냈거나 실패로 닫혔다(뒤 편 · 이야기 완주는 이것으로 센다 — 이야기는 나 없이도 흘러간다) */
-  isClosed(id: string): boolean { return this.isDone(id) || this.failed.has(id); }
+  isClosed(id: string): boolean { return this.isDone(id) || this.failed.has(id) || closedByDecline(id, this.declined); }   // 376 — 한 번뿐인 의뢰를 거절하면 그 줄이 함께 닫힌다
+  /** 376 — 내가 직접 거절한 한 번뿐인 의뢰인가(그 뒤에 오던 편은 아니다) */
+  wasDeclined(id: string): boolean { return this.declined.has(id); }
   isActive(id: string): boolean { return this.quests[id]?.status === 'active'; }
 
   /** 챕터 개방 = 이전 챕터 마지막 메인 완료 (Ch1은 항상) */
@@ -400,7 +403,7 @@ class StoryStoreManager {
     if (p?.status === 'done') return 'done';
     if (p?.status === 'active') return 'active';
     if (this.failed.has(q.id)) return 'failed';
-    if (this.declined.has(q.id)) return 'declined';
+    if (this.declined.has(q.id) || closedByDecline(q.id, this.declined)) return 'declined';   // 376 — 거절한 편의 뒤 편도 오지 않는다
     return this.isAvailable(q) ? 'available' : 'locked';
   }
   private isAvailable(q: StoryQuestDef): boolean {
@@ -432,7 +435,8 @@ class StoryStoreManager {
     if (q.offerPolicy === 'event' && q.event) {
       const parts: string[] = [];
       if (q.event.seasons) parts.push(q.event.seasons.map((x) => ({ spring: '봄', summer: '여름', autumn: '가을', winter: '겨울' })[x]).join('·'));
-      if (q.event.levelBand) parts.push(`Lv${q.event.levelBand[0]}~${q.event.levelBand[1]}`);
+      if (q.event.levelBand) parts.push(q.event.levelBand[1] >= MAX_LEVEL ? `Lv${q.event.levelBand[0]}부터` : `Lv${q.event.levelBand[0]}~${q.event.levelBand[1]}`);   // 376 — 위쪽 한계 없음
+      if (!q.event.seasons && q.event.levelBand && q.event.levelBand[1] >= MAX_LEVEL) return `시기 의뢰 — ${parts[0]} 찾아옵니다.`;   // 376 — 「Lv132부터 찾아옵니다」
       return `시기 의뢰 — ${parts.join(' · ')}에만 찾아옵니다.`;
     }
     return null;

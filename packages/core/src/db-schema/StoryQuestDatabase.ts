@@ -16,6 +16,7 @@ import { STORY_CHAPTERS } from './StoryChapters.js';
 import { OWN_ONLY_QUEST_IDS, OWN_ONLY_KINDS, QUEST_ITEM_DROPS } from './QuestItemDrops.js';
 import { FIRE_RECIPES } from './FireRecipeDatabase.js';   // 295차 — 지역 레시피 해금
 import { sinkerWeightByHo } from './SinkerDatabase.js';   // 300 D — 첫 장보기 봉돌 「3호 11g」 표기
+import { MAX_LEVEL } from '../types/Progression.js';   // 376차 — 레벨 구간 위쪽 = 최고 레벨
 
 // ── 헬퍼 ──
 const talk = (npcId: string, ko: string, en: string): StoryObjective => ({ kind: 'talk', npcId, labelKo: ko, labelEn: en, manual: true });
@@ -1357,9 +1358,10 @@ const OFFER_POLICY: Record<string, Pick<StoryQuestDef, 'offerPolicy' | 'event'>>
   'N21-4': { offerPolicy: 'event', event: { seasons: ['summer', 'autumn'], cooldownDays: 15 } },
   'N21-5': { offerPolicy: 'event', event: { seasons: ['summer', 'autumn'], cooldownDays: 20 } },
   'N21-6': { offerPolicy: 'event', event: { seasons: ['autumn'], cooldownDays: 20 } },
-  'N17-1': { offerPolicy: 'event', event: { levelBand: [138, 160], cooldownDays: 7 } },
+  // 376차 — 레벨 구간 위쪽 한계를 지웠다(사용자 결정): 받기 전에 레벨이 넘으면 영영 사라져 인천 15장 줄기가 막혔다. 위 = 최고 레벨
+  'N17-1': { offerPolicy: 'event', event: { levelBand: [138, MAX_LEVEL], cooldownDays: 7 } },
   'N06-3': { offerPolicy: 'event', event: { seasons: ['summer', 'autumn'], cooldownDays: 10 } },
-  'N16-1': { offerPolicy: 'event', event: { levelBand: [132, 150], cooldownDays: 10 } },
+  'N16-1': { offerPolicy: 'event', event: { levelBand: [132, MAX_LEVEL], cooldownDays: 10 } },   // 376차 — 독도 17장 줄기
   'N23-1': { offerPolicy: 'event', event: { seasons: ['summer', 'autumn'], cooldownDays: 30 } },
 };
 for (const q of [...MAIN, ...SUB, ...SUB_EXTRA, ...SUB_138, ...SUB_254]) { const p = OFFER_POLICY[q.id]; if (p) Object.assign(q, p); }

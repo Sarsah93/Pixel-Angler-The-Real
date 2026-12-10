@@ -215,6 +215,7 @@ export class JournalPanel extends DraggablePanel {
       const st = StoryStore.status(q);
       if ((st === 'done' || st === 'failed') && !this.showDone) continue;   // 286차 — 실패로 닫힌 편은 끝난 편과 함께(토글)
       if ((st === 'locked' || st === 'declined') && !this.showLocked) continue;
+      if (st === 'declined' && !StoryStore.wasDeclined(q.id)) continue;   // 376 — 거절한 편 뒤에 오던 편은 오지 않을 편이라 이름도 내지 않는다(R2)
       out.push({ q, st, pct: this.pctOf(q, st) });
     }
     // 진행 중 → 받을 수 있는 것 → 완료 → 잠김 순, 그 안에서는 챕터·발행 순

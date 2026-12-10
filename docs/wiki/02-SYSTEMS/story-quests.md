@@ -252,6 +252,8 @@ STORY_ARCS ────┘     traineeDay (D-180)                └─ RegionHu
 
 ## 6. 함정·불변조건
 
+- **거절은 「닫힘」으로 센다**(376) — 뒤 편 열림 · 아크 완주는 `isClosed` = 끝냄 ∨ 실패 ∨ 거절 줄(core `closedByDecline` — 스스로 또는 앞 편 사슬이 한 번뿐인 의뢰 거절). 새 「영영 사라지는」 규칙을 만들면 그것도 닫힘으로 세야 한다 — 세지 않으면 뒤 편 · 조행록 장이 영영 막힌다. 레벨 구간 의뢰는 위쪽을 `MAX_LEVEL`로 둔다(지킴 시험 `StoryReach376.test.ts`).
+
 - **남의 집(홈타운 구경)에서는 할 일 화살표를 잡지 않는다**(307 — 사용자 지시) — `updateQuestGuide`가 `buildTrackerEntry(…, !GameState.visitingHometown)`로 부른다.
   「지금 할 일」 줄 · 다른 지역 안내는 그대로다. 화살표를 새로 더하면(세 번째 고리 등) 같은 조건을 거친다 — 남의 마당에서 내 이야기 자리를 가리키면 엉뚱한 집을 짚는다.
 - **지역 잠금은 두 겹이다(263)** — `isRegionUnlocked`(구역 노드 존재) 위에 `isRegionOpenAtChapter(id, StoryStore.currentChapter())`(여는 장 ≤ 지금 장). 월드맵은 뒤쪽을 쓴다.
