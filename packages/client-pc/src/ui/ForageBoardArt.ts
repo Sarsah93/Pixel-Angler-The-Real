@@ -7,7 +7,8 @@
  * 손 · 장갑 · 집게 · 갈퀴 · 갈고리는 손그림 24x24 도트(`PixelIconArt` fg_*)를 쓴다.
  * 가이드 말풍선에 들어가는 그림(`makeForageDemo`)도 여기서 만든다 — 글자만으로 설명하지 않는다(R11 · 229차 지시).
  *
- * 바닥 텍스처는 220x90으로 굽고 판(440x180)에는 2배로 올린다(pixelArt 모드라 도트가 선다).
+ * 379 — 바닥은 판 크기(880×360) 그대로 **1px**로 굽는다(캔버스 ImageData에 직접 칠한다 — 값 노이즈 겹 · 금 · 고인 물 · 이끼 ·
+ * 따개비 무리 · 물결무늬 · 지층 · 굴 자국). 옛 2px 셀 + 2배(흰 네모 따개비가 판 위 잡티로 읽혔다)를 걷어냈다.
  */
 
 import { cv, drawHatch } from './ColorAssist.js';
@@ -17,11 +18,9 @@ import { ensurePixelIcon } from './PixelIcon.js';
 
 export type ForageBedKind = 'rock' | 'water' | 'cut' | 'crevice' | 'shore' | 'meadow';   // 299차 — meadow = 산자락 풀밭(산나물)
 
-/** 바닥 텍스처 원본 크기(판은 2배) */
-export const BED_W = 220;
-export const BED_H = 90;
-/** 2px 셀 — 판에서는 4px 도트 */
-const CELL = 2;
+/** 바닥 텍스처 크기 = 판 크기(379 — 1px로 굽는다 · 판에 1배로 깐다) */
+export const BED_W = 880;
+export const BED_H = 360;
 
 /** 놀이 갈래 · 물속 여부 → 바닥 종류. 293차 — 떼기는 옆에서 본 물가 바위(하늘 · 바다 · 바위) — 붙어 사는 녀석은 땅속이 아니라 바위 위다(사용자) */
 export function bedKindFor(kind: ForageGameKind, underwater: boolean, meadow = false): ForageBedKind {
@@ -32,220 +31,309 @@ export function bedKindFor(kind: ForageGameKind, underwater: boolean, meadow = f
   return underwater ? 'water' : 'rock';
 }
 
-type Painter = (g: Phaser.GameObjects.Graphics, rng: () => number) => void;
+// ─────────────────────────────────────────────
+// 379 — 1px 픽셀 버퍼 화가(캔버스 ImageData에 직접 칠한다 — 그래픽 명령 수십만 개 대신)
+// ─────────────────────────────────────────────
 
-/** 셀 하나 */
-function cell(g: Phaser.GameObjects.Graphics, cx: number, cy: number, color: number, alpha = 1): void {
-  g.fillStyle(color, alpha);
-  g.fillRect(cx * CELL, cy * CELL, CELL, CELL);
-}
-
-const COLS = BED_W / CELL;
-const ROWS = BED_H / CELL;
-
-/** 셀 단위 노이즈 바닥 — 팔레트에서 가중 선택(앞쪽이 많이 나온다) */
-function noiseFill(g: Phaser.GameObjects.Graphics, rng: () => number, pal: number[]): void {
-  for (let y = 0; y < ROWS; y++) {
-    for (let x = 0; x < COLS; x++) {
-      const r = rng();
-      const i = r < 0.55 ? 0 : r < 0.8 ? 1 : r < 0.93 ? 2 : Math.min(pal.length - 1, 3);
-      cell(g, x, y, pal[i]!);
+/** 1px 픽셀 버퍼 */
+class Pix {
+  readonly d: Uint8ClampedArray;
+  constructor(readonly w: number, readonly h: number) { this.d = new Uint8ClampedArray(w * h * 4); }
+  /** 색을 얹는다(알파 섞기) */
+  put(x: number, y: number, c: number, a = 1): void {
+    x |= 0; y |= 0;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return;
+    const i = (y * this.w + x) * 4, d = this.d;
+    const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+    if (a >= 1 || d[i + 3] === 0) { d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255; return; }
+    d[i] = d[i]! + (r - d[i]!) * a; d[i + 1] = d[i + 1]! + (g - d[i + 1]!) * a; d[i + 2] = d[i + 2]! + (b - d[i + 2]!) * a;
+  }
+  /** 밝기를 곱한다(그늘 · 빛) */
+  shade(x: number, y: number, k: number): void {
+    x |= 0; y |= 0;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = (y * this.w + x) * 4, d = this.d;
+    d[i] = d[i]! * k; d[i + 1] = d[i + 1]! * k; d[i + 2] = d[i + 2]! * k;
+  }
+  rect(x: number, y: number, w: number, h: number, c: number, a = 1): void {
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) this.put(xx, yy, c, a);
+  }
+  disc(cx: number, cy: number, r: number, c: number, a = 1): void {
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) this.put(x, y, c, a);
     }
   }
 }
 
-/** 셀 단위 타원 얼룩 */
-function blob(g: Phaser.GameObjects.Graphics, rng: () => number, cx: number, cy: number, rx: number, ry: number, pal: number[]): void {
-  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
-    for (let x = Math.floor(cx - rx); x <= cx + rx; x++) {
-      const d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-      if (d > 1 || x < 0 || y < 0 || x >= COLS || y >= ROWS) continue;
-      if (d > 0.72 && rng() < 0.45) continue;   // 가장자리는 들쭉날쭉
-      cell(g, x, y, pal[rng() < 0.7 ? 0 : 1]!);
-    }
+/** 두 색 섞기 */
+function mix(c1: number, c2: number, t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  const r = ((c1 >> 16) & 255) + ((((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * k);
+  const g = ((c1 >> 8) & 255) + ((((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * k);
+  const b = (c1 & 255) + (((c2 & 255) - (c1 & 255)) * k);
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
+}
+/** 밝기 배율 */
+function bright(c: number, k: number): number {
+  const f = (v: number): number => Math.max(0, Math.min(255, Math.round(v * k)));
+  return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255);
+}
+
+/** 값 노이즈(격자 해시 · 부드러운 보간) — 0~1 */
+function makeNoise(seed: number): (x: number, y: number) => number {
+  const h = (x: number, y: number): number => {
+    let n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+  };
+  const sm = (t: number): number => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+    const a = h(xi, yi), b = h(xi + 1, yi), c = h(xi, yi + 1), d = h(xi + 1, yi + 1);
+    return a + (b - a) * xf + (c - a) * yf + (a - b - c + d) * xf * yf;
+  };
+}
+/** 여러 겹 노이즈(fbm) — 0~1 */
+function fbm(n: (x: number, y: number) => number, x: number, y: number, oct = 4): number {
+  let s = 0, amp = 0.5, f = 1, tot = 0;
+  for (let i = 0; i < oct; i++) { s += n(x * f, y * f) * amp; tot += amp; amp *= 0.5; f *= 2.03; }
+  return s / tot;
+}
+
+/** 따개비 한 무리 — 작은 원뿔(밝은 테 · 가운데 어두운 구멍 · 오른쪽 아래 그림자). 흰 네모가 아니라 바위에 박힌 알갱이로 읽히게 */
+function barnacleCluster(p: Pix, rng: () => number, cx: number, cy: number, n: number, spread: number, dim = 1): void {
+  for (let i = 0; i < n; i++) {
+    const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * spread;
+    const x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.7);
+    const R = 1.6 + rng() * 1.8;
+    p.disc(x + 1, y + 1, R, 0x1e1b18, 0.45);                                  // 그림자
+    p.disc(x, y, R, bright(0xb8b0a0, dim * (0.82 + rng() * 0.12)));          // 몸
+    p.put(x - 1, y - 1, bright(0xd8d2c4, dim));                               // 윗빛
+    p.put(x, y, 0x2e2a26); if (R > 2.6) p.put(x + 1, y, 0x3a3530);           // 구멍
   }
 }
 
-/** 꺾인 선(균열) — 셀 단위 */
-function crack(g: Phaser.GameObjects.Graphics, rng: () => number, x0: number, y0: number, len: number, color: number): void {
-  let x = x0, y = y0;
-  let dx = rng() < 0.5 ? 1 : -1, dy = rng() < 0.5 ? 1 : 0;
+/** 꺾인 균열 — 어두운 금 + 위쪽 1px 빛(바위 결이 두께로 읽힌다) */
+function crackLine(p: Pix, rng: () => number, x0: number, y0: number, len: number, dark: number, lite: number): void {
+  let x = x0, y = y0, ang = rng() * Math.PI * 2;
   for (let i = 0; i < len; i++) {
-    cell(g, x, y, color);
-    if (rng() < 0.25) cell(g, x + 1, y, color, 0.6);
-    if (rng() < 0.3) dy = Math.round(rng() * 2 - 1);
-    if (rng() < 0.15) dx = -dx;
-    x += dx; y += dy;
-    if (x < 0 || y < 0 || x >= COLS || y >= ROWS) break;
+    p.put(x, y, dark); if (rng() < 0.4) p.put(x + 1, y, dark, 0.6);
+    p.put(x, y - 1, lite, 0.35);
+    ang += (rng() - 0.5) * 0.7;
+    x += Math.cos(ang); y += Math.sin(ang) * 0.6;
+    if (rng() < 0.03 && len - i > 20) crackLine(p, rng, x, y, Math.floor((len - i) * 0.5), dark, lite);   // 가지
   }
 }
 
-/** 따개비 — 2x2 밝은 알갱이 + 어두운 점 */
-function barnacle(g: Phaser.GameObjects.Graphics, x: number, y: number): void {
-  cell(g, x, y, 0xe8e2d2); cell(g, x + 1, y, 0xd8d0bc); cell(g, x, y + 1, 0xcfc6b2); cell(g, x + 1, y + 1, 0xe8e2d2);
-  g.fillStyle(0x3a3530, 1); g.fillRect(x * CELL + 1, y * CELL + 1, 2, 2);
+/** 해초 가닥 — 아래로 늘어진다 */
+function weed(p: Pix, rng: () => number, x0: number, y0: number, len: number, c1: number, c2: number, sway = 1): void {
+  let x = x0;
+  for (let k = 0; k < len; k++) {
+    const y = y0 + k;
+    x += Math.sin(k * 0.21 + x0) * 0.35 * sway + (rng() - 0.5) * 0.3;
+    p.put(x, y, k % 5 === 0 ? c2 : c1); p.put(x + 1, y, c2, 0.5);
+  }
 }
+
+type Painter = (p: Pix, rng: () => number) => void;
+const W0 = BED_W, H0 = BED_H;
 
 const PAINTERS: Record<ForageBedKind, Painter> = {
-  // 갯바위 — 회갈색 바위면 · 균열 · 이끼 얼룩 · 따개비 · 젖은 윤기
-  // 299차 — 산자락 풀밭: 초록 풀 결 · 흙 얼룩 · 마른 잎 · 작은 돌 · 아래 그늘
-  meadow: (g, rng) => {
-    noiseFill(g, rng, [0x4f7a3a, 0x5a8a42, 0x46703a, 0x629448]);
-    for (let i = 0; i < 6; i++) blob(g, rng, rng() * COLS, rng() * ROWS, 5 + rng() * 9, 2 + rng() * 3, [0x6b5a3a, 0x7a6644]);
-    for (let i = 0; i < 70; i++) { const x = Math.floor(rng() * COLS), y = Math.floor(rng() * ROWS); cell(g, x, y, 0x7fb455); if (rng() < 0.5) cell(g, x, y - 1, 0x8fc462); }
-    for (let i = 0; i < 18; i++) { const x = Math.floor(rng() * COLS), y = Math.floor(rng() * ROWS); cell(g, x, y, 0xb08a4a); cell(g, x + 1, y, 0x9a763c); }
-    for (let i = 0; i < 8; i++) blob(g, rng, rng() * COLS, rng() * ROWS, 2 + rng() * 3, 1 + rng() * 2, [0x8a8578, 0x9a9588]);
-    g.fillStyle(0x0a100a, 0.22); g.fillRect(0, BED_H - 14, BED_W, 14);
-  },
-  rock: (g, rng) => {
-    noiseFill(g, rng, [0x55504a, 0x5f5a52, 0x47423b, 0x6b665d]);
-    for (let i = 0; i < 6; i++) crack(g, rng, Math.floor(rng() * COLS), Math.floor(rng() * ROWS), 14 + Math.floor(rng() * 22), 0x2a2622);
-    for (let i = 0; i < 7; i++) blob(g, rng, 8 + rng() * (COLS - 16), 4 + rng() * (ROWS - 8), 4 + rng() * 7, 2 + rng() * 4, [0x4f6b3a, 0x5f7f44]);
-    for (let i = 0; i < 4; i++) blob(g, rng, rng() * COLS, rng() * ROWS, 3 + rng() * 5, 2 + rng() * 3, [0x6e6a60, 0x7c7869]);
-    for (let i = 0; i < 26; i++) barnacle(g, 1 + Math.floor(rng() * (COLS - 3)), 1 + Math.floor(rng() * (ROWS - 3)));
-    // 젖은 윤기 — 위쪽 몇 줄의 밝은 점
-    for (let i = 0; i < 40; i++) cell(g, Math.floor(rng() * COLS), Math.floor(rng() * 10), 0x8a857a, 0.5);
-    // 아래 그늘
-    g.fillStyle(0x0a0c10, 0.22); g.fillRect(0, BED_H - 14, BED_W, 14);
-  },
-  // 얕은 물 — 모래 바닥 위 푸른 물 · 빛무늬 · 조개 조각 · 물거품
-  water: (g, rng) => {
-    noiseFill(g, rng, [0xb49a6e, 0xc4a97c, 0xa88e62, 0xd2b88a]);
-    for (let i = 0; i < 5; i++) blob(g, rng, rng() * COLS, rng() * ROWS, 5 + rng() * 8, 2 + rng() * 3, [0x9c8458, 0xa88e62]);
-    for (let i = 0; i < 14; i++) { const x = Math.floor(rng() * COLS), y = Math.floor(rng() * ROWS); cell(g, x, y, 0xe8dcc4); cell(g, x + 1, y, 0xd0c0a0); }
-    for (let i = 0; i < 10; i++) { const x = Math.floor(rng() * COLS), y = Math.floor(rng() * ROWS); cell(g, x, y, 0x5a4a3a); }
-    // 물 — 반투명 푸른 막
-    g.fillStyle(0x1f5c80, 0.5); g.fillRect(0, 0, BED_W, BED_H);
-    // 빛무늬 — 물결 모양 밝은 띠
-    for (let k = 0; k < 7; k++) {
-      const y0 = 4 + k * 6 + rng() * 3, amp = 1.5 + rng() * 1.5, ph = rng() * 6.28;
-      for (let x = 0; x < COLS; x++) {
-        const y = Math.round(y0 + Math.sin(x * 0.22 + ph) * amp);
-        if (rng() < 0.75) cell(g, x, y, 0xa8e4f4, 0.38);
-      }
+  // 갯바위(위에서) — 큰 바위 결 · 금 · 고인 물 · 이끼 · 따개비 무리 · 잔돌
+  rock: (p, rng) => {
+    const n1 = makeNoise(11), n2 = makeNoise(29), n3 = makeNoise(47), n4 = makeNoise(83);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const v = fbm(n1, x / 70, y / 70);
+      let c = mix(0x403b35, 0x76705f, v * 1.2 - 0.1);
+      const fine = n2(x / 3, y / 3);
+      c = bright(c, 0.9 + fine * 0.2);
+      const moss = fbm(n3, x / 55, y / 55, 3);
+      if (moss > 0.62) c = mix(c, mix(0x45612f, 0x6c8a46, n4(x / 4, y / 4)), Math.min(1, (moss - 0.62) * 7));
+      p.put(x, y, c);
     }
-    // 물거품
-    for (let i = 0; i < 12; i++) {
-      const x = rng() * BED_W, y = rng() * BED_H;
-      g.lineStyle(1, 0xdff6ff, 0.6); g.strokeCircle(x, y, 1.5 + rng() * 1.5);
+    // 고인 물(조수 웅덩이) — 짙은 물 · 밝은 가장자리 · 하늘 반사 점
+    //   379 — 작은 웅덩이 몇 개(큰 호수처럼 보이지 않게 — 무늬를 잘게 · 문턱을 높게) · 가운데로 갈수록 깊다
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const w = fbm(n4, x / 34 + 7, y / 26 + 3, 3);
+      if (w > 0.75) {
+        p.put(x, y, mix(0x2f5b68, 0x163240, Math.min(1, (w - 0.75) * 9)), 0.88);
+        if (n2(x / 2.5, y / 2.5) > 0.86) p.put(x, y, 0xa8c8d4, 0.5);   // 하늘 반사
+      } else if (w > 0.735) p.put(x, y, 0x9aa69c, 0.55);                // 젖은 가장자리
+    }
+    for (let i = 0; i < 9; i++) crackLine(p, rng, rng() * W0, rng() * H0, 60 + rng() * 120, 0x221e1a, 0xa49c8a);
+    for (let i = 0; i < 6; i++) barnacleCluster(p, rng, 40 + rng() * (W0 - 80), 30 + rng() * (H0 - 60), 6 + Math.floor(rng() * 10), 10 + rng() * 14, 0.92);
+    for (let i = 0; i < 60; i++) { const x = rng() * W0, y = rng() * H0, r = 1 + rng() * 2.4; p.disc(x + 1, y + 1, r, 0x1a1714, 0.4); p.disc(x, y, r, mix(0x6a655c, 0x9a9486, rng())); }
+    // 젖은 윤기 — 위쪽에 얕은 빛 얼룩
+    for (let i = 0; i < 260; i++) p.put(rng() * W0, rng() * H0 * 0.35, 0xb4b0a4, 0.25);
+    // 판 가장자리 그늘
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const e = Math.min(x, y, W0 - 1 - x, H0 - 1 - y);
+      if (e < 24) p.shade(x, y, 0.7 + 0.3 * (e / 24));
     }
   },
-  // 파기 단면 — 젖은 모래 표면 · 지층 · 자갈 · 조개 조각
-  cut: (g, rng) => {
-    // 지층 — 위로 갈수록 밝고 젖어 있다
-    const layers = [0x9a8864, 0x8a7a5a, 0x7e6e50, 0x716246, 0x655840];
-    for (let y = 0; y < ROWS; y++) {
-      const li = Math.min(layers.length - 1, Math.floor(y / (ROWS / layers.length)));
-      for (let x = 0; x < COLS; x++) {
-        const r = rng();
-        const base = layers[li]!;
-        const c = r < 0.08 ? (li % 2 ? 0x5a4d38 : 0xa8966f) : base;
-        cell(g, x, y, c);
-      }
-      // 층 경계 — 어두운 물결 선
-      if (y > 0 && y % Math.round(ROWS / layers.length) === 0) {
-        for (let x = 0; x < COLS; x++) if (rng() < 0.8) cell(g, x, y + Math.round(Math.sin(x * 0.35) * 0.8), 0x4e4230, 0.8);
-      }
+  // 얕은 물(위에서) — 모래 물결무늬 · 조개 · 잔돌 · 해초 · 물빛(깊이) · 빛무늬
+  water: (p, rng) => {
+    const n1 = makeNoise(5), n2 = makeNoise(17), n3 = makeNoise(61);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const warp = fbm(n1, x / 80, y / 80, 3) * 18;
+      const rip = Math.sin((y + warp) * 0.34 + Math.sin(x * 0.02) * 2);
+      let c = mix(0xb39a6c, 0xd6be8e, 0.5 + rip * 0.32);
+      c = bright(c, 0.94 + n2(x / 2, y / 2) * 0.12);
+      p.put(x, y, c);
     }
-    // 표면 — 젖은 모래 둔덕 + 물기 반짝임
-    for (let x = 0; x < COLS; x++) {
-      const h = 2 + Math.round(Math.sin(x * 0.3) * 1 + Math.sin(x * 0.07) * 1.2);
-      for (let y = 0; y < h; y++) cell(g, x, y, y === h - 1 ? 0xb8a680 : 0x0f2230);
-      if (rng() < 0.25) cell(g, x, h, 0xd6c8a4);
+    for (let i = 0; i < 70; i++) {   // 조개 · 잔돌
+      const x = rng() * W0, y = rng() * H0;
+      if (rng() < 0.5) { p.disc(x + 1, y + 1, 2, 0x5d4c34, 0.5); p.disc(x, y, 2 + rng(), mix(0xe8dcc8, 0xc8b89a, rng())); p.put(x - 1, y - 1, 0xfffaf0); }
+      else { p.disc(x, y, 1 + rng() * 1.6, mix(0x6f6a60, 0x8a8478, rng())); }
     }
-    // 자갈 · 조개 조각
-    for (let i = 0; i < 18; i++) {
-      const x = Math.floor(rng() * COLS), y = 4 + Math.floor(rng() * (ROWS - 6));
-      const c = rng() < 0.5 ? 0x6f6a62 : 0xb9ad96;
-      cell(g, x, y, c); cell(g, x + 1, y, c); if (rng() < 0.5) cell(g, x, y + 1, 0x4e4a44);
+    for (let i = 0; i < 10; i++) weed(p, rng, rng() * W0, rng() * H0 * 0.6, 20 + rng() * 40, 0x3f6b3a, 0x5a8a4a, 2);
+    // 물 — 깊을수록(아래) 짙은 푸름
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const d = 0.38 + (y / H0) * 0.25 + fbm(n3, x / 120, y / 120, 2) * 0.12;
+      p.put(x, y, mix(0x3f8fb0, 0x16476a, y / H0), d);
     }
-    for (let i = 0; i < 8; i++) {
-      const x = Math.floor(rng() * COLS), y = 6 + Math.floor(rng() * (ROWS - 8));
-      cell(g, x, y, 0xe8e0d0); cell(g, x + 1, y, 0xd8ccb4); cell(g, x + 2, y, 0xe8e0d0);
+    // 바닥 빛무늬(구운 것 — 움직이는 빛무늬는 판이 그린다)
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const v = Math.abs(Math.sin(fbm(n1, x / 26, y / 26, 2) * 14));
+      if (v > 0.93) p.put(x, y, 0xc8f0fa, (v - 0.93) * 6);
     }
-    // 좌우 어둠(흙벽)
-    g.fillStyle(0x0a0c10, 0.3); g.fillRect(0, 0, 10, BED_H); g.fillRect(BED_W - 10, 0, 10, BED_H);
   },
-  // 바위 틈 — 어두운 암반 · 가운데 V자 틈 · 젖은 가장자리 · 해초 · 따개비
-  crevice: (g, rng) => {
-    noiseFill(g, rng, [0x3e3a36, 0x484440, 0x35312d, 0x55514c]);
-    for (let i = 0; i < 5; i++) crack(g, rng, Math.floor(rng() * COLS), Math.floor(rng() * ROWS), 10 + Math.floor(rng() * 16), 0x221f1c);
-    for (let i = 0; i < 18; i++) barnacle(g, 1 + Math.floor(rng() * (COLS - 3)), 1 + Math.floor(rng() * (ROWS - 3)));
-    // V자 틈 — 위 30셀 폭, 아래 1셀로
-    const cx = COLS / 2, top = 2, bottom = ROWS - 6;
-    for (let y = top; y <= bottom; y++) {
-      const k = 1 - (y - top) / (bottom - top);
-      const half = Math.max(0.6, 15 * k);
-      const jitter = Math.round((rng() - 0.5) * 1.4);
-      for (let x = Math.floor(cx - half) + jitter; x <= Math.ceil(cx + half) + jitter; x++) {
-        const depth = 1 - Math.abs(x - cx) / Math.max(1, half);
-        cell(g, x, y, depth > 0.55 ? 0x06101a : 0x0d1a26);
+  // 파기 단면(옆에서) — 위 물 · 젖은 모래 둔덕 · 지층 · 알갱이 · 굴 자국 · 조개 조각
+  cut: (p, rng) => {
+    const n1 = makeNoise(3), n2 = makeNoise(37);
+    const surf: number[] = [];
+    for (let x = 0; x < W0; x++) surf.push(14 + Math.round(Math.sin(x * 0.05) * 4 + Math.sin(x * 0.013) * 5 + n1(x / 9, 0) * 3));
+    const layers = [0xa8946c, 0x96825e, 0x857352, 0x766648, 0x67593e, 0x5a4e36];
+    for (let x = 0; x < W0; x++) {
+      for (let y = 0; y < H0; y++) {
+        if (y < surf[x]!) { p.put(x, y, mix(0x1d4a68, 0x0e2638, 1 - y / surf[x]!)); continue; }
+        const dy = y - surf[x]!;
+        const lf = (dy + Math.sin(x * 0.04 + dy * 0.02) * 6 + fbm(n1, x / 40, y / 40, 3) * 14) / (H0 / layers.length);
+        const li = Math.max(0, Math.min(layers.length - 1, Math.floor(lf)));
+        let c = layers[li]!;
+        if (lf - Math.floor(lf) < 0.05) c = bright(c, 0.78);                 // 층 경계
+        c = bright(c, 0.9 + n2(x / 1.6, y / 1.6) * 0.2);                     // 알갱이
+        if (dy < 3) c = mix(c, 0xcbb894, 0.6);                               // 젖은 표면 빛
+        p.put(x, y, c);
       }
-      // 젖은 가장자리
-      cell(g, Math.floor(cx - half) + jitter - 1, y, 0x8a95a0, 0.7);
-      cell(g, Math.ceil(cx + half) + jitter + 1, y, 0x6f7a86, 0.6);
+      if (rng() < 0.25) p.put(x, surf[x]! - 1, 0xe2d6b6, 0.8);               // 물기 반짝임
     }
-    // 해초 — 틈 가장자리에서 늘어진 초록 줄
-    for (let i = 0; i < 6; i++) {
-      const side = i % 2 ? -1 : 1;
-      let x = Math.round(cx + side * (12 + rng() * 6)), y = top + Math.floor(rng() * 6);
-      for (let k = 0; k < 8 + Math.floor(rng() * 8); k++) {
-        cell(g, x, y, k % 3 === 0 ? 0x3f6b3a : 0x4f8244);
-        y += 1; if (rng() < 0.4) x += rng() < 0.5 ? -1 : 1;
+    // 굴 자국 — 위에서 내려간 가는 관(갯지렁이 · 조개가 판 길)
+    for (let i = 0; i < 9; i++) {
+      let x = 40 + rng() * (W0 - 80), y = surf[Math.floor(x)]! + 2;
+      const len = 40 + rng() * 120;
+      for (let k = 0; k < len; k++) {
+        p.put(x, y, 0x3b3122, 0.75); p.put(x + 1, y, 0x4a3e2c, 0.5);
+        y += 1; x += Math.sin(k * 0.12 + i) * 0.6;
       }
+      p.disc(x, y, 2.2, 0x2e261a, 0.7);
     }
-    // 틈 밑 그늘
-    g.fillStyle(0x0a0c10, 0.25); g.fillRect(0, BED_H - 12, BED_W, 12);
+    for (let i = 0; i < 70; i++) {   // 자갈 · 조개 조각
+      const x = rng() * W0, y = 30 + rng() * (H0 - 40);
+      if (rng() < 0.6) { p.disc(x + 1, y + 1, 1.8, 0x3a3226, 0.5); p.disc(x, y, 1.4 + rng() * 1.6, mix(0x6f6a62, 0x9c968a, rng())); }
+      else { const w = 3 + Math.floor(rng() * 4); for (let k = 0; k < w; k++) p.put(x + k, y + Math.abs(k - w / 2) * 0.4, mix(0xf0e8da, 0xcfc2a8, k / w)); }
+    }
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {   // 좌우 흙벽 그늘
+      const e = Math.min(x, W0 - 1 - x);
+      if (e < 40) p.shade(x, y, 0.62 + 0.38 * (e / 40));
+    }
   },
-  // 293차 — 물가 바위(옆에서 본 그림) — 위 하늘 · 가운데 바다(수평선 · 잔물결 · 물보라) · 아래 갯바위(젖은 윗면 · 따개비 · 균열)
-  shore: (g, rng) => {
-    const SKY_ROWS = 13, SEA_ROWS = 9;   // 셀 단위(45줄) — 하늘 13 · 바다 9 · 바위 23
-    // 하늘 — 위로 갈수록 짙은 파랑 · 옅은 구름 띠
-    for (let y = 0; y < SKY_ROWS; y++) {
-      const k = y / SKY_ROWS;
-      const base = k < 0.35 ? 0x6fb3e2 : k < 0.7 ? 0x8cc6ea : 0xa9d6ef;
-      for (let x = 0; x < COLS; x++) cell(g, x, y, rng() < 0.06 ? 0xbfe0f4 : base);
+  // 바위 틈(위에서) — 어두운 암반 · 가운데 깊은 틈(가장자리 젖은 빛) · 늘어진 해초 · 따개비 · 물방울
+  crevice: (p, rng) => {
+    const n1 = makeNoise(13), n2 = makeNoise(71);
+    const cx = W0 / 2;
+    const halfAt = (y: number): number => Math.max(2, 86 * (1 - y / (H0 - 30)) + Math.sin(y * 0.09) * 6);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const v = fbm(n1, x / 60, y / 60);
+      let c = mix(0x2e2a26, 0x5a554e, v * 1.2 - 0.1);
+      c = bright(c, 0.9 + n2(x / 3, y / 3) * 0.2);
+      const half = halfAt(y) + (n1(y / 7, 3) - 0.5) * 10;
+      const dx = Math.abs(x - cx - Math.sin(y * 0.03) * 8);
+      if (dx < half) c = mix(0x050c14, 0x13212e, Math.pow(dx / half, 2));   // 틈 — 가운데가 가장 깊다
+      else if (dx < half + 3) c = mix(0x9aa6b0, c, (dx - half) / 3);          // 젖은 가장자리 빛
+      else if (dx < half + 14) c = bright(c, 0.75 + 0.25 * ((dx - half - 3) / 11));   // 가장자리로 기우는 그늘
+      p.put(x, y, c);
     }
-    for (let i = 0; i < 4; i++) blob(g, rng, 10 + rng() * (COLS - 20), 2 + rng() * 6, 7 + rng() * 9, 1.2 + rng() * 1.3, [0xeef6fb, 0xdbeaf4]);
-    // 바다 — 수평선은 짙고 앞으로 올수록 밝다 · 잔물결 밝은 점
-    for (let y = SKY_ROWS; y < SKY_ROWS + SEA_ROWS; y++) {
-      const k = (y - SKY_ROWS) / SEA_ROWS;
-      const base = k < 0.2 ? 0x1f4f7a : k < 0.55 ? 0x2a6a95 : 0x3a86ad;
-      for (let x = 0; x < COLS; x++) cell(g, x, y, rng() < (0.05 + k * 0.1) ? 0x9fd6ec : base);
+    for (let i = 0; i < 7; i++) crackLine(p, rng, rng() * W0, rng() * H0, 50 + rng() * 90, 0x18140f, 0x7a746a);
+    for (let i = 0; i < 12; i++) {   // 해초 — 틈 가장자리에서 늘어진다
+      const side = i % 2 ? -1 : 1, y0 = 4 + rng() * 60;
+      weed(p, rng, cx + side * (halfAt(y0) + 4 + rng() * 10) + Math.sin(y0 * 0.03) * 8, y0, 30 + rng() * 60, 0x3f6b3a, 0x5d9049, 1.5);
     }
-    cell(g, 0, SKY_ROWS, 0x173f63); for (let x = 1; x < COLS; x++) cell(g, x, SKY_ROWS, 0x173f63, 0.9);   // 수평선
-    // 바위 — 바다에 닿는 윗면은 들쭉날쭉(물보라 · 젖은 윤기) · 아래로 갈수록 어둡다
-    const rockTop = SKY_ROWS + SEA_ROWS;
+    for (let i = 0; i < 5; i++) barnacleCluster(p, rng, rng() < 0.5 ? 60 + rng() * 220 : W0 - 60 - rng() * 220, 30 + rng() * (H0 - 60), 6 + Math.floor(rng() * 8), 12, 0.8);
+    for (let i = 0; i < 40; i++) { const x = cx + (rng() - 0.5) * 220, y = rng() * H0; p.put(x, y, 0xcfe4ee, 0.6); p.put(x, y + 1, 0x8fb0c0, 0.4); }   // 물방울 반짝임
+    for (let y = H0 - 30; y < H0; y++) for (let x = 0; x < W0; x++) p.shade(x, y, 0.6 + 0.4 * ((H0 - y) / 30));
+  },
+  // 293차 — 물가 바위(옆에서) — 위 하늘 · 가운데 바다(수평선 · 물결 · 물보라) · 아래 갯바위
+  shore: (p, rng) => {
+    const n1 = makeNoise(23), n2 = makeNoise(41), n3 = makeNoise(97);
+    const SKY = 104, SEA = 72, rockTop = SKY + SEA;
+    for (let y = 0; y < SKY; y++) for (let x = 0; x < W0; x++) {
+      let c = mix(0x5ea6dc, 0xb6dcf2, y / SKY);
+      const cl = fbm(n1, x / 120, y / 26, 4);
+      if (cl > 0.58) c = mix(c, 0xf2f8fc, Math.min(1, (cl - 0.58) * 4));
+      p.put(x, y, c);
+    }
+    for (let y = SKY; y < rockTop; y++) for (let x = 0; x < W0; x++) {
+      const k = (y - SKY) / SEA;
+      let c = mix(0x1b4a74, 0x3f8db4, k);
+      const wv = Math.sin(x * (0.05 + k * 0.05) + y * 0.9 + n2(x / 30, y / 6) * 6);
+      if (wv > 0.86) c = mix(c, 0xb8e4f4, (wv - 0.86) * 4 * (0.4 + k));
+      p.put(x, y, c);
+    }
+    for (let x = 0; x < W0; x++) p.put(x, SKY, 0x123657);   // 수평선
     const edge: number[] = [];
-    for (let x = 0; x < COLS; x++) edge.push(rockTop - 2 + Math.round(Math.sin(x * 0.18) * 1.6 + Math.sin(x * 0.47 + 1.3) * 1.1 + (rng() - 0.5)));
-    for (let x = 0; x < COLS; x++) {
-      for (let y = edge[x]!; y < ROWS; y++) {
-        const k = (y - edge[x]!) / (ROWS - edge[x]!);
-        const r = rng();
-        const c = k < 0.12 ? (r < 0.5 ? 0x7d7a72 : 0x6b675f) : r < 0.55 ? 0x55504a : r < 0.8 ? 0x5f5a52 : r < 0.93 ? 0x47423b : 0x3b3730;
-        cell(g, x, y, c);
+    for (let x = 0; x < W0; x++) edge.push(rockTop - 8 + Math.round(Math.sin(x * 0.045) * 7 + Math.sin(x * 0.12 + 1.3) * 4 + (n3(x / 6, 1) - 0.5) * 6));
+    for (let x = 0; x < W0; x++) {
+      for (let y = edge[x]!; y < H0; y++) {
+        const k = (y - edge[x]!) / (H0 - edge[x]!);
+        const v = fbm(n2, x / 50, y / 40);
+        let c = mix(0x6e695f, 0x3a352f, k * 0.8 + (0.5 - v) * 0.6);
+        c = bright(c, 0.9 + n3(x / 2.5, y / 2.5) * 0.2);
+        if (y - edge[x]! < 4) c = mix(c, 0xb8b2a2, 0.5);                    // 젖은 윗면 빛
+        else if (y - edge[x]! < 16) c = bright(c, 0.78);                   // 젖은 띠
+        p.put(x, y, c);
       }
-      // 물보라 — 바위가 물에 닿는 줄 위 흰 점
-      if (rng() < 0.45) cell(g, x, edge[x]! - 1, 0xe8f6fb, 0.85);
-      if (rng() < 0.2) cell(g, x, edge[x]! - 2, 0xd0ecf6, 0.6);
+      for (let k = 1; k <= 3; k++) if (rng() < 0.6 / k) p.put(x, edge[x]! - k, 0xeef8fc, 0.85 / k);   // 물보라
     }
-    for (let i = 0; i < 6; i++) crack(g, rng, Math.floor(rng() * COLS), rockTop + 3 + Math.floor(rng() * (ROWS - rockTop - 6)), 10 + Math.floor(rng() * 16), 0x2a2622);
-    for (let i = 0; i < 5; i++) blob(g, rng, 8 + rng() * (COLS - 16), rockTop + 4 + rng() * (ROWS - rockTop - 8), 3 + rng() * 5, 1.5 + rng() * 2.5, [0x4f6b3a, 0x5f7f44]);
-    for (let i = 0; i < 22; i++) barnacle(g, 1 + Math.floor(rng() * (COLS - 3)), rockTop + 1 + Math.floor(rng() * (ROWS - rockTop - 3)));
-    for (let i = 0; i < 30; i++) cell(g, Math.floor(rng() * COLS), rockTop + Math.floor(rng() * 5), 0x9a958a, 0.5);   // 젖은 윤기
-    g.fillStyle(0x0a0c10, 0.22); g.fillRect(0, BED_H - 12, BED_W, 12);
+    for (let i = 0; i < 7; i++) crackLine(p, rng, rng() * W0, rockTop + 20 + rng() * (H0 - rockTop - 30), 50 + rng() * 80, 0x221e1a, 0xa49c8a);
+    for (let i = 0; i < 6; i++) barnacleCluster(p, rng, 30 + rng() * (W0 - 60), rockTop + 16 + rng() * (H0 - rockTop - 40), 7 + Math.floor(rng() * 10), 12 + rng() * 10, 0.9);
+    for (let i = 0; i < 6; i++) weed(p, rng, rng() * W0, rockTop + 2 + rng() * 10, 10 + rng() * 18, 0x3f6b3a, 0x5d9049);
+  },
+  // 299차 — 산자락 풀밭(위에서) — 흙 · 풀잎 결 · 마른 잎 · 작은 꽃 · 돌
+  meadow: (p, rng) => {
+    const n1 = makeNoise(7), n2 = makeNoise(53);
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) {
+      const v = fbm(n1, x / 70, y / 70);
+      let c = mix(0x3e6a2e, 0x6a9a48, v);
+      if (fbm(n2, x / 50, y / 50, 3) > 0.66) c = mix(c, 0x6b5a3a, 0.75);    // 흙 드러난 곳
+      p.put(x, y, bright(c, 0.9 + n2(x / 2, y / 2) * 0.2));
+    }
+    for (let i = 0; i < 2600; i++) {   // 풀잎 — 짧은 세로 획
+      const x = rng() * W0, y = rng() * H0, len = 3 + rng() * 6, lean = (rng() - 0.5) * 0.6;
+      const c = mix(0x5a8a3a, 0x9ccc6a, rng());
+      for (let k = 0; k < len; k++) p.put(x + lean * k, y - k, c, 0.9);
+    }
+    for (let i = 0; i < 70; i++) { const x = rng() * W0, y = rng() * H0; p.disc(x, y, 1.5 + rng() * 1.5, mix(0x9a6c34, 0xc08a44, rng()), 0.9); }   // 마른 잎
+    for (let i = 0; i < 26; i++) { const x = rng() * W0, y = rng() * H0, c = [0xf4e46a, 0xf2f2ea, 0xc8a0e6][Math.floor(rng() * 3)]!; p.put(x, y, c); p.put(x + 1, y, c); p.put(x, y + 1, c); p.put(x + 1, y + 1, 0xd8b030); }
+    for (let i = 0; i < 24; i++) { const x = rng() * W0, y = rng() * H0, r = 2 + rng() * 3; p.disc(x + 1, y + 1, r, 0x1c2414, 0.4); p.disc(x, y, r, mix(0x8a8578, 0xaaa598, rng())); }
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) { const e = Math.min(x, y, W0 - 1 - x, H0 - 1 - y); if (e < 20) p.shade(x, y, 0.72 + 0.28 * (e / 20)); }
   },
 };
 
-/** 바닥 텍스처를 굽는다(한 번) — 키 `fb_bed_<kind>` */
+/** 바닥 텍스처를 굽는다(한 번) — 키 `fb_bed_<kind>` · 379 — 판 크기 1px(캔버스에 직접 칠한다) */
 export function ensureForageBed(scene: Phaser.Scene, kind: ForageBedKind): string {
-  const key = `fb_bed_${kind}`;
+  const key = `fb_bed2_${kind}`;
   if (scene.textures.exists(key)) return key;
-  const g = scene.add.graphics();
-  PAINTERS[kind](g, mulberry32(0x5eed ^ kind.length * 977));
-  g.generateTexture(key, BED_W, BED_H);
-  g.destroy();
-  scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  const p = new Pix(BED_W, BED_H);
+  PAINTERS[kind](p, mulberry32(0x5eed ^ kind.length * 977));
+  const tex = scene.textures.createCanvas(key, BED_W, BED_H);
+  if (!tex) return key;
+  const ctx = tex.getContext();
+  const img = ctx.createImageData(BED_W, BED_H);
+  img.data.set(p.d);
+  ctx.putImageData(img, 0, 0);
+  tex.refresh();
+  tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   return key;
 }
 

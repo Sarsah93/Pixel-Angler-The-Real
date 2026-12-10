@@ -2,7 +2,7 @@
 
 > 상태 **🟢 운영(인-맵 1차)** — 121차에 **속초 심리스 맵 위에서** 채집·어장 규제·통발이 동작한다.
 > 레거시 별도 씬(`NightHuntingScene`/`TrapScene`)은 레거시 필드와 함께 삭제했다(2026-10-08).
-> 관련 차수 099(조사·결함 2건) · **121(인-맵 채집·어장·조례·통발)** · **224(현실화 1차 — 얕은 물 · 장화 · 손놀림 놀이 5종 · 갯것 미끼)** · 278(놀이 가이드 멈춤 · 오류 · 「방법」) — 세부 로드맵은 §5.
+> 관련 차수 099(조사·결함 2건) · **121(인-맵 채집·어장·조례·통발)** · **224(현실화 1차 — 얕은 물 · 장화 · 손놀림 놀이 5종 · 갯것 미끼)** · 278(놀이 가이드 멈춤 · 오류 · 「방법」) · **379(놀이판 1px · 두 배 · 밤 랜턴 빛 · 실측 물결 · 가리킴 가이드)** — 세부 로드맵은 §5.
 
 ---
 
@@ -25,7 +25,7 @@
 | core | `config/tuning.ts` `forage`·`trap` | 밀도·성공·도주·적발·벌금·분실 배율 (F8 11종 — **mockup**) | 🔶 조율 대기 |
 | data | `public/data/<region>/fishfarms.json` ← `tools/extract_fishfarms.py` | 어촌계 어장 폴리곤(EPSG:5179 SHP 클립 · 타일 좌표) | ✅ 속초 3개 |
 | client | `scenes/field/ForageSystem.ts` | 후보 타일(테트라포드 제외 · 얕은 물) → 스팟 · 달아나기 · 랜턴 가시성 · [F] → 놀이 · 놓침 = 사라짐 · 수확/미끼 · 단속 · 미끄러짐 | ✅ 224 |
-| client | `ui/ForageGamePanel.ts` | 놀이 판 그리기 · 마우스/Space · ESC = 포기 · 갈래별 첫 열기 가이드 | ✅ 224 |
+| client | `ui/ForageGamePanel.ts` · `ui/ForageBoardArt.ts` | 놀이 판(880 × 360 · 1px 바닥 여섯) · 점 입자 · 밤 랜턴 빛 원 · 실측 물결 · 마우스/Space · ESC = 포기 · 갈래별 가리킴 가이드 | ✅ 224 · 379 |
 | client | `SeamlessChunks.computeWade` · `RegionFieldScene.updateWading` | 얕은 물 칸 · 따로 굽는 충돌(`wadeWalls`) · 장화면 그 collider만 끔 · 1m · 물결 | ✅ 224 |
 | client | `scenes/field/TrapFieldSystem.ts` · `ui/TrapDeployPanel.ts` | 통발 선택 → 물 위 설치 · 부표 · [F] 수거 · 반환 | ✅ 121 |
 | client | `RegionFieldScene` 배선 | F 우선순위(122차 E → F) · T 키 · 설치 클릭/ESC · `depthAtWaterTile` · `__FIELD`(dev) | ✅ 121 |
@@ -79,6 +79,7 @@
 | 놀이 판 그림 고급화 · 그림 가이드 | ✅ 구운 바닥 4종(`ForageBoardArt`) · 손 도구 24x24 도트 5종 · 1자형 혼무시 · 이김 연출 · `TourStep.picture` | 229 |
 | **놀이 가이드 멈춤 · 오류 · 조작 안내** — 가이드가 세상 안 말풍선(캐스팅 안내)을 밀어냄(`preempt`) · 닫힌 창 가이드 = null · 1.5초 안전망 · 가이드를 닫은 누름은 판에 안 넘김 · 제목줄 「방법」(언제든 다시 보기 · 끈 동안도) · 갈래별 첫 문장에 마우스 · 왼쪽 버튼 · Space · 끝 문장 남은 시간 · ESC · F1 「놀이 조작」 | ✅ | **278** — [워크로그](../03-WORKLOG/2026-10-27-278-forage-game-freeze-guide-footbridge-pinch.md) |
 | **293 놀이 손맛** — 떼기 헛짚음 0.85(단단한 녀석 0.62) · 파기 파는 양 두 배 · 소란 천천히 · 메워짐 1/3 · **닿는 선(`reach`)** · 당기기 예고 0.7초 · 긴장 세기 1.1 · 끌어내는 양 0.34 · 떼기 바탕 `shore`(하늘 · 바다 · 바위) · 틈은 그림 위 층(`gTop`) | ✅ 봇 파기 · 당기기 1.00/0.00 · 하네스 10/10 | 293 — [워크로그](../03-WORKLOG/2026-10-30-293-job-talk-shared-doors-forage-feel.md) |
+| **379 놀이판 다듬기** — 1px 바닥 여섯(`BED_W 880 · BED_H 360` 1:1 · 잔 웅덩이 · 따개비 무리) · 판 · 생물 · 손 두 배 · 점 입자 · 기는 걸음 · 끝난 뒤 들어 올림/흐려짐 · 밤 랜턴 빛 원(`forageLampRadiusPx` — 800lm ≈ 216px) · 실측 파고 물결(`forageWashPeriodMs` — 0.6m 이상 · 그림만) · 가리킴 가이드(`_v5`) · 놓침 말 조사(`particle`) | ✅ 21판 pageerror 0 | **379** — [워크로그](../03-WORKLOG/2026-12-10-379-forage-board-1px-lamp-wave.md) |
 | 단서 보기(숨구멍 · 배설 둔덕) | ⬜ 기획 §2 A — 동해엔 갯벌이 거의 없어 후순위 | — |
 | **통발 전용 생물 — 독도새우**(295 — `ShoreCreatureDatabase` `pandalus_hypsinotus` `trapOnly · trapTypes ['shrimp_trap'] · trapSeas ['ulleung']` · `rollForageSpots` 풀 제외 · `harvestTrap`이 통발 종류 · `seaOf(regionId)`로 거름 · 120,000원/kg · 특산(울릉 · 독도 10~4월)) | ✅ | **295** |
 | **산나물 캐기 — 산자락 스팟**(299 — 분류 `wild_green` 8(곰취 · 명이 · 눈개승마 · 부지깽이 · 어수리 · 두릅 · 곤드레 · 엄나무순) · 스팟 `hill_grass`(클라이언트 `computeHillCandidates` — 숲 · 풀밭 안쪽 · 반지름 3 안 길 · 집 · 물 없음) · 바다와 따로 굴림(`spotsPerHundred` 0.6 · 상한 24 · 씨앗 다름) · `regions` · `absentMonths` · 낮만 · 사는 모양 `leaf · root · shoot` → 줍기 · 파기 · 떼기 판(제목 뜯기 · 캐기 · 꺾기 · 풀밭 바탕) · 거두면 `cropItemTemplate(harvestItemId)` 묶음 + `originRegion`(울릉 명이 · 설악 곰취 특산) · 풍랑 · 미끄러짐 밖 · 면허 없음 · **자리 표식 = 땅에 뿌리내린 포기 도트**(299(2) — `data/WildGreenArt.ts` 종마다 손으로 찍은 15×14 · 2px 입자 · `WildGreenSprites` 굽기 · 밑동 = 칸 아래 변 · 사람 깊이 규칙 · 놀이 판 · 도감 · 가이드도 같은 포기 · 정수 배율)) | ✅ | **299 · 299(2)** |
@@ -111,6 +112,9 @@
 9. **288차 잔여** — 규정 근거가 약해 넣지 않은 것(강원 조례 시행일 · 제주 참문어 8.1~9.15 · 충남 낙지 만 단위) · 남해 패류독소 창이 실제보다 좁음(3.1~6.17 ↔ 2026년 2~7월) · 민꽃게 외포란 자동 방생은 법이 아닌 자율 · ~~통발 생물 풀에 동해 · 없는 달 필터(F30) · 돌문어 두 id(F24)~~ ✅378 — [288 §6](../03-WORKLOG/2026-10-30-288-forage-legal-size-dev-games-bite-audit.md).
 
 ## 6. 함정·불변조건
+
+- **놀이판 층 순서 — 어둠 위에는 판정 표시만**(379) — 바닥 → 그림자(`g`) → 생물 → 입자(`gTop`) → 손 → 물결(`gWash`) → 어둠(`dark`) → 판정(`gUi` — 고리 · 틈 · 막대 · 횟수 · 남은 시간). 새 판정 표시는 `gUi`에 그린다(어둠 아래에 그리면 밤에 안 보인다). 물결 · 어둠은 그림이고 core 판정에 닿지 않는다.
+- **놀이판 가이드는 그림 없이 짧은 말**(379) — 단계에 `picture`가 있거나 줄이 22자를 넘으면 가리킴 모드가 꺼지고 옛 긴 말풍선이 된다. 대상 자리는 그릴 때 `geo`에 남긴다(가이드는 매 프레임 그 자리를 묻는다).
 
 - **갯것을 어종 id로 담으면 「채집물」은 표식이 든다**(378) — 돌문어처럼 별명(`FORAGE_SPECIES_ALIAS`)이 있는 갯것은 가방 · 쿨러 · 수조 칸의 어종 id가 낚시 어종과 같다. 「팔 수 없음」은 `forageCatch`(가방) · `forage`(쿨러 · 수조) 표식이 들고 간다 — 칸을 옮기는 새 길을 만들면 표식을 함께 옮긴다. 생물 규정은 `forageCreatureOf`로 찾는다(`getCreatureById('octopus')`는 없다 — 낚은 돌문어를 갯것으로 오인하지 않게).
 

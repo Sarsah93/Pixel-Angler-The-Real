@@ -323,7 +323,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 378 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 379 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -332,7 +332,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 378차) — 입질 · 통발 결함 셋**
+**최근 변경 (2026-12-10 379차) — 해루질 놀이판 다듬기**
+
+- 판 880 × 360(두 배) · 바닥 여섯 1px 1:1(잔 웅덩이 · 따개비 무리) · 생물 · 손 두 배 · 점 입자(모래 · 부스러기 · 흙 · 물방울 · 먹물 · 반짝임) · 끝난 뒤 들어 올림.
+- 밤 랜턴 빛 원(`forageLampRadiusPx` — 루멘 → 반경 · 어둠 위에는 판정 표시만 `gUi`) · 실측 파고 물결 쓸기(`forageWashPeriodMs` — 0.6m 이상 · 그림만) · 필드 → 판 `ForageBoardOpts` 밤 · 루멘 · 파고.
+- 가이드는 가리킴(대상 위 화살표 + 짧은 말 · `_v5`) · 놓침 말 조사(`particle`). 지킴 시험 `ForageLoss379.test.ts` 4. 상세: [379 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-379-forage-board-1px-lamp-wave.md).
+
+**이전 변경 (2026-12-10 378차) — 입질 · 통발 결함 셋**
 
 - F30 통발 — 해루질과 같은 거르기(없는 달 · 동해 배율 `creatureSeaWeight`) · 통발 물고기에 낚시 존재 가중(`speciesPresence`).
 - F24 돌문어 — 해루질 · 통발 돌문어도 어종 id `octopus`(core `FORAGE_SPECIES_ALIAS` · `forageItemSpeciesId` · `forageCreatureOf`) · 쿨러 · 수조 `forage` 표식(팔 수 없음 유지) · 옛 칸 옮김.
@@ -343,8 +349,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 191편 감사(장 잠금 · 출장 · 앞 편 0) — 막힘은 둘: 한 번뿐인 의뢰 5편을 거절하면 `declined`가 `isClosed`에 안 세어 뒤 편 22편 · 아크 완주(조행록 3 · 9 · 10 · 16장)가 영영 막혔고, 레벨 구간 2편(N16-1 · N17-1)은 레벨이 넘으면 사라졌다.
 - 사용자 결정 — 거절하면 그 줄이 함께 닫힘(core `closedByDecline` · `StoryStore.isClosed` · 뒤 편은 일지에 이름도 안 냄) · 레벨 위쪽 = `MAX_LEVEL` · 계절 의뢰 그대로.
 - 지킴 시험 core `StoryReach376.test.ts` 다섯. 대본 모순(CA ② ~ ⑤)은 다음. 상세: [376 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-376-story-reach-audit.md).
-
-**이전 변경 (2026-12-10 377차) — 손질 공용 뷰 3D 시안(보류)**
-
-- 어종 옆모습 → 단면 타원 · 1px 3D 렌더 시안 12종 — 사용자 불채택(「너무 별로다」) · 코드 변경 없음 · 차수 대기.
-- 다음 길 = Gemini 어종 그림을 Tripo 같은 그림 → 3D 도구로(백로그 FQ). 상세: [377 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-377-butchery-view-3d-trial.md).

@@ -27,6 +27,7 @@
 import type { ShoreCreature } from '../db-schema/ShoreCreatureDatabase.js';
 import type { ForageGameKind, ForageTool } from '../types/Foraging.js';
 import { forageGameKindOf } from './ForagingEngine.js';
+import { particle } from '../rules/KoreanPhrase.js';
 
 /** 매 프레임 입력 */
 export interface ForageGameInput {
@@ -418,13 +419,15 @@ function stepPull(s: ForageGameState, p: PullState, input: ForageGameInput, dt: 
   return s;
 }
 
-/** 놓친 까닭 — 필드 혼잣말(한국어 원문 · i18n은 클라이언트) */
+/** 놓친 까닭 — 필드 혼잣말(한국어 원문 · i18n은 클라이언트). 379차 — 조사는 이름 받침대로(「갯강구가」 · 「꽃게가」 · 「돌문어가」 — 괄호 꼬리는 빼고 본다) */
 export function forageLossLineKo(nameKo: string, why: ForageGameLoss): string {
+  const stem = nameKo.replace(/\s*\([^)]*\)\s*$/, '');
+  const ig = particle(stem, '이', '가'), eul = particle(stem, '을', '를');
   switch (why) {
-    case 'escaped': return `${nameKo}이(가) 바위 틈으로 달아났다.`;
-    case 'clamped': return `${nameKo}이(가) 바위에 꽉 붙어 버렸다. 더는 못 떼겠다.`;
-    case 'deeper': return `${nameKo}이(가) 깊이 파고들어 버렸다.`;
-    case 'torn': return `너무 세게 당겼다 — ${nameKo}이(가) 먹물을 쏘고 달아났다.`;
-    case 'timeout': return `머뭇거리는 사이 ${nameKo}을(를) 놓쳤다.`;
+    case 'escaped': return `${nameKo}${ig} 바위 틈으로 달아났다.`;
+    case 'clamped': return `${nameKo}${ig} 바위에 꽉 붙어 버렸다. 더는 못 떼겠다.`;
+    case 'deeper': return `${nameKo}${ig} 깊이 파고들어 버렸다.`;
+    case 'torn': return `너무 세게 당겼다 — ${nameKo}${ig} 먹물을 쏘고 달아났다.`;
+    case 'timeout': return `머뭇거리는 사이 ${nameKo}${eul} 놓쳤다.`;
   }
 }

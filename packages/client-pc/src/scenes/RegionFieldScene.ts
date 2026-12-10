@@ -1811,7 +1811,7 @@ export class RegionFieldScene extends Phaser.Scene {
         const tl = tool ?? creatureTools(c)[0];
         const dex = Math.max(0, Math.min(1, (GameState.skillMult('forage_speed') - 1) * 2));
         const pre = rollForageHarvest(c, Math.random, this.region);   // 288차 — 판에 그 크기로 그린다
-        this.openPopup((close) => new ForageGamePanel(this, c, tl, { dex, underwater, sizeMul: forageImageSizeScale(c, pre.sizeCm) }, (st) => {
+        this.openPopup((close) => new ForageGamePanel(this, c, tl, { dex, underwater, sizeMul: forageImageSizeScale(c, pre.sizeCm), ...(this.forage?.boardEnv() ?? {}) }, (st) => {
           const msg = st.status === 'won' ? `${c.nameKo} — 잡았다` : forageLossLineKo(c.nameKo, st.lost ?? 'escaped');
           this.hud?.pushLog(`[dev 채집 놀이] ${msg} (${FORAGE_TOOL_LABEL[tl]}${underwater ? ' · 물속' : ''})`);
           if (st.status === 'won' && keepCatch && !devGrantForage(c, false, pre)) this.hud?.pushLog('[dev 채집 놀이] 가방이 가득 차 넣지 못했다');

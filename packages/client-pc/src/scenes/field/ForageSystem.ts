@@ -22,7 +22,7 @@ import {
   SHORE_CREATURE_DATABASE, getCreatureById, FISH_FARM_KIND_LABEL, GANGWON_FORAGE_ORDINANCE,
   farmAt, isProtectedFarmKind, forageSeed, rollForageSpots, forageSafety, pickForageTool,
   isOrdinanceViolation, rollEnforcement, creatureTools, FORAGE_TOOL_LABEL,
-  calculateTideInfo, isNightNow, checkSlipHazard, TUNING, kstParts,
+  calculateTideInfo, isNightNow, particle, checkSlipHazard, TUNING, kstParts,
   tideFlowStateAt, tideWaterLevel01, tideRegionK, forageTideMult, forageFloodWarning,
   forageBehaviorOf, isEastSeaRegion, rollForageHarvest, forageImageSizeScale, resolveLegal, forageInjuryRoll, forageLossLineKo, shallowWaterDepthM,
   isWildGreen, isWalkableTerrain,   // 299차 — 산나물
@@ -49,6 +49,16 @@ import { playSfx } from '../../audio/SfxBank.js';
 import { shakeScreen } from '../../ui/ScreenShake.js';
 
 /** 씬이 넘기는 접근자 — 씬 내부를 직접 만지지 않는다 */
+/** 손놀림 놀이판에 넘기는 것 — 손재주 · 물속 · 개체 크기 · 379차 밤 · 랜턴 밝기(lm) · 파고(m) */
+export interface ForageBoardOpts {
+  dex: number;
+  underwater: boolean;
+  sizeMul?: number;
+  night?: boolean;
+  lampLumens?: number;
+  waveM?: number;
+}
+
 export interface ForageHost {
   scene: Phaser.Scene;
   tr: number;
@@ -78,7 +88,7 @@ export interface ForageHost {
   /** 224차 — 달리는 중인가(달아나는 생물이 놀란다) */
   running?: () => boolean;
   /** 224차 — 손놀림 놀이 창을 연다(씬 팝업 스택) */
-  openForageGame?: (c: ShoreCreature, tool: ForageTool, opts: { dex: number; underwater: boolean; sizeMul?: number }, onEnd: (s: ForageGameState) => void) => void;
+  openForageGame?: (c: ShoreCreature, tool: ForageTool, opts: ForageBoardOpts, onEnd: (s: ForageGameState) => void) => void;
   /** 229차 — 벌금을 낼 돈이 없다 → 파산 연출(암전 · 처음부터) */
   bankrupt?: (fineWon: number) => void;
   /** 229차 — 알 밴 암컷을 놓아주는 혼잣말(초상 = 외포란 꽃게 그림) */
@@ -518,6 +528,18 @@ export class ForageSystem {
   }
 
   /** 랜턴 루멘 (최대값) — 0이면 야간 발견 불가 */
+  /** 379차 dev — 놀이판 파고를 고정한다(m · null = 실측) */
+  devWaveM: number | null = null;
+
+  /** 379차 — 놀이판에 넘기는 밤 · 랜턴 밝기 · 파고(밤이면 랜턴 빛 원 · 파고가 높으면 물결이 판을 쓴다) */
+  boardEnv(): { night: boolean; lampLumens: number; waveM: number } {
+    return {
+      night: this.devNight ?? isNightNow(),
+      lampLumens: this.lampLumens(),
+      waveM: this.devWaveM ?? ExternalDataStore.getWaveHeightM(this.host.regionId) ?? 0.5,
+    };
+  }
+
   private lampLumens(): number {
     let best = 0;
     for (const i of InventoryStore.items) if (i.lampLumens && i.qty > 0) best = Math.max(best, i.lampLumens);
@@ -799,7 +821,7 @@ export class ForageSystem {
         st.nerve = 0;
         if (st.flees <= 0 || !this.fleeFrom(s, st, p, now)) {
           this.markGone(s);
-          if (img.visible) this.host.floatingHint(`${getCreatureById(s.creatureId)?.nameKo ?? ''}이(가) 바위 틈으로 숨어 버렸다`);
+          if (img.visible) { const nm = getCreatureById(s.creatureId)?.nameKo ?? ''; this.host.floatingHint(`${nm}${particle(nm.replace(/\s*\([^)]*\)\s*$/, ''), '이', '가')} 바위 틈으로 숨어 버렸다`); }
         }
         continue;
       }
@@ -1023,7 +1045,7 @@ export class ForageSystem {
     this.playing = { spot: s, creature: c, tool, res };
     // 손재주 — 채집 손놀림 스킬(gath_speed) 배율을 0~1로 펼친다
     const dex = Math.max(0, Math.min(1, (GameState.skillMult('forage_speed') - 1) * 2));
-    const open = (): void => { this.host.openForageGame?.(c, tool, { dex, underwater: s.kind === 'shallows', sizeMul: forageImageSizeScale(c, res.sizeCm) }, (st) => this.finishGame(st)); };
+    const open = (): void => { this.host.openForageGame?.(c, tool, { dex, underwater: s.kind === 'shallows', sizeMul: forageImageSizeScale(c, res.sizeCm), ...this.boardEnv() }, (st) => this.finishGame(st)); };
     if (!MultiplayerClient.isConnected) { open(); return true; }
     // 232차 — 멀티: 손대는 순간 「내 것」이라고 먼저 알린다. 거의 동시에 둘이 잡으면 서버에 먼저 닿은 사람이 임자.
     // 233차 — 놀이 동안은 **채집 중 잠금**(2분 — 도중에 튕기면 풀린다). 남 화면에선 흐려지고 손댈 수 없다.

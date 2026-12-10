@@ -14,6 +14,7 @@ import type { ForageCandidate, ForageSpot, ForageSpotKind, ForageTool, FishFarm,
 import { GANGWON_FORAGE_ORDINANCE, farmAt, isProtectedFarmKind } from '../types/Foraging.js';
 import { TUNING, type ViolationKind } from '../config/tuning.js';
 import { closedFor, resolveLegal } from '../rules/ClosedSeason.js';
+import { particle } from '../rules/KoreanPhrase.js';
 
 // ─────────────────────────────────────────────
 // 시드 PRNG (mulberry32) — 시간 시드 재현용
@@ -339,12 +340,12 @@ export function attemptForage(c: ShoreCreature, tool: ForageTool, rng: () => num
   // 문어류 도주 — 뜰채가 갈고리보다 놓치기 쉽다
   if (c.category === 'cephalopod') {
     const esc = (tool === 'gaff' ? t.octopusEscape * 0.5 : t.octopusEscape) * Math.max(0, mods.escapeMult ?? 1);
-    if (rng() < esc) return { ...base, outcome: 'escaped', message: `${c.nameKo}이(가) 바위틈으로 달아났다!` };
+    if (rng() < esc) return { ...base, outcome: 'escaped', message: `${c.nameKo}${particle(c.nameKo.replace(/\s*\([^)]*\)\s*$/, ''), '이', '가')} 바위틈으로 달아났다!` };
   }
   let p = t.baseSuccess;
   if (tool !== 'hand' && allowed[0] === tool) p += t.toolMatchBonus;
   p *= Math.max(0, mods.successMult ?? 1);
-  if (rng() > Math.min(0.97, p)) return { ...base, outcome: 'failed', message: `${c.nameKo}을(를) 놓쳤다…` };
+  if (rng() > Math.min(0.97, p)) return { ...base, outcome: 'failed', message: `${c.nameKo}${particle(c.nameKo.replace(/\s*\([^)]*\)\s*$/, ''), '을', '를')} 놓쳤다…` };
 
   // 크기·무게 — 법정 크기 기준 밴드 (미달 개체는 방류)
   const legal = c.minLegalSizeCm;
