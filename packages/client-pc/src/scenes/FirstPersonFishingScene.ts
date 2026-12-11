@@ -53,7 +53,6 @@ import {
   computeCastWeather, rodFitsHole,
   type CastWeatherEffect,
   initSpool, stepSpool, driftPullKg, type SpoolState,
-  SNAG_PULL_UP, SNAG_BREAK_OFF, rollSnagOutcome, type SnagOutcome,
   GEAR_FAULTS, GEAR_REF_PRICE, ROD_OVERLOAD_SNAP, FLOAT_BUOYANCY_AFTER_CASTS,
   gearFaultChance, rodMaxCasts, wearFactor, gearBiteMult, gearCastLineWearMult, type GearFaultId,
   type HoleSpotInfo, type StorySpotKind,
@@ -110,7 +109,7 @@ import { fadeOutThen } from './SceneFade.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
-import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen } from '../fp3d/fp3dEngine.mjs';
+import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen, Fp3dSnagInfo } from '../fp3d/fp3dEngine.mjs';
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { RodHolderWindows } from './field/RodHolderWindows.js';
 import type { ParkRequest } from './field/RodHolderSystem.js';
@@ -388,8 +387,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private bailBent = false;
   /** 과방출(백래시) 누적 시간 — 원줄 꼬임 고장 판정의 입력 */
   private spoolOverrunT = 0;
-  /** 밑걸림 대처 선택창이 떠 있는 동안 낚시 진행 정지 */
-  private snagChoice = false;
   /** 장비 마모·고장 판정은 출조 1사이클에 한 번만 */
   private wearRolled = false;
 
@@ -530,7 +527,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 375 기다림 창이면 필드의 곡 · 환경음이 그대로 흐른다(펼칠 때 바꾼다)
     if (!this.windowed) this.startFpSound();
     // 207차 — 끌림 거리 · 걸림 상태 · 봉돌 굴림도 캐스팅마다 새로
-    this.dragPrev = null; this.snagStuck = null; this.snagChoice = false; this.windowParkFrames = -1; this.sinkerHold = SINKER_HOLDS;
+    this.dragPrev = null; this.snagStuck = null; this.windowParkFrames = -1; this.sinkerHold = SINKER_HOLDS;
     this.lastBiteProbPerSec = 0; this.lastSnagRisk = 1;
 
     // 면사매듭 제거(전유동) 시 Z_limit 무한 — 바닥까지 무한 침강
@@ -836,8 +833,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    */
   private openTutorial(cat: GuideCatKey): void {
     if (this.guideHub) return;
-    // 밑걸림 대처 선택 중 — 채비는 박혀 있다. 조류·침강·입질 전부 정지.
-    if (this.snagChoice) return;
     const panel = new GuidePanel(this, {
       initialCat: cat, tutorial: true,
       onTutorialDone: (dontShowAgain) => { if (dontShowAgain) GameState.setFlag(`guideSeen.${cat}`); },
@@ -883,8 +878,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   // ═══════════════════════════════════════════════════
   private attemptHookset(): void {
     if (this.fpState !== 'drift') return;
-    // 207차 — 걸린 채비를 채면 바닥이 버틴다 → 대처 창
-    if (this.snagStuck) { this.onSnagged(); return; }
+    // 207차 — 걸린 채비를 채면 바닥이 버틸 뿐이다(381 A 풀기는 손동작 — 엔진)
+    if (this.snagStuck) return;
     // 371(6) 베일이 열린 채 채면 먼저 베일을 닫느라 한 박자 늦고(늘어진 줄) · 드랙이 너무 풀렸으면 스풀이 돌아 바늘이 덜 박힌다
     const bailWasOpen = this.bailOpen;
     if (bailWasOpen) this.setBail(false);
@@ -1549,8 +1544,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private updateDrift(dt: number, tide: TideVector, influence: TidalInfluence): void {
     this.soakSec += dt;
     // 207차 — 걸린 채 멈춘 상태: 물리 대신 「살짝 잠긴 찌 · 휜 초릿대」만 그린다(입질도 없다)
-    // 대처 창을 고르는 동안은 채비도 시간도 멈춘다(창 뒤에서 또 걸리거나 입질이 오지 않게)
-    if (this.snagChoice) return;
     if (this.snagStuck) { this.updateSnagStuck(dt, tide); return; }
     const holding = this.hKey.isDown;
     // 207차 — 안착한 봉돌은 프레임 시작 자리를 지킨다(아래 stepUnderwater의 수평 표류를 되돌린다)
@@ -1935,7 +1928,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     // ── UI 게이지 갱신 ──
     // 207차 — 「밑걸림 주의」는 여 위를 **움직이는** 동안만(멈춘 채비는 걸리지 않는다)
-    if (snagNow && !FP3D_PAUSED.snag) {   // 373 — 봉돌 · 채비 밑걸림은 3D로 옮기는 동안 잠시 쉰다
+    if (snagNow) {
       this.enterSnagStuck(snagKind);
     } else if (tick.event === 'bite' && !this.biteSeq.active && !this.pendingFish
       // 288차 — 이 자리 · 이 미끼로 올 고기가 하나도 없으면 입질이 아니다(옛 `spawnFish`는 빈 후보에서 55종 아무거나 뽑았다 — 입질 감사 F26)
@@ -2217,14 +2210,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
     }
     this.floatSinkVisM += (this.floatSinkM - this.floatSinkVisM) * Math.min(1, dt * 4);
-    const retrieving = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
-    if (retrieving || this.hKey?.isDown || this.upKey?.isDown) this.onSnagged();
   }
 
   /** 거치할 수 있나 — 원투 봉돌이 바닥에 안착 · 입질 · 걸림 없음 · 거치대 보유 */
   private canPark(): boolean {
     return this.fpState === 'drift' && this.surfMode && !this.lureMode && !this.cfg.hole
-      && this.rig.settled && !this.snagStuck && !this.snagChoice && !this.biteSeq.active && !this.pendingFish
+      && this.rig.settled && !this.snagStuck && !this.biteSeq.active && !this.pendingFish
       // 208차 — 거치대 여러 대: 상한(`maxHolders` 3)과 가진 거치대 수 중 작은 쪽까지
       && !this.guideHub && GameState.parkedRods.length < Math.min(TUNING.rodHolder.maxHolders, InventoryStore.rodHolderCount());
   }
@@ -2277,7 +2268,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.spool.lineOutM = Math.max(this.spool.lineOutM, rig.lineOutM);
     this.sinkCameoStart = 0;
     this.viewCenterX = rig.floatX;
-    if (phase === 'snagged' && !FP3D_PAUSED.snag) {   // 375(2) 밑걸림이 3D로 옮겨지기 전에는 그냥 집는다
+    if (phase === 'snagged') {   // 걸린 채 집어 들었다 — 풀기는 1인칭 손동작(381 A)
       this.enterSnagStuck('sinker');
     } else if (phase === 'bite') {
       // 초릿대가 움직이는 중에 잡았다 — 입질 시퀀스가 이어진다(챔질은 플레이어 몫)
@@ -2324,75 +2315,43 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (evs.length) this.parkRow?.flash(evs[evs.length - 1].msg.replace(/^\[[^\]]*\]\s*/, ''));
   }
 
-  private onSnagged(): void {
-    if (this.snagChoice) return;
-    this.snagChoice = true;
-    this.reeling = false;
-    this.snagStuck = null;
-    this.buildDecisionPanel(
-      '밑걸림',
-      // 확률을 감추면 "왜 잃었는지 모르는" 선택이 된다 — 표를 그대로 보여준다(136차)
-      '감아도 줄이 들어오지 않는다 — 바닥에 걸렸다. 어떻게 대처할까?\n\n[끌어당기기] 회수 10% · 미끼만 10% · 바늘+미끼 30% · 전량 50%\n[끊기] 채비 100% 손실 — 절반은 찌·수중찌·도래가 남는다',
-      '#ffb26b', undefined,
-      [
-        {
-          label: '로드 위로 끌어당기기', fill: 0x1f4a6a, stroke: 0x5cd0ff, color: '#e8f4fd',
-          onClick: () => this.resolveSnag('pull'),
-        },
-        {
-          label: '로드 뒤로 당겨 끊기', fill: 0x5a1f1f, stroke: 0xd06060, color: '#ffd8d8',
-          onClick: () => this.resolveSnag('break'),
-        },
-      ],
-    );
-  }
-
-  /** 밑걸림 대처 실행 — 확률표(core) → 손실 적용 → 로드 과부하 판정 → 종료 */
-  private resolveSnag(kind: 'pull' | 'break'): void {
-    this.snagChoice = false;
-    this.snapLoss();   // 374 G1 — 잃은 채비를 그림으로
-    const table = kind === 'pull' ? SNAG_PULL_UP : SNAG_BREAK_OFF;
-    let row = rollSnagOutcome(table, Math.random());
-    // 222차 — 「원줄 절약」: 통째로 뜯길 때 도래 위(찌 · 수중찌 · 도래)를 건질 확률
-    if (row.outcome === 'all_lost' && Math.random() < GameState.skillBonus('rig_salvage')) {
-      row = SNAG_BREAK_OFF.find((r) => r.outcome === 'below_swivel') ?? row;
-    }
-    const { lost, label } = this.applySnagLoss(row.outcome, row.labelKo);
-    // 273차 — 끌어낸 줄은 바위에 긁혔다(잘려 나간 줄은 applyRigLoss가 새로 묶은 줄로 되돌린다)
-    if (kind === 'pull' && (row.outcome === 'all_saved' || row.outcome === 'bait_lost' || row.outcome === 'hook_bait_lost')) this.applySnagPullWear();
-
-    // 로드 과부하 — 라인이 로드 등급보다 **과하게** 강하면 줄이 아니라 대가 먼저 나간다.
-    //   (적정 채비를 쓰면 줄이 끊어지며 대를 지킨다 — 채비 매칭을 가르치는 지점)
-    const snapped = this.rollRodOverload(kind === 'break' ? 1 : 0.5);
-
-    // 루어는 바위에 찍힌다 — 회수됐어도 흠집이 남는다
-    if (this.lureMode && row.outcome !== 'all_lost' && row.outcome !== 'below_swivel') {
-      this.rollFault(InventoryStore.rigLure, 'lure_damaged', GEAR_REF_PRICE.lure);
-    }
-
-    const lostLine = lost.length > 0 ? `손실: ${lost.join(', ')}` : '손실 없음';
-    const rodLine = snapped ? '\n\n[경고] 무리한 힘에 낚싯대 절지가 부러졌습니다 — 수리할 수 없습니다.' : '';
-    if (row.outcome === 'all_saved') {
-      this.failAndExit('채비를 건졌습니다',
-        `${label}\n${lostLine}${rodLine}\n\n여 위를 끌고 오는 동안 걸린다 — 바닥에 멈춰 있는 봉돌은 걸리지 않는다.`);
-    } else {
-      this.failAndExit('밑걸림', `${label}\n${lostLine}${rodLine}`);
-    }
-  }
-
   /**
-   * 대처 결과 → 실제 채비 손실. 206차 — 평면 칸 목록 대신 **채비 트리의 어느 아래가 떨어졌는가**(core `planRigLoss`).
-   * 남은 재고가 있는 칸은 그대로 다시 달린다(다시 채비하지 않아도 된다).
-   * @returns 잃은 것 · 상황에 맞춘 한 줄(세트·루어는 「바늘과 미끼」가 아니다)
+   * 381 A 엔진이 밑걸림을 풀었다 · 끊었다 — 손동작(대를 크게 흔들기 · 줄 늦추고 기다리기 · 계속 감아 당기기)이 정한다.
+   * 옛 대처 창(「끌어당기기 · 끊기」 확률표)은 없앴다(사용자 결정) — 끊길 때 잃는 것은 가장 약한 곳(372(4) 엔진 `weakParts`).
    */
-  private applySnagLoss(outcome: SnagOutcome, labelKo: string): { lost: string[]; label: string } {
-    const plan = InventoryStore.planRigLoss(outcome);
-    const lost = InventoryStore.applyRigLoss(plan);
-    let label = labelKo;
-    if (outcome === 'hook_bait_lost' && plan.scope === 'kit') label = '가지바늘이 뜯겨 나갔다 — 채비 한 벌을 버렸다';
-    else if (outcome === 'hook_bait_lost' && plan.scope === 'lure') label = '루어가 바위틈에 박혀 떨어져 나갔다';
-    else if (outcome === 'below_swivel' && !InventoryStore.rigSummary().swivelId) label = '목줄 아래가 터졌다 — 원줄 쪽은 남았다';
-    return { lost, label };
+  private onFp3dSnag(info: Fp3dSnagInfo): void {
+    if (!this.snagStuck) return;
+    const kind = this.snagStuck.kind;
+    this.snagStuck = null;
+    if (this.fp3d) this.fp3d.ext.snag = false;
+    this.dragPrev = null;
+    if (info.res === 'free') {
+      // 흔들어 뺐다 = 바위 위를 끌고 나왔다 — 줄이 긁히고(273차), 미끼가 뜯기거나 루어에 흠이 난다
+      if (info.how === 'shake') {
+        this.applySnagPullWear();
+        if (kind === 'lure') this.rollFault(InventoryStore.rigLure, 'lure_damaged', GEAR_REF_PRICE.lure);
+        else if (Math.random() < TUNING.snag.shakeBaitLoss && InventoryStore.loseRigParts(['bait'] as RigStepKey[]).length) this.sayBubble('미끼가 뜯겨 나갔다', true);
+      }
+      this.stateText.setText('채비가 빠졌다');
+      return;
+    }
+    this.snapLoss();   // 374 G1 — 잃은 채비를 그림으로
+    // 끊어진 곳 아래 전부(373 B와 같은 길) — 원줄 · 원줄 매듭 = 원줄 부속부터 아래 · 도래 매듭 · 목줄 = 도래 아래 · 바늘 매듭 = 바늘 · 미끼
+    let cause: RigLossCause = info.weak === 'main' || info.weak === 'conn' ? 'line_break_main'
+      : info.weak === 'hook' ? 'hook_bait_lost' : 'line_break_leader';
+    // 222차 — 「원줄 절약」: 원줄째 뜯길 때 도래 위(찌 · 수중찌 · 도래)를 건진다
+    if (cause === 'line_break_main' && Math.random() < GameState.skillBonus('rig_salvage')) cause = 'line_break_leader';
+    const lost = InventoryStore.applyRigLoss(InventoryStore.planRigLoss(cause));
+    LedgerStore.lost('lineBreak'); KarmaStore.add('lost_rig');
+    // 로드 과부하 — 대 등급보다 과하게 센 줄로 끝까지 당기면 줄이 아니라 대가 먼저 나간다(채비 매칭)
+    const snapped = this.rollRodOverload(1);
+    this.failAndExit(`밑걸림${info.weakKo ? ` — ${info.weakKo}` : ''}`,
+      `바닥에 걸린 채 당겨 끊었다${lostLine(lost)}${snapped ? '\n\n[경고] 무리한 힘에 낚싯대 절지가 부러졌습니다' : ''}`);
+  }
+
+  /** 걸린 채로 떠난다 — 박힌 줄을 두고 갈 수는 없다(188차 AG ②d) · 끊고 나간다 */
+  private cutSnagAndLeave(): void {
+    if (!this.fp3d?.api?.snagCut()) this.onFp3dSnag({ res: 'break', weak: 'leader', weakKo: '목줄' });
   }
 
   /** 206차 — 파이팅 중 파단 · 이빨 절단 손실(밑걸림과 같은 트리 규칙) */
@@ -3364,7 +3323,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const stage = this.cfg.stage;
     if (!layer || !stage) { this.failNo3d(); return; }
     this.fp3dSkyAt = this.time.now;
-    void layer.load({ stage, opts: this.fp3dOpts(), gear: this.fp3dGear(), onEnd: (i) => this.onFp3dEnd(i), onGear: (g) => this.onLandingGear(g.k), onInjury: (i) => this.onFp3dInjury(i.k), depth: 0 }).then((ok) => {
+    void layer.load({ stage, opts: this.fp3dOpts(), gear: this.fp3dGear(), onEnd: (i) => this.onFp3dEnd(i), onGear: (g) => this.onLandingGear(g.k), onInjury: (i) => this.onFp3dInjury(i.k), onSnag: (i) => this.onFp3dSnag(i), depth: 0 }).then((ok) => {
       if (layer !== this.fp3d) return;   // 그사이 씬을 나갔다
       if (!ok) { this.failNo3d(); return; }
       const api = layer.api!;
@@ -3475,7 +3434,10 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 373 B — 도움 보조 · 안내 · 감기 빠르기(릴 제원) · 스풀 · 대 · 꼬임 · 무리
     const fighting = this.fpState === 'fighting';
     layer.ext.assist = this.fightAssist;
-    layer.ext.tutor = fighting && (this.fightTutor || this.fightAssist);
+    // 381 A 걸린 동안 엔진이 채비를 그 자리에 박는다(풀기 · 끊기는 손동작) — 거치대에서 걸린 채 집어 든 대도 같은 길
+    const snagged = !!this.snagStuck && this.fpState === 'drift';
+    layer.ext.snag = snagged;
+    layer.ext.tutor = (fighting && (this.fightTutor || this.fightAssist)) || snagged;
     api.O.reelSpd = fighting ? this.fightReelMps() : 1.7;
     layer.ext.spoolCapM = fighting ? this.fightSpoolCapM : this.spoolCapacityM(this.distM);
     layer.ext.rodPowerKg = InventoryStore.handRodSpec?.powerKg ?? 0;
@@ -3508,7 +3470,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.reelKnobPos = layer.toGame(scr.reel);
     // 373 D 상황 한마디(주인공 혼잣말 + 키 칩 · 화살표와 릴 고리는 엔진 겹침 그림) — 그 일이 일어난 자리 옆
     const tip = layer.toGame(scr.tip);
-    this.guideLine?.update(fighting ? scr.word : null, { tip, reel: layer.toGame(scr.reel), low: { x: GAME_WIDTH / 2, y: (this.belt?.topY ?? GAME_HEIGHT - 80) - 22 } }, dt);
+    this.guideLine?.update(fighting || snagged ? scr.word : null, { tip, reel: layer.toGame(scr.reel), low: { x: GAME_WIDTH / 2, y: (this.belt?.topY ?? GAME_HEIGHT - 80) - 22 } }, dt);
     this.updateBelt(dt, scr);
     // 373 C 엔진이 한 말(빗나갔다 · 찍었다 · 그물이 찢어졌다 …) — 앞부분만 짧은 말풍선으로
     if (scr.say && scr.say.n !== this.fp3dSayN) {
@@ -3994,12 +3956,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
 
   private exitToField(): void {
-    // 188차 — 밑걸림 대처를 고르는 중에 나가면(ESC·그만하기) 채비가 바위에 박힌 채 손실 없이
-    //   빠져나갔다(AG ②d). 박힌 줄을 두고 떠나는 것은 끊는 것과 같다 — [끊기]로 처리하고,
+    // 188차 — 걸린 채 나가면(ESC · 그만하기) 박힌 줄을 두고 떠나는 것 = 끊는 것(AG ②d).
     //   결과 화면이 뜬 뒤 평소처럼 복귀한다(failAndExit가 다시 이 함수를 부른다).
-    if (this.snagChoice) { this.resolveSnag('break'); return; }
-    // 207차 — 걸린 채로는 감아 들일 수 없다 — 먼저 대처한다
-    if (this.snagStuck && this.fpState === 'drift') { this.onSnagged(); return; }
+    if (this.snagStuck && this.fpState === 'drift') { this.cutSnagAndLeave(); return; }
     // 373 D 너울 · 물보라에 젖은 채 나가면 필드에서도 한동안 젖어 있다(추운 날이면 오한 — 비 맞은 것과 같은 길)
     const wet = Number(this.fp3d?.api?.P.wet ?? 0);
     if (wet > 0) GameState.soak(wet, soakDurationMs(wet));

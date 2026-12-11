@@ -36,7 +36,6 @@ import { GroundItemStore } from '../../store/GroundItemStore.js';
 import { ExternalDataStore } from '../../store/ExternalDataStore.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { playSfx } from '../../audio/SfxBank.js';
-import { FP3D_PAUSED } from '../../fp3d/Fp3dPaused.js';
 
 export interface RodHolderHost {
   scene: Phaser.Scene;
@@ -351,7 +350,7 @@ export class RodHolderSystem {
       const ev = stepParkedRod(rod, {
         dtSec: deltaMs / 1000, flow01: this.flow01, waveM: this.waveM, baitless: this.baitless(rod),
         selfHookChance: rodSelfHookChance(this.parkedRodSpec(rod), rod.sinkerG),
-        tanglePerSec, nowMs: now, rng: Math.random, noSnag: FP3D_PAUSED.snag,
+        tanglePerSec, nowMs: now, rng: Math.random,
       });
       if (!ev) continue;
       GameState.markDirty();

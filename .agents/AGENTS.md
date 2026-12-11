@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-10 380 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-11 381 A · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 15종**을 먼저 본다.
 
-**최근 변경 (2026-12-10 380차) — 물때 물가선**
+**최근 변경 (2026-12-11 381차 A) — 밑걸림을 3D 손동작으로**
+
+- 게임이 「걸렸다」를 정하면(207 끌림 거리 · 378 바닥 · 구멍) 엔진이 그 자리에 채비를 박는다(`EXT.snag`) — 대를 크게 흔들기 · 줄 늦추고 기다리기로 빠지고 · 계속 당기거나 걸린 채 떠나면 가장 약한 곳이 끊어진다(`snagCut` · `on('snag')`).
+- 옛 확률표 결정창(`onSnagged` · `resolveSnag`) 삭제 · 흔들어 빼면 줄 긁힘 + 미끼 35%(`TUNING.snag.shakeBaitLoss`) · 거치대 밑걸림 다시 켬 · 대 끝 혼잣말은 화살표 옆.
+- 상세: [381 A 워크로그](../docs/wiki/03-WORKLOG/2026-12-11-381-a-snag-3d-hands.md).
+
+**이전 변경 (2026-12-10 380차) — 물때 물가선**
 
 - 물높이 = 국립해양조사원 조석 예보(공공데이터 `tideFcstHghLw` · core `rules/TideForecast` 지점 16 · client `TideForecastStore` 어제 · 오늘 · 내일 · 없으면 계산 물때) — 부잔교 · 물가 · 장화 수심 · 채집 수위가 한 값.
 - 물가 띠(`SeamlessChunks.computeTideBand` — 얕은 물 씨앗 · 서해 8 · 남해 · 제주 3 · 동해 1칸) · 충돌 몸 켜고 끄기(`setTideExposure`) · 칸 표 갈아 끼우기 · 그림 층 `TideFlats`(등고선) · 들물 경고 · 밀려남 · 채집 `tidal_flat`.
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 판 880 × 360(두 배) · 바닥 여섯 1px 1:1(잔 웅덩이 · 따개비 무리) · 생물 · 손 두 배 · 점 입자(모래 · 부스러기 · 흙 · 물방울 · 먹물 · 반짝임) · 끝난 뒤 들어 올림.
 - 밤 랜턴 빛 원(`forageLampRadiusPx` — 루멘 → 반경 · 어둠 위에는 판정 표시만 `gUi`) · 실측 파고 물결 쓸기(`forageWashPeriodMs` — 0.6m 이상 · 그림만) · 필드 → 판 `ForageBoardOpts` 밤 · 루멘 · 파고.
 - 가이드는 가리킴(대상 위 화살표 + 짧은 말 · `_v5`) · 놓침 말 조사(`particle`). 지킴 시험 `ForageLoss379.test.ts` 4. 상세: [379 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-379-forage-board-1px-lamp-wave.md).
-
-**이전 변경 (2026-12-10 378차) — 입질 · 통발 결함 셋**
-
-- F30 통발 — 해루질과 같은 거르기(없는 달 · 동해 배율 `creatureSeaWeight`) · 통발 물고기에 낚시 존재 가중(`speciesPresence`).
-- F24 돌문어 — 해루질 · 통발 돌문어도 어종 id `octopus`(core `FORAGE_SPECIES_ALIAS` · `forageItemSpeciesId` · `forageCreatureOf`) · 쿨러 · 수조 `forage` 표식(팔 수 없음 유지) · 옛 칸 옮김.
-- F08 바닥 — 바위 · 모래 · 진흙(core `rules/BottomSubstrate` 구역 진흙 몫 19 · `SpawnContext.softBottom` · `softBottomFit` · `TUNING.bottom`) · 입질만(그림 그대로). 지킴 시험 `Bite378.test.ts` 11. 상세: [378 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-378-trap-octopus-bottom.md).

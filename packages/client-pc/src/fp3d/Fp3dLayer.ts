@@ -12,7 +12,7 @@ import Phaser from 'phaser';
 import * as core from '@tra/core';
 import type { Fp3dStage, WeatherKind } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import type { Fp3dApi, Fp3dEndInfo, Fp3dGearInfo, Fp3dInjuryInfo, Fp3dExt, Fp3dGameFish } from './fp3dEngine.mjs';
+import type { Fp3dApi, Fp3dEndInfo, Fp3dGearInfo, Fp3dInjuryInfo, Fp3dSnagInfo, Fp3dExt, Fp3dGameFish } from './fp3dEngine.mjs';
 
 /** WebGL을 쓸 수 있는가(엔진은 WebGL 1 이상 — three r128) */
 export function webglAvailable(): boolean {
@@ -42,6 +42,8 @@ export interface Fp3dLayerInit {
   onGear?: (info: Fp3dGearInfo) => void;
   /** 373 E 넘어져 다쳤다 */
   onInjury?: (info: Fp3dInjuryInfo) => void;
+  /** 381 A 밑걸림이 풀렸다 · 끊었다 */
+  onSnag?: (info: Fp3dSnagInfo) => void;
   depth?: number;
 }
 
@@ -65,7 +67,7 @@ export class Fp3dLayer {
       if (this.dead) return false;
       const api = eng.createFp3d({
         S: init.stage, C4: core, THREE: THREE as unknown, dom: false, ext: this.ext, opts: init.opts,
-        on: (type, info) => { if (type === 'end') init.onEnd(info as Fp3dEndInfo); else if (type === 'gear') init.onGear?.(info as Fp3dGearInfo); else if (type === 'injury') init.onInjury?.(info as Fp3dInjuryInfo); },
+        on: (type, info) => { if (type === 'end') init.onEnd(info as Fp3dEndInfo); else if (type === 'gear') init.onGear?.(info as Fp3dGearInfo); else if (type === 'injury') init.onInjury?.(info as Fp3dInjuryInfo); else if (type === 'snag') init.onSnag?.(info as Fp3dSnagInfo); },
       });
       if (!api) return false;
       if (this.dead) { api.dispose(); return false; }

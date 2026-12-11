@@ -128,6 +128,9 @@ export class FpBelt {
 
 export interface GuideWord { w: string; at?: 'tip' | 'reel' | 'low'; keys?: string[] }
 
+/** 대 끝 화살표와 말 사이(화면 px) — 화살표 반폭 + 여유 */
+const TIP_GAP = 44;
+
 export class FpGuideLine {
   private c?: Phaser.GameObjects.Container;
   private cur = '';
@@ -153,7 +156,8 @@ export class FpGuideLine {
     const a = this.at === 'reel' ? anchors.reel : this.at === 'low' ? anchors.low : anchors.tip;
     if (!a) return;
     let x = a.x, y = a.y;
-    if (this.at === 'tip') y += 56;
+    // 381 A 대 끝에는 엔진이 화살표를 그린다 — 말은 그 옆에 둔다(아래에 두면 위 · 아래 화살표가 글자를 덮었다)
+    if (this.at === 'tip') { x -= TIP_GAP + this.c.width / 2; if (x - this.c.width / 2 < 16) x = a.x + TIP_GAP + this.c.width / 2; }
     else if (this.at === 'reel') { x -= 40 + this.c.width / 2; y -= 70; }
     x = Phaser.Math.Clamp(x, this.c.width / 2 + 16, GAME_WIDTH - this.c.width / 2 - 16);
     y = Phaser.Math.Clamp(y, 40, GAME_HEIGHT - 120);

@@ -857,6 +857,8 @@ export interface TuningConfig {
     waveSinkerGPerM: number;
     /** 파도에 밀린 봉돌이 발 앞으로 끌려오는 속도(m/s) */
     waveDriftMps: number;
+    /** 381 A 대를 흔들어 뺀 채비에서 미끼가 바위에 뜯겨 나갈 확률(0~1) — 늦추고 기다려 빠지면 미끼는 남는다 */
+    shakeBaitLoss: number;
     /** 걸린 찌가 살짝 잠긴 깊이(m) · 들락날락 진폭(m) */
     stuckDipM: number;
     stuckBobAmpM: number;
@@ -1813,6 +1815,7 @@ export const TUNING: TuningConfig = {
     waveRollMinM: 0.8,
     waveSinkerGPerM: 55,
     waveDriftMps: 0.06,
+    shakeBaitLoss: 0.35,
     stuckDipM: 0.05,
     stuckBobAmpM: 0.035,
     stuckBendDeg: 11,

@@ -39,6 +39,8 @@ export interface Fp3dExt {
   lookUp?: number;
   /** 375(2) 대 · 손 · 줄을 빼고 그린다(거치 순간 거치대 창의 배경 한 장) */
   bare?: boolean;
+  /** 381 A 게임이 정한 밑걸림 — true면 엔진이 채비를 그 자리에 박는다 · false면 풀어 준다 */
+  snag?: boolean;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
@@ -77,6 +79,14 @@ export interface Fp3dEndInfo {
   hpos: string | null;
   hposSay: string;
   gaffMark: 'head' | 'body' | 'tail' | null;
+}
+
+/** 381 A 밑걸림이 풀렸다(흔들기 · 늦추고 기다리기) · 끊었다(가장 약한 곳) */
+export interface Fp3dSnagInfo {
+  res: 'free' | 'break';
+  how?: 'shake' | 'wait';
+  weak?: string;
+  weakKo?: string;
 }
 
 export interface Fp3dScreen {
@@ -122,6 +132,8 @@ export interface Fp3dApi {
   jolt(sec?: number): void;
   /** 다음 프레임에 싸움을 끝낸다 */
   end(ev: string): void;
+  /** 381 A 걸린 채비를 끊는다(떠날 때) — 끊어진 곳(main · conn · sw · leader · hook) · 걸려 있지 않으면 null */
+  snagCut(): string | null;
   /** 373 D 들어 보이기를 끝낸다 */
   holdEnd(): void;
   applySky(): void;
@@ -143,7 +155,7 @@ export interface Fp3dEnv {
   dom?: boolean;
   ext?: Fp3dExt;
   opts?: Record<string, unknown>;
-  on?: (type: 'end' | 'gear' | 'injury', info: Fp3dEndInfo | Fp3dGearInfo | Fp3dInjuryInfo) => void;
+  on?: (type: 'end' | 'gear' | 'injury' | 'snag', info: Fp3dEndInfo | Fp3dGearInfo | Fp3dInjuryInfo | Fp3dSnagInfo) => void;
 }
 
 export function createFp3d(env: Fp3dEnv): Fp3dApi | null;

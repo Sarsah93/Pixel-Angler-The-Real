@@ -1492,6 +1492,19 @@ function weakParts() {
   let weak = parts[0]; for (const p of parts) if (p.kg < weak.kg) weak = p;
   return { parts, weak };
 }
+/** 381 A 밑걸림을 끊는다 — 드랙만으로는 안 끊긴다(줄을 손에 감아 당긴 셈) · 가장 약한 곳(세기 × 마모 × 매듭 × 제품 편차)이 끊어진다 */
+function snagCut(E) {
+  if (!F.rigSnag) return null;
+  F.var = lineVar();
+  const W = weakParts().weak, good = W.k === 'hook' || W.k === 'leader' || W.k === 'sw';
+  F.rigSnag = null; sfx('break');
+  if (E) { F.endE = E.clone(); F.endT = 1.6; }
+  if (W.k === 'main' || W.k === 'conn') F.wearMain = 0; F.wearLeader = 0;
+  say(`줄을 감아 당겨 끊었다 — 끊어진 곳: ${W.ko}`, good ? 'ok' : 'bad');
+  logRow(`밑걸림 끊김 — 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}`);
+  env.on?.('snag', { res: 'break', weak: W.k, weakKo: W.ko });
+  return W.k;
+}
 const ENDT = { spool_out: '스풀이 바닥나 줄이 끊어졌다', hook_bent: '바늘이 펴졌다', rod_snap: '초릿대가 부러졌다', lift_break: '들어 올리다 줄이 터졌다', lift_off: '들어 올리다 바늘이 빠졌다', injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
 function endFight(ev) {
   const t = ENDT[ev] ?? '';
@@ -1671,6 +1684,9 @@ function tutWord(tension, slip) {
     return { w: '아가미 뒤를 노려서 찍자', at: 'low', keys: ['WASD', 'Space'], arrow: 'down' };
   }
   if (LAND.mode) return null;
+  if (F.rigSnag) return (F.rigSnag.pull ?? 0) > 0.5 && IN.down
+    ? { w: '이대로 당기면 끊어진다', at: 'reel', keys: ['LMB'], arrow: null }
+    : { w: '바닥에 걸렸다. 대를 크게 흔들어 보자', at: 'tip', arrow: (performance.now() / 450 | 0) % 2 ? 'up' : 'down' };
   if (!F.on || !st) return null;
   if (F.free) return { w: '물고 달린다. 베일을 닫아 걸자', at: 'reel', keys: ['R'], arrow: null };
   if (F.wedge) return { w: '바위 틈에 박혔다. 잠깐 늦춰 주자', at: 'tip', arrow: null };
@@ -2518,6 +2534,9 @@ function frame(now) {
     let rigT = 0;
     const holding = LAND.mode === 'hold' && LAND.holdMouth;
     if (!RS && !(F.endT > 0 && F.endE) && !holding) rigT = EXT.rig ? rigFromGame(tipPrev) : rigStep(dt, tipPrev, IN.down && !F.bail && P.lock <= 0);
+    // 381 A 게임이 「걸렸다」를 정한다(여 위를 끌린 거리 · 바닥 · 구멍) — 엔진은 그 자리에 채비를 박고 풀림 · 끊김을 손동작으로 낸다
+    if (EXT.snag && !RS && !F.on && !(F.endT > 0) && RIG.set) F.rigSnag = { x: RIG.x, z: RIG.z, T: 0 };
+    else if (RS && EXT.snag === false) F.rigSnag = null;
     const [x, z] = RS ? [RS.x, RS.z] : [RIG.x, RIG.z];
     E = holding ? LAND.holdMouth.clone() : V(x, surfAt(x, z) + 0.02 - Math.min(0.06, RIG.Tn * 0.04) - (EXT.floatSink ?? 0), z);   // 들어 보이는 동안 줄은 고기 입의 바늘로
     if (RS) {
@@ -2526,16 +2545,11 @@ function frame(now) {
       RS.T = rl ? Math.min(dragKg(), (RS.T ?? 0) + dt * 2) : Math.max(0.12, (RS.T ?? 0) - dt * 3); T = RS.T;
       E.y -= 0.25 + 0.3 * cl(T, 0, 1);
       const dEl = Math.abs(IN.rodEl - (RS.lastEl ?? IN.rodEl)); RS.lastEl = IN.rodEl; RS.shake = (RS.shake ?? 0) * Math.exp(-dt * 3) + dEl;
-      if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); } }
-      if (F.rigSnag && !rl && (F.bail || T < 0.2) && Math.random() < dt * 0.03) { F.rigSnag = null; say('늦추고 기다리자 채비가 빠졌다', 'ok'); }
+      if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); env.on?.('snag', { res: 'free', how: 'shake' }); } }
+      if (F.rigSnag && !rl && (F.bail || T < 0.2) && Math.random() < dt * 0.03) { F.rigSnag = null; say('늦추고 기다리자 채비가 빠졌다', 'ok'); env.on?.('snag', { res: 'free', how: 'wait' }); }
       if (F.rigSnag && rl && T >= dragKg() - 1e-3) { RS.pull = (RS.pull ?? 0) + dt; outV = 0.12; if (RS.pull > 4) {
         // 드랙만으로는 안 끊긴다 — 줄을 손에 감아 당긴 셈. 가장 약한 곳(세기 × 마모 × 매듭 × 제품 편차)이 끊어진다
-        F.var = lineVar();
-        const W = weakParts().weak, good = W.k === 'hook' || W.k === 'leader' || W.k === 'sw';
-        F.rigSnag = null; sfx('break'); F.endE = E.clone(); F.endT = 1.6;
-        if (W.k === 'main' || W.k === 'conn') F.wearMain = 0; F.wearLeader = 0;
-        say(`줄을 감아 당겨 끊었다 — 끊어진 곳: ${W.ko}`, good ? 'ok' : 'bad');
-        logRow(`밑걸림 끊김 — 끊어진 곳 ${W.ko} → 잃은 것: ${W.lost}`);
+        snagCut(E);
       } }
     }
     else if (F.endT > 0 && F.endE) {
@@ -2941,6 +2955,8 @@ Object.assign(API, {
   jolt(sec = 0.25) { F.jolt = Math.max(F.jolt ?? 0, sec); F.kickT = 0.28; },
   /** 다음 프레임에 싸움을 끝낸다(게임이 판정한 것 — 바늘 펴짐) */
   end(ev) { if (F.on) F.pendingEnd = ev; },
+  /** 381 A 걸린 채비를 끊는다(떠날 때) — 끊어진 곳 */
+  snagCut() { return snagCut(null); },
   /** 373 D 들어 보이기를 끝낸다(게임이 기록지를 닫았다) — 다시 던진 셈 */
   holdEnd() { EXT.holdKeep = false; EXT.inspect = false; F.catchT = 0; },
   /** 게임 키를 엔진 조작으로(뜰채 N · 갸프 K · 턱 G · Space · W/A/S/D · F) */

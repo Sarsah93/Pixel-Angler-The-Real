@@ -10,6 +10,4 @@ export const FP3D_PAUSED = {
   park: false,
   /** 밑밥 던지기(C) */
   chum: true,
-  /** 봉돌 · 채비 밑걸림 */
-  snag: true,
 } as const;
