@@ -27,7 +27,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 10, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 10, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none', floor: 'sand' };
 if (DOM) try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 Object.assign(O, env.opts ?? {});
 const save = () => { if (!DOM) return; try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
@@ -1622,7 +1622,7 @@ function drawOverlay(reelPos, tipPos, tensionFrac, tut) {
 }
 
 // ── 튜토리얼 안내(켜고 끄기) — 지금 고기가 하는 일 · 할 일 · 그걸 무엇으로 알아보는지 ──
-function tutorState(tension, slip) {
+function tutorState(tension, slip, free) {   // free = 발 높이 − 물높이(frame의 같은 값)
   if (!O.tutor) return null;
   if (P.fallT > 0) return { say: '미끄러져 넘어졌습니다 — 잠깐 움직일 수 없습니다', why: '젖은 발판 · 밤 · 미끄러운 신발일수록 잘 미끄러집니다' };
   if (SW.inc >= 0 && (P.foot || free < O.wave * 2.6 + 1)) return { say: P.foot ? '큰 너울이 옵니다 — [F]로 상판에 올라서세요' : '큰 너울이 옵니다 — 물보라를 조심하세요', why: '먼바다 쪽에 흰 마루가 다가오고 낮게 울립니다 · 오른쪽 위 노란 세모가 깜박입니다', arrow: P.foot ? 'up' : null };
@@ -1957,6 +1957,8 @@ function rigReset(tip) {
   const surf = surfAt(RIG.x, RIG.z); RIG.L = Math.hypot(Math.hypot(tip.x - RIG.x, tip.z - RIG.z), tip.y - surf) + 2.5;   // 던진 뒤 줄은 물 위에 배가 져 2 ~ 3m 여유가 있다
   RIG.set = true;
 }
+/** 시험장 여 바닥 — 게임 `TUNING.snag.dragHazardPerM` · `dragMinMps`와 같은 값 */
+const SNAG_PER_M = 0.08, SNAG_MIN_MPS = 0.03;
 function rigStep(dt, tip, reelIn) {
   if (!RIG.set) rigReset(tip);
   const C = currents(), wd = waterU.uWind.value, W = windMs();
@@ -1975,6 +1977,7 @@ function rigStep(dt, tip, reelIn) {
   const sp = Math.hypot(tvx, tvz); if (sp > 0.45) { tvx *= 0.45 / sp; tvz *= 0.45 / sp; }   // 물속 채비가 끌리는 빠르기 상한
   const k = 1 - Math.exp(-dt / 0.7);
   RIG.vx += (tvx - RIG.vx) * k; RIG.vz += (tvz - RIG.vz) * k;
+  const px0 = RIG.x, pz0 = RIG.z;
   RIG.x += RIG.vx * dt; RIG.z += RIG.vz * dt;
   // 줄은 늘지 않는다 — 그 이상은 대 끝 쪽으로 끌려온다(장력은 이미 대를 휘게 한다)
   dx = tip.x - RIG.x; dz = tip.z - RIG.z; dh = Math.max(1e-3, Math.hypot(dx, dz)); surf = surfAt(RIG.x, RIG.z); chord = Math.hypot(dh, tip.y - surf);
@@ -1982,6 +1985,14 @@ function rigStep(dt, tip, reelIn) {
   // 봉돌 — 속조류에 밀려 찌 아래에서 비켜 선다(가라앉는 동안은 찌 아래로 곧장)
   RIG.sx = RIG.x + (C.dx - C.sx) * 8 * settle; RIG.sz = RIG.z + (C.dz - C.sz) * 8 * settle;
   if (Math.hypot(tip.x - RIG.x, tip.z - RIG.z) < 4 || RIG.L < 4) RIG.set = false;   // 다 감았다 — 다시 던진 셈
+  // 시험장 「바닥: 여」 — 가라앉은 채비를 끌면 끌린 거리만큼 걸린다(게임 core snagDragChance와 같은 셈 · 1m당 0.08)
+  if (O.floor === 'reef' && RIG.set && settle > 0.9 && !F.on && !F.rigSnag) {
+    const dM = Math.hypot(RIG.x - px0, RIG.z - pz0);
+    if (dM / Math.max(dt, 1e-3) >= SNAG_MIN_MPS && Math.random() < 1 - Math.exp(-SNAG_PER_M * dM)) {
+      F.rigSnag = { x: RIG.x, z: RIG.z, T: 0 }; say('채비가 바닥에 걸렸다'); if (DOM) logRow('밑걸림 — 여 위를 끌다 걸림');
+    }
+  }
+  if (F.snagReq && RIG.set && !F.on) { F.snagReq = false; F.rigSnag = { x: RIG.x, z: RIG.z, T: 0 }; say('채비가 바닥에 걸렸다'); if (DOM) logRow('밑걸림 — 시험 단추로 걸음'); }
   return 0.025 + RIG.Tn;
 }
 
@@ -2669,8 +2680,8 @@ function frame(now) {
       RS.T = rl ? Math.min(dragKg(), (RS.T ?? 0) + dt * 2) : Math.max(0.12, (RS.T ?? 0) - dt * 3); T = RS.T;
       E.y -= 0.25 + 0.3 * cl(T, 0, 1);
       const dEl = Math.abs(IN.rodEl - (RS.lastEl ?? IN.rodEl)); RS.lastEl = IN.rodEl; RS.shake = (RS.shake ?? 0) * Math.exp(-dt * 3) + dEl;
-      if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); env.on?.('snag', { res: 'free', how: 'shake' }); } }
-      if (F.rigSnag && !rl && (F.bail || T < 0.2) && Math.random() < dt * 0.03) { F.rigSnag = null; say('늦추고 기다리자 채비가 빠졌다', 'ok'); env.on?.('snag', { res: 'free', how: 'wait' }); }
+      if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); if (DOM) logRow('밑걸림 풀림 — 대를 흔들어 뺌'); env.on?.('snag', { res: 'free', how: 'shake' }); } }
+      if (F.rigSnag && !rl && (F.bail || T < 0.2) && Math.random() < dt * 0.03) { F.rigSnag = null; say('늦추고 기다리자 채비가 빠졌다', 'ok'); if (DOM) logRow('밑걸림 풀림 — 늦추고 기다려 빠짐'); env.on?.('snag', { res: 'free', how: 'wait' }); }
       if (F.rigSnag && rl && T >= dragKg() - 1e-3) { RS.pull = (RS.pull ?? 0) + dt; outV = 0.12; if (RS.pull > 4) {
         // 드랙만으로는 안 끊긴다 — 줄을 손에 감아 당긴 셈. 가장 약한 곳(세기 × 마모 × 매듭 × 제품 편차)이 끊어진다
         snagCut(E);
@@ -2920,7 +2931,7 @@ function frame(now) {
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; SCR.lineM = F.on ? (HOLE.ready ? F.depth : F.dist) : RIG.set ? RIG.L : 0; SCR.hole = HOLE.ready ? { depth: HOLE.hd, L: HOLE.L, onBottom: HOLE.onBottom, touched: HOLE.touched, taps: HOLE.taps } : null; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
   if (!DOM) { O.tutor = !!EXT.tutor; O.cue = EXT.assist ? 'arc' : 'tremble'; SCR.word = EXT.tutor ? tutWord(tension, slip) : null; }
-  const tut = DOM ? tutorState(tension, slip) : SCR.word;
+  const tut = DOM ? tutorState(tension, slip, free) : SCR.word;
   if (DOM || EXT.assist || EXT.tutor) drawOverlay(seat, tip, tension, tut);
   const hz = [];
   if (SW.inc >= 0) hz.push({ k: 'wave', blink: true }); else if (free < O.wave * 1.7 + 0.5) hz.push({ k: 'wave' });
@@ -3007,9 +3018,11 @@ $('fp3dStep').addEventListener('click', () => { stepToggle(); host.focus(); });
 $('fp3dHole')?.addEventListener('click', () => {
   if (F.on) return;
   EXT.hole = EXT.hole ? null : { depth: 5, ampM: Math.min(0.6, O.wave * 0.3), periodS: 5 + O.wave * 2.5, lampLm: 800 };
-  F.bail = false; $('fp3dHole').textContent = EXT.hole ? '구멍치기 끝내기(상판으로)' : '구멍치기 — 블록 위 발판에서 발밑 틈으로'; host.focus();
+  F.bail = false; $('fp3dHole').textContent = EXT.hole ? '구멍치기 끝' : '구멍치기'; host.focus();
 });
-$('fp3dRigSnag').addEventListener('click', () => { if (F.on) return; if (!RIG.set) return; const x = RIG.x, z = RIG.z; F.rigSnag = { x, z, T: 0 }; say('채비가 바닥에 걸렸다'); host.focus(); });
+// 밑걸림 시험 — 채비가 물에 있으면 곧바로, 다 감아 들였으면 다시 내려앉는 대로 건다(전에는 조용히 아무 일도 없었다)
+$('fp3dRigSnag').addEventListener('click', () => { if (F.on || F.rigSnag || HOLE.ready) return; F.snagReq = true; host.focus(); });
+seg('fp3dFloor', 'floor');
 seg('fp3dSun', 'realSun', (v) => v === 'true', applySky);
 const hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
 range('fp3dHour', 'hour', hh, applySky);
@@ -3021,9 +3034,9 @@ range('fp3dTide', 'tide', (v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}m`);
 const today = new Date(); if (DOM) $('fp3dSunToday').textContent = `오늘(${today.getMonth() + 1}월 ${today.getDate()}일)`;
 $('fp3dHook').addEventListener('click', () => { hookUp(); host.focus(); });
 $('fp3dBail').addEventListener('click', () => { F.bail = !F.bail; sfx('bail'); host.focus(); });
-$('fp3dSound').addEventListener('click', (e) => { const on = audioOn(); e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? '소리 끄기' : '소리 켜기'; });
+$('fp3dSound').addEventListener('click', (e) => { const on = audioOn(); e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? '소리 끄기' : '소리 켜기'; });   // 시안판 칩 — 짧은 이름
 const tutBtn = $('fp3dTutorBtn');
-const syncTut = () => { tutBtn.setAttribute('aria-pressed', String(O.tutor)); tutBtn.textContent = O.tutor ? '튜토리얼 안내 끄기' : '튜토리얼 안내 켜기'; };
+const syncTut = () => { tutBtn.setAttribute('aria-pressed', String(O.tutor)); tutBtn.textContent = O.tutor ? '안내 끄기' : '안내 켜기'; };
 tutBtn.addEventListener('click', () => { O.tutor = !O.tutor; save(); syncTut(); host.focus(); }); syncTut();
 
 // ── 고기 모습 돌려 보기(물 밖 · 실제 크기 비율 · 입 = 줄 매듭 자리 빨간 점) ──
