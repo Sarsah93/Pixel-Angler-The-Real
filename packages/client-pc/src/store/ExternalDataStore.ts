@@ -15,6 +15,7 @@
  * API 실패 시 core 클라이언트가 Mock 폴백을 반환하므로 항상 값이 존재한다.
  */
 
+import { TideForecastStore } from './TideForecastStore.js';
 import {
   ExternalApiService, ExternalDataSnapshot,
   WholesalePriceInfo, SEAFOOD_AUCTION_MAPPING,
@@ -295,6 +296,10 @@ class ExternalDataStoreManager {
       this.fetchKmaAll()
         .then((n) => { if (n > 0) this._liveSlot = liveSlot; })
         .catch((e) => { console.warn('[ExternalDataStore] 기상청 수집 실패 — 건너뜀', e); }),
+      // 380차 — 국립해양조사원 조석 예보(물가선 · 부잔교) — 받히는지 확인만(지역마다는 필드에서 받는다)
+      TideForecastStore.probe()
+        .then((ok) => { console.log(`[ExternalDataStore] 조석 예보 ${ok ? '실데이터' : `계산 물때${TideForecastStore.lastError ? ` (${TideForecastStore.lastError})` : ''}`}`); })
+        .catch(() => undefined),
     ]).then(() => undefined)
       .finally(() => { this._promise = null; });
     return this._promise;
@@ -806,6 +811,7 @@ class ExternalDataStoreManager {
         live: kmaLive > 0,
         detail: kmaLive > 0 ? `${kmaLive}/${kmaTotal}개 지역` : (r ? 'Mock' : '수집 중'),
       },
+      TideForecastStore.statusRow(),   // 380차
     ];
   }
 }

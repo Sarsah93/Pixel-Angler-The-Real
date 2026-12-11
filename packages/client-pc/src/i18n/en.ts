@@ -97,7 +97,7 @@ const EN_BASE: Record<string, string> = {
   '삭제': 'Delete', '새 여정을 시작합니다': 'Start a new journey', '저장된 데이터가 없습니다': 'No saved data',
   '창을 닫아 게임을 종료하세요.': 'Close the window to quit the game.',
   '저장되지 않은 진행이 있습니다 — 집 침대에서 저장할 수 있습니다.\n창을 닫아 게임을 종료하세요.': 'You have unsaved progress — you can save at your bed at home.\nClose the window to quit the game.',
-  '실황 환경 데이터 로드 중...': 'Loading live environment data...', '실시간 데이터 연동': 'Live Data Feeds', '수집 중': 'fetching',
+  '실황 환경 데이터 로드 중...': 'Loading live environment data...', '실시간 데이터 연동': 'Live Data Feeds', '조석 예보 (해양조사원)': 'Tide forecast (KHOA)', '계산 물때': 'calculated', '16개 지역': '16 regions', '물이 들어온다': 'The tide is coming in', '[물때] 물이 차올라 뭍 쪽으로 밀려났다.': '[Tide] The rising water pushed you back toward shore.', '수집 중': 'fetching',
   '맑음': 'Clear', '구름많음': 'Mostly Cloudy', '흐림': 'Overcast', '비': 'Rain', '진눈깨비': 'Sleet', '눈': 'Snow', '소나기': 'Showers', '안개': 'Fog',
   '보합': 'flat', '단축키': 'Keys', '도움말': 'Help', '어종': 'Fish', '해양생물': 'Sea Life', '아이템': 'Item',
   '지도 © OpenStreetMap contributors (ODbL) · © Copernicus Sentinel data 2026 · 에셋 Kenney (CC0) · FisherG · 기상청/해양수산부/MAFRA/KOSIS 공공데이터 — 전체 출처: 메뉴 [데이터 출처]':

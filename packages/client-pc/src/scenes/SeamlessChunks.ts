@@ -232,6 +232,8 @@ export const PROP_DEFS: PropDef[] = [
 export interface SeamlessChunksConfig {
   /** 지형 문자 그리드 — [row] 문자열 (seamless.json terrain) */
   terrainRows: string[];
+  /** 380차 — 물때에 드러날 수 있는 물가 띠의 칸 수(바다 상한 — 서해 8 · 남해 · 제주 3 · 동해 1). 없으면 1 */
+  tideCap?: number;
   /** 차도 중심선 벡터 — 차선·중앙선 마킹 (없으면 마킹 생략) */
   roads?: RegionRoad[];
   /** 수동 배치 프롭 (patch.json) */
@@ -537,6 +539,18 @@ export class SeamlessChunks {
   private harbor: Uint8Array;
   /** 224차 — 얕은 물 1칸(0 아님 · 1 모래·흙 · 2 갯바위 · 3 섞임). computeWade */
   private wade: Uint8Array = new Uint8Array(0);
+  /**
+   * 380차 — 물가 띠 번호(0 아님 · 1 = 만조 물가 한 칸 · … · 상한 + 1). 얕은 물 칸(`wade`)에서 바다 쪽으로 번진다.
+   * 물때에 드러난 칸 수 e면 띠 1 ~ e는 뭍(드러난 갯벌 · 바위) · 띠 e + 1은 얕은 물(장화) · 그 너머는 물.
+   */
+  private tideBand: Uint8Array = new Uint8Array(0);
+  /** 380차 — 띠 칸의 바닥(1 모래 · 흙 · 2 갯바위 · 3 섞임 — 씨앗 칸에서 물려받는다) */
+  private tideKind: Uint8Array = new Uint8Array(0);
+  /** 380차 — 지금 드러난 칸 수 · 장화로 얕은 물에 들어갈 수 있는가 */
+  private tideE = 0;
+  private tideCanWade = false;
+  /** 380차 — 띠 칸 충돌 몸(띠 번호별 — 물때 · 장화에 따라 켜고 끈다) */
+  private tideBodies: { d: number; rect: Phaser.GameObjects.Rectangle }[] = [];
   /** 섬/암초 플래그 (computeIslets — 조도 등 소형 야생 육지 = 갯바위 렌더) */
   private islet: Uint8Array;
   /** 섬 암반('.') 안쪽 깊이(물가 = 1 · 한 칸 들어갈 때마다 +1) — 이끼 연속장의 뼈대(182차) */
@@ -621,6 +635,7 @@ export class SeamlessChunks {
     this.harbor = this.computeHarbor();
     this.bwClass = this.computeBreakwaters();       // harbor 뒤 (항 내측/외해 구분에 쓴다)
     this.wade = this.computeWade();                  // 224차 — bwClass · harbor · islet 뒤
+    this.computeTideBand();                          // 380차 — 얕은 물 씨앗에서 바다 쪽 띠
     this.autoReady = true;                           // 338차 — 자동 층은 bwClass · islet 뒤(방파제 띠 · 섬 제외)
     this.setLevels(cfg.levels ?? [], cfg.stairs ?? [], false);
     this.compOf = new Int32Array(cfg.cols * cfg.rows).fill(-1);
@@ -2345,6 +2360,7 @@ export class SeamlessChunks {
     this.harbor = this.computeHarbor();
     this.bwClass = this.computeBreakwaters();
     this.wade = this.computeWade();
+    this.computeTideBand();
     this.compOf.fill(-1);
     this.comps = [];
     this.labelBuildings();
@@ -2457,7 +2473,7 @@ export class SeamlessChunks {
    */
   private isBlockedAt(c: number, r: number): boolean {
     const ch = this.tileAt(c, r);
-    if (ch === '~' && this.wadeAt(c, r) > 0) return false;   // 224차 — 얕은 물은 wadeWalls가 따로 막는다
+    if (ch === '~' && this.tideBandAt(c, r) > 0) return false;   // 224 · 380차 — 물가 띠(얕은 물 · 드러나는 칸)는 wadeWalls가 따로 막는다
     if (ch === '~' || ch === 'K') return true;      // 183차 — 암반 절벽은 통째로 막는다
     if (ch !== '#') return false;
     return this.tileAt(c, r + 1) !== '#' || this.tileAt(c, r + 2) !== '#';
@@ -2495,6 +2511,7 @@ export class SeamlessChunks {
     this.cfg.armor = armor;
     this.bwClass = this.computeBreakwaters();
     this.wade = this.computeWade();
+    this.computeTideBand();
     this.setLevels(this.cfg.levels ?? [], this.cfg.stairs ?? [], false);   // 338차 — 물가 띠(−1층)가 피복을 따른다
     this.rebakeResident();
   }
@@ -3471,7 +3488,103 @@ export class SeamlessChunks {
    */
   wadeAt(c: number, r: number): number {
     if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return 0;
-    return this.wade[r * this.cfg.cols + c] ?? 0;
+    const i = r * this.cfg.cols + c;
+    // 380차 — 얕은 물은 물때를 따라 바다 쪽으로 옮겨 간다(드러난 칸 바로 바깥 한 칸)
+    const d = this.tideBand[i] ?? 0;
+    if (d > 0) return d === this.tideE + 1 ? (this.tideKind[i] ?? 1) : 0;
+    return this.wade[i] ?? 0;
+  }
+
+  /** 380차 — 물가 띠 번호(0 = 띠 아님) */
+  tideBandAt(c: number, r: number): number {
+    if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return 0;
+    return this.tideBand[r * this.cfg.cols + c] ?? 0;
+  }
+
+  /** 380차 — 띠 칸 바닥(1 모래 · 흙 · 2 갯바위 · 3 섞임 · 0 띠 아님) */
+  tideKindAt(c: number, r: number): number {
+    if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return 0;
+    return this.tideBand[r * this.cfg.cols + c] ? (this.tideKind[r * this.cfg.cols + c] ?? 1) : 0;
+  }
+
+  /** 380차 — 지금 물이 빠져 드러난 칸인가 */
+  tideExposedAt(c: number, r: number): boolean {
+    const d = this.tideBandAt(c, r);
+    return d > 0 && d <= this.tideE;
+  }
+
+  /** 380차 — 지금 드러난 칸 수 */
+  get tideExposure(): number { return this.tideE; }
+
+  /** 380차 — 지금 장화로 얕은 물에 들어갈 수 있다고 본 값 */
+  get tideExposureCanWade(): boolean { return this.tideCanWade; }
+
+  /** 380차 — 띠 번호 d인 칸 목록(씬이 지형 칸 표를 갈아 끼울 때) */
+  tideBandTiles(d: number): { c: number; r: number }[] {
+    const out: { c: number; r: number }[] = [];
+    const { cols } = this.cfg;
+    for (let i = 0; i < this.tideBand.length; i++) if (this.tideBand[i] === d) out.push({ c: i % cols, r: Math.floor(i / cols) });
+    return out;
+  }
+
+  /**
+   * 380차 — 물때 반영: 드러난 칸 수 e · 장화로 얕은 물에 들어갈 수 있는가. 띠 칸 충돌 몸을 켜고 끈다(다시 굽지 않는다).
+   * 띠 1 ~ e = 뭍(몸 끔) · e + 1 = 얕은 물(장화면 끔) · 그 너머 = 물(켬).
+   */
+  setTideExposure(e: number, canWade: boolean): void {
+    const ee = Math.max(0, Math.min(this.tideMaxBand, Math.round(e)));
+    if (ee === this.tideE && canWade === this.tideCanWade) return;
+    this.tideE = ee;
+    this.tideCanWade = canWade;
+    this.tideBodies = this.tideBodies.filter((b) => b.rect.active);
+    for (const b of this.tideBodies) this.applyTideBody(b.rect, b.d);
+  }
+
+  /** 380차 — 띠의 가장 큰 번호(상한 + 1) */
+  get tideMaxBand(): number { return Math.max(1, Math.round(this.cfg.tideCap ?? 1)) + 1; }
+
+  private applyTideBody(rect: Phaser.GameObjects.Rectangle, d: number): void {
+    const body = rect.body as Phaser.Physics.Arcade.StaticBody | null;
+    if (!body) return;
+    body.enable = d > this.tideE + 1 || (d === this.tideE + 1 && !this.tideCanWade);
+  }
+
+  /**
+   * 380차 — 물가 띠: 얕은 물 칸(만조 물가 한 칸)을 씨앗(띠 1)으로 바다 쪽 물 칸에 번진다(4방 · 항만 물 제외 · 상한 + 1칸까지).
+   * 바닥 종류는 씨앗에서 물려받는다. 직벽(안벽 · 방파제 · 테트라포드) 앞은 씨앗이 없어 띠가 없다.
+   */
+  private computeTideBand(): void {
+    const { cols, rows } = this.cfg;
+    const n = cols * rows;
+    const band = new Uint8Array(n);
+    const kind = new Uint8Array(n);
+    const maxD = this.tideMaxBand;
+    // 부잔교 · 매어 둔 배 둘레(2칸)는 물이 빠져도 드러나지 않는다(배가 뻘에 얹히지 않게)
+    const pw = this.cfg.pontoonWater;
+    const nearPontoon = (c: number, r: number): boolean => {
+      if (!pw || pw.size === 0) return false;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (pw.has((r + dy) * cols + c + dx)) return true;
+      return false;
+    };
+    let q: number[] = [];
+    for (let i = 0; i < n; i++) if (this.wade[i]! > 0) { band[i] = 1; kind[i] = this.wade[i]!; q.push(i); }
+    for (let d = 2; d <= maxD && q.length; d++) {
+      const next: number[] = [];
+      for (const i of q) {
+        const c = i % cols, r = (i - c) / cols;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const cc = c + dc, rr = r + dr;
+          if (cc < 1 || rr < 1 || cc >= cols - 1 || rr >= rows - 1) continue;
+          const j = rr * cols + cc;
+          if (band[j] || this.tileAt(cc, rr) !== '~' || this.harbor[j] === 1 || nearPontoon(cc, rr)) continue;
+          band[j] = d; kind[j] = kind[i]!; next.push(j);
+        }
+      }
+      q = next;
+    }
+    this.tideBand = band;
+    this.tideKind = kind;
+    this.tideBodies = this.tideBodies.filter((b) => b.rect.active);
   }
 
   private computeWade(): Uint8Array {
@@ -4740,20 +4853,22 @@ export class SeamlessChunks {
         }
       }
     }
-    // 224차 — 얕은 물 칸은 따로 막는다(장화를 신으면 씬이 이 collider만 끈다)
+    // 224차 — 얕은 물 칸은 따로 막는다 · 380차 — 물가 띠 전부(띠 번호가 같은 칸끼리 한 몸) — 물때 · 장화에 따라 켜고 끈다
     for (let r = r0; r < r1; r++) {
-      let runStart = -1;
+      let runStart = -1, runD = 0;
       for (let c = c0; c <= c1; c++) {
-        const w = c < c1 && this.wadeAt(c, r) > 0;
-        if (w && runStart < 0) runStart = c;
-        else if (!w && runStart >= 0) {
+        const d = c < c1 ? this.tideBandAt(c, r) : 0;
+        if (runStart >= 0 && d !== runD) {
           const runLen = c - runStart;
           const rect = this.scene.add.rectangle(runStart * tr + (runLen * tr) / 2, r * tr + tr / 2, runLen * tr, tr, 0x000000, 0);
           this.scene.physics.add.existing(rect, true);
           this.wadeWalls.add(rect);
           slot.bodies.push(rect);
+          this.tideBodies.push({ d: runD, rect });
+          this.applyTideBody(rect, runD);
           runStart = -1;
         }
+        if (d > 0 && runStart < 0) { runStart = c; runD = d; }
       }
     }
     // 183차 — 층 경계·계단 옆벽 (청크 경계의 서·북 변은 이웃 청크가 세우므로 c0−1·r0−1 열/행도 본다)

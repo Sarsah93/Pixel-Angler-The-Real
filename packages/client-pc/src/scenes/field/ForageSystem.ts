@@ -83,6 +83,12 @@ export interface ForageHost {
   devFarmOverlay?: () => boolean;
   /** 224차 — 걸어 들어갈 수 있는 얕은 물 칸(0 아님 · 1 모래 · 2 바위 · 3 섞임) */
   wadeAt?: (c: number, r: number) => number;
+  /** 380차 — 물이 빠져 드러난 물가 띠 칸의 바닥(1 모래 · 흙 · 2 갯바위 · 3 섞임 · 0 = 드러나지 않음) */
+  tideFlatAt?: (c: number, r: number) => number;
+  /** 380차 — 그 칸이 물가에서 몇 번째 드러난 띠인가(0 = 맨 바깥 · 물이 막 빠진 곳) — 생물은 낮은 물가 쪽에 몰린다 */
+  tideFlatDepth?: (c: number, r: number) => number;
+  /** 380차 — 지금 물높이(0 저조 ~ 1 고조 — 조석 예보 · 없으면 계산 물때) */
+  tideLevel01?: () => number;
   /** 224차 — 지금 얕은 물에 들어가 서 있는가 */
   wading?: () => boolean;
   /** 224차 — 달리는 중인가(달아나는 생물이 놀란다) */
@@ -350,6 +356,12 @@ export class ForageSystem {
   /** 229차 — 표지판 읽기 창(호스트가 연다) */
   openSign(farm: FishFarm): void { this.host.openSignboard?.(farm); }
 
+  /** 380차 — 물때로 물가 띠가 드러나거나 잠겼다: 후보를 다시 뽑고 자리를 다시 굴린다(드러난 갯벌 · 바위 웅덩이 · 옮겨 간 얕은 물) */
+  onTideChanged(): void {
+    this.candidates = this.computeCandidates();
+    this.refreshSpots(true);
+  }
+
   constructor(host: ForageHost, farms: FishFarm[]) {
     this.host = host;
     this.farms = farms;
@@ -414,6 +426,13 @@ export class ForageSystem {
     for (let r = 1; r < rows - 1; r++) {
       for (let c = 1; c < cols - 1; c++) {
         const t = terrainAt(c, r);
+        // 380차 — 물이 빠져 드러난 띠: 모래 · 갯벌은 드러난 갯벌(파는 녀석들) · 갯바위는 바위 웅덩이
+        const flat = this.host.tideFlatAt?.(c, r) ?? 0;
+        if (flat > 0) {
+          if ((this.host.tideFlatDepth?.(c, r) ?? 0) > 1) continue;   // 물가에서 두 띠까지만(마른 위쪽은 비어 있다)
+          out.push(flat === 2 ? { tx: c, ty: r, kind: 'tidepool' } : { tx: c, ty: r, kind: 'tidal_flat', substrate: flat === 3 ? 'mixed' : 'soft' });
+          continue;
+        }
         if (t === 'water') {
           const w = this.host.wadeAt?.(c, r) ?? 0;
           if (w > 0) out.push({ tx: c, ty: r, kind: 'shallows', substrate: w === 1 ? 'soft' : w === 2 ? 'rock' : 'mixed' });
@@ -482,7 +501,7 @@ export class ForageSystem {
 
   /** 후보 통계 (dev/검증용) */
   candidateStats(): Record<ForageSpotKind, number> {
-    const s: Record<ForageSpotKind, number> = { rock_shore: 0, armor_foot: 0, tidepool: 0, harbor_wall: 0, shallows: 0, hill_grass: this.hillCandidates.length };   // 299차 — 산자락
+    const s: Record<ForageSpotKind, number> = { rock_shore: 0, armor_foot: 0, tidepool: 0, harbor_wall: 0, shallows: 0, tidal_flat: 0, hill_grass: this.hillCandidates.length };   // 299차 — 산자락 · 380 드러난 갯벌
     for (const c of this.candidates) s[c.kind]++;
     return s;
   }
@@ -505,7 +524,7 @@ export class ForageSystem {
       isNight: this.devNight ?? isNightNow(),
       windSpeedMs: kma?.windSpeedMs ?? marine?.windSpeedMs ?? 4,
       waveHeightM: ExternalDataStore.getWaveHeightM(this.host.regionId) ?? 0.5,
-      tideLevel01: Math.max(0, Math.min(1, level)),
+      tideLevel01: this.host.tideLevel01 ? this.host.tideLevel01() : Math.max(0, Math.min(1, level)),   // 380차 — 조석 예보
       hasAdvancedLicense: GameState.hasLicense('shore_hunting_advanced'),
       currentStrength: tide.currentStrength,
       // 222차 「물 빠진 길」 — 간조 창 안의 보너스 몫만 키운다(창 밖은 정확히 1)

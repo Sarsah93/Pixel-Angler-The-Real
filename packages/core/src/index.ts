@@ -1177,3 +1177,9 @@ export * from './rules/FishingRecord373d.js';
 // 378차(F08) — 바닥 질 셋(바위 · 모래 · 진흙)
 export { AREA_MUD_SHARE, mudShareOf, softBottomKindAt, BOTTOM_PATCH_M, type BottomKind } from './rules/BottomSubstrate.js';
 export { softBottomFit } from './simulation/FishSpawningOracle.js';
+// 380차 — 국립해양조사원 조석 예보 · 물가 띠
+export {
+  KHOA_TIDE_STATIONS, FALLBACK_TIDE_RANGE_CM, INTERTIDAL_STEP_CAP, TIDE_CM_PER_STEP,
+  parseKstStamp, kstDateKey, parseTideHighLowJson, tideLevelAt, intertidalSteps, intertidalStepCap, tideExposureSteps, fallbackTideLevel,
+  type TideStation, type TideExtreme, type TideLevelNow,
+} from './rules/TideForecast.js';

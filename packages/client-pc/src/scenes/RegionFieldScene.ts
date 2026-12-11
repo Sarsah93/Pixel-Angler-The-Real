@@ -94,7 +94,7 @@ import { RegionLight, RegionBuilding,
   depthAtDistance,
   findDepthAnchor,
   kstHour,
-  calculateTideInfo,
+  calculateTideInfo, intertidalStepCap, intertidalSteps, tideExposureSteps, FALLBACK_TIDE_RANGE_CM,
   computeFeedingActivity,
   tideFlowStateAt,
   feedingRegionProfileOf,
@@ -205,6 +205,8 @@ import { playCollapse, type CollapseKind } from '../ui/CollapseOverlay.js';
 import { rollTetrapodSlip, isTetrapodWet } from '@tra/core';   // PIXEL_GRID 5 — 테트라포드 틈
 import { WaveField, TIDE_FLOW_PROFILE } from '@tra/core';   // MOTION_FX 1단계 — 퍼져 나가는 파도 띠
 import { WaveFx } from './field/WaveFx.js';
+import { TideFlats } from './field/TideFlats.js';
+import { TideForecastStore } from '../store/TideForecastStore.js';
 import { Pontoons, pontoonSpots, pontoonWalkCells, pontoonFootprint, pontoonTideSteps, type PontoonSpot } from './field/Pontoons.js';
 import { TUNING, shallowWaterDepthM, getTrapById, MP_CHAT_MAX_LEN, looseOfPack, type RegionFishFarms } from '@tra/core';
 import { hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
@@ -410,6 +412,17 @@ export class RegionFieldScene extends Phaser.Scene {
   private poiCollider?: Phaser.Physics.Arcade.Collider;
   /** 224차 — 얕은 물 충돌(장화를 신으면 끈다) */
   private wadeCollider?: Phaser.Physics.Arcade.Collider;
+  /** 380차 — 물때 물가선: 드러난 갯벌 그림 층 · 지금 드러난 칸 수 · 띠 번호별 칸 목록 · 들물 경고 */
+  private tideFlats?: TideFlats;
+  private tideE = 0;
+  private tideBandTiles: { c: number; r: number }[][] = [];
+  private tideRising = false;
+  private tideWarnAt = 0;
+  private tideArrow?: Phaser.GameObjects.Graphics;
+  private tideArrowUntil = 0;
+  private tidePushLogAt = 0;
+  private tideStuckKey = -1;
+  private tideStuckMs = 0;
   /** 224차 — 지금 얕은 물에 들어가 서 있다 */
   wading = false;
   private wadeRipple?: Phaser.GameObjects.Graphics;
@@ -1189,6 +1202,7 @@ export class RegionFieldScene extends Phaser.Scene {
         osmSteps: this.townDesign && BARRIER_REGIONS.has(this.seamlessDef.dataRegion) ? osmStepCells(this.cache.json.get(`rbarrier_${this.seamlessDef.dataRegion}`) as RegionBarriers | undefined, this.townDesign) : undefined,
         levels: this.regionPatch.levels ?? [], stairs: this.regionPatch.stairs ?? [], armor: this.regionPatch.armor ?? [],
         cols: this.cols, rows: this.rows, tr: TR, seed: mapSeed >>> 0,
+        tideCap: intertidalStepCap(this.seamlessDef.dataRegion),   // 380차 — 물가 띠 상한(서해 8 · 남해 · 제주 3 · 동해 1)
         chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,
         onChunkLoad: (cc, cr) => this.loadChunkPois(cc, cr),
         onChunkUnload: (cc, cr) => this.unloadChunkPois(cc, cr),
@@ -1229,7 +1243,21 @@ export class RegionFieldScene extends Phaser.Scene {
         // 357(2) — 안벽 V자 계단에 차오른 물(계단 그림 19.45 바로 위)
         this.stairWaterG = this.add.graphics().setDepth(19.455);
         this.tideKMax = pontoonTideSteps(this.seamlessDef?.dataRegion ?? '');
+        // 380차 — 물때 물가선: 드러난 갯벌 · 바위 그림 층 · 띠 번호별 칸 목록(지형 칸 표를 갈아 끼울 때)
+        const dr = this.seamlessDef?.dataRegion ?? '';
+        const ch = chunksForBoats;
+        this.tideE = 0;
+        this.tideBandTiles = [];
+        for (let d = 1; d <= ch.tideMaxBand; d++) this.tideBandTiles[d] = ch.tideBandTiles(d);
+        this.tideFlats = new TideFlats(this, {
+          cols: this.cols, rows: this.rows, tr: TR, chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,
+          bandAt: (c, r) => ch.tideBandAt(c, r), kindAt: (c, r) => ch.tideKindAt(c, r),
+          isSea: (c, r) => this.terrainAt(c, r) === 'water',
+          mud: intertidalStepCap(dr) >= 6,   // 서해(인천 · 태안)는 갯벌
+        });
       }
+      const ownedTideFlats = this.tideFlats;
+      this.events.once('shutdown', () => { ownedTideFlats?.destroy(); if (this.tideFlats === ownedTideFlats) this.tideFlats = undefined; this.tideArrow?.destroy(); this.tideArrow = undefined; });
       const ownedStairWater = this.stairWaterG;
       const ownedWaveFx = this.waveFx;
       const ownedPontoons = this.pontoons;
@@ -8261,18 +8289,22 @@ export class RegionFieldScene extends Phaser.Scene {
         windMs: this.animWind.ms, windFromDeg: this.animWind.deg, currentStrength, flowMult,
       };
       // MOTION_FX 2 — 부잔교 높이: 물이 빠진 정도(만조 0 · 간조 1) × 지역 조차 칸 수
+      // 380차 — 물높이는 국립해양조사원 조석 예보(못 받으면 계산 물때) — 부잔교 · 물가선이 같은 값을 쓴다
+      const dr = this.seamlessDef?.dataRegion ?? '';
+      const tide = TideForecastStore.levelFor(dr);
       if (this.pontoons || this.stairWaterG) {
-        try {
-          const t = calculateTideInfo();
-          const span = Math.max(1, t.highTideHeightCm - t.lowTideHeightCm);
-          const f = Math.max(0, Math.min(1, (t.highTideHeightCm - t.currentWaterLevelCm) / span));
-          this.pontoonTide = f * this.tideKMax * (0.4 + 0.6 * Math.max(0, Math.min(1, t.currentStrength)));
-        } catch { this.pontoonTide = 0; }
+        const springK = Math.max(0.4, Math.min(1, tide.rangeCm / Math.max(1, FALLBACK_TIDE_RANGE_CM[dr] ?? tide.rangeCm)));
+        this.pontoonTide = (1 - tide.level01) * this.tideKMax * springK;
+      }
+      if (this.chunks && this.tideBandTiles.length) {
+        this.tideRising = tide.rising;
+        this.applyTideExposure(tideExposureSteps(tide.level01, intertidalSteps(tide.rangeCm, dr)));
       }
     }
     this.waves.step(dt);
     const view = this.cameras.main.worldView;
     this.waveFx?.draw(this.waves, view);
+    this.tideFlats?.update(view, this.tideE);   // 380차 — 드러난 갯벌 그림(보이는 청크만)
     this.chunks?.updateFloaters(view);
     if (this.pontoons) { const waves = this.waves; this.pontoons.update(this.pontoonTide, (x, y) => waves.sample(x, y).h, view); }
     this.drawStairWater(view);
@@ -10852,6 +10884,10 @@ export class RegionFieldScene extends Phaser.Scene {
       },
       // 224차 — 얕은 물 · 장화 · 달리기 · 손놀림 놀이 창
       wadeAt: chunks ? (c: number, r: number) => chunks.wadeAt(c, r) : undefined,
+      // 380차 — 드러난 물가 띠 · 조석 예보 물높이
+      tideFlatAt: chunks ? (c: number, r: number) => (chunks.tideExposedAt(c, r) ? chunks.tideKindAt(c, r) : 0) : undefined,
+      tideFlatDepth: chunks ? (c: number, r: number) => chunks.tideExposure - chunks.tideBandAt(c, r) : undefined,
+      tideLevel01: () => TideForecastStore.levelFor(this.seamlessDef?.dataRegion ?? '').level01,
       wading: () => this.wading,
       running: () => this.running,
       openForageGame: (c, tool, opts, onEnd) => {
@@ -10927,7 +10963,7 @@ export class RegionFieldScene extends Phaser.Scene {
       const st = this.forage.candidateStats();
       this.hud?.pushLog(`[dev] 채집 후보 갯바위 ${st.rock_shore} · 사석/TTP ${st.armor_foot} · 웅덩이 ${st.tidepool} · 안벽 ${st.harbor_wall} · 스팟 ${this.forage.allSpots().length} · 어장 ${farms.length}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).__FIELD = { forage: this.forage, flora: this.flora, floraStore: FloraStore, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
+      (globalThis as any).__FIELD = { tide: TideForecastStore, forage: this.forage, flora: this.flora, floraStore: FloraStore, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
     }
     const ownedForage = this.forage;
     const ownedFlora = this.flora;
@@ -11183,11 +11219,14 @@ export class RegionFieldScene extends Phaser.Scene {
     if (!this.chunks || !this.playerBody) return;
     const deck = this.overpass?.onDeck ?? false;
     const can = InventoryStore.wearingWaders && !GameState.isMounted && !deck && shallowWaterDepthM(this.wadeTideLevel()) < 1;
-    if (this.wadeCollider) this.wadeCollider.active = !can && !deck;
+    // 380차 — 띠 칸 몸은 청크가 물때 · 장화에 따라 하나씩 켜고 끈다(collider는 고가 위에서만 끈다)
+    if (this.wadeCollider) this.wadeCollider.active = !deck;
+    this.chunks.setTideExposure(this.tideE, can);
+    this.updateTideSafety(delta, can);
     const c = Math.floor(this.playerBody.x / TR);
     const r = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET * 0.5) / TR);
     const was = this.wading;
-    this.wading = this.chunks.wadeAt(c, r) > 0;
+    this.wading = can && this.chunks.wadeAt(c, r) > 0;   // 380차 — 장화 없이 밀려 들어선 얕은 물은 「걸어 들어감」이 아니다
     if (this.wading && !was) { playRelease(); this.hud?.pushLog('[채집] 장화를 신고 얕은 물에 들어섰다.'); }
     // 발목 물결 — 서 있는 자리에 작은 동심원
     if (this.wading) {
@@ -11209,9 +11248,142 @@ export class RegionFieldScene extends Phaser.Scene {
     }
   }
 
-  /** 224차 — 지금 물가 수위(0~1) — 채집 환경과 같은 규칙 */
+  /** 224차 — 지금 물가 수위(0~1) — 380차 조석 예보(없으면 계산 물때) */
   private wadeTideLevel(): number {
-    return this.forage?.tideLevel01() ?? 0.5;
+    return TideForecastStore.levelFor(this.seamlessDef?.dataRegion ?? '').level01;
+  }
+
+  /**
+   * 380차 — 드러난 칸 수가 바뀌면 바뀐 띠의 지형 칸 표(걷기 · 낚시 · 물결 판정)를 갈아 끼우고, 채집 자리를 다시 굴린다.
+   * 충돌 몸은 `SeamlessChunks.setTideExposure`가(다시 굽지 않는다), 그림은 `TideFlats`가 맡는다.
+   */
+  private applyTideExposure(e: number): void {
+    if (!this.chunks) return;
+    const ee = Math.max(0, Math.min(this.chunks.tideMaxBand - 1, e));
+    const prev = this.tideE;
+    if (ee === prev) return;
+    const lo = Math.min(prev, ee) + 1, hi = Math.max(prev, ee);
+    for (let d = lo; d <= hi; d++) {
+      const exposed = d <= ee;
+      for (const { c, r } of this.tideBandTiles[d] ?? []) {
+        if (!this.terrain[r]) continue;
+        this.terrain[r]![c] = exposed ? 'tidal' : 'water';
+        this.blocked[r]![c] = !exposed;
+      }
+    }
+    this.tideE = ee;
+    this.chunks.setTideExposure(ee, this.chunks.tideExposureCanWade);
+    this.forage?.onTideChanged();
+    // 들물로 한 칸이 잠겼다 — 그 둘레에 서 있으면 경고 + 뭍 쪽 화살표
+    if (ee < prev) this.warnTideRising(true);
+  }
+
+  /**
+   * 380차 — 지금 발밑에서 뭍 쪽으로 가는 단위 방향: 네 방향 이웃 중 띠 번호가 가장 작은 칸(뭍 = 0)으로.
+   * 대각선은 쓰지 않는다(안벽 모서리에 걸려 꼼짝 못 했다 — 여수 실측). 띠 밖이면 null.
+   */
+  private tideShoreDir(): { x: number; y: number } | null {
+    if (!this.chunks || !this.playerBody) return null;
+    const c = Math.floor(this.playerBody.x / TR), r = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET * 0.5) / TR);
+    const d = this.chunks.tideBandAt(c, r);
+    if (d <= 0) return null;
+    let best: { x: number; y: number; s: number } | null = null;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nd = this.chunks.tideBandAt(c + dx, r + dy);
+      const t = this.terrainAt(c + dx, r + dy);
+      const land = nd === 0 && t !== undefined && t !== 'water' && !this.blocked[r + dy]?.[c + dx];
+      const score = land ? 0 : nd > 0 ? nd : 99;
+      if (score >= d) continue;
+      if (!best || score < best.s) best = { x: dx, y: dy, s: score };
+    }
+    if (!best) return null;
+    // 칸 가운데 줄로 당겨 옆 칸 모서리에 걸리지 않게
+    const cx = c * TR + TR / 2, cy = r * TR + TR / 2 - this.PLAYER_FOOT_OFFSET * 0.5;
+    const ox = best.x === 0 ? Math.max(-1, Math.min(1, (cx - this.playerBody.x) / 12)) * 0.6 : best.x;
+    const oy = best.y === 0 ? Math.max(-1, Math.min(1, (cy - this.playerBody.y) / 12)) * 0.6 : best.y;
+    const len = Math.hypot(ox, oy) || 1;
+    return { x: ox / len, y: oy / len };
+  }
+
+  /** 380차 — 밀려나다 막혔을 때: 가장 가까운 뭍 칸(띠 밖 · 걷는 칸)으로 옮긴다 */
+  private tideRescue(): void {
+    if (!this.playerBody) return;
+    const c0 = Math.floor(this.playerBody.x / TR), r0 = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET * 0.5) / TR);
+    for (let rad = 1; rad <= 14; rad++) {
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== rad) continue;
+        const c = c0 + dx, r = r0 + dy;
+        if ((this.chunks?.tideBandAt(c, r) ?? 0) > this.tideE || !this.isWalkable(c, r) || this.terrainAt(c, r) === 'water') continue;
+        const x = c * TR + TR / 2, y = r * TR + TR / 2 - this.PLAYER_FOOT_OFFSET * 0.5;
+        this.playerBody.setPosition(x, y);
+        (this.playerBody.body as Phaser.Physics.Arcade.Body | null)?.reset(x, y);
+        return;
+      }
+    }
+  }
+
+  /** 380차 — 들물 경고: 혼잣말 한마디 + 발밑에서 뭍 쪽을 가리키는 화살표(4초). 드러난 띠 · 얕은 물에 있을 때만 */
+  private warnTideRising(force = false): void {
+    if (!this.chunks || !this.playerBody || !this.tideRising) return;
+    const c = Math.floor(this.playerBody.x / TR), r = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET * 0.5) / TR);
+    const d = this.chunks.tideBandAt(c, r);
+    if (d <= 0 || d < this.tideE) return;   // 아직 마른 쪽
+    const now = this.time.now;
+    if (!force && now - this.tideWarnAt < 20_000) return;
+    this.tideWarnAt = now;
+    this.floatingHint('물이 들어온다');
+    this.tideArrowUntil = now + 4000;
+  }
+
+  /**
+   * 380차 — 들물 안전: 잠긴 띠 칸(장화로도 못 서는 곳)에 서 있으면 뭍 쪽으로 천천히 밀려난다(빠지거나 다치지 않는다 — 사용자 결정).
+   * 들물 중 드러난 바깥 띠에 서 있으면 20초마다 경고 · 화살표.
+   */
+  private updateTideSafety(delta: number, canWade: boolean): void {
+    if (!this.chunks || !this.playerBody) return;
+    const c = Math.floor(this.playerBody.x / TR), r = Math.floor((this.playerBody.y + this.PLAYER_FOOT_OFFSET * 0.5) / TR);
+    const d = this.chunks.tideBandAt(c, r);
+    const now = this.time.now;
+    if (d > 0) {
+      const drowned = d > this.tideE + 1 || (d === this.tideE + 1 && !canWade);
+      if (drowned) {
+        const dir = this.tideShoreDir();
+        // 3초 동안 한 칸도 못 나오면(막힌 자리) 가장 가까운 뭍으로
+        const key = c * 100003 + r;
+        if (key !== this.tideStuckKey) { this.tideStuckKey = key; this.tideStuckMs = 0; }
+        else if ((this.tideStuckMs += delta) > 3000) { this.tideStuckMs = 0; this.tideRescue(); }
+        if (dir) {
+          // 띠 칸 충돌 몸 속에 서 있다 — 몸을 잠깐 무시하고 물을 헤치며 뭍 쪽으로 걸어 나온다
+          if (this.wadeCollider) this.wadeCollider.active = false;
+          this.knockVx = dir.x * 110; this.knockVy = dir.y * 110; this.knockUntil = now + Math.max(120, delta * 2.5);   // 느린 프레임에서도 다음 이동 처리까지 이어지게
+          if (now - this.tidePushLogAt > 8000) { this.tidePushLogAt = now; this.hud?.pushLog('[물때] 물이 차올라 뭍 쪽으로 밀려났다.'); }
+          this.tideArrowUntil = Math.max(this.tideArrowUntil, now + 1500);
+        }
+      } else if (this.tideRising && d >= this.tideE) {
+        this.warnTideRising();
+      }
+    }
+    // 화살표 — 발밑에서 뭍 쪽(황동 계단 세모 셋)
+    const show = now < this.tideArrowUntil;
+    if (!show) { this.tideArrow?.clear(); return; }
+    const dir = this.tideShoreDir();
+    if (!dir) { this.tideArrow?.clear(); return; }
+    if (!this.tideArrow) this.tideArrow = this.add.graphics();
+    const g = this.tideArrow;
+    g.clear();
+    g.setDepth((this.playerSprite?.depth ?? 20) + 0.02);
+    const fx = this.playerBody.x, fy = this.playerBody.y + this.PLAYER_FOOT_OFFSET;
+    const bob = Math.sin(now / 160) * 3;
+    for (let k = 0; k < 3; k++) {
+      const dist = 26 + k * 14 + bob;
+      const ax = fx + dir.x * dist, ay = fy + dir.y * dist;
+      const px = -dir.y, py = dir.x;
+      const tip = { x: ax + dir.x * 6, y: ay + dir.y * 6 };
+      const l = { x: ax - dir.x * 3 + px * 6, y: ay - dir.y * 3 + py * 6 };
+      const rr = { x: ax - dir.x * 3 - px * 6, y: ay - dir.y * 3 - py * 6 };
+      g.fillStyle(0x2a1d0c, 0.9).fillTriangle(tip.x + 1, tip.y + 1, l.x + 1, l.y + 1, rr.x + 1, rr.y + 1);
+      g.fillStyle(0xe8c26a, 0.95 - k * 0.2).fillTriangle(tip.x, tip.y, l.x, l.y, rr.x, rr.y);
+    }
   }
 
   /** 184차 — 차량이 고가 위/밑을 구분하게 한다 */
