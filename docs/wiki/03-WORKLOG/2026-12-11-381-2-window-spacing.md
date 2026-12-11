@@ -81,7 +81,8 @@
 
 - 손질 창은 새 게임 가방에 생선이 없어 이번 하네스로 열지 못했다(dev 생선 지급 뒤 다시 본다).
 - 감사 하네스(`panel_audit.js`)는 scratchpad에만 있다. 다시 쓰려면 `tools/`로 옮길 만하다(백로그 UI).
-- 라디오 방송 문장의 날짜(「오늘은 12월 11일 목요일」)는 방송 산문 전체가 번역 사전에 없다 — 영어 라디오는 따로.
+- ~~영어 라디오~~ — 잘못 본 것이다. `RadioBroadcast.buildRadioBroadcast('en')`이 원고를 따로 짓는다(사전을 거치지 않음).
+  뒤이어 어색한 영어 셋만 다듬었다 — 「advisory for Off Busan」 → 「advisory off Busan」 · 패류독소 기간 「4.14~5.5」 → 「April 14 – May 5」 · 「comes to Around …」 → 「is coming this month — Around …, 기간」.
 
 ## 7. 위험 · 부작용
 

@@ -100,6 +100,12 @@ function tomorrowPart(o: KmaDailyOutlook, en: boolean): string {
   return `${kind}${bits.length ? `, ${bits.join(', ')}` : ''}`;
 }
 
+/** 381(2) 뒤 — 패류독소 기간 「4.14~5.5」 → 「April 14 – May 5」(영어 방송) · 꼴이 다르면 그대로 */
+function toxinPeriodEn(lbl: string): string {
+  return lbl.replace(/(\d+)\.(\d+)\s*~\s*(\d+)\.(\d+)/g, (_m, m1: string, d1: string, m2: string, d2: string) =>
+    `${MONTH_EN[Number(m1) - 1]} ${Number(d1)} – ${MONTH_EN[Number(m2) - 1]} ${Number(d2)}`);
+}
+
 /** 방송 원고 — 단락 배열 (MonologuePanel이 한 단락씩 타이핑한다) */
 /** @param chapter 지금 열린 장(292차 — 그 장까지 열린 바다만 읽는다 · 없으면 전부) */
 export function buildRadioBroadcast(locale: 'ko' | 'en', now = new Date(), chapter = 7): string[] {
@@ -127,7 +133,7 @@ export function buildRadioBroadcast(locale: 'ko' | 'en', now = new Date(), chapt
     const lbl = toxinBanLabel(sea.id, now);
     if (!lbl) continue;
     out.push(en
-      ? `Shellfish toxin advisory for ${sea.en} (${lbl}): do not gather or eat mussels, clams or oysters. Cooking does not remove the toxin.`
+      ? `Shellfish toxin advisory ${sea.en.charAt(0).toLowerCase()}${sea.en.slice(1)} (${toxinPeriodEn(lbl)}): do not gather or eat mussels, clams or oysters. Cooking does not remove the toxin.`
       : `${sea.ko} 일대에 패류독소 채취 금지가 내려져 있습니다(${lbl}). 홍합 · 바지락 · 굴은 캐지도, 드시지도 마십시오. 익혀도 독은 없어지지 않습니다.`);
   }
   // 298차 — 지역 축제(열린 지역 · 축제 달 · 절정)
@@ -136,8 +142,8 @@ export function buildRadioBroadcast(locale: 'ko' | 'en', now = new Date(), chapt
       const period = festivalPeriodLabel(def, en ? 'en' : 'ko');
       out.push(en
         ? (phase === 'peak'
-          ? `${def.nameEn} is on now at ${def.placeEn} (${period}). The stalls pay more for the local specialty this week.`
-          : `${def.nameEn} comes to ${def.placeEn} this month (${period}). The local specialty fetches a better price all month.`)
+          ? `${def.nameEn} is on now — ${def.placeEn}, ${period}. The stalls pay more for the local specialty this week.`
+          : `${def.nameEn} is coming this month — ${def.placeEn}, ${period}. The local specialty fetches a better price all month.`)
         : (phase === 'peak'
           ? `${def.placeKo}에서는 ${def.nameKo}가 한창입니다(${period}). 축제 기간에는 매대에서 그 고장 특산을 더 쳐줍니다.`
           : `이달 ${def.placeKo}에서 ${def.nameKo}가 열립니다(${period}). 축제 달에는 그 고장 특산 값이 오릅니다.`));
