@@ -356,11 +356,13 @@ export function ensureCharSheet(scene: Phaser.Scene, cfg: CharConfig, scale = CH
     const vkey = voxSheetKey(cfg), vs = voxSheetNow(vkey, full);
     if (vs) { const k = ensureVoxTexture(scene, vkey, vs, s, cfg); if (k) return k; }
     else {
-      void requestVoxSheet(cfg, full);   // 굽는 동안은 아래 옛 그림 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
+      void requestVoxSheet(cfg, full);   // 굽는 동안은 투명 칸 — 끝나면 `onVoxSheetReady`로 스프라이트가 갈아입는다
       // 362(2) 주인공은 직전 복셀 모습을 그대로 둔다(옛 2D 그림으로 번쩍 돌아가지 않게)
       const prev = full ? lastPlayerVoxFor(scene, cfg, s) : null;
       if (prev) return prev;
-      if (blankWhilePending && !full && !voxSheetFailed(vkey)) return ensureBlankCharTexture(scene, s);
+      // 380(2) 주인공도 굽는 동안은 투명 칸 + 머리 위 준비 중 점(`CharacterSprite`) — 사용자 리포트 「항상 보이는 부분이 '이전 캐릭터'」.
+      // 옛 2D 그림은 굽기가 실패했을 때(워커를 못 띄움)만 선다.
+      if (blankWhilePending && !voxSheetFailed(vkey)) return ensureBlankCharTexture(scene, s);
     }
   }
   const baseKey = `chr_${shortHash(charCfgKey(cfg))}_${s}`;
@@ -500,8 +502,37 @@ export class CharacterSprite {
     this.image.once(Phaser.GameObjects.Events.DESTROY, () => LIVE.delete(this.image));
     // 351차 — 복셀 시트가 다 구워지면 갈아입는다
     this.offVox = onVoxSheetReady((k) => { if (this.image.active && k === voxSheetKey(this.cfg)) this.setConfig(this.cfg); });
+    this.image.once(Phaser.GameObjects.Events.DESTROY, () => this.syncPendingDots(true));
+    this.syncPendingDots();
   }
   private offVox: () => void;
+  /** 380(2) — 주인공 시트를 굽는 동안(투명 칸) 머리 위에 도는 점 셋. 다 구워지면 지운다 */
+  private pendingDots: Phaser.GameObjects.Graphics | null = null;
+  private readonly onPendingTick = (): void => {
+    const g = this.pendingDots;
+    if (!g) return;
+    const img = this.image;
+    g.setVisible(img.visible).setPosition(Math.round(img.x), Math.round(img.y - this.bodyHeight - 10)).setDepth(img.depth + 1);
+    const lit = Math.floor(this.scene.time.now / 260) % 3;
+    g.clear();
+    for (let i = 0; i < 3; i++) {
+      const x = (i - 1) * 6;
+      g.fillStyle(0xffffff, 1).fillRect(x - 2, -2, 5, 5);   // 흰 테(R14 — 바탕 상자 없이)
+      g.fillStyle(i === lit ? 0x1a1c22 : 0x6b7280, 1).fillRect(x - 1, -1, 3, 3);
+    }
+  };
+  private syncPendingDots(destroyed = false): void {
+    const want = !destroyed && this.texKey.startsWith('chr_blank_') && isPlayerCfg(this.cfg);
+    if (want && !this.pendingDots) {
+      this.pendingDots = this.scene.add.graphics();
+      this.scene.events.on(Phaser.Scenes.Events.POST_UPDATE, this.onPendingTick);
+      this.onPendingTick();
+    } else if (!want && this.pendingDots) {
+      this.scene.events.off(Phaser.Scenes.Events.POST_UPDATE, this.onPendingTick);
+      this.pendingDots.destroy();
+      this.pendingDots = null;
+    }
+  }
   /** 351차 — 8방향 행(VOX_DIRS 차례) · 숨쉬기 대기 */
   private row = 0;
   private idleI = 0;
@@ -525,6 +556,7 @@ export class CharacterSprite {
     this.texKey = ensureCharSheet(this.scene, cfg, this.scale, true);
     this.image.setTexture(this.texKey, charFrameName(this.dir, 0));
     this.applyFrame();
+    this.syncPendingDots();
   }
 
   getConfig(): CharConfig { return this.cfg; }
