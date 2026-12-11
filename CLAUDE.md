@@ -33,6 +33,9 @@
 - **`add-tuning`** — 튜닝 값 추가 (TUNING/META 슬라이더·stale dist 함정·스냅샷 확정 흐름)
 - **`scene-transition`** — 씬 전환 규칙 (SceneFade 안전망·pause/launch·재진입 가드)
 - **`work-log`** — **작업 기록·문서 체계** (docs/wiki 4층·8절 양식·갱신 체크리스트). **모든 작업 완료 시 필수**
+- **`blast-radius`** — 파급 범위 보기 (고치기 전 「무엇이 깨지나」 · 안전 근거 하나를 돌려 증명 — 분석 먼저 방침의 절차)
+- **`deslop`** · **`code-quality-review`** — 코드를 바꾼 차수를 **마치기 전** 군더더기 걷기 → 강한 구조 검토(큰 재구성은 확인 뒤).
+  셋 다 pstack-claude에서 한국어로 옮김(MIT — `.claude/skills/THIRD_PARTY_NOTICES.md`)
 - **`doc-readability`** — **문서 가독성 규칙** (빈 줄·줄 길이 상한·블록인용 제한·차수 요약 양식). **문서 기록·갱신 시 `work-log`와 함께 로드**
 
 ## 현재 진행 상황 (2026-12-03) — 이어받기 요약

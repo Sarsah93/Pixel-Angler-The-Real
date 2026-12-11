@@ -28,6 +28,9 @@ description: Pixel Angler 작업 기록·문서 체계 (docs/wiki 4층 — 구�
 
 ## 2. 절차
 
+0. **코드를 바꾼 차수면 기록 전에** 스킬 `deslop`(군더더기 걷기) → `code-quality-review`(구조 검토)를 돌린다(380(2) 사용자 결정 — pstack에서 옮김).
+   걷은 것은 다시 빌드 · 시험하고, 큰 재구성 제안은 선택지로 묻는다. 문서 · 도구만 고친 차수는 건너뛴다.
+
 1. **워크로그 신설** — `docs/wiki/03-WORKLOG/_TEMPLATE.md`를 복사해 8절을 채운다.
    파일명 `YYYY-MM-DD-NNN-슬러그.md` (NNN = 차수 3자리).
 2. **인덱스 추가** — `03-WORKLOG/README.md` §3.1 표 맨 위에 한 줄.

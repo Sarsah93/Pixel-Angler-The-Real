@@ -212,7 +212,7 @@
 
 ## 6. 함정·불변조건
 
-- **물때는 지도를 다시 굽지 않는다**(380) — 물가 띠 칸 충돌 몸은 띠 번호별로 한 번 굽고 `SeamlessChunks.setTideExposure`가 켜고 끈다. 띠 칸의 `terrain`(`water` ↔ `tidal`) · `blocked`는 씬이 바뀐 띠만 갈아 끼운다(`applyTideExposure`). 띠 칸을 `isBlockedAt`에서 다시 막으면 드러난 칸을 못 걷는다. 그림은 `TideFlats`(등고선 — 칸 모양으로 칠하면 계단이 보인다).
+- **물때는 지도를 다시 굽지 않는다**(380) — 물가 띠 칸 충돌 몸은 띠 번호별로 한 번 굽고 `SeamlessChunks.setTideExposure`가 켜고 끈다(씬 쪽 일은 380(3)부터 `scenes/field/TideShore.ts`). 띠 칸의 `terrain`(`water` ↔ `tidal`) · `blocked`는 씬이 바뀐 띠만 갈아 끼운다(`applyTideExposure`). 띠 칸을 `isBlockedAt`에서 다시 막으면 드러난 칸을 못 걷는다. 그림은 `TideFlats`(등고선 — 칸 모양으로 칠하면 계단이 보인다).
 - **밀어내는 힘은 프레임 길이보다 길게**(380) — `knockUntil`을 90ms로 두면 프레임이 긴 브라우저(헤드리스 · 느린 기기)에서 다음 이동 처리 전에 끊겨 꼼짝 않는다. 방향은 네 방향 이웃만(대각선은 안벽 모서리에 걸린다).
 
 - **걷기 그림은 실제로 움직였을 때만**(372 — 산책 개 제자리 걸음) — 줄 끝 끌림 판정은 반 픽셀 여유(`ld > leashPx + 0.5`), 걷기 · 뛰기 그림인데 120ms 동안 자리가 그대로면 서 있는 그림. 소수점 오차로 매 프레임 「끌려옴」이 다시 걸리면 다리만 돈다.

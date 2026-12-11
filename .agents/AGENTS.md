@@ -51,11 +51,12 @@ the-real-angler/
 
 ## 4. 코딩 규칙 (절대 준수)
 
-> **절차·함정 노하우는 `.claude/skills/` 12종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
+> **절차·함정 노하우는 `.claude/skills/` 15종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
 > 해당 작업 시 반드시 해당 스킬을 로드한다: verify-render(실렌더 검증) · asset-pipeline(에셋) ·
 > add-species(어종 등록) · ui-panel(UI 검수) · save-migration(세이브) · deploy-ghpages(배포) ·
 > f9-guide-coords(가이드 좌표) · add-region(타일맵) · add-tuning(튜닝) · scene-transition(씬 전환) ·
 > doc-readability(문서 가독성 — 문서 기록·갱신 시) ·
+> deslop(마무리 정리) · code-quality-review(강한 코드 품질 검토) · blast-radius(파급 범위 — 380(2) pstack에서 옮김 · MIT) ·
 > **work-log(작업 기록 — 모든 작업 완료 시 필수)**.
 > 이 문서(§4·§8)는 **상시 적용 절대 규칙 요약**만 유지한다.
 
@@ -330,7 +331,7 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > **이 절은 최근 3개 차수만 둔다.** 차수 본문은 `docs/wiki/03-WORKLOG/`(색인 `03-WORKLOG/README.md` §3.1),
 > 1~186차 원장(80차 이하 원문 포함)은 [`docs/archive/AGENTS-LEDGER-001-186.md`](../docs/archive/AGENTS-LEDGER-001-186.md).
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
-> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 12종**을 먼저 본다.
+> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 15종**을 먼저 본다.
 
 **최근 변경 (2026-12-10 380차) — 물때 물가선**
 
