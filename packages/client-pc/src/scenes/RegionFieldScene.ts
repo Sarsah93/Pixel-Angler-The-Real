@@ -94,7 +94,7 @@ import { RegionLight, RegionBuilding,
   depthAtDistance,
   findDepthAnchor,
   kstHour,
-  calculateTideInfo, intertidalStepCap, intertidalSteps, tideExposureSteps, FALLBACK_TIDE_RANGE_CM,
+  calculateTideInfo, mudShareOf, intertidalStepCap, intertidalSteps, tideExposureSteps, FALLBACK_TIDE_RANGE_CM,
   computeFeedingActivity,
   tideFlowStateAt,
   feedingRegionProfileOf,
@@ -1194,6 +1194,7 @@ export class RegionFieldScene extends Phaser.Scene {
         levels: this.regionPatch.levels ?? [], stairs: this.regionPatch.stairs ?? [], armor: this.regionPatch.armor ?? [],
         cols: this.cols, rows: this.rows, tr: TR, seed: mapSeed >>> 0,
         tideCap: intertidalStepCap(this.seamlessDef.dataRegion),   // 380차 — 물가 띠 상한(서해 8 · 남해 · 제주 3 · 동해 1)
+        tideMudShare: this.tideMudShare(), tideKey: this.seamlessDef.dataRegion,   // 380(4) — 바깥 띠 펄 몫
         chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,
         onChunkLoad: (cc, cr) => this.loadChunkPois(cc, cr),
         onChunkUnload: (cc, cr) => this.unloadChunkPois(cc, cr),
@@ -11230,12 +11231,17 @@ export class RegionFieldScene extends Phaser.Scene {
     return TideForecastStore.levelFor(this.seamlessDef?.dataRegion ?? '').level01;
   }
 
+  /** 380(4) — 이 자리의 진흙 몫(입질 바닥 `softBottomKindAt`과 같은 값 — 출조 구역 → 지역) */
+  private tideMudShare(): number {
+    return mudShareOf(GameState.currentSpotId, this.region);
+  }
+
   /** 380차 — 물때 물가선 모듈에 씬의 칸 표 · 플레이어 몸 · 알림을 빌려준다(380(3) — 씬 밖으로 뗌) */
   private createTideShore(chunks: SeamlessChunks): TideShore {
     const scene = this;   // 칸 표는 지역을 다시 읽으면 새 배열이 된다 — 늘 씬의 지금 배열을 읽게 getter로
     return new TideShore({
       scene, chunks, tr: TR, cols: this.cols, rows: this.rows, chunkTiles: RegionFieldScene.SEAMLESS_CHUNK_TILES,
-      mud: intertidalStepCap(this.seamlessDef?.dataRegion ?? '') >= 6,   // 서해(인천 · 태안)는 갯벌
+      mud: this.tideMudShare() >= 0.5,   // 380(4) 무른 바닥 그림 — 진흙 몫이 반 넘으면 갯벌, 아니면 모래
       get terrain() { return scene.terrain; },
       get blocked() { return scene.blocked; },
       terrainAt: (c, r) => this.terrainAt(c, r),

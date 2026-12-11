@@ -170,7 +170,11 @@ export class TideFlats {
           const v = (a + (b - a) * tx) + ((cc + (dd - cc) * tx) - (a + (b - a) * tx)) * ty + n;
           const o = ((r - r0) * tr + py) * w * 4 + ((c - c0) * tr + px) * 4;
           if (e >= 1 && v < e + 0.5) {
-            const col = this.landColor(X, Y, kind, mudRegion, e + 0.5 - v, e);
+            // 380(4) 바위 · 펄 경계도 칸 계단이 보이지 않게 — 잡음으로 흔든 자리의 칸 바닥을 쓴다(띠 밖이면 이 칸 바닥)
+            const kx = Math.floor((X + ((vnoise(X, Y, 72, 71) - 0.5) * 1.6 + (vnoise(X, Y, 20, 73) - 0.5) * 0.4) * tr) / tr) - (c0 - 1);
+            const ky = Math.floor((Y + ((vnoise(X, Y, 72, 72) - 0.5) * 1.6 + (vnoise(X, Y, 20, 74) - 0.5) * 0.4) * tr) / tr) - (r0 - 1);
+            const kj = kx >= 0 && ky >= 0 && kx < gw && ky < gh ? kinds[ky * gw + kx]! : 0;
+            const col = this.landColor(X, Y, kj || kind, mudRegion, e + 0.5 - v, e);
             data[o] = col[0]; data[o + 1] = col[1]; data[o + 2] = col[2]; data[o + 3] = 255;
           } else if (v < e + 1.5) {
             // 얕은 물 — 바닥이 비치는 옅은 물 · 잔물결 · 땅 가까이 밝다

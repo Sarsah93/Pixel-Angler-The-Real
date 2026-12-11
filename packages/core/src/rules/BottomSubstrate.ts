@@ -70,3 +70,20 @@ export function softBottomKindAt(areaId: string | undefined | null, regionId: st
   const patch = Math.floor(Math.max(0, distM) / BOTTOM_PATCH_M);
   return hash01(`${areaId ?? regionId ?? ''}#${patch}`) < share ? 'mud' : 'sand';
 }
+
+/** 380(4) — 물가 띠(드러나는 갯벌)에서 씨앗(만조 물가) 바닥을 그대로 물려받는 띠 수 */
+export const INTERTIDAL_SEED_BANDS = 2;
+/** 380(4) — 띠 바닥을 굴리는 덩어리 크기(칸) — 이만큼씩 펄 · 바위가 뭉쳐 깔린다 */
+export const INTERTIDAL_PATCH_TILES = 6;
+
+/**
+ * 380(4) — 물가 띠 칸의 바닥 종류(1 무른 바닥 · 2 바위 · 3 섞임).
+ * 만조 물가에서 `INTERTIDAL_SEED_BANDS` 띠까지는 맞닿은 땅(씨앗)을 그대로 따르고, 그 바깥은 그 자리의 진흙 몫(`mudShareOf` — 입질 바닥과 같은 값)만큼
+ * 덩어리째 무른 바닥(펄 · 모래)으로 바뀐다 — 서해 갯바위 앞도 조금만 나가면 펄이다(사용자 결정 「바위 앞에서 펄로 바뀌는 띠」).
+ * @param key 지역 키(같은 지역 · 같은 칸이면 늘 같은 바닥)
+ */
+export function intertidalKindAt(seedKind: number, band: number, mudShare: number, c: number, r: number, key: string): number {
+  if (seedKind === 1 || band <= INTERTIDAL_SEED_BANDS || mudShare <= 0) return seedKind;
+  const p = INTERTIDAL_PATCH_TILES;
+  return hash01(`${key}#${Math.floor(c / p)},${Math.floor(r / p)}`) < mudShare ? 1 : seedKind;
+}

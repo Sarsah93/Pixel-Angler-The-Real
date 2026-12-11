@@ -24,6 +24,7 @@ import { PRERENDER_PROPS } from '../data/PrerenderPropArt.js';
 import { renderTown, renderTownBuilding, townBuildingPad, townShellKey, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
 import { PRERENDER_BUILDINGS } from '../data/PrerenderBuildingArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
+import { intertidalKindAt } from '@tra/core';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
 import { COAST_OBJECTS } from '../data/TileCatalog.js';
@@ -234,6 +235,9 @@ export interface SeamlessChunksConfig {
   terrainRows: string[];
   /** 380차 — 물때에 드러날 수 있는 물가 띠의 칸 수(바다 상한 — 서해 8 · 남해 · 제주 3 · 동해 1). 없으면 1 */
   tideCap?: number;
+  /** 380(4) — 물가 띠 바깥쪽이 펄로 바뀌는 몫(구역 진흙 몫 — 입질 바닥과 같은 값)과 지역 키 */
+  tideMudShare?: number;
+  tideKey?: string;
   /** 차도 중심선 벡터 — 차선·중앙선 마킹 (없으면 마킹 생략) */
   roads?: RegionRoad[];
   /** 수동 배치 프롭 (patch.json) */
@@ -3577,11 +3581,14 @@ export class SeamlessChunks {
           if (cc < 1 || rr < 1 || cc >= cols - 1 || rr >= rows - 1) continue;
           const j = rr * cols + cc;
           if (band[j] || this.tileAt(cc, rr) !== '~' || this.harbor[j] === 1 || nearPontoon(cc, rr)) continue;
-          band[j] = d; kind[j] = kind[i]!; next.push(j);
+          band[j] = d; kind[j] = kind[i]!; next.push(j);   // 씨앗 바닥을 물려준다(바깥 띠의 펄은 아래에서)
         }
       }
       q = next;
     }
+    // 380(4) — 씨앗에서 두 띠 밖은 진흙 몫만큼 덩어리째 무른 바닥(바위 앞에서 펄로 바뀌는 띠)
+    const share = this.cfg.tideMudShare ?? 0, key = this.cfg.tideKey ?? '';
+    if (share > 0) for (let i = 0; i < n; i++) if (band[i]) kind[i] = intertidalKindAt(kind[i]!, band[i]!, share, i % cols, Math.floor(i / cols), key);
     this.tideBand = band;
     this.tideKind = kind;
     this.tideBodies = this.tideBodies.filter((b) => b.rect.active);

@@ -1175,7 +1175,7 @@ export { dineOccupancy, dineArrivalPerMin, dineInitialGuests, dineStayMinutes } 
 export * from './rules/FishingRecord373d.js';
 
 // 378차(F08) — 바닥 질 셋(바위 · 모래 · 진흙)
-export { AREA_MUD_SHARE, mudShareOf, softBottomKindAt, BOTTOM_PATCH_M, type BottomKind } from './rules/BottomSubstrate.js';
+export { AREA_MUD_SHARE, mudShareOf, softBottomKindAt, BOTTOM_PATCH_M, intertidalKindAt, INTERTIDAL_SEED_BANDS, INTERTIDAL_PATCH_TILES, type BottomKind } from './rules/BottomSubstrate.js';
 export { softBottomFit } from './simulation/FishSpawningOracle.js';
 // 380차 — 국립해양조사원 조석 예보 · 물가 띠
 export {
