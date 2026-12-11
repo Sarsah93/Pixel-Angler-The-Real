@@ -118,6 +118,8 @@ export class AnglerLogScene extends Phaser.Scene {
   private dishRecipeSel: string = 'stew_red';
   /** 요리 도감 — 변형 목록 쪽 (255차 — 레시피 여덟이 각각 수십 종으로 갈라져 한 판에 다 못 담는다). 레시피를 바꾸면 0 */
   private dishPage = 0;
+  /** 381 B 뒤 — 요리 탭 왼쪽 레시피 목록 쪽(목록이 화면 아래로 넘치던 것) */
+  private dishListPage = 0;
   /** 240차 — 아이템 위키 카드 클릭 상세(가방 [상세보기]와 같은 창) */
   private detailPanel?: ItemDetailPanel;
 
@@ -919,7 +921,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const filterY = 160;
     const startY = 196;
     const itemW = 220;
-    const itemH = 118;
+    let itemH = 118;   // 아래에서 남는 세로에 맞춰 늘린다(381 B 뒤 — 마지막 줄과 쪽 단추 사이가 80px 비었다)
     const colCount = 4;
     const GAP = 16;
 
@@ -951,6 +953,7 @@ export class AnglerLogScene extends Phaser.Scene {
 
     const entries = itemWikiByCategory(this.itemCatFilter);
     const rowsPerPage = Math.max(1, Math.floor((height - 45 - 24 - startY + GAP) / (itemH + GAP)));
+    itemH = Math.floor((height - 45 - 24 - startY + GAP) / rowsPerPage) - GAP;
     const perPage = rowsPerPage * colCount;
     const maxPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
     this.currentPage = Math.min(this.currentPage, maxPage);
@@ -1011,11 +1014,11 @@ export class AnglerLogScene extends Phaser.Scene {
       } else {
         // 300차 — 어종 도감처럼 실루엣(아이콘의 알파만) + ??? + 「???에서 구매」 · 「???로 입수」
         //   (사용자 지시 — 「가방 — 플레이로 입수」 · 「직판장에서 구매」는 로직 경로를 글로 보여 준 것이다)
-        const sil = this.silhouetteOf(createItemIcon(this, x + itemW / 2, y + 36, entry, 44));
-        const secretText = this.add.text(x + itemW / 2, y + 70, '???', {
+        const sil = this.silhouetteOf(createItemIcon(this, x + itemW / 2, y + Math.round(itemH * 0.3), entry, 44));
+        const secretText = this.add.text(x + itemW / 2, y + Math.round(itemH * 0.6), '???', {
           fontFamily: '"Press Start 2P", monospace', fontSize: '13px', color: '#4F5665',
         }).setOrigin(0.5);
-        const hint = clampTextWidth(this.add.text(x + itemW / 2, y + 94, entry.soldAt.length > 0 ? '???에서 구매' : '???로 입수', {
+        const hint = clampTextWidth(this.add.text(x + itemW / 2, y + Math.round(itemH * 0.8), entry.soldAt.length > 0 ? '???에서 구매' : '???로 입수', {
           fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#4E5564',
         }).setOrigin(0.5), itemW - 24);
         this.tabContainer?.add([sil, secretText, hint]);
@@ -1070,8 +1073,16 @@ export class AnglerLogScene extends Phaser.Scene {
     }).setOrigin(1, 0);
     this.tabContainer?.add(summary);
 
-    // 좌: 레시피 목록
-    known.forEach((r, i) => {
+    // 좌: 레시피 목록 — 오른쪽 판 높이 안에서 쪽으로 넘긴다(381 B 뒤 — 목록이 화면 아래로 넘쳐 잘렸다)
+    const PAGER_H = 28;
+    const fitAll = Math.floor((paneH + 6) / (rowH + 6));
+    const perList = known.length > fitAll ? Math.max(1, Math.floor((paneH + 6 - PAGER_H) / (rowH + 6))) : known.length;
+    const maxListPage = Math.max(0, Math.ceil(known.length / perList) - 1);
+    this.dishListPage = Math.min(Math.max(0, this.dishListPage), maxListPage);
+    if (maxListPage > 0) {
+      this.renderDishPager(listX + listW / 2 + 52, paneY + paneH - PAGER_H / 2 + 4, maxListPage, this.dishListPage, (p) => { this.dishListPage = p; });
+    }
+    known.slice(this.dishListPage * perList, (this.dishListPage + 1) * perList).forEach((r, i) => {
       const y = listY + i * (rowH + 6);
       const sel = this.dishRecipeSel === r.id;
       const p = this.dishProgressOf(r.id);
@@ -1148,7 +1159,7 @@ export class AnglerLogScene extends Phaser.Scene {
     const perPage = maxRows * 2;
     const maxPage = Math.max(0, Math.ceil(entries.length / perPage) - 1);
     this.dishPage = Math.min(Math.max(0, this.dishPage), maxPage);
-    if (maxPage > 0) this.renderDishPager(paneX + paneW - 16, hdr.y + hdr.height / 2, maxPage);
+    if (maxPage > 0) this.renderDishPager(paneX + paneW - 16, hdr.y + hdr.height / 2, maxPage, this.dishPage, (p) => { this.dishPage = p; });
     const shown = entries.slice(this.dishPage * perPage, (this.dishPage + 1) * perPage);
     // 300차 — 행마다 요리 그림(아이콘 판) — 만든 것은 그대로 · 못 만든 것은 어종 도감과 같은 실루엣. 사진 없는 지역 레시피는 글만
     const dishPic = this.textures.exists(`food_${r.id}__icon`) ? `food_${r.id}__icon` : this.textures.exists(`food_${r.id}`) ? `food_${r.id}` : null;
@@ -1179,8 +1190,8 @@ export class AnglerLogScene extends Phaser.Scene {
     });
   }
 
-  /** 255차 — 요리 도감 변형 목록 쪽 넘김 (◀ n / m ▶) — 오른쪽 끝 `right`에 맞춰 머리줄 높이 `cy`에 둔다 */
-  private renderDishPager(right: number, cy: number, maxPage: number): void {
+  /** 255차 — 요리 도감 쪽 넘김 (◀ n / m ▶) — 오른쪽 끝 `right`에 맞춰 높이 `cy`에 둔다(변형 목록 · 381 B 뒤 레시피 목록) */
+  private renderDishPager(right: number, cy: number, maxPage: number, page: number, setPage: (p: number) => void): void {
     const font = '"Noto Sans KR", sans-serif';
     const mk = (x: number, label: string, enabled: boolean, onClick: () => void): void => {
       const btn = this.add.container(x, cy).setSize(26, 20);
@@ -1196,13 +1207,13 @@ export class AnglerLogScene extends Phaser.Scene {
       this.tabContainer?.add(btn);
     };
     const nextX = right - 13;
-    const label = this.add.text(nextX - 21, cy, `${this.dishPage + 1} / ${maxPage + 1}`, {
+    const label = this.add.text(nextX - 21, cy, `${page + 1} / ${maxPage + 1}`, {
       fontFamily: 'monospace', fontSize: '12px', color: '#F0ECE1',
     }).setOrigin(1, 0.5);
     this.tabContainer?.add(label);
     // 다시 그리면 누른 단추가 사라져 손 커서가 풀린다 — 같은 자리 단추가 아직 눌리면 되살린다
-    mk(nextX, '▶', this.dishPage < maxPage, () => { this.dishPage++; this.renderCurrentTab(); if (this.dishPage < maxPage) restoreHandCursor(this); });
-    mk(label.x - label.width - 21, '◀', this.dishPage > 0, () => { this.dishPage--; this.renderCurrentTab(); if (this.dishPage > 0) restoreHandCursor(this); });
+    mk(nextX, '▶', page < maxPage, () => { setPage(page + 1); this.renderCurrentTab(); if (page + 1 < maxPage) restoreHandCursor(this); });
+    mk(label.x - label.width - 21, '◀', page > 0, () => { setPage(page - 1); this.renderCurrentTab(); if (page - 1 > 0) restoreHandCursor(this); });
   }
 
   // ─────────────────────────────────────────────

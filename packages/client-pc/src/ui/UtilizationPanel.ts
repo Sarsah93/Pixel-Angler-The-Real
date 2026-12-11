@@ -473,9 +473,9 @@ export class UtilizationPanel extends DraggablePanel {
     const lines = [
       `총 무게: ${spec.weightG.toFixed(2)} g`,
       `부력 합: ${spec.buoyG.toFixed(2)} g 상당`,
-      `침강 속도 (V_z): ${spec.sinkMps.toFixed(2)} m/s`,
-      `공기 저항 계수 (C_d): ${spec.dragCd.toFixed(2)}`,
-      `최대 공략 수심 (Z_limit): ${InventoryStore.hasFloatStop && summary.floatId ? `${InventoryStore.rigDepthLimitM} m` : '제한 없음 (바닥까지)'}`,
+      `침강 속도: ${spec.sinkMps.toFixed(2)} m/s`,   // 381 B 뒤 — 괄호 속 개발 기호(V_z · C_d · Z_limit)는 화면에 내지 않는다(R1)
+      `공기 저항 계수: ${spec.dragCd.toFixed(2)}`,
+      `최대 공략 수심: ${InventoryStore.hasFloatStop && summary.floatId ? `${InventoryStore.rigDepthLimitM} m` : '제한 없음 (바닥까지)'}`,
       `라인 인장: ${InventoryStore.lineCapacityKg()?.toFixed(1) ?? '-'} kg${this.lineWearSuffix()}`,
     ];
     const colW = [330, 330];
@@ -487,7 +487,7 @@ export class UtilizationPanel extends DraggablePanel {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#F0ECE1', wordWrap: { width: colW[col] },
       });
       this.bodyContainer.add(t);
-      colY[col] += rowPitch;
+      colY[col] += Math.max(rowPitch, Math.ceil(t.height) + 4);   // 381 B 뒤 — 접힌 줄이 아래 줄을 덮지 않게(흐름 배치)
     });
     const adviceColor = spec.advice.includes('비었습니다') || spec.advice.includes('과부하') ? '#ff9a6a'
       : summary.offRecommendedBait ? '#ffb36a' : '#7fe6b0';

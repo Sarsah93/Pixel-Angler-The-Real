@@ -13,6 +13,29 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { DraggablePanel } from './DraggablePanel.js';
 import { TextInput } from './TextInput.js';
 
+/** 본문 글 → 창 위 여백(헤더 32 + 8 + 14) */
+const MSG_TOP = 54;
+/** 본문 아래 ~ 단추 위 · 단추 아래 ~ 창 바닥 */
+const MSG_GAP = 22, BTN_H = 36, MSG_BOTTOM = 16;
+/** 창 폭 상한 — 이보다 긴 줄은 창 안에서 접는다 */
+const MSG_MAX_W = 560;
+
+/**
+ * 381 B 뒤 — 확인 · 알림 창 본문을 먼저 만들어 실제 크기로 창을 잰다.
+ * 폭은 가장 긴 줄에 맞춰 `minW` ~ `MSG_MAX_W`, 그보다 긴 줄은 창 안에서 접고, 높이는 접힌 줄까지 센 글 높이다.
+ * (옛 셈 — 줄바꿈 기호 개수 × 줄 높이 — 은 저절로 접힌 줄을 몰라 글이 단추에 닿았다)
+ */
+function layoutMessage(scene: Phaser.Scene, message: string, minW: number, lineSpacing: number): { msg: Phaser.GameObjects.Text; w: number; h: number; btnY: number } {
+  const msg = scene.add.text(0, MSG_TOP, message, {
+    fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1', align: 'center', lineSpacing,
+  }).setOrigin(0.5, 0);
+  const w = Math.min(MSG_MAX_W, Math.max(minW, Math.ceil(msg.width) + 64));
+  msg.setWordWrapWidth(w - 48, true);
+  msg.setX(w / 2);
+  const btnY = MSG_TOP + Math.ceil(msg.height) + MSG_GAP + BTN_H / 2;
+  return { msg, w, h: btnY + BTN_H / 2 + MSG_BOTTOM, btnY };
+}
+
 // ═══════════════════════════════════════════════════
 // 확인 다이얼로그 (예 / 아니오)
 // ═══════════════════════════════════════════════════
@@ -22,21 +45,14 @@ export class ConfirmDialog extends DraggablePanel {
     /** 198차 — 버튼 글자를 행동으로(예: 「놓아주기」/「취소」). 생략하면 예/아니오 */
     labels?: { yes?: string; no?: string; danger?: boolean },
   ) {
-    const w = 400;
-    const lineCount = message.split('\n').length;
-    const h = 130 + lineCount * 20;
+    // 381 B 뒤 — 글을 먼저 만들어 실제 높이로 창을 잰다(접힌 줄까지 — 줄바꿈 기호 개수로 세면 단추에 닿는다)
+    const { msg, w, h, btnY } = layoutMessage(scene, message, 400, 6);
     super(scene, {
       x: (GAME_WIDTH - w) / 2, y: (GAME_HEIGHT - h) / 2,
       width: w, height: h, title: '확인', onClose: onCancel, dim: true, depth: 950,
     });
-
-    const msg = scene.add.text(w / 2, this.contentTop + 14, message, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
-      align: 'center', lineSpacing: 6,
-    }).setOrigin(0.5, 0);
     this.add(msg);
 
-    const btnY = h - 34;
     this.addButton(w / 2 - 90, btnY, labels?.no ?? '아니오', 0x252a34, 0x3a4250, '#F0ECE1', onCancel);
     // 251차 — 색 구분 보정(되돌릴 수 없는 행동의 붉은 단추 ↔ 초록 단추)
     if (labels?.danger) this.addButton(w / 2 + 90, btnY, labels.yes ?? '예', 0x4a231b, cv(0xc8553d), cvCss('#FFD9CF'), onYes);
@@ -69,18 +85,13 @@ export class ConfirmDialog extends DraggablePanel {
 // ═══════════════════════════════════════════════════
 export class NoticeDialog extends DraggablePanel {
   constructor(scene: Phaser.Scene, title: string, message: string, onOk: () => void, okLabel = '확인') {
-    const w = 460;
-    const h = 126 + message.split('\n').length * 22;
+    const { msg, w, h, btnY: cy } = layoutMessage(scene, message, 460, 8);
     super(scene, {
       x: (GAME_WIDTH - w) / 2, y: (GAME_HEIGHT - h) / 2,
       width: w, height: h, title, onClose: onOk, dim: true, depth: 950,
     });
-    const msg = scene.add.text(w / 2, this.contentTop + 14, message, {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#F0ECE1',
-      align: 'center', lineSpacing: 8, wordWrap: { width: w - 48 },
-    }).setOrigin(0.5, 0);
     this.add(msg);
-    const cx = w / 2, cy = h - 34;
+    const cx = w / 2;
     const bg = scene.add.graphics();
     bg.fillStyle(0x0c0e12, 1); bg.fillRect(cx - 70, cy - 18, 140, 36);
     bg.fillStyle(cv(0x52b788), 1); bg.fillRect(cx - 69, cy - 17, 138, 34);

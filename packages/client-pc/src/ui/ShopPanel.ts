@@ -1335,7 +1335,7 @@ export class ShopPanel extends DraggablePanel {
       box.clear();
       box.fillStyle(cell.selected ? 0x155a3c : (hover ? 0x252931 : 0x191c22), 0.95);
       box.fillRect(sx, sy, SLOT, SLOT);
-      // 추천 아이템은 금색 테두리로 강조
+      // 추천 아이템은 금색 테두리로 강조(381 B 뒤 — 글자 표 없이 테두리만)
       const stroke = cell.selected ? cv(0x4af2a1) : cell.recommended ? cv(0xffd257) : (hover ? 0xe5a93b : 0x343a45);   // 251차 색 구분 보정
       box.lineStyle(cell.selected || cell.recommended ? 2 : 1.2, stroke, 0.95);
       box.strokeRect(sx, sy, SLOT, SLOT);
@@ -1343,13 +1343,7 @@ export class ShopPanel extends DraggablePanel {
     paint(false);
     this.gridContainer.add(box);
 
-    if (cell.recommended) {
-      const rb = this.scene.add.text(sx + SLOT / 2, sy - 2, '추천', {
-        fontFamily: '"Noto Sans KR", sans-serif', fontSize: '8px', color: '#0b1f14',
-        backgroundColor: '#ffd257', padding: { x: 3, y: 1 }, fontStyle: 'bold',
-      }).setOrigin(0.5, 0);
-      this.gridContainer.add(rb);
-    }
+    // 381 B 뒤 — 「추천」 글자 표는 없앴다(사용자 결정 「추천은 테두리 색만」) — 칸 위쪽의 냉동 · 활어 · 묶음 표와 겹쳤다
 
     const icon = createItemIcon(this.scene, sx + SLOT / 2, sy + SLOT / 2 - 10, cell, 28);
     if (cell.soldOut) icon.setAlpha(0.35);   // 221차 — 품절은 흐리게

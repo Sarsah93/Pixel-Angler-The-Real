@@ -500,6 +500,8 @@ export class InventoryPanel extends DraggablePanel {
       const t = this.scene.add.text(tx + tabW / 2, ty + tabH / 2, CATEGORY_LABEL[tab], {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
       }).setOrigin(0.5);
+      // 381 B 뒤 — 긴 번역(「Consumables」)이 칸을 넘어 옆 탭을 덮었다 → 칸에 들 때까지 글자를 줄인다(9px까지)
+      for (let fs = 12; t.width > tabW - 8 && fs > 9; fs--) t.setFontSize(fs - 1);
       this.tabTexts.set(tab, t);
 
       const hit = this.scene.add.rectangle(tx + tabW / 2, ty + tabH / 2, tabW, tabH, 0xffffff, 0.001)

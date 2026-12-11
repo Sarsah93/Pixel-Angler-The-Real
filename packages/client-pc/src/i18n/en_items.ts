@@ -89,7 +89,7 @@ export const EN_ITEMS: Record<string, string> = {
   'BaekKyung 15호 원투 메인 싱커. 이물감↓(예신 피드백 +15%).': 'BaekKyung #15 surf main sinker. Less felt resistance (+15% pre-bite feedback).',
   'BaekKyung 20호 원투 메인 싱커. 이물감↓(예신 피드백 +15%).': 'BaekKyung #20 surf main sinker. Less felt resistance (+15% pre-bite feedback).',
   'BaekKyung 25호 원투 메인 싱커. 이물감↓(예신 피드백 +15%).': 'BaekKyung #25 surf main sinker. Less felt resistance (+15% pre-bite feedback).',
-  'Sapa 25호 원투 메인 싱커. 비거리 페널티(C_d 0.58).': 'Sapa #25 surf main sinker. Casting distance penalty (C_d 0.58).',
+  'Sapa 25호 원투 메인 싱커. 바람을 많이 받아 덜 날아간다.': 'Sapa #25 surf main sinker. Catches the wind, so it flies shorter.',
 
   // ── 지그헤드 ──
   '지그헤드 5g': 'Jig Head 5g', '지그헤드 7g': 'Jig Head 7g',
@@ -190,7 +190,7 @@ export const EN_ITEMS: Record<string, string> = {
   '대상어 한계 중량': 'Target Weight Limit',
   '조류 태우기 / 채비 하강 유도 (선택 부품)': 'Rides the current / pulls the rig down (optional part)',
   '어신 감지 / 채비 수심 유지': 'Bite detection / holds rig depth',
-  'G2 (약 0.31 g)': 'G2 (approx. 0.31 g)', '하강 벡터 V_z 증가': 'Raises the sink vector V_z',
+  'G2 (약 0.31 g)': 'G2 (approx. 0.31 g)', '더 빨리 가라앉음': 'Sinks faster',
   '원줄-목줄 연결 / 줄꼬임 방지': 'Joins main line to leader / prevents twist',
   '매듭 보호 / 찌 고정': 'Protects the knot / holds the float',
   '상온 · 쿨러(해수/얼음)는 규칙별 정지': 'Room temp · a cooler (seawater/ice) pauses it per rule',

@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-11 381 B · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-11 381(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 15종**을 먼저 본다.
 
-**최근 변경 (2026-12-11 381차 B) — 구멍치기 3D**
+**최근 변경 (2026-12-11 381차(2)) — 창 글 간격 점검**
+
+- 저장 알림 두 줄(사용자 문안 · `SAVE_RESET_NOTICE`) · 확인 · 알림 창은 글을 먼저 만들어 실제 높이로 잰다(`Dialogs.layoutMessage` — 접힌 줄을 몰라 글이 단추에 닿던 것).
+- 감사 하네스로 약 45화면 점검 → 도감 요리 목록 쪽 넘김 · 아이템 탭 칸 높이 · 상점 「추천」 테두리만 · 타이틀 출처 줄 · 되돌리기 단추 · 채비 창 기호(V_z · C_d · Z_limit) 걷기 · 영어 탭 글자 줄임 · 영어 날짜 규칙 셋.
+- 상세: [381(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-11-381-2-window-spacing.md).
+
+**이전 변경 (2026-12-11 381차 B) — 구멍치기 3D**
 
 - 엔진 `EXT.hole` — 물 위 2m 언저리 테트라포드 발판에 서서 발 앞 2.4 ~ 4.2m 블록 틈을 내려다본다(`holeSetup` · `holeGap`) · 베일 열면 줄이 내려가 해저 단면 바닥에서 「톡」 · 대를 세운 만큼 뜨는 고패질(`holeRig`).
 - 걸면 고기는 틈 속에서 위아래로만 · 2초 안에 1m 띄우지 못하면 처박힘(늦추면 빠짐 · 당기면 쓸려 끊김) · 틈에선 뜰채 안 됨(들어뽑기 · 큰 고기 갸프) · 출렁임 = 실측 파고(core `holeSurge`) · 밤 헤드랜턴 빛(`bestLampLumens`).
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 게임이 「걸렸다」를 정하면(207 끌림 거리 · 378 바닥 · 구멍) 엔진이 그 자리에 채비를 박는다(`EXT.snag`) — 대를 크게 흔들기 · 줄 늦추고 기다리기로 빠지고 · 계속 당기거나 걸린 채 떠나면 가장 약한 곳이 끊어진다(`snagCut` · `on('snag')`).
 - 옛 확률표 결정창(`onSnagged` · `resolveSnag`) 삭제 · 흔들어 빼면 줄 긁힘 + 미끼 35%(`TUNING.snag.shakeBaitLoss`) · 거치대 밑걸림 다시 켬 · 대 끝 혼잣말은 화살표 옆.
 - 상세: [381 A 워크로그](../docs/wiki/03-WORKLOG/2026-12-11-381-a-snag-3d-hands.md).
-
-**이전 변경 (2026-12-10 380차) — 물때 물가선**
-
-- 물높이 = 국립해양조사원 조석 예보(공공데이터 `tideFcstHghLw` · core `rules/TideForecast` 지점 16 · client `TideForecastStore` 어제 · 오늘 · 내일 · 없으면 계산 물때) — 부잔교 · 물가 · 장화 수심 · 채집 수위가 한 값.
-- 물가 띠(`SeamlessChunks.computeTideBand` — 얕은 물 씨앗 · 서해 8 · 남해 · 제주 3 · 동해 1칸) · 충돌 몸 켜고 끄기(`setTideExposure`) · 칸 표 갈아 끼우기 · 그림 층 `TideFlats`(등고선) · 들물 경고 · 밀려남 · 채집 `tidal_flat`.
-- 키 없는 실호출 = `SERVICE_KEY_IS_NOT_REGISTERED_ERROR` · CORS github.io 허용. 지킴 시험 `TideForecast380.test.ts` 6. 상세: [380 워크로그](../docs/wiki/03-WORKLOG/2026-12-10-380-tide-shoreline.md).

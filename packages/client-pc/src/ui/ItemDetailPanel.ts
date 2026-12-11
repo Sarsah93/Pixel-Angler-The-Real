@@ -1027,7 +1027,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
           { label: '형태', value: item.sinkerKind === 'ring' ? '원형 고리봉돌' : item.sinkerKind === 'hole' ? '기둥형 구멍봉돌' : '묶음추 봉돌' },
           { label: '호수', value: item.sinkerHo !== undefined ? `${item.sinkerHo}호` : '-' },
           { label: '무게', value: item.sinkerWeightG !== undefined ? `${item.sinkerWeightG}g` : '-' },
-          { label: '침강 기여', value: '하강 벡터 V_z 증가' },
+          { label: '침강 기여', value: '더 빨리 가라앉음' },
         );
         desc = item.sinkerKind === 'ring'
           ? '원투 채비의 표준 고리형 메인 싱커입니다. 무게별로 비거리와 바닥 안착감이 달라집니다.'
@@ -1035,7 +1035,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
             ? '원줄이 내부를 통과하는 기둥형 구멍 봉돌입니다. 물고기가 느끼는 이물감을 줄입니다.'
             : '여러 편납을 묶은 형태의 메인 싱커입니다.';
       } else if (item.name.includes('봉돌')) {
-        rows.push({ label: '무게 (g)', value: 'G2 (약 0.31 g)' }, { label: '침강 기여', value: '하강 벡터 V_z 증가' });
+        rows.push({ label: '무게 (g)', value: 'G2 (약 0.31 g)' }, { label: '침강 기여', value: '더 빨리 가라앉음' });
         desc = '채비의 침강 속도와 목줄 정렬을 조정합니다.';
       } else if (item.name.includes('도래')) {
         rows.push({ label: '역할', value: '원줄-목줄 연결 / 줄꼬임 방지' });

@@ -360,7 +360,7 @@ function sinkerShopEntry(id: string): ShopEntry {
     // 236차 — 3호(11g)는 찌낚시대 · 민물대로 던지는 가벼운 처박기 원투용(프롤로그 첫 장보기)
     desc: s.ho <= 5
       ? `${s.brand} ${s.ho}호 가벼운 원투 봉돌. 찌낚시대 · 민물대로도 던질 수 있는 무게.${s.kind === 'hole' ? ' 이물감↓(예신 피드백 +15%).' : ''}`
-      : `${s.brand} ${s.ho}호 원투 메인 싱커.${s.kind === 'hole' ? ' 이물감↓(예신 피드백 +15%).' : s.kind === 'bundle' ? ' 비거리 페널티(C_d 0.58).' : ''}`,
+      : `${s.brand} ${s.ho}호 원투 메인 싱커.${s.kind === 'hole' ? ' 이물감↓(예신 피드백 +15%).' : s.kind === 'bundle' ? ' 바람을 많이 받아 덜 날아간다.' : ''}`,
     sinkerKind: s.kind, sinkerWeightG: s.weightG, sinkerHo: s.ho,
   };
 }

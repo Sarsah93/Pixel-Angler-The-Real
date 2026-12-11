@@ -766,7 +766,8 @@ export class MainMenuScene extends Phaser.Scene {
     const panelW = 252;
     const panelH = 24 + list.length * rowH + 8;
     const x = 12;
-    const y = GAME_HEIGHT - 26 - 12 - panelH;
+    // 381 B 뒤 — 출처 줄(바닥 띠 위 17px) 위로 띄운다(창 바닥이 출처 줄 앞부분을 덮고 있었다)
+    const y = GAME_HEIGHT - 26 - 17 - 8 - panelH;
 
     const bg = this.add.graphics().setDepth(40);
     paintHudPanel(bg, x, y, panelW, panelH, { alpha: 0.8, studs: false, shadow: false });

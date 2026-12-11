@@ -257,7 +257,7 @@
 | S5 인벤 | 예약 슬롯 6종 · 냉장고 드래그 이송 · **탭별 용량 차등**(`BACKPACK_SPECS.slotsPerTabRatio` — core 모델 소비처 0) |
 | S6 경제 | 낚시점 전용 상점(루어) · 경영 |
 | S8 홈 | 하우스 Tier 1~3 · 수조 패널 · 농사/벌목/채굴/보트 · 실내 배치 모드 |
-| S10 UI | 저순위 팝업 검수 · `LicensePanel` 목록 스크롤 · fight/rod/yield TUNING 소비 전환 · ~~대화창 공통 초상 카드/마스크~~ ✅160 · ~~Phaser live Frame 수명주기 회귀~~ ✅161 |
+| S10 UI | 창 안 감사 하네스 `panel_audit.js`(381(2) scratchpad — 글 부분 겹침 · 창 밖 · 제목 띠)를 `tools/`로 옮기기 · 손질 창 점검(dev 생선 지급 뒤) · 영어 라디오 방송 문장 · 저순위 팝업 검수 · `LicensePanel` 목록 스크롤 · fight/rod/yield TUNING 소비 전환 · ~~대화창 공통 초상 카드/마스크~~ ✅160 · ~~Phaser live Frame 수명주기 회귀~~ ✅161 |
 
 ---
 

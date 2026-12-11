@@ -115,7 +115,7 @@ const TAB_Y = 122, TAB_H = 30, TAB_X0 = 504, TAB_W = 172;
 /** 359 — 조절 막대가 어느 탭에 서나(몸 = 머리 크기 · 목 · 체형 / 나머지는 얼굴) */
 const BODY_BARS = new Set<VoxBarKey>(['headSize', 'neckLen', 'femBody']);
 /** 조절 막대 — 끄는 줄 폭 · 「되돌리기」 단추 폭 */
-const SLIDER_W = CTRL_W - 70, RESET_W = 62;
+const SLIDER_W = CTRL_W - 80, RESET_W = 66;   // 381 B 뒤 — 단추가 글보다 좁고 오른쪽 열은 창 테두리에 붙었다(글 12px · 단추 66 · 줄 160)
 
 type RowKind = 'cycle' | 'swatch' | 'slider';
 
@@ -663,7 +663,7 @@ export class CharacterCreateScene extends Phaser.Scene {
       } else if (row.kind === 'slider') {
         // 끄는 줄 + 「기본」 — 숫자는 보이지 않는다(사용자 결정)
         hit(ctrlX - 4, y - 6, SLIDER_W + 8, 30, () => { this.cursor = idx; this.dragRow = row; this.dragTo(row, this.input.activePointer.x); });
-        view.value = this.add.text(ctrlX + SLIDER_W + 8 + RESET_W / 2, y + 1, '되돌리기', { fontFamily: FONT, fontSize: '13px', color: COL.dim }).setOrigin(0.5, 0);
+        view.value = this.add.text(ctrlX + SLIDER_W + 8 + RESET_W / 2, y + 2, '되돌리기', { fontFamily: FONT, fontSize: '12px', color: COL.dim }).setOrigin(0.5, 0);
         objs.push(view.value);
         hit(ctrlX + SLIDER_W + 8, y - 5, RESET_W, 28, () => { this.cursor = idx; if (row.bar) this.setBar(row.bar, this.barDefault(row.bar)); this.changed(); });
       } else {

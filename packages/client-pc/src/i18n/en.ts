@@ -83,12 +83,8 @@ const EN_BASE: Record<string, string> = {
   '구멍이 좁아 뜰채를 넣을 수 없었습니다.': 'The hole was too narrow for the landing net.',
   '확인': 'OK', '취소': 'Cancel', '예': 'Yes', '아니오': 'No', '닫기': 'Close', '뒤로': 'Back', '계속하기': 'Continue',
   '알림': 'Notice',
-  '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n속초의 길과 건물, 가게 자리가 새로 놓였습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
-    'A major update changed the world, so earlier saves can no longer be continued.\nSokcho\'s roads, buildings and shop locations were laid out anew.\nYour saves were cleared. Please start a new game.',
-  '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n모든 바닷가 마을의 길과 건물, 가게 자리가 반듯하게 새로 놓였습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
-    'A major update changed the world, so earlier saves can no longer be continued.\nEvery seaside town\'s streets, buildings and shop spots were laid out anew in neat blocks.\nYour saves were cleared. Please start a new game.',
-  '큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n속초 시가지의 길이 곧게 다시 놓이고, 중앙시장이 큰 시장 건물이 되었습니다.\n저장 기록을 비웠습니다. 새로 시작해 주세요.':
-    'A major update changed the world, so earlier saves can no longer be continued.\nSokcho\'s downtown streets were re-laid straight, and the central market became one big market hall.\nYour saves were cleared. Please start a new game.',
+  '업데이트로 인해, 이전 저장 기록을 이어 쓸 수 없습니다.\n저장 기록을 비웠으므로, 새로 시작해 주세요.':
+    'Due to an update, earlier saves can no longer be continued.\nYour saves were cleared, so please start a new game.',
   '저장하기': 'Save', '환경설정': 'Settings', '설정': 'Settings', '집으로 가기': 'Go Home', '타이틀 화면': 'Title Screen',
   '일시정지': 'Paused', '↑↓ 이동 · Enter 선택 · ESC 닫기': '↑↓ Move · Enter Select · ESC Close',
   '↑↓ 이동 · Enter 선택': '↑↓ Move · Enter Select', '↑↓ 이동 · Enter 선택 · ESC 뒤로': '↑↓ Move · Enter Select · ESC Back',
@@ -532,7 +528,7 @@ const EN_BASE: Record<string, string> = {
   '클릭해 선택': 'Click to select', '클릭하여 선택': 'Click to select', '사용 가능한 부품이 없습니다 — 직판장 채비 코너': 'No usable parts — fish market tackle corner', '사용 가능한 부품이 없습니다': 'No usable parts',
   '원줄·목줄을 달아야 캐스팅됩니다': 'Attach main line and leader to cast', '루어 채비 완성 — 입질/챔질 실패로는 루어를 잃지 않습니다(목줄째 터질 때만 손실).': "Lure rig complete — lures aren't lost on bites or missed hooksets (only when the leader snaps).",
   '봉돌 (좁쌀)': 'Sinker (split shot)', '루어 장착 중\n미끼 불필요': 'Lure equipped\nno bait needed', '최대 공략 수심': 'Max depth', '전유동 (무한 침강)': 'Free-drift (no limit)', '면사 제거 (전유동)': 'Remove knot (free-drift)', '면사 부착': 'Add knot',
-  '채비 물리 스펙 (실시간 합산)': 'Rig Physics (live)', '조립 순서대로 소켓을 클릭해 부품을 선택하세요. 수중찌·좁쌀봉돌은 선택 부품(운용법)이며, 면사매듭 위치는 최대 공략 수심(Z_limit)을 결정합니다.': 'Click sockets in order to pick parts. Sub-float and split shot are optional; the stopper knot sets the max depth (Z_limit).',
+  '채비 물리 스펙 (실시간 합산)': 'Rig Physics (live)', '조립 순서대로 소켓을 클릭해 부품을 선택하세요. 수중찌·좁쌀봉돌은 선택 부품(운용법)이며, 면사매듭 위치는 최대 공략 수심(Z_limit)을 결정합니다.': 'Click sockets in order to pick parts. Sub-float and split shot are optional; the stopper knot sets the max depth.',
   '원투(찌 없이 도래 직결) 모드 — 초릿대 끝으로 입질을 봅니다. 봉돌 소켓에 무게추 봉돌을 다세요.': 'Surf mode (no float, swivel direct) — read bites at the rod tip. Put a weight sinker in the sinker socket.',
   '편대/서브 채비 (원투 — 찌 없이 도래 직결)': 'Spreader / sub rig (surf — no float)', '[전체 크릴 장착]': '[Bait all with krill]', '(비우기)': '(empty)', '편대 미끼 선택': 'Spreader bait',
   '채비 과부하! 봉돌 호수를 낮추거나 경량 채비를 선택하세요.': 'Rig overloaded! Use a lighter sinker or rig.', '균형 잡힌 채비입니다. 면사매듭 수심을 포인트 수심대에 맞추세요.': 'Balanced rig. Match the knot depth to the spot.',
@@ -977,6 +973,8 @@ function fishListEn(block: string, tr: (s: string) => string): string {
   }).join(' · ')).join('\n');
 }
 
+/** 381 B 뒤 — 달 이름(1 = Jan) */
+const MON_EN = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** 요일 1글자(KstTime DOW) → 영문 약기 — 상태 패널 축소 단계까지 고려해 3글자 */
 const DOW_EN: Record<string, string> = {
   '일': 'Sun', '월': 'Mon', '화': 'Tue', '수': 'Wed', '목': 'Thu', '금': 'Fri', '토': 'Sat',
@@ -1561,6 +1559,10 @@ export const EN_RULES: Rule[] = [
   [/^슬롯 (\d+) — (.+)$/, 'Slot $1 — $2'],
   [/^Lv\.(\d+) · (.+)원 · 저장 (.+)$/, 'Lv.$1 · ₩$2 · saved $3'],
   [/^(\d+)년 (\d+)월 (\d+)일 \((.+)\) · KST$/, (m) => `${m[1]}-${m[2]}-${m[3]} (${DOW_EN[m[4]] ?? m[4]}) · KST`],
+  // 381 B 뒤 — 영어 화면에 한국어로 남던 날짜 셋(상태 창 「12월 11일 (금)」 · 경매 맡김 「오늘 06:00」 · 1인칭 기록지 날짜)
+  [/^(\d+)월 (\d+)일 \((일|월|화|수|목|금|토)\)$/, (m) => `${MON_EN[Number(m[1])]} ${m[2]} (${DOW_EN[m[3]] ?? m[3]})`],
+  [/^(오늘|내일) (\d\d:\d\d)$/, (m) => `${m[1] === '오늘' ? 'today' : 'tomorrow'} ${m[2]}`],
+  [/^(\d+)월 (\d+)일 (밤|새벽|오전|오후) (\d+)시 (\d+)분$/, (m) => `${MON_EN[Number(m[1])]} ${m[2]}, ${m[4]}:${m[5].padStart(2, '0')} ${m[3] === '오후' || (m[3] === '밤' && m[4] !== '12') ? 'PM' : 'AM'}`],   // 밤 = 18시 ~ 0시(12시는 자정)
   [/^안개 ([\d.]+)km$/, 'Fog $1km'], [/^시정 ([\d.]+)km$/, 'Vis $1km'], [/^바람 ([\d.]+)m\/s$/, 'Wind $1m/s'],
   [/^기온 (.+)°C$/, 'Air $1°C'], [/^수온 약 (.+)°C$/, 'Water ~$1°C'], [/^수온 (.+)°C$/, 'Water $1°C'], [/^풍속 (.+)m\/s$/, 'Wind $1m/s'], [/^파고 (.+)m$/, 'Wave $1m'],
   [/^보유 재화  (.+) 원$/, 'Money  ₩$1'],
@@ -1648,8 +1650,8 @@ export const EN_RULES: Rule[] = [
   [/^라인 인장강도 ≈ ([\d.]+)kg \(원줄·목줄 중 약한 쪽 — 파이팅 텐션 분모\)$/, 'Line strength ≈ $1kg (weaker of main/leader — fight tension divisor)'],
   [/^루어: (.+) \((.+)\)$/, 'Lure: $1 ($2)'], [/^총 무게: (.+)$/, 'Total weight: $1'], [/^침강: (.+)$/, 'Sink: $1'], [/^공기저항 C_d: (.+)$/, 'Drag C_d: $1'], [/^타겟 가중: (.+)$/, 'Target bias: $1'], [/^액션: (.+)$/, 'Action: $1'],
   [/^필수 소켓이 비었습니다: (.+) — 채워야 캐스팅할 수 있습니다\.$/, 'Required sockets empty: $1 — fill them to cast.'],
-  [/^총 무게: ([\d.]+) g$/, 'Total weight: $1 g'], [/^부력 합: ([\d.]+) g 상당$/, 'Buoyancy: $1 g eq.'], [/^침강 속도 \(V_z\): ([\d.]+) m\/s$/, 'Sink rate (V_z): $1 m/s'],
-  [/^공기 저항 계수 \(C_d\): ([\d.]+)$/, 'Drag coeff. (C_d): $1'], [/^최대 공략 수심 \(Z_limit\): (.+) m$/, 'Max depth (Z_limit): $1 m'],
+  [/^총 무게: ([\d.]+) g$/, 'Total weight: $1 g'], [/^부력 합: ([\d.]+) g 상당$/, 'Buoyancy: $1 g eq.'], [/^침강 속도: ([\d.]+) m\/s$/, 'Sink rate: $1 m/s'],
+  [/^공기 저항 계수: ([\d.]+)$/, 'Drag coeff.: $1'], [/^최대 공략 수심: (.+) m$/, 'Max depth: $1 m'],
   [/^(.+) 선택$/, 'Select $1'], [/^추천 \((.+)\): (.+)$/, (m, tr) => `Pick (${m[1].split('·').map((x) => tr(x)).join(' · ')}): ${m[2].split(' · ').map((x) => tr(x)).join(' · ')}`], [/^조법 (.+)$/, (m, tr) => `Method ${tr(m[1])}`], [/^찌 (.+)호$/, 'Float #$1'], [/^미끼 (.+)$/, (m, tr) => `Bait ${m[1].split('·').map((x) => tr(x)).join(' · ')}`],
   [/^배합 완료 — 남은 밑밥 (\d+) \/ (\d+) \(1인칭 C 투척 1회당 (\d+) 소모\)$/, 'Mixed — chum left $1 / $2 (C throw uses $3)'],
   [/^발견 (\d+) \/ (\d+)종$/, 'Found $1 / $2 species'], [/^제철 (.+)월$/, 'Season: months $1'], [/^최대어 (.+) cm$/, 'Record $1 cm'], [/^누적 (\d+) 수$/, 'Total $1'], [/^kg당 (.+)원$/, '₩$1/kg'],

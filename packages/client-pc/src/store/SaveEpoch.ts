@@ -11,7 +11,7 @@
  *
  * 올리는 때(스킬 `save-migration` 「세이브 세대」): 지도 좌표 · 가게 · 건물 자리가 통째로 바뀔 때, 아이템 id 체계를 크게 갈 때,
  * 세이브 구조를 바꿔 옮기는 코드가 길어질 때. 필드 하나를 더하는 작은 변경은 올리지 않는다(시드 백필 `??`로 잇는다).
- * 올릴 때는 `SAVE_EPOCH_NOTES`에 「무엇이 바뀌었나」 한 줄을 사람 말로 적는다 — 알림 창에 그대로 뜬다.
+ * 올릴 때는 `SAVE_EPOCH_NOTES`에 「무엇이 바뀌었나」 한 줄을 사람 말로 적는다 — 기록용(알림 창은 `SAVE_RESET_NOTICE` 두 줄 고정).
  */
 
 /**
@@ -22,7 +22,10 @@
  */
 export const SAVE_EPOCH = 5;
 
-/** 세대마다 「무엇이 바뀌었나」(알림 창에 뜨는 사람 말 — 개발 용어 금지) */
+/** 저장 기록을 비웠을 때 타이틀 알림 글(사용자 지시 2026-12-11 — 두 줄 고정) */
+export const SAVE_RESET_NOTICE = '업데이트로 인해, 이전 저장 기록을 이어 쓸 수 없습니다.\n저장 기록을 비웠으므로, 새로 시작해 주세요.';
+
+/** 세대마다 「무엇이 바뀌었나」(기록 — 2026-12-11부터 알림 창에는 싣지 않는다 · 개발 용어 금지) */
 export const SAVE_EPOCH_NOTES: Readonly<Record<number, string>> = {
   2: '속초의 길과 건물, 가게 자리가 새로 놓였습니다.',
   3: '속초 시가지의 길이 곧게 다시 놓이고, 중앙시장이 큰 시장 건물이 되었습니다.',
@@ -65,8 +68,8 @@ export function takeSaveResetNotice(): string | null {
     const raw = localStorage.getItem(NOTICE_KEY);
     if (raw === null) return null;
     localStorage.removeItem(NOTICE_KEY);
-    const what = SAVE_EPOCH_NOTES[Number(raw)] ?? SAVE_EPOCH_NOTES[SAVE_EPOCH];
-    return `큰 업데이트가 있어 이전 저장 기록을 이어 쓸 수 없습니다.\n${what ? `${what}\n` : ''}저장 기록을 비웠습니다. 새로 시작해 주세요.`;
+    // 381 B 뒤 — 사용자 지시로 두 줄 고정 글(무엇이 바뀌었나는 알리지 않는다 — `SAVE_EPOCH_NOTES`는 기록으로만 남는다)
+    return SAVE_RESET_NOTICE;
   } catch {
     return null;
   }
