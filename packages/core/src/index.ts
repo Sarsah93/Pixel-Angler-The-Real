@@ -487,7 +487,7 @@ export { LineTensionPhysics, HOLD_LIFT_M } from './simulation/LineTensionPhysics
 export type { HoleSpotKind, HoleSpotInput, HoleSpotInfo } from './simulation/HoleFishing.js';
 export {
   holeKindOfBreakwaterClass, HOLE_KIND_LABEL, HOLE_SPECIES_BIAS,
-  evaluateHoleSpot, holeSlipChance, holeGearWarning,
+  evaluateHoleSpot, holeSlipChance, holeGearWarning, holeSurge,
 } from './simulation/HoleFishing.js';
 export type { SpoolState, SpoolStepInput, SpoolStepResult } from './simulation/SpoolSystem.js';
 export { initSpool, stepSpool, driftPullKg } from './simulation/SpoolSystem.js';

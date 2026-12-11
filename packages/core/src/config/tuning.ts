@@ -1077,6 +1077,12 @@ export interface TuningConfig {
     budgetRodPriceWon: number;
     /** 구멍 위 좌클릭 — 이보다 짧게 떼면 구멍치기, 길면 캐스팅 차지 (ms) */
     tapMs: number;
+    /** 381 B 구멍 안 출렁임 — 파고 1m당 물높이 진폭(m) · 진폭 상한(m) */
+    surgePerWaveM: number;
+    surgeMaxM: number;
+    /** 381 B 출렁임 주기(초) = 기본 + 파고 1m당 */
+    surgePeriodBaseS: number;
+    surgePeriodPerWaveS: number;
   };
   /** 플레이어 레벨 경험치 소스 (124차 — PROGRESSION_SURVIVAL_SPEC §1-3. 손질 숙련 XP와 별개) */
   xp: {
@@ -1921,6 +1927,7 @@ export const TUNING: TuningConfig = {
     snagMultTetrapod: 2.2, snagMultRiprap: 1.7,
     slipChanceTetrapod: 0.06, slipChanceRiprap: 0.03, slipWaveM: 1.0, slipWaveSlope: 0.28,
     budgetRodPriceWon: 60_000, tapMs: 320,
+    surgePerWaveM: 0.3, surgeMaxM: 0.6, surgePeriodBaseS: 5, surgePeriodPerWaveS: 2.5,
   },
   xp: {
     rarityCommon: 10, rarityUncommon: 25, rarityRare: 60, rarityEpic: 150, rarityLegendary: 400,

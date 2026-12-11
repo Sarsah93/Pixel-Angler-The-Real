@@ -112,6 +112,16 @@ export function evaluateHoleSpot(input: HoleSpotInput): HoleSpotInfo {
   };
 }
 
+/**
+ * 381 B 구멍 안 물높이 출렁임 — 실측 파고가 블록 틈에서 위아래로 밀려든다.
+ * 진폭은 파고에 비례(상한 있음) · 큰 너울일수록 주기가 길다. 잔잔하면(파고 0) 출렁이지 않는다.
+ */
+export function holeSurge(waveHeightM: number): { ampM: number; periodS: number } {
+  const T = TUNING.hole;
+  const w = Math.max(0, waveHeightM);
+  return { ampM: Math.min(T.surgeMaxM, w * T.surgePerWaveM), periodS: T.surgePeriodBaseS + w * T.surgePeriodPerWaveS };
+}
+
 /** 파고(m)를 반영한 실제 미끄러짐 확률 — 너울이 넘치면 블록 위는 젖어 미끄럽다 */
 export function holeSlipChance(info: HoleSpotInfo, waveHeightM: number): number {
   const T = TUNING.hole;

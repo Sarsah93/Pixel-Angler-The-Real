@@ -47,7 +47,7 @@ import {
   computeFeedingActivity, feedingRegionProfileOf, FeedingActivityResult,
   tideFlowStateAt, tideFlowSizeBias, type TideFlowState,
   tideRegionK, tideRegionFlowK, tideFlow01, tideWaterLevel01, regionalSizeBias,
-  chumBankDeposit, chumBankRelease, chumBandSigmaMult, surfSinkerTide, lureKindTideMult, holeWaterLevelMult,
+  chumBankDeposit, chumBankRelease, chumBandSigmaMult, surfSinkerTide, lureKindTideMult, holeWaterLevelMult, holeSurge,
   getMovementProfile, fightBurstMult, fightBodyFormOf, fishRarity, encumbranceOf, haulFeeWon, fightEscapeScale, fightSubdueBonusCap, fishImageSizeScale,
   TUNING,
   computeCastWeather, rodFitsHole,
@@ -1420,7 +1420,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       //   (거리 = 랜딩 시계이므로 조류 노이즈가 진행도를 흔들면 정합이 무너진다)
       const curK = this.fpState === 'fighting' ? 0.35 : 1;
       // 207차 — 끌림 거리의 출발점(이 아래 조류 · 릴링 · 굴림이 옮긴 만큼이 「끌린 거리」다)
-      this.dragPrev = this.fpState === 'drift' ? { x: this.rig.baitX, d: this.distM } : null;
+      this.dragPrev = this.fpState === 'drift' ? { x: this.rig.baitX, d: this.distM, z: this.rig.baitZ } : null;
       if (this.snagStuck) {
         // 걸린 채비는 그 자리에 박혀 있다 — 조류가 거리를 밀지 못한다
       } else if (this.sinkerAnchored()) {
@@ -1678,7 +1678,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const spoolOpen = !!this.bailOpen;
     const retrieving = this.reeling && !spoolOpen && this.time.now - this.pointerDownAt > 220;
     let frameReelMps = 0;
-    if (retrieving) {
+    if (retrieving && !this.cfg.hole) {
       const p = this.input.activePointer;
       const side = p.x < GAME_WIDTH / 2 ? -1 : 1;   // 좌측 화면 릴링 = 좌로 당김
       const cross = this.tidal.crossSpeedNow(kstHour());   // 288차 — 기기 시간대가 아니라 KST
@@ -1759,6 +1759,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     //  가라앉을수록 가까워진다. 이것이 "스풀 없이는 릴링하면 유저 쪽으로 당겨져 온다"의 정체다.
     //  R(베일 개방)을 누르면 줄이 계속 나가 채비가 조류를 타고 자유롭게 흘러간다(전유동·흘림).
     this.stepSpoolConstraint(dt, tide, spoolOpen, frameReelMps);
+    if (this.cfg.hole && this.applyHoleRig()) return;
 
     const hold = isHoldState(this.rig);
     const nearBottom = this.rig.baitZ >= Math.min(this.zLimitM, bedHereM) - 1.2;
@@ -1812,7 +1813,9 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       inReef: this.seabed.isRockAt(this.distM),
       kind: snagKind, flow01: tn?.flow01 ?? Math.min(1, Math.hypot(tide.x, tide.y) / 0.6), riskMult: snagRisk,
     };
-    const dragM = holding || !this.dragPrev ? 0 : Math.hypot(this.rig.baitX - this.dragPrev.x, this.distM - this.dragPrev.d);
+    // 381 B 구멍치기는 고패질로 위아래로 끌린다(틈 벽 · 바닥 블록에 걸린다)
+    const dragM = holding || !this.dragPrev ? 0
+      : this.cfg.hole ? Math.abs(this.rig.baitZ - this.dragPrev.z) : Math.hypot(this.rig.baitX - this.dragPrev.x, this.distM - this.dragPrev.d);
 
     // 273차 — 여 위를 끌린 만큼 줄이 긁힌다(걸리지 않아도 목줄은 상한다)
     if (snagGeom.inReef && dragM > 0 && !this.snagStuck) this.applyBottomDragWear(dragM, snagProximity(snagKind, snagGeom.clearanceM, snagGeom.flow01));
@@ -1974,7 +1977,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 206차 — 퀘스트 첫 진행 밑걸림 배율(`TUNING.snag.questFirstMult` · 캐스팅마다 판정) */
   private snagQuestMult = 1;
   /** 207차 — 프레임 시작 때 미끼 위치 — 이번 프레임 바닥 위를 끌린 거리를 잰다 */
-  private dragPrev: { x: number; d: number } | null = null;
+  private dragPrev: { x: number; d: number; z: number } | null = null;
   /** 207차 — 원투 봉돌이 물살 · 파도에 구르는가 */
   private sinkerHold: SinkerHoldResult = SINKER_HOLDS;
   /** 207차 — 마지막 입질 확률(초당)과 밑걸림 위험 배율 — 거치대 스냅샷에 넘긴다 */
@@ -2211,6 +2214,27 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
     this.floatSinkVisM += (this.floatSinkM - this.floatSinkVisM) * Math.min(1, dt * 4);
   }
+
+  /**
+   * 381 B 구멍치기 — 채비 깊이 · 바닥 닿음은 3D 엔진이 정한다(베일 열고 스르르 · 바닥 톡 · 고패질).
+   * 게임은 그 깊이로 입질 · 밑걸림(위아래로 끌린 거리)을 굴린다. 고패질 톡마다 리액션 찬스.
+   * @returns 다 감아 들여 회수했으면 true(이번 프레임 끝)
+   */
+  private applyHoleRig(): boolean {
+    const hs = this.fp3d?.api?.screen().hole;
+    if (!hs) return false;
+    this.distM = this.cfg.castDistanceM;
+    this.rig.floatX = 0; this.rig.baitX = 0;
+    this.rig.baitZ = Math.max(0.3, hs.depth);
+    this.rig.settled = hs.onBottom;
+    if (hs.taps > this.holeTaps) this.biteEngine.triggerReactionLift();
+    this.holeTaps = hs.taps;
+    if (hs.L > 0.5) this.holeWasDown = true;
+    if (this.holeWasDown && hs.L <= 0.05) { this.holeWasDown = false; this.retrieveRig(); return true; }
+    return false;
+  }
+  private holeTaps = 0;
+  private holeWasDown = false;
 
   /** 거치할 수 있나 — 원투 봉돌이 바닥에 안착 · 입질 · 걸림 없음 · 거치대 보유 */
   private canPark(): boolean {
@@ -3365,6 +3389,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
 
   /** 엔진 고를 것 — 실제 시각(KST) · 날씨 · 바람(실측 풍향 · 풍속) · 너울 · 물높이 · 물때 · 달 */
+  /** 381 B 엔진에 넘기는 구멍 — 수심 · 실측 파고에서 구멍 안 출렁임 · 가진 헤드랜턴 밝기 */
+  private holeExt(): { depth: number; ampM: number; periodS: number; lampLm: number } {
+    const waveM = ExternalDataStore.getWaveHeightM(this.cfg.region) ?? 0.5;
+    // 바닥 = 입질 · 밑걸림이 보는 그 해저(구멍 자리의 단면 수심) — 엔진의 「톡」과 게임의 「바닥」이 한 값
+    const depth = Math.min(this.cfg.zMaxM, this.seabed.depthAt(this.cfg.castDistanceM));
+    return { depth, ...holeSurge(waveM), lampLm: InventoryStore.bestLampLumens() };
+  }
+
   private fp3dOpts(): Record<string, unknown> {
     const region = this.cfg.region;
     const kma = ExternalDataStore.getKmaWeather(region);
@@ -3437,15 +3469,17 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 381 A 걸린 동안 엔진이 채비를 그 자리에 박는다(풀기 · 끊기는 손동작) — 거치대에서 걸린 채 집어 든 대도 같은 길
     const snagged = !!this.snagStuck && this.fpState === 'drift';
     layer.ext.snag = snagged;
-    layer.ext.tutor = (fighting && (this.fightTutor || this.fightAssist)) || snagged;
+    const holeDrift = !!this.cfg.hole && this.fpState === 'drift';   // 381 B 내리기 · 고패질 혼잣말
+    layer.ext.tutor = (fighting && (this.fightTutor || this.fightAssist)) || snagged || holeDrift || (fighting && !!this.cfg.hole);
     api.O.reelSpd = fighting ? this.fightReelMps() : 1.7;
     layer.ext.spoolCapM = fighting ? this.fightSpoolCapM : this.spoolCapacityM(this.distM);
     layer.ext.rodPowerKg = InventoryStore.handRodSpec?.powerKg ?? 0;
     layer.ext.twist = Math.min(1, this.lineTwistSec / 3);
     layer.ext.extras = fighting ? this.schoolExtras.map((x) => ({ shape: this.fp3dShapeOf(x.speciesId, x.weightG / 1000), lenM: x.lengthCm / 100 })) : [];
+    layer.ext.hole = this.cfg.hole ? this.holeExt() : null;
     if (this.fpState === 'drift') {
       api.F.bail = !!this.bailOpen;
-      layer.ext.rig = { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
+      layer.ext.rig = this.cfg.hole ? null : { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
       layer.ext.floatSink = this.floatSinkVisM;
       layer.ext.tipKg = this.surfMode ? Math.min(1.5, this.floatSinkVisM * 2) : 0;   // 원투 · 루어 — 찌 대신 초릿대가 까딱
     } else {
@@ -3470,7 +3504,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.reelKnobPos = layer.toGame(scr.reel);
     // 373 D 상황 한마디(주인공 혼잣말 + 키 칩 · 화살표와 릴 고리는 엔진 겹침 그림) — 그 일이 일어난 자리 옆
     const tip = layer.toGame(scr.tip);
-    this.guideLine?.update(fighting || snagged ? scr.word : null, { tip, reel: layer.toGame(scr.reel), low: { x: GAME_WIDTH / 2, y: (this.belt?.topY ?? GAME_HEIGHT - 80) - 22 } }, dt);
+    this.guideLine?.update(fighting || snagged || holeDrift ? scr.word : null, { tip, reel: layer.toGame(scr.reel), low: { x: GAME_WIDTH / 2, y: (this.belt?.topY ?? GAME_HEIGHT - 80) - 22 } }, dt);
     this.updateBelt(dt, scr);
     // 373 C 엔진이 한 말(빗나갔다 · 찍었다 · 그물이 찢어졌다 …) — 앞부분만 짧은 말풍선으로
     if (scr.say && scr.say.n !== this.fp3dSayN) {

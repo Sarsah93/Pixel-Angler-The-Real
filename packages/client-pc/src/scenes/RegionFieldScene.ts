@@ -23,7 +23,6 @@ import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
 import { buildFp3dStage, fp3dBearing, FRACTURE_NO_FISHING_KO, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대 · 373 E 골절
-import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
 import { cookCornerTemplate } from '../data/CookItems.js';
@@ -5112,7 +5111,8 @@ export class RegionFieldScene extends Phaser.Scene {
       const shoreDepthM = this.resolveCastDepth(TUNING.hole.distanceM + 2, true);
       this.holeSpot = evaluateHoleSpot({
         kind, seed, shoreDepthM,
-        tideLevel01: Math.min(1, Math.max(0, calculateTideInfo().currentStrength)),
+        // 381 B — 구멍 깊이는 물높이(380 조석 예보)로 — 전에는 물살 세기(currentStrength)를 물높이로 잘못 썼다
+        tideLevel01: TideForecastStore.levelFor(this.seamlessDef?.dataRegion ?? '').level01,
       });
       this.holeTile = { c: cc, r: rr };
       return;
@@ -5128,8 +5128,6 @@ export class RegionFieldScene extends Phaser.Scene {
   private enterHoleFishing(): void {
     const hole = this.holeSpot;
     if (!hole || this.castBusy || this.isTransitioning) return;
-    // 373 — 구멍치기는 3D 1인칭으로 옮기는 동안 잠시 쉰다
-    if (FP3D_PAUSED.hole) { this.floatingHint('구멍치기는 준비 중이다'); return; }
     // 미끄러짐 — 파고 반영 (테트라포드 안전, M1-04 학습 태그)
     const waveM = ExternalDataStore.getWaveHeightM(this.region) ?? 0.5;
     if (Math.random() < holeSlipChance(hole, waveM)) {
@@ -5146,6 +5144,9 @@ export class RegionFieldScene extends Phaser.Scene {
     if (hs && !rodFitsHole(hs)) this.hud?.pushLog('[구멍치기] 대가 길어 틈 속에서 다루기 어렵다 — 짧은 대가 낫다');
     this.castBusy = true;
     this.hud?.pushLog(`[구멍치기] ${hole.labelKo} 틈에 채비를 내립니다 — 구멍 수심 ${hole.depthM.toFixed(1)}m`);
+    // 381 B 그 블록 쪽 3D 무대 — 엔진이 블록 위 발판에 세우고 발밑 틈을 고른다
+    const t = this.holeTile;
+    const stage = this.fp3dStageFor(t ? (t.c + 0.5) * TR : this.playerBody.x, t ? (t.r + 0.5) * TR : this.playerBody.y);
     this.fadeOutThen(() => {
       this.dismountBike();
       MultiplayerClient.setActivity('fishing');
@@ -5159,6 +5160,7 @@ export class RegionFieldScene extends Phaser.Scene {
         shoreKind: 'gravel' as const,
         hole,
         footing: 'hole' as const, tideLiftM: this.tideLiftM(),
+        stage,
       });
     }, 260, false);
   }

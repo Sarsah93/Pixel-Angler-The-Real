@@ -560,9 +560,7 @@ export class ForageSystem {
   }
 
   private lampLumens(): number {
-    let best = 0;
-    for (const i of InventoryStore.items) if (i.lampLumens && i.qty > 0) best = Math.max(best, i.lampLumens);
-    return best;
+    return InventoryStore.bestLampLumens();
   }
 
   // ═══════════════════════════════════════════════════

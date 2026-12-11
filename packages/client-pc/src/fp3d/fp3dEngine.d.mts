@@ -41,6 +41,8 @@ export interface Fp3dExt {
   bare?: boolean;
   /** 381 A 게임이 정한 밑걸림 — true면 엔진이 채비를 그 자리에 박는다 · false면 풀어 준다 */
   snag?: boolean;
+  /** 381 B 구멍치기 — 구멍 수심(m) · 구멍 안 출렁임 진폭(m) · 주기(초) · 헤드랜턴 밝기(루멘 · 없으면 0) */
+  hole?: { depth: number; ampM: number; periodS: number; lampLm: number } | null;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
@@ -89,6 +91,9 @@ export interface Fp3dSnagInfo {
   weakKo?: string;
 }
 
+/** 381 B 구멍 채비 — 채비 깊이(m) · 내린 줄(m) · 바닥에 닿았나 · 한 번이라도 닿았나 · 고패질 톡 수 */
+export interface Fp3dHoleState { depth: number; L: number; onBottom: boolean; touched: boolean; taps: number }
+
 export interface Fp3dScreen {
   reel: [number, number] | null;
   tip: [number, number] | null;
@@ -99,6 +104,8 @@ export interface Fp3dScreen {
   tipKg: number;
   /** 374(2) 풀린 줄(m) — 싸움 중엔 고기까지 · 흘리는 동안엔 채비까지(라인 카운터 릴 숫자 창) */
   lineM?: number;
+  /** 381 B 구멍치기 중이면 구멍 채비 상태 */
+  hole?: Fp3dHoleState | null;
   /** 싸움 안내 한마디 · 화살표 */
   /** 373 D 싸움 안내 — 주인공 혼잣말 한 줄 · 가리킬 자리 · 쓸 키 · 화살표 · 릴 고리 */
   /** 373 D 들어 보인 고기 입 자리(0~1 — 기록지 사진을 그쪽으로 자른다) */

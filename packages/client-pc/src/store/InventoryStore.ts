@@ -1519,6 +1519,12 @@ class InventoryStoreManager {
   hasRodHolder(): boolean {
     return this.rodHolderCount() > 0;
   }
+  /** 379 · 381 B — 가진 랜턴 중 가장 밝은 것(루멘 · 없으면 0) — 밤 해루질 판 · 구멍치기 헤드랜턴 빛 */
+  bestLampLumens(): number {
+    let best = 0;
+    for (const i of this.items) if (i.lampLumens && i.qty > 0) best = Math.max(best, i.lampLumens);
+    return best;
+  }
   /** 208차 — 가진 거치대 수(세워 둔 것 포함 — 거치대는 가방에 남고 쓰는 수만 센다) */
   rodHolderCount(): number {
     return this.find(ROD_HOLDER_ITEM_ID)?.qty ?? 0;
