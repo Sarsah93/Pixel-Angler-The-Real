@@ -1933,7 +1933,7 @@ function holeRig(dt) {
 
 let tPrev = performance.now(), simT = 0, crank = 0;
 /** 373 게임이 읽는 화면 자리(0~1) · 장력 */
-const SCR = { reel: null, tip: null, float: null, tension: 0, slip: 0, tipKg: 0, word: null, say: null };
+const SCR = { reel: null, tip: null, float: null, tension: 0, slip: 0, reelSlip: 0, tipKg: 0, word: null, say: null };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FV = new THREE.Vector3(), AIM = new THREE.Vector3();
 /** 372(5) 물고기가 없을 때의 채비 — 찌와 봉돌은 물속에 있는 몸이다. 대를 휘둘러도 찌는 따라오지 않는다.
@@ -1956,6 +1956,18 @@ function rigReset(tip) {
   RIG.vx = RIG.vz = 0; RIG.sd = 0; RIG.sx = RIG.x; RIG.sz = RIG.z;
   const surf = surfAt(RIG.x, RIG.z); RIG.L = Math.hypot(Math.hypot(tip.x - RIG.x, tip.z - RIG.z), tip.y - surf) + 2.5;   // 던진 뒤 줄은 물 위에 배가 져 2 ~ 3m 여유가 있다
   RIG.set = true;
+}
+/** 382 처박히는 순간의 장력 — 그때 줄에 걸려 있던 힘을 그대로 이어 간다 */
+const wedgeT0 = () => Math.min(dragKg(), (F.st?.tension ?? 0) / 100 * spec().line);
+/**
+ * 382 박힌 줄의 장력 — 베일을 닫고 가만히 들고 있으면 늘어난 줄과 휜 대가 힘을 그대로 붙든다.
+ * 감으면 오르고(드랙까지 — 넘치면 드랙이 줄을 조금 내준다) · 대를 세우면 오르고 숙이면 내린다(1°에 0.06kg) · 베일을 열면 풀린다.
+ */
+function holdT(o, reelIn, cap, dt) {
+  const dEl = IN.rodEl - (o.elT ?? IN.rodEl); o.elT = IN.rodEl;
+  if (F.bail) return 0.04;
+  const t = (o.T ?? 0) + (reelIn ? dt * 2.2 : 0) + dEl * 0.06;
+  return Math.min(cap, Math.max(0.12, t));
 }
 /** 시험장 여 바닥 — 게임 `TUNING.snag.dragHazardPerM` · `dragMinMps`와 같은 값 */
 const SNAG_PER_M = 0.08, SNAG_MIN_MPS = 0.03;
@@ -2515,7 +2527,7 @@ function frame(now) {
   const bYaw = wrap180(Math.atan2(ROD.b.x, -ROD.b.z) / D2R - camYaw()), bEl = Math.asin(cl(ROD.b.y, -1, 1)) / D2R;
 
   // 싸움
-  let tension = 0, slip = 0, reeling = false, outV = 0, inV = 0, sideV = 0;
+  let tension = 0, slip = 0, reeling = false, outV = 0, inV = 0, sideV = 0, crankV = 0, reelSlip = 0;
   if (F.pendingEnd) { const e = F.pendingEnd; F.pendingEnd = null; if (F.on) endFight(e); }
   if (F.on && !LAND.fishIn) {
     const st0 = F.last;
@@ -2528,7 +2540,7 @@ function frame(now) {
     const steerDir = Math.abs(off) < 12 ? 0 : off > 0 ? 1 : -1;
     const landProgress = HOLE.ready ? cl((1 - F.depth / Math.max(0.5, F.holeD0)) * 100, 0, 99) : cl((1 - (F.dist - 2) / Math.max(1, F.d0 - 2)) * 100, 0, 99);   // 끝내기(들어 올림 · 뜰채 · 턱 잡기)는 이쪽이 정한다 — core가 「다 끌어왔다」로 먼저 끝내지 않게
     // 개체 성격 곡선 × 공기 먹임(머리를 일찍 수면으로 띄워 감으면 빨리 지친다)
-    if (!F.wedge && F.depth < 0.9 && bEl > 45 && reeling && (F.st?.dragSlipKg ?? 0) <= 0) F.air += dt;
+    if (!F.wedge && F.depth < 0.9 && bEl > 45 && reeling && (F.reelGain ?? 0) > 0) F.air += dt;
     F.env = PERS[F.pers].env(landProgress / 100) * (1 - 0.45 * Math.min(1, F.air / 6));
     let st;
     // 가장 약한 곳 — 그 세기가 곧 줄이 버티는 한계(core 줄 세기)
@@ -2542,7 +2554,9 @@ function frame(now) {
       const W2 = F.wedge; W2.t += dt; F.fat.recover(0.012 * dt);
       const slackNow = !reeling && (F.bail || (W2.T ?? 0) < 0.35);
       const turned = Math.abs(wrap180(F.bear - W2.bear0)) > 20;
-      if ((slackNow && Math.random() < dt * 0.07) || (turned && Math.random() < dt * 0.4)) { F.wedge = null; F.depth = HOLE.ready ? Math.max(0.5, EXT.hole.depth - 0.5) : 5; say(turned ? '각도를 바꾸자 빠져나왔다' : '줄을 늦추자 스스로 빠져나왔다', 'ok'); }
+      // 382 꾸준히 버티면(드랙의 절반 넘게) 드물게 끌려 나온다 — 그동안 목줄은 바위에 쓸린다(아래 쓸림 셈)
+      const pressed = !slackNow && (W2.T ?? 0) > dragKg() * 0.5;
+      if ((slackNow && Math.random() < dt * 0.07) || (turned && Math.random() < dt * 0.4) || (pressed && Math.random() < dt * 0.03)) { F.wedge = null; F.depth = HOLE.ready ? Math.max(0.5, EXT.hole.depth - 0.5) : 5; say(turned ? '각도를 바꾸자 빠져나왔다' : pressed ? '버티자 끌려 나왔다' : '줄을 늦추자 스스로 빠져나왔다', 'ok'); }
       st = { ...(F.st ?? {}), pattern: 'none', dragSlipKg: 0, event: 'none', tension: Math.round((W2.T ?? 0) / s.line * 100) };
     } else {
       st = F.fight.update({ dtSec: dt, holding, reeling, steerDir, thrustGate: (st0?.thrustGate ?? 1) * F.env, fatigueRatio: st0?.ratio ?? 1, landProgress, spoolOpen: F.bail, dragKg: dragKg(), rodCushion: F.cushion ?? 1 });
@@ -2551,13 +2565,25 @@ function frame(now) {
     if (P.foot && (st.pattern === 'dive' || st.pattern === 'lateral') && F.prevPattern !== st.pattern) slipCheck('surge', st.tension / 100);
     F.st = st; F.t += dt;
     if (F.hpos && HPOS[F.hpos].wear) F.wearLeader = (F.wearLeader ?? 0) + dt * 0.0035 * rigx().teeth * (0.4 + st.tension / 100);   // 목구멍 바늘 — 목줄이 이빨 · 아가미에 닳는다
-    tension = st.tension / 100; slip = st.dragSlipKg;
+    tension = st.tension / 100;
+    // 382 줄을 끌고 나가는 것은 고기 힘이 드랙을 넘친 몫뿐이다 — 내가 감는 하중으로 넘친 몫은 스풀이 헛돌 뿐(아래 reelSlip)
+    const Dk = dragKg(), fishPull = F.wedge || F.free ? 0 : (st.fishPullKg ?? st.demandKg ?? 0);
+    slip = F.wedge || F.free ? 0 : reeling ? Math.max(0, fishPull - Dk) : st.dragSlipKg;
     // 거리 — 미끄러지면 줄이 나가고(감아도 0) · 안 미끄러질 때만 감긴다(힘 받으면 느려짐)
     // 베일이 열리면 고기가 헤엄치는 빠르기 그대로 줄이 풀려 나간다(스풀 저항 거의 없음) — 달리면 빠르게, 쉬면 천천히
     const rx = rigx(), go = cl((F.last?.thrustGate ?? 1) * (F.env ?? 1), 0.3, 1.4);
     const bailOut = F.free ? rx.run * 0.8 : rx.run * (st.pattern !== 'none' ? 1 : 0.3) * go;
     outV = F.bail ? bailOut : Math.min(2.5, slip * 0.35);
-    inV = reeling && slip <= 0 ? O.reelSpd * injReel() * (1 - 0.35 * cl(tension * 1.5, 0, 1)) : 0;
+    // 382 감는 빠르기(핸들 · 로터)와 감기는 양을 가른다 — 핸들은 스풀이 버티는 힘(드랙까지)만큼 무겁고 고기가 돌진하면 멈칫한다.
+    //   스풀이 버틸 때만 감긴다: 고기를 끌어오는 힘(고기 힘 + 끌려오는 물 저항)이 드랙을 넘는 몫은 스풀이 헛돈다(꼬임)
+    const load = !reeling ? 0 : F.wedge ? (F.wedge.T ?? 0) : Math.min(Dk, fishPull + 0.25);
+    const heavy = cl(load / (3 + (EXT.rodPowerKg ?? 3)), 0, 1);
+    let hk = 1 - 0.55 * heavy;
+    if (slip > 0 || F.kickT > 0 || F.wedge) hk *= 1 - 0.75 * heavy * (0.5 + 0.5 * Math.sin(simT * 13));   // 차고 나가는 순간 · 처박힌 채 감기 = 핸들이 버벅인다
+    crankV = reeling ? O.reelSpd * injReel() * hk : 0;
+    const vMax = slip > 0 ? 0 : Math.max(0, Dk - fishPull) / (0.3 + 0.06 * (F.kg ?? 1));
+    inV = reeling ? Math.min(crankV, vMax) : 0;
+    reelSlip = Math.max(0, crankV - inV);
     const drift = !reeling && !F.bail ? 0.15 * (F.last?.thrustGate ?? 1) : 0;
     if (F.wedge) { outV = 0; inV = 0; }
     const capM = EXT.spoolCapM ?? 400;
@@ -2568,7 +2594,7 @@ function frame(now) {
       if (!F.free && !F.wedge && !F.holeOut) {
         F.holeT += dt;
         if (F.depth < F.holeD0 - 1.0 || F.depth < 0.8) { F.holeOut = true; say('틈에서 띄웠다', 'ok'); }
-        else if (F.holeT > 2) { F.holeOut = true; F.wedge = { t: 0, bear0: F.bear, T: 0 }; F.depth = EXT.hole.depth; say('틈으로 파고들었다', 'bad'); }
+        else if (F.holeT > 2) { F.holeOut = true; F.wedge = { t: 0, bear0: F.bear, T: wedgeT0() }; F.depth = EXT.hole.depth; say('틈으로 파고들었다', 'bad'); }
       }
     } else if (!F.jump && !F.wedge) F.dist = cl(F.dist + (outV + drift - inV) * dt, 1.5, capM);
     // 373 B 스풀 바닥(324) — 감아 둔 줄을 다 끌고 나가면 0.8초 뒤 끊긴다
@@ -2584,7 +2610,7 @@ function frame(now) {
       }
       F.depth = Math.min(F.depth, 0.35 + (1 - tired) * 0.8);
     }
-    F.outV = outV;
+    F.outV = outV; F.reelGain = inV;
     // 방향 — 옆으로 달림 · 맞받아 눕히면 고개가 돈다
     const bear0 = F.bear;
     if (HOLE.ready) { /* 틈 속에서는 옆으로 달릴 데가 없다 */ }
@@ -2593,7 +2619,7 @@ function frame(now) {
     sideV = Math.abs(F.bear - bear0) * D2R * F.dist / Math.max(dt, 1e-3);
     // 수심(입) — 파고들면 깊이 · 바늘털이 전에 떠오름(예비 몸짓) · 지치면 떠서 눕는다
     const tD = F.rise > 0 ? 0.15 : st.pattern === 'dive' ? (s.shape === 'octo' ? 9 : 7) : st.pattern === 'jump' ? 0.3 : 0.6 + (1 - st.subdue / 100) * 1.6;
-    if (!HOLE.ready) F.depth = lerp(F.depth, tD, 1 - Math.exp(-dt * (st.pattern === 'dive' ? 1.2 : F.rise > 0 ? 6 : 0.8)));
+    if (!HOLE.ready && !F.wedge) F.depth = lerp(F.depth, tD, 1 - Math.exp(-dt * (st.pattern === 'dive' ? 1.2 : F.rise > 0 ? 6 : 0.8)));   // 382 처박힌 고기는 바닥 틈에 그대로
     if (!HOLE.ready && st.pattern === 'jump' && F.prevPattern !== 'jump' && !F.jump) F.rise = s.ceph ? 0.01 : 0.4;
     if (F.rise > 0) {
       F.rise -= dt;
@@ -2609,8 +2635,8 @@ function frame(now) {
       }
     }
     // 처박힘 — 파고드는 고기가 바위 틈 바닥(걸림 지도) 위에서 깊이 들어가면
-    if (HOLE.ready) { if (!F.wedge && st.pattern === 'dive' && F.depth > EXT.hole.depth - 0.4 && Math.random() < dt * 0.15 * PERS[F.pers].dig) { F.wedge = { t: 0, bear0: F.bear, T: 0 }; say('틈으로 파고들었다', 'bad'); } }
-    else if (!F.wedge && !F.jump && st.pattern === 'dive' && F.depth > 3.5) { const [x, z] = worldAt(F.bear, F.dist), sg = snagAt(x, z); if (sg && Math.random() < dt * 0.1 * sg * PERS[F.pers].dig) { F.wedge = { t: 0, bear0: F.bear, T: 0 }; F.depth = 7; } }
+    if (HOLE.ready) { if (!F.wedge && st.pattern === 'dive' && F.depth > EXT.hole.depth - 0.4 && Math.random() < dt * 0.15 * PERS[F.pers].dig) { F.wedge = { t: 0, bear0: F.bear, T: wedgeT0() }; say('틈으로 파고들었다', 'bad'); } }
+    else if (!F.wedge && !F.jump && st.pattern === 'dive' && F.depth > 3.5) { const [x, z] = worldAt(F.bear, F.dist), sg = snagAt(x, z); if (sg && Math.random() < dt * 0.1 * sg * PERS[F.pers].dig) { F.wedge = { t: 0, bear0: F.bear, T: wedgeT0() }; F.depth = 7; } }
     F.prevPattern = st.pattern;
     if (st.event === 'landed') { if (!LAND.mode) liftOut(); }   // 다 끌어왔다 = 그대로 감아 들어 올림(뜰채 · 턱 잡기 중이면 그쪽이 끝낸다)
     else if (st.event !== 'none') endFight(st.event);
@@ -2659,7 +2685,7 @@ function frame(now) {
     const cap = F.bail ? 0.04 : dragKg();
     pul *= F.env ?? 1;
     T = Math.min((F.st?.demandKg ?? 0.3) * (1 + pul), cap);
-    if (F.wedge) { F.wedge.T = reeling ? Math.min(cap, (F.wedge.T ?? 0) + dt * 2.2) : F.bail ? 0.04 : Math.max(0.15, (F.wedge.T ?? 0) - dt * 3); T = F.wedge.T; if (reeling && T >= cap - 1e-3) outV = 0.15; }
+    if (F.wedge) { F.wedge.T = holdT(F.wedge, reeling, cap, dt); T = F.wedge.T; if (reeling && T >= cap - 1e-3) outV = 0.15; }
     if (F.jolt > 0) { F.jolt -= dt; T = Math.max(T, cap * 1.3); }
     // 줄이 물에 드는 자리 — 대 끝에서 입으로 곧게 그은 줄이 수면을 지나는 곳
     if (mouth.y >= surf) E = mouth.clone();
@@ -2677,7 +2703,7 @@ function frame(now) {
     if (RS) {
       // 채비 밑걸림 — 봉돌이 바닥에 걸려 찌가 끌려 들어감 · 감으면 죽은 무게(맥박 없음) · 대를 위아래로 흔들거나 늦춰 기다림 · 계속 당기면 끊김
       const rl = IN.down && !F.bail && P.lock <= 0; reeling = rl;
-      RS.T = rl ? Math.min(dragKg(), (RS.T ?? 0) + dt * 2) : Math.max(0.12, (RS.T ?? 0) - dt * 3); T = RS.T;
+      RS.T = holdT(RS, rl, dragKg(), dt); T = RS.T;
       E.y -= 0.25 + 0.3 * cl(T, 0, 1);
       const dEl = Math.abs(IN.rodEl - (RS.lastEl ?? IN.rodEl)); RS.lastEl = IN.rodEl; RS.shake = (RS.shake ?? 0) * Math.exp(-dt * 3) + dEl;
       if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); if (DOM) logRow('밑걸림 풀림 — 대를 흔들어 뺌'); env.on?.('snag', { res: 'free', how: 'shake' }); } }
@@ -2757,7 +2783,7 @@ function frame(now) {
   const rRight = d0.clone().cross(up).normalize(), rDown = rRight.clone().cross(d0).normalize().negate();
   rig.reel.position.copy(seat);
   rig.reel.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rRight, rDown.clone().negate(), d0.clone().negate()));
-  const crankRev = inV > 0 ? inV / 0.8 : reeling ? O.reelSpd * 0.15 : 0;   // 한 바퀴 0.8m(2500번 · 기어비 5.2)
+  const crankRev = crankV / 0.8;   // 한 바퀴 0.8m(2500번 · 기어비 5.2) · 382 핸들은 감는 빠르기대로 돈다(스풀이 헛돌아도)
   crank += dt * crankRev * Math.PI * 2;
   rig.handle.rotation.x = -crank;   // 374 감는 쪽 — 손잡이가 위에서 대 끝 쪽(앞)으로 넘어가 아래로 내려오고 몸 쪽으로 돌아온다(사용자 「몸쪽에서 앞으로 · 위에서 아래로」 — 전에는 위에서 몸 쪽으로 거꾸로 돌았다)
   rig.bail.rotation.set(F.bail ? -1.25 : 0, 0, Math.PI / 2);
@@ -2861,7 +2887,8 @@ function frame(now) {
     const Yv = Zs.clone().cross(X).normalize();
     Yv.applyAxisAngle(X, F.roll); Zs.applyAxisAngle(X, F.roll);
     // 크기 과장은 멀 때만 — 가까이 오면(랜딩 거리) 실제 크기로 줄어 뜰채 · 손과 맞는다
-    const near = LAND.fishIn ? 0 : cl((F.dist - 3) / 9, 0, 1), above = F.jump ? 0.9 : 1, scl = fishLen() * lerp(1, O.shadowX ?? 2.5, near) * above;
+    const near = LAND.fishIn ? 0 : cl((F.dist - 3) / 9, 0, 1) * cl((3.5 - F.depth) / 2, 0, 1),   // 382 깊이 든 고기(파고듦 · 처박힘)는 과장 없이 — 꼬리가 수면 위로 솟지 않게
+      above = F.jump ? 0.9 : 1, scl = fishLen() * lerp(1, O.shadowX ?? 2.5, near) * above;
     // 줄이 매이는 자리 = 바늘 걸린 자리 — 입가면 몸을 그만큼 비켜 놓아 줄이 턱 옆으로 든다
     const hp = F.hpos ? HPOS[F.hpos] : HPOS.lip, side = F.hside ?? 1;
     const att = X.clone().multiplyScalar(hp.at[0] * scl).addScaledVector(Yv, hp.at[1] * scl).addScaledVector(Zs, hp.at[2] * scl * side);
@@ -2929,7 +2956,7 @@ function frame(now) {
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   hideRig.forEach((o) => { o.visible = true; });
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.tipKg = T; SCR.lineM = F.on ? (HOLE.ready ? F.depth : F.dist) : RIG.set ? RIG.L : 0; SCR.hole = HOLE.ready ? { depth: HOLE.hd, L: HOLE.L, onBottom: HOLE.onBottom, touched: HOLE.touched, taps: HOLE.taps } : null; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
+  { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.reelSlip = reelSlip; SCR.tipKg = T; SCR.lineM = F.on ? (HOLE.ready ? F.depth : F.dist) : RIG.set ? RIG.L : 0; SCR.hole = HOLE.ready ? { depth: HOLE.hd, L: HOLE.L, onBottom: HOLE.onBottom, touched: HOLE.touched, taps: HOLE.taps } : null; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }
   if (!DOM) { O.tutor = !!EXT.tutor; O.cue = EXT.assist ? 'arc' : 'tremble'; SCR.word = EXT.tutor ? tutWord(tension, slip) : null; }
   const tut = DOM ? tutorState(tension, slip, free) : SCR.word;
   if (DOM || EXT.assist || EXT.tutor) drawOverlay(seat, tip, tension, tut);

@@ -3897,7 +3897,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       }
     }
     // 371(6) → 373 B 드랙이 미끄러지는 동안 감으면 원줄이 꼬이며 닳는다(소리 · 스풀 줄 고리)
-    if (api.screen().slip > 0 && this.reeling && !this.bailOpen) {
+    //   382 — 스풀이 헛도는 몫(감는 빠르기 − 실제로 감긴 빠르기)이 있을 때. 드랙이 약하면 빨리 감을수록 더 헛돈다
+    if ((api.screen().reelSlip ?? 0) > 0.05 && this.reeling && !this.bailOpen) {
       this.lineTwistSec += dt;
       this.bumpLineWear('main', TUNING.reelFight.twistWearPerSec * dt);
     } else this.lineTwistSec = Math.max(0, this.lineTwistSec - dt * 0.5);

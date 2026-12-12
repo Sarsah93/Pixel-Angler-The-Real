@@ -114,6 +114,11 @@ export interface FightStatus {
    * 호출부(거리 물리)가 이만큼 줄을 내주고 감기를 헛돌게 한다.
    */
   dragSlipKg: number;
+  /**
+   * 382차 — 고기 혼자 당기는 힘(kgf) — 낚시인이 감는 하중 · 버티기 · 늦춤을 더하기 전.
+   * 이것이 드랙을 넘을 때만 고기가 줄을 끌고 나간다(감는 하중으로 넘친 몫은 스풀이 헛돌 뿐 — 호출부).
+   */
+  fishPullKg: number;
   /** 210차 — 지금 적용 중인 드랙(kg) — 줄 강도 × 드랙 상한과 릴 최대 드랙 중 약한 쪽 */
   dragKg: number;
   /**
@@ -183,6 +188,7 @@ export class FightingPhase {
   private slackTimer = 0;
   private slackRisk = 0;
   private lastDemandKg = 0;
+  private lastFishPullKg = 0;
   /** 210차 — 릴 드랙 미끄럼(kg) · 지금 드랙(kg) */
   private lastDragSlipKg = 0;
   private lastDragKg = 0;
@@ -423,6 +429,7 @@ export class FightingPhase {
       this.thrashPhase += dtSec * this.form.thrashHz * Math.PI * 2;
       demand *= 1 + Math.sin(this.thrashPhase) * this.form.thrashAmp * Math.min(1, gate);
     }
+    this.lastFishPullKg = demand;
     // 210차 — 하이기어(한 바퀴에 많이 감는 릴)는 감는 동안 더 당긴다
     if (reeling) demand = demand * P.reelLoadMult + P.reelLoadKg * Math.pow(this.gearK, TUNING.reelFight.gearLoadExp);
     else if (!holding) demand *= P.slackMult;
@@ -525,6 +532,7 @@ export class FightingPhase {
       demandKg: this.lastDemandKg,
       lineCapKg: this.lineCapKg,
       dragSlipKg: this.lastDragSlipKg,
+      fishPullKg: this.lastFishPullKg,
       dragKg: this.lastDragKg,
       response: this.lastResponse,
       slackRisk: this.slackRisk,

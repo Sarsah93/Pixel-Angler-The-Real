@@ -99,7 +99,10 @@ export interface Fp3dScreen {
   tip: [number, number] | null;
   float: [number, number] | null;
   tension: number;
+  /** 고기 힘이 드랙을 넘쳐 줄이 끌려 나가는 몫(kg) */
   slip: number;
+  /** 382 감는 동안 스풀이 헛도는 빠르기(m/s) — 감는 빠르기 − 실제로 감긴 빠르기(꼬임의 원인) */
+  reelSlip?: number;
   /** 대 끝에 걸린 힘(kg) */
   tipKg: number;
   /** 374(2) 풀린 줄(m) — 싸움 중엔 고기까지 · 흘리는 동안엔 채비까지(라인 카운터 릴 숫자 창) */

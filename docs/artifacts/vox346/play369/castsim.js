@@ -19,7 +19,7 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-UtaS88/entry.ts
+  // ../../../tmp/castsim-WMVanq/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
@@ -804,6 +804,8 @@ var CASTSIM = (() => {
       pullJump: 0.35,
       goodResponseMult: 0.6,
       badResponseMult: 1.35,
+      counterSteerMult: 1.15,
+      straightShockMult: 0.6,
       // reelLoadKg = 낚시인 자체 당김. 구 0.6은 1.5호 목줄의 22%를 상수로 먹었다 —
       //   소형어 슬랙 이탈은 132차 체급 게이트가 이미 막으므로 0.25로 낮춘다(133차).
       reelLoadMult: 1.1,
@@ -1104,6 +1106,7 @@ var CASTSIM = (() => {
       waveRollMinM: 0.8,
       waveSinkerGPerM: 55,
       waveDriftMps: 0.06,
+      shakeBaitLoss: 0.35,
       stuckDipM: 0.05,
       stuckBobAmpM: 0.035,
       stuckBendDeg: 11
@@ -1221,7 +1224,11 @@ var CASTSIM = (() => {
       slipWaveM: 1,
       slipWaveSlope: 0.28,
       budgetRodPriceWon: 6e4,
-      tapMs: 320
+      tapMs: 320,
+      surgePerWaveM: 0.3,
+      surgeMaxM: 0.6,
+      surgePeriodBaseS: 5,
+      surgePeriodPerWaveS: 2.5
     },
     xp: {
       rarityCommon: 10,
@@ -1333,6 +1340,7 @@ var CASTSIM = (() => {
       warmBuffMin: 60,
       spawnChance: 0.5
     },
+    bottom: { secondFit: 0.85, otherSoftFit: 0.5 },
     presence: {
       seasonAdjacent: 0.7,
       seasonOff: 0.35,
@@ -1423,7 +1431,9 @@ var CASTSIM = (() => {
       fines: {
         ordinance: { baseWon: 1e6, ratio: 0.3, capWon: 1e7 },
         sizeSeason: { baseWon: 8e5, ratio: 0, capWon: 8e5 },
-        unlicensed: { baseWon: 3e6, ratio: 0.3, capWon: 3e7 }
+        unlicensed: { baseWon: 3e6, ratio: 0.3, capWon: 3e7 },
+        // 373 D — 출입통제 구역(방파제 테트라포드 위) · 어촌·어항법 과태료 100만 원 이하(사용자 결정)
+        restricted: { baseWon: 1e6, ratio: 0, capWon: 1e6 }
       },
       repeatMaxMult: 2
     },
@@ -1538,6 +1548,7 @@ var CASTSIM = (() => {
       __publicField(this, "slackTimer", 0);
       __publicField(this, "slackRisk", 0);
       __publicField(this, "lastDemandKg", 0);
+      __publicField(this, "lastFishPullKg", 0);
       /** 210차 — 릴 드랙 미끄럼(kg) · 지금 드랙(kg) */
       __publicField(this, "lastDragSlipKg", 0);
       __publicField(this, "lastDragKg", 0);
@@ -1717,12 +1728,15 @@ var CASTSIM = (() => {
       const { dtSec, holding, reeling } = input;
       const gate = input.thrustGate ?? 1;
       const patternMult = this.pattern === "dive" ? P.pullDive : this.pattern === "lateral" ? P.pullLateral : this.pattern === "jump" ? P.pullJump : P.pullIdle;
-      const respMult = response === "good" ? P.goodResponseMult : response === "bad" ? P.badResponseMult : 1;
-      let demand = this.weightKg * (P.staticFrac * this.form.staticMult + this.burst * this.form.burst * patternMult * gate * respMult);
+      const counter = this.pattern === "lateral" && (input.steerDir ?? 0) === -this.lateralDir;
+      const respMult = response === "good" ? P.goodResponseMult : response === "bad" ? P.badResponseMult : counter ? P.counterSteerMult : 1;
+      const shockK = 1 + P.straightShockMult * (1 - Math.max(0, Math.min(1, input.rodCushion ?? 1)));
+      let demand = this.weightKg * (P.staticFrac * this.form.staticMult + this.burst * this.form.burst * patternMult * gate * respMult * shockK);
       if (this.form.thrashAmp > 0) {
         this.thrashPhase += dtSec * this.form.thrashHz * Math.PI * 2;
         demand *= 1 + Math.sin(this.thrashPhase) * this.form.thrashAmp * Math.min(1, gate);
       }
+      this.lastFishPullKg = demand;
       if (reeling) demand = demand * P.reelLoadMult + P.reelLoadKg * Math.pow(this.gearK, TUNING.reelFight.gearLoadExp);
       else if (!holding) demand *= P.slackMult;
       if (input.spoolOpen) demand *= TUNING.spool.fightOpenLoadMult;
@@ -1798,6 +1812,7 @@ var CASTSIM = (() => {
         demandKg: this.lastDemandKg,
         lineCapKg: this.lineCapKg,
         dragSlipKg: this.lastDragSlipKg,
+        fishPullKg: this.lastFishPullKg,
         dragKg: this.lastDragKg,
         response: this.lastResponse,
         slackRisk: this.slackRisk,
