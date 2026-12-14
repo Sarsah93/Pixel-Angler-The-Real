@@ -27,7 +27,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const wrap180 = (a) => ((a + 540) % 360) - 180;
 
 // ── 고를 것(브라우저에만 기억) ──
-const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 10, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none', floor: 'sand' };
+const O = { spot: 0, turn: 0, hour: 16.6, weather: 'clear', wave: 0.6, px: 2, fish: 'porgy', cue: 'tremble', dist: 35, shadowX: 2.5, reelSpd: 1.2, tide: 0, tutor: true, realSun: true, armK: 10, shoe: 'sneaker', ctrl: false, pers: '', month: new Date().getMonth() + 1, tideK: 'mid', knot: 'auto', net: '54', gripTool: false, netMesh: 'rubber', gaff: '30', glove: 'none', floor: 'sand', sea: 'east', flow: 'flood', rigK: 'float', flowViz: true, windRel: 'auto' };
 if (DOM) try { Object.assign(O, JSON.parse(localStorage.getItem('fp3d') || '{}')); } catch (e) { /* 기억 못 함 */ }
 Object.assign(O, env.opts ?? {});
 const save = () => { if (!DOM) return; try { localStorage.setItem('fp3d', JSON.stringify(O)); } catch (e) { /* 기억 못 함 */ } };
@@ -1539,12 +1539,12 @@ function showCatch() {
 }
 
 // ── 입력 ──
-const IN = { mx: 0, my: 0.1, down: false, rodYaw: 0, rodEl: 35 };
+const IN = { mx: 0, my: 0.1, down: false, rodYaw: 0, rodEl: 35, hold: false };
 host.addEventListener('pointermove', (e) => { const r = host.getBoundingClientRect(); IN.mx = cl(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1); IN.my = cl(((e.clientY - r.top) / r.height) * 2 - 1, -1, 1); });
 host.addEventListener('pointerdown', (e) => { if (e.button === 0) { IN.down = true; host.setPointerCapture?.(e.pointerId); host.focus(); } });
 host.addEventListener('pointerup', () => { IN.down = false; });
-host.addEventListener('keyup', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) NK.delete(e.code[3].toLowerCase()); });
-host.addEventListener('blur', () => NK.clear());
+host.addEventListener('keyup', (e) => { if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) NK.delete(e.code[3].toLowerCase()); if (e.code === 'KeyH') IN.hold = false; });
+host.addEventListener('blur', () => { NK.clear(); IN.hold = false; });
 host.addEventListener('pointercancel', () => { IN.down = false; });
 host.addEventListener('wheel', (e) => { e.preventDefault(); const n = cl(F.notch + (e.deltaY < 0 ? 1 : -1), 0, C4.DRAG_NOTCHES); if (n !== F.notch) { F.notch = n; F.knobT = 1.6; sfx('detent', n / 12); } }, { passive: false });
 host.addEventListener('keydown', (e) => {
@@ -1554,6 +1554,7 @@ host.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') tryGrip();
   if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) { NK.add(e.code[3].toLowerCase()); if (LAND.mode === 'net' || LAND.mode === 'gaff') e.preventDefault(); }
   if (e.code === 'KeyR') { F.bail = !F.bail; sfx('bail'); }
+  if (e.code === 'KeyH') IN.hold = true;   // 383 뒷줄 견제 — 베일을 연 채 줄을 손가락으로 잡는다
   if (e.code === 'KeyF') stepToggle();
 });
 
@@ -1936,25 +1937,84 @@ let tPrev = performance.now(), simT = 0, crank = 0;
 const SCR = { reel: null, tip: null, float: null, tension: 0, slip: 0, reelSlip: 0, tipKg: 0, word: null, say: null };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const FV = new THREE.Vector3(), AIM = new THREE.Vector3();
-/** 372(5) 물고기가 없을 때의 채비 — 찌와 봉돌은 물속에 있는 몸이다. 대를 휘둘러도 찌는 따라오지 않는다.
- *  · 줄 길이(풀려 나간 만큼)는 그대로 — 대 끝이 멀어져 줄이 팽팽해지면 그 장력만큼만 찌가 끌려오고, 대 끝이 휜다.
- *  · 물에서 끌리는 빠르기 = 장력 ÷ 물 저항. 봉돌이 아직 가라앉는 중이면 가볍게(흐느적), 다 내려가 채비가 서면 무겁게 끌린다.
- *  · 표층 흐름은 찌를, 속조류(세기 · 방향이 다름)는 봉돌을 민다 — 봉돌이 찌 아래에서 비켜 서는 정도가 「정렬」.
- *  · 바람은 물 위 줄에 배를 만들어, 줄이 느슨할수록 찌를 바람 쪽으로 조금씩 끈다.
- *  · 베일이 열려 있으면 흐름 · 바람에 밀리는 만큼 줄이 그냥 풀려 나가고, 감으면(좌클릭) 줄이 줄어 찌가 끌려온다. */
+/** 383 물고기가 없을 때의 채비 — core 채비 흘림 물리(`createRigDrift` · `stepRigDrift`)의 마디 몸이다.
+ *  · 원줄 · 찌 · 목줄 · 봉돌 · 미끼가 물 흐름(core `currentAt` — 해안선 · 구역 · 깊이별)과 바람에 흘러간다.
+ *  · 장력 = 대 끝이 끌어서 물을 가르게 한 만큼 — 그냥 떠 흐르면 거의 0, 옆으로 쓸거나 감으면 수십 g, 멈추면 다시 가라앉으며 풀린다.
+ *  · 베일이 열려 있으면 팽팽해지는 만큼 줄이 풀려 흘러가고(H = 뒷줄 견제로 멈춤), 감으면(좌클릭) 줄이 줄어 끌려온다. */
 const RIG = { set: false, x: 0, z: 0, vx: 0, vz: 0, sd: 0, L: 25, slack: 0, Tn: 0, ux: 0, uz: 1, settle: 0, sx: 0, sz: 0 };
-const RIG_DEPTH = 3.5, SINK_MS = 0.28;
-function currents() {
-  const sp = { spring: 0.22, mid: 0.12, neap: 0.05 }[O.tideK] ?? 0.12;
-  const a = 205 * D2R, b = 240 * D2R;   // 표층은 남남서로 · 속조류는 서남서로 더 약하게(시험값)
-  return { sx: Math.sin(a) * sp, sz: -Math.cos(a) * sp, dx: Math.sin(b) * sp * 0.6, dz: -Math.cos(b) * sp * 0.6 };
+const RIG_DEPTH = 3.5;
+/** 383 채비 — 유동찌(찌멈춤 3.5m — 봉돌이 줄을 끌어 편다) · 고정찌(찌 아래 3.5m 그대로) · 원투 봉돌(30g · 목줄 1m) */
+const RIGK = {
+  float: { kind: 'float', lineDiaMm: 0.235, leaderM: RIG_DEPTH, floatBuoyG: 3, floatMassG: 6, sinkerG: 2.8, baitG: 1, sliding: true },
+  fixfloat: { kind: 'float', lineDiaMm: 0.235, leaderM: RIG_DEPTH, floatBuoyG: 3, floatMassG: 6, sinkerG: 2.8, baitG: 1, sliding: false },
+  sinker: { kind: 'sinker', lineDiaMm: 0.33, leaderM: 1, sinkerG: 30, baitG: 3 },
+};
+/** 383 바다 고르기 → core 지역 조류 어림 */
+const SEAS = { east: 'gangwon_sokcho', south: 'busan_gamcheon', west: 'taean_anheung', jeju: 'jeju_city' };
+let RD = null;
+/** 383 땅까지 거리(칸) — 바다 칸마다 가장 가까운 땅 · 구조물까지(40칸까지) */
+const SHORE_D = (() => {
+  const d = new Uint8Array(W * H).fill(255), qx = new Int32Array(W * H), qy = new Int32Array(W * H);
+  let qh = 0, qt = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (R[y][x] !== '~') { d[y * W + x] = 0; qx[qt] = x; qy[qt++] = y; }
+  while (qh < qt) {
+    const x = qx[qh], y = qy[qh++], v = d[y * W + x];
+    if (v >= 40) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H || d[Y * W + X] <= v + 1) continue;
+      d[Y * W + X] = v + 1; qx[qt] = X; qy[qt++] = Y;
+    }
+  }
+  return d;
+})();
+const shoreD = (x, y) => (x < 0 || y < 0 || x >= W || y >= H ? 255 : SHORE_D[y * W + x]);
+/** 383 그 자리의 해안 — 땅까지(m) · 땅 쪽 방위(거리 기울기의 반대) */
+function shoreAt(X, Z) {
+  const x = Math.floor(X / TM + SP0.x), y = Math.floor(Z / TM + SP0.y), v = shoreD(x, y);
+  if (v >= 40) return null;
+  const gx = Math.min(60, shoreD(x + 1, y)) - Math.min(60, shoreD(x - 1, y)), gy = Math.min(60, shoreD(x, y + 1)) - Math.min(60, shoreD(x, y - 1));
+  return { distM: Math.max(0, v - 0.5) * TM, toLandDeg: Math.atan2(-gx, gy) / D2R };
 }
+/** 383 시험장 바닥 깊이(m) — 구조물 앞은 금방 깊어지고 멀수록 천천히(게임은 그 자리 수심) */
+const bedDepth = (X, Z) => { const GD = EXT.drift; if (GD?.bedAtDist) { const o = ORG.set ? ORG : cam0(); return Math.max(0.5, GD.bedAtDist(Math.hypot(X - o.x, Z - o.z))); } const s = shoreAt(X, Z), dm = s ? s.distM : 200; return Math.min(15, 2 + 8 * (1 - Math.exp(-dm / 12)) + dm * 0.03); };
+/** 383 흐름 장 설정 — 게임은 예보 기울기 · 지역(EXT.flow), 시험장은 바다 · 물때 · 밀물/썰물 고르기 */
+const FS = { flow01: 0.6, flooding: true, regionMaxMps: 0.15, floodBearingDeg: 0, windMps: 0, windToDeg: 0, shoreAt, bottomDepthAt: bedDepth };
+function flowRefresh() {
+  const g = EXT.drift?.flow ?? EXT.flow, wd = waterU.uWind.value;
+  if (g) Object.assign(FS, g);
+  else {
+    const r = C4.regionTideFlowOf(SEAS[O.sea] ?? SEAS.east);
+    FS.regionMaxMps = r.maxMps; FS.floodBearingDeg = r.floodBearingDeg;
+    FS.flooding = O.flow !== 'ebb';
+    FS.flow01 = O.flow === 'slack' ? 0.05 : ({ spring: 1, mid: 0.6, neap: 0.3 }[O.tideK] ?? 0.6);
+  }
+  // 시안판 바람 방향 — 보는 쪽 기준(뒷바람 · 앞바람 · 왼쪽 · 오른쪽에서 불어옴)
+  if (DOM && O.windRel && O.windRel !== 'auto') {
+    const from = camYaw() + ({ tail: 180, head: 0, left: -90, right: 90 }[O.windRel] ?? 0), bt = (from + 180) * D2R;
+    wd.set(Math.sin(bt), -Math.cos(bt));
+  }
+  FS.windMps = windMs(); FS.windToDeg = Math.atan2(wd.x, -wd.y) / D2R;
+}
+const flowAt = (x, y, z) => C4.currentAt(FS, x, z, Math.max(0, surfAt(x, z) - y), simT);
+const RDENV = {
+  surfaceY: (x, z) => surfAt(x, z),
+  bottomY: (x, z) => O.tide - bedDepth(x, z),
+  current: flowAt,
+  wind: { x: 0, y: 0, z: 0 },
+};
 const windMs = () => (typeof O.windMs === 'number' ? O.windMs : 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0));
+/** 채비 표 키 — 게임은 찌 · 봉돌만 넘기고(유동 · 고정은 spec.sliding) 시안판은 셋 중 하나 */
+const rigKey = () => { const k = EXT.drift?.kind ?? EXT.rigKind ?? O.rigK; return k in RIGK ? k : 'float'; };
+const rigKind = () => RIGK[rigKey()].kind;
 function rigReset(tip) {
-  const o = ORG.set ? ORG : cam0(), b = camYaw() + IN.rodYaw * 0.3;
-  RIG.x = o.x + Math.sin(b * D2R) * F.floatDist; RIG.z = o.z - Math.cos(b * D2R) * F.floatDist;
-  RIG.vx = RIG.vz = 0; RIG.sd = 0; RIG.sx = RIG.x; RIG.sz = RIG.z;
-  const surf = surfAt(RIG.x, RIG.z); RIG.L = Math.hypot(Math.hypot(tip.x - RIG.x, tip.z - RIG.z), tip.y - surf) + 2.5;   // 던진 뒤 줄은 물 위에 배가 져 2 ~ 3m 여유가 있다
+  const GD = EXT.drift, o = ORG.set ? ORG : cam0(), b = camYaw() + (GD ? 0 : IN.rodYaw * 0.3), dist = GD ? Math.max(2, GD.dist) : F.floatDist;
+  RIG.x = o.x + Math.sin(b * D2R) * dist; RIG.z = o.z - Math.cos(b * D2R) * dist;
+  RIG.vx = RIG.vz = 0; RIG.sd = 0; RIG.sx = RIG.x; RIG.sz = RIG.z; RIG.home = false;
+  flowRefresh();
+  RD = C4.createRigDrift({ ...RIGK[rigKey()], ...(GD?.spec ?? {}) }, tip, { x: RIG.x, y: surfAt(RIG.x, RIG.z), z: RIG.z }, RDENV, GD?.slackM ?? 2.5);   // 던진 뒤 줄은 물 위에 배가 져 2 ~ 3m 여유가 있다
+  RD.kindKey = rigKey() + (GD?.spec?.sliding === false ? ':fix' : ''); RD.castId = GD?.castId; RD.yaw0 = camYaw();   // 게임 좌표(거리 · 옆)는 던진 쪽 기준 — 시선이 대를 따라 돌아도 그대로
+  RIG.L = RD.lineOut;
   RIG.set = true;
 }
 /** 382 처박히는 순간의 장력 — 그때 줄에 걸려 있던 힘을 그대로 이어 간다 */
@@ -1972,42 +2032,158 @@ function holdT(o, reelIn, cap, dt) {
 /** 시험장 여 바닥 — 게임 `TUNING.snag.dragHazardPerM` · `dragMinMps`와 같은 값 */
 const SNAG_PER_M = 0.08, SNAG_MIN_MPS = 0.03;
 function rigStep(dt, tip, reelIn) {
-  if (!RIG.set) rigReset(tip);
-  const C = currents(), wd = waterU.uWind.value, W = windMs();
-  RIG.sd = Math.min(RIG_DEPTH, RIG.sd + dt * SINK_MS);
-  const settle = RIG.settle = RIG.sd / RIG_DEPTH;
-  if (reelIn) RIG.L -= O.reelSpd * dt;
-  let surf = surfAt(RIG.x, RIG.z), dx = tip.x - RIG.x, dz = tip.z - RIG.z, dh = Math.max(1e-3, Math.hypot(dx, dz));
-  let chord = Math.hypot(dh, tip.y - surf);
-  if (F.bail && !reelIn && chord > RIG.L - 0.5) RIG.L = chord + 0.5;   // 베일 열림 — 줄이 그냥 풀려 나간다
-  RIG.slack = RIG.L - chord;
-  RIG.Tn = RIG.slack < 0 ? Math.min(1.2, -RIG.slack * 1.5) : 0;   // 줄 · 초릿대가 늘어나 받아 주는 만큼
+  // 처음 · 채비 종류가 바뀜 · 대 끝이 한 번에 5m 넘게 옮겨 감(자리 옮김) → 그 자리에서 다시 던진 셈
+  const GD = EXT.drift;
+  const need = !RIG.set || !RD || RD.kindKey !== rigKey() + (GD?.spec?.sliding === false ? ':fix' : '') || (GD ? RD.castId !== GD.castId : Math.hypot(RD.parts[0].x - tip.x, RD.parts[0].y - tip.y, RD.parts[0].z - tip.z) > 5);
+  if (need) {
+    // 대가 아직 서는 중(첫 프레임은 원점 · 그 뒤 잠깐 출렁임)이면 기다린다 — 그때 잰 줄 길이는 엉뚱하다
+    const v = RIG.tipSeen ? Math.hypot(tip.x - RIG.tipSeen.x, tip.y - RIG.tipSeen.y, tip.z - RIG.tipSeen.z) / Math.max(dt, 1e-3) : Infinity;
+    RIG.tipSeen = tip.clone();
+    if (tip.lengthSq() < 1e-6 || v > 1.5) { RIG.set = false; return 0.012; }
+    rigReset(tip);
+  }
+  RIG.tipSeen = null;
+  flowRefresh();
+  // 바람 — 돌풍(core `windGust`)으로 세기 · 방향이 몇 초마다 흔들린다 · 물 위에 뜬 줄이 흩날린다
+  const wd = waterU.uWind.value, gust = C4.windGust(simT), Wm = windMs() * gust.k, tr = gust.turnDeg * D2R;
+  RDENV.wind.x = (wd.x * Math.cos(tr) - wd.y * Math.sin(tr)) * Wm; RDENV.wind.z = (wd.x * Math.sin(tr) + wd.y * Math.cos(tr)) * Wm;
+  RIG.windNow = Wm;
+  const sk0 = RD.parts[RD.iSinker], px0 = sk0.x, pz0 = sk0.z;
+  C4.stepRigDrift(RD, RDENV, dt, { tip, reelMps: reelIn ? O.reelSpd : 0, bailOpen: F.bail, holdLine: !!IN.hold });
+  const P = RD.parts, sk = P[RD.iSinker], fl = RD.iFloat >= 0 ? P[RD.iFloat] : null;
+  // 줄이 물에 드는 자리 — 찌 채비는 찌, 봉돌 채비는 원줄이 수면을 지나는 곳
+  let ex = sk.x, ez = sk.z;
+  if (fl) { ex = fl.x; ez = fl.z; }
+  else for (let i = 1; i <= RD.nMain; i++) { const p = P[i], q = P[i - 1], s1 = surfAt(p.x, p.z); if (p.y < s1) { const s0 = surfAt(q.x, q.z), k = cl((q.y - s0) / Math.max(1e-4, (q.y - s0) - (p.y - s1)), 0, 1); ex = q.x + (p.x - q.x) * k; ez = q.z + (p.z - q.z) * k; break; } }
+  RIG.vx = (ex - RIG.x) / Math.max(dt, 1e-3); RIG.vz = (ez - RIG.z) / Math.max(dt, 1e-3);
+  RIG.x = ex; RIG.z = ez; RIG.sx = sk.x; RIG.sz = sk.z;
+  const surf = surfAt(ex, ez);
+  RIG.sd = Math.max(0, surf - sk.y);
+  RIG.settle = fl ? cl((fl.y - sk.y) / RD.spec.leaderM, 0, 1) : (RD.settled ? 1 : cl(RIG.sd / Math.max(1, surf - RDENV.bottomY(sk.x, sk.z)), 0, 1));
+  RIG.Tn = RD.tensionKg; RIG.slack = C4.rigSlackM(RD); RIG.L = RD.lineOut;
+  const dx = tip.x - RIG.x, dz = tip.z - RIG.z, dh = Math.max(1e-3, Math.hypot(dx, dz));
   RIG.ux = dx / dh; RIG.uz = dz / dh;
-  const drag = 1.6 + 6 * settle, windK = 0.012 * W * (RIG.slack > 0 ? 1 : 0.3);
-  let tvx = C.sx * (1 - 0.6 * settle) + C.dx * 0.6 * settle + wd.x * windK + RIG.ux * RIG.Tn / drag;
-  let tvz = C.sz * (1 - 0.6 * settle) + C.dz * 0.6 * settle + wd.y * windK + RIG.uz * RIG.Tn / drag;
-  const sp = Math.hypot(tvx, tvz); if (sp > 0.45) { tvx *= 0.45 / sp; tvz *= 0.45 / sp; }   // 물속 채비가 끌리는 빠르기 상한
-  const k = 1 - Math.exp(-dt / 0.7);
-  RIG.vx += (tvx - RIG.vx) * k; RIG.vz += (tvz - RIG.vz) * k;
-  const px0 = RIG.x, pz0 = RIG.z;
-  RIG.x += RIG.vx * dt; RIG.z += RIG.vz * dt;
-  // 줄은 늘지 않는다 — 그 이상은 대 끝 쪽으로 끌려온다(장력은 이미 대를 휘게 한다)
-  dx = tip.x - RIG.x; dz = tip.z - RIG.z; dh = Math.max(1e-3, Math.hypot(dx, dz)); surf = surfAt(RIG.x, RIG.z); chord = Math.hypot(dh, tip.y - surf);
-  if (chord > RIG.L + 0.2) { const want = Math.sqrt(Math.max(0, (RIG.L + 0.2) ** 2 - (tip.y - surf) ** 2)), m = dh - want; RIG.x += dx / dh * m; RIG.z += dz / dh * m; }
-  // 봉돌 — 속조류에 밀려 찌 아래에서 비켜 선다(가라앉는 동안은 찌 아래로 곧장)
-  RIG.sx = RIG.x + (C.dx - C.sx) * 8 * settle; RIG.sz = RIG.z + (C.dz - C.sz) * 8 * settle;
-  if (Math.hypot(tip.x - RIG.x, tip.z - RIG.z) < 4 || RIG.L < 4) RIG.set = false;   // 다 감았다 — 다시 던진 셈
+  if (Math.hypot(tip.x - RIG.x, tip.z - RIG.z) < 4 || RD.lineOut < 4) { if (GD) RIG.home = true; else RIG.set = false; }   // 다 감았다 — 시험장은 다시 던진 셈 · 게임은 회수(게임이 정한다)
   // 시험장 「바닥: 여」 — 가라앉은 채비를 끌면 끌린 거리만큼 걸린다(게임 core snagDragChance와 같은 셈 · 1m당 0.08)
-  if (O.floor === 'reef' && RIG.set && settle > 0.9 && !F.on && !F.rigSnag) {
-    const dM = Math.hypot(RIG.x - px0, RIG.z - pz0);
+  if (O.floor === 'reef' && RIG.set && RIG.settle > 0.9 && !F.on && !F.rigSnag) {
+    const dM = Math.hypot(sk.x - px0, sk.z - pz0);
     if (dM / Math.max(dt, 1e-3) >= SNAG_MIN_MPS && Math.random() < 1 - Math.exp(-SNAG_PER_M * dM)) {
       F.rigSnag = { x: RIG.x, z: RIG.z, T: 0 }; say('채비가 바닥에 걸렸다'); if (DOM) logRow('밑걸림 — 여 위를 끌다 걸림');
     }
   }
   if (F.snagReq && RIG.set && !F.on) { F.snagReq = false; F.rigSnag = { x: RIG.x, z: RIG.z, T: 0 }; say('채비가 바닥에 걸렸다'); if (DOM) logRow('밑걸림 — 시험 단추로 걸음'); }
-  return 0.025 + RIG.Tn;
+  // 대 끝 — 줄 장력(바람이 줄 배를 당기는 몫 포함) + 대 몸통에 부는 바람(돌풍 · 1.3Hz 잔떨림 — 입질보다 작다)
+  const rodWind = C4.windRodKg(Wm, ROD.L) * (0.75 + 0.25 * Math.sin(simT * 8.3) * Math.sin(simT * 2.9 + 1.1));
+  return 0.012 + RD.tensionKg + rodWind;
 }
 
+/** 383 흐름 보이기 — 시험장은 화살표(채비 둘레 7 × 7 · 6m), 게임은 흐름 따라 흘러가는 옅은 물결 줄 · 둘 다 조목 위 흰 거품 줄 */
+let flowViz = null, seamViz = null, flowOutT = 0;
+function vizLines(color, opacity, n) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+  const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+  m.frustumCulled = false; scene.add(m);
+  return m;
+}
+function drawFlowViz() {
+  const game = !DOM && !!EXT.flowVis;
+  const on = ((DOM && O.flowViz) || game) && !HOLE.ready && RIG.set;
+  if (flowViz) flowViz.visible = on;
+  if (seamViz) seamViz.visible = on;
+  if (DOM && simT > flowOutT) {
+    flowOutT = simT + 0.25;
+    const el = $('fp3dFlowOut');
+    if (el && RIG.set && RD) {
+      const sk = RD.parts[RD.iSinker], top = flowAt(RIG.x, surfAt(RIG.x, RIG.z) - 0.2, RIG.z), bot = flowAt(sk.x, sk.y, sk.z);
+      el.textContent = `물 흐름 ${Math.hypot(top.x, top.z).toFixed(2)} m/s (봉돌 자리 ${Math.hypot(bot.x, bot.z).toFixed(2)}) · 바람 ${(RIG.windNow ?? 0).toFixed(1)} m/s · 장력 ${Math.round(RIG.Tn * 1000)} g · 줄 ${RIG.L.toFixed(1)} m · 처짐 ${Math.max(0, RIG.slack).toFixed(2)} m${RD.spec.kind === 'float' ? ` · 찌 밑 ${RD.slideLen.toFixed(1)} m` : ''}${IN.hold && F.bail ? ' · 뒷줄 잡음' : ''}`;
+    }
+  }
+  if (!on) return;
+  const N = game ? 11 : 7, SP = game ? 4 : 6, half = (N - 1) / 2;
+  if (!flowViz) { flowViz = game ? vizLines(0xe6f4f8, 0.22, N * N * 2) : vizLines(0xcdf3ff, 0.75, N * N * 6); seamViz = vizLines(0xffffff, 0.8, N * N * 2); }
+  const a = flowViz.geometry.attributes.position.array, sa = seamViz.geometry.attributes.position.array;
+  const cx = Math.round(RIG.x / SP) * SP, cz = Math.round(RIG.z / SP) * SP;
+  let k = 0, q = 0;
+  const put = (x, y, z) => { a[k++] = x; a[k++] = y; a[k++] = z; };
+  const sput = (x, y, z) => { sa[q++] = x; sa[q++] = y; sa[q++] = z; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+    const x0 = cx + (i - half) * SP, z0 = cz + (j - half) * SP;
+    const wet = ch(Math.floor(x0 / TM + SP0.x), Math.floor(z0 / TM + SP0.y)) === '~';
+    const c = wet ? flowAt(x0, surfAt(x0, z0) - 0.36, z0) : { x: 0, z: 0 }, sp = Math.hypot(c.x, c.z);
+    const ux = sp > 1e-4 ? c.x / sp : 0, uz = sp > 1e-4 ? c.z / sp : 0;
+    // 게임 — 물결 줄은 흐름 빠르기로 흘러간다(칸 안에서 돌아 나옴 · 칸마다 다른 출발)
+    const cell = (((Math.round(x0 / SP) * 73856093) ^ (Math.round(z0 / SP) * 19349663)) >>> 0) % 997 / 997;   // 칸마다 다른 출발(칸 번호 — 둘레가 옮겨 가도 같은 칸은 같은 값)
+    const ph = game ? (((simT * sp) + cell * SP) % SP) - SP / 2 : 0;
+    const x = x0 + ux * ph, z = z0 + uz * ph, y = surfAt(x, z) + 0.05;
+    const seam = wet ? C4.seamAt(FS, x0, z0) : 0;
+    if (seam > 0.3 && sp > 0.02) { const L = 0.8 + seam * 1.4; sput(x - ux * L / 2, y + 0.01, z - uz * L / 2); sput(x + ux * L / 2, y + 0.01, z + uz * L / 2); }
+    else { sput(x, y, z); sput(x, y, z); }
+    if (game) {
+      const L = Math.min(2.2, sp * 6);
+      if (!wet || L < 0.15) { put(x, y, z); put(x, y, z); continue; }
+      put(x - ux * L / 2, y, z - uz * L / 2); put(x + ux * L / 2, y, z + uz * L / 2);
+      continue;
+    }
+    const len = Math.min(4, sp * 14);
+    if (!wet || len < 0.08) { for (let r = 0; r < 6; r++) put(x, y, z); continue; }
+    const hx = x + ux * len / 2, hz = z + uz * len / 2, hl = Math.min(0.6, len * 0.35);
+    put(x - ux * len / 2, y, z - uz * len / 2); put(hx, y, hz);
+    put(hx, y, hz); put(hx - (ux - uz * 0.6) * hl, y, hz - (uz + ux * 0.6) * hl);
+    put(hx, y, hz); put(hx - (ux + uz * 0.6) * hl, y, hz - (uz - ux * 0.6) * hl);
+  }
+  flowViz.geometry.attributes.position.needsUpdate = true;
+  seamViz.geometry.attributes.position.needsUpdate = true;
+}
+/** 383 게임이 읽는 채비 — 바라보는 쪽 거리 · 오른쪽 옆(m) · 미끼 깊이 · 장력 · 미끼가 물보다 빨리 움직이는 정도 · 조목 · 땅까지 */
+function rdOut() {
+  if (!RD || !RIG.set) return null;
+  const o = ORG.set ? ORG : cam0(), b = (RD.yaw0 ?? camYaw()) * D2R, fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const P = RD.parts, bt = P[RD.iBait], ex = RIG.x - o.x, ez = RIG.z - o.z, bx = bt.x - o.x, bz = bt.z - o.z;
+  const c = flowAt(bt.x, bt.y, bt.z), sh = shoreAt(RIG.x, RIG.z);
+  return {
+    dist: ex * fx + ez * fz, lat: ex * rx + ez * rz, baitLat: bx * rx + bz * rz,
+    baitDepth: Math.max(0, surfAt(bt.x, bt.z) - bt.y), settled: !!RD.settled, tensionKg: RD.tensionKg, slipMps: RD.baitSlipMps,
+    lineOut: RD.lineOut, home: !!RIG.home, seam: C4.seamAt(FS, RIG.x, RIG.z), shoreM: sh ? sh.distM : 999, speedMps: Math.hypot(c.x, c.z),
+  };
+}
+/** 383 게임 좌표(바라보는 쪽 거리 · 오른쪽 옆 · 깊이)의 물 흐름 → 옆(x) · 앞(d) m/s — 밑밥 · 미끼 동조 */
+function flowLocal(dist, lat, depth) {
+  const o = ORG.set ? ORG : cam0(), b = (RD?.yaw0 ?? camYaw()) * D2R, fx = Math.sin(b), fz = -Math.cos(b), rx = Math.cos(b), rz = Math.sin(b);
+  const X = o.x + fx * dist + rx * lat, Z = o.z + fz * dist + rz * lat;
+  const c = C4.currentAt(FS, X, Z, Math.max(0, depth), simT);
+  return { x: c.x * rx + c.z * rz, d: c.x * fx + c.z * fz };
+}
+/** 383 흘림 물리 채비를 그대로 그리는가(시험장 · 게임이 채비를 넘기지 않을 때) */
+const rdFree = () => !!(RD && RIG.set && !EXT.rig && !F.on && !F.rigSnag && !HOLE.ready && !(F.endT > 0) && LAND.mode !== 'hold');
+/** 383 물 위 원줄 — 대 끝(이 프레임) → 마디들 → 물에 든 자리(33점으로 고르게) */
+function rdMainPts(tip, E, out) {
+  const P = RD.parts, pts = [tip];
+  for (let i = 1; i <= RD.nMain; i++) {
+    const p = P[i], s1 = surfAt(p.x, p.z);
+    if (RD.iFloat < 0 && p.y < s1) break;   // 봉돌 채비 — 물에 든 뒤는 물속 줄로
+    if (i === RD.nMain && RD.iFloat >= 0) break;
+    pts.push(V(p.x, Math.max(p.y, s1 + 0.015), p.z));
+  }
+  pts.push(E);
+  const acc = [0];
+  for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const L = acc[acc.length - 1] || 1;
+  for (let k = 0, j = 1; k <= 32; k++) {
+    const d = L * k / 32;
+    while (j < pts.length - 1 && acc[j] < d) j++;
+    const t = cl((d - acc[j - 1]) / Math.max(1e-6, acc[j] - acc[j - 1]), 0, 1);
+    out.push(pts[j - 1].clone().lerp(pts[j], t));
+  }
+}
+/** 383 물속 줄 — 물에 든 자리부터 미끼까지(비쳐 보이게 수면으로 투영) */
+function rdUnderPts(E, sY) {
+  const P = RD.parts, out = [projectUW(E.clone().add(V(0, -0.02, 0)), sY)];
+  let i0 = RD.iFloat >= 0 ? RD.iFloat + 1 : 1;
+  if (RD.iFloat < 0) while (i0 <= RD.nMain && P[i0].y >= surfAt(P[i0].x, P[i0].z)) i0++;
+  for (let i = i0; i < P.length; i++) out.push(projectUW(V(P[i].x, Math.min(P[i].y, sY - 0.02), P[i].z), sY));
+  return out;
+}
 /** 373 게임이 채비 자리를 쥔다 — 바라보는 쪽으로 거리 · 오른쪽으로 옆 m(게임 1인칭의 distM · floatX) */
 function rigFromGame(tip) {
   const g = EXT.rig, o = ORG.set ? ORG : cam0(), b = camYaw() * D2R;
@@ -2703,7 +2879,7 @@ function frame(now) {
     if (RS) {
       // 채비 밑걸림 — 봉돌이 바닥에 걸려 찌가 끌려 들어감 · 감으면 죽은 무게(맥박 없음) · 대를 위아래로 흔들거나 늦춰 기다림 · 계속 당기면 끊김
       const rl = IN.down && !F.bail && P.lock <= 0; reeling = rl;
-      RS.T = holdT(RS, rl, dragKg(), dt); T = RS.T;
+      RS.T = holdT(RS, rl, dragKg(), dt); T = RS.T; crankV = rl ? O.reelSpd * (T >= dragKg() - 1e-3 ? 1 : 0.1) : 0;
       E.y -= 0.25 + 0.3 * cl(T, 0, 1);
       const dEl = Math.abs(IN.rodEl - (RS.lastEl ?? IN.rodEl)); RS.lastEl = IN.rodEl; RS.shake = (RS.shake ?? 0) * Math.exp(-dt * 3) + dEl;
       if (RS.shake > 40 && !rl) { RS.shake = 0; if (Math.random() < 0.22) { F.rigSnag = null; say('흔들자 채비가 빠졌다', 'ok'); sfx('detent', 0.2); if (DOM) logRow('밑걸림 풀림 — 대를 흔들어 뺌'); env.on?.('snag', { res: 'free', how: 'shake' }); } }
@@ -2719,7 +2895,7 @@ function frame(now) {
       E = F.endE; T = F.endEv === 'hook_bent' ? 0.02 : 0; if (F.endT <= 0) RIG.set = false;
     }
     else if (holding) T = 0.03;
-    else { T = rigT + 0.008 * Math.sin(simT * 1.1) + (EXT.tipKg ?? 0); reeling = IN.down && !F.bail && P.lock <= 0; inV = reeling && RIG.slack <= 0.3 && !HOLE.ready ? O.reelSpd : 0; }   // 찌 · 채비 무게 + 줄 장력 + 너울
+    else { T = rigT + 0.008 * Math.sin(simT * 1.1) + (EXT.tipKg ?? 0); reeling = IN.down && !F.bail && P.lock <= 0; crankV = reeling ? O.reelSpd : 0; inV = reeling && !HOLE.ready ? O.reelSpd : 0; }   // 찌 · 채비 무게 + 줄 장력 + 너울
   }
   F.entry = E;
   // 줄이 테트라포드 · 사석에 닿음 — 물 위 줄(대 끝 → 물에 든 자리) · 물속 줄(→ 입)
@@ -2844,15 +3020,18 @@ function frame(now) {
   const sag = F.on ? len * (0.05 * slack + 0.004) + 0.04 : F.endT > 0 ? len * 0.12 + 0.04 : len * 0.004 + rigSlack * 0.35 + 0.04;
   const wind = waterU.uWind.value, windSide = V(wind.y, 0, -wind.x).multiplyScalar(F.on ? len * 0.025 * slack : len * 0.004 * windMs() * cl(rigSlack / 1.5, 0.1, 1));
   if (F.rubTop) { for (let i = 0; i <= 32; i++) { const t = i / 32, a = t < 0.5 ? tip.clone().lerp(F.rubTop.p, t * 2) : F.rubTop.p.clone().lerp(E, t * 2 - 1); lp.push(a); } }
+  else if (rdFree()) rdMainPts(tip, E, lp);
   else for (let i = 0; i <= 32; i++) { const t = i / 32, k = 4 * t * (1 - t); lp.push(tip.clone().lerp(E, t).add(V(0, -sag * k, 0)).addScaledVector(windSide, k)); }
   rig.line.geometry.setFromPoints(lp);
+  drawFlowViz();
   rig.line.material.color.setHex(O.cue !== 'bend' && tension > 0.92 && (simT * 20) % 2 < 1 ? 0xffffff : 0xd8e0e6);
   rig.lineUW.visible = !!(F.on && mouth && mouth.y < surf);
   if (!F.on && !LAND.mode && !F.rigSnag && !(F.endT > 0)) {
     // 찌 → 봉돌(물속) — 비쳐 보이게. 가라앉는 동안은 짧고, 다 내려가면 속조류에 밀려 비스듬히
     const sY = HOLE.ready ? holeY() : surfAt(RIG.x, RIG.z), S0 = V(RIG.sx, sY - RIG.sd, RIG.sz);
     rig.lineUW.visible = RIG.sd > 0.2;
-    if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => projectUW(E.clone().lerp(S0, i / 8).add(V(0, -0.02, 0)), sY)));
+    if (rig.lineUW.visible && rdFree()) rig.lineUW.geometry.setFromPoints(rdUnderPts(E, sY));   // 383 물속 — 찌 · 목줄 · 봉돌 · 미끼(봉돌 채비는 물에 든 원줄부터)
+    else if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => projectUW(E.clone().lerp(S0, i / 8).add(V(0, -0.02, 0)), sY)));
   }
   else if (rig.lineUW.visible) rig.lineUW.geometry.setFromPoints(Array.from({ length: 9 }, (_, i) => { const t = i / 8, q2 = F.rubUW ? (t < 0.5 ? E.clone().lerp(F.rubUW.p, t * 2) : F.rubUW.p.clone().lerp(mouth, t * 2 - 1)) : E.clone().lerp(mouth, t); return projectUW(q2, surf); }));
 
@@ -2860,7 +3039,7 @@ function frame(now) {
   bentHook.visible = F.endEv === 'hook_bent' && F.endT > 0 && !!E;
   if (bentHook.visible) { bentHook.position.copy(E); bentHook.rotation.set(0, simT * 0.8, 0.2 * Math.sin(simT * 2)); bentHook.scale.setScalar(1.6); }
   // 찌
-  rig.float.visible = !HOLE.ready && !F.on && !(F.endT > 0 && !F.rigSnag) && LAND.mode !== 'hold';   // 381 B 구멍 채비는 봉돌 · 바늘뿐
+  rig.float.visible = !HOLE.ready && rigKind() !== 'sinker' && !F.on && !(F.endT > 0 && !F.rigSnag) && LAND.mode !== 'hold';   // 381 B 구멍 채비는 봉돌 · 바늘뿐
   if (rig.float.visible) {
     // 봉돌이 가라앉기 전엔 찌가 누워 있다가 서고 · 줄에 끌리면 대 쪽으로 기울며 잠긴다
     rig.float.position.copy(E);
@@ -2999,7 +3178,7 @@ function stat(tension, slip, T, bEl, bYaw) {
 // ── 조작 줄 ──
 function seg(id, key, conv = (v) => v, after) {
   const el = $(id); if (!el) return;
-  const sync = () => el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(O[key]) === b.dataset.v)));
+  const sync = () => el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(String(O[key] ?? 'auto') === b.dataset.v)));
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; O[key] = conv(b.dataset.v); save(); sync(); after?.(); });
   sync();
 }
@@ -3050,6 +3229,12 @@ $('fp3dHole')?.addEventListener('click', () => {
 // 밑걸림 시험 — 채비가 물에 있으면 곧바로, 다 감아 들였으면 다시 내려앉는 대로 건다(전에는 조용히 아무 일도 없었다)
 $('fp3dRigSnag').addEventListener('click', () => { if (F.on || F.rigSnag || HOLE.ready) return; F.snagReq = true; host.focus(); });
 seg('fp3dFloor', 'floor');
+seg('fp3dSea', 'sea');
+seg('fp3dFlow', 'flow');
+seg('fp3dRigK', 'rigK', String, () => { RIG.set = false; });
+seg('fp3dFlowViz', 'flowViz', (v) => v === 'true');
+seg('fp3dWindMs', 'windMs', (v) => (v === 'auto' ? undefined : Number(v)));
+seg('fp3dWindRel', 'windRel', String);
 seg('fp3dSun', 'realSun', (v) => v === 'true', applySky);
 const hh = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`;
 range('fp3dHour', 'hour', hh, applySky);
@@ -3095,7 +3280,7 @@ scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
 if (typeof O.windFrom === 'number') { const bt = (O.windFrom + 180) * D2R; waterU.uWind.value.set(Math.sin(bt), -Math.cos(bt)); }
 else { const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd)); }
 applySky(); resize(); rodSetup(spec());
-const API = { HOLE, nearColl, setPx: (n) => { O.px = Math.max(1, n | 0); IW = 0; resize(); }, gaffHit, rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
+const API = { HOLE, rd: () => RD, rdOut, flowLocal, crankAng: () => crank, FS, flowAt, shoreAt, nearColl, setPx: (n) => { O.px = Math.max(1, n | 0); IW = 0; resize(); }, gaffHit, rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 /** 게임 — 한 프레임(now = performance.now() 같은 ms) · 그린 캔버스 · 크기 · 치우기 */
 Object.assign(API, {
   EXT, step: frame, canvas: cvs, size: () => [IW, IH], host, LAND, screen: () => SCR,

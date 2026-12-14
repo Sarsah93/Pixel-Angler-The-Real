@@ -41,6 +41,10 @@ export interface Fp3dExt {
   bare?: boolean;
   /** 381 A 게임이 정한 밑걸림 — true면 엔진이 채비를 그 자리에 박는다 · false면 풀어 준다 */
   snag?: boolean;
+  /** 383 게임 채비를 엔진 흘림 물리(core `RigDrift`)로 — 던질 때마다 castId를 바꾼다 · 이것이 있으면 `rig`는 null로 둔다 */
+  drift?: Fp3dDrift | null;
+  /** 383 수면 흐름 띠 · 조목 거품 줄 */
+  flowVis?: boolean;
   /** 381 B 구멍치기 — 구멍 수심(m) · 구멍 안 출렁임 진폭(m) · 주기(초) · 헤드랜턴 밝기(루멘 · 없으면 0) */
   hole?: { depth: number; ampM: number; periodS: number; lampLm: number } | null;
 }
@@ -94,6 +98,22 @@ export interface Fp3dSnagInfo {
 /** 381 B 구멍 채비 — 채비 깊이(m) · 내린 줄(m) · 바닥에 닿았나 · 한 번이라도 닿았나 · 고패질 톡 수 */
 export interface Fp3dHoleState { depth: number; L: number; onBottom: boolean; touched: boolean; taps: number }
 
+/** 383 게임이 엔진에 넘기는 채비 — 던진 거리 · 채비 갈래 · 제원 · 물 흐름 · 바닥 수심(던진 거리 축) */
+export interface Fp3dDrift {
+  castId: number;
+  dist: number;
+  kind: 'float' | 'sinker';
+  /** sliding — 찌 채비가 유동찌(기본)인가 · false = 고정찌 */
+  spec: { lineDiaMm: number; leaderM: number; floatBuoyG?: number; floatMassG?: number; sinkerG: number; baitG: number; sliding?: boolean };
+  flow: { flow01: number; flooding: boolean; regionMaxMps: number; floodBearingDeg: number };
+  slackM?: number;
+  bedAtDist?: (distM: number) => number;
+}
+/** 383 엔진이 돌려주는 채비 — 바라보는 쪽 거리 · 오른쪽 옆(m) · 미끼 깊이 · 장력 · 미끼가 물보다 빨리 움직이는 정도 · 조목 · 땅까지 */
+export interface Fp3dDriftOut {
+  dist: number; lat: number; baitLat: number; baitDepth: number; settled: boolean; tensionKg: number; slipMps: number;
+  lineOut: number; home: boolean; seam: number; shoreM: number; speedMps: number;
+}
 export interface Fp3dScreen {
   reel: [number, number] | null;
   tip: [number, number] | null;
@@ -149,7 +169,11 @@ export interface Fp3dApi {
   applySky(): void;
   dispose(): void;
   /** 조작 · 상태(엔진 안 값 — 게임이 읽고 쓴다) */
-  IN: { mx: number; my: number; down: boolean; rodYaw: number; rodEl: number };
+  IN: { mx: number; my: number; down: boolean; rodYaw: number; rodEl: number; hold: boolean };
+  /** 383 흘림 물리 채비(없으면 null) */
+  rdOut(): Fp3dDriftOut | null;
+  /** 383 게임 좌표(거리 · 옆 · 깊이)의 물 흐름 → 옆(x) · 앞(d) m/s */
+  flowLocal(dist: number, lat: number, depth: number): { x: number; d: number };
   O: Record<string, unknown> & { hour: number; weather: string; wave: number; px: number; tide: number; month: number; tideK: string; glove: string; realSun: boolean };
   F: Record<string, unknown> & { on: boolean; bail: boolean; notch: number; dist: number; depth: number; t: number; kg?: number };
   LAND: Record<string, unknown> & { mode: string | null };

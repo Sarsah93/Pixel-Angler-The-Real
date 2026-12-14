@@ -109,7 +109,7 @@ import { fadeOutThen } from './SceneFade.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { Fp3dLayer, fp3dWeatherOf } from '../fp3d/Fp3dLayer.js';   // 373 화면 전체 = 3D 엔진
-import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen, Fp3dSnagInfo } from '../fp3d/fp3dEngine.mjs';
+import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen, Fp3dSnagInfo, Fp3dDrift, Fp3dDriftOut } from '../fp3d/fp3dEngine.mjs';
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { RodHolderWindows } from './field/RodHolderWindows.js';
 import type { ParkRequest } from './field/RodHolderSystem.js';
@@ -124,6 +124,8 @@ import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizeP
 import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
 import { FpBelt, FpGuideLine, FpFightRing, FpLineCounter, showFpMissed, makeKeyChip, type BeltSlotState, type FpLostItem } from '../fp3d/FpHud.js';
 import { DRAG_ADVISED_LINE_FRAC } from '@tra/core';   // 374 E2 권하는 드랙
+import { driftBiteMult, tideFlowFromLevels, regionTideFlowOf, lineDiaMmOf } from '@tra/core';   // 383 흘림 물리 — 입질 배율 · 예보 기울기 · 지역 조류 · 원줄 굵기
+import { TideForecastStore } from '../store/TideForecastStore.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { outfitWithGear } from '../data/EquipOutfit.js';
 import { shakeScreen } from '../ui/ScreenShake.js';
@@ -139,6 +141,8 @@ export interface FirstPersonFishingInit {
   reefSeed: number;
   /** 지역 ID */
   region: string;
+  /** 383 데이터 지역(조석 예보 지점 · 지역 조류) — 없으면 계산 물때 */
+  dataRegion?: string;
   /** 캐릭터가 서 있는 지면 종류 (지도 지형 기반 전경) */
   shoreKind?: 'sand' | 'grass' | 'gravel';
   /**
@@ -323,9 +327,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /** 원투(찌 없이 도래 직결) 모드 — 찌 없이 초릿대 끝으로 입질 판단 */
   private surfMode = false;
 
-  /** ←/→ 로드 스티어 키 */
-  private steerLeftKey?: Phaser.Input.Keyboard.Key;
-  private steerRightKey?: Phaser.Input.Keyboard.Key;
   /**
    * 완전 제압(subdue 100 또는 피로 SPENT) 후 끌어오기 모드 — 저항이 멈추고 릴링만 남는다.
    * 132차: 거리 물리는 파이트와 동일(같은 회수 속도 식)하고, 도주분만 사라진다.
@@ -619,8 +620,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.upKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.UP);
     // ←/→ — 파이팅: 로드 스티어(+릴링 = 물고기 횡 견인) / 드리프트·착수: 채비 횡 이동 (홀드 폴링).
     // (구 드리프트 다트(keydown)는 폐기 — 홀드 기반 조류 연동 이동으로 대체. Task 7)
-    this.steerLeftKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT);
-    this.steerRightKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.RIGHT);
     // 136차 — R = 스풀(베일) 개방. 탑다운의 자전거 R과 씬이 다르므로 충돌 없음.
     //   371(6) 누르고 있기 → 한 번 누르면 열고 다시 누르면 닫는다(흘림 채비를 원하는 거리에서 멈추기 · 사용자 결정)
     this.input.keyboard!.on('keydown-R', (ev: KeyboardEvent) => {
@@ -1075,24 +1074,6 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.flashState('트위칭! 채비가 살짝 떴다 가라앉습니다');
   }
 
-  /**
-   * ←/→ 채비 횡 이동 강도 (m/s) — 조류 방향·세기 연동 (Task 7 §1, mockup 값).
-   *  순류(조류와 같은 방향) = 크게 흘러가고, 역류(거스름) = 저항. 강한 역류는 막혀
-   *  제자리(0)이며, 릴링 병행 시에만 조금씩 거슬러 이동한다.
-   *  강도: 조금씩(tiny) < 서서히(slow) < 보통(normal) < 많이(lots) < 과감히(bold).
-   */
-  private lateralMoveRate(dir: -1 | 1, curX: number, reeling: boolean): number {
-    const M = TUNING.castMove;
-    const acx = Math.abs(curX);
-    if (acx < M.stillCur) return M.normalMps;                  // 조류 정지 → 보통
-    const withCurrent = Math.sign(curX) === dir;
-    if (withCurrent) return acx < M.weakCur ? M.lotsMps : M.boldMps;   // 순류 약함=많이 / 중·강=과감히
-    // 역류 (조류를 거스르는 방향)
-    if (acx < M.weakCur) return M.normalMps;                   // 약함 → 보통
-    if (acx < M.mediumCur) return M.slowMps;                   // 중간 → 서서히
-    return reeling ? M.tinyMps : 0;                            // 강함 → 막힘(제자리), 릴링 시 조금씩
-  }
-
   // ═══════════════════════════════════════════════════════════════
   // 136차 — 스풀·베일 (전유동/흘림 · 줄 주기)
   // ═══════════════════════════════════════════════════════════════
@@ -1423,6 +1404,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.dragPrev = this.fpState === 'drift' ? { x: this.rig.baitX, d: this.distM, z: this.rig.baitZ } : null;
       if (this.snagStuck) {
         // 걸린 채비는 그 자리에 박혀 있다 — 조류가 거리를 밀지 못한다
+      } else if (this.physDrift) {
+        // 383 엔진 흘림 물리가 채비를 옮긴다(아래 applyEngineDrift)
       } else if (this.sinkerAnchored()) {
         // 207차 — 바닥에 안착한 봉돌은 물살에 밀리지 않는다(구르지 않는 한). 파도에 밀리면 발 앞으로 끌려온다.
         this.distM = Math.max(0.3, this.distM - this.sinkerHold.shorewardMps * dt);
@@ -1432,7 +1415,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
 
     // 조류 벡터 (존별 X 유속 + 완만한 요동) — 결과 상태에서는 0 (채비 횡 드리프트 정지)
-    const tide: TideVector = landed ? { x: 0, y: 0 } : {
+    const fl = !landed && this.physDrift ? this.fp3d?.api?.flowLocal(this.distM, this.rig.baitX, this.rig.baitZ) : null;
+    const tide: TideVector = landed ? { x: 0, y: 0 } : fl ? { x: fl.x, y: fl.d } : {
       x: influence.force.x * (0.85 + 0.15 * Math.sin(this.time.now / 6000)),
       y: 0,
     };
@@ -1541,6 +1525,78 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return !this.lureMode && this.currentBaitKey() === 'earthworm' ? earthwormSeaFade(this.soakSec) : 1;
   }
 
+  // ── 383 흘림 물리(찌 · 원투) ──────────────────────────
+  /** 이번 캐스팅 번호 — 엔진이 이 값이 바뀔 때만 채비를 새로 놓는다 */
+  private readonly castId = Date.now();
+  /** 엔진이 돌려준 채비(지난 프레임) */
+  private driftOut: Fp3dDriftOut | null = null;
+  private driftFlowCache: { at: number; flow: Fp3dDrift['flow'] } | null = null;
+
+  /** 찌 · 원투 채비는 엔진 흘림 물리가 옮긴다(루어 · 구멍치기 · 3D가 없을 때는 옛 물리) */
+  private get physDrift(): boolean { return !!this.fp3d?.api && !this.lureMode && !this.cfg.hole; }
+
+  /**
+   * 물 흐름 — 세기는 조석 예보 물높이가 오르내리는 빠르기(앞뒤 10분), 방향은 지역 밀물 방향(썰물이면 반대) · 30초마다.
+   * 예보를 못 받으면 계산 물때로 같은 셈을 한다(`TideForecastStore` 폴백). 홈타운은 물때가 없다.
+   */
+  private driftFlow(): Fp3dDrift['flow'] {
+    const now = Date.now();
+    if (this.driftFlowCache && now - this.driftFlowCache.at < 30_000) return this.driftFlowCache.flow;
+    const key = this.cfg.dataRegion ?? this.cfg.region;
+    const r = regionTideFlowOf(key);
+    let flow: Fp3dDrift['flow'] = { flow01: 0, flooding: true, regionMaxMps: r.maxMps, floodBearingDeg: r.floodBearingDeg };
+    if (this.cfg.region !== 'hometown') {
+      const a = TideForecastStore.levelFor(this.cfg.dataRegion ?? '', now - 600_000), b = TideForecastStore.levelFor(this.cfg.dataRegion ?? '', now + 600_000);
+      const t = tideFlowFromLevels(a.cm / 100, b.cm / 100, 1 / 3, Math.max(a.rangeCm, b.rangeCm) / 100);
+      flow = { ...flow, flow01: t.flow01, flooding: t.flooding };
+    }
+    this.driftFlowCache = { at: now, flow };
+    return flow;
+  }
+
+  /** 엔진에 넘기는 채비 — 던진 거리 · 갈래 · 원줄 굵기 · 찌 부력 · 유동 / 고정 · 봉돌 · 목줄(찌멈춤 수심) · 바닥 수심 */
+  private driftExt(): Fp3dDrift {
+    const sinker = this.surfMode;
+    const lineDiaMm = lineDiaMmOf(lineHoOf(InventoryStore.rigMainLineItem ?? { name: '' }) ?? 2);
+    const bedHere = this.seabed.depthAt(this.cfg.castDistanceM);
+    const leaderM = sinker ? 1 : Math.max(0.5, Math.min(Number.isFinite(this.zLimitM) ? this.zLimitM : bedHere * 0.8, Math.max(0.6, bedHere - 0.3)));
+    return {
+      castId: this.castId, dist: this.cfg.castDistanceM, kind: sinker ? 'sinker' : 'float',
+      spec: {
+        lineDiaMm, leaderM,
+        floatBuoyG: Math.max(0.5, this.rigParams.floatBuoyancyG / 0.55), floatMassG: 6,
+        sinkerG: sinker ? Math.max(5, InventoryStore.getSinkerWeightG()) : Math.max(0.5, this.rigParams.tackleWeightG - 9.5),
+        baitG: 1.5,
+        // 구멍찌 · 기울찌 · 제로찌는 원줄이 고리를 지나는 유동찌(봉돌이 줄을 끌어 편다) · 막대찌는 찌고무에 끼운 고정찌
+        sliding: !/막대|고정/.test(InventoryStore.rigFloat?.name ?? ''),
+      },
+      flow: this.driftFlow(),
+      bedAtDist: (d) => this.seabed.depthAt(d),
+    };
+  }
+
+  /** 엔진이 옮긴 채비를 게임 값(거리 · 옆 · 미끼 깊이)으로 받는다 · 다 감았으면 회수하고 true */
+  private applyEngineDrift(dt: number): boolean {
+    const d = this.fp3d?.api?.rdOut() ?? null;
+    this.driftOut = d;
+    if (this.reeling && !this.bailOpen) {
+      if (!this.fp3dSound) this.tickReelSound(dt, 1.7, 0.05);
+      if (this.rigPose !== 'twitch' && this.rigPose !== 'lift') this.rigPose = 'retrieve';
+    } else if (this.rigPose === 'retrieve') this.rigPose = 'idle';
+    if (!d) return false;
+    this.distM = Math.max(0.3, d.dist);
+    this.rig.floatX = d.lat; this.rig.baitX = d.baitLat; this.rig.baitZ = d.baitDepth; this.rig.settled = d.settled;
+    if (d.home) { this.retrieveRig(); return true; }
+    return false;
+  }
+
+  /** 입질 배율 — 찌 · 원투는 조목 · 먼 본류 · 물과 같이 흐르는지(core `driftBiteMult`), 루어는 옛 띠 */
+  private driftBiteK(influence: TidalInfluence): number {
+    const d = this.driftOut;
+    if (!this.physDrift || !d) return influence.biteMult;
+    return driftBiteMult({ seam: d.seam, shoreM: d.shoreM, speedMps: d.speedMps, slipMps: d.slipMps, floatRig: !this.surfMode });
+  }
+
   private updateDrift(dt: number, tide: TideVector, influence: TidalInfluence): void {
     this.soakSec += dt;
     // 207차 — 걸린 채 멈춘 상태: 물리 대신 「살짝 잠긴 찌 · 휜 초릿대」만 그린다(입질도 없다)
@@ -1565,200 +1621,179 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const bedHereM = this.seabed.depthAt(this.distM);
     // 조류 존이 침강 속도에 저항 (조경지대 가속 / 본류·강한 횡류 감속).
     // 조경지대 침강 가속은 상한(sinkMultCap)으로 캡 — 급수직강하 인상 완화 (스펙 §2-B)
-    const frameParams: RigPhysicsParams = {
-      ...this.rigParams,
-      tackleWeightG: this.rigParams.tackleWeightG * Math.min(TUNING.zone.sinkMultCap, influence.sinkMult),
-    };
-    stepUnderwater(this.rig, {
-      dtSec: dt, tide, params: frameParams,
-      zLimitM: this.zLimitM, zMaxM: bedHereM,
-      driftBrake: lt.driftBrake, baitLiftMps: lt.baitLiftMps,
-    });
+    // 383 찌 · 원투 채비는 엔진 흘림 물리(core `RigDrift` — 물 흐름 · 대 끝 · 줄 장력)가 옮긴다. 아래 옛 물리는 루어만
+    if (this.physDrift) {
+      if (this.applyEngineDrift(dt)) return;
+    } else {
+      const frameParams: RigPhysicsParams = {
+        ...this.rigParams,
+        tackleWeightG: this.rigParams.tackleWeightG * Math.min(TUNING.zone.sinkMultCap, influence.sinkMult),
+      };
+      stepUnderwater(this.rig, {
+        dtSec: dt, tide, params: frameParams,
+        zLimitM: this.zLimitM, zMaxM: bedHereM,
+        driftBrake: lt.driftBrake, baitLiftMps: lt.baitLiftMps,
+      });
 
-    // ── 루어/봉돌 침강 물리 — 조류 세기 × 유효무게 → 중력 (LURE_SINK_PHYSICS) ──
-    // 무게가 조류 임계를 뚫어야 가라앉고, 못 뚫으면 표층에서 조류 방향으로 쓸린다.
-    // 단일 루어 = 루어 무게 / 봉돌 채비(원투) = 봉돌 무게. 찌 채비는 기존 stepUnderwater 유지.
-    const applySinkModel = (this.lureMode || this.surfMode) && !holding && !this.upKey.isDown;
-    let rigSinkMps = 0;   // 312차 — 이번 프레임 채비 침강 속도(릴링 중 바닥을 따라 내려갈 때 이 속도로 — 순간 이동 없음)
-    if (applySinkModel) {
-      this.rig.baitZ = prevZ;   // stepUnderwater 수직 침강 취소 (수평 드리프트는 유지) — 이중적용 방지
-      const bottom = this.getBottomDepthAt();
-      // 312차 — 아래 릴링 블록과 같은 판정(베일(R)이 열려 있으면 감기지 않는다 — 옛 판정은 R + 좌클릭이면 채비가 중층에 얼었다)
-      const retrieving0 = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
-      // 라인각 모델 rev2 — 실제 조류 속도(m/s)를 그대로 넘긴다 (구 cur01 클램프는 약~강조류를
-      // 전부 1로 뭉개 약조류 침강을 막았음). 조류 존 보정(조경지대=잘 가라앉음 → θ↓ / 본류 θ↑)
-      const curMps = Math.hypot(tide.x, tide.y);
-      const threshMult = 1 / Math.max(0.3, influence.sinkMult);
+      // ── 루어/봉돌 침강 물리 — 조류 세기 × 유효무게 → 중력 (LURE_SINK_PHYSICS) ──
+      // 무게가 조류 임계를 뚫어야 가라앉고, 못 뚫으면 표층에서 조류 방향으로 쓸린다.
+      // 단일 루어 = 루어 무게 / 봉돌 채비(원투) = 봉돌 무게. 찌 채비는 기존 stepUnderwater 유지.
+      const applySinkModel = (this.lureMode || this.surfMode) && !holding && !this.upKey.isDown;
+      let rigSinkMps = 0;   // 312차 — 이번 프레임 채비 침강 속도(릴링 중 바닥을 따라 내려갈 때 이 속도로 — 순간 이동 없음)
+      if (applySinkModel) {
+        this.rig.baitZ = prevZ;   // stepUnderwater 수직 침강 취소 (수평 드리프트는 유지) — 이중적용 방지
+        const bottom = this.getBottomDepthAt();
+        // 312차 — 아래 릴링 블록과 같은 판정(베일(R)이 열려 있으면 감기지 않는다 — 옛 판정은 R + 좌클릭이면 채비가 중층에 얼었다)
+        const retrieving0 = this.reeling && !this.bailOpen && this.time.now - this.pointerDownAt > 220;
+        // 라인각 모델 rev2 — 실제 조류 속도(m/s)를 그대로 넘긴다 (구 cur01 클램프는 약~강조류를
+        // 전부 1로 뭉개 약조류 침강을 막았음). 조류 존 보정(조경지대=잘 가라앉음 → θ↓ / 본류 θ↑)
+        const curMps = Math.hypot(tide.x, tide.y);
+        const threshMult = 1 / Math.max(0.3, influence.sinkMult);
 
-      if (this.lureMode && this.lureSink?.sinkType === 'floating') {
-        // 플로팅 루어 — 부력: 리트리브로 파고들고 멈추면 수면 복귀 (중력 침강 없음)
-        if (retrieving0) {
-          this.rig.baitZ = Math.min(bottom, this.rig.baitZ + this.lureSink.diveDepthPerRetrieve * 1.1 * dt);
-        } else {
-          this.rig.baitZ = Math.max(0.15, this.rig.baitZ - 0.9 * dt);
-        }
-        this.rig.settled = false;
-        this.rigSwept = false;
-
-      } else {
-        // 싱킹 루어(무게=루어) / 봉돌 채비(무게=봉돌) — 조류×무게 침강
-        const isSinkerRig = !this.lureMode && this.surfMode;
-        const weightG = isSinkerRig ? InventoryStore.getSinkerWeightG() : InventoryStore.getLureRigWeightG();
-        const body: SinkBodyType = isSinkerRig
-          ? 'sinker' : (this.lureSpec ? lureBodyType(this.lureSpec.kind) : 'softPlastic');
-        const sr = computeSinkRate(curMps, weightG, body, threshMult, this.rigSwept);   // 301 — 직전 스윕 상태 = 히스테리시스
-        this.rigSwept = sr.swept;
-        rigSinkMps = sr.sinkRateMps;
-        if (retrieving0) {
-          // 릴링 — 채비 상승은 아래 릴링 블록이 담당. 라인각만 상승각으로 표기.
-
-        } else if (sr.swept) {
-          // 조류 못 뚫음(스윕) → 침강이 거의 멎고(잔류 `residualSweptMps`) 조류 방향(하류)으로 쓸린다.
-          // 301차 — **떠오르지 않는다**(사용자 「3g 봉돌도 물에 던지면 잠길 수밖에 … 무게는 침강 속도를 가를 뿐, 가볍다고 채비가 부상하는 건 말이 안 됨」).
-          //   구 코드는 0.5m/s로 표층 0.2m까지 끌어올렸다 — 조류가 스윕각(72°) 경계에서 흔들리면 가라앉다 떠오르다를 반복해
-          //   HUD 수심이 중간중간 위로 튀었다(리포트 「채비침강이 중간중간에 위로 떠오름」). 물에 없는 부력이라 뺐다.
-          this.rig.baitZ = Math.min(bottom, this.rig.baitZ + sr.sinkRateMps * dt);
-          const sweptDx = tide.x * TUNING.sink.sweptDriftK * dt;
-          this.rig.floatX += sweptDx; this.rig.baitX += sweptDx;
-          this.rig.settled = this.rig.baitZ >= bottom - 0.05;
+        if (this.lureMode && this.lureSink?.sinkType === 'floating') {
+          // 플로팅 루어 — 부력: 리트리브로 파고들고 멈추면 수면 복귀 (중력 침강 없음)
+          if (retrieving0) {
+            this.rig.baitZ = Math.min(bottom, this.rig.baitZ + this.lureSink.diveDepthPerRetrieve * 1.1 * dt);
+          } else {
+            this.rig.baitZ = Math.max(0.15, this.rig.baitZ - 0.9 * dt);
+          }
+          this.rig.settled = false;
+          this.rigSwept = false;
 
         } else {
-          // 임계 뚫음 → 종단속도 포화 침강 (초과 무게↑ = 빠름)
-          this.rig.baitZ = Math.min(bottom, this.rig.baitZ + sr.sinkRateMps * dt);
-          this.rig.settled = this.rig.baitZ >= bottom - 0.05;
+          // 싱킹 루어(무게=루어) / 봉돌 채비(무게=봉돌) — 조류×무게 침강
+          const isSinkerRig = !this.lureMode && this.surfMode;
+          const weightG = isSinkerRig ? InventoryStore.getSinkerWeightG() : InventoryStore.getLureRigWeightG();
+          const body: SinkBodyType = isSinkerRig
+            ? 'sinker' : (this.lureSpec ? lureBodyType(this.lureSpec.kind) : 'softPlastic');
+          const sr = computeSinkRate(curMps, weightG, body, threshMult, this.rigSwept);   // 301 — 직전 스윕 상태 = 히스테리시스
+          this.rigSwept = sr.swept;
+          rigSinkMps = sr.sinkRateMps;
+          if (retrieving0) {
+            // 릴링 — 채비 상승은 아래 릴링 블록이 담당. 라인각만 상승각으로 표기.
 
-          // 205차 — 물살이 센 물때에 봉돌이 가벼우면 바닥에서 구르며 하류로 끌린다
-          // 207차 — 굴림 원인을 물살 · 파도로 나눴다. 파도는 거리(발 앞)로, 물살은 하류(옆)로 민다.
-          //   구르지 않는 봉돌은 그 자리에 멈춘다(stepUnderwater의 수평 표류를 되돌린다).
-          if (isSinkerRig && this.rig.settled) {
-            if (anchorX && !retrieving0) { this.rig.baitX = anchorX.b; this.rig.floatX = anchorX.f; }
-            if (this.sinkerHold.cause === 'current') {
-              const rollDx = Math.sign(tide.x || 1) * TUNING.tidePhase.surfRollDriftMps * dt;
-              this.rig.floatX += rollDx; this.rig.baitX += rollDx;
+          } else if (sr.swept) {
+            // 조류 못 뚫음(스윕) → 침강이 거의 멎고(잔류 `residualSweptMps`) 조류 방향(하류)으로 쓸린다.
+            // 301차 — **떠오르지 않는다**(사용자 「3g 봉돌도 물에 던지면 잠길 수밖에 … 무게는 침강 속도를 가를 뿐, 가볍다고 채비가 부상하는 건 말이 안 됨」).
+            //   구 코드는 0.5m/s로 표층 0.2m까지 끌어올렸다 — 조류가 스윕각(72°) 경계에서 흔들리면 가라앉다 떠오르다를 반복해
+            //   HUD 수심이 중간중간 위로 튀었다(리포트 「채비침강이 중간중간에 위로 떠오름」). 물에 없는 부력이라 뺐다.
+            this.rig.baitZ = Math.min(bottom, this.rig.baitZ + sr.sinkRateMps * dt);
+            const sweptDx = tide.x * TUNING.sink.sweptDriftK * dt;
+            this.rig.floatX += sweptDx; this.rig.baitX += sweptDx;
+            this.rig.settled = this.rig.baitZ >= bottom - 0.05;
+
+          } else {
+            // 임계 뚫음 → 종단속도 포화 침강 (초과 무게↑ = 빠름)
+            this.rig.baitZ = Math.min(bottom, this.rig.baitZ + sr.sinkRateMps * dt);
+            this.rig.settled = this.rig.baitZ >= bottom - 0.05;
+
+            // 205차 — 물살이 센 물때에 봉돌이 가벼우면 바닥에서 구르며 하류로 끌린다
+            // 207차 — 굴림 원인을 물살 · 파도로 나눴다. 파도는 거리(발 앞)로, 물살은 하류(옆)로 민다.
+            //   구르지 않는 봉돌은 그 자리에 멈춘다(stepUnderwater의 수평 표류를 되돌린다).
+            if (isSinkerRig && this.rig.settled) {
+              if (anchorX && !retrieving0) { this.rig.baitX = anchorX.b; this.rig.floatX = anchorX.f; }
+              if (this.sinkerHold.cause === 'current') {
+                const rollDx = Math.sign(tide.x || 1) * TUNING.tidePhase.surfRollDriftMps * dt;
+                this.rig.floatX += rollDx; this.rig.baitX += rollDx;
+              }
             }
           }
         }
       }
-    }
 
-    // ── 뒷줄견제(H) = 줄을 손으로 잡아 그 지점에 홀드 ──
-    // 누른 순간 0.2m만 살짝 떠오른 뒤 정지. 침강/드리프트 없음(driftBrake 0),
-    // 속조류에 의한 목줄 정렬(A)만 진행된다. (전유동 침강 정지도 이 로직이 포괄)
-    if (holding) {
-      if (this.holdAnchorZ === null) {
-        this.holdAnchorZ = Math.max(0.25, prevZ - TUNING.hold.liftM);
-      }
-      // 뒷줄견제 = 원줄을 손끝으로 잡아 채비를 그 지점에 세움 — 거의 제자리(≈0.02m) 정지.
-      // (구 HOLD_LIFT_M 2m 급상승 폐기 — 실제 뒷줄견제는 손가락 두 마디 수준)
-      this.rig.baitZ = Math.max(this.holdAnchorZ, prevZ - TUNING.hold.liftRateMps * dt);
-      this.rig.settled = false;
-      // ── 찌는 그 자리에 멈추지만(driftBrake 0) 속조류가 목줄·미끼를 하류로 밀어
-      //    downstream으로 펴진다 — 정렬도(A)가 오를수록·조류 셀수록 더 벌어져 "펴지는" 느낌.
-      //    stepUnderwater가 baitX를 (멈춘)찌로 수렴시켜 수직으로 모으는 것을 여기서 덮어써,
-      //    찌 하류로 목표 오프셋만큼 벌어지게 한다.
-      const align = this.lineTension.alignmentIndex;
-      const extendM = Phaser.Math.Clamp(tide.x * SUBRIG_EXTEND_K * (0.35 + 0.65 * align), -5, 5);
-      const targetBaitX = this.rig.floatX + extendM;
-      this.rig.baitX += (targetBaitX - this.rig.baitX) * Math.min(1, dt * 1.6);
-    } else {
-      this.holdAnchorZ = null;
-    }
-
-    // ── 리프트 (방향키 ↑ 홀드): 채비/루어를 수면 쪽으로 — 떼면 다시 침강 ──
-    if (this.upKey.isDown) {
-      this.rig.baitZ = Math.max(0.3, this.rig.baitZ - 1.1 * dt);
-      if (this.rigPose !== 'twitch') { this.rigPose = 'lift'; this.poseTimer = 0.2; }
-    } else if (this.rigPose === 'lift') {
-      this.rigPose = 'fall';
-      this.poseTimer = 1.2;
-    }
-
-    // ── 릴링 (좌클릭 홀드 220ms+): 거리 좁힘 + 화면 좌/우측에 따른 방향 당김 ──
-    //   136차 — **베일이 열려 있으면 감을 수 없다**(스풀이 헛돈다). R을 떼야 회수가 시작된다.
-    const spoolOpen = !!this.bailOpen;
-    const retrieving = this.reeling && !spoolOpen && this.time.now - this.pointerDownAt > 220;
-    let frameReelMps = 0;
-    if (retrieving && !this.cfg.hole) {
-      const p = this.input.activePointer;
-      const side = p.x < GAME_WIDTH / 2 ? -1 : 1;   // 좌측 화면 릴링 = 좌로 당김
-      const cross = this.tidal.crossSpeedNow(kstHour());   // 288차 — 기기 시간대가 아니라 KST
-      // 조류 순방향 릴링은 빠르고, 역방향은 저항으로 느리다 (대신 입질 유도 리액션)
-      const withCurrent = Math.sign(cross) === side;
-      const reelMps = 1.7 * (withCurrent ? 1.4 : 0.65);
-      frameReelMps = reelMps;
-      if (!this.fp3dSound) this.tickReelSound(dt, reelMps, 0.05);   // 211차 — 빈 채비 감는 딸깍(373 B — 엔진 소리가 켜져 있으면 엔진 기어 소리)
-      this.distM = Math.max(0, this.distM - reelMps * dt);
-      this.rig.floatX += side * (withCurrent ? 0.9 : 0.45) * dt;
-      this.rig.baitX += side * (withCurrent ? 0.9 : 0.45) * dt;
-      // 릴링하면 채비가 조금씩 상층으로 떠오른다 (루어 리트리브)
-      const zReel0 = this.rig.baitZ;
-      this.rig.baitZ = Math.max(0.3, this.rig.baitZ - 0.28 * dt);
-      // 207차 — 원투 봉돌은 무거울수록 바닥을 긁으며 끌려온다(60g 이상은 거의 뜨지 않는다) — 여 위라면 이때 걸린다
-      // 312차 — 옛 식(`baitZ = bed − (bed − baitZ) · liftK`)은 **매 프레임** 바닥까지의 높이를 liftK배로 줄였다(dt 없음).
-      //   중층에 있던 채비도 감기 시작하면 0.15초 안에 바닥으로 꽂혔고(3호 11g · 60fps — 약 4m/s) 프레임 수에 따라 빠르기가 달랐다
-      //   (사용자 리포트 「천천히 채비를 내리다가 … 릴링을 하니까 밑채비가 갑자기 땅에 가깝게 내려가 버리네」).
-      //   지금: 떠오름은 무게대로(무거울수록 덜) · 바닥을 따라가는 것은 **이미 바닥에 있던** 무거운 봉돌만 · 내려갈 때는 그 채비의 침강 속도로.
-      if (this.surfMode && !this.lureMode) {
-        const liftK = Phaser.Math.Clamp(1 - InventoryStore.getSinkerWeightG() / 60, 0, 1);
-        this.rig.baitZ = zReel0 - (zReel0 - this.rig.baitZ) * liftK;
-        const clear = TUNING.seabed.rigClearanceM;
-        const wasOnBed = prevZ >= bedHereM - clear - 0.05;
-        const dragging = wasOnBed && liftK < 0.5;
-        if (dragging) {
-          const floor = this.seabed.depthAt(this.distM) - clear;   // 끌려온 자리의 바닥(아래 지형 관통 방지와 같은 여유)
-          if (this.rig.baitZ < floor) this.rig.baitZ = Math.min(floor, this.rig.baitZ + Math.max(rigSinkMps, 0.3) * dt);
+      // ── 뒷줄견제(H) = 줄을 손으로 잡아 그 지점에 홀드 ──
+      // 누른 순간 0.2m만 살짝 떠오른 뒤 정지. 침강/드리프트 없음(driftBrake 0),
+      // 속조류에 의한 목줄 정렬(A)만 진행된다. (전유동 침강 정지도 이 로직이 포괄)
+      if (holding) {
+        if (this.holdAnchorZ === null) {
+          this.holdAnchorZ = Math.max(0.25, prevZ - TUNING.hold.liftM);
         }
-        this.rig.settled = dragging;
-      }
-      if (this.rigPose !== 'twitch' && this.rigPose !== 'lift') this.rigPose = 'retrieve';
-      if (!withCurrent && Math.random() < dt * 0.5) this.biteEngine.triggerReactionLift();
-
-      // ── 채비 회수: 플레이어 발앞(0.5m)까지 다 감으면 회수 → 탑다운 복귀 (모든 조법 공통) ──
-      if (this.distM <= 0.5) {
-        this.retrieveRig();
-        return;
-      }
-    } else if (this.rigPose === 'retrieve') {
-      this.rigPose = 'idle';
-    }
-
-    // ── Task 7 §1/§2: ←/→ = 채비 횡 이동 (조류 방향·세기 연동. 정면뷰·수평뷰에만 영향) ──
-    // 순류=크게 흘러가고, 역강류=막힘(제자리)이며 릴링 병행 시에만 조금씩 거슬러 이동한다.
-    const moveDir: -1 | 1 | 0 = this.steerLeftKey?.isDown ? -1 : this.steerRightKey?.isDown ? 1 : 0;
-    if (moveDir !== 0) {
-      const rate = this.lateralMoveRate(moveDir, tide.x, retrieving);
-      const dx = moveDir * rate * dt;
-      // 역류를 거스르는 방향이면 이번 프레임 자연 조류 드리프트를 상쇄 → 흐름만 멈추고 제자리
-      const against = Math.sign(tide.x) === -moveDir && Math.abs(tide.x) >= TUNING.castMove.stillCur;
-      if (against) this.rig.floatX -= tide.x * lt.driftBrake * dt;
-      if (this.surfMode || this.lureMode) {
-        // 찌 없음 — 원줄과 직결: 터미널(찌 없이 봉돌/루어)을 직접 이동 (§2-2)
-        this.rig.floatX += dx; this.rig.baitX += dx;
+        // 뒷줄견제 = 원줄을 손끝으로 잡아 채비를 그 지점에 세움 — 거의 제자리(≈0.02m) 정지.
+        // (구 HOLD_LIFT_M 2m 급상승 폐기 — 실제 뒷줄견제는 손가락 두 마디 수준)
+        this.rig.baitZ = Math.max(this.holdAnchorZ, prevZ - TUNING.hold.liftRateMps * dt);
+        this.rig.settled = false;
+        // ── 찌는 그 자리에 멈추지만(driftBrake 0) 속조류가 목줄·미끼를 하류로 밀어
+        //    downstream으로 펴진다 — 정렬도(A)가 오를수록·조류 셀수록 더 벌어져 "펴지는" 느낌.
+        //    stepUnderwater가 baitX를 (멈춘)찌로 수렴시켜 수직으로 모으는 것을 여기서 덮어써,
+        //    찌 하류로 목표 오프셋만큼 벌어지게 한다.
+        const align = this.lineTension.alignmentIndex;
+        const extendM = Phaser.Math.Clamp(tide.x * SUBRIG_EXTEND_K * (0.35 + 0.65 * align), -5, 5);
+        const targetBaitX = this.rig.floatX + extendM;
+        this.rig.baitX += (targetBaitX - this.rig.baitX) * Math.min(1, dt * 1.6);
       } else {
-        // 찌 채비 — 찌(floatX)가 선행 이동, 속채비(baitX)는 stepUnderwater 추종으로 뒤따름 (§2-1)
-        this.rig.floatX += dx;
+        this.holdAnchorZ = null;
       }
-      // 위치 이동은 루어 액션이 아니므로 rigPose(→lureActionMult)를 건드리지 않는다
-    }
 
-    // ── 지형 관통 방지 (스펙 §2-A — 핵심 버그 수정): 채비는 항상 바닥 위 clearance 유지 ──
-    // stepUnderwater의 zMaxM은 '하강 한계'일 뿐 이미 깊이 내려간 채비를 끌어올리지 않는다.
-    // 깊은 물에서 가라앉은 채비가 얕은 여밭(융기) 쪽으로 흘러/끌려오면 릴링 상승(0.28m/s)이
-    // 융기 속도를 못 따라가 바닥을 파고들던 문제 — 매프레임 바닥 위로 부드럽게 끌어올린다.
-    {
-      const ceilFromBed = Math.max(0.3, this.seabed.depthAt(this.distM) - TUNING.seabed.rigClearanceM);
-      if (this.rig.baitZ > ceilFromBed) {
-        this.rig.baitZ = Math.max(ceilFromBed, this.rig.baitZ - TUNING.seabed.followRiseMps * dt);
-        this.rig.settled = this.rig.baitZ >= ceilFromBed - 0.05;
+      // ── 리프트 (방향키 ↑ 홀드): 채비/루어를 수면 쪽으로 — 떼면 다시 침강 ──
+      if (this.upKey.isDown) {
+        this.rig.baitZ = Math.max(0.3, this.rig.baitZ - 1.1 * dt);
+        if (this.rigPose !== 'twitch') { this.rigPose = 'lift'; this.poseTimer = 0.2; }
+      } else if (this.rigPose === 'lift') {
+        this.rigPose = 'fall';
+        this.poseTimer = 1.2;
       }
-    }
 
-    // ══ 136차 스풀 구속 — 채비 위치의 **마지막 심판** ══
-    //  풀려나간 원줄(lineOutM)보다 채비가 멀어질 수는 없다. 줄이 팽팽해지면 채비는
-    //  반지름 lineOutM 구면에 갇혀 **호를 그리며 끌려온다**(진자) — 조류에 밀릴수록 얕아지고,
-    //  가라앉을수록 가까워진다. 이것이 "스풀 없이는 릴링하면 유저 쪽으로 당겨져 온다"의 정체다.
-    //  R(베일 개방)을 누르면 줄이 계속 나가 채비가 조류를 타고 자유롭게 흘러간다(전유동·흘림).
-    this.stepSpoolConstraint(dt, tide, spoolOpen, frameReelMps);
+      // ── 릴링 (좌클릭 홀드 220ms+): 거리 좁힘 + 화면 좌/우측에 따른 방향 당김 ──
+      //   136차 — **베일이 열려 있으면 감을 수 없다**(스풀이 헛돈다). R을 떼야 회수가 시작된다.
+      const spoolOpen = !!this.bailOpen;
+      const retrieving = this.reeling && !spoolOpen && this.time.now - this.pointerDownAt > 220;
+      let frameReelMps = 0;
+      if (retrieving && !this.cfg.hole) {
+        // 383 화면 왼쪽 · 오른쪽에 따라 당기던 규칙은 걷었다(사용자 결정 — 채비는 대 방향대로 · 찌 · 원투는 엔진 흘림 물리)
+        const reelMps = 1.7;
+        frameReelMps = reelMps;
+        if (!this.fp3dSound) this.tickReelSound(dt, reelMps, 0.05);   // 211차 — 빈 채비 감는 딸깍(373 B — 엔진 소리가 켜져 있으면 엔진 기어 소리)
+        this.distM = Math.max(0, this.distM - reelMps * dt);
+        // 릴링하면 채비가 조금씩 상층으로 떠오른다 (루어 리트리브)
+        const zReel0 = this.rig.baitZ;
+        this.rig.baitZ = Math.max(0.3, this.rig.baitZ - 0.28 * dt);
+        // 207차 — 원투 봉돌은 무거울수록 바닥을 긁으며 끌려온다(60g 이상은 거의 뜨지 않는다) — 여 위라면 이때 걸린다
+        // 312차 — 옛 식(`baitZ = bed − (bed − baitZ) · liftK`)은 **매 프레임** 바닥까지의 높이를 liftK배로 줄였다(dt 없음).
+        //   중층에 있던 채비도 감기 시작하면 0.15초 안에 바닥으로 꽂혔고(3호 11g · 60fps — 약 4m/s) 프레임 수에 따라 빠르기가 달랐다
+        //   (사용자 리포트 「천천히 채비를 내리다가 … 릴링을 하니까 밑채비가 갑자기 땅에 가깝게 내려가 버리네」).
+        //   지금: 떠오름은 무게대로(무거울수록 덜) · 바닥을 따라가는 것은 **이미 바닥에 있던** 무거운 봉돌만 · 내려갈 때는 그 채비의 침강 속도로.
+        if (this.surfMode && !this.lureMode) {
+          const liftK = Phaser.Math.Clamp(1 - InventoryStore.getSinkerWeightG() / 60, 0, 1);
+          this.rig.baitZ = zReel0 - (zReel0 - this.rig.baitZ) * liftK;
+          const clear = TUNING.seabed.rigClearanceM;
+          const wasOnBed = prevZ >= bedHereM - clear - 0.05;
+          const dragging = wasOnBed && liftK < 0.5;
+          if (dragging) {
+            const floor = this.seabed.depthAt(this.distM) - clear;   // 끌려온 자리의 바닥(아래 지형 관통 방지와 같은 여유)
+            if (this.rig.baitZ < floor) this.rig.baitZ = Math.min(floor, this.rig.baitZ + Math.max(rigSinkMps, 0.3) * dt);
+          }
+          this.rig.settled = dragging;
+        }
+        if (this.rigPose !== 'twitch' && this.rigPose !== 'lift') this.rigPose = 'retrieve';
+
+        // ── 채비 회수: 플레이어 발앞(0.5m)까지 다 감으면 회수 → 탑다운 복귀 (모든 조법 공통) ──
+        if (this.distM <= 0.5) {
+          this.retrieveRig();
+          return;
+        }
+      } else if (this.rigPose === 'retrieve') {
+        this.rigPose = 'idle';
+      }
+
+      // ── 지형 관통 방지 (스펙 §2-A — 핵심 버그 수정): 채비는 항상 바닥 위 clearance 유지 ──
+      // stepUnderwater의 zMaxM은 '하강 한계'일 뿐 이미 깊이 내려간 채비를 끌어올리지 않는다.
+      // 깊은 물에서 가라앉은 채비가 얕은 여밭(융기) 쪽으로 흘러/끌려오면 릴링 상승(0.28m/s)이
+      // 융기 속도를 못 따라가 바닥을 파고들던 문제 — 매프레임 바닥 위로 부드럽게 끌어올린다.
+      {
+        const ceilFromBed = Math.max(0.3, this.seabed.depthAt(this.distM) - TUNING.seabed.rigClearanceM);
+        if (this.rig.baitZ > ceilFromBed) {
+          this.rig.baitZ = Math.max(ceilFromBed, this.rig.baitZ - TUNING.seabed.followRiseMps * dt);
+          this.rig.settled = this.rig.baitZ >= ceilFromBed - 0.05;
+        }
+      }
+
+      // ══ 136차 스풀 구속 — 채비 위치의 **마지막 심판** ══
+      //  풀려나간 원줄(lineOutM)보다 채비가 멀어질 수는 없다. 줄이 팽팽해지면 채비는
+      //  반지름 lineOutM 구면에 갇혀 **호를 그리며 끌려온다**(진자) — 조류에 밀릴수록 얕아지고,
+      //  가라앉을수록 가까워진다. 이것이 "스풀 없이는 릴링하면 유저 쪽으로 당겨져 온다"의 정체다.
+      //  R(베일 개방)을 누르면 줄이 계속 나가 채비가 조류를 타고 자유롭게 흘러간다(전유동·흘림).
+      this.stepSpoolConstraint(dt, tide, spoolOpen, frameReelMps);
+    }
     if (this.cfg.hole && this.applyHoleRig()) return;
 
     const hold = isHoldState(this.rig);
@@ -1858,7 +1893,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       dtSec: dt,
       // 조경지대(Hit Zone) 1.6배 / 본대조류 0.35배 — 조류 존 입질 배율
       // × 피딩타임 활성도(계절/조류/날씨) × 필드 이벤트(보일링 링/스쿨 히트) 보너스
-      baseProbPerSec: 0.035 * baitAffinity * indexModifier * this.presenceRate * influence.biteMult * this.lureActionMult
+      baseProbPerSec: 0.035 * baitAffinity * indexModifier * this.presenceRate * this.driftBiteK(influence) * this.lureActionMult
         // 136차 — 고장난 채비는 입질을 깎는다 (찌 부력 변성 ×0.78 / 루어 부분 파손 ×0.72)
         * gearBiteMult(InventoryStore.rigFloat?.fault)
         * gearBiteMult(this.lureMode ? InventoryStore.rigLure?.fault : undefined)
@@ -3284,9 +3319,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private updateChumParcels(dt: number, hoursNow: number): void {
     if (this.chumParcels.length > 0) {
       for (const pc of this.chumParcels) {
-        const inf = this.tidal.calc({ x: pc.x, y: pc.d, z: pc.z }, 0, hoursNow);
+        // 383 찌 · 원투는 채비와 같은 흐름(엔진 흐름 장)으로 흘린다
+        const fl = this.physDrift ? this.fp3d?.api?.flowLocal(pc.d, pc.x, pc.z) : null;
+        const inf = fl ? null : this.tidal.calc({ x: pc.x, y: pc.d, z: pc.z }, 0, hoursNow);
         // rev2: 국소 지형(seabed.depthAt) 주입 — 관통 금지 + 접촉 시 코팅 시작 (§2-4)
-        stepChum(pc, dt, { x: inf.force.x, d: inf.force.y }, this.cfg.zMaxM,
+        stepChum(pc, dt, fl ? { x: fl.x, d: fl.d } : { x: inf!.force.x, d: inf!.force.y }, this.cfg.zMaxM,
           (d) => this.seabed.depthAt(d));
       }
       // rev2: 수명(8s) 초과 or 코팅 페이드 종료 = 완전 제거
@@ -3479,11 +3516,16 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     layer.ext.hole = this.cfg.hole ? this.holeExt() : null;
     if (this.fpState === 'drift') {
       api.F.bail = !!this.bailOpen;
-      layer.ext.rig = this.cfg.hole ? null : { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
+      // 383 찌 · 원투는 엔진 흘림 물리가 채비를 쥔다(rig = null) · 루어는 게임이 자리를 넘긴다
+      const phys = this.physDrift;
+      layer.ext.drift = phys ? this.driftExt() : null;
+      layer.ext.flowVis = phys;
+      api.IN.hold = !!this.hKey?.isDown;
+      layer.ext.rig = this.cfg.hole || phys ? null : { dist: Math.max(1, this.distM), lat: this.rig.floatX, settle: this.rig.settled ? 1 : 0.4 };
       layer.ext.floatSink = this.floatSinkVisM;
       layer.ext.tipKg = this.surfMode ? Math.min(1.5, this.floatSinkVisM * 2) : 0;   // 원투 · 루어 — 찌 대신 초릿대가 까딱
     } else {
-      layer.ext.rig = null; layer.ext.floatSink = 0; layer.ext.tipKg = 0;
+      layer.ext.rig = null; layer.ext.floatSink = 0; layer.ext.tipKg = 0; layer.ext.flowVis = false;
     }
     // 실시간 시계 — 1분마다 해 자리 · 하늘
     if (this.time.now - this.fp3dSkyAt > 60_000) {
@@ -3580,7 +3622,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.fpState === 'drift') return [
       { at: 'tip', k: 'RMB', w: '챔질' },
       { at: 'reel', k: 'LMB', w: '감기' }, { at: 'reel', k: 'Wheel', w: '드랙' }, { at: 'reel', k: 'R', w: '베일' },
-      { at: 'low', k: '← →', w: '채비 옮기기' }, { at: 'low', k: 'ESC', w: '메뉴' },
+      { at: 'low', k: 'H', w: '뒷줄 잡기' }, { at: 'low', k: 'ESC', w: '메뉴' },
     ];
     return [];
   }

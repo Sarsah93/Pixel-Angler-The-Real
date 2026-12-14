@@ -5879,7 +5879,7 @@ export class RegionFieldScene extends Phaser.Scene {
       MultiplayerClient.setActivity('fishing');   // 145차 — 이름표 옆 배지 + 밀어내기 제외
       TitleStore.recordCast();   // 203차 — 새벽 첫 줄 · 출조 캐스팅
       return {
-        zMaxM, castDistanceM, reefSeed, region: this.region, shoreKind, fieldEvent,
+        zMaxM, castDistanceM, reefSeed, region: this.region, dataRegion: this.seamlessDef?.dataRegion, shoreKind, fieldEvent,   // 383 dataRegion = 조석 예보 · 지역 조류
         spotKind: this.standingSpotKind(),
         footing: this.standingFooting(), tideLiftM: this.tideLiftM(),
         splashed: true,   // 362 — 풍덩은 필드 착수에서 이미 울렸다

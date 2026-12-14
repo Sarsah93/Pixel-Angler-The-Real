@@ -623,6 +623,10 @@ export {
 } from './simulation/LureRig.js';
 export type { FightPattern, FightInput, FightEvent, FightStatus, FightingFishSpec } from './simulation/FightingPhase.js';
 export { FightingPhase } from './simulation/FightingPhase.js';
+export type { FlowVec, ShoreInfo, CurrentFieldSpec, DriftBiteInput } from './simulation/CurrentField.js';
+export { currentAt, seamAt, tideFlowFromLevels, regionTideFlowOf, driftBiteMult, windGust, windRodKg, REGION_TIDE_FLOW, SHORE_BLEND_M, COUNTER_BAND_M, FLOW_POWER } from './simulation/CurrentField.js';   // 383 물 흐름 장
+export type { DriftVec3, RigDriftKind, RigDriftPartKind, RigDriftSpec, RigDriftEnv, RigDriftInput, RigDriftPart, RigDriftState } from './simulation/RigDrift.js';
+export { createRigDrift, stepRigDrift, mainLength, rigSlackM } from './simulation/RigDrift.js';   // 383 채비 흘림 물리
 export type { FightGroup, RarityTier, FishRarityInfo } from './simulation/FishRarity.js';
 export {
   fightGroupOf, fightBurstMult, fightBodyFormOf, fishReferenceLengthCm, fishRarity, RARITY_STYLE, lineStrengthKg,

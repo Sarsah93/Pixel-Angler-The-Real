@@ -19,7 +19,7 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-WMVanq/entry.ts
+  // ../../../tmp/castsim-31Bzgv/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
@@ -41,17 +41,28 @@ var CASTSIM = (() => {
     castTimingSteps: () => castTimingSteps,
     castWindowMs: () => castWindowMs,
     chargePowerAt: () => chargePowerAt,
+    createRigDrift: () => createRigDrift,
+    currentAt: () => currentAt,
     defaultDragNotch: () => defaultDragNotch,
     dragBandOf: () => dragBandOf,
     dragKgAtNotch: () => dragKgAtNotch,
     dragNotchForLineFrac: () => dragNotchForLineFrac,
+    driftBiteMult: () => driftBiteMult,
     evaluateCastTrigger: () => evaluateCastTrigger,
     hooksetDragMult: () => hooksetDragMult,
     lineDiaMmOf: () => lineDiaMmOf,
+    mainLength: () => mainLength,
+    regionTideFlowOf: () => regionTideFlowOf,
+    rigSlackM: () => rigSlackM,
+    seamAt: () => seamAt,
+    stepRigDrift: () => stepRigDrift,
     swingReleaseAtMs: () => swingReleaseAtMs,
     swingThetaAt: () => swingThetaAt,
     swingTotalMs: () => swingTotalMs,
-    threeQuarterSkill: () => threeQuarterSkill
+    threeQuarterSkill: () => threeQuarterSkill,
+    tideFlowFromLevels: () => tideFlowFromLevels,
+    windGust: () => windGust,
+    windRodKg: () => windRodKg
   });
 
   // packages/core/src/simulation/CastRelease.ts
@@ -1938,6 +1949,467 @@ var CASTSIM = (() => {
       };
     }
   };
+
+  // packages/core/src/simulation/CurrentField.ts
+  var D2R = Math.PI / 180;
+  var SHORE_BLEND_M = 35;
+  var COUNTER_BAND_M = 5;
+  var FLOW_POWER = 1 / 7;
+  var WIND_DRIFT_FRAC = 0.03;
+  var WIND_DRIFT_DEPTH_M = 0.8;
+  function tideFlowFromLevels(prevM, nextM, dtH, rangeM) {
+    const slope = (nextM - prevM) / Math.max(1e-3, dtH);
+    const maxSlope = Math.PI * Math.max(0.05, rangeM) / 12.42;
+    return { flow01: Math.min(1, Math.abs(slope) / maxSlope), flooding: slope >= 0 };
+  }
+  function dirOf(deg) {
+    return [Math.sin(deg * D2R), -Math.cos(deg * D2R)];
+  }
+  function eddy(x, z, tSec) {
+    const a = Math.sin(x / 41 + tSec / 37) + Math.sin(z / 67 - tSec / 89);
+    const b = Math.cos((x + z) / 53 + tSec / 61);
+    return { k: 1 + 0.18 * a * 0.5, turnDeg: 14 * b };
+  }
+  function shoreWeight(s) {
+    return s ? Math.exp(-Math.max(0, s.distM) / SHORE_BLEND_M) : 0;
+  }
+  function currentAt(f, x, z, depthM, tSec) {
+    const base = f.regionMaxMps * Math.max(0, Math.min(1, f.flow01));
+    const outDeg = f.floodBearingDeg + (f.flooding ? 0 : 180);
+    const shore = f.shoreAt ? f.shoreAt(x, z) : null;
+    const w = shoreWeight(shore);
+    let [ux, uz] = dirOf(outDeg);
+    let speed = base;
+    if (shore && w > 0.01) {
+      const [nx, nz] = dirOf(shore.toLandDeg);
+      const along = ux * nx + uz * nz;
+      let tx = ux - along * nx, tz = uz - along * nz;
+      const tl = Math.hypot(tx, tz) || 1;
+      tx /= tl;
+      tz /= tl;
+      ux = ux * (1 - w) + tx * w;
+      uz = uz * (1 - w) + tz * w;
+      const ul = Math.hypot(ux, uz) || 1;
+      ux /= ul;
+      uz /= ul;
+      speed *= 1 - 0.4 * w;
+      if (shore.distM < COUNTER_BAND_M) {
+        const c = 1 - shore.distM / COUNTER_BAND_M;
+        ux = ux * (1 - 1.6 * c) - nx * 0.5 * c;
+        uz = uz * (1 - 1.6 * c) - nz * 0.5 * c;
+      }
+    }
+    const e = eddy(x, z, tSec);
+    const tr = e.turnDeg * D2R;
+    const rx = ux * Math.cos(tr) - uz * Math.sin(tr), rz = ux * Math.sin(tr) + uz * Math.cos(tr);
+    speed *= e.k;
+    const h = Math.max(1, f.bottomDepthAt ? f.bottomDepthAt(x, z) : 10);
+    const d = Math.max(0, Math.min(h, depthM));
+    const above = Math.max(0.02, (h - d) / h);
+    const vk = Math.pow(above, FLOW_POWER);
+    const veer = 12 * (d / h) * D2R;
+    let vx = (rx * Math.cos(veer) - rz * Math.sin(veer)) * speed * vk;
+    let vz = (rx * Math.sin(veer) + rz * Math.cos(veer)) * speed * vk;
+    if (f.windMps > 0 && d < WIND_DRIFT_DEPTH_M * 3) {
+      const [wx, wz] = dirOf(f.windToDeg);
+      const k = WIND_DRIFT_FRAC * f.windMps * Math.exp(-d / WIND_DRIFT_DEPTH_M);
+      vx += wx * k;
+      vz += wz * k;
+    }
+    return { x: vx, y: 0, z: vz };
+  }
+  function seamAt(f, x, z) {
+    const s = f.shoreAt ? f.shoreAt(x, z) : null;
+    if (!s) return 0;
+    const mid = SHORE_BLEND_M * Math.LN2;
+    const d = Math.abs(s.distM - mid);
+    return d >= 5 ? 0 : (1 - d / 5) * Math.min(1, f.flow01 * 2.5);
+  }
+  var REGION_TIDE_FLOW = {
+    east: { maxMps: 0.15, floodBearingDeg: 0 },
+    // 동해 — 조차가 작아 약하다 · 밀물은 북쪽으로(어림)
+    ulleung: { maxMps: 0.2, floodBearingDeg: 20 },
+    south: { maxMps: 0.6, floodBearingDeg: 60 },
+    // 남해 · 대한해협 — 밀물은 북동(어림)
+    jeju: { maxMps: 0.7, floodBearingDeg: 90 },
+    // 제주 — 밀물은 동쪽(어림)
+    west: { maxMps: 1, floodBearingDeg: 20 }
+    // 서해 — 조차가 커 세다 · 밀물은 북북동(어림)
+  };
+  function regionTideFlowOf(region) {
+    const r = region.toLowerCase();
+    if (r.includes("ulleung") || r.includes("dokdo")) return REGION_TIDE_FLOW.ulleung;
+    if (r.includes("jeju")) return REGION_TIDE_FLOW.jeju;
+    if (r.includes("taean") || r.includes("incheon") || r.includes("gunsan") || r.includes("boryeong")) return REGION_TIDE_FLOW.west;
+    if (r.includes("busan") || r.includes("geoje") || r.includes("yeosu") || r.includes("tongyeong") || r.includes("namhae")) return REGION_TIDE_FLOW.south;
+    return REGION_TIDE_FLOW.east;
+  }
+  function driftBiteMult(o) {
+    let k = 1 + 0.6 * Math.max(0, Math.min(1, o.seam));
+    if (o.shoreM > 60 && o.speedMps > 0.45) k *= 1 - 0.65 * Math.min(1, (o.speedMps - 0.45) / 0.35);
+    if (o.floatRig) {
+      const s = Math.max(0, o.slipMps);
+      k *= s <= 0.06 ? 1.2 : s >= 0.3 ? 0.8 : 1.2 - 0.4 * ((s - 0.06) / 0.24);
+    }
+    return k;
+  }
+  function windGust(tSec) {
+    const tau = Math.PI * 2;
+    const k = 1 + 0.24 * Math.sin(tau * tSec / 7.3) + 0.16 * Math.sin(tau * tSec / 3.1 + 1.7) + 0.1 * Math.sin(tau * tSec / 1.3 + 0.4);
+    const turnDeg = 12 * Math.sin(tau * tSec / 11 + 0.9) + 6 * Math.sin(tau * tSec / 4.7);
+    return { k: Math.max(0.45, k), turnDeg };
+  }
+  function windRodKg(windMps, rodLenM = 4.5) {
+    return 0.5 * 1.2 * 1 * rodLenM * 0.01 * windMps * windMps / 9.81 / 3;
+  }
+
+  // packages/core/src/simulation/RigDrift.ts
+  var G2 = 9.81;
+  var RHO_W = 1025;
+  var RHO_AIR2 = 1.2;
+  var RHO_NYLON = 1140;
+  var RHO_LEAD = 11300;
+  var FLOAT_LEN_M = 0.12;
+  var LEADER_PTS = 4;
+  var BAIT_SEG_M = 0.4;
+  var BOTTOM_MU = 0.6;
+  var SLIDE_START_M = 0.25;
+  var SLIDE_MIN_M = 0.15;
+  var SLIDE_LIFT_K = 1.3;
+  var LINE_AXIAL_DRAG = 0.02;
+  var SURFACE_LINE_WET = 0.5;
+  var SUB_DT2 = 1 / 240;
+  var ITERS = 8;
+  var TENSION_TAU = 0.18;
+  function vlen(x, y, z) {
+    return Math.hypot(x, y, z);
+  }
+  function mkPart(kind, p, m, wN, cda) {
+    return { kind, x: p.x, y: p.y, z: p.z, vx: 0, vy: 0, vz: 0, m, wN, cda };
+  }
+  function leadPart(p, massKg) {
+    const r = Math.cbrt(3 * massKg / (4 * Math.PI * RHO_LEAD));
+    return mkPart("sinker", p, massKg, massKg * G2 * (1 - RHO_W / RHO_LEAD), 0.5 * Math.PI * r * r);
+  }
+  function createRigDrift(spec, tip, land, env, slackM = 2) {
+    const nMain = Math.max(6, spec.linePoints ?? 20);
+    const chord = vlen(land.x - tip.x, land.y - tip.y, land.z - tip.z);
+    const lineOut = chord + Math.max(0, slackM);
+    const segM = lineOut / nMain;
+    const dia = Math.max(0.08, spec.lineDiaMm) / 1e3;
+    const lineSegMass = RHO_NYLON * Math.PI * (dia / 2) ** 2 * segM;
+    const lineW = lineSegMass * G2 * (1 - RHO_W / RHO_NYLON);
+    const lineCda = 1.2 * dia * segM * (spec.kind === "float" ? SURFACE_LINE_WET : 1);
+    const parts = [mkPart("tip", tip, 0, 0, 0)];
+    for (let i = 1; i < nMain; i++) {
+      const t = i / nMain;
+      const x = tip.x + (land.x - tip.x) * t, z = tip.z + (land.z - tip.z) * t;
+      const y = Math.max(env.surfaceY(x, z) - 0.02, tip.y + (land.y - tip.y) * t);
+      parts.push(mkPart("line", { x, y, z }, lineSegMass, lineW, lineCda));
+    }
+    const surf = env.surfaceY(land.x, land.z);
+    const sliding = spec.kind === "float" && spec.sliding !== false;
+    const slideLen = sliding ? Math.min(SLIDE_START_M, Math.max(0.2, spec.leaderM)) : Math.max(0.2, spec.leaderM);
+    const leaderSeg = slideLen / LEADER_PTS;
+    const leaderMass = 2e-5;
+    let iFloat = -1;
+    let iSinker;
+    if (spec.kind === "float") {
+      const fm = Math.max(1, spec.floatMassG ?? 6) / 1e3;
+      iFloat = parts.length;
+      parts.push(mkPart("float", { x: land.x, y: surf, z: land.z }, fm, fm * G2, 0.8 * 0.02 * 0.05));
+      for (let i = 1; i < LEADER_PTS; i++) {
+        parts.push(mkPart("leader", { x: land.x, y: surf - 0.05 * i, z: land.z }, leaderMass, leaderMass * G2 * 0.1, 1.2 * 18e-5 * leaderSeg));
+      }
+      iSinker = parts.length;
+      parts.push(leadPart({ x: land.x, y: surf - 0.2, z: land.z }, Math.max(0.3, spec.sinkerG) / 1e3));
+    } else {
+      iSinker = parts.length;
+      parts.push(leadPart({ x: land.x, y: surf - 0.05, z: land.z }, Math.max(1, spec.sinkerG) / 1e3));
+      for (let i = 1; i < LEADER_PTS; i++) {
+        parts.push(mkPart("leader", { x: land.x, y: surf - 0.05, z: land.z }, leaderMass, leaderMass * G2 * 0.1, 1.2 * 25e-5 * leaderSeg));
+      }
+    }
+    const iBait = parts.length;
+    const bm = Math.max(0.3, spec.baitG) / 1e3;
+    parts.push(mkPart("bait", { x: land.x, y: surf - 0.25, z: land.z }, bm, bm * G2 * 0.15, 0.9 * 8e-3 * 0.02));
+    return {
+      spec,
+      parts,
+      nMain,
+      lineOut,
+      leaderSeg,
+      slideLen,
+      baitSeg: spec.kind === "float" ? BAIT_SEG_M : leaderSeg,
+      tensionKg: 0,
+      tensionDir: { x: 0, y: 0, z: 0 },
+      home: false,
+      iFloat,
+      iSinker,
+      iBait,
+      baitSlipMps: 0,
+      settled: false
+    };
+  }
+  function tailOf(s, tail) {
+    for (let i = s.nMain + 1, acc = 0; i < s.parts.length; i++) {
+      acc += restOf(s, i - 1);
+      tail[i] = acc;
+    }
+  }
+  function lowerLength(s) {
+    let L = 0;
+    for (let i = s.iFloat; i < s.iSinker; i++) {
+      const A = s.parts[i], B = s.parts[i + 1];
+      L += vlen(B.x - A.x, B.y - A.y, B.z - A.z);
+    }
+    return L;
+  }
+  function slideStep(s, h, input, reel, tail) {
+    const sk = s.parts[s.iSinker];
+    const W = sk.wN;
+    if (W <= 0) return false;
+    const vTerm = Math.sqrt(2 * W / (RHO_W * Math.max(1e-7, sk.cda)));
+    const dia = Math.max(0.08, s.spec.lineDiaMm) / 1e3;
+    const wetL = Math.max(1, s.lineOut * SURFACE_LINE_WET);
+    const vBelly = Math.min(vTerm, Math.sqrt(W / (0.5 * RHO_W * 1.2 * dia * wetL)));
+    const vAxial = Math.min(vTerm, vBelly / Math.sqrt(LINE_AXIAL_DRAG));
+    const maxLen = Math.max(0.2, s.spec.leaderM);
+    const t = s.parts[0], fl = s.parts[s.iFloat];
+    const belly = s.lineOut - vlen(fl.x - t.x, fl.y - t.y, fl.z - t.z);
+    const free = input.bailOpen && !input.holdLine;
+    let d = 0;
+    const lift = reel > 0 && belly < 0.15 || !free && s.tensionKg * G2 > SLIDE_LIFT_K * W;
+    if (lift && s.slideLen > SLIDE_MIN_M) {
+      d = -Math.min(s.slideLen - SLIDE_MIN_M, Math.max(reel, 0.5) * h);
+    } else if (!lift && s.slideLen < maxLen && s.slideLen - lowerLength(s) < 0.02) {
+      const room = maxLen - s.slideLen;
+      if (free) {
+        d = Math.min(room, vAxial * h);
+        s.lineOut += d;
+      } else if (belly > 0.15) {
+        d = Math.min(room, belly - 0.1, vBelly * h);
+      } else {
+        const vFloat = Math.min(vAxial, Math.sqrt(W / (0.5 * RHO_W * Math.max(1e-6, fl.cda))));
+        d = Math.min(room, Math.max(0, rigSlackM(s) - 0.02) + vFloat * h);
+      }
+    }
+    if (d === 0) return false;
+    s.slideLen += d;
+    s.lineOut -= d;
+    s.leaderSeg = s.slideLen / LEADER_PTS;
+    tailOf(s, tail);
+    return true;
+  }
+  function restOf(s, a) {
+    if (a < s.nMain) return s.lineOut / s.nMain;
+    return a === s.iBait - 1 ? s.baitSeg : s.leaderSeg;
+  }
+  function floatLift(p, buoyG, surf) {
+    const sub2 = Math.max(0, Math.min(1, (surf - p.y + FLOAT_LEN_M * 0.5) / FLOAT_LEN_M));
+    return (buoyG / 1e3 * G2 + p.wN) * sub2;
+  }
+  function applyDrag(p, c, rho, h, axis, out) {
+    const rx = p.vx - c.x, ry = p.vy - c.y, rz = p.vz - c.z;
+    if (vlen(rx, ry, rz) < 1e-7 || p.cda <= 0) {
+      out.x = 0;
+      out.y = 0;
+      out.z = 0;
+      return;
+    }
+    let nx, ny, nz;
+    if (axis) {
+      const d = rx * axis.x + ry * axis.y + rz * axis.z;
+      const tx = axis.x * d, ty = axis.y * d, tz = axis.z * d;
+      const qx = rx - tx, qy = ry - ty, qz = rz - tz;
+      const fn = 1 / (1 + 0.5 * rho * p.cda * vlen(qx, qy, qz) * h / p.m);
+      const ft = 1 / (1 + 0.5 * rho * p.cda * LINE_AXIAL_DRAG * Math.abs(d) * h / p.m);
+      nx = c.x + qx * fn + tx * ft;
+      ny = c.y + qy * fn + ty * ft;
+      nz = c.z + qz * fn + tz * ft;
+    } else {
+      const f = 1 / (1 + 0.5 * rho * p.cda * vlen(rx, ry, rz) * h / p.m);
+      nx = c.x + rx * f;
+      ny = c.y + ry * f;
+      nz = c.z + rz * f;
+    }
+    out.x = p.m * (nx - p.vx);
+    out.y = p.m * (ny - p.vy);
+    out.z = p.m * (nz - p.vz);
+    p.vx = nx;
+    p.vy = ny;
+    p.vz = nz;
+  }
+  function stepRigDrift(s, env, dt, input) {
+    const P = s.parts;
+    const tip = P[0];
+    const dtc = Math.min(0.05, Math.max(0, dt));
+    if (dtc <= 0) return;
+    const reel = input.reelMps > 0 && !input.bailOpen && !(input.pinHook && rigSlackM(s) < 0.05) ? input.reelMps : 0;
+    const n = Math.max(1, Math.ceil(dtc / SUB_DT2));
+    const h = dtc / n;
+    const tip0 = { x: tip.x, y: tip.y, z: tip.z };
+    const buoyG = s.spec.floatBuoyG ?? 3;
+    const sliding = s.spec.kind === "float" && s.spec.sliding !== false;
+    const tail = [];
+    tailOf(s, tail);
+    const teth = [];
+    const ox = [], oy = [], oz = [];
+    const dm = { x: 0, y: 0, z: 0 };
+    const axis = { x: 0, y: 0, z: 0 };
+    let Jx = 0, Jy = 0, Jz = 0;
+    for (let k = 0; k < n; k++) {
+      const a = (k + 1) / n;
+      tip.x = tip0.x + (input.tip.x - tip0.x) * a;
+      tip.y = tip0.y + (input.tip.y - tip0.y) * a;
+      tip.z = tip0.z + (input.tip.z - tip0.z) * a;
+      if (reel > 0) s.lineOut = Math.max(0.6, s.lineOut - reel * h);
+      if (sliding) slideStep(s, h, input, reel, tail);
+      for (let i = 0; i < P.length; i++) teth[i] = i <= s.nMain ? s.lineOut * i / s.nMain : s.lineOut + tail[i];
+      let Ex = 0, Ey = 0, Ez = 0;
+      let Px0 = 0, Py0 = 0, Pz0 = 0;
+      for (let i = 1; i < P.length; i++) {
+        const p = P[i];
+        ox[i] = p.x;
+        oy[i] = p.y;
+        oz[i] = p.z;
+        Px0 += p.m * p.vx;
+        Py0 += p.m * p.vy;
+        Pz0 += p.m * p.vz;
+        const surf = env.surfaceY(p.x, p.z);
+        const inWater = p.y < surf;
+        const fy2 = p.kind === "float" ? floatLift(p, buoyG, surf) - p.wN : inWater ? -p.wN : -p.m * G2;
+        p.vy += fy2 / p.m * h;
+        Ey += fy2 * h;
+        let ax = null;
+        if ((p.kind === "line" || p.kind === "leader") && i + 1 < P.length) {
+          const A = P[i - 1], B = P[i + 1];
+          const L = vlen(B.x - A.x, B.y - A.y, B.z - A.z);
+          if (L > 1e-6) {
+            axis.x = (B.x - A.x) / L;
+            axis.y = (B.y - A.y) / L;
+            axis.z = (B.z - A.z) / L;
+            ax = axis;
+          }
+        }
+        applyDrag(p, inWater ? env.current(p.x, p.y, p.z) : env.wind, inWater ? RHO_W : RHO_AIR2, h, ax, dm);
+        Ex += dm.x;
+        Ey += dm.y;
+        Ez += dm.z;
+        p.x += p.vx * h;
+        p.y += p.vy * h;
+        p.z += p.vz * h;
+      }
+      let Cx = 0, Cy = 0, Cz = 0;
+      for (let it = 0; it < ITERS; it++) {
+        for (let i = 0; i < P.length - 1; i++) {
+          const A = P[i], B = P[i + 1];
+          const dx = B.x - A.x, dy = B.y - A.y, dz = B.z - A.z;
+          const d = vlen(dx, dy, dz);
+          const rest = restOf(s, i);
+          if (d <= rest || d < 1e-9) continue;
+          const wa = A.m > 0 ? 1 / A.m : 0, wb = 1 / B.m;
+          const corr = (d - rest) / (wa + wb);
+          const ux = dx / d, uy = dy / d, uz = dz / d;
+          if (wa > 0) {
+            A.x += ux * corr * wa;
+            A.y += uy * corr * wa;
+            A.z += uz * corr * wa;
+          }
+          B.x -= ux * corr * wb;
+          B.y -= uy * corr * wb;
+          B.z -= uz * corr * wb;
+        }
+        for (let i = 1; i < P.length; i++) {
+          const p = P[i];
+          const dx = p.x - tip.x, dy = p.y - tip.y, dz = p.z - tip.z;
+          const d = vlen(dx, dy, dz);
+          if (d > teth[i] && d > 1e-9) {
+            const f = teth[i] / d;
+            p.x = tip.x + dx * f;
+            p.y = tip.y + dy * f;
+            p.z = tip.z + dz * f;
+          }
+        }
+        for (let i = 1; i < P.length; i++) {
+          const p = P[i];
+          const bed = env.bottomY(p.x, p.z) + 0.01;
+          if (p.y < bed) {
+            Cy += p.m * (bed - p.y) / h;
+            p.y = bed;
+          }
+          if (s.spec.kind === "float" && p.kind === "line") {
+            const lo = env.surfaceY(p.x, p.z) - 0.03;
+            if (p.y < lo) {
+              Cy += p.m * (lo - p.y) / h;
+              p.y = lo;
+            }
+          }
+        }
+        if (input.pinHook) {
+          const b2 = P[s.iBait], q = input.pinHook;
+          Cx += b2.m * (q.x - b2.x) / h;
+          Cy += b2.m * (q.y - b2.y) / h;
+          Cz += b2.m * (q.z - b2.z) / h;
+          b2.x = q.x;
+          b2.y = q.y;
+          b2.z = q.z;
+        }
+      }
+      let Px1 = 0, Py1 = 0, Pz1 = 0;
+      for (let i = 1; i < P.length; i++) {
+        const p = P[i];
+        p.vx = (p.x - ox[i]) / h;
+        p.vy = (p.y - oy[i]) / h;
+        p.vz = (p.z - oz[i]) / h;
+        if (p.kind !== "line" && p.kind !== "float" && p.y <= env.bottomY(p.x, p.z) + 0.011) {
+          const vh = Math.hypot(p.vx, p.vz);
+          const stop = BOTTOM_MU * Math.max(0, p.wN / p.m) * h;
+          const f = vh > stop ? (vh - stop) / vh : 0;
+          Cx += p.m * (p.vx * f - p.vx);
+          Cz += p.m * (p.vz * f - p.vz);
+          p.vx *= f;
+          p.vz *= f;
+          if (p.vy < 0) {
+            Cy -= p.m * p.vy;
+            p.vy = 0;
+          }
+        }
+        Px1 += p.m * p.vx;
+        Py1 += p.m * p.vy;
+        Pz1 += p.m * p.vz;
+      }
+      Jx += Px1 - Px0 - Ex - Cx;
+      Jy += Py1 - Py0 - Ey - Cy;
+      Jz += Pz1 - Pz0 - Ez - Cz;
+    }
+    const fx = -Jx / dtc, fy = -Jy / dtc, fz = -Jz / dtc;
+    const fN = vlen(fx, fy, fz);
+    const p1 = P[1];
+    const pull = fx * (p1.x - tip.x) + fy * (p1.y - tip.y) + fz * (p1.z - tip.z) >= 0 ? fN : 0;
+    s.tensionKg += (pull / G2 - s.tensionKg) * (1 - Math.exp(-dtc / TENSION_TAU));
+    if (fN > 1e-6) s.tensionDir = { x: fx / fN, y: fy / fN, z: fz / fN };
+    if (input.bailOpen && !input.holdLine && rigSlackM(s) < 0.05) s.lineOut = mainLength(s) + 0.05;
+    s.home = s.lineOut <= 0.7;
+    const b = P[s.iBait];
+    const cb = env.current(b.x, b.y, b.z);
+    const slip = Math.hypot(b.vx - cb.x, b.vz - cb.z);
+    s.baitSlipMps += (slip - s.baitSlipMps) * (1 - Math.exp(-dtc / 0.5));
+    const sk = P[s.iSinker];
+    const onBed = sk.y <= env.bottomY(sk.x, sk.z) + 0.05;
+    s.settled = s.spec.kind === "float" ? onBed || P[s.iFloat].y - sk.y > s.spec.leaderM * 0.85 : onBed;
+  }
+  function mainLength(s) {
+    let L = 0;
+    for (let i = 0; i < s.nMain; i++) {
+      const A = s.parts[i], B = s.parts[i + 1];
+      L += vlen(B.x - A.x, B.y - A.y, B.z - A.z);
+    }
+    return L;
+  }
+  function rigSlackM(s) {
+    return s.lineOut - mainLength(s);
+  }
 
   // packages/core/src/simulation/RodFit.ts
   var DRAG_NOTCHES = 12;
