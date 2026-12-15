@@ -100,7 +100,7 @@ import { buildRadioBroadcast } from '../data/RadioBroadcast.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
 import { fieldReserved, overlapsReserved, assertClear } from '../ui/ScreenReserve.js';
 import {
-  markPrologue, syncPrologue, prologueKeyAllowed, prologueRunning, prologueStepDone, PROLOGUE_PHOTO_ID,
+  markPrologue, syncPrologue, prologueKeyAllowed, prologueRunning, prologueStepDone, PROLOGUE_PHOTO_ID, PROLOGUE_SQUID_ID,
 } from '../store/Prologue.js';
 import { playSfx } from '../audio/SfxBank.js';
 import { worldLabelStyle } from '../ui/WorldLabel.js';
@@ -904,6 +904,8 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (!prologueStepDone('rod')) {
       if (!inv) return dock('bag', '[I] 가방 열기');
       const rod = InventoryStore.items.find((i) => i.tool === 'rod' && !i.equipped);
+      // 385 — 물건이 다른 탭에 있으면 먼저 그 탭을 누르게 한다(구: 탭에다 「우클릭」을 붙였다)
+      if (rod && !this.invPanel?.itemTabShown(rod.id)) return { key: 'rod_tab', text: '누르기', target: () => this.invPanel?.itemGuideRect(rod.id), anchor: invB, focus: [] };
       return { key: 'rod', text: '우클릭',
         target: () => (rod ? this.invPanel?.itemGuideRect(rod.id) : null), anchor: invB, focus: [] };
     }
@@ -921,13 +923,16 @@ export class HomeInteriorScene extends Phaser.Scene {
     }
     if (!prologueStepDone('photo')) {
       if (!inv) return dock('photo_bag', '[I] 가방 열기');
+      if (!this.invPanel?.itemTabShown(PROLOGUE_PHOTO_ID)) return { key: 'photo_tab', text: '누르기', target: () => this.invPanel?.itemGuideRect(PROLOGUE_PHOTO_ID), anchor: invB, focus: [] };
       return { key: 'photo', text: '우클릭',
         target: () => this.invPanel?.itemGuideRect(PROLOGUE_PHOTO_ID), anchor: invB, focus: [] };
     }
     if (!prologueStepDone('journal')) return dock('journal', '[J] 일지 열기');
     if (!prologueStepDone('squid')) {
       if (this.fridgePanel) {
+        // 385 — 오징어가 든 칸을 짚는다(구: 짚을 칸이 없어 빈 자리에 「누르기」만 떴다)
         return { key: 'squid_take', text: '누르기',
+          target: () => (this.fridgePanel?.active ? this.fridgePanel.itemGuideRect(PROLOGUE_SQUID_ID) : null),
           anchor: () => (this.fridgePanel?.active ? this.fridgePanel.panelBounds() : null), focus: [] };
       }
       if (anyPopup) return dock('squid_close', '창 닫고 냉장고로');

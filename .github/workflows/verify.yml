@@ -42,6 +42,10 @@ jobs:
       - name: 타입 검사
         run: pnpm run typecheck
 
+      # 385 — 화면 글의 이모지 · 장식 기호는 늘지 않는다(래칫 · 목표 0 · 기준 tools/emoji_baseline.json)
+      - name: 이모지 래칫
+        run: node tools/emoji_ratchet.mjs
+
       - name: 테스트 (core)
         run: pnpm --filter @tra/core run test
 

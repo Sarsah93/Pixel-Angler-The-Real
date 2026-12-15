@@ -16,6 +16,11 @@
  *
  * ⚠ 입력은 게임 캔버스가 그대로 받는다 — 덧씌운 캔버스는 `pointer-events: none`이다(커서 · 끌기 · 오른쪽 클릭 그대로).
  * ⚠ 복사는 `POST_RENDER`에서 한다 — 그 프레임의 WebGL 버퍼가 살아 있는 동안만 읽힌다.
+ *
+ * 385 — 덧씌운 캔버스를 2D에서 **WebGL**로 바꿨다(사용자 결정 「WebGL 안에서 확대 + 느리면 저절로 끔」).
+ *  2D 캔버스에 WebGL 화면을 그리면 브라우저가 그래픽 카드 화면을 CPU로 되읽는 길을 탈 수 있다(1638 × 906 창에서 매 프레임 수십 ms — 측정).
+ *  WebGL 텍스처로 올려 가장 가까운 이웃으로 그리면 그래픽 카드 안에서 끝난다. WebGL을 못 쓰면 옛 2D 길.
+ *  프레임이 5초 넘게 45 아래로 떨어지면 이 판에서는 끈다(`autoOff` — 설정 값은 그대로 · 다시 켜면 되살아난다).
  */
 
 import Phaser from 'phaser';
@@ -30,6 +35,9 @@ export type SharpMode = 'off' | 'integer' | 'supersample';
 interface SharpState { mode: SharpMode; scale: number; k: number }
 
 let enabled = true;
+/** 385 — 느려서 이 판에서 저절로 끈 상태(설정 값은 그대로) */
+let autoOff = false;
+let slowSince = 0;
 /** PIXEL_GRID(2026-12-04) — 「정수 배율로 보기」: 창을 1 · 2 · 3배로만 늘리고 남는 자리는 검은 띠(유니티 픽셀 퍼펙트 카메라와 같은 결과) */
 let integerOnly = false;
 let state: SharpState = { mode: 'off', scale: 1, k: 1 };
@@ -83,24 +91,58 @@ function centerIntegerCanvas(): void {
 /** 켜고 끄기(설정) — 끄면 예전처럼 브라우저가 부드럽게 늘린다 */
 export function setSharpPresent(on: boolean): void {
   enabled = on;
+  autoOff = false; slowSince = 0;
   relayout?.();
 }
 
 /** 지금 상태(dev · 검증용) */
-export function sharpPresentState(): SharpState { return { ...state }; }
+export function sharpPresentState(): SharpState & { autoOff: boolean } { return { ...state, autoOff }; }
+
+/** 385 — WebGL 덧씌움: 게임 캔버스를 텍스처로 올려 가장 가까운 이웃으로 K배 그린다. 못 만들면 null */
+function makeGlBlit(over: HTMLCanvasElement): ((src: HTMLCanvasElement) => void) | null {
+  const gl = over.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false });
+  if (!gl) return null;
+  const sh = (type: number, src: string): WebGLShader | null => { const o = gl.createShader(type); if (!o) return null; gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; };
+  const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
+  const fs = sh(gl.FRAGMENT_SHADER, 'precision mediump float;varying vec2 u;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,u);}');
+  const prog = gl.createProgram();
+  if (!vs || !fs || !prog) return null;
+  gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return (src) => {
+    gl.viewport(0, 0, over.width, over.height);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
 
 /** 게임을 만든 뒤 한 번 */
 export function installSharpPresent(game: Phaser.Game, on: boolean, integer = false): void {
   enabled = on;
   gameRef = game;
   integerOnly = integer;
+  const installedAt = performance.now();
   const src = game.canvas;
   const over = document.createElement('canvas');
   over.id = 'sharp-present';
   over.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;z-index:1;display:none;';
   document.body.appendChild(over);
-  const ctx = over.getContext('2d', { alpha: false });
-  if (!ctx) return;
+  // 385 — WebGL로 베낀다. 못 만들면 옛 2D 길
+  const blit = makeGlBlit(over);
+  const ctx = blit ? null : over.getContext('2d', { alpha: false });
+  if (!blit && !ctx) return;
 
   const layout = (): void => {
     applyIntegerScale();
@@ -111,7 +153,7 @@ export function installSharpPresent(game: Phaser.Game, on: boolean, integer = fa
     const near = Math.round(scale);
     let mode: SharpMode = 'off';
     let k = 1;
-    if (enabled && scale > 1 + INT_EPS) {
+    if (enabled && !autoOff && scale > 1 + INT_EPS) {
       if (Math.abs(scale - near) <= INT_EPS) mode = 'integer';
       else { mode = 'supersample'; k = Math.min(MAX_K, Math.ceil(scale)); }
     }
@@ -130,8 +172,14 @@ export function installSharpPresent(game: Phaser.Game, on: boolean, integer = fa
 
   game.events.on(Phaser.Core.Events.POST_RENDER, () => {
     if (state.mode !== 'supersample') return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(src, 0, 0, over.width, over.height);
+    if (blit) blit(src);
+    else if (ctx) { ctx.imageSmoothingEnabled = false; ctx.drawImage(src, 0, 0, over.width, over.height); }
+    // 385 — 5초 넘게 45프레임 아래면 이 판에서는 끈다(부드럽게 늘리는 옛 길로)
+    //   켠 뒤 15초는 보지 않는다(처음 싣는 동안은 원래 느리다) · 5초 넘게 이어질 때만
+    const fps = game.loop.actualFps, now = performance.now();
+    if (now - installedAt < 15000) return;
+    if (fps < 45) { if (!slowSince) slowSince = now; else if (now - slowSince > 5000) { autoOff = true; slowSince = 0; layout(); } }
+    else slowSince = 0;
   });
   game.scale.on(Phaser.Scale.Events.RESIZE, layout);
   window.addEventListener('resize', () => { appliedK = -1; layout(); });

@@ -157,6 +157,9 @@ export interface StoryHost {
 /** 235차 — N22-7 「씨앗」 수락 때 하늬가 건네는 씨앗 봉투 */
 const N22_7_SEEDS: { id: string; qty: number }[] = [{ id: 'seed_mallow', qty: 2 }, { id: 'seed_chard', qty: 2 }];
 
+/** 385 — 보상 카드 한 줄(종류 = 아이콘 · 물건이면 그 물건 그림) */
+export interface RewardEntry { kind: 'xp' | 'coin' | 'item' | 'license' | 'skill' | 'shop' | 'region' | 'recipe' | 'other'; text: string; itemId?: string }
+
 export type StoryEvent =
   | { kind: 'catch'; speciesId: string; lengthCm: number; method: CatchMethod; selfCaught: boolean; regionId: string; month: number; spotKind?: StorySpotKind }
   | { kind: 'release'; speciesId: string; lengthCm: number }
@@ -239,6 +242,8 @@ class StoryStoreManager {
   get trackedId(): string | null { return this.pinned.main ?? this.pinned.sub; }
   /** UI 통지 훅 — 퀘 완료/수락/조행록 갱신 (필드 HUD 토스트) */
   onNotify: ((msg: string) => void) | null = null;
+  /** 385 — 로그 한 줄만(떠오르는 글 없이) */
+  onLog: ((msg: string) => void) | null = null;
   /** 155차 — 재화 지급 훅(토스트). 로그 한 줄로만 오가던 보상을 눈에 보이게 */
   onCoins: ((amount: number, whyKo: string) => void) | null = null;
   onActionProgress: ((key: StoryActionKey, step: number, source?: string) => void) | null = null;
@@ -624,6 +629,15 @@ class StoryStoreManager {
    * 이 사람에게 말을 걸면 이어지는 장면들 — 활성 퀘스트 중 앞 목표가 다 끝나 **지금 차례인** 장면 목표만.
    * 발주자가 아닌 인물(예: 정옥선 앞 M1-01)도 여기서 잡힌다.
    */
+  /**
+   * 385 — 끝내는 대본이 흡수하는 목표인가: 마지막 목표 + 장면으로 닫히는 목표 + 그 상대가 의뢰인.
+   * 이 목표는 장면이 끝나는 순간 곧장 끝내는 대본으로 이어지므로, 일지(J)는 「…에게 보고한다」 줄로 따로 보이지 않는다.
+   */
+  isClosingObjective(q: StoryQuestDef, i: number): boolean {
+    const o = q.objectives[i];
+    return !!o && !!q.giver && i === q.objectives.length - 1 && this.isSceneObjective(o) && this.sceneEntryNpc(q, o) === q.giver;
+  }
+
   sceneObjectivesFor(npcId: string): { questId: string; objectiveIndex: number; labelKo: string; main: boolean }[] {
     const out: { questId: string; objectiveIndex: number; labelKo: string; main: boolean }[] = [];
     for (const q of STORY_QUESTS) {
@@ -1464,6 +1478,14 @@ class StoryStoreManager {
    * 234차 — 이 보상들이 가방에 다 들어가는가. 모자라면 까닭 한 줄(대화창 · 알림용), 다 들어가면 null.
    * 받지 못한 보상은 다시 얻을 길이 없으므로 **주기 전에** 막는다(감사 높음-1).
    */
+  /** 385 — 보상 카드 한 장(대사가 끝나는 순간). 이것을 받는 동안 돈 · 물건 · 완료 토스트는 따로 띄우지 않는다(`paying`) */
+  onReward: ((r: { titleKo: string; entries: RewardEntry[] }) => void) | null = null;
+  /** 385 — 지금 보상을 주는 중(씬이 돈 · 물건 토스트를 거른다 — 카드 한 장으로 모은다) */
+  paying = false;
+
+  /** 385 — 끝내는 대본을 열기 전에 고정 보상이 가방에 들어가는지(모자라면 그 까닭 — 대본 끝에서야 막히지 않게) */
+  closingRoomShortfall(q: StoryQuestDef): string | null { return this.rewardRoomShortfall(q.rewards?.items ?? []); }
+
   private rewardRoomShortfall(items: readonly { id: string; qty: number }[]): string | null {
     if (!items.length || !this.host?.roomFor) return null;
     const lack = this.host.roomFor(items);
@@ -1486,6 +1508,8 @@ class StoryStoreManager {
     if (lack) { this.lastRefusal = lack; this.onNotify?.(`[할 일] ${lack}`); return false; }
     p.status = 'done'; p.day = this.day;
     this.everDone.add(id);
+    this.paying = true;
+    const entries: RewardEntry[] = [];
     const h = this.host;
     const aff = this.affinityOf(q.giver);
     const xpMult = affinityRewardMult(aff, q.kind, 'xp') * (q.kind === 'sub' ? (choice?.outcome.xpMult ?? 1) : 1);
@@ -1493,31 +1517,38 @@ class StoryStoreManager {
     const xp = Math.round(q.xp * xpMult);
     h?.grantXp(xp);
     const rwl: string[] = [`경험치 +${xp.toLocaleString()}`];
-    if (q.rewards?.coins) { const c = Math.round(q.rewards.coins * coinMult); h?.addCoins(c); rwl.push(`${c.toLocaleString()}원`); this.onCoins?.(c, q.titleKo); }
-    for (const lic of q.rewards?.licenses ?? []) { h?.acquireLicense(lic); rwl.push(`자격: ${getLicenseByType(lic as never)?.nameKo ?? lic}`); }
+    entries.push({ kind: 'xp', text: `경험치 +${xp.toLocaleString()}` });
+    if (q.rewards?.coins) { const c = Math.round(q.rewards.coins * coinMult); h?.addCoins(c); rwl.push(`${c.toLocaleString()}원`); entries.push({ kind: 'coin', text: `${c.toLocaleString()}원` }); this.onCoins?.(c, q.titleKo); }
+    for (const lic of q.rewards?.licenses ?? []) { h?.acquireLicense(lic); const t = `자격: ${getLicenseByType(lic as never)?.nameKo ?? lic}`; rwl.push(t); entries.push({ kind: 'license', text: t }); }
     // 140차 — 아이템 보상 실지급. 141차 — 귀속(bound) 플래그를 실어 준다. 공간 부족은 안내로 남긴다.
     for (const it of q.rewards?.items ?? []) {
       const name = h?.itemName(it.id) ?? it.id;
-      if (h?.giveItem(it.id, it.qty, it.bound)) rwl.push(`${name}${it.qty > 1 ? ` ×${it.qty}` : ''}${it.bound ? ' (귀속)' : ''}`);
+      if (h?.giveItem(it.id, it.qty, it.bound)) { const t = `${name}${it.qty > 1 ? ` ×${it.qty}` : ''}${it.bound ? ' (귀속)' : ''}`; rwl.push(t); entries.push({ kind: 'item', text: t, itemId: it.id }); }
       else this.onNotify?.(`[할 일] 보상 ${name} — 인벤토리 공간이 부족해 받지 못했습니다`);
     }
     // 141차 — 기술·상점 해금 (스킬 게이트는 questsDone으로, 상점은 플래그로)
     for (const sk of q.rewards?.skillUnlocks ?? []) {
       h?.setFlag(`unlock.skill.${sk}`, true);
       // 222차 — 아직 없는 시스템에 걸린 스킬은 「해금」이라고 말하지 않는다(배울 수 없으니까)
-      if (!getSkillById(sk)?.pendingSystem) rwl.push(`기술 해금: ${getSkillById(sk)?.nameKo ?? sk}`);
+      if (!getSkillById(sk)?.pendingSystem) { const t = `기술 해금: ${getSkillById(sk)?.nameKo ?? sk}`; rwl.push(t); entries.push({ kind: 'skill', text: t }); }
     }
-    for (const sh of q.rewards?.shopUnlocks ?? []) { h?.setFlag(`unlock.shop.${sh}`, true); rwl.push('상점 품목 해금'); }
+    for (const sh of q.rewards?.shopUnlocks ?? []) { h?.setFlag(`unlock.shop.${sh}`, true); rwl.push('상점 품목 해금'); entries.push({ kind: 'shop', text: '상점 품목 해금' }); }
     // 188차 — '지역 개방: busan'처럼 지역 id가 나갔다(R1) → 지역 이름
     if (q.unlocks?.length) rwl.push(...q.unlocks.filter((u) => u.startsWith('region:')).map((u) => `지역 개방: ${getRegionById(u.slice(7))?.nameKo ?? '새 지역'}`));
     // 295차 — 지역 레시피를 배웠다
     if (q.unlocks?.length) rwl.push(...q.unlocks.filter((u) => u.startsWith('recipe:')).map((u) => `요리 배움: ${getFireRecipe(u.slice(7))?.nameKo ?? '새 요리'}`));
+    for (const t of rwl.slice(entries.length)) entries.push({ kind: t.startsWith('요리 배움') ? 'recipe' : 'region', text: t });   // 지역 개방 · 요리 배움
     this.lastRewardLines = rwl;
     this.lastAction = 'completed';
     if (this.pinned.main === id) this.pinned.main = null;
     if (this.pinned.sub === id) this.pinned.sub = null;
     // 258차 — 답의 몫은 「받은 것」에 함께 싣는다. 숨은 값(우호도 · 신뢰 · 평판)과 「이 답으로 — …」 요약은 찍지 않는다(위키에만)
-    if (choice) { this.choices[id] = { ...this.choices[id], complete: choice.id }; this.lastRewardLines.push(...this.applyOutcome(q, choice.outcome)); }
+    if (choice) {
+      this.choices[id] = { ...this.choices[id], complete: choice.id };
+      const extra = this.applyOutcome(q, choice.outcome);
+      this.lastRewardLines.push(...extra);
+      for (const t of extra) entries.push({ kind: 'other', text: t });
+    }
     if (q.giver) this.addAffinity(q.giver, q.kind === 'sub' ? TUNING.affinity.onSubComplete : TUNING.affinity.onMainComplete);
     if (q.reputation?.sea) this.addSeaRep(q.reputation.sea);
     for (const [r, d] of Object.entries(q.reputation?.harbor ?? {})) this.addHarborRep(r, d);
@@ -1533,6 +1564,8 @@ class StoryStoreManager {
     h?.markDirty();
     LedgerStore.questDone(q.titleKo);   // 211차
     this.onNotify?.(`[할 일] ${q.titleKo} 완료 — XP +${xp.toLocaleString()}${xpMult !== 1 ? ` (×${xpMult.toFixed(2)})` : ''}`);
+    this.paying = false;
+    this.onReward?.({ titleKo: q.titleKo, entries });
     this.refreshAutoQuests();
     return true;
   }
@@ -1595,7 +1628,9 @@ class StoryStoreManager {
       if (!q || !p || p.status !== 'active' || !o || !this.isSceneObjective(o) || this.objectiveDone(q, ev.objectiveIndex)) return;
       if (!this.objectiveReachable(q, ev.objectiveIndex)) return;
       p.obj[ev.objectiveIndex] = this.objectiveTarget(o);
-      this.onNotify?.(`[할 일] ${q.titleKo} — ${o.labelKo} 달성`);
+      // 385 — 마지막 목표를 닫은 장면이면 곧 끝내는 대본 · 보상 카드가 이어진다 — 「달성」을 따로 띄우지 않는다(로그만)
+      if (q.giver !== '' && this.allObjectivesDone(q)) this.onLog?.(`[할 일] ${q.titleKo} — ${o.labelKo} 달성`);
+      else this.onNotify?.(`[할 일] ${q.titleKo} — ${o.labelKo} 달성`);
       LedgerStore.objective();   // 211차
       if (q.giver === '' && this.allObjectivesDone(q)) this.complete(q.id);
       this.host?.markDirty();

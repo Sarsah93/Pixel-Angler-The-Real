@@ -24,6 +24,7 @@ import { PRERENDER_PROPS } from '../data/PrerenderPropArt.js';
 import { renderTown, renderTownBuilding, townBuildingPad, townShellKey, townWallHeight, TOWN_CELL, type TownDesign } from './field/TownArt.js';
 import { PRERENDER_BUILDINGS } from '../data/PrerenderBuildingArt.js';
 import { designBuildingIndex, designPropsByChunk } from './field/TownDesignData.js';
+import { townGroundRequest, townGroundUse } from './field/TownGround.js';
 import { intertidalKindAt } from '@tra/core';
 import type { RegionRoad, RegionProp, RegionTileTex, RegionLight, RegionStair, RegionArmor, TileEdge, LevelCell, RegionBuilding } from '@tra/core';
 import { planBuildingUnits, drawBuildingUnit, packUnits, pointInPoly, unitBodyRects, type BuildingUnit, labelBuildingComps, doorPointsOf, type BuildingComp } from './field/BuildingArt.js';
@@ -306,6 +307,9 @@ interface ChunkSlot {
   baked: boolean;
   /** 340차 — 재설계 청크를 나눠 굽는 중이면 다음에 구울 조각(0 ~ 3) */
   designPart?: number;
+  /** 385 — 일꾼에 바닥 그림을 맡긴 표(다시 굽기 · 버림이면 바뀐다) · 받은 그림(다음 굽기에서 얹는다) */
+  groundTok?: number;
+  groundBmp?: ImageBitmap | null;
   /** PIXEL_GRID 5 — 찍힌 테트라포드의 불투명 칸(4px 칸 · 청크 왼쪽 위 기준). 1 = 블록 위 · 0 = 틈. 피복 칸이 없는 청크는 없다 */
   ttpMask?: Uint8Array;
   /** 충돌·장식(지붕·프롭)을 만들었는가 — 선행 굽기 슬롯은 굽기만 하고 장식은 다음 기회에(182차) */
@@ -2405,6 +2409,7 @@ export class SeamlessChunks {
       slot.decoBuilt = true;
       slot.baked = false;
       slot.designPart = undefined;
+      this.dropGround(slot);
       if (!this.bakeQueue.includes(idx)) this.bakeQueue.unshift(idx);
     }
   }
@@ -4461,9 +4466,11 @@ export class SeamlessChunks {
         if (slot && !slot.baked) { this.bakeChunk(idx, slot); this.lastHeavy = this.frameNo; }
       }
     } else if (!deferredLoad) {
-      // 선행 굽기 — 움직이는 중 4프레임, 서 있을 때 12프레임 간격(가만히 있을 때 끊김을 줄인다)
+      // 선행 굽기 — 움직이는 중 4프레임, 서 있을 때 30프레임 간격(가만히 있을 때 끊김을 줄인다)
+      //   385 — 바로 앞 프레임이 이미 무거웠으면(24ms 넘음) 건너뛴다: 무거운 일이 연달아 붙어 멈춤이 길어지지 않게
       const moving = Math.hypot(this.velX, this.velY) > 0.6;
-      if (this.frameNo - this.lastHeavy >= (moving ? 4 : 12) && this.prefetchOne(cc, cr, moving)) this.lastHeavy = this.frameNo;
+      const lastMs = this.scene.game.loop.delta;
+      if (lastMs < 24 && this.frameNo - this.lastHeavy >= (moving ? 4 : 30) && this.prefetchOne(cc, cr, moving)) this.lastHeavy = this.frameNo;
     }
   }
 
@@ -4723,10 +4730,18 @@ export class SeamlessChunks {
     }
   }
 
+  /** 385 — 일꾼에 맡긴 바닥 그림을 버린다(다시 굽기 · 슬롯 버림 — 늦게 온 그림은 표가 달라 버려진다) */
+  private groundSeq = 0;
+  private dropGround(slot: ChunkSlot): void {
+    slot.groundTok = undefined;
+    slot.groundBmp?.close(); slot.groundBmp = undefined;
+  }
+
   private dropWarm(idx: number): void {
     const slot = this.warm.get(idx);
     if (!slot) return;
     this.warm.delete(idx);
+    this.dropGround(slot);
     this.clearSlotContents(slot);
     slot.rt.setVisible(false);
     this.rtPool.push(slot.rt);
@@ -4791,6 +4806,7 @@ export class SeamlessChunks {
       this.setDecoVisible(slot, false);
       this.putWarm(idx, slot);
     } else {
+      this.dropGround(slot);
       this.clearSlotContents(slot);
       this.rtPool.push(slot.rt);
     }
@@ -6112,10 +6128,46 @@ export class SeamlessChunks {
    * 땅 그림은 칸마다 CPU로 찍는다(청크 하나에 수십 ms) — 걷는 중에는 **네 조각으로 나눠** 프레임마다 한 조각씩 굽는다.
    * 진입 · 순간이동(`preloadAround`)은 한 번에 굽는다(`bakeWhole`). 다 구웠으면 true.
    */
-  private bakeDesignChunk(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): boolean {
+  private bakeDesignChunk(idx: number, slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): boolean {
     const d = this.cfg.design!;
     const tr = this.cfg.tr;
     const whole = this.bakeWhole;
+    // 385 — 걷는 중에는 바닥을 일꾼(`townWorker`)이 청크 통째로 그린다(사용자 「버벅임이 너무 심해」 — 본 스레드에서 조각마다 50 ~ 300ms 멈췄다).
+    //   맡기고 → 받을 때까지 false(다음 굽기 차례에 다시 본다) → 받으면 얹고 나머지(테트라포드 · 턱 · 층 · 계단)를 잇는다.
+    //   진입 · 순간이동(`bakeWhole`)은 그 자리에서 그려야 하므로 옛 길. 일꾼을 못 쓰면 옛 길(네 조각).
+    if (!whole && slot.designPart === undefined && townGroundUse(d)) {
+      if (slot.groundBmp === undefined) {
+        if (slot.groundTok === undefined) {
+          const tok = slot.groundTok = ++this.groundSeq;
+          slot.rt.clear();   // 다시 쓰는 캔버스에 남은 다른 청크 그림이 기다리는 동안 비치지 않게
+          const vx = Math.max(0, c0 - 1), vy = Math.max(0, r0 - 1);
+          const view = { x: vx, y: vy, w: Math.min(d.cols, c1 + 1) - vx, h: Math.min(d.rows, r1 + 1) - vy };
+          void townGroundRequest(view, { x: c0, y: r0, w: c1 - c0, h: r1 - r0 }).then((bmp) => {
+            if (this.disposed || slot.groundTok !== tok || !this.isLiveSlot(idx, slot)) { bmp?.close(); return; }
+            slot.groundBmp = bmp;
+          });
+        }
+        return false;
+      }
+      const bmp = slot.groundBmp;
+      slot.groundBmp = undefined; slot.groundTok = undefined;
+      if (bmp) {
+        slot.rt.clear();
+        const cv = document.createElement('canvas');
+        cv.width = bmp.width; cv.height = bmp.height;
+        cv.getContext('2d')!.drawImage(bmp, 0, 0);
+        bmp.close();
+        const key = `town_ground_w_${c0}_${r0}`;
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        this.scene.textures.addCanvas(key, cv);
+        const img = this.scene.make.image({ key, add: false }).setOrigin(0, 0).setScale(tr / TOWN_CELL);
+        try { slot.rt.draw(img, 0, 0); }
+        finally { img.destroy(); this.scene.textures.remove(key); }
+        return this.finishDesignChunk(slot, c0, r0, c1, r1);
+      }
+      // 일꾼이 그리지 못했다(지역이 바뀌었거나 오류) — 이번 청크는 옛 길로
+      slot.designPart = 0;
+    }
     const half = Math.ceil(this.cfg.chunkTiles / 2);
     const part = whole ? 0 : slot.designPart ?? 0;
     const qc0 = whole ? c0 : c0 + (part % 2) * half, qr0 = whole ? r0 : r0 + (part >> 1) * half;
@@ -6137,6 +6189,11 @@ export class SeamlessChunks {
     }
     if (!whole && part < 3) { slot.designPart = part + 1; return false; }
     slot.designPart = undefined;
+    return this.finishDesignChunk(slot, c0, r0, c1, r1);
+  }
+
+  /** 385 — 바닥을 얹은 뒤의 마무리(테트라포드 · 과속방지턱 · 층 · 계단) — 일꾼 길과 옛 길이 같이 쓴다 */
+  private finishDesignChunk(slot: ChunkSlot, c0: number, r0: number, c1: number, r1: number): boolean {
     // 손으로 칠한 타일 그림(조도 섬 사진 타일 — `patch.tileTex`)은 재설계 지도에 얹지 않는다 — 32px 사진 타일을 2배로 늘린 거친 입자가
     //   새 땅 그림과 섞이지 않는다(341차 실렌더). 그 칸은 계획기가 비워 둔 채(건물 · 텃밭 · 소품 없음) 설계 땅 그림으로 선다. 옛 지도는 그대로 얹는다.
     this.stampTetrapods(slot, c0, r0, c1, r1);
@@ -6552,7 +6609,7 @@ export class SeamlessChunks {
     const cols = this.cfg.cols;
     if (this.cfg.design) {
       // 덜 구운 청크는 큐 맨 앞에 다시 넣어 다음 프레임에 잇는다(예열 슬롯은 `prefetchOne`이 잇는다)
-      if (!this.bakeDesignChunk(slot, c0, r0, c1, r1) && this.resident.get(idx) === slot && !this.bakeQueue.includes(idx)) this.bakeQueue.unshift(idx);
+      if (!this.bakeDesignChunk(idx, slot, c0, r0, c1, r1) && this.resident.get(idx) === slot && !this.bakeQueue.includes(idx)) this.bakeQueue.unshift(idx);
       return;
     }
 

@@ -61,8 +61,8 @@ export function adjustDrag(
 
   const displayDragKg = reel.maxDragKg * newDragRatio;
   const message = direction === 'tighten'
-    ? `드랙 조임 🔒 (${displayDragKg.toFixed(1)}kg)`
-    : `드랙 풀기 🔓 (${displayDragKg.toFixed(1)}kg)`;
+    ? `드랙 조임 (${displayDragKg.toFixed(1)}kg)`
+    : `드랙 풀기 (${displayDragKg.toFixed(1)}kg)`;
 
   return { newDragRatio, displayDragKg, message };
 }

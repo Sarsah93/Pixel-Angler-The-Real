@@ -4992,7 +4992,7 @@ export class ButcheryPanel extends DraggablePanel {
     // 레벨업 배너 (강조 — 레벨업 시에만)
     if (lv.leveledUp) {
       const banner = this.scene.add.text(BX + BW / 2, BY + 54,
-        `★ 손질 스킬 레벨업! Lv.${lv.level} ★`, worldLabelStyle(14)).setOrigin(0.5);   // 257차 — 흰 테 글자
+        `손질 스킬 레벨업! Lv.${lv.level}`, worldLabelStyle(14)).setOrigin(0.5);   // 257차 — 흰 테 글자
       c.add(banner);
       this.scene.tweens.add({ targets: banner, scale: { from: 0.8, to: 1.08 }, yoyo: true, repeat: 2, duration: 220 });
     }

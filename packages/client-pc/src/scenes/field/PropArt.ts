@@ -20,17 +20,14 @@
 import { PRERENDER_FURNITURE } from '../../data/PrerenderFurnitureArt.js';
 import { PRERENDER_FIXTURES } from '../../data/PrerenderFixtureArt.js';
 import Phaser from 'phaser';
+import { mix } from './ColorMix.js';
 import { PRERENDER_TREES, type PrerenderArt } from '../../data/PrerenderTreeArt.js';
 import { PRERENDER_FLORA } from '../../data/PrerenderFloraArt.js';
 import { PRERENDER_ANIM, PRERENDER_FACING, PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
 
 export type Cell = number | null;
 
-export function mix(a: number, b: number, t: number): number {
-  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
-  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
-  return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
-}
+export { mix };   // 385 — 몸은 ColorMix.ts(바닥 그림 일꾼이 Phaser 없이 쓰게)
 
 /** 바탕색 → [밝음, 바탕, 그늘] */
 export function ramp(base: number): [number, number, number] {

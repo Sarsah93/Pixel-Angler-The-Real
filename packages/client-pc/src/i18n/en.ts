@@ -289,7 +289,7 @@ const EN_BASE: Record<string, string> = {
   '해제할 수 없습니다.': "Can't unequip.",
 
   // ── 설정 ──
-  '⚙  설정 (Settings)': '⚙  Settings', '⌨ 단축키': '⌨ Keys', '🔊 음향': '🔊 Audio', '🌐 언어': '🌐 Language', '🌐 게임 언어 설정': '🌐 Game Language', '한국어': '한국어 (Korean)',
+  '한국어': '한국어 (Korean)',
   '모든 텍스트를 한국어로 표시합니다. (기본값)': 'Show all text in Korean. (default)', 'English': 'English', '인게임 텍스트를 영어로 표시합니다.': 'Show in-game text in English.',
   '※ 언어를 변경하면 즉시 저장·적용됩니다. 사전에 없는 일부 문장은 한국어로 남을 수 있습니다.': '※ Language changes are saved and applied immediately. Some sentences not yet in the dictionary stay Korean.',
   '낚싯대(로드) 위치': 'Rod position', '1인칭 낚시 뷰에서 낚싯대가 놓일 화면 방향 — 화면 중앙 기준 좌/우 반대편에 그려집니다.': 'Which side of the first-person view the rod is drawn on.',
@@ -297,7 +297,7 @@ const EN_BASE: Record<string, string> = {
   '좌': 'L', '우': 'R', '※ 변경 즉시 저장되며, 다음 1인칭 낚시 진입부터 반영됩니다.': '※ Saved immediately; applies from the next first-person fishing session.',
   '※ 이번 업데이트까지의 조작을 반영했습니다. 단축키 변경(리맵)은 추후 지원 예정입니다.': '※ Reflects controls as of this update. Key remapping is planned.',
   '효과음 볼륨 (SFX)': 'SFX Volume', '버튼 클릭, 낚시 입질, 캐스팅 등 효과음 음량': 'Clicks, bites, casting and other effects', '배경음 볼륨 (BGM)': 'BGM Volume',
-  '배경 ASMR 파도소리, 갈매기 소리, 인게임 BGM 음량': 'Ambient waves, gulls and in-game music', '✅ 슬라이더 조절 후 자동 저장됩니다.': '✅ Saved automatically after adjusting.',
+  '배경 ASMR 파도소리, 갈매기 소리, 인게임 BGM 음량': 'Ambient waves, gulls and in-game music',
   '필드 (탑다운)': 'Field (top-down)', '방향키': 'Arrow keys', '캐릭터 이동': 'Move character',
   'Shift+방향키': 'Shift + arrow keys', '달리기 (1.55배 — 피로 소모 증가)': 'Run (1.55× — higher fatigue drain)',
   '달리기 (걷기 1.55배 — 피로·허기·수분이 빨리 준다)': 'Run (1.55× walking — drains fatigue, hunger and hydration faster)', '좌클릭(유지)': 'LMB (hold)', '캐스팅 차지 → 착수 시 낚시 진입': 'Charge cast → fishing on splashdown',
@@ -323,7 +323,7 @@ const EN_BASE: Record<string, string> = {
   '싱킹': 'Sinking', '플로팅': 'Floating', '초고속 싱킹': 'Fast sinking', '미숙': 'Unpracticed',
   '여 밭': 'Reef bed', '여 밭 안착 (x2.5)': 'Settled on the reef bed (x2.5)', '◀ ←키 + 릴링': '◀ ← key + reel', '→키 + 릴링 ▶': '→ key + reel ▶',
   '배치': 'Layout', '도마 배치': 'Board layout', '끓기 시작했다': 'It has started to boil', '충분히 달궈졌다': 'It is hot enough',
-  '반탄류 구역': 'Backwash zone', '횡조류 구역': 'Cross-current zone', '본대조류 구역': 'Main-stream zone', '조경지대 (Hit Zone)': 'Tide rip (Hit Zone)', '조경지대 ★': 'Tide rip ★', '조경지대': 'Tide rip',
+  '반탄류 구역': 'Backwash zone', '횡조류 구역': 'Cross-current zone', '본대조류 구역': 'Main-stream zone', '조경지대 (Hit Zone)': 'Tide rip (Hit Zone)', '조경지대': 'Tide rip',
   // 1인칭 하단 조작 바 — 136차 스풀(R) 이후 문구가 바뀌어 옛 키만 남아 있었다
   '우클릭 챔질 · 좌클릭 릴링 · R 줄 주기(흘림) · ←/→ 채비 횡이동 · ↑ 리프트 · H 뒷줄견제 · C 밑밥 · I 인벤 · F1 도움말':
     'RMB hookset · LMB reel · R give line (drift) · ←/→ move rig sideways · ↑ lift · H line hold · C chum · I inventory · F1 help',
@@ -346,7 +346,7 @@ const EN_BASE: Record<string, string> = {
   '예, 출조하기 ▶': 'Yes, go ▶', '준비중': 'Coming soon', '아직 갈 수 없는 곳': 'Not open yet', '[ESC] 취소': '[ESC] Cancel', '← 지역 지도': '← Region Map', '포인트 클릭 → 이동 확인  [ESC] 지역 지도로': 'Click a spot → confirm  [ESC] region map', '낚시 유형': 'Fishing types',
   '면허가 없어 이동할 수 없습니다. 필드에서 면허사무소를 이용해 주세요.': "You don't have the license. Visit the license office in the field.", 'VWorld 기반 픽셀 지도': 'Pixel map based on VWorld',
   '집 (Tier 0 원룸) — 침대에서 저장 · 문으로 나가기 (ESC)': 'Home (Tier 0 studio) — save at bed · leave by door (ESC)', '지하실 (확장 예약)': 'Basement (reserved)', '▶\n평수\n확장': '▶\nfloor\nexpand',
-  '저장★ 침대': 'Save★ Bed', '문 → 홈타운 외부': 'Door → outside', '주방': 'Kitchen', '[F] 침대 — 저장하고 쉬기': '[F] Bed — save & rest', '[F] 나가기': '[F] Leave', '[F] 주방 (요리 준비중)': '[F] Kitchen (cooking soon)',
+  '문 → 홈타운 외부': 'Door → outside', '주방': 'Kitchen', '[F] 침대 — 저장하고 쉬기': '[F] Bed — save & rest', '[F] 나가기': '[F] Leave', '[F] 주방 (요리 준비중)': '[F] Kitchen (cooking soon)',
   '[F] 냉장고 열기': '[F] Open fridge', '[F] 수납': '[F] Storage', '주방은 아직 쓸 수 없습니다. 손질은 U 창의 도마에서 합니다.': "The kitchen isn't usable yet. Prep fish on the board in the U window.",
   '아직 쓸 수 없는 가구입니다.': "This furniture isn't usable yet.", '침대에서 쉬어갑니다': 'Rest in bed', '저장하고 쉬기': 'Save & rest', '저장에 실패했습니다': 'Save failed', '그냥 쉬기': 'Just rest',
   '잠깐 눈을 붙였습니다. (피로 회복은 추후)': 'You dozed off for a bit. (fatigue recovery later)', '취소 (ESC)': 'Cancel (ESC)',
@@ -845,6 +845,13 @@ export const EN_DICT: Record<string, string> = {
   '지도\n빨간 점이 나': "Map\nThe red dot is you",
   '끌기': "Drag",
   '아이콘 뜻': "Legend",
+  '아이콘 뜻\n누르면 그 종류만': "Legend\nTap to show only that kind",
+  '찾은 곳 없음': 'Nothing found',
+  '휠 굴리기\n가까이 보면 가게 이름이 보인다': 'Scroll the wheel\nZoom in to see shop names',
+  '끌기\n지도를 옮겨 둘러본다': 'Drag\nMove the map to look around',
+  '마우스 올리기\n무엇이 있는 곳인지 보인다': 'Hover\nSee what is there',
+  '우클릭\n핀을 꽂으면 거리에서 길을 안내한다': 'Right-click\nA pin guides your way on the street',
+  '건너뛰기': 'Skip',
   '핀 뽑기\n다시 우클릭한다': "Remove pin\nRight-click again",
   '짧게 누르면 구멍치기\n길게 누르면 캐스팅': "Tap to drop in the gap\nHold to cast",
   '누른 채 조준\n떼면 던진다': "Hold to aim\nRelease to cast",
@@ -985,6 +992,7 @@ export const EN_RULES: Rule[] = [
   ...EN_TALK_RULES,    // 286차 실패(거절) · 장면 속 건네받기
   [/^(\d+)세$/, (m) => `Age ${m[1]}`],
   [/^새 기록 (\d+(?:\.\d+)?)m$/, 'New record $1m'],   // 371(5) 던지기 거리
+  [/^찾은 곳 (\d+)$/, 'Found $1'],   // 385 전체 지도 찾기
   [/^\[낚시\] 휘두르는 힘에 원줄이 끊겼다 — 잃은 것: (.+)\. 봉돌이 무거우면 원줄을 굵게 하자\.$/, (m) => `[Fishing] The main line snapped on the swing — lost: ${m[1]}. Use a heavier main line for heavy sinkers.`],
   // ── 356차 들꽃 ──
   [/^(.+) — 꽃병에 꽂았다$/, (m, tr) => `Put the ${tr(m[1])} in the vase`],
@@ -1683,7 +1691,8 @@ export const EN_RULES: Rule[] = [
   [/^평균 정확도 (\d+)%  ·  손질 스킬 \+(\d+) XP(.*)$/, (m, tr) => `Average accuracy ${m[1]}%  ·  Butchery +${m[2]} XP${tr(m[3])}`],
   [/^평균 정확도 (\d+)%  ·  조각당 (.+)원$/, 'Average accuracy $1%  ·  ₩$2 per slice'],
   [/^평균 정확도(\s+)(.+)$/, (m) => `Average accuracy${m[1]}${m[2]}`],
-  [/^  ★ 레벨업! Lv\.(\d+) ★$/, '  ★ Level up! Lv.$1 ★'],
+  [/^  레벨업! Lv\.(\d+)$/, '  Level up! Lv.$1'],
+  [/^손질 스킬 레벨업! Lv\.(\d+)$/, 'Prep skill level up! Lv.$1'],
   [/^바늘 간격 ([\d.]+)m$/, 'Hook spacing $1 m'],
   [/^바람 —$/, 'Wind —'],
   // 손질 상태 줄 — 「필렛 0 / 2   시메 O · 방혈 X · 세척 2회」

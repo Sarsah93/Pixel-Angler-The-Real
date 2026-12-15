@@ -12,6 +12,11 @@
  *  - 나 = 빨간 점 **깜빡임** · 다른 사람 = 파란 점(이름표).
  * 팝업 스택에 들어가므로 ESC·M으로 닫히고, 열려 있는 동안 이동은 막힌다(`uiBlocked`).
  *
+ * 385 — **찾기**(사용자 「지도에서 원하는 장소 · 인물을 찾기 어려움 — 지역 맵에서 GU 편의점 찾기 등」):
+ *  - 제목 옆 검색 칸(IME `TextInput`) — 이름 · 종류 · 파는 것에서 찾는다.
+ *  - 범례의 아이콘 칸 = 종류 칩 — 누르면 그 종류만(다시 누르면 풀림). 「인물」은 의뢰 표시가 붙은 사람까지.
+ *  - 지도 오른쪽 결과 목록(가까운 순 · 보이는 줄만 만든다) — 줄을 누르면 지도가 그 자리로 가고 핀이 꽂혀 필드 안내 길이 이어진다.
+ *  - 찾는 중에는 찾은 것만 흰 고리 · 나머지 아이콘은 옅게.
  * 188차 — 하단의 조작 안내 줄(「휠 = 확대·축소 · 드래그 = 이동 · … · M / ESC = 닫기」)은 지웠다.
  *   기능은 글로 적지 않는다 — 처음 열 때 체험 가이드(`GuideTour` — 'fullmap')가 휠·드래그·호버·핀을
  *   직접 해 보게 한다. 범례는 조작 설명이 아니라 지도 기호의 뜻이라 남긴다.
@@ -28,6 +33,8 @@ import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { buildMarkerTip, placeTip, tipSignature, tipHolds, tipItems, isPinnedAt } from './MapMarkerTip.js';
 import { restoreHandCursor } from './DraggablePanel.js';
 import { worldLabelStyle } from './WorldLabel.js';
+import { TextInput } from './TextInput.js';
+import { clampTextWidth } from './TextFit.js';
 
 export interface FullMapConfig {
   mapTex: string;
@@ -59,6 +66,12 @@ const DRAG_DIR = 1;
 const PAN_MARGIN = 48;
 /** 최대 배율 — 가이드 「휠 한 번」이 어느 방향으로든 통과하게 처음 배율은 이보다 낮게 연다(267) */
 const MAX_ZOOM = 8;
+/** 385 — 결과 목록 */
+const LIST_W = 248;
+const ROW_H = 26;
+/** 종류 칩이 거르는 아이콘 — 「인물」은 의뢰 표시가 붙은 사람(새 의뢰 · 해결 가능)까지 */
+const CHIP_ICONS: Record<string, string[]> = { mm_npc: ['mm_npc', 'mm_quest', 'mm_ready'] };
+const markerKey = (m: MiniMarker): string => `${m.icon}|${m.label ?? ''}|${Math.round(m.wx)}|${Math.round(m.wy)}`;
 
 export class FullMapPanel extends Phaser.GameObjects.Container {
   private readonly cfg: FullMapConfig;
@@ -85,6 +98,7 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
   private readonly wheelH: (p: Phaser.Input.Pointer, go: unknown, dx: number, dy: number) => void;
   private readonly moveH: (p: Phaser.Input.Pointer) => void;
   private readonly upH: () => void;
+  private readonly downH: (p: Phaser.Input.Pointer) => void;
   /** 체험 가이드 — 드래그 제스처를 해 봤는가 / 마커 이름표를 띄워 봤는가 / 이름 있는 마커 하나(뷰 좌표) */
   private tourDragged = false;
   private tourTipShown = false;
@@ -92,6 +106,18 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
   /** 이름 있는 마커(뷰 좌표) — 호버 판정은 포인터 이동에서 직접 한다(아래 `hoverAt`). 셀 충돌로 안 그린 것도 들어 있다 */
   private labeled: { x: number; y: number; m: MiniMarker; drawn: boolean }[] = [];
   private legendRect!: Phaser.Geom.Rectangle;
+  /** 385 — 찾기 */
+  private query = '';
+  private chip: string | null = null;
+  private searchInput?: TextInput;
+  private searchC!: Phaser.GameObjects.Container;
+  private searchRect!: Phaser.Geom.Rectangle;
+  private readonly chipMarks = new Map<string, Phaser.GameObjects.Graphics>();
+  private listC!: Phaser.GameObjects.Container;
+  private listRect!: Phaser.Geom.Rectangle;
+  private listScroll = 0;
+  private listSig = '';
+  private results: MiniMarker[] = [];
 
   constructor(scene: Phaser.Scene, cfg: FullMapConfig) {
     super(scene, 0, 0);
@@ -124,6 +150,12 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     }).setOrigin(1, 0.5).setInteractive({ useHandCursor: true });
     this.pinBtn.on('pointerdown', () => { MapPinStore.clear(cfg.regionId); this.drawMarkers(); });
     this.add(this.pinBtn);
+    // 385 — 검색 칸(제목 오른쪽 · 핀 제거 단추 왼쪽까지)
+    const sx0 = title.x + title.width + 18;
+    const sw = Math.min(260, this.pinBtn.x - this.pinBtn.width - 16 - sx0);
+    this.searchRect = new Phaser.Geom.Rectangle(sx0, midY - 10, sw, 20);
+    this.searchC = scene.add.container(0, 0);
+    this.add(this.searchC);
 
     // 지도 뷰포트 (마스크 — 비인터랙티브 이미지라 마스크로 클립해도 팬텀 히트가 없다)
     this.mapC = scene.add.container(this.view.x, this.view.y);
@@ -136,6 +168,9 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     this.maskG.fillRect(this.view.x, this.view.y, this.view.w, this.view.h);
     this.maskG.setVisible(false);
     this.mapC.setMask(this.maskG.createGeometryMask());
+    // 385 — 결과 목록(지도 오른쪽 · 찾을 때만)
+    this.listRect = new Phaser.Geom.Rectangle(this.view.x + this.view.w - LIST_W - 6, this.view.y + 6, LIST_W, this.view.h - 12);
+    this.listC = scene.add.container(0, 0);
 
     // 범례 — 좌하단 2행 (사용자 지시). 아이콘은 지도에 찍는 것과 같은 픽셀 아이콘이다.
     const legendY = this.view.y + this.view.h + 8;
@@ -158,7 +193,18 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       const t = scene.add.text(0, 0, it.label, { fontFamily: FONT, fontSize: '10px', color: '#DCD8CE' }).setOrigin(0, 0.5);
       const w = 20 + Math.ceil(t.width) + 16;
       if (lx + w > PAD + 10 + rowW) { lx = PAD + 10; ly += 22; }
-      if (it.icon) { const ic = addPixelIcon(scene, it.icon, lx + 8, ly, 12); if (ic) this.add(ic); }
+      if (it.icon) {
+        // 385 — 아이콘 칸 = 종류 칩(누르면 그 종류만 · 다시 누르면 풀림)
+        const mark = scene.add.graphics();
+        this.add(mark);
+        this.chipMarks.set(it.icon, mark);
+        mark.setData('rect', new Phaser.Geom.Rectangle(lx - 3, ly - 10, w - 8, 20));
+        const key = it.icon;
+        const hitR = scene.add.rectangle(lx - 3 + (w - 8) / 2, ly, w - 8, 20, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+        hitR.on('pointerdown', () => this.setChip(this.chip === key ? null : key));
+        this.add(hitR);
+        const ic = addPixelIcon(scene, it.icon, lx + 8, ly, 12); if (ic) this.add(ic);
+      }
       else {
         const g = scene.add.graphics();
         if (it.dot !== undefined) { g.fillStyle(it.dot, 1); g.fillCircle(lx + 8, ly, 4); g.lineStyle(1, 0xffffff, 0.9); g.strokeCircle(lx + 8, ly, 4); }
@@ -189,6 +235,11 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       px >= this.view.x && px <= this.view.x + this.view.w && py >= this.view.y && py <= this.view.y + this.view.h;
     // 155차 사용자 지시 — 휠 확대/축소는 커서가 아니라 **내 현재 위치를 뷰 가운데에 두고** 한다.
     this.wheelH = (ptr, _go, _dx, dy) => {
+      if (this.listC.visible && this.listRect.contains(ptr.x, ptr.y)) {
+        this.listScroll = Phaser.Math.Clamp(this.listScroll + (dy > 0 ? 3 : -3), 0, Math.max(0, this.results.length - this.listRows()));
+        this.listSig = ''; this.renderList();
+        return;
+      }
       if (!inView(ptr.x, ptr.y)) return;
       const f = dy > 0 ? 1 / 1.18 : 1.18;
       const me = cfg.player();
@@ -222,7 +273,7 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       this.dragging = { sx: ptr.x, sy: ptr.y, px: this.panX, py: this.panY };
     });
     this.moveH = (ptr) => {
-      if (!this.dragging) { this.hoverAt(ptr.x, ptr.y); return; }
+      if (!this.dragging) { if (this.overList(ptr.x, ptr.y)) this.hideMarkerTip(); else this.hoverAt(ptr.x, ptr.y); return; }
       this.panX = this.dragging.px + (ptr.x - this.dragging.sx) * DRAG_DIR;
       this.panY = this.dragging.py + (ptr.y - this.dragging.sy) * DRAG_DIR;
       this.clampPan();
@@ -235,6 +286,11 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     scene.input.on('pointerup', this.upH);
     this.add(hit);
     this.sendToBack(hit); this.moveTo(hit, this.getIndex(this.mapC) + 1);
+    this.add(this.listC);
+    // 검색 칸 밖을 누르면 입력을 끝낸다
+    this.downH = (ptr: Phaser.Input.Pointer) => { if (this.searchInput && !this.searchRect.contains(ptr.x, ptr.y)) this.stopSearch(); };
+    scene.input.on('pointerdown', this.downH);
+    this.renderSearch();
 
     this.tickEv = scene.time.addEvent({ delay: 120, loop: true, callback: () => this.drawMarkers() });
     this.layout();
@@ -243,6 +299,9 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       scene.input.off('wheel', this.wheelH);
       scene.input.off('pointermove', this.moveH);
       scene.input.off('pointerup', this.upH);
+      scene.input.off('pointerdown', this.downH);
+      this.searchInput?.close();
+      this.searchInput = undefined;
       this.tickEv?.remove(false);
       this.maskG.destroy();
     });
@@ -286,32 +345,39 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
           target: () => this.meRect(),
         },
         {
-          text: '휠 굴리기',
+          text: '휠 굴리기\n가까이 보면 가게 이름이 보인다',
           target: () => this.meRect(),
           allow: () => [this.viewRect()],
           onEnter: () => { zoom0 = this.zoom; },
           wait: () => Math.abs(this.zoom - zoom0) > 0.01,
         },
         {
-          text: '끌기',
-          target: () => this.viewRect(),
+          text: '끌기\n지도를 옮겨 둘러본다',
+          target: () => this.meRect(),
+          dragTo: () => { const m = this.meRect(); return new Phaser.Geom.Rectangle(m.x - 160, m.y - 60, m.width, m.height); },
+          allow: () => [this.viewRect()],
           onEnter: () => { this.tourDragged = false; },
           wait: () => this.tourDragged,
         },
         {
-          text: '마우스 올리기',
+          text: '마우스 올리기\n무엇이 있는 곳인지 보인다',
           target: markerRect,
           skipIf: () => !hasLabeled,
           onEnter: () => { this.tourTipShown = false; anchor = markerRect; },
           wait: () => this.tourTipShown || !this.tourMarker,
         },
         {
-          text: '아이콘 뜻',
+          text: '아이콘 뜻\n누르면 그 종류만',
           target: () => this.legendRect,
           onEnter: at(() => this.legendRect),
         },
         {
-          text: '우클릭',
+          text: '이름으로 찾기',
+          target: () => this.searchRect,
+          onEnter: at(() => this.searchRect),
+        },
+        {
+          text: '우클릭\n핀을 꽂으면 거리에서 길을 안내한다',
           target: () => this.viewRect(),
           onEnter: () => { pin0 = pinSig(); anchor = () => this.meRect(); },
           wait: () => pinSig() !== '' && pinSig() !== pin0,
@@ -463,7 +529,12 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     const taken = new Set<string>();
     // 체험 가이드용 — 뷰 가운데에 가장 가까운 이름 있는 마커
     let best: { x: number; y: number; d: number } | null = null;
-    for (const m of [...this.cfg.markers()].sort((a, b) => b.priority - a.priority)) {
+    const all = this.cfg.markers();
+    this.updateResults(all);
+    const filtering = this.filtering();
+    const hitKeys = filtering ? new Set(this.results.map(markerKey)) : null;
+    const rings = filtering ? this.scene.add.graphics() : null;
+    for (const m of [...all].sort((a, b) => b.priority - a.priority)) {
       const x = toX(m.wx), y = toY(m.wy);
       if (!inside(x, y)) continue;
       if (cell > 0) {
@@ -478,6 +549,10 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
       const img = addPixelIcon(this.scene, m.icon, x, y, 12);
       if (!img) continue;
       c.add(img);
+      if (hitKeys) {
+        if (hitKeys.has(markerKey(m))) { rings!.lineStyle(3, 0x16181d, 0.9); rings!.strokeCircle(x, y, 10); rings!.lineStyle(2, 0xffffff, 1); rings!.strokeCircle(x, y, 9); }
+        else img.setAlpha(0.3);
+      }
       // 165차 — 마커에 마우스를 올리면 이름을 보여 준다(지도 범례만으로는 누가 누구인지 모른다)
       if (m.label) {
         this.labeled.push({ x, y, m, drawn: true });
@@ -487,6 +562,7 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
         }
       }
     }
+    if (rings) c.add(rings);
     this.tourMarker = best ? { x: best.x, y: best.y } : null;
     // 목표 — 금색 링 + 라벨
     const t = this.cfg.target();
@@ -538,5 +614,159 @@ export class FullMapPanel extends Phaser.GameObjects.Container {
     const ptr = this.scene.input.activePointer;
     if (this.dragging) this.hideMarkerTip();
     else this.hoverAt(ptr.x, ptr.y);
+  }
+
+  // ── 찾기 (385) ──
+  private filtering(): boolean { return this.query.trim().length > 0 || this.chip !== null; }
+
+  private setChip(icon: string | null): void {
+    this.chip = icon;
+    this.listScroll = 0;
+    for (const [k, g] of this.chipMarks) {
+      g.clear();
+      if (k !== icon) continue;
+      const r = g.getData('rect') as Phaser.Geom.Rectangle;
+      g.fillStyle(0xe5a93b, 0.28); g.fillRoundedRect(r.x, r.y, r.width, r.height, 4);
+      g.lineStyle(1.2, 0xe5a93b, 1); g.strokeRoundedRect(r.x, r.y, r.width, r.height, 4);
+    }
+    this.drawMarkers();
+  }
+
+  /** 걸러 낸 마커 — 종류 칩 × 검색어(이름 · 종류 · 파는 것) · 가까운 순 */
+  private updateResults(all: MiniMarker[]): void {
+    if (!this.filtering()) { this.results = []; this.renderList(); return; }
+    const q = this.query.trim().toLowerCase().replace(/\s+/g, '');
+    const icons = this.chip ? (CHIP_ICONS[this.chip] ?? [this.chip]) : null;
+    const p = this.cfg.player();
+    const seen = new Set<string>();
+    this.results = all
+      .filter((m) => !!m.label && (!icons || icons.includes(m.icon)))
+      .filter((m) => !q || [m.label, m.sub, m.goods].some((v) => !!v && v.toLowerCase().replace(/\s+/g, '').includes(q)))
+      .filter((m) => { const k = markerKey(m); if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => Math.hypot(a.wx - p.x, a.wy - p.y) - Math.hypot(b.wx - p.x, b.wy - p.y));
+    this.renderList();
+  }
+
+  private listRows(): number { return Math.max(1, Math.floor((this.listRect.height - 30) / ROW_H)); }
+
+  private overList(x: number, y: number): boolean { return this.listC.visible && this.listRect.contains(x, y); }
+
+  /** 결과 목록 — 보이는 줄만 만든다(윈도우드 렌더 — 마스크는 입력을 자르지 않는다) */
+  private renderList(): void {
+    const show = this.filtering();
+    this.listC.setVisible(show);
+    if (!show) { if (this.listSig) { this.listC.removeAll(true); this.listSig = ''; } return; }
+    const rows = this.listRows();
+    this.listScroll = Phaser.Math.Clamp(this.listScroll, 0, Math.max(0, this.results.length - rows));
+    const mpp = this.cfg.metersPerPx ?? 0;
+    const p = this.cfg.player();
+    const dist = (m: MiniMarker): string => {
+      if (!mpp) return '';
+      const d = Math.hypot(m.wx - p.x, m.wy - p.y) * mpp;
+      return d < 15 ? '' : d < 1000 ? `${Math.round(d / 10) * 10}m` : `${(d / 1000).toFixed(1)}km`;
+    };
+    const pin = MapPinStore.get(this.cfg.regionId);
+    const shown = this.results.slice(this.listScroll, this.listScroll + rows);
+    const sig = `${this.listScroll}|${this.results.length}|${pin ? `${Math.round(pin.x)},${Math.round(pin.y)}` : ''}|${shown.map((m) => markerKey(m) + dist(m)).join(';')}`;
+    if (sig === this.listSig) return;
+    this.listSig = sig;
+    const sc = this.scene;
+    this.listC.removeAll(true);
+    const R = this.listRect;
+    // 목록 높이는 줄 수만큼(빈 칸을 늘이지 않는다)
+    const h = 30 + Math.max(1, shown.length) * ROW_H + 6;
+    const bg = sc.add.graphics();
+    paintHudPanel(bg, R.x, R.y, R.width, h, { alpha: 0.95 });
+    const block = sc.add.rectangle(R.x + R.width / 2, R.y + h / 2, R.width, h, 0xffffff, 0.001).setInteractive();
+    this.listC.add([bg, block]);
+    const head = sc.add.text(R.x + 10, R.y + 15, this.results.length ? `찾은 곳 ${this.results.length}` : '찾은 곳 없음', {
+      fontFamily: FONT, fontSize: '12px', color: '#F6D58A', fontStyle: 'bold',
+    }).setOrigin(0, 0.5);
+    this.listC.add(head);
+    shown.forEach((m, i) => {
+      const y = R.y + 30 + i * ROW_H;
+      const pinned = isPinnedAt(m, pin);
+      const rowBg = sc.add.rectangle(R.x + R.width / 2, y + ROW_H / 2, R.width - 8, ROW_H - 2, pinned ? 0x2a4a66 : 0x101215, pinned ? 0.9 : 0.55)
+        .setInteractive({ useHandCursor: true });
+      rowBg.on('pointerover', () => rowBg.setFillStyle(0x24324a, 0.95));
+      rowBg.on('pointerout', () => rowBg.setFillStyle(pinned ? 0x2a4a66 : 0x101215, pinned ? 0.9 : 0.55));
+      rowBg.on('pointerdown', () => this.pickResult(m));
+      this.listC.add(rowBg);
+      const ic = addPixelIcon(sc, m.icon, R.x + 16, y + ROW_H / 2, 12);
+      if (ic) this.listC.add(ic);
+      const dTxt = sc.add.text(R.x + R.width - 10, y + ROW_H / 2, dist(m), { fontFamily: FONT, fontSize: '10px', color: '#9CA3B2' }).setOrigin(1, 0.5);
+      const name = sc.add.text(R.x + 28, y + ROW_H / 2, m.label ?? '', { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }).setOrigin(0, 0.5);
+      clampTextWidth(name, R.width - 28 - dTxt.width - 18);
+      this.listC.add([name, dTxt]);
+    });
+    if (this.results.length > rows) {
+      // 스크롤바 — 몇째 줄을 보고 있는지
+      const trackY = R.y + 30, trackH = rows * ROW_H;
+      const thumbH = Math.max(16, trackH * rows / this.results.length);
+      const thumbY = trackY + (trackH - thumbH) * (this.listScroll / (this.results.length - rows));
+      const sb = sc.add.graphics();
+      sb.fillStyle(0x2a2f3a, 0.9); sb.fillRect(R.x + R.width - 4, trackY, 2, trackH);
+      sb.fillStyle(0xe5a93b, 0.95); sb.fillRect(R.x + R.width - 5, thumbY, 4, thumbH);
+      this.listC.add(sb);
+    }
+    applyScreenFixed(this);
+  }
+
+  /** 결과 한 줄 — 지도를 그 자리로 · 핀을 꽂는다(이미 꽂혀 있으면 뽑는다) */
+  private pickResult(m: MiniMarker): void {
+    const cfg = this.cfg;
+    const mx = (m.wx / cfg.worldW) * cfg.cols, my = (m.wy / cfg.worldH) * cfg.rows;
+    this.zoomAt((this.view.w - LIST_W) / 2, this.view.h / 2, Math.max(this.zoom, 3), mx, my);
+    this.toggleMarkerPin(m);
+    this.listSig = ''; this.renderList();
+  }
+
+  private renderSearch(): void {
+    const sc = this.scene;
+    this.searchC.removeAll(true);
+    const { x, y, width: w, height: h } = this.searchRect;
+    const editing = !!this.searchInput;
+    const g = sc.add.graphics();
+    g.fillStyle(0x101215, 0.95); g.fillRect(x, y, w, h);
+    g.lineStyle(1.2, editing ? 0xe5a93b : 0x424958, 0.95); g.strokeRect(x, y, w, h);
+    // 돋보기(절차 그림 — 이모지 금지)
+    g.lineStyle(1.6, editing ? 0x9fe8ff : 0x6f93ad, 1);
+    g.strokeCircle(x + 11, y + h / 2 - 1, 4.5);
+    g.lineBetween(x + 14.5, y + h / 2 + 2.5, x + 18, y + h / 2 + 6);
+    this.searchC.add(g);
+    const hasQ = this.query.length > 0;
+    const txt = sc.add.text(x + 24, y + h / 2, (hasQ ? this.query : editing ? '' : '이름으로 찾기') + (editing ? '|' : ''), {
+      fontFamily: FONT, fontSize: '11px', color: hasQ || editing ? '#F0ECE1' : '#636C7D',
+    }).setOrigin(0, 0.5);
+    clampTextWidth(txt, w - 24 - (hasQ ? 22 : 6));
+    const hit = sc.add.rectangle(x + w / 2, y + h / 2, w, h, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
+    hit.on('pointerdown', () => { if (!this.searchInput) this.startSearch(); });
+    this.searchC.add([txt, hit]);
+    if (hasQ) {
+      const cx = sc.add.text(x + w - 11, y + h / 2, '✕', { fontFamily: 'sans-serif', fontSize: '11px', color: '#9CA3B2' })
+        .setOrigin(0.5).setInteractive({ useHandCursor: true });
+      cx.on('pointerdown', () => { this.query = ''; this.searchInput?.setValue(''); this.listScroll = 0; this.renderSearch(); this.drawMarkers(); });
+      this.searchC.add(cx);
+    }
+    applyScreenFixed(this);
+  }
+
+  private startSearch(): void {
+    this.searchInput = new TextInput(this.scene, {
+      value: this.query,
+      maxLength: 20,
+      filter: (v) => v.replace(/[\r\n\t]/g, ''),
+      onChange: (v) => { this.query = v; this.listScroll = 0; this.renderSearch(); this.drawMarkers(); },
+      onSubmit: () => { this.stopSearch(); if (this.results[0]) this.pickResult(this.results[0]); },
+      onCancel: () => this.stopSearch(),
+    });
+    this.renderSearch();
+  }
+
+  private stopSearch(): void {
+    if (!this.searchInput) return;
+    this.searchInput.close();
+    this.searchInput = undefined;
+    if (this.scene) this.renderSearch();
   }
 }

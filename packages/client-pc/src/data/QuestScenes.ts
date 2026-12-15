@@ -337,13 +337,16 @@ export function generatedScene(q: StoryQuestDef, idx: number, ctx: QuestSceneCtx
   const nth = Math.max(0, sceneIdx.indexOf(idx));
   const firstScene = sceneIdx[0] === idx;
   const lastObjective = idx === q.objectives.length - 1;
+  // 385 — 의뢰인과의 마지막 장면은 곧장 끝내는 대본으로 이어진다(`RegionFieldScene.continueToClosing`).
+  //   장면은 마주하는 순간만 맡고 말은 끝내는 대본이 한다 — 같은 맺는 말이 장면과 대본에 두 번 나오던 것(66편)
+  const closingNext = isGiver && lastObjective;
 
   // ── NPC 대사 — 실재하는 말만. 없으면 침묵 ──
   let npcLine = '';
   if (isGiver) {
     // 이 대화가 퀘스트를 여는 자리면 「부탁」, 일을 마치고 돌아온 자리면 「확인」.
     if (firstScene && idx === 0) npcLine = nar?.offer ?? dlg.offer[0]?.[0] ?? '';
-    else if (lastObjective) npcLine = nar?.done ?? dlg.done[0]?.[0] ?? '';
+    else if (lastObjective) npcLine = '';   // 385 — 맺는 말은 끝내는 대본이 한다(closingNext)
     else npcLine = dlg.offer[1]?.[0] ?? nar?.offer ?? '';
   }
   // 상대가 발주자가 아니면(심부름·목격) 그 인물의 대사는 데이터에 없다 — 말풍선만 띄운다.
@@ -353,8 +356,8 @@ export function generatedScene(q: StoryQuestDef, idx: number, ctx: QuestSceneCtx
   //  사용자 「그 부분은 단축키 J에서 … 배경 나레이션 정도로 확인할 수 있어야 하지 … 곧바로 대화가 이어지도록」
   //  (보고 장면 74곳이 「영금정에서 보이는 방파제를 따라 …」 같은 받는 자리 서두로 시작했다). 서두는 일지(J)가 맡는다.
   //  말 없는 장면(심부름 · 목격)만 나레이션이 내용을 맡는다. 장면만의 맺음 글(`afterKo`)은 그대로 쓴다.
-  const lines = npcLine ? [] : sentences(nar?.intro).filter((t) => !speechLike(t));
-  const opening = npcLine ? '' : lines[Math.min(nth, Math.max(0, lines.length - 1))] ?? `${label}.`;
+  const lines = npcLine || closingNext ? [] : sentences(nar?.intro).filter((t) => !speechLike(t));
+  const opening = npcLine || closingNext ? '' : lines[Math.min(nth, Math.max(0, lines.length - 1))] ?? `${label}.`;
   const closing = o.afterKo
     ?? lines.find((t) => t !== opening && lines.indexOf(t) > lines.indexOf(opening))
     ?? '';
@@ -382,7 +385,7 @@ export function generatedScene(q: StoryQuestDef, idx: number, ctx: QuestSceneCtx
       steps.push({ kind: 'say', who: 'npc', text: npcLine, bubble: bubbleOf(npcLine) });
       const ack = pickBy(lastObjective ? ACK_DONE : ACK_TASK, `${q.id}#${idx}`);
       steps.push({ kind: 'say', who: 'player', text: ack[0], textEn: ack[1], bubble: bubbleOf(ack[0]) });
-    } else {
+    } else if (!closingNext) {
       // 말없이 마주 본다 — 내용은 혼잣말이 맡는다
       steps.push({ kind: 'say', who: 'npc', text: '…', ms: 900, bubble: '...' });
     }
@@ -393,7 +396,8 @@ export function generatedScene(q: StoryQuestDef, idx: number, ctx: QuestSceneCtx
       { kind: 'say', who: 'player', thought: true, text: closing },
     );
   }
-  if (extras.length) steps.push({ kind: 'move', who: 'npc', dxTiles: 5, ms: 1000 }, { kind: 'fade', who: 'npc', alpha: 0, ms: 300 }, { kind: 'remove', who: 'npc' });
+  // 385 — 끝내는 대본으로 이어지는 장면이면 걸어온 사람은 그 자리에 남는다(대화가 끝나면 씬이 거둔다)
+  if (extras.length && !closingNext) steps.push({ kind: 'move', who: 'npc', dxTiles: 5, ms: 1000 }, { kind: 'fade', who: 'npc', alpha: 0, ms: 300 }, { kind: 'remove', who: 'npc' });
   const placeKo = ctx.placeKo || regionNameKo(ctx.regionId) || regionNameKo(q.region);
   const placeEn = ctx.placeEn || regionNameEn(ctx.regionId) || regionNameEn(q.region);
   return {

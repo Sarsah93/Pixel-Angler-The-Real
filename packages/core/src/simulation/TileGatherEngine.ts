@@ -43,8 +43,6 @@ export interface GatherableItem {
   quantityMax: number;
   /** 단가 (원) */
   unitPriceWon: number;
-  /** 아이콘 이모지 */
-  icon: string;
   /** 설명 */
   description: string;
 }
@@ -63,7 +61,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 1,
       quantityMax: 4,
       unitPriceWon: 3500,
-      icon: '🦔',
       description: '만조 시 방파제 직벽 수면 아래에 붙어 있는 성게. 뜰채로 긁어낸다.',
     },
     {
@@ -77,7 +74,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 2,
       quantityMax: 8,
       unitPriceWon: 200,
-      icon: '🪲',
       description: '방파제 벽면 틈새를 빠르게 기어다니는 갯강구. 루어 미끼로 활용 가능.',
     },
     {
@@ -91,7 +87,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 1,
       quantityMax: 3,
       unitPriceWon: 1200,
-      icon: '🦀',
       description: '방파제와 테트라포드 틈 사이에 숨어있는 바위게. 통발 미끼로 최적.',
     },
   ],
@@ -107,7 +102,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 3,
       quantityMax: 10,
       unitPriceWon: 1800,
-      icon: '🦵',
       description: '갯바위 수면 바로 위에 군락을 이루는 거북손. 과도나 사시미 칼로 뿌리째 떼어낸다. 국내 별미.',
     },
     {
@@ -121,7 +115,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 2,
       quantityMax: 6,
       unitPriceWon: 900,
-      icon: '🐚',
       description: '갯바위에 단단히 붙어있는 삿갓조개. 칼끝으로 비틀어 떼어낸다.',
     },
     {
@@ -135,7 +128,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 1,
       quantityMax: 2,
       unitPriceWon: 1200,
-      icon: '🦀',
       description: '갯바위 틈새에 숨어있는 바위게.',
     },
   ],
@@ -151,7 +143,6 @@ export const GATHER_ITEM_DATABASE: Record<EdgeTileType, GatherableItem[]> = {
       quantityMin: 4,
       quantityMax: 15,
       unitPriceWon: 600,
-      icon: '🦪',
       description: '조간대 모래질 바닥에 묻혀 있는 바지락. 손으로 긁어내어 채취.',
     },
   ],
@@ -264,6 +255,6 @@ export function attemptGather(
     item,
     quantityGained: qty,
     totalValueWon: totalValue,
-    message: `${item.icon} ${item.nameKo} ${qty}개 채집 성공! (+${totalValue.toLocaleString()}원 상당)`,
+    message: `${item.nameKo} ${qty}개 채집 성공! (+${totalValue.toLocaleString()}원 상당)`,
   };
 }

@@ -406,6 +406,8 @@ export class RegionHud extends Phaser.GameObjects.Container {
   private miniContainer!: Phaser.GameObjects.Container;
   /** 155차 — 미니맵 아래 「지금 할 일」 추적기 */
   private trackerC?: Phaser.GameObjects.Container;
+  /** 385 — 「지금 할 일」 칸의 화면 사각형(가이드가 세상의 목표와 점선으로 잇는다) — 없으면 null */
+  trackerBounds(): Phaser.Geom.Rectangle | null { return this.trackerC?.visible ? this.trackerC.getBounds() : null; }
   private trackerData: QuestTrackerData | null = null;
   private trackerSizeIdx = 0;
   private statusOffset = { x: 0, y: 0 };

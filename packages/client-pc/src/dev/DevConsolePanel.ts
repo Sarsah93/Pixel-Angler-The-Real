@@ -99,7 +99,7 @@ function buildPanel(): HTMLDivElement {
   });
 
   const title = document.createElement('div');
-  title.textContent = '⚡ Dev Console (F10) — 크리에이티브';
+  title.textContent = 'Dev Console (F10) — 크리에이티브';
   Object.assign(title.style, { fontWeight: '700', marginBottom: '4px', color: '#7fe0b0' });
   box.appendChild(title);
 
@@ -132,7 +132,7 @@ function buildLicenseSection(box: HTMLElement): void {
   const types: LicenseType[] = ['shore_hunting_basic', 'shore_hunting_advanced', 'trap_basic', 'trap_advanced', 'commercial_trap'];
   for (const t of types) {
     const b = document.createElement('button');
-    const refresh = (): void => { b.textContent = `${getLicenseByType(t)?.nameKo ?? t}${GameState.hasLicense(t) ? ' ✓' : ''}`; };
+    const refresh = (): void => { b.textContent = `${getLicenseByType(t)?.nameKo ?? t}${GameState.hasLicense(t) ? ' (보유)' : ''}`; };
     refresh();
     Object.assign(b.style, { display: 'block', width: '100%', marginBottom: '3px', textAlign: 'left' });
     b.onclick = () => { GameState.acquireLicense(t); GameState.markDirty(); refresh(); flash(b, '발급'); };
@@ -231,13 +231,13 @@ function buildPlayerSection(box: HTMLElement): void {
 
   const statRow = document.createElement('div');
   const heal = document.createElement('button');
-  heal.textContent = '❤️ 스태미나·피로 회복';
+  heal.textContent = '스태미나·피로 회복';
   styleBtn(heal, true);
   heal.onclick = () => {
     GameState.player.stamina = 100;
     GameState.player.fatigue = 0;
     GameState.markDirty();
-    flash(heal, '✓ 회복됨');
+    flash(heal, '회복됨');
   };
   statRow.appendChild(heal);
   body.appendChild(statRow);
@@ -459,13 +459,13 @@ function buildMailSection(box: HTMLElement): void {
       items: picks.map((e) => ({ tpl: { ...e.tpl }, qty: 1 })),
     });
     GameState.markDirty();
-    flash(b, `✓ 편지 ${MailboxStore.all.length}통`);
+    flash(b, `편지 ${MailboxStore.all.length}통`);
   };
   body.appendChild(b);
   const b3 = document.createElement('button');
   b3.textContent = '선물 하루 제한 풀기 (297)';
   styleBtn(b3);
-  b3.onclick = () => { StoryStore.devResetGiftDay(); GameState.markDirty(); flash(b3, `✓ 풀림 · 아주 좋아함 ${StoryStore.giftLovedCount()}명`); };
+  b3.onclick = () => { StoryStore.devResetGiftDay(); GameState.markDirty(); flash(b3, `풀림 · 아주 좋아함 ${StoryStore.giftLovedCount()}명`); };
   body.appendChild(b3);
   // 298차 — 축제 시계(세이브 안 됨): 절정 첫날 · 축제 달 하루로 옮긴다
   const festRow = document.createElement('div');
@@ -499,7 +499,7 @@ function buildMailSection(box: HTMLElement): void {
   const b2 = document.createElement('button');
   b2.textContent = '우편함 비우기';
   styleBtn(b2);
-  b2.onclick = () => { MailboxStore.resetAll(); GameState.markDirty(); flash(b2, '✓ 비움'); };
+  b2.onclick = () => { MailboxStore.resetAll(); GameState.markDirty(); flash(b2, '비움'); };
   body.appendChild(b2);
 }
 
@@ -535,7 +535,7 @@ function buildFishSection(box: HTMLElement): void {
         borderBottom: '1px solid #16283a',
       });
       const name = document.createElement('span');
-      name.textContent = `🐟 ${f.nameKo}`;
+      name.textContent = `${f.nameKo}`;
       Object.assign(name.style, { flex: '1', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
       name.title = `${f.avgSizeRangeCm[0]}~${f.avgSizeRangeCm[1]}cm`;
       row.appendChild(name);
@@ -547,7 +547,7 @@ function buildFishSection(box: HTMLElement): void {
       b.onclick = () => {
         const ok = InventoryStore.devGrantFish(f.id);
         GameState.markDirty();
-        flash(b, ok ? '✓' : '실패');
+        flash(b, ok ? '완료' : '실패');
       };
       row.appendChild(b);
       list.appendChild(row);
@@ -630,7 +630,7 @@ function buildForageSection(box: HTMLElement): void {
           let got = 0;
           for (let i = 0; i < n; i++) if (devGrantForage(c, chk.checked)) got++;
           GameState.markDirty();
-          flash(b, got === n ? '✓' : got > 0 ? `${got}` : '가득');
+          flash(b, got === n ? '완료' : got > 0 ? `${got}` : '가득');
         }, n === 1);
       }
     }
@@ -778,7 +778,7 @@ function buildDiscoverySection(box: HTMLElement): void {
   body.appendChild(status);
 
   const unlockAll = document.createElement('button');
-  unlockAll.textContent = '🔓 전체 해금';
+  unlockAll.textContent = '전체 해금';
   styleBtn(unlockAll, true);
   unlockAll.onclick = () => {
     DiscoveryStore.devUnlockAll('fish', FISH_DATABASE.map((f) => f.id));
@@ -787,18 +787,18 @@ function buildDiscoverySection(box: HTMLElement): void {
     DiscoveryStore.devUnlockAll('specialty', REGIONAL_SPECIALTIES.map((d) => d.id));   // 295차
     GameState.markDirty();
     refreshStatus();
-    flash(unlockAll, '✓ 해금됨');
+    flash(unlockAll, '해금됨');
   };
   body.appendChild(unlockAll);
 
   const reset = document.createElement('button');
-  reset.textContent = '🗑 발견 초기화';
+  reset.textContent = '발견 초기화';
   styleBtn(reset);
   reset.onclick = () => {
     DiscoveryStore.devResetAll();
     GameState.markDirty();
     refreshStatus();
-    flash(reset, '✓ 초기화됨');
+    flash(reset, '초기화됨');
   };
   body.appendChild(reset);
 }
@@ -821,7 +821,7 @@ function buildStoryActionSection(box: HTMLElement): void {
     refresh();
     row.appendChild(status);
     const activate = document.createElement('button'); activate.textContent = '활성'; styleBtn(activate, true); activate.style.padding = '1px 5px';
-    activate.onclick = () => { StoryStore.devActivateAction(q.id); refresh(); flash(activate, '✓'); };
+    activate.onclick = () => { StoryStore.devActivateAction(q.id); refresh(); flash(activate, '완료'); };
     const reset = document.createElement('button'); reset.textContent = '0'; styleBtn(reset); reset.style.padding = '1px 5px';
     reset.onclick = () => { StoryStore.devSetActionStep(q.id, 0); refresh(); };
     const next = document.createElement('button'); next.textContent = '+1'; styleBtn(next); next.style.padding = '1px 5px';

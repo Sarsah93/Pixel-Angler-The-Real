@@ -775,6 +775,9 @@ export {
   ROAD_PRUNE, VEHICLE_BUDGET, isMinorRoadClass, isUndrivableRoadClass, roadLength, roadComponents,
   pruneRoadsDetailed, pruneRoads, mainRoadLength, vehicleBudget,
 } from './rules/RoadNetwork.js';
+// 385 — 걷기 칸 길 찾기(할 일 · 핀 안내의 우회 길)
+export { GridPathfinder, simplifyGridPath } from './rules/GridPath.js';
+export type { GridPathOptions, GridPathResult } from './rules/GridPath.js';
 export {
   STAIR_DIRS, STAIR_DIR_LABEL, oppositeEdge, stairHighEdges, stairLowEdges, levelAtEdge, canStep, levelSeam,
 } from './rules/Elevation.js';

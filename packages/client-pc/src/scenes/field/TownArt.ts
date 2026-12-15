@@ -16,7 +16,7 @@
  * ⚠ Phaser를 쓰지 않는다(캔버스 2D만) — 굽기 도구 · 위키 지도 · 게임이 같은 함수를 쓰게 하려는 것이다.
  */
 
-import { mix } from './PropArt.js';
+import { mix } from './ColorMix.js';
 import { PRERENDER_BUILDINGS } from '../../data/PrerenderBuildingArt.js';
 
 export interface TownUnit { dx: number; w: number; kind: string; door: number; poi?: number; name?: string | null }
@@ -75,10 +75,18 @@ function h2(x: number, y: number, s: number): number {
   return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
 }
 /** 부드러운 얼룩(쌍선형 값 잡음) */
+//   385 — 같은 씨앗(s)으로 부르는 곳은 한 곳이고 픽셀을 줄줄이 훑으므로, 바로 앞 격자 칸의 네 모서리 값을 씨앗마다 기억해 둔다
+//   (그림은 바이트까지 같다 · 바닥 그리기 시간의 큰 몫이 이 해시였다)
+const VN_GX = new Float64Array(128).fill(NaN), VN_S = new Float64Array(128), VN_GY = new Float64Array(128), VN_CELL = new Float64Array(128), VN_V = new Float64Array(128 * 4);
 function vn(x: number, y: number, cell: number, s: number): number {
   const gx = Math.floor(x / cell), gy = Math.floor(y / cell);
   const fx = x / cell - gx, fy = y / cell - gy;
-  const a = h2(gx, gy, s), b = h2(gx + 1, gy, s), c = h2(gx, gy + 1, s), d = h2(gx + 1, gy + 1, s);
+  const k = s & 127, k4 = k * 4;
+  if (VN_GX[k] !== gx || VN_GY[k] !== gy || VN_CELL[k] !== cell || VN_S[k] !== s) {
+    VN_S[k] = s; VN_GX[k] = gx; VN_GY[k] = gy; VN_CELL[k] = cell;
+    VN_V[k4] = h2(gx, gy, s); VN_V[k4 + 1] = h2(gx + 1, gy, s); VN_V[k4 + 2] = h2(gx, gy + 1, s); VN_V[k4 + 3] = h2(gx + 1, gy + 1, s);
+  }
+  const a = VN_V[k4], b = VN_V[k4 + 1], c = VN_V[k4 + 2], d = VN_V[k4 + 3];
   const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
@@ -178,6 +186,13 @@ const TEX: Record<string, Tex> = {
     return 0x2f6eb1;
   },
 };
+/**
+ * 385 — 옛 칸 지도(홈타운 마당)도 같은 땅 무늬로 칠한다(사용자 「홈타운 마당 맵이 옛날 px를 쓰고 있는 것 같은데」 · 결정 「지금 칸 위에 새 그림으로」).
+ * `kind` = 위 땅 글자(`g` 풀 · `d` 흙 · `s` 모래 · `-` 얕은 물 · `~` 깊은 물 …), (x, y) = 전역 아트 좌표(1px).
+ */
+export function townGroundColor(kind: string, x: number, y: number): number { return (TEX[kind] ?? TEX.g)(x, y); }
+/** 385 — 같은 부드러운 얼룩 잡음(0~1) — 옛 칸 지도의 가장자리를 들쭉날쭉하게 흔든다 */
+export function townNoise(x: number, y: number, cell: number, seed: number): number { return vn(x, y, cell, seed); }
 /** 높이 순서 — 높은 종류가 낮은 종류 위로 넘어간다 */
 const PRIO: Record<string, number> = { '~': 0, '-': 1, s: 2, t: 3, k: 4, b: 5, q: 6, a: 7, P: 8, y: 9, v: 10, z: 11, d: 12, g: 13 };
 /** 들쭉날쭉 넘어가는 종류와 넘어가는 폭(아트 칸) [최소, 더해지는 폭] */
@@ -261,7 +276,8 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
     }
   }
   // ── 2. 색 — 무늬 + 가장자리(풀 턱 · 연석 · 안벽 옆면 · 물띠 · 물거품)
-  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  // 385 — 일꾼(`townWorker`)에서도 그린다: 문서가 없으면 OffscreenCanvas(땅만 그리는 길 — 아래 `if (!sp) return`)
+  const cv = (typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: W, height: H }) : new OffscreenCanvas(W, H)) as HTMLCanvasElement;
   const ctx = cv.getContext('2d')!;
   ctx.imageSmoothingEnabled = false;
   const img = ctx.createImageData(W, H);
@@ -369,6 +385,8 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
     const a1 = (Math.max(horiz ? s.ax : s.ay, horiz ? s.bx : s.by) - (horiz ? vx : vy)) * T;
     const c0 = ((horiz ? s.ay : s.ax) - (horiz ? vy : vx)) * T;
     const half = (s.tier === 1 ? 2 : 1) * T + 6 * S;
+    // 385 — 그리는 조각 밖의 줄은 건너뛴다(지역 전체 차선을 조각마다 훑던 것 — 버벅임의 큰 몫)
+    if (a1 <= 0 || a0 >= (horiz ? W : H) || c0 + T < 0 || c0 - T >= (horiz ? H : W)) continue;
     const put = (a: number, off: number, col: number): void => {
       const x = horiz ? a : c0 + off, y = horiz ? c0 + off : a;
       // 갈림목 안에서는 긋지 않는다(옆으로 차도가 이어지면 갈림목이다)
@@ -384,6 +402,8 @@ export function renderTown(d: TownDesign, sp: TownSprites | null, view?: { x: nu
     }
   }
   for (const k of d.decals) {
+    // 385 — 조각 밖 건널목 · 주차 칸은 건너뛴다(지역 전체 9천여 개를 조각마다 4,096점씩 훑던 것)
+    if (k.x - vx >= vw || k.y - vy >= vh || k.x - vx + (k.w ?? 1) < 0 || k.y - vy + (k.h ?? 2) < 0) continue;
     if (k.kind === 'cross') {
       const ox = (k.x - vx) * T, oy = (k.y - vy) * T;
       for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {

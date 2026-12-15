@@ -156,7 +156,7 @@ STORY_ARCS ────┘     traineeDay (D-180)                └─ RegionHu
 | **N01-5 「해녀의 딸」 다시 씀** — 받는 자리 = 사용자 대본 그대로(선수급 → 담배 한 갑 · 우호도 +0.25 · 보조 +0.25 · 끼어들기 → 거절 = 실패) · 해솔(24) · 부순덕(58) 대본 · 목표 셋(순서형) · 서귀포 배치 · 그림 얼굴 2 | ✅ | **286** |
 | **일지 초상 = 그림 얼굴**(빈 의뢰인도 주인공 층 합성) · **이야기 탭 진행 레일**(`drawProgressRail` — 청록 선 · 점 · 금빛 고리 · 후광 · 금빛 줄 바탕 · 흐려지는 꼬리 · 옛 붉은 점선 + ▼ 대체) | ✅ | **283** |
 | **지역 레시피 배움**(295 — `FireRecipeDef.learn.questId` → `StoryQuestDatabase`가 `unlocks: ['recipe:<id>']`를 자동으로 단다(없는 퀘스트면 던진다) · `StoryStore.complete`가 `unlock.recipe:<id>` 플래그 · 보상 줄 「요리 배움: …」 · client `data/RecipeUnlock.ts` `recipeKnown`) | ✅ | **295** |
-
+| **끝맺음 한 번**(385 — 의뢰인과의 마지막 장면 → 곧장 끝내는 대본(`continueToClosing`) · 맺는 말은 대본만 · 일지 「보고」 줄 감춤(`isClosingObjective`) · 보상 카드 한 장 `ui/RewardCard.ts` · 보상이 가방에 안 들어가면 대본 전에 말함) — 66편 겹침 해소 | ✅ | **385** |
 
 ## 4-b. 일지·대화 표현형 (150차 재작성)
 

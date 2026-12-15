@@ -56,6 +56,8 @@ export interface ItemDetailRow {
   color?: string;
   /** 229차 — 값 왼쪽에 붙는 16x16 픽셀 아이콘 키(`PixelIconArt` — 독 · 암수) */
   icon?: string;
+  /** 385 — 값 왼쪽에 그리는 별 다섯 칸(0 ~ 5 · 반 개 허용) — 글자 ★☆ 대신 픽셀 별(`star_on` · `star_off`) */
+  stars?: number;
 }
 
 /**
@@ -78,19 +80,18 @@ export interface ItemDetailData {
   desc: string;
 }
 
-/** 상세 정보에서 수치를 빠르게 읽을 수 있는 5칸 별 표시. */
-const qualityStars = (value: number): string => {
-  const n = Math.max(0, Math.min(5, Math.round(value)));
-  return `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
-};
+/** 상세 정보에서 수치를 빠르게 읽을 수 있는 5칸 별 — 385부터 그림 별(행의 `stars`)이라 개수만 돌려준다 */
+const qualityStars = (value: number): number => Math.max(0, Math.min(5, Math.round(value)));
+
+/** 385 — 별 한 칸 폭(12px 그림 + 1px 틈) */
+const STAR_STEP = 13;
 
 const scoreStars = (value: number): number => Math.max(0, Math.min(5, Math.round(value / 20)));
 
-/** 235차 — 요리 별점(반 개 포함): 별 다섯 칸 + 반 개면 숫자를 붙인다(「★★★★☆ 4.5」) */
-const ratingStars = (rating: number): string => {
+/** 235차 — 요리 별점(반 개 포함) — 385부터 반 개는 별 그림 반쪽으로 */
+const ratingStars = (rating: number): number => {
   const whole = Math.max(0, Math.min(5, Math.floor(rating)));
-  const half = rating - whole >= 0.5;
-  return `${'★'.repeat(whole)}${'☆'.repeat(5 - whole)}${half ? ` ${whole}.5` : ''}`;
+  return whole + (rating - whole >= 0.5 && whole < 5 ? 0.5 : 0);
 };
 
 /** 235차 — 채소 출처 한 줄(직접 기른 채소 / 가게 채소) — 없으면 null */
@@ -416,10 +417,10 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
     const base = sashimiStarsAt(m, 'fresh', m.madeAtMs);
     const ageMin = Math.max(0, Math.round((Date.now() - m.madeAtMs) / 60_000));
     const col = (n: number): string => cvCss(n >= 5 ? '#ffd257' : n >= 3 ? '#8affb0' : '#ff9a5a');
-    rows.push({ label: '완성도 (지금)', value: `${qualityStars(now.stars)} · ${now.total}점`, color: col(now.stars) });
-    rows.push({ label: '완성도 (담은 직후)', value: `${qualityStars(base.stars)} · ${base.total}점` });
+    rows.push({ label: '완성도 (지금)', stars: qualityStars(now.stars), value: `${now.total}점`, color: col(now.stars) });
+    rows.push({ label: '완성도 (담은 직후)', stars: qualityStars(base.stars), value: `${base.total}점` });
     // 251차 — 「모양으로도 표시」: 못 얻은 별 줄은 글로도(초록 ↔ 주황 글자색으로만 가르던 것)
-    for (const pp of now.parts) rows.push({ label: pp.labelKo, value: `${qualityStars(scoreStars(pp.score * 100))}${!pp.earned && shapeCuesOn() ? ' · 못 얻음' : ''}`, color: cvCss(pp.earned ? '#8affb0' : '#ff9a5a') });
+    for (const pp of now.parts) rows.push({ label: pp.labelKo, stars: qualityStars(scoreStars(pp.score * 100)), value: `${!pp.earned && shapeCuesOn() ? ' · 못 얻음' : ''}`, color: cvCss(pp.earned ? '#8affb0' : '#ff9a5a') });
     rows.push({ label: '구성', value: `${m.mode === 'advanced' ? '고급' : '일반'} · ${m.species.length >= 2 ? '모듬' : '단품'} · ${m.pieces}점 · ${m.totalG}g` });
     rows.push({ label: '칼', value: m.knifeTier === 'yanagiba' ? '야나기바' : m.knifeTier === 'sashimi' ? '회칼' : '막칼' });
     rows.push({ label: '담은 뒤 경과', value: ageMin < 60 ? `${ageMin}분` : `${Math.floor(ageMin / 60)}시간 ${ageMin % 60}분` });
@@ -593,7 +594,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       const qColor = (v: number): string => v >= 80 ? '#8affb0' : v >= 50 ? '#ffd257' : '#ff9a5a';
       if (inst.modifier === 'burnt') rows.push({ label: '상태', value: '탔다 — 가치 없음', color: '#ff5a4a' });
       rows.push({ label: '주재료', value: ip.primaryNameKo ? `${ip.primaryNameKo} · ${ip.weightG}g` : `${ip.weightG}g` });
-      rows.push({ label: '재료 신선도', value: qualityStars(starsOf(q.freshness)), color: qColor(q.freshness) });
+      rows.push({ label: '재료 신선도', stars: qualityStars(starsOf(q.freshness)), value: '', color: qColor(q.freshness) });
       // 255차 — 조개탕은 지방감이 아니라 국물 진하기로 읽는다(효과도 국물 · 신선도를 본다 — `TUNING.cook.variantEffect.soup_clam`)
       if (dishVariantKind(inst.recipeId) === 'shellfish') rows.push({ label: '국물', value: brothLabel(ip.brothContribution) });
       else rows.push({ label: '지방감', value: fatnessLabel(ip.fatness) });
@@ -606,12 +607,12 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       } else {
         rows.push({ label: '효과', value: inst.modifier === 'burnt' ? '없음 — 탄 요리' : '없음 — 품질이 낮습니다' });
       }
-      rows.push({ label: '간', value: `${qualityStars(scoreStars(q.seasoning))} · ${q.seasoning}점` });
-      rows.push({ label: '온도', value: `${qualityStars(scoreStars(q.temperature))} · ${q.temperature}점` });
-      rows.push({ label: '식감', value: `${qualityStars(scoreStars(q.texture))} · ${q.texture}점` });
-      rows.push({ label: '완성도', value: `${qualityStars(scoreStars(q.completion))} · ${q.completion}점`, color: qColor(q.completion) });
-      rows.push({ label: '종합 완성도', value: `${ratingStars(stars.rating)} · ${Math.round(stars.total)}점`, color: qColor(q.overall) });
-      rows.push({ label: '완성도 (완성 직후)', value: `${ratingStars(baseStars.rating)} · ${Math.round(baseStars.total)}점` });
+      rows.push({ label: '간', stars: qualityStars(scoreStars(q.seasoning)), value: `${q.seasoning}점` });
+      rows.push({ label: '온도', stars: qualityStars(scoreStars(q.temperature)), value: `${q.temperature}점` });
+      rows.push({ label: '식감', stars: qualityStars(scoreStars(q.texture)), value: `${q.texture}점` });
+      rows.push({ label: '완성도', stars: qualityStars(scoreStars(q.completion)), value: `${q.completion}점`, color: qColor(q.completion) });
+      rows.push({ label: '종합 완성도', stars: ratingStars(stars.rating), value: `${Math.round(stars.total)}점`, color: qColor(q.overall) });
+      rows.push({ label: '완성도 (완성 직후)', stars: ratingStars(baseStars.rating), value: `${Math.round(baseStars.total)}점` });
       const pr = produceRow(item.dish);
       if (pr) rows.push(pr);
       rows.push({ label: '판매가', value: inst.modifier === 'burnt' ? '0원' : `${InventoryStore.getSellPrice({ ...item, qty: 1 } as InvItem).toLocaleString()}원` });
@@ -637,17 +638,17 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       const miss = (i: number): string => (!stars.earned[i] && shapeCuesOn() ? ' · 못 얻음' : '');
       rows.push({ label: '요리', value: `${recipe.nameKo} · ${dish.servings}인분` });
       if (dish.burnt) rows.push({ label: '상태', value: '탔다 — 가치 없음', color: cvCss('#ff5a4a') });
-      rows.push({ label: '완성도 (지금)', value: `${ratingStars(stars.rating)} · ${Math.round(stars.total)}점`, color: cvCss(stars.stars >= 5 ? '#ffd257' : stars.stars >= 3 ? '#8affb0' : '#ff9a5a') });
-      rows.push({ label: '완성도 (완성 직후)', value: `${ratingStars(baseStars.rating)} · ${Math.round(baseStars.total)}점` });
+      rows.push({ label: '완성도 (지금)', stars: ratingStars(stars.rating), value: `${Math.round(stars.total)}점`, color: cvCss(stars.stars >= 5 ? '#ffd257' : stars.stars >= 3 ? '#8affb0' : '#ff9a5a') });
+      rows.push({ label: '완성도 (완성 직후)', stars: ratingStars(baseStars.rating), value: `${Math.round(baseStars.total)}점` });
       const pr = produceRow(dish);
       if (pr) rows.push(pr);
       const salt = SALT_LABEL_KO[dish.saltLabel];
       const sugar = SUGAR_LABEL_KO[dish.sugarLabel];
-      rows.push({ label: STAR_NAME_KO[0], value: `${qualityStars(scoreStars(stars.scores.season * 100))} — ${salt}${sugar ? ` · ${sugar}` : ''}${miss(0)}`, color: ok(0) });
-      rows.push({ label: STAR_NAME_KO[1], value: `${qualityStars(scoreStars(stars.scores.temp * 100))} — ${tempKo} (${Math.round(stars.tempC)}°C)${miss(1)}`, color: ok(1) });
-      rows.push({ label: STAR_NAME_KO[2], value: `${qualityStars(scoreStars(stars.scores.texture * 100))}${miss(2)}`, color: ok(2) });
-      rows.push({ label: STAR_NAME_KO[3], value: `${qualityStars(scoreStars(stars.scores.fresh * 100))}${miss(3)}`, color: ok(3) });
-      rows.push({ label: STAR_NAME_KO[4], value: `${qualityStars(scoreStars(stars.scores.finish * 100))}${miss(4)}`, color: ok(4) });
+      rows.push({ label: STAR_NAME_KO[0], stars: qualityStars(scoreStars(stars.scores.season * 100)), value: `${salt}${sugar ? ` · ${sugar}` : ''}${miss(0)}`, color: ok(0) });
+      rows.push({ label: STAR_NAME_KO[1], stars: qualityStars(scoreStars(stars.scores.temp * 100)), value: `${tempKo} (${Math.round(stars.tempC)}°C)${miss(1)}`, color: ok(1) });
+      rows.push({ label: STAR_NAME_KO[2], stars: qualityStars(scoreStars(stars.scores.texture * 100)), value: `${miss(2)}`, color: ok(2) });
+      rows.push({ label: STAR_NAME_KO[3], stars: qualityStars(scoreStars(stars.scores.fresh * 100)), value: `${miss(3)}`, color: ok(3) });
+      rows.push({ label: STAR_NAME_KO[4], stars: qualityStars(scoreStars(stars.scores.finish * 100)), value: `${miss(4)}`, color: ok(4) });
       const ingNames = dish.contents.map((c) => {
         const d = getCookIngredient(c.ing);
         return d ? `${d.nameKo} ${fmtUnits(d.unit, c.units)}` : c.ing;
@@ -1227,13 +1228,32 @@ export class ItemDetailPanel extends DraggablePanel {
       const lbl = scene.add.text(22, ry, row.label, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#c8a060', fontStyle: 'bold',
       });
-      const val = scene.add.text(W - 22, ry, row.value, {
+      // 385 — 별 그림 뒤의 값은 앞의 이음표(「 · 」 · 「 — 」)를 뗀다(글자 별과 잇던 자리)
+      const valText = row.stars !== undefined ? row.value.replace(/^\s*[·—]\s*/, '') : row.value;
+      const val = scene.add.text(W - 22, ry, valText, {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: row.color ?? '#F0ECE1',
         fontStyle: row.color ? 'bold' : 'normal',
       }).setOrigin(1, 0);
       // 값이 라벨을 넘어 왼쪽 밖으로 나가지 않게 (154차 실측 — 요리 재료 구성 행이 패널 왼쪽으로 삐져나갔다)
-      clampTextWidth(val, W - 22 - (22 + lbl.width + 8) - (row.icon ? 20 : 0));
+      const starsW = row.stars !== undefined ? STAR_STEP * 5 + (valText ? 6 : 0) : 0;
+      clampTextWidth(val, W - 22 - (22 + lbl.width + 8) - (row.icon ? 20 : 0) - starsW);
       body.add([lbl, val]);
+      // 385 — 별 다섯 칸(그림) — 값 글 왼쪽에
+      if (row.stars !== undefined) {
+        const x0 = W - 22 - val.width - starsW + STAR_STEP / 2;
+        for (let k = 0; k < 5; k++) {
+          const sx = x0 + k * STAR_STEP, fill = Phaser.Math.Clamp(row.stars - k, 0, 1);
+          const off = addPixelIcon(scene, 'star_off', sx, ry + 7, 12);
+          if (off) body.add(off);
+          if (fill <= 0) continue;
+          const on = addPixelIcon(scene, 'star_on', sx, ry + 7, 12);
+          if (!on) continue;
+          if (fill < 1) on.setCrop(0, 0, on.width * fill, on.height);
+          // 행 색(얻음 초록 · 못 얻음 주황)을 별에도 — 글자 별이 띠던 뜻을 그대로
+          if (row.color) on.setTint(Phaser.Display.Color.HexStringToColor(row.color).color);
+          body.add(on);
+        }
+      }
       // 229차 — 값 왼쪽의 픽셀 아이콘(독 물방울 · 암수 배딱지)
       if (row.icon) {
         const ic = addPixelIcon(scene, row.icon, W - 22 - val.width - 11, ry + 7, 16);

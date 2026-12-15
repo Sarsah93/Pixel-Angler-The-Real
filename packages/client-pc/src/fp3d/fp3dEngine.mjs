@@ -98,7 +98,11 @@ const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: false, powerP
 renderer.setPixelRatio(1);
 let IW = 0, IH = 0, rt = null;
 const scene = new THREE.Scene();
-const CAM_FOV = 56, NET_ZOOM_FOV = 42;   // 384 담근 뜰채를 볼 때 화각
+const CAM_FOV = 62, NET_ZOOM_FOV = 42;   // 384 담근 뜰채를 볼 때 화각 · 385 기본 화각 56 → 62(눈을 뒤로 뺀 만큼 넓게)
+// 385 — 눈(몸의 기준점 EYE)과 그리는 카메라를 가른다. 카메라는 머리 뒤 · 위에서 본다(사용자 「좀 더 먼 거리에서 1인칭 구도」).
+//   팔 · 대 · 뜰채 같은 몸의 자리는 모두 EYE에서 재고, 화면 투영(toScreen · 물속 투영)만 실제 카메라를 쓴다.
+const CAM_BACK = 0.45, CAM_LIFT = 0.12, CAM_TILT = 3;
+const EYE = new THREE.Vector3();
 const camera = new THREE.PerspectiveCamera(CAM_FOV, GW / GH, 0.1, 40000);
 scene.add(camera);
 const postScene = new THREE.Scene(), postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -863,24 +867,36 @@ const wristW = (h) => { h.root.updateMatrixWorld(true); return h.root.localToWor
 //   372(8) 팔꿈치는 어깨에서 두 마디(위팔 0.30 · 아래팔 0.27m)로 푼다 — 손이 반대쪽 앞으로 가도 아래팔이 화면을 가로지르지 않는다
 //   hint = 팔꿈치가 굽는 쪽(아래 바깥) · BODY = 몸의 앞 · 오른쪽 · 위(카메라 고개와 무관)
 const BODY = { up: new THREE.Vector3(0, 1, 0), right: new THREE.Vector3(1, 0, 0), fwd: new THREE.Vector3(0, 0, -1) };
-function elbowIK(h) {
-  const L = h.left, w = wristW(h), { up, right, fwd } = BODY, cam = camera.position;
-  const S = cam.clone().addScaledVector(up, -0.24).addScaledVector(right, L ? -0.19 : 0.19).addScaledVector(fwd, -0.04);
+/** 어깨 자리(세계) — 눈 아래 0.24 · 옆 0.19 · 뒤 0.04 */
+function shoulderW(L) { const { up, right, fwd } = BODY; return EYE.clone().addScaledVector(up, -0.24).addScaledVector(right, L ? -0.19 : 0.19).addScaledVector(fwd, -0.04); }
+/**
+ * 두 마디 팔(위팔 0.30 · 아래팔 0.27m) — 팔꿈치는 어깨 · 손목 사이 원 위의 한 점이다.
+ *   want(바라는 팔꿈치)가 있으면 그 원 위에서 want에 가장 가까운 점, 없으면 아래 바깥으로 굽는 점.
+ *   385 — 대 쥔 손(372(8) 「손 축을 따라 아래팔」)도 이 원 위로 끌어와 위팔 길이가 늘 같다.
+ */
+function elbowIK(h, want) {
+  const L = h.left, w = wristW(h), { up, right } = BODY, S = shoulderW(L);
   const a = 0.30, b = 0.27, D = w.clone().sub(S), d = Math.min(D.length(), a + b - 0.002), n = D.clone().normalize();
-  const x = (a * a - b * b + d * d) / (2 * d), r = Math.sqrt(Math.max(0, a * a - x * x));
-  const hint = up.clone().multiplyScalar(-1).addScaledVector(right, L ? -0.55 : 0.55); hint.addScaledVector(n, -hint.dot(n)).normalize();
-  return S.addScaledVector(n, x).addScaledVector(hint, r);
+  const x = (a * a - b * b + d * d) / (2 * d), r = Math.sqrt(Math.max(0, a * a - x * x)), C = S.clone().addScaledVector(n, x);
+  let hint = want ? want.clone().sub(C) : up.clone().multiplyScalar(-1).addScaledVector(right, L ? -0.55 : 0.55);
+  hint.addScaledVector(n, -hint.dot(n));
+  if (hint.lengthSq() < 1e-8) hint = up.clone().multiplyScalar(-1).addScaledVector(n, up.dot(n));
+  return C.addScaledVector(hint.normalize(), r);
 }
-//   follow = 아래팔이 손을 따른다(손 축 그대로 · 손목만 아래로 살짝 꺾임) — 대 쥔 손(372(8) 사용자 지시 「일자로 앞으로 주먹을 쥔 상태에서 손목만 살짝 밑으로 꺾는 형태 … 팔을 좌우 · 앞뒤로 당기는 자세」)
+//   follow = 아래팔이 손 축을 따르려 한다(손 축 그대로 · 손목만 아래로 살짝 꺾임) — 대 쥔 손(372(8) 사용자 지시 「일자로 앞으로 주먹을 쥔 상태에서 손목만 살짝 밑으로 꺾는 형태 … 팔을 좌우 · 앞뒤로 당기는 자세」)
+//   385 — 소매는 원통 두 마디(아래팔은 손목 쪽이 가늘고 · 위팔은 어깨 쪽이 굵다) + 팔꿈치 공 · 위팔은 어깨 너머까지(화면 밖으로 빠져 끊긴 끝이 안 보인다)
 function armTo(h, _elbowOld, t, follow = false) {
-  let elbow;
-  if (follow) { const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion); z.y -= 0.16; elbow = wristW(h).addScaledVector(z.normalize(), 0.27); }
-  else elbow = elbowIK(h);
-  const arm = h.left ? rig.armL : rig.armR, cuff = h.left ? rig.cuffL : rig.cuffR, w = wristW(h), d = elbow.clone().sub(w).normalize();
-  const a = w.clone().addScaledVector(d, 0.012);
-  stretch(arm, a, elbow, t);
+  let want = null;
+  if (follow) { const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion); z.y -= 0.16; want = wristW(h).addScaledVector(z.normalize(), 0.27); }
+  const elbow = elbowIK(h, want);
+  const K = h.left ? 'L' : 'R', arm = rig['arm' + K], upper = rig['upper' + K], joint = rig['elbow' + K], cuff = rig['cuff' + K];
+  const w = wristW(h), d = elbow.clone().sub(w).normalize(), a = w.clone().addScaledVector(d, 0.012);
+  const S = shoulderW(h.left), su = S.clone().sub(elbow).normalize();
+  stretch(arm, a, elbow, t * 0.85);
+  stretch(upper, elbow, S.clone().addScaledVector(su, 0.16), t * 1.0);
+  joint.position.copy(elbow); joint.scale.setScalar(t * 0.86);
   stretch(cuff, a, a.clone().addScaledVector(d, 0.03), t + 0.008);
-  arm.visible = cuff.visible = h.root.visible;
+  arm.visible = upper.visible = joint.visible = cuff.visible = h.root.visible;
 }
 const rig = {};
 /** 긴 고무장갑은 소매 시보리 자리까지 장갑 색 */
@@ -940,12 +956,18 @@ function buildRig() {
   rig.reel.scale.setScalar(1.45);
   scene.add(rig.reel);
   // 손 · 소매 — 372(7) 복셀 손(makeVoxHand) · 팔뚝은 남색 소매(손목 시보리에서 팔꿈치로)
-  const sleeve = lam(HCOL.sleeve);
   setHandPalette();
   rig.vhR = makeVoxHand(false); rig.vhL = makeVoxHand(true);
   rig.handR = rig.vhR.root; rig.handL = rig.vhL.root;
-  rig.armR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armR);
-  rig.armL = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), sleeve); scene.add(rig.armL);
+  // 385 소매 원통 — 길이 축을 z로(stretch가 z를 늘린다) · 반지름 1을 두께 t로. 아래팔 = 손목(−z) 가늘게 · 위팔 = 어깨(+z) 굵게
+  const sleeveGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 9); g.rotateX(Math.PI / 2); return g; };
+  const sleeveFlat = new THREE.MeshLambertMaterial({ color: HCOL.sleeve, flatShading: true });
+  rig.armR = new THREE.Mesh(sleeveGeo(0.8, 1), sleeveFlat); scene.add(rig.armR);
+  rig.armL = new THREE.Mesh(sleeveGeo(0.8, 1), sleeveFlat); scene.add(rig.armL);
+  rig.upperR = new THREE.Mesh(sleeveGeo(0.9, 1.08), sleeveFlat); scene.add(rig.upperR);
+  rig.upperL = new THREE.Mesh(sleeveGeo(0.9, 1.08), sleeveFlat); scene.add(rig.upperL);
+  rig.elbowR = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 6), sleeveFlat); scene.add(rig.elbowR);
+  rig.elbowL = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 6), sleeveFlat); scene.add(rig.elbowL);
   rig.cuffR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lam(HCOL.cuff)); scene.add(rig.cuffR);
   rig.cuffL = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lam(HCOL.cuff)); scene.add(rig.cuffL);
   applyGloveCuff();
@@ -2355,7 +2377,7 @@ function netToggle() {
   if (LAND.mode === 'net' && LAND.phase === 'out') { LAND.phase = 'stow'; return; }
   if (!F.on || LAND.mode) return;
   if (F.kg > (EXT.netSpec?.ratedKg ?? 3.2) * 2.5 && !spec().ceph) { say('이 고기는 뜰채에 안 들어간다 — [K] 갸프로', 'bad'); return; }
-  const m = F.entry ?? camera.position;
+  const m = F.entry ?? EYE;
   Object.assign(LAND, { mode: 'net', phase: 'out', ext: NET_BASE, tx: m.x, tz: m.z, dip: 0, dipOn: false, fishIn: false, t: 0, prevC: null, clicks: 0, bagD: 0.45, untangled: false, poleSnapT: 0 });
   sfx('detent', 0.3);
 }
@@ -2406,7 +2428,7 @@ function tryGrip() {
   const s = spec();
   if (s.ceph) { say('두족류는 턱이 없다 — 뜰채로 뜨자'); return; }
   if (F.kg > 6) { say('한 손으로 잡기엔 너무 크다'); return; }
-  const footY = P.foot ? P.foot.top.y : ORG.y - 1.62, m = LAND.mouthNow ?? F.entry ?? camera.position, surf = surfAt(m.x, m.z);   // 고기 입 자리로 잰다
+  const footY = P.foot ? P.foot.top.y : ORG.y - 1.62, m = LAND.mouthNow ?? F.entry ?? EYE, surf = surfAt(m.x, m.z);   // 고기 입 자리로 잰다
   if (footY - surf > 1.0) { say('손이 물까지 닿지 않는다 — 뜰채를 쓰자', 'bad'); return; }
   if (Math.hypot(m.x - ORG.x, m.z - ORG.z) > 1.8) { say('아직 멀다 — 발 앞까지 끌어오자'); return; }
   if ((F.st?.subdue ?? 0) < 45) { say('아직 힘이 남았다 — 더 지치게 하자'); return; }
@@ -2419,7 +2441,7 @@ function gaffToggle() {
   if (LAND.mode === 'gaff' && LAND.phase === 'out') { LAND.phase = 'stow'; return; }
   if (!F.on || LAND.mode) return;
   if ((F.st?.subdue ?? 0) < GAFF_MIN_SUBDUE) { say('아직 힘이 남았다 — 더 지치게 하자'); return; }   // 384(2) 담근 동안은 감지 못한다 — 힘이 남은 고기는 줄을 끌고 달아난다
-  const m = LAND.mouthNow ?? F.entry ?? camera.position;
+  const m = LAND.mouthNow ?? F.entry ?? EYE;
   Object.assign(LAND, { mode: 'gaff', phase: 'out', ext: GAFF_BASE, tx: m.x, tz: m.z, t: 0, strikeT: 0, fishIn: false, gaffS: 0, clicks: 0, dip: 0, dipOn: false, gaffAim: null });
   sfx('detent', 0.3);
 }
@@ -2462,7 +2484,7 @@ function gaffJudge() {
 /** 373 C 갸프가 들어갔다 — 짧은 말 「찍었다」 · 둔탁한 소리 · 고기 몸에 상처(시험 하네스도 이것을 부른다) */
 function gaffHit(zone, s) {
   if (!F.on) return;
-  if (LAND.mode !== 'gaff') { const m = LAND.mouthNow ?? F.entry ?? camera.position; Object.assign(LAND, { mode: 'gaff', ext: GAFF_BASE, tx: m.x, tz: m.z, t: 0, strikeT: 0, clicks: 0 }); }
+  if (LAND.mode !== 'gaff') { const m = LAND.mouthNow ?? F.entry ?? EYE; Object.assign(LAND, { mode: 'gaff', ext: GAFF_BASE, tx: m.x, tz: m.z, t: 0, strikeT: 0, clicks: 0 }); }
   LAND.gaffZone = zone; LAND.gaffS = cl(s, 0, 1); LAND.fishIn = true; LAND.phase = 'lift'; LAND.t = 0;
   sfx('splashOut', 0.9, 0, 3); sfx('thud', 1); say('찍었다', 'good'); showGaffWound(LAND.gaffS);
 }
@@ -2508,7 +2530,7 @@ function startHold(kind) {
 /** 372(5) 랜딩 한 걸음 — 뜰채(펴기 · 테 옮기기 · 담그기 · 뜨기 · 끌어당기기 · 거둬들이기 · 접기) · 턱 잡기 · 들어 보이기, 손 · 팔 자리까지 */
 const approach = (v, t, step) => (v < t ? Math.min(t, v + step) : Math.max(t, v - step));
 function landStep(dt, c) {
-  const { up, right, fwdH, mouth } = c, cam = camera.position;
+  const { up, right, fwdH, mouth } = c, cam = EYE;
   if (mouth) LAND.mouthNow = mouth.clone();
   /** 랜딩의 손 — pose(쥐기 · 집기 · 펴기 · 받치기 · 턱 · 뻗기) · 자루를 쥘 땐 axis(엄지 쪽) · 아니면 fingers · back 방향 */
   const placeArm = (hand, pos, pose = 'grip', o = {}) => {
@@ -2814,13 +2836,15 @@ function frame(now) {
   const fall = P.fallT > 0 ? Math.sin(Math.min(1, (1.8 - P.fallT) / 0.3) * Math.PI / 2) * Math.min(1, P.fallT / 0.6) : 0;
   // 넘어지는 시점 — 원인마다: 옮겨 디디다 = 털썩 주저앉으며 옆으로 · 고기가 확 당겨 = 물 쪽으로 고꾸라짐 · 너울 = 뒤로 넘어가며 하늘이 보임
   const FK = { step: [0.7, 0.5, 0.35], surge: [0.45, 0.85, 0.12], swell: [0.8, -0.4, 0.55] }[P.fallKind] ?? [0.7, 0.5, 0.35];
-  camera.position.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * FK[0] - LAND.camY, ORG.z).addScaledVector(fwdH, lean + (LAND.mode === 'grip' ? 0.4 : 0)).addScaledVector(right, shake);
-  { const sw = surfAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < sw) camera.position.y = sw; }   // 넘어져도 눈은 수면 위
-  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = -13 * D2R - (HOLE.ready ? 20 * D2R : 0) - lean * 0.4 - fall * FK[1] - LAND.camP + (EXT.lookUp ?? 0) * D2R;   // 375 기다림 창(원투) — 초릿대 끝이 화면 안에 들게 고개를 든다 camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
+  EYE.set(ORG.x, ORG.y + Math.sin(simT * 1.3) * 0.004 - lean * 0.3 - fall * FK[0] - LAND.camY, ORG.z).addScaledVector(fwdH, lean + (LAND.mode === 'grip' ? 0.4 : 0)).addScaledVector(right, shake);
+  { const sw = surfAt(EYE.x, EYE.z) + 0.3; if (EYE.y < sw) EYE.y = sw; }   // 넘어져도 눈은 수면 위
+  camera.position.copy(EYE).addScaledVector(fwdH, -CAM_BACK).addScaledVector(up, CAM_LIFT);   // 385 머리 뒤 · 위에서 본다
+  { const sw = surfAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < sw) camera.position.y = sw; }
+  camera.rotation.set(0, 0, 0); camera.rotation.order = 'YXZ'; camera.rotation.y = -yaw; camera.rotation.x = (CAM_TILT - 13) * D2R - (HOLE.ready ? 20 * D2R : 0) - lean * 0.4 - fall * FK[1] - LAND.camP + (EXT.lookUp ?? 0) * D2R;   // 375 기다림 창(원투) — 초릿대 끝이 화면 안에 들게 고개를 든다 camera.rotation.z = fall * FK[2] * (P.fallSide ?? 1);
   // 384 랜딩 시선 — 테 · 갈고리를 담그면 그쪽으로 가까이(화각을 좁힌다)
   { const fz = (LAND.mode === 'net' || LAND.mode === 'gaff') && (LAND.phase === 'out' || LAND.phase === 'strike') && LAND.dipOn ? NET_ZOOM_FOV : CAM_FOV; if (Math.abs(camera.fov - fz) > 0.05) { camera.fov = lerp(camera.fov, fz, 1 - Math.exp(-dt * 3)); camera.updateProjectionMatrix(); } }
   camera.updateMatrixWorld();
-  if (HOLE.ready && headLamp.intensity > 0) { headLamp.position.copy(camera.position); headLamp.target.position.set(HOLE.x, holeY(), HOLE.z); headLamp.target.updateMatrixWorld(); }
+  if (HOLE.ready && headLamp.intensity > 0) { headLamp.position.copy(EYE); headLamp.target.position.set(HOLE.x, holeY(), HOLE.z); headLamp.target.updateMatrixWorld(); }
 
   // 실제 대의 방향(팔이 끌려간 뒤) — 싸움 판정은 이것으로
   const bYaw = wrap180(Math.atan2(ROD.b.x, -ROD.b.z) / D2R - camYaw()), bEl = Math.asin(cl(ROD.b.y, -1, 1)) / D2R;
@@ -2952,13 +2976,13 @@ function frame(now) {
   } else if (IN.down && F.bail) { F.bail = false; sfx('bail'); }
 
   // 손잡이 끝 · 겨눈 방향
-  const butt = camera.position.clone().addScaledVector(up, -0.4).addScaledVector(right, 0.15).addScaledVector(fwdH, 0.3);
+  const butt = EYE.clone().addScaledVector(up, -0.4).addScaledVector(right, 0.15).addScaledVector(fwdH, 0.3);
   const aYaw = yaw + IN.rodYaw * D2R, aEl = IN.rodEl * D2R;
   AIM.set(Math.sin(aYaw) * Math.cos(aEl), Math.sin(aEl), -Math.cos(aYaw) * Math.cos(aEl));
   // 대를 겨드랑이에 끼움 — 뜰채를 두 손으로 거둬들일 때 · 들어 보일 때(손잡이 끝을 오른 겨드랑이에 · 대는 비스듬히 위로)
   LAND.tuck = lerp(LAND.tuck, ((LAND.mode === 'net' || LAND.mode === 'gaff') && (LAND.phase === 'retrieve' || LAND.phase === 'lift' || LAND.phase === 'untangle')) || LAND.mode === 'hold' || LAND.mode === 'grip' ? 1 : 0, 1 - Math.exp(-dt * 4));
   if (LAND.tuck > 0.01) {
-    const tb = camera.position.clone().addScaledVector(up, -0.5).addScaledVector(right, 0.22).addScaledVector(fwdH, -0.02);   // 오른 겨드랑이(눈보다 0.5m 아래)
+    const tb = EYE.clone().addScaledVector(up, -0.5).addScaledVector(right, 0.22).addScaledVector(fwdH, -0.02);   // 오른 겨드랑이(눈보다 0.5m 아래)
     const ty = yaw + 40 * D2R, te = 36 * D2R, ta = V(Math.sin(ty) * Math.cos(te), Math.sin(te), -Math.cos(ty) * Math.cos(te));
     butt.lerp(tb, LAND.tuck); AIM.lerp(ta, LAND.tuck).normalize();
   }
@@ -3023,7 +3047,7 @@ function frame(now) {
     }
     else if (F.endT > 0 && F.endE) {
       F.endT -= dt;
-      if (F.endEv === 'hook_bent') F.endE = camera.position.clone().addScaledVector(fwdH, 0.55).addScaledVector(up, -0.16).addScaledVector(right, -0.08);   // 감아 들인 채비 끝을 눈앞에서 본다
+      if (F.endEv === 'hook_bent') F.endE = EYE.clone().addScaledVector(fwdH, 0.55).addScaledVector(up, -0.16).addScaledVector(right, -0.08);   // 감아 들인 채비 끝을 눈앞에서 본다
       E = F.endE; T = F.endEv === 'hook_bent' ? 0.02 : 0; if (F.endT <= 0) RIG.set = false;
     }
     else if (holding) T = 0.03;
@@ -3136,13 +3160,13 @@ function frame(now) {
   const rodBack = d0.clone().cross(up); if (rodBack.lengthSq() < 1e-4) rodBack.copy(rRight); rodBack.normalize();
   gripAround(rig.vhR, gripAt, d0, rodBack, dt, 'grip', 55, 0.017, -8.4, 'rod', rDown.clone().negate());
   // 팔꿈치 — 옆구리 앞 아래(팔뚝이 카메라 코앞을 가로지르지 않게)
-  const elbowR = camera.position.clone().addScaledVector(up, -0.66).addScaledVector(right, 0.32).addScaledVector(fwdH, 0.14);
+  const elbowR = EYE.clone().addScaledVector(up, -0.66).addScaledVector(right, 0.32).addScaledVector(fwdH, 0.14);
   armTo(rig.vhR, elbowR, 0.054, true);
   // 감는 왼손 — 핸들 손잡이를 엄지 · 검지로 집고 나머지는 가볍게 말아 쥔다(손등은 바깥 왼쪽 · 손가락은 아래 앞으로)
   rig.handleKnob.updateMatrixWorld();
   const knobW = new THREE.Vector3().setFromMatrixPosition(rig.handleKnob.matrixWorld);
   placeHand(rig.vhL, 'pinch', 'pinch', knobW, rDown.clone().multiplyScalar(0.8).addScaledVector(d0, 0.5), rRight.clone().negate(), dt);
-  const elbowL = camera.position.clone().addScaledVector(up, -0.66).addScaledVector(right, -0.24).addScaledVector(fwdH, 0.16);
+  const elbowL = EYE.clone().addScaledVector(up, -0.66).addScaledVector(right, -0.24).addScaledVector(fwdH, 0.16);
   armTo(rig.vhL, elbowL, 0.05);
   landStep(dt, { up, right, fwdH, yaw, mouth, surf, elbowL, elbowR, rRight });
 
@@ -3262,7 +3286,7 @@ function frame(now) {
   if (F.knobT > 0) F.knobT -= dt;
   const bendLoad = cl(T / s.rodKg, 0, 1.5);
   soundTick(dt, { twist: EXT.twist ?? 0, bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
-  const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
+  const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.upperR, rig.upperL, rig.elbowR, rig.elbowL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
   hideRig.forEach((o) => { o.visible = false; });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   hideRig.forEach((o) => { o.visible = true; });

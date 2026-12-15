@@ -50,7 +50,7 @@ function buildPanel(): HTMLDivElement {
   });
 
   const title = document.createElement('div');
-  title.textContent = '🛠 Dev Tuning (F8)';
+  title.textContent = 'Dev Tuning (F8)';
   Object.assign(title.style, { fontWeight: '700', marginBottom: '8px', color: '#9ad0ff' });
   box.appendChild(title);
 
@@ -68,7 +68,7 @@ function buildPanel(): HTMLDivElement {
 
   // 스냅샷 복사 — 확정값을 tuning.ts에 고정하기 위한 덤프
   const btn = document.createElement('button');
-  btn.textContent = '📋 스냅샷 복사';
+  btn.textContent = '스냅샷 복사';
   Object.assign(btn.style, {
     marginTop: '10px', width: '100%', padding: '6px', cursor: 'pointer',
     background: '#1c3d5a', color: '#e8f4fd', border: '1px solid #2a5a8a', borderRadius: '5px',
@@ -76,8 +76,8 @@ function buildPanel(): HTMLDivElement {
   btn.onclick = () => {
     const snap = TUNING_META.map((m) => `${m.path} = ${getTuning(m.path)}`).join('\n');
     void navigator.clipboard?.writeText(snap);
-    btn.textContent = '✓ 복사됨';
-    setTimeout(() => (btn.textContent = '📋 스냅샷 복사'), 1200);
+    btn.textContent = '복사됨';
+    setTimeout(() => (btn.textContent = '스냅샷 복사'), 1200);
   };
   box.appendChild(btn);
   return box;

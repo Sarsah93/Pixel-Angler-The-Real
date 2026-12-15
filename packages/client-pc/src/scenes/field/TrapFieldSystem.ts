@@ -469,7 +469,7 @@ export class TrapFieldSystem {
     }
     const ok = InventoryStore.addItem({
       id: `inv_${fish ? 'catch' : 'forage'}_${it.creatureId}_${InventoryStore.nextCatchSeq()}`,
-      name: `${it.nameKo} (${lengthCm}cm)`, icon: fish ? '🐟' : '🦀', iconTexture: tex,
+      name: `${it.nameKo} (${lengthCm}cm)`, icon: '', iconTexture: tex,
       category: 'food', subCategory: fish ? '어획물' : '채집물',
       basePrice: Math.max(500, Math.round((it.countOrWeightG / 1000) * (fish?.sashimiValuePerKg ?? creature?.marketValuePerKg ?? 5000))),
       condition: 'live', equippable: false,

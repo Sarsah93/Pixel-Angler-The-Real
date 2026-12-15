@@ -237,7 +237,7 @@ export class WorldMapScene extends Phaser.Scene {
 
     // 배너 좌측: 안내 텍스트
     const bannerText = this.add.text(16, 21,
-      '📍 핀 편집 모드 [P] 종료  |  핀 드래그: 위치 조정  |  지도 클릭: 새 좌표 캡처',
+      '핀 편집 모드 [P] 종료  |  핀 드래그: 위치 조정  |  지도 클릭: 새 좌표 캡처',
       {
         fontFamily: 'monospace',
         fontSize: '11px',
@@ -259,7 +259,7 @@ export class WorldMapScene extends Phaser.Scene {
     const dumpBtnBg = this.add.graphics();
     dumpBtnBg.fillStyle(0xffffff, 0.18);
     dumpBtnBg.fillRoundedRect(GAME_WIDTH - 200, 6, 110, 28, 4);
-    const dumpBtnText = this.add.text(GAME_WIDTH - 145, 20, '📋 전체 덤프', {
+    const dumpBtnText = this.add.text(GAME_WIDTH - 145, 20, '전체 덤프', {
       fontFamily: 'monospace', fontSize: '11px', color: '#fff', fontStyle: 'bold',
     }).setOrigin(0.5);
     const dumpHit = this.add.rectangle(GAME_WIDTH - 145, 20, 110, 28, 0xffffff, 0)
@@ -314,7 +314,7 @@ export class WorldMapScene extends Phaser.Scene {
         // 클립보드 복사 시도
         void navigator.clipboard.writeText(tsCode).then(() => {
           if (this._editClickCaptureText) {
-            this._editClickCaptureText.setText(`✅ 클립보드 복사 완료: pixelX=${px}, pixelY=${py}`);
+            this._editClickCaptureText.setText(`클립보드 복사 완료: pixelX=${px}, pixelY=${py}`);
           }
         }).catch(() => {
           // 클립보드 API 없을 시 무시 (콘솔에는 출력됨)
@@ -333,7 +333,7 @@ export class WorldMapScene extends Phaser.Scene {
         this._editClickCaptureText.setText(`클릭 → pixelX=${px}, pixelY=${py}  (콘솔 출력 완료)`);
         void navigator.clipboard.writeText(tsCode).then(() => {
           if (this._editClickCaptureText) {
-            this._editClickCaptureText.setText(`✅ 클립보드 복사: pixelX=${px}, pixelY=${py}`);
+            this._editClickCaptureText.setText(`클립보드 복사: pixelX=${px}, pixelY=${py}`);
           }
         }).catch(() => {});
       }
@@ -378,7 +378,7 @@ export class WorldMapScene extends Phaser.Scene {
 
         // 하단 마우스 좌표 텍스트에 결과 표시
         if (this._editCoordText) {
-          this._editCoordText.setText(`✅ 드래그 확정: ${output}`);
+          this._editCoordText.setText(`드래그 확정: ${output}`);
         }
         // 배너에도 업데이트
         if (this._editBannerSelText) {
@@ -389,7 +389,7 @@ export class WorldMapScene extends Phaser.Scene {
         const tsLine = `  pixelX: ${px}, pixelY: ${py},  // ${selId}`;
         void navigator.clipboard.writeText(tsLine).then(() => {
           if (this._editCoordText) {
-            this._editCoordText.setText(`✅ 클립보드 복사: ${output}`);
+            this._editCoordText.setText(`클립보드 복사: ${output}`);
           }
         }).catch(() => {});
 
@@ -412,11 +412,11 @@ export class WorldMapScene extends Phaser.Scene {
     const dump = lines.join('\n');
     console.log(dump);
     if (this._editCoordText) {
-      this._editCoordText.setText('📋 전체 핀 좌표 콘솔에 출력 완료 (개발자 도구 열어 확인)');
+      this._editCoordText.setText('전체 핀 좌표 콘솔에 출력 완료 (개발자 도구 열어 확인)');
     }
     void navigator.clipboard.writeText(dump).then(() => {
       if (this._editCoordText) {
-        this._editCoordText.setText('📋 전체 핀 좌표 클립보드 복사 완료');
+        this._editCoordText.setText('전체 핀 좌표 클립보드 복사 완료');
       }
     }).catch(() => {});
   }

@@ -19,6 +19,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from '../PhaserConfig.js';
 import { paintHudPanel } from './HudPanelStyle.js';
+import { addPixelIcon } from './PixelIcon.js';
 import { voiceOfNpc, voiceOfPlayer, paceSentences, SENTENCE_PAUSE_MS, fillPlayerAge } from '@tra/core';
 import { VoiceTyper } from '../audio/Voice.js';
 import { GameState } from '../store/GameState.js';
@@ -125,7 +126,7 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
   private bubbleActor?: CineActor;
   /** 연출이 끝나면 되돌릴 배우 원위치 */
   private readonly origins = new Map<Phaser.GameObjects.GameObject, { x: number; y: number }>();
-  private readonly emotes: Phaser.GameObjects.Text[] = [];
+  private readonly emotes: Phaser.GameObjects.GameObject[] = [];
   /** `remove` 스텝으로 무대에서 뺀 배우 — 종료 시 원위치 복구에서도 안 보이게 둔다 */
   private readonly removed = new Set<CineActor>();
   private index = -1;
@@ -463,7 +464,7 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
     }
     g.setPosition(sx, sy);
     this.add(g);
-    this.emotes.push(g as unknown as Phaser.GameObjects.Text);
+    this.emotes.push(g);
     from.setFacing?.(ex >= sx ? 'right' : 'left');
     to.setFacing?.(ex >= sx ? 'left' : 'right');
     this.scene.tweens.add({ targets: g, x: ex, y: ey, duration: ms * 0.7, ease: 'Sine.easeInOut',
@@ -505,14 +506,13 @@ export class StoryCinematicPanel extends Phaser.GameObjects.Container {
   private runEmote(step: Extract<CineStep, { kind: 'emote' }>): void {
     const a = this.actorOf(step.who);
     if (!a) { this.after(60); return; }
-    const glyph = step.emote === 'surprise' ? '!' : step.emote === 'think' ? '?' : step.emote === 'sad' ? '...' : '♪';
     const cam = this.cfg.camera;
-    const t = this.scene.add.text(
-      (a.obj.x - cam.scrollX) * cam.zoom,
-      (a.obj.y + (a.headY ?? -52) - cam.scrollY) * cam.zoom - 14,
-      glyph,
-      { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#ffe9a0', fontStyle: 'bold' },
-    ).setOrigin(0.5, 1);
+    const x = (a.obj.x - cam.scrollX) * cam.zoom, y = (a.obj.y + (a.headY ?? -52) - cam.scrollY) * cam.zoom - 14;
+    // 385 — 기쁨은 글자 ♪가 아니라 픽셀 음표 그림(이모지 래칫)
+    const t: Phaser.GameObjects.Text | Phaser.GameObjects.Image = (step.emote === 'surprise' || step.emote === 'think' || step.emote === 'sad')
+      ? this.scene.add.text(x, y, step.emote === 'surprise' ? '!' : step.emote === 'think' ? '?' : '...',
+        { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '20px', color: '#ffe9a0', fontStyle: 'bold' }).setOrigin(0.5, 1)
+      : (addPixelIcon(this.scene, 'emo_note', x, y - 10, 20) ?? this.scene.add.text(x, y, '', {}));
     this.add(t);
     this.emotes.push(t);
     this.scene.tweens.add({ targets: t, y: t.y - 10, alpha: 0, duration: step.ms ?? 900, ease: 'Sine.easeOut' });

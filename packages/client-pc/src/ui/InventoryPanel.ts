@@ -1262,6 +1262,12 @@ export class InventoryPanel extends DraggablePanel {
    * 191차 — 프롤로그 코치가 짚을 자리: 그 아이템 칸(지금 탭에 보이면) · 아니면 그 아이템의 탭 단추.
    * 착용 중이거나 가방에 없으면 null.
    */
+  /** 385 — 그 물건이 지금 보이는 탭에 있나(아니면 가이드는 먼저 탭을 「누르기」로 짚는다) */
+  itemTabShown(id: string): boolean {
+    const it = InventoryStore.find(id);
+    return !!it && it.category === this.currentTab;
+  }
+
   itemGuideRect(id: string): Phaser.Geom.Rectangle | null {
     const it = InventoryStore.find(id);
     if (!it || it.equipped || it.slot === undefined) return null;

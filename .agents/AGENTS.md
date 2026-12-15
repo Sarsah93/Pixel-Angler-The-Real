@@ -51,11 +51,11 @@ the-real-angler/
 
 ## 4. 코딩 규칙 (절대 준수)
 
-> **절차·함정 노하우는 `.claude/skills/` 15종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
+> **절차·함정 노하우는 `.claude/skills/` 16종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
 > 해당 작업 시 반드시 해당 스킬을 로드한다: verify-render(실렌더 검증) · asset-pipeline(에셋) ·
 > add-species(어종 등록) · ui-panel(UI 검수) · save-migration(세이브) · deploy-ghpages(배포) ·
 > f9-guide-coords(가이드 좌표) · add-region(타일맵) · add-tuning(튜닝) · scene-transition(씬 전환) ·
-> doc-readability(문서 가독성 — 문서 기록·갱신 시) ·
+> doc-readability(문서 가독성 — 문서 기록·갱신 시) · perf-check(성능 수치 검증 — 385 pstack에서 옮김 · MIT) ·
 > deslop(마무리 정리) · code-quality-review(강한 코드 품질 검토) · blast-radius(파급 범위 — 380(2) pstack에서 옮김 · MIT) ·
 > **work-log(작업 기록 — 모든 작업 완료 시 필수)**.
 > 이 문서(§4·§8)는 **상시 적용 절대 규칙 요약**만 유지한다.
@@ -324,16 +324,24 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-14 384 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-15 385 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
 > **이 절은 최근 3개 차수만 둔다.** 차수 본문은 `docs/wiki/03-WORKLOG/`(색인 `03-WORKLOG/README.md` §3.1),
 > 1~186차 원장(80차 이하 원문 포함)은 [`docs/archive/AGENTS-LEDGER-001-186.md`](../docs/archive/AGENTS-LEDGER-001-186.md).
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
-> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 15종**을 먼저 본다.
+> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-14 384차) — 뜰채 · 갸프 담가 두고 끌어들이기 · 수면 고리 · 갸프 찍기 보정 · 물속 깊이 · 시선 고정**
+**최근 변경 (2026-12-15 385차) — 버벅임 · 가리키는 가이드 · 이야기 끝맺음 · 할 일 길 안내 · 지도 찾기 · 홈타운 바닥**
+
+- 버벅임: 데칼 · 차선 화면 거르기 · 굽기 시간 예산 · 바닥 굽기 Web Worker(`field/townWorker.ts`) — dev 하네스 달리기 p95 181.6 → 15.8ms · 100ms 넘음 68 → 0.
+- 가이드: 흰 장갑 손(`ui/GuideHand.ts`) · 해설 상자(건너뛰기 · 다음) · 주인공 말투 · 연결선 · 초상 · 이름 없음 · 자동 촬영 `tools/guide_shots.cjs` · 이모지 래칫 0(CI).
+- 이야기: 마지막 장면 → 곧장 끝내는 대본 · 맺는 말 한 번(66편) · 보상 카드 한 장(`ui/RewardCard.ts`) · 일지 「보고」 줄 감춤.
+- 길 안내: core `GridPath` A* · `field/GuideRoute.ts`(가장자리 화살표 · 머리 위 핀 · 발자국) · 지도 이름 찾기 · 종류 칩 · 결과 목록 · 홈타운 바닥 1px 그림 · 1인칭 카메라 뒤로 · 두 마디 팔 · 스킬 `perf-check`.
+- 상세: [385 워크로그](../docs/wiki/03-WORKLOG/2026-12-15-385-stutter-guide-story-route.md).
+
+**이전 변경 (2026-12-14 384차) — 뜰채 · 갸프 담가 두고 끌어들이기 · 수면 고리 · 갸프 찍기 보정 · 물속 깊이 · 시선 고정**
 
 - 판정 `scoopState` — 고기 앞 절반이 테 0.9R 안 + 테보다 위(밑에서 받침) · 수면 고리 색(초록 · 노랑 · 회색 — 맨 앞에 그림) · Space가 한 값 · 옆 단면 창은 걷음(사용자).
 - 담근 테는 수면 0.6m 아래 · WASD 0.3배 · 고기는 앞 절반이 테 한가운데까지 들어오고 지친 고기는 수면에 뜸 · 대를 덜 세워도 들어옴.
@@ -348,10 +356,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 게임 1인칭 찌 · 원투가 엔진 물리(`physDrift`) · ←/→ · 화면 좌우 감기 당김 삭제 · 입질 조목 ×1.6 · 자연 흘림 ×1.2 · 밑밥 같은 흐름 · 루어는 옛 물리.
 - 유동찌(`spec.sliding` — 원줄이 찌 고리를 지나 미끄러짐 · 베일 닫힘 / H면 봉돌이 줄 배를 끌어 폄 · 열림이면 스풀에서) · 고정찌(막대찌 — 줄을 끌지 않음).
 - 상세: [383 워크로그](../docs/wiki/03-WORKLOG/2026-12-14-383-rig-drift-physics.md).
-
-**이전 변경 (2026-12-12 382차) — 처박힘 장력 유지 · 처박힌 고기는 바닥 · 감는 빠르기와 감기는 양**
-
-- 박힌 줄(처박힘 · 밑걸림)의 장력은 가만히 들면 그대로 — 감거나 대를 세우면 오르고(드랙까지) · 숙이거나 베일을 열면 풀린다(엔진 `holdT` · `wedgeT0`) · 드랙 절반 넘게 버티면 드물게 끌려 나옴.
-- 처박힌 고기는 바닥 틈에 그대로(깊이 끌어올림 막음 · 깊은 고기 크기 과장 없음).
-- core `FightStatus.fishPullKg` — 줄을 끌고 나가는 것은 고기 힘이 드랙을 넘친 몫뿐 · 핸들은 감는 빠르기대로(무게 · 버벅임) · 감기는 양 = min(감는 빠르기, 드랙 여유 ÷ 물 저항) · 헛도는 몫 = 꼬임(`reelSlip`).
-- 상세: [382 워크로그](../docs/wiki/03-WORKLOG/2026-12-12-382-wedge-tension-reel-drag.md).

@@ -170,7 +170,7 @@ export function openMapEditor(region: string, propDefs: MapEditorPropEntry[], ho
     boxShadow: '0 4px 18px rgba(0,0,0,0.5)', userSelect: 'none',
   });
   const title = document.createElement('div');
-  title.textContent = `🗺 맵 편집기 (F7) — ${region}`;
+  title.textContent = `맵 편집기 (F7) — ${region}`;
   Object.assign(title.style, { fontWeight: '700', marginBottom: '4px', color: '#9ad0ff' });
   box.appendChild(title);
   const help = document.createElement('div');
@@ -303,7 +303,7 @@ export function openMapEditor(region: string, propDefs: MapEditorPropEntry[], ho
     }
   }
   const eraseSec = sec(pages.objects, '');
-  eraseSec.appendChild(btn('🗑 오브젝트 제거 (3×3)', () => { mapEditorState.mode = 'erase'; }, () => mapEditorState.mode === 'erase'));
+  eraseSec.appendChild(btn('오브젝트 제거 (3×3)', () => { mapEditorState.mode = 'erase'; }, () => mapEditorState.mode === 'erase'));
 
   // ── 도구 탭 — 183차 고도 층·계단·피복 ──
   const lvSec = sec(pages.tools, '고도 층 (patch.levels — 같은 층끼리만 걷고, 단차는 계단으로만)');
@@ -332,8 +332,8 @@ export function openMapEditor(region: string, propDefs: MapEditorPropEntry[], ho
   }
 
   const roadSec = sec(pages.tools, '도로 벡터 (roads.json 오버라이드)');
-  roadSec.appendChild(btn('🛣 도로 정점 편집', () => { mapEditorState.mode = 'road'; }, () => mapEditorState.mode === 'road'));
-  roadSec.appendChild(btn('➕ 새 도로 그리기', () => { mapEditorState.mode = 'roadNew'; }, () => mapEditorState.mode === 'roadNew'));
+  roadSec.appendChild(btn('도로 정점 편집', () => { mapEditorState.mode = 'road'; }, () => mapEditorState.mode === 'road'));
+  roadSec.appendChild(btn('새 도로 그리기', () => { mapEditorState.mode = 'roadNew'; }, () => mapEditorState.mode === 'roadNew'));
   // 새 도로 폭 프리셋 — 다음에 그릴 도로에 적용
   const presetRow = document.createElement('div');
   Object.assign(presetRow.style, { display: 'flex', gap: '3px', margin: '4px 0' });
@@ -359,7 +359,7 @@ export function openMapEditor(region: string, propDefs: MapEditorPropEntry[], ho
   pages.tools.appendChild(roadHelp);
   const actions = sec(pages.tools, '저장 · 되돌리기');
   const save = document.createElement('button');
-  save.textContent = '💾 저장 (patch.json)';
+  save.textContent = '저장 (patch.json)';
   Object.assign(save.style, { padding: '5px 10px', border: '1px solid #4af2a1', borderRadius: '4px', cursor: 'pointer', font: '12px "Noto Sans KR",sans-serif', color: '#0a1628', background: '#4af2a1', fontWeight: '700' });
   save.onclick = async () => {
     save.disabled = true;
@@ -387,9 +387,8 @@ export function openMapEditor(region: string, propDefs: MapEditorPropEntry[], ho
   // 공통 하단 — 빠른 액션 + 상태
   const quick = sec(box, '');
   const qs = document.createElement('button');
-  qs.textContent = '💾';
+  qs.textContent = '저장';
   Object.assign(qs.style, { ...BTN_CSS, borderColor: '#4af2a1' });
-  qs.title = '저장';
   qs.onclick = () => save.click();
   quick.appendChild(qs);
   const qu = btn('↶', () => hooks.onUndo(), () => false);

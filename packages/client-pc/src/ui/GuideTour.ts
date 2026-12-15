@@ -21,6 +21,14 @@
  *  - 단계에 `focus`(허용 행동 id 목록)를 두면, 씬은 행동 전에 `GuideTour.allows(id)`를 묻고
  *    거절이면 `GuideTour.nudge()` — 말풍선이 흔들리며 지금 할 일을 다시 보여 준다.
  *
+ * 385 — **손 · 연결선 · 건너뛰기 · 혼잣말**(사용자 지시 — Gapday 가이드 규칙 · 「흰 장갑 픽셀 손으로 바로」 · 「주인공 혼잣말」):
+ *  - 흰 장갑 손(`GuideHand`)이 할 일을 **해 보인다** — 누르기 · 두 번 · 끌기(`dragTo`) · 휠 · 우클릭 · 올려두기.
+ *    단계에 `gesture`가 없으면 글과 대기 조건에서 고른다(`gestureFor`). 대상이 바뀌면 손이 미끄러져 옮겨 간다.
+ *  - 해내면 대상 둘레에 반짝 터짐 · `result`가 있으면 결과 숫자(「+3」)가 떠오른다.
+ *  - 말풍선이 대상에서 떨어져 앉으면(창을 비켜 섰을 때) 점선 연결선이 둘을 잇는다.
+ *  - 「건너뛰기 [ESC]」는 막는 단계마다 말풍선 아래에 늘 있다(본 것으로 친다).
+ *  - 짧은 말의 `[F]` · `[Space]` 같은 키는 글자 대신 **키캡 그림**으로.
+ *  - 말은 주인공의 혼잣말 투다 — 「누르기」 같은 명령형 낱말은 「눌러 보자」로(`VOICE` — 한국어일 때만). 초상 · 이름은 달지 않는다(사용자 — 대화하는 가이드 봇이 아니다).
  * ⚠ 헤드리스(하네스)에서는 `scene.time` 타이머가 돌지 않는다(verify-render 스킬) —
  *   타이핑·폴링은 씬 `update` 이벤트로 돈다. 하네스는 `GuideTour.active.finish()`로 건너뛸 수 있다.
  */
@@ -29,11 +37,12 @@ import Phaser from 'phaser';
 import { paintBrassPlate } from './HudPanelStyle.js';
 import { UI, UI_TEXT } from './UiTheme.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
-import { t } from '../i18n/I18n.js';
 import { GameState } from '../store/GameState.js';
 import { GUIDE_VOICE } from '@tra/core';
 import { VoiceTyper } from '../audio/Voice.js';
 import { DraggablePanel } from './DraggablePanel.js';
+import { GuideHand, burst, floatResult, type GuideGesture } from './GuideHand.js';
+import { getLocale, t } from '../i18n/I18n.js';
 
 export type TourRect = Phaser.Geom.Rectangle;
 
@@ -80,6 +89,16 @@ export interface TourStep {
    */
   picture?: () => Phaser.GameObjects.Container | null;
   pictureH?: number;
+  /** 385 — 손 동작(없으면 `gestureFor`가 글 · 대기 조건으로 고른다) */
+  gesture?: GuideGesture;
+  /** 385 — 끌기 동작의 놓을 자리 */
+  dragTo?: () => TourRect | null | undefined;
+  /** 385 — 해냈을 때 대상 위로 떠오르는 결과 숫자(「+3」) */
+  result?: () => string | null;
+  /** 385 — 대상 안에서 한 번 더 짚을 칸(작은 테 — 「이 창의 이 칸」) */
+  inner?: () => TourRect | null | undefined;
+  /** 385 — 대상과 굵은 점선으로 이을 다른 자리(창의 칸 ↔ 세상의 그것) */
+  linkTo?: () => TourRect | null | undefined;
 }
 
 /** 278차 — 요청 선택: `preempt` = 떠 있는 세상 안 말풍선을 밀어낸다 · `force` = 안내 말풍선을 꺼 둬도 연다(사용자가 직접 부른 다시 보기) */
@@ -101,13 +120,27 @@ export interface TourOptions {
   ephemeral?: boolean;
 }
 
-const BUBBLE_W = 300;
+const BUBBLE_W = 320;
 const PAD = 14;
 const TYPE_MS = 26;
 const DEPTH = 1400;
 const FONT = '"Noto Sans KR", sans-serif';
+/** 385 — 주인공 혼잣말 — 명령형 낱말을 혼잣말로(한국어일 때만 · 번역 키는 원문 그대로) */
+const VOICE: Record<string, string> = {
+  '누르기': '눌러 보자', '끌기': '끌어 보자', '휠 굴리기': '휠을 굴려 보자', '우클릭': '우클릭해 보자',
+  '마우스 올리기': '마우스를 올려 보자', '닫기': '닫아 두자', '탭을 눌러 보세요': '탭을 눌러 보자', '끌어서 조절': '끌어서 맞춰 보자',
+  '두 번 누르기': '두 번 눌러 보자', '열기': '열어 보자', '고르기': '골라 보자',
+};
+const voiced = (s: string): string => (getLocale() === 'ko' ? s.split('\n').map((l) => VOICE[l] ?? l).join('\n') : s);
+/** 385 — 키캡 토큰 `[F]` · `[Space]` · `[ESC]`(8자 이하) */
+const KEY_TOKEN = /\[([^\]\s]{1,8})\]/g;
 
 /** 이미 본 가이드인가 */
+/** 컨테이너 자식을 화면에 고정 — 카메라가 움직여도 말풍선 안 그림 · 글이 따라오지 않게 */
+const pinChild = (o: Phaser.GameObjects.GameObject): void => {
+  (o as Phaser.GameObjects.GameObject & { setScrollFactor?: (v: number) => void }).setScrollFactor?.(0);
+};
+
 export function tourSeen(id: string): boolean {
   return GameState.getFlag(`tour.${id}`);
 }
@@ -303,6 +336,13 @@ export class GuideTour {
   /** 229차 — 이 단계의 그림 */
   private picture?: Phaser.GameObjects.Container;
   private pictureH = 0;
+  /** 385 — 손 · 연결선 · 건너뛰기 · 혼잣말 얼굴 · 키캡 글 */
+  private readonly hand: GuideHand;
+  private readonly linkG: Phaser.GameObjects.Graphics;
+  private readonly skipText: Phaser.GameObjects.Text;
+  private rich?: Phaser.GameObjects.Container;
+  private richW = 0;
+  private richH = 0;
 
   private constructor(scene: Phaser.Scene, opts: TourOptions) {
     this.scene = scene;
@@ -312,6 +352,8 @@ export class GuideTour {
     this.dimG = scene.add.graphics().setDepth(DEPTH).setScrollFactor(0);
     this.frameG = scene.add.graphics().setDepth(DEPTH + 3).setScrollFactor(0);
     this.arrowG = scene.add.graphics().setDepth(DEPTH + 4).setScrollFactor(0);
+    this.linkG = scene.add.graphics().setDepth(DEPTH + 3).setScrollFactor(0);
+    this.hand = new GuideHand(scene, DEPTH + 6);
 
     this.bubble = scene.add.container(0, 0).setDepth(DEPTH + 4).setScrollFactor(0);
     this.bubbleBg = scene.add.graphics();
@@ -331,6 +373,13 @@ export class GuideTour {
     const bodyHit = scene.add.rectangle(0, 0, BUBBLE_W, 10, 0xffffff, 0.001).setOrigin(0, 0).setInteractive();
     bodyHit.on('pointerdown', () => this.completeTyping());
     this.bubble.add([this.bubbleBg, bodyHit, this.bodyText, this.countText, this.nextBtn]);
+    // 385 — 상자 바닥 줄: 건너뛰기 · 다음
+    this.skipText = scene.add.text(0, 0, t('건너뛰기'), { fontFamily: FONT, fontSize: '12px', color: UI_TEXT.muted }).setOrigin(1, 0.5)
+      .setInteractive({ useHandCursor: true });
+    this.skipText.on('pointerover', () => this.skipText.setColor('#F0ECE1'));
+    this.skipText.on('pointerout', () => this.skipText.setColor(UI_TEXT.muted));
+    this.skipText.on('pointerdown', () => this.teardown(true));
+    this.bubble.add(this.skipText);
     this.bubble.setData('bodyHit', bodyHit);
     // 219차 — 컨테이너 안 자식도 화면 고정이어야 히트 판정이 맞는다(카메라가 움직이는 필드 · 실내에서
     //   「다음」이 눌리지 않았다 — 사용자 리포트). 자식 scrollFactor 1이면 카메라 이동량만큼 어긋난다.
@@ -438,17 +487,18 @@ export class GuideTour {
     this.baseline = new Set(this.scene.children.list.filter((o): o is DraggablePanel => o instanceof DraggablePanel));
     const st = this.opts.steps[n];
     st.onEnter?.();
-    this.fullText = t(st.text);
+    this.fullText = voiced(t(st.text));
     this.typed = 0;
     this.typeAcc = 0;
     // 351 R15 — 가리킴 모드(짧은 말 + 대상)
     //   353 — 두 줄까지(이름 + 짧은 설명 한 줄 · 줄마다 22자 이하). 누르는 단계는 「누르기」 한마디, 설명 단계는 두 줄(사용자 지시)
     const lines = this.fullText.split('\n');
-    this.compact = !!st.target && !st.picture && lines.length <= 2 && lines.every((l) => l.length <= 22);
+    // 385 — 짧은 이름표는 세상 안 코치(passive)에만. 막는 단계는 해설 상자(말 · 건너뛰기 · 다음)
+    this.compact = !!st.passive && !!st.target && !st.picture && lines.length <= 2 && lines.every((l) => l.length <= 22);
     if (this.compact) {
       this.bodyText.setStyle({ fontSize: lines.length > 1 ? '15px' : '16px', fontStyle: lines.length > 1 ? 'normal' : 'bold' }).setLineSpacing(2).setWordWrapWidth(null);
     } else {
-      this.bodyText.setStyle({ fontSize: '15px', fontStyle: 'normal' }).setLineSpacing(6).setWordWrapWidth(BUBBLE_W - PAD * 2, true);
+      this.bodyText.setStyle({ fontSize: '17px', fontStyle: 'normal' }).setLineSpacing(6).setWordWrapWidth(BUBBLE_W - PAD * 2, true);
     }
     // 274차 — 다 찍었을 때의 높이를 먼저 잰다(같은 Text · 같은 줄바꿈 폭). 화면에는 그리지 않은 채 바로 비운다
     this.bodyText.setText(this.fullText);
@@ -464,17 +514,23 @@ export class GuideTour {
       this.pictureH = (st.pictureH ?? 76) + 10;
       pic.setPosition(PAD, PAD);
       this.bubble.addAt(pic, 2);   // 배경 · 본문 히트 위, 글 아래
-      pic.iterate((o: Phaser.GameObjects.GameObject) => (o as unknown as { setScrollFactor?: (v: number) => void }).setScrollFactor?.(0));
+      pic.iterate(pinChild);
       pic.setScrollFactor(0);
     }
     this.bodyText.setY(PAD + this.pictureH);
+    this.rich?.destroy(); this.rich = undefined;
     if (this.compact) {
       // 짧은 이름표는 찍지 않고 바로 — 한 줄 폭에 맞춘 작은 말풍선
       this.typed = this.fullText.length;
       this.bodyText.setText(this.fullText);
       this.blips.say(this.fullText.charAt(0));
-      this.bw = Math.ceil(this.bodyText.width) + PAD * 2 + (st.wait ? 0 : 76 + 10);
+      // 385 — 키 이름은 키캡 그림으로
+      if (KEY_TOKEN.test(this.fullText)) this.buildRich(this.fullText);
+      KEY_TOKEN.lastIndex = 0;
+      const textW = this.rich ? this.richW : Math.ceil(this.bodyText.width);
+      this.bw = textW + PAD * 2 + (st.wait ? 0 : 76 + 10);
     } else this.bw = BUBBLE_W;
+    this.skipText.setVisible(!this.compact && !st.passive);
     const total = this.opts.steps.filter((s) => !s.skipIf?.()).length;
     const pos = this.opts.steps.slice(0, n + 1).filter((s) => !s.skipIf?.()).length;
     this.countText.setText(total > 1 ? `${pos} / ${total}` : '');   // 191차 — 한 단계짜리(프롤로그 코치)는 쪽수 없이
@@ -516,7 +572,16 @@ export class GuideTour {
       }
     }
     // 체험 단계 — 직접 해 보면 잠깐 뒤 다음으로
-    if (st.wait && this.advanceIn < 0 && st.wait()) this.advanceIn = 380;
+    if (st.wait && this.advanceIn < 0 && st.wait()) {
+      this.advanceIn = 380;
+      // 385 — 해냈다: 반짝 터짐 + 결과 숫자
+      const r = this.targetRect();
+      if (r) {
+        burst(this.scene, r, DEPTH + 6);
+        const res = st.result?.();
+        if (res) floatResult(this.scene, r.centerX, r.y - 4, res, DEPTH + 7);
+      }
+    }
     if (this.advanceIn >= 0) {
       this.advanceIn -= delta;
       if (this.advanceIn <= 0) { this.go(this.index + 1); return; }
@@ -526,6 +591,92 @@ export class GuideTour {
     this.occluded = this.collectOccluders();
     this.drawHighlight();
     this.layoutBubble();
+    // 385 — 손 · 연결선 · 건너뛰기
+    const r = this.targetRect();
+    const hidden = !!r && this.occluded.some((o) => Phaser.Geom.Rectangle.Overlaps(o, r));
+    this.hand.update(delta, hidden || this.advanceIn >= 0 ? 'none' : this.gestureFor(st), r, st.dragTo?.() ?? null, st.passive ? 2 : 3);
+    this.drawLink(hidden ? null : r);
+  }
+
+  /** 385 — 손 동작 고르기: 단계가 정했으면 그것 · 아니면 대기 조건과 낱말로 */
+  private gestureFor(st: TourStep): GuideGesture {
+    if (st.gesture) return st.gesture;
+    if (!st.target) return 'none';
+    if (st.passive) return 'hover';
+    if (!st.wait) return 'none';
+    const s = st.text;
+    if (/끌/.test(s)) return st.dragTo ? 'drag' : 'hover';
+    if (/휠/.test(s)) return 'wheel';
+    if (/우클릭/.test(s)) return 'rtap';
+    if (/두 번/.test(s)) return 'tap2';
+    if (/올리/.test(s)) return 'hover';
+    return 'tap';
+  }
+
+  /** 385 — 말풍선이 대상에서 떨어져 앉았으면 점선으로 잇는다(가장 가까운 변끼리) */
+  private drawLink(target: TourRect | null): void {
+    const g = this.linkG; g.clear();
+    // 385 — 창의 칸 ↔ 세상의 그것: 굵은 점선(먹선 + 흰 대시)
+    const to = target ? this.step?.linkTo?.() : null;
+    if (target && to) {
+      const ax = target.centerX, ay = target.centerY, bx = to.centerX, by = to.centerY;
+      const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / (L || 1), uy = (by - ay) / (L || 1);
+      const off = (this.pulse / 40) % 22;
+      for (let d = off; d < L - 4; d += 22) {
+        const e = Math.min(L, d + 12);
+        g.lineStyle(7, UI.edge, 0.55).lineBetween(ax + ux * d, ay + uy * d, ax + ux * e, ay + uy * e);
+        g.lineStyle(4, 0xf4f1e6, 0.95).lineBetween(ax + ux * d, ay + uy * d, ax + ux * e, ay + uy * e);
+      }
+      g.lineStyle(3, UI.brass, 1).strokeCircle(bx, by, 10 + Math.abs(Math.sin(this.pulse / 300)) * 3);
+    }
+    if (!target || !this.bubble.visible) return;
+    const b = this.bubble.getBounds();
+    const gap = Math.max(b.x - target.right, target.x - b.right, b.y - target.bottom, target.y - b.bottom);
+    if (gap < 40) return;   // 붙어 있으면 꼬리 · 화살표가 맡는다
+    const bx = Phaser.Math.Clamp(target.centerX, b.x, b.right), by = Phaser.Math.Clamp(target.centerY, b.y, b.bottom);
+    const tx = Phaser.Math.Clamp(bx, target.x, target.right), ty = Phaser.Math.Clamp(by, target.y, target.bottom);
+    const L = Math.hypot(tx - bx, ty - by), n = Math.floor(L / 8);
+    for (let i = 1; i < n; i++) {
+      const k = i / n, x = Math.round(bx + (tx - bx) * k), y = Math.round(by + (ty - by) * k);
+      g.fillStyle(UI.edge, 0.9).fillRect(x - 2, y - 2, 4, 4);
+      g.fillStyle(UI.brass, 1).fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+
+  /** 385 — 짧은 말에 키캡을 섞어 그린다(줄마다 왼쪽부터) */
+  private buildRich(text: string): void {
+    const sc = this.scene;
+    const c = sc.add.container(0, 0);
+    const style = this.bodyText.style;
+    const fs = parseInt(String(style.fontSize), 10) || 15;
+    let y = 0, maxW = 0;
+    for (const line of text.split('\n')) {
+      let x = 0, lineH = fs + 6;
+      let last = 0;
+      const parts: { s: string; key: boolean }[] = [];
+      for (const m of line.matchAll(KEY_TOKEN)) {
+        if (m.index! > last) parts.push({ s: line.slice(last, m.index), key: false });
+        parts.push({ s: m[1], key: true });
+        last = m.index! + m[0].length;
+      }
+      if (last < line.length) parts.push({ s: line.slice(last), key: false });
+      for (const p of parts) {
+        if (p.key) {
+          const k = keycap(sc, p.s, Math.max(10, fs - 3));
+          k.setPosition(x, y + lineH / 2);
+          c.add(k); x += (k.getData('w') as number) + 3;
+        } else {
+          const tx = sc.add.text(x, y + lineH / 2, p.s, { fontFamily: FONT, fontSize: `${fs}px`, color: String(style.color), fontStyle: String(style.fontStyle) }).setOrigin(0, 0.5);
+          c.add(tx); x += Math.ceil(tx.width);
+        }
+      }
+      maxW = Math.max(maxW, x); y += lineH;
+    }
+    this.rich = c; this.richW = Math.ceil(maxW); this.richH = y;
+    this.bubble.add(c);
+    c.iterate(pinChild);
+    c.setScrollFactor(0);
+    this.bodyText.setText('');
   }
 
   private targetRect(): TourRect | null {
@@ -555,9 +706,18 @@ export class GuideTour {
     // 219차 — 창이 대상을 가리면 테두리를 그리지 않는다(창보다 앞에 뜨면 안 된다)
     const hidden = !!r && this.occluded.some((o) => Phaser.Geom.Rectangle.Overlaps(o, r));
     if (r && !hidden) {
-      const a = 0.55 + 0.45 * Math.abs(Math.sin(this.pulse / 320));
-      f.lineStyle(3, this.shakeMs > 0 ? 0xff8a5a : UI.brass, this.shakeMs > 0 ? 1 : a);
-      f.strokeRect(Math.round(r.x) - 5, Math.round(r.y) - 5, Math.round(r.width) + 10, Math.round(r.height) + 10);
+      // 385 — 굵고 둥근 테(먹선 + 황동 4px) · 숨 쉬듯 2px 부풀었다 줄어든다
+      const breathe = Math.round(Math.abs(Math.sin(this.pulse / 420)) * 2);
+      const col = this.shakeMs > 0 ? 0xff8a5a : UI.brass;
+      const fr = (rr: TourRect, pad: number, w: number): void => {
+        const x = Math.round(rr.x) - pad, y = Math.round(rr.y) - pad, ww = Math.round(rr.width) + pad * 2, hh = Math.round(rr.height) + pad * 2;
+        const rad = Math.min(10, ww / 4, hh / 4);
+        f.lineStyle(w + 3, UI.edge, 0.85).strokeRoundedRect(x, y, ww, hh, rad);
+        f.lineStyle(w, col, 1).strokeRoundedRect(x, y, ww, hh, rad);
+      };
+      fr(r, 6 + breathe, 4);
+      const inner = this.step?.inner?.();
+      if (inner) fr(inner, 3, 3);
     }
     this.syncShields(r);
   }
@@ -607,7 +767,8 @@ export class GuideTour {
     const st = this.step;
     const btnShown = !st?.wait && this.typed >= this.fullText.length;
     // 191차 — 단추도 쪽수도 없는 말풍선(체험 대기 · 한 단계짜리)은 아래 여백을 줄인다
-    const footer = !st?.wait || this.countText.text !== '';
+    //   385 — 막는 단계는 늘 바닥 줄이 있다(건너뛰기)
+    const footer = !st?.wait || this.countText.text !== '' || !st?.passive;
     const boxH = (th: number): number => (footer ? PAD + th + 12 + 28 + PAD : PAD + th + PAD);
     const h = boxH(textH);
     // 274차 — 자리는 다 찍었을 때의 높이(hf)로 잡는다. 찍는 동안 가운데 맞춤 · 아래 끝 맞춤이 위 끝을 끌어올려
@@ -615,6 +776,7 @@ export class GuideTour {
     const hf = Math.max(h, boxH(Math.max(this.fullTextH, 20) + this.pictureH));
     this.countText.setPosition(PAD, h - PAD - 21);
     this.nextBtn.setPosition(BUBBLE_W - PAD - 76, h - PAD - 28).setVisible(btnShown);
+    this.skipText.setPosition(btnShown ? BUBBLE_W - PAD - 76 - 14 : BUBBLE_W - PAD, h - PAD - 14);
     (this.bubble.getData('bodyHit') as Phaser.GameObjects.Rectangle).setSize(BUBBLE_W, h);
 
     const target = this.targetRect();
@@ -622,13 +784,16 @@ export class GuideTour {
     const align = st?.alignTo?.() ?? target;
     const ty = align ? align.centerY : GAME_HEIGHT / 2;
     let bx: number, by: number, tail: 'left' | 'right' | 'none' = 'none';
-    const fitsRight = !!anchor && anchor.right + 18 + BUBBLE_W <= GAME_WIDTH - 6;
+    // 385 — 손이 대상 오른쪽 아래로 뻗으므로(마우스 그림까지) 손이 있는 단계는 상자를 그만큼 더 띄운다
+    const g0 = st ? this.gestureFor(st) : 'none';
+    const GAP = g0 === 'none' ? 18 : g0 === 'wheel' || g0 === 'rtap' ? 86 : 52;
+    const fitsRight = !!anchor && anchor.right + GAP + BUBBLE_W <= GAME_WIDTH - 6;
     const fitsLeft = !!anchor && anchor.x - 18 - BUBBLE_W >= 6;
     let side = st?.side ?? 'right';
     if (side === 'auto') side = target && target.centerX < GAME_WIDTH / 2 ? 'left' : 'right';
     const goLeft = side === 'left' ? fitsLeft : !fitsRight && fitsLeft;
     if (anchor && goLeft) { bx = anchor.x - 18 - BUBBLE_W; tail = 'right'; }
-    else if (anchor && fitsRight) { bx = anchor.right + 18; tail = 'left'; }
+    else if (anchor && fitsRight) { bx = anchor.right + GAP; tail = 'left'; }
     else { bx = (GAME_WIDTH - BUBBLE_W) / 2; }
     by = Phaser.Math.Clamp(ty - hf / 2, 8, GAME_HEIGHT - hf - 8);
     const dockY = typeof st?.dockY === 'function' ? st.dockY(hf) : st?.dockY;
@@ -711,9 +876,11 @@ export class GuideTour {
     const target = this.targetRect();
     const ARW = 16, GAP = 6;
     const btn = !st?.wait;
-    const h = PAD + Math.max(Math.ceil(this.bodyText.height), btn ? 28 : 20) - 4 + PAD - 4;
+    const textH = this.rich ? this.richH : Math.ceil(this.bodyText.height);
+    const h = PAD + Math.max(textH, btn ? 28 : 20) - 4 + PAD - 4;
     const bw = this.bw;
     this.bodyText.setPosition(PAD, Math.round((h - this.bodyText.height) / 2));
+    this.rich?.setPosition(PAD, Math.round((h - textH) / 2));
     this.countText.setText('');
     this.nextBtn.setPosition(bw - PAD - 76, Math.round((h - 28) / 2)).setVisible(btn);
     (this.bubble.getData('bodyHit') as Phaser.GameObjects.Rectangle).setSize(bw, h);
@@ -760,6 +927,8 @@ export class GuideTour {
     this.dimG.destroy();
     this.frameG.destroy();
     this.arrowG.destroy();
+    this.linkG.destroy();
+    this.hand.destroy();
     this.picture?.destroy();
     this.bubble.destroy();
     if (done) {
@@ -771,6 +940,21 @@ export class GuideTour {
     }
     GuideTour.next();
   }
+}
+
+/** 385 — 키캡 그림(어두운 돋은 칸 + 밝은 윗면 + 글자) — 원점은 왼쪽 가운데, `getData('w')` = 폭 */
+export function keycap(scene: Phaser.Scene, label: string, size = 11): Phaser.GameObjects.Container {
+  const c = scene.add.container(0, 0);
+  const tx = scene.add.text(0, 0, label, { fontFamily: FONT, fontSize: `${size}px`, color: '#1b1d22', fontStyle: 'bold' }).setOrigin(0.5, 0.5);
+  const w = Math.max(size + 8, Math.ceil(tx.width) + 10), h = size + 9;
+  const g = scene.add.graphics();
+  g.fillStyle(0x1b1d22, 1).fillRect(0, -h / 2, w, h + 2);
+  g.fillStyle(0x9aa0ab, 1).fillRect(1, -h / 2 + 1, w - 2, h);
+  g.fillStyle(0xeceae3, 1).fillRect(1, -h / 2 + 1, w - 2, h - 3);
+  tx.setPosition(w / 2, -1);
+  c.add([g, tx]);
+  c.setData('w', w);
+  return c;
 }
 
 // dev 하네스 전용 — 진행 중 가이드 확인·건너뛰기(`__TOUR.active?.finish()`). 프로덕션 미노출(`__INV`/`__GS`와 같은 규칙)

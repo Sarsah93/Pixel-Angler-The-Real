@@ -1064,7 +1064,7 @@ export class SashimiPanel extends DraggablePanel {
       const lvA = GameState.addFilletingXp(xpA);
       this.buildResultOverlay('촉완 분리 완료!', [
         `촉완(긴 다리) ×2 + 촉완이 제거된 ${nameKo} 다리부 ×1`,
-        `평균 정확도 ${Math.round(avg * 100)}%  ·  손질 스킬 +${xpA} XP${lvA.leveledUp ? `  ★ 레벨업! Lv.${lvA.level} ★` : ''}`,
+        `평균 정확도 ${Math.round(avg * 100)}%  ·  손질 스킬 +${xpA} XP${lvA.leveledUp ? `  레벨업! Lv.${lvA.level}` : ''}`,
         '다리부는 회가 아닌 요리 재료입니다 — 촉완은 판매·미끼로도 쓸 수 있습니다',
       ]);
       return;
@@ -1097,7 +1097,7 @@ export class SashimiPanel extends DraggablePanel {
       const lvW = GameState.addFilletingXp(xpW);
       this.buildResultOverlay('다리 분리 완료!', [
         `삶은 문어 머리 ×1 (${headG}g) + 삶은 문어 다리 ×8 (${legG}g/개)`,
-        `평균 정확도 ${Math.round(avg * 100)}%  ·  손질 스킬 +${xpW} XP${lvW.leveledUp ? `  ★ 레벨업! Lv.${lvW.level} ★` : ''}`,
+        `평균 정확도 ${Math.round(avg * 100)}%  ·  손질 스킬 +${xpW} XP${lvW.leveledUp ? `  레벨업! Lv.${lvW.level}` : ''}`,
         '다리를 도마에 올리면 [숙회 썰기 (8점)]로 문어 숙회를 낼 수 있습니다',
       ]);
       return;
@@ -1159,7 +1159,7 @@ export class SashimiPanel extends DraggablePanel {
         ? `문어 숙회 한 점 (${grade}) ×${pieceCount}점  —  ${perPieceG}g/점`
         : `${nameKo} ${spec.namePrefix}${partLbl}회 조각 (${grade}) ×${pieceCount}점  —  ${perPieceG}g/점`,
       `평균 정확도 ${Math.round(avg * 100)}%  ·  조각당 ${pieceValue.toLocaleString()}원`,
-      `손질 스킬 +${xp} XP${lv.leveledUp ? `  ★ 레벨업! Lv.${lv.level} ★` : ''}`,
+      `손질 스킬 +${xp} XP${lv.leveledUp ? `  레벨업! Lv.${lv.level}` : ''}`,
       '요리 탭 [사시미 만들기]에서 접시에 담아 사시미를 완성하세요 (모듬/단품)',
       this.mode === 'advanced' ? '고급 회 조각은 값이 더 나갑니다.' : '',
     ]);

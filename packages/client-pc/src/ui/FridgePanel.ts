@@ -38,6 +38,8 @@ const LIST_W = 190;
 
 export class FridgePanel extends DraggablePanel {
   private gridC!: Phaser.GameObjects.Container;
+  /** 385 — 칸에 든 물건 id → 칸 자리(패널 안 좌표) — 가이드가 그 칸을 짚는다 */
+  private readonly cellAt = new Map<string, { x: number; y: number }>();
   private statusText!: Phaser.GameObjects.Text;
   private depositTo: FridgeSection = 'fridge';
   /** 가이드 판정 — 이번 창에서 넣은 횟수 · 꺼낸 횟수 */
@@ -126,6 +128,7 @@ export class FridgePanel extends DraggablePanel {
 
   private render(): void {
     this.gridC.removeAll(true);
+    this.cellAt.clear();
     const leftX = 18;
     let y = this.contentTop + 8;
 
@@ -137,6 +140,12 @@ export class FridgePanel extends DraggablePanel {
 
     // ── 우측 인벤토리 리스트 (음식·어획물) ──
     this.renderInventoryList(leftX + FRIDGE_COLS * (CELL + CELL_GAP) + 24, this.contentTop + 8);
+  }
+
+  /** 385 — 그 물건이 든 칸(화면 좌표) — 없으면 null */
+  itemGuideRect(id: string): Phaser.Geom.Rectangle | null {
+    const c = this.cellAt.get(id);
+    return c ? this.localRect(c.x, c.y, CELL, CELL) : null;
   }
 
   /** 구획 헤더 + 그리드. 반환 = 다음 y */
@@ -177,6 +186,7 @@ export class FridgePanel extends DraggablePanel {
       this.gridC.add(box);
 
       if (item) {
+        this.cellAt.set(item.id, { x: sx, y: sy });
         const icon = createItemIcon(scene, sx + CELL / 2, sy + CELL / 2 - 4, item, 24);
         this.gridC.add(icon);
         if (item.condition) {

@@ -562,7 +562,7 @@ export class CoolerPanel extends DraggablePanel {
     const ok = InventoryStore.addItem({
       id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
       name: `${f.nameKo} (${f.lengthCm}cm)`,
-      icon: creature ? '🐚' : '🐟', iconTexture: f.iconTexture,
+      icon: '', iconTexture: f.iconTexture,
       category: 'food', subCategory: creature ? '채집물' : '어획물', ...(creature ? { forageCatch: true } : {}),
       basePrice: Math.max(2000, Math.round(f.weightG * 12)),
       condition: f.condition, equippable: false,

@@ -1294,7 +1294,7 @@ export class JournalPanel extends DraggablePanel {
       const n = narrativeOf(q.id);
       let stop = false;
       q.objectives.forEach((o, i) => {
-        if (stop) return;
+        if (stop || StoryStore.isClosingObjective(q, i)) return;   // 385 — 끝내는 대본이 흡수한 「보고」 줄은 감춘다
         const done = StoryStore.objectiveDone(q, i);
         const tgt = StoryStore.objectiveTarget(o);
         const cur = Math.min(tgt, o.actionKey
@@ -1419,7 +1419,7 @@ export class JournalPanel extends DraggablePanel {
       }
     }
     q.objectives.forEach((o, i) => {
-      if (!shown.includes(i)) return;
+      if (!shown.includes(i) || StoryStore.isClosingObjective(q, i)) return;   // 385 — 끝내는 대본이 흡수한 「보고」 줄
       const done = StoryStore.objectiveDone(q, i);
       const tgt = StoryStore.objectiveTarget(o);
       const cur = Math.min(tgt, o.actionKey

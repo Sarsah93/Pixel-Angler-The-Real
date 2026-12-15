@@ -27,6 +27,8 @@ export interface CoachStage {
   dockY?: number | ((finalH: number) => number);
   /** 219차 — 이 단계에서 허용하는 세상 행동 id(`TourStep.focus`) — 없으면 막지 않는다 */
   focus?: string[];
+  /** 385 — 짚는 대상과 굵은 점선으로 이을 자리(예: 「지금 할 일」 칸 ↔ 세상의 가게) */
+  linkTo?: () => TourRect | null | undefined;
 }
 
 export class PrologueCoach {
@@ -83,6 +85,7 @@ export class PrologueCoach {
           side: want.side,
           dockY: want.dockY,
           focus: want.focus,
+          linkTo: want.linkTo,
           // 단계가 바뀌면 update()가 접는다 — 스스로는 끝나지 않는다
           wait: () => false,
         }],

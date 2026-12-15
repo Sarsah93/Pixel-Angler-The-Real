@@ -770,6 +770,18 @@ export class DialoguePanel extends DraggablePanel {
     return getStoryNpc(this.npcId)?.shopId;
   }
 
+  /**
+   * 385 — 장면 · 이어지는 대화 · 행동이 끝난 자리에서 곧장 끝내는 대본으로 들어간다(인사 · 메뉴를 거치지 않는다).
+   * 끝낼 것이 없으면(이미 끝냈다 · 지역이 안 맞는다) 평소 메뉴 그대로. 들어갔으면 true.
+   */
+  beginClosing(): boolean {
+    const q = StoryStore.questsForNpc(this.npcId, this.regionId).completable[0];
+    if (!q) return false;
+    this.view = 'quest';
+    this.playComplete(q);
+    return true;
+  }
+
   private enterQuest(): void {
     this.view = 'quest';
     const { completable, active, offer, refusedSub } = StoryStore.questsForNpc(this.npcId, this.regionId);
@@ -906,9 +918,10 @@ export class DialoguePanel extends DraggablePanel {
    * 사용자 「그 부분은 단축키 J에서 … 배경 나레이션 정도로 확인할 수 있어야 하지 … 곧바로 대화가 이어지도록」.
    * 서두는 일지(J) 장 머리 · 편 상세가 맡는다. 대화창은 편 제목 다음 곧바로 의뢰인의 말이다.
    */
-  private playOffer(q: StoryQuestDef): void {
+  /** `lead` = 385 — 앞 이야기를 막 끝낸 말(같은 사람이 곧장 다음 이야기를 꺼낼 때) — 먼저 찍는다 */
+  private playOffer(q: StoryQuestDef, lead: QItem[] = []): void {
     const n = narrativeOf(q.id);
-    const paras = [this.questHead(q)];
+    const paras: QItem[] = [...lead, this.questHead(q)];
     // 254차 — 받는 자리 대화가 있으면 표준 답 대신(하다 만 대화면 그 단계부터 — 시기 · 한 번뿐 알림은 처음일 때만)
     const offerTalk = StoryStore.offerTalk(q);
     if (offerTalk) {
@@ -981,9 +994,10 @@ export class DialoguePanel extends DraggablePanel {
             if (!selected) return;
             // 167차 — 대화·선택 계통은 선택 직후 **장면이 재생되고 그 끝에서** 단계가 오른다.
             if (sceneRun) { this.requestScene({ kind: 'action', questId: q.id, objectiveIndex: idx, choiceId: ch.id }); return; }
+            // 385 — 마지막 단계였으면 같은 창에서 곧장 끝내는 대본으로(옛 규칙 「다시 말을 걸어야 완료」는 겹침이라 걷었다 — 사용자 결정)
+            const closing = StoryStore.questsForNpc(this.npcId, this.regionId).completable.find((x) => x.id === q.id);
+            if (closing) { this.playComplete(closing, [`"${selected.replyKo}"`]); return; }
             this.actionReply = selected.replyKo;
-            // 마지막 행동 직후 같은 대화창에서 제출하지 않는다. 준비 완료를
-            // 확인한 뒤 닫고, NPC에게 다시 말을 걸어야 완료 선택지가 열린다.
             this.playActive(q);
           },
           disabled: taken,
@@ -1023,9 +1037,17 @@ export class DialoguePanel extends DraggablePanel {
    * 보고하는 자리. 274차 — 한 일을 되짚는 나레이션(「…도, …도 끝냈다.」)을 앞에 찍지 않는다 — 곧바로 의뢰인의 말.
    * 무엇을 했는지는 일지(J) 목표 줄이 맡는다.
    */
-  private playComplete(q: StoryQuestDef): void {
+  /** `lead` = 385 — 앞 대화의 마지막 말(이어지는 대화 · 행동 대화가 끝난 자리에서 곧장 이을 때) — 같은 흐름으로 먼저 찍는다 */
+  private playComplete(q: StoryQuestDef, lead: QItem[] = []): void {
     const nd = narrativeOf(q.id)?.done;
-    const paras = [this.questHead(q)];
+    const paras: QItem[] = [...lead, this.questHead(q)];
+    // 385 — 고정 보상이 가방에 안 들어가면 대본을 열기 전에 그 사람이 먼저 말한다(대본을 다 듣고 끝에서 막히지 않게)
+    const lack = StoryStore.closingRoomShortfall(q);
+    if (lack) {
+      paras.push('"짐이 그렇게 많아서야 줄 것도 못 주겠네. 가방부터 좀 비우고 와요."', `${HINT_PREFIX}${lack}`);
+      this.play(paras, [this.exitRow()], true);
+      return;
+    }
     // 254차 — 끝내는 자리 대화(보상 답 · 결말을 대화가 고른다)
     const doneTalk = StoryStore.completeTalk(q);
     if (doneTalk) { this.enterTalk(doneTalk, paras); return; }
@@ -1099,8 +1121,9 @@ export class DialoguePanel extends DraggablePanel {
     if (r.said && !r.said.startsWith('(')) paras.unshift(`나 — "${r.said}"`);
     if (r.declined) paras.push('의뢰를 받지 않았습니다.');
     // 258차 — 답의 효과(「이 답으로」) · 고르지 않은 답(「→ ???」)은 찍지 않는다 — 위키에서만 본다
-    if (r.rewards.length) paras.push(`받은 것 — ${r.rewards.join(' · ')}`);
+    // 385 — 받은 것은 보상 카드가 보인다
     // 274차 — 맺음 나레이션(`epilogue`)은 찍지 않는다 — 일지(J) 편 상세가 맡는다
+    if (r.rewards.length && this.continueWithNextOffer(paras)) return;
     this.play(paras, [
       { label: '계속 이야기하기', action: () => { this.reply = null; this.enterMenu(false); } },
       this.exitRow(),
@@ -1109,7 +1132,7 @@ export class DialoguePanel extends DraggablePanel {
 
   // ═══════════ 254차 이어지는 대화(갈래) ═══════════
   /** 이어지는 대화를 연다 — 하다 만 대화면 그 단계부터. `head` = 앞에 찍을 단락(편 제목 · 서두) */
-  private enterTalk(talk: StoryTalkDef, head: string[] = []): void {
+  private enterTalk(talk: StoryTalkDef, head: QItem[] = []): void {
     this.view = 'talk';
     // 286차 — 대본 장면이면 무대를 열고(카메라 · 마주 보기) 박자대로 흐른다
     if (DialoguePanel.isScript(talk)) {
@@ -1129,12 +1152,12 @@ export class DialoguePanel extends DraggablePanel {
   }
 
   /** 한 단계 — 말하는 사람의 대사(단락마다 ▼) + 지금 보이는 말 */
-  private playTalkNode(talk: StoryTalkDef, nodeId: string, head: string[] = []): void {
+  private playTalkNode(talk: StoryTalkDef, nodeId: string, head: QItem[] = []): void {
     const node = talkNode(talk, nodeId);
     if (!node) { this.talk = null; this.enterMenu(false); return; }
     if (node.beats) { this.beginStage(); this.playScene(talk, nodeId, head); return; }
     this.talk = { def: talk, node: nodeId };
-    const paras = [...head, ...this.speakerParas(node.lineKo, node.speaker ?? talk.npcId)];
+    const paras: QItem[] = [...head, ...this.speakerParas(node.lineKo, node.speaker ?? talk.npcId)];
     const rows: ChoiceRow[] = StoryStore.talkChoices(talk, nodeId).map((c) => ({
       label: DialoguePanel.named(c.labelKo), action: () => this.chooseTalk(talk, nodeId, c),
     }));
@@ -1349,6 +1372,12 @@ export class DialoguePanel extends DraggablePanel {
       return;
     }
     const rows: ChoiceRow[] = [{ label: '계속 이야기하기', action: () => { this.reply = null; this.enterMenu(false); } }, this.exitRow()];
+    // 385 — 이 대화로 마지막 목표가 닫혀 이 사람에게 끝낼 일이 생겼으면 [완료] · 메뉴를 거치지 않고 곧장 끝내는 대본으로
+    //   (사용자 결정 「장면이 끝나면 곧장 끝내는 대본으로」 — 다시 「도와줄 일」을 고르던 겹침)
+    if ((talk.at === 'objective' || talk.at === 'action') && q) {
+      const closing = StoryStore.questsForNpc(this.npcId, this.regionId).completable.find((x) => x.id === q.id);
+      if (closing) { this.reply = null; this.view = 'quest'; this.playComplete(closing, paras); return; }
+    }
     if (talk.at === 'offer') {
       if (StoryStore.lastAction === 'failed') paras.push(`${HINT_PREFIX}(결국 거절했다. 그 일은 여기서 내 손을 떠났다.)`);
       else if (StoryStore.lastAction === 'declined') paras.push('의뢰를 받지 않았습니다.');
@@ -1364,12 +1393,26 @@ export class DialoguePanel extends DraggablePanel {
       const done = Math.max(0, StoryStore.actionStep(q.id, talk.objectiveIndex) - 1);
       if (steps[done]) paras.push(`[완료] ${steps[done]}`);
     } else if (talk.at === 'complete' && q) {
-      if (StoryStore.lastRewardLines.length) paras.push(`받은 것 — ${StoryStore.lastRewardLines.join(' · ')}`);
+      // 385 — 받은 것은 대화창 위 보상 카드가 보인다(글 한 줄로 늘어놓지 않는다)
       if (res.ending) paras.push(`결말 — 「${res.ending.titleKo}」`, res.ending.summaryKo);
       // 274차 — 맺음 나레이션은 일지(J)로(받는 자리 서두와 같은 까닭)
       this.refreshPortrait();
+      if (this.continueWithNextOffer(paras)) return;
     }
     this.play(paras, rows, true);
+  }
+
+  /**
+   * 385 — 이야기를 끝낸 바로 그 자리에서 같은 사람에게 다음 이야기가 열렸으면 창을 닫지 않고 그 사람이 이어서 꺼낸다
+   * (사용자 결정 — 같은 의뢰인 사슬 81건). 끝맺음 말을 먼저 찍고 ▼ 뒤 새 이야기. 이어 갔으면 true.
+   */
+  private continueWithNextOffer(lead: QItem[]): boolean {
+    const next = StoryStore.questsForNpc(this.npcId, this.regionId).offer[0];
+    if (!next) return false;
+    this.reply = null;
+    this.view = 'quest';
+    this.playOffer(next, lead);
+    return true;
   }
 
   /** 이어지는 대화를 처음 볼 때 — 체험 가이드(R11): 마음이 움직이는 막대 · 말이 남는다는 것 */

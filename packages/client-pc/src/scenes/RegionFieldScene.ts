@@ -32,7 +32,7 @@ import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.
 import { RodCastView, simToScreen, type CastSimDraw, type RodCastFrame } from './field/RodCastView.js';
 import { CastPreview, type PreviewAt } from './field/CastPreview.js';
 import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
-import type { TownDesign } from './field/TownArt.js';
+import { townGroundColor, townNoise, type TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
 import {
   CHAR_CELL, CHAR_FISH, CHAR_FOOT_Y, CHAR_SCALE, characterOf, type CharRole, type CharDir,
@@ -111,7 +111,6 @@ import { RegionLight, RegionBuilding,
   SeamlessRegionDef,
   seamlessRegionOf, SEAMLESS_AREA_REGIONS,
   getRegionAreaNodes,
-  seamBetween,
   getStatusEffect,
   computeCastWeather, castScatterRadius, applyCastScatter, castWeatherLabelKo, kstParts,
   sharedWeatherKind, quantizeShared,
@@ -169,6 +168,8 @@ import {
 } from '../store/Prologue.js';
 import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
+import { showRewardCard } from '../ui/RewardCard.js';
+import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
 import { GeneralMeetingPanel } from '../ui/GeneralMeetingPanel.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { storyActionScene, storyActionSpec, auditStoryActionOrigins } from '../store/StoryActionRegistry.js';
@@ -313,6 +314,8 @@ const NUISANCE_SLOT_MS = 6 * 3_600_000;
  * 타일의 정수 2배 = 픽셀 보존. 사용자 결정 2026-08-28). init()에서 모드에 따라 확정한다.
  */
 let TR = 20;
+/** 385 — 옛 칸 지도 둘레에 이어 칠하는 폭(px) — 지도가 화면보다 작을 때 가장자리 너머 */
+const LEGACY_MARGIN = 200;
 /**
  * 336차(브랜치 `claude/map-scale-336`) — 심리스 타일 크기. 32 → 64: 지도가 캐릭터에 견줘 2배가 된다(집 · 문 · 길).
  * 캐릭터 쪽 값(몸 · 속도 · 닿는 거리 px)은 그대로다. dev에서는 주소에 `?tr=32`를 붙여 옛 크기와 견준다.
@@ -323,49 +326,6 @@ const SEAMLESS_TR: number = (() => {
 })();
 const EDGE_MARGIN = 0;      // 최외곽 타일에 닿아야 전환 (과거 2 → 인식 범위가 너무 넓었음)
 const SPAWN_INSET = 4;      // 전환 후 스폰 시 엣지에서 안쪽으로 들여쓸 타일 수
-
-// ── 지형 색상 팔레트 (Traveler's Rest 톤) ──────────────
-const COL = {
-  water: 0x4a86b0, waterAlt: 0x437ea8, shore: 0x74add0,
-  land: 0xbfae82, landAlt: 0xb7a578, beach: 0xd9c99b,
-  grass: 0x7ba352, grassAlt: 0x729950,
-  // 261차 — 구 건물 판 색(buildFill · buildTop · buildEdge)은 뺐다 — 건물은 `BuildingArt`가 그린다
-};
-
-/**
- * 173차 — 레거시(비심리스) 지면 그레인·접경 팔레트.
- * 심리스 맵은 Kenney 타일 + `SeamlessChunks`가 처리하지만, 홈타운·부산은 단색 fillRect라
- * 나란히 놓으면 그쪽만 평면으로 보였다. 같은 **2px 그레인**과 같은 core 접경 표를 쓴다.
- */
-const LEGACY_CH: Partial<Record<RegionTerrain, string>> = {
-  land: '.', water: '~', building: '#', grass: ',', road: 'r', sidewalk: 'w',
-  sand: 's', pier: 'b', paved: 'p', dirt: 'd', tidal: 't', farm: 'c', wood: 'f',
-};
-/** 지형별 그레인 점 색 (베이스 위에 α 0.55로 얹는다) */
-const LEGACY_GRAIN: Partial<Record<RegionTerrain, readonly number[]>> = {
-  land: [0xbfae82, 0xd2c39a, 0xb2a077],
-  grass: [0x5c8a45, 0x7fb35f, 0x578b3e],
-  sand: [0xdfd0a0, 0xefe2b6, 0xcdbd85],
-  road: [0x4a4a4a, 0x3c3c3c, 0x555555],
-  sidewalk: [0x9daaab, 0x94a1a2, 0xaeb9ba],
-  pier: [0x9aa5b0, 0x8794a0, 0xaab5bf],
-  paved: [0xb9b6af, 0xa8a59e, 0xc6c3bc],
-  dirt: [0xa8916b, 0x93805e, 0xbba07a],
-  tidal: [0x9c8f70, 0x8f8366, 0xaa9c7c],
-  farm: [0x8a8f52, 0x9a8558, 0x7e9447],
-  wood: [0x2f5a30, 0x376a36, 0x244824],
-};
-/** 접경에서 **흘러나오는** 쪽의 알갱이 색 (심리스 SEAM_GRAIN과 같은 사고) */
-const LEGACY_GRAIN_SEAM: Record<string, readonly number[]> = {
-  s: [0xefe2b6, 0xdfd0a0, 0xcdbd85],
-  t: [0x9c8f70, 0x8f8366, 0x86795c],
-  d: [0xa8916b, 0x9c8661, 0x8f7a58],
-  ',': [0x9a8558, 0x6e9a50, 0x5c8a45],
-  c: [0x9a8558, 0x8a8f52, 0x7e9447],
-  f: [0x7e6a46, 0x2f5a30, 0x376a36],
-  '.': [0xbfae82, 0xd2c39a, 0xb2a077],
-};
-
 
 /** 267차 — 할 일 화살표 색: 메인 노란 · 서브 파란(지도 핀 하늘색 0x5cd0ff와 갈린다) */
 const QUEST_ARROW_MAIN = 0xffd257;
@@ -539,20 +499,14 @@ export class RegionFieldScene extends Phaser.Scene {
   // ── 팝업 스택 (ESC는 최상단부터 닫음) ──
   private popupStack: { panel: Phaser.GameObjects.Container; close: () => void }[] = [];
   // ── 155차 — 퀘스트 목표 화살표 가이드 + 「지금 할 일」 추적기 + 전체 지도 ──
-  private questGuideG?: Phaser.GameObjects.Graphics;
-  private questGuideLbl?: Phaser.GameObjects.Text;
   private questGuideAt = 0;
   private questTargetPos: { x: number; y: number; label: string } | null = null;
   /** 267차 — 서브 할 일의 목표 자리(파란 화살표) — 메인과 따로 가리킨다 */
   private questSubTargetPos: { x: number; y: number; label: string } | null = null;
-  private questSubGuideG?: Phaser.GameObjects.Graphics;
-  private questSubGuideLbl?: Phaser.GameObjects.Text;
   private guideItemNames = new Map<string, string>();
   private fullMapClose?: () => void;
   private lastMiniMarkers: MiniMarker[] = [];
   /** 155차 — 전체 지도 핀 화살표(청록) */
-  private pinArrowG?: Phaser.GameObjects.Graphics;
-  private pinArrowLbl?: Phaser.GameObjects.Text;
   // 단축키 토글용 패널 참조
   private invPanel: InventoryPanel | null = null;
   private statusPanel: StatusPanel | null = null;
@@ -625,13 +579,13 @@ export class RegionFieldScene extends Phaser.Scene {
 
   // ── 대기/조명/날씨 (2026-07-20) ──
   /** 화면 고정 빗줄기 풀 */
-  private rainDrops: { obj: Phaser.GameObjects.Rectangle; speed: number }[] = [];
+  private rainDrops: { obj: Phaser.GameObjects.Image; speed: number }[] = [];
   /** 화면 고정 안개 구름 (수평 드리프트 — 픽셀 구름 텍스처) */
   private fogBlobs: { obj: Phaser.GameObjects.Image; speed: number }[] = [];
   /** 화면 고정 눈송이 풀 */
-  private snowFlakes: { obj: Phaser.GameObjects.Arc; speed: number; sway: number }[] = [];
+  private snowFlakes: { obj: Phaser.GameObjects.Image; speed: number; sway: number }[] = [];
   /** 우박 파티클 풀 (진눈깨비에 혼재 — 빠른 낙하 + 지면 튐) */
-  private hailStones: { obj: Phaser.GameObjects.Arc; speed: number; drift: number }[] = [];
+  private hailStones: { obj: Phaser.GameObjects.Image; speed: number; drift: number }[] = [];
   /** 지면 물파문 스폰 누적 타이머 (ms) */
   private rainSplashAcc = 0;
   /** 현재 강수 종류 — 물파문/연출 게이트 */
@@ -837,12 +791,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 다음 update()에서 setText()를 호출하므로, 파괴된 CanvasTexture의 Frame을
     // 다시 갱신해 `drawImage` 예외를 만들 수 있다. 새 create 세대는 항상 새 UI를
     // 만들도록 참조와 관련 상태를 함께 초기화한다.
-    this.questGuideG = undefined;
-    this.questGuideLbl = undefined;
-    this.questSubGuideG = undefined;
-    this.questSubGuideLbl = undefined;
-    this.pinArrowG = undefined;
-    this.pinArrowLbl = undefined;
+    this.guideRoute = undefined;   // 385 안내 길(씬과 함께 사라졌다)
     this.questGuideAt = 0;
     this.questTargetPos = null;
     this.questSubTargetPos = null;
@@ -916,6 +865,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.fogBlobs = [];
     this.snowFlakes = [];
     this.hailStones = [];
+    this.nightLights = []; this.nightCullAt = 0;   // 385 밤 불빛(씬과 함께 사라졌다)
     this.rainSplashAcc = 0;
     this.precipKind = 'none';
     this.weatherFxObjs = [];   // 234차 — 지난 세대 연출은 씬 종료 때 이미 파괴됐다
@@ -1418,7 +1368,9 @@ export class RegionFieldScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
 
     this.physics.world.setBounds(0, 0, this.worldW, this.worldH);
-    this.cameras.main.setBounds(0, 0, this.worldW, this.worldH);
+    // 385 — 옛 칸 지도는 둘레까지 그려 두었다(`renderTerrain`) — 지도가 화면보다 작아도 가장자리 너머가 검게 비지 않게 카메라는 거기까지 본다
+    const camM = this.chunks ? 0 : LEGACY_MARGIN;
+    this.cameras.main.setBounds(-camM, -camM, this.worldW + camM * 2, this.worldH + camM * 2);
     this.followPlayerCam(true);
     this.cameras.main.setBackgroundColor(0x2b3f4d);
     this.cameras.main.fadeIn(280, 0, 10, 20);
@@ -1526,191 +1478,66 @@ export class RegionFieldScene extends Phaser.Scene {
     return dist;
   }
 
-  /** 결정적 해시 0~1 (173차 — 지면 그레인·접경 띠) */
-  private static hash2(seed: number, x: number, y: number): number {
-    let n = (seed ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0;
-    n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-  }
-
-  /** 결정적 2D 값 노이즈 (암초 지대 배치용 — mapId 시드) */
-  private static noise2(seed: number, x: number, y: number): number {
-    const h = (ix: number, iy: number): number => {
-      let n = (seed ^ Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263)) >>> 0;
-      n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
-      return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-    };
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = x - ix, fy = y - iy;
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const a = h(ix, iy) * (1 - sx) + h(ix + 1, iy) * sx;
-    const b = h(ix, iy + 1) * (1 - sx) + h(ix + 1, iy + 1) * sx;
-    return a * (1 - sy) + b * sy;
-  }
-
+  /**
+   * 옛 칸 지도(홈타운 마당)의 바닥 — 385부터 **바닷가 지역과 같은 1px 땅 무늬**(`TownArt.townGroundColor`)로 칠한다
+   * (사용자 「홈타운 마당 맵이 옛날 px를 쓰고 있는 것 같은데」 · 결정 「지금 칸 위에 새 그림으로」 — 칸 · 텃밭 · 우편함 자리는 그대로).
+   *  - 칸 종류: 풀 → 풀 · 흙 · 건물 칸 → 흙 마당 · 물에 붙은 땅 → 모래 · 물 → 물가 2칸은 얕은 물, 그 너머 깊은 물.
+   *  - 가장자리는 칸 계단이 아니라 부드러운 잡음으로 흔든 자리에서 칸을 읽어 들쭉날쭉하다(구: 20px 계단 · 2px 알갱이).
+   *  - 물가 1 ~ 2px에는 흰 물거품.
+   *  - 지도가 화면보다 작아 가장자리 너머가 검게 비던 것 — 둘레 `LEGACY_MARGIN`px를 가장 가까운 칸으로 이어 칠하고 카메라가 거기까지 본다(걷기는 지도 안만).
+   */
   private renderTerrain(): void {
     const texKey = `rmaptex_${this.mapId}`;
+    const M = LEGACY_MARGIN;
+    const W = this.worldW + M * 2, H = this.worldH + M * 2;
     if (!this.textures.exists(texKey)) {
-      // 수심 그라데이션(거리 램프): 얕음 → 깊음 [기본색, 체커 보조색]
-      const DEPTH_RAMP: [number, number][] = [
-        [0x74add0, 0x6da6c9],   // 0: 물가 모래톱
-        [0x5e9cc4, 0x5794bd],   // 1: 얕은 연안
-        [0x4a86b0, 0x437ea8],   // 2: 중간
-        [0x3a6f99, 0x356890],   // 3: 깊음
-        [0x2c5a82, 0x275378],   // 4: 더 깊음
-        [0x224a6e, 0x1e4366],   // 5: 심해
-      ];
-      const bucketOf = (d: number): number =>
-        d <= 1 ? 0 : d <= 3 ? 1 : d <= 6 ? 2 : d <= 10 ? 3 : d <= 15 ? 4 : 5;
-
-      // mapId 문자열 해시 → 암초 노이즈 시드 (맵마다 다른 암초 배치, 결정적)
-      let mapSeed = 2166136261;
-      for (let i = 0; i < this.mapId.length; i++) {
-        mapSeed = Math.imul(mapSeed ^ this.mapId.charCodeAt(i), 16777619);
-      }
-      mapSeed = mapSeed >>> 0;
-
       const waterDist = this.computeWaterDistance();
-      const g = this.add.graphics();
-      for (let r = 0; r < this.rows; r++) {
-        for (let c = 0; c < this.cols; c++) {
-          const t = this.terrain[r][c];
-          let color: number;
-          if (t === 'water') {
-            // ── 188차 — 수심은 **4px 칸마다 보간**한다. 구 구현은 타일 단위 버킷 + `(c+r)%2` 체커라
-            //   바다 전체가 20px 바둑판으로 보였다(사용자 리포트 「지저분한 격자무늬」). 타일 중심 거리장을
-            //   쌍선형 보간하고 저주파 노이즈로 흔들어 수심 경계가 등고선처럼 흐르게 한다.
-            const S = 4;
-            const D = (cc: number, rr: number): number =>
-              waterDist[Phaser.Math.Clamp(rr, 0, this.rows - 1)][Phaser.Math.Clamp(cc, 0, this.cols - 1)];
-            for (let y = 0; y < TR; y += S) for (let x = 0; x < TR; x += S) {
-              const wx = c * TR + x + S / 2, wy = r * TR + y + S / 2;
-              const fx = wx / TR - 0.5, fy = wy / TR - 0.5;
-              const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
-              const dl = D(ix, iy) * (1 - tx) * (1 - ty) + D(ix + 1, iy) * tx * (1 - ty)
-                + D(ix, iy + 1) * (1 - tx) * ty + D(ix + 1, iy + 1) * tx * ty;
-              const d = Math.max(0, dl + (RegionFieldScene.noise2(mapSeed ^ 0x3c9d, wx / 26, wy / 26) - 0.5) * 1.6);
-              let bucket = bucketOf(d);
-              // 암초/여 지대: 노이즈 융기 — 주변보다 얕은 색(단차)으로 도드라짐 (위상은 월드 좌표 — 칸 경계와 무관)
-              const reefN = RegionFieldScene.noise2(mapSeed, wx / (3.2 * TR), wy / (3.2 * TR));
-              const reef = d >= 2 && d <= 14 && reefN > 0.72;
-              if (reef) bucket = Math.max(0, bucket - 2);
-              let col = DEPTH_RAMP[bucket][0];
-              // 깊은 곳의 더 어두운 해구 얼룩 (수심 단차 느낌) — 구: 타일보다 4px 작은 사각형
-              if (!reef && bucket >= 4 && RegionFieldScene.noise2(mapSeed ^ 0x9e37, wx / (5 * TR), wy / (5 * TR)) > 0.8) {
-                const mix = (a: number, b: number): number => Math.round(a * 0.6 + b * 0.4);
-                col = (mix(col >> 16, 0x18) << 16) | (mix((col >> 8) & 0xff, 0x34) << 8) | mix(col & 0xff, 0x4f);
-              }
-              g.fillStyle(col, 1);
-              g.fillRect(c * TR + x, r * TR + y, S, S);
+      const tAt = (c: number, r: number): RegionTerrain => this.terrain[Phaser.Math.Clamp(r, 0, this.rows - 1)][Phaser.Math.Clamp(c, 0, this.cols - 1)];
+      // 물에서 두 칸 안의 땅은 모래(물가) — 한 칸만 모래로 두면 그 뒤가 흙 띠로 남았다
+      const nearWater = (c: number, r: number): boolean => {
+        for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+          if (Math.abs(dr) + Math.abs(dc) <= 3 && tAt(c + dc, r + dr) === 'water') return true;
+        }
+        return false;
+      };
+      const kindOf = (c: number, r: number): string => {
+        const t = tAt(c, r);
+        if (t === 'water') return waterDist[Phaser.Math.Clamp(r, 0, this.rows - 1)][Phaser.Math.Clamp(c, 0, this.cols - 1)] <= 2 ? '-' : '~';
+        if (t === 'grass') return 'g';
+        if (t === 'land') return nearWater(c, r) ? 's' : 'd';
+        return 'd';   // 건물 칸 · 벼랑 — 벡터 건물이 그 위에 선다
+      };
+      const kinds = this.terrain.map((row, r) => row.map((_, c) => kindOf(c, r)));
+      const kindAt = (c: number, r: number): string => kinds[Phaser.Math.Clamp(r, 0, this.rows - 1)][Phaser.Math.Clamp(c, 0, this.cols - 1)];
+      const tex = this.textures.createCanvas(texKey, W, H);
+      const ctx = tex?.getContext();
+      if (tex && ctx) {
+        const img = ctx.createImageData(W, H);
+        const px = new Uint32Array(img.data.buffer);
+        const isWater = (k: string): boolean => k === '-' || k === '~';
+        for (let y = 0; y < H; y++) {
+          for (let x = 0; x < W; x++) {
+            const wx = x - M, wy = y - M;
+            // 가장자리를 흔들어 읽는다(±6px) — 칸 계단이 아니라 들쭉날쭉한 물가 · 길가
+            const jx = (townNoise(wx, wy, 11, 7) - 0.5) * 12, jy = (townNoise(wx, wy, 11, 8) - 0.5) * 12;
+            const c = Math.floor((wx + jx) / TR), r = Math.floor((wy + jy) / TR);
+            const k = kindAt(c, r);
+            let col = townGroundColor(k, wx, wy);
+            if (isWater(k)) {
+              // 물가 물거품 — 2px 안에 땅이 있으면 흰 거품(잡음으로 끊어서)
+              const near = !isWater(kindAt(Math.floor((wx + jx + 2) / TR), r)) || !isWater(kindAt(Math.floor((wx + jx - 2) / TR), r))
+                || !isWater(kindAt(c, Math.floor((wy + jy + 2) / TR))) || !isWater(kindAt(c, Math.floor((wy + jy - 2) / TR)));
+              if (near && townNoise(wx, wy, 3, 9) > 0.35) col = 0xe6f2f6;
             }
-            // 173차 — 물도 2px 그레인(잔물결). 188차 — 덧칠 색을 타일 버킷색이 아니라 고정 명암으로
-            //   (타일 버킷색을 α0.5로 얹으면 보간한 경계 위에 타일 사각형이 다시 비친다)
-            for (let y = 0; y < TR; y += 2) for (let x = 0; x < TR; x += 2) {
-              const hw = RegionFieldScene.hash2(mapSeed ^ 0x77aa, c * 32 + x, r * 32 + y);
-              if (hw > 0.3) continue;
-              g.fillStyle(hw < 0.08 ? 0xffffff : 0x0c2236, hw < 0.08 ? 0.12 : 0.08);
-              g.fillRect(c * TR + x, r * TR + y, 2, 2);
-            }
-            // 수중 바위 점묘 (탑다운에서 비쳐 보이는 여) — 188차: 위치·크기는 타일 해시로
-            //   (구: 모든 여 타일 같은 자리 → 여밭 전체가 20px 점 격자)
-            const dT = waterDist[r][c];
-            const reefT = RegionFieldScene.noise2(mapSeed, c / 3.2, r / 3.2);
-            if (dT >= 2 && dT <= 14 && reefT > 0.72) {
-              const h1 = RegionFieldScene.hash2(mapSeed ^ 0x3d5a, c, r);
-              const h2 = RegionFieldScene.hash2(mapSeed ^ 0x52a1, c, r);
-              g.fillStyle(0x3d5a52, 0.55);
-              if (h1 > 0.3) g.fillRect(c * TR + 2 + Math.floor(h2 * 6) * 2, r * TR + 2 + Math.floor(h1 * 6) * 2, 4 + Math.floor(h2 * 2) * 2, 2 + Math.floor(h1 * 2) * 2);
-              if (h2 < 0.55) {
-                g.fillStyle(0x2f4a44, 0.5);
-                g.fillRect(c * TR + 2 + Math.floor(h1 * 7) * 2, r * TR + 2 + Math.floor(h2 * 7) * 2, 2 + Math.floor(h1 * 2) * 2, 2 + Math.floor(h2 * 2) * 2);
-              }
-            }
-            continue;
-          } else if (t === 'grass') {
-            color = COL.grass;   // 188차 — 체커 제거(타일 바둑판). 질감은 아래 2px 그레인이 낸다
-          } else if (t === 'building') {
-            color = COL.land;   // 261차 — 건물 칸도 땅이다(벡터 건물이 그 위에 선다 — 구 갈색 판 · 타일 기와는 뺐다)
-          } else {
-            // 바다에 붙은 육지는 모래사장
-            const beach =
-              this.terrainAt(c + 1, r) === 'water' || this.terrainAt(c - 1, r) === 'water' ||
-              this.terrainAt(c, r + 1) === 'water' || this.terrainAt(c, r - 1) === 'water';
-            color = beach ? COL.beach : COL.land;
-          }
-          g.fillStyle(color, 1);
-          g.fillRect(c * TR, r * TR, TR, TR);
-          // ── 173차 · 지면 그레인 ── 구 구현은 타일 하나가 **단색 사각형 + 체커**라
-          //   32px 심리스 맵과 나란히 놓으면 홈타운만 평면으로 보였다("올드한 에셋").
-          //   심리스와 같은 **2px 그레인**을 얹어 입자를 맞춘다.
-          {
-            const gr = LEGACY_GRAIN[t] ?? LEGACY_GRAIN.land!;
-            for (let y = 0; y < TR; y += 2) for (let x = 0; x < TR; x += 2) {
-              const hs = RegionFieldScene.hash2(mapSeed ^ 0x51a7, c * 32 + x, r * 32 + y);
-              if (hs > 0.42) continue;
-              g.fillStyle(gr[Math.floor(hs * 3 / 0.42) % gr.length]!, 0.55);
-              g.fillRect(c * TR + x, r * TR + y, 2, 2);
-            }
+            px[y * W + x] = (0xff000000 | ((col & 0xff) << 16) | (col & 0xff00) | ((col >> 16) & 0xff)) >>> 0;
           }
         }
+        ctx.putImageData(img, 0, 0);
+        tex.refresh();
       }
-      // ── 173차 · 접경 띠 ── 심리스와 같은 core 표(`seamBetween`)로 알갱이가 흘러나온다.
-      //   구 홈타운은 잔디 ↔ 모래 ↔ 흙이 **자로 그은 사각 경계**로 끊겼다.
-      for (let r = 0; r < this.rows; r++) {
-        for (let c = 0; c < this.cols; c++) {
-          const t = this.terrain[r][c];
-          if (t === 'water' || t === 'building' || t === 'cliff') continue;
-          const meCh = LEGACY_CH[t] ?? '.';
-          const NB: [number, number, string][] = [
-            [0, -1, 'n'], [0, 1, 's'], [-1, 0, 'w'], [1, 0, 'e'],
-            [-1, -1, 'nw'], [1, -1, 'ne'], [-1, 1, 'sw'], [1, 1, 'se'],
-          ];
-          const donors = new Map<string, Set<string>>();
-          for (const [dc, dr, k] of NB) {
-            const nt = this.terrainAt(c + dc, r + dr);
-            if (!nt || nt === t) continue;
-            const nch = LEGACY_CH[nt] ?? '.';
-            if (seamBetween(meCh, nch).kind !== 'spill') continue;
-            let set = donors.get(nch);
-            if (!set) { set = new Set(); donors.set(nch, set); }
-            set.add(k);
-          }
-          if (donors.size === 0) continue;
-          const last = TR - 2;
-          for (const [donor, dirs] of donors) {
-            const pal = LEGACY_GRAIN_SEAM[donor] ?? LEGACY_GRAIN_SEAM['s']!;
-            for (let y = 0; y < TR; y += 2) for (let x = 0; x < TR; x += 2) {
-              let d = 99;
-              if (dirs.has('n')) d = Math.min(d, y);
-              if (dirs.has('s')) d = Math.min(d, last - y);
-              if (dirs.has('w')) d = Math.min(d, x);
-              if (dirs.has('e')) d = Math.min(d, last - x);
-              if (dirs.has('nw')) d = Math.min(d, Math.max(x, y));
-              if (dirs.has('ne')) d = Math.min(d, Math.max(last - x, y));
-              if (dirs.has('sw')) d = Math.min(d, Math.max(x, last - y));
-              if (dirs.has('se')) d = Math.min(d, Math.max(last - x, last - y));
-              if (d === 99) continue;
-              const n = RegionFieldScene.noise2(mapSeed ^ 0x2b11, (c * TR + x) / 9, (r * TR + y) / 9);
-              const front = 1 + 5 * n * n;
-              const hs = RegionFieldScene.hash2(mapSeed ^ 0x2b12, c * 40 + x, r * 40 + y);
-              if (d > front) {
-                const fringe = 6;
-                if (d > front + fringe) continue;
-                const tt = 1 - (d - front) / fringe;
-                if (hs > tt * tt * 0.8) continue;
-              }
-              g.fillStyle(pal[Math.floor(hs * pal.length) % pal.length]!, 1);
-              g.fillRect(c * TR + x, r * TR + y, 2, 2);
-            }
-          }
-        }
-      }
-      // 261차 — 구 타일 기와(173차 — 칸마다 결 · 처마 · 측면 도트)는 뺐다. 건물은 `renderLegacyBuildings`가 심리스와 같은 벡터 건물로 세운다
-      //   (사용자 「구 에셋 건물 이미지들 … 전부 사용하지 않고 … 지도 기반 건물로만」 · R13).
-      g.generateTexture(texKey, this.worldW, this.worldH);
-      g.destroy();
+      // 261차 — 건물은 `renderLegacyBuildings`가 심리스와 같은 벡터 건물로 세운다(R13)
     }
-    this.add.image(0, 0, texKey).setOrigin(0, 0).setDepth(0);
+    this.add.image(-M, -M, texKey).setOrigin(0, 0).setDepth(0);
   }
 
   // ═══════════════════════════════════════════════════
@@ -1790,20 +1617,28 @@ export class RegionFieldScene extends Phaser.Scene {
     StoryStore.onNotify = (m) => {
       this.hud?.pushLog(m);
       // 155차 — 수락·완료·거절은 로그 한 줄로 끝내지 않는다(테스터: "코드-내적 로그로만 주고받는다")
-      if (m.startsWith('[할 일]')) this.floatingHint(m.replace(/^\[할 일\]\s*/, ''));
+      // 385 — 완료는 보상 카드가 맡는다(떠오르는 글을 따로 띄우지 않는다)
+      if (m.startsWith('[할 일]') && !/ 완료 — XP/.test(m)) this.floatingHint(m.replace(/^\[할 일\]\s*/, ''));
       // 211차 — 완료는 화음, 목표 달성 · 수락은 두 음
       if (/ 완료 — XP/.test(m)) playQuestChime(true);
       else if (/ 달성$| 수락$/.test(m)) playQuestChime(false);
+    };
+    StoryStore.onLog = (m) => this.hud?.pushLog(m);
+    // 385 — 끝낸 의뢰의 보상은 카드 한 장(대화창이 열려 있으면 그 위) — 돈 · 물건 토스트는 그동안 거른다(`StoryStore.paying`)
+    StoryStore.onReward = (r) => {
+      const dlg = this.popupStack.map((e) => e.panel).find((pnl): pnl is DialoguePanel => pnl instanceof DialoguePanel);
+      showRewardCard(this, r.titleKo, r.entries, dlg ? dlg.y : undefined);
     };
     StoryStore.onActionProgress = (key, step) => this.showActionProgressScene(key, step);
     // 155차 — 획득 토스트(아이콘 + 수량, 우측 페이드). 퀘스트 보상·상점 구매·손질 산출 전부 같은 경로다.
     InventoryStore.onGained = (item, qty) => {
       playPickup();   // 211차
+      if (StoryStore.paying) return;   // 385 — 의뢰 보상은 카드 한 장
       this.hud?.showItemToast({ kind: item.bound ? 'quest' : 'item', name: item.name, qty, bound: item.bound, item });
     };
-    StoryStore.onCoins = (n, why) => this.hud?.showItemToast({ kind: 'coin', name: `${n > 0 ? '+' : ''}${n.toLocaleString()}원 — ${why}`, qty: 1, iconKey: 'rw_coin' });
+    StoryStore.onCoins = (n, why) => StoryStore.paying ? undefined : this.hud?.showItemToast({ kind: 'coin', name: `${n > 0 ? '+' : ''}${n.toLocaleString()}원 — ${why}`, qty: 1, iconKey: 'rw_coin' });
     this.events.once('shutdown', () => {
-      InventoryStore.onGained = null; StoryStore.onCoins = null; StoryStore.onActionProgress = null;
+      InventoryStore.onGained = null; StoryStore.onCoins = null; StoryStore.onActionProgress = null; StoryStore.onReward = null; StoryStore.onLog = null;
       this.cinematic?.destroy(); this.cinematic = undefined; this.cinematicActive = false;
       MultiplayerClient.setActivity('field');
     });
@@ -3122,7 +2957,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.regionPatch.props.push({ tx: tc, ty: trw, id: st.propId, ...tfm });
       this.chunks?.setProps(this.regionPatch.props);
       this.chunks?.rebakeResident();
-      const warn = cells.some((k) => k.state === 'yellow') ? ' · ⚠ 일부 칸이 차도/보도 위' : '';
+      const warn = cells.some((k) => k.state === 'yellow') ? ' · [경고] 일부 칸이 차도/보도 위' : '';
       setMapEditorStatus(`프롭 '${def.label}' 배치 → (${tc}, ${trw}) · ${cells.length}칸 · 총 ${this.regionPatch.props.length}개${warn}`);
     } else if (st.mode === 'erase') {
       const before = this.regionPatch.props.length;
@@ -6276,10 +6111,9 @@ export class RegionFieldScene extends Phaser.Scene {
         this.add.image(x, y + 6, 'lamp_post').setOrigin(0.5, 1).setDepth(14 + y * Y_SORT.k);
         if (lit) {
           // 전구는 가로등 기둥(14+y·0.001)에 붙는 요소 — 플레이어 아래 (가림 방지)
-          const bulb = this.add.circle(x, y - 15, 4.5, 0xfff2b0, 0.9)
-            .setDepth(16 + y * Y_SORT.k).setBlendMode(Phaser.BlendModes.ADD);
-          this.add.ellipse(x, y + 4, 54, 26, 0xffd980, 0.13)
-            .setDepth(42).setBlendMode(Phaser.BlendModes.ADD);
+          const bulb = this.addDisc(x, y - 15, 4.5, 0xfff2b0, 0.9, 16 + y * Y_SORT.k, true);
+          const pool = this.addDisc(x, y + 4, 27, 0xffd980, 0.13, 42, true).setScale(1, 26 / 54);
+          this.nightLights.push(bulb, pool);
           // 은은한 명멸
           this.tweens.add({
             targets: bulb, alpha: 0.55,
@@ -6315,10 +6149,43 @@ export class RegionFieldScene extends Phaser.Scene {
     // 문 앞 불빛만 — 오브젝트(상점·NPC)보다 위 깊이(y-sort +0.003)라 뒤에 가려지지 않는다.
     // 261차 — 레거시 맵의 창문 불빛 · 네온사인(구 `bld_` 도트 건물의 창 위치에 맞춘 것)은 뺐다 — 건물은 전부 벡터 건물이라 창이 그 그림에 있다.
     for (const b of this.buildings) {
-      this.add.circle(b.x, b.y + 6, 26, 0xffd980, strong ? 0.12 : 0.06)
-        .setDepth(20 + b.y * Y_SORT.k + 0.003).setBlendMode(Phaser.BlendModes.ADD);
-      this.add.circle(b.x, b.y - 6, 2, 0xfff2b0, strong ? 0.85 : 0.5)
-        .setDepth(20 + b.y * Y_SORT.k + 0.003).setBlendMode(Phaser.BlendModes.ADD);
+      this.nightLights.push(
+        this.addDisc(b.x, b.y + 6, 26, 0xffd980, strong ? 0.12 : 0.06, 20 + b.y * Y_SORT.k + 0.003, true),
+        this.addDisc(b.x, b.y - 6, 2, 0xfff2b0, strong ? 0.85 : 0.5, 20 + b.y * Y_SORT.k + 0.003, true),
+      );
+    }
+    this.cullNightLights(true);
+  }
+
+  /**
+   * 385 — 밤 불빛 · 눈 · 비 · 우박은 도형(Arc) 대신 미리 구운 원판 그림 한 장(`fx_disc_<r>`)을 색 · 알파로 바꿔 쓴다.
+   *   도형은 한 개마다 그리기 호출이 끊겨(밤 속초 917개 → 호출 239번) 프레임이 무거웠다. 그림은 같은 그림끼리 묶여 그려진다.
+   */
+  private addDisc(x: number, y: number, r: number, color: number, alpha: number, depth: number, add = false): Phaser.GameObjects.Image {
+    const R = Math.max(1, Math.round(r * 2) / 2), key = `fx_disc_${R}`;
+    if (!this.textures.exists(key)) {
+      const sz = Math.ceil(R * 2), g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xffffff, 1); g.fillCircle(sz / 2, sz / 2, R);
+      g.generateTexture(key, sz, sz); g.destroy();
+    }
+    const img = this.add.image(x, y, key).setTint(color).setAlpha(alpha).setDepth(depth);
+    if (add) img.setBlendMode(Phaser.BlendModes.ADD);
+    return img;
+  }
+
+  /** 385 — 지역 전체에 깔린 밤 불빛 중 화면 둘레(여유 160px)의 것만 그린다(화면 밖 수천 개가 그리기 목록을 돌았다) */
+  private nightLights: Phaser.GameObjects.Image[] = [];
+  private nightCullAt = 0;
+  private cullNightLights(force = false): void {
+    if (!this.nightLights.length) return;
+    const now = this.time.now;
+    if (!force && now - this.nightCullAt < 250) return;
+    this.nightCullAt = now;
+    const v = this.cameras.main.worldView, m = 160;
+    const x0 = v.x - m, y0 = v.y - m, x1 = v.right + m, y1 = v.bottom + m;
+    for (const o of this.nightLights) {
+      if (!o.active) continue;
+      o.setVisible(o.x >= x0 && o.x <= x1 && o.y >= y0 && o.y <= y1);
     }
   }
 
@@ -6327,10 +6194,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private spawnRain(count: number): void {
     for (let i = 0; i < count; i++) {
       const near = i % 3 !== 0;   // 2/3 근경 + 1/3 원경 (깊이감)
-      const obj = this.add.rectangle(
-        Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT,
-        near ? 2 : 1.1, near ? 13 : 8, 0xbfd8ee, near ? 0.6 : 0.32,
-      ).setScrollFactor(0).setDepth(near ? 46 : 45).setAngle(8);
+      const obj = this.addDisc(Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT, 1, 0xbfd8ee, near ? 0.6 : 0.32, near ? 46 : 45)
+        .setDisplaySize(near ? 2 : 1.1, near ? 13 : 8).setScrollFactor(0).setAngle(8);
       this.rainDrops.push({ obj, speed: near ? 640 + Math.random() * 240 : 380 + Math.random() * 140 });
     }
   }
@@ -6338,10 +6203,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 우박 파티클 풀 — 빠른 낙하 + 지면 튐 스파크 (진눈깨비에 혼재) */
   private spawnHail(count: number): void {
     for (let i = 0; i < count; i++) {
-      const obj = this.add.circle(
-        Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT,
-        2.2 + Math.random() * 1.2, 0xe8f2fa, 0.95,
-      ).setScrollFactor(0).setDepth(46);
+      const obj = this.addDisc(Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT, 2.2 + Math.random() * 1.2, 0xe8f2fa, 0.95, 46).setScrollFactor(0);
       this.hailStones.push({ obj, speed: 760 + Math.random() * 220, drift: 30 + Math.random() * 40 });
     }
   }
@@ -6349,10 +6211,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 눈송이 파티클 풀 */
   private spawnSnow(count: number): void {
     for (let i = 0; i < count; i++) {
-      const obj = this.add.circle(
-        Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT,
-        1.5 + Math.random() * 1.2, 0xf0f6fc, 0.85,
-      ).setScrollFactor(0).setDepth(46);
+      const obj = this.addDisc(Math.random() * GAME_WIDTH, Math.random() * GAME_HEIGHT, 1.5 + Math.random() * 1.2, 0xf0f6fc, 0.85, 46).setScrollFactor(0);
       this.snowFlakes.push({ obj, speed: 55 + Math.random() * 50, sway: Math.random() * Math.PI * 2 });
     }
   }
@@ -6532,6 +6391,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     this.hud?.updatePlayerMarker(this.playerBody.x, this.playerBody.y);
     this.updateQuestGuide(delta);
+    this.cullNightLights();   // 385 화면 둘레 불빛만
     this.updateWeatherFx(delta);
     // 심리스 청크 스트리밍 — 상주 갱신 + 프레임당 1청크 베이킹
     // (UI 열림/전환 중에도 대기 베이킹은 계속 소화한다 — 시각 공백 방지)
@@ -6646,6 +6506,16 @@ export class RegionFieldScene extends Phaser.Scene {
     return Math.round(top);
   }
 
+  /** 385 — 지금 할 일 목표의 화면 사각형(화면 안일 때만) — 코치가 손 · 점선으로 짚는다 */
+  private questTargetScreenRect(): Phaser.Geom.Rectangle | null {
+    const t = this.questTargetPos;
+    if (!t) return null;
+    const cam = this.cameras.main, v = cam.worldView;
+    if (t.x < v.x + 20 || t.x > v.right - 20 || t.y < v.y + 40 || t.y > v.bottom - 20) return null;
+    const sx = (t.x - v.x) * cam.zoom, sy = (t.y - v.y) * cam.zoom;
+    return new Phaser.Geom.Rectangle(sx - 22, sy - 44, 44, 52);
+  }
+
   /** 직판장이 열려 있을 때의 자리 — 왼쪽 상점 창과 오른쪽 가방 사이 (191차 실측 500~812px) */
   private coachShopDock(key: string, text: string): CoachStage {
     return { key, text, anchor: () => new Phaser.Geom.Rectangle(488, 430, 0, 0), side: 'right', dockY: 430, focus: [] };
@@ -6675,12 +6545,15 @@ export class RegionFieldScene extends Phaser.Scene {
       if (this.shopPanel) return this.coachShopDock(`buy_${left.join('_')}`, `원투 채비 사기\n남은 것: ${names}`);
       // 215차 — 직판장 안: 계산대로
       if (this.interior) return this.coachDock('buy_in', `[F]로 계산대 보기\n남은 것: ${names}`);
-      return this.coachDock('buy', `[F]로 직판장 들어가기\n남은 것: ${names}`, ['shop:market', 'quest', 'npc']);
+      // 385 — 살 것 목록은 「지금 할 일」 칸이 맡는다(R15 — 글로 늘어놓지 않는다). 직판장 문을 짚고 그 칸과 점선으로 잇는다
+      return { ...this.coachDock('buy', '[F]로 직판장 들어가기', ['shop:market', 'quest', 'npc']),
+        target: () => this.questTargetScreenRect(), linkTo: () => this.hud?.trackerBounds() ?? null };
     }
     if (!prologueStepDone('sell')) {
       if (this.shopPanel) return this.coachShopDock('sell_tab', '누르기');
       if (this.interior) return this.coachDock('sell_in', '[F]로 오징어 팔기');
-      return this.coachDock('sell', '직판장에서 오징어 팔기', ['shop:market', 'quest', 'npc']);
+      return { ...this.coachDock('sell', '[F]로 직판장 들어가기', ['shop:market', 'quest', 'npc']),
+        target: () => this.questTargetScreenRect(), linkTo: () => this.hud?.trackerBounds() ?? null };
     }
     return null;
   }
@@ -7565,8 +7438,14 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 각본이 부르는 배우 키를 현재 필드의 실제 오브젝트에 연결한다. */
   private cineActor(who: string): CineActor | undefined {
     if (who === 'player') {
+      // 385 — 발밑 그림자 · 머리 위 칭호도 몸과 함께 걷는다(빠지면 컷씬이 몸만 옮겨 그림자가 제자리에 남는다)
+      const followers: (Phaser.GameObjects.GameObject & { x: number; y: number })[] = [];
+      const shadow = this.registry.get('_rfShadow') as Phaser.GameObjects.Ellipse | undefined;
+      if (shadow?.active) followers.push(shadow);
+      if (this.selfTitleText?.active) followers.push(this.selfTitleText);
       return {
         obj: this.playerSprite,
+        followers,
         nameKo: GameState.player.nickname || '나',
         headY: this.charTopFromFeet - 6,
         setFacing: (d: CineDir) => this.charSprite?.setDir(d),
@@ -7893,15 +7772,36 @@ export class RegionFieldScene extends Phaser.Scene {
     const roles: Record<string, string> = {};
     for (const [k, v] of Object.entries(def.roles)) if (!extras[k]) roles[k] = v;
     const ok = this.playCinematic(def.script, roles, () => {
-      this.clearSceneExtras();
+      let chained = false;
       if (!def.noComplete) {   // 235차 — 물건을 안 들고 왔으면 닫지 않는다
         // 237차 — 장면에서 건넨 물건은 실제로 가방에서 빠진다(N19-8 첫물)
         if (def.consumeItemId && InventoryStore.find(def.consumeItemId)) InventoryStore.removeQty(def.consumeItemId, 1);
         StoryStore.event({ kind: 'scene', questId, objectiveIndex });
+        // 385 — 의뢰인과의 장면이 마지막 목표였으면 곧장 끝내는 대본(다시 말 걸기 · 「도와줄 일」 고르기 없이)
+        const withGiver = (q: { giver: string }): boolean => Object.values(def.roles).includes(q.giver) || def.extras.some((e) => e.npcId === q.giver);
+        chained = this.continueToClosing(questId, withGiver, () => this.clearSceneExtras());
       }
+      if (!chained) this.clearSceneExtras();   // 385 — 이어지면 걸어온 사람은 대화가 끝날 때 거둔다
       this.refreshQuestMarkers(true);
     }, extras);
     if (!ok) this.clearSceneExtras();
+  }
+
+  /**
+   * 385 — 마지막 목표가 의뢰인과 마주하는 장면 · 행동이었으면, 그것이 끝나는 순간 그 사람과의 끝내는 대본을 곧장 연다
+   * (사용자 「대화 스토리가 끝나면서 보상이 지급되어야 하는데, 보상 지급을 위한 별도의 말 걸기 및 종료 씬 … 중복」 · 결정 「장면이 끝나면 곧장 끝내는 대본으로」).
+   * 다른 인물과의 장면 뒤 의뢰인에게 돌아가 보고하는 편은 그대로 둔다(`withGiver`가 거짓).
+   */
+  private continueToClosing(questId: string, withGiver: (q: { giver: string }) => boolean, after?: () => void): boolean {
+    const q = STORY_QUESTS.find((x) => x.id === questId);
+    if (!q || !withGiver(q)) return false;
+    if (!StoryStore.questsForNpc(q.giver, this.region).completable.some((x) => x.id === questId)) return false;
+    // 컷씬이 걷힌 다음 프레임에 연다(카메라가 주인공으로 돌아온 뒤). 못 열면 뒷정리만
+    this.time.delayedCall(120, () => {
+      if (!this.scene.isActive() || this.cinematicActive || this.popupStack.length > 0) { after?.(); return; }
+      this.openDialogue(q.giver, undefined, true, after);
+    });
+    return true;
   }
 
   /** 대화·선택 계통 행동 — 고른 태도가 장면으로 흐르고, 장면이 끝나야 단계가 오른다 */
@@ -7936,6 +7836,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.suppressActionScene = false;
       this.hud?.pushLog(`[할 일] ${sc.titleKo} — 진행 ${StoryStore.actionStep(questId, objectiveIndex)}/${spec.stepsKo.length}`);
       this.refreshQuestMarkers(true);
+      this.continueToClosing(questId, (x) => partner === x.giver);   // 385 — 의뢰인 앞에서 고른 마지막 단계면 곧장 끝내는 대본
     });
   }
 
@@ -8570,7 +8471,8 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private npcMarkerIcon(npcId: string, mini: boolean): string | null {
     const q = StoryStore.questsForNpc(npcId, this.region);
-    const manualReady = q.active.some((x) => x.objectives.some((o, i) => o.manual && !StoryStore.objectiveDone(x, i)));
+    // 385 — 「지금 차례인」 장면 목표의 상대가 이 사람일 때만(옛 판정은 차례를 보지 않아 수동 목표가 있는 편은 받자마자 「?」가 떴다 — M1-02 얼음 나르는 내내)
+    const manualReady = StoryStore.sceneObjectivesFor(npcId).length > 0;
     if (q.completable.length > 0 || manualReady) return mini ? 'mm_ready' : 'mk_ready';
     if (q.offer.length > 0) return mini ? 'mm_quest' : 'mk_quest';
     return null;
@@ -9936,76 +9838,35 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   /** 캐릭터 기준 화살표 — 목표 방향, 반지름 46px. 가까우면(56px) 감춘다. 점멸(사용자 지시 "빤짝이는 화살표"). */
+  /**
+   * 385 — 할 일 · 핀 안내는 걸어갈 길로(`GuideRoute`): 화면 밖이면 길이 화면을 빠져나가는 가장자리에 화살표 + 남은 길이,
+   * 화면 안이면 목표 머리 위 핀, 첫째 목표는 발밑 발자국. 옛 「주인공 둘레 화살표 + 이름 · 거리 글」은 글이 화살표를 가렸다(사용자 리포트).
+   * 178차 — 설정에서 끄면 할 일 안내만 사라진다(직접 찍은 지도 핀은 그대로). 색: 메인 노란 · 서브 파란 · 핀 하늘색(267차).
+   */
+  private guideRoute?: GuideRoute;
   private drawQuestArrow(): void {
     const blocked = !this.playerBody || this.uiBlocked || this.isTransitioning;
-    const t = this.questTargetPos;
-    if (!this.questGuideG) {
-      this.questGuideG = this.add.graphics().setDepth(62);
-      this.questGuideLbl = this.add.text(0, 0, '', worldLabelStyle(10)).setOrigin(0.5, 0.5).setDepth(62);
-      this.questSubGuideG = this.add.graphics().setDepth(62);
-      this.questSubGuideLbl = this.add.text(0, 0, '', worldLabelStyle(10)).setOrigin(0.5, 0.5).setDepth(62);
-      this.pinArrowG = this.add.graphics().setDepth(62);
-      this.pinArrowLbl = this.add.text(0, 0, '', worldLabelStyle(10)).setOrigin(0.5, 0.5).setDepth(62);
+    if (!this.guideRoute) {
+      this.guideRoute = new GuideRoute(this, {
+        cols: this.cols, rows: this.rows, tr: TR,
+        passable: (c, r) => this.isWalkable(c, r),
+        player: () => ({ x: this.playerBody.x, y: this.playerBody.y + this.PLAYER_FOOT_OFFSET }),
+        metersPerPx: () => this.metersPerPx(),
+        reserved: () => this.screenReserved(),
+      });
+      this.events.once('shutdown', () => { this.guideRoute?.destroy(); this.guideRoute = undefined; });
     }
-    const blink = 0.55 + 0.45 * Math.abs(Math.sin(this.time.now / 260));
-    // 178차 — 설정에서 끄면 할 일 화살표만 사라진다(직접 찍은 지도 핀 화살표는 그대로).
-    // 267차 — 메인 = 노란(반지름 46) · 서브 = 파란(반지름 54) · 지도 핀 = 하늘색(60) — 세 고리가 겹치지 않는다
-    this.drawGuideArrow(this.questGuideG, this.questGuideLbl!, blocked || !this.showQuestGuide ? null : t, 46, QUEST_ARROW_MAIN, blink);
-    this.drawGuideArrow(this.questSubGuideG!, this.questSubGuideLbl!, blocked || !this.showQuestGuide ? null : this.questSubTargetPos, 54, QUEST_ARROW_SUB, blink);
+    const targets: GuideTarget[] = [];
+    if (this.showQuestGuide && this.questTargetPos) targets.push({ key: 'main', x: this.questTargetPos.x, y: this.questTargetPos.y, color: QUEST_ARROW_MAIN });
+    if (this.showQuestGuide && this.questSubTargetPos) targets.push({ key: 'sub', x: this.questSubTargetPos.x, y: this.questSubTargetPos.y, color: QUEST_ARROW_SUB });
     const pin = MapPinStore.get(this.region);
-    this.drawGuideArrow(this.pinArrowG!, this.pinArrowLbl!, blocked || !pin ? null : { x: pin.x, y: pin.y, label: '핀' }, 60, 0x5cd0ff, blink);
+    if (pin) targets.push({ key: 'pin', x: pin.x, y: pin.y, color: 0x5cd0ff, lift: 0 });
+    this.guideRoute.update(targets, !blocked);
   }
 
   /** 월드 1px = N 미터 — 심리스 지역 1타일 5m · 구 타일맵 2m (안내 화살표·지도 정보 카드가 같은 값을 쓴다) */
   private metersPerPx(): number {
     return (this.chunks ? 5 : 2) / TR;
-  }
-
-  private drawGuideArrow(
-    g: Phaser.GameObjects.Graphics, lbl: Phaser.GameObjects.Text,
-    t: { x: number; y: number; label: string } | null, radius: number, color: number, alpha: number,
-  ): void {
-    if (!t) { g.setVisible(false); lbl.setVisible(false); return; }
-    const px = this.playerBody.x, py = this.playerBody.y - 18;
-    const dx = t.x - px, dy = t.y - py;
-    const d = Math.hypot(dx, dy);
-    if (d < 56) { g.setVisible(false); lbl.setVisible(false); return; }
-    const ux = dx / d, uy = dy / d;
-    const ax = px + ux * radius, ay = py + uy * radius;
-    g.clear(); g.setVisible(true); g.setAlpha(alpha);
-    // 삼각형 — 진행 방향으로 뾰족, 뒤에 두 날개
-    const tipX = ax + ux * 8, tipY = ay + uy * 8;
-    const bx = ax - ux * 6, by = ay - uy * 6;
-    const nx = -uy, ny = ux;
-    g.fillStyle(0x0a1628, 0.9); g.fillTriangle(tipX + ux, tipY + uy, bx + nx * 7, by + ny * 7, bx - nx * 7, by - ny * 7);
-    g.fillStyle(color, 1); g.fillTriangle(tipX, tipY, bx + nx * 5.5, by + ny * 5.5, bx - nx * 5.5, by - ny * 5.5);
-    const meters = Math.round(d * this.metersPerPx());
-    // 258차 — 목표가 코앞이면 거리 글이 목표 머리맡에 떨어져 그 사람 이름표 옆에 「정옥선 · 3m」가 붙었다(이름이 두 번 보였다) → 감춘다
-    const near = d < radius + 24 + 48;
-    lbl.setText(`${t.label} · ${meters}m`).setPosition(px + ux * (radius + 24), py + uy * (radius + 24)).setVisible(!near);
-    if (!near) this.nudgeGuideLabel(lbl, nx, ny);
-  }
-
-  /**
-   * 186차 — 거리 라벨이 머리 위 [F] 안내·다른 화살표 라벨과 겹치면 화살표 옆(접선 방향)으로 비켜 세운다.
-   * 목표가 위쪽이면 라벨이 정확히 머리 위 안내 자리에 떨어졌다(사용자 캡처 — 세 문구가 한 자리에 겹침).
-   */
-  private nudgeGuideLabel(lbl: Phaser.GameObjects.Text, nx: number, ny: number): void {
-    const others: Phaser.Geom.Rectangle[] = [];
-    if (this.npcHintText?.visible) others.push(this.npcHintText.getBounds());
-    if (lbl !== this.questGuideLbl && this.questGuideLbl?.visible) others.push(this.questGuideLbl.getBounds());
-    if (lbl !== this.questSubGuideLbl && this.questSubGuideLbl?.visible) others.push(this.questSubGuideLbl.getBounds());
-    if (!others.length) return;
-    const hits = (): Phaser.Geom.Rectangle | undefined => {
-      const r = lbl.getBounds();
-      return others.find((o) => Phaser.Geom.Intersects.RectangleToRectangle(r, o));
-    };
-    const first = hits();
-    if (!first) return;
-    // 겹친 상대의 중심에서 멀어지는 쪽 접선으로
-    const sgn = ((lbl.x - first.centerX) * nx + (lbl.y - first.centerY) * ny) >= 0 ? 1 : -1;
-    const x0 = lbl.x, y0 = lbl.y;
-    for (let k = 1; k <= 40 && hits(); k++) lbl.setPosition(x0 + nx * sgn * 4 * k, y0 + ny * sgn * 4 * k);
   }
 
   /** M — 전체 지도 오버레이 토글 */
@@ -10467,7 +10328,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }));
   }
 
-  private openDialogue(npcId: string, atDoor?: NpcHomeReason | 'inside'): void {
+  private openDialogue(npcId: string, atDoor?: NpcHomeReason | 'inside', closing = false, onClosed?: () => void): void {
     // 147차 — M1-11 「총회」는 대화 이전에 표결 장면이 먼저다.
     //  계장(coop)과 마주 선 순간, 레벨 목표를 채웠고 아직 총회에 서지 않았다면
     //  총회장이 열리고 그 결과(찬성률 → 항구 신뢰)를 들고 대화로 넘어간다.
@@ -10494,7 +10355,11 @@ export class RegionFieldScene extends Phaser.Scene {
       if (shopId in BUILDING_LABEL) this.openShop(shopId as BuildingKind, { key: `${this.region}:npc:${npcId}`, name: getStoryNpc(npcId)?.nameKo ?? '' });
     };
     playSfx('talk');
-    this.openPopup((close) => new DialoguePanel(this, npcId, close, this.region, onTrade, this.onDialogueScene, atDoor, this.dialogueStage));
+    this.openPopup((close) => {
+      const p = new DialoguePanel(this, npcId, close, this.region, onTrade, this.onDialogueScene, atDoor, this.dialogueStage);
+      if (closing) p.beginClosing();   // 385 — 장면이 끝난 자리에서 곧장 끝내는 대본
+      return p;
+    }, onClosed);
   }
 
   /** 대화창 → 장면 요청. 창이 닫히고 dim이 걷힌 다음 프레임에 컷씬을 튼다 */
