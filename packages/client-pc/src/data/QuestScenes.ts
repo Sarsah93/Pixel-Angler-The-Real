@@ -238,22 +238,19 @@ export const QUEST_SCENE_OVERRIDES: Record<string, (q: StoryQuestDef, idx: numbe
     return base;
   },
 
-  // M6-05 ② 병실의 정옥선 — 조행록을 건네받는 장면인데 건네는 연출이 없었다(168차 사용자 지적).
-  //  ⚠ 병실 실내 무대가 없어 지금 서 있는 곳에서 재생된다(백로그 — 실내 무대).
+  // M6-05 ② 좌판으로 돌아온다 — 386 섞는 흐름(사용자 「섞는 게 너의 추천이야? 그럼 그렇게 진행」):
+  //  장면은 몸짓만(다가감 · 마주 봄 · 정옥선 씨가 얼음 상자에서 일어남). 말과 책 건네기는 곧장 이어지는 끝내는 대본이 맡는다
+  //  (`m6_05_done` — 대본의 「건네기」 박자에 필드에서 책이 손에서 손으로 간다). 같은 말이 장면과 대본에 두 번 나오지 않는다.
   'M6-05#1': (q, idx, ctx) => {
     const base = generatedScene(q, idx, ctx);
     base.script = {
       id: base.script.id, placeKo: base.script.placeKo, placeEn: base.script.placeEn,
       steps: [
         { kind: 'focus', who: 'npc', ms: 520 },
-        { kind: 'faceTo', who: 'npc', target: 'player' },
         { kind: 'faceTo', who: 'player', target: 'npc' },
-        { kind: 'say', who: 'player', thought: true, text: '간병 일정이 출조를 밀어낸다. 보호자 서명, 약 시간, 그리고 병원비.', textEn: 'The care schedule pushes the trips aside. Signatures, medication times, and the bills.' },
-        { kind: 'say', who: 'npc', bubble: '...', text: '…왔구나. 앉아. 베개 밑에 있다.', textEn: '…You came. Sit. It is under the pillow.' },
-        { kind: 'give', from: 'npc', to: 'player', item: 'book', ms: 900 },
-        { kind: 'say', who: 'npc', bubble: '...', text: '조행록. 마지막 권. 네 아버지 거야. 나머지는 네가 써.', textEn: 'The log. The last volume. It was your father\'s. You write the rest.' },
-        { kind: 'say', who: 'player', bubble: '...', text: '…나머지는 제가 쓰겠습니다.', textEn: '…I will write the rest.' },
-        { kind: 'say', who: 'player', thought: true, text: '손이 떨렸다. 그 손도 내 손도.', textEn: 'Our hands were shaking. Hers and mine.' },
+        { kind: 'wait', ms: 260 },
+        { kind: 'faceTo', who: 'npc', target: 'player' },
+        { kind: 'emote', who: 'npc', emote: 'joy', ms: 700 },
       ],
     };
     return base;

@@ -541,143 +541,121 @@ export const TALKS_M6: StoryTalkDef[] = [
   },
 
   // ═══════════════════════════════════════════
-  // M6-05 「병실」 — 받는 자리(정옥선) · 메인
+  // M6-05 「외출증」 — 받는 자리(정옥선) · 메인
+  //  386 — 다시 씀(사용자 「'간병 일정이 출조를 밀어낸다' 이게 대체 무슨 말이야」 · 이야기 정비 기준).
+  //  정옥선 씨는 M5-08에 쓰러져 입원 중이다. 열흘째 닫힌 좌판의 단골(횟집 세 곳)이 떨어질까 봐 두 시간 외출증을 끊고
+  //  환자복 차림으로 좌판에 나왔다 — 그래서 필드에 서 있다. 얼음은 그 단골을 지키는 일이고, 좌판 수입이 곧 병원비다.
+  //  조행록은 끝내는 자리에서 건넨다(받는 자리는 부탁만 — 같은 말이 두 번 나오지 않게).
   // ═══════════════════════════════════════════
   {
     id: 'm6_05_offer', questId: 'M6-05', at: 'offer', npcId: OK, start: 'start',
     nodes: {
       start: scene([
-        line(OK, '…왔구나.', "...You came.", { act: 'look_up' }),
-        line(P, '정옥선 씨. 좀 어떠세요?', 'Okseon. How are you feeling?'),
-        line(OK, '앉아. 서 있으면 내가 더 피곤하다.', 'Sit. Watching you stand tires me out more.'),
-        line(P, '(손등에 꽂힌 바늘이 먼저 눈에 들어왔다.)', '(The needle in the back of her hand is the first thing I see.)'),
-        line(OK, '병원비가 하루하루 붙는다. 보호자 서명이니 약 시간이니, 귀찮은 것도 많고.', "The bills pile up day by day. Guardian signatures, medicine times — a lot of nuisance."),
-        line(P, '제가 뭘 하면 될까요?', 'What can I do?'),
-        line(OK, '좌판 얼음. 세 번만 날라 줘. 그거면 오늘 병원비는 된다.', "The stall's ice. Haul it three times for me. That covers today's bill."),
-        line(OK, '그리고… 베개 밑에 있다.', 'And... it\'s under the pillow.'),
-        line(P, '네?', 'Sorry?'),
-        line(OK, '조행록. 마지막 권. 네 아버지 거야.', "The fishing log. The last volume. Your father's."),
-        act(OK, 'silence'),
-        line(OK, '나머지는 네가 써.', 'You write the rest.'),
+        line(P, '(좌판 얼음 상자에 환자복 차림의 정옥선 씨가 앉아 있다. 손등에 반창고가 붙어 있다.)', '(Okseon is sitting on an ice crate at the stall, in a hospital gown. There is a plaster on the back of her hand.)'),
+        line(OK, '왔냐.', "You're here.", { act: 'look_up' }),
+        line(P, '정옥선 씨, 병원에 계셔야 하잖아요.', "Okseon, you're supposed to be in the hospital."),
+        line(OK, '외출증 끊었다. 두 시간. 의사는 한 시간만 된다는 걸 사정해서 받았어.', "I got a day pass. Two hours. The doctor said one, but I talked him round."),
+        line(P, '그 몸으로 좌판엔 왜 나오셨어요.', 'Why come to the stall, in your state?'),
+        line(OK, '좌판이 열흘째 닫혀 있잖냐. 아침마다 얼음 채운 상자를 받아 가던 횟집이 세 군데야.', "The stall's been shut ten days. Three raw-fish restaurants pick up ice-packed crates from me every morning."),
+        line(OK, '그 집들이 다른 좌판으로 돌아서면, 나 퇴원해도 앉을 자리가 없다.', "If they switch to another stall, I'll have no seat to come back to when I'm out."),
+        line(OK, '좌판이 벌어야 병원비도 낸다.', 'And the stall has to earn if I am to pay the hospital.'),
+        act(OK, 'sigh'),
+        line(OK, '얼음 좀 날라 줘라. 세 집. 상자에 얼음 넉넉히 채워서.', 'Haul the ice for me. Three places. Pack the crates full.'),
+        line(OK, '너 갔다 올 때까지 여기 앉아 있으마. 줄 게 하나 있다.', "I'll sit here till you're back. There's something I want to give you."),
       ], {
         choices: [
-          opt('body_first', '먼저 몸부터 챙기세요. 조행록은 그다음에 받을게요', 'Look after yourself first. The log can wait', {
-            say: ['먼저 몸부터 챙기세요. 조행록은 그다음에 받을게요.', "Look after yourself first. I'll take the log after that."],
-            next: 'body' }),
-          opt('ask_journal', '이게 왜 정옥선 씨한테 있었어요?', 'Why did you have it, Okseon?', {
-            next: 'why' }),
-          opt('hesitant', '…제가 써도 될까요. 아버지 글씨 뒤에요', "...Should I be the one writing? After my father's hand", {
-            next: 'hesitant' }),
+          opt('go_now', '다녀올게요. 앉아만 계세요', "I'll go now. Just stay sitting", {
+            say: ['다녀올게요. 앉아만 계세요.', "I'll go now. Just stay sitting."],
+            end: endTalk({ accept: true, offer: 'go_now', lineKo: '그래. 얼음은 넉넉히. 그 집들은 넉넉한 걸 좋아한다.', lineEn: 'Good. Pack it full. Those places like a generous crate.' }) }),
+          opt('walk_back', '병원부터 모셔다 드릴게요', "Let me take you back to the hospital first", {
+            say: ['병원부터 모셔다 드릴게요. 얼음은 그다음에 나를게요.', "Let me take you back to the hospital first. I'll haul the ice after."],
+            next: 'walk_back' }),
+          opt('ask_what', '주실 게 뭔데요?', 'What is it you want to give me?', {
+            next: 'ask_what' }),
         ],
-        note: ['병실에 누운 정옥선 씨를 찾아가자, 병원비가 날마다 붙으니 만복상회 얼음을 세 번 날라 달라고 했다. 그리고 베개 밑에 아버지의 조행록 마지막 권이 있으니, 나머지는 내가 쓰라고 했다.',
-          "When I visited Okseon in her hospital bed, she asked me to haul ice for Manbok Store three times, since the bills grow daily. And under her pillow was the last volume of my father's fishing log — I was to write the rest."],
+        note: ['환자복 차림의 정옥선 씨가 좌판에 나와 있었다. 열흘 닫힌 좌판의 단골 횟집 세 곳이 떨어질까 봐 외출증을 끊었다며, 얼음 상자를 대신 날라 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
+          "Okseon was at the stall in her hospital gown. Afraid the three regular restaurants would drift away after ten days shut, she had got a day pass, and asked me to haul their ice crates. She had something to give me when I got back."],
       }),
-      body: scene([
-        line(OK, '…몸은 의사가 챙긴다. 나는 이거 챙긴다.', "...The doctors look after the body. I look after this."),
-        line(OK, '누워 있으니까 손이 할 일이 없어. 이거라도 넘겨야 손이 편하다.', "Lying here, my hands have nothing to do. Handing this over at least settles them."),
-        line(P, '그래도 지금은…', 'Even so, right now...'),
-        line(OK, '꺼낼 땐 네 손으로 꺼내라. 내 손은 지금 떨려서 못 꺼낸다.', "When you take it, take it out with your own hands. Mine shake too much right now."),
+      walk_back: scene([
+        line(OK, '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그렇다.', "If you're taking me back, haul the ice first, then take me. That's the order."),
+        line(P, '두 시간밖에 없다면서요.', 'You said you only have two hours.'),
+        act(OK, 'laugh'),
+        line(OK, '그러니까 빨리 갔다 와.', 'So be quick about it.'),
       ], {
-        choices: [
-          opt('later', '얼음부터 나르고 와서 꺼낼게요', "I'll haul the ice first, then come take it", {
-            end: endTalk({ accept: true, offer: 'body_first', lineKo: '그래라. 베개 밑은 아무도 안 뒤진다.', lineEn: "Do that. Nobody goes digging under a pillow." }),
-            note: ['몸부터 챙기라고 했다. 정옥선 씨는 몸은 의사가 챙긴다며 꺼낼 때는 내 손으로 꺼내라고 했고, 나는 얼음부터 나르고 와서 받기로 했다.',
-              "I told her to look after herself first. The doctors handle that, Okseon said — and I was to take it out with my own hands; I'd haul the ice first, then come for it."] }),
-          opt('cut_trips', '병원비랑 간병은 제가 맡을게요. 출조는 줄이고요', "I'll handle the bills and the caring. I'll cut back on trips", {
-            say: ['병원비랑 간병은 제가 맡을게요. 출조는 줄이고요.', "I'll take care of the bills and the caring. I'll cut back on fishing trips."],
-            next: 'cut' }),
-        ],
+        end: endTalk({ accept: true, offer: 'walk_back' }),
+        note: ['병원부터 모셔다 드리겠다고 했다. 정옥선 씨는 얼음을 다 나르고 데려다 달라며, 순서가 그렇다고 했다.',
+          "I offered to take her back to the hospital first. Haul the ice, then take me, Okseon said — that's the order."],
       }),
-      cut: scene([
-        line(OK, '줄이지 마. 출조 줄이는 놈이 병원비를 어떻게 대.', "Don't cut back. How would someone who cuts back on trips pay hospital bills?"),
+      ask_what: scene([
+        line(OK, '갔다 와서. 숨 좀 고르고 말할 거다.', "When you're back. I want my breath back before I say it."),
         act(OK, 'silence'),
-        line(OK, '약 시간만 지켜 주면 된다. 나머지는 간호사가 한다.', "Just keep to the medicine times. The nurses do the rest."),
-        line(P, '…알겠어요.', '...All right.'),
-        line(OK, '얼음이나 날라. 그게 네 간병이다.', "Just haul the ice. That's your caring."),
+        line(OK, '얼음 녹는다. 가.', "The ice is melting. Go."),
       ], {
-        end: endTalk({ accept: true, offer: 'cut_trips' }),
-        note: ['병원비와 간병은 내가 맡고 출조는 줄이겠다고 했다. 정옥선 씨는 그 말에 눈을 한 번 감고는, 줄이지 말고 약 시간만 지키고 얼음이나 나르라고 했다.',
-          "I said I'd handle the bills and the caring and cut back on trips. Okseon closed her eyes once at that, then said not to — just keep to the medicine times and haul the ice."],
-      }),
-      why: scene([
-        line(OK, '…그 얘긴 길다. 지금 하면 숨이 차.', "...That's a long story. Telling it now would leave me breathless."),
-        act(OK, 'silence'),
-        line(OK, '네가 이걸 거의 다 채울 때쯤 말해 주마. 그 전에는 묻지 마라.', "I'll tell you when you've nearly filled it. Don't ask before then."),
-        line(P, '…네.', '...All right.'),
-        line(OK, '네 아버지 거니까 네가 갖는 게 맞다. 그것만 알면 된다.', "It was your father's, so it's right that you have it. That's all you need to know."),
-      ], {
-        end: endTalk({ accept: true, offer: 'ask_journal' }),
-        note: ['조행록이 왜 정옥선 씨에게 있었느냐고 물었다. 그 얘기는 길다며, 내가 거의 다 채울 때쯤 말해 줄 테니 그 전에는 묻지 말라고 했다.',
-          "I asked why Okseon had the log. That was a long story, she said — she'd tell me when I'd nearly filled it, and until then I wasn't to ask."],
-      }),
-      hesitant: scene([
-        line(OK, '되니까 주는 거다. 글씨는 달라도 된다. 바다를 보는 눈만 같으면 돼.', "I'm giving it because you should. The handwriting can be different. As long as the eye for the sea is the same."),
-        line(OK, '잘 쓰려고 하지 마라. 본 대로 적어.', "Don't try to write it well. Write what you see."),
-        line(P, '본 대로요.', 'What I see.'),
-        line(OK, '명태 얘기 받아 적던 때처럼. 그때 네 글씨, 나는 봤다.', "Like when you took down the pollock stories. I saw your handwriting then."),
-      ], {
-        end: endTalk({ accept: true, offer: 'hesitant' }),
-        note: ['아버지 글씨 뒤에 내가 써도 되느냐고 물었다. 정옥선 씨는 글씨는 달라도 바다를 보는 눈만 같으면 된다며, 잘 쓰려 하지 말고 본 대로 적으라고 했다.',
-          "I asked whether I should be writing after my father's hand. The handwriting can differ, Okseon said, as long as the eye for the sea is the same — don't write it well, write what I see."],
+        end: endTalk({ accept: true, offer: 'ask_what' }),
+        note: ['줄 게 뭐냐고 물었다. 정옥선 씨는 숨을 고르고 나서 말하겠다며 얼음부터 나르라고 했다.',
+          "I asked what she wanted to give me. She would say once she had her breath back, Okseon said — the ice first."],
       }),
     },
   },
-  // M6-05 — 끝내는 자리
+  // M6-05 — 끝내는 자리(얼음을 나르고 돌아온 좌판 · 장면은 몸짓만 · 건네기는 이 대본의 박자)
   {
     id: 'm6_05_done', questId: 'M6-05', at: 'complete', npcId: OK, start: 'start',
     nodes: {
       start: scene([
-        line(P, '얼음 세 번 다 날랐어요. 조행록도… 받았어요.', "I've hauled the ice three times. And the log... I have it."),
-        line(OK, '받았지.', 'You have it.'),
-        line(OK, '이제 네 거다.', "It's yours now."),
-        line(P, '…', '...'),
-        line(OK, '나는 좀 자야겠다.', 'I need to sleep a while.'),
-        line(OK, '얼음은… 앞으로도 네가 날라.', 'The ice... keep hauling it for me.'),
+        line(P, '세 집 다 갖다 드렸어요. 첫 집에서 안부 전해 달래요.', "I've delivered to all three. The first place sends its regards."),
+        line(OK, '그 집 양반, 얼음 많다고 투덜대진 않든?', "The man there didn't grumble that there was too much ice?"),
+        line(P, '많아서 좋대요.', 'He said the more the better.'),
+        act(OK, 'laugh'),
+        line(OK, '그렇지.', "There you go."),
+        act(OK, 'silence'),
+        line(OK, '이거.', 'Here.'),
+        act(OK, 'give', { to: P }),
+        line(P, '…조행록이요?', '...The fishing log?'),
+        line(OK, '네 아버지 거다. 마지막 권. 병원에서 베개 밑에 두고 지냈어.', "Your father's. The last volume. I kept it under my pillow at the hospital."),
+        line(OK, '다음 주에 큰 검사가 있다. 별거 아니라는데, 의사들 말은 늘 그렇지.', "I've a big test next week. They say it's nothing. Doctors always say that."),
+        line(OK, '손이 아직 쥘 수 있을 때 건네고 싶었다. 떨려서 못 건네면 그게 더 서운하잖냐.', "I wanted to hand it over while my hands can still hold it. It'd hurt more if they shook too much to."),
+        line(OK, '나머지는 네가 써.', 'You write the rest.'),
       ], {
         choices: [
-          opt('promise', '나머지는 제가 쓸게요. 마지막 장까지', "I'll write the rest. To the last page", {
-            say: ['나머지는 제가 쓸게요. 마지막 장까지요.', "I'll write the rest. All the way to the last page."],
+          opt('promise', '마지막 장까지 제가 쓸게요', "I'll write it to the last page", {
+            say: ['마지막 장까지 제가 쓸게요.', "I'll write it to the last page."],
             next: 'promise' }),
-          opt('cry', '(아무 말도 하지 못한다)', '(Unable to say anything)', {
-            next: 'cry' }),
-          opt('stay_till_sleep', '주무실 때까지 옆에 있을게요', "I'll stay beside you until you fall asleep", {
-            say: ['주무실 때까지 옆에 있을게요. 얼음은 그다음에 나를게요.', "I'll stay beside you until you fall asleep. I'll haul the ice after that."],
-            next: 'stay' }),
+          opt('why', '이게 왜 정옥선 씨한테 있었어요?', 'Why did you have it, Okseon?', {
+            next: 'why' }),
+          opt('take_back', '이제 병원으로 모셔다 드릴게요', "Let me take you back to the hospital now", {
+            say: ['이제 병원으로 모셔다 드릴게요.', "Let me take you back to the hospital now."],
+            next: 'take_back' }),
         ],
-        note: ['얼음을 세 번 나르고 아버지의 조행록 마지막 권을 받았다. 정옥선 씨는 이제 네 거라고 하고는, 좀 자야겠다고 했다.',
-          "I hauled the ice three times and took the last volume of my father's log. It's yours now, Okseon said, and that she needed to sleep."],
+        note: ['세 집에 얼음을 다 갖다 주고 돌아오자, 정옥선 씨가 아버지의 조행록 마지막 권을 건넸다. 다음 주 큰 검사를 앞두고, 손이 아직 쥘 수 있을 때 건네고 싶었다고 했다.',
+          "When I got back from the three deliveries, Okseon handed me the last volume of my father's fishing log. With a big test next week, she had wanted to give it while her hands could still hold it."],
       }),
       promise: scene([
         line(OK, '…그래.', '...Good.'),
-        act(OK, 'silence'),
-        line('', '(잠든 줄 알았는데, 입술이 조금 움직인다.)', "(I think she's asleep, but her lips move a little.)"),
+        act(OK, 'look_sea'),
+        line(OK, '그 말 들으려고 나왔다.', 'That is what I came out to hear.'),
       ], {
         end: endTalk({ complete: 'promise',
           lineKo: '마지막 장까지면 오래 걸린다. 서두르지 마라. 대신 하루도 비우지 말고.',
           lineEn: "To the last page will take a long time. Don't rush. But don't leave a single day blank." }),
-        note: ['마지막 장까지 내가 쓰겠다고 했다. 정옥선 씨는 편한 얼굴로 눈을 감았다가, 서두르지 말되 하루도 비우지 말라고 했다.',
-          "I promised to write it to the last page. Okseon closed her eyes, her face at ease, then said not to rush — but not to leave a single day blank."],
+        note: ['마지막 장까지 내가 쓰겠다고 했다. 정옥선 씨는 그 말을 들으려고 나왔다며, 서두르지 말되 하루도 비우지 말라고 했다.',
+          "I promised to write it to the last page. That is what she came out to hear, Okseon said — don't rush, but don't leave a day blank."],
       }),
-      cry: scene([
-        line(OK, '울 거면… 얼음부터 나르고 울어.', "If you're going to cry... haul the ice first, then cry."),
-        act(OK, 'laugh'),
-        line(OK, '가 봐. 나 좀 자게.', 'Go on. Let me sleep.'),
+      why: scene([
+        line(OK, '그 얘긴 길다. 지금 하면 숨이 차.', "That's a long story. Telling it now would leave me breathless."),
+        line(OK, '네가 이걸 거의 다 채울 때쯤 해 주마.', "I'll tell you when you've nearly filled it."),
+        line(OK, '지금은 그냥 받아. 네 아버지 거니까 네가 갖는 게 맞다.', "For now, just take it. It was your father's, so it's right you have it."),
       ], {
-        end: endTalk({ complete: 'cry',
-          lineKo: '얼음 다 나르고 와서, 울든 웃든 해라.',
-          lineEn: "Haul all the ice, then come back and cry or laugh, whichever." }),
-        note: ['아무 말도 하지 못했다. 정옥선 씨는 울 거면 얼음부터 나르고 울라며 병실에서 웃었는데, 웃음은 금방 기침이 됐다.',
-          "I couldn't say anything. If I was going to cry, Okseon said, haul the ice first — and she laughed, there in the ward, until the laugh turned to coughing."],
+        end: endTalk({ complete: 'why' }),
+        note: ['조행록이 왜 정옥선 씨에게 있었느냐고 물었다. 그 얘기는 길다며, 내가 거의 다 채울 때쯤 말해 주겠다고 했다.',
+          "I asked why Okseon had the log. It's a long story, she said — she'd tell me when I'd nearly filled it."],
       }),
-      stay: scene([
-        line(OK, '…애도 아니고.', "...I'm not a child.", { act: 'look_away' }),
-        line('', '(그래도 정옥선 씨는 손을 이불 밖으로 내놓는다.)', '(Even so, Okseon slips her hand out from under the blanket.)'),
+      take_back: scene([
+        line(OK, '외출증 시간도 다 됐네.', 'My pass is nearly up anyway.', { act: 'look_up' }),
+        line(OK, '택시 잡아라. 너도 타. 병원 앞 매점 커피는 내가 산다.', "Get a taxi. You come too. The coffee at the hospital kiosk is on me."),
       ], {
-        end: endTalk({ complete: 'stay_till_sleep',
-          lineKo: '잠들면 바로 가. 얼음은 아침이 제일 바쁘다. 좌판 비우면 손님들이 내 걱정부터 해. 그게 싫다.',
-          lineEn: "Go as soon as I'm asleep. Mornings are busiest for ice. If the stall's empty, the customers start worrying about me. I hate that." }),
-        note: ['잠들 때까지 옆에 있겠다고 했다. 정옥선 씨는 애도 아니라면서도 잡으라는 듯 손을 이불 밖으로 내놓았다.',
-          "I said I'd stay until she fell asleep. I'm not a child, Okseon said — yet she slipped her hand out from under the blanket for me to hold."],
+        end: endTalk({ complete: 'take_back' }),
+        note: ['병원으로 모셔다 드리겠다고 했다. 외출증 시간이 다 됐다며, 택시를 잡고 같이 타자고 했다.',
+          "I offered to take her back to the hospital. Her pass was nearly up, she said — get a taxi, and come along."],
       }),
     },
   },

@@ -36,6 +36,8 @@ const TEXT_W = W - TEXT_X - 22;
 const BODY_PX = 20;
 const LOG_H = 152;
 const TYPE_MS = 22;
+/** 386 — 첫 혼잣말을 끝까지 넘겨 보면 켜진다(그 뒤로는 「클릭 또는 Enter」 글 없이 ▼만) */
+const HINT_SEEN_FLAG = 'hint.monologueAdvance';
 
 export class MonologuePanel extends DraggablePanel {
   /** 검증 하네스용 */
@@ -115,6 +117,7 @@ export class MonologuePanel extends DraggablePanel {
       this.startNextPara();
       return;
     }
+    GameState.setFlag(HINT_SEEN_FLAG);
     this.onDone();
   }
 
@@ -247,7 +250,8 @@ export class MonologuePanel extends DraggablePanel {
   private afterPara(): void {
     const more = this.queue.length > 0;
     this.showCaret(true);
-    this.hintText?.setText(more ? '클릭 또는 Enter — 계속' : '클릭 또는 Enter — 닫기');
+    // 386 — 조작 글은 처음 읽는 혼잣말에만(처음 해 보는 사람은 이 화면에서 멈춘다 — 사용자 실검증). 그 뒤로는 ▼만
+    if (!GameState.getFlag(HINT_SEEN_FLAG)) this.hintText?.setText(more ? '클릭 또는 Enter — 계속' : '클릭 또는 Enter — 닫기');
   }
 
   private paintLog(): void {

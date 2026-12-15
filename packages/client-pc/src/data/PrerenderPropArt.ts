@@ -313,6 +313,22 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
     /* gangway_n_3 */ { w: 48, h: 125, ax: 27, ay: 88, up: 61, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
     /* gangway_n_4 */ { w: 48, h: 125, ax: 27, ay: 88, up: 59, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
   ],
+  // 우물
+  well: [
+    /* well_0 */ { w: 62, h: 74, ax: 20, ay: 55, up: 44, halfW: 17, trunkW: 28, fixed: 37, sway: 1 },
+  ],
+  // 바닷가 데크
+  deck: [
+    /* deck_0 */ { w: 118, h: 50, ax: 61, ay: 23, up: 18, halfW: 53, trunkW: 104, fixed: 34, sway: 1 },
+  ],
+  // 우편함
+  mailbox: [
+    /* mailbox_0 */ { w: 40, h: 51, ax: 12, ay: 42, up: 37, halfW: 9, trunkW: 6, fixed: 24, sway: 1 },
+  ],
+  // 버스 정류장
+  busstop: [
+    /* busstop_0 */ { w: 67, h: 65, ax: 20, ay: 55, up: 45, halfW: 19, trunkW: 5, fixed: 28, sway: 1 },
+  ],
 };
 
 export const PRERENDER_FACING: ReadonlySet<string> = new Set(['lamp', 'lamp2', 'bench', 'traffic', 'sign_stop', 'sign_warn', 'sign_blue', 'aboard', 'vending', 'pojang', 'bwstair', 'bwsign', 'ybarrier', 'ladder']);

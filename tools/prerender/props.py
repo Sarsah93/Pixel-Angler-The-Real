@@ -465,6 +465,75 @@ def gangway(k, north=False):
         B.tube(al, (sx * Wd, y0 - 2 * sg, zAt(y0 - 2 * sg) + 14), (sx * Wd, y1 + 2 * sg, zAt(y1 + 2 * sg) + 14), 0.8, 6)
         B.tube(al, (sx * Wd, y0 - 2 * sg, zAt(y0 - 2 * sg) + 7), (sx * Wd, y1 + 2 * sg, zAt(y1 + 2 * sg) + 7), 0.6, 6)
 
+# ── 386 — 홈타운 마당 소품(우물 · 바닷가 데크 · 우편함 · 출조 버스 정류장). 원점 = 발자국 가운데 ──
+def well():
+    """돌 우물 — 둥근 돌담(돌 결) · 안쪽 검은 물 · 나무 기둥 둘 위 작은 맞배 지붕 · 도르래 대 · 줄 · 테두리에 얹은 두레박"""
+    st_ = mat('WellStone', 0x9a948a, 'stone'); dk = mat('WellStoneD', 0x7c776e, 'x_7c776e'); wd = mat('WellWood', 0x8a5a34, 'wood')
+    rf = mat('WellRoof', 0x8a5a34, 'wood'); wt = mat('WellWater', 0x1d2a33, 'x_1d2a33')
+    R0, R1, Hh = 13.0, 9.5, 12.0
+    B.cyl(st_, 0, 0, R0, 0, Hh, 18, 1.0, R0)                                     # 바깥 돌담
+    for row in range(3):                                                         # 돌 결 — 어두운 줄눈 돌(앞쪽 반만 보인다)
+        for i in range(9):
+            t = math.pi * (1.05 + i / 9 * 0.9) + (0.17 if row % 2 else 0); z0 = 0.6 + row * 3.9
+            x, y = (R0 + 0.15) * math.cos(t), (R0 + 0.15) * math.sin(t)
+            B.box(dk, x - 1.6, y - 0.5, z0, x + 1.6, y + 0.5, z0 + 0.7, 1.0)
+    B.cyl(mat('WellCap', 0xb5b0a6, 'pave'), 0, 0, R0 + 0.6, Hh, Hh + 1.6, 18, 1.0, R0 + 0.6)
+    B.cyl(wt, 0, 0, R1, Hh + 1.4, Hh + 1.7, 18, 1.0, R1)                          # 안쪽 물(테두리 바로 아래 검게)
+    for sx in (-1, 1): B.box(wd, sx * (R0 - 1) - 1.4, -1.4, Hh, sx * (R0 - 1) + 1.4, 1.4, Hh + 26, 1.0)
+    B.tube(wd, (-(R0 + 1), 0, Hh + 20), (R0 + 1, 0, Hh + 20), 1.3, 8)             # 도르래 대
+    B.tube(mat('Rope', 0xc9b48a, 'sand'), (2, 0, Hh + 20), (2, 0, Hh + 6), 0.4, 4)
+    for sy in (-1, 1):                                                           # 작은 맞배 지붕(나무 널 — 널마다 어두운 이음)
+        B.quad(rf, [(-(R0 + 3), sy * 9, Hh + 24), (R0 + 3, sy * 9, Hh + 24), (R0 + 3, 0, Hh + 31), (-(R0 + 3), 0, Hh + 31)], 1.08 if sy < 0 else 0.8)
+        for x in range(-int(R0) - 1, int(R0) + 3, 4):
+            d_ = 0.3 * sy
+            B.quad(mat('WellRoofD', 0x6a4a2a, 'x_6a4a2a'), [(x, sy * 9 + d_, Hh + 24.2), (x + 0.9, sy * 9 + d_, Hh + 24.2), (x + 0.9, d_, Hh + 31.2), (x, d_, Hh + 31.2)], 1.0)
+    B.box(mat('WellRidge', 0x5a4636, 'x_5a4636'), -(R0 + 3), -1, Hh + 30.4, R0 + 3, 1, Hh + 31.6, 1.0)
+    bk = mat('Bucket', 0x7b4a2a, 'door')                                         # 두레박(테두리 앞에 얹음)
+    B.cyl(bk, -6, -R0 + 1.5, 3.2, Hh + 1.6, Hh + 7, 10, 1.0, 3.6)
+    B.cyl(mat('BucketBand', 0x3a3f47, 'metal'), -6, -R0 + 1.5, 3.7, Hh + 5, Hh + 5.8, 10)
+
+def deck():
+    """바닷가 나무 데크(선착장) — 발자국 100 × 20(홈타운 5칸 × 1칸). 판재 · 물속 기둥 · 바다 쪽 끝 계선주 · 밧줄 사리 · 낮은 사다리"""
+    wd = mat('DeckWood', 0xa48d70, 'wood'); wdd = mat('DeckWoodD', 0x7d6a52, 'x_7d6a52'); po = mat('DeckPost', 0x5a4636, 'x_5a4636')
+    L, W, Z = 50.0, 10.0, 5.0
+    for i in range(int(2 * L / 5)):                                              # 판재(가로 방향 5px마다 · 결 다르게)
+        x0 = -L + i * 5; B.box(wd if i % 4 else wdd, x0 + 0.3, -W, Z - 1.4, x0 + 4.7, W, Z, R.uniform(0.9, 1.1))
+    for sy in (-1, 1): B.box(wdd, -L, sy * W - (0.8 if sy > 0 else 0), Z - 3.2, L, sy * W + (0 if sy > 0 else 0.8), Z - 1.4, 1.0)   # 긴 변 띠장
+    for x in (-L + 2, -L + 26, -L + 52, L - 22):                                 # 기둥(물속까지)
+        for sy in (-1, 1): B.cyl(po, x, sy * (W - 1.5), 1.6, -12, Z + (3 if x < -L + 5 else 0), 8)
+    B.cyl(mat('Bitt', 0x3a3f47, 'metal'), -L + 6, 0, 2.4, Z, Z + 5, 10, 1.0, 2.0)  # 바다 쪽 끝 계선주
+    B.cyl(mat('BittTop', 0x5a6068, 'metal'), -L + 6, 0, 3.2, Z + 5, Z + 6.2, 10)
+    rope = mat('Rope', 0xc9b48a, 'sand')
+    for k in range(3): B.cyl(rope, -L + 16, 4, 4.2 - k * 1.1, Z + k * 0.7, Z + k * 0.7 + 0.8, 12, 1.0, 4.2 - k * 1.1)   # 밧줄 사리
+    lad = mat('Ladder', 0x6a6f78, 'metal')                                        # 바다 쪽 끝 낮은 사다리(물로 내려감)
+    for sy in (-3.5, 3.5): B.box(lad, -L - 1.6, sy - 0.6, -10, -L - 0.6, sy + 0.6, Z + 3, 1.0)
+    for z in (-6, -2, 2): B.box(lad, -L - 1.8, -3.5, z, -L - 0.4, 3.5, z + 0.8, 1.0)
+
+def mailbox():
+    """집 앞 우편함 — 기둥 위 녹색 철함(둥근 지붕 · 앞 투입구). 깃발은 게임이 따로 그린다(편지가 있으면 올라간다)"""
+    gp = mat('MailPost', 0x6a4a2a, 'wood'); bx = mat('MailBox', 0x3f7f5a, 'green'); mt = metal()
+    B.box(gp, -1.4, -1.4, 0, 1.4, 1.4, 18, 1.0)
+    B.box(gp, -4, -4, 17, 4, 4, 18.6, 1.0)                                        # 받침판
+    B.box(bx, -7.5, -6, 18.6, 7.5, 6, 25, 1.0, bevel=0.5)
+    B.tube(bx, (0, -6, 25), (0, 6, 25), 7.5, 16)                                  # 둥근 지붕(통 반쪽)
+    B.box(mt, -4, -7.9, 20.5, 4, -6, 21.6, 1.0)                                   # 앞 투입구
+    B.box(mat('MailPlate', 0xf2efe6, 'white'), -3, -6.6, 22.8, 3, -6.2, 24.4, 1.0) # 이름판
+
+def busstop():
+    """시골 버스 정류장 — 파란 둥근 표지 기둥 · 시간표 판 · 나무 긴 의자(지붕 없음)"""
+    pl = mat('StopPole', 0x8a8f98, 'stone'); bl = mat('StopSign', 0x2f5fb0, 'roofb'); wt = white()
+    B.cyl(pl, 12, 0, 1.4, 0, 46, 8)
+    B.cyl(bl, 12, -1.6, 7, 40, 41.2, 18, 1.0, 7)                                  # 둥근 판(앞 · 기둥 위)
+    B.tube(bl, (12, -1.0, 40.6), (12, -2.6, 40.6), 7, 18)
+    B.tube(wt, (12, -2.7, 40.6), (12, -2.9, 40.6), 4.6, 16)                      # 흰 테 안 버스 자리
+    B.tube(bl, (12, -3.0, 40.6), (12, -3.1, 40.6), 3.4, 14)
+    B.box(wt, 9, -1.8, 22, 15, -1.4, 32, 1.0)                                     # 시간표 판
+    for z in (24, 26.5, 29): B.box(mat('StopText', 0x5a5f68, 'metal'), 10, -2.0, z, 14, -1.8, z + 0.8, 1.0)
+    wd = mat('BenchWood', 0xa8763f, 'wood')                                       # 긴 의자
+    for sx in (-14, 2): B.box(metal(), sx, -4, 0, sx + 1.6, 2, 9, 1.0)
+    for i in range(3): B.box(wd, -16, -4 + i * 2.2, 9, 5, -2.4 + i * 2.2, 10.4, 1.05 if i % 2 else 0.92, bevel=0.3)
+    B.box(wd, -16, 2, 11, 5, 3.4, 18, 1.0, bevel=0.3)
+
 MODELS = {
     'lamp': lambda: lamp(88), 'lamp2': lambda: lamp(80, mat('Bronze', 0x5a5148, 'bronze'), 9), 'bench': bench, 'traffic': traffic,
     'sign_stop': lambda: sign('stop'), 'sign_warn': lambda: sign('warn'), 'sign_blue': lambda: sign('blue'),
@@ -481,6 +550,7 @@ MODELS = {
     'buoy': lambda: buoy(0xe0703a, 'autumn', 0xd8402c, 'roofr'), 'buoy_y': lambda: buoy(0xe6c14b, 'gold', 0x3a9a5a, 'green'),
     'vegrow': vegrow, 'tetrapod': lambda: tetrapod(a.frame), 'bwstair': bwstair, 'bwsign': bwsign, 'ybarrier': ybarrier, 'ladder': ladder, 'qstair': lambda: qstair_cut(4, 28, 5, 12), 'qstair_wide': lambda: qstair_cut(32, 64, 6, 64),
     'pontoon': pontoon, 'gangway': lambda: gangway(a.frame), 'gangway_n': lambda: gangway(a.frame, True),
+    'well': well, 'deck': deck, 'mailbox': mailbox, 'busstop': busstop,
 }
 TILT = {'buoy': [-10, 0, 10], 'buoy_y': [-10, 0, 10]}                 # 뜬 부표 — 칸 0 왼쪽 · 1 선 것 · 2 오른쪽으로 기운다
 MODELS[a.id]()

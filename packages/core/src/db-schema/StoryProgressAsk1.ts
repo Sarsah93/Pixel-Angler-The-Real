@@ -67,12 +67,12 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
       ['노인들은 두 번 말 안 한다. 중간에 끊지 말고 끝까지 들은 다음에 적어라.', "Old people don't say it twice. Don't cut in. Hear them out to the end, then write."]),   // 1 — 노인 세 사람 이야기
   ],
   'M6-05': [
-    pa(['얼음은… 좀 날랐니?', 'The ice... have you been hauling it?'],
-      ['…아직 다 나르지 못했습니다.', "...I haven't hauled it all yet."],
-      ['한 번에 몰아서 들지 말고 나눠서 날라라. 너까지 허리 다치면 안 된다.', "Don't lift it all in one go. Split the loads. I can't have you hurting your back too."]),   // 0 — 얼음 세 번 나르기
-    pa(['베개 밑에 있는 거, 지금 받아 가겠니?', "What's under the pillow... will you take it now?"],
-      ['…조금 더 있다가 받겠습니다.', "...I'll take it a little later."],
-      ['그래. 어디 안 간다. 마음 정해지면 와서 꺼내 가라.', "All right. It's not going anywhere. When you're ready, come and take it out."]),   // 1 — 조행록 마지막 권 받기
+    pa(['얼음은… 세 집 다 돌았니?', 'The ice... have you done all three places?'],
+      ['…아직 다 돌지 못했습니다.', "...Not all of them yet."],
+      ['한 번에 몰아서 들지 말고 나눠서 날라라. 너까지 허리 다치면 안 된다.', "Don't lift it all in one go. Split the loads. I can't have you hurting your back too."]),   // 0 — 단골 세 집 얼음
+    pa(['줄 거 있다니까. 안 받아 갈 거냐?', "I said I've something for you. Aren't you taking it?"],
+      ['…조금 있다가 받겠습니다.', "...In a little while."],
+      ['그래. 외출증 시간 안에만 와라. 그 뒤엔 병원 베개 밑으로 도로 들어간다.', "All right. Just come before my pass runs out. After that it goes back under the hospital pillow."]),   // 1 — 조행록 마지막 권 받기
   ],
   'M6-06': [
     pa(['위판은 좀 넣어 봤어?', 'Put any lots through the auction yet?'],

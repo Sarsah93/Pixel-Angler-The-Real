@@ -33,6 +33,8 @@ SPEC = {   # id: (각도, 이름)
     'ybarrier': ('face', '추락 방지턱'), 'ladder': ('face', '안벽 사다리'), 'qstair': ('one', '안벽 V자 계단'), 'qstair_wide': ('one', '안벽 넓은 계단(세 칸)'),
     # MOTION_FX 2 — 부잔교 · 연결 다리(칸 = 물이 빠진 만큼 — 0 만조 ~ 4 큰 간조)
     'pontoon': ('one', '부잔교'), 'gangway': ('anim', '부잔교 연결 다리'), 'gangway_n': ('anim', '부잔교 연결 다리(북쪽 안벽)'),
+    # 386 — 홈타운 마당(우물 · 바닷가 데크 · 우편함 · 출조 버스 정류장)
+    'well': ('one', '우물'), 'deck': ('one', '바닷가 데크'), 'mailbox': ('one', '우편함'), 'busstop': ('one', '버스 정류장'),
 }
 YAWS = {'face': [0, 90, 180, 270], 'vary': [0, 120, 240], 'one': [0]}
 # 움직임 칸 수 · 서 있는 칸(게임 코드 그림의 차례와 같다 — PropArt `propTankTextures` · `propFlapTextures` · `propFlagTextures` · `propFloatTextures`)

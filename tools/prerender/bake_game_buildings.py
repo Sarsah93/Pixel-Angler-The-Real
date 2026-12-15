@@ -24,6 +24,8 @@ ap.add_argument('--bpy', required=True); ap.add_argument('--three', required=Tru
 ap.add_argument('--work', default=None); ap.add_argument('--jobs', type=int, default=6); ap.add_argument('--only', default='')
 # 366차 — 그림 이름(키)으로 몇 개만 굽는다(계획기를 다시 돌려 가게 칸이 바뀐 건물만 — 나머지 표는 옛 줄을 잇는다)
 ap.add_argument('--keys', default='')
+# 386 — 홈타운(레거시 맵 · 칸 20px) 건물만 굽는다 — 그 맵 '#' 칸 발자국에 딱 맞춘 집 · 보건소(키 = 이름 · 나머지 표는 옛 줄을 잇는다)
+ap.add_argument('--hometown', action='store_true')
 a = ap.parse_args()
 work = a.work or tempfile.mkdtemp(prefix='prerender_bld_')
 os.makedirs(work, exist_ok=True); os.makedirs(PUB, exist_ok=True)
@@ -45,6 +47,10 @@ def unit_sig(units):
     """가게 칸 배치 → 파일 이름 꼬리(칸마다 dx · 폭 · 문 · 종류 글자) — 게임 `TownArt.townShellKey`와 같은 규칙"""
     return ''.join(f'{q[0]}-{q[1]}-{q[2]}{KIND[q[3]]}' for q in (u.split(',') for u in units.split(';') if u))
 
+# 386 — 홈타운: (이름, 스타일, 가로, 세로, 층, 변형, 칸 배치, 칸 px). 발자국 = 집 '#' 8 × 5칸 · 보건소 7 × 4칸(core HOMETOWN_OBJECTS)
+# 전부 굽기(--only · --keys 없음)에도 함께 굽는다 — 빠지면 표에서 사라진다
+HOMETOWN = [('home_house', 'fishing', 8, 5, 1, 0, '0,8,3,house', 20), ('home_clinic', 'clinic', 7, 4, 1, 0, '0,7,3,clinic', 20)]
+if a.hometown: combos = []
 if a.keys:
     want = set(a.keys.split(','))
     combos = [c for c in combos if f'{c[0]}_{c[1]}x{c[2]}_{c[3]}_{c[4]}_{unit_sig(c[5])}' in want]
@@ -56,9 +62,9 @@ def run(cmd):
     return r.stdout
 
 def bake(c):
-    st, w, d, fl, v, units = c
-    n = f'{st}_{w}x{d}_{fl}_{v}_{unit_sig(units)}'
-    run([a.bpy, os.path.join(HERE, 'buildings.py'), '--out', work, '--style', st, '--w', str(w), '--d', str(d), '--floors', str(fl), '--var', str(v), '--units', units, '--name', n])
+    if len(c) == 8: n, st, w, d, fl, v, units, tile = c                         # 386 — 홈타운(이름 · 칸 px)
+    else: (st, w, d, fl, v, units), tile = c, 64; n = f'{st}_{w}x{d}_{fl}_{v}_{unit_sig(units)}'
+    run([a.bpy, os.path.join(HERE, 'buildings.py'), '--out', work, '--style', st, '--w', str(w), '--d', str(d), '--floors', str(fl), '--var', str(v), '--units', units, '--name', n, '--tile', str(tile)])
     run(['node', os.path.join(HERE, 'three_render.cjs'), work, n, a.three])
     run(['python3.13', os.path.join(HERE, 'pixelize.py'), work, n, '--lit', os.path.join(work, n + '_lit3.png'), '--tag', '_three', '--edge', '2c2a36'])
     px = json.load(open(os.path.join(work, n + '_three_px.json')))
@@ -73,13 +79,13 @@ def bake(c):
 
 out = {}
 with ThreadPoolExecutor(a.jobs) as ex:
-    for i, (n, row) in enumerate(ex.map(bake, combos)):
+    for i, (n, row) in enumerate(ex.map(bake, combos + (HOMETOWN if a.hometown or not (a.only or a.keys) else []))):
         out[n] = row
         if i % 25 == 0: print(i, n, flush=True)
 
 # 표 — 이번에 굽지 않은 조합(--only)은 옛 표에서 잇는다
 old = {}
-if os.path.exists(TS) and (a.only or a.keys):
+if os.path.exists(TS) and (a.only or a.keys or a.hometown):
     for line in open(TS):
         line = line.strip()
         if line.startswith("'") and ': {' in line:

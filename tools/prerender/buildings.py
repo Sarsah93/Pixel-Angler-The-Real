@@ -21,6 +21,8 @@ ap.add_argument('--out', required=True); ap.add_argument('--style', default='fis
 ap.add_argument('--w', type=int, required=True); ap.add_argument('--d', type=int, required=True)
 ap.add_argument('--floors', type=int, default=1); ap.add_argument('--var', type=int, default=0); ap.add_argument('--name', default=None)
 ap.add_argument('--units', default='', help='1층 가게 칸 "dx,w,door,kind;…"(design.json units) — 비면 1층 민벽')
+# 386 — 칸 크기(px). 설계 지도는 64 · 홈타운(레거시 맵)은 20 — 발자국을 그 맵의 '#' 칸에 딱 맞춰 굽는다
+ap.add_argument('--tile', type=int, default=64)
 a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
 sc = C.reset(); R = random.Random(a.var * 7919 + a.w * 131 + a.d * 17 + a.floors * 3 + len(a.style)); B = C.MeshBuilder(5)
 M = {}
@@ -28,7 +30,7 @@ def mat(name, hex_, ramp, double=False):
     if name not in M: M[name] = C.Mat(name, hex_, ramp, double)
     return M[name]
 
-T = 64; K = 1 / 0.94
+T = a.tile; K = 1 / 0.94
 FLOOR1, FLOORN = 34 * 2, 22 * 2
 W, D = a.w * T, a.d * T
 H = (FLOOR1 + (a.floors - 1) * FLOORN) * K
@@ -122,12 +124,12 @@ def flat_roof(rm, rim, things=()):
 # ── 1층(가게 칸마다 문 · 창 · 간판 · 차양 · 수조 · 셔터) — 칸 자리는 게임 옛 그림(`TownArt.drawBuilding`)의 계산 그대로(px) ──
 SIGN = {'restaurant': [0xc8402a, 0x2a6aa8, 0xd9772a, 0x2f8a6a, 0xb83a5a], 'cafe': [0x6a4a2a, 0x3f6a55], 'shop': [0x2f8a57, 0x3a6ad0, 0xd9602a],
         'pharmacy': [0x2a8a7a], 'bank': [0x2a3f7a], 'lodging': [0x7a4ab0, 0xb04a6a, 0x3f6ab0], 'fuel': [0xd9602a], 'public': [0x2f5fb0], 'terminal': [0x2f5fb0],
-        'market': [0x1f7fb0], 'villa': [0x8a8f98], 'hall': [0x6a7078], 'house': [0x8a6a4a]}
+        'market': [0x1f7fb0], 'villa': [0x8a8f98], 'hall': [0x6a7078], 'house': [0x8a6a4a], 'clinic': [0x2f8a57]}
 GLYPH = {'restaurant': ['..##...#', '.####.##', '######.#', '.####.##', '..##...#'], 'cafe': ['.####..', '.####.#', '.####.#', '.####..', '..##...', '######.'],
          'shop': ['.#..#.', '######', '#....#', '#....#', '######'], 'pharmacy': ['..#..', '..#..', '#####', '..#..', '..#..'],
          'bank': ['.###.', '#.#.#', '#.###', '#.#.#', '.###.'], 'lodging': ['#......', '#.##...', '#######', '#.....#'],
          'fuel': ['###..', '#.#.#', '###.#', '###.#', '###..'], 'public': ['..#..', '.###.', '#####', '.#.#.', '.#.#.'],
-         'terminal': ['..#..', '.###.', '..#..', '#.#.#', '.###.'], 'market': ['..##...#', '.####.##', '######.#', '.####.##', '..##...#']}
+         'terminal': ['..#..', '.###.', '..#..', '#.#.#', '.###.'], 'clinic': ['..##..', '..##..', '######', '######', '..##..', '..##..'], 'market': ['..##...#', '.####.##', '######.#', '.####.##', '..##...#']}
 CURT = [('CurtCream', 0xf0e6cf, 'white'), ('CurtRose', 0xe8a0a8, 'pink'), ('CurtMint', 0xa8d8c0, 'budgreen'), ('CurtBlue', 0xa8c0e0, 'hydrangea')]
 
 def glass_pane(x0, z0, ww, hh, deco, y=-1.1):
@@ -147,7 +149,7 @@ def ground_floor(wm):
     stone = mat('Pilaster', 0x8e8c86, 'stone')
     for (dx, uw, door, kind) in UNITS:
         ux, uW = dx * T, uw * T
-        dX = ux + door * T + 16                                                   # 문 잎 왼쪽(px)
+        dX = ux + door * T + T / 2 - 16                                           # 문 잎 왼쪽(px) — 문 칸 가운데에 폭 32
         if dx > 0: B.box(dark(wm, 0.82), ux - 1.5, -1.2, 0, ux + 1.5, 0, FLOOR1 * K - 1, 1.0)   # 칸 사이 기둥
         if st == 'warehouse' or kind == 'hall':                                   # 셔터 80 × 52 + 셔터 통
             sx = dX - 24; sh = mat('Shutter', 0x8f959c, 'tin')
@@ -242,7 +244,7 @@ elif st == 'brick':                    # 붉은 벽돌 양옥 — 벽돌 줄 · 
         for x in range(int(sx0), int(sx1), 12): B.box(white(), x, -5.6, zf(f) + 3 * K, x + 1.4, -4.6, zf(f) + 31 * K, 1.0)
         B.box(white(), sx0, -5.6, zf(f) + 30 * K, sx1, -4.6, zf(f) + 32 * K, 1.0)
         window(sx1 + 8, zf(f) + 12 * K, 16, 18 * K, fr=white())
-    if a.floors >= 2 and not any(dx * T + door * T + 16 + 40 > W - 56 for (dx, uw_, door, kd) in UNITS):   # 바깥 철계단(동쪽 끝 — 문 · 창과 겹치면 뺀다)
+    if a.floors >= 2 and not any(dx * T + door * T + T / 2 - 16 + 40 > W - 56 for (dx, uw_, door, kd) in UNITS):   # 바깥 철계단(동쪽 끝 — 문 · 창과 겹치면 뺀다)
         stm = mat('Stair', 0x5a5f68, 'metal'); x1 = W - 4; x0 = W - 4 - min(42, W * 0.35)
         n = 8
         for i in range(n):
@@ -297,6 +299,13 @@ elif st == 'warehouse':                # 창고 · 공판장 — 골함석 벽 �
     wm = mat(*([('WallHall', 0xb9bec6, 'tin'), ('WallHallW', 0xdfe2e4, 'white')][v % 2])); body(wm)
     ribs_wall(wm, H)
     gable(mat(*tin[v % 4]), H, min(24.0, D * 0.12), o=4, rib=5, ends=wm)
+elif st == 'clinic':                   # 386 — 보건소(작은 마을 공공 의원) · 흰 타일 벽 · 초록 띠 · 평지붕(난간) · 문 옆 경사로
+    wm = mat('ClinicWall', 0xf1efe8, 'white'); body(wm)
+    for x in range(10, int(W), 18): B.box(dark(wm, 0.92), x, -0.6, 3, x + 0.6, 0, H, 1.0)        # 타일 줄눈
+    grn = mat('ClinicGreen', 0x2f8a57, 'green')
+    B.box(grn, -0.8, -1.2, H - 7 * K, W + 0.8, 0, H - 3 * K, 1.0)                                # 처마 밑 초록 띠
+    flat_roof(mat('ClinicRoof', 0x8f959c, 'flatgr'), mat('Parapet', 0xd2d5d9, 'pave'), ('ac', 'tank'))
+    B.box(mat('Ramp', 0xb9b4aa, 'pave'), W * 0.55, -16, 0, W - 8, -1, 1.2 * K, 1.0)                # 문 옆 경사로
 else:
     raise SystemExit(f'모르는 스타일: {st}')
 

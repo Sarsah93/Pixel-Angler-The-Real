@@ -17,7 +17,7 @@
  */
 
 import Phaser from 'phaser';
-import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propOldBody, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, type PropMotion } from './field/PropArt.js';
+import { hasPrerender, prerenderArtOf, prerenderFacing, prerenderPick, propArtTexture, propOldBody, propFlagTextures, propFlapTextures, propFloatTextures, propMotion, propSwayTextures, propTankTextures, swayFrame, type PropMotion } from './field/PropArt.js';
 import { PARKED_LOOKS, boatPropTexture, vehiclePropTexture, vehicleTexture, vehicleOrigin, vehicleBody, type CarDir } from './field/VehicleArt.js';
 import { Y_SORT } from './field/YSort.js';
 import { PRERENDER_PROPS } from '../data/PrerenderPropArt.js';
@@ -4576,10 +4576,7 @@ export class SeamlessChunks {
     if (this.disposed || now - this.animAt < 95) return;
     this.animAt = now;
     const s = Math.max(0, windMs);
-    const amp = s < 1.5 ? 1 : s < 5 ? 1 : 2;
-    const period = s < 1.5 ? 4200 : s < 5 ? 2600 : s < 9 ? 1700 : 1100;
-    const to = ((windFromDeg + 180) % 360) * (Math.PI / 180);
-    const wx = Math.sin(to), wy = -Math.cos(to);
+    const wx = Math.sin(((windFromDeg + 180) % 360) * (Math.PI / 180));    // 바람 가는 쪽(동 +)
     const lean = s >= 9 ? (wx < -0.2 ? -1 : 1) : 0;
     const x0 = view.x - 160, x1 = view.right + 160, y0 = view.y - 80, y1 = view.bottom + 260;
     for (const slot of this.resident.values()) {
@@ -4589,11 +4586,7 @@ export class SeamlessChunks {
         const img = a.img;
         if (!img.active || !img.visible || img.x < x0 || img.x > x1 || img.y < y0 || img.y > y1) continue;
         if (a.kind === 'sway' && a.frames) {
-          const ph = (now / period) * Math.PI * 2 - (img.x * wx + img.y * wy) * 0.011 + a.phase * 1.7;
-          const w = Math.sin(ph);
-          // 잔잔한 날은 가끔 한 번만 까딱 · 센 바람은 바람 가는 쪽으로 누운 채(0 ~ 2칸) 떤다
-          let k = s < 1.5 ? (w > 0.93 ? 1 : 0) : lean ? lean * Math.round(1 + w) : Math.round(amp * w);
-          k = Math.max(-2, Math.min(2, k));
+          const k = swayFrame(now, s, windFromDeg, img.x, img.y, a.phase);
           if (k + 2 !== a.cur) { a.cur = k + 2; img.setTexture(a.frames[a.cur]!); }
         } else if (a.kind === 'tank' && a.frames) {
           const f = Math.floor(now / 380 + a.phase * a.frames.length) % a.frames.length;

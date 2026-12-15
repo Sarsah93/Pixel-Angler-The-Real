@@ -38,3 +38,13 @@ python3.13 tools/prerender/bake_game_trees.py --bpy bpyenv/bin/python --three <t
 - id 11 × 각도 3 = 33장(약 250KB) · 약 2분. 모양을 고치면 `trees.py`의 그 함수(broad · cone · pine · low · shrub · flowers)와 `SPEC` 표(배율 · 씨앗 · 잎 재질)를 고친다.
 - 각도는 모형만 세로축으로 돈다 — 빛 · 카메라는 그대로라 밝은 쪽은 늘 왼쪽이다(사용자 제안 — 「좌로 얼만큼 돌리느냐에서 같은 나무라도 다르게」).
 - 게임은 자리 해시로 각도를 고른다(`PropArt.prerenderPick`). 흔들림은 불투명 칸만 줄마다 밀고 그림자(반투명)는 제자리(`prerenderSwayTextures`).
+
+## 홈타운 건물 · 마당 소품(386)
+
+```bash
+python3.13 tools/prerender/bake_game_buildings.py --bpy bpyenv/bin/python --three <three r128 three.min.js> --hometown
+python3.13 tools/prerender/bake_game_props.py --bpy bpyenv/bin/python --three <three r128 three.min.js> --only well,deck,mailbox,busstop
+```
+
+- 홈타운은 칸 20px 레거시 맵이다 — `buildings.py --tile 20`으로 '#' 발자국에 딱 맞춰 굽는다(집 8 × 5칸 · 보건소 7 × 4칸 — `bake_game_buildings.py` `HOMETOWN` 표).
+- 전부 굽기(`--only` · `--keys` 없음)에도 홈타운 둘을 함께 굽는다. 발자국 크기를 바꾸면 `HOMETOWN` 표와 core `HOMETOWN_OBJECTS`를 같이 고친다.

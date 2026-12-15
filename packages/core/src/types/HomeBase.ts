@@ -312,7 +312,8 @@ export const HOMETOWN_OBJECTS: MapObject[] = [
   //  ⚠ 출조 지역(속초 등)의 병원은 OSM 태그(amenity=hospital|clinic)를 받아와야 하는데
   //    파이프라인 질의에 빠져 있었다 → 질의·POI_TAGS는 추가했고, 이미 구운 지역은
   //    `tools/backfill_hospital_poi.py` 로 채운다(네트워크 필요). 홈타운은 절차 배치라 즉시 사용 가능.
-  { instanceId: 'clinic_1', type: 'clinic', tx: 37, ty: 9, fw: 2, fh: 2, collides: true, interact: 'clinic', movable: false, removable: false },
+  //  386 — 7 × 4칸 한 채(3D로 구운 그림 `home_clinic` · 문은 아래 가운데 열 38)
+  { instanceId: 'clinic_1', type: 'clinic', tx: 35, ty: 7, fw: 7, fh: 4, collides: true, interact: 'clinic', movable: false, removable: false },
   // 선착장 (바다 위 — 추후 개인 보트 출조)
   { instanceId: 'pier_1', type: 'pier', tx: 9, ty: 13, fw: 5, fh: 1, collides: false, interact: 'board', movable: false, removable: false },
   // 숲 — 상단 (추후 벌목)

@@ -672,10 +672,10 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Over thirty. Incheon's open. A minute turned into two hours. It always does.",
       obj: ["Land a black rockfish of 30cm or more at the coastal pier on an autumn night"] }),
   'M6-05': E(
-    "A hospital room. Jeong Okseon is lying there. The care schedule presses on my trips out. Hospital systems, guardian signatures, medication times. She pulled the last volume of the log from under her pillow. It was your father's. You write the rest. My hands shook. Hers did too.",
-    { offer: "...you came. Sit. It's under the pillow. The log. The last volume. It was your father's. You write the rest.",
-      done: "You took it. It's yours now. I should sleep a while. The ice... you carry it.",
-      obj: ["Haul Manbok Store ice three times for the hospital bills", "Visit Jeong Okseon in hospital and receive the last volume of the log"] }),
+    "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. While the stall was shut, the three restaurants that picked up ice crates every morning might drift to another stall. She needed a seat to come back to, she said, and the stall had to earn to pay the hospital. I agreed to haul the ice. That she had something to give me when I got back stayed with me as I went.",
+    { offer: "I got a day pass. Two hours. Haul the ice for me. Three places. I'll have something for you when you're back.",
+      done: "All three, done. Here — your father's. The last volume. You write the rest.",
+      obj: ["Haul ice crates to the three regular restaurants", "Go back to Okseon waiting at the stall and receive the last volume of the log"] }),
   'M6-06': E(
     "I sit at the Manbok Store stall for the first time. In her place. Stock, customers, prices. Three days. On the first day a customer recognised me and asked where the old woman was. On the second I quoted a price wrong. On the third I watched the stall while carrying ice. The trainee is minding the stall. That line went round the harbour.",
     { offer: "The stall, you mind it. Just three days. Stock, customers, prices. Get a price wrong and the customers will teach you.",

@@ -863,6 +863,23 @@ function prerenderAnimTextures(scene: Phaser.Scene, id: string): string[] | null
   return keys.every((k) => scene.textures.exists(k)) ? keys : null;
 }
 
+/**
+ * 341차 — 바람에 흔들리는 소품의 지금 칸(−2 ~ 2 — `propSwayTextures` 다섯 장의 차례 − 2).
+ * 1.5m/s 아래는 가끔 한 번 까딱, 5m/s까지 한 칸, 그 위는 두 칸, 9m/s부터는 바람 가는 쪽으로 누운 채 떤다.
+ * 바람결이 지도를 쓸고 지나가게 위상을 바람 가는 쪽으로 흘린다(386 — 홈타운 나무도 같은 계산).
+ * @param windFromDeg 바람이 불어오는 쪽(북 0 · 동 90) · `phase` 0 ~ 1 자리 해시
+ */
+export function swayFrame(now: number, windMs: number, windFromDeg: number, x: number, y: number, phase: number): number {
+  const s = Math.max(0, windMs);
+  const period = s < 1.5 ? 4200 : s < 5 ? 2600 : s < 9 ? 1700 : 1100;
+  const to = ((windFromDeg + 180) % 360) * (Math.PI / 180);
+  const wx = Math.sin(to), wy = -Math.cos(to);
+  const lean = s >= 9 ? (wx < -0.2 ? -1 : 1) : 0;
+  const w = Math.sin((now / period) * Math.PI * 2 - (x * wx + y * wy) * 0.011 + phase * 1.7);
+  const k = s < 1.5 ? (w > 0.93 ? 1 : 0) : lean ? lean * Math.round(1 + w) : Math.round((s < 5 ? 1 : 2) * w);
+  return Math.max(-2, Math.min(2, k));
+}
+
 /** 흔들림 그림 다섯 장의 텍스처 키(왼쪽 2 · 1 · 선 것 · 오른쪽 1 · 2). 흔들리지 않는 소품이면 null */
 export function propSwayTextures(scene: Phaser.Scene, id: string, tex?: string): string[] | null {
   const pa = tex ? PR_BY_KEY.get(tex) : undefined;

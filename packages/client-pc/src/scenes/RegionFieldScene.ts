@@ -31,7 +31,8 @@ import { UmbrellaDrips } from './field/UmbrellaDrips.js';
 import { RodDangle, playerDangleKind, type DangleKind } from './field/RodDangle.js';
 import { RodCastView, simToScreen, type CastSimDraw, type RodCastFrame } from './field/RodCastView.js';
 import { CastPreview, type PreviewAt } from './field/CastPreview.js';
-import { signboardTexture, SIGNBOARD } from './field/PropArt.js';
+import { signboardTexture, SIGNBOARD, prerenderPick, propSwayTextures, swayFrame } from './field/PropArt.js';
+import { PRERENDER_BUILDINGS } from '../data/PrerenderBuildingArt.js';
 import { townGroundColor, townNoise, type TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
 import {
@@ -170,6 +171,7 @@ import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
 import { showRewardCard } from '../ui/RewardCard.js';
 import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
+import { ensureQuestNoteTextures, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
 import { GeneralMeetingPanel } from '../ui/GeneralMeetingPanel.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { storyActionScene, storyActionSpec, auditStoryActionOrigins } from '../store/StoryActionRegistry.js';
@@ -316,6 +318,9 @@ const NUISANCE_SLOT_MS = 6 * 3_600_000;
 let TR = 20;
 /** 385 — 옛 칸 지도 둘레에 이어 칠하는 폭(px) — 지도가 화면보다 작을 때 가장자리 너머 */
 const LEGACY_MARGIN = 200;
+/** 386 — 홈타운 마당 나무의 구운 그림 종류(바닷가 쪽 열은 해송 · 안쪽은 넓은잎과 섞음) */
+const HOME_TREES_SHORE = ['pine_m'] as const;
+const HOME_TREES_INLAND = ['tree', 'tree_m1', 'pine_m', 'tree_m2'] as const;
 /**
  * 336차(브랜치 `claude/map-scale-336`) — 심리스 타일 크기. 32 → 64: 지도가 캐릭터에 견줘 2배가 된다(집 · 문 · 길).
  * 캐릭터 쪽 값(몸 · 속도 · 닿는 거리 px)은 그대로다. dev에서는 주소에 `?tr=32`를 붙여 옛 크기와 견준다.
@@ -414,6 +419,10 @@ export class RegionFieldScene extends Phaser.Scene {
   private legacyUnits: BuildingUnit[] = [];
   private legacyCover = new Uint8Array(0);
   private legacyBuildingImgs: Phaser.GameObjects.Image[] = [];
+  /** 386 — 홈타운 집 · 보건소는 3D로 구운 그림(`bld_home_*`) — 건물 단위 id → 그림 키 */
+  private legacyBakedKey = new Map<string, string>();
+  /** 386 — 홈타운 마당 나무(구운 그림)의 흔들림 칸 — 바람대로 갈아 끼운다(심리스 `updatePropAnims`와 같은 계산) */
+  private homeSway: { img: Phaser.GameObjects.Image; frames: string[]; phase: number; cur: number }[] = [];
   /** 266차 — 레거시 건물 아틀라스(RenderTexture) — 컨텍스트 복구 때 다시 굽는다 */
   private legacyAtlases: Phaser.GameObjects.RenderTexture[] = [];
   /** 지금 반투명 상태인 프리팹 — 이력(hysteresis)에 쓴다 */
@@ -959,6 +968,8 @@ export class RegionFieldScene extends Phaser.Scene {
     this.synthBuildings = [];
     this.synthTiles.clear();
     this.legacyUnits = [];
+    this.legacyBakedKey.clear();
+    this.homeSway = [];
     this.legacyCover = new Uint8Array(0);
     this.legacyBuildingImgs = [];
     this.legacyAtlases = [];
@@ -6764,6 +6775,14 @@ export class RegionFieldScene extends Phaser.Scene {
         const u = this.legacyUnits.find((v) => pointInPoly(x, y, v.poly));
         if (u) u.doors = [x];
       }
+      // 386 — 집 · 보건소는 그 '#' 발자국에 딱 맞춰 구운 그림으로 선다(충돌 · 가림 판정은 단위 그대로)
+      for (const o of HOMETOWN_OBJECTS) {
+        const key = o.type === 'door' ? 'home_house' : o.type === 'clinic' ? 'home_clinic' : null;
+        if (!key || !PRERENDER_BUILDINGS[key]) continue;
+        const x = o.tx * TR + TR / 2, y = o.ty * TR + TR / 2;
+        const u = this.legacyUnits.find((v) => pointInPoly(x, y, v.poly));
+        if (u) this.legacyBakedKey.set(u.id, key);
+      }
     }
   }
 
@@ -6786,8 +6805,20 @@ export class RegionFieldScene extends Phaser.Scene {
     for (const a of this.legacyAtlases) a.destroy();   // 266차 — 다시 굽을 때 옛 아틀라스를 버린다
     this.legacyAtlases = [];
     if (this.legacyUnits.length === 0) return;
-    const MAX_W = Math.max(1024, ...this.legacyUnits.map((u) => u.x1 - u.x0));
-    const sheets = packUnits(this.legacyUnits, MAX_W, 4096);
+    // 386 — 구운 그림이 있는 단위(홈타운 집 · 보건소) — 기준점 = 발자국 남서쪽 모서리 땅
+    const drawn: BuildingUnit[] = [];
+    for (const u of this.legacyUnits) {
+      const key = this.legacyBakedKey.get(u.id), art = key ? PRERENDER_BUILDINGS[key] : undefined;
+      if (!key || !art || !this.textures.exists(`bld_${key}`)) { drawn.push(u); continue; }
+      const x0 = Math.min(...u.poly.map((p) => p[0]));
+      const img = this.add.image(x0 - art.ax, u.bottomY - art.ay, `bld_${key}`).setOrigin(0, 0).setDepth(20 + u.bottomY * Y_SORT.k);
+      img.setData('bottomY', u.bottomY);
+      this.legacyBuildingImgs.push(img);
+    }
+    this.occludersByChunk.set('legacy', this.legacyBuildingImgs);
+    if (drawn.length === 0) return;
+    const MAX_W = Math.max(1024, ...drawn.map((u) => u.x1 - u.x0));
+    const sheets = packUnits(drawn, MAX_W, 4096);
     for (const sheet of sheets) {
       const atlas = this.make.renderTexture({ x: 0, y: 0, width: sheet.w, height: Math.max(16, sheet.h) }, false);
       const g = this.make.graphics({ x: 0, y: 0 }, false);
@@ -6862,6 +6893,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private renderHomeObjects(): void {
     this.homeObjSprites.forEach((objs) => objs.forEach((s) => s.destroy()));
     this.homeObjSprites.clear();
+    this.homeSway = [];
     this.clearFarmOverlays();
     for (const o of this.homeObjects) this.renderHomeObject(o);
   }
@@ -6997,42 +7029,88 @@ export class RegionFieldScene extends Phaser.Scene {
     ));
   }
 
+  /**
+   * 386 — 마당 소품의 3D로 구운 그림 id(나무는 자리마다 종류 · 각도). 없으면 null → 옛 코드 그림.
+   * 바닷가 쪽(서쪽 열) 나무는 해송, 안쪽은 넓은잎 나무를 섞는다.
+   */
+  private homeObjPrerender(o: MapObject): { id: string; h: number } | null {
+    let hsh = 2166136261;
+    for (let i = 0; i < o.instanceId.length; i++) hsh = Math.imul(hsh ^ o.instanceId.charCodeAt(i), 16777619);
+    const h = ((hsh >>> 0) % 997) / 997;
+    switch (o.type) {
+      case 'tree': {
+        const ids = o.tx < 20 ? HOME_TREES_SHORE : HOME_TREES_INLAND;
+        return { id: ids[Math.floor(h * 7919) % ids.length]!, h };
+      }
+      case 'rock': return { id: 'boulder', h };
+      case 'tidalRock': return { id: 'searock', h };
+      case 'well': return { id: 'well', h: 0 };
+      case 'pier': return { id: 'deck', h: 0 };
+      case 'mailbox': return { id: 'mailbox', h: 0 };
+      case 'busStop': return { id: 'busstop', h: 0 };
+      default: return null;
+    }
+  }
+
   private renderHomeObject(o: MapObject): void {
-    // 261차 — 집 문 · 보건소는 벡터 건물 단위가 그린다(집 윤곽의 문 · 공공 건물 발자국). 구 도트 그림은 안 그린다(상호작용은 그대로)
+    // 261차 — 집 문 · 보건소는 건물 단위가 그린다(386 — 구운 그림 `bld_home_*`). 상호작용은 그대로
     if (o.type === 'door' || o.type === 'clinic') { this.homeObjSprites.set(o.instanceId, []); return; }
-    this.ensureObjTexture(o.type, o);
     const fw = o.fw ?? 1, fh = o.fh ?? 1;
     const cx = o.tx * TR + (fw * TR) / 2;
     const bottomY = o.ty * TR + fh * TR;
-    const img = this.add.image(cx, bottomY, this.objTexKey(o.type, o))
-      .setOrigin(0.5, 1)
-      .setDepth(o.type === 'pier' || o.type === 'farmPlot' || o.type === 'tidalRock' ? 6 : 14 + bottomY * Y_SORT.k);
+    const ground = o.type === 'pier' || o.type === 'farmPlot' || o.type === 'tidalRock';
+    const pr = this.homeObjPrerender(o);
+    const pick = pr ? prerenderPick(this, pr.id, pr.h) : null;
+    let img: Phaser.GameObjects.Image;
+    let labelY = bottomY + 2;
+    if (pr && pick) {
+      // 386 — 구운 그림 기준점(줄기 밑동 · 바닥 가운데) = 발자국 가운데 땅
+      const ay = o.ty * TR + (fh * TR) / 2;
+      img = this.add.image(cx, ay, pick.tex).setOrigin(pick.art.ax / pick.art.w, pick.art.ay / pick.art.h)
+        .setDepth(ground ? 6 : 20 + ay * Y_SORT.k);
+      if (o.type === 'tree') {
+        img.setData('artUp', pick.art.up).setData('artHalfW', pick.art.halfW);
+        const frames = propSwayTextures(this, pr.id, pick.tex);
+        if (frames) this.homeSway.push({ img, frames, phase: pr.h, cur: 2 });
+      }
+      labelY = ay + 8;
+    } else {
+      this.ensureObjTexture(o.type, o);
+      img = this.add.image(cx, bottomY, this.objTexKey(o.type, o))
+        .setOrigin(0.5, 1)
+        .setDepth(ground ? 6 : 14 + bottomY * Y_SORT.k);
+    }
     const objs: Phaser.GameObjects.GameObject[] = [img];
+    const labelDepth = 20 + labelY * Y_SORT.k + 0.0005;
     if (o.type === 'busStop') {
-      const lbl = this.add.text(cx, bottomY + 2, '출조 버스', worldLabelStyle(10)).setOrigin(0.5, 0).setDepth(15);
+      const lbl = this.add.text(cx, labelY, '출조 버스', worldLabelStyle(10)).setOrigin(0.5, 0).setDepth(labelDepth);
       objs.push(lbl);
     }
     if (o.type === 'mailbox') {
-      // 296차 — 이름표 + 깃발(편지가 있으면 올라간다 — `refreshMailMark`가 600ms마다 맞춘다)
-      const lbl = this.add.text(cx, bottomY + 2, '우편함', worldLabelStyle(10)).setOrigin(0.5, 0).setDepth(15);
+      // 296차 — 이름표 + 깃발(편지가 있으면 올라간다 — `refreshMailMark`가 600ms마다 맞춘다) · 386 깃발은 구운 우편함 동쪽 옆
+      const lbl = this.add.text(cx, labelY, '우편함', worldLabelStyle(10)).setOrigin(0.5, 0).setDepth(labelDepth);
       objs.push(lbl);
       this.ensureMailFlagTexture();
-      const flag = this.add.image(cx + 6, bottomY - 26, 'hobj_mailbox_flag').setOrigin(0, 1).setDepth(img.depth + 0.0001).setVisible(this.mailFlagUp());
+      const flag = (pick ? this.add.image(cx + 8, img.y - 17, 'hobj_mailbox_flag') : this.add.image(cx + 6, bottomY - 26, 'hobj_mailbox_flag'))
+        .setOrigin(0, 1).setDepth(img.depth + 0.0001).setVisible(this.mailFlagUp());
       this.mailFlag = flag; objs.push(flag);
     }
     this.homeObjSprites.set(o.instanceId, objs);
     if (o.type === 'farmPlot') this.renderFarmOverlay(o);   // 235차 — 칸마다 자라는 것
   }
 
-  /** 296차 — 우편함 깃발(빨강 · 올라간 모양) */
+  /** 296차 — 우편함 깃발(빨강 · 올라간 모양) · 386 1px 도트(구운 우편함과 같은 입자 — 깃대 · 깃발 · 밝은 윗줄 · 짙은 테) */
   private ensureMailFlagTexture(): void {
     const key = 'hobj_mailbox_flag';
     if (this.textures.exists(key)) return;
     const g = this.add.graphics();
-    const dot = (x: number, y: number, c: number): void => { g.fillStyle(c, 1); g.fillRect(x, y, 2, 2); };
-    for (let y = 0; y < 14; y += 2) dot(0, y, 0x3a2a20);                 // 깃대
-    for (let y = 0; y < 8; y += 2) for (let x = 2; x < 10; x += 2) dot(x, y, y === 0 ? 0xff6a5a : 0xe0463a);   // 깃발
-    g.generateTexture(key, 10, 14);
+    const px = (x: number, y: number, w: number, h: number, c: number): void => { g.fillStyle(c, 1); g.fillRect(x, y, w, h); };
+    px(0, 0, 3, 12, 0x2c2a36);                                            // 깃대 테
+    px(1, 0, 1, 12, 0x6a6f78);                                            // 깃대
+    px(2, 0, 7, 6, 0x2c2a36);                                             // 깃발 테
+    px(2, 1, 6, 4, 0xd9402c);                                             // 깃발
+    px(2, 1, 6, 1, 0xff7a5a);                                             // 윗줄 빛
+    g.generateTexture(key, 9, 12);
     g.destroy();
   }
 
@@ -7258,6 +7336,12 @@ export class RegionFieldScene extends Phaser.Scene {
       if (!canInteract) continue;
       const fw = o.fw ?? 1, fh = o.fh ?? 1;
       const cx = o.tx * TR + (fw * TR) / 2, cy = o.ty * TR + (fh * TR) / 2;
+      // 386 — 보건소는 건물 한 채(7 × 4칸) — 문 앞에서만 들어간다(뒤 · 옆 벽에서 잡히지 않게)
+      if (o.type === 'clinic') {
+        const d = Math.hypot(cx - px, o.ty * TR + fh * TR + 10 - py);
+        if (d < bestDist) { bestDist = d; nearest = o; }
+        continue;
+      }
       const d = Math.hypot(cx - px, cy - py);
       if (d < bestDist + Math.max(fw, fh) * TR * 0.4) { bestDist = d; nearest = o; }
     }
@@ -7285,8 +7369,8 @@ export class RegionFieldScene extends Phaser.Scene {
     label: Phaser.GameObjects.Text;
     mark?: Phaser.GameObjects.Image;
     markKey?: string;
-    /** 마커 쪽(부호 — 양수 = 이름표 오른쪽 · 음수 = 왼쪽 · 258차). 집에 있을 때는 문 위 x 오프셋. 걸으면 따라간다(166차) */
-    markDx?: number;
+    /** 386 — 바로 앞 표시(쪽지가 바뀌는 순간 연출 — 진행 중 → 끝낼 수 있음이면 도장) */
+    prevMarkKey?: string;
     /** 166차 — 자유 행동(3x3 배회·낚시·좌판·순찰). 이미지는 `ai.image === actor` */
     ai?: StoryNpcActor;
     /** 214차 — 일과 밖 시간에 머무는 집의 문 앞(발 좌표 · 타일) */
@@ -8063,7 +8147,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 341차 — 소품 움직임에 쓰는 바람(2초마다 다시 읽는다). dev에서는 `globalThis.__WIND = [m/s, 불어오는 쪽 도]`로 바꿔 본다 */
   private animWind = { at: -1e9, ms: 0, deg: 0 };
   private stepPropAnims(time: number): void {
-    if (!this.chunks) return;
+    if (!this.chunks && this.homeSway.length === 0) return;
     if (time - this.animWind.at > 2000) {
       const kma = ExternalDataStore.getKmaWeather(this.region);
       const marine = ExternalDataStore.getRegionMarineWeather(this.region);
@@ -8074,6 +8158,15 @@ export class RegionFieldScene extends Phaser.Scene {
         ms: dev?.[0] ?? kma?.windSpeedMs ?? marine?.windSpeedMs ?? env?.weather.windSpeedMs ?? 0,
         deg: dev?.[1] ?? kma?.windDirectionDeg ?? env?.weather.windDirectionDeg ?? 270,
       };
+    }
+    if (!this.chunks) {
+      // 386 — 홈타운 마당 나무(구운 그림) — 심리스 소품과 같은 흔들림 칸
+      for (const a of this.homeSway) {
+        if (!a.img.active) continue;
+        const k = swayFrame(time, this.animWind.ms, this.animWind.deg, a.img.x, a.img.y, a.phase) + 2;
+        if (k !== a.cur) { a.cur = k; a.img.setTexture(a.frames[k]!); }
+      }
+      return;
     }
     this.chunks.updatePropAnims(time, this.animWind.ms, this.animWind.deg, this.cameras.main.worldView);
     this.stepWaves(time);
@@ -8390,6 +8483,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updatePlayerUmbrella();
     this.umbrellaDrips?.update(delta, this.dripWeather && !this.interior, cam.worldView);
     const px = this.playerBody.x, py = this.playerBody.y;
+    this.swayNpcMarks(this.time.now);
     if (this.cinematicActive) {
       // 167차 — 컷씬 배우들의 걷기 프레임(임시 배우·트리거 인물·플레이어)
       for (const e of this.sceneExtras) { e.spr.update(delta, e.walking); e.spr.image.setDepth(20 + (e.spr.image.y - e.spr.footPad) * Y_SORT.k + 0.0006); }
@@ -8475,21 +8569,33 @@ export class RegionFieldScene extends Phaser.Scene {
     const manualReady = StoryStore.sceneObjectivesFor(npcId).length > 0;
     if (q.completable.length > 0 || manualReady) return mini ? 'mm_ready' : 'mk_ready';
     if (q.offer.length > 0) return mini ? 'mm_quest' : 'mk_quest';
+    if (!mini && q.active.length > 0) return 'mk_going';   // 386 — 맡은 일이 진행 중이면 옅은 쪽지(필드만)
     return null;
   }
 
   /**
-   * 258차 — 의뢰 표시(노란 물음표 · 빨간 느낌표)를 **이름표 옆**에 둔다. 이름 반폭 + 틈 3px + 표시 반폭 8px만큼 비켜
-   * 이름표와 같은 높이에 선다 — 인물 그림에 겹치지 않는다. 쪽은 `markDx` 부호(오른쪽이 붐비면 왼쪽).
+   * 386 — 의뢰 쪽지는 **이름표 바로 위 한가운데**에 선다(시안 가안 · 사용자 결정). 건물 · 지붕보다 늘 위(깊이 47 — 밤 · 날씨 막 위)라
+   * 건물 뒤에 선 사람도 쪽지는 보인다. 그 사람과 [F]로 말할 수 있을 만큼 가까우면 감춘다(머리 위 안내와 겹치지 않게).
    * 집에 있어 이름표를 감춘 사람은 문 위에 둔다.
    */
   private placeNpcMark(n: (typeof this.storyNpcs)[number]): void {
     if (!n.mark) return;
-    const depth = 20 + n.y * Y_SORT.k + 0.0008;
-    if (n.atHome) { n.mark.setPosition(n.x + (n.markDx ?? 14), n.y - TR - 18).setDepth(depth); return; }
+    const below = QUEST_NOTE_H - QUEST_NOTE_PIN_Y;   // 축(압정)에서 쪽지 바닥까지
+    if (n.atHome) { n.mark.setPosition(n.x, n.y - TR - 6 - below).setDepth(QUEST_NOTE_DEPTH); return; }
     const lb = n.label;
-    const side = (n.markDx ?? 14) < 0 ? -1 : 1;
-    n.mark.setPosition(Math.round(lb.x + side * (lb.width / 2 + 3 + 8)), Math.round(lb.y - lb.height / 2)).setDepth(depth);
+    n.mark.setPosition(Math.round(lb.x), Math.round(lb.y - lb.height - 2 - below)).setDepth(QUEST_NOTE_DEPTH);
+  }
+
+  /** 386 — 쪽지가 바람에 나부낀다(실측 풍속 — 압정이 축) · 말 걸 거리면 감춘다. 매 프레임 */
+  private swayNpcMarks(time: number): void {
+    const wind = Math.min(1, this.carryWind().ms / 10);
+    for (const n of this.storyNpcs) {
+      const m = n.mark;
+      if (!m) continue;
+      m.setVisible(this.nearNpc !== n.def && !this.cinematicActive && (n.atHome || n.label.visible));
+      const ph = n.x * 0.013;
+      m.setAngle(Math.sin(time / (520 - wind * 220) + ph) * (2 + wind * 7));
+    }
   }
 
   /** 필드 NPC 머리 위 마커 + 미니맵 마커 갱신 (스토리 상태가 바뀔 때만 실제 교체) */
@@ -8505,17 +8611,20 @@ export class RegionFieldScene extends Phaser.Scene {
         n.mark = undefined;
         n.markKey = key ?? undefined;
         if (key) {
-          // 258차 — 이름표 옆(사용자 「'정옥선'이라는 이름 왼쪽이나 오른쪽에」 — 구: 몸통 우상단이라 인물 그림에 겹쳤다).
-          // 오른쪽에 여유가 없으면(맵 끝 · 옆 사람 이름표) 왼쪽으로 (사용자 지시 "여유 공간에 따라")
-          const reach = n.label.width / 2 + 22;
-          const crowdedRight = n.x + reach + 8 > this.cols * TR
-            || this.storyNpcs.some((o) => o !== n && Math.abs(o.y - n.y) < 24 && o.x > n.x && o.x - o.label.width / 2 - (n.x + reach) < 4);
-          n.markDx = crowdedRight ? -14 : 14;
-          const img = addPixelIcon(this, key, n.x + n.markDx, n.y - 26, 16);
-          if (img) { n.mark = img; this.placeNpcMark(n); }
+          // 386 — 쪽지(압정 꽂은 새 부탁 · 도장 찍힌 끝낼 것 · 옅은 진행 중). 압정 자리가 축이라 바람에 그 점을 두고 흔들린다
+          ensureQuestNoteTextures(this);
+          const kind: QuestNoteKind = key === 'mk_ready' ? 'ready' : key === 'mk_quest' ? 'new' : 'going';
+          const img = this.add.image(n.x, n.y, QUEST_NOTE_KEY[kind]).setOrigin(0.5, QUEST_NOTE_PIN_Y / QUEST_NOTE_H);
+          if (kind === 'going') img.setAlpha(0.8);
+          const was = n.prevMarkKey;
+          n.mark = img; this.placeNpcMark(n);
+          // 새로 생긴 쪽지는 팔랑 내려앉고, 진행 중 → 끝낼 수 있음은 도장을 「쾅」 찍는다
+          if (kind === 'ready' && was === 'mk_going') this.tweens.add({ targets: img, scale: { from: 1.6, to: 1 }, duration: 260, ease: 'Back.easeOut' });
+          else if (kind === 'new' && was !== 'mk_quest') { const y0 = img.y; img.setY(y0 - 10).setAlpha(0); this.tweens.add({ targets: img, y: y0, alpha: 1, duration: 380, ease: 'Sine.easeOut' }); }
         }
-        // 216차 — 그 사람 집 안이면 방 안 머리 위 표시도 같이 바꾼다
-        if (this.interiorAt?.npcId === n.def.npcId) this.interior?.setMark(n.def.npcId, key);
+        n.prevMarkKey = key ?? undefined;
+        // 216차 — 그 사람 집 안이면 방 안 머리 위 표시도 같이 바꾼다(386 — 진행 중 쪽지는 바깥만)
+        if (this.interiorAt?.npcId === n.def.npcId) this.interior?.setMark(n.def.npcId, key === 'mk_going' ? null : key);
       }
       const mk = this.npcMarkerIcon(n.def.npcId, true);
       // 의뢰가 없어도 인물은 미니맵에 남는다 (143차 — 바닥 이름표를 끈 대신)
