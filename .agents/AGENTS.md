@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 389 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 390 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-16 389차) — 어촌계 공동작업을 손으로(양망 보조 · 걸린 것 떼기 · 미역 고르기) · 앞뒤 짧은 연출 · 이야기 작업 방식**
+**최근 변경 (2026-12-16 390차) — 앞 이야기 없는 일감 28개의 짧은 연출**
+
+- 일감을 고르면 장면 — 그 사람의 맡기는 말 → 일하는 동안(대화창 박자 `work` — 주인공 속말 · 일 소리 · 말 멈춤) → 끝 말 + 몸짓 → 「(품삯 N원)」(core `DayJobScenes` · client `DialoguePanel.playJobScene`).
+- 품삯은 끝 줄까지 다 읽은 뒤(`work()`) — 장면 도중 닫으면 일하지 않은 것. 이제 클릭 한 줄로 끝나는 일감은 없다(손일 2 · 장면 28).
+- 상세: [390 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-390-day-job-short-scenes.md).
+
+**이전 변경 (2026-12-16 389차) — 어촌계 공동작업을 손으로(양망 보조 · 걸린 것 떼기 · 미역 고르기) · 앞뒤 짧은 연출 · 이야기 작업 방식**
 
 - 공동작업 일감 = 앞 장면 → 놀이 창 셋(core `CoopWorkGame` 판정 · client `ui/CoopWorkPanel.ts`) → 등급 품삯(×1.2 · ×1 · ×0.7) → 뒤 장면(core `CoopWorkScenes` — 서툴렀던 곳 한마디).
 - 일감 갈래 셋(클릭 `work` · 운반 `takeDelivery` · 손일 `settlePlayJob`)이 같은 판정 `workBlock` · 정산 `payJob` · `opensWith`(공동작업 = M1-10 받은 뒤).
@@ -346,10 +352,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 외출증 세 횟집 = 이야기 운반(`STORY_DELIVERIES`) · 「외출증」 대사 사용자 변경안 · 일지 조행록 아버지의 마지막 장(`FATHER_LAST_PAGE`).
 - M1 대사 다듬기 · 기준 STORY_SPEC §8-4(토막 금지 · 말끝 묶음 · 노인 사투리) · 일감 이력 = 그 사람과 처음 엮이는 이야기.
 - 상세: [388 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-388-ice-delivery-dialogue-polish.md).
-
-**이전 변경 (2026-12-15 387차) — 「외출증」 시나리오 점검 페이지 · 홈타운 차선 도로 · 들풀 · 쪽지 두 장 겹침**
-
-- 「외출증」(M6-05) 흐름을 플레이 순서대로 펼친 점검 아티팩트(원본 `docs/artifacts/review/m6-05-day-pass.html`) — 얼음 나르기가 대화창 일감 줄 · 하루 2회 · 입원 중 좌판 등 어긋남 열 가지 · 고칠 길은 사용자 결정 대기.
-- 홈타운: 정류장에서 동쪽 밖으로 나가는 차선 도로 · 들풀(푸아송 디스크) · 나무 7그루(`field/HomeYardDecor.ts`).
-- 의뢰가 둘 이상이면 머리 위 쪽지 두 장 겹침 · 미니맵 · 지도 의뢰 표시도 쪽지 모양.
-- 상세: [387 워크로그](../docs/wiki/03-WORKLOG/2026-12-15-387-day-pass-review-hometown-road-note-stack.md).

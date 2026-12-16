@@ -356,6 +356,9 @@ export {
   COOP_PRE_FIRST, COOP_PRE_DAILY, COOP_GO, COOP_WEAK_LINE, COOP_AFTER, COOP_SHOUT, coopWeakness, coopAfterLines, coopPreLines,
 } from './db-schema/CoopWorkScenes.js';
 export type { CoopLine, CoopWeakness, CoopStats } from './db-schema/CoopWorkScenes.js';
+// 390차 — 앞 이야기 없는 일감의 짧은 연출
+export { DAY_JOB_SCENES, dayJobSceneOf } from './db-schema/DayJobScenes.js';
+export type { DayJobScene } from './db-schema/DayJobScenes.js';
 export type {
   ForageGameInput, ForageGameState, ForageGameLoss, SnatchState, PryState, DigState, PullState,
 } from './simulation/ForageMinigame.js';

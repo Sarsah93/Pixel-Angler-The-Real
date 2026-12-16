@@ -2026,6 +2026,12 @@ class StoryStoreManager {
   }
 
   // ── 389차 손으로 하는 일(공동작업) ─────────────────────────
+  /** 390차 — 일감을 맡을 수 없는 까닭(없으면 null) — 장면을 열기 전에 묻는다 */
+  jobBlock(jobId: string): string | null {
+    const job = getDayJob(jobId);
+    return job ? this.workBlock(job) : '없는 일감입니다.';
+  }
+
   /** 손으로 하는 일을 시작할 수 있나(까닭 · 없으면 null) */
   playBlock(jobId: string): string | null {
     const job = getDayJob(jobId);

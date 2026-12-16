@@ -60,8 +60,9 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { getDayJob, COOP_GO, type CoopLine, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
+import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
+import { playSfx, SFX_RECIPES, type SfxName } from '../audio/SfxBank.js';   // 390차 — 일하는 동안 소리
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
 import { takeLateStoryPet, lateTakeLog, defaultName } from './LatePetFlow.js';
 import { NameDialog } from './Dialogs.js';
@@ -147,7 +148,9 @@ type Cue =
   | { cue: 'line'; who: string; text: string; act?: TalkActId }
   | { cue: 'act'; who: string; act: TalkActId; to?: string; item?: string }
   | { cue: 'give'; talk: StoryTalkDef; node: string; index: number }
-  | { cue: 'goto'; talk: StoryTalkDef; node: string };
+  | { cue: 'goto'; talk: StoryTalkDef; node: string }
+  /** 390차 — 일하는 동안(주인공의 속말 · 일 소리 · 말이 멈춘다) */
+  | { cue: 'work'; text: string; sfx: string; ms: number };
 type QItem = string | Cue;
 
 /** 화면 상태 — 인사 → 기본 선택 → 퀘스트 → 응답 → 일감 · 물어보기(253차) · 이어지는 대화(254차) */
@@ -1247,6 +1250,7 @@ export class DialoguePanel extends DraggablePanel {
         return;
       }
       case 'act': this.playAct(c); return;
+      case 'work': this.playWork(c); return;
       case 'give': {
         const r = StoryStore.talkGive(c.talk, c.node, c.index);
         if (r?.moved.length) this.refreshPortrait();
@@ -1286,6 +1290,22 @@ export class DialoguePanel extends DraggablePanel {
       ms = Math.max(900, Math.round((def?.ms ?? 1000) * 0.8));
     }
     this.actTimer = this.scene.time.delayedCall(ms, () => this.actDone());
+  }
+
+  /**
+   * 390차 — 일하는 동안: 말을 멈추고(▼ 없음 · 입력 받지 않음) 주인공의 속말을 흐린 글빛으로 보이며 일 소리를 몇 번 낸다.
+   * 끝나면 몸짓과 같은 길(`actDone`)로 다음 박자를 새 쪽에 찍는다.
+   */
+  private playWork(c: Extract<Cue, { cue: 'work' }>): void {
+    this.actBusy = true;
+    this.showCaret(false);
+    this.setSpeaker('player');
+    this.logDone = ''; this.typingPara = ''; this.typed = 0;
+    this.logInner?.setY(0);
+    this.logText?.setAlpha(1).setColor(COL.narr).setText(t(c.text));
+    const sfx = (c.sfx in SFX_RECIPES ? c.sfx : 'work_step') as SfxName;
+    for (let i = 0; i < 3; i++) this.scene.time.delayedCall(i * Math.round(c.ms / 3), () => { if (this.actBusy) playSfx(sfx, { gain: 0.7 }); });
+    this.actTimer = this.scene.time.delayedCall(c.ms, () => this.actDone());
   }
 
   /** 몸짓이 끝났다 — 다음 박자는 새 쪽에서 */
@@ -1570,6 +1590,9 @@ export class DialoguePanel extends DraggablePanel {
           }
           // 389차 — 손으로 하는 일: 그 사람이 그 자리에서 한두 마디 → 내가 나선다 → 놀이 창
           if (job.play) { this.enterPlayJob(job.id); return; }
+          // 390차 — 앞 이야기 없는 일감: 짧은 장면(맡기는 말 → 일하는 동안 → 끝내고 하는 말 → 품삯)
+          const scene = dayJobSceneOf(job.id);
+          if (scene) { this.playJobScene(job, scene); return; }
           const res = StoryStore.work(job.id);
           this.lastWorkMsg = res.ok
             ? `${(en ? job.flavorEn : res.flavorKo) ?? ''} (품삯 ${(res.wage ?? 0).toLocaleString()}원)`
@@ -1597,6 +1620,32 @@ export class DialoguePanel extends DraggablePanel {
       { label: en ? go.en : go.ko, disabled: !this.onScene, action: () => this.requestScene({ kind: 'playJob', jobId }) },
       this.backRow(),
     ], true);
+  }
+
+  /**
+   * 390차 — 일감 짧은 장면. 품삯은 끝 말까지 다 찍힌 뒤에 들어온다(`StoryStore.work`).
+   * 막힌 일감(지침 · 몫 다함 · 레벨)은 장면을 열지 않고 까닭을 일감 화면 맨 위에 보인다.
+   */
+  private playJobScene(job: DayJobDef, scene: DayJobScene): void {
+    const block = StoryStore.jobBlock(job.id);
+    if (block) { this.lastWorkMsg = `일할 수 없습니다 — ${block}`; this.enterJobs(); return; }
+    const en = getLocale() === 'en';
+    const items: QItem[] = [
+      { cue: 'line', who: this.npcId, text: DialoguePanel.quote(en ? scene.startEn : scene.startKo) },
+      { cue: 'work', text: en ? job.flavorEn : job.flavorKo, sfx: scene.sfx ?? 'work_step', ms: 1800 },
+      { cue: 'line', who: this.npcId, text: DialoguePanel.quote(en ? scene.endEn : scene.endKo), act: scene.endAct },
+      `(품삯 ${StoryStore.jobWage(job).toLocaleString()}원)`,
+    ];
+    if (scene.endAct) this.beginStage();
+    // 품삯 줄까지 다 읽은 뒤에 일한 것으로 친다(표기 = 지급 — 같은 식 `jobWage`)
+    this.play(items, [], true, () => {
+      const res = StoryStore.work(job.id);
+      if (!res.ok) this.lastWorkMsg = `일할 수 없습니다 — ${res.reason ?? ''}`;
+      this.play([], [
+        { label: '다른 일도 있을까요?', action: () => { this.view = 'jobs'; this.enterJobs(); } },
+        this.exitRow(),
+      ], true);
+    });
   }
 
   /** 389차 — 공동작업 대사 → 대본 줄 */
