@@ -33,19 +33,19 @@ export const TALKS_M3: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(G, '…누구냐.', '...Who are you?', { act: 'look_up' }),
-        line(P, '속초 동명항 어촌계에서 보내서 왔습니다. 배를 배우라고요.', 'The Dongmyeong co-op in Sokcho sent me. To learn on a boat.'),
+        line(P, '속초 동명항 어촌계에서 왔어요. 배에서 배우라고 보내셨어요.', 'The Dongmyeong co-op in Sokcho sent me. To learn on a boat.'),
         line(G, '들었다. 남의 배 얻어 타는 것도 이번이 마지막이라더군.', "I heard. They said this is your last time riding on someone else's boat."),
         line(P, '…네. 이 배가 고래마루죠?', '...Yes. This is the Goraemaru?'),
         line(G, '그래. 탈 거면 명부에 이름 써. 조끼 입고.', "It is. If you're getting on, write your name in the register. Put on a vest."),
         line(P, '그게 다인가요?', 'Is that all?'),
         line(G, '배에서 뛰면 내린다. 그게 다야.', "Run on my deck and you're off. That's all."),
         line(P, '타고 나면 제가 뭘 하면 될까요?', 'And once I am aboard, what do I do?'),
-        line(G, '내가 배 세운 자리에서 방어 한 마리. 그리고 한 항차 버텨.', 'One yellowtail, from the spot where I stop the boat. And last out one whole trip.'),
+        line(G, '내가 배 세운 자리에서 방어 한 마리 올리고, 한 항차 버텨.', 'One yellowtail, from the spot where I stop the boat. And last out one whole trip.'),
         line(G, '처음 타는 놈한텐 그게 제일 어렵다.', "For a first-timer, that's the hard part.", { act: 'look_sea' }),
       ], {
         choices: [
-          opt('sign', '이름 쓰고 조끼 입겠습니다', "I'll sign and put on a vest", {
-            say: ['어촌계 소개로 왔으니 잘 부탁드립니다. 이름 쓰고 조끼 입겠습니다.', "The co-op introduced me, so I hope you'll have me. I'll sign and put on a vest."],
+          opt('sign', '이름 쓰고 조끼 입을게요', "I'll sign and put on a vest", {
+            say: ['어촌계 소개로 왔어요. 잘 부탁드려요. 이름 쓰고 조끼 입을게요.', "The co-op introduced me, so I hope you'll have me. I'll sign and put on a vest."],
             next: 'sign' }),
           opt('why_list', '명부엔 왜 꼭 이름을 써야 하나요?', 'Why must I write my name in the register?', {
             say: ['그런데 명부에는 왜 꼭 이름을 써야 하나요?', 'But why do I have to write my name in the register?'],
@@ -62,7 +62,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(P, '…짐이요.', '...Cargo.'),
         line(G, '처음 타는 놈은 배 가운데 앉아. 거기가 제일 덜 흔들린다.', 'First-timers sit mid-ship. It rocks least there.'),
         line(G, '방어 한 마리 올리고 한 항차 버티면, 그때부터 짐 말고 사람으로 쳐 주지.', "Land one yellowtail and last a trip, and from then on I'll count you as a person, not cargo."),
-        line(P, '알겠습니다.', 'Understood.'),
+        line(P, '알겠어요.', 'Understood.'),
       ], {
         end: endTalk({ accept: true, offer: 'sign_on' }),
         note: ['고만석 씨는 소개는 부두에서 끝이라며, 배에 오르면 누구든 같은 짐이라고 했다. 방어 한 마리에 한 항차를 버티면 그때 사람으로 쳐 주겠다고.',
@@ -76,7 +76,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(G, '그래. 다 썼으면 조끼.', "Right. When you're done, the vest."),
       ], {
         choices: [
-          opt('write', '또박또박 쓰겠습니다', "I'll write it clearly", {
+          opt('write', '또박또박 쓸게요', "I'll write it clearly", {
             end: endTalk({ accept: true, offer: 'ask_list' }),
             note: ['명부는 사람이 없어졌을 때 제일 먼저 꺼내 보는 종이라고 했다. 이름을 또박또박 썼다.',
               'The register is the first thing they pull out when someone goes missing, he said. I wrote my name clearly.'] }),
@@ -91,7 +91,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(G, '멀미로 내리면 이 배엔 나 혼자 남는다.', "If seasickness got people thrown off, I'd be the only one left on this boat."),
         act(G, 'laugh'),
         line(G, '토할 거면 바람 불어 가는 쪽으로 해. 거꾸로 하면 네 얼굴로 돌아온다.', 'If you have to be sick, do it downwind. The other way and it comes back in your face.'),
-        line(P, '…명심하겠습니다.', "...I'll keep that in mind."),
+        line(P, '…명심할게요.', "...I'll keep that in mind."),
         line(G, '뛰는 놈은 내리고, 토하는 놈은 탄다. 그게 이 배 규칙이야. 명부부터 써.', "Those who run get off; those who throw up stay on. That's the rule on this boat. Register first."),
       ], {
         end: endTalk({ accept: true, offer: 'seasick_joke' }),
@@ -204,7 +204,7 @@ export const TALKS_M3: StoryTalkDef[] = [
           'Go Manseok said today was jigging. Drop a metal jig to the bottom, jerk it up, and the yellowtail bite on the fall — he wanted a winter yellowtail over forty centimeters.'],
       }),
       keep: scene([
-        line(G, '끝까지 하겠다는 놈이 세 번 올리고 팔이 끝난다.', 'The ones who say they will keep at it are done after three lifts. Their arms give out.'),
+        line(G, '끝까지 하겠다는 놈들이 세 번 올리고 나면 팔이 끝난다.', 'The ones who say they will keep at it are done after three lifts. Their arms give out.'),
         line(P, '세 번이요?', 'Three?'),
         line(G, '힘으로 치니까.', 'Because they jerk with muscle.'),
       ], {
@@ -323,21 +323,21 @@ export const TALKS_M3: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(C, '필기 붙었다며. 이제 실기다.', 'Heard you passed the written. Now the practical.'),
-        line(P, '실기는 뭘 보나요?', "What's on the practical?"),
-        line(C, '계류, 변침, 인명구조. 세 가지.', 'Mooring, course change, rescue. Three things.'),
-        line(P, '계류는 부두에 배를 대는 거고… 변침은 방향을 바꾸는 거죠?', "Mooring is bringing her alongside the dock... and a course change is turning, right?"),
+        line(P, '실기는 뭘 봅니까?', "What's on the practical?"),
+        line(C, '계류, 변침, 인명구조 세 가지를 본다.', 'Mooring, course change and rescue — three things.'),
+        line(P, '계류는 부두에 배를 대는 거고… 변침은 방향을 바꾸는 거 맞습니까?', "Mooring is bringing her alongside the dock... and a course change is turning, right?"),
         line(C, '그래. 말로는 쉽다.', 'Right. Easy to say.', { act: 'nod' }),
         line(C, '소형선박조종사 실기다. 붙으면 배를 몰 자격이 생긴다.', "It's the small-vessel operator practical. Pass it and you're qualified to handle a boat."),
-        line(P, '…떨어지면요?', '...And if I fail?'),
+        line(P, '…떨어지면 어떻게 됩니까?', '...And if I fail?'),
         line(C, '한 번 떨어져도 돼.', 'You can fail once.'),
         line(C, '두 번은 안 봐 준다.', 'Twice, no mercy.'),
       ], {
         choices: [
-          opt('trust', '한 번은 떨어져도 된다는 말, 믿을게요', "I'll trust that one failure is allowed", {
-            say: ['한 번은 떨어져도 된다는 말, 믿고 해 볼게요.', "I'll trust what you said — that one failure is allowed — and give it a go."], next: 'trust' }),
-          opt('rescue', '인명구조는 어떻게 보나요?', 'How do they test the rescue?', {
-            say: ['인명구조는 어떻게 보나요? 사람이 진짜 물에 빠지나요?', 'How do they test the rescue? Does a real person go in the water?'], next: 'rescue' }),
-          opt('twice', '두 번째도 떨어지면 어떻게 돼요?', 'What happens if I fail twice?', { next: 'twice' }),
+          opt('trust', '한 번은 떨어져도 된다는 말, 믿겠습니다', "I'll trust that one failure is allowed", {
+            say: ['한 번은 떨어져도 된다는 말, 믿고 해 보겠습니다.', "I'll trust what you said — that one failure is allowed — and give it a go."], next: 'trust' }),
+          opt('rescue', '인명구조는 어떻게 봅니까?', 'How do they test the rescue?', {
+            say: ['인명구조는 어떻게 봅니까? 사람이 진짜 물에 빠집니까?', 'How do they test the rescue? Does a real person go in the water?'], next: 'rescue' }),
+          opt('twice', '두 번째도 떨어지면 어떻게 됩니까?', 'What happens if I fail twice?', { next: 'twice' }),
         ],
         note: ['어촌계에서 이제 실기라고 했다. 계류, 변침, 인명구조를 보는 소형선박조종사 실기로, 한 번은 떨어져도 되지만 두 번은 안 봐준다고 했다.',
           'The co-op said it was time for the practical — the small-vessel operator test of mooring, course change and rescue. Failing once is allowed; twice, no mercy.'],
@@ -354,9 +354,9 @@ export const TALKS_M3: StoryTalkDef[] = [
       }),
       rescue: scene([
         line(C, '사람 대신 부이 하나를 던진다. 그걸 사람이라고 생각하고 건져.', 'They throw a buoy in place of a person. Treat it as a person and pull it out.'),
-        line(P, '부이라면 좀 마음이 놓이네요.', "A buoy — that's a relief."),
+        line(P, '부이라면 좀 마음이 놓입니다.', "A buoy — that's a relief."),
         line(C, '마음 놓지 마. 바람을 안고 다가가고, 가까워지면 기어를 빼.', "Don't relax. Come at it into the wind, and when you're close, take it out of gear."),
-        line(P, '기어는 왜요?', 'Why out of gear?'),
+        line(P, '기어는 왜 뺍니까?', 'Why out of gear?'),
         line(C, '프로펠러가 사람을 다치게 한다. 그거 하나 틀리면 나머지를 다 잘해도 떨어진다. 잊지 말고 가.', "The propeller hurts people. Get that one wrong and you fail, however well you do the rest. Don't forget it."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_rescue' }),
@@ -366,16 +366,16 @@ export const TALKS_M3: StoryTalkDef[] = [
       twice: scene([
         line(C, '그럼 한 철 늦는 거지. 면허는 안 도망간다.', "Then you're a season late. The license won't run away."),
         line(C, '대신 네 배가 한 철 늦게 온다.', 'But your own boat comes a season later.'),
-        line(P, '…그건 좀 무섭네요.', "...That's a little scary."),
+        line(P, '…그건 좀 무섭습니다.', "...That's a little scary."),
         line(C, '겁주려는 말 아니다. 두 번째엔 손이 덜 떤다. 다들 그랬어.', "I'm not trying to scare you. Your hands shake less the second time. Everyone's did."),
       ], {
         choices: [
-          opt('practice', '계류부터 연습해 둘게요', "I'll practice mooring first", {
+          opt('practice', '계류부터 연습해 두겠습니다', "I'll practice mooring first", {
             end: endTalk({ accept: true, offer: 'ask_twice' }),
             note: ['두 번째에도 떨어지면 한 철 늦는 거라고, 두 번째엔 손이 덜 떤다고 했다. 떨어질 걱정은 접고 계류부터 연습하기로 했다.',
               'Fail twice and I lose a season, I was told — but hands shake less the second time. I put the worry aside and decided to practice mooring first.'] }),
-          opt('scrape', '부두를 긁으면 수리비는요?', 'And if I scrape the dock, who pays?', {
-            say: ['그럼 연습하다 부두를 긁으면, 수리비는 어촌계에서 내 주시나요?', 'So if I scrape the dock while practicing, does the co-op pay for repairs?'], next: 'scrape' }),
+          opt('scrape', '부두를 긁으면 수리비는 어떻게 됩니까?', 'And if I scrape the dock, who pays?', {
+            say: ['그럼 연습하다 부두를 긁으면, 수리비는 어촌계에서 내 주십니까?', 'So if I scrape the dock while practicing, does the co-op pay for repairs?'], next: 'scrape' }),
         ],
         note: ['두 번째도 떨어지면 어떻게 되느냐고 물었다. 면허는 안 도망가지만 내 배가 한 철 늦게 온다고 했다.',
           "I asked what happens if I fail twice. The license won't run away, I was told, but my own boat will come a season later."],
@@ -395,26 +395,26 @@ export const TALKS_M3: StoryTalkDef[] = [
     id: 'm3_03_done', questId: 'M3-03', at: 'complete', npcId: C, start: 'start',
     nodes: {
       start: scene([
-        line(P, '합격했어요.', 'I passed.'),
-        line(C, '봤다. 소형선박조종사.', 'I saw. Small-vessel operator.', { act: 'peer' }),
+        line(P, '합격했습니다.', 'I passed.'),
+        line(C, '봤다. 소형선박조종사 합격이다.', 'I saw. Small-vessel operator.', { act: 'peer' }),
         line(C, '이제 배를 몰 자격이 있다.', "You're qualified to handle a boat now."),
-        line(P, '…아직 실감이 안 나요.', "...It hasn't sunk in yet."),
+        line(P, '…아직 실감이 안 납니다.', "...It hasn't sunk in yet."),
         line(C, '계에서 축하금이다. 배값엔 한참 모자라지만.', "Here's a gift from the co-op. Nowhere near the price of a boat, mind."),
       ], {
         choices: [
-          opt('failed_once', '한 번 떨어지고, 두 번째에 됐어요', 'I failed once and passed the second time', {
-            say: ['한 번 떨어졌어요. 두 번째에 됐고요.', 'I failed once. Passed on the second try.'], next: 'failed_once' }),
-          opt('boat_dream', '이제 제 배를 갖고 싶어요', 'Now I want a boat of my own', {
-            say: ['이제… 제 배를 갖고 싶어요.', 'Now... I want a boat of my own.'], next: 'boat_dream' }),
-          opt('show_okseon', '합격증은 정옥선 씨께 먼저 보여 드릴게요', "I'll show the certificate to Okseon first", {
-            say: ['합격증은 정옥선 씨께 먼저 보여 드리려고요.', "I'm going to show the certificate to Okseon first."], next: 'show_okseon' }),
+          opt('failed_once', '한 번 떨어지고, 두 번째에 붙었습니다', 'I failed once and passed the second time', {
+            say: ['한 번 떨어졌습니다. 두 번째에 붙었습니다.', 'I failed once. Passed on the second try.'], next: 'failed_once' }),
+          opt('boat_dream', '이제 제 배를 갖고 싶습니다', 'Now I want a boat of my own', {
+            say: ['이제… 제 배를 갖고 싶습니다.', 'Now... I want a boat of my own.'], next: 'boat_dream' }),
+          opt('show_okseon', '합격증은 정옥선 씨께 먼저 보여 드리겠습니다', "I'll show the certificate to Okseon first", {
+            say: ['합격증은 정옥선 씨께 먼저 보여 드리려고 합니다.', "I'm going to show the certificate to Okseon first."], next: 'show_okseon' }),
         ],
         note: ['실기에 붙었다. 어촌계에서 축하금 봉투를 내주며, 배값엔 한참 모자란다고 했다.',
           'I passed the practical. The co-op handed me an envelope of congratulation money — nowhere near the price of a boat, they said.'],
       }),
       failed_once: scene([
         line(C, '그게 정상이다. 한 번에 붙은 놈이 배를 더 잘 긁는다.', 'That is normal. The ones who pass first try scrape more boats later.'),
-        line(P, '계류에서 부두를 그었어요.', 'I scraped the dock mooring.'),
+        line(P, '계류에서 부두를 그었습니다.', 'I scraped the dock mooring.'),
         line(C, '떨어진 날 뭘 틀렸는지 적어 둬라.', 'Write down what you got wrong the day you failed.'),
       ], {
         end: endTalk({ complete: 'failed_once', lineKo: '계류에서 한 번 긁은 놈은 평생 계류 앞에서 숨을 한 번 더 고른다. 그 숨이 배를 살린다.', lineEn: 'Anyone who scraped once mooring takes one more breath before every mooring for life. That breath saves boats.' }),
@@ -433,7 +433,7 @@ export const TALKS_M3: StoryTalkDef[] = [
       show_okseon: scene([
         line(C, '그래라. 네 보증 선 사람이 그 사람이다.', "Do that. She's the one who vouched for you.", { act: 'nod' }),
         act(C, 'silence'),
-        line(P, '좋아하실까요?', 'Do you think she will be pleased?'),
+        line(P, '좋아하시겠습니까?', 'Do you think she will be pleased?'),
       ], {
         end: endTalk({ complete: 'show_okseon', lineKo: '가거든 합격증보다 얼음부터 날라. 그 사람은 축하는 손으로 하는 거라고 생각하는 사람이니까.', lineEn: "When you go, carry her ice before you show the certificate. She thinks congratulations are done with your hands." }),
         note: ['합격증을 정옥선 씨께 먼저 보여 드리겠다고 했다. 어촌계 사람은 내 보증을 선 사람이 그분이라며, 가거든 얼음부터 나르라고 했다.',
@@ -597,7 +597,7 @@ export const TALKS_M3: StoryTalkDef[] = [
       ], {
         choices: [
           opt('back', '돌아갈게요. 고기는 다음에 낚으면 돼요', "I'll turn back. Fish can wait", {
-            say: ['안개가 보이면 돌아가겠습니다. 고기는 다음에 낚으면 돼요.', "When I see the fog, I'll turn back. The fish can wait for another day."], next: 'back' }),
+            say: ['안개가 보이면 돌아갈게요. 고기는 다음에 낚으면 돼요.', "When I see the fog, I'll turn back. The fish can wait for another day."], next: 'back' }),
           opt('fog', '해무는 얼마나 빨리 덮쳐요?', 'How fast does sea fog close in?', { next: 'fog' }),
           opt('push', '조금만 더 가 보면 안 될까요?', "Couldn't we push on a little?", {
             say: ['조금만 더 가 보면 안 될까요? 아직 빈손이잖아요.', "Couldn't we go a little further? We'd still be empty-handed."], next: 'push' }),
@@ -720,7 +720,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(O, '볼일이 있어서 왔다. 너한테 시킬 일도 있고.', 'I had business here. And something for you to do.'),
         line(P, '무슨 일인데요?', 'What is it?'),
         line(O, '명태 본 적 있냐?', 'Ever seen a pollock?'),
-        line(P, '…도감에서만요. 포획 금지라고 떠 있던데요.', '...Only in the field guide. It says no take.'),
+        line(P, '…도감 그림으로만요. 잡으면 안 되는 고기라고 적혀 있던데요.', "...Only in the field guide. It says they can't be taken."),
         line(O, '그래. 이제는 그렇다.', "That's right. These days, it does.", { act: 'look_sea' }),
         line(O, '여기 노인들한테 물어라. 명태를 본 적 있냐고. 받아 적어.', "Ask the old folks here. Whether they've ever seen a pollock. Write it down."),
         line(P, '몇 분한테요?', 'How many people?'),
@@ -848,28 +848,28 @@ export const TALKS_M3: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(C, '종묘방류다. 오늘 어촌계가 다 나온다.', "It's restocking day. The whole co-op's out today."),
-        line(P, '방류면… 물고기를 바다에 놓아주는 거죠?', 'Restocking... that means releasing fish into the sea?'),
-        line(C, '치어다. 저 수조에 있는 거 전부.', 'Fry. Everything in those tanks.', { act: 'look_away' }),
-        line(P, '저걸 다요? 몇 마리나 되는데요?', 'All of them? How many are there?'),
+        line(P, '방류면… 물고기를 바다에 놓아주는 겁니까?', 'Restocking... that means releasing fish into the sea?'),
+        line(C, '치어다. 저 수조에 있는 걸 전부 놓는다.', 'Fry. Everything in those tanks goes out.', { act: 'look_away' }),
+        line(P, '저걸 다 말입니까? 몇 마리나 됩니까?', 'All of them? How many are there?'),
         line(C, '수만 마리.', 'Tens of thousands.'),
         line(C, '양동이 들어. 다섯 양동이가 네 몫이다.', 'Pick up a bucket. Five buckets are your share.'),
         line(P, '…다섯 번이요.', '...Five times.'),
         line(C, '그리고 세지 마. 세는 순간 못 놓는다.', "And don't count. The moment you count, you can't let go."),
       ], {
         choices: [
-          opt('own', '제 손으로 바다에 넣는다니, 설레네요', "Putting them in the sea with my own hands — I'm excited", {
-            say: ['제 손으로 바다에 넣는다니, 이상하게 설레네요.', "Putting them into the sea with my own hands — oddly, I'm excited."], next: 'own' }),
-          opt('seed', '종묘가 뭐예요? 어디서 온 거예요?', 'What is seed stock? Where did they come from?', {
-            say: ['종묘가 뭐예요? 이 많은 치어는 다 어디서 온 거예요?', 'What is seed stock? Where did all these fry come from?'], next: 'seed' }),
-          opt('doubt', '놔줘도 금방 잡아먹히지 않나요?', "Won't they just get eaten?", {
-            say: ['놔줘도 금방 다 잡아먹히지 않나요?', "Even if we let them go, won't they all just get eaten?"], next: 'doubt' }),
+          opt('own', '제 손으로 바다에 넣는다니, 설렙니다', "Putting them in the sea with my own hands — I'm excited", {
+            say: ['제 손으로 바다에 넣는다니, 이상하게 설렙니다.', "Putting them into the sea with my own hands — oddly, I'm excited."], next: 'own' }),
+          opt('seed', '종묘가 뭡니까? 어디서 온 겁니까?', 'What is seed stock? Where did they come from?', {
+            say: ['종묘가 뭡니까? 이 많은 치어는 다 어디서 온 겁니까?', 'What is seed stock? Where did all these fry come from?'], next: 'seed' }),
+          opt('doubt', '놔줘도 금방 잡아먹히지 않습니까?', "Won't they just get eaten?", {
+            say: ['놔줘도 금방 다 잡아먹히지 않습니까?', "Even if we let them go, won't they all just get eaten?"], next: 'doubt' }),
         ],
         note: ['종묘방류 날이었다. 어촌계에서 수만 마리 치어 가운데 다섯 양동이를 내 몫으로 맡기며, 세지 말라고 — 세는 순간 못 놓는다고 했다.',
           "It was restocking day. Of the tens of thousands of fry, the co-op gave me five buckets as my share — and told me not to count, because the moment you count you can't let go."],
       }),
       own: scene([
         line(C, '설레는 건 좋다. 대신 쏟지 마라.', "Excitement's fine. Just don't dump them."),
-        line(P, '쏟으면 안 돼요?', "I shouldn't pour them out?"),
+        line(P, '쏟으면 안 됩니까?', "I shouldn't pour them out?"),
         line(C, '높은 데서 부으면 치어가 기절한다. 양동이를 물에 대고 기울여.', 'Pour from high up and the fry get stunned. Put the bucket to the water and tip it.'),
         line(C, '한 양동이에 한 숨. 급하게 부으면 갈매기만 배부르다. 들어.', 'One breath per bucket. Rush it and only the gulls eat well. Pick it up.'),
       ], {
@@ -880,7 +880,7 @@ export const TALKS_M3: StoryTalkDef[] = [
       seed: scene([
         line(C, '종묘는 사람 손으로 받은 새끼다.', 'Seed stock is young raised by human hands.'),
         line(C, '어미한테 알을 받아 수조에서 키운 거지. 손가락만 해지면 바다에 낸다.', 'Eggs taken from the parents, raised in tanks. Once they are finger-sized, they go out to sea.'),
-        line(P, '그럼 바다를 사람이 채우는 거네요.', 'So people refill the sea.'),
+        line(P, '그럼 사람이 바다를 채우는 겁니까?', 'So people refill the sea.'),
         line(C, '바다가 혼자 못 채우는 걸 사람이 조금 거드는 거다. 다 살진 않아.', "People lend a little help with what the sea can't fill alone. Not all of them live.", { act: 'shake_head' }),
         line(C, '그래도 안 놓으면 하나도 없어. 양동이 들어.', "But if we don't release them, there are none at all. Pick up a bucket."),
       ], {
@@ -906,17 +906,17 @@ export const TALKS_M3: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(C, '수고했다.', 'Good work.'),
-        line(P, '…다 들어갔어요. 손바닥보다 작은 것들이요.', '...They are all in. Little things, smaller than my palm.'),
+        line(P, '…다 넣었습니다. 다들 손바닥보다 작았습니다.', '...They are all in. Little things, smaller than my palm.'),
         line(C, '몇 마리 돌아올지는 아무도 몰라. 그래도 놨잖아.', 'No one knows how many will come back. But you let them go.'),
         line(C, '이 가방은 원정용이다. 멀리 갈 때 써.', "This bag's for expeditions. Use it when you go far."),
       ], {
         choices: [
-          opt('count', '사실… 세어 봤어요. 사백 마리쯤', 'Actually... I counted. About four hundred', {
-            say: ['세지 말라고 하셨는데… 세어 봤어요. 사백 마리쯤이요.', 'You told me not to count, but... I counted. About four hundred.'], next: 'count' }),
-          opt('hope', '몇 마리라도 돌아오면, 그때 낚을게요', "If even a few come back, I'll catch them then", {
-            say: ['몇 마리라도 돌아오면 그때 낚을게요. 큰 놈으로요.', "If even a few come back, I'll catch them then. Big ones."], next: 'hope' }),
-          opt('empty', '다 넣고 나니 손이 좀 허전하네요', 'With them all in, my hands feel a bit empty', {
-            say: ['바다에 다 넣고 나니, 손이 좀 허전해요.', 'Now that they are all in the sea, my hands feel a bit empty.'], next: 'empty' }),
+          opt('count', '사실… 세어 봤습니다. 사백 마리쯤', 'Actually... I counted. About four hundred', {
+            say: ['세지 말라고 하셨는데… 세어 봤습니다. 사백 마리쯤입니다.', 'You told me not to count, but... I counted. About four hundred.'], next: 'count' }),
+          opt('hope', '몇 마리라도 돌아오면, 그때 낚겠습니다', "If even a few come back, I'll catch them then", {
+            say: ['몇 마리라도 돌아오면 그때 낚겠습니다. 큰 놈으로요.', "If even a few come back, I'll catch them then. Big ones."], next: 'hope' }),
+          opt('empty', '다 넣고 나니 손이 좀 허전합니다', 'With them all in, my hands feel a bit empty', {
+            say: ['바다에 다 넣고 나니, 손이 좀 허전합니다.', 'Now that they are all in the sea, my hands feel a bit empty.'], next: 'empty' }),
         ],
         note: ['다섯 양동이를 다 바다에 내렸다. 어촌계 사람은 몇 마리가 돌아올지 아무도 모르지만 놨으니 됐다며, 멀리 갈 때 쓰라고 원정용 가방을 내줬다.',
           'I emptied all five buckets into the sea. No one knows how many will come back, the co-op said, but we let them go — and gave me an expedition bag for going far.'],
@@ -925,7 +925,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         act(C, 'silence'),
         line(C, '…그러니까 세지 말라는 거야.', "...That's exactly why I said don't count.", { act: 'shake_head' }),
         line(C, '그래도 사백이면 많이 놨네.', "Still, four hundred — that's a lot released."),
-        line(P, '세는 게 버릇이 돼서요.', 'Counting has become a habit.'),
+        line(P, '세는 게 버릇이 돼서 그렇습니다.', 'Counting has become a habit.'),
         line(C, '세는 버릇은 낚시꾼 버릇이다. 나쁜 건 아니야.', "Counting is an angler's habit. It isn't a bad one."),
       ], {
         end: endTalk({ complete: 'count', lineKo: '다만 놓는 날엔 숫자를 집에 두고 와. 다음엔 세지 말고 물만 봐라.', lineEn: 'But on release days, leave the numbers at home. Next time, no counting — just watch the water.' }),
@@ -934,7 +934,7 @@ export const TALKS_M3: StoryTalkDef[] = [
       }),
       hope: scene([
         line(C, '그렇게 말하는 놈 때문에 방류하는 거다.', 'People who say that are why we restock.'),
-        line(P, '그때까지 커 있으면 좋겠어요.', 'I hope they have grown by then.'),
+        line(P, '그때까지 커 있으면 좋겠습니다.', 'I hope they have grown by then.'),
         line(C, '그때 잡은 놈은 체장 재고 가져가라. 오늘 네가 놓은 놈일 수도 있어.', 'When you catch them, measure before you keep them. It could be one you released today.'),
       ], {
         end: endTalk({ complete: 'hope', lineKo: '그런 생각 하면서 낚는 사람이 바다를 오래 쓴다.', lineEn: 'Anglers who fish with that in mind get to use the sea for a long time.' }),
@@ -1039,7 +1039,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(G, '…부러졌네. 그 대.', '...It broke. That rod.', { act: 'peer' }),
         line(G, '참돔은 잡았고.', 'And you got the seabream.'),
         line(P, '마디가… 두 동강이 났어요.', 'The joint... it snapped in two.'),
-        line(G, '그게 장비 한계다.', "That's the limit of the gear."),
+        line(G, '그게 그 대의 한계다.', "That's as far as that rod could go."),
         line(G, '탁 노인한테 가 봐. 대 만드는 사람은 그 사람이야.', "Go see old Tak. He's the one who makes rods."),
       ], {
         choices: [
@@ -1049,7 +1049,7 @@ export const TALKS_M3: StoryTalkDef[] = [
           opt('knew', '부러질 줄 아셨어요?', 'Did you know it would break?', {
             say: ['고만석 씨는… 부러질 줄 아셨어요?', 'Manseok... did you know it would break?'], next: 'knew' }),
         ],
-        note: ['참돔은 뜰채에 들어왔지만 아버지의 대가 마디에서 부러졌다. 고만석 씨는 그게 장비 한계라며, 대 만드는 탁만수 씨를 찾아가 보라고 했다.',
+        note: ['참돔은 뜰채에 들어왔지만 아버지의 대가 마디에서 부러졌다. 고만석 씨는 그게 그 대의 한계라며, 대 만드는 탁만수 씨를 찾아가 보라고 했다.',
           "The red seabream made it into the net, but my father's rod snapped at the joint. That is the limit of the gear, Go Manseok said, and told me to go see Tak Mansu, who makes rods."],
       }),
       broken: scene([
@@ -1173,7 +1173,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(T, '이 대로 한동안 낚아.', 'Fish with this rod for a while.', { act: 'nod' }),
         line(T, '네 대는 새벽이랑 내가 본다.', 'Saebyeok and I will look after yours.'),
         line(P, '…', '...'),
-        line(T, '대 만드는 거, 이제 네가 배울 차례다. 공방 도구도 살 수 있게 말해 뒀다.', "Making rods — it's your turn to learn now. I've arranged for you to buy workshop tools too."),
+        line(T, '대 만드는 거, 이제 네가 배울 차례다. 공방 도구는 사이소에 말해 뒀다. 가서 내 이름 대라.', "Making rods — it's your turn to learn now. I've had a word with Saiso about workshop tools. Give them my name."),
       ], {
         choices: [
           opt('trust', '아버지 대를 맡길게요', "I'll leave my father's rod with you", {

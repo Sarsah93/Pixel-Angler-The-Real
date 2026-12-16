@@ -9,11 +9,11 @@ export const PROGRESS_ASKS_7: Record<string, ProgressAskDef[]> = {
   // ── 바람 ──
   'M3-04': [
     pa(['덕장에 걸 물고기는 낚아 왔나?', 'Have you caught the fish for the racks?'],
-      ['…아직 다 채우지 못했습니다.', "...I haven't got enough yet."],
+      ['…아직 다 채우지 못했어요.', "...I haven't got enough yet."],
       ['청어만 기다리지 말고, 지금 바다에서 올라오는 놈을 낚게. 바다가 바뀌면 사람이 바뀌어야지.',
         "Don't sit waiting for herring — catch whatever the sea is giving now. When the sea changes, people have to change."]), // 0 — 덕장에 걸 물고기 3
     pa(['말리는 일은 끝까지 해 봤나?', 'Have you seen a drying through to the end?'],
-      ['…아직 끝까지 해 보지 못했습니다.', "...I haven't seen one through yet."],
+      ['…아직 끝까지 해 보지 못했어요.', "...I haven't seen one through yet."],
       ['말리는 건 낚시와 다른 시계로 가네. 중간에 걷지 말고 다 마를 때까지 두게. 기다리는 것도 일이야.',
         "Drying runs on a different clock from fishing. Don't take it down halfway — leave it till it's done. Waiting is work too."]), // 1 — 건조·숙성 제작
   ],

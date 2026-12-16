@@ -482,7 +482,7 @@ export const STORY_CHOICES_EN: Record<string, [string, string]> = {
   'M3-08/c/broken': ['My father\'s rod is broken. The sea bream is the least of it.', '…I know. Everyone on the boat saw. A break can be mended. By old Tak, anyway. (The skipper wraps the broken section in cloth.)'],
   'M3-08/c/caught': ['The sea bream made it into the net, at least.', 'That\'s an angler for you — counting fish before rods. …Take the rod with you all the same. (He gathers the pieces up, one by one.)'],
   'M3-09/c/trust': ['I\'ll leave my father\'s rod with you. Your hands will do.', '…Don\'t say \'leave it with you\' so lightly. I\'ll take it all the same. (The hand that receives the bamboo doesn\'t shake.)'],
-  'M3-09/c/learn': ['I want to learn rod building. I want to mend it myself.', '…I\'ve been waiting for that. Learn it. Learn it, and you\'ll cut the next one yourself. (Rod building opens up.)'],
+  'M3-09/c/learn': ['I want to learn rod building. I want to mend it myself.', '…I\'ve been waiting for that. Learn it. Learn it, and you\'ll cut the next one yourself. (He clears a workbench in the corner of the workshop for me.)'],
   'M4-01/c/half': ['I\'ll fix half and mend the rest as I sail.', 'That\'s the answer. Nobody ever fixes it all before sailing. (She writes her own name on the estimate as guarantee.)'],
   'M4-01/c/worry': ['Is it all right to take a half-mended boat out?', 'I\'ve already picked which half stays broken. This is the half that works. (She shows me the inspection sheet. The eye of a first-rate helmsman.)'],
   'M4-02/c/name_why': ['I took one syllable of the boat\'s name from my father\'s boat.', '…It\'s a good name. (She unfolds her arms and smiles for the first time.)'],

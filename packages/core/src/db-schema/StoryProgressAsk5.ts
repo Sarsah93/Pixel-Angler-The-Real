@@ -25,11 +25,11 @@ export const PROGRESS_ASKS_5: Record<string, ProgressAskDef[]> = {
   ],
   'M3-09': [
     pa(['뱃값 밑천은 좀 쌓았냐?', 'Built up any money towards the boat?'],
-      ['…아직 다 쌓지 못했습니다.', "...Not enough yet."],
+      ['…아직 다 쌓지 못했어요.', "...Not enough yet."],
       ['잡는 대로 위판에 올려라. 한 건씩 쌓인 게 뱃값이 된다. 배는 기다려 주지 않는다.',
         "Put whatever you catch up for auction. Lot by lot, that's what pays for a boat. A boat doesn't wait."]), // 0 — 위판 여덟 건
     pa(['새 죽간, 받아 갈 테냐?', 'Are you taking the new blank?'],
-      ['…조금 이따 받으러 오겠습니다.', "...I'll come back for it a little later."],
+      ['…조금 이따 받으러 올게요.', "...I'll come back for it a little later."],
       ['그래. 여기 둔다. 부러진 대는 두고, 새 대 들고 배 보러 가라.',
         "Fine. It stays here. Leave the broken rod, take the new one, and go look at that boat."]), // 1 — 새 죽간 받기(이 자리)
   ],

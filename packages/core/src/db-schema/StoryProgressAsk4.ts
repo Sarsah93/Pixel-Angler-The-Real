@@ -76,28 +76,28 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   // ── 고만석 ──
   'M3-01': [
     pa(['내가 세워 준 자리에서 방어, 올렸나?', 'Land a yellowtail where I put you?'],
-      ['…아직 방어는 못 올렸습니다.', '...No yellowtail yet.'],
+      ['…아직 방어는 못 올렸어요.', '...No yellowtail yet.'],
       ['배 세운 자리에서 바로 내려라. 방어는 떼로 다니니까 놓쳐도 또 온다. 속이 뒤집혀도 대는 놓지 말고.', "Drop right where I stop the boat. Yellowtail run in schools, so miss one and more come. Stomach turning or not, don't let go of the rod."]), // 0 — 고래마루 자리에서 방어
     pa(['배 곧 뜬다. 탈 거냐?', "Boat's leaving soon. You getting on?"],
-      ['…다음 항차에 타겠습니다.', "...I'll take the next trip."],
+      ['…다음 항차에 탈게요.', "...I'll take the next trip."],
       ['그래. 부두에서 구경만 하는 건 승선이 아니다. 탈 땐 명부에 이름 쓰고 조끼부터 입어.', "Fine. Watching from the pier isn't boarding. When you come, sign the log and get your vest on first."]), // 1 — 고래마루 한 항차
   ],
   'M3-02': [
     pa(['지깅으로 방어 40 넘겨 봤나?', 'Jigged a yellowtail over forty yet?'],
-      ['…아직 팔만 아프고 40은 못 넘겼습니다.', '...Just sore arms so far. Nothing over forty.'],
+      ['…아직 팔만 아프고 40은 못 넘겼어요.', '...Just sore arms so far. Nothing over forty.'],
       ['힘으로 하니까 팔이 먼저 나가는 거다. 바닥 찍고 일정한 리듬으로 저킹해. 방어는 지그 떨어질 때 무니까 그때 줄을 봐라.', "Your arms give out because you're using muscle. Touch bottom and jerk to a steady rhythm. Yellowtail take it on the fall, so watch your line then."]), // 0 — 지깅 방어 40cm+
   ],
   'M3-05': [
     pa(['해무 덮치기 전에 두 마리, 올렸나?', 'Got your two before the fog hits?'],
-      ['…아직 두 마리를 채우지 못했습니다.', "...I haven't got two yet."],
+      ['…아직 두 마리를 채우지 못했어요.', "...I haven't got two yet."],
       ['안개 밀려오기 시작하면 오래 볼 거 없다. 잡히는 대로 빨리 올리고, 앞이 안 보이면 그땐 대 접어.', "Once the fog starts rolling in, there's no time to linger. Bring up whatever bites, fast, and when you can't see ahead, put the rod away."]), // 0 — 해무 전 2마리
     pa(['해무가 들어오면 더 갈 거냐, 돌아갈 거냐?', 'When the fog comes in, do you push on or turn back?'],
-      ['…아직 정하지 못했습니다.', "...I haven't decided yet."],
+      ['…아직 정하지 못했어요.', "...I haven't decided yet."],
       ['오래 생각할 시간은 없다. 안개는 기다려 주지 않아. 무리하지 않고 돌아오는 것도 실력이다.', "You won't get long to think. Fog doesn't wait. Turning back without pushing it is a skill too."]), // 1 — 해무 속 귀항 판단
   ],
   'M3-08': [
     pa(['타이라바로 참돔, 걸어 봤나?', 'Hooked a red seabream on the tairaba yet?'],
-      ['…아직 참돔은 못 걸었습니다.', '...No seabream yet.'],
+      ['…아직 참돔은 못 걸었어요.', '...No seabream yet.'],
       ['참돔은 새벽이나 저녁에 문다. 한낮엔 잘 안 물어. 바닥 찍고 천천히 감고, 큰 놈 걸리면 버티지 말고 드랙 믿어.', "Seabream bite at dawn or dusk, hardly at midday. Touch bottom and reel slow, and if a big one takes it, don't fight it. Trust the drag."]), // 0 — 새벽·저녁 타이라바 참돔
   ],
   'M6-09': [

@@ -60,10 +60,10 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   ],
   'M3-06': [
     pa(['명태는 만나 봤어?', 'Have you come across a pollock?'],
-      ['…아직 만나지 못했습니다.', "...I haven't come across one yet."],
+      ['…아직 만나지 못했어요.', "...I haven't come across one yet."],
       ['만나거든 놓아줘라. 지금은 잡으면 안 되는 고기다. 얼굴만 보고 바다로 돌려보내.', "If you do, let it go. It's a fish no one may keep now. Just take a good look and send it back to the sea."]),   // 0 — 그 물고기를 놓아주기
     pa(['노인들 얘기는 다 받아 적었어?', "Written down all the old folks' stories?"],
-      ['아직 다 받아 적지 못했습니다.', "I haven't written them all down yet."],
+      ['아직 다 받아 적지 못했어요.', "I haven't written them all down yet."],
       ['노인들은 두 번 말 안 한다. 중간에 끊지 말고 끝까지 들은 다음에 적어라.', "Old people don't say it twice. Don't cut in. Hear them out to the end, then write."]),   // 1 — 노인 세 사람 이야기
   ],
   'M6-05': [

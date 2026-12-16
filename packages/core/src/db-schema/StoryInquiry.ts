@@ -71,7 +71,7 @@ export const INQUIRY_TOPICS_BASE: InquiryTopicDef[] = [
   T('w_journal', 'word', '조행록', 'The fishing log',
     '잡은 것을 적는 일지. 정옥선 씨는 남기는 기록이라고 했다.', 'The log where I write what I catch. Okseon called it a record that keeps.', { learnWhen: { questSeen: 'M3-06' } }),
   T('c_pollock', 'clue', '명태', 'Pollock',
-    '도감에 포획 금지로 떠 있는 물고기. 노인들은 이 바다에 가득했다고 한다.', 'A fish marked no-catch in the field guide. The old folk say this sea was full of it.', { learnWhen: { questSeen: 'M3-06' } }),
+    '도감에 잡으면 안 되는 고기로 적힌 물고기. 노인들은 이 바다에 가득했다고 한다.', 'A fish marked no-catch in the field guide. The old folk say this sea was full of it.', { learnWhen: { questSeen: 'M3-06' } }),
   T('p_kang', 'person', '강두철 씨', 'Kang Ducheol',
     '방파제 끝에서 채비가 엉켜 있던 노인. 낚시는 처음이라고 했다.', 'The old man at the end of the breakwater with a tangled rig. He said it was his first time fishing.', { learnWhen: [{ questSeen: 'N03-1' }, { questSeen: 'M4-11' }] }),
   T('p_bae_nuri', 'person', '배누리', 'Bae Nuri',

@@ -282,16 +282,16 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'M3-02': E(
     "Jigging. Drop the metal jig to the bottom and work it up with jerks. My arms tire before anything else. Go Manseok watched my jerking rhythm without a word and took my hand once. Do it at that rhythm. Something knocked during the fall. A forty-three centimetre yellowtail. My first real fish from a boat. The skipper did not smile, but he threw me another jig.",
     { offer: "Jigging. Drop it to the bottom and jerk. They take it on the fall. Get a yellowtail over forty.",
-      done: "Forty-three. That'll do. This rod is for jigging. Jerk with yours and the tip goes. Use this. And jigging is a skill you can learn now.",
+      done: "Forty-three. That'll do. Take this rod. It's for jigging. Jerk with yours and the tip goes. From here on, it's yours to learn by hand.",
       obj: ["Land a yellowtail of 40cm or more by jigging on a winter sea"] }),
   'M3-03': E(
     "The practical exam. Mooring, course change, man overboard. On the first attempt I scraped the pier during the mooring and failed. The chief said failing once is all right. On the second, my hands shook less. I took the certificate and became a person who can run a boat. I still have no boat. But a qualification is a qualification.",
-    { offer: "The practical. Mooring, course change, rescue. Failing once is fine. I won't excuse twice.",
-      done: "Passed. Small-craft operator. You're qualified to run a boat now. A congratulations payment from the cooperative. Nowhere near the price of a boat, mind.",
+    { offer: "Heard you passed the written. Now the practical. Mooring, course change and rescue — three things. Failing once is fine. I won't excuse twice.",
+      done: "I saw. Small-craft operator, passed. You're qualified to run a boat now. A congratulations payment from the cooperative. Nowhere near the price of a boat, mind.",
       obj: ["Pass the practical exam for the small-craft operator licence"] }),
   'M3-04': E(
     "No herring is coming into the Pohang drying racks. The rails where gwamegi should hang are empty. Baram smoked a cigarette next to the rack owner and said, if the sea changes, people have to change. I learn drying and curing. Catching a fish and drying it run on different clocks. I did not know waiting was this much work.",
-    { offer: "The racks are empty. No herring. Want to learn drying and curing? If the sea changes, people have to change.",
+    { offer: "The racks are empty. No herring. If the sea changes, people have to change. Care to learn drying and curing?",
       done: "You dried it. That's gwamegi now. Even if it isn't herring. You've become someone who can wait.",
       obj: ["Catch three fish to hang on the racks", "Carry one drying and curing craft through to the end"] }),
   'M3-05': E(
@@ -301,23 +301,23 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       obj: ["Land two before the fog closes in", "Decide to turn back in the sea fog and return to the pier"] }),
   'M3-06': E(
     "Jeong Okseon came all the way to Pohang. She asks old people whether they ever saw pollock and writes down what they say. In the field guide pollock is listed as prohibited. I write down three people's stories. The sea pollock used to come into, the winter the nets tore, the year that sea disappeared. For the first time I understand what the log is for. It is not a record of catching, it is a record of keeping.",
-    { offer: "Ask the old ones. Whether they ever saw pollock. Write it down. Three people. That's what the log does.",
+    { offer: "Ask the old ones here. Whether they ever saw pollock. Hear three of them out and write it down. That's what the log does.",
       done: "...you wrote it. This is the log. Not catching, keeping. I wonder if your father knew this too.",
       obj: ["Meet the fish they spoke of, and let it go", "Hear and write down three old people's stories about pollock"] }),
   'M3-07': E(
-    "Fry release. Tens of thousands of juveniles go into buckets and down into the sea. I stand in a line with the cooperative and watch the water splash. Things smaller than my palm vanish into the sea. How many will come back. The chief said not to count. Sea reputation rises. Something that does not show as a number went into the sea today.",
+    "Fry release. Tens of thousands of juveniles go into buckets and down into the sea. I stand in a line with the cooperative and watch the water splash. Things smaller than my palm vanish into the sea. How many will come back. The chief said not to count. Something that does not show as a number went into the sea today.",
     { offer: "Fry release. Take a bucket. Don't count. The moment you count you can't let go.",
       done: "Good work. Nobody knows how many come back. But you let them go. That bag is for expeditions. Use it when you go far.",
       obj: ["Return five buckets of fry to the sea"] }),
   'M3-08': E(
     "Winter red seabream. I drop the tairaba to the bottom and reel slowly. Knock, knock, and then a heavy resistance. A big one. The drag sings and the rod tip touches the water. That was when the sound came. A joint broke. My father's reel rod is in my hands in two pieces. The seabream came into the net. I looked at the broken rod for a long time. I still do not know what to do with it.",
     { offer: "Winter seabream is tairaba. Reel slowly. If a big one hits, trust the drag. The rod... a rod has limits.",
-      done: "...it broke. That rod. And you got the seabream. That's what a gear limit is. Go see Old Tak. He's the one who makes rods.",
+      done: "...it broke. That rod. And you got the seabream. That's as far as that rod could go. Go see Old Tak. He's the one who makes rods.",
       obj: ["Land a red seabream on tairaba at dawn or dusk"] }),
   'M3-09': E(
     "I took the broken rod to the bamboo workshop. Old Tak felt the joint and said nothing for a long time. Then he held out a new bamboo blank. One he had cut himself. Go and look at a boat with this, he said. A used boat has come up in Geoje. I left the broken rod at the workshop. He said to ask Saebyeok whether it can be saved.",
     { offer: "Let me see. ...it broke. Leave it here. Take this blank. Go and look at a boat. Geoje.",
-      done: "Fish with this one for a while. Saebyeok and I will look at yours. Rod building — it's your turn to learn it. I've arranged for you to buy workshop tools too.",
+      done: "Fish with this one for a while. Saebyeok and I will look at yours. Rod building — it's your turn to learn it. I've had a word with Saiso about workshop tools.",
       obj: ["Build eight consigned lots as seed money for a boat", "Receive a new bamboo blank from Tak Mansu at the workshop"] }),
   'N01-3': E(
     "The rack owner said the gwamegi line looks like it will end with him. No herring comes in. Baram smokes beside him. If the sea changes, people have to change. I talked with the owner for a long time. What can be dried, what still comes in. There was no answer. But he said he would not leave the rails empty.",
