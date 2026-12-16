@@ -20,7 +20,7 @@ import { getFireRecipe,
   STORY_QUESTS, getStoryQuest, lastMainQuestOfChapter, JOURNAL_PAGES, journalCatchMatches, STORY_ARCS, getStoryArc,
   seasonOfMonth, createDefaultReputation, clampHarbor, clampSea, canSell, canConsign, provenanceOf, TUNING,
   spotKindSatisfies, SPOT_KIND_LABEL, QUEST_ITEM_DROPS, getQuestItem,
-  dayJobsOfNpc, getDayJob, jobWageMultAt, pickDeliverySpot, deliveryTerms, deliveryMelt, deliveryWage, STORY_DELIVERIES, storyDeliveryOf, type DeliverySpotDef,
+  dayJobsOfNpc, getDayJob, jobWageMultAt, coopWageMult, coopWeakness, coopAfterLines, coopPreLines, type CoopGrade, type CoopStats, type CoopLine, pickDeliverySpot, deliveryTerms, deliveryMelt, deliveryWage, STORY_DELIVERIES, storyDeliveryOf, type DeliverySpotDef,
   clampAffinity, affinityRewardMult, affinityJobWageMult, canOfferSubQuest, canOfferJobs, choicesFor, choiceVisible,
   getLicenseByType, getSkillById, getStoryNpc, getRegionById, okseonSpareGift, particle,
   type StoryQuestDef, type StoryObjective, type StoryActionKey, type ReputationState, type CatchMethod, type StorySpotKind, type JournalPageState, type LawVerdict,
@@ -247,6 +247,8 @@ class StoryStoreManager {
   /** 388차 — 맡은 운반 일감 · 이야기 운반에서 내려놓은 자리 */
   private delivery: DeliveryRun | null = null;
   private storyDrops: Record<string, string[]> = {};
+  /** 389차 — 손으로 한 일감이 끝난 뒤 그 사람이 할 말(대화창을 다시 열면 맨 앞에 · 세이브 안 함) */
+  private jobAfter: { npcId: string; jobId: string; lines: CoopLine[]; wage: number } | null = null;
   /** 388차 — 필드가 넣는 자리 찾기(자리 → 좌판에서 걸을 길 칸 수 · 그 지역 지도에 없으면 null) */
   deliveryPath: ((regionId: string, spot: DeliverySpotDef) => number | null) | null = null;
   /** 141차 — 거절로 사라진 once 퀘 · event 재발주 쿨다운 */
@@ -1943,6 +1945,7 @@ class StoryStoreManager {
     const hostile = !canOfferJobs(this.affinityOf(npcId));   // 140차 — 적대 NPC는 일을 안 준다
     return dayJobsOfNpc(npcId, regionId, festivalNow())
       .filter((job) => !job.requiresQuest || this.isDone(job.requiresQuest))   // 388차 — 해 본 일만 맡긴다(R2 — 감춘다)
+      .filter((job) => !job.opensWith || this.isActive(job.opensWith) || this.isDone(job.opensWith))   // 389차 — 공동작업은 M1-10을 받은 뒤부터
       .map((job) => ({   // 298차 — 축제 일손은 축제 달에만
       job,
       remaining: this.jobRemaining(job.id),
@@ -1978,25 +1981,37 @@ class StoryStoreManager {
    * 일하기 — 행동력을 쓰고 품삯을 받는다.
    * 실패는 전부 **사유를 돌려준다**(조용한 무시 금지 — 55차 먹통 방지 규칙과 같은 원칙).
    */
+  /** 일을 맡을 수 없는 까닭(없으면 null) — 일하기 · 운반 받기 · 손으로 하는 일이 같은 판정 */
+  private workBlock(job: DayJobDef): string | null {
+    const locked = canOfferJobs(this.affinityOf(job.npcId)) ? this.jobLockReason(job) : '이 사람은 지금 당신에게 일을 주고 싶지 않습니다';
+    if (locked) return locked;
+    if (this.jobRemaining(job.id) <= 0) return '오늘 몫은 다 했습니다 — 자고 나서 다시 오세요.';
+    const fat = this.host?.fatigue() ?? 0;
+    if (fat >= TUNING.job.fatigueLimit) return `너무 지쳤습니다 (피로 ${Math.round(fat)}) — 쉬고 오세요.`;
+    return null;
+  }
+
   work(jobId: string): { ok: boolean; reason?: string; wage?: number; flavorKo?: string } {
     const job = getDayJob(jobId);
     if (!job) return { ok: false, reason: '없는 일감입니다.' };
     if (job.delivery) return { ok: false, reason: '운반 일감은 물건을 받아 들고 가야 합니다.' };
-    const locked = canOfferJobs(this.affinityOf(job.npcId)) ? this.jobLockReason(job) : '이 사람은 지금 당신에게 일을 주고 싶지 않습니다';
-    if (locked) return { ok: false, reason: locked };
-    if (this.jobRemaining(jobId) <= 0) return { ok: false, reason: '오늘 몫은 다 했습니다 — 자고 나서 다시 오세요.' };
-    const fat = this.host?.fatigue() ?? 0;
-    if (fat >= TUNING.job.fatigueLimit) {
-      return { ok: false, reason: `너무 지쳤습니다 (피로 ${Math.round(fat)}) — 쉬고 오세요.` };
-    }
+    if (job.play) return { ok: false, reason: '손으로 해야 하는 일입니다.' };
+    const block = this.workBlock(job);
+    if (block) return { ok: false, reason: block };
+    const wage = this.payJob(job, 1);
+    return { ok: true, wage, flavorKo: job.flavorKo };
+  }
+
+  /** 일을 마쳤다 — 수고 · 품삯(배율) · 평판 · 몫 · 이야기 목표. 품삯을 돌려준다 */
+  private payJob(job: DayJobDef, wageMult: number): number {
     const c = TUNING.job.costMult;
     this.host?.spendLabor(job.hunger * c, job.hydration * c, job.fatigue * c);
-    const wage = this.jobWage(job);
+    const wage = wageMult === 1 ? this.jobWage(job) : Math.round(this.jobWage(job) * wageMult / 100) * 100;
     this.host?.addCoins(wage);
     this.onCoins?.(wage, `품삯 · ${job.nameKo}`);
     if (job.rep) this.addHarborRep(job.regionId, job.rep);
-    const rec = this.jobs[jobId];
-    this.jobs[jobId] = rec && rec.day === this.day
+    const rec = this.jobs[job.id];
+    this.jobs[job.id] = rec && rec.day === this.day
       ? { day: this.day, count: rec.count + 1 }
       : { day: this.day, count: 1 };
     // 퀘스트 목표 자동 충족 (custom placeKey / communityWork)
@@ -2007,7 +2022,46 @@ class StoryStoreManager {
     this.emitActionSource('field', `job:${job.id}`);
     this.host?.markDirty();
     this.onNotify?.(`${job.nameKo} — 품삯 ${wage.toLocaleString()}원`);
-    return { ok: true, wage, flavorKo: job.flavorKo };
+    return wage;
+  }
+
+  // ── 389차 손으로 하는 일(공동작업) ─────────────────────────
+  /** 손으로 하는 일을 시작할 수 있나(까닭 · 없으면 null) */
+  playBlock(jobId: string): string | null {
+    const job = getDayJob(jobId);
+    if (!job?.play) return '없는 일감입니다.';
+    return this.workBlock(job);
+  }
+
+  /** 처음 하는 공동작업인가(M1-10 「공동작업」 목표가 아직) — 앞 장면이 길다 */
+  coopFirstTime(): boolean {
+    const q = getStoryQuest('M1-10');
+    if (!q || !this.isActive('M1-10')) return false;
+    const i = q.objectives.findIndex((o) => o.kind === 'communityWork');
+    return i >= 0 && !this.objectiveDone(q, i);
+  }
+
+  /** 앞 장면 대사(처음이면 M1-10 판 · 아니면 그날의 한마디) */
+  coopPreLines(): readonly CoopLine[] { return coopPreLines(this.coopFirstTime(), this.day); }
+
+  /**
+   * 손으로 한 일이 끝났다 — 등급으로 품삯 배율 · 그 사람의 뒤 장면 대사를 남긴다(대화창이 다시 열리면 맨 앞).
+   * 그만두었으면(`quit`) 아무것도 없다.
+   */
+  settlePlayJob(jobId: string, res: { quit: boolean; grade: CoopGrade; stats: CoopStats }): { wage: number } | null {
+    const job = getDayJob(jobId);
+    if (!job?.play || res.quit || this.workBlock(job)) return null;
+    const wage = this.payJob(job, coopWageMult(res.grade));
+    this.jobAfter = { npcId: job.npcId, jobId, lines: coopAfterLines(res.grade, coopWeakness(res.stats)), wage };
+    return { wage };
+  }
+
+  /** 대화창 — 이 사람이 일 끝나고 할 말(한 번 꺼내면 지운다) */
+  takeJobAfter(npcId: string): { jobId: string; lines: CoopLine[]; wage: number } | null {
+    const a = this.jobAfter;
+    if (!a || a.npcId !== npcId) return null;
+    this.jobAfter = null;
+    return a;
   }
 
   // ── 388차 운반 일감 · 이야기 운반 ─────────────────────────
@@ -2021,11 +2075,8 @@ class StoryStoreManager {
   takeDelivery(jobId: string): { ok: boolean; reason?: string; spot?: DeliverySpotDef; pathTiles?: number } {
     const job = getDayJob(jobId);
     if (!job?.delivery) return { ok: false, reason: '없는 일감입니다.' };
-    const locked = canOfferJobs(this.affinityOf(job.npcId)) ? this.jobLockReason(job) : '이 사람은 지금 당신에게 일을 주고 싶지 않습니다';
-    if (locked) return { ok: false, reason: locked };
-    if (this.jobRemaining(jobId) <= 0) return { ok: false, reason: '오늘 몫은 다 했습니다 — 자고 나서 다시 오세요.' };
-    const fat = this.host?.fatigue() ?? 0;
-    if (fat >= TUNING.job.fatigueLimit) return { ok: false, reason: `너무 지쳤습니다 (피로 ${Math.round(fat)}) — 쉬고 오세요.` };
+    const block = this.workBlock(job);
+    if (block) return { ok: false, reason: block };
     // 이 지역 지도에서 닿는 자리만 — 고른 자리가 지도에 없으면 다음 자리로(같은 날엔 같은 순서)
     const used = this.jobs[jobId]?.day === this.day ? this.jobs[jobId].count : 0;
     const spots = job.delivery.spots;

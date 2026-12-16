@@ -127,6 +127,7 @@ import { RegionLight, RegionBuilding,
 } from '@tra/core';
 import { SeamlessChunks, type OccluderObj, PROP_DEFS, propFootprint, mapArtScale, type PropDef } from './SeamlessChunks.js';
 import { ForageGamePanel } from '../ui/ForageGamePanel.js';
+import { CoopWorkPanel, type CoopWorkResult } from '../ui/CoopWorkPanel.js';   // 389차 — 공동작업 놀이
 import { FloraSystem } from './field/FloraSystem.js';   // 356차 — 들꽃
 import { FloraStore } from '../store/FloraStore.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
@@ -7852,12 +7853,28 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 대화창이 넘긴 장면 요청 — 대화창은 이미 닫혔다 */
   private runSceneRequest(req: DialogueSceneRequest): void {
     if (req.kind === 'objective') { this.playQuestScene(req.questId, req.objectiveIndex); return; }
+    if (req.kind === 'playJob') { this.openPlayJob(req.jobId); return; }
     if (req.kind === 'trigger') {
       const def = STORY_FIELD_TRIGGERS.find((t) => t.id === req.triggerId);
       if (def) this.startStoryTrigger(def);
       return;
     }
     this.playActionChoiceScene(req.questId, req.objectiveIndex, req.choiceId);
+  }
+
+  /**
+   * 389차 — 손으로 하는 일감(어촌계 공동작업): 놀이 창 셋(양망 · 떼기 · 고르기) → 등급으로 품삯 →
+   * 그 사람에게 다시 말을 건 대화창(뒤 장면 — 등급 · 서툴렀던 곳). 그만두면 품삯도 목표도 없다.
+   */
+  private openPlayJob(jobId: string): void {
+    const job = getDayJob(jobId);
+    if (!job) return;
+    let res: CoopWorkResult | null = null;
+    this.openPopup((close) => new CoopWorkPanel(this, (r) => { res = r; }, close), () => {
+      const r = res as CoopWorkResult | null;
+      if (!r || r.quit || !StoryStore.settlePlayJob(jobId, r)) return;
+      this.time.delayedCall(140, () => this.openDialogue(job.npcId));
+    });
   }
 
   /** 임시 배우 하나를 무대에 세운다 — 같은 얼굴 규칙(`characterOf`)·이름표·발 위치 */

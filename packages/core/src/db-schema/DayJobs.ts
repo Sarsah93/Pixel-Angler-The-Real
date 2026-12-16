@@ -50,6 +50,10 @@ export interface DayJobDef {
   rep?: number;
   /** 어촌계 공동작업 — 실습생 증(unlock.trainee) 이후에만 열린다 */
   needsTrainee?: boolean;
+  /** 389차 — 손으로 하는 일(놀이 창을 거친다 · 품삯은 놀이 등급 배율). 없으면 대화창에서 바로 끝나는 일 */
+  play?: 'coop';
+  /** 389차 — 이 이야기를 받은 뒤부터 맡긴다(진행 중이어도 — 그 이야기의 목표가 이 일감일 때 · `requiresQuest`는 마친 뒤) */
+  opensWith?: string;
   /** 요구 자격 (없으면 누구나) */
   requires?: StoryLicenseId;
   /**
@@ -163,10 +167,10 @@ export const DAY_JOBS: DayJobDef[] = [
     nameKo: '어촌계 공동작업', nameEn: 'Co-op Community Work',
     descKo: '양망 보조와 미역 정리. 이름 대신 "실습생"으로 불린다.',
     descEn: 'Net hauling and sorting seaweed. They call you "trainee", not by name.',
-    askKo: '실습생이면 공동작업에 나오게. 양망 보조하고 미역 정리야.',
+    askKo: '실습생이면 공동작업에 나와라. 양망 보조하고 미역 정리다.',
     askEn: 'If you\'re a trainee, come out for the community work. Net hauling and seaweed sorting.',
     wage: 25000, minutes: 120, fatigue: 18, hunger: 14, hydration: 16,
-    perDay: 1, minLevel: 1, rep: 2, needsTrainee: true,
+    perDay: 1, minLevel: 1, rep: 2, needsTrainee: true, play: 'coop', opensWith: 'M1-10',
     questKey: 'job:coop_work',
     flavorKo: '허리가 끊어질 것 같지만, 저녁에 국을 한 그릇 얻어먹었다.',
     flavorEn: 'Your back is breaking, but they gave you a bowl of soup at dusk.',
@@ -555,8 +559,8 @@ export const DAY_JOBS: DayJobDef[] = [
 
 /**
  * 388차 — 이력: 그 사람과 처음 엮이는 이야기를 끝내야 일을 맡긴다(사용자 「해 본 이력이 있어야 같은 일을 맡길 수 있게」).
- * 일감마다 따로 적은 `requiresQuest`가 먼저다. 어촌계 공동작업은 M1-10 「공동작업」 목표가 이 일감 자체라 걸지 않는다
- * (M1-10을 실제 행동으로 바꾸는 차수에 함께 건다).
+ * 일감마다 따로 적은 `requiresQuest`가 먼저다. 어촌계 공동작업은 M1-10 「공동작업」 목표가 이 일감 자체라
+ * 마친 뒤가 아니라 받은 뒤부터 연다(`opensWith` — 389차).
  */
 const JOB_HISTORY: Record<string, string> = {
   net_mend: 'N03-1', fish_prep_assist: 'M2-04', tank_count_assist: 'N23-1', old_tackle_sort: 'N07-1',

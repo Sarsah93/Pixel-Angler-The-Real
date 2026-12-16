@@ -344,6 +344,18 @@ export {
 export type { ForageInjury, ForageHarvest } from './simulation/ForagingEngine.js';
 // 224차 — 채집 손놀림 놀이(덮치기 · 줍기 · 떼기 · 파기 · 당기기)
 export { createForageGame, stepForageGame, forageLossLineKo, FORAGE_GAME } from './simulation/ForageMinigame.js';
+// 389차 — 어촌계 공동작업 손놀림 놀이(양망 보조 · 걸린 것 떼기 · 미역 고르기)
+export {
+  COOP_GAME, COOP_STAGES, createCoopStage, stepCoopStage, coopStageScore, coopGrade, coopWageMult, haulLean, seaweedCrate,
+} from './simulation/CoopWorkGame.js';
+export type {
+  CoopStageKind, CoopGrade, CoopInput, CoopStageState, HaulState, HaulVerdict, PickState, PickItem, PickKind,
+  SortState, SeaweedPiece, SeaweedTone, SeaweedJunk,
+} from './simulation/CoopWorkGame.js';
+export {
+  COOP_PRE_FIRST, COOP_PRE_DAILY, COOP_GO, COOP_WEAK_LINE, COOP_AFTER, COOP_SHOUT, coopWeakness, coopAfterLines, coopPreLines,
+} from './db-schema/CoopWorkScenes.js';
+export type { CoopLine, CoopWeakness, CoopStats } from './db-schema/CoopWorkScenes.js';
 export type {
   ForageGameInput, ForageGameState, ForageGameLoss, SnatchState, PryState, DigState, PullState,
 } from './simulation/ForageMinigame.js';

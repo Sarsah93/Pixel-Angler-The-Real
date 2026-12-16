@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 388 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 389 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-16 388차) — 얼음 나르기 일감 실제 운반 · 외출증 세 횟집 · 아버지의 마지막 장 · M1 대사 다듬기**
+**최근 변경 (2026-12-16 389차) — 어촌계 공동작업을 손으로(양망 보조 · 걸린 것 떼기 · 미역 고르기) · 앞뒤 짧은 연출 · 이야기 작업 방식**
+
+- 공동작업 일감 = 앞 장면 → 놀이 창 셋(core `CoopWorkGame` 판정 · client `ui/CoopWorkPanel.ts`) → 등급 품삯(×1.2 · ×1 · ×0.7) → 뒤 장면(core `CoopWorkScenes` — 서툴렀던 곳 한마디).
+- 일감 갈래 셋(클릭 `work` · 운반 `takeDelivery` · 손일 `settlePlayJob`)이 같은 판정 `workBlock` · 정산 `payJob` · `opensWith`(공동작업 = M1-10 받은 뒤).
+- 이야기 작업 방식 기록 — STORY_SPEC §8-5(M1부터 · 질문 먼저 · 이야기의 일은 손으로 + 짧은 연출 · 처음 엮인 뒤 일감 · 확인 뒤 구현).
+- 상세: [389 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-389-coop-work-play.md).
+
+**이전 변경 (2026-12-16 388차) — 얼음 나르기 일감 실제 운반 · 외출증 세 횟집 · 아버지의 마지막 장 · M1 대사 다듬기**
 
 - 운반 일감(core `DayJobDef.delivery` · `requiresQuest`) — 상자 받기 → 자리 셋 무작위 → [F] 내려놓기(`field/DeliveryDrops.ts`) → 그 사람에게 「다녀왔어요.」 → 품삯(거리 배율 · 먼 곳 녹음).
 - 외출증 세 횟집 = 이야기 운반(`STORY_DELIVERIES`) · 「외출증」 대사 사용자 변경안 · 일지 조행록 아버지의 마지막 장(`FATHER_LAST_PAGE`).
@@ -346,11 +353,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 홈타운: 정류장에서 동쪽 밖으로 나가는 차선 도로 · 들풀(푸아송 디스크) · 나무 7그루(`field/HomeYardDecor.ts`).
 - 의뢰가 둘 이상이면 머리 위 쪽지 두 장 겹침 · 미니맵 · 지도 의뢰 표시도 쪽지 모양.
 - 상세: [387 워크로그](../docs/wiki/03-WORKLOG/2026-12-15-387-day-pass-review-hometown-road-note-stack.md).
-
-**이전 변경 (2026-12-15 386차) — 머리 위 의뢰 쪽지 · M6-05 「외출증」 다시 쓰기 · 홈타운 3D 굽기 · 혼잣말 안내 한 번**
-
-- 머리 위 표시 = 쪽지 셋(`field/QuestNote.ts` — 압정 새 부탁 · 도장 끝낼 수 있음 · 옅은 쪽지 진행 중) · 이름표 위 · 깊이 47 · [F] 거리면 감춤 · 바람에 나부낌.
-- M6-05 「병실」 → 「외출증」 — 설계 요약 걷음 · 외출증으로 좌판에 나온 정옥선 · 단골 얼음 · 조행록은 끝내는 자리에서만 · 다시 쓰기 기준 STORY_SPEC §8-3.
-- 홈타운: 집 · 보건소(7 × 4칸)를 발자국에 맞춰 구움(`buildings.py --tile 20` · 스타일 `clinic`) · 새 소품 우물 · 데크 · 우편함 · 정류장 · 구운 나무(흔들림 `swayFrame`) · 바위.
-- 혼잣말 「클릭 또는 Enter」 안내는 첫 창 동안만(`hint.monologueAdvance`) · 그 뒤 ▼만.
-- 상세: [386 워크로그](../docs/wiki/03-WORKLOG/2026-12-15-386-quest-note-daypass-hometown-bake.md).

@@ -60,7 +60,7 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { getDayJob, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
+import { getDayJob, COOP_GO, type CoopLine, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
 import { takeLateStoryPet, lateTakeLog, defaultName } from './LatePetFlow.js';
@@ -134,7 +134,9 @@ export type DialogueSceneRequest =
   | { kind: 'objective'; questId: string; objectiveIndex: number }
   | { kind: 'action'; questId: string; objectiveIndex: number; choiceId: string }
   /** 현장 트리거 중 `viaNpc`로 이 사람에게 말을 걸어 진행하는 단계 */
-  | { kind: 'trigger'; triggerId: string };
+  | { kind: 'trigger'; triggerId: string }
+  /** 389차 — 손으로 하는 일감(공동작업 놀이 창) */
+  | { kind: 'playJob'; jobId: string };
 
 /**
  * 286차 — 대본 장면의 박자(타자 큐에 글과 섞여 들어간다).
@@ -646,7 +648,17 @@ export class DialoguePanel extends DraggablePanel {
   private enterMenu(greet: boolean): void {
     this.view = 'menu';
     this.endStage();   // 286차 — 대본 장면에서 돌아왔다(담배 · 카메라 · 말하는 사람)
-    const paras: string[] = [];
+    const paras: QItem[] = [];
+    // 389차 — 손으로 한 일감을 마치고 돌아왔다: 그 사람의 뒤 장면(등급 · 서툴렀던 곳) + 품삯
+    const after = greet ? StoryStore.takeJobAfter(this.npcId) : null;
+    if (after) {
+      const job = getDayJob(after.jobId);
+      const en = getLocale() === 'en';
+      if (after.lines.some((l) => l.act)) this.beginStage();
+      paras.push(...this.coopCues(after.lines));
+      if (job) paras.push(`${en ? job.flavorEn : job.flavorKo} (품삯 ${after.wage.toLocaleString()}원)`);
+      greet = false;
+    }
     if (this.lastWorkMsg) { paras.push(this.lastWorkMsg); this.lastWorkMsg = ''; }
     const at = this.atDoor;
     if (greet && at === 'inside') {
@@ -1556,6 +1568,8 @@ export class DialoguePanel extends DraggablePanel {
             this.play([`"${en ? t.spot.sayEn : t.spot.sayKo}"`], [this.exitRow()], true);
             return;
           }
+          // 389차 — 손으로 하는 일: 그 사람이 그 자리에서 한두 마디 → 내가 나선다 → 놀이 창
+          if (job.play) { this.enterPlayJob(job.id); return; }
           const res = StoryStore.work(job.id);
           this.lastWorkMsg = res.ok
             ? `${(en ? job.flavorEn : res.flavorKo) ?? ''} (품삯 ${(res.wage ?? 0).toLocaleString()}원)`
@@ -1568,6 +1582,27 @@ export class DialoguePanel extends DraggablePanel {
     const head: string[] = [];
     if (this.lastWorkMsg) { head.push(this.lastWorkMsg); this.lastWorkMsg = ''; }
     this.play([...head, ...paras], rows, true);
+  }
+
+  /** 389차 — 손으로 하는 일의 앞 장면(처음 = M1-10 판 · 그다음은 그날의 한마디) → 「그물 앞에 서겠습니다」 */
+  private enterPlayJob(jobId: string): void {
+    const block = StoryStore.playBlock(jobId);
+    if (block) { this.lastWorkMsg = `일할 수 없습니다 — ${block}`; this.enterJobs(); return; }
+    const first = StoryStore.coopFirstTime();
+    const lines = StoryStore.coopPreLines();
+    if (lines.some((l) => l.act)) this.beginStage();
+    const go = first ? COOP_GO.first : COOP_GO.daily;
+    const en = getLocale() === 'en';
+    this.play(this.coopCues(lines), [
+      { label: en ? go.en : go.ko, disabled: !this.onScene, action: () => this.requestScene({ kind: 'playJob', jobId }) },
+      this.backRow(),
+    ], true);
+  }
+
+  /** 389차 — 공동작업 대사 → 대본 줄 */
+  private coopCues(lines: readonly CoopLine[]): Cue[] {
+    const en = getLocale() === 'en';
+    return lines.map((l): Cue => ({ cue: 'line', who: l.who, text: DialoguePanel.quote(en ? l.en : l.ko), act: l.act }));
   }
 
   /** 388차 — 내려놓고 돌아왔다: 그 사람의 말 + 품삯 */
