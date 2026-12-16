@@ -17,6 +17,7 @@
 
 import type { StoryLicenseId } from '../types/Story.js';
 import { festivalById, festivalPhase, FESTIVAL_JOB_PEAK_WAGE } from './Festivals.js';
+import { TUNING } from '../config/tuning.js';
 
 export interface DayJobDef {
   id: string;
@@ -61,6 +62,46 @@ export interface DayJobDef {
   flavorEn: string;
   /** 298차 — 축제 일손: 그 축제 달에만 뜨고 절정 주에는 품삯이 오른다(`FESTIVAL_JOB_PEAK_WAGE`) */
   festivalId?: string;
+  /**
+   * 388차 — 이력: 이 이야기를 끝내야 그 사람이 이 일을 맡긴다(사용자 「메인 퀘스트에서 날랐던 이력이 발생해야,
+   *   같은 일을 맡길 수 있게」). 끝내기 전에는 일감 목록에 아예 뜨지 않는다(R2).
+   */
+  requiresQuest?: string;
+  /**
+   * 388차 — 운반 일감: 클릭 한 번에 품삯이 들어오지 않는다. 물건을 받아 들고 정해진 자리까지 걸어가 내려놓고,
+   *   맡긴 사람에게 돌아가 품삯을 받는다(메인 「얼음 나르기」(M1-02)와 같은 행동). 자리는 그날그날 무작위다.
+   */
+  delivery?: DeliveryDef;
+}
+
+/** 388차 — 운반 일감의 물건과 내려놓을 자리들 */
+export interface DeliveryDef {
+  /** 받아 드는 물건(심부름 · 귀속) */
+  itemId: string;
+  spots: DeliverySpotDef[];
+  /** 돌아왔을 때 맡긴 사람의 말 — [녹지 않았다, 녹아서 덜 쳐준다] */
+  paidKo: [string, string];
+  paidEn: [string, string];
+  /** 아직 내려놓지 않았는데 다시 말을 걸었을 때 */
+  pendingKo: string;
+  pendingEn: string;
+}
+
+/**
+ * 388차 — 내려놓을 자리. 위치는 그 지역 지도에서 찾는다:
+ *  `placeKey` = 이야기 장소(경매장 하역대 등) · `poiName` = 그 이름의 가게 문 앞.
+ * 맡긴 사람이 그 자리를 건물 이름으로 말한다(`sayKo`).
+ */
+export interface DeliverySpotDef {
+  id: string;
+  placeKey?: string;
+  poiName?: string;
+  /** 지도 표시 · 할 일 줄에 쓰는 자리 이름 */
+  labelKo: string;
+  labelEn: string;
+  /** 맡길 때 하는 말(그 사람 말투) */
+  sayKo: string;
+  sayEn: string;
 }
 
 export const DAY_JOBS: DayJobDef[] = [
@@ -69,15 +110,36 @@ export const DAY_JOBS: DayJobDef[] = [
     npcId: 'okseon',
     regionId: 'gangwon_sokcho',
     nameKo: '얼음 나르기', nameEn: 'Hauling Ice',
-    descKo: '좌판 뒤 얼음 상자를 경매장까지. 한 번에 두 개씩, 허리로 들지 말 것.',
-    descEn: 'Ice crates from behind the stall to the auction house. Two at a time, lift with your legs.',
-    askKo: '마침 잘 왔다, {player} 씨. 얼음 상자가 경매장까지 가야 하는데 손이 모자라.',
-    askEn: 'Good timing, {player}. The ice crates have to get to the auction house and I\'m short a pair of hands.',
+    descKo: '좌판 뒤 얼음 상자를 맡은 자리까지 들고 간다. 멀수록 품삯이 붙고, 얼음은 녹는다.',
+    descEn: 'Carry an ice crate from behind the stall to wherever she says. The further, the better the pay — and the ice melts.',
+    askKo: '마침 잘 왔다. 얼음 갈 데가 있는데 손이 모자라.',
+    askEn: "Good timing. There's ice that needs to go somewhere and I'm short a pair of hands.",
     wage: 12000, minutes: 50, fatigue: 9, hunger: 6, hydration: 8,
     perDay: 2, minLevel: 1, rep: 1,
+    // 388차 — 처음 얼음을 날라 본 것은 「얼음 나르기」(M1-02)다. 그 일을 해 봤으니 맡긴다
+    requiresQuest: 'M1-02',
     questKey: 'job:ice_haul',
     flavorKo: '얼음 상자를 다 옮겼다. 손끝이 아리다.',
     flavorEn: 'The crates are moved. Your fingertips sting.',
+    delivery: {
+      itemId: 'quest_ice_crate',
+      spots: [
+        { id: 'auction', placeKey: 'poi:auction-ice-drop', labelKo: '경매장 하역대', labelEn: 'the auction-hall loading dock',
+          sayKo: '이번 건 경매장 하역대 옆에 내려놓고 와. 가깝다고 뛰진 말고.',
+          sayEn: "This one goes next to the auction-hall loading dock. It's close, but don't run." },
+        { id: 'dongmyeong', poiName: '동명항횟집', labelKo: '동명항횟집 앞', labelEn: 'outside Dongmyeonghang Sashimi House',
+          sayKo: '동명항횟집 알지? 그 집 문 앞에 두고 와. 좀 걸어야 돼.',
+          sayEn: 'You know Dongmyeonghang Sashimi House? Leave it at their door. It\'s a bit of a walk.' },
+        // 관광수산시장 안 횟집 — 시장 건물 자체는 문 앞이 다른 가게 문과 겹친다(388 실측)
+        { id: 'tourist_market', poiName: '속초외할머니횟집', labelKo: '관광수산시장 외할머니횟집 앞', labelEn: 'outside Oehalmeoni Sashimi House in the Tourist Market',
+          sayKo: '오늘은 관광수산시장 안 외할머니횟집까지 가야 돼. 멀어서 가는 동안 얼음이 녹는다. 쉬지 말고 가. 품삯은 넉넉히 쳐 주마.',
+          sayEn: "Today it's all the way to Oehalmeoni Sashimi House in the Tourist Market. It's far, so the ice melts on the way. Don't stop. I'll pay you well for it." },
+      ],
+      paidKo: ['됐다. 받어, 품삯이다.', '물이 꽤 흘렀네. 녹은 만큼은 뺐다. 받어.'],
+      paidEn: ["Done. Here, your wages.", "A fair bit of water ran off. I took off what melted. Here."],
+      pendingKo: '상자는 갖다 놓고 왔냐? 아직이면 얼른 가.',
+      pendingEn: 'Did you drop the crate off? If not, get going.',
+    },
   },
   {
     id: 'net_mend',
@@ -491,6 +553,51 @@ export const DAY_JOBS: DayJobDef[] = [
   },
 ];
 
+/**
+ * 388차 — 이력: 그 사람과 처음 엮이는 이야기를 끝내야 일을 맡긴다(사용자 「해 본 이력이 있어야 같은 일을 맡길 수 있게」).
+ * 일감마다 따로 적은 `requiresQuest`가 먼저다. 어촌계 공동작업은 M1-10 「공동작업」 목표가 이 일감 자체라 걸지 않는다
+ * (M1-10을 실제 행동으로 바꾸는 차수에 함께 건다).
+ */
+const JOB_HISTORY: Record<string, string> = {
+  net_mend: 'N03-1', fish_prep_assist: 'M2-04', tank_count_assist: 'N23-1', old_tackle_sort: 'N07-1',
+  deck_wash: 'M3-01', lifejacket_sort: 'N08-2', night_stock_sort: 'N10-1', rock_kitchen_carry: 'N09-1',
+  mooring_check: 'M4-01', bait_set_count: 'M4-03', hotel_luggage: 'N12-1', camper_tidy: 'N12-2',
+  hulk_rust_scrape: 'M4-07', storyboard_sort: 'N13-1', haenyeo_locker_tidy: 'N01-5', contest_flyer: 'M5-03',
+  shoot_assist: 'N14-1', club_tackle_tidy: 'N17-1', stage_stand_carry: 'N17-2',
+  fest_sokcho_grill: 'M1-02', fest_busan_inspect: 'N23-1', fest_pohang_booth: 'N09-1', fest_geoje_unload: 'M4-01',
+  fest_jeju_stage: 'N14-1', fest_ulleung_supply: 'M6-01', fest_taean_sign: 'N13-1', fest_incheon_booth: 'N17-1',
+  fest_yeosu_guide: 'N12-1',
+};
+for (const j of DAY_JOBS) j.requiresQuest ??= JOB_HISTORY[j.id];
+
+/**
+ * 388차 — 이야기 안의 운반(일감이 아니다 — 품삯 없이 그 편의 목표가 센다).
+ * 받는 순간 물건을 자리 수만큼 쥐여 주고, 자리마다 하나씩 내려놓으면 `objectiveKey` 이벤트가 하나씩 오른다.
+ */
+export interface StoryDeliveryDef {
+  questId: string;
+  /** 목표(custom)의 placeKey — 자리 하나에 1 */
+  objectiveKey: string;
+  itemId: string;
+  spots: DeliverySpotDef[];
+}
+
+export const STORY_DELIVERIES: StoryDeliveryDef[] = [
+  // M6-05 「외출증」 — 정옥선 좌판에서 아침마다 얼음을 받아 가던 단골 횟집 세 곳(속초 동명항 앞 횟집 골목)
+  {
+    questId: 'M6-05', objectiveKey: 'ice:m605-drop', itemId: 'quest_ice_crate',
+    spots: [
+      { id: 'dongmyeong', poiName: '동명항횟집', labelKo: '동명항횟집 앞', labelEn: 'outside Dongmyeonghang Sashimi House', sayKo: '', sayEn: '' },
+      { id: 'sinssine', poiName: '신씨네횟집', labelKo: '신씨네횟집 앞', labelEn: 'outside Sinssine Sashimi House', sayKo: '', sayEn: '' },
+      { id: 'daepyeongyang', poiName: '대평양횟집', labelKo: '대평양횟집 앞', labelEn: 'outside Daepyeongyang Sashimi House', sayKo: '', sayEn: '' },
+    ],
+  },
+];
+
+export function storyDeliveryOf(questId: string): StoryDeliveryDef | undefined {
+  return STORY_DELIVERIES.find((d) => d.questId === questId);
+}
+
 /** 298차 — 축제 일손은 그 축제 달에만 뜬다(`now` = KST 실시간 · dev가 옮긴 시계) */
 export function dayJobsOfNpc(npcId: string, regionId: string, now: Date = new Date()): DayJobDef[] {
   return DAY_JOBS.filter((j) => j.npcId === npcId && j.regionId === regionId && jobOpenAt(j, now));
@@ -512,4 +619,45 @@ export function jobWageMultAt(job: DayJobDef, now: Date): number {
 
 export function getDayJob(id: string): DayJobDef | undefined {
   return DAY_JOBS.find((j) => j.id === id);
+}
+
+/** 388차 — 오늘 맡길 자리(같은 날 · 같은 몫이면 늘 같은 자리 — 불러오기로 다시 굴리지 못한다) */
+export function pickDeliverySpot(spots: readonly DeliverySpotDef[], day: number, nth: number): DeliverySpotDef | undefined {
+  if (spots.length === 0) return undefined;
+  let h = (day * 2654435761 + nth * 40503 + 7) >>> 0;
+  h = (h ^ (h >>> 15)) >>> 0; h = Math.imul(h, 0x2c1b3c6d) >>> 0; h = (h ^ (h >>> 12)) >>> 0;
+  return spots[h % spots.length];
+}
+
+/** 388차 — 운반 길이(칸)에 따른 조건: 품삯 배율과 얼음이 버티는 시간(초 · 가까우면 null = 녹지 않는다) */
+export interface DeliveryTerms {
+  wageMult: number;
+  meltSec: number | null;
+}
+
+/**
+ * 388차 — 거리에 비례한 품삯 · 녹는 시간(사용자 「가까우면 녹지 않게, 먼 곳은 녹게, 단 보상 좀 더 많이 — 거리 · 녹는 시간 비례」).
+ *  - `nearTiles` 안 = 배율 1 · 녹지 않음
+ *  - 그 밖 = 배율 1 + (거리 − near) × perTile (상한 maxMult) · 버티는 시간 = 걸어서 걸리는 시간 × slack
+ */
+export function deliveryTerms(pathTiles: number): DeliveryTerms {
+  const J = TUNING.job;
+  const d = Math.max(0, pathTiles);
+  if (d <= J.deliveryNearTiles) return { wageMult: 1, meltSec: null };
+  const wageMult = Math.min(J.deliveryMaxMult, 1 + (d - J.deliveryNearTiles) * J.deliveryMultPerTile);
+  const meltSec = (d / J.walkTilesPerSec) * J.meltSlack;
+  return { wageMult, meltSec };
+}
+
+/** 388차 — 녹은 정도 0 ~ 1(버티는 시간이 지나면 녹기 시작해 그만큼 더 지나면 다 녹는다) */
+export function deliveryMelt(terms: DeliveryTerms, carriedSec: number): number {
+  if (terms.meltSec === null) return 0;
+  return Math.max(0, Math.min(1, (carriedSec - terms.meltSec) / terms.meltSec));
+}
+
+/** 388차 — 받을 품삯: 기본 × 거리 배율 × (1 − 녹은 정도 × (1 − 바닥)) — 다 녹아도 바닥 비율 밑으로는 내려가지 않는다 */
+export function deliveryWage(baseWage: number, terms: DeliveryTerms, carriedSec: number): number {
+  const melt = deliveryMelt(terms, carriedSec);
+  const keep = 1 - melt * (1 - TUNING.job.meltWageFloor);
+  return Math.max(0, Math.round((baseWage * terms.wageMult * keep) / 100) * 100);
 }

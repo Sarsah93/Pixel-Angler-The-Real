@@ -324,6 +324,14 @@ export const HOMETOWN_OBJECTS: MapObject[] = [
   { instanceId: 'tree_n5', type: 'tree', tx: 17, ty: 3, collides: true, interact: 'chop', movable: false, removable: true },
   { instanceId: 'tree_n6', type: 'tree', tx: 14, ty: 6, collides: true, interact: 'chop', movable: false, removable: true },
   // 숲 — 우측/하단
+  // 387 — 집 · 보건소 둘레 들판에 나무를 더 심는다(사용자 「흙 길을 제외한 들판 부분들에(집과 병원 주변) 나무와 야생 풀」)
+  { instanceId: 'tree_n7', type: 'tree', tx: 30, ty: 1, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_n8', type: 'tree', tx: 38, ty: 1, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_n9', type: 'tree', tx: 46, ty: 5, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_e3', type: 'tree', tx: 43, ty: 8, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_e4', type: 'tree', tx: 46, ty: 15, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_e5', type: 'tree', tx: 43, ty: 22, collides: true, interact: 'chop', movable: false, removable: true },
+  { instanceId: 'tree_e6', type: 'tree', tx: 46, ty: 25, collides: true, interact: 'chop', movable: false, removable: true },
   { instanceId: 'tree_e1', type: 'tree', tx: 45, ty: 12, collides: true, interact: 'chop', movable: false, removable: true },
   { instanceId: 'tree_e2', type: 'tree', tx: 44, ty: 18, collides: true, interact: 'chop', movable: false, removable: true },
   { instanceId: 'tree_s1', type: 'tree', tx: 24, ty: 24, collides: true, interact: 'chop', movable: false, removable: true },

@@ -1537,6 +1537,18 @@ export interface TuningConfig {
     costMult: number;
     /** 일하기 최소 여력 — 피로가 이 값 이상이면 거절(탈진 방지) */
     fatigueLimit: number;
+    /** 388차 — 운반 일감: 이 길이(칸) 안은 가까운 자리(배율 1 · 녹지 않음) */
+    deliveryNearTiles: number;
+    /** 388차 — 가까운 자리를 넘는 한 칸마다 붙는 품삯 배율 */
+    deliveryMultPerTile: number;
+    /** 388차 — 먼 자리 품삯 배율 상한 */
+    deliveryMaxMult: number;
+    /** 388차 — 걷는 빠르기(칸/초 — 속초 2배 지도 실측 294px/s ÷ 64) — 얼음이 버티는 시간 = 걸어서 걸리는 시간 × meltSlack */
+    walkTilesPerSec: number;
+    /** 388차 — 얼음이 버티는 여유 배수(쉬지 않고 가면 녹지 않는다) */
+    meltSlack: number;
+    /** 388차 — 다 녹아도 받는 품삯 비율(바닥) */
+    meltWageFloor: number;
   };
   /**
    * NPC 우호도 (140차) — −1 ~ 0(기본) ~ +1. 서브 퀘 발주·보상·품삯에만 걸고
@@ -2040,7 +2052,7 @@ export const TUNING: TuningConfig = {
     startFrac: 0.7, npcMaxLow: 0.8, npcMaxHigh: 1.4,
     crateBonus: 1.08, hammerHoldSec: 1.1,
   },
-  job: { wageMult: 1, costMult: 1, fatigueLimit: 88 },
+  job: { wageMult: 1, costMult: 1, fatigueLimit: 88, deliveryNearTiles: 60, deliveryMultPerTile: 0.01, deliveryMaxMult: 3, walkTilesPerSec: 4.6, meltSlack: 1.5, meltWageFloor: 0.5 },
   affinity: {
     subGateMin: -0.4,
     rewardHostile: 0.7, rewardCold: 0.85, rewardWarm: 1.15, rewardClose: 1.3,

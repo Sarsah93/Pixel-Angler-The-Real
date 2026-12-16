@@ -33,6 +33,7 @@ import { RodCastView, simToScreen, type CastSimDraw, type RodCastFrame } from '.
 import { CastPreview, type PreviewAt } from './field/CastPreview.js';
 import { signboardTexture, SIGNBOARD, prerenderPick, propSwayTextures, swayFrame } from './field/PropArt.js';
 import { PRERENDER_BUILDINGS } from '../data/PrerenderBuildingArt.js';
+import { homeRoadColor, placeHomeYardDecor } from './field/HomeYardDecor.js';
 import { townGroundColor, townNoise, type TownDesign } from './field/TownArt.js';
 import { designEnabled, designBuildings, designPois, designRoads, designMiniColor, designHomeDoors, designOverpasses, BARRIER_REGIONS, osmStepCells, type RegionBarriers } from './field/TownDesignData.js';
 import {
@@ -148,6 +149,7 @@ import { addPixelIcon } from '../ui/PixelIcon.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
 import { FarmFieldSystem } from './field/FarmFieldSystem.js';
 import { worldLabelStyle } from '../ui/WorldLabel.js';
+import { DeliveryDrops } from './field/DeliveryDrops.js';
 import { FarmStore, createFarmViewStore, type FarmStoreImpl } from '../store/FarmStore.js';
 import { RegionalPlotStore } from '../store/RegionalPlotStore.js';   // 300차 — 지역 빌린 밭
 import type { MiniMarker, QuestTrackerEntry } from '../ui/RegionHud.js';
@@ -171,7 +173,7 @@ import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
 import { showRewardCard } from '../ui/RewardCard.js';
 import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
-import { ensureQuestNoteTextures, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
+import { ensureQuestNoteTextures, questNoteOrigin, QUEST_NOTE_STACK_KEY, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
 import { GeneralMeetingPanel } from '../ui/GeneralMeetingPanel.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { storyActionScene, storyActionSpec, auditStoryActionOrigins } from '../store/StoryActionRegistry.js';
@@ -190,7 +192,7 @@ import { InteractChoicePanel, type InteractOption } from '../ui/InteractChoicePa
 import { createItemIcon, itemImageKeyOf } from '../ui/ItemIcon.js';
 import { DialogueStage } from './field/DialogueStage.js';
 import { getStoryNpc, validateStoryQuests, validateStoryChoices, validateLicenseStoryRoutes, getSkillById, profScale, gearFaultChance, GEAR_REF_PRICE, gearUsable, GEAR_FAULTS,
-  STORY_QUESTS, getStoryQuest, narrativeOf, nextObjectiveIndex, objectiveTarget, objectiveHowToKo, getDayJob, getRegionById, WORLD_NODE_DATABASE,
+  STORY_QUESTS, getStoryQuest, narrativeOf, nextObjectiveIndex, objectiveTarget, objectiveHowToKo, getDayJob, storyDeliveryOf, getRegionById, WORLD_NODE_DATABASE,
   type StoryQuestDef, type QuestGuideTarget, type GuideNames } from '@tra/core';
 import { FullMapPanel } from '../ui/FullMapPanel.js';
 import { MapPinStore } from '../store/MapPinStore.js';
@@ -421,6 +423,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private legacyBuildingImgs: Phaser.GameObjects.Image[] = [];
   /** 386 — 홈타운 집 · 보건소는 3D로 구운 그림(`bld_home_*`) — 건물 단위 id → 그림 키 */
   private legacyBakedKey = new Map<string, string>();
+  /** 387 — 홈타운 마당 들풀(꽃 무더기 · 덤불 — 충돌 없음) */
+  private homeDecor: Phaser.GameObjects.Image[] = [];
   /** 386 — 홈타운 마당 나무(구운 그림)의 흔들림 칸 — 바람대로 갈아 끼운다(심리스 `updatePropAnims`와 같은 계산) */
   private homeSway: { img: Phaser.GameObjects.Image; frames: string[]; phase: number; cur: number }[] = [];
   /** 266차 — 레거시 건물 아틀라스(RenderTexture) — 컨텍스트 복구 때 다시 굽는다 */
@@ -512,6 +516,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private questTargetPos: { x: number; y: number; label: string } | null = null;
   /** 267차 — 서브 할 일의 목표 자리(파란 화살표) — 메인과 따로 가리킨다 */
   private questSubTargetPos: { x: number; y: number; label: string } | null = null;
+  /** 388차 — 맡은 운반 일감의 자리(또는 돌아갈 사람) */
+  private questJobTargetPos: { x: number; y: number } | null = null;
   private guideItemNames = new Map<string, string>();
   private fullMapClose?: () => void;
   private lastMiniMarkers: MiniMarker[] = [];
@@ -825,6 +831,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.tradePanel = null;
     this.interactPanel = undefined;
     this.iceDropMarker = undefined;
+    this.deliveryDrops = undefined;   // 388차
     this.cinematic = undefined;
     this.cinematicActive = false;
     this.dialogueStage = undefined;   // 286차 — 무대는 create()에서 새로
@@ -970,6 +977,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.legacyUnits = [];
     this.legacyBakedKey.clear();
     this.homeSway = [];
+    this.homeDecor = [];
     this.legacyCover = new Uint8Array(0);
     this.legacyBuildingImgs = [];
     this.legacyAtlases = [];
@@ -1519,6 +1527,7 @@ export class RegionFieldScene extends Phaser.Scene {
         return 'd';   // 건물 칸 · 벼랑 — 벡터 건물이 그 위에 선다
       };
       const kinds = this.terrain.map((row, r) => row.map((_, c) => kindOf(c, r)));
+      const homeYard = this.mapId === HOMETOWN_MAP_GRAPH.entryMapId;   // 387 — 정류장에서 동쪽 밖으로 나가는 차선 도로
       const kindAt = (c: number, r: number): string => kinds[Phaser.Math.Clamp(r, 0, this.rows - 1)][Phaser.Math.Clamp(c, 0, this.cols - 1)];
       const tex = this.textures.createCanvas(texKey, W, H);
       const ctx = tex?.getContext();
@@ -1534,7 +1543,9 @@ export class RegionFieldScene extends Phaser.Scene {
             const c = Math.floor((wx + jx) / TR), r = Math.floor((wy + jy) / TR);
             const k = kindAt(c, r);
             let col = townGroundColor(k, wx, wy);
-            if (isWater(k)) {
+            const road = homeYard ? homeRoadColor(wx, wy) : null;
+            if (road !== null) col = road;
+            else if (isWater(k)) {
               // 물가 물거품 — 2px 안에 땅이 있으면 흰 거품(잡음으로 끊어서)
               const near = !isWater(kindAt(Math.floor((wx + jx + 2) / TR), r)) || !isWater(kindAt(Math.floor((wx + jx - 2) / TR), r))
                 || !isWater(kindAt(c, Math.floor((wy + jy + 2) / TR))) || !isWater(kindAt(c, Math.floor((wy + jy - 2) / TR)));
@@ -6374,6 +6385,7 @@ export class RegionFieldScene extends Phaser.Scene {
     pumpTideFlow(this);       // 204차 — 패시브 「물때 감각」: 물때가 바뀌면 지역 채널 알림
     pumpMillReady(this, { hold: this.cinematicActive });   // 285차 — 방앗간 「다 됐다」(채널 · 시계 알람 · 문 위 느낌표)
     this.updateStoryProximity(delta);
+    this.deliveryDrops?.update(delta / 1000, this.uiBlocked || this.isTransitioning || this.cinematicActive);
     this.updateFieldNpcs(delta);
     this.nuisance?.update(delta);
     if (this.boats) { const cam = this.cameras.main; this.boats.update(delta, cam.midPoint.x, cam.midPoint.y); }
@@ -6896,6 +6908,30 @@ export class RegionFieldScene extends Phaser.Scene {
     this.homeSway = [];
     this.clearFarmOverlays();
     for (const o of this.homeObjects) this.renderHomeObject(o);
+    this.renderHomeDecor();
+  }
+
+  /**
+   * 387 — 마당 풀밭에 들풀을 흩는다. 길 · 건물 · 물 칸과 맞닿지 않은 풀밭 칸, 오브젝트 발자국에서 한 칸 떨어진 곳, 도로 둘레 밖.
+   * 오브젝트를 놓거나 치우면 다시 흩는다(같은 씨앗 — 그 둘레만 달라진다).
+   */
+  private renderHomeDecor(): void {
+    for (const d of this.homeDecor) d.destroy();
+    this.homeDecor = [];
+    if (this.mapId !== HOMETOWN_MAP_GRAPH.entryMapId) return;
+    const taken = new Set<number>();
+    for (const o of this.homeObjects) {
+      const fw = o.fw ?? 1, fh = o.fh ?? 1;
+      for (let r = o.ty - 1; r <= o.ty + fh; r++) for (let c = o.tx - 1; c <= o.tx + fw; c++) taken.add(r * this.cols + c);
+    }
+    const grassFree = (c: number, r: number): boolean => {
+      if (c < 1 || r < 1 || c >= this.cols - 1 || r >= this.rows - 1 || taken.has(r * this.cols + c)) return false;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (this.terrain[r + dr]?.[c + dc] !== 'grass') return false;
+      return true;
+    };
+    const { imgs, sway } = placeHomeYardDecor({ scene: this, tr: TR, cols: this.cols, rows: this.rows, grassFree });
+    this.homeDecor = imgs;
+    this.homeSway.push(...sway);
   }
 
   // ── 235차 — 텃밭 칸 그림 · 247차 칸마다 그리고 손에 든 것으로 일하는 필드 시스템(`FarmFieldSystem`) ──
@@ -7415,6 +7451,8 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 234차 — 이번 진입에서 현장 행동 사건(`place:*`)을 이미 보낸 장소(나가면 지운다) */
   private placeActionSent = new Set<string>();
   private nearIceDrop = false;
+  /** 388차 — 운반 일감 · 이야기 운반의 내려놓을 자리 */
+  private deliveryDrops?: DeliveryDrops;
   /** 365차 — 우편함 옆 길고양이(첫 고양이 이야기) */
   private stray?: StrayCatField;
   /** 366차 — 방파제에 묶인 강아지 */
@@ -7467,6 +7505,28 @@ export class RegionFieldScene extends Phaser.Scene {
       this.iceDropMarker = this.add.container(0, 0, [ring, label]);
       this.iceDropMarker.setVisible(false);
     }
+    // 388차 — 운반 일감 · 이야기 운반(얼음 상자를 들고 정한 자리까지 → [F] 내려놓기)
+    this.deliveryDrops?.destroy();
+    this.deliveryDrops = new DeliveryDrops(this, {
+      region: () => this.region, tr: TR, cols: this.cols, rows: this.rows,
+      passable: (c, r) => this.isWalkable(c, r),
+      nearestWalkable: (c, r) => this.nearestWalkable(c, r),
+      poiDoorByName: (name) => {
+        const i = this.regionPois.findIndex((p) => p.name === name);
+        if (i < 0) return null;
+        const d = this.poiDoors[i];   // 문 자리는 px — 칸으로
+        return d ? { x: Math.floor(d.x / TR), y: Math.floor(d.y / TR) } : { x: this.regionPois[i].tx, y: this.regionPois[i].ty };
+      },
+      feet: () => ({ x: this.playerBody?.x ?? 0, y: this.playerBody?.y ?? 0 }),
+      footY: () => (this.playerBody?.y ?? 0) + this.PLAYER_FOOT_OFFSET,
+      floatingHint: (m) => this.floatingHint(m),
+      log: (m) => this.hud?.pushLog(m),
+    });
+    StoryStore.deliveryPath = (regionId, spot) => (regionId === this.region && this.deliveryDrops ? this.deliveryDrops.pathTilesTo(spot) : null);
+    this.events.once('shutdown', () => {
+      this.deliveryDrops?.destroy(); this.deliveryDrops = undefined;
+      StoryStore.deliveryPath = null;
+    });
   }
 
   private storyTriggerAvailable(t: StoryFieldTrigger): boolean {
@@ -8606,15 +8666,20 @@ export class RegionFieldScene extends Phaser.Scene {
       : [...this.miniShopMarkers];
     for (const n of this.storyNpcs) {
       const key = this.npcMarkerIcon(n.def.npcId, false);
-      if (force || key !== n.markKey) {
+      // 387 — 이 사람에게 걸린 의뢰(새 · 끝낼 · 진행 중)가 둘 이상이면 두 장 겹침(사용자 결정)
+      const qs = key ? StoryStore.questsForNpc(n.def.npcId, this.region) : null;
+      const stack = !!qs && qs.offer.length + qs.completable.length + qs.active.length >= 2;
+      const markKey = key ? `${key}${stack ? '#2' : ''}` : undefined;
+      if (force || markKey !== n.markKey) {
         n.mark?.destroy();
         n.mark = undefined;
-        n.markKey = key ?? undefined;
+        n.markKey = markKey;
         if (key) {
           // 386 — 쪽지(압정 꽂은 새 부탁 · 도장 찍힌 끝낼 것 · 옅은 진행 중). 압정 자리가 축이라 바람에 그 점을 두고 흔들린다
           ensureQuestNoteTextures(this);
           const kind: QuestNoteKind = key === 'mk_ready' ? 'ready' : key === 'mk_quest' ? 'new' : 'going';
-          const img = this.add.image(n.x, n.y, QUEST_NOTE_KEY[kind]).setOrigin(0.5, QUEST_NOTE_PIN_Y / QUEST_NOTE_H);
+          const [ox, oy] = questNoteOrigin(stack);
+          const img = this.add.image(n.x, n.y, (stack ? QUEST_NOTE_STACK_KEY : QUEST_NOTE_KEY)[kind]).setOrigin(ox, oy);
           if (kind === 'going') img.setAlpha(0.8);
           const was = n.prevMarkKey;
           n.mark = img; this.placeNpcMark(n);
@@ -9870,9 +9935,38 @@ export class RegionFieldScene extends Phaser.Scene {
       const arrows = !GameState.visitingHometown;
       if (main) { const b = this.buildTrackerEntry(main, arrows); if (b.pos) this.questTargetPos = b.pos; entries.push(b.entry); }
       if (sub) { const b = this.buildTrackerEntry(sub, arrows); if (b.pos) this.questSubTargetPos = b.pos; entries.push(b.entry); }
+      // 388차 — 맡은 운반 일감(자리까지 → 돌아가 품삯)
+      this.questJobTargetPos = null;
+      const jb = this.deliveryJobEntry(arrows);
+      if (jb) { entries.push(jb.entry); this.questJobTargetPos = jb.pos; }
       this.hud?.setQuestTracker(entries.length ? { entries } : null);
     }
     this.drawQuestArrow();
+  }
+
+  /** 388차 — 맡은 운반 일감의 「지금 할 일」 한 줄 + 안내 자리 */
+  private deliveryJobEntry(claimArrow: boolean): { entry: QuestTrackerEntry; pos: { x: number; y: number } | null } | null {
+    const run = StoryStore.deliveryRun();
+    const job = run ? getDayJob(run.jobId) : undefined;
+    if (!run || !job?.delivery) return null;
+    const names = this.guideNames();
+    const who = names.npcName(job.npcId);
+    if (!run.dropped) {
+      const spot = job.delivery.spots.find((x) => x.id === run.spotId);
+      const n = this.deliveryDrops?.nearestTarget();
+      const here = n && n.target.key === `job:${job.id}`;
+      return {
+        entry: { kind: 'sub', title: job.nameKo, objective: `${spot?.labelKo ?? '정한 자리'}에 얼음 상자를 내려놓는다`,
+          howTo: '자리 표시 위에서 [F]', distance: here || this.region === job.regionId ? undefined : `다른 지역 — ${names.regionName(job.regionId)}` },
+        pos: claimArrow && here && n ? { x: n.x, y: n.y } : null,
+      };
+    }
+    const res = this.resolveGuideTarget({ kind: 'npc', npcId: job.npcId, regionId: job.regionId });
+    return {
+      entry: { kind: 'sub', title: job.nameKo, objective: `${who}에게 돌아가 품삯을 받는다`, howTo: `${who}에게 [F] → 「다녀왔어요.」`,
+        distance: res && 'away' in res ? `다른 지역 — ${res.away}` : undefined },
+      pos: claimArrow && res && !('away' in res) ? { x: res.x, y: res.y } : null,
+    };
   }
 
   /** 할 일 하나 → 「지금 할 일」 한 줄. `claimArrow`면 필드 화살표 목표도 이 할 일이 가져간다. */
@@ -9912,7 +10006,12 @@ export class RegionFieldScene extends Phaser.Scene {
           : ag.market ? { kind: 'shop', shopHint: 'market' } : { kind: 'none' };
       }
     }
-    const res = stepTrigger ? this.resolveTriggerTarget(stepTrigger) : this.resolveGuideTarget(target);
+    let res = stepTrigger ? this.resolveTriggerTarget(stepTrigger) : this.resolveGuideTarget(target);
+    // 388차 — 이야기 운반 목표(외출증 세 횟집)는 아직 내려놓지 않은 가장 가까운 자리를 가리킨다
+    if (idx !== null && kind === 'active' && q.objectives[idx]?.placeKey && storyDeliveryOf(q.id)?.objectiveKey === q.objectives[idx].placeKey) {
+      const n = this.deliveryDrops?.nearestTarget();
+      if (n && n.target.key.startsWith(`story:${q.id}:`)) res = { x: n.x, y: n.y, label: n.target.spot.labelKo };
+    }
     let distance: string | undefined;
     let tookArrow = false;
     let pos: { x: number; y: number; label: string } | null = null;
@@ -9968,6 +10067,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const targets: GuideTarget[] = [];
     if (this.showQuestGuide && this.questTargetPos) targets.push({ key: 'main', x: this.questTargetPos.x, y: this.questTargetPos.y, color: QUEST_ARROW_MAIN });
     if (this.showQuestGuide && this.questSubTargetPos) targets.push({ key: 'sub', x: this.questSubTargetPos.x, y: this.questSubTargetPos.y, color: QUEST_ARROW_SUB });
+    if (this.showQuestGuide && this.questJobTargetPos) targets.push({ key: 'job', x: this.questJobTargetPos.x, y: this.questJobTargetPos.y, color: QUEST_ARROW_SUB });
     const pin = MapPinStore.get(this.region);
     if (pin) targets.push({ key: 'pin', x: pin.x, y: pin.y, color: 0x5cd0ff, lift: 0 });
     this.guideRoute.update(targets, !blocked);
@@ -10130,6 +10230,11 @@ export class RegionFieldScene extends Phaser.Scene {
     // ① 퀘스트 하역 (지정 위치에서 얼음 상자 내려놓기)
     if (this.nearIceDrop) {
       opts.push({ label: '얼음 상자 내려놓기', note: '경매장 하역 표시', run: () => { this.tryPlaceQuestIceCrate(); }, action: 'quest' });
+    }
+    // 388차 — 운반 일감 · 이야기 운반의 자리
+    const drop = this.deliveryDrops?.near;
+    if (drop && !this.nearIceDrop) {
+      opts.push({ label: '얼음 상자 내려놓기', note: drop.spot.labelKo, run: () => { this.deliveryDrops?.drop(); }, action: 'quest' });
     }
     // ② 인물과 대화
     if (this.nearNpc) {
@@ -10349,6 +10454,9 @@ export class RegionFieldScene extends Phaser.Scene {
       //  실제로는 아무 일도 없었다(감사 낮음-1). 맡은 상자는 정해진 하역 자리 말고는 바닥에 두지 않는다.
       if (this.nearIceDrop && this.tryPlaceQuestIceCrate(true)) return { ok: true, message: '얼음 상자를 하역 위치에 내려놓았습니다.' };
       if (iceCrateNeeded()) return { ok: false, message: '맡은 얼음 상자는 경매장 옆 하역 표시 위에 내려놓아야 한다.' };
+      // 388차 — 운반 일감 · 이야기 운반: 정한 자리에 서 있으면 그 자리에 내려놓는다
+      if (this.deliveryDrops?.near && this.deliveryDrops.drop()) return { ok: true, message: '얼음 상자를 내려놓았습니다.' };
+      if (StoryStore.deliveryHolds(item.id)) return { ok: false, message: '맡은 얼음 상자는 정한 자리에 내려놓아야 한다.' };
     }
     const { c, r } = this.playerTile();
     if (this.blocked[r]?.[c]) return { ok: false, message: '여기에는 내려놓을 수 없습니다.' };

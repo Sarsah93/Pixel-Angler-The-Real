@@ -20,7 +20,7 @@ import { getFireRecipe,
   STORY_QUESTS, getStoryQuest, lastMainQuestOfChapter, JOURNAL_PAGES, journalCatchMatches, STORY_ARCS, getStoryArc,
   seasonOfMonth, createDefaultReputation, clampHarbor, clampSea, canSell, canConsign, provenanceOf, TUNING,
   spotKindSatisfies, SPOT_KIND_LABEL, QUEST_ITEM_DROPS, getQuestItem,
-  dayJobsOfNpc, getDayJob, jobWageMultAt,
+  dayJobsOfNpc, getDayJob, jobWageMultAt, pickDeliverySpot, deliveryTerms, deliveryMelt, deliveryWage, STORY_DELIVERIES, storyDeliveryOf, type DeliverySpotDef,
   clampAffinity, affinityRewardMult, affinityJobWageMult, canOfferSubQuest, canOfferJobs, choicesFor, choiceVisible,
   getLicenseByType, getSkillById, getStoryNpc, getRegionById, okseonSpareGift, particle,
   type StoryQuestDef, type StoryObjective, type StoryActionKey, type ReputationState, type CatchMethod, type StorySpotKind, type JournalPageState, type LawVerdict,
@@ -56,6 +56,32 @@ export interface QuestProgress {
   actionDays?: Record<string, number>;
 }
 
+/** 388차 — 맡은 운반 일감 하나 */
+export interface DeliveryRun {
+  jobId: string;
+  spotId: string;
+  /** 받은 날(스토리 일차) */
+  day: number;
+  /** 좌판에서 그 자리까지 걸을 길(칸) — 품삯 배율 · 녹는 시간의 근거 */
+  pathTiles: number;
+  /** 들고 다닌 시간(초 — 필드에서 창이 닫혀 있을 때만 흐른다) */
+  carriedSec: number;
+  /** 내려놓았나(그다음은 맡긴 사람에게 돌아가 품삯) */
+  dropped: boolean;
+}
+
+/** 388차 — 지금 필드에서 내려놓을 수 있는 자리 하나(일감 · 이야기 운반) */
+export interface DropTarget {
+  /** `job:<일감>` · `story:<편>:<자리>` */
+  key: string;
+  regionId: string;
+  spot: DeliverySpotDef;
+  itemId: string;
+  /** 녹는 자리면 버티는 시간(초) · 든 시간 */
+  meltSec: number | null;
+  carriedSec: number;
+}
+
 export interface StorySaveState {
   quests: Record<string, QuestProgress>;
   rep: ReputationState;
@@ -67,6 +93,10 @@ export interface StorySaveState {
   traineeDay: number | null;
   /** 일용직 일감 — 일감 id → { 마지막 근무 일차, 그날 횟수 } (135차) */
   jobs?: Record<string, { day: number; count: number }>;
+  /** 388차 — 지금 맡은 운반 일감(받아 든 물건 · 내려놓을 자리 · 든 시간) */
+  delivery?: DeliveryRun | null;
+  /** 388차 — 이야기 운반에서 이미 내려놓은 자리(편 id → 자리 id들) */
+  storyDrops?: Record<string, string[]>;
   /** 155차 — 일지에서 「추적하기」를 켠 할 일 (구 단일 고정 — 165차 이후 메인 칸으로 승계) */
   tracked?: string | null;
   /** 165차 — 일지에서 고정한 할 일. 메인·서브 각 1건 */
@@ -214,6 +244,11 @@ class StoryStoreManager {
   private day = 0;
   private traineeDay: number | null = null;
   private jobs: Record<string, { day: number; count: number }> = {};
+  /** 388차 — 맡은 운반 일감 · 이야기 운반에서 내려놓은 자리 */
+  private delivery: DeliveryRun | null = null;
+  private storyDrops: Record<string, string[]> = {};
+  /** 388차 — 필드가 넣는 자리 찾기(자리 → 좌판에서 걸을 길 칸 수 · 그 지역 지도에 없으면 null) */
+  deliveryPath: ((regionId: string, spot: DeliverySpotDef) => number | null) | null = null;
   /** 141차 — 거절로 사라진 once 퀘 · event 재발주 쿨다운 */
   private declined = new Set<string>();
   /** 286차 — 거절 = 실패로 닫힌 곁가지 */
@@ -253,7 +288,7 @@ class StoryStoreManager {
   // ── 세이브 ──
   serialize(): StorySaveState {
     return {
-      quests: this.quests, rep: this.rep, pageCatch: this.pageCatch, day: this.day, traineeDay: this.traineeDay, jobs: this.jobs,
+      quests: this.quests, rep: this.rep, pageCatch: this.pageCatch, day: this.day, traineeDay: this.traineeDay, jobs: this.jobs, delivery: this.delivery, storyDrops: this.storyDrops,
       affinity: this.affinity, choices: this.choices, tracked: this.pinned.main, pinned: { ...this.pinned },
       declined: [...this.declined], failed: [...this.failed], offerCooldown: this.offerCooldown, everDone: [...this.everDone],
       inquiry: { learned: [...this.inqLearned], asked: [...this.inqAsked] },
@@ -270,6 +305,8 @@ class StoryStoreManager {
     this.day = s?.day ?? 0;
     this.traineeDay = s?.traineeDay ?? null;
     this.jobs = s?.jobs ?? {};
+    this.delivery = s?.delivery ?? null;   // 388차 — 구세이브는 없다
+    this.storyDrops = { ...(s?.storyDrops ?? {}) };
     this.affinity = s?.affinity ?? {};
     delete this.affinity[''];   // 155차 — 구세이브에 빈 npc id로 쌓인 우호도(M1-01 톤 선택지) 정리
     this.choices = s?.choices ?? {};
@@ -1180,6 +1217,16 @@ class StoryStoreManager {
       }
       this.event({ kind: 'custom', key: 'quest:ice-crate-check' });
     }
+    // 388차 — 이야기 운반(M6-05 단골 횟집 세 곳): 받는 순간 자리 수만큼 물건을 쥐여 준다
+    const sd = storyDeliveryOf(id);
+    if (sd) {
+      this.storyDrops[id] = [];
+      if (!(this.host?.giveItem(sd.itemId, sd.spots.length, true) ?? false)) {
+        delete this.quests[id];
+        this.onNotify?.('[할 일] 상자를 받을 인벤토리 공간이 없습니다');
+        return false;
+      }
+    }
     // 188차 — 새 게임은 자전거가 없다(빈손 시작). 「공동작업」의 자전거 수리·탑승 목표에 쓸
     //   어촌계의 낡은 자전거를 수락할 때 내준다(구: dev 시드에만 있어 실플레이로는 R·bikeMount 불가).
     //  234차 — 구세이브(시드 자전거)처럼 가방에 이미 있으면 한 대 더 주지 않는다
@@ -1894,7 +1941,9 @@ class StoryStoreManager {
    */
   jobsOfNpc(npcId: string, regionId: string): { job: DayJobDef; remaining: number; locked: string | null }[] {
     const hostile = !canOfferJobs(this.affinityOf(npcId));   // 140차 — 적대 NPC는 일을 안 준다
-    return dayJobsOfNpc(npcId, regionId, festivalNow()).map((job) => ({   // 298차 — 축제 일손은 축제 달에만
+    return dayJobsOfNpc(npcId, regionId, festivalNow())
+      .filter((job) => !job.requiresQuest || this.isDone(job.requiresQuest))   // 388차 — 해 본 일만 맡긴다(R2 — 감춘다)
+      .map((job) => ({   // 298차 — 축제 일손은 축제 달에만
       job,
       remaining: this.jobRemaining(job.id),
       locked: hostile ? '이 사람은 지금 당신에게 일을 주고 싶지 않습니다' : this.jobLockReason(job),
@@ -1917,6 +1966,9 @@ class StoryStoreManager {
   /** 자격·레벨 잠금 사유 (없으면 null) */
   private jobLockReason(job: DayJobDef): string | null {
     if ((this.host?.level() ?? 1) < job.minLevel) return `레벨 ${job.minLevel} 필요`;
+    // 388차 — 운반은 한 번에 하나(맡은 상자를 내려놓고 품삯을 받아야 다음) · 이야기 운반 중에는 같은 물건을 겹쳐 맡기지 않는다
+    if (job.delivery && this.delivery) return this.delivery.jobId === job.id ? '맡은 것부터' : '다른 일을 맡고 있다';
+    if (job.delivery && this.storyDropsPending(job.delivery.itemId)) return '오늘 몫이 따로 있다';
     if (job.needsTrainee && this.traineeDay == null) return '실습생 증을 먼저 받아야 합니다';
     if (job.requires && !(this.host?.heldLicenses() ?? []).includes(job.requires)) return '자격이 필요합니다';
     return null;
@@ -1929,6 +1981,7 @@ class StoryStoreManager {
   work(jobId: string): { ok: boolean; reason?: string; wage?: number; flavorKo?: string } {
     const job = getDayJob(jobId);
     if (!job) return { ok: false, reason: '없는 일감입니다.' };
+    if (job.delivery) return { ok: false, reason: '운반 일감은 물건을 받아 들고 가야 합니다.' };
     const locked = canOfferJobs(this.affinityOf(job.npcId)) ? this.jobLockReason(job) : '이 사람은 지금 당신에게 일을 주고 싶지 않습니다';
     if (locked) return { ok: false, reason: locked };
     if (this.jobRemaining(jobId) <= 0) return { ok: false, reason: '오늘 몫은 다 했습니다 — 자고 나서 다시 오세요.' };
@@ -1955,6 +2008,140 @@ class StoryStoreManager {
     this.host?.markDirty();
     this.onNotify?.(`${job.nameKo} — 품삯 ${wage.toLocaleString()}원`);
     return { ok: true, wage, flavorKo: job.flavorKo };
+  }
+
+  // ── 388차 운반 일감 · 이야기 운반 ─────────────────────────
+  /** 지금 맡은 운반 일감(없으면 null) */
+  deliveryRun(): DeliveryRun | null { return this.delivery; }
+
+  /**
+   * 운반 일감 받기 — 오늘 몫(같은 날 · 같은 몫이면 같은 자리)에서 자리를 고르고, 물건을 쥐여 준다.
+   * 품삯은 아직 없다 — 내려놓고 돌아와야 받는다(`settleDelivery`).
+   */
+  takeDelivery(jobId: string): { ok: boolean; reason?: string; spot?: DeliverySpotDef; pathTiles?: number } {
+    const job = getDayJob(jobId);
+    if (!job?.delivery) return { ok: false, reason: '없는 일감입니다.' };
+    const locked = canOfferJobs(this.affinityOf(job.npcId)) ? this.jobLockReason(job) : '이 사람은 지금 당신에게 일을 주고 싶지 않습니다';
+    if (locked) return { ok: false, reason: locked };
+    if (this.jobRemaining(jobId) <= 0) return { ok: false, reason: '오늘 몫은 다 했습니다 — 자고 나서 다시 오세요.' };
+    const fat = this.host?.fatigue() ?? 0;
+    if (fat >= TUNING.job.fatigueLimit) return { ok: false, reason: `너무 지쳤습니다 (피로 ${Math.round(fat)}) — 쉬고 오세요.` };
+    // 이 지역 지도에서 닿는 자리만 — 고른 자리가 지도에 없으면 다음 자리로(같은 날엔 같은 순서)
+    const used = this.jobs[jobId]?.day === this.day ? this.jobs[jobId].count : 0;
+    const spots = job.delivery.spots;
+    const first = pickDeliverySpot(spots, this.day, used);
+    const start = first ? spots.indexOf(first) : 0;
+    let spot: DeliverySpotDef | undefined;
+    let path: number | null = null;
+    for (let k = 0; k < spots.length && !spot; k++) {
+      const s = spots[(start + k) % spots.length];
+      const p = this.deliveryPath?.(job.regionId, s) ?? null;
+      if (p !== null) { spot = s; path = p; }
+    }
+    if (!spot || path === null) return { ok: false, reason: '지금은 갖다 놓을 데가 없다고 한다.' };
+    if (!this.host?.giveItem(job.delivery.itemId, 1, true)) return { ok: false, reason: '가방에 상자를 넣을 자리가 없습니다.' };
+    this.delivery = { jobId, spotId: spot.id, day: this.day, pathTiles: path, carriedSec: 0, dropped: false };
+    // 몫은 받는 순간 센다(세 번째 상자는 다음 날)
+    const rec = this.jobs[jobId];
+    this.jobs[jobId] = rec && rec.day === this.day ? { day: this.day, count: rec.count + 1 } : { day: this.day, count: 1 };
+    this.host?.markDirty();
+    return { ok: true, spot, pathTiles: path };
+  }
+
+  /** 지금 필드에서 내려놓을 수 있는 자리들(맡은 일감 · 진행 중인 이야기 운반) */
+  dropTargets(): DropTarget[] {
+    const out: DropTarget[] = [];
+    const run = this.delivery;
+    const job = run ? getDayJob(run.jobId) : undefined;
+    if (run && !run.dropped && job?.delivery) {
+      const spot = job.delivery.spots.find((s) => s.id === run.spotId);
+      if (spot) out.push({ key: `job:${job.id}`, regionId: job.regionId, spot, itemId: job.delivery.itemId, meltSec: deliveryTerms(run.pathTiles).meltSec, carriedSec: run.carriedSec });
+    }
+    for (const d of STORY_DELIVERIES) {
+      if (!this.storyDeliveryOpen(d.questId, d.objectiveKey)) continue;
+      const q = getStoryQuest(d.questId);
+      const done = this.storyDrops[d.questId] ?? [];
+      for (const spot of d.spots) {
+        if (!done.includes(spot.id)) out.push({ key: `story:${d.questId}:${spot.id}`, regionId: q?.region ?? '', spot, itemId: d.itemId, meltSec: null, carriedSec: 0 });
+      }
+    }
+    return out;
+  }
+
+  /** 이야기 운반 목표가 아직 남았는가 */
+  private storyDeliveryOpen(questId: string, key: string): boolean {
+    if (!this.isActive(questId)) return false;
+    const q = getStoryQuest(questId);
+    const i = q ? q.objectives.findIndex((o) => o.placeKey === key) : -1;
+    return !!q && i >= 0 && !this.objectiveDone(q, i);
+  }
+
+  /** 그 물건을 쓰는 이야기 운반이 진행 중인가 */
+  private storyDropsPending(itemId: string): boolean {
+    return STORY_DELIVERIES.some((d) => d.itemId === itemId && this.storyDeliveryOpen(d.questId, d.objectiveKey));
+  }
+
+  /** 이야기 운반에 아직 내려놓지 않은 자리 수(물건을 되살릴 때 몇 개를 쥐여 줄지) */
+  storyDropsLeft(questId: string): number {
+    const d = storyDeliveryOf(questId);
+    if (!d || !this.storyDeliveryOpen(d.questId, d.objectiveKey)) return 0;
+    return d.spots.length - (this.storyDrops[questId] ?? []).length;
+  }
+
+  /** 맡은 물건을 지금 지켜야 하는가(내려놓기 전 — 버리기 · 거래 · 집 보관을 막는다) */
+  deliveryHolds(itemId: string): boolean {
+    const run = this.delivery;
+    if (run && !run.dropped && getDayJob(run.jobId)?.delivery?.itemId === itemId) return true;
+    return this.storyDropsPending(itemId);
+  }
+
+  /** 들고 다닌 시간을 더한다(필드에서 창이 닫혀 있을 때만 — 필드가 부른다) */
+  addCarrySec(sec: number): void {
+    if (this.delivery && !this.delivery.dropped && sec > 0) this.delivery.carriedSec += sec;
+  }
+
+  /** 자리에 내려놓았다 — 물건은 부르는 쪽이 가방에서 뺀다. 이야기 운반이면 목표가 하나 오른다 */
+  dropAt(key: string): boolean {
+    if (key.startsWith('job:')) {
+      if (!this.delivery || this.delivery.dropped || `job:${this.delivery.jobId}` !== key) return false;
+      this.delivery.dropped = true;
+      this.emitActionSource('delivery', key);
+      this.host?.markDirty();
+      return true;
+    }
+    const [, questId, spotId] = key.split(':');
+    const d = storyDeliveryOf(questId);
+    if (!d || !this.storyDeliveryOpen(questId, d.objectiveKey)) return false;
+    const done = this.storyDrops[questId] ?? [];
+    if (done.includes(spotId)) return false;
+    this.storyDrops[questId] = [...done, spotId];
+    this.event({ kind: 'custom', key: d.objectiveKey });
+    this.host?.markDirty();
+    return true;
+  }
+
+  /** 내려놓고 돌아왔다 — 맡긴 사람에게서 품삯을 받는다(그 사람 대화창이 부른다) */
+  settleDelivery(npcId: string): { wage: number; melted: boolean; job: DayJobDef } | null {
+    const run = this.delivery;
+    const job = run ? getDayJob(run.jobId) : undefined;
+    if (!run || !run.dropped || !job || job.npcId !== npcId) return null;
+    const terms = deliveryTerms(run.pathTiles);
+    const melt = deliveryMelt(terms, run.carriedSec);
+    const base = this.jobWage(job);
+    const wage = deliveryWage(base, terms, run.carriedSec);
+    const c = TUNING.job.costMult;
+    // 먼 길일수록 몸도 더 쓴다(배율만큼 — 가까운 자리는 옛 소모 그대로)
+    const k = c * Math.min(2, terms.wageMult);
+    this.host?.spendLabor(job.hunger * k, job.hydration * k, job.fatigue * k);
+    this.host?.addCoins(wage);
+    this.onCoins?.(wage, `품삯 · ${job.nameKo}`);
+    if (job.rep) this.addHarborRep(job.regionId, job.rep);
+    this.delivery = null;
+    this.event({ kind: 'custom', key: job.questKey });
+    this.emitActionSource('field', `job:${job.id}`);
+    this.host?.markDirty();
+    this.onNotify?.(`${job.nameKo} — 품삯 ${wage.toLocaleString()}원`);
+    return { wage, melted: melt > 0, job };
   }
 
   /**

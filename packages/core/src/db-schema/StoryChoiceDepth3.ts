@@ -494,36 +494,36 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     },
   },
 
-  // ── M6-05 「외출증」 · 정옥선 ── (386 — 다시 씀: 외출증으로 좌판에 나온 정옥선 · 단골 얼음 · 조행록은 끝내는 자리)
+  // ── M6-05 「외출증」 · 정옥선 ── (386 — 다시 씀 · 388 — 대본 다듬기에 맞춤: 병은 말로 꺼내지 않는다)
   'M6-05': {
     offer: [
       d('go_now', '다녀오겠습니다. 앉아만 계십시오.', "I'll go now. Just stay sitting.",
-        '그래. 얼음은 넉넉히. 그 집들은 넉넉한 걸 좋아한다. (얼음 상자 위에서 자세를 고쳐 앉는다.)\n\n너 갔다 올 때까지 여기 있으마. 줄 게 하나 있다.',
-        "Good. Pack it full. Those places like a generous crate. (She shifts on the ice crate to sit more comfortably.)\n\nI'll stay here till you're back. There's something I want to give you.",
+        '그래. 얼음은 넉넉히 담았다. 그 집들은 넉넉한 걸 좋아해. (얼음 상자 위에서 자세를 고쳐 앉는다.)\n\n갔다 올 때까지 여기 있으마. 줄 것도 있고.',
+        "Good. I packed them full. Those places like a generous crate. (She shifts on the ice crate to sit more comfortably.)\n\nI'll stay here till you're back. There's something to give you, too.",
         { affinity: 0.04 }),
       d('walk_back', '병원부터 모셔다 드리겠습니다.', "Let me take you back to the hospital first.",
-        '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그렇다. (손등 반창고를 문지른다.)\n\n두 시간밖에 없으니까 빨리 갔다 와.',
+        '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그래. (손등 반창고를 문지른다.)\n\n두 시간밖에 없으니까 빨리 갔다 와.',
         "If you're taking me back, haul the ice first, then take me. That's the order. (She rubs the plaster on her hand.)\n\nI only have two hours, so be quick.",
         { affinity: 0.05 }),
       d('ask_what', '주실 게 뭡니까?', 'What is it you want to give me?',
-        '갔다 와서. 숨 좀 고르고 말할 거다. (눈을 감았다 뜬다.)\n\n얼음 녹는다. 가.',
-        "When you're back. I want my breath back before I say it. (She closes her eyes and opens them.)\n\nThe ice is melting. Go.",
+        '갔다 오면 보여 줄게. 지금 꺼내면 네가 안 가. (눈길을 바다 쪽으로 돌린다.)\n\n얼음 녹는다. 가.',
+        "I'll show you when you're back. If I bring it out now, you won't go. (She looks off toward the sea.)\n\nThe ice is melting. Go.",
         { affinity: 0.03, flag: 'choice.m6_05_asked_what' }),
     ],
     completeAdd: [
       d('take_back', '이제 병원으로 모셔다 드리겠습니다.', "Let me take you back to the hospital now.",
-        '외출증 시간도 다 됐네. (시계를 본다.)\n\n택시 잡아라. 너도 타. 병원 앞 매점 커피는 내가 산다.',
+        '외출증 시간도 다 됐네. (시계를 본다.)\n\n택시 잡아. 너도 타. 병원 앞 매점 커피는 내가 살게.',
         "My pass is nearly up anyway. (She checks the clock.)\n\nGet a taxi. You come too. The coffee at the hospital kiosk is on me.",
         { affinity: 0.08, flag: 'choice.m6_05_took_back' }),
     ],
     completeReply: {
       promise: [
-        '…그래. 그 말 들으려고 나왔다. (정옥선 씨가 바다 쪽을 본다.)\n\n마지막 장까지면 오래 걸린다. 서두르지 마라. 대신 하루도 비우지 말고.',
-        "…Good. That is what I came out to hear. (Okseon looks toward the sea.)\n\nTo the last page will take a long time. Don't rush. But don't leave a single day blank.",
+        '…그래. (정옥선 씨가 바다 쪽을 본다.)\n\n마지막 장까지면 오래 걸려. 서두르지 마. 대신 하루도 비우지 말고.',
+        "…Good. (Okseon looks toward the sea.)\n\nTo the last page will take a long time. Don't rush. But don't leave a single day blank.",
       ],
       why: [
-        '그 얘긴 길다. 네가 이걸 거의 다 채울 때쯤 해 주마. (조행록 표지를 한 번 쓸어 본다.)\n\n지금 하면 숨이 차. 지금은 그냥 받아. 네 아버지 거니까 네가 갖는 게 맞다.',
-        "That's a long story. I'll tell you when you've nearly filled it. (She runs a hand once over the cover.)\n\nTelling it now would leave me breathless. For now, just take it. It was your father's, so it's right you have it.",
+        '그 얘긴 길어. 네가 이거 거의 다 채울 때쯤 해 줄게. (조행록 표지를 한 번 쓸어 본다.)\n\n네 아버지 거니까 네가 갖는 게 맞아.',
+        "That's a long story. I'll tell you when you've nearly filled it. (She runs a hand once over the cover.)\n\nIt was your father's, so it's right you have it.",
       ],
     },
   },

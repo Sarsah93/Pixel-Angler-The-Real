@@ -6,12 +6,17 @@
  *  - 끝낼 수 있음 = 같은 쪽지에 빨간 도장
  *  - 진행 중 = 옅은 회색 쪽지(압정 없음 · 반투명)
  *  - 1px 도트를 코드로 굽는다(정수 배율 — 캐릭터 56px 옆에서 읽히는 크기 · 바깥 흰 테 한 벌로 어떤 바닥에서도 보인다)
+ *  - 387 — 의뢰가 둘 이상이면 뒤에 한 장이 더 비껴 꽂힌 두 장 겹침(사용자 결정). 압정 자리는 같다(그림이 오른쪽 · 아래로만 넓어진다)
  */
 import Phaser from 'phaser';
 
 export type QuestNoteKind = 'new' | 'ready' | 'going';
 
 export const QUEST_NOTE_KEY: Record<QuestNoteKind, string> = { new: 'qnote_new', ready: 'qnote_ready', going: 'qnote_going' };
+/** 387 — 두 장 겹침 텍스처 키 */
+export const QUEST_NOTE_STACK_KEY: Record<QuestNoteKind, string> = { new: 'qnote_new2', ready: 'qnote_ready2', going: 'qnote_going2' };
+/** 두 장 겹침 — 뒤 장이 비껴 나온 만큼(오른쪽 · 아래) */
+const STACK_DX = 4, STACK_DY = 3;
 
 /** 그림 크기(흰 테 포함) — 압정 꼭대기에서 쪽지 바닥까지 */
 export const QUEST_NOTE_W = 19;
@@ -29,11 +34,14 @@ interface Pal { line: string; paper: string; shade: string; ink: string; flap: s
 const PAPER: Pal = { line: '#3b2b14', paper: '#fbf3dc', shade: '#e6d8b4', ink: '#8b7d62', flap: '#d6c495' };
 const FADED: Pal = { line: '#5d5b55', paper: '#dcd8ce', shade: '#c9c4b8', ink: '#aaa59a', flap: '#bdb8ac' };
 
-/** 한 장을 픽셀 표로 그린다(null = 투명) */
-function paint(kind: QuestNoteKind): (string | null)[][] {
-  const g: (string | null)[][] = Array.from({ length: QUEST_NOTE_H }, () => Array<string | null>(QUEST_NOTE_W).fill(null));
-  const set = (x: number, y: number, c: string): void => { if (x >= 0 && y >= 0 && x < QUEST_NOTE_W && y < QUEST_NOTE_H) g[y][x] = c; };
-  const pal = kind === 'going' ? FADED : PAPER;
+/** 뒤 장 — 앞 장보다 한 단 어둡다(겹침이 읽히게) */
+const BACK: Pal = { line: '#3b2b14', paper: '#eadfbf', shade: '#d6c69c', ink: '#a39678', flap: '#c7b583' };
+
+/** 한 장을 픽셀 표 `g`의 (ox, oy)에 그린다 — 뒤 장(`back`)은 압정 · 도장 없이 */
+function paintSheet(g: (string | null)[][], kind: QuestNoteKind, ox: number, oy: number, back: boolean): void {
+  const gw = g[0].length, gh = g.length;
+  const set = (x: number, y: number, c: string): void => { x += ox; y += oy; if (x >= 0 && y >= 0 && x < gw && y < gh) g[y][x] = c; };
+  const pal = kind === 'going' ? FADED : back ? BACK : PAPER;
   const R = PX0 + PW - 1, B = PY0 + PH - 1;
   for (let y = PY0; y <= B; y++) {
     for (let x = PX0; x <= R; x++) {
@@ -54,6 +62,7 @@ function paint(kind: QuestNoteKind): (string | null)[][] {
   // 글 줄 넷(끝이 고르지 않게 — 손으로 쓴 쪽지)
   const lines: [number, number][] = [[PY0 + 4, 10], [PY0 + 7, 8], [PY0 + 10, 10], [PY0 + 13, 5]];
   for (const [y, len] of lines) for (let i = 0; i < len; i++) set(PX0 + 3 + i, y, pal.ink);
+  if (back) return;
   if (kind !== 'going') {
     // 압정 — 둥근 머리(그림자 · 빛) + 바늘
     const cx = PX0 + Math.floor(PW / 2);
@@ -75,9 +84,27 @@ function paint(kind: QuestNoteKind): (string | null)[][] {
       else if (d <= r - 1.2) set(sx + x, sy + y, (x === 0 || y === 0) && Math.abs(x) + Math.abs(y) <= 1 ? '#c8282a' : '#f2c4bc');
     }
   }
+}
+
+/** 한 장(또는 두 장 겹침)을 픽셀 표로 그린다(null = 투명) */
+function paint(kind: QuestNoteKind, stack: boolean): (string | null)[][] {
+  const W = QUEST_NOTE_W + (stack ? STACK_DX : 0), H = QUEST_NOTE_H + (stack ? STACK_DY : 0);
+  const g: (string | null)[][] = Array.from({ length: H }, () => Array<string | null>(W).fill(null));
+  if (stack) {
+    paintSheet(g, kind, STACK_DX, STACK_DY, true);
+    // 앞 장과 뒤 장 사이 1px 흰 틈 — 앞 장 둘레를 먼저 비운다
+    const front: (string | null)[][] = Array.from({ length: H }, () => Array<string | null>(W).fill(null));
+    paintSheet(front, kind, 0, 0, false);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (front[y][x]) { g[y][x] = front[y][x]; continue; }
+      let near = false;
+      for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (front[y + dy]?.[x + dx]) { near = true; break; }
+      if (near && g[y][x]) g[y][x] = kind === 'going' ? 'rgba(255,255,255,0.55)' : '#ffffff';
+    }
+  } else paintSheet(g, kind, 0, 0, false);
   // 바깥 흰 테 1px(어두운 바닥 · 밤에도 형태가 선다)
   const halo: [number, number][] = [];
-  for (let y = 0; y < QUEST_NOTE_H; y++) for (let x = 0; x < QUEST_NOTE_W; x++) {
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (g[y][x]) continue;
     let near = false;
     for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) if (g[y + dy]?.[x + dx]) { near = true; break; }
@@ -87,16 +114,23 @@ function paint(kind: QuestNoteKind): (string | null)[][] {
   return g;
 }
 
-/** 세 장을 텍스처로 굽는다(한 번) */
+/** 압정(축)의 원점 — 한 장이든 두 장 겹침이든 같은 점 */
+export function questNoteOrigin(stack: boolean): [number, number] {
+  const pinX = PX0 + Math.floor(PW / 2) + 0.5;
+  return [pinX / (QUEST_NOTE_W + (stack ? STACK_DX : 0)), QUEST_NOTE_PIN_Y / (QUEST_NOTE_H + (stack ? STACK_DY : 0))];
+}
+
+/** 한 장 셋 · 두 장 겹침 셋을 텍스처로 굽는다(한 번) */
 export function ensureQuestNoteTextures(scene: Phaser.Scene): void {
-  for (const kind of ['new', 'ready', 'going'] as const) {
-    const key = QUEST_NOTE_KEY[kind];
+  for (const kind of ['new', 'ready', 'going'] as const) for (const stack of [false, true]) {
+    const key = (stack ? QUEST_NOTE_STACK_KEY : QUEST_NOTE_KEY)[kind];
     if (scene.textures.exists(key)) continue;
-    const tex = scene.textures.createCanvas(key, QUEST_NOTE_W, QUEST_NOTE_H);
+    const g = paint(kind, stack);
+    const H = g.length, W = g[0].length;
+    const tex = scene.textures.createCanvas(key, W, H);
     const ctx = tex?.getContext();
     if (!tex || !ctx) continue;
-    const g = paint(kind);
-    for (let y = 0; y < QUEST_NOTE_H; y++) for (let x = 0; x < QUEST_NOTE_W; x++) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const c = g[y][x];
       if (!c) continue;
       ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1);

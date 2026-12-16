@@ -1,0 +1,326 @@
+<title>M5 제주 장 점검</title>
+<meta name="claude:search" content="게임 이야기 제주 장(M5 아홉 편 — 운진항 · 불턱 · 한치 · 해양관광업 · 낚시공원 · 대회 예선 · 에깅 · 결선 · 총회 표결)의 대사와 실제 판정이 어긋나는 곳 41가지를 편마다 「지금」과 「고친 안」, 「왜」로 나란히 보여 주는 점검 페이지입니다. 크기별로 거르고, 끝에 사람이 정할 결정 여섯 가지가 있습니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfcfc,#0d1719);--ink:light-dark(#152326,#e2eef0);--mute:light-dark(#566a6e,#97b0b4);
+--sea:light-dark(#0f5e6b,#1d7f8e);--sea2:light-dark(#e8f3f4,#132629);--line:light-dark(#d3e3e5,#24393d);
+--card:light-dark(#ffffff,#122124);--tang:light-dark(#c9620e,#f2953f);--red:light-dark(#c2361f,#ff7158);
+--old:light-dark(#f6f1ee,#221a17);--new:light-dark(#edf6ef,#132219);--ok:light-dark(#2d7a4a,#5cc28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5.6vw,52px)}h2{font-size:clamp(24px,3vw,30px)}h3{font-size:21px}
+p{margin:0 0 .6em}
+.hero{background:var(--sea);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem)}
+.hero .lead{font-size:18px;max-width:40em;color:#eaf6f7}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.stats span{background:rgba(255,255,255,.14);border-radius:6px;padding:6px 12px;font-size:15px;font-variant-numeric:tabular-nums}
+.stats b{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:22px;margin-right:4px}
+.big3{margin:0;padding-left:1.4em;display:grid;gap:10px;max-width:58em}
+.big3 b{font-weight:700}
+.aside{color:var(--mute);max-width:58em;margin-top:14px}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-direction:column;gap:8px;padding-block:10px}
+.flt{display:flex;flex-wrap:wrap;gap:8px}
+.flt button{font:inherit;font-size:14px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.flt button[aria-pressed=true]{background:var(--sea);border-color:var(--sea);color:#fff}
+nav.scroll{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:13px;padding:5px 10px;border-radius:6px;background:var(--sea2)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--tang);outline-offset:2px}
+html{scroll-padding-top:120px}
+.q{padding-block:26px;border-top:1px solid var(--line)}
+.q:first-child{border-top:0}
+.qh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.qid{font-family:"Do Hyeon",sans-serif;color:var(--sea);font-size:17px}
+.qm{color:var(--mute);font-size:14px;margin:4px 0 0}
+.cnt{display:flex;gap:6px;flex-wrap:wrap}
+.c{font-size:13px;padding:2px 9px;border-radius:4px;background:var(--sea2)}
+.c.big{color:var(--red)}.c.mid{color:var(--tang)}.c.low{color:var(--mute)}
+.f{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:12px}
+.fh{display:flex;gap:10px;align-items:baseline;margin-bottom:6px}
+.sev{font-family:"Do Hyeon",sans-serif;font-size:17px}
+.sev.big{color:var(--red)}.sev.mid{color:var(--tang)}.sev.low{color:var(--mute)}
+.wh{font-size:14px;color:var(--mute)}
+.prob{font-size:15.5px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+@media(max-width:760px){.pair{grid-template-columns:1fr}}
+.old,.new{border-radius:8px;padding:12px 14px;font-family:"Gowun Dodum","Noto Sans KR",sans-serif;font-size:16px}
+.old{background:var(--old);border-left:4px solid var(--red)}
+.new{background:var(--new);border-left:4px solid var(--ok)}
+.old p,.new p{margin:0 0 .4em}
+.lb{font-family:"Noto Sans KR",sans-serif;font-size:12px;letter-spacing:.06em;color:var(--mute);margin-bottom:4px}
+.none{color:var(--mute);font-style:italic}
+.why{font-size:14px;color:var(--mute);margin:0}
+.why b{color:var(--ink);font-weight:500;margin-right:6px}
+.dec{padding-block:18px;border-top:1px solid var(--line)}
+.dec:first-of-type{border-top:0}
+.dec>p{color:var(--mute);max-width:50em}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:10px}
+.opt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.opt.rec{border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.opt p{font-size:15px;margin:6px 0 0}
+.opt .k{display:inline-block;font-family:"Do Hyeon",sans-serif;background:var(--sea);color:#fff;border-radius:4px;padding:0 8px;margin-right:8px}
+.rb{font-size:12px;color:var(--sea);border:1px solid var(--sea);border-radius:4px;padding:0 6px;margin-left:8px}
+.decs{background:var(--sea2)}
+footer{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<header class="band hero"><div class="wrap">
+<h1>제주 장 아홉 편 점검</h1>
+<p class="lead">운진항에 배를 대는 날부터 총회 표결까지. 대사가 말하는 것과 플레이어가 실제로 하는 것, 앞뒤 이야기의 시간 순서를 편마다 짚었습니다. 아직 게임에는 하나도 고치지 않았습니다.</p>
+<div class="stats"><span><b>41</b>곳</span><span><b>13</b>큰 것</span><span><b>15</b>중간</span><span><b>13</b>작은 것</span></div>
+</div></header>
+<section class="band"><div class="wrap"><h2 style="margin-bottom:14px">한눈에 — 큰 줄기 셋</h2>
+<ol class="big3">
+<li><b>낚시공원 줄기가 제주 이야기가 아니다.</b> 공원은 제주인데 반대 측 대표도, 표결을 여는 총회도 속초 어촌계입니다. 주인공은 끝내 손을 들지 않고 결과도 듣지 못합니다.</li>
+<li><b>정옥선 소식의 시간이 꼬였다.</b> M5-08에서 「지금 속초로 갑니다」라고 떠났는데, M5-09는 제주 위판 다섯 건부터 시키고 끝에 가서야 새 소식처럼 「병원부터 가 봐」라고 합니다. 곁 이야기(「표결 전야」 · 두 번째 결선 · 「언제부터요?」)도 순서가 어긋납니다.</li>
+<li><b>대사가 말하는 일과 실제 판정이 다르다.</b> 표지석 · 해녀 · 불턱이 필드에 없고, 채집 · 예선 · 결선이 전국 어디서 잡아도 셉니다. 철이 실제 달이라 몇 달을 기다리는데 대사는 「오늘」이라고 합니다.</li>
+</ol>
+<p class="aside">일지 서두는 받는 순간부터 보이는데 결말(전화 · 손 든 장면 · 울릉 · 인천)을 미리 말하고, 「가이드 영업 루프」 · 「두 입장 모두 타당하게」 · 「누적 평판과 참여율」 같은 설계 문구가 그대로 남아 있습니다.</p>
+</div></section>
+<div class="bar"><div class="wrap">
+<div class="flt" role="group" aria-label="크기로 거르기">
+<button type="button" id="f-all" data-f="all" aria-pressed="true">전체</button>
+<button type="button" id="f-big" data-f="big" aria-pressed="false">큰 것만</button>
+<button type="button" id="f-mid" data-f="mid" aria-pressed="false">중간만</button>
+<button type="button" id="f-small" data-f="small" aria-pressed="false">작은 것만</button>
+<a href="#decide" style="align-self:center;font-size:14px;color:var(--sea);margin-left:4px">정할 것 여섯 가지</a>
+</div>
+<nav class="scroll" aria-label="편으로 가기"><a href="#M5-01">M5-01 운진항</a><a href="#M5-02">M5-02 불턱</a><a href="#M5-03">M5-03 도두항 한치</a><a href="#M5-04">M5-04 해양관광업 등록</a><a href="#M5-05">M5-05 낚시공원 설명회</a><a href="#M5-06">M5-06 대회 예선</a><a href="#M5-07">M5-07 서귀포 에깅</a><a href="#M5-08">M5-08 결선과 전화 한 통</a><a href="#M5-09">M5-09 총회 표결</a></nav>
+</div></div>
+<main class="band"><div class="wrap"><section class="q" id="M5-01"><header class="qh"><div><span class="qid">M5-01</span><h2>운진항</h2>
+<p class="qm">계장 · Lv100</p></div><div class="cnt"><span class="c mid">중간 1</span> <span class="c low">작은 것 2</span></div></header><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">서 있는 자리</span></div>
+<p class="prob">계장은 속초 사람인데 끝내는 자리가 any라 제주에서는 출장 자리(서귀포항 안쪽)에 서 있다. 왜 제주에 와 있는지 아무도 말하지 않고, 서 있는 곳도 운진항(모슬포)이 아니라 서귀포다. 속초에서 끝내려면 막 들어간 제주에서 다시 속초로 배를 몰아야 한다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>끝내는 자리: 「운진항에 들어왔습니다. 배도 묶었습니다.」 / 계장 「들어왔지. 창구는 어땠냐.」 (만나는 자리 complete = any)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>받는 자리에 계장 대사 한 줄을 더한다: 「나도 다음 달에 제주 내려간다. 제주 계장들 모임이 있어. 들어가거든 서귀포항에서 보자.」 끝내는 자리 첫 줄은 「왔냐. 운진항 창구는 어땠냐.」로. (이 한 줄이 M5-04 · M5-05 · M5-09에서 계장이 제주에 서 있는 이유도 된다.)</p></div></div>
+<p class="why"><b>왜</b> 자리와 몸이 글과 맞아야 한다 — 출장 나온 까닭을 대사가 먼저 말한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">입항 절차 · 창구 · 항비가 게임에 없다. 제주시나 서귀포로 들어가도 닫히고, 낸 적 없는 항비의 영수증을 내민다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 이름 「제주 운진항에 입항 절차를 마치고 배를 묶는다」 · 끝내는 고를 말 「항비 영수증입니다. 축하금은 계 장부에 먼저 적어 두십시오.」 — 실제 목표는 visit region:jeju(제주 어느 구역이든 도착하면 닫힘)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>목표 이름을 「제주 운진항으로 배를 몬다」로 줄이고, 가능하면 placeKey를 모슬포 운진항 구역(jeju_area_moseulpo)으로 좁힌다. 영수증 고를 말은 「창구에서 받은 영수증입니다. 계 장부에 적어 두십시오.」를 유지하려면 도착 때 항비를 실제로 떼거나, 아니면 이 고를 말을 「소개장 덕에 줄은 안 섰습니다」처럼 실제로 본 것으로 바꾼다.</p></div></div>
+<p class="why"><b>왜</b> 이야기가 말하는 일을 플레이어가 실제로 하지 않으면 거짓 기억이 된다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">첫 두 마디가 설계 요약(descKo 「타지 입항 절차 · 항비」)을 명사로 옮긴 것이다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>운진항. 타지 입항 절차와 항비. 서류를 내미는데 창구 직원이 방언으로 뭐라고 했다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>모슬포 운진항에 배를 댔다. 창구에 소개장과 서류를 내미는데 직원이 방언으로 뭐라고 했다. 세 번 되물었다. 도현수 씨가 옆에서 웃었다. 계장이 써 준 소개장이 없었으면 하루는 더 걸렸을 것이다. 배를 묶고 나서야 제주 바람을 맞았다. 짜다.</p></div></div>
+<p class="why"><b>왜</b> 일지는 정의문이 아니라 본 것과 느낀 것으로 쓴다.</p></article></section><section class="q" id="M5-02"><header class="qh"><div><span class="qid">M5-02</span><h2>불턱</h2>
+<p class="qm">바람 · Lv103</p></div><div class="cnt"><span class="c big">큰 것 1</span> <span class="c mid">중간 1</span> <span class="c low">작은 것 1</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">필드에 마을어업권 구역 · 표지석 · 해녀가 없다(채집 판정 canGather는 클라이언트에서 쓰이지 않음). 속초 갯바위에서 캐도 세 개가 차고, 주인공은 본 적 없는 표지석과 해녀를 봤다고 말한다. 주인공은 이미 어촌계원이라 법으로도 막히지 않는다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 auto gather 3(지역 · 구역 조건 없음) · 이름 「마을어업권 표지 밖에서 세 개체를 캔다」 / 끝내는 자리 주인공 「세 개요. 표지석 세 개 확인하고, 그 밖에서만 캤습니다.」 「한 분이 지나가시면서 저를 보셨어요. 아무 말씀도 안 하시고요.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>① 목표에 regionId: JEJ를 단다(채집 activity 판정은 이미 regionId를 본다). ② 서귀포 물가에 금색 지점 둘을 더한다 — 「표지석」(혼잣말 두 줄: 「돌에 마을 이름과 어업권 구역이 새겨져 있다.」 「이 안쪽 전복은 이 마을이 키운 것이다.」) · 해녀 배우(StoryFieldTrigger actor, 이름 「물질 나온 해녀」) — 인사하면 말없이 고개만 끄덕이는 장면. ③ 이 둘을 못 넣으면 대사를 실제로 할 수 있는 일로 줄인다: 바람 「제주 물가에서 세 개. 해녀들 물질하는 자리 앞은 비켜서.」, 끝내는 자리 「세 개요. 해녀분들 물질하는 데는 비켜서 캤습니다.」</p></div></div>
+<p class="why"><b>왜</b> 이야기가 시킨 일과 게임이 세는 일이 같아야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">서 있는 자리</span></div>
+<p class="prob">의뢰인이 편의 지역에 집 자리가 있으면 어디서든 받는 자리가 열린다. 속초에서 바람을 만나도 「제주까지 왔군그래」로 시작할 수 있다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>받는 자리 첫 줄 바람 「제주까지 왔군그래. 불턱은 봤나?」 — 바람은 속초(520,131)와 서귀포 두 곳에 서 있고, M5-02에는 offerRegion이 없다</p></div>
+<div class="new"><div class="lb">고친 안</div><p>M5-02에 offerRegion: JEJ를 단다(N01-5 「해녀의 딸」과 같은 방식).</p></div></div>
+<p class="why"><b>왜</b> 그 땅에서 꺼내는 이야기는 그 땅에서만 받는다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">받는 대화</span></div>
+<p class="prob">서귀포 필드에 불턱(돌담 두른 자리)이 없다. 가리키는 대상이 화면에 없다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>주인공 「불턱이요? 저기 돌담 둘러 놓은 자리 말씀이세요?」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>주인공 「불턱이요? 처음 듣는 말인데요.」 / 바람 「해녀들이 물질 나가기 전후로 돌담 두르고 불 쬐던 자리야. 이 바닷가 어디에나 있었지.」 — 또는 서귀포 물가에 불턱 소품을 하나 놓는다.</p></div></div>
+<p class="why"><b>왜</b> 가리키는 말은 화면에 있는 것을 가리켜야 한다.</p></article></section><section class="q" id="M5-03"><header class="qh"><div><span class="qid">M5-03</span><h2>도두항 한치</h2>
+<p class="qm">오세린 · Lv107</p></div><div class="cnt"><span class="c mid">중간 2</span> <span class="c low">작은 것 2</span></div></header><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">서 있는 자리</span></div>
+<p class="prob">도두항은 제주시 북쪽 항구인데 오세린은 서귀포항 안쪽에 서 있고, 한치는 어디서 잡아도 센다. 대화가 일어나는 곳과 대사의 장소가 다르다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>제목 「도두항 한치」 · 주인공 「네. 도두항이 한치로 유명하다고 해서요.」 · 일지 「도두항. 오세린이 …」 — 오세린 자리 = jeju_seogwipo (502,403), 목표는 지역 조건 없음</p></div>
+<div class="new"><div class="lb">고친 안</div><p>장소를 서귀포로 맞춘다: 제목 「서귀포 한치」, 주인공 「네. 이 앞이 여름밤엔 한치가 잘 붙는다고 해서요.」, 일지 「서귀포항 밤 …」. (도두항을 살리려면 오세린을 jeju_city 도두 쪽 물가로 옮긴다 — 다만 M5-07 · N14가 서귀포를 쓰므로 서귀포로 맞추는 쪽이 낫다.)</p></div></div>
+<p class="why"><b>왜</b> 말하는 장소와 서 있는 장소가 같아야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">실제 판정</span></div>
+<p class="prob">계절이 실제 달이라 가을 · 겨울에 레벨 107이 되면 받는 즉시 「오늘」이라던 일을 몇 달 기다려야 하고, 그동안 M5-04~09가 모두 막힌다. 대사는 기다림을 한 번도 말하지 않는다. 장 전체가 여름 → 가을 → 겨울을 실제로 거쳐야 끝난다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>오세린 「오늘은 한치 세 마리만 같이 잡아요.」 — 목표 season SU(실제 KST 6~8월) · 메인은 앞 편이 닫혀야 열리므로 M5-07(가을) · M5-08(겨울)도 같은 문제</p></div>
+<div class="new"><div class="lb">고친 안</div><p>받는 대사가 철을 말하게 한다: 오세린 「한치는 여름 밤이에요. 여름 오면 밤에 여기로 와요. 그때 같이 잡아요.」, 마라(M5-07) 「무늬는 가을이에요. 찬 바람 불면 와요.」, 남궁현(M5-08) 「결선은 방어 철, 겨울에 연다.」 그리고/또는 세 편에 offerPolicy: event + event.seasons를 걸어 철이 맞을 때만 받게 한다(오지 않는 동안 일지에 「여름에 다시 찾아옵니다」). 메인이 철 때문에 몇 달 멈추는 것이 의도인지 사용자 확인이 필요하다.</p></div></div>
+<p class="why"><b>왜</b> 「오늘」이라고 해 놓고 몇 달을 기다리게 하면 이야기와 놀이가 어긋난다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">받는 대화</span></div>
+<p class="prob">§8-2 호칭 규칙은 인물 → 주인공을 `{player} 씨` 또는 자네 · 너 · 당신으로 정했다. 「초보 씨」는 부름말이 아니라 별명이지만, 레벨 100이 넘은 어촌계원을 계속 초보라 부르는 것도 어색하다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>오세린 「네! 세 마리 갖고는 아직 멀었어요, 초보 씨는.」 (이후 「그 전까지는 초보 씨예요.」)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>오세린 「네! 세 마리 갖고는 아직 멀었어요, {player} 씨는. 초보 티 나요.」 / mister 갈래 「그럼 세 마리 잡으면 초보 소리 뺄게요.」</p></div></div>
+<p class="why"><b>왜</b> 호칭은 이름 + 씨로 통일했다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">일지 서두는 받는 순간부터 보이는데 아직 잡지 않은 세 마리와 그 뒤 반응을 이미 일어난 일로 적었다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>… 세 마리. 세린이 자기 기록과 비교했다. 아직 멀었다고 했다. 대회에 나갈 사람의 눈이었다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>서귀포항. 오세린 씨는 열아홉 살, 대회를 준비한다고 했다. 여름밤 집어등을 켜면 한치가 불빛 가장자리로 떠오른다고 했다. 자기는 하룻밤에 열 마리를 잡는다고. 세 마리부터 따라가 보기로 했다.</p></div></div>
+<p class="why"><b>왜</b> 서두는 받는 자리까지만 말한다 — 결과는 끝내는 자리 몫이다.</p></article></section><section class="q" id="M5-04"><header class="qh"><div><span class="qid">M5-04</span><h2>해양관광업 등록</h2>
+<p class="qm">계장 · Lv111</p></div><div class="cnt"><span class="c big">큰 것 2</span> <span class="c mid">중간 2</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">「가이드 영업 루프」는 기획 용어(descKo 「가이드 영업 루프」 · 면허 plannedNote 「§11-1 ⑤」)가 그대로 샌 것이다. 앞 두 마디도 명사 나열이고, 끝 두 문장은 아직 없는 예약을 일어난 일로 적었다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>해양관광업 등록. 안전교육 여덟 시간. 손님을 받는 쪽이 됐다. 가이드 영업 루프를 계장이 설명했다. 예약, 승선, 포인트, 조과, 사진, 후기. 내가 낚시를 하는 게 아니라 남이 낚게 하는 일. 첫 예약이 들어왔다. 이름을 보니 아는 이름이었다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>계장이 해양관광업 등록을 하라고 했다. 배에 태우는 것과는 다르다고 했다 — 손님을 갯바위 자리까지 데려가 앉히고, 낚게 하고, 무사히 데려오는 일. 안전교육은 여덟 시간이다. 그 전에 손님에게 보여 줄 자리부터 내 손으로 확인해 두라고 했다. 한치 두 마리.</p></div></div>
+<p class="why"><b>왜</b> 설계 용어는 화면에 새지 않는다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">가이드 영업은 게임에 없다(면허 marine_tourism의 plannedNote 「현재는 게이트만」). 예약도 손님도 오지 않고, 「아는 이름」 표시를 읽는 곳이 하나도 없다. 약속만 하고 끝까지 갚지 않는 떡밥이다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>일지 「첫 예약이 들어왔다. 이름을 보니 아는 이름이었다.」 · 끝내는 고를 말 「첫 예약이 들어왔는데, 이름을 보니 아는 사람입니다.」(표시 choice.m5_known_guest) · 가방 「손님 구명조끼 여분, 멀미약, 계측자 … 손님 것이니까」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>가이드 손님 놀이가 들어오기 전까지 「첫 예약」을 지운다: 일지 끝 두 문장 삭제, 고를 말 first_booking을 「손님 명부 첫 장은 비워 두겠습니다」 / 계장 「그래. 첫 손님 이름은 네 손으로 적어라.」로. 이어 갈 손님이 정해지면(예: 다음 장의 아는 인물) 그때 되살린다.</p></div></div>
+<p class="why"><b>왜</b> 갚지 않을 떡밥은 처음부터 던지지 않는다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">받는 대화</span></div>
+<p class="prob">주인공은 M4-06 「첫 손님」에서 이미 낚시어선업 신고 · 승선 명부 · 안전교육 · 멀미 대응을 했고, M4-11에서 강두철 · 탁만수를 손님으로 태웠다. 그런데 손님을 처음 듣는 것처럼 놀라고 「처음이라 낯섭니다」라고 한다. 「손님 받는 쪽」이라는 말도 M5-01 · M5-04에 두 번 나온다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>계장 「제주 손님 받을 생각은 있냐.」 / 주인공 「손님이요? 제 배에 말입니까?」 / 계장 「그래. 해양관광업 등록해라. 이제 네가 손님 받는 쪽이다.」 · 끝내는 자리 고를 말 「제가 낚는 게 아니라 남이 낚게 하는 일이라니, 처음이라 낯섭니다.」 · M5-01 끝 「여기부터는 손님을 받는 쪽이야.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>계장 「배에 손님 태우는 건 낚시어선업으로 됐다. 안전교육도 그때 들었지. 이번 건 그 교육에 갯바위 구조가 더 붙는다. 제주는 다르다. 배 없이 갯바위 자리까지 데려가 앉히는 손님이 많아. 그건 해양관광업이다.」 / 주인공 「배가 아니라 자리를 파는 거군요.」 / 계장 「자리하고, 그 자리에서 무사히 데려오는 거.」 — M5-01 끝의 「여기부터는 손님을 받는 쪽이야」는 「여기 손님은 속초 손님하고 다르다. 그건 차차 보자.」로 바꿔 겹침을 없앤다. 끝내는 고를 말은 「배 위에서 태우는 거랑, 갯바위에 앉히는 건 또 다르네요.」</p></div></div>
+<p class="why"><b>왜</b> 앞 장에서 한 일을 처음인 것처럼 말하면 이어짐이 끊긴다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">실제 판정</span></div>
+<p class="prob">면허 창의 「해양관광업 등록」은 「M5-04 완료」가 조건이라 이 편을 하는 동안에는 잠겨 있다(150,000원). 창을 열기만 하면 1단계가 오르고, 「안전교육 여덟 시간」은 대화창에서 답 하나 고르는 것이다. 「네 돈으로 해라」라더니 면허는 보상으로 공짜로 들어온다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>행동 marine_tourism_registration 3단계 = ① license-open(면허 창 열기) ② · ③ 의뢰인 앞 고르기 / 계장 「등록은 네 이름으로 하는 거다. 네 돈으로 해라.」 · 보상 licenses: [marine_tourism]</p></div>
+<div class="new"><div class="lb">고친 안</div><p>면허 조건을 「M5-04 진행 중」으로 바꿔 1단계를 실제 취득(150,000원 지불)으로 잇거나, 그대로 둔다면 대사를 보상에 맞춘다: 계장 「등록비는 계에서 냈다. 이름만 네 이름이다. 대신 교육은 네 몸으로 들어.」 안전교육 단계는 서귀포 물가 금색 지점(「해양관광 창구」 · 혼잣말 「구명조끼를 남한테 입혀 보는 건 처음이다.」 「끈을 두 번 당겨 확인하라고 했다.」)으로 옮긴다.</p></div></div>
+<p class="why"><b>왜</b> 돈 이야기와 실제 지갑이 맞아야 한다.</p></article></section><section class="q" id="M5-05"><header class="qh"><div><span class="qid">M5-05</span><h2>낚시공원 설명회</h2>
+<p class="qm">유리아 · Lv115</p></div><div class="cnt"><span class="c big">큰 것 2</span> <span class="c mid">중간 2</span> <span class="c low">작은 것 2</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">「찬성 측 이야기를 끝까지 듣는다」는데 찬성하는 사람은 아무도 나오지 않고 취재를 부탁한 유리아가 부탁을 되풀이한다. 「반대 측」은 계장이 걸어와 말없이 「…」만 하고 간다. 「찬성은 제가 자리를 만들고」라는 약속도 지켜지지 않는다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 talk(yu_ria) 「찬성 측 취재」 · talk(coop) 「반대 측 취재」 — QuestScenes 덮개 없음 → 생성 장면. ① 유리아: 「설명회 취재해 줘요. 찬성, 반대 둘 다. 어느 쪽 편도 들지 말고. 그게 제일 어려워요.」 + 짧은 응답 + 혼잣말 「낚시공원 설명회.」 ② 계장: 혼잣말 「유리아가 찬반 양측을 취재해 달라고 했다.」 → 계장 「…」 → 혼잣말 「한물간 케이블 MC지만 사람 말을 끌어내는 솜씨는 남아 있다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>QuestScenes에 M5-05#1 · M5-05#2 덮개 장면을 쓴다. #1 유리아가 만든 자리 — 찬성 쪽 배우(이름 「민박 하는 고경민」 같은 익명 배우): 「공원 생기면 겨울에도 손님이 와요. 지금은 여름 두 달 벌어 일 년 살아요.」 「우리 애가 섬을 안 떠나도 되는 일이 하나 생기는 거예요.」 #2 반대 쪽 — 마을 해녀(부순덕 또는 익명 「해녀회 어른」): 「갯바위에 데크 깔면 그 밑 소라밭은 끝이야.」 「사람 늘면 좋지. 근데 바다는 안 늘어.」 끝에 주인공 혼잣말 한 줄씩(「일자리 이야기 끝에 바다 걱정이 붙어 있었다.」 등).</p></div></div>
+<p class="why"><b>왜</b> 「취재」라는 목표가 실제로 누군가의 말을 듣는 장면이어야 한다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">받는 대화</span></div>
+<p class="prob">여기 「어촌계」는 속초 동명항 어촌계(계장)다. 제주 갯바위에 공원을 짓는 일을 속초 어촌계가 반대할 까닭이 없고, 반대 측 대표가 속초 계장이라는 그림도 이상하다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>유리아 「찬성 쪽은 제가 자리를 만들고, 반대 쪽은 어촌계에 가면 들을 수 있어요.」 · 진행 물음 「반대 측 이야기는 어촌계에 가서 들어 봤어요?」 · 목표 talk(coop)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>반대 측을 제주 사람으로 바꾼다: 유리아 「반대 쪽은 여기 해녀회 어른들한테 가면 들을 수 있어요. 서귀포 물가요.」 목표 talk 상대를 bu_sundeok(서귀포 좌판 · 해녀)로 바꾸거나 해녀회 배우 지점으로. 진행 물음도 「해녀회 어른들 이야기는 들어 봤어요?」</p></div></div>
+<p class="why"><b>왜</b> 자리와 사람이 그 바다의 이해관계와 맞아야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">일지 서두</span></div>
+<p class="prob">「두 입장 모두 타당하게」는 descKo 「찬반 양측 취재. 두 입장 모두 타당하게.」가 그대로 들어온 설계 지시다. 「찬성 측은 일자리를 말하고…」는 아직 듣지 않은 결과를 적었다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>낚시공원 설명회. 유리아가 찬반 양측을 취재해 달라고 했다. … 찬성 측은 일자리를 말하고 반대 측은 바다를 말했다. 두 입장 모두 타당하게 적어야 한다. 그게 어렵다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>유리아 씨가 낚시공원 설명회를 취재해 달라고 했다. 이 앞 갯바위에 공원을 짓는다는 이야기다. 찬성하는 쪽 자리는 자기가 만들어 주고, 반대하는 쪽은 해녀회 어른들께 가 보라고 했다. 어느 편도 들지 말고 적으라고. 나도 바다에서 먹고사는데, 그게 될까.</p></div></div>
+<p class="why"><b>왜</b> 설계 문구는 일지에 새지 않는다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">실제 판정</span></div>
+<p class="prob">공원 예정지(유리아가 있는 제주시 앞 갯바위)가 아니라 속초 · 울산 어디서 캐도 센다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 auto gather 3 「공원 예정지 조간대를 직접 훑는다 3회」 — 지역 조건 없음</p></div>
+<div class="new"><div class="lb">고친 안</div><p>목표에 regionId: JEJ를 단다(채집 activity 판정이 이미 지원). 더 좁히려면 데이터 지역(jeju_city) 조건을 판정에 더한다.</p></div></div>
+<p class="why"><b>왜</b> 「예정지를 직접 훑는다」는 말이 판정에 실려야 한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">끝내는 대화</span></div>
+<p class="prob">「타당하게」는 입말이 아니라 기획서 말이다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>유리아 「…둘 다 타당하게 적었네요. 그게 취재예요.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>유리아 「…양쪽 다, 그 사람들이 읽어도 고개 끄덕이게 적었네요. 그게 취재예요.」</p></div></div>
+<p class="why"><b>왜</b> 쉬운 입말로 쓴다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">N14-1(Lv102)에서 이미 유리아의 첫 로케를 도왔다면 낯선 사람처럼 군다. 반대로 N14-1을 안 했다면 M5-05에서 유리아는 이름을 한 번도 말하지 않는다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>유리아 「아, 마침 잘 왔어요. 낚시하는 분 찾고 있었거든요.」 … 「저 예전에 방송 일 했거든요. 지금은… 뭐, 한물갔지만요.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>유리아 「아, 마침 잘 왔어요. 유리아예요. 케이블에서 낚시 방송 하던. 기억 안 나도 괜찮아요, 다들 그래요.」 — 두 경우 모두 자연스럽다.</p></div></div>
+<p class="why"><b>왜</b> 처음 나오는 사람은 먼저 이름을 댄다.</p></article></section><section class="q" id="M5-06"><header class="qh"><div><span class="qid">M5-06</span><h2>대회 예선</h2>
+<p class="qm">남궁현 · Lv119</p></div><div class="cnt"><span class="c mid">중간 3</span> <span class="c low">작은 것 1</span></div></header><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">받는 대화</span></div>
+<p class="prob">남궁현은 곁 이야기 N10-1(포항 · Lv65)에서만 만난다. 그 편을 건너뛴 플레이어에게는 처음 보는 사람인데 아는 사이처럼 말한다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>주인공 「네, 예선 나가려고요. 그런데… 남궁현 씨가 여기 계실 줄은 몰랐습니다.」 · 고를 말 「창고 일은 어떡하시고 여기 계십니까?」 · 일지 「창고 야간 관리인이 아니라 심판.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>남궁현 「선수 등록하러 왔나. 심판 남궁현이다.」 / 주인공 「심판이요? …네, 예선 나가려고요.」 — 「창고 일은 어떡하시고」 고를 말에는 requires { questDone: &#x27;N10-1&#x27; }를 걸고, 일지 서두의 「창고 야간 관리인이 아니라」는 지운다.</p></div></div>
+<p class="why"><b>왜</b> 사람은 소개한 뒤에 쓴다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">받는 대화</span></div>
+<p class="prob">남궁현의 창고는 포항 구룡포다. 제주 대회 심판을 보면서 밤마다 포항 창고에 출근할 수는 없다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>남궁현 「낮에는 창고 문 닫혀 있어. 내 일은 밤이야.」 「창고에선 상자를 세고, 여기선 고기를 잰다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>남궁현 「휴가 냈다. 일 년에 한 번, 이 대회 심판 보러 내려온다.」 「창고에선 상자를 세고, 여기선 고기를 잰다. 세든 재든 틀리면 안 되는 건 같아.」</p></div></div>
+<p class="why"><b>왜</b> 몸이 있을 수 있는 곳이라야 믿긴다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">실제 판정</span></div>
+<p class="prob">어종 · 크기 · 지역 조건이 없어 속초에서 잡은 작은 고기 세 마리로도 닫힌다. 참가비를 내는 곳도, 계측대도 없다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 fish(undefined) 3 「예선 계측 어획 3마리」 · 이름 「예선 계측 기준에 맞는 세 마리를 계측대에 올린다」 · 남궁현 「참가비 내고, 계측 규정 읽어.」 「금지체장 이하는 계측대에 올리는 순간 실격이야.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>목표에 최소 크기(minCm — 예: 25)와 가능하면 제주 지역 조건을 단다(catch 판정은 지금 지역을 안 보므로 regionId 판정 추가 필요). 참가비는 받는 자리 끝에 실제로 떼거나(예: 30,000원), 대사에서 「참가비」를 빼고 「등록은 해 뒀다」로.</p></div></div>
+<p class="why"><b>왜</b> 규정을 말했으면 규정이 판정에 있어야 한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">descKo 「참가비 · 순위 상금 · 계측 규정」을 옮긴 첫 문장에, 아직 하지 않은 계측 결과까지 적었다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>대회 예선. 참가비를 내고 계측 규정을 읽는다. 남궁현이 심판석에 있다. 창고 야간 관리인이 아니라 심판. 세 마리를 계측대에 올린다. 그가 자로 재고 기록한다. 아무 말도 안 했다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>제주 낚시 대회 예선에 이름을 올렸다. 심판석에 앉은 사람은 남궁현 씨였다. 기준에 맞는 세 마리를 계측대에 올리라고, 봐주는 건 없다고 했다. 눈은 들지 않았다.</p></div></div>
+<p class="why"><b>왜</b> 서두는 받는 자리까지만, 설계 문구 없이.</p></article></section><section class="q" id="M5-07"><header class="qh"><div><span class="qid">M5-07</span><h2>서귀포 에깅</h2>
+<p class="qm">마라 · Lv122</p></div><div class="cnt"><span class="c big">큰 것 1</span> <span class="c low">작은 것 2</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">같은 장 곁 이야기 N14-2(Lv108 「버린 꿈」 — 서귀포 갯바위에서 마라를 찾아냄) · N14-3(Lv114 「팀」 — 오세린 · 마라 · 주인공이 청년부 팀으로 합동 훈련)이 M5-07(Lv122)보다 먼저 열린다. 그 둘을 했다면 이미 한 팀인 마라와 처음 만나는 대화가 된다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>마라 「…그쪽이에요? 세린이가 말한 사람.」 / 주인공 「오세린 씨 친구분이세요?」 / 마라 「마라예요.」 … 주인공 「마라 씨도 오세린 씨처럼 대회 나가세요?」 / 마라 「저는 안 나가요, 대회.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>순서를 고친다: N14-2의 앞 편에 M5-07을 더한다(prereq [&#x27;N14-1&#x27;, &#x27;M5-07&#x27;]) — 마라를 처음 만나는 자리는 메인 M5-07이 맡고, 곁 이야기는 그 뒤에 이어진다. 순서를 못 바꾸면 M5-07 받는 자리를 「…또 그쪽이네요. 세린이가 에깅 좀 봐 주래요.」로 시작하고, 「대회 나가세요?」 갈래에 「팀 훈련은 가요. 대회는… 아직이요.」로 맞춘다.</p></div></div>
+<p class="why"><b>왜</b> 같은 사람을 두 번 처음 만나면 이어짐이 깨진다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">밤 · 얕은 곳 · 에깅(에기 채비)은 판정하지 않는다. 낮에 아무 채비로 잡아도 닫힌다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 이름 「가을 밤 얕은 곳에서 에깅으로 무늬오징어를 올린다」 — 판정 = 무늬오징어 + 가을(실제 달)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>이름에서 판정하지 않는 조건을 뺀다(「가을, 서귀포 앞에서 무늬오징어를 올린다」), 또는 채비 종류 · 시간대 조건을 catch 판정에 더한다(지금 method는 rod/handline/trap만 가른다).</p></div></div>
+<p class="why"><b>왜</b> 목표 이름은 판정하는 것만 약속한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">끝내는 자리에서 털어놓는 비밀(「…저도 던졌어요, 오늘」)을 받는 순간부터 일지가 말해 버린다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>… 마라는 자기 몫을 던지지 않고 내 폴링 각도만 고쳤다. 대회에는 안 나간다고 했다. 그래도 오늘 밤은 던졌다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>서귀포 앞바다. 오세린 씨 부탁으로 왔다는 마라 씨가 에깅을 봐 주겠다고 했다. 꿈을 버렸다는 친구. 대회에는 안 나간다고, 폴링만 봐 준다고 했다. 가을 밤, 얕은 데로 무늬오징어가 들어온다.</p></div></div>
+<p class="why"><b>왜</b> 결말은 끝내는 자리에서 처음 듣게 한다.</p></article></section><section class="q" id="M5-08"><header class="qh"><div><span class="qid">M5-08</span><h2>결선과 전화 한 통</h2>
+<p class="qm">남궁현 · Lv126</p></div><div class="cnt"><span class="c big">큰 것 2</span> <span class="c mid">중간 2</span> <span class="c low">작은 것 1</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">일지 서두</span></div>
+<p class="prob">받는 순간부터 일지에 정옥선이 쓰러진다는 결말이 적혀 있다(제목 「결선과 전화 한 통」도 예고). 또 「결과를 듣지 않고」는 「결과만 듣고 가겠습니다」 갈래와, 「장비를 대신 챙겨 뒀다 · 그 안에 부상」은 남궁현이 그 자리에서 직접 건네는 대본과 어긋난다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>결선. 겨울 방어 대물. 80cm가 넘는 놈이 걸렸다. 드랙이 울고 팔이 저린다. 십오 분. 뜰채에 들어오는 순간 전화가 울렸다. 정옥선 씨가 쓰러졌다는 연락. 계측대에 방어를 올리고 결과를 듣지 않고 배로 갔다. 대회 장비를 남궁현이 대신 챙겨 뒀다. 그 안에 부상 세트가 있었다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>서두: 「결선 날. 겨울 방어, 계측대에서 80cm가 넘어야 한다. 남궁현 씨는 전화기를 꺼 두라더니, 잠깐 멈추고는 켜 두라고 했다. 왜 그랬는지는 모르겠다.」 전화와 그 뒤는 끝내는 자리 대본과 맺음(epi — 「배를 몰아 북으로 올라가는 내내 전화기를 손에 쥐고 있었다.」)으로 옮긴다. 제목은 「결선」 또는 「겨울 결선」.</p></div></div>
+<p class="why"><b>왜</b> 서두는 아직 일어나지 않은 일을 말하지 않는다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">같은 제주 대회 결선이 두 번 있다 — 겨울 방어 결선을 치르고 정옥선 소식에 바로 떠났는데, 그 뒤에 여름 한치 결선에 다시 나가고, 다음 편에서는 떠난 그 결선의 계측 분쟁 증인이 된다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>M5-08 결선 = 겨울 방어 80cm+(개인) · 남궁현 심판 / N14-4(Lv127) 오세린 「결선이에요. 저희 올라갔어요.」 「한치 세 마리요. 밤에 집어등 켜고요.」(일지 12장 = 여름 한치) / N10-2(Lv128) 남궁현 「그 자리에 너 있었잖아.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>결선을 갈라 부른다: M5-08은 「개인부 결선」(겨울 방어), N14-4는 「청년부 팀 결선」으로 오세린 대사 「청년부 결선이에요. 저희 팀 올라갔어요.」 그리고 N14-4가 여름(다음 해)이라는 걸 말하게 한다(「한치 철 되면 열려요」). N10-2는 「청년부 결선」 분쟁으로 고치거나 「그 자리에 너 있었잖아」를 「예선 때 계측대 옆에 너 있었잖아」로.</p></div></div>
+<p class="why"><b>왜</b> 같은 대회의 결선은 하나여야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">끝내는 대화</span></div>
+<p class="prob">결과를 아직 모른다면서 우승 부상을 먼저 건넨다. 「장비는 내가 챙긴다」와 바로 건네는 손도 어긋난다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>남궁현 「결과는 나중에 들어. 가 봐.」 → (건네기 qr_rod_tournament) → 「장비는 내가 챙긴다. 부상은 여기 있어.」 → 갈래 wait 「…오 분. 우승이다. 이제 가.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>남궁현 「결과는 나중에 들어. 가 봐.」 (건네기) 「이건 결선까지 올라온 사람 몫이다. 대회 각인 대. 순위는 숫자 나오면 알려 주마. 네 짐은 내가 챙겨 보낸다.」 — wait 갈래 「…오 분. 우승이다. 상금은 계좌로 간다. 이제 가.」</p></div></div>
+<p class="why"><b>왜</b> 받는 것과 그 까닭이 맞아야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">실제 판정</span></div>
+<p class="prob">결선 날 · 결선 바다가 아니라 겨울에 전국 어디서든(속초 · 울산 · 울릉) 80cm 방어를 잡아 서귀포의 남궁현에게 가져가면 닫힌다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>목표 fish(yellowtail, minCm 80, season W) 「겨울 결선에서 방어 80cm 이상을 올린다」 — 지역 · 날 조건 없음</p></div>
+<div class="new"><div class="lb">고친 안</div><p>catch 판정에 지역 조건을 더해 제주(JEJ)로 묶는다. 결선 「하루」를 살리려면 받는 날부터 정해진 날수(예: 3일) 안에 잡게 하거나, 대사를 「결선은 이번 겨울 내내 계측대를 연다. 제일 큰 놈 하나로 가린다.」로 바꿔 판정에 맞춘다.</p></div></div>
+<p class="why"><b>왜</b> 「결선」이라는 무대가 판정에 실려야 한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">도현수는 예선 · 결선 어디에도 나오지 않는다. M4-10에서 깔아 둔 약속이 그냥 사라진다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>M4-10 끝 고를 말 「제주 가면 대회에서 봐요. 그땐 라이벌이에요.」 / 도현수 「대회에서 봐주면 그땐 진짜 안 본다. 전력으로 와.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>M5-06 끝내는 자리에 한 줄: 남궁현 「도현수라는 녀석은 등록만 하고 안 왔더라. 할아버지 일 돕는다고.」 — 또는 M4-10 고를 말을 「제주에선 낚시로 겨뤄요」처럼 대회를 빼고 쓴다.</p></div></div>
+<p class="why"><b>왜</b> 깔아 둔 말은 거둔다.</p></article></section><section class="q" id="M5-09"><header class="qh"><div><span class="qid">M5-09</span><h2>총회 표결</h2>
+<p class="qm">계장 · Lv129</p></div><div class="cnt"><span class="c big">큰 것 5</span> <span class="c mid">중간 2</span> <span class="c low">작은 것 2</span></div></header><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">정옥선 씨가 쓰러졌다는 소식에 결선을 두고 떠났는데, 다음 편은 위판 다섯 건과 제주 표결부터 하라고 붙잡는다. 끝에서는 이미 아는 소식을 새 소식처럼 전하고 「병원부터」라고 한다. 병원에 가는 장면은 끝내 없고 다음 편은 울릉도다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>M5-08 끝 「결과는 됐습니다. 지금 속초로 갑니다.」 → M5-09 받는 자리 계장 「그 전에 위판 다섯 건은 채워 와.」 · worried 갈래 「위판 하고, 손 들고, 그다음에 가. 순서가 있다.」 → 끝내는 자리 「그리고 병원부터 가 봐.」 · hospital 갈래 「…쓰러졌다. 의식은 있어.」 「배편은 잡아 뒀다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>받는 자리를 속초(home)로 옮기고 병원 이야기를 먼저 푼다: 계장 「왔냐. 병원은 다녀왔냐.」 / 주인공 「면회가 안 된답니다. 가족만요.」 / 계장 「…의식은 있다더라. 중환자실 나오면 연락 오게 해 놨다.」 / 계장 「그동안 네 할 일 해. 제주 총회가 다음 주다.」 worried 갈래는 「손을 움직이면 머리가 덜 시끄럽다. 연락 오면 그때 바로 가라.」로. 끝내는 자리의 「병원부터 가 봐」 · hospital 갈래는 「연락은 아직이다. 면회 풀리면 내가 먼저 전화하마.」로 바꾼다(그래야 M6-05 「외출증」까지 그를 못 보는 까닭이 선다).</p></div></div>
+<p class="why"><b>왜</b> 인과를 시간 순으로 잇는다 — 급하다던 사람을 다음 편이 붙잡으면 안 된다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">실제 판정</span></div>
+<p class="prob">장 전체가 「네 손으로 들어라」를 향해 가는데 플레이어는 찬성 · 반대를 한 번도 고르지 않는다. 계장에게 다가가면 이미 「표결 끝났다」이고, 「같은 쪽」이 어느 쪽인지도, 공원이 어떻게 됐는지도 끝내 나오지 않는다(표시 parkVote를 읽는 곳도 없다).</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>받는 자리 계장 「손은 네가 들어. 누구 눈치도 보지 말고.」(진행 물음 · 갈래 own · 일지에도 반복) / 목표 talk(coop) 「총회 표결에 참석」 = 의뢰인 마지막 장면 → 곧장 끝내는 대본 「표결 끝났다.」 「도현수가 같은 쪽이었지.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>끝내는 대본 앞에 표결 장면을 둔다(또는 끝내는 대본 start에 고르기): 지문 「(의장이 안건을 읽는다. 찬성하는 사람 손을 들라고 한다.)」 → 고를 말 「찬성에 손을 든다」 · 「반대에 손을 든다」 · 「손을 들지 않는다」(표시 choice.m5_park_yes / no / abstain). 도현수는 어느 쪽이든 「먼저 같은 쪽에 손을 든다」(정본 하나). 결과는 하나로 모은다: 계장 「갯바위 쪽은 빼고, 방파제 안쪽만 공원으로 한다. 반으로 갈랐다.」 — 골랐던 손에 따라 계장의 한 줄만 달라진다.</p></div></div>
+<p class="why"><b>왜</b> 「네 손으로」라는 이야기라면 손을 드는 것이 플레이어의 선택이어야 한다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">받는 대화</span></div>
+<p class="prob">계장은 속초 동명항 어촌계장이고 주인공도 그 계원이다. 제주 갯바위 공원 안건을 속초 어촌계 총회가 표결할 까닭이 없고, 제주 총회라면 속초 계원이 손을 들 수 없다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>계장 「왔냐. 다음 총회에서 낚시공원 안건 표결한다.」 / 주인공 「저도 손을 들 수 있습니까?」 / 계장 「계원이면 든다. 그 전에 위판 다섯 건은 채워 와.」 (만나는 자리 talk 1 = here 제주)</p></div>
+<div class="new"><div class="lb">고친 안</div><p>제주 어촌계 총회로 바로잡고 계장은 참관으로 둔다: 계장 「여기 어촌계가 다음 총회에서 낚시공원 안건을 표결한다. 나는 계장 모임으로 참관하러 왔고.」 / 주인공 「저는 손을 들 수 없잖습니까.」 / 계장 「이번 안건은 이 바다에서 위판한 바깥 배도 손을 들게 했다. 여기 위판장에 다섯 번 낸 배만. 그게 네 참여 실적이다.」 — 위판 다섯 건이 표 자격이 되어 까닭이 선다(위판 판정에 제주 조건을 다는 것이 좋다).</p></div></div>
+<p class="why"><b>왜</b> 누가 무엇을 표결하는지가 세상 이치에 맞아야 한다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">낚시공원은 M5-05(Lv115)에서 처음 나오고 표결은 M5-09(Lv129)인데, 「표결 전야」가 Lv105에, 「내일이 표결」이 Lv117에 열린다. 공원 이야기를 듣기도 전에 그 전날 밤을 보내고, 표결 열 레벨 전에 「내일」이라고 한다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>N18-5 「표결 전야」(Lv105 · 앞 편 N18-4만) — 도현수 「반대편 자료야. 낚시공원.」 / N03-3 「도장」(Lv117 · 앞 편 N03-2만) — 대화 목표 지문 「(총회 전날 밤, 총회장 앞 계단.)」 강두철 「내일이 표결이지.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>N18-5의 prereq에 M5-05를, N03-3의 prereq에 M5-05를 더하고 두 편의 대화 목표(밤샘 정리 · 총회장 앞 계단)는 M5-09가 진행 중일 때만 열리게 한다(예: requires questActive M5-09, 또는 두 편 minLevel을 128로). 같이 N18-5의 「찬성은 제가, 반대는 도현수 씨가」는 M5-05에서 「바다 쪽 말이 더 남았어요」를 고른 주인공과 어긋나니, 고를 말을 「제가 반대 쪽을 써 볼게요」까지 열어 둔다.</p></div></div>
+<p class="why"><b>왜</b> 「전야」는 그 일 바로 앞이어야 한다.</p></article><article class="f" data-sev="big">
+<div class="fh"><span class="sev big">큰 것</span><span class="wh">앞뒤 이야기</span></div>
+<p class="prob">주인공은 M5-08 결선에서 쓰러졌다는 전화를 받았고 M5-09에서 다시 들었다. 그런데 N19-5에서는 처음 듣는 사람처럼 「언제부터요?」라고 묻는다. 또 M5-08(Lv126) → M5-09 → 울릉 · 인천 네 편(Lv130~142) → M6-05까지 레벨 20이 지나는 동안이 「며칠」 · 「열흘째」다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>N19-5(Lv141) 탁만수 「그 사람이 들어갔다. 병원에.」 / 주인공 「정옥선 씨가요? 언제부터요?」 / 탁만수 「며칠 됐다. 좌판이 비었더라.」 · M6-05(Lv146) 정옥선 「좌판이 열흘째 닫혀 있잖냐.」 · M5-09 일지 「정옥선 씨는 아직 병원에 있다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>N19-5: 주인공 「…병실 앞까지 가 보셨어요? 저도 아직 면회를 못 했어요.」 / 탁만수 「복도까지는 갔다. 문 앞에서 돌아섰지.」 「며칠 됐다」는 지운다. M6-05: 「좌판이 한 달 넘게 닫혀 있잖냐.」 — 또는 「퇴원했다가 다시 들어왔다」로 시간을 잇는다. (M5-09에서 면회 금지를 먼저 말해 두면 셋이 한 줄로 이어진다.)</p></div></div>
+<p class="why"><b>왜</b> 같은 소식을 두 번 처음 듣지 않고, 시간의 크기가 진행과 맞아야 한다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">일지 서두</span></div>
+<p class="prob">「누적 평판과 참여율이 반영된다」는 descKo를 그대로 옮긴 설계 문구다. 받는 순간부터 표결 결과 · 도현수의 손 · 울릉 · 인천 개방을 미리 말한다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>총회 표결. 낚시공원 안건. 누적 평판과 참여율이 반영된다고 했다. 손을 드는 순서를 보는데 도현수가 내 쪽을 봤다. 같은 쪽에 손을 들었다. 처음이다. 결과가 어떻게 났는지보다 그 손이 오래 남았다. 울릉도와 인천이 열렸다. 정옥선 씨는 아직 병원에 있다.</p></div>
+<div class="new"><div class="lb">고친 안</div><p>낚시공원 안건이 제주 어촌계 총회에 오른다. 바깥 배도 이 바다에 위판한 기록이 있으면 손을 들 수 있다고 했다. 위판장에 다섯 번. 정옥선 씨는 아직 면회가 안 된다. 손을 움직이면 머리가 덜 시끄럽다고 계장이 말했다.</p></div></div>
+<p class="why"><b>왜</b> 설계 문구를 빼고, 결과는 끝내는 자리에 둔다.</p></article><article class="f" data-sev="mid">
+<div class="fh"><span class="sev mid">중간</span><span class="wh">끝내는 대화</span></div>
+<p class="prob">공원 표결과 울릉 · 인천 뱃길 사이에 아무 고리가 없다. M6-01은 울릉도 결항으로 바로 시작해 왜 울릉에 갔는지 끝내 말하지 않는다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>계장 「울릉, 인천 뱃길이 열렸다. 다음은 거기다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>계장 「표결 보고 간 수협 사람이 너를 찍었다. 울릉 쪽 여객선 낚시 손님하고, 인천 위판장 일이 있단다. 둘 다 네 배를 쓰겠다더라.」 — 다음 장으로 가는 까닭을 일감으로 준다.</p></div></div>
+<p class="why"><b>왜</b> 왜 지금 거기로 가는지가 대사 안에 있어야 한다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">진행 중 물음</span></div>
+<p class="prob">「평판 · 참여도가 표에 들어간다」는 시스템 설명이다. 실제로 평판은 표결에 아무 영향이 없다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>계장 「평판도 참여도 다 표에 들어간다. 표결 전까지 위판에 꾸준히 내.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>계장 「여기 위판장에 다섯 번은 내야 손을 들 수 있다. 꾸준히 내.」</p></div></div>
+<p class="why"><b>왜</b> 게임에 없는 계산을 말로 약속하지 않는다.</p></article><article class="f" data-sev="small">
+<div class="fh"><span class="sev low">작은 것</span><span class="wh">끝내는 대화</span></div>
+<p class="prob">주인공은 M2-09 총회에서 도현수가 반대표를 던지는 걸 직접 봤고, 도현수는 「네가 싫어서가 아니야」라고 말했다. 새 사실처럼 알려 주고 「이유를 말 안 했다」고 한다.</p>
+<div class="pair"><div class="old"><div class="lb">지금</div><p>계장 「분기 총회 때 너한테 반대표를 던진 게 그 애다. 그때도 이유는 말 안 했고, 오늘도 안 할 거다.」</p></div>
+<div class="new"><div class="lb">고친 안</div><p>계장 「분기 총회 때 너한테 반대표를 던진 그 애다. 그때 한 말이라고는 싫어서가 아니라는 한마디였지. 오늘도 더는 안 할 거다.」</p></div></div>
+<p class="why"><b>왜</b> 주인공이 이미 본 일을 처음 듣는 것처럼 쓰지 않는다.</p></article></section></div></main>
+<section class="band decs" id="decide"><div class="wrap">
+<h2 style="margin-bottom:6px">정할 것</h2>
+<p style="color:var(--mute);max-width:46em">대사만 고쳐서는 풀리지 않는 것들입니다. 고르시면 그대로 반영하고, 위의 「고친 안」도 고른 쪽에 맞춰 다듬겠습니다.</p>
+<div class="dec"><h3>잡는 목표에 지역 조건</h3><p>M5-02 · M5-05 채집, M5-06 · M5-08 예선 · 결선이 전국 어디서 잡아도 셉니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>목표에 제주 조건을 단다</b><span class="rb">추천</span><p>채집은 이미 지역을 봅니다. 낚시 판정에는 지역 조건을 새로 더해야 합니다.</p></div><div class="opt"><span class="k">나</span><b>대사를 판정에 맞춘다</b><p>「제주 바다」 같은 말을 빼고 어디서든 되는 일로 씁니다.</p></div></div></div><div class="dec"><h3>곁 이야기 순서</h3><p>「표결 전야」(N18-5 · Lv105)와 「내일이 표결」(N03-3 · Lv117)이 공원 소개(M5-05)보다 먼저 열리고, 마라 곁 이야기(N14-2 · 3)가 첫 만남(M5-07)보다 먼저 옵니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>앞 편 조건을 건다</b><span class="rb">추천</span><p>N18-5 · N03-3 앞에 M5-05, N14-2 앞에 M5-07을 둡니다. 레벨만으로 열리던 것이 이야기 순서로 열립니다.</p></div><div class="opt"><span class="k">나</span><b>대사만 고친다</b><p>순서는 그대로 두고, 어느 쪽을 먼저 해도 말이 되게 씁니다.</p></div></div></div><div class="dec"><h3>철 묶임</h3><p>한치 여름 · 무늬오징어 가을 · 방어 겨울이 실제 달이라, 철이 아니면 장 전체가 몇 달 멈춥니다. 대사는 「오늘」이라고 합니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>받는 대사가 철을 말한다</b><span class="rb">추천</span><p>「한치는 여름 밤이에요. 여름 오면 와요.」 기다림을 이야기 안에 둡니다.</p></div><div class="opt"><span class="k">나</span><b>철이 맞을 때만 받게 한다</b><p>기다리는 동안 의뢰 표시가 안 뜹니다. 막힌 이유가 보이지 않을 수 있습니다.</p></div></div></div><div class="dec"><h3>낚시공원 표결</h3><p>제주 공원을 속초 어촌계가 표결하고, 주인공은 손을 들지 못하며 결과도 듣지 못합니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>제주 총회 + 내 손으로 고르기</b><span class="rb">추천</span><p>위판 다섯 건이 표 자격이 되고, 찬성 · 반대 · 기권을 고릅니다. 고른 것을 뒤 편이 기억합니다.</p></div><div class="opt"><span class="k">나</span><b>참관만 한다</b><p>주인공은 보는 사람이고 결과를 계장이 전합니다. 「네 손으로」 대사는 걷습니다.</p></div></div></div><div class="dec"><h3>M5-09의 자리와 병원</h3><p>결선 중 전화를 받고 떠났는데, M5-09는 제주 위판 다섯 건부터 시키고 끝에 가서야 「병원부터」라고 합니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>받는 자리를 속초로</b><span class="rb">추천</span><p>「면회는 가족만」을 먼저 말하고 제주 총회로 돌아갑니다. N19-5 · M6-05까지 한 줄로 이어집니다.</p></div><div class="opt"><span class="k">나</span><b>제주에 두고 전화로</b><p>계장이 전화로 상황을 전합니다. 병원 쪽 이야기는 M6-05가 맡습니다.</p></div></div></div><div class="dec"><h3>가이드 영업(M5-04)</h3><p>손님을 갯바위로 데려가는 일이 게임에 없습니다. 「첫 예약」은 오지 않습니다.</p><div class="opts"><div class="opt rec"><span class="k">가</span><b>약속을 걷는다</b><span class="rb">추천</span><p>「첫 손님 이름은 네 손으로 적어라」로 끝내고, 손님 놀이가 생기면 되살립니다.</p></div><div class="opt"><span class="k">나</span><b>손님 놀이를 만든다</b><p>일감 한 갈래(손님을 자리까지 데려가 앉히기)를 새로 짓습니다. 큰 작업입니다.</p></div></div></div>
+</div></section>
+<footer class="band"><div class="wrap">387차 점검 · 대본 원본은 게임 데이터(이야기 표 · 받는 대화 · 끝내는 대화 · 진행 중 물음 · 일지 서두)에서 읽었습니다.</div></footer>
+<script>
+(function(){var bs=document.querySelectorAll('.flt button');
+function apply(f){bs.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.f===f))});
+document.querySelectorAll('.f').forEach(function(a){a.hidden=!(f==='all'||a.dataset.sev===f)});
+document.querySelectorAll('.q').forEach(function(q){q.hidden=!q.querySelector('.f:not([hidden])')});
+try{localStorage.setItem('m5f',f)}catch(e){}}
+bs.forEach(function(b){b.addEventListener('click',function(){apply(b.dataset.f)})});
+var s='all';try{s=localStorage.getItem('m5f')||'all'}catch(e){}apply(s);})();
+</script>

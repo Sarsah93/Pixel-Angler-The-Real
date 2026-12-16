@@ -72,6 +72,8 @@ export function coopBikeNeeded(): boolean { return pending('M1-10', 'bikeMount')
 export function questKeepReason(itemId: string): string | null {
   if (prologueProtects(itemId)) return PROLOGUE_PROTECT_MSG;
   if (itemId === ICE_CRATE_ID && iceCrateNeeded()) return '정옥선에게 맡은 얼음 상자다. 경매장에 내려놓을 때까지 지니고 있자.';
+  // 388차 — 운반 일감 · 이야기 운반(외출증)의 상자
+  if (StoryStore.deliveryHolds(itemId)) return '맡은 상자다. 정한 자리에 내려놓을 때까지 지니고 있자.';
   if (itemId === COOP_BIKE_ID && coopBikeNeeded()) return '어촌계에서 내준 자전거다. 한 번 타 볼 때까지는 지니고 있자.';
   if (itemId === PROLOGUE_PHOTO_ID) return '아버지가 남긴 가족사진이다. 버릴 수 없다.';
   const carry = carrying(itemId);
@@ -119,6 +121,18 @@ export function repairQuestItems(): string[] {
         fixed.push('[할 일] 정옥선의 얼음 상자를 다시 챙겼다');
         // 상자 확인 목표가 남아 있으면(구세이브 재배치 직후) 지금 가방에 들어온 것으로 닫는다
         StoryStore.event({ kind: 'custom', key: 'quest:ice-crate-check' });
+      }
+    }
+    // 388차 — 맡은 운반 상자가 모자라면(구세이브 · 예외 경로) 바닥에서 거두거나 다시 쥐여 준다
+    {
+      const run = StoryStore.deliveryRun();
+      const need = (run && !run.dropped ? 1 : 0) + StoryStore.storyDropsLeft('M6-05');
+      const have = InventoryStore.find(ICE_CRATE_ID)?.qty ?? 0;
+      if (need > have && !iceCrateNeeded()) {
+        sweepGround(ICE_CRATE_ID);
+        const now = InventoryStore.find(ICE_CRATE_ID)?.qty ?? 0;
+        const tpl = QUEST_REWARD_ITEMS.find((i) => i.id === ICE_CRATE_ID);
+        if (need > now && tpl && InventoryStore.addItem({ ...tpl, bound: true }, need - now, { silent: true })) fixed.push('[할 일] 맡은 얼음 상자를 다시 챙겼다');
       }
     }
     // 235차 — 받아 든 심부름 물건이 사라졌으면(구세이브 · 예외 경로) 바닥에서 거두거나 다시 쥐여 준다

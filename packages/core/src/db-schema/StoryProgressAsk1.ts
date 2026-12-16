@@ -9,45 +9,45 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   // ── 정옥선 ──
   'M1-02': [
     pa(['얼음 상자는 챙겼어?', 'Got the ice crate?'],
-      ['그게… 아직 못 챙겼습니다.', "Well... I haven't picked it up yet."],
+      ['그게… 아직 못 챙겼어요.', "Well... I haven't picked it up yet."],
       ['좌판 뒤에 내놓은 그 상자다. 들고 나서기 전에 짐 속에 잘 들었는지 한 번 봐 둬라.', "It's the crate I set out behind the stall. Before you head off, check it's really in your pack."]),   // 0 — 얼음 상자 확인
     pa(['경매장까지는 가 봤어?', 'Made it to the auction hall?'],
-      ['…아직 거기까지 못 갔습니다.', "...I haven't gotten that far yet."],
+      ['…아직 거기까지 못 갔어요.', "...I haven't gotten that far yet."],
       ['경매장 앞에 자리 봐 둔 데가 있다. 얼음 녹기 전에 가되, 상자 들고 뛰지는 마라.', "There's a spot marked out in front of the hall. Get there before the ice melts, but don't run with the crate."]),   // 1 — 경매장까지 운반
     pa(['경매장 앞에 상자는 내려놨어?', 'Set the crate down in front of the hall?'],
-      ['…아직 내려놓지 못했습니다.', "...I haven't set it down yet."],
+      ['…아직 못 내려놨어요.', "...I haven't set it down yet."],
       ['아무 데나 두지 말고 봐 둔 자리에 놔라. 무릎 굽혀서 천천히 내려놓는 거다.', 'Not just anywhere. Put it on the marked spot. Bend your knees and lower it slowly.']),   // 2 — 지정 위치에 내려놓기
-    pa(['얼음 상자는 어떻게 됐니?', 'So, how did it go with the ice crate?'],
-      ['…다 하고 나서 말씀드리겠습니다.', "...I'll tell you once it's done."],
+    pa(['얼음 상자는 어떻게 됐냐?', 'So, how did it go with the ice crate?'],
+      ['…다 하고 나서 말씀드릴게요.', "...I'll tell you once it's done."],
       ['그래, 끝까지 하고 와서 말해라. 얼음은 기다려 주지 않으니 너무 늦지는 말고.', "All right, finish it and then tell me. Ice doesn't wait, so don't be too long."]),   // 3 — 정옥선에게 보고
   ],
   'M1-03': [
     pa(['숙소엔 들어가 봤어?', 'Been inside the dorm yet?'],
-      ['아직입니다. 곧 들어가 보겠습니다.', 'Not yet. I will go in soon.'],
+      ['아직요. 곧 들어가 볼게요.', 'Not yet. I will go in soon.'],
       ['좌판 바로 뒤다. 열쇠 줬으니 문 열고 들어가서 먼지부터 털어라.', "It's right behind the stall. You've got the key, so open up and shake the dust out first."]),   // 0 — 숙소 문 열고 들어가기
     pa(['숙소에서 잠은 자 봤어?', 'Have you slept there yet?'],
-      ['…아직 거기서 자 보지는 못했습니다.', "...I haven't slept there yet."],
+      ['…아직 거기서 자 보진 못했어요.', "...I haven't slept there yet."],
       ['침대에 누워 자야 하루가 간다. 첫날 밤은 낯설어도 눈 붙이고 아침에 일어나 봐라.', 'A day only passes once you sleep in a bed. The first night feels strange, but close your eyes and get up in the morning.']),   // 1 — 첫 밤 넘기기
   ],
   'M1-06': [
     pa(['작은 놈은 돌려보내 봤어?', 'Have you put a small one back yet?'],
-      ['…아직 돌려보낸 적이 없습니다.', "...I haven't let one go yet."],
+      ['…아직 돌려보낸 적은 없어요.', "...I haven't let one go yet."],
       ['올라오면 먼저 자로 재 봐라. 눈대중은 법이 아니다. 작거나 금어기에 걸린 놈은 물에 살살 내려놔.', "When one comes up, measure it first. Eyeballing isn't the law. If it's undersized or out of season, ease it back into the water."]),   // 0 — 자로 재고 돌려보내기
-    pa(['다섯 가지 법, 지금 다 듣고 가겠니?', 'Will you sit and hear all five laws now?'],
-      ['…다음에 와서 차분히 듣겠습니다.', "...I'll come back and listen properly another time."],
+    pa(['지킬 거 다섯 가지, 지금 다 듣고 갈래?', 'Will you sit and hear all five laws now?'],
+      ['…다음에 와서 차분히 들을게요.', "...I'll come back and listen properly another time."],
       ['그래, 시간 날 때 와서 앉아라. 그 전엔 잡은 거 팔 생각은 하지 말고.', "Fine. Come and sit when you have time. Until then, don't even think about selling what you catch."]),   // 1 — 다섯 가지 법 듣기
   ],
   'M1-07': [
     pa(['한 마리 손질은 해 봤어?', 'Have you dressed a fish yet?'],
-      ['…아직 손질을 끝내지 못했습니다.', "...I haven't finished dressing one yet."],
+      ['…아직 손질을 다 못 했어요.', "...I haven't finished dressing one yet."],
       ['시메부터 해서 피 빼고, 비늘 치고, 머리 떼는 순서대로 가라. 급하면 손 베인다.', "Start with the spike, then bleed it, scale it, and take the head, in that order. Rush it and you'll cut yourself."]),   // 0 — 원물 손질
     pa(['회까지 떠 봤어?', 'Have you sliced it into sashimi yet?'],
-      ['아직 회는 뜨지 못했습니다.', "I haven't sliced any sashimi yet."],
+      ['아직 회는 못 떴어요.', "I haven't sliced any sashimi yet."],
       ['두께는 나중이다. 결을 따라 칼을 길게 한 번에 당기는 것부터 익혀라.', 'Thickness comes later. First learn to follow the grain and draw the knife in one long pull.']),   // 1 — 회 뜨기
   ],
   'M1-09': [
     pa(['물 빠질 때 갯바위에서 뭐 좀 건졌어?', 'Picked anything off the rocks at low water?'],
-      ['…아직 다 채우지 못했습니다.', "...I haven't gathered enough yet."],
+      ['…아직 다 못 채웠어요.', "...I haven't gathered enough yet."],
       ['발밑만 보지 말고 물이 빠진 자리를 봐라. 랜턴 꼭 챙기고, 어장 표지 안쪽은 넘지 마.', "Don't just watch your feet. Look where the water pulled back. Bring your lantern, and don't cross inside the fishery markers."]),   // 0 — 간조 갯바위 채집
   ],
   'M2-11': [
@@ -67,12 +67,13 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
       ['노인들은 두 번 말 안 한다. 중간에 끊지 말고 끝까지 들은 다음에 적어라.', "Old people don't say it twice. Don't cut in. Hear them out to the end, then write."]),   // 1 — 노인 세 사람 이야기
   ],
   'M6-05': [
-    pa(['얼음은… 세 집 다 돌았니?', 'The ice... have you done all three places?'],
+    // 388차 — 「돌았니?」(정옥선 말투 아님) · 「너까지 허리 다치면」(다친 사람이 없다) 고침
+    pa(['세 집 다 돌았냐?', 'Have you done all three places?'],
       ['…아직 다 돌지 못했습니다.', "...Not all of them yet."],
-      ['한 번에 몰아서 들지 말고 나눠서 날라라. 너까지 허리 다치면 안 된다.', "Don't lift it all in one go. Split the loads. I can't have you hurting your back too."]),   // 0 — 단골 세 집 얼음
+      ['한 번에 몰아 들지 말고 하나씩 날라. 바닥 젖었다.', "Don't carry them all at once. One at a time. The ground's wet."]),   // 0 — 세 집 문 앞
     pa(['줄 거 있다니까. 안 받아 갈 거냐?', "I said I've something for you. Aren't you taking it?"],
       ['…조금 있다가 받겠습니다.', "...In a little while."],
-      ['그래. 외출증 시간 안에만 와라. 그 뒤엔 병원 베개 밑으로 도로 들어간다.', "All right. Just come before my pass runs out. After that it goes back under the hospital pillow."]),   // 1 — 조행록 마지막 권 받기
+      ['그래. 외출증 시간 안에만 와. 그 뒤엔 도로 머리맡에 들어간다.', "All right. Just come before my pass runs out. After that it goes back by my bed."]),   // 1 — 조행록 마지막 권 받기
   ],
   'M6-06': [
     pa(['위판은 좀 넣어 봤어?', 'Put any lots through the auction yet?'],

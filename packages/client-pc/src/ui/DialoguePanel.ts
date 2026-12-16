@@ -60,7 +60,7 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
+import { getDayJob, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
 import { takeLateStoryPet, lateTakeLog, defaultName } from './LatePetFlow.js';
@@ -675,9 +675,23 @@ export class DialoguePanel extends DraggablePanel {
       : offer[0] ? '새 의뢰가 있습니다'
       : active[0] ? '진행 중인 의뢰가 있습니다' : undefined;
 
-    const rows: ChoiceRow[] = [
-      { label: '내가 도와줄 수 있는 게 있을까요?', hint: mark, action: () => this.enterQuest() },
-    ];
+    const rows: ChoiceRow[] = [];
+    // 388차 — 맡긴 운반: 내려놓고 왔으면 「다녀왔어요」(품삯) · 아직이면 자리를 다시 묻는다
+    const run = StoryStore.deliveryRun();
+    const runJob = run ? getDayJob(run.jobId) : undefined;
+    if (run && runJob?.delivery && runJob.npcId === this.npcId) {
+      const en = getLocale() === 'en';
+      if (run.dropped) {
+        rows.push({ label: '다녀왔어요.', hint: runJob.nameKo, action: () => this.settleDelivery() });
+      } else {
+        const spot = runJob.delivery.spots.find((x) => x.id === run.spotId);
+        rows.push({ label: '어디에 두라고 하셨죠?', action: () => {
+          this.lastWorkMsg = `"${en ? runJob.delivery!.pendingEn : runJob.delivery!.pendingKo}"${spot ? `\n\n"${en ? spot.sayEn : spot.sayKo}"` : ''}`;
+          this.enterMenu(false);
+        } });
+      }
+    }
+    rows.push({ label: '내가 도와줄 수 있는 게 있을까요?', hint: mark, action: () => this.enterQuest() });
     // 167차 — 이 사람과 이어지는 장면(발주자가 아니어도 — 정옥선 앞의 첫 고민 상담 등)
     for (const sc of StoryStore.sceneObjectivesFor(this.npcId)) rows.push(this.sceneRow(sc.questId, sc.objectiveIndex));
     for (const t of STORY_FIELD_TRIGGERS) {
@@ -1531,10 +1545,17 @@ export class DialoguePanel extends DraggablePanel {
       const can = !locked && remaining > 0;
       const wage = StoryStore.jobWage(job).toLocaleString();
       rows.push({
-        label: `${en ? job.nameEn : job.nameKo} — ${wage}원 · 오늘 ${remaining}/${job.perDay}회`,
+        label: `${en ? job.nameEn : job.nameKo} — ${wage}원${job.delivery ? '부터' : ''} · 오늘 ${remaining}/${job.perDay}회`,
         hint: locked ?? (remaining > 0 ? (en ? job.descEn : job.descKo) : '오늘 몫은 다 했습니다'),
         disabled: !can,
         action: () => {
+          // 388차 — 운반 일감: 품삯은 내려놓고 돌아와서. 받는 자리에서는 그 사람이 갈 곳을 말한다
+          if (job.delivery) {
+            const t = StoryStore.takeDelivery(job.id);
+            if (!t.ok || !t.spot) { this.lastWorkMsg = `일할 수 없습니다 — ${t.reason ?? ''}`; this.enterJobs(); return; }
+            this.play([`"${en ? t.spot.sayEn : t.spot.sayKo}"`], [this.exitRow()], true);
+            return;
+          }
           const res = StoryStore.work(job.id);
           this.lastWorkMsg = res.ok
             ? `${(en ? job.flavorEn : res.flavorKo) ?? ''} (품삯 ${(res.wage ?? 0).toLocaleString()}원)`
@@ -1547,6 +1568,16 @@ export class DialoguePanel extends DraggablePanel {
     const head: string[] = [];
     if (this.lastWorkMsg) { head.push(this.lastWorkMsg); this.lastWorkMsg = ''; }
     this.play([...head, ...paras], rows, true);
+  }
+
+  /** 388차 — 내려놓고 돌아왔다: 그 사람의 말 + 품삯 */
+  private settleDelivery(): void {
+    const res = StoryStore.settleDelivery(this.npcId);
+    if (!res?.job.delivery) { this.enterMenu(false); return; }
+    const en = getLocale() === 'en';
+    const line = (en ? res.job.delivery.paidEn : res.job.delivery.paidKo)[res.melted ? 1 : 0];
+    this.lastWorkMsg = `"${line}"\n\n${en ? res.job.flavorEn : res.job.flavorKo} (품삯 ${res.wage.toLocaleString()}원)`;
+    this.enterMenu(false);
   }
 
   // ═══════════ 선택지 렌더 ═══════════

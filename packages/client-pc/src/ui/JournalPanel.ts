@@ -26,7 +26,7 @@ import Phaser from 'phaser';
 import {
   STORY_CHAPTERS, STORY_QUESTS, getStoryNpc, getLicenseByType, narrativeOf, getSkillById,
   characterOf, questDifficulty, objectiveHowToKo, type StoryQuestDef, type QuestDifficultyTier,
-  JOURNAL_PAGES, ORACLE_FISH_DB, FISH_DATABASE, INQUIRY_NODES, INQUIRY_KIND_LABEL, endingArcOfQuest,
+  JOURNAL_PAGES, FATHER_LAST_PAGE, ORACLE_FISH_DB, FISH_DATABASE, INQUIRY_NODES, INQUIRY_KIND_LABEL, endingArcOfQuest,
 } from '@tra/core';
 import { GUIDE_NAMES as JOURNAL_GUIDE_NAMES } from '../data/QuestGuideNames.js';
 import { actionStepGuide } from '../data/ActionGuide.js';
@@ -1221,6 +1221,26 @@ export class JournalPanel extends DraggablePanel {
     });
     c.add(chT); y += chT.height + 14;
 
+    // 388차 — 아버지의 마지막 장(외출증에서 받은 뒤) — 아버지 글씨 한 장, 그다음 빈 장부터 내 기록
+    if (StoryStore.isDone(FATHER_LAST_PAGE.questId)) {
+      const lines = en ? FATHER_LAST_PAGE.linesEn : FATHER_LAST_PAGE.linesKo;
+      const body = this.scene.add.text(bx + 18, y + 28, lines.join('\n'), {
+        fontFamily: FONT, fontSize: '12px', color: '#3b3226', fontStyle: 'italic', lineSpacing: 5, wordWrap: { width: bw - 36, useAdvancedWrap: true },
+      });
+      const ph = body.height + 40;
+      const pg = this.scene.add.graphics();
+      pg.fillStyle(0xe8dcc0, 1); pg.fillRect(bx, y, bw, ph);
+      pg.lineStyle(1, 0x9c8a66, 1); pg.strokeRect(bx, y, bw, ph);
+      // 줄 친 종이
+      pg.lineStyle(1, 0xcdbd98, 0.9);
+      for (let ly = y + 40; ly < y + ph - 6; ly += 17) pg.lineBetween(bx + 12, ly + 3, bx + bw - 12, ly + 3);
+      const ft = this.scene.add.text(bx + 14, y + 8, en ? FATHER_LAST_PAGE.titleEn : FATHER_LAST_PAGE.titleKo, {
+        fontFamily: FONT, fontSize: '12px', color: '#6b5636', fontStyle: 'bold',
+      });
+      c.add([pg, ft, body]);
+      y += ph + 14;
+    }
+
     // 조행록 장 — 손이 닿은 것만 (2열 카드)
     const hd2 = this.scene.add.text(bx + 4, y, '채워 가는 장', { fontFamily: FONT, fontSize: '12px', color: '#7A8396' });
     c.add(hd2); y += hd2.height + 8;
@@ -1231,9 +1251,11 @@ export class JournalPanel extends DraggablePanel {
       });
       c.add(none);
     }
-    const colW = Math.floor((bw - 12) / 2);
     const cardH = 58;
     const bottom = PANEL_H - 16;
+    // 388차 — 두 줄로 넘치면 세 줄로(아버지의 마지막 장이 위에 서면 17장이 2열에 다 들어가지 않는다)
+    const ncol = y + Math.ceil(open.length / 2) * (cardH + 8) > bottom ? 3 : 2;
+    const colW = Math.floor((bw - 12 * (ncol - 1)) / ncol);
     const speciesName = (id: string): string => {
       const o = ORACLE_FISH_DB.find((f) => f.speciesId === id);
       const f = FISH_DATABASE.find((x) => x.id === id);
@@ -1242,8 +1264,8 @@ export class JournalPanel extends DraggablePanel {
     open.forEach((st, i) => {
       const def = JOURNAL_PAGES.find((pg) => pg.page === st.page);
       if (!def) return;
-      const cx = bx + (i % 2) * (colW + 12);
-      const cy = y + Math.floor(i / 2) * (cardH + 8);
+      const cx = bx + (i % ncol) * (colW + 12);
+      const cy = y + Math.floor(i / ncol) * (cardH + 8);
       if (cy + cardH > bottom) return;   // 넘치는 카드는 그리지 않는다(17장 · 2열이면 들어간다)
       const full = st.caught && st.arcDone;
       const cg = this.scene.add.graphics();

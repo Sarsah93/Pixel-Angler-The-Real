@@ -18,10 +18,10 @@ export const CINE_M1_YEONGGEUMJEONG: CineScript = {
   steps: [
     { kind: 'focus', who: 'player', ms: 520 },
     { kind: 'face', who: 'player', dir: 'down' },
-    { kind: 'say', who: 'player', thought: true, text: '예전에 부모님과 수산시장 같은 곳이 주차장 근처에 있었던 것 같은데…', textEn: 'There used to be a fish market near the parking lot… I came here with my parents.' },
+    { kind: 'say', who: 'player', thought: true, text: '예전에 부모님이랑 갔던 수산시장이 주차장 근처에 있었던 것 같은데…', textEn: 'There used to be a fish market near the parking lot… I came here with my parents.' },
     { kind: 'emote', who: 'player', emote: 'think', ms: 800 },
     { kind: 'face', who: 'player', dir: 'right' },
-    { kind: 'say', who: 'player', thought: true, text: '영금정에서 보이는 방파제 쪽이었던 것 같아. 동명항 방파제 쪽으로 이동해볼까?', textEn: 'It was toward the breakwater you can see from Yeonggeumjeong. Should I head to the Dongmyeong breakwater?' },
+    { kind: 'say', who: 'player', thought: true, text: '영금정에서 보이는 방파제 쪽이었던 것 같아. 동명항 쪽으로 가 볼까?', textEn: 'It was toward the breakwater you can see from Yeonggeumjeong. Should I head to the Dongmyeong breakwater?' },
   ],
 };
 
@@ -50,7 +50,7 @@ export const CINE_M1_OKSEON_STALL: CineScript = {
     { kind: 'focus', who: 'player', ms: 480 },
     { kind: 'say', who: 'player', thought: true, text: '…음? 저 좌판 주인분이 날 계속 쳐다보고 계셨네…', textEn: '…Hm? The woman at that stall has been watching me the whole time…' },
     { kind: 'say', who: 'okseon', text: '...' },
-    { kind: 'say', who: 'player', thought: true, text: '저분께 고민 상담을 해볼까?', textEn: 'Should I ask her for advice?' },
+    { kind: 'say', who: 'player', thought: true, text: '저분한테 말이라도 걸어 볼까?', textEn: 'Should I try talking to her?' },
   ],
 };
 
@@ -76,7 +76,7 @@ export function cineM1OkseonStallLate(walk: readonly { tx: number; ty: number }[
       { kind: 'faceTo', who: 'player', target: 'okseon' },
       { kind: 'say', who: 'player', thought: true, text: '…음? 방금 가게에서 나오신 분이 날 빤히 보고 계시네…', textEn: '…Hm? The woman who just stepped out of that shop is looking right at me…' },
       { kind: 'say', who: 'okseon', text: '...' },
-      { kind: 'say', who: 'player', thought: true, text: '저분께 고민 상담을 해볼까?', textEn: 'Should I ask her for advice?' },
+      { kind: 'say', who: 'player', thought: true, text: '저분한테 말이라도 걸어 볼까?', textEn: 'Should I try talking to her?' },
     ],
   };
 }

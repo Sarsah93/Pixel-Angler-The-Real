@@ -444,7 +444,9 @@ const MAIN: StoryQuestDef[] = mainRows([
   ['M6-05', 6, 146, 42250, 'okseon', SOK, '외출증', 'The Day Pass',
     '입원 중인 정옥선이 외출증을 끊고 좌판에 나온다. 단골 횟집 얼음을 부탁하고, 아버지의 조행록 마지막 권을 건넨다.',
     'Okseon, still in hospital, comes to the stall on a day pass. She asks you to keep her regulars in ice, then hands over your father\'s last log.',
-    [auto('custom', '단골 횟집 세 곳에 얼음 나르기', 'Haul ice to the three regular restaurants', { placeKey: 'job:ice_haul', target: 3 }),
+    // 388차 — 일감 클릭이 아니라 실제 운반: 받는 순간 상자 셋 · 횟집 세 곳 문 앞에 하나씩(`STORY_DELIVERIES` · 하루 상한과 무관)
+    [auto('custom', '단골 횟집 세 곳 문 앞에 얼음 상자를 내려놓는다', 'Set an ice crate down outside each of the three regular restaurants', { placeKey: 'ice:m605-drop', target: 3,
+      howToKo: '얼음 상자를 든 채 횟집 문 앞 표시까지 걸어가 [F]', howToEn: 'Carry a crate to the mark outside each restaurant and press [F]' }),
       talk('okseon', '좌판에서 기다리는 정옥선에게 돌아간다', 'Go back to Okseon waiting at the stall')],
     { unlocks: ['journalInherited'] }],
   ['M6-06', 6, 150, 46850, 'okseon', SOK, '좌판을 맡다', 'Minding the Stall',

@@ -65,3 +65,23 @@ export function journalCatchMatches(p: JournalPageDef, ev: { speciesId: string; 
   if (p.minCm && ev.lengthCm < p.minCm) return false;
   return true;
 }
+
+/**
+ * 388차 — 아버지가 쓴 마지막 장(「외출증」(M6-05)에서 정옥선이 건넨 마지막 권). 받은 뒤 일지(J) 조행록 맨 위에 펼쳐지고,
+ * 그다음 빈 장부터 내가 채우는 장이 이어진다(사용자 결정 — 「뒷 내용 나머지는 네가 써」가 실제 화면과 맞물리게).
+ * 아버지 글씨 — 날짜 · 자리 · 물 · 잡은 것만 짧게 적는 사람이다. 마지막 줄은 끝나지 않은 문장으로 둔다.
+ */
+export const FATHER_LAST_PAGE = {
+  questId: 'M6-05',
+  titleKo: '아버지의 마지막 장', titleEn: "My father's last page",
+  linesKo: [
+    '동명항 방파제 끝. 북동풍, 물 많이 감.',
+    '도다리 한 마리, 서른두 센티. 옥선 씨네 좌판에 넘김.',
+    '오늘도 혼자. 다음 철엔 애를 데리고',
+  ],
+  linesEn: [
+    'End of the Dongmyeong breakwater. North-easterly, strong tide.',
+    'One flounder, thirty-two centimetres. Passed to Okseon\'s stall.',
+    'Alone again today. Next season I\'ll bring the kid',
+  ],
+} as const;

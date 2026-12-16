@@ -15,11 +15,11 @@ export const PROGRESS_ASKS_5: Record<string, ProgressAskDef[]> = {
   // ── 탁만수 ──
   'M1-08': [
     pa(['도면 준 거, 하나라도 만들어 봤냐?', 'Made anything from that plan yet?'],
-      ['…아직 손도 못 댔습니다.', "...I haven't even started."],
+      ['…아직 손도 못 댔어요.', "...I haven't even started."],
       ['살 생각부터 하지 마라. 손으로 하나 만들어 봐야 뭐가 모자란지 안다.',
         "Don't think about buying first. Make one with your own hands and you'll see what's missing."]), // 0 — 도면 하나 만들기
     pa(['백팩은 만들어서 등에 메 봤냐?', 'Have you made the backpack and put it on?'],
-      ['…아직 메 보지 못했습니다.', "...I haven't worn it yet."],
+      ['…아직 못 메 봤어요.', "...I haven't worn it yet."],
       ['삐뚤어도 된다. 만들었으면 메라. 만들어 놓고 안 쓰는 게 제일 바보다.',
         "Crooked is fine. If you made it, wear it. Making something and not using it is the stupidest thing there is."]), // 1 — 간이 백팩 메기
   ],

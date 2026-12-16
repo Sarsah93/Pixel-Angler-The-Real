@@ -37,8 +37,8 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
     { obj: ["Open my father's tackle box", "Open the bag and take my father's rod in hand", "Fit the reel to the rod", "Look at the back of the family photo", "Open the journal and check today's tasks", "Take the frozen squid from the freezer", "Record the day at the bed", "Step outside", "Take a drink from the well", "Check how I'm doing", "Open the map and find the bus stop", "Take the last bus to Sokcho", "Buy a bottom rig at the fish market, one piece at a time (main line · leader · #3 sinker 11 g · hook · bait)", "Sell the frozen squid at the fish market", "Walk to Yeonggeumjeong, the place written on the back of the photo"],
       epi: "I am standing in front of the same rock as the photo. I remember visiting a fish market with my parents — somewhere near the breakwater I can see from here. Should I walk toward Dongmyeonghang?" }),
   'M1-02': E(
-    "I followed the breakwater toward Dongmyeonghang. Okseon at the stall kept watching me. This was the place. It has changed, but the memories are coming back — enough to make my eyes sting. What should I do? Maybe I should ask her for advice.",
-    { offer: "You came looking for the memory in that photo. Cry if you need to. But could you carry one ice box from behind the stall to the auction hall? Start with something you can do.",
+    "I followed the breakwater toward Dongmyeonghang. The old woman at the stall had been watching me for a while. This was the place. It has changed a lot. The memories came back one by one, and the more they did, the closer I came to tears. She spoke first. She wanted an ice crate from behind the stall carried to the auction hall.",
+    { offer: "You came looking for the memory in that photo. Cry if you need to. But first, carry one ice crate from behind the stall to the auction hall. Start with what your own hands can do.",
       done: "Your wages. At least this much is your own money. The shop inside the market sells ice and bait. Prices move every day, so learn them with your eyes.",
       obj: ["Check Okseon's errand ice crate in the inventory", "Carry the ice crate to the marked place near the auction hall", "Place the ice crate at the marked location", "Report the ice crate delivery to Okseon"],
       epi: "The envelope was thin. Still, it is the first money with my name on it." }),
@@ -672,10 +672,10 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Over thirty. Incheon's open. A minute turned into two hours. It always does.",
       obj: ["Land a black rockfish of 30cm or more at the coastal pier on an autumn night"] }),
   'M6-05': E(
-    "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. While the stall was shut, the three restaurants that picked up ice crates every morning might drift to another stall. She needed a seat to come back to, she said, and the stall had to earn to pay the hospital. I agreed to haul the ice. That she had something to give me when I got back stayed with me as I went.",
-    { offer: "I got a day pass. Two hours. Haul the ice for me. Three places. I'll have something for you when you're back.",
-      done: "All three, done. Here — your father's. The last volume. You write the rest.",
-      obj: ["Haul ice crates to the three regular restaurants", "Go back to Okseon waiting at the stall and receive the last volume of the log"] }),
+    "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. In the ten days the stall was shut, the three restaurants that took her ice every morning might have drifted elsewhere. Dongmyeonghang, Sinssine, Daepyeongyang. One crate at each door. That she had something to give me when I got back stayed with me as I went.",
+    { offer: "I got a two-hour pass. Haul the ice to three places for me. I'll have something for you when you're back.",
+      done: "Here. The last book your father wrote. You write the rest of it.",
+      obj: ["Set an ice crate down outside each of the three regular restaurants", "Go back to Okseon waiting at the stall"] }),
   'M6-06': E(
     "I sit at the Manbok Store stall for the first time. In her place. Stock, customers, prices. Three days. On the first day a customer recognised me and asked where the old woman was. On the second I quoted a price wrong. On the third I watched the stall while carrying ice. The trainee is minding the stall. That line went round the harbour.",
     { offer: "The stall, you mind it. Just three days. Stock, customers, prices. Get a price wrong and the customers will teach you.",

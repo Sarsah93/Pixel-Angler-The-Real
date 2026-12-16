@@ -822,10 +822,10 @@ export {
 export type { BackpackId, BackpackSpec } from './inventory/Backpack.js';
 export { BASE_SLOTS_PER_TAB, BACKPACK_SPECS, resolveSlotsPerTab, canUnequipBag } from './inventory/Backpack.js';
 export { STORY_CHAPTERS, getStoryChapter, chapterOfRegion, isRegionOpenAtChapter } from './db-schema/StoryChapters.js';
-export { JOURNAL_PAGES, getJournalPage, journalCatchMatches } from './db-schema/JournalPages.js';
+export { JOURNAL_PAGES, getJournalPage, journalCatchMatches, FATHER_LAST_PAGE } from './db-schema/JournalPages.js';
 export { STORY_MAIN_NPCS, STORY_ARCS, getStoryArc, getStoryNpc, arcOfNpc } from './db-schema/StoryArcs.js';
-export type { DayJobDef } from './db-schema/DayJobs.js';
-export { DAY_JOBS, dayJobsOfNpc, getDayJob, jobOpenAt, jobWageMultAt } from './db-schema/DayJobs.js';
+export type { DayJobDef, DeliveryDef, DeliverySpotDef, DeliveryTerms, StoryDeliveryDef } from './db-schema/DayJobs.js';
+export { STORY_DELIVERIES, storyDeliveryOf, DAY_JOBS, dayJobsOfNpc, getDayJob, jobOpenAt, jobWageMultAt, pickDeliverySpot, deliveryTerms, deliveryMelt, deliveryWage } from './db-schema/DayJobs.js';
 // 298차 — 축제 달력
 export type { FestivalDef, FestivalPhase } from './db-schema/Festivals.js';
 export {

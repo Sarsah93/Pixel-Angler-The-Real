@@ -140,7 +140,7 @@ export const STORY_DIALOGUE: Record<string, QuestDialogue> = {
   'M1-02': {
     offer: [
       ['울 거면 얼음부터 나르고 울어.', 'If you\'re going to cry, haul the ice first.'],
-      ['좌판 뒤에서 네 몫의 얼음 상자를 받아. 인벤토리에서 확인하고, 경매장 옆 지정 자리에 내려놓은 뒤 다시 와.', 'Take your ice crate from behind the stall. Check it in your inventory, place it at the marked spot by the auction hall, then come back.'],
+      ['좌판 뒤에 네 몫의 얼음 상자가 있다. 경매장 하역대 옆에 표시해 둔 자리에 내려놓고 와.', 'Your ice crate is behind the stall. Set it down at the marked spot by the auction-hall loading dock, then come back.'],
     ],
     done: [
       ['품삯이다. 적어도 이건 네 돈이야.', 'Your wages. At least this is your money.'],
@@ -150,7 +150,7 @@ export const STORY_DIALOGUE: Record<string, QuestDialogue> = {
   'M1-03': {
     offer: [
       ['좌판 뒤에 옛날 어촌계 숙소가 있어. 먼지는 네가 털어.', 'There\'s the old co-op lodging behind the stall. Dust it yourself.'],
-      ['이건 실습생 증이다. 여긴 처음 온 사람이 바로 계원 되는 곳이 아니야. 우리 계는 육 개월이야. 딴 데는 삼 년도 받아. 일부터 배워.',
+      ['이건 실습생 증이다. 처음 온 사람이 바로 계원 되는 데가 아니야. 우리 계는 육 개월 실습이고, 딴 데는 삼 년씩 시키는 데도 있어. 일부터 배워.',
         'This is your trainee card. Nobody becomes a member the day they arrive here. Our co-op takes six months. Some take three years. Learn the work first.'],
     ],
     done: [
@@ -162,21 +162,21 @@ export const STORY_DIALOGUE: Record<string, QuestDialogue> = {
   'M1-04': {
     offer: [
       ['거기 테트라포드 구멍에 우럭 있어. 근데 그 대로 하면 부러져.', 'There\'s rockfish in that tetrapod hole. But that rod will snap.'],
-      ['그 대는 아까우니까 여기다 쓰지 마. 생활용품점 가서 싸구려로 맞춰 와. 이만 원이면 돼.', 'Don\'t waste that rod here. Get a cheap set from the daily-goods store. Twenty thousand won will do.'],
+      ['그 대는 아까우니까 여기다 쓰지 마. 사이소 가서 싼 걸로 맞춰 와. 만 원이면 돼.', 'Don\'t waste that rod here. Get a cheap one from Saiso. Ten thousand won will do.'],
     ],
     done: [['…한 마리 잡았네. 운이지.', '…You got one. Luck.']],
   },
   'M1-05': {
     offer: [
       ['이제 그 대를 펴 봐. 아버지 대라며.', 'Now open that rod. Your father\'s, you said.'],
-      ['왼쪽 클릭 누르고 있으면 힘이 차고, 놓으면 날아간다. 바람 봐라.', 'Hold left-click to charge, release to cast. Watch the wind.'],
+      ['던질 땐 어깨 말고 손목으로 끊어. 바람 부는 쪽도 보고.', 'When you cast, snap it with your wrist, not your shoulder. And watch which way the wind blows.'],
     ],
     done: [['그 대, 잘 휘네. 좋은 대야. 부러뜨리지 마.', 'That rod bends well. A good one. Don\'t break it.']],
   },
   'M1-06': {
     offer: [
       ['네가 잡은 건 네가 먹어라. 그게 법이다.', 'What you catch, you eat. That is the law.'],
-      ['계원이 돼도 낚싯대로 잡은 건 못 판다. 팔 수 있는 건 통발이랑 맨손으로 잡은 것뿐이야. 그것도 신고를 해야.',
+      ['계원이 돼도 낚싯대로 잡은 건 못 판다. 팔 수 있는 건 통발이랑 맨손으로 잡은 것뿐이야. 그것도 신고를 해야 하고.',
         'Even as a member you can\'t sell rod-caught fish. Only trap and hand-gathered catch — and only once you\'re registered.'],
       ['작은 건 재고 놔줘. 금어기도 있어. 그건 벌금이 아니라 예의다.', 'Measure the small ones and let them go. There are closed seasons too. That\'s manners, not fines.'],
     ],
@@ -184,39 +184,39 @@ export const STORY_DIALOGUE: Record<string, QuestDialogue> = {
   },
   'M1-07': {
     offer: [
-      ['이 년 만에 제대로 된 밥 먹어 보자. 비늘부터.', 'Let\'s have a proper meal for the first time in two years. Scales first.'],
-      ['도마에 올려. 순서가 있어. 시메, 방혈, 비늘, 머리, 내장. 그다음이 회다.', 'Put it on the board. There\'s an order. Ikejime, bleed, scale, head, guts. Then sashimi.'],
+      ['제대로 된 밥 먹어 본 지 오래됐지? 손질부터 하자.', 'It\'s been a while since you had a proper meal, hasn\'t it? Let\'s clean it first.'],
+      ['도마에 올려. 시메 하고, 피 빼고, 비늘 치고, 머리랑 내장 들어내고, 그다음이 회다.', 'Put it on the board. Ikejime, bleed it, scale it, take out the head and guts — then sashimi.'],
     ],
     done: [['…먹을 만하네. 냉장고에 넣어. 상하면 못 먹어.', '…It\'s edible. Put it in the fridge. Spoiled means wasted.']],
   },
   'M1-08': {
     offer: [
       ['짐부터 어떻게 좀 해라. 그 주머니로 뭘 하겠다고.', 'Sort your baggage out first. What can you do with those pockets?'],
-      ['방수천 조각, 폐로프, 버클. 바늘하고 실. 제작 탭에서 엮어 봐.', 'Scraps of tarp, old rope, a buckle. Needle and thread. Put it together on the crafting tab.'],
+      ['방수천 조각이랑 폐로프, 버클, 바늘하고 실이면 된다. 도면대로 엮어 봐.', 'Scraps of tarp, old rope, a buckle, a needle and thread — that\'s all it takes. Put it together by the plan.'],
     ],
     done: [['매듭이 엉성해. 그래도 짐은 들어가겠네.', 'Sloppy knots. Still, it\'ll hold your things.']],
   },
   'M1-09': {
     offer: [
-      ['오늘 밤 물이 많이 빠져. 랜턴 챙겨.', 'The tide goes far out tonight. Take a lantern.'],
-      ['물때표는 네가 읽어. 간조 두 시간 전후만. 그리고 어촌계 어장 안 전복은 건드리지 마. 그건 우리 거야.',
-        'You read the tide table. Two hours either side of low water. And don\'t touch abalone inside the co-op grounds. Those are ours.'],
+      ['오늘 새벽에 물이 많이 빠져. 랜턴 챙겨.', 'The tide goes far out before dawn. Take a lantern.'],
+      ['물때표는 네가 읽어. 간조 앞뒤 두 시간만 내려가. 어장 표지 안쪽 전복은 건드리지 마. 마을 사람들이 같이 키운 거야.',
+        'You read the tide table. Only go down two hours either side of low water. And don\'t touch the abalone inside the markers. The village raised those together.'],
     ],
     done: [['살아 돌아왔네. 다음엔 장화도 사.', 'You came back alive. Buy boots next time.']],
   },
   'M1-10': {
     offer: [
       ['실습생. 내일 새벽 양망이다. 미역도 정리해야 한다.', 'Trainee. Net hauling at dawn tomorrow. Seaweed to sort as well.'],
-      ['창고에 펑크 난 자전거가 있다. 고쳐서 타. 항구가 넓다.', 'There\'s a bike with a flat in the shed. Fix it and ride. The harbour is wide.'],
+      ['창고 뒤에 펑크 난 자전거가 있다. 고쳐서 타. 걸어서는 항구가 너무 넓어.', 'There\'s a bike with a flat behind the shed. Fix it and ride. The harbour is too big to walk.'],
     ],
     done: [['오늘은 이름 대신 실습생이라 불렀지만, 잘했다.', 'We called you "trainee" today, not your name — but well done.']],
   },
   'M1-11': {
     offer: [
-      ['서류 넷. 주민등록, 실습 확인서, 신고어업 신청서, 추천서. 총회는 열하루 뒤다.', 'Four papers. Residence, training certificate, fishery report, recommendation. The meeting is in eleven days.'],
+      ['서류 네 장 챙겨라. 신고어업 등록증, 예비계원 추천서, 실습 일지, 그리고 보증서다.', 'Bring four papers. Your fishery registration, a recommendation, your training log, and a guarantee.'],
     ],
     done: [
-      ['찬성 다수. …한여름. 어촌계원이다.', 'Majority in favour. …Han Yeoreum. Co-op member.'],
+      ['찬성이 많다. 오늘부터 어촌계원이다.', 'The ayes have it. From today you\'re a co-op member.'],
       ['이제 통발로 잡은 건 위판할 수 있다. 낚싯대로 잡은 건 여전히 안 된다. 잊지 마라.', 'Now your trap catch can go to auction. Rod-caught still cannot. Don\'t forget.'],
     ],
   },

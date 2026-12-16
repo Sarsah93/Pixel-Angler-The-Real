@@ -1,0 +1,276 @@
+<title>외출증 시나리오 점검</title>
+<meta name="claude:search" content="게임 이야기 한 편(정옥선의 「외출증」 · 얼음 나르기)을 앞 이야기부터 받는 대화, 일감 조작, 진행 중 물음, 돌아온 장면, 끝내는 대화, 다음 편까지 플레이어가 보는 순서대로 펼친 대본 점검 페이지입니다. 선택지를 누르면 그 갈래 대사가 펼쳐지고, 이야기와 실제 조작이 어긋나는 곳을 빨간 꼬리표로 짚습니다. 시나리오 리뷰 · 대본 리딩 문서와 비슷합니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1a22);--ink:light-dark(#16232b,#e3edf2);--mute:light-dark(#5a6a74,#9fb2bd);
+--crate:light-dark(#1f6fb2,#3d8fd3);--ice:light-dark(#d6ecf6,#1b3442);--ice2:light-dark(#eef7fb,#142833);
+--tarp:light-dark(#d6402b,#ff6a52);--line:light-dark(#d4e2ea,#26404e);--card:light-dark(#ffffff,#132530);
+--ok:light-dark(#2f7d4f,#5cc28a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"Do Hyeon","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,54px)}h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:14px}h3{font-size:22px}
+p{margin:0 0 .7em}
+.hero{background:var(--crate);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.6rem)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:center}
+.hero p{max-width:34em;color:#e8f3fb}
+.hero .lead{font-size:18px;color:#fff}
+.hero svg{width:100%;height:auto;display:block}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tag{background:rgba(255,255,255,.16);border-radius:4px;padding:3px 10px;font-size:14px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr}}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding-block:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--ice2)}
+nav.scroll a:focus-visible,button:focus-visible{outline:3px solid var(--tarp);outline-offset:2px}
+html{scroll-padding-top:72px}
+.step{display:grid;grid-template-columns:180px minmax(0,1fr);gap:28px;padding-block:28px;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.where{font-family:"Do Hyeon",sans-serif;font-size:22px;color:var(--crate);line-height:1.15}
+.where small{display:block;font-family:"Noto Sans KR",sans-serif;font-size:13px;color:var(--mute);margin-top:6px;line-height:1.5}
+@media(max-width:720px){.step{grid-template-columns:1fr;gap:10px}}
+.box{background:var(--ice2);border-radius:10px;padding:16px 18px;border:1px solid var(--line)}
+.dlg{background:#1b2630;color:#f1f5f7;border-radius:8px;padding:14px 18px;font-family:"Gowun Dodum","Noto Sans KR",sans-serif;font-size:17px}
+.ln{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:10px;padding:3px 0}
+.who{color:#8fc9ee;font-size:14px;padding-top:3px}
+.who.me{color:#f3c98b}
+.dir{color:#9eb0bb;font-style:italic;font-size:15px}
+.ch{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ch button{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid #47606f;background:#26343f;color:#f1f5f7;cursor:pointer;text-align:left}
+.ch button[aria-pressed=true]{background:#f3c98b;color:#1b2630;border-color:#f3c98b}
+.branch{margin-top:8px;border-left:3px solid #f3c98b;padding-left:12px}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.note b{color:var(--ink);font-weight:500}
+.flag{display:block;color:var(--ink);font-family:"Noto Sans KR",sans-serif;margin-top:12px;background:light-dark(#fff1ee,#3a1d18);border-left:4px solid var(--tarp);padding:10px 14px;border-radius:0 8px 8px 0;font-size:15px}
+.flag b{color:var(--tarp)}
+.ui{font-size:15px}
+.ui .row{display:flex;justify-content:space-between;gap:12px;padding:8px 10px;background:var(--card);border:1px solid var(--line);border-radius:6px;margin-top:6px}
+.ui .row span:last-child{color:var(--mute);font-size:13px;text-align:right}
+.scene{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.scene span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+.scene i{color:var(--mute);font-style:normal}
+.issues{display:grid;gap:12px}
+.iss{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:14px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.sev{font-family:"Do Hyeon",sans-serif;font-size:18px;color:var(--tarp)}
+.sev.mid{color:light-dark(#b46a12,#f0a64a)}.sev.low{color:var(--mute)}
+.iss h3{font-size:19px;margin-bottom:6px}
+.iss p{font-size:15px;margin:0 0 .4em}
+@media(max-width:600px){.iss{grid-template-columns:1fr;gap:4px}}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.opt{background:var(--ice2);border:1px solid var(--line);border-radius:10px;padding:16px}
+.opt h3{font-size:20px;margin-bottom:8px}
+.opt p{font-size:15px}
+.opt .k{display:inline-block;font-family:"Do Hyeon",sans-serif;background:var(--crate);color:#fff;border-radius:4px;padding:0 8px;margin-right:6px}
+.ice{background:var(--ice)}
+footer{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.branch{animation:fade .18s ease-out}@keyframes fade{from{opacity:.3}to{opacity:1}}}
+</style>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>외출증 — 얼음 나르기</h1>
+      <p class="lead" style="margin-top:14px">정옥선 씨의 「외출증」 한 편을 플레이어가 겪는 순서 그대로 펼쳤습니다. 대본은 앞뒤가 이어지지만, <b>실제로 손이 하는 일</b>(대화창 일감 줄을 세 번 누르기 · 하루 두 번 상한)이 이야기와 어긋나는 곳이 여럿입니다.</p>
+      <p>선택지를 누르면 그 갈래 대사가 펼쳐집니다. 빨간 꼬리표는 문맥 · 그럴듯함이 깨지는 자리입니다. 대사는 지금 게임에 들어 있는 글 그대로입니다(386차 기준).</p>
+      <div class="tags"><span class="tag">메인 6장 · 속초</span><span class="tag">의뢰인 정옥선</span><span class="tag">앞 이야기 M5-08 · N19-5</span><span class="tag">다음 편 「좌판을 맡다」</span></div>
+    </div>
+    <svg viewBox="0 0 560 300" role="img" aria-label="좌판에서 횟집 세 곳을 돌아 다시 좌판으로 오는 길, 오른쪽 위에 병원">
+      <defs><linearGradient id="sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2a82c4"/><stop offset="1" stop-color="#175d94"/></linearGradient></defs>
+      <rect width="560" height="300" fill="url(#sea)"/>
+      <path d="M0 210 Q140 190 280 214 T560 200 V300 H0Z" fill="#cfe2ea"/>
+      <path d="M0 238 Q160 222 300 242 T560 232 V300 H0Z" fill="#b7d0db"/>
+      <path d="M110 246 C 170 170, 240 150, 300 168 S 430 150, 470 112" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 7"/>
+      <path d="M470 112 C 420 210, 260 260, 110 246" fill="none" stroke="#ffd9a0" stroke-width="3" stroke-dasharray="3 7"/>
+      <g transform="translate(70 200)">
+        <rect x="0" y="0" width="84" height="34" fill="#d6402b"/><rect x="0" y="-6" width="84" height="8" fill="#b52f1d"/>
+        <rect x="6" y="34" width="30" height="20" fill="#e8f4fa" stroke="#8fb6c8"/><rect x="42" y="34" width="30" height="20" fill="#e8f4fa" stroke="#8fb6c8"/>
+        <rect x="24" y="14" width="34" height="14" fill="#f4e7c2"/>
+      </g>
+      <text x="112" y="285" text-anchor="middle" fill="#16232b" font-size="15" font-family="Do Hyeon">좌판</text>
+      <g fill="#fff" stroke="#16232b" stroke-width="1.5">
+        <rect x="210" y="146" width="44" height="30" rx="2"/><rect x="290" y="150" width="44" height="30" rx="2"/><rect x="380" y="128" width="44" height="30" rx="2"/>
+      </g>
+      <g fill="#1f6fb2"><rect x="214" y="150" width="36" height="8"/><rect x="294" y="154" width="36" height="8"/><rect x="384" y="132" width="36" height="8"/></g>
+      <g fill="#fff" font-family="Do Hyeon" font-size="14" text-anchor="middle"><text x="232" y="196">횟집</text><text x="312" y="200">횟집</text><text x="402" y="178">횟집</text></g>
+      <g transform="translate(452 40)"><rect width="74" height="60" fill="#f4f7f8"/><rect x="31" y="14" width="12" height="32" fill="#d6402b"/><rect x="21" y="24" width="32" height="12" fill="#d6402b"/></g>
+      <text x="489" y="118" text-anchor="middle" fill="#fff" font-family="Do Hyeon" font-size="14">병원</text>
+      <text x="300" y="40" text-anchor="middle" fill="#ffd9a0" font-family="Gowun Dodum" font-size="15">이야기가 그리는 길 — 실제 조작은 대화창 안에서 끝난다</text>
+    </svg>
+  </div>
+</header>
+
+<nav class="scroll band" style="padding-block:10px" aria-label="구간">
+  <a href="#before">앞 이야기</a><a href="#meet">좌판에서</a><a href="#offer">받는 대화</a><a href="#journal">일지</a><a href="#work">얼음 나르기</a><a href="#mid">중간에 말 걸면</a><a href="#scene">돌아온 장면</a><a href="#done">끝내는 대화</a><a href="#after">다음 편</a><a href="#issues">어긋남</a><a href="#decide">정해 주실 것</a>
+</nav>
+
+<main class="band"><div class="wrap" id="flow"></div></main>
+
+<section class="band ice" id="issues"><div class="wrap">
+  <h2>어긋나는 곳 열 가지</h2>
+  <p style="max-width:46em;margin-bottom:18px">위 흐름의 빨간 꼬리표를 모았습니다. 크게 셋(얼음 나르기의 실제 조작 · 하루 상한 · 입원 중의 좌판)은 대사만 고쳐서는 풀리지 않고 게임 동작을 바꿔야 합니다.</p>
+  <div class="issues" id="iss"></div>
+</div></section>
+
+<section class="band" id="decide"><div class="wrap">
+  <h2>정해 주실 것</h2>
+  <p style="max-width:46em;margin-bottom:18px">고르시면 그대로 고칩니다. 추천은 각 묶음의 첫 칸입니다.</p>
+  <div class="opts" id="opts"></div>
+  <footer style="margin-top:28px">출처: 게임 데이터 그대로 — 편 정의 <code>StoryQuestDatabase</code> · 대본 <code>StoryTalkM6</code> · 일지 <code>StoryNarrative</code> · 진행 중 물음 <code>StoryProgressAsk1</code> · 일감 <code>DayJobs</code> · 장면 <code>QuestScenes</code>. 영어 글은 뺐습니다.</footer>
+</div></section>
+
+<script>
+{
+const OK = '정옥선', ME = '나';
+const L = (w, t) => ({ w, t });          // 대사
+const D = (t) => ({ d: t });              // 몸짓 · 지문
+const F = (t) => ({ f: t });              // 어긋남 꼬리표
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dlg = (rows) => (rows.some((r) => !r.f) ? '<div class="dlg">' : '<div hidden>') + rows.map((r) => r.d ? `<div class="ln"><span></span><span class="dir">${esc(r.d)}</span></div>`
+  : r.f ? '' : `<div class="ln"><span class="who${r.w === ME ? ' me' : ''}">${esc(r.w)}</span><span>${esc(r.t)}</span></div>`).join('') + '</div>'
+  + rows.filter((r) => r.f).map((r) => `<span class="flag"><b>어긋남</b> ${esc(r.f)}</span>`).join('');
+
+const STEPS = [
+  { id: 'before', where: '앞 이야기', sub: '여기까지 무슨 일이 있었나',
+    html: `<div class="box ui">
+      <div class="row"><span><b>M5-08 결선과 전화 한 통</b> — 제주 결선 중 「정옥선 씨가 쓰러졌다는 연락」. 결과를 듣지 않고 배로 간다.</span><span>레벨 126</span></div>
+      <div class="row"><span><b>M5-09 총회 표결</b> — 일지 끝줄 「정옥선 씨는 아직 병원에 있다.」</span><span>129</span></div>
+      <div class="row"><span><b>N19-5 병실 앞 복도</b> — 탁 노인이 세 번째 대나무 받침을 들고 복도에 서 있다. 내가 문을 열어 들여보낸다.</span><span>141</span></div>
+      <div class="row"><span><b>M6-04 연안부두</b> — 인천. 정옥선 씨와 상관없는 편.</span><span>142</span></div>
+      <div class="row"><span><b>M6-05 외출증</b> — 이 페이지</span><span>146</span></div>
+    </div>` + dlg([F('M5-08부터 이 편을 받기 전까지 필드의 정옥선 씨는 평소 옷차림으로 좌판에 서 있고 물건도 판다(「물건을 볼 수 있을까요?」). 이야기로는 그동안 줄곧 입원 중이다.')]) },
+  { id: 'meet', where: '좌판에서', sub: '속초 직판장 만복상회 좌판 · 필드',
+    html: `<div class="box"><div class="scene"><span>머리 위 <b>압정 쪽지</b>(새 부탁)</span><i>→</i><span>다가가면 쪽지가 사라지고 [F]</span><i>→</i><span>대화창 첫 선택지</span></div>
+      <div class="ui" style="margin-top:10px"><div class="row"><span>내가 도와줄 수 있는 게 있을까요?</span><span>새 의뢰</span></div><div class="row"><span>일손이 필요하진 않으세요?</span><span>지금 2건</span></div><div class="row"><span>물건을 볼 수 있을까요?</span><span>정옥선 씨는 가게 주인</span></div><div class="row"><span>나가기</span><span></span></div></div></div>`
+      + dlg([F('글로는 환자복 · 손등 반창고 · 카디건인데, 필드 그림은 평소 차림 그대로다.')]) },
+  { id: 'offer', where: '받는 대화', sub: '「내가 도와줄 수 있는 게 있을까요?」를 고르면 · 편 제목 「외출증」 다음 곧바로',
+    talk: {
+      head: [
+        L(ME, '(좌판 얼음 상자에 환자복 차림의 정옥선 씨가 앉아 있다. 손등에 반창고가 붙어 있다.)'),
+        L(OK, '왔냐.'), D('고개를 든다'),
+        L(ME, '정옥선 씨, 병원에 계셔야 하잖아요.'),
+        L(OK, '외출증 끊었다. 두 시간. 의사는 한 시간만 된다는 걸 사정해서 받았어.'),
+        L(ME, '그 몸으로 좌판엔 왜 나오셨어요.'),
+        L(OK, '좌판이 열흘째 닫혀 있잖냐. 아침마다 얼음 채운 상자를 받아 가던 횟집이 세 군데야.'),
+        L(OK, '그 집들이 다른 좌판으로 돌아서면, 나 퇴원해도 앉을 자리가 없다.'),
+        L(OK, '좌판이 벌어야 병원비도 낸다.'), D('한숨'),
+        L(OK, '얼음 좀 날라 줘라. 세 집. 상자에 얼음 넉넉히 채워서.'),
+        L(OK, '너 갔다 올 때까지 여기 앉아 있으마. 줄 게 하나 있다.'),
+        F('첫 줄은 주인공 칸에 찍히는 괄호 지문이다. 배경 묘사는 일지가 맡는다는 규칙(274차)과 걸리고, 같은 내용이 일지 서두에도 있다.'),
+        F('「좌판이 열흘째 닫혀 있잖냐」 — 그 열흘 동안 필드의 좌판은 열려 있었다(앞 이야기 꼬리표).'),
+      ],
+      choices: [
+        { k: '다녀올게요. 앉아만 계세요', rows: [L(ME, '다녀올게요. 앉아만 계세요.'), L(OK, '그래. 얼음은 넉넉히. 그 집들은 넉넉한 걸 좋아한다.')],
+          note: '(받음) 그 뒤 보상 답 화면: 「…너 갔다 올 때까지 여기 있으마. 줄 게 하나 있다.」 — 대본 끝에서 한 말을 한 번 더 한다.' },
+        { k: '병원부터 모셔다 드릴게요', rows: [L(ME, '병원부터 모셔다 드릴게요. 얼음은 그다음에 나를게요.'), L(OK, '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그렇다.'), L(ME, '두 시간밖에 없다면서요.'), D('웃음'), L(OK, '그러니까 빨리 갔다 와.')], note: '(받음)' },
+        { k: '주실 게 뭔데요?', rows: [L(OK, '갔다 와서. 숨 좀 고르고 말할 거다.'), D('말없이'), L(OK, '얼음 녹는다. 가.')], note: '(받음)' },
+      ],
+      journal: '환자복 차림의 정옥선 씨가 좌판에 나와 있었다. 열흘 닫힌 좌판의 단골 횟집 세 곳이 떨어질까 봐 외출증을 끊었다며, 얼음 상자를 대신 날라 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
+    } },
+  { id: 'journal', where: '일지(J)', sub: '이야기 탭 · 이 편을 받은 뒤',
+    html: `<div class="box"><p style="font-family:'Gowun Dodum',sans-serif;font-size:17px">직판장 만복상회 좌판에 정옥선 씨가 나와 있었다. 환자복 위에 카디건을 걸치고, 손등에는 반창고가 붙어 있었다. 두 시간짜리 외출증을 의사에게 사정해서 끊었다고 했다. 좌판이 닫힌 사이 아침마다 얼음 상자를 받아 가던 횟집 세 곳이 다른 좌판으로 돌아설까 봐서였다. 퇴원해도 앉을 자리가 있어야 하고, 좌판이 벌어야 병원비도 낸다고 했다. 나는 얼음을 나르기로 했다. 다녀오면 줄 것이 있다는 말이 등 뒤에 남았다.</p>
+      <div class="ui"><div class="row"><span>단골 횟집 세 곳에 얼음 상자를 나른다</span><span>0 / 3</span></div><div class="row"><span>좌판에서 기다리는 정옥선 씨에게 돌아가 조행록 마지막 권을 받는다</span><span>잠김</span></div></div>
+      <p class="note">할 일 칸(HUD)의 길 안내 화살표는 <b>정옥선 씨</b>를 가리키고, 방법 줄은 「정옥선에게 [F] → 「일손이 필요하진 않으세요?」 → 일감 「얼음 나르기」」다. 횟집 자리는 지도에 없다.</p></div>` },
+  { id: 'work', where: '얼음 나르기', sub: '실제로 손이 하는 일',
+    html: `<div class="box"><div class="scene"><span>정옥선 씨에게 다시 [F]</span><i>→</i><span>「일손이 필요하진 않으세요?」</span><i>→</i><span>일감 줄 누름</span><i>→</i><span>곧바로 끝</span></div>`
+      + `<div class="dlg" style="margin-top:12px"><div class="ln"><span class="who">정옥선</span><span>마침 잘 왔다, {player} 씨. 얼음 상자가 경매장까지 가야 하는데 손이 모자라.</span></div></div>`
+      + `<div class="ui" style="margin-top:8px"><div class="row"><span>얼음 나르기 — 12,000원 · 오늘 2/2회</span><span>좌판 뒤 얼음 상자를 경매장까지. 한 번에 두 개씩, 허리로 들지 말 것.</span></div></div>`
+      + `<p class="note" style="margin-top:10px">누르면 위 글줄에 「얼음 상자를 다 옮겼다. 손끝이 아리다. (품삯 12,000원)」. 피로 9 · 허기 6 · 수분 8. 목표가 1 / 3 오른다. 두 번 누르면 「오늘 몫은 다 했습니다」 — 세 번째는 집에서 자고 난 다음 날이다.</p></div>`
+      + dlg([F('주인공은 횟집에 가지 않는다. 대화창 줄 하나를 누르면 끝난다.'), F('일감의 말 · 설명은 「경매장까지」다. 방금 「횟집 세 집」을 부탁한 사람이 「마침 잘 왔다 … 손이 모자라」라고 처음 듣는 사람처럼 말한다. 이 말은 1장 첫 일감과 같은 글이다.'), F('하루 두 번 상한 때문에 세 번째는 하룻밤 뒤다. 「두 시간 외출증」과 맞지 않고, 하룻밤이 지나도 정옥선 씨는 좌판에 앉아 있다.'), F('아픈 사람 부탁을 들어주는데 품삯 12,000원을 받는다(평소 일감 값 그대로).')]) },
+  { id: 'mid', where: '중간에 말 걸면', sub: '진행 중 「내가 도와줄 수 있는 게 있을까요?」',
+    html: dlg([L(OK, '얼음은… 세 집 다 돌았니?'), L(ME, '…아직 다 돌지 못했습니다.'), L(OK, '한 번에 몰아서 들지 말고 나눠서 날라라. 너까지 허리 다치면 안 된다.'),
+      D('— 다른 물음(두 번째 목표를 고르면) —'), L(OK, '줄 거 있다니까. 안 받아 갈 거냐?'), L(ME, '…조금 있다가 받겠습니다.'), L(OK, '그래. 외출증 시간 안에만 와라. 그 뒤엔 병원 베개 밑으로 도로 들어간다.'),
+      F('말투 — 정옥선 씨는 「왔냐」 · 「~해라」로 말하는데 여기서만 「돌았니?」다.'), F('「너까지 허리 다치면」 — 허리를 다친 사람이 없다. 정옥선 씨는 쓰러져서 입원했다.'), F('「외출증 시간 안에만 와라」 — 하루 상한 때문에 다음 날로 넘어가면 이미 지난 말이 된다.')]) },
+  { id: 'scene', where: '돌아온 장면', sub: '세 번 다 채우고 「좌판에서 기다리는…」을 고르면 · 필드 컷씬',
+    html: `<div class="box"><div class="scene"><span>카메라가 정옥선 씨에게</span><i>→</i><span>나는 정옥선 씨 쪽으로 돌아섬</span><i>→</i><span>잠깐 멈춤</span><i>→</i><span>정옥선 씨가 나를 봄</span><i>→</i><span>머리 위 감정 「기쁨」</span><i>→</i><span>곧장 끝내는 대화</span></div>
+      <p class="note" style="margin-top:10px">말은 없다(386차 섞는 흐름 — 말과 책 건네기는 끝내는 대화가 맡는다).</p></div>`
+      + dlg([F('앓는 사람이 기다리다 맞는 순간인데 감정이 「기쁨」이다. 「안도」(생각 · 한숨) 쪽이 더 맞을 수 있다 — 작은 것.')]) },
+  { id: 'done', where: '끝내는 대화', sub: '장면 뒤 곧장 · 「건네기」 박자에 필드에서 책이 손에서 손으로',
+    talk: {
+      head: [
+        L(ME, '세 집 다 갖다 드렸어요. 첫 집에서 안부 전해 달래요.'),
+        L(OK, '그 집 양반, 얼음 많다고 투덜대진 않든?'),
+        L(ME, '많아서 좋대요.'), D('웃음'), L(OK, '그렇지.'), D('말없이'),
+        L(OK, '이거.'), D('나에게 건넨다 — 필드에서 책이 오간다'),
+        L(ME, '…조행록이요?'),
+        L(OK, '네 아버지 거다. 마지막 권. 병원에서 베개 밑에 두고 지냈어.'),
+        L(OK, '다음 주에 큰 검사가 있다. 별거 아니라는데, 의사들 말은 늘 그렇지.'),
+        L(OK, '손이 아직 쥘 수 있을 때 건네고 싶었다. 떨려서 못 건네면 그게 더 서운하잖냐.'),
+        L(OK, '나머지는 네가 써.'),
+        F('「첫 집에서 안부」 · 「많아서 좋대요」 — 횟집 사람을 만난 적이 없다(실제 조작은 대화창 줄). 대본이 그리는 장면을 플레이어는 겪지 않았다.'),
+      ],
+      choices: [
+        { k: '마지막 장까지 제가 쓸게요', rows: [L(ME, '마지막 장까지 제가 쓸게요.'), L(OK, '…그래.'), D('바다를 본다'), L(OK, '그 말 들으려고 나왔다.'), L(OK, '마지막 장까지면 오래 걸린다. 서두르지 마라. 대신 하루도 비우지 말고.')], note: '(끝) 우호 +0.10' },
+        { k: '이게 왜 정옥선 씨한테 있었어요?', rows: [L(OK, '그 얘긴 길다. 지금 하면 숨이 차.'), L(OK, '네가 이걸 거의 다 채울 때쯤 해 주마.'), L(OK, '지금은 그냥 받아. 네 아버지 거니까 네가 갖는 게 맞다.')], note: '(끝) 우호 +0.06 · 나중 이야기의 실마리로 남음' },
+        { k: '이제 병원으로 모셔다 드릴게요', rows: [L(OK, '외출증 시간도 다 됐네.'), D('고개를 든다'), L(OK, '택시 잡아라. 너도 타. 병원 앞 매점 커피는 내가 산다.'), F('택시를 탄다고 했는데 대화가 끝나도 정옥선 씨는 좌판에 그대로 서 있다. 다른 두 갈래도 외출증 시간이 지나도 좌판에 남는다.')], note: '(끝) 우호 +0.08' },
+      ],
+      journal: '세 집에 얼음을 다 갖다 주고 돌아오자, 정옥선 씨가 아버지의 조행록 마지막 권을 건넸다. 다음 주 큰 검사를 앞두고, 손이 아직 쥘 수 있을 때 건네고 싶었다고 했다.',
+      tail: '보상 카드: 경험치 42,250 · 조행록 이어 쓰기가 열린다 · 고른 답에 따라 우호도. 일지 맺음 글은 없다.',
+    } },
+  { id: 'after', where: '다음 편', sub: 'M6-06 「좌판을 맡다」 받는 대화 첫머리',
+    html: dlg([L(OK, '왔냐. 좌판은 어떻게 됐는지 아냐.'), L(ME, '셔터가 내려져 있었어요. 지나가는 분들이 다 쳐다보시더라고요.'), L(OK, '그래서 부른 거다. 좌판, 네가 봐.'), L(ME, '제가요?'), L(OK, '사흘만. 재고랑 손님이랑 가격.'),
+      D('— 「자리를 지킬게요」 갈래 —'), L(OK, '사람은 바뀌어도 좌판은 그 자리에 있어야 손님이 온다. 열쇠는 머리맡 서랍에 있다.'),
+      D('— 일지 —'), D('「정옥선 씨가 병상에서 만복상회 좌판을 사흘만 봐 달라고 했다.」'),
+      F('바로 전 편에서 그 좌판에 같이 앉아 얼음을 날랐는데 「좌판은 어떻게 됐는지 아냐 · 셔터가 내려져 있었어요」로 시작한다.'), F('글은 「병상에서」 · 「머리맡 서랍」인데 이 대화도 필드 좌판 앞에서 열린다.')]) },
+];
+
+const ISSUES = [
+  ['큼', '얼음 나르기가 「세 집에 나르기」가 아니다', '받은 뒤 정옥선 씨에게 다시 말을 걸어 일감 줄을 누르면 끝난다. 횟집은 지도에도 길 안내에도 없다. 끝내는 대화의 「첫 집에서 안부」는 플레이어가 겪지 않은 장면이다.'],
+  ['큼', '하루 두 번 상한 × 세 집', '세 번째는 자고 일어난 다음 날이다. 「두 시간 외출증」 · 「외출증 시간 안에만 와라」와 맞지 않는다.'],
+  ['큼', '입원 중인데 좌판에 서 있다', 'M5-08(쓰러짐)부터 이 편을 받기 전까지, 그리고 이 편 뒤 「좌판을 맡다」 · N19-6(휠체어로 처음 나옴) 전까지 필드의 정옥선 씨는 평소처럼 좌판에 서서 물건을 판다. 외출증은 이 한 편만 설명한다.'],
+  ['중간', '일감의 말과 설명', '「마침 잘 왔다 … 얼음 상자가 경매장까지 가야 하는데 손이 모자라」 · 「좌판 뒤 얼음 상자를 경매장까지」 — 1장 첫 일감 글 그대로라, 방금 부탁한 사람이 처음 듣는 사람처럼 말하고 가는 곳도 다르다.'],
+  ['중간', '다음 편 첫머리', '「좌판은 어떻게 됐는지 아냐 · 셔터가 내려져 있었어요」 · 「병상에서」 · 「머리맡 서랍」 — 바로 전 편과 필드 자리 둘 다와 어긋난다.'],
+  ['중간', '그림과 글', '환자복 · 반창고 · 카디건은 글에만 있다. 필드 그림은 평소 차림이다.'],
+  ['중간', '「병원으로 모셔다 드릴게요」를 골라도 그대로', '택시를 탄다고 해 놓고 대화가 끝나도 좌판에 남는다. 다른 갈래도 외출증 시간이 지나도 남는다.'],
+  ['작음', '진행 중 물음 말투 · 「허리」', '「돌았니?」만 다른 말투다. 「너까지 허리 다치면」은 허리를 다친 사람이 없다.'],
+  ['작음', '받는 대화 첫 줄의 괄호 지문', '주인공 칸에 배경 묘사가 찍힌다 — 274차 규칙(배경은 일지로)과 걸리고 일지 서두와 겹친다. 「다녀올게요」를 고르면 보상 답 화면에서 「줄 게 하나 있다」를 한 번 더 한다.'],
+  ['작음', '돌아온 장면 감정', '「기쁨」보다 「안도」 쪽이 앓는 사람의 기다림에 맞을 수 있다.'],
+];
+
+const OPTS = [
+  { h: '얼음을 실제로 나르게', items: [
+    ['가', '실제 길로(추천)', '좌판에서 얼음 상자를 손에 들고, 지도에 찍힌 속초 단골 횟집 세 곳에 걸어가 [F]로 건넨다. 집마다 주인이 한마디(첫 집은 「안부 전해 줘」 · 「많아서 좋네」). 하루 상한 없음 · 길 안내 화살표가 횟집을 가리킨다. 평소 일감 「얼음 나르기」는 그대로 둔다.'],
+    ['나', '덜 바꾸기', '일감 메뉴는 그대로 두고, 이 편 진행 중에만 일감 말 · 설명을 「단골 횟집 세 집」으로 바꾸고 이 편 몫은 하루 상한에서 뺀다. 횟집에는 가지 않는다 — 끝내는 대화의 「첫 집 안부」를 지운다.'],
+  ] },
+  { h: '입원 동안 좌판', items: [
+    ['가', '좌판을 닫는다(추천)', 'M5-08 뒤부터 이 편 전까지 정옥선 씨는 필드에서 빠지고 좌판은 셔터 + 「당분간 쉽니다」 쪽지. 이 편 날만 환자복 차림으로 나오고, 끝나면 택시로 떠난다(필드에서 사라짐). 다음 편은 병실에서 받는다 — 탁 노인이 서 있던 그 복도의 병실.'],
+    ['나', '글만 맞춘다', '필드는 그대로 두고 앞뒤 글에서 입원 기간을 「이틀 입원 · 통원 치료」로 줄인다. 다음 편 첫머리도 좌판 앞 대화로 다시 쓴다.'],
+  ] },
+  { h: '덧붙일 작은 결(골라 주세요)', items: [
+    ['가', '대나무 받침', '얼음 상자 밑에 탁 노인의 대나무 받침 셋이 깔려 있다(N19-1 · 3 · 5에서 깎은 것). 받는 대화에 한 줄 — 「받침은 그 양반이 깎은 거다. 얼음 녹은 물이 안 고여.」'],
+    ['나', '진행 중 말투 · 감정', '「돌았니?」 → 「돌았냐?」 · 「너까지 허리」 → 「너까지 쓰러지면」 · 돌아온 장면 감정 「기쁨」 → 「안도」 · 받는 대화 첫 괄호 지문 삭제(일지가 맡음).'],
+  ] },
+];
+
+const flow = document.getElementById('flow');
+flow.innerHTML = STEPS.map((s) => {
+  let body = s.html ?? '';
+  if (s.talk) {
+    const t = s.talk;
+    body = dlg(t.head) + `<div class="dlg" style="margin-top:10px;padding-top:10px"><div class="ch" role="group" aria-label="선택지">`
+      + t.choices.map((c, i) => `<button type="button" id="${s.id}-c${i}" data-s="${s.id}" data-i="${i}" aria-pressed="${i === 0}">${esc(c.k)}</button>`).join('')
+      + `</div><div id="${s.id}-br"></div></div>`
+      + `<p class="note"><b>일지에 남는 한 줄</b> — ${esc(t.journal)}</p>` + (t.tail ? `<p class="note">${esc(t.tail)}</p>` : '');
+  }
+  return `<section class="step" id="${s.id}"><div class="where">${esc(s.where)}<small>${esc(s.sub)}</small></div><div>${body}</div></section>`;
+}).join('');
+
+const showBranch = (sid, i) => {
+  const s = STEPS.find((x) => x.id === sid), c = s.talk.choices[i];
+  document.getElementById(`${sid}-br`).innerHTML = '<div class="branch">' + dlg(c.rows).replace(/^<div class="dlg">/, '<div>') + `<p class="note" style="color:#9eb0bb">${esc(c.note)}</p></div>`;
+  s.talk.choices.forEach((_, j) => document.getElementById(`${sid}-c${j}`).setAttribute('aria-pressed', String(i === j)));
+};
+for (const s of STEPS) if (s.talk) showBranch(s.id, 0);
+flow.addEventListener('click', (e) => { const b = e.target.closest('button[data-s]'); if (b) showBranch(b.dataset.s, +b.dataset.i); });
+
+document.getElementById('iss').innerHTML = ISSUES.map(([sev, h, p]) =>
+  `<div class="iss"><div class="sev ${sev === '큼' ? '' : sev === '중간' ? 'mid' : 'low'}">${esc(sev)}</div><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></div>`).join('');
+document.getElementById('opts').innerHTML = OPTS.map((g) =>
+  `<div><h3 style="margin-bottom:10px">${esc(g.h)}</h3><div class="opts">` + g.items.map(([k, h, p]) =>
+    `<div class="opt"><h3><span class="k">${esc(k)}</span>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('') + '</div></div>').join('');
+}
+</script>

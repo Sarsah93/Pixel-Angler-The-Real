@@ -551,33 +551,34 @@ export const TALKS_M6: StoryTalkDef[] = [
     id: 'm6_05_offer', questId: 'M6-05', at: 'offer', npcId: OK, start: 'start',
     nodes: {
       start: scene([
-        line(P, '(좌판 얼음 상자에 환자복 차림의 정옥선 씨가 앉아 있다. 손등에 반창고가 붙어 있다.)', '(Okseon is sitting on an ice crate at the stall, in a hospital gown. There is a plaster on the back of her hand.)'),
+        // 388차 — 다듬기(사용자 변경안 · 토막 금지 · 정옥선 말끝 묶음 「-다 · -어 · -냐 · -으마 + 받어」).
+        //  주인공 줄로 들어가 있던 괄호 지문(환자복 · 반창고)은 걷었다 — 그 모습은 일지 서두가 맡는다(R3 274차).
+        //  병은 말로 꺼내지 않는다(알고 숨기는 사람 — 사용자 결정). 숨은 몸짓만.
         line(OK, '왔냐.', "You're here.", { act: 'look_up' }),
         line(P, '정옥선 씨, 병원에 계셔야 하잖아요.', "Okseon, you're supposed to be in the hospital."),
-        line(OK, '외출증 끊었다. 두 시간. 의사는 한 시간만 된다는 걸 사정해서 받았어.', "I got a day pass. Two hours. The doctor said one, but I talked him round."),
-        line(P, '그 몸으로 좌판엔 왜 나오셨어요.', 'Why come to the stall, in your state?'),
-        line(OK, '좌판이 열흘째 닫혀 있잖냐. 아침마다 얼음 채운 상자를 받아 가던 횟집이 세 군데야.', "The stall's been shut ten days. Three raw-fish restaurants pick up ice-packed crates from me every morning."),
-        line(OK, '그 집들이 다른 좌판으로 돌아서면, 나 퇴원해도 앉을 자리가 없다.', "If they switch to another stall, I'll have no seat to come back to when I'm out."),
-        line(OK, '좌판이 벌어야 병원비도 낸다.', 'And the stall has to earn if I am to pay the hospital.'),
+        line(OK, '두 시간 외출증 끊었어. 외출 한 시간만 된다는 걸 의사한테 사정해서 받았어.', "I got a two-hour pass. They only allow an hour out — I talked the doctor into it."),
+        line(P, '그 몸으로 왜 나오셨어요.', 'Why come out, in your state?'),
+        line(OK, '열흘이나 좌판을 닫았잖아. 아침마다 내 얼음 받아 가던 횟집이 세 군데 있어.', "The stall's been shut ten days. Three restaurants take my ice every morning."),
+        line(OK, '그 집들 다른 데로 돌아서면, 퇴원해도 나 앉을 자리 없어.', "If they go elsewhere, there'll be no seat for me when I'm out."),
         act(OK, 'sigh'),
-        line(OK, '얼음 좀 날라 줘라. 세 집. 상자에 얼음 넉넉히 채워서.', 'Haul the ice for me. Three places. Pack the crates full.'),
-        line(OK, '너 갔다 올 때까지 여기 앉아 있으마. 줄 게 하나 있다.', "I'll sit here till you're back. There's something I want to give you."),
+        line(OK, '동명항횟집하고 신씨네, 대평양횟집이야. 집집마다 문 앞에 한 상자씩 놔 주면 돼.', "Dongmyeonghang, Sinssine and Daepyeongyang. Just leave a crate at each door."),
+        line(OK, '상자는 셋 챙겨 놨다. 갔다 올 때까지 여기 앉아 있으마. 줄 것도 있고.', "I've set out three crates. I'll sit here till you're back. There's something to give you, too."),
       ], {
         choices: [
           opt('go_now', '다녀올게요. 앉아만 계세요', "I'll go now. Just stay sitting", {
             say: ['다녀올게요. 앉아만 계세요.', "I'll go now. Just stay sitting."],
-            end: endTalk({ accept: true, offer: 'go_now', lineKo: '그래. 얼음은 넉넉히. 그 집들은 넉넉한 걸 좋아한다.', lineEn: 'Good. Pack it full. Those places like a generous crate.' }) }),
+            end: endTalk({ accept: true, offer: 'go_now', lineKo: '그래. 얼음은 넉넉히 담았다. 그 집들은 넉넉한 걸 좋아해.', lineEn: "Good. I packed them full. Those places like a generous crate." }) }),
           opt('walk_back', '병원부터 모셔다 드릴게요', "Let me take you back to the hospital first", {
             say: ['병원부터 모셔다 드릴게요. 얼음은 그다음에 나를게요.', "Let me take you back to the hospital first. I'll haul the ice after."],
             next: 'walk_back' }),
           opt('ask_what', '주실 게 뭔데요?', 'What is it you want to give me?', {
             next: 'ask_what' }),
         ],
-        note: ['환자복 차림의 정옥선 씨가 좌판에 나와 있었다. 열흘 닫힌 좌판의 단골 횟집 세 곳이 떨어질까 봐 외출증을 끊었다며, 얼음 상자를 대신 날라 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
-          "Okseon was at the stall in her hospital gown. Afraid the three regular restaurants would drift away after ten days shut, she had got a day pass, and asked me to haul their ice crates. She had something to give me when I got back."],
+        note: ['정옥선 씨가 좌판에 나와 있었다. 열흘 닫힌 사이 단골 횟집 세 곳이 다른 데로 돌아설까 봐 외출증을 끊었다며, 동명항횟집과 신씨네, 대평양횟집 문 앞에 얼음 상자를 하나씩 놔 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
+          "Okseon was out at the stall. Afraid her three regular restaurants would drift away after ten days shut, she had got a day pass, and asked me to leave an ice crate at Dongmyeonghang, Sinssine and Daepyeongyang. She had something to give me when I got back."],
       }),
       walk_back: scene([
-        line(OK, '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그렇다.', "If you're taking me back, haul the ice first, then take me. That's the order."),
+        line(OK, '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그래.', "If you're taking me back, haul the ice first, then take me. That's the order."),
         line(P, '두 시간밖에 없다면서요.', 'You said you only have two hours.'),
         act(OK, 'laugh'),
         line(OK, '그러니까 빨리 갔다 와.', 'So be quick about it.'),
@@ -587,17 +588,19 @@ export const TALKS_M6: StoryTalkDef[] = [
           "I offered to take her back to the hospital first. Haul the ice, then take me, Okseon said — that's the order."],
       }),
       ask_what: scene([
-        line(OK, '갔다 와서. 숨 좀 고르고 말할 거다.', "When you're back. I want my breath back before I say it."),
-        act(OK, 'silence'),
+        line(OK, '갔다 오면 보여 줄게. 지금 꺼내면 네가 안 가.', "I'll show you when you're back. If I bring it out now, you won't go."),
+        act(OK, 'look_away'),
         line(OK, '얼음 녹는다. 가.', "The ice is melting. Go."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_what' }),
-        note: ['줄 게 뭐냐고 물었다. 정옥선 씨는 숨을 고르고 나서 말하겠다며 얼음부터 나르라고 했다.',
-          "I asked what she wanted to give me. She would say once she had her breath back, Okseon said — the ice first."],
+        note: ['줄 게 뭐냐고 물었다. 정옥선 씨는 지금 꺼내면 내가 안 갈 거라며 얼음부터 나르라고 했다.',
+          "I asked what she wanted to give me. If she brought it out now I wouldn't go, Okseon said — the ice first."],
       }),
     },
   },
-  // M6-05 — 끝내는 자리(얼음을 나르고 돌아온 좌판 · 장면은 몸짓만 · 건네기는 이 대본의 박자)
+  // M6-05 — 끝내는 자리(얼음을 나르고 돌아온 좌판 · 건네기는 이 대본의 박자)
+  //  388차 — 순서를 「까닭 → 몸짓 → 물건 → 마음」으로(사용자 변경안): 검사 이야기를 먼저 꺼내고, 그 말 끝에 책을 내민다.
+  //   「손이 아직 쥘 수 있을 때」 · 「떨려서 못 건네면」 같은 죽음의 예고는 말로 하지 않는다.
   {
     id: 'm6_05_done', questId: 'M6-05', at: 'complete', npcId: OK, start: 'start',
     nodes: {
@@ -607,14 +610,11 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '많아서 좋대요.', 'He said the more the better.'),
         act(OK, 'laugh'),
         line(OK, '그렇지.', "There you go."),
-        act(OK, 'silence'),
-        line(OK, '이거.', 'Here.'),
+        act(OK, 'look_away'),
+        line(OK, '다음 주에 큰 검사가 있다. 별거 아니라는데, 의사들 말은 늘 과장이야.', "I've a big test next week. They say it's nothing. Doctors always make a fuss."),
         act(OK, 'give', { to: P }),
-        line(P, '…조행록이요?', '...The fishing log?'),
-        line(OK, '네 아버지 거다. 마지막 권. 병원에서 베개 밑에 두고 지냈어.', "Your father's. The last volume. I kept it under my pillow at the hospital."),
-        line(OK, '다음 주에 큰 검사가 있다. 별거 아니라는데, 의사들 말은 늘 그렇지.', "I've a big test next week. They say it's nothing. Doctors always say that."),
-        line(OK, '손이 아직 쥘 수 있을 때 건네고 싶었다. 떨려서 못 건네면 그게 더 서운하잖냐.', "I wanted to hand it over while my hands can still hold it. It'd hurt more if they shook too much to."),
-        line(OK, '나머지는 네가 써.', 'You write the rest.'),
+        line(OK, '받어. 네 아버지가 쓴 마지막 책. 머리맡에 두고 보관했었어.', "Here. The last book your father wrote. I kept it by my bed."),
+        line(OK, '멀쩡할 때, 미리 건네주고 싶었다. 뒷 내용 나머지는 네가 써.', "I wanted to hand it over while I'm fine. You write the rest of it."),
       ], {
         choices: [
           opt('promise', '마지막 장까지 제가 쓸게요', "I'll write it to the last page", {
@@ -626,24 +626,22 @@ export const TALKS_M6: StoryTalkDef[] = [
             say: ['이제 병원으로 모셔다 드릴게요.', "Let me take you back to the hospital now."],
             next: 'take_back' }),
         ],
-        note: ['세 집에 얼음을 다 갖다 주고 돌아오자, 정옥선 씨가 아버지의 조행록 마지막 권을 건넸다. 다음 주 큰 검사를 앞두고, 손이 아직 쥘 수 있을 때 건네고 싶었다고 했다.',
-          "When I got back from the three deliveries, Okseon handed me the last volume of my father's fishing log. With a big test next week, she had wanted to give it while her hands could still hold it."],
+        note: ['세 집에 얼음을 다 갖다 놓고 돌아오자, 정옥선 씨는 다음 주에 큰 검사가 있다고 지나가듯 말하고는 아버지가 쓴 조행록 마지막 권을 건넸다. 멀쩡할 때 미리 건네주고 싶었다고, 뒷 내용은 내가 쓰라고 했다.',
+          "When I got back from the three deliveries, Okseon mentioned a big test next week as if in passing, then handed me the last volume of my father's fishing log. She wanted to give it while she was fine, she said — I was to write the rest."],
       }),
       promise: scene([
         line(OK, '…그래.', '...Good.'),
         act(OK, 'look_sea'),
-        line(OK, '그 말 들으려고 나왔다.', 'That is what I came out to hear.'),
       ], {
         end: endTalk({ complete: 'promise',
-          lineKo: '마지막 장까지면 오래 걸린다. 서두르지 마라. 대신 하루도 비우지 말고.',
+          lineKo: '마지막 장까지면 오래 걸려. 서두르지 마. 대신 하루도 비우지 말고.',
           lineEn: "To the last page will take a long time. Don't rush. But don't leave a single day blank." }),
-        note: ['마지막 장까지 내가 쓰겠다고 했다. 정옥선 씨는 그 말을 들으려고 나왔다며, 서두르지 말되 하루도 비우지 말라고 했다.',
-          "I promised to write it to the last page. That is what she came out to hear, Okseon said — don't rush, but don't leave a day blank."],
+        note: ['마지막 장까지 내가 쓰겠다고 했다. 정옥선 씨는 바다 쪽을 보더니, 서두르지 말되 하루도 비우지 말라고 했다.',
+          "I promised to write it to the last page. Okseon looked out to sea, then said — don't rush, but don't leave a day blank."],
       }),
       why: scene([
-        line(OK, '그 얘긴 길다. 지금 하면 숨이 차.', "That's a long story. Telling it now would leave me breathless."),
-        line(OK, '네가 이걸 거의 다 채울 때쯤 해 주마.', "I'll tell you when you've nearly filled it."),
-        line(OK, '지금은 그냥 받아. 네 아버지 거니까 네가 갖는 게 맞다.', "For now, just take it. It was your father's, so it's right you have it."),
+        line(OK, '그 얘긴 길어. 네가 이거 거의 다 채울 때쯤 해 줄게.', "That's a long story. I'll tell you when you've nearly filled it."),
+        line(OK, '네 아버지 거니까 네가 갖는 게 맞아.', "It was your father's, so it's right you have it."),
       ], {
         end: endTalk({ complete: 'why' }),
         note: ['조행록이 왜 정옥선 씨에게 있었느냐고 물었다. 그 얘기는 길다며, 내가 거의 다 채울 때쯤 말해 주겠다고 했다.',
@@ -651,7 +649,7 @@ export const TALKS_M6: StoryTalkDef[] = [
       }),
       take_back: scene([
         line(OK, '외출증 시간도 다 됐네.', 'My pass is nearly up anyway.', { act: 'look_up' }),
-        line(OK, '택시 잡아라. 너도 타. 병원 앞 매점 커피는 내가 산다.', "Get a taxi. You come too. The coffee at the hospital kiosk is on me."),
+        line(OK, '택시 잡아. 너도 타. 병원 앞 매점 커피는 내가 살게.', "Get a taxi. You come too. The coffee at the hospital kiosk is on me."),
       ], {
         end: endTalk({ complete: 'take_back' }),
         note: ['병원으로 모셔다 드리겠다고 했다. 외출증 시간이 다 됐다며, 택시를 잡고 같이 타자고 했다.',
