@@ -10,10 +10,10 @@ export const PROGRESS_ASKS_3: Record<string, ProgressAskDef[]> = {
   // ── 강두철 ──
   'M4-11': [
     pa(['배는 속초 부두에 댔나?', 'Have you brought the boat in to the Sokcho pier?'],
-      ['…아직 부두에 대지 못했습니다.', "...I haven't made the pier yet."],
+      ['…아직 부두에 대지 못했어요.', "...I haven't made the pier yet."],
       ['서두를 것 없네. 날씨 보면서 동해안을 끼고 쭉 올라오게. 나하고 탁 씨는 부두에서 기다리고 있겠네.', "No rush. Keep an eye on the weather and follow the east coast up. Tak and I will be waiting at the pier."]), // 0 — 속초 부두까지
     pa(['우리 둘은 언제 태우고 나갈 텐가?', 'So when are you taking the two of us out?'],
-      ['…아직 준비가 덜 됐습니다. 곧 모시겠습니다.', "...I'm not quite ready yet. I'll take you out soon."],
+      ['…아직 준비가 덜 됐어요. 곧 모실게요.', "...I'm not quite ready yet. I'll take you out soon."],
       ['천천히 하게. 늙은이 둘은 기다리는 데 익숙하네. 대신 값은 정가로 받는 거, 잊지 말고.', "Take your time. Two old men are used to waiting. Just don't forget: you charge us full price."]), // 1 — 두 노인을 태우고
   ],
   'N03-1': [
@@ -185,7 +185,7 @@ export const PROGRESS_ASKS_3: Record<string, ProgressAskDef[]> = {
   // ── 마감기 ──
   'M4-09': [
     pa(['갑오징어는 올라왔어요?', 'Any cuttlefish come up yet?'],
-      ['…아직 먹물 구경도 못 했습니다.', "...Haven't even seen a drop of ink yet."],
+      ['…아직 먹물 구경도 못 했어요.', "...Haven't even seen a drop of ink yet."],
       ['에기를 바닥까지 내리고 두 번 튕긴 다음 기다려요. 세 번은 많아요. 저는 그동안 콘티 그리고 있을게요.', "Drop the egi to the bottom, twitch it twice, then wait. Three is too many. I'll be drawing my storyboards meanwhile."]), // 0 — 가을 주간 에깅 갑오징어
   ],
   'N13-1': [

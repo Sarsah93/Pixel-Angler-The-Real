@@ -128,15 +128,15 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   // ── 채금자 ──
   'M4-01': [
     pa(['첫 견적 낼 오백, 다 모았어요?', 'Got the five million together for the first estimate?'],
-      ['…아직 다 모으지 못했습니다.', "...I haven't saved it all yet."],
+      ['…아직 다 모으지 못했어요.', "...I haven't saved it all yet."],
       ['배는 어디 안 가요. 한 번에 크게 벌려고 무리하지 말고, 잡은 거 꾸준히 팔아서 채우세요.', "The boat isn't going anywhere. Don't push for one big score. Sell what you catch, steadily, and fill it up."]), // 0 — 오백만 원
   ],
   'M4-02': [
     pa(['그쪽 배로 나가서 세 마리, 올렸어요?', 'Taken your own boat out and landed three yet?'],
-      ['…아직 다 올리지 못했습니다.', '...Not all three yet.'],
+      ['…아직 다 올리지 못했어요.', '...Not all three yet.'],
       ['처음엔 멀리 나가지 마요. 부두 가까이서 배 세우는 것부터 익히고, 던지는 건 그다음이에요.', "Don't go far at first. Learn to hold the boat steady near the pier, and worry about casting after that."]), // 0 — 내 배로 첫 3마리
     pa(['선수에 이름 썼으면, 첫 운항 나가 볼래요?', "If the name's on the bow, want to take her out for the first run?"],
-      ['…조금 더 마음을 다잡고 나가겠습니다.', '...Let me steady my nerves a bit first.'],
+      ['…조금 더 마음을 다잡고 나갈게요.', '...Let me steady my nerves a bit first.'],
       ['떨리는 거 정상이에요. 첫 운항은 부두 한 바퀴면 돼요. 이름 쓴 배는 떠야 배예요.', 'Nerves are normal. One lap of the pier is enough for a first run. A named boat has to float to be a boat.']), // 1 — 첫 운항
   ],
   'N11-1': [
@@ -159,7 +159,7 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   // ── 오가윤 ──
   'M4-05': [
     pa(['집어등 아래서 갈치, 올라왔어요?', 'Get a hairtail up under the lights?'],
-      ['…아직 올리지 못했습니다.', '...Not yet.'],
+      ['…아직 올리지 못했어요.', '...Not yet.'],
       ['갈치는 이빨이 날카로워서 목줄을 잘 끊어요. 와이어 목줄을 쓰고, 불빛이 끝나는 가장자리를 노려 봐요.', 'Hairtail have sharp teeth and cut leaders easily. Use a wire leader, and aim for the edge where the light fades.']), // 0 — 집어등 아래 갈치
   ],
   'N12-1': [

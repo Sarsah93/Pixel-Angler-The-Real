@@ -401,7 +401,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'M4-02': E(
     "I name the boat myself. My hand shook painting it on the bow. I start the engine for the first time and pull away from the pier. It is not someone else's boat. The motion and the noise are mine. Chae Geumja watched from the pier with her arms folded instead of waving. Chae Pado told me later that this is her way of congratulating someone.",
     { offer: "Decided the name? Write it on the bow. First run is one lap of the harbour. Don't go far.",
-      done: "You're back. First run. Boat handling, learn it as a skill now. And this is a congratulations payment for your first boat. Fuel money.",
+      done: "You're back. I watched your first run. Handling a boat is yours to learn by doing now. And this is a gift for your first boat. Put it toward fuel.",
       obj: ["Land the first three fish from your own boat", "Complete your first run on your own named boat"] }),
   'M4-03': E(
     "Night at Jisepo. Chae Pado brought out a small light boat. They call her scatterbrained, but on a boat she is precise. Flounder on a down-shot. Tap the bottom and wait. Something took it. A flounder's white belly turns over in the dark. Pado nearly missed with the net. We both laughed. It has been a while since I laughed on a night sea.",
@@ -409,7 +409,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Got it! The near miss with the net is a secret. From the skipper, anyway.",
       obj: ["Land a flounder on a down-shot from a small light boat"] }),
   'M4-04': E(
-    "Vessel safety inspection. Life-saving gear, extinguishers, flares, a thirty-item checklist. One item failed. A life vest past its expiry date. Re-inspection. I lost a day and replaced one vest. The inspector taught me without a word that one person's life is worth one vest.",
+    "Vessel safety inspection. Life-saving gear, extinguishers, flares, a thirty-item inspection sheet. One item failed. A life vest past its expiry date. Re-inspection. I lost a day and replaced one vest. The inspector taught me without a word that one person's life is worth one vest.",
     { offer: "Safety inspection. Thirty items. One failure and you re-sit it. Start with the vest expiry.",
       done: "Passed. One day for one vest. That's what the sea charges. Don't forget it.",
       obj: ["Make the two items the checklist is short of", "Pass all thirty items of the vessel safety inspection"] }),
@@ -431,12 +431,12 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'M4-08': E(
     "Manripo surf. Tak Saebyeok had come all the way to Taean. Not twelve any more, somewhere in his teens now. The boy knows how to throw a surf lure before I do. Night on the foam line. Put the minnow where the waves break. A sea bass came up out of the surf. He said he is a person who makes rods, not one who throws them, and then threw better than me.",
     { offer: "For surf you throw into the foam. At night. Sea bass are inside the waves. Throw it with the rod I made.",
-      done: "Got it! That rod, I cut it for surf. It's yours. You can learn surf proficiency now.",
+      done: "Got it! That rod, I cut it for surf. It's yours now. You can properly learn long casting too.",
       obj: ["Land a sea bass on a night surf lure at the foam line"] }),
   'M4-09': E(
-    "A writer on deadline had a cuttlefish boat booked. He said he ran away from his producer. Autumn, daytime. Drop the egi to the bottom and twitch it twice. A cuttlefish came up spraying ink. The writer drew storyboards on deck. I lost another egi. Egi fishing has opened up. He says the deadline still has not ended.",
+    "A writer on deadline had a cuttlefish boat booked. He said he ran away from his producer. Autumn, daytime. Drop the egi to the bottom and twitch it twice. A cuttlefish came up spraying ink. The writer drew storyboards on deck. I lost another egi. The flick-and-stop rhythm of the egi is in my hands now. He says the deadline still has not ended.",
     { offer: "I booked a cuttlefish boat. Somewhere my producer can't find me. Twitch the egi twice and wait. I'll draw the boards.",
-      done: "Ink! And the boards are done. Egi is open now, right? The direct market's getting the better egi in too.",
+      done: "Ink! And the boards are done. You have the knack of egging now, right? The direct market's getting the better egi in too.",
       obj: ["Land a cuttlefish on an autumn daytime egi"] }),
   'M4-11': E(
     "With the charter registration done I ran the boat all the way to Sokcho. A day and a half down the east coast. Kang Ducheol and Tak Mansu were standing on the pier. My first paying customers. The old man who fished off the end of the breakwater and the old man who cut me a bamboo blank sat side by side and looked at the sea without a word. They each brought up one fish. I was at the wheel. On my own boat, nobody else's.",

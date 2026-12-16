@@ -87,7 +87,7 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
   'M4-04': [
     pa(['모자란 장비 두 점은 만들었나?', 'Made the two items you were short?'],
       ['…아직 다 만들지 못했습니다.', "...I haven't made them all yet."],
-      ['체크리스트에서 미달된 항목부터 채워. 조끼 유효기간도 다시 보고.', 'Fill whatever came up short on the checklist first. And check the life jacket dates again.']), // 0 — 모자란 장비 두 점
+      ['점검표에서 미달된 항목부터 채워. 조끼 유효기간도 다시 보고.', 'Fill whatever came up short on the inspection sheet first. And check the life jacket dates again.']), // 0 — 모자란 장비 두 점
     pa(['안전 검사 서른 항목, 다 통과했나?', 'Pass all thirty items of the safety inspection?'],
       ['…아직 통과하지 못했습니다.', "...I haven't passed yet."],
       ['하나라도 미달이면 재검이다. 구명장비, 소화기, 신호탄, 하나씩 짚고 가.', "One miss and it's a re-inspection. Life-saving gear, extinguishers, flares — go through them one by one."]), // 1 — 서른 항목 통과
@@ -101,7 +101,7 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
       ['배가 흔들리니 몸을 낮추고 칼질은 천천히 해. 갓 잡은 걸로 떠야 손님이 맛을 안다.', 'The deck moves, so keep low and cut slow. Slice it from fresh catch and the guests will taste the difference.']), // 1 — 배 위 회 한 접시
     pa(['첫 손님 태우고 나갈 채비는 됐나?', 'Ready to take your first guests out?'],
       ['…조금만 더 챙기고 나가겠습니다.', '...Let me get a few more things ready first.'],
-      ['명부, 안전교육, 멀미약. 손님이 드러누워도 배는 돌아와야 한다.', 'Passenger list, safety briefing, seasickness pills. Even if a guest goes down, the boat comes back.']), // 2 — 첫 손님 출조
+      ['명부 쓰고, 안전교육 하고, 멀미약 챙겨. 손님이 드러누워도 배는 돌아와야 한다.', 'Passenger list, safety briefing, seasickness pills. Even if a guest goes down, the boat comes back.']), // 2 — 첫 손님 출조
   ],
   'M5-01': [
     pa(['운진항 입항은 마쳤나?', 'Done your arrival at Unjin Harbour?'],

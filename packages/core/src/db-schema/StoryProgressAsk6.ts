@@ -138,10 +138,10 @@ export const PROGRESS_ASKS_6: Record<string, ProgressAskDef[]> = {
   // ── 송기백 ──
   'M4-07': [
     pa(['서해 땅은 좀 밟아 봤나?', 'Had a proper walk on West Sea ground yet?'],
-      ['…아직 제대로 둘러보지 못했습니다.', "...I haven't had a proper look around yet."],
+      ['…아직 제대로 둘러보지 못했어요.', "...I haven't had a proper look around yet."],
       ['바닷가부터 한 바퀴 걸어 봐. 서해는 물 빠졌을 때랑 찼을 때가 딴 바다야.', 'Walk the shore once round first. The West Sea at low water and at high water are two different seas.']),   // 0 — 태안 도착
     pa(['갯벌에서 세 개는 캤나?', 'Dug your three on the flats?'],
-      ['…아직 다 캐지 못했습니다.', '...Not all three yet.'],
+      ['…아직 다 캐지 못했어요.', '...Not all three yet.'],
       ['나올 때부터 정하고 들어가. 발은 눕혀서 넓게 딛고, 물 들어오면 세 개 못 채워도 나와.', "Decide when you're coming out before you go in. Lay your feet flat and wide, and when the water comes in, get out, three or not."]),   // 1 — 물때 맞춰 갯벌 세 개체
   ],
   'N13-2': [
