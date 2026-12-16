@@ -305,13 +305,13 @@ export const PRERENDER_PROPS: Readonly<Record<string, readonly PrerenderArt[]>> 
     /* gangway_3 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
     /* gangway_4 */ { w: 48, h: 127, ax: 27, ay: 27, up: 20, halfW: 11, trunkW: 22, fixed: 108, sway: 1 },
   ],
-  // 부잔교 연결 다리(북쪽 안벽)
+  // 부잔교 연결 다리(북쪽 안벽 — 남쪽 그림을 뒤집음)
   gangway_n: [
-    /* gangway_n_0 */ { w: 48, h: 125, ax: 27, ay: 88, up: 71, halfW: 11, trunkW: 22, fixed: 65, sway: 1 },
-    /* gangway_n_1 */ { w: 48, h: 125, ax: 27, ay: 88, up: 68, halfW: 11, trunkW: 22, fixed: 64, sway: 1 },
-    /* gangway_n_2 */ { w: 48, h: 125, ax: 27, ay: 88, up: 66, halfW: 11, trunkW: 22, fixed: 63, sway: 1 },
-    /* gangway_n_3 */ { w: 48, h: 125, ax: 27, ay: 88, up: 61, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
-    /* gangway_n_4 */ { w: 48, h: 125, ax: 27, ay: 88, up: 59, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
+    /* gangway_n_0 */ { w: 48, h: 127, ax: 27, ay: 99, up: 95, halfW: 11, trunkW: 22, fixed: 66, sway: 1 },
+    /* gangway_n_1 */ { w: 48, h: 127, ax: 27, ay: 99, up: 92, halfW: 11, trunkW: 22, fixed: 65, sway: 1 },
+    /* gangway_n_2 */ { w: 48, h: 127, ax: 27, ay: 99, up: 89, halfW: 11, trunkW: 22, fixed: 64, sway: 1 },
+    /* gangway_n_3 */ { w: 48, h: 127, ax: 27, ay: 99, up: 86, halfW: 11, trunkW: 22, fixed: 62, sway: 1 },
+    /* gangway_n_4 */ { w: 48, h: 127, ax: 27, ay: 99, up: 83, halfW: 11, trunkW: 22, fixed: 61, sway: 1 },
   ],
   // 우물
   well: [

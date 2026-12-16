@@ -1200,7 +1200,15 @@ export class RegionFieldScene extends Phaser.Scene {
           this.boats.onRing = (x, y, large, heading) => { waves.emit(large ? 'boat_large' : 'boat_small', x, y, 1, heading); };
           this.boats.waveAt = (x, y) => waves.sample(x, y).wake;
         }
-        if (this.pontoonSpots.length) this.pontoons = new Pontoons(this, this.pontoonSpots, TR, this.trafficSeed());
+        if (this.pontoonSpots.length) {
+          this.pontoons = new Pontoons(this, this.pontoonSpots, TR, this.trafficSeed());
+          // 393 — 연결 다리 옆 물은 막는다(걷는 칸은 칸 단위 · 다리 그림은 좁다)
+          for (const r of this.pontoons.gangwaySideRects(TR)) {
+            const body = new Phaser.GameObjects.Rectangle(this, r.x + r.w / 2, r.y + r.h / 2, r.w, r.h).setVisible(false);
+            this.physics.add.existing(body, true);
+            this.poiWalls?.add(body);
+          }
+        }
         // 357(2) — 안벽 V자 계단에 차오른 물(계단 그림 19.45 바로 위)
         this.stairWaterG = this.add.graphics().setDepth(19.455);
         this.tideKMax = pontoonTideSteps(this.seamlessDef?.dataRegion ?? '');

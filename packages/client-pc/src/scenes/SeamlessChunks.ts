@@ -3568,13 +3568,8 @@ export class SeamlessChunks {
     const band = new Uint8Array(n);
     const kind = new Uint8Array(n);
     const maxD = this.tideMaxBand;
-    // 부잔교 · 매어 둔 배 둘레(2칸)는 물이 빠져도 드러나지 않는다(배가 뻘에 얹히지 않게)
-    const pw = this.cfg.pontoonWater;
-    const nearPontoon = (c: number, r: number): boolean => {
-      if (!pw || pw.size === 0) return false;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (pw.has((r + dy) * cols + c + dx)) return true;
-      return false;
-    };
+    // 부잔교 · 매어 둔 배 둘레(2칸)는 물이 빠져도 드러나지 않는다(배가 뻘에 얹히지 않게) — 씨앗도 `computeWade`에서 뺀다(393)
+    const nearPontoon = (c: number, r: number): boolean => this.nearPontoon(c, r);
     let q: number[] = [];
     for (let i = 0; i < n; i++) if (this.wade[i]! > 0) { band[i] = 1; kind[i] = this.wade[i]!; q.push(i); }
     for (let d = 2; d <= maxD && q.length; d++) {
@@ -3599,6 +3594,19 @@ export class SeamlessChunks {
     this.tideBodies = this.tideBodies.filter((b) => b.rect.active);
   }
 
+  /**
+   * 부잔교 · 매어 둔 배 둘레(2칸) 물인가.
+   * 393 — 부잔교 데크 · 연결 다리는 걷는 땅('.')으로 찍혀 있어, 그 옆 물이 「뭍에 붙은 얕은 물」(띠 1 씨앗)로 잡혔다 →
+   *   간조에 데크 둘레 · 배 밑이 갈색 뻘로 드러나 걸어 들어갈 수 있었다(사용자 리포트 — 속초항 부잔교). 씨앗 · 번짐 둘 다 뺀다.
+   */
+  private nearPontoon(c: number, r: number): boolean {
+    const pw = this.cfg.pontoonWater;
+    if (!pw || pw.size === 0) return false;
+    const cols = this.cfg.cols;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (pw.has((r + dy) * cols + c + dx)) return true;
+    return false;
+  }
+
   private computeWade(): Uint8Array {
     const { cols, rows } = this.cfg;
     const out = new Uint8Array(cols * rows);
@@ -3606,7 +3614,7 @@ export class SeamlessChunks {
     const MIXED = new Set(['.', ',']);
     for (let r = 1; r < rows - 1; r++) {
       for (let c = 1; c < cols - 1; c++) {
-        if (this.tileAt(c, r) !== '~' || this.harbor[r * cols + c] === 1) continue;
+        if (this.tileAt(c, r) !== '~' || this.harbor[r * cols + c] === 1 || this.nearPontoon(c, r)) continue;
         let soft = false, rock = false, mixed = false, hard = false;
         for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
           const cc = c + dc, rr = r + dr;

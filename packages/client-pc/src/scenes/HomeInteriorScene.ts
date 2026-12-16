@@ -36,7 +36,7 @@ import { weatherSoundFrom } from '../audio/WeatherSound.js';
 import { wakeLine, offlineWakeLines } from '../data/WakeLines.js';
 import { settleDueConsignments } from '../store/ConsignSettle.js';
 import { playCoin, playUiClick } from '../audio/Sfx.js';
-import { CHAR_SCALE, CHAR_SIT, CHAR_HEAD_TOP, CHAR_HAND_Y, TUNING, kstParts, sleepFraction, hometownFallbackReasonKo, characterOf, liveVisitBetween, MP_VISIT_REASON_KO, type CharDir } from '@tra/core';
+import { CHAR_SCALE, CHAR_SIT, CHAR_HEAD_TOP, TUNING, kstParts, sleepFraction, hometownFallbackReasonKo, characterOf, liveVisitBetween, MP_VISIT_REASON_KO, type CharDir } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { GameState } from '../store/GameState.js';
 import { CraftingStore } from '../store/CraftingStore.js';
@@ -50,7 +50,7 @@ import { FridgePanel } from '../ui/FridgePanel.js';
 import { CookingPanel } from '../ui/CookingPanel.js';
 import { CookingStore } from '../store/CookingStore.js';
 import { fadeOutThen } from './SceneFade.js';
-import { CharacterSprite } from '../ui/CharacterSprite.js';
+import { CharacterSprite, placeSeated } from '../ui/CharacterSprite.js';
 import { characterLook } from '../data/EquipOutfit.js';
 import { MonologuePanel } from '../ui/MonologuePanel.js';
 import { InventoryStore, FATHER_BOX_ITEMS, type InvItem } from '../store/InventoryStore.js';
@@ -117,8 +117,6 @@ const FONT = '"Noto Sans KR", sans-serif';
 /** [F]가 닿는 거리 — 발밑에서 가구 footprint 가장자리까지(px). 바로 옆 칸에 서야 닿는다 */
 const REACH_PX = 18;   // 363차 — 칸 32px(1m)
 /** 앉은 자세 — 머리끝부터 엉덩이까지만 보인다(다리는 가구가 가린다) */
-/** 앉은 그림을 손 행까지 담아 자른다 — 345차부터 앉은 자세 그림(`CHAR_SIT`)을 쓴다(팔이 무릎 위) */
-const SEAT_ROWS = (CHAR_HAND_Y + 1) * CHAR_SCALE;
 /** 소파 휴식 — 한 번에 풀리는 피로(최대치 대비 %) · 소파에서는 이 아래로는 안 풀린다(침대 몫) */
 const SOFA_REST_PCT = 35;
 const SOFA_REST_FLOOR_PCT = 35;
@@ -1786,15 +1784,13 @@ export class HomeInteriorScene extends Phaser.Scene {
     if (f.kind === 'sofa') for (const p of this.pets) { const st = this.petState(p); if (st && st.stats.affection >= 30 && !p.hungry()) p.comeSitNear(s.sx, s.sy); }
   }
 
-  /** 앉은 자세 — 엉덩이를 좌석에 맞추고 다리를 잘라 낸다(가구가 가린 것으로 읽힌다) */
+  /** 앉은 자세 — 엉덩이를 좌석에 맞춘다(393 — 다리는 등을 보일 때만 자른다 · `placeSeated`) */
   private applySeatPose(): void {
     const s = this.seat;
     if (!s) return;
     this.charSprite.setPose(CHAR_SIT);
     const img = this.charSprite.image;
-    const fh = img.frame.height;
-    img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
-    img.setPosition(s.sx, s.sy + (fh - SEAT_ROWS));
+    placeSeated(img, s.sx, s.sy, s.f.dir, s.behind);
     img.setDepth(this.furnDepth(s.f) + (s.behind ? -0.0005 : 0.0005));
   }
 
@@ -2907,9 +2903,8 @@ export class HomeInteriorScene extends Phaser.Scene {
         v.sprite.setDir(f.dir);
         v.sprite.setPose(CHAR_SIT);
         v.sprite.update(0, false);
-        const fh = img.frame.height;
-        img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
-        img.setPosition(st.sx, st.sy + (fh - SEAT_ROWS)).setDepth(this.furnDepth(f) + (st.behind ? -0.0004 : 0.0004));
+        placeSeated(img, st.sx, st.sy, f.dir, st.behind);
+        img.setDepth(this.furnDepth(f) + (st.behind ? -0.0004 : 0.0004));
         v.shadow.setVisible(false);
         v.tag.setPosition(st.sx, img.y - img.displayHeight + CHAR_HEAD_TOP * CHAR_SCALE - 3).setDepth(img.depth + 0.0007);
         return;

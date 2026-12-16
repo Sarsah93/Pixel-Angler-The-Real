@@ -7,7 +7,7 @@
  * 자리(`pontoonSpots`) — 설계 격자(`design.json`)의 항만 바닥(`q`) 한 칸이 바다 쪽(남 또는 북)으로 물 7칸 × 4줄을 마주하면 후보다.
  *   부두 끝(양옆도 물인 칸)을 먼저 고르고, 서로 40칸 넘게 띄우며 지역당 8개까지. 계단 · 사다리 자리(16칸마다 8번째)는 피한다.
  * 칸(`pontoonWalkCells`) — 연결 다리 1칸 + 데크 3칸을 걷는 땅('.')으로 찍는다 → 걷기 · 충돌 · 캐스팅(물가 규칙)이 그대로 돈다.
- * 그림 — 3D로 구운 데크(`pr_pontoon_0`) · 연결 다리 5칸(`pr_gangway_k` / 북쪽 안벽 `pr_gangway_n_k` — k = 물이 빠진 만큼 아래 끝이 3px씩 내려감) ·
+ * 그림 — 3D로 구운 데크(`pr_pontoon_0`) · 연결 다리 5칸(`pr_gangway_k` / 북쪽 안벽 `pr_gangway_n_k` — 393부터 남쪽 그림을 위아래로 뒤집음 · k = 물이 빠진 만큼 데크 쪽 끝이 3px씩 내려감) ·
  *   작은 배(운항하는 배 띠의 한 칸). 매 프레임 데크 높이 = 물때 낮아진 만큼(지역 조차 — 서해 4칸 · 남해 2칸 · 동해 1칸) + 그 자리 파도(±2px).
  * 판정(걷기 칸)은 움직이지 않는다 — 그림 · 그 위에 선 사람만 출렁인다(연출).
  */
@@ -16,6 +16,7 @@ import type Phaser from 'phaser';
 import type { TownDesign } from './TownArt.js';
 import { Y_SORT } from './YSort.js';
 import { boatPropTexture, vehicleOrigin } from './VehicleArt.js';
+import { PRERENDER_PROPS } from '../../data/PrerenderPropArt.js';
 
 /** 부잔교 하나 — 안벽 칸(c, r) · 바다 쪽(north = 바다가 위) */
 export interface PontoonSpot {
@@ -34,6 +35,8 @@ const TIDE_STEPS: Readonly<Record<string, number>> = {
 export const pontoonTideSteps = (dataRegion: string): number => TIDE_STEPS[dataRegion] ?? 2;
 
 const SPACING = 40;
+/** 393 — 연결 다리 걷는 폭의 절반(px). 구운 그림 실측 — 다리 몸통 열 16 ~ 37(원점 27) → 왼쪽 11 · 오른쪽 10 */
+const GANG_HALF_W = 12;
 const MAX_PER_REGION = 8;
 
 function h2(x: number, y: number): number {
@@ -128,20 +131,23 @@ export class Pontoons {
       const gx = s.c * tr + tr / 2;
       const gy = north ? s.r * tr : (s.r + 1) * tr;                 // 안벽 물가 변(다리 윗 끝이 걸치는 곳)
       // 데크 중심 = 데크 칸(안벽에서 둘째 칸) 가운데 언저리 — 다리 아래 끝이 데크 가장자리에 걸친다
-      //   (구운 그림 실측 — 남: 다리 아래 끝 = 기준 + 80 · 데크 위 변 = 중심 − 38 / 북: 다리 아래 끝 = 기준 − 71 · 데크 아래 변 = 중심 + 20)
+      //   (구운 그림 실측 — 남: 다리 아래 끝 = 기준 + 80 · 데크 위 변 = 중심 − 38 / 북(393 — 남쪽 그림을 뒤집음): 다리 위 끝 = 기준 − 92 · 데크 아래 변 = 중심 + 20)
       const deckY = north ? gy - 92 : gy + 104;
       const deck = scene.add.image(gx, deckY, 'pr_pontoon_0').setOrigin(101 / 210, 51 / 82).setDepth(19.45);
       const gk = north ? 'pr_gangway_n_0' : 'pr_gangway_0';
-      const gang = scene.add.image(gx, gy, gk).setOrigin(27 / 48, north ? 88 / 125 : 27 / 127).setDepth(19.46);
+      const ga = PRERENDER_PROPS[north ? 'gangway_n' : 'gangway']?.[0];
+      const gang = scene.add.image(gx, gy, gk).setOrigin(ga ? ga.ax / ga.w : 27 / 48, ga ? ga.ay / ga.h : 27 / 127).setDepth(19.46);
       // 매어 둔 작은 배 — 데크 바다 쪽 긴 변에 붙여(남: 데크 아래 · 북: 데크 위). 좌우는 자리 해시
       let boat: Phaser.GameObjects.Image | null = null;
       let boatY = 0;
       if (boatTex) {
         const o = vehicleOrigin(boatTex);
-        boatY = north ? deckY - 50 : deckY + 66;
+        // 393 — 배 뱃전이 데크 가장자리에서 떨어져 보이게(남: 뱃전 위 끝이 데크 아래 변 밑 · 북: 배 밑이 데크 위 변 위).
+        //   북쪽 배는 데크 뒤에 있으므로 데크보다 아래 층(데크가 배를 가린다) — 전에는 배가 데크를 덮었다.
+        boatY = north ? deckY - 62 : deckY + 76;
         const side = h2(s.c ^ seed, s.r) < 0.5 ? -1 : 1;
         boat = scene.add.image(gx + side * 18, boatY, boatTex).setOrigin(o?.x ?? 0.5, o?.y ?? 1).setFlipX(side < 0)
-          .setDepth(20 + boatY * Y_SORT.k);
+          .setDepth(north ? 19.44 : 20 + boatY * Y_SORT.k);
       }
       const cells = pontoonWalkCells(s);
       const dc = cells[2]!;
@@ -151,6 +157,21 @@ export class Pontoons {
         gx0: s.c * tr, gx1: (s.c + 1) * tr, gy0: cells[0]![1] * tr, gy1: (cells[0]![1] + 1) * tr,
       });
     }
+  }
+
+  /**
+   * 393 — 연결 다리 칸(64px)에서 다리 그림(폭 약 22px) 밖은 물이다. 다리 양옆을 막는 사각형(세상 px — 그 칸 안).
+   * 걷는 칸은 칸 단위라, 막지 않으면 다리 옆 물 위를 걸었다(사용자 리포트 — 안벽 아래 다리 옆에 서 있음).
+   */
+  gangwaySideRects(tr: number): { x: number; y: number; w: number; h: number }[] {
+    const half = GANG_HALF_W;
+    const out: { x: number; y: number; w: number; h: number }[] = [];
+    for (const l of this.live) {
+      const cx = l.gang.x;
+      out.push({ x: l.gx0, y: l.gy0, w: Math.max(0, cx - half - l.gx0), h: tr });
+      out.push({ x: cx + half, y: l.gy0, w: Math.max(0, l.gx1 - (cx + half)), h: tr });
+    }
+    return out.filter((r) => r.w > 0);
   }
 
   /** 자리 수(검증 · 기록용) */

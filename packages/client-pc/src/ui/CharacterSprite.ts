@@ -131,6 +131,29 @@ function storeRodTips(key: string, tips: Map<number, [number, number, number]>, 
   }
   ROD_TIPS.set(key, { player, at: m });
 }
+/**
+ * 393 — 앉은 그림을 좌석에 붙인다. 좌석 윗면(seatY)에 엉덩이 줄을 맞춘다.
+ * 복셀 앉은 자세(`VOX_SEQ.sit`)는 다리가 앞으로 나온 그림이라 자르지 않는다 — 정면은 정강이가 좌석 앞으로 늘어지고,
+ * 옆모습은 허벅지가 좌석 위로 뻗는다. 등을 보이고 앉을 때(`back` — 등받이가 몸 앞)만 엉덩이 아래를 자른다.
+ * 옛 2D 시트(굽는 동안 · 실패)는 345차 그대로 — 손 줄까지 남기고 자른다.
+ * 엉덩이 줄은 64칸 앉은 그림을 잰 값이다(정면 50 · 옆 53 · 뒤 47). 칸이 위로 늘어난 시트(우산 80)도 있어 아래에서 센다.
+ */
+const VOX_SEAT_ROW: Record<CharDir, number> = { down: 50, up: 47, left: 53, right: 53 };
+const LEGACY_SEAT_ROWS = 44;   // 옛 2D 시트 — (CHAR_HAND_Y + 1)
+export function placeSeated(img: Phaser.GameObjects.Image, x: number, seatY: number, dir: CharDir, back: boolean): void {
+  const fw = img.frame.width, fh = img.frame.height;
+  const px = (fw / VOX_CELL) * img.scaleY;   // 그림 한 칸이 화면에서 몇 px인가
+  if (isVoxTexture(img.texture.key)) {
+    const fromBottom = (VOX_CELL - VOX_SEAT_ROW[dir]) * px;
+    if (back) img.setCrop(0, 0, fw, fh - (VOX_CELL - VOX_SEAT_ROW[dir]) * (fw / VOX_CELL));
+    else img.setCrop();
+    img.setPosition(x, seatY + fromBottom);
+    return;
+  }
+  const keep = LEGACY_SEAT_ROWS * (fw / CHAR_CELL);
+  img.setCrop(0, 0, fw, keep);
+  img.setPosition(x, seatY + (fh - keep) * img.scaleY);
+}
 export function isVoxTexture(key: string): boolean { return VOX_TEX.has(key); }
 export function voxFrameName(row: number, col: number): string { return `v${row}_${col}`; }
 

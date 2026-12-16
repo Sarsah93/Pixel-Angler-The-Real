@@ -18,11 +18,11 @@
 
 import Phaser from 'phaser';
 import {
-  CHAR_CELL, CHAR_FOOT_Y, CHAR_HAND_Y, CHAR_SCALE, CHAR_SIT, TUNING, type CharDir,
+  CHAR_CELL, CHAR_FOOT_Y, CHAR_SCALE, CHAR_SIT, TUNING, type CharDir,
 } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../PhaserConfig.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
-import { CharacterSprite, ensureCharSheet, charFrameName, retextureOnVox } from '../../ui/CharacterSprite.js';
+import { CharacterSprite, ensureCharSheet, charFrameName, placeSeated, retextureOnVox } from '../../ui/CharacterSprite.js';
 import { characterLook } from '../../data/EquipOutfit.js';
 import { dressedOf } from './WeatherDress.js';   // 359 — 실내 차림
 import { restoreHandCursor } from '../../ui/DraggablePanel.js';
@@ -48,8 +48,6 @@ const FONT = '"Noto Sans KR", sans-serif';
 /** [F]가 닿는 거리 — 발밑에서 집기 footprint 가장자리까지(px) */
 const REACH_PX = 26;
 /** 앉은 자세 — 머리끝부터 엉덩이까지만 보인다 */
-/** 앉은 그림을 손 행까지 담아 자른다 — 345차부터 앉은 자세 그림(`CHAR_SIT`)을 쓴다(팔이 무릎 위) */
-const SEAT_ROWS = (CHAR_HAND_Y + 1) * CHAR_SCALE;
 /** 216차 — 사람에게 말이 닿는 거리(발 ↔ 발, px) */
 const TALK_PX = 46;
 /** 방 가로 위치 — 집과 같은 자리(198차 — 필드 HUD 상태 창을 피한 12px) */
@@ -112,7 +110,7 @@ export class InteriorSystem {
   private smokeAcc = 0;
   private readonly puffs = new Set<Phaser.GameObjects.Arc>();
   /** 370차 — 손님(빈 의자에 앉은 마을 사람) · 도착 확률은 필드가 준다(시각 · 요일 · 비 · 축제) */
-  private guests: { f: FixtureDef; img: Phaser.GameObjects.Image; leaveAt: number }[] = [];
+  private guests: { f: FixtureDef; img: Phaser.GameObjects.Image; leaveAt: number; seat: { x: number; y: number; dir: CharDir; back: boolean }; tex: string }[] = [];
   private guestCfg?: { seed: string; perMin: () => number; stayMin: () => number };
   private guestSerial = 0;
   private guestAcc = 0;
@@ -501,14 +499,14 @@ export class InteriorSystem {
     // 내가 앉을 때와 같은 자리 · 같은 자르기(applySeatPose)
     const sx = this.ox + (f.tx + 0.5) * L.it;
     const sy = this.oy + (f.ty + f.fh / 2) * L.it - Math.round((SEAT_Z[f.art] ?? 14) * 0.94) + 6;
-    const fh = img.frame.height;
-    img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
-    img.setPosition(sx, sy + (fh - SEAT_ROWS) - 6);
     const back = dir === 'up' && (f.art === 'chair' || f.art === 'sofa' || f.art === 'plastic_stool');
+    // 393 — 엉덩이 = 좌석 윗면(sy − 6) · 복셀 그림이 늦게 실려 텍스처가 바뀌면 다시 붙인다(`tickGuests`)
+    const seat = { x: sx, y: sy - 6, dir, back };
+    placeSeated(img, seat.x, seat.y, dir, back);
     img.setDepth(this.fixtureDepth(f) + (back ? -0.0005 : 0.0005));
     this.objs.push(img);
     if (fade) { img.setAlpha(0); scene.tweens.add({ targets: img, alpha: 1, duration: 500 }); }
-    this.guests.push({ f, img, leaveAt });
+    this.guests.push({ f, img, leaveAt, seat, tex: img.texture.key });
   }
 
   private tickGuests(delta: number): void {
@@ -516,6 +514,7 @@ export class InteriorSystem {
     if (!c) return;
     const now = this.scene.time.now;
     for (const g of [...this.guests]) {
+      if (g.img.active && g.img.texture.key !== g.tex) { g.tex = g.img.texture.key; placeSeated(g.img, g.seat.x, g.seat.y, g.seat.dir, g.seat.back); }
       if (now < g.leaveAt) continue;
       this.guests.splice(this.guests.indexOf(g), 1);
       this.scene.tweens.add({ targets: g.img, alpha: 0, duration: 500, onComplete: () => g.img.destroy() });
@@ -589,17 +588,15 @@ export class InteriorSystem {
     this.openMenu(items);
   }
 
-  /** 엉덩이를 좌석에 맞추고 다리를 잘라 낸다 */
+  /** 엉덩이를 좌석에 맞춘다(393 — 다리는 등을 보일 때만 자른다 · `placeSeated`) */
   private applySeatPose(): void {
     const s = this.seat;
     if (!s) return;
     this.char.setPose(CHAR_SIT);
     const img = this.char.image;
-    const fh = img.frame.height;
-    img.setCrop(0, 0, img.frame.width, SEAT_ROWS);
-    img.setPosition(this.px, this.py + (fh - SEAT_ROWS) - 6);
     // 등을 보이고 앉으면(위를 본다) 의자 등받이 · 소파 등이 몸 앞에 온다
     const back = s.f.seatDir === 'up' && (s.f.art === 'chair' || s.f.art === 'sofa' || s.f.art === 'plastic_stool');
+    placeSeated(img, this.px, this.py - 6, this.facing, back);
     img.setDepth(this.fixtureDepth(s.f) + (back ? -0.0005 : 0.0005));
   }
 

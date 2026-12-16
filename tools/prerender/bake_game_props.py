@@ -32,7 +32,7 @@ SPEC = {   # id: (각도, 이름)
     # PIXEL_GRID 7 — 해변 · 항구 길 추락 방지턱(노란 블록) · 안벽 사다리
     'ybarrier': ('face', '추락 방지턱'), 'ladder': ('face', '안벽 사다리'), 'qstair': ('one', '안벽 V자 계단'), 'qstair_wide': ('one', '안벽 넓은 계단(세 칸)'),
     # MOTION_FX 2 — 부잔교 · 연결 다리(칸 = 물이 빠진 만큼 — 0 만조 ~ 4 큰 간조)
-    'pontoon': ('one', '부잔교'), 'gangway': ('anim', '부잔교 연결 다리'), 'gangway_n': ('anim', '부잔교 연결 다리(북쪽 안벽)'),
+    'pontoon': ('one', '부잔교'), 'gangway': ('anim', '부잔교 연결 다리'), 'gangway_n': ('anim', '부잔교 연결 다리(북쪽 안벽 — 남쪽 그림을 뒤집음)'),
     # 386 — 홈타운 마당(우물 · 바닷가 데크 · 우편함 · 출조 버스 정류장)
     'well': ('one', '우물'), 'deck': ('one', '바닷가 데크'), 'mailbox': ('one', '우편함'), 'busstop': ('one', '버스 정류장'),
 }
@@ -64,8 +64,29 @@ def measure(png, ax, ay):
     ys = [yy for yy in range(h) for x in range(w) if px[x, yy][3] == 255]
     return dict(trunkW=max(4, r - l + 1), halfW=max(ax - min(xs), max(xs) - ax), up=ay - min(ys))
 
+# 393 — 북쪽 안벽 연결 다리는 남쪽 그림을 위아래로 뒤집어 만든다(사용자 리포트 — 3D로 돌려 구운 그림은 먼 끝(데크)에서 난간이 솟아
+#   「위에서 아래로 내려오는 다리」로 읽혔다. 안벽 입구(난간 기둥)가 아래 · 데크 끝판이 위에 오게).
+#   물이 빠질수록 데크가 내려가 다리가 짧아지므로 칸 k = 남쪽 칸 4 − k를 뒤집는다. 기준점(안벽 끝)도 뒤집은 자리.
+FLIP_OF = {'gangway_n': 'gangway'}
+
 for i, (mode, _) in SPEC.items():
     if a.only and i not in a.only.split(','): continue
+    if i in FLIP_OF:
+        src = FLIP_OF[i]; nf = FRAMES[i][0]
+        for v in range(nf):
+            sn = f'{src}_{nf - 1 - v}'; png = os.path.join(PUB, sn + '.png')
+            if not os.path.exists(png): sys.exit(f'{i}: {sn}.png가 없다 — {src}를 먼저 굽는다')
+            im = Image.open(png).convert('RGBA').transpose(Image.FLIP_TOP_BOTTOM)
+            gj = os.path.join(work, sn + '_game.json')
+            if os.path.exists(gj): ax, ay = (round(t) for t in (json.load(open(gj))['ax'], json.load(open(gj))['ay']))
+            else:
+                old_ts = open(TS).read(); k = old_ts.find(f'/* {sn} */'); seg = old_ts[k:old_ts.index('}', k)]
+                ax = int(seg.split('ax: ')[1].split(',')[0]); ay = int(seg.split('ay: ')[1].split(',')[0])
+            n = f'{i}_{v}'
+            im.save(os.path.join(PUB, n + '.png'), optimize=True)
+            json.dump(dict(ax=ax, ay=im.height - 1 - ay), open(os.path.join(work, n + '_game.json'), 'w'))
+            print('flip', sn, '→', n)
+        continue
     shots = []
     for v, yv in enumerate(views(i, mode)):
         n = f'{i}_{v}'
