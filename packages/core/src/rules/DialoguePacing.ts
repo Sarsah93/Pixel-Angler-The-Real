@@ -158,3 +158,36 @@ export function paceSentences(text: string, opts: PaceOptions = {}): PacedText {
   });
   return { text: out, pauses };
 }
+
+/**
+ * 391차 — 말만 따옴표로 감싼다.
+ *
+ * 대본 줄에는 말 앞뒤에 몸짓 괄호가 붙는다(「(봉투를 내민다.) 격려금이다.」 · 「표는 표야. (주머니에 손을 넣는다.)」).
+ * 줄 전체를 따옴표로 싸면 몸짓까지 말이 되어 `"(봉투를 내민다.) 격려금이다."`로 찍힌다.
+ * 홀로 선 괄호(맨 앞이거나 문장 끝 뒤에 오고, 뒤가 공백이거나 끝) = 몸짓 — 따옴표 밖에 두고 말 조각만 감싼다.
+ * 문장 안의 괄호(「40cm(전장)」)는 말의 일부라 그대로 둔다. 통째로 괄호면(속말 · 지문) 손대지 않는다.
+ */
+export function quoteSpeech(text: string): string {
+  const s = text.trim();
+  if (s.length === 0) return text;
+  if (/^\([^()]*\)$/s.test(s)) return text;
+  const bits = s.split(/(\([^()]*\))/);
+  const out: string[] = [];
+  let speech = '';
+  const flush = (): void => {
+    const w = speech.trim();
+    if (w) out.push(`"${w}"`);
+    speech = '';
+  };
+  bits.forEach((b, i) => {
+    if (i % 2 === 1) {
+      const before = speech.trim();
+      const after = bits[i + 1] ?? '';
+      const lone = (before === '' || /[.!?…。！？]["'”’]?$/.test(before)) && (after === '' || /^\s/.test(after));
+      if (lone) { flush(); out.push(b); return; }
+    }
+    speech += b;
+  });
+  flush();
+  return out.join(' ');
+}

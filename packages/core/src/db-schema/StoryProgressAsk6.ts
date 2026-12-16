@@ -96,10 +96,10 @@ export const PROGRESS_ASKS_6: Record<string, ProgressAskDef[]> = {
   // ── 서하린 ──
   'M2-06': [
     pa(['전갱이는 올리셨어요?', 'Any horse mackerel yet?'],
-      ['…아직 못 올렸습니다.', '...Not yet.'],
+      ['…아직 못 올렸어요.', '...Not yet.'],
       ['전갱이는 불빛 아래 모인대요. 천천히 감다가 툭 쳐 보세요. 리트리브 속도를 바꾸는 게 요령이래요.', 'They say horse mackerel gather under the lights. Wind slowly, then give it a flick. Changing the retrieve speed is the trick, apparently.']),   // 0 — 겨울 밤 루어 전갱이
     pa(['통발은 만들어 보셨어요?', 'Have you made the trap yet?'],
-      ['…아직 손도 못 댔습니다.', "...I haven't even started on it."],
+      ['…아직 손도 못 댔어요.', "...I haven't even started on it."],
       ['낮에 밝을 때 만들어 주세요. 손으로 만드는 장면은 꼭 찍고 싶거든요.', 'Make it in the daytime while it\'s light, please. I really want to film the hands putting it together.']),   // 1 — 통발 하나
   ],
   'N05-1': [

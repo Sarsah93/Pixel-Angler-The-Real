@@ -163,11 +163,11 @@ export const PROGRESS_ASKS_5: Record<string, ProgressAskDef[]> = {
   // ── 나기범 ──
   'M2-04': [
     pa(['통발은 꾸준히 걷고 있어요?', 'Hauling the traps regularly?'],
-      ['…아직 다 걷지 못했습니다.', "...I haven't hauled them all yet."],
+      ['…아직 다 걷지 못했어요.', "...I haven't hauled them all yet."],
       ['한 번에 몰아 오지 않아도 돼요. 걷는 대로 가져와요. 저는 값보다 꾸준한 걸 봐요.',
         "No need to bring it all at once. Bring it as you haul. I'm looking for steady, not price."]), // 0 — 통발 세 번
     pa(['넘기기 전에 손질은 해 봤어요?', 'Done any butchering before handing them over?'],
-      ['…아직 손질까지는 못 했습니다.', "...I haven't got as far as butchering yet."],
+      ['…아직 손질까지는 못 했어요.', "...I haven't got as far as butchering yet."],
       ['피 빼고 내장만 깔끔하게 걷어 와요. 거기까지만 하면 회는 제가 떠요.',
         "Bleed them and clear the guts cleanly. Do that much and I'll handle the slicing."]), // 1 — 세 마리 손질
   ],

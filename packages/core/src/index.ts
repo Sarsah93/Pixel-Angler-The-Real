@@ -765,7 +765,7 @@ export {
 export { pa as progressAsk, type KoEn } from './db-schema/StoryProgressAskKit.js';
 // 257차 — 대사를 문장마다 가르고 쉬는 자리를 돌려준다(대화창 · 혼잣말 · 컷씬 공통)
 export type { PacedText, PaceOptions } from './rules/DialoguePacing.js';
-export { paceSentences, SENTENCE_PAUSE_MS } from './rules/DialoguePacing.js';
+export { paceSentences, quoteSpeech, SENTENCE_PAUSE_MS } from './rules/DialoguePacing.js';
 // ── 지형 전이 규칙 — 172차 ──
 export type { TerrainClass, TerrainDef, SeamKind, SeamRule, BreakwaterClass } from './rules/TerrainTransition.js';
 export {

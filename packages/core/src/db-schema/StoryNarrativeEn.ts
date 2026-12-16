@@ -152,7 +152,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'M2-01': E(
     "The Busan consignment floor is about twenty times the size of the Sokcho stall. I stand at the registration counter with the chief's letter of introduction. I pack the trap catch into regulation boxes and lay ice over it. My name goes on the side of the box. A grader glances once and moves on. The law that rod-caught fish may not be sold becomes real here for the first time. Only what the traps took, to regulation, under my name.",
     { offer: "First thing in Busan, register at the consignment floor. Trap catch only. Keep to the box regulation. Don't even touch what a rod caught.",
-      done: "Your first box sold, I hear. If you learned to read faces on that floor you've got nerve enough for an auction. Here's the box money. And regulation boxes, you can buy them now.",
+      done: "Your first box sold, I hear. Once you've watched the auctioneer's hand go up, you'll have picked up some nerve. Here's the box money. And I've had regulation boxes put in at the direct market.",
       obj: ["Lift a trap once and secure the catch", "Pack trap catch into a regulation box and put it up for consignment"] }),
   'M2-02': E(
     "I went light on ice. One box failed to sell. The grader drew an X beside the freshness label without a word. I opened the cooler and half the ice had melted into water. The box I lost is worth ten times the ice I saved. The chief only told me to go back over it. My body learns that ice is not a cost, it is part of the price of the box.",
@@ -171,8 +171,8 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       obj: ["Haul the traps three times to build a supply", "Butcher three before handing them over"] }),
   'M2-05': E(
     "The seafood quality control course. Do Hyeonsu is in the next seat. Hygiene, traceability labels, the cold chain. When the instructor started on lure fishing, Do Hyeonsu opened his notebook for the first time. So did I. Finish the course and I can use lures. Sitting side by side in a classroom writing down the same thing was strangely comfortable.",
-    { offer: "Quality control training, mandatory for members. Finish it and lure rigs open up for you. Do Hyeonsu is going too. Don't fight.",
-      done: "Certified. Lures are yours now. You can buy starter lures at the direct market too. Try fishing without the smell of bait on your hands.",
+    { offer: "The quality control course is scheduled. Every member has to take it. Finish it and you'll get lures in your hands. Do Hyeonsu is going too. Don't fight.",
+      done: "Certified. Lures are yours now. I've had starter lures put in at the direct market too. It's fishing without the smell of bait. Learn it.",
       obj: ["Butcher two by the hygiene procedure you were taught", "Slice one plate and write its trail", "Sit through the quality control course and receive the certificate"] }),
   'M2-06': E(
     "Night at Amnam Park. Seo Harin sets up a camera and throws night lures. A school of horse mackerel came in. I cast too. I change the retrieve speed and the rod tip knocks. During the day I built one trap. A trap made by hand and a lure thrown by hand. Harin said she wants to film both of those. I am still awkward in front of a camera.",
@@ -181,17 +181,17 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       obj: ["Catch horse mackerel on a lure on a winter night", "Build one trap by hand"] }),
   'M2-07': E(
     "There is a control line across the breakwater. They say there was an accident. Some people slip past it. I decided not to. The chief named three routes: going out with the cooperative, entering a fishing park, or a boat. I pick one. It is true that the sea inside the line looks better. But the moment I cross it my name becomes the cooperative's name.",
-    { offer: "You saw the control line. Don't cross it. Three legal ways: with the cooperative, the fishing park, or a boat. Pick one.",
+    { offer: "You saw the control line. Don't cross it. There are three ways round it: go in with the cooperative, go to the fishing park, or take a boat. Pick one.",
       done: "That route will do. A control line protects people, not anglers. Your name is still clean.",
       obj: ["Catch two from the rocks without crossing the line", "Choose one of the three legal routes and tell the chief"] }),
   'M2-08': E(
     "At Baegunpo a man called Jim Kang switches on a fish light. Small night species gather under it. Three rockfish. He does not cast his own lure, he watches mine. He says he is looking for a posthumous rod. I do not yet know what that means, but I know his eyes stayed on my reel rod for a long time while the rockfish came up.",
     { offer: "I'll put the light on. Rockfish hold at the edge of it. Bring up three. I won't cast. I'll just watch.",
-      done: "Three. Good rod. Do you know who made it? ...you don't. We'll talk later.",
+      done: "That's three. Good rod. Do you know who made it? ...you don't. We'll talk later.",
       obj: ["Land three rockfish under the fish light at Baegunpo"] }),
   'M2-09': E(
     "Quarterly assembly. A review of member standing. They said harbour trust feeds into it. Do Hyeonsu raised his hand and voted against. He did not say why. It passed anyway. On the way out of the hall he said from behind me, it isn't because I dislike you. I thought about that for a long time.",
-    { offer: "Quarterly assembly. Standing review. What you did in Busan becomes votes. I'll say nothing.",
+    { offer: "The quarterly assembly has been called. A review of your standing. What you did in Busan becomes votes. I'll say nothing.",
       done: "Passed. Do Hyeonsu voted against. Ask him for the reason yourself. This is an allowance from the cooperative. You know where it goes.",
       obj: ["Build a record of five consigned lots for the review", "Stand at the quarterly assembly and hear the review result"] }),
   'M2-11': E(
@@ -200,8 +200,8 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...it looks good. Now I see what's good about those Busan regulations. Sorry my hands are slow. It's fine now that you're here.",
       obj: ["Return to Manbok Store in Sokcho", "Rebuild the stall display to the Busan regulation"] }),
   'M2-10': E(
-    "The chief said you only know the winter sea if you can run a boat. Licence school, written exam. Navigation, weather, regulations. Sitting at a desk is harder than fishing. When the pass notice came, Ulsan and Pohang opened up on the map. The first page of the qualification to go out on a winter sea.",
-    { offer: "You only know the winter sea if you can run a boat. Start with the written exam. Pass it and I'll open the road to Ulsan and Pohang.",
+    "The chief said you only know the winter sea if you can run a boat. Licence school, written exam. Navigation, weather, regulations. Sitting at a desk is harder than fishing. When the pass notice came, the seas off Ulsan and Pohang came a step closer. The first page of the qualification to go out on a winter sea.",
+    { offer: "You only know the winter sea if you can run a boat. Go to the school and sit the written exam first. Pass it and I'll put in a word with the boats at Ulsan and Pohang.",
       done: "Passed. There's a skipper called Go Manseok at Bangeojin in Ulsan. Get on his boat. This reel is for a winter sea. It turns even when the drag freezes.",
       obj: ["Pay for the course with four consigned lots", "Pass the written exam for the small-craft operator licence"] }),
   'N01-2': E(

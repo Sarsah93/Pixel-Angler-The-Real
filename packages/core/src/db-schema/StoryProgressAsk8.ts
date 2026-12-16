@@ -56,7 +56,7 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
       ['안쪽 바다가 더 좋아 보여도 바깥에서 낚아. 몰래 넘어간 사람 이름은 내가 다 안다.', 'The water inside may look better, but fish outside. I know the name of everyone who sneaks over.']), // 0 — 통제선 밖 두 마리
     pa(['세 길 중에 어느 쪽으로 갈지 정했나?', "Decided which of the three ways you're going?"],
       ['…아직 정하지 못했습니다.', "...I haven't decided yet."],
-      ['계 동행, 낚시공원, 선상. 셋 다 합법이다. 뭘 골라도 좋으니 통제선만 넘지 마.', "With the co-op, the fishing park, or a boat. All three are legal. Pick any of them — just don't cross the line."]), // 1 — 합법 경로 고르기
+      ['계를 따라 들어가든, 낚시공원에 가든, 배를 타든 셋 다 합법이다. 뭘 골라도 좋으니 통제선만 넘지 마라.', "Go in with the co-op, go to the fishing park, or take a boat — all three are legal. Pick any of them — just don't cross the line."]), // 1 — 합법 경로 고르기
   ],
   'M2-09': [
     pa(['심사에 낼 위판 실적은 쌓고 있나?', 'Building up your auction record for the review?'],

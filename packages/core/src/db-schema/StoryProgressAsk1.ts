@@ -52,10 +52,10 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   ],
   'M2-11': [
     pa(['좌판엔 들러 봤어?', 'Have you been by the stall?'],
-      ['…아직 좌판까지는 못 가 봤습니다.', "...I haven't made it to the stall yet."],
+      ['…아직 좌판까지는 못 가 봤어요.', "...I haven't made it to the stall yet."],
       ['상자가 다 제각각이다. 와서 보면 뭘 고쳐야 할지 네 눈에 먼저 들어올 거다.', "The crates are all over the place. Once you see it, you'll spot what needs fixing before I say a word."]),   // 0 — 만복상회로 돌아가기
     pa(['진열은 어떻게 고칠지 정했어?', 'Decided how you will fix the display?'],
-      ['…아직 정하지 못했습니다.', "...I haven't decided yet."],
+      ['…아직 정하지 못했어요.', "...I haven't decided yet."],
       ['부산에서 배운 규격대로 해 봐라. 나는 옆에서 보기만 하마.', "Do it to the standard they taught you in Busan. I'll just sit beside you and watch."]),   // 1 — 부산 규격으로 진열
   ],
   'M3-06': [

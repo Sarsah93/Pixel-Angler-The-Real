@@ -161,7 +161,7 @@ export const PROGRESS_ASKS_7: Record<string, ProgressAskDef[]> = {
   // ── 짐 강 ──
   'M2-08': [
     pa(['볼락은 다 올렸어?', 'Got all your rockfish?'],
-      ['…아직 셋을 못 채웠습니다.', "...I haven't made three yet."],
+      ['…아직 셋을 못 채웠어요.', "...I haven't made three yet."],
       ['빛 한가운데는 비어. 볼락은 빛 가장자리, 어둠과 만나는 데 붙어 있어. 루어를 거기로 천천히 지나가게 해.',
         'The middle of the light is empty. Rockfish hold at the edge, where the light meets the dark. Run your lure slowly through there.']), // 0 — 집어등 아래 볼락 3
   ],

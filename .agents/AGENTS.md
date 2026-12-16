@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 390 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-16 391 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-16 390차) — 앞 이야기 없는 일감 28개의 짧은 연출**
+**최근 변경 (2026-12-16 391차) — M2 대사 다듬기 · 몸짓 괄호는 따옴표 밖 · 어촌계에 묻는 말은 합니다체**
+
+- 대화창이 말 앞뒤 · 문장 사이 몸짓 괄호를 따옴표 밖으로 꺼낸다(core `quoteSpeech` — 모든 편 · 일감 장면 · 조사 답에 같이).
+- M2 대본 31 · 나레이션 · 옛 답 27 · 답 깊이 30 · 진행 물음 7 — 토막 · 도현수 「-다」 · 주인공 말끝 결 · 게임 말(「열어 주지」 · 「챕터」 · 「스킬」).
+- 어촌계에 묻는 조사 대화 33개를 합니다체로(M1 쪽 포함) · 기준 STORY_SPEC §8-4 보탬.
+- 상세: [391 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-391-m2-dialogue-polish.md).
+
+**이전 변경 (2026-12-16 390차) — 앞 이야기 없는 일감 28개의 짧은 연출**
 
 - 일감을 고르면 장면 — 그 사람의 맡기는 말 → 일하는 동안(대화창 박자 `work` — 주인공 속말 · 일 소리 · 말 멈춤) → 끝 말 + 몸짓 → 「(품삯 N원)」(core `DayJobScenes` · client `DialoguePanel.playJobScene`).
 - 품삯은 끝 줄까지 다 읽은 뒤(`work()`) — 장면 도중 닫으면 일하지 않은 것. 이제 클릭 한 줄로 끝나는 일감은 없다(손일 2 · 장면 28).
@@ -345,10 +352,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 일감 갈래 셋(클릭 `work` · 운반 `takeDelivery` · 손일 `settlePlayJob`)이 같은 판정 `workBlock` · 정산 `payJob` · `opensWith`(공동작업 = M1-10 받은 뒤).
 - 이야기 작업 방식 기록 — STORY_SPEC §8-5(M1부터 · 질문 먼저 · 이야기의 일은 손으로 + 짧은 연출 · 처음 엮인 뒤 일감 · 확인 뒤 구현).
 - 상세: [389 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-389-coop-work-play.md).
-
-**이전 변경 (2026-12-16 388차) — 얼음 나르기 일감 실제 운반 · 외출증 세 횟집 · 아버지의 마지막 장 · M1 대사 다듬기**
-
-- 운반 일감(core `DayJobDef.delivery` · `requiresQuest`) — 상자 받기 → 자리 셋 무작위 → [F] 내려놓기(`field/DeliveryDrops.ts`) → 그 사람에게 「다녀왔어요.」 → 품삯(거리 배율 · 먼 곳 녹음).
-- 외출증 세 횟집 = 이야기 운반(`STORY_DELIVERIES`) · 「외출증」 대사 사용자 변경안 · 일지 조행록 아버지의 마지막 장(`FATHER_LAST_PAGE`).
-- M1 대사 다듬기 · 기준 STORY_SPEC §8-4(토막 금지 · 말끝 묶음 · 노인 사투리) · 일감 이력 = 그 사람과 처음 엮이는 이야기.
-- 상세: [388 워크로그](../docs/wiki/03-WORKLOG/2026-12-16-388-ice-delivery-dialogue-polish.md).

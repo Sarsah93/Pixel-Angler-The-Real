@@ -535,7 +535,7 @@ export const STORY_CHOICES_EN: Record<string, [string, string]> = {
   'M1-11/c/humble': ['There\'s still a lot to learn. Guild member is a heavy word.', 'The ones who say that last longest. (The chief opens the first page of the roll. Guild members — and my name under it.)'],
   'M1-11/c/proud': ['A hundred and eighty days. I filled every one.', 'You filled the days. Being a member starts now. I\'ll see you at the Busan auction hall.'],
   'M1-11/c/hyeonsu': ['I didn\'t expect Do Hyeonsu not to object.', '…The lad didn\'t withhold his vote — he couldn\'t cast it. He saw everything you did. Hear the rest from him.'],
-  'M2-01/c/watch': ['I was watching the order the auctioneer raised his hand in. I think I\'ll read it better next time.', 'That eye is nerve. And nerve is something you can put into a skill now. (He hands over the envelope for the crates.)'],
+  'M2-01/c/watch': ['I was watching the order the auctioneer raised his hand in. I think I\'ll read it better next time.', 'That eye is nerve. Train it on the auction floor. (He hands over the envelope for the crates.)'],
   'M2-01/c/nervous': ['Seeing my own name on a crate still feels strange.', 'It should. Start worrying when it stops feeling strange. (Handing over the envelope, he adds a sample regulation crate on top.)'],
   'M2-02/c/own': ['It\'s my fault. I went short on ice.', 'Anyone who says that doesn\'t lose the next crate. (He adds that the guild will cover the ice next time.)'],
   'M2-02/c/excuse': ['It was a long way to the auction hall.', 'You measured that distance. You packed that ice. Next time both are still yours.'],
@@ -549,7 +549,7 @@ export const STORY_CHOICES_EN: Record<string, [string, string]> = {
   'M2-06/c/camera_ok': ['Film away. Nobody knows me regardless.', 'Thank you! You\'re my first guest. (My cast stays in the final cut for a long while.)'],
   'M2-07/c/coop': ['I\'ll go with the guild party. I\'d rather go with people.', 'Good. That\'s a member\'s answer. (He puts my name on the next outing.)'],
   'M2-07/c/park': ['I\'ll buy a ticket for the fishing park. I\'d rather solve it with money.', 'The easy road is a road too. And the fee\'s on you. (The guild covers half of it anyway.)'],
-  'M2-07/c/boat': ['I\'ll go out on a boat. I\'ve been wanting to.', '…Boats are a later chapter. Still, I\'ll note that you asked.'],
+  'M2-07/c/boat': ['I\'ll go out on a boat. I\'ve been wanting to.', '…It\'s too early for boats. Still, I\'ll note that you asked.'],
   'M2-08/c/ask_rod': ['Why does this reel rod interest you?', '…I\'ve seen hands like that before. Another time. (He presses a lure into my hand. An old one.)'],
   'M2-08/c/just_fish': ['Three rockfish. That\'s enough for today.', 'The anglers who talk like that keep at it longest. (He gives me a little money — for the lamp battery, he says.)'],
   // 254차 — N24 The Shop Across the Street

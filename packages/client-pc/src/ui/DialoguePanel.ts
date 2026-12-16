@@ -60,7 +60,7 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
+import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, quoteSpeech, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { playSfx, SFX_RECIPES, type SfxName } from '../audio/SfxBank.js';   // 390차 — 일하는 동안 소리
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
@@ -1234,9 +1234,9 @@ export class DialoguePanel extends DraggablePanel {
     return ko.includes('{player}') || /\{[aA]ge/.test(ko) ? fillPlayerName(t(ko), GameState.player.nickname, GameState.playerAge) : ko;   // 359 나이 자리 표시
   }
 
-  /** 말은 따옴표 — 통째로 괄호(속말 · 몸짓)는 그대로 */
+  /** 말은 따옴표 — 통째로 괄호(속말 · 몸짓)는 그대로 · 말 앞뒤에 선 몸짓 괄호는 따옴표 밖(391 core `quoteSpeech`) */
   private static quote(text: string): string {
-    return /^\(.*\)$/s.test(text.trim()) ? text : `"${text}"`;
+    return quoteSpeech(text);
   }
 
   /** 큐의 박자 하나 */
@@ -1374,8 +1374,8 @@ export class DialoguePanel extends DraggablePanel {
     let named = false;
     return parts.map((p) => {
       if (/^\([^()]*\)$/.test(p.trim())) return p;
-      if (name && !named) { named = true; return `${name} — "${p}"`; }
-      return `"${p}"`;
+      if (name && !named) { named = true; return `${name} — ${quoteSpeech(p)}`; }
+      return quoteSpeech(p);
     });
   }
 
