@@ -9,7 +9,7 @@
  *  - 석독구(12 · 등대지기 손자) — 들뜬 반말 · 「~래」 · 「근데」 · 조사단 대학생을 「형들」이라 부른다.
  *  - 정옥선(71 · 만복상회 · 병실 → 요양 · 휠체어) — 짧은 반말 · 「앉아」 · 속정은 말 대신 몸짓.
  *  - 탁새벽(12 · 탁만수의 손자) — 반말 · 으쓱 · 「어른들은 왜 …」.
- * 주인공은 늘 존댓말(해요체) — 열두 살 둘에게도(아이들은 반말). 부를 때는 이름 + 씨(꼭 필요할 때만 — 대개 부르지 않는다).
+ * 주인공은 늘 존댓말 — 석대양 · 정옥선 · 열두 살 둘에게는 해요체(아이들은 반말), 어촌계에는 합니다체(396). 부를 때는 이름 + 씨(꼭 필요할 때만 — 대개 부르지 않는다).
  * 표시: 새 표시는 없다 — 옛 받는 답 · 보상 답의 표시(choice.m7_…)는 묶인 답이 남긴다.
  */
 
@@ -32,23 +32,23 @@ export const TALKS_M7: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(D, '왔나. 독도 갈 채비는 다 됐다고 들었네.', "You're here. I hear you're all set for Dokdo.", { act: 'look_up' }),
-        line(P, '네. 항해 계획도 승인받았고, 조사단 동행 허가도 났습니다.', 'Yes. My voyage plan was approved, and the permit to go with the survey team came through.'),
+        line(P, '네. 항해 계획도 승인받았고, 조사단 동행 허가도 났어요.', 'Yes. My voyage plan was approved, and the permit to go with the survey team came through.'),
         line(D, '서류는 사람이 내주는 거고. 독도는 바다가 내줘야 가는 데야.', 'Papers are something people give you. Dokdo is a place you only reach when the sea gives you leave.'),
         line(P, '바다가 내준다는 건… 날씨 말씀이세요?', 'When the sea gives leave... you mean the weather?'),
         line(D, '그래. 날씨가 문이야. 동도에 배를 댈 수 있는 날은 많지 않아. 열릴 때 가는 거지.', "That's right. The weather is the door. There aren't many days you can bring a boat in at Dongdo. You go when it opens."),
-        line(P, '열렸는지는 어떻게 압니까?', 'How will I know when it opens?'),
+        line(P, '열렸는지는 어떻게 알아요?', 'How will I know when it opens?'),
         line(D, '내가 여기 등대에서 풍속하고 파고를 보고 있다가, 됐다 싶으면 무전으로 신호를 주지.', "I watch the wind and the swell from this lighthouse, and when it looks right, I'll give you the signal over the radio.", { act: 'look_sea' }),
         line(D, '그리고 하나 더. 동도에 머무는 건 세 시간이야.', 'And one more thing. You get three hours on Dongdo.'),
         line(P, '세 시간이요?', 'Three hours?'),
-        line(D, '세 시간. 그 안에 보고, 적고, 뱃머리를 돌려야 해.', 'Three hours. In that time you look, you write it down, and you turn the bow around.'),
+        line(D, '세 시간이야. 그 안에 보고, 적고, 뱃머리를 돌려야 해.', 'Three hours. In that time you look, you write it down, and you turn the bow around.'),
       ], {
         choices: [
-          opt('wait', '신호를 기다리겠습니다', "I'll wait for your signal", {
-            say: ['신호 기다리겠습니다. 날씨가 허락할 때 가겠습니다.', "I'll wait for your signal. I'll go when the weather allows."], next: 'wait' }),
-          opt('hours', '왜 세 시간뿐입니까?', 'Why only three hours?', {
-            say: ['왜 세 시간뿐입니까? 더 있으면 안 됩니까?', "Why only three hours? Can't I stay longer?"], next: 'hours' }),
-          opt('afraid', '…솔직히 무섭습니다', "...Honestly, I'm scared", {
-            say: ['…막상 간다니 무섭습니다. 아버지가 지난 바다라서요.', "...Now that I'm actually going, I'm scared. It's the sea my father passed through."], next: 'afraid' }),
+          opt('wait', '신호를 기다릴게요', "I'll wait for your signal", {
+            say: ['신호 기다릴게요. 날씨가 허락할 때 갈게요.', "I'll wait for your signal. I'll go when the weather allows."], next: 'wait' }),
+          opt('hours', '왜 세 시간뿐이에요?', 'Why only three hours?', {
+            say: ['왜 세 시간뿐이에요? 더 있으면 안 돼요?', "Why only three hours? Can't I stay longer?"], next: 'hours' }),
+          opt('afraid', '…솔직히 무서워요', "...Honestly, I'm scared", {
+            say: ['…막상 간다니 무서워요. 아버지가 지난 바다라서요.', "...Now that I'm actually going, I'm scared. It's the sea my father passed through."], next: 'afraid' }),
         ],
         note: ['석대양 씨는 독도는 서류가 아니라 바다가 내줘야 가는 곳이라고 했다. 날씨가 열리면 등대에서 무전으로 신호를 주겠다고, 동도에 머무는 건 세 시간뿐이라고 했다.',
           "Daeyang said papers don't get you to Dokdo — the sea has to let you. When the weather opens he'll radio me from the lighthouse, and I'll have only three hours on Dongdo."],
@@ -56,14 +56,14 @@ export const TALKS_M7: StoryTalkDef[] = [
       wait: scene([
         line(D, '그래. 독도 앞바다는 하루에도 몇 번씩 얼굴을 바꿔. 열렸다 싶으면 닫히고.', 'Good. The sea off Dokdo changes its face several times a day. Just when it seems open, it closes.'),
         line(D, '됐다 싶으면 내가 부르지. 그 전에 나가면 안 돼. 기다리는 것도 항해야.', "When it's right, I'll call you. Don't go out before that. Waiting is part of the voyage too."),
-        line(P, '명심하겠습니다.', "I'll keep that in mind."),
+        line(P, '명심할게요.', "I'll keep that in mind."),
       ], {
         choices: [
-          opt('ok', '부르실 때까지 기다리겠습니다', "I'll wait until you call", {
-            say: ['알겠습니다. 부르실 때까지 기다리겠습니다.', "Understood. I'll wait until you call."],
+          opt('ok', '부르실 때까지 기다릴게요', "I'll wait until you call", {
+            say: ['알겠어요. 부르실 때까지 기다릴게요.', "Understood. I'll wait until you call."],
             end: endTalk({ accept: true, offer: 'wait_signal' }) }),
-          opt('battery', '신호를 놓치면 어떡합니까?', 'What if I miss the signal?', {
-            say: ['신호를 놓치면 어떡합니까? 무전기 배터리가 간당간당해서요.', "What if I miss the signal? My radio battery is running low."], next: 'battery' }),
+          opt('battery', '신호를 놓치면 어떡해요?', 'What if I miss the signal?', {
+            say: ['신호를 놓치면 어떡해요? 무전기 배터리가 간당간당해서요.', "What if I miss the signal? My radio battery is running low."], next: 'battery' }),
         ],
         note: ['석대양 씨는 독도 앞바다는 하루에도 몇 번씩 얼굴을 바꾼다며, 부르기 전에는 나가지 말라고 했다. 기다리는 것도 항해라고.',
           "Daeyang said the sea off Dokdo changes its face several times a day, and told me not to go out before he calls. Waiting is part of the voyage, he said."],
@@ -72,7 +72,7 @@ export const TALKS_M7: StoryTalkDef[] = [
         act(D, 'sigh'),
         line(D, '…예비 배터리도 안 챙기고 독도를 가나.', '...Heading for Dokdo without a spare battery?'),
         line(D, '지금 충전해 둬. 신호는 될 때까지 몇 번이고 다시 준다. 놓쳤다고 혼자 들어가지만 마. 그게 제일 위험해.', "Charge it now. I'll send the signal as many times as it takes. Just don't go in on your own because you missed it. That's the most dangerous thing."),
-        line(P, '네. 충전부터 하겠습니다.', "Yes. I'll charge it first."),
+        line(P, '네. 충전부터 할게요.', "Yes. I'll charge it first."),
       ], {
         end: endTalk({ accept: true, offer: 'battery' }),
         note: ['무전기 배터리 얘기를 꺼냈다가 한숨을 들었다. 신호는 몇 번이고 다시 줄 테니, 놓쳤다고 혼자 들어가지만 말라고 했다.',
@@ -81,7 +81,7 @@ export const TALKS_M7: StoryTalkDef[] = [
       hours: scene([
         line(D, '날씨 때문이지. 동도에 배를 대 둘 수 있는 시간은 바다가 정해. 세 시간 넘기면 돌아오는 길이 닫힐 수 있어.', "Because of the weather. The sea decides how long you can keep a boat at Dongdo. Go past three hours and the way back can close."),
         line(D, '그리고 거기는 사람이 오래 머물 데가 아니야. 지키는 사람들 자리지.', "And it isn't a place for people to linger. It belongs to the ones who guard it."),
-        line(P, '…보고, 적고, 돌아오겠습니다.', "...I'll look, write it down, and come back."),
+        line(P, '…보고, 적고, 돌아올게요.', "...I'll look, write it down, and come back."),
         line(D, '그래. 그거면 돼.', "Right. That's all it takes.", { act: 'nod' }),
       ], {
         end: endTalk({ accept: true, offer: 'ask_hours' }),
@@ -108,24 +108,24 @@ export const TALKS_M7: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(D, '왔나. 접안했다는 무전은 들었네.', "You're back. I heard on the radio that you made the landing.", { act: 'look_up' }),
-        line(P, '네. 동도에 배를 묶고 바위에 올라섰습니다.', 'Yes. I tied up at Dongdo and stepped up onto the rocks.'),
+        line(P, '네. 동도에 배를 묶고 바위에 올라섰어요.', 'Yes. I tied up at Dongdo and stepped up onto the rocks.'),
         line(D, '세 시간, 다 썼나.', 'Did you use all three hours?'),
-        line(P, '다 썼습니다. 그래도 모자랐습니다.', 'All of them. It still wasn\'t enough.'),
+        line(P, '다 썼어요. 그래도 모자랐어요.', 'All of them. It still wasn\'t enough.'),
         line(D, '거기가 자네 아버지가 지났던 바다 끝이야. 잘 봐 뒀겠지.', "That's the edge of the sea your father passed through. I hope you took a good look.", { act: 'look_sea' }),
-        line(P, '…네. 잘 봐 뒀습니다.', '...Yes. I took a good look.'),
+        line(P, '…네. 잘 봐 뒀어요.', '...Yes. I took a good look.'),
       ], {
         choices: [
-          opt('end', '바다의 끝에 다녀왔습니다', "I've been to the end of the sea", {
-            say: ['바다의 끝에 다녀왔습니다.', "I've been to the end of the sea."], next: 'sea_end' }),
-          opt('three', '세 시간이 짧았습니다', 'Three hours was short', {
-            say: ['세 시간이 짧았습니다.', 'Three hours was too short.'],
+          opt('end', '바다의 끝에 다녀왔어요', "I've been to the end of the sea", {
+            say: ['바다의 끝에 다녀왔어요.', "I've been to the end of the sea."], next: 'sea_end' }),
+          opt('three', '세 시간이 짧았어요', 'Three hours was short', {
+            say: ['세 시간이 짧았어요.', 'Three hours was too short.'],
             end: endTalk({ complete: 'three_hours',
               lineKo: '짧아야 해. 길면 돌아올 마음이 안 생겨. 세 시간 동안 다 보려고 하지 마. 하나만 제대로 보면 돼. 나머지는 다음에 또 가면 되지.',
               lineEn: "It's meant to be short. If it were long you wouldn't want to come back. Don't try to see everything in three hours. See one thing properly. The rest can wait for the next trip." }),
             note: ['세 시간이 짧았다고 했다. 석대양 씨는 짧아야 돌아올 마음이 생긴다며, 하나만 제대로 보면 된다고 했다.',
               "I said three hours was short. Daeyang said it has to be short or you'd never want to come back — see one thing properly, and that's enough."] }),
           opt('light', '신호 주셔서 고맙습니다', 'Thank you for the signal', {
-            say: ['신호 주셔서 고맙습니다. 돌아오는 길에 등대 불빛이 보이니까 마음이 놓였습니다.', 'Thank you for the signal. On the way back, seeing the lighthouse light put my mind at ease.'], next: 'light' }),
+            say: ['신호 주셔서 고맙습니다. 돌아오는 길에 등대 불빛이 보이니까 마음이 놓였어요.', 'Thank you for the signal. On the way back, seeing the lighthouse light put my mind at ease.'], next: 'light' }),
         ],
         note: ['독도에서 돌아와 석대양 씨에게 동도에 다녀온 이야기를 했다. 거기가 아버지가 지났던 바다 끝이라는 말에, 대답이 잘 나오지 않았다.',
           "Back from Dokdo, I told Daeyang about Dongdo. When he said it was the edge of the sea my father passed through, the words didn't come easily."],
@@ -161,7 +161,7 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(P, '조사선이요? 낚싯대는 챙겨 왔는데요.', "The survey boat? I brought my rod, though."),
         line(C, '대는 쓴다. 근데 잡는 게 아니다. 재고 놓는 거다.', "You'll use the rod. But you're not catching. You measure and let go."),
         line(P, '재고… 놓는다고요?', 'Measure... and let go?'),
-        line(C, '표본 세 마리. 올라오는 대로 길이 재고, 사진 한 장 남기고, 그 자리에서 놓아준다.', 'Three specimens. Whatever comes up, you measure the length, take one photo, and release it right there.'),
+        line(C, '표본은 세 마리다. 올라오는 대로 길이 재고, 사진 한 장 남기고, 그 자리에서 놓아준다.', 'Three specimens. Whatever comes up, you measure the length, take one photo, and release it right there.'),
         line(P, '기록은 누가 합니까?', 'Who keeps the records?'),
         line(C, '조사단이 한다. 저기 계측판 든 대학생들. 너는 올리고, 재고, 놓기만 해.', 'The survey team. Those university students with the measuring boards. You just bring it up, measure it, and let it go.'),
       ], {
@@ -443,10 +443,10 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(O, '얘기는 앉아서 하는 거고, 고기는 서서 하는 거지. 그 자리에서 도다리 한 마리 올리고 와. 얘기는 그다음이다.', "Stories you tell sitting down; fish you do standing up. Go bring up a flounder from that spot. The story comes after."),
       ], {
         choices: [
-          opt('wait', '다녀와서 천천히 듣겠습니다', "I'll come back and hear it properly", {
+          opt('wait', '다녀와서 천천히 들을게요', "I'll come back and hear it properly", {
             end: endTalk({ accept: true, offer: 'take_time' }) }),
-          opt('first', '먼저 도다리부터 올려 오겠습니다', "I'll bring up the flounder first", {
-            say: ['먼저 도다리부터 올려 오겠습니다. 그 자리에서요.', "I'll bring up the flounder first. From that spot."], next: 'first' }),
+          opt('first', '먼저 도다리부터 올려 올게요', "I'll bring up the flounder first", {
+            say: ['먼저 도다리부터 올려 올게요. 그 자리에서요.', "I'll bring up the flounder first. From that spot."], next: 'first' }),
         ],
         note: ['정옥선 씨가 사진 속 천막 귀퉁이를 짚었다. 비가 새서 자기가 덧댄 자리라고 했다. 얘기는 그 자리에서 도다리를 올리고 온 다음이라고.',
           "Okseon pointed to a corner of the tent in the photo — where she had patched it when the rain came through. The story would come after I brought up a flounder from that spot."],
@@ -522,7 +522,7 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(P, '내려앉은 데요? 볼 때마다 그대로던데요.', 'The part that caved in? It looks the same every time I pass.'),
         line(C, '그거 세운다. 이번엔.', "We're putting it back up. This time."),
         line(P, '복구하신다고요?', "You're going to rebuild it?"),
-        line(C, '자재, 인력, 기부. 셋 다 든다. 다 합치면 삼천만이다.', 'Materials, labor, donations. It takes all three. Thirty million won all told.'),
+        line(C, '자재하고 인력, 기부까지 셋 다 든다. 다 합치면 삼천만이다.', 'Materials, labor, donations. It takes all three. Thirty million won all told.'),
         line(P, '삼천만 원이요…', 'Thirty million won...'),
         line(C, '네가 모아.', 'You raise it.'),
         line(P, '제가요?', 'Me?'),
@@ -593,8 +593,8 @@ export const TALKS_M7: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(P, '삼천만 원, 다 모였습니다.', 'The thirty million is all raised.'),
-        line(C, '삼천. 됐다. 장부 맞춰 봤다.', "Thirty. Done. I've checked it against the ledger.", { act: 'nod' }),
-        line(P, '계원분들이 조금씩 보태 주셨어요.', 'The members each chipped in a little.'),
+        line(C, '삼천 됐다. 장부도 맞춰 봤다.', "Thirty. Done. I've checked it against the ledger.", { act: 'nod' }),
+        line(P, '계원분들이 조금씩 보태 주셨습니다.', 'The members each chipped in a little.'),
         line(C, '네가 준 만큼 돌아온 거다.', "It came back to you as much as you'd given."),
         line(C, '이제 네가 주는 쪽이야. 허가증 받던 날 한 말, 기억하지.', "Now you're the one who gives. You remember what I said the day you got your permit."),
         line(P, '…네.', '...I do.'),
@@ -653,12 +653,12 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(O, '그리고 상에 올릴 회. 세 접시. 그건 네가 떠라.', "And the sashimi for the table. Three plates. That you'll slice."),
       ], {
         choices: [
-          opt('push', '휠체어는 제가 밀겠습니다', "I'll push the wheelchair", {
-            say: ['가위는 제가 쥐여 드리겠습니다. 휠체어도 제가 밀겠습니다.', "I'll put the scissors in your hand. And I'll push the wheelchair too."], next: 'push' }),
+          opt('push', '휠체어는 제가 밀게요', "I'll push the wheelchair", {
+            say: ['가위는 제가 쥐여 드릴게요. 휠체어도 제가 밀게요.', "I'll put the scissors in your hand. And I'll push the wheelchair too."], next: 'push' }),
           opt('health', '몸은 정말 괜찮으세요?', 'Are you really well enough?', {
-            say: ['몸은 정말 괜찮으세요? 식에 나오셔도 됩니까?', 'Are you really well enough? Is it all right for you to come to the ceremony?'], next: 'health' }),
+            say: ['몸은 정말 괜찮으세요? 식에 나오셔도 돼요?', 'Are you really well enough? Is it all right for you to come to the ceremony?'], next: 'health' }),
           opt('cry', '자르시는 걸 보면 울 것 같아요', "I think I'll cry watching you cut it", {
-            say: ['테이프 자르시는 걸 보면, 제가 울 것 같습니다.', "When I see you cut the tape, I think I'll cry."], next: 'cry' }),
+            say: ['테이프 자르시는 걸 보면, 제가 울 것 같아요.', "When I see you cut the tape, I think I'll cry."], next: 'cry' }),
         ],
         note: ['정옥선 씨가 재개관식 테이프는 휠체어를 타고 가서 자기가 자르겠다고 했다. 나는 옆에서 가위를 쥐여 드리고, 상에 올릴 회 세 접시를 떠야 한다.',
           "Okseon said she would go to the reopening in her wheelchair and cut the tape herself. My job was to put the scissors in her hand and slice three plates of sashimi for the table."],
@@ -670,7 +670,7 @@ export const TALKS_M7: StoryTalkDef[] = [
       ], {
         choices: [
           opt('ok', '가위만 잘 쥐여 드릴게요', "I'll just hand you the scissors", {
-            say: ['알겠습니다. 가위만 잘 쥐여 드릴게요.', "Understood. I'll just put the scissors in your hand."],
+            say: ['알겠어요. 가위만 잘 쥐여 드릴게요.', "Understood. I'll just put the scissors in your hand."],
             end: endTalk({ accept: true, offer: 'push_chair' }) }),
           opt('together', '손이 떨리시면 같이 잡고 자를까요?', 'If your hands shake, shall we cut it together?', { next: 'together' }),
         ],
@@ -721,11 +721,11 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(O, '나는 좌판으로 간다.', "I'm going back to my stall."),
       ], {
         choices: [
-          opt('scissors', '가위 쥐여 드릴 때 손이 떨렸습니다', 'My hands shook handing you the scissors', {
-            say: ['가위를 쥐여 드릴 때 손이 떨렸습니다. 정옥선 씨 손도요.', 'My hands were shaking when I gave you the scissors. Yours were too, Okseon.'], next: 'scissors' }),
-          opt('all', '이 방은 다들 것입니다', 'This room belongs to everyone', { next: 'all' }),
+          opt('scissors', '가위 쥐여 드릴 때 손이 떨렸어요', 'My hands shook handing you the scissors', {
+            say: ['가위를 쥐여 드릴 때 손이 떨렸어요. 정옥선 씨 손도요.', 'My hands were shaking when I gave you the scissors. Yours were too, Okseon.'], next: 'scissors' }),
+          opt('all', '이 방은 다들 거예요', 'This room belongs to everyone', { next: 'all' }),
           opt('ice', '좌판 얼음은 제가 먼저 깔아 둘게요', "I'll lay the ice at your stall first", {
-            say: ['좌판으로 가실 때 얼음은 제가 먼저 깔아 두겠습니다.', "When you go back to the stall, I'll have the ice laid out first."],
+            say: ['좌판으로 가실 때 얼음은 제가 먼저 깔아 둘게요.', "When you go back to the stall, I'll have the ice laid out first."],
             end: endTalk({ complete: 'lay_ice',
               lineKo: '…그건 원래 네 일이었지. 처음부터. 좌판 앞은 휠체어 들어갈 만큼만 비워 둬. 앉아서라도 내 좌판은 내가 본다.',
               lineEn: "...That was always your job. From the very start. Leave just enough room in front of the stall for the wheelchair. Sitting or not, I mind my own stall." }),

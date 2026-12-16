@@ -12,6 +12,7 @@
  *  - 정옥선(71 · 만복상회 · 입원 중): 무뚝뚝한 반말 · 「너」 · 걱정을 꾸지람으로 한다.
  *  - 고만석(58 · 고래마루 선장): 험상궂은 반말 · 「자네」 · 「-다」 「-냐」 · 말끝을 툭 자른다.
  *  - 동명항 어촌계(계장): 짧게, 규칙으로 · 「너」. 주인공은 부르는 말 없이 합니다체.
+ * 주인공 말끝 — 오세라 · 연태오 · 석대양 · 단철호 · 정옥선 · 고만석 = 해요체, 어촌계 = 합니다체(396).
  * 남기는 표시: 없음(옛 답의 표시가 그대로 붙는다).
  */
 
@@ -45,10 +46,10 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(SERA, '컵라면은 셀프예요. 물은 저기.', "Cup noodles are self-serve. Hot water's over there."),
       ], {
         choices: [
-          opt('stay_pay', '신세 지겠습니다. 라면값은 제가 낼게요', "I'll impose on you. I'll pay for the noodles", {
-            say: ['신세 좀 지겠습니다. 라면값은 제가 낼게요.', "I'll impose on you a little. I'll pay for the noodles."],
+          opt('stay_pay', '신세 좀 질게요. 라면값은 제가 낼게요', "I'll impose on you. I'll pay for the noodles", {
+            say: ['신세 좀 질게요. 라면값은 제가 낼게요.', "I'll impose on you a little. I'll pay for the noodles."],
             next: 'pay' }),
-          opt('ask_ferry', '결항이 자주 있어요? 아침엔 배가 뜹니까?', 'Are cancellations common? Will the boat run in the morning?', {
+          opt('ask_ferry', '결항이 자주 있어요? 아침엔 배가 떠요?', 'Are cancellations common? Will the boat run in the morning?', {
             next: 'ferry' }),
           opt('ask_night_shop', '밤에 혼자 가게를 보세요? 손님도 없을 텐데요', "You keep the shop alone at night? There can't be many customers", {
             next: 'night' }),
@@ -72,7 +73,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(SERA, '그러니까 오늘 밤만 생각해요. 난로, 라면, 잠. 그 셋이면 살아요.', "So just think about tonight. Heater, noodles, sleep. With those three, you'll live."),
       ], {
         choices: [
-          opt('three', '난로, 라면, 잠. 알겠습니다', 'Heater, noodles, sleep. Got it', {
+          opt('three', '난로, 라면, 잠. 알겠어요', 'Heater, noodles, sleep. Got it', {
             end: endTalk({ accept: true, offer: 'ask_ferry' }),
             note: ['아침엔 배가 뜨느냐고 물었다. 섬에선 내일 일을 오늘 모른다며, 난로와 라면과 잠, 그 셋이면 산다고 했다.',
               "I asked whether the boat would run in the morning. On the island you don't know tomorrow today, Sera said — heater, noodles, sleep, and you'll live."] }),
@@ -109,7 +110,7 @@ export const TALKS_M6: StoryTalkDef[] = [
       start: scene([
         line(SERA, '살았네요.', 'You made it.', { act: 'look_up' }),
         line(P, '네. 생각보다 긴 밤이었어요.', 'Yes. It was a longer night than I expected.'),
-        line(SERA, '결항 하룻밤. 섬은 원래 이래요.', "One cancelled night. That's the island for you."),
+        line(SERA, '결항이면 섬은 원래 이래요.', "One cancelled night. That's the island for you."),
         line(P, '난로 덕분에 버텼어요.', 'The heater got me through.'),
         line(SERA, '이제 울릉 사람 반은 됐어요.', "You're half an Ulleung person now."),
       ], {
@@ -303,7 +304,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(D, '혹시, 고진태 선장 자식인가?', "Are you, by any chance, Captain Go Jintae's child?"),
       ], {
         choices: [
-          opt('yes_father', '네. 고진태 선장이 제 아버지입니다', 'Yes. Captain Go Jintae is my father', {
+          opt('yes_father', '네. 고진태 선장이 제 아버지예요', 'Yes. Captain Go Jintae is my father', {
             next: 'yes' }),
           opt('ask_how', '제 아버지를 어떻게 아세요?', 'How do you know my father?', {
             next: 'how' }),
@@ -335,7 +336,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(D, '기상 적는 거 좀 도와주게. 다 적고 얘기하지. 서두르면 틀리게 말해.', "Help me with the weather. We'll talk once it's written. Rush it and I'll tell it wrong."),
       ], {
         choices: [
-          opt('help', '그럼 기상부터 돕겠습니다', "Then I'll help with the weather first", {
+          opt('help', '그럼 기상부터 도울게요', "Then I'll help with the weather first", {
             end: endTalk({ accept: true, offer: 'ask_how' }),
             note: ['아버지를 어떻게 아느냐고 물었다. 등대지기는 배를 보는 사람이고 그중에 오래 남는 배가 있다며, 기상을 다 적고 얘기하자고 했다.',
               "I asked how he knew my father. A keeper watches boats, Daeyang said, and some boats stay with you; we'd talk once the weather was written."] }),
@@ -346,7 +347,7 @@ export const TALKS_M6: StoryTalkDef[] = [
       fish: scene([
         line(D, '…그것도 좋지. 고기 잡는 손이 기상도 잘 적어.', "...That's good too. Hands that catch fish write the weather well."),
         line(D, '등대 아래 바위, 물이 돌아 나가는 쪽에 서게. 부시리는 거기 붙어.', "On the rocks below, stand where the water turns and runs out. That's where amberjack hold."),
-        line(P, '한 마리 올리고 올라오겠습니다.', "I'll land one and come back up."),
+        line(P, '한 마리 올리고 올라올게요.', "I'll land one and come back up."),
         line(D, '그때 기상 좀 도와주게. 얘기가 더 잘 들릴 거야.', "Then help me with the weather. You'll hear the story better then."),
       ], {
         end: endTalk({ accept: true, offer: 'fish_first' }),
@@ -431,7 +432,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(DAN, '가을 밤이면 우럭이요. 30 넘는 놈도 나와요.', "On autumn nights, black rockfish. Ones over thirty turn up too."),
         line(P, '30센티요?', 'Thirty centimetres?'),
         act(DAN, 'laugh'),
-        line(DAN, '30 이상. 그 밑은 그냥 우럭이고, 그 위부터 인천 우럭이죠.', "Thirty and up. Below that it's just rockfish. Above it, it's Incheon rockfish."),
+        line(DAN, '30은 넘어야죠. 그 밑은 그냥 우럭이고, 그 위부터 인천 우럭이에요.', "Thirty and up. Below that it's just rockfish. Above it, it's Incheon rockfish."),
         line(DAN, '저는 퇴근길에 잠깐만 볼게요. 집에 가야 해서.', "I'll just watch for a bit on my way home. I've got to get back."),
         line(P, '(그러면서 넥타이부터 푸시네…)', "(And yet he's loosening his tie...)"),
       ], {
@@ -502,7 +503,7 @@ export const TALKS_M6: StoryTalkDef[] = [
       start: scene([
         line(P, '단철호 씨, 30 넘었어요.', "Cheol-ho, this one's over thirty."),
         line(DAN, '어디… 30 넘었네.', "Let's see... Over thirty, all right.", { act: 'peer' }),
-        line(DAN, '인천 열렸어요. 이제 이 부두는 그쪽 부두이기도 해요.', "Incheon's open to you now. This pier is yours too."),
+        line(DAN, '이제 이 부두는 그쪽 부두이기도 해요.', "Incheon's open to you now. This pier is yours too."),
         line(P, '벌써 시간이 이렇게 됐네요.', 'Look how late it is already.'),
         act(DAN, 'laugh'),
         line(DAN, '잠깐이 두 시간 됐네. 늘 그래요.', "'Just a bit' turned into two hours. Always does."),
@@ -669,7 +670,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '셔터가 내려져 있었어요. 지나가는 분들이 다 쳐다보시더라고요.', 'The shutter was down. Everyone walking past was looking at it.'),
         line(OK, '그래서 부른 거다. 좌판, 네가 봐.', "That's why I called you. You mind the stall."),
         line(P, '제가요?', 'Me?'),
-        line(OK, '사흘만. 재고랑 손님이랑 가격.', 'Just three days. The stock, the customers, the prices.'),
+        line(OK, '사흘만 봐. 재고하고 손님하고 가격까지.', 'Just three days. The stock, the customers, the prices.'),
         line(P, '팔 물건은요?', 'What do I sell?'),
         line(OK, '빈 좌판엔 손님이 안 선다. 위판에서 세 건은 받아 놔.', "Nobody stops at an empty stall. Get three lots from the auction."),
         line(P, '값은… 틀리면 어떡하죠.', "And the prices... what if I get them wrong?"),
@@ -743,7 +744,7 @@ export const TALKS_M6: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(P, '사흘, 다 봤어요.', "I've done the three days."),
-        line(OK, '사흘. 봤지. 좌판이 뭔지.', "Three days. Now you've seen. What a stall is."),
+        line(OK, '사흘 봤으면, 좌판이 뭔지 알았겠지.', "Three days. Now you've seen. What a stall is."),
         line(P, '생각보다 앉아 있을 틈이 없었어요.', "I hardly had a moment to sit down."),
         line(OK, '그렇지.', "That's right."),
         line(OK, '이제 얼음 나르는 게 왜 먼저였는지 알겠지.', "Now you know why hauling ice came first."),
@@ -814,13 +815,13 @@ export const TALKS_M6: StoryTalkDef[] = [
       ], {
         choices: [
           opt('remember_bow', '기억해요. 뱃머리였어요. 그날 멀미가 심했죠', 'I remember. The bow. I was badly seasick that day', {
-            say: ['기억합니다. 뱃머리였어요. 그날 멀미가 심했죠.', 'I remember. It was the bow. I was terribly seasick that day.'],
+            say: ['기억해요. 뱃머리였어요. 그날 멀미가 심했죠.', 'I remember. It was the bow. I was terribly seasick that day.'],
             next: 'bow' }),
           opt('ask_why', '배를 왜 내놓으세요? 고래마루는 고만석 씨 배잖아요', "Why sell her? The Goraemaru is your boat, Manseok", {
             say: ['배를 왜 내놓으세요? 고래마루는 고만석 씨 배잖아요.', "Why sell her? The Goraemaru is your own boat, Manseok."],
             next: 'why' }),
           opt('just_fish', '손님으로 타면, 저는 낚시만 하면 돼요?', 'As a fare, do I just fish?', {
-            say: ['손님으로 타면 저는 낚시만 하면 됩니까? 일손은 안 거들고요?', "If I ride as a fare, do I just fish? Not lend a hand?"],
+            say: ['손님으로 타면 저는 낚시만 하면 돼요? 일손은 안 거들고요?', "If I ride as a fare, do I just fish? Not lend a hand?"],
             next: 'fish' }),
         ],
         note: ['고만석 씨가 고래마루를 내놓는다고 했다. 마지막 출항에 일손이 아니라 손님으로 방어진에 오라며, 처음 탔을 때 어디 앉았는지 기억하느냐고 물었다.',
@@ -860,7 +861,7 @@ export const TALKS_M6: StoryTalkDef[] = [
             note: ['손님이면 낚시만 하면 되느냐고 물었다. 고만석 씨는 손님이 왜 일을 하냐며, 남의 배에서 손님 노릇 하는 법을 잊으면 제 손님도 못 본다고 했다.',
               "I asked if, as a fare, I'd just fish. Why would a fare work, Manseok said — forget how to be a fare on another's boat and you can't look after your own."] }),
           opt('no_seasick', '마지막이니까 멀미는 안 할게요. 약속은 못 하지만요', "It's the last trip, so no seasickness. I can't promise, though", {
-            say: ['마지막이니까 이번엔 멀미 안 하겠습니다. 약속은 못 하지만요.', "It's the last trip, so I won't get seasick this time. Can't promise, though."],
+            say: ['마지막이니까 이번엔 멀미 안 할게요. 약속은 못 하지만요.', "It's the last trip, so I won't get seasick this time. Can't promise, though."],
             next: 'seasick' }),
         ],
       }),
@@ -897,7 +898,7 @@ export const TALKS_M6: StoryTalkDef[] = [
             say: ['고해나 씨 키가 고만석 씨보다 부드러웠어요.', "Haena's steering was smoother than yours, Manseok."],
             next: 'haena' }),
           opt('no_record', '조황은 적지 않았어요. 오늘은 그게 맞는 것 같았어요', "I didn't log the catch. It felt right today", {
-            say: ['조황은 적지 않았습니다. 오늘은 그게 맞는 것 같았어요.', "I didn't log the catch. Today, that felt right."],
+            say: ['조황은 적지 않았어요. 오늘은 그게 맞는 것 같았어요.', "I didn't log the catch. Today, that felt right."],
             next: 'no_record' }),
         ],
         note: ['고래마루의 마지막 항차가 끝났다. 고해나 씨가 키를 잡는 동안 고만석 씨는 갑판에 앉아 손님처럼 바다를 봤는데, 자기도 처음이라고 했다.',
@@ -947,8 +948,8 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '네. 언젠가는요.', 'Yes. Someday.'),
         line(C, '언젠가로는 못 간다. 원거리 항해 계획부터 내라.', "You can't get there on someday. Submit a long-range voyage plan first."),
         line(P, '계획서요?', 'A plan?'),
-        line(C, '기상, 정비, 비상. 세 가지를 서류로.', "Weather, maintenance, contingency. All three, on paper."),
-        line(P, '…서류가 꽤 많겠네요.', "...That's going to be a lot of paperwork."),
+        line(C, '기상, 정비, 비상계획 세 가지를 서류로 내라.', "Weather, maintenance, contingency. All three, on paper."),
+        line(P, '…서류가 꽤 많겠습니다.', "...That's going to be a lot of paperwork."),
         line(C, '독도는 서류로 가는 바다다.', 'Dokdo is a sea you reach by paperwork.'),
         line(C, '비상 보급도 세 점 갖춰 놔. 뭘 넣을지는 네가 정해.', "And put together three items of emergency stores. What goes in is your call."),
       ], {
@@ -1019,7 +1020,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(C, '비상계획. 연료 예비량. 여기 한 번 고쳤군.', "Contingency. Fuel reserve. You've corrected this once."),
         line(P, '…네.', '...Yes.'),
         act(C, 'silence'),
-        line(C, '승인.', 'Approved.'),
+        line(C, '승인한다.', 'Approved.'),
         line(C, '마지막 자격이다. 남은 건 조사 동행 허가뿐이야.', "That's the last qualification. All that's left is the survey escort permit."),
       ], {
         choices: [
@@ -1066,10 +1067,10 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '조사 동행이요?', 'Survey escort?'),
         line(C, '독도 학술조사단이 배를 띄운다. 거기 따라붙는 허가다.', "The Dokdo research survey is sending out boats. This permit lets you go with them."),
         line(P, '허가는 어떻게 받습니까?', 'How do I get it?'),
-        line(C, '세 문이야. 레벨, 해양관광업, 그리고 조행록 여섯째 장.', "Three gates. Your level, marine tourism, and the sixth chapter of your fishing log."),
+        line(C, '세 문이야. 바다에서 보낸 날, 해양관광업, 그리고 지금 맡은 일.', "Three gates. Your level, marine tourism, and the sixth chapter of your fishing log."),
         line(P, '해양관광업은 제주에서 받았습니다.', 'I got marine tourism in Jeju.'),
-        line(C, '그건 열렸다. 조행록은 지금 하는 일 마치면 찬다.', "That one's open. The log will fill once you finish what you're doing now."),
-        line(C, '남은 건 레벨이다. 160. 그건 바다에서 보낸 날로만 찬다.', "What's left is your level. One sixty. That only fills with days spent at sea."),
+        line(C, '그 문은 열렸다. 지금 맡은 일도 마치면 열린다.', "That one's open. The log will fill once you finish what you're doing now."),
+        line(C, '남은 건 바다에서 보낸 날이다. 그건 누가 대신 채워 줄 수 없다.', "What's left is your level. One sixty. That only fills with days spent at sea."),
         line(P, '셋 다 채우면요?', 'And once all three are filled?'),
         line(C, '독도다.', 'Dokdo.'),
       ], {
@@ -1089,7 +1090,7 @@ export const TALKS_M6: StoryTalkDef[] = [
       fill: scene([
         line(C, '그래. 그 문은 서류로 열리는 게 아니라, 네가 바다에서 보낸 날로 열린다.', "Good. That gate doesn't open with paperwork. It opens with the days you spend at sea."),
         line(C, '손님 태우고, 물때 보고, 다치지 말고.', "Take fares, read the tides, don't get hurt."),
-        line(P, '그러다 보면 오겠죠.', "And it'll come in time."),
+        line(P, '그러다 보면 오겠지요.', "And it'll come in time."),
         line(C, '온다.', 'It comes.', { act: 'nod' }),
       ], {
         end: endTalk({ accept: true, offer: 'fill_gates' }),

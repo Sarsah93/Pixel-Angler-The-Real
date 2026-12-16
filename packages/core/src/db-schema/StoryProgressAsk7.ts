@@ -19,9 +19,9 @@ export const PROGRESS_ASKS_7: Record<string, ProgressAskDef[]> = {
   ],
   'M5-02': [
     pa(['표지 밖에서 캘 건 다 캤나?', 'Got everything you need from outside the markers?'],
-      ['…아직 다 캐지 못했습니다.', '...Not all of it yet.'],
+      ['…아직 다 캐지 못했어요.', '...Not all of it yet.'],
       ['표지석부터 눈으로 확인하고, 그 밖에서만 캐게. 안쪽이면 손 떼고, 해녀가 보고 있거든 먼저 인사하게.',
-        "Check the marker stones with your own eyes first and only gather outside them. If you're inside, hands off — and if a haenyeo is watching, greet her first."]), // 0 — 표지 밖에서 세 개체
+        "Check the marker stones with your own eyes first and only gather outside them. If you're inside, hands off — and if a haenyeo is watching, greet her first."]), // 0 — 표지 밖에서 세 개
   ],
   'N01-1': [
     pa(['손주 생일상에 올릴 도다리는 낚았나?', "Caught the flounder for the grandchild's birthday table?"],

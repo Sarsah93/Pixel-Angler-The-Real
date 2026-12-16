@@ -102,10 +102,10 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   ],
   'M6-09': [
     pa(['방어진으로 돌아올 날은 정했나?', 'Decided when you are coming back to Bangeojin?'],
-      ['…아직 날을 못 정했습니다.', "...I haven't set a day yet."],
+      ['…아직 날을 못 정했어요.', "...I haven't set a day yet."],
       ['급할 건 없다. 오거든 곧장 부두로 와라. 고래마루는 늘 묶던 자리에 있다.', "No rush. When you come, head straight to the pier. The Goraemaru is tied up where she always is."]), // 0 — 울산 방어진으로
     pa(['마지막 출항이다. 손님으로 탈 거냐?', "It's her last trip out. Coming aboard as a passenger?"],
-      ['…조금만 기다려 주십시오. 곧 오르겠습니다.', "...Give me a moment. I'll be aboard soon."],
+      ['…조금만 기다려 주세요. 곧 오를게요.', "...Give me a moment. I'll be aboard soon."],
       ['그래. 이번엔 해나가 키를 잡는다. 너는 손님이니까 처음 탔을 때 앉았던 자리에 앉아 있으면 된다.', "Right. Haena has the wheel this time. You're a passenger, so just sit where you sat the first time."]), // 1 — 마지막 출항 손님
   ],
   'N08-1': [
@@ -182,7 +182,7 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   // ── 연태오 ──
   'M6-02': [
     pa(['파퍼로 부시리, 올렸어요?', 'Landed an amberjack on the popper?'],
-      ['…아직입니다. 파퍼만 열심히 끌고 있습니다.', '...Not yet. Just dragging the popper around.'],
+      ['…아직이에요. 파퍼만 열심히 끌고 있어요.', '...Not yet. Just dragging the popper around.'],
       ['말 안 하기로 했는데 하나만요. 파퍼는 끌 때가 아니라 멈출 때 물어요. 여름이나 가을 바다에서 잠깐씩 쉬어 줘요.', "I said I wouldn't talk, but just one thing. A popper gets hit on the pause, not the pull. Out on the summer or autumn sea, give it little rests."]), // 0 — 파핑 부시리
   ],
   'N15-2': [

@@ -69,10 +69,10 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   'M6-05': [
     // 388차 — 「돌았니?」(정옥선 말투 아님) · 「너까지 허리 다치면」(다친 사람이 없다) 고침
     pa(['세 집 다 돌았냐?', 'Have you done all three places?'],
-      ['…아직 다 돌지 못했습니다.', "...Not all of them yet."],
+      ['…아직 다 돌지 못했어요.', "...Not all of them yet."],
       ['한 번에 몰아 들지 말고 하나씩 날라. 바닥 젖었다.', "Don't carry them all at once. One at a time. The ground's wet."]),   // 0 — 세 집 문 앞
     pa(['줄 거 있다니까. 안 받아 갈 거냐?', "I said I've something for you. Aren't you taking it?"],
-      ['…조금 있다가 받겠습니다.', "...In a little while."],
+      ['…조금 있다가 받을게요.', "...In a little while."],
       ['그래. 외출증 시간 안에만 와. 그 뒤엔 도로 머리맡에 들어간다.', "All right. Just come before my pass runs out. After that it goes back by my bed."]),   // 1 — 조행록 마지막 권 받기
   ],
   'M6-06': [
@@ -85,18 +85,18 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   ],
   'M7-04': [
     pa(['그 자리에서 도다리는 올려 봤어?', 'Landed a flounder from that spot yet?'],
-      ['…아직 올리지 못했습니다.', "...I haven't landed one yet."],
+      ['…아직 올리지 못했어요.', "...I haven't landed one yet."],
       ['사진 속 네가 서 있던 그 자리다. 도다리는 바닥에 붙어 사니까 봉돌을 바닥까지 내려서 기다려라.', 'The very spot where you stood in that photo. Flounder hug the bottom, so get your sinker all the way down and wait.']),   // 0 — 같은 자리 도다리
     pa(['그 사진, 같이 좀 보겠니?', 'Shall we look at that photo together?'],
-      ['…다음에 가져와서 보여 드리겠습니다.', "...I'll bring it next time and show you."],
+      ['…다음에 가져와서 보여 드릴게요.', "...I'll bring it next time and show you."],
       ['그래, 가져와라. 얘기가 기니까 앉을 시간 넉넉할 때 오고.', "All right, bring it. It's a long story, so come when you have time to sit."]),   // 1 — 병실에서 사진 보기
   ],
   'M7-06': [
     pa(['상에 올릴 회는 다 떴어?', 'Are the plates for the table all sliced?'],
-      ['…아직 다 뜨지 못했습니다.', "...I haven't finished slicing them yet."],
+      ['…아직 다 뜨지 못했어요.', "...I haven't finished slicing them yet."],
       ['사람들 다 오는 상이다. 쿨러 얼음 아끼지 말고, 결 따라 차분히 떠라.', "Everyone's coming to this table. Don't skimp on cooler ice, and slice calmly along the grain."]),   // 0 — 회 세 접시
     pa(['이제 식 시작해도 되겠니?', 'Shall we start the ceremony now?'],
-      ['…조금만 더 있다가 하겠습니다.', "...Let's wait just a little longer."],
+      ['…조금만 더 있다가 할게요.', "...Let's wait just a little longer."],
       ['그래라. 준비되면 와서 가위 쥐여 줘. 손 떨려도 내가 자른다.', "Fine. When you're ready, come put the scissors in my hand. Shaking or not, I'll cut it."]),   // 1 — 재개관식 참석
   ],
   'N19-7': [
@@ -176,15 +176,15 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   // ── 석대양 ──
   'M6-03': [
     pa(['등대 아래서 부시리는 올려 봤나?', 'Landed an amberjack below the lighthouse?'],
-      ['…아직 낚지 못했습니다.', "...I haven't caught one yet."],
+      ['…아직 낚지 못했어요.', "...I haven't caught one yet."],
       ['부시리는 힘이 좋은 놈이야. 걸리면 서두르지 말고 힘이 빠질 때까지 버티게.', "Amberjack are strong fish. When one's on, don't hurry. Hold on till it tires."]),   // 0 — 등대 아래 부시리
     pa(['기상 적는 거, 좀 도와주겠나?', 'Will you help me with the weather log?'],
-      ['…조금 이따가 와서 돕겠습니다.', "...I'll come help in a little while."],
+      ['…조금 이따가 와서 도울게요.', "...I'll come help in a little while."],
       ['알겠네. 풍속, 파고, 시정을 다 적고 나서 천천히 얘기하세.', "Very well. Once wind, waves and visibility are all written down, we'll talk at our leisure."]),   // 1 — 기상 관측 돕기
   ],
   'M7-01': [
     pa(['동도엔 닿았나?', 'Have you made the east islet?'],
-      ['…아직 접안하지 못했습니다.', "...I haven't been able to berth yet."],
+      ['…아직 접안하지 못했어요.', "...I haven't been able to berth yet."],
       ['날씨가 문이야. 닫혔으면 기다리게. 바다가 열어 줄 때 가면 내가 등대에서 신호 주지.', "The weather is the door. If it's shut, wait. Go when the sea opens it, and I'll signal you from the lighthouse."]),   // 0 — 독도 동도 접안
   ],
 

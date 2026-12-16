@@ -525,20 +525,20 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'M5-01': E(
     "Unjin Harbour. Arrival procedures for an outside port, and the harbour dues. I handed over the papers and the clerk said something in dialect. I had to ask three times. Do Hyeonsu laughed beside me. In Jeju both the sea and the speech are different. Without the chief's letter it would have taken another day. After tying up I felt the Jeju wind for the first time. The wind is salty.",
     { offer: "Unjin Harbour in Jeju. There's an arrival procedure. Take the letter. Ask three times for the dialect. Don't get angry.",
-      done: "You're in. A congratulations payment for opening Jeju. Enough for the dues and fuel. From here you're the one taking customers.",
+      done: "You're in. A congratulations payment for making it to Jeju. Enough for the dues and fuel. From here you're the one taking customers.",
       obj: ["Complete the arrival procedure at Unjin Harbour and tie up"] }),
   'M5-02': E(
-    "The bulteok. The hearths where haenyeo warmed themselves. Baram taught me the manners of entering someone else's sea. Gather only outside the village fishery rights. I checked three boundary stones and gathered three specimens beyond them. A haenyeo looked at me as she passed. She said nothing. Whether that look was permission or watching, I still do not know.",
+    "The bulteok. The hearths where haenyeo warmed themselves. Baram taught me the manners of entering someone else's sea. Gather only outside the village fishery rights. I checked three boundary stones and gathered three beyond them. A haenyeo looked at me as she passed. She said nothing. Whether that look was permission or watching, I still do not know.",
     { offer: "It's someone else's sea. Watch for the village rights markers. Only outside them. Three. If a haenyeo is watching, greet her.",
       done: "A haenyeo saw you. If she said nothing, that's fine. Manners for entering someone else's sea, that's all of it.",
-      obj: ["Gather three specimens outside the village fishery markers"] }),
+      obj: ["Gather three outside the village fishery markers"] }),
   'M5-03': E(
     "Dodu Harbour. Oh Serin, who says she is a competition hopeful, taught me night lights for swordtip squid. Nineteen. Fast hands. Squid rise under the fish light. A light twitch of the egi and the tentacles wrap. Three of them. Serin compared it with her own record. Still a long way off, she said. Those were the eyes of someone going to a competition.",
     { offer: "Squid! At night with the lights on. Three. I catch ten. You're still a long way off.",
       done: "Three. Well, slower than me, but... fine. You're entering the competition, right? The qualifier.",
       obj: ["Land three swordtip squid under fish lights on a summer night"] }),
   'M5-04': E(
-    "Marine tourism registration. Eight hours of safety training. I have become the one who takes customers. The chief explained the guiding loop. Booking, boarding, the spot, the catch, photos, the review. Not fishing myself but making someone else fish. The first booking came in. I looked at the name and I knew it.",
+    "Marine tourism registration. Eight hours of safety training. I have become the one who takes customers. The chief walked me through taking a customer from start to finish. Booking, boarding, the spot, the catch, photos, the review. Not fishing myself but making someone else fish. The first booking came in. I looked at the name and I knew it.",
     { offer: "Register for marine tourism. Eight hours of safety training. Now you're the one taking customers. From booking to review.",
       done: "Registered. Here's a guide bag. Spare customer vests, seasickness tablets, a measuring rule. All in there. It isn't yours, it's the customers'.",
       obj: ["Check the spot you will show guests — two swordtip squid", "Complete marine tourism registration and safety training"] }),
@@ -563,9 +563,9 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...measured. It's your yellowtail. Hear the result later. Go. I'll pack your gear. Your prize is here.",
       obj: ["Land a yellowtail of 80cm or more in the winter final"] }),
   'M5-09': E(
-    "The assembly vote. The fishing park motion. They said accumulated reputation and participation feed into it. I was watching the order of the hands when Do Hyeonsu looked over at me. He raised his hand on the same side. The first time. The hand stayed with me longer than the result did. Ulleungdo and Incheon opened up. Jeong Okseon is still in hospital.",
+    "The assembly vote. The fishing park motion. They said the days I'd turned up for auctions and co-op work would count. I was watching the order of the hands when Do Hyeonsu looked over at me. He raised his hand on the same side. The first time. The hand stayed with me longer than the result did. The routes to Ulleungdo and Incheon opened up. Jeong Okseon is still in hospital.",
     { offer: "The vote. The fishing park. Your reputation becomes votes. Raise your own hand. Don't read anyone's face.",
-      done: "Vote's done. Do Hyeonsu was on your side. Did you see that. Ulleung and Incheon are open. And go to the hospital first.",
+      done: "Vote's done. Do Hyeonsu was on your side. Did you see that. The routes to Ulleung and Incheon are open. And go to the hospital first.",
       obj: ["Leave a record of participation — five consigned lots before the vote", "Attend the assembly vote and raise your hand"] }),
   'N01-5': E(
     "I ran into Baram again at Seogwipo harbour. A haenyeo he knows hurt her back while diving, and now that money is tight her daughter wants to dive in her place and the two of them keep fighting about it. He thinks it's his fault for asking too much of her, and asked me to go and meet the daughter.",
@@ -667,9 +667,9 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...that boat, {ageEn} years back, it passed right out there. I saw it. This lantern belongs to the lighthouse. Your father saw this light too.",
       obj: ["Land one amberjack below the lighthouse", "Help lighthouse keeper Seok Daeyang with the weather log and hear his story"] }),
   'M6-04': E(
-    "Incheon coastal pier. Manager Dan Cheolho explained the distribution chain. Origin labelling, wholesale, retail. The road by which something caught in the East Sea is sold in a West Sea market. Black rockfish over thirty centimetres. An autumn night. The manager said he was just dropping by on his way home and stayed two hours. Incheon opened up.",
+    "Incheon coastal pier. Manager Dan Cheolho explained the distribution chain. Origin labelling, wholesale, retail. The road by which something caught in the East Sea is sold in a West Sea market. Black rockfish over thirty centimetres. An autumn night. The manager said he was just dropping by on his way home and stayed two hours. The Incheon pier felt a little closer.",
     { offer: "First time in Incheon. The coastal pier. It's all distribution here. Black rockfish over thirty. At night. I'll just look in on my way home.",
-      done: "Over thirty. Incheon's open. A minute turned into two hours. It always does.",
+      done: "Over thirty. This pier is yours too now. A minute turned into two hours. It always does.",
       obj: ["Land a black rockfish of 30cm or more at the coastal pier on an autumn night"] }),
   'M6-05': E(
     "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. In the ten days the stall was shut, the three restaurants that took her ice every morning might have drifted elsewhere. Dongmyeonghang, Sinssine, Daepyeongyang. One crate at each door. That she had something to give me when I got back stayed with me as I went.",
@@ -692,8 +692,8 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Approved. The last qualification. All that's left is the survey escort permit.",
       obj: ["Put together three items of emergency stores", "Get the long passage plan documents approved"] }),
   'M6-08': E(
-    "The survey escort permit. Three gates. Level 160, marine tourism registration, Chapter 6 complete. Escorting the Dokdo academic survey team. The last gate opened. The chief handed me a voyage bag. This is the last thing the cooperative gives you. From now on you are the one giving to the cooperative.",
-    { offer: "Survey escort permit. Three gates. Level, marine tourism, Chapter 6 complete. Fill all three and it's Dokdo.",
+    "The survey escort permit. Three gates. Days spent at sea, marine tourism registration, and finishing the work at hand. Escorting the Dokdo academic survey team. The last gate opened. The chief handed me a voyage bag. This is the last thing the cooperative gives you. From now on you are the one giving to the cooperative.",
+    { offer: "Now the survey escort permit. Three gates. Days at sea, marine tourism, and the work you're doing now. Fill all three and it's Dokdo.",
       done: "Permit granted. Dokdo. This bag is the last thing the cooperative gives you. From now on you're the one giving.",
       obj: ["Reach level 160 and meet the survey escort requirement"] }),
   'N01-6': E(
@@ -777,7 +777,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Three released. That's a survey. How you write it in the log is yours to decide.",
       obj: ["Measure three specimens and release them at once"] }),
   'M7-03': E(
-    "The seventeenth page. The log's completion check. Measure a striped beakperch and release it. Seok Dokgu was beside me. Twelve years old, as a survey assistant. A striped beakperch came up. The bands are sharp. I measured, the boy photographed, and we let it go. Seventeen pages filled. I closed the log my father began. No — I opened it.",
+    "The seventeenth page. The log's last box. Measure a striped beakperch and release it. Seok Dokgu was beside me. Twelve years old, as a survey assistant. A striped beakperch came up. The bands are sharp. I measured, the boy photographed, and we let it go. Seventeen pages filled. I closed the log my father began. No — I opened it.",
     { offer: "It's the seventeenth page. Striped beakperch. I'll take the photo. Measure and let it go. Then it's done.",
       done: "Took it! Let it go! Seventeen pages! ...why are you crying. No, you're not. All right.",
       obj: ["Measure and release a striped beakperch at Dokdo in summer or autumn"] }),
@@ -797,7 +797,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "...I cut it. You saw. This room is yours now. No — everyone's. I'm going back to the stall.",
       obj: ["Slice three plates for the opening table", "Attend the reopening and watch Jeong Okseon cut the ribbon"] }),
   'M7-07': E(
-    "The last cast. The Dokdo survey waters have been permanently opened. I hold my father's reel rod, brought back by Tak Saebyeok. New bamboo has been joined onto the broken section. The boy cut it. I cast. Into the sea my father passed {ageEn} years ago. One fish came up. I do not write down the species. This is not a survey, it is fishing.",
+    "The last cast. The Dokdo waters the survey boat worked are now open to anyone. I hold my father's reel rod, brought back by Tak Saebyeok. New bamboo has been joined onto the broken section. The boy cut it. I cast. Into the sea my father passed {ageEn} years ago. One fish came up. I do not write down the species. This is not a survey, it is fishing.",
     { offer: "The rod. Grandpa let go and I finished it. Cast with this. At Dokdo. The last one.",
       done: "...it came up. With that rod. With the joint I made. Is this my rod or your rod?",
       obj: ["Land one fish at the Dokdo-only spot with the restored heirloom reel rod"] }),

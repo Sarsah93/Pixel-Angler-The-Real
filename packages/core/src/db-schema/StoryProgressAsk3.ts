@@ -165,7 +165,7 @@ export const PROGRESS_ASKS_3: Record<string, ProgressAskDef[]> = {
   // ── 단철호 ──
   'M6-04': [
     pa(['연안부두 우럭, 30 넘는 놈 올렸어요?', 'Landed a rockfish over thirty at the pier yet?'],
-      ['…아직 30을 넘는 놈은 못 만났습니다.', "...Haven't met one over thirty yet."],
+      ['…아직 30을 넘는 놈은 못 만났어요.', "...Haven't met one over thirty yet."],
       ['우럭은 밤에 부두 안쪽, 바닥 가까이 붙어 있어요. 멀리 던지지 말고 발밑부터 천천히 훑어 봐요.', "At night, rockfish hug the bottom on the inside of the pier. Don't cast far. Work slowly from right under your feet."]), // 0 — 가을 밤 우럭 30cm+
   ],
   'N17-1': [

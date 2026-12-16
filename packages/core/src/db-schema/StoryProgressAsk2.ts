@@ -219,11 +219,11 @@ export const PROGRESS_ASKS_2: Record<string, ProgressAskDef[]> = {
   // ── 오세라 ──
   'M6-01': [
     pa(['섬은 좀 둘러봤어요?', 'Have you had a look around the island?'],
-      ['…아직 제대로 둘러보지 못했습니다.', "...I haven't really looked around yet."],
+      ['…아직 제대로 둘러보지 못했어요.', "...I haven't really looked around yet."],
       ['바람 부는 날은 배가 다 묶여요. 오늘은 어차피 못 나가니까 천천히 돌아봐요. 불 켜진 데는 여기뿐이에요.',
         "On windy days every boat's tied up. You can't leave today anyway, so take your time. This is the only place with the lights on."]),   // 0 — 울릉도에 도착한다
     pa(['난로 켜 둘게요. 오늘 밤, 여기서 버틸 거죠?', "I'll keep the stove on. You're riding out the night here, right?"],
-      ['…짐을 좀 챙기고 다시 오겠습니다.', "...Let me get my things and I'll come back."],
+      ['…짐을 좀 챙기고 다시 올게요.', "...Let me get my things and I'll come back."],
       ['난로 옆자리는 비워 둘게요. 컵라면은 셀프고요. 배는 아침에도 없을지 모르니까 그렇게 알고 와요.',
         "I'll keep the seat by the stove free. Cup noodles are self-serve. There may be no boat in the morning either, so come ready for that."]),   // 1 — 결항 하룻밤
   ],

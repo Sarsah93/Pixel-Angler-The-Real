@@ -159,13 +159,13 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
   // ── 유리아 ──
   'M5-05': [
     pa(['공원 예정지 조간대, 직접 훑어 봤어요?', "Have you worked the park site's tideline yourself?"],
-      ['…아직 다 훑지 못했습니다.', "...I haven't covered it all yet."],
+      ['…아직 다 훑지 못했어요.', "...I haven't covered it all yet."],
       ['물 빠질 때 가서 직접 걸어 봐요. 그 바다를 먼저 알아야 양쪽 말이 제대로 들려요.', "Go when the tide's out and walk it yourself. Know that water first, and you'll actually hear both sides."]), // 0 — 조간대 세 번
     pa(['찬성 측 이야기, 지금 끝까지 들어 볼래요?', "Want to hear the supporters' case through, right now?"],
-      ['…조금 이따가 듣겠습니다.', "...I'll hear it a bit later."],
+      ['…조금 이따가 들을게요.', "...I'll hear it a bit later."],
       ['찬성 쪽은 일자리 얘기를 할 거예요. 중간에 끊지 말고, 편들지도 말고 끝까지 받아 적어요.', "The supporters will talk about jobs. Don't cut in, don't take sides — just get it all down."]), // 1 — 찬성 측
     pa(['반대 측 이야기는 어촌계에 가서 들어 봤어요?', 'Have you been to the co-op to hear the opposition?'],
-      ['…아직 어촌계에 가 보지 못했습니다.', "...I haven't been to the co-op yet."],
+      ['…아직 어촌계에 가 보지 못했어요.', "...I haven't been to the co-op yet."],
       ['반대 쪽은 바다 얘기를 할 거예요. 한쪽만 들으면 취재가 아니니까, 똑같이 끝까지 들어요.', "The opposition will talk about the sea. Hearing one side isn't reporting, so hear them out just the same."]), // 2 — 반대 측(어촌계)
   ],
   'N14-1': [
