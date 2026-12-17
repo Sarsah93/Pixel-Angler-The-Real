@@ -78,6 +78,8 @@ import {
   getStatusEffect,
   type ActiveStatus, type StatusEffectId, type StatusModifiers, type StatusCure,
 } from '@tra/core';
+// 404차 — 음식 효과(종류마다 하나)
+import { addFoodBuff, tickFoodBuffs, foodBuffMods, sanitizeFoodBuffs, type FoodBuff, type FoodBuffMods, type FoodEffectDef } from '@tra/core';
 import {
   getLicenseByType, getCurrentGameMinute, calculateTideInfo, getFishById,
   createEmptyWorldObjectState, TUNING, HOMETOWN_MAP_GRAPH, FARM_TUNING, farmPlotCap as coreFarmPlotCap, rentedPlotCount,
@@ -209,6 +211,10 @@ export interface VitalsSaveState {
   hunger: number;
   hydration: number;
   statuses: ActiveStatus[];
+  /** 404차 — 먹어서 걸린 음식 효과(종류마다 하나 · 남은 활동 시간). 없으면 없음 */
+  foodBuffs?: FoodBuff[];
+  /** 404차 — 보양 소모 감소 버프(129차)도 저장한다(전에는 다시 켜면 사라졌다). 없으면 없음 */
+  drainBuff?: { leftMs: number; mult: number };
 }
 
 // ─────────────────────────────────────────────
@@ -409,6 +415,8 @@ export class GameStateManager {
    * 리바운드와 같은 이유로 **활동 시간**으로 잰다(오프라인 중 소진되지 않는다).
    */
   private _drainBuff: { leftMs: number; mult: number } | null = null;
+  /** 404차 — 먹어서 걸린 음식 효과(종류마다 하나 · 활동 시간으로 줄어든다 — core `rules/FoodBuffs.ts`) */
+  private _foodBuffs: FoodBuff[] = [];
   /** 아직 안내하지 않은 히든 시너지 해금 (130차 (e)) — UI가 `takeRecentHiddenUnlocks`로 꺼낸다 */
   private _recentHidden: SkillDef[] = [];
   /** 237차 — 레벨이 올라 새로 열린 작물 난이도 단계(2~4). UI가 `takeRecentFarmTiers`로 꺼내 한 번 알린다 */
@@ -577,6 +585,9 @@ export class GameStateManager {
     this._hunger = saved.vitals?.hunger ?? 100;
     this._hydration = saved.vitals?.hydration ?? 100;
     this._statuses = saved.vitals?.statuses ?? [];
+    this._foodBuffs = sanitizeFoodBuffs(saved.vitals?.foodBuffs);   // 404차
+    const db = saved.vitals?.drainBuff;
+    this._drainBuff = db && db.leftMs > 0 && db.mult > 0 && db.mult < 1 ? { leftMs: db.leftMs, mult: db.mult } : null;
     // 134차 — 스토리 진행 (구세이브 = M1-01만 활성)
     StoryStore.deserialize(saved.story);
     // 188차 — 면허 id 분리: 구 'marine_tourism'은 선상콘도용 '해양관광사업 등록'과 Ch5 스토리 자격
@@ -1023,15 +1034,21 @@ export class GameStateManager {
       this._drainBuff.leftMs -= dtMs;
       if (this._drainBuff.leftMs <= 0) this._drainBuff = null;
     }
+    // 404차 — 음식 효과(포만감 = 허기 · 덜 지침 = 쌓이는 피로 · 활력 = 달리기 · 자전거 · 뜨끈한 속 = 추위 허기)
+    const fb = foodBuffMods(this._foodBuffs);
+    if (this._foodBuffs.length) this._foodBuffs = tickFoodBuffs(this._foodBuffs, dtMs);
+    const moving = activity === 'run' || activity === 'bike';
     const enc = this.encumbrance;
     const r = coreTickVitals(v, dtMs, activity, {
       ...env,
       coldResistRank: env.coldResistRank ?? this.skillRank('life_cold'),
+      coldShield: env.coldShield || fb.coldShield,
       // 324차 — 무거운 짐은 허기 · 수분 · 피로를 더 쓴다(앉아 쉬는 회복에는 곱하지 않는다)
+      // 404차 — 앉아 쉬는 회복에는 소모 감소 버프도 곱하지 않는다(전에는 보양 버프가 앉은 회복까지 늦췄다)
       extraMult: [
-        mods.drainMult[0] * sk[0] * buff * enc.drainMult[0],
+        mods.drainMult[0] * sk[0] * buff * fb.hungerDrainMult * enc.drainMult[0],
         mods.drainMult[1] * sk[1] * buff * enc.drainMult[1],
-        mods.drainMult[2] * sk[2] * buff * (restoring ? 1 : enc.drainMult[2]),
+        mods.drainMult[2] * sk[2] * (restoring ? 1 : buff * enc.drainMult[2] * fb.fatigueGainMult * (moving ? fb.moveFatigueMult : 1)),
       ],
     });
     this.commitVitals(v);
@@ -1058,7 +1075,8 @@ export class GameStateManager {
     const f0 = v.fatigue;
     coreVitalsAction(v, action, mult);
     // 203차 — 단 타이틀 「올빼미」: 행동으로 쌓이는 피로만 그 비율만큼 줄인다
-    const fm = TitleStore.modifiers().fatigueMult;
+    // 404차 — 음식 효과 「덜 지침」도 행동으로 쌓이는 피로를 줄인다
+    const fm = TitleStore.modifiers().fatigueMult * foodBuffMods(this._foodBuffs).fatigueGainMult;
     if (fm < 1 && v.fatigue > f0) v.fatigue = f0 + (v.fatigue - f0) * fm;
     this.commitVitals(v);
     this.markDirty();
@@ -1074,7 +1092,9 @@ export class GameStateManager {
     const v = this.vitals;
     v.hunger = Math.max(0, Math.min(v.maxHunger, v.hunger - hunger));
     v.hydration = Math.max(0, Math.min(v.maxHydration, v.hydration - hydration));
-    v.fatigue = Math.max(0, Math.min(v.maxFatigue, v.fatigue + fatigue));
+    // 404차 — 음식 효과 「덜 지침」은 일로 쌓이는 피로도 줄인다
+    const fg = fatigue > 0 ? fatigue * foodBuffMods(this._foodBuffs).fatigueGainMult : fatigue;
+    v.fatigue = Math.max(0, Math.min(v.maxFatigue, v.fatigue + fg));
     this.commitVitals(v);
     this.markDirty();
   }
@@ -1129,6 +1149,22 @@ export class GameStateManager {
   get drainBuff(): { leftMs: number; mult: number } | null {
     return this._drainBuff ? { ...this._drainBuff } : null;
   }
+
+  /**
+   * 404차 — 음식 효과 하나를 건다(종류마다 하나 — 같은 종류는 더 센 것 · 더 긴 것이 남는다).
+   * 「뜨끈한 속」(추위)은 그 시간만큼 보온(오한 막음)도 늘린다.
+   */
+  applyFoodEffect(eff: FoodEffectDef): void {
+    this._foodBuffs = addFoodBuff(this._foodBuffs, eff);
+    if (eff.kind === 'cold_resistance') this.warmUp(eff.durationMin);
+    this.markDirty();
+  }
+
+  /** 404차 — 지금 걸린 음식 효과(사본 — HUD · 검증용) */
+  get foodBuffs(): FoodBuff[] { return this._foodBuffs.map((b) => ({ ...b })); }
+
+  /** 404차 — 음식 효과가 주는 배율(입질 · 피로 · 허기 — 낚시 씬이 입질 배율을 읽는다) */
+  get foodBuffMods(): FoodBuffMods { return foodBuffMods(this._foodBuffs); }
 
   /** 수면(침대) — 피로 0 · HP +50% · 허기/수분 −10 */
   sleepRecover(mult = 1, opts: { offline?: boolean } = {}): void {
@@ -2013,7 +2049,11 @@ export class GameStateManager {
       counters: this._counters,
       worldObjects: this._worldObjects,
       discoveries: DiscoveryStore.serialize(),
-      vitals: { hunger: this._hunger, hydration: this._hydration, statuses: this._statuses },
+      vitals: {
+        hunger: this._hunger, hydration: this._hydration, statuses: this._statuses,
+        ...(this._foodBuffs.length ? { foodBuffs: this._foodBuffs } : {}),
+        ...(this._drainBuff ? { drainBuff: { ...this._drainBuff } } : {}),
+      },
       story: StoryStore.serialize(),
       character: this._character,
       version: SAVE_VERSION,
@@ -2405,6 +2445,8 @@ export class GameStateManager {
     this._hunger = 100;
     this._hydration = 100;
     this._statuses = [];
+    this._foodBuffs = [];   // 404차
+    this._drainBuff = null;
     this._dirty = false;
     CoolerStore.resetAll();
     InventoryStore.resetAll();

@@ -972,7 +972,7 @@ export { COOK_INGREDIENTS, getCookIngredient, ingredientOfItem } from './db-sche
 export { FIRE_RECIPES, getFireRecipe, recipesForCookware, RECIPE_FAMILY_KO } from './db-schema/FireRecipeDatabase.js';
 // 156차 — 불요리 확장 (Recipe ≠ Dish)
 export type { SeafoodCookingProfile, FishCookingProfile, CephalopodCookingProfile, ShellfishCookingProfile,
-  FoodEffectKind, FoodEffect, FoodEffectDef, DishQuality, DishIngredientProfile, DishNameModifier, DishResult, DishInstance, DishDiscoveryRecord,
+  FoodEffectKind, FoodEffect, FoodEffectDef, FoodBuff, FoodBuffMods, DishQuality, DishIngredientProfile, DishNameModifier, DishResult, DishInstance, DishDiscoveryRecord,
   DishEffectDriver, DishVariantEffectTuning } from './types/Cooking.js';
 export { FISH_COOKING_PROFILES, DEFAULT_FISH_COOKING_PROFILE, fishCookingProfileOf, hasFishCookingProfile,
   COOKING_SPECIES_ALIAS, cookingSpeciesId,
@@ -983,7 +983,9 @@ export { FOOD_EFFECT_KIND_KO, RECIPE_EFFECTS, recipeEffectOf } from './db-schema
 export { VARIANT_RECIPES, isVariantRecipe, dishDiscoveryId, parseDishDiscoveryId, dishDiscoveryName, dishVariantCandidates,
   cookSpeciesNames, dishSpeciesName, dishVariantKind, dishDiscoveryIdsFor, allDishVariantLines, type DishVariantKind } from './db-schema/DishDiscovery.js';
 export { speciesMainIngredient, forageMainIngredient } from './db-schema/CookIngredientDatabase.js';
-export { createDishInstance, dishInstanceValueKrw, dishWeightMult, pickDishModifier, dishEffectScore, scaleDishEffect, type PrimaryIngredientInfo } from './simulation/DishFactory.js';
+export { createDishInstance, dishInstanceValueKrw, dishWeightMult, pickDishModifier, dishEffectScore, scaleDishEffect, fixedDishEffects, type PrimaryIngredientInfo } from './simulation/DishFactory.js';
+// 404차 — 음식 효과가 몸에 듣는 규칙(종류마다 하나)
+export { addFoodBuff, tickFoodBuffs, foodBuffMagnitude, foodBuffMods, sanitizeFoodBuffs } from './rules/FoodBuffs.js';
 export type { AddCheck, CookEnv, CookStepResult, CompositionCheck, SeasonEval, FinishEval } from './simulation/CookingSim.js';
 export {
   createCookSession, reqFor, unitsOf, canAddIngredient, fmtUnits, addIngredient, setHeat, flip,

@@ -11,7 +11,7 @@
 
 import Phaser from 'phaser';
 import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture } from './CanvasTextureGuard.js';
-import { MP_CHAT_MAX_LEN, type RegionTerrain, type WeatherKind, type StatusEffectId } from '@tra/core';
+import { MP_CHAT_MAX_LEN, type RegionTerrain, type WeatherKind, type StatusEffectId, type FoodEffectKind } from '@tra/core';
 import {
   WEATHER_LABEL, kstParts, isNightHour,
   getStatusEffect, statusRemainMs, STATUS_CURE_LABEL, xpToNext, MAX_LEVEL,
@@ -340,6 +340,26 @@ const KIND_COLOR: Record<WeatherKind, number> = {
   clear: 0xffcc44, partly: 0xc8d8e8, cloudy: 0x8fa4b8, rain: 0x4a9fe0,
   sleet: 0x7ab8e0, snow: 0xdfe9ff, shower: 0x3d8fd0, fog: 0x9aa8b0,
 };
+
+/** 404차 — 음식 효과 칸 색 · 그림(종류마다) */
+const FOOD_BUFF_TINT: Partial<Record<FoodEffectKind, number>> = {
+  satiety: 0xe0a060, fatigue_recovery: 0x8fd0a0, movement_endurance: 0x9ac8f0, cold_resistance: 0xf08060, fishing_focus: 0xf6d58a,
+};
+const FOOD_BUFF_ICON: Partial<Record<FoodEffectKind, string>> = {
+  satiety: 'it_dish_braise', fatigue_recovery: 'it_dish_stew', movement_endurance: 'it_dish_stirfry', cold_resistance: 'it_dish_porridge', fishing_focus: 'it_dish_grill',
+};
+/** 404차 — 음식 효과가 듣는 것 한 줄 */
+function foodBuffLine(kind: FoodEffectKind, mag: number, en: boolean): string {
+  const p = Math.round(mag * 100);
+  switch (kind) {
+    case 'satiety': return en ? `Hunger drains ${p}% slower` : `허기 줄어드는 속도 -${p}%`;
+    case 'fatigue_recovery': return en ? `Fatigue builds ${p}% slower` : `피로 쌓임 -${p}%`;
+    case 'movement_endurance': return en ? `Running and cycling tire you ${p}% less` : `달리기와 자전거 피로 -${p}%`;
+    case 'cold_resistance': return en ? 'No chills, no cold-weather hunger' : '오한이 들지 않는다';
+    case 'fishing_focus': return en ? `Bites +${p}%` : `입질 +${p}%`;
+    default: return '';
+  }
+}
 
 export class RegionHud extends Phaser.GameObjects.Container {
   private cfg: RegionHudConfig;
@@ -853,12 +873,15 @@ export class RegionHud extends Phaser.GameObjects.Container {
     // 365차 — 반려동물 배웅을 받고 나온 출조(발자국 칸)
     const pawBonus = HomeStore.care.sendOffActive ?? 0;
     const pawChip = pawBonus > 0;
-    const sig = `${getLocale()}|${this.statusSize}|${this.tideBox ? 1 : 0}|${this.craftBox ? 1 : 0}|${list.map((a) => a.id).join(',')}|w${encStage}|p${pawChip ? 1 : 0}`;
+    // 404차 — 먹어서 걸린 음식 효과(종류마다 한 칸 · 아래 막대 = 남은 몫 — 10% 단위로만 다시 그린다)
+    const buffs = GameState.foodBuffs;
+    const buffSig = buffs.map((b) => `${b.kind}:${Math.ceil((b.leftMs / Math.max(1, b.totalMs)) * 10)}`).join(',');
+    const sig = `${getLocale()}|${this.statusSize}|${this.tideBox ? 1 : 0}|${this.craftBox ? 1 : 0}|${list.map((a) => a.id).join(',')}|w${encStage}|p${pawChip ? 1 : 0}|f${buffSig}`;
     if (sig === this.stripSig) return;
     this.stripSig = sig;
     this.stripC?.destroy();
     this.stripC = undefined;
-    if (list.length === 0 && !encChip && !pawChip) return;
+    if (list.length === 0 && !encChip && !pawChip && buffs.length === 0) return;
 
     const c = this.scene.add.container(0, 0);
     // 물때 칩이 있으면 그 아래로 내려간다
@@ -866,7 +889,7 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const y0 = above ? above.y + above.h + STRIP.gap : SP.y + this.statusLayout.h + STRIP.top;
     // 툴팁 앵커는 **스트립 전체 박스**다 — 칩 하나에 붙이면 팝업이 옆 칩들을 덮어
     // 다른 상태이상으로 커서를 옮길 수 없다(실렌더에서 확인).
-    const chipCount = list.length + (encChip ? 1 : 0) + (pawChip ? 1 : 0);
+    const chipCount = list.length + (encChip ? 1 : 0) + (pawChip ? 1 : 0) + buffs.length;
     const rows = Math.ceil(chipCount / STRIP.perRow);
     const stripBox: TipAnchor = {
       x: SP.x,
@@ -928,6 +951,24 @@ export class RegionHud extends Phaser.GameObjects.Container {
       hit.on('pointerout', () => this.hideValueTip());
       c.add(icon ? [g, icon, hit] : [g, hit]);
     }
+    // 404차 — 음식 효과 칸(그릇 그림 · 따뜻한 색 · 아래 막대 = 남은 몫) — 호버하면 이름 · 듣는 것 · 남은 시간
+    buffs.forEach((b, k) => {
+      const i = list.length + (encChip ? 1 : 0) + (pawChip ? 1 : 0) + k;
+      const x = SP.x + (i % STRIP.perRow) * (STRIP.chip + STRIP.gap);
+      const y = y0 + Math.floor(i / STRIP.perRow) * (STRIP.chip + STRIP.gap);
+      const color = FOOD_BUFF_TINT[b.kind] ?? 0xf6d58a;
+      const g = this.scene.add.graphics();
+      g.fillStyle(color, 0.28).fillRoundedRect(x, y, STRIP.chip, STRIP.chip, 4);
+      g.lineStyle(1.2, color, 0.95).strokeRoundedRect(x, y, STRIP.chip, STRIP.chip, 4);
+      const frac = Math.max(0, Math.min(1, b.leftMs / Math.max(1, b.totalMs)));
+      g.fillStyle(color, 0.95).fillRect(x + 3, y + STRIP.chip - 4, Math.max(1, Math.round((STRIP.chip - 6) * frac)), 2);
+      const icon = addPixelIcon(this.scene, FOOD_BUFF_ICON[b.kind] ?? 'it_dish_stew', x + STRIP.chip / 2, y + STRIP.chip / 2 - 1, STRIP.icon);
+      const hit = this.scene.add.rectangle(x + STRIP.chip / 2, y + STRIP.chip / 2, STRIP.chip + 2, STRIP.chip + 2, 0xffffff, 0.001)
+        .setInteractive({ useHandCursor: false });
+      hit.on('pointerover', () => this.showFoodBuffTip(stripBox, b.kind));
+      hit.on('pointerout', () => this.hideValueTip());
+      c.add(icon ? [g, icon, hit] : [g, hit]);
+    });
     this.stripC = c;
     c.setPosition(this.statusOffset.x, this.statusOffset.y);
     this.add(c);
@@ -1207,6 +1248,40 @@ export class RegionHud extends Phaser.GameObjects.Container {
 
   /** 324차 — 과적 칸 설명(지금 무게 · 단계 · 무엇이 달라졌나). 숫자는 지금 값으로 다시 그린다 */
   /** 365차 — 배웅 칸 호버: 이름 한 줄 + 입질 보탬 한 줄 */
+  /** 404차 — 음식 효과 칸 툴팁(이름 · 듣는 것 · 남은 시간). 호버 때의 값이다 */
+  private showFoodBuffTip(anchor: TipAnchor, kind: FoodEffectKind): void {
+    this.hideValueTip();
+    const b = GameState.foodBuffs.find((x) => x.kind === kind);
+    if (!b) return;
+    const en = getLocale() === 'en';
+    const color = FOOD_BUFF_TINT[b.kind] ?? 0xf6d58a;
+    const c = this.scene.add.container(0, 0);
+    const g = this.scene.add.graphics();
+    c.add(g);
+    const padX = 10, padY = 8;
+    const icon = addPixelIcon(this.scene, FOOD_BUFF_ICON[b.kind] ?? 'it_dish_stew', padX + 9, padY + 9, 16);
+    if (icon) c.add(icon);
+    const name = this.scene.add.text(padX + 24, padY + 2, en ? (b.nameEn || b.nameKo) : b.nameKo, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F0ECE1', fontStyle: 'bold',
+    });
+    const line = this.scene.add.text(padX, padY + 24, foodBuffLine(b.kind, b.magnitude, en), {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#c8d2dc',
+    });
+    const min = Math.max(1, Math.ceil(b.leftMs / 60_000));
+    const left = this.scene.add.text(padX, line.y + line.height + 3, en ? `${min} min left` : `${min}분 남음`, {
+      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#9aa6b2',
+    });
+    c.add([name, line, left]);
+    const w = Math.max(name.x + name.width, line.x + line.width, left.x + left.width) + padX, h = left.y + left.height + padY;
+    g.fillStyle(0x0f1115, 0.96).fillRoundedRect(0, 0, w, h, 5);
+    g.lineStyle(1.2, color, 0.95).strokeRoundedRect(0, 0, w, h, 5);
+    c.setSize(w, h);
+    this.valueTip = c;
+    this.add(c);
+    applyScreenFixed(this);
+    this.anchorTip(c, anchor);
+  }
+
   private showPawTip(anchor: TipAnchor, bonus: number): void {
     this.hideValueTip();
     const en = getLocale() === 'en';

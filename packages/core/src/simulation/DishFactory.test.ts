@@ -195,6 +195,12 @@ describe('255차 — 효과는 주재료에 따라 달라진다', () => {
 
   it('레시피 효과 문장은 보정 · 번역 규칙이 갈아 끼우는 꼴(`N분 …` · `±N%`)을 지킨다', () => {
     for (const e of Object.values(RECIPE_EFFECTS)) {
+      // 404 — 「뜨끈한 속」(cold_resistance)은 켜고 끄는 효과라 크기가 없다(지속 시간만 갈아 끼운다)
+      if (e.kind === 'cold_resistance') {
+        expect(e.descKo).toMatch(/^\d+분 /);
+        expect(e.descEn).toMatch(/ for \d+ min$/);
+        continue;
+      }
       expect(e.descKo).toMatch(/^\d+분 .+[+-]\d+%$/);
       expect(e.descEn).toMatch(/\d+%.* for \d+ min$/);
     }

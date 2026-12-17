@@ -107,6 +107,17 @@ export function scaleDishEffect(eff: FoodEffectDef, recipeId: string, prof: Fish
 }
 
 /**
+ * 404차 — 주재료로 갈리지 않는 레시피(전복죽 · 지역 요리 · 석쇠 고기 · 조개구이)의 효과.
+ * 갈리는 레시피(`createDishInstance`)와 같은 문턱이다 — 탄 것은 없고, 완성 직후 종합 완성도가 `effectMinOverall` 이상이면 레시피 효과 하나.
+ */
+export function fixedDishEffects(recipe: FireRecipeDef, dish: DishData): FoodEffectDef[] {
+  const eff = recipeEffectOf(recipe.id);
+  if (!eff || dish.burnt) return [];
+  const total = dishStarsAt(dish, recipe, dish.cookedAtMs).total;
+  return total >= TUNING.cook.dishEffect.effectMinOverall ? [{ ...eff }] : [];
+}
+
+/**
  * 완성 요리 개체 — 같은 입력이면 같은 결과(§41 재현성: 난수 없음).
  * @param dish 154차 `finishCook` 결과(원점수·탄 여부·완성 시각)
  * @param primary 주재료(가장 무거운 main 재료) — 어종을 모르면 generic(레시피 이름 · 기본 프로필)

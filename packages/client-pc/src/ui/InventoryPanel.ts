@@ -18,6 +18,7 @@
 
 import Phaser from 'phaser';
 import { fishRarity, carryWeightText, type EncumbranceStage } from '@tra/core';
+import { dishEffectsOf } from '../data/DishEffects.js';   // 404차
 import { GameState } from '../store/GameState.js';
 import { cv, cvCss, drawBlockedX, shapeCuesOn } from './ColorAssist.js';
 import {
@@ -1814,6 +1815,10 @@ export class InventoryPanel extends DraggablePanel {
     if (verb === '섭취' && (item.dishInstance || item.dish) && item.condition !== 'spoiled' && item.condition !== 'bad' && item.condition !== 'chilled' && item.condition !== 'frozen') {
       const cured = GameState.warmUp(Math.round(TUNING.status.warmBuffMin / 2));
       parts.push(cured.length ? '몸이 녹았다 — 오한이 가라앉았다' : '몸이 따뜻해졌다');
+    }
+    // 404차 — 요리 효과(덜 지침 · 활력 · 포만감 · 뜨끈한 속 · 섬의 밥상)는 몸에 걸린다(종류마다 하나). 상한 요리는 없다
+    if (verb === '섭취' && item.condition !== 'spoiled' && item.condition !== 'bad') {
+      for (const e of dishEffectsOf(item)) { GameState.applyFoodEffect(e); parts.push(e.nameKo); }
     }
     // 보양식 — 드레인 감소 버프 (활동 시간 기준)
     if (item.drainBuffMult && item.drainBuffMin) {

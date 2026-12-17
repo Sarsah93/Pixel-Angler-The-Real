@@ -2109,6 +2109,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return GameState.skillMult('bite_chance') * (foul ? GameState.skillMult('weather_bite') : 1) * (isNightNowKst() ? GameState.skillMult('night_bite') : 1)
       * TitleStore.biteMultNow(foul)   // 203차 · 204차 — 단 타이틀 효과(입질 · 밤/새벽 · 물때 단계 · 궂은 날)
       * KarmaStore.mult('bite')   // 356 C — 보이지 않는 운(오늘 듣는 갈래면 ±3% 안)
+      * GameState.foodBuffMods.biteMult   // 404차 — 음식 효과 「섬의 밥상」(옥돔구이)
       * (1 + (HomeStore.care.sendOffActive ?? 0))   // 365차 — 반려동물 배웅(그날 첫 출조 · 정 100 = +4%)
       * (this.castTangled ? 0.3 : 1);   // 371(6) 엉킨 채비(착수 물리) — 미끼가 제대로 서지 않는다
   }

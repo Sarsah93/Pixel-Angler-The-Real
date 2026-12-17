@@ -16,7 +16,7 @@ import { FISH_DATABASE,
   TUNING, TABLE_GRILL_COOKWARE, getHeatSource, getCookware, getFuel, getFireRecipe, getCookIngredient, ingredientOfItem, reqFor,
   createCookSession, canAddIngredient, addIngredient as coreAddIngredient, setHeat as coreSetHeat, flip as coreFlip,
   stepCook, finishCook, dishStarsAt, dishValueKrw, dishVitalsMult, dishItemName, checkComposition,
-  isVariantRecipe, createDishInstance, cookSpeciesNames, recipeEffectOf, dishDiscoveryId, isFarmProduce, namulVariantOf,
+  isVariantRecipe, createDishInstance, cookSpeciesNames, dishDiscoveryId, isFarmProduce, namulVariantOf,
   type DeployedStove, type HeatLevel, type DishData, type DishInstance, type CookContent, type CookEnv, type FireRecipeDef, type CookwareDef, type PrimaryIngredientInfo } from '@tra/core';
 import { recipeKnown } from '../data/RecipeUnlock.js';   // 295차
 import { GameState } from './GameState.js';
@@ -394,8 +394,8 @@ class CookingStoreClass {
 
   /**
    * 요리 아이템 템플릿 — 이름·아이콘·회복치(별점 반영)·판매 기준가. `inst`가 있으면(변형 레시피) 이름·회복치·효과를 개체에서 읽는다.
-   * 효과 중 실제로 몸에 듣는 것은 포만감 계열(`satiety` — 매운탕 「포만감」 · 「든든한 국물」 · 생선조림 「든든함」 = 드레인 버프)뿐이다.
-   * 나머지 종류(맑은 속 · 고소한 한 끼 · 활력 · 개운함 · 원기회복)는 상세보기에 수치로만 실린다(확장 스펙 §0.5 — Stage 9에 버프 축).
+   * 404차 — 효과는 먹을 때 음식 효과로 걸린다(`data/DishEffects.dishEffectsOf` → `GameState.applyFoodEffect` — 종류마다 하나).
+   * 보양 드레인 버프(154차 — 별 3개 이상 8종)는 그와 따로 그대로 붙는다(사용자 결정 「보양 유지」).
    */
   private dishTemplate(dish: DishData, r: FireRecipeDef, seq: number, inst: DishInstance | null): InvItemTemplate {
     const now = Date.now();
@@ -421,14 +421,7 @@ class CookingStoreClass {
       dishInstance: inst,
       hungerRestore: inst.result.hungerRestore, hydrationRestore: inst.result.hydrationRestore,
     };
-    if (recipeEffectOf(r.id)?.kind === 'satiety') {
-      // 포만감 계열 — 개체 효과(주재료로 보정된 크기 · 지속)가 드레인 버프를 대신한다(156차 매운탕 · 255차 조림)
-      const sat = inst.result.effects.find((e) => e.kind === 'satiety');
-      const { drainBuffMult: _m, drainBuffMin: _n, ...rest } = base;
-      return { ...rest, ...fromInst, ...(sat ? { drainBuffMult: Math.max(0.5, 1 - sat.magnitude), drainBuffMin: sat.durationMin } : {}) };
-    }
-    // 255차 — 그 밖의 효과는 아직 표시만이므로, 154차 보양 드레인 버프(지리 · 조개탕 · 장어구이 — 별 3개 이상)는 그대로 둔다.
-    //  (변형이 되면서 이 버프가 사라지면 같은 요리가 전보다 덜 듣게 된다)
+    // 404차 — 포만감도 음식 효과(허기만)로 걸리므로 드레인 버프로 바꾸지 않는다. 154차 보양 버프는 레시피대로 그대로
     return { ...base, ...fromInst };
   }
 

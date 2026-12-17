@@ -379,6 +379,38 @@ export interface FoodEffectDef extends FoodEffect {
   descEn: string;
 }
 
+/**
+ * 404차 — 먹어서 몸에 걸려 있는 음식 효과 하나(종류마다 하나 — 같은 종류는 더 센 것 · 더 긴 것이 남는다).
+ * 시간은 **활동 시간**으로 준다(오프라인 · 일시정지 중에는 멈춘다 — 생존 지표와 같은 규약). 세이브에 실린다.
+ */
+export interface FoodBuff {
+  kind: FoodEffectKind;
+  /** 효과 정의 id(`satiety_stew` …) — 이름을 다시 찾을 때 */
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  /** 크기(0.08 = 8%) */
+  magnitude: number;
+  /** 남은 활동 시간(ms) */
+  leftMs: number;
+  /** 걸린 때의 전체 길이(ms) — 남은 몫 막대 */
+  totalMs: number;
+}
+
+/** 404차 — 걸린 음식 효과가 몸에 주는 배율(효과가 없으면 모두 1 · false) */
+export interface FoodBuffMods {
+  /** 허기 줄어드는 속도 배율(포만감) */
+  hungerDrainMult: number;
+  /** 움직이고 일할 때 쌓이는 피로 배율(덜 지침) — 앉아 쉬는 회복에는 곱하지 않는다 */
+  fatigueGainMult: number;
+  /** 달리기 · 자전거 피로 배율(활력) — `fatigueGainMult`에 더해 곱한다 */
+  moveFatigueMult: number;
+  /** 입질 배율(섬의 밥상) */
+  biteMult: number;
+  /** 오한이 들지 않고 추위로 허기가 더 줄지 않는다(뜨끈한 속) */
+  coldShield: boolean;
+}
+
 /** 완성 시 품질 (0~100) — 154차 원점수 ×100. 현재 품질은 `dishStarsAt(dish)`가 시간 감쇠로 낸다 */
 export interface DishQuality {
   seasoning: number;

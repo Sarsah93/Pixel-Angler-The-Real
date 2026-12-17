@@ -6,6 +6,7 @@
  * 구현계획서 내용을 토대로 추론한 목업 값 — 추후 @tra/core DB 정식 연동 시 교체.
  */
 
+import { dishEffectsOf } from '../data/DishEffects.js';   // 404차
 import Phaser from 'phaser';
 import { ensurePixelIcon, addPixelIcon } from './PixelIcon.js';
 import { forageCreatureOf, isCrabCreature, specialtyOf, processedItem, type RegionalSpecialtyDef, getRegionById, fishPersonaOf } from '@tra/core';
@@ -659,6 +660,8 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       rows.push({ label: '조리한 곳', value: dish.stoveKind === 'home' ? '집 주방' : '현장 화구' });
       rows.push({ label: '조리 후 경과', value: ageMin < 60 ? `${ageMin}분` : `${Math.floor(ageMin / 60)}시간 ${ageMin % 60}분` });
       rows.push({ label: '섭취 효과', value: `허기·수분 회복 ×${dishVitalsMult(dish, stars).toFixed(2)}` });
+      // 404차 — 고정 레시피(전복죽 · 지역 요리 · 석쇠 고기 · 조개구이)도 잘 만들면 효과가 하나 붙는다
+      for (const e of dishEffectsOf(item)) rows.push({ label: `효과 · ${e.nameKo}`, value: e.descKo, color: '#F6D58A' });
       rows.push({ label: '판매가', value: dish.burnt ? '0원' : `${InventoryStore.getSellPrice({ ...item, qty: 1 } as InvItem).toLocaleString()}원` });
       rows.push({ label: '보유 수량', value: `${item.qty}개` });
       desc = recipe.descKo + '\n온도·식감·신선도는 완성 직후부터 시간이 지날수록 떨어지고, 완성도와 판매가도 함께 내려갑니다. 뜨거울 때 먹거나 파는 게 가장 좋습니다.';

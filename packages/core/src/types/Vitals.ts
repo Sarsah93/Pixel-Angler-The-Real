@@ -123,6 +123,8 @@ export interface VitalsEnv {
   coldResistRank?: number;
   /** 스킬·상태이상에서 온 추가 배율 (허기·수분·피로 순) */
   extraMult?: Triple;
+  /** 404차 — 음식 효과 「뜨끈한 속」: 추워도 허기가 더 빨리 줄지 않는다 */
+  coldShield?: boolean;
 }
 
 /** `tickVitals` 결과 — 호출측이 연출·상태이상 판정에 쓰는 신호 */
@@ -157,7 +159,7 @@ export function tickVitals(
   if (feels !== undefined) {
     const coldEdge = t.coldC - (env.coldResistRank ?? 0) * t.coldResistBufferC;
     if (feels >= t.hotC) hydrationMult *= t.hotHydrationMult;
-    if (feels <= coldEdge) hungerMult *= t.coldHungerMult;
+    if (feels <= coldEdge && !env.coldShield) hungerMult *= t.coldHungerMult;
   }
   const ex = env.extraMult ?? ([1, 1, 1] as const);
 
