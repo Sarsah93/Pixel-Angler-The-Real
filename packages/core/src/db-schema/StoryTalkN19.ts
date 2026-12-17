@@ -97,7 +97,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '마디 사이가 손가락 한 마디쯤 떠 있네요.', "There's a finger's width between the nodes."),
         line(TAK, '얼음이 녹으면 물이 상자 밑에 고인다. 제 물에 잠긴 얼음은 금방 죽어.', 'When ice melts, water pools under the box. Ice sitting in its own water dies fast.'),
         line(P, '그 물이 틈으로 빠지는 거군요.', 'So the water drains through the gaps.'),
-        line(TAK, '그래. 바람도 들고. 반나절은 더 간다.', 'Right. And air gets in. It buys half a day.'),
+        line(TAK, '그래. 바람도 들고. 반나절은 더 간다.', 'Right. And air gets in. It buys half a day.', { near: ['…너는 볼 줄 안다.', "...You've got an eye for it."] }),
         line(TAK, '좌판 하는 사람한테 반나절이면, 그게 돈이다.', 'For someone who runs a stall, half a day is money.'),
       ], {
         choices: [
@@ -180,7 +180,7 @@ export const TALKS_N19: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(N, '(공방 앞 평상. 대를 깎던 칼이 내 빈손을 보고 멈춘다.)', '(The bench outside the workshop. His knife stops when he sees my empty hands.)'),
-        line(TAK, '놓고 왔구나.', 'You left it.'),
+        line(TAK, '놓고 왔구나.', 'You left it.', { near: ['…수고했다.', '...Good work.'] }),
         line(P, '네. 방금 놓고 왔어요.', 'Yes. Just now.'),
         line(TAK, '…그 사람, 좌판에 있더냐.', '...Was she at the stall?'),
         line(TAK, '아니다, 됐다.', 'No. Never mind.', { act: 'look_away' }),
@@ -235,7 +235,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '네? 이름은 안 댔는데요.', "Sorry? I didn't give your name."),
         line(TAK, '보낸 사람이 따로 있다는 걸 알았으면 그 사람은 벌써 안다. 대 깎는 늙은이가 이 항구에 몇이나 된다고.', 'Once she knows there is a sender, she already knows who. How many old men carve bamboo in this harbour?'),
         act(TAK, 'sigh'),
-        line(TAK, '…그래도 거짓말은 안 했구나.', "...Still, you didn't lie."),
+        line(TAK, '…그래도 거짓말은 안 했구나.', "...Still, you didn't lie.", { near: ['그래서 너한테 맡긴 거다.', "That's why I trusted it to you."] }),
       ], {
         choices: [
           opt('careless', '제 입이 가벼웠어요. 다음엔 묻기 전에 나올게요.', "That was careless of me. Next time I'll be out before she asks.", {
@@ -435,7 +435,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '탁만수 씨 드리려고 싸신 거예요?', 'You packed it for Mansu?'),
         line(OK, '늙은이가 늙은이 걱정하는 거, 우습나.', 'An old woman fussing over an old man. Funny, is it?'),
         line(P, '…', '...'),
-        line(OK, '갖다 줘라. 내가 보냈다고는 하지 말고.', "Take it to him. Don't tell him I sent it."),
+        line(OK, '갖다 줘라. 내가 보냈다고는 하지 말고.', "Take it to him. Don't tell him I sent it.", { near: ['…네 입이 무거운 건 안다.', '...I know you keep things to yourself.'] }),
       ], {
         choices: [
           opt('not_funny', '우습지 않아요. 식기 전에 갖다 드릴게요.', "It's not funny. I'll get it to him before it goes cold.", {
@@ -554,7 +554,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '…젓가락 소리. 그래. 그럼 넘어간 거다.', '...Chopsticks. Right. Then it went down.'),
         line(OK, '앓는 사람이 젓가락을 들었으면 반은 나은 거야.', "When a sick man picks up his chopsticks, he's half mended."),
         line(N, '(좌판 너머 공방 쪽을 한 번 본다. 금방 고개를 돌린다.)', '(She glances once past the stall towards the workshop, then quickly looks away.)'),
-        line(OK, '됐다. 그거면 됐어.', "That's enough. That's all I needed."),
+        line(OK, '됐다. 그거면 됐어.', "That's enough. That's all I needed.", { near: ['…너 아니었으면 몰랐을 거다.', "...I wouldn't have known without you."] }),
       ], {
         choices: [
           opt('cough_clear', '기침 소리도 맑았어요.', 'His cough sounded clear, too.', {

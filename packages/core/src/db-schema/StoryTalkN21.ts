@@ -101,7 +101,7 @@ export const TALKS_N21: StoryTalkDef[] = [
       start: scene([
         line(P, '세 개 주워 왔어요. 하나는 방파제 끝, 둘은 계단 밑에서요.', 'I picked up three. One from the end of the breakwater, two from under the steps.'),
         line(O, '봐요.', "Let's see.", { act: 'peer' }),
-        line(O, '맞아요, 이건 아무르. 잘 가렸네요.', "That's right, this one's an Amur. You sorted them well."),
+        line(O, '맞아요, 이건 아무르. 잘 가렸네요.', "That's right, this one's an Amur. You sorted them well.", { near: ['…다음에도 부탁해도 되죠?', '...Mind if I ask you again next time?'] }),
         line(P, '만져 보니까 확실히 다르더라고요. 별은 넓적하고, 아무르는 팔이 길고요.', 'They really do feel different. The bat star is flat, and the Amur has long arms.'),
         line(O, '기록에 적을게요. 어디서, 몇 개. 누가 주웠는지도요.', "I'll put it in the record. Where, how many. And who picked them up."),
         line(P, '제 이름도요?', 'My name too?'),
@@ -227,7 +227,7 @@ export const TALKS_N21: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(P, '다섯 마리, 걷었어요.', "Five cleared out."),
-        line(O, '봤어요. 만 안쪽이 좀 낫네요.', 'I saw. The inner bay looks a bit better.'),
+        line(O, '봤어요. 만 안쪽이 좀 낫네요.', 'I saw. The inner bay looks a bit better.', { near: ['같이 걷어 줄 사람이 있으니 다르네요.', 'It makes a difference, having someone to clear them with.'] }),
         line(P, '착각인지 모르겠는데, 물색이 조금 맑아진 것 같아요.', "Maybe I'm imagining it, but the water looks a little clearer."),
         line(O, '착각이에요. 그래도 그물 하나는 덜 막혀요.', "You're imagining it. But one net will clog a little less."),
         line(O, '여름마다 이래요. 다음 여름에도 부를게요.', "It's like this every summer. I'll call you next summer too."),

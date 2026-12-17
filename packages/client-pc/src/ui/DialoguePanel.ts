@@ -60,7 +60,7 @@ import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
-import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, quoteSpeech, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
+import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, quoteSpeech, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, talksNear, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';   // 366차 — 반려동물 맡기기
 import { playSfx, SFX_RECIPES, type SfxName } from '../audio/SfxBank.js';   // 390차 — 일하는 동안 소리
 import { TitleStore } from '../store/TitleStore.js';   // 367차 — 칭호 「편견 너머」
@@ -1221,7 +1221,9 @@ export class DialoguePanel extends DraggablePanel {
     const female = GameState.character.look.sex === 'f';
     return (node?.beats ?? []).map((b, i): Cue => {
       if (b.kind === 'line') {
-        const text = female && b.koF ? b.koF : b.ko;
+        const base = female && b.koF ? b.koF : b.ko;
+        // 400차 — 가까워진 뒤의 한마디: 우호도 「따뜻함」 이상이면 그 말 뒤에 잇는다(두 조각을 따로 번역해 잇는다 — 이은 글은 사전에 없다)
+        const text = b.nearKo && b.who !== '' && b.who !== 'player' && talksNear(StoryStore.affinityOf(b.who)) ? `${t(base)} ${t(b.nearKo)}` : base;
         return b.who === '' ? { cue: 'line', who: this.speaker, text } : { cue: 'line', who: b.who, text: DialoguePanel.quote(text), act: b.act };
       }
       if (b.kind === 'act') return { cue: 'act', who: b.who, act: b.act, to: b.to, item: b.item };

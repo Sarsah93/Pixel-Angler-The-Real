@@ -706,7 +706,7 @@ export type { MeetPlace, QuestMeetingDef } from './types/Story.js';
 export type { ChoiceOutcome, ChoiceRequires, QuestChoiceDef, QuestChoiceSet, ChoiceDepthEntry, AffinityTier, AffinityState } from './types/Story.js';
 export {
   AFFINITY_MIN, AFFINITY_MAX, clampAffinity, affinityTier, AFFINITY_TIER_LABEL, affinityRewardMult,
-  affinityJobWageMult, canOfferSubQuest, canOfferJobs, affinityPips,
+  affinityJobWageMult, canOfferSubQuest, canOfferJobs, affinityPips, talksNear,
 } from './rules/Affinity.js';
 export type { ChoiceCtx } from './db-schema/StoryChoices.js';
 // 141차 — 나레이션 층(주인공 서두·NPC 대사·내용 기반 선택지)

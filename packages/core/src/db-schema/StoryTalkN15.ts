@@ -219,7 +219,7 @@ export const TALKS_N15: StoryTalkDef[] = [
           "I said if we got caught I'd play a passing customer. Taeo said he'd be a passing part-timer, shoulders shaking with silent laughter — nobody would believe two passers-by."],
       }),
       uneasy: scene([
-        line(T, '…저도요. 조금.', "...Me too. A little.", { act: 'look_away' }),
+        line(T, '…저도요. 조금.', "...Me too. A little.", { act: 'look_away', near: ['그쪽이랑 있으면 좀 덜 떨려요.', "It's a bit easier with you here."] }),
         line(T, '그래도 오늘만이에요. 부시리 두 마리만 하고 들어가요.', "But just tonight. Two yellowtail amberjack, then we go in."),
         line(T, '들키면 그땐 제가 먼저 말할게요. 그쪽 이름은 안 대고요. 아마요.', "If we're caught, I'll speak up first. I won't name you. Probably."),
       ], {
@@ -283,7 +283,7 @@ export const TALKS_N15: StoryTalkDef[] = [
           "We landed two yellowtail amberjack. The next day Sera said nothing, with a face that knew everything. Taeo said that was scarier, and confessed his popping was learned over Sera's shoulder."],
       }),
       tell: scene([
-        line(T, '…그럼 그쪽이 말해요. 저는 못 해요.', "...Then you tell her. I can't."),
+        line(T, '…그럼 그쪽이 말해요. 저는 못 해요.', "...Then you tell her. I can't.", { near: ['그쪽 말이면 세라 씨도 들을 거예요.', 'Sera will listen if it comes from you.'] }),
         line(T, '말하면… 세라 씨가 뭐라고 할까요.', "If you do... what will she say?"),
         line(P, '아마, 이미 알고 있을 것 같은데요.', "I think she probably already knows."),
         act(T, 'silence'),

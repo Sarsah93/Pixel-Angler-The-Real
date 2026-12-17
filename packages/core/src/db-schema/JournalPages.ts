@@ -39,7 +39,7 @@ export const JOURNAL_PAGES: JournalPageDef[] = [
     speciesId: 'cuttlefish', seasons: ['autumn'], howKo: '가을 주간 · 에깅', howEn: 'Autumn daytime · egging', arcId: 'N13', substitutedFrom: '주꾸미' },
   { page: 11, regionId: 'chungnam_taean', areaKey: 'taean_area_manripo', labelKo: '태안 만리포', labelEn: 'Taean — Mallipo',
     speciesId: 'sea_bass', seasons: ['spring', 'summer'], howKo: '봄~여름 포말대 야간 · 서프 루어', howEn: 'Spring–summer surf-zone night · surf lure', arcId: 'N02' },
-  { page: 12, regionId: 'jeju', areaKey: 'jeju_area_dodu', labelKo: '제주 도두항', labelEn: 'Jeju — Dodu Port',
+  { page: 12, regionId: 'jeju', areaKey: 'jeju_area_seogwipo', labelKo: '제주 서귀포항', labelEn: 'Jeju — Seogwipo Port',
     speciesId: 'swordtip_squid', seasons: ['summer'], howKo: '여름 야간 · 집어등', howEn: 'Summer night · fishing lights', count: 3, arcId: 'N14' },
   { page: 13, regionId: 'jeju', areaKey: 'jeju_area_moseulpo', labelKo: '제주 모슬포', labelEn: 'Jeju — Moseulpo',
     speciesId: 'yellowtail', seasons: ['winter'], howKo: '겨울 11~1월 · 대물 지깅', howEn: 'Winter Nov–Jan · big-fish jigging', minCm: 80, arcId: 'N10' },

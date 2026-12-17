@@ -58,8 +58,9 @@ export function endTalk(e: TalkEndDef): TalkEndDef {
 // ─────────────────────────────────────────────
 
 /** 대사 한 줄 — `who` = 인물 id · `'player'` · `''`(지문). `act` = 말과 함께 하는 몸짓(겹치는 것만) */
-export function line(who: string, ko: string, en: string, x: { act?: TalkActId; f?: readonly [string, string] } = {}): TalkLineBeat {
-  return { kind: 'line', who, ko, en, ...(x.act ? { act: x.act } : {}), ...(x.f ? { koF: x.f[0], enF: x.f[1] } : {}) };
+export function line(who: string, ko: string, en: string, x: { act?: TalkActId; f?: readonly [string, string]; near?: readonly [string, string] } = {}): TalkLineBeat {
+  return { kind: 'line', who, ko, en, ...(x.act ? { act: x.act } : {}), ...(x.f ? { koF: x.f[0], enF: x.f[1] } : {}),
+    ...(x.near ? { nearKo: x.near[0], nearEn: x.near[1] } : {}) };
 }
 
 /** 몸짓 하나(말 없이) */

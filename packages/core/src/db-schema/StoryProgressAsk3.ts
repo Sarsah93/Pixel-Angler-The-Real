@@ -110,9 +110,9 @@ export const PROGRESS_ASKS_3: Record<string, ProgressAskDef[]> = {
     pa(['조사표에 올릴 어획, 다 모았어요?', 'Have you gathered all the catches for the survey sheet?'],
       ['…아직 다 모으지 못했어요.', "...I haven't gathered them all yet."],
       ['같은 종만 여러 번 올리면 조사표가 비어 보여요. 잡을 때마다 무슨 종인지 확인하고 적어 두세요.', 'Log the same species over and over and the sheet looks empty. Check what each one is as you catch it, and write it down.']), // 0 — 어획 5건
-    pa(['도감은 40종까지 채웠어요?', 'Have you filled the codex to forty species?'],
+    pa(['조사 수첩은 40종까지 채웠어요?', 'Have you filled the survey notebook to forty species?'],
       ['…아직 40종이 안 돼요.', "...It's not at forty yet."],
-      ['늘 잡던 데서만 잡으면 보던 종만 올라와요. 자리나 물때, 미끼를 바꿔서 못 본 종을 찾아보세요. 인천 앞바다는 종이 많아요.', "Fish the same old place and you get the same old species. Change the spot, the tide or the bait and look for ones you haven't seen. Incheon's waters hold a lot."]), // 1 — 도감 40종
+      ['늘 잡던 데서만 잡으면 보던 종만 올라와요. 자리나 물때, 미끼를 바꿔서 못 본 종을 찾아보세요. 인천 앞바다는 종이 많아요.', "Fish the same old place and you get the same old species. Change the spot, the tide or the bait and look for ones you haven't seen. Incheon's waters hold a lot."]), // 1 — 조사 수첩 40종
     pa(['조사표, 지금 넘겨줄래요?', 'Want to hand in the survey sheet now?'],
       ['…조금만 더 채워서 드릴게요.', "...I'll fill it in a bit more before I hand it over."],
       ['네, 서두르지 않아도 돼요. 몇 마리가 아니라 몇 종인지가 남는 거니까, 빠진 칸 없이 적어서 가져와요.', "Sure, no hurry. What stays on record is how many species, not how many fish. Bring it with every entry filled in."]), // 2 — 조사표를 넘긴다

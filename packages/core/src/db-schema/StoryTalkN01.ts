@@ -66,7 +66,7 @@ export const TALKS_N01: StoryTalkDef[] = [
             say: ['선수급으로 잘하죠. 이래 봬도 어릴 때 수영을 많이 했었으니까요.', "Like a pro. I may not look it, but I swam a lot as a kid."],
             next: 'pro' }),
           opt('pool', '수영장에서만 해 봐서 잘 모르겠다', "Only in pools — I'm not sure", {
-            say: ['수영장에서만 해 봤지, 사실 해수욕장 말고는 자신이 없습니다.', "I've only swum in pools. Honestly, past a beach, I'm not confident."],
+            say: ['수영장에서만 해 봤지, 사실 해수욕장 말고는 자신이 없어요.', "I've only swum in pools. Honestly, past a beach, I'm not confident."],
             next: 'pool' }),
         ],
         note: ['바람 씨가 아는 해녀 이야기를 꺼냈다. 자기가 무리한 부탁을 한 탓에 그 해녀가 물질하다 허리를 다쳤고, 생활비가 빠듯해지자 딸이 대신 물에 들어가겠다며 어머니와 다투고 있다고 했다. 바람 씨는 딸을 설득해 달라며 수영을 할 줄 아느냐고 물었다.',
@@ -100,7 +100,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       dive_with: scene([
         line(B, '아니야, 이 사람아. 해수욕장이 아닌 바닷속은 아무도 모르고 무서운 곳이야. 숙련된 사람도 다치니까.', "No, no, my friend. The sea past the beach is a place nobody truly knows, and it's frightening. Even skilled people get hurt.", { act: 'shake_head' }),
         line(B, '내가 수영을 물어본 이유는 물질을 도우라는 뜻이 아니야. 물가 근처에서 도와주는 건 가능하겠지.', "I didn't ask about swimming so you'd help her dive. Helping near the water's edge — that you can do."),
-        line(P, '그것도 그렇군요. 생각이 짧았습니다.', "That's true. I didn't think it through."),
+        line(P, '그것도 그렇네요. 생각이 짧았어요.', "That's true. I didn't think it through."),
         line(B, '자네가 다치면 무슨 소용이겠나. 우선, 딸을 한 번 만나 보게. 내 이름을 얘기하면 될 거야.', "What good would it do if you got hurt? First, go and meet the daughter. Just mention my name."),
         line(P, '네. 우선 만나 볼게요. 살아 돌아올 수 있을진 모르겠지만…', "Right. I'll meet her first. Whether I'll come back alive, I can't say..."),
       ], {
@@ -131,7 +131,7 @@ export const TALKS_N01: StoryTalkDef[] = [
             say: ['물가에서 캐는 게 맞는 것 같아요. 우선 그분 따님을 만나 볼게요. 살아 돌아올 수 있을진 모르겠지만…', "Gathering at the edge seems right. I'll meet her daughter first. Whether I'll come back alive, I can't say..."],
             next: 'shore' }),
           opt('intrude', '그 집 일인데, 제가 끼어들어도 될까요?', "It's their family matter — should I get involved?", {
-            say: ['사실, 그 집 일에 제가 끼어들어도 될까 모르겠습니다. 그분은 그렇다 치더라도, 따님 분이 저를 모르는 상태에서 거리낌 없이 반길 것 같진 않아서요.',
+            say: ['사실, 그 집 일에 제가 끼어들어도 될지 모르겠어요. 그분은 그렇다 치더라도, 따님 분이 저를 모르는 상태에서 거리낌 없이 반길 것 같진 않아서요.',
               "Honestly, I'm not sure I should get involved in their family's business. Her mother aside, I doubt her daughter will welcome a stranger with open arms."],
             next: 'intrude' }),
           opt('border', '물질이랑 해루질은 뭐가 다른데요?', "What's the difference between diving and shore gathering?", {
@@ -143,7 +143,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       shore: scene([
         line(B, '우선 딸이 내 이름을 알 테니, 얘기를 잘 전달해 주게. 젊은 자네가 도와준다면 괜찮을 거야.', "The daughter knows my name, so pass the word on well. With a young one like you helping, she'll be all right."),
         line(B, '아, 물론 딸이 자네를 반길지는 모르겠으니, 알아서 호감을 잘 사야 하겠지.', "Ah, of course, I can't promise she'll welcome you. You'll have to win her over yourself."),
-        line(P, '네, 알겠습니다. 다녀올게요.', "All right. I'll be off, then."),
+        line(P, '네, 알겠어요. 다녀올게요.', "All right. I'll be off, then."),
       ], {
         end: endTalk({ accept: true }),
         note: ['물가에서 캐겠다고 했다. 바람 씨는 딸이 자기 이름을 아니 얘기를 잘 전해 달라며, 반겨 줄지는 모르니 호감은 알아서 사라고 했다.',
@@ -155,7 +155,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(P, '그럼 그 사이에 경계가 있는 거네요.', "So there's a line between the two."),
         line(B, '그렇지. 경계를 아는 게 제일 중요해. 남의 바다엔 안 들어가는 거.', "That's it. Knowing that line matters most. You don't go into someone else's sea.", { act: 'nod' }),
         line(B, '그 딸은 그 경계 양쪽을 다 보게 될 거야. 그래서 자네가 필요해.', "That girl is going to see both sides of it. That's why you're needed."),
-        line(P, '저는 물가 쪽이군요. 알겠습니다. 따님부터 만나 볼게요.', "Then I'm on the edge side. All right. I'll meet the daughter first."),
+        line(P, '저는 물가 쪽이네요. 알겠어요. 따님부터 만나 볼게요.', "Then I'm on the edge side. All right. I'll meet the daughter first."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_border' }),
         note: ['물질과 해루질이 무엇이 다르냐고 물었다. 바람 씨는 물질은 마을이 지키는 바다 밑 일이고 해루질은 물 빠진 가장자리 일이라며, 그 경계를 아는 게 제일 중요하다고 했다.',
@@ -171,9 +171,9 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '그래서, 도와줄 건가?', "So — will you help?"),
       ], {
         choices: [
-          opt('yes', '네, 알겠습니다. 다녀올게요.', "Yes. I'll go.", { end: endTalk({ accept: true }),
+          opt('yes', '네, 알겠어요. 다녀올게요.', "Yes. I'll go.", { end: endTalk({ accept: true }),
             note: ['돕겠다고 했다. 바람 씨 이름을 대고 딸부터 만나 보기로 했다.', "I agreed to help. I'll mention his name and meet the daughter first."] }),
-          opt('no', '아무래도 힘들 것 같습니다.', "I don't think I can.", { next: 'refuse' }),
+          opt('no', '아무래도 힘들 것 같아요.', "I don't think I can.", { next: 'refuse' }),
         ],
         note: ['그 집 일에 끼어들어도 되겠느냐고 했더니, 바람 씨는 담배에 불을 붙여 한 모금 내뿜고는 딸 생일에 선물을 줄 만큼 아는 사이니 자기 이름을 대면 된다고 했다.',
           "When I asked whether I should get involved in their family's business, he lit a cigarette, blew out a mouthful of smoke, and said he knows the daughter well enough to have given her a birthday present — just mention his name."],

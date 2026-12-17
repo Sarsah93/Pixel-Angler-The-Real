@@ -33,7 +33,7 @@ describe('287차 — 진행 중 물음', () => {
   it('「해녀의 딸」 — 딸을 만나기 전 물음은 사용자 문장 그대로', () => {
     const p = progressAskOf('N01-5', 0)!;
     expect(p.askKo).toBe('딸은 만나 봤나?');
-    expect(p.answerKo).toBe('…아직 만나 보지 않았습니다.');
+    expect(p.answerKo).toBe('…아직 못 만나 봤어요.');
     expect(p.replyKo).toBe('시간 잘 확인해서 너무 늦은 시간에 방문하지 않도록 하는 게 좋을 것 같네. 아 그리고, 저녁에 물속에 들어가는 건 위험하니까 조심하고.');
     // 다음 목표(물가에서 갯것 셋 · 어머니께 보여 드리기)는 다른 물음이다 — 이미 만난 뒤에 「딸은 만나 봤나?」를 묻지 않는다
     expect(progressAskOf('N01-5', 1)!.askKo).not.toBe(p.askKo);

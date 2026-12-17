@@ -5,7 +5,8 @@
  * 인물: 배누리(17 · 청초고 방파제부 부장 — 밝은 해요체 · 느낌표 · 「낚으면 먹는다!」 · 주인공을 「어른 부원(님)」이라 부른다 ·
  *   진로 이야기 때만 목소리가 낮아지고, 들어 준 뒤에야 주인공 이름을 편하게 부른다)
  *   · 모진주(17 · 외톨이 실력자 — 말이 거의 없다 · 「…네.」) · 하수아(16 · 부원 — 계획부터 세우는 아이 · 대사는 없다).
- * 호칭(290): 주인공은 「배누리 씨」 · 「모진주 씨」 · 「하수아 씨」. 배누리는 주인공을 「어른 부원님」 · `{player} 씨`로 부른다(형 · 언니 없이).
+ * 호칭(290): 주인공은 「배누리 씨」 · 「모진주 씨」 · 「하수아 씨」. 배누리는 주인공을 「어른 부원님」 · `{player} 씨`로 부른다.
+ *   400 — 입부 전(N04-1)에만 열일곱 살의 부름말 「아저씨」(남) · 「언니」(여 — `f`)로 부른다. 성별로 갈리는 말은 `f` 짝으로만 쓴다.
  * 표시: 옛 받는 답 · 보상 답의 표시를 그대로 쓴다(choice.n04_1_asked_club · choice.club_joined · choice.n04_2_asked_jinju ·
  *   choice.n04_3_asked_members · choice.n04_4_asked_jinju · choice.n04_5_asked_school · choice.n04_listened · choice.n04_advised ·
  *   choice.n04_5_own_story · choice.n04_6_asked_boat · choice.n04_forever). 새 표시는 만들지 않았다.
@@ -26,7 +27,7 @@ export const TALKS_N04: StoryTalkDef[] = [
     id: 'n04_1_offer', questId: 'N04-1', at: 'offer', npcId: N, start: 'start',
     nodes: {
       start: scene([
-        line(N, '어, 혼자세요?', 'Oh — are you here on your own?', { act: 'look_up' }),
+        line(N, '어, 아저씨 혼자세요?', 'Oh — mister, are you here on your own?', { act: 'look_up', f: ['어, 언니 혼자세요?', 'Oh — are you here on your own?'] }),
         line(P, '네, 혼자예요. 무슨 일 있어요?', "Yes, just me. Is something up?"),
         line(N, '저희 방파제부인데요, 지금 학꽁치 좀 낚아서 구워 먹으려고요.', "We're the breakwater club. We're about to catch some halfbeak and grill them."),
         line(P, '여기 방파제에서 바로요?', 'Right here on the breakwater?'),
@@ -120,7 +121,7 @@ export const TALKS_N04: StoryTalkDef[] = [
         line(P, '네. 껍질이 바삭해요. 방파제에서 먹으니까 더 맛있네요.', "Yes. The skin's crisp. It tastes even better out on the breakwater."),
         line(N, '낚아서 먹는 게 최고예요. 그게 낚으면 먹는다의 진짜 뜻이에요.', "Eating what you've caught is the best. That's what Catch it and eat it really means."),
         line(P, '(고등학생들 사이에 앉아 있으니, 내 나이를 잠깐 잊었다.)', '(Sitting among high schoolers, I forgot my own age for a moment.)'),
-        line(N, '그래서, 입부는요?', 'So — are you joining?', { act: 'look_up' }),
+        line(N, '그래서, 아저씨. 입부는요?', 'So, mister — are you joining?', { act: 'look_up', f: ['그래서, 언니. 입부는요?', 'So — are you joining?'] }),
       ], {
         choices: [
           opt('join', '입부할게요', "I'll join", {
@@ -145,7 +146,8 @@ export const TALKS_N04: StoryTalkDef[] = [
       }),
       join: scene([
         line(N, '진짜요? 환영해요! 낚으면 먹는다!', "Really? Welcome! Catch it and eat it!", { act: 'look_up' }),
-        line(N, '근데 뭐라고 불러야 하지… 선배? {player} 씨?', "But what do I call you... Senior? {player}?"),
+        line(N, '근데 부원한테 아저씨는 좀… 뭐라고 불러야 하지. 선배? {player} 씨?', "But 'mister' doesn't work for a member... what do I call you? Senior? {player}?",
+          { f: ['근데 부원한테 언니는 좀… 뭐라고 불러야 하지. 선배? {player} 씨?', "But 'big sis' doesn't feel right for a member... what do I call you? Senior? {player}?"] }),
         line(P, '편하게 불러요.', 'Whatever feels natural.'),
         line(N, '그럼 어른 부원님! 다음 모임은 방파제 끝이에요. 소금은 제가 챙길게요.', "Then — Adult Member! Next meeting's at the end of the breakwater. I'll bring the salt."),
       ], {
@@ -751,7 +753,7 @@ export const TALKS_N04: StoryTalkDef[] = [
       boat: scene([
         line(N, '…그건 진주한테 직접 물어보세요. 제가 말하면 진주가 삐져요.', "...Ask Jinju yourself. If I tell you, she'll sulk.", { act: 'look_away' }),
         line(P, '모진주 씨, 정말이에요?', 'Jinju, is it true?'),
-        line(J, '…네.', '...Yes.', { act: 'nod' }),
+        line(J, '…네.', '...Yes.', { act: 'nod', near: ['…어른 부원님한테는 제가 말하고 싶었어요.', '...I wanted to be the one to tell you.'] }),
         line(N, '봤죠? 하나만 말하자면, 어른 부원님 배는 아니래요. 그 말은 꼭 전해 달래요. 무슨 뜻인지는 저도 몰라요.', "See? I'll tell you one thing: it's not your boat. She made me promise to pass that on. No idea what it means."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_boat' }),
@@ -803,7 +805,7 @@ export const TALKS_N04: StoryTalkDef[] = [
         line(N, '들었죠? 진주가 먼저 말했어요! 어른 부원님은 우리 부 어른 부원이에요. 영원히요.', "Did you hear? Jinju spoke first! You're our club's adult member. Forever."),
       ], {
         choices: [
-          opt('forever', '영원히 어른 부원. 알겠어요', 'Adult member forever. Understood', { next: 'forever' }),
+          opt('forever', '영원히 어른 부원이라니, 알겠어요.', 'Adult member forever, huh. Understood.', { next: 'forever' }),
           opt('jinju', '모진주 씨 배에서 언젠가 같이 낚아요', "Someday, let's fish from Jinju's boat", {
             say: ['모진주 씨. 그 배에서, 언젠가 같이 낚아요.', "Jinju. Someday, let's fish together from that boat."], next: 'jinju' }),
           opt('pay', '깃발 거는 값은 부비에서 나오죠?', 'The club fund pays for flag-hanging, right?', {
@@ -830,7 +832,7 @@ export const TALKS_N04: StoryTalkDef[] = [
           "I agreed to be their adult member forever. The three of them had made a gold Forever Badge together, and I'd wear it for the photo under the flag."],
       }),
       jinju: scene([
-        line(J, '…네. 제 배로요.', '...Yes. On my boat.', { act: 'nod' }),
+        line(J, '…네. 제 배로요.', '...Yes. On my boat.', { act: 'nod', near: ['…보러 와요.', '...Come and see it.'] }),
         line(P, '(모진주 씨가 웃었다. 처음 보는 웃음이다.)', "(Jinju smiled. I'd never seen her smile before.)"),
         line(N, '찍었다! 진주 웃는 거 찍었어요! 이거 부 일지 마지막 장에 붙일 거예요.', "Got it! I got a photo of Jinju smiling! That's going on the last page of the club log."),
         line(N, '진주야, 약속했다? 네 배에서. 우리도 끼워 줘.', "Jinju, you promised, right? On your boat. Let us come too."),

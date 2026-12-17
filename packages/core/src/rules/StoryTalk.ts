@@ -119,7 +119,7 @@ export function allTalkLines(): [string, string][] {
       pair(n.lineKo, n.lineEn);
       pair(n.noteKo, n.noteEn);   // 286차 — 일지 한 문장
       pair(n.end?.lineKo, n.end?.lineEn);
-      for (const b of n.beats ?? []) if (b.kind === 'line') { pair(b.ko, b.en); pair(b.koF, b.enF); }
+      for (const b of n.beats ?? []) if (b.kind === 'line') { pair(b.ko, b.en); pair(b.koF, b.enF); pair(b.nearKo, b.nearEn); }
       for (const c of n.choices) {
         pair(c.labelKo, c.labelEn); pair(c.end?.lineKo, c.end?.lineEn);
         pair(c.sayKo, c.sayEn); pair(c.sayKoF, c.sayEnF); pair(c.noteKo, c.noteEn);   // 286차
@@ -158,6 +158,11 @@ function checkBeats(beats: readonly TalkBeat[], where: string, issues: string[],
       if (b.koF !== undefined || b.enF !== undefined) text(b.koF, b.enF, `${w} 여자 주인공 대사`);
       speech(b.who, b.ko, w);
       if (b.koF) speech(b.who, b.koF, `${w} 여자 주인공`);
+      if (b.nearKo !== undefined || b.nearEn !== undefined) {
+        text(b.nearKo, b.nearEn, `${w} 가까워진 뒤 한마디`);
+        if (b.nearKo) speech(b.who, b.nearKo, `${w} 가까워진 뒤`);
+        if (b.who === '' || b.who === 'player') issues.push(`${w}: 가까워진 뒤 한마디는 인물의 말에만`);
+      }
       if (b.act) {
         const d = talkActDef(b.act);
         if (!d) issues.push(`${w}: 없는 몸짓 ${b.act}`);

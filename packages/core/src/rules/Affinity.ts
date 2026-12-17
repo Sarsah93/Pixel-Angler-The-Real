@@ -74,6 +74,15 @@ export function canOfferJobs(v: number): boolean {
   return affinityTier(v) !== 'hostile';
 }
 
+/**
+ * 400차 — 가까워진 뒤의 말: 우호도가 「따뜻함」 이상이면 대본 줄의 덧붙임(`TalkLineBeat.nearKo`)을 그 말 뒤에 잇는다.
+ * (사용자 결정 2026-12-17 — 숨은 값을 숫자로 보이지 않고, 같은 장면의 말이 조금 달라지는 것으로 느끼게)
+ */
+export function talksNear(v: number): boolean {
+  const t = affinityTier(v);
+  return t === 'warm' || t === 'close';
+}
+
 /** UI 게이지 — −5 ~ +5 정수 눈금 */
 export function affinityPips(v: number): number {
   return Math.round(Math.max(-1, Math.min(1, v)) * 5);

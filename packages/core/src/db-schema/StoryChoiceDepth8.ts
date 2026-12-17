@@ -479,7 +479,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-5 「종을 세는 일」 · 채수림 ──
   'N23-5': {
     offer: [
-      d('open_guide', '몇 마리 말고 몇 종이군요. 도감부터 넘겨 볼게요.', "Species, not numbers. I'll start by flipping through my codex.",
+      d('open_guide', '몇 마리 말고 몇 종이군요. 조사 수첩부터 넘겨 볼게요.', "Species, not numbers. I'll start by flipping through my survey notebook.",
         '좋아요. 넘겨 보면 생각보다 빈칸이 많을 거예요. 그게 정상이에요. (자기 조사표의 빈칸을 손끝으로 훑는다.)\n\n잡은 걸 또 잡으면 숫자만 늘어요. 못 본 걸 찾아야 종이 늘어요. 인천은 종이 많아요.',
         "Good. Flip through and you'll find more blanks than you expect. That's normal. (She runs a fingertip down the empty boxes on her own sheet.)\n\nCatch the same thing again and only the number grows. Find what you haven't seen and the species grow. Incheon has plenty of species.",
         { affinity: 0.04 }),
@@ -491,9 +491,9 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '안 되죠. 며칠로는요. (조금도 미안한 기색이 없다.)\n\n그러니까 서두르지 마요. 대신 같은 자리만 가지 마요. 갯바위, 모래, 밤, 낮. 자리를 바꾸면 종이 바뀌어요.',
         "It's not. Not in a few days. (She doesn't look the least bit sorry.)\n\nSo don't rush. Just don't keep going back to the same spot. Rocks, sand, night, day. Change where you stand and the species change.",
         { affinity: 0.01 }),
-      d('ask_rules', '도감에 이미 있는 종도 세는 거예요? 새로 잡은 것만요?', "Do species already in my codex count, or only new catches?",
-        '이미 있는 것도 다 세요. 지금까지 본 게 다 조사예요. (도감을 넘기며 고개를 끄덕인다.)\n\n다만 조사표에 올릴 다섯 건은 새로 잡아야 해요. 날짜가 있어야 하거든요. 옛날 기억은 날짜가 흐려요.',
-        "Everything already in there counts. All you've seen so far is survey. (She nods as she leafs through the codex.)\n\nBut the five catches for the sheet have to be new. They need dates. Old memories have blurry dates.",
+      d('ask_rules', '조사 수첩에 이미 있는 종도 세는 거예요? 새로 잡은 것만요?', "Do species already in my survey notebook count, or only new catches?",
+        '이미 있는 것도 다 세요. 지금까지 본 게 다 조사예요. (조사 수첩을 넘기며 고개를 끄덕인다.)\n\n다만 조사표에 올릴 다섯 건은 새로 잡아야 해요. 날짜가 있어야 하거든요. 옛날 기억은 날짜가 흐려요.',
+        "Everything already in there counts. All you've seen so far is survey. (She nods as she leafs through the survey notebook.)\n\nBut the five catches for the sheet have to be new. They need dates. Old memories have blurry dates.",
         { affinity: 0.03, flag: 'choice.n23_5_asked_rules' }),
     ],
     completeAdd: [
@@ -512,8 +512,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         "By the rules. Forty species rates highly. (The figure on the receipt is long.)\n\nA sheet with many species is worth more than one with many fish. Strange, isn't it? But that's how it should be. It shows more of the sea.",
       ],
       volunteer: [
-        '…당신 도감이 조사표예요. 진짜로요. (인천 조사 협력자 명단 첫 줄.)\n\n다음 사람이 이 도감을 보면 어디부터 찾아야 할지 알 거예요. 빈칸이 어디인지가 제일 쓸모 있는 기록이에요.',
-        "…Your codex is the survey sheet. Genuinely. (First in the Incheon cooperator list.)\n\nWhoever comes next will look at this codex and know where to start searching. Where the blanks are is the most useful record of all.",
+        '…당신 조사 수첩이 조사표예요. 진짜로요. (인천 조사 협력자 명단 첫 줄.)\n\n다음 사람이 이 조사 수첩을 보면 어디부터 찾아야 할지 알 거예요. 빈칸이 어디인지가 제일 쓸모 있는 기록이에요.',
+        "…Your survey notebook is the survey sheet. Genuinely. (First in the Incheon cooperator list.)\n\nWhoever comes next will look at this survey notebook and know where to start searching. Where the blanks are is the most useful record of all.",
       ],
     },
   },

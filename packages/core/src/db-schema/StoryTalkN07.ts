@@ -241,7 +241,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         choices: [
           opt('lesson', '무엇을 재신 거예요? 알려 주세요', 'What were you measuring? Please tell me', { next: 'lesson' }),
           opt('ask', '왜 직접 던지지 않으세요?', "Why don't you cast yourself?", { next: 'ask' }),
-          opt('pay', '실측 도우미 값은 있겠죠?', "There's a fee for being measured, I assume?", { next: 'pay' }),
+          opt('pay', '여비는 주시는 거죠?', "You'll cover the travel money, I assume?", { next: 'pay' }),
           opt('follow', '여비는 됐어요. 다음 자리도 따라갈게요', "Keep the travel money. I'll follow you to the next place", { next: 'follow' }),
         ],
         note: ['포항 앞바다에서 지깅으로 방어 한 마리를 올렸다. 짐 강 씨는 이번에도 자기 지그를 던지지 않고 내 저킹만 봤다. 두 번째 조각도 내 손에 맞겠다고, 다음은 태안 서프라고 했다.',
@@ -272,8 +272,8 @@ export const TALKS_N07: StoryTalkDef[] = [
         line(JK, '너한테 주는 여비가 그 서른 해 동안 제일 잘 쓴 돈일 거야. 받아.', "The travel money I give you might be the best money I've spent in those thirty years. Take it."),
       ], {
         end: endTalk({ complete: 'pay' }),
-        note: ['실측 도우미 값을 청했다. 짐 강 씨는 서른 해를 찾은 사람이 인색하면 안 된다며 넉넉히 줬다. 서른 해, 말하고 나니 길다고 했다.',
-          "I asked for a fee for being measured. Jim said a man who'd searched thirty years couldn't be stingy, and paid generously. Thirty years, he said — saying it out loud, it was long."],
+        note: ['여비를 청했다. 짐 강 씨는 서른 해를 찾은 사람이 인색하면 안 된다며 넉넉히 줬다. 서른 해, 말하고 나니 길다고 했다.',
+          "I asked for travel money. Jim said a man who'd searched thirty years couldn't be stingy, and paid generously. Thirty years, he said — saying it out loud, it was long."],
       }),
       follow: scene([
         line(JK, '…따라온다고.', "...You'll follow.", { act: 'peer' }),

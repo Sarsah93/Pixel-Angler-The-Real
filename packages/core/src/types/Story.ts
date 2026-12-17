@@ -634,6 +634,9 @@ export interface TalkLineBeat {
   /** 여자 주인공일 때(「신뢰하는 남자」 → 「신뢰하는 사람」 등) */
   koF?: string;
   enF?: string;
+  /** 400차 — 가까워진 뒤에만 이 말 뒤에 잇는 한마디(우호도 「따뜻함」 이상 · core `talksNear`). 줄을 늘리지 않고 한 구절만 */
+  nearKo?: string;
+  nearEn?: string;
   /** 이 말과 함께 하는 몸짓 — `speech: 'overlap'`인 몸짓만 */
   act?: TalkActId;
 }

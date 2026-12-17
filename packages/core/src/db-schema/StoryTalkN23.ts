@@ -534,19 +534,19 @@ export const TALKS_N23: StoryTalkDef[] = [
         line(P, '종이요? …세어 본 적은 없어요.', "Species? ...I've never counted."),
         line(CS, '몇 마리가 아니라 몇 종이에요. 이번 조사표는 그걸 적어요.', "Not how many fish — how many kinds. That's what this survey records."),
         line(P, '어디에 적어요?', 'Where do I write it?'),
-        line(CS, '도감이요. 도감이 곧 조사표예요. 40종 채워요.', 'Your codex. The codex is the survey. Fill it to forty species.'),
+        line(CS, '조사 수첩이요. 그 수첩이 곧 조사표예요. 40종 채워요.', 'Your survey notebook. That notebook is the survey. Fill it to forty species.'),
         line(P, '40종이요?', 'Forty?'),
         line(CS, '그리고 새로 잡은 다섯 건을 조사표에 올려요. 다 채우면 넘겨요.', 'And add five new catches to the survey sheet. When it\'s all filled, hand it over.'),
       ], {
         choices: [
-          opt('open', '도감부터 넘겨 볼게요', "I'll flip through my codex first", {
-            say: ['몇 마리 말고 몇 종이군요. 도감부터 넘겨 볼게요.', "Not how many, but how many kinds. I'll start by flipping through my codex."], next: 'open' }),
+          opt('open', '조사 수첩부터 넘겨 볼게요', "I'll flip through my survey notebook first", {
+            say: ['몇 마리 말고 몇 종이군요. 조사 수첩부터 넘겨 볼게요.', "Not how many, but how many kinds. I'll start by flipping through my survey notebook."], next: 'open' }),
           opt('why', '마릿수 말고 종을 세는 이유가 있어요?', 'Why count species instead of fish?', { next: 'why' }),
           opt('doubt', '40종은 며칠로는 안 될 것 같은데요', "Forty won't happen in a few days", {
             say: ['40종이요? 그건 며칠로는 안 될 것 같은데요.', "Forty species? That won't happen in a few days."], next: 'doubt' }),
         ],
-        note: ['채수림 씨가 몇 마리가 아니라 몇 종을 적는 조사라고 했다. 도감이 곧 조사표라며 40종을 채우고, 새로 잡은 다섯 건을 조사표에 올려 다 채우면 넘겨 달라고 했다.',
-          'Su-rim said this survey records how many species, not how many fish. The codex is the survey — fill it to forty species, add five new catches to the sheet, and hand it over when it is done.'],
+        note: ['채수림 씨가 몇 마리가 아니라 몇 종을 적는 조사라고 했다. 조사 수첩이 곧 조사표라며 40종을 채우고, 새로 잡은 다섯 건을 조사표에 올려 다 채우면 넘겨 달라고 했다.',
+          'Su-rim said this survey records how many species, not how many fish. The survey notebook is the survey — fill it to forty species, add five new catches to the sheet, and hand it over when it is done.'],
       }),
       open: scene([
         line(CS, '좋아요. 넘겨 보면 생각보다 빈칸이 많을 거예요. 그게 정상이에요.', "Good. Flip through it and you'll find more blanks than you expect. That's normal."),
@@ -555,7 +555,7 @@ export const TALKS_N23: StoryTalkDef[] = [
         line(CS, '인천은 종이 많아요.', 'Incheon has plenty of species.'),
       ], {
         end: endTalk({ accept: true, offer: 'open_guide' }),
-        note: ['도감부터 넘겨 보겠다고 했다. 채수림 씨는 빈칸이 많은 게 정상이라며, 못 본 것을 찾아야 종이 는다고 했다.', 'I said I would start by flipping through my codex. Su-rim said lots of blanks were normal — species only grow when you find what you haven\'t seen.'],
+        note: ['조사 수첩부터 넘겨 보겠다고 했다. 채수림 씨는 빈칸이 많은 게 정상이라며, 못 본 것을 찾아야 종이 는다고 했다.', 'I said I would start by flipping through my survey notebook. Su-rim said lots of blanks were normal — species only grow when you find what you haven\'t seen.'],
       }),
       why: scene([
         line(CS, '마릿수는 그날 운이에요. 떼를 만나면 백 마리고, 못 만나면 영이에요.', "The head count is that day's luck. Meet a school and it's a hundred; miss it and it's zero."),
@@ -566,8 +566,8 @@ export const TALKS_N23: StoryTalkDef[] = [
         choices: [
           opt('ok', '40종, 채워 볼게요', "I'll fill in forty", { end: endTalk({ accept: true, offer: 'ask_species' }),
             note: ['왜 종을 세느냐고 물었다. 마릿수는 그날 운이지만, 몇 종이 사는지는 그 바다의 건강이라고 했다.', 'I asked why species are counted. The head count is luck, she said, but how many species live in a sea is its health.'] }),
-          opt('rules', '이미 도감에 있는 종도 세요?', 'Do species already in my codex count?', {
-            say: ['도감에 이미 있는 종도 세는 거예요? 새로 잡은 것만요?', 'Do species already in my codex count? Or only new catches?'], next: 'rules' }),
+          opt('rules', '이미 조사 수첩에 있는 종도 세요?', 'Do species already in my survey notebook count?', {
+            say: ['조사 수첩에 이미 있는 종도 세는 거예요? 새로 잡은 것만요?', 'Do species already in my survey notebook count? Or only new catches?'], next: 'rules' }),
         ],
       }),
       rules: scene([
@@ -576,7 +576,7 @@ export const TALKS_N23: StoryTalkDef[] = [
         line(CS, '그건 새로 잡아야 해요. 날짜가 있어야 하거든요. 옛날 기억은 날짜가 흐려요.', 'Those have to be new. They need dates. Old memories have blurry dates.'),
       ], {
         end: endTalk({ accept: true, offer: 'ask_rules' }),
-        note: ['도감에 이미 있는 종도 세느냐고 물었다. 지금까지 본 것도 다 세지만, 조사표에 올릴 다섯 건은 날짜가 있어야 해서 새로 잡아야 한다고 했다.', 'I asked whether species already in my codex counted. They all do, she said — but the five survey catches must be new, because they need dates.'],
+        note: ['조사 수첩에 이미 있는 종도 세느냐고 물었다. 지금까지 본 것도 다 세지만, 조사표에 올릴 다섯 건은 날짜가 있어야 해서 새로 잡아야 한다고 했다.', 'I asked whether species already in my survey notebook counted. They all do, she said — but the five survey catches must be new, because they need dates.'],
       }),
       doubt: scene([
         line(CS, '안 되죠. 며칠로는요.', 'It won\'t. Not in a few days.'),
@@ -610,7 +610,7 @@ export const TALKS_N23: StoryTalkDef[] = [
     id: 'n23_5_done', questId: 'N23-5', at: 'complete', npcId: CS, start: 'start',
     nodes: {
       start: scene([
-        line(P, '채수림 씨, 도감 40종 채웠어요. 조사표에 올릴 다섯 건도요.', "Su-rim, I've filled my codex to forty species. And the five catches for the survey."),
+        line(P, '채수림 씨, 조사 수첩 40종 채웠어요. 조사표에 올릴 다섯 건도요.', "Su-rim, I've filled my survey notebook to forty species. And the five catches for the survey."),
         line(CS, '마지막으로 채운 게 뭐예요?', 'What was the last one you filled in?', { act: 'look_up' }),
         line(P, '인천 앞바다에서 처음 본 녀석이요. 그거 하나 찾느라 며칠을 썼어요.', "One I'd never seen before, off Incheon. I spent days finding just that one."),
         line(CS, '40종이에요. 조사표가 됐어요.', "Forty species. That's a survey.", { act: 'peer' }),
@@ -631,14 +631,14 @@ export const TALKS_N23: StoryTalkDef[] = [
             note: ['조사표 값을 받았다. 영수증 숫자가 길었다. 종 많은 표가 바다를 더 많이 보여 준다고 했다.', 'I took payment for the survey — a long number on the receipt. A table with many species shows more of the sea, she said.'] }),
           opt('volunteer', '종이 남았으면 됐어요', 'If the species remain, that is enough', {
             end: endTalk({ complete: 'volunteer',
-              lineKo: '…당신 도감이 조사표예요. 진짜로요. 다음 사람이 이 도감을 보면 어디부터 찾아야 할지 알 거예요. 빈칸이 어디인지가 제일 쓸모 있는 기록이에요.',
-              lineEn: "...Your codex is the survey. Truly. Whoever looks at it next will know where to start searching. Where the blanks are is the most useful record of all." }),
-            note: ['종이 남았으면 됐다고 했다. 채수림 씨는 내 도감이 조사표라며 인천 조사 협력자 명단 첫 줄에 내 이름을 올렸다.', 'I said it was enough that the species remained. Su-rim said my codex was the survey, and put my name first on the Incheon helper list.'] }),
+              lineKo: '…당신 조사 수첩이 조사표예요. 진짜로요. 다음 사람이 이 조사 수첩을 보면 어디부터 찾아야 할지 알 거예요. 빈칸이 어디인지가 제일 쓸모 있는 기록이에요.',
+              lineEn: "...Your survey notebook is the survey. Truly. Whoever looks at it next will know where to start searching. Where the blanks are is the most useful record of all." }),
+            note: ['종이 남았으면 됐다고 했다. 채수림 씨는 내 조사 수첩이 조사표라며 인천 조사 협력자 명단 첫 줄에 내 이름을 올렸다.', 'I said it was enough that the species remained. Su-rim said my survey notebook was the survey, and put my name first on the Incheon helper list.'] }),
           opt('shore', '갯것도 종으로 세는 법이 있어요?', 'Is there a way to count shore creatures by species?', {
             say: ['갯것도 종으로 세는 법이 있어요? 게나 고둥 같은 거요.', 'Is there a way to count shore creatures by species? Crabs, whelks, that sort of thing.'], next: 'shore' }),
         ],
-        note: ['도감 40종과 조사표에 올릴 다섯 건을 채워 채수림 씨에게 넘겼다. 마지막 한 종을 찾느라 며칠을 썼다. 숫자가 아니라 종이 남았다고 했다.',
-          'I handed Su-rim my codex at forty species and the five survey catches. Finding the last one took days. What remained was species, not numbers, she said.'],
+        note: ['조사 수첩 40종과 조사표에 올릴 다섯 건을 채워 채수림 씨에게 넘겼다. 마지막 한 종을 찾느라 며칠을 썼다. 숫자가 아니라 종이 남았다고 했다.',
+          'I handed Su-rim my survey notebook at forty species and the five survey catches. Finding the last one took days. What remained was species, not numbers, she said.'],
       }),
       shore: scene([
         line(CS, '있어요. 게는 집게랑 등딱지 무늬, 고둥은 껍데기 입구 모양.', 'There is. For crabs, the claws and shell pattern; for whelks, the shape of the shell opening.'),

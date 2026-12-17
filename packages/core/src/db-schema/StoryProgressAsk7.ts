@@ -61,7 +61,7 @@ export const PROGRESS_ASKS_7: Record<string, ProgressAskDef[]> = {
   ],
   'N01-5': [
     pa(['딸은 만나 봤나?', 'Have you met the daughter yet?'],
-      ['…아직 만나 보지 않았습니다.', "...Not yet, I haven't met her."],
+      ['…아직 못 만나 봤어요.', "...Not yet, I haven't met her."],
       ['시간 잘 확인해서 너무 늦은 시간에 방문하지 않도록 하는 게 좋을 것 같네. 아 그리고, 저녁에 물속에 들어가는 건 위험하니까 조심하고.',
         'Mind the time. Best not to call on them too late. Oh, and going into the water in the evening is dangerous, so be careful.']), // 0 — 해솔에게 말 걸기(감독 원문)
     pa(['해솔이하고 물가 일은 잘돼 가나?', "How's the shore work with Haesol coming along?"],

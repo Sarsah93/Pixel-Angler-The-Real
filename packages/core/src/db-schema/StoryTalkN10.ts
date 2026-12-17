@@ -140,7 +140,7 @@ export const TALKS_N10: StoryTalkDef[] = [
           "I matched the warehouse stock overnight and caught one at the pier at dawn. There I saw Hyeon cast without a sound. Handing me my pay, he told me to forget what I'd seen."],
       }),
       pretend: scene([
-        line(N, '…좋아.', "...Good."),
+        line(N, '…좋아.', "...Good.", { near: ['네가 와서 다행이야.', 'Glad it was you who came.'] }),
         act(N, 'give', { to: P }),
         line(P, '(일당에 무언가가 더 얹혀 있다. 말씀은 없으시다.)', "(Something extra has been added to the pay. He says nothing about it.)", { act: 'receive' }),
         line(N, '본 걸 안 본 걸로 하는 것도 일이야. 그걸 할 줄 아는 사람이 드물어.', "Treating what you saw as unseen is work too. Few people can do it."),
@@ -254,7 +254,7 @@ export const TALKS_N10: StoryTalkDef[] = [
         line(N, '규정이 틀렸으면 규정을 고쳐. 대회 끝나고, 서류로.', "If a rule is wrong, you fix the rule. After the tournament, on paper."),
         line(P, '증언대에서는요?', "And on the stand?"),
         line(N, '증언대에서 고치는 게 아니야. 오늘은 오늘 규정으로 잰다. 그게 다른 선수들한테도 공평한 거야.', "You don't fix it on the stand. Today we measure by today's rules. That's what's fair to the other competitors too."),
-        line(N, '할 말 있으면 끝나고 해. 들어는 줄게.', "If you have something to say, say it after. I'll at least listen."),
+        line(N, '할 말 있으면 끝나고 해. 들어는 줄게.', "If you have something to say, say it after. I'll at least listen.", { near: ['너라면 끝까지 듣지.', "For you, I'll hear all of it."] }),
       ], {
         end: endTalk({ accept: true, offer: 'rule_wrong' }),
         note: ['규정이 틀렸으면 어떡하느냐고 물었다. 남궁현 씨는 규정은 대회가 끝난 뒤 서류로 고치는 것이지 증언대에서 고치는 게 아니라고 했다. 할 말이 있으면 끝나고 하라고, 들어는 주겠다고 했다.',

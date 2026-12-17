@@ -148,7 +148,7 @@ export const TALKS_N08: StoryTalkDef[] = [
       pay: scene([
         line(G, '있지. 사관은 사관이다.', "There is. A deckhand is a deckhand."),
         act(G, 'give', { to: P }),
-        line(G, '승선비는 돌려주고 일당 얹었다. 뱃머리에서 하루 버틴 값이다.', "Your fare back, with a day's wage on top. That's for holding out at the bow all day."),
+        line(G, '승선비는 돌려주고 일당 얹었다. 뱃머리에서 하루 버틴 값이다.', "Your fare back, with a day's wage on top. That's for holding out at the bow all day.", { near: ['…다음에도 타라.', '...Come aboard again.'] }),
         line(P, '감사합니다.', "Thank you.", { act: 'receive' }),
         line(G, '승객은 돈 내고 타고, 사관은 돈 받고 탄다. 그 차이를 알면 다음 항차에도 태운다.', "Passengers pay to ride; a deckhand gets paid to ride. Know the difference and I'll take you next trip too."),
       ], {
@@ -475,7 +475,7 @@ export const TALKS_N08: StoryTalkDef[] = [
     id: 'n08_4_offer', questId: 'N08-4', at: 'offer', npcId: G, start: 'start',
     nodes: {
       start: scene([
-        line(G, '…왔냐.', "...You're here.", { act: 'look_sea' }),
+        line(G, '…왔냐.', "...You're here.", { act: 'look_sea', near: ['올 줄 알았다.', 'Knew you would.'] }),
         line(P, '고만석 씨, 무슨 일 있으세요? 표정이 안 좋으신데요.', "Manseok, is something wrong? You don't look well."),
         act(G, 'silence'),
         line(G, '…배를 내놓을까 한다.', "...I'm thinking of selling the boat."),
