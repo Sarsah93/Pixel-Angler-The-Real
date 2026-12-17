@@ -23,7 +23,7 @@ import {
   InvCondition, CONDITION_NEXT, CONDITION_DURATION_MIN,
 } from './InventoryStore.js';
 import type { ChumTypeKey, CatchMethod } from '@tra/core';
-import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles } from '@tra/core';
+import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles, chumDriedWater, CHUM_WATER_IDEAL, type ChumMixState } from '@tra/core';
 import { migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { DiscoveryStore } from './DiscoveryStore.js';   // 295차
 
@@ -95,6 +95,8 @@ export interface ChumIngredient {
 
 /** 밑밥 투척 1회당 소모량 — 405부터 한 통의 단위가 「주걱」이라 한 번에 1(옛 25 = 한 통 네 번) */
 export const CHUM_THROW_COST = CHUM_LADLE_COST;
+/** 406 치대기 최대 횟수 */
+export const CHUM_KNEAD_MAX = 5;
 
 /** 쿨러 세이브 스냅샷 (GameState SaveData에 포함 — 전부 JSON 안전 타입) */
 export interface CoolerSaveState {
@@ -110,6 +112,12 @@ export interface CoolerSaveState {
   chumRemaining: number;
   /** 222차 — 이번 배합 한 통의 양(「밑밥 블렌딩」) · 구세이브 100 */
   chumMax?: number;
+  /** 406 물 양 1(되게) ~ 5(질게) — 넣은(붓은) 때의 값 · 구세이브는 알맞은 3 */
+  chumWater?: number;
+  /** 406 물 양을 정한 때(ms) — 여기서부터 마른다 */
+  chumWaterAtMs?: number;
+  /** 406 치댄 횟수 */
+  chumKneads?: number;
 }
 
 class CoolerStoreImpl {
@@ -141,6 +149,12 @@ class CoolerStoreImpl {
   chumMax = 100;
   /** 222차 — 「밑밥 블렌딩」 배수(GameState가 주입) */
   chumAmountMult: () => number = () => 1;
+  /** 406 물 양 1(되게) ~ 5(질게) — 붓은 때의 값(마름은 `chumWaterNow`) */
+  chumWater = 0;
+  /** 406 물 양을 정한 때(ms) */
+  chumWaterAtMs = 0;
+  /** 406 치댄 횟수(0 ~ CHUM_KNEAD_MAX) */
+  chumKneads = 0;
 
   // ═══════════════════════════════════════════════════
   // 신선도 동기화 엔진
@@ -361,6 +375,9 @@ class CoolerStoreImpl {
       chumMixed: this.chumMixed,
       chumRemaining: this.chumRemaining,
       chumMax: this.chumMax,
+      chumWater: this.chumWater,
+      chumWaterAtMs: this.chumWaterAtMs,
+      chumKneads: this.chumKneads,
     };
   }
 
@@ -388,6 +405,9 @@ class CoolerStoreImpl {
     this.chumMixed = s.chumMixed ?? false;
     this.chumRemaining = s.chumRemaining ?? 0;
     this.chumMax = s.chumMax ?? 100;
+    // 406 — 구세이브는 물을 넣었으면 알맞은 3 · 섞었으면 한 번 치댄 셈
+    this.chumWater = s.chumWater ?? (this.chumWaterAdded ? CHUM_WATER_IDEAL : 0);
+    this.chumKneads = s.chumKneads ?? (this.chumMixed ? 1 : 0);
     // ── 오프라인(게임 종료) 중에는 신선도가 진행하지 않는다 ──
     // 구 구현은 저장~로드 wall-clock 갭 전체를 sync()로 적용해, 하루 뒤 재접속하면
     // 방금 넣은 어획까지 전부 부패로 점프하던 버그가 있었다(활어→부패 상온 ~10시간).
@@ -396,6 +416,7 @@ class CoolerStoreImpl {
     const savedSync = s.lastSyncMs ?? Date.now();
     const offlineGap = Math.max(0, Date.now() - savedSync);
     this.mediumSetAtMs = (s.mediumSetAtMs ?? 0) + offlineGap;   // 매질 잔여시간 보존
+    this.chumWaterAtMs = (s.chumWaterAtMs ?? savedSync) + offlineGap;   // 406 밑밥도 꺼 둔 동안은 마르지 않는다
     this.lastSyncMs = Date.now();                               // 오프라인 경과 미적용
   }
 
@@ -425,6 +446,7 @@ class CoolerStoreImpl {
 
   completeChumMix(): void {
     this.chumMixed = true;
+    this.chumKneads = Math.max(1, this.chumKneads);   // 406 섞기가 첫 치대기
     this.chumMax = Math.max(1, chumTubLadles(this.chumIngredients, this.chumAmountMult()));   // 405 넣은 재료만큼 주걱 수
     this.chumRemaining = this.chumMax;
   }
@@ -442,17 +464,51 @@ class CoolerStoreImpl {
     return grain > light ? 'grain' : 'powder';
   }
 
-  /** 밑밥 1회 투척 소모 — 부족하면 false. 0 도달 시 통 상태 리셋(비어있음) */
-  consumeChumThrow(): boolean {
-    if (this.chumRemaining < CHUM_THROW_COST) return false;
-    this.chumRemaining -= CHUM_THROW_COST;
+  /** 밑밥 1회 투척 소모(406 — 원투 컵은 두 주걱) — 부족하면 false. 0 도달 시 통 상태 리셋(비어있음) */
+  consumeChumThrow(ladles = CHUM_THROW_COST): boolean {
+    if (this.chumRemaining < ladles) return false;
+    this.chumRemaining -= ladles;
     if (this.chumRemaining <= 0) this.resetChumBox();
     return true;
+  }
+
+  // ── 406 점도 — 물 양 · 치대기 · 마름 · 해수 한 국자 ──
+  /** 지금 물 양(마른 만큼 줄어든) — 물을 안 넣었으면 0 */
+  chumWaterNow(now = Date.now()): number {
+    if (this.chumWater <= 0) return 0;
+    return chumDriedWater(this.chumWater, (now - this.chumWaterAtMs) / 60_000);
+  }
+
+  /** 물 넣기 / 해수 붓기 — 한 칸(질게 쪽으로 · 5까지). 마른 몫을 먼저 셈한 뒤 더한다 */
+  addChumWater(now = Date.now()): boolean {
+    const cur = this.chumWaterNow(now);
+    if (cur >= 5 - 1e-6) return false;
+    this.chumWater = Math.min(5, (cur || 0) + 1);
+    this.chumWaterAtMs = now;
+    this.chumWaterAdded = true;
+    return true;
+  }
+
+  /** 치대기 — 한 번(최대 CHUM_KNEAD_MAX) */
+  kneadChum(): boolean {
+    if (this.chumKneads >= CHUM_KNEAD_MAX) return false;
+    this.chumKneads++;
+    return true;
+  }
+
+  /** 던질 때의 배합 상태 — 점도 · 치대기 · 점착 재료(파우더 · 빵가루) 몫 */
+  chumMixState(now = Date.now()): ChumMixState {
+    const n = Math.max(1, this.chumIngredients.length);
+    const binder = this.chumIngredients.filter((i) => i.kind === 'powder' || i.name.includes('빵가루')).length / n;
+    return { water: this.chumWaterNow(now) || CHUM_WATER_IDEAL, knead01: Math.min(1, this.chumKneads / CHUM_KNEAD_MAX), binder01: binder };
   }
 
   /** 통 비우기 (밑밥 소진/새 배합 시작) */
   resetChumBox(): void {
     this.chumIngredients = [];
+    this.chumWater = 0;
+    this.chumWaterAtMs = 0;
+    this.chumKneads = 0;
     this.chumWaterAdded = false;
     this.chumMixed = false;
     this.chumRemaining = 0;

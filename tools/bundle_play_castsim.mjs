@@ -20,7 +20,7 @@ export { FishFatigueModel } from '${sim}/FishFatigueModel.ts';
 export { currentAt, seamAt, tideFlowFromLevels, regionTideFlowOf, driftBiteMult, windGust, windRodKg } from '${sim}/CurrentField.ts';
 export { createRigDrift, stepRigDrift, mainLength, rigSlackM } from '${sim}/RigDrift.ts';
 export { createChumParcel, stepChum, isChumExpired, chumAlpha01, maxChumSync } from '${sim}/ChumPhysics.ts';
-export { newZakoSwarm, stepZakoSwarm, zakoPresence, zakoStealHazard, CHUM_SYNC_GLOW, chumThrowLanding, chumScoopSpec } from '${sim}/../rules/ChumGear.ts';
+export { newZakoSwarm, stepZakoSwarm, zakoPresence, zakoStealHazard, CHUM_SYNC_GLOW, chumScoopSpec, chumChargeOf, chumThrowDistance, chumThrowPlan, chumParcelFromPiece } from '${sim}/../rules/ChumGear.ts';
 export { DRAG_NOTCHES, DRAG_ADVISED_LINE_FRAC, dragKgAtNotch, defaultDragNotch, dragNotchForLineFrac, dragBandOf, hooksetDragMult } from '${sim}/RodFit.ts';
 `);
 const out = join(root, 'docs/artifacts/vox346/play369/castsim.js');

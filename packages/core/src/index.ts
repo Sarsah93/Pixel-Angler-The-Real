@@ -1218,11 +1218,14 @@ export {
 // 403차 — 지역 빌린 밭 필드 자리
 export { pickRegionalPlotSpot } from './simulation/RegionalPlotSpot.js';
 export type { PlotSpotOpts } from './simulation/RegionalPlotSpot.js';
-// 405 — 밑밥 주걱 · 한 통의 양 · 떨어지는 자리 · 잡어 떼
-export type { ChumScoopSpec, ChumThrowLanding, ZakoSwarm } from './rules/ChumGear.js';
+// 405 — 밑밥 주걱 · 한 통의 양 · 잡어 떼 · 406 던지기(힘 · 근력 · 민첩 · 점도 · 투척 형태)
+export type { ChumScoopSpec, ZakoSwarm, ChumMixState, ChumThrowForm, ChumThrowInput, ChumThrowPiece, ChumThrowResult } from './rules/ChumGear.js';
 export {
   CHUM_SCOOPS, CHUM_SCOOP_BASIC_ID, CHUM_THROW_COOLDOWN_S, CHUM_LADLE_COST, CHUM_LADLES_BY_ITEM, CHUM_LADLES_BY_KIND,
-  CHUM_SYNC_GLOW, ZAKO_DEPTH_M,
-  chumScoopSpec, pickChumScoop, chumLadlesOf, chumTubLadles, chumThrowLanding,
+  CHUM_SYNC_GLOW, ZAKO_DEPTH_M, CHUM_FAR_M, CHUM_THROW_MAX_M, CHUM_CHARGE_S, CHUM_OVERHOLD_S, CHUM_OVERHOLD_FULL_S,
+  CHUM_BASE_STRENGTH, CHUM_BASE_DEXTERITY, CHUM_WATER_IDEAL, CHUM_DRY_MIN_PER_LEVEL,
+  chumScoopSpec, pickChumScoop, chumLadlesOf, chumTubLadles,
+  chumChargeOf, anglerDexterity, chumStrengthMult, chumDexterityScatterMult, chumThrowDistance,
+  chumDriedWater, chumMixCohesion, chumThrowPlan, chumParcelFromPiece,
   newZakoSwarm, zakoPresence, stepZakoSwarm, zakoStealHazard,
 } from './rules/ChumGear.js';

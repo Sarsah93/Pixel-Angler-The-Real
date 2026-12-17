@@ -32,7 +32,7 @@ import { prologueProtects, PROLOGUE_PROTECT_MSG } from '../store/Prologue.js';
 import { partKindOf, baitKeyOf, isPackItem } from '../store/RigParts.js';
 import { clampTextWidth, fitTextHeight } from './TextFit.js';
 import { RecommendationStore } from '../store/RecommendationStore.js';
-import { CoolerStore, ChumIngredientKind } from '../store/CoolerStore.js';
+import { CoolerStore, CHUM_KNEAD_MAX, ChumIngredientKind } from '../store/CoolerStore.js';
 import {
   RIG_SLOTS, KIT_DEFS, nodeFilled, nodeOptional, nodeLabel, baitRecommendedFor, type RigNode,
   getButcheryFamily, BUTCHERY_FAMILY_NOTICE, ButcheryFamily, canButcherSpecies,
@@ -2294,16 +2294,19 @@ export class UtilizationPanel extends DraggablePanel {
       }
     }
 
-    // ── 물 넣기 / 섞기 / 밑밥 비우기 버튼 ──
-    const canWater = !mixed && !CoolerStore.chumWaterAdded && CoolerStore.chumIngredients.length > 0;
-    const canMix = !mixed && CoolerStore.chumWaterAdded && !CoolerStore.chumMixed;
+    // ── 406 점도 — 물 양 다섯 칸(되게 ~ 질게 · 가운데가 알맞음) · 치댄 횟수 ──
+    if (CoolerStore.chumIngredients.length > 0 || mixed) this.drawChumViscosity(boxX, boxY + boxH + 6, boxW);
+
+    // ── 물 넣기(섞은 뒤엔 해수 붓기) / 섞기(섞은 뒤엔 치대기) / 밑밥 비우기 ──
+    const waterNow = CoolerStore.chumWaterNow();
+    const canWater = (CoolerStore.chumIngredients.length > 0 || mixed) && waterNow < 4.95;
+    const canMix = !mixed && waterNow > 0 && !CoolerStore.chumMixed;
+    const canKnead = mixed && CoolerStore.chumKneads < CHUM_KNEAD_MAX;
     // 비우기 — 재료/물/배합 밑밥이 뭐라도 있으면 가능 (통 리셋 후 새 배합 시작)
     const canEmpty = CoolerStore.chumIngredients.length > 0 || CoolerStore.chumWaterAdded || CoolerStore.chumRemaining > 0;
-    const btnY = boxY + boxH + 32;
-    this.addChumButton(boxX + boxW / 2 - 160, btnY,
-      CoolerStore.chumWaterAdded || mixed ? '물 넣기 (완료)' : '물 넣기', canWater, () => this.doChumWater());
-    this.addChumButton(boxX + boxW / 2, btnY,
-      mixed ? '섞기 (완료)' : '섞기', canMix, () => this.doChumMix());
+    const btnY = boxY + boxH + 40;
+    this.addChumButton(boxX + boxW / 2 - 160, btnY, mixed ? '해수 붓기' : '물 넣기', canWater, () => this.doChumWater());
+    this.addChumButton(boxX + boxW / 2, btnY, mixed ? '치대기' : '섞기', mixed ? canKnead : canMix, () => (mixed ? this.doChumKnead() : this.doChumMix()));
     this.addChumButton(boxX + boxW / 2 + 160, btnY, '밑밥 비우기', canEmpty, () => {
       CoolerStore.resetChumBox();
       this.renderBody();
@@ -2317,7 +2320,7 @@ export class UtilizationPanel extends DraggablePanel {
       '③ 잡어 퇴치 (여름~가을): 잘게 부순 크릴 2장 + 파우더 2봉 + 압맥 3봉 + 옥수수 2캔 — 곡물 위주, 바늘엔 옥수수/깐새우/경단',
       '요령: 크릴은 반만 으깨기 · 바닷물을 조금씩 넣어 점도 조절 · 조류 상류에 품질해야 밑밥이 찌 지점 바닥에 동조',
     ];
-    const rec = this.scene.add.text(boxX, btnY + 34, recipes.join('\n'), {
+    const rec = this.scene.add.text(boxX, btnY + 30, recipes.join('\n'), {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#B1B7C2',
       lineSpacing: 6, wordWrap: { width: boxW + 30 },
     });
@@ -2406,9 +2409,43 @@ export class UtilizationPanel extends DraggablePanel {
     this.applyFix();
     this.scene.time.delayedCall(1000, () => {
       fx.destroy();
-      CoolerStore.chumWaterAdded = true;
+      CoolerStore.addChumWater();   // 406 한 칸씩 — 섞은 뒤엔 마른 밑밥에 해수를 보탠다
       this.renderBody();
     });
+  }
+
+  /** 406 치대기 — 한 번. 반죽이 눌리는 연출 뒤 찰기가 오른다 */
+  private doChumKnead(): void {
+    playSfx('knife_gut', { pitch: 0.7 });
+    const { x: boxX, y: boxY, w: boxW, h: boxH } = UtilizationPanel.CHUM_BOX;
+    const press = this.scene.add.graphics();
+    press.fillStyle(0x6a4028, 0.5).fillEllipse(boxX + boxW / 2, boxY + boxH / 2, 120, 60);
+    this.add(press);
+    this.applyFix();
+    this.scene.tweens.add({ targets: press, alpha: 0, scaleX: 1.3, scaleY: 1.3, duration: 420, onComplete: () => { press.destroy(); CoolerStore.kneadChum(); this.renderBody(); } });
+  }
+
+  /**
+   * 406 점도 띠 — 물 양 다섯 칸(왼쪽 되게 · 오른쪽 질게 · 가운데 칸 황동 테 = 알맞음) · 지금 물 양 표시 · 치댄 횟수 점.
+   * 시간이 지나면 표시가 왼쪽(되게)으로 마른다.
+   */
+  private drawChumViscosity(x: number, y: number, w: number): void {
+    const g = this.scene.add.graphics(), cw = 34, ch = 10, gap = 3, wx = x + 40;
+    const water = CoolerStore.chumWaterNow();
+    for (let i = 0; i < 5; i++) {
+      const cx = wx + i * (cw + gap), fill = Math.max(0, Math.min(1, water - i));
+      g.fillStyle(0x1c1f24, 1).fillRect(cx, y, cw, ch);
+      if (fill > 0) g.fillStyle(i < 2 ? 0xc8a070 : i > 2 ? 0x6a9ac8 : 0x8ab8a0, 1).fillRect(cx, y, Math.round(cw * fill), ch);
+      g.lineStyle(1, i === 2 ? 0xe5a93b : 0x3a4048, 1).strokeRect(cx, y, cw, ch);
+    }
+    const dry = this.scene.add.text(x, y + ch / 2, '되게', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#c8a070' }).setOrigin(0, 0.5);
+    const wet = this.scene.add.text(wx + 5 * (cw + gap) + 4, y + ch / 2, '질게', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#6a9ac8' }).setOrigin(0, 0.5);
+    // 치댄 횟수 — 오른쪽 끝 점 다섯
+    const kx = x + w - 5 * 12;
+    for (let i = 0; i < CHUM_KNEAD_MAX; i++) {
+      g.fillStyle(i < CoolerStore.chumKneads ? 0xe5a93b : 0x2a2f36, 1).fillCircle(kx + i * 12 + 4, y + ch / 2, 4);
+    }
+    this.bodyContainer.add([g, dry, wet]);
   }
 
   /** 섞기 — 1회. 혼합 연출 후 배합 완료 (밑밥 100 충전) */

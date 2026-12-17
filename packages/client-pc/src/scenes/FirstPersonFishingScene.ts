@@ -37,7 +37,7 @@ import {
   createUnderwaterRig, stepUnderwater, isHoldState, computeSinkRate, SinkBodyType,
   UnderwaterRigState, RigPhysicsParams, TideVector,
   LineTensionPhysics, BiteProbabilityEngine,
-  ChumParcel, createChumParcel, stepChum, maxChumSync, isChumExpired, chumAlpha01, spawnFish, SpawnedFish, FightingPhase, calculateTideInfo, getBaitAffinity, candidateCount, BaitKey, SpawnContext, earthwormSeaFade,
+  ChumParcel, stepChum, maxChumSync, isChumExpired, chumAlpha01, spawnFish, SpawnedFish, FightingPhase, calculateTideInfo, getBaitAffinity, candidateCount, BaitKey, SpawnContext, earthwormSeaFade,
   speciesBiteReadiness, rollSchoolHookup, schoolKitMult, SCHOOL_FIGHT_MULT, type SchoolCount,
   FLASHER_ONLY_BITE_MULT, FLASHER_TARGET_SPECIES,
   getAreaSnagRiskMult,
@@ -48,7 +48,7 @@ import {
   tideFlowStateAt, tideFlowSizeBias, type TideFlowState,
   tideRegionK, tideRegionFlowK, tideFlow01, tideWaterLevel01, regionalSizeBias,
   chumBankDeposit, chumBankRelease, chumBandSigmaMult,
-  CHUM_SCOOPS, CHUM_SYNC_GLOW, pickChumScoop, chumThrowLanding, newZakoSwarm, stepZakoSwarm, zakoStealHazard, zakoPresence, type ZakoSwarm, surfSinkerTide, lureKindTideMult, holeWaterLevelMult, holeSurge,
+  CHUM_SCOOPS, CHUM_SYNC_GLOW, pickChumScoop, chumChargeOf, chumThrowDistance, chumThrowPlan, chumParcelFromPiece, anglerDexterity, CHUM_BASE_STRENGTH, type ChumThrowResult, newZakoSwarm, stepZakoSwarm, zakoStealHazard, zakoPresence, type ZakoSwarm, surfSinkerTide, lureKindTideMult, holeWaterLevelMult, holeSurge,
   getMovementProfile, fightBurstMult, fightBodyFormOf, fishRarity, encumbranceOf, haulFeeWon, fightEscapeScale, fightSubdueBonusCap, fishImageSizeScale,
   TUNING,
   computeCastWeather, rodFitsHole,
@@ -265,6 +265,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private chumParcels: (ChumParcel & { id: number })[] = [];
   // ── 405 밑밥 3D — C 누르는 동안 조준 · 떼면 빈 손이 주걱으로 던진다 · 물에 닿으면 덩이가 생긴다 · 잡어 떼 ──
   private chumAiming = false;
+  /** 406 C를 누른 시간(초) */
+  private chumHoldSec = 0;
   /** 던졌지만 아직 날아가는 덩이(남은 초) — 물에 닿으면 `chumParcels`로 */
   private chumPending: { leftSec: number; parcel: ChumParcel & { id: number } }[] = [];
   private chumNextId = 1;
@@ -1214,14 +1216,15 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return !api.chumBusy();
   }
 
-  /** C 누름 — 조준 고리를 띄운다(대는 그 자리) */
+  /** C 누름 — 빈 손이 한 주걱 뜨고, 누르는 동안 힘이 차 고리가 발치에서 앞으로 나간다(406) */
   private beginChumAim(): void {
     if (this.chumAiming || !this.canChum(true)) return;
     this.chumAiming = true;
-    if (this.fp3d?.api) this.fp3d.api.IN.aim = true;
+    this.chumHoldSec = 0;
+    if (this.fp3d?.api) { this.fp3d.api.IN.aim = true; this.fp3d.api.chumCharge(true); }
   }
 
-  /** C 뗌 — 고리 자리로 던진다(throwIt = false면 거둠) */
+  /** C 뗌 — 마우스 쪽으로, 모인 힘만큼 던진다(throwIt = false면 거둠) */
   private endChumAim(throwIt: boolean): void {
     if (!this.chumAiming) return;
     this.chumAiming = false;
@@ -1230,17 +1233,18 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (!api) return;
     api.IN.aim = false;
     const g = throwIt ? api.waterPick(api.IN.mx, api.IN.my) : null;
-    if (g) this.chumThrowTo(g.d, g.x);
+    if (!g || !this.chumThrowDir(g.d, g.x, this.chumHoldSec)) api.chumCharge(false);
   }
 
-  /** 조준 중 — 마우스가 가리키는 물 위 자리(비거리 밖이면 바랜 고리) */
-  private updateChumAim(): void {
+  /** 조준 중 — 마우스 쪽 · 누른 만큼의 거리에 고리(헛힘이면 바랜 색으로 떨린다) */
+  private updateChumAim(dt: number): void {
     const api = this.fp3d?.api;
     if (!this.chumAiming || !api || !this.fp3d) return;
     if (this.fpState !== 'drift' || this.hookedFish) { this.endChumAim(false); return; }
+    this.chumHoldSec += dt;
     const g = api.waterPick(api.IN.mx, api.IN.my);
-    const reach = Math.max(...this.ownedScoops().map((s) => s.reachM));
-    this.fp3d.ext.chumAim = g ? { d: g.d, x: g.x, ok: Math.hypot(g.x, g.d) <= reach } : null;
+    const pv = this.chumPreview(this.chumHoldSec), l = g ? Math.hypot(g.x, g.d) || 1 : 1;
+    this.fp3d.ext.chumAim = g ? { d: g.d / l * pv.distM, x: g.x / l * pv.distM, ok: pv.over01 < 0.05, over: pv.over01, power: pv.power01 } : null;
   }
 
   /** 가진 주걱(밑밥통에 딸린 기본 주걱 + 가방의 것) */
@@ -1249,47 +1253,77 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return CHUM_SCOOPS.filter((sc) => sc.id === CHUM_SCOOPS[0].id || ids.includes(sc.id));
   }
 
+  /** 근력 · 민첩 — 근력은 기본 + 기술 「근력」, 민첩은 레벨을 따라(406 사용자 「B」) */
+  private chumBody(): { strength: number; dexterity: number } {
+    return { strength: CHUM_BASE_STRENGTH + GameState.skillBonus('strength'), dexterity: anglerDexterity(GameState.player.level ?? 1) };
+  }
+
+  /** 406 누른 시간 → 힘 · 헛힘 · 쓸 주걱 · 갈 거리(멀면 원투 컵 — 컵 한 번 양이 남아 있을 때만) */
+  chumPreview(holdSec: number): { power01: number; over01: number; scoop: typeof CHUM_SCOOPS[number]; distM: number } {
+    const { power01, over01 } = chumChargeOf(holdSec), { strength } = this.chumBody(), owned = this.ownedScoops().map((sc) => sc.id);
+    const near = pickChumScoop(owned, 0, CoolerStore.chumRemaining);
+    const scoop = pickChumScoop(owned, chumThrowDistance(power01, over01, near, strength), CoolerStore.chumRemaining);
+    return { power01, over01, scoop, distM: chumThrowDistance(power01, over01, scoop, strength) };
+  }
+
   /**
-   * 405 주걱 던지기 — 바라보는 쪽 거리 d · 오른쪽 옆 x(m)로. 비거리 밖이면 끝에 떨어지고, 숙련 · 바람만큼 흩어진다.
-   * 탑다운 기다림 창도 이 함수를 부른다(필드가 고른 물 위 자리를 이 좌표로 옮겨서).
-   * @returns 던졌는가
+   * 406 주걱 던지기 — 바라보는 쪽 거리 d · 오른쪽 옆 x(m) 쪽으로, 누른 시간만큼의 힘으로.
+   * 형태(덩이째 · 공중 분해 · 흩날림)는 점도 · 주걱 · 숙련 · 민첩 · 힘 · 맞바람으로 core가 정한다.
+   * 탑다운 기다림 창도 이 함수를 부른다(필드가 고른 쪽을 이 좌표로 옮겨서).
+   * @returns 던진 계획과 놓을 때까지의 초(던지지 못했으면 null)
    */
-  chumThrowTo(d: number, x: number): boolean {
+  chumThrowDir(d: number, x: number, holdSec: number): { plan: ChumThrowResult; releaseSec: number } | null {
     const api = this.fp3d?.api;
-    if (!api || !this.canChum(true)) return false;
-    const scoop = pickChumScoop(this.ownedScoops().map((sc) => sc.id), Math.hypot(x, d));
+    if (!api || !this.canChum(true)) return null;
+    const pv = this.chumPreview(holdSec), body = this.chumBody();
     const skill01 = Math.min(1, GameState.profLevelOf('fish_chum') / 5);
-    const land = chumThrowLanding({ x, d }, scoop, api.windLocal(), skill01, Math.random);
+    const plan = chumThrowPlan({
+      dir: { x, d }, power01: pv.power01, over01: pv.over01, scoop: pv.scoop, strength: body.strength, dexterity: body.dexterity,
+      skill01, mix: CoolerStore.chumMixState(), wind: api.windLocal(), rand: Math.random,
+    });
     const type = CoolerStore.chumTypeKey();
-    const delay = api.chumThrow({ d: land.d, x: land.x, flightSec: land.flightSec, type });
-    if (!delay || !CoolerStore.consumeChumThrow()) return false;
+    const first = api.chumThrow({ d: plan.aim.d, x: plan.aim.x, flightSec: plan.flightSec, type, form: plan.form, breakSec: plan.breakSec, pieces: plan.pieces });
+    if (!first || !CoolerStore.consumeChumThrow(plan.ladles)) return null;
+    const releaseSec = first - Math.min(...plan.pieces.map((pc) => pc.atSec));
     GameState.addProficiency('chum');   // 140차 — 밑밥 감각 숙련(던진 만큼)
     GameState.setFlag('guideSeen.chum');   // 405 — 한 번 던졌으면 「C 밑밥」 칩은 다시 뜨지 않는다
     if (this.ctrlHint?.key === 'chum') this.hideControlsHint();
     if (!this.fp3dSound) playSfx('chum');
-    const parcel = Object.assign(createChumParcel(land.x, land.d, type), { id: this.chumNextId++ });
-    this.chumPending.push({ leftSec: delay, parcel });
+    for (const pc of plan.pieces) this.chumPending.push({ leftSec: releaseSec + pc.atSec, parcel: Object.assign(chumParcelFromPiece(pc, type), { id: this.chumNextId++ }) });
     // 205차 — 물이 약할 때(물돌이 · 끝물) 던진 밑밥은 발밑에 쌓였다가 흐름이 붙으면 띠로 풀린다
     const tn = this.tideNow();
     if (tn) this.chumBank = chumBankDeposit(this.chumBank, tn.state.phase);
     this.refreshCoolerUi();
-    return true;
+    return { plan, releaseSec };
+  }
+
+  /** 406 탑다운 — 필드 칸(tx, ty)으로 가는 방향 · 누른 시간 → 고리가 설 필드 칸과 헛힘 */
+  chumPreviewTile(tx: number, ty: number, holdSec: number): { tx: number; ty: number; over01: number } | null {
+    const api = this.fp3d?.api, st = this.cfg.stage;
+    if (!api || !st) return null;
+    const g = api.tileToGame(tx - st.x0, ty - st.y0), l = Math.hypot(g.x, g.d) || 1, pv = this.chumPreview(holdSec);
+    const [ax, ay] = api.gameToTile(g.d / l * pv.distM, g.x / l * pv.distM);
+    return { tx: ax + st.x0, ty: ay + st.y0, over01: pv.over01 };
   }
 
   /**
-   * 405 탑다운 기다림 창 — 필드 칸 자리(tx, ty)로 밑밥을 던진다.
-   * @returns 떨어질 필드 칸 자리 · 물에 닿기까지 초(던지지 못했으면 null)
+   * 405 · 406 탑다운 기다림 창 — 필드 칸 자리(tx, ty) 쪽으로, 누른 시간만큼 던진다.
+   * @returns 형태 · 겨눈 칸 · 조각 칸(물에 닿는 초 — 던진 뒤) · 풀리는 초(던지지 못했으면 null)
    */
-  chumThrowAtTile(tx: number, ty: number): { tx: number; ty: number; sec: number } | null {
+  chumThrowTowardTile(tx: number, ty: number, holdSec: number): {
+    form: ChumThrowResult['form']; aim: { tx: number; ty: number }; flightSec: number; releaseSec: number; breakSec: number | null;
+    pieces: { tx: number; ty: number; sec: number }[];
+  } | null {
     const api = this.fp3d?.api, st = this.cfg.stage;
     if (!api || !st) return null;
     const g = api.tileToGame(tx - st.x0, ty - st.y0);
-    const n = this.chumPending.length;
-    if (!this.chumThrowTo(g.d, g.x)) return null;
-    const p = this.chumPending[n];
-    if (!p) return null;
-    const [lx, ly] = api.gameToTile(p.parcel.d, p.parcel.x);
-    return { tx: lx + st.x0, ty: ly + st.y0, sec: p.leftSec };
+    const r = this.chumThrowDir(g.d, g.x, holdSec);
+    if (!r) return null;
+    const toTile = (d: number, x: number): { tx: number; ty: number } => { const [lx, ly] = api.gameToTile(d, x); return { tx: lx + st.x0, ty: ly + st.y0 }; };
+    return {
+      form: r.plan.form, aim: toTile(r.plan.aim.d, r.plan.aim.x), flightSec: r.plan.flightSec, releaseSec: r.releaseSec, breakSec: r.plan.breakSec,
+      pieces: r.plan.pieces.map((pc) => ({ ...toTile(pc.d, pc.x), sec: pc.atSec })),
+    };
   }
 
   /** 405 탑다운 — 물속 밑밥 덩이 · 잡어 떼(필드 칸 좌표) · 찌 둘레 빛 */
@@ -1311,7 +1345,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       this.chumPending = this.chumPending.filter((p) => p.leftSec > 0);
     }
     stepZakoSwarm(this.zako, this.chumParcels, dt, zakoPresence(ExternalDataStore.getWaterTempC(this.cfg.region)));
-    this.updateChumAim();
+    this.updateChumAim(dt);
     if (this.fp3d) {
       this.fp3d.ext.chum = this.chumParcels.length || this.zako.strength > 0.01 ? {
         parcels: this.chumParcels.map((p) => ({ id: p.id, x: p.x, d: p.d, z: p.z, spread: p.spreadM, alpha: chumAlpha01(p), type: p.type, contacted: p.contacted })),

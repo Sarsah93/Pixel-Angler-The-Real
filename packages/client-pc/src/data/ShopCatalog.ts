@@ -496,14 +496,14 @@ function landingEntries(grades: readonly LandingGrade[]): ShopEntry[] {
 }
 /** 405 밑밥 주걱 — 밑밥통에 꽂아 둔다(가방에 있으면 거리에 맞는 것을 저절로 고른다). 제원은 core `CHUM_SCOOPS` */
 const CHUM_SCOOP_DESC: Record<string, string> = {
-  inv_chum_scoop_long: '가는 카본 자루 끝에 작은 컵. 기본 주걱보다 멀리, 더 한자리에 모아 던진다.',
-  inv_chum_scoop_cup: '깊은 원통 컵. 가장 멀리 가지만 떨어지는 자리가 넓게 흩어진다.',
+  inv_chum_scoop_long: '가는 카본 자루 끝에 작은 컵. 겨눈 자리에 모아 던지고, 자루가 긴 만큼 조금 더 멀리 간다.',
+  inv_chum_scoop_cup: '깊은 원통 컵에 두 주걱을 떠 단단히 감싼다. 세게 멀리 던져도 덩이째 간다.',
 };
 function chumScoopEntries(ids: readonly string[]): ShopEntry[] {
   return CHUM_SCOOPS.filter((s) => ids.includes(s.id)).map((s) => ({
     id: s.id, name: s.nameKo, icon: '', iconTexture: `px:it_${s.id.replace(/^inv_/, '')}`, category: 'gear' as const, subCategory: '손도구',
     basePrice: Math.round(s.priceWon * 0.83 / 1000) * 1000, price: s.priceWon, maxPerPurchase: 1, equippable: false, weightG: s.weightG,
-    desc: `닿는 거리 ${s.reachM}m. ${CHUM_SCOOP_DESC[s.id] ?? ''}`,
+    desc: CHUM_SCOOP_DESC[s.id] ?? '',
   }));
 }
 const CHUM_SCOOP_ALL = chumScoopEntries(['inv_chum_scoop_long', 'inv_chum_scoop_cup']);

@@ -547,7 +547,7 @@ const EN_BASE: Record<string, string> = {
   '도마로 드래그하면 회썰기(사시미)를 진행합니다 — 야나기바 장착 시 고급 사시미': 'Drag to the board to slice sashimi — premium with a yanagiba', '[사시미 만들기] 영역으로 드래그해 접시를 놓으세요': 'Drag to the [Make Sashimi] area to place the plate',
   '접시로 드래그해 배치하세요 (활성 방위에 1점씩 — 접시 돌리기로 방위 전환)': 'Drag onto the plate (one piece per active side — rotate to change sides)',
   '밑밥 통 (탑뷰) — 우측 인벤토리의 재료를 통 안으로 드래그하세요': 'Chum bucket (top view) — drag ingredients from the inventory on the right', '비어있음\n재료를 여기로 드래그 앤 드랍': 'Empty\nDrag ingredients here',
-  '물 넣기 (완료)': 'Add water (done)', '물 넣기': 'Add water', '섞기 (완료)': 'Mix (done)', '섞기': 'Mix', '밑밥 비우기': 'Empty chum', '추천 배합 — 주걱으로 펐을 때 찰지게 뭉쳐지면 정상 비중': 'Recommended mixes — right when it clumps on the scoop',
+  '물 넣기 (완료)': 'Add water (done)', '물 넣기': 'Add water', '섞기 (완료)': 'Mix (done)', '섞기': 'Mix', '밑밥 비우기': 'Empty chum', '해수 붓기': 'Add seawater', '치대기': 'Knead', '되게': 'Stiff', '질게': 'Loose', '추천 배합 — 주걱으로 펐을 때 찰지게 뭉쳐지면 정상 비중': 'Recommended mixes — right when it clumps on the scoop',
   '① 국민 표준 (방파제·갯바위 5~10m): 크릴 3장 + 전용 파우더 1봉 + 압맥 1~2봉 — 집어력·탁도·침강 균형': '① Standard (breakwater/rocks 5–10m): 3 krill + 1 powder + 1–2 barley — balanced attraction, cloud and sink',
   '② 고수심·빠른 조류 (본류대·직벽 10m+): 크릴 3장 + 고비중 파우더 2봉 + 압맥 2~3봉 (+옥수수 1캔) — 단단히 뭉쳐 바닥까지': '② Deep/fast current (main flow, walls 10m+): 3 krill + 2 heavy powder + 2–3 barley (+1 corn) — packs tight to the bottom',
   '③ 잡어 퇴치 (여름~가을): 잘게 부순 크릴 2장 + 파우더 2봉 + 압맥 3봉 + 옥수수 2캔 — 곡물 위주, 바늘엔 옥수수/깐새우/경단': '③ Beat bait-stealers (summer–autumn): 2 crushed krill + 2 powder + 3 barley + 2 corn — grain-heavy; corn/shrimp/dough on the hook',

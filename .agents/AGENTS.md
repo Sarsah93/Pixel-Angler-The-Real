@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-17 405 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-17 406 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-17 405차) — 밑밥 3D(빈손 주걱 던지기 · 물속 구름 · 잡어 떼 · 탑다운 창에서도 C)**
+**최근 변경 (2026-12-17 406차) — 1인칭 팔 경첩 · 밑밥 던지기(누른 만큼 멀리 · 세 모양 · 점도)**
+
+- 사용자 「팔 관절 이상함 … 스스로 찾아」 · 「최대 거리가 정해져 있는 것 같더라」 → 답 여섯 + 추천 둘(점도 C안 · 표시).
+- 팔: `elbowIK` 경첩(팔꿈치는 아래로만) · 위팔은 화면 아래 바깥 · 팔꿈치 머리 · 소매 모양. 틀렸던 첫 진단(어깨가 몸을 안 따라 돎) 기록.
+- 밑밥: core `chumThrowPlan`(누른 힘 · 근력 · 민첩 · 주걱 · 점도 → 덩이 · 깨짐 · 흩뿌림) · 사거리 없음(기본 22m 언저리) · 원투 컵 두 주걱 · 배합 창 점도 띠 · 치대기 · 해수. 상세: [406 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-406-arm-hinge-chum-throw.md).
+
+**이전 변경 (2026-12-17 405차) — 밑밥 3D(빈손 주걱 던지기 · 물속 구름 · 잡어 떼 · 탑다운 창에서도 C)**
 
 - 사용자 「밑밥 3D」 · 답 일곱 모두 추천(탑다운 C는 기다림 창에서만 · 실제에 가깝게 · 넣은 재료만큼 · 잡어 따먹기 · 주걱 셋 · 구름 + 찌 둘레 빛 · 주걱 자세).
 - core `rules/ChumGear.ts`(주걱 · 재료별 주걱 수 · 착수 흩어짐 · 잡어 떼) · 엔진 밑밥 묶음 · 1인칭 · 탑다운 `chumThrowAtTile` · 자세 세 장 · 상점 주걱 둘.
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 사용자 「요리 효과」 · 답 넷 모두 추천(피로 = 덜 쌓임 하나 · 뜨끈한 속 = 보온 + 추위 허기 없음 · 섬의 밥상 = 입질 +8% · 종류마다 하나 · 보양 유지).
 - core `rules/FoodBuffs.ts`(종류마다 하나) · `fixedDishEffects`(효과가 없던 고정 레시피 9종) · `VitalsEnv.coldShield` · client `GameState.applyFoodEffect` · 상태 칸 줄 · 세이브.
 - 결함 둘: 보양 버프가 앉아 쉬는 회복까지 늦춤 · 드레인 버프 저장 안 됨. 상세: [404 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-404-food-effects.md).
-
-**이전 변경 (2026-12-17 403(2)차) — 산지별 칸 나누기(산지 도장 칸 `<id>@<지역>`)**
-
-- 사용자 「너 추천대로 우선 해봐」(403 잔여 — 여느 시금치와 「포항초」가 섞이면 꼬리표가 지워짐) — 특산인 농산물 · 가공품은 id에 산지 도장을 찍어 따로 쌓는다.
-- core `unsealItemId` · `originSealOf` · `sealItemId` · `itemBaseId`(번호 · 도장 둘 다 뗀다) · `parseProduceId` · client `canonicalizeItem`(`sealByOrigin`) · `find` · `countOf` · `removeQty`(도장 없는 것 먼저).
-- 상세: [403(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-403-2-origin-sealed-stacks.md).

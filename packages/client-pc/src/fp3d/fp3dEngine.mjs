@@ -881,20 +881,53 @@ function elbowIK(h, want) {
   let hint = want ? want.clone().sub(C) : up.clone().multiplyScalar(-1).addScaledVector(right, L ? -0.55 : 0.55);
   hint.addScaledVector(n, -hint.dot(n));
   if (hint.lengthSq() < 1e-8) hint = up.clone().multiplyScalar(-1).addScaledVector(n, up.dot(n));
-  return C.addScaledVector(hint.normalize(), r);
+  hint.normalize();
+  // 406 경첩 — 팔꿈치는 위팔뼈를 돌려도 늘 아래(· 바깥)로 굽는다. 하늘로 꺾이는 자리는 막는다
+  //   팔이 굽는 원 위에서 「위」 성분이 −ELBOW_DOWN보다 크면 아래로 돌려 놓는다(팔이 거의 곧추설 때만 예외)
+  const upP = up.clone().addScaledVector(n, -up.dot(n));
+  if (upP.lengthSq() > 1e-4) {
+    upP.normalize();
+    const k = hint.dot(upP);
+    if (k > -ELBOW_DOWN) {
+      const side = hint.clone().addScaledVector(upP, -k);
+      if (side.lengthSq() < 1e-6) side.copy(right).multiplyScalar(L ? -1 : 1).addScaledVector(n, -(L ? -1 : 1) * right.dot(n));
+      side.normalize();
+      hint = upP.multiplyScalar(-ELBOW_DOWN).addScaledVector(side, Math.sqrt(1 - ELBOW_DOWN * ELBOW_DOWN));
+    }
+  }
+  return C.addScaledVector(hint, r);
+}
+/** 406 팔꿈치가 굽는 쪽의 「아래」 몫 하한(0.6 ≈ 수평에서 37° 아래) */
+const ELBOW_DOWN = 0.6;
+/**
+ * 406 화면용 위팔 — 위팔은 팔꿈치에서 카메라 아래(화면 밖)로 빠진다.
+ *   카메라가 머리 뒤에 있어 실제 어깨 자리가 화면에 들어오면 팔이 허공에서 시작한다 — 1인칭 게임의 팔처럼 몸은 그리지 않고
+ *   위팔이 늘 화면 아래 테두리 너머로 이어지게 한다(팔꿈치 자리 계산은 실제 어깨에서 그대로).
+ */
+function upperArmAnchor(L) {
+  return camera.position.clone().addScaledVector(BODY.up, -0.62).addScaledVector(BODY.right, L ? -0.24 : 0.24).addScaledVector(BODY.fwd, -0.05);
 }
 //   follow = 아래팔이 손 축을 따르려 한다(손 축 그대로 · 손목만 아래로 살짝 꺾임) — 대 쥔 손(372(8) 사용자 지시 「일자로 앞으로 주먹을 쥔 상태에서 손목만 살짝 밑으로 꺾는 형태 … 팔을 좌우 · 앞뒤로 당기는 자세」)
-//   385 — 소매는 원통 두 마디(아래팔은 손목 쪽이 가늘고 · 위팔은 어깨 쪽이 굵다) + 팔꿈치 공 · 위팔은 어깨 너머까지(화면 밖으로 빠져 끊긴 끝이 안 보인다)
+//   406 — 대를 세우면 손 축이 뒤 위를 가리켜 팔꿈치가 하늘로 올라갔다(측정 +3 ~ +12cm). 아래팔은 손 축을 따르되 늘 팔꿈치 쪽이 아래(손목이 꺾여 받는다)
+//   385 — 소매는 두 마디(아래팔은 손목 쪽이 가늘고 · 위팔은 이두가 부푼다) + 팔꿈치 공 · 팔꿈치 끝 뼈(자뼈 팔꿈치머리)
 function armTo(h, _elbowOld, t, follow = false) {
   let want = null;
-  if (follow) { const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion); z.y -= 0.16; want = wristW(h).addScaledVector(z.normalize(), 0.27); }
+  if (follow) {
+    const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion);
+    z.y = Math.min(z.y - 0.16, -0.55);
+    z.addScaledVector(BODY.right, h.left ? -0.15 : 0.15);
+    want = wristW(h).addScaledVector(z.normalize(), 0.27);
+  }
   const elbow = elbowIK(h, want);
-  const K = h.left ? 'L' : 'R', arm = rig['arm' + K], upper = rig['upper' + K], joint = rig['elbow' + K], cuff = rig['cuff' + K];
+  const K = h.left ? 'L' : 'R', arm = rig['arm' + K], upper = rig['upper' + K], joint = rig['elbow' + K], cuff = rig['cuff' + K], ole = rig['ole' + K];
   const w = wristW(h), d = elbow.clone().sub(w).normalize(), a = w.clone().addScaledVector(d, 0.012);
-  const S = shoulderW(h.left), su = S.clone().sub(elbow).normalize();
+  const A = upperArmAnchor(h.left), su = A.clone().sub(elbow).normalize();
   stretch(arm, a, elbow, t * 0.85);
-  stretch(upper, elbow, S.clone().addScaledVector(su, 0.16), t * 1.0);
-  joint.position.copy(elbow); joint.scale.setScalar(t * 0.86);
+  stretch(upper, elbow, A, t * 1.0);
+  joint.position.copy(elbow); joint.scale.setScalar(t * 0.9);
+  // 팔꿈치 끝 뼈 — 굽은 각의 바깥(아래팔 · 위팔 방향의 반대 합)으로 살짝 튀어나온다
+  const out = d.clone().add(su).negate();
+  if (out.lengthSq() > 1e-6) { out.normalize(); ole.position.copy(elbow).addScaledVector(out, t * 0.42); ole.scale.setScalar(t * 0.62); ole.visible = h.root.visible; } else ole.visible = false;
   stretch(cuff, a, a.clone().addScaledVector(d, 0.03), t + 0.008);
   arm.visible = upper.visible = joint.visible = cuff.visible = h.root.visible;
 }
@@ -960,12 +993,16 @@ function buildRig() {
   rig.vhR = makeVoxHand(false); rig.vhL = makeVoxHand(true);
   rig.handR = rig.vhR.root; rig.handL = rig.vhL.root;
   // 385 소매 원통 — 길이 축을 z로(stretch가 z를 늘린다) · 반지름 1을 두께 t로. 아래팔 = 손목(−z) 가늘게 · 위팔 = 어깨(+z) 굵게
-  const sleeveGeo = (r0, r1) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 9); g.rotateX(Math.PI / 2); return g; };
+  //   406 — 소매 옆선(단면 반지름을 길이 따라): 아래팔은 손목 0.7 → 팔꿈치 아래 살(완요골근) 1.08 · 위팔은 팔꿈치 0.95 → 이두 1.15 → 어깨 쪽 1.05
+  const sleeveGeo = (prof) => { const g = new THREE.LatheGeometry(prof.map(([z, r]) => new THREE.Vector2(r, z - 0.5)), 9); g.rotateX(Math.PI / 2); return g; };
   const sleeveFlat = new THREE.MeshLambertMaterial({ color: HCOL.sleeve, flatShading: true });
-  rig.armR = new THREE.Mesh(sleeveGeo(0.8, 1), sleeveFlat); scene.add(rig.armR);
-  rig.armL = new THREE.Mesh(sleeveGeo(0.8, 1), sleeveFlat); scene.add(rig.armL);
-  rig.upperR = new THREE.Mesh(sleeveGeo(0.9, 1.08), sleeveFlat); scene.add(rig.upperR);
-  rig.upperL = new THREE.Mesh(sleeveGeo(0.9, 1.08), sleeveFlat); scene.add(rig.upperL);
+  const FORE = [[0, 0.7], [0.3, 0.8], [0.62, 1.0], [0.85, 1.08], [1, 1.0]], UPPER = [[0, 0.95], [0.25, 1.1], [0.5, 1.15], [1, 1.05]];
+  rig.armR = new THREE.Mesh(sleeveGeo(FORE), sleeveFlat); scene.add(rig.armR);
+  rig.armL = new THREE.Mesh(sleeveGeo(FORE), sleeveFlat); scene.add(rig.armL);
+  rig.upperR = new THREE.Mesh(sleeveGeo(UPPER), sleeveFlat); scene.add(rig.upperR);
+  rig.upperL = new THREE.Mesh(sleeveGeo(UPPER), sleeveFlat); scene.add(rig.upperL);
+  rig.oleR = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), sleeveFlat); scene.add(rig.oleR);
+  rig.oleL = new THREE.Mesh(new THREE.SphereGeometry(1, 7, 5), sleeveFlat); scene.add(rig.oleL);
   rig.elbowR = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 6), sleeveFlat); scene.add(rig.elbowR);
   rig.elbowL = new THREE.Mesh(new THREE.SphereGeometry(1, 9, 6), sleeveFlat); scene.add(rig.elbowL);
   rig.cuffR = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), lam(HCOL.cuff)); scene.add(rig.cuffR);
@@ -1295,7 +1332,7 @@ const CH = (() => {
   zg.setAttribute('position', new THREE.BufferAttribute(ZP, 3));
   const zako = new THREE.Points(zg, new THREE.PointsMaterial({ color: 0x1e2c2e, size: 2, sizeAttenuation: false, transparent: true, opacity: 0.75 }));
   zako.frustumCulled = false; scene.add(zako);
-  const bg = new THREE.BufferGeometry(), BP = new Float32Array(3 * 5);
+  const NB = 36, bg = new THREE.BufferGeometry(), BP = new Float32Array(3 * NB);   // 406 — 흩날림 · 공중 분해는 점이 여럿
   bg.setAttribute('position', new THREE.BufferAttribute(BP, 3));
   const ball = new THREE.Points(bg, new THREE.PointsMaterial({ color: 0xb88a68, size: 3, sizeAttenuation: false }));
   ball.frustumCulled = false; ball.visible = false; scene.add(ball);
@@ -1310,7 +1347,7 @@ const CH = (() => {
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 1, 6).rotateX(Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x24282c }));
   const cup = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xd8823a, side: THREE.DoubleSide }));
   ladle.add(stick, cup); ladle.visible = false; scene.add(ladle);
-  return { N, g, P, Cc, cloud, NZ, zg, ZP, zako, bg, BP, ball, aim, glow, ladle, stick, cup, th: null, local: [], zk: null, nextId: 1, aiming: false };
+  return { N, g, P, Cc, cloud, NZ, zg, ZP, zako, NB, bg, BP, ball, aim, glow, ladle, stick, cup, th: null, local: [], zk: null, nextId: 1, aiming: false, charge: false, chargeT: 0 };
 })();
 /** 게임 좌표(거리 d · 오른쪽 옆 lat) → 무대 [X, Z] — 383 `flowLocal`과 같은 축 */
 function g2w(d, lat) {
@@ -1396,39 +1433,83 @@ function chumDraw(dt) {
   CH.aim.visible = !!am;
   if (am) {
     const [X, Z] = g2w(am.d, am.x); CH.aim.position.set(X, surfAt(X, Z) + 0.03, Z);
-    const s = 1.0 + 0.08 * Math.sin(simT * 5); CH.aim.scale.set(s, 1, s);
+    const s = 1.0 + 0.08 * Math.sin(simT * 5) + (am.over ?? 0) * 0.9 * Math.abs(Math.sin(simT * 17)); CH.aim.scale.set(s, 1, s);   // 406 헛힘이면 고리가 떨린다
     CH.aim.material.color.setHex(am.ok ? 0xd8b46a : 0x9c948a);
   }
   ringOnTop(CH.aim);
   // 나는 덩이 — 놓은 자리에서 떨어질 자리까지 포물선(꼭대기 = 거리 × 0.22) · 닿으면 물보라
+  //   406 형태: 덩이째 = 한 덩이 · 공중 분해 = 날다가 breakSec에 셋으로 갈라져 각 자리로 · 흩날림 = 처음부터 점이 퍼져 날아간다
   const th = CH.th;
   if (th) {
     th.t = EXT.chumHoldT ?? th.t + dt;   // 검수 — 동작 한 순간에 멈춰 본다
     if (th.t >= CHUM_RELEASE_S && th.R) {
-      const u = cl((th.t - CHUM_RELEASE_S) / th.flight, 0, 1), L = th.L;
-      const x = lerp(th.R.x, L.x, u), z = lerp(th.R.z, L.z, u), y = lerp(th.R.y, L.y, u) + 4 * u * (1 - u) * th.apex;
-      for (let k = 0; k < 5; k++) { CH.BP[k * 3] = x + (k % 2 ? 0.05 : -0.04) * (k / 4); CH.BP[k * 3 + 1] = y + (k > 2 ? -0.04 : 0.03) * (k / 4); CH.BP[k * 3 + 2] = z + (k % 3 ? 0.04 : -0.03) * (k / 4); }
-      CH.bg.attributes.position.needsUpdate = true; CH.ball.visible = u < 1;
-      if (u >= 1 && !th.splashed) {
-        th.splashed = true; burst(L.x, L.z, 7, 0.55, 0.45);
-        sfx('splashIn', 0.18, cl(w2g(L.x, L.z).x / 15, -1, 1), Math.hypot(L.x - camera.position.x, L.z - camera.position.z));
-        if (!EXT.chum && C4.createChumParcel) { const g = w2g(L.x, L.z), pc = C4.createChumParcel(g.x, g.d, th.type ?? 'powder'); pc.id = CH.nextId++; CH.local.push(pc); }
+      const ft = th.t - CHUM_RELEASE_S, arc = (A, B, u, apex) => V(lerp(A.x, B.x, u), lerp(A.y, B.y, u) + 4 * u * (1 - u) * apex, lerp(A.z, B.z, u));
+      let n = 0;
+      const put = (P, jit) => { if (n >= CH.NB) return; const k = n; CH.BP[k * 3] = P.x + (hash01(k, 1) - 0.5) * jit; CH.BP[k * 3 + 1] = P.y + (hash01(k, 2) - 0.5) * jit; CH.BP[k * 3 + 2] = P.z + (hash01(k, 3) - 0.5) * jit; n++; };
+      const bs = th.breakSec;
+      if (bs == null || ft < bs) {
+        // 한 덩이(덩이째 · 풀리기 전)
+        const C = arc(th.R, th.L, cl(ft / th.flight, 0, 1), th.apex);
+        for (let k = 0; k < 5; k++) put(C, 0.08);
       }
+      if (bs != null && ft >= bs) {
+        // 풀린 뒤 — 조각마다 갈라진 자리(B0)에서 제 자리로 · 흩날림은 조각마다 점 여럿 · 넓게
+        const B0 = arc(th.R, th.L, cl(bs / th.flight, 0, 1), th.apex), spray = bs <= 0.001;
+        for (const pc of th.pieces) {
+          if (pc.done) continue;
+          const u = cl((ft - bs) / Math.max(0.2, pc.atSec - bs), 0, 1), P = arc(B0, pc.L, u, th.apex * (spray ? 0.8 : 0.35));
+          const per = spray ? 6 : 4, jit = (spray ? 0.2 : 0.08) + u * (spray ? 0.9 : 0.25);
+          for (let k = 0; k < per; k++) put(P, jit);
+        }
+      }
+      for (let k = n; k < CH.NB; k++) CH.BP[k * 3 + 1] = -999;
+      CH.bg.attributes.position.needsUpdate = true; CH.ball.visible = n > 0;
+      // 물에 닿음 — 조각마다
+      for (const pc of th.pieces) {
+        if (pc.done || ft < pc.atSec) continue;
+        pc.done = true;
+        burst(pc.L.x, pc.L.z, th.form === 'spray' ? 3 : 7, th.form === 'spray' ? 0.3 : 0.55, 0.45);
+        sfx('splashIn', th.form === 'spray' ? 0.08 : 0.18, cl(w2g(pc.L.x, pc.L.z).x / 15, -1, 1), Math.hypot(pc.L.x - camera.position.x, pc.L.z - camera.position.z));
+        if (!EXT.chum && C4.createChumParcel) {
+          const g = w2g(pc.L.x, pc.L.z), type = th.type ?? 'powder';
+          const pcl = C4.chumParcelFromPiece ? C4.chumParcelFromPiece({ ...pc.src, x: g.x, d: g.d }, type) : C4.createChumParcel(g.x, g.d, type);
+          pcl.id = CH.nextId++; CH.local.push(pcl);
+        }
+      }
+      th.splashed = th.pieces.every((pc) => pc.done);
     }
     if (th.t > CHUM_HAND_S && th.splashed) { CH.th = null; CH.ball.visible = false; }
   }
 }
-/** 405 주걱 던지기 시작 — 떨어질 자리(게임 좌표) · 나는 시간 · 밑밥 종류. 물에 닿기까지 걸리는 초를 돌려준다 */
-function chumThrow({ d, x, flightSec, type }) {
+/**
+ * 405 주걱 던지기 시작 — 겨눈 자리(게임 좌표) · 나는 시간 · 밑밥 종류. 물에 닿기까지 걸리는 초(첫 조각)를 돌려준다.
+ *   406 — `form` · `breakSec` · `pieces`([{ x, d, atSec, … }] — core `chumThrowPlan`)가 있으면 형태대로 날고 조각마다 떨어진다.
+ *   C를 누른 채(`chumCharge(true)`) 이미 떠 둔 손이면 휘두르기부터 한다.
+ */
+function chumThrow({ d, x, flightSec, type, form, breakSec, pieces }) {
   if (CH.th) return 0;
   const [X, Z] = g2w(d, x);
-  CH.th = { t: 0, L: V(X, surfAt(X, Z), Z), flight: Math.max(0.4, flightSec ?? 1.2), type, R: null, splashed: false };
+  const flight = Math.max(0.4, flightSec ?? 1.2);
+  const ps = (pieces?.length ? pieces : [{ x, d, atSec: flight }]).map((pc) => { const [px, pz] = g2w(pc.d, pc.x); return { L: V(px, surfAt(px, pz), pz), atSec: pc.atSec ?? flight, done: false, src: pc }; });
+  const t0 = CH.charge ? 0.3 * CHUM_HAND_S : 0;
+  CH.charge = false;
+  CH.th = { t: t0, L: V(X, surfAt(X, Z), Z), flight, type, R: null, splashed: false, form: form ?? 'lump', breakSec: form && form !== 'lump' ? (breakSec ?? 0) : null, pieces: ps };
   sfx('chum', 1);
-  return CHUM_RELEASE_S + CH.th.flight;
+  return CHUM_RELEASE_S - t0 + Math.min(...ps.map((p) => p.atSec));
 }
+/** 405 바람(게임 좌표 — 오른쪽 x · 앞 d m/s) */
+function windLocal() {
+  const w = waterU.uWind.value, ms = windMs(), b = (RD?.yaw0 ?? camYaw()) * D2R;
+  const wx = w.x * ms, wz = w.y * ms;
+  return { x: wx * Math.cos(b) + wz * Math.sin(b), d: wx * Math.sin(b) - wz * Math.cos(b) };
+}
+/** 406 C를 누르는 동안 — 빈 손이 밑밥통에서 한 주걱 떠 들고 기다린다(놓으면 휘두른다) */
+function chumCharge(on) { if (CH.th) return; CH.charge = !!on; if (on) CH.chargeT = 0; }
 /** 빈 손(감는 손)이 밑밥통에서 떠서 내미는 동작 — 0 ~ 0.3 뜨기(발치 · 화면 밖) · 0.3 ~ 0.55 휘둘러 놓기 · 0.55 ~ 1 손잡이로 돌아옴 */
 function chumHand(dt, o) {
-  const th = CH.th, u = cl(th.t / CHUM_HAND_S, 0, 1), { up, right, fwdH, knobW } = o;
+  const th = CH.th, { up, right, fwdH, knobW } = o;
+  if (!th) CH.chargeT += dt;
+  const u = th ? cl(th.t / CHUM_HAND_S, 0, 1) : 0.3 * cl(CH.chargeT / 0.35, 0, 1);   // 누르는 동안은 떠서 들고 멈춘다
   const low = EYE.clone().addScaledVector(up, -1.05).addScaledVector(right, -0.42).addScaledVector(fwdH, 0.05);
   const rel = EYE.clone().addScaledVector(up, -0.3).addScaledVector(right, -0.28).addScaledVector(fwdH, 0.55);
   const ease = (t) => t * t * (3 - 2 * t);
@@ -1436,7 +1517,9 @@ function chumHand(dt, o) {
   if (u < 0.3) { const t = ease(u / 0.3); pos = knobW.clone().lerp(low, t); dirUp = -0.9; }
   else if (u < 0.55) { const t = ease((u - 0.3) / 0.25); pos = low.clone().lerp(rel, t); dirUp = lerp(-0.9, 0.55, t); }
   else { const t = ease((u - 0.55) / 0.45); pos = rel.clone().lerp(knobW, t); dirUp = lerp(0.55, -0.4, t); }
-  const toL = th.L.clone().sub(pos); toL.y = 0; toL.normalize();
+  const am = EXT.chumAim, aimW = am ? (() => { const [ax, az] = g2w(am.d, am.x); return V(ax, 0, az); })() : null;
+  const tgt = th ? th.L : aimW ?? pos.clone().addScaledVector(fwdH, 10);
+  const toL = tgt.clone().sub(pos); toL.y = 0; toL.normalize();
   const axis = toL.clone().multiplyScalar(Math.sqrt(1 - dirUp * dirUp)).addScaledVector(up, dirUp).normalize();
   gripAround(rig.vhL, pos, axis, right.clone().negate(), dt, 'grip', 20);
   armTo(rig.vhL, EYE.clone().addScaledVector(up, -0.7).addScaledVector(right, -0.36).addScaledVector(fwdH, 0.08), 0.05);
@@ -1445,7 +1528,7 @@ function chumHand(dt, o) {
   stretch(CH.stick, pos, end, 1);
   CH.cup.position.copy(CH.ladle.worldToLocal(end.clone()));
   CH.ladle.visible = u < 0.97;
-  if (!th.R && u >= 0.55) {
+  if (th && !th.R && u >= 0.55) {
     th.R = end.clone();
     th.apex = Math.max(0.8, Math.hypot(th.L.x - end.x, th.L.z - end.z) * 0.22);
   }
@@ -1802,15 +1885,26 @@ host.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') { F.bail = !F.bail; sfx('bail'); }
   if (e.code === 'KeyH') IN.hold = true;   // 383 뒷줄 견제 — 베일을 연 채 줄을 손가락으로 잡는다
   if (e.code === 'KeyF') stepToggle();
-  if (e.code === 'KeyC' && DOM && !e.repeat && RIG.set && !F.on && !LAND.mode) IN.aim = true;   // 405 시험장 — C 누르는 동안 밑밥 조준
+  if (e.code === 'KeyC' && DOM && !e.repeat && RIG.set && !F.on && !LAND.mode && !CH.th) { IN.aim = true; IN.chumHold = 0; chumCharge(true); }   // 405 시험장 — C 누르는 동안 힘이 찬다(406)
 });
 host.addEventListener('keyup', (e) => {
   if (e.code !== 'KeyC' || !DOM || !IN.aim) return;
   IN.aim = false; EXT.chumAim = null;
-  const g = waterPick(IN.mx, IN.my); if (!g || CH.th) return;
-  const reach = 15, dist = Math.hypot(g.x, g.d), k = dist > reach ? reach / dist : 1;
-  chumThrow({ d: g.d * k, x: g.x * k, flightSec: Math.sqrt(2 * Math.min(dist, reach) / 9.81), type: O.chumType ?? 'powder' });
+  const g = waterPick(IN.mx, IN.my); if (!g || CH.th) { chumCharge(false); return; }
+  sandChumThrow(g, IN.chumHold ?? 0);
 });
+/** 시험장 던지기 — core 던지기 계획(시험장 주걱 · 점도는 고른 값) */
+function sandChumThrow(dir, hold) {
+  if (!C4.chumThrowPlan) { chumCharge(false); return; }
+  const { power01, over01 } = C4.chumChargeOf(hold), w = windLocal();
+  const scoop = C4.chumScoopSpec(O.chumScoop ?? 'chum_scoop_basic');
+  const plan = C4.chumThrowPlan({ dir: { x: dir.x, d: dir.d }, power01, over01, scoop, strength: 12, dexterity: 10, skill01: 0.4,
+    mix: { water: O.chumWater ?? 3, knead01: 0.6, binder01: 0.5 }, wind: { x: w.x, d: w.d }, rand: Math.random });
+  CH.lastPlan = plan;
+  const out = DOM && document.getElementById('fp3dChumOut');
+  if (out) out.textContent = `${{ lump: '덩이째', break: '날다 깨짐', spray: '처음부터 흩뿌림' }[plan.form]} · ${plan.aimM.toFixed(1)}m · 조각 ${plan.pieces.length} · 주걱 ${plan.ladles} · 여유 ${plan.margin.toFixed(2)}`;
+  chumThrow({ d: plan.aim.d, x: plan.aim.x, flightSec: plan.flightSec, type: O.chumType ?? 'powder', form: plan.form, breakSec: plan.breakSec, pieces: plan.pieces });
+}
 
 // ── 카메라 ──
 const spot = () => S.spots[O.spot] ?? S.spots[0];
@@ -3399,7 +3493,7 @@ function frame(now) {
   rig.handleKnob.updateMatrixWorld();
   const knobW = new THREE.Vector3().setFromMatrixPosition(rig.handleKnob.matrixWorld);
   const elbowL = EYE.clone().addScaledVector(up, -0.66).addScaledVector(right, -0.24).addScaledVector(fwdH, 0.16);
-  if (CH.th && CH.th.t < CHUM_HAND_S && !LAND.mode) chumHand(dt, { up, right, fwdH, knobW });   // 405 빈 손이 주걱을 든다
+  if (((CH.th && CH.th.t < CHUM_HAND_S) || CH.charge) && !LAND.mode) chumHand(dt, { up, right, fwdH, knobW });   // 405 빈 손이 주걱을 든다
   else {
     CH.ladle.visible = false;
     placeHand(rig.vhL, 'pinch', 'pinch', knobW, rDown.clone().multiplyScalar(0.8).addScaledVector(d0, 0.5), rRight.clone().negate(), dt);
@@ -3417,7 +3511,14 @@ function frame(now) {
   else for (let i = 0; i <= 32; i++) { const t = i / 32, k = 4 * t * (1 - t); lp.push(tip.clone().lerp(E, t).add(V(0, -sag * k, 0)).addScaledVector(windSide, k)); }
   rig.line.geometry.setFromPoints(lp);
   drawFlowViz();
-  if (DOM && IN.aim) { const g = waterPick(IN.mx, IN.my); EXT.chumAim = g ? { d: g.d, x: g.x, ok: Math.hypot(g.x, g.d) <= 15 } : null; }
+  if (DOM && IN.aim) {   // 406 — 고리는 마우스 쪽으로, 누른 만큼 발치에서 나간다
+    IN.chumHold = (IN.chumHold ?? 0) + dt;
+    const g = waterPick(IN.mx, IN.my);
+    if (g && C4.chumChargeOf) {
+      const { power01, over01 } = C4.chumChargeOf(IN.chumHold), m = C4.chumThrowDistance(power01, over01, C4.chumScoopSpec(O.chumScoop ?? 'chum_scoop_basic'), 12), l = Math.hypot(g.x, g.d) || 1;
+      EXT.chumAim = { d: g.d / l * m, x: g.x / l * m, ok: over01 < 0.05, over: over01, power: power01 };
+    } else EXT.chumAim = null;
+  }
   chumDraw(dt);   // 405 밑밥
   rig.line.material.color.setHex(O.cue !== 'bend' && tension > 0.92 && (simT * 20) % 2 < 1 ? 0xffffff : 0xd8e0e6);
   rig.lineUW.visible = !!(F.on && mouth && mouth.y < surf);
@@ -3526,7 +3627,7 @@ function frame(now) {
   if (F.knobT > 0) F.knobT -= dt;
   const bendLoad = cl(T / s.rodKg, 0, 1.5);
   soundTick(dt, { twist: EXT.twist ?? 0, bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
-  const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.upperR, rig.upperL, rig.elbowR, rig.elbowL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
+  const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.upperR, rig.upperL, rig.elbowR, rig.elbowL, rig.oleR, rig.oleL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
   hideRig.forEach((o) => { o.visible = false; });
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
   hideRig.forEach((o) => { o.visible = true; });
@@ -3629,6 +3730,8 @@ seg('fp3dSea', 'sea');
 seg('fp3dFlow', 'flow');
 seg('fp3dRigK', 'rigK', String, () => { RIG.set = false; });
 seg('fp3dFlowViz', 'flowViz', (v) => v === 'true');
+seg('fp3dChumScoop', 'chumScoop', String);   // 406 시험장 주걱 · 물 양
+seg('fp3dChumWater', 'chumWater', Number);
 seg('fp3dWindMs', 'windMs', (v) => (v === 'auto' ? undefined : Number(v)));
 seg('fp3dWindRel', 'windRel', String);
 seg('fp3dSun', 'realSun', (v) => v === 'true', applySky);
@@ -3676,7 +3779,7 @@ scene.traverse((o) => { if (o.isInstancedMesh) o.frustumCulled = false; });
 if (typeof O.windFrom === 'number') { const bt = (O.windFrom + 180) * D2R; waterU.uWind.value.set(Math.sin(bt), -Math.cos(bt)); }
 else { const wd = 40 * D2R; waterU.uWind.value.set(Math.cos(wd), Math.sin(wd)); }
 applySky(); resize(); rodSetup(spec());
-const API = { HOLE, rd: () => RD, rdOut, flowLocal, crankAng: () => crank, FS, flowAt, shoreAt, nearColl, setPx: (n) => { O.px = Math.max(1, n | 0); IW = 0; resize(); }, gaffHit, rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
+const API = { HOLE, rd: () => RD, rdOut, flowLocal, crankAng: () => crank, FS, flowAt, shoreAt, nearColl, setPx: (n) => { O.px = Math.max(1, n | 0); IW = 0; resize(); }, gaffHit, rebuildHands, GLOVES, wrapPose, thumbChain, TH_BASE, HCOL, scene, makeVoxHand, setHandPose, placeHand, gripAround, handLocal, HPOSE, VOX, rig, net, gaff, gaffToggle, gaffStrike, groundSpot, supportAt, O, F, IN, ROD, P, SW, RIG, LAND, CH, NK, netToggle, tryGrip, tryScoop, startHold, liftOut, endFight, lineVar, weakParts, persOdds, cond, setHook, injure, HPOS, hookGlint, TET_TOPS, COLL, stepToggle, pickFoot, applySky, hookUp, renderer, camera, THREE, fishMesh, calibRod, fishGeoOf, info: { rects: nRects, tetrapods: nTet, buildings: S.buildings.length, ms: Math.round(performance.now() - t0) } };
 /** 게임 — 한 프레임(now = performance.now() 같은 ms) · 그린 캔버스 · 크기 · 치우기 */
 Object.assign(API, {
   EXT, step: frame, canvas: cvs, size: () => [IW, IH], host, LAND, screen: () => SCR,
@@ -3716,15 +3819,12 @@ Object.assign(API, {
   chumThrow: (o) => chumThrow(o),
   waterPick: (mx, my) => waterPick(mx, my),
   chumBusy: () => !!CH.th,
+  chumCharge,
   /** 405 무대 칸 좌표 ↔ 게임 좌표(바라보는 쪽 거리 d · 오른쪽 옆 x) — 탑다운 기다림 창이 필드 자리로 던지고 구름을 그린다 */
   tileToGame: (tx, ty) => w2g((tx - SP0.x) * TM, (ty - SP0.y) * TM),
   gameToTile: (d, x) => { const [X, Z] = g2w(d, x); return [X / TM + SP0.x, Z / TM + SP0.y]; },
   /** 405 바람(게임 좌표 — 오른쪽 x · 앞 d m/s) — 나는 밑밥 덩이를 민다 */
-  windLocal() {
-    const w = waterU.uWind.value, ms = windMs(), b = (RD?.yaw0 ?? camYaw()) * D2R;
-    const wx = w.x * ms, wz = w.y * ms;
-    return { x: wx * Math.cos(b) + wz * Math.sin(b), d: wx * Math.sin(b) - wz * Math.cos(b) };
-  },
+  windLocal,
   CH,
   /** 검수용 — 시험장 밑밥 덩이 수 · 잡어 떼 · 빛 */
   CHinfo: () => ({ th: CH.th && { t: +CH.th.t.toFixed(2), fl: +CH.th.flight.toFixed(2), R: !!CH.th.R, sp: CH.th.splashed }, n: CH.local.length, zk: CH.zk && { s: +CH.zk.strength.toFixed(2), r: +CH.zk.radiusM.toFixed(1), d: +CH.zk.d.toFixed(1), x: +CH.zk.x.toFixed(1) }, glow: CH.glow.visible, z: CH.local.map((p) => +p.z.toFixed(1)) }),

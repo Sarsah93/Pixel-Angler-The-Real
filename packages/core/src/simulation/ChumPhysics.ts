@@ -146,6 +146,8 @@ export interface ChumParcel {
   contacted: boolean;
   /** 접촉 시점 ageSec */
   contactAgeSec: number;
+  /** 406 양(주걱 몫 · 없으면 1) — 두 주걱 컵은 2 · 흩날린 조각은 작다. 동조에 곱한다 */
+  amount?: number;
 }
 
 /** 파슬 드리프트 조류 (m/s) — x: 좌우 / d: 원근거리 성분 */
@@ -284,7 +286,7 @@ export function computeChumSync(p: ChumParcel, bait: ChumSyncTarget, opts?: Chum
   const dh = Math.hypot(p.x - bait.x, p.d - bait.d) / sigmaH;
   const horizNear = Math.exp(-(dh * dh));
   const freshness = 1 - Math.min(1, p.ageSec / p.ttlSec) * 0.4;
-  let sync = depthGate * horizNear * freshness;
+  let sync = depthGate * horizNear * freshness * Math.min(1.5, p.amount ?? 1);
   // rev2 §2-5 — 바닥 코팅 중 파슬은 바닥층 미끼(볼락·감성돔 등) 동조 가산 (수평 근접 가중)
   if (opts?.baitNearBottom && p.contacted) {
     sync += TUNING.chum.bottomSyncBonus * horizNear;

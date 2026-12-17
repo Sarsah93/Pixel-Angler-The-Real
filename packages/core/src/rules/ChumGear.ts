@@ -12,21 +12,29 @@
  */
 
 import type { ChumParcel } from '../simulation/ChumPhysics.js';
-import { chumAlpha01 } from '../simulation/ChumPhysics.js';
+import { chumAlpha01, createChumParcel } from '../simulation/ChumPhysics.js';
+import type { ChumTypeKey } from '../config/tuning.js';
 
 // ─────────────────────────────────────────────
 // 주걱
 // ─────────────────────────────────────────────
 
-/** 밑밥 주걱 하나의 성질 */
+/**
+ * 밑밥 주걱 하나의 성질(406 — 비거리는 힘 · 근력이 정한다. 주걱은 정확도 · 덩이 유지 · 한 번 양).
+ *  - 긴 주걱만 자루가 길어 원심력만큼 조금 더 간다(사용자 「긴 주걱 +10%」).
+ */
 export interface ChumScoopSpec {
   id: string;
   nameKo: string;
   nameEn: string;
-  /** 닿는 거리(m) — 이보다 먼 곳을 가리키면 이 거리에 떨어진다 */
-  reachM: number;
-  /** 비거리 끝에서의 흩어짐(m · 1σ) — 가까울수록 비례해 준다 */
+  /** 비거리 배수 — 자루 길이(긴 주걱 1.1) */
+  reachMul: number;
+  /** 18m에서의 흩어짐(m · 1σ) — 거리에 비례 */
   scatterM: number;
+  /** 덩이 유지 보탬(0 ~ 0.3) — 컵 모양이 밑밥을 감싸 쥔다 */
+  cohesion: number;
+  /** 한 번에 뜨는 양(주걱 수) — 큰 컵은 두 주걱 */
+  cupLadles: number;
   /** 가게 값(원 — 기본 주걱은 0 · 팔지 않음) */
   priceWon: number;
   /** 무게(g — 짐 무게) */
@@ -36,11 +44,11 @@ export interface ChumScoopSpec {
 /** 쿨러 밑밥통에 꽂혀 있는 기본 주걱(아이템이 아니다) */
 export const CHUM_SCOOP_BASIC_ID = 'chum_scoop_basic';
 
-/** 주걱 셋 — 기본(밑밥통에 딸림) · 긴 주걱 · 원투 컵 */
+/** 주걱 셋 — 기본(밑밥통에 딸림) · 긴 주걱(정확 · 조금 멀리) · 원투 컵(덩이째 멀리 · 두 주걱) */
 export const CHUM_SCOOPS: readonly ChumScoopSpec[] = [
-  { id: CHUM_SCOOP_BASIC_ID, nameKo: '기본 주걱', nameEn: 'Basic chum scoop', reachM: 15, scatterM: 1.2, priceWon: 0, weightG: 0 },
-  { id: 'inv_chum_scoop_long', nameKo: '긴 밑밥 주걱 (카본 80cm)', nameEn: 'Long chum scoop (carbon 80cm)', reachM: 25, scatterM: 0.9, priceWon: 28000, weightG: 110 },
-  { id: 'inv_chum_scoop_cup', nameKo: '원투 밑밥 컵', nameEn: 'Long-cast chum cup', reachM: 35, scatterM: 1.8, priceWon: 16000, weightG: 160 },
+  { id: CHUM_SCOOP_BASIC_ID, nameKo: '기본 주걱', nameEn: 'Basic chum scoop', reachMul: 1, scatterM: 1.2, cohesion: 0, cupLadles: 1, priceWon: 0, weightG: 0 },
+  { id: 'inv_chum_scoop_long', nameKo: '긴 밑밥 주걱 (카본 80cm)', nameEn: 'Long chum scoop (carbon 80cm)', reachMul: 1.1, scatterM: 0.75, cohesion: 0.1, cupLadles: 1, priceWon: 28000, weightG: 110 },
+  { id: 'inv_chum_scoop_cup', nameKo: '원투 밑밥 컵', nameEn: 'Long-cast chum cup', reachMul: 1, scatterM: 1.0, cohesion: 0.22, cupLadles: 2, priceWon: 16000, weightG: 160 },
 ];
 
 /** 주걱 성질 — 모르는 id는 기본 주걱 */
@@ -48,12 +56,20 @@ export function chumScoopSpec(id: string | null | undefined): ChumScoopSpec {
   return CHUM_SCOOPS.find((s) => s.id === id) ?? CHUM_SCOOPS[0];
 }
 
-/** 가진 주걱 가운데 그 거리에 가장 알맞은 것 — 닿는 것 중 흩어짐이 가장 작은 것, 없으면 가장 멀리 가는 것 */
-export function pickChumScoop(ownedIds: readonly string[], wantM: number): ChumScoopSpec {
-  const have = CHUM_SCOOPS.filter((s) => s.id === CHUM_SCOOP_BASIC_ID || ownedIds.includes(s.id));
-  const reach = have.filter((s) => s.reachM >= wantM);
-  if (reach.length) return reach.reduce((a, b) => (b.scatterM < a.scatterM ? b : a));
-  return have.reduce((a, b) => (b.reachM > a.reachM ? b : a));
+/** 원투 컵이 나서는 거리(m) — 이보다 멀리 던지면 덩이를 지키는 컵을 쓴다 */
+export const CHUM_FAR_M = 18;
+
+/**
+ * 가진 주걱 가운데 그 거리에 알맞은 것 — 멀면(18m+) 원투 컵, 아니면 흩어짐이 가장 작은 것.
+ * 남은 밑밥이 컵 한 번 양보다 적으면 그 컵은 빼고 고른다.
+ */
+export function pickChumScoop(ownedIds: readonly string[], wantM: number, remaining = Infinity): ChumScoopSpec {
+  const have = CHUM_SCOOPS.filter((s) => (s.id === CHUM_SCOOP_BASIC_ID || ownedIds.includes(s.id)) && s.cupLadles <= Math.max(1, remaining));
+  if (wantM >= CHUM_FAR_M) {
+    const cup = have.filter((s) => s.cupLadles > 1).sort((a, b) => b.cohesion - a.cohesion)[0];
+    if (cup) return cup;
+  }
+  return have.filter((s) => s.cupLadles === 1).reduce((a, b) => (b.scatterM < a.scatterM ? b : a), CHUM_SCOOPS[0]);
 }
 
 /** 한 번 던지고 다음 주걱까지(초) — 떠서 휘두르는 동작 */
@@ -99,48 +115,208 @@ export function chumTubLadles(
 }
 
 // ─────────────────────────────────────────────
-// 떨어지는 자리
+// 던지기 — 힘 · 근력 · 민첩 · 점도 · 투척 형태(406)
 // ─────────────────────────────────────────────
 
-/** 던진 덩이의 결과 */
-export interface ChumThrowLanding {
-  /** 떨어진 자리 — 좌우 x(m) · 앞 거리 d(m), 낚시꾼 기준 */
-  x: number;
-  d: number;
-  /** 날아가는 시간(초) */
-  flightSec: number;
-  /** 가리킨 곳이 주걱 비거리 밖이었나 */
-  clamped: boolean;
+/** 가득 힘 · 기본 주걱 · 근력 12의 비거리(m) — 상한이 아니라 팔이 내는 힘의 끝 */
+export const CHUM_THROW_MAX_M = 22;
+/** C를 누른 채 힘이 가득 차는 데(초) */
+export const CHUM_CHARGE_S = 1.1;
+/** 가득 찬 뒤 이만큼 더 누르면 「헛힘」이 들기 시작한다(초) */
+export const CHUM_OVERHOLD_S = 0.35;
+/** 헛힘이 가득 차는 데(가득 뒤 초) */
+export const CHUM_OVERHOLD_FULL_S = 1.1;
+/** 기본 근력 · 민첩(캐릭터 기본값 — `DEFAULT_ANGLER_STATS`) */
+export const CHUM_BASE_STRENGTH = 12;
+export const CHUM_BASE_DEXTERITY = 10;
+
+/** 누른 시간 → 힘 0~1 · 헛힘 0~1 */
+export function chumChargeOf(holdSec: number): { power01: number; over01: number } {
+  const h = Math.max(0, holdSec);
+  const power01 = Math.min(1, h / CHUM_CHARGE_S);
+  const over01 = Math.max(0, Math.min(1, (h - CHUM_CHARGE_S - CHUM_OVERHOLD_S) / (CHUM_OVERHOLD_FULL_S - CHUM_OVERHOLD_S)));
+  return { power01, over01 };
+}
+
+/** 민첩 — 레벨을 따라 조금씩(4레벨마다 1 · 최대 +10) */
+export function anglerDexterity(level: number): number {
+  return CHUM_BASE_DEXTERITY + Math.min(10, Math.floor(Math.max(0, level) / 4));
+}
+
+/** 근력이 비거리에 주는 배수(±8% 안) */
+export function chumStrengthMult(strength: number): number {
+  return 1 + Math.max(-0.08, Math.min(0.08, (strength - CHUM_BASE_STRENGTH) * 0.015));
+}
+
+/** 민첩이 흩어짐을 줄이는 배수(최대 −10%) */
+export function chumDexterityScatterMult(dexterity: number): number {
+  return 1 - Math.max(0, Math.min(0.1, (dexterity - CHUM_BASE_DEXTERITY) * 0.01));
+}
+
+/** 힘 → 던지는 거리(m) — 누르기 시작하면 발치에서 앞으로 나간다 · 헛힘이면 조금 덜 간다 */
+export function chumThrowDistance(power01: number, over01: number, scoop: ChumScoopSpec, strength: number): number {
+  const p = Math.max(0, Math.min(1, power01));
+  return CHUM_THROW_MAX_M * scoop.reachMul * chumStrengthMult(strength) * (0.12 + 0.88 * p) * (1 - 0.1 * Math.max(0, Math.min(1, over01)));
+}
+
+/** 배합 상태 — 점도(물 양) · 치대기 · 점착 재료 몫 */
+export interface ChumMixState {
+  /** 물 양 1(되게) ~ 5(질게) — 3이 알맞다 · 시간이 지나면 마른다 */
+  water: number;
+  /** 치댄 정도 0~1 */
+  knead01: number;
+  /** 점착 재료(파우더 · 빵가루) 몫 0~1 */
+  binder01: number;
+}
+
+/** 알맞은 물 양 */
+export const CHUM_WATER_IDEAL = 3;
+/** 밑밥이 마르는 빠르기 — 이 분마다 물 한 칸 */
+export const CHUM_DRY_MIN_PER_LEVEL = 25;
+
+/** 시간이 지난 물 양(1 ~ 5) */
+export function chumDriedWater(water: number, minutes: number): number {
+  return Math.max(1, Math.min(5, water - Math.max(0, minutes) / CHUM_DRY_MIN_PER_LEVEL));
 }
 
 /**
- * 주걱으로 던진 덩이가 떨어지는 자리.
- *  - 가리킨 곳이 비거리 밖이면 같은 방향 비거리 끝으로 줄인다.
- *  - 흩어짐 = 주걱 흩어짐 × (거리 ÷ 비거리) × (1 − 0.6 × 숙련) — 정규 분포(두 균등 난수).
- *  - 바람은 나는 동안 덩이를 민다(낮은 포물선 · 약 45° — 바람 × 나는 시간 × 0.15).
- * @param skill01 「밑밥 감각」 숙련 0~1
- * @param rand 0~1 난수 둘을 내는 함수(시험은 고정값)
+ * 배합이 덩이를 지키는 힘 0~1 — 점착 재료 · 치대기가 올리고, 너무 되거나(흩날림) 너무 질면(늘어져 깨짐) 내린다.
  */
-export function chumThrowLanding(
-  target: { x: number; d: number }, scoop: ChumScoopSpec,
-  wind: { x: number; d: number }, skill01: number, rand: () => number,
-): ChumThrowLanding {
-  let { x, d } = target;
-  const dist0 = Math.hypot(x, d);
-  const clamped = dist0 > scoop.reachM;
-  if (clamped) { x *= scoop.reachM / dist0; d *= scoop.reachM / dist0; }
-  const dist = Math.max(0.5, Math.hypot(x, d));
-  const sigma = scoop.scatterM * Math.min(1, dist / scoop.reachM) * (1 - 0.6 * Math.max(0, Math.min(1, skill01)));
-  // 상자-뮬러 — 정규 분포 두 값
-  const u1 = Math.max(1e-6, rand()), u2 = rand();
-  const r = Math.sqrt(-2 * Math.log(u1)) * sigma;
-  x += r * Math.cos(2 * Math.PI * u2);
-  d += r * Math.sin(2 * Math.PI * u2);
-  // 45° 포물선의 나는 시간 = √(2·거리 / g)
-  const flightSec = Math.sqrt((2 * dist) / 9.81);
-  x += wind.x * flightSec * 0.15;
-  d += wind.d * flightSec * 0.15;
-  return { x, d: Math.max(1, d), flightSec, clamped };
+export function chumMixCohesion(mix: ChumMixState): number {
+  const dry = Math.max(0, CHUM_WATER_IDEAL - mix.water) * 0.18;
+  const wet = Math.max(0, mix.water - (CHUM_WATER_IDEAL + 0.5)) * 0.16;
+  return Math.max(0, Math.min(1, 0.42 + 0.25 * clamp01(mix.binder01) + 0.2 * clamp01(mix.knead01) - dry - wet));
+}
+
+/** 투척 형태 — 처음부터 흩날림 · 날다가 공중에서 풀림 · 덩이째 떨어져 물속에서 풀림 */
+export type ChumThrowForm = 'spray' | 'break' | 'lump';
+
+/** 던지기 입력 — 좌표는 낚시꾼 기준(x 오른쪽 · d 앞 · m) */
+export interface ChumThrowInput {
+  /** 던지는 쪽(길이 1이 아니어도 된다) */
+  dir: { x: number; d: number };
+  power01: number;
+  over01: number;
+  scoop: ChumScoopSpec;
+  strength: number;
+  dexterity: number;
+  /** 「밑밥 감각」 숙련 0~1 */
+  skill01: number;
+  mix: ChumMixState;
+  /** 바람(m/s) — 낚시꾼 기준 */
+  wind: { x: number; d: number };
+  /** 0~1 난수 */
+  rand: () => number;
+}
+
+/** 물에 닿는 한 덩이(공중에서 풀리면 여럿) */
+export interface ChumThrowPiece {
+  x: number;
+  d: number;
+  /** 물에 들 때 이미 내려간 깊이(m) — 덩이째 떨어지면 깊이 꽂힌다 */
+  z0: number;
+  /** 양(주걱 몫 — 동조 · 잡어에 곱한다) */
+  amount: number;
+  /** 가라앉는 빠르기 배수 — 흩날린 가루는 수면에 오래 뜬다 */
+  sinkMul: number;
+  /** 퍼지는 빠르기 배수 */
+  spreadMul: number;
+  /** 이 조각이 물에 닿는 때(던진 뒤 초) */
+  atSec: number;
+}
+
+/** 던지기 결과 */
+export interface ChumThrowResult {
+  form: ChumThrowForm;
+  /** 겨눈 거리(m — 힘이 정한) */
+  aimM: number;
+  /** 겨눈 자리 */
+  aim: { x: number; d: number };
+  /** 덩이가 날아가는 시간(초 — 끝까지 갔을 때) */
+  flightSec: number;
+  /** 공중에서 풀리는 때(날기 시작한 뒤 초 · 흩날림은 0 · 덩이째는 없음) */
+  breakSec: number | null;
+  pieces: ChumThrowPiece[];
+  /** 이번에 쓴 주걱 수 */
+  ladles: number;
+  /** 덩이를 지키는 힘 − 깨려는 힘(형태를 가른 값 · 표시 · 시험용) */
+  margin: number;
+}
+
+const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
+const gauss = (rand: () => number): number => Math.sqrt(-2 * Math.log(Math.max(1e-6, rand()))) * Math.cos(2 * Math.PI * rand());
+
+/**
+ * 주걱 한 번 — 힘이 거리를, 점도 · 주걱 · 숙련 · 민첩이 덩이를 지키고, 힘 · 헛힘 · 맞바람이 덩이를 깬다.
+ *  - 덩이째(lump): 겨눈 자리 둘레(흩어짐)에 떨어져 깊이 꽂힌 뒤 물속에서 풀린다
+ *  - 공중 분해(break): 날다가 비행 55 ~ 90%에서 풀려 끝 구간에 길게 셋으로 흩어진다(조금 짧게)
+ *  - 흩날림(spray): 처음부터 퍼져 겨눈 거리의 60% 언저리에 넓게 다섯으로 · 바람에 크게 밀리고 수면에 오래 뜬다
+ *  - 되게 갠 밑밥(물 2.2 아래)은 모자라면 흩날리고, 질게 갠 밑밥(물 3.8 위)은 흩날리지 않고 늘어져 깨진다
+ */
+export function chumThrowPlan(inp: ChumThrowInput): ChumThrowResult {
+  const { scoop, rand } = inp;
+  const dl = Math.hypot(inp.dir.x, inp.dir.d) || 1;
+  const ux = inp.dir.x / dl, ud = inp.dir.d / dl;
+  const aimM = chumThrowDistance(inp.power01, inp.over01, scoop, inp.strength);
+  const aim = { x: ux * aimM, d: ud * aimM };
+  const over = clamp01(inp.over01), skill = clamp01(inp.skill01);
+  // 덩이 지키기 vs 깨기
+  const headwind = Math.max(0, -(inp.wind.x * ux + inp.wind.d * ud));
+  const cohesion = chumMixCohesion(inp.mix) + scoop.cohesion + 0.12 * skill + Math.max(0, Math.min(0.05, (inp.dexterity - CHUM_BASE_DEXTERITY) * 0.005));
+  const stress = 0.15 + 0.6 * Math.pow(clamp01(inp.power01), 1.6) + 0.25 * over + 0.03 * headwind;
+  const margin = cohesion - stress + gauss(rand) * 0.06;
+  const dry = inp.mix.water < 2.2, wet = inp.mix.water > 3.8;
+  const form: ChumThrowForm = margin >= 0 ? 'lump'
+    : wet ? 'break'
+    : dry || margin < -0.22 ? 'spray' : 'break';
+  // 떨어지는 자리의 흩어짐 — 거리 비례 · 숙련 · 민첩 · 헛힘
+  const sigma = scoop.scatterM * (aimM / 18) * (1 - 0.6 * skill) * chumDexterityScatterMult(inp.dexterity) * (1 + 0.6 * over);
+  const flight = (m: number): number => Math.sqrt((2 * Math.max(0.5, m)) / 9.81);   // 45° 포물선
+  const ladles = scoop.cupLadles;
+  const pieces: ChumThrowPiece[] = [];
+  let flightSec: number, breakSec: number | null = null;
+  if (form === 'lump') {
+    flightSec = flight(aimM);
+    const x = aim.x + gauss(rand) * sigma + inp.wind.x * flightSec * 0.15;
+    const d = aim.d + gauss(rand) * sigma + inp.wind.d * flightSec * 0.15;
+    pieces.push({ x, d: Math.max(1, d), z0: 0.5 + 0.5 * clamp01(inp.power01), amount: ladles, sinkMul: 1, spreadMul: 0.85, atSec: flightSec });
+  } else if (form === 'break') {
+    flightSec = flight(aimM * 0.92);
+    const at = 0.55 + 0.35 * clamp01(1 + margin / 0.22);
+    breakSec = flightSec * at;
+    for (let k = 0; k < 3; k++) {
+      const f = at + (0.92 - at) * (0.25 + k * 0.35);
+      const tk = flightSec * (0.75 + 0.1 * k);
+      const lat = gauss(rand) * (sigma * 1.6 + 0.6);
+      pieces.push({
+        x: ux * aimM * f - ud * lat + inp.wind.x * tk * 0.3, d: Math.max(1, ud * aimM * f + ux * lat + inp.wind.d * tk * 0.3),
+        z0: 0, amount: ladles * 0.4, sinkMul: 1, spreadMul: 1.2, atSec: tk,
+      });
+    }
+  } else {
+    const m = aimM * (0.55 + 0.1 * rand());
+    flightSec = flight(m) * 0.8;
+    breakSec = 0;
+    for (let k = 0; k < 5; k++) {
+      const r = 1.2 + 1.8 * rand(), a = 2 * Math.PI * rand();
+      pieces.push({
+        x: ux * m + Math.cos(a) * r + inp.wind.x * flightSec * 0.6, d: Math.max(1, ud * m + Math.sin(a) * r + inp.wind.d * flightSec * 0.6),
+        z0: 0, amount: ladles * 0.28, sinkMul: 0.5, spreadMul: 1.5, atSec: flightSec * (0.8 + 0.3 * rand()),
+      });
+    }
+  }
+  return { form, aimM, aim, flightSec, breakSec, pieces, ladles, margin };
+}
+
+/** 조각 → 물속 덩이(밑밥 종류 물성 위에 조각의 깊이 · 양 · 가라앉음 · 퍼짐) */
+export function chumParcelFromPiece(piece: ChumThrowPiece, type: ChumTypeKey): ChumParcel {
+  const p = createChumParcel(piece.x, piece.d, type);
+  p.z = piece.z0;
+  p.amount = piece.amount;
+  p.sinkRateMps *= piece.sinkMul;
+  p.vz = p.sinkRateMps;
+  p.spreadGrowPerSec *= piece.spreadMul;
+  return p;
 }
 
 // ─────────────────────────────────────────────
@@ -191,7 +367,7 @@ export function stepZakoSwarm(
   let w = 0, cx = 0, cd = 0;
   for (const p of parcels) {
     if (p.z >= ZAKO_DEPTH_M) continue;
-    const k = chumAlpha01(p) * (1 - p.z / ZAKO_DEPTH_M);
+    const k = chumAlpha01(p) * (1 - p.z / ZAKO_DEPTH_M) * Math.min(2, p.amount ?? 1);
     if (k <= 0) continue;
     w += k; cx += p.x * k; cd += p.d * k;
   }

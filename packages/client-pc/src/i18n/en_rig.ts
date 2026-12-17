@@ -84,8 +84,8 @@ export const EN_RIG: Record<string, string> = {
   '뜰채 3m': 'Landing Net 3m', '뜰채 7m': 'Landing Net 7m',
   // 405 밑밥 주걱
   '긴 밑밥 주걱 (카본 80cm)': 'Long chum scoop (carbon 80cm)', '원투 밑밥 컵': 'Long-cast chum cup', '기본 주걱': 'Basic chum scoop',
-  '가는 카본 자루 끝에 작은 컵. 기본 주걱보다 멀리, 더 한자리에 모아 던진다.': 'A small cup on a thin carbon shaft. Throws farther than the basic scoop, and tighter.',
-  '깊은 원통 컵. 가장 멀리 가지만 떨어지는 자리가 넓게 흩어진다.': 'A deep cylinder cup. Reaches farthest, but the chum lands widely scattered.',
+  '가는 카본 자루 끝에 작은 컵. 겨눈 자리에 모아 던지고, 자루가 긴 만큼 조금 더 멀리 간다.': 'A small cup on a thin carbon shaft. Lands tight on target, and the long shaft adds a little distance.',
+  '깊은 원통 컵에 두 주걱을 떠 단단히 감싼다. 세게 멀리 던져도 덩이째 간다.': 'A deep cylinder cup that packs two scoops firmly. Stays in one lump even on a hard, long throw.',
   '짧은 뜰채 — 갯바위·사석·해변처럼 수면이 가까운 자리용.': 'Short landing net — for rocks, riprap and beaches where the water is close.',
   '가장 흔한 길이 — 안벽·테트라포드까지 닿는다.': 'The most common length — reaches from quays and tetrapods.',
   '긴 자루 뜰채 — 높은 방파제 상판에서 간조 때도 수면에 닿는다.': 'Long-handled net — reaches the water from a high breakwater deck even at low tide.',
@@ -188,7 +188,6 @@ export const EN_RIG_RULES: [RegExp, (m: RegExpMatchArray, tr: (s: string) => str
   [/^뜰채 (\d+)m · 테 (\d+)cm \((보급|중급|고급)\)$/, (m) => `Landing Net ${m[1]}m · ${m[2]}cm hoop (${({ 보급: 'Basic', 중급: 'Mid', 고급: 'Pro' } as Record<string, string>)[m[3]]})`],
   [/^갸프 ([\d.]+)m \((보급|중급|고급)\)$/, (m) => `Gaff ${m[1]}m (${({ 보급: 'Basic', 중급: 'Mid', 고급: 'Pro' } as Record<string, string>)[m[2]]})`],
   [/^(.+) — 갸프 자국이 깊다$/, (m, tr) => `${tr(m[1])} — deep gaff wound`],
-  [/^닿는 거리 (\d+)m\. (.+)$/, (m, tr) => `Reach ${m[1]} m. ${tr(m[2])}`],   // 405 밑밥 주걱
   [/^(.+) → 허리\((좌|우)\)$/, (m, tr) => `${tr(m[1])} → hip (${m[2] === '좌' ? 'L' : 'R'})`],
   [/^발판에서 수면까지 ([\d.]+) m$/, (m) => `Up to ${m[1]} m above the water`],
 ];

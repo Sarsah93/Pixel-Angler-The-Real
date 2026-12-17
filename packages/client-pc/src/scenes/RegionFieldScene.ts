@@ -23,7 +23,6 @@ import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
 import { buildFp3dStage, fp3dBearing, FRACTURE_NO_FISHING_KO, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대 · 373 E 골절
-import { CHUM_SCOOPS } from '@tra/core';   // 405 밑밥 주걱
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
 import { cookCornerTemplate } from '../data/CookItems.js';
@@ -5815,7 +5814,13 @@ export class RegionFieldScene extends Phaser.Scene {
   private chumPoseT = -1;
   /** 405 — 주걱을 던진 쪽(자세가 도는 동안 몸이 이쪽을 본다) */
   private chumDir = { x: 0, y: 1 };
-  private chumBall: { sx: number; sy: number; ex: number; ey: number; t: number; sec: number } | null = null;
+  /** 406 날아가는 밑밥 — 손을 떠난 뒤(releaseSec) 겨눈 자리로 포물선 · 형태대로 풀려 조각마다 떨어진다(필드 px) */
+  private chumBall: {
+    sx: number; sy: number; ax: number; ay: number; t: number; releaseSec: number; flightSec: number; breakSec: number | null; form: string;
+    pieces: { x: number; y: number; sec: number; done: boolean }[];
+  } | null = null;
+  /** 406 C를 누른 시간(초) */
+  private chumHold = 0;
   private chumG?: Phaser.GameObjects.Graphics;
   private chumBucketG?: Phaser.GameObjects.Graphics;
 
@@ -5825,28 +5830,29 @@ export class RegionFieldScene extends Phaser.Scene {
     return sc && sc.sys.isActive() && sc.isWindowed() ? sc : null;
   }
 
-  /** 가진 주걱 중 가장 멀리 닿는 거리(m) — 밑밥통에 꽂힌 기본 주걱 + 가방의 것 */
-  private chumReachM(): number {
-    return Math.max(...CHUM_SCOOPS.filter((sc) => sc.id === CHUM_SCOOPS[0].id || InventoryStore.countOf(sc.id) > 0).map((sc) => sc.reachM));
-  }
-
   private beginFieldChum(): void {
     if (!InventoryStore.hasCooler()) { this.floatingHint('밑밥통이 없다'); return; }
     if (CoolerStore.chumRemaining <= 0) { this.floatingHint('밑밥통이 비었다'); return; }
-    if (this.chumPoseT >= 0) return;
+    if (this.chumPoseT >= 0 || this.chumBall) return;
     this.chumAimOn = true;
+    this.chumHold = 0;
+    this.chumPoseT = 0;   // 한 주걱 떠 들고 기다린다
   }
 
   private releaseFieldChum(): void {
     this.chumAimOn = false;
     const fp = this.fpWindowScene();
-    if (!fp || !this.fpWin || this.fpWin.expanded) return;
+    if (!fp || !this.fpWin || this.fpWin.expanded) { this.chumPoseT = -1; return; }
     const w = this.pointerWorld(this.input.activePointer);
-    const res = fp.chumThrowAtTile(w.x / TR, w.y / TR);
-    if (!res) return;
+    const res = fp.chumThrowTowardTile(w.x / TR, w.y / TR, this.chumHold);
+    if (!res) { this.chumPoseT = -1; return; }
     this.chumDir = { x: w.x - this.playerBody.x, y: w.y - this.playerBody.y };
-    this.chumPoseT = 0;
-    this.chumBall = { sx: this.playerBody.x, sy: this.playerBody.y - 30, ex: res.tx * TR, ey: res.ty * TR, t: 0, sec: res.sec };
+    this.chumPoseT = 0.3;   // 휘두르기부터
+    this.chumBall = {
+      sx: this.playerBody.x, sy: this.playerBody.y - 30, ax: res.aim.tx * TR, ay: res.aim.ty * TR, t: 0,
+      releaseSec: res.releaseSec, flightSec: res.flightSec, breakSec: res.breakSec, form: res.form,
+      pieces: res.pieces.map((pc) => ({ x: pc.tx * TR, y: pc.ty * TR, sec: pc.sec, done: false })),
+    };
   }
 
   /** 한 프레임 — 조준 고리 · 날아가는 덩이 · 물속 구름 · 잡어 · 발치 밑밥통 */
@@ -5860,7 +5866,8 @@ export class RegionFieldScene extends Phaser.Scene {
     const g = (this.chumG ??= this.add.graphics());
     g.clear();
     const ppm = 1 / this.metersPerPx(), t = this.time.now / 1000;
-    if (this.chumPoseT >= 0) { this.chumPoseT += dt; if (this.chumPoseT > 0.9) this.chumPoseT = -1; }
+    if (this.chumAimOn) this.chumHold += dt;
+    else if (this.chumPoseT >= 0) { this.chumPoseT += dt; if (this.chumPoseT > 0.9) this.chumPoseT = -1; }
     // 물속 구름 — 덩이마다 점 열둘(깊을수록 옅게) · 잡어 = 어두운 점
     const view = fp.chumFieldView();
     let cy = this.playerBody.y - 40;
@@ -5886,27 +5893,50 @@ export class RegionFieldScene extends Phaser.Scene {
         }
       }
     }
-    // 조준 고리 — 비거리 안이면 황동 · 밖이면 바랜 색(그 끝에 떨어진다)
+    // 406 조준 고리 — 마우스 쪽으로, 누른 만큼 발치에서 나간다 · 헛힘이면 바랜 색으로 떨린다
     if (this.chumAimOn) {
       const w = this.pointerWorld(this.input.activePointer);
-      const ok = Math.hypot(w.x - this.playerBody.x, w.y - this.playerBody.y) / ppm <= this.chumReachM();
-      const r = ppm * (1 + 0.08 * Math.sin(t * 5));
-      g.lineStyle(2, 0xffffff, 0.9).strokeEllipse(w.x, w.y, r * 2 + 2, r * 1.6 + 2);
-      g.lineStyle(1, ok ? 0xc8963c : 0x8a8478, 1).strokeEllipse(w.x, w.y, r * 2, r * 1.6);
+      this.chumDir = { x: w.x - this.playerBody.x, y: w.y - this.playerBody.y };
+      const pv = fp.chumPreviewTile(w.x / TR, w.y / TR, this.chumHold);
+      if (pv) {
+        const jit = pv.over01 * 3 * Math.sin(t * 40), ax = pv.tx * TR + jit, ay = pv.ty * TR;
+        const r = ppm * (1 + 0.08 * Math.sin(t * 5));
+        g.lineStyle(2, 0xffffff, 0.9).strokeEllipse(ax, ay, r * 2 + 2, r * 1.6 + 2);
+        g.lineStyle(1, pv.over01 < 0.05 ? 0xc8963c : 0x8a8478, 1).strokeEllipse(ax, ay, r * 2, r * 1.6);
+      }
     }
-    // 날아가는 덩이 — 손을 떠나(0.5초 뒤) 포물선으로 · 닿으면 물보라 고리
+    // 날아가는 밑밥 — 덩이째 = 한 덩이 · 공중 분해 = 날다가 셋으로 · 흩날림 = 처음부터 점이 퍼져 · 닿으면 물보라 고리
     const b = this.chumBall;
     if (b) {
       b.t += dt;
-      const fl = Math.max(0.3, b.sec - 0.5), u = (b.t - 0.5) / fl;
-      if (u >= 1) {
-        const rip = this.add.circle(b.ex, b.ey, 3, 0x000000, 0).setStrokeStyle(2, 0xdff0ff, 0.9).setDepth(20 + b.ey * Y_SORT.k - 0.0001);
-        this.tweens.add({ targets: rip, scale: 4, alpha: 0, duration: 650, onComplete: () => rip.destroy() });
-        this.chumBall = null;
-      } else if (u >= 0) {
-        const x = b.sx + (b.ex - b.sx) * u, y = b.sy + (b.ey - b.sy) * u - 4 * u * (1 - u) * Math.hypot(b.ex - b.sx, b.ey - b.sy) * 0.25;
-        g.fillStyle(0x000000, 0.25).fillEllipse(b.sx + (b.ex - b.sx) * u, b.sy + 30 + (b.ey - b.sy - 30) * u, 6, 3);
-        g.fillStyle(0xb88a68, 1).fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+      const ft = b.t - b.releaseSec;
+      const arc = (x0: number, y0: number, x1: number, y1: number, u: number, apexK: number): [number, number] =>
+        [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u - 4 * u * (1 - u) * Math.hypot(x1 - x0, y1 - y0) * apexK];
+      if (ft >= 0) {
+        const bs = b.breakSec;
+        if (bs == null || ft < bs) {
+          const u = Math.min(1, ft / b.flightSec), [x, y] = arc(b.sx, b.sy, b.ax, b.ay, u, 0.25);
+          g.fillStyle(0x000000, 0.25).fillEllipse(b.sx + (b.ax - b.sx) * u, b.sy + 30 + (b.ay - b.sy - 30) * u, 6, 3);
+          g.fillStyle(0xb88a68, 1).fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+        }
+        if (bs != null && ft >= bs) {
+          const [bx0, by0] = arc(b.sx, b.sy, b.ax, b.ay, Math.min(1, bs / b.flightSec), 0.25), spray = bs <= 0.001;
+          for (let i = 0; i < b.pieces.length; i++) {
+            const pc = b.pieces[i];
+            if (pc.done) continue;
+            const u = Math.min(1, (ft - bs) / Math.max(0.2, pc.sec - bs)), [x, y] = arc(bx0, by0, pc.x, pc.y, u, spray ? 0.2 : 0.1);
+            g.fillStyle(0xb88a68, 1);
+            const per = spray ? 4 : 2, spread = (spray ? 3 : 1.5) + u * (spray ? 8 : 3);
+            for (let k = 0; k < per; k++) g.fillRect(Math.round(x + Math.sin(i * 7 + k * 3.1) * spread), Math.round(y + Math.cos(i * 5 + k * 2.3) * spread * 0.7), 2, 2);
+          }
+        }
+        for (const pc of b.pieces) {
+          if (pc.done || ft < pc.sec) continue;
+          pc.done = true;
+          const rip = this.add.circle(pc.x, pc.y, b.form === 'spray' ? 2 : 3, 0x000000, 0).setStrokeStyle(b.form === 'spray' ? 1 : 2, 0xdff0ff, 0.9).setDepth(20 + pc.y * Y_SORT.k - 0.0001);
+          this.tweens.add({ targets: rip, scale: b.form === 'spray' ? 3 : 4, alpha: 0, duration: 650, onComplete: () => rip.destroy() });
+        }
+        if (b.pieces.every((pc) => pc.done)) this.chumBall = null;
       }
     }
     g.setDepth(20 + cy * Y_SORT.k - 0.0003);
@@ -11562,7 +11592,7 @@ export class RegionFieldScene extends Phaser.Scene {
       const a = this.lastAimDir;
       this.charSprite.setFacing8(a.x, a.y);
       this.playerFacing = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 'right' : 'left') : (a.y > 0 ? 'down' : 'up');
-    } else if (this.chumPoseT >= 0) {   // 405 — 주걱을 던지는 동안은 던진 쪽을 본다
+    } else if (this.chumPoseT >= 0) {   // 405 — 주걱을 떠 들고 겨누는 동안 · 던지는 동안은 그쪽을 본다
       const a = this.chumDir;
       this.charSprite.setFacing8(a.x, a.y);
       this.playerFacing = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 'right' : 'left') : (a.y > 0 ? 'down' : 'up');

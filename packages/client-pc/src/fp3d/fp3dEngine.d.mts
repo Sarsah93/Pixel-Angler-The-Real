@@ -56,7 +56,7 @@ export interface Fp3dExt {
     glow: boolean;
   } | null;
   /** 405 밑밥 조준 고리 — 게임 좌표 · 비거리 안인가 */
-  chumAim?: { d: number; x: number; ok: boolean } | null;
+  chumAim?: { d: number; x: number; ok: boolean; over?: number; power?: number } | null;
   /** 검수 하네스 — 한 프레임 최대 시간(초) · 밑밥 동작 멈춤 시각 */
   dtMax?: number;
   chumHoldT?: number;
@@ -186,7 +186,13 @@ export interface Fp3dApi {
   /** 조작 · 상태(엔진 안 값 — 게임이 읽고 쓴다) */
   IN: { mx: number; my: number; down: boolean; rodYaw: number; rodEl: number; hold: boolean; aim: boolean };
   /** 405 밑밥 — 주걱 던지기(물에 닿기까지 초 · 던지는 중이면 0) · 화면 점 → 물 위 자리(게임 좌표) · 던지는 중인가 */
-  chumThrow(o: { d: number; x: number; flightSec: number; type: string }): number;
+  chumThrow(o: {
+    d: number; x: number; flightSec: number; type: string;
+    /** 406 투척 형태 · 풀리는 때 · 조각(물에 닿는 때 atSec — 날기 시작한 뒤 초) */
+    form?: 'spray' | 'break' | 'lump'; breakSec?: number | null; pieces?: { x: number; d: number; atSec: number }[];
+  }): number;
+  /** 406 C를 누르는 동안 빈 손이 주걱을 떠 들고 기다린다 */
+  chumCharge(on: boolean): void;
   waterPick(mx: number, my: number): { d: number; x: number } | null;
   chumBusy(): boolean;
   tileToGame(tx: number, ty: number): { d: number; x: number };

@@ -19,7 +19,7 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-ymoeU1/entry.ts
+  // ../../../tmp/castsim-cI8Kto/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
@@ -43,8 +43,11 @@ var CASTSIM = (() => {
     castWindowMs: () => castWindowMs,
     chargePowerAt: () => chargePowerAt,
     chumAlpha01: () => chumAlpha01,
+    chumChargeOf: () => chumChargeOf,
+    chumParcelFromPiece: () => chumParcelFromPiece,
     chumScoopSpec: () => chumScoopSpec,
-    chumThrowLanding: () => chumThrowLanding,
+    chumThrowDistance: () => chumThrowDistance,
+    chumThrowPlan: () => chumThrowPlan,
     createChumParcel: () => createChumParcel,
     createRigDrift: () => createRigDrift,
     currentAt: () => currentAt,
@@ -2509,7 +2512,7 @@ var CASTSIM = (() => {
     const dh = Math.hypot(p.x - bait.x, p.d - bait.d) / sigmaH;
     const horizNear = Math.exp(-(dh * dh));
     const freshness = 1 - Math.min(1, p.ageSec / p.ttlSec) * 0.4;
-    let sync = depthGate * horizNear * freshness;
+    let sync = depthGate * horizNear * freshness * Math.min(1.5, p.amount ?? 1);
     if (opts?.baitNearBottom && p.contacted) {
       sync += TUNING.chum.bottomSyncBonus * horizNear;
     }
@@ -2527,31 +2530,111 @@ var CASTSIM = (() => {
   // packages/core/src/rules/ChumGear.ts
   var CHUM_SCOOP_BASIC_ID = "chum_scoop_basic";
   var CHUM_SCOOPS = [
-    { id: CHUM_SCOOP_BASIC_ID, nameKo: "\uAE30\uBCF8 \uC8FC\uAC71", nameEn: "Basic chum scoop", reachM: 15, scatterM: 1.2, priceWon: 0, weightG: 0 },
-    { id: "inv_chum_scoop_long", nameKo: "\uAE34 \uBC11\uBC25 \uC8FC\uAC71 (\uCE74\uBCF8 80cm)", nameEn: "Long chum scoop (carbon 80cm)", reachM: 25, scatterM: 0.9, priceWon: 28e3, weightG: 110 },
-    { id: "inv_chum_scoop_cup", nameKo: "\uC6D0\uD22C \uBC11\uBC25 \uCEF5", nameEn: "Long-cast chum cup", reachM: 35, scatterM: 1.8, priceWon: 16e3, weightG: 160 }
+    { id: CHUM_SCOOP_BASIC_ID, nameKo: "\uAE30\uBCF8 \uC8FC\uAC71", nameEn: "Basic chum scoop", reachMul: 1, scatterM: 1.2, cohesion: 0, cupLadles: 1, priceWon: 0, weightG: 0 },
+    { id: "inv_chum_scoop_long", nameKo: "\uAE34 \uBC11\uBC25 \uC8FC\uAC71 (\uCE74\uBCF8 80cm)", nameEn: "Long chum scoop (carbon 80cm)", reachMul: 1.1, scatterM: 0.75, cohesion: 0.1, cupLadles: 1, priceWon: 28e3, weightG: 110 },
+    { id: "inv_chum_scoop_cup", nameKo: "\uC6D0\uD22C \uBC11\uBC25 \uCEF5", nameEn: "Long-cast chum cup", reachMul: 1, scatterM: 1, cohesion: 0.22, cupLadles: 2, priceWon: 16e3, weightG: 160 }
   ];
   function chumScoopSpec(id) {
     return CHUM_SCOOPS.find((s) => s.id === id) ?? CHUM_SCOOPS[0];
   }
-  function chumThrowLanding(target, scoop, wind, skill01, rand) {
-    let { x, d } = target;
-    const dist0 = Math.hypot(x, d);
-    const clamped = dist0 > scoop.reachM;
-    if (clamped) {
-      x *= scoop.reachM / dist0;
-      d *= scoop.reachM / dist0;
+  var CHUM_THROW_MAX_M = 22;
+  var CHUM_CHARGE_S = 1.1;
+  var CHUM_OVERHOLD_S = 0.35;
+  var CHUM_OVERHOLD_FULL_S = 1.1;
+  var CHUM_BASE_STRENGTH = 12;
+  var CHUM_BASE_DEXTERITY = 10;
+  function chumChargeOf(holdSec) {
+    const h = Math.max(0, holdSec);
+    const power01 = Math.min(1, h / CHUM_CHARGE_S);
+    const over01 = Math.max(0, Math.min(1, (h - CHUM_CHARGE_S - CHUM_OVERHOLD_S) / (CHUM_OVERHOLD_FULL_S - CHUM_OVERHOLD_S)));
+    return { power01, over01 };
+  }
+  function chumStrengthMult(strength) {
+    return 1 + Math.max(-0.08, Math.min(0.08, (strength - CHUM_BASE_STRENGTH) * 0.015));
+  }
+  function chumDexterityScatterMult(dexterity) {
+    return 1 - Math.max(0, Math.min(0.1, (dexterity - CHUM_BASE_DEXTERITY) * 0.01));
+  }
+  function chumThrowDistance(power01, over01, scoop, strength) {
+    const p = Math.max(0, Math.min(1, power01));
+    return CHUM_THROW_MAX_M * scoop.reachMul * chumStrengthMult(strength) * (0.12 + 0.88 * p) * (1 - 0.1 * Math.max(0, Math.min(1, over01)));
+  }
+  var CHUM_WATER_IDEAL = 3;
+  function chumMixCohesion(mix) {
+    const dry = Math.max(0, CHUM_WATER_IDEAL - mix.water) * 0.18;
+    const wet = Math.max(0, mix.water - (CHUM_WATER_IDEAL + 0.5)) * 0.16;
+    return Math.max(0, Math.min(1, 0.42 + 0.25 * clamp01(mix.binder01) + 0.2 * clamp01(mix.knead01) - dry - wet));
+  }
+  var clamp01 = (v) => Math.max(0, Math.min(1, v));
+  var gauss = (rand) => Math.sqrt(-2 * Math.log(Math.max(1e-6, rand()))) * Math.cos(2 * Math.PI * rand());
+  function chumThrowPlan(inp) {
+    const { scoop, rand } = inp;
+    const dl = Math.hypot(inp.dir.x, inp.dir.d) || 1;
+    const ux = inp.dir.x / dl, ud = inp.dir.d / dl;
+    const aimM = chumThrowDistance(inp.power01, inp.over01, scoop, inp.strength);
+    const aim = { x: ux * aimM, d: ud * aimM };
+    const over = clamp01(inp.over01), skill = clamp01(inp.skill01);
+    const headwind = Math.max(0, -(inp.wind.x * ux + inp.wind.d * ud));
+    const cohesion = chumMixCohesion(inp.mix) + scoop.cohesion + 0.12 * skill + Math.max(0, Math.min(0.05, (inp.dexterity - CHUM_BASE_DEXTERITY) * 5e-3));
+    const stress = 0.15 + 0.6 * Math.pow(clamp01(inp.power01), 1.6) + 0.25 * over + 0.03 * headwind;
+    const margin = cohesion - stress + gauss(rand) * 0.06;
+    const dry = inp.mix.water < 2.2, wet = inp.mix.water > 3.8;
+    const form = margin >= 0 ? "lump" : wet ? "break" : dry || margin < -0.22 ? "spray" : "break";
+    const sigma = scoop.scatterM * (aimM / 18) * (1 - 0.6 * skill) * chumDexterityScatterMult(inp.dexterity) * (1 + 0.6 * over);
+    const flight = (m) => Math.sqrt(2 * Math.max(0.5, m) / 9.81);
+    const ladles = scoop.cupLadles;
+    const pieces = [];
+    let flightSec, breakSec = null;
+    if (form === "lump") {
+      flightSec = flight(aimM);
+      const x = aim.x + gauss(rand) * sigma + inp.wind.x * flightSec * 0.15;
+      const d = aim.d + gauss(rand) * sigma + inp.wind.d * flightSec * 0.15;
+      pieces.push({ x, d: Math.max(1, d), z0: 0.5 + 0.5 * clamp01(inp.power01), amount: ladles, sinkMul: 1, spreadMul: 0.85, atSec: flightSec });
+    } else if (form === "break") {
+      flightSec = flight(aimM * 0.92);
+      const at = 0.55 + 0.35 * clamp01(1 + margin / 0.22);
+      breakSec = flightSec * at;
+      for (let k = 0; k < 3; k++) {
+        const f = at + (0.92 - at) * (0.25 + k * 0.35);
+        const tk = flightSec * (0.75 + 0.1 * k);
+        const lat = gauss(rand) * (sigma * 1.6 + 0.6);
+        pieces.push({
+          x: ux * aimM * f - ud * lat + inp.wind.x * tk * 0.3,
+          d: Math.max(1, ud * aimM * f + ux * lat + inp.wind.d * tk * 0.3),
+          z0: 0,
+          amount: ladles * 0.4,
+          sinkMul: 1,
+          spreadMul: 1.2,
+          atSec: tk
+        });
+      }
+    } else {
+      const m = aimM * (0.55 + 0.1 * rand());
+      flightSec = flight(m) * 0.8;
+      breakSec = 0;
+      for (let k = 0; k < 5; k++) {
+        const r = 1.2 + 1.8 * rand(), a = 2 * Math.PI * rand();
+        pieces.push({
+          x: ux * m + Math.cos(a) * r + inp.wind.x * flightSec * 0.6,
+          d: Math.max(1, ud * m + Math.sin(a) * r + inp.wind.d * flightSec * 0.6),
+          z0: 0,
+          amount: ladles * 0.28,
+          sinkMul: 0.5,
+          spreadMul: 1.5,
+          atSec: flightSec * (0.8 + 0.3 * rand())
+        });
+      }
     }
-    const dist = Math.max(0.5, Math.hypot(x, d));
-    const sigma = scoop.scatterM * Math.min(1, dist / scoop.reachM) * (1 - 0.6 * Math.max(0, Math.min(1, skill01)));
-    const u1 = Math.max(1e-6, rand()), u2 = rand();
-    const r = Math.sqrt(-2 * Math.log(u1)) * sigma;
-    x += r * Math.cos(2 * Math.PI * u2);
-    d += r * Math.sin(2 * Math.PI * u2);
-    const flightSec = Math.sqrt(2 * dist / 9.81);
-    x += wind.x * flightSec * 0.15;
-    d += wind.d * flightSec * 0.15;
-    return { x, d: Math.max(1, d), flightSec, clamped };
+    return { form, aimM, aim, flightSec, breakSec, pieces, ladles, margin };
+  }
+  function chumParcelFromPiece(piece, type) {
+    const p = createChumParcel(piece.x, piece.d, type);
+    p.z = piece.z0;
+    p.amount = piece.amount;
+    p.sinkRateMps *= piece.sinkMul;
+    p.vz = p.sinkRateMps;
+    p.spreadGrowPerSec *= piece.spreadMul;
+    return p;
   }
   var ZAKO_DEPTH_M = 4;
   var CHUM_SYNC_GLOW = 0.35;
@@ -2569,7 +2652,7 @@ var CASTSIM = (() => {
     let w = 0, cx = 0, cd = 0;
     for (const p of parcels) {
       if (p.z >= ZAKO_DEPTH_M) continue;
-      const k = chumAlpha01(p) * (1 - p.z / ZAKO_DEPTH_M);
+      const k = chumAlpha01(p) * (1 - p.z / ZAKO_DEPTH_M) * Math.min(2, p.amount ?? 1);
       if (k <= 0) continue;
       w += k;
       cx += p.x * k;
