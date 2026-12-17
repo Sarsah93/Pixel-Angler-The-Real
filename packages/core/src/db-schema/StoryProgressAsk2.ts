@@ -130,52 +130,52 @@ export const PROGRESS_ASKS_2: Record<string, ProgressAskDef[]> = {
   'M5-06': [
     pa(['세 마리, 계측대에 다 올렸나?', 'All three on the board yet?'],
       ['…아직 기준에 맞는 고기를 다 못 채웠습니다.', "...I haven't got enough that make the standard yet."],
-      ['올리기 전에 네 자로 먼저 재. 모자라면 놔. 계측대는 확인하는 데지 재 보는 데가 아니야.',
-        "Measure with your own rule before you bring it. If it's short, let it go. The board's for confirming, not for trying."]),   // 0 — 예선 세 마리
+      ['제주 바다에서 잡아. 올리기 전에 네 자로 먼저 재고, 25가 안 되면 놔. 계측대는 확인하는 데지 재 보는 데가 아니야.',
+        "Catch them in Jeju waters. Measure with your own rule before you bring it — under twenty-five, let it go. The board's for confirming, not for trying."]),   // 0 — 예선 세 마리(398 — 25cm · 제주)
   ],
   'M5-08': [
     pa(['80 넘는 방어, 올렸나?', 'Landed a yellowtail over eighty?'],
       ['…아직 그만한 놈은 못 걸었습니다.', "...I haven't hooked one that size yet."],
-      ['80짜리는 바닥으로 박지 않고 옆으로 짼다. 드랙은 처음에 믿고 끝에 의심해. 뜰채에 들어오기 전까진 네 고기가 아니야.',
-        "An eighty doesn't dive — it tears off sideways. Trust the drag early, doubt it late. It isn't your fish till it's in the net."]),   // 0 — 방어 80cm 이상
+      ['계측대는 겨울 내내 열려 있다. 제주 바다에서 걸어. 80짜리는 바닥으로 박지 않고 옆으로 짼다. 드랙은 처음에 믿고 끝에 의심해.',
+        "The board's open all winter. Hook it in Jeju waters. An eighty doesn't dive — it tears off sideways. Trust the drag early, doubt it late."]),   // 0 — 방어 80cm 이상(398 — 제주)
   ],
   'N10-1': [
     pa(['새벽 부두에서 한 마리라도 했나?', 'Get anything off the pier at dawn?'],
-      ['…아직 새벽 부두에선 못 올렸습니다.', "...I haven't landed anything there at dawn yet."],
+      ['…아직 새벽 부두에선 못 올렸어요.', "...I haven't landed anything there at dawn yet."],
       ['새벽 물 들어올 때가 제일 낫다. 그 시간 부두엔 사람이 없어. 조용히 던지고 조용히 와.',
         "Best when the dawn tide comes in. Nobody's on the pier at that hour. Cast quietly, come back quietly."]),   // 0 — 새벽에 그를 따라 1마리
     pa(['오늘 밤 근무, 들어올 건가?', "You coming in for tonight's shift?"],
-      ['…오늘 밤은 어렵습니다. 다음에 들어오겠습니다.', "...Tonight's difficult. I'll come in another night."],
+      ['…오늘 밤은 어려워요. 다음에 들어올게요.', "...Tonight's difficult. I'll come in another night."],
       ['들어오면 문 쪽 상자부터다. 릴은 릴끼리, 줄은 호수끼리. 장갑은 챙겨 와.',
         'When you do, we start with the boxes by the door. Reels with reels, line by gauge. Bring gloves.']),   // 1 — 창고 야간 근무
   ],
   'N10-2': [
     pa(['규정대로 재고 놓아 봤나?', 'Measured any by the rules and let them go?'],
-      ['…아직 손에 익을 만큼 해 보지 못했습니다.', '...Not enough times for it to feel natural yet.'],
+      ['…아직 손에 익을 만큼 해 보지 못했어요.', '...Not enough times for it to feel natural yet.'],
       ['눈금은 옆에서 보지 말고 바로 위에서 내려다봐. 옆에서 보면 몇 밀리가 달라져. 재고 나면 오래 붙잡지 말고 놔.',
         "Read the marks from straight above, not from the side — from the side you're off by millimetres. Once it's measured, don't hang on to it. Let it go."]),   // 0 — 규정대로 계측 · 방생
     pa(['증언대에 설 준비는 됐나?', 'Ready to take the stand?'],
-      ['…생각을 조금만 더 정리하고 서겠습니다.', '...Let me gather my thoughts a little more first.'],
+      ['…생각을 조금만 더 정리하고 설게요.', '...Let me gather my thoughts a little more first.'],
       ['정리할 거 없어. 네가 본 길이, 네가 본 자. 그 둘만 말하고 나머지는 대답하지 마.',
         'Nothing to gather. The length you saw, the rule you saw. Say those two and answer nothing else.']),   // 1 — 규정대로 증언
   ],
   'N10-3': [
     pa(['시범 세 마리, 다 채웠나?', 'Got your three for the demonstration?'],
-      ['…아직 다 채우지 못했습니다.', "...I haven't filled them yet."],
+      ['…아직 다 채우지 못했어요.', "...I haven't filled them yet."],
       ['시범은 참가자들이 보는 거야. 크기보다 규정대로 올리는 걸 보여 줘. 그게 네 대회 얼굴이다.',
         'The entrants are watching the demonstration. Show them it done by the rules — size comes second. That is the face of your tournament.']),   // 0 — 대회 시범 3마리
     pa(['규정은 다 정했나?', 'Rules all set?'],
-      ['…아직 몇 줄 더 다듬고 있습니다.', "...I'm still polishing a few lines."],
+      ['…아직 몇 줄 더 다듬고 있어요.', "...I'm still polishing a few lines."],
       ['한 장이면 돼. 무엇을 재는지, 어떻게 재는지, 이의는 누구한테 하는지. 그 셋이면 대회가 선다.',
         'One page is enough. What you measure, how you measure, who hears appeals. With those three, a tournament stands.']),   // 1 — 심판을 부탁한다
   ],
   'N10-4': [
     pa(['포항 부두는 다시 둘러봤나?', 'Taken another walk round the Pohang pier?'],
-      ['…아직 다시 둘러보지 못했습니다.', "...I haven't been back round it yet."],
+      ['…아직 다시 둘러보지 못했어요.', "...I haven't been back round it yet."],
       ['마지막 근무 전에 한 번 걸어 봐. 새벽 물 들어올 때 설 자리를 미리 봐 둬.',
         "Walk it once before the last shift. Pick out where you'll stand when the dawn tide comes in."]),   // 0 — 포항으로 돌아간다
     pa(['옆에서 한 마리, 올렸나?', 'Landed one alongside me yet?'],
-      ['…아직 못 올렸습니다. 제 캐스팅은 자꾸 소리가 납니다.', '...Not yet. My cast keeps making noise.'],
+      ['…아직 못 올렸어요. 제 캐스팅은 자꾸 소리가 나요.', '...Not yet. My cast keeps making noise.'],
       ['소리 나도 돼. 고기는 소리보다 그림자를 더 무서워해. 불을 앞에 두고 서서 던져.',
         'Noise is fine. Fish fear shadows more than sound. Stand with the light in front of you and cast.']),   // 1 — 전설과 나란히 1마리
   ],
@@ -229,7 +229,7 @@ export const PROGRESS_ASKS_2: Record<string, ProgressAskDef[]> = {
   ],
   'N15-1': [
     pa(['부시리, 아직이에요?', 'No amberjack yet?'],
-      ['…아직 못 걸었습니다. 거리는 지키고 있습니다.', "...Haven't hooked one. I'm keeping my distance, though."],
+      ['…아직 못 걸었어요. 거리는 지키고 있어요.', "...Haven't hooked one. I'm keeping my distance, though."],
       ['멈추는 시간을 길게 가져가요. 부시리는 그 조용한 틈에 물어요. 거리는 지금처럼 지키고요.',
         'Make the pauses longer. Amberjack strike in that quiet gap. And keep the distance just as you are.']),   // 0 — 부시리 1마리
   ],

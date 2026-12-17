@@ -26,14 +26,14 @@ export const QUEST_MEETING: Readonly<Record<string, QuestMeetingDef>> = {
   'M3-08': { complete: 'here' },
   // offer: 「왔다! 여기, 여기!」「태안까지 어떻게 왔어요?」 / complete: 「잡았어!」 포말대에서 바로
   'M4-08': { offer: 'here', complete: 'here' },
-  // offer: note 「제주로 떠나기 전에 어촌계에 들렀다」「배는 어디 묶을 거냐」 / complete: 「들어왔지」 보고·영수증 — 장소 불명
-  'M5-01': { offer: 'home' },
+  // offer: note 「제주로 떠나기 전에 어촌계에 들렀다」「배는 어디 묶을 거냐」 / complete: 398 「들어가거든 서귀포항에서 보자」 → 「왔냐. 운진항 창구는 어땠냐」 — 제주 계장 모임에 내려온 계장
+  'M5-01': { offer: 'home', complete: 'here' },
   // offer: 「남궁현 씨가 여기 계실 줄은 몰랐습니다」 / complete: 「세 마리, 계측대에 올렸습니다」 그 자리 계측
   'M5-06': { offer: 'here', complete: 'here' },
   // offer: 「결선이다」「예선 때보다 사람이 훨씬 많네요」 / complete: 「계측 부탁드립니다」「방금 속초에서 전화가 왔습니다」
   'M5-08': { offer: 'here', complete: 'here' },
-  // offer: 「왔냐. 다음 총회에서…」 장소 없음 / complete #hospital 「배편은 잡아 뒀다」→병원(속초) 가는 배 = 제주 총회. N03-3도 총회장 제주
-  'M5-09': { complete: 'here', talks: { 1: 'here' } },
+  // offer: 398 「왔냐. 병원은 다녀왔냐」 — 결선 중 전화를 받고 속초로 올라온 뒤(병원 소식 먼저) / complete · talk1: 제주 어촌계 총회(계장 참관). N03-3도 총회장 제주
+  'M5-09': { offer: 'home', complete: 'here', talks: { 1: 'here' } },
   // offer: 「저 다리 밑에 애 하나 있어」「아까부터 혼자 앉아 있어」 / talk1: 다리 밑 / complete: 「봤어요. 전갱이가 올라오니까 처음 웃더라고요」
   'N01-2': { offer: 'here', complete: 'here', talks: { 1: 'here' } },
   // offer: 「저기 덕장 보이지」 / talk1: 덕장 주인과 대화(현장) / complete: 「대를 안 비운대」 전해 들은 결과 — 장소 없음

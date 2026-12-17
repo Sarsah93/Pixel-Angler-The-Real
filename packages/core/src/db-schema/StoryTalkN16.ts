@@ -295,7 +295,7 @@ export const TALKS_N16: StoryTalkDef[] = [
         line(D, '보호자 동의 있으면 돼. 할아버지가 동의했어!', "You can with a guardian's consent. Grandpa consented!"),
         line(P, '(…그분이?)', "(...He did?)"),
         line(D, '돌돔 재고 놓는 거야. 내가 잰다. 너는 같이 타서 보조해.', "We measure barred knifejaw and let them go. I'm doing the measuring. You come along and assist."),
-        line(P, '돌돔을 재고, 놓아주고.', "Measure the knifejaw, then release it."),
+        line(P, '돌돔을 재고 놓아주는 거군요.', "Measure the knifejaw, then release it."),
         line(D, '응. 그리고… 오늘이 할아버지 마지막 근무래.', "Yeah. And... today's Grandpa's last shift."),
       ], {
         choices: [
@@ -376,7 +376,7 @@ export const TALKS_N16: StoryTalkDef[] = [
           opt('lesson', '자 대는 법이 조사단보다 정확했어요', "You measured more precisely than the survey team", {
             say: ['자 대는 법이 조사단보다 정확하더라고요. 어디서 배웠어요?', "You read the ruler more precisely than the survey team. Where did you learn that?"],
             end: endTalk({ complete: 'lesson',
-              lineKo: '할아버지가. 기상 적을 때. 눈금 읽는 법.\n\n눈금은 똑바로 마주 보고 읽어. 비스듬히 보면 길이가 달라져. 할아버지는 바람 적을 때도 그렇게 했어. 한 번 읽고, 한 번 더 읽고.',
+              lineKo: '할아버지한테 배웠어. 기상 적을 때 눈금 읽는 법.\n\n눈금은 똑바로 마주 보고 읽어. 비스듬히 보면 길이가 달라져. 할아버지는 바람 적을 때도 그렇게 했어. 한 번 읽고, 한 번 더 읽고.',
               lineEn: "From Grandpa. When he wrote the weather. How to read the marks.\n\nRead the marks looking straight at them. Look at an angle and the length changes. Grandpa did that when he wrote the wind, too. Read once, read again." }),
             note: ['자를 정확히 대는 법을 어디서 배웠느냐고 물었다. 할아버지가 기상을 적을 때 눈금 읽는 법을 배웠다고, 눈금은 똑바로 마주 보고 읽는다고 했다.', "I asked where he'd learned to read a ruler so precisely. From his grandpa writing the weather, Dokgu said — read the marks looking straight at them."] }),
           opt('pay', '조사 보조 수당은 어른한테 주는 거죠', "Survey assistant pay goes to the grown-up, right?", { next: 'pay' }),
@@ -424,7 +424,7 @@ export const TALKS_N16: StoryTalkDef[] = [
       start: scene([
         line(D, '육지 사람, 나 제자 생겼어.', "Mainlander, I've got a student."),
         line(P, '제자요? 낚시 제자요?', "A student? A fishing student?"),
-        line(D, '응. 조사단 형. 갯바위 가르쳐.', "Yeah. One of the survey guys. I'm teaching him the rocks."),
+        line(D, '응. 조사단 형한테 갯바위 가르쳐.', "Yeah. One of the survey guys. I'm teaching him the rocks."),
         line(P, '조사단이면 대학생 아니에요?', "The survey team — isn't he a university student?"),
         line(D, '맞아. 그래도 갯바위는 내가 더 잘 알아.', "Yeah. But I know the rocks better."),
         line(D, '같이 두 마리 재고 놔. 내가 가르칠게. 너는… 옆에 있어.', "We'll measure two and let them go together. I'll teach. You... stay beside us.", { act: 'look_away' }),

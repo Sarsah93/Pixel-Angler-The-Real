@@ -47,7 +47,8 @@ export function settleDueConsignments(nowMs = Date.now()): ConsignSettleReport |
     const result = settleConsignment(session);
     const soldIds = new Set(result.perLot.filter((r) => r.status === 'sold').map((r) => r.sourceItemId));
     // 233차 — 낙찰된 것 하나하나가 거래로 받은 것(계보)인지 실어 보낸다 — 「직접 마련한 것만」 위판 목표는 세지 않는다
-    for (const it of b.items) if (soldIds.has(it.id)) StoryStore.event({ kind: 'sell', ...(it.traded ? { traded: true } : {}) });
+    //  398차 — 맡긴 위판장 지역도 실어 보낸다(정산은 다른 곳에서 열려도 「제주 위판장」 목표는 맡긴 곳으로 센다)
+    for (const it of b.items) if (soldIds.has(it.id)) StoryStore.event({ kind: 'sell', regionId: b.regionId, ...(it.traded ? { traded: true } : {}) });
     const unsold = b.items.filter((it) => !soldIds.has(it.id));
     mailUnsold(b.regionId, unsold);   // 296차 — 유찰품은 집 우편함으로(가방이 가득해도 사라지지 않는다)
     rep.mailed += unsold.length;

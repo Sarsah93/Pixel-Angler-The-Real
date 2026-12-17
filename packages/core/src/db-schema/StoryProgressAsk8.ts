@@ -111,15 +111,15 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
   'M5-04': [
     pa(['손님한테 보여 줄 자리는 확인했나?', "Checked the spot you'll show the guests?"],
       ['…아직 확인하지 못했습니다.', "...I haven't checked it yet."],
-      ['네가 먼저 한치를 올려 봐야 손님을 데려간다. 자리도 모르고 손님 태우면 그 예약은 끝이다.', "You land squid there yourself before you bring anyone. Take guests out blind and that booking's finished."]), // 0 — 한치 두 마리
+      ['한치는 여름 밤이다. 네가 먼저 올려 봐야 손님을 데려간다. 자리도 모르고 손님을 앉히면 그날은 끝이다.', "Squid are a summer-night catch. You land them there yourself before you bring anyone. Seat guests somewhere you don't know and the day's finished."]), // 0 — 한치 두 마리
     pa(['등록이랑 안전교육은 마쳤나?', 'Finished the registration and the safety training?'],
       ['…아직 다 마치지 못했습니다.', '...Not all of it yet.'],
-      ['안전교육은 여덟 시간이다. 끝까지 듣고 등록증 들고 와.', 'The safety training is eight hours. Sit through it and bring me the registration.']), // 1 — 해양관광업 등록
+      ['안전교육은 여덟 시간이다. 갯바위 구조까지 끝까지 듣고 등록증 들고 와.', 'The safety training is eight hours. Sit through all of it, rescue off the rocks included, and bring me the registration.']), // 1 — 해양관광업 등록
   ],
   'M5-09': [
-    pa(['표결 전에 위판 실적은 남겼나?', 'Left your auction record before the vote?'],
+    pa(['제주 위판장에 다섯 번은 냈나?', 'Put five lots through the Jeju auction yet?'],
       ['…아직 모자랍니다.', "...I'm still short."],
-      ['평판도 참여도 다 표에 들어간다. 표결 전까지 위판에 꾸준히 내.', 'Reputation and turnout both count in the vote. Keep putting lots up until then.']), // 0 — 위판 다섯 건
+      ['제주 위판장에 다섯 번은 내야 손을 들 수 있다. 꾸준히 내.', 'Five lots through the Jeju auction and you can raise a hand. Keep at it.']), // 0 — 위판 다섯 건(398 — 표 자격)
     pa(['표결하러 들어갈 준비는 됐나?', 'Ready to go in and vote?'],
       ['…조금 이따가 들어가겠습니다.', "...I'll go in a bit later."],
       ['표결은 서서 한다. 손은 네가 들어. 누구 눈치도 보지 말고.', "The vote's taken standing. Raise your own hand, and don't look to anyone else."]), // 1 — 총회 표결
@@ -164,31 +164,31 @@ export const PROGRESS_ASKS_8: Record<string, ProgressAskDef[]> = {
     pa(['찬성 측 이야기, 지금 끝까지 들어 볼래요?', "Want to hear the supporters' case through, right now?"],
       ['…조금 이따가 들을게요.', "...I'll hear it a bit later."],
       ['찬성 쪽은 일자리 얘기를 할 거예요. 중간에 끊지 말고, 편들지도 말고 끝까지 받아 적어요.', "The supporters will talk about jobs. Don't cut in, don't take sides — just get it all down."]), // 1 — 찬성 측
-    pa(['반대 측 이야기는 어촌계에 가서 들어 봤어요?', 'Have you been to the co-op to hear the opposition?'],
-      ['…아직 어촌계에 가 보지 못했어요.', "...I haven't been to the co-op yet."],
-      ['반대 쪽은 바다 얘기를 할 거예요. 한쪽만 들으면 취재가 아니니까, 똑같이 끝까지 들어요.', "The opposition will talk about the sea. Hearing one side isn't reporting, so hear them out just the same."]), // 2 — 반대 측(어촌계)
+    pa(['해녀회 어른들 이야기는 들어 봤어요?', 'Have you heard from the haenyeo elders?'],
+      ['…아직 서귀포 물가에 못 가 봤어요.', "...I haven't been down to the Seogwipo shore yet."],
+      ['부순덕 씨는 말이 짧아요. 재촉하지 말고, 한쪽만 들으면 취재가 아니니까 똑같이 끝까지 들어요.', "Bu Sundeok doesn't say much. Don't rush her — hearing one side isn't reporting, so hear her out just the same."]), // 2 — 반대 측(398 — 서귀포 해녀 부순덕)
   ],
   'N14-1': [
     pa(['방어는 낚았어요?', 'Got the yellowtail?'],
-      ['…아직 못 낚았습니다.', "...Not yet, I haven't."],
+      ['…아직 못 낚았어요.', "...Not yet, I haven't."],
       ['낚으면 프레임 안으로 바로 건네줘요. 구도는 제가 잡을게요. 오랜만이라 저도 좀 떨리네요.', "When you land it, pass it straight into frame. I'll handle the shot. It's been a while, so I'm a little nervous too."]), // 0 — 방어 1마리
   ],
 
   // ── 이수연 ──
   'N09-3': [
     pa(['아빠 바늘로… 참돔 올렸어요?', "With Dad's fly… did you get the red seabream?"],
-      ['…아직 못 올렸습니다.', '...Not yet.'],
+      ['…아직 못 올렸어요.', '...Not yet.'],
       ['다른 바늘은 안 돼요. 아빠가 감던 그대로, 그 바늘로 올려 줘요.', "No other hook. Just the way Dad tied it — bring it up on that one."]), // 0 — 참돔 1마리
     pa(['이제… 셋이 같이 먹을래요?', 'Shall the three of us… eat together now?'],
-      ['…조금 있다가 같이 먹겠습니다.', "...I'll join you in a little while."],
+      ['…조금 있다가 같이 먹을게요.', "...I'll join you in a little while."],
       ['괜찮아요. 준비되면 와요. 봄이도 기다리고 있을 거예요.', "It's okay. Come when you're ready. Bom will be waiting too."]), // 1 — 첫 식탁
   ],
   'N09-4': [
     pa(['구룡포에는 들렀어요?', 'Have you been back to Guryongpo?'],
-      ['…아직 들르지 못했습니다.', "...I haven't made it back yet."],
+      ['…아직 들르지 못했어요.', "...I haven't made it back yet."],
       ['개업 상은 구룡포에서 차려요. 아빠 칼 챙겨 놓고 기다릴게요.', "We're setting the opening table in Guryongpo. I'll have Dad's knife ready and wait for you."]), // 0 — 구룡포로
     pa(['개업 상에 올릴 거, 손질했어요?', 'Did you prep the fish for the opening table?'],
-      ['…아직 칼을 대지 못했습니다.', "...I haven't put a knife to it yet."],
+      ['…아직 칼을 대지 못했어요.', "...I haven't put a knife to it yet."],
       ['아빠 칼 여기 있어요. 쓰던 칼이랑 무게가 다를 테니까, 천천히 해도 돼요.', "Dad's knife is right here. It'll weigh different from yours, so take your time."]), // 1 — 개업 상 손질
   ],
 };

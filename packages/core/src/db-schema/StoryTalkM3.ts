@@ -718,6 +718,7 @@ export const TALKS_M3: StoryTalkDef[] = [
         line(O, '왔냐.', 'You came.'),
         line(P, '정옥선 씨가 포항까지 오실 줄은 몰랐어요.', "I never thought you'd come all the way to Pohang."),
         line(O, '볼일이 있어서 왔다. 너한테 시킬 일도 있고.', 'I had business here. And something for you to do.'),
+        line(O, '(약 봉투가 든 비닐봉지를 장바구니 밑으로 밀어 넣는다.)', '(She pushes a plastic bag with a pharmacy envelope in it down under her shopping basket.)'),
         line(P, '무슨 일인데요?', 'What is it?'),
         line(O, '명태 본 적 있냐?', 'Ever seen a pollock?'),
         line(P, '…도감 그림으로만요. 잡으면 안 되는 고기라고 적혀 있던데요.', "...Only in the field guide. It says they can't be taken."),

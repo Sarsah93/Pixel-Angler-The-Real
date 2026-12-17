@@ -446,7 +446,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       start: scene([
         line(B, '자네, 낚싯대를 들고 다니는군.', 'You carry a rod around, I see.', { act: 'look_up' }),
         line(P, '네… 그런데 누구세요?', 'Yes... who are you?'),
-        line(B, '지나가는 사람. 리어카 끄는.', 'Someone passing through. I pull a cart.'),
+        line(B, '리어카 끌고 지나가는 사람이야.', 'Someone passing through. I pull a cart.'),
         line(P, '성함이라도 여쭤봐도 될까요?', 'May I ask your name?'),
         line(B, '바람. 그렇게 불러.', 'Baram. Call me that.'),
         line(P, '(바람… 이름치고는 특이하네.)', '(Baram — the wind. An odd sort of name.)'),
@@ -475,7 +475,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '도다리는 바닥에 붙어 사는 놈이야. 멀리 던지고, 줄 세우고, 기다려.', 'Flounder live flat on the bottom. Cast far, take up the slack, and wait.'),
       ], {
         choices: [
-          opt('go', '알겠습니다. 바로 던져 볼게요', "Got it. I'll cast right away", {
+          opt('go', '알겠어요. 바로 던져 볼게요', "Got it. I'll cast right away", {
             end: endTalk({ accept: true, offer: 'for_table', lineKo: '할머니 한숨이 길어지기 전에.', lineEn: "Before her sighs get any longer." }),
             note: ['허리로 던지라는 말을 듣고 원투대를 쥐었다. 멀리 던져 바닥에 앉히고 기다리기로 했다.', 'Told to throw from the hips, I took the surf rod. Cast far, settle it on the bottom, and wait.'] }),
           opt('size', '크기도 봐야 하죠?', 'I should check the size too, right?', {
@@ -495,7 +495,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       }),
       grandma: scene([
         line(B, '몰라. 처음 봐.', "No. Never seen her before.", { act: 'shake_head' }),
-        line(B, '좌판 앞에 서 있는데 도다리, 도다리 하시더라. 한숨 섞어서.', 'I was standing by the stall and she kept saying flounder, flounder. With a sigh in it.'),
+        line(B, '좌판 앞에 서 있는데 한숨 섞어서 도다리, 도다리 하시더라.', 'I was standing by the stall and she kept saying flounder, flounder. With a sigh in it.'),
         line(P, '처음 보는 분 한숨을 들어 주시는 거예요?', "You're answering the sigh of someone you've never met?"),
         line(B, '한숨 소리는 어느 항구나 같아. 듣는 사람이 없을 뿐이지.', "A sigh sounds the same in every harbour. There's just nobody listening.", { act: 'look_sea' }),
         line(B, '들었으면 하나는 해 줘야지.', 'If you heard it, you ought to do one thing about it.'),
@@ -535,13 +535,13 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '됐네. 할머니 얼굴 봤어?', 'Good. Did you see her face?'),
         line(P, '네. 몇 번이나 고맙다고 하시더라고요.', 'Yes. She thanked me over and over.'),
         line(B, '그거면 됐어.', "Then that's that.", { act: 'nod' }),
-        line(B, '도면은 여기. 리어카는 짐이 아니라 다리다.', "Here's the blueprint. A cart isn't a load. It's a pair of legs."),
+        line(B, '도면은 여기 있어. 리어카는 짐이 아니라 다리다.', "Here's the blueprint. A cart isn't a load. It's a pair of legs."),
         line(P, '다리요?', 'Legs?'),
         line(B, '끌어 보면 알아.', "You'll know once you pull one."),
       ], {
         choices: [
-          opt('blueprint', '도면 받겠습니다. 만들어 쓸게요', "I'll take the blueprint and build it", {
-            say: ['도면 받겠습니다. 제가 직접 만들어 쓸게요.', "I'll take the blueprint. I'll build it myself."],
+          opt('blueprint', '도면은 받을게요. 만들어 쓸게요', "I'll take the blueprint and build it", {
+            say: ['도면은 받을게요. 제가 직접 만들어 쓸게요.', "I'll take the blueprint. I'll build it myself."],
             end: endTalk({ complete: 'blueprint', lineKo: '손재주는 손으로 배우는 거야. 바퀴 축부터 맞춰. 축이 비뚤면 끄는 사람이 먼저 지쳐. 다 만들면 한 바퀴 끌어 보고 와.',
               lineEn: "Handiwork is learned with the hands. Line up the axle first. If it's crooked, the one pulling tires first. When it's built, pull it round once and come back." }),
             note: ['도면을 받았다. 바퀴 축부터 맞추라고, 다 만들면 한 바퀴 끌어 보고 오라고 했다.', 'I took the blueprint. Line up the axle first, he said, and pull it round once when it is done.'] }),
@@ -584,7 +584,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(P, '무슨 일 있으세요?', 'Is something wrong?'),
         line(B, '저 다리 밑에 애 하나 있어.', "There's a kid under that bridge.", { act: 'look_away' }),
         line(P, '애요?', 'A kid?'),
-        line(B, '가출이야. 중학생쯤. 아까부터 혼자 앉아 있어.', "A runaway. Middle-school age. Been sitting there alone a while."),
+        line(B, '가출한 애야. 중학생쯤 돼 보여. 아까부터 혼자 앉아 있어.', "A runaway. Middle-school age. Been sitting there alone a while."),
         line(P, '경찰에 알려야 하는 거 아니에요?', "Shouldn't we tell the police?"),
         line(B, '그러면 또 도망가.', "Then the kid just runs again.", { act: 'shake_head' }),
         line(B, '전갱이 한 마리면 될 것 같은데.', 'I think one horse mackerel would do it.'),
@@ -713,7 +713,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       ], {
         choices: [
           opt('listen_through', '들을게요. 끝까지요', "I'll listen. All the way through", {
-            say: ['들을게요. 끝까지요. 중간에 끊지 않겠습니다.', "I'll listen. All the way through. I won't cut in."], next: 'listen' }),
+            say: ['들을게요. 끝까지요. 중간에 끊지 않을게요.', "I'll listen. All the way through. I won't cut in."], next: 'listen' }),
           opt('ask_gwamegi', '명맥이 끊긴다는 게 무슨 말이에요?', 'What do you mean, the tradition will die out?', {
             say: ['과메기 명맥이 끊긴다는 게 무슨 말이에요?', 'What do you mean, the gwamegi tradition will die out?'], next: 'gwamegi' }),
           opt('why_not_you', '바람 씨가 들어 드리면 되잖아요', "Couldn't you listen to him yourself?", {
@@ -852,7 +852,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '그 사람 앞에서 서두르지 마. 서두르는 거 보면 그 사람은 그날이 생각나.', "And don't rush in front of him. If he sees you rush, he'll remember that day."),
       ], {
         choices: [
-          opt('ok', '천천히 하겠습니다', "I'll take it slow", {
+          opt('ok', '천천히 할게요', "I'll take it slow", {
             end: endTalk({ accept: true, offer: 'i_cast' }),
             note: ['그 사람 앞에서는 서두르지 않기로 했다. 그림자도 발소리도 줄이고.', "I'd not rush in front of him — keep my shadow off the water and my footsteps quiet."] }),
           opt('feels_mean', '옆에서 혼자 잡으면 얄밉지 않을까요?', "Won't it feel mean, catching fish next to him?", {
@@ -883,7 +883,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '위험하지. 그래서 거기야.', "It is dangerous. That's why we're going there."),
         line(B, '무서운 데를 피해 다니면 평생 피해 다녀.', "Avoid the place that frightens you and you'll be avoiding it all your life."),
         line(P, '그래도요…', 'Even so...'),
-        line(B, '발 디딜 데는 내가 먼저 봐 둘게. 물때 보고, 너울 보고.', "I'll check the footing first. The tide, the swell."),
+        line(B, '물때하고 너울을 보고, 발 디딜 데는 내가 먼저 봐 둘게.', "I'll check the footing first. The tide, the swell."),
         line(B, '초여름이라 바위에 이끼가 미끄러워. 그 사람은 그걸 누구보다 잘 알 거야.', "It's early summer, so the moss on the rocks is slippery. He'll know that better than anyone."),
       ], {
         end: endTalk({ accept: true, offer: 'dangerous_rocks' }),
@@ -998,8 +998,8 @@ export const TALKS_N01: StoryTalkDef[] = [
         note: ['왜 쓰던 가방을 주느냐고 물었다. 쓰던 거라서 준다고, 왜냐고는 아직 묻지 말라고 했다. 들어 보니 리어카보다 가벼웠다.', "I asked why he'd give me his own bag. Because it's been used, he said, and not to ask why yet. It was lighter than a cart."],
       }),
       traveller: scene([
-        line(B, '짐이 많은 사람이야. 가방에, 서류 봉투에.', "A man with a lot of baggage. Bags, envelopes of papers."),
-        line(B, '저기 편의점 창가에 넥타이 푼 사람.', "That one by the convenience-store window, with his tie loosened.", { act: 'look_away' }),
+        line(B, '가방에 서류 봉투에, 짐이 많은 사람이야.', "A man with a lot of baggage. Bags, envelopes of papers."),
+        line(B, '저기 편의점 창가에 넥타이 푼 사람이야.', "That one by the convenience-store window, with his tie loosened.", { act: 'look_away' }),
         line(P, '오늘 꼭 가셔야 했나 봐요.', 'He must have had to go today.'),
         line(B, '못 가. 오늘은 바다가 안 보내 줘.', "He can't. The sea won't let him today."),
         line(B, '그걸 받아들이는 데 하룻밤이 걸려. 그 밤을 같이 있어 주는 거야.', 'It takes a night to accept that. We keep him company through that night.'),
@@ -1027,7 +1027,7 @@ export const TALKS_N01: StoryTalkDef[] = [
             next: 'less' }),
           opt('lesson', '가방 싸는 법, 배워야겠어요', 'I should learn how to pack a bag', {
             say: ['가방 싸는 법, 바람 씨한테 배워야겠어요.', 'I should learn how to pack a bag from you.'],
-            end: endTalk({ complete: 'lesson', lineKo: '무거운 건 아래. 자주 쓰는 건 위. 그리고 한 철 동안 안 쓴 건 빼. 짐은 사는 걸로 가벼워지지 않아. 내려놓는 걸로 가벼워져.',
+            end: endTalk({ complete: 'lesson', lineKo: '무거운 건 아래에, 자주 쓰는 건 위에 넣어. 그리고 한 철 동안 안 쓴 건 빼. 짐은 사는 걸로 가벼워지지 않아. 내려놓는 걸로 가벼워져.',
               lineEn: "Heavy things at the bottom. Things you use often on top. And anything you haven't used in a season, take out. Buying never makes a load lighter. Putting things down does." }),
             note: ['가방 싸는 법을 배웠다. 무거운 건 아래, 자주 쓰는 건 위, 한 철 안 쓴 건 빼라고. 짐은 내려놓는 걸로 가벼워진다고 했다.', "I learned to pack a bag: heavy at the bottom, often-used on top, and take out what you haven't used in a season. A load gets lighter by putting things down."] }),
           opt('decline', '가방은 받을게요. 하룻밤 값은 됐어요', "I'll take the bag. The night was free", {
@@ -1044,7 +1044,7 @@ export const TALKS_N01: StoryTalkDef[] = [
       }),
       less: scene([
         act(B, 'silence'),
-        line(B, '…다음 항구에서 말해 줄게. 속초야.', "...I'll tell you at the next harbour. Sokcho."),
+        line(B, '…다음 항구, 속초에서 말해 줄게.', "...I'll tell you at the next harbour. Sokcho."),
         line(P, '속초요?', 'Sokcho?'),
         line(B, '궁금하면 속초에서 다시 물어. 그때는 대답할게.', "If you still want to know, ask me again in Sokcho. I'll answer then."),
         line(P, '(가방 안주머니에 이름 없는 명찰이 하나 들어 있었다. …그건 묻지 않기로 했다.)', "(There's a name tag with no name in the bag's inner pocket. ...I decided not to ask about that.)"),
@@ -1072,7 +1072,7 @@ export const TALKS_N01: StoryTalkDef[] = [
         line(B, '그 전에 들어 둘 게 있어. 서른 해 전에 배를 잃었어. 사람도.', "Before that, there's something you should hear. Thirty years ago I lost a boat. And men.", { act: 'look_sea' }),
         line(P, '…배를요?', '...A boat?'),
         line(B, '선장이었지. 리어카로 항구를 돈 건, 그 사람들 가족을 찾으려고.', "I was the captain. I went round the harbours with the cart to find their families."),
-        line(B, '재개관식에 앉을게. 처음으로.', "I'll sit at the reopening. For the first time."),
+        line(B, '재개관식에 처음으로 앉아 볼게.', "I'll sit at the reopening. For the first time."),
         line(B, '그 전에, 서른 해 전 내가 서 있던 자리에서 한 마리만 같이 하자. 그러고 나면 이름을 말할게.', "Before that, let's catch one fish together, where I stood thirty years ago. After that, I'll tell you my name."),
       ], {
         choices: [
@@ -1089,7 +1089,7 @@ export const TALKS_N01: StoryTalkDef[] = [
           "In Sokcho Baram parked his cart and said he'd tell me his name. Thirty years ago he was a captain who lost his boat and his men; he'd pulled the cart round the harbours looking for their families. He'd sit at the reopening for the first time — but first, one fish together where he once stood."],
       }),
       seat: scene([
-        line(B, '자리는 끝자리면 돼. 문 가까운 데.', "The end seat will do. One near the door."),
+        line(B, '자리는 문 가까운 끝자리면 돼.', "The end seat will do. One near the door."),
         line(B, '서른 해 동안 그런 자리엔 안 앉았어. 이번엔 앉아 볼게.', "For thirty years I never sat in a seat like that. This time I'll try."),
         line(P, '그럼 그 자리부터 가 봐요.', "Then let's go to that spot first."),
       ], {
@@ -1130,7 +1130,7 @@ export const TALKS_N01: StoryTalkDef[] = [
     id: 'n01_7_done', questId: 'N01-7', at: 'complete', npcId: B, start: 'start',
     nodes: {
       start: scene([
-        line(B, '앉았네. 서른 해 만에.', 'I sat down. After thirty years.'),
+        line(B, '서른 해 만에 앉았네.', 'I sat down. After thirty years.'),
         line(P, '끝자리, 문 가까운 데요.', 'The end seat, near the door.'),
         line(B, '자네 덕이야.', 'Thanks to you.'),
         line(P, '저는 자리만 마련했는걸요.', 'All I did was find you a seat.'),
@@ -1141,11 +1141,11 @@ export const TALKS_N01: StoryTalkDef[] = [
             next: 'name' }),
           opt('lesson', '항구를 도는 법을 배우고 싶어요', 'I want to learn how to travel the harbours', {
             say: ['항구를 도는 법, 서른 해 치를 배우고 싶어요.', 'I want to learn how to travel the harbours — thirty years of it.'],
-            end: endTalk({ complete: 'lesson', lineKo: '한 항구에 하루. 사람 얼굴부터. 그리고 떠날 때는 인사하고 떠나. 바람처럼 왔다 가면 사람들이 얼굴을 못 외워. 자네는 이름 있는 사람으로 다녀.',
+            end: endTalk({ complete: 'lesson', lineKo: '한 항구에 하루씩 머물고, 사람 얼굴부터 익혀. 그리고 떠날 때는 인사하고 떠나. 바람처럼 왔다 가면 사람들이 얼굴을 못 외워. 자네는 이름 있는 사람으로 다녀.',
               lineEn: "One day to a harbour. Faces first. And when you leave, say goodbye. Come and go like the wind and people never learn your face. You travel as someone with a name." }),
             note: ['항구를 도는 법을 물었다. 한 항구에 하루, 사람 얼굴부터, 떠날 때는 인사하고 떠나라고 했다. 나는 이름 있는 사람으로 다니라고.', "I asked how to travel the harbours. A day to each, faces first, and say goodbye when you leave, he said. I should travel as someone with a name."] }),
           opt('decline', '앉으신 걸 봤으면 됐어요', 'Seeing you sit down was enough', {
-            end: endTalk({ complete: 'decline', lineKo: '…바람이 좋은 쪽으로. 마지막이야, 이 말. 이제 그 말은 자네가 해. 누가 한 마리로 매듭을 풀면, 옆에서 한마디만. 그 말 하나면 사람이 하루를 버텨.',
+            end: endTalk({ complete: 'decline', lineKo: '…바람이 좋은 쪽으로 불었네. 이 말은 이게 마지막이야. 이제 그 말은 자네가 해. 누가 한 마리로 매듭을 풀면, 옆에서 한마디만 해 줘. 그 말 하나면 사람이 하루를 버텨.',
               lineEn: "...The right way. That's the last time I say it. From now on, you say it. When someone unties a knot with one fish, just say those words beside them. One line like that gets a person through a day." }),
             note: ['값은 사양했다. 바람 씨는 그 말은 이제 내가 하라고 했다. 바람이 좋은 쪽으로 불었다고.', 'I turned it down. Baram said those words were mine to say now — the wind blew the right way.'] }),
           opt('sashimi_table', '품삯으로 상에 회 한 접시 더 올릴게요', "I'll use the wages for another plate of sashimi", {

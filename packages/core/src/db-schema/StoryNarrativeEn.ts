@@ -330,7 +330,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'N08-1': E(
     "Watch assignments on my first Goraemaru trip. The skipper put me at the bow. Boat rigs are not land rigs. Short, thick, heavy. Lunch is raw fish soup on deck. One passenger starts telling his own story. The skipper pretends not to listen and hears every word. I learn from the back of his head that listening to passengers is also the work of a boat.",
     { offer: "Stand at the bow. Use this rig. Bring a land rig aboard and you're a joke. Lunch is mulhoe.",
-      done: "Good work. You heard the passenger's story. That's boat work too. From the next trip I'll open up passenger requests." }),
+      done: "Good work. You heard the passenger's story. That's boat work too. From the next trip, helping with passengers' stories is yours." }),
   'N08-2': E(
     "Go Haena said she wants to go to culinary school. Her father Go Manseok is against it. She asked me to catch one winter yellowtail. She will set her father's table with it. Her knife is precise when she cuts the sashimi. The skipper ate without a word. Two bowls. Whether that was an answer, I still do not know.",
     { offer: "Please catch me one yellowtail. A winter one. I'll set my dad's table with it. I'll cut the sashimi myself.",
@@ -523,50 +523,51 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
 
   // ── Ch5 Jeju ──
   'M5-01': E(
-    "Unjin Harbour. Arrival procedures for an outside port, and the harbour dues. I handed over the papers and the clerk said something in dialect. I had to ask three times. Do Hyeonsu laughed beside me. In Jeju both the sea and the speech are different. Without the chief's letter it would have taken another day. After tying up I felt the Jeju wind for the first time. The wind is salty.",
-    { offer: "Unjin Harbour in Jeju. There's an arrival procedure. Take the letter. Ask three times for the dialect. Don't get angry.",
-      done: "You're in. A congratulations payment for making it to Jeju. Enough for the dues and fuel. From here you're the one taking customers.",
-      obj: ["Complete the arrival procedure at Unjin Harbour and tie up"] }),
+    "I brought the boat in at Unjin Port in Moseulpo. I handed my letter and papers across the counter, and the clerk said something in dialect. I asked three times. Do Hyeonsu laughed beside me. Without the chief's letter it would have taken another day. Only after tying up did I feel the Jeju wind. It's salty.",
+    { offer: "Unjin, then. That's someone else's harbour. Do the entry procedure first. I've written you a letter. If you can't follow the dialect, ask three times. Don't get angry. I'm going down to Jeju myself next month. Once you're in, find me at Seogwipo harbour.",
+      done: "You made it. How was the office at Unjin? Something for making it all the way to Jeju. It should cover the dues and the fuel. Guests here aren't like Sokcho guests. We'll get to that in time.",
+      obj: ["Sail to Unjin Port in Jeju"] }),
   'M5-02': E(
-    "The bulteok. The hearths where haenyeo warmed themselves. Baram taught me the manners of entering someone else's sea. Gather only outside the village fishery rights. I checked three boundary stones and gathered three beyond them. A haenyeo looked at me as she passed. She said nothing. Whether that look was permission or watching, I still do not know.",
-    { offer: "It's someone else's sea. Watch for the village rights markers. Only outside them. Three. If a haenyeo is watching, greet her.",
+    "On the Seogwipo shore I ran into Baram again. He asked if I'd seen a bulteok. A ring of stone wall where the haenyeo warmed themselves at a fire before and after diving, he said. The sea out front is the sea they tend. There's a courtesy to entering someone else's sea, he said — keep clear of where they dive, and gather just three.",
+    { offer: "There's a courtesy to entering someone else's sea. Wherever the haenyeo dive, that's the village's sea. Gather three on the Jeju shore, that's all. Keep clear of where they're diving. If a haenyeo is watching, greet her.",
       done: "A haenyeo saw you. If she said nothing, that's fine. Manners for entering someone else's sea, that's all of it.",
-      obj: ["Gather three outside the village fishery markers"] }),
+      obj: ["Gather three on the Jeju shore, clear of where the haenyeo dive"] }),
   'M5-03': E(
-    "Dodu Harbour. Oh Serin, who says she is a competition hopeful, taught me night lights for swordtip squid. Nineteen. Fast hands. Squid rise under the fish light. A light twitch of the egi and the tentacles wrap. Three of them. Serin compared it with her own record. Still a long way off, she said. Those were the eyes of someone going to a competition.",
-    { offer: "Squid! At night with the lights on. Three. I catch ten. You're still a long way off.",
-      done: "Three. Well, slower than me, but... fine. You're entering the competition, right? The qualifier.",
-      obj: ["Land three swordtip squid under fish lights on a summer night"] }),
+    "Seogwipo harbour. Oh Serin is nineteen and training for a tournament. On summer nights, she said, when the lamps go on the swordtip squid rise to the edge of the light. She catches ten in a night. When summer comes, I'll start by chasing three.",
+    { offer: "Swordtip squid are a summer-night thing. Come here at night once summer comes. We'll catch them together then. With the lamps on, they rise to the light. I catch ten a night. Three's still a long way off for you, {player}. You look like a rookie.",
+      done: "Three. Let me see. Hmm, slower than me, but... fine. So, you're entering the tournament, right? The qualifier.",
+      obj: ["Land three swordtip squid under the lamps on a summer night"] }),
   'M5-04': E(
-    "Marine tourism registration. Eight hours of safety training. I have become the one who takes customers. The chief walked me through taking a customer from start to finish. Booking, boarding, the spot, the catch, photos, the review. Not fishing myself but making someone else fish. The first booking came in. I looked at the name and I knew it.",
-    { offer: "Register for marine tourism. Eight hours of safety training. Now you're the one taking customers. From booking to review.",
-      done: "Registered. Here's a guide bag. Spare customer vests, seasickness tablets, a measuring rule. All in there. It isn't yours, it's the customers'.",
+    "The chief told me to register for marine tourism. It's not the same as taking people out on the boat, he said. It means walking guests out to a seat on the rocks, getting them fishing, and bringing them back safe. The safety course is eight hours. Before that, I'm to check the spot I'll show guests with my own hands. Two swordtip squid will do, he said.",
+    { offer: "Taking guests out on the boat — that's covered by your angling-boat licence. Jeju's different. A lot of guests want taking out to a seat on the rocks, no boat. That's marine tourism. There's an eight-hour safety course with it. Before that, check the spot you'll show them.",
+      done: "Done. You're registered. Here's a guide bag. Spare vests for guests, seasickness tablets, a measuring rule. It's all in there. It isn't yours, it's the guests'.",
       obj: ["Check the spot you will show guests — two swordtip squid", "Complete marine tourism registration and safety training"] }),
   'M5-05': E(
-    "A briefing on the fishing park. Yu Ria asked me to cover both sides. A cable presenter past her prime, but the knack for drawing words out of people is still there. The supporters talk about jobs and the opponents talk about the sea. Both positions have to be written as sound. That is the hard part. I have not decided which side I am on.",
-    { offer: "Cover the briefing for me. Both for and against. Don't take a side. That's the hardest part.",
-      done: "You wrote both as sound. That's reporting. The vote makes the conclusion.",
+    "Yu Ria asked me to report on a fishing-park briefing. They want to build a park on the rocks out front. She'd set up the people in favour herself, and for those against I should go to the haenyeo elders on the Seogwipo shore. Write it without taking a side, she said. I make my living from the sea too. Can I do that?",
+    { offer: "I'd like you to report on the fishing-park briefing. Hear both sides, for and against. I'll set up the 'for' side, and for 'against' you can go to the haenyeo elders on the Seogwipo shore. Without taking anyone's side. That's the hardest part.",
+      done: "Both sides — written so their own people would nod reading it. That's reporting. The vote decides the rest.",
       obj: ["Work the proposed park tideline yourself, three times", "Hear the supporters' case all the way through", "Hear the opponents' case all the way through"] }),
   'M5-06': E(
-    "The competition qualifier. I pay the entry fee and read the measurement rules. Namgung Hyeon is at the judges' table. Not the night warehouse keeper, a judge. I put three fish on the measuring board. He measures and records. He said nothing. By the rules. That was his way.",
-    { offer: "The qualifier. Entry fee. Read the measurement rules. Three fish. I'm the judge. No favours.",
-      done: "Through. By the rules. See you in the final.",
-      obj: ["Put three fish meeting the qualifier measurement standard on the board"] }),
+    "I put my name down for the Jeju fishing tournament qualifier. The man in the judge's seat was Namgung Hyeon. Bring three fish that meet the standard, caught in Jeju waters, to the measuring board, he said — no favours. He didn't look up.",
+    { offer: "Here to register as a competitor? I'm the judge, Namgung Hyeon. You're on the list. Read the measuring rules. The qualifier is three fish that meet the standard. Under twenty-five, don't even bring it. Only fish caught in Jeju waters get measured. No favours.",
+      done: "Pass. By the rules. See you in the final.",
+      obj: ["Put three fish that meet the standard, caught in Jeju waters, on the measuring board"] }),
   'M5-07': E(
-    "Seogwipo egi fishing. Mara teaches me. A friend who says she gave up her dream. Even so, she never gave up the hand that twitches an egi. Autumn night, shallow water. A bigfin reef squid takes the egi. Mara did not cast her own; she only corrected my fall angle. She said she is not entering the competition. Still, tonight she cast.",
-    { offer: "...I'll teach you egi. Serin asked me to. I'm not entering. But I'll watch your fall.",
+    "The sea off Seogwipo. Mara, who said she'd come because Serin asked, offered to watch my egging. A friend of Serin's, she said. She isn't entering the tournament — she'll only watch my fall. Bigfin squid are an autumn thing, she said. When the wind turns cold, they come into the shallows at night.",
+    { offer: "...I'll teach you egging. Serin asked me to. Bigfin squid are an autumn thing. Come when the wind turns cold. I'm not entering. The tournament. But I'll watch your fall.",
       done: "You got one. ...I cast too, today. Don't tell Serin.",
-      obj: ["Land a bigfin reef squid on egi in shallow water on an autumn night"] }),
+      obj: ["Land a bigfin reef squid off Seogwipo in autumn"] }),
   'M5-08': E(
-    "The final. A winter yellowtail, a big one. Something over eighty centimetres took it. The drag sings and my arms go numb. Fifteen minutes. The moment it came into the net my phone rang. Word that Jeong Okseon had collapsed. I put the yellowtail on the board and went to the boat without hearing the result. Namgung Hyeon packed my competition gear for me. There was a prize set inside it.",
-    { offer: "The final. Yellowtail over eighty. That's the standard for this one. Turn your phone off. ...no. Leave it on.",
-      done: "...measured. It's your yellowtail. Hear the result later. Go. I'll pack your gear. Your prize is here.",
-      obj: ["Land a yellowtail of 80cm or more in the winter final"] }),
+    "The winter final. The yellowtail has to be over eighty centimetres on the board. The board stays open all winter and the single biggest fish decides it, he said. Namgung Hyeon told me to switch my phone off, then paused and told me to keep it on. I don't know why.",
+    { offer: "It's the final. The final runs in yellowtail season — winter. Eighty and up is the standard. The board stays open all this winter, and it comes down to the single biggest one landed in Jeju waters. Switch your phone off. ...No. Keep it on.",
+      done: "...Measuring's done. It's your yellowtail. Hear the result later. Go. This is for everyone who made the final. I'll tell you the ranking when the numbers are in. I'll send your things on after you.",
+      obj: ["Land a yellowtail of 80cm or more in Jeju waters in the winter final"],
+      epi: "All the way north at the wheel, I kept the phone in my hand." }),
   'M5-09': E(
-    "The assembly vote. The fishing park motion. They said the days I'd turned up for auctions and co-op work would count. I was watching the order of the hands when Do Hyeonsu looked over at me. He raised his hand on the same side. The first time. The hand stayed with me longer than the result did. The routes to Ulleungdo and Incheon opened up. Jeong Okseon is still in hospital.",
-    { offer: "The vote. The fishing park. Your reputation becomes votes. Raise your own hand. Don't read anyone's face.",
-      done: "Vote's done. Do Hyeonsu was on your side. Did you see that. The routes to Ulleung and Incheon are open. And go to the hospital first.",
-      obj: ["Leave a record of participation — five consigned lots before the vote", "Attend the assembly vote and raise your hand"] }),
+    "I left the final and came up to Sokcho. Jeong Okseon is in intensive care, and only family can visit. Keep your hands busy and your head quiets, the chief said, and brought up the Jeju meeting. The fishing-park motion is going before their co-op, and outside boats that have put five lots through the Jeju auction can raise a hand too.",
+    { offer: "You're back. Have you been to the hospital? ...She's conscious, they say. Until then, do your work. The Jeju general meeting is next week. Outside boats that have put lots through the Jeju auction five times can raise a hand. Raise your own hand. Without looking to anyone.",
+      done: "The rocks are out. Only the inside of the breakwater becomes the park. They split it down the middle. Hyeonsu was on your side. A man from the fisheries co-op who watched the vote has his eye on you. He wants your boat for ferry anglers out of Ulleung and work at the Incheon auction.",
+      obj: ["Put five lots through the Jeju auction before the vote", "Attend the general meeting and decide your hand"] }),
   'N01-5': E(
     "I ran into Baram again at Seogwipo harbour. A haenyeo he knows hurt her back while diving, and now that money is tight her daughter wants to dive in her place and the two of them keep fighting about it. He thinks it's his fault for asking too much of her, and asked me to go and meet the daughter.",
     { offer: "Noonim's daughter wants to go into the water, and noonim's trying to stop her. Go and meet the girl for me. Just mention my name.",
@@ -599,18 +600,18 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "That's it. I laughed in front of a camera after a long time. Really." }),
   'N14-2': E(
     "I found Mara on the Seogwipo rocks. Oh Serin asked me to. Mara refused a reunion. She sat some distance off while I caught one bigfin reef squid. I did not speak to her. But when I got up to leave she set an egi down at my feet and left. It was Serin's.",
-    { offer: "Please find Mara. The Seogwipo rocks. I can't go. She won't see me. Just... be there while you fish for squid.",
+    { offer: "Please find Mara once more. The Seogwipo rocks. I can't go. She won't see me. Just... be there while you fish for squid.",
       done: "...she left an egi? That's mine. That one. She still hasn't thrown it away." }),
   'N14-3': E(
     "Youth team registration. Oh Serin, Mara, and me. Yu Ria as nominal coach. Joint jigging practice, three fish. Mara came. Without a word. Serin left a place open without a word. The three of us jerked side by side. The rhythms were different. By the time the third fish came up the rhythm matched.",
     { offer: "I registered the team! Youth division! Mara will... come. Probably. Joint jigging practice. Three fish.",
       done: "The rhythm matched, right? All three. ...Mara came. She didn't say anything, but." }),
   'N14-4': E(
-    "The final. Finishing matters regardless of placing, Serin said. Three swordtip squid. For the final Mara registered under her own name for the first time. From the commentary desk Yu Ria called all three names. Each with their own ending. Serin finished, Mara cast, Yu Ria spoke. I landed three.",
-    { offer: "The final. Placing doesn't matter. Finishing does. Three swordtip squid. Mara registered. Under her own name.",
+    "The youth team final. Finishing matters regardless of placing, Serin said. Three swordtip squid. For the final Mara registered under her own name for the first time. From the commentary desk Yu Ria called all three names. Each with their own ending. Serin finished, Mara cast, Yu Ria spoke. I landed three.",
+    { offer: "The youth final. Our team made it. It opens when squid season comes round. Placing doesn't matter. Finishing does. Three swordtip squid. Mara registered. Under her own name.",
       done: "Finished! All three of us! ...Mara cast. Under her own name. That's the ending." }),
   'N18-5': E(
-    "The night before the fishing park vote, Do Hyeonsu came with the opposition's material. If you're right then I've lost, he said. He brought it anyway. The two of us sorted both cases through the night. He organised the case against and I organised the case for. At dawn neither of us said which side we were on. We would find out at the vote.",
+    "The night before the fishing park vote, Do Hyeonsu came with the opposition's material. If you're right then I've lost, he said. He brought it anyway. The two of us took a side each and sorted the material through the night. At dawn neither of us said which side we were on. We would find out at the vote.",
     { offer: "The opposition's material. If you're right then I've lost. ...let's sort it together anyway.",
       done: "...done. See you at the vote. Which side comes out then." }),
   'N06-4': E(
@@ -672,7 +673,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
       done: "Over thirty. This pier is yours too now. A minute turned into two hours. It always does.",
       obj: ["Land a black rockfish of 30cm or more at the coastal pier on an autumn night"] }),
   'M6-05': E(
-    "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. In the ten days the stall was shut, the three restaurants that took her ice every morning might have drifted elsewhere. Dongmyeonghang, Sinssine, Daepyeongyang. One crate at each door. That she had something to give me when I got back stayed with me as I went.",
+    "Okseon was at the Manbok Store stall in the fish market, a cardigan over her hospital gown and a plaster on the back of her hand. She had talked the doctor into a two-hour day pass. With the stall shut for over a month, the three restaurants that took her ice every morning might have drifted elsewhere. Dongmyeonghang, Sinssine, Daepyeongyang. One crate at each door. That she had something to give me when I got back stayed with me as I went.",
     { offer: "I got a two-hour pass. Haul the ice to three places for me. I'll have something for you when you're back.",
       done: "Here. The last book your father wrote. You write the rest of it.",
       obj: ["Set an ice crate down outside each of the three regular restaurants", "Go back to Okseon waiting at the stall"] }),
@@ -723,9 +724,9 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
   'N17-1': E(
     "Manager Dan Cheolho's twenty-minute fishing on the way home. One fish. It goes to his regular restaurant for free. Not sold. Landing one fish in twenty minutes is less fishing than habit. He said that habit got him through ten years. The restaurant owner took the rockfish and left the manager's seat open.",
     { offer: "Twenty minutes on the way home. One fish. Give it to the restaurant. Can't sell it. Ten years of that habit.",
-      done: "You gave it to the restaurant. Not sold. That's Article 3. The manager's seat is always open." }),
+      done: "You gave it to the restaurant. Not sold. Anything caught on a rod isn't for selling. My window seat is always open." }),
   'N17-2': E(
-    "The day of Ha Minji's recital. She came to the breakwater carrying a cello case. A catch party. Two black rockfish. Fishing before a recital. She said, it loosens my hands. The two of them volunteered to play at the reopening ceremony. Cello and the manager's harmonica. I wrote that down. I think I will need it in Part 7.",
+    "The day of Ha Minji's recital. She came to the breakwater carrying a cello case. A catch party. Two black rockfish. Fishing before a recital. She said, it loosens my hands. The two of them volunteered to play at the reopening ceremony. Cello and the manager's harmonica. I wrote that down. I think I will need it on the day of the reopening.",
     { offer: "The recital's today. Fishing before it. It loosens my hands. Two rockfish. Let's have a catch party.",
       done: "My hands are loose. The reopening? We'll play. With the manager's harmonica." }),
   'N18-6': E(
@@ -810,7 +811,7 @@ export const STORY_NARRATIVE_EN: Record<string, NarrativeEnEntry> = {
     { offer: "...I'll tell you the name. I lost a boat thirty years ago. And people. The cart was for finding their families. I'll sit at the reopening. For the first time.",
       done: "I sat. After thirty years. Thanks to you. The wind blew the right way." }),
   'N02-4': E(
-    "The last bamboo. Old Tak let go and Saebyeok finished it. My father's broken reel rod came back to life. New bamboo joined onto the broken section, and the joint is invisible. The old man only watched from a corner of the workshop. The boy handed me the rod. The rod to cast at the end of Part 7. My hand shook taking it.",
+    "The last bamboo. Old Tak let go and Saebyeok finished it. My father's broken reel rod came back to life. New bamboo joined onto the broken section, and the joint is invisible. The old man only watched from a corner of the workshop. The boy handed me the rod. The rod I'll cast at Dokdo. My hand shook taking it.",
     { offer: "It's done. Grandpa let go and I did it. You can't see the joint. Take it. Cast it at Dokdo.",
       done: "You took it. Grandpa saw. He said nothing. That's his highest praise." }),
   'N03-4': E(

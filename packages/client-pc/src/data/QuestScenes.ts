@@ -85,6 +85,22 @@ const N19_8_NO_PRODUCE: [string, string][] = [
   ['거둔 것은 집에 두고 왔다. 한 줌 챙겨 와야 한다.', 'I left what I picked at home. I need to go and bring a handful.'],
 ];
 
+/**
+ * 398차 — 손글 각본이 상대를 무대에 세운다(이 필드에 없으면 생성 장면이 만든 임시 배우 `npc`가 걸어온다).
+ * 생성 장면의 단계를 갈아 끼우는 손글은 이 줄로 시작해야 걸어온 사람이 보인다(M4-11 등 옛 손글은 상대가 늘 그 자리에 있다).
+ */
+function bringNpc(base: QuestSceneDef): CineStep[] {
+  return base.extras.some((e) => e.key === 'npc')
+    ? [{ kind: 'fade', who: 'npc', alpha: 1, ms: 320 }, { kind: 'move', who: 'npc', dxTiles: -4, ms: 1100 }]
+    : [{ kind: 'focus', who: 'npc', ms: 480 }];
+}
+/** 398차 — 걸어온 임시 배우를 거둔다(의뢰인과 이어지는 끝내는 대본이 없는 장면) */
+function sendNpcOff(base: QuestSceneDef): CineStep[] {
+  return base.extras.some((e) => e.key === 'npc')
+    ? [{ kind: 'move', who: 'npc', dxTiles: 5, ms: 1000 }, { kind: 'fade', who: 'npc', alpha: 0, ms: 300 }, { kind: 'remove', who: 'npc' }]
+    : [];
+}
+
 /** 각본 손글 우선 — 키 `${questId}#${objectiveIndex}` */
 export const QUEST_SCENE_OVERRIDES: Record<string, (q: StoryQuestDef, idx: number, ctx: QuestSceneCtx) => QuestSceneDef> = {
   // M1-01 ③ 정옥선에게 고민을 털어놓는다 — 첫 퀘스트라 손글로 둔다(할머니가 먼저 말을 건다).
@@ -229,10 +245,66 @@ export const QUEST_SCENE_OVERRIDES: Record<string, (q: StoryQuestDef, idx: numbe
         { kind: 'say', who: 'npc', bubble: '...', text: '첫 손님이 우리라 미안하군. 값은 정가로 받게. 봐주지 말고.', textEn: 'Sorry your first fare is us. Charge the full price. No discounts.' },
         { kind: 'say', who: 'tak', bubble: '...', text: '…키 잡은 손이 제법이다.', textEn: '…Not bad, that hand on the wheel.' },
         { kind: 'say', who: 'player', thought: true, text: '두 사람은 나란히 앉아 아무 말 없이 바다를 봤다. 둘 다 한 마리씩 올렸다.', textEn: 'They sat side by side and watched the sea without a word. Each of them landed one.' },
-        { kind: 'say', who: 'npc', bubble: '...', text: '…좋은 배야. 탁 씨도 그러네.', textEn: '…Good boat. Tak says so too.' },
+        { kind: 'say', who: 'npc', bubble: '...', text: '…좋은 배일세. 탁 씨도 그러네.', textEn: '…Good boat. Tak says so too.' },
         { kind: 'say', who: 'player', thought: true, text: '누구의 배도 아닌 내 배에서.', textEn: 'On my own boat. Nobody else\'s.' },
         { kind: 'fade', who: 'tak', alpha: 0, ms: 300 },
         { kind: 'remove', who: 'tak' },
+      ],
+    };
+    return base;
+  },
+
+  // M5-05 ② 찬성 측 이야기 — 398(387 점검 「찬성하는 사람은 아무도 나오지 않는다」): 유리아 씨가 만든 자리에 찬성 쪽 사람이 나온다.
+  //  이름 없는 배우(이 앞에서 민박 하는 고경민 — 인물 명부 밖)는 나이 · 역할로 얼굴을 만든다. 끝 혼잣말이 끝내는 자리의 「일자리 말한 분들도 바다 사람」과 잇는다.
+  'M5-05#1': (q, idx, ctx) => {
+    const base = generatedScene(q, idx, ctx);
+    base.extras = [...base.extras.filter((e) => e.key !== 'pro'),
+      { key: 'pro', nameKo: '민박 하는 고경민', nameEn: 'Go Gyeongmin, guesthouse keeper', role: 'vendor', sex: 'm', age: 'mid', dx: 2, dy: 1, facing: 'left', alpha: 0 }];
+    base.script = {
+      id: base.script.id, placeKo: base.script.placeKo, placeEn: base.script.placeEn,
+      steps: [
+        ...bringNpc(base),
+        { kind: 'faceTo', who: 'npc', target: 'player' },
+        { kind: 'faceTo', who: 'player', target: 'npc' },
+        { kind: 'say', who: 'npc', bubble: '...', text: '찬성 쪽 자리 만들어 왔어요. 이 앞에서 민박 하시는 고경민 씨예요.', textEn: 'I set up the "for" side. This is Go Gyeongmin — he runs a guesthouse just up from here.' },
+        { kind: 'fade', who: 'pro', alpha: 1, ms: 360 },
+        { kind: 'faceTo', who: 'pro', target: 'player' },
+        { kind: 'faceTo', who: 'player', target: 'pro' },
+        { kind: 'say', who: 'pro', bubble: '...', text: '공원 생기면 겨울에도 손님이 와요. 지금은 여름 두 달 벌어서 일 년 살아요.', textEn: 'With a park, guests would come in winter too. As it is, we earn two summer months and live on that all year.' },
+        { kind: 'say', who: 'player', bubble: '...', text: '겨울엔 손님이 거의 없어요?', textEn: 'Hardly anyone in winter?' },
+        { kind: 'say', who: 'pro', bubble: '...', text: '바람 불면 아무도 안 와요. 방 여섯 개가 다 비어요.', textEn: 'When the wind blows, nobody comes. All six rooms sit empty.' },
+        { kind: 'emote', who: 'pro', emote: 'think', ms: 700 },
+        { kind: 'say', who: 'pro', bubble: '...', text: '우리 애가 섬을 안 떠나도 되는 일이 하나 생기는 거예요.', textEn: "It'd be one job that means my kid doesn't have to leave the island." },
+        { kind: 'say', who: 'pro', bubble: '...', text: '바다 걱정도 해요. 바다가 비면 손님도 없으니까요.', textEn: 'I worry about the sea too. An empty sea means no guests either.' },
+        { kind: 'say', who: 'player', thought: true, text: '일자리 이야기 끝에 바다 걱정이 붙어 있었다.', textEn: 'At the end of the talk about jobs, there was worry about the sea.' },
+        { kind: 'say', who: 'npc', bubble: '...', text: '받아 적었죠? 반대 쪽은 서귀포 물가예요. 부순덕 씨요.', textEn: 'Got that down? The other side is on the Seogwipo shore. Bu Sundeok.' },
+        { kind: 'fade', who: 'pro', alpha: 0, ms: 300 },
+        { kind: 'remove', who: 'pro' },
+        ...sendNpcOff(base),
+      ],
+    };
+    return base;
+  },
+
+  // M5-05 ③ 반대 측 이야기 — 398(387 점검 「반대 측 대표가 속초 계장」): 상대를 서귀포 해녀 부순덕 씨로 바꿨다(목표 talk 상대).
+  //  부순덕 씨 말끝 「-다 · -지」 무뚝뚝 · 끝 혼잣말이 찬성 측 장면과 짝을 이룬다.
+  'M5-05#2': (q, idx, ctx) => {
+    const base = generatedScene(q, idx, ctx);
+    base.script = {
+      id: base.script.id, placeKo: base.script.placeKo, placeEn: base.script.placeEn,
+      steps: [
+        ...bringNpc(base),
+        { kind: 'faceTo', who: 'npc', target: 'player' },
+        { kind: 'faceTo', who: 'player', target: 'npc' },
+        { kind: 'say', who: 'player', bubble: '...', text: '부순덕 씨, 낚시공원 이야기 좀 들으러 왔어요.', textEn: "Bu Sundeok, I've come to hear what you think about the fishing park." },
+        { kind: 'emote', who: 'npc', emote: 'think', ms: 800 },
+        { kind: 'say', who: 'npc', bubble: '...', text: '갯바위에 데크 깔면 그 밑 소라밭은 끝이야.', textEn: "Lay decking over the rocks and the turban-shell beds under it are finished." },
+        { kind: 'say', who: 'player', bubble: '...', text: '데크 밑은 그대로 두는 거 아니에요?', textEn: "Doesn't the bit under the deck stay as it is?" },
+        { kind: 'say', who: 'npc', bubble: '...', text: '그늘 지면 해조가 안 커. 해조가 없으면 소라도 전복도 없지.', textEn: "In the shade the seaweed won't grow. No seaweed, no turban shells, no abalone." },
+        { kind: 'wait', ms: 700 },
+        { kind: 'say', who: 'npc', bubble: '...', text: '사람 늘면 좋지. 근데 바다는 안 늘어.', textEn: "More people is good. But the sea doesn't get any bigger." },
+        { kind: 'say', who: 'player', thought: true, text: '바다 이야기 끝에도 사람 이야기가 붙어 있었다. 손님이 늘면 좋다는 말은 그분 입에서도 나왔다.', textEn: 'At the end of the talk about the sea, there was talk of people too. She said more guests would be good as well.' },
+        ...sendNpcOff(base),
       ],
     };
     return base;

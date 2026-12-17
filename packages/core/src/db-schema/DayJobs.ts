@@ -152,7 +152,7 @@ export const DAY_JOBS: DayJobDef[] = [
     nameKo: '그물 손질 거들기', nameEn: 'Helping Mend Nets',
     descKo: '찢어진 코를 골라 묶는다. 매듭 하나에 한 번씩 잔소리가 붙는다.',
     descEn: 'Pick out the torn meshes and tie them. One lecture per knot.',
-    askKo: '일손? 그물이나 거들어. 매듭 틀리면 잔소리 들을 각오하고, {player} 씨.',
+    askKo: '일손이라? 그물이나 좀 거들게. 매듭 틀리면 잔소리 들을 각오는 하고, {player} 씨.',
     askEn: 'A hand? Help with the nets. And brace for an earful if you tie a knot wrong, {player}.',
     wage: 8000, minutes: 40, fatigue: 6, hunger: 4, hydration: 4,
     perDay: 3, minLevel: 1,

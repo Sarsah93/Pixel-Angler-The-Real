@@ -26,9 +26,9 @@ export interface DayJobScene {
 
 export const DAY_JOB_SCENES: Record<string, DayJobScene> = {
   net_mend: {
-    startKo: '코 터진 데부터 골라. 매듭은 두 번 감고, 당겨서 확인하고.',
+    startKo: '코 터진 데부터 고르게. 매듭은 두 번 감고, 당겨서 확인하고.',
     startEn: "Pick out the torn meshes first. Wrap each knot twice, then pull it to check.",
-    endKo: '음, 이 정도면 고기가 안 샌다. 받어.', endEn: "Hm. Fish won't slip through that. Take it.",
+    endKo: '음, 이 정도면 고기가 안 새겠네. 받게.', endEn: "Hm. Fish won't slip through that. Take it.",
     endAct: 'nod', sfx: 'knife_cut',
   },
   fish_prep_assist: {

@@ -9,6 +9,7 @@
  *  - 마라(19 · 꿈을 버린 친구)는 이 대본에서 말하지 않는다 — 세린의 말과 내가 본 것으로만 나온다.
  * 호칭(290): 나는 「유리아 씨」 · 「오세린 씨」 · 「마라 씨」. 옛 답의 「아저씨」는 「{player} 씨」로 바꿨다.
  * 표시: 새로 만든 것 없음 — 옛 받는 답 · 보상 답의 표시(choice.n14_*)는 묶인 답이 그대로 남긴다.
+ * 주인공 말끝(397): 유리아 · 오세린에게 해요체(옛 답 · 답 깊이의 반말도 대본 말로 맞춤).
  */
 
 import type { StoryTalkDef } from '../types/Story.js';
@@ -30,7 +31,7 @@ export const TALKS_N14: StoryTalkDef[] = [
         line(P, '네, 맞아요. 무슨 일이세요?', "Yes, I do. What is it?"),
         line(R, '유리아예요. 케이블에서 낚시 프로그램 진행해요. …했었어요, 가 맞겠네요. 다들 한물갔다고 하니까.',
           "I'm Yu Ria. I host a fishing show on cable. ...Hosted, I should say. Everyone says I'm washed up."),
-        line(P, '방송하시는 분이구나. 그런데 저한테는…?', "Oh, you're on TV. But what do you need from me...?"),
+        line(P, '방송하시는 분이군요. 그런데 저한테는…?', "Oh, you're on TV. But what do you need from me...?"),
         line(R, '오늘 첫 로케가 있어요. 촬영 보조가 필요해요.', "I've got my first location shoot today. I need someone to assist."),
         line(P, '보조라면, 제가 뭘 하면 돼요?', "Assist how? What would I do?"),
         line(R, '방어 한 마리요. 낚는 건 {player} 씨가 하고, 구도는 제가 잡을게요.', "One yellowtail. You catch it, {player}, and I'll handle the framing."),
@@ -167,26 +168,25 @@ export const TALKS_N14: StoryTalkDef[] = [
     id: 'n14_2_offer', questId: 'N14-2', at: 'offer', npcId: S, start: 'start',
     nodes: {
       start: scene([
-        line(S, '저기요! 유리아 언니 로케 때 방어 건네준 분 맞죠? 손 보고 알았어요!', "Hey! You're the one who handed over the yellowtail on Ria's shoot, right? I knew from your hands!", { act: 'look_up' }),
-        line(P, '맞아요. …손으로 알아보셨어요?', "That's me. ...You recognized my hands?"),
-        line(S, '화면에 손만 나왔잖아요. 저 오세린이에요. 대회 나가는 게 꿈이고요.', "Only your hands were on screen! I'm Oh Serin. My dream is to compete in tournaments."),
-        line(P, '반가워요. 그런데 무슨 일로…?', "Nice to meet you. But what brings you...?"),
-        line(S, '사람 하나만 찾아 줘요. 마라라고, 서귀포 갯바위에 있을 거예요.', "Find someone for me. Her name's Mara. She'll be out on the rocks at Seogwipo."),
+        // 398 — 이 편은 메인 「서귀포 에깅」 뒤에 온다(마라를 처음 만나는 자리는 메인) — 이미 아는 사이로 다시 썼다
+        line(S, '{player} 씨! 마라한테 에깅 배웠죠? 걔가 문자로 그러더라고요.', "{player}! You learned egging from Mara, right? She told me by text.", { act: 'look_up' }),
+        line(P, '네. 오세린 씨가 부탁했다고 하던데요.', "Yes. She said you'd asked her to."),
+        line(S, '부탁도 문자로 했어요. 얼굴 보고는 못 해요.', "I asked by text too. I can't do it face to face."),
         line(P, '직접 가 보면 안 돼요?', "Can't you go yourself?"),
         line(S, '저는 못 가요. 안 만나 줘요.', "I can't. She won't see me.", { act: 'look_away' }),
         line(P, '…', '...'),
-        line(S, '그래서 부탁하는 거예요. 무늬오징어 낚으면서, 그냥… 옆에 있어 줘요.', "That's why I'm asking. Just fish for bigfin reef squid and... be there beside her."),
+        line(S, '그래서 부탁하는 거예요. 서귀포 갯바위에서 무늬오징어 낚으면서, 그냥… 한 번 더 옆에 있어 줘요.', "That's why I'm asking. Fish for bigfin reef squid on the Seogwipo rocks and just... be there beside her once more."),
       ], {
         choices: [
-          opt('who', '마라 씨가 누군데요? 왜 안 만나 줘요?', "Who's Mara? Why won't she see you?", {
-            say: ['마라 씨가 누군데요? 왜 안 만나 준대요?', "Who is Mara? Why won't she see you?"], next: 'who' }),
+          opt('who', '두 분 사이에 무슨 일이 있었어요?', "What happened between you two?", {
+            say: ['두 분 사이에 무슨 일이 있었어요? 왜 안 만나 준대요?', "What happened between you two? Why won't she see you?"], next: 'who' }),
           opt('yougo', '그래도 직접 가는 게 낫지 않을까요?', "Wouldn't it be better to go yourself?", { next: 'yougo' }),
           opt('find', '찾아볼게요. 말은 안 걸고요', "I'll look for her. Without talking to her", {
             say: ['찾아볼게요. 말은 안 걸고, 옆에서 낚시만 할게요.', "I'll look for her. I won't talk to her — I'll just fish beside her."],
             aff: { mara: 0.03 }, next: 'find' }),
         ],
-        note: ['유리아 씨 로케에서 내 손을 봤다는 오세린 씨가 친구 마라 씨를 찾아 달라고 했다. 서귀포 갯바위에 있을 텐데 자기는 만나 주지 않는다며, 무늬오징어를 낚으면서 그냥 옆에 있어 달라고 했다.',
-          "Oh Serin, who'd recognized my hands from Ria's shoot, asked me to find her friend Mara on the Seogwipo rocks. Mara won't see her, so she asked me to just fish for bigfin reef squid and stay near her."],
+        note: ['오세린 씨가 마라 씨를 한 번 더 찾아가 달라고 했다. 에깅을 봐 달라는 부탁도 문자로 했을 뿐 얼굴 보고는 못 한다며, 서귀포 갯바위에서 무늬오징어를 낚으면서 그냥 옆에 있어 달라고 했다.',
+          "Oh Serin asked me to go and find Mara once more. Even the favour of watching my egging she'd only asked by text — she can't face her. She wanted me to fish for bigfin reef squid on the Seogwipo rocks and just stay near her."],
       }),
       who: scene([
         line(S, '친구요. 저처럼 대회가 꿈이었던 애. 걔가 먼저 그만뒀어요.', "A friend. She dreamed of tournaments, like me. She quit first."),
@@ -200,14 +200,14 @@ export const TALKS_N14: StoryTalkDef[] = [
       }),
       yougo: scene([
         line(S, '제가 가면 걔가 일어나서 가요. 그건 알아요.', "If I go, she'll get up and leave. I know that much."),
-        line(S, '{player} 씨는 모르는 사람이잖아요. 모르는 사람이 옆에서 오징어 낚는 건 괜찮을 거예요.', "You're a stranger to her, {player}. A stranger fishing for squid nearby — that'd be fine."),
+        line(S, '{player} 씨는 걔가 폴링 봐 준 사람이잖아요. 그 사람이 옆에서 오징어 낚는 건 괜찮을 거예요.', "You're someone she watched fish, {player}. You fishing for squid nearby — that'd be fine."),
         line(P, '마라 씨는 혼자 있고 싶은 걸까요?', "Does Mara want to be alone?"),
         line(S, '혼자 있고 싶은 건 아닐 거예요. 저랑만 있기 싫은 거지.', "I don't think she wants to be alone. She just doesn't want to be with me.", { act: 'look_away' }),
       ], {
         choices: [
-          opt('stranger', '알겠어요. 모르는 사람으로 가 볼게요', "All right. I'll go as a stranger", {
+          opt('stranger', '알겠어요. 그냥 낚시하는 사람으로 가 볼게요', "All right. I'll go as just someone fishing", {
             end: endTalk({ accept: true, offer: 'you_go' }),
-            note: ['모르는 사람으로 옆에 있어 보겠다고 했다.', "I said I'd go and stay near her as a stranger."] }),
+            note: ['그냥 낚시하는 사람으로 옆에 있어 보겠다고 했다.', "I said I'd go and stay near her as just someone fishing."] }),
           opt('hook', '오징어 낚는 김에 사람도 낚아 오라는 거네요', "So I'm to reel in a person along with the squid", {
             say: ['오징어 낚는 김에 사람도 낚아 오라는 거네요.', "So while I'm catching squid, I'm to reel in a person too."], next: 'hook' }),
         ],
@@ -446,11 +446,11 @@ export const TALKS_N14: StoryTalkDef[] = [
     id: 'n14_4_offer', questId: 'N14-4', at: 'offer', npcId: S, start: 'start',
     nodes: {
       start: scene([
-        line(S, '결선이에요. 저희 올라갔어요.', "It's the final. We made it.", { act: 'look_up' }),
-        line(P, '결선이요? 축하해요!', "The final? Congratulations!"),
+        line(S, '청년부 결선이에요. 저희 팀 올라갔어요.', "It's the youth final. Our team made it.", { act: 'look_up' }),
+        line(P, '청년부 결선이요? 축하해요!', "The youth final? Congratulations!"),
         line(S, '순위는 상관없어요. 오늘은 완주가 목표예요.', "Rankings don't matter. Today the goal is to finish."),
         line(P, '완주요? 결선인데요?', "Finish? It's the final, though."),
-        line(S, '네. 한치 세 마리요. 밤에 집어등 켜고요. 세 마리만 올리면 완주예요.', "Yes. Three swordtip squid. At night, with the lure lights on. Bring up three and we've finished."),
+        line(S, '네. 청년부 결선은 한치 철 되면 열려요. 여름 밤에 집어등 켜고 한치 세 마리요. 세 마리만 올리면 완주예요.', "Yes. The youth final opens when squid season comes round. Summer nights, lure lights on, three swordtip squid. Bring up three and we've finished."),
         line(P, '셋 다요?', "All three of us?"),
         line(S, '셋 다요. 그리고… 마라가 등록했어요. 자기 이름으로.', "All three. And... Mara registered. Under her own name."),
         line(P, '(오세린 씨 목소리가 조금 떨린다…)', "(Serin's voice is trembling a little...)"),
@@ -461,8 +461,8 @@ export const TALKS_N14: StoryTalkDef[] = [
             say: ['순위가 상관없다고요? 결선인데 이기고 싶지 않아요?', "Rankings don't matter? It's the final — don't you want to win?"], next: 'win' }),
           opt('nervous', '결선이라니, 저까지 떨리네요', "A final — now I'm nervous too", { next: 'nervous' }),
         ],
-        note: ['결선에 올라갔다. 오세린 씨는 순위와 상관없이 셋 다 완주하는 게 목표라며, 밤에 집어등을 켜고 한치 세 마리를 올리자고 했다. 마라 씨가 자기 이름으로 등록했다고 말할 때 목소리가 떨렸다.',
-          "We made the final. Serin said the goal was for all three of us to finish regardless of ranking — three swordtip squid at night under the lure lights. Her voice shook when she said Mara had registered under her own name."],
+        note: ['우리 팀이 청년부 결선에 올라갔다. 한치 철이 되면 열린다고 했다. 오세린 씨는 순위와 상관없이 셋 다 완주하는 게 목표라며, 밤에 집어등을 켜고 한치 세 마리를 올리자고 했다. 마라 씨가 자기 이름으로 등록했다고 말할 때 목소리가 떨렸다.',
+          "Our team made the youth final, which opens when squid season comes round. Serin said the goal was for all three of us to finish regardless of ranking — three swordtip squid at night under the lure lights. Her voice shook when she said Mara had registered under her own name."],
       }),
       name: scene([
         line(S, '팀 훈련 때는 제가 다 써 줬거든요, 걔 이름. 결선은 본인이 직접 써야 해요.', "For team practice I wrote her name for her. For the final you have to write it yourself."),
@@ -494,7 +494,7 @@ export const TALKS_N14: StoryTalkDef[] = [
       all: scene([
         line(S, '네! 셋 다요!', "Yes! All three!"),
         line(S, '순위표는 쳐다보지도 마요. 보면 손이 빨라지고, 빨라지면 꼬여요.', "Don't even glance at the leaderboard. Look and your hands speed up, and fast hands tangle."),
-        line(P, '순위표는 안 보고, 한치 세 마리.', "No leaderboard. Three swordtip squid."),
+        line(P, '순위표는 안 보고, 한치 세 마리만요.', "No leaderboard. Three swordtip squid."),
         line(S, '그게 오늘 우리 규칙이에요.', "That's our rule for today."),
       ], {
         end: endTalk({ accept: true, offer: 'finish_all' }),

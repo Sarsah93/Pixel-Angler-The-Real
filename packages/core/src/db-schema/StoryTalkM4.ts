@@ -1193,13 +1193,13 @@ export const TALKS_M4: StoryTalkDef[] = [
     id: 'm4_11_offer', questId: 'M4-11', at: 'offer', npcId: U, start: 'start',
     nodes: {
       start: scene([
-        line(U, '허허, 자네. 낚시어선업 신고 마쳤다며.', 'Ha ha, there you are. I hear you finished registering your angling boat.'),
+        line(U, '허허, 자네. 낚시어선업 신고 마쳤다지?', 'Ha ha, there you are. I hear you finished registering your angling boat.'),
         line(P, '네. 이제 손님을 태울 수 있어요.', 'Yes. I can take passengers now.'),
         line(U, '그럼 배를 속초까지 몰고 오게.', 'Then bring that boat up to Sokcho.'),
         line(P, '속초까지요? 거제에서요?', 'To Sokcho? All the way from Geoje?'),
-        line(U, '첫 손님은 나하고 탁 씨야.', 'Your first passengers will be me and Tak.'),
+        line(U, '첫 손님은 나하고 탁 씨일세.', 'Your first passengers will be me and Tak.'),
         line(P, '…두 분이요?', '...The two of you?'),
-        line(U, '속초 앞바다에 한번 나가 보세. 값은 정가로 받아. 봐주지 말고.', "We'll head out off Sokcho once. Charge the full fare. No favors.", { act: 'nod' }),
+        line(U, '속초 앞바다에 한번 나가 보세. 값은 정가로 받게. 봐주지 말고.', "We'll head out off Sokcho once. Charge the full fare. No favors.", { act: 'nod' }),
       ], {
         choices: [
           opt('full', '정가로 받고, 고기는 넉넉히 올려 드릴게요', "Full fare, and I'll make sure you land plenty", {
@@ -1216,7 +1216,7 @@ export const TALKS_M4: StoryTalkDef[] = [
         line(U, '허허, 정가에 넉넉히라. 장사 배웠구먼.', "Ha ha, full fare and plenty of fish. You've learned business."),
         line(U, '그 말이면 됐네.', "That's all I needed to hear."),
         line(P, '언제쯤 가면 될까요?', 'When should I come?'),
-        line(U, '동해안 따라 천천히 올라오게. 서두르면 기름을 먹고, 기름 먹으면 정가로 받아도 남는 게 없어.', 'Come up along the east coast, slowly. Rush and you burn fuel, and then nothing is left even at full fare.'),
+        line(U, '동해안 따라 천천히 올라오게. 서두르면 기름을 먹고, 기름 먹으면 정가로 받아도 남는 게 없네.', 'Come up along the east coast, slowly. Rush and you burn fuel, and then nothing is left even at full fare.'),
         line(U, '우리는 부두에서 기다리지.', 'We will be waiting on the dock.'),
       ], {
         end: endTalk({ accept: true, offer: 'full_and_fish' }),
@@ -1227,18 +1227,18 @@ export const TALKS_M4: StoryTalkDef[] = [
         line(U, '대 깎는 사람이 자기 대가 바다에서 어떻게 휘는지 안 보고 싶겠나.', 'Would a man who carves rods not want to see how his rod bends at sea?'),
         line(U, '자네 손에서 고기를 건 대라니 더 그렇지.', 'All the more when it is the rod that hooked fish in your hands.'),
         line(P, '…', '...'),
-        line(U, '탁 씨는 말 안 하겠지만, 자네 배라서 타는 거야. 그건 알고 모시게.', "Tak won't say it, but he's coming because it's your boat. Know that when you take him aboard."),
+        line(U, '탁 씨는 말 안 하겠지만, 자네 배라서 타는 걸세. 그건 알고 모시게.', "Tak won't say it, but he's coming because it's your boat. Know that when you take him aboard."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_tak' }),
         note: ['탁만수 씨도 배를 타느냐고 물었다. 강두철 씨는 대 깎는 사람이 자기 대가 바다에서 휘는 걸 보고 싶지 않겠느냐며, 내 배라서 타는 거라고 알고 모시라고 했다.',
           'I asked whether Tak Mansu rides boats. Would a rod carver not want to see his rod bend at sea, Kang Ducheol said — he is coming because it is my boat, and I should know that.'],
       }),
       long: scene([
-        line(U, '동해안은 육지를 옆에 끼고 오는 길이야.', 'The east coast route keeps land beside you the whole way.'),
+        line(U, '동해안은 육지를 옆에 끼고 오는 길일세.', 'The east coast route keeps land beside you the whole way.'),
         line(U, '해 지면 가까운 항구에 들어가 자고, 날 밝으면 또 오게.', 'When the sun goes down, put in at the nearest port and sleep. When it is light, come on again.'),
         line(P, '쉬어 가도 되는 거네요.', 'So it is fine to stop and rest.'),
         line(U, '밤바다를 혼자 건너는 게 실력이 아니네. 쉬어 가는 것도 실력이지.', "Crossing the night sea alone isn't skill. Knowing when to rest is skill too."),
-        line(U, '늙은이들은 기다리는 거 하나는 잘해.', 'If old men are good at one thing, it is waiting.'),
+        line(U, '늙은이들은 기다리는 거 하나는 잘하지.', 'If old men are good at one thing, it is waiting.'),
       ], {
         choices: [
           opt('ok', '쉬어 가면서 올라갈게요', "I'll rest along the way and come up", {
@@ -1255,7 +1255,7 @@ export const TALKS_M4: StoryTalkDef[] = [
         line('', '(손가락을 꼼지락거려 보인다.)', '(He wiggles his fingers at me.)'),
         act(U, 'laugh'),
         line(U, '농담일세. 이번엔 내가 묶어 옴세. 자네는 키만 잡게.', 'Only joking. This time I will tie my own. You just take the wheel.'),
-        line(U, '손님이 채비까지 선장한테 맡기면 그건 손님이 아니라 짐이야.', "A passenger who leaves even their rig to the captain isn't a passenger. They're cargo."),
+        line(U, '손님이 채비까지 선장한테 맡기면 그건 손님이 아니라 짐일세.', "A passenger who leaves even their rig to the captain isn't a passenger. They're cargo."),
       ], {
         end: endTalk({ accept: true, offer: 'rig_joke' }),
         note: ['이번에도 채비를 묶어 드려야 하느냐고 농담을 했다. 강두철 씨는 손가락을 꼼지락거려 보이다 웃으며, 이번엔 자기가 묶어 오겠다고 — 나는 키만 잡으라고 했다.',
@@ -1267,12 +1267,12 @@ export const TALKS_M4: StoryTalkDef[] = [
     id: 'm4_11_done', questId: 'M4-11', at: 'complete', npcId: U, start: 'start',
     nodes: {
       start: scene([
-        line(U, '…좋은 배야.', "...It's a good boat.", { act: 'look_sea' }),
+        line(U, '…좋은 배일세.', "...It's a good boat.", { act: 'look_sea' }),
         line(P, '…그래요?', '...You think so?'),
-        line(U, '탁 씨도 그러네. 말은 안 해도 얼굴에 다 쓰여 있어.', "Tak thinks so too. He won't say it, but it's written all over his face."),
+        line(U, '탁 씨도 그러네. 말은 안 해도 얼굴에 다 쓰여 있네.', "Tak thinks so too. He won't say it, but it's written all over his face."),
         line(U, '여기 값이네. 정가일세.', 'Here is the fare. Full price.'),
         line(P, '…', '...'),
-        line(U, '첫 손님 값은 깎는 게 아니야.', "You don't discount your first passengers."),
+        line(U, '첫 손님 값은 깎는 게 아닐세.', "You don't discount your first passengers."),
       ], {
         choices: [
           opt('full', '정가로 받을게요. 손님이니까요', "I'll take full fare. You're passengers", {
@@ -1285,18 +1285,18 @@ export const TALKS_M4: StoryTalkDef[] = [
           'I took the two old men out off Sokcho and back. Kang Ducheol called it a good boat, held out the full fare, and said you do not discount your first passengers.'],
       }),
       full: scene([
-        line(U, '그게 맞아.', "That's right.", { act: 'nod' }),
-        line(U, '탁 씨 봉투도 받아 두게. 그 사람 마음이 들었어.', "Take Tak's envelope too. His heart is in it."),
+        line(U, '그게 맞네.', "That's right.", { act: 'nod' }),
+        line(U, '탁 씨 봉투도 받아 두게. 그 사람 마음이 들었네.', "Take Tak's envelope too. His heart is in it."),
         line(P, '…고맙습니다.', '...Thank you.'),
       ], {
-        end: endTalk({ complete: 'full_price', lineKo: '정가로 받는 선장한테는 손님이 값을 깎자고 안 해. 그게 자네 배 값이야.', lineEn: 'Nobody haggles with a captain who charges full fare. That is what your boat is worth.' }),
+        end: endTalk({ complete: 'full_price', lineKo: '정가로 받는 선장한테는 손님이 값을 깎자고 안 하네. 그게 자네 배 값일세.', lineEn: 'Nobody haggles with a captain who charges full fare. That is what your boat is worth.' }),
         note: ['손님이니까 정가로 받겠다고 했다. 두 노인이 봉투를 하나씩 내밀었고, 탁만수 씨 봉투에는 대나무 조각이 들어 있었다.',
           "I said I would take full fare, since they were passengers. The two old men each held out an envelope, and Tak Mansu's had a sliver of bamboo inside."],
       }),
       free: scene([
         act(U, 'silence'),
         line(U, '…자네.', '...Now, you.'),
-        line(U, '손님 값을 안 받는 선장은 오래 못 가.', "A captain who won't take fares doesn't last long.", { act: 'shake_head' }),
+        line(U, '손님 값을 안 받는 선장은 오래 못 가네.', "A captain who won't take fares doesn't last long.", { act: 'shake_head' }),
         line(P, '오늘만요. 두 분이니까요.', 'Just today. Because it is you two.'),
       ], {
         end: endTalk({ complete: 'free', lineKo: '그래도 오늘은 받아 두지, 그 마음을.', lineEn: 'Still, today I will accept it — that heart of yours.' }),
@@ -1308,7 +1308,7 @@ export const TALKS_M4: StoryTalkDef[] = [
         line(U, '자네가 물 보고 자리 잡은 거 다 봤네. 탁 씨도 봤고.', 'I saw you read the water and pick the spot. So did Tak.'),
         line(P, '…들켰네요.', '...You caught me.'),
       ], {
-        end: endTalk({ complete: 'lucky_boat', lineKo: '손님은 운 보고 한 번 오고, 선장 보고 두 번 오는 거야. 우리는 두 번 올 걸세.', lineEn: 'Passengers come once for luck and twice for the captain. We will be coming twice.' }),
+        end: endTalk({ complete: 'lucky_boat', lineKo: '손님은 운 보고 한 번 오고, 선장 보고 두 번 오는 법일세. 우리는 두 번 올 걸세.', lineEn: 'Passengers come once for luck and twice for the captain. We will be coming twice.' }),
         note: ['내 배가 운이 좋은가 보다고 했다. 강두철 씨는 운은 무슨, 내가 물을 보고 자리 잡은 걸 다 봤다며 모자를 고쳐 쓰고 두 번 오겠다고 했다.',
           'I said my boat must be lucky. Luck nothing, Kang Ducheol said — he had watched me read the water and pick the spot. Straightening his cap, he said they would come twice.'],
       }),

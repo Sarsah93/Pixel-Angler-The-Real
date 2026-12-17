@@ -534,6 +534,8 @@ export {
 export { stepParkedRod } from './simulation/ParkedRodSim.js';
 export type { Fp3dDesignLike, Fp3dLightLike, Fp3dSpot, Fp3dStage, Fp3dMountains, BuildFp3dStageInput } from './simulation/Fp3dStage.js';
 export { buildFp3dStage, fp3dBearing, FP3D_REGION_GEO, FP3D_BUILDING_KINDS, FP3D_PROP_IDS, FP3D_STAGE_RADIUS } from './simulation/Fp3dStage.js';   // 373 3D 1인칭 무대
+export type { BoatPose } from './simulation/BoatLane.js';
+export { BOAT_LANE, boatLocal, hullGap, floatAvoidTurn, fishingLaneCells } from './simulation/BoatLane.js';   // 398 배와 낚시 줄
 export type {
   RodUse, ReelKind, RodLineBasis, RodItemSpec, ReelItemSpec, RodLoadState, RigStow, CarryImpact, RodCatalogEntry, ReelCatalogEntry,
 } from './types/RodItem.js';
@@ -727,6 +729,8 @@ export type { InquiryTopicKind, InquiryGate, InquiryTopicDef, InquiryEffect, Inq
 export { INQUIRY_TOPICS, INQUIRY_NODES, INQUIRY_TOPICS_BASE } from './db-schema/StoryInquiry.js';
 export { QUEST_MEETING } from './db-schema/StoryMeeting.js';
 export { meetPlaceOf, questGuestsIn, meetStageOpenIn, npcRegionNow, type MeetStage, type MeetingCtx, type QuestGuest } from './rules/QuestMeeting.js';
+// 398차 — 어획 목표 판정(지역 조건 포함)
+export { catchObjectiveMiss, catchObjectiveMatches, objectiveRegionOk, type CatchFacts, type CatchMiss } from './rules/StoryObjectiveMatch.js';
 export { closedByDecline } from './rules/StoryClosure.js';   // 376
 export { topic as inquiryTopicDef, ask as inquiryAskDef } from './db-schema/StoryInquiryKit.js';
 export {

@@ -36,7 +36,7 @@ export const TALKS_N20: StoryTalkDef[] = [
         line(H, '…네, 여러분, 오늘도 입질이 없네요. 아, 잠깐만요.', '...Yes, everyone, still no bites today. Oh, hang on.'),
         line(H, '저기요! 저기… 낚시하시는 분 맞죠?', 'Excuse me! Um... you fish, right?', { act: 'look_up' }),
         line(P, '네? 저요?', 'Sorry? Me?'),
-        line(H, '저 유하랑이라고 해요. 낚시 방송 해요. 구독자 삼백.', "I'm Yu Harang. I run a fishing channel. Three hundred subscribers."),
+        line(H, '저 유하랑이라고 해요. 구독자 삼백 명짜리 낚시 방송을 해요.', "I'm Yu Harang. I run a fishing channel. Three hundred subscribers."),
         line(P, '방송이요? 지금 찍고 계신 거예요?', "A channel? You're filming right now?"),
         line(H, '라이브예요. 근데 두 시간째 한 마리도 못 잡았어요.', "It's live. But I haven't caught a thing in two hours."),
         act(H, 'sigh'),
@@ -406,7 +406,7 @@ export const TALKS_N20: StoryTalkDef[] = [
             note: ['조회수 걱정은 알지만 놓아주는 장면을 찍자고 했다. 유하랑 씨는 들켰다며 웃으려다 말고, 재는 것부터 놓는 데까지 한 번에 찍겠다고 했다.',
               "I said I knew she was worried about views, but to film the release instead. Caught me, Harang said, almost laughing — she'd film from measuring to release in one take."] }),
         ],
-        note: ['제주에서 유하랑 씨 카메라 앞에 금어기 개체가 걸렸다. 유하랑 씨는 각만 잡게 잠깐 들고 있어 달라고 했다. 물 밖에 오래 두면 안 되는 고기였다.',
+        note: ['제주에서 유하랑 씨 카메라 앞에 금어기 고기가 걸렸다. 유하랑 씨는 각만 잡게 잠깐 들고 있어 달라고 했다. 물 밖에 오래 두면 안 되는 고기였다.',
           "In Jeju, a closed-season fish came up in front of Harang's camera. She asked me to hold it up for a moment, just for the angle. It was a fish that shouldn't stay out of the water long."],
       }),
       refuse: scene([
@@ -472,7 +472,7 @@ export const TALKS_N20: StoryTalkDef[] = [
             note: ['금어기 고기를 어떻게 보여 줄지 같이 생각해 보자고 했다. 자를 같이 찍으면 숫자가 대신 말해 준다고 했다. 계측 방송이라는 게 생겼다.', "I suggested we think about how to show closed-season fish. Film the ruler, Harang said — the number speaks for you. A new kind of measuring segment was born."] }),
           opt('pay', '출연료로 받을게요.', "I'll take it as an appearance fee.", {
             end: endTalk({ complete: 'pay',
-              lineKo: '네… 이번 영상 수익. 방생 영상이 제일 많이 벌었어요, 이상하게. 이상한 게 아닌가 봐요. 사람들은 놓아주는 걸 보고 싶었던 거예요. 저만 몰랐어요.',
+              lineKo: '네… 이번 영상 수익이에요. 방생 영상이 제일 많이 벌었어요, 이상하게. 이상한 게 아닌가 봐요. 사람들은 놓아주는 걸 보고 싶었던 거예요. 저만 몰랐어요.',
               lineEn: "Right... this video's earnings. The release video made the most, strangely. Maybe it isn't strange. People wanted to see the letting go. I'm the only one who didn't know." }),
             note: ['출연료를 받았다. 방생 영상이 제일 많이 벌었다고, 사람들은 놓아주는 걸 보고 싶었던 거라고 했다. 봉투가 두꺼웠다.', "I took a fee. The release video earned the most, Harang said — people wanted to see the letting go. The envelope was thick."] }),
           opt('waive_fee', '출연료는 됐어요. 그 부분을 안 자른 걸로 충분해요.', "No fee. Not cutting that part is enough.", {
@@ -690,7 +690,7 @@ export const TALKS_N20: StoryTalkDef[] = [
         line(H, '안 보여도 하는 거. 그게 제 방송이었어요.', 'Doing it even when no one can see. That was my stream.'),
       ], {
         choices: [
-          opt('zero', '시청자 영 명. 그래도 방송이었어요.', 'Zero viewers. It was still a broadcast.', {
+          opt('zero', '시청자가 영 명이어도 방송이었어요.', 'Zero viewers. It was still a broadcast.', {
             end: endTalk({ complete: 'zero',
               lineKo: '…맞아요. 이거, 녹화본이에요. 하나뿐인 사본. 잃어버리면 이 방송은 없었던 게 돼요. 그러니까 잘 둬요. 아니, 없어져도 돼요. 우리가 봤으니까.',
               lineEn: "...That's right. This is the recording. The only copy. Lose it and this broadcast never happened. So keep it safe. No — it's fine if it's lost. We saw it." }),
@@ -801,14 +801,14 @@ export const TALKS_N20: StoryTalkDef[] = [
       start: scene([
         line(H, '그 컷, 마지막에 넣었어요.', 'That shot — I put it at the very end.'),
         line(P, '제가 고른 거요?', 'The one I picked?'),
-        line(H, '네. 자막 없이. 소리만.', 'Yes. No subtitles. Just the sound.'),
+        line(H, '네. 자막 없이 소리만요.', 'Yes. No subtitles. Just the sound.'),
         line(H, '돌돔 올라오는 장면 바로 뒤에요.', 'Right after the rock bream comes up.'),
         line(P, '(그 돌돔, 끌어올리느라 팔이 다 떨렸는데.)', '(My arms were shaking, hauling that rock bream up.)'),
         line(H, '이제 진짜 가요, {player} 씨.', "I'm really going now, {player}."),
         line(H, '다음 항구에서… 아니, 말 안 할래요.', "At the next harbour... no, I won't say.", { act: 'shake_head' }),
       ], {
         choices: [
-          opt('cut', '시청자 영 명의 순간. 그 컷이었어요.', 'The moment of zero viewers. That was the shot.', { next: 'tripod' }),
+          opt('cut', '시청자가 영 명이던 순간, 그 컷이었어요.', 'The moment of zero viewers. That was the shot.', { next: 'tripod' }),
           opt('next_port', '다음 항구, 정해지면 말해 주세요. 배로 갈게요.', "Tell me once you've chosen the next harbour. I'll come by boat.", {
             end: endTalk({ complete: 'next_port',
               lineKo: '…진짜요? 그럼 말할게요. 정해지면. 배로 온다는 사람은 처음이에요. 그럼 배 댈 데가 있는 데로 골라야겠네요. 방파제 끝에서 기다릴게요.',
@@ -831,7 +831,7 @@ export const TALKS_N20: StoryTalkDef[] = [
       }),
       tripod: scene([
         line(H, '…저도 그 컷이었어요.', '...It was that shot for me too.'),
-        line(H, '이거 가져요. 삼각대요. 첫 방송 때 그거.', "Take this. The tripod. The one from my first stream."),
+        line(H, '이거 가져요. 첫 방송 때 쓰던 삼각대요.', "Take this. The tripod. The one from my first stream."),
         line(P, '이걸요?', 'This?'),
         line(H, '처음 거 들고 다음 항구 가면, 처음으로 돌아가는 것 같아서요.', 'If I take the first one to the next harbour, it feels like going back to the beginning.'),
       ], {

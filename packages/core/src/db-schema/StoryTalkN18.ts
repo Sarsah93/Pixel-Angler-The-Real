@@ -31,14 +31,14 @@ export const TALKS_N18: StoryTalkDef[] = [
         line(P, '도현수 씨? …또 제 대 얘기예요?', "Hyeonsu? ...My rod again?"),
         line(H, '그 대, 어디서 났어.', "Where'd you get that rod?"),
         line(P, '갑자기 그건 왜요?', "Why ask that all of a sudden?"),
-        line(H, '…아니다.', "...Never mind.", { act: 'look_away' }),
+        line(H, '…아니야.', "...Never mind.", { act: 'look_away' }),
         line(H, '그냥 같은 자리에서 한 마리씩 걸어 보자. 그러면 알겠지.', "Let's just each hook one from the same spot. Then I'll know."),
         line(P, '뭘 알게 되는데요?', "Know what?"),
         line(H, '대가 진짜인지. 던지는 걸 보면 알아.', "Whether the rod's the real thing. I'll know when I see you cast."),
       ], {
         choices: [
           opt('side', '좋아요. 같은 자리에서 한 마리씩 해 봐요', "All right. One each, same spot", {
-            say: ['좋아요. 같은 자리에서 한 마리씩. 해 봐요.', "Fine. One each, from the same spot. Let's do it."], next: 'side' }),
+            say: ['좋아요. 같은 자리에서 한 마리씩 해 봐요.', "Fine. One each, from the same spot. Let's do it."], next: 'side' }),
           opt('rod', '이 대를 알아요? 왜 어디서 났냐고 물어요?', "You know this rod? Why ask where I got it?", { next: 'rod' }),
           opt('father', '아버지 대예요. 어디서 났는지는 상관없잖아요', "It's my father's. Where it came from is my business", {
             say: ['아버지 대예요. 어디서 났는지는 도현수 씨가 상관할 일 아니고요.', "It's my father's rod. Where it came from isn't your concern."], next: 'father' }),
@@ -50,9 +50,9 @@ export const TALKS_N18: StoryTalkDef[] = [
       }),
       side: scene([
         line(H, '말 길게 안 해서 좋네.', "Good. You don't talk long."),
-        line(H, '거기. 내 옆.', "There. Next to me."),
+        line(H, '거기, 내 옆에 서.', "There. Next to me."),
         line(P, '크기로 겨뤄요?', "Are we competing on size?"),
-        line(H, '몇 센티냐, 누가 먼저냐, 그런 건 안 봐. 어떻게 던지고 어떻게 거는지만 본다.', "Centimeters, who's first — I don't care about that. Only how you cast and how you set the hook."),
+        line(H, '몇 센티냐, 누가 먼저냐, 그런 건 안 봐. 어떻게 던지고 어떻게 거는지만 봐.', "Centimeters, who's first — I don't care about that. Only how you cast and how you set the hook."),
       ], {
         end: endTalk({ accept: true, offer: 'side_by_side' }),
         note: ['같은 자리에서 한 마리씩 하자고 했다. 도현수 씨는 턱으로 자기 옆자리를 가리키며, 크기나 순서는 안 보고 던지는 것과 거는 것만 본다고 했다.',
@@ -73,7 +73,7 @@ export const TALKS_N18: StoryTalkDef[] = [
         act(H, 'silence'),
         line(H, '그래, 알 바 아니지. 나도 더 안 물어.', "Right. None of my business. I won't ask again."),
         line(H, '그럼 더 봐야겠네. 그 대가 네 손에서 어떻게 휘는지.', "Then I need to see it even more. How that rod bends in your hands."),
-        line(H, '어깨에 힘 들어가면 대가 먼저 안다.', "Tense your shoulders and the rod will know first."),
+        line(H, '어깨에 힘 들어가면 대가 먼저 알아.', "Tense your shoulders and the rod will know first."),
       ], {
         end: endTalk({ accept: true, offer: 'father_rod' }),
         note: ['아버지 대라고, 어디서 났는지는 상관할 일이 아니라고 쏘아붙였다. 도현수 씨는 잠깐 말이 없다가 더 안 묻겠다고 했다. 대신 그 대가 내 손에서 어떻게 휘는지 더 봐야겠다고.',
@@ -99,7 +99,7 @@ export const TALKS_N18: StoryTalkDef[] = [
     id: 'n18_1_done', questId: 'N18-1', at: 'complete', npcId: H, start: 'start',
     nodes: {
       start: scene([
-        line(H, '…봤다.', "...I saw."),
+        line(H, '…봤어.', "...I saw."),
         line(P, '뭘요?', "Saw what?"),
         line(H, '대는 진짜네.', "The rod's the real thing."),
         line(H, '어깨 힘 빼. 그 대는 힘으로 던지는 대가 아니야.', "Relax your shoulders. That rod isn't one you throw with muscle."),
@@ -109,13 +109,13 @@ export const TALKS_N18: StoryTalkDef[] = [
         choices: [
           opt('compete', '다음엔 제가 더 큰 걸 낚을 거예요', "Next time I'll catch a bigger one", {
             end: endTalk({ complete: 'compete',
-              lineKo: '…그래. 그래야 재밌지.\n\n더 큰 거면 자로 재. 눈대중은 안 쳐 준다. 다음 물때에 이 자리. 그 대 들고 와.',
+              lineKo: '…그래. 그래야 재밌지.\n\n더 큰 거면 자로 재. 눈대중은 안 쳐 줘. 다음 물때에 이 자리로 그 대 들고 와.',
               lineEn: "...Good. That's what makes it fun.\n\nIf it's bigger, measure it. I won't count eyeballing. Next tide, this spot. Bring that rod." }),
             note: ['다음엔 더 큰 걸 낚겠다고 하자 도현수 씨의 눈빛이 바뀌었다. 다음 물때에 이 자리에서 자로 재자고 했다. 다음이 있다는 뜻이었다.', "When I said I'd catch a bigger one next time, something changed in Hyeonsu's eyes. Next tide, this spot, measured with a ruler — there would be a next time."] }),
           opt('concede', '도현수 씨가 낫더라고요. 인정해요', "You're better. I admit it", { next: 'concede' }),
           opt('tip', '아까 그 챔질, 어떻게 한 거예요?', "That hookset earlier — how did you do it?", {
             end: endTalk({ complete: 'ask_tip',
-              lineKo: '…한 번만 보여 준다. 찌가 잠기고 나서 세는 게 아니라, 잠기기 전에 손이 가 있어야 해.\n\n찌가 흔들리는 걸 눈으로 보지 말고 손목으로 들어. 그러면 잠기기 전에 알게 돼. 오늘 너는 눈으로만 봤어.',
+              lineKo: '…한 번만 보여 줄게. 찌가 잠기고 나서 세는 게 아니라, 잠기기 전에 손이 가 있어야 해.\n\n찌가 흔들리는 걸 눈으로 보지 말고 손목으로 들어. 그러면 잠기기 전에 알게 돼. 오늘 너는 눈으로만 봤어.',
               lineEn: "...I'll show you once. You don't count after the float goes under — your hand has to be there before it does.\n\nDon't watch the float wobble with your eyes. Listen with your wrist. Then you'll know before it sinks. Today you only watched with your eyes." }),
             note: ['챔질을 어떻게 했느냐고 물었다. 도현수 씨는 한 번만 보여 준다며, 찌가 흔들리는 걸 눈이 아니라 손목으로 들으라고 했다.', "I asked how he'd set the hook. He'd show me once, Hyeonsu said — listen to the float's wobble with your wrist, not your eyes."] }),
           opt('nocount', '누가 먼저였는지는 안 셀래요', "I'm not counting who was first", {
@@ -127,7 +127,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       concede: scene([
         line(H, '인정은 받아 둘게.', "I'll take the admission."),
         act(H, 'give', { to: P }),
-        line(H, '술은 내가 산다. 이긴 쪽이 사는 거야.', "Drinks are on me. The winner buys."),
+        line(H, '술은 내가 살게. 이긴 쪽이 사는 거야.', "Drinks are on me. The winner buys."),
         line(P, '…편의점 봉투가 꽤 무겁네요.', "...This convenience-store bag is pretty heavy.", { act: 'receive' }),
       ], {
         end: endTalk({ complete: 'concede',
@@ -142,7 +142,7 @@ export const TALKS_N18: StoryTalkDef[] = [
         line(P, '(그러면서도 도현수 씨는 돌아서기 전에 내 대를 한 번 더 본다…)', "(Even so, before turning away, Hyeonsu looks at my rod once more...)"),
       ], {
         end: endTalk({ complete: 'no_count',
-          lineKo: '다음엔 세. 세야 늘어. 오늘은… 오늘은 됐다.',
+          lineKo: '다음엔 세. 세야 늘어. 오늘은… 오늘은 됐어.',
           lineEn: "Count next time. Counting is how you improve. Today... today's fine." }),
         note: ['누가 먼저였는지는 안 세겠다고 했다. 도현수 씨는 자기는 셌다고, 내 챔질이 반 박자 늦었다고 했다. 그래도 돌아서기 전에 내 대를 한 번 더 봤다.',
           "I said I wouldn't count who was first. Hyeonsu said he had — my hookset was half a beat late. But before turning away, he looked at my rod once more."],
@@ -190,7 +190,7 @@ export const TALKS_N18: StoryTalkDef[] = [
           "I agreed to read from the back row. Hear your own lot called from the front and your legs lock up, Hyeonsu said — from the back it sounds like someone else's, and that's how you read it properly."],
       }),
       here: scene([
-        line(H, '견습. 중개인 밑에서.', "Apprentice. Under a broker."),
+        line(H, '중개인 밑에서 견습하고 있어.', "Apprentice. Under a broker."),
         line(H, '명찰도 없어. 아직 이름 걸고 손 드는 사람은 아니야.', "No name tag, even. I'm not someone who raises a hand on his own name yet.", { act: 'look_away' }),
         line(P, '속초에 계시는 줄 알았어요.', "I thought you were in Sokcho."),
         line(H, '속초에선 다들 날 할아버지 얼굴로 봐. 여기선 아무도 안 봐. 그게 편해. 너도 오늘은 그냥 뒷줄 사람이야.', "In Sokcho everyone sees my grandfather's face on me. Here nobody looks. That's easier. Today you're just someone in the back row too."),
@@ -254,7 +254,7 @@ export const TALKS_N18: StoryTalkDef[] = [
           opt('nocut', '수수료는 됐어요. 배운 걸로 충분해요', "No fee. What I learned is enough", {
             say: ['수수료는 됐어요. 오늘은 뒷줄에서 배운 걸로 충분해요.', "Forget the fee. What I learned in the back row today is enough."],
             end: endTalk({ complete: 'no_cut',
-              lineKo: '…공짜로 배우면 버릇 된다.\n\n빚으로 달아 둘게. 견습이 계원한테 진 빚. 갚을 때까지 너는 뒷줄 단골이야.',
+              lineKo: '…공짜로 배우면 버릇 돼.\n\n빚으로 달아 둘게. 견습이 계원한테 진 빚. 갚을 때까지 너는 뒷줄 단골이야.',
               lineEn: "...Learning for free becomes a habit.\n\nI'll put it on a tab. An apprentice's debt to a co-op member. Until it's paid off, you're a back-row regular." }),
             note: ['수수료는 됐다고 했다. 도현수 씨는 공짜로 배우면 버릇 된다면서도 꺼냈던 지갑을 도로 넣고, 빚으로 달아 두겠다고 했다.', "I said no fee. Learning for free becomes a habit, Hyeonsu said — but he put his wallet back and said he'd keep it as a debt."] }),
         ],
@@ -262,7 +262,7 @@ export const TALKS_N18: StoryTalkDef[] = [
           "I put up two lots and read the hammer prices with Hyeonsu from the back row. I got half right, he got half. Not bad for a first time, he said."],
       }),
       cut: scene([
-        line(H, '…중개 수수료라 이거지. 반.', "...A broker's commission, huh. Half."),
+        line(H, '…중개 수수료라 이거지. 반 줄게.', "...A broker's commission, huh. Half."),
         act(H, 'give', { to: P }),
         line(H, '견습 몫에서 나가는 거야. 아깝다는 소리는 안 해.', "It's coming out of the apprentice's share. I won't say I'll miss it."),
       ], {
@@ -282,7 +282,7 @@ export const TALKS_N18: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(P, '도현수 씨? 포항엔 어쩐 일이에요?', "Hyeonsu? What brings you to Pohang?"),
-        line(H, '채록 돕는다.', "I'm helping with the oral history."),
+        line(H, '채록 도우러 왔어.', "I'm helping with the oral history."),
         line(P, '노인분들 이야기 받아 적는 거요? 그걸 어떻게 알았어요?', "Writing down the elders' stories? How did you know about that?"),
         line(H, '소문났어. …노인들이 나를 좋아하거든.', "Word got around. ...Old folks like me."),
         line(P, '포항 분들이요?', "The people in Pohang?"),
@@ -352,7 +352,7 @@ export const TALKS_N18: StoryTalkDef[] = [
     id: 'n18_3_done', questId: 'N18-3', at: 'complete', npcId: H, start: 'start',
     nodes: {
       start: scene([
-        line(H, '…네가 놓친 거 세 줄.', "...Three lines you missed."),
+        line(H, '…네가 놓친 게 세 줄이야.', "...Three lines you missed."),
         line(P, '도현수 씨가 놓친 건 두 줄이고요.', "And two that you missed."),
         line(H, '둘이 적으니까 되네.', "With two of us writing, it works.", { act: 'look_away' }),
         line(P, '그런데 글씨는 도현수 씨가 훨씬 곱던데요. 좀 억울해요.', "But your handwriting's much neater than mine. That stings a little."),
@@ -409,7 +409,7 @@ export const TALKS_N18: StoryTalkDef[] = [
         line(P, '도현수 씨도요? 왜요?', "You too? Why?"),
         line(H, '혼자 보면 반은 놓쳐. 값은 내가 봐. 바닥은 네가 봐.', "Look alone and you miss half. I'll look at the price. You look at the bottom."),
         line(P, '저는 바닥이요?', "I get the bottom?"),
-        line(H, '그리고 배값 맞추려면 네 물건도 좀 팔아야 할 거야. 네 건쯤.', "And to get near the price, you'll need to sell some of your catch. About four lots."),
+        line(H, '그리고 배값 맞추려면 네 물건도 네 건쯤은 팔아야 할 거야.', "And to get near the price, you'll need to sell some of your catch. About four lots."),
       ], {
         choices: [
           opt('split', '좋아요. 바닥은 제가, 값은 도현수 씨가요', "Fine. I'll take the bottom, you take the price", {
@@ -445,7 +445,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       }),
       bottom: scene([
         line(H, '올려 둔 배면 밑으로 들어가서 보고, 물에 떠 있으면 배 안 바닥부터 봐.', "If it's up on blocks, get underneath. If it's in the water, start from the floor inside."),
-        line(H, '물 고인 자국, 칠을 새로 바른 자리.', "Marks where water's pooled. Places with fresh paint."),
+        line(H, '물 고인 자국하고 칠을 새로 바른 자리를 봐.', "Marks where water's pooled. Places with fresh paint."),
         line(P, '새로 칠한 데가 왜요?', "Why fresh paint?"),
         line(H, '제일 수상하지. 감출 게 있으니까 칠하는 거거든.', "That's the most suspicious. You paint because there's something to hide."),
       ], {
@@ -476,7 +476,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       start: scene([
         line(H, '…균열 찾았네.', "...You found the crack."),
         line(P, '칠 밑에 있었어요. 두드리니까 소리가 달랐어요.', "It was under the paint. It sounded different when I tapped it."),
-        line(H, '나는 견적 항목. 인건비 줄이 부풀어 있었어.', "I got the estimate item. The labor line was padded."),
+        line(H, '나는 견적에서 찾았어. 인건비 줄이 부풀어 있었어.', "I got the estimate item. The labor line was padded."),
         line(P, '저는 그건 하나도 못 봤어요.', "I didn't catch that at all."),
         line(H, '둘이 보니까 되네.', "Looking together, it works.", { act: 'look_away' }),
       ], {
@@ -525,16 +525,16 @@ export const TALKS_N18: StoryTalkDef[] = [
       start: scene([
         line(H, '이거.', "This."),
         line(P, '이게 뭐예요? 자료가 한 뭉치네요.', "What is it? That's quite a stack of papers."),
-        line(H, '반대편 자료야. 낚시공원.', "The opposition's material. On the fishing park."),
+        line(H, '낚시공원 반대편 자료야.', "The opposition's material. On the fishing park."),
         line(P, '표결하는 그거요? 이걸 왜 저한테…', "The one that's going to a vote? Why bring this to me..."),
         line(H, '네 말이 맞으면 내가 진 거잖아.', "If you're right, then I've lost."),
         line(P, '…그런데도 들고 오셨어요?', "...And you brought it anyway?"),
         line(H, '…그래도 같이 정리하자.', "...Let's sort it out together anyway.", { act: 'look_away' }),
-        line(H, '자료에 붙일 조간대 표본도 필요해. 세 점. 물 빠질 때.', "We'll need intertidal samples to attach, too. Three. When the tide's out."),
+        line(H, '자료에 붙일 조간대 표본도 세 점 필요해. 물 빠질 때 모아.', "We'll need intertidal samples to attach, too. Three. When the tide's out."),
       ], {
         choices: [
-          opt('sort', '좋아요. 찬성은 제가, 반대는 도현수 씨가요', "Good. I'll take the for side, you the against", {
-            say: ['좋아요. 찬성은 제가, 반대는 도현수 씨가요. 밤새 해 봐요.', "All right. I'll take the case for, you take the case against. Let's go all night."], next: 'sort' }),
+          opt('sort', '좋아요. 찬반 하나씩 맡아서 같이 정리해요', "Good. We take a side each and sort it together", {
+            say: ['좋아요. 찬성 하나, 반대 하나씩 맡아서 밤새 해 봐요.', "All right. One of us takes the case for, the other the case against. Let's go all night."], next: 'sort' }),
           opt('side', '그럼 도현수 씨는 어느 쪽인데요?', "So which side are you on?", {
             say: ['제 말이 맞으면 진 거라니. 그럼 도현수 씨는 어느 쪽인데요?', "If I'm right, you've lost? Then which side are you actually on?"], next: 'side' }),
           opt('samples', '조간대 표본은 왜 붙여요?', "Why attach intertidal samples?", {
@@ -545,9 +545,20 @@ export const TALKS_N18: StoryTalkDef[] = [
         note: ['낚시공원 표결을 앞두고 도현수 씨가 반대편 자료 뭉치를 들고 왔다. 내 말이 맞으면 자기가 진 거라면서도, 같이 정리하자고 했다. 자료에 붙일 조간대 표본 세 점도 물 빠질 때 모아야 한다고.',
           "On the eve of the fishing-park vote, Do Hyeonsu showed up with a stack of the opposition's material. If I'm right, he's lost, he said — but let's sort it out together anyway. We'd also need three intertidal samples, gathered at low tide."],
       }),
+      // 398 — 낚시공원 설명회(M5-05)에서 「바다 쪽 말이 더 남았어요」를 고른 주인공도 있다 — 반대 쪽을 내가 쓰는 길도 연다
       sort: scene([
-        line(H, '…그래. 반대쪽 말은 내가 써.', "...Fine. I'll write up the opposition."),
-        line(H, '바다 얘기는 채록하면서 노인들한테 많이 들었어.', "I heard plenty about the sea from the elders during the oral history."),
+        line(H, '…그래. 하나씩 맡자. 넌 어느 쪽 쓸 건데?', "...Fine. One side each. Which one are you writing?"),
+      ], {
+        choices: [
+          opt('for_me', '찬성은 제가, 반대는 도현수 씨가요', "I'll take the for side, you the against", {
+            say: ['찬성은 제가 쓸게요. 반대는 도현수 씨가 맡아요.', "I'll write the case for. You take the case against."], next: 'sort_for' }),
+          opt('against_me', '제가 반대 쪽을 써 볼게요', "I'll have a go at the case against", {
+            say: ['제가 반대 쪽을 써 볼게요. 찬성은 도현수 씨가 맡아요.', "I'll have a go at the case against. You take the case for."],
+            flags: ['choice.n18_5_wrote_against'], next: 'sort_against' }),
+        ],
+      }),
+      sort_for: scene([
+        line(H, '반대쪽 말은 내가 써. 바다 얘기는 채록하면서 노인들한테 많이 들었어.', "I'll write up the opposition. I heard plenty about the sea from the elders during the oral history."),
         line(P, '밤새 걸리겠네요.', "This'll take all night."),
         line(H, '커피는 네가 타. 나는 졸면 반대 논리가 물러지거든.', "You make the coffee. If I nod off, my case against goes soft."),
       ], {
@@ -555,11 +566,21 @@ export const TALKS_N18: StoryTalkDef[] = [
         note: ['찬성은 내가, 반대는 도현수 씨가 맡기로 했다. 그는 자료 뭉치를 반으로 가르며, 바다 얘기는 채록 때 노인들한테 많이 들었다고 했다. 커피는 내가 타기로.',
           "We split it: I'd take the case for, Hyeonsu the case against. Dividing the stack in half, he said he'd heard plenty about the sea from the elders. Coffee was on me."],
       }),
+      sort_against: scene([
+        line(H, '…반대를 네가?', '...You, against?', { act: 'peer' }),
+        line(H, '그럼 찬성은 내가 써. 일자리 얘기는 부산 경매장 뒷줄에서 많이 들었어.', "Then I'll write the case for. I heard plenty about jobs from the back row at the Busan auction."),
+        line(P, '밤새 걸리겠네요.', "This'll take all night."),
+        line(H, '커피는 네가 타. 나는 졸면 찬성 논리가 물러지거든.', "You make the coffee. If I nod off, my case for goes soft."),
+      ], {
+        end: endTalk({ accept: true, offer: 'sort_both' }),
+        note: ['반대 쪽은 내가 써 보겠다고 했다. 도현수 씨는 잠깐 나를 보더니, 그럼 찬성은 자기가 쓰겠다며 자료 뭉치를 반으로 갈랐다. 커피는 내가 타기로.',
+          "I said I'd try writing the case against. Hyeonsu looked at me a moment, then said he'd take the case for, and split the stack in half. Coffee was on me."],
+      }),
       side: scene([
         line(H, '…말 안 해. 표결에서 봐.', "...Not telling. You'll see at the vote."),
         line(H, '어느 쪽이든, 반대편 얘기를 모르고 손 들면 그건 그냥 편 드는 거야.', "Either way, raise your hand without knowing the other side's case, and you're just picking a team."),
         line(P, '그래서 저도 그쪽 자료를 읽으라는 거죠?', "So you want me to read your side's material too?"),
-        line(H, '끝까지.', "To the end."),
+        line(H, '끝까지 읽어.', "To the end."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_side' }),
         note: ['도현수 씨에게 어느 쪽이냐고 물었지만, 그는 표결에서 보라고만 했다. 반대편 얘기를 모르고 손 들면 그냥 편 드는 거라며, 내게도 끝까지 읽으라고 했다.',
@@ -596,13 +617,13 @@ export const TALKS_N18: StoryTalkDef[] = [
     id: 'n18_5_done', questId: 'N18-5', at: 'complete', npcId: H, start: 'start',
     nodes: {
       start: scene([
-        line(H, '…됐다.', "...Done."),
+        line(H, '…끝났어.', "...Done."),
         line(P, '날이 밝았네요.', "It's light out already."),
-        line(H, '찬성 쪽, 빈 데 없지?', "The case for — no gaps left?"),
+        line(H, '네 쪽, 빈 데 없지?', "Your side — no gaps left?"),
         line(P, '도현수 씨가 짚어 준 두 군데는 메웠어요.', "I filled the two holes you pointed out."),
         line(H, '그럼 됐어. 표결에서 보자.', "Then that's it. See you at the vote.", { act: 'look_away' }),
         line(P, '어느 쪽인지는요?', "And which side you're on?"),
-        line(H, '그때.', "Then."),
+        line(H, '그때 봐.', "Then."),
       ], {
         choices: [
           opt('thanks', '자료 들고 와 줘서 고마워요', "Thanks for bringing the material", {
@@ -625,8 +646,8 @@ export const TALKS_N18: StoryTalkDef[] = [
           opt('copy', '정리한 자료, 계에도 한 부 남겨요', "Let's leave a copy with the co-op", {
             say: ['정리한 자료, 계에도 한 부 남겨요. 다음 사람을 위해서요.', "Let's leave a copy of what we sorted with the co-op. For whoever comes next."], next: 'copy' }),
         ],
-        note: ['도현수 씨는 반대 논리를, 나는 찬성 논리를 맡아 밤새 자료를 정리했다. 새벽이 되도록 둘 다 어느 쪽인지 말하지 않았고, 그는 표결에서 보자고만 했다.',
-          "Hyeonsu took the case against and I the case for, and we sorted the material all night. By dawn neither of us had said which side we were on — we'll see at the vote, was all he said."],
+        note: ['도현수 씨와 찬반을 하나씩 나눠 맡아 밤새 자료를 정리했다. 새벽이 되도록 둘 다 어느 쪽인지 말하지 않았고, 그는 표결에서 보자고만 했다.',
+          "Hyeonsu and I took a side each and sorted the material all night. By dawn neither of us had said which side we were on — we'll see at the vote, was all he said."],
       }),
       copy: scene([
         line(H, '…계에? 표결 끝나면 아무도 안 볼걸.', "...The co-op? Nobody will look at it after the vote."),
@@ -654,9 +675,9 @@ export const TALKS_N18: StoryTalkDef[] = [
         line(P, '위반이요? 저는 그냥 라벨인 줄…', "A violation? It just looks like a label to me..."),
         line(H, '라벨 원산지 칸, 좀 이상하지 않아?', "The origin box on the label — doesn't it look a bit off?", { act: 'peer' }),
         line(P, '(가까이 보니, 그 칸만 종이가 살짝 들떠 있다.)', "(Up close, that one box is lifting slightly off the paper.)"),
-        line(H, '검사원 시험 준비해. 나.', "I'm studying for the inspector's exam. Me."),
+        line(H, '나, 검사원 시험 준비해.', "I'm studying for the inspector's exam. Me."),
         line(P, '검사원이요?', "Inspector?"),
-        line(H, '…같이 확인해. 그리고 네 물건은 원산지 적어서 올려. 세 건. 직접 마련한 걸로만.', "...Check it with me. And put up your own goods with the origin written. Three lots. Only things you got yourself."),
+        line(H, '…같이 확인해. 그리고 네 물건은 직접 마련한 걸로만 세 건, 원산지 적어서 올려.', "...Check it with me. And put up your own goods with the origin written. Three lots. Only things you got yourself."),
       ], {
         choices: [
           opt('check', '좋아요, 같이 봐요. 어디부터 보면 돼요?', "Sure, let's look. Where do I start?", { next: 'check' }),
@@ -720,7 +741,7 @@ export const TALKS_N18: StoryTalkDef[] = [
     id: 'n18_6_done', questId: 'N18-6', at: 'complete', npcId: H, start: 'start',
     nodes: {
       start: scene([
-        line(H, '한 건 확인.', "One case confirmed."),
+        line(H, '한 건 확인했어.', "One case confirmed."),
         line(P, '덧붙인 라벨, 사진도 남겼어요. 제 물건 세 건도 원산지 적어서 올렸고요.', "I kept a photo of the stuck-on label. And I put up my three lots with the origin written."),
         line(H, '봤어. 깨끗하더라.', "I saw. Clean."),
         line(H, '검사원 눈이지. 어촌계장 손자가 아니라.', "That's an inspector's eye. Not the co-op chief's grandson's."),
@@ -753,7 +774,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       proud: scene([
         line(H, '…그 말 처음 들어. 할아버지한테도.', "...First time I've heard that. Not even from my grandfather."),
         act(H, 'silence'),
-        line(H, '이거. 원서. 사진이 좀 굳었지.', "This. My application. The photo's a bit stiff, huh."),
+        line(H, '이거, 원서야. 사진이 좀 굳었지.', "This. My application. The photo's a bit stiff, huh."),
         line(P, '조금요.', "A little."),
       ], {
         end: endTalk({ complete: 'proud',
@@ -774,7 +795,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       start: scene([
         line(H, '의자 날라.', "Carry chairs."),
         line(P, '도현수 씨? 공동작업장 앞에 웬 의자가 이렇게…', "Hyeonsu? Why are there so many chairs in front of the workshop..."),
-        line(H, '재개관식이잖아. 백 개.', "It's the reopening ceremony. A hundred of them."),
+        line(H, '재개관식이잖아. 의자만 백 개야.', "It's the reopening ceremony. A hundred of them."),
         line(P, '백 개요?', "A hundred?"),
         line(H, '비품도 세 개 만들어야 하고. 그건 네 몫이야.', "And three pieces of equipment need making. That part's yours."),
         line(P, '제 이름으로 여는 거니까요?', "Because it's opening under my name?"),
@@ -857,7 +878,7 @@ export const TALKS_N18: StoryTalkDef[] = [
           opt('lesson', '의자 나르는 것도 요령이 있더라고요', "There's a knack to carrying chairs, too", {
             say: ['의자 나르는 것도 요령이 있더라고요. 도현수 씨가 빨랐어요.', "Even carrying chairs takes a knack. You were faster."],
             end: endTalk({ complete: 'lesson',
-              lineKo: '두 개씩. 허리 말고 다리. 할머니가 가르쳐 준 거야.\n\n무거운 건 몸에 붙여서 들어. 팔 뻗고 들면 반도 못 가. 짐은 드는 게 아니라 껴안는 거야.',
+              lineKo: '두 개씩 들고, 허리 말고 다리로 들어. 할머니가 가르쳐 준 거야.\n\n무거운 건 몸에 붙여서 들어. 팔 뻗고 들면 반도 못 가. 짐은 드는 게 아니라 껴안는 거야.',
               lineEn: "Two at a time. Legs, not back. My grandmother taught me that.\n\nHold heavy things close to your body. Lift with your arms out and you won't get halfway. You don't lift a load, you hug it." }),
             note: ['의자 나르는 요령을 물었다. 도현수 씨는 두 개씩, 허리 말고 다리로 들라고, 할머니가 가르쳐 준 거라고 했다. 짐은 드는 게 아니라 껴안는 거라고.', "I asked his knack for carrying chairs. Two at a time, legs not back, Hyeonsu said — his grandmother taught him. You don't lift a load, you hug it."] }),
           opt('compete', '다음 대결은 재개관 대회예요. 심판은 남궁현 씨', "Our next contest is the reopening tournament. Namgung Hyeon judges", {
@@ -885,7 +906,7 @@ export const TALKS_N18: StoryTalkDef[] = [
       wage: scene([
         line(H, '…이 와중에 품삯?', "...Wages, at a time like this?"),
         act(H, 'laugh'),
-        line(H, '나와. 계에서. 일당 기준으로.', "It's paid. By the co-op. At the day rate."),
+        line(H, '계에서 일당 기준으로 나와.', "It's paid. By the co-op. At the day rate."),
         act(H, 'give', { to: P }),
       ], {
         end: endTalk({ complete: 'daily_wage',

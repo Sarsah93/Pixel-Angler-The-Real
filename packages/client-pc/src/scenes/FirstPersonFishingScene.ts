@@ -113,6 +113,7 @@ import type { Fp3dEndInfo, Fp3dGameFish, Fp3dShape, Fp3dScreen, Fp3dSnagInfo, Fp
 import { FP3D_PAUSED } from '../fp3d/Fp3dPaused.js';
 import { RodHolderWindows } from './field/RodHolderWindows.js';
 import type { ParkRequest } from './field/RodHolderSystem.js';
+import { BOAT_PASS_KO, type FpTrafficBoat } from './field/BoatTraffic.js';   // 398 배와 낚시 줄
 import { loadSettings } from './SettingsScene.js';
 import { t } from '../i18n/I18n.js';
 import { isGod } from '../dev/DevMode.js';
@@ -1345,6 +1346,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     if (this.dragInMode) dt *= TUNING.fightPhys.dragInTimeScale;
 
     // 실시간 날씨 파티클 (비/눈/안개)
+    this.stepBoatTraffic(deltaMs);   // 398 운항하는 배(실제 시간 — 끌어오기 느린 화면과 상관없이)
     this.stepFp3d(dt);   // 373 3D 화면(엔진 한 프레임 · 화면 텍스처)
     this.watchFp3dFps(deltaMs);
 
@@ -3965,6 +3967,50 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     return Math.max(minM + 10, Math.min(byReel, byLine));
   }
 
+  // ── 398 배와 낚시 줄 — 필드의 배가 1인칭 동안에도 다니고, 바라보는 쪽을 지나가면 3D 무대에 보인다 ──
+  private trafficBuf: FpTrafficBoat[] = [];
+
+  /** 한 프레임 — 필드에 내 줄 끝을 알리고(닿으면 필드가 `boatContact`를 부른다) · 필드의 배를 무대 칸 좌표로 엔진에 넘긴다 */
+  private stepBoatTraffic(deltaMs: number): void {
+    const layer = this.fp3d, api = layer?.api, stage = this.cfg.stage;
+    if (!layer || !api || !stage) return;
+    const field = this.scene.get('RegionFieldScene') as unknown as { fpTraffic?: (dtMs: number, end: { x: number; y: number } | null) => readonly FpTrafficBoat[] } | null;
+    if (!field?.fpTraffic) return;
+    // 줄 끝은 흘리는 동안 · 싸우는 동안만(메뉴 · 가이드를 연 동안 · 구멍치기는 배가 닿지 않는다)
+    const live = (this.fpState === 'drift' || this.fpState === 'fighting') && !this.guideHub && !this.fpPause && !this.cfg.hole;
+    const e = live ? api.lineEnd() : null;
+    const boats = field.fpTraffic(deltaMs, e ? { x: e[0] + stage.x0, y: e[1] + stage.y0 } : null);
+    const out = this.trafficBuf;
+    out.length = Math.min(6, boats.length);
+    for (let i = 0; i < out.length; i++) {
+      const b = boats[i]!, o = (out[i] ??= { tx: 0, ty: 0, heading: 0, lenM: 0, beamM: 0, hull: 0 });
+      o.tx = b.tx - stage.x0; o.ty = b.ty - stage.y0; o.heading = b.heading; o.lenM = b.lenM; o.beamM = b.beamM; o.hull = b.hull;
+    }
+    layer.ext.traffic = out;
+  }
+
+  /**
+   * 398 — 지나가는 배가 내 줄 끝에 닿았다(필드가 부른다 — 사용자 「찌에 닿으면 그냥 회수」).
+   * 흘리는 중이면 잃는 것 없이 걷고 필드로 · 싸우는 중이면 고기만 놓친다(채비는 그대로 — 엔진 `end('boat')` → `onFp3dEnd`).
+   */
+  boatContact(): void {
+    if (this.windowed) { this.registry.set('fp_exit_msg', BOAT_PASS_KO); this.windowRetrieve(); return; }
+    if (this.fpState === 'fighting') { this.fp3d?.api?.end('boat'); return; }
+    if (this.fpState !== 'drift') return;
+    this.fpState = 'result';   // 입질 · 입력 막기
+    this.biteSeq.reset();
+    this.pendingFish = null;
+    this.reeling = false;
+    this.floatSinkM = 0;
+    this.snagStuck = null;   // 바닥에 걸려 있던 채비도 배가 끌어 풀었다(떠날 때 끊지 않는다)
+    const faults = this.rollGearWear();   // 한 사이클(던지고 걷기)의 마모 · 고장 — 평소 회수와 같다
+    LedgerStore.gear(`${BOAT_PASS_KO}${faults.length ? ` · ${faults.join(', ')}` : ''}`);
+    this.stateText.setText(BOAT_PASS_KO);
+    if (this.fp3d?.api) { showFpMissed(this, '배가 지나간다', []); this.missedShown = true; this.fp3dSay?.setVisible(false); }
+    this.registry.set('fp_exit_msg', BOAT_PASS_KO);
+    this.time.delayedCall(1400, () => this.exitToField());
+  }
+
   /** 엔진이 싸움을 끝냈다 — 결과는 게임 규칙(쿨러 · 손실 · 기록 · 칭호) */
   private onFp3dEnd(info: Fp3dEndInfo): void {
     if (this.fpState !== 'fighting' || !this.hookedFish) return;
@@ -4018,6 +4064,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       return;
     }
     if (ev === 'injury') { this.failAndExit(FRACTURE_NO_FISHING_KO, '부목을 대고 병원에 가야 한다'); return; }
+    if (ev === 'boat') {
+      // 398 지나가는 배가 줄을 걸었다 — 고기는 놓치고 채비는 그대로
+      LedgerStore.lost('escaped');
+      this.failAndExit('배가 줄을 걸고 지나갔다', '고기는 놓쳤다');
+      return;
+    }
     if (ev === 'rod_drop') {
       // 373 E 대가 손에서 빠지며 줄이 터지고 고기는 달아났다 · 30%면 초릿대도 부서진다
       const tip = this.onRodDropped(true);

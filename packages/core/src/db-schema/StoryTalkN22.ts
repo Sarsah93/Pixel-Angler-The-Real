@@ -757,7 +757,7 @@ export const TALKS_N22: StoryTalkDef[] = [
           opt('careful', '훑고 나서 캘게요. 조심할게요', "Look first, then dig. I'll be careful", { end: endTalk({ accept: true, offer: 'ask_safety' }),
             note: ['폐채석장이 위험하지 않으냐고 물었다. 깎아 낸 벽 아래는 피하고, 평평한 데서 주변부터 훑은 다음 캐라고 했다.', 'I asked if the quarry was dangerous. Avoid the cut walls, she said; on flat ground, look around first and dig after.'] }),
           opt('scared', '그런 데는 무서워서 못 가겠어요', "That's too frightening for me", {
-            say: ['…솔직히 그런 데는 무서워서 못 가겠어요. 이번 일은 못 하겠습니다.', "...Honestly, a place like that frightens me. I can't take this one on."], next: 'refuse' }),
+            say: ['…솔직히 그런 데는 무서워서 못 가겠어요. 이번 일은 못 하겠어요.', "...Honestly, a place like that frightens me. I can't take this one on."], next: 'refuse' }),
         ],
       }),
       refuse: scene([
@@ -916,7 +916,7 @@ export const TALKS_N22: StoryTalkDef[] = [
         line(P, '속초 텃밭이요. 몇 군데 둘러봤는데, 거기가 제일 손이 자주 가서요.', "My patch in Sokcho. I looked at a few places, but that's where I go most often."),
         line(HN, '잘 골랐네요. 뭐가 나올 것 같아요?', 'Good choice. What do you think will come up?', { act: 'nod' }),
         line(P, '모르겠어요. 그래서 자꾸 들여다보게 돼요.', "No idea. That's why I keep going to look."),
-        line(HN, '심었네요. 수확 약속. 안 나와도 와요.', 'You planted them. Promise me the harvest. Come even if nothing comes up.'),
+        line(HN, '심었네요. 수확하면 가져와요. 안 나와도 와요.', 'You planted them. Promise me the harvest. Come even if nothing comes up.'),
         line(P, '안 나와도요?', 'Even if nothing does?'),
         line(HN, '그게 약속이에요.', "That's the promise."),
       ], {
@@ -977,7 +977,7 @@ export const TALKS_N22: StoryTalkDef[] = [
         act(HN, 'silence'),
         line(HN, '그럼 이제 마무리해요.', "Then it's time to finish it."),
         line(P, '마무리요?', 'Finish it?'),
-        line(HN, '세간 다섯 점이요. 전부 손으로 만들어서, 집에 자리 잡아 줘요.', 'Five household pieces. Make them all by hand and give them their places at home.'),
+        line(HN, '세간 다섯 점을 전부 손으로 만들어서, 집에 자리 잡아 줘요.', 'Five household pieces. Make them all by hand and give them their places at home.'),
         line(HN, '돌아올 곳이 됐으면 집들이예요. 저도 갈게요. 다들 부르세요.', "Once it's somewhere you come back to, you have a housewarming. I'll come. Invite everyone."),
         line(P, '집들이요? 제 방에서요?', 'A housewarming? In my room?'),
       ], {
@@ -1053,7 +1053,7 @@ export const TALKS_N22: StoryTalkDef[] = [
         line(HN, '…네 번째는 이 집이네요.', '...So the fourth one is this house\'s.'),
       ], {
         choices: [
-          opt('home', '돌아올 곳. 그 말을 이제 알아요', 'Somewhere to come back to. Now I know what that means', { next: 'home' }),
+          opt('home', '돌아올 곳이라는 말, 이제 알아요', 'Somewhere to come back to. Now I know what that means', { next: 'home' }),
           opt('lesson', '마무리 순서, 다음 사람한테 가르쳐야겠어요', 'I should teach the next person the order', {
             say: ['집을 마무리하는 순서, 다음 사람한테 가르쳐야겠어요.', 'The order for finishing a home — I should teach it to the next person.'],
             end: endTalk({ complete: 'lesson',

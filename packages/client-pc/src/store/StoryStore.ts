@@ -19,7 +19,7 @@ import { LedgerStore } from './LedgerStore.js';
 import { getFireRecipe,
   STORY_QUESTS, getStoryQuest, lastMainQuestOfChapter, JOURNAL_PAGES, journalCatchMatches, STORY_ARCS, getStoryArc,
   seasonOfMonth, createDefaultReputation, clampHarbor, clampSea, canSell, canConsign, provenanceOf, TUNING,
-  spotKindSatisfies, SPOT_KIND_LABEL, QUEST_ITEM_DROPS, getQuestItem,
+  SPOT_KIND_LABEL, QUEST_ITEM_DROPS, getQuestItem, catchObjectiveMiss, objectiveRegionOk,
   dayJobsOfNpc, getDayJob, jobWageMultAt, coopWageMult, coopWeakness, coopAfterLines, coopPreLines, type CoopGrade, type CoopStats, type CoopLine, pickDeliverySpot, deliveryTerms, deliveryMelt, deliveryWage, STORY_DELIVERIES, storyDeliveryOf, type DeliverySpotDef,
   clampAffinity, affinityRewardMult, affinityJobWageMult, canOfferSubQuest, canOfferJobs, choicesFor, choiceVisible,
   getLicenseByType, getSkillById, getStoryNpc, getRegionById, okseonSpareGift, particle,
@@ -196,7 +196,8 @@ export type StoryEvent =
   | { kind: 'activity'; activity: 'butcher' | 'sashimi' | 'forage' | 'craft' | 'cook'; itemId?: string; traded?: boolean; regionId?: string }
   | { kind: 'license'; licenseId: string }
   | { kind: 'trap' }
-  | { kind: 'sell'; traded?: boolean }
+  /** 398차 — `regionId` = 위판한 지역(없으면 지금 서 있는 지역) — 「제주 위판장에 다섯 번」 같은 지역 조건 */
+  | { kind: 'sell'; traded?: boolean; regionId?: string }
   /** 235차 — 텃밭: 심었다 · 거뒀다 (목표 `farm`은 심기를 센다) */
   | { kind: 'farm'; action: 'plant' | 'harvest' | 'care'; cropId: string }
   /** 233차 — 개인 전용 퀘스트 아이템을 찾았다(`rollQuestDrops`가 낸다) */
@@ -1723,10 +1724,11 @@ class StoryStoreManager {
         if (hit === null) {
           // 149차 — **장소 조건만** 어긋난 어획은 조용히 버리지 않고 이유를 알린다.
           //  (조건 라벨이 "방파제에서"인데 아무 데서나 낚고 목표가 안 차면 버그로 읽힌다)
-          if (ev.kind === 'catch' && o.kind === 'catch' && o.spotKind
-            && !spotKindSatisfies(o.spotKind, ev.spotKind)
-            && this.match({ ...o, spotKind: undefined }, ev) !== null) {
-            this.onNotify?.(`[할 일] ${q.titleKo} — ${SPOT_KIND_LABEL[o.spotKind].ko}에서 낚아야 인정됩니다`);
+          if (ev.kind === 'catch' && o.kind === 'catch') {
+            const miss = catchObjectiveMiss(o, ev);
+            if (miss === 'spot' && o.spotKind) this.onNotify?.(`[할 일] ${q.titleKo} — ${SPOT_KIND_LABEL[o.spotKind].ko}에서 낚아야 인정됩니다`);
+            // 398차 — 지역 조건만 어긋난 어획(「제주 대회」를 속초에서 낚음)도 까닭을 알린다
+            else if (miss === 'region' && o.regionId) this.onNotify?.(`[할 일] ${q.titleKo} — ${getRegionById(o.regionId)?.nameKo ?? '그 지역'} 바다에서 낚아야 인정됩니다`);
           }
           // 233차 — 거래품이라서만 빠진 경우도 이유를 알린다
           if (o.ownOnly && (ev.kind === 'activity' || ev.kind === 'sell') && ev.traded
@@ -1763,15 +1765,8 @@ class StoryStoreManager {
   private match(o: StoryObjective, ev: StoryEvent): 'inc' | 'set' | null {
     switch (ev.kind) {
       case 'catch':
-        if (o.kind !== 'catch') return null;
-        if (o.speciesId && o.speciesId !== ev.speciesId) return null;
-        if (o.minCm && ev.lengthCm < o.minCm) return null;
-        if (o.season && !o.season.includes(seasonOfMonth(ev.month))) return null;
-        if (o.method && o.method !== ev.method) return null;
-        if (o.selfCaught && !ev.selfCaught) return null;
-        // 149차 — 장소 조건("방파제에서 낚기")을 실제로 강제한다. 구멍치기는 방파제도 만족.
-        if (o.spotKind && !spotKindSatisfies(o.spotKind, ev.spotKind)) return null;
-        return 'inc';
+        // 398차 — 조건 검사는 core(`catchObjectiveMiss` — 어종 · 크기 · 철 · 방법 · 자가어획 · 지역 · 장소)
+        return o.kind === 'catch' && catchObjectiveMiss(o, ev) === null ? 'inc' : null;
       case 'release':
         if (o.kind !== 'release') return null;
         if (o.speciesId && o.speciesId !== ev.speciesId) return null;
@@ -1781,14 +1776,14 @@ class StoryStoreManager {
         if (o.kind !== map[ev.activity]) return null;
         if (o.itemId && ev.itemId && o.itemId !== ev.itemId) return null;
         if (o.ownOnly && ev.traded) return null;   // 233차 — 까다로운 퀘스트는 직접 마련한 것만
-        if (o.regionId && ev.regionId !== o.regionId) return null;   // 286차 — 「제주 물가에서」 같은 지역 조건
+        if (!objectiveRegionOk(o, ev.regionId)) return null;   // 286차 — 「제주 물가에서」 같은 지역 조건
         return 'inc';
       }
       case 'license': return o.kind === 'license' && (!o.licenseId || o.licenseId === ev.licenseId) ? 'set' : null;
       case 'trap': return o.kind === 'trap' ? 'inc' : null;
       // 235차 — 「심는다」 목표는 심기를 센다(작물을 정하면 그 작물만) · 237차 `farmAction: 'harvest'`는 거두기를 센다
       case 'farm': return o.kind === 'farm' && ev.action === (o.farmAction ?? 'plant') && (!o.itemId || o.itemId === ev.cropId) ? 'inc' : null;
-      case 'sell': return o.kind === 'sell' && !(o.ownOnly && ev.traded) ? 'inc' : null;
+      case 'sell': return o.kind === 'sell' && !(o.ownOnly && ev.traded) && objectiveRegionOk(o, ev.regionId ?? this.host?.currentRegion?.()) ? 'inc' : null;
       // 234차 — 진행 = 가방 보유 수(`setValue`) — 버리면 줄고 다시 주우면 는다
       case 'questItem': return o.kind === 'collect' && o.itemId === ev.itemId ? (this.host?.countItem ? 'set' : 'inc') : null;
       case 'visit': return o.kind === 'visit' && o.placeKey === ev.placeKey ? 'inc' : null;

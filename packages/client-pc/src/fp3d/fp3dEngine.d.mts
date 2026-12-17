@@ -47,6 +47,8 @@ export interface Fp3dExt {
   flowVis?: boolean;
   /** 381 B 구멍치기 — 구멍 수심(m) · 구멍 안 출렁임 진폭(m) · 주기(초) · 헤드랜턴 밝기(루멘 · 없으면 0) */
   hole?: { depth: number; ampM: number; periodS: number; lampLm: number } | null;
+  /** 398 운항하는 배(필드의 배 그대로 · 최대 6) — 무대 칸 좌표 · 뱃머리 방향(라디안 · 0 = 북 · 시계 방향) · 길이 · 폭(m) · 선체 색 */
+  traffic?: readonly { tx: number; ty: number; heading: number; lenM: number; beamM: number; hull: number }[];
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
@@ -72,7 +74,7 @@ export interface Fp3dGameFish {
   runPower?: number;
 }
 
-/** 싸움이 끝났다 — ev = landed · line_break · rub_break · wedge_break · lift_break · hook_off · lift_off · spit · escaped · injury · rod_drop */
+/** 싸움이 끝났다 — ev = landed · line_break · rub_break · wedge_break · lift_break · hook_off · lift_off · spit · escaped · injury · rod_drop · boat(398 — 지나가는 배가 줄을 걸었다 · 게임이 `end('boat')`) */
 export interface Fp3dEndInfo {
   ev: string;
   /** 끊어진 곳 — main · conn · sw · leader · hook */
@@ -162,6 +164,8 @@ export interface Fp3dApi {
   jolt(sec?: number): void;
   /** 다음 프레임에 싸움을 끝낸다 */
   end(ev: string): void;
+  /** 398 물에 든 줄 끝(무대 칸 좌표) — 싸우는 동안은 고기 · 흘리는 동안은 채비 · 구멍치기 · 없으면 null */
+  lineEnd(): [number, number] | null;
   /** 381 A 걸린 채비를 끊는다(떠날 때) — 끊어진 곳(main · conn · sw · leader · hook) · 걸려 있지 않으면 null */
   snagCut(): string | null;
   /** 373 D 들어 보이기를 끝낸다 */

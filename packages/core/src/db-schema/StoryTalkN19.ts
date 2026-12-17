@@ -67,21 +67,21 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '(이름을 빼 달라니… 무슨 사연이 있는 걸까.)', '(Leave his name out... I wonder what the story is.)'),
       ], {
         choices: [
-          opt('carry', '지나는 길에 놓고 오겠습니다. 이름은 빼고요.', "I'll drop it off on my way. Your name stays out of it.", {
-            say: ['알겠습니다. 지나는 길에 놓고 오겠습니다. 이름은 빼고요.', "All right. I'll drop it off on my way. Your name stays out of it."],
+          opt('carry', '지나는 길에 놓고 올게요. 이름은 빼고요.', "I'll drop it off on my way. Your name stays out of it.", {
+            say: ['알겠어요. 지나는 길에 놓고 올게요. 이름은 빼고요.', "All right. I'll drop it off on my way. Your name stays out of it."],
             stance: 'giver', aff: { [TAK]: 0.04 }, end: endTalk({ accept: true, offer: 'carry',
               lineKo: '…그래. 이름은 빼고. 두고만 와라. 무슨 말을 듣든 그냥 듣고 오고.',
               lineEn: "...Right. Leave the name out. Just leave it there. Whatever you hear, just hear it and come back." }),
             note: ['이름은 빼고 지나는 길에 놓고 오겠다고 했다. 탁만수 씨는 두고만 오라고, 무슨 말을 듣든 그냥 듣고 오라고 했다.',
               "I said I'd drop it off on my way and keep his name out of it. Mansu told me to just leave it, and to simply listen to whatever I heard."] }),
-          opt('what_for', '받침 하나로 얼음이 그렇게 달라집니까?', 'Does one rest really make that much difference to the ice?', {
-            say: ['받침 하나로 얼음이 그렇게 달라집니까?', 'Does one rest really make that much difference to the ice?'],
+          opt('what_for', '받침 하나로 얼음이 그렇게 달라져요?', 'Does one rest really make that much difference to the ice?', {
+            say: ['받침 하나로 얼음이 그렇게 달라져요?', 'Does one rest really make that much difference to the ice?'],
             stance: 'mid', next: 'rest' }),
-          opt('why_not_you', '가까운데, 직접 갖다 드리시면 안 됩니까?', "It's close by. Couldn't you take it to her yourself?", {
-            say: ['공방에서 직판장까지 가까운데요. 직접 갖다 드리시면 안 됩니까?', "The market's close to the workshop. Couldn't you take it to her yourself?"],
+          opt('why_not_you', '가까운데, 직접 갖다 드리시면 안 돼요?', "It's close by. Couldn't you take it to her yourself?", {
+            say: ['공방에서 직판장까지 가까운데요. 직접 갖다 드리시면 안 돼요?', "The market's close to the workshop. Couldn't you take it to her yourself?"],
             stance: 'other', aff: { [TAK]: -0.03 }, flags: ['choice.n19_heard_close'], next: 'close' }),
-          opt('not_sneak', '남의 좌판에 몰래 물건을 두는 건 내키지 않습니다.', "I don't feel right sneaking things onto someone's stall.", {
-            say: ['남의 좌판에 몰래 물건을 두는 건 좀 내키지 않습니다.', "I don't feel right sneaking things onto someone's stall."],
+          opt('not_sneak', '남의 좌판에 몰래 물건을 두는 건 내키지 않아요.', "I don't feel right sneaking things onto someone's stall.", {
+            say: ['남의 좌판에 몰래 물건을 두는 건 좀 내키지 않아요.', "I don't feel right sneaking things onto someone's stall."],
             stance: 'self', aff: { [TAK]: -0.03 }, end: endTalk({ decline: true,
               lineKo: '…몰래가 아니다. 말을 안 할 뿐이지. 됐다, 가 봐라.',
               lineEn: "...It isn't sneaking. It's just not saying. Fine. Off you go." }),
@@ -101,14 +101,14 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '좌판 하는 사람한테 반나절이면, 그게 돈이다.', 'For someone who runs a stall, half a day is money.'),
       ], {
         choices: [
-          opt('fit_level', '그럼 얼음통 밑에 수평 맞춰 넣어 두겠습니다.', "Then I'll fit it under the ice tub, nice and level.", {
-            say: ['그럼 얼음통 밑에 수평 맞춰 넣어 두겠습니다.', "Then I'll fit it under the ice tub, nice and level."],
+          opt('fit_level', '그럼 얼음통 밑에 수평 맞춰 넣어 둘게요.', "Then I'll fit it under the ice tub, nice and level.", {
+            say: ['그럼 얼음통 밑에 수평 맞춰 넣어 둘게요.', "Then I'll fit it under the ice tub, nice and level."],
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({ accept: true, offer: 'ask_rest',
               lineKo: '그래. 기울면 물이 한쪽으로 몰린다. 수평 맞추고, 이름은 빼고.',
               lineEn: 'Good. If it tilts, the water runs to one side. Keep it level, and leave my name out.' }),
             note: ['수평을 맞춰 넣겠다고 하자, 탁만수 씨는 기울면 물이 한쪽으로 몰린다고 일렀다.', "When I said I'd set it level, Mansu warned that if it tilts the water runs to one side."] }),
-          opt('drain_too', '얼음 나르는 김에 정옥선 씨 상자 물도 빼 드리겠습니다.', "While I'm hauling ice, I'll drain Okseon's box too.", {
-            say: ['얼음 나르는 김에 정옥선 씨 상자에 고인 물도 빼 드리겠습니다.', "While I'm hauling ice, I'll drain the water from Okseon's box too."],
+          opt('drain_too', '얼음 나르는 김에 정옥선 씨 상자 물도 빼 드릴게요.', "While I'm hauling ice, I'll drain Okseon's box too.", {
+            say: ['얼음 나르는 김에 정옥선 씨 상자에 고인 물도 빼 드릴게요.', "While I'm hauling ice, I'll drain the water from Okseon's box too."],
             stance: 'other', aff: { [TAK]: 0.02, [OK]: 0.02 }, end: endTalk({ accept: true, offer: 'ask_rest',
               lineKo: '…그래 주면. 그 상자, 혼자 기울이기엔 무겁다. …그 말은 내가 한 거 아니다. 가 봐라.',
               lineEn: "...If you would. That box is heavy to tip on your own. ...I never said that. Go on." }),
@@ -127,7 +127,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '너는 두고만 오면 돼. 그게 너한테도 편하다.', "You just leave it there. That's easier for you too."),
       ], {
         choices: [
-          opt('wont_ask', '알겠습니다. 더 묻지 않겠습니다.', "Understood. I won't ask again.", {
+          opt('wont_ask', '알겠어요. 더 묻지 않을게요.', "Understood. I won't ask again.", {
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({ accept: true, offer: 'why_not_you',
               lineKo: '그래. 얼음 녹기 전에 가라.',
               lineEn: 'Good. Go before the ice melts.' }),
@@ -135,7 +135,7 @@ export const TALKS_N19: StoryTalkDef[] = [
           opt('if_asked', '정옥선 씨가 누가 두고 갔냐 물으시면요?', 'And if Okseon asks who left it?', {
             say: ['그럼 정옥선 씨가 누가 두고 갔냐고 물으시면요?', 'Then what if Okseon asks who left it?'],
             stance: 'mid', next: 'if_asked' }),
-          opt('cant_either', '직접 못 가실 일이면 저도 못 하겠습니다.', "If you can't go yourself, I can't do it either.", {
+          opt('cant_either', '직접 못 가실 일이면 저도 못 하겠어요.', "If you can't go yourself, I can't do it either.", {
             stance: 'self', aff: { [TAK]: -0.05 }, end: endTalk({ decline: true,
               lineKo: '…그래. 너까지 못 가면 이건 평상에서 먼지나 먹겠지. 가 봐라.',
               lineEn: "...Right. If you won't either, it just gathers dust on this bench. Go on." }),
@@ -154,13 +154,13 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그래야 너도 거짓말 안 하고, 그 사람도 거짓말 안 듣지.', 'That way you tell no lie, and she hears none.'),
       ], {
         choices: [
-          opt('before_asked', '묻기 전에 나오겠습니다.', "I'll be out before she asks.", {
+          opt('before_asked', '묻기 전에 나올게요.', "I'll be out before she asks.", {
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({ accept: true, offer: 'if_asked',
               lineKo: '그래. 그게 제일 낫다. 가져가라.',
               lineEn: "Good. That's best. Take it." }),
             note: ['묻기 전에 나오겠다고 했다. 탁만수 씨는 그게 제일 낫다며 천에 싼 받침을 내 쪽으로 밀었다.', "I said I'd be out before she asked. Mansu said that was best and pushed the wrapped rest towards me."] }),
-          opt('no_lie', '물으시면 거짓말은 못 하겠습니다. 정옥선 씨한테는요.', "If she asks, I can't lie. Not to Okseon.", {
-            say: ['물으시면 거짓말은 못 하겠습니다. 정옥선 씨한테는요.', "If she asks, I can't lie. Not to Okseon."],
+          opt('no_lie', '물으시면 거짓말은 못 하겠어요. 정옥선 씨한테는요.', "If she asks, I can't lie. Not to Okseon.", {
+            say: ['물으시면 거짓말은 못 하겠어요. 정옥선 씨한테는요.', "If she asks, I can't lie. Not to Okseon."],
             stance: 'other', aff: { [TAK]: -0.04 }, end: endTalk({ accept: true, offer: 'if_asked',
               lineKo: '…그 사람한텐 다들 그렇지. 그래도 이름은 대지 마라. 그건 거짓말이 아니라 입을 다무는 거다.',
               lineEn: "...Everyone's like that with her. Still, don't give my name. That's not lying. That's keeping your mouth shut." }),
@@ -188,14 +188,14 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…뭐라던.', '...What did she say?'),
       ], {
         choices: [
-          opt('name_out', '말씀대로 이름은 빼고, 얼음통 밑에 받쳐 두고 왔습니다.', 'As you said, I left your name out and set it under the ice tub.', {
+          opt('name_out', '말씀대로 이름은 빼고, 얼음통 밑에 받쳐 두고 왔어요.', 'As you said, I left your name out and set it under the ice tub.', {
             stance: 'giver', aff: { [TAK]: 0.04 }, next: 'edge' }),
-          opt('said_secret', '누가 보낸 거냐 물으셔서, 그건 말 못 한다고만 했습니다.', "She asked who it was from. I only said I couldn't tell her.", {
+          opt('said_secret', '누가 보낸 거냐 물으셔서, 그건 말 못 한다고만 했어요.', "She asked who it was from. I only said I couldn't tell her.", {
             stance: 'mid', aff: { [TAK]: -0.03, [OK]: 0.03 }, flags: ['choice.n19_1_said_secret'], next: 'said_secret',
             note: ['정옥선 씨가 누가 보낸 거냐고 물어서, 그건 말 못 한다고만 했다고 털어놓았다.', "I admitted Okseon had asked who sent it, and I'd only said I couldn't tell her."] }),
-          opt('she_knows', '말 안 해도 아실 겁니다. 이렇게 깎는 분이 이 항구에 또 있습니까.', "She'll know without being told. Who else in this harbour carves like that?", {
+          opt('she_knows', '말 안 해도 아실 거예요. 이렇게 깎는 분이 이 항구에 또 있나요?', "She'll know without being told. Who else in this harbour carves like that?", {
             stance: 'self', aff: { [TAK]: -0.02 }, next: 'knows' }),
-          opt('go_next', '다음엔 직접 가시지요. 정옥선 씨도 그편이 나으실 겁니다.', "Next time, take it yourself. Okseon would prefer that too, I think.", {
+          opt('go_next', '다음엔 직접 가세요. 정옥선 씨도 그편이 나으실 거예요.', "Next time, take it yourself. Okseon would prefer that too, I think.", {
             stance: 'other', aff: { [TAK]: -0.06 }, next: 'too_close' }),
         ],
         note: ['받침을 놓고 돌아오자 탁만수 씨는 내 빈손부터 보았다. 그 사람이 좌판에 있었느냐고 물으려다 그만두고, 뭐라더냐고만 했다.',
@@ -208,14 +208,14 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그 사람은. 보기만 하더냐. 손은 안 대고?', "And her. Did she just look at it? Didn't touch it?"),
       ], {
         choices: [
-          opt('ran_edge', '모서리를 한 번 쓸어 보셨습니다.', 'She ran a hand along the edge once.', {
-            say: ['모서리를 한 번 쓸어 보셨습니다. 손바닥으로요.', 'She ran her palm along the edge, once.'],
+          opt('ran_edge', '모서리를 한 번 쓸어 보셨어요.', 'She ran a hand along the edge once.', {
+            say: ['모서리를 한 번 쓸어 보셨어요. 손바닥으로요.', 'She ran her palm along the edge, once.'],
             stance: 'mid', aff: { [TAK]: 0.04 }, end: endTalk({
               lineKo: '…한 번. 그래. 한 번이면 됐다. 얼음이 오래 가는지 한 번 더 가서 봐 다오. 그 사람 말고, 얼음.',
               lineEn: '...Once. Right. Once is enough. Go back and see whether the ice lasts. Not her. The ice.' }),
             note: ['정옥선 씨가 모서리를 한 번 쓸어 보았다고 전했다. 탁만수 씨는 한참 말이 없다가, 한 번이면 됐다며 얼음이 오래 가는지 보고 오라고 했다.',
               'I told him Okseon had run a hand along the edge once. Mansu was silent a long while, then said once was enough and asked me to go and see whether the ice lasted.'] }),
-          opt('pleased', '아주 마음에 들어 하시는 눈치였습니다.', 'She seemed very pleased with it.', {
+          opt('pleased', '아주 마음에 들어 하시는 눈치였어요.', 'She seemed very pleased with it.', {
             stance: 'giver', aff: { [TAK]: -0.02 }, end: endTalk({
               lineKo: '…그 사람이 그런 얼굴을 할 리가 없다. 듣기 좋게 말하려는 거, 네 얼굴에 다 쓰여 있어. 됐다. 얼음이나 오래 가는지 가서 봐라.',
               lineEn: "...She'd never make a face like that. You're trying to make it sound nice — it's written all over yours. Enough. Go and see whether the ice lasts." }),
@@ -238,11 +238,11 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…그래도 거짓말은 안 했구나.', "...Still, you didn't lie."),
       ], {
         choices: [
-          opt('careless', '제 입이 가벼웠습니다. 다음엔 묻기 전에 나오겠습니다.', "That was careless of me. Next time I'll be out before she asks.", {
+          opt('careless', '제 입이 가벼웠어요. 다음엔 묻기 전에 나올게요.', "That was careless of me. Next time I'll be out before she asks.", {
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({
               lineKo: '…다음이 있을지. 얼음 오래 가나, 가서 한 번 보고 와라.',
               lineEn: '...If there is a next time. Go and see whether the ice is lasting.' }) }),
-          opt('couldnt_lie', '정옥선 씨 앞에서 거짓말은 못 하겠더군요.', "I couldn't bring myself to lie to Okseon's face.", {
+          opt('couldnt_lie', '정옥선 씨 앞에서 거짓말은 못 하겠더라고요.', "I couldn't bring myself to lie to Okseon's face.", {
             stance: 'other', aff: { [TAK]: -0.02 }, end: endTalk({
               lineKo: '…그 사람 앞에선 다들 그렇다. 나도 그랬다. 가 봐라. 얼음이나 오래 가는지.',
               lineEn: "...Everyone's like that in front of her. So was I. Go on. See whether the ice lasts." }),
@@ -258,7 +258,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '이 나이엔 그게 셈법이야.', "At our age, that's how the sums are done."),
       ], {
         choices: [
-          opt('pretend_too', '그럼 저도 모르는 척하겠습니다.', "Then I'll pretend not to know too.", {
+          opt('pretend_too', '그럼 저도 모르는 척할게요.', "Then I'll pretend not to know too.", {
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({
               lineKo: '그래. 심부름꾼은 모르는 게 낫다. 얼음 오래 가는지나 가서 봐.',
               lineEn: "Right. Better the errand runner doesn't know. Just go and see whether the ice lasts." }) }),
@@ -278,11 +278,11 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '심부름꾼은 심부름만 해라. 그 사람이 뭘 낫게 여길지는 네가 정할 일이 아니다.', "An errand runner runs errands. What she'd prefer isn't yours to decide."),
       ], {
         choices: [
-          opt('overstepped', '제가 주제넘었습니다.', 'I overstepped.', {
+          opt('overstepped', '제가 주제넘었어요.', 'I overstepped.', {
             stance: 'giver', aff: { [TAK]: 0.03 }, end: endTalk({
               lineKo: '주제넘은 게 아니라 젊은 거다. …얼음 오래 가는지 가서 봐 다오.',
               lineEn: 'Not overstepping. Just young. ...Go and see whether the ice lasts, would you.' }) }),
-          opt('her_hand', '모서리를 쓸어 보시는 손이 그래 보였습니다.', 'The way her hand ran along the edge said so.', {
+          opt('her_hand', '모서리를 쓸어 보시는 손이 그래 보였어요.', 'The way her hand ran along the edge said so.', {
             stance: 'other', aff: { [TAK]: 0.02 }, end: endTalk({
               lineKo: '…손이 그랬다고. …얼음이나 가서 봐라. 오래 가는지.',
               lineEn: '...Her hand said so. ...Just go and look at the ice. See if it lasts.' }),
@@ -308,14 +308,14 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그 사람은. 뭐라던.', 'And her. What did she say?', { act: 'look_away' }),
       ], {
         choices: [
-          opt('ran_nodes', '마디를 한참 쓸어 보시더니 얼음 상자를 그 위에 올리셨습니다.', 'She ran her hand over the nodes a long while, then set the ice box on top of it.', {
+          opt('ran_nodes', '마디를 한참 쓸어 보시더니 얼음 상자를 그 위에 올리셨어요.', 'She ran her hand over the nodes a long while, then set the ice box on top of it.', {
             stance: 'giver', aff: { [TAK]: 0.05, [OK]: 0.02 }, next: 'nodes' }),
-          opt('she_asked', '탁만수 씨가 준 거냐고 물으셨습니다.', 'She asked whether it came from you.', {
-            say: ['탁 영감이 준 거냐고… 그렇게 물으셨습니다.', "She asked if old Tak had given it... that's how she put it."],
+          opt('she_asked', '탁만수 씨가 준 거냐고 물으셨어요.', 'She asked whether it came from you.', {
+            say: ['탁 영감이 준 거냐고… 그렇게 물으셨어요.', "She asked if old Tak had given it... that's how she put it."],
             stance: 'mid', next: 'asked' }),
-          opt('not_much', '별말씀 없으셨습니다.', "She didn't say much.", {
+          opt('not_much', '별말씀 없으셨어요.', "She didn't say much.", {
             stance: 'self', aff: { [TAK]: -0.02 }, next: 'quiet' }),
-          opt('watch_carve', '그보다, 받침 깎으시는 걸 옆에서 봐도 되겠습니까?', 'More to the point, may I watch you carve the rests?', {
+          opt('watch_carve', '그보다, 받침 깎으시는 걸 옆에서 봐도 될까요?', 'More to the point, may I watch you carve the rests?', {
             stance: 'self', end: endTalk({ complete: 'lesson',
               lineKo: '조용히만 있으면. 톱이 마디에 닿으면 소리가 한 번 막힌다. 거기서 서두르면 대가 갈라져. 숨 한 번 쉬고 넘어가. 대도 사람도 막히는 데서 갈린다.',
               lineEn: 'If you keep quiet. When the saw meets a node, the sound catches once. Hurry there and the bamboo splits. Take one breath and go through. Bamboo and people both split where they catch.' }),
@@ -339,13 +339,13 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineEn: '...I may ask you again. Sorry to keep bothering you.' }),
             note: ['고개만 끄덕였다. 탁만수 씨의 칼질 소리가 한결 부드러워졌다. 다음에 또 시킬지도 모른다며, 귀찮게 굴어 미안하다고 했다.',
               "I just nodded. Mansu's carving sounded softer. He said he might ask me again, and was sorry to keep bothering me."] }),
-          opt('no_fee', '심부름값은 됐습니다. 지나는 길이었으니까요.', 'No need to pay me. I was passing anyway.', {
+          opt('no_fee', '심부름값은 됐어요. 지나는 길이었으니까요.', 'No need to pay me. I was passing anyway.', {
             stance: 'mid', end: endTalk({ complete: 'no_fee',
               lineKo: '…지나는 길. 그래, 그렇게 해 두자. 빚은 안 지는 성미인데 이건 지고 가지. 공방 앞 지날 일 있으면 들러라. 차 한 잔은 있다.',
               lineEn: "...Passing anyway. Fine, let's call it that. I'm not one for owing, but I'll owe you this one. If you're ever passing the workshop, come in. There's always a cup of tea." }),
             note: ['심부름값은 사양했다. 탁만수 씨는 빚은 안 지는 성미지만 이건 지고 가겠다며, 공방 앞을 지나거든 차 한 잔 하러 들르라고 했다.',
               "I turned down payment. Mansu said he wasn't one for owing, but he'd owe me this — and to drop by the workshop for tea."] }),
-          opt('go_yourself', '다음엔 직접 가 보시지요. 표정이 좋으셨습니다.', 'Next time, go yourself. She looked pleased.', {
+          opt('go_yourself', '다음엔 직접 가 보세요. 표정이 좋으셨어요.', 'Next time, go yourself. She looked pleased.', {
             stance: 'other', aff: { [TAK]: -0.04 }, end: endTalk({ complete: 'relay_true',
               lineKo: '…그 얘기는 그만.',
               lineEn: '...Enough of that.' }),
@@ -362,9 +362,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…그래서. 너는 뭐라고 했냐.', '...And? What did you say?'),
       ], {
         choices: [
-          opt('dont_know', '모르겠다고만 했습니다.', "I only said I wouldn't know.", {
+          opt('dont_know', '모르겠다고만 했어요.', "I only said I wouldn't know.", {
             stance: 'giver', aff: { [TAK]: 0.04 }, next: 'kept' }),
-          opt('regret', '모르겠다고 했지만, 사실대로 말씀드릴 걸 그랬습니다.', "I said I wouldn't know. I wish I'd told her the truth.", {
+          opt('regret', '모르겠다고 했지만, 사실대로 말씀드릴 걸 그랬어요.', "I said I wouldn't know. I wish I'd told her the truth.", {
             stance: 'other', aff: { [TAK]: -0.04 }, end: endTalk({ complete: 'relay_true',
               lineKo: '…사실대로 말했으면 그 사람은 받침을 안 썼을 거다. 모르는 척할 데가 있어야 쓰지. …물었구나. 그 사람이.',
               lineEn: "...If you'd told her the truth, she wouldn't have used the rest. She needs room to pretend not to know. ...She asked. Her." }),
@@ -384,12 +384,12 @@ export const TALKS_N19: StoryTalkDef[] = [
             stance: 'giver', end: endTalk({ complete: 'relay_true',
               lineKo: '…다음에 또 부를지도 모른다. 그때도 지나는 길에 와라.',
               lineEn: '...I may call on you again. Come by on your way then too.' }) }),
-          opt('no_fee', '심부름값은 됐습니다.', 'No need to pay me.', {
+          opt('no_fee', '심부름값은 됐어요.', 'No need to pay me.', {
             stance: 'mid', end: endTalk({ complete: 'no_fee',
               lineKo: '…그래. 빚은 안 지는 성미인데 이건 지고 가지. 지날 일 있으면 들러라. 차 한 잔은 있다.',
               lineEn: "...Right. I'm not one for owing, but I'll owe you this one. If you're passing, come in. There's always a cup of tea." }),
             note: ['심부름값은 사양했다. 탁만수 씨는 이건 빚으로 지고 가겠다며 지날 일 있으면 차 한 잔 하러 오라고 했다.', "I turned down payment. Mansu said he'd carry this one as a debt, and to come by for tea."] }),
-          opt('answer_her', '다음엔 직접 대답해 주시지요. 물으신 분께요.', "Next time, why not answer her yourself? She's the one who asked.", {
+          opt('answer_her', '다음엔 직접 대답해 주세요. 물으신 분께요.', "Next time, why not answer her yourself? She's the one who asked.", {
             stance: 'other', aff: { [TAK]: -0.05 }, end: endTalk({ complete: 'relay_soft',
               lineKo: '…대답은 무슨. 물은 것도 아니다. 혼잣말이지. 됐다, 가 봐라.',
               lineEn: "...Answer, nothing. That wasn't asking. Just talking to herself. Enough. Go." }),
@@ -408,7 +408,7 @@ export const TALKS_N19: StoryTalkDef[] = [
             stance: 'self', end: endTalk({ complete: 'relay_soft',
               lineKo: '가 봐라. 얼음이 오래 가면 그만이지.',
               lineEn: "Go on. As long as the ice lasts, that's all." }) }),
-          opt('correct', '실은… 마디를 한참 쓸어 보셨습니다.', 'Actually... she ran her hand over the nodes for a long time.', {
+          opt('correct', '실은… 마디를 한참 쓸어 보셨어요.', 'Actually... she ran her hand over the nodes for a long time.', {
             stance: 'giver', aff: { [TAK]: 0.03 }, next: 'nodes',
             note: ['별말 없었다고 했다가, 실은 마디를 한참 쓸어 보았다고 고쳐 말했다.', 'I had said she said little, then corrected myself: she ran her hand over the nodes a long time.'] }),
         ],
@@ -438,17 +438,17 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '갖다 줘라. 내가 보냈다고는 하지 말고.', "Take it to him. Don't tell him I sent it."),
       ], {
         choices: [
-          opt('not_funny', '우습지 않습니다. 식기 전에 갖다 드리겠습니다.', "It's not funny. I'll get it to him before it goes cold.", {
+          opt('not_funny', '우습지 않아요. 식기 전에 갖다 드릴게요.', "It's not funny. I'll get it to him before it goes cold.", {
             stance: 'giver', aff: { [OK]: 0.05 }, end: endTalk({ accept: true, offer: 'not_funny',
               lineKo: '…식으면 데워 먹으면 되지. 그래도 빨리 가. 문 앞에 두고 와. 얼굴 볼 거 없다. 앓는 사람은 앓는 얼굴 보이는 거 싫어해.',
               lineEn: "...If it goes cold he can heat it up. Still, go quickly. Leave it at the door. No need to see his face. Sick people hate being seen sick." }),
             note: ['우습지 않다고, 식기 전에 갖다 드리겠다고 했다. 정옥선 씨는 보자기 매듭을 한 번 더 조이며 문 앞에 두고만 오라고 했다.',
               "I said it wasn't funny and that I'd get it there before it cooled. Okseon tightened the knot once more and told me to just leave it at the door."] }),
-          opt('how_bad', '많이 편찮으시답니까?', 'Is he very ill?', {
-            say: ['많이 편찮으시답니까?', 'Is he very ill?'], stance: 'mid', next: 'cough' }),
+          opt('how_bad', '많이 편찮으시대요?', 'Is he very ill?', {
+            say: ['많이 편찮으시대요?', 'Is he very ill?'], stance: 'mid', next: 'cough' }),
           opt('go_yourself', '직접 가져가시면 탁만수 씨가 더 반기실 텐데요.', "Mansu would be gladder if you took it yourself.", {
             stance: 'other', aff: { [OK]: -0.04 }, next: 'not_me' }),
-          opt('like_rest', '받침 때처럼, 물으시면 말 못 한다고만 하겠습니다.', "Like with the rest, if he asks, I'll just say I can't tell him.", {
+          opt('like_rest', '받침 때처럼, 물으시면 말 못 한다고만 할게요.', "Like with the rest, if he asks, I'll just say I can't tell him.", {
             stance: 'mid', aff: { [OK]: 0.02 }, requires: { flag: 'choice.n19_1_said_secret' }, next: 'all_knew' }),
         ],
         note: ['탁만수 씨가 앓아누웠다는 소문이 좌판에 돌았다. 정옥선 씨는 반찬통을 싸 놓고 망설이다가, 늙은이가 늙은이 걱정하는 게 우습냐며 공방에 갖다 주라고 했다. 자기가 보냈다고는 하지 말라고.',
@@ -463,17 +463,17 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '하나라도 넘어가면 됐지. 많이 싼 거 아니다.', "If even one thing goes down, that's enough. It isn't a lot."),
       ], {
         choices: [
-          opt('listen_cough', '가는 김에 기침이 어떠신지도 듣고 오겠습니다.', "While I'm there, I'll listen to how his cough sounds.", {
+          opt('listen_cough', '가는 김에 기침이 어떠신지도 듣고 올게요.', "While I'm there, I'll listen to how his cough sounds.", {
             stance: 'giver', aff: { [OK]: 0.04 }, end: endTalk({ accept: true, offer: 'ask_who',
               lineKo: '…듣기만 해. 들어가지는 말고. 기침 소리가 맑으면 낫는 거고, 탁하면… 그때 다시 얘기하자.',
               lineEn: "...Just listen. Don't go in. If the cough sounds clear he's mending, and if it's thick... we'll talk then." }),
             note: ['기침 소리도 듣고 오겠다고 했다. 정옥선 씨는 손을 멈추고, 들어가지는 말고 듣기만 하라고 했다. 맑으면 낫는 거라고.', "I said I'd listen to his cough too. Okseon stopped her hands and told me to just listen, not go in. Clear means mending, she said."] }),
-          opt('heavy', '이것저것치고는 꽤 무겁습니다.', 'Heavy, for a bit of everything.', {
+          opt('heavy', '이것저것치고는 꽤 무겁네요.', 'Heavy, for a bit of everything.', {
             stance: 'self', aff: { [OK]: -0.02 }, end: endTalk({ accept: true, offer: 'ask_food',
               lineKo: '늙은이 손이 커서 그렇다. 무거우면 두 손으로 들어. 엎지르지 말고.',
               lineEn: "An old woman's hands are generous, that's all. If it's heavy, use both hands. Don't spill it." }),
             note: ['이것저것치고는 무겁다고 했다가 눈총을 받았다. 늙은이 손이 커서 그렇다며 두 손으로 들라고 했다.', "I said it was heavy for a bit of everything and got a look for it. An old woman's hands are generous, she said — carry it with both."] }),
-          opt('stay_out', '두 분 일에 제가 끼어들어도 될지 모르겠습니다.', "I'm not sure it's my place to come between you two.", {
+          opt('stay_out', '두 분 일에 제가 끼어들어도 될지 모르겠어요.', "I'm not sure it's my place to come between you two.", {
             stance: 'self', aff: { [OK]: -0.03 }, end: endTalk({ decline: true,
               lineKo: '…끼어들긴. 반찬통 하나 나르는 거다. 됐다. 다른 사람 시키지.',
               lineEn: "...Come between us, nothing. It's carrying one food container. Fine. I'll ask someone else." }),
@@ -490,11 +490,11 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '그러니 네가 가. 내가 보냈다고는 하지 말고. 알았지?', "So you go. And don't tell him I sent it. Understood?"),
       ], {
         choices: [
-          opt('promise', '알겠습니다. 정옥선 씨 이름은 빼겠습니다.', 'Understood. Your name stays out of it.', {
+          opt('promise', '알겠어요. 정옥선 씨 이름은 뺄게요.', 'Understood. Your name stays out of it.', {
             stance: 'giver', aff: { [OK]: 0.03 }, end: endTalk({ accept: true, offer: 'go_yourself',
               lineKo: '문 앞에 두고 바로 와. 오래 서 있으면 그 사람이 안다.',
               lineEn: "Leave it at the door and come straight back. Stand there too long and he'll know." }) }),
-          opt('if_he_asks', '탁만수 씨가 물으시면, 거짓말은 못 하겠습니다.', "If Mansu asks me, I can't lie to him.", {
+          opt('if_he_asks', '탁만수 씨가 물으시면, 거짓말은 못 하겠어요.', "If Mansu asks me, I can't lie to him.", {
             stance: 'other', aff: { [OK]: -0.04 }, end: endTalk({ accept: true, offer: 'go_yourself',
               lineKo: '…그럼 묻기 전에 나와. 그 사람 말이 느려. 물을 새 없이 나오면 된다.',
               lineEn: "...Then get out before he asks. He's slow to speak. Leave before he can ask, and that's that." }),
@@ -509,12 +509,12 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '이번엔 아예 아무 말도 하지 마. 문 앞에 두고 와. 묻기 전에.', 'This time, say nothing at all. Leave it at the door. Before he can ask.'),
       ], {
         choices: [
-          opt('not_a_word', '아무 말도 안 하겠습니다.', "I won't say a word.", {
+          opt('not_a_word', '아무 말도 안 할게요.', "I won't say a word.", {
             stance: 'giver', aff: { [OK]: 0.03 }, end: endTalk({ accept: true, offer: 'not_funny',
               lineKo: '그래. …그 사람도 알 거다. 아는 거하고 말하는 거는 다르지.',
               lineEn: "Good. ...He'll know too. Knowing and saying are different things." }),
             note: ['아무 말도 안 하겠다고 했다. 정옥선 씨는 반찬통을 두 손에 들려 주며, 그 사람도 알 거라고 했다. 아는 거하고 말하는 거는 다르다고.', "I promised not to say a word. Okseon put the container in both my hands and said he'd know too. Knowing and saying are different things."] }),
-          opt('taste_tells', '탁만수 씨도 아실 겁니다. 반찬 맛을 보시면요.', "Mansu will know too, once he tastes it.", {
+          opt('taste_tells', '탁만수 씨도 아실 거예요. 반찬 맛을 보시면요.', "Mansu will know too, once he tastes it.", {
             stance: 'other', aff: { [OK]: -0.02 }, end: endTalk({ accept: true, offer: 'ask_food',
               lineKo: '…맛은 무슨. 아무 맛도 안 나게 쌌다. 가.',
               lineEn: '...Taste, nothing. I packed it so it tastes of nothing. Go.' }) }),
@@ -537,15 +537,15 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '아니, 받기는 하더냐. 문 앞에 두고만 왔어?', 'No — did he even take it? Did you just leave it at the door?'),
       ], {
         choices: [
-          opt('chopsticks', '문간으로 손이 나와 받으셨습니다. 조금 있다 젓가락 소리가 났습니다.', 'A hand came out at the doorway and took it. A little later I heard chopsticks.', {
+          opt('chopsticks', '문간으로 손이 나와 받으셨어요. 조금 있다 젓가락 소리가 났어요.', 'A hand came out at the doorway and took it. A little later I heard chopsticks.', {
             stance: 'mid', aff: { [OK]: 0.05 }, next: 'eating' }),
-          opt('said_thanks', '고맙다고 전해 달라셨습니다.', 'He asked me to tell you thank you.', {
+          opt('said_thanks', '고맙다고 전해 달라셨어요.', 'He asked me to tell you thank you.', {
             stance: 'giver', aff: { [OK]: 0.06 }, flags: ['choice.n19_white_thanks'], next: 'thanks',
             note: ['탁만수 씨가 고맙다고 전해 달랬다고 말했다. 그런 말은 듣지 못했다. 내가 지어낸 말이었다.', "I told her Mansu had asked me to pass on his thanks. He'd said no such thing. I made it up."] }),
-          opt('told_him', '누가 보냈냐 물으셔서, 정옥선 씨라고 말씀드렸습니다.', 'He asked who sent it, so I told him it was you.', {
+          opt('told_him', '누가 보냈냐 물으셔서, 정옥선 씨라고 말씀드렸어요.', 'He asked who sent it, so I told him it was you.', {
             stance: 'other', aff: { [OK]: -0.07, [TAK]: 0.04 }, flags: ['choice.n19_told_tak'], next: 'told',
             note: ['탁만수 씨가 누가 보냈냐고 물어서 정옥선 씨라고 말해 버렸다고 털어놓았다.', 'I confessed that when Mansu asked who sent it, I told him it was Okseon.'] }),
-          opt('nothing_said', '아무 말씀 없으셨습니다. 기침 소리만 났습니다.', "He didn't say a word. There was only coughing.", {
+          opt('nothing_said', '아무 말씀 없으셨어요. 기침 소리만 났어요.', "He didn't say a word. There was only coughing.", {
             stance: 'self', aff: { [OK]: -0.02 }, next: 'silent' }),
         ],
         note: ['반찬통을 전하고 돌아오자 정옥선 씨는 얼음을 고르던 손을 멈추고, 먹더냐고 묻다가 받기는 하더냐고 고쳐 물었다.', 'When I came back from delivering the food, Okseon stopped sorting the ice and asked if he ate — then corrected herself: did he even take it?'],
@@ -557,12 +557,12 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '됐다. 그거면 됐어.', "That's enough. That's all I needed."),
       ], {
         choices: [
-          opt('cough_clear', '기침 소리도 맑았습니다.', 'His cough sounded clear, too.', {
+          opt('cough_clear', '기침 소리도 맑았어요.', 'His cough sounded clear, too.', {
             stance: 'giver', aff: { [OK]: 0.03 }, end: endTalk({
               lineKo: '…맑았으면 됐다. 탁하면 어쩌나 했다. 이 얘기는 여기까지. 좌판에 퍼뜨리지 마라.',
               lineEn: "...If it was clear, good. I was afraid it'd be thick. That's the end of it. Don't spread it round the stalls." }),
             note: ['기침 소리도 맑았다고 했다. 정옥선 씨는 숨을 길게 내쉬고, 탁하면 어쩌나 했다고 했다.', 'I said his cough sounded clear. Okseon let out a long breath — she\'d been afraid it would be thick.'] }),
-          opt('go_see', '다음엔 직접 가 보시지요. 문 앞까지만이라도요.', 'Next time, go yourself. Even just as far as the door.', {
+          opt('go_see', '다음엔 직접 가 보세요. 문 앞까지만이라도요.', 'Next time, go yourself. Even just as far as the door.', {
             stance: 'other', aff: { [OK]: -0.03 }, end: endTalk({
               lineKo: '…문 앞까지 가면 문을 두드리고 싶어진다. 그러니 안 가는 거다. 됐다.',
               lineEn: "...Go as far as the door and you want to knock. That's why I don't go. Enough." }),
@@ -583,7 +583,7 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineKo: '…고맙다고 했다. 그 사람이. …고맙다고. 됐다, 가 봐라. 이 얘기는 좌판에 퍼뜨리지 말고.',
               lineEn: "...He said thank you. Him. ...Thank you. That's enough, go on. And don't spread this round the stalls." }),
             note: ['고개만 끄덕였다. 정옥선 씨는 얼음 상자 뚜껑을 닫으며 고맙다고 했다는 말을 혼잣말처럼 되뇌었다. 손이 조금 떨렸다.', "I just nodded. Okseon shut the ice box lid, repeating to herself that he'd said thank you. Her hand shook a little."] }),
-          opt('take_back', '…사실은 제가 지어낸 말입니다. 아무 말씀 없으셨습니다.', "...The truth is, I made that up. He didn't say anything.", {
+          opt('take_back', '…사실은 제가 지어낸 말이에요. 아무 말씀 없으셨어요.', "...The truth is, I made that up. He didn't say anything.", {
             stance: 'mid', aff: { [OK]: -0.04 }, flags: ['choice.n19_thanks_confessed'], end: endTalk({
               lineKo: '…그렇지. 그 사람이 그런 말을 할 리가 없지. 그래도 고맙다. 지어내 준 거. 다신 하지 마라.',
               lineEn: "...Of course. He'd never say a thing like that. Still, thank you. For making it up. Don't ever do it again." }),
@@ -599,11 +599,11 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '아니, 듣기 싫다. 말하지 마.', "No, I don't want to hear. Don't tell me.", { act: 'look_away' }),
       ], {
         choices: [
-          opt('sorry_told', '죄송합니다. 물으시는데 거짓말이 안 나왔습니다.', "I'm sorry. He asked, and I couldn't make myself lie.", {
+          opt('sorry_told', '죄송합니다. 물으시는데 거짓말이 안 나왔어요.', "I'm sorry. He asked, and I couldn't make myself lie.", {
             stance: 'giver', aff: { [OK]: 0.02 }, end: endTalk({
               lineKo: '…그 사람 앞에선 거짓말이 안 나오지. 그건 안다. 됐다. 엎질러진 반찬이다. 다음부턴 묻기 전에 나와.',
               lineEn: "...Lies won't come out in front of him. I know that much. Fine. That's spilt food. From now on, get out before he asks." }) }),
-          opt('he_ate', '이름을 듣고 한참 서 계시더니, 곧 젓가락 소리가 났습니다.', 'When he heard your name he stood a long while. Then I heard chopsticks.', {
+          opt('he_ate', '이름을 듣고 한참 서 계시더니, 곧 젓가락 소리가 났어요.', 'When he heard your name he stood a long while. Then I heard chopsticks.', {
             stance: 'other', aff: { [OK]: 0.03 }, end: endTalk({
               lineKo: '…알고 먹었으면 됐다. 모르고 먹는 것보다 낫지. 나는 그렇게 생각한다.',
               lineEn: "...If he ate it knowing, that's fine. Better than eating it not knowing. That's what I think." }),
@@ -619,9 +619,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '기침은… 기침은 계속 하더냐.', 'The cough... was he still coughing?'),
       ], {
         choices: [
-          opt('then_chopsticks', '그러고 나서 젓가락 소리가 났습니다.', 'After that, I heard chopsticks.', {
+          opt('then_chopsticks', '그러고 나서 젓가락 소리가 났어요.', 'After that, I heard chopsticks.', {
             stance: 'mid', aff: { [OK]: 0.04 }, next: 'eating' }),
-          opt('kept_coughing', '네. 문 닫히고도 한참 들렸습니다.', 'Yes. I could hear it a long while after the door shut.', {
+          opt('kept_coughing', '네. 문 닫히고도 한참 들렸어요.', 'Yes. I could hear it a long while after the door shut.', {
             stance: 'self', aff: { [OK]: -0.02 }, end: endTalk({
               lineKo: '…그래. 알았다. 가 봐라. 오늘은 얼음 안 날라도 된다.',
               lineEn: "...Right. I see. Go on. You needn't carry ice today." }),
@@ -645,22 +645,22 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '(뚜껑을 열어 봤느냐고 물으시는 거구나.)', "(She's asking whether I opened it.)"),
       ], {
         choices: [
-          opt('refuse_read', '열어 보지 않았습니다. 두 분 일이니까요.', "I didn't open it. It's between the two of you.", {
+          opt('refuse_read', '열어 보지 않았어요. 두 분 일이니까요.', "I didn't open it. It's between the two of you.", {
             end: endTalk({ complete: 'refuse_read',
               lineKo: '…똑똑한 애구나. 두 사람 일이라. 그래, 맞는 말이다. 그 말 할 줄 아는 애한테는 다음 심부름도 맡길 수 있어.',
               lineEn: "...You're a sharp one. Between the two of us. Yes, that's right. Someone who knows to say that, I can trust with the next errand too." }),
             note: ['뚜껑은 열어 보지 않았다고, 두 분 일이니까라고 했다. 정옥선 씨는 그 말 할 줄 아는 애한테는 다음 심부름도 맡길 수 있다고 했다.',
               "I said I hadn't opened it — it was between the two of them. Okseon said someone who knows to say that can be trusted with the next errand."] }),
-          opt('read_first', '…사실 뚜껑을 열어 봤습니다. 뭘 싸셨나 궁금해서요.', "...Actually, I opened the lid. I was curious what you'd packed.", {
+          opt('read_first', '…사실 뚜껑을 열어 봤어요. 뭘 싸셨나 궁금해서요.', "...Actually, I opened the lid. I was curious what you'd packed.", {
             next: 'opened' }),
-          opt('deliver', '그대로 전했습니다. 기침 소리가 났고요.', 'I handed it over as it was. And I heard him coughing.', {
-            say: ['반찬통, 그대로 전했습니다. 안에서 기침 소리가 났고요.', 'I handed the container over just as it was. I heard him coughing inside.'],
+          opt('deliver', '그대로 전했어요. 기침 소리가 났고요.', 'I handed it over as it was. And I heard him coughing.', {
+            say: ['반찬통, 그대로 전했어요. 안에서 기침 소리가 났고요.', 'I handed the container over just as it was. I heard him coughing inside.'],
             end: endTalk({ complete: 'deliver',
               lineKo: '…고맙다. 묻지 마라. 기침을 한다니 아직 숨은 쉬는 거다. 늙은이 기침은 소리가 나야 낫는 거야. …그 얘긴 그만하자.',
               lineEn: "...Thank you. Don't ask. If he's coughing, he's still breathing. An old man's cough has to make noise to mend. ...Let's leave it there." }),
             note: ['반찬통을 그대로 전했다고 했다. 정옥선 씨는 고맙다며, 기침을 한다니 아직 숨은 쉬는 거라고 했다. 그 얘긴 그만하자고.',
               "I said I'd handed the container over as it was. Okseon thanked me — if he's coughing, he's still breathing, she said. Then she let it drop."] }),
-          opt('bus_fare', '부산에서 오는 버스비만 받겠습니다.', "I'll just take the bus fare from Busan.", {
+          opt('bus_fare', '부산에서 오는 버스비만 받을게요.', "I'll just take the bus fare from Busan.", {
             next: 'fare' }),
         ],
         note: ['정옥선 씨는 먼 길이었다며 반찬통 뚜껑이 닫은 그대로 갔겠느냐고 넌지시 물었다.', 'Okseon said it had been a long way, and asked, sidelong, whether the lid had gone just as she shut it.'],
@@ -714,18 +714,18 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '맛있었다는 말은 하지 마라. 그것도 내가 한 말이 되니까.', "Don't tell her it tasted good. That'd be me saying it too."),
       ], {
         choices: [
-          opt('beside_first', '첫 번째 옆에 놓고 오겠습니다. 아무 말 없이요.', "I'll set it beside the first one. Without a word.", {
+          opt('beside_first', '첫 번째 옆에 놓고 올게요. 아무 말 없이요.', "I'll set it beside the first one. Without a word.", {
             stance: 'giver', aff: { [TAK]: 0.04 }, end: endTalk({ accept: true, offer: 'beside_first',
               lineKo: '옆이든 어디든. 그 사람이 정하겠지. 물 빠지는 쪽이 바다 쪽으로 가게만 놔 다오.',
               lineEn: "Beside it or wherever. She'll decide. Just set it so the water runs off towards the sea." }),
             note: ['첫 번째 옆에 아무 말 없이 놓고 오겠다고 했다. 탁만수 씨는 매듭을 지난번보다 단단히 묶어 건네며, 물 빠지는 쪽이 바다로 가게 놔 달라고 했다.',
               "I said I'd set it beside the first one without a word. Mansu tied the knot tighter than last time and asked me to set it so the water drains towards the sea."] }),
-          opt('wider_gaps', '틈이 지난번보다 넓습니다. 일부러 그러셨습니까?', 'The gaps are wider than last time. Was that on purpose?', {
+          opt('wider_gaps', '틈이 지난번보다 넓네요. 일부러 그러셨어요?', 'The gaps are wider than last time. Was that on purpose?', {
             stance: 'mid', aff: { [TAK]: 0.03 }, next: 'gaps' }),
-          opt('confess_thanks', '…고맙다고 하셨다고, 제가 벌써 전해 버렸습니다.', "...I've already told her you said thank you.", {
+          opt('confess_thanks', '…고맙다고 하셨다고, 제가 벌써 전해 버렸어요.', "...I've already told her you said thank you.", {
             stance: 'mid', aff: { [TAK]: -0.05 }, requires: { flag: 'choice.n19_white_thanks', notFlag: 'choice.n19_thanks_confessed' }, next: 'thanks_out',
             note: ['정옥선 씨에게 고맙다는 말을 지어내 전했다고 탁만수 씨에게 털어놓았다.', "I confessed to Mansu that I'd passed on a thank-you he never said."] }),
-          opt('say_something', '이번엔 한마디라도 같이 보내시지요. 정옥선 씨도 기다리실 겁니다.', "This time, send a word with it. Okseon will be waiting for one.", {
+          opt('say_something', '이번엔 한마디라도 같이 보내세요. 정옥선 씨도 기다리실 거예요.', "This time, send a word with it. Okseon will be waiting for one.", {
             stance: 'other', aff: { [TAK]: -0.04 }, next: 'no_word' }),
         ],
         note: ['반찬통이 돌아간 뒤로 탁만수 씨가 두 번째 받침을 깎았다. 지나는 길이 아니라고 하자 일부러가 맞다고, 그 사람 앞에서만 지나는 길인 척해 달라고 했다. 반찬통은 비워서 보냈다고.',
@@ -739,16 +739,16 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '써 본 사람은 안다. 어디가 모자랐는지. 모자란 데를 고치는 게 두 번째다.', "Anyone who's used it knows where it fell short. Fixing what fell short is what a second one is for."),
       ], {
         choices: [
-          opt('how_known', '좌판이 기운 건 어떻게 아셨습니까?', 'How did you know the stall leans?', {
+          opt('how_known', '좌판이 기운 건 어떻게 아셨어요?', 'How did you know the stall leans?', {
             stance: 'other', aff: { [TAK]: -0.02 }, end: endTalk({ accept: true, offer: 'ask_diff',
               lineKo: '…지나다 보면 보인다. 다 보여. 그건 묻지 말고 가.',
               lineEn: "...You see things, passing by. You see everything. Don't ask about that. Just go." }),
             note: ['좌판이 기운 걸 어떻게 아셨느냐고 물었다. 탁만수 씨는 칼을 집었다 내려놓으며, 지나다 보면 다 보인다고만 했다.', 'I asked how he knew the stall leaned. Mansu picked up his knife and set it down again — you see everything, passing by, was all he said.'] }),
-          opt('drain_seaward', '물이 바다 쪽으로 빠지게 놓겠습니다.', "I'll set it so the water drains towards the sea.", {
+          opt('drain_seaward', '물이 바다 쪽으로 빠지게 놓을게요.', "I'll set it so the water drains towards the sea.", {
             stance: 'giver', aff: { [TAK]: 0.03, [OK]: 0.02 }, end: endTalk({ accept: true, offer: 'ask_diff',
               lineKo: '그래. 그러면 얼음이 하루를 간다. 이름은 빼고.',
               lineEn: 'Good. Then the ice lasts the day. Leave my name out.' }) }),
-          opt('empty_box', '반찬통, 정옥선 씨 것인 줄 아시고 비우신 거지요?', "You emptied that container knowing it was Okseon's, didn't you?", {
+          opt('empty_box', '반찬통, 정옥선 씨 것인 줄 아시고 비우신 거죠?', "You emptied that container knowing it was Okseon's, didn't you?", {
             stance: 'mid', aff: { [TAK]: 0.02 }, requires: { flag: 'choice.n19_told_tak' }, next: 'knew_sender' }),
           opt('how_many', '세 번째도 깎으실 거예요? 몇 개까지요?', 'Will there be a third? How many will you carve?', {
             say: ['그럼 세 번째도 있겠네요. 몇 개까지 깎으실 생각이세요?', "Then there'll be a third, too. How many are you planning to carve?"],
@@ -791,9 +791,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그 사람이 그걸 믿더냐.', 'And she believed that?'),
       ], {
         choices: [
-          opt('she_believed', '믿으셨습니다. 많이 편찮으신 줄 아시고요.', 'She did. She took it to mean you were very ill.', {
+          opt('she_believed', '믿으셨어요. 많이 편찮으신 줄 아시고요.', 'She did. She took it to mean you were very ill.', {
             stance: 'other', aff: { [TAK]: -0.02 }, next: 'not_wrong' }),
-          opt('sorry_lie', '죄송합니다. 제가 지어낸 말입니다.', "I'm sorry. I made it up.", {
+          opt('sorry_lie', '죄송합니다. 제가 지어낸 말이에요.', "I'm sorry. I made it up.", {
             stance: 'giver', aff: { [TAK]: 0.02 }, next: 'not_wrong' }),
         ],
         note: ['지어낸 고맙다는 말을 털어놓자 탁만수 씨의 칼이 오래 멈췄다. 그 사람이 그걸 믿더냐고만 물었다.', "When I confessed the made-up thank-you, Mansu's knife stopped for a long time. He only asked whether she believed it."],
@@ -806,12 +806,12 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…받침이나 가져가라.', '...Just take the rest.'),
       ], {
         choices: [
-          opt('say_it_someday', '언젠가 직접 하시지요. 그 말씀.', 'Say it yourself, someday. Those words.', {
+          opt('say_it_someday', '언젠가 그 말씀, 직접 하세요.', 'Say it yourself, someday. Those words.', {
             stance: 'mid', aff: { [TAK]: 0.03 }, flags: ['choice.n19_thanks_owned'], end: endTalk({ accept: true, offer: 'beside_first',
               lineKo: '…언젠가. 가라. 이름은 빼고.',
               lineEn: '...Someday. Go. Leave my name out.' }),
             note: ['언젠가 그 말을 직접 하시라고 했다. 탁만수 씨의 칼끝이 마디에서 멈췄다. 언젠가, 하고만 대답했다.', 'I told him to say those words himself someday. The tip of his knife stopped on a node. Someday, was all he answered.'] }),
-          opt('no_more_words', '다신 탁만수 씨 말을 지어내지 않겠습니다.', "I won't put words in your mouth again.", {
+          opt('no_more_words', '다신 탁만수 씨 말을 지어내지 않을게요.', "I won't put words in your mouth again.", {
             stance: 'giver', aff: { [TAK]: 0.02 }, end: endTalk({ accept: true, offer: 'beside_first',
               lineKo: '그래. 내 말은 내가 한다. 못 하면 못 하는 것도 내 몫이고.',
               lineEn: "Good. My words are mine to say. And if I can't, that's mine too." }) }),
@@ -831,11 +831,11 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineKo: '…말이 많다. 가져가라. 편지든 받침이든.',
               lineEn: '...You talk too much. Take it. Letter or rest.' }),
             note: ['받침도 이미 편지 같다고 했다. 탁만수 씨는 말이 많다면서도 받침을 내밀었다.', 'I said the rest was already a kind of letter. Mansu said I talked too much — and held out the rest anyway.'] }),
-          opt('just_rest', '알겠습니다. 받침만 전하겠습니다.', 'Understood. Just the rest, then.', {
+          opt('just_rest', '알겠어요. 받침만 전할게요.', 'Understood. Just the rest, then.', {
             stance: 'giver', aff: { [TAK]: 0.02 }, end: endTalk({ accept: true, offer: 'beside_first',
               lineKo: '그래. 받침만.',
               lineEn: 'Right. Just the rest.' }) }),
-          opt('no_more_silent', '말 없는 심부름은 이제 못 하겠습니다.', "I can't carry silent errands any more.", {
+          opt('no_more_silent', '말 없는 심부름은 이제 못 하겠어요.', "I can't carry silent errands any more.", {
             stance: 'self', aff: { [TAK]: -0.05 }, end: endTalk({ decline: true,
               lineKo: '…그래. 마음 바뀌면 와라. 대나무는 기다릴 줄 안다.',
               lineEn: '...Right. Come back if you change your mind. Bamboo knows how to wait.' }),
@@ -860,9 +860,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…어디에 놓더냐.', '...Where did she put it?'),
       ], {
         choices: [
-          opt('relay', '첫 번째 옆에 나란히 놓으셨습니다.', 'She set it right beside the first one.', { next: 'side' }),
-          opt('see_yourself', '그건 직접 가서 보시지요.', 'Go and see that for yourself.', {
-            say: ['어디 두셨는지는… 직접 가서 보시지요. 제가 전하면 그것도 심부름이 되니까요.', "Where she put it... go and see for yourself. If I tell you, that becomes another errand."],
+          opt('relay', '첫 번째 옆에 나란히 놓으셨어요.', 'She set it right beside the first one.', { next: 'side' }),
+          opt('see_yourself', '그건 직접 가서 보세요.', 'Go and see that for yourself.', {
+            say: ['어디 두셨는지는… 직접 가서 보세요. 제가 전하면 그것도 심부름이 되니까요.', "Where she put it... go and see for yourself. If I tell you, that becomes another errand."],
             aff: { [TAK]: -0.03 }, next: 'unsaid' }),
         ],
         note: ['두 번째 받침을 좌판에 두고 나오려는데 정옥선 씨가 집어 들고 자리를 옮겼다고 전했다. 탁만수 씨는 한참 있다가 어디에 놓더냐고 물었다.', 'I told Mansu that as I left the second rest at the stall, Okseon picked it up and moved it. After a long while he asked where she put it.'],
@@ -893,12 +893,12 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineEn: 'Carve, then. Crooked is fine. Only put force into the knife when you cross a node. The bamboo splits the rest of the way on its own. Keep the crooked ones. A crooked first teaches the second.' }),
             note: ['받침을 하나 깎아 보고 싶다고 했다. 칼은 마디를 넘을 때만 힘을 주라는 것, 삐뚠 첫 번째가 두 번째를 가르친다는 것을 배웠다. 내가 깎은 건 공방 구석에 남았다.',
               "I asked to carve a rest myself. I learned to put force into the knife only when crossing a node, and that a crooked first teaches the second. Mine stayed in a corner of the workshop."] }),
-          opt('pay', '심부름값은 받겠습니다.', "I'll take payment for the errand.", {
+          opt('pay', '심부름값은 받을게요.', "I'll take payment for the errand.", {
             end: endTalk({ complete: 'pay',
               lineKo: '…그러지. 노인 심부름값. 받는 건 잘하는 거다. 공짜로 부리면 나도 오래 못 시킨다. 다음에도 받아.',
               lineEn: "...Fair enough. An old man's errand money. Taking it is right. If I use you for free, I can't keep asking. Take it next time too." }),
             note: ['심부름값을 받겠다고 했다. 탁만수 씨는 조금 느린 손으로 돈을 건네며, 공짜로 부리면 오래 못 시킨다고 했다.', 'I asked to be paid. Mansu handed over the money a little slowly — if he used me for free, he said, he couldn\'t keep asking.'] }),
-          opt('owe_one', '값은 됐습니다. 다음 받침 깎으실 때 불러만 주십시오.', "No payment. Just call me when you carve the next one.", {
+          opt('owe_one', '값은 됐어요. 다음 받침 깎으실 때 불러만 주세요.', "No payment. Just call me when you carve the next one.", {
             end: endTalk({ complete: 'owe_one',
               lineKo: '…부르긴. 공방 문은 늘 열려 있다. 오면 마디 고르는 거나 거들어라. 공짜로 심부름 시키는 노인 소리는 듣기 싫으니까.',
               lineEn: "...Call, nothing. The workshop door's always open. When you come, help me even out the nodes. I don't want to be known as an old man who runs people for free." }),
@@ -929,7 +929,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(P, '(두 분을 한자리에 앉혀 달라는 말씀이구나.)', '(She wants me to get the two of them sitting together.)'),
       ], {
         choices: [
-          opt('two_chairs', '좌판 앞에 의자 두 개 놓겠습니다. 두 분 다 앉으시게요.', "I'll put two chairs in front of the stall. One for each of you.", {
+          opt('two_chairs', '좌판 앞에 의자 두 개 놓을게요. 두 분 다 앉으시게요.', "I'll put two chairs in front of the stall. One for each of you.", {
             end: endTalk({ accept: true, offer: 'two_chairs',
               lineKo: '…의자는 있어. 앉을 사람이 없지. 네가 얼음 나를 때 불러. 나 혼자 부르면 안 와. 너도 같이 있으면… 올지도 모르지.',
               lineEn: "...There are chairs. It's someone to sit in them we lack. Call him when you're hauling ice. If I call alone, he won't come. With you there too... he might." }),
@@ -997,16 +997,16 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '나는 얼음만 본다.', 'I just watch the ice.', { act: 'look_away' }),
       ], {
         choices: [
-          opt('side_by_side', '얼음 상자 사이에 나란히 놓겠습니다. 둘 다 바다를 보시게요.', "Side by side, between the ice boxes. You'll both face the sea.", {
+          opt('side_by_side', '얼음 상자 사이에 나란히 놓을게요. 두 분 다 바다를 보시게요.', "Side by side, between the ice boxes. You'll both face the sea.", {
             stance: 'giver', aff: { [OK]: 0.05 }, end: endTalk({
               lineKo: '…나란히. 그래. 마주 보면 둘 다 일어나 간다.',
               lineEn: "...Side by side. Yes. Face to face, we'd both get up and leave." }),
             note: ['얼음 상자 사이에 나란히, 바다를 보게 놓겠다고 했다. 정옥선 씨는 의자 하나를 받아 직접 펴고 바다 쪽으로 반 뼘 돌려놓았다.', "I said side by side between the ice boxes, facing the sea. Okseon took a chair, unfolded it herself and turned it half a hand's width towards the water."] }),
-          opt('facing', '마주 보게 놓겠습니다. 얼굴은 보셔야지요.', "Facing each other. You ought to see each other's faces.", {
+          opt('facing', '마주 보게 놓을게요. 얼굴은 보셔야죠.', "Facing each other. You ought to see each other's faces.", {
             stance: 'mid', aff: { [OK]: -0.05 }, next: 'no_facing' }),
-          opt('workshop', '공방 앞 평상은 어떻습니까? 탁만수 씨도 편하실 텐데요.', "How about the bench outside the workshop? Mansu would be more at ease there.", {
+          opt('workshop', '공방 앞 평상은 어때요? 탁만수 씨도 편하실 텐데요.', "How about the bench outside the workshop? Mansu would be more at ease there.", {
             stance: 'other', aff: { [OK]: -0.06 }, next: 'too_close' }),
-          opt('your_stall', '정옥선 씨 좌판이니 정옥선 씨가 정하시지요.', "It's your stall, Okseon. You decide.", {
+          opt('your_stall', '정옥선 씨 좌판이니 정옥선 씨가 정하세요.', "It's your stall, Okseon. You decide.", {
             stance: 'self', aff: { [OK]: -0.02 }, next: 'you_decide' }),
         ],
         note: ['정옥선 씨가 접이 의자 두 개를 꺼냈다 넣었다 했다. 놓을 데는 나더러 정하라고, 자기는 얼음만 본다고 했다.', 'Okseon took two folding chairs out and put them back and took them out again. She told me to decide where — she just watches the ice.'],
@@ -1019,7 +1019,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '나란히 놔. 바다 보게. 바다는 아무 말 안 해도 돼.', "Put them side by side. Facing the sea. The sea doesn't need you to say anything.", { act: 'look_sea' }),
       ], {
         choices: [
-          opt('as_you_say', '알겠습니다. 나란히 놓겠습니다.', 'All right. Side by side.', {
+          opt('as_you_say', '알겠어요. 나란히 놓을게요.', 'All right. Side by side.', {
             stance: 'giver', aff: { [OK]: 0.03 }, end: endTalk({
               lineKo: '그래. 받침 두 개 보이는 데로. 그 사람이 앉아서 그걸 봐야지.',
               lineEn: 'Good. Where the two rests can be seen. He ought to sit and look at them.' }) }),
@@ -1039,12 +1039,12 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '여기 놔. 좌판 앞. 여기는 다들 얼음만 보지 사람은 안 봐.', 'Put them here. In front of the stall. Here everyone looks at the ice, not at people.'),
       ], {
         choices: [
-          opt('same_words', '탁만수 씨도 똑같은 말씀을 하셨습니다. 가까워서 못 간다고요.', "Mansu said exactly the same thing. That it's too close to go.", {
+          opt('same_words', '탁만수 씨도 똑같은 말씀을 하셨어요. 가까워서 못 간다고요.', "Mansu said exactly the same thing. That it's too close to go.", {
             stance: 'other', aff: { [OK]: 0.04 }, requires: { flag: 'choice.n19_heard_close' }, end: endTalk({
               lineKo: '…그 영감이 그래? 둘 다 늙어서 그렇다. 늙으면 가까운 데가 제일 멀어.',
               lineEn: "...The old man said that? We're both old, that's why. When you're old, the closest place is the farthest." }),
             note: ['탁만수 씨도 가까워서 못 간다고 했다고 전했다. 정옥선 씨는 한참 나를 보더니 서툰 손으로 의자를 폈다. 늙으면 가까운 데가 제일 멀다고 했다.', "I told her Mansu had said the same — too close to go. Okseon looked at me a long while, then unfolded a chair with fumbling hands. When you're old, she said, the closest place is the farthest."] }),
-          opt('here_then', '그럼 좌판 앞에 놓겠습니다.', "Then I'll put them in front of the stall.", {
+          opt('here_then', '그럼 좌판 앞에 놓을게요.', "Then I'll put them in front of the stall.", {
             stance: 'giver', aff: { [OK]: 0.02 }, end: endTalk({
               lineKo: '그래. 얼음 상자 사이. 바람 덜 드는 데로.',
               lineEn: 'Good. Between the ice boxes. Out of the wind.' }) }),
@@ -1059,7 +1059,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '그건 내가 말한 거 아니다.', "And I didn't say that."),
       ], {
         choices: [
-          opt('between_boxes', '얼음 상자 사이에 놓겠습니다. 정옥선 씨는 아무 말씀 안 하셨고요.', "Between the ice boxes, then. And you didn't say a thing.", {
+          opt('between_boxes', '얼음 상자 사이에 놓을게요. 정옥선 씨는 아무 말씀 안 하셨고요.', "Between the ice boxes, then. And you didn't say a thing.", {
             stance: 'giver', aff: { [OK]: 0.04 }, end: endTalk({
               lineKo: '…그래. 나는 아무 말도 안 했다.',
               lineEn: '...Right. I said nothing.' }),
@@ -1082,15 +1082,15 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '어떻게 부를 건데. 내가 불렀다고는 하지 마라.', "How are you going to call him over? Don't say I called him."),
       ], {
         choices: [
-          opt('ice_pretext', '얼음 좀 같이 옮겨 달라고 부르겠습니다. 지나다 우연히요.', "I'll ask him to help me shift some ice. As if by chance.", {
+          opt('ice_pretext', '얼음 좀 같이 옮겨 달라고 부를게요. 지나다 우연히요.', "I'll ask him to help me shift some ice. As if by chance.", {
             stance: 'giver', aff: { [OK]: 0.04 }, next: 'pretext' }),
-          opt('tell_true', '정옥선 씨가 잠깐 앉으시랍니다, 하고 부르겠습니다.', "I'll call out that Okseon would like him to sit a while.", {
+          opt('tell_true', '정옥선 씨가 잠깐 앉으시래요, 하고 부를게요.', "I'll call out that Okseon would like him to sit a while.", {
             stance: 'other', aff: { [OK]: -0.08, [TAK]: 0.05 }, flags: ['choice.n19_4_told_invite'], next: 'truth',
             note: ['정옥선 씨가 앉으시란다고 사실대로 부르겠다고 했다.', 'I said I would call out the truth: that Okseon wanted him to sit.'] }),
-          opt('ask_saebyeok', '탁새벽 씨한테 탁만수 씨를 모셔 오라고 하겠습니다.', "I'll get Saebyeok to bring Mansu over.", {
+          opt('ask_saebyeok', '탁새벽 씨한테 탁만수 씨를 모셔 오라고 할게요.', "I'll get Saebyeok to bring Mansu over.", {
             stance: 'mid', aff: { [OK]: 0.02, [SAE]: 0.04 }, flags: ['choice.n19_4_sent_saebyeok'], next: 'kid',
             note: ['손자 새벽이에게 할아버지를 모셔 오라고 부탁하겠다고 했다.', "I said I'd ask his grandson Saebyeok to bring him over."] }),
-          opt('let_be', '부르지 않겠습니다. 오실 마음이면 오시겠지요.', "I won't call him. If he means to come, he'll come.", {
+          opt('let_be', '부르지 않을게요. 오실 마음이면 오시겠죠.', "I won't call him. If he means to come, he'll come.", {
             stance: 'self', aff: { [OK]: -0.05 }, next: 'passing' }),
         ],
         note: ['탁만수 씨가 매일 같은 때 좌판 앞을 지나간다. 정옥선 씨는 발소리만 들어도 안다며, 어떻게 부를 거냐고, 자기가 불렀다고는 하지 말라고 했다.', "Mansu passes the stall at the same time every day. Okseon said she knew his footsteps, and asked how I'd call him over — without saying she had."],
@@ -1103,9 +1103,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…어느 거냐.', '...Which one?'),
       ], {
         choices: [
-          opt('sit_first', '드는 건 제가 하겠습니다. 잠깐 앉아 계시지요.', "I'll do the lifting. Just sit a moment.", {
+          opt('sit_first', '드는 건 제가 할게요. 잠깐 앉아 계세요.', "I'll do the lifting. Just sit a moment.", {
             stance: 'giver', aff: { [TAK]: 0.02, [OK]: 0.02 }, next: 'sat' }),
-          opt('lift_together', '같이 들어 주시면 금방입니다.', "With the two of us it'll be quick.", {
+          opt('lift_together', '같이 들어 주시면 금방이에요.', "With the two of us it'll be quick.", {
             stance: 'mid', aff: { [TAK]: -0.02 }, next: 'lifted' }),
         ],
         note: ['얼음 좀 같이 옮겨 달라고 불렀다. 탁만수 씨는 이 허리로 얼음을 드냐면서도 소매를 걷었다. 눈은 얼음 상자 사이 의자 두 개에 가 있었다.', 'I called him over to help shift ice. Mansu grumbled about his back but rolled up his sleeves. His eyes were on the two chairs between the ice boxes.'],
@@ -1131,7 +1131,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         choices: [
           opt('wave_him', '(이미 탁만수 씨께 손짓을 하고 있다.)', "(I'm already waving Mansu over.)", {
             stance: 'other', next: 'waved' }),
-          opt('sorry_loud', '죄송합니다. 제가 말을 잘못 옮겼습니다.', "I'm sorry. I put it badly.", {
+          opt('sorry_loud', '죄송합니다. 제가 말을 잘못 옮겼어요.', "I'm sorry. I put it badly.", {
             stance: 'giver', aff: { [OK]: 0.03 }, next: 'owned_up' }),
         ],
         note: ['정옥선 씨가 앉으시란다고 큰 소리로 불렀다. 정옥선 씨는 언제 앉으라 했냐며 얼음 집게를 떨어뜨렸고, 그 목소리에 발소리가 멈췄다.', "I called out that Okseon wanted him to sit. She dropped her tongs — when did she ever say that — and at her voice the footsteps stopped."],
@@ -1217,9 +1217,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         choices: [
           opt('wait_by_ice', '(얼음 상자 옆에 서서 기다린다.)', '(I stand by the ice boxes and wait.)', {
             stance: 'self', next: 'o_rest' }),
-          opt('small_talk', '날이 좋습니다. 바다가 잔잔하네요.', "Fine day. The sea's calm.", {
+          opt('small_talk', '날이 좋아요. 바다가 잔잔하네요.', "Fine day. The sea's calm.", {
             stance: 'mid', aff: { [OK]: -0.02, [TAK]: -0.02 }, next: 'o_rest' }),
-          opt('clear_invite', '아까 앉으시라 한 건 제 말이었습니다. 정옥선 씨 말씀이 아니라요.', "Asking you to sit earlier was me. Not Okseon.", {
+          opt('clear_invite', '아까 앉으시라 한 건 제 말이었어요. 정옥선 씨 말씀이 아니라요.', "Asking you to sit earlier was me. Not Okseon.", {
             stance: 'giver', aff: { [OK]: 0.04, [TAK]: -0.04 }, requires: { flag: 'choice.n19_4_told_invite' }, next: 'o_rest' }),
           opt('take_kid', '(새벽이를 데리고 얼음 상자 뒤로 물러선다.)', '(I take Saebyeok and step back behind the ice boxes.)', {
             stance: 'giver', aff: { [SAE]: -0.02, [OK]: 0.02 }, requires: { flag: 'choice.n19_4_sent_saebyeok' }, next: 'o_rest' }),
@@ -1232,7 +1232,7 @@ export const TALKS_N19: StoryTalkDef[] = [
       ], {
         choices: [
           opt('quiet_a', '(가만히 있는다.)', '(I keep quiet.)', { stance: 'self', next: 't_nodes' }),
-          opt('tell_gaps', '두 번째 건 일부러 틈을 넓혀 깎으셨답니다.', 'He cut the gaps wider on the second one. On purpose.', {
+          opt('tell_gaps', '두 번째 건 일부러 틈을 넓혀 깎으셨대요.', 'He cut the gaps wider on the second one. On purpose.', {
             stance: 'giver', aff: { [OK]: 0.04, [TAK]: -0.04 }, next: 't_flustered' }),
         ],
         note: ['정옥선 씨가 바다를 본 채로, 받침이 물 잘 빠지더라고 먼저 말했다.', 'Still facing the sea, Okseon spoke first: the rests drain well.'],
@@ -1245,7 +1245,7 @@ export const TALKS_N19: StoryTalkDef[] = [
       ], {
         choices: [
           opt('quiet_b', '(얼음만 고른다.)', '(I just sort the ice.)', { stance: 'self', next: 'o_food' }),
-          opt('tell_hesitate', '정옥선 씨가 반찬 싸 놓고 한참 망설이셨습니다.', 'Okseon packed that food and hesitated over it a long time.', {
+          opt('tell_hesitate', '정옥선 씨가 반찬 싸 놓고 한참 망설이셨어요.', 'Okseon packed that food and hesitated over it a long time.', {
             stance: 'other', aff: { [OK]: -0.05, [TAK]: 0.04 }, next: 'o_food' }),
         ],
         note: ['탁만수 씨가 좌판이 바다 쪽으로 기울어서 두 번째는 틈을 넓혔다고 말하고는, 너무 많이 말했다는 얼굴로 입을 다물었다.', 'Mansu said the stall leans seaward so he widened the second one\'s gaps — then shut his mouth like a man who had said too much.'],
@@ -1266,7 +1266,7 @@ export const TALKS_N19: StoryTalkDef[] = [
       ], {
         choices: [
           opt('quiet_e', '(가만히 있는다.)', '(I keep quiet.)', { stance: 'self', next: 't_food' }),
-          opt('speak_for', '맛있게 드셨답니다. 젓가락 소리가 한참 났습니다.', 'He enjoyed it. I heard his chopsticks going a long while.', {
+          opt('speak_for', '맛있게 드셨대요. 젓가락 소리가 한참 났어요.', 'He enjoyed it. I heard his chopsticks going a long while.', {
             stance: 'giver', aff: { [OK]: 0.03, [TAK]: -0.04 }, next: 't_food' }),
           opt('double_down', '고맙다고 하셨잖아요, 그때.', 'You said thank you, back then.', {
             stance: 'mid', aff: { [TAK]: -0.03 }, requires: { flag: 'choice.n19_white_thanks', notFlag: 'choice.n19_thanks_confessed' }, next: 'lie_out',
@@ -1285,9 +1285,9 @@ export const TALKS_N19: StoryTalkDef[] = [
         choices: [
           opt('wait_out', '(십 분이 다 갈 때까지 얼음 상자 옆을 지킨다.)', '(I stay by the ice boxes until the ten minutes are up.)', {
             stance: 'self', next: 'waited' }),
-          opt('tomorrow_too', '내일도 이맘때 의자를 놓아 두겠습니다.', "I'll put the chairs out about this time tomorrow too.", {
+          opt('tomorrow_too', '내일도 이맘때 의자를 놓아 둘게요.', "I'll put the chairs out about this time tomorrow too.", {
             stance: 'mid', aff: { [OK]: 0.02, [TAK]: 0.02 }, next: 'tomorrow' }),
-          opt('more_to_say', '두 분, 하실 말씀이 더 있지 않으십니까?', "Isn't there more the two of you want to say?", {
+          opt('more_to_say', '두 분, 하실 말씀이 더 있지 않으세요?', "Isn't there more the two of you want to say?", {
             stance: 'mid', aff: { [OK]: -0.04, [TAK]: -0.04 }, next: 'pressed' }),
         ],
         note: ['탁만수 씨는 비워 보냈잖냐고, 씻어서라고만 했다. 정옥선 씨가 아주 조금 고개를 끄덕였고, 그 뒤로는 아무도 말이 없었다.', 'Mansu only said he\'d sent it back empty — washed. Okseon nodded very slightly, and after that nobody spoke.'],
@@ -1321,7 +1321,7 @@ export const TALKS_N19: StoryTalkDef[] = [
       ], {
         choices: [
           opt('let_it_stand', '(아무 말도 하지 않는다.)', '(I say nothing.)', { stance: 'self', next: 'stood' }),
-          opt('confess_both', '…사실은 제가 지어낸 말이었습니다.', '...The truth is, I made it up.', {
+          opt('confess_both', '…사실은 제가 지어낸 말이었어요.', '...The truth is, I made it up.', {
             stance: 'other', aff: { [OK]: -0.03, [TAK]: 0.04 }, next: 'both' }),
         ],
         note: ['내가 지어낸 고맙다는 말을 탁만수 씨가 바다를 보며 받아 주었다. 했다고, 고맙다고.', 'Facing the sea, Mansu took up the thank-you I had made up. He had said it, he said. Thank you.'],
@@ -1389,7 +1389,7 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineKo: '나한테? 나는 그런 거 안 가르쳤다. 눈으로 배운 건 가르친 게 아니야, 훔친 거지. 훔친 거면 잘 써먹어라. 그것도 장사 밑천이다.',
               lineEn: "From me? I never taught you that. What you learn with your eyes isn't taught, it's stolen. If you stole it, put it to good use. That's capital for trade too." }),
             note: ['얼음 나르는 척 사람 앉히는 법을 정옥선 씨한테 배웠다고 했다. 눈으로 배운 건 훔친 거라며 웃었다. 품삯 봉투가 조금 두꺼웠다.', "I said I'd learned from Okseon how to seat people while pretending to haul ice. She laughed that what you learn by eye is stolen. The pay envelope was a little thick."] }),
-          opt('pay', '중매값은 받겠습니다.', "I'll take my matchmaking fee.", {
+          opt('pay', '중매값은 받을게요.', "I'll take my matchmaking fee.", {
             end: endTalk({ complete: 'pay',
               lineKo: '중매라니. …받아. 그 말 한 번만 더 하면 다음 얼음은 네가 다 날라. 중매는 무슨. 의자 두 개 놓은 거다.',
               lineEn: "Matchmaking? ...Take it. Say that one more time and you're hauling all the next ice. Matchmaking, nothing. You set out two chairs." }),
@@ -1406,7 +1406,8 @@ export const TALKS_N19: StoryTalkDef[] = [
   },
 
   // ═══════════════════════════════════════════
-  // N19-5 「병실 앞 복도」 — 받는 자리(탁만수). 입원은 여기서 처음 듣는다 · 「오십 년」은 끝내는 자리에서 · 이 편부터 나를 「자네」라 부른다
+  // N19-5 「병실 앞 복도」 — 받는 자리(탁만수). 「오십 년」은 끝내는 자리에서 · 이 편부터 나를 「자네」라 부른다
+  //  398 — 입원 소식은 주인공이 이미 안다(M5-08 결선 중 전화 · M5-09 「면회는 가족만」) — 「언제부터요?」 · 「며칠 됐다」를 걷었다
   // ═══════════════════════════════════════════
   {
     id: 'n19_5_offer', questId: 'N19-5', at: 'offer', npcId: TAK, start: 'start',
@@ -1416,23 +1417,22 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '…병실.', '...The ward.'),
         line(P, '네? 병실이요?', 'Sorry? The ward?'),
         line(TAK, '그 사람이 들어갔다. 병원에.', "She's gone in. To the hospital.", { act: 'look_away' }),
-        line(P, '정옥선 씨가요? 언제부터요?', 'Okseon has? Since when?'),
-        line(TAK, '며칠 됐다. 좌판이 비었더라.', 'A few days now. The stall was empty.'),
+        line(P, '…병실 앞까지 가 보셨어요? 저도 아직 면회를 못 했어요.', "...Have you been as far as her room? I haven't been able to see her yet either."),
+        line(TAK, '복도까지는 갔다. 문 앞에서 돌아섰지.', 'I got as far as the corridor. Turned back at the door.'),
         act(TAK, 'silence'),
         line(TAK, '이거, 세 번째다.', 'This. The third one.'),
-        line(P, '들고 가시려고요?', "You're taking it to her?"),
-        line(TAK, '복도까지는 갔다. 문 앞에서 돌아섰지.', 'I got as far as the corridor. Turned back at the door.'),
+        line(P, '들고 가시려던 거예요?', 'You meant to take it to her?'),
         line(TAK, '…들어가야 하는데.', '...I ought to go in.'),
         line(P, '(받침을 쥔 손등에 힘줄이 서 있다.)', '(The veins stand out on the hand gripping the rest.)'),
       ], {
         choices: [
-          opt('open_for_you', '문은 제가 열겠습니다. 들어가시기만 하세요.', "I'll open the door. You only have to walk in.", { next: 'door' }),
+          opt('open_for_you', '문은 제가 열게요. 들어가시기만 하세요.', "I'll open the door. You only have to walk in.", { next: 'door' }),
           opt('ask_third', '세 번째 받침이요? 병실에도 얼음 상자가 있나요?', 'A third rest? Is there an ice box in the ward too?', { next: 'third' }),
           opt('deliver_for_you', '어려우시면, 제가 대신 전해 드릴까요?', "If it's hard for you, shall I take it in for you?", { next: 'carry' }),
           opt('does_she_know', '정옥선 씨는 탁만수 씨가 오신 걸 아세요?', 'Does Okseon know you came?', { next: 'know' }),
         ],
-        note: ['탁만수 씨가 정옥선 씨가 병원에 들어갔다고 했다. 세 번째 받침을 깎아 들고 복도까지는 갔는데, 병실 문 앞에서 돌아섰다고. 들어가야 하는데, 하고 되뇌었다.',
-          "Mansu told me Okseon had gone into hospital. He'd carved a third rest and got as far as the corridor, then turned back at the ward door. I ought to go in, he kept saying."],
+        note: ['탁만수 씨도 정옥선 씨가 병원에 들어간 걸 알고 있었다. 나도 아직 면회를 못 했다고 하자, 세 번째 받침을 깎아 들고 복도까지는 갔는데 병실 문 앞에서 돌아섰다고 했다. 들어가야 하는데, 하고 되뇌었다.',
+          "Mansu knew Okseon had gone into hospital too. When I said I hadn't been able to see her yet either, he told me he'd carved a third rest and got as far as the corridor, then turned back at the ward door. I ought to go in, he kept saying."],
       }),
       door: scene([
         line(TAK, '…문이 무거운 게 아니다.', "...It isn't that the door is heavy."),
@@ -1500,13 +1500,13 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '자네가 문을 열었지.', 'You opened the door.'),
       ], {
         choices: [
-          opt('your_feet', '문만 열었습니다. 걸어 들어가신 건 탁만수 씨 발입니다.', 'I only opened the door. Your own feet walked you in.', {
+          opt('your_feet', '문만 열었어요. 걸어 들어가신 건 탁만수 씨 발이에요.', 'I only opened the door. Your own feet walked you in.', {
             stance: 'giver', aff: { [TAK]: 0.05 }, next: 'feet' }),
-          opt('what_inside', '안에서… 무슨 말씀을 나누셨습니까?', 'Inside... what did the two of you talk about?', {
+          opt('what_inside', '안에서… 무슨 말씀을 나누셨어요?', 'Inside... what did the two of you talk about?', {
             stance: 'mid', next: 'inside' }),
           opt('how_is_she', '정옥선 씨는 좀 어떠세요?', 'How is Okseon?', {
             stance: 'other', aff: { [OK]: 0.02 }, next: 'her' }),
-          opt('fare', '병원까지 온 여비는 받겠습니다.', "I'll take my fare for coming to the hospital.", {
+          opt('fare', '병원까지 온 여비는 받을게요.', "I'll take my fare for coming to the hospital.", {
             stance: 'self', aff: { [TAK]: -0.03 }, end: endTalk({ complete: 'pay',
               lineKo: '…그러지. 여비는 줘야지. 여기까지 끌고 온 건 나니까. 자네 아니었으면 나는 아직 이 벽에 붙어 있었을 거다.',
               lineEn: "...I will. Your fare's owed. I'm the one who dragged you here. If not for you, I'd still be stuck to this wall." }),
@@ -1526,7 +1526,7 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineKo: '넷째를 깎아야겠다. 머리맡에 둘 거다. 이번엔 작게.',
               lineEn: "I'll have to carve a fourth. For beside her pillow. Small, this time." }),
             note: ['고개를 숙여 인사했다. 탁만수 씨는 품에서 대나무 한 토막을 꺼내 칼집을 내며, 머리맡에 둘 넷째를 작게 깎겠다고 했다.', 'I bowed my head. Mansu took a length of bamboo from his coat and made the first cut — a fourth, small, for beside her pillow.'] }),
-          opt('help_next', '넷째 받침 깎으실 때, 이번엔 옆에서 거들겠습니다.', 'When you carve the fourth, let me help this time.', {
+          opt('help_next', '넷째 받침 깎으실 때, 이번엔 옆에서 거들게요.', 'When you carve the fourth, let me help this time.', {
             stance: 'mid', aff: { [TAK]: 0.02 }, end: endTalk({ complete: 'help_carve',
               lineKo: '거들어라. 병실에 둘 건 작게 깎는다. 크게 깎는 건 힘으로 하고, 작게 깎는 건 숨으로 한다. 숨 참고 해 봐.',
               lineEn: 'Help, then. One for a sickroom gets carved small. Carving big takes strength. Carving small takes breath. Hold your breath and try.' }),
@@ -1543,17 +1543,17 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그게 다다. 십 분 동안 마디를 셌다. …그거면 됐다.', "That's all. For ten minutes she counted nodes. ...That was enough."),
       ], {
         choices: [
-          opt('long_wait', '복도에서 기다린 십 분도 길었습니다.', 'The ten minutes I waited out here were long too.', {
+          opt('long_wait', '복도에서 기다린 십 분도 길었어요.', 'The ten minutes I waited out here were long too.', {
             stance: 'mid', aff: { [TAK]: 0.03 }, end: endTalk({ complete: 'wait',
               lineKo: '오십 년보다 길었을 거다. 이거 받아라. 첫 받침 깎고 남은 마디다. 버리지 말고 둬라. 처음이 남아 있어야 끝을 안다.',
               lineEn: "Longer than fifty years, I'd think. Take this. A length left over from the first rest. Don't throw it away. You need what's left of the beginning to know the end." }),
             note: ['복도에서 기다린 십 분도 길었다고 했다. 탁만수 씨는 오십 년보다 길었을 거라며, 품삯 대신 첫 받침 깎고 남은 대나무 한 마디를 내밀었다.', 'I said the ten minutes in the corridor had been long too. Longer than fifty years, Mansu said, and instead of a wage he gave me a length of bamboo left from the first rest.'] }),
-          opt('too_long', '마디만 세시기엔 오십 년이 너무 길지 않습니까.', "Isn't fifty years too long to spend just counting nodes?", {
+          opt('too_long', '마디만 세시기엔 오십 년이 너무 길지 않아요?', "Isn't fifty years too long to spend just counting nodes?", {
             stance: 'other', aff: { [TAK]: -0.04 }, end: endTalk({ complete: 'pay',
               lineKo: '…긴 줄은 내가 안다. 자네가 셀 일은 아니다. 여비다. 받아라. 오늘은 여기까지.',
               lineEn: "...I know how long it was. It isn't yours to count. Your fare. Take it. That's enough for today." }),
             note: ['마디만 세기엔 오십 년이 너무 길지 않느냐고 했다가, 긴 줄은 자기가 안다는 대답을 들었다. 탁만수 씨는 여비를 쥐여 주고 오늘은 여기까지라고 했다.', "I asked if fifty years wasn't too long to just count nodes, and was told he knew how long it was. Mansu pressed my fare on me and said that was enough for today."] }),
-          opt('said_it', '그때 못 하신 말씀은, 하셨습니까?', "Those words you couldn't say back then. Did you say them?", {
+          opt('said_it', '그때 못 하신 말씀은, 하셨어요?', "Those words you couldn't say back then. Did you say them?", {
             stance: 'giver', aff: { [TAK]: 0.04 }, requires: { flag: 'choice.n19_thanks_owned' }, end: endTalk({ complete: 'open_door',
               lineKo: '…했다. 고마웠다고. 이번엔 얼굴 보고. 자네가 지어낸 말, 이제 다 내 말이다.',
               lineEn: "...I did. Said thank you. Looking at her, this time. Those words you made up. They're all mine now." }),
@@ -1569,12 +1569,12 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '그 사람 웃는 걸 오랜만에 봤다.', "It's been a long time since I saw her smile."),
       ], {
         choices: [
-          opt('smiled_enough', '웃으셨으면 됐습니다.', "If she smiled, that's what matters.", {
+          opt('smiled_enough', '웃으셨으면 됐어요.', "If she smiled, that's what matters.", {
             stance: 'giver', aff: { [TAK]: 0.02 }, end: endTalk({ complete: 'wait',
               lineKo: '…그래. 웃었으면 됐다. 이거 받아라. 첫 받침 깎고 남은 거다. 품삯 대신이다. 버리지 말고 둬라.',
               lineEn: "...Right. If she smiled, that's enough. Take this. What was left from cutting the first rest. In place of a wage. Don't throw it away." }),
             note: ['웃으셨으면 됐다고 했다. 탁만수 씨는 벽에서 등을 떼고, 첫 받침 깎고 남은 대나무 한 마디를 품삯 대신 내 손에 쥐여 주었다.', "I said if she smiled, that was what mattered. Mansu pushed off the wall and pressed a length of bamboo left from the first rest into my hand, in place of a wage."] }),
-          opt('i_told_her', '병원 가 보시라고 했던 게 저였습니다. 손이 느려지셨을 때요.', 'I was the one who told her to see a doctor. Back when her hands slowed down.', {
+          opt('i_told_her', '병원 가 보시라고 했던 게 저였어요. 손이 느려지셨을 때요.', 'I was the one who told her to see a doctor. Back when her hands slowed down.', {
             stance: 'other', aff: { [TAK]: 0.03, [OK]: 0.02 }, requires: { flag: 'choice.m2_okseon_worry' }, end: endTalk({ complete: 'open_door',
               lineKo: '…자네가 그랬나. 그 사람이 병원에 제 발로 올 사람이 아닌데. 자네 말은 들었구나. 넷째를 깎아야겠다. 머리맡에 둘 거다.',
               lineEn: "...That was you? She's not one to walk into a hospital on her own feet. She listened to you, then. I'll have to carve a fourth. For beside her pillow." }),
@@ -1672,13 +1672,13 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '봤냐. 아니, 못 본 척했지. 그치?', 'Did you see? No. You pretended not to. Right?'),
       ], {
         choices: [
-          opt('saw_nothing', '아무것도 못 봤습니다. 얼음만 보고 있었습니다.', "I didn't see a thing. I was watching the ice.", {
+          opt('saw_nothing', '아무것도 못 봤어요. 얼음만 보고 있었어요.', "I didn't see a thing. I was watching the ice.", {
             stance: 'giver', aff: { [OK]: 0.04 }, next: 'good_kid' }),
-          opt('saw_it', '봤습니다. 두 분 손 잡으시는 거.', 'I saw. The two of you holding hands.', {
+          opt('saw_it', '봤어요. 두 분 손 잡으시는 거.', 'I saw. The two of you holding hands.', {
             stance: 'other', aff: { [OK]: -0.02, [TAK]: 0.03 }, next: 'saw' }),
           opt('fifty_years', '오십 년 걸리셨네요.', 'It took you fifty years.', {
             stance: 'mid', aff: { [OK]: -0.03, [TAK]: -0.03 }, next: 'fifty' }),
-          opt('fee', '중매값은 두둑이 받아야겠습니다.', "I'd better be paid well for the matchmaking.", {
+          opt('fee', '중매값은 두둑이 받아야겠어요.', "I'd better be paid well for the matchmaking.", {
             stance: 'self', aff: { [OK]: -0.02 }, end: endTalk({ complete: 'pay', ending: 'n19_seat',
               lineKo: '중매… 그래, 받아. 오십 년 치. 봉투 말고 이거다. 좌판 서랍 열쇠. 서랍 열쇠는 아무한테나 안 준다. 돈은 쓰면 없어져도 서랍은 남아.',
               lineEn: "Matchmaking... fine, take it. Fifty years' worth. Not an envelope — this. The key to the stall drawer. I don't give the drawer key to just anyone. Money's gone once it's spent. The drawer stays." }),
@@ -1697,7 +1697,7 @@ export const TALKS_N19: StoryTalkDef[] = [
               lineKo: '이거, 만복상회 열쇠다. 좌판, 이제 네 거다. …아니. 둘이 앉을 자리만 남기고.',
               lineEn: "This is the Manbok Store key. The stall's yours now. ...No. Except for a place for two to sit." }),
             note: ['두 손으로 받았다. 만복상회 열쇠 꾸러미였다. 좌판이 이제 내 거라고, 아니, 둘이 앉을 자리만 남기고라고 했다.', 'I took it with both hands. It was the Manbok Store keys. The stall was mine now, she said — no, except for a place for two to sit.'] }),
-          opt('teach_again', '그보다, 좌판 일을 정옥선 씨 말로 한 번 더 듣고 싶습니다.', "Rather than that, I'd like to hear how to run the stall once more, in your words.", {
+          opt('teach_again', '그보다, 좌판 일을 정옥선 씨 말로 한 번 더 듣고 싶어요.', "Rather than that, I'd like to hear how to run the stall once more, in your words.", {
             stance: 'mid', end: endTalk({ complete: 'stall_words', ending: 'n19_seat',
               lineKo: '말로? 그래, 손은 이제 네 거니까. 얼음 먼저, 그다음 진열, 값은 마지막. 처음에 가르친 그대로다. 그 순서만 안 잊으면 이 좌판은 안 망해.',
               lineEn: "In words? All right. The hands are yours now. Ice first, then the display, price last. Exactly what I taught you at the start. Don't forget that order and this stall won't go under." }),
@@ -1713,7 +1713,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(OK, '…그래도 동네방네 떠들지는 마라. 저 영감 얼굴 빨개지는 거 못 본다.', "...Still, don't go telling the whole harbour. I can't bear watching that old man's face go red."),
       ], {
         choices: [
-          opt('wont_tell', '아무한테도 말 안 하겠습니다.', "I won't tell a soul.", {
+          opt('wont_tell', '아무한테도 말 안 할게요.', "I won't tell a soul.", {
             stance: 'giver', aff: { [OK]: 0.03 }, end: endTalk({ complete: 'saw', ending: 'n19_seat',
               lineKo: '그래. 너만 알아.',
               lineEn: 'Good. Just you.' }),
@@ -1733,7 +1733,7 @@ export const TALKS_N19: StoryTalkDef[] = [
         line(TAK, '오래 걸린 건 안다. 그러니 이제부터는 안 센다.', "I know it took long. So from now on, I don't count."),
       ], {
         choices: [
-          opt('no_more_count', '그럼 저도 이제 안 세겠습니다.', "Then I won't count either.", {
+          opt('no_more_count', '그럼 저도 이제 안 셀게요.', "Then I won't count either.", {
             stance: 'mid', aff: { [TAK]: 0.02, [OK]: 0.02 }, next: 'counted' }),
           opt('look_at_ice', '(못 들은 척 얼음만 본다.)', '(I pretend not to hear and look at the ice.)', {
             stance: 'giver', end: endTalk({ complete: 'pretend', ending: 'n19_seat',

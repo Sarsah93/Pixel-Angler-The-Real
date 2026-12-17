@@ -3484,6 +3484,51 @@ export class SeamlessChunks {
     return this.islet[r * this.cfg.cols + c] === 1;
   }
 
+  // ── 398 매어 둔 배는 낚시꾼의 줄 자리를 비켜 선다 ──
+  /** 낚시꾼이 찌를 던질 줄 자리(칸 번호 r × cols + c — 씬이 낚시하는 인물마다 넣는다) */
+  private fishLanes = new Set<number>();
+  /** 지금 서 있는 매어 둔 배 그림 → 놓는 점(월드 px). 청크를 내리면 그림이 부서지며 빠진다 */
+  private mooredBoats = new Map<Phaser.GameObjects.Image, { slot: ChunkSlot; x: number; y: number }>();
+
+  /** 매어 둔 배 한 척이 덮는 월드 상자 [x0, y0, x1, y1] — 놓는 점 = 그림의 밑 가운데(큰 지도 = 구운 배 156 × 48px · 선실이 위로) */
+  private mooredBoatBox(x: number, y: number): [number, number, number, number] {
+    return mapArtScale(this.cfg.tr) > 1 ? [x - 78, y - 50, x + 78, y + 14] : [x - 44, y - 52, x + 44, y];
+  }
+
+  /** 398 — 매어 둔 배(놓는 점 월드 px)가 낚시꾼의 줄 자리에 걸치는가 */
+  mooredBoatBlocked(x: number, y: number): boolean {
+    if (!this.fishLanes.size) return false;
+    const tr = this.cfg.tr, cols = this.cfg.cols, [x0, y0, x1, y1] = this.mooredBoatBox(x, y);
+    for (let r = Math.floor(y0 / tr); r <= Math.floor(y1 / tr); r++) {
+      for (let c = Math.floor(x0 / tr); c <= Math.floor(x1 / tr); c++) if (this.fishLanes.has(r * cols + c)) return true;
+    }
+    return false;
+  }
+
+  /** 398 — 줄 자리를 더한다. 이미 세운 배가 그 자리에 걸치면 거둔다(그림 · 움직임 — 배는 몸체가 없다) */
+  reserveFishingLane(cells: readonly number[]): void {
+    let added = false;
+    for (const k of cells) if (!this.fishLanes.has(k)) { this.fishLanes.add(k); added = true; }
+    if (!added) return;
+    for (const [img, m] of [...this.mooredBoats]) {
+      if (!this.mooredBoatBlocked(m.x, m.y)) continue;
+      const i = m.slot.deco.indexOf(img);
+      if (i >= 0) m.slot.deco.splice(i, 1);
+      if (m.slot.anims) m.slot.anims = m.slot.anims.filter((a) => a.img !== img);
+      img.destroy();
+    }
+  }
+
+  /** 398 — 매어 둔 배를 세운다(줄 자리에 걸치면 세우지 않는다) */
+  private spawnMooredBoat(def: PropDef, tx: number, ty: number, slot: ChunkSlot, tf: PropTransform): void {
+    const tr = this.cfg.tr, x = tx * tr + tr / 2 + (tf.ox ?? 0), y = ty * tr + tr + (tf.oy ?? 0);
+    if (this.mooredBoatBlocked(x, y)) return;
+    const img = this.spawnProp(def, tx, ty, slot, tf);
+    if (!img) return;
+    this.mooredBoats.set(img, { slot, x, y });
+    img.once(Phaser.GameObjects.Events.DESTROY, () => this.mooredBoats.delete(img));
+  }
+
   /** 물 타일의 육지 거리(타일) — 통발 설치 범위·실측 수심 환산 (121차). 뭍이면 0 */
   waterDistAt(c: number, r: number): number {
     if (c < 0 || r < 0 || c >= this.cfg.cols || r >= this.cfg.rows) return 0;
@@ -5199,7 +5244,7 @@ export class SeamlessChunks {
           //   구 값은 N-S 안벽에서 36px가 뭍으로 올라탔다).
           const tx = c + (ew ? 0 : sx * 0.9);
           const ty = ew ? (sy > 0 ? r + 0.5 : r - 0.1) : r + 0.3;
-          this.spawnProp(dBoat, tx, ty, slot, { fx: hash2(seed ^ 0xb0a2, c, r) < 0.5, free: true });
+          this.spawnMooredBoat(dBoat, tx, ty, slot, { fx: hash2(seed ^ 0xb0a2, c, r) < 0.5, free: true });   // 398 — 낚시꾼 줄 자리는 비킨다
         }
       }
       if (dCrane) {
@@ -5349,6 +5394,8 @@ export class SeamlessChunks {
         //   (사용자 리포트 「오르막길 길목에 나무」 — 손 층 둘레는 계획기가 비우지만 자동 층은 여기서만 안다)
         if (!pd.water && tx >= 0 && ty >= 0 && tx < this.cfg.cols && ty < this.cfg.rows
           && (this.woodMask[ty * this.cfg.cols + tx] || this.levelAt(tx, ty) !== 0 || this.nearPath(tx, ty) || this.stairAt(tx, ty))) continue;
+        // 398 — 매어 둔 배는 낚시꾼 줄 자리를 비킨다
+        if (id === 'boat') { this.spawnMooredBoat(pd, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2, free: true }); continue; }
         // 칸 아랫변 가운데에서 비켜난 만큼(짝수 px — 도트 입자) · 몸체는 줄기 크기만(`free`)
         const im = this.spawnProp(pd, tx, ty, slot, { ox: Math.round(((x - tx - 0.5) * tr) / 2) * 2, oy: Math.round(((y - ty - 1) * tr) / 2) * 2, free: true });
         // 키 큰 나무는 뒤에 선 사람을 가리면 비쳐 보인다(R10 — 산의 나무와 같은 길)

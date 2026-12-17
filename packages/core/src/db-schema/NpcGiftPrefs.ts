@@ -39,7 +39,7 @@ export const NPC_GIFT_PREFS: readonly (NpcGiftPrefDef & { home?: string })[] = [
     ['저 열두 살이에요. 이런 거 안 돼요.', 'I\'m twelve. I can\'t have this.']),
   p('kang_ducheol', ['specialty:sokcho_sandfish', 'item:shop_soju'], ['kind:fish'], ['kind:sweet'],
     ['허허, 도루묵 철이 왔구먼. 매듭 풀리는 소리 좀 들어 보게.', 'Heh, sandfish season is here. Listen to that knot come undone.'],
-    ['고맙네. 조합장도 사람인지라 이런 게 좋아.', 'Thank you. Even a co-op chairman is human; I like this.'],
+    ['고맙네. 조합장도 사람인지라 이런 게 좋네.', 'Thank you. Even a co-op chairman is human; I like this.'],
     ['허허, 뭘 이런 걸. 잘 받겠네.', 'Heh, you shouldn\'t have. I\'ll take it.'],
     ['단 건 당 때문에 끊었다네. 마음만.', 'I gave up sweets for my sugar. The thought is enough.']),
   p('bae_nuri', ['kind:dish', 'kind:sashimi'], ['kind:fish', 'item:shop_snackbar'], ['kind:drink'],

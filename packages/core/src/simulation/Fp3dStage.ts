@@ -129,6 +129,8 @@ export interface BuildFp3dStageInput {
   name?: string;
   /** 같은 자리에서 더 볼 쪽(시험장 — 낚시 자리 여럿) */
   extraSpots?: readonly Fp3dSpot[];
+  /** 398 — 필드가 세우지 않은 소품(낚시꾼 줄 자리를 비켜 선 매어 둔 배 등 · 소품 id · 지도 칸 좌표) */
+  skipProp?: (id: string, x: number, y: number) => boolean;
 }
 
 /**
@@ -154,7 +156,7 @@ export function buildFp3dStage(inp: BuildFp3dStageInput): Fp3dStage {
   for (let i = 0; i + 2 < pl.length; i += 3) {
     const id = ids[pl[i]], x = pl[i + 1] / 100, y = pl[i + 2] / 100;
     const k = id ? FP3D_PROP_IDS.indexOf(id) : -1;
-    if (k < 0 || !inC(x, y)) continue;
+    if (k < 0 || !inC(x, y) || inp.skipProp?.(id!, x, y)) continue;
     props.push([k, Math.round((x - x0) * 100) / 100, Math.round((y - y0) * 100) / 100]);
   }
 

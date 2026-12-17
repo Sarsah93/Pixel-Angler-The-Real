@@ -73,7 +73,7 @@ export const NPC_DOOR: Record<string, Partial<Record<DoorReason, Line>>> = {
   },
   kang_ducheol: {
     sleep: ['허허, 이 시간에. 늙은이 잠 다 깨웠네. 그래, 무슨 일인가?', 'Heh, at this hour. You\'ve woken an old man. Well, what is it?'],
-    rest: ['어서 오게. 저녁 먹고 채비 정리하던 참이야.', 'Come in. I was just sorting my tackle after dinner.'],
+    rest: ['어서 오게. 저녁 먹고 채비 정리하던 참일세.', 'Come in. I was just sorting my tackle after dinner.'],
   },
   tak_mansu: {
     sleep: ['(헛기침) 대나무는 밤에 안 깎네. 무슨 일인가.', '(A dry cough.) I don\'t carve bamboo at night. What is it.'],
@@ -104,8 +104,8 @@ export const NPC_HOME: Record<string, { welcome: Line; talk: Line }> = {
     talk: ['뭐. 남의 집까지 와서.', 'What. Coming all the way to my place.'],
   },
   kang_ducheol: {
-    welcome: ['어서 들어오게. 마침 차 끓이던 참이야.', 'Come on in. I was just making tea.'],
-    talk: ['앉게, 앉아. 그래 무슨 일로 왔나?', 'Sit, sit. Now, what brings you here?'],
+    welcome: ['어서 들어오게. 마침 차 끓이던 참일세.', 'Come on in. I was just making tea.'],
+    talk: ['앉게, 어서 앉게. 그래 무슨 일로 왔나?', 'Sit, sit. Now, what brings you here?'],
   },
   tak_mansu: {
     welcome: ['대팻밥 밟지 말고 들어오게.', 'Mind the shavings. Come in.'],

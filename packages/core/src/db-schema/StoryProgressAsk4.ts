@@ -9,67 +9,67 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   // ── 유하랑 ──
   'N20-1': [
     pa(['화면에 나올 한 마리, 올라왔어요?', 'Landed the one fish for the camera yet?'],
-      ['…아직입니다. 카메라 앞이라 그런지 손이 굳습니다.', '...Not yet. My hands freeze up in front of the camera.'],
+      ['…아직이에요. 카메라 앞이라 그런지 손이 굳어요.', '...Not yet. My hands freeze up in front of the camera.'],
       ['저도 그래요, 렌즈만 보면 손이 굳어요. 카메라는 잊고 평소처럼 던지세요. 그림은 제가 알아서 잡을게요.', "Me too. My hands lock up the second I see the lens. Forget the camera and cast like you always do. I'll take care of the shot."]), // 0 — 카메라 앞에서 1마리
     pa(['방송 끄고 나서, 잠깐 얘기할 수 있어요?', 'Once I end the stream, can we talk for a bit?'],
-      ['…조금 이따가 이야기하겠습니다.', "...Let's talk a little later."],
+      ['…조금 이따가 이야기할게요.', "...Let's talk a little later."],
       ['그럼 천천히 와요. 저는 삼각대 세워 둔 데서 기다리고 있을게요.', "Then take your time. I'll be waiting by the tripod."]), // 1 — 방송 끝나고 이야기
   ],
   'N20-2': [
     pa(['노을 질 때 두 마리, 올라왔어요?', 'Two fish while the sun goes down — got them yet?'],
-      ['…아직 다 채우지 못했습니다.', '...Not quite there yet.'],
+      ['…아직 다 채우지 못했어요.', '...Not quite there yet.'],
       ['해 넘어가기 직전에 입질이 잦아요. 노을 쪽을 보고 던지면 그림도 같이 나오니까 일석이조예요.', 'Bites pick up right before the sun dips. Cast toward the sunset and I get the shot too. Two birds, one stone.']), // 0 — 해질 무렵 2마리
     pa(['해 떨어질 때까지, 여기 자리 지켜 줄 수 있어요?', 'Can you hold this spot until the sun goes down?'],
-      ['…조금 이따가 와서 앉겠습니다.', "...I'll come and sit a bit later."],
+      ['…조금 이따가 와서 앉을게요.', "...I'll come and sit a bit later."],
       ['네, 해 지기 전에만 와 줘요. 카메라는 등 뒤에서 돌릴 거니까 뒤돌아보지 말고 바다만 봐요.', "Sure, just come before the sun sets. I'll be filming from behind you, so don't turn around. Just watch the sea."]), // 1 — 일몰까지 자리 지키기
     pa(['찍힌 거, 같이 한번 볼래요?', 'Want to look at the footage together?'],
-      ['…나중에 같이 보겠습니다.', "...Let's watch it together later."],
+      ['…나중에 같이 볼게요.', "...Let's watch it together later."],
       ['그래요, 섬네일은 같이 보고 정할게요. 볼 때는 그늘로 와요, 햇빛 아래선 화면이 하나도 안 보여요.', "Okay, we'll pick the thumbnail together. Come into the shade when we do. You can't see a thing on the screen in the sun."]), // 2 — 찍힌 걸 같이 보기
   ],
   'N20-3': [
     pa(['속초 합방 자리, 잡아 두셨어요?', 'Did you find us a spot in Sokcho for the collab?'],
-      ['…아직 자리를 못 잡았습니다.', "...I haven't found one yet."],
+      ['…아직 자리를 못 잡았어요.', "...I haven't found one yet."],
       ['만복상회 앞이면 좋겠어요, 좌판도 같이 나오니까요. 대신 찍기 전에 좌판 할머니들께 꼭 허락부터 받아요.', 'Out front of Manbok Store would be great, with the stalls in the frame. But ask the grannies at the stalls before we film anything.']), // 0 — 속초 합방 자리
     pa(['둘이 나란히 두 마리, 올라왔어요?', 'Two fish side by side — got them yet?'],
-      ['…아직 다 못 올렸습니다.', '...Not both yet.'],
+      ['…아직 다 못 올렸어요.', '...Not both yet.'],
       ['한 화면에 둘 다 들어와야 하니까 너무 떨어져 앉지 마요. 줄 안 엉킬 만큼만 띄우면 돼요.', "We both need to fit in one frame, so don't sit too far apart. Just enough room that our lines don't tangle."]), // 1 — 둘이 나란히 2마리
     pa(['편집본, 같이 볼 시간 있어요?', 'Got time to look at the cut with me?'],
-      ['…나중에 천천히 보겠습니다.', "...I'll take a proper look later."],
+      ['…나중에 천천히 볼게요.', "...I'll take a proper look later."],
       ['네, 올리기 전에만 같이 봐요. 그쪽 동네니까 남길 장면은 그쪽이 골라 줘요.', "Sure, as long as we see it before it goes up. It's your town, so you pick what stays."]), // 2 — 편집본 확인
   ],
   'N20-4': [
     pa(['금어기 걸린 거, 재 보고 놓아줬어요?', 'The closed-season one — did you measure it and let it go?'],
-      ['…아직 놓아주지 못했습니다.', "...I haven't let it go yet."],
+      ['…아직 놓아주지 못했어요.', "...I haven't let it go yet."],
       ['각 잡자고 한 건 잊어 주세요. 자로 길이만 재고 바로 물에 돌려보내요. 오래 들고 있으면 안 되잖아요.', "Forget what I said about the shot. Just measure it and put it straight back. We both know you can't hold it long."]), // 0 — 계측 후 방생
     pa(['왜 그래야 하는지, 카메라 앞에서 말해 줄래요?', 'Will you say on camera why it has to be that way?'],
-      ['…생각을 정리해서 나중에 말씀드리겠습니다.', '...Let me gather my thoughts and tell you later.'],
+      ['…생각을 정리해서 나중에 말씀드릴게요.', '...Let me gather my thoughts and tell you later.'],
       ['네, 천천히 해요. 길게 안 해도 돼요, 왜 놓아줘야 하는지 그쪽 말로 한두 마디면 충분해요.', "Sure, take your time. It doesn't have to be long. A line or two in your own words about why it goes back is plenty."]), // 1 — 왜 그랬는지 말하기
   ],
   'N20-5': [
     pa(['카메라 끄고 하니까, 좀 잡혀요?', 'With the camera off, are they biting?'],
-      ['…아직 세 마리는 못 채웠습니다.', "...I haven't made three yet."],
+      ['…아직 세 마리는 못 채웠어요.', "...I haven't made three yet."],
       ['서두르지 마요, 오늘은 찍을 것도 없잖아요. 구독자분들 대 잡는 것도 봐 주면서 천천히 채워요.', "No rush, there's nothing to film today. Help the subscribers with their rods and get your three at your own pace."]), // 0 — 카메라 없이 3마리
     pa(['끝나면 다 같이 먹을 건데, 같이 갈래요?', "We're all eating together after. Coming along?"],
-      ['…조금 이따가 합류하겠습니다.', "...I'll join you a bit later."],
+      ['…조금 이따가 합류할게요.', "...I'll join you a bit later."],
       ['네, 편의점 앞에 자리 잡아 둘게요. 구독자분들도 같이 기다릴 거예요.', "Okay, I'll save a spot in front of the convenience store. The subscribers will be waiting too."]), // 1 — 끝나고 같이 먹기
   ],
   'N20-6': [
     pa(['독도 가는 배, 같이 타 줄 거예요?', 'Will you ride out to Dokdo with me?'],
-      ['…조금 더 준비하고 오겠습니다.', '...Let me get a bit more ready first.'],
+      ['…조금 더 준비하고 올게요.', '...Let me get a bit more ready first.'],
       ['네, 먼 바다라 바람이 세요. 따뜻하게 입고 와요. 거기선 신호도 끊기니까 연락할 데 있으면 배 타기 전에 해 둬요.', "Sure. It's open sea out there and the wind is strong, so dress warm. There's no signal either, so make any calls before we board."]), // 0 — 독도 출조 동행
     pa(['라이브 켜져 있는 동안 한 마리, 걸렸어요?', 'Hooked one while we were live?'],
-      ['…아직 방송 중에는 못 올렸습니다.', '...Not while we were live, no.'],
+      ['…아직 방송 중에는 못 올렸어요.', '...Not while we were live, no.'],
       ['아무도 안 봐도 끝까지 켜 둘 거예요. 시청자 숫자는 신경 쓰지 말고 평소처럼 던져요.', "I'm keeping it on to the end even if nobody's watching. Don't worry about the viewer count. Just cast like always."]), // 1 — 방송 중 1마리
   ],
   'N20-7': [
     pa(['마지막 영상에 넣을 돌돔, 올라왔어요?', 'Got the striped beakperch for the last video?'],
-      ['…아직 돌돔은 못 만났습니다.', "...I haven't met a beakperch yet."],
+      ['…아직 돌돔은 못 만났어요.', "...I haven't met a beakperch yet."],
       ['돌돔은 바위 많은 데 붙어 산대요. 이빨이 세니까 채비는 튼튼한 걸로 가요. 편집 없이 있는 그대로 찍을게요.', "They say beakperch stick close to rocky ground. Their teeth are strong, so go with sturdy tackle. I'll film it just as it is, no edits."]), // 0 — 돌돔 1마리
     pa(['다음 항구 얘기, 지금 잠깐 들어 줄래요?', 'Will you hear me out about the next port for a minute?'],
-      ['…다음에 천천히 듣겠습니다.', "...I'll hear it properly another time."],
+      ['…다음에 천천히 들을게요.', "...I'll hear it properly another time."],
       ['그래요, 아직 어딘지 정한 것도 아니니까요. 떠나기 전에 한 번만 꼭 들러 줘요.', "Okay. I haven't even decided where yet. Just make sure you stop by once before I leave."]), // 1 — 다음 항구 이야기
     pa(['마지막에 넣을 한 컷, 정했어요?', 'Decided on the one frame for the ending?'],
-      ['…아직 고르지 못했습니다.', "...I haven't picked one yet."],
+      ['…아직 고르지 못했어요.', "...I haven't picked one yet."],
       ['제일 잘 나온 거 말고 제일 오래 남는 걸로 골라 줘요. 자막 없이 올릴 거라 그림만 봐도 알 수 있어야 해요.', "Not the best-looking one. The one that stays with you. It's going up without subtitles, so the picture has to speak for itself."]), // 2 — 한 컷 고르기
   ],
 
@@ -110,18 +110,18 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   ],
   'N08-1': [
     pa(['선상 채비로 두 마리, 올렸나?', 'Got two up on the boat rig?'],
-      ['…아직입니다. 배 위라 손이 느립니다.', "...Not yet. I'm slow on a rocking deck."],
+      ['…아직이에요. 배 위라 손이 느리네요.', "...Not yet. I'm slow on a rocking deck."],
       ['육지 채비는 넣어 둬라. 배에선 짧고 굵고 무거운 걸로 바닥까지 곧장 내린다. 뱃머리에선 옆 사람 줄이랑 엉키지 않게 하고.', "Put the shore rig away. On a boat it's short, thick and heavy, straight down to the bottom. And up at the bow, don't tangle with the line next to you."]), // 0 — 선상 채비 2마리
     pa(['뱃머리 비워 놨다. 지금 탈 거냐?', 'I kept the bow open for you. Getting on now?'],
-      ['…오늘은 어렵고, 다음 항차에 오르겠습니다.', "...Not today. I'll board the next trip."],
+      ['…오늘은 어렵고, 다음 항차에 오를게요.', "...Not today. I'll board the next trip."],
       ['그래, 다음 항차 때 와라. 채비는 내가 주는 거 쓰고, 점심은 배에서 물회다.', 'Fine, come on the next one. Use the rig I give you, and lunch is mulhoe on board.']), // 1 — 고래마루 승선
   ],
   'N08-4': [
     pa(['울산 올 짬은 좀 나겠나?', 'Think you can find time to come to Ulsan?'],
-      ['…아직 짬을 내지 못했습니다.', "...I haven't managed to get away yet."],
+      ['…아직 짬을 못 냈어요.', "...I haven't managed to get away yet."],
       ['바쁘면 나중이라도 된다. 오면 부두로 와라. 얘기는 배 앞에서 하는 게 낫다.', "If you're busy, later is fine. When you come, come to the pier. Some talks are better had in front of the boat."]), // 0 — 울산으로
     pa(['시간 되면 앉아라. 얘기 좀 들어 주겠나?', "Sit, if you've got the time. Will you hear me out?"],
-      ['…조금 이따가 와서 듣겠습니다.', "...I'll come back and listen a little later."],
+      ['…조금 이따가 와서 들을게요.', "...I'll come back and listen a little later."],
       ['그래, 급한 얘긴 아니다. 배는 아직 어디 안 가니까 천천히 와라.', "All right, it's not urgent. The boat isn't going anywhere yet, so take your time."]), // 1 — 선장의 이야기
   ],
 
@@ -141,18 +141,18 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   ],
   'N11-1': [
     pa(['선상식 할 광어, 잡았어요?', 'Caught the flatfish for the boat meal?'],
-      ['…아직 광어는 못 잡았습니다.', '...No flatfish yet.'],
+      ['…아직 광어는 못 잡았어요.', '...No flatfish yet.'],
       ['광어는 바닥에 붙어 산대요. 채비를 바닥까지 내리고 천천히 끌어 보세요. 저는 잘 못하지만 다들 그렇게 하더라고요.', "Flatfish hug the bottom, I hear. Take your rig all the way down and drag it slow. I'm no good at it, but that's how everyone does it."]), // 0 — 광어 1마리
     pa(['키 앞으로 와요. 항로 수업, 지금 할래요?', 'Come up to the wheel. Want the navigation lesson now?'],
-      ['…다음에 꼭 배우겠습니다.', "...I'll be sure to learn it next time."],
+      ['…다음에 꼭 배울게요.', "...I'll be sure to learn it next time."],
       ['좋아요. 오기 전에 물때 한번 보고 와요. 조류가 먼저고, 바람은 그다음이에요.', 'All right. Check the tides before you come. Current first, wind second.']), // 1 — 항로 판단 수업
   ],
   'N11-3': [
     pa(['배 묶을 결속 자재 두 개, 다 만들었어요?', 'Made both lashings for tying the boat down?'],
-      ['…아직 다 만들지 못했습니다.', '...Not both yet.'],
+      ['…아직 다 만들지 못했어요.', '...Not both yet.'],
       ['태풍은 안 기다려요. 대충 만들지 말고 튼튼하게 만드세요. 결속이 풀리면 배가 부두를 때려요.', "Typhoons don't wait. Don't rush the job, make them strong. If the lashings come loose, the boat slams into the pier."]), // 0 — 결속 자재 2점
     pa(['거절하는 법, 지금 배워 둘래요?', 'Want to learn how to say no, right now?'],
-      ['…조금 이따가 배우겠습니다.', "...I'll learn it a little later."],
+      ['…조금 이따가 배울게요.', "...I'll learn it a little later."],
       ['그래요. 하나만 기억해요, 돈 얘기가 나오면 더 빨리 거절하는 거예요. 두 배를 준다고 해도요.', 'Fine. Just remember one thing: the moment money comes up, you say no faster. Even if they offer double.']), // 1 — 거절하는 법
   ],
 
@@ -164,18 +164,18 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   ],
   'N12-1': [
     pa(['해 넘어갈 때까지 발밑 갯가, 좀 훑어 봤어요?', 'Have you worked the shore at your feet while the sun goes down?'],
-      ['…아직 다 훑지 못했습니다.', "...I haven't covered it all yet."],
+      ['…아직 다 훑지 못했어요.', "...I haven't covered it all yet."],
       ['멀리 가지 말고 제 옆에서 해요. 해 지면 발밑이 금방 어두워지니까 미끄러운 돌은 조심하고요.', "Don't go far, stay by me. It gets dark underfoot fast once the sun's down, so watch the slippery rocks."]), // 0 — 발밑 갯가 2회
     pa(['해 질 때까지만, 옆에 있어 줄래요?', 'Just until the sun sets, will you stay with me?'],
-      ['…금방 다시 와서 옆에 앉겠습니다.', "...I'll be right back to sit with you."],
+      ['…금방 다시 와서 옆에 앉을게요.', "...I'll be right back to sit with you."],
       ['네, 기다릴게요. 아무 말 안 해도 돼요. 해 지기 전에만 와 줘요.', "Okay, I'll wait. You don't have to say anything. Just come before the sun goes down."]), // 1 — 일몰까지 자리 지키기
   ],
   'N12-3': [
     pa(['여수엔 다시 언제 와요?', 'When are you coming back to Yeosu?'],
-      ['…아직 정하지 못했습니다. 곧 가겠습니다.', "...I haven't decided yet. I'll be there soon."],
+      ['…아직 정하지 못했어요. 곧 갈게요.', "...I haven't decided yet. I'll be there soon."],
       ['오면 호텔 주차장으로 와요. 저는 퇴근하고 나면 캠핑카 앞에 있어요.', "When you come, come to the hotel parking lot. After work, I'm by the camper van."]), // 0 — 여수로
     pa(['우미 씨는 만나 봤어요?', 'Have you met Umi yet?'],
-      ['…아직 만나 보지 못했습니다.', "...I haven't met Umi yet."],
+      ['…아직 만나 보지 못했어요.', "...I haven't met Umi yet."],
       ['우미 씨는 호텔 주차장 캠핑카에 있어요. 밤 낚시 같이 가자고 하면 나올 거예요. 갈치 안 물어도 괜찮아요.', "Umi's in the camper van in the hotel lot. Ask her to come night fishing and she'll come out. It's fine if the hairtail don't bite."]), // 1 — 정우미와 밤 낚시
   ],
 
@@ -187,14 +187,14 @@ export const PROGRESS_ASKS_4: Record<string, ProgressAskDef[]> = {
   ],
   'N15-2': [
     pa(['쉿. 부시리 두 마리, 채웠어요?', 'Shh. Got your two amberjack?'],
-      ['…아직입니다. 소리 안 내느라 애먹고 있습니다.', '...Not yet. Keeping quiet is harder than it looks.'],
+      ['…아직이에요. 소리 안 내느라 애먹고 있어요.', '...Not yet. Keeping quiet is harder than it looks.'],
       ['편의점 불빛 닿는 데는 피해요, 들키니까요. 밤에도 파퍼는 똑같이 멈출 때 물어요.', "Stay out of the convenience store's light, or we'll get caught. At night too, the popper gets hit on the pause."]), // 0 — 야간 부시리 2마리
   ],
 
   // ── 여강산 ──
   'N06-3': [
     pa(['괴물 농어, 60 넘는 놈 걸었어?', 'That monster sea bass — hooked one over sixty yet?'],
-      ['…아직 60 넘는 놈은 못 만났습니다.', "...I haven't met one over sixty yet."],
+      ['…아직 60 넘는 놈은 못 만났어요.', "...I haven't met one over sixty yet."],
       ['60 아래는 그냥 농어야. 태풍 뒤 물 탁할 때가 기회니까 맑아지기 전에 붙어. 걸리면 혼자 띄우지 말고 뜰채부터 불러.', "Under sixty, it's just a sea bass. The murky water after a typhoon is your chance, so get on it before it clears. Hook one, and don't lift it alone. Call for the net."]), // 0 — 농어 60cm+
   ],
 };

@@ -228,7 +228,7 @@ import { AuctionHousePanel } from '../ui/AuctionHousePanel.js';
 import { tilesetPathOf } from '../data/TilesetManifest.js';
 import { OverpassSystem, clipRoadsUnderOverpasses, trimRoadEndsAtWater } from './field/OverpassSystem.js';
 import { TrafficSystem } from './TrafficSystem.js';
-import { BoatTraffic } from './field/BoatTraffic.js';
+import { BOAT_PASS_KO, BoatTraffic, type BoatFloat, type BoatView, type FpTrafficBoat } from './field/BoatTraffic.js';
 import { TILESET_MANIFEST } from '../data/TilesetManifest.js';
 import {
   openMapEditor, closeMapEditor, isMapEditorOpen, mapEditorState, setMapEditorStatus,
@@ -1199,6 +1199,9 @@ export class RegionFieldScene extends Phaser.Scene {
         if (this.boats) {
           this.boats.onRing = (x, y, large, heading) => { waves.emit(large ? 'boat_large' : 'boat_small', x, y, 1, heading); };
           this.boats.waveAt = (x, y) => waves.sample(x, y).wake;
+          // 398 배와 낚시 줄 — 물에 든 찌를 비켜 가고, 닿으면 그 낚시를 걷는다
+          this.boats.floats = () => this.boatFloats();
+          this.boats.onFloatHit = (id) => this.onBoatFloatHit(id);
         }
         if (this.pontoonSpots.length) {
           this.pontoons = new Pontoons(this, this.pontoonSpots, TR, this.trafficSeed());
@@ -1366,6 +1369,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.events.on('resume', () => {
       // 안전망 — 하위 씬(낚시/실내)에서 복귀 시 전환 플래그가 남아 이동이 막히는 일 방지
       this.isTransitioning = false;
+      this.fpLineEnd = null;   // 398 1인칭이 알린 줄 끝은 거기까지
       MultiplayerClient.setActivity('field');   // 145차 — 하위 씬에서 돌아오면 다시 필드
       this.syncMusic();   // 261차 — 낚시 · 집에서 돌아오면 필드 곡으로
       this.cameras.main.fadeIn(300, 0, 10, 20);
@@ -5831,6 +5835,9 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   /** 걸으려 하면 — 「채비를 거둘까?」(그 자리에 선 채 기다린다 · 사용자 결정) */
+  /** 398 — 「채비를 거둘까?」 확인 창을 닫는 손잡이(떠 있을 때만) */
+  private fpAskClose: (() => void) | null = null;
+
   private askRetrieveFpWindow(): void {
     const w = this.fpWin;
     if (!w || w.expanded || w.asking || w.parking) return;
@@ -5842,15 +5849,80 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
     w.asking = true;
-    this.openPopup((close) => new ConfirmDialog(this, '채비를 거둘까?', () => {
+    this.openPopup((close) => { this.fpAskClose = close; return new ConfirmDialog(this, '채비를 거둘까?', () => {
       close();
       const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
       if (sc?.isWindowed()) sc.windowRetrieve();
-    }, close, { yes: '감아 들이기', no: '계속 기다리기' }), () => { if (this.fpWin) this.fpWin.asking = false; });
+    }, close, { yes: '감아 들이기', no: '계속 기다리기' }); }, () => { this.fpAskClose = null; if (this.fpWin) this.fpWin.asking = false; });
+  }
+
+  // ═══════════════════════════════════════════════════
+  // 398 배와 낚시 줄 — 운항하는 배는 찌를 비켜 가고, 닿으면 그 낚시를 걷는다
+  // ═══════════════════════════════════════════════════
+
+  /** 1인칭(창 · 화면 전체)이 알려 준 내 줄 끝(지도 칸 좌표 — 찌 · 채비 · 걸린 고기) */
+  private fpLineEnd: { x: number; y: number } | null = null;
+  private boatFloatBuf: BoatFloat[] = [];
+  private boatViewBuf: BoatView[] = [];
+  private fpBoatBuf: FpTrafficBoat[] = [];
+
+  /** 지금 물에 든 찌(배가 매 프레임 본다) — 낚시하는 인물 · 나 · 거치대 */
+  private boatFloats(): readonly BoatFloat[] {
+    const out = this.boatFloatBuf;
+    let n = 0;
+    const put = (id: string, x: number, y: number): void => {
+      const f = (out[n] ??= { id, x, y });
+      f.id = id; f.x = x; f.y = y; n++;
+    };
+    for (const e of this.storyNpcs) {
+      const p = e.ai?.floatAt();
+      if (p) put(`npc:${e.def.npcId}`, p.x, p.y);
+    }
+    if (this.fpLineEnd && this.scene.isActive('FirstPersonFishingScene')) put('player', this.fpLineEnd.x * TR, this.fpLineEnd.y * TR);
+    else if (this.fpWin && !this.fpWin.expanded && this.castBobber) put('player', this.castBobber.x, this.castBobber.y);
+    for (const r of this.rodHolder?.parkedLines() ?? []) put(`holder:${r.id}`, r.landX, r.landY);
+    out.length = n;
+    return out;
+  }
+
+  /** 배가 찌에 닿았다 — 그 낚시를 걷는다(잃는 것 없음 · 싸우던 고기만 놓친다) */
+  private onBoatFloatHit(id: string): void {
+    if (id.startsWith('npc:')) { this.storyNpcs.find((n) => n.def.npcId === id.slice(4))?.ai?.boatRetrieve(); return; }
+    if (id.startsWith('holder:')) { this.rodHolder?.boatRetrieve(id.slice(7)); return; }
+    if (id !== 'player') return;
+    const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+    if (!sc?.sys.isActive()) return;
+    if (sc.isWindowed()) {
+      // 375 기다림 창 — 창을 닫고 감아 들이는 그림으로 회수(필드가 남긴 말을 띄운다)
+      this.registry.set('fp_exit_msg', BOAT_PASS_KO);
+      this.fpAskClose?.();   // 「채비를 거둘까?」가 떠 있었으면 함께 접는다(배가 먼저 걷었다)
+      sc.windowRetrieve();
+      return;
+    }
+    sc.boatContact();
+  }
+
+  /**
+   * 398 — 1인칭이 매 프레임 부른다. 내 줄 끝(지도 칸 · 없으면 null)을 알리고, 필드가 멈춘 동안(화면 전체 1인칭)은
+   * 배를 대신 움직인다(닿으면 `boatContact`가 곧바로 불린다). 돌려주는 배 = 지도 칸 자리 · 방향(라디안) · 길이 · 폭(m) · 선체 색.
+   */
+  fpTraffic(dtMs: number, lineEnd: { x: number; y: number } | null): readonly FpTrafficBoat[] {
+    this.fpLineEnd = lineEnd;
+    const boats = this.boats, out = this.fpBoatBuf;
+    if (!boats) { out.length = 0; return out; }
+    if (this.sys.isPaused()) boats.update(dtMs, this.playerBody.x, this.playerBody.y);
+    const views = boats.views(this.boatViewBuf), mpp = this.metersPerPx();
+    out.length = views.length;
+    for (let i = 0; i < views.length; i++) {
+      const v = views[i]!, o = (out[i] ??= { tx: 0, ty: 0, heading: 0, lenM: 0, beamM: 0, hull: 0 });
+      o.tx = v.x / TR; o.ty = v.y / TR; o.heading = v.heading; o.lenM = v.len * mpp; o.beamM = v.beam * mpp; o.hull = v.hull;
+    }
+    return out;
   }
 
   /** 창 모드 1인칭이 끝났다(거두기 · 화면을 열지 못함 · 펼친 뒤 싸움이 끝남) */
   private onFpWindowEnded(): void {
+    this.fpLineEnd = null;   // 398
     const w = this.fpWin;
     this.game.events.off('fp-window-expanded', this.onFpWindowExpanded, this);
     this.closeFpWindow();
@@ -5900,7 +5972,10 @@ export class RegionFieldScene extends Phaser.Scene {
     const lights = this.seamlessDef?.hasLights ? ((this.cache.json.get(`rlights_${dr}`) as RegionLight[] | undefined) ?? []) : [];
     const td = this.townDesign;
     const design = td?.terrain ? { ...td, terrain: td.terrain } : { terrain: this.mapData.terrain };
-    return buildFp3dStage({ region: dr, design, lights, standX: px, standY: py, facing });
+    // 398 — 필드에서 낚시꾼 줄 자리를 비켜 거둔 매어 둔 배는 3D 무대에도 세우지 않는다
+    const chunks = this.chunks;
+    const skipProp = chunks ? (id: string, x: number, y: number): boolean => id === 'boat' && chunks.mooredBoatBlocked(x * TR, y * TR) : undefined;
+    return buildFp3dStage({ region: dr, design, lights, standX: px, standY: py, facing, skipProp });
   }
 
   /**
@@ -8063,6 +8138,7 @@ export class RegionFieldScene extends Phaser.Scene {
       canStep: (c0, r0, c1, r1) => !this.chunks
         || this.chunks.stepOk(c0, r0, c1 > c0 ? 'e' : c1 < c0 ? 'w' : r1 > r0 ? 's' : 'n'),
       armorAt: (c, r) => (this.chunks?.breakwaterClassAt(c, r) ?? 0) >= 2,
+      reserveLane: (cells) => this.chunks?.reserveFishingLane(cells),   // 398 매어 둔 배가 비켜 선다
     };
   }
 

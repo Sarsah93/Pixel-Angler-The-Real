@@ -101,42 +101,42 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   ],
   'N19-7': [
     pa(['준 거, 심어 봤냐?', 'Planted what I gave you?'],
-      ['…아직 다 심지 못했습니다.', "...I haven't planted it all yet."],
+      ['…아직 다 심지 못했어요.', "...I haven't planted it all yet."],
       ['두 칸이면 된다. 흙만 덮어 줘도 반은 한 거야. 마당이 마땅찮으면 집 안 선반에 심어도 된다.', "Two patches is plenty. Just covering them with soil is half the job. If the yard's no good, the shelf indoors will do."]),   // 0 — 두 칸 심기
     pa(['심은 얘기, 좀 들려주겠니?', 'Going to tell me about the planting?'],
-      ['다 심고 나서 말씀드리겠습니다.', "I'll tell you once everything's in the ground."],
+      ['다 심고 나서 말씀드릴게요.', "I'll tell you once everything's in the ground."],
       ['그래, 다 심거든 와서 말해라. 흙은 손으로 꼭꼭 눌러 덮고.', 'All right, tell me once it is all in. Press the soil down firmly with your hands.']),   // 1 — 심었다고 알리기
   ],
   'N19-8': [
     pa(['첫물은 거뒀냐?', 'Brought in your first harvest?'],
-      ['…아직 거둘 만큼 자라지 않았습니다.', "...It hasn't grown enough to pick yet."],
+      ['…아직 거둘 만큼 자라지 않았어요.', "...It hasn't grown enough to pick yet."],
       ['밭은 재촉한다고 빨리 안 자란다. 물 잘 주고 풀 뽑으면서 기다려라.', "Hurrying a field won't make it grow. Water it well, pull the weeds, and wait."]),   // 0 — 처음 거두기
     pa(['거둔 거, 맛 좀 보여 주겠니?', 'Going to let me taste what you picked?'],
-      ['…다음에 가져와서 드리겠습니다.', "...I'll bring some next time."],
+      ['…다음에 가져와서 드릴게요.', "...I'll bring some next time."],
       ['그래, 봉지에 담아 와라. 첫물은 남 주는 거다.', 'All right, bring it in a bag. The first picking is for giving away.']),   // 1 — 할머니께 맛보이기
   ],
   'N19-2': [
     pa(['속초 갈 채비는 됐어?', 'Ready to head to Sokcho?'],
-      ['…아직 떠나지 못했습니다.', "...I haven't set out yet."],
+      ['…아직 떠나지 못했어요.', "...I haven't set out yet."],
       ['반찬은 식기 전에 갖다 줘야 한다. 가는 길에 통을 무릎에 꼭 안고 가라.', 'Food should get there before it cools. Keep the tub hugged on your lap the whole way.']),   // 0 — 속초로 돌아가기
     pa(['반찬통은 갖다 줬어?', 'Did you take the food over?'],
-      ['…아직 전하지 못했습니다.', "...I haven't delivered it yet."],
+      ['…아직 전하지 못했어요.', "...I haven't delivered it yet."],
       ['공방 문 앞에 두면 된다. 얼굴은 안 봐도 되고, 내가 보냈다는 말은 하지 마라.', "Just leave it at the workshop door. You needn't see him, and don't say I sent it."]),   // 1 — 공방에 반찬통 전하기
   ],
   'N19-4': [
     pa(['직판장엔 언제 오니?', 'When are you coming by the market?'],
-      ['…아직 돌아가지 못했습니다.', "...I haven't been able to get back yet."],
+      ['…아직 돌아가지 못했어요.', "...I haven't been able to get back yet."],
       ['탁 씨는 매일 같은 때 여기를 지나간다. 그 무렵에 맞춰 와라.', 'Tak passes by here at the same time every day. Come around then.']),   // 0 — 속초 직판장으로 돌아가기
     pa(['탁 씨는… 좀 앉혀 봤어?', 'Tak... did you get him to sit down?'],
-      ['…아직 자리를 마련하지 못했습니다.', "...I haven't set it up yet."],
+      ['…아직 자리를 마련하지 못했어요.', "...I haven't set it up yet."],
       ['십 분이면 된다. 나는 앉으라는 말을 못 하니까, 네가 좀 불러 줘.', "Ten minutes is enough. I can't bring myself to ask him to sit, so you call him over."]),   // 1 — 두 사람 한자리에
   ],
   'N19-6': [
     pa(['회 두 접시는 떴어?', 'Sliced the two plates yet?'],
-      ['…아직 준비하지 못했습니다.', "...I haven't got them ready yet."],
+      ['…아직 준비하지 못했어요.', "...I haven't got them ready yet."],
       ['많이는 필요 없다. 두 접시, 정갈하게만 떠 와라.', "We don't need much. Just two plates, neatly done."]),   // 0 — 두 사람 몫 회
     pa(['자리 좀 만들어 주겠니?', 'Will you make a place for us?'],
-      ['…조금 이따가 해 드리겠습니다.', "...I'll do it in a little while."],
+      ['…조금 이따가 해 드릴게요.', "...I'll do it in a little while."],
       ['그래. 의자 둘이면 된다. 얼음 상자 사이에 놔 줘.', 'All right. Two chairs will do. Put them between the ice boxes.']),   // 1 — 두 사람 자리 만들기
   ],
 
@@ -191,7 +191,7 @@ export const PROGRESS_ASKS_1: Record<string, ProgressAskDef[]> = {
   // ── 하민지 ──
   'N17-2': [
     pa(['우럭은 좀 올라왔어요?', 'Any rockfish biting?'],
-      ['…아직 두 마리를 못 채웠습니다.', "...I haven't got two yet."],
+      ['…아직 두 마리를 못 채웠어요.', "...I haven't got two yet."],
       ['우럭은 바닥 돌 틈에 붙어 있대요. 연주회 전에 조과 파티 해야 하니까 너무 늦지만 말아 줘요.', "They say rockfish hug the rocks on the bottom. We've got the catch party before the recital, so just don't be too late."]),   // 0 — 우럭 2마리
   ],
 };

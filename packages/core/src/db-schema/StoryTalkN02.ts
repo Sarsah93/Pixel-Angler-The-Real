@@ -56,15 +56,15 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '그동안 저 애랑 학꽁치나 낚아. 내기를 걸 거다. 애가 내기를 좋아해.', "Go catch halfbeak with him meanwhile. He'll want a bet. The boy likes a wager."),
       ], {
         choices: [
-          opt('entrust', '아버지가 오래 쓰시던 대입니다. 맡기고 가겠습니다.', "It was my father's rod for a long time. I'll leave it with you.",
+          opt('entrust', '아버지가 오래 쓰시던 대예요. 맡기고 갈게요.', "It was my father's rod for a long time. I'll leave it with you.",
             { stance: 'giver', aff: { [M]: 0.04 }, next: 'entrust',
               note: ['아버지가 오래 쓰시던 대라며 맡겼다.', "I told him it was my father's rod for a long time, and left it with him."] }),
           opt('kid_bet', '새벽 씨, 내기하자고요? 좋아요, 받을게요.', "Saebyeok, you want a bet? Sure, you're on.",
             { stance: 'other', aff: { [S]: 0.04 }, next: 'bet' }),
-          opt('rod_only', '대만 봐 주시면 됩니다. 애하고 놀 시간은 없어서요.', "Just the rod, please. I don't really have time to play with a kid.",
+          opt('rod_only', '대만 봐 주시면 돼요. 애하고 놀 시간은 없어서요.', "Just the rod, please. I don't really have time to play with a kid.",
             { stance: 'self', aff: { [M]: -0.03, [S]: -0.03 }, next: 'rod_only',
               note: ['대만 봐 달라고 했다. 아이와 놀 시간은 없다고. 문간의 아이가 고개를 집어넣었다.', "I said I only wanted the rod looked at — no time to play with a kid. The boy in the doorway ducked out of sight."] }),
-          opt('not_yet', '아직은 아버지 대를 남의 손에 맡길 마음이 안 섭니다.', "I'm not ready to put my father's rod in someone else's hands yet.",
+          opt('not_yet', '아직은 아버지 대를 남의 손에 맡길 마음이 안 서요.', "I'm not ready to put my father's rod in someone else's hands yet.",
             { stance: 'self', aff: { [M]: -0.02 }, end: endTalk({ decline: true,
               lineKo: '(대를 두 손으로 돌려준다.) …그것도 대를 아끼는 거다. 마음 서면 와라.',
               lineEn: "(He hands the rod back with both hands.) ...That's caring for a rod too. Come when you're ready." }),
@@ -83,12 +83,12 @@ export const TALKS_N02: StoryTalkDef[] = [
         choices: [
           opt('to_kid', '새벽 씨, 내기하자고요? 무슨 내기인지 들어 볼게요.', "Saebyeok, you want a bet? Let's hear what kind.",
             { stance: 'mid', aff: { [S]: 0.02 }, next: 'bet' }),
-          opt('watch', '옆에서 대 보시는 걸 지켜봐도 되겠습니까?', 'May I stay and watch you look at the rod?',
+          opt('watch', '옆에서 대 보시는 걸 지켜봐도 될까요?', 'May I stay and watch you look at the rod?',
             { stance: 'giver', end: endTalk({ accept: true, offer: 'fathers_rod',
               lineKo: '기웃거리면 더 걸린다. 대는 사람 눈치를 본다. (문간 쪽으로 턱짓을 한다.) 나가 봐라. 저 애가 기다린다.',
               lineEn: "Hover and it takes longer. A rod feels eyes on it. (He jerks his chin at the doorway.) Go on out. The boy's waiting." }),
               note: ['옆에서 지켜봐도 되느냐고 물었더니, 기웃거리면 더 걸린다고 했다. 대는 사람 눈치를 본다고.', 'When I asked to stay and watch, he said hovering makes it take longer — a rod feels eyes on it.'] }),
-          opt('ask_damage', '많이 상했습니까? 다시 쓸 수는 있겠습니까?', 'Is it badly damaged? Will I be able to use it again?',
+          opt('ask_damage', '많이 상했어요? 다시 쓸 수는 있을까요?', 'Is it badly damaged? Will I be able to use it again?',
             { stance: 'mid', next: 'damage' }),
         ],
         note: ['탁만수 씨는 손잡이의 닳은 자리를 오래 쓸어 보고, 오래 쥔 손이 쓰던 대라고 했다. 내 대를 다른 대들 틈이 아니라 따로 세워 두었다.', "Tak Mansu ran his thumb over the worn grip for a long while — a rod used by a hand that held it long, he said. He stood it apart from the others."],
@@ -137,7 +137,7 @@ export const TALKS_N02: StoryTalkDef[] = [
             { stance: 'mid', aff: { [S]: 0.02 }, end: endTalk({ accept: true, offer: 'bet_kid',
               lineKo: '(대답 대신 대를 손톱으로 톡 쳐 본다. 탁한 소리가 한 번 난다.) …가 봐라. 저 애한테 지지 말고.',
               lineEn: "(Instead of answering he taps the rod with a fingernail. It gives one dull sound.) ...Off you go. Don't lose to him." }) }),
-          opt('ask_grandpa', '탁만수 씨, 무슨 소리인지 먼저 알려 주시면 안 됩니까?', "Mansu, couldn't you tell me what the sound is first?",
+          opt('ask_grandpa', '탁만수 씨, 무슨 소리인지 먼저 알려 주시면 안 돼요?', "Mansu, couldn't you tell me what the sound is first?",
             { stance: 'giver', aff: { [S]: -0.02 }, end: endTalk({ accept: true,
               lineKo: '내기는 그 애 거다. 내가 끼면 그 애가 진다. (아이가 혀를 쏙 내밀고 뛰어나간다.) 가서 이겨 봐라.',
               lineEn: "The bet's his. If I butt in, he loses it. (The boy sticks his tongue out and runs off.) Go and win it." }) }),
@@ -153,15 +153,15 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '궁금하면 방파제로 가.', 'If you want to know, go to the breakwater.'),
       ], {
         choices: [
-          opt('one_round', '…그럼 한 판만 하고 오겠습니다.', "...Then I'll go for one round.",
+          opt('one_round', '…그럼 한 판만 하고 올게요.', "...Then I'll go for one round.",
             { stance: 'mid', aff: { [S]: 0.02 }, end: endTalk({ accept: true,
               lineKo: '(밖에서 양동이 흔드는 소리가 난다.) 저 소리면 벌써 채비 들고 섰다. 가 봐라.',
               lineEn: "(From outside comes the sound of a bucket being shaken.) That means he's already standing there with his rig. Go." }) }),
-          opt('tomorrow', '대만 맡기고 내일 다시 오겠습니다.', "I'll just leave the rod and come back tomorrow.",
+          opt('tomorrow', '대만 맡기고 내일 다시 올게요.', "I'll just leave the rod and come back tomorrow.",
             { stance: 'self', end: endTalk({ accept: true,
               lineKo: '그래라. 대는 두고. (아이 쪽은 보지도 않는다.) 그 애는 방파제 끝에 있을 거다. 내일도 모레도.',
               lineEn: "Do that. Leave the rod. (He doesn't even look toward the boy.) He'll be at the end of the breakwater. Tomorrow, and the day after." }) }),
-          opt('take_back', '그럼 다른 데를 알아보겠습니다.', "Then I'll look for somewhere else.",
+          opt('take_back', '그럼 다른 데를 알아볼게요.', "Then I'll look for somewhere else.",
             { stance: 'self', aff: { [M]: -0.03 }, end: endTalk({ decline: true,
               lineKo: '(대를 돌려준다. 받는 손보다 주는 손이 느리다.) 이 항구에 대 깎는 사람은 나 하나다. 마음 바뀌면 와.',
               lineEn: "(He hands the rod back. The hand giving is slower than the hand taking.) I'm the only one in this harbour who carves rods. Come back if you change your mind." }) }),
@@ -313,18 +313,18 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '새벽이한테 졌으면 그 애 말 잘 들어. 나보다 눈이 좋아.', 'If you lost to Saebyeok, listen to him. His eyes are better than mine.'),
       ], {
         choices: [
-          opt('lesson', '대 고치는 법을 알려 주십시오', 'Teach me how to mend a rod', {
+          opt('lesson', '대 고치는 법을 알려 주세요', 'Teach me how to mend a rod', {
             end: endTalk({ complete: 'lesson', lineKo: '보는 눈부터다. 이리 와. 마디를 손끝으로 두드려 봐라. 울리는 마디와 죽은 마디가 다르다.',
               lineEn: 'The eye comes first. Come here. Tap the sections with your fingertip. A ringing section and a dead one sound different.' }),
             note: ['대 고치는 법을 청했다. 탁만수 씨는 보는 눈부터라며, 마디를 두드려 울리는 마디와 죽은 마디의 소리를 듣게 했다.', 'I asked him to teach me to mend a rod. The eye comes first, Tak Mansu said, and had me tap the sections to hear a live one from a dead one.'] }),
-          opt('take_rod', '남는 대가 있으면 하나 주십시오', 'If you have a spare rod, may I have one?', {
-            say: ['남는 대가 있으면 하나 주십시오. 구멍치기용으로요.', 'If you have a spare rod, may I have one? For hole fishing.'], next: 'take_rod' }),
-          opt('pay', '품삯으로 주십시오', "I'll take it as wages", {
+          opt('take_rod', '남는 대가 있으면 하나 주세요', 'If you have a spare rod, may I have one?', {
+            say: ['남는 대가 있으면 하나 주세요. 구멍치기용으로요.', 'If you have a spare rod, may I have one? For hole fishing.'], next: 'take_rod' }),
+          opt('pay', '품삯으로 주세요', "I'll take it as wages", {
             end: endTalk({ complete: 'pay', lineKo: '그러지. 노인 심부름값이다. 돈은 돈이고 대는 대다. 섞으면 둘 다 흐려진다. 그 대, 바다에서 많이 써라. 쓰는 대가 오래 산다.',
               lineEn: "Fine. An old man's errand money. Money is money and a rod is a rod. Mix them and both go cloudy. Use that rod a lot at sea. A rod that's used lives long." }),
             note: ['품삯을 받았다. 돈 세는 손이 대를 만지던 손과 달랐다.', 'I took wages. The hand counting money was not the hand that touched the rod.'] }),
-          opt('no_fee', '대를 봐 주신 걸로 됐습니다', 'Looking at the rod was enough', {
-            say: ['대를 봐 주신 걸로 됐습니다. 심부름값은 넣어 두세요.', "Looking at the rod is enough. Keep the errand money."], aff: { [S]: 0.02 },
+          opt('no_fee', '대를 봐 주신 걸로 됐어요', 'Looking at the rod was enough', {
+            say: ['대를 봐 주신 걸로 됐어요. 심부름값은 넣어 두세요.', "Looking at the rod is enough. Keep the errand money."], aff: { [S]: 0.02 },
             end: endTalk({ complete: 'no_fee', lineKo: '…그런 말은 대가 다 나은 다음에 해라. 아직 하나 울고 있다. 지나가다 들러. 그 대 소리 한 번 더 들어 보자. 새벽이도 네가 또 오면 좋아할 거다.',
               lineEn: "...Say that once the rod's fully mended. One section's still crying. Drop in when you pass. We'll listen to that rod once more. Saebyeok will be glad to see you again too." }),
             note: ['심부름값은 사양했다. 탁만수 씨는 꺼내던 돈을 도로 넣으며, 지나가다 들러 그 대 소리를 한 번 더 들어 보자고 했다.', 'I declined the money. Tak Mansu put it back and said to drop in again — we would listen to that rod once more.'] }),
@@ -361,12 +361,12 @@ export const TALKS_N02: StoryTalkDef[] = [
       ], {
         choices: [
           opt('with_reason', '이유까지 말씀드릴 수 있게 골라 볼게요', "I'll choose so I can give you my reason", {
-            say: ['골라 보겠습니다. 이유까지 말씀드릴 수 있게요.', "I'll choose. In a way I can explain."], next: 'reason' }),
-          opt('ask_hint', '뭘 보고 고르면 됩니까?', 'What should I look at?', {
-            say: ['뭘 보고 고르면 됩니까? 두께요, 색이요?', 'What should I look at? Thickness? Colour?'], next: 'hint' }),
+            say: ['골라 볼게요. 이유까지 말씀드릴 수 있게요.', "I'll choose. In a way I can explain."], next: 'reason' }),
+          opt('ask_hint', '뭘 보고 고르면 돼요?', 'What should I look at?', {
+            say: ['뭘 보고 고르면 돼요? 두께요, 색이요?', 'What should I look at? Thickness? Colour?'], next: 'hint' }),
           opt('all_same', '솔직히 다 똑같아 보이는데요', 'Honestly, they all look the same', {
             say: ['솔직히 대나무는 다 똑같아 보이는데요.', 'Honestly, bamboo all looks the same to me.'], next: 'same' }),
-          opt('pricey_one', '제일 비싸 보이는 걸 고르면 되지 않습니까?', "Can't I just pick the priciest-looking one?", {
+          opt('pricey_one', '제일 비싸 보이는 걸 고르면 되지 않아요?', "Can't I just pick the priciest-looking one?", {
             next: 'pricey' }),
         ],
         note: ['공방 벽에 대나무 세 대가 서 있었다. 굵은 것, 고운 것, 볼품없는 것. 탁만수 씨는 쓸 만한 것을 이유와 함께 고르라고 했다. 그 전에 갯가에 밀려온 대나무 토막을 두어 개 주워 오라고.',
@@ -426,15 +426,15 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '너는 왜 이거냐.', 'Why this one, for you?'),
       ], {
         choices: [
-          opt('nodes_even', '마디 간격이 고릅니다. 힘이 한쪽으로 몰리지 않을 것 같았습니다.', "The nodes are evenly spaced. I thought the force wouldn't bunch up on one side.",
+          opt('nodes_even', '마디 간격이 고르더라고요. 힘이 한쪽으로 몰리지 않을 것 같았어요.', "The nodes are evenly spaced. I thought the force wouldn't bunch up on one side.",
             { stance: 'giver', aff: { [M]: 0.05, [S]: -0.02 }, next: 'nodes',
               note: ['마디 간격이 고르다고 답했다. 힘이 한쪽으로 몰리지 않을 것 같았다고.', 'I said the nodes were evenly spaced — the force would not bunch up on one side.'] }),
           opt('kid_sound', '새벽 씨가 고른 것도 쓸 데가 있지 않을까요? 맑게 우는 대인데요.', "Couldn't Saebyeok's pick be good for something too? It rings so clear.",
             { stance: 'other', aff: { [M]: -0.03, [S]: 0.05 }, flags: ['choice.n02_backed_kid_pick'], next: 'thin_wall',
               note: ['새벽 씨가 고른 고운 대 편을 들었다. 맑게 우는 대도 쓸 데가 있지 않겠느냐고.', "I took the side of Saebyeok's pretty culm — surely a clear-ringing one had its use."] }),
-          opt('ask_kid', '새벽 씨한테도 왜 그걸 골랐는지 물어보셨습니까?', 'Did you ask Saebyeok why he chose that one?',
+          opt('ask_kid', '새벽 씨한테도 왜 그걸 골랐는지 물어보셨어요?', 'Did you ask Saebyeok why he chose that one?',
             { stance: 'mid', next: 'ask_kid' }),
-          opt('just_luck', '솔직히 손에 잡히는 대로 골랐습니다.', 'Honestly, I just took whatever came to hand.',
+          opt('just_luck', '솔직히 손에 잡히는 대로 골랐어요.', 'Honestly, I just took whatever came to hand.',
             { stance: 'self', aff: { [M]: -0.03 }, next: 'luck' }),
         ],
         note: ['탁만수 씨가 내가 고른 볼품없는 대를 마디마다 짚어 내렸다. 새벽 씨는 아침에 맑게 우는 고운 대를 골랐다며, 나는 왜 이것이냐고 물었다. 아이는 마루에서 자는 척하고 있었다.',
@@ -448,7 +448,7 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '맑게 우는 건 벽이 얇아서다. 얇은 대는 소리는 좋아도, 큰 놈이 오면 거기서 꺾인다.', 'It rings clear because the wall is thin. A thin culm sounds good, but when something big comes on, that is where it snaps.'),
       ], {
         choices: [
-          opt('tell_him', '새벽 씨한테도 그렇게 말씀해 주시지요.', 'You should tell Saebyeok that too.',
+          opt('tell_him', '새벽 씨한테도 그렇게 말씀해 주세요.', 'You should tell Saebyeok that too.',
             { stance: 'giver', aff: { [M]: 0.02, [S]: -0.04 }, end: endTalk({
               lineKo: '(대답 대신 마루를 본다. 아이가 이불을 머리끝까지 끌어 올린다.) …내가 말 안 해도 저 애 귀가 다 들었다.',
               lineEn: "(Instead of answering he looks at the porch. The boy pulls the blanket up over his head.) ...I don't need to say it. Those ears of his heard everything." }) }),
@@ -472,11 +472,11 @@ export const TALKS_N02: StoryTalkDef[] = [
               lineKo: '(한참 두 대를 번갈아 본다.) …대를 하나로 안 보고 둘로 보는구나. 그건 내가 새벽이 나이에 몰랐던 거다.',
               lineEn: "(He looks from one culm to the other for a long while.) ...You don't see a rod as one piece, you see it as two. That's something I didn't know at Saebyeok's age." }),
               note: ['끝은 새벽 씨 것으로, 몸통은 내 것으로 하자고 했다. 탁만수 씨는 대를 둘로 보는 눈이라며 오래 두 대를 번갈아 보았다.', "I suggested Saebyeok's for the tip and mine for the body. Tak Mansu looked between the two for a long time — an eye that sees a rod as two parts."] }),
-          opt('stand_firm', '얇아도 쓸 만하면 대 아닙니까.', "If it's usable, it's a rod, thin or not. Isn't it?",
+          opt('stand_firm', '얇아도 쓸 만하면 대 아닌가요?', "If it's usable, it's a rod, thin or not. Isn't it?",
             { stance: 'other', aff: { [S]: 0.03, [M]: -0.03 }, end: endTalk({
               lineKo: '(대를 벽에 도로 세운다.) 너도 저 애도 아직 대가 부러지는 걸 못 봤지. 보면 안다.',
               lineEn: "(He stands the culm back against the wall.) Neither you nor he has seen a rod break yet. Once you have, you'll know." }) }),
-          opt('yield', '말씀 듣고 보니 몸통으로는 무리겠습니다.', "Now that you put it that way, it wouldn't do for the body.",
+          opt('yield', '말씀 듣고 보니 몸통으로는 무리겠네요.', "Now that you put it that way, it wouldn't do for the body.",
             { stance: 'giver', aff: { [M]: 0.03, [S]: -0.03 }, end: endTalk({
               lineKo: '(고개를 끄덕인다.) 그래. 마루에 앉은 놈도 들었을 거다. 들었으면 됐다.',
               lineEn: '(He nods.) Right. The one sitting on the porch will have heard that too. If he heard, that\'s enough.' }) }),
@@ -500,7 +500,7 @@ export const TALKS_N02: StoryTalkDef[] = [
             { stance: 'giver', aff: { [M]: 0.03, [S]: -0.03 }, end: endTalk({
               lineKo: '…들었냐. (아이는 대답 대신 마루에 도로 눕는다. 노인이 볼품없는 대를 내 손에 쥐여 준다.) 이건 네 거다.',
               lineEn: "...Hear that? (Instead of answering, the boy lies back down on the porch. The old man puts the plain culm in my hands.) This one's yours." }) }),
-          opt('kid_right', '새벽 씨 귀가 맞을 수도 있지 않겠습니까.', "Couldn't Saebyeok's ear be the right one?",
+          opt('kid_right', '새벽 씨 귀가 맞을 수도 있지 않을까요?', "Couldn't Saebyeok's ear be the right one?",
             { stance: 'other', aff: { [S]: 0.04, [M]: -0.03 }, flags: ['choice.n02_backed_kid_pick'], end: endTalk({
               lineKo: '(대답 없이 고운 대를 벽에서 내려 마루 쪽에 세워 준다.) …저 애 대는 저 애가 정하겠지.',
               lineEn: '(Without answering, he takes the pretty culm down from the wall and stands it by the porch.) ...His rod is his to decide, I suppose.' }) }),
@@ -543,20 +543,20 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(P, '(…칭찬이신가?)', '(...Was that praise?)'),
       ], {
         choices: [
-          opt('why', '마디가 고르면 힘도 고르게 받는다고 생각했습니다', 'I thought even nodes would take the strain evenly', {
+          opt('why', '마디가 고르면 힘도 고르게 받는다고 생각했어요', 'I thought even nodes would take the strain evenly', {
             end: endTalk({ complete: 'why', lineKo: '그렇지. 대는 마디로 산다. 사람도 그렇고. 그거 말려서 다시 가져와. 다음엔 깎는 걸 보여 주마.',
               lineEn: "That's it. A rod lives by its nodes. So do people. Dry that one and bring it back. Next time I'll show you the carving." }),
             note: ['마디가 고르면 힘도 고르게 받는다고 답했다. 탁만수 씨는 그 대를 내게 건네며, 말려서 가져오면 깎는 걸 보여 주겠다고 했다.', 'I said even nodes take the strain evenly. Tak Mansu handed me the culm — dry it and bring it back, and he would show me the carving.'] }),
-          opt('luck', '솔직히 운이었습니다', 'Honestly, it was luck', {
+          opt('luck', '솔직히 운이었어요', 'Honestly, it was luck', {
             end: endTalk({ complete: 'luck', lineKo: '운도 손으로 만지고 나서 오는 거다. 다음엔 알고 골라. 운이라고 말하는 놈은 그래도 정직한 놈이다. 그 마디 가지고 다니면서 심심할 때 두드려 봐.',
               lineEn: "Luck comes after you've touched things too. Next time, choose knowing. Someone who calls it luck is honest, at least. Carry that piece and tap it when you're bored." }),
             note: ['운이었다고 털어놓았다. 탁만수 씨는 품삯 대신 대나무 한 마디를 잘라 주며, 심심할 때 두드려 보라고 했다.', 'I admitted it was luck. Instead of wages Tak Mansu cut me one section of bamboo — tap it when I was bored.'] }),
-          opt('point', '고르는 법을 정리해 두신 게 있으면 보여 주십시오', "If you've written down how to choose, may I see it?", {
+          opt('point', '고르는 법을 정리해 두신 게 있으면 보여 주세요', "If you've written down how to choose, may I see it?", {
             end: endTalk({ complete: 'point', lineKo: '…메모지 같은 건 없다. 여기 있지. 적은 걸 외우지는 마라. 종이는 대를 못 만진다. 읽고, 만지고, 틀려 봐. 종이가 필요 없어지면 그때 버려.',
               lineEn: "...I don't keep notes. It's all in here. Don't memorise what's written. Paper can't touch a rod. Read it, touch, get it wrong. When you no longer need the paper, throw it away." }),
             note: ['고르는 법을 적어 둔 게 있느냐고 물었다. 탁만수 씨는 자기 머리를 두드리더니, 그래도 한 장을 찢어 적어 주었다. 외우지 말고 틀려 보라고.', "I asked if he'd written down how to choose. Tak Mansu tapped his head — then tore off a sheet and wrote it out anyway. Don't memorise it, he said; get it wrong."] }),
-          opt('just_eye', '고르는 눈 하나 얻었으면 됐습니다', 'Gaining an eye for it is enough', {
-            say: ['고르는 눈 하나 얻었으면 됐습니다. 따로 안 주셔도 됩니다.', "Gaining an eye for it is enough. You needn't give me anything."],
+          opt('just_eye', '고르는 눈 하나 얻었으면 됐어요', 'Gaining an eye for it is enough', {
+            say: ['고르는 눈 하나 얻었으면 됐어요. 따로 안 주셔도 돼요.', "Gaining an eye for it is enough. You needn't give me anything."],
             end: endTalk({ complete: 'just_eye', lineKo: '…눈은 하루 만에 안 생긴다. 오늘 건 첫 마디다. 앉아라. 차는 없다. 대나무 얘기는 있다. 들을 만큼만 들어.',
               lineEn: "...An eye doesn't come in a day. Today was the first section. Sit. There's no tea. There's bamboo talk. Listen as much as you like." }),
             note: ['따로 받지 않겠다고 했다. 탁만수 씨는 공방 의자를 하나 내 쪽으로 밀어 주며, 차는 없고 대나무 얘기는 있다고 했다.', "I said I needed nothing. Tak Mansu pushed a workshop stool toward me — there was no tea, but there was bamboo talk."] }),
@@ -784,13 +784,13 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '…데려와라. 내가 가면 안 온다.', "...Bring him back. If I go, he won't come."),
       ], {
         choices: [
-          opt('go_now', '지금 바로 태안으로 가겠습니다.', "I'll head to Taean right now.",
+          opt('go_now', '지금 바로 태안으로 가 볼게요.', "I'll head to Taean right now.",
             { stance: 'mid', aff: { [M]: 0.03 }, next: 'text' }),
-          opt('why_gone', '왜 갔는지 짐작 가는 데가 있으십니까?', 'Do you have any idea why he went?',
+          opt('why_gone', '왜 갔는지 짐작 가는 데가 있으세요?', 'Do you have any idea why he went?',
             { stance: 'mid', next: 'why' }),
-          opt('go_yourself', '직접 가셔야 오지 않겠습니까? 새벽 씨한테는 가족이시잖아요.', "Shouldn't you go yourself? You're his family.",
+          opt('go_yourself', '직접 가셔야 오지 않을까요? 새벽 씨한테는 가족이시잖아요.', "Shouldn't you go yourself? You're his family.",
             { stance: 'self', aff: { [M]: -0.03 }, next: 'not_me' }),
-          opt('ask_wangdae', '왕대가 뭔데 거기까지 갔습니까?', 'What is a giant culm, that he went all that way?',
+          opt('ask_wangdae', '왕대가 뭔데 거기까지 갔어요?', 'What is a giant culm, that he went all that way?',
             { stance: 'mid', next: 'wangdae' }),
         ],
         note: ['새벽 씨가 쪽지 한 장만 남기고 태안으로 왕대를 찾으러 갔다. 「안 얇은 거 찾아올게.」 탁만수 씨는 자기 전화는 안 받는다며, 자기가 가면 안 오니 나더러 데려오라고 했다.',
@@ -803,11 +803,11 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '…내 허락 없이.', '...Without my permission.', { act: 'look_away' }),
       ], {
         choices: [
-          opt('ok', '그럼 대나무 숲부터 찾아보겠습니다', "Then I'll start with the bamboo groves", {
+          opt('ok', '그럼 대나무 숲부터 찾아볼게요', "Then I'll start with the bamboo groves", {
             end: endTalk({ accept: true, offer: 'ask_wangdae', lineKo: '대나무 숲에서 마디 두드리는 소리가 나면 거기 있다.', lineEn: "If you hear someone tapping nodes in a bamboo grove, that's him." }),
             note: ['대나무 숲부터 찾아보기로 했다. 마디 두드리는 소리가 나면 거기 있다고 했다.', "I'd start with the bamboo groves. If I heard nodes being tapped, he'd be there."] }),
-          opt('where', '태안 어디쯤입니까?', 'Whereabouts in Taean?', {
-            say: ['태안 어디쯤입니까? 대나무 숲이 한두 곳이 아닐 텐데요.', "Whereabouts in Taean? There must be more than one or two bamboo groves."], next: 'where' }),
+          opt('where', '태안 어디쯤이에요?', 'Whereabouts in Taean?', {
+            say: ['태안 어디쯤이에요? 대나무 숲이 한두 곳이 아닐 텐데요.', "Whereabouts in Taean? There must be more than one or two bamboo groves."], next: 'where' }),
         ],
         note: ['왕대가 뭐냐고 물었다. 굵고 마디 긴 대나무로, 좋은 것 하나면 대가 여러 대 나온다고 했다. 대 깎는 사람은 한 번은 그걸 찾아 나선다고. 그 애도 그때가 온 거라고, 자기 허락 없이.', "I asked what a giant culm was. Thick bamboo with long sections — one good one makes several rods. Every carver goes looking for one once, he said. The boy's time had come. Without his permission."],
       }),
@@ -828,17 +828,17 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '누구 탓인지 말해 봐라. 남의 눈이 더 잘 본다.', "Tell me whose fault it is. An outsider's eye sees better."),
       ], {
         choices: [
-          opt('your_fault', '보지도 않고 하신 그 말이 아이를 보낸 겁니다.', 'That word you said without looking is what sent him off.',
+          opt('your_fault', '보지도 않고 하신 그 말이 아이를 보낸 거예요.', 'That word you said without looking is what sent him off.',
             { stance: 'other', aff: { [M]: -0.05 }, next: 'blame',
               note: ['보지도 않고 한 그 말이 아이를 보냈다고 했다.', 'I said the word he spoke without looking was what sent the boy off.'] }),
-          opt('kid_fault', '그래도 말없이 나간 건 새벽 씨 잘못입니다.', "Still, running off without a word is Saebyeok's fault.",
+          opt('kid_fault', '그래도 말없이 나간 건 새벽 씨 잘못이에요.', "Still, running off without a word is Saebyeok's fault.",
             { stance: 'giver', aff: { [M]: -0.01 }, next: 'kid_fault' }),
-          opt('my_part_kid', '그날 저까지 너무하셨다고 거들었습니다. 제 탓도 있습니다.', 'That day I chimed in too, saying you went too far. Some of it is on me.',
+          opt('my_part_kid', '그날 저까지 너무하셨다고 거들었어요. 제 탓도 있어요.', 'That day I chimed in too, saying you went too far. Some of it is on me.',
             { stance: 'self', aff: { [M]: 0.02 }, requires: { flag: 'choice.n02_sided_kid' }, end: endTalk({ accept: true,
               lineKo: '…들었다. 공방 벽은 대보다 얇다. (쪽지를 내 손에 쥐여 준다.) 탓은 데려온 다음에 나눠 지자. 가라.',
               lineEn: "...I heard. The workshop wall is thinner than any rod. (He presses the note into my hand.) We'll share out the blame once he's back. Go." }),
               note: ['그날 나도 너무하셨다고 거들었으니 내 탓도 있다고 했다. 다 들었다고, 탓은 데려온 다음에 나눠 지자고 했다.', "I said I'd chimed in that day too, so some of it was on me. He'd heard everything, he said — we'd share the blame once the boy was back."] }),
-          opt('my_part_grandpa', '제가 얇다고 거들었습니다. 아이 등을 민 건 저일지도 모릅니다.', 'I agreed it was thin. Maybe I was the one who pushed him out the door.',
+          opt('my_part_grandpa', '제가 얇다고 거들었어요. 아이 등을 민 건 저일지도 몰라요.', 'I agreed it was thin. Maybe I was the one who pushed him out the door.',
             { stance: 'self', aff: { [M]: 0.01 }, requires: { flag: 'choice.n02_sided_grandpa' }, end: endTalk({ accept: true,
               lineKo: '(고개를 젓는다.) 얇다고 처음 말한 건 나다. 너는 보고 말했고, 나는 안 보고 말했다. 다르지. …가서 데려와.',
               lineEn: "(He shakes his head.) I'm the one who said thin first. You looked and said it, I said it without looking. Not the same. ...Go and bring him back." }) }),
@@ -853,16 +853,16 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '…틀렸을 수도 있지.', '...Maybe I was wrong.', { act: 'look_away' }),
       ], {
         choices: [
-          opt('may_i_tell', '그 말씀, 새벽 씨한테 전해도 되겠습니까?', 'May I tell Saebyeok what you just said?',
+          opt('may_i_tell', '그 말씀, 새벽 씨한테 전해도 될까요?', 'May I tell Saebyeok what you just said?',
             { stance: 'mid', aff: { [M]: 0.03 }, flags: ['choice.n02_grandpa_reason'], end: endTalk({ accept: true,
               lineKo: '(고개를 젓다가 멈춘다.) …네 입으로 하든 말든. 내 입으로는 못 한다. 가라.',
               lineEn: "(He starts to shake his head, then stops.) ...Whether your mouth says it is up to you. Mine can't. Go." }),
               note: ['그 까닭을 새벽 씨에게 전해도 되느냐고 물었다. 자기 입으로는 못 한다고, 내 입으로 하든 말든 알아서 하라고 했다.', "I asked if I could pass his reason on to Saebyeok. His own mouth couldn't say it, he said — whether mine did was up to me."] }),
-          opt('still_wrong', '그래도 한 번은 보셨어야 했습니다.', 'Even so, you should have looked at it once.',
+          opt('still_wrong', '그래도 한 번은 보셨어야 했어요.', 'Even so, you should have looked at it once.',
             { stance: 'other', aff: { [M]: -0.04 }, end: endTalk({ accept: true,
               lineKo: '(대답 대신 쪽지를 내 손에 쥐여 준다.) …그 말은 데려온 다음에 다시 해라.',
               lineEn: "(Instead of answering he presses the note into my hand.) ...Say that again once he's back." }) }),
-          opt('send_word', '가기 전에 새벽 씨한테 문자라도 보내 보겠습니다.', "Before I go, I'll try sending Saebyeok a message.",
+          opt('send_word', '가기 전에 새벽 씨한테 문자라도 보내 볼게요.', "Before I go, I'll try sending Saebyeok a message.",
             { stance: 'mid', next: 'text' }),
         ],
         note: ['탁만수 씨는 한참 말이 없다가 자기가 보냈다고 했다. 보면 칭찬이 나올까 봐 안 봤다고, 칭찬받은 손은 깎다 말고 멈춘다고 배웠다고. 틀렸을 수도 있다고 했다.', "After a long silence Tak Mansu said he'd sent the boy away himself. He hadn't looked for fear praise would come out — a praised hand stops mid-cut, he'd been taught. Maybe he'd been wrong."],
@@ -873,11 +873,11 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '말 한마디 없이 나간 건 혼날 일이지. 혼은 내가 낸다. 너는 데려만 와.', "Leaving without a word does deserve a scolding. I'll do the scolding. You just bring him back."),
       ], {
         choices: [
-          opt('just_fetch', '알겠습니다. 데려오기만 하겠습니다.', "Understood. I'll just bring him back.",
+          opt('just_fetch', '알겠어요. 데려오기만 할게요.', "Understood. I'll just bring him back.",
             { stance: 'giver', aff: { [M]: 0.02 }, end: endTalk({ accept: true, offer: 'bring_him',
               lineKo: '그래. 억지로 끌고 오지는 마라. 그러면 또 간다. (쪽지를 내 손에 쥐여 준다.)',
               lineEn: "Right. Don't drag him back by force. He'll only go again. (He presses the note into my hand.)" }) }),
-          opt('send_word', '가기 전에 새벽 씨한테 문자라도 보내 보겠습니다.', "Before I go, I'll try sending Saebyeok a message.",
+          opt('send_word', '가기 전에 새벽 씨한테 문자라도 보내 볼게요.', "Before I go, I'll try sending Saebyeok a message.",
             { stance: 'mid', next: 'text' }),
         ],
         note: ['말없이 나간 건 새벽 씨 잘못이라고 했더니, 그 애 고집은 자기 고집이라고 했다. 혼은 자기가 낼 테니 나는 데려오기만 하라고.', "When I said running off without a word was Saebyeok's fault, he said the boy's stubbornness was his own. He'd do the scolding; I should just bring him back."],
@@ -889,13 +889,13 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '너는 그 애 내기 상대다. 너한테는 지고도 웃는 놈이야. 그러니까 네가 가.', "You're his betting partner. With you he can lose and still laugh. So you go."),
       ], {
         choices: [
-          opt('then_me', '알겠습니다. 제가 다녀오겠습니다.', "All right. I'll go.",
+          opt('then_me', '알겠어요. 제가 다녀올게요.', "All right. I'll go.",
             { stance: 'giver', aff: { [M]: 0.02 }, next: 'text' }),
-          opt('bend_both', '얇은 대는 휘지, 부러지진 않습니다. 두 분 다 조금만 휘시면 됩니다.', "A thin rod bends, it doesn't break. You both just need to bend a little.",
+          opt('bend_both', '얇은 대는 휘지, 부러지진 않아요. 두 분 다 조금만 휘시면 돼요.', "A thin rod bends, it doesn't break. You both just need to bend a little.",
             { stance: 'mid', aff: { [M]: 0.02 }, requires: { flag: 'choice.n02_thin_bends' }, end: endTalk({ accept: true,
               lineKo: '(쪽지를 오래 본다.) …휘는 놈이라 태안까지 휘어 갔구나. 데려와라. 부러지기 전에.',
               lineEn: '(He looks at the note a long while.) ...A boy who bends, so he bent all the way to Taean. Bring him back. Before he snaps.' }) }),
-          opt('still_you', '그래도 직접 가셔야 합니다.', 'Even so, it should be you who goes.',
+          opt('still_you', '그래도 직접 가셔야 해요.', 'Even so, it should be you who goes.',
             { stance: 'other', aff: { [M]: -0.03 }, end: endTalk({ accept: true, offer: 'why_not_you',
               lineKo: '(대패를 다시 든다. 손이 움직이지 않는다.) …나는 여기서 기다린다. 그게 내 몫이다. 가라.',
               lineEn: "(He picks the plane up again. His hand doesn't move.) ...I'll wait here. That's my part. Go." }) }),
@@ -918,7 +918,7 @@ export const TALKS_N02: StoryTalkDef[] = [
               lineKo: '(읽음 표시가 뜨자마자 그쪽 전화가 꺼진다.) …내가 언제 걱정한다고 했냐. 됐다. 가 봐라.',
               lineEn: '(The moment it shows as read, his phone goes off.) ...When did I say I was worried? Never mind. Go.' }),
               note: ['탁만수 씨가 걱정하신다고, 당장 돌아오라고 문자를 보냈다. 읽자마자 새벽 씨의 전화가 꺼졌다.', "I texted that his grandpa was worried and he should come back right now. The moment it was read, Saebyeok's phone went off."] }),
-          opt('face_to_face', '문자보다는 얼굴 보고 말하겠습니다.', "I'd rather tell him face to face than by message.",
+          opt('face_to_face', '문자보다는 얼굴 보고 말할게요.', "I'd rather tell him face to face than by message.",
             { stance: 'self', end: endTalk({ accept: true,
               lineKo: '(고개를 끄덕인다.) 그것도 방법이다. 그 애는 얼굴을 보면 못 도망간다. 나를 닮아서.',
               lineEn: "(He nods.) That's a way too. Once he sees your face he can't run. He takes after me." }) }),
@@ -1044,19 +1044,19 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(M, '애는 자게 둬.', 'Let the boy sleep.'),
       ], {
         choices: [
-          opt('lesson', '새벽 씨가 왕대 고르는 법, 저도 봤습니다', 'I watched how Saebyeok chose the culm', {
-            say: ['새벽 씨가 왕대 고르는 법, 저도 봤습니다. 소리로 고르더군요.', 'I watched how Saebyeok chose the culm. He picked it by sound.'],
+          opt('lesson', '새벽 씨가 왕대 고르는 법, 저도 봤어요', 'I watched how Saebyeok chose the culm', {
+            say: ['새벽 씨가 왕대 고르는 법, 저도 봤어요. 소리로 고르더라고요.', 'I watched how Saebyeok chose the culm. He picked it by sound.'],
             end: endTalk({ complete: 'lesson', lineKo: '그건 내가 가르친 거야. …그래, 그 애가 더 잘 들어. 귀는 나이 먹으면 먼저 닳는다. 너도 들었으면 이제 둘이다. 내 귀가 없어도 공방은 돌아가겠구나.',
               lineEn: "I taught him that. ...Yes, he hears it better. Ears wear out first with age. If you heard it too, that makes two. The workshop will keep going without my ears." }),
             note: ['새벽 씨가 소리로 왕대를 고르는 걸 봤다고 했다. 탁만수 씨는 자기가 가르친 거지만 그 애가 더 잘 듣는다고, 이제 둘이니 공방은 돌아가겠다고 했다.', "I said I'd watched Saebyeok choose the culm by sound. Tak Mansu had taught him that, but the boy hears better now, he said — with two of us, the workshop would keep going."] }),
-          opt('pay', '태안 왕복 여비는 받겠습니다', "I'll take the fare to Taean and back", {
+          opt('pay', '태안 왕복 여비는 받을게요', "I'll take the fare to Taean and back", {
             end: endTalk({ complete: 'pay', lineKo: '그러지. 노인 심부름값. 그 애 데려온 건 돈으로 못 치른다. 그건 나도 안다. 받을 건 받아. 그래야 내가 덜 미안하다.',
               lineEn: "Fine. An old man's errand money. Bringing that boy back can't be paid for in money. I know that much. Take what you're owed. That way I feel less sorry." }),
             note: ['여비를 받았다. 지폐를 세는 손이 떨렸다. 안도하는 손이었다.', 'I took the fare. The hand counting the notes trembled — with relief.'] }),
-          opt('decline', '아이를 데려온 건데요. 됐습니다', 'I brought the boy home. No need', {
+          opt('decline', '아이를 데려온 건데요. 됐어요', 'I brought the boy home. No need', {
             next: 'decline' }),
-          opt('say_word', '깨면 왕대 잘 골랐다고 한마디만 해 주십시오', 'When he wakes, tell him he chose well', {
-            say: ['새벽 씨가 깨면 왕대 잘 골랐다고 한마디만 해 주십시오.', 'When Saebyeok wakes, just tell him he chose the culm well.'], aff: { [S]: 0.02 }, next: 'word' }),
+          opt('say_word', '깨면 왕대 잘 골랐다고 한마디만 해 주세요', 'When he wakes, tell him he chose well', {
+            say: ['새벽 씨가 깨면 왕대 잘 골랐다고 한마디만 해 주세요.', 'When Saebyeok wakes, just tell him he chose the culm well.'], aff: { [S]: 0.02 }, next: 'word' }),
         ],
         note: ['새벽 씨와 왕대를 메고 속초로 돌아왔다. 아이는 버스에서 내내 잤다. 탁만수 씨는 왕대를 들여다보고 좋은 거라고, 애는 자게 두라고 했다.', "I came back to Sokcho with Saebyeok and the giant culm. The boy slept the whole bus ride. Tak Mansu looked at the culm — a good one, he said — and told me to let the boy sleep."],
       }),
@@ -1094,7 +1094,7 @@ export const TALKS_N02: StoryTalkDef[] = [
         line(P, '제주까지 웬일이에요?', 'What are you doing all the way out in Jeju?'),
         line(S, '돌무덤의 주인 잡으러.', 'Catching the Master of the Stone Mound.'),
         line(P, '돌무덤의… 뭐요?', 'The Master of the... what?'),
-        line(S, '대구. 80 넘는 거. 서귀포 깊은 데 살아.', 'A cod. Over 80. It lives in the deep water off Seogwipo.'),
+        line(S, '80 넘는 대구야. 서귀포 깊은 데 살아.', 'A cod. Over 80. It lives in the deep water off Seogwipo.'),
         line('', '(새벽이가 대 하나를 내밀다가, 손잡이를 한 번 더 닦는다.)', '(Saebyeok holds out a rod, then wipes the grip once more.)'),
         line(S, '내 대로 잡아 줘. 드랙 시험이야.', "Catch it on my rod. It's a drag test."),
         line(P, '직접 깎은 대예요?', 'Did you carve this?'),

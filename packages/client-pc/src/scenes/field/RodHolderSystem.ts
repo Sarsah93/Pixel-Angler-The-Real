@@ -484,6 +484,26 @@ export class RodHolderSystem {
     return false;
   }
 
+  /** 398 — 이 맵에 걸어 둔 낚싯대(물에 든 채비 자리 `landX · landY` — 지나가는 배가 본다) */
+  parkedLines(): readonly ParkedRodSave[] { return this.mine(); }
+
+  /**
+   * 398 — 지나가는 배가 걸어 둔 줄에 닿았다: 감아 들이고 낚싯대 한 벌을 가방에 거둔다(잃는 것 없음 — 걸려 있던 고기는 놓친다).
+   * 가방에 자리가 없으면 `returnGear`가 발밑에 내려놓는다.
+   */
+  boatRetrieve(id: string): void {
+    const rod = this.mine().find((r) => r.id === id);
+    if (!rod) return;
+    const tag = this.tag(rod.id);
+    GameState.removeParkedRod(rod.id);
+    void MultiplayerClient.removeTrap(rod.id);
+    if (rod.gear) this.returnGear(rod.gear);
+    const v = this.views.get(rod.id); if (v) this.dropView(v); this.views.delete(rod.id);
+    if (this.nearId === rod.id) { this.nearId = null; this.nearHint = null; }
+    this.render();
+    this.host.pushLog(`${tag} 배가 줄을 걸고 지나가서 낚싯대를 거둬 왔다`);
+  }
+
   /** dev · 하네스 — 입질/걸림 상태를 바로 만든다(n = 1부터 · 없으면 첫 대) */
   devSetPhase(phase: ParkedRodSave['phase'], n = 1): void {
     const rod = this.mine()[n - 1];

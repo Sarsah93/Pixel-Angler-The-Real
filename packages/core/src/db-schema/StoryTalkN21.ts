@@ -36,7 +36,7 @@ export const TALKS_N21: StoryTalkDef[] = [
       ], {
         choices: [
           opt('hands_on', '가리는 법만 알려 주세요', 'Just show me how to tell them apart', {
-            say: ['줍는 일이라면 자신 있습니다. 가리는 법만 알려 주세요.', "Picking up is something I can do. Just show me how to tell them apart."], next: 'hands_on' }),
+            say: ['줍는 일이라면 자신 있어요. 가리는 법만 알려 주세요.', "Picking up is something I can do. Just show me how to tell them apart."], next: 'hands_on' }),
           opt('batstar', '왜 따로 가려요?', 'Why sort them?', {
             say: ['별불가사리는 왜 따로 가려요? 다 같은 불가사리 아니에요?', "Why sort out the bat stars? Aren't they all just starfish?"], next: 'batstar' }),
           opt('pay', '주우면 돈이 나와요?', 'Do you get paid for them?', {
@@ -108,23 +108,23 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '세는 사람 이름이 있어야 다음 사람이 물어볼 수 있어요.', 'The counter needs a name, so the next person knows who to ask.'),
       ], {
         choices: [
-          opt('bounty', '구제 수매가로 받겠습니다', "I'll take the cull bounty", {
+          opt('bounty', '구제 수매가로 받을게요', "I'll take the cull bounty", {
             end: endTalk({ complete: 'bounty',
               lineKo: '규정대로요. 별불가사리 무게는 뺐어요. 그건 값이 없어요. 영수증은 버리지 마요. 다음에 또 주우면 그게 첫 장이에요.',
               lineEn: "By the rules. I took out the bat star's weight. That one's worth nothing. Don't throw away the receipt. Next time you pick some up, it's your first page." }),
             note: ['구제 수매가를 받았다. 오세찬 씨는 별불가사리 무게는 뺐다며, 영수증은 버리지 말라고 했다. 다음에 또 주우면 그게 첫 장이라고.',
               "I took the cull bounty. Sechan said he'd left out the bat star's weight, and told me to keep the receipt — next time, it would be my first page."] }),
-          opt('data', '개체 수 기록을 같이 보고 싶습니다', "I'd like to see the population records", {
-            say: ['개체 수 기록을 같이 보고 싶습니다.', "I'd like to look at the population records with you."], next: 'data' }),
-          opt('volunteer', '수매가는 됐습니다. 다음에도 부르세요', "Keep the bounty. Call me again", {
-            say: ['수매가는 됐습니다. 다음에도 부르십시오.', 'No need for the bounty. Call me again next time.'],
+          opt('data', '개체 수 기록을 같이 보고 싶어요', "I'd like to see the population records", {
+            say: ['개체 수 기록을 같이 보고 싶어요.', "I'd like to look at the population records with you."], next: 'data' }),
+          opt('volunteer', '수매가는 됐어요. 다음에도 불러 주세요', "Keep the bounty. Call me again", {
+            say: ['수매가는 됐어요. 다음에도 불러 주세요.', 'No need for the bounty. Call me again next time.'],
             end: endTalk({ complete: 'volunteer',
               lineKo: '…그런 사람이 필요했어요. 세는 사람은 늘 모자라요. 줍는 사람은 많은데 적는 사람이 없어요. 바다에 또 뭐가 밀려오면 제일 먼저 부를게요.',
               lineEn: "...I needed someone like that. There are never enough counters. Plenty of people pick things up, but no one writes it down. Next time something washes up, I'll call you first." }),
             note: ['수매가는 사양하고 다음에도 불러 달라고 했다. 오세찬 씨는 줍는 사람은 많아도 적는 사람은 없다며, 감시원 명단에 내 연락처를 적었다.',
               "I turned down the bounty and asked him to call me again. Plenty pick things up but no one writes it down, Sechan said, and he put my contact on his list of monitors."] }),
-          opt('keep', '별불가사리는 바다에 돌려놓겠습니다', "I'll put the bat stars back in the sea", {
-            say: ['별불가사리는 앞으로 보는 대로 바다에 돌려놓겠습니다.', "From now on I'll put any bat stars I see back in the sea."],
+          opt('keep', '별불가사리는 바다에 돌려놓을게요', "I'll put the bat stars back in the sea", {
+            say: ['별불가사리는 앞으로 보는 대로 바다에 돌려놓을게요.', "From now on I'll put any bat stars I see back in the sea."],
             end: endTalk({ complete: 'keep_batstars',
               lineKo: '…그거면 돼요. 줍는 사람은 많아요. 돌려놓는 사람은 드물어요. 기록에는 안 남는 일인데, 바다는 알아요.',
               lineEn: "...That's all it takes. Plenty of people pick them up. Few put them back. It never makes the record, but the sea knows." }),
@@ -162,8 +162,8 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '다섯 마리만 걷어 주세요. 훌치기 바늘로 걸어서 끌어오면 돼요.', 'Just clear out five for me. Snag them with a snagging hook and drag them in.'),
       ], {
         choices: [
-          opt('go', '지금이 맞네요. 하겠습니다', "Now's the time. I'll do it", {
-            say: ['여름 만 안쪽이면 지금이 맞습니다. 하겠습니다.', "Summer in the inner bay — this is the time. I'll do it."], next: 'go' }),
+          opt('go', '지금이 맞네요. 할게요', "Now's the time. I'll do it", {
+            say: ['여름 만 안쪽이면 지금이 맞네요. 할게요.', "Summer in the inner bay — this is the time. I'll do it."], next: 'go' }),
           opt('bay', '왜 만 안쪽에만 몰려 있어요?', 'Why are they all in the inner bay?', {
             say: ['왜 하필 만 안쪽에만 이렇게 몰려 있어요?', 'Why are they crowded into the inner bay like that?'], next: 'bay' }),
           opt('salad', '냉채로 먹는 해파리 아니에요?', "Isn't this the kind you eat cold?", {
@@ -188,10 +188,10 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '네. 입구 쪽부터 걷어 줘요.', 'Yes. Start clearing from the mouth of the bay.', { act: 'nod' }),
       ], {
         choices: [
-          opt('do_it', '입구 쪽부터 걷겠습니다', "I'll start at the mouth", {
+          opt('do_it', '입구 쪽부터 걷을게요', "I'll start at the mouth", {
             end: endTalk({ accept: true, offer: 'ask_bay' }) }),
           opt('not_now', '이번 여름은 다른 일이 있어서요', "I've got other things this summer", {
-            say: ['이번 여름은 다른 일이 있습니다. 다음에요.', "I've got other things this summer. Another time."], next: 'later' }),
+            say: ['이번 여름은 다른 일이 있어요. 다음에요.', "I've got other things this summer. Another time."], next: 'later' }),
         ],
         note: ['왜 만 안쪽에만 몰리느냐고 물었다. 물이 갇혀 잘 안 빠지는 데에, 헤엄을 거의 못 치는 어린 것들이 여름이면 한꺼번에 떠올라 쌓인다고 했다. 입구 쪽부터 걷어 달라고.',
           "I asked why they gathered in the inner bay. Where water is trapped, he said, the young ones — barely able to swim — all rise at once in summer and pile up. Start from the mouth, he said."],
@@ -205,7 +205,7 @@ export const TALKS_N21: StoryTalkDef[] = [
           opt('ok', '알겠어요. 다섯 마리 걷을게요', "All right. I'll clear five", {
             end: endTalk({ accept: true, offer: 'salad_joke' }) }),
           opt('not_now', '이번 여름은 다른 일이 있어서요', "I've got other things this summer", {
-            say: ['이번 여름은 다른 일이 있습니다. 다음에요.', "I've got other things this summer. Another time."], next: 'later' }),
+            say: ['이번 여름은 다른 일이 있어요. 다음에요.', "I've got other things this summer. Another time."], next: 'later' }),
         ],
         note: ['냉채로 먹는 해파리 아니냐고 했다. 오세찬 씨의 입꼬리가 잠깐 움직였다. 보름달물은 못 먹고, 그물만 막고 고기만 상하게 하니 걷는 수밖에 없다고 했다.',
           "I asked if this was the jellyfish people eat cold. The corner of Sechan's mouth twitched. Moon jellyfish can't be eaten, he said — they clog nets and spoil fish, so clearing them is the only way."],
@@ -233,28 +233,28 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '여름마다 이래요. 다음 여름에도 부를게요.', "It's like this every summer. I'll call you next summer too."),
       ], {
         choices: [
-          opt('bounty', '구제 수매가로 받겠습니다', "I'll take the cull bounty", {
+          opt('bounty', '구제 수매가로 받을게요', "I'll take the cull bounty", {
             end: endTalk({ complete: 'bounty',
               lineKo: '규정대로요. kg당이에요. 보름달물은 가벼워서 얼마 안 돼요. 그래도 그물 하나 덜 막힌 값은 영수증에 안 적혀요. 그건 어민들이 알아요.',
               lineEn: "By the rules. Per kilo. Moon jellyfish are light, so it isn't much. But the worth of one less clogged net isn't on the receipt. The fishers know it, though." }),
             note: ['구제 수매가를 받았다. 보름달물은 가벼워 얼마 안 되지만, 그물 하나 덜 막힌 값은 영수증에 안 적힌다고 했다.',
               "I took the cull bounty. Moon jellyfish are light so it wasn't much, he said, but the worth of one less clogged net isn't on any receipt."] }),
-          opt('data', '왜 늘어나는지 기록을 보고 싶습니다', 'I want to see why they keep increasing', {
-            say: ['해파리가 왜 늘어나는지 기록을 보고 싶습니다.', 'I want to see the records on why the jellyfish keep increasing.'],
+          opt('data', '왜 늘어나는지 기록을 보고 싶어요', 'I want to see why they keep increasing', {
+            say: ['해파리가 왜 늘어나는지 기록을 보고 싶어요.', 'I want to see the records on why the jellyfish keep increasing.'],
             end: endTalk({ complete: 'data',
               lineKo: '수온이에요. 물이 따뜻한 해일수록 일찍 떠서 늦게까지 있어요. 처음 뜬 날짜만 해마다 이어 봐요. 조금씩 앞당겨지고 있어요.',
               lineEn: "Water temperature. The warmer the year, the earlier they rise and the later they stay. Just line up the first sighting date year by year. It's creeping earlier." }),
             note: ['해파리가 왜 느는지 기록을 보고 싶다고 했다. 수온이라며, 처음 뜬 날짜만 해마다 이어 보면 조금씩 앞당겨지고 있다고 했다.',
               "I asked to see why the jellyfish keep increasing. Water temperature, he said — line up the first sighting dates and they creep earlier every year."] }),
-          opt('volunteer', '수매가는 됐습니다. 여름마다 부르세요', 'Keep the bounty. Call me every summer', {
-            say: ['수매가는 됐습니다. 여름마다 부르십시오.', 'No need for the bounty. Call me every summer.'],
+          opt('volunteer', '수매가는 됐어요. 여름마다 불러 주세요', 'Keep the bounty. Call me every summer', {
+            say: ['수매가는 됐어요. 여름마다 불러 주세요.', 'No need for the bounty. Call me every summer.'],
             end: endTalk({ complete: 'volunteer',
               lineKo: '…그렇게 말하는 사람 처음이에요. 해파리는 매년 오는데 사람은 매년 바뀌어요. 여름 명단 첫 줄, 당신으로 적어 둘게요.',
               lineEn: "...You're the first to say that. The jellyfish come every year, but the people change every year. I'll put you on the first line of the summer list." }),
             note: ['수매가는 사양하고 여름마다 불러 달라고 했다. 오세찬 씨는 그렇게 말하는 사람은 처음이라며, 감시원 여름 명단 첫 줄에 나를 적었다.',
               "I turned down the bounty and asked him to call me every summer. Sechan said I was the first to say so, and wrote me on the first line of the summer monitor list."] }),
           opt('snag', '끌어올 때 자꾸 밀려나던데요', 'They kept slipping away as I reeled', {
-            say: ['끌어올 때 자꾸 밀려납니다. 훌치기 요령이 있습니까?', 'They keep slipping away when I drag them in. Is there a knack to snagging?'], next: 'snag' }),
+            say: ['끌어올 때 자꾸 밀려나요. 훌치기 요령이 있어요?', 'They keep slipping away when I drag them in. Is there a knack to snagging?'], next: 'snag' }),
         ],
         note: ['보름달물해파리 다섯 마리를 걷었다. 물색이 맑아진 것 같다고 하자 오세찬 씨는 착각이라면서도, 그물 하나는 덜 막힌다고 했다. 착각이라도 좋았다.',
           'I cleared five moon jellyfish. When I said the water looked clearer, Sechan said I was imagining it — but one net would clog a little less. Imagined or not, I liked it.'],
@@ -288,8 +288,8 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '팔 끝 젖혀진 것만이요. 창구는 저쪽이에요.', 'Only the ones with curled arm tips. The window is over there.'),
       ], {
         choices: [
-          opt('no_mix', '하나도 안 섞겠습니다', "I won't mix in a single one", {
-            say: ['팔 끝 젖혀진 것만 여덟. 하나도 안 섞겠습니다.', "Eight with curled arm tips. I won't mix in a single one."], next: 'no_mix' }),
+          opt('no_mix', '하나도 안 섞을게요', "I won't mix in a single one", {
+            say: ['팔 끝 젖혀진 것만 여덟 개요. 하나도 안 섞을게요.', "Eight with curled arm tips. I won't mix in a single one."], next: 'no_mix' }),
           opt('counter', '창구는 별을 왜 돌려보내요?', 'Why does the window send bat stars back?', {
             say: ['창구는 별불가사리를 왜 돌려보내요? 같이 받으면 편할 텐데요.', "Why does the window send the bat stars back? It'd be easier to take them all."], next: 'counter' }),
           opt('why_buy', '불가사리를 왜 돈 주고 사요?', 'Why pay money for starfish?', {
@@ -312,7 +312,7 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '섞인 걸 받아 주면 다음 사람이 또 섞어 와요. 그럼 별도 줄고, 숫자도 틀려요.', 'Accept a mixed batch and the next person mixes theirs too. Then the bat stars dwindle and the numbers go wrong.'),
       ], {
         choices: [
-          opt('ok', '팔 끝 젖혀진 것만 담겠습니다', "I'll bag only the curled tips", {
+          opt('ok', '팔 끝 젖혀진 것만 담을게요', "I'll bag only the curled tips", {
             end: endTalk({ accept: true, offer: 'ask_counter' }) }),
           opt('later', '오늘은 시간이 없네요. 다음에 할게요', "No time today. Next time", {
             say: ['오늘은 시간이 안 되겠어요. 다음에 할게요.', "I don't have the time today. I'll do it next time."],
@@ -327,7 +327,7 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '봄이면 알 낳으러 떼로 몰려요. 그때 걷어야 해요. 지금 여덟이 나중의 수백이에요.', "In spring they swarm to spawn. That's when you have to clear them. Eight now is hundreds later."),
       ], {
         choices: [
-          opt('ok', '여덟, 모아 오겠습니다', "Eight. I'll bring them", {
+          opt('ok', '여덟 개, 모아 올게요', "Eight. I'll bring them", {
             end: endTalk({ accept: true, offer: 'ask_why_buy' }) }),
           opt('big', 'kg으로 쳐 준다니, 큰 놈만 골라 와도 되죠?', "Paid by weight — so I can just pick big ones?", {
             say: ['kg으로 쳐 준다니, 큰 놈만 골라 와도 되죠?', "If it's paid by the kilo, I can just pick out the big ones, right?"], next: 'big' }),
@@ -359,27 +359,27 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '섞어 오는 사람이 반이에요. 그 반은 다시 돌아가요.', 'Half the people bring mixed batches. That half goes back.'),
       ], {
         choices: [
-          opt('bounty', '수매가로 받겠습니다', "I'll take the buy-back price", {
+          opt('bounty', '수매가로 받을게요', "I'll take the buy-back price", {
             end: endTalk({ complete: 'bounty',
               lineKo: '규정대로요. kg당. 창구 영수증엔 무게 옆에 종 이름이 적혀요. 아무르, 그 한 줄이 통과했다는 뜻이에요. 섞였으면 그 줄이 없었을 거예요.',
               lineEn: "By the rules. Per kilo. The window receipt lists the species next to the weight. Amur — that one line means it passed. If it had been mixed, that line wouldn't be there." }),
             note: ['수매가를 받았다. 창구 영수증 무게 옆에 적힌 「아무르」 한 줄이 통과했다는 뜻이라고 했다.',
               "I took the buy-back price. The one word Amur beside the weight on the window receipt means it passed, he said."] }),
-          opt('data', '불가사리 증가 곡선을 보고 싶습니다', "I'd like to see the starfish growth curve", {
+          opt('data', '불가사리 증가 곡선을 보고 싶어요', "I'd like to see the starfish growth curve", {
             end: endTalk({ complete: 'data',
               lineKo: '이 표를 봐요. 3년 치예요. 봄마다 위로 튀어요. 알 낳는 철이에요. 그 튀는 높이가 해마다 커지면 그해엔 창구가 바빠져요. 표는 미리 알려 줘요.',
               lineEn: "Look at this table. Three years' worth. It jumps every spring. Spawning season. When that jump gets bigger year on year, the window gets busy that year. The table tells you ahead." }),
             note: ['불가사리 증가 곡선을 보고 싶다고 했다. 3년 치 표에서 봄마다 위로 튀는 높이가 커지면 그해엔 창구가 바빠진다고, 표가 미리 알려 준다고 했다.',
               "I asked to see the starfish growth curve. In three years of data it jumps every spring, he said; when the jump grows, the window gets busy — the table tells you ahead."] }),
-          opt('volunteer', '수매가는 됐습니다. 다음 창구도 부르세요', 'Keep it. Call me for the next window', {
-            say: ['수매가는 됐습니다. 다음 창구도 부르십시오.', 'No need for the money. Call me for the next window too.'],
+          opt('volunteer', '수매가는 됐어요. 다음 창구도 불러 주세요', 'Keep it. Call me for the next window', {
+            say: ['수매가는 됐어요. 다음 창구도 불러 주세요.', 'No need for the money. Call me for the next window too.'],
             end: endTalk({ complete: 'volunteer',
               lineKo: '…또 그렇게 말하네요. 고마워요. 창구 사람들이 물어요. 그 사람 또 오냐고요. 섞어 온 적이 한 번도 없어서요.',
               lineEn: "...You say that again. Thank you. The people at the window ask me — is that one coming back? You've never once brought a mixed batch." }),
             note: ['또 수매가를 사양했다. 오세찬 씨는 고맙다며, 울산 창구 사람들이 섞어 온 적 없는 그 사람이 또 오느냐고 묻는다고 했다.',
               "I turned down the money again. Sechan thanked me — the people at the Ulsan window ask whether the one who never brings mixed batches is coming back."] }),
-          opt('weigh', '물은 빼고 다는 겁니까?', 'Do they drain the water before weighing?', {
-            say: ['창구에서 무게 다는 걸 봤는데, 물은 빼고 답니까?', 'I watched them weigh at the window. Do they drain off the water first?'], next: 'weigh' }),
+          opt('weigh', '물은 빼고 다는 거예요?', 'Do they drain the water before weighing?', {
+            say: ['창구에서 무게 다는 걸 봤는데, 물은 빼고 다는 거예요?', 'I watched them weigh at the window. Do they drain off the water first?'], next: 'weigh' }),
         ],
         note: ['아무르불가사리 여덟 개를 창구에 넘겼다. 직원이 하나씩 뒤집어 보고 모두 통과시켰다. 세는 사람과 파는 사람과 걷는 사람이 한 줄로 이어졌다.',
           "I handed in eight Amur starfish at the window. The clerk turned each one over and passed them all. The counter, the seller and the gatherer lined up in one row."],
@@ -411,8 +411,8 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '열 마리. 지금이에요.', "Ten of them. And it has to be now."),
       ], {
         choices: [
-          opt('go', '지금이군요. 갑니다', "Now, then. I'm going", {
-            say: ['취수구 막히기 전이면 지금이군요. 갑니다.', "Before the intake clogs — so, now. I'm going."], next: 'go' }),
+          opt('go', '지금이군요. 갈게요', "Now, then. I'm going", {
+            say: ['취수구 막히기 전이면 지금이군요. 갈게요.', "Before the intake clogs — so, now. I'm going."], next: 'go' }),
           opt('intake', '취수구가 막히면 왜 죽어요?', 'Why does a clogged intake kill the farm?', {
             say: ['취수구가 막히면 양식장이 왜 죽어요?', 'Why does the farm die if the intake gets clogged?'], next: 'intake' }),
           opt('split', '오세찬 씨는 어디를 맡으세요?', 'Which part will you take, Sechan?', {
@@ -437,8 +437,8 @@ export const TALKS_N21: StoryTalkDef[] = [
         choices: [
           opt('now', '그럼 정말 지금이네요', "Then it really has to be now", {
             end: endTalk({ accept: true, offer: 'ask_intake' }) }),
-          opt('cant', '열 마리는 지금 무리입니다', "Ten is too many for me right now", {
-            say: ['열 마리는 지금 무리입니다. 다음에요.', "Ten is too much for me right now. Another time."], next: 'cant' }),
+          opt('cant', '열 마리는 지금 무리예요', "Ten is too many for me right now", {
+            say: ['열 마리는 지금 무리예요. 다음에요.', "Ten is too much for me right now. Another time."], next: 'cant' }),
         ],
         note: ['취수구가 막히면 왜 양식장이 죽느냐고 물었다. 해파리가 취수구 망과 그물코를 막으면 물이 돌지 않아, 안의 고기가 숨을 못 쉰다고 했다.',
           "I asked why a clogged intake kills the farm. When jellyfish block the intake screen and the net mesh, the water stops moving, he said, and the fish inside can't breathe."],
@@ -477,27 +477,27 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '열 마리는 당신이 걷었어요. 그리고 관리인이 따로 봉투를 줬어요.', "You're the one who cleared ten. And the manager gave a separate envelope."),
       ], {
         choices: [
-          opt('bounty', '수매가로 받겠습니다', "I'll take the buy-back price", {
+          opt('bounty', '수매가로 받을게요', "I'll take the buy-back price", {
             end: endTalk({ complete: 'bounty',
               lineKo: '규정대로요. 그리고 관리인 봉투도요. 하나는 해파리 값, 하나는 물값이에요. 관리인 봉투에 뭐가 들었는지는 저도 몰라요. 그건 그 사람 마음이에요.',
               lineEn: "By the rules. And the manager's envelope too. One's for the jellyfish, one's for the water. What's in the manager's envelope, I don't know. That's up to him." }),
             note: ['수매가를 받았다. 봉투가 둘이었다. 하나는 해파리 값, 하나는 관리인이 준 물값이라고 했다.',
               "I took the buy-back price. There were two envelopes — one for the jellyfish, and one from the manager for the water, Sechan said."] }),
-          opt('data', '표류 예측을 배우고 싶습니다', "I'd like to learn to predict their drift", {
-            say: ['해파리 표류 예측을 배우고 싶습니다. 미리 걷으면 되니까요.', "I'd like to learn to predict how jellyfish drift. Then we could clear them in advance."],
+          opt('data', '표류 예측을 배우고 싶어요', "I'd like to learn to predict their drift", {
+            say: ['해파리 표류 예측을 배우고 싶어요. 미리 걷으면 되니까요.', "I'd like to learn to predict how jellyfish drift. Then we could clear them in advance."],
             end: endTalk({ complete: 'data',
               lineKo: '수온이랑 바람. 이 둘로 예측해요. 헤엄을 못 치니까 바람 부는 쪽으로 밀려요. 물이 따뜻해지고 바람이 가두리 쪽으로 며칠 불면, 그때 미리 걷어요. 막히고 나서 걷는 건 늦어요.',
               lineEn: "Water temperature and wind. You predict with those two. They can't swim, so they get pushed downwind. When the water warms and the wind blows toward the pens for a few days, that's when you clear them early. Clearing after they clog is too late." }),
             note: ['해파리 표류 예측을 배우고 싶다고 했다. 수온과 바람으로 본다고, 물이 따뜻해지고 바람이 가두리 쪽으로 며칠 불면 그때 미리 걷는다고 했다.',
               "I asked to learn to predict their drift. Water temperature and wind, he said — when the water warms and the wind blows toward the pens for a few days, clear them early."] }),
-          opt('volunteer', '양식장 살았으면 됐습니다', 'The farm survived. That\'s enough', {
+          opt('volunteer', '양식장이 살았으면 됐어요', 'The farm survived. That\'s enough', {
             end: endTalk({ complete: 'volunteer',
               lineKo: '…그렇게 말할 줄 알았어요. 관리인이 이름을 물어봤어요. 알려 줬어요. 이제 가두리 앞에 서 있어도 아무도 쫓아내지 않을 거예요.',
               lineEn: "...I knew you'd say that. The manager asked your name. I told him. From now on, no one will chase you off if you stand in front of the pens." }),
             note: ['양식장이 살았으면 됐다고 했다. 오세찬 씨는 그럴 줄 알았다며, 관리인에게 내 이름을 알려 줬다고 했다.',
               "I said it was enough that the farm survived. Sechan said he knew I would say that, and that he had told the manager my name."] }),
           opt('rules', '관리인 봉투는 돌려 드리세요', "Give the manager's envelope back", {
-            say: ['관리인 봉투는 돌려 드리세요. 규정 값만 받겠습니다.', "Please give the manager's envelope back. I'll take only the regulation price."], next: 'rules' }),
+            say: ['관리인 봉투는 돌려 드리세요. 규정 값만 받을게요.', "Please give the manager's envelope back. I'll take only the regulation price."], next: 'rules' }),
         ],
         note: ['보름달물해파리 열 마리를 걷었고, 관리인이 취수구가 열렸다고 소리쳤다. 오세찬 씨는 양식장이 살았다고, 내가 살렸다고 했다. 처음으로 걷는 일이 누군가를 살렸다.',
           "I cleared ten moon jellyfish, and the manager shouted that the intake was open. The farm survived, Sechan said — because of me. For the first time, clearing the sea had saved someone."],
@@ -529,12 +529,12 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '한 마리만 끌어올려 줘요. 장갑은 두 겹. 쏘이지 마요.', "Just haul up that one for me. Two layers of gloves. Don't get stung."),
       ], {
         choices: [
-          opt('go', '한 마리면 됩니다. 하겠습니다', "One is fine. I'll do it", {
-            say: ['100kg이라도 한 마리면 됩니다. 하겠습니다.', "Even at a hundred kilos, one is doable. I'll do it."], next: 'go' }),
+          opt('go', '한 마리면 돼요. 할게요', "One is fine. I'll do it", {
+            say: ['100kg이라도 한 마리면 돼요. 할게요.', "Even at a hundred kilos, one is doable. I'll do it."], next: 'go' }),
           opt('threads', '밑에 늘어진 실은 뭐예요?', 'What are those threads hanging down?', {
             say: ['우산 밑에 늘어진 실 같은 건 뭐예요? 그게 쏘는 거예요?', "What are those thread-like things hanging under the bell? Are those what sting?"], next: 'threads' }),
-          opt('dragged', '제가 끌려 들어가는 거 아닙니까?', "Won't it drag me in?", {
-            say: ['100kg이면 제가 끌려 들어가는 거 아닙니까?', "At a hundred kilos, won't it drag me in?"], next: 'dragged' }),
+          opt('dragged', '제가 끌려 들어가는 거 아니에요?', "Won't it drag me in?", {
+            say: ['100kg이면 제가 끌려 들어가는 거 아니에요?', "At a hundred kilos, won't it drag me in?"], next: 'dragged' }),
         ],
         note: ['제주 앞바다 수면 아래로 커다란 갈색 그림자가 지나갔다. 노무라입깃해파리, 한 마리가 100kg을 넘는다고 했다. 오세찬 씨는 장갑 두 겹을 끼고 쏘이지 말라며 한 마리만 끌어올려 달라고 했다.',
           "A huge brown shadow passed under the surface off Jeju. A Nomura's jellyfish — over a hundred kilos, Sechan said. He asked me to haul up just that one, in two layers of gloves, without getting stung."],
@@ -562,10 +562,10 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '못 버티겠으면 놔요. 줄은 또 사면 돼요. 사람은 못 사요.', "If you can't hold it, let go. You can buy another line. You can't buy another person."),
       ], {
         choices: [
-          opt('try', '천천히 해 보겠습니다', "I'll take it slowly", {
+          opt('try', '천천히 해 볼게요', "I'll take it slowly", {
             end: endTalk({ accept: true, offer: 'dragged' }) }),
-          opt('honest', '저건 제 힘으로 무리입니다', "That's beyond my strength", {
-            say: ['…솔직히, 저건 제 힘으로 무리입니다.', "...Honestly, that's beyond my strength."], next: 'no' }),
+          opt('honest', '저건 제 힘으로 무리예요', "That's beyond my strength", {
+            say: ['…솔직히, 저건 제 힘으로 무리예요.', "...Honestly, that's beyond my strength."], next: 'no' }),
         ],
         note: ['끌려 들어가는 거 아니냐고 했다. 줄을 늦추지만 않으면 안 끌려간다고, 못 버티겠으면 놓으라고 했다. 줄은 또 사면 되지만 사람은 못 산다고.',
           "I asked if it would drag me in. Not if I kept the line taut, he said — and if I couldn't hold it, let go. A line can be bought again; a person can't."],
@@ -594,27 +594,27 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '한 마리. 그게 전부예요. 그거면 돼요.', "One. That's all. That's enough."),
       ], {
         choices: [
-          opt('bounty', '수매가로 받겠습니다. 100kg입니다', "I'll take the price. It's a hundred kilos", {
+          opt('bounty', '수매가로 받을게요. 100kg이에요', "I'll take the price. It's a hundred kilos", {
             end: endTalk({ complete: 'bounty',
               lineKo: 'kg당이니까… 큰돈이네요. 규정대로요. 노무라는 수매가가 제일 높아요. 한 마리가 그물 한 틀을 찢어요. 이 돈은 그물값이에요.',
               lineEn: "Per kilo... that's a lot of money. By the rules. Nomuras fetch the highest price. One of them tears through a whole net. This money is the price of a net." }),
             note: ['수매가를 받았다. 노무라는 수매가가 제일 높다고, 한 마리가 그물 한 틀을 찢으니 이 돈은 그물값이라고 했다.',
               "I took the bounty. Nomuras fetch the highest price, he said — one tears through a whole net, so this money is the price of a net."] }),
-          opt('data', '노무라가 어디서 오는지 알고 싶습니다', 'I want to know where Nomuras come from', {
+          opt('data', '노무라가 어디서 오는지 알고 싶어요', 'I want to know where Nomuras come from', {
             end: endTalk({ complete: 'data',
               lineKo: '남쪽이요. 해류 따라. 동중국해에서 생겨서 대마난류를 타고 올라와요. 제주가 첫 관문이에요. 여기서 많이 보이면 얼마 뒤엔 남해, 동해에서도 보여요.',
               lineEn: "From the south. With the current. They form in the East China Sea and ride the Tsushima Current north. Jeju is the first gate. When you see a lot here, before long you see them in the South Sea and the East Sea too." }),
             note: ['노무라가 어디서 오느냐고 물었다. 동중국해에서 생겨 대마난류를 타고 올라오고, 제주가 첫 관문이라고 했다.',
               "I asked where Nomuras come from. They form in the East China Sea and ride the Tsushima Current north, he said — Jeju is the first gate."] }),
           opt('volunteer', '쏘이지 않았으면 됐죠', "Not getting stung is enough", {
-            say: ['수매가는 됐습니다. 쏘이지 않았으면 된 겁니다.', "No need for the money. Not getting stung is what counts."],
+            say: ['수매가는 됐어요. 쏘이지 않았으면 된 거예요.', "No need for the money. Not getting stung is what counts."],
             end: endTalk({ complete: 'volunteer',
               lineKo: '…당신 같은 사람이 필요해요. 진짜로. 돈보다 쏘이지 않은 걸 먼저 세는 사람. 그게 감시원이에요. 명단 첫 줄은 아무나 안 올려요.',
               lineEn: "...We need people like you. Really. Someone who counts not getting stung before the money. That's what a monitor is. I don't put just anyone on the first line." }),
             note: ['수매가는 사양하고, 쏘이지 않았으면 됐다고 했다. 오세찬 씨는 돈보다 쏘이지 않은 걸 먼저 세는 사람이 감시원이라며, 제주 명단 첫 줄에 나를 올렸다.',
               "I turned down the money — not getting stung was what counted. Someone who counts that before money is a monitor, Sechan said, and he put me on the first line of the Jeju list."] }),
-          opt('aid', '쏘이면 어떻게 해야 합니까?', 'What should I do if I get stung?', {
-            say: ['혹시 쏘이면 어떻게 해야 합니까? 제대로 알아 두고 싶습니다.', 'If I ever get stung, what should I do? I want to know it properly.'], next: 'aid' }),
+          opt('aid', '쏘이면 어떻게 해야 해요?', 'What should I do if I get stung?', {
+            say: ['혹시 쏘이면 어떻게 해야 해요? 제대로 알아 두고 싶어요.', 'If I ever get stung, what should I do? I want to know it properly.'], next: 'aid' }),
         ],
         note: ['노무라입깃해파리 한 마리를 이십 분 걸려 끌어올렸다. 오세찬 씨는 내 장갑과 팔을 보고 또 봤다. 괜찮다고, 한 마리, 그게 전부라고 했다.',
           "It took twenty minutes to haul up one Nomura's jellyfish. Sechan checked my gloves and arms, then checked again. I was fine, he said. One — and that was all."],
@@ -647,11 +647,11 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '세 마리만요. 방법이 없어요, 이것 말고.', "Just three. There's no other way."),
       ], {
         choices: [
-          opt('go', '한 마리씩이면 됩니다. 갑니다', "One at a time is fine. I'll go", {
-            say: ['한 마리씩이면 됩니다. 갑니다.', "One at a time, I can do. I'm going."], next: 'go' }),
+          opt('go', '한 마리씩이면 돼요. 갈게요', "One at a time is fine. I'll go", {
+            say: ['한 마리씩이면 돼요. 갈게요.', "One at a time, I can do. I'm going."], next: 'go' }),
           opt('nets', '해파리가 어떻게 그물을 찢어요?', 'How can a jellyfish tear a net?', {
             say: ['해파리가 어떻게 그물을 찢어요? 물렁하잖아요.', "How can a jellyfish tear a net? They're soft."], next: 'nets' }),
-          opt('doubt', '세 마리 걷는다고 떼가 줄긴 합니까?', 'Will clearing three even shrink the swarm?', { next: 'doubt' }),
+          opt('doubt', '세 마리 걷는다고 떼가 줄긴 해요?', 'Will clearing three even shrink the swarm?', { next: 'doubt' }),
         ],
         note: ['울릉 앞바다에 노무라입깃해파리가 떼로 들어와 그물 부표 밑이 온통 갈색이었다. 그물을 찢는다고, 한 마리씩 걷는 것 말고는 방법이 없다며 세 마리만 걷어 달라고 했다.',
           "A swarm of Nomura's jellyfish had come into the sea off Ulleungdo, turning the water under the net buoys brown. They tear the nets, Sechan said; there was no way but one at a time, and he asked for just three."],
@@ -670,10 +670,10 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '그날 조업은 거기서 끝이에요. 고기도 못 건지고 그물도 잃어요. 울릉 어민들이 지금 그래요.', "That's the end of the day's fishing. No fish, and the net's gone too. That's what the Ulleungdo fishers are going through now."),
       ], {
         choices: [
-          opt('go2', '세 마리, 걷겠습니다', "Three. I'll clear them", {
+          opt('go2', '세 마리, 걷을게요', "Three. I'll clear them", {
             end: endTalk({ accept: true, offer: 'ask_nets' }) }),
-          opt('boat', '떼는 배로 걷어야 합니다', 'A swarm needs a boat', {
-            say: ['떼는 배로 걷어야 합니다. 저 혼자는 무리입니다.', "A swarm has to be cleared by boat. It's too much for me alone."], next: 'boat' }),
+          opt('boat', '떼는 배로 걷어야 해요', 'A swarm needs a boat', {
+            say: ['떼는 배로 걷어야 해요. 저 혼자는 무리예요.', "A swarm has to be cleared by boat. It's too much for me alone."], next: 'boat' }),
         ],
         note: ['해파리가 어떻게 그물을 찢느냐고 물었다. 한 마리가 100kg을 넘으니 몇 마리만 들어도 그물이 끌어올리다 터진다고, 울릉 어민들이 지금 고기도 그물도 잃고 있다고 했다.',
           "I asked how a jellyfish could tear a net. One weighs over a hundred kilos, he said; a few in a net and it bursts as it's hauled. The Ulleungdo fishers were losing both fish and nets."],
@@ -711,28 +711,28 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '그래도 세 마리는 세 마리예요.', 'Still, three is three.'),
       ], {
         choices: [
-          opt('bounty', '수매가로 받겠습니다', "I'll take the buy-back price", {
+          opt('bounty', '수매가로 받을게요', "I'll take the buy-back price", {
             end: endTalk({ complete: 'bounty',
               lineKo: 'kg으로. 세 마리면… 큰돈이네요. 이 돈은 걷은 것 값이에요. 남은 것들 값은 아무도 안 줘요. 그래서 세는 거예요. 남은 것도 숫자로는 남게요.',
               lineEn: "By the kilo. Three of them... that's a lot of money. This money is for what we cleared. No one pays for the ones left. That's why we count — so the ones left at least remain as numbers." }),
             note: ['수매가를 받았다. 이 돈은 걷은 것 값이고 남은 것들 값은 아무도 안 주니, 그래서 센다고 했다.',
               "I took the bounty. This money is for what we cleared, he said; no one pays for the rest, which is why we count them."] }),
           opt('data', '남은 게 더 많다는 걸 어떻게 세세요?', 'How do you count the ones left?', {
-            say: ['남은 것이 더 많다는 걸 어떻게 세십니까?', 'How do you count that more are left?'],
+            say: ['남은 것이 더 많다는 걸 어떻게 세세요?', 'How do you count that more are left?'],
             end: endTalk({ complete: 'data',
               lineKo: '배 위에서 보이는 것만요. 한 구역에서 보이는 걸 세고, 구역 수를 곱해요. 정확하진 않아요. 그래도 매번 같은 방법으로 세면, 늘었는지 줄었는지는 정확해요.',
               lineEn: "Only what you can see from the boat. Count what's visible in one section and multiply by the number of sections. It isn't exact. But count the same way every time, and whether it went up or down — that's exact." }),
             note: ['남은 것을 어떻게 세느냐고 물었다. 한 구역에서 보이는 걸 세고 구역 수를 곱한다고, 정확하진 않아도 늘 같은 방법으로 세면 늘고 준 것은 정확하다고 했다.',
               "I asked how he counts what's left. Count what's visible in one section and multiply by the sections, he said — not exact, but counted the same way every time, the rise or fall is."] }),
-          opt('volunteer', '세 마리는 세 마리입니다', 'Three is three', {
-            say: ['세 마리는 세 마리입니다. 수매가는 됐습니다.', 'Three is three. I don\'t need the money.'],
+          opt('volunteer', '세 마리는 세 마리예요', 'Three is three', {
+            say: ['세 마리는 세 마리예요. 수매가는 됐어요.', 'Three is three. I don\'t need the money.'],
             end: endTalk({ complete: 'volunteer',
               lineKo: '…그 말이 제 보고서 첫 줄이에요. 보고서는 늘 남은 숫자로 시작했어요. 이번엔 걷은 숫자로 시작해요. 셋. 처음이에요.',
               lineEn: "...That will be the first line of my report. My reports always started with the number left. This time it starts with the number cleared. Three. A first." }),
             note: ['세 마리는 세 마리라며 수매가는 사양했다. 오세찬 씨는 그 말이 보고서 첫 줄이 될 거라고, 처음으로 걷은 숫자로 보고서를 시작한다고 했다.',
               "I said three is three and turned down the money. That would be the first line of his report, Sechan said — for the first time, a report starting with the number cleared."] }),
           opt('boat', '떼 옆에 배를 댈 때는요?', 'How do you bring a boat alongside a swarm?', {
-            say: ['배로 떼 옆에 댈 때는 어떻게 해야 합니까?', 'When you bring a boat alongside a swarm, what should you do?'], next: 'boat' }),
+            say: ['배로 떼 옆에 댈 때는 어떻게 해야 해요?', 'When you bring a boat alongside a swarm, what should you do?'], next: 'boat' }),
         ],
         note: ['노무라 세 마리를 걷었다. 오세찬 씨는 배 위에서 걷은 것과 남은 것을 셌다. 남은 것이 더 많았다. 그래도 세 마리는 세 마리라고 했다.',
           "I cleared three Nomuras. From the boat, Sechan counted what was cleared and what was left. More were left. Still, three is three, he said."],
@@ -766,12 +766,12 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '숫자로 남겨야 다음 사람이 손을 써요.', 'It has to be left as numbers, so the next person can act.'),
       ], {
         choices: [
-          opt('last', '숫자 하나 안 틀리게 세겠습니다', "I won't get a single number wrong", {
-            say: ['마지막 기록이면, 숫자 하나 안 틀리게 세겠습니다.', "If it's the last record, I won't get a single number wrong."], next: 'last' }),
+          opt('last', '숫자 하나 안 틀리게 셀게요', "I won't get a single number wrong", {
+            say: ['마지막 기록이면, 숫자 하나 안 틀리게 셀게요.', "If it's the last record, I won't get a single number wrong."], next: 'last' }),
           opt('retire', '왜 그만두시는지 여쭤봐도 될까요?', 'May I ask why you\'re stopping?', {
-            say: ['은퇴라니요. 왜 그만두시는지 여쭤봐도 됩니까?', 'Retiring? May I ask why you\'re stopping?'], next: 'retire' }),
+            say: ['은퇴라니요. 왜 그만두시는지 여쭤봐도 돼요?', 'Retiring? May I ask why you\'re stopping?'], next: 'retire' }),
           opt('next', '다음 사람이라뇨?', 'The next person?', {
-            say: ['다음 사람이라뇨. 누가 이 숫자를 받습니까?', 'The next person? Who receives these numbers?'], next: 'next' }),
+            say: ['다음 사람이라뇨. 누가 이 숫자를 받아요?', 'The next person? Who receives these numbers?'], next: 'next' }),
         ],
         note: ['독도에서 오세찬 씨를 만났다. 은퇴를 앞두고 마지막 기록을 남긴다고 했다. 노무라 둘, 보름달물 열. 숫자로 남겨야 다음 사람이 손을 쓴다고.',
           "I met Sechan at Dokdo. He was about to retire and wanted to leave a last record: two Nomuras, ten moon jellyfish. It has to be left as numbers, he said, so the next person can act."],
@@ -791,7 +791,7 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '지금은 마지막 줄이 중요해요. 노무라 둘, 보름달 열. 그 숫자부터 같이 세요.', "Right now the last line is what matters. Two Nomuras, ten moon jellyfish. Let's count those first."),
       ], {
         choices: [
-          opt('ok', '그 숫자부터 세겠습니다', "We'll count those first", {
+          opt('ok', '그 숫자부터 셀게요', "We'll count those first", {
             end: endTalk({ accept: true, offer: 'ask_retire' }) }),
           opt('hesitate', '그런 자리에 제가 있어도 될까요?', 'Is it all right for me to be there?', {
             say: ['마지막이라니, 그런 자리에 제가 있어도 될까요?', "The very last one — is it all right for me to be there?"], next: 'hesitate' }),
@@ -825,7 +825,7 @@ export const TALKS_N21: StoryTalkDef[] = [
     id: 'n21_7_done', questId: 'N21-7', at: 'complete', npcId: O, start: 'start',
     nodes: {
       start: scene([
-        line(P, '노무라 둘, 보름달 열. 세 번 셌어요.', 'Two Nomuras, ten moon jellyfish. I counted three times.'),
+        line(P, '노무라 둘이랑 보름달 열, 세 번 셌어요.', 'Two Nomuras, ten moon jellyfish. I counted three times.'),
         line(O, '저도 셌어요. 맞아요.', 'I counted too. It matches.'),
         line(O, '그럼 이게 마지막 줄이네요.', 'Then this is the last line.'),
         line(P, '…', '...'),
@@ -834,24 +834,24 @@ export const TALKS_N21: StoryTalkDef[] = [
         line(O, '다음 사람은… 당신이에요.', 'The next person is... you.'),
       ], {
         choices: [
-          opt('next', '다음 사람. 받겠습니다', "The next person. I'll take it", {
-            say: ['다음 사람. 받겠습니다.', "The next person. I'll take it."], next: 'next' }),
-          opt('data', '십오 년 치 읽는 법부터 배우겠습니다', "First I'll learn to read fifteen years", {
-            say: ['십오 년 치를 읽는 법부터 배우겠습니다.', "First I'll learn how to read fifteen years of it."],
+          opt('next', '다음 사람으로서 받을게요', "The next person. I'll take it", {
+            say: ['다음 사람으로서 받을게요.', "The next person. I'll take it."], next: 'next' }),
+          opt('data', '십오 년 치 읽는 법부터 배울게요', "First I'll learn to read fifteen years", {
+            say: ['십오 년 치를 읽는 법부터 배울게요.', "First I'll learn how to read fifteen years of it."],
             end: endTalk({ complete: 'data',
               lineKo: '해마다 첫 줄만 봐요. 첫 줄이 그해예요. 첫 줄엔 그해 처음 본 날짜가 있어요. 십오 년을 세로로 놓고 보면 그 날짜가 조금씩 앞으로 와요. 바다가 넘친다는 게 그거예요.',
               lineEn: "Just look at the first line of each year. The first line is that year. It has the date of the first sighting. Stack fifteen years in a column and that date creeps forward. That's what it means for the sea to overflow." }),
             note: ['십오 년 치를 읽는 법부터 배우겠다고 했다. 해마다 첫 줄만 보라고, 그해 처음 본 날짜가 십오 년 동안 조금씩 앞으로 온다고 했다. 바다가 넘친다는 게 그거라고.',
               "I said I'd first learn how to read fifteen years of it. Look at each year's first line, he said — the first-sighting date creeps forward over fifteen years. That's what an overflowing sea means."] }),
-          opt('bounty', '마지막 수매가는 받겠습니다', "I'll take the final bounty", {
-            say: ['마지막 수매가는 받겠습니다. 규정대로요.', "I'll take the final bounty. By the rules."],
+          opt('bounty', '마지막 수매가는 받을게요', "I'll take the final bounty", {
+            say: ['마지막 수매가는 받을게요. 규정대로요.', "I'll take the final bounty. By the rules."],
             end: endTalk({ complete: 'bounty',
               lineKo: '규정대로요. 마지막 영수증. 뒷면 서명은 규정에 없어요. 그건 제 거예요. 마지막이니까 한 번은 규정 밖으로 해 봤어요.',
               lineEn: "By the rules. The last receipt. The signature on the back isn't in the rules. That one's mine. Since it's the last, I went outside the rules just once." }),
             note: ['마지막 수매가를 받았다. 영수증 뒷면에 오세찬 씨의 서명이 있었다. 규정에 없는 것이고, 마지막이라 한 번은 규정 밖으로 해 봤다고 했다.',
               "I took the final bounty. Sechan's signature was on the back of the receipt — not in the rules, he said; since it was the last, he went outside them just once."] }),
           opt('gloves', '반은 다음 사람 장갑값으로 두세요', 'Keep half for the next person\'s gloves', {
-            say: ['수매가 반은 다음 사람 장갑값으로 남겨 두십시오.', "Please keep half the bounty for the next person's gloves."],
+            say: ['수매가 반은 다음 사람 장갑값으로 남겨 두세요.', "Please keep half the bounty for the next person's gloves."],
             end: endTalk({ complete: 'gloves_fund',
               lineKo: '다음 사람이요? …당신이라니까요. 좋아요. 그럼 그 장갑은 당신 다음 사람 거예요. 기록이랑 같이 넘겨요. 두 겹으로요.',
               lineEn: "The next person? ...I told you, that's you. All right. Then those gloves are for the one after you. Pass them on with the records. Two layers." }),

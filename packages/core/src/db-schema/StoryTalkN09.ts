@@ -9,6 +9,7 @@
  * 표시(옛 답에서 그대로): choice.n09_1_asked_fly · choice.n09_1_asked_cooking · choice.n09_1_held_fly · choice.n09_2_asked_suyeon ·
  *   choice.n09_2_asked_dressing · choice.n09_3_asked_pattern · choice.n09_3_asked_seat · choice.n09_shared ·
  *   choice.n09_4_asked_boat · choice.n09_4_asked_restaurant · choice.n09_4_asked_name.
+ * 주인공 말끝(397): 한봄 · 이수연에게 해요체(「고맙습니다」 · 「죄송합니다」 같은 굳은 인사말만 그대로).
  */
 
 import type { StoryTalkDef } from '../types/Story.js';
@@ -128,7 +129,7 @@ export const TALKS_N09: StoryTalkDef[] = [
             say: ['붙잡아 준 값이라기엔 이상하지만, 뭐라도 주세요.', "It's odd to call it a fee for catching you, but — anything?"],
             next: 'pay' }),
           opt('decline', '사람 붙잡은 건데요. 됐어요', "I caught a person. No charge", {
-            say: ['사람 붙잡은 건데요. 됐습니다.', "I caught a person, that's all. No need."],
+            say: ['사람 붙잡은 건데요. 됐어요.', "I caught a person, that's all. No need."],
             end: endTalk({ complete: 'decline',
               lineKo: '…언니가 그런 사람 좋아해요.\n\n언니는 말을 안 해서 좋아해도 티가 안 나요. 근데 저는 알아요. 좋은 사람이 오면 수저를 하나 더 놓거든요. 오늘 하나 더 놓을 거예요.',
               lineEn: "...My sister likes people like that.\n\nShe doesn't talk, so you can't tell when she likes someone. But I can. When a good person comes, she sets out one more spoon. Tonight she'll set out one more." }),
@@ -183,7 +184,7 @@ export const TALKS_N09: StoryTalkDef[] = [
       ], {
         choices: [
           opt('accept', '손질이라면 맡겨 주세요. 깨끗하게 할게요', "Leave the dressing to me. I'll keep it clean", {
-            say: ['손질이라면 맡겨 주세요. 두 마리, 깨끗하게 하겠습니다.', "Leave the dressing to me. Two fish, done clean."],
+            say: ['손질이라면 맡겨 주세요. 두 마리, 깨끗하게 할게요.', "Leave the dressing to me. Two fish, done clean."],
             next: 'accept' }),
           opt('suyeon', '이수연 씨가 직접 낚아요? 말이 없다던 분이요', "Suyeon fishes herself? The quiet one?", {
             say: ['이수연 씨가 직접 낚아요? 말이 없다던 분이요.', "Suyeon does the fishing herself? The one you said doesn't talk?"],
@@ -223,7 +224,7 @@ export const TALKS_N09: StoryTalkDef[] = [
       ], {
         choices: [
           opt('prove', '그럼 증명해 봐요. 두 마리 해 볼게요', "Then prove it. I'll do two", {
-            say: ['그럼 증명해 봐요. 두 마리, 해 보겠습니다.', "Then prove it. I'll do two."],
+            say: ['그럼 증명해 봐요. 두 마리, 해 볼게요.', "Then prove it. I'll do two."],
             end: endTalk({ accept: true, offer: 'ask_dressing' }),
             note: ['손질이 요리를 그렇게 바꾸느냐고 물었다. 한봄 씨는 비늘 하나, 덜 뺀 피, 뼈에 남긴 살을 손가락으로 꼽으며, 오늘 접시로 증명하겠다고 했다.', "I asked if dressing really changed cooking so much. Bom counted on her fingers — one stray scale, blood not drained, meat left on the bone — and said she'd prove it with a plate today."] }),
           opt('unsure', '제 손질이 거기까지 될지 모르겠어요', "I'm not sure my dressing is that good", {
@@ -264,7 +265,7 @@ export const TALKS_N09: StoryTalkDef[] = [
               lineEn: "Right! You have to keep the belly meat!\n\nThe belly has the most fat, so whether you grill or braise, that's where the flavour comes from. But it's also what gets thrown away most when people dress fish. Such a waste. Now you won't." }),
             note: ['한봄 씨 조리를 보니 손질에서 뭘 남겨야 할지 알겠다고 했다. 맛이 나는 뱃살이 손질할 때 제일 많이 버려진다며, 이제 안 버리겠다고 웃었다.', "I said watching Bom cook showed me what to keep when dressing. The belly, where the flavour is, is what gets thrown away most — now I wouldn't, she laughed."] }),
           opt('pay', '손질 값은 받을게요', "I'll take a fee for the dressing", {
-            say: ['손질 값은 받겠습니다.', "I'll take a fee for the dressing."],
+            say: ['손질 값은 받을게요.', "I'll take a fee for the dressing."],
             next: 'pay' }),
           opt('decline', '같이 먹은 밥값으로 칠게요', "Call it payment for the meal we shared", {
             say: ['같이 먹은 밥값으로 칠게요.', "Let's call it my share of the meal we ate together."],
@@ -322,7 +323,7 @@ export const TALKS_N09: StoryTalkDef[] = [
       ], {
         choices: [
           opt('accept', '감아 볼게요. 사진 그대로요', "I'll tie it. Just like the photo", {
-            say: ['감아 보겠습니다. 사진 그대로, 한 올도 빼지 않고요.', "I'll tie it. Just like the photo, not one strand left out."],
+            say: ['감아 볼게요. 사진 그대로, 한 올도 빼지 않고요.', "I'll tie it. Just like the photo, not one strand left out."],
             next: 'accept' }),
           opt('pattern', '사진 속 바늘, 무슨 깃털로 감은 거예요?', "What feathers is the fly in the photo tied with?", {
             say: ['사진 속 바늘, 무슨 깃털로 감은 거예요?', "The fly in the photo — what feathers is it tied with?"],
@@ -408,7 +409,7 @@ export const TALKS_N09: StoryTalkDef[] = [
               lineEn: "It's Dad's way. I'll teach you.\n\nThree wraps of thread, then one knot. Feathers go on last. Put them in first and they get crushed. ...We'll tie them together until your hands remember." }),
             note: ['털바늘 감는 법을 배우고 싶다고 했다. 이수연 씨는 아버지 방식이라며, 세 번 감고 한 번 묶고 깃털은 맨 마지막이라고 가르쳐 주었다. 손이 기억할 때까지 같이 감자고 했다.', "I asked to learn fly tying. Suyeon said it was her father's way — three wraps, one knot, feathers last — and that we'd tie together until my hands remembered."] }),
           opt('pay', '바늘 복원 값은 받을게요', "I'll take a fee for restoring the fly", {
-            say: ['바늘 복원 값은 받겠습니다.', "I'll take a fee for restoring the fly."],
+            say: ['바늘 복원 값은 받을게요.', "I'll take a fee for restoring the fly."],
             next: 'pay' }),
           opt('word', '값은 됐어요. 그 바늘이 맞다는 말이면 충분해요', "No fee. Hearing it's his fly is enough", {
             say: ['바늘 값은 됐어요. 아버지 바늘이 맞다는 그 말이면 충분해요.', "Never mind the fee. Hearing you say it's your father's fly is enough."],
@@ -515,7 +516,7 @@ export const TALKS_N09: StoryTalkDef[] = [
             end: endTalk({ accept: true, offer: 'unsure' }),
             note: ['아버지 칼을 내가 써도 되겠느냐고 물었다. 이수연 씨는 서랍에만 있으면 칼이 아니라며, 자기는 아직 손이 떨려서 부탁한다고 했다.', "I asked if I should be the one to use her father's knife. Suyeon said a knife in a drawer isn't a knife — her own hands still shook, so she was asking me."] }),
           opt('accept', '개업 상이라면 맡을게요. 제일 좋은 놈으로요', "For the opening table, leave it to me", {
-            say: ['개업 상이라면 제가 맡겠습니다. 제일 좋은 놈으로요.', "If it's for the opening table, leave it to me. The best one I can find."],
+            say: ['개업 상이라면 제가 맡을게요. 제일 좋은 놈으로요.', "If it's for the opening table, leave it to me. The best one I can find."],
             next: 'accept' }),
         ],
         note: ['이수연 씨가 천에 싼 아버지 칼을 보여 주었다. 손잡이가 닳아 반들거렸다.',
@@ -554,13 +555,13 @@ export const TALKS_N09: StoryTalkDef[] = [
               lineEn: "It's a heavy knife. You have to relax.\n\nYou cut with the knife's weight. Your hand only sets the direction. Push, and it's your hand that gets heavy, not the knife. ...Your hand looked light today." }),
             note: ['아버지 칼 쓰는 법을 배우고 싶다고 했다. 이수연 씨는 칼 무게로 자르고 손은 방향만 잡는 거라며, 오늘 내 손은 가벼워 보였다고 했다.', "I asked how to use her father's knife. Suyeon said you cut with the knife's weight and the hand only guides it — my hand had looked light today."] }),
           opt('pay', '개업 손질 값은 받을게요', "I'll take a fee for the opening dressing", {
-            say: ['개업 손질 값은 받겠습니다.', "I'll take a fee for the opening-day dressing."],
+            say: ['개업 손질 값은 받을게요.', "I'll take a fee for the opening-day dressing."],
             next: 'pay' }),
           opt('gift', '개업 선물로 할게요', "Let it be my opening gift", {
             say: ['그건 개업 선물로 할게요.', "Let that be my gift for the opening."],
             next: 'gift' }),
           opt('name', '구룡포의 봄, 봄 씨 이름에서 딴 거예요?', "Spring in Guryongpo — named after Bom?", {
-            say: ['구룡포의 봄. 봄 씨 이름에서 딴 거예요?', "Spring in Guryongpo. Is it named after Bom?"],
+            say: ['구룡포의 봄이라는 이름, 봄 씨 이름에서 딴 거예요?', "Spring in Guryongpo. Is it named after Bom?"],
             next: 'name' }),
         ],
         note: ['구룡포 개업 상에 올릴 원물을 이수연 씨 아버지 칼로 손질했다. 이수연 씨는 옆에서 보고, 아빠 칼이 오랜만에 소리를 냈다고 했다. 식당 이름은 한봄 씨가 정한 구룡포의 봄이라고 했다.',

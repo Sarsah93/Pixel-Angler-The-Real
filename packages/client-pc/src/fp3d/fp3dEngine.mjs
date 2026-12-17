@@ -1280,6 +1280,58 @@ const rings = Array.from({ length: 10 }, () => {
   l.visible = false; l.frustumCulled = false; scene.add(l);
   return { l, t: 1, x: 0, z: 0, r0: 0.2, grow: 1.5 };
 });
+// ── 398 운항하는 배 — 필드의 배 그대로(게임이 `EXT.traffic`으로 매 프레임 넘긴다 · 무대 칸 좌표). 억지로 세우지 않는다 ──
+const TRAFFIC_N = 6, WAKE_PER = 14;
+const traffic = (() => {
+  const hullG = new THREE.BoxGeometry(1, 1, 1); hullG.translate(0, 0.25, 0);   // 폭 · 높이 · 길이는 배마다 늘린다(뱃머리 = −z)
+  const cabinG = new THREE.BoxGeometry(1, 1, 1); cabinG.translate(0, 0.5, 0);
+  const pool = Array.from({ length: TRAFFIC_N }, () => {
+    const g = new THREE.Group();
+    const hull = new THREE.Mesh(hullG, new THREE.MeshLambertMaterial({ color: 0xffffff }));
+    const cabin = new THREE.Mesh(cabinG, new THREE.MeshLambertMaterial({ color: 0xe8e6e0 }));
+    g.add(hull, cabin); g.visible = false; scene.add(g);
+    return { g, hull, cabin, hex: -1, emit: 0, wake: [] };
+  });
+  const N = TRAFFIC_N * WAKE_PER * 2, P = new Float32Array(N * 3), wg = new THREE.BufferGeometry();
+  wg.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  const pts = new THREE.Points(wg, new THREE.PointsMaterial({ color: 0xeef6f8, size: 2, sizeAttenuation: false }));
+  pts.frustumCulled = false; scene.add(pts);
+  return { pool, P, wg, N };
+})();
+/** 398 한 프레임 — 배 자리 · 방향 · 파도 위 들썩임 · 고물 뒤 V자 물보라(점은 뒤로 갈수록 옆으로 퍼지다 사라진다) */
+function stepTraffic(dt) {
+  const list = EXT.traffic ?? [];
+  let n = 0;
+  for (let i = 0; i < TRAFFIC_N; i++) {
+    const T = traffic.pool[i], b = list[i];
+    if (!b) { T.g.visible = false; T.wake.length = 0; continue; }
+    const x = wx(b.tx), z = wz(b.ty), fx = Math.sin(b.heading), fz = -Math.cos(b.heading);
+    if (T.hex !== b.hull) { T.hull.material.color.setHex(b.hull); T.hex = b.hull; }
+    T.hull.scale.set(b.beamM, 1.2, b.lenM);
+    T.cabin.scale.set(b.beamM * 0.72, 1.5, b.lenM * 0.3); T.cabin.position.set(0, 0.85, b.lenM * 0.12);
+    T.g.position.set(x, surfAt(x, z), z);
+    T.g.rotation.set(Math.sin(simT * 1.3 + i) * 0.03 * O.wave, -b.heading, Math.sin(simT * 0.9 + i * 2) * 0.04 * O.wave, 'YXZ');
+    T.g.visible = true;
+    T.emit -= dt;
+    if (T.emit <= 0) {
+      T.emit = 0.12;
+      T.wake.push({ x: x - fx * b.lenM * 0.5, z: z - fz * b.lenM * 0.5, nx: -fz, nz: fx, age: 0 });
+      if (T.wake.length > WAKE_PER) T.wake.shift();
+    }
+    for (const w of T.wake) {
+      w.age += dt;
+      const sp = 0.5 + w.age * 1.4;
+      for (let sg = -1; sg <= 1; sg += 2) {
+        if (n >= traffic.N) break;
+        const px = w.x + w.nx * sp * sg, pz = w.z + w.nz * sp * sg;
+        traffic.P[n * 3] = px; traffic.P[n * 3 + 1] = surfAt(px, pz) + 0.05; traffic.P[n * 3 + 2] = pz; n++;
+      }
+    }
+    while (T.wake.length && T.wake[0].age > WAKE_PER * 0.12) T.wake.shift();
+  }
+  for (let k = n; k < traffic.N; k++) traffic.P[k * 3 + 1] = -999;
+  traffic.wg.attributes.position.needsUpdate = true;
+}
 function ring(x, z, r0, grow) { const g = rings.find((q) => q.t >= 1) ?? rings[0]; Object.assign(g, { t: 0, x, z, r0, grow }); g.l.visible = true; }
 function burst(x, z, n, power, size) {
   for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, s = Math.random() * power; splash.list.push({ x, y: surfAt(x, z) + 0.1, z, vx: Math.cos(a) * s, vy: 1.2 + Math.random() * power * 1.6, vz: Math.sin(a) * s, life: 1.1 }); }
@@ -1527,13 +1579,13 @@ function snagCut(E) {
   env.on?.('snag', { res: 'break', weak: W.k, weakKo: W.ko });
   return W.k;
 }
-const ENDT = { spool_out: '스풀이 바닥나 줄이 끊어졌다', hook_bent: '바늘이 펴졌다', rod_snap: '초릿대가 부러졌다', lift_break: '들어 올리다 줄이 터졌다', lift_off: '들어 올리다 바늘이 빠졌다', injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
+const ENDT = { boat: '배가 줄을 걸고 지나갔다', spool_out: '스풀이 바닥나 줄이 끊어졌다', hook_bent: '바늘이 펴졌다', rod_snap: '초릿대가 부러졌다', lift_break: '들어 올리다 줄이 터졌다', lift_off: '들어 올리다 바늘이 빠졌다', injury: '다쳐서 낚시를 멈췄다', landed: '끌어올렸다', line_break: '줄이 터졌다', hook_off: '바늘이 빠졌다', escaped: '놓쳤다', spit: '미끼만 먹고 뱉었다', rub_break: '줄이 쓸려 터졌다', wedge_break: '바위 틈에서 줄이 쓸려 터졌다', rod_drop: '미끄러지며 대를 놓쳤다', patrol: '단속에 걸려 낚시를 멈췄다' };
 function endFight(ev) {
   const t = ENDT[ev] ?? '';
   const breaks = ev === 'line_break' || ev === 'rub_break' || ev === 'wedge_break' || ev === 'lift_break';
   const W = breaks ? weakParts().weak : null;
   if (ev === 'landed') showCatch(); else say(W ? `${t} — 끊어진 곳: ${W.ko}` : t, 'bad');
-  if (breaks || ev === 'rod_drop' || ev === 'spool_out' || ev === 'rod_snap') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped' || ev === 'spit' || ev === 'lift_off') sfx('pull');
+  if (breaks || ev === 'rod_drop' || ev === 'spool_out' || ev === 'rod_snap') sfx('break'); else if (ev === 'hook_off' || ev === 'escaped' || ev === 'spit' || ev === 'lift_off' || ev === 'boat') sfx('pull');
   if (ev !== 'landed' && LAND.mode) { LAND.mode = null; LAND.fishIn = false; hideNet(); hideGaff(); }
   F.endE = F.entry ? F.entry.clone() : null; F.endT = ev === 'landed' ? 0 : ev === 'hook_bent' ? 2.4 : 1.6; F.endEv = ev;
   F.on = false; F.st = null; F.jump = null; F.free = null; fishMesh.visible = false; hookGlint.visible = false; extraFish.forEach((m) => { m.visible = false; });
@@ -3271,6 +3323,7 @@ function frame(now) {
     m4.compose(V(b.x, h + (b.kind === 'buoy' ? 0.15 : 0), b.z), q.setFromEuler(new THREE.Euler(Math.sin(simT + b.x) * 0.04 * O.wave, b.yaw, 0)), V(1, 1, 1));
     for (const m of b.mesh) { if (m) { m.setMatrixAt(b.i, m4); m.instanceMatrix.needsUpdate = true; } }
   }
+  stepTraffic(dt);   // 398 운항하는 배
   // 비
   if (rain.m.visible) {
     rain.drops.forEach((d, i) => {
@@ -3464,8 +3517,14 @@ Object.assign(API, {
   },
   /** 되살아나기 직전 낌새 — 대 끝이 툭 처박힌다 */
   jolt(sec = 0.25) { F.jolt = Math.max(F.jolt ?? 0, sec); F.kickT = 0.28; },
-  /** 다음 프레임에 싸움을 끝낸다(게임이 판정한 것 — 바늘 펴짐) */
+  /** 다음 프레임에 싸움을 끝낸다(게임이 판정한 것 — 바늘 펴짐 · 398 지나가는 배 'boat') */
   end(ev) { if (F.on) F.pendingEnd = ev; },
+  /** 398 물에 든 줄 끝(무대 칸 좌표 [x, y]) — 싸우는 동안은 고기 · 흘리는 동안은 채비. 구멍치기 · 아직 없으면 null */
+  lineEnd() {
+    if (HOLE.ready) return null;
+    if (F.on) { const [x, z] = worldAt(F.bear, F.dist); return [x / TM + SP0.x, z / TM + SP0.y]; }
+    return RIG.set ? [RIG.x / TM + SP0.x, RIG.z / TM + SP0.y] : null;
+  },
   /** 381 A 걸린 채비를 끊는다(떠날 때) — 끊어진 곳 */
   snagCut() { return snagCut(null); },
   /** 373 D 들어 보이기를 끝낸다(게임이 기록지를 닫았다) — 다시 던진 셈 */

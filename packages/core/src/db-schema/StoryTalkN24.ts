@@ -8,6 +8,7 @@
  * 인물: 문필구(A · 64 · 「필구 찌방」 — 손으로 깎는 찌 「문찌」 · 반말 「~다」 · 「~냐」 · 「그놈」) ·
  *   차영배(B · 52 · 길 건너 「영배 낚시」 — 필구 밑에서 아홉 해를 배운 옛 제자 · 해요체 · 필구를 「형님」 · 「그 양반」) ·
  *   어촌계(N24-3 — 하게체 「자네」 · 「~게」 · 안경).
+ * 주인공 말끝(398 — 사용자 결정 「바꿔줘」): 문필구 · 차영배에게 해요체(「고맙습니다」 · 「죄송합니다」만 그대로) · 어촌계(받는 자리 · 회의)에게 합니다체.
  * 숨은 사정(마지막 편에서 드러난다): 문찌의 물방울 몸통은 영배가 깎았다. 필구는 그걸 수첩에 적고 밑에 한 줄을 남겼다 —
  *   「찌톱은 내가 올린다. 몸통은 영배 것이 낫다.」 그러고도 손님에게는 「문찌」라고만 팔았다. 영배는 그 장만 찢어 들고 나갔다.
  *
@@ -43,7 +44,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(P, '제 채비 통이요? 왜요?', 'My tackle box? Why?'),
         line(A, '(채비 통에서 찌 하나를 집어 들고 혀를 찬다.)', '(He picks a float out of the box and clicks his tongue.)'),
         line(A, '이거, 건너편에서 샀지?', "You bought this across the street, didn't you?"),
-        line(P, '네… 길 건너 가게에서요. 싸길래요.', 'Yes... at the shop across the street. It was cheap.'),
+        line(P, '네… 길 건너 가게에서 샀어요. 싸길래요.', 'Yes... at the shop across the street. It was cheap.'),
         line(A, '모양만 내 거다. 속은 아니야.', "Only the shape is mine. Not what's inside."),
         line(P, '모양이 같다는 말씀이세요?', 'You mean the shape is the same?'),
         line(A, '(진열장에서 똑같이 생긴 찌를 꺼내 나란히 놓는다.)', '(He takes an identical float from the case and sets the two side by side.)'),
@@ -51,21 +52,21 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '내 거 하나 줄 테니 세워 봐. 물에서 서는 걸 보면 너도 알 거다.', "I'll give you one of mine. Stand it. Once you see it stand in the water, you'll know."),
       ], {
         choices: [
-          opt('stand', '세워 보겠습니다. 어떻게 서는지 보고 오죠.', "I'll stand it in the water and come back and tell you.", {
+          opt('stand', '세워 볼게요. 어떻게 서는지 보고 올게요.', "I'll stand it in the water and come back and tell you.", {
             stance: 'giver', aff: { [A]: 0.03 },
-            say: ['알겠습니다. 세워 보겠습니다. 어떻게 서는지 보고 오죠.', "All right. I'll stand it in the water, see how it stands, and come back."],
+            say: ['알겠어요. 세워 볼게요. 어떻게 서는지 보고 올게요.', "All right. I'll stand it in the water, see how it stands, and come back."],
             end: endTalk({ accept: true,
               lineKo: '그래. 서는 걸 보면 너도 안다. 자, 쥐어라. 파도 칠 때 봐라. 잔잔할 땐 아무 찌나 선다.',
               lineEn: "Good. Once you see it stand, you'll know. Here, take it. Watch it when the waves come. Any float stands in flat water." }),
             note: ['문필구 씨의 찌를 받아 바다에 세워 보기로 했다. 파도 칠 때 보라고, 잔잔할 땐 아무 찌나 선다고 했다.',
               "I took Pilgu's float and agreed to stand it in the sea. Watch it in the waves, he said — any float stands in flat water."] }),
-          opt('who_first', '두 개가 정말 똑같네요. 어느 쪽이 먼저입니까?', 'They really are identical. Which one came first?', {
+          opt('who_first', '두 개가 정말 똑같네요. 어느 쪽이 먼저예요?', 'They really are identical. Which one came first?', {
             stance: 'mid', next: 'who_first' }),
-          opt('same_same', '싸서 샀을 뿐입니다. 찌가 다 거기서 거기 아닙니까?', "I only bought it because it was cheap. Aren't floats all much the same?", {
+          opt('same_same', '싸서 샀을 뿐이에요. 찌가 다 거기서 거기 아니에요?', "I only bought it because it was cheap. Aren't floats all much the same?", {
             stance: 'self', aff: { [A]: -0.04 }, next: 'same_same' }),
-          opt('no_feud', '가게 싸움에 끼고 싶진 않은데요.', "I'd rather not get caught up in a shop feud.", {
+          opt('no_feud', '가게 싸움에 끼고 싶지는 않아요.', "I'd rather not get caught up in a shop feud.", {
             stance: 'self', aff: { [A]: -0.03 },
-            say: ['죄송하지만, 가게 싸움에 끼고 싶진 않은데요.', "Sorry, but I'd rather not get caught up in a feud between shops."],
+            say: ['죄송하지만, 가게 싸움에 끼고 싶지는 않아요.', "Sorry, but I'd rather not get caught up in a feud between shops."],
             end: endTalk({ decline: true,
               lineKo: '…누가 싸운대. 찌 얘기 하는 거다. 됐다, 가 봐라.',
               lineEn: "...Who said anything about a feud? We're talking about floats. Fine, off you go." }),
@@ -83,16 +84,16 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '누가 먼저인지는 간판 날짜가 말해 준다. 서는 건 물이 말해 주고. 세워 봐.', 'The date on the sign tells you who came first. The water tells you which one stands. Stand it.'),
       ], {
         choices: [
-          opt('water_says', '간판 날짜보다 물이 정확하겠지요. 세워 보겠습니다.', "The water's more honest than a sign. I'll stand it.", {
+          opt('water_says', '간판 날짜보다 물이 정확하겠죠. 세워 볼게요.', "The water's more honest than a sign. I'll stand it.", {
             stance: 'mid', aff: { [A]: 0.02 },
             end: endTalk({ accept: true,
               lineKo: '말 한번 맞게 하네. 물은 거짓말을 안 해. 자, 쥐어라.',
               lineEn: "Now that's a sensible thing to say. Water doesn't lie. Here, take it." }),
             note: ['간판보다 물이 정확하겠다고 했다. 문필구 씨는 물은 거짓말을 안 한다며 찌를 쥐여 주었다.',
               "I said the water would be more honest than a sign. Water doesn't lie, Pilgu said, and pressed the float into my hand."] }),
-          opt('ask_b', '「영배 낚시」 쪽에도 물어봐도 되겠습니까?', 'Would it be all right to ask over at Yeongbae Tackle too?', {
+          opt('ask_b', '「영배 낚시」 쪽에도 물어봐도 될까요?', 'Would it be all right to ask over at Yeongbae Tackle too?', {
             stance: 'other', aff: { [A]: -0.03 },
-            say: ['그럼 길 건너 「영배 낚시」 쪽에도 물어봐도 되겠습니까?', 'Then would it be all right if I asked over at Yeongbae Tackle too?'],
+            say: ['그럼 길 건너 「영배 낚시」 쪽에도 물어봐도 될까요?', 'Then would it be all right if I asked over at Yeongbae Tackle too?'],
             end: endTalk({ accept: true,
               lineKo: '…물어보든가. 그놈이 뭐라 하든, 찌는 물에 세워 봐야 안다.',
               lineEn: "...Ask, then. Whatever he says, you only know a float once it's in the water." }),
@@ -106,16 +107,16 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '거기서 거기?', 'Much the same?'),
         line(A, '(찌를 도로 빼앗듯 집어 든다.)', '(He all but snatches the float back.)'),
         line(A, '너 같은 손님 때문에 건너편이 장사가 되는 거다.', "It's customers like you that keep that place across the street in business."),
-        line(P, '…서든 눕든, 고기만 물면 되는 거 아닙니까?', "...Stands or lies down, as long as a fish bites, what's the difference?"),
+        line(P, '…서든 눕든, 고기만 물면 되는 거 아니에요?', "...Stands or lies down, as long as a fish bites, what's the difference?"),
         line(A, '찌는 물속 고기가 보는 게 아니라 물 위 사람이 보는 거야. 기울면 입질을 못 본다.', "A float isn't for the fish to see. It's for the person above the water. If it leans, you miss the bite."),
         line(A, '한 번만 세워 보고 다시 말해.', 'Stand it once, then say that again.'),
       ], {
         choices: [
-          opt('try_once', '알겠습니다. 한 번 세워 보고 말씀드리죠.', "All right. I'll stand it once and tell you.", {
+          opt('try_once', '알겠어요. 한 번 세워 보고 말씀드릴게요.', "All right. I'll stand it once and tell you.", {
             stance: 'mid', aff: { [A]: 0.02 },
             end: endTalk({ accept: true, lineKo: '그래. 그거면 된다. 자, 다시 받아라.', lineEn: "Right. That's all I ask. Here, take it again." }),
             note: ['한 번 세워 보고 말하겠다고 했다. 문필구 씨는 그거면 된다며 찌를 다시 내밀었다.', "I said I'd stand it once and report back. That's all he asked, Pilgu said, and held the float out again."] }),
-          opt('my_money', '제 돈으로 산 찌는 제가 판단하겠습니다.', "I'll judge the floats I buy with my own money.", {
+          opt('my_money', '제 돈으로 산 찌는 제가 판단할게요.', "I'll judge the floats I buy with my own money.", {
             stance: 'self', aff: { [A]: -0.05 },
             end: endTalk({ decline: true, lineKo: '…그래, 네 돈이지. 가라.', lineEn: "...Right, it's your money. Go." }),
             note: ['내 돈으로 산 찌는 내가 판단하겠다고 했다. 문필구 씨는 가라며 진열장 문을 탁 닫았다.', "I said I'd judge the floats I bought with my own money. Pilgu told me to go and snapped the display case shut."] }),
@@ -144,7 +145,7 @@ export const TALKS_N24: StoryTalkDef[] = [
           opt('his_stands', '문필구 씨 찌가 물에서 더 잘 서던데요.', "Pilgu's float stood better in the water.", {
             stance: 'giver', aff: { [B]: -0.04 },
             say: ['솔직히, 문필구 씨 찌가 물에서 더 잘 서던데요.', "To be honest, Pilgu's float stood better in the water."], next: 'stands' }),
-          opt('cheap_good', '찌가 싸서 좋습니다. 계속 여기서 살게요.', "Your floats are cheap, I like that. I'll keep buying here.", {
+          opt('cheap_good', '찌가 싸서 좋아요. 계속 여기서 살게요.', "Your floats are cheap, I like that. I'll keep buying here.", {
             stance: 'other', aff: { [B]: 0.04, [A]: -0.02 }, next: 'cheap' }),
         ],
         note: ['길 건너 「영배 낚시」에 들렀다. 주인 차영배 씨는 문필구 씨 말은 반은 맞고, 나머지 반은 그 양반이 모르는 얘기라며 웃었다.',
@@ -158,13 +159,13 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '…됐어요. 오래된 얘기예요. 궁금하면 나중에 다시 와요. 오늘은 찌나 하나 더 사 가든가.', "...Never mind. It's an old story. If you're curious, come back another time. Today, maybe just buy another float."),
       ], {
         choices: [
-          opt('later', '다음에 다시 듣겠습니다.', "I'll come back and hear it another time.", {
+          opt('later', '다음에 다시 들을게요.', "I'll come back and hear it another time.", {
             stance: 'mid', aff: { [B]: 0.02 }, flags: ['choice.n24_b_hint'],
-            say: ['그럼 다음에 다시 와서 듣겠습니다.', "Then I'll come back and hear it another time."],
+            say: ['그럼 다음에 다시 와서 들을게요.', "Then I'll come back and hear it another time."],
             end: endTalk({ lineKo: '그 양반한테는 내가 웃더라고만 전해요.', lineEn: 'Just tell him I was laughing.' }),
             note: ['그 얘기는 다음에 다시 듣기로 했다. 차영배 씨는 손을 흔들며, 문필구 씨에게는 자기가 웃더라고만 전하라고 했다.',
               "I said I'd come back for that story. Yeongbae waved and told me to tell Pilgu only that he was laughing."] }),
-          opt('dont_tease', '말씀 안 하실 거면 처음부터 꺼내지 마시지요.', "If you won't tell me, you shouldn't have brought it up.", {
+          opt('dont_tease', '말씀 안 하실 거면 처음부터 꺼내지 마세요.', "If you won't tell me, you shouldn't have brought it up.", {
             stance: 'self', aff: { [B]: -0.03 },
             end: endTalk({ lineKo: '…맞는 말이네. 미안해요.', lineEn: '...Fair enough. Sorry.' }),
             note: ['말하지 않을 거면 꺼내지 말라고 했다. 차영배 씨는 웃음이 조금 식은 얼굴로 미안하다고 했다.', "I said he shouldn't have brought it up if he wouldn't tell me. His smile cooled a little, and he apologized."] }),
@@ -187,7 +188,7 @@ export const TALKS_N24: StoryTalkDef[] = [
               lineKo: '오래된 얘기예요. 그 양반 앞에선 꺼내지 마요. 또 한 시간 붙잡혀요.',
               lineEn: "It's an old story. Don't bring it up in front of him. You'll be stuck there another hour." }),
             note: ['그 모양을 먼저 냈다는 말을 되물었다. 차영배 씨는 손사래를 치며, 문필구 씨 앞에선 꺼내지 말라고 했다.', "I asked again about his coming up with the shape first. Yeongbae waved it off and told me not to bring it up in front of Pilgu."] }),
-          opt('must_stand', '모양만 같으면 뭐 합니까. 서야 찌지요.', "What good is the shape? A float has to stand.", {
+          opt('must_stand', '모양만 같으면 뭐 해요. 서야 찌죠.', "What good is the shape? A float has to stand.", {
             stance: 'giver', aff: { [B]: -0.04, [A]: 0.02 },
             end: endTalk({ lineKo: '…그 양반 말투가 벌써 옮았네. 잘 가요.', lineEn: "...You've caught his way of talking already. Goodbye." }),
             note: ['모양만 같으면 뭐 하느냐, 서야 찌라고 했다. 차영배 씨의 웃음기가 가셨다. 그 양반 말투가 벌써 옮았다고 했다.', "I said the shape meant nothing; a float has to stand. The smile left Yeongbae's face — I'd already caught Pilgu's way of talking, he said."] }),
@@ -229,11 +230,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '…건너편엔 들렀고? 그놈이 뭐라더냐.', '...And you stopped in across the street? What did he say?'),
       ], {
         choices: [
-          opt('stood', '똑바로 서더군요. 건너편 찌와는 확실히 달랐습니다.', 'It stood straight. Nothing like the one from across the street.', {
+          opt('stood', '똑바로 서던데요. 건너편 찌와는 확실히 달랐어요.', 'It stood straight. Nothing like the one from across the street.', {
             stance: 'giver', aff: { [A]: 0.05 }, next: 'pleased' }),
-          opt('body', '차영배 씨가 그 모양은 자기가 먼저 냈다던데요.', 'Yeongbae says he came up with that shape first.', {
+          opt('body', '차영배 씨가 그 모양은 자기가 먼저 냈다고 하던데요.', 'Yeongbae says he came up with that shape first.', {
             stance: 'other', aff: { [A]: -0.06 }, requires: { flag: 'choice.n24_b_hint' }, next: 'body' }),
-          opt('both', '두 분 다 상대 얘기를 하시더군요.', 'You both talk about each other, you know.', {
+          opt('both', '두 분 다 상대 얘기를 하시던데요.', 'You both talk about each other, you know.', {
             stance: 'mid', next: 'both' }),
         ],
         note: ['문필구 씨의 찌로 한 마리를 올리고 돌아왔다. 문필구 씨는 들어서자마자 찌가 섰느냐고 묻더니, 건너편에서 그놈이 뭐라더냐고 물었다.',
@@ -242,18 +243,18 @@ export const TALKS_N24: StoryTalkDef[] = [
       pleased: scene([
         act(A, 'laugh'),
         line(A, '그렇지. 오동을 삼 년 말려 깎은 거다. 공장 몸통하고 같을 리가 있냐.', "Of course. That's paulownia dried three years before carving. How could it be the same as a factory body?"),
-        line(P, '물에 넣으니 바로 고개를 들더라고요.', 'The moment it hit the water, it lifted its head.'),
+        line(P, '물에 넣으니 바로 고개를 들던데요.', 'The moment it hit the water, it lifted its head.'),
         line(A, '그놈한테 다음에 가거든 전해라. 모양 베낀다고 찌가 서는 거 아니라고.', "Next time you go over there, tell him. Copying the shape doesn't make a float stand."),
       ], {
         choices: [
-          opt('will_tell', '전해 드리지요.', "I'll pass it on.", {
+          opt('will_tell', '전해 드릴게요.', "I'll pass it on.", {
             stance: 'giver',
-            say: ['다음에 가면 그대로 전해 드리지요.', "Next time I'm there, I'll pass it on word for word."],
+            say: ['다음에 가면 그대로 전해 드릴게요.', "Next time I'm there, I'll pass it on word for word."],
             end: endTalk({ complete: 'float',
               lineKo: '자, 두 개 넣어 주마. 이건 파는 거 아니다. 바다에서 써.',
               lineEn: "Here, I'll put in two. These aren't for sale. Use them at sea." }),
             note: ['그 말을 전하겠다고 했다. 문필구 씨는 처음으로 웃으며, 파는 게 아니라면서 손으로 깎은 찌 두 개를 봉투에 넣어 주었다.', "I said I'd pass it on. Pilgu smiled for the first time and bagged two hand-carved floats for me — not for sale, he said."] }),
-          opt('say_yourself', '직접 하시는 게 낫지 않겠습니까.', "Wouldn't it be better to tell him yourself?", {
+          opt('say_yourself', '직접 하시는 게 낫지 않을까요?', "Wouldn't it be better to tell him yourself?", {
             stance: 'self', aff: { [A]: -0.02 },
             end: endTalk({ complete: 'pay',
               lineKo: '…길 하나 건너는 데 이십 년 걸린다. 너는 몰라. 수고비나 받아라.',
@@ -271,7 +272,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '그만 가 봐라. 오늘은 장사 접어야겠다.', "Go on now. I think I'll close up for today."),
       ], {
         choices: [
-          opt('sorry', '괜한 말을 전했나 봅니다. 죄송합니다.', "Maybe I shouldn't have passed that on. I'm sorry.", {
+          opt('sorry', '괜한 말을 전했나 봐요. 죄송합니다.', "Maybe I shouldn't have passed that on. I'm sorry.", {
             stance: 'giver', aff: { [A]: 0.03 },
             end: endTalk({ complete: 'pay', lineKo: '네가 죄송할 일은 아니다. 수고비다, 받아라.', lineEn: "It's not you who should be sorry. Here's your fee. Take it." }),
             note: ['괜한 말을 전했다고 사과했다. 문필구 씨는 고개를 저으며 내가 죄송할 일은 아니라고, 수고비를 받으라고 했다.', "I apologized for passing that on. Pilgu shook his head — it wasn't for me to be sorry — and told me to take my fee."] }),
@@ -294,13 +295,13 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '찌는 섰지? 그거면 됐다.', "The float stood, didn't it? That's enough."),
       ], {
         choices: [
-          opt('it_stood', '섰습니다. 확실히요.', 'It stood. No doubt about it.', {
+          opt('it_stood', '섰어요. 확실히요.', 'It stood. No doubt about it.', {
             stance: 'giver', aff: { [A]: 0.02 },
             end: endTalk({ complete: 'pay', lineKo: '그래. 그거면 됐다. 수고비다.', lineEn: "Right. That's enough, then. Here's your fee." }),
             note: ['찌는 확실히 섰다고 했다. 문필구 씨는 그거면 됐다며 수고비 봉투를 건넸다.', "I said the float definitely stood. That was enough, Pilgu said, and handed me an envelope."] }),
-          opt('sit_down', '두 분이 한번 마주 앉으시면 좋겠습니다.', 'I wish the two of you would sit down together sometime.', {
+          opt('sit_down', '두 분이 한번 마주 앉으시면 좋겠어요.', 'I wish the two of you would sit down together sometime.', {
             stance: 'mid', aff: { [A]: -0.02 },
-            say: ['언젠가 두 분이 한번 마주 앉으시면 좋겠습니다.', 'I wish the two of you would sit down face to face sometime.'],
+            say: ['언젠가 두 분이 한번 마주 앉으시면 좋겠어요.', 'I wish the two of you would sit down face to face sometime.'],
             end: endTalk({ complete: 'pay',
               lineKo: '(대답 대신 봉투를 내민다. 문에 달린 종이 오래 흔들린다.)',
               lineEn: '(Instead of answering he holds out an envelope. The bell on the door sways for a long time.)' }),
@@ -321,7 +322,7 @@ export const TALKS_N24: StoryTalkDef[] = [
       start: scene([
         line(A, '(유리문의 종이를 손가락으로 두드린다.)', '(He taps the notice on the glass door.)'),
         line(A, '봤냐. 「원조는 여기 하나뿐」. 내가 붙였다.', 'See that? There is only one original, and it is here. I put that up.'),
-        line(P, '건너편 유리문에도 비슷한 게 붙었던데요.', "There's something like it on the glass door across the street too."),
+        line(P, '건너편 유리문에도 비슷한 게 붙어 있던데요.', "There's something like it on the glass door across the street too."),
         line(A, '그놈이 먼저 「원조 문찌」를 써 붙였거든.', 'Because the one across the street put up The original Mun float first.'),
         line(P, '차영배 씨가요?', 'Yeongbae did?'),
         line(A, '그놈, 내 밑에서 아홉 해를 배웠다. 밥 먹여 가며 칼 쥐는 법부터 가르쳤어.', 'Nine years he learned under me. I fed him and taught him from how to hold a knife.'),
@@ -333,9 +334,9 @@ export const TALKS_N24: StoryTalkDef[] = [
             stance: 'giver', aff: { [A]: 0.05 }, next: 'plan' }),
           opt('not_bad', '그래도 차영배 씨가 딱히 나쁜 사람 같지는 않던데요.', "Still, Yeongbae didn't strike me as a bad man.", {
             stance: 'other', aff: { [A]: -0.08 }, next: 'whose_side' }),
-          opt('listen', '두 분 사이에 무슨 일이 있었는지 더 듣고 싶습니다.', "I'd like to hear more about what happened between you two.", {
+          opt('listen', '두 분 사이에 무슨 일이 있었는지 더 듣고 싶어요.', "I'd like to hear more about what happened between you two.", {
             stance: 'mid', aff: { [A]: -0.01 }, flags: ['choice.n24_heard_notebook'], next: 'listen' }),
-          opt('stay_out', '남의 가게 싸움에 끼고 싶지 않습니다.', "I don't want to get caught up in someone else's shop feud.", {
+          opt('stay_out', '남의 가게 싸움에 끼고 싶지 않아요.', "I don't want to get caught up in someone else's shop feud.", {
             stance: 'self', aff: { [A]: -0.04 },
             end: endTalk({ decline: true,
               lineKo: '…싸움이라. 그래, 너한텐 싸움으로 보이겠지. 가 봐라.',
@@ -354,11 +355,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '남의 찌 모양 가져다 반값에 판 놈이야. 그게 나쁜 사람이 아니면 누가 나쁜 사람이냐.', "He took another man's float and sold it at half price. If that's not a bad man, who is?"),
       ], {
         choices: [
-          opt('apologize', '제가 말이 짧았습니다. 말씀을 더 듣겠습니다.', "I spoke too quickly. I'll hear you out.", {
+          opt('apologize', '제가 말이 짧았어요. 말씀을 더 들을게요.', "I spoke too quickly. I'll hear you out.", {
             stance: 'giver', aff: { [A]: 0.03 }, next: 'plan' }),
-          opt('both_same', '둘 다 같은 사람인 것 같습니다.', 'You two seem like the same kind of man to me.', {
+          opt('both_same', '둘 다 같은 사람인 것 같아요.', 'You two seem like the same kind of man to me.', {
             stance: 'mid', aff: { [A]: -0.06 },
-            say: ['…제가 보기엔, 둘 다 같은 사람인 것 같습니다.', '...The way I see it, you two seem like the same kind of man.'], next: 'no_help' }),
+            say: ['…제가 보기엔, 둘 다 같은 사람인 것 같아요.', '...The way I see it, you two seem like the same kind of man.'], next: 'no_help' }),
           opt('silent', '(아무 말 없이 고개를 숙인다.)', '(I lower my head and say nothing.)', { stance: 'self', next: 'plan' }),
         ],
         note: ['차영배 씨가 나쁜 사람 같지는 않더라고 했다가, 문필구 씨가 의자를 밀고 일어섰다. 누구 편을 드는 거냐고, 남의 찌 모양을 가져다 반값에 판 놈이라고 했다.',
@@ -369,7 +370,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '…너는 나를 도울 생각이 없는 거지?', "...You've got no intention of helping me, have you?"),
       ], {
         choices: [
-          opt('not_that', '그건 아닙니다만…', "That's not it, but...", {
+          opt('not_that', '그건 아니지만요…', "That's not it, but...", {
             stance: 'mid',
             end: endTalk({ accept: true, offer: 'help_him',
               lineKo: '그럼 내가 말하는 대로 우선 영배를 자극해.\n\n그놈 찌로 한 마리 낚아서 눕는 걸 봐 두고, 그놈 가게에 가서 물어. 원조라면서 왜 눕느냐고. 얼굴이 시뻘게질 거다.',
@@ -394,17 +395,17 @@ export const TALKS_N24: StoryTalkDef[] = [
       listen: scene([
         act(A, 'sigh'),
         line(A, '들어서 뭐 하게.', 'What good will hearing it do?'),
-        line(P, '그래도 알고 싶습니다.', "I'd still like to know."),
+        line(P, '그래도 알고 싶어요.', "I'd still like to know."),
         line(A, '…아홉 해다. 손이 빨랐어. 내가 깎은 걸 한 번 보면 그대로 깎았지.', "...Nine years. Quick hands. Show him something I'd carved once and he'd carve it the same."),
         line(A, '그런 놈이 어느 날 내 작업 수첩에서 한 장을 찢어 들고 나갔다.', 'Then one day he tore a page out of my workshop notebook and walked out with it.'),
         line(A, '그 수첩에 문찌가 다 들어 있었어. 그러니 원조를 써 붙이지.', "Everything about the Mun float was in that notebook. No wonder he puts up 'the original.'"),
       ], {
         choices: [
-          opt('theft', '수첩을 찢어 갔다고요? 그건 도둑질 아닙니까.', "He tore it out of your notebook? Isn't that theft?", {
+          opt('theft', '수첩을 찢어 갔다고요? 그건 도둑질 아니에요?', "He tore it out of your notebook? Isn't that theft?", {
             stance: 'giver', aff: { [A]: 0.04 }, next: 'plan' }),
-          opt('his_hand', '그 수첩에 차영배 씨 손이 간 건 없습니까?', "Is there nothing in that notebook from Yeongbae's own hand?", {
+          opt('his_hand', '그 수첩에 차영배 씨 손이 간 건 없어요?', "Is there nothing in that notebook from Yeongbae's own hand?", {
             stance: 'other', aff: { [A]: -0.07 }, next: 'whose_side' }),
-          opt('what_want', '그래서 저한테 바라시는 게 뭡니까?', 'So what is it you want from me?', { stance: 'mid', next: 'plan' }),
+          opt('what_want', '그래서 저한테 바라시는 게 뭐예요?', 'So what is it you want from me?', { stance: 'mid', next: 'plan' }),
         ],
         note: ['두 사람 사이에 무슨 일이 있었는지 물었다. 문필구 씨는 한숨을 쉬며, 손이 빠른 제자였는데 어느 날 자기 작업 수첩에서 한 장을 찢어 들고 나갔다고 했다.',
           "I asked what happened between them. Pilgu sighed: a quick-handed apprentice who one day tore a page out of his workshop notebook and walked out with it."],
@@ -417,18 +418,18 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '그 얼굴만 보고 와. 그거면 된다.', "Just see his face. That's all."),
       ], {
         choices: [
-          opt('will_go', '알겠습니다. 다녀오겠습니다.', "Understood. I'll go.", {
+          opt('will_go', '알겠어요. 다녀올게요.', "Understood. I'll go.", {
             stance: 'giver', aff: { [A]: 0.03 },
             end: endTalk({ accept: true, offer: 'help_him', lineKo: '그래. 너는 말이 통하는구나.', lineEn: 'Good. You and I understand each other.' }),
             note: ['다녀오겠다고 했다. 문필구 씨는 처음으로 내 어깨를 두드리며, 말이 통한다고 했다.', "I said I'd go. For the first time Pilgu patted my shoulder — we understood each other, he said."] }),
-          opt('own_words', '가 보겠습니다. 다만 무슨 말을 할지는 제가 정하겠습니다.', "I'll go. But I'll decide what to say myself.", {
+          opt('own_words', '가 볼게요. 다만 무슨 말을 할지는 제가 정할게요.', "I'll go. But I'll decide what to say myself.", {
             stance: 'mid', aff: { [A]: -0.02 },
             end: endTalk({ accept: true, offer: 'my_way',
               lineKo: '…네 입이니 네가 정하겠지. 대신 빈손으로는 오지 마라.',
               lineEn: "...It's your mouth, so I suppose you'll decide. Just don't come back empty-handed." }),
             note: ['가겠지만 무슨 말을 할지는 내가 정하겠다고 했다. 문필구 씨는 눈을 가늘게 뜨더니, 대신 빈손으로는 오지 말라고 했다. 그놈 찌로 한 마리는 낚아 오라고.',
               "I said I'd go but would decide what to say myself. Pilgu narrowed his eyes — then don't come back empty-handed. At least catch one on the man's float."] }),
-          opt('wont', '그런 일이라면 못 하겠습니다.', "If that's the job, I can't do it.", {
+          opt('wont', '그런 일이라면 못 하겠어요.', "If that's the job, I can't do it.", {
             stance: 'self', aff: { [A]: -0.05 },
             end: endTalk({ decline: true, lineKo: '그래, 깨끗한 손으로 살아라. 나는 이십 년을 더럽혔다.', lineEn: "Fine. Keep your hands clean. I've spent twenty years getting mine dirty." }),
             note: ['그런 일이라면 못 하겠다고 했다. 문필구 씨는 깨끗한 손으로 살라며, 자기는 이십 년을 더럽혔다고 했다.', "I said I couldn't do that kind of job. Keep your hands clean, Pilgu said — he had spent twenty years getting his dirty."] }),
@@ -446,20 +447,20 @@ export const TALKS_N24: StoryTalkDef[] = [
       start: scene([
         line(B, '또 왔네요.', 'You again.', { act: 'look_up' }),
         line(B, '오늘은 얼굴이 심부름 온 얼굴인데.', "Today you've got the look of someone sent on an errand."),
-        line(P, '…티가 납니까?', '...Is it that obvious?'),
+        line(P, '…티가 나요?', '...Is it that obvious?'),
         line(B, '(유리문에 붙은 「원조 문찌」 종이를 턱으로 가리킨다.)', '(He nods at the notice on his glass door: The original Mun float.)'),
         line(B, '저거 때문에 왔죠?', "You're here about that, aren't you?"),
       ], {
         choices: [
-          opt('tell_truth', '문필구 씨가 보내셨습니다. 다 자기가 시킨 일이라더군요.', 'Pilgu sent me. He said this is all his doing.', {
+          opt('tell_truth', '문필구 씨가 보내셨어요. 다 자기가 시킨 일이라던데요.', 'Pilgu sent me. He said this is all his doing.', {
             stance: 'giver', aff: { [B]: -0.1 }, flags: ['choice.n24_told_truth'], requires: { flag: 'choice.n24_mission_tell' },
-            say: ['문필구 씨가 보내셨습니다. 다 자기가 시킨 일이니 그렇게 전하라더군요.', 'Pilgu sent me. He said to tell you this is all his doing.'], next: 'angry_truth' }),
-          opt('provoke', '그 찌, 원조라면서 왜 파도에 눕습니까?', 'If that float is the original, why does it lie down in the waves?', {
+            say: ['문필구 씨가 보내셨어요. 다 자기가 시킨 일이니 그렇게 전하라던데요.', 'Pilgu sent me. He said to tell you this is all his doing.'], next: 'angry_truth' }),
+          opt('provoke', '그 찌, 원조라면서 왜 파도에 누워요?', 'If that float is the original, why does it lie down in the waves?', {
             stance: 'giver', aff: { [B]: -0.12, [A]: 0.03 }, flags: ['choice.n24_provoked'], next: 'angry_provoke' }),
-          opt('honest_mid', '문필구 씨가 보내셨어요. 그래도 이쪽 얘기도 듣고 싶습니다.', 'Pilgu sent me. But I want to hear your side too.', {
+          opt('honest_mid', '문필구 씨가 보내셨어요. 그래도 이쪽 얘기도 듣고 싶어요.', 'Pilgu sent me. But I want to hear your side too.', {
             stance: 'mid', aff: { [B]: -0.03 }, flags: ['choice.n24_told_truth', 'choice.n24_heard_b'],
-            say: ['사실은 문필구 씨가 보내셨습니다. 그런데 저는 차영배 씨 얘기도 듣고 싶습니다.', "The truth is, Pilgu sent me. But I'd like to hear your side too, Yeongbae."], next: 'confide' }),
-          opt('pretend', '그냥 찌 사러 왔습니다.', 'I just came to buy a float.', { stance: 'self', next: 'pretend' }),
+            say: ['사실은 문필구 씨가 보내셨어요. 그런데 저는 차영배 씨 얘기도 듣고 싶어요.', "The truth is, Pilgu sent me. But I'd like to hear your side too, Yeongbae."], next: 'confide' }),
+          opt('pretend', '그냥 찌 사러 왔어요.', 'I just came to buy a float.', { stance: 'self', next: 'pretend' }),
         ],
         note: ['건너편 찌로 한 마리를 올린 뒤 「영배 낚시」에 들렀다. 차영배 씨는 나를 보자마자 웃음이 반쯤 걷히며, 저 종이 때문에 왔느냐고 물었다.',
           "After catching one on the float from across the street, I went to Yeongbae Tackle. The moment he saw me, Yeongbae's smile half faded, and he asked if I was there about that notice."],
@@ -472,11 +473,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '시킨 사람이나 시킨다고 오는 사람이나. 이십 년을 길 건너에서 쳐다보기만 하더니, 이제는 남의 입을 빌려 말하네.', "The one who sends and the one who comes when he's sent. Twenty years of staring from across the street, and now he talks through someone else's mouth."),
       ], {
         choices: [
-          opt('just_passed', '전하라는 말만 전했습니다. 판단은 차영배 씨 몫입니다.', "I only passed on what I was told. What you make of it is up to you.", {
+          opt('just_passed', '전하라는 말만 전했어요. 판단은 차영배 씨 몫이에요.', "I only passed on what I was told. What you make of it is up to you.", {
             stance: 'mid', aff: { [B]: -0.02 },
             end: endTalk({ lineKo: '…그래, 전했으면 가요. 오늘은 장사 안 해요.', lineEn: "...Fine. If you've passed it on, go. I'm not open today." }),
             note: ['전하라는 말만 전했을 뿐이라고 했다. 차영배 씨는 등을 돌리며, 전했으면 가라고 했다. 오늘은 장사 안 한다고.', "I said I'd only passed on what I was told. Yeongbae turned his back — if I'd passed it on, go. He wasn't open today."] }),
-          opt('rude_sorry', '제가 무례했습니다. 차영배 씨 얘기도 듣고 싶습니다.', 'That was rude of me. I want to hear your side too.', {
+          opt('rude_sorry', '제가 무례했어요. 차영배 씨 얘기도 듣고 싶어요.', 'That was rude of me. I want to hear your side too.', {
             stance: 'other', aff: { [B]: 0.04 }, flags: ['choice.n24_heard_b', 'choice.n24_heard_notebook'], next: 'confide_late' }),
         ],
         note: ['문필구 씨가 시킨 일이라고 그대로 전했다. 차영배 씨는 찌를 닦던 손을 멈추고, 형님이 그랬다고 한들 너도 매한가지라고 소리쳤다.',
@@ -489,11 +490,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '남의 가게에 와서 손님들 앞에서 그 말을 해?', "Coming into another man's shop and saying that in front of his customers?"),
       ], {
         choices: [
-          opt('it_lies', '눕는 건 사실 아닙니까.', "Well, it does lie down, doesn't it?", {
+          opt('it_lies', '눕는 건 사실이잖아요.', "Well, it does lie down, doesn't it?", {
             stance: 'giver', aff: { [B]: -0.05, [A]: 0.03 },
             end: endTalk({ lineKo: '나가요. 다신 오지 마요.', lineEn: "Get out. Don't come back." }),
             note: ['눕는 건 사실이지 않느냐고 했다. 차영배 씨는 진열장 유리를 쾅 닫고, 나가라고, 다신 오지 말라고 했다.', "I said it did lie down, didn't it. Yeongbae slammed the glass case shut and told me to get out and never come back."] }),
-          opt('too_far_sorry', '말이 지나쳤습니다. 죄송합니다.', "That went too far. I'm sorry.", {
+          opt('too_far_sorry', '말이 지나쳤어요. 죄송합니다.', "That went too far. I'm sorry.", {
             stance: 'mid', aff: { [B]: 0.03 }, next: 'sorry' }),
         ],
         note: ['원조라면서 왜 눕느냐고 물었다. 차영배 씨는 얼굴이 붉어지더니, 누가 시켰는지 안 봐도 안다며 너도 매한가지라고 했다. 손님들 앞에서였다.',
@@ -528,7 +529,7 @@ export const TALKS_N24: StoryTalkDef[] = [
             stance: 'mid', aff: { [B]: 0.04 }, flags: ['choice.n24_both_origin'],
             end: endTalk({ lineKo: '그 말을 그 양반 앞에서도 할 수 있으면, 그때 다시 얘기해요.', lineEn: 'If you can say that in front of him too, then we\'ll talk again.' }),
             note: ['그럼 원조는 두 분 다인 셈이라고 했다. 차영배 씨는 쓴웃음을 지으며, 그 말을 문필구 씨 앞에서도 할 수 있으면 그때 다시 얘기하자고 했다.', "I said that made them both the original. Yeongbae smiled bitterly — if I could say that in front of Pilgu too, we'd talk again."] }),
-          opt('still_wrong', '그래도 남의 수첩을 찢어 간 건 잘못 아닙니까.', "Still, tearing a page from another man's notebook was wrong, wasn't it?", {
+          opt('still_wrong', '그래도 남의 수첩을 찢어 간 건 잘못 아니에요?', "Still, tearing a page from another man's notebook was wrong, wasn't it?", {
             stance: 'giver', aff: { [B]: -0.05 },
             end: endTalk({ lineKo: '찢어 간 게 아니라 내 장을 가져온 거예요. …그만해요.', lineEn: "I didn't tear it out. I took back my own page. ...That's enough." }),
             note: ['그래도 남의 수첩을 찢어 간 건 잘못이지 않느냐고 했다. 차영배 씨는 입술을 깨물며, 찢어 간 게 아니라 자기 장을 가져온 거라고 했다.', "I said tearing a page from another man's notebook was still wrong. Yeongbae bit his lip — he didn't tear it out; he took back his own page."] }),
@@ -544,7 +545,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '그 수첩 앞에 내 이름이 한 줄도 없어서예요. 그게 다예요.', "Because my name isn't on a single line of that notebook's front pages. That's all."),
       ], {
         choices: [
-          opt('ever_told', '그 얘기, 문필구 씨께 직접 하신 적은 있습니까?', 'Have you ever said that to Pilgu yourself?', {
+          opt('ever_told', '그 얘기, 문필구 씨께 직접 하신 적은 있으세요?', 'Have you ever said that to Pilgu yourself?', {
             stance: 'mid', aff: { [B]: 0.02 },
             end: endTalk({ lineKo: '이십 년 동안 길 하나를 못 건넜어요. 형님도, 나도.', lineEn: 'In twenty years neither of us has managed to cross one street. Not him, not me.' }),
             note: ['그 얘기를 문필구 씨에게 직접 한 적이 있느냐고 물었다. 차영배 씨는 고개를 저으며, 이십 년 동안 둘 다 길 하나를 못 건넜다고 했다.', "I asked whether he had ever told Pilgu himself. Yeongbae shook his head: in twenty years, neither of them had managed to cross one street."] }),
@@ -560,9 +561,9 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '저 양반이 유리문 뒤에서 또 보고 있네.', "He's watching from behind his glass door again."),
       ], {
         choices: [
-          opt('which_original', '원조 문찌로 하나 주세요. 원조가 맞긴 합니까?', "I'll take an original Mun float. Is it really the original?", {
+          opt('which_original', '원조 문찌로 하나 주세요. 원조가 맞긴 해요?', "I'll take an original Mun float. Is it really the original?", {
             stance: 'giver', aff: { [B]: -0.08, [A]: 0.02 }, flags: ['choice.n24_provoked'], next: 'angry_provoke' }),
-          opt('confess', '이 집 찌로 하나 주세요. 사실은 문필구 씨가 보내셨습니다.', "One of your floats, please. And the truth is, Pilgu sent me.", {
+          opt('confess', '이 집 찌로 하나 주세요. 사실은 문필구 씨가 보내셨어요.', "One of your floats, please. And the truth is, Pilgu sent me.", {
             stance: 'mid', aff: { [B]: -0.03 }, flags: ['choice.n24_told_truth', 'choice.n24_heard_b'], next: 'confide' }),
           opt('just_buy', '(찌만 하나 사서 나온다.)', '(I just buy a float and leave.)', {
             stance: 'self',
@@ -582,17 +583,17 @@ export const TALKS_N24: StoryTalkDef[] = [
       start: scene([
         line(A, '(유리문 앞에서 기다리고 있었다.)', '(He was waiting by the glass door.)'),
         line(A, '봤다. 유리문 너머로 다 봤어.', 'I saw. I saw it all through the glass.'),
-        line(P, '보셨으면 아시겠네요.', 'If you saw, then you know.'),
+        line(P, '보셨으면 아시겠죠.', 'If you saw, then you know.'),
         line(A, '소리는 안 들려. 그래서, 그놈 얼굴이 어떻더냐.', "I can't hear through glass. So — what did his face look like?"),
       ], {
         choices: [
-          opt('red_face', '말씀대로 물었습니다. 얼굴이 시뻘개지더군요.', 'I asked him, as you said. His face went bright red.', {
+          opt('red_face', '말씀대로 물었어요. 얼굴이 시뻘개지던데요.', 'I asked him, as you said. His face went bright red.', {
             stance: 'giver', aff: { [A]: 0.06 }, requires: { flag: 'choice.n24_provoked' }, next: 'gloat' }),
-          opt('told', '시키신 일이라고 그대로 전했습니다.', 'I told him plainly that it was your doing.', {
+          opt('told', '시키신 일이라고 그대로 전했어요.', 'I told him plainly that it was your doing.', {
             stance: 'mid', aff: { [A]: -0.03 }, requires: { flag: 'choice.n24_told_truth' }, next: 'told' }),
-          opt('body', '차영배 씨는 그 몸통을 자기가 깎았다고 하더군요.', 'Yeongbae says he carved that body himself.', {
+          opt('body', '차영배 씨는 그 몸통을 자기가 깎았다고 하던데요.', 'Yeongbae says he carved that body himself.', {
             stance: 'other', aff: { [A]: -0.06 }, requires: { flag: 'choice.n24_heard_b' }, next: 'body' }),
-          opt('bought', '그냥 찌만 하나 사 왔습니다.', 'I just bought a float and came back.', { stance: 'self', next: 'bought' }),
+          opt('bought', '그냥 찌만 하나 사 왔어요.', 'I just bought a float and came back.', { stance: 'self', next: 'bought' }),
         ],
         note: ['차영배 씨를 만나고 돌아왔다. 문필구 씨는 유리문 앞에서 기다리고 있었다. 유리문 너머로 다 봤지만 소리는 안 들린다며, 그놈 얼굴이 어떻더냐고 물었다.',
           "I came back from seeing Yeongbae. Pilgu had been waiting by his glass door. He had seen it all, he said, but couldn't hear through glass — what did the man's face look like?"],
@@ -605,7 +606,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '…그래. 시뻘개졌단 말이지.', '...Right. Bright red, you say.'),
       ], {
         choices: [
-          opt('relieved', '속이 시원하십니까?', 'Do you feel better now?', {
+          opt('relieved', '속이 시원하세요?', 'Do you feel better now?', {
             stance: 'mid',
             end: endTalk({ complete: 'pay', lineKo: '…수고했다. 이건 수고비다.', lineEn: '...Good work. Here, your fee.' }),
             note: ['속이 시원하냐고 물었다. 문필구 씨는 대답 대신 찌 깎던 칼을 내려놓고, 수고했다며 수고비를 건넸다.', "I asked if he felt better. Instead of answering, Pilgu put down his carving knife and handed me my fee."] }),
@@ -626,11 +627,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '그놈이 뭐라더냐. 아니, 됐다. 화냈겠지. 그놈은 화낼 때 귀가 빨개져.', "What did he say? No, never mind. He got angry. His ears go red when he's angry."),
       ], {
         choices: [
-          opt('his_side', '귀가 빨개지셨습니다. 그리고 문필구 씨 얘기도 조금 하셨습니다.', 'His ears went red. And he said a little about you too.', {
+          opt('his_side', '귀가 빨개지셨어요. 그리고 문필구 씨 얘기도 조금 하셨어요.', 'His ears went red. And he said a little about you too.', {
             stance: 'mid',
             end: endTalk({ complete: 'nopay', lineKo: '…그놈이 내 얘기를 했다고. 다음에 마저 듣자. 오늘은 가라.', lineEn: '...He talked about me. Tell me the rest another time. Go for today.' }),
             note: ['귀가 빨개졌고 문필구 씨 얘기도 조금 하더라고 했다. 문필구 씨는 창밖 건너편을 보며 다음에 마저 듣자고 했다. 봉투를 내밀다가 도로 거뒀다.', "I said his ears went red and he spoke a little about Pilgu too. Pilgu looked out across the street and said he'd hear the rest another time. He began to hold out an envelope, then took it back."] }),
-          opt('as_told', '말씀대로 했을 뿐입니다.', 'I only did as you told me.', {
+          opt('as_told', '말씀대로 했을 뿐이에요.', 'I only did as you told me.', {
             stance: 'giver',
             end: endTalk({ complete: 'pay', lineKo: '그래. 내가 시켰다. 그건 내가 지고 가마. 수고비다.', lineEn: "Right. I sent you. I'll carry that myself. Here's your fee." }),
             note: ['말씀대로 했을 뿐이라고 했다. 문필구 씨는 고개를 끄덕이며, 자기가 시켰으니 그건 자기가 지고 가겠다고 했다.', "I said I'd only done as told. Pilgu nodded — he sent me, so he would carry that himself."] }),
@@ -645,11 +646,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '깎은 손은 그놈 손이 맞다. 그런데 그걸 찌로 만든 건 내 수첩이야. 손 하나로 찌가 되는 줄 아냐.', "The hand that carved it was his, true. But what made it a float was my notebook. You think one pair of hands makes a float?"),
       ], {
         choices: [
-          opt('show_notebook', '수첩을 한번 보여 주실 수 있습니까?', 'Could you show me the notebook?', {
+          opt('show_notebook', '수첩을 한번 보여 주실 수 있으세요?', 'Could you show me the notebook?', {
             stance: 'mid', aff: { [A]: -0.02 },
             end: endTalk({ complete: 'float', lineKo: '…다음에. 다음에 와라. 오늘은 이거나 가져가.', lineEn: '...Another time. Come another time. Take this for today.' }),
             note: ['수첩을 보여 줄 수 있느냐고 했다. 문필구 씨는 서랍 손잡이를 쥔 채 한참 있다가, 다음에 오라며 서랍 대신 진열장에서 찌 하나를 꺼내 주었다.', "I asked if he would show me the notebook. Pilgu stood with his hand on the drawer a long time, then said another time — and gave me a float from the case instead."] }),
-          opt('also_right', '그 말씀도 맞습니다.', "You're right about that too.", {
+          opt('also_right', '그 말씀도 맞아요.', "You're right about that too.", {
             stance: 'giver', aff: { [A]: 0.03 },
             end: endTalk({ complete: 'pay', lineKo: '그래. 오늘은 그만하자. 수고비다.', lineEn: "Right. Let's leave it there for today. Here's your fee." }),
             note: ['그 말도 맞다고 했다. 문필구 씨의 어깨가 조금 내려갔다. 오늘은 그만하자며 수고비를 건넸다.', "I said he was right about that too. Pilgu's shoulders dropped a little; let's leave it for today, he said, and handed me my fee."] }),
@@ -665,11 +666,11 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '너도 결국 싼 게 좋은 거지.', 'In the end you just like cheap things too.'),
       ], {
         choices: [
-          opt('to_test', '물에 세워 보려고 산 겁니다.', 'I bought it to stand it in the water.', {
+          opt('to_test', '물에 세워 보려고 산 거예요.', 'I bought it to stand it in the water.', {
             stance: 'mid',
             end: endTalk({ complete: 'pay', lineKo: '…그래, 세워 봐라. 누워 있을 거다. 옜다, 수고비.', lineEn: "...Fine, stand it. It'll be lying down. Here, your fee." }),
             note: ['물에 세워 보려고 산 거라고 했다. 문필구 씨는 누워 있을 거라며 마지못해 수고비를 건넸다.', "I said I bought it to stand it in the water. It would be lying down, Pilgu said, and reluctantly handed over my fee."] }),
-          opt('cheap_fine', '싼 찌도 잃어버리기엔 좋더군요.', 'A cheap float is easier to lose, at least.', {
+          opt('cheap_fine', '싼 찌도 잃어버리기엔 좋던데요.', 'A cheap float is easier to lose, at least.', {
             stance: 'other', aff: { [A]: -0.04 },
             end: endTalk({ complete: 'nopay', lineKo: '잃어버려도 되는 찌로 무슨 고기를 낚겠냐. 가라.', lineEn: "What fish will you catch with a float you don't mind losing? Go." }),
             note: ['싼 찌도 잃어버리기엔 좋더라고 했다. 문필구 씨는 봉투를 서랍에 도로 넣으며, 잃어버려도 되는 찌로 무슨 고기를 낚겠느냐고 했다.', "I said a cheap float was at least easier to lose. Pilgu put the envelope back in his drawer — what fish would I catch with a float I didn't mind losing?"] }),
@@ -738,18 +739,18 @@ export const TALKS_N24: StoryTalkDef[] = [
       start: scene([
         line(A, '(안건 얘기를 꺼내기도 전에 서랍을 연다.)', '(Before I can bring up the meeting, he opens a drawer.)'),
         line(A, '회의에 나간다며. 계장한테 들었다.', "You're going to the meeting, I hear. The chief told me."),
-        line(P, '네. 그 전에 말씀을 좀 들으려고요.', 'Yes. I wanted to hear from you before then.'),
+        line(P, '네. 그 전에 말씀을 좀 들으려고 왔어요.', 'Yes. I wanted to hear from you before then.'),
         line(A, '(낡은 수첩을 꺼내 탁자에 올려놓는다. 가운데 한 장이 찢겨 나가 있다.)', '(He takes out a worn notebook and lays it on the table. One page in the middle has been torn out.)'),
         line(A, '이게 내 작업 수첩이다. 찢긴 데가 보이지.', "This is my workshop notebook. See where it's torn?"),
         line(A, '그놈이 나갈 때 찢어 간 장이다.', "That's the page he tore out when he left."),
       ], {
         choices: [
-          opt('look_pages', '찢긴 장 앞뒤를 봐도 되겠습니까?', 'May I look at the pages either side of the tear?', { stance: 'mid', next: 'pages' }),
+          opt('look_pages', '찢긴 장 앞뒤를 봐도 될까요?', 'May I look at the pages either side of the tear?', { stance: 'mid', next: 'pages' }),
           opt('evidence', '이걸 회의에 가져가면 끝나겠네요.', "Take this to the meeting and that'll settle it.", {
             stance: 'giver', aff: { [A]: 0.04 }, next: 'evidence' }),
-          opt('his_page', '찢어 간 게 아니라 자기 장을 가져간 거라던데요.', "He says he didn't tear it out. He took back his own page.", {
+          opt('his_page', '찢어 간 게 아니라 자기 장을 가져간 거라고 하던데요.', "He says he didn't tear it out. He took back his own page.", {
             stance: 'other', aff: { [A]: -0.06 }, requires: { flag: 'choice.n24_heard_b' }, next: 'his_page' }),
-          opt('as_planned', '어촌계에서 가리자고 하셨지요. 그 자리에 나가겠습니다.', "You wanted the co-op to decide. I'll be there.", {
+          opt('as_planned', '어촌계에서 가리자고 하셨죠. 그 자리에 나갈게요.', "You wanted the co-op to decide. I'll be there.", {
             stance: 'giver', aff: { [A]: 0.03 }, requires: { flag: 'choice.n24_revenge_more' }, next: 'evidence' }),
         ],
         note: ['회의 전에 문필구 씨를 찾아갔다. 문필구 씨는 말을 꺼내기도 전에 낡은 작업 수첩을 꺼냈다. 가운데 한 장이 찢겨 나가 있었다. 그놈이 나갈 때 찢어 간 장이라고 했다.',
@@ -761,7 +762,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(P, '(이 둥근 글씨는…)', '(This round handwriting...)'),
       ], {
         choices: [
-          opt('two_hands', '이 둥근 글씨, 문필구 씨 글씨가 아니지요?', "This round handwriting isn't yours, is it?", {
+          opt('two_hands', '이 둥근 글씨, 문필구 씨 글씨가 아니죠?', "This round handwriting isn't yours, is it?", {
             stance: 'mid', aff: { [A]: -0.03 }, next: 'two_hands' }),
           opt('give_back', '(아무 말 없이 수첩을 돌려드린다.)', '(I hand the notebook back without a word.)', {
             stance: 'self', aff: { [A]: 0.02 },
@@ -779,15 +780,15 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(A, '그런데 내 수첩이다. 내 가게고. 제자 놈 이름을 어떻게 찌에 새기냐. 그게 이 골목 법이었다.', "But it's my notebook. My shop. How do you carve an apprentice's name into a float? That was the rule in this alley."),
       ], {
         choices: [
-          opt('twenty_years', '그 법 때문에 이십 년을 길 건너에서 사셨네요.', "And because of that rule you've lived twenty years across the street from him.", {
+          opt('twenty_years', '그 법 때문에 이십 년을 길 건너에서 사셨군요.', "And because of that rule you've lived twenty years across the street from him.", {
             stance: 'other', aff: { [A]: -0.05 },
             end: endTalk({ lineKo: '…가라. 회의에서 보자.', lineEn: "...Go. I'll see you at the meeting." }),
             note: ['그 법 때문에 이십 년을 길 건너에서 살았다고 했다. 수첩을 쥔 문필구 씨의 손등이 하얘졌다. 가라고, 회의에서 보자고 했다.', "I said that rule had kept them across the street from each other for twenty years. The back of Pilgu's hand went white on the notebook. Go, he said — see you at the meeting."] }),
-          opt('bring_it', '회의에 이 수첩을 가져와 주실 수 있겠습니까?', 'Would you bring this notebook to the meeting?', {
+          opt('bring_it', '회의에 이 수첩을 가져와 주실 수 있어요?', 'Would you bring this notebook to the meeting?', {
             stance: 'mid', aff: { [A]: -0.02, coop: 0.02 },
             end: endTalk({ lineKo: '…가져가마. 대신 네 눈으로 본 걸 말해. 네 입으로.', lineEn: "...I'll bring it. But you say what you saw with your own eyes. In your own words." }),
             note: ['회의에 이 수첩을 가져와 달라고 했다. 문필구 씨는 한참 수첩을 내려다보다가, 가져가겠다고 했다. 대신 내 눈으로 본 걸 내 입으로 말하라고.', "I asked him to bring the notebook to the meeting. Pilgu looked down at it a long while, then agreed — but I was to say what I saw, in my own words."] }),
-          opt('still_yours', '문필구 씨 수첩이 맞습니다. 그건 변하지 않지요.', "It's your notebook. That doesn't change.", {
+          opt('still_yours', '문필구 씨 수첩이 맞아요. 그건 변하지 않죠.', "It's your notebook. That doesn't change.", {
             stance: 'giver', aff: { [A]: 0.04 },
             end: endTalk({ lineKo: '그래. 그거면 됐다.', lineEn: "Right. That's enough." }),
             note: ['그래도 문필구 씨 수첩이 맞다고 했다. 문필구 씨는 고개를 끄덕이며 그거면 됐다고 했다.', "I said it was still Pilgu's notebook. He nodded — that was enough."] }),
@@ -797,12 +798,12 @@ export const TALKS_N24: StoryTalkDef[] = [
       }),
       evidence: scene([
         line(A, '그래. 찢긴 장이 증거다. 그놈이 가져간 증거.', 'Right. The torn page is the evidence. Proof he took it.'),
-        line(P, '회의에서 뭐라고 말씀드리면 됩니까?', 'What should I say at the meeting?'),
+        line(P, '회의에서 뭐라고 말씀드리면 돼요?', 'What should I say at the meeting?'),
         line(A, '이걸 들고 말해라. 아홉 해 가르친 스승의 수첩을 찢어 간 놈이라고.', "Hold this up and say it. That he tore a page from the notebook of the master who taught him nine years."),
       ], {
         choices: [
-          opt('look_first', '찢긴 장 앞뒤를 먼저 보겠습니다.', "I'll look at the pages either side of the tear first.", { stance: 'mid', next: 'pages' }),
-          opt('promise', '그렇게 말씀드리겠습니다.', "I'll say exactly that.", {
+          opt('look_first', '찢긴 장 앞뒤를 먼저 볼게요.', "I'll look at the pages either side of the tear first.", { stance: 'mid', next: 'pages' }),
+          opt('promise', '그렇게 말씀드릴게요.', "I'll say exactly that.", {
             stance: 'giver', aff: { [A]: 0.04, [B]: -0.03 },
             end: endTalk({ lineKo: '회의 날 가져가마. 너는 말만 해! 길 건너까지 다 들리게!', lineEn: "I'll bring it on the day. You just talk! Loud enough to carry across the street!" }),
             note: ['그렇게 말하겠다고 했다. 문필구 씨는 수첩을 서랍에 넣고 잠그더니, 유리문 밖으로 들리게 목소리를 높였다. 길 건너 셔터가 반쯤 내려갔다.', "I said I would say exactly that. Pilgu locked the notebook in the drawer and raised his voice so it carried past the glass door. Across the street, a shutter came halfway down."] }),
@@ -812,7 +813,7 @@ export const TALKS_N24: StoryTalkDef[] = [
       }),
       his_page: scene([
         line(A, '자기 장? 그놈이 그러더냐.', 'His own page? He said that?', { act: 'look_up' }),
-        line(P, '네. 찢어 간 게 아니라 가져온 거라고요.', "Yes. That he didn't tear it out, he took it back."),
+        line(P, '네. 찢어 간 게 아니라 가져온 거라고 하던데요.', "Yes. That he didn't tear it out, he took it back."),
         line(A, '…그래, 봐라.', '...Fine. Look.'),
         line(A, '(수첩을 펼쳐 찢긴 자리를 내민다.)', '(He opens the notebook to the torn place and holds it out.)'),
         line(A, '자기 장인지 내 장인지 네 눈으로 봐.', 'See for yourself whether it was his page or mine.'),
@@ -833,17 +834,17 @@ export const TALKS_N24: StoryTalkDef[] = [
       start: scene([
         line(B, '(진열장 너머에서 나를 보고 표정이 굳는다.)', '(He sees me over the display case and his face stiffens.)'),
         line(B, '…회의 얘기 들었어요. 증인으로 나간다면서요.', "...I heard about the meeting. You're going as a witness, they say."),
-        line(P, '네. 그래서 왔습니다.', "Yes. That's why I'm here."),
+        line(P, '네. 그래서 왔어요.', "Yes. That's why I'm here."),
         line(B, '누구 쪽 증인인지는 안 물을게요. 물으러 온 거 있으면 물어요.', "I won't ask whose witness. If you came to ask something, ask."),
       ], {
         choices: [
-          opt('witness', '누구 쪽 증인도 아닙니다. 본 대로 말할 겁니다.', "I'm nobody's witness. I'll say what I saw.", {
+          opt('witness', '누구 쪽 증인도 아니에요. 본 대로 말할 거예요.', "I'm nobody's witness. I'll say what I saw.", {
             stance: 'mid', aff: { [B]: 0.02 }, requires: { affinityMin: [B, -0.25] }, next: 'witness' }),
-          opt('the_page', '문필구 씨 수첩에서 가져오신 장, 아직 갖고 계십니까?', "The page you took from Pilgu's notebook — do you still have it?", {
+          opt('the_page', '문필구 씨 수첩에서 가져오신 장, 아직 갖고 계세요?', "The page you took from Pilgu's notebook — do you still have it?", {
             stance: 'mid', requires: { flag: 'choice.n24_heard_notebook', affinityMin: [B, -0.25] }, next: 'witness' }),
-          opt('apology', '지난번 일은 사과드립니다. 차영배 씨 얘기를 듣고 싶습니다.', "I apologize for last time. I'd like to hear your side.", {
+          opt('apology', '지난번 일은 사과드릴게요. 차영배 씨 얘기를 듣고 싶어요.', "I apologize for last time. I'd like to hear your side.", {
             stance: 'other', aff: { [B]: 0.06 }, requires: { affinityMax: [B, -0.25] }, next: 'apology' }),
-          opt('it_lies', '이 집 찌가 눕는다는 건 다들 압니다.', 'Everyone knows your floats lie down.', {
+          opt('it_lies', '이 집 찌가 눕는다는 건 다들 알아요.', 'Everyone knows your floats lie down.', {
             stance: 'giver', aff: { [B]: -0.06 }, next: 'out' }),
         ],
         note: ['회의 전에 「영배 낚시」에 들렀다. 차영배 씨는 나를 보고 표정이 굳더니, 누구 쪽 증인인지는 안 묻겠다고, 물을 게 있으면 물으라고 했다.',
@@ -867,7 +868,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(P, '(이 글씨는…)', '(This handwriting...)'),
       ], {
         choices: [
-          opt('his_hand', '문필구 씨가 직접 쓰신 글씨네요.', "That's Pilgu's own handwriting.", {
+          opt('his_hand', '문필구 씨가 직접 쓰신 글씨군요.', "That's Pilgu's own handwriting.", {
             stance: 'mid', flags: ['choice.n24_saw_torn'], next: 'torn2' }),
           opt('return_quiet', '(조용히 종이를 돌려드린다.)', '(I quietly hand the sheet back.)', {
             stance: 'self', flags: ['choice.n24_saw_torn'],
@@ -885,15 +886,15 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '그래서 이 장만 들고 나왔어요. 내 거라서가 아니라, 형님 글씨라서.', 'So I took only this page and left. Not because it was mine. Because it was in his handwriting.'),
       ], {
         choices: [
-          opt('bring_page', '회의에 이 장을 가져와 주실 수 있겠습니까?', 'Would you bring this page to the meeting?', {
+          opt('bring_page', '회의에 이 장을 가져와 주실 수 있어요?', 'Would you bring this page to the meeting?', {
             stance: 'mid', aff: { [B]: -0.02, coop: 0.02 },
             end: endTalk({ lineKo: '가져갈게요. 이십 년 동안 이거 하나 들고 버텼어요.', lineEn: "I'll bring it. For twenty years this is the one thing I've held on to." }),
             note: ['회의에 이 장을 가져와 달라고 했다. 차영배 씨는 오래 망설이다 고개를 끄덕였다. 이십 년 동안 이거 하나 들고 버텼다고 했다.', "I asked him to bring the page to the meeting. Yeongbae hesitated a long while, then nodded. For twenty years, this was the one thing he had held on to."] }),
-          opt('both_origin', '두 장을 맞추면 원조가 둘이라는 게 드러나겠네요.', "Put the two pages together and it'll show there are two originals.", {
+          opt('both_origin', '두 장을 맞추면 원조가 둘이라는 게 드러나겠군요.', "Put the two pages together and it'll show there are two originals.", {
             stance: 'mid', aff: { [B]: 0.04 }, flags: ['choice.n24_both_origin'],
             end: endTalk({ lineKo: '형님이 그걸 받아들일까요. …회의에서 봐요.', lineEn: 'Will he accept that, I wonder. ...See you at the meeting.' }),
             note: ['두 장을 맞추면 원조가 둘이라는 게 드러나겠다고 했다. 차영배 씨는 쓴웃음을 지으며, 형님이 그걸 받아들이겠느냐고 했다.', "I said putting the two pages together would show there were two originals. Yeongbae smiled bitterly — would Pilgu accept that, he wondered."] }),
-          opt('beat_him', '이걸로 문필구 씨를 이길 수 있겠습니다.', 'With this, you can beat Pilgu.', {
+          opt('beat_him', '이걸로 문필구 씨를 이길 수 있겠네요.', 'With this, you can beat Pilgu.', {
             stance: 'other', aff: { [B]: 0.02 },
             end: endTalk({ lineKo: '이기려고 가져온 게 아닌데. …그래도 회의엔 가져갈게요.', lineEn: "I didn't take it to win. ...Still, I'll bring it to the meeting." }),
             note: ['이걸로 문필구 씨를 이길 수 있겠다고 했다. 차영배 씨는 종이를 품에 넣으며, 이기려고 가져온 게 아니라고 했다. 그래도 회의엔 가져가겠다고.', "I said this would let him beat Pilgu. Yeongbae tucked the sheet inside his jacket — he didn't take it to win. Still, he would bring it to the meeting."] }),
@@ -909,7 +910,7 @@ export const TALKS_N24: StoryTalkDef[] = [
         line(B, '회의에서 봐요.', 'See you at the meeting.'),
       ], {
         choices: [
-          opt('understood', '알겠습니다. 회의에서 뵙겠습니다.', "I understand. I'll see you at the meeting.", {
+          opt('understood', '알겠어요. 회의에서 봬요.', "I understand. I'll see you at the meeting.", {
             stance: 'mid',
             end: endTalk({ lineKo: '(고개만 까딱한다.)', lineEn: '(He just gives a small nod.)' }),
             note: ['알겠다고, 회의에서 뵙겠다고 했다. 차영배 씨는 고개만 까딱했다.', "I said I understood and would see him at the meeting. Yeongbae just gave a small nod."] }),
@@ -1039,7 +1040,7 @@ export const TALKS_N24: StoryTalkDef[] = [
           opt('learn_minutes', '이런 회의는 어떻게 적는지 배우고 싶습니다.', "I'd like to learn how a meeting like this is written up.", {
             stance: 'mid',
             end: endTalk({ complete: 'learn', ending: 'n24_dark',
-              lineKo: '본 것 · 들은 것 · 적힌 것을 따로 놓게. 오늘은 들은 것만 적혔지.',
+              lineKo: '본 것과 들은 것과 적힌 것을 따로 놓게. 오늘은 들은 것만 적혔지.',
               lineEn: 'Keep what was seen, what was heard and what was written apart. Today, only what was heard got written down.' }),
             note: ['이런 회의를 어떻게 적는지 배우고 싶다고 했다. 계장은 회의록을 내 앞으로 돌려 놓으며, 본 것과 들은 것과 적힌 것을 따로 놓으라고 했다. 오늘은 들은 것만 적혔다고.', "I asked how a meeting like this is written up. The chief turned the minutes toward me: keep what was seen, heard and written apart. Today, only what was heard got written down."] }),
         ],

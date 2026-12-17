@@ -29,9 +29,9 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         { affinity: 0.02, flag: 'choice.m5_01_hyeonsu_joke' }),
     ],
     completeAdd: [
-      d('receipt', '항비 영수증입니다. 축하금은 계 장부에 먼저 적어 두십시오.', 'Here are the dues receipts. Please log the payment in the co-op ledger first.',
-        '…장부까지 챙기냐. 계원 다 됐다. (영수증을 장부 사이에 끼우고 봉투를 다시 손에 쥐여 준다.)\n\n이 돈은 장부에 묶어 둘 돈이 아니라 네가 쓰라고 주는 돈이다. 제주에서 첫 손님 태울 때 기름 걱정 없게.',
-        "...Minding the ledger too, are you. You're a proper member now. (He tucks the receipts into the ledger and presses the envelope back into my hand.)\n\nThis money isn't for sitting in a ledger. It's for you to use. So you don't worry about fuel when you take your first Jeju passengers.",
+      d('receipt', '이 돈은 계 장부에 먼저 적어 두십시오. 계 이름으로 받은 거니까요.', "Please put this money in the co-op ledger first. It came under the co-op's name.",
+        '…장부까지 챙기냐. 계원 다 됐다. (봉투를 장부 위에 잠깐 올려 두었다가 다시 손에 쥐여 준다.)\n\n이 돈은 장부에 묶어 둘 돈이 아니라 네가 쓰라고 주는 돈이다. 제주에서 첫 손님 태울 때 기름 걱정 없게.',
+        "...Minding the ledger too, are you. You're a proper member now. (He rests the envelope on the ledger a moment, then presses it back into my hand.)\n\nThis money isn't for sitting in a ledger. It's for you to use. So you don't worry about fuel when you take your first Jeju passengers.",
         { harborRep: 1, flag: 'choice.m5_01_receipt' }),
     ],
     completeReply: {
@@ -49,17 +49,17 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
   // ── M5-02 「불턱」 · 바람 ──
   'M5-02': {
     offer: [
-      d('outside_only', '표지 밖에서만 캘게요. 손이 근질거려도요.', 'Only outside the markers. Even if my hands itch.',
-        '근질거려야 정상이야. 표지 안쪽이 더 좋아 보이는 건 거기가 지켜진 바다라서야.\n\n지킨 사람이 따로 있으니 그 바다는 그 사람들 거지. 밖에서 세 개만 캐면, 자네도 오늘은 이 바다 손님이 되는 거야.',
-        "They should itch. Inside the markers looks better because that sea has been looked after.\n\nSomeone else did the looking after, so it's theirs. Three from outside. That's enough to make you a guest of this sea today.",
+      d('outside_only', '해녀분들 물질하는 자리는 비켜서 캘게요. 손이 근질거려도요.', 'I\'ll keep clear of where the haenyeo dive. Even if my hands itch.',
+        '근질거려야 정상이야. 물질하는 자리가 더 좋아 보이는 건 거기가 지켜진 바다라서야.\n\n지킨 사람이 따로 있으니 그 바다는 그 사람들 거지. 비켜서 세 개만 캐면, 자네도 오늘은 이 바다 손님이 되는 거야.',
+        "They should itch. Where they dive looks better because that sea has been looked after.\n\nSomeone else did the looking after, so it's theirs. Three, clear of them. That's enough to make you a guest of this sea today.",
         { affinity: 0.04 }),
       d('ask_greet', '인사는 어떻게 해요? 고개만 숙이면 돼요?', 'How do I greet her? Do I just bow my head?',
-        '고개 숙이고, 손에 든 걸 보여 줘. 뭘 캤는지, 어디서 캤는지. 감출 게 없다는 게 인사야.\n\n말은 안 해도 돼. 그쪽은 평생 물속에서 숨 참고 일한 사람들이야. 말보다 손을 먼저 봐. (담배를 문 채 표지석 쪽을 턱으로 가리킨다.)',
-        "Bow, and show what's in your hand. What you took and where. Having nothing to hide is the greeting.\n\nYou needn't talk. Those women have worked holding their breath under water all their lives. They look at hands before words. (Cigarette in his mouth, he jerks his chin toward the marker stones.)",
+        '고개 숙이고, 손에 든 걸 보여 줘. 뭘 캤는지, 어디서 캤는지. 감출 게 없다는 게 인사야.\n\n말은 안 해도 돼. 그쪽은 평생 물속에서 숨 참고 일한 사람들이야. 말보다 손을 먼저 봐. (담배를 문 채 물질 나간 해녀들의 테왁 쪽을 턱으로 가리킨다.)',
+        "Bow, and show what's in your hand. What you took and where. Having nothing to hide is the greeting.\n\nYou needn't talk. Those women have worked holding their breath under water all their lives. They look at hands before words. (Cigarette in his mouth, he jerks his chin toward the haenyeo's floats out on the water.)",
         { affinity: 0.03, flag: 'choice.m5_02_asked_greet' }),
-      d('owner_doubt', '바다에 주인이 어디 있어요. 표지 하나로요?', 'Since when does the sea have an owner? Because of a marker?',
-        '있어. 마을어업권은 그 마을이 대대로 가꾼 바다에 붙은 권리야. 전복 씨 뿌리고, 성게 걷어 내고, 쉬는 철 지키고.\n\n주인 없다고 들어가는 놈이 제일 먼저 바다를 비워. 따지고 싶으면 따져. 캐는 건 밖에서 하고. (리어카 손잡이에 기대 웃지도 않는다.)',
-        "It does. Village fishery rights belong to a sea the village has tended for generations. Seeding abalone, clearing out urchins, keeping the resting seasons.\n\nThe man who walks in because nobody owns it is the first to empty it. Argue if you like. Gather outside while you do. (He leans on the cart handle, not smiling.)",
+      d('owner_doubt', '바다에 주인이 어디 있어요. 마을이 정한다고요?', 'Since when does the sea have an owner? Because a village says so?',
+        '있어. 마을어업권은 그 마을이 대대로 가꾼 바다에 붙은 권리야. 전복 씨 뿌리고, 성게 걷어 내고, 쉬는 철 지키고.\n\n주인 없다고 들어가는 놈이 제일 먼저 바다를 비워. 따지고 싶으면 따져. 캐는 건 비켜서 하고. (리어카 손잡이에 기대 웃지도 않는다.)',
+        "It does. Village fishery rights belong to a sea the village has tended for generations. Seeding abalone, clearing out urchins, keeping the resting seasons.\n\nThe man who walks in because nobody owns it is the first to empty it. Argue if you like. Gather clear of them while you do. (He leans on the cart handle, not smiling.)",
         { affinity: -0.02, flag: 'choice.m5_02_owner_doubt' }),
     ],
     completeAdd: [
@@ -70,8 +70,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       bow: [
-        '답이 없는 게 답이야. 다음에 또 인사해. (바람이 물질 도구 하나를 준다. 자기 것이다.)\n\n두 번째도 답은 없을 거야. 세 번째쯤 고개를 끄덕이면 그때부터 이 불턱 사람들이 자네를 알아. 그 도구는 표지 밖에서만 써.',
-        "No answer is the answer. Greet her again next time. (Baram gives me a diving tool. His own.)\n\nThe second time there won't be an answer either. Around the third she'll nod, and from then on the people of this bulteok know you. Use that tool outside the markers only.",
+        '답이 없는 게 답이야. 다음에 또 인사해. (바람이 물질 도구 하나를 준다. 자기 것이다.)\n\n두 번째도 답은 없을 거야. 세 번째쯤 고개를 끄덕이면 그때부터 이 불턱 사람들이 자네를 알아. 그 도구는 물질하는 자리 밖에서만 써.',
+        "No answer is the answer. Greet her again next time. (Baram gives me a diving tool. His own.)\n\nThe second time there won't be an answer either. Around the third she'll nod, and from then on the people of this bulteok know you. Use that tool only clear of where they dive.",
       ],
       unsure: [
         '둘 다야. 남의 바다는 늘 둘 다지. (담배를 끄고 리어카를 끈다.)\n\n허락만 있는 바다도 없고 감시만 있는 바다도 없어. 허락받은 놈도 지켜보는 눈은 늘 등에 달고 다녀. 그 눈이 불편하지 않으면 된 거야.',
@@ -80,7 +80,7 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     },
   },
 
-  // ── M5-03 「도두항 한치」 · 오세린 ──
+  // ── M5-03 「서귀포 한치」 · 오세린 ──
   'M5-03': {
     offer: [
       d('catch_up', '열 마리라. 그럼 세 마리부터 따라가 볼게요.', "Ten, huh. I'll start by catching up to three.",
@@ -88,12 +88,12 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         "Three is a third of my record. Still, I like that you said you'll catch up! (She opens her egi box and picks a colour.)\n\nWhen the lamps go on, the squid rise to the edge of the light. Not the middle, the edge. Just remember that. I'll tell you the rest from beside you.",
         { affinity: 0.04 }),
       d('ask_tourney', '아까 대회 준비한다고 했죠. 무슨 대회예요?', "You said you're aiming for a tournament. Which one?",
-        '제주에서 하는 낚시 대회요. 예선 거쳐서 결선 가는 거. 저는 이번에 꼭 결선 갈 거예요.\n\n그러려면 밤마다 한치로 손을 풀어야 해요. 한치는 빨리 걷어야 다음 놈이 붙거든요. 초보 씨도 나갈래요? 예선은 참가비만 내면 아무나 나가요.',
-        "The fishing tournament here in Jeju. You go through the qualifier, then the final. This time I'm making the final for sure.\n\nFor that I warm my hands up on squid every night. With squid you've got to land them fast so the next one takes. Want to enter, rookie? Anyone can do the qualifier if they pay the entry fee.",
+        '제주에서 하는 낚시 대회요. 예선 거쳐서 결선 가는 거. 저는 이번에 꼭 결선 갈 거예요.\n\n그러려면 밤마다 한치로 손을 풀어야 해요. 한치는 빨리 걷어야 다음 놈이 붙거든요. {player} 씨도 나갈래요? 예선은 참가비만 내면 아무나 나가요.',
+        "The fishing tournament here in Jeju. You go through the qualifier, then the final. This time I'm making the final for sure.\n\nFor that I warm my hands up on squid every night. With squid you've got to land them fast so the next one takes. Want to enter too, {player}? Anyone can do the qualifier if they pay the entry fee.",
         { affinity: 0.03, flag: 'choice.m5_03_asked_tourney' }),
       d('mister', '초보는 좀 그렇네요. 저도 낚시 좀 했거든요.', "Rookie is a bit much. I've done some fishing too.",
-        '그럼 뭐라고 불러요? 선수님? 아직 한치 세 마리도 못 잡았는데요. (웃음을 참지 않는다.)\n\n세 마리 잡으면 다시 생각해 볼게요. 그 전까지는 초보 씨예요. 억울하면 빨리 잡아요. 에기는 살짝, 세게 튕기면 다 도망가요.',
-        "Then what do I call you? Captain? You haven't even caught three squid yet. (She doesn't bother hiding her laugh.)\n\nCatch three and I'll think about it. Until then, it's rookie. If that stings, catch them faster. Twitch the egi gently. Hard, and they all run.",
+        '그럼 뭐라고 해요? 선수 티 난다고요? 아직 한치 세 마리도 못 잡았는데요. (웃음을 참지 않는다.)\n\n세 마리 잡으면 초보 소리 뺄게요. 억울하면 빨리 잡아요. 에기는 살짝, 세게 튕기면 다 도망가요.',
+        "Then what should I say? That you look like a pro? You haven't even caught three squid yet. (She doesn't bother hiding her laugh.)\n\nCatch three and I'll drop the rookie talk. If that stings, catch them faster. Twitch the egi gently. Hard, and they all run.",
         { affinity: 0.02, flag: 'choice.m5_03_mister' }),
       d('first_night', '사실 밤낚시는 자신 없어요. 한치도 처음이고요.', "I'm not sure about night fishing. Squid is new to me.",
         '처음이면 더 좋아요. 이상한 버릇이 없잖아요. (집어등 스위치를 툭 켠다.)\n\n한치는 촉완으로 먼저 감아요. 그때 챔질하면 다리만 걸려요. 무게가 실릴 때까지 한 박자 참아요. 그거 하나면 세 마리는 해요.',
@@ -134,8 +134,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         "Your fishing well doesn't make the passenger catch. If anything, a good angler grabs the passenger's rod and catches it himself.\n\nOne who knows he's rough watches the passenger's hands. First check the spot you'll show them. Two squid will do. If you can catch there, so can they.",
         { affinity: 0.02 }),
       d('ask_fee', '등록비랑 교육비는 계에서 대 주는 겁니까?', 'Does the co-op cover the registration and training fees?',
-        '등록은 네 이름으로 하는 거다. 네 돈으로 해라. (계장이 서류를 밀어 준다.)\n\n대신 끝나면 계에서 가방 하나는 챙겨 줄 거다. 손님 물건 넣는 가방이다. 그건 네 것도 아니다. 손님 거다.',
-        "You're registering under your own name. Pay with your own money. (The chief slides the forms across.)\n\nWhen it's done, though, the co-op will see you get a bag. A bag for passengers' things. That isn't yours either. It's theirs.",
+        '등록비는 계에서 냈다. 이름만 네 이름이다. (계장이 서류를 밀어 준다.)\n\n대신 교육은 네 몸으로 들어. 끝나면 계에서 가방 하나 챙겨 줄 거다. 손님 물건 넣는 가방이다. 그건 네 것도 아니다. 손님 거다.',
+        "The co-op paid the registration. It's only your name on it. (The chief slides the forms across.)\n\nThe course, though, you sit through yourself. When it's done, the co-op will see you get a bag. A bag for passengers' things. That isn't yours either. It's theirs.",
         { affinity: 0 }),
     ],
     completeAdd: [
@@ -146,12 +146,12 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       guide: [
-        '낯설어야 한다. 익숙한 가이드가 손님을 놓친다. (가이드 가방을 어깨에 걸어 준다.)\n\n손님이 고기를 놓치는 건 괜찮다. 가이드가 손님을 놓치면 끝이다. 배에 오를 때 한 번, 내릴 때 한 번 머릿수를 세라. 그거 하나는 익숙해져도 된다.',
-        "It should be. A guide who's comfortable loses passengers. (He slings a guide bag over my shoulder.)\n\nA passenger losing a fish is fine. A guide losing a passenger is the end. Count heads once going aboard and once coming off. That one thing you can get used to.",
+        '다르지. 갯바위엔 난간이 없다. (가이드 가방을 어깨에 걸어 준다.)\n\n손님이 고기를 놓치는 건 괜찮다. 가이드가 손님을 놓치면 끝이다. 자리에 앉힐 때 한 번, 데려올 때 한 번 머릿수를 세라. 그거 하나는 익숙해져도 된다.',
+        "It is. The rocks have no rail. (He slings a guide bag over my shoulder.)\n\nA passenger losing a fish is fine. A guide losing a passenger is the end. Count heads once when you seat them and once when you bring them back. That one thing you can get used to.",
       ],
       first_booking: [
-        '그럼 더 잘해야지. 아는 사람이 제일 무섭다. (가방 안에 손님 명부 첫 장이 미리 채워져 있다.)\n\n모르는 손님은 한 번 실망하면 안 온다. 아는 손님은 실망해도 다시 와서 그 얘길 한다. 명부에 아는 사이라고 따로 적지 마라. 손님은 다 손님이다.',
-        "Then do it better. People you know are the worst. (The first page of the register in the bag is already filled in.)\n\nA stranger is disappointed once and never comes back. Someone you know comes back disappointed and brings it up. Don't mark them as a friend in the register. A passenger is a passenger.",
+        '그래. 첫 손님 이름은 네 손으로 적어라. (가방 안 손님 명부의 첫 장이 비어 있다.)\n\n누가 될지 모르는 게 맞다. 첫 장은 기다리는 장이다. 누구 이름이 오든 명부에 아는 사이라고 따로 적지 마라. 손님은 다 손님이다.',
+        "Good. Write the first guest's name in with your own hand. (The first page of the guest book in the bag is blank.)\n\nYou're not meant to know who it'll be. The first page is the one you wait on. Whoever's name comes, don't mark them as someone you know. A guest is a guest.",
       ],
     },
   },
@@ -172,8 +172,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         "If I go, everyone looks for the camera first. A has-been face is still a face. (She snaps her compact shut.)\n\nAnglers need to be asked by an angler. You can sit on the rocks and ask. I'll take what they say and put it in order. That's my job.",
         { affinity: 0.02, flag: 'choice.m5_05_asked_ria' }),
       d('no_side', '그런데 편을 안 드는 게 되나요? 저도 바다에서 먹고사는데요.', "Can anyone really not take a side? I make my living from the sea too.",
-        '안 되죠. 그래서 제일 어렵다고 한 거예요. (턱을 괴고 나를 본다.)\n\n편은 들어도 돼요. 적을 때만 빼요. 상대 말을 그쪽 사람이 읽어도 맞다고 할 만큼 적는 거요. 그게 타당하게 적는 거예요. 마음은 표결 날에 써요.',
-        "No, you can't. That's why I said it's the hardest part. (Chin in hand, she looks at me.)\n\nYou can take a side. Just leave it out when you write. Write each side so that its own people would read it and say yes, that's right. That's what sound means. Save your heart for the day of the vote.",
+        '안 되죠. 그래서 제일 어렵다고 한 거예요. (턱을 괴고 나를 본다.)\n\n편은 들어도 돼요. 적을 때만 빼요. 상대 말을 그쪽 사람이 읽어도 고개 끄덕일 만큼 적는 거요. 마음은 표결 날에 써요.',
+        "No, you can't. That's why I said it's the hardest part. (Chin in hand, she looks at me.)\n\nYou can take a side. Just leave it out when you write. Write each side so that its own people would read it and nod. Save your heart for the day of the vote.",
         { affinity: 0.01 }),
     ],
     completeAdd: [
@@ -202,8 +202,8 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
         "Say that again at the measuring board. Everyone says they'll go by the rules. (He hands me the rulebook. Its corners are worn.)\n\nI hold the rule, you lay the fish down. Don't fold the tail and don't stretch it. I measure it the way it lies. That's all.",
         { affinity: 0.04 }),
       d('ask_warehouse', '창고 일은 어떡하시고 여기 계십니까?', "What about the warehouse? Who's minding it while you're here?",
-        '낮에는 창고 문 닫혀 있어. 내 일은 밤이야. (규정집에서 눈을 떼지 않는다.)\n\n창고에선 상자를 세고 여기선 고기를 잰다. 세든 재든 틀리면 안 되는 건 같아. 남 걱정 말고 참가비나 내고 와.',
-        "The warehouse is shut in the daytime. My work is at night. (He doesn't take his eyes off the rulebook.)\n\nThere I count boxes, here I measure fish. Counting or measuring, you can't get it wrong either way. Stop worrying about me and go pay your entry fee.",
+        '휴가 냈다. 일 년에 한 번, 이 대회 심판 보러 내려온다. (규정집에서 눈을 떼지 않는다.)\n\n창고에선 상자를 세고 여기선 고기를 잰다. 세든 재든 틀리면 안 되는 건 같아. 남 걱정 말고 규정집이나 읽고 와.',
+        "I took leave. Once a year I come down to judge this tournament. (He doesn't take his eyes off the rulebook.)\n\nThere I count boxes, here I measure fish. Counting or measuring, you can't get it wrong either way. Stop worrying about me and go read the rulebook.",
         { affinity: 0.02, flag: 'choice.m5_06_asked_warehouse' }),
       d('ask_rules', '계측 규정에서 제일 많이 걸리는 게 뭡니까?', 'What trips people up most in the measuring rules?',
         '제일 많은 게 체장 미달이야. 금지체장 밑은 계측대에 올리는 순간 실격이야. (규정집 한 줄을 손톱으로 짚는다.)\n\n그다음이 눈대중이고. 제 눈으로 넉넉하다고 믿고 올리는 놈들 말이야. 대회 전에 네 자로 먼저 재. 모자라면 놔. 계측대는 확인하는 데지 재 보는 데가 아니야.',
@@ -270,7 +270,7 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     },
   },
 
-  // ── M5-08 「결선과 전화 한 통」 · 남궁현 ──
+  // ── M5-08 「겨울 결선」 · 남궁현 ──
   'M5-08': {
     offer: [
       d('over_eighty', '80 넘는 놈으로 올리겠습니다. 결선은 한 번이니까요.', "I'll bring up one over eighty. The final only happens once.",
@@ -298,12 +298,12 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       go_now: [
-        '가라. 결과는 안 도망간다. (대회 부상 장비 상자를 배에 실어 준다. 로드와 릴. 대회 각인이 있다.)\n\n배는 천천히 몰아. 급한 마음으로 바다 건너다 사고 나는 놈 많다. 도착하면 전화 한 통 해. 결과는 그때 말해 주지.',
-        "Go. The results won't run off. (He loads the prize gear crate onto my boat. A rod and a reel, with the tournament engraving.)\n\nTake the boat slow. Plenty of people have accidents crossing in a hurry. Call once when you get there. I'll tell you the result then.",
+        '가라. 결과는 안 도망간다. (결선 기념 장비 상자를 배에 실어 준다. 로드와 릴. 대회 각인이 있다.)\n\n배는 천천히 몰아. 급한 마음으로 바다 건너다 사고 나는 놈 많다. 도착하면 전화 한 통 해. 결과는 그때 말해 주지.',
+        "Go. The results won't run off. (He loads the finalists' gear crate onto my boat. A rod and a reel, with the tournament engraving.)\n\nTake the boat slow. Plenty of people have accidents crossing in a hurry. Call once when you get there. I'll tell you the result then.",
       ],
       wait_result: [
-        '…오 분. 우승이다. 이제 가. (부상 상자를 건네는 손이 빠르다.)\n\n오 분 기다린 걸 탓할 사람은 없어. 그래도 지금부터는 일 분도 아껴. 가는 길에는 우승 생각 하지 말고 바다만 봐.',
-        "…Five minutes. You won. Now go. (His hands are quick handing over the crate.)\n\nNobody will blame you for waiting five minutes. But from now on, save every minute. On the way, don't think about winning. Just watch the sea.",
+        '…오 분. 기록지 다 봤다. 우승이다. 상금은 계좌로 간다. 이제 가. (상자를 건네는 손이 빠르다.)\n\n오 분 기다린 걸 탓할 사람은 없어. 그래도 지금부터는 일 분도 아껴. 가는 길에는 우승 생각 하지 말고 바다만 봐.',
+        "…Five minutes. I've been through the record sheets. You won. The prize money goes to your account. Now go. (His hands are quick handing over the crate.)\n\nNobody will blame you for waiting five minutes. But from now on, save every minute. On the way, don't think about winning. Just watch the sea.",
       ],
     },
   },
@@ -312,36 +312,36 @@ export const CHOICE_DEPTH_3: Record<string, ChoiceDepthEntry> = {
   'M5-09': {
     offer: [
       d('own_hand', '제 손으로 들겠습니다. 누가 어느 쪽이든요.', "I'll raise my own hand. Whichever way anyone else goes.",
-        '그래. 표결은 손 하나 드는 거지만 그 손까지 오는 길이 표다. 위판 다섯 건, 그게 네 참여 실적이야.\n\n앞줄에 누가 앉든 뒤를 돌아보지 마라. 돌아보는 순간 네 손이 아니라 남의 손이 된다.',
-        "Good. A vote is raising one hand, but the road to that hand is the vote. Five auction lots, that's your record of taking part.\n\nWhoever sits in the front row, don't look back. The moment you look back it stops being your hand and becomes someone else's.",
+        '그래. 표결은 손 하나 드는 거지만 그 손까지 오는 길이 표다. 제주 위판장에 다섯 건, 그게 네 표 자격이야.\n\n앞줄에 누가 앉든 뒤를 돌아보지 마라. 돌아보는 순간 네 손이 아니라 남의 손이 된다.',
+        "Good. A vote is raising one hand, but the road to that hand is the vote. Five lots through the Jeju auction, that's your right to a hand.\n\nWhoever sits in the front row, don't look back. The moment you look back it stops being your hand and becomes someone else's.",
         { affinity: 0.04 }),
-      d('ask_rep', '평판이 표가 된다니요? 한 사람에 한 표 아닙니까?', "Reputation becomes votes? Isn't it one person, one vote?",
-        '손은 한 사람에 하나다. 다만 네 말을 듣고 손을 드는 사람이 있다. 그게 평판이다. (장부를 한 장 넘긴다.)\n\n위판에 꼬박꼬박 나오고 공동작업에 빠지지 않은 놈 말은 계원들이 듣는다. 그동안 네가 한 일이 오늘 남의 손에도 실린다는 뜻이야.',
-        "One hand per person. But some people raise theirs after listening to you. That's reputation. (He turns a page of the ledger.)\n\nThe members listen to someone who turned up at every auction and never missed communal work. What you've done all this time gets carried in other people's hands today too.",
+      d('ask_rep', '바깥 배가 손을 들어도, 그쪽 계원들이 괜찮답니까?', "Outside boats raising hands — their members don't mind?",
+        '싫어하는 사람도 있다. 그래서 다섯 번이다. 한 번 들렀다 가는 배한테는 손을 안 준다. (장부를 한 장 넘긴다.)\n\n그 위판장에 꼬박꼬박 낸 배는 그 바다에서 먹고사는 배다. 그 손은 그쪽 계원들도 받는다. 그동안 네가 한 일이 손이 된다는 뜻이야.',
+        "Some do mind. That's why it's five. A boat that calls in once and leaves doesn't get a hand. (He turns a page of the ledger.)\n\nA boat that keeps putting lots through that auction makes its living off that sea. Their members accept a hand like that. What you've done all this time becomes your hand.",
         { affinity: 0.03, flag: 'choice.m5_09_asked_rep' }),
       d('ask_hyeonsu', '도현수 씨는 어느 쪽에 손을 듭니까?', 'Which way is Do Hyeonsu voting?',
         '그걸 내가 알면 표결이 아니지. 그 애 손은 그 애 거다. (장부를 덮는다.)\n\n할애비라고 손자 손을 들어 주는 계였으면 벌써 망했다. 네 손이나 걱정해. 남의 손 세다가 제 손 드는 걸 잊는 놈도 있다.',
         "If I knew that, it wouldn't be a vote. His hand is his. (He closes the ledger.)\n\nA co-op where a grandfather raises his grandson's hand would have gone under long ago. Worry about your own hand. Some people get so busy counting other hands they forget to raise theirs.",
         { affinity: 0.02, flag: 'choice.m5_09_asked_hyeonsu' }),
       d('worried', '정옥선 씨 일로 머리가 복잡합니다. 그래도 손은 들겠습니다.', "My head's a mess over Okseon. I'll still raise my hand.",
-        '…안다. 그래서 표결 전까지 위판 다섯 건을 하라는 거다. 손을 움직이면 머리가 덜 시끄럽다.\n\n그 사람이 여기 있었으면 뭐라고 했겠냐. 얼음부터 나르라고 했겠지. 위판 하고, 손 들고, 그다음에 가. 순서가 있다.',
-        "...I know. That's why I'm telling you to do five auction lots before the vote. Keeping your hands busy quiets your head.\n\nIf she were here, what would she say? Carry the ice first, I expect. Do the lots, raise your hand, then go. There's an order to things.",
+        '…안다. 손을 움직이면 머리가 덜 시끄럽다. (장부를 덮는다.)\n\n그 사람이 여기 있었으면 뭐라고 했겠냐. 얼음부터 나르라고 했겠지. 연락 오면 그때 바로 가라. 그 전까지는 네 손으로 할 일 해.',
+        "...I know. Keeping your hands busy quiets your head. (He closes the ledger.)\n\nIf she were here, what would she say? Carry the ice first, I expect. When word comes, go straight away. Until then, do what your hands can do.",
         { affinity: 0.04, flag: 'choice.m5_09_worried' }),
     ],
     completeAdd: [
-      d('greet_other_side', '반대쪽에 손 드신 분들께 인사부터 하고 가겠습니다.', "I'll greet the people who voted the other way before I go.",
-        '…그래, 그게 맞다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다. (계장이 출입문 쪽을 가리킨다. 반대쪽에 손 든 사람들이 아직 남아 있다.)\n\n그 사람들도 바다 걱정하다 손을 든 거다. 인사하고 나서 병원으로 가.',
-        "...Right, that's proper. Whichever side, tomorrow morning we all stand in the same auction hall. (The chief points toward the door. People who voted the other way are still there.)\n\nThey raised their hands worrying about the sea too. Greet them, then go to the hospital.",
+      d('greet_other_side', '다른 쪽에 손 드신 분들께 인사부터 하고 가겠습니다.', "I'll greet the people who voted the other way before I go.",
+        '…그래, 그게 맞다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다. (계장이 출입문 쪽을 가리킨다. 다른 쪽에 손 든 사람들이 아직 남아 있다.)\n\n그 사람들도 바다 걱정하다 손을 든 거다. 인사하고 나서 배로 가.',
+        "...Right, that's proper. Whichever side, tomorrow morning we all stand in the same auction hall. (The chief points toward the door. People who voted the other way are still there.)\n\nThey raised their hands worrying about the sea too. Greet them, then go to your boat.",
         { affinity: 0.05, harborRep: 2, flag: 'choice.m5_09_greeted_other_side' }),
     ],
     completeReply: {
       hyeonsu_hand: [
-        '봤다. 그 애가 먼저 들었어. 네 쪽을 보고. (계장이 처음으로 그 애 이야기를 길게 한다.)\n\n분기 총회 때 너한테 반대표를 던진 게 그 애다. 그때도 이유는 말 안 했고 오늘도 안 할 거다. 그 애는 손으로 말한다. 오늘 그 손을 봤으면 된 거다.',
-        "I saw. He raised it first. Looking at your side of the room. (For the first time the chief talks about the lad at length.)\n\nHe's the one who voted against you at the quarterly meeting. He didn't give a reason then and he won't today either. That lad talks with his hands. If you saw that hand today, that's enough.",
+        '봤다. 그 애가 먼저 움직였어. 네 쪽을 보고. (계장이 처음으로 그 애 이야기를 길게 한다.)\n\n분기 총회 때 너한테 반대표를 던진 그 애다. 그때 한 말이라고는 싫어서가 아니라는 한마디였지. 오늘도 더는 안 할 거다. 그 애는 손으로 말한다. 오늘 그 손을 봤으면 된 거다.',
+        "I saw. He moved first. Looking your way. (For the first time the chief talks about the lad at length.)\n\nThat's the same lad who voted against you at the quarterly meeting. All he said then was that it wasn't because he disliked you. He won't say more today either. That lad talks with his hands. If you saw that hand today, that's enough.",
       ],
       hospital: [
-        '…쓰러졌다. 의식은 있어. 가 봐라. 표결은 끝났으니. (배편을 먼저 잡아 준다.)\n\n표결 소식은 네가 들고 가. 그 사람 귀에는 계 소식보다 네 목소리가 먼저 들어갈 거다. 좌판 걱정은 그다음이다. 지금은 얼굴부터 보여 줘.',
-        "…She collapsed. She's conscious. Go to her. The vote is done. (He books the crossing for me before I can ask.)\n\nTake the news of the vote with you. She'll hear your voice before any co-op news. The stall can wait. Right now, just let her see your face.",
+        '연락은 아직이다. 면회 풀리면 내가 먼저 전화하마. (울릉 가는 배편 시간표를 먼저 챙겨 준다.)\n\n표결 소식은 네가 들고 가. 그 사람 귀에는 계 소식보다 네 목소리가 먼저 들어갈 거다. 좌판 걱정은 그다음이다. 그때까지는 네 배 일 해라.',
+        "No word yet. When they allow visitors, I'll ring you first. (He hands me the ferry timetable for Ulleung before I can ask.)\n\nTake the news of the vote to her yourself. She'll hear your voice before any co-op news. The stall can wait. Until then, see to your boat's work.",
       ],
     },
   },

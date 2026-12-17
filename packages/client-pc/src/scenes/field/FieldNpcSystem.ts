@@ -20,7 +20,7 @@
  */
 import Phaser from 'phaser';
 import { Y_SORT } from './YSort.js';
-import { CHAR_SCALE, type CharConfig, type CharDir, type CharRole, type RegionTerrain } from '@tra/core';
+import { CHAR_SCALE, fishingLaneCells, type CharConfig, type CharDir, type CharRole, type RegionTerrain } from '@tra/core';
 import { dressedOf, trackSprite } from './WeatherDress.js';
 import { CharacterSprite, dirFromVelocity } from '../../ui/CharacterSprite.js';
 
@@ -49,6 +49,8 @@ export interface NpcFieldHost {
   canStep?(c0: number, r0: number, c1: number, r1: number): boolean;
   /** 339차 — 방파제 피복 띠(사석 · 테트라포드)인가. 낚시꾼이 상판 가장자리에서 띠를 넘겨 던질 자리를 찾는다 */
   armorAt?(c: number, r: number): boolean;
+  /** 398 — 낚시꾼이 찌를 던질 줄 자리(칸 번호 r × cols + c) — 매어 둔 배가 그 칸을 비켜 선다 */
+  reserveLane?(cells: number[]): void;
 }
 
 /** 337차 — 마을 사람 걸음 배율(큰 지도에서 주인공 걸음과 같이 올린다 — 씬이 타일 크기를 정할 때 넣는다) */
@@ -76,6 +78,10 @@ function hashStr(s: string): number {
 }
 
 const DIRS: CharDir[] = ['down', 'left', 'right', 'up'];
+/** 바라보는 쪽 → 칸 걸음 */
+function dirStep(dir: CharDir): { dc: number; dr: number } {
+  return { dc: dir === 'right' ? 1 : dir === 'left' ? -1 : 0, dr: dir === 'down' ? 1 : dir === 'up' ? -1 : 0 };
+}
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 // ═══════════════════════════════════════════════════════════════
@@ -394,7 +400,33 @@ export class StoryNpcActor {
         this.anchorC = this.fishSpot.c; this.anchorR = this.fishSpot.r;
         this.walker.teleportTo(this.anchorC, this.anchorR);
       }
+      // 398 — 찌를 던질 줄 자리(물이 이어지는 만큼 · 최대 6칸 + 양옆 한 칸)를 매어 둔 배가 비켜 선다
+      if (this.fishSpot && host.reserveLane) {
+        const sp = this.fishSpot, { dc, dr } = dirStep(sp.dir), s0 = sp.skip ?? 0;
+        host.reserveLane(fishingLaneCells(sp.c, sp.r, dc, dr, s0, this.waterRun(sp, dc, dr, s0), host.cols, host.rows));
+      }
     }
+  }
+
+  /** 낚시 자리에서 바라보는 쪽으로 피복 띠 너머 물이 이어지는 칸 수(최대 6) */
+  private waterRun(spot: { c: number; r: number }, dc: number, dr: number, s0: number): number {
+    let n = 0;
+    for (let k = 1; k <= 6; k++) { if (this.host.terrainAt(spot.c + dc * (s0 + k), spot.r + dr * (s0 + k)) !== 'water') break; n = k; }
+    return n;
+  }
+
+  /** 398 — 물에 든 찌 자리(던지는 중 · 기다리는 중만 · 월드 px). 없으면 null */
+  floatAt(): { x: number; y: number } | null {
+    if (this.behavior !== 'fishing' || (this.fish !== 'cast' && this.fish !== 'wait') || !this.shadow) return null;
+    return { x: this.shadow.x, y: this.shadow.y };
+  }
+
+  /** 398 — 지나가는 배가 찌에 닿았다: 그 자리에서 곧바로 감아 들인다(잃는 것 없음) */
+  boatRetrieve(): void {
+    if (this.fish !== 'cast' && this.fish !== 'wait') return;
+    if (this.shadow) this.fishTarget = { x: this.shadow.x, y: this.shadow.y };
+    this.shadow?.setScale(1);
+    this.fish = 'retrieve'; this.fishT = 0; this.fishDur = 520;
   }
 
   get x(): number { return this.walker.x; }
@@ -599,12 +631,10 @@ export class StoryNpcActor {
 
   private beginCast(): void {
     const spot = this.fishSpot!;
-    const dc = spot.dir === 'right' ? 1 : spot.dir === 'left' ? -1 : 0;
-    const dr = spot.dir === 'down' ? 1 : spot.dir === 'up' ? -1 : 0;
+    const { dc, dr } = dirStep(spot.dir);
     // 물이 이어지는 만큼(최대 6칸) 중 2칸 이상 떨어진 곳에 찌를 떨군다
     const s0 = spot.skip ?? 0;   // 339차 — 상판 가장자리 자리는 피복 띠를 넘겨 던진다
-    let maxK = 0;
-    for (let k = 1; k <= 6; k++) { if (this.host.terrainAt(spot.c + dc * (s0 + k), spot.r + dr * (s0 + k)) !== 'water') break; maxK = k; }
+    const maxK = this.waterRun(spot, dc, dr, s0);
     const k = s0 + Math.max(2, Math.min(maxK, 2 + Math.floor(Math.random() * Math.max(1, maxK - 1))));
     const tr = this.host.tr;
     const side = (Math.random() - 0.5) * tr * 0.8;

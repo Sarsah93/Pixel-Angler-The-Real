@@ -9,6 +9,8 @@
  * 표시(옛 답에서 그대로): choice.n10_1_asked_stock · choice.n10_pretend · choice.n10_2_asked_dispute · choice.n10_2_knew_him · choice.n10_story ·
  *   choice.n10_3_asked_measure · choice.n10_badge · choice.n10_4_asked_next · choice.n10_4_dawn_rod · choice.n10_sound.
  * N10-2는 끝까지 듣고 아는 사람에게 불리한 말은 못 하겠다고 하면 거절(실패)로 닫힌다.
+ * 주인공 말끝(397): 남궁현에게 해요체 — 창고 · 부두에서 단둘이 하는 말이다(M5 대회 접수처 · 심판석의 합니다체와 다르다). 「고맙습니다」 · 「죄송합니다」는 그대로.
+ * 남궁현의 짧은 말(「몇 밀리.」 · 「봤어.」 · 「질문은 여기까지.」)은 버릇으로 두고, 명사만 늘어놓던 줄(「야간 재고 정리. 시급이야.」)은 이었다.
  */
 
 import type { StoryTalkDef } from '../types/Story.js';
@@ -25,25 +27,25 @@ export const TALKS_N10: StoryTalkDef[] = [
     id: 'n10_1_offer', questId: 'N10-1', at: 'offer', npcId: N, start: 'start',
     nodes: {
       start: scene([
-        line(N, '야간 재고 정리. 시급이야.', "Night stocktaking. Paid by the hour.", { act: 'look_up' }),
+        line(N, '야간 재고 정리 일이야. 시급으로 준다.', "Night stocktaking. Paid by the hour.", { act: 'look_up' }),
         line(P, '밤새 하는 일인가요?', "Is it an all-night job?"),
-        line(N, '밤새. 새벽에 끝나.', "All night. Done at dawn."),
+        line(N, '밤새 하고, 새벽에 끝나.', "All night. Done at dawn."),
         line(P, '어디서요?', "Where?"),
-        line(N, '여기. 낚시용품 물류창고. 셔터 반쯤 올라간 데.', "Here. The tackle warehouse. The one with the shutter half up."),
+        line(N, '여기, 셔터 반쯤 올라간 낚시용품 물류창고야.', "Here. The tackle warehouse. The one with the shutter half up."),
         line(P, '저 말고도 일하는 분이 있어요?', "Is anyone else working besides me?"),
-        line(N, '나. 질문은 안 받아.', "Me. And no questions."),
+        line(N, '나 혼자야. 질문은 안 받아.', "Me. And no questions."),
         line(P, '(방금 대답은 해 주셨는데…)', "(He did just answer one, though...)"),
         line(N, '끝나는 새벽엔 부두가 비어. 낚시꾼이면 한 마리 하고 가.', "When it ends at dawn, the pier's empty. If you fish, catch one before you go."),
       ], {
         choices: [
           opt('night_ok', '밤새는 건 자신 있어요. 어디부터 옮겨요?', "I can handle all-nighters. Where do I start?", {
-            say: ['밤새는 건 자신 있습니다. 어디부터 옮기면 됩니까?', "I'm good at staying up all night. Where should I start moving things?"],
+            say: ['밤새는 건 자신 있어요. 어디부터 옮기면 돼요?', "I'm good at staying up all night. Where should I start moving things?"],
             next: 'night_ok' }),
           opt('stock', '재고 정리면 뭘 세는 거예요?', "What exactly do I count?", {
             say: ['재고 정리면 뭘 세는 거예요? 낚시 물건은 종류가 많을 텐데요.', "Stocktaking — what am I counting? Fishing gear comes in so many kinds."],
             next: 'stock' }),
           opt('joke', '질문 안 받는다는 것도, 물어보면 안 돼요?', "Can I ask about the no-questions rule?", {
-            say: ['질문은 안 받는다는 것도, 질문하면 안 됩니까?', "The no-questions rule — am I not allowed to ask about that either?"],
+            say: ['질문은 안 받는다는 것도, 질문하면 안 돼요?', "The no-questions rule — am I not allowed to ask about that either?"],
             next: 'joke' }),
         ],
         note: ['포항의 낚시용품 물류창고 야간 관리인 남궁현 씨가 밤새 재고 정리 일을 주겠다고 했다. 시급이고 새벽에 끝난다고, 질문은 안 받는다고 했다. 끝나는 새벽엔 부두가 비니 한 마리 하고 가라고 했다.',
@@ -60,7 +62,7 @@ export const TALKS_N10: StoryTalkDef[] = [
           "When I said I could handle an all-nighter, Hyeon said we'd see at dawn and raised the shutter halfway. Only one light was on inside. I couldn't leave until it was all moved."],
       }),
       stock: scene([
-        line(N, '바늘, 봉돌, 줄, 찌, 릴.', "Hooks, sinkers, line, floats, reels."),
+        line(N, '바늘, 봉돌, 줄, 찌, 릴 다 센다.', "Hooks, sinkers, line, floats, reels."),
         line(P, '바늘만 해도 종류가 많을 텐데요.', "Hooks alone must come in a lot of kinds."),
         line(N, '호수별로 이백 가지가 넘어.', "Over two hundred, by size."),
         line(P, '(선반 한 칸을 손가락으로 훑으신다. 먼지 하나 묻어나지 않는다.)', "(He runs a finger along a shelf. Not a speck of dust comes off.)"),
@@ -77,11 +79,11 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('follow', '장갑 끼고 따라갈게요', "I'll put on gloves and follow", {
-            say: ['네. 장갑 끼고 따라가겠습니다.', "Right. I'll put on gloves and follow you."],
+            say: ['네. 장갑 끼고 따라갈게요.', "Right. I'll put on gloves and follow you."],
             end: endTalk({ accept: true, offer: 'joke_question' }),
             note: ['질문 안 받는다는 것도 질문하면 안 되느냐고 물었다. 남궁현 씨는 하나는 봐준다며, 두 번째부터는 시급에서 깐다고 했다. 입꼬리가 아주 조금 움직였다.', "I asked whether I could ask about the no-questions rule. Hyeon let that one slide — from the second, it would come out of my wage. The corner of his mouth moved ever so slightly."] }),
           opt('first', '사실 밤새는 일은 처음이에요. 졸면요?', "Honestly, it's my first all-nighter. If I doze off?", {
-            say: ['그런데… 사실 밤새는 일은 처음입니다. 졸면 어떻게 합니까?', "But... honestly, it's my first all-night job. What if I doze off?"],
+            say: ['그런데… 사실 밤새는 일은 처음이에요. 졸면 어떻게 해요?', "But... honestly, it's my first all-night job. What if I doze off?"],
             next: 'first' }),
         ],
         note: ['남궁현 씨는 질문 하나는 봐준다고 했다. 두 번째부터는 시급에서 깐다고, 농담이 아니라고.',
@@ -105,7 +107,7 @@ export const TALKS_N10: StoryTalkDef[] = [
     id: 'n10_1_done', questId: 'N10-1', at: 'complete', npcId: N, start: 'start',
     nodes: {
       start: scene([
-        line(N, '수고. 일당.', "Good work. Your pay."),
+        line(N, '수고했다. 일당이야.', "Good work. Your pay."),
         line(P, '장부랑 선반, 맞춰 놨어요.', "The ledger and the shelves match now."),
         line(N, '봤어.', "I saw.", { act: 'nod' }),
         act(N, 'silence'),
@@ -116,19 +118,19 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('pretend', '아무것도 못 봤어요', "I didn't see a thing", {
-            say: ['아무것도 못 봤습니다.', "I didn't see anything."],
+            say: ['아무것도 못 봤어요.', "I didn't see anything."],
             next: 'pretend' }),
           opt('ask', '그 캐스팅, 어떻게 하신 거예요?', "That cast — how did you do it?", {
-            say: ['그 캐스팅, 어떻게 하신 겁니까?', "That cast of yours — how did you do it?"],
+            say: ['그 캐스팅, 어떻게 하신 거예요?', "That cast of yours — how did you do it?"],
             next: 'ask' }),
           opt('pay', '일당만 받을게요', "Just my day's pay, thanks", {
-            say: ['일당만 받겠습니다.', "I'll just take my pay."],
+            say: ['일당만 받을게요.', "I'll just take my pay."],
             end: endTalk({ complete: 'pay',
               lineKo: '그래. 그게 일이야.\n\n일한 만큼 받는 게 제일 깨끗해. 밤일이 또 생각나면 와. 셔터는 늘 반쯤 올라가 있어.',
               lineEn: "Right. That's the job.\n\nGetting paid for what you worked is the cleanest thing there is. If night work comes to mind again, come by. The shutter's always half up." }),
             note: ['일당만 받겠다고 했다. 남궁현 씨는 일한 만큼 받는 게 제일 깨끗하다며 돈을 세어 주었다. 돈을 세는 손이 창고 관리인의 손 같지 않았다.', "I said I'd just take my pay. Hyeon counted it out, saying that being paid for what you worked is cleanest. The hands counting it didn't look like a warehouse keeper's."] }),
           opt('order', '상자 쌓는 순서에도 법이 있더군요', "There's a rule even to how boxes are stacked", {
-            say: ['상자 쌓는 순서에도 법이 있더군요. 그걸 배우고 싶습니다.', "There's a method even to stacking the boxes. I'd like to learn it."],
+            say: ['상자 쌓는 순서에도 법이 있더군요. 그걸 배우고 싶어요.', "There's a method even to stacking the boxes. I'd like to learn it."],
             end: endTalk({ complete: 'stock_order',
               lineKo: '…눈은 있네. 많이 나가는 건 문 쪽, 무거운 건 아래, 먼저 들어온 건 앞.\n\n창고는 외우는 데가 아니야. 순서를 아는 데지. 다음 근무엔 장부부터 봐.',
               lineEn: "...You've got eyes. What sells most goes by the door, heavy goes low, what came in first goes in front.\n\nA warehouse isn't somewhere you memorise. It's somewhere you know the order. Next shift, look at the ledger first." }),
@@ -172,20 +174,20 @@ export const TALKS_N10: StoryTalkDef[] = [
         line(P, '분쟁이요? 대회에서요?', "A dispute? At the tournament?"),
         line(N, '그래. 증인이 필요해.', "Right. We need a witness."),
         line(P, '제가요?', "Me?"),
-        line(N, '그 자리에 너 있었잖아.', "You were there."),
+        line(N, '예선 때 계측대 옆에 너 있었잖아.', "You were right by the measuring board at the qualifier."),
         line(N, '규정대로만 말해. …아는 사람이라도.', "Say only what the rules say. ...Even if you know the person.", { act: 'look_away' }),
         line(P, '(아는 사람…? 그 선수 말인가.)', "(Someone I know...? That competitor?)"),
         line(N, '서기 전에 너도 규정대로 재고 놓아 봐. 두 번. 자가 손에 붙어야 말이 안 흔들려.', "Before you stand up there, measure and release by the rules yourself. Twice. The ruler has to feel natural in your hand, or your words will wobble."),
       ], {
         choices: [
           opt('dispute', '어느 쪽이 뭘 문제 삼은 거예요?', "Who's disputing what?", {
-            say: ['이의신청이라면, 어느 쪽이 뭘 문제 삼은 겁니까?', "If it's an appeal — who's objecting to what?"],
+            say: ['이의신청이라면, 어느 쪽이 뭘 문제 삼은 거예요?', "If it's an appeal — who's objecting to what?"],
             next: 'dispute' }),
           opt('know', '그 선수, 제가 아는 사람이에요', "I know that competitor", {
-            say: ['그 선수, 제가 아는 사람입니다. 그래도 제가 서야 합니까?', "That competitor is someone I know. Do I still have to be the one?"],
+            say: ['그 선수, 제가 아는 사람이에요. 그래도 제가 서야 해요?', "That competitor is someone I know. Do I still have to be the one?"],
             next: 'know' }),
           opt('by_rules', '본 대로, 규정대로만 말할게요', "I'll say what I saw, by the rules", {
-            say: ['본 대로, 규정대로만 말하겠습니다.', "I'll say only what I saw, by the rules."],
+            say: ['본 대로, 규정대로만 말할게요.', "I'll say only what I saw, by the rules."],
             next: 'by_rules' }),
         ],
         note: ['남궁현 씨가 대회 계측 분쟁에 증인이 필요하다며 나를 불렀다. 아는 사람이라도 규정대로만 말하라고 했다. 증언대에 서기 전에 나도 규정대로 두 번 재고 놓아 보라고 했다.',
@@ -211,12 +213,12 @@ export const TALKS_N10: StoryTalkDef[] = [
         line(N, '그건 내가 알아.', "I know that much.", { act: 'look_away' }),
       ], {
         choices: [
-          opt('stand', '…알겠어요. 서겠습니다', "...All right. I'll stand", {
-            say: ['…알겠습니다. 제가 서겠습니다.', "...All right. I'll be the one."],
+          opt('stand', '…알겠어요. 설게요', "...All right. I'll stand", {
+            say: ['…알겠어요. 제가 설게요.', "...All right. I'll be the one."],
             end: endTalk({ accept: true, offer: 'know_him' }),
             note: ['그 선수가 아는 사람이라고 했다. 남궁현 씨는 그래서 나여야 한다고, 편을 들면 그 사람도 나도 같이 잃는다고 했다. 그건 자기가 안다고 했다. 증언대에 서기로 했다.', "I said I knew the competitor. Hyeon said that was exactly why it had to be me — take sides and you lose both of you. He knew that, he said. I agreed to take the stand."] }),
           opt('cannot', '아는 사람한테 불리한 말은 못 하겠어요', "I can't say something against someone I know", {
-            say: ['죄송합니다. 아는 사람한테 불리한 말은… 못 하겠습니다.', "I'm sorry. I can't say something that goes against someone I know."],
+            say: ['죄송합니다. 아는 사람한테 불리한 말은… 못 하겠어요.', "I'm sorry. I can't say something that goes against someone I know."],
             next: 'refuse' }),
         ],
         note: ['남궁현 씨는 아는 사람 앞에서도 규정대로 말해야 증언에 무게가 있다고 했다. 어렵다는 걸 안다고, 계측대 쪽은 보지 않은 채 말했다.',
@@ -238,12 +240,12 @@ export const TALKS_N10: StoryTalkDef[] = [
         line(N, '누가 뭘 묻든, 네가 본 숫자만 대답해.', "Whoever asks whatever, answer only with the number you saw."),
       ], {
         choices: [
-          opt('ok', '알겠습니다', "Understood", {
-            say: ['알겠습니다. 본 숫자만 말하겠습니다.', "Understood. Only the number I saw."],
+          opt('ok', '알겠어요', "Understood", {
+            say: ['알겠어요. 본 숫자만 말할게요.', "Understood. Only the number I saw."],
             end: endTalk({ accept: true, offer: 'by_rules' }),
             note: ['본 대로 규정대로만 말하겠다고 했다. 남궁현 씨는 서명이 있는 계측 기록지를 보여 주며, 누가 뭘 묻든 내가 본 숫자만 대답하라고 했다.', "I said I'd speak only to what I saw, by the rules. Hyeon showed me the signed measurement sheet and told me to answer only with the number I saw, whoever asked."] }),
           opt('wrong', '그런데 규정이 틀렸으면요?', "But what if the rule is wrong?", {
-            say: ['그런데 규정이 틀렸으면요? 그때도 규정대로만 말합니까?', "But what if the rule itself is wrong? Do I still go only by the rule?"],
+            say: ['그런데 규정이 틀렸으면요? 그때도 규정대로만 말해요?', "But what if the rule itself is wrong? Do I still go only by the rule?"],
             next: 'wrong' }),
         ],
         note: ['남궁현 씨는 증인은 본 대로 말하는 것 하나만 하면 된다고 했다.', "Hyeon said a witness need only do one thing: say what they saw."],
@@ -274,19 +276,19 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('ask_20', '20년 전 이야기, 들려주세요', "Tell me about twenty years ago", {
-            say: ['20년 전 이야기, 들려주십시오.', "Please — tell me about twenty years ago."],
+            say: ['20년 전 이야기, 들려주세요.', "Please — tell me about twenty years ago."],
             next: 'past' }),
           opt('lesson', '규정 읽는 법, 심판 눈으로 배우고 싶어요', "Teach me to read rules like a judge", {
-            say: ['규정을 읽는 법, 심판 눈으로 배우고 싶습니다.', "I'd like to learn to read the rules with a judge's eye."],
+            say: ['규정을 읽는 법, 심판 눈으로 배우고 싶어요.', "I'd like to learn to read the rules with a judge's eye."],
             end: endTalk({ complete: 'lesson',
               lineKo: '규정은 사람을 위해 있어. 그걸 잊으면 규정이 사람을 잡아.\n\n자는 주둥이 끝부터 꼬리 끝까지, 꼬리는 펴서 대. 고기가 휘었으면 펴고 다시 재. 서두르지 마. 몇 밀리가 사람을 가른다.',
               lineEn: "Rules exist for people. Forget that, and the rules trap people.\n\nThe ruler goes from the tip of the snout to the tip of the tail, tail spread flat. If the fish is curved, straighten it and measure again. Don't rush. A few millimetres divide people." }),
             note: ['규정 읽는 법을 배우고 싶다고 했다. 남궁현 씨는 규정은 사람을 위해 있다고, 그걸 잊으면 규정이 사람을 잡는다고 했다. 자 대는 법을 하나하나 짚어 주었다.', "I asked to learn to read rules with a judge's eye. Hyeon said rules are there for people — forget that and they trap people. He went through how to lay the ruler, step by step."] }),
           opt('pay', '증인 수당은 있나요?', "Is there a witness fee?", {
-            say: ['증인 수당은 있습니까?', "Is there a fee for the witness?"],
+            say: ['증인 수당은 있어요?', "Is there a fee for the witness?"],
             next: 'pay' }),
           opt('no_fee', '수당은 사양할게요. 아는 사람한테 불리한 말을 했으니까요', "I'll pass on the fee. I spoke against someone I know", {
-            say: ['수당은 사양하겠습니다. 아는 사람한테 불리한 말을 했으니까요.', "I'll pass on the fee. I said something against someone I know."],
+            say: ['수당은 사양할게요. 아는 사람한테 불리한 말을 했으니까요.', "I'll pass on the fee. I said something against someone I know."],
             end: endTalk({ complete: 'no_fee',
               lineKo: '…규정대로 말한 건 불리한 말이 아니야. 있었던 일이지.\n\n안 받겠다면 안 받은 것도 적어 둔다. 그것도 규정이야.',
               lineEn: "...Speaking by the rules isn't speaking against anyone. It's what happened.\n\nIf you won't take it, I'll write down that you didn't. That's a rule too." }),
@@ -329,22 +331,22 @@ export const TALKS_N10: StoryTalkDef[] = [
       start: scene([
         line(N, '들었다. 대회 연다며.', "I heard. You're holding a tournament.", { act: 'look_up' }),
         line(P, '네. 재개관 기념으로요. 그래서 찾아왔어요.', "Yes. For the reopening. That's why I came to see you."),
-        line(N, '심판. 맡지.', "The judging. I'll take it."),
+        line(N, '심판은 맡지.', "The judging. I'll take it."),
         line(P, '…아직 부탁도 안 드렸는데요.', "...I haven't even asked yet."),
         line(N, '할 거였잖아. 20년 만이야.', "You were about to. Twenty years.", { act: 'look_sea' }),
         line(P, '20년 만에 대회장에 서시는 거네요.', "So it's your first tournament in twenty years."),
         line(N, '규정은 네가 정해. 네 대회니까. 나는 재기만 한다.', "You set the rules. It's your tournament. I just measure."),
-        line(N, '시범도 네가 보여. 세 마리. 참가자들은 그걸 보고 던진다.', "And you give the demonstration. Three fish. The entrants cast after watching you."),
+        line(N, '시범도 네가 세 마리 보여. 참가자들은 그걸 보고 던진다.', "And you give the demonstration. Three fish. The entrants cast after watching you."),
       ], {
         choices: [
           opt('write', '고맙습니다. 규정은 오늘 밤 안에 써 올게요', "Thank you. I'll write the rules tonight", {
-            say: ['맡아 주셔서 고맙습니다. 규정은 오늘 밤 안에 써 오겠습니다.', "Thank you for taking it on. I'll have the rules written by tonight."],
+            say: ['맡아 주셔서 고맙습니다. 규정은 오늘 밤 안에 써 올게요.', "Thank you for taking it on. I'll have the rules written by tonight."],
             next: 'write' }),
           opt('measure', '재기만 하신다는 건, 판정은 안 하신다는 거예요?', "Only measure — you won't make rulings?", {
-            say: ['재기만 하신다는 건, 판정은 안 하신다는 뜻입니까?', "When you say you'll only measure — do you mean you won't make the rulings?"],
+            say: ['재기만 하신다는 건, 판정은 안 하신다는 뜻이에요?', "When you say you'll only measure — do you mean you won't make the rulings?"],
             next: 'measure' }),
           opt('not_ready', '규정을 제가 정해도 될까요?', "Should I really be setting the rules?", {
-            say: ['규정을 제가 정해도 되겠습니까? 아직 그럴 자격이 있는지…', "Should I really be the one setting the rules? I'm not sure I've earned that..."],
+            say: ['규정을 제가 정해도 될까요? 아직 그럴 자격이 있는지…', "Should I really be the one setting the rules? I'm not sure I've earned that..."],
             next: 'not_ready' }),
         ],
         note: ['재개관 기념 대회를 연다고 알리자, 남궁현 씨는 내가 부탁하기도 전에 심판을 맡겠다고 했다. 20년 만이라고. 규정은 내가 정하고 자기는 재기만 한다며, 시범 세 마리는 내가 보이라고 했다.',
@@ -378,7 +380,7 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('decide', '알겠어요. 제가 정할게요', "All right. I'll decide", {
-            say: ['알겠습니다. 모르는 건 여쭤보고, 정하는 건 제가 하겠습니다.', "Understood. I'll ask what I don't know, and I'll do the deciding."],
+            say: ['알겠어요. 모르는 건 여쭤보고, 정하는 건 제가 할게요.', "Understood. I'll ask what I don't know, and I'll do the deciding."],
             end: endTalk({ accept: true, offer: 'not_ready' }),
             note: ['규정을 내가 정해도 되겠느냐고 했다. 남궁현 씨는 자격은 대회를 연 사람에게 있다며, 모르는 건 물으면 대답해 주겠지만 정하는 건 내가 하라고 했다. 자기가 정하면 편을 드는 거라고.', "I asked if I really had the right to set the rules. Hyeon said the right belongs to whoever opened the tournament — he'd answer my questions, but I would decide. If he decided, he'd be taking sides."] }),
           opt('strict', '심판이 깐깐하시면 참가자가 줄 텐데요', "A strict judge might scare entrants off", {
@@ -405,7 +407,7 @@ export const TALKS_N10: StoryTalkDef[] = [
     id: 'n10_3_done', questId: 'N10-3', at: 'complete', npcId: N, start: 'start',
     nodes: {
       start: scene([
-        line(N, '…대회 끝.', "...Tournament's over."),
+        line(N, '…대회 끝났다.', "...Tournament's over."),
         line(P, '수고하셨어요. 시범 세 마리도 다 채웠어요.', "Thank you for everything. I landed all three for the demonstration."),
         line(N, '봤어. 규정대로 올리더라.', "I saw. You landed them by the rules.", { act: 'nod' }),
         line(N, '20년 만에 심판석이었다.', "Twenty years, and I sat in the judge's seat again."),
@@ -418,19 +420,19 @@ export const TALKS_N10: StoryTalkDef[] = [
             say: ['배지가 오래된 것이더군요.', "That badge looks like an old one."],
             next: 'badge' }),
           opt('lesson', '규정, 심판 눈으로 검토해 주세요', "Look over my rules with a judge's eye", {
-            say: ['제가 정한 규정, 심판 눈으로 검토해 주십시오.', "Please look over the rules I set, with a judge's eye."],
+            say: ['제가 정한 규정, 심판 눈으로 검토해 주세요.', "Please look over the rules I set, with a judge's eye."],
             end: endTalk({ complete: 'lesson',
               lineKo: '세 줄 빼. 사람을 잡는 줄이야.\n\n어기면 실격, 어기면 실격, 어기면 실격. 그렇게 쓰면 규정이 아니라 덫이야. 하지 말라는 줄보다 어떻게 하라는 줄이 많아야 해.',
               lineEn: "Cut three lines. They're the kind that trap people.\n\nBreak it and you're out, break it and you're out, break it and you're out. Write it like that and it's not a rulebook, it's a snare. You want more lines saying how to do it than lines saying don't." }),
             note: ['내가 정한 규정을 검토해 달라고 했다. 남궁현 씨는 사람을 잡는 줄 세 줄을 빼라고 했다. 하지 말라는 줄보다 어떻게 하라는 줄이 많아야 한다고.', "I asked him to look over my rules. Hyeon told me to cut three lines that trap people — there should be more lines saying how than saying don't."] }),
           opt('pay', '심판 수당은 대회 예산에서 드릴게요', "Your fee will come from the tournament budget", {
-            say: ['심판 수당은 대회 예산에서 드리겠습니다.', "Your judging fee will come out of the tournament budget."],
+            say: ['심판 수당은 대회 예산에서 드릴게요.', "Your judging fee will come out of the tournament budget."],
             end: endTalk({ complete: 'pay',
               lineKo: '규정대로.\n\n수당을 받는 건 규정이고, 기금에 내는 건 내 마음이야. 장부에는 따로 적어. 둘이 섞이면 다음 심판이 헷갈려.',
               lineEn: "By the rules.\n\nTaking the fee is the rule; putting it back into the fund is my choice. Record them separately in the books. If the two get mixed, the next judge will be confused." }),
             note: ['심판 수당을 대회 예산에서 드리겠다고 했다. 남궁현 씨는 규정대로 받고는 그 자리에서 대회 기금에 다시 냈다. 받는 건 규정이고 내는 건 자기 마음이니 장부에 따로 적으라고 했다.', "I said his fee would come from the tournament budget. Hyeon took it by the rules and put it straight back into the fund — taking it was the rule, giving it back was his choice, so record them separately."] }),
           opt('thanks', '심판석에 앉아 주셔서, 대회가 대회가 됐어요', "With you in the seat, it became a real tournament", {
-            say: ['심판석에 앉아 주셔서, 이 대회가 대회가 됐습니다.', "Because you sat in the judge's seat, this tournament became a real one."],
+            say: ['심판석에 앉아 주셔서, 이 대회가 대회가 됐어요.', "Because you sat in the judge's seat, this tournament became a real one."],
             next: 'thanks' }),
         ],
         note: ['재개관 기념 대회가 끝났다. 시범 세 마리를 규정대로 올렸다. 남궁현 씨는 20년 만에 심판석에 앉았고, 이번에는 편을 들지 않았다고 했다.',
@@ -473,18 +475,18 @@ export const TALKS_N10: StoryTalkDef[] = [
         line(P, '…', '...'),
         line(N, '불 끄기 전에… 대를 꺼내지.', "Before I turn off the lights... I'll take out a rod.", { act: 'look_sea' }),
         line(P, '대를요? 남궁현 씨가요?', "A rod? You, Hyeon?"),
-        line(N, '옆에서 던져. 한 마리.', "Cast beside me. One fish."),
-        line(N, '포항 부두. 새벽 물 들어올 때.', "Pohang pier. When the dawn tide comes in."),
+        line(N, '옆에서 한 마리만 던져.', "Cast beside me. One fish."),
+        line(N, '포항 부두에서, 새벽 물 들어올 때.', "Pohang pier. When the dawn tide comes in."),
       ], {
         choices: [
           opt('beside', '옆에서 던질게요. 마지막 근무, 끝까지 같이해요', "I'll cast beside you. Let's see the last shift through", {
-            say: ['옆에서 던지겠습니다. 마지막 근무, 끝까지 같이 하겠습니다.', "I'll cast beside you. And I'll see your last shift through to the end."],
+            say: ['옆에서 던질게요. 마지막 근무, 끝까지 같이해요.', "I'll cast beside you. And I'll see your last shift through to the end."],
             next: 'beside' }),
           opt('next', '그만두시면, 그다음엔 어디로 가세요?', "After you quit — where will you go?", {
-            say: ['창고를 그만두신다고요? 그다음엔 어디로 가십니까?', "You're leaving the warehouse? Where will you go after that?"],
+            say: ['창고를 그만두신다고요? 그다음엔 어디로 가세요?', "You're leaving the warehouse? Where will you go after that?"],
             next: 'next' }),
           opt('dawn', '새벽 부두에서 던지시던, 그 대 말이에요?', "The rod you cast at dawn on the pier?", {
-            say: ['새벽 부두에서 던지시던, 그 대 말입니까?', "You mean the rod you were casting at dawn on the pier?"],
+            say: ['새벽 부두에서 던지시던, 그 대 말이에요?', "You mean the rod you were casting at dawn on the pier?"],
             next: 'dawn' }),
         ],
         note: ['남궁현 씨가 창고를 그만둔다고, 오늘 밤이 마지막 근무라고 했다. 불을 끄기 전에 처음으로 자기 대를 꺼내겠다며, 새벽 물 들어올 때 포항 부두에서 옆에서 한 마리 하자고 했다.',
@@ -519,11 +521,11 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('cast', '던져 볼게요', "I'll give it a cast", {
-            say: ['알겠습니다. 옆에서 던져 보겠습니다.', "All right. I'll cast beside you."],
+            say: ['알겠어요. 옆에서 던져 볼게요.', "All right. I'll cast beside you."],
             end: endTalk({ accept: true, offer: 'dawn_rod' }),
             note: ['새벽 부두에서 던지던 그 대냐고 물었다. 남궁현 씨는 못 본 걸로 하랬지 하고 코웃음을 쳤다. 그땐 몰래 던진 거고, 오늘은 남 옆에서 꺼내는 거라고 했다.', "I asked if it was the rod he'd cast at dawn on the pier. Hyeon snorted — hadn't he told me to forget it? That was casting in secret; today he'd take it out beside someone."] }),
           opt('noise', '제 캐스팅은 소리가 나는데, 괜찮을까요?', "My cast makes noise. Is that all right?", {
-            say: ['제 캐스팅은 소리가 납니다. 옆에서 던져도 되겠습니까?', "My cast makes a noise. Is it all right for me to cast beside you?"],
+            say: ['제 캐스팅은 소리가 나요. 옆에서 던져도 될까요?', "My cast makes a noise. Is it all right for me to cast beside you?"],
             next: 'noise' }),
         ],
         note: ['남궁현 씨는 그때는 몰래 던졌고 오늘은 꺼내는 거라며 짧게 코웃음을 쳤다.', "Hyeon gave a short snort: back then he'd cast in secret, today he was taking it out."],
@@ -545,7 +547,7 @@ export const TALKS_N10: StoryTalkDef[] = [
     id: 'n10_4_done', questId: 'N10-4', at: 'complete', npcId: N, start: 'start',
     nodes: {
       start: scene([
-        line(N, '…나란히 한 마리. 됐다.', "...One fish, side by side. That'll do."),
+        line(N, '…나란히 한 마리씩 올렸다. 됐다.', "...One fish, side by side. That'll do."),
         line(P, '남궁현 씨 캐스팅은 정말 소리가 없더라고요. 제 건 났는데.', "Your cast really makes no sound. Mine did."),
         line(N, '들었어.', "I heard."),
         line(N, '소리 나도 돼. 20년 전 나도 났어.', "It's fine if it makes a sound. Twenty years ago, mine did too."),
@@ -554,19 +556,19 @@ export const TALKS_N10: StoryTalkDef[] = [
       ], {
         choices: [
           opt('lesson', '소리 없는 캐스팅, 어깨가 아니라 손목이더군요', "A silent cast — it's the wrist, not the shoulder", {
-            say: ['소리 없는 캐스팅. 어깨가 아니라 손목이더군요.', "The silent cast. It's the wrist, not the shoulder, isn't it."],
+            say: ['소리 없는 캐스팅은, 어깨가 아니라 손목이더군요.', "The silent cast. It's the wrist, not the shoulder, isn't it."],
             end: endTalk({ complete: 'lesson',
               lineKo: '봤네. 손목이야. 그리고 놓는 순간.\n\n어깨로 던지면 대가 운다. 그게 소리야. 손목으로 던지고, 대가 펴질 때 놔. 일찍 놓으면 하늘로 가고, 늦게 놓으면 발밑에 꽂혀.',
               lineEn: "So you saw. It's the wrist. And the moment you let go.\n\nThrow from the shoulder and the rod cries. That's the sound. Throw from the wrist and release as the rod straightens. Too early and it flies at the sky; too late and it stabs at your feet." }),
             note: ['소리 없는 캐스팅은 손목이더라고 했다. 남궁현 씨는 봤다며, 어깨로 던지면 대가 우는 게 소리라고, 손목으로 던지고 대가 펴질 때 놓으라고 했다.', "I said the silent cast was in the wrist. Hyeon said I'd seen right — throw from the shoulder and the rod cries, that's the sound; throw from the wrist and let go as the rod straightens."] }),
           opt('sound', '소리 나도 된다는 말이 제일 남았어요', "It's fine if it makes a sound — that stayed with me", {
-            say: ['소리 나도 된다는 말이 제일 남았습니다.', "What stayed with me most was that it's fine if it makes a sound."],
+            say: ['소리 나도 된다는 말이 제일 남았어요.', "What stayed with me most was that it's fine if it makes a sound."],
             next: 'sound' }),
           opt('pay', '마지막 근무 일당은 주시는 거죠?', "You're paying for the last shift, right?", {
-            say: ['마지막 근무 일당은 주시는 거죠.', "You're paying me for the last shift, right?"],
+            say: ['마지막 근무 일당은 주시는 거죠?', "You're paying me for the last shift, right?"],
             next: 'pay' }),
           opt('not_work', '오늘은 일이 아니었으니, 일당은 사양할게요', "Today wasn't work. I'll pass on the pay", {
-            say: ['마지막 일당은 사양하겠습니다. 오늘은 일이 아니었으니까요.', "I'll pass on the last day's pay. Today wasn't work."],
+            say: ['마지막 일당은 사양할게요. 오늘은 일이 아니었으니까요.', "I'll pass on the last day's pay. Today wasn't work."],
             next: 'not_work' }),
         ],
         note: ['마지막 근무를 마치고 포항 부두에서 남궁현 씨와 나란히 한 마리를 했다. 그의 캐스팅에는 소리가 없었고 내 것은 소리가 났다. 소리 나도 된다고, 20년 전 자기도 났다고 했다.',
@@ -582,7 +584,7 @@ export const TALKS_N10: StoryTalkDef[] = [
           "I told him that it's fine if it makes a sound was what stayed with me. Hyeon said nobody had ever told him that, and held up his rod with a name carved in the grip."],
       }),
       pay: scene([
-        line(N, '창고에서. 마지막 일당.', "From the warehouse. The last pay."),
+        line(N, '창고에서 주는 마지막 일당이다.', "From the warehouse. The last pay."),
         act(N, 'give', { to: P }),
         line(N, '열쇠도 하나 넣었다. 기념이야.', "There's a key in there too. A keepsake."),
         line(P, '열쇠요?', "A key?", { act: 'receive' }),

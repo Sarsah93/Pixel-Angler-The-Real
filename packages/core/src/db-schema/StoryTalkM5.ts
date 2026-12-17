@@ -7,7 +7,9 @@
  * 인물 말투
  *  - 동명항 어촌계(계장 — 도현수의 할아버지): 짧게, 규칙으로 말한다 · 나를 「너」 · 「-다」 「-라」. 주인공은 부르는 말 없이 합니다체.
  *  - 바람: 떠돌이 조사 · 「자네」 · 「-지」 「-야」 「-군그래」 · 담배는 이 사람만(드물게).
- *  - 오세린(19): 밝고 경쟁심 많은 해요체 · 느낌표 · 나를 「초보 씨」라 놀린다(옛 「아저씨」 — 성별 부름말이라 바꿨다).
+ *  - 오세린(19): 밝고 경쟁심 많은 해요체 · 느낌표 · 나를 `{player} 씨`로 부르고 「초보 티 나요」로 놀린다(398 — 「초보 씨」는 별명이라 걷었다).
+ * 398차 — 387 점검 페이지(제주 장 41곳 · 정할 것 여섯 = 모두 「가」) 반영: 계장의 제주 출장 까닭 · 철을 말하는 받는 대사 · 반대 측 = 서귀포 해녀 ·
+ *  예선 · 결선은 제주 바다에서 · 첫 예약 떡밥 걷음 · 표결 장면(찬성 · 반대 · 기권을 고른다) · M5-09 받는 자리는 속초(병원 소식 먼저).
  *  - 유리아(33 · 한물간 MC): 매끄러운 해요체 · 「그쪽」 · 제 처지를 가볍게 비꼰다.
  *  - 남궁현(61 · 창고 야간 관리인 · 심판): 짧은 반말 · 「너」 · 규정 · 숫자로 말한다. 눈을 잘 들지 않는다.
  *  - 마라(19 · 꿈을 버린 친구): 말수가 적다 · 「…」 · 해요체 · 「그쪽」 · 제 얘기는 피하고 폴링 얘기로 돌린다.
@@ -43,6 +45,7 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(P, '소개장까지요. 감사합니다.', 'A letter, even. Thank you.'),
         line(C, '하나 더. 그쪽 창구는 방언을 쓴다. 못 알아들으면 세 번 물어라.', "One more thing. They speak dialect at that office. If you don't follow, ask three times."),
         line(C, '화내지 말고.', "And don't get angry."),
+        line(C, '나도 다음 달에 제주 내려간다. 제주 계장들 모임이 있어. 들어가거든 서귀포항에서 보자.', "I'm going down to Jeju myself next month. There's a gathering of the island's co-op chiefs. Once you're in, find me at Seogwipo harbour."),
       ], {
         choices: [
           opt('take_letter', '소개장 챙기겠습니다. 계 이름 걸고 가는 거니까요', "I'll take the letter. I'm going in under the co-op's name", {
@@ -55,8 +58,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['항비는 얼마나 됩니까? 연료값도 빠듯한데요.', "How much are the dues? Fuel's already tight."],
             next: 'dues' }),
         ],
-        note: ['제주로 떠나기 전에 어촌계에 들렀다. 운진항에 들어가면 입항 절차부터 밟고 항비를 내라며 소개장을 써 주었고, 창구에서 방언을 못 알아들으면 세 번 물으라고 했다.',
-          "I stopped by the co-op before leaving for Jeju. They'd written me a letter of introduction and told me to do the entry procedure and pay the dues at Unjin first — and if I couldn't follow the dialect at the office, to ask three times."],
+        note: ['제주로 떠나기 전에 어촌계에 들렀다. 운진항에 들어가면 입항 절차부터 밟고 항비를 내라며 소개장을 써 주었고, 창구에서 방언을 못 알아들으면 세 번 물으라고 했다. 계장도 다음 달 제주 계장 모임에 내려온다며 서귀포항에서 보자고 했다.',
+          "I stopped by the co-op before leaving for Jeju. They'd written me a letter of introduction and told me to do the entry procedure and pay the dues at Unjin first — and if I couldn't follow the dialect at the office, to ask three times. The chief was coming down to Jeju himself next month for a gathering of co-op chiefs, and said to find him at Seogwipo harbour."],
       }),
       letter: scene([
         line(C, '그래. 소개장은 종이 한 장이지만, 그 안에 계 이름이 들어 있다. 창구에서 그것부터 내밀어.', "Good. The letter's one sheet of paper, but the co-op's name is in it. Hand that over first."),
@@ -112,14 +115,13 @@ export const TALKS_M5: StoryTalkDef[] = [
     id: 'm5_01_done', questId: 'M5-01', at: 'complete', npcId: C, start: 'start',
     nodes: {
       start: scene([
-        line(P, '운진항에 들어왔습니다. 배도 묶었습니다.', "I'm in at Unjin. The boat's tied up."),
-        line(C, '들어왔지. 창구는 어땠냐.', "You're in, then. How was the office?"),
-        line(P, '소개장 덕에 하루는 번 것 같습니다.', 'The letter saved me a day, I think.'),
+        line(C, '왔냐. 운진항 창구는 어땠냐.', "You made it. How was the office at Unjin?", { act: 'look_up' }),
+        line(P, '소개장 덕에 줄은 안 섰습니다. 하루는 번 것 같습니다.', "Thanks to the letter I didn't have to queue. It saved me a day, I think."),
         line(C, '그럼 됐다.', "Then that's that."),
         act(C, 'give', { to: P }),
-        line(C, '제주까지 들어간 축하금이다. 항비하고 연료값 정도는 될 거다.', "Money to mark Jeju opening up. It should cover the dues and the fuel."),
+        line(C, '제주까지 들어간 축하금이다. 항비하고 연료값 정도는 될 거다.', "Something for making it all the way to Jeju. It should cover the dues and the fuel."),
         line(P, '축하금까지요?', 'A gift as well?', { act: 'receive' }),
-        line(C, '여기부터는 손님을 받는 쪽이야. 그 준비 하라고 주는 거다.', "From here on, you're the one taking guests. It's so you can get ready for that."),
+        line(C, '여기 손님은 속초 손님하고 다르다. 그건 차차 보자.', "Guests here aren't like Sokcho guests. We'll get to that in time."),
       ], {
         choices: [
           opt('dialect', '방언을 세 번 되물었습니다. 한 번은 웃었습니다', 'I asked three times about the dialect. I smiled once', {
@@ -132,16 +134,16 @@ export const TALKS_M5: StoryTalkDef[] = [
               lineEn: "Get used to that wind before you take Jeju guests. Salt wind eats line and metal fast. Rinse your reels in fresh water every evening." }),
             note: ['제주 바람이 짜다고 했더니, 그 바람에 익숙해져야 제주 손님을 받는다고 했다. 릴은 저녁마다 민물로 닦으라고 했다.',
               "I said the Jeju wind was salty. I was told I'd have to get used to it to take guests here, and to rinse my reels in fresh water every evening."] }),
-          opt('receipt', '항비 영수증입니다. 장부에 먼저 적어 두십시오', "Here's the dues receipt. Please log it first", {
-            say: ['항비 영수증입니다. 축하금은 계 장부에 먼저 적어 두십시오.', "Here's the receipt for the dues. Please put the gift in the co-op ledger first."],
+          opt('receipt', '축하금은 계 장부에 먼저 적어 두십시오', 'Please put the gift in the co-op ledger first', {
+            say: ['이 돈은 계 장부에 먼저 적어 두십시오. 계 이름으로 받은 거니까요.', "Please put this money in the co-op ledger first. It came under the co-op's name."],
             end: endTalk({ complete: 'receipt',
               lineKo: '…장부까지 챙기냐. 계원 다 됐다. 이 돈은 장부에 묶어 둘 돈이 아니라 네가 쓰라고 주는 돈이다. 첫 손님 태울 때 기름 걱정 없게.',
               lineEn: "...Minding the ledger too? You're a proper member now. This isn't money to tie up in a ledger — it's for you to use. So you won't worry about fuel with your first guests." }),
-            note: ['영수증을 내밀며 장부에 먼저 적어 달라고 했다. 장부까지 챙기냐며, 이 돈은 첫 손님 태울 때 쓰라는 돈이라고 다시 쥐여 주었다.',
-              "I handed over the receipt and asked for it to be logged first. Minding the ledger too, they said — and pressed the money back on me, for my first guests' fuel."] }),
+            note: ['축하금을 계 장부에 먼저 적어 달라고 했다. 장부까지 챙기냐며, 이 돈은 첫 손님 태울 때 쓰라는 돈이라고 다시 쥐여 주었다.',
+              "I asked for the gift to go in the co-op ledger first. Minding the ledger too, he said — and pressed the money back on me, for my first guests' fuel."] }),
         ],
-        note: ['운진항에 배를 묶었다고 알렸다. 제주 개방 축하금을 받았고, 여기부터는 손님을 받는 쪽이라는 말을 들었다.',
-          "I reported that the boat was tied up at Unjin. I got money to mark Jeju opening up, and was told that from here I'd be the one taking guests."],
+        note: ['서귀포항에서 계장을 만나 운진항에 배를 묶었다고 알렸다. 제주까지 들어온 축하금을 받았고, 여기 손님은 속초 손님과 다르다는 말을 들었다.',
+          "I found the chief at Seogwipo harbour and reported that the boat was tied up at Unjin. I got a gift for making it to Jeju, and was told that guests here aren't like the ones in Sokcho."],
       }),
       dialect: scene([
         line(C, '웃었으면 됐다. 화내면 항비가 오른다.', 'If you smiled, you did fine. Get angry and the dues go up.'),
@@ -165,35 +167,36 @@ export const TALKS_M5: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(B, '제주까지 왔군그래. 불턱은 봤나?', 'So you made it to Jeju. Have you seen a bulteok yet?', { act: 'look_up' }),
-        line(P, '불턱이요? 저기 돌담 둘러 놓은 자리 말씀이세요?', 'A bulteok? You mean that spot walled in with stones over there?'),
-        line(B, '해녀들이 물질 나가기 전후로 불 쬐던 자리야. 이 앞바다는 그 사람들 바다지.', "It's where the haenyeo warmed themselves by a fire, before and after diving. The sea out front is theirs.", { act: 'look_sea' }),
+        line(P, '불턱이요? 처음 듣는 말인데요.', "A bulteok? That's a new word to me."),
+        line(B, '해녀들이 물질 나가기 전후로 돌담 두르고 불 쬐던 자리야. 이 바닷가 어디에나 있었지.', "A ring of stone wall where the haenyeo warmed themselves at a fire, before and after diving. There used to be one all along this shore.", { act: 'look_sea' }),
+        line(B, '이 앞바다는 그 사람들 바다지.', 'The sea out front is theirs.'),
         line(P, '그 사람들 바다라면… 저는 못 들어가는 거예요?', "If it's theirs... does that mean I can't go in?"),
         line(B, '들어가는 건 되지. 다만 남의 바다에 들어갈 땐 예의가 있어.', "You can go in. But there's a courtesy to entering someone else's sea."),
         line(P, '어떤 예의요?', 'What kind of courtesy?'),
-        line(B, '물가에 표지석 박힌 거 봤지. 그 안쪽이 마을어업권이야. 그 마을이 가꾸는 바다.', "You've seen the marker stones by the water. Inside them is the village fishery. The sea that village tends."),
-        line(B, '캐는 건 그 밖에서만 하고, 세 개면 돼. 그리고 해녀가 보고 있거든 인사해.', "Gather only outside them. Three will do. And if a haenyeo is watching, greet her."),
+        line(B, '마을마다 앞바다를 나눠 가꿔. 그게 마을어업권이야. 해녀들이 물질하는 자리가 그 마을 바다지.', "Every village tends its own stretch of sea. That's the village fishery. Wherever the haenyeo dive, that's the village's sea."),
+        line(B, '제주 물가에서 세 개만 캐. 해녀들 물질하는 자리 앞은 비켜서. 그리고 해녀가 보고 있거든 인사해.', "Gather three on the Jeju shore, that's all. Keep clear of where the haenyeo are diving. And if one of them is watching, greet her."),
       ], {
         choices: [
-          opt('outside_only', '표지 밖에서만 캘게요. 손이 근질거려도요', "I'll gather only outside the markers. Even if my hands itch", {
-            say: ['표지 밖에서만 캘게요. 손이 근질거려도요.', "I'll gather only outside the markers. Even if my hands itch."],
+          opt('outside_only', '물질하는 자리는 비켜서 캘게요. 손이 근질거려도요', "I'll keep clear of where they dive. Even if my hands itch", {
+            say: ['해녀분들 물질하는 자리는 비켜서 캘게요. 손이 근질거려도요.', "I'll keep clear of where the haenyeo dive. Even if my hands itch."],
             next: 'outside' }),
           opt('ask_greet', '인사는 어떻게 해요? 고개만 숙이면 돼요?', 'How do I greet her? Is a bow enough?', {
             next: 'greet' }),
-          opt('owner_doubt', '바다에 주인이 어디 있어요. 표지 하나로요?', 'Since when does the sea have an owner? Because of a marker?', {
+          opt('owner_doubt', '바다에 주인이 어디 있어요. 마을이 정한다고요?', 'Since when does the sea have an owner? Because a village says so?', {
             next: 'owner' }),
         ],
-        note: ['불턱에서 바람 씨가 남의 바다에 들어가는 예의를 일러 주었다. 마을어업권 표지석 밖에서만 세 개를 캐고, 해녀가 보고 있으면 인사하라고 했다.',
-          "At the bulteok, Baram told me the courtesy of entering someone else's sea. Gather three outside the village-fishery marker stones, and greet any haenyeo who is watching."],
+        note: ['서귀포 바닷가에서 바람 씨가 불턱 이야기를 하며 남의 바다에 들어가는 예의를 일러 주었다. 제주 물가에서 세 개를 캐되 해녀들 물질하는 자리는 비켜서 캐고, 해녀가 보고 있으면 인사하라고 했다.',
+          "On the Seogwipo shore, Baram told me about the bulteok and the courtesy of entering someone else's sea. Gather three on the Jeju shore, keep clear of where the haenyeo dive, and greet any who are watching."],
       }),
       outside: scene([
-        line(B, '근질거려야 정상이야. 표지 안쪽이 더 좋아 보이는 건, 거기가 지켜진 바다라서야.', "Itching is normal. The inside looks better because it's a sea that's been looked after."),
+        line(B, '근질거려야 정상이야. 물질하는 자리가 더 좋아 보이는 건, 거기가 지켜진 바다라서야.', "Itching is normal. Where they dive looks better because it's a sea that's been looked after."),
         line(P, '지킨 사람이 따로 있다는 거군요.', 'Meaning someone else did the looking after.'),
         line(B, '그래. 그러니 그 바다는 그 사람들 거지.', "Right. So that sea is theirs.", { act: 'nod' }),
-        line(B, '밖에서 세 개만 캐면, 자네도 오늘은 이 바다 손님이 되는 거야.', "Three from outside. Do that and you're a guest of this sea today."),
+        line(B, '비켜서 세 개만 캐면, 자네도 오늘은 이 바다 손님이 되는 거야.', "Three, clear of them. Do that and you're a guest of this sea today."),
       ], {
         end: endTalk({ accept: true, offer: 'outside_only' }),
-        note: ['표지 밖에서만 캐겠다고 했다. 안쪽이 더 좋아 보이는 건 누군가 지켜 온 바다라서라는 말을 들었다.',
-          "I said I'd gather only outside the markers. The inside looks better, he said, because someone has looked after it."],
+        note: ['해녀들 물질하는 자리는 비켜서 캐겠다고 했다. 그 자리가 더 좋아 보이는 건 누군가 지켜 온 바다라서라는 말을 들었다.',
+          "I said I'd keep clear of where the haenyeo dive. Those spots look better, he said, because someone has looked after them."],
       }),
       greet: scene([
         line(B, '고개 숙이고, 손에 든 걸 보여 줘. 뭘 캤는지, 어디서 캤는지.', 'Bow, and show what you have in your hands. What you gathered, and where.'),
@@ -211,11 +214,11 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(B, '마을어업권은 그 마을이 대대로 가꾼 바다에 붙은 권리야. 전복 씨 뿌리고, 성게 걷어 내고, 쉬는 철 지키고.', "The village fishery is a right on a sea the village has tended for generations. Seeding abalone, clearing urchins, keeping the closed seasons."),
         line(P, '…그렇게까지 하는 줄은 몰랐어요.', "...I didn't know they went that far."),
         line(B, '주인 없다고 들어가는 놈이 제일 먼저 바다를 비워.', 'The ones who walk in saying it has no owner are the first to empty it.'),
-        line(B, '따지고 싶으면 따져. 캐는 건 밖에서 하고.', 'Argue if you want. Just do your gathering outside.'),
+        line(B, '따지고 싶으면 따져. 캐는 건 비켜서 하고.', 'Argue if you want. Just do your gathering clear of them.'),
       ], {
         end: endTalk({ accept: true, offer: 'owner_doubt' }),
-        note: ['바다에 주인이 어디 있느냐고 따졌다. 바람 씨는 웃지도 않고, 마을이 대대로 씨 뿌리고 철을 지킨 바다라며 따지는 건 좋지만 캐는 건 밖에서 하라고 했다.',
-          "I argued that the sea has no owner. Baram didn't smile: the village has seeded it and kept its seasons for generations, he said — argue all I like, but gather outside."],
+        note: ['바다에 주인이 어디 있느냐고 따졌다. 바람 씨는 웃지도 않고, 마을이 대대로 씨 뿌리고 철을 지킨 바다라며 따지는 건 좋지만 캐는 건 비켜서 하라고 했다.',
+          "I argued that the sea has no owner. Baram didn't smile: the village has seeded it and kept its seasons for generations, he said — argue all I like, but gather clear of them."],
       }),
     },
   },
@@ -225,9 +228,9 @@ export const TALKS_M5: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(B, '왔나. 몇 개 캤나?', 'Back, are you? How many did you get?'),
-        line(P, '세 개요. 표지석 세 개 확인하고, 그 밖에서만 캤어요.', 'Three. I checked all three marker stones and gathered only outside them.'),
+        line(P, '세 개요. 해녀분들 물질하는 데는 비켜서 캤어요.', 'Three. I kept clear of where the haenyeo were diving.'),
         line(B, '해녀는 봤고?', 'And the haenyeo?'),
-        line(P, '한 분이 지나가시면서 저를 보셨어요. 아무 말씀도 안 하시고요.', "One of them looked at me as she passed. She didn't say a word."),
+        line(P, '한 분이 물에서 나오시다가 저를 보셨어요. 아무 말씀도 안 하시고요.', "One of them looked at me as she came out of the water. She didn't say a word."),
         act(B, 'cig_light'),
         line(B, '아무 말 안 했으면 된 거야.', "If she said nothing, you're fine."),
         line(B, '남의 바다에 들어가는 예의, 그게 다야.', "That's all there is to the courtesy of someone else's sea."),
@@ -243,14 +246,14 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['바람 씨는 이런 예의를 누구한테 배우셨어요?', 'Baram, who taught you manners like these?'],
             next: 'teacher' }),
         ],
-        note: ['바람 씨에게 표지석 밖에서 세 개를 캤다고 전했다. 해녀 한 분이 말없이 나를 보고 지나갔다고 하자, 아무 말 안 했으면 된 거라고 했다.',
-          "I told Baram I'd gathered three outside the marker stones. When I said a haenyeo had looked at me without a word, he said that meant I was fine."],
+        note: ['바람 씨에게 물질하는 자리를 비켜서 세 개를 캤다고 전했다. 해녀 한 분이 물에서 나오다 말없이 나를 봤다고 하자, 아무 말 안 했으면 된 거라고 했다.',
+          "I told Baram I'd gathered three, clear of where the haenyeo dive. When I said one had looked at me without a word as she came out of the water, he said that meant I was fine."],
       }),
       bow: scene([
         line(B, '답이 없는 게 답이야. 다음에 또 인사해.', 'No answer is the answer. Greet her again next time.'),
         line(B, '두 번째도 답은 없을 거야. 세 번째쯤 고개를 끄덕이면, 그때부터 이 불턱 사람들이 자네를 알아.', "There'll be no answer the second time either. Around the third, if she nods, the people of this bulteok will know you from then on."),
       ], {
-        end: endTalk({ complete: 'bow', lineKo: '그때까지는 표지 밖이야. 잊지 말게.', lineEn: "Until then, it's outside the markers. Don't forget." }),
+        end: endTalk({ complete: 'bow', lineKo: '그때까지는 물질하는 자리 밖이야. 잊지 말게.', lineEn: "Until then, you stay clear of where they dive. Don't forget." }),
         note: ['인사했는데 답이 없었다고 하자, 답이 없는 게 답이라고 했다. 세 번째쯤 고개를 끄덕여 주면 그때부터 불턱 사람들이 나를 알 거라고 했다.',
           "When I said my greeting got no answer, he said no answer is the answer. If she nods around the third time, the bulteok will know me from then on."],
       }),
@@ -285,15 +288,16 @@ export const TALKS_M5: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(SR, '한치 잡으러 왔죠? 장비 보니까 딱 그런데요!', "You're here for swordtip squid, right? Your gear says so!", { act: 'peer' }),
-        line(P, '네. 도두항이 한치로 유명하다고 해서요.', 'Yes. I heard Dodu Port is famous for them.'),
-        line(SR, '유명하죠! 여름 밤에 집어등 켜면, 한치가 불빛 따라 떠요.', "It is! On summer nights, when the lamps go on, the squid rise to the light."),
+        line(P, '네. 이 앞이 여름밤엔 한치가 잘 붙는다고 해서요.', "Yes. I heard they bite well off here on summer nights."),
+        line(SR, '잘 붙죠! 여름 밤에 집어등 켜면, 한치가 불빛 따라 떠요.', "They do! On summer nights, when the lamps go on, the squid rise to the light."),
         line(P, '여기 자주 나오세요?', 'Do you come out here often?'),
         line(SR, '매일 밤이요! 저 오세린이에요. 대회 준비하거든요.', "Every night! I'm Oh Serin. I'm training for a tournament."),
         line(P, '대회요?', 'A tournament?'),
-        line(SR, '그 얘긴 이따가요. 오늘은 한치 세 마리만 같이 잡아요. 저는 하룻밤에 열 마리 잡거든요.', "Later. Tonight, let's just catch three squid together. I catch ten a night."),
+        line(SR, '그 얘긴 이따가요. 한치는 여름 밤이에요. 여름 오면 밤에 여기로 와요. 그때 같이 잡아요.', "Later. Swordtip squid are a summer-night thing. Come here at night once summer comes. We'll catch them together then."),
+        line(SR, '세 마리만요. 저는 하룻밤에 열 마리 잡거든요.', "Just three. I catch ten a night."),
         line(P, '열 마리요?', 'Ten?'),
         act(SR, 'laugh'),
-        line(SR, '네! 세 마리 갖고는 아직 멀었어요, 초보 씨는.', "Yep! Three is still a long way off for you, rookie."),
+        line(SR, '네! 세 마리 갖고는 아직 멀었어요, {player} 씨는. 초보 티 나요.', "Yep! Three's still a long way off for you, {player}. You look like a rookie."),
       ], {
         choices: [
           opt('catch_up', '열 마리라. 세 마리부터 따라가 볼게요', "Ten, huh. I'll start by chasing three", {
@@ -306,8 +310,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['초보는 좀 그렇네요. 저도 낚시 좀 했거든요.', "Rookie is a bit much. I've done my share of fishing, you know."],
             next: 'mister' }),
         ],
-        note: ['도두항에서 오세린 씨를 만났다. 대회를 준비한다는 열아홉 살인데, 여름 밤 집어등 아래서 한치 세 마리를 같이 잡자며 자기는 하룻밤에 열 마리를 잡는다고 했다.',
-          "At Dodu Port I met Oh Serin, nineteen and training for a tournament. She suggested we catch three swordtip squid together under the summer-night lamps — she catches ten a night, she said."],
+        note: ['서귀포항에서 오세린 씨를 만났다. 대회를 준비한다는 열아홉 살인데, 한치는 여름 밤이니 여름이 오면 집어등 아래서 세 마리를 같이 잡자며 자기는 하룻밤에 열 마리를 잡는다고 했다.',
+          "At Seogwipo harbour I met Oh Serin, nineteen and training for a tournament. Swordtip squid are a summer-night thing, she said — once summer comes we'd catch three together under the lamps. She catches ten a night."],
       }),
       catch_up: scene([
         line(SR, '세 마리면 제 기록 삼분의 일이에요. 그래도 따라오겠다는 말은 좋아요!', "Three is a third of my record. But I like that you want to keep up!"),
@@ -337,8 +341,8 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(SR, '제주에서 하는 낚시 대회요. 예선 거쳐서 결선 가는 거. 저는 이번에 꼭 결선 갈 거예요.', "A fishing tournament here in Jeju. Qualifier first, then the final. This time I'm making the final for sure."),
         line(SR, '그러려면 밤마다 한치로 손을 풀어야 해요. 한치는 빨리 걷어야 다음 놈이 붙거든요.', "So I warm up on squid every night. You have to bring them in fast so the next one comes."),
         line(P, '그래서 열 마리군요.', "Hence the ten."),
-        line(SR, '초보 씨도 나갈래요? 예선은 참가비만 내면 아무나 나가요.', "Want to enter too, rookie? Anyone can enter the qualifier, as long as they pay the fee."),
-        line(SR, '일단 오늘은 한치부터요!', 'But tonight, squid first!'),
+        line(SR, '{player} 씨도 나갈래요? 예선은 참가비만 내면 아무나 나가요.', "Want to enter too, {player}? Anyone can enter the qualifier, as long as they pay the fee."),
+        line(SR, '일단 여름엔 한치부터요!', 'But come summer, squid first!'),
       ], {
         end: endTalk({ accept: true, offer: 'ask_tourney' }),
         note: ['무슨 대회냐고 물었다. 예선을 거쳐 결선에 가는 제주 낚시 대회인데, 오세린 씨는 이번에 꼭 결선에 갈 거라며 예선은 참가비만 내면 누구나 나간다고 했다.',
@@ -346,14 +350,14 @@ export const TALKS_M5: StoryTalkDef[] = [
       }),
       mister: scene([
         act(SR, 'laugh'),
-        line(SR, '그럼 뭐라고 불러요? 선수님? 아직 한치 세 마리도 못 잡았는데요.', "Then what should I call you? Champ? You haven't even caught three squid yet."),
+        line(SR, '그럼 뭐라고 해요? 선수 티 난다고요? 아직 한치 세 마리도 못 잡았는데요.', "Then what should I say? That you look like a pro? You haven't even caught three squid yet."),
         line(P, '세 마리 잡으면요?', 'And once I catch three?'),
-        line(SR, '그럼 다시 생각해 볼게요. 그 전까지는 초보 씨예요. 억울하면 빨리 잡아요.', "Then I'll think about it. Until then, you're rookie. If that stings, catch them fast."),
+        line(SR, '그럼 세 마리 잡으면 초보 소리 뺄게요. 억울하면 빨리 잡아요.', "Then once you catch three, I'll drop the rookie talk. If that stings, catch them fast."),
         line(SR, '에기는 살짝요. 세게 튕기면 다 도망가요.', 'Flick the jig gently. Snap it hard and they all run.'),
       ], {
         end: endTalk({ accept: true, offer: 'mister' }),
-        note: ['초보라는 말에 토를 달았더니, 오세린 씨는 웃음을 참지도 않고 세 마리를 잡으면 다시 생각해 보겠다고 했다. 에기는 살짝 튕기라고 했다.',
-          "When I objected to being called a rookie, Serin laughed outright and said she'd reconsider once I'd caught three. Flick the jig gently, she said."],
+        note: ['초보 티 난다는 말에 토를 달았더니, 오세린 씨는 웃음을 참지도 않고 세 마리를 잡으면 초보 소리를 빼겠다고 했다. 에기는 살짝 튕기라고 했다.',
+          "When I objected to looking like a rookie, Serin laughed outright and said she'd drop the rookie talk once I'd caught three. Flick the jig gently, she said."],
       }),
     },
   },
@@ -409,13 +413,15 @@ export const TALKS_M5: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(C, '제주 손님 받을 생각은 있냐.', 'Do you mean to take guests out in Jeju?'),
-        line(P, '손님이요? 제 배에 말입니까?', 'Guests? On my boat?'),
-        line(C, '그래. 해양관광업 등록해라. 이제 네가 손님 받는 쪽이다.', "That's right. Register for marine tourism. From now on, you're the one taking guests."),
+        line(P, '배에 태우는 손님 말씀입니까?', 'Guests on the boat, you mean?'),
+        line(C, '배에 손님 태우는 건 낚시어선업으로 됐다. 안전교육도 그때 들었지.', "Taking guests out on the boat — that's covered by your angling-boat licence. You did the safety course back then."),
+        line(C, '제주는 다르다. 배 없이 갯바위 자리까지 데려가 앉히는 손님이 많아. 그건 해양관광업이다.', "Jeju's different. A lot of guests want taking out to a seat on the rocks, no boat. That's marine tourism."),
+        line(P, '배가 아니라 자리를 파는 거군요.', "So it's not a boat you sell. It's a spot."),
+        line(C, '자리하고, 그 자리에서 무사히 데려오는 거.', "A spot — and getting them back from it safe."),
         line(P, '등록만 하면 되는 겁니까?', "Is registering all it takes?"),
-        line(C, '안전교육이 여덟 시간 붙는다.', 'There\'s a safety course with it. Eight hours.'),
-        line(P, '여덟 시간이요…', 'Eight hours...'),
+        line(C, '안전교육이 여덟 시간 붙는다. 그때 들은 교육에 갯바위 구조가 더 붙는 거다.', "There's an eight-hour safety course with it. What you learned before, plus rescue off the rocks."),
         line(C, '예약부터 후기까지, 손님 한 사람을 끝까지 책임지는 일이다. 여덟 시간도 짧아.', "From booking to review, you answer for each guest start to finish. Eight hours is short for that."),
-        line(C, '그 전에 손님한테 보여 줄 자리부터 확인해 둬. 한치 두 마리면 된다.', "Before that, check the spot you'll show guests. Two swordtip squid will do."),
+        line(C, '그 전에 손님한테 보여 줄 자리부터 확인해 둬. 한치 두 마리면 된다. 한치는 여름 밤이니까 철 되면 네 손으로 먼저 올려 봐.', "Before that, check the spot you'll show guests. Two swordtip squid will do. Squid are a summer-night catch, so when the season comes, land them yourself first."),
         line(P, '제가 먼저 거기서 낚아 보라는 거군요.', 'So I should fish it myself first.'),
         line(C, '네가 거기서 낚아 봐야 손님도 낚는다.', "If you've caught there, your guests will too."),
       ], {
@@ -429,8 +435,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['제 낚시도 아직 서툰데, 남을 낚게 할 수 있을지 모르겠습니다.', "My own fishing is still clumsy. I don't know if I can get others to catch."],
             next: 'unsure' }),
         ],
-        note: ['해양관광업을 등록하고 안전교육 여덟 시간을 들으라는 말을 들었다. 그 전에 손님에게 보여 줄 자리를 한치 두 마리로 먼저 확인해 두라고 했다.',
-          "I was told to register for marine tourism and take the eight-hour safety course — and before that, to check the spot I'd show guests by catching two swordtip squid there myself."],
+        note: ['배에 태우는 손님은 낚시어선업으로 됐고, 제주는 갯바위 자리까지 데려가 앉히는 손님이 많아 해양관광업 등록이 따로 있다고 했다. 안전교육 여덟 시간에 갯바위 구조가 더 붙고, 그 전에 손님에게 보여 줄 자리를 한치 두 마리로 먼저 확인해 두라고 했다.',
+          "Taking guests on the boat was covered by my angling-boat licence, I was told, but in Jeju a lot of guests want seating out on the rocks — that needs marine tourism registration. The eight-hour safety course adds rescue off the rocks, and before that I'm to check the spot I'd show guests by landing two swordtip squid there myself."],
       }),
       learn: scene([
         line(C, '여덟 시간 중에 제일 지루한 게 구명조끼 입히는 시간이다. 그게 제일 중요하다.', "Of the eight hours, the dullest is putting life jackets on people. That's the most important part."),
@@ -457,14 +463,14 @@ export const TALKS_M5: StoryTalkDef[] = [
         ],
       }),
       fee: scene([
-        line(C, '등록은 네 이름으로 하는 거다. 네 돈으로 해라.', "The registration's in your name. Pay for it yourself."),
-        line(P, '…네.', '...Right.'),
-        line(C, '대신 끝나면 계에서 가방 하나는 챙겨 줄 거다. 손님 물건 넣는 가방이다.', "But when you're done, the co-op will put together a bag for you. A bag for guests' things."),
+        line(C, '등록비는 계에서 냈다. 이름만 네 이름이다.', "The co-op paid the registration. It's only your name on it."),
+        line(P, '…감사합니다.', '...Thank you.'),
+        line(C, '대신 교육은 네 몸으로 들어. 끝나면 계에서 가방 하나 챙겨 줄 거다. 손님 물건 넣는 가방이다.', "The course, though, you sit through yourself. When you're done, the co-op will put together a bag for you. A bag for guests' things."),
         line(C, '그건 네 것도 아니다. 손님 거다.', "And that isn't yours either. It's the guests'."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_fee' }),
-        note: ['등록비를 계에서 대 주느냐고 물었다가, 내 이름으로 하는 거니 내 돈으로 하라는 말을 들었다. 대신 끝나면 손님 물건 넣을 가방을 챙겨 준다고 했다.',
-          "I asked if the co-op would pay the fees and was told it's in my name, so I pay. When I'm done, though, they'll put together a bag for guests' things."],
+        note: ['등록비를 계에서 대 주느냐고 물었더니, 계에서 냈고 이름만 내 이름이라고 했다. 대신 교육은 내 몸으로 듣고, 끝나면 손님 물건 넣을 가방을 챙겨 준다고 했다.',
+          "I asked if the co-op would cover the fees. They already had, I was told — only the name was mine. The course I'd sit through myself, and afterwards there'd be a bag for guests' things."],
       }),
       unsure: scene([
         line(C, '네가 잘 낚는다고 손님이 낚는 게 아니다.', "You fishing well doesn't make your guests catch."),
@@ -491,15 +497,15 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(C, '네 것이 아니라 손님 것이니까. 손님 것은 늘 무겁다.', "Because it isn't yours — it's the guests'. Their things are always heavy."),
       ], {
         choices: [
-          opt('guide', '남이 낚게 하는 일. 처음이라 낯섭니다', "Helping others catch. It's new to me", {
-            say: ['제가 낚는 게 아니라 남이 낚게 하는 일이라니, 처음이라 낯섭니다.', "It's not me fishing but helping others catch. It feels strange, being new."],
+          opt('guide', '배에 태우는 거랑 갯바위에 앉히는 건 또 다르네요', "Taking them out on a boat and seating them on the rocks — not the same", {
+            say: ['배 위에서 태우는 거랑, 갯바위에 앉히는 건 또 다르네요.', "Taking people out on a boat and seating them on the rocks — it's a different thing."],
             end: endTalk({ complete: 'guide',
-              lineKo: '낯설어야 한다. 익숙한 가이드가 손님을 놓친다. 배에 오를 때 한 번, 내릴 때 한 번 머릿수를 세라. 그거 하나는 익숙해져도 된다.',
-              lineEn: "It should feel strange. The guide who's used to it is the one who loses a guest. Count heads once boarding and once getting off. That one thing, you can get used to." }),
-            note: ['남이 낚게 하는 일이 낯설다고 했다. 낯설어야 한다며, 배에 오를 때와 내릴 때 머릿수를 세라고 했다.',
-              "I said helping others catch felt strange. It should, I was told — and count heads boarding and getting off."] }),
-          opt('first_booking', '첫 예약이 들어왔는데, 아는 이름입니다', 'My first booking came in. A name I know', {
-            say: ['첫 예약이 들어왔는데, 이름을 보니 아는 사람입니다.', 'My first booking came in, and the name is someone I know.'],
+              lineKo: '다르지. 갯바위엔 난간이 없다. 자리에 앉힐 때 한 번, 데려올 때 한 번 머릿수를 세라. 그거 하나는 익숙해져도 된다.',
+              lineEn: "It is. The rocks have no rail. Count heads once when you seat them and once when you bring them back. That one thing, you can get used to." }),
+            note: ['배에 태우는 것과 갯바위에 앉히는 건 또 다르다고 했다. 갯바위엔 난간이 없다며, 앉힐 때와 데려올 때 머릿수를 세라고 했다.',
+              "I said seating guests on the rocks wasn't the same as taking them on the boat. The rocks have no rail, I was told — count heads when I seat them and when I bring them back."] }),
+          opt('first_booking', '손님 명부 첫 장은 비워 두겠습니다', "I'll leave the first page of the guest book blank", {
+            say: ['손님 명부 첫 장은 비워 두겠습니다. 첫 손님은 제 손으로 받고 싶어서요.', "I'll leave the first page of the guest book blank. I want to take the first guest myself."],
             next: 'booking' }),
           opt('rescue', '사람 건지는 법이 제일 오래 남았습니다', 'Learning to pull people out stayed with me most', {
             say: ['교육에서 사람 건지는 법이 제일 오래 남았습니다.', 'From the course, what stayed with me longest was how to pull a person out of the water.'],
@@ -513,15 +519,15 @@ export const TALKS_M5: StoryTalkDef[] = [
           "When I handed over my registration, I got a guide bag — spare life jackets, seasickness pills, a measuring board. Not mine, I was told; the guests'."],
       }),
       booking: scene([
-        line(C, '그럼 더 잘해야지. 아는 사람이 제일 무섭다.', "Then you'd better do even better. Someone you know is the scariest kind."),
-        line(P, '무섭다고요?', 'Scariest?'),
-        line(C, '모르는 손님은 한 번 실망하면 안 온다. 아는 손님은 실망해도 다시 와서 그 얘길 한다.', "A stranger who's let down just doesn't come back. Someone you know comes back and brings it up."),
+        line(C, '그래. 첫 손님 이름은 네 손으로 적어라.', "Good. Write the first guest's name in with your own hand."),
+        line(P, '누가 될지 모르겠습니다.', "I don't know who it'll be."),
+        line(C, '모르는 게 맞다. 첫 장은 기다리는 장이다.', "You're not meant to. The first page is the one you wait on."),
       ], {
         end: endTalk({ complete: 'first_booking',
-          lineKo: '명부에 아는 사이라고 따로 적지 마라. 손님은 다 손님이다.',
-          lineEn: "Don't mark them in the register as someone you know. Every guest is a guest." }),
-        note: ['첫 예약이 아는 이름이라고 하자, 아는 사람이 제일 무섭다며 명부에 따로 적지 말라고 했다. 손님은 다 손님이라고 했다.',
-          "When I said my first booking was a name I knew, I was told someone you know is the scariest — and not to note it in the register. Every guest is a guest."],
+          lineKo: '누구 이름이 오든 명부에 아는 사이라고 따로 적지 마라. 손님은 다 손님이다.',
+          lineEn: "Whoever's name comes, don't mark them in the register as someone you know. Every guest is a guest." }),
+        note: ['손님 명부 첫 장은 비워 두겠다고 했다. 계장은 첫 손님 이름은 내 손으로 적으라며, 누가 오든 손님은 다 손님이라고 했다.',
+          "I said I'd leave the first page of the guest book blank. Write the first guest's name in myself, the chief said — and whoever comes, every guest is a guest."],
       }),
     },
   },
@@ -533,14 +539,15 @@ export const TALKS_M5: StoryTalkDef[] = [
     id: 'm5_05_offer', questId: 'M5-05', at: 'offer', npcId: RIA, start: 'start',
     nodes: {
       start: scene([
-        line(RIA, '아, 마침 잘 왔어요. 낚시하는 분 찾고 있었거든요.', "Ah, good timing. I've been looking for someone who fishes."),
-        line(P, '저를요? 무슨 일인데요?', 'Me? What for?'),
+        line(RIA, '아, 마침 잘 왔어요. 유리아예요. 케이블에서 낚시 방송 하던. 기억 안 나도 괜찮아요, 다들 그래요.', "Ah, good timing. I'm Yu Ria — I used to do a fishing show on cable. It's fine if you don't remember. Nobody does."),
+        line(P, '저를 찾고 계셨어요? 무슨 일인데요?', 'You were looking for me? What for?'),
         line(RIA, '이번에 낚시공원 설명회가 열려요. 이 앞 갯바위에 공원을 짓는다는 거요.', "There's a briefing on a fishing park. They want to build one on the rocks out front."),
         line(P, '낚시공원이요. 좋은 일 아닌가요?', "A fishing park. Isn't that a good thing?"),
         line(RIA, '좋다는 사람도 있고, 아니라는 사람도 있죠. 그래서 취재를 부탁하려고요.', "Some say yes, some say no. That's why I want to ask you to report on it."),
         line(P, '취재요? 제가요?', 'Report on it? Me?'),
-        line(RIA, '저 예전에 방송 일 했거든요. 지금은… 뭐, 한물갔지만요.', "I used to work in broadcasting. These days... well, I'm past it.", { act: 'look_away' }),
-        line(RIA, '찬성, 반대 둘 다 들어 줘요. 찬성 쪽은 제가 자리를 만들고, 반대 쪽은 어촌계에 가면 들을 수 있어요.', "Hear both sides — for and against. I'll set up the 'for' side. For 'against', go to the fishing co-op."),
+        line(RIA, '방송은 한물갔어도, 사람 말 받아 적는 건 아직 할 줄 알거든요.', "My show's had its day, but I still know how to take down what people say.", { act: 'look_away' }),
+        line(RIA, '찬성, 반대 둘 다 들어 줘요. 찬성 쪽은 제가 자리를 만들게요.', "Hear both sides — for and against. I'll set up the 'for' side myself."),
+        line(RIA, '반대 쪽은 해녀회 어른들한테 가면 들을 수 있어요. 서귀포 물가 좌판에 부순덕 씨라고 계세요.', "For 'against', go to the haenyeo elders. There's a Bu Sundeok at a stall on the Seogwipo shore."),
         line(RIA, '그리고 예정지 조간대도 직접 세 번 훑어 봐요. 어느 쪽 편도 들지 말고요. 그게 제일 어려워요.', "And walk the tideline at the proposed site three times yourself. Without taking anyone's side. That's the hardest part."),
       ], {
         choices: [
@@ -553,8 +560,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['방송하시던 분이면, 왜 직접 안 하세요?', "If you were in broadcasting, why not do it yourself?"],
             next: 'ria' }),
         ],
-        note: ['유리아 씨가 낚시공원 설명회를 취재해 달라고 했다. 찬성 쪽은 자기가 자리를 만들고 반대 쪽은 어촌계에서 들으라며, 예정지 조간대를 세 번 훑고 어느 편도 들지 말라고 했다.',
-          "Yu Ria asked me to report on the fishing-park briefing. She'll set up the 'for' side; I'm to hear 'against' at the co-op, walk the proposed site's tideline three times, and take no side."],
+        note: ['케이블 낚시 방송을 하던 유리아 씨가 낚시공원 설명회를 취재해 달라고 했다. 찬성 쪽은 자기가 자리를 만들고 반대 쪽은 서귀포 물가의 해녀 부순덕 씨에게 들으라며, 예정지 조간대를 세 번 훑고 어느 편도 들지 말라고 했다.',
+          "Yu Ria, who used to host a fishing show on cable, asked me to report on the fishing-park briefing. She'll set up the 'for' side; I'm to hear 'against' from Bu Sundeok, a haenyeo on the Seogwipo shore, walk the proposed site's tideline three times, and take no side."],
       }),
       hear_out: scene([
         line(RIA, '좋아요. 끝까지 듣는 게 취재의 반이에요. 사람들은 처음 말보다 끝에 가서 진짜를 꺼내거든요.', "Good. Hearing people out is half of reporting. They bring out the real thing at the end, not the start."),
@@ -595,7 +602,7 @@ export const TALKS_M5: StoryTalkDef[] = [
       no_side: scene([
         line(RIA, '안 되죠. 그래서 제일 어렵다고 한 거예요.', "You can't. That's why I said it's the hardest part.", { act: 'peer' }),
         line(RIA, '편은 들어도 돼요. 적을 때만 빼요. 상대 말을 그쪽 사람이 읽어도 맞다고 할 만큼 적는 거요.', "You can take a side. Just leave it out when you write. Write the other side so their own people would say it's right."),
-        line(P, '그게 타당하게 적는 거군요.', "That's what writing it fairly means."),
+        line(P, '그쪽 사람이 읽어도 고개 끄덕이게요.', "So that their own people would nod reading it."),
         line(RIA, '네. 마음은 표결 날에 써요.', "Yes. Save your heart for the day of the vote."),
       ], {
         end: endTalk({ accept: true, offer: 'no_side' }),
@@ -611,7 +618,7 @@ export const TALKS_M5: StoryTalkDef[] = [
       start: scene([
         line(P, '찬성 쪽, 반대 쪽 다 듣고 왔어요. 조간대도 세 번 걸었고요.', "I've heard both sides. And I walked the tideline three times."),
         line(RIA, '수고했어요. 어디 봐요.', 'Good work. Let me see.', { act: 'peer' }),
-        line(RIA, '…둘 다 타당하게 적었네요. 그게 취재예요.', "...You've written both fairly. That's reporting."),
+        line(RIA, '…양쪽 다, 그 사람들이 읽어도 고개 끄덕이게 적었네요. 그게 취재예요.', "...Both sides — written so their own people would nod reading it. That's reporting."),
         line(P, '적는 게 제일 어려웠어요. 자꾸 한쪽으로 기울어서요.', 'Writing it was the hardest. I kept leaning one way.'),
         line(RIA, '다들 그래요. 결론은 표결이 내요. 그쪽 몫은 여기까지예요.', "Everyone does. The vote decides the outcome. Your part ends here."),
         line(RIA, '그래서, 그쪽은 어느 쪽이에요?', 'So — which side are you on?'),
@@ -631,8 +638,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['일자리 말한 분들 말도 오래 남았어요. 그분들도 바다 사람이더라고요.', "What the jobs side said stayed with me too. They were sea people as well."],
             next: 'both' }),
         ],
-        note: ['찬반 양쪽 이야기를 적어 유리아 씨에게 보여 주었다. 둘 다 타당하게 적었다며, 결론은 표결이 낸다고 했다.',
-          "I showed Ria what I'd written from both sides. Both fair, she said — the vote will decide the rest."],
+        note: ['찬반 양쪽 이야기를 적어 유리아 씨에게 보여 주었다. 양쪽 다 그 사람들이 읽어도 고개 끄덕이게 적었다며, 결론은 표결이 낸다고 했다.',
+          "I showed Ria what I'd written from both sides. Written so each side's own people would nod, she said — the vote will decide the rest."],
       }),
       sea: scene([
         line(RIA, '…그 말 방송에서는 하지 마요. 저한테는 해도 돼요.', "...Don't say that on air. You can say it to me."),
@@ -664,14 +671,12 @@ export const TALKS_M5: StoryTalkDef[] = [
     id: 'm5_06_offer', questId: 'M5-06', at: 'offer', npcId: NG, start: 'start',
     nodes: {
       start: scene([
-        line(NG, '선수 등록하러 왔나.', 'Here to register as a competitor?'),
-        line(P, '네, 예선에 나가려고 왔습니다. 그런데… 남궁현 씨가 여기 계실 줄은 몰랐습니다.', "Yes, for the qualifier. But... I didn't expect to find you here, Hyeon."),
-        line(NG, '심판은 나야.', "I'm the judge."),
-        line(P, '심판이요?', 'The judge?'),
-        line(NG, '참가비 내고, 계측 규정 읽어. 예선은 세 마리다.', 'Pay the entry fee and read the measuring rules. The qualifier is three fish.'),
+        line(NG, '선수 등록하러 왔나. 심판 남궁현이다.', "Here to register as a competitor? I'm the judge. Namgung Hyeon."),
+        line(P, '심판이요? …네, 예선에 나가려고 왔습니다.', "The judge? ...Yes, I've come for the qualifier."),
+        line(NG, '등록은 해 뒀다. 계측 규정 읽어. 예선은 세 마리다.', "You're on the list. Read the measuring rules. The qualifier is three fish."),
         line(P, '세 마리만 올리면 됩니까?', 'I just need to bring up three?'),
-        line(NG, '기준에 맞는 세 마리라야 해. 계측대에 올리면 내가 잰다.', "Three that meet the standard. Put them on the measuring board and I measure."),
-        line(NG, '봐주는 거 없다.', 'No favours.'),
+        line(NG, '기준에 맞는 세 마리라야 해. 25 안 되는 건 계측대에 올리지도 마. 제주 바다에서 잡은 것만 잰다.', "Three that meet the standard. Under twenty-five, don't even put it on the board. Only fish caught in Jeju waters get measured."),
+        line(NG, '계측대에 올리면 내가 잰다. 봐주는 거 없다.', "Put them on the board and I measure. No favours."),
       ], {
         choices: [
           opt('no_favor', '봐주시는 거 바라지 않습니다. 규정대로 재 주십시오', "I don't want favours. Measure by the rules", {
@@ -679,11 +684,12 @@ export const TALKS_M5: StoryTalkDef[] = [
           opt('ask_rules', '규정에서 제일 많이 걸리는 게 뭡니까?', 'What trips people up most in the rules?', {
             say: ['계측 규정에서 제일 많이 걸리는 게 뭡니까?', 'What do people fall foul of most in the measuring rules?'],
             next: 'rules' }),
+          // 398 — 창고 이야기는 포항에서 그를 만난 사람만(곁 이야기 「야간 근무」를 마치면 오르는 우호도)
           opt('ask_warehouse', '창고 일은 어떡하시고 여기 계십니까?', "What about the warehouse, with you here?", {
-            next: 'warehouse' }),
+            requires: { affinityMin: ['namgung_hyeon', 0.06] }, next: 'warehouse' }),
         ],
-        note: ['제주 대회 예선 심판석에 남궁현 씨가 앉아 있었다. 참가비를 내고 계측 규정을 읽은 뒤 기준에 맞는 세 마리를 계측대에 올리라며, 봐주는 건 없다고 했다.',
-          "Namgung Hyeon was in the judge's seat at the Jeju qualifier. Pay the fee, read the measuring rules, and put three fish that meet the standard on the board, he said — no favours."],
+        note: ['제주 대회 예선 심판석에 남궁현 씨가 앉아 있었다. 등록은 해 뒀으니 계측 규정을 읽고, 제주 바다에서 잡은 25cm가 넘는 세 마리를 계측대에 올리라며, 봐주는 건 없다고 했다.',
+          "Namgung Hyeon was in the judge's seat at the Jeju qualifier. I was on the list, he said — read the measuring rules and put three fish over twenty-five centimetres, caught in Jeju waters, on the board. No favours."],
       }),
       no_favor: scene([
         line(NG, '그 말은 계측대에서 다시 해. 말로는 다들 규정대로 하겠다고 해.', "Say that again at the board. Everyone says 'by the rules' with their mouth."),
@@ -706,15 +712,15 @@ export const TALKS_M5: StoryTalkDef[] = [
           "I asked what trips people up most. Fish at or under the legal size, and eyeballing, he said — measure with my own ruler first and release anything short on the spot."],
       }),
       warehouse: scene([
-        line(NG, '낮에는 창고 문 닫혀 있어. 내 일은 밤이야.', "The warehouse is shut by day. My work is at night."),
+        line(NG, '휴가 냈다. 일 년에 한 번, 이 대회 심판 보러 내려온다.', "I took leave. Once a year I come down to judge this tournament."),
         line(NG, '창고에선 상자를 세고, 여기선 고기를 잰다. 세든 재든 틀리면 안 되는 건 같아.', "There I count boxes, here I measure fish. Counting or measuring, you can't get it wrong either way."),
-        line(NG, '남 걱정 말고 참가비나 내고 와.', "Stop worrying about others and go pay your fee."),
+        line(NG, '남 걱정 말고 규정집이나 읽고 와.', "Stop worrying about others and go read the rulebook."),
       ], {
         choices: [
-          opt('pay', '네, 참가비 내고 오겠습니다', "Right, I'll go pay the fee", {
+          opt('pay', '네, 규정집부터 읽겠습니다', "Right, I'll read the rulebook first", {
             end: endTalk({ accept: true, offer: 'ask_warehouse' }),
-            note: ['창고 일은 어떡하고 여기 있느냐고 물었다. 낮에는 창고가 닫혀 있고, 상자를 세든 고기를 재든 틀리면 안 되는 건 같다고 했다.',
-              "I asked about the warehouse. It's shut by day, he said — and counting boxes or measuring fish, you can't get it wrong either way."] }),
+            note: ['창고 일은 어떡하고 여기 있느냐고 물었다. 일 년에 한 번 휴가를 내고 이 대회 심판을 보러 내려온다며, 상자를 세든 고기를 재든 틀리면 안 되는 건 같다고 했다.',
+              "I asked about the warehouse. He takes leave once a year to come down and judge this tournament, he said — and counting boxes or measuring fish, you can't get it wrong either way."] }),
           opt('familiar_face', '아는 얼굴이니 한 번쯤은 봐주실 줄 알았습니다', "I thought you might go easy on a familiar face", {
             say: ['아는 얼굴이니 한 번쯤은 봐주실 줄 알았습니다.', "I thought you might go easy on a familiar face, just once."],
             next: 'familiar' }),
@@ -743,6 +749,7 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(NG, '통과.', 'Pass.'),
         line(P, '…그게 다입니까?', "...That's it?"),
         line(NG, '규정대로. 결선에서 보자.', 'By the rules. See you in the final.'),
+        line(NG, '네 배 타고 온 도현수라는 녀석은 등록만 하고 안 왔더라. 할아버지 일 돕는다고.', "That Do Hyeonsu who came over on your boat put his name down and never showed. Helping his grandfather, he said."),
       ], {
         choices: [
           opt('rules', '규정대로. 그 말이 제일 무거웠습니다', "By the rules. Those words weighed the most", {
@@ -753,12 +760,12 @@ export const TALKS_M5: StoryTalkDef[] = [
             note: ['규정대로라는 말이 제일 무거웠다고 했다. 남궁현 씨는 무거워야 대회라며, 결선은 크기 하나로 가린다고 했다.',
               "I said 'by the rules' had weighed the most. It should, Hyeon said — the final is decided on size alone."] }),
           opt('ask_past', '창고에서 심판석까지, 무슨 일이 있으셨습니까', "From the warehouse to the judge's seat — what happened?", {
-            next: 'past' }),
+            requires: { affinityMin: ['namgung_hyeon', 0.06] }, next: 'past' }),
           opt('released_rest', '기준에 못 미친 고기들은 다 살려 보냈습니다', 'I released every fish that fell short', {
             next: 'released' }),
         ],
-        note: ['예선 세 마리를 계측대에 올렸다. 남궁현 씨는 말없이 재고 통과라고만 하더니, 규정대로, 결선에서 보자고 했다.',
-          "I put my three qualifier fish on the board. Hyeon measured them in silence and said only 'pass' — by the rules, see you in the final."],
+        note: ['예선 세 마리를 계측대에 올렸다. 남궁현 씨는 말없이 재고 통과라고만 하더니, 규정대로, 결선에서 보자고 했다. 도현수 씨는 등록만 하고 할아버지 일을 돕느라 오지 않았다고 했다.',
+          "I put my three qualifier fish on the board. Hyeon measured them in silence and said only 'pass' — by the rules, see you in the final. Hyeonsu, he said, had put his name down but stayed away to help his grandfather."],
       }),
       past: scene([
         act(NG, 'silence'),
@@ -794,7 +801,7 @@ export const TALKS_M5: StoryTalkDef[] = [
         line(MA, '마라예요. 세린이가 에깅 좀 가르쳐 주라고 부탁해서요.', "I'm Mara. I was asked to teach you egging. Serin asked me to."),
         line(P, '오세린 씨가요? 저한테는 아무 말 없었는데요.', "Serin did? She didn't say anything to me."),
         line(MA, '…그런 애예요.', "...That's how she is."),
-        line(MA, '무늬오징어는 가을 밤이면 이 앞 얕은 데로 들어와요.', "Bigfin reef squid. On autumn nights they come into the shallows. Right here off Seogwipo.", { act: 'look_sea' }),
+        line(MA, '무늬는 가을이에요. 찬 바람 불면 와요. 밤에, 이 앞 얕은 데로요.', "Bigfin squid are an autumn thing. Come when the wind turns cold. At night, into the shallows right here.", { act: 'look_sea' }),
         line(P, '마라 씨도 오세린 씨처럼 대회 나가세요?', 'Do you enter tournaments too, like Serin?'),
         line(MA, '저는 안 나가요, 대회.', "I don't. Tournaments.", { act: 'look_away' }),
         act(MA, 'silence'),
@@ -811,8 +818,8 @@ export const TALKS_M5: StoryTalkDef[] = [
             say: ['대회엔 왜 안 나가요? 에기 다듬는 손은 그대로 같은데요.', "Why don't you enter? The way you trim that jig, your hands look as good as ever."],
             next: 'quit' }),
         ],
-        note: ['서귀포에서 마라 씨를 만났다. 오세린 씨의 부탁으로 왔다며 가을 밤 얕은 곳의 무늬오징어 에깅을 봐 주겠다고 했지만, 자기는 대회에 안 나간다고 했다.',
-          "In Seogwipo I met Mara. She'd come because Serin asked and offered to watch my egging for bigfin reef squid in the autumn-night shallows — though she doesn't enter tournaments herself."],
+        note: ['서귀포에서 마라 씨를 만났다. 오세린 씨의 부탁으로 왔다며, 무늬오징어는 가을이니 찬 바람 불면 와서 에깅을 하라고, 폴링은 봐 주겠다고 했다. 자기는 대회에 안 나간다고 했다.',
+          "In Seogwipo I met Mara. She'd come because Serin asked. Bigfin squid are an autumn thing, she said — come when the wind turns cold and she'd watch my fall. She doesn't enter tournaments herself."],
       }),
       fall: scene([
         line(MA, '…네. 폴링만 봐요. 나머지는 그쪽 손이 할 거예요.', "...Okay. Just the fall. Your hands will do the rest."),
@@ -930,9 +937,10 @@ export const TALKS_M5: StoryTalkDef[] = [
       start: scene([
         line(NG, '결선이다.', "It's the final."),
         line(P, '예선 때보다 사람이 훨씬 많습니다.', 'Far more people than the qualifier.'),
-        line(NG, '이 대회 결선은 방어로 가린다. 80 이상이 기준이야.', "This tournament's final is decided on yellowtail. Eighty and up. That's the standard."),
-        line(P, '80센티요. 겨울 방어로요?', 'Eighty centimetres. Winter yellowtail?'),
-        line(NG, '겨울 방어야. 계측대에서 80이 안 되면 없는 고기다.', "Winter yellowtail. Under eighty on the board and it doesn't exist."),
+        line(NG, '결선은 방어 철, 겨울에 연다. 80 이상이 기준이야.', "The final runs in yellowtail season — winter. Eighty and up. That's the standard."),
+        line(P, '80센티요. 하루 안에 올려야 합니까?', 'Eighty centimetres. Do I have to land it in a single day?'),
+        line(NG, '이번 겨울 내내 계측대를 연다. 제주 바다에서 올린 놈 중에 제일 큰 놈 하나로 가린다.', "The board stays open all this winter. It comes down to the single biggest one landed in Jeju waters."),
+        line(NG, '계측대에서 80이 안 되면 없는 고기다.', "Under eighty on the board and it doesn't exist."),
         line(NG, '그리고 전화기는 꺼 둬.', 'And switch your phone off.'),
         line(P, '네.', 'Right.'),
         act(NG, 'silence'),
@@ -947,8 +955,8 @@ export const TALKS_M5: StoryTalkDef[] = [
           opt('never_eighty', '80 넘는 방어는 아직 올려 본 적이 없습니다', "I've never landed a yellowtail over eighty", {
             next: 'never' }),
         ],
-        note: ['겨울 결선은 방어 80cm 이상으로 가린다고 했다. 남궁현 씨는 전화기를 꺼 두라고 했다가, 잠깐 말을 멈추고는 켜 두라고 했다.',
-          "The winter final would be decided on yellowtail of eighty centimetres or more. Hyeon told me to switch off my phone — then paused, and told me to keep it on."],
+        note: ['결선은 겨울 내내 계측대를 열고, 제주 바다에서 올린 80cm가 넘는 방어 중 제일 큰 것으로 가린다고 했다. 남궁현 씨는 전화기를 꺼 두라고 했다가, 잠깐 말을 멈추고는 켜 두라고 했다.',
+          "The board would stay open all winter, and the final would go to the biggest yellowtail over eighty centimetres landed in Jeju waters. Hyeon told me to switch off my phone — then paused, and told me to keep it on."],
       }),
       over: scene([
         line(NG, '한 번이지. 그래서 결선이야.', "Only one. That's why it's the final."),
@@ -1011,7 +1019,8 @@ export const TALKS_M5: StoryTalkDef[] = [
         act(NG, 'silence'),
         line(NG, '결과는 나중에 들어. 가 봐.', 'Hear the results later. Go.'),
         act(NG, 'give', { to: P, item: 'qr_rod_tournament' }),
-        line(NG, '장비는 내가 챙긴다. 부상은 여기 있어.', "I'll see to your gear. Your prize is here."),
+        line(NG, '이건 결선까지 올라온 사람 몫이다. 대회 각인 대야.', "This is for everyone who made the final. A rod with the tournament engraving."),
+        line(NG, '순위는 숫자 나오면 알려 주마. 네 짐은 내가 챙겨 보낸다.', "I'll tell you the ranking when the numbers are in. I'll send your things on after you."),
       ], {
         choices: [
           opt('go_now', '결과는 됐습니다. 속초로 갑니다', 'Forget the results. I\'m going to Sokcho', {
@@ -1032,18 +1041,18 @@ export const TALKS_M5: StoryTalkDef[] = [
             note: ['내가 없어도 결과는 규정대로 정해 달라고 했다. 남궁현 씨는 기록지에 서명하며, 숫자는 자기가 지킬 테니 나는 사람한테 가라고 했다.',
               "I asked him to settle the result by the rules even if I was gone. Signing the record sheet, Hyeon said he'd guard the numbers — I should go to my person."] }),
         ],
-        note: ['방어를 계측대에 올리자 남궁현 씨가 네 방어라고 했다. 정옥선 씨가 쓰러졌다는 전화를 받았다고 하자, 결과는 나중에 듣고 가 보라며 장비와 부상을 챙겨 주었다.',
-          "When I put the yellowtail on the board, Hyeon said it was mine. When I told him about the call — Okseon had collapsed — he told me to hear the results later and go, and saw to my gear and prize."],
+        note: ['방어를 계측대에 올리자 남궁현 씨가 네 방어라고 했다. 정옥선 씨가 쓰러졌다는 전화를 받았다고 하자, 결과는 나중에 듣고 가 보라며 결선에 오른 사람 몫이라는 대회 각인 대를 건넸다. 짐은 챙겨 보내 준다고 했다.',
+          "When I put the yellowtail on the board, Hyeon said it was mine. When I told him about the call — Okseon had collapsed — he told me to hear the results later and go, handing me the engraved rod every finalist gets. He'd send my things on."],
       }),
       wait: scene([
         act(NG, 'silence'),
         line(NG, '…오 분.', '...Five minutes.'),
-        line(NG, '우승이다. 이제 가.', "You won. Now go."),
+        line(NG, '기록지 다 봤다. 네 게 제일 크다. 우승이다.', "I've been through the record sheets. Yours is the biggest. You won."),
       ], {
         end: endTalk({ complete: 'wait_result',
-          lineKo: '오 분 기다린 걸 탓할 사람은 없어. 그래도 지금부터는 일 분도 아껴. 가는 길에는 우승 생각 말고 바다만 봐.',
-          lineEn: "Nobody will blame you for waiting five minutes. But from now on, don't waste one. On the way, forget the win and watch the sea." }),
-        note: ['결과만 듣고 가겠다고 했다. 오 분 뒤 남궁현 씨는 우승이라며, 지금부터는 일 분도 아끼라고 했다.',
+          lineKo: '상금은 계좌로 간다. 오 분 기다린 걸 탓할 사람은 없어. 그래도 지금부터는 일 분도 아껴. 가는 길에는 우승 생각 말고 바다만 봐.',
+          lineEn: "The prize money goes to your account. Nobody will blame you for waiting five minutes. But from now on, don't waste one. On the way, forget the win and watch the sea." }),
+        note: ['결과만 듣고 가겠다고 했다. 오 분 뒤 남궁현 씨는 기록지를 다 보고 우승이라며, 지금부터는 일 분도 아끼라고 했다.',
           "I said I'd hear the result and go. Five minutes later Hyeon told me I'd won — and not to waste another minute from then on."],
       }),
     },
@@ -1051,31 +1060,35 @@ export const TALKS_M5: StoryTalkDef[] = [
 
   // ═══════════════════════════════════════════
   // M5-09 「총회 표결」 — 받는 자리(어촌계) · 메인
+  //  398 — 받는 자리는 속초(결선 중 전화를 받고 올라온 뒤 — 병원 소식 먼저 · 면회는 가족만).
+  //  제주 어촌계 총회 · 계장은 계장 모임으로 참관 · 바깥 배는 제주 위판장 다섯 건이 표 자격.
   // ═══════════════════════════════════════════
   {
     id: 'm5_09_offer', questId: 'M5-09', at: 'offer', npcId: C, start: 'start',
     nodes: {
       start: scene([
-        line(C, '왔냐. 다음 총회에서 낚시공원 안건 표결한다.', "You're here. At the next general meeting, we vote on the fishing park."),
-        line(P, '설명회 때 그 안건 말씀이군요.', 'The one from the briefing.'),
-        line(C, '그래. 네 평판이 표가 된다.', "That's it. Your standing becomes votes."),
-        line(P, '저도 손을 들 수 있습니까?', 'Can I raise my hand too?'),
-        line(C, '계원이면 든다. 그 전에 위판 다섯 건은 채워 와. 그게 네 참여 실적이다.', "Every member does. Before that, bring in five consigned lots. That's your participation record."),
-        line(P, '다섯 건이요. 알겠습니다.', 'Five lots. Understood.'),
-        line(C, '손은 네가 들어. 누구 눈치도 보지 말고.', "Raise your hand yourself. Without looking to anyone."),
-        line(P, '(정옥선 씨 생각이 자꾸 난다…)', '(I keep thinking about Okseon...)'),
+        line(C, '왔냐. 병원은 다녀왔냐.', "You're back. Have you been to the hospital?", { act: 'look_up' }),
+        line(P, '면회가 안 된답니다. 가족만요.', "They won't let me see her. Family only."),
+        act(C, 'silence'),
+        line(C, '…의식은 있다더라. 중환자실 나오면 연락 오게 해 놨다.', "...She's conscious, they say. I've seen to it that word comes when she's out of intensive care.", { act: 'look_away' }),
+        line(C, '그동안 네 할 일 해. 제주 총회가 다음 주다.', 'Until then, do your work. The Jeju general meeting is next week.'),
+        line(P, '설명회 때 그 낚시공원 말씀입니까?', 'About the fishing park from the briefing?'),
+        line(C, '그래. 그쪽 어촌계가 공원 안건을 표결한다. 나는 계장 모임으로 참관하러 내려가고.', "That's it. Their co-op is voting on the park. I'm going down to observe, with the chiefs' gathering."),
+        line(P, '저는 그쪽 계원이 아니라 손을 들 수 없잖습니까.', "But I'm not one of their members. I can't raise a hand."),
+        line(C, '이번 안건은 그 바다에서 위판한 바깥 배도 손을 들게 했다. 제주 위판장에 다섯 번 낸 배만.', 'For this motion, outside boats that sell into that sea get a hand too. Only boats that have put lots through the Jeju auction five times.'),
+        line(C, '그게 네 표 자격이다. 손은 네가 들어. 누구 눈치도 보지 말고.', "That's your right to vote. Raise your hand yourself. Without looking to anyone."),
       ], {
         choices: [
           opt('own_hand', '제 손으로 들겠습니다. 누가 어느 쪽이든요', "I'll raise my own hand. Whoever's on whichever side", {
             next: 'own' }),
-          opt('ask_rep', '평판이 표가 된다니요? 한 사람에 한 표 아닙니까?', "Standing becomes votes? Isn't it one person, one vote?", {
+          opt('ask_rep', '바깥 배가 손을 들어도, 그쪽 계원들이 괜찮답니까?', "Outside boats raising hands — their members don't mind?", {
             next: 'rep' }),
           opt('worried', '정옥선 씨 일로 머리가 복잡합니다. 그래도 손은 들겠습니다', "My head's full of Okseon. But I'll raise my hand", {
             say: ['정옥선 씨 일로 머리가 복잡합니다. 그래도 손은 들겠습니다.', "My head is a mess over Okseon. But I'll still raise my hand."],
             next: 'worried' }),
         ],
-        note: ['다음 총회에서 낚시공원 안건을 표결한다고 했다. 표결 전까지 위판 다섯 건으로 참여 실적을 채우고, 손은 누구 눈치도 보지 말고 내가 들라고 했다.',
-          "The fishing-park motion would be voted on at the next general meeting. Before then I'm to fill my participation record with five consigned lots — and raise my hand myself, without looking to anyone."],
+        note: ['결선을 두고 속초로 올라왔지만 정옥선 씨는 면회가 가족만 된다고 했다. 계장은 의식은 있다더라며, 그동안 내 할 일을 하라고 했다. 다음 주 제주 어촌계 총회가 낚시공원 안건을 표결하는데, 제주 위판장에 다섯 번 낸 바깥 배도 손을 들 수 있다고 했다.',
+          "I'd left the final and come up to Sokcho, but only family could see Okseon. She was conscious, the chief said, and until word came I should do my work. Next week the Jeju co-op would vote on the fishing park — and outside boats that had put five lots through the Jeju auction could raise a hand too."],
       }),
       own: scene([
         line(C, '그래. 표결은 손 하나 드는 거지만, 그 손까지 오는 길이 표다.', "Good. A vote is one raised hand, but the road to that hand is the vote."),
@@ -1088,16 +1101,16 @@ export const TALKS_M5: StoryTalkDef[] = [
           "I said I'd raise my own hand, whoever was on which side. The moment you look back, I was told, it becomes someone else's hand."],
       }),
       rep: scene([
-        line(C, '손은 한 사람에 하나다. 다만 네 말을 듣고 손을 드는 사람이 있다. 그게 평판이다.', "One hand per person. But some people raise theirs after listening to you. That's standing."),
-        line(C, '위판에 꼬박꼬박 나오고 공동작업에 안 빠진 놈 말은, 계원들이 듣는다.', "Members listen to someone who's turned up at every auction and never missed communal work."),
-        line(P, '그동안 한 일이 남의 손에도 실린다는 거군요.', "So what I've done rides on other people's hands too."),
+        line(C, '싫어하는 사람도 있다. 그래서 다섯 번이다. 한 번 들렀다 가는 배한테는 손을 안 준다.', "Some do mind. That's why it's five. A boat that calls in once and leaves doesn't get a hand."),
+        line(C, '그 위판장에 꼬박꼬박 낸 배는 그 바다에서 먹고사는 배다. 그 손은 그쪽 계원들도 받는다.', "A boat that keeps putting lots through that auction makes its living off that sea. Their members accept a hand like that."),
+        line(P, '그동안 한 일이 손이 되는 거군요.', 'So the work I put in becomes the hand.'),
         line(C, '그래.', "That's right.", { act: 'nod' }),
       ], {
         choices: [
-          opt('got_it', '그럼 위판부터 채우겠습니다', "Then I'll fill the auction lots first", {
+          opt('got_it', '그럼 제주 위판부터 채우겠습니다', "Then I'll fill my Jeju auction lots first", {
             end: endTalk({ accept: true, offer: 'ask_rep' }),
-            note: ['평판이 왜 표가 되느냐고 물었다. 손은 하나지만 내 말을 듣고 손을 드는 사람이 있다고, 그동안 한 일이 남의 손에도 실린다는 말을 들었다.',
-              "I asked how standing becomes votes. One hand each — but some raise theirs after listening to you; what I've done rides on others' hands too."] }),
+            note: ['바깥 배가 손을 들어도 그쪽 계원들이 괜찮으냐고 물었다. 싫어하는 사람도 있어서 다섯 번이라며, 그 바다에서 먹고사는 배의 손은 그쪽 계원들도 받는다고 했다.',
+              "I asked whether their members minded outside boats voting. Some do — that's why it's five, I was told; a boat that makes its living off that sea gets a hand they'll accept."] }),
           opt('ask_hyeonsu', '도현수 씨는 어느 쪽에 손을 듭니까?', 'Which way will Hyeonsu raise his hand?', {
             next: 'hyeonsu' }),
         ],
@@ -1114,67 +1127,115 @@ export const TALKS_M5: StoryTalkDef[] = [
       }),
       worried: scene([
         line(C, '…안다.', '...I know.', { act: 'look_away' }),
-        line(C, '그래서 표결 전까지 위판 다섯 건을 하라는 거다. 손을 움직이면 머리가 덜 시끄럽다.', "That's why I'm telling you to do five lots before the vote. Keep your hands busy and your head gets quieter."),
+        line(C, '손을 움직이면 머리가 덜 시끄럽다.', 'Keep your hands busy and your head gets quieter.'),
         act(C, 'silence'),
         line(C, '그 사람이 여기 있었으면 뭐라고 했겠냐. 얼음부터 나르라고 했겠지.', "If she were here, what would she say? Haul the ice first, she'd say."),
         line(P, '…그러셨을 겁니다.', '...She would have.'),
-        line(C, '위판 하고, 손 들고, 그다음에 가. 순서가 있다.', "Do the auctions, raise your hand, then go. There's an order to it."),
+        line(C, '연락 오면 그때 바로 가라. 그 전까지는 네 손으로 할 일 해.', "When word comes, go straight away. Until then, do what your hands can do."),
       ], {
         end: endTalk({ accept: true, offer: 'worried' }),
-        note: ['정옥선 씨 일로 머리가 복잡하다고 털어놓았다. 손을 움직이면 머리가 덜 시끄럽다며, 위판 하고 손 들고 그다음에 가라고, 순서가 있다고 했다.',
-          "I admitted Okseon was weighing on my mind. Keep your hands busy and your head quiets, I was told — auctions, the vote, then go; there's an order."],
+        note: ['정옥선 씨 일로 머리가 복잡하다고 털어놓았다. 손을 움직이면 머리가 덜 시끄럽다며, 연락이 오면 그때 바로 가라고 했다.',
+          "I admitted Okseon was weighing on my mind. Keep your hands busy and your head quiets, I was told — and when word comes, go at once."],
       }),
     },
   },
-  // M5-09 — 끝내는 자리
+  // M5-09 — 끝내는 자리 · 398 표결 장면(찬성 · 반대 · 기권을 내 손으로 고른다 — 도현수는 어느 갈래든 먼저 같은 쪽 · 결과는 하나)
   {
     id: 'm5_09_done', questId: 'M5-09', at: 'complete', npcId: C, start: 'start',
     nodes: {
       start: scene([
-        line(C, '표결 끝났다.', "The vote's over."),
-        line(P, '…', '...'),
-        line(C, '도현수가 같은 쪽이었지. 그거 봤나.', "Hyeonsu was on the same side as you. Did you see?"),
-        line(P, '…봤습니다.', '...I saw.'),
-        line(C, '울릉하고 인천 가는 뱃길이 열렸다. 다음엔 거기로 가 봐라.', "The routes to Ulleung and Incheon are open. That's where you go next."),
-        line(C, '그리고 병원부터 가 봐.', 'But go to the hospital first.'),
+        line('', '(제주 어촌계 총회장. 의장이 낚시공원 안건을 읽는다. 갯바위에 데크를 깔고 방파제 안쪽에 낚시 자리를 내는 안이다.)',
+          "(The Jeju co-op's general meeting. The chair reads out the fishing-park motion: decking over the rocks, and angling spots along the inside of the breakwater.)"),
+        line('', '(바깥 배 자리는 맨 뒷줄이다. 계장은 참관석에서 앞만 보고 있고, 앞줄 끝에 도현수 씨가 앉아 있다.)',
+          "(The outside boats sit in the back row. The chief watches from the observers' seats, eyes front. Hyeonsu sits at the end of a front row.)"),
+        line('', '(의장이 찬성하는 사람부터 손을 들라고 한다.)', '(The chair calls on those in favour to raise their hands first.)'),
       ], {
         choices: [
-          opt('hyeonsu_hand', '도현수 씨가 같은 쪽에 손을 들었습니다', 'Hyeonsu raised his hand on my side', {
-            say: ['도현수 씨가 저랑 같은 쪽에 손을 들었습니다. 처음입니다.', 'Hyeonsu raised his hand on the same side as me. For the first time.'],
-            next: 'hand' }),
-          opt('hospital', '병원 이야기부터 듣고 싶습니다', "I'd like to hear about the hospital first", {
-            next: 'hospital' }),
-          opt('greet_other_side', '반대쪽에 손 드신 분들께 인사부터 하고 가겠습니다', "I'll greet the ones who voted the other way first", {
-            end: endTalk({ complete: 'greet_other_side',
-              lineKo: '…그래, 그게 맞다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다. 그 사람들도 바다 걱정하다 손을 든 거다. 인사하고 나서 병원으로 가.',
-              lineEn: "...Yes, that's right. Whichever side, tomorrow morning we all stand in the same auction hall. They raised their hands worrying about the sea too. Greet them, then go to the hospital." }),
-            note: ['반대쪽에 손 든 사람들에게 인사부터 하고 가겠다고 했다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다며, 인사하고 나서 병원으로 가라고 했다.',
-              "I said I'd greet the people who voted the other way first. Whichever side, we'll all stand in the same auction hall tomorrow, I was told — greet them, then go to the hospital."] }),
+          opt('park_yes', '찬성에 손을 든다', 'Raise my hand in favour', {
+            say: ['(찬성에 손을 든다.)', '(I raise my hand in favour.)'], flags: ['choice.m5_park_yes'], next: 'yes' }),
+          opt('park_no', '반대에 손을 든다', 'Raise my hand against', {
+            say: ['(반대를 묻는 차례를 기다렸다가 손을 든다.)', '(I wait for the call against, then raise my hand.)'], flags: ['choice.m5_park_no'], next: 'no' }),
+          opt('park_abstain', '손을 들지 않는다', 'Keep my hands down', {
+            say: ['(찬성에도 반대에도 손을 들지 않는다.)', '(I raise my hand for neither side.)'], flags: ['choice.m5_park_abstain'], next: 'abstain' }),
         ],
-        note: ['표결이 끝났다. 도현수 씨가 나와 같은 쪽에 손을 들었고 울릉과 인천 뱃길이 열렸는데, 병원부터 가 보라는 말을 들었다.',
-          "The vote was over: Hyeonsu had raised his hand on my side, and the routes to Ulleung and Incheon were open. But I was told to go to the hospital first."],
+        note: ['제주 어촌계 총회에 바깥 배 자리로 앉았다. 의장이 낚시공원 안건을 읽고 찬성하는 사람부터 손을 들라고 했다.',
+          "I took my seat with the outside boats at the Jeju co-op's general meeting. The chair read the fishing-park motion and called for those in favour first."],
+      }),
+      yes: scene([
+        line('', '(손을 드는데, 앞줄의 도현수 씨 손이 먼저 올라가 있다. 돌아본 얼굴이 내 쪽이다.)',
+          "(As I raise my hand, Hyeonsu's is already up in the front row. The face that turns round is looking my way.)"),
+        line('', '(손이 다 세어지고 의장이 결과를 읽는다. 계장이 뒷줄로 걸어온다.)', '(The hands are counted and the chair reads the result. The chief walks back to my row.)'),
+        line(C, '찬성 쪽에 섰구나. 일자리 말이 남았던 모양이지.', "So you stood with the ayes. The talk of jobs stayed with you, then."),
+      ], {
+        next: 'result',
+        note: ['찬성에 손을 들었다. 앞줄의 도현수 씨 손이 먼저 올라가 있었고, 돌아본 얼굴이 내 쪽이었다.',
+          "I raised my hand in favour. Hyeonsu's hand was already up in the front row, and he'd turned to look my way."],
+      }),
+      no: scene([
+        line('', '(반대를 묻는 차례에 손을 드는데, 앞줄의 도현수 씨 손이 먼저 올라가 있다. 돌아본 얼굴이 내 쪽이다.)',
+          "(When the call against comes and I raise my hand, Hyeonsu's is already up in the front row. The face that turns round is looking my way.)"),
+        line('', '(손이 다 세어지고 의장이 결과를 읽는다. 계장이 뒷줄로 걸어온다.)', '(The hands are counted and the chair reads the result. The chief walks back to my row.)'),
+        line(C, '반대 쪽에 섰구나. 바다 쪽 말이 남았던 모양이지.', "So you stood with the noes. The talk of the sea stayed with you, then."),
+      ], {
+        next: 'result',
+        note: ['반대에 손을 들었다. 앞줄의 도현수 씨 손이 먼저 올라가 있었고, 돌아본 얼굴이 내 쪽이었다.',
+          "I raised my hand against. Hyeonsu's hand was already up in the front row, and he'd turned to look my way."],
+      }),
+      abstain: scene([
+        line('', '(찬성을 물을 때도 반대를 물을 때도, 앞줄의 도현수 씨는 두 손을 무릎에 올려 둔 채다. 먼저 손을 내려놓은 쪽은 그였다. 돌아본 얼굴이 내 쪽이다.)',
+          "(For the ayes and for the noes alike, Hyeonsu keeps both hands on his knees in the front row. He was the first to set his hands down. The face that turns round is looking my way.)"),
+        line('', '(손이 다 세어지고 의장이 결과를 읽는다. 계장이 뒷줄로 걸어온다.)', '(The hands are counted and the chair reads the result. The chief walks back to my row.)'),
+        line(C, '손을 안 든 것도 손이다. 양쪽 말이 다 들렸다는 얼굴이구나.', "Not raising a hand is a hand too. You've the look of someone who heard both sides."),
+      ], {
+        next: 'result',
+        note: ['손을 들지 않았다. 앞줄의 도현수 씨도 두 손을 무릎에 올려 둔 채였고, 먼저 손을 내려놓은 쪽은 그였다.',
+          "I raised my hand for neither side. Hyeonsu kept his hands on his knees too — he was the first to set them down."],
+      }),
+      result: scene([
+        line(C, '갯바위 쪽은 빼고, 방파제 안쪽만 공원으로 한다. 반으로 갈랐다.', "The rocks are out. Only the inside of the breakwater becomes the park. They split it down the middle."),
+        line(P, '…반으로요.', '...Down the middle.'),
+        line(C, '도현수가 같은 쪽이었지. 그거 봤나.', "Hyeonsu was on the same side as you. Did you see?"),
+        line(P, '…봤습니다.', '...I saw.'),
+        line(C, '표결 보고 간 수협 사람이 너를 찍었다. 울릉 쪽 여객선 낚시 손님하고, 인천 위판장 일이 있단다.', "A man from the fisheries co-op who watched the vote has his eye on you. There's ferry anglers out of Ulleung, and work at the Incheon auction."),
+        line(C, '둘 다 네 배를 쓰겠다더라.', 'He wants your boat for both.'),
+      ], {
+        choices: [
+          opt('hyeonsu_hand', '도현수 씨가 같은 쪽이었습니다', 'Hyeonsu was on my side', {
+            say: ['도현수 씨가 저랑 같은 쪽이었습니다. 처음입니다.', 'Hyeonsu was on the same side as me. For the first time.'],
+            next: 'hand' }),
+          opt('hospital', '병원 소식은 아직 없습니까?', 'Still no word from the hospital?', {
+            next: 'hospital' }),
+          opt('greet_other_side', '다른 쪽에 손 드신 분들께 인사부터 하고 가겠습니다', "I'll greet the ones who voted the other way first", {
+            end: endTalk({ complete: 'greet_other_side',
+              lineKo: '…그래, 그게 맞다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다. 그 사람들도 바다 걱정하다 손을 든 거다. 인사하고 나서 배로 가.',
+              lineEn: "...Yes, that's right. Whichever side, tomorrow morning we all stand in the same auction hall. They raised their hands worrying about the sea too. Greet them, then go to your boat." }),
+            note: ['다른 쪽에 손 든 사람들에게 인사부터 하고 가겠다고 했다. 어느 쪽이든 내일 아침엔 같은 위판장에 선다며, 인사하고 나서 배로 가라고 했다.',
+              "I said I'd greet the people who voted the other way first. Whichever side, we'll all stand in the same auction hall tomorrow, I was told — greet them, then go to my boat."] }),
+        ],
+        note: ['표결은 갯바위 쪽을 빼고 방파제 안쪽만 공원으로 하는 것으로 갈렸다. 도현수 씨가 나와 같은 쪽이었고, 표결을 보고 간 수협 사람이 울릉 여객선 낚시 손님과 인천 위판장 일에 내 배를 쓰겠다고 했다.',
+          "The vote split it: the rocks left out, only the inside of the breakwater made into the park. Hyeonsu had been on my side, and a man from the fisheries co-op who'd watched wanted my boat for ferry anglers out of Ulleung and work at the Incheon auction."],
       }),
       hand: scene([
-        line(C, '봤다. 그 애가 먼저 들었어. 네 쪽을 보고.', "I saw. He raised it first. Looking your way."),
-        line(C, '분기 총회 때 너한테 반대표를 던진 게 그 애다. 그때도 이유는 말 안 했고, 오늘도 안 할 거다.', "He's the one who voted against you at the quarterly meeting. He didn't say why then, and he won't today."),
+        line(C, '봤다. 그 애가 먼저 움직였어. 네 쪽을 보고.', "I saw. He moved first. Looking your way."),
+        line(C, '분기 총회 때 너한테 반대표를 던진 그 애다. 그때 한 말이라고는 싫어서가 아니라는 한마디였지. 오늘도 더는 안 할 거다.', "That's the same lad who voted against you at the quarterly meeting. All he said then was that it wasn't because he disliked you. He won't say more today either."),
         line(P, '…', '...'),
       ], {
         end: endTalk({ complete: 'hyeonsu_hand',
           lineKo: '그 애는 손으로 말한다. 오늘 그 손을 봤으면 된 거다.',
           lineEn: "He speaks with his hands. If you saw that hand today, that's enough." }),
-        note: ['도현수 씨가 같은 쪽에 손을 들었다고 하자, 처음으로 그 사람 이야기를 길게 들었다. 손으로 말하는 사람이니 오늘 그 손을 봤으면 된 거라고 했다.',
-          "When I said Hyeonsu had raised his hand on my side, I heard about him at length for the first time. He speaks with his hands, I was told; seeing that hand today was enough."],
+        note: ['도현수 씨가 같은 쪽이었다고 하자, 처음으로 그 사람 이야기를 길게 들었다. 손으로 말하는 사람이니 오늘 그 손을 봤으면 된 거라고 했다.',
+          "When I said Hyeonsu had been on my side, I heard about him at length for the first time. He speaks with his hands, I was told; seeing that hand today was enough."],
       }),
       hospital: scene([
-        line(C, '…쓰러졌다. 의식은 있어.', '...She collapsed. She\'s conscious.'),
-        line(P, '의식은 있으시군요…', "She's conscious, then..."),
-        line(C, '가 봐라. 표결은 끝났으니. 배편은 잡아 뒀다.', "Go. The vote's done. I've booked you passage."),
+        line(C, '연락은 아직이다.', 'No word yet.', { act: 'look_away' }),
+        line(C, '면회 풀리면 내가 먼저 전화하마.', "When they allow visitors, I'll ring you first."),
+        line(P, '…부탁드립니다.', "...Please do."),
       ], {
         end: endTalk({ complete: 'hospital',
-          lineKo: '표결 소식은 네가 들고 가. 그 사람 귀에는 계 소식보다 네 목소리가 먼저 들어갈 거다. 지금은 얼굴부터 보여 줘.',
-          lineEn: "You take the news of the vote. Your voice will reach her before any co-op news. For now, just let her see your face." }),
-        note: ['병원 이야기부터 듣고 싶다고 했다. 정옥선 씨는 쓰러졌지만 의식은 있다며, 배편을 잡아 주고 표결 소식은 내가 들고 가라고 했다.',
-          "I asked about the hospital first. Okseon had collapsed but was conscious; I was booked passage and told to carry the news of the vote to her myself."],
+          lineKo: '표결 소식은 네가 들고 가. 그 사람 귀에는 계 소식보다 네 목소리가 먼저 들어갈 거다. 그때까지는 네 배 일 해라.',
+          lineEn: "You take her the news of the vote. Your voice will reach her before any co-op news. Until then, see to your boat's work." }),
+        note: ['병원 소식은 아직 없느냐고 물었다. 연락은 아직이라며, 면회가 풀리면 계장이 먼저 전화해 주겠다고 했다. 표결 소식은 내가 들고 가라고 했다.',
+          "I asked whether there was any word from the hospital. Not yet, the chief said — he'd ring me first when visitors were allowed. The news of the vote was mine to take to her."],
       }),
     },
   },

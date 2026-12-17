@@ -28,14 +28,14 @@ export const TALKS_N07: StoryTalkDef[] = [
       start: scene([
         line(JK, '…찾았어.', "...Found it.", { act: 'look_up' }),
         line(P, '짐 강 씨? 뭘요?', "Jim? Found what?"),
-        line(JK, '도면. 영도 폐공방에서.', "The plans. In an abandoned workshop on Yeongdo."),
+        line(JK, '도면이야. 영도 폐공방에 있었어.', "The plans. In an abandoned workshop on Yeongdo."),
         line(P, '폐공방이요?', 'An abandoned workshop?'),
         line(JK, '루어 만들던 사람 공방이야. 비어 있었어. 도면만 남아 있었고.', "A lure maker's workshop. Empty. Only the plans were left."),
         line(P, '(접힌 종이를 꺼냈다가, 펼치지 않고 다시 넣는다.)', '(He takes out a folded sheet of paper, then puts it back without opening it.)'),
         line(JK, '시험 장소가 속초라고 적혀 있어.', "It says the test site was Sokcho."),
         line(JK, '같이 가. 대결하자. 같은 루어, 같은 자리.', "Come with me. Let's have a match. Same lure, same spot."),
         line(P, '대결이요?', 'A match?'),
-        line(JK, '세 마리.', "Three fish."),
+        line(JK, '세 마리씩이야.', "Three fish."),
       ], {
         choices: [
           opt('whose', '누구 도면이에요?', 'Whose plans are they?', {
@@ -48,13 +48,13 @@ export const TALKS_N07: StoryTalkDef[] = [
           "Jim said he'd found a lure maker's plans in an abandoned workshop on Yeongdo. They named Sokcho as the test site, and he wanted us to go there together for a three-fish match — same lure, same spot."],
       }),
       whose: scene([
-        line(JK, '일찍 간 사람.', "Someone who went too soon.", { act: 'look_sea' }),
+        line(JK, '일찍 간 사람 거야.', "Someone who went too soon.", { act: 'look_sea' }),
         line(JK, '누군지는 나중에 말해. 지금은 이게 진짜 물에서 도는지가 먼저야.', "Who, I'll tell you later. Right now what matters is whether this really swims in the water."),
       ], {
         choices: [
           opt('go', '알겠어요. 속초로 가요', "All right. Let's go to Sokcho", {
             end: endTalk({ accept: true, offer: 'ask_plan',
-              lineKo: '속초. 같은 루어, 같은 자리.',
+              lineKo: '속초로 가. 같은 루어로, 같은 자리에서.',
               lineEn: "Sokcho. Same lure, same spot." }),
             note: ['누구 도면인지 물었더니, 일찍 간 사람이라고만 했다. 누군지는 나중에 말하겠다고. 지금은 그게 진짜 물에서 도는지가 먼저라고.',
               "When I asked whose plans they were, he only said someone who went too soon. He'd tell me who later; first, he had to see whether it really swam."] }),
@@ -64,7 +64,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         note: ['도면의 주인은 일찍 간 사람이라고만 했다. 누군지는 나중에 말하겠다고.', "The plans belonged to someone who went too soon, he said. Who, he'd tell me later."],
       }),
       why_sokcho: scene([
-        line(JK, '도면에 그렇게 적혀 있어. 시험 장소 속초. 그 사람이 거기서 돌려 봤다는 거지.', "That's what the plans say. Test site: Sokcho. It means that's where they tried it out."),
+        line(JK, '도면에 시험 장소가 속초라고 적혀 있어. 그 사람이 거기서 돌려 봤다는 거지.', "That's what the plans say. Test site: Sokcho. It means that's where they tried it out."),
         line(JK, '만든 사람이 시험한 물에서 던져야 제대로 보여. 다른 물에선 다른 루어야.', "You only see it properly if you cast it in the water its maker tested it in. In other water, it's a different lure."),
         line(JK, '가자. 너 속초 물 알잖아.', "Let's go. You know Sokcho's water."),
       ], {
@@ -75,14 +75,14 @@ export const TALKS_N07: StoryTalkDef[] = [
       doubt: scene([
         line(JK, '상대가 되든 말든 상관없어. 나는 네 손을 봐야 돼.', "Whether you're a match for me doesn't matter. I need to see your hands."),
         line(P, '(내 손을 한참 본다. 무엇을 보는지는 말하지 않는다.)', "(He studies my hands for a long while. He doesn't say what he's looking for.)"),
-        line(JK, '이기고 지는 건 내가 정해. 넌 던지기만 해. 세 마리. 그거면 돼.', "I'll decide who wins and loses. You just cast. Three fish. That's all."),
+        line(JK, '이기고 지는 건 내가 정해. 넌 던지기만 해. 세 마리만 올려. 그거면 돼.', "I'll decide who wins and loses. You just cast. Three fish. That's all."),
       ], {
         end: endTalk({ accept: true, offer: 'doubt' }),
         note: ['내가 상대가 되겠느냐고 했더니, 짐 강 씨는 상관없다며 내 손을 봐야 한다고 했다. 무엇을 보는지는 말하지 않았다.',
           "When I asked if I'd even be a contest, Jim said it didn't matter — he needed to see my hands. He didn't say what he was looking for."],
       }),
       accept: scene([
-        line(JK, '그래. 루어는 준비해 놨어. 두 개. 똑같은 걸로.', "Good. I've got the lures ready. Two. Identical."),
+        line(JK, '그래. 루어는 똑같은 걸로 두 개 준비해 놨어.', "Good. I've got the lures ready. Two. Identical."),
         line(P, '(나무 루어다. 아직 칠도 하지 않았다.)', "(Wooden lures. Not even painted yet.)"),
         line(JK, '같은 루어면 손만 남아. 그걸 보고 싶은 거야. 속초 물에서.', "With the same lure, all that's left is the hands. That's what I want to see. In Sokcho's water."),
       ], {
@@ -162,7 +162,7 @@ export const TALKS_N07: StoryTalkDef[] = [
       start: scene([
         line(JK, '두 번째야.', "The second.", { act: 'look_sea' }),
         line(P, '포항이네요.', "So it's Pohang."),
-        line(JK, '포항 앞바다. 지그. 방어 한 마리.', "Off Pohang. Jigs. One yellowtail."),
+        line(JK, '포항 앞바다에서 지그로 방어 한 마리야.', "Off Pohang. Jigs. One yellowtail."),
         line(JK, '두 번째 조각이 여기 어딘가 있어.', "The second piece is somewhere around here."),
         line(P, '이번엔 같이 던지세요?', 'Are you casting this time?'),
         line(JK, '나는 또 안 던진다.', "I won't cast. Again.", { act: 'shake_head' }),
@@ -180,7 +180,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         line(JK, '그 사람 루어는 한데 안 남았어. 흩어졌지. 도면 하나, 지그 하나. 하나씩 찾는 거야.', "That person's lures didn't stay in one place. They scattered. One set of plans, one jig. I'm finding them one at a time."),
         line(JK, '두 번째는 지그야. 그 사람이 포항 물에 맞춰 만들었다고 나는 믿어.', "The second is a jig. I believe it was made for Pohang's water."),
         line(P, '믿는다고요?', 'You believe?'),
-        line(JK, '믿는 거지, 아직 본 건 아니야. 그래서 네 손이 필요해. 방어 한 마리.', "Believe. I haven't seen it yet. That's why I need your hands. One yellowtail."),
+        line(JK, '믿는 거지, 아직 본 건 아니야. 그래서 네 손이 필요해. 방어 한 마리면 돼.', "Believe. I haven't seen it yet. That's why I need your hands. One yellowtail."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_piece' }),
         note: ['두 번째 조각이 뭐냐고 물었다. 그 사람의 루어는 흩어져서, 도면 하나, 지그 하나씩 찾는 거라고 했다. 두 번째는 포항 물에 맞춘 지그라고 믿는다고.',
@@ -194,7 +194,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         choices: [
           opt('as_usual', '알겠어요. 평소대로 할게요', "All right. I'll do it like I always do", {
             end: endTalk({ accept: true, offer: 'ask_measure',
-              lineKo: '그래. 방어는 빠른 걸 좋아한다더라. 그것도 신경 쓰지 마. 네 박자로.',
+              lineKo: '그래. 방어는 빠른 걸 좋아한다더라. 그것도 신경 쓰지 마. 네 박자대로 해.',
               lineEn: "Good. They say yellowtail like it fast. Don't think about that either. Your own rhythm." }),
             note: ['무엇을 보는지 물었지만, 짐 강 씨는 끝나고 말하겠다고 했다. 지금 말하면 손이 의식한다고. 평소대로 내 박자로 하기로 했다.',
               "I asked what he'd be watching for, but Jim said he'd tell me after — tell me now and my hands would be self-conscious. I'd jig as I always do, in my own rhythm."] }),
@@ -206,7 +206,7 @@ export const TALKS_N07: StoryTalkDef[] = [
       unsure: scene([
         line(JK, '덜 익은 게 좋아. 다 익은 손은 버릇이 박혀서 안 보여.', "Not used to it is good. Practised hands have habits baked in. You can't see past them.", { act: 'nod' }),
         line(JK, '속초에서 네 손 봤어. 그걸로 충분해.', "I saw your hands in Sokcho. That's enough."),
-        line(JK, '포항 물은 깊어. 바닥 찍고 올리는 것만 잊지 마. 방어 한 마리.', "Pohang's water is deep. Just don't forget to touch bottom before you work it up. One yellowtail."),
+        line(JK, '포항 물은 깊어. 바닥 찍고 올리는 것만 잊지 마. 방어 한 마리면 돼.', "Pohang's water is deep. Just don't forget to touch bottom before you work it up. One yellowtail."),
       ], {
         end: endTalk({ accept: true, offer: 'unsure' }),
         note: ['지깅이 덜 익었다고 했더니, 짐 강 씨는 덜 익은 게 좋다고 했다. 다 익은 손은 버릇이 박혀서 안 보인다고. 포항 물은 깊으니 바닥 찍고 올리는 것만 잊지 말라고.',
@@ -236,7 +236,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         line(JK, '버티는 손도 봤어.', "I saw your hands hold on, too."),
         line(P, '(이번에도 짐 강 씨는 지그를 한 번도 던지지 않았다.)', "(Once again, Jim didn't cast his jig even once.)"),
         line(JK, '두 번째 조각도 네 손에 맞겠어.', "The second piece will suit your hands too."),
-        line(JK, '다음은 태안. 서프.', "Next is Taean. Surf."),
+        line(JK, '다음은 태안 서프야.', "Next is Taean. Surf."),
       ], {
         choices: [
           opt('lesson', '무엇을 재신 거예요? 알려 주세요', 'What were you measuring? Please tell me', { next: 'lesson' }),
@@ -296,7 +296,7 @@ export const TALKS_N07: StoryTalkDef[] = [
       start: scene([
         line(JK, '세 번째.', "The third.", { act: 'look_sea' }),
         line(P, '만리포네요. 파도가 높아요.', "Manripo. The waves are high."),
-        line(JK, '서프. 미노우. 농어 한 마리.', "Surf. Minnow. One sea bass."),
+        line(JK, '서프에서 미노우로 농어 한 마리야.', "Surf. Minnow. One sea bass."),
         line(P, '이번에도…', 'And this time too...'),
         line(JK, '나는 또 안 던져.', "I won't cast. Again."),
         line(P, '(예상은 했다.)', '(I saw that coming.)'),
@@ -312,9 +312,9 @@ export const TALKS_N07: StoryTalkDef[] = [
           "Manripo surf: Jim's third place. One sea bass, on a minnow. Once again he wouldn't cast. I'd seen that coming."],
       }),
       surf: scene([
-        line(JK, '파도 안쪽. 파도가 깨진 자리. 거품 밑에 먹이가 뒤집혀. 농어는 거기로 들어와.', "Inside the waves. Where they break. Bait gets churned up under the foam. That's where sea bass come in."),
+        line(JK, '파도 안쪽, 파도가 깨진 자리를 봐. 거품 밑에 먹이가 뒤집혀. 농어는 거기로 들어와.', "Inside the waves. Where they break. Bait gets churned up under the foam. That's where sea bass come in."),
         line(P, '(모래사장 쪽으로 흰 거품 줄이 길게 늘어서 있다.)', '(A long white line of foam stretches along the beach.)'),
-        line(JK, '거스르지 마. 파도랑 싸우면 진다. 네 손이 그걸 알아내는지 볼 거야. 한 마리.', "Don't fight it. Fight the waves and you lose. I'll see whether your hands figure that out. One fish."),
+        line(JK, '거스르지 마. 파도랑 싸우면 진다. 네 손이 그걸 알아내는지 볼 거야. 한 마리면 돼.', "Don't fight it. Fight the waves and you lose. I'll see whether your hands figure that out. One fish."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_surf' }),
         note: ['서프에서는 파도가 깨진 자리, 거품 밑에 먹이가 뒤집혀 농어가 들어온다고 했다. 파도랑 싸우면 진다고, 내 손이 그걸 알아내는지 보겠다고.',
@@ -369,7 +369,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         act(JK, 'silence'),
         line(JK, '그 사람은… 내 동생이었어.', "That person... was my younger brother."),
         line(P, '…동생이요?', '...Your brother?'),
-        line(JK, '네 번째는 제주. 에기.', "The fourth is Jeju. Egi.", { act: 'look_away' }),
+        line(JK, '네 번째는 제주야. 에기로.', "The fourth is Jeju. Egi.", { act: 'look_away' }),
       ], {
         choices: [
           opt('brother', '동생분 이야기, 더 듣고 싶어요', "I'd like to hear more about your brother", { next: 'brother' }),
@@ -427,7 +427,7 @@ export const TALKS_N07: StoryTalkDef[] = [
       start: scene([
         line(JK, '네 번째.', "The fourth.", { act: 'look_sea' }),
         line(P, '제주네요. 마지막이에요.', "Jeju. The last one."),
-        line(JK, '제주 에기. 무늬오징어 한 마리.', "Jeju. Egi. One bigfin squid."),
+        line(JK, '제주에서 에기로 무늬오징어 한 마리야.', "Jeju. Egi. One bigfin squid."),
         line(JK, '그러면 넷이 모여.', "Then all four are together."),
         line(P, '(짐 강 씨는 에기를 손바닥에 올려놓고 한참 보고 있었다.)', '(Jim has been holding an egi on his palm, looking at it for a long time.)'),
         line(JK, '동생 에기야. 이번에도 나는 안 던져.', "My brother's egi. This time too, I won't cast."),
@@ -445,7 +445,7 @@ export const TALKS_N07: StoryTalkDef[] = [
         act(JK, 'silence'),
         line(JK, '…모르겠어.', "...I don't know."),
         line(JK, '서른 해 동안 모으는 것만 생각했어. 모은 다음은 생각해 본 적이 없다.', "For thirty years I only thought about gathering them. I never once thought about after."),
-        line(JK, '오늘 올리면 생각날지도 몰라. 그러니까 올려. 무늬오징어 한 마리. 동생 에기로.', "Maybe it'll come to me if you land one today. So land one. One bigfin squid. On my brother's egi."),
+        line(JK, '오늘 올리면 생각날지도 몰라. 그러니까 동생 에기로 무늬오징어 한 마리 올려.', "Maybe it'll come to me if you land one today. So land one. One bigfin squid. On my brother's egi."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_after' }),
         note: ['넷이 모이면 그다음엔 어떻게 할 거냐고 물었다. 짐 강 씨는 서른 해 동안 모으는 것만 생각했다며, 모은 다음은 생각해 본 적이 없다고 했다. 오늘 올리면 생각날지도 모른다고.',
@@ -478,7 +478,7 @@ export const TALKS_N07: StoryTalkDef[] = [
       accept: scene([
         line(JK, '…그래. 그 말 들으니 이제 실감이 난다. 넷이라는 게.', "...Right. Hearing you say it, it finally feels real. That there'll be four."),
         act(JK, 'sigh'),
-        line(JK, '제주 물은 맑아. 오징어가 다 봐. 사람 그림자까지. 발소리 줄이고 던져. 한 마리.', "Jeju's water is clear. The squid see everything. Even your shadow. Step quietly and cast. One squid."),
+        line(JK, '제주 물은 맑아. 오징어가 다 봐. 사람 그림자까지. 발소리 줄이고 던져. 한 마리면 돼.', "Jeju's water is clear. The squid see everything. Even your shadow. Step quietly and cast. One squid."),
       ], {
         end: endTalk({ accept: true, offer: 'accept' }),
         note: ['넷을 모으는 자리, 끝까지 함께하겠다고 했다. 짐 강 씨는 짐을 내려놓듯 숨을 내쉬며, 제주 물은 맑아 오징어가 그림자까지 다 보니 발소리를 줄이고 던지라고 했다.',

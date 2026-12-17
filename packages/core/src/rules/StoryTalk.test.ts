@@ -51,11 +51,11 @@ describe('254차 — 이어지는 대화', () => {
     expect(notBad.affinity?.mun_pilgu).toBeLessThan(0);
     const side = talkNode(t, notBad.next!)!;
     expect(nodeText(side)).toContain('누구 편을 드는 거냐');
-    const same = side.choices.find((c) => c.labelKo === '둘 다 같은 사람인 것 같습니다.')!;
+    const same = side.choices.find((c) => c.labelKo === '둘 다 같은 사람인 것 같아요.')!;
     const noHelp = talkNode(t, same.next!)!;
     expect(nodeText(noHelp)).toContain('도울 생각이 없는 거지');
     const labels = noHelp.choices.map((c) => c.labelKo);
-    expect(labels).toContain('그건 아닙니다만…');
+    expect(labels).toContain('그건 아니지만요…');
     const tell = noHelp.choices.find((c) => c.id === 'ask_him')!;
     expect(tell.end?.lineKo).toContain('다 내가 시킨 일이니 그렇다고 해라');
     expect(tell.flags).toContain('choice.n24_mission_tell');

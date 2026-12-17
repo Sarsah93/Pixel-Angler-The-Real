@@ -155,7 +155,7 @@ export const TALKS_N04: StoryTalkDef[] = [
       }),
       tip: scene([
         line(N, '요령이요? 학꽁치는 배 안쪽 까만 막만 긁어 내면 돼요. 그거 안 긁으면 써요.', "The trick? With halfbeak you just scrape out the black lining in the belly. Leave it in and it's bitter."),
-        line(P, '아, 그래서 하나도 안 썼구나.', "Ah, so that's why none of it was bitter."),
+        line(P, '아, 그래서 하나도 안 썼군요.', "Ah, so that's why none of it was bitter."),
         line(N, '불은 세게 말고 오래. 껍질이 바삭해지면 그때 뒤집어요.', "Not too hot, but long. Flip it once the skin goes crisp."),
         line(N, '이건 부장 비법인데, 특별히 알려 드리는 거예요.', "That's the captain's secret. I'm only telling you as a special favour."),
       ], {
@@ -584,7 +584,7 @@ export const TALKS_N04: StoryTalkDef[] = [
         line(N, '어른 부원님. 잠깐 시간 있어요?', 'Adult Member. Do you have a minute?', { act: 'look_away' }),
         line(P, '네. 무슨 일 있어요? 목소리가 평소랑 다르네요.', "Sure. Is something wrong? You don't sound like yourself."),
         line(N, '…수산고요.', '...Fisheries high school.'),
-        line(P, '수산고?', 'Fisheries high school?'),
+        line(P, '수산고요?', 'Fisheries high school?'),
         line(N, '갈까 말까 고민 중이에요.', "I'm trying to decide whether to go."),
         act(N, 'silence'),
         line(N, '이런 얘기를 할 어른이 한 명 필요한데… 주변에 없어요.', "I need one grown-up to talk this through with... and there isn't one around me."),

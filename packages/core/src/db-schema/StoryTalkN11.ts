@@ -8,6 +8,7 @@
  * 주인공은 「채금자 씨」 · 「파도 씨」로 부르고(선장님 없이), 파도에게도 존댓말이다(옛 답의 반말을 해요체로).
  * 표시(옛 답에서 그대로): choice.n11_1_asked_cooking · choice.n11_2_asked_lot · choice.n11_2_asked_skipper · choice.n11_3_asked_how ·
  *   choice.n11_refuse_learned · choice.n11_4_asked_skipper · choice.n11_4_back_turned.
+ * 주인공 말끝(397): 채금자 · 채파도에게 해요체(옛 답 · 답 깊이의 반말 · 합니다체도 대본 말로 맞춤).
  */
 
 import type { StoryTalkDef } from '../types/Story.js';
@@ -36,13 +37,13 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('deal', '좋아요. 밥은 제가, 항로는 채금자 씨가', "Deal. I cook, you teach routes", {
-            say: ['좋습니다. 밥은 제가, 항로는 채금자 씨가. 거래죠.', "All right. The cooking's mine, the routes are yours. It's a deal."],
+            say: ['좋아요. 밥은 제가, 항로는 채금자 씨가. 거래죠.', "All right. The cooking's mine, the routes are yours. It's a deal."],
             next: 'deal' }),
           opt('cooking', '아예 못 하신다는 게, 라면도요?', "Not at all — not even instant noodles?", {
             say: ['요리를 아예 못 하신다는 게… 라면도요?', "When you say you can't cook at all... not even instant noodles?"],
             next: 'cooking' }),
           opt('modest', '제 요리도 그렇게 대단하진 않은데요', "My cooking isn't all that great either", {
-            say: ['제 요리도 그렇게 대단하진 않습니다만…', "My cooking isn't anything special, though..."],
+            say: ['제 요리도 그렇게 대단하진 않은데요…', "My cooking isn't anything special, though..."],
             next: 'modest' }),
         ],
         note: ['지세포 동백마루의 채금자 씨가 선상식을 대신 만들어 달라고 했다. 자기는 요리를 아예 못 한다고, 대신 항로 판단을 가르쳐 주겠다고 했다. 재료는 내가 낚아 올 광어 한 마리.',
@@ -56,11 +57,11 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('ok', '그럼 광어부터 낚아 올게요', "Then I'll go catch the flounder", {
-            say: ['그럼 광어부터 낚아 오겠습니다.', "Then I'll go and catch the flounder first."],
+            say: ['그럼 광어부터 낚아 올게요.', "Then I'll go and catch the flounder first."],
             end: endTalk({ accept: true, offer: 'deal' }),
             note: ['밥은 내가, 항로는 채금자 씨가 맡는 거래를 했다. 채금자 씨는 깔끔하다며, 수업은 밥 먹고 키 앞에서 하자고 했다. 배가 부르면 조류가 잘 보인다고.', "We made a deal: I'd cook and Geum-ja would teach routes. She called it clean — the lesson would come after the meal, at the wheel. A full stomach reads the current better."] }),
           opt('joke', '수업이 별로면, 밥도 별로가 되는 거예요?', "And if the lesson's bad, so is the food?", {
-            say: ['그럼 수업이 별로면, 밥도 별로가 되는 겁니다?', "So if the lesson's no good, the food might not be either?"],
+            say: ['그럼 수업이 별로면, 밥도 별로가 되는 거예요?', "So if the lesson's no good, the food might not be either?"],
             next: 'joke' }),
         ],
         note: ['채금자 씨는 거래가 깔끔하다며, 광어 한 마리면 배 위 사람이 다 먹는다고 했다.', "Geum-ja liked the clean deal. One flounder, she said, would feed everyone aboard."],
@@ -112,22 +113,22 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('lesson', '항로 판단, 더 배우고 싶어요. 요리는 계속 제가 할게요', "I want to learn more. I'll keep cooking", {
-            say: ['항로 판단, 더 배우고 싶습니다. 요리는 계속 제가 하겠습니다.', "I'd like to learn more about judging routes. I'll keep doing the cooking."],
+            say: ['항로 판단, 더 배우고 싶어요. 요리는 계속 제가 할게요.', "I'd like to learn more about judging routes. I'll keep doing the cooking."],
             end: endTalk({ complete: 'lesson',
               lineKo: '거래 성립.\n\n다음엔 연료예요. 갈 때 삼분의 일, 올 때 삼분의 일, 나머지는 바다 몫. 바다 몫은 절대 안 써요. 그걸 쓰는 날이 사고 나는 날이에요.',
               lineEn: "Deal.\n\nNext is fuel. A third to go out, a third to come back, the rest belongs to the sea. You never touch the sea's share. The day you do is the day there's an accident." }),
             note: ['항로 판단을 더 배우고 요리는 계속 내가 하겠다고 했다. 채금자 씨는 거래 성립이라며 다음은 연료라고 했다. 갈 때 삼분의 일, 올 때 삼분의 일, 나머지는 바다 몫.', "I offered to keep cooking if she kept teaching routes. Geum-ja agreed — next would be fuel: a third out, a third back, and the rest belongs to the sea."] }),
           opt('pay', '선상식 값은 받을게요', "I'll take payment for the meal", {
-            say: ['선상식 값은 받겠습니다.', "I'll take payment for the meal on board."],
+            say: ['선상식 값은 받을게요.', "I'll take payment for the meal on board."],
             next: 'pay' }),
           opt('decline', '수업 들었으니 됐어요', "The lesson was payment enough", {
-            say: ['수업 들었으니 됐습니다.', "I got the lesson. That's enough."],
+            say: ['수업 들었으니 됐어요.', "I got the lesson. That's enough."],
             end: endTalk({ complete: 'decline',
               lineKo: '…그렇게 말하면 다음에도 시켜야겠네요.\n\n농담 아니에요. 지세포에 밥 하는 선원 귀해요. 다들 낚시하러 왔지 밥하러 온 건 아니라서. 그쪽 이름, 선장들한테 벌써 말해 놨어요.',
               lineEn: "...Say that and I'll have to ask you again next time.\n\nI'm not joking. A crew member who cooks is rare in Jisepo. Everyone comes to fish, not to cook. I've already told the other captains your name." }),
             note: ['수업 들었으니 됐다고 했다. 채금자 씨는 지세포에 밥 하는 선원이 귀하다며, 내 이름을 벌써 다른 선장들에게 말해 놨다고 했다.', "I said the lesson was enough. Geum-ja said a crew member who cooks is rare in Jisepo — she'd already told the other captains my name."] }),
           opt('knife', '흔들리는 배에서 칼 쓰는 게 제일 어려웠어요', "Using a knife on a rocking boat was hardest", {
-            say: ['흔들리는 배에서 칼 쓰는 게 제일 어려웠습니다.', "The hardest part was using a knife on a rocking boat."],
+            say: ['흔들리는 배에서 칼 쓰는 게 제일 어려웠어요.', "The hardest part was using a knife on a rocking boat."],
             next: 'knife' }),
         ],
         note: ['광어 한 마리로 선상식을 차렸다. 채금자 씨는 오랜만에 배 위에서 뜨끈한 걸 먹었다고 했다. 키 앞에서 항로를 말할 때의 채금자 씨는 요리 못 하는 선장이 아니라 그냥 선장이었다.',
@@ -317,13 +318,13 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('learn', '배울게요. 바다 앞에서 돈 얘기는 안 들을게요', "I'll learn. No money talk in front of the sea", {
-            say: ['배우겠습니다. 바다 앞에서 돈 얘기는 안 듣겠습니다.', "I'll learn. When the sea's involved, I won't listen to talk of money."],
+            say: ['배울게요. 바다 앞에서 돈 얘기는 안 들을게요.', "I'll learn. When the sea's involved, I won't listen to talk of money."],
             next: 'learn' }),
           opt('how', '거절에도 법이 있어요? 그냥 안 된다고 하면 되잖아요', "Is there a method? Can't I just say no?", {
-            say: ['거절에도 법이 있습니까? 그냥 안 된다고 하면 되지 않습니까.', "Is there really a method to refusing? Can't you just say no?"],
+            say: ['거절에도 법이 있어요? 그냥 안 된다고 하면 되잖아요.', "Is there really a method to refusing? Can't you just say no?"],
             next: 'how' }),
           opt('sky', '태풍이 정말 와요? 하늘은 멀쩡한데요', "Is a typhoon really coming? The sky looks fine", {
-            say: ['태풍이 정말 옵니까? 하늘은 아직 멀쩡한데요.', "Is a typhoon really coming? The sky still looks fine."],
+            say: ['태풍이 정말 와요? 하늘은 아직 멀쩡한데요.', "Is a typhoon really coming? The sky still looks fine."],
             next: 'sky' }),
         ],
         note: ['태풍 전야, 채금자 씨는 출항을 조르는 손님을 두 배를 준다 해도 거절하겠다고 했다. 나도 거절하는 법을 배우라고, 그 전에 태풍 대비 결속 자재 두 개를 만들어 배부터 묶으라고 했다.',
@@ -336,11 +337,11 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('mind', '명심할게요', "I'll keep that in mind", {
-            say: ['명심하겠습니다. 결속 자재부터 만들게요.', "I'll keep it in mind. I'll make the lashings first."],
+            say: ['명심할게요. 결속 자재부터 만들게요.', "I'll keep it in mind. I'll make the lashings first."],
             end: endTalk({ accept: true, offer: 'will_learn' }),
             note: ['거절을 배우겠다고 했다. 채금자 씨는 손님이 지폐를 세기 시작하면 어려워진다며, 거절은 짧게 하라고 했다. 이유를 길게 대면 손님이 이유랑 싸운다고.', "I said I'd learn to refuse. Geum-ja said it gets hard once the customer starts counting notes — keep it short, because long reasons just give them something to fight."] }),
           opt('tempted', '솔직히 두 배면 흔들려요. 수리비도 있고요', "Honestly, double is tempting. There are repairs", {
-            say: ['두 배면… 솔직히 흔들립니다. 배 수리비도 있고요.', "Double, though... honestly, I'm tempted. There are boat repairs to pay for."],
+            say: ['두 배면… 솔직히 흔들려요. 배 수리비도 있고요.', "Double, though... honestly, I'm tempted. There are boat repairs to pay for."],
             next: 'tempted' }),
         ],
         note: ['채금자 씨는 거절은 말로는 쉬워도, 손님이 지폐를 세기 시작하면 어려워진다고 했다. 창밖 구름이 낮고 빨랐다.', "Geum-ja said refusing is easy to say but hard once notes are being counted. Outside, the clouds were low and fast."],
@@ -393,22 +394,22 @@ export const TALKS_N11: StoryTalkDef[] = [
       ], {
         choices: [
           opt('lesson', '거절할 때 하는 말, 채금자 씨 말 그대로 배우고 싶어요', "I want your exact words for refusing", {
-            say: ['거절할 때 뭐라고 말해야 하는지, 채금자 씨 말 그대로 배우고 싶습니다.', "What to say when you refuse — I want to learn it exactly as you say it."],
+            say: ['거절할 때 뭐라고 말해야 하는지, 채금자 씨 말 그대로 배우고 싶어요.', "What to say when you refuse — I want to learn it exactly as you say it."],
             end: endTalk({ complete: 'lesson',
               lineKo: '바다가 안 된다고 했다. 그렇게만 말해요.\n\n내가 안 된다고 하면 손님은 나랑 싸워요. 바다가 안 된다고 하면 싸울 데가 없어요. 그 말 뒤에 숨는 게 아니라, 그 말 앞에 서는 거예요.',
               lineEn: "The sea says no. That's all you say.\n\nIf I say no, the customer fights me. If the sea says no, there's nothing to fight. You don't hide behind those words — you stand in front of them." }),
             note: ['거절할 때 하는 말을 그대로 배우고 싶다고 했다. 채금자 씨는 바다가 안 된다고 했다, 그렇게만 말하라고 했다. 그 말 뒤에 숨는 게 아니라 그 말 앞에 서는 거라고.', "I asked for her exact words when refusing. The sea says no — that's all, Geum-ja said. You don't hide behind those words; you stand in front of them."] }),
           opt('pay', '거절해서 잃은 출항비를 조금 메워 주세요', "Help cover the fare we lost by refusing", {
-            say: ['거절한 대신 잃은 출항비를 조금 메워 주십시오.', "Could you cover a little of the fare we lost by refusing?"],
+            say: ['거절해서 잃은 출항비를 조금 메워 주세요.', "Could you cover a little of the fare we lost by refusing?"],
             next: 'pay' }),
           opt('decline', '배가 돌아온 게 값이에요', "Our boat coming back is payment enough", {
-            say: ['배가 돌아온 게 값입니다.', "The boat came back. That's payment enough."],
+            say: ['배가 돌아온 게 값이에요.', "The boat came back. That's payment enough."],
             end: endTalk({ complete: 'decline',
               lineKo: '…그렇게 말하는 선장이 오래 가요.\n\n지세포 선장 모임에 자리 하나 내 둘게요. 모임은 말이 없어요. 다들 바다 얘기만 해요. 그래도 거기 앉아 있으면 누가 언제 거절했는지 다 들려요. 그렇게 배워요.',
               lineEn: "...Captains who say that last a long time.\n\nI'll keep a seat for you at the Jisepo captains' meeting. Nobody talks much there. Everyone just talks about the sea. But sit there and you'll hear who refused, and when. That's how you learn." }),
             note: ['배가 돌아온 게 값이라고 했다. 채금자 씨는 그렇게 말하는 선장이 오래 간다며, 지세포 선장 모임에 내 자리를 내 두겠다고 했다. 거기 앉아 있으면 누가 언제 거절했는지 다 들린다고.', "I said the boat coming back was payment enough. Geum-ja said captains who say that last — she'd keep me a seat at the Jisepo captains' meeting, where you hear who refused and when."] }),
           opt('knot', '결속 매듭, 채금자 씨 식으로 다시 묶어 보고 싶어요', "I want to retie the lashings your way", {
-            say: ['결속 매듭, 채금자 씨 식으로 다시 묶어 보고 싶습니다.', "I'd like to tie the lashing knots again, the way you do it."],
+            say: ['결속 매듭, 채금자 씨 식으로 다시 묶어 보고 싶어요.', "I'd like to tie the lashing knots again, the way you do it."],
             end: endTalk({ complete: 'storm_knot',
               lineKo: '좋아요. 태풍 매듭은 묶는 것보다 푸는 걸 먼저 생각해요. 바람 지나간 뒤에 칼 없이 풀려야 하니까요.\n\n당기면 조이고, 끝을 빼면 풀려요. 거절도 그래요. 단단하게, 그래도 나중에 다시 나갈 수 있게.',
               lineEn: "Good. With a storm knot, you think about untying before tying. After the wind's gone it has to come loose without a knife.\n\nPull and it tightens; draw the end and it releases. Refusing is the same. Firm — but so you can head out again later." }),
@@ -491,7 +492,7 @@ export const TALKS_N11: StoryTalkDef[] = [
       skipper: scene([
         line(D, '선장님이 그랬어요. 첫 손님은 혼자 태우는 거래요.', "The captain said so. Your first customers you take out alone."),
         line(D, '선장님이 타면 손님들이 선장님만 본대요.', "If she's aboard, the customers only look at her."),
-        line(P, '그렇구나.', "I see."),
+        line(P, '그렇군요.', "I see."),
         line(D, '근데 보세요, 저기 서 계시잖아요. 등 돌리고요.', "But look — she's standing right over there. With her back turned.", { act: 'look_away' }),
         line(D, '안 보는 척하면서 다 들으실 거예요. 그게 더 떨려요.', "She'll pretend not to look and hear everything. That's even more nerve-racking."),
       ], {

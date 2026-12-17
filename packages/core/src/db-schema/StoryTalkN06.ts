@@ -155,14 +155,14 @@ export const TALKS_N06: StoryTalkDef[] = [
     id: 'n06_2_offer', questId: 'N06-2', at: 'offer', npcId: T, start: 'start',
     nodes: {
       start: scene([
-        line(T, '너. 시간 있지.', 'You. You have time.', { act: 'look_up' }),
+        line(T, '너, 시간 있지.', 'You. You have time.', { act: 'look_up' }),
         line(P, '네? 저요?', 'Huh? Me?'),
         line(T, '하늘이 좀 진지하게 만들어야 해.', "I need to make Haneul take this seriously."),
         line(P, '하늘이요?', 'Haneul?'),
-        line(T, '신입. 낚시를 딴생각하면서 해.', "New member. Fishes with his head somewhere else.", { act: 'shake_head' }),
+        line(T, '신입인데, 낚시를 딴생각하면서 해.', "New member. Fishes with his head somewhere else.", { act: 'shake_head' }),
         line(P, '그래서 제가 뭘 하면 돼요?', 'So what do you need from me?'),
-        line(T, '실측. 상황별 루어. 같이 던져.', "Field measurement. Lures by situation. Cast with us."),
-        line(T, '세 마리. 네가 옆에서 바꿔 가며 잡으면 하늘이도 따라 해.', "Three fish. If you switch lures and catch beside him, Haneul will copy you."),
+        line(T, '실측이야. 상황마다 루어 바꿔 가면서 같이 던져.', "Field measurement. Lures by situation. Cast with us."),
+        line(T, '세 마리야. 네가 옆에서 바꿔 가며 잡으면 하늘이도 따라 해.', "Three fish. If you switch lures and catch beside him, Haneul will copy you."),
         line(P, '(눈빛이 진지하다. 진지해서 좀 무섭다.)', "(His eyes are dead serious. Serious enough to be a little scary.)"),
       ], {
         choices: [
@@ -175,7 +175,7 @@ export const TALKS_N06: StoryTalkDef[] = [
           "Mo Taejo of the Seabusters said he had to turn new member Baek Haneul into a serious angler. The method: field measurement — choosing lures by situation. He wanted me to catch three on lures beside Haneul, switching as I went."],
       }),
       haneul: scene([
-        line(T, '백하늘. 신입. 알바생한테 반해서 들어왔어.', "Baek Haneul. New member. Joined because he fell for some part-timer."),
+        line(T, '백하늘이라고, 신입이야. 알바생한테 반해서 들어왔어.', "Baek Haneul. New member. Joined because he fell for some part-timer."),
         act(T, 'laugh'),
         line(T, '어디 알바생인지는 묻지 마. 나도 들었다가 후회했어.', "Don't ask where she works. I asked, and I regretted it."),
         line(T, '동기는 상관없어. 불순해도 동기야. 근데 던질 때까지 딴생각하면 안 되지.', "Motive doesn't matter. An impure motive is still a motive. But you can't be thinking about something else while you cast."),
@@ -199,7 +199,7 @@ export const TALKS_N06: StoryTalkDef[] = [
         choices: [
           opt('fishing_only', '…그럼 낚시만 볼게요', "...Then I'll only look at the fishing", {
             end: endTalk({ accept: true, offer: 'uneasy',
-              lineKo: '그래. 네가 옆에서 던지면 하늘이도 따라 해. 세 마리. 실측.',
+              lineKo: '그래. 네가 옆에서 던지면 하늘이도 따라 해. 세 마리, 실측이야.',
               lineEn: "Right. If you cast beside him, Haneul will follow. Three fish. Measured." }),
             note: ['남의 연애사에 끼는 것 같아 마음이 걸렸다. 모태조 씨는 자기는 낚시만 본다고 했다. 나도 낚시만 보기로 했다.',
               "Butting into someone's love life bothered me. Taejo said he only looked at the fishing. I decided to do the same."] }),
@@ -218,7 +218,7 @@ export const TALKS_N06: StoryTalkDef[] = [
           "In the end I bowed out. Taejo said dragging someone along ruins the measuring, and didn't press me. I wouldn't be there to see Haneul's eyes change."],
       }),
       measure: scene([
-        line(T, '조류, 수심, 탁도. 세 개.', "Current, depth, clarity. Three things.", { act: 'nod' }),
+        line(T, '조류, 수심, 탁도. 그 세 개를 봐.', "Current, depth, clarity. Three things.", { act: 'nod' }),
         line(T, '물살 세면 무게, 깊으면 가라앉는 속도, 흐리면 색. 그걸 바꿔 가며 재.', "Strong current, change the weight. Deep water, change the sink rate. Murky water, change the colour. Switch and measure."),
         line(P, '말로 들으면 간단한데요.', 'Sounds simple when you say it.'),
         line(T, '말로 하면 안 믿어. 직접 바꿔서 잡아 봐야 믿지. 그래서 세 마리야. 세 가지 물에서.', "Nobody believes it from words. You believe it once you've switched and caught. That's why it's three. In three kinds of water."),
@@ -248,7 +248,7 @@ export const TALKS_N06: StoryTalkDef[] = [
       start: scene([
         line(T, '봤어?', 'You see that?', { act: 'look_up' }),
         line(P, '백하늘 씨요?', 'Haneul?'),
-        line(T, '눈. 바뀌었지. 두 번째부터.', "His eyes. They changed. From the second fish on."),
+        line(T, '눈 말이야. 두 번째부터 바뀌었지.', "His eyes. They changed. From the second fish on."),
         line(P, '처음엔 딴 데를 보더니, 두 번째부터는 물을 보더라고요.', "At first he was looking elsewhere, but from the second one, he was watching the water."),
         line(T, '그게 내가 원하던 거야.', "That's what I wanted.", { act: 'nod' }),
         line(T, '…고맙다.', "...Thanks."),
@@ -304,12 +304,12 @@ export const TALKS_N06: StoryTalkDef[] = [
       start: scene([
         line(K, '태풍 지나갔지.', "The typhoon's passed.", { act: 'look_sea' }),
         line(P, '네. 물이 아직 흙빛이에요.', "Yes. The water's still the colour of mud."),
-        line(K, '그게 지금이야. 탁수.', "That's why it's now. Murky water."),
+        line(K, '그 흙빛 탁수가 지금이야.', "That's why it's now. Murky water."),
         line(P, '탁수가 좋아요?', 'Murky water is good?'),
         line(K, '작은 놈들은 숨고, 큰 놈만 먹으러 나와.', "The small ones hide. Only the big ones come out to feed."),
-        line(K, '괴물 농어 들어. 60 넘는 놈.', "A monster sea bass is in. Over sixty."),
+        line(K, '괴물 농어가 들어. 60 넘는 놈이야.', "A monster sea bass is in. Over sixty."),
         line(P, '60이요?', 'Over sixty?'),
-        line(K, '혼자는 못 올려. 셋이 협공. 올 거지?', "One person can't land it. Three of us, together. You're in, right?"),
+        line(K, '혼자는 못 올려. 셋이 협공해야 돼. 올 거지?', "One person can't land it. Three of us, together. You're in, right?"),
       ], {
         choices: [
           opt('go', '탁수 농어라면 지금이죠. 갈게요', "Murky-water sea bass — it's now. I'm in", {
@@ -430,11 +430,11 @@ export const TALKS_N06: StoryTalkDef[] = [
       start: scene([
         line(T, '해산이야.', "We're disbanding.", { act: 'look_away' }),
         line(P, '네?', 'What?'),
-        line(T, '씨바스터즈. 졸업이야.', "The Seabusters. We're graduating."),
+        line(T, '씨바스터즈 말이야. 다들 졸업이야.', "The Seabusters. We're graduating."),
         line(P, '…벌써요?', '...Already?'),
         line(T, '마지막 대결을 할 거야. 상대는 너.', "We're having one last match. Against you."),
         line(P, '제가요?', 'Me?'),
-        line(T, '부산으로 와. 두 마리.', "Come to Busan. Two fish."),
+        line(T, '부산으로 와. 두 마리로 붙자.', "Come to Busan. Two fish."),
         line(T, '호수는 농구공 들고 올 거야.', "Hosu will bring his basketball."),
       ], {
         choices: [
@@ -449,7 +449,7 @@ export const TALKS_N06: StoryTalkDef[] = [
       }),
       no_mercy: scene([
         line(T, '그래야지. 봐주면 내가 화낸다. 졸업 대결은 봐주는 게 아니야.', "Good. Go easy and I'll be angry. A graduation match isn't for going easy."),
-        line(T, '두 마리. 빨리가 아니라, 제대로 읽고 올리는 쪽이 이겨.', "Two fish. Not the fastest — whoever reads the water right and lands them wins."),
+        line(T, '두 마리야. 빨리가 아니라, 제대로 읽고 올리는 쪽이 이겨.', "Two fish. Not the fastest — whoever reads the water right and lands them wins."),
         line(T, '실측 기억나지? 그거 마지막으로 보자.', "Remember field measurement? Let's see it one last time."),
       ], {
         end: endTalk({ accept: true, offer: 'no_mercy' }),

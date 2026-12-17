@@ -544,7 +544,7 @@ export const TALKS_M6: StoryTalkDef[] = [
   // ═══════════════════════════════════════════
   // M6-05 「외출증」 — 받는 자리(정옥선) · 메인
   //  386 — 다시 씀(사용자 「'간병 일정이 출조를 밀어낸다' 이게 대체 무슨 말이야」 · 이야기 정비 기준).
-  //  정옥선 씨는 M5-08에 쓰러져 입원 중이다. 열흘째 닫힌 좌판의 단골(횟집 세 곳)이 떨어질까 봐 두 시간 외출증을 끊고
+  //  정옥선 씨는 M5-08에 쓰러져 입원 중이다. 한 달 넘게 닫힌 좌판의 단골(398 — 옛 「열흘째」: M5-08 → M6-05 사이 레벨 스물)(횟집 세 곳)이 떨어질까 봐 두 시간 외출증을 끊고
   //  환자복 차림으로 좌판에 나왔다 — 그래서 필드에 서 있다. 얼음은 그 단골을 지키는 일이고, 좌판 수입이 곧 병원비다.
   //  조행록은 끝내는 자리에서 건넨다(받는 자리는 부탁만 — 같은 말이 두 번 나오지 않게).
   // ═══════════════════════════════════════════
@@ -559,7 +559,7 @@ export const TALKS_M6: StoryTalkDef[] = [
         line(P, '정옥선 씨, 병원에 계셔야 하잖아요.', "Okseon, you're supposed to be in the hospital."),
         line(OK, '두 시간 외출증 끊었어. 외출 한 시간만 된다는 걸 의사한테 사정해서 받았어.', "I got a two-hour pass. They only allow an hour out — I talked the doctor into it."),
         line(P, '그 몸으로 왜 나오셨어요.', 'Why come out, in your state?'),
-        line(OK, '열흘이나 좌판을 닫았잖아. 아침마다 내 얼음 받아 가던 횟집이 세 군데 있어.', "The stall's been shut ten days. Three restaurants take my ice every morning."),
+        line(OK, '좌판이 한 달 넘게 닫혀 있잖냐. 아침마다 내 얼음 받아 가던 횟집이 세 군데 있어.', "The stall's been shut more than a month. Three restaurants take my ice every morning."),
         line(OK, '그 집들 다른 데로 돌아서면, 퇴원해도 나 앉을 자리 없어.', "If they go elsewhere, there'll be no seat for me when I'm out."),
         act(OK, 'sigh'),
         line(OK, '동명항횟집하고 신씨네, 대평양횟집이야. 집집마다 문 앞에 한 상자씩 놔 주면 돼.', "Dongmyeonghang, Sinssine and Daepyeongyang. Just leave a crate at each door."),
@@ -575,8 +575,8 @@ export const TALKS_M6: StoryTalkDef[] = [
           opt('ask_what', '주실 게 뭔데요?', 'What is it you want to give me?', {
             next: 'ask_what' }),
         ],
-        note: ['정옥선 씨가 좌판에 나와 있었다. 열흘 닫힌 사이 단골 횟집 세 곳이 다른 데로 돌아설까 봐 외출증을 끊었다며, 동명항횟집과 신씨네, 대평양횟집 문 앞에 얼음 상자를 하나씩 놔 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
-          "Okseon was out at the stall. Afraid her three regular restaurants would drift away after ten days shut, she had got a day pass, and asked me to leave an ice crate at Dongmyeonghang, Sinssine and Daepyeongyang. She had something to give me when I got back."],
+        note: ['정옥선 씨가 좌판에 나와 있었다. 좌판이 한 달 넘게 닫힌 사이 단골 횟집 세 곳이 다른 데로 돌아설까 봐 외출증을 끊었다며, 동명항횟집과 신씨네, 대평양횟집 문 앞에 얼음 상자를 하나씩 놔 달라고 했다. 다녀오면 줄 것이 있다고 했다.',
+          "Okseon was out at the stall. Afraid her three regular restaurants would drift away with the stall shut for over a month, she had got a day pass, and asked me to leave an ice crate at Dongmyeonghang, Sinssine and Daepyeongyang. She had something to give me when I got back."],
       }),
       walk_back: scene([
         line(OK, '모셔다 줄 거면 얼음 다 나르고 모셔다 줘. 순서가 그래.', "If you're taking me back, haul the ice first, then take me. That's the order."),
@@ -726,6 +726,7 @@ export const TALKS_M6: StoryTalkDef[] = [
           "I said I might outsell her in three days. Okseon snorted, eyes smiling, and said sometimes the day you make less is the better day."],
       }),
       customers: scene([
+        line(OK, '(링거 줄이 꽂힌 팔을 이불 속으로 당겨 넣는다.)', '(She draws the arm with the drip line in it under the blanket.)'),
         line(OK, '좀 쉰다고 해. 병원 얘기는 하지 마.', "Say I'm taking a rest. Don't mention the hospital."),
         line(OK, '그 소리 들으면 다들 물건 대신 걱정을 사 간다.', "If they hear that, they'll all buy worry instead of fish."),
         line(P, '끝까지 물으시면요?', 'And if they keep asking?'),

@@ -8,6 +8,7 @@
  * 주인공은 「오가윤 씨」 · 「정우미 씨」로 부른다.
  * N12-1은 한 번뿐인 곁가지 — 옛 미루는 답 `decline`(오늘은 다른 약속)으로 미루는 끝이 있다.
  * 표시(옛 답에서 그대로): choice.n12_1_asked_today · choice.n12_asked · choice.n12_2_asked_couple · choice.n12_3_asked_camper.
+ * 주인공 말끝(397): 오가윤 · 정우미에게 해요체.
  */
 
 import type { StoryTalkDef } from '../types/Story.js';
@@ -37,13 +38,13 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('sit', '앉을게요. 해 질 때까지', "I'll sit. Until sundown", {
-            say: ['앉겠습니다. 해 질 때까지.', "I'll sit with you. Until the sun goes down."],
+            say: ['앉을게요. 해 질 때까지요.', "I'll sit with you. Until the sun goes down."],
             next: 'sit' }),
           opt('today', '오늘만이라는 건, 내일은 괜찮아진다는 거예요?', "Just today — does that mean tomorrow will be better?", {
             say: ['오늘만이라는 건, 내일은 괜찮아진다는 뜻이에요?', "When you say just today — does that mean tomorrow will be all right?"],
             next: 'today' }),
           opt('decline', '오늘은 다른 약속이 있어서요', "I have somewhere to be today", {
-            say: ['죄송해요. 오늘은 다른 약속이 있습니다.', "I'm sorry. I have somewhere to be today."],
+            say: ['죄송해요. 오늘은 다른 약속이 있어서요.', "I'm sorry. I have somewhere to be today."],
             next: 'decline' }),
         ],
         note: ['방파제에 한참 앉아 있던 사람에게 말을 걸었다. 호텔에서 일하는 오가윤 씨는 오늘 다퉜다고, 낚시는 안 해도 되니 해 질 때까지만 옆에 있어 달라고 했다. 손이 심심하면 발밑 갯가를 훑으라고 했다.',
@@ -59,7 +60,7 @@ export const TALKS_N12: StoryTalkDef[] = [
             end: endTalk({ accept: true, offer: 'stay' }),
             note: ['말없이 옆에 앉았다. 오가윤 씨는 방파제가 금방 차가워진다며 자리를 닦아 주고, 아무 말 안 해도 된다고 했다.', "I sat down beside her without a word. Gayun wiped the spot for me — the breakwater gets cold fast — and said I didn't need to say anything."] }),
           opt('line_out', '채비는 던져 둘게요. 손이 심심해서요', "I'll cast a line anyway. Idle hands", {
-            say: ['옆에 앉되, 채비는 던져 두겠습니다. 손이 심심해서요.', "I'll sit beside you, but I'll cast a line. My hands get restless."],
+            say: ['옆에 앉되, 채비는 던져 둘게요. 손이 심심해서요.', "I'll sit beside you, but I'll cast a line. My hands get restless."],
             next: 'line_out' }),
         ],
         note: ['해 질 때까지 앉겠다고 했다. 오가윤 씨는 고맙다며 차가워지는 방파제 자리를 닦았다.', "I said I'd sit until sundown. Gayun thanked me and wiped down the spot on the cooling breakwater."],
@@ -108,7 +109,7 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('stay', '언제든 또 앉을게요', "I'll sit with you again, anytime", {
-            say: ['언제든 또 앉겠습니다.', "I'll sit with you again. Anytime."],
+            say: ['언제든 또 앉을게요.', "I'll sit with you again. Anytime."],
             next: 'stay' }),
           opt('ask', '무슨 일로 다퉜는지 물어봐도 돼요?', "Can I ask what the fight was about?", {
             say: ['무슨 일로 다퉜는지, 물어도 될까요?', "May I ask what the fight was about?"],
@@ -117,10 +118,10 @@ export const TALKS_N12: StoryTalkDef[] = [
               lineEn: "...Because of a camper van. Someone called Jeong Umi. I'll introduce you some time.\n\nThat's as far as I'll go today. If I start talking, it turns into the fight again. But you asking... made it a little lighter." }),
             note: ['무슨 일로 다퉜는지 물었다. 오가윤 씨는 캠핑카 때문이라고, 정우미라는 사람이라고 했다. 그 이름을 말할 때 목소리가 조금 낮아졌다. 물어봐 줘서 조금 가벼워졌다고 했다.', "I asked what the fight had been about. A camper van, Gayun said — someone named Jeong Umi. Her voice dropped a little at the name. Being asked had made it a little lighter."] }),
           opt('nothing', '조과 없는 날도 있는 거죠', "Some days you catch nothing", {
-            say: ['조과 0인 날도 있는 겁니다.', "Some days you just catch nothing."],
+            say: ['조과가 없는 날도 있는 거죠.', "Some days you just catch nothing."],
             next: 'nothing' }),
           opt('coffee', '오늘 앉은 값은 커피 한 잔이면 돼요', "A cup of coffee covers today", {
-            say: ['오늘 앉은 값은 커피 한 잔이면 됩니다.', "A cup of coffee is payment enough for today."],
+            say: ['오늘 앉은 값은 커피 한 잔이면 돼요.', "A cup of coffee is payment enough for today."],
             next: 'coffee' }),
         ],
         note: ['해가 넘어가는 동안 오가윤 씨 옆에 앉아 있었다. 아무것도 물지 않았고, 우리는 아무 말도 하지 않았다. 일어서며 그녀가 고맙다고, 그거면 된다고 했다.',
@@ -179,13 +180,13 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('warm', '따뜻하게 할게요. 갈치는 제가 책임질게요', "Warmly it is. The hairtail are on me", {
-            say: ['따뜻하게 하겠습니다. 갈치는 제가 책임지겠습니다.', "I'll keep it warm. The hairtail are my responsibility."],
+            say: ['따뜻하게 할게요. 갈치는 제가 책임질게요.', "I'll keep it warm. The hairtail are my responsibility."],
             next: 'warm' }),
           opt('couple', '화해든 이별이든이라니, 어떤 커플이에요?', "Make up or break up — what kind of couple?", {
-            say: ['화해든 이별이든이라니, 어떤 커플입니까?', "Make up or break up — what sort of couple is this?"],
+            say: ['화해든 이별이든이라니, 어떤 커플이에요?', "Make up or break up — what sort of couple is this?"],
             next: 'couple' }),
           opt('awkward', '남의 연애에 끼는 건 좀 어색할 것 같아요', "Butting into someone's romance feels awkward", {
-            say: ['남의 연애에 끼는 건 좀… 어색할 것 같습니다.', "Getting in the middle of someone's romance... feels a bit awkward."],
+            say: ['남의 연애에 끼는 건 좀… 어색할 것 같아요.', "Getting in the middle of someone's romance... feels a bit awkward."],
             next: 'awkward' }),
         ],
         note: ['캠핑카 주인 정우미 씨가 커플의 밤바다 가이드를 맡아 달라고 했다. 화해든 이별이든 따뜻하게. 해 지고 나서 갈치 두 마리면 될 거라고 했다.',
@@ -224,7 +225,7 @@ export const TALKS_N12: StoryTalkDef[] = [
             end: endTalk({ accept: true, offer: 'awkward' }),
             note: ['남의 연애에 끼는 게 어색하겠다고 했다. 정우미 씨는 끼지 말고 옆에만 있으라고, 우리가 편하면 그 사람들도 조금 편해진다고 했다. 좁은 데서는 그게 다 옮는다고.', "I said it felt awkward getting involved in someone's romance. Umi said don't get involved, just be nearby — if we're at ease, they'll be a little easier too. In tight spaces, it all rubs off."] }),
           opt('joke', '갈치 두 마리면, 한 사람에 한 마리씩이에요?', "Two hairtail — one each?", {
-            say: ['갈치 두 마리면, 한 사람에 한 마리씩입니까?', "Two hairtail — so that's one per person?"],
+            say: ['갈치 두 마리면, 한 사람에 한 마리씩이에요?', "Two hairtail — so that's one per person?"],
             next: 'joke' }),
         ],
         note: ['정우미 씨는 갈치가 올라오면 우와 하고 웃기만 하면 된다고 했다. 어색한 건 그 사람들이 더하다고.', "Umi said all I had to do when a hairtail came up was say wow and smile. The couple would feel more awkward than me."],
@@ -254,22 +255,22 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('lesson', '캠핑카 살림, 배 살림에 그대로 쓸 수 있겠어요', "Your camper life would work on a boat too", {
-            say: ['정우미 씨 캠핑카 살림, 배 살림에 그대로 쓸 수 있겠습니다.', "The way you keep house in that camper — it would work just the same on a boat."],
+            say: ['정우미 씨 캠핑카 살림, 배 살림에 그대로 쓸 수 있겠어요.', "The way you keep house in that camper — it would work just the same on a boat."],
             end: endTalk({ complete: 'lesson',
               lineKo: '그렇죠? 좁은 데 사는 법은 다 같아요.\n\n자주 쓰는 건 손 닿는 데, 젖으면 안 되는 건 높은 데, 무거운 건 바닥에. 그리고 하나 들이면 하나 내보내요. 안 그러면 좁은 데가 금방 숨 막혀요.',
               lineEn: "Right? Living in a small space is the same everywhere.\n\nWhat you use often goes within reach, what mustn't get wet goes high, what's heavy goes on the floor. And when one thing comes in, one thing goes out. Otherwise a small space suffocates you fast." }),
             note: ['캠핑카 살림을 배 살림에 쓰겠다고 했다. 정우미 씨는 좁은 데 사는 법은 다 같다며, 자주 쓰는 건 손 닿는 데, 젖으면 안 되는 건 높은 데, 무거운 건 바닥에 두고 하나 들이면 하나 내보내라고 했다.', "I said her camper housekeeping would work on a boat. Umi said living small is the same everywhere — often-used within reach, keep-dry up high, heavy on the floor, and one in means one out."] }),
           opt('pay', '가이드비 받을게요', "I'll take the guide fee", {
-            say: ['가이드비 받겠습니다.', "I'll take my guide fee."],
+            say: ['가이드비 받을게요.', "I'll take my guide fee."],
             next: 'pay' }),
           opt('decline', '잔잔한 밤이었으면 됐어요', "A calm night was enough", {
-            say: ['잔잔한 밤이었으면 됐습니다.', "A calm night was enough for me."],
+            say: ['잔잔한 밤이었으면 됐어요.', "A calm night was enough for me."],
             end: endTalk({ complete: 'decline',
               lineKo: '…그 말 좋네요. 캠핑카 문 늘 열려 있어요.\n\n잔잔한 밤이면 됐다는 사람, 드물어요. 다들 뭔가 남기고 싶어 하거든요. 사진이든 고기든. 아무것도 안 남겨도 되는 밤이 제일 오래 남아요.',
               lineEn: "...I like that. The camper door is always open.\n\nPeople who say a calm night was enough are rare. Everyone wants to keep something — a photo, a fish. The nights you don't have to keep anything from stay with you longest." }),
             note: ['잔잔한 밤이었으면 됐다고 했다. 정우미 씨는 그 말이 좋다며 캠핑카 문은 늘 열려 있다고 했다. 아무것도 안 남겨도 되는 밤이 제일 오래 남는다고.', "I said a calm night was enough. Umi liked that — the camper door would always be open. The nights you keep nothing from stay with you longest."] }),
           opt('depth', '갈치 수심이 밤새 바뀌더군요. 요령이 있어요?', "The hairtail depth kept changing. Any trick?", {
-            say: ['갈치 수심이 밤새 바뀌더군요. 맞추는 요령이 있습니까?', "The hairtail kept changing depth all night. Is there a trick to keeping up?"],
+            say: ['갈치 수심이 밤새 바뀌더군요. 맞추는 요령이 있어요?', "The hairtail kept changing depth all night. Is there a trick to keeping up?"],
             end: endTalk({ complete: 'hairtail_depth',
               lineKo: '있어요. 밤이 깊으면 갈치가 떠요. 입질이 끊기면 찌 밑 수심을 한 뼘씩 줄여요.\n\n갈치는 쫓는 게 아니라 기다리는 거예요. 층만 맞으면 와요. 사람도 그렇고요.',
               lineEn: "There is. As the night deepens, hairtail rise. When the bites stop, shorten the depth under the float a hand's width at a time.\n\nYou don't chase hairtail, you wait for them. Get the layer right and they come. People are the same." }),
@@ -309,13 +310,13 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('go', '셋이 가요. 갈치는 안 물어도 돼요', "Let's go, the three of us. The hairtail needn't bite", {
-            say: ['셋이 가죠. 갈치는 안 물어도 됩니다.', "Let's go, the three of us. The hairtail don't have to bite."],
+            say: ['셋이 가요. 갈치는 안 물어도 돼요.', "Let's go, the three of us. The hairtail don't have to bite."],
             aff: { [U]: 0.03 }, next: 'go' }),
           opt('half', '반년째라는 건, 정우미 씨가 여기 머무신다는 거예요?', "Half a year — so Umi is staying here?", {
-            say: ['반년째라는 건, 정우미 씨가 여기 머무신다는 겁니까?', "Half a year — does that mean Umi is staying here?"],
+            say: ['반년째라는 건, 정우미 씨가 여기 머무신다는 거예요?', "Half a year — does that mean Umi is staying here?"],
             next: 'half' }),
           opt('third', '두 분 사이에 제가 끼어도 될까요?', "Is it all right for me to come between you two?", {
-            say: ['두 분 사이에 제가 끼어도 되겠습니까?', "Would it really be all right for me to come along between the two of you?"],
+            say: ['두 분 사이에 제가 끼어도 될까요?', "Would it really be all right for me to come along between the two of you?"],
             next: 'third' }),
         ],
         note: ['오가윤 씨가 정우미 씨의 캠핑카가 호텔 주차장에 반년째 서 있다고 했다. 자기는 퇴근하면 그 앞에 앉는다고. 셋이 밤 낚시를 가자고 했다.',
@@ -387,22 +388,22 @@ export const TALKS_N12: StoryTalkDef[] = [
       ], {
         choices: [
           opt('stay', '캠핑카는 거기 있어도 돼요. 두 분이 있으니까요', "The camper can stay. You two are here", {
-            say: ['캠핑카는 거기 있어도 됩니다. 두 분이 있으니까요.', "The camper can stay right there. The two of you are here."],
+            say: ['캠핑카는 거기 있어도 돼요. 두 분이 있으니까요.', "The camper can stay right there. The two of you are here."],
             next: 'stay' }),
           opt('lesson', '캠핑카 야간 조리, 배 위에서 그대로 쓸게요', "I'll use that camper night cooking on the boat", {
-            say: ['정우미 씨 캠핑카 야간 조리, 배 위에서 그대로 쓰겠습니다.', "That night-time camper cooking of Umi's — I'll use it just the same on the boat."],
+            say: ['정우미 씨 캠핑카 야간 조리, 배 위에서 그대로 쓸게요.', "That night-time camper cooking of Umi's — I'll use it just the same on the boat."],
             aff: { [U]: 0.03 }, end: endTalk({ complete: 'lesson',
               lineKo: '가스 하나로 세 가지. 순서가 있어요.\n\n물 끓이는 게 먼저, 그 물로 데치고, 마지막에 굽는 거래요. 우미 씨가 가르쳐 준 거예요. 저는 그 순서를 반년 동안 봤어요.',
               lineEn: "Three dishes on one burner. There's an order to it.\n\nBoil the water first, blanch in that water, and grill last, she says. Umi taught me. I watched that order for half a year." }),
             note: ['정우미 씨의 야간 조리를 배 위에서 쓰겠다고 했다. 오가윤 씨는 가스 하나로 세 가지, 물 끓이고 데치고 마지막에 굽는 순서라고 했다. 그 순서를 반년 동안 봤다고.', "I said I'd use Umi's night cooking on the boat. Gayun explained: three dishes on one burner — boil, then blanch, grill last. She'd watched that order for half a year."] }),
           opt('pay', '밤 낚시 가이드비는 받을게요', "I'll take a fee for the night fishing", {
-            say: ['밤 낚시 가이드비는 받겠습니다.', "I'll take a guide fee for the night fishing."],
+            say: ['밤 낚시 가이드비는 받을게요.', "I'll take a guide fee for the night fishing."],
             end: endTalk({ complete: 'pay',
               lineKo: '…네. 호텔 직원 할인가로요.\n\n직원 할인은 원래 손님한테는 안 돼요. 근데 오늘은 손님이 아니니까요. 친구죠. 친구한테는 할인이 맞아요. 규정에는 없지만요.',
               lineEn: "...Sure. At the hotel staff rate.\n\nStaff discounts aren't supposed to go to guests. But today you're not a guest. You're a friend. A friend gets the discount. It's not in the rules, though." }),
             note: ['밤 낚시 가이드비를 받겠다고 했다. 오가윤 씨는 웃으면서 호텔 직원 할인가로 주었다. 오늘은 손님이 아니라 친구라서라고.', "I said I'd take a fee for the night fishing. Gayun paid it laughing — at the hotel staff rate, since today I wasn't a guest but a friend."] }),
           opt('moon', '갈치가 안 문 건 물때 탓이었을 거예요', "The tide must be why the hairtail didn't bite", {
-            say: ['갈치가 안 문 건 물때 탓이었을 겁니다. 다음엔 맞춰 오겠습니다.', "The tide was probably why the hairtail didn't bite. Next time I'll time it right."],
+            say: ['갈치가 안 문 건 물때 탓이었을 거예요. 다음엔 맞춰 올게요.', "The tide was probably why the hairtail didn't bite. Next time I'll time it right."],
             next: 'moon' }),
         ],
         note: ['여수로 돌아가 오가윤 씨, 정우미 씨와 셋이 밤 낚시를 나갔다. 갈치는 안 물었다. 정우미 씨가 이 차는 이제 안 움직여도 될 것 같다고 했고, 오가윤 씨는 아무 말 없이 웃었다.',

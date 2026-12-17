@@ -11,7 +11,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N21-1 「해안에 밀려온 별」 · 오세찬 ──
   'N21-1': {
     offer: [
-      d('hands_on', '줍는 일이라면 자신 있습니다. 가리는 법만 알려 주세요.', "Picking things up I can do. Just show me how to tell them apart.",
+      d('hands_on', '줍는 일이라면 자신 있어요. 가리는 법만 알려 주세요.', "Picking things up I can do. Just show me how to tell them apart.",
         '좋아요. 만져 보면 금방 알아요. 팔이 짧고 넓적하면 별, 길고 끝이 위로 들렸으면 아무르. (방파제 밑 바위틈을 손가락으로 짚는다.)\n\n하나 주울 때마다 어디서 주웠는지 말해 줘요. 숫자는 제가 적어요. 세 개면 돼요.',
         "Good. You'll feel the difference right away. Short and broad, that's a bat star. Long with the tips turned up, that's a northern one. (He points into the gaps between the rocks under the breakwater.)\n\nEach time you pick one up, tell me where. I'll write the numbers down. Three will do.",
         { affinity: 0.04 }),
@@ -29,7 +29,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0, flag: 'choice.n21_1_asked_pay' }),
     ],
     completeAdd: [
-      d('keep_batstars', '별불가사리는 앞으로 보는 대로 바다에 돌려놓겠습니다.', "From now on, any bat stars I find go back in the sea.",
+      d('keep_batstars', '별불가사리는 앞으로 보는 대로 바다에 돌려놓을게요.', "From now on, any bat stars I find go back in the sea.",
         '…그거면 돼요. 별은 바다 청소부예요. 돌려놓는 사람이 있어야 해요. (수첩 귀퉁이에 무언가를 짧게 적는다.)\n\n줍는 사람은 많아요. 돌려놓는 사람은 드물어요. 기록에는 안 남는 일인데, 바다는 알아요.',
         "…That'll do. Bat stars keep the sea clean. Someone has to put them back. (He jots something short in the corner of his notebook.)\n\nPlenty of people pick things up. Hardly anyone puts them back. It never makes the record, but the sea knows.",
         { affinity: 0.05, seaRep: 1, flag: 'choice.n21_1_return_batstars' }),
@@ -69,7 +69,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
       ],
     },
     completeAdd: [
-      d('snag_tip', '끌어올 때 자꾸 밀려납니다. 훌치기 요령이 있습니까?', "They keep slipping back while I reel. Is there a knack to snagging?",
+      d('snag_tip', '끌어올 때 자꾸 밀려나요. 훌치기 요령이 있어요?', "They keep slipping back while I reel. Is there a knack to snagging?",
         '줄을 늦추면 안 돼요. 잠깐이라도 느슨해지면 도로 밀려가요. 감을 때는 천천히, 대신 쉬지 말고요. (빈 릴을 쥐고 감는 손을 직접 보여 준다.)\n\n그리고 너무 멀리서 걸지 마요. 줄이 길면 못 버티고 터져요. 가까운 놈부터요.',
         "Don't let the line go slack. Loose for even a moment and it drifts back out. Reel slowly, but don't stop. (He picks up an empty reel and shows me the motion himself.)\n\nAnd don't hook them too far out. Too much line and it can't take the strain — it snaps. Nearest ones first.",
         { proficiency: { category: 'fishing', xp: 20 }, affinity: 0.03 }),
@@ -93,7 +93,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N21-3 「수매 창구」 · 오세찬 ──
   'N21-3': {
     offer: [
-      d('no_mix', '팔 끝 젖혀진 것만 여덟. 하나도 안 섞겠습니다.', "Upturned tips only, eight of them. Not a single one mixed in.",
+      d('no_mix', '팔 끝 젖혀진 것만 여덟 개요. 하나도 안 섞을게요.', "Upturned tips only, eight of them. Not a single one mixed in.",
         '그거면 돼요. 창구는 하나씩 뒤집어 봐요. 하나라도 별이면 통째로 돌아와요. (창구 쪽을 턱으로 가리킨다.)\n\n담을 때 한 번, 넘기기 전에 한 번. 두 번 봐요. 창구에서 돌아오면 하루가 날아가요. 여덟이요.',
         "That'll do. The counter turns them over one by one. One bat star and the whole lot comes back. (He nods toward the counter.)\n\nCheck once when you bag them, once before you hand them in. Twice. Get sent back from that counter and there goes your day. Eight.",
         { affinity: 0.04 }),
@@ -111,7 +111,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0, flag: 'choice.n21_3_big_only' }),
     ],
     completeAdd: [
-      d('weigh_tip', '창구에서 무게 다는 걸 봤는데, 물은 빼고 답니까?', "I watched them weigh at the counter. Do they drain the water off first?",
+      d('weigh_tip', '창구에서 무게 다는 걸 봤는데, 물은 빼고 다는 거예요?', "I watched them weigh at the counter. Do they drain the water off first?",
         '빼요. 물값은 안 쳐 줘요. 통째로 올리면 반이 바닷물이에요. (손바닥을 기울여 물 빠지는 시늉을 한다.)\n\n그래서 담을 때부터 물을 따라 버려요. 그래야 영수증이랑 내 셈이 맞아요. 숫자는 무게부터 정직해야 해요.',
         "They do. Nobody pays for water. Put the lot up wet and half of it's seawater. (He tilts his palm, miming the water running off.)\n\nSo pour the water off when you bag them. Then the receipt matches your own count. Numbers have to be honest right from the weighing.",
         { proficiency: { category: 'economy', xp: 20 }, affinity: 0.03 }),
@@ -139,7 +139,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '취수구는 바닷물을 끌어들이는 입구예요. 해파리가 그 망에 붙으면 새 물이 안 들어와요. 가두리 그물코도 막히고요. (가두리 쪽을 가리킨다.)\n\n물이 안 돌면 안에 있는 고기가 숨을 못 쉬어요. 한여름엔 오래 못 버텨요. 그래서 지금이에요.',
         "The intake's the mouth that draws seawater in. Jellyfish stick to its screen and no fresh water gets through. The cage mesh clogs as well. (He points at the pens.)\n\nIf the water stops moving, the fish inside can't breathe. In high summer they don't last long. That's why it's now.",
         { affinity: 0.04, flag: 'choice.n21_4_asked_intake' }),
-      d('split_up', '열 마리를 혼자요? 감시원님은 어디를 맡으세요?', "Ten, on my own? Which part are you taking?",
+      d('split_up', '열 마리를 혼자요? 오세찬 씨는 어디를 맡으세요?', "Ten, on my own? Which part are you taking?",
         '저는 취수구 바로 앞이요. 망 상태를 봐야 해서요. 당신은 가두리 앞. 열 마리. (손으로 바다를 두 쪽으로 가른다.)\n\n둘이 한데 몰려 있으면 반만 걷혀요. 갈라서 걸어요. 다 걷으면 소리쳐요. 들려요.',
         "I'll be right at the intake. Someone has to watch the screen. You take the front of the pens. Ten. (He splits the water in two with his hand.)\n\nBunch up together and only half gets cleared. We split up. Shout when you're done. I'll hear you.",
         { affinity: 0.03, flag: 'choice.n21_4_split_up' }),
@@ -155,7 +155,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
       ],
     },
     completeAdd: [
-      d('rules_only', '관리인 봉투는 돌려 드리세요. 규정 값만 받겠습니다.', "Give the keeper's envelope back. I'll take the standard rate only.",
+      d('rules_only', '관리인 봉투는 돌려 드리세요. 규정 값만 받을게요.', "Give the keeper's envelope back. I'll take the standard rate only.",
         '…규정대로만. 당신답네요. (봉투 하나를 관리인에게 돌려준다. 관리인이 고개를 깊이 숙인다.)\n\n이 동네는 그런 거 오래 기억해요. 받은 사람보다 안 받은 사람을 더 오래요.',
         "…The rules and nothing more. That's like you. (He hands one envelope back to the keeper, who bows deeply.)\n\nThis place remembers that sort of thing for a long time. The ones who didn't take it, longer than the ones who did.",
         { payMult: 1, affinity: 0.04, harborRep: 1 }),
@@ -183,7 +183,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '그게 부속지예요. 실처럼 보이는데 다발이에요. 거기 닿으면 붓고 오래 아파요. (장갑 낀 손을 두 겹으로 포개 쥐어 보인다.)\n\n그래서 끌어올 때는 우산 쪽을 잡아요. 실 쪽은 절대 손으로 걷지 마요. 장갑 두 겹이어도요.',
         "Those are the appendages. They look like thread, but they're bundles. Touch them and you swell up and it hurts for a long time. (He clasps one gloved hand over the other.)\n\nSo when you haul it in, take hold at the bell. Never gather the threads by hand. Not even in two pairs of gloves.",
         { affinity: 0.04, flag: 'choice.n21_5_asked_threads' }),
-      d('dragged', '100kg이면 제가 끌려 들어가는 거 아닙니까?', "A hundred kilos? Isn't it going to drag me in?",
+      d('dragged', '100kg이면 제가 끌려 들어가는 거 아니에요?', "A hundred kilos? Isn't it going to drag me in?",
         '그래서 천천히 해요. 줄을 늦추지만 않으면 안 끌려가요. 끌려가는 건 사람이 아니라 줄이에요. (웃지 않는다. 진지하다.)\n\n못 버티겠으면 놔요. 줄은 또 사면 돼요. 사람은 못 사요. 천천히, 한 마리만요.',
         "That's why you go slow. Keep the line from going slack and it won't pull you in. What gets dragged is the line, not you. (He doesn't smile. He means it.)\n\nIf you can't hold on, let go. Line you can buy again. People you can't. Slowly — just the one.",
         { affinity: 0.02, flag: 'choice.n21_5_worried' }),
@@ -199,7 +199,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
       ],
     },
     completeAdd: [
-      d('sting_aid', '혹시 쏘이면 어떻게 해야 합니까? 제대로 알아 두고 싶습니다.', "If I ever do get stung, what should I do? I want to know properly.",
+      d('sting_aid', '혹시 쏘이면 어떻게 해야 해요? 제대로 알아 두고 싶어요.', "If I ever do get stung, what should I do? I want to know properly.",
         '물 밖으로 먼저 나와요. 바닷물로 씻어요. 민물은 안 돼요, 더 쏴요. 붙은 촉수는 맨손 말고 카드 같은 걸로 긁어 내요. (순서를 천천히 한 번 더 짚어 준다.)\n\n붓고 숨이 차면 바로 병원이에요. 참지 마요. 그게 제일 중요해요.',
         "Get out of the water first. Rinse with seawater. Not fresh water — it makes them fire more. Scrape off any tentacles with something like a card, not your bare hand. (He goes through the order once more, slowly.)\n\nIf it swells or you're short of breath, straight to hospital. Don't tough it out. That's the most important part.",
         { proficiency: { category: 'life', xp: 25 }, affinity: 0.04 }),
@@ -227,7 +227,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '무게예요. 한 마리가 100kg을 넘어요. 그게 그물에 몇 마리만 들어도 그물이 못 버텨요. 끌어올리다 터져요. (먼바다 쪽 그물 부표들을 가리킨다.)\n\n그날 조업은 거기서 끝이에요. 고기도 못 건지고 그물도 잃어요. 울릉 어민들이 지금 그래요. 세 마리만 걷어 줘요.',
         "It's the weight. One of them goes over a hundred kilos. Get a few of those in a net and it can't hold. It bursts on the way up. (He points to the net buoys further out.)\n\nThat's the end of the day's fishing right there. No catch, and the net's gone too. That's what the Ulleung fishermen are living with right now. Just clear three for me.",
         { affinity: 0.04, flag: 'choice.n21_6_asked_nets' }),
-      d('doubt', '세 마리 걷는다고 떼가 줄긴 합니까?', "Will clearing three really make a dent in a swarm?",
+      d('doubt', '세 마리 걷는다고 떼가 줄긴 해요?', "Will clearing three really make a dent in a swarm?",
         '안 줄어요. 남는 게 더 많을 거예요. 알아요. (잠깐 바다를 본다.)\n\n그래도 걷은 만큼은 그물이 살아요. 그리고 숫자가 남아요. 안 걷으면 아무것도 안 남아요. 한 마리씩이요.',
         "It won't. There'll be more left than cleared. I know. (He looks at the sea for a moment.)\n\nBut every one cleared is a net that survives. And the number goes on record. Clear nothing and nothing's left. One at a time.",
         { affinity: 0, flag: 'choice.n21_6_doubted' }),
@@ -243,7 +243,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
       ],
     },
     completeAdd: [
-      d('boat_tip', '배로 떼 옆에 댈 때는 어떻게 해야 합니까?', "How do you bring a boat up alongside a swarm?",
+      d('boat_tip', '배로 떼 옆에 댈 때는 어떻게 해야 해요?', "How do you bring a boat up alongside a swarm?",
         '떼가 흘러오는 길목에 대지 마요. 길목 옆에 대요. 길목에 서 있으면 떼가 배로 밀려와요. 스크루에 감기면 그날은 끝이에요. (손바닥으로 물 흐르는 방향을 긋고, 그 옆에 배를 놓는 시늉을 한다.)\n\n엔진은 낮게, 천천히요. 해파리는 피하지 않아요. 피하는 건 배가 해야 해요.',
         "Don't sit in the path the swarm's drifting along. Come in beside it. Park in its path and it drifts onto the boat. Get one wrapped round the prop and your day's over. (He traces the drift with his palm and sets an imaginary boat beside it.)\n\nKeep the engine low and slow. Jellyfish don't get out of the way. The boat has to do the dodging.",
         { proficiency: { category: 'driving', xp: 25 }, affinity: 0.03 }),
@@ -267,15 +267,15 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N21-7 「넘치는 바다」 · 오세찬 ──
   'N21-7': {
     offer: [
-      d('last_record', '마지막 기록이면, 숫자 하나 안 틀리게 세겠습니다.', "If it's your last record, I'll count so not a single number's wrong.",
+      d('last_record', '마지막 기록이면, 숫자 하나 안 틀리게 셀게요.', "If it's your last record, I'll count so not a single number's wrong.",
         '고마워요. 둘이랑 열이에요. 노무라 둘, 보름달 열. 걷으면서 세요. 다 걷고 세면 틀려요. (수첩의 마지막 빈 장을 펼쳐 둔다.)\n\n독도는 물이 맑아서 잘 보여요. 그래도 세 번 세요. 마지막 기록은 고쳐 줄 사람이 없으니까요.',
         "Thank you. Two and ten. Two Nomura, ten moon jellies. Count as you clear. Count afterwards and you'll get it wrong. (He opens his notebook to its last blank page.)\n\nThe water at Dokdo is clear, so you can see well. Count three times anyway. There's no one to correct a last record.",
         { affinity: 0.05 }),
-      d('ask_retire', '은퇴라니요. 왜 그만두시는지 여쭤봐도 됩니까?', "Retiring? May I ask why you're stopping?",
+      d('ask_retire', '은퇴라니요. 왜 그만두시는지 여쭤봐도 돼요?', "Retiring? May I ask why you're stopping?",
         '…오래 했어요. 그걸로 해 둬요. (수첩을 덮었다가 다시 편다.)\n\n지금은 마지막 줄이 중요해요. 노무라 둘, 보름달 열. 그게 제 마지막 숫자예요. 그 숫자부터 같이 세요.',
         "…I've done it a long time. Let's leave it at that. (He closes the notebook, then opens it again.)\n\nRight now the last line is what matters. Two Nomura, ten moon jellies. Those are my last numbers. Let's count those first, together.",
         { affinity: 0.03, flag: 'choice.n21_7_asked_retire' }),
-      d('ask_next', '다음 사람이라뇨. 누가 이 숫자를 받습니까?', "The next person? Who's going to take these numbers?",
+      d('ask_next', '다음 사람이라뇨. 누가 이 숫자를 받아요?', "The next person? Who's going to take these numbers?",
         '그건 기록을 다 넘길 때 말할게요. (말끝을 흐리고 바다 쪽을 본다.)\n\n누가 받든 읽을 수 있게 남기는 거예요. 제 글씨 말고 숫자로요. 숫자는 사람이 바뀌어도 뜻이 안 바뀌어요. 그러니까 정확하게 세요.',
         "I'll tell you when I hand the records over. (He lets it trail off and looks out to sea.)\n\nWhoever takes them has to be able to read them. Not my handwriting — numbers. Numbers keep their meaning when the person changes. So count them exactly.",
         { affinity: 0.04, flag: 'choice.n21_7_asked_next' }),
@@ -285,7 +285,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0.06, flag: 'choice.n21_7_hesitated' }),
     ],
     completeAdd: [
-      d('gloves_fund', '수매가 반은 다음 사람 장갑값으로 남겨 두십시오.', "Set half the rate aside for the next person's gloves.",
+      d('gloves_fund', '수매가 반은 다음 사람 장갑값으로 남겨 두세요.', "Set half the rate aside for the next person's gloves.",
         '다음 사람이요? …당신이라니까요. (그래도 영수증 반을 접어 장갑 상자에 넣는다.)\n\n좋아요. 그럼 그 장갑은 당신 다음 사람 거예요. 기록이랑 같이 넘겨요. 두 겹으로요.',
         "The next person? …I just told you, that's you. (Still, he folds half the receipt and puts it in the glove box.)\n\nFine. Then those gloves belong to whoever comes after you. Pass them on with the records. Two pairs.",
         { payMult: 0.5, affinity: 0.06, flag: 'choice.n21_7_gloves_fund' }),
@@ -320,8 +320,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
     ],
     offerReply: {
       go: [
-        '맞아요. 지금이에요.\n\n며칠 지나면 흩어져요. 양식이든 자연산이든 다 섞이면 셀 수가 없어요. 잡으면 상세보기부터 열어요. 비만도 칸이요.',
-        "Exactly. Now's the time.\n\nGive it a few days and they scatter. Once farmed and wild are all mixed in, there's no counting them. When you catch one, open the details first. The condition factor line.",
+        '맞아요. 지금이에요.\n\n며칠 지나면 흩어져요. 양식이든 자연산이든 다 섞이면 셀 수가 없어요. 잡으면 길이랑 무게부터 재요. 둘을 견주면 비만도가 나와요.',
+        "Exactly. Now's the time.\n\nGive it a few days and they scatter. Once farmed and wild are all mixed in, there's no counting them. When you catch one, measure length and weight first. Set one against the other and you get the condition factor.",
       ],
       decline: [
         '…네. 태풍은 또 오니까요.\n\n이번에 나간 건 이번에 세야 하는데, 괜찮아요. 다른 사람을 찾아볼게요. 다음 태풍 뒤엔 먼저 연락할게요.',
@@ -329,15 +329,15 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
       ],
     },
     completeAdd: [
-      d('measure_tip', '잴 때마다 길이가 들쭉날쭉합니다. 재는 법이 따로 있습니까?', "My measurements keep coming out different. Is there a right way to measure?",
+      d('measure_tip', '잴 때마다 길이가 들쭉날쭉해요. 재는 법이 따로 있어요?', "My measurements keep coming out different. Is there a right way to measure?",
         '있어요. 판에 눕히고, 입은 다물리고, 꼬리는 모아서 끝까지. 그게 전장이에요. (자 위에 광어를 눕히고 꼬리지느러미를 손으로 모아 보인다.)\n\n펄떡일 때 재면 매번 달라요. 숫자가 흔들리면 표가 흔들려요.',
         "There is. Lay it on the board, close the mouth, gather the tail and measure to the very tip. That's total length. (She lays a flounder on the rule and pinches the tail fin together.)\n\nMeasure while it's flapping and you get a different number every time. If the numbers wobble, the table wobbles.",
         { proficiency: { category: 'fishing', xp: 20 }, affinity: 0.03 }),
     ],
     completeReply: {
       data: [
-        '지느러미, 비만도, 그리고 눈. (상세보기 읽는 눈이 달라진다.)\n\n지느러미는 가두리 그물에 쓸려서 끝이 닳아요. 비만도는 사료 때문이고요. 눈은 설명보다 많이 보는 게 빨라요. 열 마리쯤 재 보면 손이 먼저 알아요.',
-        "Fins, condition, and the eye. (How I read the detail view changes.)\n\nFins wear down at the tips from rubbing against the cage net. The condition factor comes from the feed. As for the eye — seeing lots of them is faster than any explanation. Measure about ten and your hands will know before you do.",
+        '지느러미, 비만도, 그리고 눈. (물고기 몸을 읽는 눈이 달라진다.)\n\n지느러미는 가두리 그물에 쓸려서 끝이 닳아요. 비만도는 사료 때문이고요. 눈은 설명보다 많이 보는 게 빨라요. 열 마리쯤 재 보면 손이 먼저 알아요.',
+        "Fins, condition, and the eye. (How I read a fish's body changes.)\n\nFins wear down at the tips from rubbing against the cage net. The condition factor comes from the feed. As for the eye — seeing lots of them is faster than any explanation. Measure about ten and your hands will know before you do.",
       ],
       pay: [
         '있어요. 규정대로요. (영수증에 조사 협력이라고 적힌다.)\n\n조사비에서 나가는 거라 많지는 않아요. 그래도 영수증에 이름이 남아요. 누가 조사를 도왔는지 적히는 거예요.',
@@ -353,7 +353,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-2 「흰 그림자」 · 채수림 ──
   'N23-2': {
     offer: [
-      d('follow', '소문이라도 따라가 보겠습니다. 자리랑 물때부터요.', "Rumour or not, I'll follow it. Starting with the spot and the tide.",
+      d('follow', '소문이라도 따라가 볼게요. 자리랑 물때부터요.', "Rumour or not, I'll follow it. Starting with the spot and the tide.",
         '좋아요. 소문은 말이 부풀어요. 그래도 자리랑 물때는 안 부풀어요. 거기만 건지면 돼요. (지도 위 포항 앞바다에 연필로 점 하나를 찍는다.)\n\n흰 게 나오면 좋고, 안 나와도 그 조건에서 건진 한 마리는 기록이 돼요.',
         "Good. Rumours swell as they travel. But a spot and a tide don't swell. That's all you need to fish out of it. (She pencils a single dot on the map, off Pohang.)\n\nIf a white one shows, great. If not, one fish landed under those conditions still makes a record.",
         { affinity: 0.04 }),
@@ -371,7 +371,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: -0.02, flag: 'choice.n23_2_asked_price' }),
     ],
     completeAdd: [
-      d('would_release', '흰 게 정말 나오면… 저는 재고 놓아주고 싶습니다.', "If a white one really turns up… I'd want to measure it and let it go.",
+      d('would_release', '흰 게 정말 나오면… 저는 재고 놓아주고 싶어요.', "If a white one really turns up… I'd want to measure it and let it go.",
         '…그것도 방법이에요. 재고, 사진 찍고, 놓아주고. 숫자는 남고 물고기는 바다로 가요. (표 귀퉁이에 방생이라고 작게 적어 둔다.)\n\n그 말, 기억해 둘게요. 흰 게 나오는 날 제일 먼저 꺼낼 말이에요.',
         "…That's one way. Measure it, photograph it, let it go. The numbers stay and the fish goes back to the sea. (She writes the word release small in the corner of the sheet.)\n\nI'll remember you said that. It's the first thing I'll bring up the day a white one appears.",
         { affinity: 0.06, seaRep: 1, flag: 'choice.n23_2_would_release' }),
@@ -395,7 +395,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-3 「접시 위의 증명」 · 채수림 ──
   'N23-3': {
     offer: [
-      d('prove_it', '말 대신 접시로 보여 드리겠습니다. 특으로요.', "I'll show you with a plate, not words. Top grade.",
+      d('prove_it', '말 대신 접시로 보여 드릴게요. 특으로요.', "I'll show you with a plate, not words. Top grade.",
         '좋아요. 그 말도 접시 다음에 해요. (도마 끝을 손가락으로 톡 친다.)\n\n시메, 방혈, 칼질, 신선도. 넷이 다 맞아야 특이 나와요. 하나라도 빠지면 특은 어려워요. 상은 안 받아요.',
         "Good. Save that line for after the plate as well. (She taps the end of the board with a finger.)\n\nIkejime, bleeding, knife work, freshness. All four have to be right for top grade. Miss one and top grade gets hard. High grade won't do.",
         { affinity: 0.04 }),
@@ -403,7 +403,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '빨리가 아니라 바르게예요. 뇌를 먼저 찔러 몸부림을 멈추는 거예요. 버둥대면 살이 지쳐서 맛이 떨어져요. (손가락으로 눈 뒤 한 점을 짚어 보인다.)\n\n그다음이 방혈이에요. 피를 빼야 살이 맑아요. 순서가 바뀌면 접시에 다 보여요.',
         "Not quickly — properly. You spike the brain first so the thrashing stops. If it thrashes, the flesh wears itself out and the taste drops. (She touches a point just behind the eye with a fingertip.)\n\nThen comes the bleeding. Drain the blood and the flesh comes out clear. Get the order wrong and the plate shows all of it.",
         { affinity: 0.05, flag: 'choice.n23_3_asked_ikejime' }),
-      d('ask_knife', '막칼밖에 없는데, 그걸로도 특이 나옵니까?', "All I've got is a cleaver. Can that make top grade?",
+      d('ask_knife', '막칼밖에 없는데, 그걸로도 특이 나와요?', "All I've got is a cleaver. Can that make top grade?",
         '안 나와요. 막칼은 상이 끝이에요. 칼이 살을 눌러서 결이 뭉개져요. (자기 회칼을 칼집째 보여 준다. 빌려주지는 않는다.)\n\n회칼부터 마련해요. 증명은 손이 하는데, 그 손도 칼을 잘 만나야 해요.',
         "It can't. With a cleaver, high is as far as it goes. The blade presses down and crushes the grain. (She shows me her own sashimi knife, still in its sheath. She doesn't lend it.)\n\nGet a sashimi knife first. The hands do the proving, but even hands need the right blade.",
         { affinity: 0.02, flag: 'choice.n23_3_asked_knife' }),
@@ -413,7 +413,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0 }),
     ],
     completeAdd: [
-      d('from_water', '등급이 물가에서부터 갈린다면, 잡는 법부터 다시 배워야겠네요.', "If the grade starts at the water, I should relearn how I land them.",
+      d('from_water', '물가에서부터라면, 잡는 법도 배우고 싶어요.', "If the grade starts at the water, I should relearn how I land them.",
         '맞아요. 등급은 도마가 아니라 물가에서 시작해요. 오래 끌면 살이 지쳐요. 걸면 빨리 올리고, 살려 두었다가 바로 시메요. (바늘 빼는 손놀림을 짧게 보여 준다.)\n\n잡는 사람이 접시의 반을 떠요. 나머지 반만 칼이 해요.',
         "Right. A grade starts at the water, not on the board. Drag out the fight and the flesh tires. Once it's hooked, land it fast, keep it alive, then ikejime straight away. (She shows a quick unhooking motion.)\n\nWhoever catches the fish slices half the plate. The knife only does the other half.",
         { proficiency: { category: 'fishing', xp: 22 }, affinity: 0.04 }),
@@ -437,11 +437,11 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-4 「금어기의 자」 · 채수림 ──
   'N23-4': {
     offer: [
-      d('five_five', '다섯 번 재고, 다섯 번 놓아주겠습니다.', "Five measured, five let go. I'll do it.",
+      d('five_five', '다섯 번 재고, 다섯 번 놓아줄게요.', "Five measured, five let go. I'll do it.",
         '좋아요. 대신 재는 데 오래 걸리면 안 돼요. 물 밖에 있는 시간이 길수록 살아날 확률이 줄어요. (자에 바닷물을 한 번 끼얹어 보인다.)\n\n젖은 손, 젖은 자. 재고 바로 놓아요. 마른 손은 비늘을 상하게 해요.',
         "Good. But don't take long over the measuring. The longer it's out of the water, the worse its odds. (She splashes some seawater over the rule to show me.)\n\nWet hands, wet rule. Measure and let go straight away. Dry hands damage the scales.",
         { affinity: 0.04 }),
-      d('ask_season', '금어기 개체는 어떻게 알아봐요? 철마다 다르잖아요.', "How do I know what's closed-season? It changes through the year.",
+      d('ask_season', '금어기인 건 어떻게 알아봐요? 철마다 다르잖아요.', "How do I know what's closed-season? It changes through the year.",
         '종마다, 달마다 달라요. 알 낳는 철에 맞춰서 정해요. 알 낳으러 온 놈을 잡으면 내년이 없으니까요. (수첩 맨 앞장의 달력을 펼쳐 보인다.)\n\n외우기 어려우면 잡을 때마다 확인해요. 모르겠으면 재고 놓아요. 놓아줘서 문제 되는 일은 없어요.',
         "It varies by species and by month. It's set around spawning. Take the ones that came in to spawn and there's no next year. (She opens the calendar at the front of her notebook.)\n\nIf it's hard to memorise, check every time you catch one. If you're not sure, measure and let go. Nobody ever got in trouble for letting one go.",
         { affinity: 0.05, flag: 'choice.n23_4_asked_season' }),
@@ -449,13 +449,13 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         '아까운 게 정상이에요. 다들 그래요. (자를 접었다가 다시 편다.)\n\n그런데 놓아준 다섯은 내년에 알을 낳아요. 그 알이 몇 마리가 되는지 생각해 봐요. 그러면 아까운 쪽이 바뀌어요. 다섯 번이요.',
         "Feeling it's a waste is normal. Everyone does. (She folds the rule, then opens it again.)\n\nBut those five will spawn next year. Think how many fish those eggs become. Then the waste is on the other side. Five times.",
         { affinity: 0.01 }),
-      d('hold_still', '재는 동안 물고기가 가만히 있어 줄까요?', "Will the fish keep still while I measure it?",
+      d('hold_still', '그런데 재는 동안 물고기가 가만히 있어 줄까요?', "Will the fish keep still while I measure it?",
         '안 있어요. 그래서 눈을 가려요. 젖은 수건으로 머리를 덮으면 조용해져요. (농담으로 받지 않고, 수건 덮는 시늉을 진지하게 한다.)\n\n버둥대는 걸 억지로 누르면 비늘이 상해요. 놓아줬는데 죽으면 그건 놓아준 게 아니에요.',
         "It won't. So you cover its eyes. Lay a wet cloth over the head and it calms down. (She doesn't take it as a joke, and mimes draping the cloth quite seriously.)\n\nPin down a thrashing fish by force and the scales get damaged. If it dies after you let it go, you didn't really let it go.",
         { affinity: 0.03, flag: 'choice.n23_4_asked_calm' }),
     ],
     completeAdd: [
-      d('shore_size', '갯것에도 금지체장이 있습니까? 해루질할 때도요?', "Do shore creatures have minimum sizes too? When I'm out foraging?",
+      d('shore_size', '갯것에도 금지체장이 있어요? 해루질할 때도요?', "Do shore creatures have minimum sizes too? When I'm out foraging?",
         '있어요. 전복, 소라, 꽃게도요. 갯것도 자로 재요. (수첩 뒷장의 표를 넘겨 보여 준다.)\n\n그런데 여기선 그 전에 볼 게 있어요. 전복, 소라는 마을 바다 거예요. 크기보다 손대도 되는 사람인지가 먼저예요.',
         "They do. Abalone, turban shells, swimming crabs too. Shore catch gets measured with a rule as well. (She flips to a table at the back of her notebook.)\n\nBut around here there's something to check first. Abalone and turban shells belong to the village fishery. Before size comes whether you're allowed to touch them at all.",
         { proficiency: { category: 'gathering', xp: 22 }, affinity: 0.04 }),
@@ -470,8 +470,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         "By the rules. Five entries. (Five lines on the receipt.)\n\nPutting a price on fish you let go is odd, I know. But the time you spent measuring is worth something. Releasing is survey work too.",
       ],
       volunteer: [
-        '…그 말, 표에 적을 수는 없지만 기억할게요. (바다 평판이 조용히 오른다.)\n\n개체가 살았으면 됐다는 사람은 다음에도 놓아줘요. 조사표는 결국 그런 사람들이 채워요. 조용히요.',
-        "…I can't put that on the sheet, but I'll remember it. (My standing at sea rises quietly.)\n\nPeople who say it's enough that the fish lived let the next one go too. In the end, it's people like that who fill the survey sheets. Quietly.",
+        '…그 말, 표에 적을 수는 없지만 기억할게요. (바닷가에 내 이름이 조용히 돈다.)\n\n물고기가 살았으면 됐다는 사람은 다음에도 놓아줘요. 조사표는 결국 그런 사람들이 채워요. 조용히요.',
+        "…I can't put that on the sheet, but I'll remember it. (My name gets around the shore, quietly.)\n\nPeople who say it's enough that the fish lived let the next one go too. In the end, it's people like that who fill the survey sheets. Quietly.",
       ],
     },
   },
@@ -479,9 +479,9 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-5 「종을 세는 일」 · 채수림 ──
   'N23-5': {
     offer: [
-      d('open_guide', '몇 마리 말고 몇 종. 도감부터 열어 보겠습니다.', "Species, not numbers. I'll start by opening my codex.",
-        '좋아요. 열어 보면 생각보다 빈칸이 많을 거예요. 그게 정상이에요. (자기 조사표의 빈칸을 손끝으로 훑는다.)\n\n잡은 걸 또 잡으면 숫자만 늘어요. 못 본 걸 찾아야 종이 늘어요. 인천은 종이 많아요.',
-        "Good. You'll find more blanks than you expect. That's normal. (She runs a fingertip down the empty boxes on her own sheet.)\n\nCatch the same thing again and only the number grows. Find what you haven't seen and the species grow. Incheon has plenty of species.",
+      d('open_guide', '몇 마리 말고 몇 종이군요. 도감부터 넘겨 볼게요.', "Species, not numbers. I'll start by flipping through my codex.",
+        '좋아요. 넘겨 보면 생각보다 빈칸이 많을 거예요. 그게 정상이에요. (자기 조사표의 빈칸을 손끝으로 훑는다.)\n\n잡은 걸 또 잡으면 숫자만 늘어요. 못 본 걸 찾아야 종이 늘어요. 인천은 종이 많아요.',
+        "Good. Flip through and you'll find more blanks than you expect. That's normal. (She runs a fingertip down the empty boxes on her own sheet.)\n\nCatch the same thing again and only the number grows. Find what you haven't seen and the species grow. Incheon has plenty of species.",
         { affinity: 0.04 }),
       d('ask_species', '마릿수 말고 종을 세는 이유가 있어요?', "Why count species instead of fish?",
         '마릿수는 그날 운이에요. 떼를 만나면 백 마리고, 못 만나면 영이에요. 종은 운을 덜 타요. (조사표 맨 위 칸을 가리킨다.)\n\n한 바다에 몇 종이 사는지가 그 바다 건강이에요. 종이 줄면 숫자가 많아도 아픈 바다예요. 40종이요.',
@@ -497,7 +497,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0.03, flag: 'choice.n23_5_asked_rules' }),
     ],
     completeAdd: [
-      d('shore_species', '갯것도 종으로 세는 법이 있습니까? 게나 고둥 같은 거요.', "Is there a way to tell shore creatures apart by species? Crabs, whelks?",
+      d('shore_species', '갯것도 종으로 세는 법이 있어요? 게나 고둥 같은 거요.', "Is there a way to tell shore creatures apart by species? Crabs, whelks?",
         '있어요. 게는 집게랑 등딱지 무늬, 고둥은 껍데기 입구 모양. 물고기처럼 한 군데씩 정해서 봐요. (수첩에 고둥 하나를 빠르게 그려 보인다.)\n\n조사표엔 물고기만 올라가요. 그래도 세는 눈은 같아요. 한 군데만 정확히 보면 나머지가 따라와요.',
         "There is. Crabs by the claws and the shell pattern, whelks by the shape of the opening. Like with fish, you pick one feature and look at that. (She quickly sketches a whelk in her notebook.)\n\nOnly fish go on the survey sheet. But the counting eye is the same. Look at one thing precisely and the rest follows.",
         { proficiency: { category: 'gathering', xp: 20 }, affinity: 0.04 }),
@@ -521,7 +521,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   // ── N23-6 「남길 것」 · 채수림 ──
   'N23-6': {
     offer: [
-      d('own_plate', '기록에 남길 접시, 제 손으로 만들어 오겠습니다.', "A plate for the record. I'll make it with my own hands.",
+      d('own_plate', '기록에 남길 접시, 제 손으로 만들어 올게요.', "A plate for the record. I'll make it with my own hands.",
         '그래요. 조사가 아니라 먹을 접시요. 재고 놓아준 것 말고, 먹은 것도 기록이에요. (조사표 마지막 장을 손바닥으로 눌러 둔다.)\n\n회 한 접시, 익힌 거 한 접시. 직접 잡고 직접 만든 걸로요. 사 온 건 안 돼요.',
         "Good. A plate to eat, not to survey. Not what was measured and released — what was eaten is a record too. (She presses her palm flat on the last page of the sheet.)\n\nOne plate raw, one plate cooked. Caught by you, made by you. Nothing bought.",
         { affinity: 0.05 }),
@@ -539,7 +539,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0.02 }),
     ],
     completeAdd: [
-      d('surveyor_eye', '조사원 눈으로 낚시를 다시 배우고 싶습니다. 무엇부터입니까?', "I want to relearn fishing with a surveyor's eye. Where do I start?",
+      d('surveyor_eye', '세는 눈으로 낚시를 다시 배우고 싶어요. 뭐부터 해요?', "I want to relearn fishing with a surveyor's eye. Where do I start?",
         '같은 자리, 같은 방법, 오래요. 그게 조사원 낚시예요. 잘 잡는 것보다 똑같이 잡는 게 어려워요. (조사표 앞장들을 넘겨 보인다. 칸마다 같은 순서다.)\n\n쓴 미끼, 물때, 몇 번 던졌는지. 매번 같은 칸에 적어요. 그러면 바다가 바뀐 게 보여요.',
         "Same spot, same method, for a long time. That's fishing like a surveyor. Catching the same way every time is harder than catching well. (She flips through the front pages. Every box comes in the same order.)\n\nThe bait you used, the tide, how many casts. Write them in the same boxes every time. Then you can see when the sea changes.",
         { proficiency: { category: 'fishing', xp: 30 }, affinity: 0.05 }),
@@ -665,7 +665,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         { affinity: 0.03 }),
     ],
     completeAdd: [
-      d('cast_sinker', '고른 돌을 보니, 봉돌도 직접 부어 보고 싶어졌어요.', "Looking at these stones, now I want to cast my own sinkers too.",
+      d('cast_sinker', '고른 돌을 보니까, 봉돌도 직접 부어 보고 싶어졌어요.', "Looking at these stones, now I want to cast my own sinkers too.",
         '좋아요. 붓는 건 주석이에요. 녹여서 틀에 부어요. 그런데 돌 고를 때랑 같아요. 무게보다 중심이 먼저예요. (돌 하나를 손끝에 올려 균형을 잡아 보인다.)\n\n한쪽으로 쏠린 봉돌은 물속에서 돌아요. 줄이 꼬여요. 틀에 부을 때 기포 없이, 고르게요.',
         "Good. What you pour is tin. Melt it and pour it into a mould. But it's the same as picking stones. Balance before weight. (She balances a stone on her fingertip to show me.)\n\nA lopsided sinker spins in the water. Your line twists. When you pour, keep it even, no bubbles.",
         { proficiency: { category: 'crafting', xp: 22 }, affinity: 0.04 }),
@@ -680,7 +680,7 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         "I'll buy it. As materials. (The workshop ledger's first purchase.)\n\nThere's always someone after evenly weighted stones. Plenty of people besides me begrudge the price of sinkers.",
       ],
       decline: [
-        '아꼇죠. 그게 시작이에요. (공방 재료 선반 한 칸을 내준다.)\n\n아낀 돈보다 고르는 눈이 더 오래가요. 다음에 갯가에 가면 발밑부터 보게 될 거예요. 그게 시작이라는 뜻이에요.',
+        '아꼈죠. 그게 시작이에요. (공방 재료 선반 한 칸을 내준다.)\n\n아낀 돈보다 고르는 눈이 더 오래가요. 다음에 갯가에 가면 발밑부터 보게 될 거예요. 그게 시작이라는 뜻이에요.',
         "It did. That's where it starts. (A slot on the materials shelf becomes mine.)\n\nThe eye for picking outlasts the money you saved. Next time you're on a beach, you'll look at your feet first. That's what I mean by a start.",
       ],
     },
@@ -895,38 +895,38 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
   //   받는 자리는 이어지는 대화(`StoryTalkN24.ts`)가 맡는다. 아래 답은 대화가 없을 때의 받침(폴백)이다.
   'N24-1': {
     offer: [
-      d('stand_it', '세워 보겠습니다. 어떻게 서는지 보고 오죠.', "I'll stand it in the water and come back and tell you.",
+      d('stand_it', '세워 볼게요. 어떻게 서는지 보고 올게요.', "I'll stand it in the water and come back and tell you.",
         '그래. 서는 걸 보면 너도 안다. (찌를 손바닥에 쥐여 준다.)\n\n파도가 칠 때 봐라. 잔잔할 땐 아무 찌나 선다. 찌는 궂은날 실력이 드러나는 물건이다.',
         "Good. Once you see it stand, you'll know. (He presses the float into my palm.)\n\nWatch it when the waves come. Any float stands in flat water. A float shows what it's made of on a rough day.",
         { affinity: 0.03 }),
-      d('who_first', '두 개가 정말 똑같네요. 어느 쪽이 먼저입니까?', 'They really are identical. Which came first?',
+      d('who_first', '두 개가 정말 똑같네요. 어느 쪽이 먼저예요?', 'They really are identical. Which came first?',
         '먼저? (코웃음을 친다.) 이 골목에서 찌 깎은 지 사십 년이다. 건너편 간판은 십 년도 안 됐어.\n\n누가 먼저인지는 간판 날짜가 말해 준다. 서는 건 물이 말해 주고. 세워 봐.',
         "First? (He snorts.) I've been carving floats in this alley for forty years. That sign across the street isn't ten years old.\n\nThe date on the sign tells you who came first. The water tells you which one stands. Stand it.",
         { affinity: 0 }),
-      d('same_same', '싸서 샀을 뿐입니다. 찌가 다 거기서 거기 아닙니까?', "I only bought it because it was cheap. Aren't floats all much the same?",
+      d('same_same', '싸서 샀을 뿐이에요. 찌가 다 거기서 거기 아니에요?', "I only bought it because it was cheap. Aren't floats all much the same?",
         '거기서 거기? (찌를 도로 빼앗듯 집어 든다.) 너 같은 손님 때문에 건너편이 장사가 되는 거다.\n\n찌는 물속 고기가 보는 게 아니라 물 위 사람이 보는 거야. 기울면 입질을 못 본다. 한 번만 세워 보고 다시 말해.',
         "Much the same? (He all but snatches the float back.) It's customers like you that keep that place across the street in business.\n\nA float isn't for the fish to see — it's for the person above the water. If it leans, you miss the bite. Stand it once, then say that again.",
         { affinity: -0.04 }),
-      dNo('가게 싸움에 끼고 싶진 않은데요.', "I'd rather not get caught up in a shop feud.",
+      dNo('죄송하지만, 가게 싸움에 끼고 싶지는 않아요.', "I'd rather not get caught up in a shop feud.",
         '…누가 싸운대. 찌 얘기 하는 거다. 됐다, 가 봐라.\n\n(진열장 문을 닫는다. 그래도 내 채비 통에서 집어 든 건너편 찌는 돌려주지 않는다.)',
         "...Who said anything about a feud? We're talking about floats. Fine, off you go.\n\n(He shuts the display case. He still doesn't give back the float from across the street that he picked out of my box.)"),
     ],
   },
   'N24-2': {
     offer: [
-      d('help_him', '그건 너무했네요. 무엇을 하면 되겠습니까?', "That's going too far. What would you like me to do?",
+      d('help_him', '그건 너무했네요. 뭘 하면 될까요?', "That's going too far. What would you like me to do?",
         '그놈 찌로 한 마리 낚아 봐라. 파도에 어떻게 눕는지 네 눈으로 보는 거다. (목소리를 낮춘다.)\n\n그다음에 그놈 가게에 가서 물어. 원조라면서 왜 눕느냐고. 그 얼굴만 보고 와. 그거면 된다.',
         "Catch one on his float. See with your own eyes how it lies down in the waves. (He lowers his voice.)\n\nThen go to his shop and ask him. If it's the original, why does it lie down? Just see his face. That's all.",
         { affinity: 0.04, flag: 'choice.n24_mission_provoke' }),
-      d('hear_more', '두 분 사이에 무슨 일이 있었는지 더 듣고 싶습니다.', "I'd like to hear more about what happened between you two.",
+      d('hear_more', '두 분 사이에 무슨 일이 있었는지 더 듣고 싶어요.', "I'd like to hear more about what happened between you two.",
         '들어서 뭐 하게. …아홉 해다. 손이 빨랐어. 내가 깎은 걸 한 번 보면 그대로 깎았지. (한숨을 쉰다.)\n\n그런 놈이 어느 날 내 수첩을 들고 나갔다. 그 얘긴 나중에 하자. 일단 그놈 찌부터 세워 봐라.',
         "What good will hearing do? ...Nine years. Quick hands. Show him something I'd carved once and he'd carve it the same. (He sighs.)\n\nThen one day he walked out with my notebook. Let's leave that for later. First, stand his float in the water.",
         { affinity: -0.01, flag: 'choice.n24_heard_notebook' }),
-      d('my_way', '가 보겠습니다. 다만 무슨 말을 할지는 제가 정하겠습니다.', "I'll go. But I'll decide what to say myself.",
+      d('my_way', '가 볼게요. 다만 무슨 말을 할지는 제가 정할게요.', "I'll go. But I'll decide what to say myself.",
         '(눈을 가늘게 뜬다.) …네 입이니 네가 정하겠지. 대신 빈손으로는 오지 마라.\n\n그놈 찌로 한 마리는 낚아 와. 눕는 걸 봐 둬야 무슨 말이든 할 수 있다.',
         "(His eyes narrow.) ...It's your mouth, so I suppose you'll decide. Just don't come back empty-handed.\n\nCatch one on his float. You need to have seen it lie down before you can say anything at all.",
         { affinity: -0.02, flag: 'choice.n24_mission_own' }),
-      dNo('남의 가게 싸움에 끼고 싶지 않습니다.', "I don't want to get caught up in someone else's shop feud.",
+      dNo('남의 가게 싸움에 끼고 싶지 않아요.', "I don't want to get caught up in someone else's shop feud.",
         '…싸움이라. 그래, 너한텐 싸움으로 보이겠지. 가 봐라.\n\n(유리문의 종이를 손바닥으로 한 번 쓸어 편다. 내 쪽은 보지 않는다.)',
         "...A feud. Right, I suppose that's how it looks to you. Off you go.\n\n(He smooths the notice on the glass door flat with his palm. He doesn't look my way.)",
         -0.04),

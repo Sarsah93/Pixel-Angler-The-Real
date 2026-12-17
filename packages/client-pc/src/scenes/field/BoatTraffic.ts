@@ -15,10 +15,16 @@
  *  - 화면에서 멀리(90칸 넘게) 떨어진 배는 화면 밖 먼바다로 옮겨 놓는다 — 플레이어 근처에 늘 몇 척이 오간다.
  *  - 고물에서 물보라 점을 뿌리고, 점은 시간이 지나며 옆으로 퍼지고 옅어진다(V자 항적).
  * 난수는 시드를 받는다 — 같은 세션의 두 사람이 같은 배 무리로 시작한다(위치는 프레임 차이로 갈린다 — 차와 같다).
+ *
+ * 398 — 배와 낚시 줄(사용자 지시 「배가 낚시하는 걸 피해가도록 … 찌에 닿으면 그냥 회수」):
+ *  - 씬이 물에 든 찌 목록(`floats` — 인물 · 나 · 거치대)을 넘긴다. 뱃머리 앞 10칸 · 뱃길 옆 3칸 안의 찌는 비켜 돈다
+ *    (core `floatAvoidTurn` — 돌림 빠르기 한계는 그대로라 바로 앞에 떨어진 찌는 못 비킬 수 있다).
+ *  - 선체(돌린 직사각형) + 반 칸 안에 찌가 들면 `onFloatHit` 한 번(core `hullGap` — 두 칸 멀어지면 다시 셀 수 있다).
+ *  - 1인칭(필드가 멈춘 동안)은 씬이 `update`를 대신 불러 배가 계속 다니고, `views`로 3D 무대에 같은 배를 넘긴다.
  */
 
 import Phaser from 'phaser';
-import { BOAT_RING_EVERY, mpRng } from '@tra/core';
+import { BOAT_LANE, BOAT_RING_EVERY, boatLocal, floatAvoidTurn, hullGap, mpRng } from '@tra/core';
 import { Y_SORT } from './YSort.js';
 import { BOAT_WATERLINE, boatModel, cachedModel, stackAngleIndex, stackOrigin, stackTexture, type BoatLook } from './StackArt.js';
 import { PRERENDER_VEHICLES } from '../../data/PrerenderVehicleArt.js';
@@ -44,6 +50,14 @@ const AHEAD_MIN = 3;
 const FAR_TILES = 90;
 
 interface Wake { x: number; y: number; nx: number; ny: number; age: number }
+/** 398 물에 든 찌 하나(월드 px) — id는 씬이 닿은 뒤 누구 것인지 가른다 */
+export interface BoatFloat { id: string; x: number; y: number }
+/** 398 1인칭 3D 무대에 넘기는 배 — 자리 · 방향(월드 px · 라디안) · 길이 · 폭(px) · 선체 색 */
+export interface BoatView { x: number; y: number; heading: number; len: number; beam: number; hull: number }
+/** 398 1인칭이 받는 배 — 지도 칸 자리(소수) · 방향(라디안) · 길이 · 폭(m) · 선체 색 */
+export interface FpTrafficBoat { tx: number; ty: number; heading: number; lenM: number; beamM: number; hull: number }
+/** 398 배가 찌에 닿아 채비를 걷었을 때 남기는 말(필드 머리 위 · 일지) */
+export const BOAT_PASS_KO = '배가 지나가서 채비를 걷었다';
 interface Boat {
   x: number; y: number;
   /** 뱃머리 방향(라디안 · 0 = 위 · 시계 방향) */
@@ -60,6 +74,9 @@ interface Boat {
   ring: number;
   bob: number;
   fade: number;
+  /** 398 이번에 닿은 찌(멀어지면 지운다) · 비키려고 목적지를 바꾼 찌 */
+  hits: Set<string>;
+  avoidId: string | null;
 }
 
 export class BoatTraffic {
@@ -100,7 +117,7 @@ export class BoatTraffic {
         const [ox, oy] = stackOrigin(m, OPTS);
         sprite = scene.add.image(0, 0, k0).setOrigin(ox, oy); key = k0;
       }
-      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, ring: this.rnd() * 0.4, bob: this.rnd() * 6, fade: 1 };
+      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, ring: this.rnd() * 0.4, bob: this.rnd() * 6, fade: 1, hits: new Set(), avoidId: null };
       if (!this.place(b, startX, startY, 8, 60)) { sprite.destroy(); continue; }
       this.boats.push(b);
     }
@@ -115,6 +132,10 @@ export class BoatTraffic {
   onRing?: (x: number, y: number, large: boolean, heading: number) => void;
   /** MOTION_FX — 그 자리 파도 높이(배가 다른 배 항적 · 너울에 들썩인다). 없으면 혼자 출렁인다 */
   waveAt?: (x: number, y: number) => number;
+  /** 398 물에 든 찌(매 프레임 — 작은 목록) */
+  floats?: () => readonly BoatFloat[];
+  /** 398 선체가 찌에 닿았다(찌마다 한 번) */
+  onFloatHit?: (id: string) => void;
 
   /** 먼바다 칸 하나를 (cx, cy) 둘레 min ~ max 칸 안에서 고른다 */
   private pickOpen(cx: number, cy: number, min: number, max: number): [number, number] | null {
@@ -132,6 +153,7 @@ export class BoatTraffic {
     if (!at) return false;
     [b.x, b.y] = at;
     b.wake = [];
+    b.hits.clear(); b.avoidId = null;
     this.retarget(b);
     return true;
   }
@@ -146,9 +168,29 @@ export class BoatTraffic {
     return this.waterDist(Math.floor(x / this.tr), Math.floor(y / this.tr));
   }
 
+  /** 398 찌를 비켜 가려고 목적지를 그 반대쪽 먼바다로(못 찾으면 돌림만) */
+  private retargetAway(b: Boat, sign: number): void {
+    const a = b.heading + sign * 0.9, d = this.tr * 20;
+    const x = b.x + Math.sin(a) * d, y = b.y - Math.cos(a) * d;
+    if (this.distAt(x, y) >= OPEN_SEA) { b.tx = x; b.ty = y; }
+  }
+
+  /** 398 1인칭 3D 무대에 넘길 배(out을 비우고 채운다) */
+  views(out: BoatView[]): BoatView[] {
+    out.length = this.boats.length;
+    for (let i = 0; i < this.boats.length; i++) {
+      const b = this.boats[i]!, o = (out[i] ??= { x: 0, y: 0, heading: 0, len: 0, beam: 0, hull: 0 });
+      o.x = b.x; o.y = b.y; o.heading = b.heading; o.len = b.look.len * 2; o.beam = b.look.beam * 2; o.hull = b.look.hull;
+    }
+    return out;
+  }
+
   update(dtMs: number, camX: number, camY: number): void {
     const dt = Math.min(0.1, dtMs / 1000);
     this.g.clear();
+    const floats = this.floats?.() ?? [];
+    const look = BOAT_LANE.lookTiles * this.tr, lane = BOAT_LANE.laneTiles * this.tr;
+    const hitPx = BOAT_LANE.hitTiles * this.tr, clearPx = BOAT_LANE.clearTiles * this.tr;
     for (const b of this.boats) {
       // 너무 멀면 화면 밖 먼바다로 옮긴다(옅게 사라졌다가 나타난다)
       if (Math.hypot(b.x - camX, b.y - camY) > FAR_TILES * this.tr) { if (!this.place(b, camX, camY, 22, 50)) continue; }
@@ -159,12 +201,31 @@ export class BoatTraffic {
       const ahead = this.distAt(b.x + fx * this.tr * 3, b.y + fy * this.tr * 3);
       let turn = 0.32;
       if (ahead < AHEAD_MIN) { this.retarget(b); turn = 0.9; diff = diff === 0 ? 1 : diff; }
+      else if (floats.length) {
+        // 398 뱃머리 앞 찌 — 가장 센 돌림 하나로 비킨다(물가 비키기가 먼저)
+        let best = 0, bestId: string | null = null;
+        for (const f of floats) {
+          const l = boatLocal(b, f.x, f.y), k = floatAvoidTurn(l.ahead, l.side, look, lane);
+          if (Math.abs(k) > Math.abs(best)) { best = k; bestId = f.id; }
+        }
+        if (best !== 0) {
+          if (b.avoidId !== bestId) { b.avoidId = bestId; this.retargetAway(b, Math.sign(best)); }
+          diff = Math.sign(best) * Math.PI / 2; turn = 0.9 * Math.abs(best);
+        } else b.avoidId = null;
+      }
       b.heading += Phaser.Math.Clamp(diff, -turn * dt, turn * dt);
       const slow = Math.abs(diff) > 1.2 ? 0.55 : 1;
       b.x += Math.sin(b.heading) * b.speed * slow * dt;
       b.y -= Math.cos(b.heading) * b.speed * slow * dt;
       if (Math.hypot(b.tx - b.x, b.ty - b.y) < this.tr * 2) this.retarget(b);
       if (this.distAt(b.x, b.y) < 1) { this.place(b, b.x, b.y, 4, 30); continue; }   // 뭍에 닿으면(지도 끝 · 좁은 물) 다른 먼바다로
+      // 398 선체가 찌에 닿았다 — 찌마다 한 번(두 칸 멀어지면 다시 셀 수 있다)
+      for (const f of floats) {
+        const gap = hullGap(b, b.look.len, b.look.beam, f.x, f.y);
+        if (gap < hitPx && !b.hits.has(f.id)) { b.hits.add(f.id); this.onFloatHit?.(f.id); }
+        else if (gap > clearPx) b.hits.delete(f.id);
+      }
+      if (b.hits.size) for (const id of b.hits) if (!floats.some((f) => f.id === id)) b.hits.delete(id);   // 거둔 찌는 잊는다(다시 던지면 새로 센다)
       // 물보라 — 고물에서 점을 뿌린다
       b.emit -= dt;
       const sternK = b.look.len;   // 칸 하나 = 2px · 길이의 절반이 고물

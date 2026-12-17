@@ -27,7 +27,7 @@ export const TALKS_N08: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(G, '네가 사관 자리 보고 왔다는 녀석이냐.', "You the one who came about the deckhand spot?", { act: 'look_up' }),
-        line(P, '네. 고래마루에 한번 타 보고 싶었습니다.', "Yes. I've wanted to ride the Goraemaru."),
+        line(P, '네. 고래마루에 한번 타 보고 싶었어요.', "Yes. I've wanted to ride the Goraemaru."),
         line(G, '타는 건 승객도 탄다. 사관은 일하러 타는 거다.', "Passengers ride too. A deckhand rides to work."),
         line(P, '사관은 무슨 일을 하는데요?', "What does a deckhand do?"),
         line(G, '승객 채비 봐 주고, 엉킨 줄 풀고, 고기 오르면 뜰채 댄다. 그러면서 네 고기도 올리고.',
@@ -45,8 +45,8 @@ export const TALKS_N08: StoryTalkDef[] = [
           opt('rig', '육지 채비랑 뭐가 그렇게 다른가요?', 'How is a boat rig so different from a shore rig?', {
             say: ['선상 채비요? 육지 채비랑 뭐가 그렇게 다른가요?', "A boat rig? How is it so different from what I use on shore?"],
             next: 'rig' }),
-          opt('lunch', '물회라니, 그거 하나 보고 타겠습니다', "Mulhoe? I'd come aboard for that alone", {
-            say: ['점심이 물회라니, 그거 하나 보고라도 타겠습니다.', "Mulhoe for lunch? I'd come aboard for that alone."],
+          opt('lunch', '물회라니, 그거 하나 보고 탈게요', "Mulhoe? I'd come aboard for that alone", {
+            say: ['점심이 물회라니, 그거 하나 보고라도 탈게요.', "Mulhoe for lunch? I'd come aboard for that alone."],
             next: 'lunch' }),
         ],
         note: ['방어진의 고만석 씨가 나를 고래마루 사관으로 태우겠다고 했다. 뱃머리에 서서 승객 채비를 봐 주고, 오전에 선상 채비로 두 마리를 올리라고 했다. 점심은 배에서 먹는 물회라고 했다.',
@@ -57,7 +57,7 @@ export const TALKS_N08: StoryTalkDef[] = [
         line(P, '버티는 것만 보시는 건가요?', "Is holding on all you're looking for?"),
         line(G, '아니. 거기선 승객이 다 보여. 누가 멀미하는지, 누가 채비 엉켰는지.', "No. From there you see every passenger. Who's seasick, whose rig is tangled.", { act: 'look_sea' }),
         line(G, '사관은 낚시보다 그걸 먼저 본다. 가서 서.', "A deckhand sees that before the fishing. Go and stand there."),
-        line(P, '…알겠습니다. 뱃머리에 서겠습니다.', "...Understood. I'll take the bow."),
+        line(P, '…알겠어요. 뱃머리에 설게요.', "...Understood. I'll take the bow."),
       ], {
         end: endTalk({ accept: true, offer: 'ask_bow' }),
         note: ['처음 타는 사람을 왜 뱃머리에 세우느냐고 물었다. 고만석 씨는 거기서 버티면 어디서든 버티고, 승객이 다 보이는 자리라 사관은 낚시보다 그걸 먼저 본다고 했다.',
@@ -83,12 +83,12 @@ export const TALKS_N08: StoryTalkDef[] = [
         line(P, '(험상궂은 얼굴인데, 입꼬리가 조금 움직였다.)', "(A fierce face — but the corner of his mouth moved a little.)"),
       ], {
         choices: [
-          opt('earn', '두 마리 올리고 물회 제대로 먹겠습니다', "I'll land two and earn a proper bowl", {
-            say: ['그럼 두 마리 올리고, 물회는 제대로 먹겠습니다.', "Then I'll land my two and eat a proper bowl of mulhoe."],
+          opt('earn', '두 마리 올리고 물회 제대로 먹을게요', "I'll land two and earn a proper bowl", {
+            say: ['그럼 두 마리 올리고, 물회는 제대로 먹을게요.', "Then I'll land my two and eat a proper bowl of mulhoe."],
             end: endTalk({ accept: true, offer: 'mulhoe' }),
             note: ['물회 하나 보고 타겠다고 했다가, 일부터 하라는 말을 들었다. 두 마리를 올려야 물회에 내 몫도 들어간다고 했다.', "I said I'd board for the mulhoe alone and was told to work first. Only if I landed two would any of mine go into it."] }),
-          opt('obey', '처음이니 시키는 대로 하겠습니다', "It's my first time — I'll do as I'm told", {
-            say: ['처음이니까, 시키는 대로 하겠습니다.', "It's my first time, so I'll do as I'm told."],
+          opt('obey', '처음이니 시키는 대로 할게요', "It's my first time — I'll do as I'm told", {
+            say: ['처음이니까, 시키는 대로 할게요.', "It's my first time, so I'll do as I'm told."],
             next: 'obey' }),
         ],
         note: ['점심이 물회라는 말에 그거 하나 보고 타겠다고 했다. 고만석 씨는 손 놀면 국물만 준다면서도 입꼬리가 조금 움직였다.',
@@ -99,7 +99,7 @@ export const TALKS_N08: StoryTalkDef[] = [
         line(P, '…', '...'),
         line(G, '오늘은 시키는 대로 해라. 첫날이니까.', "Today, do as you're told. It's your first day."),
         line(G, '대신 귀는 열어 둬. 배 위에선 들리는 게 다 일이다.', "But keep your ears open. On a boat, everything you hear is work."),
-        line(P, '네. 귀 열어 두겠습니다.', "Yes. I'll keep them open."),
+        line(P, '네. 귀 열어 둘게요.', "Yes. I'll keep them open."),
       ], {
         end: endTalk({ accept: true, offer: 'obey' }),
         note: ['시키는 대로 하겠다고 했더니, 시키기 전에 보는 사람이 사관이라는 말이 돌아왔다. 첫날이니 오늘은 시키는 대로 하되, 배 위에서 들리는 건 다 일이니 귀를 열어 두라고 했다.',
@@ -113,26 +113,26 @@ export const TALKS_N08: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(G, '수고했다.', "Good work."),
-        line(P, '두 마리 올렸습니다. 물회에도 제 것이 들어갔고요.', "I landed my two. Some of mine went into the mulhoe, too."),
+        line(P, '두 마리 올렸어요. 물회에도 제 것이 들어갔고요.', "I landed my two. Some of mine went into the mulhoe, too."),
         line(G, '봤다. 줄 곧게 세우더라.', "I saw. You kept your line straight.", { act: 'nod' }),
         line(P, '점심때 승객 한 분이 자기 이야기를 길게 하시던데요.', "At lunch one of the passengers told a long story about themselves."),
         line(G, '승객 사연 들었지.', "You heard the passenger's story."),
         line(P, '네. 안 들으려 해도 들리더라고요.', "Yes. I couldn't help hearing it."),
-        line(G, '그것도 배 일이다. 다음 항차부터 승객 사연 거드는 일은 네 몫으로 열어 두지.', "That's boat work too. From the next trip, helping with passengers' stories is yours."),
+        line(G, '그것도 배 일이다. 다음 항차부터 승객 사연 거드는 일은 네 몫이다.', "That's boat work too. From the next trip, helping with passengers' stories is yours."),
       ], {
         choices: [
-          opt('lesson', '선상 채비가 왜 짧고 굵은지 알았습니다', 'Now I see why a boat rig is short and thick', {
-            say: ['선상 채비가 왜 이렇게 짧고 굵은지, 오늘 이해했습니다.', "Today I understood why a boat rig is so short and thick."],
+          opt('lesson', '선상 채비가 왜 짧고 굵은지 알았어요', 'Now I see why a boat rig is short and thick', {
+            say: ['선상 채비가 왜 이렇게 짧고 굵은지, 오늘 이해했어요.', "Today I understood why a boat rig is so short and thick."],
             end: endTalk({ complete: 'lesson',
               lineKo: '배는 흔들리니까. 긴 대는 흔들림을 배로 받아.\n\n추도 무겁게 써. 배는 흘러가니까 가벼운 건 바닥에 못 닿아. 줄은 곧게 세워. 그게 배 위 예의다.',
               lineEn: "Because the boat rocks. A long rod takes that rocking and doubles it.\n\nUse a heavy sinker, too. The boat drifts, so a light one never reaches the bottom. Keep the line straight. That's manners on a boat." }),
             note: ['선상 채비가 왜 짧고 굵은지 알았다고 했다. 고만석 씨는 긴 대는 흔들림을 배로 받고, 배는 흘러가니 추를 무겁게 써서 줄을 곧게 세우는 게 배 위 예의라고 했다.',
               "I said I understood why a boat rig is short and thick. Manseok said a long rod doubles the rocking, and since the boat drifts you use a heavy sinker and keep the line straight — that's manners on a boat."] }),
           opt('pay', '뱃머리에 선 값은 있나요?', 'Is there pay for standing at the bow?', {
-            say: ['뱃머리에 하루 선 값은 있습니까?', "Is there pay for a day at the bow?"],
+            say: ['뱃머리에 하루 선 값은 있나요?', "Is there pay for a day at the bow?"],
             next: 'pay' }),
-          opt('decline', '태워 주신 것만으로 됐습니다', 'Letting me aboard was enough', {
-            say: ['태워 주신 것만으로 됐습니다.', "Letting me aboard was enough."],
+          opt('decline', '태워 주신 것만으로 됐어요', 'Letting me aboard was enough', {
+            say: ['태워 주신 것만으로 됐어요.', "Letting me aboard was enough."],
             end: endTalk({ complete: 'decline',
               lineKo: '…그렇게 말하는 녀석은 다음 항차 공짜다.\n\n공짜라고 놀러 타는 거 아니다. 남보다 먼저 와서 갑판부터 닦아. 그게 이 배에서 자리 받는 법이다.',
               lineEn: "...Anyone who says that rides free next trip.\n\nFree doesn't mean you come to play. You come before everyone else and scrub the deck first. That's how you earn a place on this boat." }),
@@ -276,10 +276,10 @@ export const TALKS_N08: StoryTalkDef[] = [
             say: ['학교 가세요. 고만석 씨도 두 그릇 드셨잖아요.', "Go to that school. Manseok had two bowls, didn't he?"],
             next: 'support' }),
           opt('pay', '방어값은 받을게요', "I'll take the price of the fish", {
-            say: ['방어값은 받겠습니다.', "I'll take the price of the yellowtail."],
+            say: ['방어값은 받을게요.', "I'll take the price of the yellowtail."],
             next: 'pay' }),
           opt('bowls', '값은 됐어요. 두 그릇이면 충분해요', "Keep it. Two bowls is plenty", {
-            say: ['방어값은 됐어요. 두 그릇이면 충분합니다.', "Never mind the price. Two bowls is plenty."],
+            say: ['방어값은 됐어요. 두 그릇이면 충분해요.', "Never mind the price. Two bowls is plenty."],
             end: endTalk({ complete: 'enough_bowls',
               lineKo: '…두 그릇이면 충분하다니, 그 말 좋네요.\n\n그럼 값 대신 고맙다는 말만 할게요. 오늘 방어가 제 첫 손님 상이었어요. 손님이 아빠였지만요.',
               lineEn: "...Two bowls is plenty — I like that.\n\nThen instead of money, just my thanks. Today's yellowtail was my first table for a guest. Even if the guest was Dad." }),
@@ -392,7 +392,7 @@ export const TALKS_N08: StoryTalkDef[] = [
             note: ['승객도 타는데 괜찮겠느냐고 물었다. 해나 씨는 혼자서는 안 할 거라며, 속도는 안 내고 잔잔한 데서만 돌리고 위험하면 바로 아버지를 부르겠다고 했다. 구명조끼를 입고 옆에 있기로 했다.',
               "I asked if it was safe with passengers aboard. Haena said she wouldn't do it alone, wouldn't go fast, would only turn in calm water and would call her father at once if needed. I agreed to wear a vest and stay by her."] }),
           opt('helm', '키는 해나 씨가 잡으세요. 저는 옆에 있을게요', "You take the wheel. I'll be beside you", {
-            say: ['옆에 있겠습니다. 키는 해나 씨가 잡으세요.', "I'll be beside you. You take the wheel."],
+            say: ['옆에 있을게요. 키는 해나 씨가 잡으세요.', "I'll be beside you. You take the wheel."],
             next: 'helm' }),
           opt('later', '오늘은 좀 더 생각해 볼게요', "Let me think it over a bit more", {
             say: ['오늘은… 좀 더 생각해 보고 올게요.', "Today... let me think it over and come back."],
@@ -438,7 +438,7 @@ export const TALKS_N08: StoryTalkDef[] = [
             say: ['승객이 찍은 그 사진, 고만석 씨께 보여 드릴게요.', "That photo the passenger took — I'll show it to Manseok."],
             next: 'photo' }),
           opt('pay', '동승비는 받을게요', "I'll take a fee for riding along", {
-            say: ['동승비는 받겠습니다.', "I'll take a fee for riding along."],
+            say: ['동승비는 받을게요.', "I'll take a fee for riding along."],
             end: endTalk({ complete: 'pay',
               lineKo: '아… 네. 옆에 있어 달라고 한 건 저니까 맞아요.\n\n부탁하면 값을 내는 거래요. 아빠가 늘 그렇게 말해요. 용돈이라 좀 가볍지만, 이게 제 첫 값이네요.',
               lineEn: "Ah... yes. I'm the one who asked you to be there, so that's fair.\n\nIf you ask a favour, you pay for it. Dad always says so. It's my allowance, so it's a bit light — but this is the first time I've paid for anything." }),
@@ -486,8 +486,8 @@ export const TALKS_N08: StoryTalkDef[] = [
         line(G, '와서 얘기 좀 들어. 울산 방어진 부두, 고래마루 앞으로.', "Come and hear me out. Bangeojin pier in Ulsan, in front of the Goraemaru."),
       ], {
         choices: [
-          opt('listen', '가겠습니다. 끝까지 들을게요', "I'll come. I'll hear you out to the end", {
-            say: ['가겠습니다. 끝까지 듣겠습니다.', "I'll come. I'll hear it all, to the end."],
+          opt('listen', '갈게요. 끝까지 들을게요', "I'll come. I'll hear you out to the end", {
+            say: ['갈게요. 끝까지 들을게요.', "I'll come. I'll hear it all, to the end."],
             next: 'listen' }),
           opt('why', '왜 갑자기 그런 생각을 하셨어요?', "Why this, all of a sudden?", {
             say: ['왜 갑자기 그런 생각을 하셨어요?', "Why are you thinking that, all of a sudden?"],
@@ -515,8 +515,8 @@ export const TALKS_N08: StoryTalkDef[] = [
         line(G, '이유는 와서 들어. 여기서 말하면 반만 말하게 된다. 배 위에서 말해야 다 나와.', "Hear the reasons when you come. Say it here and I'll only say half. On the boat it all comes out."),
       ], {
         choices: [
-          opt('come', '배 위에서 듣겠습니다', "I'll hear it on the boat", {
-            say: ['알겠습니다. 배 위에서 듣겠습니다.', "All right. I'll hear it on the boat."],
+          opt('come', '배 위에서 들을게요', "I'll hear it on the boat", {
+            say: ['알겠어요. 배 위에서 들을게요.', "All right. I'll hear it on the boat."],
             end: endTalk({ accept: true, offer: 'ask_why' }),
             note: ['왜 갑자기 그런 생각을 했느냐고 물었다. 고만석 씨는 갑자기가 아니라 오래 해 온 생각이라며, 여기서는 반만 말하게 되니 배 위에서 듣자고 했다.',
               "I asked why so suddenly. Manseok said it wasn't sudden — he'd thought about it a long time — and that here he'd only say half; I'd hear it on the boat."] }),
@@ -563,20 +563,20 @@ export const TALKS_N08: StoryTalkDef[] = [
       ], {
         choices: [
           opt('haena', '해나 씨한테 먼저 말씀하셔야 해요', "You need to tell Haena first", {
-            say: ['해나 씨한테 먼저 말씀하셔야 합니다.', "You need to tell Haena first."],
+            say: ['해나 씨한테 먼저 말씀하셔야 해요.', "You need to tell Haena first."],
             next: 'haena' }),
           opt('lesson', '팔기 전에, 배를 보는 눈을 배우고 싶어요', "Before you sell, teach me to read a boat", {
-            say: ['고만석 씨가 배를 보는 눈, 그걸 배우고 싶습니다. 팔기 전에요.', "The way you read a boat — I'd like to learn that. Before you sell."],
+            say: ['고만석 씨가 배를 보는 눈, 그걸 배우고 싶어요. 팔기 전에요.', "The way you read a boat — I'd like to learn that. Before you sell."],
             end: endTalk({ complete: 'lesson',
               lineKo: '…배는 눈으로 보는 게 아니야. 발로 봐.\n\n갑판에 서서 무릎을 풀어. 배가 어디로 기우는지 발바닥이 먼저 안다. 눈은 늦어. 이 배는 왼쪽으로 조금 기운다. 그것까지 알면 다 본 거다.',
               lineEn: "...You don't read a boat with your eyes. You read it with your feet.\n\nStand on the deck and loosen your knees. The soles of your feet know where she leans before anything else. Eyes are too slow. This boat leans a little to port. Know that and you've seen it all." }),
             note: ['팔기 전에 배를 보는 눈을 배우고 싶다고 했다. 고만석 씨는 배는 발로 보는 거라며, 무릎을 풀면 발바닥이 먼저 안다고 했다. 고래마루는 왼쪽으로 조금 기운다고.',
               "I said I wanted to learn how he reads a boat before he sells it. Manseok said you read a boat with your feet — loosen your knees and your soles know first. The Goraemaru leans a little to port."] }),
           opt('pay', '오늘 조황 몫은 받을게요', "I'll take my share of today's catch", {
-            say: ['오늘 조황 몫은 받겠습니다.', "I'll take my share of today's catch."],
+            say: ['오늘 조황 몫은 받을게요.', "I'll take my share of today's catch."],
             next: 'pay' }),
           opt('boat', '오늘 몫은 배에 둘게요. 이 배를 위해 쓰세요', "Leave my share with the boat. Spend it on her", {
-            say: ['오늘 몫은 배에 두겠습니다. 이 배를 위해 쓰세요.', "Leave my share with the boat. Use it for her."],
+            say: ['오늘 몫은 배에 둘게요. 이 배를 위해 쓰세요.', "Leave my share with the boat. Use it for her."],
             next: 'boat' }),
         ],
         note: ['방어진 바다에서 고만석 씨의 이야기를 들었다. 결정은 아직이지만 말했으니 반은 한 거라고 했다. 그날 조황은 그해 최고였는데, 고만석 씨는 고기보다 배를 오래 보았다.',

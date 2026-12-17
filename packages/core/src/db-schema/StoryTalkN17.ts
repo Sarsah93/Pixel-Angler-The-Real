@@ -31,7 +31,7 @@ export const TALKS_N17: StoryTalkDef[] = [
         line(P, '네. 퇴근하시는 길이세요? 넥타이가…', "I do. Are you on your way home from work? Your tie..."),
         line(C, '퇴근길이에요. 단철호라고 합니다. 회사에선 부장이고, 여기선 그냥 짬낚시꾼이요.', "On my way home, yes. Dan Cheol-ho. At the office I'm a department head — here, just someone squeezing in a quick cast."),
         line(P, '짬낚시요?', "A quick cast?"),
-        line(C, '퇴근길 20분이요. 딱 20분만 던지고 가요. 한 마리.', "Twenty minutes on the way home. I cast for exactly twenty minutes, then go. One fish."),
+        line(C, '퇴근길 20분이요. 딱 20분만 던져서 한 마리 올리고 가요.', "Twenty minutes on the way home. I cast for exactly twenty minutes, then go. One fish."),
         line(P, '20분에 한 마리요?', "One fish in twenty minutes?"),
         line(C, '네. 그리고 그 한 마리는 식당에 줘요. 팔면 안 되니까.', "Yes. And that one fish goes to a restaurant. Because you can't sell it."),
         line(P, '그냥 주신다고요?', "You just give it away?"),
@@ -109,7 +109,7 @@ export const TALKS_N17: StoryTalkDef[] = [
             note: ['나도 20분 습관을 하나 만들어 보겠다고 했다. 단철호 씨는 습관은 작아야 오래 간다고, 피곤한 날 하는 게 진짜 습관이라고 했다.', "I said I'd make a twenty-minute habit of my own. Habits last when they're small, Cheol-ho said — doing it on tired days is what makes it real."] }),
           opt('lesson', '20분에 한 마리 올리는 채비가 궁금해요', "I'm curious about a rig that lands one in twenty minutes", {
             end: endTalk({ complete: 'lesson',
-              lineKo: '단순해야 해요. 채비 하나, 포인트 하나.\n\n포인트 고르는 데 10분 쓰면 낚시는 10분이에요. 그래서 자리는 정해 두고 가요. 바뀌는 건 물때뿐이에요. 물때만 보고 던져요.',
+              lineKo: '단순해야 해요. 채비 하나에 포인트 하나예요.\n\n포인트 고르는 데 10분 쓰면 낚시는 10분이에요. 그래서 자리는 정해 두고 가요. 바뀌는 건 물때뿐이에요. 물때만 보고 던져요.',
               lineEn: "It has to be simple. One rig, one spot.\n\nSpend ten minutes picking a spot and you only fish ten. So the spot's decided before I go. The only thing that changes is the tide. I just read the tide and cast." }),
             note: ['20분 채비가 궁금하다고 했다. 단철호 씨는 채비 하나, 포인트 하나라며, 자리는 미리 정해 두고 물때만 보고 던진다고 했다.', "I asked about his twenty-minute rig. One rig, one spot, Cheol-ho said — decide the spot beforehand and just read the tide."] }),
           opt('pay', '식당 밥값은 단철호 씨가 내시는 거죠?', "You're paying for the meal, right?", {
@@ -152,7 +152,7 @@ export const TALKS_N17: StoryTalkDef[] = [
         line(P, '첼로 케이스를 메고 방파제에 오신 거예요?', "You came out to the breakwater carrying a cello case?"),
         line(M, '네. 연주회가 오늘이거든요.', "Yes. My concert's today."),
         line(P, '오늘이요? 그런데 여기 계셔도 돼요?', "Today? Should you even be here?"),
-        line(M, '그 전에 낚시요. 손이 풀려요. 우럭 두 마리만요.', "Fishing first. It loosens up my hands. Just two rockfish."),
+        line(M, '그 전에 낚시부터요. 그래야 손이 풀려요. 우럭 두 마리만요.', "Fishing first. It loosens up my hands. Just two rockfish."),
         line(M, '두 마리 올라오면 조과 파티 해요. 같이 할래요?', "When two come up, we have a catch party. Want to join?"),
       ], {
         choices: [
@@ -216,7 +216,7 @@ export const TALKS_N17: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(M, '손 풀렸어요! 완전히요.', "My hands are loose! Completely."),
-        line(P, '우럭 두 마리, 조과 파티 사진도 찍었고요.', "Two rockfish, and the catch-party photo too."),
+        line(P, '우럭 두 마리 올렸고, 조과 파티 사진도 찍었어요.', "Two rockfish, and the catch-party photo too."),
         line(M, '이제 무대 가면 돼요. 아, 그리고 하나만요.', "Now I just head to the stage. Oh, and one more thing."),
         line(M, '재개관식 한다면서요? 부장님한테 들었어요.', "I hear there's a reopening ceremony? The department head told me."),
         line(P, '네, 준비하고 있어요.', "Yes, we're getting ready for it."),
@@ -227,7 +227,7 @@ export const TALKS_N17: StoryTalkDef[] = [
           opt('lesson', '파이팅 전에 손 푸는 법도 있을까요?', "Is there a way to loosen up before a fight, too?", {
             say: ['연주 전에 손 푸는 낚시라니. 파이팅 전에 손 푸는 법도 있을까요?', "Fishing to loosen up before playing. Is there a way to loosen up before fighting a fish, too?"],
             end: endTalk({ complete: 'lesson',
-              lineKo: '있어요. 릴 핸들을 천천히 돌려요. 세 바퀴.\n\n연주 전에 활을 세 번 그어 보는 거랑 같아요. 소리가 아니라 손을 확인하는 거예요. 세 바퀴 돌리고 나면 손이 지금 어디 있는지 알아요.',
+              lineKo: '있어요. 릴 핸들을 천천히 세 바퀴 돌려요.\n\n연주 전에 활을 세 번 그어 보는 거랑 같아요. 소리가 아니라 손을 확인하는 거예요. 세 바퀴 돌리고 나면 손이 지금 어디 있는지 알아요.',
               lineEn: "There is. Turn the reel handle slowly. Three turns.\n\nIt's like drawing the bow three times before playing. You're not checking the sound — you're checking your hand. After three turns, you know where your hand is." }),
             note: ['파이팅 전에 손 푸는 법을 물었다. 하민지 씨는 릴 핸들을 천천히 세 바퀴 돌리라고, 활을 세 번 그어 보는 것과 같다고 했다.', "I asked how to loosen up before fighting a fish. Turn the reel handle slowly three times, Minji said — like drawing the bow three times before playing."] }),
           opt('pay', '조과 파티 회비는 있어요?', "Are there dues for the catch party?", {
@@ -270,7 +270,7 @@ export const TALKS_N17: StoryTalkDef[] = [
         line(P, '…넥타이가 몇 개예요, 저게?', "...How many ties is that?"),
         line(C, '열두 개요. 팀 전부 데려왔어요.', "Twelve. I brought the whole team."),
         line(P, '팀 전부요? 짬낚시에요?', "The whole team? For a quick cast?"),
-        line(C, '오늘은 30분이요. 퇴근 후 30분. 세 마리.', "Today it's thirty minutes. Thirty minutes after work. Three fish."),
+        line(C, '오늘은 퇴근 후 30분이에요. 세 마리요.', "Today it's thirty minutes. Thirty minutes after work. Three fish."),
         line(P, '열두 명이 30분에 세 마리요?', "Twelve people, three fish, thirty minutes?"),
         line(C, '이건 회식이에요, 낚시 아니고.', "This is a team dinner, not fishing."),
         line(C, '반은 대를 처음 잡아요. 나머지 반은 잡아 봤다고 우기는 사람들이고요.', "Half of them have never held a rod. The other half insist they have."),
@@ -338,7 +338,7 @@ export const TALKS_N17: StoryTalkDef[] = [
     nodes: {
       start: scene([
         line(C, '세 마리! 15분에!', "Three fish! In fifteen minutes!"),
-        line(P, '채비 나누는 데 15분, 남은 15분에 세 마리요.', "Fifteen minutes handing out rigs, three fish in the last fifteen."),
+        line(P, '채비 나누는 데 15분 쓰고, 남은 15분에 세 마리요.', "Fifteen minutes handing out rigs, three fish in the last fifteen."),
         line(C, '회식 성공이에요.', "The team dinner's a success."),
         line(C, '하모니카 들었죠? 그거 제가 분 거예요.', "You heard the harmonica, right? That was me."),
         line(P, '방파제에서 하모니카 부는 분은 처음 봤어요.', "I've never seen anyone play harmonica on a breakwater."),
@@ -348,7 +348,7 @@ export const TALKS_N17: StoryTalkDef[] = [
         choices: [
           opt('lesson', '열두 명 채비를 15분에 나누는 법, 배웠어요', "I learned how to rig twelve people in fifteen minutes", {
             end: endTalk({ complete: 'lesson',
-              lineKo: '미리 묶어 와요. 그게 부장 십 년이에요.\n\n전날 밤에 열두 벌. 봉지마다 이름 써서요. 그러면 현장에선 나눠 주기만 하면 돼요. 준비는 전날, 현장은 웃는 거. 회식이랑 똑같아요.',
+              lineKo: '미리 묶어 와요. 그게 부장 십 년이에요.\n\n전날 밤에 열두 벌을 묶어요. 봉지마다 이름 써서요. 그러면 현장에선 나눠 주기만 하면 돼요. 준비는 전날, 현장은 웃는 거. 회식이랑 똑같아요.',
               lineEn: "Tie them beforehand. That's ten years of being the boss.\n\nTwelve sets the night before. A name on every bag. Then on site you just hand them out. Prep the night before, laugh on the day. Same as a team dinner." }),
             note: ['열두 명 채비 나누는 법을 배웠다고 했다. 단철호 씨는 전날 밤에 봉지마다 이름을 써서 미리 묶어 온다고, 준비는 전날이고 현장은 웃는 거라고 했다.', "I said I'd learned how to rig twelve people. Tie them the night before with a name on every bag, Cheol-ho said — prep the night before, laugh on the day."] }),
           opt('pay', '회식비는 회사에서 나오죠?', "The company pays for the team dinner, right?", { next: 'card' }),
@@ -361,7 +361,7 @@ export const TALKS_N17: StoryTalkDef[] = [
           opt('cast', '처음 잡는 분들 가르치는 데도 요령이 있더라고요', "There's a knack to teaching first-timers", {
             say: ['처음 잡는 분들한테 던지는 법을 가르치는 데도 요령이 있더라고요.', "There's a real knack to teaching first-timers how to cast."],
             end: endTalk({ complete: 'first_cast',
-              lineKo: '길게 설명하면 아무도 안 들어요. 회의랑 같아요. 딱 하나만. 줄 잡은 손가락을 언제 놓는지.\n\n나머지는 던지면서 배워요. 가르치다 보면 내 캐스팅도 정리되고요. 부장이 신입한테 배우는 게 그거예요.',
+              lineKo: '길게 설명하면 아무도 안 들어요. 회의랑 같아요. 딱 하나만 알려 줘요. 줄 잡은 손가락을 언제 놓는지요.\n\n나머지는 던지면서 배워요. 가르치다 보면 내 캐스팅도 정리되고요. 부장이 신입한테 배우는 게 그거예요.',
               lineEn: "Explain too long and nobody listens. Same as a meeting. Just one thing: when to let go of the line with your finger.\n\nThe rest they learn by casting. And teaching tidies up your own cast. That's what a boss learns from the new hires." }),
             note: ['처음 잡는 사람 가르치는 데도 요령이 있더라고 했다. 단철호 씨는 회의처럼 딱 하나만, 줄 잡은 손가락을 언제 놓는지만 알려 주라고 했다.', "I said there was a knack to teaching first-timers. Like a meeting, Cheol-ho said — just one thing: when to let the line go from your finger."] }),
         ],

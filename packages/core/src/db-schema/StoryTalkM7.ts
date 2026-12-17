@@ -394,6 +394,7 @@ export const TALKS_M7: StoryTalkDef[] = [
       start: scene([
         line(O, '왔냐. 앉아.', "You came. Sit."),
         line(P, '몸은 좀 어떠세요?', 'How are you feeling?'),
+        line(O, '(링거 꽂힌 손등을 이불 밑으로 밀어 넣는다.)', '(She slides the hand with the drip in it under the blanket.)'),
         line(O, '누워 있으니 낫다. 그보다, 사진 가져왔냐.', "Lying down helps. Never mind that — did you bring the photo?"),
         line(P, '조행록에 끼워져 있던 사진이요?', 'The one tucked into the fishing log?'),
         line(O, '그래. 그 사진. 이리 줘 봐.', 'Yes. That photo. Give it here.'),
@@ -648,6 +649,7 @@ export const TALKS_M7: StoryTalkDef[] = [
         line(O, '테이프는 내가 자른다.', "I'm cutting the tape."),
         line(P, '직접 나오신다고요?', "You're coming yourself?"),
         line(O, '휠체어로 가면 돼. 너는 옆에서 가위나 쥐여 줘.', 'I can go in the wheelchair. You just stand beside me and put the scissors in my hand.'),
+        line(O, '(떨리는 오른손을 왼손으로 감싸 무릎 위에 내려놓는다.)', '(She wraps her trembling right hand in her left and lays both on her knees.)'),
         line(O, '손 떨려도 자른다. 그건 걱정 마라.', "Even if my hands shake, I'll cut it. Don't you worry about that."),
         line(P, '…', '...'),
         line(O, '그리고 상에 올릴 회. 세 접시. 그건 네가 떠라.', "And the sashimi for the table. Three plates. That you'll slice."),
