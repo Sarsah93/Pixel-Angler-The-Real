@@ -109,12 +109,12 @@ export function isRiskSeason(month: number): boolean {
  * 서리에 약한 작물을 지금 밭에 옮겨 심을 수 있는가 — 늦서리가 끝나기 전(4월)이면 막는다.
  * 실황 기온이 있으면 4월에 10℃ 밑일 때도 막는다(「최저 기온 10℃ 이상으로 안정될 때」).
  */
-export function frostBlockKo(crop: CropDef, plot: Pick<FarmPlotState, 'site' | 'facilities'>, nowMs: number, tempC?: number): string | null {
+export function frostBlockKo(crop: CropDef, plot: Pick<FarmPlotState, 'site' | 'facilities'>, nowMs: number, tempC?: number, frostShiftDays = 0): string | null {
   if (plot.site === 'indoor' || plot.facilities.includes('greenhouse')) return null;
   if (!carePlanOf(crop).frostEnds) return null;
   const month = monthOf(nowMs);
   if (month > 5 || month < 3) return null;
-  if (dayIndexOf(nowMs) < lastFrostDayIndex(yearOf(nowMs))) return '늦서리가 끝나지 않았다 — 최저 기온이 10℃ 넘게 안정되면 옮겨 심는다(4월 하순~5월 상순)';
+  if (dayIndexOf(nowMs) < lastFrostDayIndex(yearOf(nowMs)) - frostShiftDays) return '늦서리가 끝나지 않았다 — 최저 기온이 10℃ 넘게 안정되면 옮겨 심는다(4월 하순~5월 상순)';
   if (month === 4 && tempC !== undefined && tempC < 10) return '지금은 너무 춥다 — 기온이 10℃를 넘을 때 옮겨 심는다(냉해를 입는다)';
   return null;
 }
@@ -500,7 +500,7 @@ export function dailyCare(
   const wet = !indoor && (cell.wetH ?? 0) > 0;
   const salt = hashStr(`${cell.plantedAt ?? 0}|${cellIdx}|${crop.id}`);
   // 첫서리 — 서리에 끝나는 작물이 노지(하우스 없이)에 서 있으면
-  if (!indoor && plan.frostEnds && !cell.frostedAt && !plot.facilities.includes('greenhouse') && month >= 10 && day >= firstFrostDayIndex(yearOf(ms))) {
+  if (!indoor && plan.frostEnds && !cell.frostedAt && !plot.facilities.includes('greenhouse') && month >= 10 && day >= firstFrostDayIndex(yearOf(ms)) + (env.frostShiftDays ?? 0)) {
     cell.frostedAt = ms;
     report.frosted = true;
   }

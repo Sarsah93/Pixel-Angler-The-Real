@@ -12,7 +12,7 @@ import { PET_SALES_CONVENIENCE, PET_SALES_DAILY, PET_SALES_MART, PET_SALES_VET }
 import type { InvCategory, InvItemTemplate } from '../store/InventoryStore.js';
 import { reelArtKey, rodArtKey, lureArtKey } from './TackleTextures.js';
 import { COOK_CORNER, COOK_SEASONINGS, COOK_STOVE_KIT, COOK_POT_CAMP } from './CookItems.js';
-import { dailyFarmEntries, nurseryFarmEntries, PRODUCE_SUB } from './CropItems.js';
+import { dailyFarmEntries, nurseryFarmEntries, localSeedEntries, PRODUCE_SUB } from './CropItems.js';
 import { PROCESSED_SUB } from './ProcessedItems.js';   // 295차
 import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
@@ -1000,6 +1000,11 @@ export function shopDefFor(kind: BuildingKind, shopName?: string, dine?: DineSty
     const d = DINE_STYLES[dine];
     const legacy = (id: string): ShopEntry | undefined => SHOP_CATALOG.restaurant.sells.find((e) => e.id === id) ?? SHOP_CATALOG.pub.sells.find((e) => e.id === id);
     return { ...SHOP_CATALOG.restaurant, name: d.nameKo, greeting: d.greetKo, buysProduce: d.buysProduce, sells: dineMenu(dine, legacy, region) as ShopEntry[] };
+  }
+  // 403차 — 종묘사는 그 고장 씨앗을 더 판다(그 고장에서만 — 홈타운 종묘사는 속초 것)
+  if (kind === 'nursery' && region) {
+    const local = localSeedEntries(region === 'hometown' ? 'gangwon_sokcho' : region) as ShopEntry[];
+    if (local.length) return { ...SHOP_CATALOG.nursery, sells: [...local, ...SHOP_CATALOG.nursery.sells] };
   }
   if (kind !== 'brand') return SHOP_CATALOG[kind];
   const b = brandOfShopName(shopName) ?? 'tideway';

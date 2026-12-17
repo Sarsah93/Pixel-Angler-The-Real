@@ -1031,7 +1031,7 @@ export { npcWhereabouts, routinePostMinutes } from './simulation/NpcRoutine.js';
 // 235차 — 텃밭 농사(실제 시간 · 실제 계절 · 시설 상한 · 시들 뿐 죽지 않는다)
 export type {
   CropCategory, CropSpeedClass, CropRarity, CropGrade, CropStartKind, FarmSite, FarmFacility, CropStart, CropHarvest,
-  CropInterim, CropRequirement, CropPrice, CropDef, FarmCellState, FarmPlotState, FarmEnv, FarmPlantCtx, FarmHarvestResult,
+  CropInterim, CropRequirement, CropPrice, CropDef, FarmCellState, FarmPlotState, FarmEnv, FarmClimate, FarmPlantCtx, FarmHarvestResult,
   CropDifficulty, CropCare, CropVariant, CropPack,
   CropDisease, CropDiseaseState, CareTaskId, CareWorkKind, CareTaskDef, CropCarePlan, DiseaseDef,
   // 247차 — 재배 요소(물 양 · 품 · 도구 · 거둔 뒤 밭 손질 · 철 · 늘리기)
@@ -1042,6 +1042,7 @@ export type {
 export {
   CROP_DATABASE, CROP_DIFFICULTY, getCrop, cropStartOfItem, cropOfProduce, isFarmProduce,
   SAVED_SEED_TAIL, savedSeedItemId, isSavedSeedId,
+  LOCAL_SEED_SEP, localSeedItemId, parseLocalSeedId,   // 403차 — 그 고장 씨앗
   PRODUCE_GRADE_SUFFIX, produceItemId, parseProduceId,
   FARM_SUPPLIES, getFarmSupply, supplyOfFacility,
   // 243차 — 포장(낱개 → 팩)
@@ -1135,8 +1136,10 @@ export type { RegionalSpecialtyDef, SpecialtyKind } from './db-schema/RegionalSp
 export {
   REGIONAL_PLOT_OFFERS, regionalPlotOffer, REGIONAL_PLOT_PREFIX, regionalPlotId, isRegionalPlotId, regionOfRegionalPlot,
   PLOT_RENT_PERIOD_MS, newPlotContract, plotRentDueWeeks, settlePlotRent, validateRegionalPlotOffers,
+  PLOT_RENT_RULES, plotRentStage, plotRentDryAtMs, plotRentSeizeAtMs, plotRentRemindDue,   // 403차
+  REGIONAL_FARM_CLIMATES, farmClimateOf, localSeedOffers, harvestOriginOf,   // 403차
 } from './db-schema/RegionalPlots.js';
-export type { RegionalPlotOffer, RegionalPlotContract, PlotRentSettle } from './db-schema/RegionalPlots.js';
+export type { RegionalPlotOffer, RegionalPlotContract, PlotRentSettle, PlotRentStage, LocalSeedOffer } from './db-schema/RegionalPlots.js';
 
 // 297차 — 인물 선물 선호
 export type { GiftReaction, GiftKind, GiftTag, GiftItemView, NpcGiftPrefDef, GiftLog } from './types/Gift.js';
@@ -1209,3 +1212,6 @@ export {
   parseKstStamp, kstDateKey, parseTideHighLowJson, tideLevelAt, intertidalSteps, intertidalStepCap, tideExposureSteps, fallbackTideLevel,
   type TideStation, type TideExtreme, type TideLevelNow,
 } from './rules/TideForecast.js';
+// 403차 — 지역 빌린 밭 필드 자리
+export { pickRegionalPlotSpot } from './simulation/RegionalPlotSpot.js';
+export type { PlotSpotOpts } from './simulation/RegionalPlotSpot.js';

@@ -17,6 +17,7 @@ import {
   CROP_DATABASE, FARM_SUPPLIES, FARM_TUNING, GRADE_KO, cropOfProduce, parseProduceId, produceItemId, cropGate, getCrop,
   CROP_RAW_EAT, pieceItemId, producePriceBase, roundWon, looseOfPack, legacyPackItemId,
   looseOfBag, byproductOf, FARM_RESIDUES, legacyUnitGrams, savedSeedItemId,
+  localSeedOffers, REGIONAL_PLOT_OFFERS, getRegionById, particle, type LocalSeedOffer,   // 403차 — 그 고장 씨앗
   type CropDef, type CropGrade, type CropRarity, type CropStart, type FarmResidueDef,
 } from '@tra/core';
 import type { InvItemTemplate } from '../store/InventoryStore.js';
@@ -104,6 +105,43 @@ export function savedSeedTemplate(crop: CropDef): InvItemTemplate | null {
     id, name: `받은 ${crop.nameKo} 씨앗 (1칸 분)`, icon: '', iconTexture: `px:${st.itemId}`,
     category: 'consumable', subCategory: SEED_SUB, basePrice: Math.max(10, Math.round(st.cost * 0.5)), equippable: false,
   };
+}
+
+/** 403차 — 그 고장 씨앗 값(종묘사가 받아 둔 씨 · 여느 것의 1.5배) */
+const LOCAL_SEED_PRICE_MULT = 1.5;
+
+/**
+ * 403차 — 그 고장 씨앗(그 고장 종묘사만 판다 · 사용자 「모두 추천대로」 ④). 「포항 시금치 씨앗 (1칸 분)」.
+ * 심는 법은 그 작물 것과 같고(`cropStartOfItem`이 꼬리를 뗀다), 그 고장 빌린 밭에서 거둬야 특산 봉인(「포항초」)이 찍힌다.
+ */
+export function localSeedTemplate(o: LocalSeedOffer): InvItemTemplate {
+  const short = getRegionById(o.regionId)?.shortNameKo ?? '';
+  return {
+    id: o.itemId, name: `${short} ${startItemName(o.crop, o.start)}`.trim(), icon: '', iconTexture: `px:${o.start.itemId}`,
+    category: 'consumable', subCategory: SEED_SUB, basePrice: Math.round(o.start.cost * LOCAL_SEED_PRICE_MULT), equippable: false,
+  };
+}
+
+/** 403차 — 그 고장 씨앗 영어 이름(i18n) */
+export function localSeedNameEn(o: LocalSeedOffer): string {
+  const short = getRegionById(o.regionId)?.shortNameEn ?? getRegionById(o.regionId)?.nameEn ?? '';
+  return `${short} ${startItemNameEn(o.crop, o.start)}`.trim();
+}
+
+/** 403차 — 그 고장 종묘사 진열의 그 고장 씨앗(모종 · 종구는 심는 철에만) */
+export function localSeedEntries(regionId: string): CropShopEntry[] {
+  const short = getRegionById(regionId)?.shortNameKo ?? '';
+  return localSeedOffers(regionId).map((o) => {
+    const allYear = o.start.months.length >= 12;
+    return {
+      ...localSeedTemplate(o), price: Math.round(o.start.cost * LOCAL_SEED_PRICE_MULT),
+      maxPerPurchase: o.start.kind === 'seedling' ? Math.max(10, o.start.perCell * 4) : o.start.kind === 'seed' ? 12 : 8,
+      desc: `이 종묘사가 받아 둔 ${short} 씨다.\n${short} 밭에서 길러 거두면 ${particle(`「${o.spec.nameKo}」`, '이', '가')} 된다.`,
+      ...(allYear || o.start.kind === 'seed' ? {} : { seasonMonths: o.start.months }),
+      ...(o.crop.requires?.skill ? { requiresSkill: o.crop.requires.skill } : {}),
+      ...gateFields(o.crop, o.start),
+    };
+  });
 }
 
 /** 받은 씨앗 영어 이름(i18n) */
@@ -296,6 +334,8 @@ export const CROP_ITEM_TEMPLATES: InvItemTemplate[] = (() => {
   }
   // 241차 — 조각(나눈 것)
   for (const crop of CROP_DATABASE) for (const base of produceBaseIds(crop)) push(pieceTemplate(base));
+  // 403차 — 그 고장 씨앗(빌릴 밭이 있는 고장 + 속초 마당)
+  for (const r of ['gangwon_sokcho', ...REGIONAL_PLOT_OFFERS.map((o) => o.regionId)]) for (const o of localSeedOffers(r)) push(localSeedTemplate(o));
   // 284차 — 밭 부산물(깻대 · 콩대 · 보릿짚 · 옥수숫대 · 검불 · 폐배지 · 깻묵)
   for (const r of FARM_RESIDUES) push(residueTemplate(r));
   // 집 안 설비(시루 · 수경 재배기)는 가방 물건이 아니라 가구다(집 「넣어 둔 가구」로 배달)

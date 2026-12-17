@@ -148,7 +148,7 @@ import { SkillTreePanel } from '../ui/SkillTreePanel.js';
 import { JournalPanel } from '../ui/JournalPanel.js';
 import { addPixelIcon } from '../ui/PixelIcon.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
-import { FarmFieldSystem } from './field/FarmFieldSystem.js';
+import { FarmFieldSystem, type FarmPlotLayout } from './field/FarmFieldSystem.js';
 import { bakeTexture, drawPlotBase } from './field/FarmCellArt.js';   // 401차 — 텃밭 바탕 1px
 import { worldLabelStyle } from '../ui/WorldLabel.js';
 import { DeliveryDrops } from './field/DeliveryDrops.js';
@@ -224,7 +224,7 @@ import {
 
 // 306차 — 이미 화면에 알린 방문 상태 · 307차 — 집주인 집 모습 올리기 · 손님 받기는 집 안 장면과 같이 쓴다
 import { VISIT_SEEN, kickHomeViewPush, pumpHomeViewPush, resetGuestView, pumpGuestView, guestViewSerial } from '../net/VisitSync.js';
-import { regionalPlotOffer, regionalPlotId } from '@tra/core';   // 300차 — 지역 빌린 밭
+import { regionalPlotOffer, regionalPlotId, pickRegionalPlotSpot } from '@tra/core';   // 300차 — 지역 빌린 밭 · 403차 필드 자리
 // 147차 — 위판(경매 현장). 구매자 측 AuctionEngine과 방향이 반대다(ConsignmentAuction 헤더 참조).
 import { buildConsignmentLots, isConsignmentOpen, nextConsignmentWindowStart, kstYmd, openConsignmentSession, coopDuesFeeCut, type ConsignInput, type ConsignmentSettlement } from '@tra/core';
 import { AuctionHousePanel } from '../ui/AuctionHousePanel.js';
@@ -7103,7 +7103,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
   /** 247차 — 텃밭 필드 시스템(홈타운) — 칸 그림 · 겨누기 · 손에 든 것 · 연출 */
   private initFarmField(): void {
-    if (this.region !== 'hometown') return;
+    this.rentPlot = undefined;
+    if (this.region !== 'hometown') { this.initRentPlotField(); return; }
     const field = new FarmFieldSystem({
       scene: this, tr: TR,
       plots: () => this.homeObjects.filter((o) => o.type === 'farmPlot'),
@@ -7131,6 +7132,84 @@ export class RegionFieldScene extends Phaser.Scene {
     });
     this.farmField = field;
     this.events.once('shutdown', () => { field.destroy(); if (this.farmField === field) this.farmField = undefined; });
+  }
+
+  // ── 403차 — 지역 빌린 밭을 필드에(종묘사 옆 빈 땅 · 2×2 · 칸 40px) ──
+  /**
+   * 빌린 밭 그림 자리 — undefined = 아직 안 셈 · null = 이 고장에 놓을 자리가 없다(창만).
+   * 내 밭만 그린다(사용자 「각자 자기 밭만 보이도록」) — 함께 쓰는 세상 물건(`MultiplayerClient` 설치물)에 넣지 않는다.
+   */
+  private rentPlot?: { obj: MapObject; layout: FarmPlotLayout; base?: Phaser.GameObjects.Image } | null;
+  /** 빌린 밭 한 칸(px) — 마당 텃밭 칸과 같은 그림(`FarmCellArt` 40) */
+  private static readonly RENT_CELL = 40;
+
+  /** 403차 — 그 고장 종묘사 문 둘레 빈 땅을 고른다(core `pickRegionalPlotSpot`) */
+  private computeRentPlot(): { obj: MapObject; layout: FarmPlotLayout } | null {
+    const offer = regionalPlotOffer(this.region);
+    if (!offer || !this.seamlessDef) return null;
+    const shop = this.buildings.find((b) => b.kind === 'nursery' && b.branch.name === offer.nurseryKo);
+    if (!shop) return null;
+    const door = { tx: Math.floor(shop.x / TR), ty: Math.floor(shop.y / TR) };
+    const doorTiles = new Set(this.poiDoors.map((d) => `${Math.floor(d.x / TR)},${Math.floor(d.y / TR)}`));
+    const size = Math.ceil((2 * RegionFieldScene.RENT_CELL + 8) / TR);   // 밭 80px + 나무틀
+    // 두 번 고른다 — ① 풀밭 · 맨땅 · 흙에 둘레 한 칸까지 소품이 없는 곳 ② 없으면(시가지 종묘사 — 부산 · 태안 · 제주) 포장 마당까지 · 그 칸에만 소품이 없으면
+    const pass = (field: Set<RegionTerrain>, propRad: number): { tx: number; ty: number } | null => pickRegionalPlotSpot(door,
+      (c, r) => field.has(this.terrainAt(c, r) as RegionTerrain) && this.isWalkable(c, r) && !doorTiles.has(`${c},${r}`) && !this.chunks?.propNear(c, r, propRad),
+      (c, r) => this.terrainAt(c, r) !== 'water' && this.isWalkable(c, r),
+      { size, maxR: 12, margin: 1, doorClear: 2 },
+      (c, r) => this.terrainAt(c, r) === 'grass');
+    const spot = pass(new Set<RegionTerrain>(['grass', 'land', 'dirt', 'farm']), 1)
+      ?? pass(new Set<RegionTerrain>(['grass', 'land', 'dirt', 'farm', 'paved']), 0);
+    if (!spot) return null;
+    const S = RegionFieldScene.RENT_CELL;
+    // 2px 격자에 맞춘다(바닥 입자와 위상)
+    const x = Math.round((spot.tx * TR + (size * TR - 2 * S) / 2) / 2) * 2;
+    const y = Math.round((spot.ty * TR + (size * TR - 2 * S) / 2) / 2) * 2;
+    const obj: MapObject = { instanceId: regionalPlotId(this.region), type: 'farmPlot', tx: spot.tx, ty: spot.ty, fw: size, fh: size, collides: false, movable: false, removable: false };
+    return { obj, layout: { x, y, cols: 2, rows: 2, cell: S } };
+  }
+
+  /** 403차 — 지금 그릴 빌린 밭(계약이 있을 때만) — 바탕 그림을 붙이고 떼는 일도 여기서 */
+  private rentPlotNow(): { obj: MapObject; layout: FarmPlotLayout } | null {
+    if (this.rentPlot === undefined) this.rentPlot = this.computeRentPlot();
+    const rp = this.rentPlot;
+    if (!rp) return null;
+    const rented = RegionalPlotStore.has(this.region);
+    if (rented && !rp.base) {
+      const L = rp.layout, key = 'farm_plot_base_rent';
+      bakeTexture(this, key, () => drawPlotBase(L.cols * L.cell, L.rows * L.cell));
+      rp.base = this.add.image(L.x, L.y, key).setOrigin(0, 0).setDepth(6);
+    } else if (!rented && rp.base) {
+      rp.base.destroy(); rp.base = undefined;
+      this.farmField?.dropPlot(rp.obj.instanceId);
+    }
+    return rented ? rp : null;
+  }
+
+  /** 403차 — 지역 빌린 밭 칸 시스템(마당 텃밭과 같은 `FarmFieldSystem` — 손에 든 것으로 일 · 칸 카드 · 그림 징후) */
+  private initRentPlotField(): void {
+    if (!regionalPlotOffer(this.region) || !this.seamlessDef) return;
+    const field = new FarmFieldSystem({
+      scene: this, tr: TR,
+      plots: () => { const rp = this.rentPlotNow(); return rp ? [rp.obj] : []; },
+      layoutOf: (o) => (this.rentPlot && o === this.rentPlot.obj ? this.rentPlot.layout : null),
+      feet: () => ({ x: this.playerBody.x, y: this.playerBody.y + this.PLAYER_FOOT_OFFSET }),
+      facing: () => this.playerFacing,
+      pointer: () => {
+        const p = this.input.activePointer;
+        if (!p || p.x < 0 || p.y < 0) return null;
+        return this.pointerWorld(p);
+      },
+      floatingHint: (m) => this.floatingHint(m),
+      pushLog: (m) => this.hud?.pushLog(m),
+      openPanel: () => this.openRegionalPlot(),
+      openPopup: (build) => { this.openPopup(build); },
+      inventoryChanged: () => this.events.emit('inventory-changed'),
+      blocked: () => this.uiBlocked || this.isPaused || this.isTransitioning || !!this.interior || !!this.placing,
+      choiceOpen: () => !!this.interactPanel,
+    });
+    this.farmField = field;
+    this.events.once('shutdown', () => { field.destroy(); if (this.farmField === field) this.farmField = undefined; this.rentPlot = undefined; });
   }
 
   /** 235차 — 텃밭 창 */

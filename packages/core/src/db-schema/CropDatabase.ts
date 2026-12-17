@@ -1230,7 +1230,27 @@ for (const c of CROP_DATABASE) {
   if (ss && c.starts.some((x) => x.kind === 'seed')) c.seedSave = ss;
 }
 
+/**
+ * 403차 — 그 고장 씨앗(지역 종묘사에서만 파는 특산 씨앗 · 모종 · 종구) 꼬리 — `seed_spinach` → `seed_spinach__gyeongbuk_pohang`.
+ * 심는 법은 그 작물 것과 같고, 칸에 「어느 고장 씨앗인가」(`FarmCellState.seedFrom`)를 남긴다 — 그 고장 밭에서 거둬야 특산 봉인이 찍힌다.
+ */
+export const LOCAL_SEED_SEP = '__';
+
+/** 그 고장 씨앗 아이템 id */
+export function localSeedItemId(startItemId: string, regionId: string): string {
+  return `${startItemId}${LOCAL_SEED_SEP}${regionId}`;
+}
+
+/** 그 고장 씨앗이면 { 원래 심는 물건 id · 고장 } */
+export function parseLocalSeedId(itemId: string): { startItemId: string; regionId: string } | null {
+  const i = itemId.indexOf(LOCAL_SEED_SEP);
+  if (i <= 0) return null;
+  return { startItemId: itemId.slice(0, i), regionId: itemId.slice(i + LOCAL_SEED_SEP.length) };
+}
+
 export function cropStartOfItem(itemId: string): { crop: CropDef; start: CropStart } | null {
+  // 403차 — 그 고장 씨앗은 그 작물 것과 심는 법이 같다
+  itemId = parseLocalSeedId(itemId)?.startItemId ?? itemId;
   // 285차 — 받은 씨앗(`seed_x_saved`)은 그 작물 씨앗과 심는 법이 같다
   if (itemId.endsWith(SAVED_SEED_TAIL)) itemId = itemId.slice(0, -SAVED_SEED_TAIL.length);
   const ids = [itemId];

@@ -27,10 +27,10 @@ import {
   RECIPE_LORE, DISH_VARIANT_LORE, RECIPE_EFFECTS, FOOD_EFFECT_KIND_KO, DISH_MODIFIER_KO, DISH_MODIFIER_EN, allDishVariantLines,
   fatnessLabel, textureLabel, fishinessLabel, flavorLabel, brothLabel,
   TITLE_DATABASE, TIDE_PHASE_PREF_GROUPS, TIDE_FLOW_LABEL_KO, TIDE_FLOW_LABEL_EN, TIDE_FLOW_NOTE_KO, TIDE_FLOW_NOTE_EN, QUEST_ITEMS,
-  CROP_DATABASE, FARM_SUPPLIES, CROP_RAW_EAT, CROP_NO_RAW, carePlanSummaryKo, carePlanSummaryEn,
+  CROP_DATABASE, FARM_SUPPLIES, REGIONAL_PLOT_OFFERS, localSeedOffers, CROP_RAW_EAT, CROP_NO_RAW, carePlanSummaryKo, carePlanSummaryEn,
   FARM_RESIDUES, OIL_BOTTLES, MILL_SERVICES, CURE_RECIPES, CURE_ITEMS, CURE_STATION_LABEL, PROCESSED_ITEMS,
 } from '@tra/core';
-import { startItemName, startItemNameEn, looseShortNamePairs, savedSeedTemplate, savedSeedNameEn } from '../data/CropItems.js';
+import { startItemName, startItemNameEn, looseShortNamePairs, savedSeedTemplate, savedSeedNameEn, localSeedTemplate, localSeedNameEn } from '../data/CropItems.js';
 import { EN_PLACES } from './places.js';
 import { EN_POIS } from './en_pois.js';
 import { EN_DICT, EN_RULES } from './en.js';
@@ -114,6 +114,8 @@ function buildRuntimeDict(): void {
     for (const st of c.starts) put(startItemName(c, st), startItemNameEn(c, st));
     if (c.seedSave) { const t = savedSeedTemplate(c); if (t) put(t.name, savedSeedNameEn(c)); }   // 285차 — 받은 씨앗
   }
+  // 403차 — 그 고장 씨앗(「포항 시금치 씨앗 (1칸 분)」)
+  for (const r of ['gangwon_sokcho', ...REGIONAL_PLOT_OFFERS.map((o) => o.regionId)]) for (const o of localSeedOffers(r)) put(localSeedTemplate(o).name, localSeedNameEn(o));
   for (const [ko, en] of looseShortNamePairs()) put(ko, en);   // 243차 — 「딸기 25개」의 앞부분
   for (const sp of FARM_SUPPLIES) { put(sp.nameKo, sp.nameEn); put(sp.descKo, sp.descEn); }
   // 284차 — 밭 부산물(깻대 · 콩대 · 보릿짚 …) · 기름병 · 방앗간 일(데이터 Ko/En 쌍이 정본)

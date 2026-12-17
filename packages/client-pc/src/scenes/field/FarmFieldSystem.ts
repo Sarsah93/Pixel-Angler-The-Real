@@ -31,7 +31,7 @@
 import Phaser from 'phaser';
 import { Y_SORT } from './YSort.js';
 import {
-  FARM_COLS, FARM_CELLS, getCrop, cellStage, cellReady, ripeStageOf, startOf, cultivationOf, cropStartOfItem, wildUnknown,
+  FARM_COLS, FARM_CELLS, regionOfRegionalPlot, specialtyOf, getCrop, cellStage, cellReady, ripeStageOf, startOf, cultivationOf, cropStartOfItem, wildUnknown,
   CARE_TASK_KO, PROCESS_LAST_KO, WATER_AMOUNT_KO, SICKLE_ID, HARVEST_SCISSORS_ID, FORK_ID, DISEASE_DEFS, EARTHWORM_TUNING, itemBaseId,
   DISEASE_KO, getFarmSupply, daysToNextHarvest, processHoursLeft, cellDay, likesShade,
   type CropDef, type FarmCellState, type MapObject, type WaterAmount, type CareTaskId,
@@ -84,7 +84,18 @@ export interface FarmFieldHost {
   choiceOpen?: () => boolean;
   /** 402차 — 세상 사각형이 나무 갓 아래인 몫(0..1) — 칸 그늘 */
   shadeOf?: (x: number, y: number, w: number, h: number) => number;
+  /**
+   * 403차 — 구획의 칸 놓임(세상 px). 없으면 마당 규칙(설치물 발자국 · 4×3 · 칸 = 발자국 ÷ 칸 수).
+   * 지역 빌린 밭(2×2 · 칸 40px)처럼 설치물이 아닌 구획이 쓴다.
+   */
+  layoutOf?: (o: MapObject) => FarmPlotLayout | null;
 }
+
+/** 403차 — 한 구획의 칸 놓임(세상 px) */
+export interface FarmPlotLayout { x: number; y: number; cols: number; rows: number; cell: number }
+
+/** 「가까이」를 재는 칸 — 홈타운 타일(20px) 기준으로 적어 둔 거리(타일 수)를 px로 */
+const NEAR_UNIT = 20;
 
 /** 겨눈 칸 */
 interface FarmTarget { o: MapObject; idx: number }
@@ -259,6 +270,12 @@ export class FarmFieldSystem {
     this.views.clear();
   }
 
+  /** 403차 — 사라진 구획의 칸 그림을 걷는다(돌려준 · 거둬 간 빌린 밭) */
+  dropPlot(id: string): void {
+    this.views.get(id)?.forEach((v) => this.destroyView(v));
+    this.views.delete(id);
+  }
+
   private destroyView(v: CellView): void {
     v.soil.destroy(); v.plant.destroy(); v.deco.destroy(); v.ind?.destroy();
   }
@@ -272,10 +289,12 @@ export class FarmFieldSystem {
   renderPlot(o: MapObject, pop?: { idx: number; part: 'plant' | 'deco' }): void {
     const plot = this.fs.has(o.instanceId) ? this.fs.plot(o.instanceId) : null;
     let vs = this.views.get(o.instanceId);
-    const k = this.cellPx(o) / ART;
+    const L = this.layout(o);
+    const k = L.cell / ART;
+    const n = L.cols * L.rows;
     if (!vs) {
       vs = [];
-      for (let i = 0; i < FARM_CELLS; i++) {
+      for (let i = 0; i < n; i++) {
         const { x: x0, y: y0, s: cs } = this.cellRect(o, i);
         const sc = this.host.scene;
         const soilImg = sc.add.image(0, 0, '__DEFAULT').setOrigin(0, 0);
@@ -292,7 +311,7 @@ export class FarmFieldSystem {
       this.views.set(o.instanceId, vs);
     }
     const near = this.playerNear(o, 6);
-    for (let i = 0; i < FARM_CELLS; i++) {
+    for (let i = 0; i < n; i++) {
       const c = plot?.cells[i];
       const v = vs[i];
       const { x: x0, y: y0, s: cs } = this.cellRect(o, i);
@@ -542,23 +561,33 @@ export class FarmFieldSystem {
   // 겨누기 · 칸 정보
   // ═══════════════════════════════════════
 
-  /** 이 구획 한 칸의 크기(px) — 발자국 ÷ 칸 수(8×6 타일 → 2타일 = 40px · 구세이브 4×3 → 20px) */
+  /**
+   * 구획의 칸 놓임 — 마당 텃밭은 발자국 ÷ 칸 수(8×6 타일 → 2타일 = 40px · 구세이브 4×3 → 20px),
+   * 403차 지역 빌린 밭은 호스트가 준다(`layoutOf`).
+   */
+  private layout(o: MapObject): FarmPlotLayout {
+    const L = this.host.layoutOf?.(o);
+    if (L) return L;
+    const tr = this.host.tr;
+    return { x: o.tx * tr, y: o.ty * tr, cols: FARM_COLS, rows: FARM_CELLS / FARM_COLS, cell: tr * Math.max(1, Math.round((o.fw ?? FARM_COLS) / FARM_COLS)) };
+  }
+
+  /** 이 구획 한 칸의 크기(px) */
   private cellPx(o: MapObject): number {
-    return this.host.tr * Math.max(1, Math.round((o.fw ?? FARM_COLS) / FARM_COLS));
+    return this.layout(o).cell;
   }
 
   /** 칸 왼쪽 위(세상 좌표) · 크기 */
   private cellRect(o: MapObject, idx: number): { x: number; y: number; s: number } {
-    const s = this.cellPx(o);
-    return { x: o.tx * this.host.tr + (idx % FARM_COLS) * s, y: o.ty * this.host.tr + Math.floor(idx / FARM_COLS) * s, s };
+    const L = this.layout(o);
+    return { x: L.x + (idx % L.cols) * L.cell, y: L.y + Math.floor(idx / L.cols) * L.cell, s: L.cell };
   }
 
   private cellAt(x: number, y: number): FarmTarget | null {
-    const tr = this.host.tr;
     for (const o of this.host.plots()) {
-      const s = this.cellPx(o);
-      const lx = Math.floor((x - o.tx * tr) / s), ly = Math.floor((y - o.ty * tr) / s);
-      if (lx >= 0 && lx < FARM_COLS && ly >= 0 && ly < FARM_CELLS / FARM_COLS) return { o, idx: ly * FARM_COLS + lx };
+      const L = this.layout(o);
+      const lx = Math.floor((x - L.x) / L.cell), ly = Math.floor((y - L.y) / L.cell);
+      if (lx >= 0 && lx < L.cols && ly >= 0 && ly < L.rows) return { o, idx: ly * L.cols + lx };
     }
     return null;
   }
@@ -569,12 +598,11 @@ export class FarmFieldSystem {
   }
 
   private playerNear(o: MapObject, tiles: number): boolean {
-    const tr = this.host.tr;
-    const s = this.cellPx(o);
+    const L = this.layout(o);
     const f = this.host.feet();
-    const w = FARM_COLS * s, h = (FARM_CELLS / FARM_COLS) * s;
-    const cx = o.tx * tr + w / 2, cy = o.ty * tr + h / 2;
-    return Math.abs(f.x - cx) < w / 2 + tiles * tr && Math.abs(f.y - cy) < h / 2 + tiles * tr;
+    const w = L.cols * L.cell, h = L.rows * L.cell;
+    const cx = L.x + w / 2, cy = L.y + h / 2;
+    return Math.abs(f.x - cx) < w / 2 + tiles * NEAR_UNIT && Math.abs(f.y - cy) < h / 2 + tiles * NEAR_UNIT;
   }
 
   /** 겨눈 칸 = 밟고 선 칸(발 자리) — 사용자 「경계를 캐릭터가 밟았을 때 그 칸 테두리만 약하게」 */
@@ -630,10 +658,10 @@ export class FarmFieldSystem {
     if (!t || !want) { this.card.hide(); return; }
     // 내용은 0.5초마다 다시 맞춘다(자람 · 물기 · 가방이 바뀐다) — 자리는 매 프레임(카메라가 움직인다)
     if (!this.cardModel || now - this.cardModelAt > 500) { this.cardModel = this.cardModelOf(t); this.cardModelAt = now; }
-    const tr = this.host.tr, s = this.cellPx(t.o);
-    const plot = new Phaser.Geom.Rectangle(t.o.tx * tr, t.o.ty * tr, FARM_COLS * s, (FARM_CELLS / FARM_COLS) * s);
+    const L = this.layout(t.o);
+    const plot = new Phaser.Geom.Rectangle(L.x, L.y, L.cols * L.cell, L.rows * L.cell);
     const r = this.cellRect(t.o, t.idx);
-    this.card.show(this.cardModel, plot, new Phaser.Geom.Rectangle(r.x, r.y, r.s, r.s), (t.idx % FARM_COLS) < FARM_COLS / 2);
+    this.card.show(this.cardModel, plot, new Phaser.Geom.Rectangle(r.x, r.y, r.s, r.s), (t.idx % L.cols) < L.cols / 2);
   }
 
   /** 402 — 칸 카드가 떠 있다(씬이 머리 위 [F] 안내를 감춘다) */
@@ -694,6 +722,12 @@ export class FarmFieldSystem {
     if (c.resting) m.note = { text: '거둔 뒤 쉬는 중 — 철이 바뀌면 다시 올라온다', color: UI_MUTED };
     else if (c.nursery) m.note = { text: '모종을 키우는 중', color: UI_MUTED };
     else if ((c.shade ?? 0) > 0 && !likesShade(crop)) m.note = { text: '나무 그늘 — 볕이 모자라 더디 자란다', color: '#ffb070' };
+    else {
+      // 403차 — 빌린 밭에 그 고장 씨앗을 심었으면 거둘 때 특산(봉인)이 된다
+      const region = regionOfRegionalPlot(plotId);
+      const spec = region && c.seedFrom === region ? specialtyOf(crop.harvest.itemId, region) : undefined;
+      if (spec) m.note = { text: `거두면 「${spec.nameKo}」`, color: '#ffe28a' };
+    }
     // 다음까지
     if (!c.resting) {
       if (ready) m.next = { label: '거둘 때', v: 1, tail: '지금', done: true };

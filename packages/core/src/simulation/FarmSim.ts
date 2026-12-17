@@ -19,7 +19,7 @@
  */
 
 import type {
-  CropCare, CropDef, CropDifficulty, CropGrade, CropStart, CropStartKind, FarmCellState, FarmEnv, FarmHarvestResult,
+  CropCare, CropDef, CropDifficulty, CropGrade, CropStart, CropStartKind, FarmCellState, FarmClimate, FarmEnv, FarmHarvestResult,
   FarmPlantCtx, FarmPlotState, FarmSite, FieldProcessStage, WaterAmount,
 } from '../types/Farming.js';
 import { getCrop, cropOfProduce, parseProduceId, CROP_DIFFICULTY, baseCropOf } from '../db-schema/CropDatabase.js';
@@ -201,11 +201,13 @@ const u01 = (h: number): number => h / 4294967296;
  * 기후 통계로 본 비 — 실황이 없을 때(꺼 둔 동안 · 실황 미수신). 날마다 강수일 비율로 비 오는 날을 정하고,
  * 그날 한 차례(3시간) 내린다. 같은 시각이면 누구에게나 같은 답(결정적).
  */
-export function climateRainAt(ms: number): boolean {
+export function climateRainAt(ms: number, climate?: FarmClimate): boolean {
   const day = kstDayIndex(ms);
   const month = kstMonthOf(ms);
-  if (u01(hash32(day, 7919)) >= RAIN_DAY_FRAC[month - 1]) return false;
-  const start = Math.floor(u01(hash32(day, 104729)) * 21);
+  // 403차 — 지역 빌린 밭은 그 고장 강수일 비율 · 다른 날(씨)
+  const salt = climate?.salt ?? 0;
+  if (u01(hash32(day, 7919 + salt)) >= (climate?.rainDayFrac ?? RAIN_DAY_FRAC)[month - 1]) return false;
+  const start = Math.floor(u01(hash32(day, 104729 + salt)) * 21);
   const hour = Math.floor(((ms + KST) % 86_400_000) / H);
   return hour >= start && hour < start + 3;
 }
@@ -575,7 +577,7 @@ export function canPlant(crop: CropDef, start: CropStart, plot: FarmPlotState, c
     const inMonth = start.months.includes(month) || (plot.facilities.includes('greenhouse') && adjacent(start.months, month));
     if (!inMonth) return { ok: false, reasonKo: `지금은 심을 철이 아니다 — ${monthRangeKo(start.months)}에 심는다` };
     // 238차 — 늦서리 전에는 서리에 약한 작물(고추 · 토마토 · 가지 · 오이 …)을 옮겨 심지 못한다
-    const frost = frostBlockKo(crop, plot, nowMs ?? Date.now(), ctx.tempC);
+    const frost = frostBlockKo(crop, plot, nowMs ?? Date.now(), ctx.tempC, ctx.frostShiftDays);
     if (frost) return { ok: false, reasonKo: frost };
   }
   // 237차 — 난이도 단계 요건(레벨 · 유기농업기능사)
@@ -605,6 +607,7 @@ export function plantCell(
   }
   cell.cropId = crop.id;
   cell.start = start.kind;
+  cell.seedFrom = '';   // 403차 — 여느 씨앗(그 고장 씨앗이면 심은 쪽이 고장을 적는다)
   cell.plantedAt = nowMs;
   cell.lastMs = nowMs;
   cell.growth = 0;

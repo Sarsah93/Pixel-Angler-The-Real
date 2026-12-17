@@ -640,6 +640,11 @@ export interface FarmCellState {
    * 그늘을 좋아하지 않는 작물은 그만큼 더디게 자란다(`FARM_TUNING.shadeSlow`). 없으면 0.
    */
   shade?: number;
+  /**
+   * 403차 — 심은 씨앗의 고장(그 고장 종묘사의 특산 씨앗이면 그 지역 id · 여느 씨앗이면 빈 글자).
+   * 없으면 403 전에 심은 칸 — 옛 규칙(밭 고장이 곧 산지). 거두면 `harvestOriginOf`가 특산 봉인을 정한다.
+   */
+  seedFrom?: string;
   /** 마지막으로 계산한 시각(ms) */
   lastMs: number;
   /** 물이 말라 멈춘 시간 누적(h) — 표시용 */
@@ -708,6 +713,16 @@ export interface FarmPlotState {
   raidDay?: number;
 }
 
+/** 403차 — 한 고장의 밭 기후(지역 빌린 밭은 그 고장 비 · 서리로 자란다) */
+export interface FarmClimate {
+  /** 달별 강수일 비율(1~12월 · 평년 강수일수 ÷ 달 일수) */
+  rainDayFrac: readonly number[];
+  /** 서리 날 이동(속초 기준 · + = 따뜻하다) */
+  frostShiftDays: number;
+  /** 비 오는 날 굴림 씨(고장마다 다른 날에 온다) */
+  salt: number;
+}
+
 /** 성장 계산 환경 — 클라이언트가 주입한다(날씨 · 스킬) */
 export interface FarmEnv {
   /** 그 시각에 비가 오는가(실황이 없으면 기후 통계) */
@@ -718,6 +733,8 @@ export interface FarmEnv {
   tempC?: number;
   /** 368차 — 새 피해 배율(개가 쫓고 허수아비가 겁준다 — `birdScareMult`). 없으면 1 */
   birdMult?: number;
+  /** 403차 — 서리 날을 미는 날 수(+ = 첫서리가 늦고 늦서리가 이르다 — 제주 · 부산). 없으면 속초 */
+  frostShiftDays?: number;
   /** 스킬 배율 — 없으면 0랭크 */
   skill?: {
     /** 물 마름 감소(0.2/랭크 → 0.8배) */
@@ -742,6 +759,8 @@ export interface FarmPlantCtx {
   hasTray?: boolean;
   /** 238차 — 지금 기온(℃ · 실황) — 늦서리 전 정식을 막는다. 없으면 기후 통계만 */
   tempC?: number;
+  /** 403차 — 그 밭 고장의 서리 날 이동(`FarmClimate.frostShiftDays`). 없으면 속초 */
+  frostShiftDays?: number;
 }
 
 /** 수확 결과 */

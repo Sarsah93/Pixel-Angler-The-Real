@@ -45,7 +45,8 @@ import { getLocale, t } from '../i18n/I18n.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { ConsignQueue } from '../store/ConsignQueue.js';
-import { kstYmd, fillPlayerName, particle, GIFT_REACTION_LABEL, upcomingFestivals, festivalPeriodLabel, isRegionOpenAtChapter, type DayLedgerPage, type InquiryTopicDef } from '@tra/core';
+import { kstYmd, fillPlayerName, particle, GIFT_REACTION_LABEL, upcomingFestivals, festivalPeriodLabel, isRegionOpenAtChapter, regionalPlotOffer, plotRentStage, plotRentDryAtMs, plotRentSeizeAtMs, type DayLedgerPage, type InquiryTopicDef } from '@tra/core';
+import { RegionalPlotStore } from '../store/RegionalPlotStore.js';   // 403차 — 빌린 밭 사용료
 import { festivalNow } from '../data/FestivalClock.js';   // 298차 — 축제
 import { isAllRegionsOpen } from '../dev/DevMode.js';
 
@@ -858,6 +859,20 @@ export class JournalPanel extends DraggablePanel {
         right: it.overdue ? `${it.overdueDays}번 밀림` : `잠 ${it.daysLeft}번 남음`,
         color: it.overdue ? '#ff8a7a' : it.daysLeft <= 3 ? C_ACT : C_TEXT,
       });
+    }
+    // 403차 — 지역 빌린 밭 사용료(다음 기한 · 밀렸으면 물 끊김 · 거둬 가기까지)
+    for (const c of RegionalPlotStore.all) {
+      const offer = regionalPlotOffer(c.regionId);
+      if (!offer) continue;
+      const now = Date.now();
+      const daysTo = (ms: number): number => Math.max(0, Math.ceil((ms - now) / 86_400_000));
+      const stage = plotRentStage(c, now);
+      const fee = `${offer.weeklyFeeWon.toLocaleString()}원`;
+      ahead.push(stage === 'paid'
+        ? { name: `${offer.nurseryKo} 밭 사용료`, sub: `${fee} · 저절로 나감`, right: `${daysTo(c.paidUntilMs)}일 뒤`, color: daysTo(c.paidUntilMs) <= 1 ? C_ACT : C_TEXT }
+        : stage === 'locked'
+          ? { name: `${offer.nurseryKo} 밭 사용료`, sub: `물 끊기기까지 ${daysTo(plotRentDryAtMs(c))}일`, right: '밀림', color: '#ff8a7a' }
+          : { name: `${offer.nurseryKo} 밭 사용료`, sub: `밭을 거둬 가기까지 ${daysTo(plotRentSeizeAtMs(c))}일`, right: '물 끊김', color: '#ff8a7a' });
     }
     const pend = ConsignQueue.pending;
     if (pend.length) {

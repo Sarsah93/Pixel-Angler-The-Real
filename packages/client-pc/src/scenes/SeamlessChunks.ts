@@ -2586,6 +2586,28 @@ export class SeamlessChunks {
     return map;
   }
 
+  /**
+   * 403차 — 그 칸(타일) 둘레 `rad`칸 안에 세워 둔 소품(설계 소품 · 풀밭 나무 · 산 나무 · 손 프롭)이 있는가.
+   * 청크가 실리기 전에도 답한다(자리 데이터만 본다) — 지역 빌린 밭 자리를 고를 때 나무 · 덤불 · 화분 밑을 피한다.
+   */
+  propNear(c: number, r: number, rad = 1): boolean {
+    const { tr, chunkTiles: N } = this.cfg;
+    const cx = Math.floor(c / N), cy = Math.floor(r / N);
+    const near = (tx: number, ty: number): boolean => Math.abs(tx - (c + 0.5)) <= rad + 0.5 && Math.abs(ty - (r + 0.5)) <= rad + 0.5;
+    const design = this.cfg.design;
+    if (design?.propList) this.designProps ??= designPropsByChunk(design, N, this.chunkCols);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const k = (cy + dy) * this.chunkCols + (cx + dx);
+      const dl = this.designProps?.get(k);
+      for (let i = 0; dl && i + 2 < dl.length; i += 3) if (near(dl[i + 1] / 100, dl[i + 2] / 100 - 0.5)) return true;
+      for (const pts of [design ? undefined : this.grassSamples().get(k), this.hasAutoLevels ? this.forestSamples().get(k) : undefined]) {
+        for (let i = 0; pts && i < pts.length; i += 2) if (near(pts[i]! / tr, (pts[i + 1]! - tr / 2) / tr)) return true;
+      }
+      for (const p of this.propsByChunk.get(k) ?? []) if (near(p.tx + 0.5, p.ty + 0.5)) return true;
+    }
+    return false;
+  }
+
   /** 3 × 3 둘레에 건물 · 차도 · 보도 · 물이 없는가(나무를 세울 수 있는 칸) */
   private treeRoom(c: number, r: number, bad: string): boolean {
     for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (bad.includes(this.tileAt(c + dc, r + dr))) return false;

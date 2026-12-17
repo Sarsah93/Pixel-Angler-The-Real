@@ -29,6 +29,7 @@ import {
   FARM_CELLS, FARM_COLS, INDOOR_SLOTS, advancePlot, canPlant, cellReady, clearCell, climateRainAt, compostCell,
   cropStartOfItem, getCrop, getFarmSupply, harvestCell, interimHarvestCell, interimOpen, kstMonthOf, newFarmPlot,
   isRegionalPlotId, regionOfRegionalPlot, regionalPlotOffer,   // 300차 — 지역 빌린 밭
+  farmClimateOf, harvestOriginOf, parseLocalSeedId,   // 403차 — 고장 기후 · 그 고장 씨앗
   plantCell, produceItemId, supplyOfFacility, tillCell, waterCell, newFarmCell, gradeOf, harvestPreview,
   careStatusList, careDue, doCare as coreDoCare, inEstablishment, cellDiseases, CARE_TASK_KO, DISEASE_KO, DISEASE_CONTROL_KO, TRAY_ID, variantsOf,
   planOfCell, settleCareRounds, diseaseOnsetKo, DISEASE_DEFS,
@@ -50,7 +51,7 @@ import {
   type CareStatus, type CareTaskId, type CropDisease, type FarmCellState, type WaterAmount, type CropCultivation, type MoistureState,
 } from '@tra/core';
 import { GameState } from './GameState.js';
-import { InventoryStore, type InvCategory } from './InventoryStore.js';
+import { InventoryStore, type InvCategory, type InvItemTemplate } from './InventoryStore.js';
 import { StoryStore } from './StoryStore.js';
 import { CureQueue } from './CureQueue.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
@@ -197,6 +198,45 @@ export class FarmStoreImpl {
     return { ok: true };
   }
 
+  /**
+   * 403차 — 사용료가 4주 밀린 빌린 밭을 종묘사가 거둬 간다: 다 된 칸만 거둬(그 고장 산지 규칙 그대로) 꾸러미로 돌려주고 구획을 지운다.
+   * 덜 자란 것 · 말리는 중인 것은 종묘사 몫이다(돌려주지 않는다). 우편함으로 보내는 일은 `RegionalPlotStore`가 한다.
+   */
+  seizeRegionalPlot(id: string): { tpl: InvItemTemplate; qty: number }[] {
+    const p = this.plots.get(id);
+    if (!p) return [];
+    this.advanceAll(Date.now());
+    const out = new Map<string, { tpl: InvItemTemplate; qty: number }>();
+    for (const cell of p.cells) {
+      const crop = cell.cropId ? getCrop(cell.cropId) : undefined;
+      if (!crop || cell.process || cell.nursery || !cellReady(cell)) continue;
+      const origin = this.originOf(id, cell);
+      const r = harvestCell(cell, Math.random, { yieldBonus: 0, seedSaver: 0 });
+      if (!r) continue;
+      const itemId = r.seedling ? r.itemId : produceItemId(r.itemId, r.grade);
+      const tpl = cropItemTemplate(itemId);
+      if (!tpl) continue;
+      const key = `${itemId}|${origin ?? ''}`;
+      const e = out.get(key);
+      if (e) e.qty += r.qty; else out.set(key, { tpl: { ...tpl, originRegion: origin }, qty: r.qty });
+    }
+    this.plots.delete(id);
+    this.locks.delete(id);
+    GameState.markDirty();
+    return [...out.values()];
+  }
+
+  /** 403차 — 빌린 밭의 물(종묘사가 주는 빗물통 효과)을 끊고 잇는다 — 사용료 2주 밀림 */
+  setRegionalWater(id: string, on: boolean): void {
+    const p = this.plots.get(id);
+    if (!p) return;
+    const has = p.facilities.includes('rainBarrel');
+    if (on && !has) p.facilities = [...p.facilities, 'rainBarrel'];
+    else if (!on && has) p.facilities = p.facilities.filter((f) => f !== 'rainBarrel');
+    else return;
+    GameState.markDirty();
+  }
+
   /** 300차 — 구획 잠금(새로 심지 못하는 까닭 · null = 풀기) */
   setPlotLock(id: string, reasonKo: string | null): void {
     if (reasonKo) this.locks.set(id, reasonKo); else this.locks.delete(id);
@@ -239,11 +279,27 @@ export class FarmStoreImpl {
 
   // ── 시간 ──────────────────────────────────
 
-  /** 성장 환경 — 비(기후 통계 + 지금 이 시각은 화면의 날씨) · 스킬 */
-  env(nowMs = Date.now()): FarmEnv {
-    const liveRain = this.liveRaining();
+  /** 403차 — 그 구획이 있는 고장(지역 빌린 밭 = 그 고장 · 마당 · 집 안 = 속초) */
+  plotRegion(plotId: string): string {
+    return regionOfRegionalPlot(plotId) ?? 'gangwon_sokcho';
+  }
+
+  /** 403차 — 거둔 것의 산지(그 고장 씨앗을 그 고장 밭에서 길렀을 때만 특산 봉인 · 403 전에 심은 칸은 옛 규칙) */
+  private originOf(plotId: string, cell: Pick<FarmCellState, 'seedFrom'> | undefined): string | undefined {
+    return harvestOriginOf(this.plotRegion(plotId), cell?.seedFrom);
+  }
+
+  /**
+   * 성장 환경 — 비(기후 통계 + 지금 이 시각은 화면의 날씨) · 스킬.
+   * 403차 — 구획을 주면 그 고장 기후(강수일 · 서리 날 · 지금 그 고장 날씨)로 굴린다(사용자 「모두 추천대로」 — 고장별 날씨).
+   */
+  env(nowMs = Date.now(), plotId?: string): FarmEnv {
+    const region = plotId ? regionOfRegionalPlot(plotId) : null;
+    const climate = region ? farmClimateOf(region) : undefined;
+    const liveRain = region ? this.regionRaining(region) : this.liveRaining();
     return {
-      rainAt: (ms) => (liveRain !== null && Math.abs(ms - nowMs) < 3_600_000 ? liveRain : climateRainAt(ms)),
+      rainAt: (ms) => (liveRain !== null && Math.abs(ms - nowMs) < 3_600_000 ? liveRain : climateRainAt(ms, climate)),
+      ...(climate?.frostShiftDays ? { frostShiftDays: climate.frostShiftDays } : {}),
       powerOff: GameState.powerCut(),   // 236차 — 전기료가 밀리면 수경 재배기가 꺼진다
       skill: {
         waterEff: GameState.skillMult('water_efficiency') - 1,
@@ -251,6 +307,12 @@ export class FarmStoreImpl {
         pestResist: 1 - GameState.skillMult('pest_resist'),
       },
     };
+  }
+
+  /** 403차 — 그 고장의 지금 날씨로 비가 오는가(실황 · 세션 카드 · 없으면 그 고장 기본) */
+  private regionRaining(region: string): boolean {
+    const k = ExternalDataStore.getWeatherKind(region);
+    return k === 'rain' || k === 'shower' || k === 'sleet' || k === 'snow';
   }
 
   /** 홈타운에 있으면 화면의 날씨로 지금 비가 오는가(아니면 null — 기후 통계) */
@@ -347,8 +409,9 @@ export class FarmStoreImpl {
     const nowMs = at ?? Date.now();
     if (at === undefined && nowMs - this.lastAdvanceMs < 1000) return;
     this.lastAdvanceMs = nowMs;
-    const env = this.env(nowMs);
+    const home = this.env(nowMs);
     for (const [pid, p] of this.plots) {
+      const env = isRegionalPlotId(pid) ? this.env(nowMs, pid) : home;   // 403차 — 빌린 밭은 그 고장 날씨
       // 368차 — 밤의 짐승 · 도둑 → 낮의 새(개가 쫓고 허수아비가 겁준다)
       this.rollRaids(pid, p, nowMs);
       const g = p.site === 'plot' ? this.guardOf(pid).guard : 0;
@@ -587,7 +650,7 @@ export class FarmStoreImpl {
     for (const [itemId, qty] of yields) {
       const tpl = cropItemTemplate(itemId);
       if (!tpl) continue;
-      message += InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, qty) ? ` — ${tpl.name} ${qty}개를 땄다` : ` — 가방에 자리가 없어 ${josa(tpl.name, '은', '는')} 두고 왔다`;
+      message += InventoryStore.addItem({ ...tpl, originRegion: this.originOf(plotId, p.cells[doneCells[0] ?? first]) }, qty) ? ` — ${tpl.name} ${qty}개를 땄다` : ` — 가방에 자리가 없어 ${josa(tpl.name, '은', '는')} 두고 왔다`;
     }
     // 248차 — 김매기 · 북주기는 호미로 겉흙을 긁는다 — 지렁이가 드러날 수 있다
     if (id === 'weed' || id === 'hill_up') return this.withWorms({ ok: true, message }, plotId, doneCells, id);
@@ -627,7 +690,8 @@ export class FarmStoreImpl {
 
   // ── 자격 · 문맥 ───────────────────────────
 
-  plantCtx(): FarmPlantCtx {
+  plantCtx(plotId?: string): FarmPlantCtx {
+    const region = plotId ? regionOfRegionalPlot(plotId) : null;   // 403차 — 빌린 밭은 그 고장 기온 · 서리 날
     return {
       hasSkill: (id) => GameState.skillRank(id) > 0,
       sproutBonus: GameState.skillMult('sprout_rate') - 1,
@@ -636,7 +700,8 @@ export class FarmStoreImpl {
       hasLicense: (t) => GameState.hasLicense(t as LicenseType),
       // 238차 — 육묘 트레이(씨앗 → 모종) · 지금 기온(늦서리 뒤 4월 정식)
       hasTray: !!InventoryStore.find(TRAY_ID),
-      tempC: ExternalDataStore.getKmaWeather('hometown')?.tempC,
+      tempC: ExternalDataStore.getKmaWeather(region ?? 'hometown')?.tempC,
+      ...(region ? { frostShiftDays: farmClimateOf(region).frostShiftDays } : {}),
     };
   }
 
@@ -764,7 +829,7 @@ export class FarmStoreImpl {
     const p = this.plot(plotId);
     const cell = p.cells[idx];
     if (!cell) return { ok: false, reasonKo: '칸이 없다' };
-    const chk = canPlant(crop, start, p, cell, kstMonthOf(Date.now()), this.plantCtx(), Date.now());
+    const chk = canPlant(crop, start, p, cell, kstMonthOf(Date.now()), this.plantCtx(plotId), Date.now());
     if (!chk.ok) return { ok: false, reasonKo: chk.reasonKo, crop };
     const need = Math.max(1, start.perCell);
     const have = InventoryStore.find(startItemId)?.qty ?? 0;
@@ -782,8 +847,9 @@ export class FarmStoreImpl {
     const p = this.plot(plotId);
     const cell = p.cells[idx];
     const tool = plantToolEval(found.start.kind, this.hasItem);
-    plantCell(cell, found.crop, found.start, Date.now(), Math.random, this.plantCtx(),
+    plantCell(cell, found.crop, found.start, Date.now(), Math.random, this.plantCtx(plotId),
       { greenhouse: p.facilities.includes('greenhouse'), trowel: tool.helpers.includes(TROWEL_ID) });
+    cell.seedFrom = parseLocalSeedId(startItemId)?.regionId ?? '';   // 403차 — 그 고장 씨앗(그 고장 밭에서 거둬야 특산)
     // 285차 — 받은 씨앗은 덜 고르다(섬 ×0.92 · 교잡종이면 수확 ×0.85)
     if (isSavedSeedId(startItemId)) applySavedSeed(cell, found.crop);
     InventoryStore.removeQty(startItemId, chk.need ?? 1);
@@ -852,16 +918,17 @@ export class FarmStoreImpl {
     const pv = harvestPreview(cell, crop);
     const outId = produceItemId(pv.itemId, gradeOf(Math.min(1, cell.quality + bonus)));
     if (!this.roomFor(outId, crop)) return fail('가방에 자리가 없다 — 한 칸 비우고 거둔다');
+    const origin = this.originOf(plotId, cell);   // 403차 — 거두면 칸이 비므로 먼저 센다
     const r = harvestCell(cell, Math.random, { ...this.harvestSkills(), qualityBonus: bonus });
     if (!r) return fail('아직 거둘 때가 아니다');
     this.spend(laborOf('harvest', crop, { tool }).fatigue);
     // 가시 — 코팅 장갑이나 목장갑(장비 가게)을 가방에 두면 안 찔린다
     const thorn = !!cv.thorny && !this.hasItem(GLOVES_ID) && !this.hasItem(WORK_GLOVES_ID);
     if (thorn) GameState.applyIntake(0, 0, -CULTIVATION_TUNING.thornHp);
-    const res = this.giveHarvest(r, crop);
+    const res = this.giveHarvest(r, crop, origin);
     if (r.offsets) {
       const tpl = cropItemTemplate(r.offsets.itemId);
-      if (tpl && InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, r.offsets.qty)) {
+      if (tpl && InventoryStore.addItem({ ...tpl, originRegion: origin }, r.offsets.qty)) {
         res.harvested?.push({ itemId: tpl.id, qty: r.offsets.qty, name: tpl.name });
         res.message += ` — 곁눈 ${r.offsets.qty}개를 떼어 냈다`;
       }
@@ -914,11 +981,12 @@ export class FarmStoreImpl {
     const def = cultivationOf(crop).process!;
     const tool = processLastToolEval(def, this.hasItem);
     const winnowed = !!def.winnow && this.hasItem(WINNOW_ID) && (winnowScore === undefined || winnowScore >= 0.5);
+    const origin = this.originOf(plotId, cell);   // 403차
     const r = finishFieldProcess(cell, Math.random, { ...this.harvestSkills(), qualityBonus: score < 0.5 ? -0.03 : 0 }, { winnowed }, Date.now());
     if (!r) return fail('지금은 털 수 없다');
     const act = def.last === 'thresh' ? 'thresh' : def.last === 'pick' ? 'pick_pods' : 'gather';
     this.spend(laborOf(act, crop, { tool }).fatigue + (winnowed ? laborOf('winnow').fatigue : 0));
-    const res = this.giveHarvest(r, crop);
+    const res = this.giveHarvest(r, crop, origin);
     const notes: string[] = [];
     if (tool.helper) notes.push('도리깨로 털었다');
     if (def.winnow) notes.push(winnowed ? '키로 까불러 검불을 날렸다' : this.hasItem(WINNOW_ID) ? '키질이 서툴러 검불이 섞였다' : '키가 없어 검불이 섞였다');
@@ -948,7 +1016,7 @@ export class FarmStoreImpl {
     const r = corePullSeedlings(cell, Math.random, n ?? Infinity);
     if (!r) return fail('꺼낼 모종이 없다');
     this.spend(FARM_LABOR.pull_seedlings * r.qty);
-    const res = this.giveHarvest(r, crop);
+    const res = this.giveHarvest(r, crop, this.originOf(plotId, cell));
     if (res.ok) {
       res.message = `${crop.nameKo} 모종 ${r.qty}포기를 트레이에서 꺼냈다${r.more ? ` — ${cell.trayLeft}포기가 트레이에 남았다` : ' — 트레이가 비었다'}`;
     }
@@ -978,7 +1046,7 @@ export class FarmStoreImpl {
     const r = divideCell(cell, crop, Date.now(), Math.random);
     const tpl = r ? cropItemTemplate(r.itemId) : null;
     if (!r || !tpl) return fail('나눌 수 없다');
-    InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, r.qty);   // 294차 — 얻은 지역(특산)
+    InventoryStore.addItem({ ...tpl, originRegion: this.originOf(plotId, cell) }, r.qty);   // 294차 — 얻은 지역(특산) · 403차 그 고장 씨앗
     this.spend(laborOf('divide').fatigue);
     GameState.markDirty();
     const by = cultivationOf(crop).propagate?.by;
@@ -1006,9 +1074,10 @@ export class FarmStoreImpl {
     if (!tpl || !this.roomFor(tpl.id, null, true)) return fail('가방에 자리가 없다 — 한 칸 비우고 씨를 받는다');
     const tired = this.tiredBlock();
     if (tired) return fail(tired);
+    const origin = this.originOf(plotId, cell);   // 403차
     const r = saveSeedsCell(cell, crop, Math.random);
     if (!r) return fail('씨를 받을 수 없다');
-    InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, r.qty);   // 294차 — 얻은 지역(특산)
+    InventoryStore.addItem({ ...tpl, originRegion: origin }, r.qty);   // 294차 — 얻은 지역(특산)
     this.spend(laborOf('harvest', crop).fatigue);
     GameState.markDirty();
     const hybrid = crop.seedSave?.hybrid ? ' — 사 온 씨가 교잡종이면 받은 씨는 고르지 않다' : '';
@@ -1080,7 +1149,7 @@ export class FarmStoreImpl {
     if (!this.roomFor(produceItemId(crop.interim.itemId, gradeOf(cell.quality)), null)) return fail('가방에 자리가 없다 — 한 칸 비우고 거둔다');
     const r = interimHarvestCell(cell, Math.random, this.harvestSkills());
     if (!r) return fail('지금은 솎거나 딸 것이 없다');
-    return this.giveHarvest(r, crop);
+    return this.giveHarvest(r, crop, this.originOf(plotId, cell));
   }
 
   /** 거둘 것(+ 씨앗 회수를 배웠으면 씨앗 봉투)이 가방에 들어가는가 */
@@ -1091,11 +1160,11 @@ export class FarmStoreImpl {
     return Object.keys(InventoryStore.slotShortfall(parts)).length === 0;
   }
 
-  private giveHarvest(r: FarmHarvestResult, crop: CropDef): FarmActionResult {
+  private giveHarvest(r: FarmHarvestResult, crop: CropDef, origin: string | undefined): FarmActionResult {
     const id = r.seedling ? r.itemId : produceItemId(r.itemId, r.grade);
     const tpl = cropItemTemplate(id);
     if (!tpl) return fail('거둔 것을 담을 수 없다');
-    InventoryStore.addItem({ ...tpl, originRegion: GameState.originRegionId }, r.qty);   // 294차 — 얻은 지역(특산)
+    InventoryStore.addItem({ ...tpl, originRegion: origin }, r.qty);   // 294차 — 얻은 지역(특산) · 403차 그 고장 씨앗 · 그 고장 밭
     const harvested = [{ itemId: id, qty: r.qty, name: tpl.name }];
     // 238차 — 육묘 트레이: 모종은 수확이 아니다(거둔 횟수 · 퀘스트에 세지 않는다)
     if (r.seedling) {

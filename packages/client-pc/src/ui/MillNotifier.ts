@@ -16,6 +16,7 @@
  * 285차 — 텃밭 걸대 · 장독의 갈무리(`CureQueue`)도 같은 길로 알린다(채널 「[갈무리]」 · 시계 알람). 텃밭 창 설비 칩에는 초록 점.
  * 296차 — 집 우편함에 편지가 오면(`MailboxStore`) 같은 길(채널 「[우편]」 · 시계 알람). 우편함 깃발 · 미니맵은 홈타운 필드가 그린다.
  * 312차 — 축제 알림은 프롤로그 집 안 단계가 끝난 뒤(집을 나설 때)부터 낸다(`festivalNoticesDue`).
+ * 403차 — 지역 빌린 밭 사용료(하루 전 · 자동 납부 · 밀림 · 거둬 감 — `RegionalPlotStore.pump`)도 같은 길(채널 「[텃밭]」 · 시계 알람).
  */
 
 import Phaser from 'phaser';
@@ -29,6 +30,7 @@ import { MillQueue, type MillOrder } from '../store/MillQueue.js';
 import { CureQueue, type CureBatch } from '../store/CureQueue.js';
 import { ProcessQueue, type ProcessOrder } from '../store/ProcessQueue.js';   // 295차
 import { MailboxStore, type MailLetter } from '../store/MailboxStore.js';   // 296차
+import { RegionalPlotStore } from '../store/RegionalPlotStore.js';   // 403차
 import { processRecipe } from '@tra/core';
 import { InventoryStore } from '../store/InventoryStore.js';
 import { GameState } from '../store/GameState.js';
@@ -131,24 +133,26 @@ export function pumpMillReady(scene: Phaser.Scene, opts: MillPumpOpts = {}): voi
   if (now - lastPollMs < POLL_MS) return;
   lastPollMs = now;
   if (opts.hold) return;
+  const plotLines = RegionalPlotStore.pump(now);   // 403차 — 먼저(거둬 간 밭의 편지가 이번 알림에 함께 든다)
   const fresh = MillQueue.unnotified(now);
   const cured = CureQueue.unnotified(now);
   const proc = ProcessQueue.unnotified(now);   // 295차 — 가공장
   const mail = MailboxStore.unnotified();      // 296차 — 우편함
   const fests = festivalNoticesDue();          // 298차 — 축제 절정 첫날
-  if (fresh.length === 0 && cured.length === 0 && proc.length === 0 && mail.length === 0 && fests.length === 0) return;
+  if (fresh.length === 0 && cured.length === 0 && proc.length === 0 && mail.length === 0 && fests.length === 0 && plotLines.length === 0) return;
   const millLines = fresh.map(millReadyLine);
   const cureLines = cured.map(cureReadyLine);
   const procLines = proc.map(processReadyLine);
   const mailLines = mail.map(mailArrivedLine);
   const festLines = fests.map((f) => festivalOpenLine(f.def));
-  const lines = [...millLines, ...cureLines, ...procLines, ...mailLines, ...festLines];
+  const lines = [...plotLines, ...millLines, ...cureLines, ...procLines, ...mailLines, ...festLines];
   for (const o of fresh) MillQueue.markNotified(o.id);
   for (const b of cured) CureQueue.markNotified(b.id);
   for (const o of proc) ProcessQueue.markNotified(o.id);
   for (const l of mail) MailboxStore.markNotified(l.id);
   for (const f of fests) GameState.setFlag(f.key);
   GameState.markDirty();
+  for (const l of plotLines) channelLog(scene, `[텃밭] ${l}`);
   for (const l of millLines) channelLog(scene, `[방앗간] ${l}`);
   for (const l of cureLines) channelLog(scene, `[갈무리] ${l}`);
   for (const l of procLines) channelLog(scene, `[가공장] ${l}`);

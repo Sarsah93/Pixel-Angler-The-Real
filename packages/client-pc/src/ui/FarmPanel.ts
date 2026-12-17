@@ -29,7 +29,7 @@ import {
   processHoursLeft, wildUnknown, WATER_AMOUNT_KO, WATER_AMOUNT_EN,
   CURE_STATION_FACILITY,
   // 300차 — 지역 빌린 밭
-  isRegionalPlotId, regionOfRegionalPlot, regionalPlotOffer, plotRentDueWeeks, specialtyOf, kstYmdOf,
+  isRegionalPlotId, regionOfRegionalPlot, regionalPlotOffer, plotRentDueWeeks, plotRentStage, plotRentSeizeAtMs, specialtyOf, kstYmdOf, parseLocalSeedId, harvestOriginOf,
   type FarmCellState, type FarmFacility, type FarmPlotState, type LicenseType, type WaterAmount, type RegionalPlotOffer, type RegionalSpecialtyDef,
 } from '@tra/core';
 import { DraggablePanel, restoreHandCursor } from './DraggablePanel.js';
@@ -167,9 +167,9 @@ export class FarmPanel extends DraggablePanel {
   private get regional(): boolean { return !!this.offer; }
   private get regionId(): string { return this.offer?.regionId ?? ''; }
   private get cols(): number { return this.regional ? 2 : FARM_COLS; }
-  /** 300차 — 이 씨앗 · 모종을 여기서 거두면 그 고장 특산인가 */
+  /** 300차 — 이 씨앗 · 모종을 여기서 거두면 그 고장 특산인가 · 403차 그 고장 씨앗일 때만(`seed_x__<고장>`) */
   private specialtyOfStart(itemId: string): RegionalSpecialtyDef | undefined {
-    if (!this.regional) return undefined;
+    if (!this.regional || parseLocalSeedId(itemId)?.regionId !== this.regionId) return undefined;
     const f = cropStartOfItem(itemId);
     return f ? specialtyOf(f.crop.harvest.itemId, this.regionId) : undefined;
   }
@@ -424,7 +424,8 @@ export class FarmPanel extends DraggablePanel {
     };
 
     // 300차 — 빌린 밭에서 그 고장 특산을 기르면 거둘 때 산지 봉인이 찍힌다
-    if (this.regional && crop && !unknown) {
+    //   403차 — 그 고장 씨앗으로 심은 칸만(여느 씨앗이면 그냥 그 작물)
+    if (this.regional && crop && !unknown && harvestOriginOf(this.regionId, c.seedFrom)) {
       const sp = specialtyOf(crop.harvest.itemId, this.regionId);
       if (sp) row('특산', `여기서 거두면 「${sp.nameKo}」 — 산지 봉인`, '#ffe28a');
     }
@@ -778,11 +779,16 @@ export class FarmPanel extends DraggablePanel {
     };
     row('빌린 곳', `${offer.nurseryKo} · 주인 ${offer.ownerKo}`);
     row('흙', offer.soilKo);
-    row('사용료', `주 ${offer.weeklyFeeWon.toLocaleString()}원 · 물은 종묘사가 준다`);
+    const stage = c ? plotRentStage(c, Date.now()) : 'paid';
+    // 403차 — 2주 밀리면 물을 끊는다
+    row('사용료', stage === 'dry' ? `주 ${offer.weeklyFeeWon.toLocaleString()}원 · 물이 끊겼다` : `주 ${offer.weeklyFeeWon.toLocaleString()}원 · 물은 종묘사가 준다`, stage === 'dry' ? '#ff9a7a' : '#F0ECE1');
     const due = c ? plotRentDueWeeks(c, Date.now()) : 0;
     if (c) {
-      if (due > 0) row('다음 납부', `${due}주 밀렸다 — ${(due * offer.weeklyFeeWon).toLocaleString()}원`, '#ff9a7a');
-      else { const d = kstYmdOf(new Date(c.paidUntilMs)); row('다음 납부', `${d.m}월 ${d.d}일 · 밀리면 새로 못 심는다`); }
+      if (due > 0) {
+        const dd = kstYmdOf(new Date(plotRentSeizeAtMs(c)));
+        row('다음 납부', `${due}주 밀렸다 — ${(due * offer.weeklyFeeWon).toLocaleString()}원`, '#ff9a7a');
+        row('돌려받는 날', `${dd.m}월 ${dd.d}일`, '#ff9a7a');
+      } else { const d = kstYmdOf(new Date(c.paidUntilMs)); row('다음 납부', `${d.m}월 ${d.d}일 · 저절로 나간다`); }
     }
     y += 4;
     if (due > 0) this.button('payrent', x0 + 2, y, 100, 24, '사용료 내기', () => this.payRent());
