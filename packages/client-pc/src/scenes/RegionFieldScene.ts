@@ -23,6 +23,7 @@ import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
 import { buildFp3dStage, fp3dBearing, FRACTURE_NO_FISHING_KO, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대 · 373 E 골절
+import { CHUM_SCOOPS } from '@tra/core';   // 405 밑밥 주걱
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
 import { cookCornerTemplate } from '../data/CookItems.js';
@@ -3545,12 +3546,20 @@ export class RegionFieldScene extends Phaser.Scene {
     });
     // 371 — C = 던지기(왼쪽 버튼과 같다): 누르는 동안 젖힘 · 떼면 휘두름 · 휘두르는 도중 한 번 더 = 방아쇠
     this.input.keyboard!.on('keydown-C', (e: KeyboardEvent) => {
+      // 405 대가 물에 있는 동안(기다림 창)은 C = 밑밥 — 던질 수 없으니 겹치지 않는다
+      if (this.fpWin && !this.fpWin.expanded) {
+        if (!e.repeat && !this.isPaused && !this.uiBlocked && !this.interior) this.beginFieldChum();
+        return;
+      }
       this.castCHeld = true;
       if (e.repeat || this.isPaused || this.uiBlocked || this.interior || this.placing || GuideTour.blocksKey('KeyC')) return;
       if (this.castTrigger()) return;
       this.tryStartCharge();
     });
-    this.input.keyboard!.on('keyup-C', () => { this.castCHeld = false; if (this.charging) this.releaseCast(); });
+    this.input.keyboard!.on('keyup-C', () => {
+      if (this.chumAimOn) { this.releaseFieldChum(); return; }   // 405
+      this.castCHeld = false; if (this.charging) this.releaseCast();
+    });
     // 369 — 들고 다니는 채비 거두기(매달기 → 훅 키퍼 → 감아올리기) · 감긴 줄 풀기
     this.input.keyboard!.on('keydown-H', () => {
       if (this.isPaused || this.uiBlocked || this.interior || !this.hotkeyOk('KeyH')) return;
@@ -5800,11 +5809,128 @@ export class RegionFieldScene extends Phaser.Scene {
   // 375 기다림 창 — 찌 · 원투는 탑다운에 남아 작은 창으로 본다
   // ═══════════════════════════════════════════════════
 
+  // ── 405 밑밥(탑다운) — 기다림 창 동안 C 누르면 물 위 조준 고리 · 떼면 주걱 던지기 · 물속 구름 · 잡어 · 발치 밑밥통 ──
+  private chumAimOn = false;
+  /** 주걱 던지기 자세 시간(초 · 음수 = 안 던짐) — 0 ~ 0.3 뜨기 · ~ 0.6 휘두르기 · ~ 0.9 놓기 */
+  private chumPoseT = -1;
+  /** 405 — 주걱을 던진 쪽(자세가 도는 동안 몸이 이쪽을 본다) */
+  private chumDir = { x: 0, y: 1 };
+  private chumBall: { sx: number; sy: number; ex: number; ey: number; t: number; sec: number } | null = null;
+  private chumG?: Phaser.GameObjects.Graphics;
+  private chumBucketG?: Phaser.GameObjects.Graphics;
+
+  /** 숨어 도는 1인칭(기다림 창) */
+  private fpWindowScene(): FirstPersonFishingScene | null {
+    const sc = this.scene.get('FirstPersonFishingScene') as FirstPersonFishingScene | null;
+    return sc && sc.sys.isActive() && sc.isWindowed() ? sc : null;
+  }
+
+  /** 가진 주걱 중 가장 멀리 닿는 거리(m) — 밑밥통에 꽂힌 기본 주걱 + 가방의 것 */
+  private chumReachM(): number {
+    return Math.max(...CHUM_SCOOPS.filter((sc) => sc.id === CHUM_SCOOPS[0].id || InventoryStore.countOf(sc.id) > 0).map((sc) => sc.reachM));
+  }
+
+  private beginFieldChum(): void {
+    if (!InventoryStore.hasCooler()) { this.floatingHint('밑밥통이 없다'); return; }
+    if (CoolerStore.chumRemaining <= 0) { this.floatingHint('밑밥통이 비었다'); return; }
+    if (this.chumPoseT >= 0) return;
+    this.chumAimOn = true;
+  }
+
+  private releaseFieldChum(): void {
+    this.chumAimOn = false;
+    const fp = this.fpWindowScene();
+    if (!fp || !this.fpWin || this.fpWin.expanded) return;
+    const w = this.pointerWorld(this.input.activePointer);
+    const res = fp.chumThrowAtTile(w.x / TR, w.y / TR);
+    if (!res) return;
+    this.chumDir = { x: w.x - this.playerBody.x, y: w.y - this.playerBody.y };
+    this.chumPoseT = 0;
+    this.chumBall = { sx: this.playerBody.x, sy: this.playerBody.y - 30, ex: res.tx * TR, ey: res.ty * TR, t: 0, sec: res.sec };
+  }
+
+  /** 한 프레임 — 조준 고리 · 날아가는 덩이 · 물속 구름 · 잡어 · 발치 밑밥통 */
+  private drawFieldChum(dt: number): void {
+    const fp = this.fpWin && !this.fpWin.expanded ? this.fpWindowScene() : null;
+    if (!fp) {
+      this.chumAimOn = false; this.chumPoseT = -1; this.chumBall = null;
+      this.chumG?.clear(); this.chumBucketG?.clear();
+      return;
+    }
+    const g = (this.chumG ??= this.add.graphics());
+    g.clear();
+    const ppm = 1 / this.metersPerPx(), t = this.time.now / 1000;
+    if (this.chumPoseT >= 0) { this.chumPoseT += dt; if (this.chumPoseT > 0.9) this.chumPoseT = -1; }
+    // 물속 구름 — 덩이마다 점 열둘(깊을수록 옅게) · 잡어 = 어두운 점
+    const view = fp.chumFieldView();
+    let cy = this.playerBody.y - 40;
+    if (view) {
+      const COL: Record<string, number> = { powder: 0xe89478, grain: 0xf2da86, ball: 0xc4765c };
+      for (const p of view.parcels) {
+        const vis = Math.max(0, Math.min(1, p.alpha * (0.3 + 0.7 * Math.exp(-p.z / 5))));
+        if (vis < 0.03) continue;
+        g.fillStyle(COL[p.type] ?? COL.powder, 0.85 * vis);
+        const cx0 = p.tx * TR, cy0 = p.ty * TR, sp = Math.max(0.3, p.spread) * ppm;
+        cy = cy0;
+        for (let k = 0; k < 12; k++) {
+          const a = ((Math.sin(p.id * 12.9 + k * 78.2) * 43758.5) % 1) * 6.283, r = Math.abs((Math.sin(p.id * 3.1 + k * 17.7) * 9631.3) % 1) * sp;
+          g.fillRect(Math.round(cx0 + Math.cos(a) * r), Math.round(cy0 + Math.sin(a) * r * 0.8), 2, 2);
+        }
+      }
+      if (view.zako) {
+        const z = view.zako, n = Math.round(14 * z.s);
+        g.fillStyle(0x1a2a2c, 0.55);
+        for (let k = 0; k < n; k++) {
+          const a = k * 2.4 + t * (0.5 + (k % 3) * 0.2) * (k % 2 ? 1 : -1), r = (0.3 + 0.7 * ((k * 0.37) % 1)) * z.r * ppm;
+          g.fillRect(Math.round(z.tx * TR + Math.cos(a) * r), Math.round(z.ty * TR + Math.sin(a) * r * 0.8), 2, 1);
+        }
+      }
+    }
+    // 조준 고리 — 비거리 안이면 황동 · 밖이면 바랜 색(그 끝에 떨어진다)
+    if (this.chumAimOn) {
+      const w = this.pointerWorld(this.input.activePointer);
+      const ok = Math.hypot(w.x - this.playerBody.x, w.y - this.playerBody.y) / ppm <= this.chumReachM();
+      const r = ppm * (1 + 0.08 * Math.sin(t * 5));
+      g.lineStyle(2, 0xffffff, 0.9).strokeEllipse(w.x, w.y, r * 2 + 2, r * 1.6 + 2);
+      g.lineStyle(1, ok ? 0xc8963c : 0x8a8478, 1).strokeEllipse(w.x, w.y, r * 2, r * 1.6);
+    }
+    // 날아가는 덩이 — 손을 떠나(0.5초 뒤) 포물선으로 · 닿으면 물보라 고리
+    const b = this.chumBall;
+    if (b) {
+      b.t += dt;
+      const fl = Math.max(0.3, b.sec - 0.5), u = (b.t - 0.5) / fl;
+      if (u >= 1) {
+        const rip = this.add.circle(b.ex, b.ey, 3, 0x000000, 0).setStrokeStyle(2, 0xdff0ff, 0.9).setDepth(20 + b.ey * Y_SORT.k - 0.0001);
+        this.tweens.add({ targets: rip, scale: 4, alpha: 0, duration: 650, onComplete: () => rip.destroy() });
+        this.chumBall = null;
+      } else if (u >= 0) {
+        const x = b.sx + (b.ex - b.sx) * u, y = b.sy + (b.ey - b.sy) * u - 4 * u * (1 - u) * Math.hypot(b.ex - b.sx, b.ey - b.sy) * 0.25;
+        g.fillStyle(0x000000, 0.25).fillEllipse(b.sx + (b.ex - b.sx) * u, b.sy + 30 + (b.ey - b.sy - 30) * u, 6, 3);
+        g.fillStyle(0xb88a68, 1).fillRect(Math.round(x) - 2, Math.round(y) - 2, 4, 4);
+      }
+    }
+    g.setDepth(20 + cy * Y_SORT.k - 0.0003);
+    // 발치 밑밥통 — 대를 쥐지 않은 쪽 발치(쿨러가 있으면)
+    const bg = (this.chumBucketG ??= this.add.graphics());
+    bg.clear();
+    if (InventoryStore.hasCooler()) {
+      const side = InventoryStore.getEquippedRod()?.equippedHand === 'L' ? 1 : -1;
+      const bx = Math.round(this.playerBody.x + side * 16), by = Math.round(this.playerBody.y + this.PLAYER_FOOT_OFFSET);
+      bg.fillStyle(0x1c2630, 1).fillRect(bx - 5, by - 9, 11, 10);        // 테두리
+      bg.fillStyle(0x3d6e8f, 1).fillRect(bx - 4, by - 8, 9, 8);          // 통
+      bg.fillStyle(0x6c9ab8, 1).fillRect(bx - 4, by - 8, 9, 2);          // 테
+      bg.fillStyle(CoolerStore.chumRemaining > 0 ? 0xd88a70 : 0x2a3a46, 1).fillRect(bx - 3, by - 7, 7, 1);   // 밑밥
+      bg.lineStyle(1, 0xd8823a, 1).lineBetween(bx + 2, by - 8, bx + 5, by - 15);   // 주걱 자루
+      bg.setDepth(20 + by * Y_SORT.k);
+      bg.setVisible(this.chumPoseT < 0 || this.chumPoseT > 0.3);   // 뜨는 동안은 손에 들린 셈
+    }
+  }
+
   /** 375 기다림 창 — 필드가 일시정지 메뉴를 연 동안은 숨은 1인칭도 멈춘다(챔질할 수 없는 동안 입질이 지나가지 않게) */
   fpWindowHold(): boolean { return this.isPaused || this.cinematicActive; }
 
   /** 지금 기다림 창(1인칭 씬이 보이지 않은 채 돈다) */
-  private fpWin: { win: FishWaitWindow; expanded: boolean; biteStage: number | null; asking: boolean; parking?: boolean; snap?: HolderSnap | null } | null = null;
+  private fpWin: { win: FishWaitWindow; expanded: boolean; biteStage: number | null; asking: boolean; parking?: boolean; snap?: HolderSnap | null; chumHinted?: boolean } | null = null;
 
   /** 1인칭 씬을 창 모드로 띄우고 창을 연다 — 필드는 멈추지 않는다 */
   private openFpWindow(data: Record<string, unknown>, landX: number): void {
@@ -5849,6 +5975,11 @@ export class RegionFieldScene extends Phaser.Scene {
       return;
     }
     const stage = focus?.stage ?? null;
+    // 405 — 밑밥을 아직 던져 본 적이 없고 밑밥통에 남아 있으면, 창 아래에서 C를 한 번 가리킨다
+    if (sc?.sys.isActive() && !w.chumHinted && !GameState.getFlag('guideSeen.chum') && InventoryStore.hasCooler() && CoolerStore.chumRemaining > 0) {
+      w.chumHinted = true;
+      w.win.pointChum();
+    }
     if (stage !== w.biteStage) {
       if (stage !== null) playBiteTick(stage);
       // 처음 입질 — 우클릭이 챔질임을 창 아래에서 가리킨다(한 번)
@@ -6496,6 +6627,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.profFeed?.tick(Date.now());   // 399 숙련도 알림(쌓인 것 · 묶인 행동 몫)
     this.affinityHearts?.tick(Date.now());   // 399(2) 이름표 옆 하트
     this.stepFpWindow(Math.min(0.1, delta / 1000));   // 375 기다림 창
+    this.drawFieldChum(Math.min(0.1, delta / 1000));   // 405 밑밥(탑다운)
     this.craftTickT -= delta;
     if (this.craftTickT <= 0) { this.craftTickT = 250; this.pumpCrafting(); }
     pumpTitleBanners(this);   // 203차 — 숨은 업적 달성 배너
@@ -11430,11 +11562,16 @@ export class RegionFieldScene extends Phaser.Scene {
       const a = this.lastAimDir;
       this.charSprite.setFacing8(a.x, a.y);
       this.playerFacing = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 'right' : 'left') : (a.y > 0 ? 'down' : 'up');
+    } else if (this.chumPoseT >= 0) {   // 405 — 주걱을 던지는 동안은 던진 쪽을 본다
+      const a = this.chumDir;
+      this.charSprite.setFacing8(a.x, a.y);
+      this.playerFacing = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 'right' : 'left') : (a.y > 0 ? 'down' : 'up');
     }
     // 371 — 던지는 동안 팔 · 몸은 대 기울기에 맞춘 던지기 자세(오버헤드 · 쓰리쿼터 여덟 칸)
     const castTh = this.charging ? (this.holeSpot && this.time.now - this.chargeDownAt < TUNING.hole.tapMs ? null : castTheta(this.castStyle, this.chargePower, this.castWindup))
       : sw ? this.castSwingTheta() : this.castProj ? this.castStyle.thetaFollow : null;
-    this.charSprite.setCastCol(castTh !== null ? castPoseCol(this.castForm, castTh) : this.castReel ? VOX_SEQ.crank[0] + this.crankIndex() : null);   // 371(2) 감기 넉 장
+    this.charSprite.setCastCol(castTh !== null ? castPoseCol(this.castForm, castTh) : this.castReel ? VOX_SEQ.crank[0] + this.crankIndex()
+      : this.chumPoseT >= 0 ? VOX_SEQ.chum[0] + Math.min(2, Math.floor(this.chumPoseT / 0.3)) : null);   // 371(2) 감기 넉 장 · 405 밑밥 주걱 세 장
     this.charSprite.setPose(this.charging ? CHAR_FISH.windup
       : sw ? (!sw.released ? CHAR_FISH.windup : CHAR_FISH.release)
         : this.castReel ? (Math.floor(this.time.now / 170) % 2 ? CHAR_FISH.reelA : CHAR_FISH.reelB)   // 371 감기 — 손잡이를 돌린다

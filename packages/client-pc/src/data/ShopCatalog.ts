@@ -17,7 +17,7 @@ import { PROCESSED_SUB } from './ProcessedItems.js';   // 295차
 import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
 import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
-import { LANDING_NETS, GAFFS, type LandingGrade } from '@tra/core';   // 373 C 뜰채 · 갸프
+import { LANDING_NETS, GAFFS, type LandingGrade, CHUM_SCOOPS } from '@tra/core';   // 373 C 뜰채 · 갸프 · 405 밑밥 주걱
 import { WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
 import { DINE_ITEMS, MART_PORK_BELLY, dineMenu } from './DineMenus.js';   // 370차 식당 갈래
@@ -494,6 +494,20 @@ function landingEntries(grades: readonly LandingGrade[]): ShopEntry[] {
   }));
   return [...nets, ...gaffs];
 }
+/** 405 밑밥 주걱 — 밑밥통에 꽂아 둔다(가방에 있으면 거리에 맞는 것을 저절로 고른다). 제원은 core `CHUM_SCOOPS` */
+const CHUM_SCOOP_DESC: Record<string, string> = {
+  inv_chum_scoop_long: '가는 카본 자루 끝에 작은 컵. 기본 주걱보다 멀리, 더 한자리에 모아 던진다.',
+  inv_chum_scoop_cup: '깊은 원통 컵. 가장 멀리 가지만 떨어지는 자리가 넓게 흩어진다.',
+};
+function chumScoopEntries(ids: readonly string[]): ShopEntry[] {
+  return CHUM_SCOOPS.filter((s) => ids.includes(s.id)).map((s) => ({
+    id: s.id, name: s.nameKo, icon: '', iconTexture: `px:it_${s.id.replace(/^inv_/, '')}`, category: 'gear' as const, subCategory: '손도구',
+    basePrice: Math.round(s.priceWon * 0.83 / 1000) * 1000, price: s.priceWon, maxPerPurchase: 1, equippable: false, weightG: s.weightG,
+    desc: `닿는 거리 ${s.reachM}m. ${CHUM_SCOOP_DESC[s.id] ?? ''}`,
+  }));
+}
+const CHUM_SCOOP_ALL = chumScoopEntries(['inv_chum_scoop_long', 'inv_chum_scoop_cup']);
+const CHUM_SCOOP_MARKET = chumScoopEntries(['inv_chum_scoop_long']);
 const LANDING_ALL = landingEntries(['basic', 'mid', 'high']);
 const LANDING_MARKET = landingEntries(['basic', 'mid']);
 const LANDING_DAILY = landingEntries(['basic']);
@@ -781,6 +795,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       // 채집·통발 코너 (121차)
       ...FORAGE_CORNER,
       ...LANDING_MARKET,   // 373 C 뜰채 · 갸프(보급 · 중급)
+      ...CHUM_SCOOP_MARKET,   // 405 긴 밑밥 주걱
       // 조합 사무 코너 (127차) — 스킬 리스펙
       ...GUILD_CORNER,
     ],
@@ -964,6 +979,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
         ...pick('mart', ['inv_breadbait_pack', 'inv_chum_krill_block', 'inv_chum_krill_block_thawed']),
         ...clothingEntries('tackle'),   // 359(2) 갯바위 낚시 패딩 · 우비
         ...LANDING_ALL,   // 373 C 뜰채 · 갸프(세 등급)
+        ...CHUM_SCOOP_ALL,   // 405 밑밥 주걱 둘
       ];
     },
   },

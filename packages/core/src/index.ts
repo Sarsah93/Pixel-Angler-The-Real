@@ -1218,3 +1218,11 @@ export {
 // 403차 — 지역 빌린 밭 필드 자리
 export { pickRegionalPlotSpot } from './simulation/RegionalPlotSpot.js';
 export type { PlotSpotOpts } from './simulation/RegionalPlotSpot.js';
+// 405 — 밑밥 주걱 · 한 통의 양 · 떨어지는 자리 · 잡어 떼
+export type { ChumScoopSpec, ChumThrowLanding, ZakoSwarm } from './rules/ChumGear.js';
+export {
+  CHUM_SCOOPS, CHUM_SCOOP_BASIC_ID, CHUM_THROW_COOLDOWN_S, CHUM_LADLE_COST, CHUM_LADLES_BY_ITEM, CHUM_LADLES_BY_KIND,
+  CHUM_SYNC_GLOW, ZAKO_DEPTH_M,
+  chumScoopSpec, pickChumScoop, chumLadlesOf, chumTubLadles, chumThrowLanding,
+  newZakoSwarm, zakoPresence, stepZakoSwarm, zakoStealHazard,
+} from './rules/ChumGear.js';

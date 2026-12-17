@@ -100,6 +100,19 @@ export function crank(i) {
     armR: { swing: 36, abduct: 8, elbow: 76 }, armL: { ...CRANK[i % 4] }, crankPhase: i % 4 };   // 371(3) 대를 들었으면 감는 팔은 `model.mjs`가 핸들 손잡이에 붙인다(위 표는 대 없을 때)
 }
 
+/**
+ * 405 — 밑밥 주걱 던지기 세 장(그 사람 기준 — armR = 대를 쥔 손 · armL = 빈 손). 대 쥔 손은 감기 자세 그대로.
+ *  0 뜨기(허리를 숙이고 빈 손이 발치 밑밥통으로) · 1 휘두르기(팔이 아래에서 앞으로) · 2 놓기(팔이 앞 위로 뻗고 몸이 펴짐)
+ */
+export function chum(i) {
+  const base = { fishing: true, legL: { swing: 8, knee: 10, foot: 0 }, legR: { swing: -8, knee: 10, foot: 0 }, armR: { swing: 36, abduct: 8, elbow: 76 } };
+  switch (i % 3) {
+    case 0: return { ...base, lean: 20, bob: -0.8, legL: { swing: 10, knee: 22, foot: 0 }, legR: { swing: -6, knee: 22, foot: 0 }, armL: { swing: -18, abduct: 14, elbow: 18 } };
+    case 1: return { ...base, lean: 8, twist: 6, armL: { swing: 55, abduct: 8, elbow: 26 } };
+    default: return { ...base, lean: -2, twist: -6, armL: { swing: 112, abduct: 6, elbow: 8 } };
+  }
+}
+
 export const ANIMS = {
   idle: { n: 4, ms: 260, pose: (i) => idle(i) },
   walk6: { n: 6, ms: 115, pose: (i) => walk(i, 6) },
@@ -112,4 +125,5 @@ export const ANIMS = {
   fish: { n: 5, ms: 0, pose: (i) => fish(i) },
   cast: { n: 12, ms: 0, pose: (i) => cast(i) },   // 371 던지기 자세 · 371(2) 오버헤드 6 · 쓰리쿼터 6
   crank: { n: 4, ms: 100, pose: (i) => crank(i) },   // 371(2) 감기 넉 장(반대 손이 핸들을 돈다)
+  chum: { n: 3, ms: 0, pose: (i) => chum(i) },   // 405 밑밥 주걱 던지기 세 장
 };

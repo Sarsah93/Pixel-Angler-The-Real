@@ -162,6 +162,11 @@ const LOOKS = {
     look: '뜰채 하나(접어 둔 모습이 아니라 자루를 다 편 모습). 긴 자루가 오른쪽 아래에서 왼쪽 위로 뻗은 대각선이고, 왼쪽 위 끝에 큰 둥근 테(은색 금속 테). ' + '자루는 광택 나는 짙은 남색 카본 마디(연결부마다 얇은 금색 띠), 손잡이 끝에 금속 캡, 그물은 두툼한 검정 고무 그물(큰 마름모)이 테 아래로 늘어진다. 배경 없음.' },
   art_landing_net_h6_60: { mesh: true, group: 'landing', file: 'landing_net_h6_60.png', nameKo: '뜰채 6m · 테 60cm', nameEn: 'Landing net 6m 60cm', aspect: '1:1', refs: REF_METAL,
     look: '뜰채 하나(접어 둔 모습이 아니라 자루를 다 편 모습). 아주 긴 자루가 오른쪽 아래에서 왼쪽 위로 뻗은 대각선이고, 왼쪽 위 끝에 큰 둥근 테(은색 금속 테). ' + '자루는 광택 나는 짙은 남색 카본 마디(연결부마다 얇은 금색 띠), 손잡이 끝에 금속 캡, 그물은 두툼한 검정 고무 그물(큰 마름모)이 테 아래로 늘어진다. 배경 없음.' },
+  // 405 — 밑밥 주걱(밑밥통에 꽂아 두고 떠서 던진다)
+  art_chum_scoop_long: { group: 'chum', file: 'chum_scoop_long.png', nameKo: '긴 밑밥 주걱', nameEn: 'Long chum scoop', aspect: '1:1', refs: REF_METAL,
+    look: '바다 찌낚시용 긴 밑밥 주걱 하나(80cm). 가늘고 곧은 무광 검정 카본 자루, 손잡이 끝에 짧은 검정 EVA 그립과 손목끈, 반대쪽 끝에 지름 4cm쯤의 작고 깊은 은색 금속 컵(국자처럼 동그랗고 가장자리가 말림). 오른쪽 아래에서 왼쪽 위로 뻗은 대각선, 컵은 왼쪽 위 끝. 밑밥은 담지 않는다. 배경 없음.' },
+  art_chum_scoop_cup: { group: 'chum', file: 'chum_scoop_cup.png', nameKo: '원투 밑밥 컵', nameEn: 'Long-cast chum cup', aspect: '1:1', refs: REF_METAL,
+    look: '멀리 던지는 원투용 밑밥 컵 주걱 하나(70cm). 굵은 흰색 · 주황 자루에 검정 그립, 끝에 지름 7cm쯤의 깊은 주황 플라스틱 원통 컵(바닥이 막힌 컵, 옆에서 보면 짧은 원기둥). 오른쪽 아래에서 왼쪽 위로 뻗은 대각선, 컵은 왼쪽 위 끝. 밑밥은 담지 않는다. 배경 없음.' },
   art_fish_gaff_b15: { group: 'landing', file: 'fish_gaff_b15.png', nameKo: '갸프 1.5m', nameEn: 'Fishing gaff 1.5m', aspect: '1:1', refs: REF_METAL,
     look: '낚시용 갸프 하나. 짧은 손 갸프 — 나무 손잡이에 짧은 알루미늄 자루, 끝에 크게 휜 스테인리스 갈고리 하나(바늘 끝이 날카롭다), 손잡이 끝에 손목끈. 오른쪽 아래에서 왼쪽 위로 뻗은 대각선, 갈고리는 왼쪽 위 끝. 배경 없음.' },
   art_fish_gaff_m30: { group: 'landing', file: 'fish_gaff_m30.png', nameKo: '갸프 3m', nameEn: 'Fishing gaff 3m', aspect: '1:1', refs: REF_METAL,

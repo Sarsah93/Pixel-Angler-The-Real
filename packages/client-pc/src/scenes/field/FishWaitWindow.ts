@@ -50,6 +50,8 @@ export class FishWaitWindow {
   private placeT = 0;
   private x = 0;
   private y = 0;
+  /** 창 아래 가리킴 칩(창을 따라 옮긴다) */
+  private readonly hints = new Set<Phaser.GameObjects.Container>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -95,6 +97,7 @@ export class FishWaitWindow {
     this.title.setPosition(this.x + 8, this.y + 2);
     this.hit.setPosition(this.x, this.y);
     tagUiRect(this.frame, 'fishWaitWindow', this.x, this.y, W, H);
+    for (const b of this.hints) b.setPosition(this.x, this.y);
   }
 
   /** 한 프레임 — 엔진 화면에서 찌 · 초릿대 자리를 잘라 비춘다 */
@@ -153,16 +156,22 @@ export class FishWaitWindow {
   }
 
   /** 처음 입질 때 한 번 — 창 아래에 「우클릭 챔질」을 가리킨다(R15 · 3.5초) */
-  pointStrike(): void {
-    const chip = makeKeyChip(this.scene, 'RMB', 12);
-    const word = this.scene.add.text(0, 0, '챔질', worldLabelStyle(14)).setOrigin(0, 0.5);
-    const y = this.y + H + 16;
-    chip.setPosition(this.x + W / 2 - (chip.width + 6 + word.width) / 2 + chip.width / 2, y);
+  pointStrike(): void { this.pointKey('RMB', '챔질', 0, 3000); }
+
+  /** 405 — 밑밥을 한 번도 던져 보지 않았으면 창 아래에 「C 밑밥」(입질 칩과 겹치지 않게 한 줄 아래) */
+  pointChum(): void { this.pointKey('C', '밑밥', 24, 4500); }
+
+  private pointKey(key: string, label: string, dy: number, holdMs: number): void {
+    const chip = makeKeyChip(this.scene, key, 12);
+    const word = this.scene.add.text(0, 0, label, worldLabelStyle(14)).setOrigin(0, 0.5);
+    const y = H + 16 + dy;   // 창 왼쪽 위 기준 — 창이 자리를 옮기면 따라간다
+    chip.setPosition(W / 2 - (chip.width + 6 + word.width) / 2 + chip.width / 2, y);
     word.setPosition(chip.x + chip.width / 2 + 6, y);
-    const box = this.scene.add.container(0, 0, [chip, word]).setScrollFactor(0);
+    const box = this.scene.add.container(this.x, this.y, [chip, word]).setScrollFactor(0);
     chip.setScrollFactor(0); word.setScrollFactor(0);
     this.root.add(box);
-    this.scene.tweens.add({ targets: box, alpha: { from: 1, to: 0 }, delay: 3000, duration: 500, onComplete: () => box.destroy() });
+    this.hints.add(box);
+    this.scene.tweens.add({ targets: box, alpha: { from: 1, to: 0 }, delay: holdMs, duration: 500, onComplete: () => { this.hints.delete(box); box.destroy(); } });
   }
 
   destroy(): void { this.root.destroy(); }

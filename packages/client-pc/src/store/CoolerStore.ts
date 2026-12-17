@@ -23,7 +23,7 @@ import {
   InvCondition, CONDITION_NEXT, CONDITION_DURATION_MIN,
 } from './InventoryStore.js';
 import type { ChumTypeKey, CatchMethod } from '@tra/core';
-import { FORAGE_SPECIES_ALIAS } from '@tra/core';
+import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles } from '@tra/core';
 import { migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { DiscoveryStore } from './DiscoveryStore.js';   // 295차
 
@@ -89,10 +89,12 @@ export type ChumIngredientKind = 'powder' | 'krill' | 'grain';
 export interface ChumIngredient {
   kind: ChumIngredientKind;
   name: string;
+  /** 405 넣은 아이템 id — 재료마다 주걱 수(core `chumLadlesOf`) · 구세이브는 없다(종류 기본값) */
+  itemId?: string;
 }
 
-/** 밑밥 투척 1회당 소모량 (추후 능력치/고급 제품으로 감소 예정) */
-export const CHUM_THROW_COST = 25;
+/** 밑밥 투척 1회당 소모량 — 405부터 한 통의 단위가 「주걱」이라 한 번에 1(옛 25 = 한 통 네 번) */
+export const CHUM_THROW_COST = CHUM_LADLE_COST;
 
 /** 쿨러 세이브 스냅샷 (GameState SaveData에 포함 — 전부 JSON 안전 타입) */
 export interface CoolerSaveState {
@@ -413,8 +415,8 @@ class CoolerStoreImpl {
     return this.chumRemaining <= 0;
   }
 
-  addChumIngredient(kind: ChumIngredientKind, name: string): void {
-    this.chumIngredients.push({ kind, name });
+  addChumIngredient(kind: ChumIngredientKind, name: string, itemId?: string): void {
+    this.chumIngredients.push({ kind, name, itemId });
   }
 
   /** 섞기 완료 — 밑밥 100 충전(222차 「밑밥 블렌딩」이 늘린다) */
@@ -423,7 +425,7 @@ class CoolerStoreImpl {
 
   completeChumMix(): void {
     this.chumMixed = true;
-    this.chumMax = Math.round(100 * this.chumAmountMult());
+    this.chumMax = Math.max(1, chumTubLadles(this.chumIngredients, this.chumAmountMult()));   // 405 넣은 재료만큼 주걱 수
     this.chumRemaining = this.chumMax;
   }
 

@@ -1662,7 +1662,7 @@ export const EN_RULES: Rule[] = [
   [/^총 무게: ([\d.]+) g$/, 'Total weight: $1 g'], [/^부력 합: ([\d.]+) g 상당$/, 'Buoyancy: $1 g eq.'], [/^침강 속도: ([\d.]+) m\/s$/, 'Sink rate: $1 m/s'],
   [/^공기 저항 계수: ([\d.]+)$/, 'Drag coeff.: $1'], [/^최대 공략 수심: (.+) m$/, 'Max depth: $1 m'],
   [/^(.+) 선택$/, 'Select $1'], [/^추천 \((.+)\): (.+)$/, (m, tr) => `Pick (${m[1].split('·').map((x) => tr(x)).join(' · ')}): ${m[2].split(' · ').map((x) => tr(x)).join(' · ')}`], [/^조법 (.+)$/, (m, tr) => `Method ${tr(m[1])}`], [/^찌 (.+)호$/, 'Float #$1'], [/^미끼 (.+)$/, (m, tr) => `Bait ${m[1].split('·').map((x) => tr(x)).join(' · ')}`],
-  [/^배합 완료 — 남은 밑밥 (\d+) \/ (\d+) \(1인칭 C 투척 1회당 (\d+) 소모\)$/, 'Mixed — chum left $1 / $2 (C throw uses $3)'],
+  [/^배합 완료 — 남은 밑밥 (\d+) \/ (\d+)주걱$/, 'Mixed — chum left $1 / $2 scoops'],
   [/^발견 (\d+) \/ (\d+)종$/, 'Found $1 / $2 species'], [/^제철 (.+)월$/, 'Season: months $1'], [/^최대어 (.+) cm$/, 'Record $1 cm'], [/^누적 (\d+) 수$/, 'Total $1'], [/^kg당 (.+)원$/, '₩$1/kg'],
   [/^나는 달 (.+)$/, 'In season: $1'],   // 314차 — 도감 산나물 탭
   [/^금어기 ([\d.~ ·]+)$/, 'Closed $1'], [/^금지체중 (\d+)g 이하$/, 'At or under the $1 g legal weight limit'],

@@ -1613,22 +1613,25 @@ export const TUNING: TuningConfig = {
   subfloat: { buoyancyDepthM: 0.8, appearFrom: 0.90 },
   // 밑밥 확산 rev2 — 8초 수명·조류 감쇠 침강·속도벡터 정렬 타원·지형 코팅.
   // 종류별 기본 침강(baseSink 역할)은 chumTypes.sinkRate가 담당 (강조류=경단 전략 유지).
+  // 405 — 3D로 옮기며 실제에 가깝게(사용자 결정 「실제에 가깝게」): 한 주걱 구름이 약 90초 남아 흐름 따라 띠로 퍼지고,
+  //   바닥에 닿으면 20초 깔린다. 옛 8초 · 0.5 ~ 1.5m/s는 2D 화면에 맞춘 값이었다(구름이 금방 사라졌다).
   chum: {
-    lifetimeMs: 8000, alphaStart: 0.9, alphaCurvePow: 1.4,
-    minSinkMps: 0.12, currentSinkDamp: 0.6, currentRefMps: 0.5,
-    rMajor0: 0.3, rMinor0: 0.3, spreadMajorMps: 0.7, spreadMinorMps: 0.30,
-    rMinorMaxM: 1.2, elongK: 1.5, tiltMaxDeg: 72,
-    coatMs: 2000, coatClearanceM: 0.10, bottomSyncBonus: 0.20,
+    lifetimeMs: 90000, alphaStart: 0.9, alphaCurvePow: 1.4,
+    minSinkMps: 0.05, currentSinkDamp: 0.5, currentRefMps: 0.5,
+    rMajor0: 0.3, rMinor0: 0.3, spreadMajorMps: 0.04, spreadMinorMps: 0.02,
+    rMinorMaxM: 1.6, elongK: 0.12, tiltMaxDeg: 72,
+    coatMs: 20000, coatClearanceM: 0.10, bottomSyncBonus: 0.20,
   },
   frontSplash: { seepFadeMs: 1800, leanK: 0.4 },
   // predictGhost 기본 off — 드리프트 경로 예측선은 표시하지 않고, 수평뷰 조류 방향을
   // 보고 감으로 리드를 잡는 플레이를 유도한다 (피드백 ④. dev 튜닝 패널에서 재활성 가능)
   chumThrow: { pointCount: 13, predictGhost: false, cloudBaseR: 6 },
   chumSync: { depthSigmaM: 0.8, horizSigmaM: 1.2, currentDWeight: 0.6, syncToBiteMul: 1.0 },
+  // 405 — 가라앉는 빠르기(추정 — 5m 수심까지 파우더 약 30초 · 압맥 약 15초 · 고비중 약 10초)
   chumTypes: {
-    powder: { sinkRate: 0.5, spreadGrow: 0.9, driftAffinity: 1.0 }, // 크릴/미세 집어제
-    grain:  { sinkRate: 0.9, spreadGrow: 0.6, driftAffinity: 0.7 }, // 압맥·보리
-    ball:   { sinkRate: 1.5, spreadGrow: 0.35, driftAffinity: 0.4 },// 무거운 경단
+    powder: { sinkRate: 0.15, spreadGrow: 0.05, driftAffinity: 1.0 }, // 크릴/미세 집어제
+    grain:  { sinkRate: 0.3, spreadGrow: 0.035, driftAffinity: 0.8 }, // 압맥·보리
+    ball:   { sinkRate: 0.5, spreadGrow: 0.02, driftAffinity: 0.5 },  // 무거운 경단
   },
   fight: {
     sideLoadCoef: 0.85, steerRate: 2.6, maxLeanRad: 1.05,
@@ -1916,7 +1919,7 @@ export const TUNING: TuningConfig = {
     eastSeaFlowK: 0.4,
     speciesScale: 1,
     sizeScale: 1,
-    chumBankPerThrow: 0.2,
+    chumBankPerThrow: 0.05,   // 405 — 한 통이 수십 주걱이 되어 한 주걱 몫을 줄였다(옛 0.2 = 네 번에 한 통)
     chumBankMax: 1,
     chumBankSyncBonus: 0.3,
     chumBankDecayPerSec: 0.01,
@@ -2256,12 +2259,12 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'subfloat.appearFrom', min: 0.85, max: 0.95, step: 0.01, category: 'feel', label: '수중찌 등장 시점' },
   { path: 'chumThrow.pointCount', min: 9, max: 17, step: 2, category: 'feel', label: '투척점 수' },
   { path: 'chumThrow.cloudBaseR', min: 3, max: 14, step: 1, category: 'feel', label: '밑밥 구름 반경' },
-  { path: 'chum.lifetimeMs', min: 5000, max: 10000, step: 500, category: 'feel', label: '밑밥 수명(ms)' },
+  { path: 'chum.lifetimeMs', min: 20000, max: 180000, step: 5000, category: 'feel', label: '밑밥 수명(ms)' },
   { path: 'chum.currentSinkDamp', min: 0.3, max: 0.85, step: 0.05, category: 'balance', label: '조류 침강 감쇠' },
-  { path: 'chum.elongK', min: 0.5, max: 3.0, step: 0.1, category: 'feel', label: '타원 신장 계수' },
+  { path: 'chum.elongK', min: 0.02, max: 0.5, step: 0.01, category: 'feel', label: '타원 신장 계수' },
   { path: 'chum.tiltMaxDeg', min: 55, max: 80, step: 1, category: 'feel', label: '틸트 최대각' },
   { path: 'chum.rMinorMaxM', min: 0.6, max: 2.0, step: 0.1, category: 'feel', label: '타원 단축 상한' },
-  { path: 'chum.coatMs', min: 1000, max: 4000, step: 100, category: 'feel', label: '지형 코팅(ms)' },
+  { path: 'chum.coatMs', min: 2000, max: 60000, step: 1000, category: 'feel', label: '지형 코팅(ms)' },
   { path: 'chum.bottomSyncBonus', min: 0, max: 0.5, step: 0.02, category: 'balance', label: '바닥 동조 보너스' },
   { path: 'rod.maxBendRad', min: 0.6, max: 1.6, step: 0.05, category: 'feel', label: '로드 최대 휨' },
   { path: 'rod.maxTipBendDeg', min: 70, max: 110, step: 1, category: 'feel', label: '초릿대 상한각' },
@@ -2275,9 +2278,9 @@ export const TUNING_META: TuningParamMeta[] = [
   { path: 'chumSync.horizSigmaM', min: 0.5, max: 3.0, step: 0.1, category: 'balance', label: '동조 수평σ(m)' },
   { path: 'chumSync.currentDWeight', min: 0.0, max: 1.0, step: 0.05, category: 'balance', label: '조류 D비중' },
   { path: 'chumSync.syncToBiteMul', min: 0.5, max: 2.0, step: 0.05, category: 'balance', label: '동조→입질 배율' },
-  { path: 'chumTypes.powder.sinkRate', min: 0.2, max: 1.2, step: 0.05, category: 'balance', label: '파우더 침강' },
-  { path: 'chumTypes.grain.sinkRate', min: 0.4, max: 1.6, step: 0.05, category: 'balance', label: '압맥 침강' },
-  { path: 'chumTypes.ball.sinkRate', min: 0.8, max: 2.4, step: 0.05, category: 'balance', label: '경단 침강' },
+  { path: 'chumTypes.powder.sinkRate', min: 0.05, max: 0.5, step: 0.01, category: 'balance', label: '파우더 침강' },
+  { path: 'chumTypes.grain.sinkRate', min: 0.1, max: 0.8, step: 0.01, category: 'balance', label: '압맥 침강' },
+  { path: 'chumTypes.ball.sinkRate', min: 0.2, max: 1.2, step: 0.01, category: 'balance', label: '경단 침강' },
   { path: 'fight.sideLoadCoef', min: 0.3, max: 1.5, step: 0.05, category: 'balance', label: '측면하중 계수' },
   { path: 'fight.recoverRatePerSec', min: 0.0, max: 0.06, step: 0.005, category: 'balance', label: '스태미나 회복' },
   { path: 'fightPhys.goodResponseMult', min: 0.3, max: 1.0, step: 0.05, category: 'balance', label: '패턴 정대응 감쇠' },

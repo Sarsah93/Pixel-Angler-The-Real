@@ -32,7 +32,7 @@ import { prologueProtects, PROLOGUE_PROTECT_MSG } from '../store/Prologue.js';
 import { partKindOf, baitKeyOf, isPackItem } from '../store/RigParts.js';
 import { clampTextWidth, fitTextHeight } from './TextFit.js';
 import { RecommendationStore } from '../store/RecommendationStore.js';
-import { CoolerStore, ChumIngredientKind, CHUM_THROW_COST } from '../store/CoolerStore.js';
+import { CoolerStore, ChumIngredientKind } from '../store/CoolerStore.js';
 import {
   RIG_SLOTS, KIT_DEFS, nodeFilled, nodeOptional, nodeLabel, baitRecommendedFor, type RigNode,
   getButcheryFamily, BUTCHERY_FAMILY_NOTICE, ButcheryFamily, canButcherSpecies,
@@ -2243,7 +2243,7 @@ export class UtilizationPanel extends DraggablePanel {
     // 상태 헤더
     const header = this.scene.add.text(boxX, this.contentTop + 56,
       mixed
-        ? `배합 완료 — 남은 밑밥 ${CoolerStore.chumRemaining} / ${CoolerStore.chumMax} (1인칭 C 투척 1회당 ${CHUM_THROW_COST} 소모)`
+        ? `배합 완료 — 남은 밑밥 ${CoolerStore.chumRemaining} / ${CoolerStore.chumMax}주걱`
         : '밑밥 통', {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', fontStyle: 'bold',
         color: mixed ? '#7FD6A8' : '#ffe28a',
@@ -2545,7 +2545,7 @@ export class UtilizationPanel extends DraggablePanel {
     if (item.qty < use) { playSfx('deny'); this.chumNotice(`낟알이 ${CHUM_GRAIN_PORTION_G}g은 있어야 한 줌이다`); return; }
     if (!InventoryStore.removeQty(item.id, use)) return;
 
-    CoolerStore.addChumIngredient(item.chumKind, item.name);
+    CoolerStore.addChumIngredient(item.chumKind, item.name, item.id);
     playSfx(item.chumKind === 'krill' ? 'item_drop' : 'farm_fertilize');
     this.playChumPourAnim(item.chumKind, () => this.renderBody());
   }

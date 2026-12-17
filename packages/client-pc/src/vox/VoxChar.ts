@@ -23,7 +23,7 @@ export type VoxDir = 'down' | 'downright' | 'right' | 'upright' | 'up' | 'upleft
 export const VOX_DIRS: VoxDir[] = DIRS.map(([n]) => n as VoxDir);
 export const VOX_CELL = CELL;
 
-type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish' | 'cast' | 'crank';
+type AnimName = 'idle' | 'walk12' | 'run12' | 'sit' | 'fish' | 'cast' | 'crank' | 'chum';
 /** 열 차례 — [동작, 그 동작의 몇 번째] */
 export const VOX_COLS: [AnimName, number][] = [
   ...[0, 1, 2, 3].map((i): [AnimName, number] => ['idle', i]),
@@ -33,9 +33,10 @@ export const VOX_COLS: [AnimName, number][] = [
   ...[0, 1, 2, 3, 4].map((i): [AnimName, number] => ['fish', i]),
   ...Array.from({ length: 12 }, (_, i): [AnimName, number] => ['cast', i]),   // 371 던지기 · 371(2) 오버헤드 6 · 쓰리쿼터 6 — 주인공 온 시트만(마을 사람 가벼운 시트에는 없다)
   ...[0, 1, 2, 3].map((i): [AnimName, number] => ['crank', i]),   // 371(2) 감기 넉 장(반대 손이 핸들을 돈다)
+  ...[0, 1, 2].map((i): [AnimName, number] => ['chum', i]),   // 405 밑밥 주걱 던지기 세 장(뜨기 · 휘두르기 · 놓기) — 끝에 붙여 옛 열 번호는 그대로
 ];
 /** 동작마다 첫 열 · 수 */
-export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5], cast: [34, 12], crank: [46, 4] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
+export const VOX_SEQ = { idle: [0, 4], walk: [4, 12], run: [16, 12], sit: [28, 1], fish: [29, 5], cast: [34, 12], crank: [46, 4], chum: [50, 3] } as const;   // 351 — 걷기 · 달리기 12장(사용자 결정)
 
 const pick = (arr: readonly number[], i: number): number => arr[Math.max(0, Math.min(arr.length - 1, i | 0))]!;
 

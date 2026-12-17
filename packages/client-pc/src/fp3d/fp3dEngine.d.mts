@@ -49,6 +49,17 @@ export interface Fp3dExt {
   hole?: { depth: number; ampM: number; periodS: number; lampLm: number } | null;
   /** 398 운항하는 배(필드의 배 그대로 · 최대 6) — 무대 칸 좌표 · 뱃머리 방향(라디안 · 0 = 북 · 시계 방향) · 길이 · 폭(m) · 선체 색 */
   traffic?: readonly { tx: number; ty: number; heading: number; lenM: number; beamM: number; hull: number }[];
+  /** 405 밑밥 — 물속 구름(게임 좌표 덩이) · 잡어 떼 · 찌 둘레 빛 */
+  chum?: {
+    parcels: readonly { id: number; x: number; d: number; z: number; spread: number; alpha: number; type: string; contacted?: boolean }[];
+    zako: { x: number; d: number; strength: number; radiusM: number } | null;
+    glow: boolean;
+  } | null;
+  /** 405 밑밥 조준 고리 — 게임 좌표 · 비거리 안인가 */
+  chumAim?: { d: number; x: number; ok: boolean } | null;
+  /** 검수 하네스 — 한 프레임 최대 시간(초) · 밑밥 동작 멈춤 시각 */
+  dtMax?: number;
+  chumHoldT?: number;
 }
 
 /** 373 C 뜰채가 상했다(그물 찢어짐 · 자루 마디 부러짐) */
@@ -173,7 +184,14 @@ export interface Fp3dApi {
   applySky(): void;
   dispose(): void;
   /** 조작 · 상태(엔진 안 값 — 게임이 읽고 쓴다) */
-  IN: { mx: number; my: number; down: boolean; rodYaw: number; rodEl: number; hold: boolean };
+  IN: { mx: number; my: number; down: boolean; rodYaw: number; rodEl: number; hold: boolean; aim: boolean };
+  /** 405 밑밥 — 주걱 던지기(물에 닿기까지 초 · 던지는 중이면 0) · 화면 점 → 물 위 자리(게임 좌표) · 던지는 중인가 */
+  chumThrow(o: { d: number; x: number; flightSec: number; type: string }): number;
+  waterPick(mx: number, my: number): { d: number; x: number } | null;
+  chumBusy(): boolean;
+  tileToGame(tx: number, ty: number): { d: number; x: number };
+  gameToTile(d: number, x: number): [number, number];
+  windLocal(): { x: number; d: number };
   /** 383 흘림 물리 채비(없으면 null) */
   rdOut(): Fp3dDriftOut | null;
   /** 383 게임 좌표(거리 · 옆 · 깊이)의 물 흐름 → 옆(x) · 앞(d) m/s */

@@ -19,12 +19,13 @@ var CASTSIM = (() => {
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
   var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
 
-  // ../../../tmp/castsim-31Bzgv/entry.ts
+  // ../../../tmp/castsim-ymoeU1/entry.ts
   var entry_exports = {};
   __export(entry_exports, {
     CAST_FORMS: () => CAST_FORMS,
     CAST_STYLES: () => CAST_STYLES,
     CAST_WINDOW_ASSIST: () => CAST_WINDOW_ASSIST,
+    CHUM_SYNC_GLOW: () => CHUM_SYNC_GLOW,
     CastFlightSim: () => CastFlightSim,
     DRAG_ADVISED_LINE_FRAC: () => DRAG_ADVISED_LINE_FRAC,
     DRAG_NOTCHES: () => DRAG_NOTCHES,
@@ -41,6 +42,10 @@ var CASTSIM = (() => {
     castTimingSteps: () => castTimingSteps,
     castWindowMs: () => castWindowMs,
     chargePowerAt: () => chargePowerAt,
+    chumAlpha01: () => chumAlpha01,
+    chumScoopSpec: () => chumScoopSpec,
+    chumThrowLanding: () => chumThrowLanding,
+    createChumParcel: () => createChumParcel,
     createRigDrift: () => createRigDrift,
     currentAt: () => currentAt,
     defaultDragNotch: () => defaultDragNotch,
@@ -50,19 +55,26 @@ var CASTSIM = (() => {
     driftBiteMult: () => driftBiteMult,
     evaluateCastTrigger: () => evaluateCastTrigger,
     hooksetDragMult: () => hooksetDragMult,
+    isChumExpired: () => isChumExpired,
     lineDiaMmOf: () => lineDiaMmOf,
     mainLength: () => mainLength,
+    maxChumSync: () => maxChumSync,
+    newZakoSwarm: () => newZakoSwarm,
     regionTideFlowOf: () => regionTideFlowOf,
     rigSlackM: () => rigSlackM,
     seamAt: () => seamAt,
+    stepChum: () => stepChum,
     stepRigDrift: () => stepRigDrift,
+    stepZakoSwarm: () => stepZakoSwarm,
     swingReleaseAtMs: () => swingReleaseAtMs,
     swingThetaAt: () => swingThetaAt,
     swingTotalMs: () => swingTotalMs,
     threeQuarterSkill: () => threeQuarterSkill,
     tideFlowFromLevels: () => tideFlowFromLevels,
     windGust: () => windGust,
-    windRodKg: () => windRodKg
+    windRodKg: () => windRodKg,
+    zakoPresence: () => zakoPresence,
+    zakoStealHazard: () => zakoStealHazard
   });
 
   // packages/core/src/simulation/CastRelease.ts
@@ -717,21 +729,23 @@ var CASTSIM = (() => {
     subfloat: { buoyancyDepthM: 0.8, appearFrom: 0.9 },
     // 밑밥 확산 rev2 — 8초 수명·조류 감쇠 침강·속도벡터 정렬 타원·지형 코팅.
     // 종류별 기본 침강(baseSink 역할)은 chumTypes.sinkRate가 담당 (강조류=경단 전략 유지).
+    // 405 — 3D로 옮기며 실제에 가깝게(사용자 결정 「실제에 가깝게」): 한 주걱 구름이 약 90초 남아 흐름 따라 띠로 퍼지고,
+    //   바닥에 닿으면 20초 깔린다. 옛 8초 · 0.5 ~ 1.5m/s는 2D 화면에 맞춘 값이었다(구름이 금방 사라졌다).
     chum: {
-      lifetimeMs: 8e3,
+      lifetimeMs: 9e4,
       alphaStart: 0.9,
       alphaCurvePow: 1.4,
-      minSinkMps: 0.12,
-      currentSinkDamp: 0.6,
+      minSinkMps: 0.05,
+      currentSinkDamp: 0.5,
       currentRefMps: 0.5,
       rMajor0: 0.3,
       rMinor0: 0.3,
-      spreadMajorMps: 0.7,
-      spreadMinorMps: 0.3,
-      rMinorMaxM: 1.2,
-      elongK: 1.5,
+      spreadMajorMps: 0.04,
+      spreadMinorMps: 0.02,
+      rMinorMaxM: 1.6,
+      elongK: 0.12,
       tiltMaxDeg: 72,
-      coatMs: 2e3,
+      coatMs: 2e4,
       coatClearanceM: 0.1,
       bottomSyncBonus: 0.2
     },
@@ -740,12 +754,13 @@ var CASTSIM = (() => {
     // 보고 감으로 리드를 잡는 플레이를 유도한다 (피드백 ④. dev 튜닝 패널에서 재활성 가능)
     chumThrow: { pointCount: 13, predictGhost: false, cloudBaseR: 6 },
     chumSync: { depthSigmaM: 0.8, horizSigmaM: 1.2, currentDWeight: 0.6, syncToBiteMul: 1 },
+    // 405 — 가라앉는 빠르기(추정 — 5m 수심까지 파우더 약 30초 · 압맥 약 15초 · 고비중 약 10초)
     chumTypes: {
-      powder: { sinkRate: 0.5, spreadGrow: 0.9, driftAffinity: 1 },
+      powder: { sinkRate: 0.15, spreadGrow: 0.05, driftAffinity: 1 },
       // 크릴/미세 집어제
-      grain: { sinkRate: 0.9, spreadGrow: 0.6, driftAffinity: 0.7 },
+      grain: { sinkRate: 0.3, spreadGrow: 0.035, driftAffinity: 0.8 },
       // 압맥·보리
-      ball: { sinkRate: 1.5, spreadGrow: 0.35, driftAffinity: 0.4 }
+      ball: { sinkRate: 0.5, spreadGrow: 0.02, driftAffinity: 0.5 }
       // 무거운 경단
     },
     fight: {
@@ -1202,7 +1217,8 @@ var CASTSIM = (() => {
       eastSeaFlowK: 0.4,
       speciesScale: 1,
       sizeScale: 1,
-      chumBankPerThrow: 0.2,
+      chumBankPerThrow: 0.05,
+      // 405 — 한 통이 수십 주걱이 되어 한 주걱 몫을 줄였다(옛 0.2 = 네 번에 한 통)
       chumBankMax: 1,
       chumBankSyncBonus: 0.3,
       chumBankDecayPerSec: 0.01,
@@ -1479,7 +1495,7 @@ var CASTSIM = (() => {
       crateBonus: 1.08,
       hammerHoldSec: 1.1
     },
-    job: { wageMult: 1, costMult: 1, fatigueLimit: 88 },
+    job: { wageMult: 1, costMult: 1, fatigueLimit: 88, deliveryNearTiles: 60, deliveryMultPerTile: 0.01, deliveryMaxMult: 3, walkTilesPerSec: 4.6, meltSlack: 1.5, meltWageFloor: 0.5 },
     affinity: {
       subGateMin: -0.4,
       rewardHostile: 0.7,
@@ -2409,6 +2425,182 @@ var CASTSIM = (() => {
   }
   function rigSlackM(s) {
     return s.lineOut - mainLength(s);
+  }
+
+  // packages/core/src/simulation/ChumPhysics.ts
+  var PARCEL_BASE_SPREAD_M = 0.3;
+  function createChumParcel(x, d, type = "grain", ttlSec = TUNING.chum.lifetimeMs / 1e3) {
+    const spec = TUNING.chumTypes[type];
+    return {
+      x,
+      d,
+      z: 0,
+      ageSec: 0,
+      ttlSec,
+      type,
+      sinkRateMps: spec.sinkRate,
+      driftAffinity: spec.driftAffinity,
+      spreadGrowPerSec: spec.spreadGrow,
+      spreadM: PARCEL_BASE_SPREAD_M,
+      vx: 0,
+      vd: 0,
+      vz: spec.sinkRate,
+      contacted: false,
+      contactAgeSec: 0
+    };
+  }
+  function isChumExpired(p) {
+    if (p.ageSec >= p.ttlSec) return true;
+    if (p.contacted && p.ageSec - p.contactAgeSec >= TUNING.chum.coatMs / 1e3) return true;
+    return false;
+  }
+  function chumEllipseRadii(p, planeSpeedMps) {
+    const C = TUNING.chum;
+    const rMajorM = C.rMajor0 + C.spreadMajorMps * p.ageSec + C.elongK * planeSpeedMps * p.ageSec;
+    const rMinorM = Math.min(C.rMinorMaxM, C.rMinor0 + C.spreadMinorMps * p.ageSec);
+    return { rMajorM, rMinorM };
+  }
+  function chumAlpha01(p) {
+    const C = TUNING.chum;
+    const t01 = Math.min(1, p.ageSec / Math.max(1e-3, p.ttlSec));
+    let a = C.alphaStart * (1 - Math.pow(t01, C.alphaCurvePow));
+    if (p.contacted) {
+      const coatT = (p.ageSec - p.contactAgeSec) / Math.max(1e-3, C.coatMs / 1e3);
+      a = Math.min(a, C.alphaStart * Math.max(0, 1 - coatT));
+    }
+    return Math.max(0, a);
+  }
+  function stepChum(p, dtSec, drift, zMaxM, bedDepthAt) {
+    const C = TUNING.chum;
+    p.ageSec += dtSec;
+    if (p.contacted) {
+      p.vx = 0;
+      p.vd = 0;
+      p.vz = 0;
+      return;
+    }
+    const cur01 = Math.min(1, Math.hypot(drift.x, drift.d) / Math.max(0.01, C.currentRefMps));
+    const sink = Math.max(C.minSinkMps, p.sinkRateMps * (1 - C.currentSinkDamp * cur01));
+    p.vz = sink;
+    p.vx = drift.x * p.driftAffinity;
+    p.vd = drift.d * p.driftAffinity * TUNING.chumSync.currentDWeight;
+    p.z += sink * dtSec;
+    p.x += p.vx * dtSec;
+    p.d += p.vd * dtSec;
+    p.spreadM = PARCEL_BASE_SPREAD_M + p.spreadGrowPerSec * p.ageSec;
+    const bedZ = Math.min(zMaxM, bedDepthAt ? bedDepthAt(p.d) : zMaxM);
+    const { rMajorM, rMinorM } = chumEllipseRadii(p, Math.hypot(p.vx, p.vz));
+    const tilt = Math.atan2(p.vz, Math.abs(p.vx) > 1e-3 ? p.vx : 1e-3);
+    const zHalf = Math.abs(rMajorM * Math.sin(tilt)) + Math.abs(rMinorM * Math.cos(tilt));
+    if (p.z + zHalf * 0.4 >= bedZ - C.coatClearanceM) {
+      p.contacted = true;
+      p.contactAgeSec = p.ageSec;
+      p.z = Math.max(0.1, bedZ - C.coatClearanceM - zHalf * 0.4);
+      p.vx = 0;
+      p.vd = 0;
+      p.vz = 0;
+    }
+  }
+  function computeChumSync(p, bait, opts) {
+    if (isChumExpired(p)) return 0;
+    const dz = (p.z - bait.z) / TUNING.chumSync.depthSigmaM;
+    const depthGate = Math.exp(-(dz * dz));
+    const sigmaH = (TUNING.chumSync.horizSigmaM + p.spreadM * 0.3) * (opts?.horizSigmaMult ?? 1);
+    const dh = Math.hypot(p.x - bait.x, p.d - bait.d) / sigmaH;
+    const horizNear = Math.exp(-(dh * dh));
+    const freshness = 1 - Math.min(1, p.ageSec / p.ttlSec) * 0.4;
+    let sync = depthGate * horizNear * freshness;
+    if (opts?.baitNearBottom && p.contacted) {
+      sync += TUNING.chum.bottomSyncBonus * horizNear;
+    }
+    return Math.min(1, sync);
+  }
+  function maxChumSync(parcels, bait, opts) {
+    let best = 0;
+    for (const p of parcels) {
+      const s = computeChumSync(p, bait, opts);
+      if (s > best) best = s;
+    }
+    return best;
+  }
+
+  // packages/core/src/rules/ChumGear.ts
+  var CHUM_SCOOP_BASIC_ID = "chum_scoop_basic";
+  var CHUM_SCOOPS = [
+    { id: CHUM_SCOOP_BASIC_ID, nameKo: "\uAE30\uBCF8 \uC8FC\uAC71", nameEn: "Basic chum scoop", reachM: 15, scatterM: 1.2, priceWon: 0, weightG: 0 },
+    { id: "inv_chum_scoop_long", nameKo: "\uAE34 \uBC11\uBC25 \uC8FC\uAC71 (\uCE74\uBCF8 80cm)", nameEn: "Long chum scoop (carbon 80cm)", reachM: 25, scatterM: 0.9, priceWon: 28e3, weightG: 110 },
+    { id: "inv_chum_scoop_cup", nameKo: "\uC6D0\uD22C \uBC11\uBC25 \uCEF5", nameEn: "Long-cast chum cup", reachM: 35, scatterM: 1.8, priceWon: 16e3, weightG: 160 }
+  ];
+  function chumScoopSpec(id) {
+    return CHUM_SCOOPS.find((s) => s.id === id) ?? CHUM_SCOOPS[0];
+  }
+  function chumThrowLanding(target, scoop, wind, skill01, rand) {
+    let { x, d } = target;
+    const dist0 = Math.hypot(x, d);
+    const clamped = dist0 > scoop.reachM;
+    if (clamped) {
+      x *= scoop.reachM / dist0;
+      d *= scoop.reachM / dist0;
+    }
+    const dist = Math.max(0.5, Math.hypot(x, d));
+    const sigma = scoop.scatterM * Math.min(1, dist / scoop.reachM) * (1 - 0.6 * Math.max(0, Math.min(1, skill01)));
+    const u1 = Math.max(1e-6, rand()), u2 = rand();
+    const r = Math.sqrt(-2 * Math.log(u1)) * sigma;
+    x += r * Math.cos(2 * Math.PI * u2);
+    d += r * Math.sin(2 * Math.PI * u2);
+    const flightSec = Math.sqrt(2 * dist / 9.81);
+    x += wind.x * flightSec * 0.15;
+    d += wind.d * flightSec * 0.15;
+    return { x, d: Math.max(1, d), flightSec, clamped };
+  }
+  var ZAKO_DEPTH_M = 4;
+  var CHUM_SYNC_GLOW = 0.35;
+  function newZakoSwarm() {
+    return { x: 0, d: 10, strength: 0, radiusM: 1.5 };
+  }
+  function zakoPresence(waterTempC) {
+    if (waterTempC == null || !Number.isFinite(waterTempC)) return 0.6;
+    if (waterTempC < 10) return 0.15;
+    if (waterTempC < 14) return 0.15 + (waterTempC - 10) / 4 * 0.4;
+    if (waterTempC < 20) return 0.55 + (waterTempC - 14) / 6 * 0.4;
+    return 1;
+  }
+  function stepZakoSwarm(s, parcels, dtSec, presence01) {
+    let w = 0, cx = 0, cd = 0;
+    for (const p of parcels) {
+      if (p.z >= ZAKO_DEPTH_M) continue;
+      const k = chumAlpha01(p) * (1 - p.z / ZAKO_DEPTH_M);
+      if (k <= 0) continue;
+      w += k;
+      cx += p.x * k;
+      cd += p.d * k;
+    }
+    const want = Math.min(1, w * 0.6) * Math.max(0, Math.min(1, presence01));
+    if (w > 0) {
+      cx /= w;
+      cd /= w;
+      if (s.strength < 0.02) {
+        s.x = cx;
+        s.d = cd;
+      }
+      const dx = cx - s.x, dd = cd - s.d;
+      const dist = Math.hypot(dx, dd);
+      const step = Math.min(dist, 0.6 * dtSec);
+      if (dist > 1e-6) {
+        s.x += dx / dist * step;
+        s.d += dd / dist * step;
+      }
+    }
+    if (want > s.strength) s.strength = Math.min(want, s.strength + 0.25 * dtSec);
+    else s.strength = Math.max(want, s.strength - dtSec / 60);
+    s.radiusM = 1.5 + 2.5 * s.strength;
+  }
+  function zakoStealHazard(s, bait) {
+    if (s.strength <= 0.01) return 0;
+    const dist = Math.hypot(bait.x - s.x, bait.d - s.d);
+    if (dist >= s.radiusM) return 0;
+    const depthK = bait.z <= ZAKO_DEPTH_M ? 1 : Math.max(0, 1 - (bait.z - ZAKO_DEPTH_M) / 1.5);
+    return 0.035 * s.strength * (1 - dist / s.radiusM) * depthK;
   }
 
   // packages/core/src/simulation/RodFit.ts
