@@ -172,6 +172,7 @@ import {
 } from '../store/Prologue.js';
 import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
+import { ProfFeed } from './field/ProfFeed.js';   // 399
 import { showRewardCard } from '../ui/RewardCard.js';
 import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
 import { ensureQuestNoteTextures, questNoteOrigin, QUEST_NOTE_STACK_KEY, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
@@ -498,6 +499,8 @@ export class RegionFieldScene extends Phaser.Scene {
 
   // HUD
   private hud?: RegionHud;
+  /** 399 — 숙련도 알림(머리 위 · 오른쪽) */
+  private profFeed?: ProfFeed;
   /** 개인 전용 컷씬 재생 중 — HUD/필드 입력을 숨기고 presence에는 바쁨을 보낸다. */
   private cinematicActive = false;
   /** 286차 — 대본 장면 무대(몸짓 그림 · 카메라). create()에서 새로 만든다 */
@@ -1665,6 +1668,14 @@ export class RegionFieldScene extends Phaser.Scene {
       showRewardCard(this, r.titleKo, r.entries, dlg ? dlg.y : undefined);
     };
     StoryStore.onActionProgress = (key, step) => this.showActionProgressScene(key, step);
+    // 399 — 숙련도가 붙는 것을 머리 위 · 오른쪽 알림으로(의뢰를 마치는 몫은 보상 카드가)
+    this.profFeed?.destroy();
+    this.profFeed = new ProfFeed({
+      scene: this,
+      anchor: () => (this.interior ? null : { x: this.playerBody.x, y: this.playerHintY }),
+      toast: (d) => this.hud?.showItemToast(d),
+    });
+    GameState.onProfGain = (e) => this.profFeed?.push(e, StoryStore.paying);
     // 155차 — 획득 토스트(아이콘 + 수량, 우측 페이드). 퀘스트 보상·상점 구매·손질 산출 전부 같은 경로다.
     InventoryStore.onGained = (item, qty) => {
       playPickup();   // 211차
@@ -1674,6 +1685,7 @@ export class RegionFieldScene extends Phaser.Scene {
     StoryStore.onCoins = (n, why) => StoryStore.paying ? undefined : this.hud?.showItemToast({ kind: 'coin', name: `${n > 0 ? '+' : ''}${n.toLocaleString()}원 — ${why}`, qty: 1, iconKey: 'rw_coin' });
     this.events.once('shutdown', () => {
       InventoryStore.onGained = null; StoryStore.onCoins = null; StoryStore.onActionProgress = null; StoryStore.onReward = null; StoryStore.onLog = null;
+      GameState.onProfGain = null; this.profFeed?.destroy(); this.profFeed = undefined;
       this.cinematic?.destroy(); this.cinematic = undefined; this.cinematicActive = false;
       MultiplayerClient.setActivity('field');
     });
@@ -6462,6 +6474,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // init → create 사이 또는 shutdown 직전의 stale update 차단.
     if (this.bootFailed || !this.playerBody?.active) return;
     this.drawFieldDragHud();   // 371(6) 휠 드랙 칸 게이지
+    this.profFeed?.tick(Date.now());   // 399 숙련도 알림(쌓인 것 · 묶인 행동 몫)
     this.stepFpWindow(Math.min(0.1, delta / 1000));   // 375 기다림 창
     this.craftTickT -= delta;
     if (this.craftTickT <= 0) { this.craftTickT = 250; this.pumpCrafting(); }

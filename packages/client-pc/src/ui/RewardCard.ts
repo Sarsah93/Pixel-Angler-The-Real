@@ -13,10 +13,11 @@ import { UI_TEXT } from './UiTheme.js';
 import { addPixelIcon } from './PixelIcon.js';
 import { createItemIcon } from './ItemIcon.js';
 import { clampTextWidth } from './TextFit.js';
+import { ensureSkillIcon } from './SkillIcon.js';
 
 const W = 340, ROW = 26, PAD = 14, HEAD = 30;
 const ICON: Record<RewardEntry['kind'], string> = {
-  xp: 'rw_xp', coin: 'rw_coin', item: 'rw_shop', license: 'rw_license', skill: 'rw_skill', shop: 'rw_shop', region: 'rw_rep', recipe: 'rw_skill', other: 'rw_rep',
+  xp: 'rw_xp', coin: 'rw_coin', item: 'rw_shop', license: 'rw_license', skill: 'rw_skill', shop: 'rw_shop', region: 'rw_rep', recipe: 'rw_skill', prof: 'rw_skill', other: 'rw_rep',
 };
 
 /** 카드 한 장을 띄운다. `aboveY` = 이 y 위에 선다(대화창 윗변) — 없으면 화면 가운데 위 */
@@ -39,11 +40,16 @@ export function showRewardCard(scene: Phaser.Scene, titleKo: string, entries: Re
   rows.forEach((e, i) => {
     const ry = HEAD + PAD + i * ROW + ROW / 2 - 6;
     const item = e.itemId ? InventoryStore.find(e.itemId) : undefined;
-    const icon = item ? createItemIcon(scene, 0, 0, item, 22) : addPixelIcon(scene, ICON[e.kind], 0, 0, 16);
+    // 399 — 숙련도 줄은 그 기술의 그림(마)
+    const skTex = e.kind === 'prof' && e.skillId ? ensureSkillIcon(scene, e.skillId, 1) : null;
+    const icon = item ? createItemIcon(scene, 0, 0, item, 22) : skTex ? scene.add.image(0, 0, skTex) : addPixelIcon(scene, ICON[e.kind], 0, 0, 16);
     if (icon) { icon.setPosition(PAD + 11, ry); c.add(icon); }
-    const t = scene.add.text(PAD + 30, ry, e.text, { fontSize: '14px', color: e.kind === 'xp' || e.kind === 'coin' ? UI_TEXT.accent : UI_TEXT.body }).setOrigin(0, 0.5);
-    clampTextWidth(t, W - PAD * 2 - 32);
+    const t = scene.add.text(PAD + 30, ry, e.text, { fontSize: '14px', color: e.kind === 'xp' || e.kind === 'coin' || (e.kind === 'prof' && !e.banked) ? UI_TEXT.accent : UI_TEXT.body }).setOrigin(0, 0.5);
+    // 399(바 ①) — 배우지 않은 기술은 모아 둔다: 오른쪽 끝에 작은 회색 「미리 익힘」
+    const tag = e.banked ? scene.add.text(W - PAD, ry, '미리 익힘', { fontSize: '11px', color: UI_TEXT.muted }).setOrigin(1, 0.5) : null;
+    clampTextWidth(t, W - PAD * 2 - 32 - (tag ? tag.width + 10 : 0));
     c.add(t);
+    if (tag) c.add(tag);
   });
   c.setSize(W, H).setInteractive(new Phaser.Geom.Rectangle(0, 0, W, H), Phaser.Geom.Rectangle.Contains);
   const fold = (): void => {

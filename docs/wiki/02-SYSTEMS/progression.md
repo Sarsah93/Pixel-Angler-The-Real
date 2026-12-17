@@ -75,6 +75,7 @@ learnSkill(id): ranks[id]++ · markDirty   (세이브 `skillTree`)
 | **트리 83노드 Σ=200 + 제작 카테고리(잠금)** | ✅ | 124 — 기존 44노드 id·비용 보존(세이브 호환) |
 | 스킬 패널(트리·선행선·상세·배우기) | ✅ | 122 · 124(행 간격 동적 압축 — 티어 6노드) |
 | **숙련도**(140차 — 기술형 22스킬은 배운 뒤 행위로 채워야 효과 · 임계 15/45/100/200/360 · 배율 0/.35/.6/.85/1/1.15 · 훅 9종 · 패널 배지·바) | ✅ | 140 — `lureAction`·`jig`·`egi`·`surf`·`haggle` 훅 미배선 |
+| **숙련도 보이기 · 미리 익힌 몫**(399 — 이야기 몫은 머리 위 그림 + 「손질 손 +26」 · 오른쪽 알림 · 보상 카드에 기술 이름 · 행동 몫은 행동 이름으로 1분 묶음 · 단계 오름만 크게(황동 · 소리) · 배우지 않은 기술은 `profBank`에 모아 배우는 순간 붙음) | ✅ | 399 — [워크로그](../03-WORKLOG/2026-12-17-399-proficiency-display-bank.md) |
 | 선택지 보상 스킬 포인트(`bonusSkillPoints` — 예산 우변 가산) | ✅ | 140 |
 | **달리기 활동 드레인**(144차 — Shift 홀드 이동 = `VitalsActivity 'run'` · `drainRun` [22,34,44] · 피로 85% / 허기·수분 임계 게이트) | ✅ | 144 — 125차부터 있던 `'run'` 분기를 처음으로 채웠다 |
 | **자격 이야기 경로**(170차 — 관련 할 일을 끝내면 추천으로 **수수료·실적 요건 면제**. 8자격 · 면허사무소 경로는 무수정 가산) | ✅ | 170 — `LicenseStoryRoutes.ts` · `applyLicenseWaiver` · 검증기 0건 |
@@ -165,6 +166,8 @@ learnSkill(id): ranks[id]++ · markDirty   (세이브 `skillTree`)
 - ~~퀘스트 진행 판정 + 일지 상태 실갱신~~ ✅134 — `StoryStore`(S22). 레거시 `GameState.quests`는 면허 요구조건용으로만 잔존.
 
 ## 6. 함정·불변조건
+
+- **숙련도는 `GameState.onProfGain` 한 길로 보인다**(399) — `addProficiency` · `grantProfXp` · 배우는 순간(`drainProfBank`) · `grantProfLevelUp`이 모두 이 콜백을 부른다. 새 지급 경로를 만들면 `_skillProf`를 직접 고치지 말고 이 함수들을 거친다(안 그러면 알림 · 단계 로그 · 수첩이 빠진다). 의뢰를 마치는 순간(`StoryStore.paying`)의 몫은 보상 카드가 맡아 `ProfFeed`가 거른다.
 
 ### [259차] 제작 보드는 스스로 다시 그린다 — 다시 그린 뒤 scrollFactor를 맞춘다
 

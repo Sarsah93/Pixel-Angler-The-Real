@@ -247,8 +247,8 @@ export const CHOICE_DEPTH_6: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       lesson: [
-        '바다가 안 된다고 했다. 그렇게만 말해요. (이후 사고 확률이 눈에 띄게 준다.)\n\n내가 안 된다고 하면 손님은 나랑 싸워요. 바다가 안 된다고 하면 싸울 데가 없어요. 그 말 뒤에 숨는 게 아니라, 그 말 앞에 서는 거예요.',
-        "The sea said no. Say only that. (After this, my accident rate visibly drops.)\n\nIf I say no, the customer fights me. If the sea says no, there's nothing to fight. You're not hiding behind those words. You're standing in front of them.",
+        '바다가 안 된다고 했다. 그렇게만 말해요. (그 한마디가 입에 붙는다.)\n\n내가 안 된다고 하면 손님은 나랑 싸워요. 바다가 안 된다고 하면 싸울 데가 없어요. 그 말 뒤에 숨는 게 아니라, 그 말 앞에 서는 거예요.',
+        "The sea said no. Say only that. (The words settle on my tongue.)\n\nIf I say no, the customer fights me. If the sea says no, there's nothing to fight. You're not hiding behind those words. You're standing in front of them.",
       ],
       pay: [
         '…그것도 맞아요. 배는 서 있어도 돈이 나가죠. (조금 준다. 표정이 복잡하다.)\n\n거절한 날 돈 얘기 하는 거, 저는 아직 어색해요. 그래도 맞는 말이에요. 서 있는 배도 밥은 먹어야 하니까. 다음엔 제가 먼저 챙길게요.',
@@ -891,8 +891,8 @@ export const CHOICE_DEPTH_6: Record<string, ChoiceDepthEntry> = {
         "Yes! (From the cello case she takes out a sheet of music. The piece is called 'Sea'.)\n\nIt isn't finished. The manager's harmonica part is still blank. I'll fill it in before the reopening. I hope the sea's calm that day.",
       ],
       lesson: [
-        '있어요. 릴 핸들을 천천히 세 바퀴 돌려요. (파이팅 초반이 안정된다.)\n\n연주 전에 활을 세 번 그어 보는 거랑 같아요. 소리가 아니라 손을 확인하는 거예요. 세 바퀴 돌리고 나면 손이 지금 어디 있는지 알아요.',
-        "There is. Turn the reel handle slowly. Three turns. (The early part of a fight steadies.)\n\nIt's like drawing the bow three times before playing. You're checking your hand, not the sound. After three turns you know where your hand is right now.",
+        '있어요. 릴 핸들을 천천히 세 바퀴 돌려요. (핸들 세 바퀴가 손에 남는다.)\n\n연주 전에 활을 세 번 그어 보는 거랑 같아요. 소리가 아니라 손을 확인하는 거예요. 세 바퀴 돌리고 나면 손이 지금 어디 있는지 알아요.',
+        "There is. Turn the reel handle slowly. Three turns. (Three turns of the handle stay in my hand.)\n\nIt's like drawing the bow three times before playing. You're checking your hand, not the sound. After three turns you know where your hand is right now.",
       ],
       pay: [
         '있어요! 첼로 단원 월급으로! (얼마 안 되지만 단원 월급이다.)\n\n단원 월급이 원래 얼마 안 돼요. 그래도 조과 파티는 회비를 걷어야 파티 같아요. 다음엔 우럭 한 마리당 얼마로 할까요?',
@@ -1059,8 +1059,8 @@ export const CHOICE_DEPTH_6: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       lesson: [
-        '봤네. 손목이야. 그리고 놓는 순간. (캐스팅 비거리가 한 단계 는다.)\n\n어깨로 던지면 대가 운다. 그게 소리야. 손목으로 던지고, 대가 펴질 때 놔. 일찍 놓으면 하늘로 가고, 늦게 놓으면 발밑에 꽂혀.',
-        "You saw. It's the wrist. And the moment you let go. (My casting distance rises a step.)\n\nThrow from the shoulder and the rod groans. That's the sound. Throw from the wrist and let go as the rod straightens. Too early and it goes skyward. Too late and it plants at your feet.",
+        '봤네. 손목이야. 그리고 놓는 순간. (놓을 때를 손목이 조금 알 것 같다.)\n\n어깨로 던지면 대가 운다. 그게 소리야. 손목으로 던지고, 대가 펴질 때 놔. 일찍 놓으면 하늘로 가고, 늦게 놓으면 발밑에 꽂혀.',
+        "You saw. It's the wrist. And the moment you let go. (My wrist half-knows when to let go now.)\n\nThrow from the shoulder and the rod groans. That's the sound. Throw from the wrist and let go as the rod straightens. Too early and it goes skyward. Too late and it plants at your feet.",
       ],
       pay: [
         '창고에서 주는 마지막 일당이다. (봉투에 창고 열쇠가 하나 들어 있다. 기념이라고.)\n\n열쇠는 이제 아무 문도 안 열어. 내일 자물쇠를 바꾼대. 그래도 가져. 그 창고에서 밤을 같이 새운 사람은 몇 없어.',

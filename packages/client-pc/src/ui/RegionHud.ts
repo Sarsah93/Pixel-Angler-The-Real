@@ -88,7 +88,8 @@ export interface QuestTrackerData {
 
 /** 155차 — 획득 토스트 */
 export interface ItemToastData {
-  kind: 'item' | 'quest' | 'coin';
+  /** 399 — prof = 숙련도가 붙음 · profUp = 숙련도 단계가 오름(황동 테) */
+  kind: 'item' | 'quest' | 'coin' | 'prof' | 'profUp';
   name: string;
   qty: number;
   bound?: boolean;
@@ -96,6 +97,10 @@ export interface ItemToastData {
   item?: Parameters<typeof createItemIcon>[3];
   /** 픽셀 아이콘 키 폴백 */
   iconKey?: string;
+  /** 399 — 이미 구운 텍스처 키(기술 그림) */
+  iconTex?: string;
+  /** 399 — 배우지 않은 기술이라 「미리 익힌 몫」에 모아 둠 */
+  banked?: boolean;
 }
 
 export interface RegionHudConfig {
@@ -1742,18 +1747,22 @@ export class RegionHud extends Phaser.GameObjects.Container {
     const W = 250, H = 46;
     const c = this.scene.add.container(GAME_WIDTH - 16 - W + 30, 0);
     const bg = this.scene.add.graphics();
-    const gold = t.kind === 'quest' || t.bound;
+    const gold = t.kind === 'quest' || t.kind === 'profUp' || t.bound;
     paintHudPanel(bg, 0, 0, W, H, { alpha: 0.94 });
     if (gold) { bg.lineStyle(1.5, 0xffd257, 0.95); bg.strokeRect(0.5, 0.5, W - 1, H - 1); }
     c.add(bg);
     if (t.item) {
       const icon = createItemIcon(this.scene, 24, H / 2, t.item, 26);
       c.add(icon);
+    } else if (t.iconTex && this.scene.textures.exists(t.iconTex)) {
+      c.add(this.scene.add.image(24, H / 2, t.iconTex));
     } else if (t.iconKey) {
       const ic = addPixelIcon(this.scene, t.iconKey, 24, H / 2, 16);
       if (ic) c.add(ic);
     }
-    const head = this.scene.add.text(46, 7, t.kind === 'quest' ? '할 일 보상' : t.kind === 'coin' ? '재화' : t.bound ? '이야기가 준 물건' : '획득', {
+    const headKo = t.kind === 'quest' ? '할 일 보상' : t.kind === 'coin' ? '재화' : t.kind === 'profUp' ? '숙련 단계'
+      : t.kind === 'prof' ? (t.banked ? '미리 익힌 몫' : '숙련') : t.bound ? '이야기가 준 물건' : '획득';
+    const head = this.scene.add.text(46, 7, headKo, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '9px', color: gold ? '#ffd257' : '#868FA0', fontStyle: 'bold',
     });
     // 284차 — 무게로 세는 물건(털어 낸 낱알 · 밭 부산물 · 깻묵)은 g으로(「×725」가 아니라 「725g」)

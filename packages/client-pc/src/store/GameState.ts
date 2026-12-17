@@ -42,6 +42,7 @@ import {   // 305차 — 홈타운 소유 · 머무는 집
 } from '@tra/core';
 import { StoryStore, type StorySaveState } from './StoryStore.js';
 import { playCoin } from '../audio/Sfx.js';
+import { profSkillLabel, profCategoryLabel, PROF_ACTION_KO } from './ProfLabel.js';
 import { LedgerStore, type LedgerSaveState } from './LedgerStore.js';
 import { enforceSaveEpoch } from './SaveEpoch.js';
 import { ConsignQueue, type ConsignQueueSave } from './ConsignQueue.js';
@@ -306,6 +307,8 @@ interface SaveData {
   character?: CharConfig;
   /** 숙련도 (140차) — skillId → 누적 XP. 없으면 0(배운 기술형 스킬은 다시 익혀야 한다) */
   skillProf?: SkillProficiency;
+  /** 399 — 배우지 않은 기술에 이야기가 준 숙련도(「미리 익힌 몫」) — 배우는 순간 넣는다. 없으면 빈 것 */
+  profBank?: SkillProficiency;
   /** 퀘스트 선택지로 받은 보너스 스킬 포인트 (140차) — 레벨·면허 파생분에 더한다 */
   bonusSkillPoints?: number;
   /** 정기 지출 납부 이력 (171차) — key → 마지막 납부한 **게임 일자** */
@@ -340,6 +343,25 @@ export interface SaveSlotMeta {
 // ─────────────────────────────────────────────
 // GameState 싱글톤 매니저
 // ─────────────────────────────────────────────
+/**
+ * 399 — 숙련도가 붙은 일 한 건(보이는 알림 — `scenes/field/ProfFeed`).
+ * act = 행위로 조금씩 · grant = 이야기에서 배움 · bank = 배우는 순간 미리 익힌 몫이 들어옴 · level = 단계가 오름
+ */
+export interface ProfGainEvent {
+  kind: 'act' | 'grant' | 'bank' | 'level';
+  /** 아이콘 기준 스킬(카테고리 묶음이면 그 안의 첫 기술) */
+  skillId: string;
+  /** 보이는 이름 — 기술 이름 또는 분야 이름(「낚시」) */
+  label: string;
+  xp: number;
+  level?: number;
+  /** 배우지 않아 「미리 익힌 몫」으로 모아 두었다 */
+  banked?: boolean;
+}
+
+/** 399 — 이야기 숙련도 지급 결과 */
+export interface ProfGrantResult { applied: string[]; banked: string[] }
+
 export class GameStateManager {
   private _player: PlayerState | null = null;
   private _deployedTraps: DeployedTrap[] = [];
@@ -363,8 +385,15 @@ export class GameStateManager {
   private _skillProf: SkillProficiency = {};
   /** 선택지 보상 스킬 포인트 (140차) */
   private _bonusSkillPoints = 0;
+  /** 399 — 배우지 않은 기술의 「미리 익힌 몫」(skillId → XP). 배우는 순간 숙련도로 옮긴다 */
+  private _profBank: SkillProficiency = {};
   /** 최근 숙련도 레벨업 — UI가 한 번만 꺼내 안내 */
   private _recentProfUps: ProfGain[] = [];
+  /**
+   * 399 — 숙련도가 붙을 때마다 부른다(필드 HUD가 머리 위 · 오른쪽 알림으로 보인다 — `scenes/field/ProfFeed`).
+   * 받는 쪽이 없으면(다른 씬 · 타이틀) 조용히 넘어간다.
+   */
+  onProfGain: ((g: ProfGainEvent) => void) | null = null;
   /** 자전거 숙련 적립용 누적 주행 시간(ms) */
   private _rideAccMs = 0;
   /** 생존 지표 — 허기·수분 (HP/피로도는 player.stamina/fatigue가 원본, 125차) */
@@ -501,6 +530,7 @@ export class GameStateManager {
       if (d?.pendingSystem) delete this._skillRanks[id];
     }
     this._skillProf = saved.skillProf ?? {};
+    this._profBank = { ...(saved.profBank ?? {}) };
     this._bonusSkillPoints = saved.bonusSkillPoints ?? 0;
     // 171차 — 정기 지출 이력. 구세이브는 비어 있으므로, 이미 가진 자격의 기산점을
     //   **지금 일자로 백필**한다. 안 하면 납부 예정일이 매번 '오늘 + 한 주기'로 다시 계산돼
@@ -1471,6 +1501,7 @@ export class GameStateManager {
     if (!this.canLearnSkill(id).ok) return false;
     this._skillRanks[id] = (this._skillRanks[id] ?? 0) + 1;
     LedgerStore.skill(coreGetSkillById(id)?.nameKo ?? id);   // 211차
+    this.drainProfBank(id);   // 399 — 이야기에서 미리 익힌 몫이 이제 붙는다
     playSfx('skill_learn');   // 252차
     this.commitVitals(this.vitals);      // 최대치 스킬(대식가·강단 등)은 즉시 상한 재계산
     this.markDirty();
@@ -1545,32 +1576,70 @@ export class GameStateManager {
    * (캐스팅·랜딩·손질·제작·채집·통발·밑밥·주행·응급처치 … 호출 지점은 각 시스템 훅)
    */
   addProficiency(action: ProfActionKey, mult = 1): ProfGain[] {
+    const before = { ...this._skillProf };
     const gains = coreProfGain(this._skillRanks, this._skillProf, action, mult * TUNING.proficiency.xpMult);
     if (gains.length === 0) return gains;
-    const ups = gains.filter((g) => g.leveled);
-    if (ups.length) this._recentProfUps.push(...ups);
-    for (const g of ups) LedgerStore.profUp(`${coreGetSkillById(g.skillId)?.nameKo ?? g.skillId} ${g.level}단계`);   // 211차
+    // 399(라) — 행동 한 번의 몫은 행동 이름으로 하나(「캐스팅」 — 같은 행동에 붙는 기술이 여럿이어도 한 줄)
+    const delta = Math.max(0, ...gains.map((g) => g.xp - (before[g.skillId] ?? 0)));
+    if (delta > 0) this.onProfGain?.({ kind: 'act', skillId: gains[0].skillId, label: PROF_ACTION_KO[action] ?? profSkillLabel(gains[0].skillId), xp: delta });
+    for (const g of gains) if (g.leveled) this.noteProfUp(g);
     this.markDirty();
     return gains;
   }
 
-  /** 퀘스트 선택지 '가르침' — skillId 또는 카테고리의 배운 숙련도 스킬 전부에 XP */
-  grantProfXp(target: { skillId?: string; category?: SkillCategoryId }, xp: number): string[] {
+  /** 399 — 숙련도 단계가 올랐다: HUD 로그 큐 · 수첩 · 머리 위 알림 한 곳에서 */
+  private noteProfUp(g: ProfGain): void {
+    this._recentProfUps.push(g);
+    LedgerStore.profUp(`${coreGetSkillById(g.skillId)?.nameKo ?? g.skillId} ${g.level}단계`);   // 211차
+    this.onProfGain?.({ kind: 'level', skillId: g.skillId, label: profSkillLabel(g.skillId), xp: 0, level: g.level });
+  }
+
+  /** 399 — 미리 익힌 몫 (배우지 않은 기술에 이야기가 준 숙련도) */
+  profBanked(skillId: string): number { return this._profBank[skillId] ?? 0; }
+
+  /** 399 — 기술을 처음 배우는 순간 미리 익힌 몫을 숙련도로 옮긴다 */
+  private drainProfBank(id: string): void {
+    const bank = this._profBank[id] ?? 0;
+    if (bank <= 0 || (this._skillRanks[id] ?? 0) <= 0) return;
+    delete this._profBank[id];
+    const before = this._skillProf[id] ?? 0;
+    this._skillProf[id] = before + bank;
+    this.onProfGain?.({ kind: 'bank', skillId: id, label: profSkillLabel(id), xp: bank });
+    const lv = profLevel(this._skillProf[id]);
+    if (lv > profLevel(before)) this.noteProfUp({ skillId: id, xp: this._skillProf[id], level: lv, leveled: true });
+  }
+
+  /**
+   * 퀘스트 선택지 '가르침' — skillId 또는 카테고리의 숙련도 스킬 전부에 XP.
+   * 399(사용자 결정 ①) — 아직 배우지 않은 기술은 「미리 익힌 몫」에 모아 두었다가 배우는 순간 넣는다(전에는 조용히 사라졌다).
+   * 반환 = 붙은 기술(`applied`) · 모아 둔 기술(`banked`). 보이는 알림은 묶음 하나(카테고리면 카테고리 이름)다.
+   */
+  grantProfXp(target: { skillId?: string; category?: SkillCategoryId }, xp: number): ProfGrantResult {
     const ids: string[] = [];
     if (target.skillId) ids.push(target.skillId);
     else if (target.category) ids.push(...skillsOfCategory(target.category).filter((d) => d.proficiency).map((d) => d.id));
-    const applied: string[] = [];
+    const add = Math.max(0, Math.round(xp));
+    const applied: string[] = [], banked: string[] = [];
+    if (add <= 0) return { applied, banked };
+    const ups: ProfGain[] = [];
     for (const id of ids) {
       const d = coreGetSkillById(id);
-      if (!d?.proficiency || (this._skillRanks[id] ?? 0) <= 0) continue;   // 안 배운 기술은 익혀지지 않는다
+      if (!d?.proficiency || d.pendingSystem) continue;
+      if ((this._skillRanks[id] ?? 0) <= 0) { this._profBank[id] = (this._profBank[id] ?? 0) + add; banked.push(id); continue; }
       const before = this._skillProf[id] ?? 0;
-      this._skillProf[id] = before + Math.max(0, Math.round(xp));
+      this._skillProf[id] = before + add;
       const lv = profLevel(this._skillProf[id]);
-      if (lv > profLevel(before)) this._recentProfUps.push({ skillId: id, xp: this._skillProf[id], level: lv, leveled: true });
+      if (lv > profLevel(before)) ups.push({ skillId: id, xp: this._skillProf[id], level: lv, leveled: true });
       applied.push(id);
     }
-    if (applied.length) this.markDirty();
-    return applied;
+    if (applied.length || banked.length) {
+      const lead = applied[0] ?? banked[0];
+      const label = target.skillId ? profSkillLabel(target.skillId) : profCategoryLabel(target.category);
+      this.onProfGain?.({ kind: 'grant', skillId: lead, label, xp: add, banked: applied.length === 0 });
+      for (const g of ups) this.noteProfUp(g);
+      this.markDirty();
+    }
+    return { applied, banked };
   }
 
   /** 선택지 '숙련도 1레벨' — 배운 경우에만. 다음 임계까지 채운다 */
@@ -1581,7 +1650,7 @@ export class GameStateManager {
     const lv = profLevel(cur);
     if (lv >= PROF_LEVEL_XP.length) return false;
     this._skillProf[skillId] = PROF_LEVEL_XP[lv];
-    this._recentProfUps.push({ skillId, xp: PROF_LEVEL_XP[lv], level: lv + 1, leveled: true });
+    this.noteProfUp({ skillId, xp: PROF_LEVEL_XP[lv], level: lv + 1, leveled: true });
     this.markDirty();
     return true;
   }
@@ -1915,6 +1984,7 @@ export class GameStateManager {
       skills: this._skills,
       skillTree: this._skillRanks,
       skillProf: this._skillProf,
+      profBank: this._profBank,
       bonusSkillPoints: this._bonusSkillPoints,
       upkeepLedger: this._upkeepLedger,
       lastHarborRegionId: this._lastHarborRegionId,
@@ -2327,6 +2397,7 @@ export class GameStateManager {
     this._flags = {};
     this._counters = {};
     this._skillProf = {};
+    this._profBank = {};
     this._bonusSkillPoints = 0;
     this._upkeepLedger = {};
     this._lastHarborRegionId = 'gangwon_sokcho';

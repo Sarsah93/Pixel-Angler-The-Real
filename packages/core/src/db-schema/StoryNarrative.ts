@@ -700,7 +700,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
     { offer: '언니가 잡고 제가 조리할게요. 손질은 맡아 주세요. 손질이 좋아야 요리가 좋아요. 두 마리요.',
       done: '봤죠? 손질 좋으니까 요리도 됐어요. 언니가 두 점 먹었어요. 언니가요.' },
     [
-      c('lesson', '봄 씨 조리를 보니까, 제 손질에서 뭘 남겨야 하는지 알겠어요.', '맞아요! 배 쪽 살을 남겨야 해요! (손질 등급이 오른다.)', { proficiency: { skillId: 'life_fillet', xp: 30 }, affinity: 0.06 }),
+      c('lesson', '봄 씨 조리를 보니까, 제 손질에서 뭘 남겨야 하는지 알겠어요.', '맞아요! 배 쪽 살을 남겨야 해요! (뱃살 쪽에서 칼을 멈출 자리가 눈에 들어온다.)', { proficiency: { skillId: 'life_fillet', xp: 30 }, affinity: 0.06 }),
       c('pay', '손질 값은 받을게요.', '식당도 아닌데… 그래도 맞아요. (수연이 말없이 지갑을 꺼낸다.)', { payMult: 1, affinity: -0.02 }),
       c('decline', '같이 먹은 밥값으로 칠게요.', '…언니가 웃었어요. 방금. 봤어요? (수연이 처음으로 이쪽을 똑바로 본다.)', { affinity: 0.1, affinityOther: [{ npcId: 'lee_suyeon', delta: 0.1 }] }),
     ]),
@@ -967,7 +967,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
     { offer: '태풍 전야인데 손님이 출항하자고 조르죠. 거절해요. 두 배 준다고 해도요. 그쪽도 거절하는 법을 배워요.',
       done: '거절했죠. 다른 배 소식 들었어요? …그게 거절이 지키는 거예요.' },
     [
-      c('lesson', '거절할 때 뭐라고 말해야 하는지, 채금자 씨 말 그대로 배우고 싶어요.', '바다가 안 된다고 했다. 그렇게만 말해요. (이후 사고 확률이 눈에 띄게 준다.)', { proficiency: { category: 'driving', xp: 32 }, affinity: 0.08, flag: 'choice.n11_refuse_learned' }),
+      c('lesson', '거절할 때 뭐라고 말해야 하는지, 채금자 씨 말 그대로 배우고 싶어요.', '바다가 안 된다고 했다. 그렇게만 말해요. (그 한마디가 입에 붙는다.)', { proficiency: { category: 'driving', xp: 32 }, affinity: 0.08, flag: 'choice.n11_refuse_learned' }),
       c('pay', '거절해서 잃은 출항비를 조금 메워 주세요.', '…그것도 맞아요. 배는 서 있어도 돈이 나가죠. (조금 준다. 표정이 복잡하다.)', { payMult: 0.8, affinity: -0.03 }),
       c('decline', '배가 돌아온 게 값이에요.', '…그렇게 말하는 선장이 오래 가요. (지세포 선장 모임에 내 자리가 생긴다.)', { affinity: 0.12, harborRep: 3 }),
     ]),
@@ -1047,7 +1047,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
     { offer: '배 팔았어요. 봄이가 식당 하자고. 개업 상 원물, 손질해 줄래요. 아빠 칼로요.',
       done: '…고마워요. 식당 이름은 구룡포의 봄이에요. 봄이가 정했어요. 저는 반대 안 했어요.' },
     [
-      c('lesson', '아버지 칼이 제 칼과 무게가 달랐어요. 그 칼 쓰는 법, 배우고 싶어요.', '무거운 칼이에요. 힘을 빼야 해요. (손질 등급이 오른다. 그 칼로.)', { proficiency: { skillId: 'life_fillet', xp: 32 }, affinity: 0.06 }),
+      c('lesson', '아버지 칼이 제 칼과 무게가 달랐어요. 그 칼 쓰는 법, 배우고 싶어요.', '무거운 칼이에요. 힘을 빼야 해요. (그 칼 무게가 손에 조금 익는다.)', { proficiency: { skillId: 'life_fillet', xp: 32 }, affinity: 0.06 }),
       c('pay', '개업 손질 값은 받을게요.', '…네. 첫 지출이네요. (장부 첫 줄에 손질비라고 적는다.)', { payMult: 1, affinity: -0.02 }),
       c('decline', '그건 개업 선물로 할게요.', '…봄이 울어요. 저도요, 조금. (식당 벽에 내 이름이 걸린다. 첫 손님.)', { affinity: 0.12, affinityOther: [{ npcId: 'han_bom', delta: 0.1 }], harborRep: 3 }),
     ]),
@@ -1078,7 +1078,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
     { offer: '좋은 개체였다는 거, 말로 하지 마시고요. 특급으로 회 떠 오세요. 손질이 증명이에요.',
       done: '…특. 됐어요. 접시가 말했네요.' },
     [
-      c('data', '등급이 왜 갈리는지 관리사 눈으로 배우고 싶어요.', '혈합육 색. 그리고 시메 시각. (회 등급이 안정된다.)', { proficiency: { skillId: 'life_fillet', xp: 34 }, affinity: 0.06 }),
+      c('data', '등급이 왜 갈리는지 관리사 눈으로 배우고 싶어요.', '혈합육 색. 그리고 시메 시각. (붉은 줄부터 보는 버릇이 든다.)', { proficiency: { skillId: 'life_fillet', xp: 34 }, affinity: 0.06 }),
       c('pay', '증명 값은 받을게요.', '규정대로. 조사 협력. (영수증에 특급 회 1접시라고 적힌다.)', { payMult: 1 }),
       c('volunteer', '접시가 말했으면 됐어요.', '…그 말도 접시가 한 것 같네요. (여수 조사 협력자 명단 첫 줄.)', { affinity: 0.1, harborRep: 2 }),
     ]),
@@ -1208,7 +1208,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
       done: '…표결 끝났나. 잘했네. 어느 쪽이든. 개입 안 한 도장, 여기 있네.' },
     [
       c('respect', '개입하지 않은 도장이 더 무거웠어요.', '무거워야지. (도장을 건넨다. 찍지 않은 채. 기념이라며.)', { affinity: 0.12, harborRep: 3, flag: 'choice.n03_seal' }),
-      c('lesson', '조합장으로서 어촌계를 보는 눈, 배우고 싶어요.', '멀리서 보는 걸세. 가까이 가면 개입이 되네. (경제 눈이 한 단계 넓어진다.)', { proficiency: { category: 'economy', xp: 32 }, affinity: 0.06 }),
+      c('lesson', '조합장으로서 어촌계를 보는 눈, 배우고 싶어요.', '멀리서 보는 걸세. 가까이 가면 개입이 되네. (위판 숫자판이 조금 다르게 읽힌다.)', { proficiency: { category: 'economy', xp: 32 }, affinity: 0.06 }),
       c('pay', '선생 노릇 값은 받을게요.', '그러세. 조합장 사비. (봉투가 두껍다. 조합 돈이 아니다.)', { payMult: 1, affinity: -0.02 }),
     ]),
   'N05-3': N(
@@ -1538,7 +1538,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
       done: '손 풀렸어요. 재개관식 한다면서요? 저희가 연주할게요. 부장님 하모니카랑 제 첼로요.' },
     [
       c('accept', '재개관식 연주, 부탁드려요.', '네! (첼로 케이스에서 악보 한 장을 꺼내 준다. 곡명이 바다다.)', { affinity: 0.12, affinityOther: [{ npcId: 'dan_cheolho', delta: 0.08 }], flag: 'choice.n17_concert' }),
-      c('lesson', '연주 전에 손 푸는 낚시라니. 파이팅 전에 손 푸는 법도 있을까요?', '있어요. 릴 핸들을 천천히 세 바퀴 돌려요. (파이팅 초반이 안정된다.)', { proficiency: { skillId: 'fish_drag', xp: 30 }, affinity: 0.05 }),
+      c('lesson', '연주 전에 손 푸는 낚시라니. 파이팅 전에 손 푸는 법도 있을까요?', '있어요. 릴 핸들을 천천히 세 바퀴 돌려요. (핸들 세 바퀴가 손에 남는다.)', { proficiency: { skillId: 'fish_drag', xp: 30 }, affinity: 0.05 }),
       c('pay', '조과 파티 회비는 있어요?', '있어요! 첼로 단원 월급으로! (얼마 안 되지만 단원 월급이다.)', { payMult: 0.8 }),
     ]),
   'N18-6': N(
@@ -1565,7 +1565,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
       done: '…선생이 다 컸네. 조합장이 배우는 날이 왔네.' },
     [
       c('grown', '다 컸다는 말, 강두철 씨한테 듣고 싶었어요.', '…자네. (조합장이 은퇴 이야기를 처음 꺼낸다.)', { affinity: 0.12, harborRep: 3, flag: 'choice.n03_grown' }),
-      c('lesson', '제 설명에서 틀린 데를 짚어 주세요.', '틀린 데 없네. 순서만. 소비자부터 거꾸로 가면 더 잘 보이네. (유통 이해가 한 단계 오른다.)', { proficiency: { category: 'economy', xp: 34 }, affinity: 0.06 }),
+      c('lesson', '제 설명에서 틀린 데를 짚어 주세요.', '틀린 데 없네. 순서만. 소비자부터 거꾸로 가면 더 잘 보이네. (접시 위 값이 몇 겹으로 나뉘어 보인다.)', { proficiency: { category: 'economy', xp: 34 }, affinity: 0.06 }),
       c('pay', '인천 강의료는 받을게요.', '강의료! 허허. 조합장 사비로. (봉투가 두껍다.)', { payMult: 1.2, affinity: -0.02 }),
     ]),
   'N10-4': N(
@@ -1573,7 +1573,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
     { offer: '마지막 근무야. 불 끄기 전에… 대를 꺼내지. 옆에서 한 마리만 던져.',
       done: '…나란히 한 마리씩 올렸다. 됐다. 창고 불 끈다. 다음은 심판석이야.' },
     [
-      c('lesson', '소리 없는 캐스팅은, 어깨가 아니라 손목이더군요.', '봤네. 손목이야. 그리고 놓는 순간. (캐스팅 비거리가 한 단계 는다.)', { proficiency: { skillId: 'fish_cast', xp: 36 }, affinity: 0.08 }),
+      c('lesson', '소리 없는 캐스팅은, 어깨가 아니라 손목이더군요.', '봤네. 손목이야. 그리고 놓는 순간. (놓을 때를 손목이 조금 알 것 같다.)', { proficiency: { skillId: 'fish_cast', xp: 36 }, affinity: 0.08 }),
       c('sound', '소리 나도 된다는 말이 제일 남았어요.', '20년 전 나도 났어. 그 말을 나한테 해 준 사람이 없었지. (그가 자기 대를 들어 보인다. 이름이 새겨져 있다.)', { affinity: 0.12, flag: 'choice.n10_sound' }),
       c('pay', '마지막 근무 일당은 주시는 거죠?', '창고에서 주는 마지막 일당이다. (봉투에 창고 열쇠가 하나 들어 있다. 기념이라고.)', { payMult: 1.2 }),
     ]),
@@ -1849,7 +1849,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
       done: '심었네요. 수확하면 가져와요. 안 나와도 와요. 그게 약속이에요.' },
     [
       c('promise', '안 나와도 올게요. 약속해요.', '…그 말이 수확이에요. (공방 열쇠를 하나 준다. 언제든 오라고.)', { affinity: 0.15, harborRep: 3, flag: 'choice.n22_seed_promise' }),
-      c('lesson', '무슨 씨앗인지 모르고 심는 법, 그것도 배우는 거죠?', '그게 농사예요. 바다랑 같아요. 뭐가 물지 모르고 던지죠. (농사 감각이 한 단계 오른다.)', { proficiency: { category: 'life', xp: 38 }, affinity: 0.08 }),
+      c('lesson', '무슨 씨앗인지 모르고 심는 법, 그것도 배우는 거죠?', '그게 농사예요. 바다랑 같아요. 뭐가 물지 모르고 던지죠. (던지고 기다리는 일이 조금 덜 답답하다.)', { proficiency: { category: 'life', xp: 38 }, affinity: 0.08 }),
       c('pay', '씨앗값은 제가 드려야죠.', '아니요. 수확으로요. 안 나오면 안 받고요. (돈을 안 받는다. 대신 화분을 하나 준다.)', { affinity: 0.06 }),
     ]),
   'N22-8': N(
@@ -1858,7 +1858,7 @@ export const STORY_NARRATIVE: Record<string, NarrativeEntry> = {
       done: '집이네요. 잠만 자던 방이. 받침 네 번째, 봤어요? 탁 씨가요.' },
     [
       c('home', '돌아올 곳이라는 말, 이제 알아요.', '…{age4}년 걸렸네요. 아니, 저는 몰라요. 그렇게 들었어요. (하늬가 문패를 준다. 자기가 깎은 것. 이름은 내가 새기라고.)', { affinity: 0.15, harborRep: 5, flag: 'choice.n22_home' }),
-      c('lesson', '집을 마무리하는 순서, 다음 사람한테 가르쳐야겠어요.', '의자부터요. 앉을 데가 있어야 집이에요. (생활 감각이 마지막으로 오른다.)', { proficiency: { category: 'life', xp: 40 }, affinity: 0.08 }),
+      c('lesson', '집을 마무리하는 순서, 다음 사람한테 가르쳐야겠어요.', '의자부터요. 앉을 데가 있어야 집이에요. (방에 들어서면 의자 자리부터 눈에 들어온다.)', { proficiency: { category: 'life', xp: 40 }, affinity: 0.08 }),
       c('pay', '집들이 선물은 안 받는 게 예의라던데요.', '받으세요. 예의는 다음에. (선물이 쌓인다. 대부분 먹을 것이다.)', { payMult: 1, affinity: 0.05 }),
     ]),
 

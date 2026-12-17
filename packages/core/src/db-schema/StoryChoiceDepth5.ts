@@ -682,8 +682,8 @@ export const CHOICE_DEPTH_5: Record<string, ChoiceDepthEntry> = {
         "…My sister smiled. Just now. Did you see? (For the first time, Suyeon looks straight at me.)\n\nI don't get to see her smile often either. No sound, just the corners of her mouth. I think it's because you called it the price of a meal. You counted it as a meal, not a job.",
       ],
       lesson: [
-        '맞아요! 배 쪽 살을 남겨야 해요! (손질 등급이 오른다.)\n\n뱃살은 기름이 제일 많아서, 굽든 조리든 맛이 거기서 나와요. 근데 손질할 때 제일 많이 버려지는 데도 거기예요. 아깝잖아요. 이제 안 버리겠네요.',
-        "Yes! You have to leave the belly meat! (My butchery grade rises.)\n\nThe belly has the most fat, so grilled or braised, that's where the flavour comes from. And it's the part that gets thrown out most when people dress fish. Such a waste. You won't be throwing it out now.",
+        '맞아요! 배 쪽 살을 남겨야 해요! (뱃살 쪽에서 칼을 멈출 자리가 눈에 들어온다.)\n\n뱃살은 기름이 제일 많아서, 굽든 조리든 맛이 거기서 나와요. 근데 손질할 때 제일 많이 버려지는 데도 거기예요. 아깝잖아요. 이제 안 버리겠네요.',
+        "Yes! You have to leave the belly meat! (I can see where the knife should stop on the belly.)\n\nThe belly has the most fat, so grilled or braised, that's where the flavour comes from. And it's the part that gets thrown out most when people dress fish. Such a waste. You won't be throwing it out now.",
       ],
       pay: [
         '식당도 아닌데… 그래도 맞아요. (수연이 말없이 지갑을 꺼낸다.)\n\n(봄이 놀라서 수연을 본다.) 언니가 먼저 꺼냈어요. 저도 몰랐어요. 언니는 일한 사람한테 고맙다는 말 대신 저렇게 해요. 말보다 손이 먼저예요, 언니는.',
@@ -888,8 +888,8 @@ export const CHOICE_DEPTH_5: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       lesson: [
-        '무거운 칼이에요. 힘을 빼야 해요. (손질 등급이 오른다. 그 칼로.)\n\n칼 무게로 자르는 거예요. 손은 방향만 잡아요. 힘을 주면 칼이 아니라 손이 무거워져요. …오늘 손은 가벼워 보였어요.',
-        "It's a heavy knife. You have to take the strength out. (My butchery grade rises. With that knife.)\n\nThe weight of the knife does the cutting. Your hand only sets the direction. Push hard and it's your hand that gets heavy, not the knife. …Your hand looked light today.",
+        '무거운 칼이에요. 힘을 빼야 해요. (그 칼 무게가 손에 조금 익는다.)\n\n칼 무게로 자르는 거예요. 손은 방향만 잡아요. 힘을 주면 칼이 아니라 손이 무거워져요. …오늘 손은 가벼워 보였어요.',
+        "It's a heavy knife. You have to take the strength out. (The weight of that knife settles into my hand a little.)\n\nThe weight of the knife does the cutting. Your hand only sets the direction. Push hard and it's your hand that gets heavy, not the knife. …Your hand looked light today.",
       ],
       pay: [
         '…네. 첫 지출이네요. (장부 첫 줄에 손질비라고 적는다.)\n\n장부는 제가 써요. 첫 줄이 손질비라서 좋아요. 이 식당은 손질부터 시작한 거니까요. 잊어버리지 않게요.',

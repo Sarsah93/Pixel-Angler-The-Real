@@ -580,8 +580,8 @@ export const CHOICE_DEPTH_4: Record<string, ChoiceDepthEntry> = {
         "It ought to. (He hands me the stamp. Unused. A keepsake, he says.)\n\nStamping is easy. One turn of the wrist. Not stamping and waiting is the hard part. Remember it whenever you look at that seal. Not using power when you have it is power too.",
       ],
       lesson: [
-        '멀리서 보는 걸세. 가까이 가면 개입이 되네. (경제 눈이 한 단계 넓어진다.)\n\n위판 숫자를 보게. 어느 어종이 줄고 어느 배가 쉬는지. 사람 말보다 숫자가 먼저 바다 사정을 말해 주지. 숫자를 읽고 나서 사람을 만나게. 순서가 바뀌면 휘둘리네.',
-        "From a distance. Go close and it becomes interference. (My eye for the economy widens a step.)\n\nWatch the auction numbers. Which species are thinning, which boats are idle. Numbers tell you how the sea is doing before people do. Read the numbers, then meet the people. Do it the other way round and you get pushed around.",
+        '멀리서 보는 걸세. 가까이 가면 개입이 되네. (위판 숫자판이 조금 다르게 읽힌다.)\n\n위판 숫자를 보게. 어느 어종이 줄고 어느 배가 쉬는지. 사람 말보다 숫자가 먼저 바다 사정을 말해 주지. 숫자를 읽고 나서 사람을 만나게. 순서가 바뀌면 휘둘리네.',
+        "From a distance. Go close and it becomes interference. (The auction board reads a little differently now.)\n\nWatch the auction numbers. Which species are thinning, which boats are idle. Numbers tell you how the sea is doing before people do. Read the numbers, then meet the people. Do it the other way round and you get pushed around.",
       ],
       pay: [
         '그러세. 조합장 사비. (봉투가 두껍다. 조합 돈이 아니다.)\n\n이건 조합 돈이면 안 되네. 표결 앞두고 조합 봉투가 오가면 말이 나네. 내 주머니에서 나간 거니 걱정 말고 받게. 선생 대접은 원래 사비로 하는 걸세.',
@@ -1040,8 +1040,8 @@ export const CHOICE_DEPTH_4: Record<string, ChoiceDepthEntry> = {
         "…My friend. (The chairman raises retirement for the first time.)\n\nWhen the teacher's grown, the student ought to know when to step back. …Nothing's decided yet. We'll finish this talk in Sokcho. Today, let's just take the Incheon air.",
       ],
       lesson: [
-        '틀린 데 없네. 순서만. 소비자부터 거꾸로 가면 더 잘 보이네. (유통 이해가 한 단계 오른다.)\n\n접시 위 값에서 하나씩 빼 보게. 소매 몫, 도매 몫, 얼음과 기름값. 끝에 남는 게 어부 몫일세. 그게 얼마나 작은지 알면 위판장에서 함부로 값을 깎지 못하지.',
-        "Nothing wrong. Only the order. Work backwards from the consumer and it's clearer. (My grasp of distribution rises a step.)\n\nTake the price on the plate and subtract, piece by piece. The retailer's share, the wholesaler's, ice and fuel. What's left at the end is the fisherman's share. Once you see how small it is, you won't haggle carelessly at an auction.",
+        '틀린 데 없네. 순서만. 소비자부터 거꾸로 가면 더 잘 보이네. (접시 위 값이 몇 겹으로 나뉘어 보인다.)\n\n접시 위 값에서 하나씩 빼 보게. 소매 몫, 도매 몫, 얼음과 기름값. 끝에 남는 게 어부 몫일세. 그게 얼마나 작은지 알면 위판장에서 함부로 값을 깎지 못하지.',
+        "Nothing wrong. Only the order. Work backwards from the consumer and it's clearer. (The price on a plate starts to come apart in layers.)\n\nTake the price on the plate and subtract, piece by piece. The retailer's share, the wholesaler's, ice and fuel. What's left at the end is the fisherman's share. Once you see how small it is, you won't haggle carelessly at an auction.",
       ],
       pay: [
         '강의료! 허허. 조합장 사비로. (봉투가 두껍다.)\n\n오늘 강의는 그 값을 하고도 남았네. 인천 바닥 중매인들도 저렇게는 설명 못 하네. 받게. 학생이 내는 수업료일세.',

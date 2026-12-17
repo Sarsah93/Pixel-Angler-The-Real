@@ -53,6 +53,7 @@ const EN_BASE: Record<string, string> = {
   '지도': 'Map', 'M 전체 지도': 'M: full map', '지금 할 일': 'Current task', 'J 일지': 'J journal',
   '휠 = 확대·축소 · 드래그 = 이동 · 더블클릭 = 그 자리 중심 · M / ESC = 닫기   ●빨강 = 나  ◎금색 = 지금 할 일': 'Wheel = zoom · drag = pan · double-click = centre · M / ESC = close   ●red = me  ◎gold = current task',
   '할 일 보상': 'Task reward', '재화': 'Money', '이야기가 준 물건': 'Story item', '획득': 'Got',
+  '숙련': 'Skill', '숙련 단계': 'Skill level', '미리 익힌 몫': 'Learned ahead', '미리 익힘': 'Learned ahead',   // 399
   '숙소(집)': 'Lodging (home)', '집 (침대)': 'Home (bed)', '가까운 상점': 'Nearest shop', '속초 시장': 'Sokcho market',
   '할 일을 마쳤다 — 일지(J)에서 확인': 'Task complete — check the journal (J)',
   '숙소로 돌아간다 — 버스 정류장 [F] → 전국 지도 → [집으로 돌아가기]': 'Go back to the lodging — bus stop [F] → national map → [Go home]',

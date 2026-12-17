@@ -41,6 +41,7 @@ import {
 } from './StoryActionRegistry.js';
 import { TitleStore } from './TitleStore.js';
 import { festivalNow } from '../data/FestivalClock.js';   // 298차 — 축제 시계
+import { profSkillLabel, profCategoryLabel, profGainText } from './ProfLabel.js';   // 399 — 숙련도 보상 문구
 
 export interface QuestProgress {
   status: 'active' | 'done';
@@ -165,7 +166,8 @@ export interface StoryHost {
   /** 현재 KST 월 (1~12) — event 정책 계절 판정 */
   month(): number;
   addSkillPoints(n: number): void;
-  grantProfXp(target: { skillId?: string; category?: SkillCategoryId }, xp: number): string[];
+  /** 399 — 붙은 기술 · 배우지 않아 모아 둔 기술 */
+  grantProfXp(target: { skillId?: string; category?: SkillCategoryId }, xp: number): { applied: string[]; banked: string[] };
   grantProfLevelUp(skillId: string): boolean;
   /** 233차 — 개인 전용 퀘스트 아이템 1개를 가방에 넣는다(귀속). 공간이 없으면 false */
   giveQuestItem?(itemId: string): boolean;
@@ -188,7 +190,11 @@ export interface StoryHost {
 const N22_7_SEEDS: { id: string; qty: number }[] = [{ id: 'seed_mallow', qty: 2 }, { id: 'seed_chard', qty: 2 }];
 
 /** 385 — 보상 카드 한 줄(종류 = 아이콘 · 물건이면 그 물건 그림) */
-export interface RewardEntry { kind: 'xp' | 'coin' | 'item' | 'license' | 'skill' | 'shop' | 'region' | 'recipe' | 'other'; text: string; itemId?: string }
+/**
+ * 보상 카드 한 줄. 399 — `prof` = 숙련도(기술 아이콘 `skillId` · 「손질 손 숙련 +26」) ·
+ * `banked` = 배우지 않은 기술이라 「미리 익힌 몫」에 모아 둠(배우는 순간 붙는다)
+ */
+export interface RewardEntry { kind: 'xp' | 'coin' | 'item' | 'license' | 'skill' | 'shop' | 'region' | 'recipe' | 'prof' | 'other'; text: string; itemId?: string; skillId?: string; banked?: boolean }
 
 export type StoryEvent =
   | { kind: 'catch'; speciesId: string; lengthCm: number; method: CatchMethod; selfCaught: boolean; regionId: string; month: number; spotKind?: StorySpotKind }
@@ -876,22 +882,30 @@ class StoryStoreManager {
    * 258차 — 우호도 · 항구 신뢰 · 바다 평판 같은 숨은 값과 「이 답으로 — …」 요약은 대화창에 찍지 않는다
    *  (사용자 「인게임에서 유저에게 보여주는 내용이 아니어야 해 … 위키로만」). 낸 돈은 획득 알림(`onCoins`)이 알린다.
    */
-  private applyOutcome(q: StoryQuestDef, o: ChoiceOutcome): string[] {
-    const h = this.host; const got: string[] = [];
-    if (o.coins) { h?.addCoins(o.coins); if (o.coins > 0) got.push(`${o.coins.toLocaleString()}원`); this.onCoins?.(o.coins, q.titleKo); }
+  private applyOutcome(q: StoryQuestDef, o: ChoiceOutcome): RewardEntry[] {
+    const h = this.host; const got: RewardEntry[] = [];
+    if (o.coins) { h?.addCoins(o.coins); if (o.coins > 0) got.push({ kind: 'coin', text: `${o.coins.toLocaleString()}원` }); this.onCoins?.(o.coins, q.titleKo); }
     for (const it of o.items ?? []) {
       const ok = h?.giveItem(it.id, it.qty, it.bound) ?? false;   // 234차 — 귀속 표지도 싣는다
       // 188차 — 내부 id(`inv_rod_budget`) 대신 아이템 이름 (R1)
       const name = h?.itemName(it.id) ?? '물건';
-      if (ok) got.push(`${name}${it.qty > 1 ? ` ×${it.qty}` : ''}${it.bound ? ' (귀속)' : ''}`);
+      if (ok) got.push({ kind: 'item', text: `${name}${it.qty > 1 ? ` ×${it.qty}` : ''}${it.bound ? ' (귀속)' : ''}`, itemId: it.id });
       else this.onNotify?.(`[할 일] 보상 ${name} — 인벤토리 공간이 부족해 받지 못했습니다`);
     }
-    if (o.skillPoints) { h?.addSkillPoints(o.skillPoints); got.push(`스킬 포인트 +${o.skillPoints}`); }
+    if (o.skillPoints) { h?.addSkillPoints(o.skillPoints); got.push({ kind: 'skill', text: `스킬 포인트 +${o.skillPoints}` }); }
     if (o.proficiency) {
-      const n = h?.grantProfXp({ skillId: o.proficiency.skillId, category: o.proficiency.category }, o.proficiency.xp) ?? [];
-      if (n.length) got.push(`숙련도 +${o.proficiency.xp}`);
+      // 399 — 어느 기술인지 보인다(마) · 배우지 않은 기술은 모아 둔다(바 ①)
+      const pf = o.proficiency;
+      const r = h?.grantProfXp({ skillId: pf.skillId, category: pf.category }, pf.xp) ?? { applied: [], banked: [] };
+      const lead = r.applied[0] ?? r.banked[0];
+      if (lead) {
+        const label = pf.skillId ? profSkillLabel(pf.skillId) : profCategoryLabel(pf.category);
+        got.push({ kind: 'prof', text: profGainText(label, Math.round(pf.xp)), skillId: lead, banked: r.applied.length === 0 });
+      }
     }
-    if (o.proficiencyLevelUp && (h?.grantProfLevelUp(o.proficiencyLevelUp) ?? false)) got.push('숙련도 1레벨');
+    if (o.proficiencyLevelUp && (h?.grantProfLevelUp(o.proficiencyLevelUp) ?? false)) {
+      got.push({ kind: 'prof', text: `${profSkillLabel(o.proficiencyLevelUp)} 숙련 한 단계`, skillId: o.proficiencyLevelUp });
+    }
     // 155차 — 무발주(혼자 하는) 할 일은 우호도를 받을 상대가 없다. 구 코드는 빈 npc id('')에 쌓았다.
     if (o.affinity && q.giver) this.addAffinity(q.giver, o.affinity);
     for (const a of o.affinityOther ?? []) this.addAffinity(a.npcId, a.delta);
@@ -1596,8 +1610,8 @@ class StoryStoreManager {
     if (choice) {
       this.choices[id] = { ...this.choices[id], complete: choice.id };
       const extra = this.applyOutcome(q, choice.outcome);
-      this.lastRewardLines.push(...extra);
-      for (const t of extra) entries.push({ kind: 'other', text: t });
+      this.lastRewardLines.push(...extra.map((e) => e.text));
+      entries.push(...extra);
     }
     if (q.giver) this.addAffinity(q.giver, q.kind === 'sub' ? TUNING.affinity.onSubComplete : TUNING.affinity.onMainComplete);
     if (q.reputation?.sea) this.addSeaRep(q.reputation.sea);

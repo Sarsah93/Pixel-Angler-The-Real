@@ -420,8 +420,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       data: [
-        '혈합육 색. 그리고 시메 시각. (회 등급이 안정된다.)\n\n혈합육은 살 가운데 붉은 줄이에요. 그게 검붉으면 피가 덜 빠진 거예요. 시메가 늦었거나요. 접시에서 제일 먼저 보는 데가 거기예요.',
-        "The colour of the blood line. And the time of the ikejime. (My sashimi grade steadies.)\n\nThe blood line is the red streak through the middle of the flesh. If it's dark red, the blood didn't drain properly. Or the ikejime came late. It's the first place I look on a plate.",
+        '혈합육 색. 그리고 시메 시각. (붉은 줄부터 보는 버릇이 든다.)\n\n혈합육은 살 가운데 붉은 줄이에요. 그게 검붉으면 피가 덜 빠진 거예요. 시메가 늦었거나요. 접시에서 제일 먼저 보는 데가 거기예요.',
+        "The colour of the blood line. And the time of the ikejime. (I pick up the habit of checking the red line first.)\n\nThe blood line is the red streak through the middle of the flesh. If it's dark red, the blood didn't drain properly. Or the ikejime came late. It's the first place I look on a plate.",
       ],
       pay: [
         '규정대로. 조사 협력. (영수증에 특급 회 1접시라고 적힌다.)\n\n회 한 접시를 조사로 적은 건 저도 처음이에요. 그래도 틀린 말은 아니에요. 이 접시가 그 개체의 마지막 기록이니까요.',
@@ -844,8 +844,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
         "…That sentence is the harvest. (She gives me a workshop key. Come any time.)\n\nThe seeds might not come up. But someone who says they'll come does turn up. Right at the door. That's why I gave you the key.",
       ],
       lesson: [
-        '그게 농사예요. 바다랑 같아요. 뭐가 물지 모르고 던지죠. (농사 감각이 한 단계 오른다.)\n\n던지고 나서 할 수 있는 건 기다리는 거랑 물 주는 거예요. 싹이 나면 그때 이름을 알아 가요. 이름은 나중이에요.',
-        "That's farming. Same as the sea. You cast without knowing what will take it. (My feel for farming rises a step.)\n\nOnce you've cast, all you can do is wait and water. When it sprouts, you get to know its name. Names come later.",
+        '그게 농사예요. 바다랑 같아요. 뭐가 물지 모르고 던지죠. (던지고 기다리는 일이 조금 덜 답답하다.)\n\n던지고 나서 할 수 있는 건 기다리는 거랑 물 주는 거예요. 싹이 나면 그때 이름을 알아 가요. 이름은 나중이에요.',
+        "That's farming. Same as the sea. You cast without knowing what will take it. (Casting and waiting feels a little less trying.)\n\nOnce you've cast, all you can do is wait and water. When it sprouts, you get to know its name. Names come later.",
       ],
       pay: [
         '아니요. 수확으로요. 안 나오면 안 받고요. (돈을 안 받는다. 대신 화분을 하나 준다.)\n\n돈으로 받으면 씨앗이 물건이 돼요. 수확으로 받으면 약속이 되고요. 저는 약속이 더 좋아요.',
@@ -882,8 +882,8 @@ export const CHOICE_DEPTH_8: Record<string, ChoiceDepthEntry> = {
     ],
     completeReply: {
       lesson: [
-        '의자부터요. 앉을 데가 있어야 집이에요. (생활 감각이 마지막으로 오른다.)\n\n그다음이 불이고, 그다음이 물건 둘 데예요. 순서는 사람마다 달라도 의자는 늘 처음이에요. 다음 사람한테도 그렇게 말해 줘요.',
-        "Chairs first. It isn't a home until there's somewhere to sit. (My feel for living rises, last of all.)\n\nAfter that comes a fire, then somewhere to put things. The order varies from person to person, but the chair always comes first. Tell the next person the same.",
+        '의자부터요. 앉을 데가 있어야 집이에요. (방에 들어서면 의자 자리부터 눈에 들어온다.)\n\n그다음이 불이고, 그다음이 물건 둘 데예요. 순서는 사람마다 달라도 의자는 늘 처음이에요. 다음 사람한테도 그렇게 말해 줘요.',
+        "Chairs first. It isn't a home until there's somewhere to sit. (Walking into a room, I look for where the chair goes first.)\n\nAfter that comes a fire, then somewhere to put things. The order varies from person to person, but the chair always comes first. Tell the next person the same.",
       ],
       pay: [
         '받으세요. 예의는 다음에. (선물이 쌓인다. 대부분 먹을 것이다.)\n\n집들이 선물은 갚으라고 주는 게 아니에요. 다음에 그 사람 집에 갈 이유를 주는 거예요. 그러니까 다 받아요.',

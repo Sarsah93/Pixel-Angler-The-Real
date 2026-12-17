@@ -22,7 +22,7 @@ import Phaser from 'phaser';
 import {
   SKILL_CATEGORIES, skillsOfCategory, getSkillById, skillPrereqsMet, skillUnlockMissing, skillPointsSpent,
   type SkillCategoryId, type SkillDef, type SkillUnlockCond,
-  PROF_MAX_LEVEL, profLevel, profNextXp, profScale, profLevelStartXp, type ProfActionKey,
+  PROF_MAX_LEVEL, profLevel, profNextXp, profScale, profLevelStartXp,
 } from '@tra/core';
 import { DraggablePanel, applyScreenFixed, restoreHandCursor } from './DraggablePanel.js';
 import { cv, shapeCuesOn } from './ColorAssist.js';
@@ -31,9 +31,9 @@ import { UI, UI_TEXT } from './UiTheme.js';
 import { GameState } from '../store/GameState.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { clampTextWidth, enforceTextBounds } from './TextFit.js';
-import { SKILL_ICON_ART } from '../data/SkillIconArt.js';
+import { ensureSkillIcon } from './SkillIcon.js';
+import { PROF_ACTION_KO } from '../store/ProfLabel.js';
 import { ensurePixelIcon } from './PixelIcon.js';
-import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture } from './CanvasTextureGuard.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { getLocale } from '../i18n/I18n.js';
 import { worldLabelStyle } from './WorldLabel.js';
@@ -82,50 +82,11 @@ export interface SkillTreeConfig {
   onClose: () => void;
 }
 
-/** 숙련도 행위 이름 (140차) */
-const PROF_ACTION_KO: Record<ProfActionKey, string> = {
-  cast: '캐스팅', landing: '랜딩', fight: '파이팅', lureAction: '루어 액션', jig: '지깅', egi: '에깅', surf: '원투', chum: '밑밥 투척',
-  forage: '채집', trap: '통발 수거', butcher: '손질', sashimi: '회뜨기', cook: '요리', craft: '제작', ride: '자전거 주행',
-  firstaid: '응급처치', haggle: '흥정',
-};
 
 /** 패널 로컬 사각형 */
 interface LRect { x: number; y: number; w: number; h: number }
 
 type TipFor = { kind: 'skill'; id: string } | { kind: 'points' };
-
-// ═══════════════ 스킬 아이콘 굽기 ═══════════════
-/**
- * 스킬 아이콘 텍스처를 (없으면) 굽는다 — `PixelIcon.ensurePixelIcon`과 같은 방식이지만
- * 아트 원본이 `SKILL_ICON_ART`(스킬 id 키)라 따로 둔다. 키 = `sk_<id>_<배율>`.
- * 아트가 없는 id는 공용 스킬 아이콘(`rw_skill`)으로 대신한다.
- */
-function ensureSkillIcon(scene: Phaser.Scene, id: string, scale: number): string | null {
-  const art = SKILL_ICON_ART[id];
-  const s = Math.max(1, Math.round(scale));
-  if (!art) return ensurePixelIcon(scene, 'rw_skill', s);
-  const texKey = `sk_${id}_${s}`;
-  if (scene.textures.exists(texKey)) return texKey;
-  const w = art.w * s, h = art.h * s;
-  const canvas = scene.textures.createCanvas(texKey, w, h);
-  if (!canvas) return null;
-  const ctx = canvasContextOf(canvas);
-  if (!ctx) { destroyCanvasTexture(canvas); return null; }
-  try { ctx.clearRect(0, 0, w, h); } catch { destroyCanvasTexture(canvas); return null; }
-  for (let y = 0; y < art.h; y++) {
-    const row = art.rows[y] ?? '';
-    for (let x = 0; x < art.w; x++) {
-      const ch = row[x];
-      if (!ch || ch === '.') continue;
-      const rgb = art.pal[ch];
-      if (rgb === undefined) continue;
-      ctx.fillStyle = `#${rgb.toString(16).padStart(6, '0')}`;
-      ctx.fillRect(x * s, y * s, s, s);
-    }
-  }
-  if (!refreshCanvasTexture(canvas, `스킬 아이콘 ${texKey}`)) { destroyCanvasTexture(canvas); return null; }
-  return texKey;
-}
 
 // ═══════════════ 효과 문구 (설명문 틀 + core 효과 수치) ═══════════════
 /** 부호 있는 수치 — `+6%` · `-0.25` · `+3%p` · `+10` */
@@ -512,7 +473,7 @@ export class SkillTreePanel extends DraggablePanel {
   private computeSig(): string {
     const ranks = GameState.skillRanks;
     const rk = Object.keys(ranks).sort().map((k) => `${k}:${ranks[k]}`).join(',');
-    const prof = this.tipFor?.kind === 'skill' ? GameState.profXp(this.tipFor.id) : 0;
+    const prof = this.tipFor?.kind === 'skill' ? GameState.profXp(this.tipFor.id) + GameState.profBanked(this.tipFor.id) : 0;
     return `${getLocale()}|${GameState.skillPointsTotal()}|${GameState.player.level ?? 1}|${GameState.heldLicenseTypes.join(',')}|${rk}|${prof}`;
   }
 
@@ -658,6 +619,9 @@ export class SkillTreePanel extends DraggablePanel {
     const acts = d.proficiency.actions.map((a) => PROF_ACTION_KO[a] ?? a).join('·');
     if (r <= 0) {
       addText(`배운 뒤 ${acts}(으)로 손에 익혀야 효과가 난다.`, 12, UI_TEXT.muted, false, 6);
+      // 399(바 ①) — 이야기에서 미리 익힌 몫은 배우는 순간 붙는다
+      const bank = GameState.profBanked(d.id);
+      if (bank > 0) addText(`미리 익힌 몫 +${bank}`, 12, '#8fd8a8', false, 3);
       return;
     }
     const xp = GameState.profXp(d.id), lv = profLevel(xp), next = profNextXp(xp);
