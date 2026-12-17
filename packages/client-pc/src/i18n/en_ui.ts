@@ -138,6 +138,11 @@ export const EN_UI: Record<string, string> = {
   // 373 B — 1인칭 싸움 도움 · 싸움 한마디
   '낚시 싸움 도움': 'Fishing fight help',
   '끄면 대가 휘는 모양과 소리로만 싸웁니다.': 'Off: fight by the rod bend and sound alone.',
+  // 402 — 「놀이」 탭 · 텃밭 표시 · 칸 카드
+  '놀이': 'Play', '텃밭 표시': 'Garden cues', '그림만이면 잎과 흙의 모습으로 할 일을 알아봅니다.': 'Art only: read the work from the leaves and soil.',
+  '그림만': 'Art only', '모서리 점': 'Corner dot', '할 일 그림': 'Task icon',
+  '텃밭 칸 카드': 'Garden cell card', '칸의 단계와 물기, 할 일을 밭 옆에 띄웁니다.': 'Shows the stage, moisture and work beside the bed.',
+  '밟으면': 'On step', '[F]를 누를 때': 'On [F]',
   '베일 닫기': 'Close bail', '늦춰': 'Ease off', '대를 세워': 'Rod up', '감아': 'Reel', '대를 낮춰': 'Rod down', '버텨': 'Hold',
   '대를 왼쪽으로': 'Rod left', '대를 오른쪽으로': 'Rod right', '감지 마': "Don't reel", '드랙 풀기': 'Loosen drag',
   '갸프 K': 'Gaff K', '턱 잡기 G': 'Lip grip G', '끌어와': 'Bring it in',

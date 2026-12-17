@@ -22,7 +22,7 @@ import type {
   CropCare, CropDef, CropDifficulty, CropGrade, CropStart, CropStartKind, FarmCellState, FarmEnv, FarmHarvestResult,
   FarmPlantCtx, FarmPlotState, FarmSite, FieldProcessStage, WaterAmount,
 } from '../types/Farming.js';
-import { getCrop, cropOfProduce, parseProduceId } from '../db-schema/CropDatabase.js';
+import { getCrop, cropOfProduce, parseProduceId, CROP_DIFFICULTY, baseCropOf } from '../db-schema/CropDatabase.js';
 import { produceMarketRatio } from '../rules/ProduceMarket.js';
 import { carePlanOf } from '../db-schema/CropCareDatabase.js';
 import { CARE_TUNING, dailyCare, diseaseYieldMult, establishHour, frostBlockKo, ripeStageOf, resetCareCycle } from './CropCareSim.js';
@@ -43,6 +43,12 @@ export const FARM_TUNING = {
   /** 시설 배율 상한 — 잎채소 · 철 작물 */
   speedCap: { leafy: 2.0, seasonal: 1.4 },
   compostMult: 1.15,
+  /**
+   * 402차 — 나무 그늘(갓 아래 몫 1)에서 줄어드는 자람(사용자 「그늘 칸 자람 느림」).
+   * 볕을 좋아하는 작물은 하루 볕이 절반 아래로 떨어지면 생육이 크게 더뎌진다(채소 재배 일반 — 반그늘 작물 제외).
+   * 그늘을 좋아하는 작물(산채 · 반그늘 작물)은 줄지 않는다.
+   */
+  shadeSlow: 0.35,
   compostQuality: 0.1,
   greenhouseColdMult: 1.25,
   greenhouseShoulder: 0.85,
@@ -260,11 +266,20 @@ export function seasonFactor(crop: CropDef, month: number, plot: Pick<FarmPlotSt
 }
 
 /** 시설 배율(상한 적용) */
+/** 402차 — 그늘을 좋아하는 작물(차광막을 바라거나 반그늘 · 숲 흙을 가리는 것 — 품종은 바탕 작물을 본다) */
+export function likesShade(crop: CropDef): boolean {
+  if (crop.requires?.facility === 'shade') return true;
+  const base = baseCropOf(crop) ?? crop;
+  return !!(CROP_DIFFICULTY[crop.id] ?? CROP_DIFFICULTY[base.id])?.care.includes('shade');
+}
+
 export function speedMultOf(
-  crop: CropDef, cell: Pick<FarmCellState, 'compost'>, plot: Pick<FarmPlotState, 'site' | 'facilities'>, month: number, env?: FarmEnv,
+  crop: CropDef, cell: Pick<FarmCellState, 'compost' | 'shade'>, plot: Pick<FarmPlotState, 'site' | 'facilities'>, month: number, env?: FarmEnv,
 ): number {
   let m = 1;
   if (cell.compost) m *= 1 + (FARM_TUNING.compostMult - 1) * (1 + (env?.skill?.fertilizer ?? 0));
+  // 402차 — 나무 그늘(마당 노지만)
+  if (plot.site === 'plot' && (cell.shade ?? 0) > 0 && !likesShade(crop)) m *= 1 - FARM_TUNING.shadeSlow * Math.min(1, cell.shade ?? 0);
   if (plot.site === 'plot' && plot.facilities.includes('greenhouse') && FROST_MONTHS.has(month)) m *= FARM_TUNING.greenhouseColdMult;
   if (plot.site === 'indoor' && crop.site === 'plot' && plot.facilities.includes('hydroRack')) m *= FARM_TUNING.hydroMult;
   return Math.min(m, FARM_TUNING.speedCap[crop.speedClass]);

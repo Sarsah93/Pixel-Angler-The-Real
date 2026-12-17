@@ -9,7 +9,8 @@
  *  구세이브의 4×3 타일 구획(한 칸 = 1타일)은 씬이 자리가 나면 넓히고, 못 넓히면 1배로 그린다(칸 크기 = 발자국 ÷ 칸 수).
  *  흙(풀밭 · 일군 이랑 · 젖은 흙 · 퇴비 · 검은 비닐 · 짚) → 작물(모양 13가지 × 자람 · 익은 열매 · 쓰러짐 · 병 반점 · 벌레) →
  *  해 둔 일(지주 + 묶은 끈 수 · 유인망 · 방충망 · 새 그물 · 부직포 · 북준 흙 · 배추 묶은 띠) → 말리는 단 · 다 마른 단 · 서리 ·
- *  김맬 때가 된 칸의 잡초. 칸 위에는 「지금 할 것」 하나(익음 · 털 때 · 할 일 · 목마름)가 아이콘으로 떠 있다.
+ *  김맬 때가 된 칸의 잡초. 402차부터 칸 위 아이콘은 없다(설정 「놀이 → 텃밭 표시」로 되살린다) —
+ *  할 일은 그림이 말한다(`CARE_SIGN` — 시듦 · 기욺 · 누런 잎 · 드러난 덩이 · 벌레 · 새 · 촘촘한 싹 · 곁순 · 꽃대 · 고인 물 · 서리 …).
  *
  * ── 겨누기 · 손에 든 것 ──
  *  밟고 선 칸이 그 칸이다 — 그 칸 테두리만 약하게 빛난다. 무엇을 할지는 머리 위 안내(검은 글자 · 흰 테)가 말한다.
@@ -17,7 +18,8 @@
  *   호미 = 일구기(김매기 · 북주기 · 캐기) · 물뿌리개 = 물 주기(누르고 있는 시간 = 양: 조금 → 보통 → 흠뻑) ·
  *   씨앗 · 모종 · 종구 = 심기 · 낫 · 수확 가위 · 쇠스랑 = 거두기 · 지주대 · 끈 · 비료 · 약 · 망 … = 그 일의 작업 장면(`FarmActions`).
  *  손에 맞는 것이 없으면 그 칸의 할 일 · 거두기 · 털기 · 텃밭 창 열기를 고른다(겹치면 선택 창).
- *  칸 오른쪽 위에는 지금 할 것 하나(거둘 것 · 털 때 · 할 일의 자재 · 목마름)가 16px 아이콘으로 떠 있다.
+ *  402차 — 칸을 밟고 서면(설정에 따라 [F]를 누르면) 밭 옆에 칸 카드(`ui/FarmCellCard`)가 뜬다 — 단계 · 다음까지 · 물기 · 할 일(드는 것 · 값 · 시간).
+ *  나무 갓 아래 칸은 그늘(`FarmCellState.shade` — 볕 작물이 더디다) · 키 큰 칸 뒤에 서면 그 칸이 비친다.
  * ── 연출 ──
  *  흙 튐(일구기 · 캐기) · 물줄기 · 씨앗이 떨어짐 · 모종이 날아와 꽂힘 · 반짝임(작업 끝) · 거둔 것이 튀어 올라 가방으로 · 베어 눕힘.
  * ── 248차 — 땅지렁이 ──
@@ -31,9 +33,12 @@ import { Y_SORT } from './YSort.js';
 import {
   FARM_COLS, FARM_CELLS, getCrop, cellStage, cellReady, ripeStageOf, startOf, cultivationOf, cropStartOfItem, wildUnknown,
   CARE_TASK_KO, PROCESS_LAST_KO, WATER_AMOUNT_KO, SICKLE_ID, HARVEST_SCISSORS_ID, FORK_ID, DISEASE_DEFS, EARTHWORM_TUNING, itemBaseId,
+  DISEASE_KO, getFarmSupply, daysToNextHarvest, processHoursLeft, cellDay, likesShade,
   type CropDef, type FarmCellState, type MapObject, type WaterAmount, type CareTaskId,
 } from '@tra/core';
-import { FarmStore, HOMI_ID, WATERING_CAN_ID, type FarmActionResult, type FarmCareRow, type FarmStoreImpl } from '../../store/FarmStore.js';
+import { FarmStore, HOMI_ID, WATERING_CAN_ID, careGroupSeconds, type FarmActionResult, type FarmCareRow, type FarmStoreImpl } from '../../store/FarmStore.js';
+import { FarmCellCard, type FarmCardModel, type FarmCardTask } from '../../ui/FarmCellCard.js';
+import { farmCardMode, farmMarks, farmPrefsSig } from '../../ui/FarmPrefs.js';
 import { InventoryStore, type InvItem } from '../../store/InventoryStore.js';
 import { GameState } from '../../store/GameState.js';
 import { addPixelIcon } from '../../ui/PixelIcon.js';
@@ -46,7 +51,10 @@ import { maybeStartTour, type TourOptions } from '../../ui/GuideTour.js';
 import { shapeOf, type Shape } from '../../data/CropShapes.js';
 import { FARM_WORM_TEX } from '../../data/ForageTextures.js';
 import { GAME_WIDTH } from '../../PhaserConfig.js';
-import { CELL_ART, bakeTexture, hashStr, plantSlots, drawSoil as drawSoilArt, drawPlants as drawPlantArt, drawDeco as drawDecoArt, type SoilSpec, type PlantSpec, type DecoSpec } from './FarmCellArt.js';
+import {
+  CELL_ART, bakeTexture, hashStr, plantSlots, drawSoil as drawSoilArt, drawPlants as drawPlantArt, drawDeco as drawDecoArt,
+  type SoilSpec, type PlantSpec, type DecoSpec, type CropSign, type SoilSign,
+} from './FarmCellArt.js';
 import { t as tl } from '../../i18n/I18n.js';
 import type { InteractOption } from '../../ui/InteractChoicePanel.js';
 import { playSfx } from '../../audio/SfxBank.js';
@@ -72,6 +80,10 @@ export interface FarmFieldHost {
   blocked: () => boolean;
   /** 306차 — 그릴 텃밭 저장소(남의 집 구경 중이면 집주인이 보낸 집 모습 · 없으면 내 텃밭) */
   store?: () => FarmStoreImpl;
+  /** 402차 — [F] 선택 창이 떠 있다(칸 카드를 그대로 둔다) */
+  choiceOpen?: () => boolean;
+  /** 402차 — 세상 사각형이 나무 갓 아래인 몫(0..1) — 칸 그늘 */
+  shadeOf?: (x: number, y: number, w: number, h: number) => number;
 }
 
 /** 겨눈 칸 */
@@ -86,6 +98,8 @@ interface CellView {
   decoImg: Phaser.GameObjects.Image;
   sig: string;
   decoSig: string;
+  /** 402 — 키 큰 포기 · 지주 · 터널(뒤에 선 사람을 가린다 — 비침) */
+  tall?: boolean;
   ind?: Phaser.GameObjects.Image;
   indKey?: string;
   /** 251차 — 점을 만든 때의 색 보정 서명(바뀌면 다시 만든다) */
@@ -111,6 +125,23 @@ const FEET_OFFSET = 9;
 
 // ── 색 ──
 const C = { leaf: 0x6cbc48 };
+/** 402 — 칸 카드의 흐린 글자(`UI_TEXT.muted`와 같다) */
+const UI_MUTED = '#9EA5B4';
+
+/**
+ * 402 — 할 일 → 그림 징후(사용자 「그 작은 픽셀 차이라도 유저가 보고 직접 조치를 해야 하도록」).
+ * 칸 위 아이콘 대신 작물 · 흙이 그 일을 말한다. 없는 일(김매기 = 잡초 · 걷어 내기 = 병 반점)은 이미 그림에 있다.
+ */
+const CARE_SIGN: Partial<Record<CareTaskId, CropSign | SoilSign>> = {
+  prick_out: 'crowd', thin: 'crowd', ridge_mulch: 'puddle', stake: 'flop', tie: 'flop', trellis: 'flop',
+  pinch_flower: 'bud', remove_suckers: 'sucker', pinch_tip: 'tip', remove_flower: 'bolt', pollinate: 'flower', thin_fruit: 'fruitset',
+  topdress: 'pale', stevia_feed: 'pale', strip_leaves: 'pale', harden_off: 'pale', cover_dark: 'pale', uncover_light: 'pale',
+  spray_fungicide: 'spots', spray_phosphite: 'spots', spray_calcium: 'spots',
+  spray_insecticide: 'bugs', net_cover: 'bugs', pick_pests: 'bugs', bird_net: 'birds',
+  hill_up: 'tuber', acidify: 'chlor', prune: 'leggy', remove_runner: 'runner', tie_head: 'open',
+  frost_cover: 'frost', straw_mulch: 'frost', tread: 'heave', water_flood: 'dry', mist: 'wilt', slit_bag: 'crowd',
+};
+const SOIL_SIGNS = new Set<string>(['dry', 'puddle', 'frost', 'heave']);
 
 function produceColor(crop: CropDef, cell: FarmCellState): number {
   const ripe = ripeStageOf(cell, crop);
@@ -167,6 +198,13 @@ export class FarmFieldSystem {
   /** 248차 — 드러난 지렁이 그림(`구획:칸` → 그 칸의 지렁이들) · 비 오는 날 확인 시계 */
   private wormViews = new Map<string, WormSprite[]>();
   private rainCheckAt = 0;
+  /** 402차 — 칸 카드 · 그 칸을 밟은 때 · [F]로 띄운 칸(설정 「[F]를 누를 때」) */
+  private card: FarmCellCard;
+  private cardCell = '';
+  private cardSince = 0;
+  private cardKeyCell = '';
+  private cardModelAt = 0;
+  private cardModel: FarmCardModel | null = null;
 
   constructor(host: FarmFieldHost) {
     this.host = host;
@@ -176,6 +214,7 @@ export class FarmFieldSystem {
     this.pourText = scene.add.text(0, 0, '', worldLabelStyle(11)).setOrigin(0.5, 1).setDepth(62).setVisible(false);
     // 밟은 칸 테두리 — 약하게 숨 쉬듯(사용자 「테두리만 약하게 하이라이트」)
     scene.tweens.add({ targets: this.targetG, alpha: { from: 0.75, to: 0.35 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.card = new FarmCellCard(scene);
     this.keyUp = () => this.finishPour(false);
     scene.input.keyboard?.on('keyup-F', this.keyUp);
   }
@@ -188,6 +227,7 @@ export class FarmFieldSystem {
     this.targetG.destroy();
     this.pourG.destroy();
     this.pourText.destroy();
+    this.card.destroy();
   }
 
   /** 칸을 밟고 섰는가 */
@@ -195,9 +235,19 @@ export class FarmFieldSystem {
 
   /** 창이 떠 있는 동안 — 겨눔 · 테두리를 걷는다(씬 update가 일찍 돌아갈 때 부른다) */
   idle(): void {
+    // 402 — [F] 선택 창이 떠 있는 동안은 칸 카드를 그대로 둔다(고르는 동안 보며 고른다)
+    if (!(this.card.visible && this.host.choiceOpen?.())) { this.card.hide(); this.cardCell = ''; this.cardKeyCell = ''; }
     if (!this.target) return;
     this.target = null;
     this.targetG.clear();
+  }
+
+  /** 402차 — [F]를 눌렀다(씬이 선택지를 모으기 전에 부른다) — 「[F]를 누를 때」면 지금 칸의 카드를 띄운다 */
+  noteInteractKey(): void {
+    const t = this.target;
+    if (!t) return;
+    this.cardKeyCell = `${t.o.instanceId}:${t.idx}`;
+    this.cardModelAt = 0;
   }
 
   // ═══════════════════════════════════════
@@ -246,13 +296,19 @@ export class FarmFieldSystem {
       const c = plot?.cells[i];
       const v = vs[i];
       const { x: x0, y: y0, s: cs } = this.cellRect(o, i);
+      // 402 — 나무 갓 아래인 몫(그늘 — core가 볕 작물의 자람을 늦춘다). 내 텃밭만 쓴다(남의 집 구경은 보기만)
+      if (c && this.host.shadeOf && this.fs === FarmStore) {
+        const sh = Math.round(this.host.shadeOf(x0, y0, cs, cs) * 4) / 4;
+        if ((c.shade ?? 0) !== sh) { if (sh > 0) c.shade = sh; else delete c.shade; }
+      }
       const sig = this.cellSig(o.instanceId, i, c);
       if (sig !== v.sig) {
         v.sig = sig;
-        v.soilImg.setTexture(this.soilKey(c, i));
+        v.soilImg.setTexture(this.soilKey(o.instanceId, i, c));
         const pk = this.plantKey(o.instanceId, i, c);
         if (pk) v.plantImg.setTexture(pk);
         v.plantImg.setVisible(!!pk);
+        v.tall = this.isTall(c);
       }
       const decoSig = this.decoSig(c);
       if (decoSig !== v.decoSig) {
@@ -260,14 +316,17 @@ export class FarmFieldSystem {
         const dk = this.decoKey(c);
         if (dk) v.decoImg.setTexture(dk);
         v.decoImg.setVisible(!!dk);
+        v.tall = this.isTall(c);
       }
-      // 지금 할 것 하나 — 칸 오른쪽 위 모서리의 색 점(거둘 때 초록 · 털 때 금빛 · 할 일 주황 · 목마름 파랑).
-      //   16px 아이콘은 20px 칸 위로 올리면 윗줄 칸을 덮어 어느 칸 것인지 헷갈린다 — 자세한 것은 겨누면 칸 정보 창이 말한다
-      const ind = near && c ? this.indicatorOf(o.instanceId, i, c) : null;
-      if (ind !== (v.indKey ?? null) || (ind && v.indSig !== a11ySig())) {
-        v.ind?.destroy(); v.ind = undefined; v.indKey = ind ?? undefined; v.indSig = a11ySig();
+      // 지금 할 것 하나 — 칸 오른쪽 위 모서리의 색 점(거둘 때 초록 · 털 때 금빛 · 할 일 주황 · 목마름 파랑) 또는 할 일 그림.
+      //   402 — 기본은 그리지 않는다(작물 · 흙 그림이 말한다 — 설정 「텃밭 표시」로 점 · 그림을 되살린다)
+      const marks = farmMarks();
+      const ind = near && c && marks !== 'art' ? this.indicatorOf(o.instanceId, i, c) : null;
+      const indSig = `${a11ySig()}|${farmPrefsSig()}`;
+      if (ind !== (v.indKey ?? null) || (ind && v.indSig !== indSig)) {
+        v.ind?.destroy(); v.ind = undefined; v.indKey = ind ?? undefined; v.indSig = indSig;
         if (ind) {
-          const img = cs >= 32 ? this.indicatorImage(ind, o.instanceId, i, x0 + cs - 10, y0 + 10) : null;
+          const img = cs >= 32 && marks === 'icon' ? this.indicatorImage(ind, o.instanceId, i, x0 + cs - 10, y0 + 10) : null;
           const mark = img ?? this.pipImage(ind, x0 + cs - 4, y0 + 3);
           mark.setDepth(59 + y0 * (Y_SORT.k * 0.01));   // 사람 · 포기보다 위(가리지 않게) · 안내 글자(60)보다 아래
           this.host.scene.tweens.add({ targets: mark, y: mark.y - (img ? 2 : 1), duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
@@ -292,7 +351,9 @@ export class FarmFieldSystem {
     const weed = crop && this.fs.careRows(plotId, idx).some((r) => r.st.def.id === 'weed' && r.st.status === 'due') ? 'w' : '';
     const ripe = crop ? ripeStageOf(c, crop) ?? '' : '';
     return [c.tilled ? 1 : 0, c.cropId ?? '', st, g, ws, c.compost ? 'c' : '', dz, weed, ripe, c.lodged ? 'L' : '', c.frostedAt ? 'F' : '',
-      c.process ? (c.process.dryAt ? 'D' : `d${Math.round(c.process.dryH / 24)}`) : '', wildUnknown(c) ? 'u' : '', c.moisture >= 0.6 ? 'wet' : ''].join('|');
+      c.process ? (c.process.dryAt ? 'D' : `d${Math.round(c.process.dryH / 24)}`) : '', wildUnknown(c) ? 'u' : '', c.moisture >= 0.6 ? 'wet' : '',
+      // 402 — 그림 징후가 바뀌면 다시 굽는다(할 일이 열리고 닫힘)
+      (({ plant, soil }) => `${plant.join(',')}/${soil.join(',')}`)(this.signsOf(plotId, idx, c))].join('|');
   }
 
   /** 해 둔 일(지주 · 망 · 덮개 · 북주기)만의 서명 — 바뀌면 그 겹만 다시 그리고 튀어나오게 한다 */
@@ -311,7 +372,45 @@ export class FarmFieldSystem {
   }
 
   /** 401차 — 흙 칸(1px 굽기 · `FarmCellArt.drawSoil`) */
-  private soilKey(c?: FarmCellState, idx = 0): string {
+  /** 402 — 사람을 가릴 만큼 키 큰 칸(옥수수 · 다 자란 곧은 작물 · 지주 · 유인망 · 터널) */
+  private isTall(c?: FarmCellState): boolean {
+    const crop = c?.cropId ? getCrop(c.cropId) : undefined;
+    if (!c || !crop || c.process) return false;
+    const sh = shapeOf(crop), g = c.picks > 0 ? 1 : c.growth;
+    const cr = c.care ?? {};
+    return (sh === 'corn' && g > 0.3) || (sh === 'upright' && g > 0.65) || (cr.stake?.done ?? 0) > 0 || (cr.trellis?.done ?? 0) > 0
+      || (cr.net_cover?.done ?? 0) > 0 || (cr.bird_net?.done ?? 0) > 0;
+  }
+
+  /** 402 — 사람이 키 큰 칸 바로 뒤(위쪽 줄)에 서면 그 칸 포기 · 해 둔 일이 비친다(R10 「가리면 비친다」) */
+  private fadeTall(): void {
+    const f = this.host.feet();
+    for (const [, vs] of this.views) for (const v of vs) {
+      const behind = !!v.tall && v.plant.y > f.y && v.plant.y - 56 < f.y && Math.abs(v.plant.x - f.x) < 22;
+      const a = behind ? 0.45 : 1;
+      if (v.plant.alpha !== a) { v.plant.setAlpha(a); v.deco.setAlpha(a); }
+    }
+  }
+
+  /** 402 — 이 칸의 그림 징후(지금 할 일 · 목마름) — 아이콘 대신 작물 · 흙이 말한다 */
+  private signsOf(plotId: string, idx: number, c?: FarmCellState): { plant: CropSign[]; soil: SoilSign[] } {
+    const plant = new Set<CropSign>(), soil = new Set<SoilSign>();
+    if (c?.cropId && !c.process && !wildUnknown(c)) {
+      for (const r of this.fs.careRows(plotId, idx)) {
+        if (r.st.status !== 'due') continue;
+        const sg = CARE_SIGN[r.st.def.id];
+        if (!sg) continue;
+        if (SOIL_SIGNS.has(sg)) soil.add(sg as SoilSign); else plant.add(sg as CropSign);
+      }
+    }
+    if (c?.tilled && this.fs.waterState(plotId, idx)?.state === 'dry') {
+      soil.add('dry');
+      if (c.cropId && !c.process) plant.add('wilt');
+    }
+    return { plant: [...plant].sort(), soil: [...soil].sort() };
+  }
+
+  private soilKey(plotId: string, idx: number, c?: FarmCellState): string {
     const cr = c?.care ?? {};
     const crop = c?.cropId ? getCrop(c.cropId) : undefined;
     const holes = crop ? plantSlots(plantsInCell(shapeOf(crop), crop, c!)).map(([dx]) => dx) : [];
@@ -320,6 +419,8 @@ export class FarmFieldSystem {
       film: !!c?.cropId && (cr.ridge_mulch?.done ?? 0) > 0, straw: !!c?.cropId && (cr.straw_mulch?.done ?? 0) > 0,
       holes: [...new Set(holes)], seed: idx % 4,
     };
+    const soilSigns = this.signsOf(plotId, idx, c).soil;
+    if (soilSigns.length) spec.signs = soilSigns;
     const j = JSON.stringify(spec);
     return bakeTexture(this.host.scene, `fcs_${hashStr(j).toString(36)}_${j.length}`, () => drawSoilArt(spec));
   }
@@ -351,6 +452,8 @@ export class FarmFieldSystem {
       seed: (idx % 3) + 1 + (hashStr(crop.id) % 97), trellis: (c.care?.trellis?.done ?? 0) > 0, weed, frost: !!c.frostedAt, marks,
       seeded: stage === 'seeded' && gr < 0.06, resting: stage === 'resting', drying,
     };
+    const plantSigns = this.signsOf(plotId, idx, c).plant;
+    if (plantSigns.length) spec.signs = plantSigns;
     const j = JSON.stringify(spec);
     return bakeTexture(this.host.scene, `fcp_${hashStr(j).toString(36)}_${j.length}`, () => drawPlantArt(spec));
   }
@@ -506,9 +609,129 @@ export class FarmFieldSystem {
     const ind = t ? this.views.get(t.o.instanceId)?.[t.idx]?.ind : undefined;
     if (this.hiddenInd !== ind) { if (this.hiddenInd?.active) this.hiddenInd.setVisible(true); this.hiddenInd = ind; }
     ind?.setVisible(false);
+    this.updateCard(t);
+    this.fadeTall();
     if (!t) return;
     this.drawCellBorder(this.targetG, t, !!this.heldAction(t));
     if (!this.toured) { this.toured = true; maybeStartTour(this.host.scene, () => this.buildTour()); }
+  }
+
+  // ═══════════════════════════════════════
+  // 402차 — 칸 카드
+  // ═══════════════════════════════════════
+
+  /** 밟은 칸의 카드 — 「밟으면」은 0.25초 서 있으면 · 「[F]를 누를 때」는 그 칸에서 [F]를 누른 뒤 */
+  private updateCard(t: FarmTarget | null): void {
+    const key = t ? `${t.o.instanceId}:${t.idx}` : '';
+    const now = this.host.scene.time.now;
+    if (key !== this.cardCell) { this.cardCell = key; this.cardSince = now; this.cardModelAt = 0; }
+    if (key !== this.cardKeyCell) this.cardKeyCell = '';
+    const want = !!t && (farmCardMode() === 'key' ? this.cardKeyCell === key : now - this.cardSince >= 250);
+    if (!t || !want) { this.card.hide(); return; }
+    // 내용은 0.5초마다 다시 맞춘다(자람 · 물기 · 가방이 바뀐다) — 자리는 매 프레임(카메라가 움직인다)
+    if (!this.cardModel || now - this.cardModelAt > 500) { this.cardModel = this.cardModelOf(t); this.cardModelAt = now; }
+    const tr = this.host.tr, s = this.cellPx(t.o);
+    const plot = new Phaser.Geom.Rectangle(t.o.tx * tr, t.o.ty * tr, FARM_COLS * s, (FARM_CELLS / FARM_COLS) * s);
+    const r = this.cellRect(t.o, t.idx);
+    this.card.show(this.cardModel, plot, new Phaser.Geom.Rectangle(r.x, r.y, r.s, r.s), (t.idx % FARM_COLS) < FARM_COLS / 2);
+  }
+
+  /** 402 — 칸 카드가 떠 있다(씬이 머리 위 [F] 안내를 감춘다) */
+  get cardShown(): boolean { return this.card.visible; }
+
+  /** 하네스 — 칸 카드의 화면 사각형(안 보이면 null) */
+  cardRect(): Phaser.Geom.Rectangle | null { return this.card.visible ? this.card.rect() : null; }
+
+  /** 칸 상태 → 카드 내용(단계 · 다음까지 · 흙 물기 · 지금 할 일 · 다음 할 일 · 병) */
+  private cardModelOf(t: FarmTarget): FarmCardModel {
+    const plotId = t.o.instanceId, idx = t.idx;
+    const plot = this.fs.plot(plotId);
+    const c = plot.cells[idx];
+    const now = Date.now();
+    const tasks: FarmCardTask[] = [];
+    const ws = c?.tilled ? this.fs.waterState(plotId, idx) : null;
+    const water = ws && c ? { v: Math.max(0, Math.min(1, c.moisture)), band: ws.band, state: ws.state === 'dry' || ws.state === 'low' ? 'dry' as const : ws.state === 'wet' ? 'wet' as const : 'ok' as const } : undefined;
+    // 손 도구는 개체 id(`…#n` — 282차)일 수 있다 — 바탕 id로 찾는다
+    const owns = (id: string): boolean => InventoryStore.items.some((i) => i.qty > 0 && itemBaseId(i.id) === id);
+    const tool = (id: string): FarmCardTask['parts'][number] => ({ itemId: id, have: owns(id) ? 1 : 0, need: 1, tool: true, price: getFarmSupply(id)?.price });
+    const waterTask = (): FarmCardTask => ({ name: '물 주기', icon: (sc, x, y) => addPixelIcon(sc, 'hydration', x, y, 16), parts: [tool(WATERING_CAN_ID)], secs: 0, ok: owns(WATERING_CAN_ID) });
+    if (!c || !c.tilled) {
+      return { title: '일구지 않은 땅', tasks: [{ name: '호미로 일구기', icon: (sc, x, y) => addPixelIcon(sc, `it_${HOMI_ID.replace(/^farm_/, '')}`, x, y, 16), parts: [tool(HOMI_ID)], secs: 0, ok: owns(HOMI_ID) }] };
+    }
+    const crop = c.cropId ? getCrop(c.cropId) : undefined;
+    if (!crop) {
+      const m: FarmCardModel = { title: '빈 칸', water, note: { text: '씨앗이나 모종을 들고 심는다', color: UI_MUTED }, tasks: [] };
+      return m;
+    }
+    if (wildUnknown(c)) {
+      return { title: '이름 모를 싹', water, note: { text: '조금 더 자라면 잎 모양으로 알아본다', color: UI_MUTED }, next: { label: '자람', v: c.growth, tail: `${Math.round(c.growth * 100)}%` }, tasks: [] };
+    }
+    const ready = cellReady(c) && !c.nursery;
+    const fruit = crop.category === 'fruit';
+    const names = fruit ? ['심음', '싹', '자람', '꽃', '거둠'] : ['심음', '싹', '자람', '거둠'];
+    const last = names.length - 1;
+    const g = c.picks > 0 ? 1 : c.growth;
+    let at = g < 0.06 ? 0 : g < 0.2 ? 1 : last - 1;
+    if (fruit && at === last - 1 && (cellDay(c, now) < 14 || c.growth < 0.55)) at = 2;
+    if (ready || c.picks > 0) at = last;
+    const m: FarmCardModel = { title: crop.nameKo, iconKey: crop.harvest.itemId, stages: { names, at }, water, tasks: [] };
+    // 말리는 중 · 다 마름
+    if (c.process) {
+      const def = cultivationOf(crop).process;
+      m.stages = undefined;
+      if (!c.process.dryAt) {
+        const left = processHoursLeft(c), total = (def?.dryDays ?? 1) * 24;
+        m.note = { text: '밭에 눕혀 말리는 중' };
+        m.next = { label: '다 마를 때까지', v: 1 - left / total, tail: `${Math.max(1, Math.ceil(left / 24))}일` };
+      } else {
+        m.next = { label: '다 말랐다', v: 1, tail: '지금', done: true };
+        tasks.push({ name: PROCESS_LAST_KO[def?.last ?? 'thresh'], icon: (sc, x, y) => addPixelIcon(sc, def?.last === 'thresh' ? 'it_flail' : crop.harvest.itemId, x, y, 16), parts: [], secs: 0, ok: true });
+      }
+      m.water = undefined;
+      m.tasks = tasks;
+      return m;
+    }
+    if (c.resting) m.note = { text: '거둔 뒤 쉬는 중 — 철이 바뀌면 다시 올라온다', color: UI_MUTED };
+    else if (c.nursery) m.note = { text: '모종을 키우는 중', color: UI_MUTED };
+    else if ((c.shade ?? 0) > 0 && !likesShade(crop)) m.note = { text: '나무 그늘 — 볕이 모자라 더디 자란다', color: '#ffb070' };
+    // 다음까지
+    if (!c.resting) {
+      if (ready) m.next = { label: '거둘 때', v: 1, tail: '지금', done: true };
+      else if (c.frostedAt) m.next = { label: '서리를 맞았다', v: c.growth, tail: '멈춤' };
+      else {
+        const left = daysToNextHarvest(c, plot, now);
+        const prog = c.picks > 0 ? c.regrow : c.growth;
+        m.next = { label: '거둘 때까지', v: prog, tail: left === null ? '철 아님' : `약 ${Math.max(1, Math.ceil(left))}일` };
+      }
+    }
+    // 지금 할 일 — 거두기 → 물 → 관리 작업
+    if (ready) tasks.push({ name: this.fs.harvestLabel(plotId, idx) ?? '거두기', icon: (sc, x, y) => addPixelIcon(sc, crop.harvest.itemId, x, y, 16), parts: [], secs: 0, ok: true });
+    if (water?.state === 'dry') tasks.push(waterTask());
+    const rows = this.fs.careRows(plotId, idx);
+    for (const r of rows.filter((x) => x.st.status === 'due')) {
+      const d = r.st.def;
+      const nm = d.repeat && !d.only ? `${CARE_TASK_KO[d.id]} ${r.st.round + 1}/${r.st.total}` : CARE_TASK_KO[d.id];
+      const group = r.missing.length === 0 ? this.fs.careGroup(plotId, idx, d.id) : [idx];
+      const parts: FarmCardTask['parts'] = [];
+      for (const n of d.needs ?? []) {
+        const miss = r.missing.find((x) => x.itemId === n.itemId);
+        parts.push({ itemId: n.itemId, have: miss ? miss.have : Math.max(n.qty, InventoryStore.find(n.itemId)?.qty ?? 0), need: n.qty, price: miss ? getFarmSupply(n.itemId)?.price : undefined });
+      }
+      for (const tl0 of d.tools ?? []) parts.push(tool(tl0));
+      const st = r.st;
+      tasks.push({
+        name: group.length > 1 ? `${nm} (${group.length}칸)` : nm,
+        icon: (sc, x, y) => careTaskIcon(sc, st, x, y, 16, crop),
+        parts, secs: careGroupSeconds(d.seconds, group.length), ok: r.missing.length === 0,
+      });
+    }
+    m.tasks = tasks;
+    const up = rows.filter((r) => r.st.status === 'upcoming');
+    const nx = up.filter((r) => r.st.daysLeft >= 0).sort((a, b) => a.st.daysLeft - b.st.daysLeft)[0] ?? up[0];
+    if (nx) m.later = `다음 할 일  ${CARE_TASK_KO[nx.st.def.id]}  ${nx.st.daysLeft < 0 ? '거둔 뒤' : `${nx.st.daysLeft}일 뒤`}`;
+    const dz = this.fs.diseases(plotId, idx);
+    if (dz.length) m.sick = dz.map((d) => DISEASE_KO[d.id]);
+    return m;
   }
 
   /**

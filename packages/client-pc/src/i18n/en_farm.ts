@@ -469,6 +469,11 @@ export const EN_FARM: Record<string, string> = {
   '말리는 동안 비를 맞았다 — 품질이 조금 떨어졌다': 'It got rained on while drying — quality dropped a little',
   '다 말랐다 — 털 때': 'Dry — time to thresh', '다 말랐다 — 꼬투리를 딸 때': 'Dry — time to pick the pods', '다 말랐다 — 거둘 때': 'Dry — time to gather',
   '포기 나누기': 'Divide', '뿌리 꺾꽂이': 'Root cuttings', '모종 꺼내기': 'Take out seedlings', '텃밭 창 열기': 'Open the patch window',
+  // 402 — 칸 카드
+  '심음': 'Sown', '싹': 'Sprout', '꽃': 'Flower', '거둠': 'Harvest', '거둘 때까지': 'Until harvest', '다 마를 때까지': 'Until dry', '다 말랐다': 'Dry',
+  '철 아님': 'Off season', '멈춤': 'Stopped', '서리를 맞았다': 'Frost-bitten', '밭에 눕혀 말리는 중': 'Drying in the field',
+  '모종을 키우는 중': 'Raising seedlings', '씨앗이나 모종을 들고 심는다': 'Hold seeds or seedlings to plant',
+  '나무 그늘 — 볕이 모자라 더디 자란다': 'Tree shade — short of sun, it grows slowly', '나무 그늘이 진 자리다': 'That spot is in tree shade',
   '호미로 일구기': 'Till with the homi', '호미로 캐기': 'Dig with the homi', '먼저 땅을 일군다': 'Till the ground first',
   '거름을 많이 먹는다 — 퇴비를 넣으면 더 난다': 'A heavy feeder — compost gives a bigger crop',
   '퇴비를 넣은 칸 — 이 작물은 거름이 많으면 잎만 무성하다': 'Composted cell — too much feed gives this crop only leaves',

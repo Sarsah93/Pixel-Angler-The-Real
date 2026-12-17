@@ -1075,7 +1075,7 @@ export {
 export type { RawEatDef, NoRawDef, RawEatStatus } from './db-schema/CropRawEatDatabase.js';
 export {
   FARM_COLS, FARM_ROWS, FARM_CELLS, FARM_CELL_TILES, INDOOR_SLOTS, FARM_TUNING, kstMonthOf, kstDayIndex, climateRainAt, newFarmCell, newFarmPlot,
-  startOf, gradeOf, GRADE_KO, GRADE_EN, cellReady, interimOpen, seasonFactor, speedMultOf, cellDays, advanceCell, advancePlot,
+  startOf, gradeOf, GRADE_KO, GRADE_EN, cellReady, interimOpen, seasonFactor, speedMultOf, likesShade, cellDays, advanceCell, advancePlot,
   tillCell, compostCell, waterCell, monthRangeKo, canPlant, plantCell, clearCell, harvestCell, interimHarvestCell, cellStage,
   daysToNextHarvest, producePriceShock, producePrice, cropDailyValue, farmPlotCap, rentedPlotCount, producePriceBase, roundWon,
   CROP_TIER_KO, CROP_TIER_EN, CROP_CARE_KO, CROP_CARE_EN, cropTier, tierGate, cropGate, cropGateBlock,

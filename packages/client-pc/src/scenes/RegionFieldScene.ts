@@ -431,6 +431,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private homeDecor: Phaser.GameObjects.Image[] = [];
   /** 386 — 홈타운 마당 나무(구운 그림)의 흔들림 칸 — 바람대로 갈아 끼운다(심리스 `updatePropAnims`와 같은 계산) */
   private homeSway: { img: Phaser.GameObjects.Image; frames: string[]; phase: number; cur: number }[] = [];
+  /** 402차 — 마당 나무 그림(갓 자리 — 텃밭 그늘 · 설치 막기 · 비침) */
+  private homeTrees: Phaser.GameObjects.Image[] = [];
   /** 266차 — 레거시 건물 아틀라스(RenderTexture) — 컨텍스트 복구 때 다시 굽는다 */
   private legacyAtlases: Phaser.GameObjects.RenderTexture[] = [];
   /** 지금 반투명 상태인 프리팹 — 이력(hysteresis)에 쓴다 */
@@ -3495,6 +3497,7 @@ export class RegionFieldScene extends Phaser.Scene {
       // Shift+F = 회수 의도가 분명하므로 선택 창을 띄우지 않고 구 순서대로 처리한다
       if (ev.shiftKey) { this.runLegacyInteract(true); return; }
       // 178차 — 상호작용이 겹치면 무엇을 할지 고른다 (하나면 바로 실행)
+      this.farmField?.noteInteractKey();   // 402 — 「[F]를 누를 때」면 그 칸의 카드를 띄운다
       const opts = this.collectInteractOptions();
       if (!opts.length) { if (this.interactGuideBlocked) GuideTour.nudge(); return; }
       if (opts.length === 1) {
@@ -7019,6 +7022,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.homeObjSprites.forEach((objs) => objs.forEach((s) => s.destroy()));
     this.homeObjSprites.clear();
     this.homeSway = [];
+    this.homeTrees = [];
     this.clearFarmOverlays();
     for (const o of this.homeObjects) this.renderHomeObject(o);
     this.renderHomeDecor();
@@ -7120,6 +7124,10 @@ export class RegionFieldScene extends Phaser.Scene {
         || (this.region === 'hometown' && !GameState.canInHometown('farm')),
       // 306차 — 남의 집 구경 중이면 집주인이 보낸 텃밭(보기만 — 내 세이브에 쓰지 않는다)
       store: () => (GameState.visitingHometown ? (this.visitFarmStore ??= createFarmViewStore({})) : FarmStore),
+      // 402 — [F] 선택 창이 떠 있는 동안 칸 카드를 그대로 둔다
+      choiceOpen: () => !!this.interactPanel,
+      // 402 — 칸이 나무 갓 아래인 몫(그늘 — 볕 작물이 더디다)
+      shadeOf: (x, y, w, h) => this.crownShadeOf(new Phaser.Geom.Rectangle(x, y, w, h)),
     });
     this.farmField = field;
     this.events.once('shutdown', () => { field.destroy(); if (this.farmField === field) this.farmField = undefined; });
@@ -7219,6 +7227,7 @@ export class RegionFieldScene extends Phaser.Scene {
         .setDepth(ground ? 6 : 20 + ay * Y_SORT.k);
       if (o.type === 'tree') {
         img.setData('artUp', pick.art.up).setData('artHalfW', pick.art.halfW);
+        this.homeTrees.push(img);
         const frames = propSwayTextures(this, pr.id, pick.tex);
         if (frames) this.homeSway.push({ img, frames, phase: pr.h, cur: 2 });
       }
@@ -9800,7 +9809,9 @@ export class RegionFieldScene extends Phaser.Scene {
 
     // 338차 — 산의 나무(촘촘한 숲): 내 앞(남쪽)에 서서 나를 덮는 나무는 비쳐 보인다.
     //  수가 많아 경계 상자를 만들지 않는다 — 나무는 바닥 가운데가 원점이라 폭 · 키만으로 본다.
-    const near = this.chunks?.canopiesNear(px, py, 140);
+    // 402 — 홈타운(레거시 맵)은 마당 나무 그림이 갓이다(밭 칸을 밟고 갓 밑에 들면 비친다)
+    const near = this.chunks?.canopiesNear(px, py, 140)
+      ?? (this.homeTrees.length ? this.homeTrees.filter((t) => Math.abs(t.x - px) < 140 && Math.abs(t.y - py) < 180) : undefined);
     if (near) {
       const hit = new Set<Phaser.GameObjects.Image>();
       /** (fx, fy) = 발 자리 · `tall` = 그 위로 가려지면 안 되는 높이. 밑동이 그 발보다 아래(앞에 그려진다)고 수관이 몸에 걸치는 나무 */
@@ -10274,7 +10285,8 @@ export class RegionFieldScene extends Phaser.Scene {
       hintFor(`[F] ${trigger.labelKo}`, '#ffe9a0');
     } else {
       const opts = this.collectInteractOptions();
-      if (!opts.length) this.npcHintText?.setVisible(false);
+      // 402 — 텃밭 칸 카드가 떠 있으면 머리 위 안내는 감춘다(할 일은 카드가 보인다 — 카드 옆에 글자가 겹쳤다)
+      if (!opts.length || this.farmField?.cardShown) this.npcHintText?.setVisible(false);
       // 186차 — 채집·통발·화구는 자기 상태(허가·도구·남은 시간)를 담은 문장을 준다
       else if (opts.length === 1) {
         hintFor(opts[0].hint ?? `[F] ${opts[0].label}`, '#ffe9a0');
@@ -10417,12 +10429,14 @@ export class RegionFieldScene extends Phaser.Scene {
     // ③ 오브젝트(문·버스·설치물) — 247차 텃밭 칸을 겨누고 있으면 그 칸의 일(손에 든 것 · 할 일 · 텃밭 창)이 대신한다
     const farmOpts = this.farmField?.options() ?? [];
     opts.push(...farmOpts);
-    if (this.nearObject && !(farmOpts.length && this.nearObject.type === 'farmPlot')) {
+    // 402 — 칸을 밟고 있으면 칸 일만(옆 나무 베기 · 들꽃 꺾기 · 우편함 같은 것이 목록에 섞이지 않게 · 바닥 물건 줍기는 남긴다)
+    const onCell = farmOpts.length > 0;
+    if (this.nearObject && !onCell) {
       const o = this.nearObject;
       opts.push({ label: this.objInteractLabel(o).replace(/^\[F\]\s*/, '').split(' · ')[0], run: () => this.interactWithObject(o, false), action: `obj:${o.interact ?? 'other'}` });
     }
     // ④ 건물 거래
-    if (this.nearBuilding) {
+    if (this.nearBuilding && !onCell) {
       const { kind, branch, stall } = this.nearBuilding;
       // 215차 — 문 앞 [F]는 안으로 들어간다(거래는 안의 계산대에서)
       // 217차 — 좌판은 안이 없다 — 상인에게 바로 「물건 보기」
@@ -10430,7 +10444,7 @@ export class RegionFieldScene extends Phaser.Scene {
       else opts.push({ label: `${branch.name || BUILDING_LABEL[kind]} — 들어가기`, run: () => this.enterBuilding(kind, branch), action: `shop:${kind}` });
     }
     // ⑤ 밀려온 불가사리 (자격·크기 제한 없음)
-    const washed = this.nuisance?.gatherableNear(this.playerBody.x, this.playerBody.y, TR * 1.4);
+    const washed = onCell ? null : this.nuisance?.gatherableNear(this.playerBody.x, this.playerBody.y, TR * 1.4);
     if (washed) {
       opts.push({
         label: `${washed.nameKo} 줍기`,
@@ -10462,13 +10476,13 @@ export class RegionFieldScene extends Phaser.Scene {
       }
     }
     // 356차 — 들꽃: 핀 포기 한 송이 꺾기(동백은 떨어진 꽃 줍기) — 홀드 없이 한 번
-    const flowerName = this.flora?.nearName;
+    const flowerName = onCell ? undefined : this.flora?.nearName;
     if (flowerName && this.flora) {
       const verb = this.flora.nearVerb;
       opts.push({ label: `${flowerName} ${verb}`, run: () => { this.flora?.pick(); } });
     }
     // ⑦ 채집 스팟 — **홀드 동작**이라 선택 창에서 고르면 다음 [F]로 넘긴다
-    const forageName = this.forage?.nearSpotNameKo;
+    const forageName = onCell ? undefined : this.forage?.nearSpotNameKo;
     if (forageName) {
       opts.push({
         label: `${forageName} 채집하기`, note: '[F]를 길게 누른다',
@@ -10932,6 +10946,10 @@ export class RegionFieldScene extends Phaser.Scene {
     const tx = Math.floor(pw.x / TR), ty = Math.floor(pw.y / TR);
     const rule = this.placing.def.rule;
     const check = canPlaceAt(tx, ty, rule, this.placementWorld());
+    // 402 — 텃밭은 나무 갓 아래 칸에 놓지 않는다(빨강 칸 · 그늘)
+    if (this.placing.def.key === 'farm_plot') {
+      for (const cell of check.cells) if (cell.ok && this.crownBlocksTile(cell.c, cell.r)) { cell.ok = false; check.ok = false; }
+    }
     const g = this.placeG;
     g.clear();
     // 주변 타일 그리드 (가독)
@@ -10971,6 +10989,10 @@ export class RegionFieldScene extends Phaser.Scene {
     const tx = Math.floor(pw.x / TR), ty = Math.floor(pw.y / TR);
     const check = canPlaceAt(tx, ty, def.rule, this.placementWorld());
     if (!check.ok) { playSfx('deny'); this.floatingHint('여기에는 설치할 수 없습니다'); return; }
+    // 402 — 나무 갓 아래(그늘)에는 텃밭을 내지 않는다
+    if (def.key === 'farm_plot' && check.cells.some((cl) => this.crownBlocksTile(cl.c, cl.r))) {
+      playSfx('deny'); this.floatingHint('나무 그늘이 진 자리다'); return;
+    }
     const farmWhy = def.key === 'farm_plot' ? this.farmPlotBlock() : null;
     if (farmWhy) { this.floatingHint(farmWhy); this.cancelPlacement(); return; }
 
@@ -11009,6 +11031,36 @@ export class RegionFieldScene extends Phaser.Scene {
    * 236차 — 텃밭 구획을 더 낼 수 없는 이유(낼 수 있으면 null).
    * 마당(내 땅)은 자격 없이 `FARM_TUNING.yardPlots`구획, 그 너머는 농지 이용권으로 마을 농지를 빌린다.
    */
+  /**
+   * 402차 — 마당 나무 갓이 땅에 드리운 자리(세상 좌표). 갓 그림의 반폭 · 키(구운 나무 표)에서 —
+   * 밑동 둘레 위쪽(화면 위)으로 갓이 덮는 사각형. 줄기 한 칸만 보던 설치 판정이 갓 밑 칸을 놓쳤다(사용자 캡처).
+   */
+  crownRects(): Phaser.Geom.Rectangle[] {
+    const out: Phaser.Geom.Rectangle[] = [];
+    for (const img of this.homeTrees) {
+      if (!img.active) continue;
+      const up = (img.getData('artUp') as number | undefined) ?? img.displayHeight;
+      const hw = (img.getData('artHalfW') as number | undefined) ?? img.displayWidth * 0.42;
+      out.push(new Phaser.Geom.Rectangle(img.x - hw, img.y - up, hw * 2, Math.max(0, up - 4)));
+    }
+    return out;
+  }
+
+  /** 402차 — 사각형 넓이 중 나무 갓 아래인 몫(0..1 · 겹친 갓은 큰 쪽) */
+  crownShadeOf(r: Phaser.Geom.Rectangle): number {
+    let best = 0;
+    for (const c of this.crownRects()) {
+      const x0 = Math.max(r.x, c.x), x1 = Math.min(r.right, c.right), y0 = Math.max(r.y, c.y), y1 = Math.min(r.bottom, c.bottom);
+      if (x1 > x0 && y1 > y0) best = Math.max(best, ((x1 - x0) * (y1 - y0)) / Math.max(1, r.width * r.height));
+    }
+    return Math.min(1, best);
+  }
+
+  /** 402차 — 텃밭을 놓을 칸이 나무 갓 아래인가(칸 넓이의 30% 넘게) */
+  private crownBlocksTile(c: number, r: number): boolean {
+    return this.crownShadeOf(new Phaser.Geom.Rectangle(c * TR, r * TR, TR, TR)) > 0.3;
+  }
+
   private farmPlotBlock(): string | null {
     const n = GameState.farmPlotIds().length;
     if (n < GameState.farmPlotCap()) {

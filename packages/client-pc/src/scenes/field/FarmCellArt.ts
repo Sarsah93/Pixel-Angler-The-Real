@@ -140,6 +140,36 @@ export class PixBuf {
     }
     for (const [x, y, c] of add) this.set(x, y, c, alpha);
   }
+  /** 402 — 한 칸을 비운다(잎 구멍 · 쪼인 자국 — 밑의 흙이 비친다) */
+  clear(x: number, y: number): void {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    this.px[(y * this.w + x) * 4 + 3] = 0;
+  }
+  /** 402 — 불투명 칸의 경계 상자(없으면 null) */
+  bbox(): { x0: number; y0: number; x1: number; y1: number } | null {
+    let x0 = this.w, y0 = this.h, x1 = -1, y1 = -1;
+    for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+      if (this.alpha(x, y) < 200) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    return x1 < 0 ? null : { x0, y0, x1, y1 };
+  }
+  /** 402 — 처짐(목마름) — 밑동(by) 위 칸이 위로 갈수록 더 아래로 처진다(꼭대기 `amt`px) */
+  droop(by: number, top: number, amt: number): void {
+    const h = Math.max(1, by - top);
+    const src = new Uint8ClampedArray(this.px);
+    this.px.fill(0);
+    for (let y = 0; y < this.h; y++) {
+      const off = y >= by ? 0 : Math.round(Math.pow(Math.min(1, (by - y) / h), 1.6) * amt);
+      const dy = Math.min(by, y + off);
+      for (let x = 0; x < this.w; x++) {
+        const si = (y * this.w + x) * 4;
+        if (!src[si + 3]) continue;
+        const di = (dy * this.w + x) * 4;
+        for (let c = 0; c < 4; c++) this.px[di + c] = src[si + c];
+      }
+    }
+  }
   /** 가로로 기울임(쓰러짐) — 밑동(by) 기준, 위로 갈수록 `k`만큼 비킨다 */
   shear(by: number, k: number): void {
     if (!k) return;
@@ -190,7 +220,14 @@ const SOIL = {
   film: 0x1c1d22, filmLt: 0x4a4c56, straw: 0xd8b860, strawDk: 0xa88a40, compost: 0x2e1e12,
 };
 
-export interface SoilSpec { tilled: boolean; wet: 0 | 1 | 2; compost: boolean; film: boolean; straw: boolean; holes: number[]; seed: number }
+export interface SoilSpec {
+  tilled: boolean; wet: 0 | 1 | 2; compost: boolean; film: boolean; straw: boolean; holes: number[]; seed: number;
+  /** 402 — 흙이 말하는 할 일(목마름 갈라짐 · 고랑 물 고임 · 서리 · 들뜬 흙) */
+  signs?: SoilSign[];
+}
+
+/** 402 — 흙에 보이는 징후 */
+export type SoilSign = 'dry' | 'puddle' | 'frost' | 'heave';
 
 /** 흙 칸 — 일구지 않은 풀밭 · 두둑 두 줄(윗면 · 앞면 · 고랑) · 흙덩이 · 젖음 · 퇴비 · 검은 비닐 · 짚 */
 export function drawSoil(s: SoilSpec): PixBuf {
@@ -257,12 +294,50 @@ export function drawSoil(s: SoilSpec): PixBuf {
       for (let i = 0; i < 4; i++) b.set(x + i, y + (i >> 1) * d, i % 2 ? SOIL.strawDk : SOIL.straw);
     }
   }
+  if (s.signs?.length) soilSigns(b, s.signs, R);
   // 칸 테두리 — 아래 · 오른쪽 그늘 · 위 · 왼쪽 빛(칸 하나가 한 덩이로 읽힌다)
   for (let i = 1; i < T - 1; i++) {
     b.set(i, 1, tone(lighten(SOIL.furrow, 0.1))); b.set(1, i, tone(lighten(SOIL.furrow, 0.08)));
     b.set(i, T - 2, tone(darken(SOIL.furrow, 0.35))); b.set(T - 2, i, tone(darken(SOIL.furrow, 0.3)));
   }
   return b;
+}
+
+/**
+ * 402 — 흙의 징후(아이콘 대신 — 사용자 「그 작은 픽셀 차이라도 유저가 보고 직접 조치를 해야 하도록」).
+ * 목마름 = 두둑 윗면이 바래고 실금이 간다 · 물 고임 = 고랑에 흐린 물 · 서리 = 흰 알갱이 · 들뜬 흙 = 솟은 흙덩이와 그늘.
+ */
+function soilSigns(b: PixBuf, signs: SoilSign[], R: () => number): void {
+  const T = CELL_ART;
+  const beds = [ROW_BACK - 4, ROW_FRONT - 4];
+  if (signs.includes('dry')) {
+    for (const top of beds) for (let y = top; y < top + 6; y++) for (let x = 2; x < T - 2; x++) {
+      if (b.alpha(x, y) && R() < 0.8) b.set(x, y, mix(b.get(x, y), 0xc8a87c, 0.5));
+    }
+    // 실금 — 두둑마다 지그재그 두 줄
+    for (const top of beds) for (let k = 0; k < 2; k++) {
+      let x = 4 + Math.floor(R() * (T - 18)), y = top + 1 + Math.floor(R() * 3);
+      for (let i = 0; i < 10; i++) { b.set(x, y, 0x3a2414); b.set(x, y + 1, 0x8a6a48); x += 1; if (R() < 0.45) y += R() < 0.5 ? -1 : 1; y = Math.max(top, Math.min(top + 5, y)); }
+    }
+  }
+  if (signs.includes('puddle')) {
+    for (const y0 of [ROW_BACK + 6, T - 6]) for (let y = y0; y < y0 + 3; y++) for (let x = 3; x < T - 3; x++) {
+      if (R() < 0.85) b.set(x, y, y === y0 ? 0x8aa6b8 : 0x5a7890);
+    }
+    for (let k = 0; k < 4; k++) b.set(4 + Math.floor(R() * (T - 8)), ROW_BACK + 6, 0xd8e8f0);
+  }
+  if (signs.includes('frost')) {
+    for (let k = 0; k < 46; k++) {
+      const x = 2 + Math.floor(R() * (T - 4)), y = 2 + Math.floor(R() * (T - 4));
+      b.set(x, y, R() < 0.3 ? 0xffffff : 0xdce8f2);
+    }
+  }
+  if (signs.includes('heave')) {
+    for (const top of beds) for (let k = 0; k < 4; k++) {
+      const x = 4 + Math.floor(R() * (T - 10)), y = top + Math.floor(R() * 3);
+      b.rect(x, y - 1, 3, 2, 0xb08a5a); b.set(x, y - 2, 0xc8a070); b.rect(x, y + 1, 3, 1, 0x3a2414);
+    }
+  }
 }
 
 // ── 포기 ──────────────────────────────────────
@@ -301,7 +376,24 @@ export interface PlantSpec {
   seeded: boolean;
   resting: boolean;
   drying?: { bulb: boolean; dry: boolean; bulbCol: RGB };
+  /** 402 — 할 일을 그림이 말한다(`CropSign`) */
+  signs?: CropSign[];
 }
+
+/**
+ * 402 — 작물 그림의 징후(아이콘 대신). 한 칸에 여럿이 겹칠 수 있다.
+ * - `wilt` 목마름: 잎이 처지고 색이 바랜다
+ * - `flop` 지주 · 유인 · 유인망: 포기가 한쪽으로 기운다
+ * - `pale` 웃거름 · 아랫잎: 아랫잎이 누렇다 · `chlor` 산도: 잎살이 노랗고 잎맥만 초록
+ * - `tuber` 북주기: 덩이가 흙 위로 드러난다 · `bugs` 벌레: 흰나비 · 잎 구멍 · `birds` 새: 참새 · 쪼인 자국
+ * - `crowd` 솎기: 촘촘한 싹 · `sucker` 곁순: 밑동 곁가지 · `tip` 순지르기: 웃자란 순 · `bolt` 꽃대: 솟은 꽃대
+ * - `bud` 첫 꽃: 갈림목의 흰 꽃 · `flower` 인공수분: 열매 없는 노란 꽃 · `fruitset` 열매 솎기: 다닥다닥 어린 열매
+ * - `leggy` 가지치기: 엇갈려 뻗은 가지 · `runner` 런너: 기는 줄기 끝 새끼 포기 · `open` 배추 묶기: 벌어진 겉잎
+ * - `spots` 방제 철: 옅은 반점
+ */
+export type CropSign =
+  | 'wilt' | 'flop' | 'pale' | 'chlor' | 'tuber' | 'bugs' | 'birds' | 'crowd' | 'sucker' | 'tip'
+  | 'bolt' | 'bud' | 'flower' | 'fruitset' | 'leggy' | 'runner' | 'open' | 'spots';
 
 const STEM = 0x4a7a2c, STEM_WOOD = 0x6a4a2c;
 
@@ -322,11 +414,15 @@ export function drawPlants(p: PlantSpec): PixBuf {
     return b;
   }
   if (p.trellis) drawTrellis(b, ox, oy);
+  const sg = new Set<CropSign>(p.signs ?? []);
   const slots = plantSlots(p.n);
   for (const [dx, by] of slots) {
     const one = new PixBuf(PLANT_W, PLANT_H);
-    drawOne(one, p, ox + dx, oy + by, rng(p.seed * 7 + dx * 13 + by));
-    if (p.lean) one.shear(oy + by, p.lean * 0.7);
+    const R1 = rng(p.seed * 7 + dx * 13 + by);
+    drawOne(one, p, ox + dx, oy + by, R1);
+    if (sg.size) plantSigns(one, p, sg, ox + dx, oy + by, R1);
+    const lean = p.lean || (sg.has('flop') ? 0.45 : 0);
+    if (lean) one.shear(oy + by, lean * 0.7);
     // 땅에 닿는 그림자(포기 밑 납작한 짙은 점)
     groundShadow(b, ox + dx, oy + by, 3 + Math.round(p.k * 5));
     one.rim();
@@ -348,7 +444,138 @@ export function drawPlants(p: PlantSpec): PixBuf {
       if (b.alpha(x, y) >= 200 && !b.alpha(x, y - 1) && R() < 0.55) b.set(x, y, 0xe8f4ff);
     }
   }
+  if (sg.size) cellSigns(b, p, sg, ox, oy, R);
   return b;
+}
+
+const lum = (c: RGB): number => (r8(c) * 3 + g8(c) * 6 + b8(c)) / 10;
+const greenish = (c: RGB): boolean => g8(c) > r8(c) + 6 && g8(c) >= b8(c);
+
+/** 잎 칸 하나를 고른다(위쪽 반 · 안쪽 — 둘레가 다 잎인 칸) */
+function leafPixel(b: PixBuf, R: () => number, x0: number, y0: number, x1: number, y1: number): [number, number] | null {
+  for (let t = 0; t < 120; t++) {
+    const x = x0 + Math.floor(R() * (x1 - x0 + 1)), y = y0 + Math.floor(R() * (y1 - y0 + 1));
+    if (b.alpha(x, y) >= 200 && b.alpha(x - 1, y) >= 200 && b.alpha(x + 1, y) >= 200 && b.alpha(x, y - 1) >= 200 && greenish(b.get(x, y))) return [x, y];
+  }
+  return null;
+}
+
+/** 402 — 포기 하나의 징후(테두리 · 음영 전에 — 더한 것도 같은 테를 두른다) */
+function plantSigns(b: PixBuf, p: PlantSpec, sg: Set<CropSign>, x: number, by: number, R: () => number): void {
+  const bb = b.bbox();
+  if (!bb) return;
+  const top = bb.y0, h = Math.max(4, by - top);
+  const leafLt = lighten(p.leaf, 0.22);
+  if (sg.has('pale') || sg.has('chlor')) {
+    const rib = lum(darken(p.leaf, 0.12));
+    for (let y = top; y <= by; y++) for (let xx = bb.x0; xx <= bb.x1; xx++) {
+      if (b.alpha(xx, y) < 200) continue;
+      const c = b.get(xx, y);
+      if (!greenish(c)) continue;
+      if (sg.has('pale') && y > top + h * 0.55) b.set(xx, y, mix(c, 0xd8c048, 0.62));
+      else if (sg.has('chlor') && lum(c) > rib) b.set(xx, y, mix(c, 0xdcd450, 0.5));
+    }
+  }
+  if (sg.has('sucker')) {
+    for (const s of [-1, 1]) {
+      b.line(x, by - 2, x + s * 3, by - 4, STEM);
+      b.leaf(x + s * 3, by - 4, s > 0 ? -0.5 : -Math.PI + 0.5, 4.5, 1.6, lighten(p.leaf, 0.32), false);
+    }
+  }
+  if (sg.has('tip')) {
+    b.line(x, top + 1, x + 1, top - 6, STEM);
+    for (const s of [-1, 1]) b.leaf(x + 1, top - 5, s > 0 ? -0.9 : -Math.PI + 0.9, 2.5, 1, leafLt, false);
+  }
+  if (sg.has('bolt')) {
+    b.line(x + 1, by - Math.round(h * 0.4), x + 2, top - 7, 0x7aa848);
+    for (const [fx, fy, c] of [[1, -8, 0xfafae8], [3, -8, 0xfafae8], [2, -9, 0xffffff], [2, -8, 0xe8c840]] as const) b.set(x + fx, top + fy, c);
+  }
+  if (sg.has('bud')) {
+    const fy = by - Math.round(h * 0.5);
+    b.rect(x + 1, fy - 1, 2, 2, 0xfafaf0); b.set(x + 2, fy - 1, 0xe8d050);
+  }
+  if (sg.has('flower')) {
+    for (let k = 0; k < 3; k++) {
+      const at = leafPixel(b, R, bb.x0, top, bb.x1, by - 1);
+      if (!at) break;
+      const [fx, fy] = at;
+      for (const [ax, ay] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) b.set(fx + ax, fy + ay, 0xf4d040);
+      b.set(fx, fy, 0xd87a20);
+    }
+  }
+  if (sg.has('fruitset')) {
+    const cy = p.shape === 'vine' || p.shape === 'strawberry' ? by - 3 : by - Math.round(h * 0.45);
+    for (let k = 0; k < 5; k++) { const fx = x - 5 + k * 2.4, fy = cy + (k % 2 ? -2 : 1); b.ball(fx, fy, 1.5, 1.3, 0xd8e888); b.set(fx, fy, 0x6a9a3a); }
+  }
+  if (sg.has('leggy')) {
+    const mid = by - Math.round(h * 0.6);
+    b.line(x, mid, bb.x0 - 3, top - 4, STEM_WOOD);
+    b.line(x + 1, mid, bb.x1 + 3, top - 2, STEM_WOOD);
+    b.leaf(bb.x0 - 3, top - 4, -Math.PI + 0.6, 2.5, 1, p.leaf, false);
+    b.leaf(bb.x1 + 3, top - 2, -0.6, 2.5, 1, p.leaf, false);
+  }
+  if (sg.has('runner')) {
+    for (const s of [-1, 1]) {
+      const ex = x + s * 15, ey = by + 2;
+      b.line(x, by - 1, ex, ey, 0x9a5a3a);
+      for (const da of [-0.7, 0, 0.7]) b.leaf(ex, ey, -Math.PI / 2 + da, 2, 1, p.leaf, false);
+    }
+  }
+  if (sg.has('open')) {
+    for (const a of [-0.08, Math.PI + 0.08]) b.leaf(x, by - 2, a, 10, 3, darken(p.leaf, 0.2));
+  }
+  if (sg.has('tuber')) {
+    for (const s of [-1, 1]) { b.ball(x + s * 4, by, 2.2, 1.6, 0xc8b070); b.set(x + s * 4, by - 1, 0x9ab060); b.set(x + s * 4 - 1, by - 1, 0xa8b868); }
+  }
+  if (sg.has('wilt')) {
+    for (let y = top; y <= by; y++) for (let xx = bb.x0; xx <= bb.x1; xx++) {
+      if (b.alpha(xx, y) >= 200 && greenish(b.get(xx, y))) b.set(xx, y, mix(b.get(xx, y), 0xa8a870, 0.32));
+    }
+    b.droop(by, top, Math.max(2, Math.round(h * 0.18)));
+  }
+}
+
+/** 402 — 칸 전체의 징후(테두리를 두른 뒤 — 벌레 · 새 · 촘촘한 싹 · 반점) */
+function cellSigns(b: PixBuf, p: PlantSpec, sg: Set<CropSign>, ox: number, oy: number, R: () => number): void {
+  const bb = b.bbox();
+  if (!bb) return;
+  if (sg.has('bugs')) {
+    for (let k = 0; k < 5; k++) {
+      const at = leafPixel(b, R, bb.x0, bb.y0, bb.x1, bb.y1);
+      if (at) { b.clear(at[0], at[1]); if (R() < 0.5) b.clear(at[0] + 1, at[1]); }
+    }
+    for (let k = 0; k < 2; k++) {
+      const fx = bb.x0 + 2 + Math.floor(R() * Math.max(1, bb.x1 - bb.x0 - 4)), fy = Math.max(2, bb.y0 - 2 - Math.floor(R() * 4));
+      b.set(fx - 1, fy - 1, 0xffffff); b.set(fx + 1, fy - 1, 0xffffff);
+      b.set(fx - 1, fy, 0xe8e8e0); b.set(fx + 1, fy, 0xe8e8e0); b.set(fx, fy, 0x2a2a2a);
+    }
+  }
+  if (sg.has('birds')) {
+    for (let k = 0; k < 4; k++) { const at = leafPixel(b, R, bb.x0, bb.y0, bb.x1, bb.y1); if (at) b.clear(at[0], at[1]); }
+    // 참새 한 마리 — 포기 위 오른쪽(머리 왼쪽)
+    const sx = Math.min(PLANT_W - 6, bb.x1 - 2), sy = Math.max(4, bb.y0 - 1);
+    const sp: [number, number, RGB][] = [
+      [0, -3, 0x6a4a30], [1, -3, 0x6a4a30], [-1, -2, 0x2a2a2a], [0, -2, 0xf0e8d8], [1, -2, 0x6a4a30],
+      [0, -1, 0x9a7a54], [1, -1, 0x8a6a4a], [2, -1, 0x8a6a4a], [3, -1, 0x5a3a22], [1, 0, 0xd8c8a8], [2, 0, 0x8a6a4a], [4, -2, 0x5a3a22],
+    ];
+    for (const [ax, ay, c] of sp) b.set(sx + ax, sy + ay, c);
+  }
+  if (sg.has('crowd')) {
+    const t = new PixBuf(PLANT_W, PLANT_H);
+    for (let k = 0; k < 9; k++) {
+      const sx = ox - 16 + Math.floor(R() * 32), sy = oy + (k % 2 ? ROW_BACK : ROW_FRONT) - CELL_ART - 1;
+      t.set(sx, sy, STEM); t.set(sx - 1, sy - 1, lighten(p.leaf, 0.15)); t.set(sx + 1, sy - 1, p.leaf); t.set(sx, sy - 2, lighten(p.leaf, 0.25));
+    }
+    t.outline(0.5);
+    b.over(t);
+  }
+  if (sg.has('spots')) {
+    for (let k = 0; k < 9; k++) {
+      const at = leafPixel(b, R, bb.x0, bb.y0, bb.x1, bb.y1);
+      if (!at) break;
+      b.set(at[0], at[1], 0x7a5a30); b.set(at[0] + 1, at[1], 0x9a7040); b.set(at[0], at[1] - 1, 0xc8c060);
+    }
+  }
 }
 
 function groundShadow(b: PixBuf, cx: number, by: number, w: number): void {

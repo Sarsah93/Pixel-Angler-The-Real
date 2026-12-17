@@ -635,6 +635,11 @@ export interface FarmCellState {
   interimDone?: boolean;
   /** 이번 작기 퇴비 */
   compost?: boolean;
+  /**
+   * 402차 — 나무 그늘이 덮은 몫(0..1 · 칸 넓이 중 갓 아래). 클라이언트가 나무 갓 자리로 맞춘다.
+   * 그늘을 좋아하지 않는 작물은 그만큼 더디게 자란다(`FARM_TUNING.shadeSlow`). 없으면 0.
+   */
+  shade?: number;
   /** 마지막으로 계산한 시각(ms) */
   lastMs: number;
   /** 물이 말라 멈춘 시간 누적(h) — 표시용 */

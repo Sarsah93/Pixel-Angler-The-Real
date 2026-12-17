@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-17 401 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-17 402 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-17 401차) — 텃밭 칸 · 작물 필드 그림을 1px로**
+**최근 변경 (2026-12-17 402차) — 텃밭 칸 아이콘 걷기 · 그림 징후 · 칸 카드 · 나무 그늘**
+
+- 사용자 캡처 「아이콘으로 띄우지 않고 … 스스로 파악하고 필요한 조치를」 — 칸 위 아이콘은 기본 끔 · 할 일은 작물 · 흙 그림 징후(`CARE_SIGN` · `CropSign` 18 · `SoilSign` 4).
+- 칸 카드(`ui/FarmCellCard.ts` — 밟으면 · 설정 「놀이」에서 [F]로) · 나무 그늘(설치 막기 · 갓 비침 · core `shade` · `likesShade` · 자람 −35%) · 키 큰 칸 비침.
+- 상세: [402 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-402-farm-signs-cell-card-shade.md).
+
+**이전 변경 (2026-12-17 401차) — 텃밭 칸 · 작물 필드 그림을 1px로**
 
 - 사용자 「텃밭들과 작물들이 탑다운 필드에 표시될 때, 너무 그래픽 퀄리티가 별로야」 — 칸 그림이 20단위 × 2배(2px 입자)라 1px 마당과 따로 놀았다.
 - `scenes/field/FarmCellArt.ts` — 칸 40px 버퍼에 제 크기로 · 셀아웃 테두리 · 세 단 음영 · 두둑 · 열매 · 터널 · 상태 열쇠로 텍스처 한 번 굽기.
@@ -346,9 +352,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 가까워진 뒤의 말 — 우호도 「따뜻함」 이상이면 대본 줄 뒤에 한 구절(`TalkLineBeat.nearKo` · core `talksNear` · 일곱 인물 15줄).
 - 상세: [400 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-400-dialogue-answers-near-lines.md).
 
-**이전 변경 (2026-12-17 399차) — 숙련도 보이기 · 미리 익힌 몫 · 능력 괄호 지문 빼기**
-
-- 능력 괄호 지문 열 곳 → 세상 속 감각 한 줄 · 숙련도는 머리 위 · 오른쪽 알림 · 보상 카드(기술 이름)로 보인다(`ProfFeed` · `GameState.onProfGain`).
-- 행동 몫은 행동 이름으로 1분 묶음 · 단계 오름만 크게 · 배우지 않은 기술의 이야기 몫은 `profBank`(배우는 순간 붙음).
-- 이름표 옆 하트 — 오를 때만(399(2) · `AffinityHeart` · `StoryStore.onAffinityUp`) · 집 · 가게 안은 머리 위 오른쪽(399(3)).
-- 상세: [399 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-399-proficiency-display-bank.md).

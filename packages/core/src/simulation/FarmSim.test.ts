@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   newFarmPlot, plantCell, advanceCell, harvestCell, interimHarvestCell, interimOpen, cellReady, canPlant, speedMultOf,
   producePrice, cropDailyValue, climateRainAt, kstMonthOf, waterCell, compostCell, gradeOf, FARM_TUNING,
-  cropTier, cropGate, cropGateBlock, CROP_CARE_KO, cellDays,
+  cropTier, cropGate, cropGateBlock, CROP_CARE_KO, cellDays, likesShade,
 } from './FarmSim.js';
 import { cultivationOf, waterBandOf } from '../db-schema/CropCultivationDatabase.js';
 import {
@@ -448,5 +448,20 @@ describe('237차 — 작물 난이도 단계 · 기를 자격', () => {
     expect(LICENSE_DATABASE.find((l) => l.type === 'farmland_use')!.category).toBe('farming');
     expect(SKILL_BONUS_EXCLUDED_LICENSES).toContain('organic_farming');
     expect(skillPointsFromLicenses(LICENSE_DATABASE.map((l) => l.type))).toBe(SKILL_LICENSE_BONUS_TOTAL_PT);
+  });
+});
+
+describe('402 — 나무 그늘', () => {
+  it('볕 작물은 갓 아래 몫만큼 더디고, 그늘 작물은 그대로다', () => {
+    const tomato = getCrop('tomato')!;
+    const open = speedMultOf(tomato, {}, { site: 'plot', facilities: [] }, 6);
+    const half = speedMultOf(tomato, { shade: 0.5 }, { site: 'plot', facilities: [] }, 6);
+    const full = speedMultOf(tomato, { shade: 1 }, { site: 'plot', facilities: [] }, 6);
+    expect(half).toBeCloseTo(open * (1 - FARM_TUNING.shadeSlow * 0.5));
+    expect(full).toBeCloseTo(open * (1 - FARM_TUNING.shadeSlow));
+    const shadeCrop = CROP_DATABASE.find((c) => likesShade(c));
+    expect(shadeCrop).toBeTruthy();
+    expect(speedMultOf(shadeCrop!, { shade: 1 }, { site: 'plot', facilities: ['shade'] }, 5)).toBeCloseTo(speedMultOf(shadeCrop!, {}, { site: 'plot', facilities: ['shade'] }, 5));
+    expect(likesShade(tomato)).toBe(false);
   });
 });

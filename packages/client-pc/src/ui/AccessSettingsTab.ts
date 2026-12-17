@@ -18,6 +18,7 @@ import {
 import { cv, drawBlockedX, drawHatch, shapeCuesOn, type ColorVisionMode } from './ColorAssist.js';
 import { paintOptionButton } from './HudPanelStyle.js';
 import { UI, UI_TEXT } from './UiTheme.js';
+import type { FarmCardMode, FarmMarks } from './FarmPrefs.js';
 
 /** 설정 씬이 넘기는 손잡이 */
 export interface AccessTabHost {
@@ -274,4 +275,26 @@ function signalPreview(host: AccessTabHost, x: number, y: number, w: number): vo
     g.fillStyle(cv(c), 1);
     g.fillCircle(dx0 + 8 + i * 18, top + cell / 2, 6);
   });
+}
+
+/**
+ * 402차 — 「놀이」 탭: 텃밭 표시 · 텃밭 칸 카드(사용자 「설정 창에서 조절할 수 있도록」).
+ * 접근성 탭은 아래 경계까지 차 있어(낚시 싸움 도움 줄) 새 탭으로 둔다 — 같은 고르기 줄(`optionRow`)을 쓴다.
+ */
+export function renderPlayTab(host: AccessTabHost, panelX: number, panelY: number): void {
+  const { scene, container, settings } = host;
+  const x = panelX + 32;
+  let y = panelY + 110;
+  const sec = scene.add.text(x, y, '텃밭', { fontFamily: FONT, fontSize: '15px', color: UI_TEXT.accent, fontStyle: 'bold' });
+  container.add(sec);
+  y += 28;
+  y = optionRow<FarmMarks>(host, x, y, '텃밭 표시', '그림만이면 잎과 흙의 모습으로 할 일을 알아봅니다.', [
+    { value: 'art', label: '그림만' },
+    { value: 'pip', label: '모서리 점' },
+    { value: 'icon', label: '할 일 그림' },
+  ], settings.farmMarks ?? 'art', (v) => { settings.farmMarks = v; host.commit(); host.rerender(); });
+  optionRow<FarmCardMode>(host, x, y, '텃밭 칸 카드', '칸의 단계와 물기, 할 일을 밭 옆에 띄웁니다.', [
+    { value: 'step', label: '밟으면' },
+    { value: 'key', label: '[F]를 누를 때' },
+  ], settings.farmCard ?? 'step', (v) => { settings.farmCard = v; host.commit(); host.rerender(); });
 }

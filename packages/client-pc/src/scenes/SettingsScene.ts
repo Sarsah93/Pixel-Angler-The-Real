@@ -19,8 +19,9 @@ import { refreshAudioVolumes, playUiClick } from '../audio/Sfx.js';
 import { VoiceTyper } from '../audio/Voice.js';
 import { GUIDE_VOICE } from '@tra/core';
 import { DEFAULT_CURSOR_OPTIONS, applyCursorOptions, type CursorEdge, type CursorOptions, type CursorScale, type CursorStyle } from '../ui/GameCursor.js';
-import { renderAccessTab } from '../ui/AccessSettingsTab.js';
+import { renderAccessTab, renderPlayTab } from '../ui/AccessSettingsTab.js';
 import { cv, cvCss, setColorVisionMode, setShapeCues, type ColorVisionMode } from '../ui/ColorAssist.js';
+import { setFarmPrefs, type FarmCardMode, type FarmMarks } from '../ui/FarmPrefs.js';
 import { UI, UI_TEXT, loadUiFonts, setUiFontMode } from '../ui/UiTheme.js';
 import { setSharpPresent, setIntegerScale } from '../ui/SharpPresent.js';
 import { paintHudPanel, paintTitleMark, titleColor, paintInsetSlot, paintOptionButton, paintPixelCheck, paintPixelClose, paintPixelSwitch } from '../ui/HudPanelStyle.js';
@@ -101,6 +102,10 @@ export interface GameSettings {
   fightAssist: boolean;
   /** 373 C(2) 1인칭 3D 화면을 고운 점(1px · 1280×720)으로 — 기본은 굵은 점(2px · 640×360). 느려지면 저절로 굵은 점으로 돌아간다 */
   fp3dFinePx?: boolean;
+  /** 402 텃밭 표시 — 그림만(기본) · 모서리 점 · 할 일 그림(`ui/FarmPrefs`) */
+  farmMarks?: FarmMarks;
+  /** 402 텃밭 칸 카드 — 밟으면 뜸(기본) · [F]를 누를 때만 */
+  farmCard?: FarmCardMode;
   /** 374(2) 화면 흔들림(놓친 순간 · 장비 고장 · 해루질 · 입질 손맛 · 1인칭 고기 몸부림) — 끄면 흔들지 않는다. 옛 설정본에는 없다 → 켬 */
   screenShake?: boolean;
 }
@@ -132,6 +137,7 @@ const DEFAULT_SETTINGS: GameSettings = {
 export function applyColorAssist(st: GameSettings): void {
   setColorVisionMode(st.colorVision);
   setShapeCues(st.shapeCues === true);
+  setFarmPrefs(st.farmMarks, st.farmCard);   // 402
 }
 
 /** 251차 — 설정값 → 포인터 옵션(저장본 값이 이상하면 기본값) */
@@ -231,7 +237,7 @@ const HOTKEY_SECTIONS: HotkeySection[] = [
 // ─────────────────────────────────────────────
 /** 설정 창 높이 — 373 B에 560 → 600(접근성 탭 「낚시 싸움 도움」 줄이 아래 경계를 넘었다) */
 const SETTINGS_PANEL_H = 600;
-type SettingsTab = 'hotkey' | 'display' | 'audio' | 'language' | 'access';   // 371(2) 「낚시」 탭(낚싯대 · 릴 핸들 위치)은 없앴다 — 장비창 손 칸이 정한다
+type SettingsTab = 'hotkey' | 'display' | 'audio' | 'language' | 'access' | 'play';   // 371(2) 「낚시」 탭(낚싯대 · 릴 핸들 위치)은 없앴다 — 장비창 손 칸이 정한다
 
 /** 탭 순서 · 이름 — 251차 「접근성」 추가(탭 6개 · 폭 120) */
 const TAB_DEFS: readonly { id: SettingsTab; label: string }[] = [
@@ -240,6 +246,7 @@ const TAB_DEFS: readonly { id: SettingsTab; label: string }[] = [
   { id: 'audio', label: '음향' },
   { id: 'language', label: '언어' },
   { id: 'access', label: '접근성' },
+  { id: 'play', label: '놀이' },   // 402 — 텃밭 표시 · 칸 카드
 ];
 const TAB_W = 120;
 const TAB_GAP = 8;
@@ -377,6 +384,7 @@ export class SettingsScene extends Phaser.Scene {
       case 'audio':    this.renderAudioTab(); break;
       case 'language': this.renderLanguageTab(); break;
       case 'access':   this.renderAccessTab(); break;
+      case 'play':     this.renderPlayTab(); break;
     }
   }
 
@@ -858,6 +866,21 @@ export class SettingsScene extends Phaser.Scene {
       commit: () => {
         saveSettings(this.settings);
         applyCursorOptions(this.game, cursorOptionsOf(this.settings));
+        applyColorAssist(this.settings);
+        this.game.events.emit('a11y-changed');
+      },
+      rerender: () => { this.contentContainer.removeAll(true); this.renderTab(); },
+    }, (GAME_WIDTH - 800) / 2, (GAME_HEIGHT - SETTINGS_PANEL_H) / 2);
+  }
+
+  // ── 놀이 탭 (402차 — 텃밭 표시 · 칸 카드) ──────────────
+  private renderPlayTab(): void {
+    renderPlayTab({
+      scene: this,
+      container: this.contentContainer,
+      settings: this.settings,
+      commit: () => {
+        saveSettings(this.settings);
         applyColorAssist(this.settings);
         this.game.events.emit('a11y-changed');
       },
