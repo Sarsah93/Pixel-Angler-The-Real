@@ -149,6 +149,7 @@ import { JournalPanel } from '../ui/JournalPanel.js';
 import { addPixelIcon } from '../ui/PixelIcon.js';
 import { FarmPanel } from '../ui/FarmPanel.js';
 import { FarmFieldSystem } from './field/FarmFieldSystem.js';
+import { bakeTexture, drawPlotBase } from './field/FarmCellArt.js';   // 401차 — 텃밭 바탕 1px
 import { worldLabelStyle } from '../ui/WorldLabel.js';
 import { DeliveryDrops } from './field/DeliveryDrops.js';
 import { FarmStore, createFarmViewStore, type FarmStoreImpl } from '../store/FarmStore.js';
@@ -7280,6 +7281,8 @@ export class RegionFieldScene extends Phaser.Scene {
     const key = this.objTexKey(type, o);
     if (this.textures.exists(key)) return;
     const fw = o.fw ?? 1, fh = o.fh ?? 1;
+    // 401차 — 텃밭 바탕은 1px(칸 틈 흙 + 둘레 나무틀 — 칸 그림 `FarmCellArt`와 같은 입자)
+    if (type === 'farmPlot') { bakeTexture(this, key, () => drawPlotBase(fw * TR, fh * TR)); return; }
     const g = this.add.graphics();
     let w = TR, h = TR;
     /** 2px 그레인 점 — 지면과 같은 격자에 얹는다 */
@@ -7435,15 +7438,6 @@ export class RegionFieldScene extends Phaser.Scene {
         for (let y = 4; y < 20; y += 2) { dot(2, y, 0x8a6a44); dot(4, y, 0x6f5233); dot(16, y, 0x8a6a44); dot(18, y, 0x6f5233); }
         for (let x = 0; x < TR; x += 2) { dot(x, 8, 0x8a6a44); dot(x, 10, 0x6f5233); dot(x, 14, 0x8a6a44); dot(x, 16, 0x6f5233); }
         groundShadow(TR / 2, 20, 8);
-        break;
-      }
-      case 'farmPlot': {
-        w = fw * TR; h = fh * TR;
-        for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
-          dot(x, y, (y % 8 < 4) ? 0x6a4a2c : 0x5c3f24);             // 이랑/고랑
-        }
-        spec(0, 0, w, h, 0x7d5a35, 0.18, 5);                        // 갈린 흙 알갱이
-        for (let y = 2; y < h; y += 8) for (let x = 4; x < w; x += 8) { dot(x, y, 0x4e8a46); dot(x + 2, y, 0x3f7539); }
         break;
       }
       case 'aquarium_live': {

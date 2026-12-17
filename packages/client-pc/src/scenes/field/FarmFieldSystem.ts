@@ -4,7 +4,7 @@
  *              (사용자 「땅 개간 · 관리 · 씨뿌리기 · 모종 심기 등 모든 상호작용을 스타듀밸리처럼 칸 당 작물에 대해 연출과 동적 UI로 —
  *              미니게임은 해당 칸에서 상호작용 시 팝업, 끝나면 완료된 상태가 탑다운 칸에 보이게」)
  *
- * ── 칸 그림(247차 2차 — 한 칸 = 2×2 타일 · 40px. 그림은 20단위로 그려 컨테이너 배율 2로 키운다 = 맵과 같은 2px 입자) ──
+ * ── 칸 그림(247차 2차 — 한 칸 = 2×2 타일 · 40px. 401차부터 1px로 굽는다 — `FarmCellArt` · 셀아웃 테두리 · 세 단 음영 · 같은 상태는 한 텍스처) ──
  *  사용자 「한 칸이 캐릭터 머리보다 작아 어느 칸인지 알기 어렵다 — 2×2를 한 칸으로 · 그림도 키우고 · 밟은 칸 테두리만 약하게」.
  *  구세이브의 4×3 타일 구획(한 칸 = 1타일)은 씬이 자리가 나면 넓히고, 못 넓히면 1배로 그린다(칸 크기 = 발자국 ÷ 칸 수).
  *  흙(풀밭 · 일군 이랑 · 젖은 흙 · 퇴비 · 검은 비닐 · 짚) → 작물(모양 13가지 × 자람 · 익은 열매 · 쓰러짐 · 병 반점 · 벌레) →
@@ -46,6 +46,7 @@ import { maybeStartTour, type TourOptions } from '../../ui/GuideTour.js';
 import { shapeOf, type Shape } from '../../data/CropShapes.js';
 import { FARM_WORM_TEX } from '../../data/ForageTextures.js';
 import { GAME_WIDTH } from '../../PhaserConfig.js';
+import { CELL_ART, bakeTexture, hashStr, plantSlots, drawSoil as drawSoilArt, drawPlants as drawPlantArt, drawDeco as drawDecoArt, type SoilSpec, type PlantSpec, type DecoSpec } from './FarmCellArt.js';
 import { t as tl } from '../../i18n/I18n.js';
 import type { InteractOption } from '../../ui/InteractChoicePanel.js';
 import { playSfx } from '../../audio/SfxBank.js';
@@ -78,11 +79,11 @@ interface FarmTarget { o: MapObject; idx: number }
 
 interface CellView {
   soil: Phaser.GameObjects.Container;
-  soilG: Phaser.GameObjects.Graphics;
+  soilImg: Phaser.GameObjects.Image;
   plant: Phaser.GameObjects.Container;
-  plantG: Phaser.GameObjects.Graphics;
+  plantImg: Phaser.GameObjects.Image;
   deco: Phaser.GameObjects.Container;
-  decoG: Phaser.GameObjects.Graphics;
+  decoImg: Phaser.GameObjects.Image;
   sig: string;
   decoSig: string;
   ind?: Phaser.GameObjects.Image;
@@ -103,17 +104,13 @@ const HARVEST_TOOLS = new Set([SICKLE_ID, HARVEST_SCISSORS_ID, FORK_ID]);
 const POUR_MS = { normal: 420, deep: 1000 };
 /** 손 닿는 거리 — 칸 크기의 배수(발에서 그 칸 가운데까지 · 왼쪽 클릭) */
 const REACH = 1.6;
-/** 칸 그림 단위 — 그림은 한 칸 = 20으로 그리고 실제 칸 크기(타일 × 칸 타일 수)에 맞춰 키운다 */
-const ART = 20;
+/** 칸 그림 단위 — 401차부터 한 칸 = 40(1px 굽기 · `FarmCellArt`) · 칸이 다르면 컨테이너 배율로 맞춘다 */
+const ART = CELL_ART;
 /** 사람 깊이는 몸 y(= 발 − 9)로 센다(`RegionFieldScene.PLAYER_FOOT_OFFSET`) — 포기 깊이를 같은 자로 맞춘다 */
 const FEET_OFFSET = 9;
 
 // ── 색 ──
-const C = {
-  grass: 0x4f6a34, grassHi: 0x6a8a44, soil: 0x6a4a2c, soilWet: 0x4a3220, soilMid: 0x5a3e26, ridge: 0x8a6038, ridgeWet: 0x5c4028,
-  furrow: 0x553a22, furrowWet: 0x3a2616, leaf: 0x5cb84a, leafDark: 0x3f8a34, stem: 0x3a6a2a, wood: 0x8a6038, woodDark: 0x5a3a22,
-  tie: 0xf0e0b0, film: 0x15161a, straw: 0xd8b860, net: 0xe8f0f4, weed: 0x2f6a24,
-};
+const C = { leaf: 0x6cbc48 };
 
 function produceColor(crop: CropDef, cell: FarmCellState): number {
   const ripe = ripeStageOf(cell, crop);
@@ -149,18 +146,6 @@ function plantsInCell(shape: Shape, crop: CropDef, cell: FarmCellState): number 
   if (shape === 'grass') return 4;
   return 3;
 }
-const SLOTS: Record<number, number[]> = { 1: [0], 2: [-4, 4], 3: [-6, 0, 6], 4: [-7, -2, 3, 8] };
-
-/** 픽셀 덩어리(가로 반지름 rx · 세로 반지름 ry) — 줄마다 사각형(테두리가 흐려지지 않게) */
-function blob(g: Phaser.GameObjects.Graphics, cx: number, cy: number, rx: number, ry: number, color: number): void {
-  g.fillStyle(color, 1);
-  const r = Math.max(1, Math.round(ry));
-  for (let yy = -r; yy <= r; yy++) {
-    const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (yy / (r + 0.5)) ** 2)));
-    g.fillRect(Math.round(cx - w), Math.round(cy + yy), w * 2 + 1, 1);
-  }
-}
-
 export class FarmFieldSystem {
   /** 306차 — 지금 그리는 텃밭 저장소(남의 집 구경 중이면 집주인이 보낸 집 모습) */
   private get fs(): FarmStoreImpl { return this.host.store?.() ?? FarmStore; }
@@ -243,16 +228,16 @@ export class FarmFieldSystem {
       for (let i = 0; i < FARM_CELLS; i++) {
         const { x: x0, y: y0, s: cs } = this.cellRect(o, i);
         const sc = this.host.scene;
-        const soilG = sc.add.graphics();
-        const soil = sc.add.container(x0, y0, [soilG]).setScale(k).setDepth(6.02 + y0 * (Y_SORT.k * 0.01));
+        const soilImg = sc.add.image(0, 0, '__DEFAULT').setOrigin(0, 0);
+        const soil = sc.add.container(x0, y0, [soilImg]).setScale(k).setDepth(6.02 + y0 * (Y_SORT.k * 0.01));
         // 포기 · 지주는 서 있는 물건이다 — 사람과 같은 깊이 규칙(20 + 몸 y × 0.001)으로 앞뒤를 가린다:
         //   밑동이 사람 발보다 아래(화면 아래)면 사람 앞에 선다 → 밟고 선 칸의 작물이 사람에 가려 안 보이던 것을 막는다
         const yd = 20 + (y0 + cs - FEET_OFFSET) * Y_SORT.k;
-        const plantG = sc.add.graphics();
-        const plant = sc.add.container(x0 + cs / 2, y0 + cs, [plantG]).setScale(k).setDepth(yd);
-        const decoG = sc.add.graphics();
-        const deco = sc.add.container(x0 + cs / 2, y0 + cs, [decoG]).setScale(k).setDepth(yd + 0.00005);
-        vs.push({ soil, soilG, plant, plantG, deco, decoG, sig: '', decoSig: '' });
+        const plantImg = sc.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setVisible(false);
+        const plant = sc.add.container(x0 + cs / 2, y0 + cs, [plantImg]).setScale(k).setDepth(yd);
+        const decoImg = sc.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 1).setVisible(false);
+        const deco = sc.add.container(x0 + cs / 2, y0 + cs, [decoImg]).setScale(k).setDepth(yd + 0.00005);
+        vs.push({ soil, soilImg, plant, plantImg, deco, decoImg, sig: '', decoSig: '' });
       }
       this.views.set(o.instanceId, vs);
     }
@@ -264,11 +249,18 @@ export class FarmFieldSystem {
       const sig = this.cellSig(o.instanceId, i, c);
       if (sig !== v.sig) {
         v.sig = sig;
-        this.drawSoil(v.soilG, c);
-        this.drawPlant(v.plantG, o.instanceId, i, c);
+        v.soilImg.setTexture(this.soilKey(c, i));
+        const pk = this.plantKey(o.instanceId, i, c);
+        if (pk) v.plantImg.setTexture(pk);
+        v.plantImg.setVisible(!!pk);
       }
       const decoSig = this.decoSig(c);
-      if (decoSig !== v.decoSig) { v.decoSig = decoSig; this.drawDeco(v.decoG, c); }
+      if (decoSig !== v.decoSig) {
+        v.decoSig = decoSig;
+        const dk = this.decoKey(c);
+        if (dk) v.decoImg.setTexture(dk);
+        v.decoImg.setVisible(!!dk);
+      }
       // 지금 할 것 하나 — 칸 오른쪽 위 모서리의 색 점(거둘 때 초록 · 털 때 금빛 · 할 일 주황 · 목마름 파랑).
       //   16px 아이콘은 20px 칸 위로 올리면 윗줄 칸을 덮어 어느 칸 것인지 헷갈린다 — 자세한 것은 겨누면 칸 정보 창이 말한다
       const ind = near && c ? this.indicatorOf(o.instanceId, i, c) : null;
@@ -308,7 +300,8 @@ export class FarmFieldSystem {
     if (!c?.cropId || c.process) return '';
     const cr = c.care ?? {};
     const keys: CareTaskId[] = ['stake', 'tie', 'trellis', 'net_cover', 'bird_net', 'frost_cover', 'hill_up', 'tie_head', 'ridge_mulch', 'straw_mulch', 'cover_dark'];
-    return keys.map((k) => `${k}${cr[k]?.done ?? 0}`).join(',') + (this.recent(c, 'frost_cover') ? 'fc' : '') + (c.lodged ? 'L' : '');
+    return keys.map((k) => `${k}${cr[k]?.done ?? 0}`).join(',') + (this.recent(c, 'frost_cover') ? 'fc' : '') + (c.lodged ? 'L' : '')
+      + `g${Math.round((c.picks > 0 ? 1 : c.growth) * 6)}`;   // 401차 — 터널 높이가 자람을 따른다
   }
 
   /** 부직포처럼 철 따라 덮는 것 — 최근(150일 안)에 했는가 */
@@ -317,217 +310,68 @@ export class FarmFieldSystem {
     return !!r && r.done > 0 && Date.now() - r.lastMs < 150 * 86_400_000;
   }
 
-  /** 흙 — 풀밭 · 이랑(마름 · 촉촉 · 젖음) · 퇴비 · 검은 비닐 · 짚(칸 왼쪽 위 = 0 · 그림 단위) */
-  private drawSoil(g: Phaser.GameObjects.Graphics, c?: FarmCellState): void {
-    const T = ART, x0 = 0, y0 = 0;
-    g.clear();
-    if (!c?.tilled) {
-      g.fillStyle(C.grass, 1); g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
-      for (let yy = 3; yy < T - 2; yy += 5) for (let xx = 2 + ((yy / 5) % 2) * 2; xx < T - 2; xx += 5) { g.fillStyle(C.grassHi, 1); g.fillRect(x0 + xx, y0 + yy, 2, 2); }
-      return;
-    }
-    const wet = c.moisture >= 0.6, mid = c.moisture >= 0.3;
-    g.fillStyle(wet ? C.soilWet : mid ? C.soilMid : C.soil, 1); g.fillRect(x0 + 1, y0 + 1, T - 2, T - 2);
-    for (const yy of [4, 11]) {
-      g.fillStyle(wet ? C.ridgeWet : C.ridge, 1); g.fillRect(x0 + 2, y0 + yy, T - 4, 2);
-      g.fillStyle(wet ? C.furrowWet : C.furrow, 1); g.fillRect(x0 + 2, y0 + yy + 3, T - 4, 2);
-    }
-    if (c.compost) { g.fillStyle(0x2a1a10, 0.9); for (let k = 0; k < 4; k++) g.fillRect(x0 + 3 + k * 4, y0 + T - 4, 2, 2); }
-    const cr = c.care ?? {};
-    if (c.cropId && (cr.ridge_mulch?.done ?? 0) > 0) {
-      // 검은 비닐 — 두둑을 덮고 심는 구멍만 흙이 보인다
-      g.fillStyle(C.film, 1); g.fillRect(x0 + 1, y0 + 3, T - 2, T - 6);
-      g.fillStyle(0x2a2c32, 1); g.fillRect(x0 + 1, y0 + 3, T - 2, 1);
-      g.fillStyle(wet ? C.soilWet : C.soil, 1); for (const dx of [-4, 4]) g.fillRect(x0 + T / 2 + dx - 2, y0 + T - 6, 4, 2);
-    }
-    if (c.cropId && (cr.straw_mulch?.done ?? 0) > 0) {
-      g.lineStyle(1, C.straw, 1);
-      for (let k = 0; k < 6; k++) g.lineBetween(x0 + 2 + k * 3, y0 + T - 3, x0 + 5 + k * 3, y0 + T - 8);
-    }
+  /** 401차 — 흙 칸(1px 굽기 · `FarmCellArt.drawSoil`) */
+  private soilKey(c?: FarmCellState, idx = 0): string {
+    const cr = c?.care ?? {};
+    const crop = c?.cropId ? getCrop(c.cropId) : undefined;
+    const holes = crop ? plantSlots(plantsInCell(shapeOf(crop), crop, c!)).map(([dx]) => dx) : [];
+    const spec: SoilSpec = {
+      tilled: !!c?.tilled, wet: !c ? 0 : c.moisture >= 0.6 ? 2 : c.moisture >= 0.3 ? 1 : 0, compost: !!c?.compost,
+      film: !!c?.cropId && (cr.ridge_mulch?.done ?? 0) > 0, straw: !!c?.cropId && (cr.straw_mulch?.done ?? 0) > 0,
+      holes: [...new Set(holes)], seed: idx % 4,
+    };
+    const j = JSON.stringify(spec);
+    return bakeTexture(this.host.scene, `fcs_${hashStr(j).toString(36)}_${j.length}`, () => drawSoilArt(spec));
   }
 
-  /** 작물(뿌리 · 자람 · 익음 · 쓰러짐 · 병 · 벌레) — 컨테이너 원점 = 칸 아래 가운데 */
-  private drawPlant(g: Phaser.GameObjects.Graphics, plotId: string, idx: number, c?: FarmCellState): void {
-    g.clear();
-    const T = ART;
-    if (!c?.tilled) return;
+  /** 401차 — 작물(뿌리 · 자람 · 익음 · 쓰러짐 · 병 · 벌레 · 서리 · 잡초 · 말리는 단) — 원점 = 칸 아래 가운데 */
+  private plantKey(plotId: string, idx: number, c?: FarmCellState): string | null {
+    if (!c?.tilled) return null;
     const crop = c.cropId ? getCrop(c.cropId) : undefined;
-    // 잡초(김맬 때) — 칸 모서리
-    const weedDue = !!crop && this.fs.careRows(plotId, idx).some((r) => r.st.def.id === 'weed' && r.st.status === 'due');
-    if (weedDue) for (const dx of [-8, 7]) { g.fillStyle(C.weed, 1); g.fillRect(dx, -3, 1, 3); g.fillRect(dx - 1, -4, 1, 2); g.fillRect(dx + 1, -5, 1, 3); }
-    if (!crop) return;
+    const weed = !!crop && this.fs.careRows(plotId, idx).some((r) => r.st.def.id === 'weed' && r.st.status === 'due');
+    if (!crop) return null;
     const stage = cellStage(c);
-    // 말리는 단 · 다 마른 단
-    if (stage === 'drying' || stage === 'dried') { this.drawDrying(g, crop.id, stage === 'dried'); return; }
-    // 거둔 뒤 쉬는 여러해살이 — 벤 밑동
-    if (stage === 'resting') { g.fillStyle(0x7a5a3a, 1); for (const dx of [-5, 0, 5]) g.fillRect(dx, -4, 1, 3); return; }
     const gr = c.picks > 0 ? 0.7 + 0.3 * c.regrow : c.growth;
     const shape = wildUnknown(c) ? 'rosette' : shapeOf(crop);
-    const ready = stage === 'ready';
-    // 씨앗만 — 이랑에 박힌 씨
-    if (stage === 'seeded' && gr < 0.06) {
-      g.fillStyle(0xd8c890, 1); for (const dx of [-6, -2, 2, 6]) g.fillRect(dx, -T + 13, 1, 1);
-      return;
-    }
-    const k = Math.max(0.18, Math.min(1, 0.18 + 0.82 * gr));
-    const n = plantsInCell(shape, crop, c);
-    const leaf = crop.id.startsWith('jeok') || crop.id === 'shiso' ? 0xa04a5a : C.leaf;
-    const fruit = produceColor(crop, c);
-    const lean = c.lodged ? 0.6 : 0;
-    // 유인망은 작물 뒤에
-    if ((c.care?.trellis?.done ?? 0) > 0) {
-      g.lineStyle(1, 0xd8e8d0, 0.7);
-      for (let yy = -6; yy >= -26; yy -= 4) g.lineBetween(-9, yy, 9, yy);
-      for (let xx = -9; xx <= 9; xx += 4) g.lineBetween(xx, -4, xx, -26);
-      g.fillStyle(C.wood, 1); g.fillRect(-10, -27, 1, 24); g.fillRect(9, -27, 1, 24);
-    }
-    for (const dx of SLOTS[n] ?? [0]) this.drawShape(g, shape, dx, -4, k, ready, leaf, fruit, lean, crop);
-    // 병 반점 · 벌레
+    const k = Math.round(Math.max(0.18, Math.min(1, 0.18 + 0.82 * gr)) * 12) / 12;
     const dz = this.fs.diseases(plotId, idx);
-    for (const d of dz) {
+    const marks = dz.map((d) => {
       const pest = DISEASE_DEFS[d.id].kind !== 'disease';
       const col = pest ? (d.id === 'aphid' ? 0xc8f080 : 0x1a1a1a) : d.id === 'powdery_mildew' ? 0xf4f6f0 : d.id === 'rust' ? 0xe8781a : 0x6a4a2a;
-      g.fillStyle(col, 1);
-      const nSpots = d.severity > 0.5 ? 3 : 2;
-      for (let s = 0; s < nSpots; s++) g.fillRect(-5 + s * 5, -6 - Math.round(6 * k) + (s % 2) * 2, 1, 1);
-    }
-    if (c.frostedAt) { g.fillStyle(0xdff0ff, 0.9); for (const [dx, dy] of [[-6, -6], [3, -9], [6, -4], [-2, -11]]) g.fillRect(dx, dy, 1, 1); }
-  }
-
-  /** 모양별 포기 하나 — (x, by) = 밑동 */
-  private drawShape(g: Phaser.GameObjects.Graphics, shape: Shape, x: number, by: number, k: number, ready: boolean, leaf: number, fruit: number, lean: number, crop: CropDef): void {
-    const px = (xx: number, yy: number, w: number, h: number, col: number): void => { g.fillStyle(col, 1); g.fillRect(Math.round(xx), Math.round(yy), w, h); };
-    switch (shape) {
-      case 'upright': {
-        const h = Math.round(4 + 13 * k);
-        for (let i = 0; i < h; i++) px(x + i * lean, by - i, 1, 1, C.stem);
-        for (let j = 2; j < h; j += 3) { px(x - 2 + j * lean, by - j, 2, 1, leaf); px(x + 1 + j * lean, by - j - 1, 2, 1, leaf); }
-        px(x - 1 + h * lean, by - h - 1, 3, 2, leaf);
-        if (ready && crop.category === 'fruit') { px(x - 2 + h * 0.5 * lean, by - Math.round(h * 0.5), 1, 2, fruit); px(x + 2 + h * 0.6 * lean, by - Math.round(h * 0.65), 1, 2, fruit); }
-        if (ready && (crop.id === 'chamkkae' || crop.id === 'deulkkae')) for (let j = 4; j < h; j += 3) px(x + 1 + j * lean, by - j, 1, 2, fruit);
-        return;
-      }
-      case 'rosette': {
-        const big = crop.id === 'napa_cabbage' ? 1.5 : 1;
-        const rx = Math.max(1.5, 1.5 + 4 * k * big), ry = Math.max(1, 1 + 3 * k * big);
-        blob(g, x, by - ry, rx, ry, C.leafDark);
-        blob(g, x, by - ry - 1, Math.max(1, rx - 1), Math.max(1, ry - 1), leaf);
-        if (k > 0.5) px(x, by - ry * 2 + 1, 1, 1, 0xb8e890);
-        return;
-      }
-      case 'root': {
-        const h = Math.round(3 + 8 * k);
-        for (const dx of [-1, 0, 1]) for (let i = 0; i < h; i++) px(x + dx + (dx * i) / 4, by - i - 1, 1, 1, i > h - 3 ? leaf : C.leafDark);
-        if (ready) px(x - 1, by - 1, 3, 2, fruit);
-        return;
-      }
-      case 'allium': {
-        const h = Math.round(4 + 11 * k);
-        const col = crop.id === 'garlic' || crop.id === 'onion' ? 0x6aa04a : 0x4aa040;
-        px(x - 1, by - h + 2, 1, h - 2, col); px(x, by - h, 1, h, col); px(x + 1, by - h + 1, 1, h - 1, col);
-        if (ready && (crop.id === 'garlic' || crop.id === 'onion')) px(x - 1, by - 1, 3, 2, crop.id === 'onion' ? 0xc89a5a : 0xeee6d4);
-        return;
-      }
-      case 'bush': {
-        const r = Math.max(1.5, 1.5 + 4.5 * k);
-        blob(g, x, by - r * 0.9, r, r * 0.8, C.leafDark);
-        blob(g, x - 1, by - r * 1.1, Math.max(1, r - 1), Math.max(1, r * 0.6), leaf);
-        if (ready && (crop.id === 'soybean' || crop.id === 'cowpea')) { px(x - 2, by - r, 1, 2, fruit); px(x + 2, by - r - 1, 1, 2, fruit); }
-        return;
-      }
-      case 'vine': {
-        const w = Math.round(2 + 7 * k);
-        px(x - w, by - 1, w * 2 + 1, 1, C.stem);
-        for (let dx = -w; dx <= w; dx += 3) blob(g, x + dx, by - 3, 1.5, 1.5, leaf);
-        if (ready) { blob(g, x - 3, by - 1, 2, 1.5, fruit); blob(g, x + 4, by - 1, 2, 1.5, fruit); }
-        return;
-      }
-      case 'corn': {
-        const h = Math.round(5 + 24 * k);
-        for (let i = 0; i < h; i++) px(x + i * lean, by - i, 1, 1, 0x4a8a2a);
-        for (let j = 3; j < h; j += 4) { px(x - 3 + j * lean, by - j, 3, 1, leaf); px(x + 1 + j * lean, by - j - 2, 3, 1, leaf); }
-        if (ready) { px(x + h * lean - 1, by - h - 2, 3, 2, 0xe8d070); px(x + 1 + h * 0.5 * lean, by - Math.round(h * 0.5), 2, 3, 0x8ac860); }
-        return;
-      }
-      case 'grass': {
-        const h = Math.round(3 + 9 * k);
-        const col = ready ? 0xd8b860 : 0x6ab04a;
-        for (const dx of [-1, 0, 1]) px(x + dx + (dx === 0 ? 0 : dx * 0.5), by - h + Math.abs(dx), 1, h - Math.abs(dx), col);
-        if (k > 0.7) px(x - 1 + h * lean, by - h - 2, 2, 3, ready ? 0xe8c870 : 0x8ac860);
-        return;
-      }
-      case 'shrub': {
-        const h = Math.round(5 + 11 * k);
-        px(x, by - h, 1, h, 0x6a4a2c);
-        blob(g, x - 3, by - h + 2, 3, 2, leaf); blob(g, x + 3, by - h + 1, 3, 2, leaf); blob(g, x, by - h - 1, 3, 2, C.leafDark);
-        if (ready && crop.id === 'blueberry') { px(x - 3, by - h + 4, 1, 1, fruit); px(x + 2, by - h + 3, 1, 1, fruit); px(x, by - h + 1, 1, 1, fruit); }
-        return;
-      }
-      case 'strawberry': {
-        blob(g, x, by - 2, 2 + 2 * k, 1.5 + k, C.leafDark);
-        blob(g, x, by - 3, 1 + 2 * k, 1 + k, leaf);
-        if (ready) { px(x - 3, by - 1, 1, 2, fruit); px(x + 3, by - 1, 1, 2, fruit); }
-        return;
-      }
-      default: {
-        blob(g, x, by - 3, 2 + 3 * k, 2 + 2 * k, leaf);
-      }
-    }
-  }
-
-  /** 말리는 단(콩 · 깨 · 보리 — 눕힌 다발) · 알뿌리(마늘 · 양파 · 땅콩 — 줄지어) */
-  private drawDrying(g: Phaser.GameObjects.Graphics, cropId: string, dry: boolean): void {
-    const bulb = cropId === 'garlic' || cropId === 'onion' || cropId === 'peanut';
-    for (const yy of [-12, -5]) {
-      if (bulb) {
-        g.fillStyle(dry ? 0xc8b070 : 0x7a8a40, 1); g.fillRect(-8, yy, 7, 1);
-        g.fillStyle(cropId === 'onion' ? 0xc89a5a : cropId === 'peanut' ? 0xc8a870 : 0xeee6d4, 1);
-        for (const dx of [0, 3, 6]) g.fillRect(dx, yy - 1, 2, 2);
-      } else {
-        g.lineStyle(1, dry ? 0xd8b860 : 0x8a9a4a, 1);
-        for (const d of [-1, 0, 1]) g.lineBetween(-8, yy + d, 8, yy + d - 2);
-        g.fillStyle(C.tie, 1); g.fillRect(-3, yy - 2, 1, 3);
-      }
-    }
-  }
-
-  /** 해 둔 일 — 지주(묶은 끈) · 방충망 · 새 그물 · 부직포 · 북준 흙 · 배추 띠 · 검은 천 */
-  private drawDeco(g: Phaser.GameObjects.Graphics, c?: FarmCellState): void {
-    g.clear();
-    if (!c?.cropId || c.process) return;
-    const crop = getCrop(c.cropId);
-    if (!crop) return;
-    const cr = c.care ?? {};
-    const shape = shapeOf(crop);
-    const n = plantsInCell(shape, crop, c);
-    const gr = c.picks > 0 ? 1 : c.growth;
-    const k = Math.max(0.18, Math.min(1, 0.18 + 0.82 * gr));
-    // 북주기 — 포기 밑동에 흙을 모은 둔덕
-    if ((cr.hill_up?.done ?? 0) > 0) for (const dx of SLOTS[n] ?? [0]) { g.fillStyle(0x5a3e26, 1); g.fillRect(dx - 3, -5, 7, 2); g.fillRect(dx - 2, -6, 5, 1); }
-    // 지주 + 묶은 끈(지주 세울 때 한 번 + 유인 횟수)
-    if ((cr.stake?.done ?? 0) > 0) {
-      const ties = 1 + (cr.tie?.done ?? 0);
-      for (const dx of SLOTS[n] ?? [0]) {
-        const sx = dx + 2;
-        g.fillStyle(C.woodDark, 1); g.fillRect(sx + 1, -21, 1, 18);
-        g.fillStyle(C.wood, 1); g.fillRect(sx, -22, 1, 19);
-        g.fillStyle(C.tie, 1);
-        for (let tI = 0; tI < Math.min(4, ties); tI++) g.fillRect(sx - 2, -6 - tI * 4, 3, 1);
-      }
-    }
-    // 배추 묶기 — 포기 허리의 띠
-    if ((cr.tie_head?.done ?? 0) > 0) { g.fillStyle(C.tie, 1); g.fillRect(-4, -7, 9, 1); }
-    // 방충망(한랭사 터널) · 새 그물 · 부직포 · 검은 천
-    const tunnel = (col: number, a: number, mesh: number | null): void => {
-      const h = Math.max(8, Math.round(6 + 10 * k));
-      g.fillStyle(col, a); g.fillRect(-9, -h, 18, h - 2);
-      g.fillStyle(col, Math.min(1, a + 0.25)); g.fillRect(-9, -h, 18, 1); g.fillRect(-10, -h + 1, 1, h - 3); g.fillRect(9, -h + 1, 1, h - 3);
-      if (mesh !== null) { g.fillStyle(mesh, 0.8); for (let yy = -h + 2; yy < -3; yy += 3) for (let xx = -8; xx < 9; xx += 3) g.fillRect(xx, yy, 1, 1); }
+      return { col, n: d.severity > 0.5 ? 7 : 4 };
+    });
+    const drying = stage === 'drying' || stage === 'dried'
+      ? { bulb: crop.id === 'garlic' || crop.id === 'onion' || crop.id === 'peanut', dry: stage === 'dried',
+          bulbCol: crop.id === 'onion' ? 0xc89a5a : crop.id === 'peanut' ? 0xc8a870 : 0xeee6d4 }
+      : undefined;
+    const spec: PlantSpec = {
+      shape, cropId: crop.id, category: crop.category, k, ready: stage === 'ready',
+      leaf: crop.id.startsWith('jeok') || crop.id === 'shiso' ? 0xa04a5a : shape === 'rosette' ? 0x7cc450 : C.leaf,
+      fruit: produceColor(crop, c), n: plantsInCell(shape, crop, c), lean: c.lodged ? 0.6 : 0,
+      seed: (idx % 3) + 1 + (hashStr(crop.id) % 97), trellis: (c.care?.trellis?.done ?? 0) > 0, weed, frost: !!c.frostedAt, marks,
+      seeded: stage === 'seeded' && gr < 0.06, resting: stage === 'resting', drying,
     };
-    if ((cr.net_cover?.done ?? 0) > 0) tunnel(C.net, 0.35, 0xffffff);
-    if ((cr.bird_net?.done ?? 0) > 0) tunnel(0x202024, 0.18, 0x202024);
-    if (this.recent(c, 'frost_cover')) tunnel(0xf4f6f8, 0.6, null);
-    if ((cr.cover_dark?.done ?? 0) > 0 && !(cr.uncover_light?.done ?? 0)) tunnel(0x15151a, 0.85, null);
+    const j = JSON.stringify(spec);
+    return bakeTexture(this.host.scene, `fcp_${hashStr(j).toString(36)}_${j.length}`, () => drawPlantArt(spec));
+  }
+
+  /** 401차 — 해 둔 일(지주 · 망 · 덮개 · 북주기) */
+  private decoKey(c?: FarmCellState): string | null {
+    if (!c?.cropId || c.process) return null;
+    const crop = getCrop(c.cropId);
+    if (!crop) return null;
+    const cr = c.care ?? {};
+    const gr = c.picks > 0 ? 1 : c.growth;
+    const spec: DecoSpec = {
+      slots: plantSlots(plantsInCell(shapeOf(crop), crop, c)),
+      k: Math.round(Math.max(0.18, Math.min(1, 0.18 + 0.82 * gr)) * 6) / 6,
+      hill: (cr.hill_up?.done ?? 0) > 0, stakes: (cr.stake?.done ?? 0) > 0 ? 1 + (cr.tie?.done ?? 0) : 0,
+      tieHead: (cr.tie_head?.done ?? 0) > 0, net: (cr.net_cover?.done ?? 0) > 0, bird: (cr.bird_net?.done ?? 0) > 0,
+      frostCover: this.recent(c, 'frost_cover'), dark: (cr.cover_dark?.done ?? 0) > 0 && !(cr.uncover_light?.done ?? 0),
+    };
+    if (!spec.hill && !spec.stakes && !spec.tieHead && !spec.net && !spec.bird && !spec.frostCover && !spec.dark) return null;
+    const j = JSON.stringify(spec);
+    return bakeTexture(this.host.scene, `fcd_${hashStr(j).toString(36)}_${j.length}`, () => drawDecoArt(spec));
   }
 
   // ── 칸 위 「지금 할 것」 ──
