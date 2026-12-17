@@ -173,7 +173,7 @@ import {
 import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
 import { ProfFeed } from './field/ProfFeed.js';   // 399
-import { AffinityHearts } from './field/AffinityHeart.js';   // 399(2)
+import { AffinityHearts, labelHeartAnchor } from './field/AffinityHeart.js';   // 399(2) · 399(3)
 import { showRewardCard } from '../ui/RewardCard.js';
 import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
 import { ensureQuestNoteTextures, questNoteOrigin, QUEST_NOTE_STACK_KEY, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
@@ -1682,7 +1682,13 @@ export class RegionFieldScene extends Phaser.Scene {
     // 399(2) — 우호도가 오르면 그 사람 이름표 옆에 작은 하트(사용자 결정 「오를 때만 하트」)
     this.affinityHearts?.destroy();
     this.affinityHearts = new AffinityHearts(this);
-    StoryStore.onAffinityUp = (npcId) => this.affinityHearts?.pop(this.storyNpcs.find((n) => n.def.npcId === npcId)?.label, Date.now());
+    StoryStore.onAffinityUp = (npcId) => {
+      // 399(3) — 집 · 가게 안이면 방 안 그 사람 머리 위, 아니면 필드 이름표 옆
+      const inRoom = this.interior?.heartAnchor(npcId);
+      if (inRoom) { this.affinityHearts?.pop(this.interior!, inRoom, Date.now()); return; }
+      const label = this.storyNpcs.find((n) => n.def.npcId === npcId)?.label;
+      if (label) this.affinityHearts?.pop(label, labelHeartAnchor(label), Date.now());
+    };
     // 155차 — 획득 토스트(아이콘 + 수량, 우측 페이드). 퀘스트 보상·상점 구매·손질 산출 전부 같은 경로다.
     InventoryStore.onGained = (item, qty) => {
       playPickup();   // 211차

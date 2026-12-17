@@ -96,5 +96,16 @@
 | 수정 | `client/scenes/RegionFieldScene.ts` | `AffinityHearts` 만들기 · `onAffinityUp` → 그 인물 이름표 · `update`에서 `tick` · 닫을 때 풀기 |
 
 - **검증**: 속초 정옥선 — 우호도 −0.02 → 하트 0개 · +0.05 → 1개 · 350ms 뒤 화면에 이름표 오른쪽 빨간 하트(scratchpad `s399/h5.cjs` · `heart_game_crop.png`) · pageerror 0 · 빌드 3/3 · typecheck 4/4.
-- **잔여**: 집 · 가게 안 인물(방 안 이름표)은 아직 하트가 없다 — 필드 이야기 인물(`storyNpcs`)만. 선물 · 대화 · 의뢰 · 산책 등 우호도가 오르는 모든 길이 `addAffinity` 하나를 지나므로 따로 이을 곳은 없다.
+- **잔여**: ~~집 · 가게 안 인물~~ → 399(3)에서 넣음(아래). 선물 · 대화 · 의뢰 · 산책 등 우호도가 오르는 모든 길이 `addAffinity` 하나를 지나므로 따로 이을 곳은 없다.
 - **위험**: 없음(그림 하나 · 숨은 값의 크기는 보이지 않는다).
+
+## 399(3) — 집 · 가게 안 인물에도 하트
+
+- **트리거**: 사용자 「집 · 가게 안 인물에도 하트 넣어줘.」
+- **원인**: 방 안(`InteriorSystem`) 인물은 이름표가 없다(258 — 의뢰 표시가 머리 위 그 자리) → 하트가 설 이름표가 없었다.
+- **변경**:
+  - `AffinityHeart.ts` — 하트가 이름표가 아니라 「설 자리 함수」(`HeartAnchor` — 점 · 깊이 · 보임 · 화면 고정)를 따른다 · 필드는 `labelHeartAnchor`.
+  - `InteriorSystem.heartAnchor(npcId)` — 머리 꼭대기 6px 위 · 몸 가운데에서 오른쪽 10px(의뢰 표시 16px 칸 바로 옆) · 화면 고정 · 그 사람이 이 방에 없으면 null.
+  - `RegionFieldScene` — 방 안이면 방 안 그 사람, 아니면 필드 이름표.
+- **검증**: 정옥선 집 안(`enterNpcHome`) · 우호도 +0.05 → 하트 1개 · 머리 위 오른쪽에 뜸(scratchpad `s399/h6.cjs` · `heart_room_crop.png`) · pageerror 0.
+- **잔여**: 가게 안 주인은 대부분 이름 없는 사람(`role`만)이라 우호도가 없다 — 이야기 인물이 서 있는 방이면 같은 길로 뜬다.

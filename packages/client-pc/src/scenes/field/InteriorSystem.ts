@@ -22,6 +22,7 @@ import {
 } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../../PhaserConfig.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
+import type { HeartAnchor } from './AffinityHeart.js';
 import { CharacterSprite, ensureCharSheet, charFrameName, placeSeated, retextureOnVox } from '../../ui/CharacterSprite.js';
 import { characterLook } from '../../data/EquipOutfit.js';
 import { dressedOf } from './WeatherDress.js';   // 359 — 실내 차림
@@ -278,6 +279,20 @@ export class InteriorSystem {
     img.setScrollFactor(0).setDepth(D_OBJ + h.img.y * 0.001 + 0.0009);
     this.objs.push(img);
     h.mark = img;
+  }
+
+  /**
+   * 399(3) — 우호도 하트가 설 자리(방 안에는 이름표가 없다 → 머리 위 오른쪽, 의뢰 표시 옆).
+   * 이 방에 그 사람이 없으면 null — 필드 이름표가 대신 받는다.
+   */
+  heartAnchor(npcId: string): (() => HeartAnchor | null) | null {
+    const h = this.people.find((x) => x.p.npcId === npcId);
+    if (!h) return null;
+    return () => {
+      if (!h.img.active) return null;
+      const top = h.img.y - h.img.displayHeight;
+      return { x: h.img.x + 10, y: top - 6, depth: D_OBJ + h.img.y * 0.001 + 0.001, visible: h.img.visible, fixed: true };
+    };
   }
 
   /** 하네스 — 집 주인 앞으로 순간 이동 */
