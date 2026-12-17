@@ -173,6 +173,7 @@ import {
 import { repairQuestItems, iceCrateNeeded } from '../store/QuestItemGuard.js';
 import { DialoguePanel, type DialogueSceneRequest } from '../ui/DialoguePanel.js';
 import { ProfFeed } from './field/ProfFeed.js';   // 399
+import { AffinityHearts } from './field/AffinityHeart.js';   // 399(2)
 import { showRewardCard } from '../ui/RewardCard.js';
 import { GuideRoute, type GuideTarget } from './field/GuideRoute.js';
 import { ensureQuestNoteTextures, questNoteOrigin, QUEST_NOTE_STACK_KEY, QUEST_NOTE_KEY, QUEST_NOTE_H, QUEST_NOTE_PIN_Y, QUEST_NOTE_DEPTH, type QuestNoteKind } from './field/QuestNote.js';
@@ -501,6 +502,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private hud?: RegionHud;
   /** 399 — 숙련도 알림(머리 위 · 오른쪽) */
   private profFeed?: ProfFeed;
+  /** 399(2) — 우호도가 오를 때 이름표 옆 하트 */
+  private affinityHearts?: AffinityHearts;
   /** 개인 전용 컷씬 재생 중 — HUD/필드 입력을 숨기고 presence에는 바쁨을 보낸다. */
   private cinematicActive = false;
   /** 286차 — 대본 장면 무대(몸짓 그림 · 카메라). create()에서 새로 만든다 */
@@ -1676,6 +1679,10 @@ export class RegionFieldScene extends Phaser.Scene {
       toast: (d) => this.hud?.showItemToast(d),
     });
     GameState.onProfGain = (e) => this.profFeed?.push(e, StoryStore.paying);
+    // 399(2) — 우호도가 오르면 그 사람 이름표 옆에 작은 하트(사용자 결정 「오를 때만 하트」)
+    this.affinityHearts?.destroy();
+    this.affinityHearts = new AffinityHearts(this);
+    StoryStore.onAffinityUp = (npcId) => this.affinityHearts?.pop(this.storyNpcs.find((n) => n.def.npcId === npcId)?.label, Date.now());
     // 155차 — 획득 토스트(아이콘 + 수량, 우측 페이드). 퀘스트 보상·상점 구매·손질 산출 전부 같은 경로다.
     InventoryStore.onGained = (item, qty) => {
       playPickup();   // 211차
@@ -1686,6 +1693,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.events.once('shutdown', () => {
       InventoryStore.onGained = null; StoryStore.onCoins = null; StoryStore.onActionProgress = null; StoryStore.onReward = null; StoryStore.onLog = null;
       GameState.onProfGain = null; this.profFeed?.destroy(); this.profFeed = undefined;
+      StoryStore.onAffinityUp = null; this.affinityHearts?.destroy(); this.affinityHearts = undefined;
       this.cinematic?.destroy(); this.cinematic = undefined; this.cinematicActive = false;
       MultiplayerClient.setActivity('field');
     });
@@ -6475,6 +6483,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.bootFailed || !this.playerBody?.active) return;
     this.drawFieldDragHud();   // 371(6) 휠 드랙 칸 게이지
     this.profFeed?.tick(Date.now());   // 399 숙련도 알림(쌓인 것 · 묶인 행동 몫)
+    this.affinityHearts?.tick(Date.now());   // 399(2) 이름표 옆 하트
     this.stepFpWindow(Math.min(0.1, delta / 1000));   // 375 기다림 창
     this.craftTickT -= delta;
     if (this.craftTickT <= 0) { this.craftTickT = 250; this.pumpCrafting(); }

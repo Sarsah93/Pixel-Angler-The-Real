@@ -839,6 +839,7 @@ class StoryStoreManager {
     LedgerStore.affinity(npcId, v - before);   // 211차 — 실제로 바뀐 만큼
     if (v !== 0) this.affinity[npcId] = v; else delete this.affinity[npcId];
     this.host?.markDirty();
+    if (v > before) this.onAffinityUp?.(npcId);   // 399(2) — 오를 때만 이름표 옆 하트
     return v;
   }
   /** 선택지 노출 판정 컨텍스트 */
@@ -1544,6 +1545,8 @@ class StoryStoreManager {
    */
   /** 385 — 보상 카드 한 장(대사가 끝나는 순간). 이것을 받는 동안 돈 · 물건 · 완료 토스트는 따로 띄우지 않는다(`paying`) */
   onReward: ((r: { titleKo: string; entries: RewardEntry[] }) => void) | null = null;
+  /** 399(2) — 우호도가 오른 사람(필드가 그 사람 이름표 옆에 하트를 띄운다 · 내릴 때는 부르지 않는다) */
+  onAffinityUp: ((npcId: string) => void) | null = null;
   /** 385 — 지금 보상을 주는 중(씬이 돈 · 물건 토스트를 거른다 — 카드 한 장으로 모은다) */
   paying = false;
 

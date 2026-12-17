@@ -337,7 +337,7 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 
 - 능력 괄호 지문 열 곳 → 세상 속 감각 한 줄 · 숙련도는 머리 위 · 오른쪽 알림 · 보상 카드(기술 이름)로 보인다(`ProfFeed` · `GameState.onProfGain`).
 - 행동 몫은 행동 이름으로 1분 묶음 · 단계 오름만 크게 · 배우지 않은 기술의 이야기 몫은 `profBank`(배우는 순간 붙음).
-- 이름표 옆 하트 시안(답 기다림).
+- 이름표 옆 하트 — 오를 때만(399(2) · `AffinityHeart` · `StoryStore.onAffinityUp`).
 - 상세: [399 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-399-proficiency-display-bank.md).
 
 **이전 변경 (2026-12-16 398차) — 397 답 · M5 점검 41곳 · 배와 낚시 줄**
