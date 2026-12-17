@@ -6,7 +6,8 @@
  *  장비 · 채비 · 도구 · 이야기 물건(귀속 · quest 분류) · 설치물은 선물이 아니다.
  */
 
-import { specialtyOf, type GiftItemView, type GiftKind } from '@tra/core';
+import { itemBaseId, type GiftItemView, type GiftKind } from '@tra/core';
+import { specialtyTagOf } from './SpecialtyTag.js';
 import type { InvItem } from '../store/InventoryStore.js';
 import { isInstanceItem } from '../store/InventoryStore.js';
 
@@ -46,13 +47,13 @@ export function isGiftable(item: InvItem): boolean {
 
 /** 규칙이 보는 한 칸 */
 export function giftViewOf(item: InvItem): GiftItemView {
-  const tags: string[] = [`item:${item.id}`];
+  const tags: string[] = [`item:${itemBaseId(item.id)}`];   // 403(2)차 — 산지 도장 칸도 같은 물건
   const kind = giftKindOf(item);
   if (kind) tags.push(`kind:${kind}`);
   if (item.speciesId) tags.push(`species:${item.speciesId}`);
   // 294차 명산지 꼬리표 — 얻은 지역의 특산이면 specialty:<id>
-  const key = item.speciesId ?? item.id;
-  const sp = specialtyOf(key, item.originRegion) ?? specialtyOf(item.id, item.originRegion);
+  //  403(2)차 — 판정은 명산지 꼬리표와 한 길(농산물은 등급 · 도장을 뗀 수확물 id로 — 「특」 시금치도 포항초다)
+  const sp = specialtyTagOf(item)?.def;
   if (sp) tags.push(`specialty:${sp.id}`);
   return { id: item.id, nameKo: item.name, tags, originRegion: item.originRegion };
 }

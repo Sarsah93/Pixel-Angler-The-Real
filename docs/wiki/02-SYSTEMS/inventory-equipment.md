@@ -95,7 +95,8 @@
 | **장비 · 단단한 루어 개체**(`isInstanceItem` — 착용 · 손 도구 + 루어 카탈로그 중 소프트 아닌 것) · id `<카탈로그 id>#<번호>`(core `itemBaseId` · 순번 `instSeq`) · `find` 폴백(착용 개체 → 첫 개체) · `countOf` · 넣기 = 칸 n개 통째로(`addInstances`) · 옛 세이브 나누기(`splitInstanceStacks` — 첫 개체가 착용 · 고장 · 쓴 횟수) · 거래 새 번호 · 채비 창 「같은 물건 · 같은 고장」 묶음 줄 | ✅ | **282** — 하네스 29/29 |
 | **같은 물건 한 id**(`store/ItemIdAlias.ts` — 뜰채 5m · 구멍찌 1.0호 · 카본 목줄 3호 · 지그헤드 3g) · 로드 · `addItem` 정본화 · 같은 id 칸 합치기 · 분류가 바뀐 칸 겹침 옮기기 · 퀵슬롯 · 채비 트리 · 즐겨찾기 · 도감 | ✅ | **256** — 위키 같은 이름 4쌍 → 0 · 지그헤드 0g 버그 |
 | **아이템 그림 고르기**(`ui/ItemIcon.ts` — 작물 초상 · 채소 별칭 → `itemImageKeyOf`(아이템 id → 16px 키 → 같은 음식 별칭 · `ItemImages.ts`) → 코드 그림 → `iconTexture` → 16px) · 옛 세이브 요리 계열 그림 키 → 레시피 사진(`refreshDishPhoto`) | ✅ | **255** — 가방 칸 새 그림 전부 · 이전 10/10 |
-| **특산 배지 · 판매 지역**(295 — 칸 배지 `mk_origin`(얻은 지역 꼬리표가 있고 특산이면) · 표시 이름 `specialtyDisplayName` · `getSellPrice(item, sellRegion)` · `addItemIds` `noteSpecialty` · 같은 id · 다른 꼬리표 합치면 꼬리표 비움 · 가공품 분류 「가공품」 `processedItemTemplate` 백필) | ✅ | **295** |
+| **특산 배지 · 판매 지역**(295 — 칸 배지 `mk_origin`(얻은 지역 꼬리표가 있고 특산이면) · 표시 이름 `specialtyDisplayName` · `getSellPrice(item, sellRegion)` · `addItemIds` `noteSpecialty` · 같은 id · 다른 꼬리표 합치면 꼬리표 비움(403(2)부터 특산은 도장 칸으로 따로 — 특산 아닌 원산지만 비움) · 가공품 분류 「가공품」 `processedItemTemplate` 백필) | ✅ | **295** |
+| **산지 도장 칸**(403(2) — 특산 꼬리표가 서는 농산물 · 가공품은 id `<카탈로그 id>@<지역>`으로 따로 쌓인다(`canonicalizeItem` 안 `sealByOrigin` — 불러오기 · `addItem` 둘 다) · core `unsealItemId` · `originSealOf` · `sealItemId` · `itemBaseId`가 도장도 뗀다 · `find` · `countOf` · `removeQty`(도장 없는 것 먼저)가 도장 칸까지 · 옛 세이브 특산 칸은 불러올 때 도장 칸으로) | ✅ | **403(2)** — [403(2)](../03-WORKLOG/2026-12-17-403-2-origin-sealed-stacks.md) |
 | **넣다 실패하면 우편함으로**(296 — `MailDeliver.addItemOrMail(tpl, qty, letter)` · `InventoryStore.canRecoverPlaceable`(화구 회수 자리 확인) — 자동 반환 경로(통발 · 용기)는 사라지지 않는다 · 수동 경로(화구 스토브 · 위판 찾아오기)는 거부) | ✅ | **296** |
 | **짐 무게 · 과적 4단계**(core `rules/CarryWeight.ts` — 무게는 저장하지 않고 센다: 개체 무게 → 무게로 세는 것 → 대 · 릴 자중 → 줄 스풀 → 봉돌 → 찌 → id 표 → 이름의 무게 → 씨앗 → 소분류 · `encumbranceOf` 40 → 55 → 70kg 구간 선형 · `GameState.encumbrance`(가방 + 쿨러 고기 · 250ms 캐시) · 가방 바닥 줄 「짐 N kg」 · HUD 칩 · 상세보기 「무게」) | ✅ | **324** — [324](../03-WORKLOG/2026-11-13-324-big-game-tackle-carry-weight.md) |
 | **큰 고기용 장비**(대 20 · 릴 20 `BIG_GAME_ROD_SHOP` · `BIG_GAME_REEL_SHOP` · 줄 · 바늘 · 루어 32 `BIG_GAME_TACKLE` · 만든 곳 `brand` · 내구도 배수 `durabilityMult` · 릴 자중 · 레버 드랙 · 장비별 그림 `art` · 줄 상표 마모 `lineWearMultOf`) | ✅ | **324** — 직판장 · 낚시용품점 |
@@ -233,3 +234,7 @@
     글 칸(`ui/TextInput`) 안의 Backspace · Tab · 복사 · 붙여넣기 · 한/영 키(오른쪽 Alt 자리 — `key`가 `HangulMode`)는 건드리지 않는다.
     확인 창(`beforeunload`)은 자동화(`navigator.webdriver`)에서 띄우지 않는다 — 하네스가 창에 걸려 멈춘다. 판정만 볼 때는 `__LEAVE.shouldConfirmLeave(true)`.
     새 진행 씬을 더하면 `SESSION_SCENES`에 넣는다(빠지면 그 씬에서는 새로고침이 안 막힌다).
+21. **아이템 id에는 산지 도장(`@지역`)도 붙는다**(403(2)) — `crop_spinach@gyeongbuk_pohang`. 282 번호(`#`)와 같은 규칙이다 —
+    id를 표 열쇠로 쓰는 새 조회는 `itemBaseId`(번호 · 도장 둘 다) 또는 `unsealItemId`(도장만)를 거친다. core `parseProduceId`는 안에서 뗀다.
+    「몇 개 가졌나」는 `countOf`(도장 칸까지 더한다) — `find(카탈로그 id).qty`는 한 칸 수량이라 모자랄 수 있다.
+    새 칸이 생기는지 미리 볼 때는 `stackIdOf(template)`(도장 · 별칭을 거친 칸 id)로 본다 — `find(tpl.id)`는 도장 칸을 「있다」로 답한다.

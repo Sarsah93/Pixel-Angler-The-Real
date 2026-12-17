@@ -832,7 +832,7 @@ export class FarmStoreImpl {
     const chk = canPlant(crop, start, p, cell, kstMonthOf(Date.now()), this.plantCtx(plotId), Date.now());
     if (!chk.ok) return { ok: false, reasonKo: chk.reasonKo, crop };
     const need = Math.max(1, start.perCell);
-    const have = InventoryStore.find(startItemId)?.qty ?? 0;
+    const have = InventoryStore.countOf(startItemId);   // 403(2)차 — 산지 도장 칸까지(심을 때 `removeQty`가 이어 뺀다)
     if (have < need) return { ok: false, reasonKo: `${need}개가 있어야 한 칸을 채운다 (${have}개)`, crop, need };
     return { ok: true, crop, need };
   }

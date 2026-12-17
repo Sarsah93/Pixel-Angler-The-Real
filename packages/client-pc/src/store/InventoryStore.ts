@@ -27,8 +27,9 @@ import {
   landingNetSpecOf, gaffSpecOf, gaffSellMult, LANDING_DRAW_SEC, type GaffMark,
 } from '@tra/core';
 import { planRigLoss, TUNING as TUNING_RL, type RigLossCause, type RigLossPlan } from '@tra/core';
-// 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`)
-import { itemBaseId, isInstanceId, makeInstanceId, instanceNumberOf, type RigStow } from '@tra/core';
+// 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`) · 403(2)차 — 산지 도장 칸(`<카탈로그 id>@<지역>`)
+import { itemBaseId, isInstanceId, makeInstanceId, instanceNumberOf, unsealItemId, originSealOf, sealItemId, type RigStow } from '@tra/core';
+import { specialtyTagOf } from '../data/SpecialtyTag.js';
 import { clothingSpecOf, CLOTHING_WORN_OUT } from '@tra/core';   // 359(2) 겉옷 · 우산 닳기
 import { rodSpecFor, reelSpecFor, forageBaitKeyOf, type RodItemSpec, type ReelItemSpec } from '@tra/core';
 import { specialtySellMultAt, parseProduceId as parseProduceIdCore } from '@tra/core';
@@ -697,11 +698,39 @@ function seedDefOf(id: string): InvItem | undefined {
  */
 export function canonicalizeItem<T extends { id: string }>(t: T): T {
   t = upgradeButcheryWeightName(t);   // 332차 — 손질 산출물 이름의 옛 무게 표기(1,000g 넘는 것) → 「18.3kg(18,269g)」
+  t = sealByOrigin(t);   // 403(2)차 — 특산 꼬리표가 서는 농산물 · 가공품은 산지 도장 칸으로
   const id = canonicalItemId(t.id);
   if (id === t.id) return t;
   const sd = seedDefOf(itemBaseId(id));   // 282차 — 개체 id는 번호를 떼고 시드를 찾는다
   if (!sd) return { ...t, id };
   return { ...t, id, name: sd.name, category: sd.category, subCategory: sd.subCategory, basePrice: sd.basePrice, iconTexture: sd.iconTexture, icon: sd.icon };
+}
+
+/**
+ * 403(2)차 — 산지 도장 칸(사용자 「산지별 칸 나누기」). 쌓이는 농산물 · 가공품이 얻은 지역의 특산이면
+ * id를 `<카탈로그 id>@<지역>`으로 바꿔 따로 쌓는다 — 산지가 다른 같은 물건과 섞여 원산지(꼬리표)가 지워지지 않게(295 섞임 규칙).
+ * 특산이 아니면 도장을 뗀다(데이터가 바뀌어 특산이 아니게 된 옛 칸). 도장만 있고 얻은 지역이 비었으면 도장에서 되살린다.
+ * 어획물 · 갯것(한 마리마다 다른 id) · 개체 아이템(장비 · 루어)은 건드리지 않는다.
+ */
+function sealByOrigin<T extends { id: string }>(t: T): T {
+  const r = t as unknown as { id: string; subCategory?: string; speciesId?: string; originRegion?: string };
+  if (r.speciesId || isInstanceId(r.id)) return t;
+  if (r.subCategory !== PRODUCE_SUB && r.subCategory !== PROCESSED_SUB) return t;
+  const base = unsealItemId(r.id);
+  const origin = r.originRegion ?? originSealOf(r.id);
+  const want = origin && specialtyTagOf({ id: base, subCategory: r.subCategory, originRegion: origin }) ? sealItemId(base, origin) : base;
+  if (want === r.id && origin === r.originRegion) return t;
+  return { ...t, id: want, originRegion: origin };
+}
+
+/** 403(2)차 — `id`가 카탈로그 id `base`의 산지 도장 칸인가(`crop_spinach@gyeongbuk_pohang` ← `crop_spinach`) */
+function isSealedVariantOf(id: string, base: string): boolean {
+  return id !== base && !!originSealOf(id) && unsealItemId(id) === base;
+}
+
+/** 403(2)차 — 이 물건이 가방에서 쌓일 칸의 id(산지 도장 · 정본 별칭을 거친 뒤) */
+export function stackIdOf(t: { id: string }): string {
+  return canonicalizeItem(t).id;
 }
 
 /**
@@ -1453,22 +1482,29 @@ class InventoryStoreManager {
    */
   find(id: string): InvItem | undefined {
     const exact = this._items.find((i) => i.id === id);
-    if (exact || isInstanceId(id)) return exact;
+    if (exact || isInstanceId(id) || originSealOf(id)) return exact;
     let first: InvItem | undefined;
+    let sealed: InvItem | undefined;
     for (const i of this._items) {
+      if (isSealedVariantOf(i.id, id)) { sealed ??= i; continue; }   // 403(2)차 — 산지 도장 칸도 같은 물건이다
       if (!isInstanceId(i.id) || itemBaseId(i.id) !== id) continue;
       if (i.equipped) return i;
       first ??= i;
     }
-    return first;
+    return first ?? sealed;
   }
 
-  /** 282차 — 그 카탈로그 id(또는 개체 id)를 몇 개 가졌나 — 같은 물건의 개체 수까지 더한다(착용 포함) */
+  /** 282차 — 그 카탈로그 id(또는 개체 id)를 몇 개 가졌나 — 같은 물건의 개체 수까지 더한다(착용 포함) · 403(2)차 — 산지 도장 칸까지 */
   countOf(id: string): number {
-    if (isInstanceId(id)) return this._items.find((i) => i.id === id)?.qty ?? 0;
+    if (isInstanceId(id) || originSealOf(id)) return this._items.find((i) => i.id === id)?.qty ?? 0;
     let n = 0;
-    for (const i of this._items) if (i.id === id || (isInstanceId(i.id) && itemBaseId(i.id) === id)) n += i.qty;
+    for (const i of this._items) if (i.id === id || (isInstanceId(i.id) && itemBaseId(i.id) === id) || isSealedVariantOf(i.id, id)) n += i.qty;
     return n;
+  }
+
+  /** 403(2)차 — 그 카탈로그 id의 산지 도장 칸들(가진 순서대로) */
+  sealedVariantsOf(id: string): InvItem[] {
+    return this._items.filter((i) => isSealedVariantOf(i.id, id));
   }
 
   /** 282차 — 그 카탈로그 물건의 개체들(착용하지 않은 것 먼저 — 빼고 넘길 때 쓰던 것을 남긴다) */
@@ -2023,7 +2059,7 @@ class InventoryStoreManager {
     // 295차 — 지역 가공품: 기준가 × 특산 배율(산지 밖이면 택배 차익) · 상점은 8할. 산 것은 되팔지 못한다
     if (item.subCategory === PROCESSED_SUB) {
       if (item.catchMethod === 'bought') return 0;
-      const spMul = specialtySellMultAt(item.id, item.originRegion, sellRegionId, festivalNow());
+      const spMul = specialtySellMultAt(itemBaseId(item.id), item.originRegion, sellRegionId, festivalNow());   // 403(2)차 — 산지 도장 칸
       return Math.max(0, Math.round((item.basePrice * spMul * (shop ? 0.8 : 1)) / 10) * 10);
     }
     if (item.subCategory === '어획물') {
@@ -2401,8 +2437,9 @@ class InventoryStoreManager {
       if (p.qty <= 0) continue;
       // 282차 — 개체 아이템(장비 · 단단한 루어)은 한 개에 한 칸이다(같은 물건을 가졌어도 쌓이지 않는다)
       if (isInstanceItem(p.tpl)) { need[p.tpl.category] = (need[p.tpl.category] ?? 0) + Math.floor(p.qty); continue; }
-      if (this._items.some((i) => i.id === p.tpl.id) || seen.has(p.tpl.id)) continue;
-      seen.add(p.tpl.id);
+      const sid = stackIdOf(p.tpl);   // 403(2)차 — 산지 도장 칸이면 그 칸이 있어야 쌓인다
+      if (this._items.some((i) => i.id === sid) || seen.has(sid)) continue;
+      seen.add(sid);
       need[p.tpl.category] = (need[p.tpl.category] ?? 0) + 1;
     }
     const lack: Partial<Record<InvCategory, number>> = {};
@@ -2448,7 +2485,7 @@ class InventoryStoreManager {
     if (it.chumKind === 'krill' && it.condition === 'frozen') return { ok: false, reason: '꽁꽁 얼어 있다 — 해동한 뒤 뜯는다.' };
     if (it.condition === 'spoiled') return { ok: false, reason: '이미 상했다 — 뜯어도 쓸 수 없다.' };
     const freesSlot = it.qty === 1 && it.category === tpl.category;
-    if (!this.find(tpl.id) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
+    if (!this.hasStackFor(tpl) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
     const n = it.unpack.qty;
     if (!this.removeQty(it.id, 1)) return { ok: false, reason: '뜯을 포장이 아니다.' };
     // 229차 — 안의 물건은 포장의 상태를 잇는다(곽크릴이 얼어 있으면 얼어 있는 크릴 · 해동한 블록이면 해동 크릴). 해동 시계는 뜯은 때부터
@@ -2475,7 +2512,7 @@ class InventoryStoreManager {
     const inner = it.condition
       ? parts.map((p) => (p.tpl.condition ? { tpl: { ...p.tpl, condition: it.condition, conditionSinceMs: it.conditionSinceMs }, qty: p.qty } : p))
       : parts;
-    const need = parts.filter((p) => !this.find(p.tpl.id)).length - (it.qty === 1 ? 1 : 0);
+    const need = parts.filter((p) => !this.hasStackFor(p.tpl)).length - (it.qty === 1 ? 1 : 0);
     if (need > 0 && this.freeSlotCount(parts[0].tpl.category) < need) return { ok: false, reason: '가방에 자리가 없다.' };
     if (!this.removeQty(it.id, 1)) return { ok: false, reason: '열 묶음이 아니다.' };
     if (!this.addBundle(inner, 1)) { this.addItem(it, 1, { silent: true }); return { ok: false, reason: '가방에 자리가 없다.' }; }
@@ -2519,7 +2556,7 @@ class InventoryStoreManager {
     if (!tpl) return { ok: false, reason: '포장할 수 있는 수확물이 아니다.' };
     const used = n * p.pack.units;
     const freesSlot = it.qty === used && it.category === tpl.category;
-    if (!this.find(tpl.id) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
+    if (!this.hasStackFor(tpl) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
     const carry = it.condition ? { condition: it.condition, conditionSinceMs: it.conditionSinceMs } : {};
     const take = (x: InvItem, q: number): void => { x.qty -= q; if (x.qty <= 0) this.deleteInstance(x.id); };
     take(it, used);
@@ -2548,7 +2585,7 @@ class InventoryStoreManager {
     if (!tpl) return { ok: false, reason: '봉지에 담을 수 있는 낱알이 아니다.' };
     const used = n * per;
     const freesSlot = it.qty === used && it.category === tpl.category;
-    if (!this.find(tpl.id) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
+    if (!this.hasStackFor(tpl) && !freesSlot && this.freeSlotCount(tpl.category) < 1) return { ok: false, reason: '가방에 자리가 없다.' };
     const carry = it.condition ? { condition: it.condition, conditionSinceMs: it.conditionSinceMs } : {};
     const take = (x: InvItem, q: number): void => { x.qty -= q; if (x.qty <= 0) this.deleteInstance(x.id); };
     take(it, used);
@@ -2568,6 +2605,12 @@ class InventoryStoreManager {
 
   /** 155차 — 새 아이템 표식 해제(칸을 살펴보면 사라진다) */
   markSeen(itemId: string): void { this.newIds.delete(itemId); }
+
+  /** 403(2)차 — 이 물건이 들어가 쌓일 칸이 이미 있는가(`find`의 카탈로그 폴백 — 개체 · 산지 도장 칸 — 은 보지 않는다) */
+  private hasStackFor(t: { id: string }): boolean {
+    const sid = stackIdOf(t);
+    return this._items.some((i) => i.id === sid);
+  }
   hasNewIn(cat: InvCategory): boolean {
     for (const it of this._items) if (it.category === cat && this.newIds.has(it.id)) return true;
     return false;
@@ -2580,6 +2623,21 @@ class InventoryStoreManager {
    */
   removeQty(itemId: string, qty: number, trimFirst = -1): boolean {
     const exact = this._items.find((i) => i.id === itemId);
+    // 403(2)차 — 도장 없는 id로 빼는데 도장 없는 칸이 모자라면 산지 도장 칸까지 이어 뺀다(도장 없는 것 먼저 — 특산은 남긴다)
+    if (!isInstanceId(itemId) && !originSealOf(itemId) && (exact?.qty ?? 0) < qty) {
+      const sealed = this.sealedVariantsOf(itemId);
+      if (sealed.length) {
+        const pool = exact ? [exact, ...sealed] : sealed;
+        if (pool.reduce((a, i) => a + i.qty, 0) < qty) return false;
+        let left = qty;
+        for (const it of pool) {
+          const q = Math.min(left, it.qty);
+          if (q > 0 && this.removeQty(it.id, q)) left -= q;
+          if (left <= 0) break;
+        }
+        return left <= 0;
+      }
+    }
     if (!exact && !isInstanceId(itemId)) {
       // 282차 — 카탈로그 id로 개체 아이템(장비 · 루어)을 n개 뺀다 — 착용하지 않은 것부터(퀘스트 넘기기 · 재료 소모)
       const pool = this.instancesOf(itemId);

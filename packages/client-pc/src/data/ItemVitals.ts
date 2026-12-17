@@ -18,7 +18,7 @@
  *  - **카페인은 즉시 회복 + 리바운드 부채**(`fatigueRebound` 만큼 `fatigueReboundMin` 활동 분 뒤 복귀).
  */
 
-import { restoreFromNutrition, FOOD_NUTRITION, RAW_EAT_ITEM_IDS, CURE_ITEMS, type StatusCure } from '@tra/core';
+import { restoreFromNutrition, FOOD_NUTRITION, RAW_EAT_ITEM_IDS, CURE_ITEMS, unsealItemId, type StatusCure } from '@tra/core';
 
 /** 155차 — 허기·수분은 영양표(질량·kcal·ml)에서 파생한다. 손으로 적은 숫자를 남기지 않는다 */
 const nut = (id: string): { hungerRestore: number; hydrationRestore: number } => restoreFromNutrition(FOOD_NUTRITION[id]);
@@ -133,7 +133,7 @@ for (const c of CURE_ITEMS) {
 
 /** id의 효과 정의 (없으면 undefined) */
 export function itemVitalsOf(id: string): ItemVitalsDef | undefined {
-  return ITEM_VITALS[id];
+  return ITEM_VITALS[id] ?? ITEM_VITALS[unsealItemId(id)];   // 403(2)차 — 산지 도장 칸
 }
 
 /**
@@ -141,7 +141,7 @@ export function itemVitalsOf(id: string): ItemVitalsDef | undefined {
  * 상점 카탈로그 초기화·시드 생성·세이브 로드 백필이 공유하는 단일 진입점.
  */
 export function applyItemVitals<T extends { id: string }>(item: T): T {
-  const d = ITEM_VITALS[item.id];
+  const d = itemVitalsOf(item.id);
   if (!d) return item;
   const t = item as unknown as Record<string, unknown>;
   for (const [k, v] of Object.entries(d)) {
@@ -157,8 +157,8 @@ export function applyItemVitals<T extends { id: string }>(item: T): T {
  * 덮어써도 유저 상태를 건드리지 않는다(요리·회 접시처럼 개체마다 다른 값은 FOOD_NUTRITION에 없다).
  */
 export function refreshNutritionVitals<T extends { id: string; hungerRestore?: number; hydrationRestore?: number }>(item: T): T {
-  if (!FOOD_NUTRITION[item.id]) return item;
-  const d = ITEM_VITALS[item.id];
+  if (!FOOD_NUTRITION[unsealItemId(item.id)]) return item;
+  const d = itemVitalsOf(item.id);
   if (!d) return item;
   if (d.hungerRestore !== undefined) item.hungerRestore = d.hungerRestore;
   if (d.hydrationRestore !== undefined) item.hydrationRestore = d.hydrationRestore;

@@ -8,7 +8,7 @@
  * - 얻은 지역(`originRegion`)은 찾을 때 가공장 지역으로 찍는다(`store/ProcessActions.ts`) — 그래야 특산 꼬리표 · 택배 차익이 붙는다.
  */
 
-import { PROCESSED_ITEMS, processedItem, type ProcessedItemDef } from '@tra/core';
+import { PROCESSED_ITEMS, processedItem, unsealItemId, type ProcessedItemDef } from '@tra/core';
 import type { InvItemTemplate } from '../store/InventoryStore.js';
 
 /** 소분류 — 가게 매입 · 위키 선반 · 판매가가 이 이름으로 알아본다 */
@@ -36,10 +36,10 @@ const BY_ID = new Map(PROCESSED_ITEM_TEMPLATES.map((t) => [t.id, t]));
 
 /** id → 가공품 템플릿(없으면 null) */
 export function processedItemTemplate(id: string): InvItemTemplate | null {
-  return BY_ID.get(id) ?? null;
+  return BY_ID.get(id) ?? BY_ID.get(unsealItemId(id)) ?? null;   // 403(2)차 — 산지 도장 칸
 }
 
 /** 가공품 설명(위키 · 상세 창) */
 export function processedItemDesc(id: string): string | undefined {
-  return processedItem(id)?.descKo;
+  return processedItem(unsealItemId(id))?.descKo;
 }

@@ -273,6 +273,7 @@ import { PauseMenu, type PauseMenuItem } from '../ui/PauseMenu.js';
 import { cv, drawBlockedX, okBadLegend, shapeCuesOn } from '../ui/ColorAssist.js';
 import { MarketStore, type MarketBranch } from '../store/MarketStore.js';
 import { InventoryStore, InvItem, isSealedBaitBundle, conditionSinceForRemaining } from '../store/InventoryStore.js';
+import { specialtyDisplayName } from '../data/SpecialtyTag.js';   // 403(2)차 — 획득 알림 산지 이름
 import { CoolerStore } from '../store/CoolerStore.js';
 import { DiscoveryStore } from '../store/DiscoveryStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
@@ -1696,7 +1697,7 @@ export class RegionFieldScene extends Phaser.Scene {
     InventoryStore.onGained = (item, qty) => {
       playPickup();   // 211차
       if (StoryStore.paying) return;   // 385 — 의뢰 보상은 카드 한 장
-      this.hud?.showItemToast({ kind: item.bound ? 'quest' : 'item', name: item.name, qty, bound: item.bound, item });
+      this.hud?.showItemToast({ kind: item.bound ? 'quest' : 'item', name: specialtyDisplayName(item), qty, bound: item.bound, item });   // 403(2)차 — 산지 도장 칸은 「포항 시금치」
     };
     StoryStore.onCoins = (n, why) => StoryStore.paying ? undefined : this.hud?.showItemToast({ kind: 'coin', name: `${n > 0 ? '+' : ''}${n.toLocaleString()}원 — ${why}`, qty: 1, iconKey: 'rw_coin' });
     this.events.once('shutdown', () => {

@@ -60,7 +60,7 @@ export function parseNamulVariant(id: string | null | undefined): { veg: NamulVe
 }
 
 /** 등급 꼬리(`_sp` · `_gd` · `_nm`)를 뗀 기본 id */
-const baseOf = (itemId: string): string => itemId.replace(/_(sp|gd|nm)$/, '');
+const baseOf = (itemId: string): string => itemId.split('@')[0].replace(/_(sp|gd|nm)$/, '');   // 403(2)차 — 산지 도장(`@지역`)도 뗀다(다른 모듈을 import하지 않는 파일)
 
 /**
  * 냄비 · 팬에 든 것으로 나물 볶음 변형 id를 고른다 — 가장 많이 든 나물(같으면 먼저 넣은 것) · 들깨가루가 들었으면 들깨볶음.

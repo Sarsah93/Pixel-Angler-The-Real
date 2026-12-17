@@ -44,7 +44,7 @@ function sourceIds(input: CureInputDef): string[] {
 /** 가방에 든 재료 수(등급 · 다른 봉지 합) */
 export function cureInputStock(input: CureInputDef): number {
   let n = 0;
-  for (const id of sourceIds(input)) n += InventoryStore.find(id)?.qty ?? 0;
+  for (const id of sourceIds(input)) n += InventoryStore.countOf(id);   // 403(2)차 — 산지 도장 칸까지
   return n;
 }
 
@@ -86,11 +86,9 @@ export function startCure(plotId: string, recipeId: string, nowMs = Date.now()):
     let left = inp.qty;
     for (const id of sourceIds(inp)) {
       if (left <= 0) break;
-      const it = InventoryStore.find(id);
-      if (!it) continue;
-      const take = Math.min(it.qty, left);
+      const take = Math.min(InventoryStore.countOf(id), left);   // 403(2)차 — 도장 없는 칸 먼저, 모자라면 산지 도장 칸
       if (take <= 0) continue;
-      InventoryStore.removeQty(id, take);
+      if (!InventoryStore.removeQty(id, take)) continue;
       taken.push({ itemId: id, qty: take });
       left -= take;
     }

@@ -22,6 +22,7 @@
 
 import type { CropCare, CropDef, CropDifficulty, CropGrade, CropStart, FarmFacility, FarmSite, CropPack, CropBag, CropByproduct } from '../types/Farming.js';
 import { farmResidueDef } from './FarmResidues.js';
+import { unsealItemId } from '../rules/ItemInstance.js';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -1277,8 +1278,9 @@ export function produceItemId(baseId: string, grade: CropGrade): string {
   return `${baseId}${PRODUCE_GRADE_SUFFIX[grade]}`;
 }
 
-/** 가방 아이템 id → 수확물 기본 id + 등급(꼬리가 없으면 상) */
+/** 가방 아이템 id → 수확물 기본 id + 등급(꼬리가 없으면 상) · 403(2)차 — 산지 도장(`@지역`)은 먼저 뗀다 */
 export function parseProduceId(itemId: string): { baseId: string; grade: CropGrade } {
+  itemId = unsealItemId(itemId);
   if (itemId.endsWith('_sp')) return { baseId: itemId.slice(0, -3), grade: 'special' };
   if (itemId.endsWith('_nm')) return { baseId: itemId.slice(0, -3), grade: 'normal' };
   return { baseId: itemId, grade: 'good' };

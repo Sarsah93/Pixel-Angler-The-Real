@@ -17,7 +17,7 @@ import {
   CROP_DATABASE, FARM_SUPPLIES, FARM_TUNING, GRADE_KO, cropOfProduce, parseProduceId, produceItemId, cropGate, getCrop,
   CROP_RAW_EAT, pieceItemId, producePriceBase, roundWon, looseOfPack, legacyPackItemId,
   looseOfBag, byproductOf, FARM_RESIDUES, legacyUnitGrams, savedSeedItemId,
-  localSeedOffers, REGIONAL_PLOT_OFFERS, getRegionById, particle, type LocalSeedOffer,   // 403차 — 그 고장 씨앗
+  localSeedOffers, REGIONAL_PLOT_OFFERS, getRegionById, particle, unsealItemId, type LocalSeedOffer,   // 403차 — 그 고장 씨앗 · 403(2) 산지 도장
   type CropDef, type CropGrade, type CropRarity, type CropStart, type FarmResidueDef,
 } from '@tra/core';
 import type { InvItemTemplate } from '../store/InventoryStore.js';
@@ -347,7 +347,7 @@ const TPL_BY_ID = new Map(CROP_ITEM_TEMPLATES.map((t) => [t.id, t]));
 
 /** id → 텃밭 아이템 템플릿(없으면 null) */
 export function cropItemTemplate(id: string): InvItemTemplate | null {
-  return TPL_BY_ID.get(id) ?? null;
+  return TPL_BY_ID.get(id) ?? TPL_BY_ID.get(unsealItemId(id)) ?? null;   // 403(2)차 — 산지 도장 칸은 카탈로그 물건 모양으로
 }
 
 /** 수확물인가(등급 꼬리 포함 — 소분류로도 본다) */
