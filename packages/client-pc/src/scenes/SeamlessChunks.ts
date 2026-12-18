@@ -3527,6 +3527,15 @@ export class SeamlessChunks {
     return false;
   }
 
+  /** 408 — 이 월드 점이 지금 서 있는 매어 둔 배 위인가(통발을 배 위로 던지지 않게) */
+  mooredBoatAt(x: number, y: number): boolean {
+    for (const m of this.mooredBoats.values()) {
+      const [x0, y0, x1, y1] = this.mooredBoatBox(m.x, m.y);
+      if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return true;
+    }
+    return false;
+  }
+
   /** 398 — 줄 자리를 더한다. 이미 세운 배가 그 자리에 걸치면 거둔다(그림 · 움직임 — 배는 몸체가 없다) */
   reserveFishingLane(cells: readonly number[]): void {
     let added = false;

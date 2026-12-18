@@ -272,7 +272,12 @@ export type { CastInput, CastResult } from './simulation/CastingModel.js';
 export { evaluateFishingSafety, isGoldenHour, isNighttime, buildFishingEnvironment, getWindDirectionLabel } from './simulation/WeatherModel.js';
 export { canPerformNightHunting, getHuntableCreatures, attemptHunt, simulateNightHuntingSession } from './simulation/NightHuntingEngine.js';
 export type { NightHuntingContext } from './simulation/NightHuntingEngine.js';
-export { harvestTrap, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
+export type { TrapIndividual } from './simulation/TrapSystem.js';
+export {
+  TRAP_ROPE_M, trapMassKg, trapThrowPlan, trapRockShare, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes,
+} from './rules/TrapHandling.js';
+export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleaseReason } from './rules/TrapHandling.js';
+export { harvestTrap, rollTrapIndividuals, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
 
 // 인-맵 채집(해루질) · 어장 폴리곤 · 강원 조례 (121차)
 export type {

@@ -114,17 +114,13 @@ export class TrapDeployPanel extends DraggablePanel {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#DCD8CE', wordWrap: { width: PANEL_W - 28 },
     });
     this.content.add(info);
-    const noteY = info.y + info.height + 4;
-    const note = sc.add.text(14, noteY, '설치 = 통발 1 + 미끼 1 소모 · 수거 시 통발 반환(분실·파손 제외) · 침지는 실시간 · 산란기 도루묵(10~12월) 포획은 조례 위반', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#8D95A5', wordWrap: { width: PANEL_W - 28 },
-    });
-    this.content.add(note);
+
 
     // 버튼
     const canGo = !!this.selTrap && !!this.selBait && !(spec?.licenseTier === 'advanced' && !hasAdv);
     const by = PANEL_H - 34;
     const btn = sc.add.rectangle(PANEL_W / 2, by, 200, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x52b788 : 0x3a4a5a, 1);
-    const bt = sc.add.text(PANEL_W / 2, by, '설치 위치 고르기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: canGo ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
+    const bt = sc.add.text(PANEL_W / 2, by, '통발 들기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: canGo ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
     if (canGo) {
       btn.setInteractive({ useHandCursor: true });
       btn.on('pointerdown', () => { this.cbs.onPick(this.selTrap!, this.selBait!); this.cbs.onClose(); });

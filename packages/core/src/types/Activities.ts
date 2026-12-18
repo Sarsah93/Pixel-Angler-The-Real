@@ -140,6 +140,16 @@ export interface DeployedTrap {
   durability?: number;
   /** 설치 맵 id (심리스 = region 데이터 키) — 씬이 자기 맵 통발만 렌더 */
   mapId?: string;
+  // ── 408차 던지기 · 줄 (구세이브에는 없다 — 없으면 통발 칸 옆 물가를 묶은 자리로 본다) ──
+  /** 줄을 묶은 자리(필드 px — 던진 사람 발치) */
+  anchorX?: number;
+  anchorY?: number;
+  /** 묶은 자리에서 통발까지(m) */
+  distM?: number;
+  /** 던진 자리 바닥 */
+  bottom?: 'reef' | 'sand' | 'mud';
+  /** 줄 닳음 0~1(걷을 때 쓸린 만큼 쌓인다 · 통발을 거두면 같이 돌아온다) */
+  ropeWear01?: number;
 }
 
 export interface TrapCatchItem {

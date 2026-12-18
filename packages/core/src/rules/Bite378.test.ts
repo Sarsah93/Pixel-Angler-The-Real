@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { getCreatureById, forageItemSpeciesId, forageCreatureOf, FORAGE_SPECIES_ALIAS } from '../db-schema/ShoreCreatureDatabase.js';
-import { harvestTrap, creatureSeaWeight, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
+import { harvestTrap, rollTrapIndividuals, creatureSeaWeight, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import type { DeployedTrap } from '../types/Activities.js';
 import type { TideInfo } from '../types/Environment.js';
 import { ORACLE_FISH_DB, speciesBiteShare, softBottomFit, type SpawnContext } from '../simulation/FishSpawningOracle.js';
@@ -41,8 +41,14 @@ describe('378 F30 — 통발도 해루질 · 낚시와 같이 거른다', () => 
     expect(creatureSeaWeight(crab, undefined)).toBe(1);
   });
   it('속초 게 통발의 꽃게는 태안보다 훨씬 적다', () => {
-    const sok = haul('trap_crab_basic', tctx('gangwon_sokcho', 9));
-    const tae = haul('trap_crab_basic', tctx('chungnam_taean', 9));
+    // 408 — 한 마리씩 굴린다(꽃게 한 마리가 무거워 무게 몫은 흐려진다) → 마리 수 몫으로 잰다
+    const count = (c: TrapDeploymentContext): Record<string, number> => {
+      const out: Record<string, number> = {};
+      for (let i = 0; i < 400; i++) for (const it of rollTrapIndividuals(trapOf('trap_crab_basic'), c, 8)) out[it.creatureId] = (out[it.creatureId] ?? 0) + 1;
+      return out;
+    };
+    const sok = count(tctx('gangwon_sokcho', 9));
+    const tae = count(tctx('chungnam_taean', 9));
     const share = (h: Record<string, number>): number => (h['portunus_trituberculatus'] ?? 0) / Math.max(1, Object.values(h).reduce((a, b) => a + b, 0));
     expect(share(tae)).toBeGreaterThan(0.2);
     expect(share(sok)).toBeLessThan(share(tae) * 0.6);

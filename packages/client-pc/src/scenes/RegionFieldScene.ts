@@ -24,6 +24,7 @@ import { VOX_SEQ } from '../vox/VoxChar.js';
 import { StrayCatField, STRAY_BREED, STRAY_AGE_MONTHS } from './field/StrayCatField.js';   // 365차 — 첫 고양이 이야기
 import { PET_ITEMS, takeFromPack } from '../data/PetItems.js';
 import { buildFp3dStage, fp3dBearing, FRACTURE_NO_FISHING_KO, type Fp3dStage } from '@tra/core';   // 373 3D 1인칭 무대 · 373 E 골절
+import { getAreaSnagRiskMult, CHUM_BASE_STRENGTH } from '@tra/core';   // 408차 통발 — 바위 몫 · 근력
 import { DINE_STYLES, dineStyleFromName, dineTableOf, dineInitialGuests, dineArrivalPerMin, dineStayMinutes, toKstDate, type DineCrowdEnv } from '@tra/core';   // 370차 식당 갈래
 import { dineGoodsLine, SHELLGRILL_TABLE_FEE } from '../data/DineMenus.js';
 import { cookCornerTemplate } from '../data/CookItems.js';
@@ -133,7 +134,8 @@ import { FloraSystem } from './field/FloraSystem.js';   // 356차 — 들꽃
 import { FloraStore } from '../store/FloraStore.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
 import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './field/FieldNpcSystem.js';
-import { TrapFieldSystem } from './field/TrapFieldSystem.js';
+import { TrapFieldSystem, type TrapHaulResult } from './field/TrapFieldSystem.js';
+import { TrapHaulPanel } from '../ui/TrapHaulPanel.js';   // 408차 — 통발 당기기 · 고르기
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
 import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
@@ -3546,6 +3548,11 @@ export class RegionFieldScene extends Phaser.Scene {
     });
     // 371 — C = 던지기(왼쪽 버튼과 같다): 누르는 동안 젖힘 · 떼면 휘두름 · 휘두르는 도중 한 번 더 = 방아쇠
     this.input.keyboard!.on('keydown-C', (e: KeyboardEvent) => {
+      // 408 통발을 들고 있으면 C = 통발 던지기(누른 만큼 멀리)
+      if (this.trapField?.placing) {
+        if (!e.repeat && !this.isPaused && !this.uiBlocked && !this.interior) this.trapField.beginHold();
+        return;
+      }
       // 405 대가 물에 있는 동안(기다림 창)은 C = 밑밥 — 던질 수 없으니 겹치지 않는다
       if (this.fpWin && !this.fpWin.expanded) {
         if (!e.repeat && !this.isPaused && !this.uiBlocked && !this.interior) this.beginFieldChum();
@@ -3557,6 +3564,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.tryStartCharge();
     });
     this.input.keyboard!.on('keyup-C', () => {
+      if (this.trapField?.aiming) { this.trapField.releaseHold(); return; }   // 408
       if (this.chumAimOn) { this.releaseFieldChum(); return; }   // 405
       this.castCHeld = false; if (this.charging) this.releaseCast();
     });
@@ -3636,8 +3644,9 @@ export class RegionFieldScene extends Phaser.Scene {
       // 375 기다림 창 — 우클릭은 챔질, 좌클릭은 던지지 않는다(대는 물에 있다)
       if (this.fpWin && !this.fpWin.expanded) { if (p.rightButtonDown()) this.strikeFpWindow(); return; }
       if (this.trapField?.placing) {
+        // 408 — 누르는 동안 고리가 나가고 떼면 던진다(C도 같다) · 우클릭 = 그만두기
         if (p.rightButtonDown()) this.trapField.cancelPlacement();
-        else if (p.leftButtonDown()) { const pw = this.pointerWorld(p); this.trapField.confirmAt(pw.x, pw.y); }
+        else if (p.leftButtonDown()) this.trapField.beginHold();
         return;
       }
       if (this.stoveField?.placing) {
@@ -3657,7 +3666,7 @@ export class RegionFieldScene extends Phaser.Scene {
       if (p.leftButtonDown() && this.castTrigger()) return;   // 371 휘두르는 도중 = 방아쇠
       if (p.leftButtonDown()) this.tryStartCharge();
     });
-    this.input.on('pointerup', () => { this.farmField?.pointerUp(); this.releaseCast(); });
+    this.input.on('pointerup', () => { if (this.trapField?.aiming) { this.trapField.releaseHold(); return; } this.farmField?.pointerUp(); this.releaseCast(); });
 
     // 인벤토리 '설치하기' → 설치 모드 진입 (홈타운 전용 — InvItem.placeKey)
     this.events.off('placement-request');
@@ -6740,10 +6749,6 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.placing) {
       // 설치 모드 — 이동은 허용, 프리뷰는 커서 추적 (클릭=설치 / 우클릭·ESC=취소)
       this.updatePlacementPreview();
-    }
-    if (this.trapField?.placing) {
-      const pw = this.pointerWorld(this.input.activePointer);
-      this.trapField.updatePreview(pw.x, pw.y);
     }
     if (this.stoveField?.placing) {
       const pw = this.pointerWorld(this.input.activePointer);
@@ -11410,6 +11415,21 @@ export class RegionFieldScene extends Phaser.Scene {
         this.openPopup((close) => new TrapDeployPanel(this, GAME_WIDTH / 2 - 210, 110, { onClose: close, onPick }));
       },
       bankrupt: (fineWon) => this.beginBankruptcy(fineWon),
+      // 408 — 던지기 · 당기기
+      pointerWorld: () => this.pointerWorld(this.input.activePointer),
+      metersPerPx: () => this.metersPerPx(),
+      rockShare: () => Math.min(0.7, 0.35 * getAreaSnagRiskMult(GameState.currentSpotId)),
+      areaId: () => GameState.currentSpotId ?? null,
+      strength: () => CHUM_BASE_STRENGTH + GameState.skillBonus('strength'),
+      waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
+      reserveLane: (cells: number[]) => this.chunks?.reserveFishingLane(cells),
+      boatAt: (x: number, y: number) => !!this.chunks?.mooredBoatAt(x, y),
+      openHaulPanel: (opts, onEnd) => {
+        let res: TrapHaulResult | null = null;
+        this.openPopup((close) => new TrapHaulPanel(this, opts, (r) => { res = r; }, close), () => {
+          onEnd(res ?? { outcome: 'quit', kept: [], released: [], wear01: opts.haul.wear01 ?? 0, rebait: null });
+        });
+      },
     });
     // 154차 불요리 — 화구 설치물. 뭍 위(막힌 칸 제외) · 놓는 순간 남에게도 보인다(통발 채널 kind:'stove').
     CookingStore.windProvider = () => {

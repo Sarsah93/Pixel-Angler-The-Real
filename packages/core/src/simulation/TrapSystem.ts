@@ -15,9 +15,10 @@ import type { FishSpecies } from '../db-schema/FishDatabase.js';
 import type { SpotType } from '../types/Environment.js';
 import type { TideInfo } from '../types/Environment.js';
 import { TUNING } from '../config/tuning.js';
-import { closedFor } from '../rules/ClosedSeason.js';
+import { closedFor, resolveLegal } from '../rules/ClosedSeason.js';
+import type { BottomKind } from '../rules/BottomSubstrate.js';
 import { seaOf, speciesPresence } from '../rules/SpeciesPresence.js';
-import { isEastSeaRegion } from './ForagingEngine.js';
+import { isEastSeaRegion, rollForageHarvest } from './ForagingEngine.js';
 
 // ─────────────────────────────────────────────
 // 통발 설치 컨텍스트
@@ -118,29 +119,60 @@ type TrapCandidate =
   | { kind: 'fish'; fish: FishSpecies };
 
 /**
- * 침지 시간과 환경에 따라 포획물 계산
+ * 408차 — 통발 안의 한 마리. 크기 · 무게 · 암수 · 알배기 · 금지체장 · 금어기를 한 마리마다 굴린다
+ * (해루질과 같은 `rollForageHarvest`). 고르기 판에서 하나씩 집어 재고 돌려보낸다.
  */
-function calculateTrapCatch(
+export interface TrapIndividual {
+  creatureId: string;
+  nameKo: string;
+  isFishSpecies?: boolean;
+  sizeCm: number;
+  weightG: number;
+  sex?: 'M' | 'F';
+  /** 알을 밴 암컷(외포란) — 돌려보내야 한다 */
+  berried?: boolean;
+  /** 금지체장 이하 — 돌려보내야 한다 */
+  undersized: boolean;
+  /** 금어기(그 지역 · 그 날짜) — 돌려보내야 한다 */
+  closed: boolean;
+  /** 0~1 — 살아서 버둥대는 힘(당길 때 줄이 움찔한다 · 문어 · 장어 · 게가 크다) */
+  lively: number;
+}
+
+/** 408차 — 바닥이 드는 것을 가른다(바위 = 문어 · 장어 · 소라 / 모래 · 펄 = 게) */
+function bottomMult(kind: 'creature' | 'fish', cat: string | undefined, bottom: BottomKind | undefined): number {
+  if (!bottom) return 1;
+  if (kind === 'fish') return bottom === 'reef' ? 1.3 : bottom === 'mud' ? 1.15 : 0.85;
+  if (cat === 'cephalopod') return bottom === 'reef' ? 1.4 : bottom === 'mud' ? 0.95 : 0.75;
+  if (cat === 'crustacean') return bottom === 'reef' ? 0.8 : bottom === 'sand' ? 1.25 : 1.15;
+  if (cat === 'gastropod') return bottom === 'reef' ? 1.25 : 0.8;
+  return 1;
+}
+
+/**
+ * 408차 — 통발에 든 것을 한 마리씩 굴린다.
+ * 옛 판정(진입 확률 · 용량 · 존재 가중)을 그대로 따르되, 금어기 생물도 조금(진입 0.5배) 들어온다 — 고르기 판에서 돌려보낸다.
+ * @param bottom 던진 자리 바닥(없으면 배율 없음)
+ */
+export function rollTrapIndividuals(
   trap: DeployedTrap,
   context: TrapDeploymentContext,
-  soakTimeHours: number
-): TrapCatchItem[] {
+  soakTimeHours: number,
+  rng: () => number = Math.random,
+  bottom?: BottomKind,
+): TrapIndividual[] {
   const spec = getTrapById(trap.trapSpecId);
   if (!spec) return [];
+  const month = context.month;
 
-  const items: TrapCatchItem[] = [];
-  let totalWeightG = 0;
-
-  // 목표 생물 중 해당 스팟/계절에 맞는 것 필터
   const eligibleCreatures = SHORE_CREATURE_DATABASE.filter((creature) => {
     if (!spec.targetCategories.includes(creature.category)) return false;
     if (!creature.habitatSpotTypes.includes(context.spotType)) return false;
-    if (closedFor(creature, context.month, context.day, context.regionId)) return false;
     // 295차 — 통발 전용 생물(독도새우)은 정해진 통발 · 바다에서만
     if (creature.trapTypes && !creature.trapTypes.includes(spec.type)) return false;
     if (creature.trapSeas && !creature.trapSeas.includes(seaOf(context.regionId))) return false;
     // 378차(F30) — 해루질과 같은 거르기: 생태상 안 보이는 달 · 그 바다에 없는 종
-    if (creature.absentMonths?.includes(context.month)) return false;
+    if (creature.absentMonths?.includes(month)) return false;
     if (creatureSeaWeight(creature, context.regionId) <= 0) return false;
     return true;
   });
@@ -154,86 +186,89 @@ function calculateTrapCatch(
     ...eligibleCreatures.map((creature) => ({ kind: 'creature' as const, creature })),
     ...eligibleFish.map((fish) => ({ kind: 'fish' as const, fish })),
   ];
-
   if (candidates.length === 0) return [];
 
-  // 침지 시간에 따른 포획 시도 횟수
-  // 최적 침지 시간 = 8~12시간, 그 이후는 효율 감소
+  // 침지 시간에 따른 포획 시도 횟수 — 최적 침지까지 늘고, 넘으면 미끼가 다해 줄어든다(빠져나감)
   const optimalHours = spec.baitDurationHours * (context.baitDurationMult ?? 1);
   const efficiencyRatio = soakTimeHours <= optimalHours
     ? soakTimeHours / optimalHours
     : 1.0 - (soakTimeHours - optimalHours) / (optimalHours * 2);
   const adjustedEfficiency = Math.max(0.1, Math.min(1.0, efficiencyRatio));
-
   const maxAttempts = Math.round(10 * adjustedEfficiency) + Math.max(0, Math.round(context.extraAttempts ?? 0));
 
+  const out: TrapIndividual[] = [];
+  let totalWeightG = 0;
   for (let i = 0; i < maxAttempts; i++) {
-    const cand = candidates[Math.floor(Math.random() * candidates.length)];
+    const cand = candidates[Math.floor(rng() * candidates.length)];
     if (!cand) continue;
-
-    let id: string;
-    let nameKo: string;
-    let weightG: number;
-    let isFishSpecies = false;
-
+    let ind: TrapIndividual;
     if (cand.kind === 'creature') {
       const creature = cand.creature;
-      // 기본 진입 확률
       let entryChance = 50;
-      // 조류 강도 - 게/새우는 조류 따라 이동하므로 강할수록 유리
-      if (creature.category === 'crustacean') {
-        entryChance += context.currentStrength * 20;
-      }
-      // 두족류는 조류 약할 때 유리
-      if (creature.category === 'cephalopod') {
-        entryChance += (1 - context.currentStrength) * 15;
-      }
-      // 378차(F30) — 동해에 드문 생물(꽃게 · 민꽃게 …)은 그 배율만큼 덜 든다
+      // 조류 강도 - 게/새우는 조류 따라 이동하므로 강할수록 유리 · 두족류는 약할 때
+      if (creature.category === 'crustacean') entryChance += context.currentStrength * 20;
+      if (creature.category === 'cephalopod') entryChance += (1 - context.currentStrength) * 15;
       entryChance *= creatureSeaWeight(creature, context.regionId);
-      if (Math.random() * 100 > entryChance) continue;
-
-      // 크기/무게 계산
-      const minSize = creature.minLegalSizeCm || 5;
-      const sizeDescCm = minSize + Math.random() * minSize * 1.5;
-      id = creature.id;
-      nameKo = creature.nameKo;
-      weightG = Math.round(sizeDescCm * 15 + Math.random() * sizeDescCm * 20);
+      entryChance *= bottomMult('creature', creature.category, bottom);
+      const closed = closedFor(creature, month, context.day, context.regionId);
+      if (closed) entryChance *= 0.5;
+      if (rng() * 100 > entryChance) continue;
+      const h = rollForageHarvest(creature, rng, context.regionId, month);
+      ind = {
+        creatureId: creature.id, nameKo: creature.nameKo, sizeCm: h.sizeCm, weightG: h.weightG,
+        undersized: h.undersized, closed,
+        lively: creature.category === 'cephalopod' ? 0.9 : creature.category === 'crustacean' ? 0.5 : 0.15,
+        ...(h.sex ? { sex: h.sex } : {}), ...(h.berried ? { berried: true } : {}),
+      };
     } else {
       const fish = cand.fish;
-      // 어종 진입 확률 — 미끼 냄새 유인 기반. 제철이면 활발.
       let entryChance = 40;
-      if (fish.peakSeasonMonths.includes(context.month)) entryChance += 15;
-      // 378차(F30) — 낚시와 같은 존재 가중(바다 · 철 · 평년 수온). 지역을 모르면 걸지 않는다
-      if (context.regionId) entryChance *= speciesPresence(fish.id, { region: context.regionId, month: context.month, day: context.day });
-      if (Math.random() * 100 > entryChance) continue;
-
-      // 무게 = 평균 밴드 내 균등 랜덤 (금지체장 미달 개체는 통발 틈으로 빠져나간 것으로 간주)
+      if (fish.peakSeasonMonths.includes(month)) entryChance += 15;
+      if (context.regionId) entryChance *= speciesPresence(fish.id, { region: context.regionId, month, day: context.day });
+      entryChance *= bottomMult('fish', undefined, bottom);
+      const closed = closedFor(fish, month, context.day, context.regionId);
+      if (closed) entryChance *= 0.5;
+      if (rng() * 100 > entryChance) continue;
+      // 크기 · 무게는 같은 몫(u)으로 — 큰 놈이 무겁다
+      const u = rng();
+      const [sMin, sMax] = fish.avgSizeRangeCm;
       const [wMin, wMax] = fish.avgWeightRangeG;
-      id = fish.id;
-      nameKo = fish.nameKo;
-      weightG = Math.round(wMin + Math.random() * (wMax - wMin));
-      isFishSpecies = true;
+      const sizeCm = Math.round((sMin * 0.85 + (sMax - sMin * 0.85) * u) * 10) / 10;
+      const legal = resolveLegal(fish, context.regionId).minLegalSizeCm;
+      ind = {
+        creatureId: fish.id, nameKo: fish.nameKo, isFishSpecies: true, sizeCm,
+        weightG: Math.round(wMin * 0.7 + (wMax - wMin * 0.7) * u),
+        undersized: legal > 0 && sizeCm <= legal, closed, lively: 0.75,
+      };
     }
-
-    // 용량 초과 체크
-    if (totalWeightG + weightG > spec.maxCapacityG) break;
-    totalWeightG += weightG;
-
-    // 기존 항목과 합산
-    const existing = items.find((i) => i.creatureId === id);
-    if (existing) {
-      existing.countOrWeightG += weightG;
-    } else {
-      items.push({
-        creatureId: id,
-        nameKo,
-        countOrWeightG: weightG,
-        enteredAt: new Date(Date.now() - Math.random() * soakTimeHours * 3600000),
-        ...(isFishSpecies ? { isFishSpecies: true } : {}),
-      });
-    }
+    // 용량 초과 — 더는 들지 못한다
+    if (totalWeightG + ind.weightG > spec.maxCapacityG) break;
+    totalWeightG += ind.weightG;
+    out.push(ind);
   }
+  return out;
+}
 
+/**
+ * 침지 시간과 환경에 따라 포획물 계산 — 한 마리씩 굴린 것을 종마다 무게로 묶는다(옛 결과 모양)
+ */
+function calculateTrapCatch(
+  trap: DeployedTrap,
+  context: TrapDeploymentContext,
+  soakTimeHours: number
+): TrapCatchItem[] {
+  const items: TrapCatchItem[] = [];
+  for (const ind of rollTrapIndividuals(trap, context, soakTimeHours)) {
+    const existing = items.find((i) => i.creatureId === ind.creatureId);
+    if (existing) { existing.countOrWeightG += ind.weightG; continue; }
+    items.push({
+      creatureId: ind.creatureId,
+      nameKo: ind.nameKo,
+      countOrWeightG: ind.weightG,
+      enteredAt: new Date(Date.now() - Math.random() * soakTimeHours * 3600000),
+      ...(ind.isFishSpecies ? { isFishSpecies: true } : {}),
+    });
+  }
   return items;
 }
 

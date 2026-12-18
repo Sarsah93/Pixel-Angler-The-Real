@@ -547,6 +547,13 @@ const EN_BASE: Record<string, string> = {
   '도마로 드래그하면 회썰기(사시미)를 진행합니다 — 야나기바 장착 시 고급 사시미': 'Drag to the board to slice sashimi — premium with a yanagiba', '[사시미 만들기] 영역으로 드래그해 접시를 놓으세요': 'Drag to the [Make Sashimi] area to place the plate',
   '접시로 드래그해 배치하세요 (활성 방위에 1점씩 — 접시 돌리기로 방위 전환)': 'Drag onto the plate (one piece per active side — rotate to change sides)',
   '밑밥 통 (탑뷰) — 우측 인벤토리의 재료를 통 안으로 드래그하세요': 'Chum bucket (top view) — drag ingredients from the inventory on the right', '비어있음\n재료를 여기로 드래그 앤 드랍': 'Empty\nDrag ingredients here',
+  // 408 — 통발 손맛
+  '통발 던지기': 'Throw the trap', '통발 들기': 'Pick up the trap', '물가에서 던진다': 'Throw from the water\'s edge', '물에 닿지 않는다': 'It won\'t reach the water', '여기에는 던질 수 없다': 'Can\'t throw here', '배가 있다': 'A boat is in the way',
+  '줄만 딸려 왔다…': 'Only the rope came back…', '통발 걷기': 'Haul trap', '통발 고르기': 'Sort the catch', '미끼 갈기': 'Rebait',
+  '줄이 끊어졌다': 'The rope snapped', '빈 통발': 'Empty trap', '다시 던지기': 'Throw again', '거두기': 'Take it in',
+  '집게에 물렸다': 'Pinched!', '가시에 찔렸다': 'Pricked by spines', '왼쪽 오른쪽 번갈아 당기기': 'Pull left, right, left…',
+  '줄이 붉으면 무겁다': 'A red rope is heavy', '걸리면 좌우로 흔들기': 'Snagged? Shake side to side', '하나씩 집어 자에 대 보기': 'Pick one up and measure it',
+  '작은 것 알밴 것은 바다로': 'Small or egg-bearing ones go back', '담을 것은 통에': 'Keepers into the bucket',
   '물 넣기 (완료)': 'Add water (done)', '물 넣기': 'Add water', '섞기 (완료)': 'Mix (done)', '섞기': 'Mix', '밑밥 비우기': 'Empty chum', '밑밥 통': 'Chum tub', '물 한 칸': 'Water +1', '해수 한 칸': 'Seawater +1', '쥐어 보기': 'Squeeze', '가라앉기': 'Sinking', '퍼짐': 'Spread', '잡어': 'Bait thieves', '배합 수첩': 'Mix notebook', '밑밥 재료': 'Chum ingredients', '밑밥 재료가 없다': 'No chum ingredients', '쿨러가 없다': 'No cooler', '재료가 없다': 'No ingredients', '꽁꽁 얼어 있다': 'Frozen solid', '상했다': 'Spoiled', '물부터': 'Water first', '재료부터': 'Ingredients first', '재료를 통에': 'Ingredients into the tub', '바가지 꾹': 'Hold the dipper', '통 안에 원': 'Circle in the tub', '꾹꾹 치대기': 'Press to knead', '국민 표준': 'Standard mix', '바닥 경단': 'Deep-water ball', '잡어 피하기': 'Bait-thief dodge', '표층 흩뿌림': 'Surface spray', '해수 붓기': 'Add seawater', '치대기': 'Knead', '되게': 'Stiff', '질게': 'Loose', '추천 배합 — 주걱으로 펐을 때 찰지게 뭉쳐지면 정상 비중': 'Recommended mixes — right when it clumps on the scoop',
   '① 국민 표준 (방파제·갯바위 5~10m): 크릴 3장 + 전용 파우더 1봉 + 압맥 1~2봉 — 집어력·탁도·침강 균형': '① Standard (breakwater/rocks 5–10m): 3 krill + 1 powder + 1–2 barley — balanced attraction, cloud and sink',
   '② 고수심·빠른 조류 (본류대·직벽 10m+): 크릴 3장 + 고비중 파우더 2봉 + 압맥 2~3봉 (+옥수수 1캔) — 단단히 뭉쳐 바닥까지': '② Deep/fast current (main flow, walls 10m+): 3 krill + 2 heavy powder + 2–3 barley (+1 corn) — packs tight to the bottom',
@@ -1665,6 +1672,10 @@ export const EN_RULES: Rule[] = [
   [/^배합 완료 — 남은 밑밥 (\d+) \/ (\d+)주걱$/, 'Mixed — chum left $1 / $2 scoops'],
   [/^남은 밑밥 (\d+) \/ (\d+)주걱$/, 'Chum left $1 / $2 scoops'],   // 407
   [/^배합 수첩 — 「(.+)」$/, 'Chum notebook — "$1"'],   // 407
+  [/^\[F\] (.+) 걷기$/, (m, tr) => `[F] Haul ${tr(m[1])}`],   // 408
+  [/^\[F\] (.+) 정리$/, (m, tr) => `[F] Clear ${tr(m[1])}`],
+  [/^(\d+)마리 담음(?: \((\d+) 쿨러\))?$/, (m) => `Kept ${m[1]}${m[2] ? ` (${m[2]} in cooler)` : ''}`],
+  [/^단속 적발! (.+) 압수 · 벌금 ([\d,]+)원$/, (m, tr) => `Caught by patrol! ${tr(m[1])} confiscated · fine ₩${m[2]}`],
   [/^(\d+)g은 있어야 한 줌$/, 'Need $1g for a handful'],   // 407
   [/^발견 (\d+) \/ (\d+)종$/, 'Found $1 / $2 species'], [/^제철 (.+)월$/, 'Season: months $1'], [/^최대어 (.+) cm$/, 'Record $1 cm'], [/^누적 (\d+) 수$/, 'Total $1'], [/^kg당 (.+)원$/, '₩$1/kg'],
   [/^나는 달 (.+)$/, 'In season: $1'],   // 314차 — 도감 산나물 탭
