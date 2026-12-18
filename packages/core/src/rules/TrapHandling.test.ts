@@ -2,7 +2,7 @@
  * 408차 — 통발 손맛: 던지기 · 바닥 · 끌어 올리기 · 고르기.
  */
 import { describe, it, expect } from 'vitest';
-import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M } from './TrapHandling.js';
+import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint } from './TrapHandling.js';
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
@@ -108,5 +108,41 @@ describe('408 한 마리씩 · 고르기', () => {
     expect(trapReleaseReason({ undersized: true, closed: false })).toBe('undersized');
     expect(trapReleaseReason({ undersized: false, closed: false, berried: true })).toBe('berried');
     expect(trapSortMistakes([{ undersized: true, closed: false }, { undersized: false, closed: false }])).toBe(1);
+  });
+});
+
+describe('408(2) 작은 3D 창 판정', () => {
+  it('갈래 — 게 · 새우 · 문어 · 고둥 · 장어 · 물고기', () => {
+    expect(trapCatchKind({ creatureId: 'portunus_trituberculatus' })).toBe('crab');
+    expect(trapCatchKind({ creatureId: 'charybdis_japonica' })).toBe('crab');
+    expect(trapCatchKind({ creatureId: 'pandalus_hypsinotus' })).toBe('shrimp');
+    expect(trapCatchKind({ creatureId: 'octopus_vulgaris' })).toBe('octopus');
+    expect(trapCatchKind({ creatureId: 'turbo_cornutus' })).toBe('snail');
+    expect(trapCatchKind({ creatureId: 'conger_eel', isFishSpecies: true })).toBe('eel');
+    expect(trapCatchKind({ creatureId: 'sandfish', isFishSpecies: true })).toBe('fish');
+  });
+  it('게는 뒤에서 잡으면 거의 안 물리고 정면이 가장 위험', () => {
+    const c = { creatureId: 'portunus_trituberculatus', sizeCm: 14 };
+    const back = crabPinchChance(0, c), side = crabPinchChance(90, c), front = crabPinchChance(180, c);
+    expect(back).toBeLessThan(0.06);
+    expect(side).toBeGreaterThan(back);
+    expect(front).toBeGreaterThan(side);
+    expect(front).toBeLessThanOrEqual(0.85);
+    // 작은 게는 덜 아프다
+    expect(crabPinchChance(180, { creatureId: 'hemigrapsus_sanguineus', sizeCm: 3 })).toBeLessThan(front * 0.3);
+  });
+  it('문어는 몇 초 안에 빠져나간다 — 낙지가 빠르다', () => {
+    const big = octopusEscapeSec({ creatureId: 'octopus_vulgaris', sizeCm: 60 }, () => 0.5);
+    const nakji = octopusEscapeSec({ creatureId: 'octopus_minor', sizeCm: 40 }, () => 0.5);
+    expect(nakji).toBeLessThan(big);
+    expect(nakji).toBeGreaterThan(5);
+    expect(big).toBeLessThan(30);
+  });
+  it('단지 흔들기 몫 · 무게 짐작', () => {
+    expect(potShakeGain(0)).toBe(0);
+    expect(potShakeGain(1000)).toBeCloseTo(0.18);
+    expect(trapWeightHint(2.0, 1.2)).toBe('heavy');
+    expect(trapWeightHint(0.4, 1.2)).toBe('some');
+    expect(trapWeightHint(0.05, 1.2)).toBe('light');
   });
 });

@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-18 408 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-18 408(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-18 408차) — 통발 손맛: 던지고 · 줄로 끌어 올리고 · 하나씩 고른다**
+**최근 변경 (2026-12-18 408(2)차) — 통발 걷기는 탑다운에서 · 올린 통발은 작은 3D 창에서 돌려 보며 고른다**
+
+- 사용자 리포트 「통발 걷기 창이랑 미니게임 형태는 너무 별론데 … 탑다운 뷰에서 … 작은 창에서 통발 모양을 3D로 돌리면서」 → 답 셋(모두 추천).
+- 필드 숙인 자세 두 장(`haul`) · 줄 · 물속 그림자 → 수면 → 발치(`TrapHaulField`) · 작은 3D 창(`TrapPeekPanel` · `trapPeek3d.mjs` — 게는 등 쪽 · 뒤집어 배딱지 · 알 · 문어 빠져나감 · 단지 흔들기) · 옛 `TrapHaulPanel` 삭제.
+- core `crabPinchChance` · `octopusEscapeSec` · `potShakeGain` · `trapWeightHint` · `trapCatchKind`. 상세: [408(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-18-4082-trap-topdown-peek.md).
+
+**이전 변경 (2026-12-18 408차) — 통발 손맛: 던지고 · 줄로 끌어 올리고 · 하나씩 고른다**
 
 - 사용자 「이거까지 끝나면 통발 ㄱㄱ」 → 질문 넷 · 답 넷(모두 추천 — 던지고 줄 묶기 · 손 번갈아 당기기 · 1px 판에서 하나씩 · 부표 · 바닥 · 미끼 갈기).
 - core `rules/TrapHandling.ts`(던지기 · 바닥 · `TrapHaul` 장력 · 걸림 · 쓸림) · `rollTrapIndividuals`(한 마리씩 — 크기 · 알배기 · 금어기). 필드 C 누른 만큼 던지기 · 1px 부표 · 시계 칩 · `ui/TrapHaulPanel.ts`(당기기 · 고르기 · 미끼 갈기).
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 사용자 「밑밥품질 창 픽셀이 1px이 아닌 것 같은데」 · 「재미를 유도하는 개선 적극 제안」 → 답 넷(모두 추천).
 - 원인: 벡터 도형 · 1.5px 선 · 회전한 봉지 · 64 → 36px로 줄인 아이콘. `ui/ChumMixArt.ts`(Pix 1px) · `ui/ChumMixBoard.ts`(바가지 꾹 · 원 세 바퀴 · 치대기 · 크릴 으깨기 · 빠른 단추).
 - core `chumSqueezeResult` · `chumMixProfile` · `CHUM_RECIPES` · 배합 수첩(낚시점 · 어촌계에서 배움). 상세: [407 워크로그](../docs/wiki/03-WORKLOG/2026-12-18-407-chum-mix-1px-hands.md).
-
-**이전 변경 (2026-12-17 406차) — 1인칭 팔 경첩 · 밑밥 던지기(누른 만큼 멀리 · 세 모양 · 점도)**
-
-- 사용자 「팔 관절 이상함 … 스스로 찾아」 · 「최대 거리가 정해져 있는 것 같더라」 → 답 여섯 + 추천 둘(점도 C안 · 표시).
-- 팔: `elbowIK` 경첩(팔꿈치는 아래로만) · 위팔은 화면 아래 바깥 · 팔꿈치 머리 · 소매 모양. 틀렸던 첫 진단(어깨가 몸을 안 따라 돎) 기록.
-- 밑밥: core `chumThrowPlan`(누른 힘 · 근력 · 민첩 · 주걱 · 점도 → 덩이 · 깨짐 · 흩뿌림) · 사거리 없음(기본 22m 언저리) · 원투 컵 두 주걱 · 배합 창 점도 띠 · 치대기 · 해수. 상세: [406 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-406-arm-hinge-chum-throw.md).

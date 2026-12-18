@@ -113,6 +113,18 @@ export function chum(i) {
   }
 }
 
+/**
+ * 408(2) — 통발 줄 걷기 두 장(손 번갈아). 무릎을 굽혀 앉듯 숙이고, 한 손은 물 쪽으로 뻗어 줄을 잡고 다른 손은 허리로 끌어당긴다.
+ *  0 = 오른손 뻗음 · 왼손 당김 / 1 = 그 반대(그 사람 기준 — 대를 쥔 손 바꿈은 `model.mjs`가 한다)
+ */
+export function haul(i) {
+  const reach = { swing: 64, abduct: 6, elbow: 12 }, pull = { swing: 2, abduct: 12, elbow: 96 };
+  const a = i % 2 === 0;
+  return { fishing: true, lean: 28, bob: -1.1, twist: a ? 7 : -7,
+    legL: { swing: 16, knee: 28, foot: 0 }, legR: { swing: -6, knee: 28, foot: 0 },
+    armR: a ? reach : pull, armL: a ? pull : reach };
+}
+
 export const ANIMS = {
   idle: { n: 4, ms: 260, pose: (i) => idle(i) },
   walk6: { n: 6, ms: 115, pose: (i) => walk(i, 6) },
@@ -126,4 +138,5 @@ export const ANIMS = {
   cast: { n: 12, ms: 0, pose: (i) => cast(i) },   // 371 던지기 자세 · 371(2) 오버헤드 6 · 쓰리쿼터 6
   crank: { n: 4, ms: 100, pose: (i) => crank(i) },   // 371(2) 감기 넉 장(반대 손이 핸들을 돈다)
   chum: { n: 3, ms: 0, pose: (i) => chum(i) },   // 405 밑밥 주걱 던지기 세 장
+  haul: { n: 2, ms: 0, pose: (i) => haul(i) },   // 408(2) 통발 줄 손 번갈아 걷기 두 장
 };

@@ -134,8 +134,8 @@ import { FloraSystem } from './field/FloraSystem.js';   // 356차 — 들꽃
 import { FloraStore } from '../store/FloraStore.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
 import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './field/FieldNpcSystem.js';
-import { TrapFieldSystem, type TrapHaulResult } from './field/TrapFieldSystem.js';
-import { TrapHaulPanel } from '../ui/TrapHaulPanel.js';   // 408차 — 통발 당기기 · 고르기
+import { TrapFieldSystem, type TrapPeekResult } from './field/TrapFieldSystem.js';
+import { TrapPeekPanel } from '../ui/TrapPeekPanel.js';   // 408(2) — 걷어 올린 통발을 작은 3D 창에서 돌려 보며 고른다
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
 import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
@@ -3448,6 +3448,7 @@ export class RegionFieldScene extends Phaser.Scene {
       // 컷씬 재생 중에는 일시정지 메뉴로 새지 않는다 — ESC = 컷씬 건너뛰기
       if (this.skipCinematic()) return;
       if (this.placing) { this.cancelPlacement(); return; }
+      if (this.trapField?.hauling) { this.trapField.quitHaul(); return; }   // 408(2) 당기다 놓는다(통발은 물에 그대로)
       if (this.trapField?.placing) { this.trapField.cancelPlacement(); return; }
       if (this.stoveField?.placing) { this.stoveField.cancelPlacement(); return; }
       if (this.closeTopPopup()) return;
@@ -3546,6 +3547,17 @@ export class RegionFieldScene extends Phaser.Scene {
       if (this.isPaused || this.uiBlocked || this.interior || !this.hotkeyOk('KeyT')) return;
       this.trapField?.openDeploy();
     });
+    // 408(2) 통발 줄 걷기 — ← → · A D도 손 하나씩 · 걸리면 마우스를 좌우로 흔든다
+    for (const [k, side] of [['LEFT', 'L'], ['A', 'L'], ['RIGHT', 'R'], ['D', 'R']] as const) {
+      this.input.keyboard!.on(`keydown-${k}`, (e: KeyboardEvent) => {
+        if (e.repeat || !this.trapField?.hauling || this.uiBlocked || this.isPaused) return;
+        this.trapField.haulInput(side);
+      });
+    }
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.trapField?.hauling || this.uiBlocked) return;
+      this.trapField.haulShake(p.x - p.prevPosition.x);
+    });
     // 371 — C = 던지기(왼쪽 버튼과 같다): 누르는 동안 젖힘 · 떼면 휘두름 · 휘두르는 도중 한 번 더 = 방아쇠
     this.input.keyboard!.on('keydown-C', (e: KeyboardEvent) => {
       // 408 통발을 들고 있으면 C = 통발 던지기(누른 만큼 멀리)
@@ -3643,6 +3655,11 @@ export class RegionFieldScene extends Phaser.Scene {
       if (over.length > 0) return;
       // 375 기다림 창 — 우클릭은 챔질, 좌클릭은 던지지 않는다(대는 물에 있다)
       if (this.fpWin && !this.fpWin.expanded) { if (p.rightButtonDown()) this.strikeFpWindow(); return; }
+      // 408(2) 통발 줄 걷기 — 왼쪽 · 오른쪽 버튼을 번갈아(손 하나씩)
+      if (this.trapField?.hauling) {
+        if (!this.uiBlocked && !this.isPaused) this.trapField.haulInput(p.rightButtonDown() ? 'R' : 'L');
+        return;
+      }
       if (this.trapField?.placing) {
         // 408 — 누르는 동안 고리가 나가고 떼면 던진다(C도 같다) · 우클릭 = 그만두기
         if (p.rightButtonDown()) this.trapField.cancelPlacement();
@@ -4026,9 +4043,13 @@ export class RegionFieldScene extends Phaser.Scene {
     }));
   }
 
+  /** 408(2) 통발 줄을 걷는 자세(바라볼 쪽 · 두 장 중 하나) */
+  private trapHaulPose: { dx: number; dy: number; frame: 0 | 1 } | null = null;
+
   private get playerActionLocked(): boolean {
     // 362 — 휘두름 · 엉킴 풀기 · 내려앉은 채비(1인칭으로 넘어가기 전) · 되감기도 던지기 안이다
-    return this.charging || this.castProj !== null || !!this.castSwing || !!this.castTangle || this.castSettleAt > 0 || this.castRetrieving;
+    // 408(2) — 통발 줄을 걷는 동안은 그 자리에 숙여 있다
+    return !!this.trapField?.hauling || this.charging || this.castProj !== null || !!this.castSwing || !!this.castTangle || this.castSettleAt > 0 || this.castRetrieving;
   }
 
   // ── 자전거 (R) — 승·하차 토글, 탑승 중 이동 속도 2배 ──
@@ -11424,10 +11445,13 @@ export class RegionFieldScene extends Phaser.Scene {
       waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
       reserveLane: (cells: number[]) => this.chunks?.reserveFishingLane(cells),
       boatAt: (x: number, y: number) => !!this.chunks?.mooredBoatAt(x, y),
-      openHaulPanel: (opts, onEnd) => {
-        let res: TrapHaulResult | null = null;
-        this.openPopup((close) => new TrapHaulPanel(this, opts, (r) => { res = r; }, close), () => {
-          onEnd(res ?? { outcome: 'quit', kept: [], released: [], wear01: opts.haul.wear01 ?? 0, rebait: null });
+      setHaulPose: (p) => { this.trapHaulPose = p; },
+      openPeek: (opts, onEnd) => {
+        let res: TrapPeekResult | null = null;
+        const sx = (this.playerBody.x - this.cameras.main.worldView.x) * this.cameras.main.zoom;
+        this.openPopup((close) => new TrapPeekPanel(this, opts, sx, (r) => { res = r; }, close), () => {
+          // 창을 그냥 닫으면 남은 것은 모두 바다로(고르지 않은 것을 담지 않는다)
+          onEnd(res ?? { kept: [], released: opts.catch.slice(), rebait: null });
         });
       },
     });
@@ -11624,12 +11648,17 @@ export class RegionFieldScene extends Phaser.Scene {
       const a = this.chumDir;
       this.charSprite.setFacing8(a.x, a.y);
       this.playerFacing = Math.abs(a.x) > Math.abs(a.y) ? (a.x > 0 ? 'right' : 'left') : (a.y > 0 ? 'down' : 'up');
+    } else if (this.trapHaulPose) {   // 408(2) — 통발 줄을 걷는 동안은 통발 쪽을 본다
+      const a = this.trapHaulPose;
+      this.charSprite.setFacing8(a.dx, a.dy);
+      this.playerFacing = Math.abs(a.dx) > Math.abs(a.dy) ? (a.dx > 0 ? 'right' : 'left') : (a.dy > 0 ? 'down' : 'up');
     }
     // 371 — 던지는 동안 팔 · 몸은 대 기울기에 맞춘 던지기 자세(오버헤드 · 쓰리쿼터 여덟 칸)
     const castTh = this.charging ? (this.holeSpot && this.time.now - this.chargeDownAt < TUNING.hole.tapMs ? null : castTheta(this.castStyle, this.chargePower, this.castWindup))
       : sw ? this.castSwingTheta() : this.castProj ? this.castStyle.thetaFollow : null;
     this.charSprite.setCastCol(castTh !== null ? castPoseCol(this.castForm, castTh) : this.castReel ? VOX_SEQ.crank[0] + this.crankIndex()
-      : this.chumPoseT >= 0 ? VOX_SEQ.chum[0] + Math.min(2, Math.floor(this.chumPoseT / 0.3)) : null);   // 371(2) 감기 넉 장 · 405 밑밥 주걱 세 장
+      : this.chumPoseT >= 0 ? VOX_SEQ.chum[0] + Math.min(2, Math.floor(this.chumPoseT / 0.3))
+        : this.trapHaulPose ? VOX_SEQ.haul[0] + this.trapHaulPose.frame : null);   // 371(2) 감기 넉 장 · 405 밑밥 주걱 세 장 · 408(2) 줄 걷기 두 장
     this.charSprite.setPose(this.charging ? CHAR_FISH.windup
       : sw ? (!sw.released ? CHAR_FISH.windup : CHAR_FISH.release)
         : this.castReel ? (Math.floor(this.time.now / 170) % 2 ? CHAR_FISH.reelA : CHAR_FISH.reelB)   // 371 감기 — 손잡이를 돌린다

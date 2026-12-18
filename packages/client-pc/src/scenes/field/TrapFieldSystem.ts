@@ -13,7 +13,8 @@
  *    줄은 던진 사람 발치 물가에 묶인다(매듭 · 말뚝) — 부표까지 줄이 물 위에 눕는다.
  *  - 떨어진 칸의 바닥(바위 · 모래 · 펄 — core `trapBottomAt`)이 드는 것과 걸림을 가른다.
  *  - 부표는 1px 그림 · 실측 파고만큼 흔들림 · 머리 위 글 대신 시계 칩(담근 몫 · 다 되면 초록).
- *  - [F] = 당기기 창(`ui/TrapHaulPanel`) — 손 번갈아 끌어 올리고, 열어서 하나씩 재고 고른 뒤 미끼를 갈아 다시 던지거나 거둔다.
+ *  - [F] = 그 자리에서 숙여 손 번갈아 줄을 걷는다(408(2) — 탑다운 · `TrapHaulField`). 발치에 올리면 작은 3D 창(`ui/TrapPeekPanel`)에서
+ *    통발을 돌려 보며 하나씩 꺼내 담거나 놓아주고, 미끼를 갈아 다시 던지거나 거둔다.
  */
 
 import { LedgerStore } from '../../store/LedgerStore.js';
@@ -27,8 +28,10 @@ import {
   rollTrapIndividuals, rollTrapLoss, trapTideMult, averageTideFlow01, tideRegionK, validateTrapDeployment, getNextOptimalHarvestTime,
   trapSeasonViolations, rollEnforcement, GANGWON_FORAGE_ORDINANCE,
   calculateTideInfo, TUNING,
-  trapThrowPlan, trapMassKg, trapBottomAt, trapSortMistakes, type TrapHaulInit,
+  trapThrowPlan, trapMassKg, trapBottomAt, trapSortMistakes, TrapHaul, type TrapHaulInit,
 } from '@tra/core';
+import { TrapHaulField } from './TrapHaulField.js';
+import { GuideTour, tourSeen, guideTipsEnabled } from '../../ui/GuideTour.js';
 import { isHometownRegion, hometownBlockReasonKo, forageItemSpeciesId } from '@tra/core';   // 305차
 import { GameState } from '../../store/GameState.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
@@ -82,20 +85,29 @@ export interface TrapHost {
   reserveLane?: (cells: number[]) => void;
   /** 408 — 그 점이 매어 둔 배 위인가 */
   boatAt?: (x: number, y: number) => boolean;
-  /** 당기기 · 고르기 창 — 끝나면 결과 */
-  openHaulPanel: (opts: TrapHaulOpen, onEnd: (r: TrapHaulResult) => void) => void;
+  /** 408(2) 줄 걷는 자세(바라볼 쪽 · 두 장 중 하나) — null이면 풀기 */
+  setHaulPose: (p: { dx: number; dy: number; frame: 0 | 1 } | null) => void;
+  /** 408(2) 작은 3D 통발 창 — 하나씩 꺼내 담거나 놓아주고 미끼를 고른다. 끝나면 결과 */
+  openPeek: (opts: TrapPeekOpen, onEnd: (r: TrapPeekResult) => void) => void;
 }
 
-/** 408 당기기 창에 넘기는 것 */
-export interface TrapHaulOpen {
+/** 408(2) 통발 창에 넘기는 것 */
+export interface TrapPeekOpen {
   spec: TrapSpec;
-  haul: TrapHaulInit;
   catch: TrapIndividual[];
   regionId: string;
 }
 
-/** 408 당기기 창의 끝 */
-export interface TrapHaulResult {
+/** 408(2) 통발 창의 끝 */
+export interface TrapPeekResult {
+  kept: TrapIndividual[];
+  released: TrapIndividual[];
+  /** 같은 통발에 이 미끼를 갈아 다시 던진다(null = 거둔다) */
+  rebait: InvItem | null;
+}
+
+/** 408 걷기의 끝 */
+interface TrapHaulResult {
   /** 'quit' = 당기다 그만둠(통발은 물에 그대로) · 'snapped' = 줄이 끊어짐 · 'done' = 올려서 골랐다 */
   outcome: 'quit' | 'snapped' | 'done';
   kept: TrapIndividual[];
@@ -155,6 +167,8 @@ export class TrapFieldSystem {
   private flight: TrapFlight | null = null;
   private flightG?: Phaser.GameObjects.Graphics;
   private bobT = 0;
+  /** 408(2) 지금 걷고 있는 통발 */
+  private haulF: TrapHaulField | null = null;
 
   constructor(host: TrapHost) {
     this.host = host;
@@ -532,6 +546,7 @@ export class TrapFieldSystem {
     if (this.aimHold >= 0) this.aimHold += dt;
     if (this.placing) this.drawAim();
     this.stepFlight(dt);
+    this.haulF?.update(deltaMs);
     // 부표 — 실측 파고만큼 위아래(1px 단위)
     this.bobT += dt;
     const amp = Math.max(1, Math.min(3, Math.round(this.host.waveM() * 1.5)));
@@ -551,7 +566,7 @@ export class TrapFieldSystem {
       if (d < bestD) { bestD = d; best = t; }
     }
     this.nearTrap = best;
-    if (best && !this.host.blocked() && !this.placing) {
+    if (best && !this.host.blocked() && !this.placing && !this.haulF) {
       const spec = getTrapById(best.trapSpecId);
       // 186차 — 머리 위 문구는 씬의 [F] 안내 하나로 합친다 · 408 — 담근 몫은 부표 위 시계 칩이 보인다
       this.nearHint = best.isLostOrDamaged ? `[F] ${spec?.nameKo ?? '통발'} 정리` : `[F] ${spec?.nameKo ?? '통발'} 걷기`;
@@ -617,8 +632,66 @@ export class TrapFieldSystem {
       strength: this.host.strength(), wear01: t.ropeWear01 ?? 0,
     };
     playSfx('trap_haul', { gain: 0.5 });
-    this.host.openHaulPanel({ spec, haul, catch: caught, regionId: this.host.regionId }, (r) => this.finishHaul(t, spec, soak.soakH, tide.currentStrength, r));
+    // 408(2) — 그 자리에서 숙여 손 번갈아 걷는다(탑다운). 부표 · 묶은 줄은 걷는 동안 감춘다(손에서 통발까지 줄을 다시 그린다)
+    const b = this.buoys.get(t.instanceId);
+    b?.c.setVisible(false); b?.rope.setVisible(false);
+    const core = new TrapHaul(haul);
+    this.haulF = new TrapHaulField({
+      scene: this.host.scene, tr, player: this.host.player, floatingHint: this.host.floatingHint,
+      setPose: (p) => this.host.setHaulPose(p),
+    }, {
+      haul: core, spec, start: { x: t.tileX * tr + tr / 2, y: t.tileY * tr + tr / 2 }, catchKg: haul.catchKg, massKg: haul.massKg,
+      onEnd: (outcome) => {
+        if (outcome === 'quit') {
+          this.haulF = null;
+          b?.c.setVisible(true); b?.rope.setVisible(true);
+          this.finishHaul(t, spec, soak.soakH, tide.currentStrength, { outcome, kept: [], released: [], wear01: core.chafe01, rebait: null });
+          return;
+        }
+        if (outcome === 'snapped') {
+          this.haulF = null;
+          this.finishHaul(t, spec, soak.soakH, tide.currentStrength, { outcome, kept: [], released: [], wear01: 1, rebait: null });
+          return;
+        }
+        // 발치에 올렸다 — 작은 창에서 돌려 보며 고른다. 창이 닫히면 발치 통발을 치운다
+        const landed = this.haulF;
+        this.host.openPeek({ spec, catch: caught, regionId: this.host.regionId }, (r) => {
+          landed?.destroy();
+          if (this.haulF === landed) this.haulF = null;
+          this.finishHaul(t, spec, soak.soakH, tide.currentStrength, { outcome: 'done', ...r, wear01: core.chafe01 });
+        });
+      },
+    });
+    this.maybeHaulTour();
   }
+
+  /** 408(2) 첫 걷기 — 머리 옆 마우스 그림을 가리킨다(세상 안 말풍선 — 입력을 막지 않는다) */
+  private maybeHaulTour(): void {
+    const id = 'trap_haul_4082';
+    if (!guideTipsEnabled() || tourSeen(id)) return;
+    const sc = this.host.scene;
+    const rect = (): Phaser.Geom.Rectangle | null => {
+      const pt = this.haulF?.hintPoint;
+      if (!pt) return null;
+      const cam = sc.cameras.main, z = cam.zoom;
+      return new Phaser.Geom.Rectangle((pt.x - cam.worldView.x - 8) * z, (pt.y - cam.worldView.y - 10) * z, 16 * z, 18 * z);
+    };
+    GuideTour.request(sc, () => ({
+      id, alive: () => !!this.haulF?.active,
+      steps: [{ text: '왼쪽 오른쪽 번갈아', target: rect, passive: true, wait: () => (this.haulF?.strokeCount ?? 0) >= 4 }],
+    }), { preempt: true });
+  }
+
+  /** 408(2) — 걷는 중(이동 · 던지기를 막는다) */
+  get hauling(): boolean { return !!this.haulF?.active; }
+  /** 손 하나로 당긴다(왼쪽 · 오른쪽 버튼 · ← → · A D) */
+  haulInput(side: 'L' | 'R'): void { this.haulF?.input(side); }
+  /** 걸렸을 때 마우스를 좌우로 흔든 양 */
+  haulShake(dxPx: number): void { this.haulF?.shake(dxPx); }
+  /** 당기다 놓는다(ESC) */
+  quitHaul(): void { this.haulF?.quit(); }
+  /** 가이드가 가리킬 자리(필드 px) */
+  get haulHintPoint(): { x: number; y: number } | null { return this.haulF?.active ? this.haulF.hintPoint : null; }
 
   /** 통발을 세계에서 지운다 — 로컬 + 세션 (145차) */
   private dropTrap(instanceId: string): void {
@@ -763,6 +836,7 @@ export class TrapFieldSystem {
     for (const b of this.buoys.values()) { b.c.destroy(); b.rope.destroy(); }
     this.buoys.clear();
     this.flightG?.destroy();
+    this.haulF?.destroy(); this.haulF = null;
     for (const b of this.peerBuoys.values()) b.c.destroy();
     this.peerBuoys.clear();
     this.previewG?.destroy();

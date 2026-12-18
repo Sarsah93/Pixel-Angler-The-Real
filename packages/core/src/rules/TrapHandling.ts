@@ -291,3 +291,60 @@ export function trapReleaseReason(ind: Pick<TrapIndividual, 'undersized' | 'berr
 export function trapSortMistakes(kept: readonly Pick<TrapIndividual, 'undersized' | 'berried' | 'closed'>[]): number {
   return kept.filter((k) => trapReleaseReason(k) !== null).length;
 }
+
+// ─────────────────────────────────────────────
+// 408(2) — 작은 3D 통발 창: 무엇이 들었나 · 게는 뒤에서 · 문어는 빨리 · 무게로 짐작
+// ─────────────────────────────────────────────
+
+/** 통발에서 꺼내는 것의 갈래 — 3D 창이 모양 · 움직임 · 잡는 법을 가른다 */
+export type TrapCatchKind = 'crab' | 'shrimp' | 'octopus' | 'snail' | 'eel' | 'fish' | 'other';
+
+const EEL_IDS = new Set(['conger_eel', 'hagfish', 'pike_conger']);
+
+/** 개체 → 갈래(종 id로 — 데이터 표를 끌어오지 않는다) */
+export function trapCatchKind(ind: Pick<TrapIndividual, 'creatureId' | 'isFishSpecies'>): TrapCatchKind {
+  const id = ind.creatureId;
+  if (ind.isFishSpecies) return EEL_IDS.has(id) ? 'eel' : 'fish';
+  if (/^(portunus|charybdis|hemigrapsus)_/.test(id) || id.includes('crab')) return 'crab';
+  if (/^pandalus_/.test(id) || id.includes('shrimp')) return 'shrimp';
+  if (id.startsWith('octopus_')) return 'octopus';
+  if (/^(turbo|haliotis|omphalius|cellana|aplysia)_/.test(id)) return 'snail';
+  return 'other';
+}
+
+/**
+ * 게를 집을 때 물릴 몫(0~1). `fromBehindDeg` = 손이 다가간 쪽과 게 등 쪽의 어긋남(0 = 바로 뒤 · 180 = 집게 정면).
+ * 실제로 게는 등딱지 뒤쪽(뒷다리 사이)을 잡는다 — 앞에서 손을 넣으면 집게가 먼저 닿는다.
+ * 꽃게는 사납고(집게가 길다) 민꽃게(돌게)는 힘이 세다 · 작은 게는 거의 아프지 않다.
+ */
+export function crabPinchChance(fromBehindDeg: number, ind: Pick<TrapIndividual, 'creatureId' | 'sizeCm'>): number {
+  const d = Math.max(0, Math.min(180, Math.abs(fromBehindDeg)));
+  // 뒤 ±50° 안은 거의 안전 · 옆은 반 · 정면이 가장 위험
+  const base = d <= 50 ? 0.03 : d <= 110 ? 0.03 + (d - 50) / 60 * 0.27 : 0.3 + (d - 110) / 70 * 0.35;
+  const temper = ind.creatureId.startsWith('portunus_') ? 1.15 : ind.creatureId.startsWith('charybdis_') ? 1.05 : 0.5;
+  const size = Math.max(0.4, Math.min(1.2, ind.sizeCm / 12));
+  return Math.max(0, Math.min(0.85, base * temper * size));
+}
+
+/**
+ * 문어가 열린 통발에서 빠져나가기까지 걸리는 시간(초). 실제로 문어는 통발을 올려 두면 몇 초 만에 입구로 몸을 밀어 낸다.
+ * 클수록 느리고(입구가 좁다) · 낙지는 빠르다. `rng`로 사람마다 조금씩 다르다.
+ */
+export function octopusEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'sizeCm'>, rng: () => number = Math.random): number {
+  const small = ind.creatureId === 'octopus_minor';
+  const base = small ? 9 : 13 + Math.min(8, Math.max(0, ind.sizeCm - 30) / 6);
+  return base * (0.85 + rng() * 0.3);
+}
+
+/** 단지형 통발(속이 안 보임) — 흔들어 빼낼 때 한 번 흔든 양(px)으로 쌓이는 몫. 1이 되면 문어가 미끄러져 나온다 */
+export function potShakeGain(dxPx: number): number {
+  return Math.min(0.18, Math.abs(dxPx) / 220);
+}
+
+/** 당기는 손에 오는 무게로 짐작 — 통발 무게를 빼고 든 것만(kg) */
+export type TrapWeightHint = 'heavy' | 'some' | 'light';
+export function trapWeightHint(catchKg: number, massKg: number): TrapWeightHint {
+  if (catchKg >= Math.max(0.9, massKg * 0.6)) return 'heavy';
+  if (catchKg >= 0.15) return 'some';
+  return 'light';
+}
