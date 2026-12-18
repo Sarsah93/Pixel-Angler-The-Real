@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-17 406 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-18 407 · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
 
-**최근 변경 (2026-12-17 406차) — 1인칭 팔 경첩 · 밑밥 던지기(누른 만큼 멀리 · 세 모양 · 점도)**
+**최근 변경 (2026-12-18 407차) — 밑밥 개기 창 1px · 손으로 붓고 젓고 치댄다 · 쥐어 보기 · 배합 수첩**
+
+- 사용자 「밑밥품질 창 픽셀이 1px이 아닌 것 같은데」 · 「재미를 유도하는 개선 적극 제안」 → 답 넷(모두 추천).
+- 원인: 벡터 도형 · 1.5px 선 · 회전한 봉지 · 64 → 36px로 줄인 아이콘. `ui/ChumMixArt.ts`(Pix 1px) · `ui/ChumMixBoard.ts`(바가지 꾹 · 원 세 바퀴 · 치대기 · 크릴 으깨기 · 빠른 단추).
+- core `chumSqueezeResult` · `chumMixProfile` · `CHUM_RECIPES` · 배합 수첩(낚시점 · 어촌계에서 배움). 상세: [407 워크로그](../docs/wiki/03-WORKLOG/2026-12-18-407-chum-mix-1px-hands.md).
+
+**이전 변경 (2026-12-17 406차) — 1인칭 팔 경첩 · 밑밥 던지기(누른 만큼 멀리 · 세 모양 · 점도)**
 
 - 사용자 「팔 관절 이상함 … 스스로 찾아」 · 「최대 거리가 정해져 있는 것 같더라」 → 답 여섯 + 추천 둘(점도 C안 · 표시).
 - 팔: `elbowIK` 경첩(팔꿈치는 아래로만) · 위팔은 화면 아래 바깥 · 팔꿈치 머리 · 소매 모양. 틀렸던 첫 진단(어깨가 몸을 안 따라 돎) 기록.
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 사용자 「밑밥 3D」 · 답 일곱 모두 추천(탑다운 C는 기다림 창에서만 · 실제에 가깝게 · 넣은 재료만큼 · 잡어 따먹기 · 주걱 셋 · 구름 + 찌 둘레 빛 · 주걱 자세).
 - core `rules/ChumGear.ts`(주걱 · 재료별 주걱 수 · 착수 흩어짐 · 잡어 떼) · 엔진 밑밥 묶음 · 1인칭 · 탑다운 `chumThrowAtTile` · 자세 세 장 · 상점 주걱 둘.
 - `Fp3dPaused.ts` 삭제(잠시 빼 둔 넷 모두 돌아옴). 상세: [405 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-405-chum-3d.md).
-
-**이전 변경 (2026-12-17 404차) — 요리 효과가 몸에 듣는다(덜 지침 · 활력 · 포만감 · 뜨끈한 속 · 섬의 밥상)**
-
-- 사용자 「요리 효과」 · 답 넷 모두 추천(피로 = 덜 쌓임 하나 · 뜨끈한 속 = 보온 + 추위 허기 없음 · 섬의 밥상 = 입질 +8% · 종류마다 하나 · 보양 유지).
-- core `rules/FoodBuffs.ts`(종류마다 하나) · `fixedDishEffects`(효과가 없던 고정 레시피 9종) · `VitalsEnv.coldShield` · client `GameState.applyFoodEffect` · 상태 칸 줄 · 세이브.
-- 결함 둘: 보양 버프가 앉아 쉬는 회복까지 늦춤 · 드레인 버프 저장 안 됨. 상세: [404 워크로그](../docs/wiki/03-WORKLOG/2026-12-17-404-food-effects.md).

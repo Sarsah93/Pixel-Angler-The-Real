@@ -1219,7 +1219,7 @@ export {
 export { pickRegionalPlotSpot } from './simulation/RegionalPlotSpot.js';
 export type { PlotSpotOpts } from './simulation/RegionalPlotSpot.js';
 // 405 — 밑밥 주걱 · 한 통의 양 · 잡어 떼 · 406 던지기(힘 · 근력 · 민첩 · 점도 · 투척 형태)
-export type { ChumScoopSpec, ZakoSwarm, ChumMixState, ChumThrowForm, ChumThrowInput, ChumThrowPiece, ChumThrowResult } from './rules/ChumGear.js';
+export type { ChumScoopSpec, ZakoSwarm, ChumMixState, ChumThrowForm, ChumThrowInput, ChumThrowPiece, ChumThrowResult, ChumSqueeze, ChumTypeTraits, ChumRecipe, ChumRecipeSource } from './rules/ChumGear.js';
 export {
   CHUM_SCOOPS, CHUM_SCOOP_BASIC_ID, CHUM_THROW_COOLDOWN_S, CHUM_LADLE_COST, CHUM_LADLES_BY_ITEM, CHUM_LADLES_BY_KIND,
   CHUM_SYNC_GLOW, ZAKO_DEPTH_M, CHUM_FAR_M, CHUM_THROW_MAX_M, CHUM_CHARGE_S, CHUM_OVERHOLD_S, CHUM_OVERHOLD_FULL_S,
@@ -1227,5 +1227,6 @@ export {
   chumScoopSpec, pickChumScoop, chumLadlesOf, chumTubLadles,
   chumChargeOf, anglerDexterity, chumStrengthMult, chumDexterityScatterMult, chumThrowDistance,
   chumDriedWater, chumMixCohesion, chumThrowPlan, chumParcelFromPiece,
+  chumSqueezeResult, chumMixProfile, CHUM_RECIPES,
   newZakoSwarm, zakoPresence, stepZakoSwarm, zakoStealHazard,
 } from './rules/ChumGear.js';

@@ -23,7 +23,7 @@ import {
   InvCondition, CONDITION_NEXT, CONDITION_DURATION_MIN,
 } from './InventoryStore.js';
 import type { ChumTypeKey, CatchMethod } from '@tra/core';
-import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles, chumDriedWater, CHUM_WATER_IDEAL, type ChumMixState } from '@tra/core';
+import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles, chumDriedWater, CHUM_WATER_IDEAL, chumMixProfile, TUNING, type ChumMixState } from '@tra/core';
 import { migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { DiscoveryStore } from './DiscoveryStore.js';   // 295차
 
@@ -118,6 +118,8 @@ export interface CoolerSaveState {
   chumWaterAtMs?: number;
   /** 406 치댄 횟수 */
   chumKneads?: number;
+  /** 407 크릴을 으깬 정도 0~1 */
+  chumCrush?: number;
 }
 
 class CoolerStoreImpl {
@@ -155,6 +157,8 @@ class CoolerStoreImpl {
   chumWaterAtMs = 0;
   /** 406 치댄 횟수(0 ~ CHUM_KNEAD_MAX) */
   chumKneads = 0;
+  /** 407 크릴을 으깬 정도 0~1(섞기 전에 크릴 덩이를 눌러 으깬다) */
+  chumCrush = 0;
 
   // ═══════════════════════════════════════════════════
   // 신선도 동기화 엔진
@@ -378,6 +382,7 @@ class CoolerStoreImpl {
       chumWater: this.chumWater,
       chumWaterAtMs: this.chumWaterAtMs,
       chumKneads: this.chumKneads,
+      chumCrush: this.chumCrush,
     };
   }
 
@@ -408,6 +413,7 @@ class CoolerStoreImpl {
     // 406 — 구세이브는 물을 넣었으면 알맞은 3 · 섞었으면 한 번 치댄 셈
     this.chumWater = s.chumWater ?? (this.chumWaterAdded ? CHUM_WATER_IDEAL : 0);
     this.chumKneads = s.chumKneads ?? (this.chumMixed ? 1 : 0);
+    this.chumCrush = s.chumCrush ?? 0;   // 407 — 구세이브는 으깨지 않은 크릴
     // ── 오프라인(게임 종료) 중에는 신선도가 진행하지 않는다 ──
     // 구 구현은 저장~로드 wall-clock 갭 전체를 sync()로 적용해, 하루 뒤 재접속하면
     // 방금 넣은 어획까지 전부 부패로 점프하던 버그가 있었다(활어→부패 상온 ~10시간).
@@ -489,6 +495,38 @@ class CoolerStoreImpl {
     return true;
   }
 
+  /**
+   * 407 바가지로 붓기 — 누르고 있는 동안 조금씩(amount 칸). 마른 몫을 먼저 셈하고 5에서 멈춘다.
+   * @returns 실제로 부은 양
+   */
+  pourChumWater(amount: number, now = Date.now()): number {
+    const cur = this.chumWaterNow(now);
+    const next = Math.min(5, (cur || 0) + Math.max(0, amount));
+    const added = next - (cur || 0);
+    if (added <= 0) return 0;
+    this.chumWater = next;
+    this.chumWaterAtMs = now;
+    this.chumWaterAdded = true;
+    return added;
+  }
+
+  /** 407 통 안에 크릴이 있는가 */
+  chumHasKrill(): boolean { return this.chumIngredients.some((i) => i.kind === 'krill'); }
+
+  /** 407 크릴 으깨기 — 한 번 누를 때마다(섞기 전 · 크릴이 있을 때만) */
+  crushChumKrill(step = 0.2): boolean {
+    if (this.chumMixed || !this.chumHasKrill() || this.chumCrush >= 1) return false;
+    this.chumCrush = Math.min(1, this.chumCrush + step);
+    return true;
+  }
+
+  /** 407 그림 칸 셋 — 가라앉기 · 퍼짐 · 잡어(0~1) */
+  chumProfile(now = Date.now()): { sink01: number; spread01: number; zako01: number } {
+    const n = Math.max(1, this.chumIngredients.length);
+    const grain = this.chumIngredients.filter((i) => i.kind === 'grain').length / n;
+    return chumMixProfile(TUNING.chumTypes[this.chumTypeKey()], this.chumMixState(now), grain);
+  }
+
   /** 치대기 — 한 번(최대 CHUM_KNEAD_MAX) */
   kneadChum(): boolean {
     if (this.chumKneads >= CHUM_KNEAD_MAX) return false;
@@ -500,7 +538,7 @@ class CoolerStoreImpl {
   chumMixState(now = Date.now()): ChumMixState {
     const n = Math.max(1, this.chumIngredients.length);
     const binder = this.chumIngredients.filter((i) => i.kind === 'powder' || i.name.includes('빵가루')).length / n;
-    return { water: this.chumWaterNow(now) || CHUM_WATER_IDEAL, knead01: Math.min(1, this.chumKneads / CHUM_KNEAD_MAX), binder01: binder };
+    return { water: this.chumWaterNow(now) || CHUM_WATER_IDEAL, knead01: Math.min(1, this.chumKneads / CHUM_KNEAD_MAX), binder01: binder, crush01: this.chumHasKrill() ? this.chumCrush : 0 };
   }
 
   /** 통 비우기 (밑밥 소진/새 배합 시작) */
@@ -509,6 +547,7 @@ class CoolerStoreImpl {
     this.chumWater = 0;
     this.chumWaterAtMs = 0;
     this.chumKneads = 0;
+    this.chumCrush = 0;
     this.chumWaterAdded = false;
     this.chumMixed = false;
     this.chumRemaining = 0;

@@ -177,3 +177,36 @@ describe('405 잡어 떼', () => {
     expect(zakoPresence(24)).toBe(1);
   });
 });
+
+describe('407 배합 창', () => {
+  it('쥐어 보기 — 되면 부서지고 질면 흘러내리고 알맞으면 덩이', async () => {
+    const { chumSqueezeResult } = await import('./ChumGear.js');
+    expect(chumSqueezeResult({ water: 1.5, knead01: 0.6, binder01: 0.5 }).kind).toBe('crumble');
+    expect(chumSqueezeResult({ water: 4.5, knead01: 0.6, binder01: 0.5 }).kind).toBe('drip');
+    const h = chumSqueezeResult({ water: 3, knead01: 1, binder01: 0.5, crush01: 1 });
+    expect(h.kind).toBe('hold');
+    expect(h.firm).toBe(true);
+    expect(chumSqueezeResult({ water: 3, knead01: 0, binder01: 0 }).firm).toBe(false);
+  });
+  it('으깬 크릴은 뭉침과 퍼짐을 조금 올린다', async () => {
+    const { chumMixCohesion, chumMixProfile } = await import('./ChumGear.js');
+    const a = { water: 3, knead01: 0.4, binder01: 0.5 };
+    expect(chumMixCohesion({ ...a, crush01: 1 })).toBeGreaterThan(chumMixCohesion(a));
+    const t = { sinkRate: 0.15, spreadGrow: 0.035 };
+    expect(chumMixProfile(t, { ...a, crush01: 1 }).spread01).toBeGreaterThan(chumMixProfile(t, a).spread01);
+  });
+  it('그림 칸 — 경단은 빨리 가라앉고 잡어를 덜 꼬인다', async () => {
+    const { chumMixProfile } = await import('./ChumGear.js');
+    const mix = { water: 3, knead01: 0.4, binder01: 0.5 };
+    const powder = chumMixProfile({ sinkRate: 0.15, spreadGrow: 0.05 }, mix);
+    const ball = chumMixProfile({ sinkRate: 0.5, spreadGrow: 0.02 }, mix);
+    expect(ball.sink01).toBeGreaterThan(powder.sink01);
+    expect(ball.zako01).toBeLessThan(powder.zako01);
+    expect(powder.spread01).toBeGreaterThan(ball.spread01);
+  });
+  it('배합 수첩 — 처음부터 한 장 · 재료는 상점 아이템', async () => {
+    const { CHUM_RECIPES, CHUM_LADLES_BY_ITEM } = await import('./ChumGear.js');
+    expect(CHUM_RECIPES.filter((r) => r.source === 'start').length).toBe(1);
+    for (const r of CHUM_RECIPES) for (const i of r.items) expect(CHUM_LADLES_BY_ITEM[i.itemId]).toBeGreaterThan(0);
+  });
+});

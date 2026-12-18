@@ -167,6 +167,8 @@ export interface ChumMixState {
   knead01: number;
   /** 점착 재료(파우더 · 빵가루) 몫 0~1 */
   binder01: number;
+  /** 407 크릴을 으깬 정도 0~1(크릴이 없으면 0) — 으깰수록 반죽이 찰지고 물속에서 넓게 퍼진다 */
+  crush01?: number;
 }
 
 /** 알맞은 물 양 */
@@ -185,8 +187,77 @@ export function chumDriedWater(water: number, minutes: number): number {
 export function chumMixCohesion(mix: ChumMixState): number {
   const dry = Math.max(0, CHUM_WATER_IDEAL - mix.water) * 0.18;
   const wet = Math.max(0, mix.water - (CHUM_WATER_IDEAL + 0.5)) * 0.16;
-  return Math.max(0, Math.min(1, 0.42 + 0.25 * clamp01(mix.binder01) + 0.2 * clamp01(mix.knead01) - dry - wet));
+  return Math.max(0, Math.min(1, 0.42 + 0.25 * clamp01(mix.binder01) + 0.2 * clamp01(mix.knead01) + 0.06 * clamp01(mix.crush01 ?? 0) - dry - wet));
 }
+
+// ─────────────────────────────────────────────
+// 407 배합 창 — 쥐어 보기 · 그림 칸 셋 · 배합 수첩
+// ─────────────────────────────────────────────
+
+/** 쥐어 보기 — 한 줌 쥐었다 폈을 때 */
+export type ChumSqueeze = 'crumble' | 'hold' | 'drip';
+
+/**
+ * 407 쥐어 보기 — 낚시꾼이 배합을 확인하듯 한 덩이 쥐어 본다.
+ *  - 너무 되면(물 2.2 아래) 또는 뭉치는 힘이 0.45 아래면 손을 펴자 부서진다
+ *  - 너무 질면(물 3.8 위) 손가락 사이로 흘러내린다
+ *  - 그 밖은 덩이로 남는다(firm = 뭉치는 힘 0.6 이상 — 세게 던져도 버틴다)
+ */
+export function chumSqueezeResult(mix: ChumMixState): { kind: ChumSqueeze; firm: boolean; cohesion: number } {
+  const c = chumMixCohesion(mix);
+  if (mix.water > 3.8) return { kind: 'drip', firm: false, cohesion: c };
+  if (mix.water < 2.2 || c < 0.45) return { kind: 'crumble', firm: false, cohesion: c };
+  return { kind: 'hold', firm: c >= 0.6, cohesion: c };
+}
+
+/** 밑밥 종류별 성질(TUNING.chumTypes와 같은 뜻 — 가라앉는 빠르기 m/s · 퍼짐) */
+export interface ChumTypeTraits { sinkRate: number; spreadGrow: number }
+
+/**
+ * 407 배합 그림 칸 셋(0~1) — 가라앉는 빠르기 · 물속 퍼짐 · 잡어 꼬임.
+ *  - 가라앉기 = 종류의 침강 ÷ 0.5m/s(경단이 1)
+ *  - 퍼짐 = 종류의 퍼짐 ÷ 0.05 × (1 + 으깸 0.3) × (질면 1.1)
+ *  - 잡어 = 얕은 곳에 오래 머물수록(가라앉기의 반대) — 곡물은 잡어 입에 덜 맞아 0.8배
+ */
+export function chumMixProfile(traits: ChumTypeTraits, mix: ChumMixState, grainShare01 = 0): { sink01: number; spread01: number; zako01: number } {
+  const sink01 = clamp01(traits.sinkRate / 0.5);
+  const spread01 = clamp01((traits.spreadGrow / 0.05) * (1 + 0.3 * clamp01(mix.crush01 ?? 0)) * (mix.water > 3.5 ? 1.1 : 1));
+  const zako01 = clamp01((0.15 / Math.max(0.05, traits.sinkRate)) * (1 - 0.2 * clamp01(grainShare01)));
+  return { sink01, spread01, zako01 };
+}
+
+/** 배합 수첩 — 누구에게 배웠나(처음부터 · 낚시점 주인 · 어촌계) */
+export type ChumRecipeSource = 'start' | 'tackle' | 'coop';
+
+/** 배합 수첩 한 장 */
+export interface ChumRecipe {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  /** 넣는 재료(아이템 id · 개수) */
+  items: readonly { itemId: string; qty: number }[];
+  /** 맞추는 물 양(1 ~ 5) */
+  water: number;
+  /** 치대는 횟수 */
+  kneads: number;
+  /** 노리는 고기 그림(어종 id) */
+  forSpecies: string;
+  source: ChumRecipeSource;
+}
+
+/**
+ * 407 배합 수첩 — 사람에게 배운 배합(옛 「추천 배합」 글 다섯 줄을 카드로).
+ *  - 국민 표준: 처음부터(방파제 · 갯바위 감성돔 — 크릴 + 파우더 + 압맥)
+ *  - 바닥 경단: 낚시점 주인(빠른 물 · 깊은 바닥 — 고비중 파우더로 단단히)
+ *  - 잡어 피하기: 어촌계(여름 ~ 가을 — 곡물 위주 · 크릴 적게)
+ *  - 표층 벵에돔: 낚시점 주인(빵가루로 가볍게 · 묽게 흩뿌림)
+ */
+export const CHUM_RECIPES: readonly ChumRecipe[] = [
+  { id: 'std', nameKo: '국민 표준', nameEn: 'Standard mix', items: [{ itemId: 'inv_chum_krill_block', qty: 3 }, { itemId: 'inv_chum_powder', qty: 1 }, { itemId: 'inv_chum_apmac', qty: 1 }], water: 3, kneads: 3, forSpecies: 'black_seabream', source: 'start' },
+  { id: 'deep', nameKo: '바닥 경단', nameEn: 'Deep-water ball', items: [{ itemId: 'inv_chum_krill_block', qty: 3 }, { itemId: 'inv_chum_powder_heavy', qty: 2 }, { itemId: 'inv_chum_apmac', qty: 2 }], water: 3, kneads: 5, forSpecies: 'black_seabream', source: 'tackle' },
+  { id: 'zako', nameKo: '잡어 피하기', nameEn: 'Bait-thief dodge', items: [{ itemId: 'inv_chum_krill_block', qty: 2 }, { itemId: 'inv_chum_powder', qty: 1 }, { itemId: 'inv_chum_apmac', qty: 3 }, { itemId: 'inv_chum_corn', qty: 2 }], water: 3, kneads: 3, forSpecies: 'black_seabream', source: 'coop' },
+  { id: 'surface', nameKo: '표층 흩뿌림', nameEn: 'Surface spray', items: [{ itemId: 'inv_chum_krill_block', qty: 2 }, { itemId: 'inv_chum_bread', qty: 2 }], water: 4, kneads: 1, forSpecies: 'largescale_blackfish', source: 'tackle' },
+];
 
 /** 투척 형태 — 처음부터 흩날림 · 날다가 공중에서 풀림 · 덩이째 떨어져 물속에서 풀림 */
 export type ChumThrowForm = 'spray' | 'break' | 'lump';

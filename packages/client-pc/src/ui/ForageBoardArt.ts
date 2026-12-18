@@ -36,7 +36,7 @@ export function bedKindFor(kind: ForageGameKind, underwater: boolean, meadow = f
 // ─────────────────────────────────────────────
 
 /** 1px 픽셀 버퍼 */
-class Pix {
+export class Pix {
   readonly d: Uint8ClampedArray;
   constructor(readonly w: number, readonly h: number) { this.d = new Uint8ClampedArray(w * h * 4); }
   /** 색을 얹는다(알파 섞기) */
@@ -66,7 +66,7 @@ class Pix {
 }
 
 /** 두 색 섞기 */
-function mix(c1: number, c2: number, t: number): number {
+export function mix(c1: number, c2: number, t: number): number {
   const k = Math.max(0, Math.min(1, t));
   const r = ((c1 >> 16) & 255) + ((((c2 >> 16) & 255) - ((c1 >> 16) & 255)) * k);
   const g = ((c1 >> 8) & 255) + ((((c2 >> 8) & 255) - ((c1 >> 8) & 255)) * k);
@@ -74,13 +74,13 @@ function mix(c1: number, c2: number, t: number): number {
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b);
 }
 /** 밝기 배율 */
-function bright(c: number, k: number): number {
+export function bright(c: number, k: number): number {
   const f = (v: number): number => Math.max(0, Math.min(255, Math.round(v * k)));
   return (f((c >> 16) & 255) << 16) | (f((c >> 8) & 255) << 8) | f(c & 255);
 }
 
 /** 값 노이즈(격자 해시 · 부드러운 보간) — 0~1 */
-function makeNoise(seed: number): (x: number, y: number) => number {
+export function makeNoise(seed: number): (x: number, y: number) => number {
   const h = (x: number, y: number): number => {
     let n = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
     n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -94,7 +94,7 @@ function makeNoise(seed: number): (x: number, y: number) => number {
   };
 }
 /** 여러 겹 노이즈(fbm) — 0~1 */
-function fbm(n: (x: number, y: number) => number, x: number, y: number, oct = 4): number {
+export function fbm(n: (x: number, y: number) => number, x: number, y: number, oct = 4): number {
   let s = 0, amp = 0.5, f = 1, tot = 0;
   for (let i = 0; i < oct; i++) { s += n(x * f, y * f) * amp; tot += amp; amp *= 0.5; f *= 2.03; }
   return s / tot;

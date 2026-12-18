@@ -17,6 +17,7 @@
  * 맵 이동은 scene.restart(데이터 전달) 방식.
  */
 
+import { learnAtTackleShop, learnChumRecipe } from '../store/ChumRecipeBook.js';   // 407
 import Phaser from 'phaser';
 import { Y_SORT, setYSortTile } from './field/YSort.js';
 import { VOX_SEQ } from '../vox/VoxChar.js';
@@ -4423,6 +4424,11 @@ export class RegionFieldScene extends Phaser.Scene {
     });
 
     void playMusic('market');   // 261차 — 가게 안에서는 시장 곡(가 · 나 번갈아)
+    // 407 — 낚시점 주인이 밑밥 배합 하나를 일러 준다(배합 수첩)
+    if (kind === 'tackle') {
+      const learned = learnAtTackleShop();
+      if (learned) this.time.delayedCall(700, () => this.floatingHint(`배합 수첩 — 「${learned.nameKo}」`));
+    }
     // 좌측: 상점 / 우측: 인벤토리
     this.shopPanel = this.openPopup(
       (close) => new ShopPanel(this, 40, 60, shop, {
@@ -8229,6 +8235,8 @@ export class RegionFieldScene extends Phaser.Scene {
     this.openPopup((close) => new CoopWorkPanel(this, (r) => { res = r; }, close), () => {
       const r = res as CoopWorkResult | null;
       if (!r || r.quit || !StoryStore.settlePlayJob(jobId, r)) return;
+      // 407 — 공동작업을 마치면 어촌계원이 잡어 피하는 배합을 일러 준다
+      { const learned = learnChumRecipe('zako'); if (learned) this.time.delayedCall(1200, () => this.floatingHint(`배합 수첩 — 「${learned.nameKo}」`)); }
       this.time.delayedCall(140, () => this.openDialogue(job.npcId));
     });
   }
