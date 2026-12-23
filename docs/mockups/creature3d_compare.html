@@ -1,0 +1,355 @@
+<title>통발 생물 시안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#eef1f2; --panel:#ffffff; --ink:#1d2629; --muted:#5b6a70; --line:#d3dadd;
+  --brass:#a8782a; --brass-ink:#6e4c12; --chip:#e3e8ea; --chip-on:#1f3a44; --chip-on-ink:#f2efe6;
+  --stage:#20292d;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a1d; --panel:#1c2427; --ink:#e6ebec; --muted:#97a6ab; --line:#2f3a3e;
+    --brass:#d4a34c; --brass-ink:#f0cf86; --chip:#263034; --chip-on:#d4a34c; --chip-on-ink:#1a1408;
+    --stage:#0e1315;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141a1d; --panel:#1c2427; --ink:#e6ebec; --muted:#97a6ab; --line:#2f3a3e;
+  --brass:#d4a34c; --brass-ink:#f0cf86; --chip:#263034; --chip-on:#d4a34c; --chip-on-ink:#1a1408;
+  --stage:#0e1315;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 "IBM Plex Sans KR",system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding-inline:16px;padding-block:20px 40px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);max-width:68ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.tog{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.seg button[aria-pressed="true"],.tog[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-ink);border-color:transparent}
+button:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:16px;margin:0;display:flex;gap:8px;align-items:baseline}
+.card h2 .tag{font-size:12px;color:var(--brass-ink);border:1px solid var(--brass);border-radius:4px;padding:0 6px;font-weight:600}
+canvas{display:block;width:100%;aspect-ratio:4/3;max-width:100%;image-rendering:pixelated;background:var(--stage);border-radius:4px;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.stat{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0}
+.card ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.card li.good::marker{color:#3f8f5a}
+.card li.bad::marker{color:#c0583c}
+.note{font-size:13px;color:var(--muted);max-width:80ch;margin:0}
+@media (prefers-reduced-motion: reduce){ .tog#spin{display:none} }
+</style>
+
+<div class="wrap">
+  <h1>통발 생물 — 그림 방식 시안 셋</h1>
+  <p class="lede">세 창은 같은 각도로 함께 돕니다. 화면을 끌어서 돌려 보고, 「뒤집기」로 배 쪽을 확인해 주세요. 모두 게임과 같은 1px 해상도(160 × 120)로 그린 뒤 확대했습니다.</p>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="생물">
+      <button id="b-crab" aria-pressed="true">꽃게</button>
+      <button id="b-octo" aria-pressed="false">돌문어</button>
+      <button id="b-turbo" aria-pressed="false">소라</button>
+    </div>
+    <div class="seg">
+      <button class="tog" id="flip" aria-pressed="false">뒤집기</button>
+      <button class="tog" id="anim" aria-pressed="true">움직임</button>
+      <button class="tog" id="spin" aria-pressed="true">저절로 돌기</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>① 몸 설계도 3D <span class="tag">추천</span></h2>
+      <canvas id="c0" width="160" height="120" aria-label="몸 설계도 3D 시안"></canvas>
+      <p class="stat" id="s0"></p>
+      <ul>
+        <li class="good">어느 각도에서도 입체로 보이고, 다리 마디가 따로 움직입니다</li>
+        <li class="good">툰 음영 3단과 1px 외곽선으로 도트 그림처럼 읽힙니다</li>
+        <li class="good">설계도 12갈래에 비율과 색만 바꿔 30종을 만듭니다. 1인칭 물고기도 같은 원본으로 옮깁니다</li>
+        <li class="bad">주인공의 복셀 결보다 매끈합니다</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>② 복셀</h2>
+      <canvas id="c1" width="160" height="120" aria-label="복셀 시안"></canvas>
+      <p class="stat" id="s1"></p>
+      <ul>
+        <li class="good">주인공과 반려동물의 블록 결과 같습니다</li>
+        <li class="good">같은 설계도를 블록으로 바꾼 것이라 만드는 품은 ①과 같습니다</li>
+        <li class="bad">가는 다리와 더듬이가 계단처럼 끊겨 보입니다</li>
+        <li class="bad">작은 생물(쫄장게, 새우)은 블록 몇 개로 뭉개집니다</li>
+      </ul>
+    </section>
+    <section class="card">
+      <h2>③ 지금 방식 (그림 판 두 장)</h2>
+      <canvas id="c2" width="160" height="120" aria-label="지금 방식"></canvas>
+      <p class="stat" id="s2"></p>
+      <ul>
+        <li class="good">놀이판 그림 그대로라 위에서 볼 때는 가장 또렷합니다</li>
+        <li class="bad">옆으로 돌리면 종이 한 장처럼 얇아집니다</li>
+        <li class="bad">다리가 따로 움직이지 못하고, 배 쪽은 지어낸 그림입니다</li>
+      </ul>
+    </section>
+  </div>
+  <p class="note">외곽선은 「안쪽 물체보다 먼 쪽 칸」에 한 칸을 그 물체 색의 어두운 판으로 칠합니다. 몸이 바닥에 닿은 곳에는 선이 생기지 않습니다. 생물 크기는 실제 비율(꽃게 등딱지 폭 약 15cm 기준)입니다.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+const IMG = { crab: 'data:image/png;base64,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', octo: 'data:image/png;base64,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', turbo: 'data:image/png;base64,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' };
+const W = 160, H = 120;
+const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+const GRAD = (() => { const t = new THREE.DataTexture(new Uint8Array([78, 158, 255]), 3, 1, THREE.LuminanceFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
+const toon = (hex) => new THREE.MeshToonMaterial({ color: hex, gradientMap: GRAD });
+const toonV = () => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: GRAD });
+function vcol(geo, fn) {
+  const p = geo.attributes.position, c = new Float32Array(p.count * 3), col = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { fn(p.getX(i), p.getY(i), p.getZ(i), col); c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
+}
+function mesh(geo, mat, parent, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.rotation.set(...r); m.scale.set(...s); parent.add(m); return m; }
+function pivot(parent, p = [0, 0, 0], r = [0, 0, 0]) { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); return g; }
+/** 마디 하나(+x 방향) — 끝에 다음 마디의 관절을 돌려준다 */
+function seg(parent, len, r0, r1, mat, sides = 6) {
+  const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1); g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0);
+  parent.add(new THREE.Mesh(g, mat)); const j = new THREE.Group(); j.position.x = len; parent.add(j); return j;
+}
+function aim(obj, dir) { obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...dir).normalize()); }
+
+/* ── 꽃게 ── 등딱지 폭 1.0 = 약 15cm, 앞 = +z */
+function buildCrab() {
+  const root = new THREE.Group(), body = pivot(root, [0, 0.3, 0]);
+  const shell = vcol(new THREE.SphereGeometry(0.5, 18, 9), (x, y, z, c) => {
+    if (y < -0.06) c.setHex(0xc9c1ad);
+    else { c.setHex(0x6b5e3a); if (y > 0.12 && h3(Math.round(x * 30), Math.round(y * 30), Math.round(z * 30)) > 0.86) c.setHex(0xa8ad92); }
+  });
+  mesh(shell, toonV(), body, [0, 0, 0], [0, 0, 0], [1, 0.34, 0.5]);
+  const shellM = toon(0x6b5e3a);
+  for (const s of [-1, 1]) {
+    const sp = mesh(new THREE.ConeGeometry(0.045, 0.34, 6), shellM, body, [s * 0.63, 0.02, 0.04]); aim(sp, [s, 0.05, 0.12]);
+    for (let i = 0; i < 4; i++) {
+      const th = 0.42 + i * 0.24, x = s * 0.5 * Math.cos(th), z = 0.25 * Math.sin(th);
+      const t = mesh(new THREE.ConeGeometry(0.022, 0.08, 5), shellM, body, [x * 1.02, 0.03, z * 1.04]); aim(t, [x * 2, 0.1, z * 4]);
+    }
+    const eye = pivot(body, [s * 0.09, 0.08, 0.25], [0, -Math.PI / 2, 0.6]);
+    const e2 = seg(eye, 0.07, 0.014, 0.012, toon(0x4e4630)); mesh(new THREE.SphereGeometry(0.03, 6, 5), toon(0x1c1c1c), e2);
+  }
+  // 배딱지(수컷 — 좁은 T자)
+  const ap = new THREE.Shape(); ap.moveTo(-0.17, 0.16); ap.lineTo(0.17, 0.16); ap.lineTo(0.05, 0.08); ap.lineTo(0.04, -0.2); ap.lineTo(-0.04, -0.2); ap.lineTo(-0.05, 0.08); ap.lineTo(-0.17, 0.16);
+  const apG = new THREE.ShapeGeometry(ap); apG.rotateX(Math.PI / 2); mesh(apG, toon(0xb3a88e), body, [0, -0.172, -0.02]);
+  const clawM = toon(0x56649a), tipM = toon(0x8a3a34), legM = toon(0x5c6487);
+  const P = { legs: [], dact: [], eyes: [] };
+  for (const s of [-1, 1]) {
+    const sh = pivot(body, [s * 0.3, -0.02, 0.18], [0, s > 0 ? -0.35 : -(Math.PI - 0.35), 0.25]);
+    const el = seg(sh, 0.32, 0.05, 0.045, clawM); el.rotation.y = -s * 0.8;
+    const wr = seg(el, 0.16, 0.045, 0.05, clawM); wr.rotation.y = -s * 0.45;
+    mesh(new THREE.SphereGeometry(0.1, 10, 7), clawM, wr, [0.1, 0, 0], [0, 0, 0], [1.3, 0.55, 0.6]);
+    const fx = pivot(wr, [0.22, -0.015, 0]); const ff = mesh(new THREE.ConeGeometry(0.03, 0.18, 6), tipM, fx, [0.08, 0, 0]); aim(ff, [1, 0, 0]);
+    const dp = pivot(wr, [0.2, 0.025, 0]); const df = mesh(new THREE.ConeGeometry(0.028, 0.18, 6), tipM, dp, [0.09, 0, 0]); aim(df, [1, 0, 0]);
+    P.dact.push(dp);
+    [[-0.08, 0.05], [-0.28, -0.08], [-0.48, -0.19]].forEach(([deg, z], i) => {
+      const phi = s > 0 ? deg : Math.PI - deg;
+      const hip = pivot(body, [s * 0.42, -0.03, z], [0, -phi, 0.35]);
+      const k = seg(hip, 0.3, 0.032, 0.027, legM); k.rotation.z = -1.2;
+      const a = seg(k, 0.28, 0.025, 0.018, legM); a.rotation.z = -0.6;
+      seg(a, 0.14, 0.017, 0.004, tipM, 5);
+      P.legs.push({ hip, k, s, i, baseY: -phi });
+    });
+    const sw = pivot(body, [s * 0.36, -0.02, -0.24], [0, -(s > 0 ? -1.1 : Math.PI + 1.1), 0.4]);
+    const sk = seg(sw, 0.26, 0.03, 0.025, legM); sk.rotation.z = -0.75;
+    const sp2 = seg(sk, 0.14, 0.024, 0.02, legM);
+    mesh(new THREE.SphereGeometry(0.1, 8, 5), legM, sp2, [0.08, 0, 0], [0, 0, 0], [1.1, 0.2, 0.7]);
+    P.legs.push({ hip: sw, k: sk, s, i: 3, baseY: sw.rotation.y, swim: true });
+  }
+  root.userData = { flipH: 0.48, anim: (t) => {
+    for (const L of P.legs) {
+      const ph = t * 7 + (L.i % 2 ? Math.PI : 0) + (L.s > 0 ? 0 : Math.PI);
+      if (L.swim) { L.hip.rotation.y = L.baseY + Math.sin(t * 3 + L.s) * 0.25; continue; }
+      L.hip.rotation.y = L.baseY + Math.sin(ph) * 0.16; L.hip.rotation.z = 0.35 + Math.max(0, Math.cos(ph)) * 0.22;
+    }
+    P.dact.forEach((d, i) => { d.rotation.z = 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7)); });
+    body.position.x = Math.sin(t * 3.5) * 0.06;
+  } };
+  return root;
+}
+
+/* ── 돌문어 ── */
+function buildOcto() {
+  const root = new THREE.Group(), body = pivot(root, [0, 0, 0]);
+  const mott = (x, y, z, c) => { const n = h3(Math.round(x * 14), Math.round(y * 14), Math.round(z * 14)); c.setHex(n > 0.78 ? 0x6c372a : n < 0.18 ? 0xb07258 : 0x8e4f3b); };
+  const mantle = mesh(vcol(new THREE.SphereGeometry(0.3, 14, 9), mott), toonV(), body, [0, 0.42, -0.24], [-0.55, 0, 0], [0.9, 0.8, 1.25]);
+  mesh(vcol(new THREE.SphereGeometry(0.2, 12, 8), mott), toonV(), body, [0, 0.22, 0.05], [0, 0, 0], [1.15, 0.85, 1]);
+  for (const s of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(0.06, 8, 6), toon(0xa0624c), body, [s * 0.16, 0.31, 0.08]);
+    mesh(new THREE.SphereGeometry(0.03, 6, 5), toon(0x1e1a16), e, [s * 0.04, 0.01, 0.02]);
+  }
+  const armM = toonV(), sucM = toon(0xedd0bc), arms = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (-157.5 + k * 45) * Math.PI / 180;
+    let j = pivot(body, [Math.cos(a) * 0.1, 0.17, Math.sin(a) * 0.1 + 0.08], [0, -a, -0.42]);
+    const joints = [];
+    for (let i = 0; i < 11; i++) {
+      const r0 = 0.066 * (1 - i / 12.5), r1 = 0.066 * (1 - (i + 1) / 12.5), len = 0.085;
+      const g = vcol(new THREE.CylinderGeometry(r1, r0, len, 7, 1), (x, y, z, c) => mott(x + k + i * 0.3, y, z, c));
+      g.rotateZ(-Math.PI / 2); g.translate(len / 2, 0, 0); j.add(new THREE.Mesh(g, armM));
+      for (const sd of [-1, 1]) mesh(new THREE.SphereGeometry(Math.max(0.008, r0 * 0.33), 5, 4), sucM, j, [len * 0.5, -r0 * 0.82, sd * r0 * 0.42]);
+      const nx = new THREE.Group(); nx.position.x = len; nx.rotation.z = i < 3 ? 0.05 : 0.07; j.add(nx); joints.push(nx); j = nx;
+    }
+    arms.push({ joints, k });
+  }
+  root.userData = { flipH: 0.55, anim: (t) => {
+    for (const A of arms) A.joints.forEach((jt, i) => {
+      const w = Math.sin(t * 1.6 + A.k * 0.9 - i * 0.55);
+      jt.rotation.y = w * 0.05 * (i / 4); jt.rotation.z = (i < 3 ? 0.05 : 0.07) + Math.max(0, w) * 0.03 * (i / 6);
+    });
+    const br = 1 + Math.sin(t * 2.2) * 0.05; mantle.scale.set(0.9 * br, 0.8 * br, 1.25 * br);
+  } };
+  return root;
+}
+
+/* ── 소라 ── */
+function buildTurbo() {
+  const root = new THREE.Group(), body = pivot(root, [0, 0, 0]);
+  const prof = [[0, -0.05], [0.28, -0.06], [0.41, 0.02], [0.45, 0.13], [0.37, 0.21], [0.31, 0.25], [0.3, 0.31], [0.24, 0.39], [0.19, 0.43], [0.17, 0.5], [0.12, 0.58], [0.09, 0.62], [0.05, 0.72], [0, 0.78]];
+  const sg = vcol(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 16), (x, y, z, c) => {
+    const n = h3(Math.round(x * 20), Math.round(y * 20), Math.round(z * 20));
+    c.setHex(n > 0.85 ? 0x4c6a3c : (Math.floor(y * 18) % 3 === 0 ? 0x7c7046 : 0x5e5a33)); if (y < 0) c.setHex(0xcfc4a2);
+  });
+  const shell = pivot(body, [0, 0.16, -0.04], [-0.5, 0, 0]);
+  mesh(sg, toonV(), shell);
+  const hornM = toon(0x847a4c);
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const h = mesh(new THREE.ConeGeometry(0.045, 0.17, 5), hornM, shell, [Math.cos(a) * 0.47, 0.15, Math.sin(a) * 0.47]); aim(h, [Math.cos(a), 0.55, Math.sin(a)]); }
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + 0.3; const h = mesh(new THREE.ConeGeometry(0.03, 0.1, 5), hornM, shell, [Math.cos(a) * 0.29, 0.34, Math.sin(a) * 0.29]); aim(h, [Math.cos(a), 0.6, Math.sin(a)]); }
+  const foot = mesh(vcol(new THREE.SphereGeometry(0.3, 12, 7), (x, y, z, c) => c.setHex(h3(Math.round(x * 18), 1, Math.round(z * 18)) > 0.7 ? 0x6a5a44 : 0xd2c29a)), toonV(), body, [0, 0.06, 0.12], [0, 0, 0], [0.9, 0.22, 1.45]);
+  const op = vcol(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 14), (x, y, z, c) => c.setHex(Math.hypot(x, z) < 0.09 ? 0x8ea25e : 0xebe5d2));
+  mesh(op, toonV(), body, [0, 0.13, -0.42], [-0.7, 0, 0]);
+  const tent = [];
+  for (const s of [-1, 1]) { const tp = pivot(body, [s * 0.09, 0.1, 0.5], [0, -Math.PI / 2 + s * 0.4, 0.35]); seg(tp, 0.14, 0.022, 0.006, toon(0x8a7a58), 5); tent.push(tp); }
+  root.userData = { flipH: 0.95, anim: (t) => {
+    foot.scale.z = 1.3 * (1 + Math.sin(t * 2) * 0.04);
+    tent.forEach((tp, i) => { tp.rotation.z = 0.35 + Math.sin(t * 2.4 + i * 2) * 0.15; });
+    shell.rotation.z = Math.sin(t * 1.2) * 0.04;
+  } };
+  return root;
+}
+
+/** ① 그림을 ② 블록으로 — 마디마다 그 마디 틀에서 블록을 쌓는다(블록 캐릭터처럼 마디째 돈다) */
+const VS = 0.052;
+function voxelize(root) {
+  const box = new THREE.BoxGeometry(VS, VS, VS), meshes = [];
+  root.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  let count = 0;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
+  const ca = new THREE.Color(), cb = new THREE.Color(), cc = new THREE.Color(), cp = new THREE.Color();
+  for (const m of meshes) {
+    m.updateMatrix();
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, pos = g.attributes.position, col = g.attributes.color;
+    const base = m.material.color ? m.material.color.clone() : new THREE.Color(1, 1, 1), cells = new Map();
+    for (let i = 0; i < pos.count; i += 3) {
+      a.fromBufferAttribute(pos, i).applyMatrix4(m.matrix); b.fromBufferAttribute(pos, i + 1).applyMatrix4(m.matrix); c.fromBufferAttribute(pos, i + 2).applyMatrix4(m.matrix);
+      if (col) { ca.fromBufferAttribute(col, i); cb.fromBufferAttribute(col, i + 1); cc.fromBufferAttribute(col, i + 2); }
+      const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)) / (VS * 0.45)));
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+        const w = n - u - v; p.set(0, 0, 0).addScaledVector(a, u / n).addScaledVector(b, v / n).addScaledVector(c, w / n);
+        const key = `${Math.round(p.x / VS)},${Math.round(p.y / VS)},${Math.round(p.z / VS)}`;
+        if (cells.has(key)) continue;
+        if (col) cp.setRGB(0, 0, 0).add(ca.clone().multiplyScalar(u / n)).add(cb.clone().multiplyScalar(v / n)).add(cc.clone().multiplyScalar(w / n)); else cp.copy(base);
+        cells.set(key, cp.clone());
+      }
+    }
+    const im = new THREE.InstancedMesh(box, new THREE.MeshToonMaterial({ gradientMap: GRAD }), cells.size), mt = new THREE.Matrix4();
+    let k = 0;
+    for (const [key, cl] of cells) { const [x, y, z] = key.split(',').map(Number); mt.makeTranslation(x * VS, y * VS, z * VS); im.setMatrixAt(k, mt); im.setColorAt(k, cl); k++; }
+    count += cells.size;
+    m.parent.add(im); m.parent.remove(m);
+  }
+  return count;
+}
+
+/** ③ 지금 방식 — 위 그림 판 + 지어낸 배 그림 판 */
+function buildBill(src, widthM, y, done) {
+  const root = new THREE.Group(), img = new Image();
+  img.onload = () => {
+    const h = widthM * img.height / img.width;
+    const top = new THREE.Texture(img); top.magFilter = top.minFilter = THREE.NearestFilter; top.generateMipmaps = false; top.needsUpdate = true;
+    const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; const x = cv.getContext('2d'); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, cv.width, cv.height); for (let i = 0; i < d.data.length; i += 4) { const l = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3; d.data[i] = 200 + l * 0.15; d.data[i + 1] = 192 + l * 0.15; d.data[i + 2] = 172 + l * 0.15; } x.putImageData(d, 0, 0);
+    const und = new THREE.CanvasTexture(cv); und.magFilter = und.minFilter = THREE.NearestFilter; und.generateMipmaps = false;
+    mesh(new THREE.PlaneGeometry(widthM, h), new THREE.MeshBasicMaterial({ map: top, alphaTest: 0.5 }), root, [0, y, 0], [-Math.PI / 2, 0, 0]);
+    mesh(new THREE.PlaneGeometry(widthM, h), new THREE.MeshBasicMaterial({ map: und, alphaTest: 0.5 }), root, [0, y - 0.002, 0], [Math.PI / 2, 0, 0]);
+    done && done();
+  };
+  img.src = src;
+  root.userData = { flipH: y * 2, anim: (t) => { root.children.forEach((c) => { c.position.x = Math.sin(t * 3.5) * 0.06; }); } };
+  return root;
+}
+
+/* ── 무대 셋 ── */
+const deckTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'); const d = x.createImageData(64, 64);
+  for (let i = 0; i < 64 * 64; i++) { const v = 128 + (h3(i % 64, Math.floor(i / 64), 3) - 0.5) * 22 + (h3(i % 16, Math.floor(i / 256), 9) > 0.93 ? -18 : 0); d.data[i * 4] = v; d.data[i * 4 + 1] = v - 3; d.data[i * 4 + 2] = v - 8; d.data[i * 4 + 3] = 255; }
+  x.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); return t; })();
+const POST_FS = `uniform sampler2D tC; uniform sampler2D tD; uniform vec2 res; uniform float n; uniform float f; uniform float on;
+float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * n * f / (f + n - z * (f - n)); }
+void main(){ vec2 uv = gl_FragCoord.xy / res, px = 1.0 / res; vec4 c = texture2D(tC, uv);
+  if (on < 0.5) { gl_FragColor = c; return; }
+  float d = lin(texture2D(tD, uv).x), s = 0.0, best = d; vec4 bc = c;
+  vec2 o[4]; o[0] = vec2(px.x, 0.0); o[1] = vec2(-px.x, 0.0); o[2] = vec2(0.0, px.y); o[3] = vec2(0.0, -px.y);
+  for (int i = 0; i < 4; i++) { float dn = lin(texture2D(tD, uv + o[i]).x); s += dn; if (dn < best) { best = dn; bc = texture2D(tC, uv + o[i]); } }
+  gl_FragColor = (4.0 * d - s > 0.12 + 0.02 * d && d - best > 0.06) ? vec4(bc.rgb * 0.34, 1.0) : c; }`;
+function makeStage(canvas, outline) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: false }); r.setPixelRatio(1); r.setSize(W, H, false);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a2226);
+  const cam = new THREE.PerspectiveCamera(30, W / H, 0.5, 30);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.36)); const sun = new THREE.DirectionalLight(0xfff4e2, 0.72); sun.position.set(2.5, 4, 1.8); scene.add(sun);
+  mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshToonMaterial({ map: deckTex, gradientMap: GRAD }), scene, [0, 0, 0], [-Math.PI / 2, 0, 0]);
+  const blob = mesh(new THREE.CircleGeometry(0.62, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }), scene, [0, 0.003, 0], [-Math.PI / 2, 0, 0]);
+  const holder = pivot(scene); const rt = new THREE.WebGLRenderTarget(W, H, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+  rt.depthTexture = new THREE.DepthTexture(W, H); rt.depthTexture.type = THREE.UnsignedIntType;
+  const post = new THREE.ShaderMaterial({ uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, res: { value: new THREE.Vector2(W, H) }, n: { value: cam.near }, f: { value: cam.far }, on: { value: outline ? 1 : 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: POST_FS });
+  const pScene = new THREE.Scene(), pCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); pScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
+  return { r, scene, cam, holder, blob, render() { r.setRenderTarget(rt); r.render(scene, cam); r.setRenderTarget(null); r.render(pScene, pCam); } };
+}
+const stages = [makeStage(c0, true), makeStage(c1, true), makeStage(c2, false)];
+const BUILD = { crab: buildCrab, octo: buildOcto, turbo: buildTurbo }, BILLW = { crab: [1.75, 0.3], octo: [1.9, 0.18], turbo: [1.0, 0.42] };
+let cur = 'crab', models = [], flip = false, flipT = 0, animOn = true, spinOn = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tris(o) { let n = 0; o.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) { const g = m.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return Math.round(n); }
+function load(kind) {
+  cur = kind; stages.forEach((s) => { while (s.holder.children.length) s.holder.remove(s.holder.children[0]); });
+  const a = BUILD[kind](), b = BUILD[kind](); const t = tris(a); const vc = voxelize(b);
+  const [bw, by] = BILLW[kind]; const c = buildBill(IMG[kind], bw, by);
+  models = [a, b, c]; models.forEach((m, i) => stages[i].holder.add(m));
+  s0.textContent = `세모 ${t.toLocaleString()}개`; s1.textContent = `블록 ${vc.toLocaleString()}개 (한 칸 약 ${(VS * 15).toFixed(1)}cm)`; s2.textContent = '그림 판 2장';
+  ['crab', 'octo', 'turbo'].forEach((k) => document.getElementById('b-' + k).setAttribute('aria-pressed', String(k === kind)));
+}
+let yaw = 0.7, pitch = 0.75, drag = null;
+for (const cv of [c0, c1, c2]) {
+  cv.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); spinOn = false; spin.setAttribute('aria-pressed', 'false'); });
+  cv.addEventListener('pointermove', (e) => { if (!drag) return; yaw -= (e.clientX - drag.x) * 0.012; pitch = Math.min(1.45, Math.max(0.3, pitch + (e.clientY - drag.y) * 0.01)); drag = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerup', () => { drag = null; });
+}
+['crab', 'octo', 'turbo'].forEach((k) => document.getElementById('b-' + k).onclick = () => load(k));
+document.getElementById('flip').onclick = (e) => { flip = !flip; e.currentTarget.setAttribute('aria-pressed', String(flip)); };
+document.getElementById('anim').onclick = (e) => { animOn = !animOn; e.currentTarget.setAttribute('aria-pressed', String(animOn)); };
+spin.onclick = (e) => { spinOn = !spinOn; e.currentTarget.setAttribute('aria-pressed', String(spinOn)); };
+spin.setAttribute('aria-pressed', String(spinOn));
+load('crab');
+let last = performance.now(), at = 0;
+function tick(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (animOn) at += dt; if (spinOn) yaw += dt * 0.35;
+  flipT += ((flip ? 1 : 0) - flipT) * Math.min(1, dt * 6);
+  const R = 3.6, tgt = new THREE.Vector3(0, 0.22 + flipT * 0.3, 0);
+  stages.forEach((s, i) => {
+    const m = models[i]; if (m) { m.userData.anim && m.userData.anim(at); m.rotation.z = flipT * Math.PI; m.position.y = flipT * (m.userData.flipH || 0.5); }
+    s.blob.scale.setScalar(1 - flipT * 0.3);
+    s.cam.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R + tgt.y, Math.cos(yaw) * Math.cos(pitch) * R); s.cam.lookAt(tgt);
+    s.render();
+  });
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+})();
+</script>
