@@ -34,7 +34,8 @@ export type {
   DiningCustomer,
   FloatingCondoState,
   CondoReservation,
-  CondoAmenity
+  CondoAmenity,
+  TrapBycatch
 } from './types/Activities.js';
 export type {
   LicenseType,

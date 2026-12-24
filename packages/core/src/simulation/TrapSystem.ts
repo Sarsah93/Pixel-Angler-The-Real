@@ -6,7 +6,7 @@
  * 분실/손상 확률, 미끼 소모 연산.
  */
 
-import type { DeployedTrap, TrapHarvestResult, TrapCatchItem } from '../types/Activities.js';
+import type { DeployedTrap, TrapHarvestResult, TrapCatchItem, TrapBycatch } from '../types/Activities.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import { SHORE_CREATURE_DATABASE } from '../db-schema/ShoreCreatureDatabase.js';
 import type { ShoreCreature } from '../db-schema/ShoreCreatureDatabase.js';
@@ -115,8 +115,8 @@ export function creatureSeaWeight(creature: ShoreCreature, regionId: string | un
 
 /** 통발 포획 후보 — 해루질 생물 또는 어종(FishDatabase) */
 type TrapCandidate =
-  | { kind: 'creature'; creature: ShoreCreature }
-  | { kind: 'fish'; fish: FishSpecies };
+  | { kind: 'creature'; creature: ShoreCreature; w: number; small?: boolean }
+  | { kind: 'fish'; fish: FishSpecies; w: number; small?: boolean };
 
 /**
  * 408차 — 통발 안의 한 마리. 크기 · 무게 · 암수 · 알배기 · 금지체장 · 금어기를 한 마리마다 굴린다
@@ -177,16 +177,25 @@ export function rollTrapIndividuals(
     return true;
   });
 
-  // 목표 어종(targetFishSpecies) — 장어·어류 통발이 실제 물고기를 잡는 경로
-  const eligibleFish = (spec.targetFishSpecies ?? [])
-    .map((id) => FISH_DATABASE.find((f) => f.id === id))
-    .filter((f): f is FishSpecies => !!f && f.habitatSpotTypes.includes(context.spotType));
-
+  // 목표 어종(targetFishSpecies) + 409 혼획(bycatch) — 종마다 드는 정도(w)로 고른다
+  const sea = seaOf(context.regionId);
+  const fishCand = (id: string, w: number, b?: TrapBycatch): TrapCandidate | null => {
+    const fish = FISH_DATABASE.find((f) => f.id === id);
+    if (!fish || !fish.habitatSpotTypes.includes(context.spotType)) return null;
+    let ww = w;
+    if (b?.reef && bottom) ww *= bottom === 'reef' ? 1.5 : 0.6;
+    return { kind: 'fish', fish, w: ww, ...(b?.small ? { small: true } : {}) };
+  };
+  const monthsHere = spec.targetSeaMonths?.[sea];
+  const targetW = spec.targetSeaMonths ? (monthsHere?.includes(month) ? 1 : 0.08) : 1;
   const candidates: TrapCandidate[] = [
-    ...eligibleCreatures.map((creature) => ({ kind: 'creature' as const, creature })),
-    ...eligibleFish.map((fish) => ({ kind: 'fish' as const, fish })),
-  ];
+    ...eligibleCreatures.map((creature) => ({ kind: 'creature' as const, creature, w: spec.categoryWeight?.[creature.category] ?? 1 })),
+    ...(spec.targetFishSpecies ?? []).map((id) => fishCand(id, targetW)),
+    ...(spec.bycatch ?? []).map((b) => fishCand(b.id, b.w, b)),
+  ].filter((c): c is TrapCandidate => !!c && c.w > 0);
   if (candidates.length === 0) return [];
+  const totalW = candidates.reduce((s, c) => s + c.w, 0);
+  const pick = (): TrapCandidate => { let r = rng() * totalW; for (const c of candidates) { r -= c.w; if (r <= 0) return c; } return candidates[candidates.length - 1]!; };
 
   // 침지 시간에 따른 포획 시도 횟수 — 최적 침지까지 늘고, 넘으면 미끼가 다해 줄어든다(빠져나감)
   const optimalHours = spec.baitDurationHours * (context.baitDurationMult ?? 1);
@@ -199,8 +208,7 @@ export function rollTrapIndividuals(
   const out: TrapIndividual[] = [];
   let totalWeightG = 0;
   for (let i = 0; i < maxAttempts; i++) {
-    const cand = candidates[Math.floor(rng() * candidates.length)];
-    if (!cand) continue;
+    const cand = pick();
     let ind: TrapIndividual;
     if (cand.kind === 'creature') {
       const creature = cand.creature;
@@ -230,14 +238,18 @@ export function rollTrapIndividuals(
       if (closed) entryChance *= 0.5;
       if (rng() * 100 > entryChance) continue;
       // 크기 · 무게는 같은 몫(u)으로 — 큰 놈이 무겁다
-      const u = rng();
       const [sMin, sMax] = fish.avgSizeRangeCm;
       const [wMin, wMax] = fish.avgWeightRangeG;
-      const sizeCm = Math.round((sMin * 0.85 + (sMax - sMin * 0.85) * u) * 10) / 10;
       const legal = resolveLegal(fish, context.regionId).minLegalSizeCm;
+      // 409 — 작은 개체만 드는 혼획(복섬 · 쥐치류) — 금지체장 언저리 · 밑
+      const lo = cand.small ? sMin * 0.6 : sMin * 0.85;
+      const hi = cand.small ? Math.min(sMax, legal > 0 ? legal * 1.12 : sMin * 1.3) : sMax;
+      const u = cand.small ? rng() * 0.999 : rng();
+      const sizeCm = Math.round((lo + (hi - lo) * u) * 10) / 10;
+      const wu = Math.max(0, Math.min(1, (sizeCm - sMin * 0.85) / Math.max(1e-6, sMax - sMin * 0.85)));
       ind = {
         creatureId: fish.id, nameKo: fish.nameKo, isFishSpecies: true, sizeCm,
-        weightG: Math.round(wMin * 0.7 + (wMax - wMin * 0.7) * u),
+        weightG: Math.round(Math.max(wMin * 0.3, wMin * 0.7 + (wMax - wMin * 0.7) * wu)),
         undersized: legal > 0 && sizeCm <= legal, closed, lively: 0.75,
       };
     }

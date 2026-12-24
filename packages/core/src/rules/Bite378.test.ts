@@ -50,7 +50,7 @@ describe('378 F30 — 통발도 해루질 · 낚시와 같이 거른다', () => 
     const sok = count(tctx('gangwon_sokcho', 9));
     const tae = count(tctx('chungnam_taean', 9));
     const share = (h: Record<string, number>): number => (h['portunus_trituberculatus'] ?? 0) / Math.max(1, Object.values(h).reduce((a, b) => a + b, 0));
-    expect(share(tae)).toBeGreaterThan(0.2);
+    expect(share(tae)).toBeGreaterThan(0.15);   // 409 — 붕장어 · 볼락 · 노래미 혼획이 섞여 꽃게 몫이 0.2 밑으로 내려왔다(비율 비교는 그대로)
     expect(share(sok)).toBeLessThan(share(tae) * 0.6);
   });
   it('생태상 없는 달(갯강구 1 · 2월)에는 통발에도 안 든다', () => {

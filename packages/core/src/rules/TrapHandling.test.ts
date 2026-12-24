@@ -6,6 +6,7 @@ import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, t
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
+import { FISH_DATABASE } from '../db-schema/FishDatabase.js';
 
 function seq(vals: number[]): () => number { let i = 0; return () => vals[i++ % vals.length]; }
 
@@ -144,5 +145,34 @@ describe('408(2) 작은 3D 창 판정', () => {
     expect(trapWeightHint(2.0, 1.2)).toBe('heavy');
     expect(trapWeightHint(0.4, 1.2)).toBe('some');
     expect(trapWeightHint(0.05, 1.2)).toBe('light');
+  });
+});
+
+describe('409 통발 혼획 · 갑오징어 통발', () => {
+  const ctx = (regionId: string, month: number) => ({ spotType: 'breakwater' as const, depthM: 8, tide: { highTideHeightCm: 300, lowTideHeightCm: 50 } as never, month, day: 15, regionId, currentStrength: 0.5 });
+  const trap = (id: string) => ({ instanceId: 't', trapSpecId: id, spotId: 's', tileX: 0, tileY: 0, deployedAt: new Date(), nextCheckAt: new Date(), baitItemId: 'b', baitRemainingRatio: 1, catchInside: [], isLostOrDamaged: false });
+  const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const tally = (id: string, regionId: string, month: number, n = 400) => {
+    const m = new Map<string, number>(); const rng = seeded(7);
+    for (let i = 0; i < n; i++) for (const ind of rollTrapIndividuals(trap(id) as never, ctx(regionId, month), 8, rng, 'reef')) m.set(ind.creatureId, (m.get(ind.creatureId) ?? 0) + 1);
+    return m;
+  };
+  it('게 통발에 붕장어 · 조피볼락 · 쥐노래미가 섞이고 문어도 든다', () => {
+    const m = tally('trap_crab_basic', 'busan_gamcheon', 6);
+    expect(m.get('conger_eel') ?? 0).toBeGreaterThan(0);
+    expect((m.get('black_rockfish') ?? 0) + (m.get('fat_greenling') ?? 0)).toBeGreaterThan(0);
+    expect(m.get('octopus_vulgaris') ?? m.get('octopus_minor') ?? 0).toBeGreaterThan(0);
+  });
+  it('복섬 · 쥐치류는 드물고 금지체장 언저리 작은 개체뿐', () => {
+    const rng = seeded(11); let puff = 0, all = 0; const sizes: number[] = [];
+    for (let i = 0; i < 600; i++) for (const ind of rollTrapIndividuals(trap('trap_crab_basic') as never, ctx('busan_gamcheon', 6), 8, rng, 'reef')) { all++; if (['grass_puffer', 'filefish', 'black_scraper'].includes(ind.creatureId)) { puff++; sizes.push(ind.sizeCm); } }
+    expect(puff / all).toBeLessThan(0.12);
+    const fd = FISH_DATABASE.find((f) => f.id === 'filefish')!;
+    for (const s of sizes) expect(s).toBeLessThanOrEqual(Math.max(fd.avgSizeRangeCm[1], 40));
+  });
+  it('갑오징어 통발 — 남해 봄 산란기에 많이 들고 철 밖에는 드물다', () => {
+    const inSeason = tally('trap_cuttle', 'busan_gamcheon', 4).get('cuttlefish') ?? 0;
+    const offSeason = tally('trap_cuttle', 'busan_gamcheon', 10).get('cuttlefish') ?? 0;
+    expect(inSeason).toBeGreaterThan(offSeason * 3);
   });
 });

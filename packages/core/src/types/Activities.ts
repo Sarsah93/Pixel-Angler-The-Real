@@ -87,7 +87,20 @@ export type TrapType =
   | 'eel_trap'         // 장어 통발 (원통형)
   | 'octopus_trap'     // 문어 단지
   | 'shrimp_trap'      // 새우 통발
-  | 'fish_trap';       // 어류 통발 (그물형)
+  | 'fish_trap'        // 어류 통발 (그물형)
+  | 'cuttle_trap';     // 409 — 갑오징어 통발(위가 좁은 원뿔대 그물 · 산란기에 알을 붙이러 든다)
+
+/** 409 — 덤으로 드는 것(혼획) — 종마다 드는 정도(목표 = 1) */
+export interface TrapBycatch {
+  /** FishDatabase speciesId */
+  id: string;
+  /** 드는 정도(목표 어종 = 1 · 흔한 덤 0.3 · 드문 덤 0.05) */
+  w: number;
+  /** 작은 개체만(금지체장 언저리 · 밑) — 복섬 · 쥐치류 */
+  small?: boolean;
+  /** 바위 바닥을 좋아한다(바위에서 1.5배 · 그 밖 0.6배) */
+  reef?: boolean;
+}
 
 /** 통발 아이템 */
 export interface TrapSpec {
@@ -110,6 +123,12 @@ export interface TrapSpec {
    * 지정 시 해당 어종이 해루질 생물과 함께 포획 후보에 편입된다.
    */
   targetFishSpecies?: string[];
+  /** 409 — 덤으로 드는 어종(혼획) — 논문 근거(남해 그물통발 · 가덕도 꽃게통발 · 감포 통발) */
+  bycatch?: TrapBycatch[];
+  /** 409 — 생물 갈래마다 드는 정도(없으면 1) — 게 통발에 덤으로 드는 문어 · 낙지 */
+  categoryWeight?: Partial<Record<ShoreCreatureCategory, number>>;
+  /** 409 — 목표 어종이 많이 드는 달(바다마다 — 그 밖 달은 0.08배) · 갑오징어 산란기 */
+  targetSeaMonths?: Partial<Record<'east' | 'south' | 'west' | 'jeju' | 'ulleung', number[]>>;
   /** 필요 면허 등급 (121차) — basic = 게·새우 / advanced = 장어·문어·어류 그물 */
   licenseTier: 'basic' | 'advanced';
   /** 직판장 판매가(원) — 아이템으로 구매·소유·설치 시 소모·수거 시 반환(121차) */

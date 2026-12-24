@@ -5,7 +5,26 @@
  * 통발 종류, 목표 생물, 효율, 내구도 등의 데이터.
  */
 
-import type { TrapSpec, TrapType } from '../types/Activities.js';
+import type { TrapBycatch, TrapSpec, TrapType } from '../types/Activities.js';
+
+/**
+ * 409 — 게 통발 혼획(근거: 남해 그물통발 — 붕장어 · 민꽃게 · 문어 주 어획 · 쥐노래미 · 조피볼락 혼획률 40% ·
+ * 가덕도 꽃게통발 — 붕장어 > 볼락 > 쥐노래미 · 감포 통발 — 붕장어 · 조피볼락 · 쥐노래미 우점).
+ * 복섬 · 쥐치류는 사용자 실경험 「금지체장 미만이거나 딱 준수하는 작은 크기가 가끔」 — 드물게 · 작은 개체만.
+ */
+const POT_BYCATCH: TrapBycatch[] = [
+  { id: 'conger_eel', w: 0.45 },
+  { id: 'black_rockfish', w: 0.3, reef: true },
+  { id: 'fat_greenling', w: 0.3, reef: true },
+  { id: 'greenling', w: 0.2, reef: true },
+  { id: 'scorpionfish', w: 0.15, reef: true },
+  { id: 'golden_rockfish', w: 0.1, reef: true },
+  { id: 'blue_rockfish', w: 0.1, reef: true },
+  { id: 'yellowfin_goby', w: 0.15 },
+  { id: 'grass_puffer', w: 0.05, small: true },
+  { id: 'filefish', w: 0.04, small: true, reef: true },
+  { id: 'black_scraper', w: 0.03, small: true, reef: true },
+];
 
 export const TRAP_DATABASE: TrapSpec[] = [
   // ────────── 게 통발 ──────────
@@ -18,7 +37,9 @@ export const TRAP_DATABASE: TrapSpec[] = [
     maxDepthM: 20,
     durability: 100,
     maxDurability: 100,
-    targetCategories: ['crustacean'],
+    targetCategories: ['crustacean', 'cephalopod'],
+    categoryWeight: { cephalopod: 0.35 },
+    bycatch: POT_BYCATCH,
     licenseTier: 'basic', priceWon: 18000,
   },
   {
@@ -32,7 +53,9 @@ export const TRAP_DATABASE: TrapSpec[] = [
     maxDurability: 200,
     // ⚠ 'shellfish'는 생물 DB에 실생물이 0이라 영영 매칭되지 않는다 (조개류는 bivalve/gastropod).
     //   통발에 실제로 기어드는 패류는 소라(복족류)뿐 — bivalve(바지락·굴)는 매몰·고착형이라 제외.
-    targetCategories: ['crustacean', 'gastropod'],
+    targetCategories: ['crustacean', 'gastropod', 'cephalopod'],
+    categoryWeight: { cephalopod: 0.35 },
+    bycatch: POT_BYCATCH,
     licenseTier: 'basic', priceWon: 45000,
   },
   // ────────── 새우 통발 ──────────
@@ -60,6 +83,7 @@ export const TRAP_DATABASE: TrapSpec[] = [
     maxDurability: 150,
     targetCategories: ['crustacean'],           // 게류 혼획
     targetFishSpecies: ['conger_eel', 'hagfish'], // 붕장어·먹장어 (FishDatabase)
+    bycatch: [{ id: 'black_rockfish', w: 0.1, reef: true }, { id: 'fat_greenling', w: 0.08, reef: true }, { id: 'scorpionfish', w: 0.06, reef: true }],
     licenseTier: 'advanced', priceWon: 35000,
   },
   {
@@ -73,6 +97,7 @@ export const TRAP_DATABASE: TrapSpec[] = [
     maxDurability: 300,
     targetCategories: ['crustacean'],
     targetFishSpecies: ['conger_eel', 'hagfish', 'pike_conger'], // 대형식은 갯장어(하모)까지
+    bycatch: [{ id: 'black_rockfish', w: 0.1, reef: true }, { id: 'fat_greenling', w: 0.08, reef: true }, { id: 'scorpionfish', w: 0.06, reef: true }],
     licenseTier: 'advanced', priceWon: 90000,
   },
   // ────────── 문어 단지 (심화 면허 필요) ──────────
@@ -86,6 +111,7 @@ export const TRAP_DATABASE: TrapSpec[] = [
     durability: 60,
     maxDurability: 60,
     targetCategories: ['cephalopod'],
+    targetFishSpecies: ['giant_octopus'],   // 409 — 동해 대문어 통발(바다 가중으로 동해 · 울릉에서만 든다)
     licenseTier: 'advanced', priceWon: 15000,
   },
   {
@@ -98,6 +124,7 @@ export const TRAP_DATABASE: TrapSpec[] = [
     durability: 250,
     maxDurability: 250,
     targetCategories: ['cephalopod'],
+    targetFishSpecies: ['giant_octopus'],
     licenseTier: 'advanced', priceWon: 28000,
   },
   // ────────── 어류 통발 ──────────
@@ -117,8 +144,32 @@ export const TRAP_DATABASE: TrapSpec[] = [
       'yellowfin_goby', 'conger_eel',
       // 도루묵 — 겨울 동해 산란 접안. 10~12월 산란기 통발 포획은 강원 조례 위반(단속 이벤트)
       'sandfish',
+      // 409 — 쏨뱅이 · 황볼락도 같은 바위 정착어
+      'scorpionfish', 'golden_rockfish',
+    ],
+    bycatch: [
+      { id: 'grass_puffer', w: 0.06, small: true }, { id: 'filefish', w: 0.05, small: true, reef: true },
+      { id: 'black_scraper', w: 0.04, small: true, reef: true }, { id: 'giant_octopus', w: 0.1, reef: true },
     ],
     licenseTier: 'advanced', priceWon: 60000,
+  },
+  // ────────── 갑오징어 통발 (409) ──────────
+  {
+    // 위가 좁은 원뿔대 그물 · 노란 줄 감은 위 · 아래 테 · 가운데 테 · 세로 기둥 · 윗면 가운데 깔때기 입구(사용자 사진).
+    // 봄 산란기에 알을 붙이러 든다 — 남해 4 · 5월, 서해 5 · 6월(산란 수온 10~21℃ · 군산 산란용 통발 900개 사례).
+    id: 'trap_cuttle',
+    nameKo: '갑오징어 통발',
+    type: 'cuttle_trap',
+    maxCapacityG: 6000,
+    baitDurationHours: 24,
+    maxDepthM: 20,
+    durability: 160,
+    maxDurability: 160,
+    targetCategories: ['cephalopod', 'crustacean'],
+    categoryWeight: { cephalopod: 0.25, crustacean: 0.25 },
+    targetFishSpecies: ['cuttlefish'],
+    targetSeaMonths: { south: [4, 5], west: [5, 6], jeju: [3, 4, 5] },
+    licenseTier: 'advanced', priceWon: 32000,
   },
 ];
 
