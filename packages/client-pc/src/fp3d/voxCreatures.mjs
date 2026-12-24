@@ -524,7 +524,7 @@ export function createCreatureFactory(env) {
     for (let i = 0; i < N; i++) {
       const s0 = i * segL, ov = segL + VS * 0.6;
       sculpt(j, [-VS, -H * 0.6, -F.len * 0.12, ov, H * 0.6, F.len * 0.12], (x, y, z) => { if (x < -VS * 0.3 || x > ov) return false; const d = sample(s0 + x, y); if (d < 0) return false; return Math.abs(z) <= Math.max(VS * 0.5, Math.min(F.maxW, d * F.inflate)); },
-        (x, y) => artAvg(F.art, (s0 + x) / F.len, (cy - y / Kc) / P.h, VS / F.len, VS / H) ?? 0x606060);
+        (x, y, z) => (F.bottom && z < -VS * 0.5 ? 0xe6e2d8 : artAvg(F.art, (s0 + x) / F.len, (cy - y / Kc) / P.h, VS / F.len, VS / H) ?? 0x606060));
       if (i === 0) for (const sd of [-1, 1]) {
         const gx = F.len * 0.22;
         const pf = pivot(j, [gx + F.len * 0.02, -F.len * 0.03, sd * F.maxW * 0.95], [0, sd * 0.4, 0]); sculpt(pf, [-0.2, -F.len * 0.06, -0.3, F.len * 0.13, F.len * 0.06, 0.3], (x, y, z) => x >= 0 && x <= F.len * 0.11 && Math.abs(y) <= F.len * 0.012 + x * 0.35 && Math.abs(z) <= VS * 0.55, (x, y) => artAvg(F.art, 0.3, (cy - (y - F.len * 0.03) / Kc) / P.h, VS / F.len, VS / H) ?? 0x505050); pec.push({ p: pf, sd });
@@ -539,7 +539,9 @@ export function createCreatureFactory(env) {
       cStart(dir) { cStart = 1; cDir = dir >= 0 ? 1 : -1; },
       anim(t, M, dt) {
         const water = M.water ?? 0, out = 1 - water;
-        lie.rotation.z = out * Math.PI / 2 * 0.97; lie.position.y = out * F.maxW + water * H * 0.5;
+        // 물속에서는 등이 위(바로 선다) · 물 밖(바구니 · 바닥)에서는 옆으로 쓰러진다 · 넙치 · 가자미는 늘 누워 있다
+        const lieK = F.bottom ? 1 : out;
+        lie.rotation.z = lieK * Math.PI / 2 * 0.97; lie.position.y = F.bottom ? F.maxW : out * F.maxW + water * H * 0.5;
         const flop = (Math.max(M.startle, M.held ? 0.6 : 0)) * out * Math.max(0, Math.sin(t * 6)) ** 3; lie.position.y += flop * F.len * 0.15;
         const dist = M.dist ?? 0, hd = M.heading ?? 0;
         if (dist - lastD > segL * 0.25 || lastD < 0) { hist.push([dist, hd]); lastD = dist; if (hist.length > 200) hist.shift(); }
@@ -558,10 +560,20 @@ export function createCreatureFactory(env) {
     carangiform: { segs: 3, stride: 0.9, envelope: (u) => (u < 0.5 ? 0.08 : u < 0.8 ? 0.35 : 0.9) },
     subcarangiform: { segs: 4, stride: 0.8, envelope: (u) => 0.15 + u * u * 0.8 },
     thunniform: { segs: 3, stride: 1.1, envelope: (u) => (u < 0.7 ? 0.03 : 1.0) },
-    flat: { segs: 3, stride: 0.8, envelope: (u) => 0.2 + u * 0.5 },
+    // 넙치 · 가자미 — 물속에서도 눈 있는 쪽을 위로 누워 지낸다(바닥에 붙고, 몸을 위아래로 물결쳐 헤엄친다) · 아래 면은 희다
+    flat: { segs: 3, stride: 0.8, envelope: (u) => 0.2 + u * 0.5, bottom: true },
   };
-  const FISH_SWIM = { black_rockfish: 'subcarangiform', golden_rockfish: 'subcarangiform', blue_rockfish: 'subcarangiform', red_snapper_rockfish: 'subcarangiform', scorpionfish: 'subcarangiform', fat_greenling: 'subcarangiform', greenling: 'subcarangiform', yellowfin_goby: 'subcarangiform', sandfish: 'subcarangiform',
-    grass_puffer: 'carangiform', filefish: 'carangiform', black_scraper: 'carangiform' };
+  // 헤엄 방식 — 몸높이가 높은 돔 · 쥐치류는 앞몸이 뻣뻣하고 꼬리만(3마디) · 우럭 · 노래미는 뒤 절반(4마디) ·
+  // 다랑어 · 방어 · 삼치는 꼬리자루만(초승달 꼬리) · 넙치 · 가자미는 누워서. 표에 없으면 4마디
+  const FISH_SWIM = {
+    black_seabream: 'carangiform', red_seabream: 'carangiform', night_seabream: 'carangiform', largescale_blackfish: 'carangiform', longtail_blackfish: 'carangiform',
+    stone_beakperch: 'carangiform', spotted_knifejaw: 'carangiform', surfperch: 'carangiform', korean_pomfret: 'carangiform', silver_pomfret: 'carangiform',
+    pearl_spot_chromis: 'carangiform', horse_mackerel: 'carangiform', grass_puffer: 'carangiform', tiger_puffer: 'carangiform', yellowfin_puffer: 'carangiform',
+    filefish: 'carangiform', black_scraper: 'carangiform', blackthroat_seaperch: 'carangiform',
+    yellowtail: 'thunniform', amberjack: 'thunniform', greater_amberjack: 'thunniform', bluefin_tuna: 'thunniform', bigeye_tuna: 'thunniform',
+    spanish_mackerel: 'thunniform', chub_mackerel: 'thunniform', swordfish: 'thunniform', striped_marlin: 'thunniform',
+    flatfish: 'flat', flounder: 'flat', starry_flounder: 'flat', frog_flounder: 'flat', tonguefish: 'flat',
+  };
 
   /* ════ 갑오징어 — 둘레 지느러미 물결 · 얼룩 무늬 ════ */
   function buildCuttle(len) {
@@ -590,6 +602,35 @@ export function createCreatureFactory(env) {
       } };
   }
 
+  /* ════ 둥근 껍데기(전복 · 삿갓조개 · 군소) — 위에서 본 그림을 둥근 지붕으로 부풀린다 · 발이 바닥 ════ */
+  /** profile: 'dome'(전복 — 낮고 넓게) · 'cone'(삿갓조개 — 가운데가 솟음) · 'soft'(군소 — 높고 무른 몸 · 더듬이) */
+  function domeFrom(D) {
+    const P = pix(D.art); if (!P) return null;
+    const A = (x, y) => (x >= 0 && y >= 0 && x < P.w && y < P.h && P.d[(y * P.w + x) * 4 + 3] > 140);
+    const dist = new Float32Array(P.w * P.h);
+    for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) dist[y * P.w + x] = A(x, y) ? 1e9 : 0;
+    for (let pass = 0; pass < 2; pass++) for (let y0 = 0; y0 < P.h; y0++) for (let x0 = 0; x0 < P.w; x0++) { const x = pass ? P.w - 1 - x0 : x0, y = pass ? P.h - 1 - y0 : y0, d = pass ? 1 : -1, i = y * P.w + x; if (!dist[i]) continue; const a = (x + d >= 0 && x + d < P.w) ? dist[i + d] : 0, b = (y + d >= 0 && y + d < P.h) ? dist[i + d * P.w] : 0; dist[i] = Math.min(dist[i], a + 1, b + 1); }
+    let dmax = 1; for (const v of dist) if (v < 1e8 && v > dmax) dmax = v;
+    const L = D.len, Wd = L * P.h / P.w, H = L * (D.profile === 'soft' ? 0.42 : D.profile === 'cone' ? 0.36 : 0.22), fh = Math.max(VS * 1.5, L * 0.05);
+    const dn = (x, z) => { const px = Math.floor((0.5 + z / L) * P.w), py = Math.floor((0.5 + x / Wd) * P.h); if (!A(px, py)) return -1; return Math.min(1, dist[py * P.w + px] / dmax); };
+    const top = (d) => (D.profile === 'cone' ? d : Math.sqrt(d)) * H;
+    const root = new THREE.Group(), shell = pivot(root), foot = pivot(root);
+    sculpt(shell, [-Wd / 2 - VS, 0, -L / 2 - VS, Wd / 2 + VS, H + fh + VS, L / 2 + VS], (x, y, z) => { if (y < fh) return false; const d = dn(x, z); return d >= 0 && y <= fh + Math.max(VS * 0.6, top(d)); },
+      (x, y, z, ox, oy) => { const c = artAvg(D.art, 0.5 + z / L, 0.5 + x / Wd, VS / L, VS / Wd) ?? D.rim; return oy > 0 ? c : shade(c, 0.78); });
+    sculpt(foot, [-Wd / 2, 0, -L / 2, Wd / 2, fh + VS, L / 2], (x, y, z) => { if (y < VS * 0.5 || y > fh) return false; const d = dn(x * 1.15, z * 1.12); return d >= 0.05; }, (x, y, z, ox, oy) => (oy < 0 ? shade(D.foot, 1.25) : D.foot));
+    const horns = [];
+    if (D.profile === 'soft') for (const sd of [-1, 1]) { const hp = pivot(shell, [sd * Wd * 0.12, fh + H * 0.7, L * 0.32], [-0.6, 0, sd * 0.5]); limb(hp, [0, 0, 0], [0, 0, Math.PI / 2], [[L * 0.14, L * 0.03, L * 0.03, L * 0.015, L * 0.015, null, () => shade(D.foot, 0.8)]]); horns.push(hp); }
+    let out = 0;
+    return { root, body: shell, rad: Math.max(L, Wd) * 0.6, walkV: L * 0.12, swimV: L * 0.12, canSwim: false, clings: true,
+      anim(t, M) {
+        out = lerp(out, M.walk * (1 - M.startle) * (M.held ? 0 : 1), 0.06); const o = Math.max(0.001, 0.35 + out * 0.65);
+        foot.scale.set(1, o, 1 + out * 0.08 * Math.sin(t * 2.4));
+        shell.position.y = -fh * (1 - o) * 0.9;
+        if (D.profile === 'soft') { const br = 1 + Math.sin(t * 1.3) * 0.04 - M.startle * 0.12; shell.scale.set(br, 1 / br, 1 + out * 0.05 * Math.sin(t * 2)); horns.forEach((h, i) => { h.rotation.x = -0.6 + Math.sin(t * 1.7 + i) * 0.2 - M.startle * 0.5; }); }
+        else shell.rotation.z = Math.sin(t * 1.4) * 0.03 * out;
+      } };
+  }
+
   /* ════ 아이디 → 설계도 ════ */
   /** @returns {{ key: string, art: string, base: number, fit: number, make: (scale: number) => any } | null} */
   function recipe(id, isFish) {
@@ -604,6 +645,10 @@ export function createCreatureFactory(env) {
       case 'octopus_minor': return S((k) => octoFrom({ ...NAKJI, mantle: 6 * k }), 'forage_octopus_minor', 6, 0.22);
       case 'turbo_cornutus': return S((k) => snailFrom(scaleSnail(TURBO, k)), 'forage_turbo_cornutus', 9, 0.2);
       case 'omphalius_rusticus': return S((k) => snailFrom(scaleSnail(BOMAL, k)), 'forage_omphalius_rusticus', 3, 0.065);
+      case 'haliotis_discus': return S((k) => domeFrom({ art: 'forage_haliotis_discus', len: 10 * k, profile: 'dome', rim: 0x6a5a48, foot: 0x3a3428 }), 'forage_haliotis_discus', 10, 0.2);
+      case 'haliotis_diversicolor': return S((k) => domeFrom({ art: 'forage_haliotis_diversicolor', len: 6 * k, profile: 'dome', rim: 0x6a5a48, foot: 0x4a4436 }), 'forage_haliotis_diversicolor', 6, 0.13);
+      case 'cellana_grata': return S((k) => domeFrom({ art: 'forage_cellana_grata', len: 4 * k, profile: 'cone', rim: 0x8a7a5a, foot: 0x6a5a48 }), 'forage_cellana_grata', 4, 0.09);
+      case 'aplysia_kurodai': return S((k) => domeFrom({ art: 'forage_aplysia_kurodai', len: 18 * k, profile: 'soft', rim: 0x5a4a3a, foot: 0x4a3a2c }), 'forage_aplysia_kurodai', 18, 0.3);
       default: return null;
     }
     switch (id) {
@@ -614,7 +659,7 @@ export function createCreatureFactory(env) {
       case 'cuttlefish': return S((k) => buildCuttle(16 * k), 'fish_cuttlefish', 16, 0.32);
       default: {
         const sw = SWIM[FISH_SWIM[id] ?? 'subcarangiform'];
-        return S((k) => fishFrom({ art: 'fish_' + id, len: 30 * k, maxW: 3.0 * k, inflate: 0.4, ...sw }), 'fish_' + id, 30, 0.42);
+        return S((k, spec, art) => fishFrom({ art, len: 30 * k, maxW: 3.0 * k, inflate: 0.4, ...sw }), 'fish_' + id, 30, 0.42);
       }
     }
   }
@@ -632,7 +677,7 @@ export function createCreatureFactory(env) {
     PAL = makePalette(art);
     VS = R.fit * k;
     let c = null;
-    try { c = R.make(k, spec); } finally { PAL = null; }
+    try { c = R.make(k, spec, art); } finally { PAL = null; }
     if (!c) return null;
     c.root.scale.setScalar(0.01);   // cm → m
     c.id = spec.id;

@@ -255,6 +255,8 @@ const LOOKS = {
     look: '문어 PVC 단지 하나 — 회색 PVC 관을 잘라 한쪽 끝을 막은 짧은 원통이 옆으로 누워 있고, 열린 입구 둘레에 검정 테, 몸통에 줄을 꿴 구멍.' },
   art_trap_fish_net: { mesh: true, group: 'trap', file: 'trap_fish_net.png', nameKo: '어류 그물 통발', nameEn: 'Fish net trap', aspect: '4:3', refs: REF_BAG,
     look: '어류 그물 통발 하나 — 사각 철 테 여러 개에 초록 그물을 씌운 큰 상자형 접이식 통발, 앞뒤에 깔때기 입구. 비스듬히 위에서 본 모습.' },
+  art_trap_cuttle: { mesh: true, group: 'trap', file: 'trap_cuttle.png', nameKo: '갑오징어 통발', nameEn: 'Cuttlefish trap', aspect: '4:3', refs: REF_BAG,
+    look: '갑오징어 통발 하나 — 위가 좁고 아래가 넓은 원뿔대(잘린 원뿔) 모양 그물 통발. 검정 그물을 씌웠고, 위 · 가운데 · 아래 둥근 테 세 개 중 위와 아래 테에는 노란 밧줄이 촘촘히 감겨 있다. 테 사이를 짙은 세로 기둥 여덟 개가 잇고, 윗면 한가운데에 안으로 들어가는 깔때기 입구가 있다. 비스듬히 위에서 본 모습.' },
   // ── 장비 관리 ──
   art_reel_oil: { group: 'care', file: 'reel_oil.png', nameKo: '릴 오일', nameEn: 'Reel oil', aspect: '3:4', refs: REF_METAL,
     look: '릴 오일 한 병 — 끝이 가는 바늘 꼭지(정밀 주유구)가 달린 작은 투명 플라스틱 병, 안에 황금색 기름이 보이고 빨간 뚜껑. 글자 없음.' },

@@ -298,14 +298,14 @@ export function trapSortMistakes(kept: readonly Pick<TrapIndividual, 'undersized
 // ─────────────────────────────────────────────
 
 /** 통발에서 꺼내는 것의 갈래 — 3D 창이 모양 · 움직임 · 잡는 법을 가른다 */
-export type TrapCatchKind = 'crab' | 'shrimp' | 'octopus' | 'snail' | 'eel' | 'fish' | 'other';
+export type TrapCatchKind = 'crab' | 'shrimp' | 'octopus' | 'cuttle' | 'snail' | 'eel' | 'fish' | 'other';
 
 const EEL_IDS = new Set(['conger_eel', 'hagfish', 'pike_conger']);
 
 /** 개체 → 갈래(종 id로 — 데이터 표를 끌어오지 않는다) */
 export function trapCatchKind(ind: Pick<TrapIndividual, 'creatureId' | 'isFishSpecies'>): TrapCatchKind {
   const id = ind.creatureId;
-  if (ind.isFishSpecies) return EEL_IDS.has(id) ? 'eel' : 'fish';
+  if (ind.isFishSpecies) return EEL_IDS.has(id) ? 'eel' : id === 'giant_octopus' ? 'octopus' : id === 'cuttlefish' ? 'cuttle' : 'fish';
   if (/^(portunus|charybdis|hemigrapsus)_/.test(id) || id.includes('crab')) return 'crab';
   if (/^pandalus_/.test(id) || id.includes('shrimp')) return 'shrimp';
   if (id.startsWith('octopus_')) return 'octopus';
@@ -340,6 +340,36 @@ export function octopusEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'sizeC
 /** 단지형 통발(속이 안 보임) — 흔들어 빼낼 때 한 번 흔든 양(px)으로 쌓이는 몫. 1이 되면 문어가 미끄러져 나온다 */
 export function potShakeGain(dxPx: number): number {
   return Math.min(0.18, Math.abs(dxPx) / 220);
+}
+
+// ─────────────────────────────────────────────
+// 409 — 문 열고 쏟아 고르기: 그물에 붙어 버티는 것 · 미끄러운 것
+// ─────────────────────────────────────────────
+
+/**
+ * 통발을 기울여 쏟을 때 그물(단지 벽)에 붙어 버티는 힘 — 흔든 몫(`potShakeGain` 합)이 이만큼 쌓여야 떨어진다.
+ * 0이면 기울이자마자 쏟아진다. 실제로 게는 다리 끝으로 그물눈을 움켜쥐고(클수록 세다), 문어는 빨판으로 벽에 붙고,
+ * 고둥 · 전복은 발로 붙는다. 장어 · 물고기는 미끄러워 먼저 쏟아지고 새우는 거의 버티지 못한다.
+ * 단지(문어 단지 · 관)에 든 문어는 속이 좁아 더 버틴다.
+ */
+export function trapClingHold(ind: Pick<TrapIndividual, 'creatureId' | 'isFishSpecies' | 'sizeCm'>, inPot = false): number {
+  const k = trapCatchKind(ind), s = Math.max(0.5, Math.min(1.6, ind.sizeCm / 12));
+  switch (k) {
+    case 'crab': return 0.35 + 0.35 * s;
+    case 'octopus': return (ind.creatureId === 'octopus_minor' ? 0.7 : 1.1) * (inPot ? 1.4 : 1);
+    case 'snail': return ind.creatureId.startsWith('haliotis_') ? 1.5 : 0.8;
+    case 'cuttle': return 0.15;
+    case 'shrimp': return 0.08;
+    default: return 0;
+  }
+}
+
+/** 미끄러운 것(장어 · 먹장어)을 집을 때 손에서 빠질 몫(0~1) — 장갑이면 크게 준다 · 클수록 힘이 세다 */
+export function slipperyGrabChance(ind: Pick<TrapIndividual, 'creatureId' | 'isFishSpecies' | 'sizeCm'>, gloves: boolean): number {
+  if (trapCatchKind(ind) !== 'eel') return 0;
+  const slime = ind.creatureId === 'hagfish' ? 1.3 : 1;
+  const size = Math.max(0.6, Math.min(1.4, ind.sizeCm / 50));
+  return Math.min(0.8, 0.32 * slime * size * (gloves ? 0.3 : 1));
 }
 
 /** 당기는 손에 오는 무게로 짐작 — 통발 무게를 빼고 든 것만(kg) */

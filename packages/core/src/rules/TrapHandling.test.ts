@@ -2,7 +2,7 @@
  * 408차 — 통발 손맛: 던지기 · 바닥 · 끌어 올리기 · 고르기.
  */
 import { describe, it, expect } from 'vitest';
-import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint } from './TrapHandling.js';
+import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
@@ -174,5 +174,31 @@ describe('409 통발 혼획 · 갑오징어 통발', () => {
     const inSeason = tally('trap_cuttle', 'busan_gamcheon', 4).get('cuttlefish') ?? 0;
     const offSeason = tally('trap_cuttle', 'busan_gamcheon', 10).get('cuttlefish') ?? 0;
     expect(inSeason).toBeGreaterThan(offSeason * 3);
+  });
+});
+
+describe('409 쏟아 고르기 — 붙어 버팀 · 미끄러움', () => {
+  it('대문어 · 갑오징어 갈래', () => {
+    expect(trapCatchKind({ creatureId: 'giant_octopus', isFishSpecies: true })).toBe('octopus');
+    expect(trapCatchKind({ creatureId: 'cuttlefish', isFishSpecies: true })).toBe('cuttle');
+  });
+  it('장어 · 물고기는 바로 쏟아지고 문어 · 전복은 오래 버틴다 · 단지 속 문어는 더', () => {
+    expect(trapClingHold({ creatureId: 'conger_eel', isFishSpecies: true, sizeCm: 60 })).toBe(0);
+    expect(trapClingHold({ creatureId: 'black_rockfish', isFishSpecies: true, sizeCm: 25 })).toBe(0);
+    const crab = trapClingHold({ creatureId: 'portunus_trituberculatus', sizeCm: 15 });
+    const octo = trapClingHold({ creatureId: 'octopus_vulgaris', sizeCm: 15 });
+    expect(crab).toBeGreaterThan(0.3);
+    expect(octo).toBeGreaterThan(crab);
+    expect(trapClingHold({ creatureId: 'octopus_vulgaris', sizeCm: 15 }, true)).toBeGreaterThan(octo);
+    expect(trapClingHold({ creatureId: 'haliotis_discus', sizeCm: 9 })).toBeGreaterThan(octo);
+    // 큰 게가 더 버틴다
+    expect(trapClingHold({ creatureId: 'portunus_trituberculatus', sizeCm: 20 })).toBeGreaterThan(trapClingHold({ creatureId: 'portunus_trituberculatus', sizeCm: 8 }));
+  });
+  it('장어만 미끄럽고 장갑이면 덜 빠진다', () => {
+    const bare = slipperyGrabChance({ creatureId: 'conger_eel', isFishSpecies: true, sizeCm: 60 }, false);
+    expect(bare).toBeGreaterThan(0.2);
+    expect(slipperyGrabChance({ creatureId: 'conger_eel', isFishSpecies: true, sizeCm: 60 }, true)).toBeLessThan(bare / 2);
+    expect(slipperyGrabChance({ creatureId: 'hagfish', isFishSpecies: true, sizeCm: 60 }, false)).toBeGreaterThan(bare);
+    expect(slipperyGrabChance({ creatureId: 'black_rockfish', isFishSpecies: true, sizeCm: 25 }, false)).toBe(0);
   });
 });

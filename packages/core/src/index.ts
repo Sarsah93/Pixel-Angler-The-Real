@@ -278,7 +278,7 @@ export {
   TRAP_ROPE_M, trapMassKg, trapThrowPlan, trapRockShare, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes,
 } from './rules/TrapHandling.js';
 export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleaseReason } from './rules/TrapHandling.js';
-export { trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint } from './rules/TrapHandling.js';   // 408(2)
+export { trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';   // 408(2) · 409
 export type { TrapCatchKind, TrapWeightHint } from './rules/TrapHandling.js';
 export { harvestTrap, rollTrapIndividuals, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
 
