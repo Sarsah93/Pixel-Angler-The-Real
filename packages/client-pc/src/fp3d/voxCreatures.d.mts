@@ -1,0 +1,33 @@
+/** 409 복셀 생물(voxCreatures.mjs)의 타입 선언 */
+export interface CreatureMotion {
+  /** 0~1 — 걷기 · 기기 */ walk: number;
+  /** 0~1 — 헤엄 */ swim: number;
+  /** 0~1 — 놀람 */ startle: number;
+  /** 0~1 — 물속(물고기는 물 밖이면 옆으로 눕는다) */ water?: number;
+  /** 손에 들림 */ held?: boolean;
+  /** 간 거리(cm) — 물결 · 길 따라가기 */ dist?: number;
+  /** 머리 방향(라디안) */ heading?: number;
+  /** 집게가 마주 볼 쪽(몸 기준 -1~1) */ face?: number;
+  /** 문어 — 기지 않아도 팔끝을 붙인다(통발 그물에 매달림) */ grip?: boolean;
+  /** 문어 — 팔끝이 붙을 자리로 맞춘다(통발 그물 · 바닥) */ surface?: (p: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
+  floorY?: number;
+}
+export interface VoxCreature {
+  id: string;
+  root: { position: { set(x: number, y: number, z: number): void; x: number; y: number; z: number }; rotation: { x: number; y: number; z: number }; scale: { setScalar(v: number): void } } & Record<string, unknown>;
+  /** 한 덩어리 반지름(cm) */ rad: number;
+  walkV: number; swimV: number;
+  canSwim: boolean;
+  sideways?: boolean; jet?: boolean; clings?: boolean; slippery?: boolean; pinchy?: boolean; fish?: boolean;
+  anim(t: number, m: CreatureMotion, dt: number): void;
+  gripCount?(): number;
+  releaseAll?(): void;
+  cStart?(dir: number): void;
+}
+export function createCreatureFactory(env: {
+  THREE: unknown;
+  artOf: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
+}): {
+  build(spec: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string }): VoxCreature | null;
+  has(id: string, isFish?: boolean): boolean;
+};
