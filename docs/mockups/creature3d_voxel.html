@@ -41,8 +41,8 @@ dt{color:var(--muted)} dd{margin:0;font-variant-numeric:tabular-nums}
 </style>
 
 <div class="wrap">
-  <h1>통발 생물 — 복셀 시안 2판</h1>
-  <p class="lede">모양 함수로 블록을 직접 쌓았습니다. 등딱지와 새우 몸은 도감 그림을 그대로 비춰 칠하고, 다리와 집게 색은 그림에서 옮겼습니다. 끌어서 돌려 보고 「뒤집기」로 배 쪽을 확인해 주세요. 게임과 같은 1px 해상도로 그립니다.</p>
+  <h1>통발 생물 — 복셀 시안 3판</h1>
+  <p class="lede">모양 함수로 블록을 직접 쌓았습니다. 한 생물의 모든 블록을 그 도감 그림에서 뽑은 팔레트 하나로 칠해 등딱지와 다리의 결을 맞췄습니다. 「손 가까이」를 누르면 생물마다 반응합니다. 끌어서 돌려 보고 「뒤집기」로 배 쪽을 확인해 주세요. 게임과 같은 1px 해상도로 그립니다.</p>
 
   <div class="bar">
     <div class="seg" role="group" aria-label="생물" id="kinds"></div>
@@ -50,6 +50,7 @@ dt{color:var(--muted)} dd{margin:0;font-variant-numeric:tabular-nums}
       <button id="flip" aria-pressed="false">뒤집기</button>
       <button id="anim" aria-pressed="true">움직임</button>
       <button id="spin" aria-pressed="true">저절로 돌기</button>
+      <button id="react" aria-pressed="false">손 가까이</button>
     </div>
     <div class="seg" role="group" aria-label="블록 크기">
       <button id="vs-fit" aria-pressed="true">블록: 생물마다 맞춤</button>
@@ -105,7 +106,29 @@ function artAvg(k, u, v, du, dv) {
   if (n < m * 0.4) return null;
   return (Math.round(r / n) << 16) | (Math.round(g / n) << 8) | Math.round(b / n);
 }
-function shade(hex, k) { const c = new THREE.Color(hex); c.multiplyScalar(k); return c.getHex(); }
+function shade(hex, k) { const r = Math.min(255, ((hex >> 16) & 255) * k), g = Math.min(255, ((hex >> 8) & 255) * k), b = Math.min(255, (hex & 255) * k); return (r << 16) | (g << 8) | b; }
+
+/* ── 한 생물의 색은 도감 그림에서 뽑은 팔레트 하나로 맞춘다(등딱지 · 다리 질감 맞춤) ── */
+let PAL = null;
+function makePalette(k, n = 12) {
+  const P = PIX[k], px = [];
+  for (let i = 0; i < P.w * P.h; i += 2) { const o = i * 4; if (P.d[o + 3] > 200) px.push([P.d[o], P.d[o + 1], P.d[o + 2]]); }
+  px.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]));
+  let C = Array.from({ length: n }, (_, i) => px[Math.floor((i + 0.5) / n * px.length)].slice());
+  for (let it = 0; it < 10; it++) {
+    const S = C.map(() => [0, 0, 0, 0]);
+    for (let q = 0; q < px.length; q += 3) { const c = px[q]; let bi = 0, bd = 1e9; C.forEach((m, j) => { const d = (c[0] - m[0]) ** 2 + (c[1] - m[1]) ** 2 + (c[2] - m[2]) ** 2; if (d < bd) { bd = d; bi = j; } }); const s = S[bi]; s[0] += c[0]; s[1] += c[1]; s[2] += c[2]; s[3]++; }
+    C = C.map((m, j) => (S[j][3] ? [S[j][0] / S[j][3], S[j][1] / S[j][3], S[j][2] / S[j][3]] : m));
+  }
+  return C;
+}
+function quant(hex) {
+  if (!PAL) return hex; const r = (hex >> 16) & 255, g = (hex >> 8) & 255, b = hex & 255; let best = PAL[0], bd = 1e9;
+  for (const m of PAL) { const d = (r - m[0]) ** 2 * 0.8 + (g - m[1]) ** 2 + (b - m[2]) ** 2 * 0.7; if (d < bd) { bd = d; best = m; } }
+  return (Math.round(best[0]) << 16) | (Math.round(best[1]) << 8) | Math.round(best[2]);
+}
+/** 블록마다 밝기를 조금씩 흔든 뒤 팔레트로 — 그림처럼 같은 결의 얼룩이 생긴다 */
+function finish(hex, i, j, k) { const f = 0.9 + h3(i * 1.3, j * 2.1, k * 0.7) * 0.2; return quant(shade(hex, f)); }
 
 /* ── 블록 쌓기 — 모양 함수 inside(x,y,z) 안쪽 칸 중 겉에 드러난 칸만 둔다 ── */
 let VS = 0.5, COUNT = 0;
@@ -121,12 +144,12 @@ function sculpt(parent, bb, inside, color) {
     let ox = 0, oy = 0, oz = 0, open = false;
     for (const [a, b, c] of N) if (!grid[id(i + a, j + b, k + c)]) { open = true; ox += a; oy += b; oz += c; }
     if (!open) continue;
-    cells.push([i, j, k, color(i * VS, j * VS, k * VS, ox, oy, oz)]);
+    const base = color(i * VS, j * VS, k * VS, ox, oy, oz); cells.push([i, j, k, finish(base, i, j, k), base]);
   }
   if (!cells.length) return null;
   const im = new THREE.InstancedMesh(BOX, new THREE.MeshToonMaterial({ gradientMap: GRAD }), cells.length), m = new THREE.Matrix4(), c = new THREE.Color();
   cells.forEach(([i, j, k, hex], n) => { m.makeScale(VS, VS, VS).setPosition(i * VS, j * VS, k * VS); im.setMatrixAt(n, m); im.setColorAt(n, c.setHex(hex)); });
-  parent.add(im); COUNT += cells.length; return im;
+  im.userData.cells = cells; parent.add(im); COUNT += cells.length; return im;
 }
 function pivot(parent, p = [0, 0, 0], r = [0, 0, 0]) { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); parent.add(g); return g; }
 /** 마디 하나(+x) — 납작한 타원 단면 · 끝에서 굵기 바뀜 */
@@ -146,10 +169,13 @@ function limb(parent, base, rot, segs) {
   return joints;
 }
 function inPoly(x, z, P) { let c = false; for (let i = 0, k = P.length - 1; i < P.length; k = i++) { const [xi, zi] = P[i], [xk, zk] = P[k]; if ((zi > z) !== (zk > z) && x < ((xk - xi) * (z - zi)) / (zk - zi) + xi) c = !c; } return c; }
+/** 눈자루 — 세워 두다 가끔 홈에 접는다(깜빡임) · 놀라면 바짝 세운다 */
+function blinkEyes(E, t, re) { const b = (t * 0.27) % 1 < 0.06 && re < 0.5; E.forEach((e) => { e.rotation.z = b ? -0.35 : 0.45 + re * 0.35 + Math.sin(t * 1.7) * 0.05; }); }
 const spots = (t, y, z, base, spot, rate = 0.86) => (h3(Math.round(t * 40), Math.round(y / VS), Math.round(z / VS)) > rate ? spot : base);
 
 /* ── 꽃게 (등딱지 폭 15cm · cm 단위 · 앞 = +z) — 그림 좌표 u,v ↔ cm ── */
 function buildCrab() {
+  const EYES = [], MOUTH = [];
   const root = new THREE.Group(), body = pivot(root, [0, 2.4, 0]);
   const U = (u) => (u - 0.5) * 22.7, Z = (v) => -(v - 0.565) * 20.77;
   const half = [[0.5, 0.365], [0.43, 0.375], [0.38, 0.39], [0.33, 0.42], [0.29, 0.46], [0.26, 0.50], [0.24, 0.53], [0.16, 0.555], [0.25, 0.578], [0.30, 0.63], [0.36, 0.69], [0.41, 0.74], [0.44, 0.757], [0.5, 0.757]];
@@ -166,8 +192,12 @@ function buildCrab() {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 8; i++) { const t = i / 7, [u, v] = [0.44 - t * 0.18, 0.375 + t * 0.125], x = s * U(u), z = Z(v); limb(body, [x, 0.25, z], [0, s > 0 ? -(0.35 + t * 0.9) : -(Math.PI - 0.35 - t * 0.9), 0.1], [[0.7, 0.3, 0.3, 0.05, 0.05, null, () => 0x5a4628]]); }
     const e = limb(body, [s * 1.1, 0.9, 4.1], [0, -Math.PI / 2 + s * 0.25, 0.45], [[0.9, 0.18, 0.18, 0.18, 0.18, null, (t) => (t > 0.7 ? 0x181818 : 0x6a5634)]]);
+    EYES.push(e[0]);
+    // 셋째 턱다리 — 입 앞을 덮은 두 장이 쉴 새 없이 떤다
+    const mp = pivot(body, [s * 0.55, -0.55, 3.5]); MOUTH.push(mp);
+    sculpt(mp, [-0.6, -1.4, -0.3, 0.6, 0.2, 0.3], (x, y, z) => Math.abs(x) <= 0.45 && y <= 0 && y >= -1.2 && Math.abs(z) <= 0.12, () => 0xc8b894);
   }
-  const P = { legs: [], dact: [] };
+  const P = { legs: [], dact: [], claws: [] };
   for (const s of [-1, 1]) {
     const side = (a) => (s > 0 ? -a : -(Math.PI - a));
     // 집게다리 — 긴 팔마디(남보라 · 앞 가시) · 손(갈색 + 흰 점) · 붉은 손가락
@@ -176,6 +206,7 @@ function buildCrab() {
       [2.4, 0.7, 0.8, 0.75, 0.85, [0, -s * 1.35, -0.05], (t, y, z) => spots(t, y, z, 0xb8703e, 0xf2ece0, 0.8)],
       [5.0, 0.95, 1.25, 0.9, 1.1, [0, -s * 0.55, 0.12], (t, y, z, oy) => (oy < 0 ? 0x8aa0d4 : spots(t, y, z, 0xa65a34, 0xf4efe4, 0.8))],
     ]);
+    P.claws.push({ j: ch[0], bz: ch[0].rotation.z, s });
     const hand = ch[3];
     const fixed = limb(hand, [0, -0.35, s * 0.1], [0, 0, -0.05], [[3.4, 0.45, 0.5, 0.12, 0.12, null, (t) => (t > 0.75 ? 0x2a0a10 : 0x7a1a24)]]);
     const dac = limb(hand, [0, 0.45, s * 0.1], [0, 0, 0.18], [[3.6, 0.45, 0.5, 0.12, 0.12, null, (t) => (t > 0.75 ? 0x2a0a10 : 0x8a2030)]]);
@@ -199,18 +230,22 @@ function buildCrab() {
     sculpt(pad, [-0.5, -0.5, -1.6, 3.2, 0.5, 1.6], (x, y, z) => ((x - 1.3) / 1.6) ** 2 + (z / 1.25) ** 2 <= 1 && Math.abs(y) <= 0.28, (x, y, z) => spots(x / 3, y, z, 0xc8955e, 0xf4ece0, 0.84));
     P.legs.push({ hip: sw[0], s, i: 3, by: sw[0].rotation.y, bz: sw[0].rotation.z, swim: true });
   }
-  return { root, size: '등딱지 폭 15cm', fitVS: 0.42, rad: 14, flipH: 7.5, what: ['등딱지는 도감 그림을 위에서 그대로 비춰 칠했습니다', '옆 가시 · 앞 가장자리 이 아홉 · 넓적한 헤엄다리', '배 쪽은 수컷의 좁은 배딱지'],
-    anim: (t) => {
+  return { root, size: '등딱지 폭 15cm', fitVS: 0.42, rad: 14, flipH: 7.5, what: ['등딱지와 다리를 도감 그림에서 뽑은 팔레트 하나로 칠해 결을 맞췄습니다', '눈자루를 가끔 접고, 입 앞 턱다리가 쉴 새 없이 떱니다', '손이 다가오면 몸을 세우고 집게를 벌려 쳐듭니다', '배 쪽은 수컷의 좁은 배딱지'],
+    anim: (t, re) => {
+      const walk = 1 - re;
       for (const L of P.legs) { const ph = t * 7 + (L.i % 2 ? Math.PI : 0) + (L.s > 0 ? 0 : Math.PI);
-        if (L.swim) { L.hip.rotation.y = L.by + Math.sin(t * 3 + L.s) * 0.3; continue; }
-        L.hip.rotation.y = L.by + Math.sin(ph) * 0.14; L.hip.rotation.z = L.bz + Math.max(0, Math.cos(ph)) * 0.2; }
-      P.dact.forEach((d, i) => { d.rotation.z = 0.18 + 0.25 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7)); });
-      body.position.x = Math.sin(t * 3.5) * 0.5;
+        if (L.swim) { L.hip.rotation.y = L.by + Math.sin(t * 3 + L.s) * 0.3 * (1 + re); continue; }
+        L.hip.rotation.y = L.by + Math.sin(ph) * 0.14 * walk; L.hip.rotation.z = L.bz + Math.max(0, Math.cos(ph)) * 0.2 * walk - re * 0.12; }
+      P.claws.forEach((C) => { C.j.rotation.z = C.bz + re * 0.75; });
+      P.dact.forEach((d, i) => { d.rotation.z = 0.18 + 0.25 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7)) * walk + re * 0.55; });
+      body.position.x = Math.sin(t * 3.5) * 0.5 * walk; body.position.y = 2.4 + re * 0.7;
+      blinkEyes(EYES, t, re); MOUTH.forEach((m, i) => { m.rotation.x = Math.sin(t * 9 + i * 1.6) * 0.35; });
     } };
 }
 
 /* ── 쫄장게 (등딱지 폭 2.6cm · 네모난 등딱지 · 줄무늬 다리) ── */
 function buildShore() {
+  const EYES = [];
   const root = new THREE.Group(), body = pivot(root, [0, 0.62, 0]);
   const K = 2.6 / ((0.665 - 0.335) * 360); // cm / 그림 px
   const U = (u) => (u - 0.5) * 360 * K, Z = (v) => -(v - 0.505) * 360 * K;
@@ -219,31 +254,33 @@ function buildShore() {
   sculpt(body, [-1.5, -0.6, -1.3, 1.5, 0.6, 1.3], (x, y, z) => inPoly(x, z, poly) && y <= 0.32 * clamp(1 - (x / 1.4) ** 2 - (z / 1.3) ** 2, 0, 1) + 0.08 && y >= -0.3 * clamp(1 - (x / 1.3) ** 2 - (z / 1.2) ** 2, 0, 1) - 0.06,
     (x, y, z, ox, oy) => (oy < 0 || y < -0.02 ? 0xe2d6b2 : (artAvg('shore', 0.5 + x / (360 * K), 0.505 - z / (360 * K), VS / (360 * K), VS / (360 * K)) ?? 0xbc9c58)));
   const band = (t, n) => (Math.floor(t * n) % 2 ? 0x6e4a30 : 0xe8c27a);
-  const P = { legs: [] };
+  const P = { legs: [], claws: [] };
   for (const s of [-1, 1]) {
     const side = (a) => (s > 0 ? -a : -(Math.PI - a));
-    limb(body, [s * 0.22, 0.2, 1.05], [0, -Math.PI / 2 + s * 0.3, 0.5], [[0.18, 0.06, 0.06, 0.06, 0.06, null, (t) => (t > 0.5 ? 0x101010 : 0x6a5634)]]);
+    EYES.push(limb(body, [s * 0.22, 0.2, 1.05], [0, -Math.PI / 2 + s * 0.3, 0.5], [[0.18, 0.06, 0.06, 0.06, 0.06, null, (t) => (t > 0.5 ? 0x101010 : 0x6a5634)]])[0]);
     const ch = limb(body, [s * 0.75, 0.0, 0.8], [0, side(0.9), 0.25], [
       [0.7, 0.12, 0.14, 0.13, 0.15, null, () => 0x8a6a4a],
       [0.5, 0.15, 0.18, 0.22, 0.26, [0, -s * 1.3, 0.1], (t, y, z) => spots(t, y, z, 0xb38f68, 0x7a2a2a, 0.75)],
     ]);
+    P.claws.push({ j: ch[0], bz: ch[0].rotation.z });
     limb(ch[2], [0, -0.06, 0], [0, -s * 0.3, -0.05], [[0.38, 0.09, 0.1, 0.03, 0.03, null, () => 0xf2e2b6]]);
     limb(ch[2], [0, 0.08, 0], [0, -s * 0.3, 0.22], [[0.38, 0.09, 0.1, 0.03, 0.03, null, () => 0xf2e2b6]]);
     [[0.15, 0.55], [-0.15, 0.15], [-0.45, -0.25], [-0.75, -0.6]].forEach(([a, z], i) => {
       const lg = limb(body, [s * 1.15, -0.02, z], [0, side(a), 0.5], [
-        [1.1, 0.1, 0.16, 0.09, 0.14, null, (t) => band(t, 4)],
-        [0.5, 0.09, 0.12, 0.08, 0.11, [0, 0, -1.2], (t) => band(t, 2)],
-        [0.75, 0.07, 0.09, 0.03, 0.03, [0, 0, -0.5], (t) => (t > 0.7 ? 0x3a2414 : band(t, 3))],
+        [1.1, 0.075, 0.12, 0.068, 0.105, null, (t) => band(t, 4)],
+        [0.5, 0.068, 0.09, 0.06, 0.083, [0, 0, -1.2], (t) => band(t, 2)],
+        [0.75, 0.053, 0.068, 0.022, 0.022, [0, 0, -0.5], (t) => (t > 0.7 ? 0x3a2414 : band(t, 3))],
       ]);
       P.legs.push({ hip: lg[0], s, i, by: lg[0].rotation.y, bz: lg[0].rotation.z });
     });
   }
-  return { root, size: '등딱지 폭 2.6cm', fitVS: 0.07, rad: 3.4, flipH: 1.3, what: ['작은 게도 같은 방식으로 빚습니다', '등딱지는 도감 그림, 다리는 밝고 어두운 줄무늬', '블록을 모두 0.5cm로 하면 어떻게 되는지 아래 단추로 보실 수 있습니다'],
-    anim: (t) => { for (const L of P.legs) { const ph = t * 10 + (L.i % 2 ? Math.PI : 0) + (L.s > 0 ? 0 : Math.PI); L.hip.rotation.y = L.by + Math.sin(ph) * 0.15; L.hip.rotation.z = L.bz + Math.max(0, Math.cos(ph)) * 0.22; } body.position.x = Math.sin(t * 4) * 0.12; } };
+  return { root, size: '등딱지 폭 2.6cm', fitVS: 0.07, rad: 3.4, flipH: 1.3, what: ['걷는다리를 1/4 가늘게 했습니다', '등딱지와 다리를 도감 그림 팔레트 하나로 칠했습니다', '눈자루를 가끔 접고, 손이 다가오면 집게를 쳐듭니다'],
+    anim: (t, re) => { const w = 1 - re; for (const L of P.legs) { const ph = t * 10 + (L.i % 2 ? Math.PI : 0) + (L.s > 0 ? 0 : Math.PI); L.hip.rotation.y = L.by + Math.sin(ph) * 0.15 * w; L.hip.rotation.z = L.bz + Math.max(0, Math.cos(ph)) * 0.22 * w; } P.claws.forEach((C) => { C.j.rotation.z = C.bz + re * 0.8; }); body.position.x = Math.sin(t * 4) * 0.12 * w; body.position.y = 0.62 + re * 0.12; blinkEyes(EYES, t + 1.3, re); } };
 }
 
 /* ── 도화새우 (몸길이 13cm · 옆모습 그림을 옆에서 비춤 · 머리 = +z) ── */
 function buildShrimp() {
+  const PLEO = [], ANT = [];
   const root = new THREE.Group(), body = pivot(root, [0, 2.9, 0]);
   const artC = (z, y) => artAvg('shrimp', 0.12 + (6.5 - z) / 13 * 0.87, 0.335 - y * 0.125, VS / 13 * 0.87, VS * 0.125);
   const col = (fb) => (x, y, z) => artC(z, y) ?? fb;
@@ -258,6 +295,7 @@ function buildShrimp() {
     const r = segR[i];
     sculpt(j, [-0.3, -r - 0.4, -r, L + 0.2, r + 0.2, r], (x, y, z) => x >= -0.05 && x <= L && (y / r) ** 2 + (z / (r * 0.9)) ** 2 <= 1 && !(y < -r * 0.55 && x > L * 0.85), (x, y, z) => {
       const p = new THREE.Vector3(x, y, z); j.localToWorld(p); body.worldToLocal(p); return artC(p.z, p.y) ?? 0xd8521c; });
+    if (i < 5) for (const sd of [-1, 1]) { const pl = pivot(j, [L * 0.5, -r * 0.8, sd * r * 0.35]); sculpt(pl, [-0.3, -1.1, -0.3, 0.3, 0.1, 0.3], (x, y, z) => Math.abs(x) <= 0.1 && y <= 0 && y >= -0.85 * r && Math.abs(z) <= 0.16, () => 0xd8482a); PLEO.push({ p: pl, i }); }
     abd.push(j); const n = pivot(j, [L, 0, 0]); j = n;
   });
   // 꼬리부채
@@ -268,21 +306,31 @@ function buildShrimp() {
   for (const s of [-1, 1]) {
     for (let i = 0; i < 5; i++) { const lg = limb(body, [s * 0.6, -0.9, 4.6 - i * 0.65], [0, s > 0 ? -0.3 + i * 0.12 : -(Math.PI - 0.3 + i * 0.12), -0.5], [
       [1.3 + i * 0.15, 0.06, 0.06, 0.05, 0.05, null, () => 0xc8401c], [1.7 + i * 0.25, 0.05, 0.05, 0.03, 0.03, [0, (s > 0 ? -1 : 1) * 0.35, -0.75], (t) => (t > 0.5 ? 0x8a1c0c : 0xd8482a)]]); legs.push({ j: lg[0], i, s, bz: lg[0].rotation.z }); }
-    limb(body, [s * 0.35, 0.55, 6.0], [0, -Math.PI / 2 + s * 0.15, 0.55], [[3.0, 0.06, 0.06, 0.05, 0.05, null, () => 0xc8401c], [9.0, 0.05, 0.05, 0.04, 0.04, [0, 0, -0.75], () => 0xb83a1c], [7.0, 0.04, 0.04, 0.04, 0.04, [0, 0, -0.35], () => 0xa8361a]]);
-    limb(body, [s * 0.25, 0.2, 6.2], [0, -Math.PI / 2 + s * 0.35, 0.1], [[2.2, 0.06, 0.06, 0.05, 0.05, null, () => 0xd8482a], [2.0, 0.05, 0.05, 0.04, 0.04, [0, s * 0.3, 0.2], () => 0xd8482a]]);
+    ANT.push({ j: limb(body, [s * 0.35, 0.55, 6.0], [0, -Math.PI / 2 + s * 0.15, 0.55], [[3.0, 0.06, 0.06, 0.05, 0.05, null, () => 0xc8401c], [9.0, 0.05, 0.05, 0.04, 0.04, [0, 0, -0.75], () => 0xb83a1c], [7.0, 0.04, 0.04, 0.04, 0.04, [0, 0, -0.35], () => 0xa8361a]]), s, long: true });
+    ANT.push({ j: limb(body, [s * 0.25, 0.2, 6.2], [0, -Math.PI / 2 + s * 0.35, 0.1], [[2.2, 0.06, 0.06, 0.05, 0.05, null, () => 0xd8482a], [2.0, 0.05, 0.05, 0.04, 0.04, [0, s * 0.3, 0.2], () => 0xd8482a]]), s, long: false });
     const eye = pivot(body, [s * 0.55, 0.65, 5.3]); sculpt(eye, [-0.4, -0.4, -0.4, 0.4, 0.4, 0.4], (x, y, z) => x * x + y * y + z * z <= 0.3 * 0.3 + 0.01, () => 0x141010);
   }
-  return { root, size: '몸길이 13cm', fitVS: 0.19, rad: 11, flipH: 3.6, what: ['도감 옆모습 그림을 옆에서 비춰 칠했습니다', '등이 굽은 배마디 여섯 · 꼬리부채 · 이마뿔', '긴 더듬이 · 다리 다섯 쌍'],
-    anim: (t) => { const f = Math.max(0, Math.sin(t * 2.3)) ** 6; abd.forEach((a, i) => { a.rotation.z = (i === 0 ? 0.08 : -0.11 * i + 0.08) - f * 0.22 * (i > 0 ? 1 : 0); }); legs.forEach((L) => { L.j.rotation.z = L.bz + Math.sin(t * 6 + L.i) * 0.08; }); } };
+  return { root, size: '몸길이 13cm', fitVS: 0.19, rad: 11, flipH: 3.6, what: ['도감 옆모습 그림을 옆에서 비춰 칠했습니다', '배 밑 헤엄다리 다섯 쌍이 뒤에서 앞으로 물결치며 젓습니다', '긴 수염은 천천히 휘두르고 짧은 수염은 꼬아 봅니다', '손이 다가오면 꼬리를 접어 튑니다'],
+    anim: (t, re) => {
+      const f = Math.max(Math.max(0, Math.sin(t * 2.3)) ** 6 * 0.6, re * (0.5 + 0.5 * Math.max(0, Math.sin(t * 9))));
+      abd.forEach((a, i) => { a.rotation.z = (i === 0 ? 0.08 : -0.11) - f * 0.3 * (i > 0 ? 1 : 0); });
+      legs.forEach((L) => { L.j.rotation.z = L.bz + Math.sin(t * 6 + L.i) * 0.08; });
+      PLEO.forEach((P) => { P.p.rotation.z = Math.sin(t * 16 + P.i * 1.1) * 0.55; });
+      ANT.forEach((A) => A.j.forEach((jt, n) => { if (!n) return; jt.userData.by ??= jt.rotation.y; jt.userData.bz ??= jt.rotation.z;
+        jt.rotation.y = jt.userData.by + (A.long ? Math.sin(t * 1.3 - n * 0.8 + A.s) * 0.09 : Math.sin(t * 7 + A.s * 2) * 0.12);
+        jt.rotation.z = jt.userData.bz + (A.long ? -re * 0.35 * (n === 1 ? 1 : 0) : 0); }));
+    } };
 }
 
 /* ── 돌문어 (몸통 15cm · 팔 45cm) ── */
 function buildOcto() {
+  const SKIN = [];
   const root = new THREE.Group(), body = pivot(root, [0, 0, 0]);
   const skin = (x, y, z) => { const n = h3(Math.round(x / (VS * 2)), Math.round(y / (VS * 2)), Math.round(z / (VS * 2))); return n > 0.8 ? 0x6a3424 : n < 0.22 ? 0xb87a5a : n < 0.5 ? 0x9a5a40 : 0x8a4a34; };
   const mantle = pivot(body, [0, 7.0, -6.0], [-0.45, 0, 0]);
-  sculpt(mantle, [-7, -7, -10, 7, 7, 10], (x, y, z) => { const b = (x / 6.2) ** 2 + (y / 6.6) ** 2 + (z / 9.2) ** 2; return b <= 1 || (b <= 1.06 && h3(Math.round(x), Math.round(y), Math.round(z)) > 0.93); }, skin);
-  sculpt(body, [-5, 0, -1, 5, 6.5, 5.5], (x, y, z) => (x / 4.4) ** 2 + ((y - 3.4) / 3) ** 2 + ((z - 2) / 3.4) ** 2 <= 1, skin);
+  const mantleM = sculpt(mantle, [-7, -7, -10, 7, 7, 10], (x, y, z) => { const b = (x / 6.2) ** 2 + (y / 6.6) ** 2 + (z / 9.2) ** 2; return b <= 1 || (b <= 1.06 && h3(Math.round(x), Math.round(y), Math.round(z)) > 0.93); }, skin);
+  SKIN.push(mantleM);
+  SKIN.push(sculpt(body, [-5, 0, -1, 5, 6.5, 5.5], (x, y, z) => (x / 4.4) ** 2 + ((y - 3.4) / 3) ** 2 + ((z - 2) / 3.4) ** 2 <= 1, skin));
   for (const s of [-1, 1]) {
     const e = pivot(body, [s * 3.2, 4.8, 2.6]);
     sculpt(e, [-1.4, -1.4, -1.4, 1.4, 1.4, 1.4], (x, y, z) => x * x + y * y + z * z <= 1.25 * 1.25, (x, y, z) => (Math.abs(y) < 0.35 && s * x > 0.6 && Math.abs(z) < 0.9 ? 0x141210 : s * x > 0.5 ? 0xe8d6a0 : 0x9a5a40));
@@ -292,19 +340,34 @@ function buildOcto() {
   const arms = [];
   for (let k = 0; k < 8; k++) {
     const a = (-157.5 + k * 45) * Math.PI / 180;
-    let j = pivot(body, [Math.cos(a) * 2.6, 2.9, Math.sin(a) * 2.6 + 2], [0, -a, -0.243]); const joints = []; const curl = (h3(k, 3, 7) - 0.5) * 0.5 + (k % 2 ? 0.12 : -0.12);
+    const aj = a + (h3(k, 1, 2) - 0.5) * 0.4, dir = (k % 2 ? 1 : -1) * (h3(k, 9, 4) > 0.8 ? -1 : 1), c0 = 0.16 + h3(k, 5, 1) * 0.12, lift = h3(k, 2, 8) > 0.62, len = 0.85 + h3(k, 7, 3) * 0.2;
+    let j = pivot(body, [Math.cos(aj) * 2.6, 2.9, Math.sin(aj) * 2.6 + 2], [0, -aj, -0.243]); const joints = [];
     for (let i = 0; i < 14; i++) {
-      const r0 = 2.5 * (1 - i / 15.5), r1 = 2.5 * (1 - (i + 1) / 15.5), L = 3.0;
-      sculpt(j, [-r0 - 0.5, -r0 - 0.5, -r0 - 0.5, L + 0.5, r0 + 0.5, r0 + 0.5], segIn(L, r0 * 0.9, r0, r1 * 0.9, r1), (x, y, z, ox, oy) => {
+      const r0 = 2.5 * (1 - i / 15.5), r1 = 2.5 * (1 - (i + 1) / 15.5), L = 3.0 * len;
+      SKIN.push(sculpt(j, [-r0 - 0.5, -r0 - 0.5, -r0 - 0.5, L + 0.5, r0 + 0.5, r0 + 0.5], segIn(L, r0 * 0.9, r0, r1 * 0.9, r1), (x, y, z, ox, oy) => {
         if (oy < 0 || y < -r0 * 0.45) { const ring = Math.floor((x + i * L) / 1.1) % 2 === 0 && Math.abs(Math.abs(z) - r0 * 0.4) < r0 * 0.35; return ring ? 0xf2e0c8 : 0xd8a890; }
         return skin(x + i * L + k * 50, y, z);
-      });
-      const n = pivot(j, [L, 0, 0]); n.rotation.z = n.userData.bz = i === 0 ? 0.17 : (i > 10 ? 0.12 : -0.012); n.rotation.y = n.userData.by = curl * (i / 13) ** 2 * 1.4; joints.push(n); j = n;
+      }));
+      const n = pivot(j, [L, 0, 0]); n.userData.bz = i === 0 ? 0.17 : (lift && i > 8 ? 0.2 : -0.012); n.userData.by = dir * c0 * (i / 13) ** 1.4 * 2.2; n.rotation.z = n.userData.bz; n.rotation.y = n.userData.by; joints.push(n); j = n;
     }
-    arms.push({ joints, k });
+    arms.push({ joints, k, dir });
   }
-  return { root, size: '몸통 15cm · 팔 45cm', fitVS: 0.7, rad: 42, flipH: 12, what: ['오돌토돌한 살결 · 세 가지 살빛이 섞인 얼룩', '팔 사이 막 · 가로로 긴 눈동자', '팔 아래 두 줄 빨판 — 뒤집으면 보입니다'],
-    anim: (t) => { for (const A of arms) A.joints.forEach((jt, i) => { const w = Math.sin(t * 1.5 + A.k * 0.9 - i * 0.5); jt.rotation.y = jt.userData.by + w * 0.05 * (i / 5); jt.rotation.z = jt.userData.bz + Math.max(0, w) * 0.05 * (i / 7); }); const br = 1 + Math.sin(t * 2.2) * 0.05; mantle.scale.set(br, br, br); } };
+  return { root, size: '몸통 15cm · 팔 45cm', fitVS: 0.7, rad: 42, flipH: 12, what: ['팔은 저마다 한쪽으로 둥글게 말리고, 끝은 더 감기거나 들립니다', '팔마다 물결이 밑동에서 끝으로 흐르고, 가끔 한 팔이 풀려 뻗었다 다시 말립니다', '살빛 얼룩이 천천히 번지고, 손이 다가오면 검붉게 바뀌며 팔을 더 오므립니다', '팔 아래 두 줄 빨판 — 뒤집으면 보입니다'],
+    anim: (t, re) => {
+      for (const A of arms) {
+        const reach = Math.max(0, Math.sin(t * 0.45 + A.k * 0.8)) ** 4, curlK = (1 - reach * 0.65) * (1 + re * 0.6);
+        A.joints.forEach((jt, i) => { const w = Math.sin(t * 1.4 - i * 0.55 + A.k * 1.7);
+          jt.rotation.y = jt.userData.by * curlK + A.dir * w * 0.06 * (i / 6);
+          jt.rotation.z = jt.userData.bz * (1 - reach * 0.5) + Math.max(0, -w) * 0.04 * (i / 7) - reach * 0.01; });
+      }
+      const br = 1 + Math.sin(t * 2.2) * 0.05; mantle.scale.set(br, br * (1 - re * 0.15), br);
+      const tick = (t * 6) | 0;
+      if (tick !== SKIN.last) { SKIN.last = tick;
+        for (const m of SKIN) { if (!m) continue; const cs = m.userData.cells, c = new THREE.Color();
+          cs.forEach(([i, j, k, , base], n) => { const wave = Math.sin(t * 0.9 + i * 0.35 + k * 0.22 - j * 0.15) * 0.5 + 0.5, f = 0.78 + wave * 0.34 - re * 0.3;
+            m.setColorAt(n, c.setHex(finish(shade(base, f), i, j, k))); });
+          m.instanceColor.needsUpdate = true; } }
+    } };
 }
 
 /* ── 소라 (껍데기 높이 9cm · 나선 관 · 뿔 · 흰 뚜껑) ── */
@@ -322,12 +385,16 @@ function buildTurbo() {
     const g = Math.floor(t * 9) % 4 === 0 ? 0x6b6440 : 0x4a4525, n = h3(Math.round(x / VS), Math.round(y / VS), Math.round(z / VS));
     return n > 0.9 ? 0x4e6a3a : n < 0.08 ? 0x2a2616 : g; });
   // 입구를 막는 흰 뚜껑(나선 홈)
-  const op = pivot(body, [R0, 0, 0]);
+  const hinge = pivot(body, [R0, r0 * 0.82, 0]), op = pivot(hinge, [0, -r0 * 0.82, 0]);
+  const tent = [];
+  for (const s of [-1, 1]) { const tp = pivot(body, [R0 + s * 0.9, -0.6, -0.2], [0, Math.PI / 2 + s * 0.3, -0.2]); limb(tp, [0, 0, 0], [0, 0, 0], [[1.6, 0.16, 0.16, 0.05, 0.05, null, () => 0x6a5a44]]); tent.push(tp); }
   sculpt(op, [-2.8, -2.8, -0.8, 2.8, 2.8, 0.3], (x, y, z) => x * x + y * y <= (r0 * 0.92) ** 2 && z <= 0.1 && z >= -0.5 - 0.25 * (1 - Math.hypot(x, y) / r0), (x, y) => {
     const r = Math.hypot(x, y), a = Math.atan2(y, x) / (Math.PI * 2), f = (Math.log(r + 0.3) * 2.2 + a + 10) % 1;
     return r > r0 * 0.8 ? 0x8a8a5a : f < 0.22 ? 0xa8a890 : r < 0.8 ? 0x9aa86a : 0xeceadf; });
-  return { root, size: '껍데기 높이 9cm', fitVS: 0.2, rad: 10.5, flipH: 5, what: ['나선으로 감긴 관을 따라 쌓아 층마다 좁아집니다', '어깨에 줄지어 솟은 뿔', '입구를 막은 흰 뚜껑과 나선 홈'],
-    anim: (t) => { body.rotation.z = Math.sin(t * 1.1) * 0.03; } };
+  return { root, size: '껍데기 높이 9cm', fitVS: 0.2, rad: 10.5, flipH: 5, what: ['나선으로 감긴 관을 따라 쌓아 층마다 좁아집니다', '흰 뚜껑을 살짝 들고 더듬이를 내밀어 더듬습니다 — 뒤집으면 보입니다', '손이 다가오면 뚜껑을 탁 닫고 더듬이를 거둡니다'],
+    anim: (t, re) => { body.rotation.z = Math.sin(t * 1.1) * 0.03 * (1 - re);
+      const open = Math.max(0, (0.22 + Math.sin(t * 0.8) * 0.08) * (1 - re * 1.4)); hinge.rotation.x = -open;
+      tent.forEach((tp, i) => { const s = Math.max(0.001, open / 0.3); tp.scale.set(s, s, s); tp.rotation.z = -0.2 + Math.sin(t * 2.1 + i * 2) * 0.25; }); } };
 }
 
 /* ── 무대 ── */
@@ -353,7 +420,7 @@ const post = new THREE.ShaderMaterial({ uniforms: { tC: { value: rt.texture }, t
 const pScene = new THREE.Scene(), pCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); pScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post));
 
 const KINDS = [['crab', '꽃게', buildCrab], ['shore', '쫄장게', buildShore], ['shrimp', '도화새우', buildShrimp], ['octo', '돌문어', buildOcto], ['turbo', '소라', buildTurbo]];
-let cur = 'crab', model = null, info = null, flip = false, flipT = 0, animOn = true, spinOn = !matchMedia('(prefers-reduced-motion: reduce)').matches, absVS = false;
+let cur = 'crab', model = null, info = null, flip = false, flipT = 0, animOn = true, spinOn = !matchMedia('(prefers-reduced-motion: reduce)').matches, absVS = false, reactOn = false, REACT = 0;
 const kindsEl = document.getElementById('kinds');
 for (const [k, name] of KINDS) { const b = document.createElement('button'); b.id = 'b-' + k; b.textContent = name; b.setAttribute('aria-pressed', String(k === cur)); b.onclick = () => load(k); kindsEl.appendChild(b); }
 function load(k) {
@@ -362,7 +429,7 @@ function load(k) {
   const probe = fn === buildCrab ? 0.42 : 0; // 아래에서 info.fitVS로 다시 정한다
   VS = 1; COUNT = 0; const tmp = { fitVS: { crab: 0.42, shore: 0.07, shrimp: 0.19, octo: 0.7, turbo: 0.2 }[k] };
   VS = absVS ? 0.5 : tmp.fitVS; COUNT = 0;
-  info = fn(); model = info.root; holder.add(model);
+  PAL = makePalette(k); info = fn(); model = info.root; holder.add(model);
   const R = info.rad; deck.scale.set(R * 14, R * 14, 1); deckTex.repeat.set(R * 14 / 30, R * 14 / 30); blob.scale.setScalar(R * 0.55);
   post.uniforms.k.value = R / 12;
   document.getElementById('refimg').src = 'data:image/png;base64,' + ART[k];
@@ -377,6 +444,7 @@ flipB.onclick = () => { flip = !flip; flipB.setAttribute('aria-pressed', String(
 animB.onclick = () => { animOn = !animOn; animB.setAttribute('aria-pressed', String(animOn)); };
 spinB.onclick = () => { spinOn = !spinOn; spinB.setAttribute('aria-pressed', String(spinOn)); };
 spinB.setAttribute('aria-pressed', String(spinOn));
+const reactB = document.getElementById('react'); reactB.onclick = () => { reactOn = !reactOn; reactB.setAttribute('aria-pressed', String(reactOn)); };
 const vsFit = document.getElementById('vs-fit'), vsAbs = document.getElementById('vs-abs');
 vsFit.onclick = () => { absVS = false; vsFit.setAttribute('aria-pressed', 'true'); vsAbs.setAttribute('aria-pressed', 'false'); load(cur); };
 vsAbs.onclick = () => { absVS = true; vsFit.setAttribute('aria-pressed', 'false'); vsAbs.setAttribute('aria-pressed', 'true'); load(cur); };
@@ -388,7 +456,8 @@ let last = performance.now(), at = 0;
 function tick(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; if (animOn) at += dt; if (spinOn) yaw += dt * 0.35;
   flipT += ((flip ? 1 : 0) - flipT) * Math.min(1, dt * 6);
-  if (model && info) { info.anim && info.anim(at); model.rotation.z = flipT * Math.PI; model.position.y = flipT * info.flipH; }
+  REACT += ((reactOn ? 1 : 0) - REACT) * Math.min(1, dt * 5);
+  if (model && info) { info.anim && info.anim(at, REACT); model.rotation.z = flipT * Math.PI; model.position.y = flipT * info.flipH; }
   const R = info ? info.rad * 3.1 : 40, ty = info ? info.rad * 0.12 + flipT * info.flipH * 0.5 : 0;
   cam.position.set(Math.sin(yaw) * Math.cos(pitch) * R, Math.sin(pitch) * R + ty, Math.cos(yaw) * Math.cos(pitch) * R); cam.lookAt(0, ty, 0);
   blob.scale.setScalar((info ? info.rad * 0.55 : 1) * (1 - flipT * 0.3));
