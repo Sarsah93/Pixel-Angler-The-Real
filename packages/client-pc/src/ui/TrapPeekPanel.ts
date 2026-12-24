@@ -1,6 +1,7 @@
 /**
  * @file TrapPeekPanel.ts
  * @description 408(2) 걷어 올린 통발을 작은 창에서 3D로 돌려 보며 하나씩 꺼낸다(사용자 결정 「작은 창 3D 돌려 보기」).
+ * 409 — 안의 것은 복셀 생물이고, 「쏟기」로 문을 열어 선별 바구니에 쏟은 뒤 고른다(붙어 버티는 것은 흔들어 뗀다).
  *
  * 창 크기는 작물 상세 보기 언저리(320). 안의 3D(`fp3d/trapPeek3d.mjs`)는 1px 그대로 옮긴다(늘리지 않는다).
  *  - 끌면 통발이 돈다 · 안의 것들은 움직인다(게는 옆으로 · 새우는 튀고 · 문어는 입구로 기어 나간다)
@@ -15,6 +16,7 @@
 import Phaser from 'phaser';
 import {
   type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, resolveLegal, getCreatureById, FISH_DATABASE,
+  trapClingHold, slipperyGrabChance,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
@@ -26,7 +28,7 @@ import { GameState } from '../store/GameState.js';
 import { resolveFishTexture, fishIconKey } from '../data/FishTextures.js';
 import { worldLabelStyle } from './WorldLabel.js';
 import type { TrapPeekOpen, TrapPeekResult } from '../scenes/field/TrapFieldSystem.js';
-import type { TrapPeekApi, TrapPeekItem } from '../fp3d/trapPeek3d.mjs';
+import type { TrapPeekApi, TrapPeekItem, TrapPeekShape } from '../fp3d/trapPeek3d.mjs';
 
 const FONT = '"Noto Sans KR", sans-serif';
 const W = 320;
@@ -38,11 +40,36 @@ const TEX = 'trap_peek_view';
 const CM_PX = 4;
 
 /** 통발 생김새 → 3D 모양 */
-function trapShape(o: TrapPeekOpen): 'crab' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' {
+function trapShape(o: TrapPeekOpen): TrapPeekShape {
   const s = o.spec;
   if (s.id === 'trap_octopus_earthen') return 'pot';
   if (s.id === 'trap_octopus_pvc') return 'pvc';
-  return s.type === 'shrimp_trap' ? 'shrimp' : s.type === 'eel_trap' ? 'eel' : s.type === 'fish_trap' ? 'fish' : 'crab';
+  return s.type === 'shrimp_trap' ? 'shrimp' : s.type === 'eel_trap' ? 'eel' : s.type === 'fish_trap' ? 'fish' : s.type === 'cuttle_trap' ? 'cuttle' : 'crab';
+}
+
+/** 복셀 생물이 빚을 그림 키 — 갯것은 카드 · 어종은 크기 · 암수대로 고른 카드 */
+function voxArtKey(ind: TrapIndividual): string {
+  return ind.isFishSpecies ? (resolveFishTexture(ind.creatureId, ind.sizeCm, ind.sex ?? 'F') ?? `fish_${ind.creatureId}`) : `forage_${ind.creatureId}`;
+}
+
+/** 텍스처 → 픽셀(복셀 생물이 색과 모양을 뽑는다) — 키마다 한 번 */
+function artReader(scene: Phaser.Scene): (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null {
+  const cache = new Map<string, { w: number; h: number; d: Uint8ClampedArray } | null>();
+  return (key) => {
+    if (cache.has(key)) return cache.get(key) ?? null;
+    let out: { w: number; h: number; d: Uint8ClampedArray } | null = null;
+    if (scene.textures.exists(key)) {
+      const fr = scene.textures.getFrame(key);
+      const cv = document.createElement('canvas'); cv.width = fr.cutWidth; cv.height = fr.cutHeight;
+      const c = cv.getContext('2d', { willReadFrequently: true });
+      if (c && cv.width > 0 && cv.height > 0) {
+        c.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, fr.cutWidth, fr.cutHeight);
+        out = { w: cv.width, h: cv.height, d: c.getImageData(0, 0, cv.width, cv.height).data };
+      }
+    }
+    cache.set(key, out);
+    return out;
+  };
 }
 
 /** 위에서 본 그림 — 갯것은 판 그림 · 어종은 아이콘 */
@@ -199,9 +226,14 @@ export class TrapPeekPanel extends DraggablePanel {
       const items: TrapPeekItem[] = [...this.byId].map(([id, ind]) => {
         const top = topCanvas(this.scene, ind);
         const kind = trapCatchKind(ind);
-        return { id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: kind === 'octopus' ? octopusEscapeSec(ind) : 0 };
+        const shape = trapShape(this.opts);
+        return {
+          id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: kind === 'octopus' ? octopusEscapeSec(ind) : 0,
+          hold: trapClingHold(ind, shape === 'pot' || shape === 'pvc'),
+          vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
+        };
       });
-      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), items });
+      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), items, artOf: artReader(this.scene) });
       this.setMode(this.byId.size ? 'trap' : 'bait');
       this.maybeTour();
     } catch {
@@ -223,6 +255,7 @@ export class TrapPeekPanel extends DraggablePanel {
     if (!this.api) return;
     const ev = this.api.render(dt);
     for (const e of ev) {
+      if (e.type === 'poured') { this.setMode('trap'); continue; }
       const ind = this.byId.get(e.id);
       if (!ind) continue;
       if (e.type === 'escape') {
@@ -257,7 +290,8 @@ export class TrapPeekPanel extends DraggablePanel {
     this.g.clear();
     const sc = this.scene;
     if (m === 'trap') {
-      // 담은 것 — 작은 그림 줄(양동이 안)
+      // 닫힌 통발 — 「쏟기」(문을 열고 바구니에 쏟는다) · 쏟은 뒤에는 담은 것 줄
+      if (this.api?.phase === 'closed') this.bottom.add(this.button(W - VX - 96, 26, 96, '쏟기', () => this.pour()));
       this.drawKeptStrip();
     } else if (m === 'held') {
       const ind = this.heldInd();
@@ -349,14 +383,15 @@ export class TrapPeekPanel extends DraggablePanel {
   private local(p: Phaser.Input.Pointer): { x: number; y: number } { return { x: p.x - this.x - VX, y: p.y - this.y - this.vy }; }
 
   private pointerMove(p: Phaser.Input.Pointer): void {
+    if (this.api && this.mode === 'trap') { const l = this.local(p); this.api.hover(l.x, l.y); }
     if (!this.drag?.down || !this.api) return;
     const dx = p.x - this.drag.x, dy = p.y - this.drag.y;
     this.drag.moved += Math.abs(dx) + Math.abs(dy);
     this.drag.x = p.x; this.drag.y = p.y;
     if (this.mode !== 'trap' && this.mode !== 'held') return;
-    // 문어 단지 — 좌우로 세게 끌면 흔들린다(속에 든 것이 미끄러져 나온다)
-    if (this.mode === 'trap' && this.api.isPot && this.api.potHasInside()) {
-      if (this.api.shakePot(potShakeGain(dx))) { this.showFlash('나왔다', 1000); playSfx('work_step', { gain: 0.6, pitch: 1.2 }); }
+    // 기울인 통발 — 좌우로 세게 끌면 흔들린다(그물에 붙어 버티던 것이 떨어진다)
+    if (this.mode === 'trap' && this.api.phase === 'pouring' && this.api.clingersLeft()) {
+      if (this.api.shake(potShakeGain(dx))) playSfx('work_step', { gain: 0.6, pitch: 1.2 });
       this.api.rotate(dx * 0.3, dy);
       return;
     }
@@ -389,11 +424,24 @@ export class TrapPeekPanel extends DraggablePanel {
         if (!gloves) return;   // 맨손이면 놓친다
       }
     }
+    // 장어 · 먹장어 — 미끄러워 손에서 빠진다(장갑이면 덜)
+    if (Math.random() < slipperyGrabChance(ind, InventoryStore.wearingGloves)) {
+      playSfx('plop', { gain: 0.5, pitch: 1.4 });
+      this.showFlash('미끄러졌다', 1100);
+      return;
+    }
     playSfx('item_move', { gain: 0.5 });
     this.heldId = id;
     this.sawUnder = false;
     this.api.holdItem(id);
     this.setMode('held');
+  }
+
+  /** 문을 열고 바구니에 쏟는다 */
+  private pour(): void {
+    if (!this.api?.pour()) return;
+    playSfx('work_step', { gain: 0.7, pitch: 0.7 });
+    this.setMode('trap');
   }
 
   private decide(what: 'keep' | 'release'): void {
@@ -426,11 +474,14 @@ export class TrapPeekPanel extends DraggablePanel {
       const s = firstCrab && this.api?.screenOf(firstCrab);
       return s ? new Phaser.Geom.Rectangle(this.x + VX + s.x - 18, this.y + this.vy + s.y - 18, 36, 36) : null;
     };
+    const pourRect = (): Phaser.Geom.Rectangle => new Phaser.Geom.Rectangle(this.x + W - VX - 96, this.y + this.vy + VH + 6 + 26, 96, 26);
     GuideTour.request(this.scene, () => ({
       id, alive: () => this.active,
       anchor: () => new Phaser.Geom.Rectangle(this.x, this.y, W, H),
       steps: [
         { text: '끌어서 돌려 보기', target: view, gesture: 'drag' as const },
+        { text: '쏟기', target: pourRect, wait: () => this.api?.phase !== 'closed' },
+        { text: '좌우로 흔들어 떼기', target: view, gesture: 'drag' as const, wait: () => this.api?.phase === 'tray', skipIf: () => this.api?.phase === 'tray' },
         { text: '게는 등 쪽에서 집기', target: () => crabRect() ?? view(), skipIf: () => !firstCrab },
         { text: '집은 것은 뒤집어 보기', target: view },
       ],
@@ -460,7 +511,12 @@ export class TrapPeekPanel extends DraggablePanel {
   devRotate(dx: number, dy: number): void { this.api?.rotate(dx, dy); }
   devDecide(what: 'keep' | 'release'): void { this.decide(what); }
   devBehind(id: string): number { return this.api?.behindDeg(id) ?? -1; }
-  devShakePot(n: number): boolean { let out = false; for (let i = 0; i < n; i++) out = this.api?.shakePot(potShakeGain(200)) || out; return out; }
+  devShakePot(n: number): boolean { let out = false; for (let i = 0; i < n; i++) out = this.api?.shake(potShakeGain(200)) || out; return out; }
+  devPour(): void { this.pour(); }
+  devPhase(): string { return this.api?.phase ?? 'none'; }
+  devVoxCount(): number { return this.api?.voxCount() ?? 0; }
+  devHover(sx: number, sy: number): void { this.api?.hover(sx, sy); }
+  devScreenOf(id: string): { x: number; y: number } | null { return this.api?.screenOf(id) ?? null; }
   devPickBait(i = 0): void { const b = trapBaits()[i]; if (b) { this.pickedBait = b; this.setMode('bait'); } }
   devFinish(rebait: boolean): void { this.finish(rebait ? this.pickedBait : null); }
 

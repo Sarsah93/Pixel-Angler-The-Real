@@ -1,36 +1,49 @@
-/** 408(2) 작은 3D 통발 창(trapPeek3d.mjs)의 타입 선언 */
+/** 409 통발 창(trapPeek3d.mjs — 문 열고 쏟아 고르기)의 타입 선언 */
 export interface TrapPeekItem {
   id: string;
   kind: string;
-  /** 위에서 본 그림(등) */
+  /** 위에서 본 그림(등) — 복셀이 안 될 때의 판 그림 */
   top: HTMLCanvasElement;
   /** 아래에서 본 그림(배) */
   under: HTMLCanvasElement;
   /** 긴 변 몸길이(m) */
   lenM: number;
-  /** 문어 — 빠져나가기까지(초) · 0이면 가만히 */
+  /** 문어 — 바구니에서 빠져나가기까지(초) · 0이면 가만히 */
   escapeSec?: number;
+  /** 쏟을 때 그물에 붙어 버티는 힘(흔든 몫이 이만큼 쌓여야 떨어진다 — core `trapClingHold`) */
+  hold?: number;
+  /** 복셀 생물 설계 — 없으면 판 그림 */
+  vox?: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string };
 }
+export type TrapPeekShape = 'crab' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';
 export interface TrapPeekApi {
   canvas: HTMLCanvasElement;
-  render(dt: number): { type: 'escape' | 'out'; id: string }[];
+  render(dt: number): { type: 'escape' | 'out' | 'poured'; id: string }[];
   rotate(dx: number, dy: number): void;
+  /** 손(마우스) 자리 — 창 안 px */
+  hover(sx: number, sy: number): void;
   pick(sx: number, sy: number): string | null;
   holdItem(id: string | null): void;
   putBack(): void;
   remove(id: string): void;
   showingUnder(): boolean;
   behindDeg(id: string): number;
-  shakePot(gain01: number): boolean;
-  potHasInside(): boolean;
+  /** 문 열고 들어 기울인다 */
+  pour(): boolean;
+  /** 흔든다 — 붙어 있던 것이 떨어지면 true */
+  shake(gain01: number): boolean;
+  clingersLeft(): boolean;
   screenOf(id: string): { x: number; y: number } | null;
+  voxCount(): number;
   dispose(): void;
   readonly isPot: boolean;
+  readonly phase: 'closed' | 'pouring' | 'tray';
   readonly holding: string | null;
 }
 export function createTrapPeek(env: {
   THREE: unknown; w: number; h: number;
-  trap: 'crab' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc';
+  trap: TrapPeekShape;
   items: TrapPeekItem[];
+  artOf?: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
   rng?: () => number;
 }): TrapPeekApi;
