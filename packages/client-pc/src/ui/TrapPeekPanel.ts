@@ -44,6 +44,8 @@ function trapShape(o: TrapPeekOpen): TrapPeekShape {
   const s = o.spec;
   if (s.id === 'trap_octopus_earthen') return 'pot';
   if (s.id === 'trap_octopus_pvc') return 'pvc';
+  if (s.id === 'trap_spring') return 'spring';
+  if (s.id === 'trap_crab_basic') return 'drum';   // 기본 게 통발은 납작한 북 모양 · 직육면체는 대형(프로)만
   return s.type === 'shrimp_trap' ? 'shrimp' : s.type === 'eel_trap' ? 'eel' : s.type === 'fish_trap' ? 'fish' : s.type === 'cuttle_trap' ? 'cuttle' : 'crab';
 }
 

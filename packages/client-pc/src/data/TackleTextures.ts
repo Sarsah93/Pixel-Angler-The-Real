@@ -128,6 +128,9 @@ export const TACKLE_IMAGE_FILES: Record<string, string> = {
   art_trap_octopus_earthen: 'trap_octopus_earthen.png',
   art_trap_octopus_pvc: 'trap_octopus_pvc.png',
   art_trap_fish_net: 'trap_fish_net.png',
+  // 409 — 원통 접이식 · 갑오징어 통발: 3D 통발 창 모양에서 찍은 임시 그림(`tools/trap_art_from3d.cjs` — 그린 그림이 오면 같은 이름으로 덮는다)
+  art_trap_spring: 'trap_spring.png',
+  art_trap_cuttle: 'trap_cuttle.png',
   art_reel_oil: 'reel_oil.png',
   art_carekit: 'carekit.png',
   art_junk_parts: 'junk_parts.png',

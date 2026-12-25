@@ -33,6 +33,7 @@ const TRAP_MASS_KG: Readonly<Record<string, number>> = Object.freeze({
   trap_octopus_pvc: 1.4,
   trap_fish_net: 1.8,
   trap_cuttle: 2.6,
+  trap_spring: 1.4,
 });
 
 export function trapMassKg(spec: Pick<TrapSpec, 'id' | 'type'>): number {

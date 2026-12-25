@@ -15,7 +15,8 @@ export interface TrapPeekItem {
   /** 복셀 생물 설계 — 없으면 판 그림 */
   vox?: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string };
 }
-export type TrapPeekShape = 'crab' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';
+/** crab = 대형 상자형(프로 게 통발) · drum = 납작한 북 모양(기본 게 통발) · spring = 세로 원통 접이식 */
+export type TrapPeekShape = 'crab' | 'drum' | 'spring' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';
 export interface TrapPeekApi {
   canvas: HTMLCanvasElement;
   render(dt: number): { type: 'escape' | 'out' | 'poured'; id: string }[];
@@ -46,4 +47,6 @@ export function createTrapPeek(env: {
   items: TrapPeekItem[];
   artOf?: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
   rng?: () => number;
+  /** 통발만(투명 바탕) — 아이템 그림 찍기 */
+  bare?: boolean;
 }): TrapPeekApi;

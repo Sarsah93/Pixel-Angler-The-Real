@@ -58,6 +58,22 @@ export const TRAP_DATABASE: TrapSpec[] = [
     bycatch: POT_BYCATCH,
     licenseTier: 'basic', priceWon: 45000,
   },
+  {
+    // 409 — 원통 접이식 통발(사용자 사진): 세로로 선 원통 그물을 스프링 고리 대여섯 개가 받친다 · 위 테로 깔때기 입구가
+    //   안쪽 아래로 늘어지고 · 아래 테의 고리를 풀어 쏟는다. 게 · 새우 · 문어 · 작은 물고기가 고루 든다(바닥에 세워 둔다).
+    id: 'trap_spring',
+    nameKo: '원통 접이식 통발',
+    type: 'crab_pot',
+    maxCapacityG: 4000,
+    baitDurationHours: 10,
+    maxDepthM: 25,
+    durability: 90,
+    maxDurability: 90,
+    targetCategories: ['crustacean', 'cephalopod'],
+    categoryWeight: { cephalopod: 0.3 },
+    bycatch: POT_BYCATCH,
+    licenseTier: 'basic', priceWon: 22000,
+  },
   // ────────── 새우 통발 ──────────
   {
     id: 'trap_shrimp_basic',

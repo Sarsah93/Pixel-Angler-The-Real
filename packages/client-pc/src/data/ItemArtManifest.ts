@@ -143,6 +143,8 @@ export const ITEM_ART_BY_ID: Record<string, string> = {
   inv_trap_trap_octopus_earthen: 'art_trap_octopus_earthen',
   inv_trap_trap_octopus_pvc: 'art_trap_octopus_pvc',
   inv_trap_trap_fish_net: 'art_trap_fish_net',
+  inv_trap_trap_spring: 'art_trap_spring',
+  inv_trap_trap_cuttle: 'art_trap_cuttle',
   inv_cap: 'art_cap',
   inv_glasses: 'art_glasses',
   inv_top: 'art_vest',

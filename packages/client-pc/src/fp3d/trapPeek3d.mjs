@@ -22,19 +22,22 @@ import { createCreatureFactory } from './voxCreatures.mjs';
  * @param {any} env.THREE
  * @param {number} env.w
  * @param {number} env.h
- * @param {'crab'|'shrimp'|'eel'|'fish'|'pot'|'pvc'|'cuttle'} env.trap
+ * @param {'crab'|'drum'|'spring'|'shrimp'|'eel'|'fish'|'pot'|'pvc'|'cuttle'} env.trap
  * @param {any[]} env.items
  * @param {(key: string) => ({ w: number, h: number, d: Uint8ClampedArray } | null)} [env.artOf]
  * @param {() => number} [env.rng]
+ * @param {boolean} [env.bare]
  */
 export function createTrapPeek(env) {
   const THREE = env.THREE, W = env.w, H = env.h, rng = env.rng ?? Math.random;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, preserveDrawingBuffer: true });
+  // bare = 통발만(바닥 · 바구니 없이 투명 바탕) — 아이템 그림을 3D 모양에서 찍을 때(`tools/trap_art_from3d.cjs`)
+  const bare = !!env.bare;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: bare, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1);
   renderer.setSize(W, H, false);
-  renderer.setClearColor(0x1b2328, 1);
+  renderer.setClearColor(0x1b2328, bare ? 0 : 1);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, W / H, 0.02, 20);
   scene.add(new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85));
@@ -93,14 +96,15 @@ export function createTrapPeek(env) {
     const map = netTex(col, step, holeAlpha); map.repeat.set(rx, ry);
     return new THREE.MeshLambertMaterial({ map, transparent: true, alphaTest: holeAlpha > 0 ? 0 : 0.4, side: THREE.DoubleSide, depthWrite: holeAlpha === 0, opacity: 1 });
   };
-  /** 노란 밧줄 — 비스듬한 꼬임 줄무늬 */
-  const ropeMat = (() => {
+  /** 꼬인 밧줄 — 비스듬한 줄무늬(노랑 · 파랑) */
+  const ropeMatOf = (lit, dark) => {
     const cv = document.createElement('canvas'); cv.width = 16; cv.height = 4;
     const c = cv.getContext('2d');
-    for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { c.fillStyle = (x + y * 2) % 4 < 2 ? '#e0b830' : '#a88418'; c.fillRect(x, y, 1, 1); }
+    for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) { c.fillStyle = (x + y * 2) % 4 < 2 ? lit : dark; c.fillRect(x, y, 1, 1); }
     const t = canvasTex(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24, 1);
     return new THREE.MeshLambertMaterial({ map: t });
-  })();
+  };
+  const ropeMat = ropeMatOf('#e0b830', '#a88418');
 
   // ── 통발 — 문(쏟는 쪽)은 +x ──
   const trapG = new THREE.Group();
@@ -155,6 +159,41 @@ export function createTrapPeek(env) {
     inner.rotation.y = -Math.PI / 2; inner.position.set(-L * 0.35, R, 0);
     trapBody.add(inner);
     floorY = 0.03; bounds = { x: L / 2 - 0.06, z: 0.02 }; trapH = R * 2;
+  } else if (tr === 'drum') {
+    // 기본 게 통발 — 납작한 북 모양 접이식(검정 테 둘 · 녹색 그물 · 옆면 깔때기 입구 둘 · 위 줄 고리)
+    const R = 0.28, Ht = 0.17;
+    const nm = netMat('#3f8a54', 4, 10, 2);
+    const side = new THREE.Mesh(new THREE.CylinderGeometry(R, R, Ht, 20, 1, true), nm); side.position.y = Ht / 2; trapBody.add(side);
+    for (const y of [0.006, Ht]) { const r = new THREE.Mesh(new THREE.TorusGeometry(R, 0.009, 4, 22), solid(0x1e2022)); r.rotation.x = Math.PI / 2; r.position.y = y; trapBody.add(r); }
+    for (const y of [0.004, Ht]) { const m = new THREE.Mesh(new THREE.CircleGeometry(R, 20), netMat('#3f8a54', 5, 6, 6)); m.rotation.x = -Math.PI / 2; m.position.y = y; trapBody.add(m); }
+    for (const sd of [-1, 1]) {
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 10, 1, true), netMat('#2f6e42', 3, 3, 1));
+      cone.rotation.x = sd * Math.PI / 2; cone.position.set(0, Ht * 0.5, sd * (R - 0.055)); trapBody.add(cone);
+    }
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 4, 10), solid(0xd8c8a0)); loop.position.set(0, Ht + 0.03, 0); trapBody.add(loop);
+    baitCage = bar(0, Ht - 0.05, 0, 0.06, 0.06, 0.06, solid(0xd8a040));
+    bounds = { x: R * 0.62, z: R * 0.62 }; floorY = 0.01; trapH = Ht;
+  } else if (tr === 'spring') {
+    // 원통 접이식 통발(사용자 사진) — 세로로 선 검정 그물 원통 · 스프링 고리 대여섯 · 위 · 아래 테에 파란 밧줄 ·
+    //   위 테에서 안쪽 아래로 늘어진 깔때기 입구 · 아래 테의 빨간 고리(여기를 풀어 쏟는다) · 옆을 따라 내려가는 초록 끈
+    const R = 0.19, Ht = 0.44, rings = 5;
+    const net = netMat('#1e2022', 4, 9, 4, 0.22);
+    // 고리 사이 그물은 살짝 안으로 처진다(스프링 고리가 바깥을 받친다)
+    const prof = [];
+    for (let i = 0; i <= rings * 4; i++) { const u = i / (rings * 4), sag = Math.sin((u * rings) * Math.PI) ** 2 * 0.012; prof.push(new THREE.Vector2(R - sag, u * Ht)); }
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 20), net); trapBody.add(body);
+    const blueRope = ropeMatOf('#5a6ad0', '#2a3478');
+    for (let k = 0; k <= rings; k++) {
+      const y = (k / rings) * Ht, top = k === rings, bot = k === 0;
+      const r = new THREE.Mesh(new THREE.TorusGeometry(R, top || bot ? 0.011 : 0.004, 5, 22), top || bot ? blueRope : solid(0x3a3c40));
+      r.rotation.x = Math.PI / 2; r.position.y = y + (bot ? 0.008 : 0); trapBody.add(r);
+    }
+    { const m = new THREE.Mesh(new THREE.CircleGeometry(R, 20), netMat('#1e2022', 4, 7, 7, 0.22)); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; trapBody.add(m); }
+    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, 0.045, Ht * 0.55, 18, 1, true), netMat('#26282a', 3, 6, 3, 0.3));
+    funnel.position.y = Ht - Ht * 0.275; trapBody.add(funnel);
+    const clip = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 4, 10), solid(0xd02a22)); clip.position.set(R + 0.004, 0.012, 0); clip.rotation.y = Math.PI / 2; trapBody.add(clip);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, Ht, 3), solid(0x3aa078)); cord.position.set(-R * 0.7, Ht / 2, R * 0.71); trapBody.add(cord);
+    bounds = { x: R * 0.6, z: R * 0.6 }; floorY = 0.012; trapH = Ht;
   } else if (tr === 'cuttle') {
     // 갑오징어 통발(사용자 사진) — 위가 좁은 원뿔대 · 검정 그물 · 위 · 아래 테에 노란 밧줄 · 가운데 테 · 짙은 세로 기둥 · 윗면 가운데 깔때기 입구
     const Rb = 0.3, Rt = 0.19, Ht = 0.36;
@@ -240,6 +279,8 @@ export function createTrapPeek(env) {
     for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
     return { w: cv.width, h: cv.height, a };
   }
+
+  if (bare) deck.visible = trayG.visible = false;
 
   // ── 판 · 보기 ──
   /** 'closed' 닫힌 통발 · 'pouring' 들어 기울임(흔들어 떼기) · 'tray' 바구니에서 고르기 */

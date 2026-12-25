@@ -43,7 +43,7 @@ const FOOT = 9;
 
 /** 통발 생김새 — 위에서 본 1px 그림(종류마다) */
 export function trapFieldTexture(scene: Phaser.Scene, spec: TrapSpec): string {
-  const kind = spec.id === 'trap_octopus_earthen' ? 'pot' : spec.id === 'trap_octopus_pvc' ? 'pvc' : spec.type;
+  const kind = spec.id === 'trap_octopus_earthen' ? 'pot' : spec.id === 'trap_octopus_pvc' ? 'pvc' : spec.id === 'trap_spring' ? 'spring' : spec.id === 'trap_crab_basic' ? 'drum' : spec.type;
   const key = `trap_field_${kind}`;
   if (scene.textures.exists(key)) return key;
   let p: Pix;
@@ -58,6 +58,20 @@ export function trapFieldTexture(scene: Phaser.Scene, spec: TrapSpec): string {
       p.put(x, y, r > 4.4 ? OUT : x + y < 8 ? lit : x + y > 12 ? dark : body);
     }
     for (let y = 3; y <= 7; y++) for (let x = 7; x <= 9; x++) if (Math.hypot(x - 8, y - 5) < 2.3) p.put(x, y, 0x120c08);
+  } else if (kind === 'spring' || kind === 'drum' || kind === 'cuttle_trap') {
+    // 409 — 위에서 본 둥근 통발: 원통 접이식(파란 테 · 가운데 깔때기) · 북 모양 기본 게 통발(검정 테 · 녹색 그물) · 갑오징어(노란 테 · 깔때기)
+    const W = kind === 'drum' ? 13 : kind === 'cuttle_trap' ? 13 : 11, H = W; p = new Pix(W, H);
+    const c = (W - 1) / 2;
+    const rim = kind === 'spring' ? 0x4a5aa8 : kind === 'cuttle_trap' ? 0xe0b830 : 0x1e2022;
+    const net = kind === 'drum' ? 0x2e5a3a : 0x26282a, hole = kind === 'drum' ? 0x183424 : 0x121416;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = Math.hypot(x - c, y - c);
+      if (r > c + 0.4) continue;
+      p.put(x, y, r > c - 0.6 ? OUT : r > c - 1.6 ? rim : (x + y) % 2 ? net : hole);
+    }
+    if (kind !== 'drum') { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - c, y - c) < 1.6) p.put(x, y, 0x060708); }
+    else { p.rect(Math.round(c) - 1, Math.round(c) - 1, 3, 3, 0xd8a040); p.put(0, Math.round(c), 0x0c120c); p.put(W - 1, Math.round(c), 0x0c120c); }
+    if (kind === 'spring') p.put(W - 2, Math.round(c), 0xd02a22);
   } else if (kind === 'eel_trap') {
     // 장어 통 — 길쭉한 검은 관 · 양 끝 깔때기
     const W = 17, H = 6; p = new Pix(W, H);

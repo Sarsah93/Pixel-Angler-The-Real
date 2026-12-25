@@ -45,6 +45,7 @@ const CARD_W = 228, CARD_H = 90, ICON = 64;
 const OUTLINED = new Set([
   'trap_crab_basic.png', 'trap_crab_pro.png', 'trap_fish_net.png', 'bag_field.png',
   'it_hook_chinu.png', 'landing_net.png', 'trap_eel_basic.png', 'trap_eel_pro.png',
+  'trap_spring.png', 'trap_cuttle.png',   // 409
 ]);
 
 function parseArgs(argv) {
