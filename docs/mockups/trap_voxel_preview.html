@@ -1,0 +1,244 @@
+<!-- 409 통발 복셀 시안(https://claude.ai/artifact/K1F8W4t7fLttNG4jYCWfwZ) 원본. 함께 올리는 파일: play/voxCreatures.js · play/trapPeek3d.js = packages/client-pc/src/fp3d/*.mjs 사본(import 경로만 .js) · art/*.png = public/forage · public/fish 카드 -->
+<title>통발 복셀 시안</title>
+<meta name="claude:search" content="게임 속 통발 창과 복셀 바다 생물을 직접 만져 보는 시안입니다. 통발을 골라 문을 열고 선별 바구니에 쏟은 뒤, 게 · 문어 · 새우 · 장어 · 물고기를 집어 돌려 봅니다. 아래에서는 생물 한 마리씩 쉬기 · 걷기 · 헤엄 · 놀람 동작을 봅니다. 픽셀 3D 게임 미리보기입니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eef0,#0f1a20);--panel:light-dark(#ffffff,#16252d);--ink:light-dark(#14222a,#e6eef1);--mute:light-dark(#5a6a72,#93a7b0);--line:light-dark(#c9d5da,#2a3c45);--accent:#2f6fa6;--warn:#d0472c;--chip:light-dark(#dde6ea,#203139)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Do Hyeon","Gowun Dodum",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-bottom:12px}
+p{margin:.4em 0;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.view{background:#1b2328;border-radius:6px;overflow:hidden;position:relative;touch-action:none}
+canvas.px{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:grab}
+.flash{position:absolute;left:0;right:0;top:12px;text-align:center;font:22px "Do Hyeon",sans-serif;color:#111;text-shadow:0 0 2px #fff,0 0 2px #fff,1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff;pointer-events:none}
+.side{display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:15px "Gowun Dodum",sans-serif;min-height:40px;padding:6px 12px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.act{background:#c8963c;color:#1a1408;border-color:#a87a2a;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px}
+.box h3{margin:0 0 6px;font:18px "Do Hyeon",sans-serif;font-weight:400}
+.list{margin:0;padding-left:1.1em;font-size:14px}
+.kept{display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
+.kept span{background:var(--chip);border-radius:4px;padding:2px 6px}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#cfe;font-size:15px}
+</style>
+
+<section class="band">
+  <h1>통발 복셀 시안</h1>
+  <p>게임 통발 창과 같은 코드가 돕니다. 화면도 게임처럼 300×176 그대로이고 1px을 키워 보여 줍니다.</p>
+</section>
+
+<section class="band" id="trap">
+  <h2>통발 창 — 문 열고 쏟아 고르기</h2>
+  <div class="stage">
+    <div class="view" id="tv"><canvas class="px" id="tc" width="300" height="176"></canvas><div class="flash" id="tf"></div><div class="load" id="tl">그림을 싣는 중…</div></div>
+    <div class="side">
+      <div class="box"><h3>통발</h3><div class="chips" id="trapChips"></div></div>
+      <div class="box">
+        <h3>손</h3>
+        <div class="chips" id="acts"></div>
+        <p class="mute" id="hint"></p>
+      </div>
+      <div class="box"><h3>담은 것</h3><div class="kept" id="kept"></div></div>
+    </div>
+  </div>
+  <div class="box" style="margin-top:16px">
+    <h3>해 볼 것</h3>
+    <ul class="list">
+      <li>끌면 통발이 돕니다. 「쏟기」를 누르면 통발을 들어 바구니 위로 기울입니다.</li>
+      <li>미끄러운 장어 · 물고기부터 쏟아집니다. 게 다리 · 문어 빨판 · 고둥 발로 붙은 것은 좌우로 세게 끌어 흔들면 떨어집니다.</li>
+      <li>바구니 위에서 마우스를 게 쪽으로 가져가면 게가 그쪽으로 돌아 집게를 쳐듭니다. 등 쪽에서 재빨리 누르면 안전합니다.</li>
+      <li>문어는 테두리를 더듬다가 넘어갑니다. 새우는 튀고, 물고기는 옆으로 누워 퍼덕이고, 장어는 손에서 미끄러질 수 있습니다.</li>
+      <li>집은 것은 끌어서 돌려 봅니다(배딱지 · 알).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band" id="crit">
+  <h2>생물 한 마리씩</h2>
+  <div class="stage">
+    <div class="view"><canvas class="px" id="gc" width="320" height="200"></canvas><div class="load" id="gl">그림을 싣는 중…</div></div>
+    <div class="side">
+      <div class="box"><h3>동작</h3><div class="chips" id="modeChips"></div></div>
+      <div class="box"><h3>생물</h3><div class="chips" id="critChips"></div></div>
+    </div>
+  </div>
+  <p class="mute">물속에서 물고기는 등이 위로 바로 서고, 바구니처럼 물 밖에서만 옆으로 눕습니다. 넙치는 늘 누워 지냅니다. 끌면 돌려 봅니다.</p>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import { createTrapPeek } from './play/trapPeek3d.js';
+import { createCreatureFactory } from './play/voxCreatures.js';
+{
+const THREE = window.THREE;
+const FILES = ['portunus_trituberculatus','charybdis_japonica','hemigrapsus_sanguineus','pandalus_hypsinotus','octopus_minor','turbo_cornutus','omphalius_rusticus','haliotis_discus','cellana_grata','aplysia_kurodai','ligia_exotica','common_octopus','giant_pacific_octopus','cuttlefish','conger_eel','hagfish','daggertooth_pike_conger','black_rockfish','fat_greenling','spotbelly_greenling','black_sea_bream','grass_puffer','filefish','yellowfin_goby','halibut'];
+const ART = {};
+const load = (f) => new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ART[f] = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; res(); }; im.onerror = res; im.src = 'art/' + f + '.png'; });
+await Promise.all(FILES.map(load));
+const artOf = (k) => ART[k] ?? null;
+
+// 생물 표 — [이름, id, 어종인가, 크기 cm, 그림, 갈래, 붙어 버팀, 빠져나가는 초]
+const C = {
+  crabF: ['꽃게 (알 밴 암컷)', 'portunus_trituberculatus', 0, 16, 'portunus_trituberculatus', 'crab', 0.9, 0, 'F', 1],
+  crabM: ['꽃게 (수컷)', 'portunus_trituberculatus', 0, 14, 'portunus_trituberculatus', 'crab', 0.85, 0, 'M'],
+  dol: ['민꽃게', 'charybdis_japonica', 0, 9, 'charybdis_japonica', 'crab', 0.6],
+  jjol: ['쫄장게', 'hemigrapsus_sanguineus', 0, 2.6, 'hemigrapsus_sanguineus', 'crab', 0.4],
+  shrimp: ['도화새우', 'pandalus_hypsinotus', 0, 13, 'pandalus_hypsinotus', 'shrimp', 0.08],
+  octo: ['돌문어', 'octopus_vulgaris', 0, 14, 'common_octopus', 'octopus', 1.1, 22],
+  nakji: ['낙지', 'octopus_minor', 0, 6, 'octopus_minor', 'octopus', 0.7, 16],
+  big: ['대문어', 'giant_octopus', 1, 26, 'giant_pacific_octopus', 'octopus', 1.3, 30],
+  cuttle: ['갑오징어', 'cuttlefish', 1, 16, 'cuttlefish', 'cuttle', 0.15],
+  turbo: ['소라', 'turbo_cornutus', 0, 9, 'turbo_cornutus', 'snail', 0.8],
+  bomal: ['보말', 'omphalius_rusticus', 0, 3, 'omphalius_rusticus', 'snail', 0.8],
+  abalone: ['전복', 'haliotis_discus', 0, 10, 'haliotis_discus', 'snail', 1.5],
+  limpet: ['삿갓조개', 'cellana_grata', 0, 4, 'cellana_grata', 'snail', 0.8],
+  hare: ['참군소', 'aplysia_kurodai', 0, 18, 'aplysia_kurodai', 'snail', 0.8],
+  slater: ['갯강구', 'ligia_exotica', 0, 3, 'ligia_exotica', 'crab', 0.1],
+  conger: ['붕장어', 'conger_eel', 1, 55, 'conger_eel', 'eel', 0],
+  hag: ['먹장어', 'hagfish', 1, 45, 'hagfish', 'eel', 0],
+  pike: ['갯장어', 'pike_conger', 1, 65, 'daggertooth_pike_conger', 'eel', 0],
+  woo: ['조피볼락', 'black_rockfish', 1, 26, 'black_rockfish', 'fish', 0],
+  nor: ['쥐노래미', 'fat_greenling', 1, 28, 'fat_greenling', 'fish', 0],
+  ssom: ['쏨뱅이', 'scorpionfish', 1, 20, 'spotbelly_greenling', 'fish', 0],
+  gam: ['감성돔', 'black_seabream', 1, 30, 'black_sea_bream', 'fish', 0],
+  puffer: ['복섬 (작음)', 'grass_puffer', 1, 11, 'grass_puffer', 'fish', 0],
+  file: ['쥐치 (작음)', 'filefish', 1, 14, 'filefish', 'fish', 0],
+  goby: ['문절망둑', 'yellowfin_goby', 1, 16, 'yellowfin_goby', 'fish', 0],
+  flat: ['넙치', 'flatfish', 1, 35, 'halibut', 'fish', 0],
+};
+const TRAPS = [
+  ['대형 게 통발', 'crab', ['crabF', 'crabM', 'dol', 'octo', 'turbo', 'conger', 'woo', 'nor']],
+  ['기본 게 통발', 'drum', ['crabM', 'dol', 'jjol', 'nakji', 'ssom']],
+  ['원통 접이식 통발', 'spring', ['dol', 'shrimp', 'shrimp', 'nakji', 'goby', 'puffer']],
+  ['새우 통발', 'shrimp', ['shrimp', 'shrimp', 'shrimp', 'slater']],
+  ['장어 통발', 'eel', ['conger', 'hag', 'pike', 'dol']],
+  ['어류 그물 통발', 'fish', ['woo', 'nor', 'ssom', 'gam', 'file']],
+  ['문어 단지', 'pot', ['octo']],
+  ['문어 PVC 단지', 'pvc', ['nakji']],
+  ['갑오징어 통발', 'cuttle', ['cuttle', 'cuttle', 'dol']],
+];
+const blank = () => { const c = document.createElement('canvas'); c.width = 8; c.height = 6; c.getContext('2d').fillRect(0, 0, 8, 6); return c; };
+
+// ── 통발 창 ──
+const tc = document.getElementById('tc'), tx = tc.getContext('2d'), flashEl = document.getElementById('tf');
+let api = null, trapIdx = 0, items = [], byId = {}, kept = [], flashT = 0;
+const flash = (s) => { flashEl.textContent = s; flashT = 1.4; };
+function build() {
+  api?.dispose();
+  const [, shape, list] = TRAPS[trapIdx];
+  items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: r[7] ?? 0, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
+  byId = Object.fromEntries(items.map((i) => [i.id, i]));
+  kept = [];
+  api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, items, artOf });
+  renderUi();
+}
+const chip = (label, on, fn, cls = '') => { const b = document.createElement('button'); b.textContent = label; if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (cls) b.className = cls; b.onclick = fn; return b; };
+function renderUi() {
+  const tcEl = document.getElementById('trapChips'); tcEl.replaceChildren(...TRAPS.map((t, i) => chip(t[0], i === trapIdx, () => { trapIdx = i; build(); })));
+  const acts = document.getElementById('acts'), hint = document.getElementById('hint');
+  const held = api?.holding;
+  if (held) {
+    acts.replaceChildren(chip('담기', null, () => { kept.push(byId[held].name); api.remove(held); renderUi(); }, 'act'), chip('놓아주기', null, () => { api.remove(held); flash('바다로'); renderUi(); }), chip('바구니에 도로', null, () => { api.putBack(); renderUi(); }));
+    hint.textContent = byId[held].name + ' · ' + byId[held].vox.sizeCm + 'cm — 끌어서 돌려 보기';
+  } else {
+    const ph = api?.phase;
+    acts.replaceChildren(chip('쏟기', null, () => { api.pour(); renderUi(); }, 'act'), chip('다시 담기', null, () => build()));
+    acts.firstChild.disabled = ph !== 'closed';
+    hint.textContent = ph === 'closed' ? '끌어서 돌려 보기' : ph === 'pouring' ? '좌우로 세게 끌어 흔들기' : '눌러서 집기';
+  }
+  document.getElementById('kept').replaceChildren(...(kept.length ? kept : ['아직 없음']).map((s) => { const e = document.createElement('span'); e.textContent = s; return e; }));
+}
+const toPx = (e) => { const r = tc.getBoundingClientRect(); return { x: (e.clientX - r.left) * 300 / r.width, y: (e.clientY - r.top) * 176 / r.height, k: 300 / r.width }; };
+let drag = null;
+tc.addEventListener('pointerdown', (e) => { tc.setPointerCapture(e.pointerId); const p = toPx(e); drag = { x: p.x, y: p.y, moved: 0 }; });
+tc.addEventListener('pointermove', (e) => {
+  const p = toPx(e);
+  if (!api) return;
+  if (!api.holding) api.hover(p.x, p.y);
+  if (!drag) return;
+  const dx = p.x - drag.x, dy = p.y - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = p.x; drag.y = p.y;
+  if (api.phase === 'pouring' && api.clingersLeft() && !api.holding) { if (api.shake(Math.min(0.18, Math.abs(dx * 3) / 220))) flash('떨어졌다'); api.rotate(dx * 0.3, dy); renderUi(); return; }
+  api.rotate(dx * 1.6, dy * 1.6);
+});
+tc.addEventListener('pointerup', (e) => {
+  const d = drag; drag = null; if (!d || d.moved > 4 || !api || api.holding) return;
+  const p = toPx(e), id = api.pick(p.x, p.y); if (!id) return;
+  const it = byId[id];
+  if (it.kind === 'crab') {
+    const deg = api.behindDeg(id), base = deg <= 50 ? 0.03 : deg <= 110 ? 0.03 + (deg - 50) / 60 * 0.27 : 0.3 + (deg - 110) / 70 * 0.35;
+    const temper = it.vox.id.startsWith('portunus') ? 1.15 : it.vox.id.startsWith('charybdis') ? 1.05 : 0.5;
+    if (Math.random() < Math.min(0.85, base * temper * Math.max(0.4, Math.min(1.2, it.vox.sizeCm / 12)))) { flash('집게에 물렸다'); tc.parentElement.animate([{ transform: 'translateX(3px)' }, { transform: 'translateX(-3px)' }, { transform: 'none' }], { duration: 160 }); return; }
+  }
+  if (it.kind === 'eel' && Math.random() < 0.32) { flash('미끄러졌다'); return; }
+  api.holdItem(id); renderUi();
+});
+
+// ── 생물 한 마리씩 ──
+const gc = document.getElementById('gc');
+const fac = createCreatureFactory({ THREE, artOf });
+const gr = new THREE.WebGLRenderer({ canvas: gc, antialias: false }); gr.setPixelRatio(1); gr.setSize(320, 200, false);
+const gs = new THREE.Scene(); gs.background = new THREE.Color(0x1b2a30);
+gs.add(new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85)); const sun = new THREE.DirectionalLight(0xfff2dc, 0.7); sun.position.set(0.6, 1.4, 0.8); gs.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshLambertMaterial({ color: 0x8a8274 })); floor.rotation.x = -Math.PI / 2; gs.add(floor);
+const cam = new THREE.PerspectiveCamera(34, 320 / 200, 0.01, 30);
+const MODES = [['쉬기', 'rest'], ['걷기 · 기기', 'walk'], ['헤엄', 'swim'], ['놀람', 'startle']];
+let gKey = 'crabF', mode = 'walk', cur = null, ang = 0, dist = 0, orbit = { yaw: 0.7, pitch: 0.55 };
+function pickCrit(k) {
+  if (cur) gs.remove(cur.root);
+  const r = C[k];
+  cur = fac.build({ id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] });
+  gKey = k; if (cur) gs.add(cur.root);
+  ang = 0; dist = 0; drawChips();
+}
+function drawChips() {
+  document.getElementById('modeChips').replaceChildren(...MODES.map(([l, m]) => chip(l, m === mode, () => { mode = m; drawChips(); })));
+  document.getElementById('critChips').replaceChildren(...Object.keys(C).filter((k) => k !== 'crabM').map((k) => chip(C[k][0], k === gKey, () => pickCrit(k))));
+}
+let gdrag = null;
+gc.addEventListener('pointerdown', (e) => { gc.setPointerCapture(e.pointerId); gdrag = { x: e.clientX, y: e.clientY }; });
+gc.addEventListener('pointermove', (e) => { if (!gdrag) return; orbit.yaw -= (e.clientX - gdrag.x) * 0.01; orbit.pitch = Math.max(0.05, Math.min(1.4, orbit.pitch + (e.clientY - gdrag.y) * 0.008)); gdrag = { x: e.clientX, y: e.clientY }; });
+gc.addEventListener('pointerup', () => { gdrag = null; });
+
+// ── 돌리기 ──
+let last = performance.now(), gt = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; gt += dt;
+  if (api) {
+    const ev = api.render(dt);
+    for (const e of ev) { if (e.type === 'escape') flash('빠져나갔다'); if (e.type === 'poured') renderUi(); }
+    tx.drawImage(api.canvas, 0, 0);
+  }
+  if (flashT > 0) { flashT -= dt; if (flashT <= 0) flashEl.textContent = ''; }
+  if (cur) {
+    const R = Math.max(0.12, cur.rad * 0.01 * 1.6), swim = mode === 'swim', walk = mode === 'walk', moving = walk || (swim);
+    const v = (swim && cur.canSwim ? cur.swimV : cur.walkV) * 0.01;
+    if (moving) { ang += v * dt / R; dist += v * dt * 100; }
+    const p = moving ? [Math.cos(ang) * R, 0, Math.sin(ang) * R] : [0, 0, 0];
+    const tang = Math.atan2(-Math.sin(ang), Math.cos(ang));
+    const water = swim || (C[gKey][2] && mode !== 'startle') ? 1 : 0;
+    cur.root.position.set(p[0], swim && cur.canSwim ? cur.rad * 0.01 * 0.6 : 0, p[2]);
+    cur.root.rotation.y = moving ? tang + (cur.sideways && !swim ? Math.PI / 2 : 0) + (cur.jet && swim ? Math.PI : 0) : 0.4;
+    cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: 0, floorY: 0 }, dt);
+    const d = Math.max(0.35, cur.rad * 0.01 * (moving ? 4.2 : 3));
+    cam.position.set(Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * d, Math.sin(orbit.pitch) * d + 0.02, Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * d);
+    cam.lookAt(0, cur.rad * 0.01 * 0.15, 0);
+    gr.render(gs, cam);
+  }
+  requestAnimationFrame(frame);
+}
+build(); pickCrit('crabF');
+document.getElementById('tl').remove(); document.getElementById('gl').remove();
+requestAnimationFrame(frame);
+}
+</script>
