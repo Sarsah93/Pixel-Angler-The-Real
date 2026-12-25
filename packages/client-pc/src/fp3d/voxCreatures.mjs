@@ -485,6 +485,8 @@ export function createCreatureFactory(env) {
     const hist = []; let lastD = -1;
     const headingAt = (d) => { if (!hist.length) return 0; for (let q = hist.length - 1; q >= 0; q--) if (hist[q][0] <= d) return hist[q][1]; return hist[0][1]; };
     return { root, body: head, rad: E.len * 0.45, walkV: E.len * 0.25, swimV: E.len * 0.6, canSwim: true, slippery: true,
+      /** 길 따라 눕기용 — 머리가 뿌리 앞 몇 cm에 있나 · 몸길이(cm) · 몸 굵기(cm) */
+      track: { headZ: E.len * 0.35, len: E.len, r: E.maxR },
       anim(t, M) {
         const mv = Math.max(M.walk, M.swim), thrash = Math.max(M.startle, M.held ? 0.8 : 0);
         const lift = (E.lift || 0) * (0.5 + 0.5 * Math.sin(t * 0.8)) * (1 - mv) + thrash * (E.lift || 0) * 2.5;
@@ -492,7 +494,14 @@ export function createCreatureFactory(env) {
         if (dist - lastD > segL * 0.25 || lastD < 0) { hist.push([dist, hd]); lastD = dist; if (hist.length > 400) hist.shift(); }
         const ph = t * (2 + thrash * 8) + (dist / (E.len * 0.7)) * Math.PI * 2, amp = 0.05 + mv * 0.16 + thrash * 0.22;
         let prev = hd;
-        joints.forEach((jt, i) => { const u = i / N, hi = headingAt(dist - (i + 1) * segL), follow = mv > 0.2 ? clamp(prev - hi, -0.5, 0.5) * mv : 0; prev = hi;
+        if (M.track) {
+          // 길 따라 눕기(통발 안) — 몸은 머리가 지나온 길을 그대로 밟는다. 쉬는 굽음 · 물결 · 굽힘 상한 없이(벽을 따라 꺾이는 길도 그대로)
+          joints.forEach((jt, i) => { const hi = headingAt(dist - (i + 1) * segL); let d = hi - prev; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; prev = hi;
+            jt.rotation.y = d + Math.sin(ph - (i / N) * 9) * (0.015 * (1 + thrash * 3) + mv * 0.05); jt.rotation.z = 0; });
+          head.rotation.z = 0;
+          return;
+        }
+        joints.forEach((jt, i) => { const u = i / N, hi = headingAt(dist - (i + 1) * segL), follow = mv > 0.2 ? clamp(hi - prev, -0.5, 0.5) * mv : 0; prev = hi;
           jt.rotation.y = jt.userData.by * (1 - mv * 0.8) * (1 + thrash * E.coilOnStartle) + Math.sin(ph - u * 9) * amp * (0.3 + u) + follow;
           jt.rotation.z = i < 3 ? lift / 3 : 0; });
         head.rotation.z = -lift; slime.forEach((g, q) => g.scale.setScalar(Math.max(0.001, M.startle * (0.6 + 0.4 * h3(q, 5, 5)))));
@@ -549,7 +558,7 @@ export function createCreatureFactory(env) {
         const c = cStart > 0.5 ? (1 - cStart) * 2 : cStart * 2;   // 접고(0 → 1) 튕긴다(1 → 0)
         const beat = water * (0.25 + M.swim * 0.6 + M.startle * 0.5), ph = t * (3 + M.startle * 10) + (dist / (F.len * F.stride)) * Math.PI * 2;
         let prev = hd;
-        joints.forEach((jt, i) => { const u = (i + 1) / N, env = F.envelope(u), hi = headingAt(dist - (i + 1) * segL), follow = water * clamp(prev - hi, -0.6, 0.6); prev = hi;
+        joints.forEach((jt, i) => { const u = (i + 1) / N, env = F.envelope(u), hi = headingAt(dist - (i + 1) * segL), follow = water * clamp(hi - prev, -0.6, 0.6); prev = hi;
           jt.rotation.y = Math.sin(ph - u * 3.5) * beat * env + follow + cDir * c * 0.9 / N * (cStart > 0.5 ? 1 : -0.6) + out * (Math.sin(t * 9 + u * 2) * 0.35 * flop); });
         pec.forEach((pp) => { pp.p.rotation.y = pp.sd * (0.4 + Math.sin(t * (4 + M.swim * 6) + pp.sd) * 0.35); });
         gill.forEach((g) => { g.p.rotation.y = -g.sd * (0.05 + Math.max(0, Math.sin(t * (water ? 2.5 : 4))) * (water ? 0.18 : 0.35)); });

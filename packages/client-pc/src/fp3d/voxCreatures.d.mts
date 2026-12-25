@@ -11,6 +11,8 @@ export interface CreatureMotion {
   /** 문어 — 기지 않아도 팔끝을 붙인다(통발 그물에 매달림) */ grip?: boolean;
   /** 문어 — 팔끝이 붙을 자리로 맞춘다(통발 그물 · 바닥) */ surface?: (p: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
   floorY?: number;
+  /** 장어 — 몸이 머리가 지나온 길을 그대로 밟는다(통발 안) */
+  track?: boolean;
 }
 export interface VoxCreature {
   id: string;
@@ -23,6 +25,8 @@ export interface VoxCreature {
   gripCount?(): number;
   releaseAll?(): void;
   cStart?(dir: number): void;
+  /** 장어 — 길 따라 눕기(머리 앞 cm · 몸길이 cm · 굵기 cm) */
+  track?: { headZ: number; len: number; r: number };
 }
 export function createCreatureFactory(env: {
   THREE: unknown;
