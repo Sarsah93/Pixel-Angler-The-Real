@@ -105,9 +105,10 @@ export function makeColliderRig(THREE, vox, opts = {}) {
 
   /**
    * 다리 · 팔 · 마디를 빈 공간 안으로. frame = 통발 몸(공간 좌표계) · obstacles = 다른 생물 몸통 점(세상).
+   * smooth(0~1) — 지난 틀에 풀어 둔 자세에서 이번 결과로 그만큼만 옮긴다(매 틀 처음부터 풀어 자세가 튀는 것을 막는다 · 0 = 끔).
    * @returns {{ contacts: number, hooked: number, tips: number }}
    */
-  function solveLimbs(space, frame, open, obstacles, iters = 2) {
+  function solveLimbs(space, frame, open, obstacles, iters = 2, smooth = 0) {
     root.updateMatrixWorld(true);
     const s = wsc(), tipOut = space.meshy ? 0.007 : 0;
     let contacts = 0, hooked = 0;
@@ -138,6 +139,13 @@ export function makeColliderRig(THREE, vox, opts = {}) {
           rotateWorld(J[k - 1], qW);
         }
       }
+    }
+    if (smooth > 0) {
+      for (const R of rig) for (const g of R.joints) {
+        const pq = g.userData.pq;
+        if (pq) { pq.slerp(g.quaternion, smooth); g.quaternion.copy(pq); } else g.userData.pq = g.quaternion.clone();
+      }
+      root.updateMatrixWorld(true);
     }
     // 닿은 발끝 · 걸린 발끝
     for (const R of rig) {
@@ -192,7 +200,10 @@ export function makeColliderRig(THREE, vox, opts = {}) {
     return out;
   }
 
-  return { chains: rig.length, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
+  /** 다른 자세(쏟기 · 숨기)로 넘어갈 때 — 지난 틀 자세 기억을 지운다 */
+  function forgetPose() { for (const R of rig) for (const g of R.joints) g.userData.pq = null; }
+
+  return { chains: rig.length, forgetPose, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
 }
 
 /**

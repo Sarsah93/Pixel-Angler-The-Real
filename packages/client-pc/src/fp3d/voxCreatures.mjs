@@ -331,8 +331,10 @@ export function createCreatureFactory(env) {
     const mr = [6.2 * s * O.mw, 6.6 * s * O.mw, 9.2 * s];
     SKIN.push(sculpt(mantle, [-mr[0] - 1, -mr[1] - 1, -mr[2] - 1, mr[0] + 1, mr[1] + 1, mr[2] + 1], (x, y, z) => { const b = (x / mr[0]) ** 2 + (y / mr[1]) ** 2 + (z / mr[2]) ** 2; return b <= 1 || (b <= 1.06 && h3(Math.round(x / VS), Math.round(y / VS), Math.round(z / VS)) > 1 - O.papillae); }, skin));
     SKIN.push(sculpt(body, [-5 * s, 0, -1 * s, 5 * s, 6.5 * s, 5.5 * s], (x, y, z) => (x / (4.4 * s)) ** 2 + ((y - 3.4 * s) / (3 * s)) ** 2 + ((z - 2 * s) / (3.4 * s)) ** 2 <= 1, skin));
+    const eyes = [];
     for (const sd of [-1, 1]) {
       const e = pivot(body, [sd * 3.2 * s, 4.8 * s, 2.6 * s]), er = 1.25 * s * O.eye;
+      eyes.push(e);
       sculpt(e, [-er - 0.5, -er - 0.5, -er - 0.5, er + 0.5, er + 0.5, er + 0.5], (x, y, z) => x * x + y * y + z * z <= er * er, (x, y, z) => (Math.abs(y) < er * 0.28 && sd * x > er * 0.48 && Math.abs(z) < er * 0.72 ? 0x141210 : sd * x > er * 0.4 ? O.iris : O.skin[3]));
     }
     sculpt(body, [-7 * s, 0.2 * s, -5 * s, 7 * s, 2.4 * s, 9 * s], (x, y, z) => { const r = Math.hypot(x, z - 2 * s); return r < 6.5 * s * O.web && Math.abs(y - (1.2 * s + r * 0.05)) < Math.max(0.45 * s, VS * 0.6); }, skin);
@@ -375,11 +377,32 @@ export function createCreatureFactory(env) {
     return { root, body, rad: O.mantle * 2.6, walkV: O.mantle * 0.8, swimV: O.mantle * 3, canSwim: true, jet: true, armLen: armLen,
       /** 팔끝 닻 — 붙은 팔 수(빨판으로 버티는 힘) */
       gripCount: () => arms.filter((A) => A.anchor).length,
-      releaseAll() { arms.forEach((A) => { A.anchor = null; }); },
+      releaseAll() { arms.forEach((A) => { A.anchor = null; A.cool = 0; }); },
+      /** 팔 하나의 관절 자리(세상) 목록 — 팔뿌리 · 관절 14 */
+      armPoints(k) { const A = arms[k], v = []; root.updateMatrixWorld(true); v.push(A.base.getWorldPosition(new THREE.Vector3())); for (const j of A.joints) v.push(j.getWorldPosition(new THREE.Vector3())); return v; },
+      /** 숨은 자세 — 팔 마디가 차례로 pts[i+1]을 보게 돌린다(pts = 세상 자리 · 팔뿌리부터) */
+      aimArm(k, pts) {
+        const A = arms[k], segs = [A.base, ...A.joints.slice(0, -1)], o = new THREE.Vector3(), cur = new THREE.Vector3(), want = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion();
+        for (let i = 0; i < segs.length && i + 1 < pts.length; i++) {
+          const g = segs[i];
+          g.updateMatrixWorld(true);
+          o.setFromMatrixPosition(g.matrixWorld);
+          cur.set(1, 0, 0).transformDirection(g.matrixWorld);
+          want.copy(pts[i + 1]).sub(o);
+          if (want.lengthSq() < 1e-12) continue;
+          q.setFromUnitVectors(cur, want.normalize());
+          g.parent.getWorldQuaternion(qp);
+          g.quaternion.premultiply(qp.clone().invert().multiply(q).multiply(qp));
+          g.updateMatrixWorld(true);
+        }
+      },
       anim(t, M, dt) {
         const pulse = M.swim * Math.max(0, Math.sin(t * 5)), crawl = M.walk * (1 - M.swim);
         root.updateMatrixWorld(true);
-        for (const A of arms) {
+        // 눈 — 볼 곳(세상 자리)이 있으면 그쪽으로 눈동자를 돌린다
+        if (M.look) for (const e of eyes) { const l = e.parent.worldToLocal(new THREE.Vector3(M.look.x, M.look.y, M.look.z)).sub(e.position); e.rotation.y += (clamp(Math.atan2(l.x, l.z) * 0.5, -0.6, 0.6) - e.rotation.y) * 0.08; }
+        // 숨은 자세(통 안) — 팔은 aimArm으로 벽에 둘러 둔 그대로, 숨쉬기와 살갗만
+        if (!M.hide) for (const A of arms) {
           const curlK = (1 + M.startle * 0.6 + (M.coil ?? 0)) * (1 - M.swim);   // coil = 좁은 곳(단지)에서 팔을 더 말아 넣는다
           A.base.rotation.y = lerp(A.ay, -Math.PI / 2 + (A.k - 3.5) * 0.06, M.swim);
           A.base.rotation.z = lerp(-0.243, -0.05, M.swim);
@@ -397,9 +420,9 @@ export function createCreatureFactory(env) {
               ccd(A, local, 0.6);
               // 관절 하나라도 바닥 밑으로 들어가면 닻을 뗀다(다음 틀에 쉬는 자세로 돌아간다)
               const fy = (M.floorY ?? 0) - 0.4 * root.scale.y, wp = new THREE.Vector3();
-              if (A.joints.some((jt) => jt.getWorldPosition(wp).y < fy)) A.anchor = null;
+              if (A.joints.some((jt) => jt.getWorldPosition(wp).y < fy)) { A.anchor = null; A.cool = t + 0.8; }   // 떼고 잠시 쉰다(바로 다시 붙였다 떼는 깜빡임 막기)
             }
-          } else if (h3(A.k, Math.floor(t * 3), 3) > 0.55) {
+          } else if (t > (A.cool ?? 0) && h3(A.k, Math.floor(t * 3), 3) > 0.55) {
             const ang = -A.ay + (M.grip ? 0 : (A.front > 0 ? 0 : 0.6) * A.dir), r = armLen * (0.55 + h3(A.k, Math.floor(t), 5) * 0.3);
             const p = new THREE.Vector3(Math.cos(ang) * r, 0, Math.sin(ang) * r + 2 * s);
             const w = body.localToWorld(p.clone()); w.y = M.floorY ?? 0;

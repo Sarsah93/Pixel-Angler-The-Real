@@ -11,6 +11,8 @@ export interface CreatureMotion {
   /** 문어 — 기지 않아도 팔끝을 붙인다(통발 그물에 매달림) */ grip?: boolean;
   /** 문어 — 팔끝이 붙을 자리로 맞춘다(통발 그물 · 바닥) */ surface?: (p: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
   /** 문어 — 좁은 곳(단지)에서 팔을 더 말아 넣는 정도(0 = 보통) */ coil?: number;
+  /** 문어 — 숨은 자세(통 안): 팔은 aimArm으로 둔 그대로 · 숨쉬기만 */ hide?: boolean;
+  /** 문어 — 눈이 볼 곳(세상 자리) */ look?: { x: number; y: number; z: number } | null;
   floorY?: number;
   /** 장어 — 몸이 머리가 지나온 길을 그대로 밟는다(통발 안) */
   track?: boolean;
@@ -24,6 +26,10 @@ export interface VoxCreature {
   sideways?: boolean; jet?: boolean; clings?: boolean; slippery?: boolean; pinchy?: boolean; fish?: boolean;
   anim(t: number, m: CreatureMotion, dt: number): void;
   gripCount?(): number;
+  /** 문어 — 팔 k의 관절 자리(세상 · 팔뿌리부터 15개) */
+  armPoints?(k: number): { x: number; y: number; z: number }[];
+  /** 문어 — 팔 k의 마디가 차례로 pts를 따르게 돌린다(숨은 자세) */
+  aimArm?(k: number, pts: unknown[]): void;
   releaseAll?(): void;
   cStart?(dir: number): void;
   /** 장어 — 길 따라 눕기(머리 앞 cm · 몸길이 cm · 굵기 cm) */
