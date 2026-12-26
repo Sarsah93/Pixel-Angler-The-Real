@@ -380,7 +380,7 @@ export function createCreatureFactory(env) {
         const pulse = M.swim * Math.max(0, Math.sin(t * 5)), crawl = M.walk * (1 - M.swim);
         root.updateMatrixWorld(true);
         for (const A of arms) {
-          const curlK = (1 + M.startle * 0.6) * (1 - M.swim);
+          const curlK = (1 + M.startle * 0.6 + (M.coil ?? 0)) * (1 - M.swim);   // coil = 좁은 곳(단지)에서 팔을 더 말아 넣는다
           A.base.rotation.y = lerp(A.ay, -Math.PI / 2 + (A.k - 3.5) * 0.06, M.swim);
           A.base.rotation.z = lerp(-0.243, -0.05, M.swim);
           if (!A.anchor) A.joints.forEach((jt, i) => { const w = Math.sin(t * (1.4 + crawl * 2) - i * 0.55 + A.k * 1.7);
@@ -499,6 +499,7 @@ export function createCreatureFactory(env) {
           joints.forEach((jt, i) => { const hi = headingAt(dist - (i + 1) * segL); let d = hi - prev; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; prev = hi;
             jt.rotation.y = d + Math.sin(ph - (i / N) * 9) * (0.015 * (1 + thrash * 3) + mv * 0.05); jt.rotation.z = 0; });
           head.rotation.z = 0;
+          slime.forEach((g) => g.scale.setScalar(0.001));   // 가만히 누운 몸 — 점액 방울 없음
           return;
         }
         joints.forEach((jt, i) => { const u = i / N, hi = headingAt(dist - (i + 1) * segL), follow = mv > 0.2 ? clamp(hi - prev, -0.5, 0.5) * mv : 0; prev = hi;

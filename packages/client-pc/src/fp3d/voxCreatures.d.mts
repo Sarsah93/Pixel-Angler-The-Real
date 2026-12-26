@@ -10,6 +10,7 @@ export interface CreatureMotion {
   /** 집게가 마주 볼 쪽(몸 기준 -1~1) */ face?: number;
   /** 문어 — 기지 않아도 팔끝을 붙인다(통발 그물에 매달림) */ grip?: boolean;
   /** 문어 — 팔끝이 붙을 자리로 맞춘다(통발 그물 · 바닥) */ surface?: (p: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
+  /** 문어 — 좁은 곳(단지)에서 팔을 더 말아 넣는 정도(0 = 보통) */ coil?: number;
   floorY?: number;
   /** 장어 — 몸이 머리가 지나온 길을 그대로 밟는다(통발 안) */
   track?: boolean;

@@ -36,6 +36,10 @@ export interface TrapPeekApi {
   clingersLeft(): boolean;
   screenOf(id: string): { x: number; y: number } | null;
   voxCount(): number;
+  /** 검수 그림 — 안쪽 모양 · 충돌 점 · 벽 밖 블록 */
+  setDebug(on: boolean): void;
+  /** 검수 — 통발 안 · 바구니 위 생물 블록 중 벽 밖으로 나간 수 */
+  outsideStats(): { out: number; total: number; per: { id: string; kind: string; out: number; total: number; wall: boolean; inTrap: boolean }[] };
   dispose(): void;
   readonly isPot: boolean;
   readonly phase: 'closed' | 'pouring' | 'tray';

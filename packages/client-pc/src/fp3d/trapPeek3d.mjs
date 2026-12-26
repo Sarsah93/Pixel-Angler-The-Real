@@ -16,6 +16,8 @@
  * 복셀 설계도가 없는 생물(또는 그림이 없을 때)은 옛 판 그림으로 선다.
  */
 import { createCreatureFactory } from './voxCreatures.mjs';
+import { makeTrapSpace } from './trapSpace.mjs';
+import { makeColliderRig, makeVoxGuard, outsideVoxels } from './creatureCollide.mjs';
 
 /**
  * @param {object} env
@@ -115,6 +117,8 @@ export function createTrapPeek(env) {
   let bounds = { x: 0.2, z: 0.1 }, floorY = 0.012, isPot = false, baitCage = null, trapH = 0.24;
   /** 안쪽 빈 곳(통발 좌표) — 긴 몸이 벽을 따라 누울 길 · 문어 팔끝이 붙을 자리를 이것으로 가둔다 */
   let inner = null;
+  /** 안쪽 빈 공간(3D — 벽 · 바닥 · 깔때기) · 생물의 충돌 점이 이 안에 머문다 */
+  let space = null;
   const bar = (x, y, z, sx, sy, sz, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); trapBody.add(m); return m; };
   const tr = env.trap;
   if (tr === 'crab') {
@@ -134,14 +138,16 @@ export function createTrapPeek(env) {
     }
     baitCage = bar(0, Ht - 0.06, 0, 0.07, 0.07, 0.07, solid(0xd8a040));
     bounds = { x: Wd / 2 - 0.07, z: D / 2 - 0.08 }; trapH = Ht; inner = { type: 'box', hx: Wd / 2 - 0.02, hz: D / 2 - 0.02, h: Ht };
+    space = makeTrapSpace({ type: 'box', hx: Wd / 2 - 0.012, hz: D / 2 - 0.012, y0: 0.01, y1: Ht - 0.008, mesh: true });
   } else if (tr === 'pot' || tr === 'pvc') {
     isPot = true;
     const L = tr === 'pot' ? 0.34 : 0.4, R = tr === 'pot' ? 0.14 : 0.09;
     let geo;
+    const potR = (u) => (tr !== 'pot' ? R : u < 0.08 ? 0.02 + u * 1.2 : u > 0.86 ? 0.075 + (1 - u) * 0.1 : R * Math.sin(Math.PI * (0.2 + u * 0.75)));
     if (tr === 'pot') {
       const prof = [];
       for (let i = 0; i <= 12; i++) {
-        const u = i / 12, r = u < 0.08 ? 0.02 + u * 1.2 : u > 0.86 ? 0.075 + (1 - u) * 0.1 : R * Math.sin(Math.PI * (0.2 + u * 0.75));
+        const u = i / 12, r = potR(u);
         prof.push(new THREE.Vector2(Math.max(0.02, r), u * L - L / 2));
       }
       geo = new THREE.LatheGeometry(prof, 14);
@@ -157,10 +163,12 @@ export function createTrapPeek(env) {
       cap.rotation.y = Math.PI / 2; cap.position.set(-L / 2, R, 0);
       trapBody.add(cap);
     }
-    const inner = new THREE.Mesh(new THREE.CircleGeometry(R * 0.7, 12), new THREE.MeshBasicMaterial({ color: 0x0c0806 }));
-    inner.rotation.y = -Math.PI / 2; inner.position.set(-L * 0.35, R, 0);
-    trapBody.add(inner);
+    // 막힌 바닥 쪽 안쪽 그늘(입으로 들여다보면 어둡다 — 문어는 그 앞에 웅크린다)
+    const shade = new THREE.Mesh(new THREE.CircleGeometry(R * 0.7, 12), new THREE.MeshBasicMaterial({ color: 0x0c0806 }));
+    shade.rotation.y = Math.PI / 2; shade.position.set(-L / 2 + 0.015, R, 0);
+    trapBody.add(shade);
     floorY = 0.03; bounds = { x: L / 2 - 0.06, z: 0.02 }; trapH = R * 2; inner = { type: 'tube', hx: L / 2 - 0.03, R: R * 0.85, cy: R };
+    space = makeTrapSpace({ type: 'pot', L, cy: R, Rmax: R, profile: (u) => Math.max(0.012, potR(u) - 0.008), mesh: false });
   } else if (tr === 'drum') {
     // 기본 게 통발 — 납작한 북 모양 접이식(검정 테 둘 · 녹색 그물 · 옆면 깔때기 입구 둘 · 위 줄 고리)
     const R = 0.28, Ht = 0.17;
@@ -175,6 +183,7 @@ export function createTrapPeek(env) {
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 4, 10), solid(0xd8c8a0)); loop.position.set(0, Ht + 0.03, 0); trapBody.add(loop);
     baitCage = bar(0, Ht - 0.05, 0, 0.06, 0.06, 0.06, solid(0xd8a040));
     bounds = { x: R * 0.62, z: R * 0.62 }; floorY = 0.01; trapH = Ht; inner = { type: 'round', R: R - 0.02, h: Ht };
+    space = makeTrapSpace({ type: 'vcyl', R: R - 0.01, y0: 0.01, y1: Ht - 0.008, mesh: true });
   } else if (tr === 'spring') {
     // 원통 접이식 통발(사용자 사진) — 세로로 선 검정 그물 원통 · 스프링 고리 대여섯 · 위 · 아래 테에 파란 밧줄 ·
     //   위 테에서 안쪽 아래로 늘어진 깔때기 입구 · 아래 테의 빨간 고리(여기를 풀어 쏟는다) · 옆을 따라 내려가는 초록 끈
@@ -196,6 +205,7 @@ export function createTrapPeek(env) {
     const clip = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 4, 10), solid(0xd02a22)); clip.position.set(R + 0.004, 0.012, 0); clip.rotation.y = Math.PI / 2; trapBody.add(clip);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, Ht, 3), solid(0x3aa078)); cord.position.set(-R * 0.7, Ht / 2, R * 0.71); trapBody.add(cord);
     bounds = { x: R * 0.6, z: R * 0.6 }; floorY = 0.012; trapH = Ht; inner = { type: 'round', R: R - 0.025, h: Ht };
+    space = makeTrapSpace({ type: 'vcyl', R: R - 0.016, y0: 0.012, y1: Ht - 0.008, funnel: { yTop: Ht, yTip: Ht * 0.45, rTop: R * 0.95, rTip: 0.045 }, mesh: true });
   } else if (tr === 'cuttle') {
     // 갑오징어 통발(사용자 사진) — 위가 좁은 원뿔대 · 검정 그물 · 위 · 아래 테에 노란 밧줄 · 가운데 테 · 짙은 세로 기둥 · 윗면 가운데 깔때기 입구
     const Rb = 0.3, Rt = 0.19, Ht = 0.36;
@@ -214,6 +224,7 @@ export function createTrapPeek(env) {
     const funnel = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.14, 14, 1, true), netMat('#1c1e20', 3, 4, 2, 0.4)); funnel.rotation.x = Math.PI; funnel.position.y = Ht - 0.07; trapBody.add(funnel);
     { const m = new THREE.Mesh(new THREE.CircleGeometry(Rb, 18), netMat('#26282a', 4, 6, 6, 0.35)); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; trapBody.add(m); }
     bounds = { x: Rb * 0.62, z: Rb * 0.62 }; floorY = 0.012; trapH = Ht; inner = { type: 'round', R: Rt - 0.02, h: Ht };
+    space = makeTrapSpace({ type: 'cone', Rb: Rb - 0.012, Rt: Rt - 0.012, y0: 0.012, y1: Ht - 0.008, funnel: { yTop: Ht, yTip: Ht - 0.14, rTop: 0.09, rTip: 0.004 }, mesh: true });
   } else {
     const L = tr === 'eel' ? 0.75 : tr === 'fish' ? 0.6 : 0.42, R = tr === 'eel' ? 0.075 : tr === 'fish' ? 0.2 : 0.14;
     const col = tr === 'eel' ? '#202326' : tr === 'fish' ? '#3c6a58' : '#3a5a8a';
@@ -230,6 +241,7 @@ export function createTrapPeek(env) {
       trapBody.add(cone);
     }
     floorY = 0.02; bounds = { x: L / 2 - L * 0.24, z: R * 0.45 }; trapH = R * 2; inner = { type: 'tube', hx: L / 2 - 0.03, R: R - 0.006, cy: R };
+    space = makeTrapSpace({ type: 'tube', hx: L / 2 - 0.008, R: R - 0.006, cy: R, tipX: L / 2 - L * 0.22, coneLen: L * 0.22, coneR: R * 0.85, mesh: tr !== 'eel' });
   }
 
   // ── 든 것 ──
@@ -241,9 +253,11 @@ export function createTrapPeek(env) {
     let vox = null;
     if (factory && it.vox) { try { vox = factory.build(it.vox); } catch { vox = null; } }
     let alpha = null, top = null, under = null, rad;
+    let rig = null;
     if (vox) {
       node.add(vox.root);
       rad = vox.rad * 0.01;
+      if (space && !vox.track) { try { rig = makeColliderRig(THREE, vox); } catch { rig = null; } }
     } else {
       // 옛 판 그림(복셀 설계도가 없거나 그림이 없을 때) — 그림 위쪽이 앞(+z로 돌려 둔다)
       const ar = it.top.height / it.top.width;
@@ -265,14 +279,14 @@ export function createTrapPeek(env) {
     const x = (rng() * 2 - 1) * bounds.x * 0.75, z = (rng() * 2 - 1) * bounds.z * 0.75;
     node.position.set(isPot ? -0.05 : x, floorY, isPot ? 0 : z);
     node.rotation.y = rng() * Math.PI * 2;
-    if (isPot) node.visible = false;   // 단지 속은 안 보인다
-    trapBody.add(node);
+    trapBody.add(node);   // 단지 속도 입으로 들여다보면 보인다(사용자 결정)
     crit.set(it.id, {
       it, kind: it.kind, vox, node, top, under, alpha, rad: Math.max(0.02, Math.min(rad, 0.5)),
       t: rng() * 3, hold: Math.max(0, it.hold ?? 0), inTrap: true, free: false, onTray: false, gone: false,
       vel: new THREE.Vector3(), spin: new THREE.Vector3(), dist: 0, heading: node.rotation.y,
       timer: rng() * 1.5, walk: 0, startle: 0, flick: 0, flipped: false, flipT: 0, esc: 0, escSec: it.escapeSec ?? 0,
       over: 0, wanderDir: rng() < 0.5 ? -1 : 1, turn: 0,
+      rig, guard: vox && !vox.track ? makeVoxGuard(THREE, vox.root) : null, wall: null, slide: false, vl: new THREE.Vector3(), slideT: 0, cont: { contacts: 0, hooked: 0, tips: 0 },
     });
   }
 
@@ -286,14 +300,20 @@ export function createTrapPeek(env) {
     const r = tk.r * 0.01, k = laneN++, len = tk.len * 0.01;
     let y, z0 = 0, b, a;
     if (inner.type === 'tube') {
-      const dy = [0, -1, 1, -0.5][k % 4] * Math.min(r * 2.1, inner.R * 0.45);
+      const dy = [0, -1, 1, -0.5][k % 4] * Math.max(0, Math.min(r * 2.1, inner.R * 0.45, inner.R - r * 1.9));   // 지느러미까지 관 벽 안
       const half = Math.sqrt(Math.max(0, inner.R ** 2 - dy ** 2)) - r;
-      b = Math.max(r * 1.2, Math.min(half, inner.R * 0.6)); a = Math.max(0, inner.hx - b - r);
+      b = Math.max(r * 1.2, Math.min(half, inner.R * 0.6)); a = Math.max(0, Math.min(inner.hx, space?.spec.tipX ?? inner.hx) - b - r * 1.5);
       y = inner.cy + dy - r * 1.05;
     } else if (inner.type === 'box') {
       b = Math.min(inner.hz - r, 0.12); a = Math.max(0, inner.hx - b - r); y = floorY + k * r * 2.2;
     } else {
       b = inner.R - r * 1.2; a = 0; y = floorY + k * r * 2.2;
+    }
+    // 안쪽 공간으로 확인 — 길 위 등뼈가 벽에서 몸 굵기(지느러미 포함)만큼 떨어질 때까지 반원을 좁힌다
+    if (space) {
+      const need = r * 1.75, sy = y + r * 1.05;   // 몸 굵기 + 등 · 배지느러미
+      const fits = (aa, bb) => { const L = { a: aa, b: bb, z0, per: 4 * aa + 2 * Math.PI * bb }; for (let q = 0; q < 48; q++) { const P = lanePose(L, (q / 48) * L.per); if (space.sdf(P.x, sy, P.z, false) < need) return false; } return true; };
+      for (let it = 0; it < 30 && !fits(a, b); it++) { if (b > r * 1.1) b *= 0.93; else a *= 0.9; }
     }
     const per = 4 * a + 2 * Math.PI * b;
     c.lane = { a, b, y, z0, per, s: (k / 3) * per + len, headZ: tk.headZ * 0.01, len };
@@ -310,8 +330,8 @@ export function createTrapPeek(env) {
     else { th = Math.PI + (u - 4 * a - Math.PI * b) / b; const f = Math.PI / 2 + (th - Math.PI); x = -a + b * Math.cos(f); z = L.z0 + b * Math.sin(f); }
     return { x, z, h: Math.PI / 2 - lap * Math.PI * 2 - th };
   }
-  function placeOnLane(c, s) {
-    const L = c.lane, P = lanePose(L, s);
+  function placeOnLane(c, s, L = c.lane) {
+    const P = lanePose(L, s);
     c.node.position.set(P.x - Math.sin(P.h) * L.headZ, L.y, P.z - Math.cos(P.h) * L.headZ);
     c.node.rotation.set(0, P.h, 0);
     c.heading = P.h; c.dist = s * 100;
@@ -319,12 +339,123 @@ export function createTrapPeek(env) {
   }
   /** 문어 팔끝이 붙을 자리 — 통발 안쪽 바닥 · 벽 안으로 가둔다 */
   function clampInside(w) {
+    if (space) {
+      const l = trapBody.worldToLocal(w.clone()), d = space.sdf(l.x, l.y, l.z, false) - 0.012;   // 팔끝 굵기만큼 안쪽
+      if (d < 0) { space.normal(l.x, l.y, l.z, false, N2); l.x -= N2.x * d; l.y -= N2.y * d; l.z -= N2.z * d; }
+      return trapBody.localToWorld(l);
+    }
     if (!inner) return w;
     const l = trapBody.worldToLocal(w.clone());
     if (inner.type === 'box') { l.x = clamp(l.x, -inner.hx, inner.hx); l.z = clamp(l.z, -inner.hz, inner.hz); l.y = floorY; }
     else if (inner.type === 'round') { const d = Math.hypot(l.x, l.z); if (d > inner.R) { l.x *= inner.R / d; l.z *= inner.R / d; } l.y = floorY; }
     else { l.x = clamp(l.x, -inner.hx, inner.hx); const dz = clamp(l.z, -inner.R * 0.8, inner.R * 0.8); l.z = dz; l.y = inner.cy - Math.sqrt(Math.max(0, inner.R ** 2 - dz ** 2)); }
     return trapBody.localToWorld(l);
+  }
+
+  // ── 3D 안쪽 공간 안의 몸 — 바닥에 내려앉고 · 휜 바닥에 기울고 · 서로 밀어내 쌓이고 · 다리는 벽에 기댄다 ──
+  const UP = new THREE.Vector3(0, 1, 0), N2 = { x: 0, y: 0, z: 0 }, P3 = { x: 0, y: 0, z: 0 };
+  const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
+  const clingFactor = env.clingFactor ?? ((frac, hooked) => 0.35 + 0.9 * frac + 0.15 * Math.min(4, hooked));
+  /** 게 일부는 그물 벽 · 천장에 매달린다(사용자 결정 「실제처럼 벽 · 천장까지」) */
+  if (space?.meshy && (space.spec.type === 'box' || space.spec.type === 'vcyl' || space.spec.type === 'cone')) {
+    for (const c of crit.values()) {
+      if (!c.rig || c.kind !== 'crab' || rng() > 0.45) continue;
+      const S = space.spec;
+      let p, n;
+      // 옆벽에 서려면 몸 폭이 통 높이 안에 들어가야 한다 — 낮은 통(납작한 원형 통발)은 천장 그물에 매달린다
+      const tall = (S.y1 - S.y0) > c.rad * 1.7;
+      if (!tall) { const a = rng() * Math.PI * 2, rr = (S.R ?? Math.min(S.hx ?? 1, S.hz ?? 1)) * 0.45 * rng(); p = new THREE.Vector3(Math.cos(a) * rr, S.y1, Math.sin(a) * rr); n = new THREE.Vector3(0, -1, 0); }
+      else if (S.type === 'box') {
+        const w = Math.floor(rng() * 5);
+        if (w === 4) { p = new THREE.Vector3((rng() - 0.5) * S.hx, S.y1, (rng() - 0.5) * S.hz); n = new THREE.Vector3(0, -1, 0); }
+        else { const sx = w < 2 ? (w ? 1 : -1) : 0, sz = w >= 2 ? (w === 3 ? 1 : -1) : 0; p = new THREE.Vector3(sx ? sx * S.hx : (rng() - 0.5) * S.hx, S.y0 + (S.y1 - S.y0) * (0.45 + rng() * 0.3), sz ? sz * S.hz : (rng() - 0.5) * S.hz); n = new THREE.Vector3(-sx, 0, -sz); }
+      } else {
+        const a = rng() * Math.PI * 2, y = S.y0 + (S.y1 - S.y0) * (0.35 + rng() * 0.3);
+        const R = S.type === 'cone' ? S.Rb + (S.Rt - S.Rb) * (y - S.y0) / (S.y1 - S.y0) : S.R;
+        p = new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R); n = new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a));
+      }
+      c.wall = { p, n };
+      qA.setFromUnitVectors(UP, n); qB.setFromAxisAngle(UP, rng() * Math.PI * 2);
+      c.node.quaternion.multiplyQuaternions(qA, qB);
+      c.node.position.copy(p).addScaledVector(n, c.rig.halfHeight() + 0.006);
+    }
+  }
+  /** 통발 안 몸 하나 — 매달린 것은 제자리 · 나머지는 바닥으로 가라앉아 바닥 법선대로 기운다 */
+  function settleBody(c, dt, open) {
+    const g = c.node;
+    if (c.wall) {
+      vA.copy(c.wall.p).addScaledVector(c.wall.n, c.rig.halfHeight() + 0.006);
+      g.position.lerp(vA, 0.2);
+    } else {
+      g.position.y -= 0.4 * dt;
+      c.rig.floorNormal(space, trapBody, open, N2);
+      if (N2.y > 0.25) {
+        vA.set(N2.x, N2.y, N2.z);
+        qA.setFromUnitVectors(UP, vA); qB.setFromAxisAngle(UP, c.heading); qC.multiplyQuaternions(qA, qB);
+        g.quaternion.slerp(qC, 0.25);
+      }
+    }
+    for (let i = 0; i < 3; i++) if (c.rig.bodyPush(space, trapBody, open, P3)) { g.position.x += P3.x; g.position.y += P3.y; g.position.z += P3.z; } else break;
+  }
+  /** 몸끼리 — 겹치면 서로 밀어낸다(위로도 — 올라타 쌓인다) */
+  function separateBodies(list) {
+    const pts = list.map((c) => c.rig.bodyWorld([]));
+    trapBody.getWorldQuaternion(qA); qB.copy(qA).invert();
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      for (const a of pts[i]) for (const b of pts[j]) {
+        const d = a.p.distanceTo(b.p), m = a.r + b.r;
+        if (d >= m || d < 1e-6) continue;
+        vA.subVectors(a.p, b.p).multiplyScalar((m - d) / d * 0.5);
+        // 아래 것은 바닥에 눌려 있으니 위로 올라타는 쪽으로 조금 더
+        if (vA.y > 0 || Math.abs(vA.y) < 1e-4) vA.y += (m - d) * 0.25;
+        vB.copy(vA).applyQuaternion(qB);
+        if (!list[i].wall) list[i].node.position.add(vB);
+        if (!list[j].wall) list[j].node.position.sub(vB);
+      }
+    }
+    return pts;
+  }
+  /** 마지막 지킴 — 블록이 벽 밖이면 몸째 민다. frame이 노드 부모와 다르면(바구니) 세상 좌표 그대로 */
+  const guardTol = (sp) => (sp.meshy ? 0.006 : 0);
+  function voxGuard(c, sp, frame, open) {
+    let deep = 0;
+    for (let i = 0; i < 3; i++) {
+      deep = c.guard(sp, frame, open, guardTol(sp), P3, i === 0 ? 3 : 1);   // 둘째부터는 블록 하나하나
+      if (!deep) break;
+      vA.set(P3.x, P3.y, P3.z);
+      if (frame !== c.node.parent) { frame.getWorldQuaternion(qA); vA.applyQuaternion(qA); }
+      c.node.position.add(vA);
+      if (c.vl) { const l = vA.length(); if (l > 1e-6) { vB.copy(vA).divideScalar(l); const vn = c.vl.dot(vB); if (vn < 0) c.vl.addScaledVector(vB, -vn); } }
+    }
+    // 문어는 물렁하다 — 밀어도 안 들어가면 몸을 조금씩 오므려 맞춘다(넓어지면 다시 편다)
+    if (c.kind === 'octopus' && sp !== traySpace) {
+      c.squeeze = deep > 0.005 ? Math.max(0.5, (c.squeeze ?? 1) - 0.03) : Math.min(1, (c.squeeze ?? 1) + 0.004);
+      c.node.scale.setScalar(c.squeeze);
+    }
+  }
+  /** 바구니 위 몸통을 바닥 · 테두리 안으로(뒤집힌 등딱지 · 옆으로 누운 고기 · 새우 꼬리) — 다리 풀기 전이면 몸통만 */
+  function trayPush(c, bodyOnly = false) {
+    for (let i = 0; i < 2; i++) if (c.rig.bodyPush(traySpace, scene, false, P3)) c.node.position.add(vA.set(P3.x, P3.y, P3.z)); else break;
+    if (!bodyOnly && c.guard) voxGuard(c, traySpace, scene, false);
+  }
+  /** 다리 · 팔 — 벽 안으로(다른 몸통은 막) */
+  function solveAllLimbs(list, pts, sp, frame, open) {
+    list.forEach((c, i) => {
+      const obs = [];
+      pts.forEach((pp, j) => { if (j !== i) obs.push(...pp); });
+      c.cont = c.rig.solveLimbs(sp, frame, open, obs);
+      voxGuard(c, sp, frame, open);
+    });
+  }
+  const traySpace = makeTrapSpace({ type: 'box', hx: TRAY.x - 0.004, hz: TRAY.z - 0.004, y0: TRAY.floor, y1: 5, mesh: false });
+  // 처음 자리 — 1.5초 미리 가라앉혀 둔다(쌓인 채로 열린다) · 모든 정의가 끝난 뒤(맨 끝)에서 부른다
+  function initialSettle() {
+    const list = [...crit.values()].filter((c) => c.rig);
+    for (let k = 0; k < 45; k++) {
+      for (const c of list) { c.t += 1 / 30; animate(c, { walk: 0, startle: 0, floorY: worldFloorOfTrap(), surface: clampInside }, 1 / 30); settleBody(c, 1 / 30, false); }
+      const pts = separateBodies(list);
+      if (k % 5 === 4) solveAllLimbs(list, pts, space, trapBody, false);
+    }
   }
 
   function imgAlpha(cv) {
@@ -465,7 +596,11 @@ export function createTrapPeek(env) {
   function pour() {
     if (phase !== 'closed') return false;
     phase = 'pouring'; pourT = 0;
-    for (const c of crit.values()) c.vox?.releaseAll?.();
+    for (const c of crit.values()) {
+      c.vox?.releaseAll?.();
+      // 벽에 닿은 발끝이 많을수록 · 그물코에 걸친 발끝이 있을수록 오래 버틴다(사용자 결정 「닿은 발 수로」)
+      if (c.rig && c.hold > 0 && c.cont) c.hold = c.it.hold * clingFactor(c.cont.contacts / Math.max(1, c.cont.tips), c.cont.hooked);
+    }
     return true;
   }
 
@@ -482,11 +617,19 @@ export function createTrapPeek(env) {
     }
     return out;
   }
-  const clingersLeft = () => [...crit.values()].some((c) => c.inTrap && !c.gone);
+  const clingersLeft = () => [...crit.values()].some((c) => (c.inTrap || c.slide) && !c.gone);
 
   /** 통발에서 놓아준다 — 지금 세상 자리 그대로 떨어진다 */
   function release(c) {
-    c.inTrap = false; c.free = true; c.node.visible = true; c.lane = null;
+    c.slideLane = c.vox?.track ? c.lane : null;   // 긴 몸은 문 쪽을 볼 때까지 누운 길을 따라 돈다
+    c.inTrap = false; c.node.visible = true; c.lane = null; c.wall = null;
+    if (space && c.node.parent === trapBody) {
+      // 문을 지날 때까지는 통발 안 — 벽에 부딪히며 미끄러진다(사용자 결정 「벽에 부딪히며 문으로」)
+      c.slide = true; c.slideT = 0; c.vl.set(0.05, 0, (rng() - 0.5) * 0.04);
+      c.flipped = (c.kind === 'crab' || c.kind === 'shrimp') && rng() < 0.35;
+      return;
+    }
+    c.free = true;
     scene.attach(c.node);
     c.vel.set(0.35 + rng() * 0.4, -0.2, (rng() - 0.5) * 0.5);
     c.spin.set((rng() - 0.5) * 7, (rng() - 0.5) * 3, (rng() - 0.5) * 7);
@@ -555,6 +698,7 @@ export function createTrapPeek(env) {
     if (baitCage) baitCage.rotation.y += dt * 0.6;
 
     const trayList = [...crit.values()].filter((c) => !c.gone && c.onTray);
+    const inList = [];
     for (const c of crit.values()) {
       if (c.gone) continue;
       c.t += dt;
@@ -565,13 +709,25 @@ export function createTrapPeek(env) {
         animate(c, { held: true, startle: 0.3 }, dt);
         continue;
       }
+      if (c.slide) { slideInTrap(c, dt); continue; }
       if (c.inTrap) {
-        // 그물 안 — 조금씩 움직인다(단지 속은 보이지 않는다)
+        // 그물 안 — 조금씩 움직인다
+        if (c.rig) {
+          if (phase === 'closed' && !c.wall && !isPot) wanderRig(c, dt);
+          // 단지 속 문어는 팔을 바짝 말아 웅크린다(빨판을 붙일 자리가 없다)
+          const curl = c.kind === 'octopus' ? (isPot ? 1 : 0.45) : 0;
+          animate(c, { walk: phase === 'closed' ? c.walk : 0, grip: c.kind === 'octopus' && phase === 'closed' && !isPot, floorY: worldFloorOfTrap(), startle: Math.max(c.startle, curl), surface: clampInside, coil: isPot && c.kind === 'octopus' ? env.potCoil ?? 2.2 : 0 }, dt);
+          settleBody(c, dt, false);
+          inList.push(c);
+          continue;
+        }
         if (phase === 'closed' && !isPot) wanderInTrap(c, dt);
+        if (c.guard && space) voxGuard(c, space, trapBody, false);
         if (c.lane) continue;   // 길 위 몸은 placeOnLane이 그렸다(쏟기 동안은 그 자세 그대로 기운다)
         animate(c, { walk: phase === 'closed' ? c.walk : 0, grip: c.kind === 'octopus' && phase === 'closed', floorY: worldFloorOfTrap(), startle: Math.max(c.startle, c.kind === 'octopus' ? 0.45 : 0), surface: clampInside }, dt);   // 좁은 통 안 문어는 팔을 더 말아 웅크린다
         continue;
       }
+      if (!c.inTrap && !c.slide && g.scale.x < 1) { c.squeeze = Math.min(1, g.scale.x + dt * 1.2); g.scale.setScalar(c.squeeze); }   // 나오면 오므렸던 몸을 편다
       if (c.free) {
         // 떨어진다 — 중력 · 구름 · 바구니 테두리
         c.vel.y -= 9.8 * dt;
@@ -586,10 +742,12 @@ export function createTrapPeek(env) {
             c.heading = g.rotation.y;
             g.rotation.set(c.flipped ? Math.PI : 0, c.heading, 0);
             if (c.flipped) c.flipT = 1 + rng() * 0.7;
+            if (c.vox?.track) slitherInit(c, 1 / 30);   // 내려앉는 그 틀에 몸을 바구니 안 호로
+            else if (c.rig) trayPush(c);   // 뒤집혀 떨어진 등딱지가 바닥 밑에 묻히지 않게
             ev.push({ type: 'out', id: c.it.id });
           }
         }
-        animate(c, { startle: 1, walk: 0, floorY: TRAY.floor }, dt);
+        if (!c.head) animate(c, { startle: 1, walk: 0, floorY: TRAY.floor }, dt);   // 막 내려앉은 긴 몸은 호 자세 그대로
         continue;
       }
       if (c.onTray) {
@@ -597,7 +755,7 @@ export function createTrapPeek(env) {
         if (r === 'escape') { c.gone = true; g.parent?.remove(g); ev.push({ type: 'escape', id: c.it.id }); continue; }
         // 서로 겹치지 않게
         for (const o of trayList) {
-          if (o === c || o.gone) continue;
+          if (o === c || o.gone || c.head || o.head) continue;   // 긴 몸은 머리로 비켜 간다(뿌리를 밀면 몸이 통째로 밀린다)
           tmp.subVectors(g.position, o.node.position); tmp.y = 0;
           const d = tmp.length(), min = (c.rad + o.rad) * 0.55;
           if (d > 1e-4 && d < min) { tmp.multiplyScalar((min - d) / d * 0.5); g.position.add(tmp); o.node.position.sub(tmp); }
@@ -605,7 +763,114 @@ export function createTrapPeek(env) {
         if (c.over <= 0 && !c.head) keepInTray(c);
       }
     }
+    // 통발 안 — 서로 밀어 쌓이고 · 다리는 벽 · 다른 몸에 기댄다
+    if (inList.length) {
+      const pts = separateBodies(inList);
+      solveAllLimbs(inList, pts, space, trapBody, false);
+    }
+    // 바구니 위 — 다리 없는 몸(장어)도 테두리 · 바닥 안으로
+    for (const c of trayList) if (!c.rig && c.guard && !c.gone && hold.id !== c.it.id) voxGuard(c, traySpace, scene, false);
+    // 바구니 위 — 다리가 바닥 · 테두리 안으로
+    const trayRig = trayList.filter((c) => c.rig && !c.gone && hold.id !== c.it.id);
+    if (trayRig.length) {
+      // 몸통은 바닥 위로(뒤집힌 등딱지 · 옆으로 누운 고기 · 새우 꼬리)
+      for (const c of trayRig) trayPush(c, true);
+      const pts = trayRig.map((c) => c.rig.bodyWorld([]));
+      trayRig.forEach((c, i) => {
+        const obs = [];
+        pts.forEach((pp, j) => { if (j !== i) obs.push(...pp); });
+        c.cont = c.rig.solveLimbs(traySpace, scene, false, obs, 1);
+        voxGuard(c, traySpace, scene, false);
+      });
+    }
+    if (debugOn) { dbgT -= dt; if (dbgT <= 0) { dbgT = 0.25; drawDebug(); } }
     return ev;
+  }
+
+  /** 통발 안 몸 — 가끔 방향을 틀고 조금 걷는다(높이 · 기울기는 settleBody가) */
+  function wanderRig(c, dt) {
+    c.timer -= dt;
+    if (c.timer <= 0) { c.timer = 1 + rng() * 2; c.walk = rng() < 0.5 ? 1 : 0; c.wanderDir = rng() < 0.5 ? -1 : 1; if (rng() < 0.3) c.heading += (rng() - 0.5) * 1.2; }
+    const v = c.kind === 'crab' ? 0.03 : c.kind === 'snail' ? 0.006 : 0.018;
+    if (c.walk) moveAlong(c, v * c.wanderDir, dt, c.kind === 'crab' ? Math.PI / 2 : 0);
+  }
+
+  /** 문 쪽 끝(통발 좌표 x) */
+  function doorX() {
+    const S = space.spec;
+    return S.type === 'box' || S.type === 'tube' ? S.hx : S.type === 'pot' ? S.L / 2 : (S.R ?? S.Rb);
+  }
+  /** 긴 몸(장어)은 머리가 문을 향해 기어 나가고 몸은 머리가 지나온 길을 밟는다(볼록한 안쪽이라 길이 벽을 뚫지 않는다) */
+  function slideTrack(c, dt) {
+    const tk = c.vox.track, hz = tk.headZ * 0.01, len = tk.len * 0.01, g = c.node;
+    if (!c.sh) c.sh = { x: g.position.x + Math.sin(c.heading) * hz, z: g.position.z + Math.cos(c.heading) * hz, v: 0 };
+    const H = c.sh, ex = doorX();
+    H.v = Math.min(0.32, H.v + dt * 0.7);
+    let want = Math.atan2(ex + 3 - H.x, -H.z);
+    // 문이 등 뒤 · 옆이면 누운 길을 따라 돈다(바깥으로 크게 돌면 벽을 뚫는다) — 문이 앞쪽에 오면 그쪽으로 꺾는다
+    if (c.slideLane && Math.abs(angDiff(want, c.heading)) > 1.0) {
+      const L = c.slideLane;
+      L.s += H.v * dt;
+      placeOnLane(c, L.s, L);
+      const P = lanePose(L, L.s);
+      H.x = P.x; H.z = P.z;
+      if (c.slideT > 5) c.slideLane = null;
+      return;
+    }
+    c.slideLane = null;
+    want = Math.atan2(ex + 3 - H.x, -H.z);   // 문 너머 멀리(지나쳐 맴돌지 않게)
+    c.heading += clamp(angDiff(want, c.heading), -H.v / 0.05 * dt, H.v / 0.05 * dt);   // 도는 반지름 ≥ 5cm
+    H.x += Math.sin(c.heading) * H.v * dt; H.z += Math.cos(c.heading) * H.v * dt;
+    c.dist += H.v * dt * 100;
+    g.position.set(H.x - Math.sin(c.heading) * hz, g.position.y, H.z - Math.cos(c.heading) * hz);
+    g.rotation.set(0, c.heading, 0);
+    // 좁은 통 안이라 몸을 크게 흔들지 않는다(물결이 크면 벽을 뚫는다)
+    c.vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 0, track: true, dist: c.dist, heading: c.heading }, dt);
+    if (H.x > ex + len * 0.6 || c.slideT > 5) {
+      trapBody.getWorldQuaternion(qA);
+      scene.attach(g);
+      c.vel.set(Math.sin(c.heading) * H.v, 0, Math.cos(c.heading) * H.v).applyQuaternion(qA);
+      c.spin.set(0, (rng() - 0.5) * 0.6, 0);
+      c.slide = false; c.free = true; c.sh = null;
+    }
+  }
+
+  /** 쏟는 동안 통발 안 — 중력(통발 좌표) · 벽에 부딪히고 미끄러져 문으로 나간다 */
+  function slideInTrap(c, dt) {
+    const g = c.node;
+    c.slideT += dt;
+    if (c.vox?.track) { slideTrack(c, dt); return; }
+    trapBody.getWorldQuaternion(qA); qB.copy(qA).invert();
+    vA.set(0, -9.8, 0).applyQuaternion(qB);
+    c.vl.addScaledVector(vA, dt);
+    g.position.addScaledVector(c.vl, dt);
+    let hit = false;
+    for (let i = 0; i < 3; i++) {
+      let px, py, pz;
+      if (c.rig) { if (!c.rig.bodyPush(space, trapBody, true, P3)) break; px = P3.x; py = P3.y; pz = P3.z; }
+      else {
+        const r = c.rad * 0.3, d = space.sdf(g.position.x, g.position.y + r, g.position.z, true) - r;
+        if (d >= 0) break;
+        space.normal(g.position.x, g.position.y + r, g.position.z, true, N2); px = -N2.x * d; py = -N2.y * d; pz = -N2.z * d;
+      }
+      g.position.x += px; g.position.y += py; g.position.z += pz;
+      const l = Math.hypot(px, py, pz) || 1;
+      vB.set(px / l, py / l, pz / l);
+      const vn = c.vl.dot(vB);
+      if (vn < 0) c.vl.addScaledVector(vB, -vn * 1.15);
+      hit = true;
+    }
+    if (hit) c.vl.multiplyScalar(Math.max(0, 1 - 2.5 * dt));   // 바닥 · 벽에 쓸린다
+    // 벽 · 천장에서 떨어진 몸은 구르며 바로 선다
+    if (c.rig) { qA.setFromAxisAngle(UP, c.heading); g.quaternion.slerp(qA, Math.min(1, dt * 3)); }
+    if (c.rig) { animate(c, { startle: 1, walk: 0, floorY: -9 }, dt); c.cont = c.rig.solveLimbs(space, trapBody, true, []); voxGuard(c, space, trapBody, true); }
+    else { animate(c, { startle: 1, walk: 0, floorY: -9 }, dt); if (c.guard) voxGuard(c, space, trapBody, true); }
+    if (space.exited(g.position.x, g.position.y, g.position.z) || c.slideT > 3) {
+      scene.attach(g);
+      c.vel.copy(c.vl).applyQuaternion(qA);
+      c.spin.set((rng() - 0.5) * 4, (rng() - 0.5) * 2, (rng() - 0.5) * 4);
+      c.slide = false; c.free = true;
+    }
   }
 
   /** 바구니 위 한 마리 — 종류마다 · 손이 오면 */
@@ -698,24 +963,33 @@ export function createTrapPeek(env) {
    * 바구니 위 장어 — 머리만 바구니 안쪽(테두리에서 몸 굵기만큼)에 가두고 몸은 머리가 지나온 길을 밟는다.
    * 테두리가 가까우면 머리가 안쪽으로 굽어 돈다(돌 수 있는 만큼만 — 몸이 접히지 않게) → 몸 전체가 바구니 안에 남는다.
    */
+  /** 바구니에 내려앉은 긴 몸 — 몸을 바구니 안 둥근 호로 눕혀 둔다(머리가 지나온 길 = 호 · 몸 전체가 테두리 안) */
+  function slitherInit(c, dt) {
+    const tk = c.vox.track, hz = tk.headZ * 0.01, r = tk.r * 0.01, g = c.node;
+    const len = tk.len * 0.01, mg = r * 2.5 + r;
+    const Rc = clamp(len / (1.2 * Math.PI), r * 3, Math.min(TRAY.x, TRAY.z) - mg);
+    const cx = clamp(g.position.x, -TRAY.x + mg + Rc, TRAY.x - mg - Rc), cz = clamp(g.position.z, -TRAY.z + mg + Rc, TRAY.z - mg - Rc);
+    let th = rng() * Math.PI * 2;
+    const dir = rng() < 0.5 ? 1 : -1;
+    for (let q = 0; q <= len; q += 0.006) {
+      th += dir * 0.006 / Rc;
+      c.heading = Math.atan2(Math.cos(th) * dir, -Math.sin(th) * dir);
+      c.dist += 0.6;
+      c.vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 0, track: true, dist: c.dist, heading: c.heading }, dt);
+    }
+    c.head = { x: cx + Rc * Math.sin(th), z: cz + Rc * Math.cos(th) };
+    g.position.set(c.head.x - Math.sin(c.heading) * hz, TRAY.floor + r * 0.35, c.head.z - Math.cos(c.heading) * hz);
+    g.rotation.set(0, c.heading, 0);
+  }
   function slither(c, dt, hp, hd) {
     const tk = c.vox.track, hz = tk.headZ * 0.01, r = tk.r * 0.01, g = c.node;
-    if (!c.head) {
-      // 내려앉은 자리 — 머리 자리를 잡고 몸을 곧게 펴 둔다(길을 몸길이만큼 미리 밟는다)
-      c.head = { x: clamp(g.position.x + Math.sin(c.heading) * hz, -TRAY.x + r * 3, TRAY.x - r * 3), z: clamp(g.position.z + Math.cos(c.heading) * hz, -TRAY.z + r * 3, TRAY.z - r * 3) };
-      const len = tk.len * 0.01;
-      // 바구니 가운데 쪽을 보게(뒤로 뻗은 몸이 테두리 밖으로 나가지 않게)
-      c.heading = Math.atan2(-c.head.x, -c.head.z) + (rng() - 0.5) * 0.6;
-      const back = Math.min(len, Math.hypot(c.head.x, c.head.z) + 0.25);
-      c.head.x -= Math.sin(c.heading) * (len - back); c.head.z -= Math.cos(c.heading) * (len - back);
-      for (let q = -len; q <= 0; q += 0.006) { c.dist += 0.6; c.vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 0, track: true, dist: c.dist, heading: c.heading }, dt); }
-    }
+    if (!c.head) slitherInit(c, dt);
     const H = c.head, m = r * 2.5, scared = hp && hd < 0.2;
     c.timer -= dt;
     if (c.timer <= 0) { c.timer = 0.6 + rng(); c.turn = (rng() - 0.5) * 2.0; }
     let turn = c.turn;
     // 앞을 내다보고 테두리에 닿을 것 같으면 안쪽으로 꺾는다
-    const look = 0.08, ax = H.x + Math.sin(c.heading) * look, az = H.z + Math.cos(c.heading) * look;
+    const look = 0.14, ax = H.x + Math.sin(c.heading) * look, az = H.z + Math.cos(c.heading) * look;
     if (Math.abs(ax) > TRAY.x - m || Math.abs(az) > TRAY.z - m) turn = clamp(angDiff(Math.atan2(-H.x, -H.z), c.heading) * 4, -2.6, 2.6);
     if (scared) turn += clamp(angDiff(Math.atan2(H.x - hp.x, H.z - hp.z), c.heading) * 2, -1.5, 1.5);   // 손에서 멀어지는 쪽으로
     // 다른 것에 머리가 닿을 것 같으면 비켜 간다(몸끼리 뚫고 지나가지 않게)
@@ -725,11 +999,21 @@ export function createTrapPeek(env) {
       if (d < 0.09 + (o.head ? 0 : o.rad * 0.4)) turn += clamp(angDiff(Math.atan2(-dx, -dz), c.heading) * 3, -2, 2);
     }
     const v = scared ? 0.13 : 0.06;
-    c.heading += clamp(turn, -v / 0.05, v / 0.05) * dt;   // 도는 반지름 ≥ 5cm(몸이 접히지 않게)
-    H.x = clamp(H.x + Math.sin(c.heading) * v * dt, -TRAY.x + m, TRAY.x - m);
-    H.z = clamp(H.z + Math.cos(c.heading) * v * dt, -TRAY.z + m, TRAY.z - m);
-    c.dist += v * dt * 100;
-    g.position.set(H.x - Math.sin(c.heading) * hz, TRAY.floor, H.z - Math.cos(c.heading) * hz);
+    const h0 = c.heading, hTry = h0 + clamp(turn, -v / 0.05, v / 0.05) * dt;   // 도는 반지름 ≥ 5cm(몸이 접히지 않게)
+    let nx = clamp(H.x + Math.sin(hTry) * v * dt, -TRAY.x + m, TRAY.x - m), nz = clamp(H.z + Math.cos(hTry) * v * dt, -TRAY.z + m, TRAY.z - m);
+    let mx = nx - H.x, mz = nz - H.z, md = Math.hypot(mx, mz);
+    // 머리 방향은 실제로 간 쪽 — 제자리에서 돌면 지나온 길과 어긋나 몸 전체가 머리를 축으로 휘둘린다
+    if (md < v * dt * 0.98) {
+      if (md < v * dt * 0.2) {
+        // 모서리에 끼었다 — 안쪽으로 한 걸음(길이 꺾여도 몸은 그 꺾인 길을 밟는다)
+        const a = Math.atan2(-H.x, -H.z);
+        nx = H.x + Math.sin(a) * v * dt; nz = H.z + Math.cos(a) * v * dt; mx = nx - H.x; mz = nz - H.z; md = Math.hypot(mx, mz);
+      }
+      c.heading = Math.atan2(mx, mz);
+    } else c.heading = hTry;
+    H.x = nx; H.z = nz;
+    c.dist += md * 100;
+    g.position.set(H.x - Math.sin(c.heading) * hz, TRAY.floor + r * 0.35, H.z - Math.cos(c.heading) * hz);   // 배지느러미가 바닥에 묻히지 않게
     g.rotation.set(0, c.heading, 0);
     c.vox.anim(c.t, { walk: 1, swim: 0, startle: scared ? 0.8 : 0, water: 0, track: true, dist: c.dist, heading: c.heading }, dt);
   }
@@ -737,7 +1021,7 @@ export function createTrapPeek(env) {
   /** 복셀 생물 애니메이션(없으면 판 그림은 살짝 숨 쉬듯) */
   function animate(c, m, dt) {
     if (c.vox) {
-      c.vox.anim(c.t, { walk: m.walk ?? 0, swim: 0, startle: m.startle ?? 0, water: 0, held: !!m.held, dist: c.dist, heading: 0, face: m.face ?? 0, grip: !!m.grip, floorY: m.floorY, surface: m.surface }, dt);
+      c.vox.anim(c.t, { walk: m.walk ?? 0, swim: 0, startle: m.startle ?? 0, water: 0, held: !!m.held, dist: c.dist, heading: 0, face: m.face ?? 0, grip: !!m.grip, floorY: m.floorY, surface: m.surface, coil: m.coil ?? 0 }, dt);
       return;
     }
     const s = 1 + Math.sin(c.t * (m.held ? 8 : 3)) * (m.held || m.startle ? 0.05 : 0.02);
@@ -766,8 +1050,64 @@ export function createTrapPeek(env) {
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
   }
 
+  // ── 검수 — 안쪽 모양(파랑) · 충돌 점(초록) · 벽 밖 블록(빨강) (사용자 결정 「넣기」) ──
+  let debugOn = false, dbgT = 0, dbgG = null;
+  const dbgPts = (arr, color, size) => {
+    const geo = new THREE.BufferGeometry().setFromPoints(arr);
+    return new THREE.Points(geo, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthTest: false, transparent: true, opacity: 0.85 }));
+  };
+  let shapePts = null;
+  function shapeCloud() {
+    if (shapePts || !space) return shapePts;
+    const [x0, y0, z0, x1, y1, z1] = space.box(), st = 0.012, arr = [];
+    for (let x = x0 - st; x <= x1 + st; x += st) for (let y = y0 - st; y <= y1 + st; y += st) for (let z = z0 - st; z <= z1 + st; z += st) {
+      if (Math.abs(space.sdf(x, y, z, false)) < 0.006) arr.push(new THREE.Vector3(x, y, z));
+    }
+    shapePts = dbgPts(arr, 0x4aa8ff, 1.5);
+    return shapePts;
+  }
+  function drawDebug() {
+    if (dbgG) { scene.remove(dbgG); dbgG.traverse((o) => { if (o.isPoints && o !== shapePts) { o.geometry.dispose(); o.material.dispose(); } }); }
+    dbgG = new THREE.Group(); dbgG.renderOrder = 999;
+    const sc = shapeCloud();
+    if (sc && trapG.visible) { trapBody.add(sc); }
+    const col = [], bad = [];
+    for (const c of crit.values()) {
+      if (c.gone || !c.vox) continue;
+      if (c.rig) { col.push(...c.rig.points([])); for (const b of c.rig.bodyWorld([])) col.push(b.p); }
+      const inT = c.inTrap || c.slide;
+      const sp = inT ? space : (c.onTray ? traySpace : null), fr = inT ? trapBody : scene;
+      if (sp) bad.push(...outsideVoxels(THREE, c.node, sp, fr, !!c.slide, sp.meshy ? 0.007 : 0.001).out);
+    }
+    if (col.length) dbgG.add(dbgPts(col, 0x5cff7a, 3));
+    if (bad.length) dbgG.add(dbgPts(bad, 0xff3030, 4));
+    scene.add(dbgG);
+  }
+  function setDebug(on) {
+    debugOn = !!on;
+    if (!debugOn) { if (dbgG) scene.remove(dbgG); if (shapePts) shapePts.parent?.remove(shapePts); dbgG = null; }
+    else { dbgT = 0; drawDebug(); }
+  }
+  /** 검수 — 통발 안 · 바구니 위 생물 블록 중 벽 밖으로 나간 수 */
+  function outsideStats() {
+    const per = [];
+    let out = 0, total = 0;
+    for (const c of crit.values()) {
+      if (c.gone || !c.vox) continue;
+      const inT = c.inTrap || c.slide;
+      const sp = inT ? space : (c.onTray ? traySpace : null);
+      if (!sp) continue;
+      const r = outsideVoxels(THREE, c.node, sp, inT ? trapBody : scene, !!c.slide, sp.meshy ? 0.007 : 0.001);
+      out += r.out.length; total += r.total;
+      per.push({ id: c.it.id, kind: c.kind, out: r.out.length, total: r.total, wall: !!c.wall, inTrap: inT });
+    }
+    return { out, total, per };
+  }
+
+  initialSettle();
+
   return {
-    canvas, render, rotate, hover, pick, holdItem, putBack, remove, showingUnder, behindDeg, pour, shake, clingersLeft, screenOf, dispose,
+    canvas, render, rotate, hover, pick, holdItem, putBack, remove, showingUnder, behindDeg, pour, shake, clingersLeft, screenOf, dispose, setDebug, outsideStats,
     /** 복셀로 선 것의 수(검증) */
     voxCount: () => [...crit.values()].filter((c) => c.vox).length,
     get isPot() { return isPot; },
