@@ -785,7 +785,9 @@ export class ForageGamePanel extends DraggablePanel {
       startle = s.pull.phase === 'calm' ? 0 : 1; held = held || this.holding; face = 0;
     }
     this.voxPrev = { ...this.voxAt };
-    v.step(this.lastDtMs / 1000, { longPx: this.voxLong, dxPx, face, walk, startle, held, open, threat });
+    const scene0 = this.scene;
+    const drew = v.step(this.lastDtMs / 1000, { longPx: this.voxLong, dxPx, face, walk, startle, held, open, threat });
+    if (!drew && scene0.textures.exists(this.voxKey)) return;   // 12fps — 새로 찍은 틀에만 옮긴다
     const e = v.extent();
     this.dispW = e.w; this.dispH = e.h;
     const scene = this.scene;

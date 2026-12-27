@@ -1314,7 +1314,9 @@ const voxU = { uSurf: fishMat.uniforms.uSurf, uWater: fishMat.uniforms.uWater, u
 /** 복셀 블록 재질에 물속 비침(굴절 자리 · 물빛 · 깊이 디더)을 넣는다 — 옛 고기 셰이더와 같은 식 */
 function voxUnderwater(mat) {
   if (mat.userData.uw) return; mat.userData.uw = true;
-  mat.onBeforeCompile = (sh) => {
+  const prev = mat.onBeforeCompile;   // 409(2) 복셀 재질의 매끈한 법선 단계를 살린다
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
     Object.assign(sh.uniforms, voxU);
     sh.vertexShader = 'uniform float uSurf; varying float vDepthU;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wP = vec4(transformed, 1.);
@@ -1333,7 +1335,7 @@ function useVoxFish(id) {
   VF = null; fishMesh.add(gaffWound); fishVoxG.visible = false;
   if (!VOXF || !id) return;
   let c = null;
-  try { c = VOXF.build({ id, isFish: true, sizeCm: 30 }); } catch (e) { c = null; }
+  try { c = VOXF.build({ id, isFish: true, sizeCm: 30, stepHz: 0 }); } catch (e) { c = null; }
   if (!c || !c.fish) return;
   c.anim(0, { walk: 0, swim: 0, startle: 0, water: 1, held: false, dist: 0, heading: 0 }, 0.016);
   // 몸 상자 — 블록 가운데를 훑는다(InstancedMesh는 Box3가 칸을 보지 않는다)

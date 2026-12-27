@@ -32,7 +32,8 @@ export interface TrapPeekApi {
   /** 문 열고 들어 기울인다 */
   pour(): boolean;
   /** 흔든다 — 붙어 있던 것이 떨어지면 true */
-  shake(gain01: number): boolean;
+  /** 409(2) mode = 좌우 흔들기 · 거꾸로 위아래 탁탁 털기 */
+  shake(gain01: number, mode?: 'lateral' | 'tap'): boolean;
   clingersLeft(): boolean;
   screenOf(id: string): { x: number; y: number } | null;
   voxCount(): number;

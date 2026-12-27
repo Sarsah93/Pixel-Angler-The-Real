@@ -42,6 +42,6 @@ export function createCreatureFactory(env: {
   THREE: unknown;
   artOf: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
 }): {
-  build(spec: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string }): VoxCreature | null;
+  build(spec: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string; stepHz?: number }): VoxCreature | null;
   has(id: string, isFish?: boolean): boolean;
 };

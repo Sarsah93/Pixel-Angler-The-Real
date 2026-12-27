@@ -15,7 +15,7 @@
 
 import Phaser from 'phaser';
 import {
-  type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, resolveLegal, getCreatureById, FISH_DATABASE,
+  type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
   trapClingHold, slipperyGrabChance,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
@@ -372,10 +372,11 @@ export class TrapPeekPanel extends DraggablePanel {
     this.drag.moved += Math.abs(dx) + Math.abs(dy);
     this.drag.x = p.x; this.drag.y = p.y;
     if (this.mode !== 'trap' && this.mode !== 'held') return;
-    // 기울인 통발 — 좌우로 세게 끌면 흔들린다(그물에 붙어 버티던 것이 떨어진다)
+    // 기울인 통발 — 좌우로 세게 끌면 흔들리고, 위아래로 끌면 거꾸로 들고 탁탁 턴다(409(2) — 단지는 털기가, 곧은 관은 좌우가 잘 듣는다)
     if (this.mode === 'trap' && this.api.phase === 'pouring' && this.api.clingersLeft()) {
-      if (this.api.shake(potShakeGain(dx))) playSfx('work_step', { gain: 0.6, pitch: 1.2 });
-      this.api.rotate(dx * 0.3, dy);
+      const sh = trapShape(this.opts), kind = sh === 'pot' ? 'pot' : sh === 'pvc' ? 'pvc' : 'net', mode = potShakeMode(dx, dy);
+      if (this.api.shake(potShakeGain(dx, dy, kind), mode)) playSfx('work_step', { gain: 0.6, pitch: 1.2 });
+      this.api.rotate(dx * 0.3, mode === 'tap' ? 0 : dy);
       return;
     }
     this.api.rotate(dx, dy);
@@ -494,7 +495,7 @@ export class TrapPeekPanel extends DraggablePanel {
   devRotate(dx: number, dy: number): void { this.api?.rotate(dx, dy); }
   devDecide(what: 'keep' | 'release'): void { this.decide(what); }
   devBehind(id: string): number { return this.api?.behindDeg(id) ?? -1; }
-  devShakePot(n: number): boolean { let out = false; for (let i = 0; i < n; i++) out = this.api?.shake(potShakeGain(200)) || out; return out; }
+  devShakePot(n: number, tap = false): boolean { let out = false; const sh = trapShape(this.opts), kind = sh === 'pot' ? 'pot' : sh === 'pvc' ? 'pvc' : 'net'; for (let i = 0; i < n; i++) out = this.api?.shake(tap ? potShakeGain(0, 200, kind) : potShakeGain(200, 0, kind), tap ? 'tap' : 'lateral') || out; return out; }
   devPour(): void { this.pour(); }
   devPhase(): string { return this.api?.phase ?? 'none'; }
   devVoxCount(): number { return this.api?.voxCount() ?? 0; }

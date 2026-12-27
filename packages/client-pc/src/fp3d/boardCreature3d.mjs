@@ -94,9 +94,15 @@ export function createBoardCreature(env) {
     yawG.position.copy(pos);
     yawG.rotation.y = heading;
     c.anim(t, { walk: m.walk ?? 0, swim: 0, startle: m.startle ?? 0, water: 0, held: !!m.held, dist, heading: 0, floorY: 0, open: m.open ?? 1, threat: m.threat ?? 0 }, dt);
+    // 409(2) 12fps — 그림은 1초에 12번만 새로 찍는다(캔버스 크기가 바뀌면 바로). 찍었으면 true(판이 텍스처를 그때만 옮긴다)
+    const tk = Math.floor(t * 12);
+    if (tk === drawnTk && CW === drawnCW) return false;
+    drawnTk = tk; drawnCW = CW;
     placeCam();
     renderer.render(scene, camera);
+    return true;
   }
+  let drawnTk = -1, drawnCW = -1;
 
   function placeCam() {
     const target = yawG.localToWorld(new THREE.Vector3(0, 0, 0));

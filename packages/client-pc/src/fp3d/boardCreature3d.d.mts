@@ -12,7 +12,8 @@ export interface BoardCreatureApi {
   canvas: HTMLCanvasElement;
   readonly size: number;
   creature: VoxCreature;
-  step(dt: number, m: BoardCreatureMotion): void;
+  /** 그림을 새로 찍었으면 true(12fps) */
+  step(dt: number, m: BoardCreatureMotion): boolean;
   extent(): { w: number; h: number };
   cStart(dir: number): void;
   dispose(): void;

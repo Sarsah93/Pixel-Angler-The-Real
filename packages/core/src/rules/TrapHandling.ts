@@ -339,8 +339,27 @@ export function octopusEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'sizeC
 }
 
 /** 단지형 통발(속이 안 보임) — 흔들어 빼낼 때 한 번 흔든 양(px)으로 쌓이는 몫. 1이 되면 문어가 미끄러져 나온다 */
-export function potShakeGain(dxPx: number): number {
-  return Math.min(0.18, Math.abs(dxPx) / 220);
+export function potShakeGain(dxPx: number, dyPx = 0, trap: PotShakeTrap = 'net'): number {
+  const mode = potShakeMode(dxPx, dyPx);
+  if (mode === 'tap') return Math.min(0.22, Math.abs(dyPx) / 180) * POT_SHAKE_FACTOR[trap].tap;
+  return Math.min(0.18, Math.abs(dxPx) / 220) * POT_SHAKE_FACTOR[trap].lateral;
+}
+
+/** 흔드는 통발 모양 — 문어 단지(목이 좁고 속이 둥근 질그릇) · PVC 단지(곧은 관) · 그 밖의 그물 통발 */
+export type PotShakeTrap = 'pot' | 'pvc' | 'net';
+/**
+ * 409(2) 흔드는 방향(사용자 결정 「흔드는 방향도」) — 좌우로 흔들기(lateral) · 거꾸로 들고 위아래로 탁탁 털기(tap).
+ * 실제로 문어 단지는 둥근 속에 문어가 몸을 끼워 버티므로 옆으로 돌리는 것보다 거꾸로 들고 털어야 빠진다(중력 + 충격).
+ * 곧은 PVC 관은 옆으로 흔들면 몸이 관을 따라 미끄러져 잘 나오고, 털기는 조금 덜 듣는다. 그물 통발은 옆 흔들기가 기본.
+ */
+export const POT_SHAKE_FACTOR: Readonly<Record<PotShakeTrap, { lateral: number; tap: number }>> = {
+  pot: { lateral: 0.65, tap: 1.35 },
+  pvc: { lateral: 1.15, tap: 0.9 },
+  net: { lateral: 1, tap: 0.8 },
+};
+/** 끈 방향으로 흔드는 방식 — 세로가 가로보다 크면 털기 */
+export function potShakeMode(dxPx: number, dyPx = 0): 'lateral' | 'tap' {
+  return Math.abs(dyPx) > Math.abs(dxPx) * 1.2 ? 'tap' : 'lateral';
 }
 
 // ─────────────────────────────────────────────

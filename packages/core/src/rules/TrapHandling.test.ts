@@ -2,7 +2,7 @@
  * 408차 — 통발 손맛: 던지기 · 바닥 · 끌어 올리기 · 고르기.
  */
 import { describe, it, expect } from 'vitest';
-import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
+import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, potShakeMode, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
@@ -142,6 +142,11 @@ describe('408(2) 작은 3D 창 판정', () => {
   it('단지 흔들기 몫 · 무게 짐작', () => {
     expect(potShakeGain(0)).toBe(0);
     expect(potShakeGain(1000)).toBeCloseTo(0.18);
+    // 409(2) 흔드는 방향 — 문어 단지는 거꾸로 털기가 좌우 흔들기보다 잘 듣고, 곧은 PVC 관은 좌우가 낫다
+    expect(potShakeMode(10, 40)).toBe('tap');
+    expect(potShakeMode(40, 10)).toBe('lateral');
+    expect(potShakeGain(0, 200, 'pot')).toBeGreaterThan(potShakeGain(200, 0, 'pot'));
+    expect(potShakeGain(200, 0, 'pvc')).toBeGreaterThan(potShakeGain(0, 200, 'pvc'));
     expect(trapWeightHint(2.0, 1.2)).toBe('heavy');
     expect(trapWeightHint(0.4, 1.2)).toBe('some');
     expect(trapWeightHint(0.05, 1.2)).toBe('light');
