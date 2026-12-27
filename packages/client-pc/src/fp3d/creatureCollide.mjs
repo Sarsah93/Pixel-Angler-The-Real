@@ -203,7 +203,28 @@ export function makeColliderRig(THREE, vox, opts = {}) {
   /** 다른 자세(쏟기 · 숨기)로 넘어갈 때 — 지난 틀 자세 기억을 지운다 */
   function forgetPose() { for (const R of rig) for (const g of R.joints) g.userData.pq = null; }
 
-  return { chains: rig.length, forgetPose, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
+  /** 409(10) 다리 R의 끝을 세상 점 target에 — 끝 쪽 관절부터 겨눠 돌린다(그물코에 걸린 발 · 엉킨 다리). 팽팽하면 곧게 펴진다 */
+  function reachTip(R, target, iters = 5) {
+    const J = R.joints, n = J.length;
+    root.updateMatrixWorld(true);
+    for (let it = 0; it < iters; it++) {
+      for (let k = n - 2; k >= 0; k--) {
+        J[k].getWorldPosition(tmpC); J[n - 1].getWorldPosition(tmpA).sub(tmpC); tmpB.copy(target).sub(tmpC);
+        if (tmpA.lengthSq() < 1e-10 || tmpB.lengthSq() < 1e-10) continue;
+        qW.setFromUnitVectors(tmpA.normalize(), tmpB.normalize());
+        rotateWorld(J[k], qW);
+      }
+      if (J[n - 1].getWorldPosition(tmpA).distanceTo(target) < 0.001) break;
+    }
+  }
+  /** 다리 R의 뿌리(세상) · 길이(m) */
+  function limbSpan(R, hip) {
+    root.updateMatrixWorld(true);
+    let L = 0; R.joints[0].getWorldPosition(hip); tmpA.copy(hip);
+    for (let k = 1; k < R.joints.length; k++) { R.joints[k].getWorldPosition(tmpB); L += tmpA.distanceTo(tmpB); tmpA.copy(tmpB); }
+    return L;
+  }
+  return { chains: rig.length, limbs: rig, reachTip, limbSpan, forgetPose, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
 }
 
 /**
