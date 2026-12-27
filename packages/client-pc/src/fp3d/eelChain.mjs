@@ -109,5 +109,13 @@ export function createEelChain(o) {
   function point(i, out) { out.x = P[i * 3]; out.y = P[i * 3 + 1]; out.z = P[i * 3 + 2]; return out; }
   /** 이번 틀에 움직인 거리 중 가장 큰 것(잠들기 판정) */
   function maxSpeed() { let m = 0; for (let i = 0; i < n * 3; i += 3) m = Math.max(m, Math.hypot(P[i] - Q[i], P[i + 1] - Q[i + 1], P[i + 2] - Q[i + 2])); return m; }
-  return { n, seg, R, place, steer, step, point, maxSpeed };
+  /**
+   * 409(5) 점 하나를 4×4 행렬(열 우선 16칸)로 옮긴다 — 지금 · 앞 틀 둘 다(속도는 그대로 따라간다).
+   * 통발을 들어 기울이는 동안 안에 든 몸을 통발과 함께 옮긴다(옮기지 않으면 틀마다 5 ~ 8cm 움직이는 통발 벽이 몸을 쓸고 지나갔다)
+   */
+  function carry(i, e) {
+    for (const A of [P, Q]) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
+      A[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
+  }
+  return { n, seg, R, place, steer, step, point, maxSpeed, carry };
 }

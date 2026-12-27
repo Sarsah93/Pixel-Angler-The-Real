@@ -163,19 +163,35 @@ export function createCreatureFactory(env) {
     const kneeLocalTip = knee.worldToLocal(tmpW.setFromMatrixPosition(tip.matrixWorld).clone());
     const beta0 = Math.atan2(kneeLocalTip.y, kneeLocalTip.x) + knee.rotation.z * 0; // 무릎 틀 기준
     const kneeBase = knee.rotation.z, hipBase = { y: hip.rotation.y, z: hip.rotation.z };
+    // 409(5) 마디마다 쉬는 회전 — 틀마다 되돌린다(충돌 풀이가 마디를 아무 축으로나 돌려 둔 몫이 쌓여 다리가 153°까지 비틀렸다)
+    const restRot = joints.map((j) => j.rotation.clone());
+    // 한 번에 다 되돌리면 벽을 피해 둔 몫까지 지워 다리가 통발 벽을 3cm 뚫었다 — 박자마다 35%씩만 돌아간다(쌓이지는 않는다)
+    const restore = (all) => { for (let k = 1; k < joints.length; k++) { const r = joints[k].rotation, q = restRot[k], f = all ? 1 : 0.35; r.x += (q.x - r.x) * f; r.y += (q.y - r.y) * f; if (k !== kneeIdx) r.z += (q.z - r.z) * f; r.x = q.x + clamp(r.x - q.x, -ROLL_LIM, ROLL_LIM); r.y = q.y + clamp(r.y - q.y, -ROLL_LIM, ROLL_LIM); } };
+    const ROLL_LIM = 0.8;   // 409(5) 벽 · 바닥에 밀린 다리가 제 축으로 비틀려 쌓이지 않게(구석에서 마디가 60 ~ 100° 돌아 무릎이 앞뒤로 꺾였다 · 0.5는 벽을 피할 몫이 모자라 무릎이 아래로 접혔다)
+    const YAW_LIM = 1.15;   // 409(5) 엉덩이는 쉬는 방향에서 ±66°까지만 돈다 — 목표가 몸 반대편에 가면 다리가 몸 밑을 지나 반대쪽으로 뻗었다
     return {
       rest: pTip.clone(), hipPos: pHip.clone(), L1, L2, hipBase,
       /** 몸 좌표 목표로 */
       solve(T) {
+        restore();
         const dx = T.x - pHip.x, dz = T.z - pHip.z, dy = T.y - pHip.y;
-        const yaw = Math.atan2(-dz, dx), d = Math.hypot(dx, dz), D = clamp(Math.hypot(d, dy), Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
+        const raw = Math.atan2(-dz, dx), yaw = hipBase.y + clamp(Math.atan2(Math.sin(raw - hipBase.y), Math.cos(raw - hipBase.y)), -YAW_LIM, YAW_LIM);
+        const d = Math.hypot(dx, dz) * Math.max(0.2, Math.cos(yaw - raw)), D = clamp(Math.hypot(d, dy), Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
         const alpha = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
         const a = Math.atan2(dy, d) + alpha;
         const gamma = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
         hip.rotation.set(0, yaw, a);
         knee.rotation.z = -(Math.PI - gamma) - beta0;
       },
-      reset() { hip.rotation.y = hipBase.y; hip.rotation.z = hipBase.z; knee.rotation.z = kneeBase; },
+      /** 목표가 엉덩이에서 닿을 수 있고 · 쉬는 방향 쪽(몸 반대편이 아님)인가 */
+      reachable(T) {
+        const dx = T.x - pHip.x, dz = T.z - pHip.z, dy = T.y - pHip.y;
+        const raw = Math.atan2(-dz, dx), off = Math.abs(Math.atan2(Math.sin(raw - hipBase.y), Math.cos(raw - hipBase.y)));
+        return Math.hypot(dx, dz, dy) < (L1 + L2) * 0.97 && off < YAW_LIM;
+      },
+      reset() { restore(true); hip.rotation.y = hipBase.y; hip.rotation.z = hipBase.z; knee.rotation.z = kneeBase; },
+      /** 충돌 풀이 · 부드럽게 따라가기 뒤 매 틀 — 비틀림 한계만(그림 박자 사이에 풀이가 4 ~ 5번 돌며 쌓였다) */
+      clampTwist() { for (let k = 1; k < joints.length; k++) { const r = joints[k].rotation, q = restRot[k]; r.x = q.x + clamp(r.x - q.x, -ROLL_LIM, ROLL_LIM); r.y = q.y + clamp(r.y - q.y, -ROLL_LIM, ROLL_LIM); joints[k].userData.pq?.copy(joints[k].quaternion); } },
     };
   }
 
@@ -183,16 +199,23 @@ export function createCreatureFactory(env) {
   function makeGait(root, body, legs, stepLen, groupOf) {
     const feet = legs.map((L) => ({ L, w: null, from: null, to: null, t: 1 }));
     const world = (p) => body.localToWorld(p.clone());
+    const gW = new THREE.Vector3(); let lastRoot = null;
     return {
       update(dt, active, lift) {
         root.updateMatrixWorld(true);
         const anyStepping = (g) => feet.some((f) => f.t < 1 && groupOf(f.L) === g);
+        // 409(5) 몸이 한 틀에 크게 옮겨지면(쏟아져 떨어짐 · 집어 올림 · 내려놓음) 박아 둔 발끝을 그 자리에 두지 않는다
+        root.getWorldPosition(gW);
+        const jump = lastRoot && gW.distanceTo(lastRoot) > stepLen * 1.5;
+        lastRoot = (lastRoot ?? new THREE.Vector3()).copy(gW);
         for (const f of feet) {
           const want = world(f.L.ik.rest);
           // 409(4) 발끝은 바닥 위 — 쉬는 자세의 끝이 바닥 밑(꽃게 1.5cm)이라 발끝 칸이 바닥에 묻혔다
           root.worldToLocal(want); want.y = Math.max(want.y, VS * 0.6); root.localToWorld(want);
           if (!f.w) f.w = want.clone();
-          if (!active) { f.w.copy(want); f.t = 1; }
+          if (!active || jump) { f.w.copy(want); f.t = 1; }
+          // 409(5) 몸이 돌아 박힌 발끝이 닿지 않거나 몸 반대편으로 넘어가면 — 차례를 기다리지 않고 곧장 발을 든다(다리가 몸 밑으로 꼬였다)
+          else if (f.t >= 1 && !f.L.ik.reachable(body.worldToLocal(f.w.clone()))) { f.from = f.w.clone(); f.to = want.clone(); f.t = 0; }
           if (f.t >= 1 && f.w.distanceTo(want) > stepLen && !anyStepping(1 - groupOf(f.L))) { f.from = f.w.clone(); f.to = want.clone().addScaledVector(want.clone().sub(f.w).normalize(), stepLen * 0.4); f.t = 0; }
           if (f.t < 1) { f.t = Math.min(1, f.t + dt / 0.14); f.w.lerpVectors(f.from, f.to, f.t); f.w.y += Math.sin(f.t * Math.PI) * lift; }
           const local = body.worldToLocal(f.w.clone());
@@ -239,8 +262,8 @@ export function createCreatureFactory(env) {
       // 손바닥(장절)은 옆으로 납작하고 위아래로 높다 — 고정 손가락은 아랫모서리에서 이어지고, 움직이는 손가락은 윗모서리 관절에서 위아래로 열린다
       const ch = limb(body, [sd * 3.5 * s, 0.25 * s, 2.7 * s], [0, side(0.85), 0.22], [
         [3.4 * cs, 0.6 * cs, 0.72 * cs, 0.55 * cs, 0.68 * cs, null, (t, y, z, oy) => (oy > 0 && h3(Math.round(t * 18), 0, sd) > 0.6 ? C.col.merusSpot : C.col.merus)],
-        [1.9 * cs, 0.66 * cs, 0.7 * cs, 0.72 * cs, 0.76 * cs, [0, -sd * 1.15, 0.05], (t, y, z) => spots(t, y, z, C.col.carpus, C.col.handSpot, 0.8)],
-        [3.9 * cs, 1.2 * cs, 0.6 * cs, 1.05 * cs, 0.55 * cs, [0, -sd * 0.75, -0.12], (t, y, z, oy) => (oy < 0 ? C.col.handUnder : spots(t, y, z, C.col.hand, C.col.handSpot, 0.8))],
+        [1.9 * cs, 0.66 * cs, 0.7 * cs, 0.72 * cs, 0.76 * cs, [0, -sd * 1.0, 0.05], (t, y, z) => spots(t, y, z, C.col.carpus, C.col.handSpot, 0.8)],   // 409(5) 덜 접는다 — 두 집게 손가락이 몸 앞에서 X자로 엇갈렸다(끝이 마주 닿는 데까지만)
+        [3.9 * cs, 1.2 * cs, 0.6 * cs, 1.05 * cs, 0.55 * cs, [0, -sd * 0.55, -0.12], (t, y, z, oy) => (oy < 0 ? C.col.handUnder : spots(t, y, z, C.col.hand, C.col.handSpot, 0.8))],
       ]);
       ch[3].parent.rotation.x += sd * 0.28;   // 손바닥을 바깥으로 살짝 눕혀 움직이는 손가락이 위 · 바깥으로 열린다
       P.claws.push({ j: ch[0], by: ch[0].rotation.y, bz: ch[0].rotation.z, sd });
@@ -266,7 +289,7 @@ export function createCreatureFactory(env) {
     }
     for (const L of P.legs) L.ik = makeLegIK(body, L.joints, 1);
     const gait = makeGait(root, body, P.legs, C.width * 0.12, (L) => (L.i + (L.sd > 0 ? 0 : 1)) % 2);
-    return { root, body, rad: C.width * 0.95, walkV: C.width * 0.9, swimV: C.width * 2.2, canSwim: true, sideways: true, pinchy: true,
+    return { root, body, rad: C.width * 0.95, walkV: C.width * 0.9, swimV: C.width * 2.2, canSwim: true, sideways: true, pinchy: true, parts: P, clampTwist: () => { for (const L of P.legs) L.ik.clampTwist(); },
       anim(t, M, dt) {
         const idle = 1 - Math.max(M.walk, M.swim);
         gait.update(dt, M.swim < 0.5 && !M.held, C.width * 0.04);
@@ -487,7 +510,28 @@ export function createCreatureFactory(env) {
         fr.updateMatrixWorld(true);
       }
     }
-    return { root, body, rad: O.mantle * 2.6, walkV: O.mantle * 0.8, swimV: O.mantle * 3, canSwim: true, jet: true, armLen: armLen,
+    /**
+     * 409(5) 단단한 것 지킴 — push(관절 세상 자리, 굵기, 밀 몫 out)가 참이면 그 관절을 밀 몫만큼 옮기도록 앞 마디를 돌린다.
+     * 바구니 바닥만 보던 팔이 테두리 벽을 뚫고 나갔다(사용자 스크린샷) — 벽 · 바닥 · 바깥 땅을 다 본다. 마디마다 한 틀 0.35rad 상한(튐 막기)
+     */
+    const sgW = new THREE.Vector3(), sgP = new THREE.Vector3();
+    function solidGuard(push) {
+      root.updateMatrixWorld(true);
+      const sc = root.getWorldScale(fgB).y;
+      let n = 0;
+      for (const A of arms) for (let i = 0; i < A.joints.length; i++) {
+        A.joints[i].getWorldPosition(fgA);
+        if (!push(fgA, A.R[i] * sc, sgP)) continue;
+        const fr = i === 0 ? A.base : A.joints[i - 1];
+        const tl = fr.worldToLocal(sgW.copy(fgA).add(sgP)).normalize();
+        fr.rotation.y += clamp(Math.atan2(-tl.z, tl.x), -0.35, 0.35);
+        fr.rotation.z += clamp(Math.asin(clamp(tl.y, -1, 1)), -0.35, 0.35);
+        fr.updateMatrixWorld(true);
+        n++;
+      }
+      return n;
+    }
+    return { root, body, rad: O.mantle * 2.6, walkV: O.mantle * 0.8, swimV: O.mantle * 3, canSwim: true, jet: true, armLen: armLen, solidGuard,
       /** 팔끝 닻 — 붙은 팔 수(빨판으로 버티는 힘) */
       gripCount: () => arms.filter((A) => A.anchor).length,
       releaseAll() { arms.forEach((A) => { A.anchor = null; A.cool = 0; }); },
@@ -583,7 +627,7 @@ export function createCreatureFactory(env) {
   function snailFrom(S) {
     const root = new THREE.Group(), shellG = pivot(root), soft = pivot(root);
     const k = Math.log(1 / S.shrink) / (Math.PI * 2), C = (t) => { const e = Math.exp(-k * t); return [S.R0 * e * Math.cos(t), S.HS * (1 - e), S.R0 * e * Math.sin(t)]; }, rT = (t) => S.r0 * Math.exp(-k * t);
-    const tubeT = (x, y, z) => { let phi = Math.atan2(z, x); if (phi < 0) phi += Math.PI * 2; for (let n = 0; n < 7; n++) { const t = phi + n * Math.PI * 2, [cx, cy, cz] = C(t); if (Math.hypot(x - cx, y - cy, z - cz) <= rT(t)) return t; } return null; };
+    const tubeT = (x, y, z) => { let phi = Math.atan2(z, x); if (phi < 0) phi += Math.PI * 2; for (let n = -1; n < 7; n++) { const t = phi + n * Math.PI * 2; if (t < -1.0) continue; const [cx, cy, cz] = C(t); if (Math.hypot(x - cx, y - cy, z - cz) <= rT(t)) return t; } return null; };
     const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
     const tangent = (t) => V3(C(t + 0.01)).sub(V3(C(t))).normalize();
     // 관 단면 틀 — 바깥(감김 축에서 먼 쪽) · 위(꼭지 쪽)
@@ -600,16 +644,28 @@ export function createCreatureFactory(env) {
     }
     const inSpine = (x, y, z) => { for (const sp of spineAt) { const px = x - sp.b[0], py = y - sp.b[1], pz = z - sp.b[2], t = px * sp.d[0] + py * sp.d[1] + pz * sp.d[2]; if (t < 0 || t > sp.len) continue; if (Math.hypot(px - t * sp.d[0], py - t * sp.d[1], pz - t * sp.d[2]) <= Math.max(VS * 0.55, sp.r * (1 - t / sp.len * 0.6))) return true; } return false; };
     // 입구가 아래 · 앞(+z), 꼭지가 위 · 뒤를 보게 세운다
-    const apC = V3(C(0)), apN = tangent(0).negate(), apex = V3(C(Math.PI * 12));
-    const q1 = new THREE.Quaternion().setFromUnitVectors(apN, new THREE.Vector3(0, -0.93, 0.36).normalize());
-    const a1 = apex.clone().sub(apC).applyQuaternion(q1), nDown = new THREE.Vector3(0, -0.93, 0.36).normalize();
+    // 409(5) 입구는 관을 비스듬히 자른 면이다 — 관에 수직으로 자르면 입구가 옆을 보고, 그 입구를 아래로 돌리면 감김 축이 누워
+    //  껍데기가 옆으로 누운 덩어리가 되고 입구 밑에 큰 틈이 생겼다(발이 기둥처럼 길어짐). 실제 소라 입구는 밑면을 비스듬히 본다.
+    const apC = V3(C(0)), T0 = tangent(0), R0v = new THREE.Vector3(1, 0, 0).addScaledVector(T0, -T0.x).normalize();
+    const apN = new THREE.Vector3(0, -1, 0).addScaledVector(R0v, 0.4).addScaledVector(T0, -0.45).normalize(), apex = V3(C(Math.PI * 12));
+    const beyond = (p) => (p.x - apC.x) * apN.x + (p.y - apC.y) * apN.y + (p.z - apC.z) * apN.z;   // + = 입구 면 바깥(잘려 나감)
+    const q1 = new THREE.Quaternion().setFromUnitVectors(apN, new THREE.Vector3(0, -0.97, 0.24).normalize());
+    const a1 = apex.clone().sub(apC).applyQuaternion(q1), nDown = new THREE.Vector3(0, -0.97, 0.24).normalize();
     const ah = a1.clone().addScaledVector(nDown, -a1.dot(nDown)), want = new THREE.Vector3(0, 1, -1).addScaledVector(nDown, -new THREE.Vector3(0, 1, -1).dot(nDown));
     const roll = Math.atan2(new THREE.Vector3().crossVectors(ah, want).dot(nDown), ah.dot(want));
     const q = new THREE.Quaternion().setFromAxisAngle(nDown, roll).multiply(q1), qi = q.clone().invert();
+    // 409(5) 가시는 입구 면 밑으로 내려가지 않는다 — 아랫줄 가시 끝이 입구보다 낮아 몸이 나오면 껍데기가 발 위 3cm에 기둥처럼 떠 있었다
+    //  (실제 소라는 입구 둘레 밑면이 평평해 기어갈 때 입구 테가 바닥 바로 위에 온다)
+    for (let i = spineAt.length - 1; i >= 0; i--) {
+      const sp = spineAt[i], depth = (len) => new THREE.Vector3(sp.b[0] + sp.d[0] * len, sp.b[1] + sp.d[1] * len, sp.b[2] + sp.d[2] * len).sub(apC).applyQuaternion(q).dot(nDown) + sp.r;
+      const lim = -S.r0 * 0.25;
+      if (depth(0) > lim) { spineAt.splice(i, 1); continue; }
+      if (depth(sp.len) > lim) { let lo = 0, hi = sp.len; for (let it = 0; it < 12; it++) { const m = (lo + hi) / 2; if (depth(m) > lim) hi = m; else lo = m; } sp.len = lo; if (sp.len < VS) spineAt.splice(i, 1); }
+    }
     // 세운 뒤의 범위 — 가장 낮은 점을 바닥(y = 0)에
     let yMin = 1e9; const bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
     const grow = (p, r) => { const w = p.clone().sub(apC).applyQuaternion(q); yMin = Math.min(yMin, w.y - r); bb[0] = Math.min(bb[0], w.x - r); bb[1] = Math.min(bb[1], w.y - r); bb[2] = Math.min(bb[2], w.z - r); bb[3] = Math.max(bb[3], w.x + r); bb[4] = Math.max(bb[4], w.y + r); bb[5] = Math.max(bb[5], w.z + r); };
-    for (let t = 0; t < Math.PI * 14; t += 0.08) grow(V3(C(t)), rT(t) + VS);
+    for (let t = -1.0; t < Math.PI * 14; t += 0.08) grow(V3(C(t)), rT(t) + VS);
     for (const sp of spineAt) grow(new THREE.Vector3(sp.b[0] + sp.d[0] * sp.len, sp.b[1] + sp.d[1] * sp.len, sp.b[2] + sp.d[2] * sp.len), sp.r + VS);
     const lift = -yMin;
     const Lp = new THREE.Vector3();
@@ -618,72 +674,113 @@ export function createCreatureFactory(env) {
     const apW = new THREE.Vector3(0, lift, 0);   // 세운 뒤 입구 가운데(세상) = (0, lift, 0) — apC를 원점으로 옮겼다
     const ext = Math.max(-bb[0], bb[3], -bb[2], bb[5]);
     sculpt(shellG, [bb[0], bb[1] + lift, bb[2], bb[3], bb[4] + lift, bb[5]], (x, y, z) => {
-      const p = toLocal(x, y, z), t = tubeT(p.x, p.y, p.z);
-      if (t !== null) { if (t < hollowT) { const [cx, cy, cz] = C(t); if (Math.hypot(p.x - cx, p.y - cy, p.z - cz) < rT(t) * 0.74) return false; } return true; }
+      const p = toLocal(x, y, z);
+      const b = beyond(p);
+      if (b > 0) return false;   // 입구 면 바깥은 잘려 나간다(밑면이 그 면에 맞춰 평평하다)
+      const t = tubeT(p.x, p.y, p.z);
+      if (t !== null) { if (b > -S.r0 * 1.6 && t < hollowT + 0.6) { const [cx, cy, cz] = C(t); if (Math.hypot(p.x - cx, p.y - cy, p.z - cz) < rT(t) * 0.72) return false; } return true; }   // 입구 안쪽은 빈 굴
       return inSpine(p.x, p.y, p.z);
     }, (x, y, z) => {
       const p = toLocal(x, y, z), t = tubeT(p.x, p.y, p.z);
       if (t === null) return S.col.spine;
       const [cx, cy, cz] = C(t), r = Math.hypot(p.x - cx, p.y - cy, p.z - cz);
-      if (t < hollowT && r < rT(t) * 0.86) return shade(S.col.lip, 1 - (t / hollowT) * 0.55);   // 입구 안쪽 — 진주빛 · 깊을수록 어둡게
+      const bd = -beyond(p);
+      if (bd < S.r0 * 1.7 && t < hollowT + 0.6 && r < rT(t) * 0.86) return shade(S.col.lip, 1 - clamp(bd / (S.r0 * 1.7), 0, 1) * 0.55);   // 입구 안쪽 · 입구 테 — 진주빛 · 깊을수록 어둡게
+      if (bd < VS * 1.5) return shade(S.col.lip, 0.8);   // 입구 둘레 밑면(테)
       const { Rr, Up } = frame(t), off = new THREE.Vector3(p.x - cx, p.y - cy, p.z - cz), psi = Math.atan2(off.dot(Up), off.dot(Rr));
       const band = Math.floor((psi + Math.PI) / (Math.PI * 2) * S.bands) % 2 === 0, growth = Math.floor(t * S.growth) % 3 === 0;
       return S.color(vnoise(p.x / (VS * 3), p.y / (VS * 3), p.z / (VS * 3)), band, growth);
     });
-    // 무른 몸 — 발(바닥면) · 머리(주둥이 · 더듬이 둘 · 눈) · 발옆 촉수 · 등 뒤 뚜껑
-    const fl = S.r0 * 2.6, fw = S.r0 * 0.95, fh = Math.max(S.r0 * 0.28, VS * 1.6);
-    const footG = pivot(soft, [0, 0, S.r0 * 0.15]);
-    sculpt(footG, [-fw - 1, 0, -fl - 1, fw + 1, fh + 1, fl + 1], (x, y, z) => y >= VS * 0.5 && (x / fw) ** 2 + (z / fl) ** 2 + ((y - VS * 0.5) / fh) ** 2 <= 1 && z > -fl * 0.85,
-      (x, y, z, ox, oy) => (oy < 0 ? S.col.sole : vnoise(x / (VS * 2), 3, z / (VS * 2)) > 0.62 ? S.col.footSpot : S.col.foot));
-    const epi = [];
-    for (const sd of [-1, 1]) for (let q2 = 0; q2 < 4; q2++) { const ep = pivot(footG, [sd * fw * 0.92, fh * 0.75, fl * (0.35 - q2 * 0.32)], [0, sd > 0 ? -0.2 : -(Math.PI - 0.2), 0.3]); limb(ep, [0, 0, 0], [0, 0, 0], [[S.r0 * 0.45, S.r0 * 0.05, S.r0 * 0.05, S.r0 * 0.02, S.r0 * 0.02, null, () => S.col.foot]]); epi.push(ep); }
-    const headG = pivot(footG, [0, fh * 1.1, fl * 0.75]);
-    sculpt(headG, [-fw * 0.6, -fh, -0.4, fw * 0.6, fh * 1.4, fl * 0.5], (x, y, z) => (x / (fw * 0.45)) ** 2 + ((y - fh * 0.2) / (fh * 0.8)) ** 2 + (z / (fl * 0.32)) ** 2 <= 1, () => shade(S.col.foot, 1.08));
-    const tents = [];
-    for (const sd of [-1, 1]) {
-      const tp = pivot(headG, [sd * fw * 0.3, fh * 0.6, fl * 0.12], [0, -Math.PI / 2 + sd * 0.5, 0.45]);
-      limb(tp, [0, 0, 0], [0, 0, 0], [[S.R0 * 0.85, S.r0 * 0.07, S.r0 * 0.07, S.r0 * 0.025, S.r0 * 0.025, null, () => shade(S.col.foot, 1.15)]]);
-      const eyeS = pivot(headG, [sd * fw * 0.42, fh * 0.5, fl * 0.05], [0, 0, 0]);
-      sculpt(eyeS, [-0.5, -0.2, -0.5, 0.5, S.r0 * 0.3, 0.5], (x, y, z) => Math.hypot(x, z) <= Math.max(VS * 0.55, S.r0 * 0.07) && y >= 0 && y <= S.r0 * 0.22, (x, y) => (y > S.r0 * 0.15 ? 0x101010 : S.col.foot));
-      tents.push(tp);
-    }
-    // 뚜껑 — 두꺼운 원판(볼록) · 소용돌이 무늬
-    const opR = S.r0 * 0.5, opG = pivot(root);   // 실제 소라 뚜껑 — 입구보다 조금 작고 두껍게 볼록 · 대부분 껍데기 뒤 밑에 숨는다
-    sculpt(opG, [-opR - 0.5, -0.5, -opR - 0.5, opR + 0.5, opR * 0.5, opR + 0.5], (x, y, z) => { const r = Math.hypot(x, z); return r <= opR && y >= 0 && y <= Math.max(VS * 0.6, S.r0 * 0.4 * Math.sqrt(Math.max(0, 1 - (r / opR) ** 2))); },
-      (x, y, z) => { const r = Math.hypot(x, z), f = (Math.log(r + 0.2) * S.opSpiral + Math.atan2(z, x) / (Math.PI * 2) + 10) % 1; return r < opR * 0.22 ? S.col.opCore : f < 0.22 ? S.col.opGroove : S.col.op; });
-    // 뚜껑 자리 둘 — 기어갈 때(발 뒤 등) · 움츠렸을 때(입구를 막음 · 바깥을 본다)
-    const opBack = { p: new THREE.Vector3(0, fh * 0.95, S.r0 * 0.15 - fl * 0.5), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6, 0, 0)) };
-    const opShut = { p: apW.clone().addScaledVector(nDown, S.r0 * 0.05), q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nDown) };
     // 409(4) 실제 칸의 가장 낮은 곳을 바닥에 — 범위를 가시 끝 · 관 둘레 + 칸 하나로 넉넉히 잡아 소라가 바닥에서 5mm 떠 있었다
     let seat = 0;
     { shellG.updateMatrixWorld(true); const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(); let lo = Infinity;
       shellG.traverse((o) => { if (!o.isInstancedMesh) return; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); v3.setFromMatrixPosition(m4); root.worldToLocal(v3); lo = Math.min(lo, v3.y); } });
       if (isFinite(lo)) seat = Math.max(0, lo - VS / 2); }
+    const apE = apW.clone(); apE.y -= seat;   // 409(5) 껍데기를 바닥에 내려놓았을 때의 입구 가운데(잘린 밑면 기준)
+    // 409(5) 무른 몸 다시(사용자 사진 셋 — 「뿔소라를 잘 모르는 것 같아서」):
+    //  옛 몸은 껍데기보다 긴 민달팽이 같은 발 · 긴 더듬이 · 가시 같은 옆 촉수가 껍데기 밖으로 뻗고 껍데기는 그 위에 떠 있었다.
+    //  실제 소라: 기거나 바위에 붙을 때 보이는 것은 입구 밑의 짧고 넓은 발(바닥 = 주황 흡착면 · 옆 = 크림색에 갈색 줄)과 앞의 주둥이(입 — 주황 갈색 주름) ·
+    //  짧은 더듬이 둘뿐이다(내장 · 생식소는 껍데기 안). 발은 입구에서 바로 나와 바닥에 퍼지고, 껍데기는 그 발 위에 얹힌다.
+    //  뚜껑(두껍고 흰 석회질 · 소용돌이 · 가운데 갈색)은 발 뒤 등에 붙어 다니다, 만지거나 떼어 내거나 쏟으면 몸을 당겨 입구를 막는다.
+    const ra = S.r0, fh = Math.max(ra * 0.34, VS * 2.2), fl = ra * 1.25, fw = ra * 0.86, zf = ra * 0.22;
+    const apR = apE.clone().add(new THREE.Vector3(0, fh, 0));   // 몸이 나왔을 때(껍데기를 fh만큼 들어 올린) 입구 가운데
+    const footG = pivot(soft, [0, 0, 0]);
+    sculpt(footG, [-fw - 1, 0, zf - fl - 1, fw + 1, apR.y + ra, zf + fl + 1], (x, y, z) => {
+      if (y < VS * 0.5) return false;
+      // 입구 면 위로는 껍데기 안 — 조금만 들어가고 자른다(껍데기 벽을 뚫고 나오지 않게)
+      if ((x - apR.x) * nDown.x + (y - apR.y) * nDown.y + (z - apR.z) * nDown.z < -VS * 1.2) return false;
+      const k = clamp((y - VS * 0.5) / Math.max(VS, apR.y - VS * 0.5), 0, 1), shrink = 1 - 0.32 * k;   // 바닥에서 넓게 퍼지고 입구 쪽으로 좁아진다
+      const edge = y < fh * 0.45 ? Math.sqrt(clamp(0.35 + y / (fh * 0.45) * 0.65, 0, 1)) : 1;   // 바닥 가장자리는 둥글게
+      return (x / (fw * shrink * edge)) ** 2 + ((z - zf) / (fl * shrink * edge)) ** 2 <= 1;
+    }, (x, y, z, ox, oy) => {
+      if (oy < 0 || y < VS * 1.1) return S.col.sole;   // 흡착면
+      const streak = vnoise(x / (VS * 1.5), y / (VS * 5), z / (VS * 1.5)) > 0.66;   // 세로로 긴 갈색 줄
+      return streak ? S.col.footSpot : shade(S.col.foot, 0.92 + vnoise(x / VS, y / VS, z / VS) * 0.16);
+    });
+    // 옆 촉수(상족 촉수) — 껍데기 테 밑에서 짧게 삐죽
+    const epi = [];
+    for (const sd of [-1, 1]) for (let q2 = 0; q2 < 3; q2++) {
+      const zz = zf + fl * (0.25 - q2 * 0.38), xx = sd * fw * 0.8 * Math.sqrt(Math.max(0.15, 1 - ((zz - zf) / fl) ** 2));
+      const ep = pivot(footG, [xx, fh * 0.85, zz], [0, sd > 0 ? -0.15 : -(Math.PI - 0.15), 0.25]);
+      limb(ep, [0, 0, 0], [0, 0, 0], [[ra * 0.2, ra * 0.05, ra * 0.05, ra * 0.025, ra * 0.025, null, () => S.col.tent]]);
+      epi.push(ep);
+    }
+    // 더듬이 둘만 — 발 앞 끝 위에서 짧게(사용자 「눈으로 추정되는 검정색 점 두 개 없애고 · 주둥이처럼 길게 튀어나온 것도 제거 · 수염만 두 개 작게」)
+    const headG = pivot(footG, [0, fh * 0.8, zf + fl * 0.8]);
+    const tents = [];
+    for (const sd of [-1, 1]) {
+      const tp = pivot(headG, [sd * fw * 0.22, 0, 0], [0, -Math.PI / 2 + sd * 0.5, 0.25]);
+      limb(tp, [0, 0, 0], [0, 0, 0], [[ra * 0.4, ra * 0.06, ra * 0.06, ra * 0.025, ra * 0.025, null, () => S.col.tent]]);
+      tents.push(tp);
+    }
+    // 뚜껑 — 입구보다 조금 작은 원판 · 소라는 두껍게 볼록한 석회질(흰 바탕 · 소용돌이 홈 · 가운데 갈색) · 보말은 얇은 각질(갈색)
+    const opR = ra * 0.86, opT = Math.max(VS * 0.6, ra * S.opThick), opG = pivot(root);
+    sculpt(opG, [-opR - 0.5, -0.5, -opR - 0.5, opR + 0.5, opT + 0.5, opR + 0.5], (x, y, z) => { const r = Math.hypot(x, z); return r <= opR && y >= 0 && y <= Math.max(VS * 0.6, opT * Math.sqrt(Math.max(0, 1 - (r / opR) ** 2))); },
+      (x, y, z, ox, oy) => {
+        if (oy < 0) return S.col.opIn;   // 발에 붙는 안쪽 면
+        const r = Math.hypot(x, z), f = (Math.log(r + 0.2) * S.opSpiral + Math.atan2(z, x) / (Math.PI * 2) + 10) % 1;
+        if (r < opR * 0.2 && Math.hypot(x - opR * 0.08, z) < opR * 0.2) return S.col.opCore;
+        return f < 0.2 ? S.col.opGroove : shade(S.col.op, 0.94 + vnoise(x / VS, 1, z / VS) * 0.12);
+      });
+    // 뚜껑 자리 둘 — 몸이 나왔을 때(발 뒤 등 · 뒤 위를 본다) · 움츠렸을 때(입구를 막고 바깥을 본다)
+    const opBack = { p: new THREE.Vector3(0, fh * 0.95, zf - fl * 0.62), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.95, 0, 0)) };
+    const opShut = { p: apE.clone().addScaledVector(nDown, -opT * 0.35), q: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), nDown) };
     let out = 0;
+    const inDir = nDown.clone().negate();   // 움츠릴 때 무른 몸이 들어가는 쪽(입구 안)
     return { root, body: shellG, rad: ext * 1.1, walkV: S.R0 * 0.35, swimV: S.R0 * 0.35, canSwim: false, clings: true,
+      /** 지금 몸이 나온 정도(0 = 뚜껑으로 막음 · 1 = 발 · 머리 다 나옴) */
+      outness: () => out,
       anim(t, M) {
-        out = lerp(out, M.walk * (1 - M.startle) * (M.held ? 0 : 1), 0.12);
-        const o = Math.max(0.001, out);
-        // 몸이 나오면 껍데기는 발 위로 올라타 앞뒤로 흔들리고 · 움츠리면 입구 쪽으로 당겨 들어간다
-        soft.scale.setScalar(Math.max(0.001, 0.15 + o * 0.85)); soft.position.copy(apW).multiplyScalar(1 - o); soft.position.y -= lift * (1 - o) * 0.3;
+        // 나오기는 천천히(조심스레 · 약 2 ~ 3초) · 들어가기는 빠르게(건드리면 바로) — 들거나 놀라거나 막혀 있으면(M.shut) 닫는다
+        const want = M.held || M.shut || M.startle > 0.3 ? 0 : 1;
+        out += (want - out) * (want > out ? 0.05 : 0.4);
+        const o = clamp(out, 0, 1), crawl = M.walk * o;
         soft.visible = o > 0.04;
-        shellG.position.y = fh * o * 0.85 - seat * (1 - o); shellG.position.z = -S.r0 * 0.25 * o;
-        shellG.rotation.z = Math.sin(t * 1.6) * 0.05 * o; shellG.rotation.x = -0.05 * o + Math.sin(t * 2.6) * 0.02 * o;
-        footG.scale.z = 1 + Math.sin(t * 3) * 0.04 * o;
-        tents.forEach((tp, i) => { tp.rotation.z = 0.45 + Math.sin(t * 2.1 + i * 2) * 0.22; tp.rotation.y = (i ? 1 : -1) * 0.5 - Math.PI / 2 + Math.sin(t * 1.3 + i) * 0.18; });
-        epi.forEach((ep, i) => { ep.rotation.z = 0.3 + Math.sin(t * 3 + i) * 0.2; });
-        // 뚜껑 — 나오면 등 뒤, 움츠리면 입구로(껍데기와 함께 움직인다)
+        // 무른 몸은 입구 안쪽으로 당겨 들어가며 작아진다
+        soft.scale.setScalar(Math.max(0.001, 0.25 + o * 0.75));
+        soft.position.copy(apE).addScaledVector(inDir, ra * 0.5).multiplyScalar(1 - o);
+        // 껍데기 — 발이 나온 만큼 위로 얹히고 · 기는 동안 앞뒤 좌우로 살짝 흔들린다(닫히면 가시 · 입구 테가 바닥에)
+        shellG.position.y = fh * o - seat; shellG.position.z = 0;
+        shellG.rotation.z = Math.sin(t * 1.6) * 0.04 * crawl; shellG.rotation.x = Math.sin(t * 2.6) * 0.02 * crawl;
+        // 발 — 기는 동안 앞뒤로 물결(근육 파동)
+        footG.scale.z = 1 + Math.sin(t * 3) * 0.04 * crawl;
+        headG.rotation.y = Math.sin(t * 0.9) * 0.18 * (0.3 + crawl * 0.7);
+        tents.forEach((tp, i) => { tp.rotation.z = 0.25 + Math.sin(t * 2.1 + i * 2) * 0.15; tp.rotation.y = (i ? 1 : -1) * 0.5 - Math.PI / 2 + Math.sin(t * 1.3 + i) * 0.15; });
+        epi.forEach((ep, i) => { ep.rotation.z = 0.25 + Math.sin(t * 3 + i) * 0.15; });
+        // 뚜껑 — 나오면 발 뒤 등, 움츠리면 입구로(껍데기와 함께 움직인다)
         const shutK = 1 - o;
-        const p = opBack.p.clone().multiplyScalar(0.15 + o * 0.85).lerp(opShut.p.clone().add(shellG.position), shutK);
+        const p = opBack.p.clone().lerp(opShut.p.clone().add(shellG.position).add(new THREE.Vector3(0, seat, 0)), shutK);
         opG.position.copy(p); opG.quaternion.copy(opBack.q).slerp(opShut.q, shutK);
       } };
   }
-  const TURBO = { R0: 2.5, r0: 2.8, HS: 7.6, shrink: 0.45, spines: 1, opSpiral: 2.2, bands: 14, growth: 9,
+  const TURBO = { R0: 2.5, r0: 2.8, HS: 7.6, shrink: 0.45, spines: 1, opSpiral: 2.2, opThick: 0.42, bands: 14, growth: 9,
     color: (n, band, growth) => shade(n > 0.72 ? 0x5a7040 : n < 0.3 ? 0x34301c : 0x4e4828, (band ? 1.08 : 0.92) * (growth ? 0.9 : 1)),
-    col: { spine: 0x6e6640, op: 0xa8aa90, opGroove: 0x6a7448, opCore: 0x4a5a30, lip: 0xe0e6d0, foot: 0x4a4436, footSpot: 0x8a7a5a, sole: 0xc8b88a } };
-  const BOMAL = { R0: 1.0, r0: 0.95, HS: 2.6, shrink: 0.6, spines: 0, opSpiral: 4.5, bands: 10, growth: 12,
+    // 409(5) 발 옆 = 크림색에 갈색 줄 · 바닥(흡착면) = 주황 · 입 = 주황 갈색 주름 · 뚜껑 = 흰 석회질(연녹색 홈 · 가운데 갈색)
+    col: { spine: 0x6e6640, op: 0xe2e0d2, opGroove: 0xa8b690, opCore: 0x8a6232, opIn: 0x8a6a3a, lip: 0xe0e6d0, foot: 0xb8a888, footSpot: 0x5a3c26, sole: 0xc8743a, tent: 0xa89878 } };
+  const BOMAL = { R0: 1.0, r0: 0.95, HS: 2.6, shrink: 0.6, spines: 0, opSpiral: 4.5, opThick: 0.12, bands: 10, growth: 12,
     color: (n, band, growth) => shade(n > 0.75 ? 0x5a5a4c : n < 0.3 ? 0x1e2020 : 0x2c2e2a, (band ? 1.15 : 0.9) * (growth ? 0.92 : 1)),
-    col: { spine: 0x3a3a34, op: 0x6a4a2a, opGroove: 0x4a321a, opCore: 0x7a5a36, lip: 0xc8ccc8, foot: 0x3a3a34, footSpot: 0x6a6a5a, sole: 0x8a8a7a } };
+    // 보말 뚜껑은 얇은 각질(갈색 · 여러 겹 소용돌이) · 발은 검은 회색 얼룩
+    col: { spine: 0x3a3a34, op: 0x6a4a2a, opGroove: 0x4a321a, opCore: 0x7a5a36, opIn: 0x5a3a20, lip: 0xc8ccc8, foot: 0x4a4a42, footSpot: 0x262622, sole: 0x9a9480, tent: 0x6a6a5e } };
 
   /* ════ 장어 (붕장어 · 갯장어 · 먹장어) — 길 따라가기 · 물결은 간 거리로 ════ */
   function eelFrom(E) {
@@ -701,7 +798,7 @@ export function createCreatureFactory(env) {
       const n = pivot(j, [segL, 0, 0]); n.userData.by = E.rest(i / N); n.rotation.y = n.userData.by; joints.push(n); j = n;
     }
     const slime = [];
-    if (E.slime) for (let q = 0; q < 8; q++) { const g = pivot(joints[2 + q * 2], [0, E.maxR * (h3(q, 1, 1) > 0.5 ? 1 : -1) * 0.9, E.maxR * (h3(q, 2, 2) - 0.5) * 1.6]); sculpt(g, [-1, -1, -1, 1, 1, 1].map((v) => v * E.maxR * 0.7), (x, y, z) => x * x + y * y + z * z <= (E.maxR * 0.55) ** 2, () => 0xe8eef0); g.scale.setScalar(0.001); slime.push(g); }
+    if (E.slime) for (let q = 0; q < 8; q++) { const g = pivot(joints[2 + q * 2], [0, E.maxR * (0.35 + h3(q, 1, 1) * 0.55), E.maxR * (h3(q, 2, 2) - 0.5) * 1.6]); /* 409(5) 점액은 등 · 옆에만 — 배 쪽 덩이가 바구니 바닥 밑 0.7cm로 꺼졌다 */ sculpt(g, [-1, -1, -1, 1, 1, 1].map((v) => v * E.maxR * 0.7), (x, y, z) => x * x + y * y + z * z <= (E.maxR * 0.55) ** 2, () => 0xe8eef0); g.scale.setScalar(0.001); slime.push(g); }
     // 길 따라가기 — (간 거리, 머리 방향) 기록 · 마디 i는 dist − i·segL 자리의 방향을 따른다
     const hist = []; let lastD = -1;
     const headingAt = (d) => { if (!hist.length) return 0; for (let q = hist.length - 1; q >= 0; q--) if (hist[q][0] <= d) return hist[q][1]; return hist[0][1]; };

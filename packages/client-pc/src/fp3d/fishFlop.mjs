@@ -37,9 +37,9 @@ export function createFishFlop(o) {
   const tu = new Float64Array(N), ty = new Float64Array(N);
   let tSign = 0;
   function shapeTo(theta, w) {
-    // 목표 호(머리 → 꼬리 · 첫 마디는 -u 쪽)
+    // 목표 호(머리 → 꼬리 · 첫 마디는 -u 쪽) — theta = 마디마다 같은 굽음 또는 관절 번호 → 굽음(꼬리만 굽히기)
     let du = -1, dy = 0; tu[0] = 0; ty[0] = 0;
-    for (let k = 1; k < N; k++) { tu[k] = tu[k - 1] + du * L; ty[k] = ty[k - 1] + dy * L; const c = Math.cos(theta), sn = Math.sin(theta), nu = du * c - dy * sn, ny = du * sn + dy * c; du = nu; dy = ny; }
+    for (let k = 1; k < N; k++) { tu[k] = tu[k - 1] + du * L; ty[k] = ty[k - 1] + dy * L; const th = typeof theta === 'function' ? theta(k) : theta, c = Math.cos(th), sn = Math.sin(th), nu = du * c - dy * sn, ny = du * sn + dy * c; du = nu; dy = ny; }
     let cu = 0, cy = 0, pu0 = 0, py0 = 0;
     for (let k = 0; k < N; k++) { cu += tu[k]; cy += ty[k]; pu0 += u[k]; py0 += y[k]; }
     cu /= N; cy /= N; pu0 /= N; py0 /= N;
@@ -47,6 +47,18 @@ export function createFishFlop(o) {
     for (let k = 0; k < N; k++) { const ax = tu[k] - cu, ay = ty[k] - cy, bx = u[k] - pu0, by = y[k] - py0; num += ax * by - ay * bx; den += ax * bx + ay * by; }
     const ang = Math.atan2(num, den), c = Math.cos(ang), sn = Math.sin(ang);
     for (let k = 0; k < N; k++) { const ax = tu[k] - cu, ay = ty[k] - cy, gx = pu0 + ax * c - ay * sn, gy = py0 + ax * sn + ay * c; u[k] += (gx - u[k]) * w; y[k] += (gy - y[k]) * w; }
+  }
+  /**
+   * 409(5) 꼬리만 굽히기 — 관절 k에서 뒤쪽 공들을 그 관절을 축으로 돌려 굽음을 목표로 당긴다(머리 · 몸통 공은 그대로).
+   * 전체 모양 맞추기(shapeTo)는 무게중심 · 회전을 맞추느라 꼬리를 들면 머리도 1.5cm 함께 들렸다
+   */
+  function bendTail(theta, w) {
+    for (let k = 1; k < N - 1; k++) {
+      const t = theta(k); if (!t && !bendAt(k)) continue;
+      const d = (t - bendAt(k)) * w; if (Math.abs(d) < 1e-5) continue;
+      const c = Math.cos(d), sn = Math.sin(d), ou = u[k], oy = y[k];
+      for (let j = k + 1; j < N; j++) { const du = u[j] - ou, dy = y[j] - oy; u[j] = ou + du * c - dy * sn; y[j] = oy + du * sn + dy * c; }
+    }
   }
   /** 끝이 위로 드는 굽음의 부호(호를 한 번 그려 보고 정한다) */
   function liftSign() {
@@ -61,21 +73,41 @@ export function createFishFlop(o) {
    * @param {number} dt @param {number} excite 0~1 — 손이 다가오면 · 막 떨어졌으면 자주 · 세게
    */
   function step(dt, excite = 0) {
-    // 근육 박자 — 쉼 → 말기(C자 · 끝이 들림) → 탁 펴기(반대로 · 끝이 바닥을 친다) → 풀림
+    // 409(5) 동작 셋(사용자 「점프하는 것처럼 튀어 오르는데 … 꼬리만 바닥을 때리거나, 꼬리 반동으로 바닥을 내려치면서 부들대는 동작과
+    // 바닥을 내려치면서 반동으로 튀어오르는 동작」):
+    //  ① 꼬리 치기 — 꼬리만 들었다 바닥을 탁(한두 번) · 몸은 바닥에 ② 부들대기 — 꼬리로 바닥을 잘게 빠르게 두드린다(초당 11번 · 점점 약하게)
+    //  ③ 튀기 — 온몸을 C자로 말았다 탁 펴며 꼬리 · 머리가 바닥을 쳐 그 반동으로 조금 뜬다(2 ~ 3cm · 가끔 뒤집힌다). 뜨는 힘은 언제나 바닥을 친 반동뿐이다.
     S.pt += dt;
-    if (S.phase === 'rest') { S.next -= dt * (1 + excite * 2.5); if (S.next <= 0 && !S.air) { S.phase = 'curl'; S.pt = 0; S.amp = (0.55 + rng() * 0.35) * (1 - S.tire * 0.6); } }
-    else if (S.phase === 'curl' && S.pt > 0.16) { S.phase = 'snap'; S.pt = 0; }
-    else if (S.phase === 'snap' && S.pt > 0.07) { S.phase = 'relax'; S.pt = 0; S.tire = Math.min(1, S.tire + 0.06); if (rng() < 0.3 + excite * 0.2) { S.rollV = (rng() < 0.5 ? -1 : 1) * Math.PI / 0.24; } S.latV = (rng() - 0.5) * 0.35; }
-    else if (S.phase === 'relax' && S.pt > 0.35) { S.phase = 'rest'; S.next = (1.1 + rng() * 2.2) * (1 + S.tire); }
     const per = S.amp / Math.max(1, N - 2) * liftSign();
-    const target = S.phase === 'curl' ? per * 1.2 : S.phase === 'snap' ? -per * 1.5 : 0;
-    const stiff = S.phase === 'snap' ? 0.55 : S.phase === 'curl' ? 0.25 : 0.05;
+    const tailW = (k) => { const x = (k - (N - 1) * 0.35) / ((N - 1) * 0.65); return x <= 0 ? 0 : Math.pow(Math.min(1, x), 1.3); };
+    if (S.phase === 'rest') {
+      S.next -= dt * (1 + excite * 2.5);
+      if (S.next <= 0 && !S.air) {
+        S.pt = 0; S.amp = (0.55 + rng() * 0.35) * (1 - S.tire * 0.6);
+        const r = rng(), hopP = (0.18 + excite * 0.12) * (1 - S.tire * 0.7);
+        if (r < hopP) S.phase = 'curl';
+        else if (r < hopP + 0.42) { S.phase = 'shiver'; S.dur = 0.5 + rng() * 0.7; }
+        else { S.phase = 'lift'; S.slaps = 1 + Math.floor(rng() * 2); }
+      }
+    }
+    else if (S.phase === 'lift' && S.pt > 0.13) { S.phase = 'slap'; S.pt = 0; }
+    else if (S.phase === 'slap' && S.pt > 0.06) { S.pt = 0; S.slaps -= 1; S.tire = Math.min(1, S.tire + 0.02); S.phase = S.slaps > 0 ? 'lift' : 'relax'; }
+    else if (S.phase === 'shiver' && S.pt > S.dur) { S.phase = 'relax'; S.pt = 0; S.tire = Math.min(1, S.tire + 0.03); }
+    else if (S.phase === 'curl' && S.pt > 0.16) { S.phase = 'snap'; S.pt = 0; }
+    else if (S.phase === 'snap' && S.pt > 0.07) { S.phase = 'relax'; S.pt = 0; S.tire = Math.min(1, S.tire + 0.06); if (rng() < 0.25 + excite * 0.15) { S.rollV = (rng() < 0.5 ? -1 : 1) * Math.PI / 0.24; } S.latV = (rng() - 0.5) * 0.25; }
+    else if (S.phase === 'relax' && S.pt > 0.3) { S.phase = 'rest'; S.next = (0.6 + rng() * 1.6) * (1 + S.tire); }
+    const tailAmp = S.amp * 0.55 * liftSign();
+    const target = S.phase === 'curl' ? per * 1.2 : S.phase === 'snap' ? -per * 1.5
+      : S.phase === 'lift' ? (k) => tailAmp * 1.1 * tailW(k) : S.phase === 'slap' ? (k) => -tailAmp * 1.25 * tailW(k)
+      : S.phase === 'shiver' ? (k) => tailAmp * 0.55 * tailW(k) * Math.sin(S.pt * Math.PI * 2 * 11) * (1 - S.pt / (S.dur * 1.4)) : 0;
+    const stiff = S.phase === 'snap' || S.phase === 'slap' ? 0.55 : S.phase === 'shiver' ? 0.5 : S.phase === 'curl' || S.phase === 'lift' ? 0.25 : 0.05;
+    const hop = S.phase === 'snap' || (S.phase === 'relax' && S.air);
     // 속도를 따로 둔 PBD — 예측 자리 → 제약(굽음 · 길이 · 바닥) → 속도 = 옮긴 몫 / h → 한계 · 마찰
-    const SUB = 6, h = dt / SUB, g = 9.8, VMAX_UP = 1.6, VMAX = 2.2;
+    const SUB = 6, h = dt / SUB, g = 9.8, VMAX_UP = hop ? 0.75 : 0.22, VMAX = 2.2;   // 튀기만 조금 뜬다(0.75 m/s ≈ 3cm) · 꼬리 치기 · 부들대기는 바닥에 붙은 채
     for (let s = 0; s < SUB; s++) {
       for (let k = 0; k < N; k++) { vy[k] -= g * h; pu[k] = u[k]; py[k] = y[k]; u[k] += vu[k] * h; y[k] += vy[k] * h; }
       for (let it = 0; it < 3; it++) {
-        shapeTo(target, stiff);
+        if (typeof target === 'function') bendTail(target, stiff); else shapeTo(target, stiff);   // 꼬리 동작은 꼬리만 · 튀기는 온몸
         for (let k = 0; k < N - 1; k++) { const du = u[k + 1] - u[k], dy = y[k + 1] - y[k], d = Math.hypot(du, dy) || 1e-6, e = (d - L) / d * 0.5; u[k] += du * e; y[k] += dy * e; u[k + 1] -= du * e; y[k + 1] -= dy * e; }
         for (let k = 0; k < N; k++) if (y[k] < S.floor + rr()) y[k] = S.floor + rr();   // 바닥이 밀어 올린 몫이 뛰는 힘이다
       }
