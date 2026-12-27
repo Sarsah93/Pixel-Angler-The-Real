@@ -67,6 +67,7 @@ button:disabled{opacity:.4;cursor:default}
       <li>자리를 잡은 생물은 멈춥니다. 쏟기 · 흔들기 · 걷기 · 다른 몸에 밀림이 있을 때만 다시 움직입니다.</li>
       <li>쏟으면 통발 안에서 벽에 부딪히며 미끄러져 문으로 나옵니다.</li>
       <li>「검수 보기」를 켜면 안쪽 모양(파랑) · 충돌 점(초록) · 벽 밖으로 나간 블록(빨강)이 보이고, 아래에 벽 밖 블록 수가 나옵니다.</li>
+      <li>걷는 생물은 발을 땅에 박고 번갈아 옮깁니다(게는 늘 셋 이상 디딤). 아래 「생물 한 마리씩」에서 「걷기 · 기기」로 봅니다.</li>
       <li>장어 통발 · 원통 접이식 통발: 장어는 통 안 길을 따라 눕습니다(원통은 길이 방향, 둥근 통은 벽을 따라). 바구니에서도 머리가 테두리 앞에서 돌아서고 몸은 그 자취를 밟습니다.</li>
     </ul>
   </div>
@@ -254,7 +255,7 @@ gc.addEventListener('pointermove', (e) => {
 gc.addEventListener('pointerup', () => { gdrag = null; });
 
 // ── 돌리기 ──
-let last = performance.now(), gt = 0;
+let last = performance.now(), gt = 0, gTick = -1, gAcc = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; gt += dt;
   if (api) {
@@ -265,16 +266,22 @@ function frame(now) {
     if (dbgT <= 0) { dbgT = 0.5; const st = api.outsideStats(); document.getElementById('dbgStat').textContent = `벽 밖 블록 ${st.out.toLocaleString()} / 전체 ${st.total.toLocaleString()}`; }
   }
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) flashEl.textContent = ''; }
-  if (cur) {
+  // 자세와 몸 자리를 같은 박자(12fps)에 옮긴다 — 몸만 매 틀 움직이면 박아 둔 발이 다음 박자까지 끌려갔다가 되돌아온다
+  gAcc += dt; const gk = Math.floor(gt * 12), beat = gk !== gTick;
+  if (cur && beat) {
+    gTick = gk; const dt = gAcc; gAcc = 0;
     const R = Math.max(0.12, critR * 1.6), swim = mode === 'swim', walk = mode === 'walk', moving = walk || (swim);
     const v = (swim && cur.canSwim ? cur.swimV : cur.walkV) * 0.01;
     if (moving) { ang += v * dt / R; dist += v * dt * 100; }
     const p = moving ? [Math.cos(ang) * R, 0, Math.sin(ang) * R] : [0, 0, 0];
     const tang = Math.atan2(-Math.sin(ang), Math.cos(ang));
-    const water = swim || (C[gKey][2] && mode !== 'startle') ? 1 : 0;
+    const water = swim || (C[gKey][5] === 'fish' && mode !== 'startle') ? 1 : 0;
     cur.root.position.set(p[0], swim && cur.canSwim ? cur.rad * 0.01 * 0.6 : 0, p[2]);
     cur.root.rotation.y = moving ? tang + (cur.sideways && !swim ? Math.PI / 2 : 0) + (cur.jet && swim ? Math.PI : 0) : 0.4;
-    cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: 0, floorY: 0 }, dt);
+    cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: moving ? tang : 0, floorY: 0 }, dt);
+  }
+  if (cur) {
+    const moving = mode === 'walk' || mode === 'swim';
     // 411 카메라 — 블록으로 잰 몸 크기 · 따라보기(움직이는 생물을 화면 가운데) · 휠 확대 · 오른쪽 끌기 옮기기 · 낮은 각도(바닥 높이까지)
     const d = Math.max(0.08, critR * ((moving && !follow) ? 5.2 : 3.2)) * orbit.zoom;
     const tx0 = (follow ? cur.root.position.x : 0) + orbit.panX, ty0 = critR * 0.25 + (follow ? cur.root.position.y : 0) + orbit.panY, tz0 = (follow ? cur.root.position.z : 0) + orbit.panZ;

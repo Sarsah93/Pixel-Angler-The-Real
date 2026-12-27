@@ -25,6 +25,7 @@ export function createEelChain(o) {
     const m = Math.min(d, g.pull * h) / d;
     for (const A of calm ? [P, Q] : [P]) { A[a] += dx * m; A[a + 1] += dy * m; A[a + 2] += dz * m; }
   }
+  const floorAt = new Uint8Array(n);
   let cell = seg * 1.2;
   const hash = new Map();
 
@@ -94,6 +95,7 @@ export function createEelChain(o) {
         const w = Math.sin((env.t ?? 0) * 3 - i * 0.7) * env.wiggle * h * (i / n);
         P[a] += -tz / tl * w; P[a + 2] += tx / tl * w;
       }
+      if (env.grip) floorAt.fill(0);
       for (let it = 0; it < 4; it++) {
         for (let i = 0; i < n - 1; i++) distance(i, i + 1, seg, i === 0 && head.pull > 0 && lead ? 0 : i === n - 2 && tailOn ? 1 : 0.5);   // 끄는 머리(꼬리)는 무게가 없다 — 몸이 따라온다
         for (let i = 0; i < n - 2; i++) apart(i, i + 2, bendMin);
@@ -107,12 +109,21 @@ export function createEelChain(o) {
           const a = i * 3, w = env.sdfOf(i, P[a], P[a + 1], P[a + 2]);
           if (!w) continue;
           const gap = R[i] - w.d;
+          if (env.grip && w.ny > 0.7 && gap > -R[i] * 0.4) floorAt[i] = 1;
           if (gap > 0) {
             P[a] += w.nx * gap; P[a + 1] += w.ny * gap; P[a + 2] += w.nz * gap;
             // 벽에 닿은 점은 미끄러지되 조금 붙잡힌다(마찰 — 미끈한 몸이라 약하게) — 앞 틀 자리를 끌어와 속도를 줄인다
             if (it === 3) { Q[a] += (P[a] - Q[a]) * 0.06; Q[a + 1] += (P[a + 1] - Q[a + 1]) * 0.06; Q[a + 2] += (P[a + 2] - Q[a + 2]) * 0.06; }
           }
         }
+      }
+      // 409(7) 배 마찰은 방향이 있다 — 몸 길이 쪽으로는 미끄럽고 옆으로는 버틴다. 긴 몸이 땅에서 나아가는 힘이 이 차이에서 나온다
+      // (옆으로도 미끄러지면 끌려가는 끈이 된다 — 옆 몫 = 머리 빠르기의 0.42 ~ 0.63배였다). 앞 몸이 지나간 길을 뒤 몸이 밟는다
+      if (env.grip) for (let i = 1; i < n - 1; i++) {
+        if (!floorAt[i]) continue;
+        const a = i * 3, tx = P[a - 3] - P[a + 3], tz = P[a - 1] - P[a + 5], tl = Math.hypot(tx, tz); if (tl < 1e-6) continue;
+        const nx = -tz / tl, nz = tx / tl, side = ((P[a] - Q[a]) * nx + (P[a + 2] - Q[a + 2]) * nz) * env.grip;
+        P[a] -= nx * side; P[a + 2] -= nz * side;
       }
     }
   }

@@ -51,11 +51,11 @@ the-real-angler/
 
 ## 4. 코딩 규칙 (절대 준수)
 
-> **절차·함정 노하우는 `.claude/skills/` 16종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
+> **절차·함정 노하우는 `.claude/skills/` 17종 스킬로 추출됨** (목록·한 줄 요약은 CLAUDE.md) —
 > 해당 작업 시 반드시 해당 스킬을 로드한다: verify-render(실렌더 검증) · asset-pipeline(에셋) ·
 > add-species(어종 등록) · ui-panel(UI 검수) · save-migration(세이브) · deploy-ghpages(배포) ·
 > f9-guide-coords(가이드 좌표) · add-region(타일맵) · add-tuning(튜닝) · scene-transition(씬 전환) ·
-> doc-readability(문서 가독성 — 문서 기록·갱신 시) · perf-check(성능 수치 검증 — 385 pstack에서 옮김 · MIT) ·
+> doc-readability(문서 가독성 — 문서 기록·갱신 시) · **creature-motion(움직이는 몸의 운동학 · 동역학 — 설계 · 점검 · 409(7))** · perf-check(성능 수치 검증 — 385 pstack에서 옮김 · MIT) ·
 > deslop(마무리 정리) · code-quality-review(강한 코드 품질 검토) · blast-radius(파급 범위 — 380(2) pstack에서 옮김 · MIT) ·
 > **work-log(작업 기록 — 모든 작업 완료 시 필수)**.
 > 이 문서(§4·§8)는 **상시 적용 절대 규칙 요약**만 유지한다.
@@ -324,16 +324,22 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-27 409(6) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-27 409(7) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
 > **이 절은 최근 3개 차수만 둔다.** 차수 본문은 `docs/wiki/03-WORKLOG/`(색인 `03-WORKLOG/README.md` §3.1),
 > 1~186차 원장(80차 이하 원문 포함)은 [`docs/archive/AGENTS-LEDGER-001-186.md`](../docs/archive/AGENTS-LEDGER-001-186.md).
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
-> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 16종**을 먼저 본다.
+> 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 17종**을 먼저 본다.
 
-**최근 변경 (2026-12-27 409(6)차) — 장어 · 문어 팔 매끈한 몸 · 먹장어 매듭 · 꼬리부터 뒷걸음**
+**최근 변경 (2026-12-27 409(7)차) — 생물 운동학 · 동역학 점검: 걸음 장치 하나 · 배 마찰 · 꼬리 폭 · 점검 도구**
+
+- 사용자 영상(게 다리) · 「Kinetics, Dynamics, Forward kinematics, Inverse kinematics … 내가 계속 짚지 않도록」 → 스킬 `creature-motion` · `tools/creature_motion_audit.cjs`(24종 · 4초).
+- 게 발 높이 12.0 → 1.2 cm(cm 값을 세상 m에 더하던 것) · 받침 없음 60 → 0% · 시계로 흔들던 다리(쫄장게 · 갯강구 · 새우)도 새 `fp3d/legGait.mjs` 하나로 — 미끄러짐 0.
+- 장어 옆 쓸림 0.42 ~ 0.63 → 0.02 ~ 0.10배 · 물고기 꼬리 폭 0.2배 · 위상 튐 8곳 · ±180° 꺾임 · 소라 뚜껑. 통발 벽 밖 게 다리는 그대로(GC). 상세: [409(7) 워크로그](../docs/wiki/03-WORKLOG/2026-12-27-4097-creature-kinematics.md).
+
+**이전 변경 (2026-12-27 409(6)차) — 장어 · 문어 팔 매끈한 몸 · 먹장어 매듭 · 꼬리부터 뒷걸음**
 
 - 사용자 답 — 「문어 팔까지 함께」 · 칸은 몸과 함께 돎 · 점 19개 그대로 · 매듭 · 뒷걸음 둘 다.
 - 새 `fp3d/smoothTube.mjs` — 관절 점을 지나는 곡선 위로 칸만 옮긴다(뼈대 · 충돌 점 그대로) · `sculptTube`로 이어 빚어 마디 고리 없앰 · core `hagfishKnot` · `eelChain.steerTail`.
@@ -344,9 +350,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 사용자 지적 넷 — 「아직 관통하는 현상들이 보여지고 있어」(문어 팔 테두리) · 게 다리 꼬임 · 「꼬리만 바닥을 때리거나 … 부들대는 동작과 … 반동으로 튀어오르는 동작」 · 뿔소라 사진 셋.
 - 관통: 떨어지는 몸 칸으로 닿음 · 바구니 단단한 것(바닥 · 테두리 넷 · 땅) · 통발 들어 올림 = 가장 낮은 모서리 · 장어 점을 통발과 함께 옮김 · 단지 문어 팔 지킴. 게: 엉덩이 ±66° · 발끝 곧장 들기 · 마디 쉬는 자세로 35 %씩.
 - 물고기 「점프」 = 사슬이 그림보다 한 토막 길어 보이지 않는 꼬리가 바닥을 참(409(4) `+1` 되돌림) · 꼬리 동작 `bendTail`. 뿔소라 = 비스듬한 입구 · 짧은 발 · 더듬이 둘 · 흰 뚜껑 · 쏟으면 닫힘. 상세: [409(5) 워크로그](../docs/wiki/03-WORKLOG/2026-12-27-4095-penetration-snail-crab-flop.md).
-
-**이전 변경 (2026-12-27 409(4)차) — 생물 점검 고침: 장어 공 사슬 · 쏟을 때 들어 올림 · 문어 바닥 · 물고기 바닥 뚫기 · 게 옆 가시 · 참군소 · 소라**
-
-- 점검 결함 일곱(백로그 GA) + 사용자 지적 둘(「바닥을 관통하면 안되는 데」 · 문어 「늘어나거나 줄어들 수 있기 때문에 … 머리부와 몸통부가 … 들려있잖아」).
-- 장어 = 공 사슬(`eelChain.mjs` — 점 19 · 공간 해시 · 점마다 벽) · 긴 통은 문이 바닥 밑에 꽂혀 들어 올림(`liftForTilt`) · 물고기 = 토막 +1 · 굽음 부호 · 굽음 틀마다(7cm → 0).
-- 문어 = 몸 칸으로 바닥에 내림 · 팔 줄이기 · 반쯤 겹침 · 한 틀 튐 86 → 42 cm · 꽃게 이가 모두 등딱지 속이던 부호 · 옆 가시 · 참군소 연체. 상세: [409(4) 워크로그](../docs/wiki/03-WORKLOG/2026-12-27-4094-creature-audit.md).

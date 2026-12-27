@@ -502,10 +502,13 @@ export function createTrapPeek(env) {
       if (scared) h += clamp(angDiff(Math.atan2(cA.x - hp.x, cA.z - hp.z), h) * 2, -1.5, 1.5) * dt;
       c.aimH = h;
       const v = scared ? 0.26 : 0.1;
-      if (c.walk || scared) { ch.steer(cA.x + Math.sin(h) * 0.05, TRAY.floor + ch.R[0], cA.z + Math.cos(h) * 0.05, v, true); pull = 1; } else ch.steer(0, 0, 0, 0);
+      // 409(7) 머리가 좌우로 물결치며 나아가고 몸은 그 길을 밟는다 — 전에는 머리는 곧게 가고 몸만 시계로 옆으로 흔들어 바닥을 쓸었다
+      c.crawlD = (c.crawlD ?? 0) + (c.walk || scared ? v * dt : 0);
+      const hs = h + Math.sin(c.crawlD / (ch.seg * (n - 1) * 0.5) * Math.PI * 2) * 0.55;
+      if (c.walk || scared) { ch.steer(cA.x + Math.sin(hs) * 0.05, TRAY.floor + ch.R[0], cA.z + Math.cos(hs) * 0.05, v, true); pull = 1; } else ch.steer(0, 0, 0, 0);
       }
     }
-    ch.step(Math.min(dt, 0.1), { sdfOf, others, damp: 0.86, wiggle: pull ? (c.onTray ? 0.05 : 0.02) : 0, t: back ? -c.t * 1.8 : c.t });   // 물러날 때는 몸 물결도 거꾸로
+    ch.step(Math.min(dt, 0.1), { sdfOf, others, damp: 0.86, grip: c.onTray && !c.slide ? 0.6 : 0, wiggle: pull && !(c.onTray && !c.slide) ? 0.02 : 0, t: back ? -c.t * 1.8 : c.t });   // 물러날 때는 몸 물결도 거꾸로
     c.vox.anim(c.t, { walk: pull, swim: 0, startle: scared ? 0.8 : 0, water: 0, chain: true }, dt);
     c.vox.solidFloor?.(open ? TRAY.floor : null);   // 409(6) 문에서 바닥으로 꺾이는 자리 — 점은 바닥 위인데 그 사이 몸이 바닥을 1 ~ 1.7cm 스쳤다
     poseFromChain(c);
@@ -861,7 +864,7 @@ export function createTrapPeek(env) {
   // 통발은 처음에 바구니 한가운데에 놓여 있다
   trapG.position.set(0, TRAY.floor, 0);
   let wobMode = 'lateral';
-  // 411 검수 카메라(시안 · dev 전용 — 사용자 「카메라 자유도를 조금 더」) — 게임 창은 free가 꺼져 있어 예전 그대로다
+  // 409(7) 검수 카메라(시안 · dev 전용 — 사용자 「카메라 자유도를 조금 더」) — 게임 창은 free가 꺼져 있어 예전 그대로다
   const view = { yaw: 0.6, pitch: 0.95, zoom: 1, free: false, focus: null };
   const panOff = new THREE.Vector3();
   const hold = { id: null, rx: 0, ry: 0 };
