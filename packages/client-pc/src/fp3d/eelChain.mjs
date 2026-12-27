@@ -1,0 +1,113 @@
+/**
+ * @file eelChain.mjs
+ * @description 409(4) 긴 몸(장어 · 갯장어 · 먹장어)의 공 사슬 — 사용자 결정 「관절들을 점으로 많이 만들고, 유동적으로 배치되게」(참고 영상 · 콜라이더).
+ *
+ *  - 점 = 몸 마디 끝마다(머리 끝 · 마디 18 끝) · 반지름 = 그 자리 몸 굵기.
+ *  - 위치 기반 물리(PBD): 속도 감쇠 → 중력 → 머리 끌기 → 제약 되풀이(마디 길이 · 접힘 막기 · 벽 · 바닥 · 자기 몸끼리 · 다른 몸).
+ *  - 벽은 부르는 쪽이 넘기는 거리 함수(`sdf(p) → { d, n }` — d = 빈 곳 쪽으로 양수 · n = 빈 곳 쪽 법선 · 세상 좌표).
+ *    점마다 다른 함수를 쓸 수 있다(통발 안에 남은 점 · 문을 지나 바구니로 나간 점).
+ *  - 자기 몸끼리 = 칸 나눔(공간 해시) — 세 마디 넘게 떨어진 점끼리 반지름 합보다 가까우면 밀어 낸다(몸이 겹쳐 꼬여도 뚫지 않는다).
+ * 순수 계산 · three 없이 돈다(배열만). 그리는 쪽은 `points()`로 받아 마디를 겨눈다.
+ */
+
+/**
+ * @param {{ n: number, seg: number, radii: number[], stiffBend?: number }} o
+ *   n = 점 수 · seg = 마디 길이(m) · radii = 점마다 반지름(m) · stiffBend = 접힘 한계(이웃 두 마디 사이 최소 거리 비, 0 ~ 1)
+ */
+export function createEelChain(o) {
+  const n = o.n, seg = o.seg, R = Float32Array.from(o.radii), bendMin = seg * 2 * (o.stiffBend ?? 0.55);
+  const P = new Float32Array(n * 3), Q = new Float32Array(n * 3);   // 지금 · 앞 틀
+  const head = { tx: 0, ty: 0, tz: 0, pull: 0 };
+  let cell = seg * 1.2;
+  const hash = new Map();
+
+  /** 점 자리를 한꺼번에 놓는다(앞 틀도 같게 — 속도 0) */
+  function place(pts) {
+    for (let i = 0; i < n; i++) { const p = pts[Math.min(i, pts.length - 1)]; P[i * 3] = Q[i * 3] = p.x; P[i * 3 + 1] = Q[i * 3 + 1] = p.y; P[i * 3 + 2] = Q[i * 3 + 2] = p.z; }
+  }
+  /** 머리를 끌 곳(세상 m)과 힘(0 = 놓음) */
+  function steer(x, y, z, pull) { head.tx = x; head.ty = y; head.tz = z; head.pull = pull; }
+
+  function distance(i, j, L, wi = 0.5) {
+    const a = i * 3, b = j * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.hypot(dx, dy, dz) || 1e-9, k = (d - L) / d;
+    P[a] += dx * k * wi; P[a + 1] += dy * k * wi; P[a + 2] += dz * k * wi;
+    P[b] -= dx * k * (1 - wi); P[b + 1] -= dy * k * (1 - wi); P[b + 2] -= dz * k * (1 - wi);
+  }
+  function apart(i, j, L) {
+    const a = i * 3, b = j * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= L * L || d2 < 1e-14) return;
+    const d = Math.sqrt(d2), k = (d - L) / d * 0.5;
+    P[a] += dx * k; P[a + 1] += dy * k; P[a + 2] += dz * k;
+    P[b] -= dx * k; P[b + 1] -= dy * k; P[b + 2] -= dz * k;
+  }
+  /** 칸 나눔 — 자기 몸끼리(세 마디 넘게 떨어진 점) */
+  function selfCollide() {
+    hash.clear();
+    for (let i = 0; i < n; i++) {
+      const k = `${Math.floor(P[i * 3] / cell)},${Math.floor(P[i * 3 + 1] / cell)},${Math.floor(P[i * 3 + 2] / cell)}`;
+      let b = hash.get(k); if (!b) hash.set(k, (b = [])); b.push(i);
+    }
+    for (let i = 0; i < n; i++) {
+      const cx = Math.floor(P[i * 3] / cell), cy = Math.floor(P[i * 3 + 1] / cell), cz = Math.floor(P[i * 3 + 2] / cell);
+      for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) {
+        const b = hash.get(`${cx + x},${cy + y},${cz + z}`); if (!b) continue;
+        for (const j of b) if (j > i + 3) apart(i, j, (R[i] + R[j]) * 0.95);
+      }
+    }
+  }
+  /**
+   * 한 틀 — sub번 나눠 돈다.
+   * @param {number} dt
+   * @param {{ g?: number[], sdfOf: (i: number, x: number, y: number, z: number) => ({ d: number, nx: number, ny: number, nz: number } | null), others?: { x: number, y: number, z: number, r: number }[], damp?: number, wiggle?: number, t?: number }} env
+   */
+  function step(dt, env) {
+    const sub = Math.max(2, Math.min(12, Math.ceil(dt * 120))), h = dt / sub, g = env.g ?? [0, -9.8, 0], damp = env.damp ?? 0.9, others = env.others ?? [];
+    cell = Math.max(seg, R[0] * 2.2);
+    for (let s = 0; s < sub; s++) {
+      for (let i = 0; i < n; i++) {
+        const a = i * 3;
+        const vx = (P[a] - Q[a]) * damp, vy = (P[a + 1] - Q[a + 1]) * damp, vz = (P[a + 2] - Q[a + 2]) * damp;
+        Q[a] = P[a]; Q[a + 1] = P[a + 1]; Q[a + 2] = P[a + 2];
+        P[a] += vx + g[0] * h * h; P[a + 1] += vy + g[1] * h * h; P[a + 2] += vz + g[2] * h * h;
+      }
+      // 머리 끌기 — 몸을 끌고 간다(꼬리는 마디 길이로 따라온다)
+      // 몸이 늘어나 있으면(뒤 마디가 벽에 걸림) 머리는 기다린다 — 끄는 머리가 혼자 달아나면 사슬이 늘어난다
+      const lead = Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]) < seg * 1.12;
+      if (head.pull > 0 && lead) {
+        const dx = head.tx - P[0], dy = head.ty - P[1], dz = head.tz - P[2], d = Math.hypot(dx, dy, dz);
+        if (d > 1e-5) { const m = Math.min(d, head.pull * h); P[0] += dx / d * m; P[1] += dy / d * m; P[2] += dz / d * m; }
+      }
+      // 몸 물결 — 마디마다 옆으로 조금(살아 있는 몸)
+      if (env.wiggle) for (let i = 2; i < n; i++) {
+        const a = i * 3, b = (i - 1) * 3, tx = P[a] - P[b], tz = P[a + 2] - P[b + 2], tl = Math.hypot(tx, tz) || 1;
+        const w = Math.sin((env.t ?? 0) * 3 - i * 0.7) * env.wiggle * h * (i / n);
+        P[a] += -tz / tl * w; P[a + 2] += tx / tl * w;
+      }
+      for (let it = 0; it < 4; it++) {
+        for (let i = 0; i < n - 1; i++) distance(i, i + 1, seg, i === 0 && head.pull > 0 && lead ? 0 : 0.5);   // 끄는 머리는 무게가 없다 — 몸이 따라온다
+        for (let i = 0; i < n - 2; i++) apart(i, i + 2, bendMin);
+        if (it === 3) selfCollide();
+        for (const ob of others) for (let i = 0; i < n; i++) {
+          const a = i * 3, dx = P[a] - ob.x, dy = P[a + 1] - ob.y, dz = P[a + 2] - ob.z, d = Math.hypot(dx, dy, dz), m = ob.r + R[i];
+          if (d < m && d > 1e-6) { const k = (m - d) / d; P[a] += dx * k; P[a + 1] += dy * k; P[a + 2] += dz * k; }
+        }
+        // 벽 · 바닥 — 마지막에(제약이 밀어 낸 점도 다시 안으로)
+        for (let i = 0; i < n; i++) {
+          const a = i * 3, w = env.sdfOf(i, P[a], P[a + 1], P[a + 2]);
+          if (!w) continue;
+          const gap = R[i] - w.d;
+          if (gap > 0) {
+            P[a] += w.nx * gap; P[a + 1] += w.ny * gap; P[a + 2] += w.nz * gap;
+            // 벽에 닿은 점은 미끄러지되 조금 붙잡힌다(마찰 — 미끈한 몸이라 약하게) — 앞 틀 자리를 끌어와 속도를 줄인다
+            if (it === 3) { Q[a] += (P[a] - Q[a]) * 0.06; Q[a + 1] += (P[a + 1] - Q[a + 1]) * 0.06; Q[a + 2] += (P[a + 2] - Q[a + 2]) * 0.06; }
+          }
+        }
+      }
+    }
+  }
+  /** 점 자리(세상 m) */
+  function point(i, out) { out.x = P[i * 3]; out.y = P[i * 3 + 1]; out.z = P[i * 3 + 2]; return out; }
+  /** 이번 틀에 움직인 거리 중 가장 큰 것(잠들기 판정) */
+  function maxSpeed() { let m = 0; for (let i = 0; i < n * 3; i += 3) m = Math.max(m, Math.hypot(P[i] - Q[i], P[i + 1] - Q[i + 1], P[i + 2] - Q[i + 2])); return m; }
+  return { n, seg, R, place, steer, step, point, maxSpeed };
+}

@@ -13,13 +13,15 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /**
- * @param {{ segs: number, segLm: number, radius: number, rng?: () => number }} o
+ * @param {{ segs: number, segLm: number, radius: number, depth?: number, rng?: () => number }} o
  */
 export function createFishFlop(o) {
   const N = o.segs + 1, L = o.segLm, R = o.radius, rng = o.rng ?? Math.random;
   const u = new Float64Array(N), y = new Float64Array(N), pu = new Float64Array(N), py = new Float64Array(N), vu = new Float64Array(N), vy = new Float64Array(N);
   /** 면 자리(세상) · 머리 방향(수평 각) · 옆 밀림 속도 · 구르기 */
   const S = { x: 0, z: 0, heading: 0, side: 1, roll: Math.PI / 2, rollV: 0, latV: 0, tire: 0, phase: 'rest', pt: 0, next: 0.6, amp: 0, air: false };
+  /** 바닥에서 등뼈까지 — 옆으로 누우면 몸 두께 절반 · 구르는 중 똑바로 서면 몸 높이 절반(o.depth) */
+  const rr = () => (o.depth ? R * Math.abs(Math.sin(S.roll)) + o.depth * Math.abs(Math.cos(S.roll)) : R);
   function place(x, z, heading, floor) {
     S.x = x; S.z = z; S.heading = heading; S.floor = floor;
     for (let k = 0; k < N; k++) { u[k] = -k * L; y[k] = floor + R; pu[k] = u[k]; py[k] = y[k]; vu[k] = 0; vy[k] = 0; }
@@ -75,16 +77,16 @@ export function createFishFlop(o) {
       for (let it = 0; it < 3; it++) {
         shapeTo(target, stiff);
         for (let k = 0; k < N - 1; k++) { const du = u[k + 1] - u[k], dy = y[k + 1] - y[k], d = Math.hypot(du, dy) || 1e-6, e = (d - L) / d * 0.5; u[k] += du * e; y[k] += dy * e; u[k + 1] -= du * e; y[k + 1] -= dy * e; }
-        for (let k = 0; k < N; k++) if (y[k] < S.floor + R) y[k] = S.floor + R;   // 바닥이 밀어 올린 몫이 뛰는 힘이다
+        for (let k = 0; k < N; k++) if (y[k] < S.floor + rr()) y[k] = S.floor + rr();   // 바닥이 밀어 올린 몫이 뛰는 힘이다
       }
       for (let k = 0; k < N; k++) {
         vu[k] = (u[k] - pu[k]) / h * 0.998; vy[k] = (y[k] - py[k]) / h * 0.998;
         if (vy[k] > VMAX_UP) vy[k] = VMAX_UP;
         const sp = Math.hypot(vu[k], vy[k]); if (sp > VMAX) { vu[k] *= VMAX / sp; vy[k] *= VMAX / sp; }
-        if (y[k] <= S.floor + R + 1e-4) { vu[k] *= 0.7; if (vy[k] < 0) vy[k] = 0; }   // 바닥 마찰 · 박혀 들지 않게
+        if (y[k] <= S.floor + rr() + 1e-4) { vu[k] *= 0.7; if (vy[k] < 0) vy[k] = 0; }   // 바닥 마찰 · 박혀 들지 않게
       }
     }
-    S.air = Math.min(...y) > S.floor + R + 0.003;
+    S.air = Math.min(...y) > S.floor + rr() + 0.003;
     if (S.air) { S.roll += S.rollV * dt; S.x += Math.sin(S.heading + Math.PI / 2) * S.latV * dt; S.z += Math.cos(S.heading + Math.PI / 2) * S.latV * dt; }
     else {
       // 내려앉으면 가까운 옆면으로(± 90°) · 옆 밀림은 멈춘다
