@@ -217,6 +217,8 @@ export interface Fp3dEnv {
   dom?: boolean;
   ext?: Fp3dExt;
   opts?: Record<string, unknown>;
+  /** 409 D — 복셀 생물 모듈(voxCreatures) — 있으면 고기를 어종 그림 복셀 몸으로 그린다 */
+  voxFish?: { build(spec: { id: string; isFish?: boolean; sizeCm?: number; artKey?: string }): unknown };
   on?: (type: 'end' | 'gear' | 'injury' | 'snag', info: Fp3dEndInfo | Fp3dGearInfo | Fp3dInjuryInfo | Fp3dSnagInfo) => void;
 }
 

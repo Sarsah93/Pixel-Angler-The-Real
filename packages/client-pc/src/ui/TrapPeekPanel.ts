@@ -29,6 +29,7 @@ import { resolveFishTexture, fishIconKey } from '../data/FishTextures.js';
 import { worldLabelStyle } from './WorldLabel.js';
 import type { TrapPeekOpen, TrapPeekResult } from '../scenes/field/TrapFieldSystem.js';
 import type { TrapPeekApi, TrapPeekItem, TrapPeekShape } from '../fp3d/trapPeek3d.mjs';
+import { textureArtReader } from '../fp3d/textureArt.js';
 
 const FONT = '"Noto Sans KR", sans-serif';
 const W = 320;
@@ -52,26 +53,6 @@ function trapShape(o: TrapPeekOpen): TrapPeekShape {
 /** 복셀 생물이 빚을 그림 키 — 갯것은 카드 · 어종은 크기 · 암수대로 고른 카드 */
 function voxArtKey(ind: TrapIndividual): string {
   return ind.isFishSpecies ? (resolveFishTexture(ind.creatureId, ind.sizeCm, ind.sex ?? 'F') ?? `fish_${ind.creatureId}`) : `forage_${ind.creatureId}`;
-}
-
-/** 텍스처 → 픽셀(복셀 생물이 색과 모양을 뽑는다) — 키마다 한 번 */
-function artReader(scene: Phaser.Scene): (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null {
-  const cache = new Map<string, { w: number; h: number; d: Uint8ClampedArray } | null>();
-  return (key) => {
-    if (cache.has(key)) return cache.get(key) ?? null;
-    let out: { w: number; h: number; d: Uint8ClampedArray } | null = null;
-    if (scene.textures.exists(key)) {
-      const fr = scene.textures.getFrame(key);
-      const cv = document.createElement('canvas'); cv.width = fr.cutWidth; cv.height = fr.cutHeight;
-      const c = cv.getContext('2d', { willReadFrequently: true });
-      if (c && cv.width > 0 && cv.height > 0) {
-        c.drawImage(fr.source.image as CanvasImageSource, fr.cutX, fr.cutY, fr.cutWidth, fr.cutHeight, 0, 0, fr.cutWidth, fr.cutHeight);
-        out = { w: cv.width, h: cv.height, d: c.getImageData(0, 0, cv.width, cv.height).data };
-      }
-    }
-    cache.set(key, out);
-    return out;
-  };
 }
 
 /** 위에서 본 그림 — 갯것은 판 그림 · 어종은 아이콘 */
@@ -235,7 +216,7 @@ export class TrapPeekPanel extends DraggablePanel {
           vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
         };
       });
-      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), items, artOf: artReader(this.scene) });
+      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), items, artOf: textureArtReader(this.scene) });
       this.setMode(this.byId.size ? 'trap' : 'bait');
       this.maybeTour();
     } catch {

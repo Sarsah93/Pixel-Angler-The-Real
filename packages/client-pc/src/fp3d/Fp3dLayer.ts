@@ -12,6 +12,7 @@ import Phaser from 'phaser';
 import * as core from '@tra/core';
 import type { Fp3dStage, WeatherKind } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
+import { textureArtReader } from './textureArt.js';
 import type { Fp3dApi, Fp3dEndInfo, Fp3dGearInfo, Fp3dInjuryInfo, Fp3dSnagInfo, Fp3dExt, Fp3dGameFish } from './fp3dEngine.mjs';
 
 /** WebGL을 쓸 수 있는가(엔진은 WebGL 1 이상 — three r128) */
@@ -63,10 +64,12 @@ export class Fp3dLayer {
   async load(init: Fp3dLayerInit): Promise<boolean> {
     if (!webglAvailable()) return false;
     try {
-      const [THREE, eng] = await Promise.all([import('three'), import('./fp3dEngine.mjs')]);
+      const [THREE, eng, vox] = await Promise.all([import('three'), import('./fp3dEngine.mjs'), import('./voxCreatures.mjs')]);
       if (this.dead) return false;
+      // 409 D — 고기는 통발 창과 같은 복셀 생물 모듈로 빚는다(도감 그림 · 헤엄 마디 · C자 튕김)
+      const voxFish = vox.createCreatureFactory({ THREE: THREE as unknown, artOf: textureArtReader(this.scene) });
       const api = eng.createFp3d({
-        S: init.stage, C4: core, THREE: THREE as unknown, dom: false, ext: this.ext, opts: init.opts,
+        S: init.stage, C4: core, THREE: THREE as unknown, dom: false, ext: this.ext, opts: init.opts, voxFish,
         on: (type, info) => { if (type === 'end') init.onEnd(info as Fp3dEndInfo); else if (type === 'gear') init.onGear?.(info as Fp3dGearInfo); else if (type === 'injury') init.onInjury?.(info as Fp3dInjuryInfo); else if (type === 'snag') init.onSnag?.(info as Fp3dSnagInfo); },
       });
       if (!api) return false;

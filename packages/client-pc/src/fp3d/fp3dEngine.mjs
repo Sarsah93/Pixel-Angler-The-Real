@@ -1296,6 +1296,69 @@ hookGlint.visible = false; hookGlint.frustumCulled = false; scene.add(hookGlint)
 const geoCache = {};
 const fishGeoOf = (shape) => (geoCache[shape] ??= fishGeo(shape));
 
+/**
+ * 409 D — 복셀 고기(사용자 결정 「통발 창의 복셀 고기로」). 게임이 생물 모듈(`env.voxFish` — voxCreatures)을 넘기면
+ * 어종 도감 그림으로 빚은 몸 · 헤엄 방식별 마디(돔 3 · 우럭 4 · 참치 꼬리자루) · C자 튕김을 쓴다.
+ * 자리 · 자세는 옛 몸(fishMesh)의 행렬을 그대로 받는다(싸움 · 뜰채 · 들어 보이기 · 돌려 보기 코드는 그대로) — 그릴 때만 바꿔 낀다.
+ * 모듈이 없거나(시험장) 그 어종 그림이 없으면 매끈한 일곱 체형 그대로.
+ */
+const VOXF = env.voxFish ?? null;
+const fishVoxG = new THREE.Group(); fishVoxG.matrixAutoUpdate = false; fishVoxG.visible = false; scene.add(fishVoxG);
+/** 고기 모형 좌표(옛 몸과 같다 — 입 = 원점 · 몸은 −x · 길이 1 · 등 +y) */
+const fishVoxModel = new THREE.Group(); fishVoxG.add(fishVoxModel);
+let VF = null;
+const voxU = { uSurf: fishMat.uniforms.uSurf, uWater: fishMat.uniforms.uWater, uClar: fishMat.uniforms.uClar };
+/** 복셀 블록 재질에 물속 비침(굴절 자리 · 물빛 · 깊이 디더)을 넣는다 — 옛 고기 셰이더와 같은 식 */
+function voxUnderwater(mat) {
+  if (mat.userData.uw) return; mat.userData.uw = true;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, voxU);
+    sh.vertexShader = 'uniform float uSurf; varying float vDepthU;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec4 wP = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+        wP = instanceMatrix * wP;
+        #endif
+        wP = modelMatrix * wP; float dU = uSurf - wP.y; vDepthU = max(dU, 0.);
+        if (dU > 0.) { vec3 A = vec3(wP.x, uSurf - dU * 0.75, wP.z); vec3 Cm = cameraPosition; float tt = (uSurf + 0.07 - Cm.y) / (A.y - Cm.y); vec3 pp = Cm + (A - Cm) * tt; gl_Position = projectionMatrix * viewMatrix * vec4(pp, 1.); } }`);
+    sh.fragmentShader = 'uniform vec3 uWater; uniform float uClar; varying float vDepthU;\n' + b4GLSL + '\n' + sh.fragmentShader.replace(/}\s*$/, `  if (vDepthU > 0.) { float kU = clamp(vDepthU / 3.5, 0., 1.); gl_FragColor.rgb = mix(gl_FragColor.rgb * 0.6, uWater * 0.5, 0.3 + 0.55 * kU); if (exp(-vDepthU / 2.6) * uClar < b4(gl_FragCoord.xy)) discard; }\n}`);
+  };
+  mat.needsUpdate = true;
+}
+/** 이 어종의 복셀 몸으로 바꾼다(없으면 옛 몸) */
+function useVoxFish(id) {
+  if (VF) { fishVoxModel.remove(VF.ad); VF.ad.traverse((o) => { if (o.material) o.material.dispose(); }); }
+  VF = null; fishMesh.add(gaffWound); fishVoxG.visible = false;
+  if (!VOXF || !id) return;
+  let c = null;
+  try { c = VOXF.build({ id, isFish: true, sizeCm: 30 }); } catch (e) { c = null; }
+  if (!c || !c.fish) return;
+  c.anim(0, { walk: 0, swim: 0, startle: 0, water: 1, held: false, dist: 0, heading: 0 }, 0.016);
+  // 몸 상자 — 블록 가운데를 훑는다(InstancedMesh는 Box3가 칸을 보지 않는다)
+  c.root.updateMatrixWorld(true);
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(); let z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  c.root.traverse((o) => { if (!o.isInstancedMesh) return; o.frustumCulled = false; voxUnderwater(o.material); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); p.setFromMatrixPosition(m); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); } });
+  const Lm = Math.max(1e-3, z1 - z0), cy = (y0 + y1) / 2;
+  // 뿌리 앞(+z) → 모형 +x(입 쪽) · 입을 원점에 · 길이 1
+  const ad = new THREE.Group(); ad.add(c.root);
+  ad.rotation.y = Math.PI / 2; ad.scale.setScalar(1 / Lm); ad.position.set(-z1 / Lm, -cy / Lm, 0);
+  fishVoxModel.add(ad); fishVoxModel.add(gaffWound);
+  VF = { c, ad, t: 0, dist: 0, prev: null, pat: 'none' };
+}
+/** 한 틀 — 헤엄 세기 · 놀람 · 방향(몸이 지나온 길을 따라 휜다)을 몸에 넣는다 */
+function stepVoxFish(dt) {
+  if (!VF) return;
+  const e = fishMesh.matrix.elements, len = Math.hypot(e[0], e[1], e[2]) || 1;
+  const pos = V(e[12], e[13], e[14]);
+  const sp = VF.prev ? pos.distanceTo(VF.prev) / Math.max(1e-3, dt) : 0; VF.prev = pos;
+  VF.t += dt; VF.dist += Math.min(sp * dt, len) / len * 30;
+  const pat = F.st?.pattern ?? 'none';
+  if (pat !== VF.pat) { if (pat === 'dive' || pat === 'lateral') VF.c.cStart?.(Math.random() < 0.5 ? -1 : 1); VF.pat = pat; }
+  const hold = LAND.mode === 'hold';
+  const startle = hold ? (LAND.flapE ?? 0) : F.kickT > 0 ? 1 : 0;
+  const swim = hold ? 0 : cl(sp / (len * 2.5), 0, 1);
+  VF.c.anim(VF.t, { walk: 0, swim, startle, water: 1, held: hold, dist: VF.dist, heading: Math.atan2(e[0], e[2]) }, dt);
+}
+
 // ── 물보라 · 먹물 · 물결 고리 ──
 const splash = (() => {
   const N = 160, g = new THREE.BufferGeometry(), P = new Float32Array(N * 3);
@@ -1781,6 +1844,7 @@ function hookUp(given = null) {
   if (HOLE.ready) { F.bear = HOLE.bear; F.dist = F.d0 = HOLE.horiz; F.depth = F.holeD0 = Math.max(0.6, HOLE.hd); F.holeT = 0; F.holeOut = false; }
   F.fwd.copy(radial(F.bear));
   fishMesh.geometry = fishGeoOf(s.shape); fishMesh.visible = true;
+  useVoxFish(s.id);   // 409 D — 그 어종의 복셀 몸(없으면 옛 몸)
   const [x, z] = worldAt(F.bear, F.dist); burst(x, z, 10, 0.8, s.lenM);
   sfx('splashOut', s.lenM, 0, F.dist);
   // 베일이 열린 채 입질 — 고기가 미끼를 물고 줄을 끌고 간다(아직 바늘은 안 박힘). 베일을 닫는 순간이 챔질
@@ -1798,6 +1862,7 @@ function setHook(freeT) {
   let q = Math.random() * sum; F.hpos = Object.keys(hp)[0];
   for (const k in hp) { q -= hp[k]; if (q <= 0) { F.hpos = k; break; } }
   F.fight.fragility *= HPOS[F.hpos].mf; F.hside = Math.random() < 0.5 ? -1 : 1;
+  VF?.c.cStart?.(F.hside);   // 409 D — 바늘이 박히는 순간 몸을 C자로 접었다 튕긴다
   F.free = null; F.jolt = 0.22; sfx('hookset');
 }
 /** 줄의 각 부분 세기(kg) — 원줄 · 원줄 쪽 매듭 · (도래면) 도래 · 목줄 매듭 · 목줄 · 바늘 매듭 × 마모 × 편차. 가장 약한 곳이 끊어진다.
@@ -3289,6 +3354,7 @@ function frame(now) {
         else {
           const hmax = Math.min(1.3, 0.35 + 0.6 * s.lenM), v0 = Math.sqrt(2 * 9.8 * hmax);
           F.jump = { pos: V(x, sy, z), vel: radial(F.bear).multiplyScalar(0.3 + Math.random() * 0.6).add(V(0, v0, 0)).add(V(Math.cos(F.bear * D2R), 0, Math.sin(F.bear * D2R)).multiplyScalar((Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.0))), t: 0 };   // 옆으로 비스듬히 솟아 호를 그린다
+          VF?.c.cStart?.(Math.random() < 0.5 ? -1 : 1);   // 409 D — 뛰어오르는 순간 몸을 접었다 튕긴다
           burst(x, z, 26, 1.4, s.lenM); sfx('splashOut', s.lenM * 1.6, Math.sin((F.bear - camYaw()) * D2R), F.dist);
         }
       }
@@ -3629,7 +3695,11 @@ function frame(now) {
   soundTick(dt, { twist: EXT.twist ?? 0, bail: F.bail, outV, reeling, crankRev, load: cl(T / Math.max(0.1, dragKg()), 0, 1), tension, bend: bendLoad, sideV, swellH: surfAt(c0.fx, c0.fz) });
   const hideRig = (LAND.mode === 'hold' && EXT.inspect) || EXT.bare ? [rig.rod, rig.rodLine, rig.guides, rig.grip, rig.reel, rig.vhR?.root, rig.vhL?.root, rig.armR, rig.armL, rig.upperR, rig.upperL, rig.elbowR, rig.elbowL, rig.oleR, rig.oleL, rig.cuffR, rig.cuffL, rig.line, rig.lineIn, rig.lineUW, rig.float].filter((o) => o && o.visible) : [];
   hideRig.forEach((o) => { o.visible = false; });
+  // 409 D — 복셀 고기: 옛 몸의 자리 · 자세를 받아 그 자리에 그리고, 그리는 동안만 옛 몸을 감춘다
+  const fishShown = fishMesh.visible;
+  if (VF) { stepVoxFish(dt); fishVoxG.matrix.copy(fishMesh.matrix); fishVoxG.matrixWorldNeedsUpdate = true; fishVoxG.visible = fishShown; fishMesh.visible = false; }
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  if (VF) fishMesh.visible = fishShown;
   hideRig.forEach((o) => { o.visible = true; });
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
   { const n = (v) => { const [x, y, z] = toScreen(v); return z < 1 ? [x / IW, y / IH] : null; }; SCR.reel = n(seat); SCR.tip = n(tip); SCR.float = rig.float.visible ? n(rig.float.position) : null; SCR.tension = tension; SCR.slip = slip; SCR.reelSlip = reelSlip; SCR.tipKg = T; SCR.lineM = F.on ? (HOLE.ready ? F.depth : F.dist) : RIG.set ? RIG.L : 0; SCR.hole = HOLE.ready ? { depth: HOLE.hd, L: HOLE.L, onBottom: HOLE.onBottom, touched: HOLE.touched, taps: HOLE.taps } : null; SCR.hold = LAND.mode === 'hold' && LAND.holdMouth ? n(LAND.holdMouth) : null; }

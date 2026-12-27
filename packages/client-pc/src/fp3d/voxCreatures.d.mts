@@ -14,6 +14,9 @@ export interface CreatureMotion {
   /** 문어 — 숨은 자세(통 안): 팔은 aimArm으로 둔 그대로 · 숨쉬기만 */ hide?: boolean;
   /** 문어 — 눈이 볼 곳(세상 자리) */ look?: { x: number; y: number; z: number } | null;
   floorY?: number;
+  /** 409 D 조개 — 열린 정도(0 ~ 1 · 놀라거나 들리면 닫는다) */ open?: number;
+  /** 409 D 성게 — 위협 쪽(몸 기준 라디안 — 그쪽 가시가 곤두선다) */ threat?: number;
+  /** 409 D 거북손 — 물 밖(판이 마르면 판을 닫는다) */ dry?: number;
   /** 장어 — 몸이 머리가 지나온 길을 그대로 밟는다(통발 안) */
   track?: boolean;
 }

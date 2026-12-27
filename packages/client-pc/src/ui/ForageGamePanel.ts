@@ -29,6 +29,8 @@ import { forageSpotTexKey, type ForageBoardOpts } from '../scenes/field/ForageSy
 import { ensureForageBed, bedKindFor, toolSpriteKey, addToolSprite, BED_W, BED_H, type ForageBedKind } from './ForageBoardArt.js';
 import { InventoryStore } from '../store/InventoryStore.js';
 import { playSfx } from '../audio/SfxBank.js';
+import type { BoardCreatureApi } from '../fp3d/boardCreature3d.mjs';
+import { textureArtReader } from '../fp3d/textureArt.js';
 
 /** 229차 — 손그림 도구 스프라이트의 「끝」이 위를 향하는가(손 · 장갑 = 손가락 위 / 집게 · 갈퀴 · 갈고리 = 끝이 아래) */
 const TIP_UP: Record<string, boolean> = { fg_hand: true, fg_glove: true, fg_tongs: false, fg_rake: false, fg_gaff: false };
@@ -166,10 +168,26 @@ export class ForageGamePanel extends DraggablePanel {
   /** 379차 — 어둠 위 층(판정 고리 · 틈 · 막대 · 남은 시간 — 밤에도 읽힌다) */
   private readonly gUi: Phaser.GameObjects.Graphics;
   private readonly img: Phaser.GameObjects.Image | null;
+  /** 409 D — 복셀 3D 생물(준비되면 img가 이 그림을 쓴다 · WebGL이 없으면 옛 그림 그대로) */
+  private vox: BoardCreatureApi | null = null;
+  private voxKey = '';
+  private voxSize = 0;
+  /** 옛 그림(판 그림)의 크기 — 배율 · 긴 변 계산은 늘 이것으로 */
+  private frameW = 1;
+  private frameH = 1;
+  /** 지금 화면에 보이는 몸 크기(px) — 판정 자리 · 그림자 */
+  private dispW = 0;
+  private dispH = 0;
+  private voxLong = 0;
+  private voxAt = { x: 0, y: 0 };
+  private voxPrev: { x: number; y: number } | null = null;
+  private lastDtMs = 16;
+  /** 파기 판 갯지렁이 — 실제 굵기로 그리면 실처럼 가늘어 두 배로 키운다(옛 1자형 그림과 비슷한 크기) */
+  private voxBoost = 1;
   /** 229차 — 손 도구 스프라이트 · 1자형 지렁이(파기) */
   private readonly toolImg: Phaser.GameObjects.Image | null;
   private readonly toolKey: string;
-  private readonly wormImg: Phaser.GameObjects.Image | null;
+  private wormImg: Phaser.GameObjects.Image | null;
   /** 379차 — 밤 어둠 판(빛 원 자리로 옮기고 판 밖은 잘라 낸다) */
   private readonly dark: Phaser.GameObjects.Image | null = null;
   private lightX = 0;
@@ -249,6 +267,7 @@ export class ForageGamePanel extends DraggablePanel {
       const f = this.img.frame;
       this.pixelArt = isWildGreen(creature);   // 299(2)차 — 포기 도트는 정수 배율로만(2px 입자가 뭉개지지 않게)
       this.imgBase = (this.pixelArt ? 24 : 16) / Math.max(1, f.width, f.height);
+      this.frameW = f.width; this.frameH = f.height;
       this.add(this.img);
     }
     // 229차 — 파기 판의 지렁이는 1자형 도트(구멍 속에 세로로 · 이기면 끌려 나온다)
@@ -289,8 +308,11 @@ export class ForageGamePanel extends DraggablePanel {
     this.keySpace?.on('down', this.onSpaceDown, this);
     this.keySpace?.on('up', this.onSpaceUp, this);
     scene.events.on('update', this.tick, this);
+    if (this.img && !isWildGreen(creature)) void this.bootVox(state.kind);
     this.once('destroy', () => {
       scene.events.off('update', this.tick, this);
+      this.vox?.dispose(); this.vox = null;
+      if (this.voxKey && scene.textures.exists(this.voxKey)) scene.textures.remove(this.voxKey);
       scene.input.off('pointerup', this.onPointerUp, this);
       this.keySpace?.off('down', this.onSpaceDown, this);
       this.keySpace?.off('up', this.onSpaceUp, this);
@@ -502,6 +524,7 @@ export class ForageGamePanel extends DraggablePanel {
   private tick(_time: number, delta: number): void {
     if (!this.active) return;
     const dt = Math.min(50, delta);
+    this.lastDtMs = dt;
     this.stepMotes(dt);
     this.stepWash(dt);
     if (this.shakeMs > 0) this.shakeMs -= dt;
@@ -635,12 +658,13 @@ export class ForageGamePanel extends DraggablePanel {
     if (this.img) {
       this.img.setAlpha(this.lossFade());
       const b = this.img;
-      this.geo.creature = { x: b.x - b.displayWidth / 2, y: b.y - b.displayHeight / 2, w: b.displayWidth, h: b.displayHeight };
+      this.geo.creature = { x: b.x - this.cw() / 2, y: b.y - this.ch() / 2, w: this.cw(), h: this.ch() };
     }
     if (this.wormImg?.visible) {
       const b = this.wormImg;
       this.geo.creature = { x: b.x - b.displayHeight / 2, y: b.y - b.displayWidth / 2, w: b.displayHeight, h: b.displayWidth };
     }
+    this.stepVox();
     this.drawMotes();
     this.drawWater();
     this.drawDark();
@@ -708,6 +732,76 @@ export class ForageGamePanel extends DraggablePanel {
 
   private setLight(x: number, y: number): void { this.lightToX = x; this.lightToY = y; }
 
+  /** 지금 보이는 몸 크기(px) — 3D면 비춘 몸 상자, 옛 그림이면 그림 크기 */
+  private cw(): number { return this.vox ? this.dispW : (this.img?.displayWidth ?? 0); }
+  private ch(): number { return this.vox ? this.dispH : (this.img?.displayHeight ?? 0); }
+
+  /** 409 D — 복셀 3D 생물 띄우기(three는 필요할 때 싣는다 · 실패하면 옛 그림) */
+  private async bootVox(kind: ForageGameKind): Promise<void> {
+    try {
+      const [THREE, mod] = await Promise.all([import('three'), import('../fp3d/boardCreature3d.mjs')]);
+      if (!this.active || !this.img) return;
+      const view = kind === 'pry' ? 'side' : kind === 'dig' ? 'section' : 'top';
+      const api = mod.createBoardCreature({
+        THREE: THREE as unknown, artOf: textureArtReader(this.scene), view, upright: kind === 'dig',
+        spec: { id: this.creature.id, artKey: `forage_${this.creature.id}` },
+      });
+      if (!api) return;
+      this.vox = api;
+      this.voxKey = `forage_vox_${Math.floor(Math.random() * 1e9)}`;
+      // 파기 판의 1자형 지렁이 그림은 3D 갯지렁이가 맡는다
+      if (this.wormImg) { this.wormImg.destroy(); this.wormImg = null; this.img.setVisible(true); this.voxBoost = 2; }
+      this.draw();
+    } catch {
+      this.vox = null;   // WebGL을 못 쓰면 옛 그림 그대로
+    }
+  }
+
+  /** 409 D — 판 상태 → 3D 몸 동작 · 한 틀 그리고 텍스처에 옮긴다 */
+  private stepVox(): void {
+    const v = this.vox, img = this.img;
+    if (!v || !img || this.voxLong <= 0) return;
+    const s = this.gs, id = this.creature.id;
+    const won = this.finished && s.status === 'won';
+    let walk = 0, startle = 0, held = won, open = 1, face = 0, threat = 0, dxPx = 0;
+    if (s.snatch) {
+      const n = s.snatch;
+      const moving = n.phase === 'dash' || n.phase === 'bolt';
+      walk = moving ? 1 : 0.15;
+      startle = n.phase === 'tell' ? 1 : Math.min(1, n.alarm);
+      const dir = moving || n.phase === 'tell' ? n.dir : this.lastFaceRight ? 1 : -1;
+      // 게는 옆으로 걷는다(앞이 우리를 본다) · 나머지는 가는 쪽을 본다
+      face = v.creature.sideways ? 0 : (dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      threat = (n.handX > n.x ? 0 : Math.PI) - face;
+      if (this.voxPrev && !this.finished) dxPx = this.voxAt.x - this.voxPrev.x;
+    } else if (s.pry) {
+      const p = s.pry;
+      startle = p.flash ? 1 : 0;
+      open = 1 - p.hits / Math.max(1, p.need);
+      face = id === 'capitulum_mitella' ? 0 : Math.PI / 2;
+    } else if (s.dig) {
+      walk = 0.3; startle = s.dig.flinch ? 1 : 0; face = 0;
+    } else if (s.pull) {
+      startle = s.pull.phase === 'calm' ? 0 : 1; held = held || this.holding; face = 0;
+    }
+    this.voxPrev = { ...this.voxAt };
+    v.step(this.lastDtMs / 1000, { longPx: this.voxLong, dxPx, face, walk, startle, held, open, threat });
+    const e = v.extent();
+    this.dispW = e.w; this.dispH = e.h;
+    const scene = this.scene;
+    if (v.size !== this.voxSize || !scene.textures.exists(this.voxKey)) {
+      if (scene.textures.exists(this.voxKey)) scene.textures.remove(this.voxKey);
+      scene.textures.createCanvas(this.voxKey, v.size, v.size);
+      this.voxSize = v.size;
+      img.setTexture(this.voxKey);
+    }
+    const tex = scene.textures.get(this.voxKey) as Phaser.Textures.CanvasTexture;
+    const ctx = tex.getContext();
+    ctx.clearRect(0, 0, v.size, v.size);
+    ctx.drawImage(v.canvas, 0, 0);
+    tex.refresh();
+  }
+
   private setCreature(x: number, y: number, scale: number, tint?: number, angle = 0, faceRight?: boolean): void {
     if (!this.img) {
       this.g.fillStyle(tint ?? 0xc8b898, 1);
@@ -716,6 +810,14 @@ export class ForageGamePanel extends DraggablePanel {
     }
     // 도트가 뭉개지지 않게 1배 이상이면 0.5 단위로 맞춘다(379차 — 판 배율 S를 곱한 뒤)
     const k = scale * this.imgBase * this.sizeMul * S;
+    if (this.vox) {
+      // 409 D — 3D 생물: 긴 변만 넘기고 1px 그대로(늘리지 않는다) · 방향은 3D 몸이 돈다(뒤집지 않는다)
+      this.voxLong = Math.max(this.frameW, this.frameH) * k * this.voxBoost;
+      this.voxAt = { x: Math.round(x), y: Math.round(y) };
+      this.img.setPosition(this.voxAt.x, this.voxAt.y).setScale(1).setFlipX(false).setAngle(this.gs.snatch ? 0 : angle);
+      if (tint !== undefined) this.img.setTint(tint); else this.img.clearTint();
+      return;
+    }
     const ks = this.pixelArt ? Math.max(2 * S, Math.min(3 * S, Math.round(k))) : k >= 1 ? Math.round(k * 2) / 2 : k;
     this.img.setPosition(Math.round(x), Math.round(y)).setScale(ks).setAngle(angle);
     if (this.boardArt) this.img.setFlipX(faceRight === true);   // 판 그림은 머리가 왼쪽 — 오른쪽으로 달리면 뒤집는다
@@ -757,7 +859,7 @@ export class ForageGamePanel extends DraggablePanel {
     const scuttle = moving && this.boardArt ? Math.sin(tt * 0.06) * 4 : 0;
     this.setCreature(cx + shake, cy + bob - lift, 3, alarmTint, (moving && !this.boardArt ? n.dir * 8 : 0) + scuttle, face);
     if (n.phase === 'tell' || moving) this.lastFaceRight = n.dir > 0;
-    const cw = this.img ? this.img.displayWidth : 60, ch = this.img ? this.img.displayHeight : 40;
+    const cw = this.img ? this.cw() : 60, ch = this.img ? this.ch() : 40;
     this.footShadow(cx, cy + ch * 0.42 + 4, cw * (0.9 - this.winLift() * 0.4), 0.28);
     // 손 — 잡히는 반경 고리 · 덮치는 중이면 그림자가 줄어든다. 손 그림은 고리 위에서 따라온다(229차)
     const hx = BX + n.handX * BW + this.jolt();
@@ -795,8 +897,8 @@ export class ForageGamePanel extends DraggablePanel {
     const cx = BX + BW / 2 + this.jolt(), cy = top + 236;
     let k = 8.4;
     if (this.img) {
-      const f = this.img.frame, raw = k * this.imgBase * this.sizeMul * S;
-      const fit = Math.min(1, 220 / Math.max(1, f.height * raw), (BW - 300) / Math.max(1, f.width * raw));
+      const raw = k * this.imgBase * this.sizeMul * S;
+      const fit = Math.min(1, 220 / Math.max(1, this.frameH * raw), (BW - 300) / Math.max(1, this.frameW * raw));
       k *= fit;
     }
     // 껍데기 — 맞힐수록 조금씩 들린다 · 이기면 바위에서 떨어져 들린다
@@ -805,7 +907,7 @@ export class ForageGamePanel extends DraggablePanel {
     const tilt = this.winLift() * -14 + (flash?.kind === 'miss' ? Math.sin(this.gs.t * 0.08) * 2 : 0);
     this.setCreature(cx, cy - liftK * 4 - lift, k * (flash?.kind === 'miss' ? 0.97 : 1), flash?.kind === 'miss' ? 0xff9a8a : undefined, tilt);
     // 가장자리 길은 **그림 크기**에서 잰다. 길 · 틈 · 집게는 그림 위 층(어둠 위 — 밤에도 틈이 보인다)
-    const a = this.img ? this.img.displayWidth / 2 + 10 * S : 74 * S, b = this.img ? this.img.displayHeight / 2 + 8 * S : 54 * S, ry = cy;
+    const a = this.img ? this.cw() / 2 + 10 * S : 74 * S, b = this.img ? this.ch() / 2 + 8 * S : 54 * S, ry = cy;
     g.fillStyle(0x000000, 0.22); g.fillEllipse(cx, cy + 10 + liftK * 8, a * 2, b * 1.6);
     if (this.finished && this.gs.status === 'won') return;
     const gt = this.gUi;
@@ -889,7 +991,7 @@ export class ForageGamePanel extends DraggablePanel {
       this.wormImg.setPosition(Math.round(mid + wig * 0.5), Math.round(wy)).setAngle(-90 + (d.flinch ? wig : wig * 0.3));
       if (d.flinch) this.wormImg.setTint(0xffb0a0); else this.wormImg.clearTint();
     } else if (!this.wormImg) {
-      const half = this.img ? Math.max(16, this.img.frame.height * 2.6 * this.imgBase * this.sizeMul * S / 2) : 20;
+      const half = this.img ? Math.max(16, (this.vox ? this.ch() : this.frameH * 2.6 * this.imgBase * this.sizeMul * S) / 2) : 20;
       const wy = Math.min(reachY + half, top + BOARD_H - 8 - half);
       const lift = this.winLift() * Math.max(0, wy - surf + 30);
       this.setCreature(mid + wig, wy - lift, 2.6, d.flinch ? 0xffb0a0 : undefined, d.flinch ? wig * 1.5 : 0);
