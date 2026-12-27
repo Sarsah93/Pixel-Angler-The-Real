@@ -10,6 +10,8 @@ export interface TrapPeekItem {
   lenM: number;
   /** 문어 — 바구니에서 빠져나가기까지(초) · 0이면 가만히 */
   escapeSec?: number;
+  /** 먹장어 — 잡힌 뒤 매듭을 짓기까지 · 매듭이 머리까지 가는 시간(초 · core `hagfishKnot`) */
+  knot?: { delaySec: number; runSec: number } | null;
   /** 쏟을 때 그물에 붙어 버티는 힘(흔든 몫이 이만큼 쌓여야 떨어진다 — core `trapClingHold`) */
   hold?: number;
   /** 복셀 생물 설계 — 없으면 판 그림 */
@@ -19,7 +21,7 @@ export interface TrapPeekItem {
 export type TrapPeekShape = 'crab' | 'drum' | 'spring' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';
 export interface TrapPeekApi {
   canvas: HTMLCanvasElement;
-  render(dt: number): { type: 'escape' | 'out' | 'poured'; id: string }[];
+  render(dt: number): { type: 'escape' | 'out' | 'poured' | 'slip'; id: string }[];
   rotate(dx: number, dy: number): void;
   /** 411 검수 카메라(시안 · dev) — 켜면 확대 · 옮기기 · 따라보기 · 낮은 각도 */
   freeCam(on: boolean): void;

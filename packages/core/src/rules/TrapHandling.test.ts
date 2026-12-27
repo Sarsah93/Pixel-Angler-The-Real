@@ -2,7 +2,7 @@
  * 408차 — 통발 손맛: 던지기 · 바닥 · 끌어 올리기 · 고르기.
  */
 import { describe, it, expect } from 'vitest';
-import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, potShakeMode, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
+import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
@@ -132,6 +132,13 @@ describe('408(2) 작은 3D 창 판정', () => {
     // 작은 게는 덜 아프다
     expect(crabPinchChance(180, { creatureId: 'hemigrapsus_sanguineus', sizeCm: 3 })).toBeLessThan(front * 0.3);
   });
+  it('먹장어만 매듭으로 빠져나간다 — 장갑을 끼면 더 오래 쥔다', () => {
+    expect(hagfishKnot({ creatureId: 'conger_eel' })).toBeNull();
+    const bare = hagfishKnot({ creatureId: 'hagfish' }, false, () => 0.5)!, glove = hagfishKnot({ creatureId: 'hagfish' }, true, () => 0.5)!;
+    expect(glove.delaySec).toBeGreaterThan(bare.delaySec);
+    expect(bare.delaySec + bare.runSec).toBeGreaterThan(6);   // 자에 대고 고를 틈은 있다
+  });
+
   it('문어는 몇 초 안에 빠져나간다 — 낙지가 빠르다', () => {
     const big = octopusEscapeSec({ creatureId: 'octopus_vulgaris', sizeCm: 60 }, () => 0.5);
     const nakji = octopusEscapeSec({ creatureId: 'octopus_minor', sizeCm: 40 }, () => 0.5);

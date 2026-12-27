@@ -15,7 +15,7 @@
 
 import Phaser from 'phaser';
 import {
-  type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
+  type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
   trapClingHold, slipperyGrabChance,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
@@ -211,7 +211,7 @@ export class TrapPeekPanel extends DraggablePanel {
         const kind = trapCatchKind(ind);
         const shape = trapShape(this.opts);
         return {
-          id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: kind === 'octopus' ? octopusEscapeSec(ind) : 0,
+          id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: kind === 'octopus' ? octopusEscapeSec(ind) : 0, knot: hagfishKnot(ind, InventoryStore.wearingGloves),
           hold: trapClingHold(ind, shape === 'pot' || shape === 'pvc'),
           vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
         };
@@ -241,7 +241,12 @@ export class TrapPeekPanel extends DraggablePanel {
       if (e.type === 'poured') { this.setMode('trap'); continue; }
       const ind = this.byId.get(e.id);
       if (!ind) continue;
-      if (e.type === 'escape') {
+      if (e.type === 'slip') {
+        this.heldId = null;
+        playSfx('plop', { gain: 0.5, pitch: 1.3 });
+        this.setMode('trap');
+        this.showFlash('매듭으로 빠져나갔다', 1400);
+      } else if (e.type === 'escape') {
         this.byId.delete(e.id);
         this.escaped.push(ind);
         playSfx('plop', { gain: 0.6, pitch: 1.2 });

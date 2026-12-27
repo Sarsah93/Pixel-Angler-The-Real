@@ -17,7 +17,14 @@
 export function createEelChain(o) {
   const n = o.n, seg = o.seg, R = Float32Array.from(o.radii), bendMin = seg * 2 * (o.stiffBend ?? 0.55);
   const P = new Float32Array(n * 3), Q = new Float32Array(n * 3);   // 지금 · 앞 틀
-  const head = { tx: 0, ty: 0, tz: 0, pull: 0 };
+  const head = { tx: 0, ty: 0, tz: 0, pull: 0, calm: false }, tail = { tx: 0, ty: 0, tz: 0, pull: 0 };
+  /** 끝 점 하나를 겨눈 곳으로 한 걸음 */
+  function tug(a, g, h, calm) {
+    const dx = g.tx - P[a], dy = g.ty - P[a + 1], dz = g.tz - P[a + 2], d = Math.hypot(dx, dy, dz);
+    if (d < 1e-5) return;
+    const m = Math.min(d, g.pull * h) / d;
+    for (const A of calm ? [P, Q] : [P]) { A[a] += dx * m; A[a + 1] += dy * m; A[a + 2] += dz * m; }
+  }
   let cell = seg * 1.2;
   const hash = new Map();
 
@@ -25,8 +32,13 @@ export function createEelChain(o) {
   function place(pts) {
     for (let i = 0; i < n; i++) { const p = pts[Math.min(i, pts.length - 1)]; P[i * 3] = Q[i * 3] = p.x; P[i * 3 + 1] = Q[i * 3 + 1] = p.y; P[i * 3 + 2] = Q[i * 3 + 2] = p.z; }
   }
-  /** 머리를 끌 곳(세상 m)과 힘(0 = 놓음) */
-  function steer(x, y, z, pull) { head.tx = x; head.ty = y; head.tz = z; head.pull = pull; }
+  /**
+   * 머리를 끌 곳(세상 m)과 힘(0 = 놓음). calm = 관성을 싣지 않는다 — pull이 그대로 초속 m(바구니 위 기기).
+   * 409(6) 관성을 실으면 감쇠 0.86에서 정한 빠르기의 약 7배로 달린다(초속 6cm로 둔 장어가 42cm로 기었다) — 문으로 몸을 끌어내는 쏟기만 그 힘을 쓴다
+   */
+  function steer(x, y, z, pull, calm = false) { head.tx = x; head.ty = y; head.tz = z; head.pull = pull; head.calm = calm; tail.pull = 0; }
+  /** 409(6) 꼬리를 끌 곳 — 붕장어 · 갯장어는 놀라면 꼬리부터 뒷걸음질한다(머리는 끌려온다) */
+  function steerTail(x, y, z, pull) { tail.tx = x; tail.ty = y; tail.tz = z; tail.pull = pull; head.pull = 0; }
 
   function distance(i, j, L, wi = 0.5) {
     const a = i * 3, b = j * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.hypot(dx, dy, dz) || 1e-9, k = (d - L) / d;
@@ -73,10 +85,9 @@ export function createEelChain(o) {
       // 머리 끌기 — 몸을 끌고 간다(꼬리는 마디 길이로 따라온다)
       // 몸이 늘어나 있으면(뒤 마디가 벽에 걸림) 머리는 기다린다 — 끄는 머리가 혼자 달아나면 사슬이 늘어난다
       const lead = Math.hypot(P[3] - P[0], P[4] - P[1], P[5] - P[2]) < seg * 1.12;
-      if (head.pull > 0 && lead) {
-        const dx = head.tx - P[0], dy = head.ty - P[1], dz = head.tz - P[2], d = Math.hypot(dx, dy, dz);
-        if (d > 1e-5) { const m = Math.min(d, head.pull * h); P[0] += dx / d * m; P[1] += dy / d * m; P[2] += dz / d * m; }
-      }
+      if (head.pull > 0 && lead) tug(0, head, h, head.calm);
+      const e = (n - 1) * 3, lag = Math.hypot(P[e] - P[e - 3], P[e + 1] - P[e - 2], P[e + 2] - P[e - 1]) < seg * 1.12, tailOn = tail.pull > 0 && lag;
+      if (tailOn) tug(e, tail, h, true);
       // 몸 물결 — 마디마다 옆으로 조금(살아 있는 몸)
       if (env.wiggle) for (let i = 2; i < n; i++) {
         const a = i * 3, b = (i - 1) * 3, tx = P[a] - P[b], tz = P[a + 2] - P[b + 2], tl = Math.hypot(tx, tz) || 1;
@@ -84,7 +95,7 @@ export function createEelChain(o) {
         P[a] += -tz / tl * w; P[a + 2] += tx / tl * w;
       }
       for (let it = 0; it < 4; it++) {
-        for (let i = 0; i < n - 1; i++) distance(i, i + 1, seg, i === 0 && head.pull > 0 && lead ? 0 : 0.5);   // 끄는 머리는 무게가 없다 — 몸이 따라온다
+        for (let i = 0; i < n - 1; i++) distance(i, i + 1, seg, i === 0 && head.pull > 0 && lead ? 0 : i === n - 2 && tailOn ? 1 : 0.5);   // 끄는 머리(꼬리)는 무게가 없다 — 몸이 따라온다
         for (let i = 0; i < n - 2; i++) apart(i, i + 2, bendMin);
         if (it === 3) selfCollide();
         for (const ob of others) for (let i = 0; i < n; i++) {
@@ -117,5 +128,5 @@ export function createEelChain(o) {
     for (const A of [P, Q]) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
       A[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
   }
-  return { n, seg, R, place, steer, step, point, maxSpeed, carry };
+  return { n, seg, R, place, steer, steerTail, step, point, maxSpeed, carry };
 }

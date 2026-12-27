@@ -11,6 +11,7 @@ export interface CreatureMotion {
   /** 문어 — 기지 않아도 팔끝을 붙인다(통발 그물에 매달림) */ grip?: boolean;
   /** 문어 — 팔끝이 붙을 자리로 맞춘다(통발 그물 · 바닥) */ surface?: (p: { x: number; y: number; z: number }) => { x: number; y: number; z: number };
   /** 문어 — 좁은 곳(단지)에서 팔을 더 말아 넣는 정도(0 = 보통) */ coil?: number;
+  /** 먹장어 — 매듭이 꼬리에서 머리까지 간 몫(0 ~ 1 · 0이면 없음) */ knot?: number;
   /** 문어 — 숨은 자세(통 안): 팔은 aimArm으로 둔 그대로 · 숨쉬기만 */ hide?: boolean;
   /** 문어 — 눈이 볼 곳(세상 자리) */ look?: { x: number; y: number; z: number } | null;
   floorY?: number;

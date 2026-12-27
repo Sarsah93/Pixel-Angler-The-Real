@@ -338,6 +338,15 @@ export function octopusEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'sizeC
   return base * (0.85 + rng() * 0.3);
 }
 
+/**
+ * 409(6) 먹장어가 손에서 매듭으로 빠져나가는 시간 — 잡힌 뒤 버티는 시간 · 매듭이 꼬리에서 머리까지 밀려가는 시간(초).
+ * 실제 먹장어는 꼬리에 옭매듭을 지어 머리 쪽으로 밀며 잡은 것을 밀어 내고 빠져나온다. 장갑을 끼면 더 오래 쥔다. 다른 생물은 null.
+ */
+export function hagfishKnot(ind: Pick<TrapIndividual, 'creatureId'>, gloves = false, rng: () => number = Math.random): { delaySec: number; runSec: number } | null {
+  if (ind.creatureId !== 'hagfish') return null;
+  return { delaySec: (gloves ? 6 : 3.5) * (0.85 + rng() * 0.3), runSec: 4.2 };
+}
+
 /** 단지형 통발(속이 안 보임) — 흔들어 빼낼 때 한 번 흔든 양(px)으로 쌓이는 몫. 1이 되면 문어가 미끄러져 나온다 */
 export function potShakeGain(dxPx: number, dyPx = 0, trap: PotShakeTrap = 'net'): number {
   const mode = potShakeMode(dxPx, dyPx);

@@ -148,7 +148,7 @@ const flash = (s) => { flashEl.textContent = s; flashT = 1.4; };
 function build() {
   api?.dispose();
   const [, shape, list] = TRAPS[trapIdx];
-  items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: r[7] ?? 0, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
+  items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: r[7] ?? 0, knot: r[1] === 'hagfish' ? { delaySec: 3.5, runSec: 4.2 } : null, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
   byId = Object.fromEntries(items.map((i) => [i.id, i]));
   kept = [];
   api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, items, artOf });
@@ -259,7 +259,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; gt += dt;
   if (api) {
     const ev = api.render(dt);
-    for (const e of ev) { if (e.type === 'escape') flash('빠져나갔다'); if (e.type === 'poured') renderUi(); }
+    for (const e of ev) { if (e.type === 'escape') flash('빠져나갔다'); if (e.type === 'poured') renderUi(); if (e.type === 'slip') { flash('매듭으로 빠져나갔다'); renderUi(); } }
     tx.drawImage(api.canvas, 0, 0);
     dbgT -= dt;
     if (dbgT <= 0) { dbgT = 0.5; const st = api.outsideStats(); document.getElementById('dbgStat').textContent = `벽 밖 블록 ${st.out.toLocaleString()} / 전체 ${st.total.toLocaleString()}`; }

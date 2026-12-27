@@ -603,6 +603,7 @@ const EN_BASE: Record<string, string> = {
 const EN_EXTRA: Record<string, string> = {
   // PIXEL_GRID 5 — 테트라포드 틈
   '미끄러졌다': 'Slipped!',
+  '매듭으로 빠져나갔다': 'It knotted itself free!',
   '표지판 읽기': 'Read sign',
   '방파제 안전 안내': 'Breakwater safety notice',
   '[F] 표지판 읽기': '[F] Read sign',
