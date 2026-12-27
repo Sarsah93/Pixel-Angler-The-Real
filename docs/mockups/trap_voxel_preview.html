@@ -50,7 +50,7 @@ button:disabled{opacity:.4;cursor:default}
         <p class="mute" id="hint"></p>
       </div>
       <div class="box"><h3>담은 것</h3><div class="kept" id="kept"></div></div>
-      <div class="box"><h3>검수</h3><div class="chips" id="dbgChips"></div><p class="mute" id="dbgStat"></p></div>
+      <div class="box"><h3>검수</h3><div class="chips" id="dbgChips"></div><p class="mute" id="camHint"></p><p class="mute" id="dbgStat"></p></div>
     </div>
   </div>
   <div class="box" style="margin-top:16px">
@@ -78,10 +78,11 @@ button:disabled{opacity:.4;cursor:default}
     <div class="view"><canvas class="px" id="gc" width="320" height="200"></canvas><div class="load" id="gl">그림을 싣는 중…</div></div>
     <div class="side">
       <div class="box"><h3>동작</h3><div class="chips" id="modeChips"></div></div>
+      <div class="box"><h3>카메라</h3><div class="chips" id="camChips"></div><p class="mute">휠 확대 · 오른쪽 끌기 옮기기</p></div>
       <div class="box"><h3>생물</h3><div class="chips" id="critChips"></div></div>
     </div>
   </div>
-  <p class="mute">물속에서 물고기는 등이 위로 바로 서고, 바구니처럼 물 밖에서만 옆으로 눕습니다. 넙치는 늘 누워 지냅니다. 끌면 돌려 봅니다.</p>
+  <p class="mute">물속에서 물고기는 등이 위로 바로 서고, 바구니처럼 물 밖에서만 옆으로 눕습니다. 넙치는 늘 누워 지냅니다. 끌면 돌려 봅니다. 휠로 다가가고 오른쪽 끌기로 옮깁니다.</p>
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -94,7 +95,9 @@ const FILES = ['portunus_trituberculatus','charybdis_japonica','hemigrapsus_sang
 const ART = {};
 const load = (f) => new Promise((res) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ART[f] = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; res(); }; im.onerror = res; im.src = 'art/' + f + '.png'; });
 await Promise.all(FILES.map(load));
-const artOf = (k) => ART[k] ?? null;
+// 411 게임은 갯것을 `forage_<id>`, 어종을 `fish_<id>` 텍스처로 읽는다 — 시안 그림 파일은 앞말이 없어 예전엔 갯것 그림이 전부 비어 기본 색으로 빚혔다
+const ART_ALIAS = { forage_octopus_vulgaris: 'common_octopus' };   // 게임 BootScene과 같은 짝(채집 돌문어 = 낚은 참문어 그림)
+const artOf = (k) => ART[k] ?? ART[ART_ALIAS[k]] ?? ART[k.replace(/^(forage_|fish_)/, '')] ?? null;
 
 // 생물 표 — [이름, id, 어종인가, 크기 cm, 그림, 갈래, 붙어 버팀, 빠져나가는 초]
 const C = {
@@ -149,10 +152,10 @@ function build() {
   byId = Object.fromEntries(items.map((i) => [i.id, i]));
   kept = [];
   api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, items, artOf });
-  api.setDebug(dbgOn);
+  api.setDebug(dbgOn); api.freeCam(freeOn);
   renderUi();
 }
-let dbgOn = false, dbgT = 0;
+let dbgOn = false, dbgT = 0, freeOn = true;
 const chip = (label, on, fn, cls = '') => { const b = document.createElement('button'); b.textContent = label; if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (cls) b.className = cls; b.onclick = fn; return b; };
 function renderUi() {
   const tcEl = document.getElementById('trapChips'); tcEl.replaceChildren(...TRAPS.map((t, i) => chip(t[0], i === trapIdx, () => { trapIdx = i; build(); })));
@@ -167,18 +170,26 @@ function renderUi() {
     acts.firstChild.disabled = ph !== 'closed';
     hint.textContent = ph === 'closed' ? '끌어서 돌려 보기' : ph === 'pouring' ? '좌우로 흔들기 · 위아래로 털기' : '눌러서 집기';
   }
-  document.getElementById('dbgChips').replaceChildren(chip('검수 보기', dbgOn, () => { dbgOn = !dbgOn; api?.setDebug(dbgOn); renderUi(); }));
+  document.getElementById('dbgChips').replaceChildren(
+    chip('검수 보기', dbgOn, () => { dbgOn = !dbgOn; api?.setDebug(dbgOn); renderUi(); }),
+    chip('자유 카메라', freeOn, () => { freeOn = !freeOn; api?.freeCam(freeOn); renderUi(); }),
+    chip('처음 구도', null, () => { api?.resetView(); }));
+  document.getElementById('camHint').textContent = freeOn ? '휠 확대 · 오른쪽 끌기 옮기기 · 생물 두 번 눌러 따라보기 · 빈 곳 두 번 눌러 풀기' : '';
   document.getElementById('kept').replaceChildren(...(kept.length ? kept : ['아직 없음']).map((s) => { const e = document.createElement('span'); e.textContent = s; return e; }));
 }
 const toPx = (e) => { const r = tc.getBoundingClientRect(); return { x: (e.clientX - r.left) * 300 / r.width, y: (e.clientY - r.top) * 176 / r.height, k: 300 / r.width }; };
 let drag = null;
-tc.addEventListener('pointerdown', (e) => { tc.setPointerCapture(e.pointerId); const p = toPx(e); drag = { x: p.x, y: p.y, moved: 0 }; });
+tc.addEventListener('pointerdown', (e) => { tc.setPointerCapture(e.pointerId); const p = toPx(e); drag = { x: p.x, y: p.y, moved: 0, pan: freeOn && (e.button === 2 || e.shiftKey) }; });
+tc.addEventListener('contextmenu', (e) => e.preventDefault());
+tc.addEventListener('wheel', (e) => { if (!freeOn || !api) return; e.preventDefault(); api.zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+tc.addEventListener('dblclick', (e) => { if (!freeOn || !api || api.holding) return; const p = toPx(e); api.focus(api.pick(p.x, p.y)); });
 tc.addEventListener('pointermove', (e) => {
   const p = toPx(e);
   if (!api) return;
   if (!api.holding) api.hover(p.x, p.y);
   if (!drag) return;
   const dx = p.x - drag.x, dy = p.y - drag.y; drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = p.x; drag.y = p.y;
+  if (drag.pan) { api.pan(dx, dy); return; }
   if (api.phase === 'pouring' && api.clingersLeft() && !api.holding) {
     // 409(2) 흔드는 방향 — 좌우로 끌면 흔들기 · 위아래로 끌면 거꾸로 들고 탁탁 털기(core potShakeGain와 같은 수 — 단지는 털기 1.35배 · 좌우 0.65배, PVC 관은 좌우 1.15배 · 털기 0.9배)
     const shape = TRAPS[trapIdx][1], f = shape === 'pot' ? { l: 0.65, t: 1.35 } : shape === 'pvc' ? { l: 1.15, t: 0.9 } : { l: 1, t: 0.8 };
@@ -188,7 +199,7 @@ tc.addEventListener('pointermove', (e) => {
   api.rotate(dx * 1.6, dy * 1.6);
 });
 tc.addEventListener('pointerup', (e) => {
-  const d = drag; drag = null; if (!d || d.moved > 4 || !api || api.holding) return;
+  const d = drag; drag = null; if (!d || d.pan || d.moved > 4 || !api || api.holding) return;
   const p = toPx(e), id = api.pick(p.x, p.y); if (!id) return;
   const it = byId[id];
   if (it.kind === 'crab') {
@@ -209,21 +220,37 @@ gs.add(new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85)); const sun = new THR
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshLambertMaterial({ color: 0x8a8274 })); floor.rotation.x = -Math.PI / 2; gs.add(floor);
 const cam = new THREE.PerspectiveCamera(34, 320 / 200, 0.01, 30);
 const MODES = [['쉬기', 'rest'], ['걷기 · 기기', 'walk'], ['헤엄', 'swim'], ['놀람', 'startle']];
-let gKey = 'crabF', mode = 'walk', cur = null, ang = 0, dist = 0, orbit = { yaw: 0.7, pitch: 0.55 };
+let gKey = 'crabF', mode = 'walk', cur = null, ang = 0, dist = 0, orbit = { yaw: 0.7, pitch: 0.55, zoom: 1, panX: 0, panY: 0, panZ: 0 }, follow = true, critR = 0.1;
+// 411 몸 크기는 블록에서 잰다(cur.rad가 다리 · 집게를 빼고 재면 카메라가 너무 붙었다)
+function measureR(root) {
+  root.updateMatrixWorld(true); const M = new THREE.Matrix4(), v = new THREE.Vector3(), o = root.getWorldPosition(new THREE.Vector3()); let r = 0;
+  root.traverse((m) => { if (!m.isInstancedMesh) return; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M); M.premultiply(m.matrixWorld); v.setFromMatrixPosition(M); r = Math.max(r, Math.hypot(v.x - o.x, v.z - o.z)); } });
+  return Math.max(0.02, r);
+}
 function pickCrit(k) {
   if (cur) gs.remove(cur.root);
   const r = C[k];
   cur = fac.build({ id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] });
   gKey = k; if (cur) gs.add(cur.root);
-  ang = 0; dist = 0; drawChips();
+  ang = 0; dist = 0; critR = cur ? measureR(cur.root) : 0.1; orbit.panX = orbit.panY = orbit.panZ = 0; drawChips();
 }
 function drawChips() {
   document.getElementById('modeChips').replaceChildren(...MODES.map(([l, m]) => chip(l, m === mode, () => { mode = m; drawChips(); })));
+  document.getElementById('camChips').replaceChildren(
+    chip('따라보기', follow, () => { follow = !follow; drawChips(); }),
+    chip('처음 구도', null, () => { Object.assign(orbit, { yaw: 0.7, pitch: 0.55, zoom: 1, panX: 0, panY: 0, panZ: 0 }); }));
   document.getElementById('critChips').replaceChildren(...Object.keys(C).filter((k) => k !== 'crabM').map((k) => chip(C[k][0], k === gKey, () => pickCrit(k))));
 }
 let gdrag = null;
-gc.addEventListener('pointerdown', (e) => { gc.setPointerCapture(e.pointerId); gdrag = { x: e.clientX, y: e.clientY }; });
-gc.addEventListener('pointermove', (e) => { if (!gdrag) return; orbit.yaw -= (e.clientX - gdrag.x) * 0.01; orbit.pitch = Math.max(0.05, Math.min(1.4, orbit.pitch + (e.clientY - gdrag.y) * 0.008)); gdrag = { x: e.clientX, y: e.clientY }; });
+gc.addEventListener('pointerdown', (e) => { gc.setPointerCapture(e.pointerId); gdrag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey }; });
+gc.addEventListener('contextmenu', (e) => e.preventDefault());
+gc.addEventListener('wheel', (e) => { e.preventDefault(); orbit.zoom = Math.max(0.15, Math.min(4, orbit.zoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
+gc.addEventListener('pointermove', (e) => {
+  if (!gdrag) return; const dx = e.clientX - gdrag.x, dy = e.clientY - gdrag.y; gdrag.x = e.clientX; gdrag.y = e.clientY;
+  if (gdrag.pan) { cam.updateMatrixWorld(); const k = 0.0025 * critR * 3 * orbit.zoom, r = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+    orbit.panX += -dx * k * r.x + dy * k * u.x; orbit.panY += -dx * k * r.y + dy * k * u.y; orbit.panZ += -dx * k * r.z + dy * k * u.z; return; }
+  orbit.yaw -= dx * 0.01; orbit.pitch = Math.max(0.0, Math.min(1.55, orbit.pitch + dy * 0.008));
+});
 gc.addEventListener('pointerup', () => { gdrag = null; });
 
 // ── 돌리기 ──
@@ -239,7 +266,7 @@ function frame(now) {
   }
   if (flashT > 0) { flashT -= dt; if (flashT <= 0) flashEl.textContent = ''; }
   if (cur) {
-    const R = Math.max(0.12, cur.rad * 0.01 * 1.6), swim = mode === 'swim', walk = mode === 'walk', moving = walk || (swim);
+    const R = Math.max(0.12, critR * 1.6), swim = mode === 'swim', walk = mode === 'walk', moving = walk || (swim);
     const v = (swim && cur.canSwim ? cur.swimV : cur.walkV) * 0.01;
     if (moving) { ang += v * dt / R; dist += v * dt * 100; }
     const p = moving ? [Math.cos(ang) * R, 0, Math.sin(ang) * R] : [0, 0, 0];
@@ -248,9 +275,12 @@ function frame(now) {
     cur.root.position.set(p[0], swim && cur.canSwim ? cur.rad * 0.01 * 0.6 : 0, p[2]);
     cur.root.rotation.y = moving ? tang + (cur.sideways && !swim ? Math.PI / 2 : 0) + (cur.jet && swim ? Math.PI : 0) : 0.4;
     cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: 0, floorY: 0 }, dt);
-    const d = Math.max(0.35, cur.rad * 0.01 * (moving ? 4.2 : 3));
-    cam.position.set(Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * d, Math.sin(orbit.pitch) * d + 0.02, Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * d);
-    cam.lookAt(0, cur.rad * 0.01 * 0.15, 0);
+    // 411 카메라 — 블록으로 잰 몸 크기 · 따라보기(움직이는 생물을 화면 가운데) · 휠 확대 · 오른쪽 끌기 옮기기 · 낮은 각도(바닥 높이까지)
+    const d = Math.max(0.08, critR * ((moving && !follow) ? 5.2 : 3.2)) * orbit.zoom;
+    const tx0 = (follow ? cur.root.position.x : 0) + orbit.panX, ty0 = critR * 0.25 + (follow ? cur.root.position.y : 0) + orbit.panY, tz0 = (follow ? cur.root.position.z : 0) + orbit.panZ;
+    cam.position.set(tx0 + Math.sin(orbit.yaw) * Math.cos(orbit.pitch) * d, Math.max(0.004, ty0 + Math.sin(orbit.pitch) * d), tz0 + Math.cos(orbit.yaw) * Math.cos(orbit.pitch) * d);
+    cam.near = Math.max(0.002, d * 0.02); cam.updateProjectionMatrix();
+    cam.lookAt(tx0, ty0, tz0);
     gr.render(gs, cam);
   }
   requestAnimationFrame(frame);

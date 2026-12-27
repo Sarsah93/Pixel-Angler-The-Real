@@ -21,6 +21,12 @@ export interface TrapPeekApi {
   canvas: HTMLCanvasElement;
   render(dt: number): { type: 'escape' | 'out' | 'poured'; id: string }[];
   rotate(dx: number, dy: number): void;
+  /** 411 검수 카메라(시안 · dev) — 켜면 확대 · 옮기기 · 따라보기 · 낮은 각도 */
+  freeCam(on: boolean): void;
+  zoom(f: number): void;
+  pan(dx: number, dy: number): void;
+  focus(id: string | null): void;
+  resetView(): void;
   /** 손(마우스) 자리 — 창 안 px */
   hover(sx: number, sy: number): void;
   pick(sx: number, sy: number): string | null;

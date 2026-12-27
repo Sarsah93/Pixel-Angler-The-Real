@@ -606,7 +606,9 @@ export function createTrapPeek(env) {
   // 통발은 처음에 바구니 한가운데에 놓여 있다
   trapG.position.set(0, TRAY.floor, 0);
   let wobMode = 'lateral';
-  const view = { yaw: 0.6, pitch: 0.95 };
+  // 411 검수 카메라(시안 · dev 전용 — 사용자 「카메라 자유도를 조금 더」) — 게임 창은 free가 꺼져 있어 예전 그대로다
+  const view = { yaw: 0.6, pitch: 0.95, zoom: 1, free: false, focus: null };
+  const panOff = new THREE.Vector3();
   const hold = { id: null, rx: 0, ry: 0 };
   const hand = { pt: null, pt3: null };
   const target = new THREE.Vector3(0, 0.08, 0);
@@ -619,8 +621,13 @@ export function createTrapPeek(env) {
       camera.lookAt(0, 0.6, 0);
       return;
     }
-    const d = phase === 'closed' ? Math.max(0.95, trapH * 3.4) : 1.35;
+    const d = (phase === 'closed' ? Math.max(0.95, trapH * 3.4) : 1.35) * view.zoom;
     target.set(phase === 'pouring' ? 0.05 : 0, phase === 'pouring' ? 0.16 : 0.06, 0);
+    if (view.free) {
+      const fc = view.focus ? crit.get(view.focus) : null;
+      if (fc && !fc.gone) fc.node.getWorldPosition(target); else view.focus = null;
+      target.add(panOff);
+    }
     camera.position.set(target.x + Math.sin(view.yaw) * Math.cos(view.pitch) * d, target.y + Math.sin(view.pitch) * d, target.z + Math.cos(view.yaw) * Math.cos(view.pitch) * d);
     camera.lookAt(target);
   }
@@ -628,8 +635,23 @@ export function createTrapPeek(env) {
   function rotate(dx, dy) {
     if (hold.id) { hold.ry += dx * 0.018; hold.rx += dy * 0.018; return; }
     view.yaw -= dx * 0.012;
-    view.pitch = clamp(view.pitch + dy * 0.009, 0.35, 1.42);
+    view.pitch = clamp(view.pitch + dy * 0.009, view.free ? 0.02 : 0.35, view.free ? 1.55 : 1.42);
   }
+  /** 검수 카메라 — 켜면 확대 · 옮기기 · 따라보기 · 낮은 각도가 풀린다 */
+  function freeCam(on) { view.free = !!on; if (!on) resetView(); }
+  /** 휠 확대(f < 1 = 가까이) */
+  function zoom(f) { if (view.free) view.zoom = clamp(view.zoom * f, 0.12, 3); }
+  /** 화면 끌기만큼 바라보는 점을 옮긴다(화면 오른쪽 · 위 기준) */
+  function pan(dx, dy) {
+    if (!view.free) return;
+    camera.updateMatrixWorld();
+    const k = 0.0016 * view.zoom * Math.max(0.95, trapH * 3.4);
+    const r = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), u = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    panOff.addScaledVector(r, -dx * k).addScaledVector(u, dy * k);
+  }
+  /** 그 생물을 따라본다(null이면 통발 가운데로) */
+  function focus(id) { if (!view.free) return; view.focus = id && crit.has(id) ? id : null; panOff.set(0, 0, 0); if (view.focus) view.zoom = Math.min(view.zoom, 0.35); }
+  function resetView() { view.yaw = 0.6; view.pitch = 0.95; view.zoom = 1; view.focus = null; panOff.set(0, 0, 0); }
 
   const ray = new THREE.Raycaster();
   const ndc = (sx, sy) => new THREE.Vector2((sx / W) * 2 - 1, -(sy / H) * 2 + 1);
@@ -1264,7 +1286,7 @@ export function createTrapPeek(env) {
   function render(dt) {
     const ev = step(dt);
     pixClock += dt;
-    const tk = Math.floor(pixClock * PIX_HZ), sig = `${view.yaw.toFixed(4)},${view.pitch.toFixed(4)},${hold.id},${hold.rx.toFixed(3)},${hold.ry.toFixed(3)},${phase}`;
+    const tk = Math.floor(pixClock * PIX_HZ), sig = `${view.yaw.toFixed(4)},${view.pitch.toFixed(4)},${view.zoom.toFixed(3)},${panOff.x.toFixed(3)},${panOff.y.toFixed(3)},${panOff.z.toFixed(3)},${hold.id},${hold.rx.toFixed(3)},${hold.ry.toFixed(3)},${phase}`;
     if (tk !== pixTick || sig !== pixSig || ev.length) {
       pixTick = tk; pixSig = sig;
       placeCam();
@@ -1345,7 +1367,7 @@ export function createTrapPeek(env) {
   initialSettle();
 
   return {
-    canvas, render, rotate, hover, pick, holdItem, putBack, remove, showingUnder, behindDeg, pour, shake, clingersLeft, screenOf, dispose, setDebug, outsideStats,
+    canvas, render, rotate, freeCam, zoom, pan, focus, resetView, hover, pick, holdItem, putBack, remove, showingUnder, behindDeg, pour, shake, clingersLeft, screenOf, dispose, setDebug, outsideStats,
     /** 복셀로 선 것의 수(검증) */
     voxCount: () => [...crit.values()].filter((c) => c.vox).length,
     get isPot() { return isPot; },
