@@ -9,7 +9,9 @@ export const MAT = { skin: 1, hair: 2, shirt: 3, pants: 4, shoe: 5, sole: 6, eye
   // 359(2) 투명 비닐 우산 갓(반투명 — 그리는 쪽이 뒤를 비쳐 섞는다) · 우산 살(짙은 쇠)
   glass: 21, rib: 22,
   // 359(2) 주인공 브랜드 옷 — 어깨 배색(요크) · 가슴 반사띠
-  trim: 23, reflect: 24, umb: 25 };
+  trim: 23, reflect: 24, umb: 25,
+  // 409(9) 자전거 — 칠한 뼈대 · 타이어(쇠붙이는 held2 · 안장은 held)
+  bike: 26, tire: 27 };
 
 // ── 작은 행렬 ──
 const I3 = () => [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -127,7 +129,7 @@ export const UMB_HOLD = { pose: { swing: 10, abduct: 0, elbow: 60, rot: 30 }, di
 /** 360 낚싯대 들고 걷기 — 사용자 결정 「가」: 접은 대를 우산처럼 배 앞에서 쥐고 세워 든다(쥔 손 아래 손잡이 · 위로 블랭크). 던지기 · 감기(낚시 자세)는 앞으로 뻗는다 */
 export const ROD_CARRY = { butt: 6, len: 46 };   // 머리 위로 대 끝이 보이게(큰 머리가 대 아래쪽을 가린다)
 
-export const STAND = { bob: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
+export const STAND = { bob: 0, hipY: 0, lean: 0, twist: 0, nod: 0, headYaw: 0, breath: 0,
   armL: { swing: 0, abduct: 7, elbow: 8 }, armR: { swing: 0, abduct: 7, elbow: 8 },
   legL: { swing: 0, knee: 0, foot: 0 }, legR: { swing: 0, knee: 0, foot: 0 } };
 
@@ -155,8 +157,41 @@ function bodyScale(parts, look) {
   }
 }
 
+/**
+ * 409(9) 자전거(칸 · 땅 z 0) — 바퀴 반지름 r · 뒷축 · 앞축 y · 크랭크 축(BB) · 페달 팔 길이 · 안장 · 손잡이.
+ * 사람과 한 덩이로 굽는다 — 가까운 다리는 뼈대 앞 · 먼 다리는 뒤가 저절로 맞는다. 자세는 `anim.mjs` `ride`(발이 페달을 따라 도는 역기구학).
+ */
+export const BIKE = { r: 5.6, rearY: -9, frontY: 9.5, bbY: -0.8, bbZ: 5.8, crank: 2.9, pedalX: 2.9, seatY: -5, seatZ: 16.4, barY: 6.4, barZ: 20.5, gripX: 4.6 };
+function bikeParts(parts, { crank, wheel }) {
+  const B = BIKE, tube = (a, b, r, m = MAT.bike) => parts.push(capsule(a, b, r, r, m, 'bike', 2));
+  const ring = (y) => {
+    // 타이어(고리) · 살 셋(굴러간 각도만큼 돈다) · 축
+    parts.push({ part: 'bike', mat: MAT.tire, prio: 2, d: (p) => Math.hypot(Math.hypot(p[1] - y, p[2] - B.r) - (B.r - 0.75), p[0]) - 0.75 });
+    for (let k = 0; k < 3; k++) { const a = rad(wheel + k * 60), c = Math.cos(a) * (B.r - 1), q = Math.sin(a) * (B.r - 1); tube([0, y - c, B.r - q], [0, y + c, B.r + q], 0.42, MAT.held2); }
+    parts.push(ellipsoid(frame(I3(), [0, y, B.r]), [0, 0, 0], [1.3, 0.9, 0.9], MAT.held2, 'bike', 2));
+  };
+  ring(B.rearY); ring(B.frontY);
+  const bb = [0, B.bbY, B.bbZ], seat = [0, B.seatY + 0.6, B.seatZ - 1.2], headT = [0, B.barY - 0.2, B.barZ - 3.6], headB = [0, B.barY + 0.7, B.barZ - 7];
+  tube(bb, seat, 0.7); tube(bb, headB, 0.8); tube([0, B.seatY + 0.9, B.seatZ - 3.4], headT, 0.7);
+  for (const sx of [-1, 1]) { tube([sx * 0.9, B.rearY, B.r], bb, 0.45); tube([sx * 0.9, B.rearY, B.r], [0, B.seatY + 0.9, B.seatZ - 3.4], 0.42); tube([sx * 0.9, B.frontY, B.r], headB, 0.5, MAT.held2); }
+  tube(headB, [0, B.barY - 0.6, B.barZ], 0.6, MAT.held2);
+  tube([-B.gripX, B.barY - 1.0, B.barZ], [B.gripX, B.barY - 1.0, B.barZ], 0.6, MAT.held2);
+  parts.push(roundBox(frame(I3(), [0, B.seatY, B.seatZ - 0.4]), [0, 0, 0], [1.6, 2.8, 0.8], 0.6, MAT.held, 'bike', 2));
+  for (const sx of [-1, 1]) {
+    const q = pedalAt(crank, sx);
+    tube([sx * 1.3, B.bbY, B.bbZ], [sx * 1.3, q[1], q[2]], 0.45, MAT.held2);
+    parts.push(roundBox(frame(I3(), [sx * B.pedalX, q[1], q[2]]), [0, 0, 0], [1.3, 1.3, 0.45], 0.3, MAT.held, 'bike', 2));
+  }
+}
+/** 페달 자리 — crank = 돈 각도(도 · 0 = 왼쪽 페달(−x)이 맨 위 · 앞으로 굴러가는 쪽) */
+export function pedalAt(crank, sx) {
+  const a = rad(crank + (sx > 0 ? 180 : 0));
+  return [sx * BIKE.pedalX, BIKE.bbY + Math.sin(a) * BIKE.crank, BIKE.bbZ + Math.cos(a) * BIKE.crank];
+}
+
 /** 자세 → 부품 목록 + 눈 자리 · 머리 틀 */
-export function buildParts(look, pose) {
+export function buildParts(look0, pose) {
+  const look = pose.ride ? { ...look0, held: 'none' } : look0;   // 409(9) 자전거를 타면 든 것(대 · 우산)은 손에서 뺀다 — 두 손이 손잡이에
   const P = { ...STAND, ...pose };
   // 359 우산 — 오른팔은 걸을 때도 흔들지 않고 가슴 앞에서 손잡이를 쥔다(우산이 머리 위에 머문다)
   // 359(5) 우산 — 쥔 손(오른손 · 왼손)은 걸을 때도 흔들지 않고 배 앞에서 손잡이를 쥔다(우산은 몸에 붙어 곧게 선다 · `UMB_HOLD`)
@@ -182,7 +217,7 @@ export function buildParts(look, pose) {
   const bw = look.build === 'thin' ? 0.86 : look.build === 'stocky' ? 1.16 : 1;
   const parts = [];
   const pelvisZ = 15.6 + look.tall * 0.5 + P.bob;
-  const root = frame(Rz(P.twist * 0.4), [0, 0, pelvisZ]);
+  const root = frame(Rz(P.twist * 0.4), [0, P.hipY, pelvisZ]);
   // 358 — 노인 숙임(도) · 자세의 숙임에 더한다(머리는 몸통의 자식이라 같이 앞으로 나간다)
   const torso = child(root, mul(Rz(P.twist * 0.6), Rx(-(P.lean + (look.stoop ?? 0)))), [0, 0, 0]);
   // 몸통 — 가슴(타원) + 허리 · 골반(둥근 상자). 셔츠는 허리선 위, 바지는 아래
@@ -346,6 +381,22 @@ export function buildParts(look, pose) {
     const elbow = child(sh, A.rot ? mul(Rz(s * A.rot), Rx(A.elbow)) : Rx(A.elbow), [0, 0, -5.4]);   // 359(5) rot = 위팔 안쪽 돌림(아래팔이 배 앞으로 — 우산 쥔 손)
     return { sh, elbow, hand: at(elbow, [0, 0.2, -5.9]) };
   };
+  /** 손을 목표 자리에 붙이고 팔꿈치는 tuck 가까이 두는 팔 각도(두 마디 + 위팔 돌림 — 성긴 격자에서 찾고 다듬는다) */
+  const reachArm = (cs, tgt, tuck) => {
+    const cost = (A) => { const j = armJoints(cs, A), e = sub(j.hand, tgt), q = sub(at(j.elbow, [0, 0, 0]), tuck); return dot(e, e) + 0.12 * dot(q, q); };
+    let best = { swing: 30, abduct: -10, elbow: 80, rot: 20 }, bc = cost(best);
+    for (let sw = -20; sw <= 100; sw += 10) for (let ab = -60; ab <= 30; ab += 10) for (let el = 10; el <= 150; el += 10) for (let ro = -10; ro <= 80; ro += 15) {
+      const A = { swing: sw, abduct: ab, elbow: el, rot: ro }, c = cost(A);
+      if (c < bc) { bc = c; best = A; }
+    }
+    for (const st of [5, 2, 1, 0.5]) for (let it = 0; it < 6; it++) for (const k of ['swing', 'abduct', 'elbow', 'rot']) for (const d of [-st, st]) {
+      const A = { ...best, [k]: best[k] + d }, c = cost(A);
+      if (c < bc) { bc = c; best = A; }
+    }
+    return best;
+  };
+  // 409(9) 자전거 — 두 손은 손잡이에
+  if (P.ride) for (const cs of [-1, 1]) P[cs < 0 ? 'armL' : 'armR'] = reachArm(cs, [cs * BIKE.gripX, BIKE.barY - 0.6, BIKE.barZ + 0.8], [cs * (shX + 2.2), 1.5, BIKE.barZ - 1]);
   // 371(3) 감기 — 감는 손을 릴 핸들 손잡이 자리에 붙인다(사용자 「릴링하는 팔의 위치가 너무 앞으로만 뻗어있네 … 릴 쪽으로 붙여야」).
   //   대 쥔 손 → 대 방향(조준 앞 52° 위 · 쥔 손 쪽으로 조금) → 릴 몸(손 바로 앞 · 대 아래) → 핸들 축(감는 손 쪽 옆) → 손잡이가 넉 자리(위 · 앞 · 아래 · 뒤)를 돈다.
   //   감는 팔 각도는 손이 손잡이에 닿고 팔꿈치가 옆구리 가까이 오도록 찾는다(두 마디 + 위팔 돌림).
@@ -361,17 +412,7 @@ export function buildParts(look, pose) {
     const knob = add(axis, add(scl(scl(dn, -1), 2.0 * Math.cos(ph)), scl(rd, 2.0 * Math.sin(ph))));   // 0 = 위(12시) · 1 = 앞 · 2 = 아래 · 3 = 뒤
     const tgt = add(knob, scl(side, 0.9));   // 손 가운데는 손잡이 바깥쪽
     const tuck = at(torso, [cs * shX * 0.92, 1.6, 7.4]);   // 옆구리 앞 — 팔꿈치가 머물 자리
-    const cost = (A) => { const j = armJoints(cs, A), e = sub(j.hand, tgt), q = sub(at(j.elbow, [0, 0, 0]), tuck); return dot(e, e) + 0.12 * dot(q, q); };
-    let best = { swing: 30, abduct: -10, elbow: 80, rot: 20 }, bc = cost(best);
-    for (let sw = -20; sw <= 100; sw += 10) for (let ab = -60; ab <= 30; ab += 10) for (let el = 10; el <= 150; el += 10) for (let ro = -10; ro <= 80; ro += 15) {
-      const A = { swing: sw, abduct: ab, elbow: el, rot: ro }, c = cost(A);
-      if (c < bc) { bc = c; best = A; }
-    }
-    for (const st of [5, 2, 1, 0.5]) for (let it = 0; it < 6; it++) for (const k of ['swing', 'abduct', 'elbow', 'rot']) for (const d of [-st, st]) {
-      const A = { ...best, [k]: best[k] + d }, c = cost(A);
-      if (c < bc) { bc = c; best = A; }
-    }
-    P[ck] = best;
+    P[ck] = reachArm(cs, tgt, tuck);
   }
   const arm = (s, A) => {
     const { sh, elbow } = armJoints(s, A);
@@ -486,6 +527,7 @@ export function buildParts(look, pose) {
     parts.push(shoe);
   };
   leg(-1, P.legL); leg(1, P.legR);
+  if (P.ride) bikeParts(parts, P.ride);
   bodyScale(parts, look);
   // 358 나이 체형 — 줄인 몸 안의 쥔 손 자리도 같은 공간으로(머리는 그대로)
   if (umbrella && look.body) { const [kx, ky, kz] = look.body, g = umbrella.grip; umbrella.grip = [g[0] * kx, g[1] * ky, BODY_PIVOT_Z + (g[2] - BODY_PIVOT_Z) * kz]; }

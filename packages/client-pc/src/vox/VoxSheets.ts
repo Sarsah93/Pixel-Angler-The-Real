@@ -21,7 +21,7 @@ export const VOX_VER = 'vx359a';   // 359a — 수염 · 눈썹 · 머리띠 · 
  * `VOX_VER`(시트 키 · 미리 구운 마을 사람 파일 이름)와 따로다 — 마을 사람 파일은 굽기 도구로 다시 굽는다.
  *  1 = 371(3) 쥔 손 실제 깊이 · 감기 팔 IK
  */
-export const VOX_SHEET_REV = 2;   // 371(5) 세워 든 낚싯대 — 머리가 대 아래쪽을 가림
+export const VOX_SHEET_REV = 3;   // 409(9) 성큼걸음 · 달리기 발 · 던지기 뒷발 · 당기기 자세   // 2 = 371(5) 세워 든 낚싯대 — 머리가 대 아래쪽을 가림
 export interface VoxSheet { w: number; h: number; data: Uint8ClampedArray; lite?: boolean; depth?: Int16Array }
 
 function hash(s: string): string {
@@ -143,6 +143,28 @@ export function requestVoxSheet(cfg: CharConfig, full = false): Promise<VoxSheet
   })();
   pending.set(pkey, p);
   return p;
+}
+
+/** 409(9) 자전거 탄 시트(8방향 × 페달 여덟 장 — `VoxChar.renderVoxRide`) — 저장소 → 워커. 실패하면 null(걷는 그림으로 탄다) */
+const rides = new Map<string, VoxSheet>();
+const ridePending = new Set<string>();
+export function voxRideNow(cfg: CharConfig): VoxSheet | null {
+  const key = voxSheetKey(cfg) + '_ride';
+  const hit = rides.get(key);
+  if (hit) return hit;
+  if (ridePending.has(key)) return null;
+  ridePending.add(key);
+  void (async () => {
+    let s = await idbGet(key);
+    if (!s) {
+      const w = getWorker();
+      if (!w) return;
+      s = await new Promise<VoxSheet | null>((done) => { const id = ++seq; waiting.set(id, { key, done }); w.postMessage({ id, cfg, ride: true }); });
+      if (s) void idbPut(key, s);
+    }
+    if (s) { rides.set(key, s); ridePending.delete(key); }
+  })();
+  return null;
 }
 
 /**

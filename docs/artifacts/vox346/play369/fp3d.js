@@ -546,7 +546,8 @@ const seaNear = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000, 400, 400), wa
 seaNear.rotation.x = -Math.PI / 2; seaNear.position.y = 0.0; scene.add(seaNear);
 const seaMid = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000, 240, 240), waterMat(true));
 seaMid.rotation.x = -Math.PI / 2; seaMid.position.y = -0.25; scene.add(seaMid);
-const seaFar = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000, 1, 1), waterMat(false));
+// 409(9) 먼바다는 가운데가 빈 고리 — 80km짜리 세모 둘이 카메라 발밑을 지나면 깊이가 틀어져 화면 절반을 청록 면이 덮었다(가까운 바다는 seaNear · seaMid)
+const seaFar = new THREE.Mesh(new THREE.RingGeometry(2600, 56000, 48, 1), waterMat(false));
 seaFar.rotation.x = -Math.PI / 2; seaFar.position.y = -0.4; scene.add(seaFar);
 
 // ── 빛 ──
@@ -879,7 +880,10 @@ function shoulderW(L) { const { up, right, fwd } = BODY; return EYE.clone().addS
  */
 function elbowIK(h, want) {
   const L = h.left, w = wristW(h), { up, right } = BODY, S = shoulderW(L);
-  const a = 0.30, b = 0.27, D = w.clone().sub(S), d = Math.min(D.length(), a + b - 0.002), n = D.clone().normalize();
+  const a = 0.30, b = 0.27;
+  // 409(9) 팔이 모자라면 어깨가 나간다(어깨뼈 · 윗몸을 그쪽으로 — 최대 SHOULDER_OUT) — 옛 풀이는 아래팔이 27 → 33cm로 늘어났다
+  const far = w.distanceTo(S) - (a + b) * 0.94; if (far > 0) S.addScaledVector(w.clone().sub(S).normalize(), Math.min(SHOULDER_OUT, far));
+  const D = w.clone().sub(S), d = Math.min(D.length(), a + b - 0.002), n = D.clone().normalize();
   const x = (a * a - b * b + d * d) / (2 * d), r = Math.sqrt(Math.max(0, a * a - x * x)), C = S.clone().addScaledVector(n, x);
   let hint = want ? want.clone().sub(C) : up.clone().multiplyScalar(-1).addScaledVector(right, L ? -0.55 : 0.55);
   hint.addScaledVector(n, -hint.dot(n));
@@ -900,6 +904,8 @@ function elbowIK(h, want) {
   }
   return C.addScaledVector(hint, r);
 }
+/** 409(9) 손을 뻗을 때 어깨가 따라 나가는 한계(m) */
+const SHOULDER_OUT = 0.14;
 /** 406 팔꿈치가 굽는 쪽의 「아래」 몫 하한(0.6 ≈ 수평에서 37° 아래) */
 const ELBOW_DOWN = 0.6;
 /**
@@ -914,7 +920,8 @@ function upperArmAnchor(L) {
 //   406 — 대를 세우면 손 축이 뒤 위를 가리켜 팔꿈치가 하늘로 올라갔다(측정 +3 ~ +12cm). 아래팔은 손 축을 따르되 늘 팔꿈치 쪽이 아래(손목이 꺾여 받는다)
 //   385 — 소매는 두 마디(아래팔은 손목 쪽이 가늘고 · 위팔은 이두가 부푼다) + 팔꿈치 공 · 팔꿈치 끝 뼈(자뼈 팔꿈치머리)
 function armTo(h, _elbowOld, t, follow = false) {
-  let want = null;
+  // 409(9) 팔꿈치는 원 위에서 손목이 가장 덜 꺾이는 자리로(손 축을 뒤로 이은 곳 · 아래 바깥으로 조금)
+  let want = wristW(h).add(new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion).addScaledVector(BODY.up, -0.45).addScaledVector(BODY.right, h.left ? -0.25 : 0.25).normalize().multiplyScalar(0.27));
   if (follow) {
     const z = new THREE.Vector3(0, 0, 1).applyQuaternion(h.root.quaternion);
     z.y = Math.min(z.y - 0.16, -0.55);
@@ -3567,7 +3574,9 @@ function frame(now) {
   if (((CH.th && CH.th.t < CHUM_HAND_S) || CH.charge) && !LAND.mode) chumHand(dt, { up, right, fwdH, knobW });   // 405 빈 손이 주걱을 든다
   else {
     CH.ladle.visible = false;
-    placeHand(rig.vhL, 'pinch', 'pinch', knobW, rDown.clone().multiplyScalar(0.8).addScaledVector(d0, 0.5), rRight.clone().negate(), dt);
+    // 409(9) 손잡이는 축 둘레로 돌아도 쥔 모양이 같다 — 손가락은 팔꿈치 쪽에서 손잡이로 뻗는다(옛 손은 늘 대 아래를 봐 손목이 114°까지 꺾였다)
+    const from = shoulderW(true).addScaledVector(BODY.up, -0.24).addScaledVector(BODY.right, -0.07).addScaledVector(BODY.fwd, 0.08);
+    placeHand(rig.vhL, 'pinch', 'pinch', knobW, knobW.clone().sub(from).normalize().addScaledVector(rDown, 0.35), rRight.clone().negate(), dt);
     armTo(rig.vhL, elbowL, 0.05);
   }
   landStep(dt, { up, right, fwdH, yaw, mouth, surf, elbowL, elbowR, rRight });

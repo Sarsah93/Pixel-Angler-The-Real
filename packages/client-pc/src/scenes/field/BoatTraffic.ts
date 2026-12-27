@@ -10,7 +10,7 @@
  *
  * 움직임(배경 연출 — 게임 판정에 쓰지 않는다):
  *  - 바다 칸 중 물가에서 6칸 넘게 떨어진 칸만 다닌다(`waterDist` — 청크가 구운 「물가까지 거리」).
- *  - 목적지(가까운 먼바다 칸)를 하나 정해 천천히 돌며 다가가고, 닿으면 다음 목적지를 고른다.
+ *  - 목적지(가까운 먼바다 칸)를 하나 정해 배 길이의 세 배 반지름으로 크게 돌며 다가가고(409(9)), 닿으면 다음 목적지를 고른다.
  *    뱃머리 앞 3칸이 물가에 가까우면 목적지를 바꾸고 더 세게 돈다.
  *  - 화면에서 멀리(90칸 넘게) 떨어진 배는 화면 밖 먼바다로 옮겨 놓는다 — 플레이어 근처에 늘 몇 척이 오간다.
  *  - 고물에서 물보라 점을 뿌리고, 점은 시간이 지나며 옆으로 퍼지고 옅어진다(V자 항적).
@@ -46,6 +46,10 @@ const OPTS = { zMin: BOAT_WATERLINE };
 /** 먼바다로 볼 물가 거리(칸) · 뱃머리 앞을 볼 때 물러설 거리 */
 const OPEN_SEA = 6;
 const AHEAD_MIN = 3;
+/** 409(9) 도는 반지름(배 길이의 배수 — 평소 · 급히 비킬 때는 늦추고 좁게) · 빨라지고 느려지는 정도(px/s²) · 키를 꺾는 데 걸리는 시간(초) */
+const TURN_LEN = 3, TURN_LEN_HARD = 1.4, BOAT_ACCEL = 14, RUDDER_SEC = 1.4;
+/** 뱃길 앞을 보는 거리(칸) */
+const PROBES = [2, 4, 6, 8] as const;
 /** 화면에서 이만큼(칸) 넘게 멀어지면 옮겨 놓는다 */
 const FAR_TILES = 90;
 
@@ -63,6 +67,8 @@ interface Boat {
   /** 뱃머리 방향(라디안 · 0 = 위 · 시계 방향) */
   heading: number;
   speed: number;
+  /** 409(9) 지금 빠르기(px/s) · 도는 빠르기(라디안/s) · 물가를 비켜 도는 쪽(0 = 안 비킴) */
+  vel: number; yaw: number; shore: number;
   tx: number; ty: number;
   sprite: Phaser.GameObjects.Image;
   id: string;
@@ -117,7 +123,7 @@ export class BoatTraffic {
         const [ox, oy] = stackOrigin(m, OPTS);
         sprite = scene.add.image(0, 0, k0).setOrigin(ox, oy); key = k0;
       }
-      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, ring: this.rnd() * 0.4, bob: this.rnd() * 6, fade: 1, hits: new Set(), avoidId: null };
+      const b: Boat = { x: 0, y: 0, heading: this.rnd() * Math.PI * 2, speed: 34 + this.rnd() * 26, vel: 0, yaw: 0, shore: 0, tx: 0, ty: 0, sprite, id, look, artNow: key, wake: [], emit: 0, ring: this.rnd() * 0.4, bob: this.rnd() * 6, fade: 1, hits: new Set(), avoidId: null };
       if (!this.place(b, startX, startY, 8, 60)) { sprite.destroy(); continue; }
       this.boats.push(b);
     }
@@ -153,6 +159,7 @@ export class BoatTraffic {
     if (!at) return false;
     [b.x, b.y] = at;
     b.wake = [];
+    b.vel = b.speed; b.yaw = 0; b.shore = 0;
     b.hits.clear(); b.avoidId = null;
     this.retarget(b);
     return true;
@@ -166,6 +173,16 @@ export class BoatTraffic {
 
   private distAt(x: number, y: number): number {
     return this.waterDist(Math.floor(x / this.tr), Math.floor(y / this.tr));
+  }
+
+  /** 409(9) 뱃길 왼쪽(−1) · 오른쪽(+1) 중 물이 더 트인 쪽 */
+  private openSide(b: Boat): number {
+    const room = (s: number): number => {
+      let sum = 0;
+      for (const a of [0.6, 1.2, 1.8]) for (const d of [3, 6]) sum += this.distAt(b.x + Math.sin(b.heading + s * a) * this.tr * d, b.y - Math.cos(b.heading + s * a) * this.tr * d);
+      return sum;
+    };
+    return room(-1) > room(1) ? -1 : 1;
   }
 
   /** 398 찌를 비켜 가려고 목적지를 그 반대쪽 먼바다로(못 찾으면 돌림만) */
@@ -196,12 +213,15 @@ export class BoatTraffic {
       if (Math.hypot(b.x - camX, b.y - camY) > FAR_TILES * this.tr) { if (!this.place(b, camX, camY, 22, 50)) continue; }
       // 목적지로 천천히 돈다 · 앞이 물가면 목적지를 바꾸고 더 세게 돈다
       const want = Math.atan2(b.tx - b.x, -(b.ty - b.y));
-      let diff = ((want - b.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-      const fx = Math.sin(b.heading), fy = -Math.cos(b.heading);
-      const ahead = this.distAt(b.x + fx * this.tr * 3, b.y + fy * this.tr * 3);
-      let turn = 0.32;
-      if (ahead < AHEAD_MIN) { this.retarget(b); turn = 0.9; diff = diff === 0 ? 1 : diff; }
-      else if (floats.length) {
+      let diff = Math.atan2(Math.sin(want - b.heading), Math.cos(want - b.heading));
+      const fx = Math.sin(b.heading), fy = -Math.cos(b.heading), lenPx = b.look.len * 2;
+      let turn = b.vel / (TURN_LEN * lenPx), hard = false;
+      const near = PROBES.some((k) => this.distAt(b.x + fx * this.tr * k, b.y + fy * this.tr * k) < AHEAD_MIN);
+      if (near) {
+        // 앞이 물가 — 더 트인 쪽을 한 번 정해 그쪽으로 좁게 돈다(정한 쪽은 앞이 트일 때까지 바꾸지 않는다)
+        if (!b.shore) { b.shore = this.openSide(b); this.retarget(b); }
+        diff = b.shore * Math.PI / 2; hard = true; turn = b.vel / (TURN_LEN_HARD * lenPx);
+      } else if (floats.length) {
         // 398 뱃머리 앞 찌 — 가장 센 돌림 하나로 비킨다(물가 비키기가 먼저)
         let best = 0, bestId: string | null = null;
         for (const f of floats) {
@@ -210,14 +230,19 @@ export class BoatTraffic {
         }
         if (best !== 0) {
           if (b.avoidId !== bestId) { b.avoidId = bestId; this.retargetAway(b, Math.sign(best)); }
-          diff = Math.sign(best) * Math.PI / 2; turn = 0.9 * Math.abs(best);
+          diff = Math.sign(best) * Math.PI / 2; turn = b.vel / (TURN_LEN_HARD * lenPx) * Math.abs(best);
         } else b.avoidId = null;
       }
-      b.heading += Phaser.Math.Clamp(diff, -turn * dt, turn * dt);
-      const slow = Math.abs(diff) > 1.2 ? 0.55 : 1;
-      b.x += Math.sin(b.heading) * b.speed * slow * dt;
-      b.y -= Math.cos(b.heading) * b.speed * slow * dt;
-      if (Math.hypot(b.tx - b.x, b.ty - b.y) < this.tr * 2) this.retarget(b);
+      if (!near) b.shore = 0;
+      // 409(9) 배는 제자리에서 돌지 않는다 — 도는 빠르기 = 나아가는 빠르기 ÷ 반지름 · 키는 천천히 먹는다 · 크게 돌 때는 늦춘다
+      const wantYaw = Phaser.Math.Clamp(diff * 0.6, -turn, turn);
+      b.yaw += Phaser.Math.Clamp(wantYaw - b.yaw, -turn / RUDDER_SEC * dt * (hard ? 2.5 : 1), turn / RUDDER_SEC * dt * (hard ? 2.5 : 1));
+      b.heading += b.yaw * dt;
+      const slow = hard ? 0.55 : Math.abs(diff) > 1.2 ? 0.7 : 1;
+      b.vel += Phaser.Math.Clamp(b.speed * slow - b.vel, -BOAT_ACCEL * dt, BOAT_ACCEL * dt);
+      b.x += Math.sin(b.heading) * b.vel * dt;
+      b.y -= Math.cos(b.heading) * b.vel * dt;
+      if (Math.hypot(b.tx - b.x, b.ty - b.y) < Math.max(this.tr * 2, TURN_LEN * lenPx)) this.retarget(b);
       if (this.distAt(b.x, b.y) < 1) { this.place(b, b.x, b.y, 4, 30); continue; }   // 뭍에 닿으면(지도 끝 · 좁은 물) 다른 먼바다로
       // 398 선체가 찌에 닿았다 — 찌마다 한 번(두 칸 멀어지면 다시 셀 수 있다)
       for (const f of floats) {
@@ -234,7 +259,7 @@ export class BoatTraffic {
         b.wake.push({ x: b.x - fx * sternK, y: b.y - fy * sternK, nx: -fy, ny: fx, age: 0 });
         if (b.wake.length > 60) b.wake.shift();
       }
-      b.ring -= dt * slow;
+      b.ring -= dt * (b.vel / b.speed);
       if (b.ring <= 0 && this.onRing) { b.ring = BOAT_RING_EVERY; this.onRing(b.x - fx * sternK * 0.6, b.y - fy * sternK * 0.6, b.look.len >= 70, b.heading); }
       for (const w of b.wake) w.age += dt;
       while (b.wake.length && b.wake[0].age > 3.2) b.wake.shift();
@@ -253,9 +278,9 @@ export class BoatTraffic {
       const bobY = this.waveAt ? Math.round(Math.max(-2, Math.min(2, this.waveAt(b.x, b.y) * 1.6))) : Math.round(Math.sin(b.bob)) * 1;
       // PIXEL_GRID — 그릴 때 한 번만 맞춘다(roundPixels). 옛 2px 격자 맞춤은 뺐다(1px 그림)
       b.sprite.setPosition(b.x, b.y + bobY).setDepth(20 + b.y * Y_SORT.k);
-      const near = Math.abs(b.x - camX) < 1600 && Math.abs(b.y - camY) < 1100;
-      b.sprite.setVisible(near);
-      if (near) this.drawWake(b);
+      const seen = Math.abs(b.x - camX) < 1600 && Math.abs(b.y - camY) < 1100;
+      b.sprite.setVisible(seen);
+      if (seen) this.drawWake(b);
     }
   }
 

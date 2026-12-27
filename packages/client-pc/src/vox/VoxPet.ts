@@ -22,19 +22,19 @@ const GX = 32;
 const PITCH = (20 * Math.PI) / 180, CP = Math.cos(PITCH), SP = Math.sin(PITCH);
 const LIGHT = (() => { const l = [-0.62, 0.5, 0.62]; const n = Math.hypot(...l); return l.map((x) => x / n) as [number, number, number]; })();
 
-export type PetAnim = 'idle' | 'walk' | 'run' | 'sit' | 'lie' | 'sleep' | 'eat' | 'stretch' | 'beg' | 'sniff';
-/** 열 차례 — 대기 2 · 걷기 8 · 달리기 6 · 앉기 · 엎드리기 · 잠 · 먹기 2 · 기지개 · 조르기 */
+export type PetAnim = 'idle' | 'walk' | 'trot' | 'run' | 'sit' | 'lie' | 'sleep' | 'eat' | 'stretch' | 'beg' | 'sniff';
+/** 열 차례 — 대기 2 · 걷기 8 · 달리기 6 · 앉기 · 엎드리기 · 잠 · 먹기 2 · 기지개 · 조르기 · 냄새 2 · 409(9) 빠른걸음 8(끝에 붙인다) */
 export const PET_SEQ: Readonly<Record<PetAnim, readonly [number, number]>> = {
-  idle: [0, 2], walk: [2, 8], run: [10, 6], sit: [16, 1], lie: [17, 1], sleep: [18, 1], eat: [19, 2], stretch: [21, 1], beg: [22, 1], sniff: [23, 2],
+  idle: [0, 2], walk: [2, 8], run: [10, 6], sit: [16, 1], lie: [17, 1], sleep: [18, 1], eat: [19, 2], stretch: [21, 1], beg: [22, 1], sniff: [23, 2], trot: [25, 8],
 };
-export const PET_COLS = 25;
+export const PET_COLS = 33;
 /** 8방향(행 차례) — 사람 복셀과 같다 */
 export const PET_DIRS = ['down', 'downright', 'right', 'upright', 'up', 'upleft', 'left', 'downleft'] as const;
 export type PetDir = typeof PET_DIRS[number];
 const DIR_DEG = [0, 45, 90, 135, 180, 225, 270, 315];
 
 /** 그림 판 — 모형 · 자세를 바꾸면 올린다(브라우저 저장의 옛 시트를 버린다) */
-export const PET_VOX_VER = 'pv370b';   // 370(2) 깊이 지도를 함께 굽는다(목줄 입체 가림)
+export const PET_VOX_VER = 'pv409a';   // 409(9) 다리 관절(앞 두 마디 · 뒤 세 마디) · 네 발 차례 걷기 · 빠른걸음 · 달리기   // 370(2) 깊이 지도를 함께 굽는다(목줄 입체 가림)
 // 옛 판 —   // 368(3) 숙인 자세 해부 — 앞몸 낮춤 · 앞다리 굽힘 · 두 마디 목   // 368(2) 고개 숙임(먹기 · 냄새 맡기 — 코가 아래) · 냄새 맡기 자세
 /** 368(2) 하네스를 채운 시트는 따로(목걸이 = 옛 키 그대로) */
 export function petSheetKey(breedId: PetBreedId, growth: PetGrowth, gear: PetWalkGear = 'collar'): string {
@@ -74,8 +74,8 @@ function sdf(p: Prim, x: number, y: number, z: number): number {
 
 /** 한 장면의 자세 값 */
 interface PoseP {
-  /** 다리 흔듦(도) — 앞왼 · 앞오 · 뒤왼 · 뒤오(+ = 앞으로) */
-  swing: [number, number, number, number];
+  /** 발 자리(앞왼 · 앞오 · 뒤왼 · 뒤오) — [어깨 · 엉덩이 아래에서 앞으로, 땅에서 든 높이] · 다리 길이의 배. 없으면 바로 아래에 디딘다 */
+  step?: readonly (readonly [number, number])[];
   /** 몸 들썩(칸) */
   bob: number;
   /** 몸 기울기(도 — + = 앞이 들림) */
@@ -99,19 +99,50 @@ interface PoseP {
   breathe: number;
 }
 
+/**
+ * 409(9) 걸음새 — 발마다 디딤이 시작되는 때(한 바퀴의 몫 · 앞왼 · 앞오 · 뒤왼 · 뒤오) · 땅에 있는 몫(duty) · 디딘 동안 뒤로 가는 거리(span) · 드는 높이(다리 길이의 배)
+ * · 다리가 낼 수 있는 가장 빠른 박자(초당 바퀴 — 다리 16칸 기준 · 짧은 다리는 √만큼 더 빠르다).
+ */
+const GAITS = {
+  walk: { at: [0.25, 0.75, 0, 0.5], duty: 0.62, span: 0.86, lift: 0.17, hz: 2.2 },
+  trot: { at: [0, 0.5, 0.5, 0], duty: 0.48, span: 0.92, lift: 0.24, hz: 3 },
+  run: { at: [0.55, 0.45, 0, 0.1], duty: 0.3, span: 1.05, lift: 0.34, hz: 3.6 },
+} as const;
+export type PetGaitName = keyof typeof GAITS;
+/** 이 때(u = 0 ~ 1)의 네 발 — 디딘 발은 몸이 가는 만큼 곧게 뒤로(미끄러지지 않는다) · 드는 발은 반 보폭 앞으로 넘긴다 */
+function steps(g: PetGaitName, u: number): [number, number][] {
+  const { at, duty, span, lift } = GAITS[g];
+  return at.map((o) => {
+    const p = (((u - o) % 1) + 1) % 1;
+    if (p < duty) return [span * (0.5 - p / duty), 0];
+    const q = (p - duty) / (1 - duty);
+    return [span * (-Math.cos(q * Math.PI) * 0.5), lift * Math.sin(q * Math.PI)];
+  });
+}
+/** 409(9) 이 몸이 그 걸음새로 한 바퀴에 가는 거리(px) · 가장 빠른 박자(초당 바퀴) */
+export function petGaitOf(breedId: PetBreedId, growth: PetGrowth, g: PetGaitName): { px: number; hz: number } {
+  const B = PET_BREEDS[breedId].body, sc = scales(growth), len = B.leg * sc.leg + B.girth * sc.body * 0.27 - 0.9;
+  return { px: (GAITS[g].span * len) / GAITS[g].duty, hz: GAITS[g].hz * Math.sqrt(16 / len) };
+}
+
 function poseOf(anim: PetAnim, i: number, cat: boolean): PoseP {
-  const base: PoseP = { swing: [0, 0, 0, 0], bob: 0, pitch: 0, headDrop: 0, headFwd: 0, headTurn: 0, tailUp: cat ? 35 : 20, tailSway: 0, breathe: 1 };
+  const base: PoseP = { bob: 0, pitch: 0, headDrop: 0, headFwd: 0, headTurn: 0, tailUp: cat ? 35 : 20, tailSway: 0, breathe: 1 };
   switch (anim) {
     case 'idle': return { ...base, breathe: i ? 1.03 : 1, tailSway: i ? 8 : -8 };
     case 'walk': {
-      const ph = (i / 8) * Math.PI * 2, A = 24;
-      const s = Math.sin(ph) * A, s2 = Math.sin(ph + Math.PI) * A;
-      return { ...base, swing: [s, s2, s2, s], bob: Math.abs(Math.sin(ph * 2)) * 0.5, tailSway: Math.sin(ph) * 10, tailUp: cat ? 55 : 30 };
+      // 네 발 차례 걷기 — 뒤왼 · 앞왼 · 뒤오 · 앞오. 고개는 앞발을 디딜 때마다 조금 숙는다
+      const u = i / 8, ph = u * Math.PI * 2;
+      return { ...base, step: steps('walk', u), bob: -0.35 - Math.cos(ph * 2) * 0.25, headDrop: 0.35 + Math.sin(ph * 2) * 0.35, tailSway: Math.sin(ph) * 10, tailUp: cat ? 55 : 30 };
+    }
+    case 'trot': {
+      // 빠른걸음 — 대각선 두 발이 함께(앞왼 + 뒤오 · 앞오 + 뒤왼) · 디딤이 바뀔 때 가장 낮다
+      const u = i / 8;
+      return { ...base, step: steps('trot', u), bob: Math.abs(Math.sin(u * Math.PI * 2)) * 0.9 - 0.5, tailSway: Math.sin(u * Math.PI * 2) * 8, tailUp: cat ? 40 : 25 };
     }
     case 'run': {
-      const ph = (i / 6) * Math.PI * 2, A = 38;
-      const f = Math.sin(ph) * A, b = Math.sin(ph + Math.PI * 0.8) * A;
-      return { ...base, swing: [f, f * 0.8, b, b * 0.8], bob: Math.max(0, Math.sin(ph)) * 1.4, pitch: Math.sin(ph) * 5, tailUp: cat ? 25 : 10, tailSway: 0 };
+      // 달리기 — 뒷발 둘이 이어 차고 앞발 둘이 이어 받는다. 뒷발이 찰 때 앞이 들리고 앞발이 받을 때 뒤가 들린다
+      const u = i / 6, ph = (u - 0.15) * Math.PI * 2;
+      return { ...base, step: steps('run', u), bob: Math.max(0, -Math.cos(ph * 2)) * 1.2 - 0.3, pitch: Math.cos(ph) * 6, tailUp: cat ? 25 : 10, tailSway: 0 };
     }
     case 'sit': return { ...base, sit: true, tailUp: -70 };
     case 'beg': return { ...base, sit: true, pawUp: true, tailUp: -70, headDrop: -0.5 };
@@ -121,7 +152,7 @@ function poseOf(anim: PetAnim, i: number, cat: boolean): PoseP {
     case 'eat': return { ...base, headFloor: i ? 0.9 : 0.5, headFwd: 4.2, headPitch: 58, pitch: -14, frontBend: 26, tailUp: cat ? 40 : 25 };
     // 368(2) 냄새 맡기(인사 · 냄새 따라가기) — 고개를 반쯤 숙이고 코를 앞으로 · 꼬리 흔듦
     case 'sniff': return { ...base, headDrop: i ? 2.4 : 1.9, headFwd: 2.2, headPitch: 36, pitch: -6, frontBend: 10, tailUp: cat ? 45 : 35, tailSway: i ? 14 : -14 };
-    case 'stretch': return { ...base, bow: true, swing: [42, 42, 0, 0], pitch: -14, tailUp: cat ? 70 : 45, headDrop: 1.5 };
+    case 'stretch': return { ...base, bow: true, pitch: -14, tailUp: cat ? 70 : 45, headDrop: 1.5 };
   }
 }
 
@@ -156,15 +187,20 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
   prims.push(ell('body', T([0, -L * 0.14, hipZ]), [G * 0.46, L * 0.36, G * 0.44]));
   prims.push(ell('body', T([0, L * 0.18, hipZ + G * 0.04]), [G * 0.5 * chestK, L * 0.3, G * 0.5 * chestK]));
   if (fur > 0.75) prims.push(ell('mane', T([0, L * 0.3, hipZ + G * 0.25]), [G * 0.62, G * 0.45, G * 0.55]));
-  // 다리 — 어깨 · 엉덩이에서 발까지(흔듦 = 앞뒤로 돌린 각)
   const legR = Math.max(1.1, (cat ? 0.11 : B.stocky ? 0.17 : 0.13) * G + 0.4) * (1 + fur * 0.25);
-  const legs: [Part, number, number, number][] = [
-    ['legFL', -1, 1, pp.swing[0]], ['legFR', 1, 1, pp.swing[1]], ['legBL', -1, -1, pp.swing[2]], ['legBR', 1, -1, pp.swing[3]],
-  ];
-  for (const [part, sx, sy, sw] of legs) {
+  // 409(9) 관절 — 앞다리 두 마디(팔꿈치는 뒤로) · 뒷다리 세 마디(무릎은 앞 · 발뒤꿈치는 뒤). 뼈 길이는 서 있을 때보다 6% 길어 늘 조금 굽어 있다
+  const legLen = legH + G * 0.27 - 0.9;
+  const legs: [Part, number, number][] = [['legFL', -1, 1], ['legFR', 1, 1], ['legBL', -1, -1], ['legBR', 1, -1]];
+  /** a → c 사이에서 bend 쪽(+1 앞 · −1 뒤)으로 굽는 관절 자리(두 뼈 l1 · l2) */
+  const joint = (a: V3, c: V3, l1: number, l2: number, bend: number): V3 => {
+    const dy = c[1] - a[1], dz = c[2] - a[2], d = Math.max(0.01, Math.min(l1 + l2 - 0.01, Math.hypot(dy, dz))), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, l1 * l1 - k * k)) * bend, ny = dy / d, nz = dz / d;
+    return [a[0] + (c[0] - a[0]) * (k / d), a[1] + ny * k - nz * h, a[2] + nz * k + ny * h];
+  };
+  legs.forEach(([part, sx, sy], li) => {
     const front = sy > 0;
     const top = T([sx * G * 0.26, sy * L * 0.33, hipZ - G * 0.15]);
-    let foot: V3;
+    let foot: V3, jointed = false;
     if (pp.lie) {
       // 접은 다리 — 앞발은 앞으로 내밀고 뒷다리는 몸 옆에 접는다
       foot = front ? [sx * G * 0.22, top[1] + L * 0.28, 0.9] : [sx * G * 0.42, top[1] + L * 0.05, 0.9];
@@ -176,8 +212,9 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
     } else if (pp.pawUp && front && sx < 0) {
       foot = [sx * G * 0.22, top[1] + legH * 0.45, top[2] * 0.55];
     } else {
-      const a = deg(sw), len = top[2] - 0.9;
-      foot = [sx * G * 0.24, top[1] + Math.sin(a) * len, Math.max(0.9, top[2] - Math.cos(a) * len)];
+      const [fy, fz] = pp.step?.[li] ?? [0, 0];
+      foot = [sx * G * 0.24, top[1] + fy * legLen, 0.9 + fz * legLen];
+      jointed = !(front && (pp.frontBend || pp.sit));
     }
     if (front && pp.frontBend && !pp.lie && !pp.sit && !pp.bow) {
       // 368(3) 굽힌 앞다리 — 어깨 → 팔꿈치(뒤로 빠짐) → 발. 다리 길이는 그대로라 앞몸이 낮아진 만큼 꺾인다
@@ -186,9 +223,16 @@ function buildPet(breed: PetBreed, growth: PetGrowth, pp: PoseP): { prims: Prim[
       const elbow: V3 = [(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2 - Math.sin(b) * seg * 0.9, midZ + Math.sin(b) * seg * 0.15];
       prims.push(cone(part, top, elbow, legR * 1.08, legR * 0.98));
       prims.push(cone(part, elbow, foot, legR * 0.98, legR * 0.9));
+    } else if (jointed && front) {
+      const elbow = joint(top, foot, legLen * 0.54, legLen * 0.52, -1);
+      prims.push(cone(part, top, elbow, legR * 1.12, legR * 0.98), cone(part, elbow, foot, legR * 0.98, legR * 0.86));
+    } else if (jointed) {
+      const fy = (foot[1] - top[1]) / legLen, tilt = deg(16) + Math.atan(fy) * 0.8, m = legLen * 0.32;
+      const hock: V3 = [foot[0], foot[1] - Math.sin(tilt) * m, foot[2] + Math.cos(tilt) * m], knee = joint(top, hock, legLen * 0.38, legLen * 0.38, 1);
+      prims.push(cone(part, top, knee, legR * 1.4, legR * 1.12), cone(part, knee, hock, legR * 1.08, legR * 0.82), cone(part, hock, foot, legR * 0.82, legR * 0.84));
     } else prims.push(cone(part, top, foot, legR * 1.05, legR * 0.9));
     prims.push(ell(part, [foot[0], foot[1] + legR * 0.35, foot[2]], [legR * 1.05, legR * 1.35, legR * 0.85]));
-  }
+  });
   // 목 · 머리
   const neckBase = T([0, L * 0.36, hipZ + G * 0.28]);
   const lieHead = pp.lie ? -G * 0.2 : 0;

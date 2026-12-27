@@ -21,6 +21,7 @@ import { ensurePetTexture, petDepthAt, petFrameName } from '../../vox/PetSheets.
 import { DEPTH_COT } from '../../vox/depth.js';
 import { drawLeash3D, handPoint, imageOccluder, LeashBands, pointAboveGround, type LeashPt } from './Leash3D.js';
 import { PET_FOOT_Y, PET_SEQ, petAttachPx, type PetAnim } from '../../vox/VoxPet.js';
+import { PetGait } from '../../vox/PetGait.js';
 import { playSfx } from '../../audio/SfxBank.js';
 
 /** 캐릭터 눈금(세로 56px ≈ 1.7m) — 목줄 길이 그림 */
@@ -244,7 +245,7 @@ export class WalkDogField {
       this.anim = this.modeMs > 9000 ? 'lie' : 'sit';
       this.leashG.clear(); this.fxG.clear();
       this.offLeash = false; this.scent = null; this.ball = null; this.ballG.clear();
-      this.draw(pet, { ...this.host.player(), facing: 'down' }, 0);
+      this.draw(delta, pet, { ...this.host.player(), facing: 'down' }, 0);
       this.leashG.clear();
       return;
     }
@@ -400,7 +401,7 @@ export class WalkDogField {
       if (this.muzzleTickMs <= 0) { this.muzzleTickMs = 1000; this.host.onMuzzledTick(this.x, this.y); }
     }
     this.updateBall(delta);
-    this.draw(pet, p, leashPx);
+    this.draw(delta, pet, p, leashPx);
   }
 
   private addDistance(px: number, pet: PetState, now: number): void {
@@ -484,24 +485,22 @@ export class WalkDogField {
     g.setDepth(this.host.depthOf(by) + 0.001);
   }
 
-  /** 자세 한 장의 길이(ms) */
-  private frameMs(): number {
-    return this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'eat' ? 260 : this.anim === 'sniff' ? 220 : 900;
-  }
+  /** 409(9) 발 박자 · 걸음새 = 실제로 간 거리와 빠르기 */
+  private gait = new PetGait();
 
   /** 370(2) 마지막으로 그린 목줄 — 그린 점 · 가린 점(검수) */
   lastLeash: { shown: number; hidden: number } = { shown: 0, hidden: 0 };
 
-  private draw(pet: PetState, p: { x: number; y: number; facing: string }, leashPx: number): void {
+  private draw(delta: number, pet: PetState, p: { x: number; y: number; facing: string }, leashPx: number): void {
     const breed = PET_BREEDS[pet.breedId as PetBreedId];
     const growth = petGrowth(breed, petAgeMonths(pet, Date.now()));
     const gear = this.gearRef();
+    const f = this.gait.step(this.anim, pet.breedId, growth, this.x, this.y, delta);
     const key = ensurePetTexture(this.scene, pet.breedId, growth, gear);
     this.shadow.setPosition(this.x, this.y + 1).setDepth(this.host.depthOf(this.y) - 0.0002);
     if (key) {
       if (this.img.texture.key !== key) this.img.setTexture(key, petFrameName(this.dir, 0));
-      const [c0, n] = PET_SEQ[this.anim];
-      this.img.setFrame(petFrameName(this.dir, c0 + (n > 1 ? Math.floor(this.t / this.frameMs()) % n : 0)));
+      this.img.setFrame(petFrameName(this.dir, PET_SEQ[f.anim][0] + f.idx));
       this.img.setPosition(Math.round(this.x), Math.round(this.y)).setVisible(true).setDepth(this.host.depthOf(this.y));
     } else this.img.setVisible(false);
     // 목줄 — 주인 손에서 목까지(팽팽하면 곧게 · 느슨하면 처짐)
@@ -509,9 +508,7 @@ export class WalkDogField {
     g.clear();
     const [hx, hy] = DIR_V[this.dir]!;
     // 370(2) 줄 거는 자리 — 그 자세(앉음 · 엎드림 · 숙임)의 고리 점을 모형에서(목걸이는 목 앞 위 · 하네스는 등 고리)
-    const nf = PET_SEQ[this.anim][1];
-    const idx = nf > 1 ? Math.floor(this.t / this.frameMs()) % nf : 0;
-    const at = petAttachPx(pet.breedId, growth, this.dir, gear === 'collar' ? 'neck' : 'back', this.anim, idx);
+    const at = petAttachPx(pet.breedId, growth, this.dir, gear === 'collar' ? 'neck' : 'back', f.anim, f.idx);
     const fx0 = Math.round(this.x), fy0 = Math.round(this.y);
     const ring: LeashPt = { x: fx0 + at.dx, s: fy0 + at.dy, w: at.d + fy0 * DEPTH_COT };
     if (!this.offLeash && this.mode !== 'recall') {
@@ -562,7 +559,7 @@ function dirOf(dx: number, dy: number): number {
 const PASSERBY_SIDE_PX = 24;
 const PASSERBY_BREEDS: readonly PetBreedId[] = ['dog_corgi', 'dog_maltese', 'dog_poodle', 'dog_pomeranian', 'dog_schnauzer', 'dog_jindo_white', 'dog_jindo_yellow'];
 
-interface PasserbyDog { id: number; breed: PetBreedId; social: number; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; leash: LeashBands; x: number; y: number; dir: number; t: number }
+interface PasserbyDog { id: number; breed: PetBreedId; social: number; img: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Ellipse; leash: LeashBands; x: number; y: number; dir: number; gait: PetGait }
 
 export class PasserbyDogs {
   private dogs = new Map<number, PasserbyDog>();
@@ -588,31 +585,28 @@ export class PasserbyDogs {
       let d = this.dogs.get(w.id);
       if (!d) {
         d = {
-          id: w.id, breed: pr.breed, social: pr.social, x: w.x + pr.side * PASSERBY_SIDE_PX, y: w.y, dir: 0, t: 0,
+          id: w.id, breed: pr.breed, social: pr.social, x: w.x + pr.side * PASSERBY_SIDE_PX, y: w.y, dir: 0, gait: new PetGait(),
           img: this.scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, PET_FOOT_Y / 64).setVisible(false),
           shadow: this.scene.add.ellipse(0, 0, 14, 5, 0x000000, 0.2),
           leash: new LeashBands(this.scene, this.depthOf),
         };
         this.dogs.set(w.id, d);
       }
-      d.t += delta;
       const tx = w.x + pr.side * PASSERBY_SIDE_PX, ty = w.y - 1;
       const dx = tx - d.x, dy = ty - d.y, dist = Math.hypot(dx, dy);
       const moving = dist > 2;
       if (moving) { const step = Math.min(dist, 0.09 * delta); d.x += (dx / dist) * step; d.y += (dy / dist) * step; d.dir = dirOf(dx, dy); }
       if (dist > 120) { d.x = tx; d.y = ty; }
+      const f = d.gait.step(moving ? 'walk' : 'idle', d.breed, 'adult', d.x, d.y, delta);
       const key = ensurePetTexture(this.scene, d.breed, 'adult');
       d.shadow.setPosition(d.x, d.y + 1).setDepth(this.depthOf(d.y) - 0.0002);
       if (key) {
         if (d.img.texture.key !== key) d.img.setTexture(key, petFrameName(d.dir, 0));
-        const [c0, n] = PET_SEQ[moving ? 'walk' : 'idle'];
-        d.img.setFrame(petFrameName(d.dir, c0 + (n > 1 ? Math.floor(d.t / (moving ? 95 : 900)) % n : 0)));
+        d.img.setFrame(petFrameName(d.dir, PET_SEQ[f.anim][0] + f.idx));
         d.img.setPosition(Math.round(d.x), Math.round(d.y)).setVisible(true).setDepth(this.depthOf(d.y));
       }
       // 370(2) 행인의 개도 목 앞 고리 · 입체 가림(개 그림만 — 행인 그림은 깊이 지도가 없다)
-      const anim: PetAnim = moving ? 'walk' : 'idle';
-      const [, an] = PET_SEQ[anim];
-      const at = petAttachPx(d.breed, 'adult', d.dir, 'neck', anim, an > 1 ? Math.floor(d.t / (moving ? 95 : 900)) % an : 0);
+      const at = petAttachPx(d.breed, 'adult', d.dir, 'neck', f.anim, f.idx);
       const fx0 = Math.round(d.x), fy0 = Math.round(d.y);
       const ring: LeashPt = { x: fx0 + at.dx, s: fy0 + at.dy, w: at.d + fy0 * DEPTH_COT };
       const hand = leashHandPx(w.x, w.imgY ?? w.y + 2, w.dir ?? 'down', ring.x, w.busy);   // 368(2) 행인도 손에서

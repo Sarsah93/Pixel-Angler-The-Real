@@ -233,6 +233,7 @@ import { buildConsignmentLots, isConsignmentOpen, nextConsignmentWindowStart, ks
 import { AuctionHousePanel } from '../ui/AuctionHousePanel.js';
 import { tilesetPathOf } from '../data/TilesetManifest.js';
 import { OverpassSystem, clipRoadsUnderOverpasses, trimRoadEndsAtWater } from './field/OverpassSystem.js';
+import { voxRideNow } from '../vox/VoxSheets.js';
 import { TrafficSystem } from './TrafficSystem.js';
 import { BOAT_PASS_KO, BoatTraffic, type BoatFloat, type BoatView, type FpTrafficBoat } from './field/BoatTraffic.js';
 import { TILESET_MANIFEST } from '../data/TilesetManifest.js';
@@ -261,7 +262,6 @@ import { BreakwaterSignPanel } from '../ui/BreakwaterSignPanel.js';
 import { SignboardPanel } from '../ui/SignboardPanel.js';
 import { UtilizationPanel, UtilizationTab } from '../ui/UtilizationPanel.js';
 import { CoolerPanel } from '../ui/CoolerPanel.js';
-import { BikeComposite, RiderDir } from '../ui/BikeComposite.js';
 import { ShopPanel, shopBuyUnitPrice, shopSellUnitPrice, entryKey } from '../ui/ShopPanel.js';
 import { MillPanel } from '../ui/MillPanel.js';
 import { ProcessPanel } from '../ui/ProcessPanel.js';   // 295차
@@ -595,7 +595,6 @@ export class RegionFieldScene extends Phaser.Scene {
   private titleConfirmArmed = false;
 
   // ── 자전거 (R 승·하차 — 이동 속도 2배, GameState.isMounted로 씬 간 유지) ──
-  private bike?: BikeComposite;
 
   /** 달리기 중인가 (144차 — Shift 홀드 + 방향키). `tickVitals`가 활동 종류로 소비한다 */
   private running = false;
@@ -1739,6 +1738,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const feetY = py + this.PLAYER_FOOT_OFFSET;
     // 138차 — 구 외부 출력물(man-idle-*) 축소 배치 폐기. 바닐라 베이스 시트를 정수 x2로 굽는다.
     this.charSprite = new CharacterSprite(this, px, feetY + this.charFootSink, characterLook(), CHAR_SCALE);
+    if (InventoryStore.find('inv_bike')) voxRideNow(characterLook());   // 409(9) 자전거가 있으면 탄 그림을 미리 굽는다
     this.playerSprite = this.charSprite.image;
     this.playerSprite.setDepth(20);
 
@@ -1748,9 +1748,6 @@ export class RegionFieldScene extends Phaser.Scene {
 
     this.wallCollider = this.physics.add.collider(this.playerBody, this._walls);
 
-    // 자전거 합성 레이어 (씬 재시작에도 GameState.isMounted 유지)
-    this.bike = new BikeComposite(this);
-    this.bike.setVisible(GameState.isMounted);
 
     this.setupNuisanceField();
   }
@@ -4076,7 +4073,6 @@ export class RegionFieldScene extends Phaser.Scene {
     // 219차 — 자전거 코치: 처음 타면 2단계(달리기 · 저절로 내림)로, 그 뒤 내리면 끝
     if (GameState.isMounted) { if (!GameState.getFlag('guide.bike.mount')) { GameState.setFlag('guide.bike.mount'); this.bikeCoachMs = 0; } }
     else if (GameState.getFlag('guide.bike.mount')) GameState.setFlag('guide.bike.done');
-    this.bike?.setVisible(GameState.isMounted);
     this.hud?.pushLog(GameState.isMounted
       ? '[이동] 자전거에 탔다 — 걸을 때보다 두 배 빠르다.'
       : '[이동] 자전거에서 내렸다.');
@@ -4107,7 +4103,6 @@ export class RegionFieldScene extends Phaser.Scene {
   private dismountBike(): void {
     if (!GameState.isMounted) return;
     GameState.isMounted = false;
-    this.bike?.setVisible(false);
   }
 
   // ── 어창/쿨러 (B) — 보관 어획 확인·이송·방생 (낚시 종료 후에도 상시 사용) ──
@@ -11631,11 +11626,9 @@ export class RegionFieldScene extends Phaser.Scene {
     // 351차 — 복셀 캐릭터는 8방향(대각선 걸음 = 대각선 그림)
     const pb = this.playerBody.body as Phaser.Physics.Arcade.Body | null;
     if (moving && pb) this.charSprite.setFacing8(pb.velocity.x, pb.velocity.y);
-    // 탑승 중엔 걷기 프레임 대신 대기 고정 (다리는 페달링으로 자전거에 가린다)
-    // 337 — 큰 지도에서는 걸음이 빨라진 만큼 다리도 조금 빨리 돈다(발이 미끄러져 보이지 않게 — 제곱근만큼)
-    const mapPace = TR >= 48 ? Math.sqrt(TUNING.vitals.bigMapWalkMult) : 1;
-    this.charSprite.update(this.game.loop.delta, moving && !GameState.isMounted,
-      (this.running ? TUNING.vitals.runSpeedMult : 1) * mapPace);
+    // 409(9) 자전거 — 앉아서 페달을 밟는 그림(시트가 다 구워질 때까지는 걷는 그림). 발 박자는 그림이 옮겨 간 거리로 저절로 맞는다
+    if (GameState.isMounted !== this.charSprite.isRiding) this.charSprite.setRiding(GameState.isMounted);
+    this.charSprite.update(this.game.loop.delta, moving, this.running);
     // 345차 — 낚시 동작: 힘을 모으는 동안 대를 뒤로 젖히고, 채비가 나는 동안 앞으로 뻗은 자세
     // 362 — 던지는 동안 몸은 조준 쪽 8방향(조준 각도는 자유) · 휘두름은 놓는 순간까지 젖힘 → 그 뒤 뻗음 · 내려앉으면 쥐기
     const sw = this.castSwing;
@@ -11709,20 +11702,9 @@ export class RegionFieldScene extends Phaser.Scene {
       ? this.overpass.riderDepth(this.playerBody.y)
       : 20 + this.playerBody.y * Y_SORT.k;
 
-    // 자전거 합성 — 측면은 캐릭터 뒤(프레임이 다리에 가림), 정면/후면은 캐릭터 앞
-    // (물리적으로 정면 핸들바·바퀴/후면 뒷바퀴는 카메라 기준 캐릭터보다 앞에 있다)
-    let riderOffset = 0;
-    if (this.bike && GameState.isMounted) {
-      const dir: RiderDir = this.playerFacing === 'up' ? 'back' : this.playerFacing === 'down' ? 'front' : this.playerFacing;
-      const v = this.playerBody.body.velocity;
-      const bikeDepth = dir === 'left' || dir === 'right' ? depth - 0.0005 : depth + 0.0005;
-      riderOffset = this.bike.update(
-        this.playerBody.x, feetY, dir, v.x !== 0 || v.y !== 0, this.time.now, bikeDepth);
-    }
-
     // MOTION_FX 2 — 부잔교 · 연결 다리 위에 서 있으면 데크와 같이 오르내린다(그림만 — 걷기 칸은 그대로)
     const pontoonDy = this.pontoons?.offsetAt(this.pixX, feetY) ?? this.quayStairOffset(this.pixX, feetY);
-    this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + riderOffset + (pontoonDy ?? 0));
+    this.playerSprite.setPosition(this.pixX, feetY + this.charFootSink + (pontoonDy ?? 0));
     this.playerSprite.setDepth(depth);
     this.updateSelfTitle(depth);
     const shadow = this.registry.get('_rfShadow') as Phaser.GameObjects.Ellipse | undefined;

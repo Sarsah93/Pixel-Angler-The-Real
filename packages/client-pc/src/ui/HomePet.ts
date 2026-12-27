@@ -19,6 +19,7 @@ import { IT, ROOM_W, ROOM_H, FLOOR_TOP } from '../data/HomeFurniture.js';
 import { playSfx, type SfxName } from '../audio/SfxBank.js';
 import { worldLabelStyle } from './WorldLabel.js';
 import { PET_FOOT_Y, PET_SEQ, type PetAnim } from '../vox/VoxPet.js';
+import { PetGait } from '../vox/PetGait.js';
 import { ensurePetTexture, onPetSheetReady, petFrameName } from '../vox/PetSheets.js';
 
 type Cell = { c: number; r: number };
@@ -69,7 +70,8 @@ export class HomePet {
   private dir = 0;
   action: PetActionId = 'sit';
   private anim: PetAnim = 'sit';
-  private animT = 0;
+  private gait = new PetGait();   // 409(9) 발 박자 = 실제로 간 거리
+  private lastDelta = 0;
   private timer = 0;
   private path: { x: number; y: number }[] = [];
   private running = false;
@@ -212,7 +214,7 @@ export class HomePet {
 
   update(delta: number): void {
     if (this.hidden) return;
-    this.animT += delta;
+    this.lastDelta = delta;
     if (this.path.length) this.stepWalk(delta);
     else {
       this.timer -= delta;
@@ -329,7 +331,6 @@ export class HomePet {
     this.action = a;
     this.timer = ms ?? petActionDurationMs(a);
     this.anim = anim ?? (a === 'sleep' || a === 'nap_sun' ? 'sleep' : a === 'eat' ? 'eat' : a === 'stretch' ? 'stretch' : a === 'groom_self' ? 'sit' : a === 'sit' ? (Math.random() < 0.5 ? 'sit' : 'idle') : 'idle');
-    this.animT = 0;
   }
 
   private stepWalk(delta: number): void {
@@ -352,10 +353,9 @@ export class HomePet {
     this.texKey = key;
     if (!key) { this.image.setVisible(false); this.shadow.setPosition(this.x, this.y + 1).setVisible(!this.hidden); return; }
     if (this.image.texture.key !== key) this.image.setTexture(key, petFrameName(this.dir, 0));
-    const [c0, n] = PET_SEQ[this.anim];
-    const ms = this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'idle' ? 650 : this.anim === 'eat' ? 260 : 1000;
-    const col = c0 + (n > 1 ? Math.floor(this.animT / ms) % n : 0);
-    this.image.setFrame(petFrameName(this.dir, col));
+    const f = this.gait.step(this.anim, pet.breedId, g, this.x, this.y, this.lastDelta);
+    this.lastDelta = 0;
+    this.image.setFrame(petFrameName(this.dir, PET_SEQ[f.anim][0] + f.idx));
     this.image.setVisible(!this.hidden).setAlpha(this.action === 'hide' && !this.path.length ? 0.75 : 1)
       .setPosition(Math.round(this.x), Math.round(this.y) + 2).setDepth(20 + this.y * 0.001);
     this.shadow.setPosition(this.x, this.y + 1);

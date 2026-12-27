@@ -240,7 +240,8 @@ function cellOf(vg: ReturnType<typeof voxelize>, built: ReturnType<typeof buildP
   return out;
 }
 
-export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: number) => void): { w: number; h: number; data: Uint8ClampedArray; depth: Int16Array } {
+/** `stride` — 409(9) 걷기 열을 성큼걸음(34°)으로(주인공 온 시트). 미리 굽는 마을 사람은 26° 그대로 */
+export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: number) => void, stride = false): { w: number; h: number; data: Uint8ClampedArray; depth: Int16Array } {
   const look = voxLookOf(cfg), face = voxFaceOf(cfg), CH = voxCellH(cfg);
   const w = CELL * VOX_COLS.length, h = CH * DIRS.length;
   const data = new Uint8ClampedArray(w * h * 4);
@@ -249,7 +250,7 @@ export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: numb
   // 발 기준 줄을 게임 셀(`CHAR_FOOT_Y`)에 맞춘다 — 굽는 칸은 GY에 발을 둔다. 358 — 몸을 줄인 사람은 뜬 발만큼 더 내린다(화면 세로 = cos 20°)
   const dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
   VOX_COLS.forEach(([anim, i], col) => {
-    const built = buildParts(look, ANIMS[anim].pose(i));
+    const built = buildParts(look, ANIMS[stride && anim === 'walk12' ? 'stride12' : anim].pose(i));
     const vg = voxelize(built);
     DIRS.forEach(([, yaw], row) => {
       cd.fill(DEPTH_EMPTY);
@@ -262,6 +263,26 @@ export function renderVoxSheet(cfg: CharConfig, onCell?: (n: number, total: numb
     onCell?.(col + 1, VOX_COLS.length);
   });
   return { w, h, data, depth };
+}
+
+/** 409(9) 자전거 시트 — 8방향 × 페달 여덟 장. 칸 64 × 80(위 8줄 = 안장 높이 · 아래 8줄 = 아래 · 위를 볼 때 앞뒤 바퀴가 발 줄보다 내려온다) */
+export const VOX_RIDE = { frames: 8, h: CELL + 16, down: 8 } as const;
+export function renderVoxRide(cfg: CharConfig): { w: number; h: number; data: Uint8ClampedArray } {
+  const look = voxLookOf(cfg), face = voxFaceOf(cfg), { frames: n, h: CH, down: D } = VOX_RIDE, E = CH - CELL - D;
+  const w = CELL * n, data = new Uint8ClampedArray(w * CH * DIRS.length * 4), dy = CHAR_FOOT_Y - GY + Math.round(bodyLift(look) * Math.cos((20 * Math.PI) / 180));
+  for (let i = 0; i < n; i++) {
+    const built = buildParts(look, ANIMS.ride.pose(i)), vg = voxelize(built);
+    DIRS.forEach(([, yaw], row) => {
+      const main = renderA(vg, built, look, yaw, { face, rc: raycast(vg, yaw) });
+      // 본 칸 밖의 줄 — 발 줄을 내리거나(위) 올려(아래) 한 번 더 쏜다(얼굴 도장 없이)
+      const up = renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, true, GY + 16), eyes: false }), low = renderA(vg, built, look, yaw, { rc: raycast(vg, yaw, true, GY - 16), eyes: false });
+      for (let r = 0; r < CH; r++) {
+        const y = r - E - dy, src = y < 0 ? up : y >= CELL ? low : main, sy = y < 0 ? y + 16 : y >= CELL ? y - 16 : y;
+        if (sy >= 0 && sy < CELL) data.set(src.subarray(sy * CELL * 4, (sy + 1) * CELL * 4), ((row * CH + r) * w + i * CELL) * 4);
+      }
+    });
+  }
+  return { w, h: CH * DIRS.length, data };
 }
 
 /** 359(2) 검수 · 미리보기용 — 대기 첫 자세 방향 몇 개(늘린 칸이면 64 × 80) */

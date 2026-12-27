@@ -23,9 +23,9 @@ import {
   refreshCanvasTexture,
 } from './CanvasTextureGuard.js';
 import { photoPortraitKey } from './FacePhoto.js';
-import { VOX_CELL, VOX_COLS, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
+import { VOX_CELL, VOX_COLS, VOX_RIDE, VOX_DIRS, VOX_SEQ, voxColorKey, voxRecolor } from '../vox/VoxChar.js';
 import { paintUmbrella, takeRodTips, umbrellaOf, type UmbrellaTips } from '../vox/UmbrellaCanopy.js';
-import { onVoxSheetReady, requestVoxSheet, voxDepthAt, voxPrebaked, voxSheetFailed, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
+import { onVoxSheetReady, requestVoxSheet, voxDepthAt, voxPrebaked, voxSheetFailed, voxRideNow, voxSheetKey, voxSheetNow, type VoxSheet } from '../vox/VoxSheets.js';
 import { DEPTH_COT } from '../vox/depth.js';
 import { characterLook } from '../data/EquipOutfit.js';
 
@@ -232,6 +232,26 @@ function ensureVoxTexture(scene: Phaser.Scene, vkey: string, sheet: VoxSheet, s:
   VOX_TEX.add(key);
   VOX_TEX_SRC.set(key, { vkey, s });
   notePlayerVox(cfg, s, key);
+  return key;
+}
+
+/** 409(9) 자전거 탄 시트 → 텍스처(프레임 `v행_장`). 아직 굽는 중이면 null */
+function ensureRideTexture(scene: Phaser.Scene, cfg: CharConfig, s: number): string | null {
+  const baseKey = `chv_ride_${voxSheetKey(cfg)}_${voxColorKey(cfg)}_${s}`;
+  const have = textureKeyFor(scene, baseKey, voxFrameName(0, 0));
+  if (have) return have;
+  const sheet = voxRideNow(cfg);
+  if (!sheet) return null;
+  const key = freshTextureKey(scene, baseKey), canvas = scene.textures.createCanvas(key, sheet.w * s, sheet.h * s), ctx = canvas && canvasContextOf(canvas);
+  if (!canvas || !ctx) return null;
+  const img = new ImageData(new Uint8ClampedArray(voxRecolor(sheet.data, cfg)), sheet.w, sheet.h), tmp = document.createElement('canvas');
+  tmp.width = sheet.w; tmp.height = sheet.h;
+  tmp.getContext('2d')?.putImageData(img, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, 0, 0, sheet.w * s, sheet.h * s);
+  VOX_DIRS.forEach((_, r) => { for (let c = 0; c < VOX_RIDE.frames; c++) canvas.add(voxFrameName(r, c), 0, c * VOX_CELL * s, r * VOX_RIDE.h * s, VOX_CELL * s, VOX_RIDE.h * s); });
+  if (!refreshCanvasTexture(canvas, `자전거 시트 ${key}`)) { destroyCanvasTexture(canvas); return null; }
+  generatedKeys.set(baseKey, key);
   return key;
 }
 
@@ -505,6 +525,20 @@ export function ensureFacePortrait(scene: Phaser.Scene, cfg: CharConfig, scale =
 const LIVE = new Set<Phaser.GameObjects.Image>();
 export function liveCharacterImages(): ReadonlySet<Phaser.GameObjects.Image> { return LIVE; }
 
+/**
+ * 409(9) 발 박자 — 한 바퀴(두 걸음)에 몸이 가는 거리(px) = 그림의 보폭. 걷기는 다리 26°(마을 사람) · 34°(주인공 성큼걸음), 달리기는 뜨는 거리까지.
+ * 박자 배수 = 실제 빠르기 ÷ 그림의 빠르기. 느리면 그대로 맞추고(물속 · 무거운 짐), 빠르면 다리가 헛바퀴 돌지 않게 `KNEE`부터 눌러 받는다
+ * (지도는 5m를 64px로 줄여 놓아 주인공의 빠르기를 발이 다 따라갈 수는 없다).
+ */
+const GAIT_PX = { walk: 26, stride: 34, run: 52 };
+const PACE_KNEE = { walk: 1.3, run: 1.6 };
+export function gaitPace(pxPerSec: number, cyclePx: number, cycleMs: number, knee: number): number {
+  const r = (pxPerSec * cycleMs) / 1000 / cyclePx;
+  return r <= knee ? r : knee * Math.pow(r / knee, 0.1);
+}
+/** 자전거 — 페달 한 바퀴에 가는 거리(바퀴 둘레 × 기어 2.5) · 다리가 낼 수 있는 가장 빠른 박자(초당 바퀴) */
+const PEDAL_PX = 88, PEDAL_MAX = 1.9;
+
 export class CharacterSprite {
   readonly image: Phaser.GameObjects.Image;
   private cfg: CharConfig;
@@ -576,6 +610,7 @@ export class CharacterSprite {
 
   setConfig(cfg: CharConfig): void {
     this.cfg = cfg;
+    if (this.riding) { this.riding = false; this.image.setOrigin(0.5, 1); }   // 옷을 갈아입으면 그 옷의 자전거 시트로 다시 탄다
     this.texKey = ensureCharSheet(this.scene, cfg, this.scale, true);
     this.image.setTexture(this.texKey, charFrameName(this.dir, 0));
     this.applyFrame();
@@ -598,11 +633,13 @@ export class CharacterSprite {
 
   /**
    * `dtMs` = 경과 ms · `moving` = 이동 중 여부 ·
-   * `paceMult` = 프레임 속도 배율(144차 — 달리기는 같은 4프레임을 더 빨리 돌린다. 1 = 걷기)
+   * `running` = 달리는 중(345차 — 달리기 그림).
+   * 발 박자는 부르는 쪽이 정하지 않는다 — **이 그림이 실제로 옮겨 간 거리**로 잰다(409(9) — 물속 · 짐 · 기술 · 인물 걸음이 저절로 맞는다).
    */
-  update(dtMs: number, moving: boolean, paceMult = 1): void {
-    // 345차 — 빠르게 움직이면(달리기 · 1.4배 이상) 달리기 네 프레임
-    const running = moving && paceMult >= 1.4;
+  update(dtMs: number, moving: boolean, running = false): void {
+    this.measure(dtMs, moving);
+    if (this.riding) { this.stepRide(dtMs, moving); return; }
+    running &&= moving;
     if (running !== this.running) { this.running = running; if (moving) this.applyFrame(); }
     if (this.walking !== moving) {
       this.walking = moving;
@@ -621,13 +658,49 @@ export class CharacterSprite {
       return;
     }
     // 복셀 걷기 · 달리기는 12장 — 한 바퀴 시간은 옛 네 장과 같게(장마다 짧게)
-    const step = (CHAR_WALK_MS * (vox ? 4 / VOX_STEP_N : 1)) / Math.max(0.2, paceMult);
+    const cycleMs = CHAR_WALK_MS * 4, still = this.speed < 4;   // 자리는 그대로인데 걷는 그림(미리보기 · 벽을 밀 때)은 제 박자로
+    const pace = still ? 1 : gaitPace(this.speed / this.scale, running ? GAIT_PX.run : isPlayerCfg(this.cfg) ? GAIT_PX.stride : GAIT_PX.walk, cycleMs, running ? PACE_KNEE.run : PACE_KNEE.walk);
+    const step = cycleMs / (vox ? VOX_STEP_N : WALK_SEQ.length) / Math.max(0.3, pace);
     this.timer += dtMs;
     while (this.timer >= step) {
       this.timer -= step;
       this.phase = (this.phase + 1) % (vox ? VOX_STEP_N : WALK_SEQ.length);
       this.applyFrame();
     }
+  }
+
+  /** 409(9) 그림이 옮겨 간 빠르기(px/s) — 120ms로 고르게. 순간 이동(문 · 컷씬)은 세지 않는다 */
+  private speed = 0;
+  private atX = NaN;
+  private atY = NaN;
+  private measure(dtMs: number, moving: boolean): void {
+    const { x, y } = this.image, d = Math.hypot(x - this.atX, y - this.atY);
+    this.atX = x; this.atY = y;
+    if (dtMs <= 0) return;
+    const v = (d / dtMs) * 1000;
+    if (!moving) this.speed = 0;
+    else if (v < 1200) this.speed += (v - this.speed) * (this.speed === 0 ? 1 : Math.min(1, dtMs / 120));
+  }
+
+  /** 409(9) 자전거를 탄 그림 — 다리가 페달을 밟고 바퀴가 구른 만큼 돈다. 시트가 아직이면(굽는 중 · 실패) 걷는 그림 */
+  private riding = false;
+  private ridePhase = 0;
+  get isRiding(): boolean { return this.riding; }
+  setRiding(on: boolean): void {
+    const key = on ? ensureRideTexture(this.scene, this.cfg, this.scale) : null;
+    if (key) {
+      this.riding = true;
+      // 칸 아래가 발 줄보다 VOX_RIDE.down줄 더 있다 — 배치 자리(발)는 그대로 두고 원점만 올린다
+      this.image.setTexture(key, voxFrameName(this.row, Math.floor(this.ridePhase) % VOX_RIDE.frames)).setOrigin(0.5, 1 - VOX_RIDE.down / VOX_RIDE.h);
+    } else if (this.riding) {
+      this.riding = false;
+      this.image.setOrigin(0.5, 1);
+      this.applyFrame();
+    }
+  }
+  private stepRide(dtMs: number, moving: boolean): void {
+    if (moving) this.ridePhase = (this.ridePhase + Math.min(PEDAL_MAX, this.speed / this.scale / PEDAL_PX) * VOX_RIDE.frames * dtMs / 1000) % VOX_RIDE.frames;
+    this.image.setFrame(voxFrameName(this.row, Math.floor(this.ridePhase) % VOX_RIDE.frames));
   }
 
   private walking = false;
@@ -653,6 +726,7 @@ export class CharacterSprite {
   }
 
   private applyFrame(): void {
+    if (this.riding) return;
     if (isVoxTexture(this.texKey)) {
       const cc = this.castCol !== null && !this.walking ? this.castCol : -1;
       const col = cc >= 0 && this.image.scene.textures.get(this.texKey).has(voxFrameName(this.row, cc)) ? cc

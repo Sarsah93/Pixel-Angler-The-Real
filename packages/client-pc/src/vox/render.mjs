@@ -58,6 +58,7 @@ export function looksRamps(look, shift = true) {
   r[MAT.rib] = ramp(0x5f656e, shift);   // 359(5) 우산 대 — 짙은 쇠(흰 옷 위에서도 읽히게)
   r[MAT.trim] = ramp(look.outerTrim ?? 0xd8c08a, shift);   // 359(2) 어깨 배색
   r[MAT.reflect] = ramp(0xd9dee4, shift);
+  r[MAT.bike] = ramp(0xc8413a, shift); r[MAT.tire] = ramp(0x2a2c33, shift);   // 409(9) 자전거
   r[MAT.umb] = ramp(look.umbColor ?? 0x2a2b2e, shift);   // 359(2) 주인공 우산 갓                  // 반사띠     // 우산 살 · 대
   return r;
 }

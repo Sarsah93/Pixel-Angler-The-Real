@@ -353,7 +353,7 @@ export class InteriorSystem {
     if (!this.collides(this.px, this.py + dy)) this.py += dy;
     this.placeSelf();
     this.char.setDir(this.facing);
-    this.char.update(delta, dx !== 0 || dy !== 0, running ? TUNING.vitals.runSpeedMult : 1);
+    this.char.update(delta, dx !== 0 || dy !== 0, running);
     // 현관 매트를 밟고 아래로 걸어 나가면 밖이다(들어오자마자 다시 나가지 않게 0.5초 유예)
     if (cursors.down.isDown && this.onMatEdge() && this.scene.time.now - this.enteredAt > 500) {
       this.leave();

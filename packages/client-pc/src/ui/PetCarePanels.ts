@@ -19,6 +19,7 @@ import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { GuideTour, guideTipsEnabled, tourSeen, type TourOptions } from './GuideTour.js';
 import { ensurePetTexture, petFrameName } from '../vox/PetSheets.js';
 import { PET_FOOT_Y, PET_SEQ, type PetAnim } from '../vox/VoxPet.js';
+import { PetGait } from '../vox/PetGait.js';
 import { playSfx, type SfxName } from '../audio/SfxBank.js';
 
 const W = 560;
@@ -34,22 +35,20 @@ class BoardPet {
   private shadow: Phaser.GameObjects.Ellipse;
   dir = 2;
   anim: PetAnim = 'sit';
-  t = 0;
-  constructor(private scene: Phaser.Scene, private pet: PetState, scale: number) {
+  private gait = new PetGait();   // 409(9) 발 박자 = 실제로 간 거리
+  constructor(private scene: Phaser.Scene, private pet: PetState, private scale: number) {
     this.shadow = scene.add.ellipse(0, 0, 34 * scale / 3, 9 * scale / 3, 0x000000, 0.25);
     this.img = scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, PET_FOOT_Y / 64).setScale(scale).setVisible(false);
   }
   parts(): Phaser.GameObjects.GameObject[] { return [this.shadow, this.img]; }
   draw(x: number, y: number, groundY: number, delta: number): void {
-    this.t += delta;
-    const b = PET_BREEDS[this.pet.breedId];
-    const key = ensurePetTexture(this.scene, this.pet.breedId, petGrowth(b, petAgeMonths(this.pet, Date.now())));
+    const b = PET_BREEDS[this.pet.breedId], growth = petGrowth(b, petAgeMonths(this.pet, Date.now()));
+    const key = ensurePetTexture(this.scene, this.pet.breedId, growth);
     this.shadow.setPosition(x, groundY + 2).setScale(Math.max(0.4, 1 - (groundY - y) / 220));
     if (!key) { this.img.setVisible(false); return; }
     if (this.img.texture.key !== key) this.img.setTexture(key, petFrameName(this.dir, 0));
-    const [c0, n] = PET_SEQ[this.anim];
-    const ms = this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'idle' ? 650 : this.anim === 'eat' ? 260 : 1000;
-    this.img.setFrame(petFrameName(this.dir, c0 + (n > 1 ? Math.floor(this.t / ms) % n : 0)));
+    const f = this.gait.step(this.anim, this.pet.breedId, growth, x / this.scale, y / this.scale, delta);
+    this.img.setFrame(petFrameName(this.dir, PET_SEQ[f.anim][0] + f.idx));
     this.img.setPosition(Math.round(x), Math.round(y)).setVisible(true);
   }
 }

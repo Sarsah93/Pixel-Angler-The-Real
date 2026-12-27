@@ -16,6 +16,8 @@
  *  - **다른 도로의 차(277차)**: 앞 통로(차 길이 + 여유 · 차 폭 + 상대 반길이)에 다른 도로의 차가 있으면 기다린다 —
  *    교차로 안에서 서로 다른 도로의 차가 겹쳐 지나가던 것(사용자 리포트 — 백운포 사거리에서 차 셋이 엉킴).
  *    서로를 앞에 둔 두 차는 교차점에 더 가까운 쪽이 먼저 간다 · 10초 넘게 막히면 사라졌다 다른 곳에서 나온다(교착 풀기).
+ *  - **모퉁이 · 가속(409(9))**: 갈 길을 선분에 들어설 때 미리 정하고(`Plan`), 정점 앞뒤 `r`칸을 차로 줄 두 개를 잇는 곡선으로 돈다
+ *    (옛 차는 한 프레임에 90° 꺾이며 0.43칸 튀었다). 빠르기는 `vel` — 도는 반지름에 맞춰 미리 줄이고, 설 자리까지 제동 거리로 선다.
  * **난수 (145차)**: 시드를 받으면 초기 편성(차종·속도·배치 도로·분기 선택 순서)이 결정적이다 —
  * 같은 세션의 두 사람이 같은 차들로 시작한다. 다만 **시간이 지나면 위치는 갈린다**:
  * 차의 걸음은 프레임 dt가 밀어 올리는데 두 PC의 프레임 타이밍이 다르기 때문이다.
@@ -45,7 +47,21 @@ const CROSS_JAM_SEC = 10;
 /** 345차 — 달리는 차를 쌓아 그린 그림으로(false = 338차 평면 그림) */
 const STACK_CARS = true;
 
+/** 409(9) — 가속 · 편한 제동 · 센 제동(칸/s²) · 옆으로 쏠려도 되는 정도(칸/s² — 모퉁이 빠르기) · 모퉁이 곡선이 정점 앞뒤로 차지하는 길이(칸) */
+const ACCEL = 2.2, BRAKE = 3, BRAKE_HARD = 9, LATERAL = 3.4, CORNER_R = 1.5;
+
+/** 다음 정점 뒤에 갈 선분 */
+interface Plan { road: number; seg: number; dir: 1 | -1 }
+/** 모퉁이 곡선 — 차로 줄 위 들머리 · 두 줄의 만나는 점 · 날머리(2차 베지어) · 정점 앞뒤 길이 r · 낼 수 있는 빠르기 */
+interface Curve { ax: number; ay: number; cx: number; cy: number; bx: number; by: number; r: number; v: number }
+
 interface Car {
+  /** 409(9) 지금 빠르기(칸/s) */
+  vel: number;
+  /** 다음 갈 곳(null = 막다른 끝) · 앞 모퉁이 · 방금 돈 모퉁이(나머지 절반) */
+  plan?: Plan | null;
+  ahead?: Curve | null;
+  tail?: Curve | null;
   road: number;
   /** 184차 — 고가 상판 위를 달리는 중 (깊이·플레이어 충돌 층) */
   deck?: boolean;
@@ -127,7 +143,7 @@ export class TrafficSystem {
         const vid = vehicleLookId(look), va = PRERENDER_VEHICLES[vid], sk = vehicleSheetKey(vid);
         if (va && scene.textures.exists(sk)) {
           const sprite = scene.add.image(0, 0, sk, 0).setOrigin(va.ax / va.fw, va.ay / va.fh).setVisible(false);
-          const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, vehFrame: 0 };
+          const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, vel: 0, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, vehFrame: 0 };
           this.respawn(car);
           this.cars.push(car);
           continue;
@@ -141,7 +157,7 @@ export class TrafficSystem {
         if (key) {
           const [ox, oy] = stackOrigin(m);
           const sprite = scene.add.image(0, 0, key).setOrigin(ox, oy).setVisible(false);
-          const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, stack: { id, look }, artNow: key };
+          const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, vel: 0, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, stack: { id, look }, artNow: key };
           this.respawn(car);
           this.cars.push(car);
           continue;
@@ -150,7 +166,7 @@ export class TrafficSystem {
       const art = tr >= 48 ? this.bakeArt(scene, pick) : undefined;
       if (art) {
         const sprite = scene.add.image(0, 0, art.up).setOrigin(0.5, 0.5).setVisible(false);
-        const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, art, artNow: art.up };
+        const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, vel: 0, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0, art, artNow: art.up };
         this.respawn(car);
         this.cars.push(car);
         continue;
@@ -161,7 +177,7 @@ export class TrafficSystem {
       //   ×1.4 = 1.82 → 52.8px로 가장 작은 차가 캐릭터 세로를 넘어선다(사용자 지정 1.2~1.4배 밴드 상단).
       //   329(2) — 캐릭터가 56px이 되어 2배(58px)로 올렸다.
       const sprite = scene.add.image(0, 0, tex).setOrigin(0.5, 0.5).setScale(CAR_SCALE * (tr >= 48 ? Math.round(tr / 32) : 1)).setVisible(false);   // 336 — 지도가 2배면 차도 2배
-      const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0 };
+      const car: Car = { road: 0, dir: 1, seg: 0, t: 0, speed: 3 + this.rnd() * 2.5, sprite, px: 0, py: 0, ux: 0, uy: -1, vel: 0, fade: 0, waiting: false, halt: 0, lat: 0, latTarget: 0 };
       this.respawn(car);
       this.cars.push(car);
     }
@@ -190,6 +206,7 @@ export class TrafficSystem {
       car.dir = this.isOneway(road) ? 1 : (this.rnd() < 0.5 ? 1 : -1);
       car.t = this.rnd() * this.segLen(road, car.seg);
       car.lat = 0;
+      car.ahead = car.tail = null;
       this.place(car);
       if (!this.cars.some((o) => o !== car && o.fade <= 0 && Math.hypot(o.px - car.px, o.py - car.py) < 2.0)) break;
     }
@@ -198,6 +215,9 @@ export class TrafficSystem {
     car.lat = 0;
     car.latTarget = 0;
     car.jam = 0;
+    car.tail = null;
+    this.planNext(car);
+    car.vel = car.speed;
     car.sprite.setAlpha(1);
     this.place(car);
   }
@@ -215,7 +235,7 @@ export class TrafficSystem {
     return Math.hypot(p[seg + 1][0] - p[seg][0], p[seg + 1][1] - p[seg][1]);
   }
 
-  private segDir(car: Car): [number, number] {
+  private segDir(car: Plan): [number, number] {
     const p = this.roads[car.road].pts;
     let dx = p[car.seg + 1][0] - p[car.seg][0], dy = p[car.seg + 1][1] - p[car.seg][1];
     const len = Math.hypot(dx, dy) || 1;
@@ -232,27 +252,58 @@ export class TrafficSystem {
 
   /** 다음 정점까지 남은 거리(타일). */
   private distanceToNextNode(car: Car): number {
-    const len = this.segLen(car.road, car.seg);
-    return car.dir === 1 ? len - car.t : car.t;
+    return this.segLen(car.road, car.seg) - car.t;   // 409(9) t는 늘 들어온 쪽에서 잰다(거꾸로 가는 차가 남은 거리를 반대로 알던 것)
+  }
+
+  /** 차로 가운데가 중심선에서 오른쪽으로 떨어진 칸 */
+  private laneOffset(ri: number): number {
+    const rd = this.roads[ri], lanes = Math.max(1, rd.lanes ?? 1), edgeM = 0.35;
+    // 일방통행은 전 폭이 한 방향 — 오른쪽 차로 중앙 = 중심선에서 (halfW − edgeM − laneW/2) 오른쪽
+    return this.isOneway(ri)
+      ? (rd.w / 2 - edgeM) - ((rd.w - edgeM * 2) / lanes) * 0.5
+      : ((rd.w / 2 - edgeM) / lanes) * 0.5;
+  }
+
+  /** 409(9) 이 선분 끝에서 갈 곳을 정하고 모퉁이 곡선을 만든다 */
+  private planNext(car: Car): void {
+    const plan = car.plan = this.choose(car);
+    car.ahead = null;
+    if (!plan) return;
+    const [ux, uy] = this.segDir(car), [wx, wy] = this.segDir(plan);
+    const turn = Math.acos(Math.max(-1, Math.min(1, ux * wx + uy * wy)));
+    if (turn < 0.01) return;
+    const r = Math.min(CORNER_R, this.segLen(car.road, car.seg) / 2, this.segLen(plan.road, plan.seg) / 2);
+    if (r < 0.02) return;
+    const v = this.roads[car.road].pts[car.dir === 1 ? car.seg + 1 : car.seg], o1 = this.laneOffset(car.road), o2 = this.laneOffset(plan.road);
+    const ax = v[0] - ux * r - uy * o1, ay = v[1] - uy * r + ux * o1, bx = v[0] + wx * r - wy * o2, by = v[1] + wy * r + wx * o2;
+    // 두 차로 줄이 만나는 점 — 들머리 앞 · 날머리 뒤에 있을 때만(거의 곧은 길 · 되돌아 꺾이는 길은 가운데 점)
+    const det = ux * wy - uy * wx, k = det ? ((bx - ax) * wy - (by - ay) * wx) / det : -1, m = det ? ((bx - ax) * uy - (by - ay) * ux) / det : 1;
+    const meet = k > 0 && m < 0 && k < r * 3;
+    const cx = meet ? ax + ux * k : (ax + bx) / 2, cy = meet ? ay + uy * k : (ay + by) / 2;
+    car.ahead = { ax, ay, cx, cy, bx, by, r, v: Math.sqrt((LATERAL * r) / Math.tan(turn / 2)) };
   }
 
   private place(car: Car): void {
     const rd = this.roads[car.road];
     const p = rd.pts;
-    const [ux, uy] = this.segDir(car);
+    let [ux, uy] = this.segDir(car);
     const from = car.dir === 1 ? p[car.seg] : p[car.seg + 1];
-    const lanes = Math.max(1, rd.lanes ?? 1);
-    const edgeM = 0.35;
-    // 일방통행은 전 폭이 한 방향 — 오른쪽 차로 중앙 = 중심선에서 (halfW − edgeM − laneW/2) 오른쪽
-    const laneOff = this.isOneway(car.road)
-      ? (rd.w / 2 - edgeM) - ((rd.w - edgeM * 2) / lanes) * 0.5
-      : ((rd.w / 2 - edgeM) / lanes) * 0.5;
-    const nx = -uy, ny = ux;
+    const edgeM = 0.35, laneOff = this.laneOffset(car.road);
     // 추월 횡 오프셋 합산 — 도로 폭 밖으로는 나가지 않는다
     const half = rd.w / 2 - edgeM;
     const off = Math.max(-half, Math.min(half, laneOff + car.lat));
-    const x = from[0] + ux * car.t + nx * off;
-    const y = from[1] + uy * car.t + ny * off;
+    let x = from[0] + ux * car.t - uy * off, y = from[1] + uy * car.t + ux * off;
+    // 409(9) 모퉁이 — 정점 앞 r칸(들머리 절반) · 뒤 r칸(날머리 절반)은 곡선 위
+    const left = this.segLen(car.road, car.seg) - car.t;
+    const cv = car.ahead && left < car.ahead.r ? car.ahead : car.tail && car.t < car.tail.r ? car.tail : null;
+    if (cv) {
+      const u = cv === car.ahead ? 0.5 - left / (2 * cv.r) : 0.5 + car.t / (2 * cv.r), w = 1 - u;
+      const dx = w * (cv.cx - cv.ax) + u * (cv.bx - cv.cx), dy = w * (cv.cy - cv.ay) + u * (cv.by - cv.cy), d = Math.hypot(dx, dy);
+      if (d > 1e-6) { ux = dx / d; uy = dy / d; }
+      const side = off - laneOff;
+      x = w * w * cv.ax + 2 * w * u * cv.cx + u * u * cv.bx - uy * side;
+      y = w * w * cv.ay + 2 * w * u * cv.cy + u * u * cv.by + ux * side;
+    }
     car.px = x; car.py = y; car.ux = ux; car.uy = uy;
     // 184차 — 고가 위 차량은 상판(30) 위에, 밑을 지나는 차량은 지면 깊이에 그린다
     car.deck = this.elevatedAt?.(x, y) ?? false;
@@ -280,8 +331,10 @@ export class TrafficSystem {
       .setDepth(car.deck ? this.deckDepth + 0.3 + y * this.tr * (Y_SORT.k * 0.01) : 20 + y * this.tr * Y_SORT.k);
   }
 
-  private atVertex(car: Car, vertexIdx: number): void {
+  /** 이 선분 끝 정점에서 이어 갈 선분(null = 막다른 끝) */
+  private choose(car: Car): Plan | null {
     const rd = this.roads[car.road];
+    const vertexIdx = car.dir === 1 ? car.seg + 1 : car.seg;
     const nextSeg = car.seg + car.dir;
     const canStraight = nextSeg >= 0 && nextSeg < rd.pts.length - 1;
     const key = this.nodeKey(rd.pts[vertexIdx]);
@@ -292,7 +345,7 @@ export class TrafficSystem {
       return true;
     });
     // 회전교차로 링 위에서는 링을 계속 도는 쪽을 선호(직진 55%) — 출구 분기는 나머지
-    if (canStraight && (branches.length === 0 || this.rnd() < (rd.roundabout ? 0.55 : 0.6))) { car.seg = nextSeg; return; }
+    if (canStraight && (branches.length === 0 || this.rnd() < (rd.roundabout ? 0.55 : 0.6))) return { road: car.road, seg: nextSeg, dir: car.dir };
     if (branches.length > 0) {
       const pick = branches[Math.floor(this.rnd() * branches.length)];
       const last = this.roads[pick.road].pts.length - 1;
@@ -300,15 +353,11 @@ export class TrafficSystem {
       if (this.isOneway(pick.road) || pick.idx === 0) dir = 1;
       else if (pick.idx === last) dir = -1;
       else dir = this.rnd() < 0.5 ? 1 : -1;
-      car.road = pick.road;
-      car.dir = dir;
-      car.seg = dir === 1 ? Math.min(pick.idx, last - 1) : pick.idx - 1;
-      return;
+      return { road: pick.road, dir, seg: dir === 1 ? Math.min(pick.idx, last - 1) : pick.idx - 1 };
     }
     // 링이 닫혀 있으면(첫 점 = 끝 점) 처음부터 다시
-    if (rd.roundabout && this.nodeKey(rd.pts[0]) === this.nodeKey(rd.pts[rd.pts.length - 1])) { car.seg = 0; return; }
-    car.t = this.segLen(car.road, car.seg);
-    car.fade = 0.6;
+    if (rd.roundabout && this.nodeKey(rd.pts[0]) === this.nodeKey(rd.pts[rd.pts.length - 1])) return { road: car.road, seg: 0, dir: car.dir };
+    return null;
   }
 
   private advance(car: Car, dist: number): void {
@@ -316,20 +365,40 @@ export class TrafficSystem {
     for (let guard = 0; guard < 8; guard++) {
       const len = this.segLen(car.road, car.seg);
       if (car.t < len) return;
+      if (!car.plan) { car.t = len; car.vel = 0; car.fade = 0.6; return; }
       car.t -= len;
-      const vertex = car.dir === 1 ? car.seg + 1 : car.seg;
-      this.atVertex(car, vertex);
-      if (car.fade > 0) return;
+      Object.assign(car, car.plan);
+      car.tail = car.ahead;
+      this.planNext(car);
     }
+  }
+
+  /** 409(9) 이 빠르기에서 편하게 서는 데 드는 칸(상대가 같은 쪽으로 `other`로 가면 그만큼 덜) */
+  private stopGap(car: Car, other = 0): number {
+    return Math.max(0, car.vel * car.vel - other * other) / (2 * BRAKE);
+  }
+
+  /** 409(9) 이번 틱의 빠르기 — 앞 모퉁이에서 낼 수 있는 빠르기까지 미리 줄이고, 설 일이 있으면 제동한다 */
+  private drive(car: Car, dt: number, hard: boolean): number {
+    let want = car.waiting ? 0 : car.speed * (this.nearBump(car.px, car.py) ? 0.4 : 1);
+    if (car.tail && car.t < car.tail.r) want = Math.min(want, car.tail.v);
+    if (car.ahead) {
+      const d = Math.max(0, this.segLen(car.road, car.seg) - car.t - car.ahead.r);
+      want = Math.min(want, Math.sqrt(car.ahead.v * car.ahead.v + 2 * BRAKE * d));
+    }
+    if (want > car.vel) car.vel = Math.min(want, car.vel + ACCEL * dt);
+    else car.vel = Math.max(want, car.vel - (hard ? BRAKE_HARD : BRAKE * 1.15) * dt);
+    return car.vel * dt;
   }
 
   /**
    * 앞차·교차로·회전교차로·플레이어 — true면 이번 틱 정지.
    * **사고 차량(halt)은 대기 대상이 아니라 추월 대상** — 같은 차로 전방의 사고 차는 대향차 틈이
    * 있으면 `latTarget = -차로폭`(왼쪽 차로)으로 비켜 지나가고, 틈이 없으면 그때만 대기한다
+   * 409(9) — 빠르기에 따라 서는 데 드는 거리(`stopGap`)만큼 더 멀리 본다. 코앞의 플레이어는 'hard'(급제동).
    * (101차 잔여 "사고 정체 해소 — 추월 없음" 해소).
    */
-  private mustWait(car: Car, player: { x: number; y: number } | null): boolean {
+  private mustWait(car: Car, player: { x: number; y: number } | null): boolean | 'hard' {
     const FOLLOW = 2.6, CONE = 0.75;
     const rd = this.roads[car.road];
     const len = this.segLen(car.road, car.seg);
@@ -337,17 +406,17 @@ export class TrafficSystem {
     const vIdx = car.dir === 1 ? car.seg + 1 : car.seg;
     const vp = rd.pts[vIdx];
     const nodeList = this.nodes.get(this.nodeKey(vp)) ?? [];
-    const junction = toVertex < 1.5 && nodeList.some((o) => o.road !== car.road);
-    const enteringRoundabout = !rd.roundabout && toVertex < 2.0 && nodeList.some((o) => o.road !== car.road && !!this.roads[o.road].roundabout);
+    const junction = toVertex < 1.5 + this.stopGap(car) && nodeList.some((o) => o.road !== car.road);
+    const enteringRoundabout = !rd.roundabout && toVertex < 2.0 + this.stopGap(car) && nodeList.some((o) => o.road !== car.road && !!this.roads[o.road].roundabout);
     // 플레이어 — 지나갈 통로 안 또는 아주 가까우면 → 지나갈 때까지 대기
     //  184차 — 층이 다르면(상판 위 ↔ 밑) 서로 모른다
     //  277차 — 원뿔(1.6타일 · 앞 78°) 대신 **차가 지나갈 통로**만 본다: 앞 2타일 안 · 옆 0.95타일(차 반폭 + 사람 반폭 + 여유).
     //   길가에 바짝 붙은 가게 [F] 자리(연석)에 선 주인공 옆을 차가 멈추지 않고 지나간다(옛 원뿔은 옆 차로 차까지 세웠다).
     if (player && (car.deck ?? false) === this.playerOnDeck) {
       const dx = player.x - car.px, dy = player.y - car.py;
-      if (Math.hypot(dx, dy) < 0.8) return true;
+      if (Math.hypot(dx, dy) < 0.8) return 'hard';
       const ahead = dx * car.ux + dy * car.uy;
-      if (ahead > 0 && ahead < 2.0 && Math.abs(dx * -car.uy + dy * car.ux) < 0.95) return true;
+      if (ahead > 0 && ahead < 2.0 + this.stopGap(car) && Math.abs(dx * -car.uy + dy * car.ux) < 0.95) return ahead < 2.0 ? 'hard' : true;
     }
     // 추월 판정은 횡 오프셋을 뺀 "차로 기준" 위치로 잰다 (이미 비켜난 뒤에도 사고 차를 인지)
     const nx = -car.uy, ny = car.ux;
@@ -362,7 +431,7 @@ export class TrafficSystem {
       const d = Math.hypot(dx, dy);
       const sameRoad = o.road === car.road;
       const sameLane = sameRoad && Math.abs(dx * nx + dy * ny) < laneW * 0.8;
-      if (sameRoad && d < FOLLOW + (accident ? 0.8 : 0)) {
+      if (sameRoad && d < FOLLOW + (accident ? 0.8 + this.stopGap(car) : this.stopGap(car, o.vel))) {
         const dot = (dx * car.ux + dy * car.uy) / (d || 1);
         if (accident) {
           // 우리 차로 위의 사고 차만 추월 대상 (대향 차로 사고에 뛰어들지 않는다)
@@ -378,7 +447,7 @@ export class TrafficSystem {
       }
       if (junction && !rd.roundabout && !o.waiting
         && this.nextNodeKey(o) === this.nodeKey(vp)
-        && this.distanceToNextNode(o) < 2.2) {
+        && this.distanceToNextNode(o) < 2.2 + this.stopGap(o)) {
         // 같은 교차로로 진입하는 차량끼리만 선진입 우선. 서로 다른 교차로의
         // 근접 차량을 비교하지 않아 화면 전체가 연쇄 정지하지 않는다.
         const carDist = this.distanceToNextNode(car);
@@ -407,7 +476,7 @@ export class TrafficSystem {
   private inCorridor(car: Car, o: Car): { ahead: number } | null {
     const dx = o.px - car.px, dy = o.py - car.py;
     const ahead = dx * car.ux + dy * car.uy;
-    if (ahead <= 0.2 || ahead >= 2.1) return null;
+    if (ahead <= 0.2 || ahead >= 2.1 + this.stopGap(car)) return null;
     const side = Math.abs(dx * -car.uy + dy * car.ux);
     return side < 1.35 ? { ahead } : null;
   }
@@ -472,9 +541,11 @@ export class TrafficSystem {
         if (car.fade <= 0) this.respawn(car);
       } else if (car.halt > 0) {
         car.halt -= dt;            // 사고 정지 — 제자리
+        car.vel = 0;
         car.waiting = true;
       } else {
-        car.waiting = this.mustWait(car, player);
+        const wait = this.mustWait(car, player);
+        car.waiting = !!wait;
         // 277차 — 다른 도로의 차에 오래 막히면(교착) 사라졌다 다른 곳에서 나온다 — 막다른 끝과 같은 페이드
         car.jam = car.waiting && this.crossBlocked(car) ? (car.jam ?? 0) + dt : 0;
         if (car.jam > CROSS_JAM_SEC) { car.jam = 0; car.fade = 0.6; continue; }
@@ -485,8 +556,9 @@ export class TrafficSystem {
           car.lat += Math.abs(dLat) <= step ? dLat : Math.sign(dLat) * step;
         }
         // PIXEL_GRID 8 — 과속방지턱 앞뒤 1.5칸에서는 천천히(넘을 때 40%)
-        if (!car.waiting) this.advance(car, car.speed * dt * (this.nearBump(car.px, car.py) ? 0.4 : 1));
-        if (car.fade <= 0 && (!car.waiting || dLat !== 0)) this.place(car);
+        const step = this.drive(car, dt, wait === 'hard');
+        if (step > 0) this.advance(car, step);
+        if (car.fade <= 0 && (step > 0 || dLat !== 0)) this.place(car);
       }
       const near = Math.abs(car.sprite.x - viewX) < cull && Math.abs(car.sprite.y - viewY) < cull;
       car.sprite.setVisible(near);

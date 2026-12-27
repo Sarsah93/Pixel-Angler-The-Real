@@ -15,6 +15,7 @@ import Phaser from 'phaser';
 import { PET_BREEDS, petGrowth, strayTrust, strayFedToday, type StrayCatState } from '@tra/core';
 import { ensurePetTexture, petFrameName } from '../../vox/PetSheets.js';
 import { PET_FOOT_Y, PET_SEQ, type PetAnim } from '../../vox/VoxPet.js';
+import { PetGait } from '../../vox/PetGait.js';
 import { playSfx } from '../../audio/SfxBank.js';
 
 /** 길고양이 품종 · 나이(사용자 결정 — 2살 수컷 치즈) */
@@ -39,7 +40,7 @@ export class StrayCatField {
   y: number;
   private dir = 0;
   private anim: PetAnim = 'sit';
-  private t = 0;
+  private gait = new PetGait();   // 409(9) 발 박자 = 실제로 간 거리
   /** 내려놓은 밥(먹으러 오기 전) */
   private dishFull = false;
   private eatMs = 0;
@@ -86,7 +87,6 @@ export class StrayCatField {
   }
 
   update(delta: number): void {
-    this.t += delta;
     const st = this.st();
     const trust = strayTrust(st);
     const p = this.host.player();
@@ -126,17 +126,16 @@ export class StrayCatField {
       this.anim = dist < fleeR * 1.4 ? 'sit' : (strayFedToday(st, Date.now()) ? 'lie' : 'sit');
       if (dist < fleeR * 1.6) this.dir = dirOf(p.x - this.x, p.y - this.y);
     }
-    this.draw();
+    this.draw(delta);
   }
 
-  private draw(): void {
-    const key = ensurePetTexture(this.scene, STRAY_BREED, petGrowth(PET_BREEDS[STRAY_BREED], STRAY_AGE_MONTHS));
+  private draw(delta: number): void {
+    const growth = petGrowth(PET_BREEDS[STRAY_BREED], STRAY_AGE_MONTHS), key = ensurePetTexture(this.scene, STRAY_BREED, growth);
     this.shadow.setPosition(this.x, this.y + 1).setDepth(this.host.depthOf(this.y) - 0.0002);
     if (!key) { this.img.setVisible(false); return; }
     if (this.img.texture.key !== key) this.img.setTexture(key, petFrameName(this.dir, 0));
-    const [c0, n] = PET_SEQ[this.anim];
-    const ms = this.anim === 'walk' ? 95 : this.anim === 'run' ? 70 : this.anim === 'eat' ? 260 : 900;
-    this.img.setFrame(petFrameName(this.dir, c0 + (n > 1 ? Math.floor(this.t / ms) % n : 0)));
+    const f = this.gait.step(this.anim, STRAY_BREED, growth, this.x, this.y, delta);
+    this.img.setFrame(petFrameName(this.dir, PET_SEQ[f.anim][0] + f.idx));
     this.img.setPosition(Math.round(this.x), Math.round(this.y)).setVisible(true).setDepth(this.host.depthOf(this.y));
   }
 }
