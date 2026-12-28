@@ -83,6 +83,8 @@ export interface Fp3dGameFish {
   fightOpts?: Record<string, unknown> & { patternWeights: { jump: number; dive: number; lateral: number }; intervalMult?: number };
   /** FishFatigueModel 달리기 힘 배수 */
   runPower?: number;
+  /** 410(5) 넙치류 배가 얼룩진 몫(0 ~ 1 — core `blindSideStain`) */
+  stain?: number;
 }
 
 /** 싸움이 끝났다 — ev = landed · line_break · rub_break · wedge_break · lift_break · hook_off · lift_off · spit · escaped · injury · rod_drop · boat(398 — 지나가는 배가 줄을 걸었다 · 게임이 `end('boat')`) */

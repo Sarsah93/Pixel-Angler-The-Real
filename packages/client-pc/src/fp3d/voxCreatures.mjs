@@ -33,6 +33,21 @@ const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) *
 function shade(hex, k) { const r = Math.min(255, ((hex >> 16) & 255) * k), g = Math.min(255, ((hex >> 8) & 255) * k), b = Math.min(255, (hex & 255) * k); return (r << 16) | (g << 8) | b; }
 
 /**
+ * 410(5) 넙치류의 두 눈 — 그림에서 읽은 자리(투명 테두리를 잘라 낸 그림의 0 ~ 1 · 머리 왼쪽). 눈은 둘 다 위로 보이는 면에만 있다.
+ * 「좌광우도」 — 배를 내 쪽에 두고 보면 넙치는 눈(머리)이 왼쪽, 도다리 · 문치가자미는 오른쪽(right)이다.
+ * 강도다리는 도다리 무리인데도 우리 바다에서는 왼쪽이고, 개서대도 왼쪽이다. right인 어종의 카드 그림은 머리가 오른쪽이다(`tools/fish_cards.cjs`)
+ */
+export const FLAT_EYES = {
+  flatfish: { at: [[0.059, 0.418], [0.059, 0.53]] },
+  flounder: { at: [[0.057, 0.473], [0.074, 0.547]], right: true },
+  starry_flounder: { at: [[0.072, 0.474], [0.068, 0.536]] },
+  frog_flounder: { at: [[0.059, 0.526], [0.076, 0.6]], right: true },
+  tonguefish: { at: [[0.059, 0.389], [0.059, 0.488]] },
+};
+/** 넙치류의 눈 없는 면(바닥 쪽) 살빛 · 그 면 지느러미 줄기 · 양식 개체의 얼룩(가장자리 · 속) */
+const BLIND = 0xe6e2d8, BLIND_RAY = 0xcfc9ba, STAIN_EDGE = 0xb4a284, STAIN = 0x7c664a;
+
+/**
  * @param {{ THREE: any, artOf: (key: string) => { w: number, h: number, d: Uint8ClampedArray } | null }} env
  */
 export function createCreatureFactory(env) {
@@ -41,6 +56,8 @@ export function createCreatureFactory(env) {
   const BOX = new THREE.BoxGeometry(1, 1, 1);
   /** 그림 픽셀(투명 테두리를 잘라 낸 것) — 키마다 한 번 */
   const PIX = {};
+  /** 머리가 오른쪽인 그림 — 읽을 때 뒤집어 해부 자리는 늘 머리 왼쪽으로 잰다 */
+  const HEAD_RIGHT = new Set();
   const pix = (k) => {
     if (k in PIX) return PIX[k];
     const src = env.artOf(k);
@@ -50,6 +67,7 @@ export function createCreatureFactory(env) {
     if (x1 < 0) return (PIX[k] = null);
     const w = x1 - x0 + 1, h = y1 - y0 + 1, d = new Uint8ClampedArray(w * h * 4);
     for (let y = 0; y < h; y++) d.set(src.d.subarray(((y + y0) * src.w + x0) * 4, ((y + y0) * src.w + x0 + w) * 4), y * w * 4);
+    if (HEAD_RIGHT.has(k)) { const q = new Uint32Array(d.buffer); for (let y = 0; y < h; y++) q.subarray(y * w, (y + 1) * w).reverse(); }
     return (PIX[k] = { w, h, d });
   };
   function artAvg(k, u, v, du, dv) {
@@ -1066,7 +1084,7 @@ export function createCreatureFactory(env) {
    * ③ 몸 단면 = 달걀꼴(가장 넓은 곳이 가운데보다 조금 위) · 몸높이 × 어종군 두께 비 ④ 지느러미 = 한 칸 얇은 막(그림 색 그대로 — 줄기가 보인다)
    * ⑤ 옆면은 그림 픽셀 1:1 · 등 · 배는 그 열의 등선 · 배선 색(그림을 늘여 입히지 않는다) ⑥ 눈(도드라짐) · 아가미 뚜껑 선 · 측선 ⑦ 가슴 · 배지느러미는 몸 겉면에 붙인다 */
   /** 그림에서 해부 자리를 읽는다(그림 px 단위 · 머리 왼쪽) — 회뜨기 3D도 이 표를 쓴다 */
-  function fishAnatomy(P) {
+  function fishAnatomy(P, flatEyes) {
     const W = P.w, H = P.h, A = (x, y) => x >= 0 && y >= 0 && x < W && y < H && P.d[(y * W + x) * 4 + 3] > 140;
     const top = new Float32Array(W).fill(-1), bot = new Float32Array(W).fill(-1);
     for (let x = 0; x < W; x++) { let best = 0, run = 0, rs = 0; for (let y = 0; y <= H; y++) { if (y < H && A(x, y)) { if (!run) rs = y; run++; } else { if (run > best) { best = run; top[x] = rs; bot[x] = rs + run - 1; } run = 0; } } }
@@ -1099,20 +1117,22 @@ export function createCreatureFactory(env) {
     let ped = x0 + Math.round(L * 0.85), pedH = 1e9;
     for (let x = x0 + Math.round(L * 0.58); x <= x0 + Math.round(L * 0.92); x++) { const h = bb[x] - bt[x]; if (h < pedH) { pedH = h; ped = x; } }
     let cy = 0, n0 = 0; for (let x = x0; x <= ped; x++) { cy += (bt[x] + bb[x]) / 2; n0++; } cy /= Math.max(1, n0);
-    // 눈 — 머리(앞 22%) 위쪽 절반에서 가장 어두운 3×3
+    // 눈 — 머리(앞 22%) 위쪽 절반에서 가장 어두운 3×3. 넙치류는 주둥이 끝 · 입이 더 어두워 잘못 짚는다 — 표(FLAT_EYES)를 쓰고 두 눈의 가운데를 기준으로 삼는다
     let ex = x0 + L * 0.08, ey = cy - 4, dk = 1e9;
-    for (let x = x0 + Math.round(L * 0.03); x <= x0 + Math.round(L * 0.22); x++) for (let y = Math.round(bt[x]) + 1; y < (bt[x] + bb[x]) / 2; y++) {
+    if (flatEyes) { ex = (flatEyes[0][0] + flatEyes[1][0]) / 2 * W; ey = (flatEyes[0][1] + flatEyes[1][1]) / 2 * H; }
+    else for (let x = x0 + Math.round(L * 0.03); x <= x0 + Math.round(L * 0.22); x++) for (let y = Math.round(bt[x]) + 1; y < (bt[x] + bb[x]) / 2; y++) {
       let lum = 0, m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!A(x + dx, y + dy)) { lum += 999; continue; } const i = ((y + dy) * W + x + dx) * 4; lum += P.d[i] * 0.3 + P.d[i + 1] * 0.59 + P.d[i + 2] * 0.11; m++; }
       if (m === 9 && lum < dk) { dk = lum; ex = x; ey = y; }
     }
-    const er = Math.max(1.5, (bb[Math.round(ex)] - bt[Math.round(ex)]) * 0.13);
+    const er = flatEyes ? L * 0.024 : Math.max(1.5, (bb[Math.round(ex)] - bt[Math.round(ex)]) * 0.13);
+    const eyes = flatEyes ? flatEyes.map(([u, v]) => [u * W, v * H]) : [[ex, ey]];
     // 아가미 뚜껑 뒷선(그림 px) — 눈 뒤 몸길이 15% 언저리 · 위아래로 휜 초승달
     const gillX = (y) => { const xg = ex + L * 0.15, h = Math.max(1, (bb[Math.round(xg)] - bt[Math.round(xg)]) / 2), yc = (bb[Math.round(xg)] + bt[Math.round(xg)]) / 2; return xg - L * 0.035 * ((y - yc) / h) ** 2; };
     // 지느러미 색(등지느러미 혹 가운데 · 없으면 꼬리)
     let fr = 0, fg = 0, fb = 0, fn = 0;
     for (let x = x0; x <= x1; x++) for (let y = Math.max(0, Math.round(top[x])); y < bt[x] - 1; y++) if (A(x, y)) { const i = (y * W + x) * 4; fr += P.d[i]; fg += P.d[i + 1]; fb += P.d[i + 2]; fn++; }
     const finCol = fn > 10 ? (Math.round(fr / fn) << 16) | (Math.round(fg / fn) << 8) | Math.round(fb / fn) : 0x8a8070;
-    return { W, H, A, x0, x1, L, top, bot, bt, bb, ped, cy, ex, ey, er, gillX, finCol,
+    return { W, H, A, x0, x1, L, top, bot, bt, bb, ped, cy, ex, ey, er, eyes, gillX, finCol,
       /** 척추 줄(그림 px 행) — 몸높이 윗쪽 42% */
       spineY: (x) => bt[x] + (bb[x] - bt[x]) * 0.42 };
   }
@@ -1130,7 +1150,9 @@ export function createCreatureFactory(env) {
   };
   function fishFrom(F) {
     const P = pix(F.art); if (!P) return null;
-    const AN = fishAnatomy(P), sh = FISH_SHAPE[SHAPE_OF[F.id] ?? (F.bottom ? 'flat' : 'round')];
+    // 눈 있는 면이 위로 오게 눕는다 — 왼쪽에 눈이 몰린 넙치는 왼 옆면(+z), 오른쪽에 몰린 도다리는 오른 옆면(−z)
+    const flatEye = F.bottom ? FLAT_EYES[F.id] ?? FLAT_EYES.flatfish : null, UPS = flatEye?.right ? -1 : 1;
+    const AN = fishAnatomy(P, flatEye?.at), sh = FISH_SHAPE[SHAPE_OF[F.id] ?? (F.bottom ? 'flat' : 'round')];
     const Kc = F.len / AN.L, N = F.segs, segL = F.len / N, H = AN.H * Kc;
     const pxOf = (s) => AN.x0 + s / Kc, pyOf = (y) => AN.cy - y / Kc;
     /** 몸 반폭(cm) — 그림 px 자리 */
@@ -1144,15 +1166,34 @@ export function createCreatureFactory(env) {
       return a * Kc * sh.k * egg * snout * Math.min(1, ped);
     };
     const latYs = (px) => { const xi = Math.round(px), t = AN.bt[xi], b = AN.bb[xi]; if (sh.lat === 5) return [0.12, 0.3, 0.5, 0.7, 0.9].map((f) => t + (b - t) * f); return sh.lat ? [t + (b - t) * 0.3] : []; };
-    const eyeD = (px, py) => Math.hypot(px - AN.ex, py - AN.ey);
+    const eyeD = (px, py) => { let d = 1e9; for (const [ux, uy] of AN.eyes) d = Math.min(d, Math.hypot(px - ux, py - uy)); return d; };
+    /** 눈이 몸 겉에서 솟는 높이(cm) — 넙치류는 위 면에만, 둥근 혹으로 솟는다 */
+    const eyeRise = (px, py, z) => { const ed = eyeD(px, py); return ed >= AN.er ? 0 : !F.bottom ? VS * 0.9 : z * UPS > 0 ? VS * 1.8 * Math.sqrt(1 - (ed / AN.er) ** 2) : 0; };
+    /**
+     * 배의 얼룩(양수면 얼룩 안) — 양식 넙치 · 강도다리는 배에 갈색이 부분 또는 대부분 번진다(core `blindSideStain`이 몫 0 ~ 1을 준다).
+     * 몇 칸에 걸친 값 잡음을 그 몫만큼 자른다 — 잡음 값이 0.5 둘레에 종 모양으로 몰려 있어 로그 비로 문턱을 잡는다
+     */
+    const stainAt = F.stain > 0 ? 0.5 + 0.12 * Math.log((1 - F.stain) / F.stain) : 2, seed = F.len * 7.3 + F.stain * 91;
+    const stained = (px, py) => (stainAt > 1 ? -1 : vnoise(px / AN.L * 8 + seed, py / AN.L * 8, seed) * 0.55 + vnoise(px / AN.L * 26, py / AN.L * 26 + seed, 3) * 0.45 - stainAt);
+    /** 바닥 쪽 면인가 · 넙치류 몸은 눈 없는 면을 따로 칠할 수 있게 적어도 세 칸 두께다 */
+    const blind = (z) => F.bottom && z * UPS < -VS * 0.5, minW = F.bottom ? VS : VS * 0.5;
     // 410(3) 숨쉬는 머리 — 아래턱 · 아가미 뚜껑을 몸에서 떼어 따로 빚는다(사용자 「옆지느러미 움직이는 것과 입 뻐끔뻐끔하는 것」).
     // 입 자리 = 몸높이가 붙기 시작하는 앞 끝(새치류의 긴 주둥이는 건너뛴다) · 입 줄은 뒤로 갈수록 조금 내려간다
     const tall = (x) => AN.bb[x] - AN.bt[x]; let hMax = 0; for (let x = AN.x0; x <= AN.ped; x++) hMax = Math.max(hMax, tall(x));
     let mx = AN.x0; while (mx < AN.ex && tall(mx) < hMax * 0.2) mx++;
-    const jawP = clamp((AN.ex - mx) * 0.9, AN.L * 0.045, AN.L * 0.08), my = (AN.bt[mx] + AN.bb[mx]) / 2, mouthY = (px) => my + (px - mx) * 0.18, inJaw = (px, py) => px < mx + jawP && py > mouthY(px);
+    const jawP = clamp((AN.ex - mx) * 0.9, AN.L * 0.045, AN.L * (F.bottom ? 0.045 : 0.08)), my = (AN.bt[mx] + AN.bb[mx]) / 2, mouthY = (px) => my + (px - mx) * 0.18, inJaw = (px, py) => px < mx + jawP && py > mouthY(px);
     const gillW = AN.L * (sh === FISH_SHAPE.file ? 0.035 : 0.075);   // 쥐치 아가미는 작은 틈이다
     const inGill = (px, py) => { const g = AN.gillX(py), xi = Math.round(px), h = tall(xi), t = AN.bt[xi]; return px <= g && px > Math.max(g - gillW, AN.ex + AN.er) && py > t + h * 0.25 && py < t + h * 0.9; };
     const plated = (px, py, hw) => hw > VS * 2 && inGill(px, py);
+    // 넙치류 눈은 칸에 맞춰 놓는다(3×3칸 · 가운데 한 칸이 눈동자) — 칸 사이에 걸치면 두 눈이 짝짝이로 보였다.
+    // 붙어 있는 두 눈(강도다리)은 한 칸 사이가 뜨게 벌리고, 뾰족한 주둥이에서 잘리거나 아래턱에 걸리면 온전히 들어올 때까지 뒤로 물린다
+    if (F.bottom) {
+      const cell = VS / Kc, at = ([i, k]) => [AN.x0 + i * cell, AN.cy - k * cell], [a, b] = AN.eyes.map(([px, py]) => [Math.round((px - AN.x0) / cell), Math.round((AN.cy - py) / cell)]);
+      while (a[1] - b[1] < 4) { a[1]++; if (a[1] - b[1] < 4) b[1]--; }
+      const fits = (q) => [-1, 0, 1].every((di) => [-1, 0, 1].every((dk) => { const [px, py] = at([q[0] + di, q[1] + dk]); return bodyHalfW(px, py) > 0 && !inJaw(px, py); }));
+      for (let n = 0; n < 8 && !(fits(a) && fits(b)); n++) { a[0]++; b[0]++; }
+      AN.eyes = [at(a), at(b)]; AN.er = cell * 1.5; AN.ex = Math.max(AN.eyes[0][0], AN.eyes[1][0]);
+    }
     // 쥐치 · 복어는 몸을 휘지 않고 등 · 뒷지느러미를 물결쳐 다닌다 — 두 지느러미를 다섯 폭으로 나눈다
     const waver = sh === FISH_SHAPE.file || sh === FISH_SHAPE.puffer, bandA = AN.x0 + AN.L * 0.5, bandW = (AN.ped - bandA) / 5;
     const bandOf = (px, py) => { if (!waver || px < bandA || px >= AN.ped) return -1; const xi = Math.round(px); return py < AN.bt[xi] ? Math.floor((px - bandA) / bandW) : py > AN.bb[xi] ? 5 + Math.floor((px - bandA) / bandW) : -1; };
@@ -1165,16 +1206,19 @@ export function createCreatureFactory(env) {
         const px = pxOf(s0 + x), py = pyOf(y), xi = Math.round(px);
         const hw = bodyHalfW(px, py), du = VS / Kc;
         const art = (qx, qy) => artAvg(F.art, (qx - 0 + 0.5) / AN.W, (qy + 0.5) / AN.H, du / AN.W, du / AN.H);
+        if (blind(z)) { const k = stained(px, py); return k > 0.03 ? STAIN : k > 0 ? STAIN_EDGE : hw < 0 && Math.floor((px + py) / (du * 2)) % 2 ? BLIND_RAY : BLIND; }
         if (hw < 0) return art(px, py) ?? AN.finCol;   // 지느러미 — 그림 색 그대로(줄기가 보인다)
         const ed = eyeD(px, py);
-        if (ed < AN.er && Math.abs(z) > hw - VS * 0.2) return ed < AN.er * 0.5 ? 0x0c0a08 : ed < AN.er * 0.62 ? 0x262018 : 0xd8c070;
+        if (eyeRise(px, py, z) && Math.abs(z) > hw - VS * 0.2) {
+          if (F.bottom) return ed < AN.er * 0.35 ? 0x0c0a08 : ed < AN.er * 0.8 ? 0xd8c070 : shade(art(px, py) ?? 0x707060, 0.6);
+          return ed < AN.er * 0.5 ? 0x0c0a08 : ed < AN.er * 0.62 ? 0x262018 : 0xd8c070;
+        }
         const nx = px + Math.sign(ox) * du, ny = py - Math.sign(oy) * du, rim = part === 'gill' || plated(nx, ny, bodyHalfW(nx, ny));   // 뚜껑 둘레는 옆면 색 그대로(테두리가 서지 않게)
         const side = rim || Math.abs(oz) >= Math.max(Math.abs(oy), Math.abs(ox)), lip = part !== 'gill' && inJaw(nx, ny) !== (part === 'jaw') && (ox || oy);
         if (lip && !side) return 0x7a3632;
         if (part === 'body' && plated(px, py, hw) && Math.abs(z) > hw - VS * 2.1) return 0x8e3a34;   // 뚜껑 아래 아가미
         let c = side || (!oy && !oz) ? art(px, py) : oy > 0 ? art(px, AN.bt[xi] + du * 0.8) : art(px, AN.bb[xi] - du * 0.8);
         if (c == null) c = 0x707060;
-        if (F.bottom && z < -VS * 0.5) return 0xe6e2d8;
         if (!side) c = shade(c, oy > 0 ? 0.88 : 1.08);
         else {
           if (lip) c = shade(c, 0.72);   // 입 줄
@@ -1183,7 +1227,7 @@ export function createCreatureFactory(env) {
         }
         return c;
       };
-      const whole = (x, y, z) => { const px = pxOf(s0 + x), py = pyOf(y), hw = bodyHalfW(px, py); return hw >= 0 ? Math.abs(z) <= Math.max(VS * 0.5, hw) || (eyeD(px, py) < AN.er && Math.abs(z) <= hw + VS * 0.9) : Math.abs(z) <= VS * 0.5 && AN.A(Math.floor(px), Math.floor(py)); };
+      const whole = (x, y, z) => { const px = pxOf(s0 + x), py = pyOf(y), hw = bodyHalfW(px, py); return hw >= 0 ? Math.abs(z) <= Math.max(minW, hw) + eyeRise(px, py, z) : (Math.abs(z) <= VS * 0.5 || (blind(z) && Math.abs(z) <= VS)) && AN.A(Math.floor(px), Math.floor(py)); };
       /** 이 마디의 자식 틀 at(마디 좌표)에 조각 하나를 빚는다 — 모양 · 색은 마디 좌표로 */
       const piece = (at0, box, inside, color) => { const at = at0.map((v) => Math.round(v / VS) * VS), g = pivot(j, at); sculpt(g, box, (x, y, z) => inside(x + at[0], y + at[1], z + at[2]), (x, y, z, ox, oy, oz) => color(x + at[0], y + at[1], z + at[2], ox, oy, oz), { hull: (x, y, z) => whole(x + at[0], y + at[1], z + at[2]) }); return g; };
       const mine = (px) => clamp(Math.floor((px - AN.x0) * Kc / segL), 0, N - 1) === i, toX = (px) => (px - AN.x0) * Kc - s0, toY = (py) => (AN.cy - py) * Kc;
@@ -1193,17 +1237,15 @@ export function createCreatureFactory(env) {
         const hw = bodyHalfW(px, py);
         if (inJaw(px, py) || bandOf(px, py) >= 0) return false;
         if (hw >= 0) {
-          if (plated(px, py, hw) && !(F.bottom && z < 0)) return az <= hw - VS;
-          if (az <= Math.max(VS * 0.5, hw)) return true;
-          // 눈 — 몸 겉에서 한 칸 도드라진다
-          return eyeD(px, py) < AN.er && az <= hw + VS * 0.9;
+          if (plated(px, py, hw) && !(F.bottom && z * UPS < 0)) return az <= hw - VS;
+          return az <= Math.max(minW, hw) + eyeRise(px, py, z);
         }
-        return AN.A(Math.floor(px), Math.floor(py)) && az <= VS * 0.5;   // 지느러미 막(한 칸)
+        return AN.A(Math.floor(px), Math.floor(py)) && (az <= VS * 0.5 || (blind(z) && az <= VS));   // 지느러미 막(한 칸 · 넙치류는 바닥 쪽에 흰 겹 하나 더)
       }, skin('body'), { hull: whole });
-      if (i === 0) jaw = piece([toX(mx + jawP), toY(mouthY(mx + jawP)), 0], [-(jawP + mx - AN.x0) * Kc - VS, -H * 0.5, -maxW, VS, H * 0.2, maxW], (x, y, z) => { const px = pxOf(x), py = pyOf(y), hw = bodyHalfW(px, py); return inJaw(px, py) && hw >= 0 && Math.abs(z) <= Math.max(VS * 0.5, hw); }, skin('jaw'));
+      if (i === 0) jaw = piece([toX(mx + jawP), toY(mouthY(mx + jawP)), 0], [-(jawP + mx - AN.x0) * Kc - VS, -H * 0.5, -maxW, VS, H * 0.2, maxW], (x, y, z) => { const px = pxOf(x), py = pyOf(y), hw = bodyHalfW(px, py); return inJaw(px, py) && hw >= 0 && Math.abs(z) <= Math.max(minW, hw); }, skin('jaw'));
       // 아가미 뚜껑 — 겉 한 칸짜리 판. 앞쪽 끝이 돌쩌귀
       { const gy = AN.ey + (AN.bb[Math.round(AN.ex)] - AN.ey) * 0.4, gx = Math.max(AN.gillX(gy) - gillW, AN.ex + AN.er), w = bodyHalfW(gx, gy);
-        if (mine(gx) && w > 0) for (const sd of F.bottom ? [1] : [-1, 1]) covers.push({ sd, p: piece([toX(gx), toY(gy), sd * Math.floor(w / VS) * VS], [-VS * 2, -H * 0.6, -maxW, AN.L * 0.1 * Kc, H * 0.6, maxW], (x, y, z) => { const px = pxOf(s0 + x), py = pyOf(y), hw = bodyHalfW(px, py); return z * sd > 0 && hw >= 0 && plated(px, py, hw) && Math.abs(z) > hw - VS && Math.abs(z) <= hw; }, skin('gill')) }); }
+        if (mine(gx) && w > 0) for (const sd of F.bottom ? [UPS] : [-1, 1]) covers.push({ sd, p: piece([toX(gx), toY(gy), sd * Math.floor(w / VS) * VS], [-VS * 2, -H * 0.6, -maxW, AN.L * 0.1 * Kc, H * 0.6, maxW], (x, y, z) => { const px = pxOf(s0 + x), py = pyOf(y), hw = bodyHalfW(px, py); return z * sd > 0 && hw >= 0 && plated(px, py, hw) && Math.abs(z) > hw - VS && Math.abs(z) <= hw; }, skin('gill')) }); }
       for (let q = 0; q < (waver ? 10 : 0); q++) {
         const mid = bandA + (q % 5 + 0.5) * bandW, xi = Math.round(mid); if (!mine(mid)) continue;
         bands.push({ q, p: piece([toX(mid), toY(q < 5 ? AN.bt[xi] : AN.bb[xi]), 0], [-bandW * Kc, -H, -VS, bandW * Kc, H, VS], (x, y, z) => { const px = pxOf(s0 + x), py = pyOf(y); return Math.abs(z) <= VS * 0.5 && bandOf(px, py) === q && AN.A(Math.floor(px), Math.floor(py)); }, skin('body')) });
@@ -1216,14 +1258,16 @@ export function createCreatureFactory(env) {
           { py: AN.bb[gxi] - 1.5, len: F.len * 0.08, spread: 0.3, down: 0.5, out: 0.2, dx: AN.L * 0.05 },
         ];
         if (waver) fins.pop();   // 복어 · 쥐치는 배지느러미가 없다
+        // 넙치류 위쪽 가슴지느러미는 몸빛 — 그림의 짙은 등지느러미 색이면 머리 뒤에 눈처럼 보였다
+        const finHue = F.bottom ? artAvg(F.art, 0.5, 0.5, 0.2, 0.2) ?? AN.finCol : AN.finCol;
         for (const fd of fins) {
           const fpx = gx + (fd.dx ?? 0), hw = Math.max(VS * 0.5, bodyHalfW(fpx, fd.py));
           if (!mine(fpx)) continue;   // 첫 마디 밖이면 빼던 것 — 마디가 넷인 우럭 · 노래미는 가슴지느러미가 없었다
-          const pf = pivot(j, [toX(fpx), (AN.cy - fd.py) * Kc, sd * (hw - VS * 0.3)], [0, -sd * (F.bottom && sd < 0 ? 0 : fd.out), -fd.down]);
+          const pf = pivot(j, [toX(fpx), (AN.cy - fd.py) * Kc, sd * (hw - VS * 0.3)], [0, -sd * (F.bottom && sd !== UPS ? 0 : fd.out), -fd.down]);
           const Lf = fd.len;
           sculpt(pf, [-VS, -Lf, -VS, Lf + VS, Lf, VS], (x, y, z) => { if (x < 0 || Math.abs(z) > VS * 0.5) return false; const r = Math.hypot(x, y), th = Math.atan2(y, x); return Math.abs(th) <= fd.spread && r <= Lf * (0.55 + 0.45 * Math.cos(th / fd.spread * 1.4)); },
-            (x, y) => { const th = Math.atan2(y, x); return Math.floor((th / fd.spread + 1) * 4.5) % 2 ? shade(AN.finCol, 0.86) : shade(AN.finCol, 1.04); });
-          pec.push({ p: pf, sd, row: !!fd.row, len: Lf, down: fd.down, out: F.bottom && sd < 0 ? 0 : fd.out });   // 누운 물고기의 아래쪽 지느러미는 몸에 붙는다(바닥을 0.9cm 뚫었다)
+            (x, y) => { const ray = Math.floor((Math.atan2(y, x) / fd.spread + 1) * 4.5) % 2; return F.bottom && sd !== UPS ? (ray ? BLIND_RAY : BLIND) : shade(finHue, ray ? 0.86 : 1.04); });
+          pec.push({ p: pf, sd, row: !!fd.row, len: Lf, down: fd.down, out: F.bottom && sd !== UPS ? 0 : fd.out });   // 누운 물고기의 아래쪽 지느러미는 몸에 붙는다(바닥을 0.9cm 뚫었다)
         }
       }
       const n = pivot(j, [segL, 0, 0]); joints.push(n); j = n;
@@ -1231,7 +1275,7 @@ export function createCreatureFactory(env) {
     const hist = [], tailOsc = osc(), pecOsc = osc(), airOsc = osc(), bandOsc = osc(); let lastD = -1, cStart = 0, cDir = 1;
     const headingAt = (d) => { for (let q = hist.length - 1; q >= 0; q--) if (hist[q][0] <= d) return hist[q][1]; return hist.length ? hist[0][1] : 0; };
     const record = (M) => { const dist = M.dist ?? 0; if (dist - lastD > segL * 0.25 || lastD < 0) { hist.push([dist, M.heading ?? 0]); lastD = dist; if (hist.length > 200) hist.shift(); } };
-    return { root, body: lie, record, rad: F.len * 0.75, walkV: 0, swimV: F.len * 1.2, canSwim: true, fish: true, anatomy: AN, joints, segL, lie, halfThick: Math.max(VS, sh.k * hMax / 2 * Kc),   // 가장 두꺼운 자리 — 앞 35% 자리로 재면 누운 넙치의 배가 바닥에 묻혔다
+    return { root, body: lie, record, rad: F.len * 0.75, walkV: 0, swimV: F.len * 1.2, canSwim: true, fish: true, anatomy: AN, ups: UPS, joints, segL, lie, halfThick: Math.max(VS, sh.k * hMax / 2 * Kc),   // 가장 두꺼운 자리 — 앞 35% 자리로 재면 누운 넙치의 배가 바닥에 묻혔다
      
       /** 몸 높이의 절반(등 ~ 배 · 구르는 동안 바닥과의 거리) */
       halfDepth: Math.max(VS, (AN.bb[Math.round(AN.x0 + AN.L * 0.35)] - AN.bt[Math.round(AN.x0 + AN.L * 0.35)]) / 2 * Kc),
@@ -1242,14 +1286,14 @@ export function createCreatureFactory(env) {
       /** 놀람 — 몸을 C자로 접었다 튕긴다 */
       cStart(dir) { cStart = 1; cDir = dir >= 0 ? 1 : -1; },
       /** 점검용 — 턱이 벌어진 각 · 가슴지느러미가 벌어진 각(rad) */
-      breathing: () => ({ jaw: jaw.rotation.z, fin: Math.abs(pec.find((q) => q.row && q.sd > 0)?.p.rotation.y ?? 0) }),
+      breathing: () => ({ jaw: jaw.rotation.z, fin: Math.abs(pec.find((q) => q.row && q.sd === UPS)?.p.rotation.y ?? 0) }),
       /** 물 밖 퍼덕임(409(2) 물리) — 등뼈 마디 굽힘을 바깥(물리)이 정한다. null이면 헤엄 물결 */
       flex: null,
       anim(t, M, dt) {
         const water = M.water ?? 0, out = 1 - water;
         // 물속에서는 등이 위(바로 선다) · 물 밖(바구니 · 바닥)에서는 옆으로 쓰러진다 · 넙치 · 가자미는 늘 누워 있다
         const lieK = F.bottom ? 1 : out;
-        if (!this.flex) { lie.rotation.z = lieK * Math.PI / 2 * 0.97; lie.position.y = F.bottom ? this.halfThick : out * this.halfThick + water * H * 0.5; }
+        if (!this.flex) { lie.rotation.z = UPS * lieK * Math.PI / 2 * 0.97; lie.position.y = F.bottom ? this.halfThick : out * this.halfThick + water * H * 0.5; }
         const dist = M.dist ?? 0, hd = M.heading ?? 0;
         record(M);
         if (cStart > 0) cStart = Math.max(0, cStart - (dt || 0.016) * 3.5);
@@ -1260,12 +1304,12 @@ export function createCreatureFactory(env) {
         joints.forEach((jt, i) => {
           if (this.flex) { jt.rotation.y = this.flex[i] ?? 0; return; }
           const u = (i + 1) / N, env = F.envelope(u), hi = headingAt(dist - (i + 1) * segL), follow = F.bottom ? 0 : water * clamp(wrapPi(hi - prev), -0.6, 0.6); prev = hi;   // 누운 몸은 마디가 위아래로 접힌다 — 도는 쪽으로 휘면 제자리에서 돌 때마다 배가 바닥을 뚫었다
-          jt.rotation.y = Math.sin(ph - u * (F.wave ?? 3.5)) * beat * env + follow + (F.bottom ? 1 : cDir) * c * 0.9 / N * (cStart > 0.5 ? 1 : -0.6); });
+          jt.rotation.y = Math.sin(ph - u * (F.wave ?? 3.5)) * beat * env + follow + (F.bottom ? UPS : cDir) * c * 0.9 / N * (cStart > 0.5 ? 1 : -0.6); });
         // 409(7) 누운 몸(넙치 · 가자미)의 물결은 위아래다 — 바닥에서는 내려가는 만큼 띄우고(뚫지 않게),
         // 헤엄칠 때는 휘어도 무게 가운데가 제자리에 있게 되민다(밖에서 미는 힘이 없으면 몸 가운데는 출렁이지 않는다)
         if (F.bottom && !this.flex) {
           let a = 0, y = 0, lo = 0, sum = 0;
-          for (const jt of joints) { a += jt.rotation.y; y -= Math.sin(a) * segL; lo = Math.min(lo, y); sum += y; }
+          for (const jt of joints) { a += jt.rotation.y; y -= UPS * Math.sin(a) * segL; lo = Math.min(lo, y); sum += y; }
           lie.position.y = this.halfThick - lerp(lerp(M.floorY != null ? lo : 0, sum / joints.length, clamp(M.swim * 2, 0, 1)), lo, +(M.bed ?? 0));   // bed = 바닥에 붙은 몫(1 = 헤엄쳐도 가장 낮은 마디가 바닥 위 · 떠오르며 0으로)
         }
         // 410(3) 숨 — 입을 벌려 물을 들이고, 입을 닫으며 아가미 뚜껑으로 내보낸다(뚜껑은 반 박자 늦다). 물 밖 · 산소가 모자랄 때는 크게 벌린다
@@ -1275,8 +1319,8 @@ export function createCreatureFactory(env) {
         // 가슴지느러미 — 떠 있을 때 좌우를 번갈아 젓고(앞뒤로 비틀며), 빨리 헤엄치면 몸에 붙인다 · 물 밖은 몸에 붙였다 벌렸다(숨 가쁨). 배지느러미는 천천히
         const hov = water * (1 - Math.min(1, M.swim * 1.3)), pp0 = pecOsc(t, M.dead ? 0 : water ? (waver ? 6 : 3.4) + M.startle * 5 : 2.2);
         pec.forEach((pp, q) => {
-          if (F.bottom && pp.sd < 0) return;
-          if (!water || !pp.row) { pp.p.rotation.y = -pp.sd * ((pp.sd < 0 && out > 0.5 && !this.flex ? 0 : pp.out) * (0.6 + 0.4 * Math.sin(pp0 * (pp.row ? 1 : 0.4) + q))); return; }
+          if (F.bottom && pp.sd !== UPS) return;
+          if (!water || !pp.row) { pp.p.rotation.y = -pp.sd * ((pp.sd !== UPS && out > 0.5 && !this.flex ? 0 : pp.out) * (0.6 + 0.4 * Math.sin(pp0 * (pp.row ? 1 : 0.4) + q))); return; }
           const a = pp0 + (pp.sd > 0 ? 0 : Math.PI), room = M.room ? M.room[pp.sd > 0 ? 1 : 0] : 9;
           pp.p.rotation.y = -pp.sd * Math.min(lerp(0.12, 0.2 + (0.5 + 0.5 * Math.sin(a)) * 0.62, hov), Math.asin(clamp(room / pp.len, 0, 1)));
           pp.p.rotation.x = pp.sd * Math.cos(a) * 0.5 * hov; pp.p.rotation.z = -pp.down + Math.cos(a) * 0.22 * hov;
@@ -1623,7 +1667,7 @@ export function createCreatureFactory(env) {
       case 'cuttlefish': return S((k) => buildCuttle(16 * k), 'fish_cuttlefish', 16, 0.32);
       default: {
         const sw = SWIM[FISH_SWIM[id] ?? 'subcarangiform'];
-        return S((k, spec, art) => fishFrom({ id, art, len: 30 * k, ...sw }), 'fish_' + id, 30, 0.42);
+        return S((k, spec, art) => fishFrom({ id, art, len: 30 * k, stain: spec.stain ?? 0, ...sw }), 'fish_' + id, 30, 0.42);
       }
     }
   }
@@ -1631,14 +1675,17 @@ export function createCreatureFactory(env) {
 
   /**
    * 한 마리를 빚는다. sizeCm = 그 생물 크기(등딱지 폭 · 몸길이 · 몸통 — 종마다 기준이 다르다).
-   * @param {{ id: string, isFish?: boolean, sizeCm?: number, sex?: 'M'|'F', berried?: boolean, artKey?: string, stepHz?: number }} spec
+   * @param {{ id: string, isFish?: boolean, sizeCm?: number, sex?: 'M'|'F', berried?: boolean, artKey?: string, stepHz?: number, stain?: number }} spec  stain = 넙치류 배가 얼룩진 몫(0 ~ 1)
    */
   function build(spec) {
     const R = recipe(spec.id, !!spec.isFish);
     if (!R) return null;
     const art = spec.artKey ?? R.art;
     const k = clamp((spec.sizeCm ?? R.base) / R.base, 0.3, 3);
+    if (spec.isFish && FLAT_EYES[spec.id]?.right) HEAD_RIGHT.add(art);
     PAL = makePalette(art);
+    // 넙치류 — 눈 없는 면의 흰빛 · 눈빛은 도감 그림에 없다. 넣지 않으면 가장 가까운 갈색으로 붙는다
+    if (PAL && spec.isFish && FLAT_EYES[spec.id]) PAL.push([180, 162, 132], [124, 102, 74], [230, 226, 216], [207, 201, 186], [12, 10, 8], [216, 192, 112]);
     VS = R.fit * k;
     let c = null;
     try { c = R.make(k, spec, art); } finally { PAL = null; }

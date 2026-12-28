@@ -2088,6 +2088,7 @@ export function createTrapPeek(env) {
     if (!c.flop) {
       c.flop = createFishFlop({ segs: v.joints.length, segLm: v.segL * 0.01, radius: v.halfThick * 0.01, depth: (v.halfDepth ?? v.halfThick) * 0.01, rng });   // 409(5) 토막 수 = 그림 토막 수(관절은 토막 끝마다 · 마지막 관절은 꼬리 끝). 409(4)에 하나 더 붙였더니 사슬 꼬리 6.5cm가 그림 밖에 있어 그 보이지 않는 꼬리가 바닥을 차면 그림 몸이 통째로 「점프」했다
       c.flop.place(g.position.x + Math.sin(c.heading) * headZ, g.position.z + Math.cos(c.heading) * headZ, c.heading, TRAY.floor);
+      c.flop.state.roll *= v.ups;   // 도다리는 오른 옆면이 위다(좌광우도) — 튀다가 뒤집힐 수는 있다
     }
     const F = c.flop, S = F.state;
     F.step(dt, c.out ? 1 : excite);

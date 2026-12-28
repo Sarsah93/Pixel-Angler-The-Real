@@ -280,6 +280,7 @@ export {
 export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleaseReason } from './rules/TrapHandling.js';
 export { trapCatchKind, crabPinchChance, octopusEscapeSec, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, POT_SHAKE_FACTOR, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';
 export type { PotShakeTrap } from './rules/TrapHandling.js';   // 408(2) · 409
+export { blindSideStain } from './rules/BlindSideStain.js';   // 410(5) 넙치류 배의 얼룩
 // 410 살림통 · 살림망
 export {
   LIVE_WELLS, liveKindOf, liveTraitsOf, oxygenSaturation, createLiveWell, liveLoadKg, liveCount, liveWellBlock, addLiveBody, fillLiveWell, emptyLiveWell,

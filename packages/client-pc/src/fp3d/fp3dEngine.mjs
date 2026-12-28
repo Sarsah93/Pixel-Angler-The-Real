@@ -1334,12 +1334,12 @@ function voxUnderwater(mat) {
   mat.needsUpdate = true;
 }
 /** 이 어종의 복셀 몸으로 바꾼다(없으면 옛 몸) */
-function useVoxFish(id) {
+function useVoxFish(id, stain = 0) {
   if (VF) { fishVoxModel.remove(VF.ad); VF.ad.traverse((o) => { if (o.material) o.material.dispose(); }); }
   VF = null; fishMesh.add(gaffWound); fishVoxG.visible = false;
   if (!VOXF || !id) return;
   let c = null;
-  try { c = VOXF.build({ id, isFish: true, sizeCm: 30, stepHz: 0 }); } catch (e) { c = null; }
+  try { c = VOXF.build({ id, isFish: true, sizeCm: 30, stain, stepHz: 0 }); } catch (e) { c = null; }
   if (!c || !c.fish) return;
   c.anim(0, { walk: 0, swim: 0, startle: 0, water: 1, held: false, dist: 0, heading: 0 }, 0.016);
   // 몸 상자 — 블록 가운데를 훑는다(InstancedMesh는 Box3가 칸을 보지 않는다)
@@ -1853,7 +1853,7 @@ function hookUp(given = null) {
   if (HOLE.ready) { F.bear = HOLE.bear; F.dist = F.d0 = HOLE.horiz; F.depth = F.holeD0 = Math.max(0.6, HOLE.hd); F.holeT = 0; F.holeOut = false; }
   F.fwd.copy(radial(F.bear));
   fishMesh.geometry = fishGeoOf(s.shape); fishMesh.visible = true;
-  useVoxFish(s.id);   // 409 D — 그 어종의 복셀 몸(없으면 옛 몸)
+  useVoxFish(s.id, given?.stain);   // 409 D — 그 어종의 복셀 몸(없으면 옛 몸)
   const [x, z] = worldAt(F.bear, F.dist); burst(x, z, 10, 0.8, s.lenM);
   sfx('splashOut', s.lenM, 0, F.dist);
   // 베일이 열린 채 입질 — 고기가 미끼를 물고 줄을 끌고 간다(아직 바늘은 안 박힘). 베일을 닫는 순간이 챔질

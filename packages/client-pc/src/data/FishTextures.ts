@@ -102,6 +102,12 @@ export const FISH_TEXTURE: Record<string, string> = {
 };
 
 /**
+ * 410(5) 머리가 오른쪽인 카드 — 「좌광우도」(배를 내 쪽에 두고 보면 넙치는 눈이 왼쪽 · 도다리와 문치가자미는 오른쪽).
+ * 원본(`food assets/fish/`)은 도마 규칙대로 머리 왼쪽이고, `tools/fish_cards.cjs`가 카드 · 아이콘만 뒤집어 굽는다. 3D 몸은 `fp3d/voxCreatures` `FLAT_EYES`의 right.
+ */
+export const FISH_HEAD_RIGHT_FILES: readonly string[] = ['flounder.png', 'frog_flounder.png'];
+
+/**
  * 246차 — 텍스처 키 → 그림 파일 표(단일 출처 — BootScene이 이 표로 싣는다).
  *  - `fish/<파일>` → `fish_<…>` = 카드(손질 도마 미리보기 410×166 · 어획 결과 창 최대 360×146 · 상세 창 300×120이 쓴다)
  *  - `fish/icon/<파일>` → `fishicon_<…>` = 긴 변 64px 아이콘(가방 칸 · 쿨러 칸처럼 72px 이하로 그리는 곳)

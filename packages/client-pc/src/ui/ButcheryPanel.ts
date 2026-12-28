@@ -25,7 +25,7 @@ import {
   guideCutByKey,
   WHOLE_FISH_SECTIONS, sectionsForSpecies, resolveButcherySections, ButcherySectionDef, ButcherySectionYield,
   primitiveInput, CEPH_BYPRODUCTS, cephByproductIcon, CephByproductId, getCephalopodProfile,
-  GRADE_XP_MULT, BUTCHERY_NATIVE_ART_SPECIES,
+  GRADE_XP_MULT, BUTCHERY_NATIVE_ART_SPECIES, blindSideStain,
   isBodyGuideStage, butcheryGuideFamilyKey, remapGuidePoint, EEL_GUIDE, stageGuideRemap, filletGuideView, invertGuideRemap,
   butcheryProfileFor, buildButcheryStages, applyGuideOverrides, LOIN_BLOCKS, LOIN_MASS_SHARE, LOIN_TRIM_SHARE,
   loinValueShare, loinSakuPieces, loinSakuUnits, loinSakuCuts, loinBlockOfTask, loinBlockIndex, loinTrimBlockOf,
@@ -51,7 +51,7 @@ import { GuideTour, maybeStartTour, type TourOptions } from './GuideTour.js';
 import { fitTextHeight, clampTextWidth } from './TextFit.js';
 import { getFishColors } from './FishTemplateRenderer.js';
 import { trimHeadIconKey, trimSpineIconKey, trimKamaIconKey, trimFleshIconKey, trimKamaMeatIconKey, ensureTintedFillet } from './TrimPartIcons.js';
-import { drawPixelButcherFish, butcherSpritesFor, computeFishFrame, butcherFamilyOf, butcherGuideFrame, butcherFilletFrames, butcherPinLine, butcherTailLines, butcherVariantFrame, BUTCHER_FISH_W0, BUTCHER_FISH_H0, type PixelFishState } from './PixelButcherFish.js';
+import { drawPixelButcherFish, butcherSpritesFor, computeFishFrame, butcherFamilyOf, butcherGuideFrame, butcherFilletFrames, butcherPinLine, butcherTailLines, butcherVariantFrame, BUTCHER_FISH_W0, BUTCHER_FISH_H0, type ButcherIndividual, type PixelFishState } from './PixelButcherFish.js';
 import { speciesFilletIconKey } from './FilletSpeciesIcons.js';
 import { SASHIMI_GUIDE_TEXTURE, guideFrameName, hasGuideFrames } from '../data/SashimiGuideFrames.js';
 import {
@@ -87,6 +87,11 @@ export interface ButcheryCallbacks {
    */
   resumeSectionId?: string;
 }
+
+/** 도마에 올린 그 개체 — 크기 · 암수 · 넙치류 배의 얼룩(410(5)) */
+const butcherIndivOf = (speciesId: string, it: InvItem): ButcherIndividual => ({
+  lengthCm: it.lengthCm, sex: it.sex, stain: blindSideStain({ speciesId, lengthCm: it.lengthCm ?? 0, weightG: it.weightG ?? 0, catchMethod: it.catchMethod }),
+});
 
 export class ButcheryPanel extends DraggablePanel {
   private source: InvItem;
@@ -2392,7 +2397,7 @@ export class ButcheryPanel extends DraggablePanel {
   private buildLoinOptions(speciesId: string, profile: ButcheryProfile, source: InvItem): LoinStageOptions {
     this.loinSeq = InventoryStore.nextCatchSeq();
     const W0 = ButcheryPanel.FISH_W0, H0 = ButcheryPanel.FISH_H0;
-    const sprites = butcherSpritesFor(speciesId, { lengthCm: source.lengthCm, sex: source.sex });
+    const sprites = butcherSpritesFor(speciesId, butcherIndivOf(speciesId, source));
     this.loinCols = this.loinBodyColumns(speciesId, profile, sprites, this.guideFrame, this.filletFrames, this.speciesFrame);
     let side = loinSideGeometry(sprites, this.loinCols, W0, H0, this.loinReferenceShape());
     const own = this.loinBlockOfItem(source);
@@ -2740,7 +2745,7 @@ export class ButcheryPanel extends DraggablePanel {
 
     // ── 333 가마살 도려내기 — 덩이 둘을 키워 늘어놓은 뷰(껍질 쪽이 위 — 가슴지느러미가 보인다) ──
     if (this.isLoin && this.kamaBlocksActive()) {
-      const ksp = butcherSpritesFor(speciesId, { lengthCm: this.source.lengthCm, sex: this.source.sex });
+      const ksp = butcherSpritesFor(speciesId, butcherIndivOf(speciesId, this.source));
       const kgeom = { x: X, y: Y, w: W, h: H };
       drawKamaBlocks(g, kgeom, ksp, (SASHIMI_GUIDE_GROUP[speciesId] || ksp.nativeColor) ? null : getFishColors(speciesId).body, {
         speciesId, geo: this.kamaGeo()!, prep: this.kamaPrep(kgeom, ksp),
@@ -2756,7 +2761,7 @@ export class ButcheryPanel extends DraggablePanel {
     }
 
     // 개체 정보(체장·성별) 전달 — 돌돔 40cm↑ 수컷은 줄무늬 없는 전용 스프라이트 (87차)
-    const sprites = butcherSpritesFor(speciesId, { lengthCm: this.source.lengthCm, sex: this.source.sex });
+    const sprites = butcherSpritesFor(speciesId, butcherIndivOf(speciesId, this.source));
     const tint = (SASHIMI_GUIDE_GROUP[speciesId] || sprites.nativeColor) ? null : getFishColors(speciesId).body;
     // 몸통 상태는 **완료 스테이지 집합에서 파생** — 자유 순서에서도 화면과 실제 진행이 어긋나지
     // 않는다 (구 구현은 this.headOff/this.gutted 플래그라 순서에 따라 불일치 가능).

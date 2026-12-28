@@ -238,7 +238,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     ground: function* (me) { for (const o of crit.values()) if (o !== me && o.r && !o.f.eaten) yield { x: o.node.position.x, z: o.node.position.z, r: o.r }; },
     ceil: () => Math.min(SP.waterY, lying ? 0.36 : upright ? TRAP_H - 0.02 : 9) }), { freeSpot } = swim;
   function addCreature(f, spec) {
-    const vox = factory.build({ id: spec.id, isFish: spec.isFish, sizeCm: f.cm, sex: spec.sex, artKey: spec.art, stepHz: 0 });
+    const vox = factory.build({ id: spec.id, isFish: spec.isFish, sizeCm: f.cm, sex: spec.sex, artKey: spec.art, stain: spec.stain, stepHz: 0 });
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
     const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, startle: 0, scrapeLv: 0, len: f.cm / 100 };
@@ -258,27 +258,63 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     for (let q = 0; q < 2; q++) { const d = SP.sdf(l.x, l.y, l.z) - 0.012; if (d >= 0) break; SP.normal(l.x, l.y, l.z, false, nrm); l.x -= nrm.x * d; l.y -= nrm.y * d; l.z -= nrm.z * d; }
     return world.localToWorld(l);
   }
+  /** 몸 반지름 r이 벽에 닿지 않는지 재는 높이 — sdf는 바닥까지의 거리도 함께 보아 그 높이를 넘지 못한다. 5cm에서 재던 때는 다리폭이 그보다 넓은 게가 한 걸음도 못 갔다 */
+  const wallY = (r) => Math.max(0.05, r + 0.012);
+  /** 걷는 버릇 — any 몸을 돌리지 않고 아무 쪽으로나 간다(게 · 문어 — 문어도 몸통 방향과 상관없이 기어간다) · side 옆걸음(몸 앞과 가는 쪽의 각) · turn 몸 돌리는 빠르기(rad/s) · slack 돌리지 않고 가는 비스듬한 각 · rest 쉬는 초 [가장 짧게, 더] */
+  const CRAWL = {
+    crab: { any: true, side: Math.PI / 2, turn: 0.9, slack: 0.45, rest: [2, 5] }, octopus: { any: true, side: 0, turn: 0.7, slack: 0.9, rest: [3, 7] },
+    snail: { side: 0, turn: 0.3, slack: 0, rest: [3, 9] }, other: { side: 0, turn: 0.8, slack: 0, rest: [2, 6] },
+  };
+  /** 쉬거나(rest) 새 갈 곳을 고른다 — 비어 있는 자리 가운데 먼 쪽으로. 갈 데가 없으면 그대로 쉰다 */
+  function restOrGo(c, rest, vigor) {
+    const p = c.node.position, R = (CRAWL[c.kind] ?? CRAWL.other).rest;
+    c.goal = null; c.timer = R[0] + rng() * R[1];
+    if ((rest && c.startle <= 0.3) || vigor <= 15) return;
+    let far = Math.max(0.03, c.r * 0.5);
+    for (let q = 0; q < 8; q++) {
+      const [x, z] = freeSpot(c.r, wallY(c.r)), d = Math.hypot(x - p.x, z - p.z);
+      if (d < far || (lying && Math.abs(z) > 0.07) || eelGap(x, z) < c.r) continue;
+      if ([...crit.values()].some((o) => o !== c && o.r && !o.f.eaten && Math.hypot(o.node.position.x - x, o.node.position.z - z) < (c.r + o.r) * 0.9)) continue;
+      far = d; c.goal = [x, z];
+    }
+    if (c.goal) c.timer = 14;   // 이만큼 걸어도 못 가면 그만둔다
+  }
   function crawlStep(c, dt, S) {
     const f = c.f, p = c.node.position, oct = c.kind === 'octopus', snail = c.kind === 'snail';
     if (f.dead) { if (!c.deadT) { c.deadT = 1; dieBody(c); if (f.eaten && c.rig) c.rig.limbs.forEach((R, i) => { if (i % 2 || i > 5) R.joints[0].visible = false; }); } return; }
     c.startle = Math.max(0, c.startle - dt); c.timer -= dt;
-    let want = c.want ?? c.h, go = c.go ?? 0;
-    const prey = oct && f.fed > 0 ? null : oct ? [...crit.values()].find((o) => o.kind === 'crab' && !o.f.eaten) : null;
-    if (prey) { want = Math.atan2(prey.node.position.x - p.x, prey.node.position.z - p.z); go = Math.hypot(prey.node.position.x - p.x, prey.node.position.z - p.z) > 0.05 ? 1 : 0; }
-    else if (c.timer <= 0) { c.timer = 1.5 + rng() * 5; c.go = go = rng() < (oct ? 0.35 : snail ? 0.5 : 0.45) && f.vigor > 15 ? 1 : 0; c.want = want = rng() * TAU; }
-    if (c.startle > 0.1) go = 1;
+    // 410(5) 갈 곳을 정하고 걸어간다 — 몸은 걷는 동안에만, 갈 쪽으로만 돈다. 옛 걸음은 쉬는 동안에도 새 방향으로 몸을 돌리고 막힐 때마다 같은 쪽으로 돌아, 게가 제자리에서 빙글빙글 돌았다
+    const prey = !oct || f.fed > 0 ? null : [...crit.values()].find((o) => o.kind === 'crab' && !o.f.eaten);
+    if (prey) c.goal = [prey.node.position.x, prey.node.position.z];
+    else if (c.goal ? c.timer <= 0 : c.timer <= 0 || (c.startle > 0.3 && !c.shy)) restOrGo(c, !!c.goal, f.vigor);
+    c.shy = c.startle > 0.3;   // 한 번 놀라면 한 번 달아난다
+    const M = CRAWL[c.kind] ?? CRAWL.other, gx = (c.goal?.[0] ?? p.x) - p.x, gz = (c.goal?.[1] ?? p.z) - p.z, left = Math.hypot(gx, gz);
+    let sp = 0;
+    if (c.goal && left < (prey ? 0.05 : 0.012)) { if (!prey) restOrGo(c, true, f.vigor); }
+    else if (c.goal) {
+      const want = c.steer ? c.tr : Math.atan2(gx, gz); c.steer = Math.max(0, (c.steer ?? 0) - dt);
+      // 게는 왼쪽 · 오른쪽 어느 쪽으로도 걷는다 — 덜 돌아도 되는 쪽을 앞세우고, 조금 비스듬한 길은 몸을 돌리지 않고 간다(M.slack)
+      let e = wrap(want + M.side - c.h); if (M.side && Math.abs(e) > Math.PI / 2) e = wrap(e + Math.PI);
+      c.h += clamp(Math.sign(e) * Math.max(0, Math.abs(e) - M.slack), -M.turn * dt, M.turn * dt);
+      c.tr = M.any ? want : c.h; sp = Math.max(0.45, Math.cos(e));   // 앞으로만 가는 것은 돌면서 호를 그린다
+    }
     const vmax = (snail ? 0.004 : (c.vox.walkV || 0) * 0.01 * (oct ? 0.5 : 0.55)) * (c.startle > 0.1 ? 1.8 : 1) * clamp(f.vigor / 60, 0.3, 1);
-    c.v += ((go ? vmax : 0) - c.v) * (1 - Math.exp(-dt * 5));
-    // 간 쪽(travel) — 게는 옆으로 간다
-    c.tr ??= c.h; const d = wrap(want - c.tr); c.tr += clamp(d, -1.4 * dt, 1.4 * dt);
-    const nx = p.x + Math.sin(c.tr) * c.v * dt, nz = p.z + Math.cos(c.tr) * c.v * dt, m = c.r * (oct ? 0.9 : 1);
-    let sd = SP.sdf(nx, 0.05, nz), ok = sd > m || sd > SP.sdf(p.x, 0.05, p.z);
-    if (lying && Math.abs(nz) > 0.09 && Math.abs(nz) > Math.abs(p.z)) ok = false;
-    for (const o of crit.values()) if (o !== c && o.r && o !== prey && !o.f.eaten) { const q = o.node.position, dn = Math.hypot(q.x - nx, q.z - nz), dc = Math.hypot(q.x - p.x, q.z - p.z); if (dn < (c.r + o.r) * 0.9 && dn < dc) ok = false; }
-    { const g1 = eelGap(nx, nz); if (g1 < c.r + 0.015 && g1 < eelGap(p.x, p.z)) ok = false; }
-    if (ok) { c.dist += Math.hypot(nx - p.x, nz - p.z) * 100; p.x = nx; p.z = nz; } else { c.v = 0; if (!prey) { c.want = c.tr + 2 + rng(); c.timer = 1.5; } }
-    p.y = floorAt(p.x, p.z); if (lying) c.node.rotation.z = 0;
-    c.h = c.tr + (c.vox.sideways ? Math.PI / 2 : 0); c.node.rotation.set(0, c.h, 0);
+    c.v += (sp * vmax - c.v) * (1 - Math.exp(-dt * 5));
+    c.tr ??= c.h;
+    const m = c.r * (oct ? 0.9 : 1), wy = wallY(m), free = (a) => {
+      const nx = p.x + Math.sin(a) * c.v * dt, nz = p.z + Math.cos(a) * c.v * dt, sd = SP.sdf(nx, wy, nz);
+      if (!(sd > m || sd > SP.sdf(p.x, wy, p.z)) || (lying && Math.abs(nz) > 0.09 && Math.abs(nz) > Math.abs(p.z))) return null;
+      for (const o of crit.values()) if (o !== c && o.r && o !== prey && !o.f.eaten) { const q = o.node.position, dn = Math.hypot(q.x - nx, q.z - nz); if (dn < (c.r + o.r) * 0.9 && dn < Math.hypot(q.x - p.x, q.z - p.z)) return null; }
+      const g1 = eelGap(nx, nz); return g1 < c.r + 0.015 && g1 < eelGap(p.x, p.z) ? null : [nx, nz];
+    };
+    if (c.v > 1e-4) {
+      let to = free(c.tr);
+      // 막히면 비켜 돌아간다(게는 몸을 돌리지 않고 옆으로 비킨다) · 비킬 데도 없으면 쉰다
+      if (!to && M.any) for (const a of [0.7, -0.7, 1.4, -1.4]) { const q = free(c.tr + a * (c.bias ??= rng() < 0.5 ? 1 : -1)); if (q) { to = q; c.tr += a * c.bias; c.steer = 0.4; break; } }
+      if (to) { c.dist += Math.hypot(to[0] - p.x, to[1] - p.z) * 100; p.x = to[0]; p.z = to[1]; c.stuck = 0; }
+      else { c.v = 0; if (!prey && (c.stuck = (c.stuck ?? 0) + dt) > 0.4) { c.stuck = 0; c.bias = -(c.bias ?? 1); restOrGo(c, true, f.vigor); } }
+    }
+    p.y = floorAt(p.x, p.z); c.node.rotation.set(0, c.h, 0);
     c.rig?.undo();
     const walking = c.v > 0.002;
     c.vox.anim(c.t, { walk: walking ? 1 : 0, swim: 0, startle: clamp(c.startle, 0, 1), water: 1, dist: c.dist, heading: c.h, floorY: p.y, grip: oct && !walking, coil: oct ? 0.5 : 0, surface: oct ? inside : undefined }, dt);
@@ -302,7 +338,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     c.node.position.set(A[0] - Math.sin(c.h) * hz, floorAt(A[0], A[1]) + r * 0.35, A[1] - Math.cos(c.h) * hz); c.node.rotation.set(0, c.h, 0);
   }
   /** 바닥에서 가장 넉넉한 자리(장어 · 넙치 · 다른 바닥 것에서 먼 곳) */
-  function roomy(r) { let best = [0, 0], bd = -9; for (let q = 0; q < 120; q++) { const [x, z] = freeSpot(r + 0.01, 0.04); if (lying && Math.abs(z) > 0.07) continue; let d = eelGap(x, z) - r; for (const o of crit.values()) if (o.r) d = Math.min(d, Math.hypot(o.node.position.x - x, o.node.position.z - z) - o.r - r); if (d > bd) { bd = d; best = [x, z]; } if (d > 0.03) break; } return best; }
+  function roomy(r) { let best = [0, 0], bd = -9; for (let q = 0; q < 120; q++) { const [x, z] = freeSpot(r + 0.01, wallY(r + 0.01)); if (lying && Math.abs(z) > 0.07) continue; let d = eelGap(x, z) - r; for (const o of crit.values()) if (o.r) d = Math.min(d, Math.hypot(o.node.position.x - x, o.node.position.z - z) - o.r - r); if (d > bd) { bd = d; best = [x, z]; } if (d > 0.03) break; } return best; }
   /** 장어가 누운 자리에서 떨어진 거리 */
   const eelGap = (x, z) => { let d = 9; for (const e of crit.values()) if (e.kind === 'eel') for (let q = 0; q <= e.len + 0.02; q += 0.02) { const [a, b] = eelPath(e.s - q); d = Math.min(d, Math.hypot(a - x, b - z)); } return d; };
   function initEel(c) { c.s = rng() * 3; for (let q = 0; q < c.vox.track.len; q += 0.6) { c.s += 0.006; c.dist += 0.6; eelPut(c, 1 / 60, {}); } }

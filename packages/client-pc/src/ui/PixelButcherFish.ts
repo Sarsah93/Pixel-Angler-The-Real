@@ -174,7 +174,7 @@ function headErasePoly(path: FishPoly, headLeft: boolean): FishPoly | null {
  * 스프라이트 선택에 쓰는 **개체 정보** — 성별로 외형이 갈리는 어종(돌돔) 분기용.
  * 없으면 암컷(무늬 유지) 기준 — 구세이브 어획물처럼 성별을 모르는 개체의 안전 기본값.
  */
-export interface ButcherIndividual { lengthCm?: number; sex?: 'M' | 'F' }
+export interface ButcherIndividual { lengthCm?: number; sex?: 'M' | 'F'; /** 410(5) 넙치류 배가 얼룩진 몫(0 ~ 1 — core `blindSideStain`) */ stain?: number }
 
 /**
  * 도마 스프라이트 세트 (온마리/필렛) + 틴트 여부 + 어종군 키.
@@ -244,13 +244,40 @@ export function butcherSpritesFor(speciesId: string, indiv?: ButcherIndividual):
       // 어종 그림이 있으면 실색 그대로 / 없으면(새 넙치류) 광어 그림에 어종 색 약한 틴트
       nativeColor: !!flat || speciesId === 'flatfish',
       wholeNative: !!flat,
-      familyKey: 'halibut', flat: true, flatWhite: flat?.white ?? HALIBUT_WHITE, speciesId,
+      familyKey: 'halibut', flat: true, flatWhite: stainedWhite(speciesId, flat?.white ?? HALIBUT_WHITE, indiv?.stain ?? 0), speciesId,
     };
   }
   return {
     whole: own ?? FISH_WHOLE, fillet: FISH_FILLET,
     nativeColor: false, wholeNative: !!own, familyKey: 'bream', speciesId,
   };
+}
+
+const stainedCache = new Map<string, PixelFishSprite>();
+/**
+ * 410(5) 양식 넙치 · 강도다리의 배 — 흰 면에 갈색 얼룩이 부분 또는 대부분 번진다. 3D 몸(`voxCreatures` stained)과 같은 두 색 · 같은 몫이다.
+ */
+function stainedWhite(speciesId: string, white: PixelFishSprite, stain: number): PixelFishSprite {
+  if (stain <= 0) return white;
+  const key = `${speciesId}|${stain.toFixed(2)}`, hit = stainedCache.get(key);
+  if (hit) return hit;
+  const rnd = (x: number, y: number): number => { const s = Math.sin(x * 127.1 + y * 311.7 + stain * 74.7) * 43758.5453; return s - Math.floor(s); };
+  const noise = (x: number, y: number): number => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), sm = (u: number): number => u * u * (3 - 2 * u), fx = sm(x - x0), fy = sm(y - y0);
+    const a = rnd(x0, y0), b = rnd(x0 + 1, y0), c = rnd(x0, y0 + 1), d = rnd(x0 + 1, y0 + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  // 몫만큼 덮이는 문턱은 실제 칸에서 찾는다
+  const at = (x: number, y: number): number => noise(x / white.w * 9, y / white.w * 9) * 0.55 + noise(x / white.w * 26 + 40, y / white.w * 26) * 0.45;
+  const all: number[] = [];
+  white.rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') all.push(at(x, y)); }));
+  const cut = all.sort((p, q) => q - p)[Math.floor(all.length * stain)] ?? 1, code = (i: number): string => SPRITE_PALETTE_CHARS[white.palette.length + i]!;
+  const out: PixelFishSprite = {
+    ...white, palette: [...white.palette, 0xb4a284, 0x7c664a],
+    rows: white.rows.map((r, y) => [...r].map((c, x) => { const k = c === '.' ? -1 : at(x, y) - cut; return k > 0.03 ? code(1) : k > 0 ? code(0) : c; }).join('')),
+  };
+  stainedCache.set(key, out);
+  return out;
 }
 
 /** 316 — 필렛 뷰마다 어종군 공용 그림(유도선을 잰 그림) */

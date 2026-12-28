@@ -16,7 +16,7 @@
 import Phaser from 'phaser';
 import {
   type TrapIndividual, trapCatchKind, crabPinchChance, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
-  trapClingHold, slipperyGrabChance,
+  trapClingHold, slipperyGrabChance, blindSideStain,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
@@ -213,7 +213,7 @@ export class TrapPeekPanel extends DraggablePanel {
         return {
           id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: trapEscapeSec(ind), knot: hagfishKnot(ind, InventoryStore.wearingGloves),
           hold: trapClingHold(ind, shape === 'pot' || shape === 'pvc'),
-          vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
+          vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind), stain: blindSideStain({ speciesId: ind.creatureId, lengthCm: ind.sizeCm, weightG: ind.weightG }) },
         };
       });
       this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), sinker: this.opts.sinker, items, artOf: textureArtReader(this.scene) });

@@ -18,7 +18,7 @@ export interface TrapPeekItem {
   /** 쏟을 때 그물에 붙어 버티는 힘(흔든 몫이 이만큼 쌓여야 떨어진다 — core `trapClingHold`) */
   hold?: number;
   /** 복셀 생물 설계 — 없으면 판 그림 */
-  vox?: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string };
+  vox?: { id: string; isFish?: boolean; sizeCm?: number; sex?: 'M' | 'F'; berried?: boolean; artKey?: string; stain?: number };
 }
 /** crab = 대형 상자형(프로 게 통발) · drum = 납작한 북 모양(기본 게 통발) · spring = 세로 원통 접이식 */
 export type TrapPeekShape = 'crab' | 'drum' | 'spring' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';

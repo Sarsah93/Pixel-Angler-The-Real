@@ -10,7 +10,7 @@
 
 import Phaser from 'phaser';
 import {
-  LIVE_WELLS, liveAirMinutes, liveCount, liveOxygenNeed, liveTraitsOf, oxygenSaturation, particle, type LiveBody,
+  blindSideStain, LIVE_WELLS, liveAirMinutes, liveCount, liveOxygenNeed, liveTraitsOf, oxygenSaturation, particle, type LiveBody,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
@@ -117,7 +117,7 @@ export class LiveWellPanel extends DraggablePanel {
 
   private speciesOf(b: LiveBody): LiveWellSpecies {
     const f = this.well?.cargo[b.uid], id = creatureIdOf(b.id), isFish = isFishId(b.id), sex = f?.sex ?? 'F';
-    return { id, isFish, sex, flat: !!liveTraitsOf(b.id).flat, art: isFish ? resolveFishTexture(b.id, f?.lengthCm ?? b.cm, sex) ?? `fish_${b.id}` : `forage_${id}` };
+    return { id, isFish, sex, flat: !!liveTraitsOf(b.id).flat, art: isFish ? resolveFishTexture(b.id, f?.lengthCm ?? b.cm, sex) ?? `fish_${b.id}` : `forage_${id}`, stain: f ? blindSideStain(f) : 0 };
   }
 
   // ═══════════ 매 틀 ═══════════

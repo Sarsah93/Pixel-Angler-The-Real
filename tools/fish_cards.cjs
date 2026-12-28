@@ -51,6 +51,20 @@ function readTable() {
   return out;
 }
 
+/** 머리가 오른쪽이어야 하는 카드(도다리 · 문치가자미 — FishTextures.ts `FISH_HEAD_RIGHT_FILES`) */
+function readHeadRight() {
+  const m = fs.readFileSync(TABLE_TS, 'utf8').match(/FISH_HEAD_RIGHT_FILES[^=]*=\s*\[([^\]]*)\]/);
+  if (!m) throw new Error('FishTextures.ts에 FISH_HEAD_RIGHT_FILES가 없다');
+  return new Set([...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
+}
+
+/** RGBA 좌우 뒤집기 */
+function flop(data, w, h) {
+  const out = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) out[(y * w + w - 1 - x) * 4 + c] = data[(y * w + x) * 4 + c];
+  return out;
+}
+
 /** 칸 안에 비율대로 맞춘 크기(키우지는 않는다) */
 function fit(w, h, bw, bh) {
   const s = Math.min(1, bw / w, bh / h);
@@ -60,7 +74,7 @@ function fit(w, h, bw, bh) {
 async function main() {
   const P = parseArgs(process.argv.slice(2));
   const table = readTable();
-  const files = [...new Set(table.values())];
+  const files = [...new Set(table.values())], headRight = readHeadRight();
   const missing = files.filter((f) => !fs.existsSync(path.join(SRC, f)));
   if (missing.length) { console.error(`원본이 없다(food assets/fish/): ${missing.join(', ')}`); process.exit(1); }
   const extra = fs.readdirSync(SRC).filter((f) => f.endsWith('.png') && !files.includes(f));
@@ -75,6 +89,7 @@ async function main() {
   for (const f of files) {
     if (P.only && !P.only.has(f)) continue;
     const img = await decodeAny(path.join(SRC, f));
+    if (headRight.has(f)) img.data = flop(img.data, img.w, img.h);
     const [cw, ch] = fit(img.w, img.h, CARD_W, CARD_H);
     const [iw, ih] = fit(img.w, img.h, ICON, ICON);
     const cb = encode(cw, ch, areaResize(img.data, img.w, img.h, cw, ch), path.join(OUT, f));

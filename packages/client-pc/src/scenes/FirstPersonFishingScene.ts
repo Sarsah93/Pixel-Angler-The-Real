@@ -34,6 +34,7 @@ import { softBottomKindAt } from '@tra/core';   // 378차 — 바닥 질 셋
 import { isNightNow as isNightNowKst } from '@tra/core';
 import { presenceBiteRate } from '@tra/core';
 import {
+  blindSideStain,
   createUnderwaterRig, stepUnderwater, isHoldState, computeSinkRate, SinkBodyType,
   UnderwaterRigState, RigPhysicsParams, TideVector,
   LineTensionPhysics, BiteProbabilityEngine,
@@ -960,7 +961,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const api = this.fp3d?.api;
     if (api) {
       api.F.bail = false;
-      api.hookUp({ ...this.fp3dGear(f), fightOpts, runPower: getMovementProfile(f.speciesId).runPower });
+      api.hookUp({ ...this.fp3dGear(f), fightOpts, runPower: getMovementProfile(f.speciesId).runPower, stain: blindSideStain(f) });
     }
     shakeScreen(this, 180, 0.004);
     this.prevStage = null;
