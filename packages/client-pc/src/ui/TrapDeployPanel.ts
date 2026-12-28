@@ -57,7 +57,7 @@ export interface TrapGauge {
 
 export interface TrapDeployCallbacks {
   onClose: () => void;
-  /** baitItem null = 미끼 없이(숨을 곳 · 살림망) — keep은 그 안에 맡길 산 것 */
+  /** baitItem null = 미끼 없이 — keep(그 안에 맡길 산 것)이 있으면 던지지 않고 발치에 매단다 */
   onPick: (trapItem: InvItem, baitItem: InvItem | null, sinker: TrapSinkerId | null, keep: LiveKeepPick[]) => void;
   gauge: (spec: TrapSpec, sinker: TrapSinkerId | null) => TrapGauge;
 }
@@ -77,7 +77,7 @@ export class TrapDeployPanel extends DraggablePanel {
   private selTrap: InvItem | null = null;
   private selBait: InvItem | null = null;
   private selSinker: TrapSinkerId | null = null;
-  /** 410 — 미끼 없이 던진다(어류 그물이면 산 것을 맡긴다) */
+  /** 410 — 미끼 없이(어류 그물이면 산 것을 맡겨 발치에 매단다) */
   private noBait = false;
   private readonly keep = new Map<string, LiveKeepPick>();
   /** 못 맡기는 까닭 */
@@ -170,8 +170,9 @@ export class TrapDeployPanel extends DraggablePanel {
     const sinker = needs ? this.selSinker : null;
     if (spec) {
       const q = this.cbs.gauge(spec, sinker);
-      this.bar(0, '던지는 거리', `${q.throwM.toFixed(1)}m`, q.throwM / TRAP_ROPE_M, 0x7fb4d8);
-      this.bar(1, '물살 버팀', '', q.hold01, q.hold01 > 0.85 ? 0x4af2a1 : q.hold01 > 0.6 ? 0xe5b84a : 0xc86a5a);
+      const hang = this.keep.size > 0;   // 410(5) 산 것을 맡기면 던지지 않고 발치에 매단다
+      if (!hang) this.bar(0, '던지는 거리', `${q.throwM.toFixed(1)}m`, q.throwM / TRAP_ROPE_M, 0x7fb4d8);
+      if (!hang) this.bar(1, '물살 버팀', '', q.hold01, q.hold01 > 0.85 ? 0x4af2a1 : q.hold01 > 0.6 ? 0xe5b84a : 0xc86a5a);
       this.bar(2, '끄는 무게', `${q.massKg.toFixed(1)}kg`, q.massKg / MASS_FULL_KG, 0xc8a070);
       const y = this.gaugeY + 36;
       ([['담는 양', `${(spec.maxCapacityG / 1000).toFixed(1)}kg`], ['다 차는 시간', `${spec.baitDurationHours}시간`], ['깊이', `${spec.maxDepthM}m까지`]] as const).forEach(([a, b], k) => {
@@ -184,7 +185,7 @@ export class TrapDeployPanel extends DraggablePanel {
     const canGo = !!this.selTrap && (this.noBait || !!this.selBait) && !locked(this.selTrap), by = PANEL_H - 30;
     const btn = this.scene.add.rectangle(PANEL_W / 2, by, 200, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x52b788 : 0x3a4a5a, 1);
     this.content.add(btn);
-    this.text(PANEL_W / 2, by, '통발 들기', 12, canGo ? '#e8fff0' : '#6B7589', true).setOrigin(0.5);
+    this.text(PANEL_W / 2, by, this.keep.size ? '발치에 매달기' : '통발 들기', 12, canGo ? '#e8fff0' : '#6B7589', true).setOrigin(0.5);
     if (canGo) btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.cbs.onPick(this.selTrap!, this.noBait ? null : this.selBait, sinker, [...this.keep.values()]); this.cbs.onClose(); });
     enforceTextBounds(this.content, PANEL_W - 10, 'TrapDeployPanel');
     this.applyFix();

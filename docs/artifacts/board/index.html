@@ -1,0 +1,97 @@
+<title>픽셀 앵글러 현황판</title>
+<meta name="claude:search" content="픽셀 앵글러 작업 현황판입니다. 지금 돌아가는 하위 에이전트와 백그라운드 명령, 진행 정도, 남은 예상 시간, 답을 기다리는 질문, 끝난 작업을 보여 줍니다. 열어 두면 저절로 바뀌는 읽기 전용 상태 페이지이고, 바다색 머리띠에 낚시찌가 떠 있습니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap">
+<style>
+@font-face{font-family:Galmuri;src:url(title.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0d1614);--ink:light-dark(#13211f,#e7efec);--soft:light-dark(#56665f,#9db0a9);--line:light-dark(#d6dfda,#29393a);
+  --sea:light-dark(#0e4a4c,#0a3436);--sea2:light-dark(#0a3a3e,#07272a);--foam:#d8f0e6;
+  --run:light-dark(#0b6b66,#58c9ba);--track:light-dark(#dfe8e4,#20302f);--tip:#e5502f;
+  --ask:light-dark(#ffe08a,#4c3c10);--askink:light-dark(#4a3500,#ffe3a0);--bad:light-dark(#b3341b,#ff9079);--ok:light-dark(#2f6f3a,#86cf90)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,"Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip}
+h1,h2,h3,p,ol,ul{margin:0}h1,.big{font-family:Galmuri,"IBM Plex Sans KR",sans-serif;font-weight:700}
+.in{max-width:900px;margin:0 auto}
+header.sea{background:var(--sea);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 26px);position:relative}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:16px;line-height:1.4;color:var(--foam)}
+.big{font-size:32px;line-height:1.25;margin-top:6px;text-wrap:balance}
+.sub{margin-top:8px;color:#fff}.fresh{color:var(--foam);font-size:14px;margin-top:4px}
+#water{display:block;width:100%;height:92px;margin-top:6px}
+#water .f{animation:bob 3.2s steps(6) infinite alternate}@keyframes bob{to{transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){#water .f{animation:none}}
+main{padding-block:26px 56px}main .in{display:grid;gap:30px}
+h2{font-size:20px;line-height:1.3;font-weight:600;margin-bottom:10px}
+#stale{background:var(--ask);color:var(--askink);padding:12px 16px;border-radius:4px}
+#ask{background:var(--ask);color:var(--askink);padding:18px 20px;border-radius:4px}#ask li+li{margin-top:8px}#ask ol{padding-left:22px}
+.job{padding:18px 0;border-top:1px solid var(--line)}.job:last-child{border-bottom:1px solid var(--line)}
+.top{display:flex;gap:4px 14px;align-items:baseline;flex-wrap:wrap}.top h3{font-size:18px;line-height:1.35;font-weight:600;flex:1 1 170px}
+.kind{color:var(--soft);font-size:14px}.left{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--run)}.late{color:var(--bad)}
+.bar{position:relative;height:22px;margin:12px 8px 6px 0}.bar i{position:absolute;left:0;right:0;top:10px;height:4px;background:var(--track)}.bar b{position:absolute;left:0;top:10px;height:4px;background:var(--run)}
+.bar svg{position:absolute;top:0;width:12px;height:22px;margin-left:-6px}
+.facts{display:flex;flex-wrap:wrap;gap:2px 20px;color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums}.now{margin-top:4px}
+.steps{list-style:none;padding:0;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:14px}.steps li{padding:2px 9px;border:1px solid var(--line);border-radius:3px;color:var(--soft)}
+.steps .d{color:var(--ok);border-color:currentColor}.steps .n{background:var(--run);border-color:var(--run);color:var(--bg);font-weight:600}
+.after{margin-top:8px;font-size:15px;color:var(--soft)}
+.done{list-style:none;padding:0}.done li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.done time,.done span{color:var(--soft);font-size:15px}.done p{grid-column:2/-1;color:var(--soft);font-size:15px}.done .bad{color:var(--bad)}
+#next ol{padding-left:22px}#next li+li{margin-top:4px}
+footer{color:var(--soft);font-size:14px}
+</style>
+<header class="sea"><div class="pad"><div class="in"><h1>픽셀 앵글러 작업 현황판</h1><p class="big" id="head">기록을 불러오는 중입니다</p><p class="sub" id="sub"></p><p class="fresh" id="fresh"></p></div></div><svg id="water" aria-hidden="true"></svg></header>
+<main class="pad"><div class="in">
+<p id="stale" hidden></p>
+<section id="ask" hidden><h2>답을 기다리는 것</h2><ol></ol></section>
+<section id="jobs" hidden><h2>지금 돌아가는 작업</h2><div></div></section>
+<section id="next" hidden><h2>이어질 일</h2><ol></ol></section>
+<section id="done" hidden><h2>끝난 작업</h2><ul class="done"></ul></section>
+<footer>남은 시간은 지금까지의 빠르기로 셈한 어림이고, 시각은 한국 시각입니다. Claude가 작업을 확인할 때마다 이 기록이 바뀌고, 열어 둔 화면에도 바로 나타납니다.</footer>
+</div></main>
+<script>
+{
+const $=s=>document.querySelector(s),KIND={agent:'하위 에이전트',cmd:'백그라운드 명령',main:'직접 하는 일'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=t=>new Date(t).toLocaleDateString('sv',{timeZone:'Asia/Seoul'}),hm=t=>new Date(t).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const at=t=>{const d=Math.round((Date.parse(day(t))-Date.parse(day(Date.now())))/864e5);return (d===1?'내일 ':d===-1?'어제 ':d?day(t).slice(5).replace('-','/')+' ':'')+hm(t)};
+const span=ms=>{const m=Math.max(1,Math.round(ms/6e4)),h=Math.floor(m/60);return h?h+'시간'+(m%60?' '+m%60+'분':''):m+'분'};
+const FLOAT='<rect x="5" y="0" width="2" height="6" fill="#e5502f"/><rect x="3" y="6" width="6" height="4" fill="#e5502f"/><rect x="2" y="10" width="8" height="2" fill="#fff"/><rect x="3" y="12" width="6" height="4" fill="#17302f"/><rect x="5" y="16" width="2" height="6" fill="#17302f"/>';
+let S=null;
+function water(n){
+  const w=$('#water'),W=Math.max(320,w.clientWidth),c=getComputedStyle(document.documentElement);let h='';
+  w.setAttribute('viewBox','0 0 '+W+' 92');w.setAttribute('shape-rendering','crispEdges');
+  for(let x=0,i=0;x<W;x+=8,i++){const y=46+Math.round(Math.sin(i*.42)*1.5+Math.sin(i*.17)*1.5)*2;h+='<rect x="'+x+'" y="'+y+'" width="8" height="'+(92-y)+'" fill="var(--sea2)"/><rect x="'+x+'" y="'+y+'" width="8" height="2" fill="#7fc9bb"/>'}
+  for(let i=0;i<W/90;i++)h+='<rect x="'+((i*137+40)%W)+'" y="'+(62+(i*13)%24)+'" width="'+(12+i%3*6)+'" height="2" fill="#3c8a84"/>';
+  for(let i=0;i<Math.min(n,9);i++){const x=Math.round(W*(i+1)/(Math.min(n,9)+1)/2)*2;h+='<g class="f" style="animation-delay:-'+i*.7+'s"><svg x="'+(x-12)+'" y="20" width="24" height="44" viewBox="0 0 12 22">'+FLOAT+'</svg></g>'}
+  w.innerHTML=h;
+}
+function draw(){
+  if(!S)return;const now=Date.now(),J=S.jobs||[],run=J.filter(j=>j.state!=='wait'),last=Math.max(0,...J.map(j=>Date.parse(j.etaAt)||0)),age=now-Date.parse(S.updatedAt);
+  $('#head').textContent=run.length?'지금 '+run.length+'개가 돌아가고 있습니다':'지금 돌아가는 작업이 없습니다';
+  $('#sub').textContent=run.length&&last?(last>now?'모두 끝날 예상 '+at(last)+', '+span(last-now)+' 남았습니다':'예상 시각을 '+span(now-last)+' 넘겼습니다'):(S.ask?.length?'답을 주시면 이어서 합니다':S.note||'');
+  $('#fresh').textContent=(S.round?S.round+'. ':'')+(age<9e4?'방금 확인했습니다':span(age)+' 전에 확인했습니다 ('+at(S.updatedAt)+')');
+  const old=run.length&&age>30*6e4;$('#stale').hidden=!old;if(old)$('#stale').textContent=span(age)+' 동안 새 소식이 없습니다. 오래 걸리는 단계이거나 멈췄을 수 있습니다.';
+  const list=(id,a,f)=>{const e=$(id);e.hidden=!a?.length;e.lastElementChild.innerHTML=(a||[]).map(f).join('')};
+  list('#ask',S.ask,t=>'<li>'+esc(t)+'</li>');
+  list('#jobs',J,j=>{
+    const e=Date.parse(j.etaAt),p=j.total?Math.min(100,j.done/j.total*100):Math.min(96,(now-Date.parse(j.startedAt))/(e-Date.parse(j.startedAt))*100||0),wait=j.state==='wait';
+    return '<article class="job"><div class="top"><h3>'+esc(j.title)+'</h3><span class="left'+(e<now?' late':'')+'">'+(wait?'차례를 기다림':!e?'시간을 재는 중':e>now?span(e-now)+' 남음':span(now-e)+' 늦어짐')+'</span></div><p class="kind">'+(KIND[j.kind]||'')+'</p>'
+    +'<div class="bar"><i></i><b style="width:'+p+'%"></b><svg style="left:'+p+'%" viewBox="0 0 12 22" shape-rendering="crispEdges">'+FLOAT+'</svg></div>'
+    +'<div class="facts">'+(j.total?'<span>'+esc(j.done)+' / '+esc(j.total)+esc(j.unit||'')+'</span>':'')+'<span>'+at(j.startedAt)+' 시작</span>'+(e?'<span>'+at(e)+'쯤 끝남</span>':'')+'</div>'
+    +(j.now?'<p class="now">'+esc(j.now)+'</p>':'')
+    +(j.steps?.length?'<ul class="steps">'+j.steps.map((s,i)=>'<li class="'+(i<j.done?'d':i===j.done&&!wait?'n':'')+'">'+esc(s)+'</li>').join('')+'</ul>':'')
+    +(j.after?'<p class="after">끝나면 '+esc(j.after)+'</p>':'')+'</article>'});
+  list('#next',S.next,t=>'<li>'+esc(t)+'</li>');
+  list('#done',S.history,h=>'<li><time>'+at(h.endedAt)+'</time><b class="'+(h.ok===false?'bad':'')+'">'+esc(h.title)+(h.ok===false?' (실패)':'')+'</b><span>'+span(Date.parse(h.endedAt)-Date.parse(h.startedAt))+'</span>'+(h.result?'<p>'+esc(h.result)+'</p>':'')+'</li>');
+}
+let n=-1;const all=()=>{draw();const k=(S?.jobs||[]).filter(j=>j.state!=='wait').length;if(k!==n)water(n=k)};
+const ro=new ResizeObserver(()=>water(Math.max(0,n)));ro.observe($('#water'));
+setInterval(all,15e3);document.addEventListener('visibilitychange',all);
+const fail=t=>{if(!S){$('#head').textContent='기록을 불러오지 못했습니다';$('#sub').textContent=t}};
+const timer=setTimeout(()=>fail('claude.ai에 로그인한 상태인지 확인하고 다시 열어 주세요.'),12e3);
+(async()=>{const db=await window.claude?.use?.('db');if(!db)return fail('claude.ai에 로그인한 상태에서 열어 주세요.');
+  db.doc('board/now').onSnapshot(s=>{if(!s.exists){if(!s.metadata.fromCache){clearTimeout(timer);fail('아직 적힌 작업이 없습니다.')}return}clearTimeout(timer);S=s.data();all()},e=>fail('잠시 뒤 다시 열어 주세요. ('+e.code+')'))})();
+window.__board=d=>{S=d;all()};
+}
+</script>

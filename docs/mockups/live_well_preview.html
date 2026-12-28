@@ -53,7 +53,7 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
 <div class="page">
 <header>
   <h1>살림통 살림망 시안</h1>
-  <p>잡은 것을 산 채로 두는 창입니다. 생물은 통발 창과 같은 3D 복셀이고, 산소와 수온은 실제 값으로 계산합니다. 바칸과 망태기는 410차에 게임에 들어갔고, 뜸 달린 살림망과 세워 매단 통발은 확인받는 그림입니다.</p>
+  <p>잡은 것을 산 채로 두는 창입니다. 생물은 통발 창과 같은 3D 복셀이고, 산소와 수온은 실제 값으로 계산합니다. 네 그릇 모두 게임에 들어갔습니다.</p>
 </header>
 
 <section>
@@ -127,18 +127,18 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
 
 <section>
   <h2>세 그릇은 하는 일이 다릅니다</h2>
-  <p>통발만 쓰게 되지 않도록 벌을 주기보다 쓸 때를 나눴습니다.</p>
+  <p>통발만 쓰게 되지 않도록 벌을 주기보다 쓸 때를 나눴습니다. 뜸 달린 살림망은 망태기와 쓰는 때가 같습니다. 물때와 상관없이 같은 깊이로 잠기는 대신 파도에 더 쓸리고 열 마리까지 들어갑니다. 값은 26,000원입니다.</p>
   <div class="scroll"><table>
     <thead><tr><th></th><th>살림 바칸</th><th>망태기 살림망</th><th>통발을 살림망으로</th></tr></thead>
     <tbody>
       <tr><th>쓰는 때</th><td>산 채로 들고 다닐 때</td><td>한자리에서 낚시하는 동안</td><td>자리를 떠나 하룻밤 맡겨 둘 때</td></tr>
-      <tr><th>위험</th><td>산소가 떨어짐, 볕에 물이 데워짐</td><td>파도에 쓸림, 물이 빠지면 얕아져 비좁음</td><td>딱딱한 그물코에 쓸림, 게나 문어가 들어와 뜯음</td></tr>
-      <tr><th>꺼내기</th><td>위에서 바로</td><td>들어 올려 위에서</td><td>걷어서 바구니에 쏟기. 그때마다 모두 지침</td></tr>
-      <tr><th>속 보기</th><td>언제든</td><td>곁에 있으면 언제든</td><td>걷기 전에는 못 봄</td></tr>
+      <tr><th>위험</th><td>산소가 떨어짐, 볕에 물이 데워짐</td><td>파도에 쓸림, 물이 빠지면 얕아져 비좁음</td><td>딱딱한 그물코에 쓸림. 벽과 바위에서는 더, 뗏목에서는 덜</td></tr>
+      <tr><th>꺼내기</th><td>위에서 바로</td><td>들어 올려 위에서</td><td>끌어 올려 위에서</td></tr>
+      <tr><th>속 보기</th><td>언제든</td><td>곁에 있으면 언제든</td><td>곁에 있으면 언제든</td></tr>
       <tr><th>값</th><td>46,000원 (지금 그대로)</td><td>18,000원</td><td>어류 그물 통발 60,000원 (지금 그대로)</td></tr>
       <tr><th>무게</th><td>빈 것 0.9kg. 물을 채우면 짐 10kg 추가</td><td>0.8kg</td><td>2kg에 추를 더함</td></tr>
       <tr><th>파는 곳</th><td>지금 파는 곳</td><td>직판장, 낚시용품점</td><td>지금 파는 곳</td></tr>
-      <tr><th>제한</th><td>한 개</td><td>한 자리에 한 개. 지역을 떠날 때 걷어야 함</td><td>통발 면허가 있어야 하고 설치 세 개에 함께 셈. 미끼통을 빼야 함</td></tr>
+      <tr><th>제한</th><td>한 개</td><td>한 자리에 한 개. 지역을 떠날 때 걷어야 함</td><td>통발 면허가 있어야 하고 설치 세 개에 함께 셈. 떠나도 그대로 남음</td></tr>
     </tbody></table></div>
 </section>
 
@@ -173,6 +173,8 @@ const C = {
   puf: { ko: '복섬', id: 'grass_puffer', art: 'grass_puffer', kind: 'fish', cm: 12, g: 45, isFish: 1 },
   aji: { ko: '전갱이', id: 'horse_mackerel', art: 'jack_mackerel', kind: 'fish', cm: 21, g: 110, isFish: 1 },
   flat: { ko: '넙치', id: 'flatfish', art: 'halibut', kind: 'fish', cm: 27, g: 230, isFish: 1, flat: 1 },
+  farm: { ko: '양식 넙치', id: 'flatfish', art: 'halibut', kind: 'fish', cm: 26, g: 260, isFish: 1, flat: 1, stain: 0.6 },
+  dodari: { ko: '도다리', id: 'frog_flounder', art: 'frog_flounder', kind: 'fish', cm: 20, g: 130, isFish: 1, flat: 1 },
   eel: { ko: '붕장어', id: 'conger_eel', art: 'conger_eel', kind: 'eel', cm: 48, g: 220, isFish: 1 },
   crab: { ko: '꽃게', id: 'portunus_trituberculatus', art: 'portunus_trituberculatus', kind: 'crab', cm: 13, g: 240, sex: 'M' },
   dol: { ko: '민꽃게', id: 'charybdis_japonica', art: 'charybdis_japonica', kind: 'crab', cm: 8, g: 110, sex: 'M' },
@@ -193,7 +195,9 @@ const SCENES = {
     ['문어와 게', { list: ['octo', 'crab', 'dol'], air: 1, speed: 60 }, '한 통에 두면 문어가 게를 잡아먹고 껍데기만 남깁니다.'],
     ['먹물', { list: ['cut', 'gam', 'woo'], air: 1, ink: 1 }, '갑오징어가 놀라면 먹물을 뿜습니다. 물을 갈아야 맑아집니다.'],
     ['한여름 볕', { list: ['gam', 'woo'], air: 1, sea: 25, airC: 31, sun: 1, speed: 120 }, '볕에 두면 한 시간에 물이 3 ~ 4도씩 데워집니다. 뚜껑을 덮거나 물을 갈아 주세요.'],
-    ['갯것', { list: ['flat', 'crab', 'turbo'], air: 1 }, '바닥에 사는 것들입니다.'],
+    ['갯것', { list: ['flat', 'crab', 'turbo'], air: 1 }, '바닥에 사는 것들입니다. 게는 옆걸음으로 갈 데를 정해 걸어갑니다.'],
+    ['넙치와 도다리', { list: ['flat', 'dodari'], air: 1 }, '넙치는 눈이 왼쪽, 도다리는 오른쪽입니다. 눌러서 집은 뒤 돌려 보세요. 배에는 눈이 없습니다.'],
+    ['양식 넙치', { list: ['farm'], air: 1 }, '눌러서 집은 뒤 뒤집어 보세요. 양식한 넙치는 배에 갈색 얼룩이 번져 있습니다.'],
   ],
   net: [
     ['잔잔한 날', { list: ['gam', 'gam', 'woo', 'file', 'nor'], wave: 0.3 }, '바닷물이 드나들어 산소 걱정이 없습니다.'],
@@ -211,8 +215,6 @@ const SCENES = {
     ['뗏목에', { form: 'raft', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '뗏목과 부잔교는 밑에 벽이 없어 혼자 매달립니다. 발판이 물을 따라 오르내려 잠긴 깊이도 그대로입니다.'],
     ['얕은 물', { form: 'stand', list: ['gam', 'woo', 'flat'], wave: 0.4 }, '물이 얕은 곳에서는 바닥에 세워 둡니다.'],
     ['게와 장어', { form: 'hang', list: ['crab', 'eel', 'woo'], wave: 0.4 }, '세워 두면 바닥이 둥근 그물이라 게와 장어가 그 위에 앉습니다.'],
-    ['눕혀 던지기', { list: ['gam', 'woo', 'nor'], wave: 0.4 }, '앞서 보여 드린 모습입니다. 바닥에 눕혀 던질 수도 있습니다.'],
-    ['하룻밤 뒤', { list: ['gam', 'woo', 'woo', 'crab', 'dol'], wave: 0.4, warm: 480, speed: 120 }, '게가 제 발로 들어왔습니다. 그물코에 쓸린 고기를 쪼습니다.'],
     ['장어', { list: ['eel', 'woo', 'turbo'], wave: 0.3 }, '장어는 벽을 따라 돌고, 머리가 간 길을 몸이 밟습니다.'],
   ],
 };
@@ -220,7 +222,7 @@ let kind = 'bakkan', scene = 0, sim, eng, names = {}, speed = 60, sel = null, fl
 const chip = (t, on, fn) => { const b = document.createElement('button'); b.textContent = t; if (on !== null) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; };
 const flash = (s) => { $('fl').textContent = s; flashT = 1.5; };
 function put(k, vigor) { const c = C[k], j = 0.9 + Math.random() * 0.16; const f = sim.add(c.id, { kind: c.kind, cm: +(c.cm * j).toFixed(1), g: Math.round(c.g * j ** 3), vigor: vigor ?? 78 + Math.random() * 16 }); names[f.uid] = k; return f; }
-const spec = (k) => ({ id: C[k].id, isFish: !!C[k].isFish, art: C[k].art, sex: C[k].sex, flat: !!C[k].flat });
+const spec = (k) => ({ id: C[k].id, isFish: !!C[k].isFish, art: C[k].art, sex: C[k].sex, flat: !!C[k].flat, stain: C[k].stain ?? 0 });
 function load() {
   const [, o, note] = SCENES[kind][scene];
   eng?.dispose(); names = {}; sel = null;

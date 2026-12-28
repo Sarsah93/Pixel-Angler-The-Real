@@ -5,7 +5,7 @@
  * 3D(`fp3d/liveWell3d.mjs`)는 1px 그대로 옮긴다. 산소 · 수온 · 기력은 그림(물방울 · 온도계 · 칸 밑 막대)으로 보인다.
  *  - 끌면 돌고, 고기를 누르면 집어 올린다(팔팔한 놈은 손을 빠져나간다). 아래 칸을 눌러도 집는다
  *  - 집은 것은 가방 · 쿨러 · 다른 통으로 옮기거나 놓아준다. ESC는 도로 넣기
- *  - 바칸: 물 갈기(두레박 + 물가) · 기포기(가진 사람만) · 뚜껑 / 망태기: 들어 올리기 · 줄 내리기 · 거두기
+ *  - 바칸: 물 갈기(두레박 + 물가) · 기포기(가진 사람만) · 뚜껑 / 살림망: 들어 올리기 · 줄 내리기 · 거두기 / 410(5) 발치에 매단 통발: 거두기
  */
 
 import Phaser from 'phaser';
@@ -25,6 +25,7 @@ import { InventoryStore } from '../store/InventoryStore.js';
 import { TitleStore } from '../store/TitleStore.js';
 import { LiveWellStore, liveEnvOf, type LiveWell } from '../store/LiveWellStore.js';
 import { catchToItem, creatureIdOf, isFishId, liveTargets } from '../store/CatchTransfer.js';
+import { TideForecastStore } from '../store/TideForecastStore.js';
 import { resolveFishTexture } from '../data/FishTextures.js';
 import { textureArtReader } from '../fp3d/textureArt.js';
 import type { LiveWell3d, LiveWellSpecies } from '../fp3d/liveWell3d.mjs';
@@ -35,14 +36,18 @@ const VW = 400, VH = 250, VX = 10, W = VW + VX * 2;
 const CELL = 32, CELL_GAP = 1.5, BTN_H = 28;
 const H = 32 + 6 + VH + 8 + CELL + 8 + 8 + BTN_H + 10;
 const TEX = 'live_well_view';
+/** 이보다 얕으면 매단 통발이 바닥에 선다(m) */
+const STAND_DEPTH_M = 0.95;
 
 export interface LiveWellPanelConfig {
-  kind: 'bakkan' | 'net';
+  kind: 'bakkan' | 'net' | 'trap';
+  /** 매단 통발 — 어느 것인가 */
+  trapId?: string;
   /** 두레박으로 물을 뜰 수 있는 물가인가 */
   nearSea: () => boolean;
   /** 망태기 — 지금 그 자리 수심(m) */
   netDepthM?: () => number;
-  /** 망태기를 거둔 뒤(가방에 돌려주는 일은 부르는 쪽) */
+  /** 살림망 · 매단 통발을 거둔다(가방에 돌려주는 일은 부르는 쪽) */
   onUnhang?: () => void;
   onClose: () => void;
 }
@@ -67,6 +72,8 @@ export class LiveWellPanel extends DraggablePanel {
   private flashMs = 0;
   private slowMs = 0;
   private sig = '';
+  /** 지금 물살 0 ~ 1 */
+  private flow = 0;
   private slips = 0;
   private noGl = false;
   /** 3D를 못 쓰는 기기에서 고른 칸 */
@@ -77,7 +84,7 @@ export class LiveWellPanel extends DraggablePanel {
   private readonly onTick = (_t: number, d: number): void => this.tick(d);
 
   constructor(scene: Phaser.Scene, private readonly cfg: LiveWellPanelConfig) {
-    super(scene, { x: Math.round((GAME_WIDTH - W) / 2), y: Math.round((GAME_HEIGHT - H) / 2) - 16, width: W, height: H, title: cfg.kind === 'net' ? '살림망' : '살림통', onClose: cfg.onClose, dim: false, depth: 800 });
+    super(scene, { x: Math.round((GAME_WIDTH - W) / 2), y: Math.round((GAME_HEIGHT - H) / 2) - 16, width: W, height: H, title: cfg.kind === 'net' ? '살림망' : cfg.kind === 'trap' ? '매단 통발' : '살림통', onClose: cfg.onClose, dim: false, depth: 800 });
     this.vy = this.contentTop + 6;
     const tex = scene.textures.exists(TEX) ? scene.textures.get(TEX) as Phaser.Textures.CanvasTexture : scene.textures.createCanvas(TEX, VW, VH);
     if (tex) { const c = tex.getContext(); c.fillStyle = '#1b2328'; c.fillRect(0, 0, VW, VH); tex.refresh(); }
@@ -92,6 +99,7 @@ export class LiveWellPanel extends DraggablePanel {
     this.buttons = scene.add.container(0, H - BTN_H - 10);
     this.add([view, zone, this.g, this.airText, this.tag, this.flash, this.cells, this.buttons]);
     LiveWellStore.watching = cfg.kind === 'bakkan';
+    LiveWellStore.openTrap = cfg.trapId ?? null;
     LiveWellStore.sync(); LiveWellStore.takeEvents();
     scene.input.on('pointermove', this.onMove);
     scene.input.on('pointerup', this.onUp);
@@ -101,14 +109,21 @@ export class LiveWellPanel extends DraggablePanel {
     void this.boot();
   }
 
-  private get well(): LiveWell | null { return this.cfg.kind === 'net' ? LiveWellStore.net : LiveWellStore.bakkan; }
+  private get well(): LiveWell | null { return this.cfg.kind === 'net' ? LiveWellStore.net : this.cfg.kind === 'trap' ? LiveWellStore.traps.get(this.cfg.trapId ?? '') ?? null : LiveWellStore.bakkan; }
+  /** 3D 그릇의 모양 — 뜸 달린 망 · 통발은 묶은 자리대로(얕으면 바닥에 선다) */
+  private get form(): 'float' | 'hang' | 'rock' | 'raft' | 'stand' | null {
+    const w = this.well; if (!w || this.cfg.kind === 'bakkan') return null;
+    if (this.cfg.kind === 'net') return w.state.kind === 'float' ? 'float' : null;
+    const tie = w.state.tie ?? 'quay';
+    return tie === 'raft' ? 'raft' : tie === 'shore' || (w.hung?.depthM ?? 9) < STAND_DEPTH_M ? 'stand' : tie === 'rock' ? 'rock' : 'hang';
+  }
   private get heldId(): string | null { return this.api?.holding ?? this.picked; }
 
   private async boot(): Promise<void> {
     try {
       const [THREE, mod] = await Promise.all([import('three'), import('../fp3d/liveWell3d.mjs')]);
       if (!this.active) return;
-      this.api = mod.createLiveWell3d({ THREE, w: VW, h: VH, kind: this.cfg.kind, artOf: textureArtReader(this.scene), traitsOf: liveTraitsOf });
+      this.api = mod.createLiveWell3d({ THREE, w: VW, h: VH, kind: this.cfg.kind, form: this.form, artOf: textureArtReader(this.scene), traitsOf: liveTraitsOf });
       const S = this.well?.state;
       if (S) this.api.SP.waterY = S.filled ? this.api.SP.full * (this.cfg.kind === 'net' ? S.depth : 1) : 0;
       this.maybeTour();
@@ -128,6 +143,8 @@ export class LiveWellPanel extends DraggablePanel {
     if ((this.slowMs -= ms) <= 0) {
       this.slowMs = 250;
       LiveWellStore.sync();
+      const spot = this.cfg.kind === 'net' ? LiveWellStore.net : w.hung;
+      this.flow = spot ? TideForecastStore.flowFor(spot.dataRegion).flow01 : 0;
       const [note] = LiveWellStore.takeNotes(); if (note) this.say(note, 2200);
       for (const e of LiveWellStore.takeEvents()) if (e.type === 'ink') { this.api?.ink(e.uid); this.say('먹물을 뿜었다'); }
       this.refresh();
@@ -137,7 +154,7 @@ export class LiveWellPanel extends DraggablePanel {
     for (const b of S.bodies) if (!this.shown.has(b.uid)) { this.shown.add(b.uid); this.api.add(b, this.speciesOf(b)); }
     for (const id of this.shown) if (!S.bodies.some((b) => b.uid === id)) { this.shown.delete(id); this.api.remove(id); }
     const env = liveEnvOf(this.cfg.kind === 'net' ? LiveWellStore.net!.regionId : LiveWellStore.currentRegion());
-    if (this.api.render(Math.min(0.1, ms / 1000), { ...S, ...env, open: LIVE_WELLS[S.kind].open, dry: !S.filled, aerator: this.hasAerator })) {
+    if (this.api.render(Math.min(0.1, ms / 1000), { ...S, ...env, open: LIVE_WELLS[S.kind].open, flow: this.flow, dry: !S.filled, aerator: this.hasAerator })) {
       const tex = this.scene.textures.get(TEX) as Phaser.Textures.CanvasTexture;
       tex.getContext().drawImage(this.api.canvas, 0, 0); tex.refresh();
     }
@@ -218,7 +235,7 @@ export class LiveWellPanel extends DraggablePanel {
       const uid = this.heldId, dead = LiveWellStore.body(w, uid)?.dead;
       list.push({ label: '가방으로', run: () => this.toBag(uid) });
       if (InventoryStore.hasCooler()) list.push({ label: '쿨러로', run: () => this.toCooler(uid), dim: CoolerStore.isFull() });
-      if (!dead) for (const q of liveTargets()) if (q.well !== w) list.push({ label: `${q.short}으로`, run: () => this.toWell(uid, q.well) });
+      if (!dead) for (const q of liveTargets()) if (q.well !== w) list.push({ label: q.toward, run: () => this.toWell(uid, q.well) });
       list.push({ label: '자세히', run: () => this.detail(uid) }, { label: dead ? '버리기' : '놓아주기', run: () => this.release(uid) }, { label: '도로 넣기', run: () => this.putBack() });
     } else if (this.cfg.kind === 'bakkan') {
       const why = !InventoryStore.find('inv_bucket') ? '두레박이 없다' : !this.cfg.nearSea() ? '물가에서 뜬다' : '';
@@ -228,11 +245,13 @@ export class LiveWellPanel extends DraggablePanel {
         list.push({ label: '뚜껑', on: S.lid, run: () => { S.lid = !S.lid; playSfx('work_step', { gain: 0.5, pitch: 0.9 }); this.refresh(); } });
         if (!S.bodies.length) list.push({ label: '물 버리기', run: () => { if (LiveWellStore.drain()) playSfx('farm_water', { pitch: 0.7 }); this.refresh(); } });
       }
+    } else if (this.cfg.kind === 'trap') {
+      list.push({ label: '거두기', dim: liveCount(S) > 0, run: () => this.takeDown(S) });
     } else {
       const up = LiveWellStore.netLifted;
       list.push({ label: up ? '물에 내리기' : '들어 올리기', run: () => { LiveWellStore.liftNet(!up, this.cfg.netDepthM?.()); playSfx('rinse', { pitch: up ? 0.8 : 1.1, gain: 0.6 }); this.refresh(); } });
       if (!up && S.depth < 0.75) list.push({ label: '줄 내리기', on: true, run: () => { LiveWellStore.liftNet(false, this.cfg.netDepthM?.()); playSfx('rinse', { pitch: 0.8, gain: 0.6 }); this.refresh(); } });
-      list.push({ label: '거두기', dim: liveCount(S) > 0, run: () => { if (liveCount(S)) { playSfx('deny'); this.say('안에 든 것부터 꺼낸다'); return; } this.cfg.onUnhang?.(); this.requestClose(); } });
+      list.push({ label: '거두기', dim: liveCount(S) > 0, run: () => this.takeDown(S) });
     }
     const gap = 6, bw = Math.min(92, Math.floor((VW - gap * (list.length - 1)) / list.length));
     list.forEach((b, i) => {
@@ -243,6 +262,11 @@ export class LiveWellPanel extends DraggablePanel {
       r.on('pointerdown', b.run);
       this.buttons.add(c);
     });
+  }
+
+  private takeDown(S: LiveWell['state']): void {
+    if (liveCount(S)) { playSfx('deny'); this.say('안에 든 것부터 꺼낸다'); return; }
+    this.cfg.onUnhang?.(); this.requestClose();
   }
 
   private fill(why: string): void {
@@ -340,6 +364,9 @@ export class LiveWellPanel extends DraggablePanel {
       { text: '물 온도\n볕에 두면 데워진다', target: rect(VX + 34, this.vy + 6, 18, 74), skipIf: () => !S()?.filled },
       { text: '고기마다 남은 기운', target: rect(VX, this.vy + VH + 8, VW, CELL + 8) },
       { text: '눌러서 집기', target: view, skipIf: () => !S()?.bodies.length },
+    ] : this.cfg.kind === 'trap' ? [
+      { text: '입구를 졸라매\n새 나가지 않는다', target: view },
+      { text: '고기마다 남은 기운', target: rect(VX, this.vy + VH + 8, VW, CELL + 8) },
     ] : [
       { text: '파도가 치면\n그물에 쓸린다', target: view },
       { text: '고기마다 남은 기운', target: rect(VX, this.vy + VH + 8, VW, CELL + 8) },
@@ -358,7 +385,7 @@ export class LiveWellPanel extends DraggablePanel {
       this.scene.input.off('pointermove', this.onMove); this.scene.input.off('pointerup', this.onUp); this.scene.input.off('wheel', this.onWheel);
       this.scene.events.off('update', this.onTick);
     }
-    LiveWellStore.watching = false;
+    LiveWellStore.watching = false; LiveWellStore.openTrap = null;
     if (this.cfg.kind === 'net' && LiveWellStore.netLifted) LiveWellStore.liftNet(false, this.cfg.netDepthM?.());   // 창을 닫으면 다시 물에 내린다
     this.child?.destroy();
     this.api?.dispose(); this.api = null;

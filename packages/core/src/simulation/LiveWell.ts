@@ -14,7 +14,9 @@
 import { getFishById } from '../db-schema/FishDatabase.js';
 import { trapCatchKind, type TrapCatchKind } from '../rules/TrapHandling.js';
 
-export type LiveWellKind = 'bakkan' | 'net' | 'trap';
+export type LiveWellKind = 'bakkan' | 'net' | 'float' | 'trap';
+/** 410(5) 줄을 묶은 자리 — 안벽(계선주) · 갯바위(큰 돌) · 물에 뜬 발판(뗏목 · 부잔교) · 얕은 물가(말뚝) */
+export type LiveTie = 'quay' | 'rock' | 'raft' | 'shore';
 export type LiveDeathCause = 'air' | 'hot' | 'cold' | 'crowd' | 'ink' | 'skin' | 'eaten';
 
 export interface LiveWellSpec {
@@ -28,8 +30,13 @@ export interface LiveWellSpec {
 export const LIVE_WELLS: Readonly<Record<LiveWellKind, LiveWellSpec>> = Object.freeze({
   bakkan: { volL: 20, open: false, rub: 0, flow: 0, roomGL: 70, slots: 9, maxCm: 45, maxKg: 4 },
   net: { volL: 105, open: true, rub: 0.6, flow: 30, roomGL: 45, slots: 12, maxCm: 60, maxKg: 15 },
+  /** 뜸 달린 살림망 — 물낯에 떠 물때와 상관없이 같은 깊이 · 대신 파도를 그대로 탄다(0.6 × 1.3) · 짧아 덜 들어간다 */
+  float: { volL: 65, open: true, rub: 0.78, flow: 30, roomGL: 45, slots: 10, maxCm: 50, maxKg: 10 },
   trap: { volL: 75, open: true, rub: 1, flow: 14, roomGL: 45, slots: 9, maxCm: 60, maxKg: 8 },
 });
+
+/** 묶은 자리마다 쓸리는 몫 배수(가안) — 벽 · 바위에 부딪고, 뗏목 밑은 비어 있다. 떠 있는 망은 벽에서 떨어져 있어 치지 않는다 */
+const TIE_RUB: Readonly<Record<LiveTie, number>> = { quay: 1.3, rock: 1.5, raft: 0.6, shore: 1 };
 
 export interface LiveTraits {
   /** 숨이 가빠지는 산소(mg/L) */ o2: number;
@@ -121,6 +128,7 @@ export interface LiveWellState {
   tempC: number; o2: number;
   /** 먹물 0 ~ 1 · 죽은 것이 상한 정도 0 ~ 3 */ ink: number; foul: number;
   bubbler: boolean; lid: boolean;
+  /** 묶은 자리(망태기 · 매단 통발) — 던진 통발과 바칸은 없다 */ tie?: LiveTie;
   /** 물에 잠긴 몫 0 ~ 1(망태기 — 들어 올리거나 물이 빠지면 줄어든다) */ depth: number;
   bodies: LiveBody[];
   nextUid: number;
@@ -240,7 +248,7 @@ function stepBody(S: LiveWellState, V: LiveWellSpec, f: LiveBody, env: LiveWellE
   if (S.tempC < T.cold) hit(0.25 * (T.cold - S.tempC), 'cold');
   if (dens > V.roomGL && !T.shell) hit(0.36 * (dens / V.roomGL - 1) * T.frail, 'crowd');
   if (S.ink > 0.2) hit(1.4 * S.ink * (T.ink ? 0.6 : 1), 'ink');
-  if (V.rub && !T.shell) f.skin = Math.max(0, f.skin - V.rub * (0.4 + env.waveM * env.waveM * 14) * h * (1 + dens / 40) * T.frail * (S.depth < 0.5 ? 3 : 1));
+  if (V.rub && !T.shell) f.skin = Math.max(0, f.skin - V.rub * (S.tie && S.kind !== 'float' ? TIE_RUB[S.tie] : 1) * (0.4 + env.waveM * env.waveM * 14) * h * (1 + dens / 40) * T.frail * (S.depth < 0.5 ? 3 : 1));
   if (f.skin < 55) hit((55 - f.skin) / 55 * 0.35, 'skin');
   if (!worst) d += 0.22 * (f.skin / 100);   // 편안하면 돌아온다(지친 고기가 한두 시간에)
   f.cause = why;
@@ -336,8 +344,21 @@ export function liveLandCondition(b: Pick<LiveBody, 'dead' | 'deadMin' | 'vigor'
 /** 비늘이 벗겨진 고기 값 배수 */
 export const scuffSellMult = (skin: number | undefined): number => (skin == null || skin >= 50 ? 1 : skin >= 25 ? 0.9 : 0.8);
 
-/** 줄에 매단 채 물이 빠졌을 때 망태기가 잠긴 몫. 담근 자리 수심(m) · 그 뒤 내려간 물(m · 오르면 음수) */
-export function netDepthShare(depthM: number, dropM: number): number { return clamp((depthM - Math.max(0, dropM)) / 0.84, 0.12, 1); }
+/** 매단 그릇의 키(m) — 이만큼 깊어야 다 잠긴다 */
+const HUNG_H: Readonly<Record<'net' | 'float' | 'trap', number>> = { net: 0.84, float: 0.52, trap: 0.6 };
+/** 줄을 맞출 때 물낯 아래로 내려 두는 여유(m) */
+const NET_SLACK_M = 0.3;
+/**
+ * 410(5) 묶어 담근 것이 잠긴 몫. depthM 담근 자리 수심 · dropM 그 뒤 내려간 물(오르면 음수).
+ *  - 바닥에 닿을 만큼 얕아지면 무엇이든 드러난다
+ *  - 안벽 · 바위에 묶은 망태기는 줄 길이가 그대로라 물이 빠진 만큼 위가 드러난다(줄을 다시 내린다)
+ *  - 뜸 달린 망과 뗏목 · 부잔교에 매단 것은 물과 함께 오르내린다 · 통발은 물이 빠질 것까지 보아 깊이 내린다
+ */
+export function hungDepthShare(kind: 'net' | 'float' | 'trap', tie: LiveTie, depthM: number, dropM: number): number {
+  const drop = Math.max(0, dropM), h = HUNG_H[kind], floor = (depthM - drop) / h;
+  const rope = kind === 'net' && tie !== 'raft' ? 1 - Math.max(0, drop - NET_SLACK_M) / h : 1;
+  return clamp(Math.min(floor, rope), 0.12, 1);
+}
 
 /** 그 시각 · 날씨의 볕 0 ~ 1(KST 시 · 0 ~ 24) */
 export function sunShare(hourKst: number, sky: 'clear' | 'cloudy' | 'wet'): number {

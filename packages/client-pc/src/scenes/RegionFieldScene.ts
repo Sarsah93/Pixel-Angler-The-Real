@@ -60,7 +60,7 @@ import { NuisanceField } from '../ui/NuisanceField.js';
 import { planBuildingUnits, drawBuildingUnit, packUnits, labelBuildingComps, unitBodyRects, pointInPoly, doorEdgeOf, doorPointsOf, type BuildingUnit } from './field/BuildingArt.js';
 import type { MarineNuisance } from '@tra/core';
 // 288차 — dev 콘솔 「해루질 놀이 바로 시작」
-import { getCreatureById, creatureTools, forageLossLineKo, FORAGE_TOOL_LABEL, rollForageHarvest, forageImageSizeScale, rodFishingClosure } from '@tra/core';
+import { getCreatureById, creatureTools, forageLossLineKo, FORAGE_TOOL_LABEL, rollForageHarvest, forageImageSizeScale, rodFishingClosure, type LiveTie } from '@tra/core';
 import { DevHooks, isAllRegionsOpen } from '../dev/DevMode.js';
 import { RegionLight, RegionBuilding,
   REGION_MAP_GRAPHS,
@@ -4141,10 +4141,10 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   /** 410 — 살림통(바칸) · 담가 둔 살림망 속 */
-  private openLiveWell(kind: 'bakkan' | 'net'): void {
-    if (this.wellPanel || (kind === 'net' && !LiveWellStore.net)) return;
+  private openLiveWell(kind: 'bakkan' | 'net' | 'trap', trapId?: string): void {
+    if (this.wellPanel || (kind === 'net' && !LiveWellStore.net) || (kind === 'trap' && !LiveWellStore.traps.has(trapId ?? ''))) return;
     this.wellPanel = this.openPopup((close) => new LiveWellPanel(this, {
-      kind, nearSea: () => this.nearWater, netDepthM: () => this.liveNet?.depthNow() ?? 2, onUnhang: () => this.liveNet?.pickUp(), onClose: close,
+      kind, trapId, nearSea: () => this.nearWater, netDepthM: () => this.liveNet?.depthNow() ?? 2, onUnhang: () => (trapId ? this.trapField?.takeDown(trapId) : this.liveNet?.pickUp()), onClose: close,
     }), () => { this.wellPanel = null; });
   }
   /** 살림통 · 살림망의 시간을 흘리고 일어난 일을 띄운다(1초마다) */
@@ -4154,6 +4154,13 @@ export class RegionFieldScene extends Phaser.Scene {
     this.wellTickMs = 1000;
     LiveWellStore.sync();
     const [note] = LiveWellStore.takeNotes(); if (note) this.floatingHint(note);
+  }
+  /** 410(5) 서 있는 자리에서 줄을 묶을 데 — 부잔교 갑판 고리 · 갯바위 · 테트라포드의 큰 돌 · 모래 · 갯벌의 말뚝 · 나머지는 안벽 계선주 */
+  private tieHere(): LiveTie {
+    const { x, y } = this.playerBody, c = Math.floor(x / TR), r = Math.floor((y + 8) / TR), k = this.terrainAt(c, r);
+    if (this.pontoons && this.pontoons.offsetAt(x, y + 8) !== null) return 'raft';
+    if (k === 'rock' || (this.chunks?.breakwaterClassAt(c, r) ?? 0) > 0) return 'rock';
+    return k === 'sand' || k === 'tidal' ? 'shore' : 'quay';
   }
   /** 담가 둔 살림망을 두고 떠나려 하면 막는다 */
   private netHoldsHere(): boolean {
@@ -11430,6 +11437,12 @@ export class RegionFieldScene extends Phaser.Scene {
       pushLog: (msg: string) => this.hud?.pushLog(msg),
       floatingHint: (msg: string) => this.floatingHint(msg),
     };
+    // 410(5) — 줄로 묶어 담그는 것(살림망 · 매단 통발)이 함께 쓴다
+    const mooring = {
+      dataRegion: dr ?? '', depthAtWaterTile: (c: number, r: number) => this.depthAtWaterTile(c, r),
+      tieAt: () => this.tieHere(), deckDy: (x: number, y: number) => this.pontoons?.offsetAt(x, y) ?? 0,
+      boatAt: (x: number, y: number) => !!this.chunks?.mooredBoatAt(x, y) || !!this.pontoons?.boatAt(x, y),
+    };
     this.forage = new ForageSystem({
       ...common,
       knockback: (dx: number, dy: number) => {
@@ -11467,8 +11480,8 @@ export class RegionFieldScene extends Phaser.Scene {
     });
     this.shoreStones = new ShoreStones({ scene: this, tr: TR, cols: this.cols, rows: this.rows, mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint });
     this.trapField = new TrapFieldSystem({
-      ...common,
-      depthAtWaterTile: (c: number, r: number) => this.depthAtWaterTile(c, r),
+      ...common, ...mooring,
+      openHungTrap: (id) => this.openLiveWell('trap', id),
       confirm: (message: string, onYes: () => void) => {
         this.openPopup((close) => new ConfirmDialog(this, message, () => { close(); onYes(); }, close));
       },
@@ -11484,7 +11497,6 @@ export class RegionFieldScene extends Phaser.Scene {
       strength: () => CHUM_BASE_STRENGTH + GameState.skillBonus('strength'),
       waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
       reserveLane: (cells: number[]) => this.chunks?.reserveFishingLane(cells),
-      boatAt: (x: number, y: number) => !!this.chunks?.mooredBoatAt(x, y),
       setHaulPose: (p) => { this.trapHaulPose = p; },
       openPeek: (opts, onEnd) => {
         let res: TrapPeekResult | null = null;
@@ -11497,8 +11509,8 @@ export class RegionFieldScene extends Phaser.Scene {
     });
     // 410 — 물에 담그는 살림망
     this.liveNet = new LiveNetField({
-      scene: this, tr: TR, regionId: this.region, dataRegion: this.seamlessDef?.dataRegion ?? '', mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint,
-      depthAtWaterTile: (c, r) => this.depthAtWaterTile(c, r), waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
+      ...mooring, scene: this, tr: TR, regionId: this.region, mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint,
+      waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
       banned: () => (isHometownRegion(this.region) ? hometownBlockReasonKo('place') : null), open: () => this.openLiveWell('net'),
     });
     // 154차 불요리 — 화구 설치물. 뭍 위(막힌 칸 제외) · 놓는 순간 남에게도 보인다(통발 채널 kind:'stove').

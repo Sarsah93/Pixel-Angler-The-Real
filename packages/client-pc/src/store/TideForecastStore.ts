@@ -11,7 +11,7 @@
  */
 
 import {
-  KHOA_TIDE_STATIONS, parseTideHighLowJson, tideLevelAt, kstDateKey, fallbackTideLevel,
+  KHOA_TIDE_STATIONS, parseTideHighLowJson, tideLevelAt, kstDateKey, tideFlowFromLevels, fallbackTideLevel,
   calculateTideInfo, tideFlowStateAt, tideWaterLevel01,
   type TideExtreme, type TideLevelNow,
 } from '@tra/core';
@@ -99,6 +99,12 @@ class TideForecastStoreImpl {
       if (lv) return { ...lv, source: 'khoa', stationKo: st.nameKo };
     }
     return this.fallback(dataRegion, now);
+  }
+
+  /** 지금 물살 세기(0 ~ 1) · 들물인가 — 앞뒤 10분 물높이의 기울기에서 */
+  flowFor(dataRegion: string, now = Date.now()): { flow01: number; flooding: boolean } {
+    const a = this.levelFor(dataRegion, now - 600_000), b = this.levelFor(dataRegion, now + 600_000);
+    return tideFlowFromLevels(a.cm / 100, b.cm / 100, 1 / 3, Math.max(a.rangeCm, b.rangeCm) / 100);
   }
 
   private fallback(dataRegion: string, now: number): TideReading {

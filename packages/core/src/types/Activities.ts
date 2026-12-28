@@ -173,6 +173,8 @@ export interface DeployedTrap {
   sinker?: 'stone' | 'brick' | 'lead' | null;
   /** 409(13) 던질 때 그 자리에 닿던 파고(m) — 걷을 때 파고와 견줘 큰 쪽이 담근 동안의 파도다 */
   waveM?: number;
+  /** 410(5) 산 것을 맡겨 발치에 매단 통발 — 묶은 자리. 없으면 던져 놓은 통발 */
+  tie?: 'quay' | 'rock' | 'raft' | 'shore';
 }
 
 export interface TrapCatchItem {

@@ -104,7 +104,7 @@ const ITEM_WEIGHT_G: Record<string, number> = {
   cook_pot_camp: 350, cook_pot_home: 1100, cook_pan: 900, cook_grate: 400, cook_stove_portable: 1400,
   inv_plate_s: 300, inv_plate_m: 500, inv_plate_l: 800, inv_plate_xl: 1200,
   // 낚시 · 해루질 도구
-  inv_bucket: 250, inv_cooler: 3500, crate_std_pro: 1200, inv_bakkan: 900, inv_live_net: 800, inv_aerator: 350, shop_rod_holder: 1300,
+  inv_bucket: 250, inv_cooler: 3500, crate_std_pro: 1200, inv_bakkan: 900, inv_live_net: 800, inv_live_net_float: 1100, inv_aerator: 350, shop_rod_holder: 1300,
   inv_headlamp: 110, qr_headlamp_trainee: 120, qr_headlamp_keeper: 180, inv_tongs: 250, inv_gaff: 350, inv_rake: 450,
   // 통발
   inv_trap_trap_crab_basic: 1500, inv_trap_trap_crab_pro: 3000, inv_trap_trap_shrimp_basic: 800, inv_trap_trap_eel_basic: 1200,

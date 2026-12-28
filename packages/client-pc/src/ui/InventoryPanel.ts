@@ -21,6 +21,7 @@ import { fishRarity, carryWeightText, type EncumbranceStage } from '@tra/core';
 import { dishEffectsOf } from '../data/DishEffects.js';   // 404차
 import { GameState } from '../store/GameState.js';
 import { cv, cvCss, drawBlockedX, shapeCuesOn } from './ColorAssist.js';
+import { LIVE_NET_KIND } from '../data/ShopCatalog.js';
 import { bagToWell, liveItemToCatch, liveTargets } from '../store/CatchTransfer.js';   // 410
 import {
   InventoryStore, InvCategory, InvItem, InvItemTemplate,
@@ -1037,7 +1038,7 @@ export class InventoryPanel extends DraggablePanel {
     // 410 — 살림 바칸 열기 · 망태기 담그기 · 산 것 넣기. 받는 씬이 있을 때만(가게 · 집 안에는 없다)
     const ev = this.scene.events;
     if (item.id === 'inv_bakkan' && ev.listenerCount('livewell-open-request')) actions.push({ label: '살림통 열기', color: '#ffd257', hoverColor: '#ffe9a0', run: () => { this.cbs.onClose(); ev.emit('livewell-open-request'); } });
-    if (item.id === 'inv_live_net' && ev.listenerCount('livenet-place-request')) actions.push({ label: '물에 담그기', color: '#ffd257', hoverColor: '#ffe9a0', run: () => { this.cbs.onClose(); ev.emit('livenet-place-request', item); } });
+    if (LIVE_NET_KIND[item.id] && ev.listenerCount('livenet-place-request')) actions.push({ label: '물에 담그기', color: '#ffd257', hoverColor: '#ffe9a0', run: () => { this.cbs.onClose(); ev.emit('livenet-place-request', item); } });
     if (liveItemToCatch(item)) for (const q of liveTargets()) actions.push({
       label: q.label, color: '#aee8ff', hoverColor: '#ffffff',
       run: () => { const r = bagToWell(item, q.well); playSfx(r.ok ? 'plop' : 'deny'); if (!r.ok) this.setStatus(r.why ?? ''); ev.emit('inventory-changed'); },

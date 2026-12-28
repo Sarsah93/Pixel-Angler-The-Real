@@ -40,11 +40,13 @@ export function liveItemToCatch(it: InvItem): CoolerFishInput | null {
   };
 }
 
-/** 지금 산 채로 넣을 수 있는 통 — 물 채운 바칸 · 손 닿는 망태기 */
-export function liveTargets(): { label: string; short: string; well: LiveWell }[] {
+/** 지금 산 채로 넣을 수 있는 통 — 물 채운 바칸 · 손 닿는 살림망 · 손 닿는 데 매단 통발. toward = 「…으로」 */
+export function liveTargets(): { label: string; short: string; toward: string; well: LiveWell }[] {
+  const trap = LiveWellStore.nearTrap ? LiveWellStore.traps.get(LiveWellStore.nearTrap) : undefined;
   return [
-    ...(InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled ? [{ label: '살림통에 넣기', short: '살림통', well: LiveWellStore.bakkan }] : []),
-    ...(LiveWellStore.net && LiveWellStore.netNear ? [{ label: '살림망에 넣기', short: '살림망', well: LiveWellStore.net }] : []),
+    ...(InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled ? [{ label: '살림통에 넣기', short: '살림통', toward: '살림통으로', well: LiveWellStore.bakkan }] : []),
+    ...(LiveWellStore.net && LiveWellStore.netNear ? [{ label: '살림망에 넣기', short: '살림망', toward: '살림망으로', well: LiveWellStore.net }] : []),
+    ...(trap ? [{ label: '통발에 넣기', short: '통발', toward: '통발로', well: trap }] : []),
   ];
 }
 

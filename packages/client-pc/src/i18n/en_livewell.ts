@@ -23,7 +23,10 @@ export const EN_LIVEWELL: Record<string, string> = {
   '물부터 채우기': 'Water first', '숨쉴 산소\n바닥나면 물 갈기': 'Oxygen to breathe\nRunning out? New water', '물 온도\n볕에 두면 데워진다': 'Water temperature\nWarms up in the sun', '고기마다 남은 기운': 'How lively each one is', '눌러서 집기': 'Click to pick up',
   '파도가 치면\n그물에 쓸린다': 'In waves\nthe net scrapes them', '떠나기 전에 거두기': 'Pack up before leaving', '얼음\n차갑게 둔다': 'Ice\nkeeps it cold',
   // 가게
-  '망태기 살림망': 'Keep Net', '휴대용 기포기': 'Portable Aerator',
+  '망태기 살림망': 'Keep Net', '뜸 달린 살림망': 'Floating Keep Net',
+  '윗테의 뜸이 물낯에 떠서 물이 들고 빠져도 늘 같은 깊이로 잠긴다. 대신 파도를 그대로 타고, 망태기보다 조금 덜 들어간다.': 'Floats on its rim hold it at the surface, so it stays at the same depth whatever the tide does. It rides every wave, though, and holds a little less than the plain keep net.',
+  '매단 통발': 'Hung trap', '통발로': 'To trap', '통발에 넣기': 'Into the trap', '통발에 넣었다': 'Put in the trap', '발치에 매달기': 'Hang at your feet', '[F] 매단 통발 보기': '[F] Look in the hung trap',
+  '물이 빠져 살림망이 드러났다': 'The tide has dropped and the keep net is showing', '입구를 졸라매\n새 나가지 않는다': 'Mouths tied shut\nnothing slips out', '휴대용 기포기': 'Portable Aerator',
   '물에 담가 잡은 것을 산 채로 둔다. 한 자리에서 낚시하는 동안 쓴다. 파도가 높으면 그물에 쓸린다.': 'Hangs in the water and keeps your catch alive while you fish one spot. High waves scrape the fish against the mesh.',
   '살림통 물에 공기를 넣는다. 켜 두면 고기가 오래 버틴다.': 'Pushes air into the live well. Fish last much longer with it on.',
   '바닷물을 채우면 잡은 것이 산다. 20리터라 1킬로쯤이 알맞다. 밑밥을 개는 통으로도 쓴다.': 'Fill it with seawater and your catch stays alive. It holds 20 litres, right for about a kilo. Also a tub for mixing chum.',
@@ -44,10 +47,10 @@ export const EN_LIVEWELL: Record<string, string> = {
     'Water warms up in the sun. The lid slows that and keeps an octopus from climbing out. An octopus eats crabs, and a frightened squid clouds the water with ink. No time passes while the game is closed.',
   '기운이 많이 빠진 것은 꺼내면 활어가 아니라 「신선」이 됩니다. 죽은 것을 그대로 두면 물이 상합니다.': 'A badly weakened fish comes out "Fresh" instead of Live. Leaving dead fish in fouls the water.',
   '살림망과 통발 살림': 'Keep net and keeping fish in a trap',
-  '망태기 살림망은 물가에서 가방 우클릭 [물에 담그기]로 담급니다. 열두 마리까지 들어가고 바닷물이 드나들어 산소 걱정이 없습니다. 파도가 높으면 그물에 쓸려 비늘이 벗겨지고, 많이 벗겨진 고기는 값이 내립니다. 물이 빠져 얕아지면 [줄 내리기]로 다시 맞춥니다. 하나만 드리울 수 있고, 다른 지역으로 떠나기 전에 거둡니다.':
-    'Hang the Keep Net at the shore with [Lower into the water] in the bag\'s right-click menu. It takes up to twelve, and seawater flows through, so oxygen is no worry. In high waves the mesh scrapes off scales, and badly scraped fish sell for less. When the tide drops, reset it with [Let out rope]. You can hang only one, and you pack it up before leaving the region.',
-  '어류 그물 통발은 미끼 대신 산 것을 맡겨 던질 수 있습니다. 통발 놓기 창에서 「미끼 없이」를 고르고 살림통이나 살림망의 고기를 고릅니다. 걷기 전에는 속을 볼 수 없고, 걷을 때마다 고기가 지칩니다. 오래 두면 게나 장어가 제 발로 들어와 있기도 합니다.':
-    'A fish net trap can be thrown with live catch inside instead of bait. Choose "No bait" in the Set Trap window, then pick fish from the live well or keep net. You cannot see inside until you haul it, and every haul tires them. Leave it long enough and a crab or an eel may have let itself in.',
+  '망태기 살림망은 물가에서 가방 우클릭 [물에 담그기]로 담급니다. 열두 마리까지 들어가고 바닷물이 드나들어 산소 걱정이 없습니다. 파도가 높으면 그물에 쓸려 비늘이 벗겨지고, 많이 벗겨진 고기는 값이 내립니다. 안벽이나 갯바위에 묶으면 벽에 부딪혀 더 쓸리고, 물이 빠진 만큼 위가 드러나니 [줄 내리기]로 다시 맞춥니다. 부잔교에 묶으면 덜 쓸리고 깊이도 그대로입니다. 하나만 담글 수 있고, 다른 지역으로 떠나기 전에 거둡니다.':
+    'Hang the Keep Net at the shore with [Lower into the water] in the bag\'s right-click menu. It takes up to twelve, and seawater flows through, so oxygen is no worry. In high waves the mesh scrapes off scales, and badly scraped fish sell for less. Tied to a quay wall or rocks it knocks against them and scrapes more, and the top is left dry as the tide drops, so reset it with [Let out rope]. Tied to a floating pontoon it scrapes less and stays at the same depth. You can put out only one, and you pack it up before leaving the region.',
+  '뜸 달린 살림망은 물낯에 떠 있어 물때와 상관없이 같은 깊이로 잠깁니다. 파도를 그대로 타서 망태기보다 더 쓸리고, 열 마리까지 들어갑니다. 어류 그물 통발에도 산 것을 맡길 수 있습니다. 통발 놓기 창에서 「미끼 없이」를 고르고 살림통이나 살림망의 고기를 고르면, 두 입구를 끈으로 졸라매 발치에 매답니다. 곁에서는 [F]로 언제든 속을 보고 꺼낼 수 있고, 자리를 떠나도 그대로 남습니다.':
+    'The Floating Keep Net rides at the surface, so it stays at the same depth whatever the tide. It takes every wave, scrapes more than the plain net, and holds up to ten. A fish net trap can keep live catch too. Choose "No bait" in the Set Trap window and pick fish from the live well or keep net, and both mouths are tied shut and the trap is hung at your feet. Nearby, press [F] to look in or take fish out. It stays there when you leave.',
   '쿨러 칸': 'Cooler slot', '허리 벨트 — 어창 3×3 (상세 / 가방으로 / 놓아주기 / 여러 마리 고르기)': 'On the belt — fish box 3×3 (details / to bag / release / select several)', '살림통 — 바닷물에 산 채로 둔 고기 (살림 바칸을 가졌을 때)': 'Live well — fish kept alive in seawater (when you carry a live bucket)',
   '기록지 — 살림통에 넣기 · 쿨러에 넣기 · 가방에 넣기 · 놓아주기 · 집으로 보내기(할 수 있는 것만)': 'Record card — live well · cooler · bag · release · send home (whatever is possible)',
   '사진 오른쪽에서 쿨러에 넣기 · 가방에 넣기 · 놓아주기(살림통에 물이 있으면 살림통에 넣기, 큰 고기는 집으로 보내기도)를 숫자 키나 클릭으로 고릅니다. 고르면 그 자리에 결과가 적히고 SPACE로 필드로 돌아갑니다.':
@@ -57,10 +60,11 @@ export const EN_LIVEWELL: Record<string, string> = {
 
 const WHY: Record<string, string> = { '숨이 막혀 죽었다': 'suffocated', '더운 물에 죽었다': 'died in the warm water', '찬물에 죽었다': 'died in the cold water', '비좁아 죽었다': 'died from crowding', '먹물에 죽었다': 'died in the ink', '상처로 죽었다': 'died of its wounds', '죽었다': 'died' };
 export const EN_LIVEWELL_RULES: Rule[] = [
+  [/^통발의 (.+?)(?:이|가) ((?:숨이 막혀|더운 물에|찬물에|비좁아|먹물에|상처로)? ?죽었다)$/, (m, tr) => `${tr(m[1]!)} in the trap ${WHY[m[2]!.trim()] ?? 'died'}`],
   [/^살림(통|망)의 (.+?)(?:이|가) ((?:숨이 막혀|더운 물에|찬물에|비좁아|먹물에|상처로)? ?죽었다)$/, (m, tr) => `${tr(m[2]!)} in the ${m[1] === '통' ? 'live well' : 'keep net'} ${WHY[m[3]!.trim()] ?? 'died'}`],
   [/^(.+?)(?:이|가) 살림통을 넘어 달아났다$/, (m, tr) => `${tr(m[1]!)} climbed out of the live well`],
   [/^(.+?)(?:이|가) (.+?)(?:을|를) 잡아먹었다$/, (m, tr) => `${tr(m[1]!)} ate the ${tr(m[2]!)}`],
   [/^(.+?)(?:을|를) 놓아주었다$/, (m, tr) => `Released the ${tr(m[1]!)}`],
-  [/^(살림통|살림망|쿨러)에 (\d+)마리 넣었다$/, (m, tr) => `Put ${m[2]} in the ${tr(m[1]!).toLowerCase()}`],
+  [/^(살림통|살림망|통발|쿨러)에 (\d+)마리 넣었다$/, (m, tr) => `Put ${m[2]} in the ${tr(m[1]!).toLowerCase()}`],
   [/^맡긴 (.+?)(?:이|가) 죽어 있었다$/, (m, tr) => `The ${tr(m[1]!)} you left in the trap was dead`],
 ];

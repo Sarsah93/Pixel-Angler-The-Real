@@ -174,6 +174,9 @@ export class Pontoons {
     return out.filter((r) => r.w > 0);
   }
 
+  /** 그 점이 부잔교에 매어 둔 배 그림 밑인가 */
+  boatAt(x: number, y: number): boolean { return this.live.some((l) => !!l.boat && l.boat.getBounds().contains(x, y)); }
+
   /** 자리 수(검증 · 기록용) */
   get count(): number { return this.live.length; }
 

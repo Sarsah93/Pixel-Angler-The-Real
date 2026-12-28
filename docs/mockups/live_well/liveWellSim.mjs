@@ -22,7 +22,7 @@ export function oxygenSat(tempC) {
 /** 그릇 — 물(L) · 바닷물이 드나드는가 · 물결에 쓸리는 몫 */
 export const VESSELS = {
   bakkan: { volL: 20, open: false, rub: 0 },
-  net: { volL: 105, open: true, rub: 0.6 },
+  net: { volL: 105, open: true, rub: 0.6 },   // 뜸 달린 것은 게임에서 65L
   trap: { volL: 75, open: true, rub: 1 },
 };
 
@@ -37,6 +37,7 @@ export const TRAITS = {
   filefish: { o2: 2.8, cold: 9, hot: 29, breath: 1, bladder: true, nip: 0.5 },
   grass_puffer: { o2: 2.4, cold: 8, hot: 30, breath: 0.9, bladder: true, nip: 1 },
   flatfish: { o2: 1.8, cold: 4, hot: 27, breath: 0.6, bladder: false },
+  frog_flounder: { o2: 1.8, cold: 4, hot: 26, breath: 0.6, bladder: false },
   horse_mackerel: { o2: 4.2, cold: 11, hot: 28, breath: 1.8, bladder: true, frail: 1.8 },
   conger_eel: { o2: 1.6, cold: 5, hot: 28, breath: 0.6, bladder: true, hunts: ['small'] },
   portunus_trituberculatus: { o2: 1.4, cold: 6, hot: 30, breath: 0.4, bladder: false, nip: 0.35, shell: true },

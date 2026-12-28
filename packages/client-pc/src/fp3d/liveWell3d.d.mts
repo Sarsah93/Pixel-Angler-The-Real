@@ -6,6 +6,7 @@ export type LiveWellView = LiveWellState & LiveWellEnv & {
   open: boolean;
   /** 기포기를 달았나(그림) */ aerator?: boolean;
   /** 물이 없는 통 */ dry?: boolean;
+  /** 물살 0 ~ 1 — 뜸 달린 망 · 뗏목 밑 통발이 기운다 */ flow?: number;
 };
 export interface LiveWellSpecies { id: string; isFish: boolean; art?: string; sex?: 'M' | 'F'; /** 바닥에 붙어 사는 넙적한 고기 */ flat?: boolean; /** 넙치류 배가 얼룩진 몫(0 ~ 1) */ stain?: number }
 export interface LiveWell3d {

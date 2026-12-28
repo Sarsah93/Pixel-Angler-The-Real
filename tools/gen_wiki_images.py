@@ -24,7 +24,7 @@ import os
 import re
 import sys
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PUBLIC = os.path.join(ROOT, 'packages/client-pc/public')
@@ -79,6 +79,12 @@ def parse_fish_files() -> dict:
     body = body[:body.index('};')]
     return {m.group(1): os.path.join(FISH_SRC, m.group(2))
             for m in re.finditer(r"^\s+(fish_[a-z0-9_]+):\s*'([^']+\.png)'", body, re.M)}
+
+
+def parse_head_right_files() -> set:
+    """410(5) — 원본은 머리 왼쪽, 도감은 머리 오른쪽인 어종(도다리 · 문치가자미). 게임 카드(`fish_cards.cjs`)와 같은 표를 읽는다."""
+    m = re.search(r'FISH_HEAD_RIGHT_FILES[^=]*=\s*\[([^\]]*)\]', open(FISH_TEX, encoding='utf-8').read())
+    return {os.path.join(FISH_SRC, f) for f in re.findall(r"'([^']+)'", m.group(1))}
 
 
 def parse_forage_files() -> dict:
@@ -196,6 +202,7 @@ def main() -> int:
         sources.setdefault(k, v)
     sources.update(parse_clothing_art_files())   # 359(2) 겉옷 · 우산
     sources.update(parse_item_image_files())   # 옛 코드 그림 키(`art_*`)를 Gemini 그림으로 바꾼 것도 이 표가 이긴다
+    head_right = parse_head_right_files()
     for key, src in sorted(sources.items()):
         if key in SKIP_KEYS or key.startswith(SKIP_PREFIX):
             continue
@@ -203,6 +210,8 @@ def main() -> int:
             missing.append(key)
             continue
         img = shrink(Image.open(src), args.max)
+        if src in head_right:
+            img = ImageOps.mirror(img)
         name = f'{key}.png'
         total += save(img, os.path.join(args.out, name))
         manifest[key] = {'f': name, 'w': img.width, 'h': img.height}

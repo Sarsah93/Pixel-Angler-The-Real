@@ -215,6 +215,9 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
       for (const z of [-0.12, 0.12]) add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.035), solid(0x8a8f92)), 0, 0.006, z * 1.5);
     }
   }
+  // 410(5) 물살에 기우는 것(혼자 매달리거나 떠 있는 그릇)만 world로 기울이고, 바다 배경 · 물낯 · 뗏목은 그대로 둔다
+  const sways = !bare && (form === 'raft' || form === 'float');
+  if (sways) { const still = new THREE.Group(); scene.add(still); for (const o of [world.userData.bg, world.userData.sky, world.userData.raft, surface, caustic]) if (o) still.add(o); }
   if (bare) { scene.background = scene.fog = null; renderer.setClearColor(0, 0); for (const m of world.children) if (m.geometry?.parameters?.width >= 2 || m === world.userData.bg || m === world.userData.sky) m.visible = false; }
   // 떠다니는 티(물속) · 먹물 알갱이
   const motes = sea && !bare ? kit.motes(46, rng) : null;
@@ -381,7 +384,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const holdS = new THREE.Scene(), holdG = new THREE.Group(); holdS.add(holdG); holdS.add(new THREE.HemisphereLight(0xeef4f6, 0x4a463c, 0.95)); { const s2 = new THREE.DirectionalLight(0xfff2dc, 0.7); s2.position.set(0.5, 1.2, 0.9); holdS.add(s2); }
   const holdCam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10); let held = null, frame = null, hyaw = 0.4, hpit = 0.2;
   const veilS = new THREE.Scene(), veilC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); veilS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b1216, transparent: true, opacity: 0.62, depthTest: false })));
-  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; if (c.kind === 'fish') c.vox.flex = c.vox.joints.map(() => 0); /* 펴고 잰다 — 헤엄치다 만 채로 재면 짧게 재어 화면을 넘는다 */ heldStep(1 / HZ); frame = c.kind === 'eel' ? { x: 0, y: 0, z: 0, d: c.len / 2 / Math.tan(holdCam.fov * Math.PI / 360) / 0.84 } : holdFrame(THREE, c.node, { fov: holdCam.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 }); if (c.kind === 'fish') c.vox.flex = null; }   // 매달린 장어는 흔들리므로 몸길이로
+  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; if (c.kind === 'fish') c.vox.flex = c.vox.joints.map(() => 0); /* 펴고 잰다 — 헤엄치다 만 채로 재면 짧게 재어 화면을 넘는다 */ heldStep(1 / HZ); frame = c.kind === 'eel' ? { x: 0, y: 0, z: 0, d: c.len / 2 / Math.tan(holdCam.fov * Math.PI / 360) / 0.8 } : holdFrame(THREE, c.node, { fov: holdCam.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 }); if (c.kind === 'fish') c.vox.flex = null; }   // 매달린 장어는 흔들리므로 몸길이로
   function putBack() { if (!held) return; const c = held; held = null; c.hold = false; world.add(c.node); c.node.position.copy(c.back); c.v = 0; c.startle = c.f.dead ? 0 : 0.8; if (c.kind === 'eel') eelPut(c, 1 / 60, {}); }   // 매달렸던 몸을 곧바로 눕힌다(죽은 장어는 다시 움직이지 않아 선 채로 남았다)
   function heldStep(dt) {
     const c = held; c.t += dt; const vig = c.f.vigor / 100, burst = !c.f.dead && Math.sin(c.t * 1.7) > 0.2 ? vig : 0;
@@ -401,6 +404,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (surface) { surface.position.y = (upright ? skyline() : SP.waterY) + wav; surface.visible = SP.waterY > 0.004 && !bare; if (inkBox) inkBox.visible = surface.visible; if (caustic && kind === 'bakkan') caustic.visible = surface.visible; }
     // 벽에 매단 통은 물결이 밀었다 놓을 때마다 벽을 떠났다 다시 부딪는다 · 뗏목은 물낯을 따라 오르내린다
     if (world.userData.wall) { const g = world.userData.wall, off = Math.max(0, Math.sin(clock * 1.1) - 0.2) * 0.05 * S.waveM; g.position.z = (g.userData.z0 ?? WALL_Z) - Math.min(0.09, off); }
+    if (sways) {   // 줄을 묶은 데를 축으로 — 물살만큼 누웠다가 천천히 흔들린다
+      const a = clamp(S.flow ?? 0, 0, 1) * (form === 'raft' ? 0.2 : 0.1) * (1 + Math.sin(clock * 0.7) * 0.18) + Math.sin(clock * 1.1) * 0.012 * S.waveM, top = form === 'raft' ? 1.08 : SP.waterY;
+      world.rotation.z = -a; world.position.set(-Math.sin(a) * top, top * (1 - Math.cos(a)), 0);
+    }
     if (world.userData.raft) world.userData.raft.position.y = skyline() + wav;
     if (inkBox) { inkBox.scale.y = SP.waterY; inkBox.material.opacity = 0.12 + S.ink * 0.72; inkBox.material.color.setHex(S.ink > 0.25 ? 0x1a1618 : 0x5f98a6); }
     if (world.userData.bg) { world.userData.bg.position.y = skyline() - 1.2 + wav; if (world.userData.sky) world.userData.sky.position.y = skyline() + 0.8 + wav; }

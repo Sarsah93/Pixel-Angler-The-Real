@@ -625,13 +625,16 @@ const COARSE_SALT: ShopEntry = { id: 'inv_coarse_salt', name: '굵은소금',   
 const SINKER_STONE: InvItemTemplate = { id: 'inv_trap_sinker_stone', name: trapSinkerOf('stone').nameKo, icon: '', iconTexture: 'art_trap_sinker_stone', category: 'etc', subCategory: '통발 추', basePrice: 0, equippable: false };
 const SINKER_BRICK: ShopEntry = { id: 'inv_trap_sinker_brick', name: trapSinkerOf('brick').nameKo, icon: '', iconTexture: 'art_trap_sinker_brick', category: 'etc', subCategory: '통발 추', basePrice: 500, price: 800, maxPerPurchase: 10, equippable: false, desc: '그물 통발 아래에 묶는다. 값은 싼데 무거워서 멀리 못 던진다.' };
 const SINKER_LEAD: ShopEntry = { id: 'inv_trap_sinker_lead', name: trapSinkerOf('lead').nameKo, icon: '', iconTexture: 'art_trap_sinker_lead', category: 'etc', subCategory: '통발 추', basePrice: 5000, price: 6500, maxPerPurchase: 5, equippable: false, desc: '작아도 물속에서 그대로 무겁다. 물살 센 날 그물 통발을 잡아 둔다.' };
-/** 410 살림 — 망태기 살림망 · 휴대용 기포기(살림 바칸 짝) */
+/** 410 살림 — 망태기 살림망 · 410(5) 뜸 달린 살림망 · 휴대용 기포기(살림 바칸 짝) */
 const LIVE_NET: ShopEntry = { id: 'inv_live_net', name: '망태기 살림망', icon: '', iconTexture: 'art_live_net', category: 'etc', subCategory: '낚시도구', basePrice: 15000, price: 18000, maxPerPurchase: 1, equippable: false, desc: '물에 담가 잡은 것을 산 채로 둔다. 한 자리에서 낚시하는 동안 쓴다. 파도가 높으면 그물에 쓸린다.' };
+const LIVE_NET_FLOAT: ShopEntry = { id: 'inv_live_net_float', name: '뜸 달린 살림망', icon: '', iconTexture: 'art_live_net_float', category: 'etc', subCategory: '낚시도구', basePrice: 22000, price: 26000, maxPerPurchase: 1, equippable: false, desc: '윗테의 뜸이 물낯에 떠서 물이 들고 빠져도 늘 같은 깊이로 잠긴다. 대신 파도를 그대로 타고, 망태기보다 조금 덜 들어간다.' };
 const AERATOR: ShopEntry = { id: 'inv_aerator', name: '휴대용 기포기', icon: '', iconTexture: 'art_aerator', category: 'etc', subCategory: '낚시도구', basePrice: 10000, price: 12000, maxPerPurchase: 1, equippable: false, desc: '살림통 물에 공기를 넣는다. 켜 두면 고기가 오래 버틴다.' };
 /** 살림에 쓰는 것 — 낚시용품점이 직판장과 같은 정의로 판다 */
-const LIVE_GEAR_IDS: ReadonlySet<string> = new Set(['inv_bakkan', LIVE_NET.id, AERATOR.id]);
-/** 망태기의 가방 아이템 틀(가게 값을 뗀 것) */
-export function liveNetTemplate(): InvItemTemplate { const { price: _price, maxPerPurchase: _max, ...tpl } = LIVE_NET; return tpl; }
+const LIVE_GEAR_IDS: ReadonlySet<string> = new Set(['inv_bakkan', LIVE_NET.id, LIVE_NET_FLOAT.id, AERATOR.id]);
+/** 물에 담그는 살림망 — 가방 아이템 id → 그릇 갈래 */
+export const LIVE_NET_KIND: Readonly<Record<string, 'net' | 'float'>> = { [LIVE_NET.id]: 'net', [LIVE_NET_FLOAT.id]: 'float' };
+/** 살림망의 가방 아이템 틀(가게 값을 뗀 것) */
+export function liveNetTemplate(kind: 'net' | 'float'): InvItemTemplate { const { price: _price, maxPerPurchase: _max, ...tpl } = kind === 'float' ? LIVE_NET_FLOAT : LIVE_NET; return tpl; }
 /** 추의 가방 아이템 틀(가게 값을 뗀 것) */
 export function trapSinkerTemplate(id: TrapSinkerId): InvItemTemplate {
   if (id === 'stone') return SINKER_STONE;
@@ -775,7 +778,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
         condProfile: 'krill_block', unpack: { id: 'inv_krill', qty: 20 },
         desc: '범용 냉동 미끼 한 곽. 뜯으면 미끼용 크릴 20마리 — 녹은 뒤 세 시간이면 상하니 쓸 만큼만 뜯는다.' },
       // 229차 — 다낚스 살림용 바칸(브랜드). 쿨러와 같은 구실(어창 · 밑밥 배합)
-      LIVE_NET, AERATOR,
+      LIVE_NET, LIVE_NET_FLOAT, AERATOR,
       { id: 'inv_bakkan', name: '다낚스 살림용 바칸', icon: '', iconTexture: 'item_bakkan_danax', category: 'etc', subCategory: '낚시도구', basePrice: 38000, price: 46000, maxPerPurchase: 1, equippable: false,
         desc: '바닷물을 채우면 잡은 것이 산다. 20리터라 1킬로쯤이 알맞다. 밑밥을 개는 통으로도 쓴다.' },
       { id: 'inv_fishcut',   name: '생선 조각 미끼', icon: '', iconTexture: 'art_fishcut', category: 'tackle', subCategory: '선어미끼', basePrice: 3000,  price: 3500,  maxPerPurchase: 10, condition: 'chilled', equippable: false, desc: '갈치/우럭용 절단 미끼.' },

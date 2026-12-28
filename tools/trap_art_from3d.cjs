@@ -6,7 +6,7 @@
  *  `node tools/tackle_cards.cjs --only <파일>`이 카드 · 아이콘으로 굽는다. 나중에 그린 그림이 오면 같은 파일 이름으로 덮는다.
  *
  *  사용: node tools/trap_art_from3d.cjs spring:trap_spring.png cuttle:trap_cuttle.png
- *  (모양 = trapPeek3d의 trap 값 — crab · drum · spring · shrimp · eel · fish · pot · pvc · cuttle · 추는 sinker_stone · sinker_brick · sinker_lead · 410 살림 = live_net · aerator)
+ *  (모양 = trapPeek3d의 trap 값 — crab · drum · spring · shrimp · eel · fish · pot · pvc · cuttle · 추는 sinker_stone · sinker_brick · sinker_lead · 410 살림 = live_net · live_net_float · aerator)
  */
 'use strict';
 const fs = require('fs');
@@ -30,8 +30,9 @@ import { buildTrapSinker } from '/src/fp3d/trapSinker3d.mjs';
 import { createLiveWell3d } from '/src/fp3d/liveWell3d.mjs';
 /** 410 살림망(물 밖에 세운 것) · 기포기(상자 · 호스 · 돌만) */
 const wellShot = (what) => {
-  const kind = what === 'live_net' ? 'net' : 'bakkan', api = createLiveWell3d({ THREE, w: 480, h: 360, kind, artOf: () => null, traitsOf: () => ({}), bare: true });
+  const kind = what === 'aerator' ? 'bakkan' : 'net', float = what === 'live_net_float', api = createLiveWell3d({ THREE, w: 480, h: 360, kind, form: float ? 'float' : null, artOf: () => null, traitsOf: () => ({}), bare: true });
   if (what === 'aerator') { for (const m of api.world.children) m.visible = m === api.world.userData.air; api.world.scale.set(1.7, 1, 1.7); api.world.position.set(0.24, -0.06, 0.24); api.zoom(0.74); }
+  else if (float) { api.world.position.y = 0.02; api.zoom(1.12); }
   else { api.world.scale.y = 0.62; api.world.position.y = 0.13; api.zoom(0.8); }
   const S = { depth: 1, waveM: 0, ink: 0, sun: 0, o2: 7, bubbler: false, lid: false, open: kind === 'net', aerator: true, bodies: [], dry: kind !== 'net' };
   if (kind === 'net') api.rotate(0, 45);
@@ -46,7 +47,7 @@ const sinkerShot = (kind) => {
   cam.position.set(d * 0.42, half[1] + d * 0.55, d * 0.72); cam.lookAt(0, half[1] * 0.9, 0); r.render(s, cam); return r.domElement.toDataURL('image/png');
 };
 window.__shot = (trap) => {
-  if (trap === 'live_net' || trap === 'aerator') return wellShot(trap);
+  if (trap.startsWith('live_net') || trap === 'aerator') return wellShot(trap);
   if (trap.startsWith('sinker_')) return sinkerShot(trap.slice(7));
   const api = createTrapPeek({ THREE, w: 480, h: 360, trap, items: [], bare: true });
   api.rotate(-20, -12);

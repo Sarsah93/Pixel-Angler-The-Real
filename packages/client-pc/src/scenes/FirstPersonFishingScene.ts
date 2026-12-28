@@ -130,7 +130,7 @@ import { fishPersonaOf, hookPosOf, fp3dShoeOf, TETRAPOD_PATROL_P, gaffUndersizeP
 import { FpCatchShow, type CatchChoice, type CatchRecordRow } from '../fp3d/FpCatchShow.js';
 import { FpBelt, FpGuideLine, FpFightRing, FpLineCounter, showFpMissed, makeKeyChip, type BeltSlotState, type FpLostItem } from '../fp3d/FpHud.js';
 import { DRAG_ADVISED_LINE_FRAC } from '@tra/core';   // 374 E2 권하는 드랙
-import { driftBiteMult, tideFlowFromLevels, regionTideFlowOf, lineDiaMmOf } from '@tra/core';   // 383 흘림 물리 — 입질 배율 · 예보 기울기 · 지역 조류 · 원줄 굵기
+import { driftBiteMult, regionTideFlowOf, lineDiaMmOf } from '@tra/core';   // 383 흘림 물리 — 입질 배율 · 예보 기울기 · 지역 조류 · 원줄 굵기
 import { TideForecastStore } from '../store/TideForecastStore.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { outfitWithGear } from '../data/EquipOutfit.js';
@@ -1621,8 +1621,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const r = regionTideFlowOf(key);
     let flow: Fp3dDrift['flow'] = { flow01: 0, flooding: true, regionMaxMps: r.maxMps, floodBearingDeg: r.floodBearingDeg };
     if (this.cfg.region !== 'hometown') {
-      const a = TideForecastStore.levelFor(this.cfg.dataRegion ?? '', now - 600_000), b = TideForecastStore.levelFor(this.cfg.dataRegion ?? '', now + 600_000);
-      const t = tideFlowFromLevels(a.cm / 100, b.cm / 100, 1 / 3, Math.max(a.rangeCm, b.rangeCm) / 100);
+      const t = TideForecastStore.flowFor(this.cfg.dataRegion ?? '', now);
       flow = { ...flow, flow01: t.flow01, flooding: t.flooding };
     }
     this.driftFlowCache = { at: now, flow };

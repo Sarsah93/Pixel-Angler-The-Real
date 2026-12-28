@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addLiveBody, createLiveWell, emptyLiveWell, fillLiveWell, liveAirMinutes, liveKindOf, liveLandCondition, liveTraitsOf, liveWellBlock,
-  netDepthShare, scuffSellMult, stepLiveWell, sunShare, vigorOnCatch, type LiveWellEnv, type LiveWellKind, type LiveWellState,
+  hungDepthShare, scuffSellMult, stepLiveWell, sunShare, vigorOnCatch, type LiveWellEnv, type LiveTie, type LiveWellKind, type LiveWellState,
 } from './LiveWell.js';
 import { hideoutVisitors, rollHideoutVisitors, type TrapDeploymentContext } from './TrapSystem.js';
 import { FISH_DATABASE } from '../db-schema/FishDatabase.js';
@@ -75,7 +75,19 @@ describe('410 망태기 · 통발', () => {
     expect(rough.bodies[0]!.skin).toBeLessThan(calm.bodies[0]!.skin - 20);
   });
   it('물이 빠지면 잠긴 몫이 준다', () => {
-    expect(netDepthShare(2, 0.5)).toBe(1); expect(netDepthShare(1, 0.6)).toBeCloseTo(0.476, 2); expect(netDepthShare(0.8, 3)).toBe(0.12);
+    expect(hungDepthShare('net', 'raft', 2, 0.5)).toBe(1); expect(hungDepthShare('net', 'raft', 1, 0.6)).toBeCloseTo(0.476, 2); expect(hungDepthShare('net', 'quay', 0.8, 3)).toBe(0.12);
+  });
+  it('안벽에 묶은 망태기는 물이 빠진 만큼 드러나고, 뜸 달린 망 · 뗏목 · 통발은 그대로 잠긴다', () => {
+    expect(hungDepthShare('net', 'quay', 6, 0.2)).toBe(1); expect(hungDepthShare('net', 'quay', 6, 0.9)).toBeLessThan(0.35);
+    for (const [k, tie] of [['net', 'raft'], ['float', 'quay'], ['trap', 'quay'], ['trap', 'rock']] as const) expect(hungDepthShare(k, tie, 6, 2.5), `${k} ${tie}`).toBe(1);
+    expect(hungDepthShare('trap', 'quay', 1, 0.8)).toBeLessThan(0.4);
+  });
+  it('묶은 자리 — 뗏목이 가장 덜 쓸리고, 바위 · 안벽이 더 쓸린다 · 뜸 달린 망은 파도를 탄다', () => {
+    const skin = (kind: LiveWellKind, tie?: LiveTie): number => { const S = well(kind, [GAM, WOO]); if (tie) S.tie = tie; stepLiveWell(S, { ...ENV, waveM: 1 }, 60 * 2, seeded(9)); return S.bodies[0]!.skin; };
+    const [raft, quay, rock] = (['raft', 'quay', 'rock'] as const).map((t) => skin('net', t));
+    expect(raft!).toBeGreaterThan(quay! + 5); expect(quay!).toBeGreaterThan(rock!);
+    expect(skin('float')).toBeLessThan(raft!); expect(skin('float', 'raft')).toBeCloseTo(skin('float', 'rock'), 6);
+    expect(skin('trap', 'raft')).toBeGreaterThan(skin('trap', 'quay'));
   });
   it('미끼 없는 통발 — 짧으면 드물고 하루면 절반 넘게 든다 · 죽은 것이 있으면 더 온다', () => {
     const p = (h: number, c = false): number => 1 - Math.exp(-hideoutVisitors(h, c));

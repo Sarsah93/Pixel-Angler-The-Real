@@ -3,13 +3,14 @@
  * @description 410 살림 저장소 — 살림 바칸(들고 다니는 물통) · 망태기 살림망(한 자리에서 물에 담가 둔다) · 미끼 없이 던진 통발에 맡긴 것.
  *
  * 물과 몸의 규칙은 core `simulation/LiveWell`이 맡고, 여기서는 어느 고기인지(크기표 · 산지)를 uid로 붙여 들고 실제 시간만큼 흘린다.
- *  - 바칸 · 망태기는 놀이 중 1초마다, 통발은 걷을 때 한 번에 흐른다(걷기 전에는 속을 볼 수 없다)
+ *  - 바칸 · 망태기는 놀이 중 1초마다, 던진 통발은 걷을 때 한 번에 흐른다(걷기 전에는 속을 볼 수 없다)
+ *  - 410(5) 산 것을 맡겨 발치에 매단 통발은 곁에서 언제든 들여다본다 — 열거나 넣을 때 지금까지 흘린다
  *  - 게임을 꺼 둔 동안은 흐르지 않는다(어창 신선도와 같은 약속)
  */
 
 import {
   addLiveBody, climatologySstC, createLiveWell, emptyLiveWell, fillLiveWell, liveAirMinutes, liveCount, liveLandCondition, liveLoadKg, liveWellBlock,
-  netDepthShare, particle, stepLiveWell, sunShare, type LiveBody, type LiveWellEnv, type LiveWellEvent, type LiveWellKind, type LiveWellState,
+  hungDepthShare, particle, stepLiveWell, sunShare, type LiveBody, type LiveTie, type LiveWellEnv, type LiveWellEvent, type LiveWellKind, type LiveWellState,
 } from '@tra/core';
 import type { CoolerFishInput } from './CoolerStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
@@ -17,6 +18,12 @@ import { TideForecastStore } from './TideForecastStore.js';
 
 const MIN_MS = 60_000, KST_MS = 9 * 3_600_000;
 
+/** 줄로 묶어 물에 담근 자리 */
+export interface HungSpot {
+  regionId: string; dataRegion: string;
+  /** 줄을 맞춘 때의 수심(m) · 물높이(cm) */
+  depthM: number; levelCm: number;
+}
 export interface LiveWell {
   state: LiveWellState;
   /** uid → 어느 고기인가(어창과 같은 꼴) */
@@ -24,14 +31,14 @@ export interface LiveWell {
   lastMs: number;
   /** 통발 — 제 발로 든 것을 이미 굴린 때(걷다 놓으면 그 뒤부터 다시 굴린다) */
   seenMs?: number;
+  /** 발치에 매단 통발 */
+  hung?: HungSpot;
 }
-/** 물에 담가 둔 망태기 */
-export interface PlacedNet extends LiveWell {
-  mapId: string; regionId: string; dataRegion: string;
+/** 물에 담가 둔 살림망(망태기 · 뜸 달린 것) */
+export interface PlacedNet extends LiveWell, HungSpot {
+  mapId: string;
   /** 줄을 묶은 자리(필드 px) · 망이 잠긴 자리 */
   anchorX: number; anchorY: number; x: number; y: number;
-  /** 줄을 맞춘 때의 수심(m) · 물높이(cm) */
-  depthM: number; levelCm: number;
 }
 export interface LiveWellSaveState { atMs: number; bakkan?: LiveWell; net?: PlacedNet; traps?: Record<string, LiveWell> }
 
@@ -67,6 +74,10 @@ class LiveWellStoreImpl {
   currentRegion: () => string = () => 'gangwon_sokcho';
   /** 담가 둔 망태기가 손 닿는 데 있는가(필드가 매 틀 적는다) */
   netNear = false;
+  /** 손 닿는 데 매단 통발(필드가 매 틀 적는다) */
+  nearTrap: string | null = null;
+  /** 창을 열어 보는 매단 통발 */
+  openTrap: string | null = null;
   /** 창을 열어 보는 중 — 기어 나오지 않는다 */
   watching = false;
   /** 창이 읽는 일 · 필드가 띄우는 말 */
@@ -93,8 +104,8 @@ class LiveWellStoreImpl {
     return ev;
   }
   private note(w: LiveWell, e: LiveWellEvent, names: Record<string, CoolerFishInput>): void {
-    if (w.state.kind === 'trap') return;   // 통발은 걷을 때 본다
-    const who = names[e.uid]?.nameKo ?? '', at = w.state.kind === 'net' ? '살림망' : '살림통';
+    if (w.state.kind === 'trap' && !w.hung) return;   // 던진 통발은 걷을 때 본다
+    const who = names[e.uid]?.nameKo ?? '', at = w.state.kind === 'bakkan' ? '살림통' : w.state.kind === 'trap' ? '통발' : '살림망';
     if (e.type === 'dead' && e.why) this.notes.push(`${at}의 ${particle(who, '이', '가')} ${WHY_DEAD[e.why] ?? '죽었다'}`);
     else if (e.type === 'escaped') this.notes.push(`${particle(who, '이', '가')} 살림통을 넘어 달아났다`);
     else if (e.type === 'eaten' && e.by) this.notes.push(`${particle(names[e.by]?.nameKo ?? '', '이', '가')} ${particle(who, '을', '를')} 잡아먹었다`);
@@ -109,11 +120,25 @@ class LiveWellStoreImpl {
       this.airWarned = low;
     } else if (this._bakkan) this._bakkan.lastMs = now;
     if (this.net) {
-      const drop = (this.net.levelCm - TideForecastStore.levelFor(this.net.dataRegion, now).cm) / 100;
-      if (!this.netLifted) this.net.state.depth = netDepthShare(this.net.depthM, drop);
+      const was = this.net.state.depth;
+      if (!this.netLifted) this.net.state.depth = this.depthOf(this.net, this.net, now);
+      if (was >= 0.5 && this.net.state.depth < 0.5 && !this.netLifted) this.notes.push('물이 빠져 살림망이 드러났다');
       this.events.push(...this.advance(this.net, liveEnvOf(this.net.regionId, now), now));
     }
+    const open = this.openTrap ? this.traps.get(this.openTrap) : undefined;
+    if (open) this.events.push(...this.touchTrap(open, now));
     if (this.events.length > 60) this.events.splice(0, this.events.length - 60);
+  }
+  /** 지금 잠긴 몫 */
+  private depthOf(w: LiveWell, at: HungSpot, now = Date.now()): number {
+    const kind = w.state.kind === 'bakkan' ? 'net' : w.state.kind;
+    return hungDepthShare(kind, w.state.tie ?? 'quay', at.depthM, (at.levelCm - TideForecastStore.levelFor(at.dataRegion, now).cm) / 100);
+  }
+  /** 매단 통발을 지금까지 흘린다 */
+  private touchTrap(w: LiveWell, now = Date.now()): LiveWellEvent[] {
+    if (!w.hung) return [];
+    w.state.depth = this.depthOf(w, w.hung, now);
+    return this.advance(w, liveEnvOf(w.hung.regionId, now), now);
   }
   /** 창이 가져가는 일(먹물 · 잡아먹힘 …) */
   takeEvents(): LiveWellEvent[] { return this.events.splice(0); }
@@ -138,7 +163,7 @@ class LiveWellStoreImpl {
   put(w: LiveWell, f: CoolerFishInput, vigor: number): LivePutResult {
     const why = this.canPut(w, f);
     if (why !== 'ok') return why;
-    if (w.state.kind !== 'trap') this.sync();
+    if (w.hung) this.touchTrap(w); else if (w.state.kind !== 'trap') this.sync();
     const { scuff, ...fish } = f, b = addLiveBody(w.state, { id: f.speciesId, cm: f.lengthCm, g: f.weightG, vigor, skin: scuff });
     w.cargo[b.uid] = fish;
     return 'ok';
@@ -157,13 +182,14 @@ class LiveWellStoreImpl {
     return (w?.state.bodies ?? []).filter((b) => !b.dead && w!.cargo[b.uid]).map((body) => ({ uid: body.uid, body, fish: w!.cargo[body.uid]! }));
   }
 
-  // ── 망태기 ──
+  // ── 살림망(망태기 · 뜸 달린 것) ──
   netLifted = false;
-  hang(at: Omit<PlacedNet, keyof LiveWell | 'levelCm'>): PlacedNet {
+  hang(kind: 'net' | 'float', tie: LiveTie, at: Omit<PlacedNet, keyof LiveWell | 'levelCm'>): PlacedNet {
     const now = Date.now();
     this.netLifted = false;
-    this.net = { ...newWell('net', liveEnvOf(at.regionId, now), now), ...at, levelCm: TideForecastStore.levelFor(at.dataRegion, now).cm };
-    this.net.state.depth = netDepthShare(at.depthM, 0);
+    this.net = { ...newWell(kind, liveEnvOf(at.regionId, now), now), ...at, levelCm: TideForecastStore.levelFor(at.dataRegion, now).cm };
+    this.net.state.tie = tie;
+    this.net.state.depth = this.depthOf(this.net, this.net, now);
     return this.net;
   }
   /** 들어 올리기 · 줄 내리기(내리면 지금 물높이에 다시 맞춘다) */
@@ -173,7 +199,7 @@ class LiveWellStoreImpl {
     if (up) { n.state.depth = 0.32; return; }
     n.levelCm = TideForecastStore.levelFor(n.dataRegion).cm;
     if (depthNowM != null) n.depthM = depthNowM;
-    n.state.depth = netDepthShare(n.depthM, 0);
+    n.state.depth = this.depthOf(n, n);
   }
   /** 망태기를 걷는다 — 안이 비어야 한다 */
   unhang(): boolean { if (!this.net || liveCount(this.net.state)) return false; this.net = null; this.netLifted = false; return true; }
@@ -185,8 +211,8 @@ class LiveWellStoreImpl {
     for (const { well, uid } of picks) if (well.cargo[uid]) this.put(w, well.cargo[uid]!, 50);
     return next.well.cargo[next.uid] ? this.canPut(w, next.well.cargo[next.uid]!) : 'weak';
   }
-  /** 옮겨 담는다. 들어가지 않는 것은 있던 통에 그대로 둔다 */
-  loadTrap(trapId: string, regionId: string, picks: readonly LiveKeepPick[]): number {
+  /** 옮겨 담는다. 들어가지 않는 것은 있던 통에 그대로 둔다. at = 발치에 매단 자리(던진 통발은 없다) */
+  loadTrap(trapId: string, regionId: string, picks: readonly LiveKeepPick[], at?: Omit<HungSpot, 'levelCm'> & { tie: LiveTie }): number {
     const now = Date.now(), w = newWell('trap', liveEnvOf(regionId, now), now);
     for (const { well, uid } of picks) {
       const fish = well.cargo[uid];
@@ -194,6 +220,7 @@ class LiveWellStoreImpl {
       const got = this.take(well, uid);
       if (got) this.put(w, { ...got.fish, scuff: got.body.skin }, got.body.vigor - 6);   // 물 밖을 건너는 동안 조금 지친다
     }
+    if (at) { const { tie, ...spot } = at; w.state.tie = tie; w.hung = { ...spot, levelCm: TideForecastStore.levelFor(at.dataRegion, now).cm }; w.state.depth = this.depthOf(w, w.hung, now); }
     this.traps.set(trapId, w);
     return w.state.bodies.length;
   }
@@ -223,7 +250,7 @@ class LiveWellStoreImpl {
     if (s.net) this.net = wake(s.net);
     for (const [id, w] of Object.entries(s.traps ?? {})) this.traps.set(id, wake(w));
   }
-  resetAll(): void { this._bakkan = null; this.net = null; this.netLifted = false; this.traps.clear(); this.events = []; this.notes = []; this.airWarned = false; this.watching = false; }
+  resetAll(): void { this._bakkan = null; this.net = null; this.netLifted = false; this.traps.clear(); this.nearTrap = this.openTrap = null; this.events = []; this.notes = []; this.airWarned = false; this.watching = false; }
 
   /** 하네스 — 그만큼 지난 셈 친다(분) */
   devSkip(min: number): void { for (const w of [this._bakkan, this.net, ...this.traps.values()]) if (w) w.lastMs -= min * MIN_MS; this.sync(); }

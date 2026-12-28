@@ -284,9 +284,9 @@ export { blindSideStain } from './rules/BlindSideStain.js';   // 410(5) 넙치�
 // 410 살림통 · 살림망
 export {
   LIVE_WELLS, liveKindOf, liveTraitsOf, oxygenSaturation, createLiveWell, liveLoadKg, liveCount, liveWellBlock, addLiveBody, fillLiveWell, emptyLiveWell,
-  stepLiveWell, liveOxygenNeed, liveAirMinutes, vigorOnCatch, liveLandCondition, scuffSellMult, netDepthShare, sunShare,
+  stepLiveWell, liveOxygenNeed, liveAirMinutes, vigorOnCatch, liveLandCondition, scuffSellMult, hungDepthShare, sunShare,
 } from './simulation/LiveWell.js';
-export type { LiveWellKind, LiveWellSpec, LiveDeathCause, LiveTraits, LiveBody, LiveWellState, LiveWellEnv, LiveWellEvent } from './simulation/LiveWell.js';
+export type { LiveTie, LiveWellKind, LiveWellSpec, LiveDeathCause, LiveTraits, LiveBody, LiveWellState, LiveWellEnv, LiveWellEvent } from './simulation/LiveWell.js';
 export type { TrapCatchKind, TrapWeightHint } from './rules/TrapHandling.js';
 export { TRAP_SINKERS, trapSinkerOf, trapSinkerByItem, trapNeedsSinker, trapHoldSpeed, waveBottomSpeed, trapDriftShare, trapDriftRisk } from './rules/TrapSinker.js';   // 409(13) 통발 추
 export type { TrapSinkerId, TrapSinkerSpec, TrapDriftInput } from './rules/TrapSinker.js';

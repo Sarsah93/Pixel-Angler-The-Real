@@ -53,6 +53,12 @@ description: Pixel Angler 작업 기록·문서 체계 (docs/wiki 4층 — 구�
    - 원본은 `docs/artifacts/*.html`을 고쳐 발행한다(세션 scratchpad는 사라진다). 발행 전 `node tools/check_artifact_page.cjs`로
      넘침 · 겹침 · pageerror 0과 밝음 · 어두움 · 폰 폭 스크린샷을 본다. 워크로그 §8에 네 주소와 판(Version)을 적는다.
 
+## 2-1. 작업하는 동안 — 현황판 (410(5) 사용자 지시)
+
+사용자는 밖에 있거나 잘 때 **작업 현황판** 아티팩트로 진행을 본다. 하위 에이전트 · 2분 넘는 백그라운드 명령을 띄우고 끝낼 때,
+단계가 넘어갈 때, 답을 기다리며 차례를 마칠 때 `node tools/work_board.cjs`로 기록을 고쳐 올린다.
+주소와 절차는 `docs/artifacts/README.md` §2-d. 끝난 것을 확인하기 전에 「끝남」으로 적지 않는다.
+
 ## 3. 8절 양식 — 각 절이 답해야 하는 것
 
 | 절 | 반드시 담을 것 |
