@@ -50,7 +50,9 @@ export function makeTrapSpace(S) {
     } else if (S.type === 'pot') {
       const r = Math.hypot(y - S.cy, z), u = (x + S.L / 2) / S.L;
       const R = S.profile(Math.max(0, Math.min(1, u)));
-      d = Math.min(R - r, x + S.L / 2);
+      // 비탈진 벽(단지 밑동)은 반지름 차보다 가깝다 — 비탈만큼 줄인다(팔이 밑구멍 둘레로 비쳤다)
+      const u0 = Math.max(0, u - 0.01), u1 = Math.min(1, u + 0.01), sl = u1 > u0 ? (S.profile(u1) - S.profile(u0)) / ((u1 - u0) * S.L) : 0;
+      d = Math.min((R - r) / Math.hypot(1, Math.max(-4, Math.min(4, sl))), x + S.L / 2);
       if (!open) d = Math.min(d, S.L / 2 - 0.03 - x);
     } else d = 9;
     return d;

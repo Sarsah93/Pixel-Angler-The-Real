@@ -17,8 +17,6 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** 마디가 벽 · 바닥에 밀려 쉬는 자세에서 벗어날 수 있는 몫 — 넘으면 무릎이 앞뒤로 꺾여 보인다(409(5)) */
-const ROLL_LIM = 0.8;
 /** 엉덩이가 쉬는 방향에서 앞뒤로 도는 몫 ±66° — 목표가 몸 반대편이면 다리가 몸 밑을 지났다(409(5)) */
 const YAW_LIM = 1.15;
 
@@ -34,18 +32,12 @@ export function createLegIK(THREE, joints, kneeIdx) {
   const L1 = pHip.distanceTo(pKnee), L2 = pKnee.distanceTo(pTip);
   const kt = knee.worldToLocal(new THREE.Vector3().setFromMatrixPosition(tip.matrixWorld)), beta0 = Math.atan2(kt.y, kt.x);
   const rest = joints.map((j) => j.rotation.clone()), hy = rest[0].y;
-  const relax = (f) => {
-    for (let k = 1; k < joints.length; k++) {
-      const r = joints[k].rotation, q = rest[k];
-      r.x += (q.x - r.x) * f; r.y += (q.y - r.y) * f; if (k !== kneeIdx || f === 1) r.z += (q.z - r.z) * f;
-      r.x = q.x + clamp(r.x - q.x, -ROLL_LIM, ROLL_LIM); r.y = q.y + clamp(r.y - q.y, -ROLL_LIM, ROLL_LIM);
-    }
-  };
+  const straighten = () => { for (let k = 1; k < joints.length; k++) joints[k].rotation.copy(rest[k]); };
   return {
     fr, rest: pTip, reach: L1 + L2,
-    /** 몸 틀 목표로 — 벽을 피해 둔 몫은 박자마다 35%씩만 되돌린다(한 번에 지우면 다리가 통발 벽을 뚫는다) */
+    /** 몸 틀 목표로 — 벽 · 다른 몸을 피한 몫은 여기 없다(충돌 풀이가 이 자세 위에 따로 얹는다 — `creatureCollide`) */
     solve(T) {
-      relax(0.35);
+      straighten();
       const dx = T.x - pHip.x, dz = T.z - pHip.z, dy = T.y - pHip.y, raw = Math.atan2(-dz, dx), yaw = hy + clamp(wrapPi(raw - hy), -YAW_LIM, YAW_LIM);
       const d = Math.hypot(dx, dz) * Math.max(0.2, Math.cos(yaw - raw)), D = clamp(Math.hypot(d, dy), Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
       const up = Math.acos(clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1)), bend = Math.acos(clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1));
@@ -58,9 +50,7 @@ export function createLegIK(THREE, joints, kneeIdx) {
       return D < (L1 + L2) * 0.96 && D > Math.abs(L1 - L2) * 1.05 && Math.abs(wrapPi(Math.atan2(-dz, dx) - hy)) < YAW_LIM;
     },
     /** 쉬는 자세 그대로(헤엄 · 집힌 때) */
-    reset() { relax(1); hip.rotation.copy(rest[0]); },
-    /** 충돌 풀이 뒤 — 비틀림 한계만 */
-    clampTwist() { relax(0); for (let k = 1; k < joints.length; k++) joints[k].userData.pq?.copy(joints[k].quaternion); },
+    reset() { straighten(); hip.rotation.copy(rest[0]); },
   };
 }
 

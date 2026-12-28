@@ -218,7 +218,7 @@ export function createCreatureFactory(env) {
       const mp = pivot(body, [sd * 0.55 * s, -0.55 * s, Z(C.half[0][1]) - 0.6 * s]); MOUTH.push(mp);
       sculpt(mp, [-0.6 * s, -1.4 * s, -0.3, 0.6 * s, 0.2, 0.3], (x, y, z) => Math.abs(x) <= 0.45 * s && y <= 0 && y >= -1.2 * s && Math.abs(z) <= 0.12 * s + VS * 0.3, () => C.col.belly);
     }
-    const P = { legs: [], dact: [], claws: [], swim: [] }, cs = s * C.clawScale, ls = s * C.legScale;
+    const clawChains = [], P = { legs: [], dact: [], claws: [], swim: [] }, cs = s * C.clawScale, ls = s * C.legScale;
     for (const sd of [-1, 1]) {
       const side = (a) => (sd > 0 ? -a : -(Math.PI - a));
       // 409(2) 집게 — 몸 앞에 접는다(긴마디는 앞 · 바깥 → 앞마디는 안쪽으로 꺾고 → 손바닥은 안쪽을 본다 · 두 손가락이 입 앞에서 마주한다).
@@ -236,6 +236,9 @@ export function createCreatureFactory(env) {
       // 409(7) 두 집게 손가락 끝은 몸 가운데 줄을 넘지 않는다 — 집게가 큰 민꽃게는 끝이 X자로 엇갈려 서로를 뚫었다
       const inX = () => { root.updateMatrixWorld(true); let m = 1e9; for (const f of [fix, dac]) m = Math.min(m, sd * body.worldToLocal(new THREE.Vector3().setFromMatrixPosition(f[1].matrixWorld)).x); return m; };
       for (let g = 0; g < 24 && inX() < 0.45 * s; g++) ch[1].rotation.y += sd * 0.04;
+      // 409(11) 충돌 점 줄 = 어깨 → 팔목 → 손바닥 → 손가락 끝 하나. 벽 · 다른 몸에 밀려도 관절마다 정한 몫까지만 돈다(등 뒤로 넘어가거나 서로 꼬이지 않는다)
+      const end = pivot(ch[3], [2.6 * cs, 0, 0]), chain = [ch[0], ch[1], ch[2], end];
+      [0.45, 0.4, 0.35, 0].forEach((l, k) => { chain[k].userData.lim = l; }); clawChains.push(chain);
       // 409(7) 걷는 다리 셋은 부채처럼 벌린다(앞다리는 앞 · 옆, 가운데는 옆, 뒷다리는 뒤 · 옆) — 모두 옆 · 뒤로 뻗어 집게 무게가 발 밖에 있었다(앞으로 고꾸라질 자세)
       [[0.8, 1.2], [0.12, -0.4], [-0.45, -1.9]].forEach(([a, z], i) => {
         const lg = limb(body, [sd * hw * 0.61, -0.5 * s, z * s], [0, side(a), 0.3], [
@@ -257,8 +260,8 @@ export function createCreatureFactory(env) {
     for (const L of P.legs) L.ik = createLegIK(THREE, L.joints, 1);
     // 옆걸음 — 이웃 다리 · 맞은편 다리가 번갈아(세 발씩). 헤엄다리(노)는 걸을 때 딛지 않는다
     const gait = createLegGait(THREE, root, P.legs, { sideways: true, duty: 0.62, lift: 0.85 * ls, sole: VS * 0.6, offset: (L) => ((L.i + (L.sd > 0 ? 0 : 1)) % 2) * 0.5 + L.i * 0.05 });
-    const swimOsc = osc();
-    return { root, body, rad: C.width * 0.95, walkV: C.width * 0.9, swimV: C.width * 2.2, canSwim: true, sideways: true, pinchy: true, parts: P, legs: P.legs, gait, clampTwist: () => { for (const L of P.legs) L.ik.clampTwist(); },
+    const swimOsc = osc(); let raise = 0, faceTo = 0;
+    return { root, body, rad: C.width * 0.95, walkV: C.width * 0.9, swimV: C.width * 2.2, canSwim: true, sideways: true, pinchy: true, parts: P, legs: P.legs, gait, clawChains,
       anim(t, M, dt) {
         const idle = 1 - Math.max(M.walk, M.swim);
         gait.update(dt, M.swim < 0.5 && !M.held);
@@ -266,9 +269,11 @@ export function createCreatureFactory(env) {
         const sp = swimOsc(t, 3 + M.swim * 14 + (M.held ? 8 : 0));
         for (const S of P.swim) { S.hip.rotation.y = S.by + Math.sin(sp + S.sd) * (0.12 + M.swim * 0.45 + (M.held ? 0.3 : 0)); S.hip.rotation.z = S.bz + M.swim * 0.5; S.pad.rotation.x = Math.sin(sp + S.sd + 1) * (M.swim + (M.held ? 0.6 : 0)) * 0.9; }
         // 집게 — 놀라면 쳐들고, 손이 오는 쪽을 마주 본다(face = 몸 좌표 방향 각)
-        P.claws.forEach((Cl) => { Cl.j.rotation.z = Cl.bz + M.startle * 0.7 + M.swim * 0.2; Cl.j.rotation.y = Cl.by + Cl.sd * M.startle * 0.45 + (M.face ?? 0) * 0.3 * M.startle; });   // 위협 — 쳐들고 벌린다
-        P.dact.forEach((d, i) => { d.rotation.z = -0.02 + 0.16 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7)) * idle + M.startle * 0.6; });
-        body.position.y = C.bodyY + (C.berried ? 0.9 * s : 0) + M.startle * 0.6 * s - M.swim * 0.2 * s; body.rotation.x = M.swim * 0.15;   // 알 밴 암컷은 알 뭉치만큼 몸을 든다(알이 바닥에 묻혔다)
+        // 409(11) 쳐드는 데 0.2초쯤 걸린다 — 놀람 값이 그대로 자세가 되면 손이 나타나는 틀에 집게가 순간 이동했다
+        const ek = Math.min(1, Math.max(0, dt ?? 0) * 9); raise += (M.startle - raise) * ek; faceTo += ((M.face ?? 0) - faceTo) * ek;
+        P.claws.forEach((Cl) => { Cl.j.rotation.z = Cl.bz + raise * 0.7 + M.swim * 0.2; Cl.j.rotation.y = Cl.by + Cl.sd * raise * 0.45 + faceTo * 0.3 * raise; });   // 위협 — 쳐들고 벌린다
+        P.dact.forEach((d, i) => { d.rotation.z = -0.02 + 0.16 * (0.5 + 0.5 * Math.sin(t * 1.4 + i * 1.7)) * idle + raise * 0.6; });
+        body.position.y = C.bodyY + (C.berried ? 0.9 * s : 0) + raise * 0.6 * s - M.swim * 0.2 * s; body.rotation.x = M.swim * 0.15;   // 알 밴 암컷은 알 뭉치만큼 몸을 든다(알이 바닥에 묻혔다)
         blinkEyes(EYES, t, M.startle); MOUTH.forEach((m, i) => { m.rotation.x = Math.sin(t * 9 + i * 1.6) * 0.35; });
       } };
   }
@@ -295,12 +300,13 @@ export function createCreatureFactory(env) {
     sculpt(inner, [-1.5, -0.6, -1.3, 1.5, 0.6, 1.3], (x, y, z) => inPoly(x, z, poly) && y <= 0.32 * clamp(1 - (x / 1.4) ** 2 - (z / 1.3) ** 2, 0, 1) + 0.08 && y >= -0.3 * clamp(1 - (x / 1.3) ** 2 - (z / 1.2) ** 2, 0, 1) - 0.06,
       (x, y, z, ox, oy) => (oy < 0 || y < -0.02 ? 0xe2d6b2 : (artAvg(art, 0.5 + x / (Pw * K), 0.505 - z / (Ph * K), VS / (Pw * K), VS / (Ph * K)) ?? 0xbc9c58)));
     const bnd = (t, n) => (Math.floor(t * n) % 2 ? band[0] : band[1]);
-    const P = { legs: [], claws: [] };
+    const clawChains = [], P = { legs: [], claws: [] };
     for (const sd of [-1, 1]) {
       const side = (a) => (sd > 0 ? -a : -(Math.PI - a));
       EYES.push(limb(inner, [sd * 0.22, 0.2, 1.05], [0, -Math.PI / 2 + sd * 0.3, 0.5], [[0.18, 0.06, 0.06, 0.06, 0.06, null, (t) => (t > 0.5 ? 0x101010 : 0x6a5634)]])[0]);
       const ch = limb(inner, [sd * 0.75, 0.0, 0.8], [0, side(0.9), 0.25], [[0.7, 0.12, 0.14, 0.13, 0.15, null, () => 0x8a6a4a], [0.5, 0.15, 0.18, 0.22, 0.26, [0, -sd * 1.3, 0.1], (t, y, z) => spots(t, y, z, 0xb38f68, 0x7a2a2a, 0.75)]]);
       P.claws.push({ j: ch[0], bz: ch[0].rotation.z });
+      const chain = [ch[0], ch[1], pivot(ch[2], [0.38, 0, 0])]; [0.45, 0.4, 0].forEach((l, k) => { chain[k].userData.lim = l; }); clawChains.push(chain);
       limb(ch[2], [0, -0.06, 0], [0, -sd * 0.3, -0.05], [[0.38, 0.09, 0.1, 0.03, 0.03, null, () => 0xf2e2b6]]);
       limb(ch[2], [0, 0.08, 0], [0, -sd * 0.3, 0.22], [[0.38, 0.09, 0.1, 0.03, 0.03, null, () => 0xf2e2b6]]);
       [[0.15, 0.55], [-0.15, 0.15], [-0.45, -0.25], [-0.75, -0.6]].forEach(([a, z], i) => {
@@ -311,7 +317,7 @@ export function createCreatureFactory(env) {
     VS = vs0;
     for (const L of P.legs) L.ik = createLegIK(THREE, L.joints, 1);
     const gait = createLegGait(THREE, root, P.legs, { sideways: true, duty: 0.6, lift: 0.3 * s, sole: VS * 0.6, offset: (L) => ((L.i + (L.sd > 0 ? 0 : 1)) % 2) * 0.5 + L.i * 0.04 });
-    return { root, body, gait, clampTwist: () => { for (const L of P.legs) L.ik.clampTwist(); }, rad: widthCm * 1.3, walkV: widthCm * 1.2, swimV: widthCm, canSwim: false, sideways: true, pinchy: true, legs: P.legs,
+    return { root, body, gait, clawChains, rad: widthCm * 1.3, walkV: widthCm * 1.2, swimV: widthCm, canSwim: false, sideways: true, pinchy: true, legs: P.legs,
       anim(t, M, dt) {
         gait.update(dt, !M.held);
         if (M.held) for (const L of P.legs) { const ph = t * 12 + (L.i % 2 ? Math.PI : 0) + (L.sd > 0 ? 0 : Math.PI); L.ik.reset(); L.hip.rotation.y += Math.sin(ph) * 0.18; L.hip.rotation.z += Math.max(0, Math.cos(ph)) * 0.25; }   // 집힌 게는 허공을 휘젓는다
@@ -502,7 +508,7 @@ export function createCreatureFactory(env) {
      * 409(5) 단단한 것 지킴 — push(관절 세상 자리, 굵기, 밀 몫 out)가 참이면 그 관절을 밀 몫만큼 옮기도록 앞 마디를 돌린다.
      * 바구니 바닥만 보던 팔이 테두리 벽을 뚫고 나갔다(사용자 스크린샷) — 벽 · 바닥 · 바깥 땅을 다 본다. 마디마다 한 틀 0.35rad 상한(튐 막기)
      */
-    const sgW = new THREE.Vector3(), sgP = new THREE.Vector3();
+    const sgW = new THREE.Vector3(), sgP = new THREE.Vector3(), sgQ = new THREE.Quaternion(), sgR = new THREE.Quaternion(), sgS = new THREE.Quaternion(), sgI = new THREE.Quaternion();
     function solidGuard(push) {
       root.updateMatrixWorld(true);
       const sc = root.getWorldScale(fgB).y;
@@ -511,9 +517,11 @@ export function createCreatureFactory(env) {
         A.joints[i].getWorldPosition(fgA);
         if (!push(fgA, A.R[i] * sc, sgP)) continue;
         const fr = i === 0 ? A.base : A.joints[i - 1];
-        const tl = fr.worldToLocal(sgW.copy(fgA).add(sgP)).normalize();
-        fr.rotation.y += clamp(Math.atan2(-tl.z, tl.x), -0.35, 0.35);
-        fr.rotation.z += clamp(Math.asin(clamp(tl.y, -1, 1)), -0.35, 0.35);
+        // 409(11) 앞 관절에서 본 방향을 세상에서 돌린다 — 오일러 각 둘에 더하면 돌아 누운 관절은 엉뚱한 쪽으로 돌아, 바닥에 눕힌 팔이 틀마다 들려 허공에 섰다
+        fr.getWorldPosition(fgB); const to = sgW.copy(fgA).add(sgP).sub(fgB).normalize(), from = fgA.sub(fgB).normalize(), ang = Math.acos(clamp(from.dot(to), -1, 1));
+        if (ang < 1e-5) continue;
+        sgQ.setFromUnitVectors(from, to); if (ang > 0.35) sgQ.slerp(sgI, 1 - 0.35 / ang);
+        fr.parent.getWorldQuaternion(sgR); fr.quaternion.premultiply(sgS.copy(sgR).invert().multiply(sgQ).multiply(sgR));
         fr.updateMatrixWorld(true);
         n++;
       }
@@ -813,7 +821,7 @@ export function createCreatureFactory(env) {
       const r = rad(x), s = clamp(x / E.len, 0, 1);
       return (y / r) ** 2 + (z / (r * E.flat)) ** 2 <= 1 || (Math.abs(z) <= VS * 0.55 && ((s > E.dorsal && y > 0 && y <= r + E.finH * E.finProf(s)) || (s > E.anal && y < 0 && y >= -r - E.finH * E.finProf(s))));
     }, (x, y, z) => { const r = rad(x); return E.color(clamp(x / E.len, 0, 1), y / r, z / r, x); }, (x) => { const r = rad(x), s = clamp(x / E.len, 0, 1); return [r, r * E.flat, s > E.anal ? r + E.finH * clamp(E.finProf(s), 0, 1) : r]; });
-    if (E.head) E.head(head, E.maxR * E.prof(0));
+    if (E.head) E.head(head, E.maxR * E.prof(0), E, joints, segL);
     joints.forEach((n) => { n.rotation.y = n.userData.by; });
     const tube = createSmoothTube(THREE, { root, frames, end: joints[N - 1], segL, vs: VS, meshes });
     attachSmoothTubes(root, [tube]);
@@ -883,14 +891,24 @@ export function createCreatureFactory(env) {
         if (M.knot > 0 && E.slime) { const w = clamp(M.knot / 0.14, 0, 1); knotPose(clamp((M.knot - 0.14) / 0.86, 0, 1), w * w * (3 - 2 * w)); }
       } };
   }
+  /** 입 줄(주둥이에서 눈 뒤까지) · 아가미 구멍(가슴지느러미 바로 앞) */
+  const eelFace = (s, yy) => (s < 0.085 && yy < -0.12 && yy > -0.38 ? 0x3a2c24 : s > 0.128 && s < 0.143 && yy < 0.25 && yy > -0.6 ? 0x3a3428 : null);
   const CONGER = { backs: true, lift: 0.12, len: 60, maxR: 2.0, flat: 0.85, finH: 0.8, dorsal: 0.2, anal: 0.42, prof: (s) => (s < 0.06 ? 0.55 + s * 7 : 1 - Math.max(0, s - 0.35) * 1.25), finProf: (s) => Math.min(1, (s - 0.2) * 3), rest: (u) => Math.sin(u * 7) * 0.16, coilOnStartle: 0.6,
-    color: (s, yy, zz, x) => (yy < -0.35 ? 0xe2ddc8 : Math.abs(yy) < 0.2 && Math.abs(Math.abs(zz) - 0.85) < 0.3 && Math.floor(x / 1.6) % 2 === 0 ? 0xf0ece0 : yy > 1.05 ? 0x3a3428 : 0x7a6a48) };
-  const PIKE = { ...CONGER, len: 70, maxR: 1.9, color: (s, yy) => (yy < -0.35 ? 0xe8e4d4 : yy > 1.0 ? 0x5a5a4a : 0x9a9a7a) };
+    color: (s, yy, zz, x) => eelFace(s, yy) ?? (yy < -0.35 ? 0xe2ddc8 : Math.abs(yy) < 0.2 && Math.abs(Math.abs(zz) - 0.85) < 0.3 && Math.floor(x / 1.6) % 2 === 0 ? 0xf0ece0 : yy > 1.05 ? 0x3a3428 : 0x7a6a48) };
+  const PIKE = { ...CONGER, len: 70, maxR: 1.9, color: (s, yy) => eelFace(s, yy) ?? (yy < -0.35 ? 0xe8e4d4 : yy > 1.0 ? 0x5a5a4a : 0x9a9a7a) };
   const HAG = { len: 45, maxR: 1.9, flat: 1, finH: 0.6, dorsal: 0.75, anal: 0.8, slime: true, prof: (s) => (s < 0.05 ? 0.75 + s * 5 : 1 - Math.max(0, s - 0.7) * 1.6), finProf: (s) => Math.min(1, (s - 0.75) * 5), rest: (u) => 0.32 + Math.sin(u * 5) * 0.08, coilOnStartle: 1.2,
     color: (s, yy, zz, x) => (yy < -0.5 ? 0xb89aa8 : Math.abs(yy + 0.1) < 0.18 && Math.abs(Math.abs(zz) - 0.95) < 0.25 && Math.floor(x / 1.2) % 3 === 0 ? 0xe8dcdc : 0x8a6a80) };
-  const eelHead = (dark, barbels) => (j, r) => {
-    if (barbels) { for (let b = 0; b < 6; b++) { const a = (b / 6) * Math.PI * 2; limb(j, [-r * 0.6, Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5], [0, Math.PI + Math.cos(a) * 0.4, Math.sin(a) * 0.4], [[r * 0.6, 0.14, 0.14, 0.08, 0.08, null, () => 0xc8a8b8]]); } return; }
-    for (const sd of [-1, 1]) { const e = pivot(j, [r * 0.8, r * 0.35, sd * r * 0.7]); sculpt(e, [-0.6, -0.6, -0.6, 0.6, 0.6, 0.6], (x, y, z) => x * x + y * y + z * z <= 0.42 ** 2, () => dark); }
+  const eelHead = (dark, barbels) => (j, r, E, joints, segL) => {
+    if (barbels) { for (let b = 0; b < 6; b++) { const a = (b / 6) * Math.PI * 2; limb(j, [r * 0.1, Math.sin(a) * r * 0.5, Math.cos(a) * r * 0.5], [0, Math.PI + Math.cos(a) * 0.4, Math.sin(a) * 0.4], [[r * 0.6, 0.14, 0.14, 0.08, 0.08, null, () => 0xc8a8b8]]); } return; }
+    // 409(11) 어느 쪽이 머리인지 한눈에 — 큰 눈(흰 테 + 검은 눈동자) · 뒤로 누운 가슴지느러미 한 쌍(입 · 아가미 줄은 몸 색에)
+    const eR = Math.max(0.42, E.maxR * 0.3), ex = r * 1.5, rx = E.maxR * E.prof(ex / E.len);
+    for (const sd of [-1, 1]) {
+      const e = pivot(j, [ex, rx * 0.42, sd * rx * E.flat * 0.55]);
+      sculpt(e, [-eR - 0.3, -eR - 0.3, -eR - 0.3, eR + 0.3, eR + 0.3, eR + 0.3], (x, y, z) => x * x + y * y + z * z <= eR * eR, (x, y, z) => (x * x + y * y <= (eR * 0.62) ** 2 && z * sd > 0 ? dark : 0xe8dca8));
+      const fx = E.len * 0.15, fi = Math.floor(fx / segL), rf = E.maxR * E.prof(0.15), L = E.maxR * 1.25;
+      const f = pivot(joints[fi - 1] ?? j, [fx - fi * segL, -rf * 0.05, sd * rf * E.flat * 0.9], [0, -sd * 0.42, 0]);
+      sculpt(f, [0, -L * 0.45, -VS * 0.5, L, L * 0.45, VS * 0.5], (x, y, z) => Math.abs(z) < VS * 0.5 && Math.abs(y) <= L * 0.42 * Math.sin(Math.PI * clamp(0.12 + x / L * 0.8, 0, 1)), (x, y) => (Math.floor(y / VS) % 2 === 0 ? 0x4a4434 : 0x5e5642));
+    }
   };
 
   /* ════ 물고기 — 409(2) 해부 함수 하나로 빚는다(회뜨기 3D와 같은 바탕 — 백로그 FZ) ════

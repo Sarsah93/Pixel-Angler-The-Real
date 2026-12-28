@@ -20,7 +20,10 @@ export function makeColliderRig(THREE, vox, opts = {}) {
   const inChain = new Set();
   // 갈래가 셋 이상인 관절(등딱지 · 몸통 · 머리)은 사슬이 아니라 몸이다 — 그 아래 줄부터 사슬
   const kids = (g) => g.children.filter((q) => q.isGroup).length;
+  // 409(11) 집게 — 손가락 둘이 손바닥에서 갈라져 한 집게가 사슬 둘로 세어졌다(서로 다른 쪽으로 돌려 떨고 · 손가락 관절까지 꺾였다). 만든 쪽이 정한 줄 하나로
+  for (const ch of vox.clawChains ?? []) { chains.push(ch); ch[0].traverse((q) => inChain.add(q)); }
   for (const leaf of leaves) {
+    if (inChain.has(leaf)) continue;
     const ch = [];
     let g = leaf, ok = false;
     while (g && g !== root) {
@@ -47,6 +50,8 @@ export function makeColliderRig(THREE, vox, opts = {}) {
     }
     return best || 0.3;
   }
+  /** 겹치지 않는 관절 목록 */
+  const uniq = [...new Set(chains.flat())];
   const rig = chains.map((ch) => ({ joints: ch, r: ch.map((g, i) => (i === 0 ? thick(g) : thick(ch[i - 1]))) }));
 
   // 몸통 상자(몸통 좌표 cm)
@@ -105,13 +110,16 @@ export function makeColliderRig(THREE, vox, opts = {}) {
 
   /**
    * 다리 · 팔 · 마디를 빈 공간 안으로. frame = 통발 몸(공간 좌표계) · obstacles = 다른 생물 몸통 점(세상).
-   * smooth(0~1) — 지난 틀에 풀어 둔 자세에서 이번 결과로 그만큼만 옮긴다(매 틀 처음부터 풀어 자세가 튀는 것을 막는다 · 0 = 끔).
+   * 409(11) 자세 = 움직임(걸음 · 몸짓)이 정한 자세 + 피한 몫. 피한 몫만 smooth(0~1)로 부드럽게 옮기고 한계(`userData.lim`)를 둔다.
+   * 예전에는 자세를 통째로 늦춰 디딘 발이 7cm씩 뒤처졌고, 되돌리는 코드가 없는 집게 관절은 비틀림이 180°까지 쌓였다.
+   * 문어(opts.stateful)는 팔이 제 자세를 이어 가니 지난 틀 자세에서 그만큼만 옮긴다.
    * @returns {{ contacts: number, hooked: number, tips: number }}
    */
   function solveLimbs(space, frame, open, obstacles, iters = 2, smooth = 0) {
     root.updateMatrixWorld(true);
     const s = wsc(), tipOut = space.meshy ? 0.007 : 0;
     let contacts = 0, hooked = 0;
+    if (!opts.stateful) { undo(); uniq.forEach(keep); root.updateMatrixWorld(true); }
     for (let it = 0; it < iters; it++) {
       for (const R of rig) {
         const J = R.joints, n = J.length;
@@ -140,7 +148,18 @@ export function makeColliderRig(THREE, vox, opts = {}) {
         }
       }
     }
-    if (smooth > 0) {
+    if (!opts.stateful) {
+      for (const g of uniq) {
+        const u = g.userData;
+        qPi.copy(u.qa).invert().multiply(g.quaternion);
+        if (u.corr) u.corr.slerp(qPi, smooth > 0 ? smooth : 1); else u.corr = qPi.clone();
+        const a = 2 * Math.acos(Math.min(1, Math.abs(u.corr.w))), lim = u.lim ?? 1;
+        if (a > lim) u.corr.slerp(qPi.identity(), 1 - lim / a);
+        g.quaternion.copy(u.qa).multiply(u.corr);
+        (u.qo ??= new THREE.Quaternion()).copy(g.quaternion);
+      }
+      root.updateMatrixWorld(true);
+    } else if (smooth > 0) {
       for (const R of rig) for (const g of R.joints) {
         const pq = g.userData.pq;
         if (pq) { pq.slerp(g.quaternion, smooth); g.quaternion.copy(pq); } else g.userData.pq = g.quaternion.clone();
@@ -200,12 +219,19 @@ export function makeColliderRig(THREE, vox, opts = {}) {
     return out;
   }
 
+  /** 피한 몫을 걷어 움직임이 정한 자세로 — 움직임을 돌리기 전에 부른다(한 축만 고치는 몸짓에 피한 몫이 섞여 쌓이지 않게) */
+  // 오일러 각도 그대로 되돌린다 — 쿼터니언에서 다시 푼 각도는 90°를 넘는 관절(왼 집게)에서 x · z가 180°로 갈려, 한 축만 고치는 몸짓이 집게를 뒤집었다
+  function undo() { if (!opts.stateful) for (const g of uniq) { const u = g.userData; if (u.qo && g.quaternion.equals(u.qo)) g.rotation.copy(u.ea); u.qo = null; } }
+  /** 움직임이 정한 자세를 적어 둔다 */
+  function keep(g) { const u = g.userData; (u.qa ??= new THREE.Quaternion()).copy(g.quaternion); (u.ea ??= new THREE.Euler()).copy(g.rotation); }
+
   /** 다른 자세(쏟기 · 숨기)로 넘어갈 때 — 지난 틀 자세 기억을 지운다 */
-  function forgetPose() { for (const R of rig) for (const g of R.joints) g.userData.pq = null; }
+  function forgetPose() { undo(); for (const g of uniq) g.userData.pq = g.userData.corr = null; }
 
   /** 409(10) 다리 R의 끝을 세상 점 target에 — 끝 쪽 관절부터 겨눠 돌린다(그물코에 걸린 발 · 엉킨 다리). 팽팽하면 곧게 펴진다 */
   function reachTip(R, target, iters = 5) {
     const J = R.joints, n = J.length;
+    if (!opts.stateful) for (const g of J) { const u = g.userData; if (!(u.qo && g.quaternion.equals(u.qo))) keep(g); }
     root.updateMatrixWorld(true);
     for (let it = 0; it < iters; it++) {
       for (let k = n - 2; k >= 0; k--) {
@@ -216,6 +242,7 @@ export function makeColliderRig(THREE, vox, opts = {}) {
       }
       if (J[n - 1].getWorldPosition(tmpA).distanceTo(target) < 0.001) break;
     }
+    if (!opts.stateful) for (const g of J) (g.userData.qo ??= new THREE.Quaternion()).copy(g.quaternion);
   }
   /** 다리 R의 뿌리(세상) · 길이(m) */
   function limbSpan(R, hip) {
@@ -224,7 +251,7 @@ export function makeColliderRig(THREE, vox, opts = {}) {
     for (let k = 1; k < R.joints.length; k++) { R.joints[k].getWorldPosition(tmpB); L += tmpA.distanceTo(tmpB); tmpA.copy(tmpB); }
     return L;
   }
-  return { chains: rig.length, limbs: rig, reachTip, limbSpan, forgetPose, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
+  return { chains: rig.length, limbs: rig, reachTip, limbSpan, undo, forgetPose, solveLimbs, bodyPush, voxPush, bodyWorld, floorNormal, halfHeight, points, rBodyCm: rBody, bodyBoxCm: bb, opts };
 }
 
 /**
