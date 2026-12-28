@@ -625,6 +625,13 @@ const COARSE_SALT: ShopEntry = { id: 'inv_coarse_salt', name: '굵은소금',   
 const SINKER_STONE: InvItemTemplate = { id: 'inv_trap_sinker_stone', name: trapSinkerOf('stone').nameKo, icon: '', iconTexture: 'art_trap_sinker_stone', category: 'etc', subCategory: '통발 추', basePrice: 0, equippable: false };
 const SINKER_BRICK: ShopEntry = { id: 'inv_trap_sinker_brick', name: trapSinkerOf('brick').nameKo, icon: '', iconTexture: 'art_trap_sinker_brick', category: 'etc', subCategory: '통발 추', basePrice: 500, price: 800, maxPerPurchase: 10, equippable: false, desc: '그물 통발 아래에 묶는다. 값은 싼데 무거워서 멀리 못 던진다.' };
 const SINKER_LEAD: ShopEntry = { id: 'inv_trap_sinker_lead', name: trapSinkerOf('lead').nameKo, icon: '', iconTexture: 'art_trap_sinker_lead', category: 'etc', subCategory: '통발 추', basePrice: 5000, price: 6500, maxPerPurchase: 5, equippable: false, desc: '작아도 물속에서 그대로 무겁다. 물살 센 날 그물 통발을 잡아 둔다.' };
+/** 410 살림 — 망태기 살림망 · 휴대용 기포기(살림 바칸 짝) */
+const LIVE_NET: ShopEntry = { id: 'inv_live_net', name: '망태기 살림망', icon: '', iconTexture: 'art_live_net', category: 'etc', subCategory: '낚시도구', basePrice: 15000, price: 18000, maxPerPurchase: 1, equippable: false, desc: '물에 드리워 잡은 것을 산 채로 둔다. 한 자리에서 낚시하는 동안 쓴다. 파도가 높으면 그물에 쓸린다.' };
+const AERATOR: ShopEntry = { id: 'inv_aerator', name: '휴대용 기포기', icon: '', iconTexture: 'art_aerator', category: 'etc', subCategory: '낚시도구', basePrice: 10000, price: 12000, maxPerPurchase: 1, equippable: false, desc: '살림통 물에 공기를 넣는다. 켜 두면 고기가 오래 버틴다.' };
+/** 살림에 쓰는 것 — 낚시용품점이 직판장과 같은 정의로 판다 */
+const LIVE_GEAR_IDS: ReadonlySet<string> = new Set(['inv_bakkan', LIVE_NET.id, AERATOR.id]);
+/** 망태기의 가방 아이템 틀(가게 값을 뗀 것) */
+export function liveNetTemplate(): InvItemTemplate { const { price: _price, maxPerPurchase: _max, ...tpl } = LIVE_NET; return tpl; }
 /** 추의 가방 아이템 틀(가게 값을 뗀 것) */
 export function trapSinkerTemplate(id: TrapSinkerId): InvItemTemplate {
   if (id === 'stone') return SINKER_STONE;
@@ -717,8 +724,8 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       { id: 'inv_can',      name: '참치 통조림',             icon: '', iconTexture: 'art_can_tuna', category: 'food',       subCategory: '가공품',     basePrice: 2000, price: 2200, maxPerPurchase: 20, equippable: false, desc: '마트 특가. 편의점보다 조금 싸다.' },
       { id: 'inv_ice_bulk',   name: '대용량 각얼음',    icon: '', iconTexture: 'art_ice_bag', category: 'consumable', subCategory: '보냉', basePrice: 4000, price: 4500, maxPerPurchase: 10, equippable: false, desc: '쿨러 얼음 넣기 재료 — 1개로 2시간 보냉 (마트 특가).' },
       COARSE_SALT,
-      { id: 'inv_bucket',     name: '낚시용 두레박',    icon: '', iconTexture: 'art_bucket', category: 'etc', subCategory: '낚시도구', basePrice: 9000, price: 11000, maxPerPurchase: 1, equippable: false, desc: '바다 근처에서 쿨러에 해수를 채우는 도구 (소모되지 않음).' },
-      { id: 'inv_cooler',     name: '쿨러 (아이스박스)', icon: '', iconTexture: 'art_cooler', category: 'etc', subCategory: '낚시도구', basePrice: 45000, price: 55000, maxPerPurchase: 1, equippable: false, desc: '어획 보관(어창 9칸)·밑밥 배합의 필수 장비 — 해수/얼음을 채워 신선도를 유지한다.' },
+      { id: 'inv_bucket',     name: '낚시용 두레박',    icon: '', iconTexture: 'art_bucket', category: 'etc', subCategory: '낚시도구', basePrice: 9000, price: 11000, maxPerPurchase: 1, equippable: false, desc: '물가에서 바닷물을 떠 살림통을 채우고 간다.' },
+      { id: 'inv_cooler',     name: '쿨러 (아이스박스)', icon: '', iconTexture: 'art_cooler', category: 'etc', subCategory: '낚시도구', basePrice: 45000, price: 55000, maxPerPurchase: 1, equippable: false, desc: '잡은 것을 아홉 마리까지 얼음에 재워 둔다. 밑밥도 여기서 갠다.' },
       // 229차 — 급랭 백크릴 600g: 해동 전엔 밑밥도 못 개고 포장도 못 뜯는다. 해동 뒤 밑밥통 투입 또는 뜯어서 미끼용 백크릴 50마리
       { id: 'inv_chum_krill_block', name: '급랭 백크릴 600g (밑밥 블록)', icon: '', iconTexture: 'item_krill_block', category: 'consumable', subCategory: '집어제/밑밥', basePrice: 7000, price: 8000, maxPerPurchase: 10, equippable: false,
         condition: 'frozen', chumKind: 'krill', condProfile: 'krill_block', unpack: { id: 'inv_krill_bag', qty: 50 },
@@ -768,8 +775,9 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
         condProfile: 'krill_block', unpack: { id: 'inv_krill', qty: 20 },
         desc: '범용 냉동 미끼 한 곽. 뜯으면 미끼용 크릴 20마리 — 녹은 뒤 세 시간이면 상하니 쓸 만큼만 뜯는다.' },
       // 229차 — 다낚스 살림용 바칸(브랜드). 쿨러와 같은 구실(어창 · 밑밥 배합)
+      LIVE_NET, AERATOR,
       { id: 'inv_bakkan', name: '다낚스 살림용 바칸', icon: '', iconTexture: 'item_bakkan_danax', category: 'etc', subCategory: '낚시도구', basePrice: 38000, price: 46000, maxPerPurchase: 1, equippable: false,
-        desc: '다낚스 살림용 바칸. 쿨러처럼 어획을 담고 밑밥을 갠다 — 해수를 채워 두면 잡은 것이 산다.' },
+        desc: '바닷물을 채우면 잡은 것이 산다. 20리터라 1킬로쯤이 알맞다. 밑밥을 개는 통으로도 쓴다.' },
       { id: 'inv_fishcut',   name: '생선 조각 미끼', icon: '', iconTexture: 'art_fishcut', category: 'tackle', subCategory: '선어미끼', basePrice: 3000,  price: 3500,  maxPerPurchase: 10, condition: 'chilled', equippable: false, desc: '갈치/우럭용 절단 미끼.' },
       // 224차 — 생미끼는 마리가 아니라 「갑」으로 판다(사용자 지시 — 혼무시 1갑 ≈ 15,000원 · 8마리 · 60g).
       //   280차 — 산 갑은 갑째 가방에 든다(「열기」 · 채비 창 「열어서 꿰기」로 낱개 — 사용자 「미끼 갑은 열기 전까지 그대로」).
@@ -984,7 +992,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       const pick = (kind: BuildingKind, ids: string[]): ShopEntry[] => SHOP_CATALOG[kind].sells.filter((e) => ids.includes(e.id));
       return [
         // 324차 — 큰 고기용 대 · 릴 · 루어도 낚시용품점에서 산다(직판장과 같은 정의)
-        ...SHOP_CATALOG.market.sells.filter((e) => e.category === 'tackle' || e.id === 'inv_bakkan' || isBigGameGear(e.id) || BIG_GAME_TACKLE_IDS.has(e.id)),
+        ...SHOP_CATALOG.market.sells.filter((e) => e.category === 'tackle' || LIVE_GEAR_IDS.has(e.id) || isBigGameGear(e.id) || BIG_GAME_TACKLE_IDS.has(e.id)),
         ...pick('daily', ['inv_rod_budget', 'inv_reel_budget', 'inv_line_nylon3', 'inv_headlamp']),
         ...pick('mart', ['inv_breadbait_pack', 'inv_chum_krill_block', 'inv_chum_krill_block_thawed']),
         ...clothingEntries('tackle'),   // 359(2) 갯바위 낚시 패딩 · 우비

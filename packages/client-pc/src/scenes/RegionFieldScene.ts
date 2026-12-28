@@ -138,6 +138,9 @@ import { TrapFieldSystem, type TrapPeekResult } from './field/TrapFieldSystem.js
 import { TrapPeekPanel } from '../ui/TrapPeekPanel.js';   // 408(2) — 걷어 올린 통발을 작은 3D 창에서 돌려 보며 고른다
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { ShoreStones } from './field/ShoreStones.js';
+import { LiveNetField } from './field/LiveNetField.js';   // 410
+import { LiveWellPanel } from '../ui/LiveWellPanel.js';
+import { LiveWellStore } from '../store/LiveWellStore.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
 import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
 import { RodHolderWindows, registerHolderSnap, type HolderSnap } from './field/RodHolderWindows.js';
@@ -221,7 +224,7 @@ import { TideShore } from './field/TideShore.js';
 import { TideForecastStore } from '../store/TideForecastStore.js';
 import { Pontoons, pontoonSpots, pontoonWalkCells, pontoonFootprint, pontoonTideSteps, type PontoonSpot } from './field/Pontoons.js';
 import { TUNING, shallowWaterDepthM, getTrapById, MP_CHAT_MAX_LEN, looseOfPack, type RegionFishFarms } from '@tra/core';
-import { hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
+import { isHometownRegion, hometownBlockReasonKo, hometownFallbackReasonKo, type HometownAction } from '@tra/core';   // 305차 — 홈타운 소유
 import {
   createEmptyWorldObjectState, HOMETOWN_MAP_GRAPH, guestVisitOf, liveVisitBetween, isHomeId, MP_VISIT_REASON_KO, type MpVisit,
 } from '@tra/core';   // 306차 — 홈타운 방문(집 구경)
@@ -572,6 +575,10 @@ export class RegionFieldScene extends Phaser.Scene {
   private flora?: FloraSystem;
   /** 409(13) 물가의 돌(통발 추) */
   private shoreStones?: ShoreStones;
+  /** 410 물에 드리운 살림망 */
+  private liveNet?: LiveNetField;
+  private wellPanel: LiveWellPanel | null = null;
+  private wellTickMs = 0;
   /** 166차 — 퀘스트 없는 마을 사람(결정적 배치·자율 배회) */
   private ambientNpcs?: AmbientNpcSystem;
   private trapField?: TrapFieldSystem;
@@ -841,6 +848,7 @@ export class RegionFieldScene extends Phaser.Scene {
     //   파괴된 창을 「닫기」로 처리하거나(두 번 눌러야 열림), 파괴된 객체를 갱신한다.
     this.helpPanel = null;
     this.coolerPanel = null;
+    this.wellPanel = null;
     this.licensePanel = null;
     this.skillPanel = null;
     this.journalPanel = null;
@@ -3691,6 +3699,9 @@ export class RegionFieldScene extends Phaser.Scene {
     // 인벤토리 '통발 놓기' (121차)
     this.events.off('trap-place-request');
     this.events.on('trap-place-request', (item: InvItem) => this.trapField?.openDeploy(item));
+    // 410 — 가방에서 살림통 열기 · 망태기 드리우기
+    this.events.off('livewell-open-request').on('livewell-open-request', () => this.openLiveWell('bakkan'));
+    this.events.off('livenet-place-request').on('livenet-place-request', (item: InvItem) => this.liveNet?.place(item));
     // 인벤토리 '화구 설치' (154차)
     this.events.off('stove-place-request');
     this.events.on('stove-place-request', (item: InvItem) => this.stoveField?.openDeploy(item));
@@ -4110,20 +4121,45 @@ export class RegionFieldScene extends Phaser.Scene {
 
   // ── 어창/쿨러 (B) — 보관 어획 확인·이송·방생 (낚시 종료 후에도 상시 사용) ──
   private toggleCooler(): void {
+    // 410 — 쿨러와 살림통을 둘 다 가졌으면 B를 누를 때마다 쿨러 → 살림통 → 닫기
+    if (this.wellPanel) { this.popupStack.find((e) => e.panel === this.wellPanel)?.close(); return; }
     if (this.coolerPanel) {
       this.popupStack.find((e) => e.panel === this.coolerPanel)?.close();
+      if (InventoryStore.hasBakkan()) this.openLiveWell('bakkan');
       return;
     }
+    if (!InventoryStore.hasCooler() && InventoryStore.hasBakkan()) { this.openLiveWell('bakkan'); return; }
     if (!InventoryStore.hasCooler()) {
       playSfx('deny');
       this.floatingHint('쿨러가 없습니다 — 기타 아이템에 쿨러(아이스박스)가 필요합니다');
       return;
     }
     this.coolerPanel = this.openPopup(
-      // 해수 넣기는 물가(캐스팅 가능 근접 판정과 동일) 에서만 가능
-      (close) => new CoolerPanel(this, { onClose: close, isNearSea: () => this.nearWater }),
+      (close) => new CoolerPanel(this, { onClose: close }),
       () => { this.coolerPanel = null; },
     );
+  }
+
+  /** 410 — 살림통(바칸) · 드리운 살림망 속 */
+  private openLiveWell(kind: 'bakkan' | 'net'): void {
+    if (this.wellPanel || (kind === 'net' && !LiveWellStore.net)) return;
+    this.wellPanel = this.openPopup((close) => new LiveWellPanel(this, {
+      kind, nearSea: () => this.nearWater, netDepthM: () => this.liveNet?.depthNow() ?? 2, onUnhang: () => this.liveNet?.pickUp(), onClose: close,
+    }), () => { this.wellPanel = null; });
+  }
+  /** 살림통 · 살림망의 시간을 흘리고 일어난 일을 띄운다(1초마다) */
+  private tickLiveWells(ms: number): void {
+    this.liveNet?.update(ms);
+    if ((this.wellTickMs -= ms) > 0 || this.wellPanel) return;
+    this.wellTickMs = 1000;
+    LiveWellStore.sync();
+    const [note] = LiveWellStore.takeNotes(); if (note) this.floatingHint(note);
+  }
+  /** 드리운 살림망을 두고 떠나려 하면 막는다 */
+  private netHoldsHere(): boolean {
+    if (!LiveWellStore.net || LiveWellStore.net.regionId !== this.region) return false;
+    playSfx('deny'); this.floatingHint('물에 드리운 살림망부터 거둔다');
+    return true;
   }
 
   // ── 활용 (U) — 요리하기/채비하기 탭 ──
@@ -5865,7 +5901,7 @@ export class RegionFieldScene extends Phaser.Scene {
   }
 
   private beginFieldChum(): void {
-    if (!InventoryStore.hasCooler()) { this.floatingHint('밑밥통이 없다'); return; }
+    if (!InventoryStore.hasChumTub()) { this.floatingHint('밑밥통이 없다'); return; }
     if (CoolerStore.chumRemaining <= 0) { this.floatingHint('밑밥통이 비었다'); return; }
     if (this.chumPoseT >= 0 || this.chumBall) return;
     this.chumAimOn = true;
@@ -5977,7 +6013,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 발치 밑밥통 — 대를 쥐지 않은 쪽 발치(쿨러가 있으면)
     const bg = (this.chumBucketG ??= this.add.graphics());
     bg.clear();
-    if (InventoryStore.hasCooler()) {
+    if (InventoryStore.hasChumTub()) {
       const side = InventoryStore.getEquippedRod()?.equippedHand === 'L' ? 1 : -1;
       const bx = Math.round(this.playerBody.x + side * 16), by = Math.round(this.playerBody.y + this.PLAYER_FOOT_OFFSET);
       bg.fillStyle(0x1c2630, 1).fillRect(bx - 5, by - 9, 11, 10);        // 테두리
@@ -6040,7 +6076,7 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     const stage = focus?.stage ?? null;
     // 405 — 밑밥을 아직 던져 본 적이 없고 밑밥통에 남아 있으면, 창 아래에서 C를 한 번 가리킨다
-    if (sc?.sys.isActive() && !w.chumHinted && !GameState.getFlag('guideSeen.chum') && InventoryStore.hasCooler() && CoolerStore.chumRemaining > 0) {
+    if (sc?.sys.isActive() && !w.chumHinted && !GameState.getFlag('guideSeen.chum') && InventoryStore.hasChumTub() && CoolerStore.chumRemaining > 0) {
       w.chumHinted = true;
       w.win.pointChum();
     }
@@ -6799,6 +6835,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.forage?.update(delta);
     this.flora?.update(delta);   // 356차 — 들꽃
     this.shoreStones?.update();
+    this.tickLiveWells(delta);   // 410
     this.trapField?.update(delta);
     this.stoveField?.update(delta);
     this.rodHolder?.update(delta);
@@ -10621,6 +10658,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.nearObject) this.interactWithObject(this.nearObject, shift);
     else if (this.rodHolder?.onInteractKey()) { /* 207차 — 거치해 둔 낚싯대 잡기 */ }
     else if (this.stoveField?.onInteractKey(shift)) { /* 요리 패널 · 회수 확인 */ }
+    else if (this.liveNet?.hasNear) this.liveNet.interact();   // 410
     else if (this.trapField?.onInteractKey()) { /* 통발 수거 확인 */ }
   }
 
@@ -10788,6 +10826,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.stoveField?.hasNearStove) {
       opts.push({ label: '화구에서 요리하기', hint: this.stoveField.nearHintKo ?? undefined, run: () => { this.stoveField?.onInteractKey(false); } });
     }
+    if (this.liveNet?.hasNear) opts.push({ label: '살림망 보기', hint: '[F] 살림망 보기', run: () => this.liveNet?.interact() });   // 410
     if (this.trapField?.hasNearTrap) {
       opts.push({ label: '통발 수거하기', hint: this.trapField.nearHintKo ?? undefined, run: () => { this.trapField?.onInteractKey(); } });
     }
@@ -11456,6 +11495,12 @@ export class RegionFieldScene extends Phaser.Scene {
         });
       },
     });
+    // 410 — 물에 드리우는 살림망
+    this.liveNet = new LiveNetField({
+      scene: this, tr: TR, regionId: this.region, dataRegion: this.seamlessDef?.dataRegion ?? '', mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint,
+      depthAtWaterTile: (c, r) => this.depthAtWaterTile(c, r), waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,
+      banned: () => (isHometownRegion(this.region) ? hometownBlockReasonKo('place') : null), open: () => this.openLiveWell('net'),
+    });
     // 154차 불요리 — 화구 설치물. 뭍 위(막힌 칸 제외) · 놓는 순간 남에게도 보인다(통발 채널 kind:'stove').
     CookingStore.windProvider = () => {
       const kma = ExternalDataStore.getKmaWeather(this.region);
@@ -11496,10 +11541,10 @@ export class RegionFieldScene extends Phaser.Scene {
       const st = this.forage.candidateStats();
       this.hud?.pushLog(`[dev] 채집 후보 갯바위 ${st.rock_shore} · 사석/TTP ${st.armor_foot} · 웅덩이 ${st.tidepool} · 안벽 ${st.harbor_wall} · 스팟 ${this.forage.allSpots().length} · 어장 ${farms.length}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).__FIELD = { tide: TideForecastStore, forage: this.forage, flora: this.flora, floraStore: FloraStore, shoreStones: this.shoreStones, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
+      (globalThis as any).__FIELD = { tide: TideForecastStore, forage: this.forage, flora: this.flora, floraStore: FloraStore, shoreStones: this.shoreStones, liveNet: this.liveNet, wells: LiveWellStore, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
     }
     const ownedForage = this.forage;
-    const ownedFlora = this.flora, ownedStones = this.shoreStones;
+    const ownedFlora = this.flora, ownedStones = this.shoreStones, ownedNet = this.liveNet;
     const ownedTrapField = this.trapField;
     const ownedStoveField = this.stoveField;
     const ownedRodHolder = this.rodHolder;
@@ -11508,6 +11553,8 @@ export class RegionFieldScene extends Phaser.Scene {
       ownedFlora?.destroy();
       if (this.flora === ownedFlora) this.flora = undefined;
       ownedStones.destroy();
+      ownedNet.destroy();
+      if (this.liveNet === ownedNet) this.liveNet = undefined;
       if (this.shoreStones === ownedStones) this.shoreStones = undefined;
       ownedTrapField?.destroy();
       ownedStoveField?.destroy();
@@ -12161,6 +12208,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private exitToWorldMap(): void {
     // 324차 — 움직일 수 없는 짐(70kg 초과)으로는 다른 곳으로 가지 못한다
     if (GameState.encumbrance.immobile) { this.floatingHint('짐이 너무 무거워 움직일 수 없다 — 짐을 덜어야 떠날 수 있다'); return; }
+    if (this.netHoldsHere()) return;
     playSfx('panel_open', { pitch: 0.7 });   // 지도 펼치기 — 출발 소리(travel)는 지도에서 행선지를 고를 때
     this.fadeOutThen(() => this.scene.start('WorldMapScene'), 280);
   }
@@ -12171,6 +12219,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 가려져 "아무 일도 안 일어나는" 것처럼 보였다 (QA 2026-08-05 스크린샷 확정).
     this.closePauseMenu();
     if (GameState.encumbrance.immobile) { this.floatingHint('짐이 너무 무거워 움직일 수 없다 — 짐을 덜어야 집에 갈 수 있다'); return; }
+    if (this.netHoldsHere()) return;
     const dlg = new ConfirmDialog(
       this,
       '정말로 집으로 돌아가시겠습니까?',

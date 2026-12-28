@@ -24,12 +24,12 @@ import { Pix } from '../../ui/ForageBoardArt.js';
 import Phaser from 'phaser';
 import {
   type DeployedTrap, type RegionTerrain, type SpotType, type TrapSpec, type TrapIndividual,
-  getTrapById, getCreatureById, FISH_DATABASE,
-  rollTrapIndividuals, rollTrapLoss, trapTideMult, averageTideFlow01, tideRegionK, validateTrapDeployment, getNextOptimalHarvestTime,
+  getTrapById, getCreatureById, getFishById, resolveLegal, closedFor, trapCatchKind, type TrapDeploymentContext,
+  rollTrapIndividuals, rollHideoutVisitors, rollTrapLoss, trapTideMult, averageTideFlow01, tideRegionK, validateTrapDeployment, getNextOptimalHarvestTime,
   trapSeasonViolations, rollEnforcement, GANGWON_FORAGE_ORDINANCE,
   calculateTideInfo, TUNING,
   trapThrowPlan, trapMassKg, trapBottomAt, trapSortMistakes, TrapHaul, type TrapHaulInit,
-  trapSinkerOf, trapNeedsSinker, trapDriftShare, tideRegionFlowK, type TrapSinkerId, type BottomKind,
+  particle, trapSinkerOf, trapNeedsSinker, trapDriftShare, tideRegionFlowK, type TrapSinkerId, type BottomKind,
 } from '@tra/core';
 import { TrapHaulField, TRAP_SINKER_COLOR } from './TrapHaulField.js';
 import { GuideTour, tourSeen, guideTipsEnabled } from '../../ui/GuideTour.js';
@@ -39,13 +39,15 @@ import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { StoryStore } from '../../store/StoryStore.js';
 import { InventoryStore, type InvItem } from '../../store/InventoryStore.js';
 import { addItemOrMail } from '../../store/MailDeliver.js';   // 296차
-import { CoolerStore } from '../../store/CoolerStore.js';
+import type { CoolerFishInput } from '../../store/CoolerStore.js';
 import { DiscoveryStore } from '../../store/DiscoveryStore.js';
 import { resolveFishTexture } from '../../data/FishTextures.js';
 import { forageTexKey } from './ForageSystem.js';
 import { playSfx } from '../../audio/SfxBank.js';
 import { trapSinkerTemplate } from '../../data/ShopCatalog.js';
-import type { TrapGauge } from '../../ui/TrapDeployPanel.js';
+import type { TrapDeployCallbacks, TrapGauge } from '../../ui/TrapDeployPanel.js';
+import { LiveWellStore, type LiveKeepPick } from '../../store/LiveWellStore.js';   // 410 — 통발에 맡긴 것
+import { creatureIdOf, isFishId, stowCatch } from '../../store/CatchTransfer.js';
 import { shakeScreen } from '../../ui/ScreenShake.js';
 
 export interface TrapHost {
@@ -68,7 +70,7 @@ export interface TrapHost {
   /** 확인 팝업 — 씬의 openPopup(ConfirmDialog) 경유 */
   confirm: (message: string, onYes: () => void) => void;
   /** 통발 설치 패널 열기 — 씬의 openPopup 경유 */
-  openDeployPanel: (onPick: (trapItem: InvItem, baitItem: InvItem, sinker: TrapSinkerId | null) => void, gauge: (spec: TrapSpec, sinker: TrapSinkerId | null) => TrapGauge) => void;
+  openDeployPanel: (onPick: TrapDeployCallbacks['onPick'], gauge: (spec: TrapSpec, sinker: TrapSinkerId | null) => TrapGauge) => void;
   /** 벌금을 낼 돈이 없을 때 — 씬의 파산 연출(채집 단속과 같은 길) */
   bankrupt?: (fineWon: number) => void;
   // ── 408차 던지기 · 당기기 ──
@@ -147,7 +149,7 @@ function ensureBuoyTexture(scene: Phaser.Scene): void {
 /** 408 날아가는 통발(필드 px) */
 interface TrapFlight {
   sx: number; sy: number; ex: number; ey: number; t: number; dur: number;
-  spec: TrapSpec; trapItem: InvItem; baitItem: InvItem; sinker: TrapSinkerId | null; tx: number; ty: number; distM: number;
+  spec: TrapSpec; trapItem: InvItem; baitItem: InvItem | null; keep: LiveKeepPick[]; sinker: TrapSinkerId | null; tx: number; ty: number; distM: number;
   ax: number; ay: number; depthM: number;
 }
 
@@ -164,7 +166,7 @@ export class TrapFieldSystem {
   private previewG?: Phaser.GameObjects.Graphics;
   private labelAcc = 0;
   /** 설치 모드 — 선택된 통발/미끼 아이템 */
-  placing: { trapItem: InvItem; baitItem: InvItem; spec: TrapSpec; sinker: TrapSinkerId | null } | null = null;
+  placing: { trapItem: InvItem; baitItem: InvItem | null; keep?: LiveKeepPick[]; spec: TrapSpec; sinker: TrapSinkerId | null } | null = null;
   private nearTrap: DeployedTrap | null = null;
   /** 408 — C · 왼쪽 버튼을 누른 시간(초 · 음수 = 안 누름) */
   private aimHold = -1;
@@ -299,7 +301,7 @@ export class TrapFieldSystem {
       this.host.floatingHint('통발이 없습니다 — 직판장에서 구매');
       return;
     }
-    this.host.openDeployPanel((trapItem, baitItem, sinker) => this.startAim(preselect ?? trapItem, baitItem, sinker), (spec, sinker) => this.gaugeOf(spec, sinker));
+    this.host.openDeployPanel((trapItem, baitItem, sinker, keep) => this.startAim(preselect ?? trapItem, baitItem, sinker, keep), (spec, sinker) => this.gaugeOf(spec, sinker));
   }
 
   /** 409(13) 통발 + 추의 무게(kg) */
@@ -335,10 +337,10 @@ export class TrapFieldSystem {
   }
 
   /** 408 — 던질 통발 · 미끼를 들고 겨누기 시작(누르는 동안 고리가 나간다) */
-  startAim(trapItem: InvItem, baitItem: InvItem, sinker: TrapSinkerId | null = null): void {
+  startAim(trapItem: InvItem, baitItem: InvItem | null, sinker: TrapSinkerId | null = null, keep: LiveKeepPick[] = []): void {
     const spec = getTrapById(trapItem.trapSpecId ?? '');
     if (!spec) return;
-    this.placing = { trapItem, baitItem, spec, sinker: trapNeedsSinker(spec) ? sinker : null };
+    this.placing = { trapItem, baitItem, keep, spec, sinker: trapNeedsSinker(spec) ? sinker : null };
     this.aimHold = -1;
     if (!this.previewG) this.previewG = this.host.scene.add.graphics().setDepth(48);
     this.host.floatingHint('통발 던지기');
@@ -444,7 +446,7 @@ export class TrapFieldSystem {
     if (!land) return false;
     const chk = this.placeCheck(land.tx, land.ty);
     if (!chk.ok) { playSfx('deny'); this.host.floatingHint(chk.reason ?? '여기에는 던질 수 없다'); return false; }
-    const { spec, trapItem, baitItem, sinker } = this.placing;
+    const { spec, trapItem, baitItem, sinker, keep = [] } = this.placing;
     const tide = calculateTideInfo();
     const depthM = this.host.depthAtWaterTile(land.tx, land.ty);
     const v = validateTrapDeployment(spec.id, {
@@ -454,19 +456,19 @@ export class TrapFieldSystem {
     if (!v.valid) { this.host.floatingHint(v.reason ?? '설치 불가'); this.cancelPlacement(); return false; }
     // 아이템 소모 — 통발 1 + 미끼 1 (수거 시 통발만 반환)
     if (!InventoryStore.removeQty(trapItem.id, 1)) { this.host.floatingHint('통발이 없습니다'); this.cancelPlacement(); return false; }
-    if (!InventoryStore.removeQty(baitItem.id, 1)) {
+    if (baitItem && !InventoryStore.removeQty(baitItem.id, 1)) {
       InventoryStore.recoverPlaceable(trapItem.id);
       this.host.floatingHint('미끼가 없습니다'); this.cancelPlacement(); return false;
     }
     if (sinker && !InventoryStore.removeQty(trapSinkerOf(sinker).itemId, 1)) {
-      InventoryStore.recoverPlaceable(trapItem.id); InventoryStore.giveBack(baitItem, 1);
+      InventoryStore.recoverPlaceable(trapItem.id); if (baitItem) InventoryStore.giveBack(baitItem, 1);
       this.host.floatingHint('추가 없습니다'); this.cancelPlacement(); return false;
     }
     const a = this.anchorPoint();
     const p = this.host.player();
     this.flight = {
       sx: p.x, sy: p.y - 18, ex: land.tx * this.host.tr + this.host.tr / 2, ey: land.ty * this.host.tr + this.host.tr / 2,
-      t: 0, dur: 0.45 + land.distM * 0.035, spec, trapItem, baitItem, sinker, tx: land.tx, ty: land.ty, distM: land.distM, ax: a.x, ay: a.y, depthM,
+      t: 0, dur: 0.45 + land.distM * 0.035, spec, trapItem, baitItem, keep, sinker, tx: land.tx, ty: land.ty, distM: land.distM, ax: a.x, ay: a.y, depthM,
     };
     this.previewG?.clear();
     playSfx('item_move', { gain: 0.6 });
@@ -519,14 +521,16 @@ export class TrapFieldSystem {
       tileX: f.tx, tileY: f.ty,
       deployedAt: now,
       nextCheckAt: new Date(now.getTime() + f.spec.baitDurationHours * 3_600_000),
-      baitItemId: f.baitItem.id,
-      baitRemainingRatio: 1,
+      baitItemId: f.baitItem?.id ?? '',
+      baitRemainingRatio: f.baitItem ? 1 : 0,
       catchInside: [],
       isLostOrDamaged: false,
       depthM: f.depthM, lossRolled: false, durability: f.spec.durability,
       anchorX: f.ax, anchorY: f.ay, distM: f.distM, bottom, ropeWear01: 0, sinker: f.sinker, waveM: this.waveAt(f.ex, f.ey),
     };
     GameState.deployTrap(trap);
+    // 410 — 미끼 없는 통발은 살림망이다: 맡긴 것(없으면 빈 채)을 살림 저장소가 든다
+    if (!f.baitItem) LiveWellStore.loadTrap(trap.instanceId, this.host.regionId, f.keep);
     GameState.markDirty();
     // 145차 — 세션에 알린다. 닿지 못해도(싱글·서버 없음) 내 통발은 그대로다(다음 접속 때 대조가 맞춘다).
     // 234차 — 서버가 **거절**하면(같은 칸에 남의 통발이 먼저 · 상한) 설치를 되돌리고 통발 · 미끼를 돌려준다.
@@ -536,8 +540,10 @@ export class TrapFieldSystem {
     }).then((r) => {
       if (r.ok || !GameState.deployedTraps.some((x) => x.instanceId === trap.instanceId)) return;
       GameState.removeTrap(trap.instanceId);
+      const w = LiveWellStore.traps.get(trap.instanceId);
+      if (w) { for (const q of LiveWellStore.livingIn(w)) stowCatch(q.fish); LiveWellStore.traps.delete(trap.instanceId); }
       InventoryStore.giveBack(f.trapItem, 1);
-      InventoryStore.giveBack(f.baitItem, 1);
+      if (f.baitItem) InventoryStore.giveBack(f.baitItem, 1);
       this.returnSinker(f.sinker);
       GameState.markDirty();
       this.renderAll();
@@ -546,11 +552,11 @@ export class TrapFieldSystem {
       this.host.pushLog(`[통발] ${why} — 통발과 미끼를 돌려받았습니다`);
     });
     const bottomKo = bottom === 'reef' ? '바위' : bottom === 'mud' ? '펄' : '모래';
-    this.host.pushLog(`[통발] ${f.spec.nameKo}을(를) ${f.distM.toFixed(1)}m 던졌다 — 수심 ${f.depthM.toFixed(1)}m ${bottomKo} 바닥 · 미끼 ${f.baitItem.name} · 걷기 좋은 때 ${getNextOptimalHarvestTime(trap).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`);
+    this.host.pushLog(`[통발] ${f.spec.nameKo}을(를) ${f.distM.toFixed(1)}m 던졌다 — 수심 ${f.depthM.toFixed(1)}m ${bottomKo} 바닥 · ${f.baitItem ? `미끼 ${f.baitItem.name}` : f.keep.length ? `${f.keep.length}마리 맡김` : '미끼 없이'} · 걷기 좋은 때 ${getNextOptimalHarvestTime(trap).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`);
     this.renderAll();
     // 같은 통발 · 미끼가 남아 있으면 계속 던질 수 있다
     const remain = InventoryStore.find(f.trapItem.id);
-    const bait = InventoryStore.find(f.baitItem.id);
+    const bait = f.baitItem && InventoryStore.find(f.baitItem.id);
     if (!remain || remain.qty <= 0 || !bait || bait.qty <= 0 || (f.sinker && !InventoryStore.find(trapSinkerOf(f.sinker).itemId))) this.cancelPlacement();
   }
 
@@ -660,12 +666,13 @@ export class TrapFieldSystem {
     }
     // 205차 — 담가 둔 동안 물살이 고르게 흘렀을수록 미끼 냄새가 멀리 퍼져 많이 든다(0.85~1.15 · 동해는 물살이 약하다) — 408부터 시도 수로
     const tideMult = trapTideMult(averageTideFlow01(t.deployedAt.getTime(), Date.now()), tideRegionK(this.host.regionId));
-    const caught = soak.canHarvest ? rollTrapIndividuals(t, {
+    const ctx: TrapDeploymentContext = {
       spotType: this.spotTypeAt(t.tileX, t.tileY), depthM: t.depthM ?? 5, tide,
       month: new Date().getMonth() + 1, day: new Date().getDate(), regionId: this.host.regionId, currentStrength: tide.currentStrength,
       baitDurationMult: GameState.skillMult('trap_bait_duration'),   // 222차 「미끼 절약」
       extraAttempts: GameState.skillBonus('trap_attempts') + Math.round((tideMult - 1) * 10),   // 222차 「통발 운」
-    }, soak.soakH, Math.random, t.bottom) : [];
+    };
+    const caught = LiveWellStore.traps.has(t.instanceId) ? this.settleKeep(t, ctx) : soak.canHarvest ? rollTrapIndividuals(t, ctx, soak.soakH, Math.random, t.bottom) : [];
     const a = this.anchorOf(t), tr = this.host.tr;
     const distM = t.distM ?? Math.hypot(t.tileX * tr + tr / 2 - a.x, t.tileY * tr + tr / 2 - a.y) * this.host.metersPerPx();
     const haul: TrapHaulInit = {
@@ -740,6 +747,7 @@ export class TrapFieldSystem {
   /** 통발을 세계에서 지운다 — 로컬 + 세션 (145차) */
   private dropTrap(instanceId: string): void {
     GameState.removeTrap(instanceId);
+    LiveWellStore.traps.delete(instanceId);
     void MultiplayerClient.removeTrap(instanceId);
   }
 
@@ -823,11 +831,13 @@ export class TrapFieldSystem {
     let coolerCount = 0;
     for (const it of r.kept) {
       if (confiscated.has(it)) continue;
-      const placed = this.storeCatch(it);
-      if (placed === 'cooler') coolerCount++;
+      const placed = this.storeCatch(it, t.instanceId);
+      if (placed === 'cooler' || placed === 'well') coolerCount++;
       stored.push(`${it.nameKo} ${it.sizeCm}cm${placed === 'none' ? '(공간 없음·방류)' : ''}`);
       if (placed !== 'none') DiscoveryStore.record(it.isFishSpecies ? 'fish' : 'creature', it.creatureId, 'trap');
     }
+    const dead = this.storeDead(t.instanceId);
+    if (dead.length) { this.host.floatingHint(`맡긴 ${particle(dead[0]!, '이', '가')}${dead.length > 1 ? ` 등 ${dead.length}마리가` : ''} 죽어 있었다`); this.host.pushLog(`[통발] 맡긴 것 가운데 ${dead.join(', ')} — 죽어 있었다`); }
     for (const it of r.released) DiscoveryStore.record(it.isFishSpecies ? 'fish' : 'creature', it.creatureId, 'trap');
     // 내구도 — 담근 시간 · 물살(옛 `harvestTrap`과 같은 식)
     const dur = Math.max(0, (t.durability ?? spec.durability) - Math.round((soakH / 24) * 5 + currentStrength * 10));
@@ -838,7 +848,7 @@ export class TrapFieldSystem {
     this.renderAll();
     playSfx('forage_get', { gain: 0.7 });
     this.host.pushLog(`[통발] ${spec.nameKo} 걷음 — 침지 ${soakH.toFixed(1)}h · ${stored.length ? stored.join(', ') : '담은 것 없음'}${r.released.length ? ` · 돌려보냄 ${r.released.length}` : ''} · 내구도 ${dur}/${spec.maxDurability}`);
-    if (stored.length) this.host.floatingHint(`${stored.length}마리 담음${coolerCount ? ` (${coolerCount} 쿨러)` : ''}`);
+    if (stored.length) this.host.floatingHint(`${stored.length}마리 담음${coolerCount ? ` (통에 ${coolerCount})` : ''}`);
     // 거두기 · 다시 던지기 — 통발을 가방으로 돌리고, 미끼를 골랐으면 그 자리에서 곧장 다시 겨눈다
     const trapItem = this.returnTrapItem(spec, { ...t, durability: dur });
     const sinker = this.returnSinker(t.sinker);
@@ -853,27 +863,48 @@ export class TrapFieldSystem {
     return addItemOrMail(tpl, 1, { from: '통발', title: `걷은 ${tpl.name}을(를) 집으로 보냈다`, body: '가방이 가득해 통발에 묶었던 추를 집 우편함으로 보냈다. 집 앞 우편함에서 받아 간다.' }) === 'bag' ? id : null;
   }
 
-  /** 408 — 한 마리를 쿨러(살아 있는 채) · 가방에 — 잰 크기 · 무게 · 암수 그대로 */
-  private storeCatch(it: TrapIndividual): 'cooler' | 'inventory' | 'none' {
-    const fish = it.isFishSpecies ? FISH_DATABASE.find((f) => f.id === it.creatureId) : undefined;
-    const creature = !it.isFishSpecies ? getCreatureById(it.creatureId) : undefined;
-    const lengthCm = Math.round(it.sizeCm * 10) / 10;
-    const sex = it.sex ?? 'F';
-    const tex = fish ? resolveFishTexture(fish.id, lengthCm, sex) : creature ? forageTexKey(creature) : undefined;
-    if (InventoryStore.hasCooler() && !CoolerStore.isFull()) {
-      // 378 — 갯것은 어종 id로(통발 돌문어 → 돌문어) · 채집물 표식
-      const idx = CoolerStore.add({ speciesId: fish ? it.creatureId : forageItemSpeciesId(it.creatureId), nameKo: it.nameKo, lengthCm, weightG: it.weightG, sex, iconTexture: tex, catchMethod: 'trap', originRegion: GameState.originRegionId, ...(fish ? {} : { forage: true }) });   // 295차 — 통발 어획도 얻은 지역
-      if (idx >= 0) return 'cooler';
-    }
-    const ok = InventoryStore.addItem({
-      id: `inv_${fish ? 'catch' : 'forage'}_${it.creatureId}_${InventoryStore.nextCatchSeq()}`,
-      name: `${it.nameKo} (${lengthCm}cm)`, icon: '', iconTexture: tex,
-      category: 'food', subCategory: fish ? '어획물' : '채집물',
-      basePrice: Math.max(500, Math.round((it.weightG / 1000) * (fish?.sashimiValuePerKg ?? creature?.marketValuePerKg ?? 5000))),
-      condition: 'live', equippable: false,
-      speciesId: fish ? it.creatureId : forageItemSpeciesId(it.creatureId), lengthCm, weightG: it.weightG, catchMethod: 'trap', originRegion: GameState.originRegionId, ...(fish ? {} : { forageCatch: true }),
-    }, 1);
-    return ok ? 'inventory' : 'none';
+  /** 통발에 든 한 마리 → 어창 · 살림통 꼴(잰 크기 · 무게 · 암수 그대로) */
+  private catchOf(it: TrapIndividual): CoolerFishInput {
+    const fish = it.isFishSpecies ? getFishById(it.creatureId) : undefined, creature = it.isFishSpecies ? undefined : getCreatureById(it.creatureId);
+    const lengthCm = Math.round(it.sizeCm * 10) / 10, sex = it.sex ?? 'F';
+    // 378 — 갯것은 어종 id로(통발 돌문어 → 돌문어) · 채집물 표식
+    return {
+      speciesId: fish ? it.creatureId : forageItemSpeciesId(it.creatureId), nameKo: it.nameKo, lengthCm, weightG: it.weightG, sex, catchMethod: 'trap', originRegion: GameState.originRegionId,
+      iconTexture: fish ? resolveFishTexture(fish.id, lengthCm, sex) : creature ? forageTexKey(creature) : undefined, ...(fish ? {} : { forage: true }),
+    };
+  }
+
+  // ── 410 미끼 없는 통발(살림망 · 숨을 곳) ──
+  /** 지금 걷는 통발에서 맡겼던 것 — 창의 한 마리 → 살림 저장소의 누구 */
+  private keptUid = new Map<TrapIndividual, string>();
+  /** 담근 동안을 흘리고(제 발로 든 것까지) 창에 보일 것을 만든다. 죽은 것은 창에 넣지 않고 걷을 때 함께 담는다 */
+  private settleKeep(t: DeployedTrap, ctx: TrapDeploymentContext): TrapIndividual[] {
+    const w = LiveWellStore.traps.get(t.instanceId)!, now = Date.now(), from = w.seenMs ?? t.deployedAt.getTime(), hours = (now - from) / 3_600_000;
+    const visitors = rollHideoutVisitors(t, ctx, hours, Math.random, t.bottom, w.state.bodies.some((b) => b.dead));
+    LiveWellStore.settleTrap(w, this.host.regionId, visitors.map(({ ind, atHour }) => ({ fish: this.catchOf(ind), at01: atHour / Math.max(1e-6, hours) })));
+    this.keptUid.clear();
+    return LiveWellStore.livingIn(w).map(({ uid, body, fish }) => {
+      const id = creatureIdOf(fish.speciesId), isFish = isFishId(fish.speciesId), sp = isFish ? getFishById(id) : getCreatureById(id), legal = sp ? resolveLegal(sp, this.host.regionId).minLegalSizeCm : 0;
+      const kind = trapCatchKind({ creatureId: id, isFishSpecies: isFish });
+      const ind: TrapIndividual = {
+        creatureId: id, nameKo: fish.nameKo, ...(isFish ? { isFishSpecies: true } : {}), sizeCm: isFish ? fish.lengthCm : body.cm, weightG: fish.weightG, sex: fish.sex,
+        undersized: legal > 0 && fish.lengthCm <= legal, closed: sp ? closedFor(sp, ctx.month, ctx.day, this.host.regionId) : false,
+        lively: (kind === 'octopus' || kind === 'eel' ? 0.9 : kind === 'crab' ? 0.5 : kind === 'fish' ? 0.75 : 0.15) * Math.max(0.2, body.vigor / 100),
+      };
+      this.keptUid.set(ind, uid);
+      return ind;
+    });
+  }
+
+  /** 408 — 한 마리를 담는다(산 것은 물 채운 살림통 → 쿨러 → 가방). 맡겼던 것은 그동안 지친 만큼 · 쓸린 만큼 그대로 */
+  private storeCatch(it: TrapIndividual, trapId: string): ReturnType<typeof stowCatch> {
+    const w = LiveWellStore.traps.get(trapId), uid = this.keptUid.get(it), got = w && uid ? LiveWellStore.take(w, uid) : null;
+    return got ? stowCatch(got.fish, { condition: got.condition, airMin: (100 - got.body.vigor) / 6 }) : stowCatch(this.catchOf(it));
+  }
+  /** 맡긴 동안 죽은 것 — 고르지 않고 그대로 담는다 */
+  private storeDead(trapId: string): string[] {
+    const w = LiveWellStore.traps.get(trapId); if (!w) return [];
+    return w.state.bodies.filter((b) => b.dead && !b.eaten).flatMap((b) => { const got = LiveWellStore.take(w, b.uid); if (!got) return []; stowCatch(got.fish, { condition: got.condition }); return [got.fish.nameKo]; });
   }
 
   /** dev/검증: 침지 시간 되감기 (deployedAt을 과거로) */

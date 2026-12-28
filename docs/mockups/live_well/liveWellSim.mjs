@@ -1,6 +1,6 @@
 /**
  * @file liveWellSim.mjs
- * @description 410 시안 — 살림 규칙(그림 없는 계산). 확정되면 core로 옮긴다.
+ * @description 410 시안의 살림 규칙 — 시안 페이지(`live_well_preview.html`)만 쓴다. 게임의 정본은 core `simulation/LiveWell.ts`다(여기를 고쳐도 게임은 안 바뀐다).
  *
  * 시간은 실제 분이다(게임 시계 = 실제 시각). 산소는 mg/L로 센다.
  *  - 숨: 조피볼락 351g · 20℃에서 250.7 mg O₂/kg/h(koreascience JAKO200710103499787). 10℃ 오르면 두 배 · 작은 몸일수록 무게당 많이 쉰다

@@ -87,6 +87,7 @@ import {
 import { EnvironmentStore } from './EnvironmentStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
 import { CoolerStore, CoolerSaveState } from './CoolerStore.js';
+import { LiveWellStore, type LiveWellSaveState } from './LiveWellStore.js';   // 410
 import { GroundItemStore, type GroundItemSaveState } from './GroundItemStore.js';
 import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory, type InvItem } from './InventoryStore.js';
 import { repairQuestItems } from './QuestItemGuard.js';
@@ -257,6 +258,8 @@ interface SaveData {
   skillTree?: SkillRanks;
   /** 휴대 쿨러 상태 (어획/매질/밑밥) — 로드 시 실경과 시간만큼 신선도/매질 진행 */
   coolerBox?: CoolerSaveState;
+  /** 410 살림통 · 드리운 살림망 · 통발에 맡긴 것 */
+  liveWells?: LiveWellSaveState;
   /** 인벤토리 상태 (아이템/퀵슬롯/채비/편대/루어 모드) — 신선도는 lazy refresh로 실경과 반영 */
   inventoryStore?: InventorySaveState;
   /** 집 냉장고 보관 (냉동고 8칸 + 냉장고 16칸) */
@@ -551,9 +554,12 @@ export class GameStateManager {
     this._worldObjects = saved.worldObjects ?? {};
     // 쿨러 복원 — 저장~로드 사이 실경과 시간을 sync로 반영 (어획 신선도/매질 만료, 밑밥은 그대로)
     CoolerStore.deserialize(saved.coolerBox);
+    LiveWellStore.deserialize(saved.liveWells);
     GroundItemStore.deserialize(saved.groundItems);
     // 인벤토리 복원 — 구버전 세이브(필드 없음)는 시드로 리셋
     InventoryStore.deserialize(saved.inventoryStore);
+    // 410 — 바칸만 들고 어창을 쓰던 세이브: 어창은 이제 쿨러의 것이라 담긴 것이 갈 데가 없다 → 쿨러를 하나 준다
+    if (!saved.liveWells && !InventoryStore.hasCooler() && CoolerStore.hasContents()) { const c = InventoryStore.seedTemplate('inv_cooler'); if (c) InventoryStore.addItem(c, 1, { silent: true }); }
     // 집 냉장고 복원 (냉동고/냉장고 보관물)
     FridgeStore.deserialize(saved.fridge);
     HomeStore.deserialize(saved.home);
@@ -964,6 +970,7 @@ export class GameStateManager {
     // 든 것 전부 — 가방 · 입고 든 장비 · 쿨러 속 고기(쿨러를 들고 있을 때)
     let g = coreCarriedWeightG(InventoryStore.items);
     if (InventoryStore.hasCooler()) for (const f of CoolerStore.all()) g += f.weightG;
+    if (InventoryStore.hasBakkan()) g += LiveWellStore.bakkanWeightG();   // 410 — 물 채운 살림 바칸
     g += HomeStore.carriedPetWeightG(now);   // 366차 — 이동장에 넣어 든 아이
     this._carryCache = { atMs: now, g, enc: encumbranceOf(g / 1000) };
     return this._carryCache;
@@ -2025,6 +2032,7 @@ export class GameStateManager {
       upkeepLedger: this._upkeepLedger,
       lastHarborRegionId: this._lastHarborRegionId,
       coolerBox: CoolerStore.serialize(),
+      liveWells: LiveWellStore.serialize(),
       groundItems: GroundItemStore.serialize(),
       inventoryStore: InventoryStore.serialize(),
       fridge: FridgeStore.serialize(),
@@ -2449,6 +2457,7 @@ export class GameStateManager {
     this._drainBuff = null;
     this._dirty = false;
     CoolerStore.resetAll();
+    LiveWellStore.resetAll();
     InventoryStore.resetAll();
     InventoryStore.applyStaticBackfill();   // 188차 — 시드 소모품에도 효과 테이블(HP 회복 드링크 hpRestore 등)
     GroundItemStore.resetAll();
@@ -2569,6 +2578,7 @@ InventoryStore.doubleBaitAllowed = () => GameState.skillBonus('double_bait') > 0
 // 222차 — 「보관 요령」(신선도 단계 유지 시간) · 같은 이유로 주입
 setFreshnessMult(() => GameState.skillMult('freshness_time'));
 CoolerStore.freshnessMult = () => GameState.skillMult('freshness_time');
+LiveWellStore.currentRegion = () => GameState.currentRegionId;   // 410
 CoolerStore.chumAmountMult = () => GameState.skillMult('chum_amount');   // 222차 「밑밥 블렌딩」
 // 222차 — 「단골 가게」(상점 재고) · 「물량 조절」(시세 하락폭)
 ShopStore.stockMult = () => GameState.skillMult('shop_stock');

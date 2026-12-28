@@ -24,7 +24,7 @@ import {
   newRigTree, setRigValue, dropMissingItems, RIG_SLOTS, missingParts as treeMissingParts, summarize as treeSummarize, treeFromLegacy, migrateRigTree,
   type RigTreeState, type RigValue, type RigSummary, type RigPartKind, type RigSlotKind, type RigItemView,
   FLASHER_TARGET_SPECIES,
-  landingNetSpecOf, gaffSpecOf, gaffSellMult, LANDING_DRAW_SEC, type GaffMark,
+  landingNetSpecOf, gaffSpecOf, gaffSellMult, LANDING_DRAW_SEC, type GaffMark, scuffSellMult,
 } from '@tra/core';
 import { planRigLoss, TUNING as TUNING_RL, type RigLossCause, type RigLossPlan } from '@tra/core';
 // 282차 — 개체 아이템 id(장비 · 단단한 루어는 `<카탈로그 id>#<번호>`) · 403(2)차 — 산지 도장 칸(`<카탈로그 id>@<지역>`)
@@ -57,6 +57,7 @@ import { cureItemTemplate } from '../data/CureItems.js';
 import { processedItemTemplate, PROCESSED_SUB } from '../data/ProcessedItems.js';   // 295차 — 지역 가공품
 import { StoryStore } from './StoryStore.js';
 import { CoolerStore } from './CoolerStore.js';
+import { LiveWellStore } from './LiveWellStore.js';   // 410
 import { migrateCatchItemId, migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { SHOP_CATALOG, CARD_RIG_ENTRIES, lineWearMultOf, hookStrengthKgOf } from '../data/ShopCatalog.js';
 import { rigViewOf, isPackItem } from './RigParts.js';
@@ -292,6 +293,8 @@ export interface InvItem {
   pers?: string;
   /** 373 D 바늘 걸린 자리(목구멍이면 놓아줘도 살기 어렵다) */
   hookPos?: string;
+  /** 410 살림통 · 살림망에서 비늘이 벗겨진 정도(남은 0~49) — 값이 내린다 */
+  scuff?: number;
   /**
    * 개체 성별 — 성별로 외형이 달라지는 어종의 이미지/도마 스프라이트 분기용
    * (돌돔 = 40cm↑ 수컷만 줄무늬 소실 · 용치놀래기 = 성전환 체색).
@@ -977,7 +980,7 @@ function createSeedItems(): InvItem[] {
     // 회칼 (조리도구) — 보유 시 회뜨기(장 뜨기/박피) 활성. 미보유 시 손질까지만 (마트에서 등급 구매).
     // 회칼 = 손 도구 (2026-07-30 자유 손질 개편 — 왼손/오른손 장착해야 손질 가능)
     { id: 'knife_sashimi', name: '회칼 (사시미)',           icon: '', iconTexture: 'art_knife_sashimi', category: 'etc', subCategory: '조리도구', qty: 1, basePrice: 38000, equippable: true, tool: 'knife' },
-    // 낚시용 두레박 — 보유 + 바다 근처일 때 쿨러 '해수 넣기' 가능 (소모되지 않는 도구)
+    // 낚시용 두레박 — 보유 + 바다 근처일 때 살림통 물을 채운다 (소모되지 않는 도구)
     { id: 'inv_bucket',    name: '낚시용 두레박',           icon: '', iconTexture: 'art_bucket', category: 'etc', subCategory: '낚시도구', qty: 1, basePrice: 9000, equippable: false },
     // 쿨러 (아이스박스) — 보유해야 어창 보관/밑밥 배합 기능 사용 가능 (들고 다니는 개념)
     { id: 'inv_cooler',    name: '쿨러 (아이스박스)',        icon: '', iconTexture: 'art_cooler', category: 'etc', subCategory: '낚시도구', qty: 1, basePrice: 45000, equippable: false },
@@ -1642,20 +1645,23 @@ class InventoryStoreManager {
   }
 
   /**
-   * 280차 — 쿨러 · 바칸(같은 어창을 쓰는 그릇)을 이만큼 빼면 하나도 안 남는데 어창에 담긴 것이 있는가.
+   * 280차 — 쿨러 · 바칸을 이만큼 빼면 담긴 것(어창 · 살림통 물 · 밑밥)이 갈 데를 잃는가.
    * 버리기 · 팔기 · 거래 · 집 보관이 모두 이것을 본다(옛 검사는 쿨러 id만 봐서 바칸은 담긴 채로 버려졌다).
    */
   coolerRemovalBlocked(itemId: string, qty = 1): boolean {
     if (itemId !== 'inv_cooler' && itemId !== 'inv_bakkan') return false;
-    if (!CoolerStore.hasContents()) return false;
-    const held = (this.find('inv_cooler')?.qty ?? 0) + (this.find('inv_bakkan')?.qty ?? 0);
-    return held - qty <= 0;
+    const cooler = this.find('inv_cooler')?.qty ?? 0, bakkan = this.find('inv_bakkan')?.qty ?? 0;
+    const inUse = itemId === 'inv_cooler' ? CoolerStore.hasContents() : LiveWellStore.bakkanFilled;
+    if (inUse && (itemId === 'inv_cooler' ? cooler : bakkan) - qty <= 0) return true;
+    return CoolerStore.chumRemaining > 0 && cooler + bakkan - qty <= 0;
   }
 
-  /** 쿨러(아이스박스) 보유 여부 — 어창 보관/밑밥 배합 기능 게이트. 229차 — 살림용 바칸도 같은 구실을 한다 */
-  hasCooler(): boolean {
-    return !!this.find('inv_cooler') || !!this.find('inv_bakkan');
-  }
+  /** 쿨러(아이스박스) 보유 여부 — 어창 보관. 410부터 살림 바칸은 어창이 아니라 살림통(`LiveWellStore`)이다 */
+  hasCooler(): boolean { return !!this.find('inv_cooler'); }
+  /** 살림 바칸이 있는가 — 산 채로 두는 통 */
+  hasBakkan(): boolean { return !!this.find('inv_bakkan'); }
+  /** 밑밥을 갤 통이 있는가 — 쿨러 · 바칸 어느 쪽이든 */
+  hasChumTub(): boolean { return this.hasCooler() || this.hasBakkan(); }
 
   /**
    * 내장 부산물 → 소모성 밑밥 재료 전환 ('만들기' — 1개 소모. 추후 통발 미끼 겸용).
@@ -2079,7 +2085,7 @@ class InventoryStoreManager {
         //   (사용자 「꽁치 · 학꽁치 거의 100원 … 실제는 마리당 1~2천원은 되어야」). 보통 500 · 나쁨 100 · 부패 0.
         const floor = Math.round(fishPieceFloorKrw(speciesId) * stateMul);
         // 373 C — 갸프 자국(아가미 뒤 −10% · 몸통 −20% · 꼬리 −15%) — 바닥값에도 같이
-        const gm = gaffSellMult(item.gaffMark);
+        const gm = gaffSellMult(item.gaffMark) * scuffSellMult(item.scuff);   // 410 — 벗겨진 비늘
         return Math.max(Math.round(floor * gm), Math.round(base * stateMul * spMul * gm * (shop ? SHOP_BUY_RATE : 1)));
       }
       // 레거시 폴백 — 실측치가 없으면 기존 방식(기준가 × 시세 배율) × 상태 배율
@@ -2139,7 +2145,7 @@ class InventoryStoreManager {
     if (item.forageCatch) return '채집물은 팔거나 넘길 수 없습니다 (조례)';
     const law = StoryStore.sellVerdict(item);
     if (law) return law.reasonKo;
-    if (this.coolerRemovalBlocked(item.id, item.qty)) return '쿨러에 담긴 것이 있습니다 — 먼저 비우세요';
+    if (this.coolerRemovalBlocked(item.id, item.qty)) return '통에 담긴 것이 있습니다 — 먼저 비우세요';
     // 234차 — 맡은 물건(어촌계 자전거 등) · 프롤로그에 아직 필요한 물건은 넘기지 못한다(넘기면 그 일이 막힌다)
     const keep = itemKeepReason(item.id);
     if (keep) return keep;

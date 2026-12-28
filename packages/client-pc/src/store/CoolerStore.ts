@@ -6,7 +6,8 @@
  * 싱글톤 세션 상태:
  *  - 어창 9칸(3x3): 낚은 개체를 보관. **자동으로 인벤토리로 이송되지 않는다** —
  *    쿨러 팝업의 우클릭 메뉴 '인벤토리로 넣기'로 직접 옮겨야 한다.
- *  - 매질(medium): 해수/얼음/없음 — 개체별 신선도 진행 규칙이 달라진다.
+ *  - 매질(medium): 얼음/없음 — 개체별 신선도 진행 규칙이 달라진다. 410부터 산 채로 두는 일은 살림통(`LiveWellStore`)이 맡아
+ *    해수는 새로 채울 수 없다(옛 세이브에 남은 해수만 끝까지 돈다).
  *      · 없음: 상온과 동일하게 진행 (활어 10분 → 신선 → …)
  *      · 해수(1시간): 활어 시계 정지(무제한 유지). 만료 시 남은 개체 강제 '보통'.
  *      · 얼음(2시간): 활어는 1시간 유지 후 '신선', 신선 이하 상태는 시계 정지.
@@ -47,6 +48,8 @@ export interface CoolerFish {
   /** 373 D 성향 · 바늘 걸린 자리 */
   pers?: string;
   hookPos?: string;
+  /** 410 살림망 · 살림통에서 비늘이 벗겨진 정도(남은 0~49 · 값이 내린다) · 인벤 이송 시 승계 */
+  scuff?: number;
   /** 378 — 갯것으로 잡은 개체(조례상 팔 수 없음). 어종 id로 든 돌문어처럼 생물 id만으로는 가를 수 없을 때 · 인벤 이송 시 승계 */
   forage?: boolean;
   /** 현재 신선도 상태 (매질 규칙에 따라 진행) */
@@ -282,15 +285,6 @@ class CoolerStoreImpl {
     return this.medium === 'none';
   }
 
-  /** 해수 채우기 (1시간) — 두레박 보유/바다 근처 판정은 UI가 담당 */
-  addSeawater(): boolean {
-    if (!this.canAddMedium()) return false;
-    this.medium = 'seawater';
-    this.mediumSetAtMs = Date.now();
-    this.mediumExpiredApplied = false;
-    return true;
-  }
-
   /** 얼음 채우기 (2시간) — 각얼음 소모는 UI가 담당 */
   addIce(): boolean {
     if (!this.canAddMedium()) return false;
@@ -309,9 +303,9 @@ class CoolerStoreImpl {
   }
 
   // ── 어창 ────────────────────────────────────────────
-  /** 280차 — 담긴 것(어획 · 해수/얼음 · 밑밥)이 있는가 — 마지막 쿨러 · 바칸을 가방에서 빼지 못하게 하는 기준 */
+  /** 280차 — 담긴 것(어획 · 얼음)이 있는가 — 마지막 쿨러를 가방에서 빼지 못하게 하는 기준(밑밥은 `chumRemaining`) */
   hasContents(): boolean {
-    return this.count() > 0 || this.medium !== 'none' || this.chumRemaining > 0;
+    return this.count() > 0 || this.medium !== 'none';
   }
 
   count(): number {
@@ -322,14 +316,14 @@ class CoolerStoreImpl {
     return this.count() >= COOLER_CAPACITY;
   }
 
-  /** 어획 추가 (활어 상태로 시작) — 빈 칸 인덱스 반환, 가득 차면 -1 */
-  add(fish: CoolerFishInput): number {
+  /** 어획 추가 (활어로 시작 · 410 살림통에서 옮긴 것은 그때의 신선도) — 빈 칸 인덱스 반환, 가득 차면 -1 */
+  add(fish: CoolerFishInput, condition: InvCondition = 'live'): number {
     this.sync();
     const idx = this.slots.findIndex((s) => s === null);
     if (idx < 0) return -1;
     // 295차 — 얻은 지역의 특산이면 도감 「특산」에 적는다
     if (fish.originRegion) DiscoveryStore.noteSpecialty({ id: '', speciesId: fish.speciesId, subCategory: '어획물', originRegion: fish.originRegion }, fish.catchMethod === 'trap' ? 'trap' : 'catch');
-    this.slots[idx] = { ...fish, condition: 'live', stateElapsedMs: 0 };
+    this.slots[idx] = { ...fish, condition, stateElapsedMs: 0 };
     return idx;
   }
 

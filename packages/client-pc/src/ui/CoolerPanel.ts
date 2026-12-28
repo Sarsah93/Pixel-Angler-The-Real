@@ -1,11 +1,11 @@
 /**
  * @file CoolerPanel.ts
- * @description 어창(쿨러) 3x3 팝업 — 보관 어획 확인/이송/방생 + 매질(해수/얼음) 관리
+ * @description 어창(쿨러) 3x3 팝업 — 보관 어획 확인/이송/방생 + 매질(얼음) 관리
  *
  * 1인칭(쿨러 좌측 보관함 클릭)과 탑다운(B 키)에서 공용으로 사용.
  *  - 쿨러 어획은 **자동으로 인벤토리로 이송되지 않는다** — 우클릭 메뉴
  *    '인벤토리로 넣기'로 직접 옮겨야 한다 (이송 시점부터 신선도 시계 재시작).
- *  - 하단 3버튼: 해수 넣기(두레박 보유 + 바다 근처) / 얼음 넣기(대용량 각얼음 소모) /
+ *  - 하단 2버튼: 얼음 넣기(대용량 각얼음 소모) /
  *    비우기(매질이 있을 때만). 비활성 버튼은 호버 시 사유 툴팁 표시.
  *  - 타이틀: 쿨러 (매질, 00시 00분 00초) — 해수 잔여 ≤10분이면 빨간 '! 해수 교체 필요'.
  *  - 강제 방생 모드(force): 닫을 수 없고 필요한 수만큼 방생해야 '계속하기' 활성 (현재 미사용).
@@ -19,7 +19,6 @@ import { ConfirmDialog } from './Dialogs.js';
 import { ItemDetailPanel } from './ItemDetailPanel.js';
 import { createItemIcon } from './ItemIcon.js';
 import { setSlotLabel, SLOT_LABEL_PX } from './SlotLabel.js';
-import { getCreatureById } from '@tra/core';
 import { specialtyDisplayName } from '../data/SpecialtyTag.js';
 import {
   CoolerStore, COOLER_CAPACITY, CoolerFish, MEDIUM_LABEL,
@@ -27,6 +26,7 @@ import {
 import {
   InvItem, InventoryStore, CONDITION_LABEL, CONDITION_COLOR, CONDITION_NEXT,
 } from '../store/InventoryStore.js';
+import { catchToItem, coolerToWell, liveTargets } from '../store/CatchTransfer.js';
 import { StoryStore } from '../store/StoryStore.js';
 import { TitleStore } from '../store/TitleStore.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
@@ -52,8 +52,6 @@ export interface CoolerPanelConfig {
   force?: boolean;
   /** 강제 모드에서 추가로 방생해야 하는 마릿수 계산 (force일 때 필수) */
   requiredReleases?: () => number;
-  /** 해수 넣기가 가능한 위치(바다 근처)인가 — 미지정 시 불가 취급 */
-  isNearSea?: () => boolean;
   /** 어획 변경(방생/이송) 시 호출 — 씬의 쿨러 카운트 갱신용 */
   onChanged?: () => void;
   onClose: () => void;
@@ -149,15 +147,13 @@ export class CoolerPanel extends DraggablePanel {
   private mediumBtnsRect(): Phaser.Geom.Rectangle {
     const bw = 100, gap = 8;
     const by = this.contentTop + 30 + 3 * CELL + 2 * GAP + 12;
-    return this.localRect(PANEL_W / 2 - (bw * 3 + gap * 2) / 2, by, bw * 3 + gap * 2, 36);
+    return this.localRect(PANEL_W / 2 - (bw * 2 + gap) / 2, by, bw * 2 + gap, 36);
   }
 
-  /** 해수·얼음 중 지금 넣을 수 있는 것이 있는가 (버튼 활성 조건과 같은 판정) */
+  /** 지금 얼음을 넣을 수 있는가 (버튼 활성 조건과 같은 판정) */
   private canAddMedium(): boolean {
     if (CoolerStore.medium !== 'none') return false;
-    const sea = !!InventoryStore.find('inv_bucket') && (this.cfg.isNearSea?.() ?? false);
-    const ice = (InventoryStore.find('inv_ice_bulk')?.qty ?? 0) > 0;
-    return sea || ice;
+    return (InventoryStore.find('inv_ice_bulk')?.qty ?? 0) > 0;
   }
 
   private buildTour(): TourOptions {
@@ -176,7 +172,7 @@ export class CoolerPanel extends DraggablePanel {
           target: () => this.localRect(14, this.contentTop, PANEL_W - 28, 20),
         },
         {
-          text: '해수와 얼음\n살리고 차갑게 둔다',
+          text: '얼음\n차갑게 둔다',
           target: () => this.mediumBtnsRect(),
         },
         {
@@ -344,7 +340,7 @@ export class CoolerPanel extends DraggablePanel {
   private mediumInfoLine(): string {
     const med = CoolerStore.medium;
     const expired = med !== 'none' && CoolerStore.mediumRemainMs() <= 0;
-    if (med === 'none') return '해수/얼음 없음 — 상온과 동일하게 신선도 진행';
+    if (med === 'none') return '얼음 없음 — 상온과 똑같이 상한다';
     if (med === 'seawater') {
       return expired ? '해수 효과 종료 — 새 해수가 필요하다' : '해수 물칸 — 활어 무제한 유지';
     }
@@ -352,35 +348,22 @@ export class CoolerPanel extends DraggablePanel {
   }
 
   // ═══════════════════════════════════════════════════
-  // 하단 매질 버튼 (해수 넣기 / 얼음 넣기 / 비우기)
+  // 하단 매질 버튼 (얼음 넣기 / 비우기 — 산 채로 두는 일은 410부터 살림통)
   // ═══════════════════════════════════════════════════
   private buildMediumButtons(by: number): void {
-    const hasBucket = !!InventoryStore.find('inv_bucket');
     const iceItem = InventoryStore.find('inv_ice_bulk');
     const hasIce = !!iceItem && iceItem.qty > 0;
-    const nearSea = this.cfg.isNearSea?.() ?? false;
     const hasMedium = CoolerStore.medium !== 'none';
 
-    // 비활성 사유 (해수: 두레박 → 바다 근처 → 비우기 순으로 안내)
-    const seaReason = !hasBucket ? "'낚시용 두레박'(기타)이 필요합니다"
-      : !nearSea ? '바다 근처에서만 가능합니다'
-        : hasMedium ? '먼저 비우기가 필요합니다' : '';
     const iceReason = !hasIce ? "'대용량 각얼음'(소모품)이 필요합니다"
       : hasMedium ? '먼저 비우기가 필요합니다' : '';
-    const emptyReason = hasMedium ? '' : '비울 해수/얼음이 없습니다';
+    const emptyReason = hasMedium ? '' : '비울 얼음이 없습니다';
 
     const bw = 100, bh = 36, gap = 8;
-    const startX = PANEL_W / 2 - (bw * 3 + gap * 2) / 2;
+    const startX = PANEL_W / 2 - (bw * 2 + gap) / 2;
     this.tooltipText.setY(by - 16);
 
-    this.makeMediumButton(startX, by, bw, bh, '해수 넣기', seaReason === '', seaReason, () => {
-      if (CoolerStore.addSeawater()) {
-        playSfx('rinse', { pitch: 0.8 });
-        this.setStatus('해수를 채웠습니다 — 활어 무제한 유지 (1시간)');
-        this.renderBody(); this.updateHeader();
-      }
-    });
-    this.makeMediumButton(startX + bw + gap, by, bw, bh, '얼음 넣기', iceReason === '', iceReason, () => {
+    this.makeMediumButton(startX, by, bw, bh, '얼음 넣기', iceReason === '', iceReason, () => {
       // 클릭과 동시에 인벤토리 소모품 '대용량 각얼음' 1개 소모
       if (!InventoryStore.removeQty('inv_ice_bulk', 1)) return;
       if (CoolerStore.addIce()) {
@@ -389,7 +372,7 @@ export class CoolerPanel extends DraggablePanel {
         this.renderBody(); this.updateHeader();
       }
     });
-    this.makeMediumButton(startX + (bw + gap) * 2, by, bw, bh, '비우기', emptyReason === '', emptyReason, () => {
+    this.makeMediumButton(startX + bw + gap, by, bw, bh, '비우기', emptyReason === '', emptyReason, () => {
       CoolerStore.emptyMedium();
       playSfx('farm_water', { pitch: 0.7 });
       this.setStatus('쿨러를 비웠습니다.');
@@ -443,7 +426,7 @@ export class CoolerPanel extends DraggablePanel {
       category: 'food', subCategory: '어획물', slot: 0, qty: 1,
       basePrice: Math.max(2000, Math.round(f.weightG * 12)),
       condition: f.condition, equippable: false,
-      originRegion: f.originRegion, speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod, gaffMark: f.gaffMark, pers: f.pers, hookPos: f.hookPos,
+      originRegion: f.originRegion, speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod, gaffMark: f.gaffMark, pers: f.pers, hookPos: f.hookPos, scuff: f.scuff,
       ...(f.toxin ? { toxin: true } : {}),   // 234차 — 상세보기에도 패류독소 행이 뜨게
     };
   }
@@ -465,6 +448,12 @@ export class CoolerPanel extends DraggablePanel {
     const rows: { label: string; enabled: boolean; onClick?: () => void }[] = [
       { label: '상세보기', enabled: true, onClick: () => this.openDetail(idx, fish) },
       { label: '인벤토리로 넣기', enabled: true, onClick: () => this.transferToInventory(idx) },
+      // 410 — 산 것은 물 채운 살림통 · 손 닿는 살림망으로
+      ...(fish.condition === 'live' ? liveTargets().map((t) => ({ label: t.label, enabled: true, onClick: () => {
+        const r = coolerToWell(idx, t.well);
+        playSfx(r.ok ? 'cooler_in' : 'deny'); if (!r.ok) this.setStatus(r.why ?? '');
+        this.cfg.onChanged?.(); this.renderBody();
+      } })) : []),
       { label: '방생하기', enabled: true, onClick: () => this.confirmRelease(idx, fish) },
       { label: '여러 마리 고르기', enabled: true, onClick: () => this.toggleSelect(idx) },
       { label: '손질하기 (준비중)', enabled: false },
@@ -557,18 +546,7 @@ export class CoolerPanel extends DraggablePanel {
   private transferToInventory(idx: number): void {
     const f = CoolerStore.get(idx);
     if (!f) return;
-    // 해루질·통발 생물(ShoreCreatureDatabase id)은 '채집물' — 조례상 판매 금지 플래그 (121차)
-    const creature = f.forage || !!getCreatureById(f.speciesId);   // 378 — 어종 id로 든 갯것(돌문어)도 채집물
-    const ok = InventoryStore.addItem({
-      id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
-      name: `${f.nameKo} (${f.lengthCm}cm)`,
-      icon: '', iconTexture: f.iconTexture,
-      category: 'food', subCategory: creature ? '채집물' : '어획물', ...(creature ? { forageCatch: true } : {}),
-      basePrice: Math.max(2000, Math.round(f.weightG * 12)),
-      condition: f.condition, equippable: false,
-      originRegion: f.originRegion, speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod, gaffMark: f.gaffMark, pers: f.pers, hookPos: f.hookPos,
-      ...(f.toxin ? { toxin: true } : {}),   // 229차 — 패류독소 표식 승계
-    }, 1);
+    const ok = InventoryStore.addItem(catchToItem(f, f.condition), 1);
     if (!ok) {
       playSfx('deny');
       this.setStatus('인벤토리(음식) 공간이 없습니다 — 자리를 비우고 다시 시도하세요');

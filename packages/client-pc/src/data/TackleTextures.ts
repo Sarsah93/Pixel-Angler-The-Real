@@ -135,6 +135,9 @@ export const TACKLE_IMAGE_FILES: Record<string, string> = {
   art_trap_sinker_stone: 'trap_sinker_stone.png',
   art_trap_sinker_brick: 'trap_sinker_brick.png',
   art_trap_sinker_lead: 'trap_sinker_lead.png',
+  // 410 — 살림망 · 기포기(3D 살림 창 모양에서 찍은 그림 · `tools/trap_art_from3d.cjs`)
+  art_live_net: 'live_net.png',
+  art_aerator: 'aerator.png',
   art_reel_oil: 'reel_oil.png',
   art_carekit: 'carekit.png',
   art_junk_parts: 'junk_parts.png',

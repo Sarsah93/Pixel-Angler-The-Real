@@ -280,10 +280,16 @@ export {
 export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleaseReason } from './rules/TrapHandling.js';
 export { trapCatchKind, crabPinchChance, octopusEscapeSec, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, POT_SHAKE_FACTOR, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';
 export type { PotShakeTrap } from './rules/TrapHandling.js';   // 408(2) · 409
+// 410 살림통 · 살림망
+export {
+  LIVE_WELLS, liveKindOf, liveTraitsOf, oxygenSaturation, createLiveWell, liveLoadKg, liveCount, liveWellBlock, addLiveBody, fillLiveWell, emptyLiveWell,
+  stepLiveWell, liveOxygenNeed, liveAirMinutes, vigorOnCatch, liveLandCondition, scuffSellMult, netDepthShare, sunShare,
+} from './simulation/LiveWell.js';
+export type { LiveWellKind, LiveWellSpec, LiveDeathCause, LiveTraits, LiveBody, LiveWellState, LiveWellEnv, LiveWellEvent } from './simulation/LiveWell.js';
 export type { TrapCatchKind, TrapWeightHint } from './rules/TrapHandling.js';
 export { TRAP_SINKERS, trapSinkerOf, trapSinkerByItem, trapNeedsSinker, trapHoldSpeed, waveBottomSpeed, trapDriftShare, trapDriftRisk } from './rules/TrapSinker.js';   // 409(13) 통발 추
 export type { TrapSinkerId, TrapSinkerSpec, TrapDriftInput } from './rules/TrapSinker.js';
-export { harvestTrap, rollTrapIndividuals, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
+export { harvestTrap, rollTrapIndividuals, hideoutVisitors, rollHideoutVisitors, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
 
 // 인-맵 채집(해루질) · 어장 폴리곤 · 강원 조례 (121차)
 export type {

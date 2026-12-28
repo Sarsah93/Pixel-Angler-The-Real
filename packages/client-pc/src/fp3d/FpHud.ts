@@ -45,7 +45,7 @@ export function makeKeyChip(scene: Phaser.Scene, k: string, size = 13): Phaser.G
 // ─────────────────────────────────────────────
 
 export interface BeltSlotState {
-  key: 'N' | 'K' | 'I' | 'C';
+  key: 'N' | 'K' | 'I' | 'C' | 'V';
   item: InvItem | null;
   /** 칸 아래 작은 수(어창 3/12) */
   count?: string;

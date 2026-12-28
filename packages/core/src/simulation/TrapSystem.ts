@@ -263,6 +263,27 @@ export function rollTrapIndividuals(
 }
 
 /**
+ * 410 — 미끼 없이 던져 둔 통발(살림망 · 숨을 곳)에 제 발로 드는 수의 기댓값. 오래 둘수록 는다:
+ * 한 시간 0.03 · 여섯 시간 0.2 · 하루 1. 안에 죽은 것이 있으면 냄새를 맡고 두 배 반(사용자 결정 — 「정말 오래 던져두는 게 아니면 낮은 확률 … 더 낮은 확률로 짧은 시간 안에」).
+ */
+export const hideoutVisitors = (hours: number, carrion = false): number => 0.03 * Math.max(0, hours) ** 1.1 * (carrion ? 2.5 : 1);
+
+/** 410 — 미끼 없는 통발에 든 것과 든 때(시간 · 이른 차례). 많아야 셋 */
+export function rollHideoutVisitors(
+  trap: DeployedTrap, context: TrapDeploymentContext, hours: number,
+  rng: () => number = Math.random, bottom?: BottomKind, carrion = false,
+): { ind: TrapIndividual; atHour: number }[] {
+  const spec = getTrapById(trap.trapSpecId), out: { ind: TrapIndividual; atHour: number }[] = [];
+  if (!spec) return out;
+  // 푸아송 — 다음 하나가 올 때까지의 기댓값을 더해 간다
+  for (let sum = -Math.log(1 - rng()), all = hideoutVisitors(hours, carrion); sum < all && out.length < 3; sum -= Math.log(1 - rng())) {
+    const ind = rollTrapIndividuals(trap, context, spec.baitDurationHours, rng, bottom)[0];
+    if (ind) out.push({ ind, atHour: hours * (sum / all) ** (1 / 1.1) });
+  }
+  return out;
+}
+
+/**
  * 침지 시간과 환경에 따라 포획물 계산 — 한 마리씩 굴린 것을 종마다 무게로 묶는다(옛 결과 모양)
  */
 function calculateTrapCatch(

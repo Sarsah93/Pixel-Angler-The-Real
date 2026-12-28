@@ -34,6 +34,9 @@ import {
 } from '@tra/core';
 import { GameState } from '../../store/GameState.js';
 import { worldLabelStyle } from '../../ui/WorldLabel.js';
+import { liveKindOf } from '@tra/core';   // 410
+import { LiveWellStore } from '../../store/LiveWellStore.js';
+import { putLive } from '../../store/CatchTransfer.js';
 import { InventoryStore, type InvItemTemplate } from '../../store/InventoryStore.js';
 import { CoolerStore } from '../../store/CoolerStore.js';
 import { cropItemTemplate } from '../../data/CropItems.js';   // 299차 — 산나물은 텃밭 수확물로 들어간다
@@ -1191,10 +1194,16 @@ export class ForageSystem {
     const tex = forageTexKey(c);
     // 229차 — 패류독소: 채취 금지 기간(해역별 발령)에 캔 홍합 · 바지락 · 굴은 독 표식이 붙는다(채취는 되지만 먹으면 식중독 확률)
     const toxin = isToxinShellfish(c.id) && toxinBanActive(this.host.regionId, new Date());
-    let where: 'cooler' | 'inventory' | 'none' = 'none';
+    let where: 'well' | 'cooler' | 'inventory' | 'none' = 'none', wellUid = '';
     let coolerIdx = -1;
     let invId = '';
-    if (InventoryStore.hasCooler() && !CoolerStore.isFull()) {
+    // 410 — 게 · 새우 · 문어는 물 채운 살림통부터(고둥 · 조개는 쿨러)
+    const lk = liveKindOf(forageItemSpeciesId(c.id));
+    if (lk !== 'snail' && lk !== 'other' && InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled) {
+      const w = LiveWellStore.bakkan;
+      if (putLive(w, { forage: true, speciesId: forageItemSpeciesId(c.id), nameKo: c.nameKo, lengthCm: res.sizeCm, weightG: res.weightG, sex: res.sex ?? 'F', iconTexture: tex, originRegion: GameState.originRegionId }).ok) { where = 'well'; wellUid = w.state.bodies[w.state.bodies.length - 1]!.uid; }
+    }
+    if (where === 'none' && InventoryStore.hasCooler() && !CoolerStore.isFull()) {
       coolerIdx = CoolerStore.add({ forage: true, speciesId: forageItemSpeciesId(c.id), nameKo: c.nameKo, lengthCm: res.sizeCm, weightG: res.weightG, sex: res.sex ?? 'F', iconTexture: tex, originRegion: GameState.originRegionId, ...(toxin ? { toxin: true } : {}) });
       if (coolerIdx >= 0) where = 'cooler';
     }
@@ -1215,11 +1224,11 @@ export class ForageSystem {
       this.host.floatingHint('쿨러와 인벤토리가 가득 찼습니다 — 놓아주었습니다');
       return;
     }
-    playSfx(where === 'cooler' ? 'cooler_in' : 'forage_get');
+    playSfx(where === 'well' ? 'plop' : where === 'cooler' ? 'cooler_in' : 'forage_get');
     DiscoveryStore.record('creature', c.id, 'night_hunting');
     GameState.addActivityXp('forage');   // 플레이어 레벨 XP (124차 — 수확 1회)
     this.host.floatingHint(`${c.nameKo} ${res.weightG}g 채집!`);
-    this.host.pushLog(`[채집] ${c.nameKo} ${res.weightG}g — ${where === 'cooler' ? '쿨러 보관' : '인벤토리(채집물)'}`);
+    this.host.pushLog(`[채집] ${c.nameKo} ${res.weightG}g — ${where === 'well' ? '살림통' : where === 'cooler' ? '쿨러 보관' : '인벤토리(채집물)'}`);
     this.host.scene.cameras.main.flash(120, 40, 160, 90);
     if (toxin) {
       const lbl = toxinBanLabel(this.host.regionId, new Date());
@@ -1242,7 +1251,8 @@ export class ForageSystem {
       const enf = rollEnforcement(GameState.player.inventory.coins, Math.random,
         GameState.upkeepPenalty().enforceMult * GameState.repeatOffenderMult());
       if (enf.caught) {
-        if (where === 'cooler') CoolerStore.removeAt(coolerIdx);
+        if (where === 'well') LiveWellStore.take(LiveWellStore.bakkan, wellUid);
+        else if (where === 'cooler') CoolerStore.removeAt(coolerIdx);
         else InventoryStore.removeQty(invId, 1);
         this.host.scene.cameras.main.flash(260, 200, 40, 40);
         shakeScreen(this.host.scene, 200, 0.006);

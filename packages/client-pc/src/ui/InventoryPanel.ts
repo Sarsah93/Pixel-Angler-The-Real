@@ -21,6 +21,7 @@ import { fishRarity, carryWeightText, type EncumbranceStage } from '@tra/core';
 import { dishEffectsOf } from '../data/DishEffects.js';   // 404차
 import { GameState } from '../store/GameState.js';
 import { cv, cvCss, drawBlockedX, shapeCuesOn } from './ColorAssist.js';
+import { bagToWell, liveItemToCatch, liveTargets } from '../store/CatchTransfer.js';   // 410
 import {
   InventoryStore, InvCategory, InvItem, InvItemTemplate,
   CATEGORY_LABEL,  CONDITION_COLOR, refreshCondition,
@@ -1033,6 +1034,14 @@ export class InventoryPanel extends DraggablePanel {
         },
       });
     }
+    // 410 — 살림 바칸 열기 · 망태기 드리우기 · 산 것 넣기. 받는 씬이 있을 때만(가게 · 집 안에는 없다)
+    const ev = this.scene.events;
+    if (item.id === 'inv_bakkan' && ev.listenerCount('livewell-open-request')) actions.push({ label: '살림통 열기', color: '#ffd257', hoverColor: '#ffe9a0', run: () => { this.cbs.onClose(); ev.emit('livewell-open-request'); } });
+    if (item.id === 'inv_live_net' && ev.listenerCount('livenet-place-request')) actions.push({ label: '물에 드리우기', color: '#ffd257', hoverColor: '#ffe9a0', run: () => { this.cbs.onClose(); ev.emit('livenet-place-request', item); } });
+    if (liveItemToCatch(item)) for (const q of liveTargets()) actions.push({
+      label: q.label, color: '#aee8ff', hoverColor: '#ffffff',
+      run: () => { const r = bagToWell(item, q.well); playSfx(r.ok ? 'plop' : 'deny'); if (!r.ok) this.setStatus(r.why ?? ''); ev.emit('inventory-changed'); },
+    });
     // 화구 아이템 (stoveHeatId) — 뭍 위 조합 설치 (154차 불요리)
     if (item.stoveHeatId) {
       actions.push({
@@ -1555,7 +1564,7 @@ export class InventoryPanel extends DraggablePanel {
       // 쿨러는 내용물(어획/해수·얼음/밑밥)이 있으면 버릴 수 없다 (유실 방지)
       // 280차 — 바칸도 같은 어창이다(마지막 그릇일 때만 막는다)
       InventoryStore.coolerRemovalBlocked(it.id, all ? it.qty : 1)
-        ? '쿨러 안에 내용물(어획/해수·얼음/밑밥)이 있어 버릴 수 없습니다 — 먼저 비우세요'
+        ? '통에 담긴 것이 있습니다 — 먼저 비우세요'
         : null;
     const blocked = blockedMsg(item);
     if (blocked) { this.setStatus(blocked); return; }

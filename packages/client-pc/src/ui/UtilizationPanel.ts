@@ -2218,8 +2218,8 @@ export class UtilizationPanel extends DraggablePanel {
     this.chumBoard?.destroy();
     this.chumBoard = undefined;
     // 밑밥 통은 쿨러(기타 아이템)에 딸린 기능 — 쿨러 미보유 시 배합 비활성
-    if (!InventoryStore.hasCooler()) {
-      const notice = this.scene.add.text(GAME_WIDTH / 2, this.contentTop + 180, '쿨러가 없다', {
+    if (!InventoryStore.hasChumTub()) {
+      const notice = this.scene.add.text(GAME_WIDTH / 2, this.contentTop + 180, '밑밥 통이 없다', {
         fontFamily: '"Noto Sans KR", sans-serif', fontSize: '14px', color: '#ff9a6a', fontStyle: 'bold', align: 'center',
       }).setOrigin(0.5, 0);
       this.bodyContainer.add(notice);

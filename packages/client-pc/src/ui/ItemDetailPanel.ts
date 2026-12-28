@@ -406,7 +406,7 @@ function lineStrengthLabel(item: Pick<InvItem, 'name' | 'lineNo' | 'lineMaterial
   return v ? `${v.lb}lb (${v.kg}kg)` : '-';
 }
 
-function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'wearPct' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion' | 'gaffMark' | 'pers' | 'hookPos'>): ItemDetailData {
+function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' | 'category' | 'qty' | 'basePrice' | 'condition' | 'conditionSinceMs' | 'speciesId' | 'lengthCm' | 'weightG' | 'floatBuoyG' | 'plateWip' | 'fault' | 'useCount' | 'wearPct' | 'tool' | 'bound' | 'dish' | 'dishInstance' | 'sashimi' | 'cutQuality' | 'hungerRestore' | 'hydrationRestore' | 'hpRestore' | 'fatigueRestore' | 'lineMaterial' | 'lineForm' | 'lineLengthM' | 'lineUsedM' | 'lineNo' | 'lineDiameterMm' | 'lineStrengthLb' | 'sinkerKind' | 'sinkerWeightG' | 'sinkerHo' | 'netReachM' | 'blueprintId' | 'wading' | 'sex' | 'toxin' | 'condProfile' | 'chumKind' | 'unpack' | 'unitG' | 'originRegion' | 'gaffMark' | 'pers' | 'hookPos' | 'scuff'>): ItemDetailData {
   const rows: ItemDetailRow[] = [];
   let desc = '';
   // 229차 — 패류독소: 채취 금지 기간에 캔 조개(또는 그것이 들어간 요리). 모든 갈래의 맨 위에 보라 물방울로
@@ -681,7 +681,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       { label: '판매', value: '불가 — 완성해야 값이 매겨집니다', color: '#ff9a5a' },
     );
     if (item.weightG) rows.push({ label: '담긴 중량', value: `${item.weightG} g` });
-    rows.push({ label: '보관 환경', value: '상온 · 쿨러(해수/얼음)는 규칙별 정지' });
+    rows.push({ label: '보관 환경', value: '상온 · 쿨러 얼음은 늦추고 살림통은 산 채로' });
     rows.push({ label: '보유 수량', value: `${item.qty}개` });
     desc = '담다 만 사시미 접시입니다. 요리(U) 창 도마의 [사시미 만들기] 영역에 다시 올리면\n담던 자리에서 이어서 채울 수 있습니다. 조각만 되찾으려면 우클릭 [해체하기].\n신선도는 담긴 조각 중 가장 먼저 상하는 것을 그대로 따라갑니다.';
     if (item.condition) desc += `\n[${condLabel(item)}] ${condDesc(item)}`;
@@ -905,6 +905,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
       // 373 D — 잡은 고기의 성향 · 삼킨 바늘 · 갸프 자국(기록지와 같은 글)
       const pe = fishPersonaOf(item.pers);
       if (pe) rows.push({ label: '성향', value: pe.line });
+      if (item.scuff != null && item.scuff < 50) rows.push({ label: '비늘', value: item.scuff < 25 ? '그물에 많이 벗겨졌다' : '그물에 쓸렸다', color: '#e0a080' });
       if (item.hookPos === 'throat') rows.push({ label: '바늘', value: '목구멍 깊이 삼켰다', color: '#e0a080' });
       if (item.gaffMark) rows.push({ label: '상처', value: { head: '아가미 뒤에 갸프 자국', body: '몸통에 갸프 자국', tail: '꼬리 쪽에 갸프 자국' }[item.gaffMark], color: '#e0a080' });
       // ── 어종 정보 (FISH_DATABASE 조회 — 학명/영문명/제철/서식) ──
@@ -1057,7 +1058,7 @@ function buildItemDetailBase(item: Pick<InvItem, 'id' | 'name' | 'subCategory' |
 
   // ── 신선도 부가 정보 (상태/남은 시간은 실시간 갱신 블록에서 별도 렌더 — 단일 상태 표기) ──
   if (item.condition) {
-    rows.push({ label: '보관 환경', value: '상온 · 쿨러(해수/얼음)는 규칙별 정지' });
+    rows.push({ label: '보관 환경', value: '상온 · 쿨러 얼음은 늦추고 살림통은 산 채로' });
     // 230차 — 크릴 계열은 갈래 설명에 자기 보정(+2% · 부패 −20%)을 이미 적었다. 일반 미끼 행을 겹쳐 쓰면 숫자가 서로 어긋난다
     if ((item.subCategory.includes('미끼') || item.subCategory === '생미끼') && item.condProfile !== 'krill_bait' && item.condProfile !== 'krill_block') {
       rows.push({ label: '입질 보정', value: '활어 +25% · 냉동 -50% · 부패 -85%' });

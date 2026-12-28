@@ -1,6 +1,6 @@
 /**
  * @file liveWell3d.mjs
- * @description 410 시안 — 3D 살림 창(바칸 · 망태기 · 통발). 생물 몸은 통발 창과 같은 복셀(voxCreatures) · 그릇 안쪽 모양도 같은 방식(거리 장)이다.
+ * @description 410 — 3D 살림 창(바칸 · 망태기 · 통발). 생물 몸은 통발 창과 같은 복셀(voxCreatures) · 그릇 안쪽 모양도 같은 방식(거리 장)이다.
  *
  * 움직임(스킬 creature-motion — 자리와 자세를 같은 12박자에):
  *  - 물고기: 머리 앞 거리만큼만 나아가고, 제자리에서 돌면 돈 만큼 간 거리로 쳐 몸이 머리를 따라 휜다. 등뼈 점마다 벽 · 물낯 · 다른 고기에서 밀려난다
@@ -8,9 +8,9 @@
  *  - 죽으면 배를 뒤집고 뜬다 — 부레 없는 고기(넙치 · 쥐노래미)는 가라앉아 옆으로 눕는다
  *  - 게 · 문어는 바닥을 걷고(발 박기 legGait · 빨판), 벽에 닿은 마디는 접힌다. 장어는 머리가 낸 길을 몸이 밟는다
  */
-import { createCreatureFactory } from '../../../packages/client-pc/src/fp3d/voxCreatures.mjs';
-import { makeColliderRig } from '../../../packages/client-pc/src/fp3d/creatureCollide.mjs';
-import { makeTrapSpace } from '../../../packages/client-pc/src/fp3d/trapSpace.mjs';
+import { createCreatureFactory } from './voxCreatures.mjs';
+import { makeColliderRig } from './creatureCollide.mjs';
+import { makeTrapSpace } from './trapSpace.mjs';
 
 const HZ = 12, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -39,13 +39,17 @@ function vesselSpace(kind) {
   };
 }
 
-export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.random }) {
-  const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+/**
+ * @param o.traitsOf 어종 id → 성질(core `liveTraitsOf`) — 숨 가쁜 선 · 부레 · 껍데기를 몸짓이 본다
+ * @param o.bare 아이템 그림 찍기 — 그릇만 투명 바탕에
+ */
+export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng = Math.random, bare = false }) {
+  const renderer = new THREE.WebGLRenderer({ antialias: bare, alpha: bare, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.autoClear = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 12);
   const sea = kind !== 'bakkan';
   const world = new THREE.Group(); scene.add(world);
-  const hemi = new THREE.HemisphereLight(sea ? 0xbfe4ea : 0xe6eef2, sea ? 0x24424a : 0x5a5a50, sea ? 0.95 : 0.9); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(sea ? 0xbfe4ea : 0xe6eef2, sea ? 0x24424a : 0x5a5a50, sea ? 0.95 : 0.76); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dc, 0.62); sun.position.set(0.5, 1.5, 0.7); scene.add(sun);
   if (sea) scene.background = new THREE.Color(0xaed3d4);
   if (sea) scene.fog = new THREE.Fog(0x2c6470, 1.6, 4.2);
@@ -114,7 +118,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     });
     // 뒤로 젖힌 뚜껑
     const lid = new THREE.Group(); lid.position.set(0, top + 0.006, -0.155); world.add(lid);
-    const lm = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.014, 0.3), solid(0xd3dbdc)); lm.position.set(0, 0, -0.15); lid.add(lm);
+    const lm = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.014, 0.3), solid(0xaab4b6)); lm.position.set(0, 0, -0.15); lid.add(lm);
     const le = new THREE.Mesh(new THREE.BoxGeometry(0.456, 0.009, 0.312), rim); le.position.set(0, 0, -0.152); lid.add(le);
     lid.userData.open = -0.5; lid.rotation.x = lid.userData.open; world.userData.lid = lid;
     // 기포기 — 테에 건 상자 · 호스 · 돌
@@ -170,9 +174,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
       for (const z of [-0.12, 0.12]) add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.035), solid(0x8a8f92)), 0, 0.006, z * 1.5);
     }
   }
+  if (bare) { scene.background = scene.fog = null; renderer.setClearColor(0, 0); for (const m of world.children) if (m.geometry?.parameters?.width >= 2 || m === world.userData.bg || m === world.userData.sky) m.visible = false; }
   // 떠다니는 티(물속) · 먹물 알갱이
-  const speck = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.004, 0.004), new THREE.MeshBasicMaterial({ color: 0xd8ece8, transparent: true, opacity: 0.55, fog: false }), sea ? 46 : 0);
-  const spk = Array.from({ length: sea ? 46 : 0 }, () => [(rng() - 0.5) * 1.6, rng() * 1.0, (rng() - 0.5) * 1.2, rng() * TAU]); world.add(speck);
+  const speck = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.004, 0.004), new THREE.MeshBasicMaterial({ color: 0xd8ece8, transparent: true, opacity: 0.55, fog: false }), sea && !bare ? 46 : 0);
+  const spk = Array.from({ length: sea && !bare ? 46 : 0 }, () => [(rng() - 0.5) * 1.6, rng() * 1.0, (rng() - 0.5) * 1.2, rng() * TAU]); world.add(speck);
   const NB = 26; bubbleG = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.85 }), NB); bubbleG.renderOrder = 4; world.add(bubbleG);
   for (let i = 0; i < NB; i++) bubbles.push({ y: rng(), p: rng() * TAU, s: 0.0035 + rng() * 0.0045, v: 0.13 + rng() * 0.09 });
   const inkN = 150, inkG = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.012, 0.012), new THREE.MeshBasicMaterial({ color: 0x141012, transparent: true, opacity: 0.85 }), inkN); inkG.renderOrder = 4; inkG.count = 0; world.add(inkG);
@@ -194,7 +199,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     const vox = factory.build({ id: spec.id, isFish: spec.isFish, sizeCm: f.cm, sex: spec.sex, artKey: spec.art, stepHz: 0 });
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
-    const c = { f, vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, wp: null, startle: 0, roll: 0, pitch: 0, rollSeed: rng() < 0.5 ? -1 : 1, scrapeLv: 0, len: f.cm / 100, pts: [] };
+    const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, wp: null, startle: 0, roll: 0, pitch: 0, rollSeed: rng() < 0.5 ? -1 : 1, scrapeLv: 0, len: f.cm / 100, pts: [] };
     if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (kind === 'trap' ? 0.3 : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
     else if (c.kind === 'cuttle') { c.hd = f.cm * 0.0018; c.ht = f.cm * 0.0032; node.position.set(...freeSpot(0.06, 0.08).flatMap((q, i) => (i ? [0.09, q] : [q]))); }
     else if (c.kind === 'eel') initEel(c);
@@ -211,7 +216,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     return d;
   }
   function fishStep(c, dt, S) {
-    const f = c.f, T = f.T, p = c.node.position, L = c.len, top = SP.waterY;
+    const f = c.f, T = c.T, p = c.node.position, L = c.len, top = SP.waterY;
     if (f.dead) return deadFish(c, dt);
     const vig = f.vigor, gasp = S.o2 != null && S.o2 < T.o2 * 1.3 && top < 5, weak = clamp((28 - vig) / 28, 0, 1), tired = clamp((55 - vig) / 40, 0, 1);
     c.startle = Math.max(0, c.startle - dt * 1.6);
@@ -255,7 +260,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     c.node.rotation.set(c.pitch, c.h, c.roll);
   }
   function deadFish(c, dt) {
-    const p = c.node.position, float = c.f.T.bladder && !c.bottom && SP.waterY < 5;
+    const p = c.node.position, float = c.T.bladder && !c.bottom && SP.waterY < 5;
     if (!c.deadT) { c.deadT = 0; dieBody(c); }
     c.deadT += dt;
     if (c.bottom) return;
@@ -318,7 +323,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     if (prey) { want = Math.atan2(prey.node.position.x - p.x, prey.node.position.z - p.z); go = Math.hypot(prey.node.position.x - p.x, prey.node.position.z - p.z) > 0.05 ? 1 : 0; }
     else if (c.timer <= 0) { c.timer = 1.5 + rng() * 5; c.go = go = rng() < (oct ? 0.35 : snail ? 0.5 : 0.45) && f.vigor > 15 ? 1 : 0; c.want = want = rng() * TAU; }
     if (c.startle > 0.1) go = 1;
-    const vmax = (snail ? 0.004 : c.vox.walkV * 0.01 * (oct ? 0.5 : 0.55)) * (c.startle > 0.1 ? 1.8 : 1) * clamp(f.vigor / 60, 0.3, 1);
+    const vmax = (snail ? 0.004 : (c.vox.walkV || 0) * 0.01 * (oct ? 0.5 : 0.55)) * (c.startle > 0.1 ? 1.8 : 1) * clamp(f.vigor / 60, 0.3, 1);
     c.v += ((go ? vmax : 0) - c.v) * (1 - Math.exp(-dt * 5));
     // 간 쪽(travel) — 게는 옆으로 간다
     c.tr ??= c.h; const d = wrap(want - c.tr); c.tr += clamp(d, -1.4 * dt, 1.4 * dt);
@@ -374,7 +379,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
   function tickOne(c, dt, S) {
     c.t += dt; if (c.hold) return;
     if (c.kind === 'fish') fishStep(c, dt, S); else if (c.kind === 'eel') eelStep(c, dt); else if (c.kind === 'cuttle') cuttleStep(c, dt, S); else { crawlStep(c, dt, S); if (c.f.eaten) eatStep(c); }
-    if (c.f.skin != null && !c.f.T.shell && c.kind !== 'cuttle' && c.kind !== 'octopus') scrape(c, c.f.skin);
+    if (c.f.skin != null && !c.T.shell && c.kind !== 'cuttle' && c.kind !== 'octopus') scrape(c, c.f.skin);
   }
 
   // ── 카메라 ──
@@ -417,23 +422,23 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
   function tick(dt, S) {
     clock += dt;
     // 물낯
-    const lift = S.open ? S.depth : 1, target = SP.full * (sea && kind === 'net' ? lift : 1);
+    const lift = S.dry ? 0 : S.open ? S.depth : 1, target = SP.full * (S.dry || kind === 'net' ? lift : 1);
     if (drain > 0) { drain = Math.max(0, drain - dt * 0.7); const k = drain > 0.5 ? (drain - 0.5) * 2 : (0.5 - drain) * 2; SP.waterY = lerp(0.045, SP.full, k); } else if (SP.waterY < 5) SP.waterY += (target - SP.waterY) * (1 - Math.exp(-dt * 1.4));
     const wav = sea ? Math.sin(clock * 1.1) * 0.012 * (0.4 + S.waveM * 1.6) : 0;
-    if (surface) surface.position.y = SP.waterY + wav;
+    if (surface) { surface.position.y = SP.waterY + wav; surface.visible = SP.waterY > 0.004 && !bare; if (inkBox) inkBox.visible = surface.visible; if (caustic && kind === 'bakkan') caustic.visible = surface.visible; }
     if (inkBox) { inkBox.scale.y = SP.waterY; inkBox.material.opacity = 0.12 + S.ink * 0.72; inkBox.material.color.setHex(S.ink > 0.25 ? 0x1a1618 : 0x5f98a6); }
     if (world.userData.bg) { world.userData.bg.position.y = (kind === 'net' ? SP.waterY : 1.15) - 1.2 + wav; if (world.userData.sky) world.userData.sky.position.y = SP.waterY + 0.8 + wav; }
     const ik = clamp(S.ink, 0, 1), base = kind === 'bakkan' ? `rgba(${Math.round(lerp(120, 26, ik))},${Math.round(lerp(176, 20, ik))},${Math.round(lerp(190, 24, ik))},${(0.2 + ik * 0.72).toFixed(2)})` : `rgba(150,205,205,${SP.waterY < 0.6 ? 0.16 : 0.42})`;
     surfW.draw(clock * (S.bubbler ? 2.2 : 1), base, ik > 0.5 ? 'rgba(120,120,128,0.5)' : kind === 'bakkan' ? 'rgba(236,250,252,0.42)' : 'rgba(236,250,252,0.62)', 0.12, S.bubbler || sea ? 1.25 : 0.8);
     if (caustic) { floorW.draw(clock * 0.8 + 9, null, `rgba(240,255,250,${((kind === 'bakkan' ? 0.4 : 0.55) * (1 - ik)).toFixed(2)})`, 0.14); }
-    sun.intensity = S.sun ? 0.85 : 0.6; if (world.userData.lid) { const l = world.userData.lid; l.rotation.x += ((S.lid ? 0 : l.userData.open) - l.rotation.x) * (1 - Math.exp(-dt * 6)); l.rotation.x = S.lid ? l.rotation.x : l.rotation.x; }
+    sun.intensity = sea ? 0.6 + 0.2 * S.sun : 0.42 + 0.28 * S.sun; if (world.userData.lid) { const l = world.userData.lid; l.rotation.x += ((S.lid ? 0 : l.userData.open) - l.rotation.x) * (1 - Math.exp(-dt * 6)); l.rotation.x = S.lid ? l.rotation.x : l.rotation.x; }
     if (world.userData.lid) { const l = world.userData.lid, k = S.lid ? 1 : 0; l.userData.k = (l.userData.k ?? 0) + (k - (l.userData.k ?? 0)) * (1 - Math.exp(-dt * 5)); l.rotation.x = lerp(-0.5, Math.PI - 0.28, l.userData.k) ; }
     // 생물
     for (const c of crit.values()) tickOne(c, dt, S);
     separate([...crit.values()].filter((c) => (c.kind === 'fish' || c.kind === 'cuttle') && !c.hold));
     if (held) heldStep(dt);
     // 기포
-    const on = S.bubbler && kind === 'bakkan'; if (world.userData.air) world.userData.air.visible = true;
+    const on = S.bubbler && kind === 'bakkan'; if (world.userData.air) world.userData.air.visible = !!S.aerator;
     bubbles.forEach((b, i) => { b.y += b.v * dt / Math.max(0.05, SP.waterY); if (b.y > 1) b.y = 0; const k = b.y; Mx.makeScale(on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0).setPosition(-0.165 + Math.sin(b.p + clock * 5 + k * 5) * 0.012 * (0.3 + k), 0.016 + k * (SP.waterY - 0.016), -0.1 + Math.cos(b.p * 2 + clock * 4) * 0.012 * (0.3 + k)); bubbleG.setMatrixAt(i, Mx); }); bubbleG.instanceMatrix.needsUpdate = true;
     spk.forEach((q, i) => { q[0] += (0.02 + S.waveM * 0.02) * dt; if (q[0] > 0.8) q[0] = -0.8; Mx.makeTranslation(q[0], kind === 'net' ? q[1] * SP.waterY : q[1] * 0.7, q[2] + Math.sin(clock * 0.6 + q[3]) * 0.02); speck.setMatrixAt(i, Mx); }); if (sea) speck.instanceMatrix.needsUpdate = true;
     inkG.count = Math.min(inkN, inkP.length); inkP.forEach((q, i) => { q.t += dt; const k = 1 - Math.exp(-q.t * 1.2); Mx.makeScale(1 + k * 1.6, 1 + k * 1.6, 1 + k * 1.6).setPosition(clamp(q.x + q.vx * k, -SP.box[0] + 0.02, SP.box[0] - 0.02), clamp(q.y + q.vy * k, 0.01, Math.min(SP.waterY - 0.01, 0.9)), clamp(q.z + q.vz * k, -SP.box[1] + 0.02, SP.box[1] - 0.02)); inkG.setMatrixAt(i, Mx); }); inkG.instanceMatrix.needsUpdate = true; if (S.ink < 0.05) inkP.length = 0; inkG.material.opacity = 0.85 * clamp(S.ink * 1.5, 0, 1);
@@ -449,7 +454,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, rng = Math.ra
     return true;
   }
   return {
-    canvas: renderer.domElement, SP, crit, add: addCreature, render, pick, scare, hold, putBack,
+    canvas: renderer.domElement, SP, crit, world, add: addCreature, render, pick, scare, hold, putBack,
     get holding() { return held?.f.uid ?? null; },
     remove(uid) { const c = crit.get(uid); if (!c) return; if (held === c) held = null; c.node.parent?.remove(c.node); crit.delete(uid); },
     rotate(dx, dy) { if (held) { hyaw -= dx * 0.012; hpit = clamp(hpit + dy * 0.01, -1.3, 1.3); } else { view.yaw -= dx * 0.008; view.pitch = clamp(view.pitch + dy * 0.006, VIEW.p0, VIEW.p1); } },

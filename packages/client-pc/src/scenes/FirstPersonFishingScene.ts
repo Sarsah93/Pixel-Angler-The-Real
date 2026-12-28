@@ -90,12 +90,16 @@ import { pumpMillReady } from '../ui/MillNotifier.js';
 import { TideLoreStore } from '../store/TideLoreStore.js';
 import { baitKeyOf } from '../store/RigParts.js';
 import { InventoryStore, RigStepKey, CARD_RIG_INFO, netReachFromName, type InvItem } from '../store/InventoryStore.js';
-import { CoolerStore, COOLER_CAPACITY, CHUM_THROW_COST } from '../store/CoolerStore.js';
+import { CoolerStore, COOLER_CAPACITY, CHUM_THROW_COST, type CoolerFishInput } from '../store/CoolerStore.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { applyScreenFixed } from '../ui/DraggablePanel.js';
 import { cvCss } from '../ui/ColorAssist.js';
+import { LIVE_WELLS, liveCount } from '@tra/core';   // 410 살림통
+import { LiveWellPanel } from '../ui/LiveWellPanel.js';
+import { LIVE_PUT_WHY, LiveWellStore } from '../store/LiveWellStore.js';
+import { liveTargets, putLive, stowCatch } from '../store/CatchTransfer.js';
 import { CoolerPanel } from '../ui/CoolerPanel.js';
 import { CoolerSwapPanel } from '../ui/CoolerSwapPanel.js';
 import { ConfirmDialog } from '../ui/Dialogs.js';
@@ -441,7 +445,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private stateText!: Phaser.GameObjects.Text;
   private patternText!: Phaser.GameObjects.Text;
   /** 어창(쿨러) 3x3 팝업 — 열림 중 낚시 입력 차단 */
-  private coolerPanel?: CoolerPanel;
+  private coolerPanel?: CoolerPanel | LiveWellPanel;
+  private wellTickMs = 0;
   /** 인벤토리 팝업 (I 토글) — 쿨러 드래그 이송의 대상. 열림 중 낚시 입력 차단 */
   private invPanel?: InventoryPanel;
   /** 인벤토리에서 연 아이템 상세 팝업 */
@@ -651,6 +656,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     });
     this.input.keyboard!.on('keyup', (ev: KeyboardEvent) => { if (FP3D_KEYS.has(ev.code)) this.fp3d?.api?.key(ev.code, false); });
     this.input.keyboard!.on('keydown-I', () => this.toggleFpInventory());
+    this.input.keyboard!.on('keydown-V', () => { if (this.coolerPanel instanceof LiveWellPanel) this.closeCoolerPanel(); else if (!this.invPanel && !this.guideHub && !this.fpPause && !this.catchShow) this.openWellPanel(); });   // 410
     this.input.keyboard!.on('keydown-ESC', () => {
       if (this.fpPause) { this.closeFpPause(); return; }   // 373 D
       // 198차 — 확인 창·쿨러 정리 창이 떠 있으면 ESC는 그 창만 닫는다(고기를 둔 채 필드로 나가지 않게)
@@ -664,7 +670,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         // 199차 — 쿨러 창 안의 확인 창·메뉴·고르기부터 닫는다(창째 닫지 않는다)
         if (this.coolerPanel.onEscIntercept()) return;
         // 강제 방생 모드는 ESC로 닫을 수 없다 — 방생을 끝내야 진행
-        if (!this.coolerPanel.lockedOpen) this.closeCoolerPanel();
+        if (!(this.coolerPanel instanceof CoolerPanel && this.coolerPanel.lockedOpen)) this.closeCoolerPanel();
         return;
       }
       if (this.ctrlHint) { this.hideControlsHint(); return; }
@@ -1139,7 +1145,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     this.patternText = this.add.text(GAME_WIDTH / 2, 120, '', worldLabelStyle(17, { ink: WORLD_LABEL_WARN })).setOrigin(0.5).setDepth(90).setVisible(false);
 
     // 373 D — 파란 어창 상자 · 「그만하기」 단추 대신 허리 벨트(뜰채 · 갸프 · 가방 · 어창 — 시안 B4). 그만두기는 ESC 일시정지 메뉴
-    this.belt = new FpBelt(this, ['N', 'K', 'I', 'C']);
+    this.belt = new FpBelt(this, InventoryStore.hasBakkan() ? ['N', 'K', 'I', 'C', 'V'] : ['N', 'K', 'I', 'C']);
     this.guideLine = new FpGuideLine(this);
     this.fightRing = new FpFightRing(this);   // 374 시안 E2 릴 옆 반고리
     this.lineCounter = new FpLineCounter(this);   // 374(2) 라인 카운터 릴 숫자 창
@@ -1156,13 +1162,25 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       return;
     }
     const panel = new CoolerPanel(this, {
-      // 1인칭 낚시는 항상 물가 — 해수 넣기 상시 가능
-      isNearSea: () => true,
       onChanged: () => this.refreshCoolerUi(),
       onClose: () => this.closeCoolerPanel(),
     });
     this.add.existing(panel);
     this.coolerPanel = panel;
+  }
+
+  /** 410 — 살림통. 쿨러 창과 같은 자리(하나만 열린다 · 낚시 입력을 함께 막는다) */
+  private openWellPanel(): void {
+    if (this.coolerPanel || !InventoryStore.hasBakkan()) return;
+    const panel = new LiveWellPanel(this, { kind: 'bakkan', nearSea: () => true, onClose: () => this.closeCoolerPanel() });
+    this.add.existing(panel); this.coolerPanel = panel;
+  }
+  /** 살림통 · 살림망의 시간(1초마다) — 숨이 모자라면 말풍선 */
+  private tickLiveWells(dt: number): void {
+    if ((this.wellTickMs -= dt * 1000) > 0 || this.coolerPanel instanceof LiveWellPanel) return;
+    this.wellTickMs = 1000;
+    LiveWellStore.sync();
+    const [note] = LiveWellStore.takeNotes(); if (note) this.sayBubble(note, true);
   }
 
   private closeCoolerPanel(): void {
@@ -1211,7 +1229,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private canChum(say: boolean): boolean {
     const api = this.fp3d?.api;
     if (this.fpState !== 'drift' || this.hookedFish || this.coolerPanel || this.invPanel || this.fpPause || !api) return false;
-    if (!InventoryStore.hasCooler()) { if (say) this.sayBubble('밑밥통이 없다', true); return false; }
+    if (!InventoryStore.hasChumTub()) { if (say) this.sayBubble('밑밥통이 없다', true); return false; }
     if (CoolerStore.chumRemaining < CHUM_THROW_COST) { if (say) { playSfx('deny'); this.sayBubble('밑밥통이 비었다', true); } return false; }
     return !api.chumBusy();
   }
@@ -2871,11 +2889,27 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         this.showPostDecisionPanel(`용달이 집 앞 우편함으로 실어다 준다 (요금 ${haulFee.toLocaleString()}원)`, '#ffe28a', fishTexture, imgScale, n);
       }),
     };
+    // 410 — 물 채운 살림통 · 가까이 드리운 살림망. 무리는 통째로 들어갈 때만
+    const asCatch = (x: SpawnedFish): CoolerFishInput => ({
+      speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex, iconTexture: texOf(x), catchMethod: 'rod', originRegion: GameState.originRegionId, gaffMark: this.gaffMarkOf(x), pers: this.persOf(x), hookPos: this.hposOf(x),
+    });
+    const wellButtons: DecisionButton[] = liveTargets().map(({ label, short, well }) => {
+      const why = school.map((x) => LiveWellStore.canPut(well, x)).find((r) => r !== 'ok') ?? (liveCount(well.state) + n > LIVE_WELLS[well.state.kind].slots ? 'full' : 'ok');
+      return {
+        label, fill: 0x123f4a, stroke: 0x5cd0d8, color: '#a8f0f4', disabled: why !== 'ok', disabledHint: why === 'ok' ? '' : LIVE_PUT_WHY[why],
+        onClick: () => {
+          for (const x of school) putLive(well, asCatch(x));
+          playSfx('plop', { gain: 0.8 });
+          this.showPostDecisionPanel(n > 1 ? `${short}에 ${n}마리 넣었다` : `${short}에 넣었다`, '#a8f0f4', fishTexture, imgScale, n);
+        },
+      };
+    });
     const buttons: DecisionButton[] = [
+        ...wellButtons,
         {
-          label: '어창에 넣기', fill: 0x0d4a2e, stroke: 0x4af2a1, color: '#4af2a1',
+          label: '쿨러에 넣기', fill: 0x0d4a2e, stroke: 0x4af2a1, color: '#4af2a1',
           disabled: !hasCooler,
-          disabledHint: '어창(아이스박스)이 없다',
+          disabledHint: '쿨러가 없다',
           onClick: () => {
             // 무리는 통째로 — 자리가 모자라면 한 마리도 넣지 않는다(반쯤 들어가고 나머지가 사라지지 않게)
             const free = COOLER_CAPACITY - CoolerStore.count();
@@ -2885,14 +2919,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
               return;
             }
             for (const x of school) {
-              CoolerStore.add({
-                speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm,
-                weightG: x.weightG, sex: x.sex, iconTexture: texOf(x), catchMethod: 'rod', originRegion: GameState.originRegionId, gaffMark: this.gaffMarkOf(x), pers: this.persOf(x), hookPos: this.hposOf(x),
-              });
+              CoolerStore.add(asCatch(x));
             }
             playSfx('cooler_in');
             this.refreshCoolerUi();
-            this.showPostDecisionPanel(n > 1 ? `어창에 ${n}마리 넣었다` : '어창에 넣었다', '#4af2a1', fishTexture, imgScale, n);
+            this.showPostDecisionPanel(n > 1 ? `쿨러에 ${n}마리 넣었다` : '쿨러에 넣었다', '#4af2a1', fishTexture, imgScale, n);
           },
         },
         {
@@ -3222,28 +3253,11 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       if (Math.random() < p) {
         const ef = spawnFish(ctx);
         if (ef.isUndersized || ef.isClosedSeason) continue;
-        // 추가 어획은 어창(쿨러)에 즉시 보관 — 쿨러 미보유 시 인벤토리 직행,
-        // 둘 다 공간 없으면 방생 처리
+        // 추가 어획은 살림통 → 어창 → 가방 차례로 즉시 보관(410 `stowCatch`) — 다 차면 방생 처리
         const efTexture = resolveFishTexture(ef.speciesId, ef.lengthCm, ef.sex);
         let tag = '';
-        if (InventoryStore.hasCooler()) {
-          const slot = CoolerStore.add({
-            speciesId: ef.speciesId, nameKo: ef.nameKo, lengthCm: ef.lengthCm,
-            weightG: ef.weightG, sex: ef.sex, iconTexture: efTexture, catchMethod: 'rod', originRegion: GameState.originRegionId,
-          });
-          tag = slot < 0 ? ' (쿨러 가득 — 방생)' : ' (어창)';
-        } else {
-          const ok = InventoryStore.addItem({
-            id: `inv_catch_${ef.speciesId}_${InventoryStore.nextCatchSeq()}`,
-            name: `${ef.nameKo} (${ef.lengthCm}cm)`,
-            icon: '', iconTexture: efTexture,
-            category: 'food', subCategory: '어획물',
-            basePrice: Math.max(2000, Math.round(ef.weightG * 12)),
-            condition: 'live', equippable: false,
-            speciesId: ef.speciesId, lengthCm: ef.lengthCm, weightG: ef.weightG, sex: ef.sex, catchMethod: 'rod', originRegion: GameState.originRegionId,
-          }, 1);
-          tag = ok ? ' (인벤토리)' : ' (인벤 가득 — 방생)';
-        }
+        const where = stowCatch({ speciesId: ef.speciesId, nameKo: ef.nameKo, lengthCm: ef.lengthCm, weightG: ef.weightG, sex: ef.sex, iconTexture: efTexture, catchMethod: 'rod', originRegion: GameState.originRegionId });
+        tag = where === 'well' ? ' (살림통)' : where === 'cooler' ? ' (쿨러)' : where === 'bag' ? ' (인벤토리)' : ' (자리 없음 — 방생)';
         this.sessionCatch.push(`${ef.nameKo} ${ef.lengthCm}cm`);
         GameState.addCaughtFish(ef.speciesId, ef.nameKo, ef.lengthCm, ef.weightG, 'rod', this.spotKind());
         if (baitItem) InventoryStore.consumeBaitNode(i);   // 해당 단 미끼 소모(두 미끼면 2개 · 남은 미끼가 있으면 다시 꿰어 둔다)
@@ -3404,7 +3418,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   /**
    * 1인칭 종료 — 쿨러 어획은 **자동으로 인벤토리로 이송하지 않는다**.
    * 쿨러 팝업(B/보관함 클릭) 우클릭 '인벤토리로 넣기'로 직접 옮겨야 하며,
-   * 쿨러의 매질(해수/얼음) 규칙에 따라 신선도가 진행된다.
+   * 쿨러의 매질(얼음) 규칙에 따라 신선도가 진행된다.
    */
   // ═══════════════════════════════════════════════════
   // 373 — 3D 화면(엔진) · 싸움 · 랜딩
@@ -3653,12 +3667,15 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const keys = new Set(scr.word?.keys ?? []);
     const net = InventoryStore.landingTool('net')?.item ?? null, gaff = InventoryStore.landingTool('gaff')?.item ?? null;
     const bag = InventoryStore.items.find((i) => i.equipped && i.subCategory === '가방') ?? null;
-    const cooler = InventoryStore.find('inv_cooler') ?? InventoryStore.find('inv_bakkan') ?? null;
+    const cooler = InventoryStore.find('inv_cooler') ?? null, bakkan = InventoryStore.find('inv_bakkan') ?? null;
+    this.tickLiveWells(dt);
     const st: BeltSlotState[] = [
       { key: 'N', item: net, hot: keys.has('N') },
       { key: 'K', item: gaff, hot: keys.has('K') },
       { key: 'I', item: bag, onClick: () => this.toggleFpInventory() },
       { key: 'C', item: cooler, count: cooler ? `${CoolerStore.count()}/${COOLER_CAPACITY}` : '', onClick: () => this.openCoolerPanel() },
+      // 410 살림통 — 물이 없으면 마릿수를 적지 않는다
+      { key: 'V', item: bakkan, count: LiveWellStore.bakkanFilled ? `${liveCount(LiveWellStore.bakkan.state)}/${LIVE_WELLS.bakkan.slots}` : '', onClick: () => this.openWellPanel() },
     ];
     b.set(st, dt, this.fpState === 'fighting');
   }
@@ -3697,7 +3714,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     }
     // 405 — 밑밥을 한 번도 던져 보지 않았으면 기다리는 동안 「C 밑밥」 칩(던지면 다시 뜨지 않는다)
     if (!this.windowed && !this.chumHintShown && !this.ctrlHint && this.fpState === 'drift' && this.prevStage == null
-      && !GameState.getFlag('guideSeen.chum') && InventoryStore.hasCooler() && CoolerStore.chumRemaining > 0) {
+      && !GameState.getFlag('guideSeen.chum') && InventoryStore.hasChumTub() && CoolerStore.chumRemaining > 0) {
       this.chumHintShown = true;
       this.showControlsHint(5); this.ctrlHint!.key = 'chum';
     }

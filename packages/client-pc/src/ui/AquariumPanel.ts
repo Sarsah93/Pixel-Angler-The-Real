@@ -20,6 +20,7 @@ import { enforceTextBounds } from './TextFit.js';
 import { GameState } from '../store/GameState.js';
 import { InventoryStore, type InvItem } from '../store/InventoryStore.js';
 import { CoolerStore } from '../store/CoolerStore.js';
+import { LiveWellStore } from '../store/LiveWellStore.js';
 import { HomeStore, TANK_SLOTS, type TankFish } from '../store/HomeStore.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
 import { playSfx } from '../audio/SfxBank.js';
@@ -33,8 +34,8 @@ const ROW_H = 34;
 const LIST_W = 280;
 
 interface Candidate {
-  from: 'bag' | 'cooler';
-  /** 가방 아이템 id 또는 쿨러 칸 번호 */
+  from: 'bag' | 'cooler' | 'well';
+  /** 가방 아이템 id · 쿨러 칸 번호 · 살림통 uid */
   ref: string | number;
   fish: Omit<TankFish, 'addedMs'>;
 }
@@ -102,7 +103,7 @@ export class AquariumPanel extends DraggablePanel {
     return this.localRect(this.listX - 4, this.contentTop + 30, LIST_W + 8, this.visibleRows() * ROW_H + 8);
   }
 
-  /** 넣을 수 있는 살아 있는 고기 — 가방(활어) + 쿨러(활어) */
+  /** 넣을 수 있는 살아 있는 고기 — 가방(활어) + 쿨러(활어) + 살림통 */
   private candidates(): Candidate[] {
     const out: Candidate[] = [];
     for (const it of InventoryStore.items) {
@@ -111,7 +112,7 @@ export class AquariumPanel extends DraggablePanel {
       out.push({ from: 'bag', ref: it.id, fish: this.fromItem(it) });
     }
     CoolerStore.sync();
-    CoolerStore.all().forEach((f, idx) => {
+    CoolerStore.slots.forEach((f, idx) => {   // 칸 번호 그대로 — `all()`은 빈 칸을 걷어 번호가 밀려 다른 고기를 빼 갔다(410)
       if (!f || f.condition !== 'live') return;
       out.push({
         from: 'cooler', ref: idx,
@@ -120,6 +121,11 @@ export class AquariumPanel extends DraggablePanel {
           ...(f.toxin ? { toxin: true } : {}), ...(f.forage ? { forage: true } : {}),   // 234차 — 표지는 수조를 거쳐도 남는다
         },
       });
+    });
+    // 410 — 물 채운 살림통
+    if (InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled) for (const { uid, body, fish: f } of LiveWellStore.livingIn(LiveWellStore.bakkan)) if (body.vigor >= 25) out.push({
+      from: 'well', ref: uid,
+      fish: { speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: f.catchMethod, ...(f.toxin ? { toxin: true } : {}), ...(f.forage ? { forage: true } : {}) },
     });
     return out;
   }
@@ -253,7 +259,7 @@ export class AquariumPanel extends DraggablePanel {
     if (why) { playSfx('deny'); this.setStatus(why, '#ff9a7a'); return; }
     if (c.from === 'bag') {
       if (!InventoryStore.removeQty(String(c.ref), 1)) return;
-    } else if (!CoolerStore.removeAt(Number(c.ref))) return;
+    } else if (c.from === 'well' ? !LiveWellStore.take(LiveWellStore.bakkan, String(c.ref)) : !CoolerStore.removeAt(Number(c.ref))) return;
     HomeStore.addToTank(this.tankId, c.fish);
     playSfx('trap_place', { pitch: 1.3, gain: 0.8 });
     this.puts++;

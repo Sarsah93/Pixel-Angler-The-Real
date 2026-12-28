@@ -121,7 +121,7 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script type="module">
-import { createLiveWell, oxygenSat } from './play/liveWellSim.js';
+import { createLiveWell, oxygenSat, TRAITS } from './play/liveWellSim.js';
 import { createLiveWell3d } from './play/liveWell3d.js';
 const THREE = window.THREE, $ = (id) => document.getElementById(id);
 // 이름 · 그림 파일 · 갈래 · 크기 cm · 무게 g
@@ -177,7 +177,7 @@ function load() {
   sim = createLiveWell(kind, { seaC: o.sea ?? 18, airC: o.airC ?? 21, sun: o.sun ?? 0, waveM: o.wave ?? 0.3 });
   sim.S.bubbler = !!o.air; sim.S.depth = o.depth ?? 1; speed = o.speed ?? 60;
   o.list.forEach((k) => put(k)); if (o.warm) sim.step(o.warm);
-  eng = createLiveWell3d({ THREE, w: 320, h: 220, kind, artOf });
+  eng = createLiveWell3d({ THREE, w: 320, h: 220, kind, artOf, traitsOf: (id) => TRAITS[id] }); sim.S.aerator = true;
   if (kind === 'net') eng.SP.waterY = eng.SP.full * sim.S.depth;
   for (const f of sim.S.fish) eng.add(f, spec(names[f.uid]));
   if (o.ink) setTimeout(() => { const f = sim?.S.fish.find((q) => q.id === 'cuttlefish'); if (f && !f.inked) { f.inked = true; sim.S.ink = 1; eng.ink(f.uid); flash('먹물을 뿜었다'); } }, 2500);
