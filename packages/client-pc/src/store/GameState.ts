@@ -34,7 +34,7 @@ import type {
   CaughtFishRecord,
 } from '@tra/core';
 import type { CoinReason } from '@tra/core';
-import type { WorldObjectState, CatchMethod, StorySpotKind } from '@tra/core';
+import { catchMark, type CatchMark, type TownNewsBook, type WorldObjectState, type CatchMethod, type StorySpotKind } from '@tra/core';
 import { type CharConfig, type CharSex, defaultAppearance, starterOutfit, PLAYER_CANON_AGE, playerAgeOf } from '@tra/core';
 import {   // 305차 — 홈타운 소유 · 머무는 집
   HOMETOWN_REGION_ID, newHomeId, isHomeId, hometownAllows, claimHometownOwner, resolveHometownStay,
@@ -88,6 +88,7 @@ import { EnvironmentStore } from './EnvironmentStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
 import { CoolerStore, CoolerSaveState } from './CoolerStore.js';
 import { LiveTankStore, type LiveTankSaveState } from './LiveTankStore.js';
+import { TownNewsStore } from './TownNewsStore.js';
 import { LiveWellStore, type LiveWellSaveState } from './LiveWellStore.js';   // 410
 import { GroundItemStore, type GroundItemSaveState } from './GroundItemStore.js';
 import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory, type InvItem } from './InventoryStore.js';
@@ -263,6 +264,8 @@ interface SaveData {
   liveWells?: LiveWellSaveState;
   /** 412 — 마당 보관 수조 */
   liveTanks?: LiveTankSaveState;
+  /** 413 — 주민 소식 장부(없으면 빈 장부) */
+  townNews?: TownNewsBook;
   /** 인벤토리 상태 (아이템/퀵슬롯/채비/편대/루어 모드) — 신선도는 lazy refresh로 실경과 반영 */
   inventoryStore?: InventorySaveState;
   /** 집 냉장고 보관 (냉동고 8칸 + 냉장고 16칸) */
@@ -601,6 +604,7 @@ export class GameStateManager {
     // 134차 — 스토리 진행 (구세이브 = M1-01만 활성)
     StoryStore.deserialize(saved.story);
     LiveTankStore.deserialize(saved.liveTanks);   // 412 — 이야기 날짜가 돌아온 뒤에
+    TownNewsStore.deserialize(saved.townNews);
     // 188차 — 면허 id 분리: 구 'marine_tourism'은 선상콘도용 '해양관광사업 등록'과 Ch5 스토리 자격
     //   '해양관광업 등록'이 같은 id를 나눠 썼다. 스토리(M5-04)를 마치지 않았는데 들고 있다면
     //   면허사무소에서 산 선상콘도 쪽이다 → 새 id로 옮긴다(납부 이력 키도 함께).
@@ -768,9 +772,9 @@ export class GameStateManager {
     return true;
   }
 
-  /** 물고기 포획 성공 시 살림망에 추가 및 개인 최고기록 갱신 */
-  addCaughtFish(speciesId: string, _nameKo: string, lengthCm: number, weightGram: number, method: CatchMethod = 'rod', spotKind?: StorySpotKind): void {
-    if (!this._player) return;
+  /** 물고기 포획 성공 시 살림망에 추가 및 개인 최고기록 갱신 — 축하할 고기(처음 만남 · 큰 고기 · 내 기록)면 그 표시를 돌려준다 */
+  addCaughtFish(speciesId: string, _nameKo: string, lengthCm: number, weightGram: number, method: CatchMethod = 'rod', spotKind?: StorySpotKind): CatchMark | null {
+    if (!this._player) return null;
     // 188차 — 조과 기록의 장소. 홈타운은 출조 구역이 없고(전에 고른 구역이 남아 있다), 구역 미지정이면
     //   구 기본값 '거제 구조라 방파제'가 박혀 엉뚱한 곳으로 기록됐다 → 지금 지역으로 남긴다(AG ⑤c).
     const spotId = this.currentRegionId === 'hometown' ? 'hometown' : (this._currentSpotId || this.currentRegionId);
@@ -788,7 +792,10 @@ export class GameStateManager {
       bait: { id: 'bait_sandworm_fresh', name: '청갯지렁이', category: 'sandworm', baseEffectiveness: 1.0, isConsumable: true, canBeForaged: true },
     };
 
-    const isBest = !this.player.personalRecords[speciesId] || lengthCm > this.player.personalRecords[speciesId];
+    const prevCm = this.player.personalRecords[speciesId] as number | undefined;
+    const prevCount = this.player.caughtFishHistory.filter((r) => r.fishSpeciesId === speciesId).length;
+    const mark = catchMark(speciesId, lengthCm, this.currentRegionId, prevCm, prevCount);
+    const isBest = !prevCm || lengthCm > prevCm;
     if (isBest) {
       this.player.personalRecords[speciesId] = lengthCm;
     }
@@ -826,6 +833,7 @@ export class GameStateManager {
     this.addProficiency('fight');
     // 134차 — 퀘스트·조행록 어획 이벤트 (자가어획)
     StoryStore.event({ kind: 'catch', speciesId, lengthCm, method, selfCaught: true, regionId: this.currentRegionId, month: Number(kstParts().mo), spotKind });
+    return mark;
   }
 
   // ─── 플레이어 레벨 XP (124차 — core Progression 곡선 · MAX_LEVEL 200 캡) ───
@@ -2050,6 +2058,7 @@ export class GameStateManager {
       coolerBox: CoolerStore.serialize(),
       liveWells: LiveWellStore.serialize(),
       liveTanks: { ...LiveTankStore.serialize(), ownerHomeId: this._homeId || undefined },
+      townNews: TownNewsStore.serialize(),
       groundItems: GroundItemStore.serialize(),
       inventoryStore: InventoryStore.serialize(),
       fridge: FridgeStore.serialize(),
@@ -2476,6 +2485,7 @@ export class GameStateManager {
     CoolerStore.resetAll();
     LiveWellStore.resetAll();
     LiveTankStore.resetAll();
+    TownNewsStore.resetAll();
     InventoryStore.resetAll();
     InventoryStore.applyStaticBackfill();   // 188차 — 시드 소모품에도 효과 테이블(HP 회복 드링크 hpRestore 등)
     GroundItemStore.resetAll();

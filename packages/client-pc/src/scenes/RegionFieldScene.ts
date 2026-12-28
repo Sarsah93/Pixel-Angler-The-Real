@@ -133,6 +133,8 @@ import { CoopWorkPanel, type CoopWorkResult } from '../ui/CoopWorkPanel.js';   /
 import { FloraSystem } from './field/FloraSystem.js';   // 356차 — 들꽃
 import { FloraStore } from '../store/FloraStore.js';
 import { ForageSystem, devGrantForage } from './field/ForageSystem.js';
+import { TownTalk } from './field/TownTalk.js';
+import { TownNewsStore } from '../store/TownNewsStore.js';
 import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './field/FieldNpcSystem.js';
 import { TrapFieldSystem, type TrapPeekResult } from './field/TrapFieldSystem.js';
 import { TrapPeekPanel } from '../ui/TrapPeekPanel.js';   // 408(2) — 걷어 올린 통발을 작은 3D 창에서 돌려 보며 고른다
@@ -587,6 +589,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private wellTickMs = 0;
   /** 166차 — 퀘스트 없는 마을 사람(결정적 배치·자율 배회) */
   private ambientNpcs?: AmbientNpcSystem;
+  /** 413 지나가는 말 */
+  private townTalk?: TownTalk;
   private trapField?: TrapFieldSystem;
   /** 154차 불요리 — 화구 조합 설치물(탑다운 [F] 조리) */
   private stoveField?: StoveFieldSystem;
@@ -1081,6 +1085,7 @@ export class RegionFieldScene extends Phaser.Scene {
     GameState.locationTag = this.region === 'hometown' ? 'hometown' : 'region_field';
     // 203차 — 「빈 쿨러」 출조 단위: 낚시 지역 진입 = 출조 시작/이어 가기, 집 동네 = 출조 끝
     TitleStore.enterRegion(this.region, this.region !== 'hometown');
+    TownNewsStore.enter(this.region);   // 413 주민 소식 — 지난 잠만큼 식힌다
     // 365차 — 첫 출조(바다 지역에 한 번 나감) — 돌아오면 우편함 옆에 길고양이가 와 있다
     if (this.region !== 'hometown' && !GameState.visitingHometown && !GameState.getFlag('pet.trip.out')) GameState.setFlag('pet.trip.out');
     // 홈타운은 실데이터 지역이 아니므로 날씨를 방문마다 랜덤 추첨 (HUD/조명/날씨효과 공유)
@@ -6748,6 +6753,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.updateStoryProximity(delta);
     this.deliveryDrops?.update(delta / 1000, this.uiBlocked || this.isTransitioning || this.cinematicActive);
     this.updateFieldNpcs(delta);
+    this.updateTownTalk(delta);
     this.nuisance?.update(delta);
     if (this.boats) { const cam = this.cameras.main; this.boats.update(delta, cam.midPoint.x, cam.midPoint.y); }
     if (this.traffic) {
@@ -8607,12 +8613,16 @@ export class RegionFieldScene extends Phaser.Scene {
       // 294차 — 땅 넓이 상한: 걷는 땅이 좁은 섬(독도 — 약 1만 칸)에 낮 120명이 몰려 한 화면에 12명이 섰다. 1,500칸당 한 명 · 최소 6.
       this.ambientNpcs.spawn(`${this.region}:${this.mapId}`, this.storyNpcs.map((n) => ({ c: Math.floor(n.x / TR), r: Math.floor((n.y - 1) / TR) })), Math.min(crowd, Math.round(this.ambientLandCap(crowd) * festMul)));   // 298차 — 절정 주는 땅 상한도 두 배(1,500칸당 2명)
     }
+    this.townTalk?.destroy();
+    this.townTalk = this.ambientNpcs ? new TownTalk(this) : undefined;
+    if (import.meta.env.DEV) DevHooks.townTalkNow = () => this.townTalk?.devNow();
     // 368차 — 지나는 개(행인 몇이 데리고 걷는다)
     this.passDogs?.destroy();
     this.passDogs = this.ambientNpcs ? new PasserbyDogs(this, walkHashStr(`${this.region}:${this.mapId}`), (y) => 20 + y * Y_SORT.k + 0.0004) : undefined;
     this.events.once('shutdown', () => {
       this.sceneExtras = [];   // 씬이 내려가며 오브젝트는 같이 파괴된다
       this.ambientNpcs?.destroy(); this.ambientNpcs = undefined;
+      this.townTalk?.destroy(); this.townTalk = undefined; DevHooks.townTalkNow = undefined;
       this.passDogs?.destroy(); this.passDogs = undefined;
       for (const n of this.storyNpcs) n.ai?.destroy();
     });
@@ -8978,6 +8988,16 @@ export class RegionFieldScene extends Phaser.Scene {
     this.time.delayedCall(reason === 'sleep' ? 900 : 600, () => {
       if (!this.scene.isActive()) return;
       this.openDialogue(npcId, reason);
+    });
+  }
+
+  /** 413 지나가는 말 — 창 · 장면 · 실내 · 끝낼 의뢰가 있으면 기다린다(설정 「지나가는 말」) */
+  private updateTownTalk(delta: number): void {
+    if (!this.townTalk || !this.ambientNpcs) return;
+    this.townTalk.update(delta, {
+      regionId: this.region, x: this.playerBody.x, y: this.playerBody.y, walkers: this.ambientNpcs.walkerPositions(), view: this.cameras.main.worldView,
+      headDy: this.charTopFromFeet - RegionFieldScene.LABEL_GAP,
+      busy: () => this.uiBlocked || this.isTransitioning || !!this.interior || loadSettings().streetTalk === false || StoryStore.hasCompletable(),
     });
   }
 

@@ -1226,7 +1226,7 @@ export * from './rules/FishingRecord373d.js';
 
 // 378차(F08) — 바닥 질 셋(바위 · 모래 · 진흙)
 export { AREA_MUD_SHARE, mudShareOf, softBottomKindAt, BOTTOM_PATCH_M, intertidalKindAt, INTERTIDAL_SEED_BANDS, INTERTIDAL_PATCH_TILES, type BottomKind } from './rules/BottomSubstrate.js';
-export { softBottomFit } from './simulation/FishSpawningOracle.js';
+export { softBottomFit, rollFishLength } from './simulation/FishSpawningOracle.js';
 // 380차 — 국립해양조사원 조석 예보 · 물가 띠
 export {
   KHOA_TIDE_STATIONS, FALLBACK_TIDE_RANGE_CM, INTERTIDAL_STEP_CAP, TIDE_CM_PER_STEP,
@@ -1257,3 +1257,9 @@ export {
   tankFleshLoss, tankWeightG, takeFromTank, firstNightRisk, advanceTank,
 } from './simulation/LiveTank.js';
 export type { TankBlock, TankNight } from './simulation/LiveTank.js';
+// 413 — 주민 반응 1단계: 크기 기준 · 기록지 도장 · 소식 장부 · 대사
+export { catchMark, catchStampOf, catchRankRow, sizeWordKo, type CatchMark, type CatchStamp } from './rules/CatchRank.js';
+export {
+  newTownNewsBook, readTownNewsBook, enterTown, newsOf, addNews, newsToTell, tellNews, streetNews, type TownNews, type TownNewsBook,
+} from './rules/TownNews.js';
+export { TOWN_NEWS_VOICES } from './db-schema/TownNewsLines.js';

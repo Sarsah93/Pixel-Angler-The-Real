@@ -19,6 +19,9 @@ import { worldLabelStyle, WORLD_LABEL_WARN } from '../ui/WorldLabel.js';
 import { paintOptionButton } from '../ui/HudPanelStyle.js';
 import { UI } from '../ui/UiTheme.js';
 import { applyScreenFixed } from '../ui/DraggablePanel.js';
+import { TUNING } from '@tra/core';
+import { playSfx } from '../audio/SfxBank.js';
+import { addCatchStamp, addCodexCell, addRecordRuler } from './CatchStampArt.js';
 import type { Fp3dLayer } from './Fp3dLayer.js';
 import { t } from '../i18n/I18n.js';
 
@@ -34,6 +37,16 @@ export interface CatchChoice {
   onPick: () => void;
 }
 
+export interface CatchCheer {
+  /** 도장 글 */
+  stamp: string;
+  /** 큰 고기 — 오래 들어 보이고 물소리를 낮춘다 */
+  big: boolean;
+  /** 처음 만난 어종의 그림 · 도감 열기 */
+  codex?: { texture: string; open: () => void };
+  ruler?: { from: number; to: number };
+}
+
 export interface CatchShowOpts {
   layer: Fp3dLayer;
   /** 맨 위 한 줄(「감성돔 38.4cm」) */
@@ -46,6 +59,8 @@ export interface CatchShowOpts {
   flash: (msg: string) => void;
   /** 들어 보이는 3D 장면을 창 없이 보는 시간(초) */
   flapSec?: number;
+  /** 413 축하 — 도장 하나 · 처음이면 도감 칸 · 내 기록이면 자 */
+  cheer?: CatchCheer;
 }
 
 const FONT = '"Noto Sans KR", sans-serif';
@@ -66,12 +81,15 @@ export class FpCatchShow {
   private choiceC?: Phaser.GameObjects.Container;
   private choiceRows: { c: CatchChoice; label: Phaser.GameObjects.Text; mark: Phaser.GameObjects.Graphics; y: number; x: number }[] = [];
   private sel = -1;
+  /** 도장은 한 번만 찍는다(고를 것이 바뀌어 다시 그릴 때는 찍힌 채로) */
+  private cheered = false;
   /** 사진을 자를 가운데(들어 보인 고기 입 자리 — 0~1) */
   private focus: [number, number] | null = null;
 
   constructor(private readonly scene: Phaser.Scene, private opts: CatchShowOpts) {
-    this.flapSec = opts.flapSec ?? 2.4;
+    this.flapSec = opts.flapSec ?? (opts.cheer?.big ? TUNING.townNews.bigHoldSec : 2.4);
     const ext = opts.layer.ext;
+    ext.hush = opts.cheer?.big ? 0.25 : 1;
     ext.holdKeep = true; ext.inspect = false; ext.inspectRot = this.rot;
   }
 
@@ -114,6 +132,7 @@ export class FpCatchShow {
       if (code === 'Space' || code === 'Enter') { this.next(); return true; }
       return false;
     }
+    if (code === 'KeyN' && this.opts.cheer?.codex && (this.phase === 'card' || this.phase === 'done')) { this.opts.cheer.codex.open(); return true; }
     if (this.phase === 'card') {
       const i = this.opts.choices.findIndex((c) => `Digit${c.key}` === code || `Numpad${c.key}` === code);
       if (i >= 0) { this.pick(i); return true; }
@@ -127,6 +146,7 @@ export class FpCatchShow {
   private enterLook(): void {
     if (this.phase !== 'flap') return;
     this.phase = 'look';
+    this.opts.layer.ext.hush = 1;
     this.snapshot();
     const s = this.scene, c = s.add.container(0, 0).setDepth(110);
     const title = s.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 118, t(this.opts.title) + (this.opts.count > 1 ? `  x${this.opts.count}` : ''), worldLabelStyle(24)).setOrigin(0.5);
@@ -218,19 +238,25 @@ export class FpCatchShow {
       const g = s.add.graphics(); g.fillStyle(0x1a2230, 1).fillRect(-photoW / 2, top, photoW, photoH); pc.add(g);
     }
     if (this.opts.count > 1) pc.add(s.add.text(photoW / 2 - 10, top + 10, `x${this.opts.count}`, worldLabelStyle(22)).setOrigin(1, 0));
+    const cheer = this.opts.cheer, play = !!cheer && !this.cheered;
+    this.cheered = true;
+    if (play) playSfx('hammer', { gain: 0.5 });
     // ── 기록(사진 아래 여백 — 손글씨 쪽지처럼) ──
     let y = top + photoH + 14;
     const ttl = s.add.text(-photoW / 2, y, t(this.opts.title), { fontFamily: FONT, fontSize: '22px', color: INK, fontStyle: 'bold' });
     pc.add(ttl);
     y += ttl.height + 10;
     const line = s.add.graphics(); line.lineStyle(1, 0xcdbb95, 1).lineBetween(-photoW / 2, y - 4, photoW / 2, y - 4); pc.add(line);
+    if (cheer?.codex) pc.add(addCodexCell(s, photoW / 2 - 84, y + 4, cheer.codex.texture, play, (g, x, cy) => this.keyChip(g, x, cy, 'N'), cheer.codex.open));
     for (const r of this.opts.record) {
-      if (y > PH / 2 - 28) break;
+      if (y > PH / 2 - (cheer?.ruler ? 76 : 28)) break;
       const lb = s.add.text(-photoW / 2, y, t(r.label), { fontFamily: FONT, fontSize: '12px', color: INK_MUTED });
       const val = s.add.text(-photoW / 2 + 64, y - 1, t(r.value), { fontFamily: FONT, fontSize: '14px', color: r.warn ? '#a03020' : INK, wordWrap: { width: photoW - 64 } });
       pc.add([lb, val]);
       y += Math.max(22, val.height + 6);
     }
+    if (cheer?.ruler) pc.add(addRecordRuler(s, -photoW / 2, PH / 2 - 54, photoW, cheer.ruler.from, cheer.ruler.to, play));
+    if (cheer) pc.add(addCatchStamp(s, -photoW / 2 + 84, top + photoH - 34, cheer.stamp, play));
     root.add(pc);
     // ── 고를 것(사진 오른쪽 — A6 그대로) ──
     this.buildChoices();
@@ -302,7 +328,7 @@ export class FpCatchShow {
   /** 끝 — 엔진의 들어 보이기도 풀어 준다(다시 던진 셈) */
   destroy(): void {
     this.phase = 'done';
-    this.opts.layer.ext.inspect = false;
+    this.opts.layer.ext.inspect = false; this.opts.layer.ext.hush = 1;
     this.opts.layer.api?.holdEnd();
     this.lookC?.destroy(); this.lookC = undefined;
     this.root?.destroy(); this.root = undefined;

@@ -94,6 +94,9 @@ description: Pixel Angler 신규 어종 등록 절차 (4계층 — 오라클/도
   `BigGame324.test.ts`의 줄 급 시험 꼴로 확인하고, 드문 어종은 `abundance`를 준다(322).
 - 80cm가 넘는 큰 회유어는 4덩어리 해체(`LoinStages` · 프로필 `tree: 'loin'`)로 배선한다(317 · 324).
 
+- **크기 기준표**(413): 어종을 더하거나 `minCm` · `maxCm` · `meanCm` · `sdCm` · `sizeBySea` · 금지체장을 고치면 core를 빌드한 뒤
+  `node tools/gen_catch_rank.mjs`를 돌린다(기록지 도장 · 항구 소문의 「크다」 — 표에 없으면 `TownNews413.test.ts`가 막는다).
+
 ## 검증
 
 1. 스폰 가능 확인: `weightedCandidates` 기반 분포 시뮬(주/야·지형·수심층 케이스) — 신규 종 weight > 0.

@@ -1337,12 +1337,12 @@ function voxUnderwater(mat) {
   mat.needsUpdate = true;
 }
 /** 이 어종의 복셀 몸으로 바꾼다(없으면 옛 몸) */
-function useVoxFish(id) {
+function useVoxFish(id, stain = 0) {
   if (VF) { fishVoxModel.remove(VF.ad); VF.ad.traverse((o) => { if (o.material) o.material.dispose(); }); }
   VF = null; fishMesh.add(gaffWound); fishVoxG.visible = false;
   if (!VOXF || !id) return;
   let c = null;
-  try { c = VOXF.build({ id, isFish: true, sizeCm: 30, stepHz: 0 }); } catch (e) { c = null; }
+  try { c = VOXF.build({ id, isFish: true, sizeCm: 30, stain, stepHz: 0 }); } catch (e) { c = null; }
   if (!c || !c.fish) return;
   c.anim(0, { walk: 0, swim: 0, startle: 0, water: 1, held: false, dist: 0, heading: 0 }, 0.016);
   // 몸 상자 — 블록 가운데를 훑는다(InstancedMesh는 Box3가 칸을 보지 않는다)
@@ -1368,7 +1368,7 @@ function stepVoxFish(dt) {
   const hold = LAND.mode === 'hold';
   const startle = hold ? (LAND.flapE ?? 0) : F.kickT > 0 ? 1 : 0;
   const swim = hold ? 0 : cl(sp / (len * 2.5), 0, 1);
-  VF.c.anim(VF.t, { walk: 0, swim, startle, water: 1, held: hold, dist: VF.dist, heading: Math.atan2(e[0], e[2]) }, dt);
+  VF.c.anim(VF.t, { walk: 0, swim, startle, water: 1, held: hold, gasp: hold ? 1 : startle * 0.5, breath: hold ? 0.8 : 1.4, dist: VF.dist, heading: Math.atan2(e[0], e[2]) }, dt);
 }
 
 // ── 물보라 · 먹물 · 물결 고리 ──
@@ -1758,10 +1758,11 @@ function soundTick(dt, S2) {
   SN.hiss.g.gain.setTargetAtTime(cl(S2.sideV * S2.tension * 0.02, 0, 0.03), t, 0.08);
   // 바람(돌풍 흔들림) · 비 · 잔물결
   const wind = 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0), gust = 0.7 + 0.3 * Math.sin(t * 0.31) * Math.sin(t * 0.73 + 1);
-  SN.wind.g.gain.setTargetAtTime(0.004 * wind * gust, t, 0.4); SN.wind.b.frequency.setTargetAtTime(380 + wind * 30 * gust, t, 0.5);
-  SN.rain.g.gain.setTargetAtTime(O.weather === 'rain' ? 0.05 : 0, t, 0.5);
+  const hush = EXT.hush ?? 1;   // 413 큰 고기를 들어 보이는 동안 둘레 소리를 낮춘다
+  SN.wind.g.gain.setTargetAtTime(0.004 * wind * gust * hush, t, 0.4); SN.wind.b.frequency.setTargetAtTime(380 + wind * 30 * gust, t, 0.5);
+  SN.rain.g.gain.setTargetAtTime(O.weather === 'rain' ? 0.05 * hush : 0, t, 0.5);
   if (O.weather === 'rain' && t > SN.nextDrop) { sfx('drop', 1, Math.random() * 2 - 1); SN.nextDrop = t + 0.02 + Math.random() * 0.12; }
-  SN.surf.g.gain.setTargetAtTime(0.018 + O.wave * 0.02, t, 0.5);
+  SN.surf.g.gain.setTargetAtTime((0.018 + O.wave * 0.02) * hush, t, 0.5);
   // 철썩 — 앞 테트라포드 자리의 너울이 마루를 지날 때
   const sw = S2.swellH, rising = sw > SN.swellPrev;
   if (SN.swellUp && !rising && O.wave > 0.15) sfx('swell', cl(O.wave / 1.2, 0.25, 1.4), (Math.random() - 0.5) * 0.6);
@@ -1856,7 +1857,7 @@ function hookUp(given = null) {
   if (HOLE.ready) { F.bear = HOLE.bear; F.dist = F.d0 = HOLE.horiz; F.depth = F.holeD0 = Math.max(0.6, HOLE.hd); F.holeT = 0; F.holeOut = false; }
   F.fwd.copy(radial(F.bear));
   fishMesh.geometry = fishGeoOf(s.shape); fishMesh.visible = true;
-  useVoxFish(s.id);   // 409 D — 그 어종의 복셀 몸(없으면 옛 몸)
+  useVoxFish(s.id, given?.stain);   // 409 D — 그 어종의 복셀 몸(없으면 옛 몸)
   const [x, z] = worldAt(F.bear, F.dist); burst(x, z, 10, 0.8, s.lenM);
   sfx('splashOut', s.lenM, 0, F.dist);
   // 베일이 열린 채 입질 — 고기가 미끼를 물고 줄을 끌고 간다(아직 바늘은 안 박힘). 베일을 닫는 순간이 챔질

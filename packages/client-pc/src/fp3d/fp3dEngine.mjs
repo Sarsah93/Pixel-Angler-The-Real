@@ -1755,10 +1755,11 @@ function soundTick(dt, S2) {
   SN.hiss.g.gain.setTargetAtTime(cl(S2.sideV * S2.tension * 0.02, 0, 0.03), t, 0.08);
   // 바람(돌풍 흔들림) · 비 · 잔물결
   const wind = 2 + O.wave * 5 + (O.weather === 'rain' ? 3 : 0), gust = 0.7 + 0.3 * Math.sin(t * 0.31) * Math.sin(t * 0.73 + 1);
-  SN.wind.g.gain.setTargetAtTime(0.004 * wind * gust, t, 0.4); SN.wind.b.frequency.setTargetAtTime(380 + wind * 30 * gust, t, 0.5);
-  SN.rain.g.gain.setTargetAtTime(O.weather === 'rain' ? 0.05 : 0, t, 0.5);
+  const hush = EXT.hush ?? 1;   // 413 큰 고기를 들어 보이는 동안 둘레 소리를 낮춘다
+  SN.wind.g.gain.setTargetAtTime(0.004 * wind * gust * hush, t, 0.4); SN.wind.b.frequency.setTargetAtTime(380 + wind * 30 * gust, t, 0.5);
+  SN.rain.g.gain.setTargetAtTime(O.weather === 'rain' ? 0.05 * hush : 0, t, 0.5);
   if (O.weather === 'rain' && t > SN.nextDrop) { sfx('drop', 1, Math.random() * 2 - 1); SN.nextDrop = t + 0.02 + Math.random() * 0.12; }
-  SN.surf.g.gain.setTargetAtTime(0.018 + O.wave * 0.02, t, 0.5);
+  SN.surf.g.gain.setTargetAtTime((0.018 + O.wave * 0.02) * hush, t, 0.5);
   // 철썩 — 앞 테트라포드 자리의 너울이 마루를 지날 때
   const sw = S2.swellH, rising = sw > SN.swellPrev;
   if (SN.swellUp && !rising && O.wave > 0.15) sfx('swell', cl(O.wave / 1.2, 0.25, 1.4), (Math.random() - 0.5) * 0.6);

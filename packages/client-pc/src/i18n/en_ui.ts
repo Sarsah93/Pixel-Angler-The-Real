@@ -141,6 +141,9 @@ export const EN_UI: Record<string, string> = {
   // 402 — 「놀이」 탭 · 텃밭 표시 · 칸 카드
   '놀이': 'Play', '텃밭 표시': 'Garden cues', '그림만이면 잎과 흙의 모습으로 할 일을 알아봅니다.': 'Art only: read the work from the leaves and soil.',
   '그림만': 'Art only', '모서리 점': 'Corner dot', '할 일 그림': 'Task icon',
+  // 413 — 기록지 축하 · 지나가는 말
+  '처음 만남': 'First catch', '가방에 넣기': 'Into the bag', '성향': 'Temper', '내 기록': 'My record', '이만한 고기는 스무 마리에 하나': 'One in twenty gets this big', '이만한 고기는 이백 마리에 하나': 'One in two hundred gets this big',
+  '마을': 'Town', '지나가는 말': 'Passing remarks', '낚은 고기 이야기를 지나가는 사람들이 가끔 꺼냅니다.': 'People passing by mention your catches now and then.',
   '텃밭 칸 카드': 'Garden cell card', '칸의 단계와 물기, 할 일을 밭 옆에 띄웁니다.': 'Shows the stage, moisture and work beside the bed.',
   '밟으면': 'On step', '[F]를 누를 때': 'On [F]',
   '베일 닫기': 'Close bail', '늦춰': 'Ease off', '대를 세워': 'Rod up', '감아': 'Reel', '대를 낮춰': 'Rod down', '버텨': 'Hold',
@@ -501,6 +504,8 @@ export const EN_UI_RULES: [RegExp, (m: RegExpMatchArray, tr: (s: string) => stri
   // 221차 — 재고 · 즐겨찾기
   [/^(\d+)개 남음$/, (m) => `${m[1]} left`],
   [/^남은 수 (\d+)$/, (m) => `In stock ${m[1]}`],
+  [/^(\d)짜$/, (m) => `${m[1]}0 cm+`],
+  [/^(\d)미터(?: (\d+))?짜리$/, (m) => `${m[1]}.${(m[2] ?? '00').slice(0, 1)} m+`],
   [/^즐겨찾기 (\d+)$/, (m) => `Favorites ${m[1]}`],
   [/^(\d+)가지를 장바구니에 담았다$/, (m) => `Put ${m[1]} kinds in the cart`],
   [/^(.+) ×(\d+) — 판매 목록에 담았다$/, (m, tr) => `${tr(m[1])} ×${m[2]} — added to the sell list`],

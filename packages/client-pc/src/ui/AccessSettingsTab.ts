@@ -293,8 +293,15 @@ export function renderPlayTab(host: AccessTabHost, panelX: number, panelY: numbe
     { value: 'pip', label: '모서리 점' },
     { value: 'icon', label: '할 일 그림' },
   ], settings.farmMarks ?? 'art', (v) => { settings.farmMarks = v; host.commit(); host.rerender(); });
-  optionRow<FarmCardMode>(host, x, y, '텃밭 칸 카드', '칸의 단계와 물기, 할 일을 밭 옆에 띄웁니다.', [
+  y = optionRow<FarmCardMode>(host, x, y, '텃밭 칸 카드', '칸의 단계와 물기, 할 일을 밭 옆에 띄웁니다.', [
     { value: 'step', label: '밟으면' },
     { value: 'key', label: '[F]를 누를 때' },
   ], settings.farmCard ?? 'step', (v) => { settings.farmCard = v; host.commit(); host.rerender(); });
+  y += 8;
+  const town = scene.add.text(x, y, '마을', { fontFamily: FONT, fontSize: '15px', color: UI_TEXT.accent, fontStyle: 'bold' });
+  container.add(town);
+  optionRow<boolean>(host, x, y + 28, '지나가는 말', '낚은 고기 이야기를 지나가는 사람들이 가끔 꺼냅니다.', [
+    { value: true, label: '켬' },
+    { value: false, label: '끔' },
+  ], settings.streetTalk !== false, (v) => { settings.streetTalk = v; host.commit(); host.rerender(); });
 }

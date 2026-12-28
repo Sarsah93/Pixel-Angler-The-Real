@@ -59,6 +59,8 @@ export function setAllRegionsOpen(on: boolean): void {
  * 사용자 「해루질 미니게임 버그/에러 없는 지, 실검증을 dev 모드에서 곧바로 해볼 수 있도록 … 갯강구 미니게임 시작하기, 거북손 시작하기 등」.
  */
 export const DevHooks: {
+  /** 413 — 지나가는 말을 기다리지 않고 곧바로 */
+  townTalkNow?: () => void;
   /** 해루질 손놀림 놀이를 곧바로 연다(스팟 · 물때 · 도구 보유 조건 없이). 못 열면 까닭 글을 돌려준다 */
   playForageGame?: (creatureId: string, tool: ForageTool | undefined, underwater: boolean, keepCatch: boolean) => string | null;
 } = {};

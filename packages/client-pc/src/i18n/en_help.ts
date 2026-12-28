@@ -1034,6 +1034,14 @@ export const EN_HELP: Record<string, string> = {
     'With waves over 3 m or wind over 14 m/s — gale-warning conditions — you cannot cast from breakwaters or rocks (hole fishing too). Shore gleaning goes into the water, so it closes at lower waves.',
   '옥수수 · 성게 · 조개살 미끼도 직판장에서 캔 · 팩으로 팝니다 — 옥수수 40알(감성돔), 성게 10개(돌돔 · 강담돔 — 잡어에 잘 털리지 않는다), 조개살 20개(쥐치 · 참복 · 감성돔). 해루질로 캔 성게 · 홍합 · 굴 · 바지락 · 소라 · 거북손은 손질 없이 그대로 미끼 칸에 꿸 수 있습니다(한 마리가 미끼 하나).':
     'The fish market also sells corn, urchin and clam bait by the can or pack — 40 corn kernels (black seabream), 10 urchins (knifejaws — small fish rarely strip them), 20 pieces of clam meat (filefish, puffers, black seabream). Urchins, mussels, oysters, clams, turban shells and gooseneck barnacles you gather go straight onto the hook (one each).',
+  // 413차 — 항구의 소문
+  '항구의 소문': 'Harbor talk',
+  '처음 잡은 어종, 그 어종의 스무 마리 중 하나꼴로 큰 고기, 세 마리째부터 내 기록을 넘은 고기를 가져가면 항구에 소문이 납니다. 그날은 그때 나와 있던 사람만, 한 잠 자고 나면 그 지역 사람이 다 압니다. 속초에서 자주 보는 사람에게 말을 걸면 저마다 한 번씩 그 이야기를 꺼냅니다.':
+    'Word gets around the harbor when you keep your first fish of a species, a fish as big as one in twenty of its kind, or, from the third one on, a fish that beats your own record. That day only the people who were out know. After one sleep the whole region does. In Sokcho, the people you know best each bring it up once when you talk to them.',
+  '소식은 다섯 잠이면 식고, 한 지역에 셋까지 남습니다. 오래 떠나 있던 지역에서는 가장 큰 소식 하나를 기억해 줍니다. 사이가 냉담한 사람은 모른 척하고, 소식을 듣는 것만으로 우호도가 오르지는 않습니다.':
+    'News cools after five sleeps, and a region holds three at most. A region you have been away from for a long time remembers the biggest one. People who are cold to you act as if they never heard, and hearing the news does not raise affinity.',
+  '곁을 지나는 사람도 가끔 그 이야기를 합니다. 설정 「놀이」의 「지나가는 말」에서 끌 수 있습니다.':
+    'People passing by mention it now and then, too. Turn it off with "Passing remarks" in Settings, Play.',
   // 311차 — 산나물 캐기(299 — 본문 영문이 빠져 있었다) · 쑥(약초)
   '산자락에서 뜯고 캐고 꺾는다': 'Pluck, dig and snap on the hillsides',
   '봄이 오면 마을 뒤 숲과 풀밭 안쪽(길과 집에서 떨어진 산자락)에 산나물이 납니다 — 곰취 · 산마늘(명이) · 눈개승마 · 부지깽이 · 어수리 · 두릅 · 곤드레 · 엄나무순. 낮에만 보이고, 종마다 나는 달과 고장이 다릅니다(명이 · 삼나물 · 부지깽이는 울릉도). 쑥(약초)은 3월부터 10월까지 어느 고장 산자락에나 납니다.':

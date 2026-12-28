@@ -510,6 +510,9 @@ class StoryStoreManager {
     }
     return (p.obj[i] ?? 0) >= this.objectiveTarget(o);
   }
+  /** 끝낼 의뢰가 있나 — 할 일을 다 하고 맡긴 사람에게 돌아가기만 하면 되는 것 */
+  hasCompletable(): boolean { return STORY_QUESTS.some((q) => q.giver !== '' && this.isActive(q.id) && this.allObjectivesDone(q)); }
+
   allObjectivesDone(q: StoryQuestDef): boolean {
     return q.objectives.every((_o, i) => this.objectiveDone(q, i));
   }
@@ -700,12 +703,17 @@ class StoryStoreManager {
   // ── 우호도 · 선택지 (140차) ──
   affinityOf(npcId: string): number { return this.affinity[npcId] ?? 0; }
 
+  /** 정체를 숨긴 사람인가 — 그 편을 마치기 전까지 */
+  isVeiled(npcId: string): boolean {
+    const v = getStoryNpc(npcId)?.veil;
+    return !!v && !this.quests[v.untilSeen] && !this.everDone.has(v.untilSeen);
+  }
+
   /** 253차 — 지금 보여 줄 나이 · 직업 한 줄(밝혀지기 전이면 가린 쪽 — R2) */
   npcRole(npcId: string): { ko: string; en: string } {
     const n = getStoryNpc(npcId);
     if (!n) return { ko: '', en: '' };
-    const v = n.veil;
-    if (v && !this.quests[v.untilSeen] && !this.everDone.has(v.untilSeen)) return { ko: v.roleKo, en: v.roleEn };
+    if (n.veil && this.isVeiled(npcId)) return { ko: n.veil.roleKo, en: n.veil.roleEn };
     // 254차 — 결말이 바꾼 한 줄(가게를 접었다 등 — 영구 피해)
     const r = npcEndingRole(npcId, this.reachedEndings());
     if (r) return r;

@@ -38,6 +38,8 @@ import { PET_BREED_IDS, PET_BREEDS, createPet, kstDayIndex } from '@tra/core';
 import { HomeStore } from '../store/HomeStore.js';
 import { PET_ITEMS } from '../data/PetItems.js';   // 365차
 import { FarmStore } from '../store/FarmStore.js';   // 368차
+import { TownNewsStore } from '../store/TownNewsStore.js';   // 413차
+import { catchMark } from '@tra/core';
 import { SCENT_JOBS } from '@tra/core';
 
 let mounted = false;
@@ -114,6 +116,7 @@ function buildPanel(): HTMLDivElement {
   buildPlayerSection(box);
   buildItemSection(box);
   buildMailSection(box);   // 296차
+  buildTownNewsSection(box);   // 413차
   buildPetSection(box);   // 364차
   buildFishSection(box);
   buildForageSection(box);
@@ -446,6 +449,22 @@ function buildPetSection(box: HTMLElement): void {
 }
 
 /** ③-2 우편함 — 296차. 시험 편지(물건 둘 붙임)를 넣어 깃발 · 알림 · 받기를 바로 본다(홈타운 집 앞 우편함) */
+/** 413차 — 주민 소식: 만들기 · 잠 넘기기 · 지나가는 말 바로 */
+function buildTownNewsSection(box: HTMLElement): void {
+  const body = section(box, '③-4 주민 소식 (413)');
+  const btn = (label: string, run: () => string): void => {
+    const b = document.createElement('button'); b.textContent = label; styleBtn(b);
+    b.onclick = () => { const msg = run(); GameState.markDirty(); flash(b, msg); };
+    body.appendChild(b);
+  };
+  const region = GameState.currentRegionId;
+  btn('큰 고기 (광어 75cm)', () => { TownNewsStore.add(catchMark('flatfish', 75, region, 60, 5), 'breakwater'); return '올림'; });
+  btn('처음 (고등어 36cm)', () => { TownNewsStore.add(catchMark('chub_mackerel', 36, region, undefined, 0), 'shore'); return '올림'; });
+  btn('내 기록 (감성돔 45cm)', () => { TownNewsStore.add(catchMark('black_seabream', 45, region, 41, 5), 'breakwater'); return '올림'; });
+  btn('한 잠 넘기기', () => { const d = StoryStore.advanceDay(); TownNewsStore.enter(region); return `이야기 ${d}일`; });
+  btn('지나가는 말 바로', () => { DevHooks.townTalkNow?.(); return DevHooks.townTalkNow ? '곧 나온다' : '필드에서만'; });
+}
+
 function buildMailSection(box: HTMLElement): void {
   const body = section(box, '③-2 우편함 시험 편지');
   const b = document.createElement('button');

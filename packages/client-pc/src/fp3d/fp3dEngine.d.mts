@@ -23,6 +23,8 @@ export interface Fp3dExt {
   gaffSpec?: { ko: string; L: number; n: number; moment: number } | null;
   /** 373 D 잡은 고기를 들고 있는다(게임이 기록지를 닫을 때까지) */
   holdKeep?: boolean;
+  /** 413 둘레 소리(바람 · 비 · 파도) 배율 — 큰 고기를 들어 보이는 동안 낮춘다. 없으면 1 */
+  hush?: number;
   /** 373 D 손 보이지 않기 — 고기만 눈앞에 띄워 돌려 본다 */
   inspect?: boolean;
   /** 373 D 돌려 본 각(라디안 — x 위아래 · y 좌우 · z 굴림) */

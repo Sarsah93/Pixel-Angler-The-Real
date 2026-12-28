@@ -58,6 +58,7 @@ import { clampTextWidth } from './TextFit.js';
 import { ensureFacePortrait } from './CharacterSprite.js';
 import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
+import { TownNewsStore } from '../store/TownNewsStore.js';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
 import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, quoteSpeech, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, talksNear, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
@@ -651,6 +652,7 @@ export class DialoguePanel extends DraggablePanel {
   private enterMenu(greet: boolean): void {
     this.view = 'menu';
     this.endStage();   // 286차 — 대본 장면에서 돌아왔다(담배 · 카메라 · 말하는 사람)
+    const { completable, active, offer } = StoryStore.questsForNpc(this.npcId, this.regionId);
     const paras: QItem[] = [];
     // 389차 — 손으로 한 일감을 마치고 돌아왔다: 그 사람의 뒤 장면(등급 · 서툴렀던 곳) + 품삯
     const after = greet ? StoryStore.takeJobAfter(this.npcId) : null;
@@ -669,8 +671,11 @@ export class DialoguePanel extends DraggablePanel {
     } else if (greet && at && at !== 'inside') {
       paras.push(DOOR_NARR[at][0], `"${doorLineOf(this.npcId, at)[0]}"`);
     } else if (greet) {
+      // 413 — 들은 소식이 있으면 첫마디가 그 이야기다(한 사람이 한 소식에 한 번). 끝낼 의뢰가 있으면 그쪽이 먼저
+      const news = completable.length ? null : TownNewsStore.greet(this.npcId, this.regionId);
+      if (news) GameState.markDirty();
       const [ko] = NPC_IDLE[this.npcId] ?? (['…', '…'] as const);
-      paras.push(`"${ko}"`);
+      paras.push(`"${news ? news[getLocale() === 'en' ? 'en' : 'ko'] : ko}"`);
     }
     // 367차 — 개를 무서워하던 이웃: 집에 허가 없는 맹견이 있으면 조심스러운 한마디 · 허가가 나면 한 번 풀린다
     if (greet) {
@@ -685,7 +690,6 @@ export class DialoguePanel extends DraggablePanel {
       const h = KarmaStore.hint();
       if (h) paras.push(`"${getLocale() === 'en' ? h[1] : h[0]}"`);
     }
-    const { completable, active, offer } = StoryStore.questsForNpc(this.npcId, this.regionId);
     const mark = completable[0] ? '보고할 일이 있습니다'
       : offer[0] ? '새 의뢰가 있습니다'
       : active[0] ? '진행 중인 의뢰가 있습니다' : undefined;

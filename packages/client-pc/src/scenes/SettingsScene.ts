@@ -106,6 +106,8 @@ export interface GameSettings {
   farmMarks?: FarmMarks;
   /** 402 텃밭 칸 카드 — 밟으면 뜸(기본) · [F]를 누를 때만 */
   farmCard?: FarmCardMode;
+  /** 413 지나가는 말 — 곁을 지나는 마을 사람의 소식 한 줄. 옛 설정본에는 없다 → 켬 */
+  streetTalk?: boolean;
   /** 374(2) 화면 흔들림(놓친 순간 · 장비 고장 · 해루질 · 입질 손맛 · 1인칭 고기 몸부림) — 끄면 흔들지 않는다. 옛 설정본에는 없다 → 켬 */
   screenShake?: boolean;
 }

@@ -129,13 +129,16 @@ export class AnglerLogScene extends Phaser.Scene {
 
   /** 나가기 시 resume할 씬 (메인 메뉴/필드 어디서든 진입 가능) */
   private returnScene = 'MainMenuScene';
+  /** 413 — 이 고기가 있는 쪽부터 펴고 그 칸에 황동 테를 두른다(기록지 「처음 만남」의 [N]) */
+  private focusFish: string | null = null;
 
   constructor() {
     super({ key: 'AnglerLogScene' });
   }
 
-  init(data?: { returnScene?: string }): void {
+  init(data?: { returnScene?: string; fishId?: string }): void {
     this.returnScene = data?.returnScene ?? 'MainMenuScene';
+    this.focusFish = data?.fishId ?? null;
   }
 
   create(): void {
@@ -471,6 +474,9 @@ export class AnglerLogScene extends Phaser.Scene {
     const rowsPerPage = Math.max(1, Math.floor((height - 45 - 24 - startY + GAP) / (itemH + GAP)));
     const perPage = rowsPerPage * colCount;
     const maxPage = Math.max(0, Math.ceil(FISH_DATABASE.length / perPage) - 1);
+    const focus = this.focusFish;
+    this.focusFish = null;
+    if (focus) this.currentPage = Math.max(0, Math.floor(FISH_DATABASE.findIndex((f) => f.id === focus) / perPage));
     this.currentPage = Math.min(this.currentPage, maxPage);   // 탭 전환 시 범위 밖 페이지 방어
 
     const records = GameState.player.caughtFishHistory;
@@ -495,7 +501,7 @@ export class AnglerLogScene extends Phaser.Scene {
       const card = this.add.graphics();
       card.fillStyle(0x191c22);
       card.fillRect(x, y, itemW, itemH);
-      card.lineStyle(1.5, 0x4d5667, 0.8);
+      card.lineStyle(fish.id === focus ? 3 : 1.5, fish.id === focus ? 0xe5a93b : 0x4d5667, fish.id === focus ? 1 : 0.8);
       card.strokeRect(x, y, itemW, itemH);
       this.tabContainer?.add(card);
 

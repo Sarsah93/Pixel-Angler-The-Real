@@ -1316,6 +1316,32 @@ export function getBaitAffinity(ctx: SpawnContext): number {
   return Math.min(1.6, Math.max(0.25, avgPref / 40));
 }
 
+/** 체장 하나를 뽑는다 — `spawnFish`와 크기 기준표(`tools/gen_catch_rank.mjs`)가 함께 쓴다 */
+export function rollFishLength(picked: FishMasterSpec, ctx: Pick<SpawnContext, 'region' | 'zMax' | 'isNight' | 'lureWeightG' | 'eventTierBoost' | 'sizeBias' | 'flowPhase' | 'tideStrength01' | 'tideRegionK'>): number {
+  // 개체 생성 — tier 등재 어종(중대형 회유어)은 크기 등급 규칙으로 길이 결정:
+  // 루어 무게↑ → 대물 가중 / 청물 야간 = 소형만 / 얕은 수심 = 중·대형 저확률.
+  // 미등재 어종은 기존 가우시안 분포 그대로.
+  // 205차 — 공통 단계 대물 가중 + 그 어종만의 단계 대물 가중(감성돔 물돌이 · 참돔 강물 …)
+  const sizeBias = Math.min(1, (ctx.sizeBias ?? 0) + (ctx.flowPhase
+    ? speciesTideSizeBias(picked.speciesId, ctx.flowPhase, ctx.tideStrength01 ?? 0.5, ctx.tideRegionK ?? 1) : 0));
+  // 324 — 바다마다 크기 무리가 다른 어종은 그 바다의 분포로
+  const size = fishSizeModeFor(picked, ctx.region);
+  const tiered = rollTieredLength(picked.speciesId, size.minCm, size.maxCm, {
+    lureWeightG: ctx.lureWeightG,
+    zMax: ctx.zMax,
+    isNight: ctx.isNight,
+    eventTierBoost: ctx.eventTierBoost,
+    sizeBias,
+  });
+  return Math.round(
+    (tiered >= 0
+      ? tiered
+      // 204차 — 물돌이·끝물 대물 가중: 평균을 표준편차의 최대 0.5배까지 위로
+      : Math.min(size.maxCm, Math.max(size.minCm,
+        gaussian(size.meanCm + size.sdCm * 0.5 * Math.max(0, sizeBias), size.sdCm)))) * 10,
+  ) / 10;
+}
+
 /**
  * 입질 성공 시 당첨 어종/개체 결정 팩토리.
  * 지형·수심층·미끼 선호·물때·주야간 가중 추첨 → 정규 분포 개체 생성.
@@ -1334,28 +1360,7 @@ export function spawnFish(ctx: SpawnContext): SpawnedFish {
     if (roll <= 0) { picked = c.spec; break; }
   }
 
-  // 개체 생성 — tier 등재 어종(중대형 회유어)은 크기 등급 규칙으로 길이 결정:
-  // 루어 무게↑ → 대물 가중 / 청물 야간 = 소형만 / 얕은 수심 = 중·대형 저확률.
-  // 미등재 어종은 기존 가우시안 분포 그대로.
-  // 205차 — 공통 단계 대물 가중 + 그 어종만의 단계 대물 가중(감성돔 물돌이 · 참돔 강물 …)
-  const sizeBias = Math.min(1, (ctx.sizeBias ?? 0) + (ctx.flowPhase
-    ? speciesTideSizeBias(picked.speciesId, ctx.flowPhase, ctx.tideStrength01 ?? 0.5, ctx.tideRegionK ?? 1) : 0));
-  // 324 — 바다마다 크기 무리가 다른 어종은 그 바다의 분포로
-  const size = fishSizeModeFor(picked, ctx.region);
-  const tiered = rollTieredLength(picked.speciesId, size.minCm, size.maxCm, {
-    lureWeightG: ctx.lureWeightG,
-    zMax: ctx.zMax,
-    isNight: ctx.isNight,
-    eventTierBoost: ctx.eventTierBoost,
-    sizeBias,
-  });
-  const lengthCm = Math.round(
-    (tiered >= 0
-      ? tiered
-      // 204차 — 물돌이·끝물 대물 가중: 평균을 표준편차의 최대 0.5배까지 위로
-      : Math.min(size.maxCm, Math.max(size.minCm,
-        gaussian(size.meanCm + size.sdCm * 0.5 * Math.max(0, sizeBias), size.sdCm)))) * 10,
-  ) / 10;
+  const lengthCm = rollFishLength(picked, ctx);
   // 133차 — 체형별 LWR(W = a·L^b) × 비만도(계절·산란·개체 편차)
   const conditionFactor = conditionFactorFor(picked, ctx.month, gaussian(0, 1));
   const weightG = Math.max(1, Math.round(standardWeightG(picked, lengthCm) * conditionFactor));

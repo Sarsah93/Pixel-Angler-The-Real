@@ -1418,6 +1418,15 @@ export interface TuningConfig {
     farmRentKrw: number;
     farmRentDays: number;
   };
+  /** 413 — 주민 반응(가안 — 실플레이로 맞춘다). 날은 잠으로 센다 */
+  townNews: {
+    /** 이만큼 자고 나면 식는다 · 한 지역에 남는 장수 */
+    coolSleeps: number; maxPerRegion: number;
+    /** 지나가는 말 — 들어선 뒤 첫 마디까지(초) · 사이(초) · 한 번 들를 때 많아야 · 들리는 거리(px) */
+    streetFirstSec: number; streetGapSec: number; streetMax: number; streetHearPx: number;
+    /** 큰 고기를 들어 보이는 시간(초) */
+    bigHoldSec: number;
+  };
   /** 412 — 보관 수조의 하루(가안 — 실플레이로 맞춘다) */
   liveTank: {
     /** 한 집에 놓을 수 있는 대수 */
@@ -2039,6 +2048,11 @@ export const TUNING: TuningConfig = {
     groundFeeMemberKrw: 1_000, groundFeeOutsiderKrw: 5_000,
     hydroPowerKrw: 6_500, hydroPowerDays: 30, tankPowerKrw: 24_000,
     farmRentKrw: 5_000, farmRentDays: 30,
+  },
+  townNews: {
+    coolSleeps: 5, maxPerRegion: 3,
+    streetFirstSec: 60, streetGapSec: 180, streetMax: 2, streetHearPx: 260,
+    bigHoldSec: 4,
   },
   liveTank: {
     maxPerHouse: 2,
