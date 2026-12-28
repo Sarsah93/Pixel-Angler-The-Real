@@ -118,12 +118,57 @@ export function createTrapPeek(env) {
   trapG.add(trapBody);
   scene.add(trapG);
   /** 안쪽 걸음 경계 · 바닥 높이(통발 좌표) */
-  let bounds = { x: 0.2, z: 0.1 }, floorY = 0.012, isPot = false, baitCage = null, trapH = 0.24;
+  let bounds = { x: 0.2, z: 0.1 }, floorY = 0.012, isPot = false, trapH = 0.24;
   /** 안쪽 빈 곳(통발 좌표) — 긴 몸이 벽을 따라 누울 길 · 문어 팔끝이 붙을 자리를 이것으로 가둔다 */
   let inner = null;
   /** 안쪽 빈 공간(3D — 벽 · 바닥 · 깔때기) · 생물의 충돌 점이 이 안에 머문다 */
   let space = null;
   const bar = (x, y, z, sx, sy, sz, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); trapBody.add(m); return m; };
+  // ── 입구 — 넓은 쪽은 벽, 좁은 쪽은 안을 본다(들어오긴 쉽고 나가긴 어렵다). 그림 · 충돌(trapSpace)이 같은 표를 쓴다 ──
+  /** 쏟을 때 젖혀지는 문(+x 벽) — 윗변이 경첩 · 문에 달린 입구도 함께 젖혀진다 */
+  let door = null;
+  const makeDoor = (x, y) => { door = new THREE.Group(); door.position.set(x, y, 0); trapBody.add(door); return door; };
+  const onDoor = (m) => { m.position.sub(door.position); door.add(m); return m; };
+  /** 입구 그물 — 어두운 통발 그물 속에서도 모양이 읽히게 한 단 밝다 */
+  const gateNet = (col, step) => netMat(col, step, 1, 1);
+  const rod = (a, b, r, mat, parent) => {
+    const len = a.distanceTo(b), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 5), mat);
+    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); parent.add(m); return m;
+  };
+  const gateRim = solid(0xc0ccac);
+  /** 사각뿔대 입구 하나 — 네 면 그물 + 안쪽 입 테 + 네 모서리 줄 */
+  const rims = new Set();   // 입구 테 — 쏟는 동안 그물과 함께 옅어진다
+  const addGate = (g, net, rim) => {
+    rims.add(rim);
+    const G = new THREE.Group(), side = new THREE.Vector3(-g.dir[1], 0, g.dir[0]), inw = new THREE.Vector3(g.dir[0], 0, g.dir[1]);
+    const P = (s, su, sv) => new THREE.Vector3(g.at[0], g.cy, g.at[1]).addScaledVector(inw, s ? g.L : 0).addScaledVector(side, su * (s ? g.a1 : g.a0)).add(new THREE.Vector3(0, sv * (s ? g.b1 : g.b0), 0));
+    const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]], pos = [], uv = [], M = 0.1;   // 그물눈 한 무늬 = 10cm
+    for (let i = 0; i < 4; i++) {
+      const [u0, v0] = cs[i], [u1, v1] = cs[(i + 1) % 4], A = P(0, u0, v0), B = P(0, u1, v1), C = P(1, u1, v1), D = P(1, u0, v0), w0 = A.distanceTo(B) / 2 / M, w1 = C.distanceTo(D) / 2 / M, h = g.L / M;
+      for (const [q, x, y] of [[A, -w0, 0], [B, w0, 0], [C, w1, h], [A, -w0, 0], [C, w1, h], [D, -w1, h]]) { pos.push(q.x, q.y, q.z); uv.push(x, y); }
+      rod(D, C, 0.0045, rim, G); rod(A, D, 0.002, rim, G);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+    G.add(new THREE.Mesh(geo, net));
+    if (g.door && door) onDoor(G); else trapBody.add(G);
+  };
+  /** 원뿔대 입구 — rBase(벽) → rTip(안쪽) · 안쪽 입에 테 */
+  const coneGate = (rBase, rTip, len, net, rim) => {
+    if (rim !== ropeMat) rims.add(rim);
+    const G = new THREE.Group(), ring = new THREE.Mesh(new THREE.TorusGeometry(rTip, 0.004, 4, 16), rim);
+    net.map.repeat.set(Math.max(3, Math.round(rBase * Math.PI * 2 / 0.1)), Math.max(1, len / 0.1));
+    G.add(new THREE.Mesh(new THREE.CylinderGeometry(rBase, rTip, len, 18, 1, true), net)); ring.rotation.x = Math.PI / 2; ring.position.y = -len / 2; G.add(ring);
+    return G;   // 넓은 쪽이 +y
+  };
+  /** 미끼통 — 지붕에 줄로 매단 작은 그물통(가만히 있다 · 생물이 비켜 눕는다) */
+  const addBait = (top, r = 0.028, h = 0.026) => {
+    const y = top - 0.02 - h, amber = solid(0xd8a040);
+    rod(new THREE.Vector3(0, top, 0), new THREE.Vector3(0, y + h, 0), 0.0025, solid(0xd8c8a0), trapBody);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h * 2, 10, 1, true), netMat('#e8b850', 4, 4, 1)); can.position.y = y; trapBody.add(can);
+    for (const s of [-1, 1]) { const lid = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.002, r + 0.002, 0.006, 10), amber); lid.position.y = y + s * h; trapBody.add(lid); }
+    const fill = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.75, r * 0.75, h * 1.5, 7), solid(0x9a4a3a)); fill.position.y = y - h * 0.2; trapBody.add(fill);
+    return { r: r + 0.002, y, h: h + 0.003 };
+  };
   const tr = env.trap;
   if (tr === 'crab') {
     const Wd = 0.62, D = 0.44, Ht = 0.24, frame = solid(0x6c7a64), t = 0.012;
@@ -132,17 +177,16 @@ export function createTrapPeek(env) {
     const nm = netMat('#3f8a54', 4, 4, 2);
     const side = (w, h2, x, y, z, ry, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h2), nm); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); trapBody.add(m); };
     side(Wd, Ht, 0, Ht / 2, -D / 2, 0); side(Wd, Ht, 0, Ht / 2, D / 2, 0);
-    side(D, Ht, -Wd / 2, Ht / 2, 0, Math.PI / 2); side(D, Ht, Wd / 2, Ht / 2, 0, Math.PI / 2);
+    side(D, Ht, -Wd / 2, Ht / 2, 0, Math.PI / 2);
+    makeDoor(Wd / 2, Ht); { const m = new THREE.Mesh(new THREE.PlaneGeometry(D, Ht), nm); m.position.set(Wd / 2, Ht / 2, 0); m.rotation.y = Math.PI / 2; onDoor(m); }
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D), netMat('#4c9a60', 7, 3, 2)); m.position.set(0, Ht, 0); m.rotation.x = -Math.PI / 2; trapBody.add(m); }
     { const m = new THREE.Mesh(new THREE.PlaneGeometry(Wd, D), nm); m.position.set(0, 0.004, 0); m.rotation.x = -Math.PI / 2; trapBody.add(m); }
-    for (const s of [-1, 1]) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.13, 10, 1, true), netMat('#2f6e42', 3, 3, 1));
-      cone.rotation.x = s * Math.PI / 2; cone.position.set(0, 0.09, s * (D / 2 - 0.06));
-      trapBody.add(cone);
-    }
-    baitCage = bar(0, Ht - 0.06, 0, 0.07, 0.07, 0.07, solid(0xd8a040));
+    // 양 끝(±x)에서 가운데로 들어온 사각뿔대 둘
+    const gates = [1, -1].map((s) => ({ at: [s * Wd / 2, 0], dir: [-s, 0], cy: Ht * 0.5, L: 0.17, a0: D / 2 - 0.03, b0: Ht / 2 - 0.02, a1: 0.065, b1: 0.032, door: s > 0 }));
+    for (const g of gates) addGate(g, gateNet('#7cc48c', 4), gateRim);
+    const bait = addBait(Ht);
     bounds = { x: Wd / 2 - 0.07, z: D / 2 - 0.08 }; trapH = Ht; inner = { type: 'box', hx: Wd / 2 - 0.02, hz: D / 2 - 0.02, h: Ht };
-    space = makeTrapSpace({ type: 'box', hx: Wd / 2 - 0.012, hz: D / 2 - 0.012, y0: 0.01, y1: Ht - 0.008, mesh: true });
+    space = makeTrapSpace({ type: 'box', hx: Wd / 2 - 0.012, hz: D / 2 - 0.012, y0: 0.01, y1: Ht - 0.008, gates, bait, mesh: true });
   } else if (tr === 'pot' || tr === 'pvc') {
     isPot = true;
     const L = tr === 'pot' ? 0.34 : 0.4, R = tr === 'pot' ? 0.14 : 0.09;
@@ -174,23 +218,22 @@ export function createTrapPeek(env) {
     floorY = 0.03; bounds = { x: L / 2 - 0.06, z: 0.02 }; trapH = R * 2; inner = { type: 'tube', hx: L / 2 - 0.03, R: R * 0.85, cy: R };
     space = makeTrapSpace({ type: 'pot', L, cy: R, Rmax: R, profile: (u) => Math.max(0.012, potR(u) - 0.008), mesh: false });
   } else if (tr === 'drum') {
-    // 기본 게 통발 — 납작한 북 모양 접이식(검정 테 둘 · 녹색 그물 · 옆면 깔때기 입구 둘 · 위 줄 고리)
+    // 기본 게 통발 — 납작한 북 모양 접이식(검정 테 둘 · 녹색 그물 · 위 줄 고리) · 옆면 둘레를 셋으로 나눠 사각뿔대 입구(사용자 사진)
     const R = 0.28, Ht = 0.17;
-    const nm = netMat('#3f8a54', 4, 10, 2);
-    const side = new THREE.Mesh(new THREE.CylinderGeometry(R, R, Ht, 20, 1, true), nm); side.position.y = Ht / 2; trapBody.add(side);
+    const DA = 0.86;   // 문 = +x 옆벽 ±49°
+    const wall = (a0, len, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, Ht, seg, 1, true, a0, len), netMat('#3f8a54', 4, 10 * len / (Math.PI * 2), 2)); m.position.y = Ht / 2; return m; };
+    trapBody.add(wall(Math.PI / 2 + DA, Math.PI * 2 - DA * 2, 16)); makeDoor(R, Ht); onDoor(wall(Math.PI / 2 - DA, DA * 2, 6));
     for (const y of [0.006, Ht]) { const r = new THREE.Mesh(new THREE.TorusGeometry(R, 0.009, 4, 22), solid(0x1e2022)); r.rotation.x = Math.PI / 2; r.position.y = y; trapBody.add(r); }
     for (const y of [0.004, Ht]) { const m = new THREE.Mesh(new THREE.CircleGeometry(R, 20), netMat('#3f8a54', 5, 6, 6)); m.rotation.x = -Math.PI / 2; m.position.y = y; trapBody.add(m); }
-    for (const sd of [-1, 1]) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.12, 10, 1, true), netMat('#2f6e42', 3, 3, 1));
-      cone.rotation.x = sd * Math.PI / 2; cone.position.set(0, Ht * 0.5, sd * (R - 0.055)); trapBody.add(cone);
-    }
+    const gates = [0, 1, 2].map((k) => { const a = k * Math.PI * 2 / 3, rw = R * Math.cos(0.46); return { at: [Math.cos(a) * rw, Math.sin(a) * rw], dir: [-Math.cos(a), -Math.sin(a)], cy: Ht * 0.5, L: 0.13, a0: R * Math.sin(0.46), b0: Ht / 2 - 0.012, a1: 0.05, b1: 0.024, door: k === 0 }; });
+    for (const g of gates) addGate(g, gateNet('#7cc48c', 4), gateRim);
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.004, 4, 10), solid(0xd8c8a0)); loop.position.set(0, Ht + 0.03, 0); trapBody.add(loop);
-    baitCage = bar(0, Ht - 0.05, 0, 0.06, 0.06, 0.06, solid(0xd8a040));
+    const bait = addBait(Ht, 0.026, 0.022);
     bounds = { x: R * 0.62, z: R * 0.62 }; floorY = 0.01; trapH = Ht; inner = { type: 'round', R: R - 0.02, h: Ht };
-    space = makeTrapSpace({ type: 'vcyl', R: R - 0.01, y0: 0.01, y1: Ht - 0.008, mesh: true });
+    space = makeTrapSpace({ type: 'vcyl', R: R - 0.01, y0: 0.01, y1: Ht - 0.008, gates, bait, mesh: true });
   } else if (tr === 'spring') {
     // 원통 접이식 통발(사용자 사진) — 세로로 선 검정 그물 원통 · 스프링 고리 대여섯 · 위 · 아래 테에 파란 밧줄 ·
-    //   위 테에서 안쪽 아래로 늘어진 깔때기 입구 · 아래 테의 빨간 고리(여기를 풀어 쏟는다) · 옆을 따라 내려가는 초록 끈
+    //   위 · 아래 테에서 가운데로 들어온 원뿔대 입구 둘 · 아래 테의 빨간 고리(여기를 풀어 쏟는다) · 옆을 따라 내려가는 초록 끈
     const R = 0.19, Ht = 0.44, rings = 5;
     const net = netMat('#1e2022', 4, 9, 4, 0.22);
     // 고리 사이 그물은 살짝 안으로 처진다(스프링 고리가 바깥을 받친다)
@@ -203,13 +246,14 @@ export function createTrapPeek(env) {
       const r = new THREE.Mesh(new THREE.TorusGeometry(R, top || bot ? 0.011 : 0.004, 5, 22), top || bot ? blueRope : solid(0x3a3c40));
       r.rotation.x = Math.PI / 2; r.position.y = y + (bot ? 0.008 : 0); trapBody.add(r);
     }
-    { const m = new THREE.Mesh(new THREE.CircleGeometry(R, 20), netMat('#1e2022', 4, 7, 7, 0.22)); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; trapBody.add(m); }
-    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.95, 0.045, Ht * 0.55, 18, 1, true), netMat('#26282a', 3, 6, 3, 0.3));
-    funnel.position.y = Ht - Ht * 0.275; trapBody.add(funnel);
+    { const m = new THREE.Mesh(new THREE.RingGeometry(0.13, R, 20), netMat('#1e2022', 4, 7, 7, 0.22)); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; trapBody.add(m); }
+    // 아래 입구는 바닥 테에서 조금 안쪽 — 둘레에 생물이 앉을 바닥을 남긴다
+    const funnels = [{ yBase: Ht, yTip: Ht - 0.17, rBase: R * 0.95, rTip: 0.05 }, { yBase: 0.004, yTip: 0.154, rBase: 0.13, rTip: 0.05 }];
+    for (const f of funnels) { const up = f.yBase > f.yTip, g = coneGate(f.rBase, f.rTip, Math.abs(f.yBase - f.yTip), gateNet('#6a727c', 4), solid(0x5a6ad0)); g.position.y = (f.yBase + f.yTip) / 2; if (!up) g.rotation.x = Math.PI; trapBody.add(g); }
     const clip = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 4, 10), solid(0xd02a22)); clip.position.set(R + 0.004, 0.012, 0); clip.rotation.y = Math.PI / 2; trapBody.add(clip);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.002, 0.002, Ht, 3), solid(0x3aa078)); cord.position.set(-R * 0.7, Ht / 2, R * 0.71); trapBody.add(cord);
     bounds = { x: R * 0.6, z: R * 0.6 }; floorY = 0.012; trapH = Ht; inner = { type: 'round', R: R - 0.025, h: Ht };
-    space = makeTrapSpace({ type: 'vcyl', R: R - 0.016, y0: 0.012, y1: Ht - 0.008, funnel: { yTop: Ht, yTip: Ht * 0.45, rTop: R * 0.95, rTip: 0.045 }, mesh: true });
+    space = makeTrapSpace({ type: 'vcyl', R: R - 0.016, y0: 0.012, y1: Ht - 0.008, funnels, mesh: true });
   } else if (tr === 'cuttle') {
     // 갑오징어 통발(사용자 사진) — 위가 좁은 원뿔대 · 검정 그물 · 위 · 아래 테에 노란 밧줄 · 가운데 테 · 짙은 세로 기둥 · 윗면 가운데 깔때기 입구
     const Rb = 0.3, Rt = 0.19, Ht = 0.36;
@@ -225,12 +269,13 @@ export function createTrapPeek(env) {
       trapBody.add(m);
     }
     const top = new THREE.Mesh(new THREE.RingGeometry(0.09, Rt, 18), netMat('#26282a', 4, 4, 4, 0.35)); top.rotation.x = -Math.PI / 2; top.position.y = Ht; trapBody.add(top);
-    const funnel = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.14, 14, 1, true), netMat('#1c1e20', 3, 4, 2, 0.4)); funnel.rotation.x = Math.PI; funnel.position.y = Ht - 0.07; trapBody.add(funnel);
+    const funnel = coneGate(0.09, 0.04, 0.14, gateNet('#6a6e70', 4), ropeMat); funnel.position.y = Ht - 0.07; trapBody.add(funnel);
     { const m = new THREE.Mesh(new THREE.CircleGeometry(Rb, 18), netMat('#26282a', 4, 6, 6, 0.35)); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; trapBody.add(m); }
     bounds = { x: Rb * 0.62, z: Rb * 0.62 }; floorY = 0.012; trapH = Ht; inner = { type: 'round', R: Rt - 0.02, h: Ht };
-    space = makeTrapSpace({ type: 'cone', Rb: Rb - 0.012, Rt: Rt - 0.012, y0: 0.012, y1: Ht - 0.008, funnel: { yTop: Ht, yTip: Ht - 0.14, rTop: 0.09, rTip: 0.004 }, mesh: true });
+    space = makeTrapSpace({ type: 'cone', Rb: Rb - 0.012, Rt: Rt - 0.012, y0: 0.012, y1: Ht - 0.008, funnels: [{ yBase: Ht, yTip: Ht - 0.14, rBase: 0.09, rTip: 0.04 }], mesh: true });
   } else {
     const L = tr === 'eel' ? 0.75 : tr === 'fish' ? 0.6 : 0.42, R = tr === 'eel' ? 0.075 : tr === 'fish' ? 0.2 : 0.14;
+    const coneTip = tr === 'eel' ? 0.026 : tr === 'fish' ? 0.065 : 0.036;   // 안쪽 끝도 뚫려 있다(원뿔대 — 사용자 「뾰족하게 할 게 아니라」)
     const col = tr === 'eel' ? '#202326' : tr === 'fish' ? '#3c6a58' : '#3a5a8a';
     const mat = tr === 'eel' ? netMat('#3a3e42', 3, 8, 2, 0.38) : netMat(col, 4, 6, 2);   // 장어 통 — 안에 누운 것이 비쳐 보이게(물구멍 사이로)
     const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 16, 1, true), mat);
@@ -240,12 +285,13 @@ export function createTrapPeek(env) {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(R, 0.008, 4, 16), solid(tr === 'eel' ? 0x2a2d30 : 0xa8c0b0));
       ring.rotation.y = Math.PI / 2; ring.position.set(s * L / 2, R, 0);
       trapBody.add(ring);
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(R * 0.85, L * 0.22, 12, 1, true), mat);
-      cone.rotation.z = s * Math.PI / 2; cone.position.set(s * (L / 2 - L * 0.11), R, 0);
-      trapBody.add(cone);
+      if (s > 0) makeDoor(L / 2, R * 2);
+      const cone = coneGate(R * 0.94, coneTip, L * 0.22, gateNet(tr === 'eel' ? '#7a828a' : tr === 'fish' ? '#7cb8a0' : '#7a9cd0', tr === 'eel' ? 3 : 4), solid(tr === 'eel' ? 0x9aa2a8 : 0xc8d8d0));
+      cone.rotation.z = -s * Math.PI / 2; cone.position.set(s * (L / 2 - L * 0.11), R, 0);
+      if (s > 0) onDoor(cone); else trapBody.add(cone);
     }
     floorY = 0.02; bounds = { x: L / 2 - L * 0.24, z: R * 0.45 }; trapH = R * 2; inner = { type: 'tube', hx: L / 2 - 0.03, R: R - 0.006, cy: R };
-    space = makeTrapSpace({ type: 'tube', hx: L / 2 - 0.008, R: R - 0.006, cy: R, tipX: L / 2 - L * 0.22, coneLen: L * 0.22, coneR: R * 0.85, mesh: tr !== 'eel' });
+    space = makeTrapSpace({ type: 'tube', hx: L / 2 - 0.008, R: R - 0.006, cy: R, tipX: L / 2 - L * 0.22, coneLen: L * 0.22, coneR: R * 0.94, coneTip, mesh: tr !== 'eel' });
   }
 
   // ── 든 것 ──
@@ -315,9 +361,17 @@ export function createTrapPeek(env) {
     }
     // 안쪽 공간으로 확인 — 길 위 등뼈가 벽에서 몸 굵기(지느러미 포함)만큼 떨어질 때까지 반원을 좁힌다
     if (space) {
-      const need = r * 1.75, sy = y + r * 1.05;   // 몸 굵기 + 등 · 배지느러미
-      const fits = (aa, bb) => { const L = { a: aa, b: bb, z0, per: 4 * aa + 2 * Math.PI * bb }; for (let q = 0; q < 48; q++) { const P = lanePose(L, (q / 48) * L.per); if (space.sdf(P.x, sy, P.z, false) < need) return false; } return true; };
-      for (let it = 0; it < 30 && !fits(a, b); it++) { if (b > r * 1.1) b *= 0.93; else a *= 0.9; }
+      const need = r * 1.75, y0 = y;   // 몸 굵기 + 등 · 배지느러미
+      const fits = (aa, bb) => { const sy = y + r * 1.05; const L = { a: aa, b: bb, z0, per: 4 * aa + 2 * Math.PI * bb }; for (let q = 0; q < 48; q++) { const P = lanePose(L, (q / 48) * L.per); if (space.sdf(P.x, sy, P.z, false) < need) return false; } return true; };
+      // 옆벽 입구가 있는 상자는 가운데 칸(입구 사이)을 도는 둥근 길부터 — 길쭉한 길은 양 끝 입구에 걸린다
+      if (inner.type === 'box') { b = Math.min(inner.hz - r * 1.9, a + b); a = 0; }
+      const b0 = b, a0 = a; let ok = fits(a, b);
+      // 바닥에 자리가 없으면(아래 입구 · 낮은 통) 조금씩 높은 데서 다시 찾는다
+      for (let up = 0; !ok && up < 6; up++) {
+        b = b0; a = a0; y = y0 + up * 0.025;
+        for (let it = 0; it < 30 && !(ok = fits(a, b)); it++) { if (b > r * 1.1) b *= 0.93; else a *= 0.9; }
+        if (b < r * 1.5 && inner.type !== 'tube') ok = false;
+      }
     }
     const per = 4 * a + 2 * Math.PI * b;
     c.lane = { a, b, y, z0, per, s: (k / 3) * per + len, headZ: tk.headZ * 0.01, len };
@@ -388,6 +442,12 @@ export function createTrapPeek(env) {
     const par = g.parent, a = par.worldToLocal(cA.clone()), b = par.worldToLocal(cB.clone());
     g.position.add(a.sub(b));
     g.updateMatrixWorld(true);
+  }
+  /** 머리 쪽 몸이 한쪽으로 말린 각(rad · 앞 열두 마디 — 머리가 도는 쪽이 부호) */
+  function curlOf(ch) {
+    let sum = 0, was = null;
+    for (let i = 0; i < Math.min(12, ch.n - 1); i++) { ch.point(i, cX); ch.point(i + 1, cY); const h = Math.atan2(cX.x - cY.x, cX.z - cY.z); if (was !== null) sum += angDiff(was, h); was = h; }
+    return sum;
   }
   /** 한 틀 — 통발 안(닫힘: 가끔 천천히 기어 자리를 바꿈 · 쏟기: 머리가 문으로) · 바구니(손을 피해 기어 다님) */
   function chainTick(c, dt, hp) {
@@ -474,6 +534,10 @@ export function createTrapPeek(env) {
       c.stuckT = c.walk && c.headWas && cA.distanceTo(c.headWas) < 0.02 * dt ? (c.stuckT ?? 0) + dt : 0;
       (c.headWas ??= new THREE.Vector3()).copy(cA);
       // 머리가 막혔다(다른 몸 · 구석) — 먼저 고개를 돌려 비켜 간다. 그래도 1초 넘게 못 가면 잠깐만 물러난다
+      // 제 몸이 둘러싼 자리(머리를 말아 넣음)면 돌아도 못 나온다 — 머리를 들어 제 몸을 타 넘는다
+      const curl = curlOf(ch);
+      c.climbT = Math.max(0, (c.climbT ?? 0) - dt);
+      if (c.stuckT > 0.3 && Math.abs(curl) > 2.4) { c.climbT = 1.4; c.stuckT = 0; }
       if (c.stuckT > 0.3 && !c.dodged) { c.dodged = true; c.aimH = c.heading + (rng() < 0.5 ? -0.9 : 0.9); }
       if (!c.stuckT) c.dodged = false;
       if (c.stuckT > 1.2) { c.stuckT = 0; c.revT = 0.4; c.aimH = c.heading + (rng() < 0.5 ? -0.9 : 0.9); }
@@ -483,12 +547,14 @@ export function createTrapPeek(env) {
       const m = ch.R[0] * 3, lx = cA.x + Math.sin(h) * 0.12, lz = cA.z + Math.cos(h) * 0.12;
       if (Math.abs(lx) > TRAY.x - m || Math.abs(lz) > TRAY.z - m) h += clamp(angDiff(Math.atan2(-cA.x, -cA.z), h) * 4, -2.6, 2.6) * dt;
       if (scared) h += clamp(angDiff(Math.atan2(cA.x - hp.x, cA.z - hp.z), h) * 2, -1.5, 1.5) * dt;
+      // 한쪽으로 너무 말렸으면(140° 넘게) 반대로 푼다
+      if (Math.abs(curl) > 2.4 && !c.climbT) h -= Math.sign(curl) * 2.2 * dt;
       c.aimH = h;
       const v = scared ? 0.26 : 0.1;
       // 409(7) 머리가 좌우로 물결치며 나아가고 몸은 그 길을 밟는다 — 전에는 머리는 곧게 가고 몸만 시계로 옆으로 흔들어 바닥을 쓸었다
       c.crawlD = (c.crawlD ?? 0) + (c.walk || scared ? v * dt : 0);
       const hs = h + Math.sin(c.crawlD / (ch.seg * (n - 1) * 0.5) * Math.PI * 2) * 0.55;
-      if (c.walk || scared) { ch.steer(cA.x + Math.sin(hs) * 0.05, TRAY.floor + ch.R[0], cA.z + Math.cos(hs) * 0.05, v, true); pull = 1; } else ch.steer(0, 0, 0, 0);
+      if (c.walk || scared) { ch.steer(cA.x + Math.sin(hs) * 0.05, TRAY.floor + ch.R[0] * (c.climbT > 0 ? 3.6 : 1), cA.z + Math.cos(hs) * 0.05, v, true); pull = 1; } else ch.steer(0, 0, 0, 0);
       }
     }
     ch.step(Math.min(dt, 0.1), { sdfOf, others, damp: 0.86, grip: c.onTray && !c.slide ? 0.6 : 0, wiggle: pull && !(c.onTray && !c.slide) ? 0.02 : 0, t: back ? -c.t * 1.8 : c.t });   // 물러날 때는 몸 물결도 거꾸로
@@ -536,6 +602,8 @@ export function createTrapPeek(env) {
         const R = S.type === 'cone' ? S.Rb + (S.Rt - S.Rb) * (y - S.y0) / (S.y1 - S.y0) : S.R;
         p = new THREE.Vector3(Math.cos(a) * R, y, Math.sin(a) * R); n = new THREE.Vector3(-Math.cos(a), 0, -Math.sin(a));
       }
+      // 입구 · 미끼통이 있는 자리에는 매달리지 않는다
+      if (space.sdf(p.x + n.x * c.rad * 0.5, p.y + n.y * c.rad * 0.5, p.z + n.z * c.rad * 0.5) < c.rad * 0.35) continue;
       c.wall = { p, n };
       qA.setFromUnitVectors(UP, n); qB.setFromAxisAngle(UP, rng() * Math.PI * 2);
       c.node.quaternion.multiplyQuaternions(qA, qB);
@@ -871,15 +939,16 @@ export function createTrapPeek(env) {
   }
   /** 409(10) 카메라 쪽 그물은 옅게 — 그물코 사이로 매달린 것이 보이게(쏟는 동안만). 판 = 카메라 쪽 면만 · 통째로 한 장인 원통 · 깔때기는 반쯤 */
   const nets = [];
-  trapBody.traverse((o) => { if (o.isMesh && o.material?.map && o.material.transparent) { o.material = o.material.clone(); nets.push({ o, a: o.material.alphaTest, plane: o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry' }); } });
+  trapBody.traverse((o) => { if (o.isMesh && o.material?.map && o.material.transparent) { o.material = o.material.clone(); if (o.material.alphaTest > 0) o.material.alphaTest = 0.1; /* 문턱값은 셰이더를 만들 때 굳는다 — 0.4면 옅어진 그물(0.28 ~ 0.39)이 통째로 사라졌다 */ nets.push({ o, a: o.material.alphaTest, plane: o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry' }); } });
   function fadeNets() {
     const on = phase === 'pouring' ? pourT : 0;
     trapBody.localToWorld(vA.set(0, trapH / 2, 0)); const mid = vA.distanceTo(camera.position);
     for (const n of nets) {
       const near = n.plane ? (n.o.getWorldPosition(vB).distanceTo(camera.position) < mid - 0.02 ? 1 : 0) : 0.85;
       const k = 1 - on * near * 0.72;
-      n.o.material.opacity = k; n.o.material.alphaTest = n.a * k; n.o.material.depthWrite = k > 0.99 && n.a > 0;
+      n.o.material.opacity = k; n.o.material.depthWrite = k > 0.99 && n.a > 0;
     }
+    for (const m of rims) { m.transparent = on > 0; m.opacity = 1 - on * 0.7; }
   }
 
   function placeCam() {
@@ -1380,6 +1449,7 @@ export function createTrapPeek(env) {
       //  그 구석에 숨은 문어 팔이 바닥을 뚫었다. 틀마다 지금 기울기의 가장 낮은 모서리가 바닥 위(+ 테 두께)에 오게 더 들어 올린다
       trapG.position.y = TRAY.floor + Math.max(pourLift * e, 0.025 * Math.min(1, e * 4) - lowestCorner(TILT * e)); trapG.position.x = -0.12 * e;
       trapBody.rotation.z = TILT * e;
+      if (door) door.rotation.z = Math.PI * 1.5 * Math.min(1, e * 1.5);   // 문은 위로 젖혀져 지붕에 얹힌다
       if (pourT >= 0.55) for (const c of crit.values()) if (c.inTrap && !c.gone && !c.pb && c.hold <= 0) release(c);
       if (pourT >= 1 && !clingersLeft() && [...crit.values()].every((c) => c.gone || !c.free)) { phase = 'tray'; awayT = 0; ev.push({ type: 'poured', id: '' }); }
     } else if (phase === 'tray' && trapG.visible) {
@@ -1388,7 +1458,6 @@ export function createTrapPeek(env) {
       if (awayT >= 1) trapG.visible = false;
     }
     if (wob > 0) { wob = Math.max(0, wob - dt * 0.8); const ph = Math.sin(performance.now() / 45) * wob; if (wobMode === 'tap') { trapG.rotation.x = 0; trapG.position.y += ph * 0.05; } else trapG.rotation.x = ph * 0.35; } else trapG.rotation.x = 0;
-    if (baitCage) baitCage.rotation.y += dt * 0.6;
     if (phase === 'pouring' && !pileReady) { trapG.updateMatrixWorld(true); pM0.copy(trapBody.matrixWorld); pileStart(); }
     pileStep(dt, ev);
 

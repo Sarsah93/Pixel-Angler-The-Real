@@ -6,15 +6,24 @@
  * 벽 쪽에서는 들리던지, 벽 쪽으로 기대지던지」. 생물의 충돌 점(`creatureCollide.mjs`)이 이 값으로 벽 안에 머문다.
  *  - box   상자(대형 게 통발) — 여섯 면
  *  - tube  누운 관(장어 · 새우 · 어류 통발) — 관 벽 + 양 끝 깔때기(깔때기 바깥 고리 자리는 빈 곳, 깔때기 속은 막힘)
- *  - vcyl  세로 원통(원통 접이식 · 기본 게 통발) — 옆벽 · 바닥 · 천장 + (있으면) 위에서 늘어진 깔때기
+ *  - vcyl  세로 원통(원통 접이식 · 기본 게 통발) — 옆벽 · 바닥 · 천장 + (있으면) 위 · 아래에서 들어온 깔때기
  *  - cone  원뿔대(갑오징어 통발) — 위가 좁은 옆벽 + 윗면 깔때기
  *  - pot   누운 단지(문어 단지 · PVC) — 몸통 모양을 따라 · 입(+x)은 열려 있다
+ * 입구(410 앞 — 사용자 「사각뿔대의 좁은 면이 통발 안쪽으로」) — `gates` 옆벽에서 안으로 들어온 사각뿔대 · `funnels` 세로 원뿔대. 입구 속은 막힌 곳이다(생물이 입구 통로에 눕지 않는다).
+ * bait = 지붕 가운데 매단 미끼통(반폭 r · 가운데 높이 y · 반높이 h).
  * open = 쏟는 중 — 문 쪽(+x) 벽을 연다(그쪽으로만 빠져나온다).
  */
 
 /** @param {{ type: string } & Record<string, any>} S */
 export function makeTrapSpace(S) {
   const cosOf = (len, rad) => len / Math.hypot(len, rad);
+  const NET = 0.004;   // 그물 두께
+  // 입구 사각뿔대 — at 벽 가운데(x, z) · dir 안쪽 방향(x, z) · 바깥 반폭 a0 · 반높이 b0 → 안쪽 a1 · b1 · 길이 L · door = 문에 달린 것(열면 문과 함께 젖혀진다)
+  const gates = (S.gates ?? []).map((g) => ({ ...g, ka: (g.a1 - g.a0) / g.L, kb: (g.b1 - g.b0) / g.L, ca: cosOf(g.L, g.a0 - g.a1), cb: cosOf(g.L, g.b0 - g.b1) }));
+  const gateDist = (g, x, y, z) => {
+    const px = x - g.at[0], pz = z - g.at[1], s = px * g.dir[0] + pz * g.dir[1], u = Math.abs(pz * g.dir[0] - px * g.dir[1]), v = Math.abs(y - g.cy);
+    return Math.max((u - g.a0 - g.ka * s) * g.ca, (v - g.b0 - g.kb * s) * g.cb, s - g.L) - NET;
+  };
 
   function sdf(x, y, z, open = false) {
     // 쏟는 중 — 문 너머(통발 밖)는 빈 곳이다(문틀 밖 벽이 「통발 밖 전부가 막힘」으로 읽혀 몸을 안으로 되던지지 않게)
@@ -32,9 +41,8 @@ export function makeTrapSpace(S) {
       d = Math.min(S.R - r, S.hx + x);
       if (!open) d = Math.min(d, S.hx - x);
       const ax = Math.abs(x);
-      if (ax > S.tipX && !(open && x > 0)) {
-        const cr = S.coneR * (ax - S.tipX) / S.coneLen;
-        d = Math.min(d, (r - cr) * cosOf(S.coneLen, S.coneR) - 0.004);
+      if (!(open && x > 0)) {
+        d = Math.min(d, Math.max((r - S.coneTip - (S.coneR - S.coneTip) * (ax - S.tipX) / S.coneLen) * cosOf(S.coneLen, S.coneR - S.coneTip), S.tipX - ax) - NET);
       }
     } else if (S.type === 'vcyl' || S.type === 'cone') {
       const r = Math.hypot(x, z);
@@ -43,9 +51,9 @@ export function makeTrapSpace(S) {
       // 문 = +x 옆벽(지퍼 문)
       const door = open && x > 0 && Math.abs(z) < R * 0.75 && y < S.y1 * 0.85;
       d = Math.min(y - S.y0, S.y1 - y, door ? 9 : side);
-      if (S.funnel && y > S.funnel.yTip) {
-        const f = S.funnel, fr = f.rTip + (f.rTop - f.rTip) * (y - f.yTip) / (f.yTop - f.yTip);
-        d = Math.min(d, (r - fr) * cosOf(f.yTop - f.yTip, f.rTop - f.rTip) - 0.004);
+      for (const f of S.funnels ?? []) {
+        const len = Math.abs(f.yBase - f.yTip), s = (y - f.yTip) * Math.sign(f.yBase - f.yTip);   // 안쪽 끝에서 입구 쪽으로 간 거리
+        d = Math.min(d, Math.max((r - f.rTip - (f.rBase - f.rTip) * s / len) * cosOf(len, f.rBase - f.rTip), -s) - NET);
       }
     } else if (S.type === 'pot') {
       const r = Math.hypot(y - S.cy, z), u = (x + S.L / 2) / S.L;
@@ -55,6 +63,9 @@ export function makeTrapSpace(S) {
       d = Math.min((R - r) / Math.hypot(1, Math.max(-4, Math.min(4, sl))), x + S.L / 2);
       if (!open) d = Math.min(d, S.L / 2 - 0.03 - x);
     } else d = 9;
+    for (const g of gates) if (!(open && g.door)) d = Math.min(d, gateDist(g, x, y, z));
+    // 지붕에 매단 미끼통(상자로 본다)
+    if (S.bait) { const qx = Math.abs(x) - S.bait.r, qy = Math.abs(y - S.bait.y) - S.bait.h, qz = Math.abs(z) - S.bait.r; d = Math.min(d, Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0)); }
     return d;
   }
   const E = 0.0015;
