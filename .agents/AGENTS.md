@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 17종**을 먼저 본다.
 
-**최근 변경 (2026-12-28 410차) — 살림통 · 살림망 · 통발에 맡기기**
+**최근 변경 (2026-12-28 410(2)차) — 손에 든 장어가 빙글빙글 돌던 것**
+
+- 사용자 「장어 관찰할 때, 이상하게 회전하는 거 관찰됨」(영상) — 든 자세만 옛 각도 식이라 고리가 되어 10초에 13바퀴 돌고 제 몸을 뚫었다.
+- 목을 붙들고 나머지는 공 사슬 물리로 늘어뜨린다(`eelChain` `pins` · `push` — 통발 창 · 살림 창 같은 자세). 매듭 · 도로 놓기도 이어진다.
+- 새 점검 `tools/trap_hold_audit.cjs`. 상세: [410(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-4102-held-eel.md).
+
+**이전 변경 (2026-12-28 410차) — 살림통 · 살림망 · 통발에 맡기기**
 
 - 사용자 「전부 추천대로 ㄱㄱ」 — 바칸은 들고 다니는 살림통, 망태기는 낚시 자리, 미끼 없는 통발은 하룻밤 맡기기. 쿨러는 얼음만 맡는다.
 - core `LiveWell.ts`(산소 · 수온 · 기력 · 비늘 · 다툼) · client `LiveWellStore` · `CatchTransfer`(옮기기 한 곳) · 3D 살림 창 `LiveWellPanel`.
@@ -346,10 +352,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 문어 — 팔을 하나씩 짚고 몸을 굴려 앉는다(`layArms`) · 빨판을 땅에 박고 팔 길이로 긴다(`gripArms`) · 벽을 더듬고 걸쳐 넘는다. 땅 모양은 `trayGround.mjs` 하나.
 - 장어 · 게 · 소라 · 새우 · 물고기도 저마다의 몸짓으로 달아난다(시간 = core `trapEscapeSec`) — 새 점검 `tools/trap_escape_audit.cjs`.
 - 상세: [409(14) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-40914-tray-escape.md).
-
-**이전 변경 (2026-12-28 409(13)차) — 통발 추 · 들어온 입구로 쏟기**
-
-- 사용자 결정 「추 규칙까지 만들기」 · 리포트 「뚜껑 열리는 동작 뭐냐고! … 들어갔던 구멍으로 나오게 해야지」.
-- 가벼운 그물 통발은 추(돌 — 물가에서 줍기 · 벽돌 · 납추 — 철물점)를 묶는다 — 조류 · 파도에 덜 쓸리고, 덜 날아가고 더 무겁다(core `TrapSinker.ts`).
-- 뚜껑 삭제 — 입구 그물이 바깥으로 뒤집혀 그 구멍으로만 나온다. 단지 문어는 몸을 오므려 흘러나온다 · 제 고리에 갇히던 장어는 몸을 편다.
-- 상세: [409(13) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-40913-trap-sinker-pour.md).

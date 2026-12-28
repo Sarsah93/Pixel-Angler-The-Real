@@ -17,6 +17,7 @@
 
 import { along } from './trayGround.mjs';
 import { createSmoothTube, attachSmoothTubes } from './smoothTube.mjs';
+import { createEelChain } from './eelChain.mjs';
 import { createLegGait, createLegIK } from './legGait.mjs';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -932,21 +933,61 @@ export function createCreatureFactory(env) {
     // 409(6) 매듭 자세 — p(0 ~ 1)만큼 몸이 매듭 길을 지난다. 마디 길이가 그대로이게 길 위에서 곧은 거리 segL씩 짚는다
     const headP0 = head.position.clone(), headQ0 = head.quaternion.clone(), kPts = Array.from({ length: N + 1 }, () => new THREE.Vector3()), kq = new THREE.Quaternion(), kd = new THREE.Vector3(), kc = new THREE.Vector3(), AX = new THREE.Vector3(1, 0, 0);
     const kU = E.maxR * 2 * 0.82 / 1.12;   // 매듭 길 1 = 몇 cm(살이 눌리는 몫 18%)
+    const radii = Array.from({ length: N + 1 }, (_, i) => { const u = Math.min(1, i / N); return Math.max(VS * 0.6, E.maxR * E.prof(u)) + (u > Math.min(E.dorsal, E.anal) ? E.finH * clamp(E.finProf(u), 0, 1) : 0) + VS * 0.5; /* 등 · 배지느러미까지 */ });
+    /**
+     * 410(2) 손에 잡혀 매달린 몸 — 목(점 1 · 2)을 붙들고 나머지는 공 사슬 물리로 늘어뜨린다.
+     * 옛 손 자세는 마디 각을 식으로 더해(먹장어 = 모두 한쪽) 몸이 두 바퀴 고리가 되고, 그 위에 초당 10 rad 물결이 얹혀 꼬리가 고리를 끝없이 돌았다(10초에 13바퀴 · 제 몸 관통).
+     * 틀 = 뿌리 좌표(cm) · 중력은 뿌리의 아래쪽 — 돌려 보기는 손목이 아니라 보는 눈이 도는 것이다.
+     */
+    const hangX = new THREE.Vector3(0, -1, 0), hangY = new THREE.Vector3(0.45, 0, 0.893), hangZ = new THREE.Vector3().crossVectors(hangX, hangY);   // 머리 위 · 꼬리 아래 · 등은 보는 이 쪽으로 비스듬히
+    const hangQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(hangX, hangY, hangZ)), layQ = headQ0.clone().multiply(hangQ.clone().invert());
+    const hang = { on: false, chain: null, last: 0, vig: 0, knot: null, wave: osc(), curl: osc() }, hQ = frames.map(() => new THREE.Quaternion()), hA = new THREE.Vector3(), hB = new THREE.Vector3(), hT = new THREE.Vector3();
+    const grip = [1, 2].map((i) => ({ i, x: 0, y: E.len / 2 - i * segL, z: 0 }));
+    /** 앞 마디 틀에서 가장 적게 돌려 d를 본다(제 축으로 비틀리지 않는다) */
+    const aim = (from, d, out) => out.setFromUnitVectors(AX.set(1, 0, 0).applyQuaternion(from), d).multiply(from);
+    function hangStart(t) {
+      hang.chain ??= createEelChain({ n: N + 1, seg: segL, radii });
+      // 누웠던 모양 그대로 세워서 시작한다
+      root.updateMatrixWorld(true);
+      const pts = [...frames.map((f) => f.getWorldPosition(new THREE.Vector3())), joints[N - 1].getWorldPosition(new THREE.Vector3())].map((v) => root.worldToLocal(v)), p0 = pts[0].clone(), up = layQ.clone().invert();
+      hang.chain.place(pts.map((v) => v.sub(p0).applyQuaternion(up).add(hA.set(0, E.len / 2, 0))));
+      hang.on = true; hang.last = t; hang.vig = 0; hang.knot = null;
+    }
+    function hangPose(t, M) {
+      if (!hang.on) hangStart(t);
+      const ch = hang.chain, dt = clamp(t - hang.last, 0, 0.1); hang.last = t;
+      hang.vig += ((M.limp ? 0 : 0.35 + 0.65 * Math.min(1, M.startle)) - hang.vig) * (1 - Math.exp(-dt * 4));
+      const v = hang.vig, ph = hang.wave(t, 1.4 + v * 2.6), cu = Math.sin(hang.curl(t, 0.5 + v * 0.8)) ** 3;
+      // 근육은 몸을 옆으로 굽힌다 — 머리에서 꼬리로 내려가는 물결 + 이따금 꼬리를 한쪽으로 말아 올렸다 푼다(미는 쪽은 그 자리 몸과 직각)
+      ch.step(dt, { g: [0, -980, 0], damp: 0.94, light: 3, pins: grip, sdfOf: () => null, push: (i, out) => {
+        if (i < 3) return;
+        ch.point(i - 1, hA); ch.point(Math.min(N, i + 1), hB); hT.subVectors(hB, hA).normalize().cross(hangY);
+        const u = (i - 2) / (N - 2), a = 980 * v * (Math.sin(ph - u * 6) * (0.4 + u * 0.5) + (u > 0.45 ? cu * 1.2 * (u - 0.2) : 0));
+        out[0] = hT.x * a; out[1] = hT.y * a; out[2] = hT.z * a;
+      } });
+      // 붙든 마디(1)의 등은 늘 그대로 — 거기서 머리 · 꼬리 쪽으로 이어 간다
+      const dir = (i) => { ch.point(i, hA); ch.point(i + 1, hB); return hT.subVectors(hB, hA).normalize(); };
+      aim(hangQ, dir(1), hQ[1]); aim(hQ[1], dir(0), hQ[0]);
+      for (let i = 2; i < N; i++) aim(hQ[i - 1], dir(i), hQ[i]);
+      frames.forEach((f, i) => { if (i) f.quaternion.copy(hQ[i - 1]).invert().multiply(hQ[i]); else f.quaternion.copy(hQ[0]); });
+      ch.point(0, head.position); head.userData.aimed = true;
+      slime.forEach((g, q) => g.scale.setScalar(Math.max(0.001, M.startle * (0.6 + 0.4 * h3(q, 5, 5)))));
+    }
+    /** 매듭 — 매달린 자세(from)에서 w만큼 섞어 든다. 머리 틀은 앞 박자에서 이어 간다(고정 틀에서 재면 머리가 거꾸로 도는 자리에서 등이 뒤집혔다) */
     function knotPose(p, w) {
+      const from = (hang.knot ??= { q: frames.map((f) => f.quaternion.clone()), at: head.position.clone(), head: hQ[0].clone() });
       let u = lerp(-E.len / kU, KNOT_LEN, p);
       knotAt(u, kPts[0]);
       for (let i = 1; i <= N; i++) { const L = segL / kU; let q = u + L * 0.9; for (let it = 0; it < 80 && knotAt(q, kPts[i]).distanceTo(kPts[i - 1]) < L; it++) q += L * 0.05; u = q; }
       kc.set(0, 0, 0); for (const v of kPts) kc.add(v); kc.multiplyScalar(1 / (N + 1));
-      for (const v of kPts) { v.sub(kc).multiplyScalar(kU); v.set(v.z, v.y + headP0.y, -v.x + headP0.z - E.len / 2); }   // 길의 +x = 꼬리 쪽(−z)
-      const old = [head, ...joints].map((g) => g.quaternion.clone()), hq = new THREE.Quaternion();
+      for (const v of kPts) v.sub(kc).multiplyScalar(kU).applyQuaternion(hangQ);   // 길의 +x = 꼬리 쪽(아래)
       frames.forEach((f, i) => {
         kd.subVectors(kPts[i + 1], kPts[i]).normalize();
-        const base = i === 0 ? headQ0 : hq;   // 앞 마디 틀에서 가장 적게 돌려 다음 점을 본다(몸이 제 축으로 비틀리지 않는다)
-        const next = kq.setFromUnitVectors(AX.set(1, 0, 0).applyQuaternion(base), kd).clone().multiply(base);
-        const local = i === 0 ? next : hq.clone().invert().multiply(next);
-        f.quaternion.copy(old[i]).slerp(local, w); hq.copy(next);
+        aim(i ? hQ[i - 1] : from.head, kd, hQ[i]);
+        if (i) kq.copy(hQ[i - 1]).invert().multiply(hQ[i]); else from.head.copy(kq.copy(hQ[0]));
+        f.quaternion.copy(from.q[i]).slerp(kq, w);
       });
-      head.position.lerpVectors(headP0, kPts[0], w); head.userData.aimed = true;
+      head.position.lerpVectors(from.at, kPts[0], w);
       slime.forEach((g, q) => g.scale.setScalar(Math.max(0.001, w * (0.7 + 0.4 * h3(q, 5, 5)))));
     }
     const waveOsc = osc();
@@ -956,12 +997,19 @@ export function createCreatureFactory(env) {
       /** 길 따라 눕기용 — 머리가 뿌리 앞 몇 cm에 있나 · 몸길이(cm) · 몸 굵기(cm) */
       track: { headZ: E.len * 0.35, len: E.len, r: E.maxR },
       /** 409(4) 공 사슬 — 점 N+1개(머리 끝 · 마디 끝) · 마디 길이 · 점 반지름(cm) · 겨눌 틀(머리 · 마디 0 ~ N−2) */
-      chainSpec: { n: N + 1, segL, radii: Array.from({ length: N + 1 }, (_, i) => { const u = Math.min(1, i / N); return Math.max(VS * 0.6, E.maxR * E.prof(u)) + (u > Math.min(E.dorsal, E.anal) ? E.finH * clamp(E.finProf(u), 0, 1) : 0) + VS * 0.5; /* 등 · 배지느러미까지 */ }), frames },
+      chainSpec: { n: N + 1, segL, radii, frames },
+      /** 410(2) 손에서 내려놓을 때 — 매달린 모양을 그대로 눕히는 회전 */
+      layQ,
       anim(t, M) {
-        const mv = Math.max(M.walk, M.swim), thrash = Math.max(M.startle, M.held ? 0.8 : 0);
+        const mv = Math.max(M.walk, M.swim), thrash = M.startle;
         const lift = (E.lift || 0) * (0.5 + 0.5 * Math.sin(t * 0.8)) * (1 - mv) + thrash * (E.lift || 0) * 2.5;
         const dist = M.dist ?? 0, hd = M.heading ?? 0;
         record(M);
+        if (M.held) {
+          if (M.knot > 0 && E.slime) { const w = clamp(M.knot / 0.14, 0, 1); knotPose(clamp((M.knot - 0.14) / 0.86, 0, 1), w * w * (3 - 2 * w)); } else hangPose(t, M);
+          return;
+        }
+        hang.on = false;
         // 409(7) 기는 동안 물결은 간 거리로만 — 시계 몫이 섞이면 땅에 박혀 있어야 할 물마루가 뒤로 미끄러진다(몸을 옆으로 밀어 나아가는 힘이 없다)
         const ph = waveOsc(t, 2 * (1 - Math.min(1, mv)) + thrash * 8) + (dist / (E.len * 0.7)) * Math.PI * 2, amp = 0.05 + mv * 0.16 + thrash * 0.22;
         let prev = hd;
@@ -984,7 +1032,6 @@ export function createCreatureFactory(env) {
           jt.rotation.y = jt.userData.by * (1 - Math.max(mv * 0.8, land)) * (1 + thrash * E.coilOnStartle) + Math.sin(ph - u * 9) * amp * (0.3 + u) * (1 - land) + way(dP - (i + 1) * segL) - way(dP - i * segL) + follow;
           jt.rotation.z = i < 3 ? lift / 3 : 0; });
         head.rotation.z = -lift; head.position.y = headY0 + dropOf(lift); slime.forEach((g, q) => g.scale.setScalar(Math.max(0.001, M.startle * (0.6 + 0.4 * h3(q, 5, 5)))));
-        if (M.knot > 0 && E.slime) { const w = clamp(M.knot / 0.14, 0, 1); knotPose(clamp((M.knot - 0.14) / 0.86, 0, 1), w * w * (3 - 2 * w)); }
       } };
   }
   /** 입 줄(주둥이에서 눈 뒤까지) · 아가미 구멍(가슴지느러미 바로 앞) */
@@ -1466,7 +1513,7 @@ export function createCreatureFactory(env) {
       if (i === 0) for (const sd of [-1, 1]) limb(j, [-Wm.r * 0.4, Wm.r * 0.3, sd * Wm.r * 0.4], [0, Math.PI + sd * 0.5, 0.3], [[Wm.r * 1.6, VS * 0.4, VS * 0.4, VS * 0.3, VS * 0.3, null, () => Wm.col.tent]]);
       const n = pivot(j, [segL, 0, 0]); n.userData.by = Math.sin(i * 0.9) * 0.18; n.rotation.y = n.userData.by; joints.push(n); j = n;
     }
-    const hist = []; let lastD = -1, coil = 0;
+    const hist = [], wave = osc(); let lastD = -1, coil = 0;
     const headingAt = (d) => { if (!hist.length) return 0; for (let q = hist.length - 1; q >= 0; q--) if (hist[q][0] <= d) return hist[q][1]; return hist[0][1]; };
     const record = (M) => { const dist = M.dist ?? 0; if (dist - lastD > segL * 0.25 || lastD < 0) { hist.push([dist, M.heading ?? 0]); lastD = dist; if (hist.length > 300) hist.shift(); } };
     return { root, body: head, record, rad: Wm.len * 0.4, walkV: Wm.len * 0.12, swimV: Wm.len * 0.3, canSwim: true, slippery: true,
@@ -1475,7 +1522,7 @@ export function createCreatureFactory(env) {
         coil = lerp(coil, Math.max(M.startle, M.held ? 0.7 : 0), 0.08);
         const dist = M.dist ?? 0, hd = M.heading ?? 0;
         record(M);
-        const ph = t * (2.5 + coil * 6) + (dist / (Wm.len * 0.5)) * Math.PI * 2;
+        const ph = wave(t, 2.5 + coil * 6) + (dist / (Wm.len * 0.5)) * Math.PI * 2;
         let prev = hd;
         joints.forEach((jt, i) => { const u = i / N, hi = headingAt(dist - (i + 1) * segL), follow = mv > 0.2 ? clamp(wrapPi(hi - prev), -0.5, 0.5) * mv : 0; prev = hi;
           jt.rotation.y = jt.userData.by * (1 - mv * 0.7) + Math.sin(ph - u * 8) * (0.12 + mv * 0.18) * (1 - coil * 0.5) + follow + coil * 0.55;

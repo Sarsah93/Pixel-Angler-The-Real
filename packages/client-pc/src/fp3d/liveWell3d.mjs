@@ -488,12 +488,12 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const holdS = new THREE.Scene(), holdG = new THREE.Group(); holdS.add(holdG); holdS.add(new THREE.HemisphereLight(0xeef4f6, 0x4a463c, 0.95)); { const s2 = new THREE.DirectionalLight(0xfff2dc, 0.7); s2.position.set(0.5, 1.2, 0.9); holdS.add(s2); }
   const holdCam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10); let held = null, hyaw = 0.4, hpit = 0.2;
   const veilS = new THREE.Scene(), veilC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); veilS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b1216, transparent: true, opacity: 0.62, depthTest: false })));
-  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; }
-  function putBack() { if (!held) return; const c = held; held = null; c.hold = false; world.add(c.node); c.node.position.copy(c.back); c.v = 0; c.startle = c.f.dead ? 0 : 0.8; }
+  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; }
+  function putBack() { if (!held) return; const c = held; held = null; c.hold = false; world.add(c.node); c.node.position.copy(c.back); c.v = 0; c.startle = c.f.dead ? 0 : 0.8; if (c.kind === 'eel') eelPut(c, 1 / 60, {}); }   // 매달렸던 몸을 곧바로 눕힌다(죽은 장어는 다시 움직이지 않아 선 채로 남았다)
   function heldStep(dt) {
     const c = held; c.t += dt; const vig = c.f.vigor / 100, burst = !c.f.dead && Math.sin(c.t * 1.7) > 0.2 ? vig : 0;
     if (c.kind === 'fish') { if (!c.f.dead) c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst, water: 1, dist: 0, heading: 0 }, dt); c.root.position.y = -(c.vox.lie?.position.y ?? 0) * 0.01; }
-    else if (!c.f.dead) c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst * 0.6, water: 0, held: true, dist: c.dist, heading: 0 }, dt);
+    else if (!c.f.dead || c.kind === 'eel') c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst * 0.6, water: 0, held: true, limp: c.f.dead, dist: c.dist, heading: 0 }, dt);   // 죽은 장어는 손에서 축 늘어진다
   }
 
   // ── 돌리기 ──
@@ -531,7 +531,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const s = `${view.yaw.toFixed(3)} ${view.pitch.toFixed(3)} ${view.zoom.toFixed(3)} ${hyaw.toFixed(3)} ${hpit.toFixed(3)} ${!!held}`; if (!moved && s === sig) return false; sig = s;
     placeCam(); renderer.clear(); renderer.render(scene, cam);
     if (held) {
-      renderer.render(veilS, veilC); renderer.clearDepth(); const R = held.kind === 'octopus' ? held.f.cm * 0.03 : held.kind === 'eel' ? held.len * 0.5 : held.kind === 'crab' ? held.f.cm * 0.012 : held.len * 0.62, d = R / Math.tan(0.262) / 1.05;
+      renderer.render(veilS, veilC); renderer.clearDepth(); const R = held.kind === 'octopus' ? held.f.cm * 0.03 : held.kind === 'eel' ? held.len * 0.6 : held.kind === 'crab' ? held.f.cm * 0.012 : held.len * 0.62, d = R / Math.tan(0.262) / 1.05;
       holdCam.position.set(Math.sin(hyaw) * Math.cos(hpit) * d, Math.sin(hpit) * d, Math.cos(hyaw) * Math.cos(hpit) * d); holdCam.lookAt(0, 0, 0); renderer.render(holdS, holdCam);
     }
     return true;

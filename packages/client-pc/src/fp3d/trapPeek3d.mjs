@@ -1003,7 +1003,7 @@ export function createTrapPeek(env) {
   function placeCam() {
     if (hold.id) {
       const c = crit.get(hold.id);
-      const d = c.rad * 3.4 + 0.08;
+      const d = c.rad * (c.vox?.layQ ? 4.5 : 3.4) + 0.08;   // 매달린 긴 몸은 머리부터 꼬리까지 다 들어오게
       camera.position.set(0, 0.6 + d * 0.15, d);
       camera.lookAt(0, 0.6, 0);
       return;
@@ -1102,7 +1102,7 @@ export function createTrapPeek(env) {
 
   /** 집어 든다 — 바구니를 감추고 그것만 눈앞에 */
   function holdItem(id) {
-    hold.id = id; hold.rx = 0.5; hold.ry = 0;
+    hold.id = id; hold.rx = id && crit.get(id)?.vox?.layQ ? 0.1 : 0.5; hold.ry = 0;   // 매달린 긴 몸은 눈높이에서
     trapG.visible = !id && phase !== 'tray';
     deck.visible = trayG.visible = !id;
     for (const c of crit.values()) if (!c.gone) c.node.visible = id ? c.it.id === id : !(c.inTrap && isPot);
@@ -1127,6 +1127,7 @@ export function createTrapPeek(env) {
     c.node.position.set((rng() * 2 - 1) * TRAY.x * 0.5, TRAY.floor + 0.12, (rng() * 2 - 1) * TRAY.z * 0.5);
     c.node.rotation.set(0, rng() * Math.PI * 2, 0);
     c.heading = c.node.rotation.y;
+    if (c.vox?.layQ) { c.node.position.x *= 0.4; c.node.position.z *= 0.4; c.node.quaternion.setFromAxisAngle(UP, (rng() < 0.5 ? 1 : -1) * Math.PI / 2 + (rng() - 0.5) * 0.8).multiply(c.vox.layQ); }   // 410(2) 매달린 긴 몸은 그 모양 그대로 바구니 길이 쪽으로 눕힌다
     c.free = true; c.onTray = false; c.vel.set(0, 0, 0); c.spin.set((rng() - 0.5) * 4, 0, (rng() - 0.5) * 4);
   }
 
@@ -1547,7 +1548,7 @@ export function createTrapPeek(env) {
       c.startle = Math.max(0, c.startle - dt * 1.6);
       if (hold.id === c.it.id) {
         if (c.flop) { c.flop = null; c.vox.flex = null; }   // 집으면 물리를 놓고 손 자세로(내려놓으면 그 자리에서 다시)
-        g.rotation.set(hold.rx, hold.ry + Math.sin(c.t * 7) * 0.04, 0);
+        g.rotation.set(hold.rx, hold.ry + (c.vox?.layQ ? 0 : Math.sin(c.t * 7) * 0.04), 0);
         // 409(6) 먹장어 — 잡고 있으면 꼬리에 매듭을 지어 머리 쪽으로 밀며 손에서 빠져나간다(core `hagfishKnot`)
         const kn = c.vox?.knots && c.it.knot;
         c.heldT = (c.heldT ?? 0) + dt;
@@ -1589,7 +1590,7 @@ export function createTrapPeek(env) {
       if (!c.inTrap && !c.slide && g.scale.x < 1) { c.squeeze = Math.min(1, g.scale.x + dt * 1.2); g.scale.setScalar(c.squeeze); }   // 나오면 오므렸던 몸을 편다
       if (c.free && c.chain) {
         // 409(4) 사슬 몸은 날지 않는다 — 내려놓은(손에서) 자세에서 사슬을 다시 놓고 바구니 물리로
-        c.free = false; c.onTray = true; c.chainIn.fill(0); c.chain.place(chainPointsNow(c));
+        c.free = false; c.onTray = true; c.chainIn.fill(0); c.chain.place(chainPointsNow(c).map((v, i) => { const r = c.chain.R[i]; return v.set(clamp(v.x, r - TRAY.x, TRAY.x - r), Math.max(v.y, TRAY.floor + r), clamp(v.z, r - TRAY.z, TRAY.z - r)); }));
         ev.push({ type: 'out', id: c.it.id });
       }
       if (c.free) {
