@@ -44,8 +44,8 @@ canvas#lw{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:
 /* 옆에서 자른 그림 */
 .cuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}.cuts figure{margin:0;display:flex;flex-direction:column;gap:8px}.cuts figure svg{display:block;width:100%;height:auto;background:#cfe0e4}
 .cuts figcaption{font-size:15px;line-height:1.5}.cuts figcaption b{display:block;font:19px "Do Hyeon",sans-serif;font-weight:400}
-.water{fill:#5f9fae}.sand{fill:#b9ad86}.wall{fill:#99a29f}.joint{stroke:#7f8986;fill:none}.rock{fill:#747b74}.stone{fill:#9a948a;stroke:#5d5a53}.lv{stroke:#f4fbfb;stroke-width:2}.low{stroke:#f4fbfb;stroke-dasharray:5 5;opacity:.75}
-.rope{stroke:#c98a1c;stroke-width:2;fill:none}.rail,.bol{stroke:#2f3a40;fill:none}.rail{stroke-width:3}.bol{stroke-width:8}.net1{fill:#2f6a55;fill-opacity:.5}.net2{fill:#2fae97;fill-opacity:.5;stroke:#1f8a77}.ring1{stroke:#e2efe6;stroke-width:3}.ring{stroke:#2a4fae;stroke-width:3}.buoy{fill:#f2c21a;stroke:#9a7608}.fish{fill:#22313a}.dim{stroke:#16262c;stroke-width:1.5}.cuts text{font:14px "Gowun Dodum",sans-serif;fill:#16262c}
+.water{fill:#5f9fae}.sand{fill:#b9ad86}.wall{fill:#99a29f}.joint{stroke:#7f8986;fill:none}.rock{fill:#747b74}.deck{fill:#7c6648}.drum{fill:#2c6aa0}.stone{fill:#9a948a;stroke:#5d5a53}.lv{stroke:#f4fbfb;stroke-width:2}.low{stroke:#f4fbfb;stroke-dasharray:5 5;opacity:.75}
+.rope{stroke:#c98a1c;stroke-width:2;fill:none}.rail,.bol{stroke:#2f3a40;fill:none}.rail{stroke-width:3}.bol{stroke-width:8}.net1{fill:#2f6a55;fill-opacity:.5}.net2{fill:#2fae97;fill-opacity:.5;stroke:#1f8a77}.ring1{stroke:#e2efe6;stroke-width:3}.ring{stroke:#2a4fae;stroke-width:3}.buoy{fill:#f2c21a;stroke:#9a7608}.fish{fill:#22313a}.dim{stroke:#16262c;stroke-width:1.5;fill:none}.cuts text{font:14px "Gowun Dodum",sans-serif;fill:#16262c}
 ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-width:72ch}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:#cfe3e3}
 </style>
@@ -96,24 +96,27 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
   <div class="cuts">
     <figure><svg viewBox="0 0 240 230" role="img" aria-label="뜸 달린 살림망이 물낯에 떠 있고 줄은 난간에 묶여 있다">
       <use href="#cut-sea"/><use href="#cut-quay"/><path d="M52 44v-16M52 32h-24M28 44v-16" class="rail"/>
-      <path d="M50 34 Q92 34 122 58" class="rope"/>
-      <g transform="translate(122 72)"><path d="M-23 0 L0 -15 L23 0" class="net2"/><path d="M-23 0 h46 l2 52 h-50z" class="net2"/><path d="M-23 0h46M-24 26h48M-25 52h50" class="ring"/><g class="buoy"><circle cx="-23" cy="0" r="5"/><circle cx="-11.5" cy="1" r="5"/><circle cx="0" cy="1" r="5"/><circle cx="11.5" cy="1" r="5"/><circle cx="23" cy="0" r="5"/></g><path d="M-12 32l8 -4 8 4 -8 4z M4 18l7 -3 7 3 -7 3z" class="fish"/></g>
+      <path d="M50 34 Q84 34 99 58" class="rope"/>
+      <g transform="translate(99 72)"><path d="M-23 0 L0 -15 L23 0" class="net2"/><path d="M-23 0 h46 l2 52 h-50z" class="net2"/><path d="M-23 0h46M-24 26h48M-25 52h50" class="ring"/><g class="buoy"><circle cx="-23" cy="0" r="5"/><circle cx="-11.5" cy="1" r="5"/><circle cx="0" cy="1" r="5"/><circle cx="11.5" cy="1" r="5"/><circle cx="23" cy="0" r="5"/></g><path d="M-12 32l8 -4 8 4 -8 4z M4 18l7 -3 7 3 -7 3z" class="fish"/></g>
     </svg><figcaption><b>뜸 달린 살림망</b>윗테가 물낯에 뜹니다. 물이 빠지면 함께 내려갑니다.</figcaption></figure>
-    <figure><svg viewBox="0 0 240 230" role="img" aria-label="통발을 세워 계선주에 묶고 바닥에 닿지 않게 매달았다">
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="계선주에 묶은 통발이 안벽에 붙어 매달려 있다">
       <use href="#cut-sea"/><use href="#cut-quay"/><path d="M36 44v-12M30 32h12" class="bol"/>
-      <path d="M37 38 L78 42 L118 92" class="rope"/>
-      <g transform="translate(118 104)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z M-4 14l7 -3 7 3 -7 3z" class="fish"/></g>
-      <path d="M150 154v52" class="dim"/><path d="M146 154h8M146 206h8" class="dim"/><text x="158" y="184">바닥과 뜸</text>
-    </svg><figcaption><b>계선주에 매달기</b>통이 다 잠길 만큼만 내립니다. 물이 빠질 몫까지 여유를 둡니다.</figcaption></figure>
-    <figure><svg viewBox="0 0 240 230" role="img" aria-label="갯바위 가의 큰 돌에 줄을 묶어 통발을 매달았다">
-      <use href="#cut-sea"/><path d="M0 44 L46 40 L70 58 L84 92 L96 140 L104 206 L104 230 L0 230z" class="rock"/><path d="M14 42 q4 -18 20 -18 q16 2 17 18z" class="stone"/><path d="M19 32 q14 7 30 1" class="rope"/>
-      <path d="M49 34 L84 52 L138 92" class="rope"/>
-      <g transform="translate(138 104)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z" class="fish"/></g>
-    </svg><figcaption><b>큰 돌에 묶기</b>계선주가 없는 갯바위에서는 큰 돌에 줄을 감습니다.</figcaption></figure>
+      <path d="M37 38 L68 43 L72 60 L85 92" class="rope"/><g transform="translate(85 104) rotate(0)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z M-4 14l7 -3 7 3 -7 3z" class="fish"/></g>
+      <path d="M112 128h22m-6 -5l6 5 -6 5M134 146h-22m6 -5l-6 5 6 5" class="dim"/><text x="142" y="142">부딪고 쓸림</text>
+    </svg><figcaption><b>계선주에 매달기</b>제 무게로 벽에 붙습니다. 물이 빠질 몫까지 줄을 더 내립니다.</figcaption></figure>
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="큰 돌에 묶은 통발이 갯바위 비탈에 기대어 있다">
+      <use href="#cut-sea"/><path d="M0 44 L46 40 L70 58 L88 92 L110 140 L138 206 L146 230 L0 230z" class="rock"/><path d="M14 42 q4 -18 20 -18 q16 2 17 18z" class="stone"/><path d="M19 32 q14 7 30 1" class="rope"/>
+      <path d="M49 34 L72 56 L99 90" class="rope"/><g transform="translate(104.5 101) rotate(-24)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z M-4 14l7 -3 7 3 -7 3z" class="fish"/></g>
+    </svg><figcaption><b>큰 돌에 매달기</b>바위 비탈에 비스듬히 기댑니다.</figcaption></figure>
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="뗏목 끝에 묶은 통발이 밑에 벽 없이 곧게 매달려 있다">
+      <use href="#cut-sea"/><path d="M0 52h118v10H0z" class="deck"/><path d="M6 62h30v16H6zM44 62h30v16H44zM82 62h30v16H82z" class="drum"/><path d="M104 52v-10M99 42h10" class="bol"/>
+      <path d="M105 46 L119 52 L121 92" class="rope"/><g transform="translate(121 104) rotate(0)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z M-4 14l7 -3 7 3 -7 3z" class="fish"/></g>
+      <path d="M22 98v20m-5 -6l5 6 5 -6M22 98m-5 6l5 -6 5 6" class="dim"/><text x="34" y="113">함께</text><text x="34" y="129">오르내림</text>
+    </svg><figcaption><b>뗏목, 부잔교에 매달기</b>밑이 비어 벽에 닿지 않습니다. 물살이 세면 비스듬히 밀립니다.</figcaption></figure>
     <figure><svg viewBox="0 0 240 230" role="img" aria-label="얕은 물에서 통발이 바닥에 서 있다">
       <use href="#cut-sea"/><path d="M0 118 L240 134 V230 H0z" class="sand"/><use href="#cut-quay"/><path d="M36 44v-12M30 32h12" class="bol"/>
-      <path d="M37 38 L80 46 L124 68" class="rope"/>
-      <g transform="translate(124 78)"><path d="M0 -10 L-16 0 M0 -10 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z" class="fish"/></g>
+      <path d="M37 38 L68 43 L76 56 L85 66" class="rope"/>
+      <g transform="translate(85 74)"><path d="M0 -10 L-16 0 M0 -10 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z" class="fish"/></g>
     </svg><figcaption><b>얕은 물</b>매달 깊이가 안 되면 바닥에 세워 둡니다.</figcaption></figure>
   </div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -202,7 +205,10 @@ const SCENES = {
     ['파도치는 날', { form: 'float', list: ['gam', 'gam', 'woo', 'aji'], wave: 1.8, speed: 600 }, '물낯에 떠 있어 파도를 그대로 탑니다. 그물에 더 쓸립니다.'],
   ],
   trap: [
-    ['세워 매달기', { form: 'hang', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '두 입구를 끈으로 졸라매고, 줄을 계선주나 큰 돌에 묶어 통이 다 잠길 만큼만 내립니다. 바닥에는 닿지 않습니다.'],
+    ['계선주에', { form: 'hang', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '줄이 안벽 끝에서 곧게 떨어져 제 무게로 벽에 붙습니다. 물결이 칠 때마다 떨어졌다 다시 닿습니다.'],
+    ['계선주에, 파도', { form: 'hang', list: ['gam', 'gam', 'woo'], wave: 1.8, speed: 600 }, '파도가 높으면 벽에 자꾸 부딪고 쓸려 비늘이 상합니다. 같은 파도라도 뗏목에서는 덜 상합니다.'],
+    ['큰 돌에', { form: 'rock', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '갯바위에서는 바위 면에 기대어 매달립니다.'],
+    ['뗏목에', { form: 'raft', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '뗏목과 부잔교는 밑에 벽이 없어 혼자 매달립니다. 발판이 물을 따라 오르내려 잠긴 깊이도 그대로입니다.'],
     ['얕은 물', { form: 'stand', list: ['gam', 'woo', 'flat'], wave: 0.4 }, '물이 얕은 곳에서는 바닥에 세워 둡니다.'],
     ['게와 장어', { form: 'hang', list: ['crab', 'eel', 'woo'], wave: 0.4 }, '세워 두면 바닥이 둥근 그물이라 게와 장어가 그 위에 앉습니다.'],
     ['눕혀 던지기', { list: ['gam', 'woo', 'nor'], wave: 0.4 }, '앞서 보여 드린 모습입니다. 바닥에 눕혀 던질 수도 있습니다.'],
@@ -220,7 +226,7 @@ function load() {
   eng?.dispose(); names = {}; sel = null;
   const base = BASE[kind] ?? kind;
   sim = createLiveWell(base, { seaC: o.sea ?? 18, airC: o.airC ?? 21, sun: o.sun ?? 0, waveM: o.wave ?? 0.3 });
-  sim.S.bubbler = !!o.air; sim.S.depth = o.depth ?? 1; speed = o.speed ?? 60;
+  sim.S.bubbler = !!o.air; sim.S.depth = o.depth ?? 1; sim.S.rubK = { hang: 1.3, rock: 1.5, raft: 0.6, float: 1.3 }[o.form] ?? 1; speed = o.speed ?? 60;
   o.list.forEach((k) => put(k)); if (o.warm) sim.step(o.warm);
   eng = createLiveWell3d({ THREE, w: 320, h: 220, kind: base, form: o.form, artOf, traitsOf: (id) => TRAITS[id] }); sim.S.aerator = true;
   if (base === 'net') eng.SP.waterY = eng.SP.full * sim.S.depth;

@@ -20,9 +20,11 @@ const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TA
 const TRAP_H = 0.6;
 /** 뜸 달린 살림망의 키 — 맨 윗테가 물낯에 뜬다 */
 const FLOAT_H = 0.52;
+/** 안벽에 붙은 통발의 뒤 벽 자리(m) — 줄이 발판 끝에서 곧게 떨어져 제 무게로 벽에 닿는다 */
+const WALL_Z = -0.212;
 /**
  * 그릇 안쪽 — sdf(안쪽이 +) · 법선 · 물낯 높이. 단위 m · 바닥 y = 0
- * form — 그릇의 갈래: 망태기 'float'(뜸 달린 살림망) · 통발 'hang'(세워 매단다) · 'stand'(얕아서 바닥에 선다) · 없으면 통발은 눕는다
+ * form — 그릇의 갈래: 망태기 'float'(뜸 달린 살림망) · 통발 'hang'(계선주 — 안벽에 붙는다) · 'rock'(큰 돌 — 바위에 기댄다) · 'raft'(뗏목 · 부잔교 — 밑이 비어 혼자 매달린다) · 'stand'(얕아서 바닥에 선다) · 없으면 통발은 눕는다
  */
 function vesselSpace(kind, form) {
   let sdf, box, full;
@@ -174,7 +176,24 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
       const qw = 128, qh = 96, c2 = cv(qw, qh), y = c2.getContext('2d');
       for (let i = 0; i < qw; i++) for (let j = 0; j < qh; j++) { const n = noise(i, j), b = noise(i >> 3, j >> 3), joint = i % 64 < 1 || j % 48 < 1; let r = 120, g = 134, bl = 130; const v = (n > 0.85 ? 12 : n < 0.15 ? -12 : 0) + (b > 0.6 ? 6 : 0) - (joint ? 34 : 0) - j * 0.35; if (j > 16 && noise(i >> 1, (j >> 1) + 9) > 0.8 - j * 0.002) { r = 62; g = 96; bl = 72; } else if (j < 22 && noise(i >> 1, (j >> 1) + 77) > 0.82) { r = 176; g = 182; bl = 168; } y.fillStyle = `rgb(${r + v},${g + v},${bl + v})`; y.fillRect(i, j, 1, 1); }
       const t2 = near(new THREE.CanvasTexture(c2)); t2.wrapS = THREE.RepeatWrapping; t2.repeat.set(2, 1);
-      add(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), new THREE.MeshLambertMaterial({ map: t2 })), 0, 0.22, -0.62);
+      world.userData.wall = add(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), new THREE.MeshLambertMaterial({ map: t2 })), 0, 0.22, WALL_Z);
+    };
+    /** 갯바위 비탈 — 통발 등에 닿게 쌓인 바위 */
+    const rocks = () => {
+      const g = new THREE.Group(); world.add(g); world.userData.wall = g;
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) {
+        const q = i * 7 + j, r = 0.21 + noise(q, 31) * 0.12, y = -0.5 + j * 0.27 + noise(q, 33) * 0.1, m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), solid([0x5a6660, 0x68726a, 0x4a5854, 0x55705c][Math.floor(noise(q, 34) * 4)]));
+        m.position.set(-1.65 + i * 0.3 + noise(q, 32) * 0.12, y, WALL_Z - r * 0.85 - Math.max(0, y) * 0.12); m.rotation.set(q, q * 2, q * 3); g.add(m);
+      }
+      g.position.z = 0; g.userData.z0 = 0;
+    };
+    /** 뗏목 · 부잔교 — 물낯에 뜬 상판과 뜸통. 밑은 비어 있다 */
+    const raft = () => {
+      const g = new THREE.Group(); world.add(g); world.userData.raft = g;
+      const wood = [0x6e5a40, 0x7c6648, 0x665338];
+      for (let q = 0; q < 9; q++) add(new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.07, 1.5), solid(wood[q % 3])), -1.24 + q * 0.31, 0.16, -0.79, g);
+      add(new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.09, 0.09), solid(0x4c3d2a)), 0, 0.09, -0.09, g);
+      for (let q = 0; q < 5; q++) { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.46, 12), solid(0x2c6aa0)), -1.12 + q * 0.56, 0, -0.62, g); m.rotation.z = Math.PI / 2; const e = add(new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.01, 4, 14), solid(0x1d4a72)), -1.12 + q * 0.56, 0, -0.62, g); e.rotation.y = Math.PI / 2; }
     };
     if (kind === 'net' && form === 'float') {
       // 뜸 달린 살림망 — 파란 테 셋 · 청록 그물 · 맨 윗테에 노란 뜸 · 위는 졸라맨 고깔(사용자 사진)
@@ -203,10 +222,11 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
       }
       for (const y of [0, TRAP_H / 2, TRAP_H]) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.007, 4, 20), rm), 0, y, 0); r.rotation.x = Math.PI / 2; }
       for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.5; rod([Math.cos(a) * R, 0, Math.sin(a) * R], [Math.cos(a) * R, TRAP_H, Math.sin(a) * R], 0.005, rm); }
-      const rope = solid(0xd8b448); for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.5; rod([Math.cos(a) * R, TRAP_H, Math.sin(a) * R], [0, TRAP_H + 0.2, 0], 0.004, rope); } rod([0, TRAP_H + 0.2, 0], [-0.03, 2, -0.56], 0.005, rope);
+      const rope = solid(0xd8b448); for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.5; rod([Math.cos(a) * R, TRAP_H, Math.sin(a) * R], [0, TRAP_H + 0.2, 0], 0.004, rope); } rod([0, TRAP_H + 0.2, 0], form === 'raft' ? [0, 1.08, -0.02] : [0, 2, WALL_Z + 0.02], 0.005, rope);
       for (const a of [0.6, 0.6 + Math.PI]) add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.035), solid(0x8a8f92)), Math.cos(a) * 0.15, -0.018, Math.sin(a) * 0.15);
       if (form === 'stand') seabed();
-      quay(); seaTop();
+      if (form === 'rock') rocks(); else if (form === 'raft') raft(); else quay();
+      seaTop();
     } else if (kind === 'net') {
       const R = 0.2, top = 0.95, rings = [0.012, 0.25, 0.48, 0.71, top], rm = solid(0x2c3338);
       const net = grid('#30484a', 4), netB = grid('#4b6f70', 4); net.repeat.set(6, 4.5); netB.repeat.set(6, 4.5);
@@ -443,7 +463,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
 
   // ── 카메라 ──
   const VIEW = { bakkan: { yaw: 0.38, pitch: 0.95, d: 1.0, at: [0, 0.09, 0], p0: 0.35, p1: 1.4 }, net: { yaw: 0.5, pitch: 0.1, d: 1.85, at: [0, 0.44, 0], p0: 0.02, p1: 0.5 }, trap: { yaw: 0.35, pitch: 0.42, d: 1.32, at: [0, 0.19, 0], p0: 0.08, p1: 1.2 },
-    float: { yaw: 0.45, pitch: 0.12, d: 1.62, at: [0, 0.36, 0], p0: 0.02, p1: 0.9 }, hang: { yaw: 0.3, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, stand: { yaw: 0.3, pitch: 0.16, d: 1.7, at: [0, 0.36, 0], p0: 0.04, p1: 0.8 } }[form ?? kind];
+    float: { yaw: 0.45, pitch: 0.12, d: 1.62, at: [0, 0.36, 0], p0: 0.02, p1: 0.9 }, hang: { yaw: 0.62, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, rock: { yaw: 0.55, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, raft: { yaw: 0.5, pitch: 0.05, d: 2.1, at: [0, 0.52, 0], p0: 0.02, p1: 0.3 }, stand: { yaw: 0.3, pitch: 0.16, d: 1.7, at: [0, 0.36, 0], p0: 0.04, p1: 0.8 } }[form ?? kind];
   const view = { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: 1 };
   const at = new THREE.Vector3(...VIEW.at);
   function placeCam() {
@@ -486,6 +506,9 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (drain > 0) { drain = Math.max(0, drain - dt * 0.7); const k = drain > 0.5 ? (drain - 0.5) * 2 : (0.5 - drain) * 2; SP.waterY = lerp(0.045, SP.full, k); } else if (SP.waterY < 5) SP.waterY += (target - SP.waterY) * (1 - Math.exp(-dt * 1.4));
     const wav = sea ? Math.sin(clock * 1.1) * 0.012 * (0.4 + S.waveM * 1.6) : 0;
     if (surface) { surface.position.y = (upright ? skyline() : SP.waterY) + wav; surface.visible = SP.waterY > 0.004 && !bare; if (inkBox) inkBox.visible = surface.visible; if (caustic && kind === 'bakkan') caustic.visible = surface.visible; }
+    // 벽에 매단 통은 물결이 밀었다 놓을 때마다 벽을 떠났다 다시 부딪는다 · 뗏목은 물낯을 따라 오르내린다
+    if (world.userData.wall) { const g = world.userData.wall, off = Math.max(0, Math.sin(clock * 1.1) - 0.2) * 0.05 * S.waveM; g.position.z = (g.userData.z0 ?? WALL_Z) - Math.min(0.09, off); }
+    if (world.userData.raft) world.userData.raft.position.y = skyline() + wav;
     if (inkBox) { inkBox.scale.y = SP.waterY; inkBox.material.opacity = 0.12 + S.ink * 0.72; inkBox.material.color.setHex(S.ink > 0.25 ? 0x1a1618 : 0x5f98a6); }
     if (world.userData.bg) { world.userData.bg.position.y = skyline() - 1.2 + wav; if (world.userData.sky) world.userData.sky.position.y = skyline() + 0.8 + wav; }
     const ik = clamp(S.ink, 0, 1), base = kind === 'bakkan' ? `rgba(${Math.round(lerp(120, 26, ik))},${Math.round(lerp(176, 20, ik))},${Math.round(lerp(190, 24, ik))},${(0.2 + ik * 0.72).toFixed(2)})` : `rgba(150,205,205,${SP.waterY < 0.6 ? 0.16 : 0.42})`;

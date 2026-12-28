@@ -113,7 +113,7 @@ export function createLiveWell(kind, env = {}, rng = Math.random) {
       const room = S.kind === 'bakkan' ? 70 : 45; if (dens > room && !T.shell) hit(0.12 * (dens / room - 1) * 3 * frail, 'crowd');
       if (S.ink > 0.2) hit(1.4 * S.ink * (T.ink ? 0.6 : 1), 'ink');
       // 물결 · 그물코에 쓸린 비늘
-      if (V.rub && !T.shell) f.skin = Math.max(0, f.skin - V.rub * (0.4 + S.waveM * S.waveM * 14) * h * (1 + dens / 40) * frail * (S.depth < 0.5 ? 3 : 1));
+      if (V.rub && !T.shell) f.skin = Math.max(0, f.skin - V.rub * (S.rubK ?? 1) * (0.4 + S.waveM * S.waveM * 14) * h * (1 + dens / 40) * frail * (S.depth < 0.5 ? 3 : 1));
       if (f.skin < 55) hit((55 - f.skin) / 55 * 0.35, 'skin');
       if (!worst) d += 0.22 * (f.skin / 100);   // 편안하면 돌아온다(지친 고기가 한두 시간에)
       f.trend = d; f.cause = why;
