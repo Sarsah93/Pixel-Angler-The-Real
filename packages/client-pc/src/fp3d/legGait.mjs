@@ -81,7 +81,10 @@ export function createLegGait(THREE, root, legs, o) {
   let phase = 0, still = 0, was = false;
   const vel = V(), tmp = V(), dst = V(), up = V();
   const near = (a, b) => (a.L.sd === b.L.sd ? Math.abs(a.L.i - b.L.i) === 1 : a.L.i === b.L.i);
+  /** 409(14) 고르지 않은 땅(바구니 테두리) — 세상 (x, z)의 면 높이. 없으면 뿌리의 바닥 */
+  let ground = null;
   return {
+    setGround(fn) { ground = fn; },
     /** 한 걸음 돌이 거리(cm) · 반 디딤(cm) — 점검용 */
     cycle, half,
     /** 지금 바닥을 딛고 걷는 중인가(헤엄 · 집힘 · 튕김이면 아니다) */
@@ -96,6 +99,7 @@ export function createLegGait(THREE, root, legs, o) {
       vel.set(0, 0, 0); let ds = 0;
       for (const f of feet) {
         f.rest.copy(f.L.ik.rest); f.L.ik.fr.localToWorld(f.rest); root.worldToLocal(f.rest); f.rest.y = o.sole; root.localToWorld(f.rest);
+        if (ground) f.rest.y = ground(f.rest.x, f.rest.z) + o.sole * ws;
         if (f.set) { tmp.subVectors(f.rest, f.prev); ds += tmp.length() / feet.length; }
       }
       // 몸이 한 번에 크게 옮겨졌으면(쏟아짐 · 집어 올림 · 내려놓음) 박아 둔 발끝을 새 자리로
@@ -114,8 +118,10 @@ export function createLegGait(THREE, root, legs, o) {
             // 걷는 동안은 거리로, 서면(또는 놓친 발은) 시간으로 마저 딛는다
             f.u = Math.min(1, Math.max(f.u + (f.auto || still > 0 ? dt / 0.2 : 0), f.auto ? 0 : n > f.n ? 1 : into));
             dst.copy(f.rest); const v = vel.length(); if (v > 1e-7 && still === 0) dst.addScaledVector(vel, half * ws / v);
+            if (ground) dst.y = ground(dst.x, dst.z) + o.sole * ws;
             const e = f.u * f.u * (3 - 2 * f.u);
             f.w.lerpVectors(f.from, dst, e).addScaledVector(up, Math.sin(f.u * Math.PI) * o.lift * ws);
+            if (ground) f.w.y = Math.max(f.w.y, ground(f.w.x, f.w.z) + o.sole * ws);
           }
         }
         f.prev.copy(f.rest);

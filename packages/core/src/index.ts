@@ -278,7 +278,7 @@ export {
   TRAP_ROPE_M, trapMassKg, trapThrowPlan, trapRockShare, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes,
 } from './rules/TrapHandling.js';
 export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleaseReason } from './rules/TrapHandling.js';
-export { trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, POT_SHAKE_FACTOR, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';
+export { trapCatchKind, crabPinchChance, octopusEscapeSec, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, POT_SHAKE_FACTOR, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';
 export type { PotShakeTrap } from './rules/TrapHandling.js';   // 408(2) · 409
 export type { TrapCatchKind, TrapWeightHint } from './rules/TrapHandling.js';
 export { TRAP_SINKERS, trapSinkerOf, trapSinkerByItem, trapNeedsSinker, trapHoldSpeed, waveBottomSpeed, trapDriftShare, trapDriftRisk } from './rules/TrapSinker.js';   // 409(13) 통발 추

@@ -15,7 +15,7 @@
 
 import Phaser from 'phaser';
 import {
-  type TrapIndividual, trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
+  type TrapIndividual, trapCatchKind, crabPinchChance, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, resolveLegal, getCreatureById, FISH_DATABASE,
   trapClingHold, slipperyGrabChance,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
@@ -211,7 +211,7 @@ export class TrapPeekPanel extends DraggablePanel {
         const kind = trapCatchKind(ind);
         const shape = trapShape(this.opts);
         return {
-          id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: kind === 'octopus' ? octopusEscapeSec(ind) : 0, knot: hagfishKnot(ind, InventoryStore.wearingGloves),
+          id, kind, top, under: underCanvas(top, ind), lenM: lenMOf(ind), escapeSec: trapEscapeSec(ind), knot: hagfishKnot(ind, InventoryStore.wearingGloves),
           hold: trapClingHold(ind, shape === 'pot' || shape === 'pvc'),
           vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
         };

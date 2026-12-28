@@ -84,7 +84,8 @@ export function createEelChain(o) {
         const a = i * 3;
         const vx = (P[a] - Q[a]) * damp, vy = (P[a + 1] - Q[a + 1]) * damp, vz = (P[a + 2] - Q[a + 2]) * damp;
         Q[a] = P[a]; Q[a + 1] = P[a + 1]; Q[a + 2] = P[a + 2];
-        P[a] += vx + g[0] * h * h; P[a + 1] += vy + g[1] * h * h; P[a + 2] += vz + g[2] * h * h;
+        const w = i < (env.light ?? 0) ? 0 : 1;   // light = 스스로 쳐든 목(머리부터 몇 점) — 근육이 무게를 받친다
+        P[a] += vx + g[0] * h * h * w; P[a + 1] += vy + g[1] * h * h * w; P[a + 2] += vz + g[2] * h * h * w;
       }
       // 머리 끌기 — 몸을 끌고 간다(꼬리는 마디 길이로 따라온다)
       // 몸이 늘어나 있으면(뒤 마디가 벽에 걸림) 머리는 기다린다 — 끄는 머리가 혼자 달아나면 사슬이 늘어난다

@@ -15,6 +15,7 @@
  * 생물 크기(sizeCm)대로 키우되 블록 수는 같게(블록 크기도 같은 비율 — 「생물마다 맞춤」).
  */
 
+import { along } from './trayGround.mjs';
 import { createSmoothTube, attachSmoothTubes } from './smoothTube.mjs';
 import { createLegGait, createLegIK } from './legGait.mjs';
 
@@ -470,7 +471,7 @@ export function createCreatureFactory(env) {
     }
     attachSmoothTubes(root, tubes);
     const armLen = 14 * 3.0 * s * O.armL;
-    let skinT = -1; const armOsc = osc();
+    let skinT = -1, hideK = 0; const armOsc = osc();   // hideK = 외투막을 뒤로 눕힌 몫(409(14) 숨은 자세에서 나오면 서서히 풀린다)
     // 409(7) 쉬는 외투막(뒤로 26° 누움)의 가장 낮은 칸 — 숨 쉬며 부풀 때 바닥으로 꺼지지 않고 위로 부푼다(대문어 1.4cm)
     const mantleY0 = mantle.position.y; mantle.rotation.x = -0.45; root.updateMatrixWorld(true);
     let mantleLow = 0; { const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3(), py = root.worldToLocal(mantle.getWorldPosition(new THREE.Vector3())).y; mantle.traverse((o) => { if (!o.isInstancedMesh) return; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); m4.premultiply(o.matrixWorld); mantleLow = Math.min(mantleLow, root.worldToLocal(v3.setFromMatrixPosition(m4)).y - py); } }); }
@@ -492,6 +493,96 @@ export function createCreatureFactory(env) {
       void q;
     };
     const fgA = new THREE.Vector3(), fgB = new THREE.Vector3();
+    // 409(14) 쉬는 팔의 마디 방향(몸 기준) — 팔뿌리 · 관절 차례
+    const restQ = arms.map((A) => { const e = new THREE.Euler(0, A.ay, -0.243), out = [new THREE.Quaternion().setFromEuler(e)]; for (const jt of A.joints) out.push(out[out.length - 1].clone().multiply(new THREE.Quaternion().setFromEuler(e.set(0, jt.userData.by, jt.userData.bz)))); return out; });
+    const lyT = new THREE.Quaternion(), lyU = new THREE.Quaternion(), lyP = new THREE.Quaternion();
+    /**
+     * 409(14) 쏟아져 뒤틀린 팔을 하나씩 바닥에 펴 딛는다(사용자 — 「바닥에서 정상적으로 길 수 있도록 몸과 다리를 알아서 틀도록 · 스스로 정돈하는 느낌」).
+     * 마디마다 「지금 세상 방향」에서 「바로 앉았을 때의 세상 방향」으로 돌린다 — 몸이 아직 옆으로 누워 있어도 팔은 먼저 바닥에 놓이고, 몸은 그 위로 굴러 선다.
+     * 팔뿌리 쪽 마디부터 끝으로 풀리고, 몸에 가까운 세 마디는 몸 방향과 섞어 꺾이지 않게 한다. 단지 안에서 줄였던 팔 길이도 함께 되돌린다.
+     * @param {any} upQ 바로 앉은 몸의 세상 방향 @param {number[]} ages 팔마다 펴기 시작한 뒤 초(음수 = 아직) @returns 남은 가장 큰 각(rad)
+     */
+    function layArms(upQ, ages, dt) {
+      root.updateMatrixWorld(true); root.getWorldQuaternion(lyU);
+      let left = 0;
+      arms.forEach((A, a) => {
+        A.anchor = null;
+        if (ages[a] > 0 && A.f < 1) self.armScale(a, Math.min(1, A.f + 0.7 * dt));
+        const segs = [A.base, ...A.joints], W = segs.map((g) => g.getWorldQuaternion(new THREE.Quaternion()));
+        lyP.copy(A.base.parent.getWorldQuaternion(lyP));
+        segs.forEach((g, i) => {
+          const w = Math.min(1, (i + 1) / 4);
+          lyT.copy(lyU).slerp(upQ, w * w * (3 - 2 * w)).multiply(restQ[a][i]);
+          const ang = W[i].angleTo(lyT), k = clamp((ages[a] - i * 0.035) / 0.4, 0, 1);
+          left = Math.max(left, ang);
+          W[i].rotateTowards(lyT, Math.min(ang * 5, 2.6 * k) * dt);
+          g.quaternion.copy(lyP).invert().multiply(W[i]);
+          lyP.copy(W[i]);
+        });
+      });
+      return left;
+    }
+    /** 뒤집혀 읽힌 오일러 각(축 비틀림 180°)을 같은 방향의 바른 표현으로 — 쿼터니언으로 돌린 관절을 각마다 풀 때 */
+    const unflip = (r, near = 0) => { if (Math.abs(r.x) > Math.PI / 2) r.set(wrapPi(r.x - Math.PI), Math.PI - r.y, wrapPi(r.z - Math.PI)); r.y = near + wrapPi(r.y - near); };
+    /**
+     * 409(14) 땅에 박은 빨판으로 긴다 — 팔마다 붙은 자리(at)는 세상에 그대로 있고, 몸이 다가가면 팔이 줄고 멀어지면 는다(뼈 없는 팔은 길이를 바꿔 몸을 끈다).
+     * 너무 줄거나 늘거나 옆으로 틀어진 팔만 떼어 앞쪽에 다시 붙인다(이웃 팔은 붙어 있을 때만 · 한 번에 셋까지). 팔은 면을 따라 눕는다 — 벽이 있으면 벽을 타고 테두리에 걸쳐 바깥으로 넘어간다.
+     * @param {{ profile: Function }} ground 땅 모양(trayGround) @param {number} yaw 몸 앞 방향 @param {number} reach 앞팔을 뻗는 몫(0 = 벽 앞까지 더듬기 ~ 1 = 다 뻗기) @param {number} go 가는 중인가(0 · 1)
+     */
+    const GRIP = 10, hold = arms.map(() => ({ at: new THREE.Vector3(), from: new THREE.Vector3(), now: new THREE.Vector3(), u: 1, on: false, cool: 0 }));
+    const gB = new THREE.Vector3(), gX = new THREE.Vector3(), gY = new THREE.Vector3(), gZ = new THREE.Vector3(), gM = new THREE.Matrix4(), gQ = new THREE.Quaternion(), gP = new THREE.Quaternion();
+    function gripArms(t, dt, ground, yaw, reach, go) {
+      root.updateMatrixWorld(true);
+      const sc = root.getWorldScale(fgB).x, sy = Math.sin(yaw), cy = Math.cos(yaw), full = arms.map((A) => GRIP * A.segL * sc);
+      let swinging = hold.filter((H) => H.u < 1).length;
+      arms.forEach((A, k) => {
+        const H = hold[k]; A.anchor = null; A.base.getWorldPosition(gB);
+        // 쉬는 방향(부챗살) — 세상에서
+        const lx = Math.cos(A.ay), lz = -Math.sin(A.ay), rx = lx * cy + lz * sy, rz = -lx * sy + lz * cy, front = rx * sy + rz * cy;
+        if (!H.on) { A.joints[GRIP - 1].getWorldPosition(H.at); H.now.copy(H.at); H.u = 1; H.on = true; H.cool = 0.2 + h3(k, 3, 3) * 0.6; }
+        let dx = H.at.x - gB.x, dz = H.at.z - gB.z, d = Math.hypot(dx, dz) || 1e-6;
+        const lift = A.R[4] * sc, len = (x, z, D) => { const pl = ground.profile(gB.x, gB.z, x, z, D, lift); let L = Math.abs(gB.y - pl[0][1]) * 0.4; for (let i = 1; i < pl.length; i++) L += Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]); return L; };
+        H.cool -= dt;
+        if (H.u >= 1) {
+          const f = len(dx / d, dz / d, d) / full[k], off = Math.abs(wrapPi(Math.atan2(dx, dz) - Math.atan2(rx, rz)));
+          const bad = f > 1.1 || off > 0.95 || (go && f < 0.62) || f < 0.45, mate = [hold[(k + 7) % 8], hold[(k + 1) % 8]].every((M) => M.u >= 1);
+          // 더듬기(reach < 1) — 앞팔은 붙어 있어도 자꾸 떼어 여기저기 짚어 본다
+          const probe = reach < 1 && front > 0.35 && H.cool <= 0;
+          if ((bad || probe) && swinging < 3 && mate) {
+            // 새로 붙일 자리 — 앞팔은 멀리 · 뒷팔은 가까이
+            const mix = go ? 0.45 : 0.1, wob = (h3(k, Math.floor(t * 5), 7) - 0.5) * 0.5; let nx = rx + sy * mix, nz = rz + cy * mix; const c = Math.cos(wob), s1 = Math.sin(wob), q = Math.hypot(nx, nz) || 1; [nx, nz] = [(nx * c + nz * s1) / q, (nz * c - nx * s1) / q];
+            const want = full[k] * lerp(0.72, 1.0, (front + 1) / 2) * (front > 0.35 ? lerp(0.55 + h3(k, Math.floor(t * 3), 2) * 0.3, 1, clamp(reach, 0, 1)) : 1);
+            const e = along(ground.profile(gB.x, gB.z, nx, nz, want * 1.2, lift), Math.max(0.01, want - Math.abs(gB.y - lift) * 0.4));
+            H.from.copy(H.now); H.at.set(gB.x + nx * e[0], e[1], gB.z + nz * e[0]); H.u = 0; swinging++; H.cool = 0.5 + h3(k, Math.floor(t * 7), 5) * 0.7;
+          }
+        }
+        if (H.u < 1) { H.u = Math.min(1, H.u + dt / 0.42); const e = H.u * H.u * (3 - 2 * H.u); H.now.lerpVectors(H.from, H.at, e); } else H.now.copy(H.at);
+        dx = H.now.x - gB.x; dz = H.now.z - gB.z; d = Math.hypot(dx, dz) || 1e-6; dx /= d; dz /= d;
+        // 면을 따라가는 길 — 팔뿌리(공중)에서 두 마디 안에 면으로 내려앉고, 떼어 옮기는 동안은 가운데가 뜬다
+        const up = Math.sin(H.u * Math.PI) * 0.05 * s, pl = ground.profile(gB.x, gB.z, dx, dz, d + full[k], lift).map((p) => [p[0], p[1]]), land = 2.2 * A.segL * sc;
+        const hl = pl.reduce((a, b) => (b[0] <= land ? b : a), pl[0])[1], path = [[0, gB.y]];
+        // 팔뿌리 바로 앞의 벽은 그 위로 넘는다(내려앉는 곧은 줄보다 높은 모서리만 남긴다)
+        for (const p of pl) if (p[0] <= land && p[1] > gB.y + (hl - gB.y) * p[0] / land + 1e-3) path.push(p);
+        if (hl <= path[path.length - 1][1]) path.push([land, hl]);
+        for (const p of pl) if (p[0] > land) path.push(p);
+        const L0 = (() => { let L = 0; for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i]; if (b[0] >= d) { L += Math.hypot(b[0] - a[0], b[1] - a[1]) * (b[0] - a[0] > 1e-9 ? (d - a[0]) / (b[0] - a[0]) : 1); break; } L += Math.hypot(b[0] - a[0], b[1] - a[1]); } return L; })();
+        self.armScale(k, A.f + clamp(clamp(L0 / full[k], 0.55, 1.12) - A.f, -1.4 * dt, 1.4 * dt));
+        const step = A.segL * sc * A.f, W = [A.base, ...A.joints].map((g) => g.getWorldQuaternion(new THREE.Quaternion())), segs = [A.base, ...A.joints];
+        gP.copy(A.base.parent.getWorldQuaternion(gP));
+        let a = along(path, 0);
+        for (let i = 0; i < segs.length; i++) {
+          const b = along(path, step * (i + 1)), hr = b[0] - a[0], hy = b[1] - a[1] + (up ? up * (Math.sin(Math.min(1, (i + 1) / GRIP) * Math.PI) - Math.sin(Math.min(1, i / GRIP) * Math.PI)) + (i >= GRIP ? up * 0.05 : 0) : 0), q = Math.hypot(hr, hy) || 1, R1 = hr / q, H1 = hy / q;
+          gX.set(dx * R1, H1, dz * R1); gY.set(-dx * H1, R1, -dz * H1);
+          // 팔끝은 말리고 온 팔이 천천히 굼실댄다(면 안에서만 도니 땅 · 벽을 떠나지 않는다)
+          const tip = Math.max(0, i - GRIP + 1), bend = Math.sin(i * 0.75 + A.k * 2.1 + t * 0.7) * 0.2 * Math.min(1, i / 3) + A.dir * tip * (0.34 + 0.12 * Math.sin(t * 0.9 + A.k)); 
+          gX.applyQuaternion(gQ.setFromAxisAngle(gY, bend)); gZ.crossVectors(gX, gY);
+          gQ.setFromRotationMatrix(gM.makeBasis(gX, gY, gZ));
+          const ang = W[i].angleTo(gQ); W[i].rotateTowards(gQ, Math.min(ang * 14, 7 - i * 0.25) * dt);
+          segs[i].quaternion.copy(gP).invert().multiply(W[i]); gP.copy(W[i]); a = b;
+        }
+      });
+    }
+    const gripReset = () => { for (const H of hold) H.on = false; };
     function floorGuard(fy) {
       root.updateMatrixWorld(true);
       const sc = root.getWorldScale(fgB).y;
@@ -527,7 +618,7 @@ export function createCreatureFactory(env) {
       }
       return n;
     }
-    return { root, body, rad: O.mantle * 2.6, walkV: O.mantle * 0.8, swimV: O.mantle * 3, canSwim: true, jet: true, armLen: armLen, solidGuard,
+    const self = { root, body, rad: O.mantle * 2.6, walkV: O.mantle * 0.8, swimV: O.mantle * 3, canSwim: true, jet: true, armLen: armLen, solidGuard, layArms, gripArms, gripReset,
       /** 팔끝 닻 — 붙은 팔 수(빨판으로 버티는 힘) */
       gripCount: () => arms.filter((A) => A.anchor).length,
       anchors: () => arms.map((A) => A.anchor),
@@ -576,15 +667,19 @@ export function createCreatureFactory(env) {
         // 눈 — 볼 곳(세상 자리)이 있으면 그쪽으로 눈동자를 돌린다
         if (M.look) for (const e of eyes) { const l = e.parent.worldToLocal(new THREE.Vector3(M.look.x, M.look.y, M.look.z)).sub(e.position); e.rotation.y += (clamp(Math.atan2(l.x, l.z) * 0.5, -0.6, 0.6) - e.rotation.y) * 0.08; }
         // 숨은 자세(통 안) — 팔은 aimArm으로 벽에 둘러 둔 그대로, 숨쉬기와 살갗만
-        if (!M.hide) for (const A of arms) {
+        // 409(14) 늘어진 몸(M.limp — 떨어지는 동안 · 바닥에서 자세를 고치는 동안)의 팔은 부르는 쪽이 정한다(layArms)
+        if (!M.hide && !M.limp) for (const A of arms) {
           const curlK = (1 + M.startle * 0.6 + (M.coil ?? 0)) * (1 - M.swim);   // coil = 좁은 곳(단지)에서 팔을 더 말아 넣는다
-          A.base.rotation.y = lerp(A.ay, -Math.PI / 2 + (A.k - 3.5) * 0.06, M.swim);
+          unflip(A.base.rotation, A.ay); for (const jt of A.joints) unflip(jt.rotation);
+          { const w = lerp(A.ay, -Math.PI / 2 + (A.k - 3.5) * 0.06, M.swim); A.base.rotation.y = M.held ? A.base.rotation.y + clamp(w - A.base.rotation.y, -0.3, 0.3) : w; }
           A.base.rotation.z += (lerp(-0.243, -0.05, M.swim) - A.base.rotation.z) * (1 - Math.exp(-(dt || 1 / 12) * 7));
           // 409(4) 쉬는 자세로 천천히 돌아간다 — 닻을 뗀 그 틀에 확 펴지면 팔끝이 한 틀에 40 ~ 86cm 튀었다
           const kb = 1 - Math.exp(-(dt || 1 / 12) * 2.4);   // 한 박자(1/12초)에 약 18%씩 — 7이면 놓는 틀에 팔끝이 24cm 튀었다
           if (!A.anchor) A.joints.forEach((jt, i) => { const w = Math.sin(ap - i * 0.55 + A.k * 1.7);
             jt.rotation.y += clamp((jt.userData.by * curlK + A.dir * w * 0.05 * (i / 6) * (1 - M.swim * 0.8) - jt.rotation.y) * kb, -0.05, 0.05);   // 409(7) 관절마다 상한 — 감겼던 팔이 놓는 틀에 마디 열넷이 한꺼번에 풀려 팔끝이 12cm 튀었다
             jt.rotation.z += (jt.userData.bz * (1 - M.swim) + Math.max(0, -w) * 0.04 * (i / 7) + M.swim * 0.012 - jt.rotation.z) * kb; });
+          // 409(14) 팔을 축으로 비틀린 몫도 푼다 — 단지 벽을 감던 비틀림(156°)이 바닥에서도 그대로 남아 빨판이 하늘을 보고 팔이 선 채였다
+          for (const jt of [A.base, ...A.joints]) jt.rotation.x -= clamp(jt.rotation.x * kb, -0.05, 0.05);
           // 빨판 붙기 — 기는 동안 앞쪽 팔부터 닻을 내리고, 늘어나면 떼어 앞에 다시 붙인다
           const grip = (crawl > 0.3 || M.grip) && M.swim < 0.4 && !M.held;
           if (!grip) { A.anchor = null; continue; }
@@ -605,13 +700,14 @@ export function createCreatureFactory(env) {
         }
         // 409(4) 바닥 지킴 — 관절이 바닥 아래(굵기만큼)로 내려가면 앞 마디를 들어 올린다(기는 동안 팔이 6 ~ 12cm 바닥을 뚫었다)
         const onFloor = M.floorY != null && !M.hide && M.swim < 0.5 && !M.held;
-        if (onFloor) floorGuard(M.floorY);
+        if (onFloor && !M.limp) floorGuard(M.floorY);
         for (const A of arms) A.tube.state.floorY = onFloor ? M.floorY : null;   // 관절 사이 살도(굵은 대문어 팔이 바닥 밑 1.5cm로 처졌다)
         const br = 1 + Math.sin(t * 2.2) * 0.05 * (1 - M.swim) - pulse * 0.18;
-        mantle.scale.set(br, br * (1 - M.startle * 0.15), br); mantle.rotation.x = lerp(M.hide ? -1.05 : -0.45, -1.35, M.swim); mantle.position.y = mantleY0 + (onFloor ? Math.max(0, VS * 0.4 - (body.position.y + mantleY0 + mantleLow * br)) : 0);   // 409(4) 숨은 문어는 외투막을 뒤로 눕혀 바닥에 댄다
+        mantle.scale.set(br, br * (1 - M.startle * 0.15), br); hideK = M.hide ? 1 : hideK * Math.exp(-(dt || 1 / 12) * 3); mantle.rotation.x = lerp(-0.45 - 0.6 * hideK, -1.35, M.swim); mantle.position.y = mantleY0 + (onFloor && !M.limp ? Math.max(0, VS * 0.4 - (body.position.y + mantleY0 + mantleLow * br)) : 0);   // 409(4) 숨은 문어는 외투막을 뒤로 눕혀 바닥에 댄다
         const tick = (t * 12) | 0;
         if (tick !== skinT) { skinT = tick; recolor(SKIN, (i, j, k) => 0.9 + (Math.sin(t * 0.7 + i * 0.09 + k * 0.06 - j * 0.04) * 0.5 + 0.5) * 0.2 - M.startle * 0.22 + M.swim * 0.06); }
       } };
+    return self;
   }
   const OCTO = { mantle: 15, mw: 1, armL: 1, armR: 1, curl: 1, web: 1, eye: 1, papillae: 0.07, skin: [0x6a3424, 0x8a4a34, 0xb87a5a, 0x9a5a40], sucker: 0xf2e0c8, iris: 0xe8d6a0 };
   const NAKJI = { mantle: 6, mw: 0.85, armL: 1.45, armR: 0.6, curl: 1.15, web: 0.6, eye: 1.1, papillae: 0.02, skin: [0x8a6e5c, 0xa68a76, 0xc8b0a0, 0xb49a88], sucker: 0xe8d8cc, iris: 0xd8c8a0 };

@@ -340,6 +340,22 @@ export function octopusEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'sizeC
 }
 
 /**
+ * 409(14) 바구니에 쏟아 둔 것이 제 힘으로 테두리를 넘기까지 걸리는 시간(초). 0 = 시간으로 정하지 않는다.
+ * 문어는 곧장 나가고, 장어는 머리를 얹고 미끄러져 넘고, 게는 옆걸음으로 다리를 걸어 넘는다(꽃게는 헤엄다리라 기어오르기가 서툴다). 소라 · 군소는 몇 분 걸린다.
+ * 물고기 · 새우는 튀다가 우연히 넘으니 시간이 없고(3D 창이 뛰는 몸으로 정한다), 전복 · 삿갓조개는 달라붙어 있고, 갑오징어는 땅에서 기지 못한다.
+ */
+export function trapEscapeSec(ind: Pick<TrapIndividual, 'creatureId' | 'isFishSpecies' | 'sizeCm'>, rng: () => number = Math.random): number {
+  const id = ind.creatureId, vary = 0.85 + rng() * 0.3;
+  switch (trapCatchKind(ind)) {
+    case 'octopus': return octopusEscapeSec(ind, rng);
+    case 'eel': return 45 * vary;
+    case 'crab': return (id.startsWith('hemigrapsus_') ? 40 : id.startsWith('portunus_') ? 100 : 65) * vary;
+    case 'snail': return /^(haliotis|cellana)_/.test(id) ? 0 : 150 * vary;
+    default: return 0;
+  }
+}
+
+/**
  * 409(6) 먹장어가 손에서 매듭으로 빠져나가는 시간 — 잡힌 뒤 버티는 시간 · 매듭이 꼬리에서 머리까지 밀려가는 시간(초).
  * 실제 먹장어는 꼬리에 옭매듭을 지어 머리 쪽으로 밀며 잡은 것을 밀어 내고 빠져나온다. 장갑을 끼면 더 오래 쥔다. 다른 생물은 null.
  */

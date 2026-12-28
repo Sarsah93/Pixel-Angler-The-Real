@@ -2,7 +2,7 @@
  * 408차 — 통발 손맛: 던지기 · 바닥 · 끌어 올리기 · 고르기.
  */
 import { describe, it, expect } from 'vitest';
-import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
+import { trapThrowPlan, trapMassKg, trapBottomAt, TrapHaul, trapReleaseReason, trapSortMistakes, TRAP_ROPE_M, trapCatchKind, crabPinchChance, octopusEscapeSec, trapEscapeSec, hagfishKnot, potShakeGain, potShakeMode, trapWeightHint, trapClingHold, slipperyGrabChance } from './TrapHandling.js';
 import { rollTrapIndividuals, type TrapDeploymentContext } from '../simulation/TrapSystem.js';
 import { getTrapById } from '../db-schema/TrapDatabase.js';
 import type { DeployedTrap } from '../types/Activities.js';
@@ -145,6 +145,12 @@ describe('408(2) 작은 3D 창 판정', () => {
     expect(nakji).toBeLessThan(big);
     expect(nakji).toBeGreaterThan(5);
     expect(big).toBeLessThan(30);
+  });
+  it('바구니를 넘는 시간 — 문어 · 장어 · 작은 게 · 큰 게 · 소라 차례이고, 튀는 것과 달라붙는 것은 시간이 없다', () => {
+    const sec = (creatureId: string, isFishSpecies = false) => trapEscapeSec({ creatureId, isFishSpecies, sizeCm: 14 }, () => 0.5);
+    const order = [sec('octopus_vulgaris'), sec('hemigrapsus_sanguineus'), sec('conger_eel', true), sec('charybdis_japonica'), sec('portunus_trituberculatus'), sec('turbo_cornutus')];
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    for (const s of [sec('black_rockfish', true), sec('pandalus_hypsinotus'), sec('haliotis_discus'), sec('cellana_grata'), sec('cuttlefish', true)]) expect(s).toBe(0);
   });
   it('단지 흔들기 몫 · 무게 짐작', () => {
     expect(potShakeGain(0)).toBe(0);

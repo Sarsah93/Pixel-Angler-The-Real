@@ -30,8 +30,9 @@ function pour([trap, list, seed]) {
     for (const [id, c] of crit) {
       if (c.chain || api.isPot) continue;   // 긴 몸은 점마다 따로 나온다 · 단지에서 흘러나오는 문어는 벽 뚫은 칸으로 본다
       const p = trapBody.worldToLocal(c.pb ? c.pb.x.clone() : c.node.getWorldPosition(new THREE.Vector3())), d = space.beyond(p.x, p.y, p.z), w = was.get(id);
+      // 409(14) 통발 안에 있던 몸만 — 이미 나와 통발 밑에 구르는 몸이 구멍 면을 다시 지나는 것은 새는 것이 아니다
       // 구멍 면을 지난 그 틀 — 앞 틀 자리와 이은 선이 면과 만나는 점이 구멍 안인가
-      if (w && w.d <= 0 && d > 0 && (c.pb != null) === w.pb) { const q = w.p.clone().lerp(p, w.d / (w.d - d)), e = space.exit, m = e.edge ? e.edge(q.x, q.y, q.z) : (space.spec.R ?? space.spec.Rmax) - Math.hypot(q.y - space.spec.cy, q.z); if (m < -0.01) strays.push(`${id} ${(m * 100).toFixed(1)}cm`); }
+      if (w && w.in && w.d <= 0 && d > 0 && (c.pb != null) === w.pb) { const q = w.p.clone().lerp(p, w.d / (w.d - d)), e = space.exit, m = e.edge ? e.edge(q.x, q.y, q.z) : (space.spec.R ?? space.spec.Rmax) - Math.hypot(q.y - space.spec.cy, q.z); if (m < -0.01) strays.push(`${id} ${(m * 100).toFixed(1)}cm`); }
       if (w && w.in && !(c.inTrap || c.slide) && d < -0.03) strays.push(`${id} 구멍에 닿기 전 ${(d * 100).toFixed(1)}cm`);
       was.set(id, { p, d, pb: c.pb != null, in: c.inTrap || c.slide });
     }
