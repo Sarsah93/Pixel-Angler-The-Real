@@ -1365,7 +1365,7 @@ function stepVoxFish(dt) {
   const hold = LAND.mode === 'hold';
   const startle = hold ? (LAND.flapE ?? 0) : F.kickT > 0 ? 1 : 0;
   const swim = hold ? 0 : cl(sp / (len * 2.5), 0, 1);
-  VF.c.anim(VF.t, { walk: 0, swim, startle, water: 1, held: hold, dist: VF.dist, heading: Math.atan2(e[0], e[2]) }, dt);
+  VF.c.anim(VF.t, { walk: 0, swim, startle, water: 1, held: hold, gasp: hold ? 1 : startle * 0.5, breath: hold ? 0.8 : 1.4, dist: VF.dist, heading: Math.atan2(e[0], e[2]) }, dt);
 }
 
 // ── 물보라 · 먹물 · 물결 고리 ──

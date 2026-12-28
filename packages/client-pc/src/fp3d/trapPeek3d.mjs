@@ -18,6 +18,7 @@
  */
 import { buildTrapSinker, sinkerSpot } from './trapSinker3d.mjs';
 import { createCreatureFactory } from './voxCreatures.mjs';
+import { holdFrame } from './holdFrame.mjs';
 import { makeTrapSpace } from './trapSpace.mjs';
 import { along, createTrayGround } from './trayGround.mjs';
 import { makeColliderRig, makeVoxGuard, outsideVoxels } from './creatureCollide.mjs';
@@ -972,7 +973,7 @@ export function createTrapPeek(env) {
   const sideSinker = !!env.sinker && space?.spec.type !== 'tube', YAW0 = sideSinker ? -1.05 : 0.6;   // 추를 묶은 쪽(-x)이 앞에 보이게
   const view = { yaw: YAW0, pitch: 0.95, zoom: 1, free: false, focus: null };
   const panOff = new THREE.Vector3();
-  const hold = { id: null, rx: 0, ry: 0 };
+  const hold = { id: null, rx: 0, ry: 0, at: null };   // at = 든 것의 가운데(몸 좌표)와 보는 거리
   const hand = { pt: null, pt3: null };
   const target = new THREE.Vector3(0, 0.08, 0);
 
@@ -1003,9 +1004,10 @@ export function createTrapPeek(env) {
   function placeCam() {
     if (hold.id) {
       const c = crit.get(hold.id);
-      const d = c.rad * (c.vox?.layQ ? 4.5 : 3.4) + 0.08;   // 매달린 긴 몸은 머리부터 꼬리까지 다 들어오게
-      camera.position.set(0, 0.6 + d * 0.15, d);
-      camera.lookAt(0, 0.6, 0);
+      // 매달린 긴 몸은 머리부터 꼬리까지 다 들어오게 · 나머지는 실제로 차지하는 크기로
+      const d = hold.at ? hold.at.d : c.rad * 4.5 + 0.08, m = hold.at ? c.node.localToWorld(vB.set(hold.at.x, hold.at.y, hold.at.z)) : vB.set(0, 0.6, 0);
+      camera.position.set(m.x, m.y + d * 0.15, m.z + d);
+      camera.lookAt(m);
       return;
     }
     const fit = camK > 0 ? pourFrame() : null;
@@ -1114,6 +1116,9 @@ export function createTrapPeek(env) {
       c.node.position.set(0, 0.6, 0);
       c.node.rotation.set(0, 0, 0);
       c.free = false; c.onTray = false; c.flipped = false; stayIn(c); c.head = null; c.heldT = 0; c.revT = 0; c.vox?.solidFloor?.(null);
+      animate(c, { held: true, startle: 0.3 }, 1 / 12);
+      hold.at = c.vox?.layQ || !c.vox ? null : holdFrame(THREE, c.node, { fov: camera.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 });
+      if (hold.at) c.node.worldToLocal(vB.set(hold.at.x, hold.at.y, hold.at.z)), Object.assign(hold.at, { x: vB.x, y: vB.y, z: vB.z });
     }
   }
 

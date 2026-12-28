@@ -324,7 +324,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410(3) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +333,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 17종**을 먼저 본다.
 
-**최근 변경 (2026-12-28 410(2)차) — 손에 든 장어가 빙글빙글 돌던 것**
+**최근 변경 (2026-12-28 410(3)차) — 바닥을 뚫던 넙치 · 숨 쉬는 물고기 · 집어 든 크기**
+
+- 사용자 「넙치가 바닥을 뚫고 있고, 생선들 입 뻐끔뻐끔 안 하는데? 그리고 뿔소라 눌렀을 때, 너무 크게 확대되서 나옴」.
+- 물고기에 아래턱 · 아가미 뚜껑 · 노 젓는 가슴지느러미(`fishFrom`) — 숨은 수온이 높고 산소가 모자랄수록 빠르다. 쥐치 · 복어는 등 · 뒷지느러미를 물결친다.
+- 누운 몸은 도는 쪽으로 휘지 않는다 · 든 것까지의 거리는 `holdFrame` 하나. 새 점검 `tools/live_well_audit.cjs`.
+- 상세: [410(3) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-4103-fish-breath-flatfish.md).
+
+**이전 변경 (2026-12-28 410(2)차) — 손에 든 장어가 빙글빙글 돌던 것**
 
 - 사용자 「장어 관찰할 때, 이상하게 회전하는 거 관찰됨」(영상) — 든 자세만 옛 각도 식이라 고리가 되어 10초에 13바퀴 돌고 제 몸을 뚫었다.
 - 목을 붙들고 나머지는 공 사슬 물리로 늘어뜨린다(`eelChain` `pins` · `push` — 통발 창 · 살림 창 같은 자세). 매듭 · 도로 놓기도 이어진다.
@@ -345,10 +352,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - core `LiveWell.ts`(산소 · 수온 · 기력 · 비늘 · 다툼) · client `LiveWellStore` · `CatchTransfer`(옮기기 한 곳) · 3D 살림 창 `LiveWellPanel`.
 - 함정: `CoolerStore.all()` 번호는 칸 번호가 아니다 · 통에서 꺼내기 전에 `canPut`부터 묻는다.
 - 상세: [410 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-410-live-well.md).
-
-**이전 변경 (2026-12-28 409(14)차) — 스스로 바로 앉는 문어 · 생물마다 다른 달아나기**
-
-- 사용자 「몸과 다리를 알아서 틀도록 … 스스로 정돈하는 느낌」 · 「점프가 아니라 … 올라타서 넘어가듯 · 생선은 꼬리로 바닥을 내리치면서 얻어진 무작위성 튀어오름 · 각각의 동작 습관이나 형태에 맞게」.
-- 문어 — 팔을 하나씩 짚고 몸을 굴려 앉는다(`layArms`) · 빨판을 땅에 박고 팔 길이로 긴다(`gripArms`) · 벽을 더듬고 걸쳐 넘는다. 땅 모양은 `trayGround.mjs` 하나.
-- 장어 · 게 · 소라 · 새우 · 물고기도 저마다의 몸짓으로 달아난다(시간 = core `trapEscapeSec`) — 새 점검 `tools/trap_escape_audit.cjs`.
-- 상세: [409(14) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-40914-tray-escape.md).

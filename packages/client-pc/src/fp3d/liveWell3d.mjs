@@ -9,6 +9,7 @@
  *  - 게 · 문어는 바닥을 걷고(발 박기 legGait · 빨판), 벽에 닿은 마디는 접힌다. 장어는 머리가 낸 길을 몸이 밟는다
  */
 import { createCreatureFactory } from './voxCreatures.mjs';
+import { holdFrame } from './holdFrame.mjs';
 import { makeColliderRig } from './creatureCollide.mjs';
 import { makeTrapSpace } from './trapSpace.mjs';
 
@@ -279,7 +280,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
     const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, wp: null, startle: 0, roll: 0, pitch: 0, rollSeed: rng() < 0.5 ? -1 : 1, scrapeLv: 0, len: f.cm / 100, pts: [] };
-    if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
+    if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; c.keel = c.bottom ? c.ht : Math.max(c.hd, vox.keel * 0.01); const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
     else if (c.kind === 'cuttle') { c.hd = f.cm * 0.0018; c.ht = f.cm * 0.0032; node.position.set(...freeSpot(0.06, 0.08).flatMap((q, i) => (i ? [0.09, q] : [q]))); }
     else if (c.kind === 'eel') initEel(c);
     else { const r = c.kind === 'crab' ? f.cm * 0.0068 : c.kind === 'octopus' ? f.cm * 0.006 : f.cm * 0.005; c.r = r; const [x, z] = roomy(r); node.position.set(x, floorAt(x, z), z); try { if (c.kind !== 'snail') c.rig = makeColliderRig(THREE, vox, { stateful: vox.armRoots != null }); } catch { c.rig = null; } }
@@ -302,8 +303,8 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     c.timer -= dt;
     if (c.timer <= 0 || !c.wp) {
       c.timer = (1.5 + rng() * 4) * (1 + tired);
-      const deep = c.bottom ? 0 : clamp(c.hd * 1.05 + (T.bladder ? rng() ** 1.4 : rng() ** 3 * 0.5) * Math.max(0, Math.min(top, lying ? 0.36 : upright ? TRAP_H - 0.02 : top) - c.hd * 2.2) * (1 - tired * 0.8), c.hd, Math.max(c.hd, top - c.hd));
-      const [x, z] = freeSpot(c.ht + 0.02, Math.max(0.04, deep)); c.wp = { x, y: deep, z };
+      const deep = c.bottom ? 0 : clamp(c.hd * 1.05 + (T.bladder ? rng() ** 1.4 : rng() ** 3 * 0.5) * Math.max(0, Math.min(top, lying ? 0.36 : upright ? TRAP_H - 0.02 : top) - c.hd * 2.2) * (1 - tired * 0.8), c.keel, Math.max(c.keel, top - c.hd));
+      const [x, z] = freeSpot(c.bottom ? c.hd : c.ht + 0.02, Math.max(0.04, deep)); c.wp = { x, y: deep, z };
       c.glide = rng() < 0.45 + tired * 0.4 ? 0 : 0.5 + rng() * 0.5;   // 0 = 제자리에 떠 있기
       c.lookA = rng() * TAU;
     }
@@ -325,16 +326,23 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (c.bottom) for (const o of crit.values()) if (o !== c && o.r && !o.f.eaten) { const q = o.node.position, n = Math.hypot(q.x - p.x - Math.sin(c.h) * 0.03, q.z - p.z - Math.cos(c.h) * 0.03); if (n < c.r + o.r && n < Math.hypot(q.x - p.x, q.z - p.z)) vT = 0; }
     c.v += (vT - c.v) * (1 - Math.exp(-dt * (c.startle > 0.1 ? 9 : 2.2)));
     p.x += Math.sin(c.h) * c.v * dt; p.z += Math.cos(c.h) * c.v * dt;
+    if (c.bottom) yT = restY(c);
     p.y += clamp(yT - p.y, -0.05 * dt * (1 + c.startle * 4), 0.05 * dt * (1 + c.startle * 4));
     if (weak > 0 && !c.bottom) p.y += Math.sin(c.t * 0.9) * 0.0006 * weak;
     c.dist += (c.v * dt + turned * L * 0.28) * 100;   // 제자리에서 돈 몫도 간 거리로 — 몸이 머리를 따라 휜다
     // 중심 — 위태하면 옆으로 기울었다 바로 섰다 한다
     const rollT = c.bottom ? 0 : c.rollSeed * weak * (0.75 + 0.55 * Math.sin(c.t * 0.7)) + tired * 0.12 * Math.sin(c.t * 1.1) - clamp(wrap(want - c.h), -1, 1) * 0.1;
-    c.roll += (rollT - c.roll) * (1 - Math.exp(-dt * 2)); c.pitch += (pitchT + tired * 0.1 - c.pitch) * (1 - Math.exp(-dt * 1.6));
-    pose(c, dt, { swim: clamp(c.v / (L * 0.7), 0, 1), startle: clamp(c.startle * 0.7 + (gasp ? 0.18 : 0), 0, 1) });
+    c.roll += (rollT - c.roll) * (1 - Math.exp(-dt * 2)); c.pitch += ((c.bottom ? 0 : pitchT + tired * 0.1) - c.pitch) * (1 - Math.exp(-dt * 1.6));
+    pose(c, dt, { swim: clamp(c.v / (L * 0.7), 0, 1), startle: clamp(c.startle * 0.7 + (gasp ? 0.18 : 0), 0, 1), gasp: gasp ? 1 : c.startle * 0.4, breath: breathHz(S.tempC, gasp) });
   }
+  /** 숨 빠르기(1초에 몇 번) — 물이 10도 더우면 두 배 · 산소가 모자라면 더 빠르게 */
+  const breathHz = (tempC, gasp) => clamp(0.9 * 2 ** (((tempC ?? 18) - 18) / 10) + (gasp ? 0.9 : 0), 0.4, 2.6);
+  /** 바닥 고기가 눕는 높이 — 눕힌 통발은 바닥이 둥글어 몸 가장자리가 걸치는 높이에 뜬다 */
+  const restY = (c) => (lying ? floorAt(0, Math.min(0.17, Math.abs(c.node.position.z) + c.len * 0.42 * Math.abs(Math.cos(c.h)) + c.hd * Math.abs(Math.sin(c.h)))) : 0);
   function pose(c, dt, m) {
-    const vox = c.vox; vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 1, dist: c.dist, heading: c.h, ...m }, dt);
+    // 가슴지느러미가 벽을 뚫지 않게 — 양옆 벽까지 남은 틈(cm)
+    const vox = c.vox, p = c.node.position, gx = Math.sin(c.h) * c.len * 0.2, gz = Math.cos(c.h) * c.len * 0.2, y = Math.max(0.03, p.y), gap = (sd) => Math.max(0, SP.sdf(p.x + gx + sd * Math.cos(c.h) * c.ht, y, p.z + gz - sd * Math.sin(c.h) * c.ht)) * 100;
+    vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 1, dist: c.dist, heading: c.h, bed: c.bottom, room: c.bottom ? null : [gap(1), gap(-1)], ...m }, dt);
     c.root.position.y = c.bottom ? 0 : -(vox.lie?.position.y ?? 0) * 0.01;
     c.node.rotation.set(c.pitch, c.h, c.roll);
   }
@@ -342,7 +350,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const p = c.node.position, float = c.T.bladder && !c.bottom && SP.waterY < 5;
     if (!c.deadT) { c.deadT = 0; dieBody(c); }
     c.deadT += dt;
-    if (c.bottom) return;
+    if (c.bottom) { pose(c, dt, { dead: true }); return; }
     const rT = float ? c.rollSeed * (Math.PI - 0.25) : c.rollSeed * Math.PI / 2;
     c.roll += clamp(rT - c.roll, -0.9 * dt, 0.9 * dt); c.pitch += (0 - c.pitch) * dt;
     const yT = float ? SP.waterY - c.hd * 0.55 + Math.sin(c.t * 1.2) * 0.002 : lerp(c.hd, c.ht, Math.abs(c.roll) / (Math.PI / 2)) + (lying ? 0.03 : 0);
@@ -378,21 +386,28 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
         if (it === 0 && deep > 0.004) { let d = wrap(B.h - A.h); if (Math.abs(d) > Math.PI / 2) d = wrap(d + Math.PI); const t = clamp(d, -0.05, 0.05); if (!A.f.dead) { A.h += t; A.spun += t; } if (!B.f.dead) { B.h -= t; B.spun -= t; } const up = A.node.position.y >= B.node.position.y ? 1 : -1; if (A.wp && B.wp) { A.wp.y = clamp(A.wp.y + up * 0.004, A.hd, Math.max(A.hd, Math.min(SP.waterY, 0.34) - A.hd)); B.wp.y = clamp(B.wp.y - up * 0.004, B.hd, Math.max(B.hd, Math.min(SP.waterY, 0.34) - B.hd)); } }
       }
       for (const c of list) {
-        if (c.bottom || c.hold) continue;
-        const P = spine(c), rl = Math.abs(Math.sin(c.roll)); let px = 0, py = 0, pz = 0, tw = 0;
+        if (c.hold) continue;
+        const P = spine(c), rl = c.bottom ? 1 : Math.abs(Math.sin(c.roll)); let px = 0, py = 0, pz = 0, tw = 0;
         P.forEach((q, i) => {
-          const w = wide(i, P.length), hv = lerp(c.hd, c.ht, rl) * w, hh = lerp(c.ht, c.hd, rl) * w; if (q.y < 0.001) q.y = 0.001;
+          const w = wide(i, P.length), hv = lerp(c.hd, c.ht, rl) * w, hh = lerp(c.ht, c.hd, rl) * w; if (c.bottom) q.y = lying ? 0.2 : 0.1; else if (q.y < 0.001) q.y = 0.001;   // 바닥 고기는 벽만 본다(누운 높이는 restY)
           SP.normal(q.x, q.y, q.z, false, nrm); const r = Math.abs(nrm.y) * hv + Math.sqrt(Math.max(0, 1 - nrm.y * nrm.y)) * hh, d = r - SP.sdf(q.x, q.y, q.z);
           if (d > 0) { const kx = nrm.x * d, ky = nrm.y * d, kz = nrm.z * d; if (Math.abs(kx) > Math.abs(px)) px = kx; if (Math.abs(ky) > Math.abs(py)) py = ky; if (Math.abs(kz) > Math.abs(pz)) pz = kz; const ax = q.x - c.node.position.x, az = q.z - c.node.position.z; tw += (az * kx - ax * kz) / (c.len * c.len * 0.4); }
-          const fy = hv - q.y; if (fy > py) py = fy;
+          if (c.bottom) return;
+          const fy = lerp(c.keel * (i ? 1 : 0.5), c.ht * w, rl) - q.y; if (fy > py) py = fy;   // 지느러미 끝까지 바닥 위
           if (SP.waterY < 5) { const over = q.y + hv * 0.5 - SP.waterY; if (over > 0 && py <= 0) py = Math.min(py, -over); }
         });
-        c.node.position.x += px; c.node.position.y += py; c.node.position.z += pz; const dh = clamp(tw, -0.1 - c.spun, 0.1 - c.spun); c.spun += dh; c.h += dh; c.node.rotation.y = c.h;
+        if (c.bottom) py = 0; c.node.position.x += px; c.node.position.y += py; c.node.position.z += pz; const dh = clamp(tw, -0.1 - c.spun, 0.1 - c.spun); c.spun += dh; c.h += dh; c.node.rotation.y = c.h;
       }
     }
   }
 
   // ── 바닥을 걷는 것 ──
+  /** 빨판이 붙을 자리는 통 안쪽 면까지만(세상 자리) — 넘기지 않으면 문어가 벽 너머를 짚어 팔이 통을 뚫었다 */
+  function inside(w) {
+    const l = world.worldToLocal(w.clone());
+    for (let q = 0; q < 2; q++) { const d = SP.sdf(l.x, l.y, l.z) - 0.012; if (d >= 0) break; SP.normal(l.x, l.y, l.z, false, nrm); l.x -= nrm.x * d; l.y -= nrm.y * d; l.z -= nrm.z * d; }
+    return world.localToWorld(l);
+  }
   function crawlStep(c, dt, S) {
     const f = c.f, p = c.node.position, oct = c.kind === 'octopus', snail = c.kind === 'snail';
     if (f.dead) { if (!c.deadT) { c.deadT = 1; dieBody(c); if (f.eaten && c.rig) c.rig.limbs.forEach((R, i) => { if (i % 2 || i > 5) R.joints[0].visible = false; }); } return; }
@@ -416,8 +431,8 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     c.h = c.tr + (c.vox.sideways ? Math.PI / 2 : 0); c.node.rotation.set(0, c.h, 0);
     c.rig?.undo();
     const walking = c.v > 0.002;
-    c.vox.anim(c.t, { walk: walking ? 1 : 0, swim: 0, startle: clamp(c.startle, 0, 1), water: 1, dist: c.dist, heading: c.h, floorY: p.y, grip: oct && !walking, coil: oct ? 0.5 : 0 }, dt);
-    if (c.rig) c.rig.solveLimbs(SP, world, false, null, 2, 0.35);
+    c.vox.anim(c.t, { walk: walking ? 1 : 0, swim: 0, startle: clamp(c.startle, 0, 1), water: 1, dist: c.dist, heading: c.h, floorY: p.y, grip: oct && !walking, coil: oct ? 0.5 : 0, surface: oct ? inside : undefined }, dt);
+    if (c.rig) c.rig.solveLimbs(SP, world, false, null, oct ? 8 : 2, oct ? 0 : 0.35);   // 문어 팔은 늦추지 않는다 — 늦춘 몫만큼 벽 밖에 남았다
   }
   function eatStep(c) {   // 먹힌 게 — 문어 몸 밑에 깔렸다가 빈 껍데기만 남는다
     const by = crit.get(c.f.by); if (by && by.f.fed > 0) { c.node.position.x += (by.node.position.x - c.node.position.x) * 0.3; c.node.position.z += (by.node.position.z - c.node.position.z) * 0.3; }
@@ -426,7 +441,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   // ── 장어 — 바닥 가까이 벽을 따라 돈다. 머리가 낸 길을 몸이 밟는다 ──
   function eelPath(s) {
     if (kind === 'net' || upright) { const r = 0.135; return [Math.sin(s / r) * r, Math.cos(s / r) * r]; }
-    const a = kind === 'trap' ? 0.15 : 0.168, b = kind === 'trap' ? 0.075 : 0.093, rc = Math.min(b, 0.075), sx = 2 * (a - rc), sz = 2 * (b - rc), arc = Math.PI / 2 * rc, per = 2 * sx + 2 * sz + 4 * arc; let q = ((s % per) + per) % per;
+    const a = kind === 'trap' ? 0.15 : 0.168, b = kind === 'trap' ? 0.055 : 0.093, rc = Math.min(b, 0.075), sx = 2 * (a - rc), sz = 2 * (b - rc), arc = Math.PI / 2 * rc, per = 2 * sx + 2 * sz + 4 * arc; let q = ((s % per) + per) % per;
     const seg = [[sx, (u) => [-(a - rc) + u, b]], [arc, (u) => [a - rc + Math.sin(u / rc) * rc, b - rc + Math.cos(u / rc) * rc]], [sz, (u) => [a, b - rc - u]], [arc, (u) => [a - rc + Math.cos(u / rc) * rc, -(b - rc) - Math.sin(u / rc) * rc]], [sx, (u) => [a - rc - u, -b]], [arc, (u) => [-(a - rc) - Math.sin(u / rc) * rc, -(b - rc) - Math.cos(u / rc) * rc]], [sz, (u) => [-a, -(b - rc) + u]], [arc, (u) => [-(a - rc) - Math.cos(u / rc) * rc, b - rc + Math.sin(u / rc) * rc]]];
     for (const [l, fn] of seg) { if (q <= l) return fn(q); q -= l; } return seg[0][1](0);
   }
@@ -444,7 +459,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (c.f.dead) { if (!c.deadT) { c.deadT = 1; dieBody(c); } return; }
     c.startle = Math.max(0, c.startle - dt); c.timer -= dt; if (c.timer <= 0) { c.timer = 2 + rng() * 5; c.go = rng() < 0.55 ? 1 : 0; }
     const v = ((c.go ? 0.05 : 0) + c.startle * 0.2) * clamp(c.f.vigor / 60, 0.25, 1) * ([...crit.values()].some((o) => { const [x, z] = eelPath(c.s + 0.045); return o.r && !o.f.eaten && Math.hypot(o.node.position.x - x, o.node.position.z - z) < o.r + 0.02; }) ? 0 : 1); c.v += (v - c.v) * (1 - Math.exp(-dt * 3));
-    c.s += c.v * dt; c.dist += c.v * dt * 100; eelPut(c, dt, { walk: c.v > 0.004 ? 1 : 0, startle: c.startle * 0.5 });
+    c.s += c.v * dt; c.dist += c.v * dt * 100; eelPut(c, dt, { walk: c.v > 0.004 ? 1 : 0, startle: c.startle * (lying ? 0.15 : 0.5) });
   }
   // ── 갑오징어 — 떠서 지느러미로 천천히, 놀라면 뒤로 ──
   function cuttleStep(c, dt, S) {
@@ -486,13 +501,13 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
 
   // ── 집어 든 것 — 어둡게 깐 위에 크게 ──
   const holdS = new THREE.Scene(), holdG = new THREE.Group(); holdS.add(holdG); holdS.add(new THREE.HemisphereLight(0xeef4f6, 0x4a463c, 0.95)); { const s2 = new THREE.DirectionalLight(0xfff2dc, 0.7); s2.position.set(0.5, 1.2, 0.9); holdS.add(s2); }
-  const holdCam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10); let held = null, hyaw = 0.4, hpit = 0.2;
+  const holdCam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10); let held = null, frame = null, hyaw = 0.4, hpit = 0.2;
   const veilS = new THREE.Scene(), veilC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); veilS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b1216, transparent: true, opacity: 0.62, depthTest: false })));
-  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; }
+  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; heldStep(1 / HZ); frame = c.kind === 'eel' ? { x: 0, y: 0, z: 0, d: c.len / 2 / Math.tan(holdCam.fov * Math.PI / 360) / 0.84 } : holdFrame(THREE, c.node, { fov: holdCam.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 }); }   // 매달린 장어는 흔들리므로 몸길이로
   function putBack() { if (!held) return; const c = held; held = null; c.hold = false; world.add(c.node); c.node.position.copy(c.back); c.v = 0; c.startle = c.f.dead ? 0 : 0.8; if (c.kind === 'eel') eelPut(c, 1 / 60, {}); }   // 매달렸던 몸을 곧바로 눕힌다(죽은 장어는 다시 움직이지 않아 선 채로 남았다)
   function heldStep(dt) {
     const c = held; c.t += dt; const vig = c.f.vigor / 100, burst = !c.f.dead && Math.sin(c.t * 1.7) > 0.2 ? vig : 0;
-    if (c.kind === 'fish') { if (!c.f.dead) c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst, water: 1, dist: 0, heading: 0 }, dt); c.root.position.y = -(c.vox.lie?.position.y ?? 0) * 0.01; }
+    if (c.kind === 'fish') { if (!c.f.dead) c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst, water: 1, dist: 0, heading: 0, gasp: 1, breath: 0.8 }, dt); c.root.position.y = -(c.vox.lie?.position.y ?? 0) * 0.01; }
     else if (!c.f.dead || c.kind === 'eel') c.vox.anim(c.t, { walk: 0, swim: 0, startle: burst * 0.6, water: 0, held: true, limp: c.f.dead, dist: c.dist, heading: 0 }, dt);   // 죽은 장어는 손에서 축 늘어진다
   }
 
@@ -531,13 +546,13 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const s = `${view.yaw.toFixed(3)} ${view.pitch.toFixed(3)} ${view.zoom.toFixed(3)} ${hyaw.toFixed(3)} ${hpit.toFixed(3)} ${!!held}`; if (!moved && s === sig) return false; sig = s;
     placeCam(); renderer.clear(); renderer.render(scene, cam);
     if (held) {
-      renderer.render(veilS, veilC); renderer.clearDepth(); const R = held.kind === 'octopus' ? held.f.cm * 0.03 : held.kind === 'eel' ? held.len * 0.6 : held.kind === 'crab' ? held.f.cm * 0.012 : held.len * 0.62, d = R / Math.tan(0.262) / 1.05;
-      holdCam.position.set(Math.sin(hyaw) * Math.cos(hpit) * d, Math.sin(hpit) * d, Math.cos(hyaw) * Math.cos(hpit) * d); holdCam.lookAt(0, 0, 0); renderer.render(holdS, holdCam);
+      renderer.render(veilS, veilC); renderer.clearDepth(); const { x, y, z, d } = frame;
+      holdCam.position.set(x + Math.sin(hyaw) * Math.cos(hpit) * d, y + Math.sin(hpit) * d, z + Math.cos(hyaw) * Math.cos(hpit) * d); holdCam.lookAt(x, y, z); renderer.render(holdS, holdCam);
     }
     return true;
   }
   return {
-    canvas: renderer.domElement, SP, crit, world, add: addCreature, render, pick, scare, hold, putBack,
+    canvas: renderer.domElement, holdCam, SP, crit, world, add: addCreature, render, pick, scare, hold, putBack,
     get holding() { return held?.f.uid ?? null; },
     remove(uid) { const c = crit.get(uid); if (!c) return; if (held === c) held = null; c.node.parent?.remove(c.node); crit.delete(uid); },
     rotate(dx, dy) { if (held) { hyaw -= dx * 0.012; hpit = clamp(hpit + dy * 0.01, -1.3, 1.3); } else { view.yaw -= dx * 0.008; view.pitch = clamp(view.pitch + dy * 0.006, VIEW.p0, VIEW.p1); } },
