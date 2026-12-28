@@ -8,7 +8,7 @@
  *  - 어종군 표는 core 한 곳(`butcheryArtFamily`) — 유도선 세트와 도마 그림이 같은 표를 본다
  */
 import { describe, it, expect } from 'vitest';
-import { ButcheryProcess, remapGuidePoint } from './ButcheryProcess.js';
+import { ButcheryProcess, invertGuideRemap, remapGuidePoint } from './ButcheryProcess.js';
 import type { GuideFrameRemap } from './ButcheryProcess.js';
 import {
   getButcheryProfile, BUTCHERY_IMPLEMENTED_SPECIES, butcheryArtFamily, canButcherSpecies, getButcheryFamily,
@@ -137,5 +137,19 @@ describe('313 — 손질 어종 확대 · 작은 생선 공정 · 어종 그림 
       const r = runPerfect(id, m);
       expect(r.ok, `${id} ${r.why} ${r.done}/${r.count}`).toBe(true);
     }
+  });
+
+  it('412(2) 머리가 오른쪽인 그림(폭이 음수인 rect)이면 선이 좌우로 뒤집히고 도마는 반대로 선다', () => {
+    const at = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 }, m: GuideFrameRemap = { from: at, to: { ...at, x: 0.9, w: -0.8 } };
+    const a = new ButcheryProcess(getButcheryProfile('flounder'), 1), b = new ButcheryProcess(getButcheryProfile('flounder'), 1, { guideFrame: m });
+    const st = (p: ButcheryProcess, id: string) => p.stageList.find((s) => s.id === id)!;
+    st(b, 'flat_head_scut').cut!.guidePath.forEach((q, i) => {
+      const o = st(a, 'flat_head_scut').cut!.guidePath[i]!;
+      expect(q.x).toBeCloseTo(1 - o.x, 2); expect(q.y).toBeCloseTo(o.y, 2);
+      expect(remapGuidePoint(q, invertGuideRemap(m)).x).toBeCloseTo(o.x, 2);
+    });
+    expect([a, b].map((p) => st(p, 'flat_belly_up_score').rotationRequired)).toEqual([90, 270]);
+    const r = runPerfect('flounder', m);
+    expect(r.ok, `${r.why} ${r.done}/${r.count}`).toBe(true);
   });
 });

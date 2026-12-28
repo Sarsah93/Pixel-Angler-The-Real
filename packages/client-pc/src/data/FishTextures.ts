@@ -103,7 +103,7 @@ export const FISH_TEXTURE: Record<string, string> = {
 
 /**
  * 410(5) 머리가 오른쪽인 카드 — 「좌광우도」(배를 내 쪽에 두고 보면 넙치는 눈이 왼쪽 · 도다리와 문치가자미는 오른쪽).
- * 원본(`food assets/fish/`)은 도마 규칙대로 머리 왼쪽이고, `tools/fish_cards.cjs`가 카드 · 아이콘만 뒤집어 굽는다. 3D 몸은 `fp3d/voxCreatures` `FLAT_EYES`의 right.
+ * 원본(`food assets/fish/`)은 머리 왼쪽이고, `tools/fish_cards.cjs`가 카드 · 아이콘을 뒤집어 굽는다. 손질 도마는 `isHeadRight`로 그릴 때 뒤집는다(412(2)). 3D 몸은 `fp3d/voxCreatures` `FLAT_EYES`의 right.
  */
 export const FISH_HEAD_RIGHT_FILES: readonly string[] = ['flounder.png', 'frog_flounder.png'];
 
@@ -265,4 +265,9 @@ export function resolveFishTexture(speciesId: string, lengthCm: number, sex: 'M'
     return sex === 'M' ? 'fish_rainbow_wrasse_male' : 'fish_rainbow_wrasse_female';
   }
   return FISH_TEXTURE[speciesId];
+}
+
+/** 412(2) 머리가 오른쪽인 어종인가(도다리 · 문치가자미) */
+export function isHeadRight(speciesId: string): boolean {
+  return FISH_HEAD_RIGHT_FILES.includes(FISH_IMAGE_FILES[FISH_TEXTURE[speciesId] ?? ''] ?? '');
 }

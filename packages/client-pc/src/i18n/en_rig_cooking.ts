@@ -217,6 +217,7 @@ export const EN_RIG_COOKING: Record<string, string> = {
   '[상하 뒤집기] 필요 — V 또는 버튼': '[Flip top/bottom] needed — press V or the button',
   '[좌우(F)] + [상하(V)] 뒤집기 필요': 'Flip both [left/right (F)] and [top/bottom (V)]',
   '[90° 회전] 필요 — R (반대: Shift+R)': '[Rotate 90°] needed — R (reverse: Shift+R)',
+  '[90° 회전] 필요 — Shift+R (반대: R)': '[Rotate 90°] needed — Shift+R (reverse: R)',
   '필렛 뷰 전환 필요': 'Switch to the fillet view',
   '두족류는 공정에 맞춰 자동으로 배치됩니다': 'Cephalopods are laid out automatically to match each step.',
   '빗나갔습니다 — 눈 뒤 지점을 다시 탭하세요': 'Missed — tap the spot behind the eye again.',

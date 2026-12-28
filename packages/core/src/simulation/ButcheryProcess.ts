@@ -290,6 +290,7 @@ export interface GuideColumnProfile { top: number[]; bot: number[]; }
  *  어종군 그림 그 열에서 살 높이의 몇 % 자리였는지를 어종 그림 같은 열 살 높이의 같은 %로.
  *  rect 비례만 쓰면 꼬리가 뾰족한 어종 필렛에서 꼬리 쪽 선(박피 손잡이 · 당기기)이 살 밖으로 나갔다(316 참돔 46%).
  *  살 높이 비율은 0~100%로 묶는다(살 밖 점은 살 경계로) — 열 실루엣은 이웃 열과 묶어 둥근 끝 열에서 튀지 않게(client `columnProfile`).
+ * 412(2) — `to.w`가 음수면 좌우로 뒤집은 그림이다(x = 그림 오른쪽 끝). 도다리 · 문치가자미처럼 머리가 오른쪽인 넙치류.
  */
 export interface GuideFrameRemap { from: GuideNormRect; to: GuideNormRect; fromCols?: GuideColumnProfile; toCols?: GuideColumnProfile; }
 
@@ -305,7 +306,7 @@ function colSpan(c: GuideColumnProfile, u: number): { t: number; b: number } | u
 
 /** 313 — 점 하나를 그림 rect 대 rect 비례로 옮긴다(316 — 열 실루엣이 있으면 세로는 살 높이 비례) */
 export function remapGuidePoint(p: CutPoint, m: GuideFrameRemap | undefined): CutPoint {
-  if (!m || m.from.w <= 0 || m.from.h <= 0) return p;
+  if (!m || !m.from.w || m.from.h <= 0) return p;
   const r = (v: number): number => Math.round(v * 1000) / 1000;
   const u = (p.x - m.from.x) / m.from.w;
   let v = (p.y - m.from.y) / m.from.h;
@@ -727,7 +728,7 @@ function resolveGuideSet(
 /**
  * 넙치류(flat) 다섯장뜨기 가이드 좌표 — 도마 rect 정규화 (근사 기본값, dev F9 실측 예정).
  * 뷰 규칙: BASE = 등면(어두운 면) 위 / FLIP = 배면(흰 면) 위 — **둘 다 머리 왼쪽**
- * (납작한 생선을 장축 기준으로 뒤집으므로 좌우 미러 없음).
+ * (납작한 생선을 장축 기준으로 뒤집으므로 좌우 미러 없음). 도다리 · 문치가자미는 `guideFrame`이 통째로 좌우를 뒤집는다.
  */
 const FLAT_GUIDE = {
   /** 시메 — 눈 뒤 뇌 지점 (등면 좌상단). F9 실측 2026-08-05 */
@@ -853,6 +854,8 @@ function resolveFlatGuide(speciesId: string, m: GuideFrameRemap | undefined): Fl
  */
 function buildFlatStages(profile: ButcheryProfile, opts?: ButcheryStageOptions): ButcheryStage[] {
   const F = resolveFlatGuide(profile.speciesId, opts?.guideFrame);
+  // 포 뜨기는 꼬리를 아래로 세운다 — 머리가 오른쪽인 그림은 반대로 돌린다(412(2))
+  const upright: BoardRotation = (opts?.guideFrame?.to.w ?? 1) < 0 ? 270 : 90;
   const stages: ButcheryStage[] = [];
 
   stages.push({
@@ -922,19 +925,19 @@ function buildFlatStages(profile: ButcheryProfile, opts?: ButcheryStageOptions):
     const p = `flat_${side}_${half}`;
     stages.push({
       id: `${p}_score`, label: `${sideKo} ${halfKo} — 경계 칼길 (1/3)`, orientation: ori, primitive: 'guided_cut',
-      rotationRequired: 90,
+      rotationRequired: upright,
       guide: '꼬리에서 머리 방향으로 지느러미(엔가와) 경계를 따라 칼길을 내세요 (칼날 위쪽)',
       cut: cut(`${p}_score`, ori, score, { tolerance: 0.09 }),
     });
     stages.push({
       id: `${p}_sep1`, label: `${sideKo} ${halfKo} — 살·뼈 분리 (2/3)`, orientation: ori, primitive: 'guided_cut',
-      rotationRequired: 90,
+      rotationRequired: upright,
       guide: '머리에서 꼬리로 — 만들어둔 칼길을 따라 살과 뼈를 더 깊이 가르세요',
       cut: cut(`${p}_sep1`, ori, sep1, { strong: true, tolerance: 0.1 }),
     });
     stages.push({
       id: `${p}_sep2`, label: `${sideKo} ${halfKo} — 필렛 분리 (3/3)`, orientation: ori, primitive: 'guided_cut',
-      rotationRequired: 90,
+      rotationRequired: upright,
       guide: '거의 중앙선까지 — 칼끝이 중앙선 칼집에 닿게 갈라 필렛을 떠내세요',
       cut: cut(`${p}_sep2`, ori, sep2, { strong: true, tolerance: 0.1 }),
       yieldsFillet: true,
@@ -944,7 +947,7 @@ function buildFlatStages(profile: ButcheryProfile, opts?: ButcheryStageOptions):
   // ── 배쪽(흰 면·FLIP) 먼저 — 위(내장 위치)/아래 2장. 내장 제거 스테이지 없음(머리와 동반) ──
   stages.push({
     id: 'flat_belly_center', label: '배쪽 — 중앙선 칼집', orientation: 'FLIP', primitive: 'guided_cut',
-    rotationRequired: 90,
+    rotationRequired: upright,
     guide: '머리 경계에서 꼬리까지 몸통 중앙(척추선)을 따라 칼집을 넣으세요',
     cut: cut('flat_belly_center', 'FLIP', F.center, { tolerance: 0.07 }),
   });
@@ -954,7 +957,7 @@ function buildFlatStages(profile: ButcheryProfile, opts?: ButcheryStageOptions):
   // ── 등쪽(어두운 면·BASE) — 동일 구조 2장 ──
   stages.push({
     id: 'flat_back_center', label: '등쪽 — 중앙선 칼집', orientation: 'BASE', primitive: 'guided_cut',
-    rotationRequired: 90,
+    rotationRequired: upright,
     guide: '뒤집어 등면도 중앙(척추선)을 따라 칼집을 넣으세요',
     cut: cut('flat_back_center', 'BASE', F.center, { tolerance: 0.07 }),
   });

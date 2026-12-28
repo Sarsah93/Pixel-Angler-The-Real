@@ -422,6 +422,9 @@ async function install(P) {
   console.log(`${path.relative(ROOT, DEST)}에 ${n}장 → 이제 node tools/gemini_trim_art.cjs --bake`);
 }
 
+/** 머리가 오른쪽인 어종(FishTextures.ts `FISH_HEAD_RIGHT_FILES`) */
+const HEAD_RIGHT = new Set([...(fs.readFileSync(path.join(ROOT, 'packages/client-pc/src/data/FishTextures.ts'), 'utf8').match(/FISH_HEAD_RIGHT_FILES[^=]*=\s*\[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([^']+)\.png'/g)].map((m) => m[1]));
+
 // ── 굽기 — 게임 아이콘(긴 변 192px · 한 칸 = 1px) + 목록 TS ──
 function bake() {
   fs.mkdirSync(PUB, { recursive: true });
@@ -434,7 +437,8 @@ function bake() {
       if (!fs.existsSync(src)) continue;
       const dst = path.join(PUB, `${k}_${id}.png`);
       // 원본은 격자 4px + 둘레 4px 여백 — 여백을 떼고 1/4로(점 표본 = 칸 색 그대로)
-      execFileSync('convert', [src, '-shave', '4x4', '-filter', 'point', '-resize', '25%', '-strip', `PNG32:${dst}`]);
+      // 412(2) — 도다리 · 문치가자미는 머리가 오른쪽이다(카드 · 도마와 같은 표)
+      execFileSync('convert', [src, '-shave', '4x4', '-filter', 'point', '-resize', '25%', ...(HEAD_RIGHT.has(id) ? ['-flop'] : []), '-strip', `PNG32:${dst}`]);
       bytes += fs.statSync(dst).size; n++;
       (have[id] ??= []).push(k);
     }

@@ -50,6 +50,7 @@ import { DraggablePanel, applyScreenFixed } from './DraggablePanel.js';
 import { GuideTour, maybeStartTour, type TourOptions } from './GuideTour.js';
 import { fitTextHeight, clampTextWidth } from './TextFit.js';
 import { getFishColors } from './FishTemplateRenderer.js';
+import { isHeadRight } from '../data/FishTextures.js';
 import { trimHeadIconKey, trimSpineIconKey, trimKamaIconKey, trimFleshIconKey, trimKamaMeatIconKey, ensureTintedFillet } from './TrimPartIcons.js';
 import { drawPixelButcherFish, butcherSpritesFor, computeFishFrame, butcherFamilyOf, butcherGuideFrame, butcherFilletFrames, butcherPinLine, butcherTailLines, butcherVariantFrame, BUTCHER_FISH_W0, BUTCHER_FISH_H0, type ButcherIndividual, type PixelFishState } from './PixelButcherFish.js';
 import { speciesFilletIconKey } from './FilletSpeciesIcons.js';
@@ -858,7 +859,7 @@ export class ButcheryPanel extends DraggablePanel {
     }
     this.process.rotate(dir);
     playSfx('flip', { pitch: 1.3, gain: 0.6 });
-    this.flash(`도마 배치: ${ROTATION_LABEL[this.process.rotation]}`, true);
+    this.flash(`도마 배치: ${this.rotLabel(this.process.rotation)}`, true);
     this.refresh();
   }
 
@@ -904,7 +905,7 @@ export class ButcheryPanel extends DraggablePanel {
   private taskDone(taskId: string): boolean { return this.doneTasks.has(taskId); }
 
   /**
-   * 방향 라벨 — 넙치류는 뒤집어도 머리가 왼쪽 그대로라 원형어 라벨('머리 오른쪽')이 맞지 않는다.
+   * 방향 라벨 — 넙치류는 뒤집어도 머리가 같은 쪽이라 원형어 라벨('머리 오른쪽')이 맞지 않는다.
    * flat: BASE = 등면(어두운 면) / FLIP = 배면(흰 면).
    */
   private orientLabel(o: ButcheryOrientation): string {
@@ -915,6 +916,11 @@ export class ButcheryPanel extends DraggablePanel {
       if (o === 'FLIP') return '배면 (흰 면 위)';
     }
     return orientationLabel(o);
+  }
+
+  /** 도마 배치 이름 — 라벨 표는 머리 왼쪽 생선 기준이라 도다리 · 문치가자미는 반 바퀴 옮겨 읽는다(412(2)) */
+  private rotLabel(r: BoardRotation): string {
+    return ROTATION_LABEL[isHeadRight(this.process.profile.speciesId) ? ((r + 180) % 360) as BoardRotation : r];
   }
 
   /** 섹션 진입 — 선형 섹션은 첫 미완료 작업 자동 선택, 자유 섹션은 선택 대기 */
@@ -3015,9 +3021,10 @@ export class ButcheryPanel extends DraggablePanel {
    * (자동 뒤집기 폐지 후 "왜 아무것도 안 되지" 먹통 체감을 막는 장치)
    */
   private drawFlipNeededHint(stage: ButcheryStage): void {
+    const want = stage.rotationRequired ?? 0;
     // 회전 어긋남이 우선 — 뒤집기로는 도달할 수 없는 자세라 먼저 안내한다
     const need = !this.process.rotationOk()
-      ? `[90° 회전] 필요 — R (반대: Shift+R)`
+      ? ((want - this.process.rotation + 360) % 360 === 270 ? '[90° 회전] 필요 — Shift+R (반대: R)' : '[90° 회전] 필요 — R (반대: Shift+R)')
       : this.flipHintFor(this.process.orientation, stage.orientation);
     const g = this.guideG;
     const cx = this.fishX + this.fishW / 2, cy = this.fishY + this.fishH / 2;
@@ -3025,10 +3032,9 @@ export class ButcheryPanel extends DraggablePanel {
     g.fillRoundedRect(cx - 186, cy - 28, 372, 56, 8);
     g.lineStyle(2, 0xffd257, 0.95);
     g.strokeRoundedRect(cx - 186, cy - 28, 372, 56, 8);
-    const want = stage.rotationRequired ?? 0;
     const sub = this.process.rotationOk()
       ? `${this.orientLabel(stage.orientation)} 상태에서 손질합니다`
-      : `${ROTATION_LABEL[want]} 배치에서 손질합니다`;
+      : `${this.rotLabel(want)} 배치에서 손질합니다`;
     const t = this.scene.add.text(cx, cy, `${need}\n${sub}`, {
       fontFamily: '"Noto Sans KR", sans-serif', fontSize: '13px', color: '#ffd257',
       fontStyle: 'bold', align: 'center', lineSpacing: 4,
@@ -4435,8 +4441,8 @@ export class ButcheryPanel extends DraggablePanel {
         const rotWant = this.process.stage?.rotationRequired ?? 0;
         const rotOk = this.process.rotation === rotWant;
         mkText(sx, this.contentTop + 240,
-          rotOk ? `배치: ${ROTATION_LABEL[this.process.rotation]}`
-            : `배치 필요: ${ROTATION_LABEL[rotWant]} — R로 회전`,
+          rotOk ? `배치: ${this.rotLabel(this.process.rotation)}`
+            : `배치 필요: ${this.rotLabel(rotWant)} — ${rotWant === 270 ? 'Shift+R' : 'R'}로 회전`,
           11, rotOk ? '#949CAB' : '#ffd257', !rotOk);
       }
       if (filletView) {

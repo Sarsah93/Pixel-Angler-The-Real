@@ -20,7 +20,7 @@ import {
 } from '../data/PixelFishSprites.js';
 import { HALIBUT_DARK, HALIBUT_WHITE, FLAT_SPECIES_SPRITES } from '../data/PixelFishFlat.js';
 import { SPECIES_WHOLE } from '../data/PixelFishSpecies.js';
-import { isStripelessMale } from '../data/FishTextures.js';
+import { isHeadRight, isStripelessMale } from '../data/FishTextures.js';
 import { FISH_STAGE_SPRITES } from '../data/PixelFishStages.js';
 import { FISH_VIEW_SPRITES } from '../data/PixelFishViews.js';
 import { FILLET_SPECIES_SPRITES, FILLET_SPECIES_ALIAS } from '../data/PixelFilletSpecies.js';
@@ -198,6 +198,8 @@ export interface ButcherSpriteSet {
    *  (납작한 생선을 장축 기준으로 뒤집으므로 머리는 항상 왼쪽).
    */
   flat?: boolean;
+  /** 412(2) 도다리 · 문치가자미 — 머리가 오른쪽(`whole` · `flatWhite`는 이미 뒤집은 그림) */
+  headRight?: boolean;
   /** 넙치류 배면(흰 면) 스프라이트 */
   flatWhite?: PixelFishSprite;
   /** 316 — 어종 id(어종 필렛 그림 조회 — `speciesFilletSprite`) */
@@ -238,19 +240,28 @@ export function butcherSpritesFor(speciesId: string, indiv?: ButcherIndividual):
   }
   if (fam === 'halibut') {
     // 313 — 넙치류도 어종마다 등면 · 배면을 굽는다(`FLAT_SPECIES_SPRITES` — 광어 = HALIBUT_*)
-    const flat = FLAT_SPECIES_SPRITES[speciesId];
+    const flat = FLAT_SPECIES_SPRITES[speciesId], headRight = isHeadRight(speciesId);
+    const facing = (s: PixelFishSprite): PixelFishSprite => (headRight ? mirroredSprite(s) : s);
     return {
-      whole: flat?.dark ?? HALIBUT_DARK, fillet: FISH_FILLET,
+      whole: facing(flat?.dark ?? HALIBUT_DARK), fillet: FISH_FILLET, headRight,
       // 어종 그림이 있으면 실색 그대로 / 없으면(새 넙치류) 광어 그림에 어종 색 약한 틴트
       nativeColor: !!flat || speciesId === 'flatfish',
       wholeNative: !!flat,
-      familyKey: 'halibut', flat: true, flatWhite: stainedWhite(speciesId, flat?.white ?? HALIBUT_WHITE, indiv?.stain ?? 0), speciesId,
+      familyKey: 'halibut', flat: true, flatWhite: facing(stainedWhite(speciesId, flat?.white ?? HALIBUT_WHITE, indiv?.stain ?? 0)), speciesId,
     };
   }
   return {
     whole: own ?? FISH_WHOLE, fillet: FISH_FILLET,
     nativeColor: false, wholeNative: !!own, familyKey: 'bream', speciesId,
   };
+}
+
+const mirrorCache = new WeakMap<PixelFishSprite, PixelFishSprite>();
+/** 좌우로 뒤집은 그림 */
+function mirroredSprite(s: PixelFishSprite): PixelFishSprite {
+  let m = mirrorCache.get(s);
+  if (!m) mirrorCache.set(s, m = { ...s, rows: s.rows.map((r) => [...r].reverse().join('')) });
+  return m;
 }
 
 const stainedCache = new Map<string, PixelFishSprite>();
@@ -462,11 +473,12 @@ export function butcherGuideFrame(
   const ref = familyReferenceWhole(sprites.familyKey);
   const geom = { x: 0, y: 0, w: boardW, h: boardH };
   const a = computeFishFrame(ref, geom), b = computeFishFrame(sprites.whole, geom);
-  if (a.ox === b.ox && a.oy === b.oy && a.dw === b.dw && a.dh === b.dh) return undefined;
+  if (!sprites.headRight && a.ox === b.ox && a.oy === b.oy && a.dw === b.dw && a.dh === b.dh) return undefined;
   const norm = (f: PixelFishFrame): { x: number; y: number; w: number; h: number } => ({
     x: f.ox / boardW, y: f.oy / boardH, w: f.dw / boardW, h: f.dh / boardH,
   });
-  return { from: norm(a), to: norm(b) };
+  const to = norm(b);
+  return { from: norm(a), to: sprites.headRight ? { ...to, x: to.x + to.w, w: -to.w } : to };
 }
 
 /**
@@ -903,7 +915,8 @@ export interface FlatSideState {
 
 /**
  * 넙치류(다섯장뜨기) 도마 렌더 (2026-08-05) — 탑뷰 고정:
- *  BASE = 등면(어두운 면) / FLIP = 배면(흰 면) — 머리 항상 왼쪽 (좌우 미러 없음).
+ *  BASE = 등면(어두운 면) / FLIP = 배면(흰 면) — 뒤집어도 머리는 같은 쪽이다. 도다리 · 문치가자미는 머리가 오른쪽(`headRight`)이고,
+ *  그림과 유도선은 이미 뒤집혀 들어온다. 아래 오버레이만 머리 왼쪽 자리로 셈하고 그릴 때 `px`가 뒤집는다.
  *  머리 S자 절단은 headCutPath(erase)로 실제 절단선을 따라 지워진다 (55차 메커니즘 재사용).
  *  포 뜨기 진행은 오버레이 — 중앙선/경계 칼길(어두운 선) → 떠낸 자리(분홍 살+갈비살 결) 노출.
  */
@@ -945,10 +958,11 @@ function drawFlatFish(
   const spr = o === 'FLIP' ? (sprites.flatWhite ?? sprites.whole) : sprites.whole;
   const frame = computeFishFrame(sprites.whole, geom);
   const erase: FishPoly[] = [];
+  const right = !!sprites.headRight, side = (x: number): number => (right ? 1 - x : x);
   if (state.headOff) {
-    // 넙치류는 뒤집어도 머리가 왼쪽 그대로 — 미러 없이 같은 S 절단선을 쓴다
-    const poly = state.headCutPath ? headErasePoly(state.headCutPath, true) : null;
-    erase.push(poly ?? [{ x: -0.4, y: -0.4 }, { x: 0.30, y: -0.4 }, { x: 0.30, y: 1.4 }, { x: -0.4, y: 1.4 }]);
+    // 넙치류는 뒤집어도 머리가 같은 쪽 — 앞뒤 면이 같은 S 절단선을 쓴다
+    const poly = state.headCutPath ? headErasePoly(state.headCutPath, !right) : null;
+    erase.push(poly ?? [{ x: -0.4, y: -0.4 }, { x: 0.30, y: -0.4 }, { x: 0.30, y: 1.4 }, { x: -0.4, y: 1.4 }].map((p) => ({ x: side(p.x), y: p.y })));
   }
   const drawn = drawSprite(g, spr, geom, false, false, sprites.nativeColor ? null : tint, 0.22,
     { frame, erase: erase.length ? erase : undefined });
@@ -960,13 +974,13 @@ function drawFlatFish(
     const PHI = 0.6180339887, G2 = 0.7548776662;
     for (let i = 0; i < 26; i++) {
       const fx = ((i + 1) * PHI) % 1, fy = ((i + 1) * G2) % 1;
-      g.fillCircle(drawn.x + drawn.w * (0.3 + fx * 0.45), drawn.y + drawn.h * (0.2 + fy * 0.6), 1.5);
+      g.fillCircle(drawn.x + drawn.w * side(0.3 + fx * 0.45), drawn.y + drawn.h * (0.2 + fy * 0.6), 1.5);
     }
   }
   if (!fs) return;
 
   // ── 다섯장뜨기 오버레이 (프레임 정규화 좌표 → 화면 px) ──
-  const px = (x: number): number => drawn.x + x * drawn.w;
+  const px = (x: number): number => drawn.x + side(x) * drawn.w;
   const py = (y: number): number => drawn.y + y * drawn.h;
   /**
    * 머리쪽 개방 한계 = **머리 S컷 절단면 곡선** (사용자 지시 2026-08-07 — "열려지는 부분을
@@ -975,7 +989,7 @@ function drawFlatFish(
    * 삼고, 각 컬럼의 y 스팬을 절단면 몸통 쪽(cutX(y) ≤ x)으로 클리핑한다 — 4개 포 전부 공통.
    */
   const hcp = state.headOff && state.headCutPath && state.headCutPath.length >= 2
-    ? state.headCutPath : null;
+    ? state.headCutPath.map((p) => ({ x: side(p.x), y: p.y })) : null;
   const hcpMinX = hcp ? Math.min(...hcp.map((p) => p.x)) : 0;
   const hcpMaxX = hcp ? Math.max(...hcp.map((p) => p.x)) : 0;
   /** S컷 절단면의 y→x (경로는 위→아래 y 단조 — FLAT_GUIDE.headScut) */
@@ -1059,7 +1073,7 @@ function drawFlatFish(
    *  live 엔벌로프: **칼이 지나간 길이 구간만** 다음 깊이로 열린다 (두더지 연출) +
    *  칼 위치에 국소 들림(bump).
    */
-  const live = fs.live;
+  const live = fs.live && { ...fs.live, xFrom: side(fs.live.xFrom), xKnife: side(fs.live.xKnife) };
   const depthAt = (upper: boolean, x: number): number => {
     let d = upper ? fs.upDepth : fs.dnDepth;
     if (live && (live.half === 'up') === upper) {
