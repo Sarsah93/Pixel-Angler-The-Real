@@ -6,7 +6,7 @@
  *  `node tools/tackle_cards.cjs --only <파일>`이 카드 · 아이콘으로 굽는다. 나중에 그린 그림이 오면 같은 파일 이름으로 덮는다.
  *
  *  사용: node tools/trap_art_from3d.cjs spring:trap_spring.png cuttle:trap_cuttle.png
- *  (모양 = trapPeek3d의 trap 값 — crab · drum · spring · shrimp · eel · fish · pot · pvc · cuttle)
+ *  (모양 = trapPeek3d의 trap 값 — crab · drum · spring · shrimp · eel · fish · pot · pvc · cuttle · 추는 sinker_stone · sinker_brick · sinker_lead)
  */
 'use strict';
 const fs = require('fs');
@@ -26,7 +26,16 @@ function resolvePlaywright() {
 const PAGE = `<!doctype html><meta charset=utf-8><body style="margin:0;background:transparent"><script type=module>
 import * as THREE from '/node_modules/three/build/three.module.js';
 import { createTrapPeek } from '/src/fp3d/trapPeek3d.mjs';
+import { buildTrapSinker } from '/src/fp3d/trapSinker3d.mjs';
+/** 추 하나 — 비스듬히 위에서 */
+const sinkerShot = (kind) => {
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setSize(480, 360, false); r.setClearColor(0, 0);
+  const s = new THREE.Scene(), { group, half } = buildTrapSinker(THREE, kind), cam = new THREE.PerspectiveCamera(24, 4 / 3, 0.02, 5), d = half[0] * 6.2;
+  s.add(group, new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85)); const sun = new THREE.DirectionalLight(0xfff2dc, 0.8); sun.position.set(0.6, 1.4, 0.8); s.add(sun);
+  cam.position.set(d * 0.42, half[1] + d * 0.55, d * 0.72); cam.lookAt(0, half[1] * 0.9, 0); r.render(s, cam); return r.domElement.toDataURL('image/png');
+};
 window.__shot = (trap) => {
+  if (trap.startsWith('sinker_')) return sinkerShot(trap.slice(7));
   const api = createTrapPeek({ THREE, w: 480, h: 360, trap, items: [], bare: true });
   api.rotate(-20, -12);
   api.render(0.016);

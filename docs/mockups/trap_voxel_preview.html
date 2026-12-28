@@ -1,6 +1,6 @@
 <!-- 통발 복셀 시안 원본(아티팩트 https://claude.ai/artifact/K1F8W4t7fLttNG4jYCWfwZ) — play/ 모듈은 packages/client-pc/src/fp3d/*.mjs 사본 -->
 <title>통발 복셀 시안</title>
-<meta name="claude:search" content="게임 속 통발 창과 복셀 바다 생물을 직접 만져 보는 시안입니다. 통발을 골라 문을 열고 선별 바구니에 쏟은 뒤, 게 · 문어 · 새우 · 장어 · 물고기를 집어 돌려 봅니다. 아래에서는 생물 한 마리씩 쉬기 · 걷기 · 헤엄 · 놀람 동작을 봅니다. 픽셀 3D 게임 미리보기입니다.">
+<meta name="claude:search" content="게임 속 통발 창과 복셀 바다 생물을 직접 만져 보는 시안입니다. 통발을 골라 들어온 입구로 선별 바구니에 쏟은 뒤, 게 · 문어 · 새우 · 장어 · 물고기를 집어 돌려 봅니다. 아래에서는 생물 한 마리씩 쉬기 · 걷기 · 헤엄 · 놀람 동작을 봅니다. 픽셀 3D 게임 미리보기입니다.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap" rel="stylesheet">
@@ -39,11 +39,12 @@ button:disabled{opacity:.4;cursor:default}
 </section>
 
 <section class="band" id="trap">
-  <h2>통발 창 — 문 열고 쏟아 고르기</h2>
+  <h2>통발 창 — 쏟아서 고르기</h2>
   <div class="stage">
     <div class="view" id="tv"><canvas class="px" id="tc" width="300" height="176"></canvas><div class="flash" id="tf"></div><div class="load" id="tl">그림을 싣는 중…</div></div>
     <div class="side">
       <div class="box"><h3>통발</h3><div class="chips" id="trapChips"></div></div>
+      <div class="box"><h3>묶은 추</h3><div class="chips" id="sinkChips"></div></div>
       <div class="box">
         <h3>손</h3>
         <div class="chips" id="acts"></div>
@@ -56,7 +57,7 @@ button:disabled{opacity:.4;cursor:default}
   <div class="box" style="margin-top:16px">
     <h3>해 볼 것</h3>
     <ul class="list">
-      <li>끌면 통발이 돕니다. 「쏟기」를 누르면 통발을 들어 바구니 위로 기울입니다.</li>
+      <li>끌면 통발이 돕니다. 「쏟기」를 누르면 들어온 입구가 아래로 가게 통발을 기울입니다.</li>
       <li>미끄러운 장어 · 물고기부터 쏟아집니다. 게 다리 · 문어 빨판 · 고둥 발로 붙은 것은 좌우로 세게 끌어 흔들면 떨어집니다.</li>
       <li>바구니 위에서 마우스를 게 쪽으로 가져가면 게가 그쪽으로 돌아 집게를 쳐듭니다. 등 쪽에서 재빨리 누르면 안전합니다.</li>
       <li>문어는 테두리를 더듬다가 넘어갑니다. 새우는 튀고, 물고기는 옆으로 누워 퍼덕이고, 장어는 손에서 미끄러질 수 있습니다.</li>
@@ -65,10 +66,12 @@ button:disabled{opacity:.4;cursor:default}
       <li>게 몇 마리는 그물 벽이나 천장에 매달려 있습니다(낮은 통은 천장). 매달려 버티는 힘은 벽에 닿은 발끝 수로 정해집니다.</li>
       <li>문어는 숨습니다. 몸통은 통 안쪽 깊은 곳(단지면 막힌 쪽, 그물 통이면 옆벽)에 등을 대고, 팔은 벽면을 따라 둘러 감아 통보다 커도 들어갑니다. 숨어 있는 동안은 숨쉬기만 하고, 눈은 손(마우스)을 따라봅니다. 손이 가까이 오면 움찔합니다.</li>
       <li>자리를 잡은 생물은 멈춥니다. 쏟기 · 흔들기 · 걷기 · 다른 몸에 밀림이 있을 때만 다시 움직입니다.</li>
-      <li>쏟으면 통발 안에서 벽에 부딪히며 미끄러져 문으로 나옵니다.</li>
+      <li>쏟으면 통발 안에서 벽에 부딪히며 미끄러져, 들어온 입구로만 나옵니다.</li>
       <li>「검수 보기」를 켜면 안쪽 모양(파랑) · 충돌 점(초록) · 벽 밖으로 나간 블록(빨강)이 보이고, 아래에 벽 밖 블록 수가 나옵니다.</li>
-      <li>쏟을 때 게는 뒷다리가 그물코에 걸려 매달립니다. 흔들면 발이 하나씩 빠집니다. 다리가 얽히거나 집게로 문 게는 함께 떨어지고, 문에서는 서로 부대낍니다.</li>
-      <li>입구는 바깥이 넓고 안이 좁은 뿔대입니다. 기본 게 통발은 옆면 셋, 대형은 양 끝 둘, 원통 접이식은 위 · 아래, 장어 · 새우 · 어류 통발은 양 끝입니다. 쏟으면 문 쪽 면이 입구째 위로 젖혀집니다.</li>
+      <li>쏟을 때 게는 뒷다리가 그물코에 걸려 매달립니다. 흔들면 발이 하나씩 빠집니다. 다리가 얽히거나 집게로 문 게는 함께 떨어지고, 입구에서는 서로 부대낍니다.</li>
+      <li>입구는 바깥이 넓고 안이 좁은 뿔대입니다. 기본 게 통발은 옆면 셋, 대형은 양 끝 둘, 원통 접이식은 위 · 아래, 장어 · 새우 · 어류 통발은 양 끝입니다. 쏟으면 안으로 들어가 있던 입구 그물이 바깥으로 뒤집히고, 그 구멍으로 떨어집니다. 원통 접이식 · 갑오징어 통발은 입구가 위에 있어 거꾸로 듭니다.</li>
+      <li>단지 · 관에 숨은 문어는 몸을 오므려 목을 흘러나옵니다.</li>
+      <li>가벼운 그물 통발에는 추(돌 · 벽돌 · 납추)를 묶습니다. 대형 게 통발 · 갑오징어 통발 · 문어 단지는 제 무게로 가라앉아 추가 없습니다.</li>
       <li>미끼통은 지붕에 매달려 가만히 있습니다. 생물은 입구와 미끼통을 피해 눕습니다.</li>
       <li>장어는 언제나 머리부터 나아갑니다. 눈 · 입 · 가슴지느러미가 있는 쪽이 머리입니다. 머리 앞에 손이 오면 잠깐 움찔했다가 고개를 돌려 달아납니다.</li>
       <li>걷는 생물은 발을 땅에 박고 번갈아 옮깁니다(게는 늘 셋 이상 디딤). 아래 「생물 한 마리씩」에서 「걷기 · 기기」로 봅니다.</li>
@@ -149,6 +152,8 @@ const blank = () => { const c = document.createElement('canvas'); c.width = 8; c
 
 // ── 통발 창 ──
 const tc = document.getElementById('tc'), tx = tc.getContext('2d'), flashEl = document.getElementById('tf');
+const SINKS = [[null, '안 단다'], ['stone', '묶음 돌'], ['brick', '벽돌'], ['lead', '통발 납추']], takesSink = (shape) => !['crab', 'cuttle', 'pot', 'pvc'].includes(shape);
+let sink = 'stone';
 let api = null, trapIdx = 0, items = [], byId = {}, kept = [], flashT = 0;
 const flash = (s) => { flashEl.textContent = s; flashT = 1.4; };
 function build() {
@@ -157,7 +162,7 @@ function build() {
   items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: r[7] ?? 0, knot: r[1] === 'hagfish' ? { delaySec: 3.5, runSec: 4.2 } : null, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
   byId = Object.fromEntries(items.map((i) => [i.id, i]));
   kept = [];
-  api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, items, artOf });
+  api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, sinker: takesSink(shape) ? sink : null, items, artOf });
   api.setDebug(dbgOn); api.freeCam(freeOn);
   renderUi();
 }
@@ -165,6 +170,7 @@ let dbgOn = false, dbgT = 0, freeOn = true;
 const chip = (label, on, fn, cls = '') => { const b = document.createElement('button'); b.textContent = label; if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (cls) b.className = cls; b.onclick = fn; return b; };
 function renderUi() {
   const tcEl = document.getElementById('trapChips'); tcEl.replaceChildren(...TRAPS.map((t, i) => chip(t[0], i === trapIdx, () => { trapIdx = i; build(); })));
+  document.getElementById('sinkChips').replaceChildren(...(takesSink(TRAPS[trapIdx][1]) ? SINKS.map(([k, n]) => chip(n, k === sink, () => { sink = k; build(); })) : [Object.assign(document.createElement('span'), { className: 'mute', textContent: '제 무게로 가라앉습니다' })]));
   const acts = document.getElementById('acts'), hint = document.getElementById('hint');
   const held = api?.holding;
   if (held) {

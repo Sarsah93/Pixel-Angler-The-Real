@@ -1,22 +1,30 @@
 /**
  * @file TrapDeployPanel.ts
- * @description 통발 설치 선택 패널 (121차) — 보유 통발(면허 등급 표시) × 미끼(생/선어/냉동미끼) 선택 → 설치 모드.
+ * @description 통발 설치 선택 패널 (121차) — 보유 통발(면허 등급 표시) × 미끼(생/선어/냉동미끼) × 추(409(13)) 선택 → 설치 모드.
+ *
+ * 409(13) — 추 칸과 막대 셋(던지는 거리 · 물살 버팀 · 끄는 무게). 추를 바꾸면 막대가 바로 움직여 무엇을 얻고 잃는지 보인다(글로 늘어놓지 않는다 — R15).
  *
  * 규칙: DraggablePanel 상속 · 일반 팝업 밴드(800) · 목록은 짧아 윈도우드 렌더 불요(통발 8종·미끼 ≤ 10) ·
  * 텍스트는 clampTextWidth. 선택은 상태 필드로 들고(i18n 훅이 setText를 바꾸므로 원문 비교 금지).
  */
 
 import Phaser from 'phaser';
-import { getTrapById, TRAP_DATABASE } from '@tra/core';
+import { getTrapById, trapNeedsSinker, trapSinkerByItem, TRAP_ROPE_M, type TrapSinkerId, type TrapSpec } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { InventoryStore, isBaitItem, type InvItem } from '../store/InventoryStore.js';
 import { GameState } from '../store/GameState.js';
 import { clampTextWidth, enforceTextBounds } from './TextFit.js';
+import { cv } from './ColorAssist.js';
+import { GuideTour, tourSeen, guideTipsEnabled } from './GuideTour.js';
 
-const PANEL_W = 420;
-const PANEL_H = 372;
+const PANEL_W = 622;
+const PANEL_H = 400;
 const COL_W = 190;
 const ROW_H = 26;
+const GAP = 12;
+const FONT = '"Noto Sans KR", sans-serif';
+/** 끄는 무게 막대의 끝(kg) */
+const MASS_FULL_KG = 5;
 
 /**
  * 통발에 넣을 미끼 — 낱개 미끼만(280차). 곽 · 갑(청갯지렁이 1갑 · 곽크릴 등)은 고르면 한 통이 통째로 빠졌다
@@ -35,9 +43,28 @@ function onlySealedBait(): boolean {
   });
 }
 
+export interface TrapGauge {
+  /** 끝까지 눌러 던진 거리(m) */
+  throwM: number;
+  /** 다 담글 때까지 물살을 버티는 몫(0~1) */
+  hold01: number;
+  /** 통발 + 추(kg) */
+  massKg: number;
+}
+
 export interface TrapDeployCallbacks {
   onClose: () => void;
-  onPick: (trapItem: InvItem, baitItem: InvItem) => void;
+  onPick: (trapItem: InvItem, baitItem: InvItem, sinker: TrapSinkerId | null) => void;
+  gauge: (spec: TrapSpec, sinker: TrapSinkerId | null) => TrapGauge;
+}
+
+interface Row { key: string; name: string; right: string; disabled?: boolean; pick: () => void }
+
+/** 가방에 든 추 — 잘 버티는 것부터 */
+function ownedSinkers(): { id: TrapSinkerId; item: InvItem }[] {
+  const order: TrapSinkerId[] = ['lead', 'brick', 'stone'];
+  return InventoryStore.items.flatMap((item) => { const s = item.qty > 0 ? trapSinkerByItem(item.id) : undefined; return s ? [{ id: s.id, item }] : []; })
+    .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
 export class TrapDeployPanel extends DraggablePanel {
@@ -45,88 +72,107 @@ export class TrapDeployPanel extends DraggablePanel {
   private content: Phaser.GameObjects.Container;
   private selTrap: InvItem | null = null;
   private selBait: InvItem | null = null;
+  private selSinker: TrapSinkerId | null = null;
 
   constructor(scene: Phaser.Scene, x: number, y: number, cbs: TrapDeployCallbacks) {
     super(scene, { x, y, width: PANEL_W, height: PANEL_H, title: '통발 놓기', onClose: cbs.onClose, depth: 800 });
     this.cbs = cbs;
     this.content = scene.add.container(0, 0);
     this.add(this.content);
-    const traps = InventoryStore.items.filter((i) => i.trapSpecId && i.qty > 0);
-    const baits = trapBaits();
-    this.selTrap = traps[0] ?? null;
-    this.selBait = baits[0] ?? null;
+    this.selTrap = InventoryStore.items.find((i) => i.trapSpecId && i.qty > 0) ?? null;
+    this.selBait = trapBaits()[0] ?? null;
+    this.selSinker = ownedSinkers()[0]?.id ?? null;
     this.render();
     this.applyFix();
+    this.maybeTour();
+  }
+
+  private colX(k: number): number { return 14 + k * (COL_W + GAP); }
+
+  private text(x: number, y: number, s: string, size: number, color: string, bold = false): Phaser.GameObjects.Text {
+    const t = this.scene.add.text(x, y, s, { fontFamily: FONT, fontSize: `${size}px`, color, ...(bold ? { fontStyle: 'bold' } : {}) });
+    this.content.add(t);
+    return t;
+  }
+
+  private column(k: number, head: string, rows: Row[], sel: string | null, emptyKo: string): void {
+    const x = this.colX(k), top = this.contentTop;
+    this.text(x, top, head, 12, '#F6D58A', true);
+    if (!rows.length) { this.text(x, top + 22, emptyKo, 11, '#8D95A5').setWordWrapWidth(COL_W, true); return; }
+    rows.slice(0, 8).forEach((r, i) => {
+      const y = top + 22 + i * ROW_H, isSel = r.key === sel;
+      const bg = this.scene.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, r.disabled ? 0.5 : 0.95).setOrigin(0, 0).setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
+      this.content.add(bg);
+      clampTextWidth(this.text(x + 6, y + 3, r.name, 11, r.disabled ? '#8D95A5' : '#F0ECE1'), COL_W - 60);
+      this.text(x + COL_W - 6, y + 3, r.right, 10, r.disabled ? '#ff9a9a' : '#DCD8CE').setOrigin(1, 0);
+      if (!r.disabled) bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => { r.pick(); this.render(); });
+    });
+  }
+
+  private get gaugeY(): number { return this.contentTop + 22 + ROW_H * 8 + 10; }
+
+  /** 막대 하나 — 이름 · 값 · 채움 */
+  private bar(k: number, label: string, value: string, u: number, color: number): void {
+    const x = this.colX(k), y = this.gaugeY, w = Math.max(0, Math.min(1, u)) * COL_W;
+    this.text(x, y, label, 11, '#DCD8CE');
+    this.text(x + COL_W, y, value, 11, '#F0ECE1').setOrigin(1, 0);
+    const g = this.scene.add.graphics();
+    g.fillStyle(0x14161b, 1).fillRect(x, y + 18, COL_W, 8);
+    g.fillStyle(cv(color), 1).fillRect(x + 1, y + 19, Math.max(0, Math.round(w) - 2), 6);
+    this.content.add(g);
   }
 
   private render(): void {
-    const sc = this.scene;
     this.content.removeAll(true);
-    const top = this.contentTop;
     const hasAdv = GameState.hasLicense('trap_advanced');
-    const traps = InventoryStore.items.filter((i) => i.trapSpecId && i.qty > 0);
-    const baits = trapBaits();
-
-    const head = (x: number, label: string): void => {
-      const t = sc.add.text(x, top, label, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: '#F6D58A', fontStyle: 'bold' });
-      this.content.add(t);
-    };
-    head(14, '통발 (보유)');
-    head(14 + COL_W + 12, '미끼');
-
-    const list = (x: number, items: InvItem[], sel: InvItem | null, onSel: (i: InvItem) => void, sub: (i: InvItem) => string, disabled: (i: InvItem) => boolean, emptyKo = '없음 — 직판장에서 구매'): void => {
-      let y = top + 22;
-      if (items.length === 0) {
-        const t = sc.add.text(x, y, emptyKo, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: '#8D95A5' });
-        this.content.add(t);
-        return;
-      }
-      for (const it of items.slice(0, 8)) {
-        const isSel = sel?.id === it.id;
-        const dis = disabled(it);
-        const bg = sc.add.rectangle(x, y, COL_W, ROW_H - 2, isSel ? 0x3b414e : 0x1f2229, dis ? 0.5 : 0.95).setOrigin(0, 0);
-        bg.setStrokeStyle(1, isSel ? 0xe5a93b : 0x323742, 1);
-        const name = sc.add.text(x + 6, y + 3, it.name, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '11px', color: dis ? '#8D95A5' : '#F0ECE1' });
-        clampTextWidth(name, COL_W - 60);
-        const right = sc.add.text(x + COL_W - 6, y + 3, `${sub(it)} x${it.qty}`, { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: dis ? '#ff9a9a' : '#DCD8CE' }).setOrigin(1, 0);
-        if (!dis) {
-          bg.setInteractive({ useHandCursor: true });
-          bg.on('pointerdown', () => { onSel(it); this.render(); });
-        }
-        this.content.add([bg, name, right]);
-        y += ROW_H;
-      }
-    };
-    list(14, traps, this.selTrap, (i) => { this.selTrap = i; }, (i) => {
-      const spec = getTrapById(i.trapSpecId ?? '');
-      return spec?.licenseTier === 'advanced' ? '심화' : '기본';
-    }, (i) => (getTrapById(i.trapSpecId ?? '')?.licenseTier === 'advanced' && !hasAdv));
-    list(14 + COL_W + 12, baits, this.selBait, (i) => { this.selBait = i; }, () => '', () => false,
+    const specOf = (i: InvItem): TrapSpec | undefined => getTrapById(i.trapSpecId ?? '');
+    const locked = (i: InvItem): boolean => specOf(i)?.licenseTier === 'advanced' && !hasAdv;
+    const spec = this.selTrap ? specOf(this.selTrap) : undefined, needs = !!spec && trapNeedsSinker(spec);
+    this.column(0, '통발', InventoryStore.items.filter((i) => i.trapSpecId && i.qty > 0).map((i) => ({
+      key: i.id, name: i.name, right: `${specOf(i)?.licenseTier === 'advanced' ? '심화' : '기본'} x${i.qty}`, disabled: locked(i), pick: () => { this.selTrap = i; },
+    })), this.selTrap?.id ?? null, '없음 — 직판장에서 구매');
+    this.column(1, '미끼', trapBaits().map((i) => ({ key: i.id, name: i.name, right: `x${i.qty}`, pick: () => { this.selBait = i; } })), this.selBait?.id ?? null,
       onlySealedBait() ? '낱개 미끼 없음 — 가방에서 갑을 열어 주세요' : '없음 — 직판장에서 구매');
+    const sinkers = ownedSinkers();
+    this.column(2, '추', needs && sinkers.length ? [
+      ...sinkers.map(({ id, item }) => ({ key: id as string, name: item.name, right: `x${item.qty}`, pick: () => { this.selSinker = id; } })),
+      { key: 'none', name: '안 단다', right: '', pick: () => { this.selSinker = null; } },
+    ] : [], this.selSinker ?? 'none', spec && !needs ? '제 무게로 가라앉는다' : '없음 — 바닷가에서 돌을 줍거나 철물점에서 산다');
 
-    // 선택 요약 + 안내 — 흐름 배치
-    const spec = this.selTrap ? getTrapById(this.selTrap.trapSpecId ?? '') : undefined;
-    const specAll = TRAP_DATABASE.find((s) => s.id === spec?.id);
-    const infoY = top + 22 + ROW_H * 8 + 6;
-    const info = sc.add.text(14, infoY, spec && specAll
-      ? `${spec.nameKo} — 용량 ${(specAll.maxCapacityG / 1000).toFixed(1)}kg · 미끼 지속 ${specAll.baitDurationHours}h · 최대 수심 ${specAll.maxDepthM}m · 내구도 ${specAll.maxDurability}`
-      : '통발과 미끼를 고르세요', {
-      fontFamily: '"Noto Sans KR", sans-serif', fontSize: '10px', color: '#DCD8CE', wordWrap: { width: PANEL_W - 28 },
-    });
-    this.content.add(info);
-
-
-    // 버튼
-    const canGo = !!this.selTrap && !!this.selBait && !(spec?.licenseTier === 'advanced' && !hasAdv);
-    const by = PANEL_H - 34;
-    const btn = sc.add.rectangle(PANEL_W / 2, by, 200, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x52b788 : 0x3a4a5a, 1);
-    const bt = sc.add.text(PANEL_W / 2, by, '통발 들기', { fontFamily: '"Noto Sans KR", sans-serif', fontSize: '12px', color: canGo ? '#e8fff0' : '#6B7589', fontStyle: 'bold' }).setOrigin(0.5);
-    if (canGo) {
-      btn.setInteractive({ useHandCursor: true });
-      btn.on('pointerdown', () => { this.cbs.onPick(this.selTrap!, this.selBait!); this.cbs.onClose(); });
+    const sinker = needs ? this.selSinker : null;
+    if (spec) {
+      const q = this.cbs.gauge(spec, sinker);
+      this.bar(0, '던지는 거리', `${q.throwM.toFixed(1)}m`, q.throwM / TRAP_ROPE_M, 0x7fb4d8);
+      this.bar(1, '물살 버팀', '', q.hold01, q.hold01 > 0.85 ? 0x4af2a1 : q.hold01 > 0.6 ? 0xe5b84a : 0xc86a5a);
+      this.bar(2, '끄는 무게', `${q.massKg.toFixed(1)}kg`, q.massKg / MASS_FULL_KG, 0xc8a070);
+      const y = this.gaugeY + 36;
+      ([['담는 양', `${(spec.maxCapacityG / 1000).toFixed(1)}kg`], ['다 차는 시간', `${spec.baitDurationHours}시간`], ['깊이', `${spec.maxDepthM}m까지`]] as const).forEach(([a, b], k) => {
+        this.text(this.colX(k), y, a, 10, '#8D95A5');
+        this.text(this.colX(k) + COL_W, y, b, 10, '#DCD8CE').setOrigin(1, 0);
+      });
     }
-    this.content.add([btn, bt]);
+
+    const canGo = !!this.selTrap && !!this.selBait && !locked(this.selTrap), by = PANEL_H - 30;
+    const btn = this.scene.add.rectangle(PANEL_W / 2, by, 200, 28, canGo ? 0x1f5a3a : 0x2a3340, 1).setStrokeStyle(1, canGo ? 0x52b788 : 0x3a4a5a, 1);
+    this.content.add(btn);
+    this.text(PANEL_W / 2, by, '통발 들기', 12, canGo ? '#e8fff0' : '#6B7589', true).setOrigin(0.5);
+    if (canGo) btn.setInteractive({ useHandCursor: true }).on('pointerdown', () => { this.cbs.onPick(this.selTrap!, this.selBait!, sinker); this.cbs.onClose(); });
     enforceTextBounds(this.content, PANEL_W - 10, 'TrapDeployPanel');
     this.applyFix();
+  }
+
+  /** 추 칸과 버팀 막대를 처음 한 번 짚는다 */
+  private maybeTour(): void {
+    const id = 'trap_sinker_40913';
+    const spec = this.selTrap ? getTrapById(this.selTrap.trapSpecId ?? '') : undefined;
+    if (!guideTipsEnabled() || tourSeen(id) || !spec || !trapNeedsSinker(spec)) return;
+    const at = (k: number, y: number, h: number) => (): Phaser.Geom.Rectangle => new Phaser.Geom.Rectangle(this.x + this.colX(k) - 4, this.y + y, COL_W + 8, h);
+    GuideTour.request(this.scene, () => ({
+      id, alive: () => this.active, anchor: () => new Phaser.Geom.Rectangle(this.x, this.y, PANEL_W, PANEL_H),
+      steps: [
+        { text: '통발에 묶을 추', target: at(2, this.contentTop - 4, 22 + ROW_H * 4) },
+        { text: '빨가면 쓸려 간다', target: at(1, this.gaugeY - 4, 36) },
+      ],
+    }));
   }
 }

@@ -281,6 +281,8 @@ export type { TrapThrowPlan, TrapHaulPhase, TrapHaulInit, TrapStroke, TrapReleas
 export { trapCatchKind, crabPinchChance, octopusEscapeSec, hagfishKnot, potShakeGain, potShakeMode, POT_SHAKE_FACTOR, trapWeightHint, trapClingHold, slipperyGrabChance } from './rules/TrapHandling.js';
 export type { PotShakeTrap } from './rules/TrapHandling.js';   // 408(2) · 409
 export type { TrapCatchKind, TrapWeightHint } from './rules/TrapHandling.js';
+export { TRAP_SINKERS, trapSinkerOf, trapSinkerByItem, trapNeedsSinker, trapHoldSpeed, waveBottomSpeed, trapDriftShare, trapDriftRisk } from './rules/TrapSinker.js';   // 409(13) 통발 추
+export type { TrapSinkerId, TrapSinkerSpec, TrapDriftInput } from './rules/TrapSinker.js';
 export { harvestTrap, rollTrapIndividuals, calculateTrapLossRisk, rollTrapLoss, validateTrapDeployment, getNextOptimalHarvestTime, creatureSeaWeight } from './simulation/TrapSystem.js';
 
 // 인-맵 채집(해루질) · 어장 폴리곤 · 강원 조례 (121차)

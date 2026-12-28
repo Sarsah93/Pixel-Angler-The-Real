@@ -15,6 +15,7 @@ import type { FishSpecies } from '../db-schema/FishDatabase.js';
 import type { SpotType } from '../types/Environment.js';
 import type { TideInfo } from '../types/Environment.js';
 import { TUNING } from '../config/tuning.js';
+import { trapDriftRisk, trapNeedsSinker } from '../rules/TrapSinker.js';
 import { closedFor, resolveLegal } from '../rules/ClosedSeason.js';
 import type { BottomKind } from '../rules/BottomSubstrate.js';
 import { seaOf, speciesPresence } from '../rules/SpeciesPresence.js';
@@ -287,11 +288,13 @@ function calculateTrapCatch(
 /**
  * 통발 분실/손상 확률 계산
  * - 조류 강도, 설치 시간, 장비 내구도를 고려
+ * @param drift01 409(13) 담근 동안 바닥에서 쓸려 간 몫(`trapDriftShare`) — 추가 필요 없는 통발은 0
  */
 export function calculateTrapLossRisk(
   trap: DeployedTrap,
   currentStrength: number,
-  soakTimeHours: number
+  soakTimeHours: number,
+  drift01: number,
 ): number {
   const spec = getTrapById(trap.trapSpecId);
   if (!spec) return 0;
@@ -301,8 +304,8 @@ export function calculateTrapLossRisk(
   // 오래 침지할수록 분실 위험 증가
   risk += soakTimeHours / 100;
 
-  // 강한 조류
-  risk += currentStrength * 0.1;
+  // 강한 조류 — 줄이 당겨지는 몫. 가벼운 통발은 통발째 쓸려 가는 것이 훨씬 크다(추로 막는다)
+  risk += currentStrength * (trapNeedsSinker(spec) ? 0.04 : 0.1) + trapDriftRisk(drift01);
 
   // 내구도 낮을수록 위험 — 개체 내구도(121차)가 있으면 그것을, 없으면 스펙 기본값
   const dur = trap.durability ?? spec.durability;
@@ -316,9 +319,9 @@ export function calculateTrapLossRisk(
  * 분실 판정 롤 (121차) — 수거 가능 상태로 넘어갈 때 **1회만** (lossRolled 플래그).
  * 분실이면 `isLostOrDamaged = true` (통발 아이템 소멸 · 포획물 없음). 순수 함수 — 호출자가 상태를 갱신한다.
  */
-export function rollTrapLoss(trap: DeployedTrap, currentStrength: number, soakTimeHours: number, rng: () => number = Math.random, riskMult = 1): boolean {
+export function rollTrapLoss(trap: DeployedTrap, currentStrength: number, soakTimeHours: number, drift01: number, rng: () => number = Math.random, riskMult = 1): boolean {
   if (trap.lossRolled || trap.isLostOrDamaged) return false;
-  return rng() < calculateTrapLossRisk(trap, currentStrength, soakTimeHours) * Math.max(0, riskMult);
+  return rng() < calculateTrapLossRisk(trap, currentStrength, soakTimeHours, drift01) * Math.max(0, riskMult);
 }
 
 /**

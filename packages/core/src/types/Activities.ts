@@ -169,6 +169,10 @@ export interface DeployedTrap {
   bottom?: 'reef' | 'sand' | 'mud';
   /** 줄 닳음 0~1(걷을 때 쓸린 만큼 쌓인다 · 통발을 거두면 같이 돌아온다) */
   ropeWear01?: number;
+  /** 409(13) 묶은 추(null = 안 달았다). 없으면 추가 생기기 전에 놓은 통발 — 돌을 단 것으로 본다 */
+  sinker?: 'stone' | 'brick' | 'lead' | null;
+  /** 409(13) 던질 때 그 자리에 닿던 파고(m) — 걷을 때 파고와 견줘 큰 쪽이 담근 동안의 파도다 */
+  waveM?: number;
 }
 
 export interface TrapCatchItem {

@@ -224,7 +224,8 @@ export class TrapHaul {
       this.checkSnap();
       return res;
     }
-    const step = 0.55 * Math.min(1, this.maxPullKg / Math.max(1, t));
+    // 무거울수록 한 손에 올라오는 줄이 짧다(손힘의 끝이면 절반) — 추를 단 통발이 더 고되다
+    const load = t / this.maxPullKg, step = 0.6 * (1 - 0.5 * Math.min(1, load)) * Math.min(1, 1 / Math.max(1e-6, load));
     // 바닥 구간 — 바위에 걸릴 수 있다(1m당 18%)
     if (this.phase === 'bottom' && this.init.bottom === 'reef' && this.rng() < 0.18 * step) {
       this.snagged = true;

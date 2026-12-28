@@ -5,7 +5,7 @@
  *   NODE_PATH=/opt/node-tools/node_modules node tools/trap_tray_audit.cjs [씨,씨]
  *
  *  - 게: 집게 관절이 선 자세에서 돈 각(75° 아래 — 위협 자세 49° + 보정 한계 26°) · 집게가 몸 뒤로 · 가운데를 몸 폭 8% 넘게 넘어 · 같은 쪽 다리끼리 겹침(각각 박자의 5% 아래) · 디딘 발 끌림(한 박자 3.5cm 아래)
- *  - 장어: 몸이 꼬리 쪽으로 간 거리(머리 쪽의 15% 아래 — 놀라 한 번 빼는 몫)
+ *  - 장어: 몸이 꼬리 쪽으로 간 거리(머리 쪽의 15% 아래 — 놀라 한 번 빼는 몫) · 16초 동안 8cm도 못 갔나(제 고리 안에서 맴돎)
  *  - 숨은 문어: 팔이 몸 꼭대기보다 높지 않은가 · 벽 밖 칸(0.2% 아래) · 놓아 둔 자세가 가만히 있는가
  *  - 닫힌 통발: 벽 · 입구 뿔대 · 미끼통에 파고든 칸(0.5% 아래)
  * 난수가 있으니 고치기 전 코드와 같은 씨로 견준다 — `FP3D_SRC=<옛 폴더>`(옛 폴더에도 `probe`가 있어야 한다).
@@ -111,7 +111,7 @@ function hide([, trap, list, seed]) {
       if (c.legX > few) why.push(`다리 겹침 ${c.legX}`); if (c.slip > 3.5) why.push('디딘 발 끌림');
       say(why, `${j[1]} 씨${j[3]} ${c.id} 집게 ${c.twist.toFixed(0)}° · 뒤로 ${c.behind} · 가운데 ${c.cross} · 다리 겹침 ${c.legX} · 발 끌림 ${c.slip.toFixed(1)}cm`);
     }
-    for (const e of r.eels) say(e.back > Math.max(5, e.fwd * 0.15) ? ['꼬리 쪽으로 기어감'] : [], `${j[1]} 씨${j[3]} ${e.id} 머리 쪽 ${e.fwd.toFixed(0)}cm · 꼬리 쪽 ${e.back.toFixed(0)}cm`);
+    for (const e of r.eels) say(e.back > Math.max(5, e.fwd * 0.15) ? ['꼬리 쪽으로 기어감'] : e.fwd < 8 ? ['한자리에서 맴돎'] : [], `${j[1]} 씨${j[3]} ${e.id} 머리 쪽 ${e.fwd.toFixed(0)}cm · 꼬리 쪽 ${e.back.toFixed(0)}cm`);
   }, { onError: () => bad++ });
   console.log(bad ? `어긋남 ${bad}` : '어긋남 없음'); process.exit(bad ? 1 : 0);
 })();

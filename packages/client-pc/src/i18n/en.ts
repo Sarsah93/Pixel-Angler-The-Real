@@ -552,6 +552,16 @@ const EN_BASE: Record<string, string> = {
   '줄만 딸려 왔다…': 'Only the rope came back…', '통발 걷기': 'Haul trap',
   '줄이 끊어졌다': 'The rope snapped', '다시 던지기': 'Throw again', '거두기': 'Take it in',
   '집게에 물렸다': 'Pinched!',
+  // 409(13) — 통발 추
+  '통발 추': 'Trap weight', '묶음 돌': 'Tie-on Stone', '벽돌': 'Brick', '통발 납추': 'Lead Trap Weight', '추': 'Weight', '안 단다': 'None',
+  '제 무게로 가라앉는다': 'Sinks on its own weight', '없음 — 바닷가에서 돌을 줍거나 철물점에서 산다': 'None — pick up a stone on the shore or buy one at the hardware store',
+  '던지는 거리': 'Throw distance', '물살 버팀': 'Current hold', '끄는 무게': 'Haul weight', '담는 양': 'Capacity', '다 차는 시간': 'Best soak', '깊이': 'Depth',
+  '통발에 묶을 추': 'Weight to tie on', '빨가면 쓸려 간다': 'Red means it drifts away', '돌 줍기': 'Pick up stone', '추가 없습니다': 'No weight',
+  '가벼워서 물살에 쓸려 갔다…': 'Too light — the current took it…', '추째로 물살에 쓸려 갔다…': 'The current took it, weight and all…',
+  '그물 통발 아래에 묶는다. 값은 싼데 무거워서 멀리 못 던진다.': 'Tied under a net trap. Cheap, but heavy, so you cannot throw it far.',
+  '작아도 물속에서 그대로 무겁다. 물살 센 날 그물 통발을 잡아 둔다.': 'Small, yet it keeps its weight under water. Holds a net trap on days of strong current.',
+  '가벼운 그물 통발(기본 게 · 원통 접이식 · 새우 · 장어 · 어류 그물)은 제 무게만으로는 바닥에 붙어 있지 못합니다. 물살이 센 사리나 파도 높은 날에는 쓸려 가 잃기 쉬우니 통발을 고를 때 추를 함께 묶으세요. 돌은 물가에서 [F]로 줍고, 벽돌과 납추는 철물점에서 팝니다. 무거운 추일수록 잘 버티지만 덜 날아가고 끌어 올리기 힘듭니다. 물살 버팀 막대가 붉으면 쓸려 갑니다. 대형 게 통발 · 갑오징어 통발 · 문어 단지는 제 무게로 가라앉아 추가 필요 없습니다.':
+    'Light net traps (basic crab, folding drum, shrimp, eel, fish net) cannot hold the bottom on their own weight. On spring tides or in high waves they are easily swept away, so tie on a weight when you choose the trap. Pick up stones at the waterline with [F]; the hardware store sells bricks and lead weights. A heavier weight holds better but flies shorter and is harder to haul. If the current-hold bar is red, the trap will drift. The large crab trap, cuttlefish trap and octopus pots sink on their own weight.',
   // 408(2) — 탑다운 걷기 · 작은 3D 통발 창
   '왼쪽 오른쪽 번갈아': 'Left, right, left…', '묵직하다': 'Heavy…', '뭐가 들었다': 'Something\'s in it', '가볍네… 비었나': 'Light… empty?', '빠졌다': 'Freed',
   '담기': 'Keep', '빠져나갔다': 'It got away', '나왔다': 'Out it comes', '그림을 그릴 수 없다': 'Can\'t draw the 3D view',

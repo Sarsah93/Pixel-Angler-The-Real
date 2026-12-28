@@ -745,6 +745,8 @@ export interface TuningConfig {
   trap: {
     /** 분실 위험 배율 (calculateTrapLossRisk 결과에 곱) */
     lossRiskMult: number;
+    /** 409(13) 담근 내내 물살에 쓸렸을 때 더해지는 분실 위험(0~1) — 추를 안 단 가벼운 통발 */
+    driftLossMax: number;
     /** 수거 가능 최소 침지 시간(시간) */
     minSoakHours: number;
     /** 설치 가능 거리 — 플레이어로부터 타일 */
@@ -1789,7 +1791,7 @@ export const TUNING: TuningConfig = {
     maxWindMps: 12, maxWaveM: 1.5, slipWaveM: 1.0, slipChanceBase: 0.04, slipChanceSwell: 0.22,
     enforcementChance: 0.25, toxinPoisonChance: 0.6,
   },
-  trap: { lossRiskMult: 1.0, minSoakHours: 1, maxRangeTiles: 4, maxWaterDistTiles: 3 },
+  trap: { lossRiskMult: 1.0, driftLossMax: 0.6, minSoakHours: 1, maxRangeTiles: 4, maxWaterDistTiles: 3 },
   cook: {
     timeScale: 6, lossWPerK: 9, boilC: 95, panHotC: 150, rateCap: 1.6, rateExp: 2.2,
     burnSec: 120, flipBurnC: 140, dryBurnSec: 180, burntThreshold: 0.6,

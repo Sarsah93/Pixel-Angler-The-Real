@@ -1,4 +1,4 @@
-/** 409 통발 창(trapPeek3d.mjs — 문 열고 쏟아 고르기)의 타입 선언 */
+/** 409 통발 창(trapPeek3d.mjs — 들어온 입구로 쏟아 고르기)의 타입 선언 */
 export interface TrapPeekItem {
   id: string;
   kind: string;
@@ -37,7 +37,7 @@ export interface TrapPeekApi {
   remove(id: string): void;
   showingUnder(): boolean;
   behindDeg(id: string): number;
-  /** 문 열고 들어 기울인다 */
+  /** 들어 기울인다 — 들어온 입구로 쏟아진다 */
   pour(): boolean;
   /** 흔든다 — 붙어 있던 것이 떨어지면 true */
   /** 409(2) mode = 좌우 흔들기 · 거꾸로 위아래 탁탁 털기 */
@@ -49,7 +49,7 @@ export interface TrapPeekApi {
   setDebug(on: boolean): void;
   /** 검수 — 409(10) 그물에 걸린 발 수 · 엉킨 짝 · 나온 것 */
   /** 점검 도구용 — 생물 표 · 손 자리(모양은 안쪽 것이라 정하지 않는다) */
-  probe(): { crit: Map<string, unknown>; hand: unknown };
+  probe(): { crit: Map<string, unknown>; hand: unknown; space: unknown; trapBody: unknown };
   snags(): { pins: { id: string; pins: number; hold: number; x: number[]; w: number; hung: boolean }[]; ties: { kind: 'leg' | 'claw'; a: string; b: string; t: number }[]; out: string[] };
   /** 검수 — 통발 안 · 바구니 위 생물 블록 중 벽 밖으로 나간 수 */
   outsideStats(): { out: number; total: number; per: { id: string; kind: string; out: number; total: number; wall: boolean; inTrap: boolean }[] };
@@ -62,6 +62,8 @@ export function createTrapPeek(env: {
   THREE: unknown; w: number; h: number;
   trap: TrapPeekShape;
   items: TrapPeekItem[];
+  /** 409(13) 묶은 추 */
+  sinker?: 'stone' | 'brick' | 'lead' | null;
   artOf?: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
   rng?: () => number;
   /** 통발만(투명 바탕) — 아이템 그림 찍기 */

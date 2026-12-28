@@ -1,7 +1,7 @@
 /**
  * @file TrapPeekPanel.ts
  * @description 408(2) 걷어 올린 통발을 작은 창에서 3D로 돌려 보며 하나씩 꺼낸다(사용자 결정 「작은 창 3D 돌려 보기」).
- * 409 — 안의 것은 복셀 생물이고, 「쏟기」로 문을 열어 선별 바구니에 쏟은 뒤 고른다(붙어 버티는 것은 흔들어 뗀다).
+ * 409 — 안의 것은 복셀 생물이고, 「쏟기」로 기울여 들어온 입구로 선별 바구니에 쏟은 뒤 고른다(붙어 버티는 것은 흔들어 뗀다).
  *
  * 창 크기는 작물 상세 보기 언저리(320). 안의 3D(`fp3d/trapPeek3d.mjs`)는 1px 그대로 옮긴다(늘리지 않는다).
  *  - 끌면 통발이 돈다 · 안의 것들은 움직인다(게는 옆으로 · 새우는 튀고 · 문어는 입구로 기어 나간다)
@@ -216,7 +216,7 @@ export class TrapPeekPanel extends DraggablePanel {
           vox: { id: ind.creatureId, isFish: !!ind.isFishSpecies, sizeCm: ind.sizeCm, sex: ind.sex, berried: !!ind.berried, artKey: voxArtKey(ind) },
         };
       });
-      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), items, artOf: textureArtReader(this.scene) });
+      this.api = mod.createTrapPeek({ THREE: THREE as unknown, w: VW, h: VH, trap: trapShape(this.opts), sinker: this.opts.sinker, items, artOf: textureArtReader(this.scene) });
       this.setMode(this.byId.size ? 'trap' : 'bait');
       this.maybeTour();
     } catch {
@@ -278,7 +278,7 @@ export class TrapPeekPanel extends DraggablePanel {
     this.g.clear();
     const sc = this.scene;
     if (m === 'trap') {
-      // 닫힌 통발 — 「쏟기」(문을 열고 바구니에 쏟는다) · 쏟은 뒤에는 담은 것 줄
+      // 닫힌 통발 — 「쏟기」(들어온 입구로 바구니에 쏟는다) · 쏟은 뒤에는 담은 것 줄
       if (this.api?.phase === 'closed') this.bottom.add(this.button(W - VX - 96, 26, 96, '쏟기', () => this.pour()));
       this.drawKeptStrip();
     } else if (m === 'held') {
@@ -426,7 +426,7 @@ export class TrapPeekPanel extends DraggablePanel {
     this.setMode('held');
   }
 
-  /** 문을 열고 바구니에 쏟는다 */
+  /** 기울여 들어온 입구로 바구니에 쏟는다 */
   private pour(): void {
     if (!this.api?.pour()) return;
     playSfx('work_step', { gain: 0.7, pitch: 0.7 });

@@ -18,7 +18,7 @@ import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
 import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { LANDING_NETS, GAFFS, type LandingGrade, CHUM_SCOOPS } from '@tra/core';   // 373 C 뜰채 · 갸프 · 405 밑밥 주걱
-import { WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
+import { trapSinkerOf, type TrapSinkerId, WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
 import { DINE_ITEMS, MART_PORK_BELLY, dineMenu } from './DineMenus.js';   // 370차 식당 갈래
 import { DINE_STYLES, type DineStyle } from '@tra/core';
@@ -59,7 +59,7 @@ export const BUILDING_GOODS: Record<BuildingKind, string> = {
   mill: '기름 짜기 · 들깨 갈기 · 참깨 볶기 · 곡물 봉투',
   processor: '이 고장 특산 가공 — 맡기기 · 찾기',
   tackle: '미끼 · 루어 · 에기 · 원줄 · 입문 대 · 릴 · 헤드랜턴',
-  hardware: '철사 · 목재 · 에폭시 · 도료 · 무명천 · 목장갑',
+  hardware: '철사 · 목재 · 에폭시 · 도료 · 무명천 · 목장갑 · 통발 추',
   clothes: '패딩 · 경량 조끼 · 우산 · 옷 수선',
   brand: '그 브랜드의 패딩 · 조끼 · 우비 · 우산 · 수선',
   vet: '진료 · 약 · 맡기기 · 보호소 입양 · 이동장',
@@ -621,6 +621,16 @@ const GLOVES_WORK: ShopEntry = { id: 'inv_gloves_work', name: '목장갑', icon:
   basePrice: 2000, price: 2000, maxPerPurchase: 3, equippable: true,
   desc: '테트라포드·그물 작업 기본. 손을 베지 않는 것이 먼저다.' };
 const COARSE_SALT: ShopEntry = { id: 'inv_coarse_salt', name: '굵은소금',        icon: '', iconTexture: 'art_coarse_salt', category: 'consumable', subCategory: '조미/손질', basePrice: 2000, price: 2500, maxPerPurchase: 10, equippable: false, desc: '문어 손질(소금 치대기) 재료 — 점액과 이물을 걷어낸다. 1회 1개 소모.' };
+/** 409(13) 통발 추 — 벽돌 · 납추는 철물점, 돌은 바닷가에서 줍는다(`scenes/field/ShoreStones.ts`) */
+const SINKER_STONE: InvItemTemplate = { id: 'inv_trap_sinker_stone', name: trapSinkerOf('stone').nameKo, icon: '', iconTexture: 'art_trap_sinker_stone', category: 'etc', subCategory: '통발 추', basePrice: 0, equippable: false };
+const SINKER_BRICK: ShopEntry = { id: 'inv_trap_sinker_brick', name: trapSinkerOf('brick').nameKo, icon: '', iconTexture: 'art_trap_sinker_brick', category: 'etc', subCategory: '통발 추', basePrice: 500, price: 800, maxPerPurchase: 10, equippable: false, desc: '그물 통발 아래에 묶는다. 값은 싼데 무거워서 멀리 못 던진다.' };
+const SINKER_LEAD: ShopEntry = { id: 'inv_trap_sinker_lead', name: trapSinkerOf('lead').nameKo, icon: '', iconTexture: 'art_trap_sinker_lead', category: 'etc', subCategory: '통발 추', basePrice: 5000, price: 6500, maxPerPurchase: 5, equippable: false, desc: '작아도 물속에서 그대로 무겁다. 물살 센 날 그물 통발을 잡아 둔다.' };
+/** 추의 가방 아이템 틀(가게 값을 뗀 것) */
+export function trapSinkerTemplate(id: TrapSinkerId): InvItemTemplate {
+  if (id === 'stone') return SINKER_STONE;
+  const { price: _price, maxPerPurchase: _max, ...tpl } = id === 'brick' ? SINKER_BRICK : SINKER_LEAD;
+  return tpl;
+}
 /** 철물점 · 사이소가 함께 파는 생활 제작 재료 넷 */
 const CRAFT_LIFE_MATS: ShopEntry[] = [MAT_WOOD, MAT_WIRE, MAT_RESIN, MAT_PAINT];
 
@@ -928,7 +938,7 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
     name: '철물점',
     greeting: '뭐 만드시게요? 철사 · 목재는 안쪽, 도료는 계산대 옆이에요.',
     sells: [
-      ...CRAFT_LIFE_MATS, MAT_CLOTH, GLOVES_WORK,
+      ...CRAFT_LIFE_MATS, MAT_CLOTH, GLOVES_WORK, SINKER_BRICK, SINKER_LEAD,
     ],
     buysCategories: [],
   },

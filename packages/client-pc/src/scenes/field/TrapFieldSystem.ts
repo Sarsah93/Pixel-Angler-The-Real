@@ -29,8 +29,9 @@ import {
   trapSeasonViolations, rollEnforcement, GANGWON_FORAGE_ORDINANCE,
   calculateTideInfo, TUNING,
   trapThrowPlan, trapMassKg, trapBottomAt, trapSortMistakes, TrapHaul, type TrapHaulInit,
+  trapSinkerOf, trapNeedsSinker, trapDriftShare, tideRegionFlowK, type TrapSinkerId, type BottomKind,
 } from '@tra/core';
-import { TrapHaulField } from './TrapHaulField.js';
+import { TrapHaulField, TRAP_SINKER_COLOR } from './TrapHaulField.js';
 import { GuideTour, tourSeen, guideTipsEnabled } from '../../ui/GuideTour.js';
 import { isHometownRegion, hometownBlockReasonKo, forageItemSpeciesId } from '@tra/core';   // 305차
 import { GameState } from '../../store/GameState.js';
@@ -43,6 +44,8 @@ import { DiscoveryStore } from '../../store/DiscoveryStore.js';
 import { resolveFishTexture } from '../../data/FishTextures.js';
 import { forageTexKey } from './ForageSystem.js';
 import { playSfx } from '../../audio/SfxBank.js';
+import { trapSinkerTemplate } from '../../data/ShopCatalog.js';
+import type { TrapGauge } from '../../ui/TrapDeployPanel.js';
 import { shakeScreen } from '../../ui/ScreenShake.js';
 
 export interface TrapHost {
@@ -65,7 +68,7 @@ export interface TrapHost {
   /** 확인 팝업 — 씬의 openPopup(ConfirmDialog) 경유 */
   confirm: (message: string, onYes: () => void) => void;
   /** 통발 설치 패널 열기 — 씬의 openPopup 경유 */
-  openDeployPanel: (onPick: (trapItem: InvItem, baitItem: InvItem) => void) => void;
+  openDeployPanel: (onPick: (trapItem: InvItem, baitItem: InvItem, sinker: TrapSinkerId | null) => void, gauge: (spec: TrapSpec, sinker: TrapSinkerId | null) => TrapGauge) => void;
   /** 벌금을 낼 돈이 없을 때 — 씬의 파산 연출(채집 단속과 같은 길) */
   bankrupt?: (fineWon: number) => void;
   // ── 408차 던지기 · 당기기 ──
@@ -96,6 +99,7 @@ export interface TrapPeekOpen {
   spec: TrapSpec;
   catch: TrapIndividual[];
   regionId: string;
+  sinker: TrapSinkerId | null;
 }
 
 /** 408(2) 통발 창의 끝 */
@@ -143,7 +147,7 @@ function ensureBuoyTexture(scene: Phaser.Scene): void {
 /** 408 날아가는 통발(필드 px) */
 interface TrapFlight {
   sx: number; sy: number; ex: number; ey: number; t: number; dur: number;
-  spec: TrapSpec; trapItem: InvItem; baitItem: InvItem; tx: number; ty: number; distM: number;
+  spec: TrapSpec; trapItem: InvItem; baitItem: InvItem; sinker: TrapSinkerId | null; tx: number; ty: number; distM: number;
   ax: number; ay: number; depthM: number;
 }
 
@@ -160,7 +164,7 @@ export class TrapFieldSystem {
   private previewG?: Phaser.GameObjects.Graphics;
   private labelAcc = 0;
   /** 설치 모드 — 선택된 통발/미끼 아이템 */
-  placing: { trapItem: InvItem; baitItem: InvItem; spec: TrapSpec } | null = null;
+  placing: { trapItem: InvItem; baitItem: InvItem; spec: TrapSpec; sinker: TrapSinkerId | null } | null = null;
   private nearTrap: DeployedTrap | null = null;
   /** 408 — C · 왼쪽 버튼을 누른 시간(초 · 음수 = 안 누름) */
   private aimHold = -1;
@@ -295,14 +299,46 @@ export class TrapFieldSystem {
       this.host.floatingHint('통발이 없습니다 — 직판장에서 구매');
       return;
     }
-    this.host.openDeployPanel((trapItem, baitItem) => this.startAim(preselect ?? trapItem, baitItem));
+    this.host.openDeployPanel((trapItem, baitItem, sinker) => this.startAim(preselect ?? trapItem, baitItem, sinker), (spec, sinker) => this.gaugeOf(spec, sinker));
+  }
+
+  /** 409(13) 통발 + 추의 무게(kg) */
+  private massOf(spec: TrapSpec, sinker: TrapSinkerId | null | undefined): number {
+    return trapMassKg(spec) + (sinker ? trapSinkerOf(sinker).massKg : 0);
+  }
+
+  /** 담근 동안 바닥에서 쓸려 간 몫(0~1) */
+  private driftOf(spec: TrapSpec, sinker: TrapSinkerId | null, o: { bottom: BottomKind; depthM: number; waveM: number; fromMs: number; toMs: number }): number {
+    return trapDriftShare({ spec, trapMassKg: trapMassKg(spec), sinker, flowK: tideRegionFlowK(this.host.regionId), ...o });
+  }
+
+  /**
+   * 그 자리에 닿는 파고(m) — 실측 파고는 먼바다 부이 값이다. 열두 쪽으로 400m를 훑어 뭍에 막히지 않은 쪽만큼만 친다(항 안쪽 0.2배 ~ 트인 바다 0.8배).
+   */
+  private waveAt(x: number, y: number): number {
+    const tr = this.host.tr, c0 = x / tr, r0 = y / tr, far = 400 / (this.host.metersPerPx() * tr);
+    let open = 0;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a);
+      let d = 3, c = 0, r = 0;
+      do { d += 2; c = Math.floor(c0 + dx * d); r = Math.floor(r0 + dy * d); } while (d < far && (this.host.terrainAt(c, r) ?? 'water') === 'water');
+      if (d >= far) open++;
+    }
+    return this.host.waveM() * (0.2 + 0.6 * Math.min(1, open / 6));   // 트인 바닷가도 등 뒤 절반은 뭍이다
+  }
+
+  /** 설치 창 막대 셋 — 끝까지 눌러 던진 거리 · 오늘 물살(다 담글 때까지)을 버티는 몫 · 끌어 올릴 무게 */
+  private gaugeOf(spec: TrapSpec, sinker: TrapSinkerId | null): TrapGauge {
+    const now = Date.now(), kg = this.massOf(spec, sinker), a = this.anchorPoint();
+    const drift = this.driftOf(spec, sinker, { bottom: 'sand', depthM: 5, waveM: this.waveAt(a.x, a.y), fromMs: now, toMs: now + spec.baitDurationHours * 3_600_000 });
+    return { throwM: trapThrowPlan(1.1, this.host.strength(), kg).distM, hold01: 1 - drift, massKg: kg };
   }
 
   /** 408 — 던질 통발 · 미끼를 들고 겨누기 시작(누르는 동안 고리가 나간다) */
-  startAim(trapItem: InvItem, baitItem: InvItem): void {
+  startAim(trapItem: InvItem, baitItem: InvItem, sinker: TrapSinkerId | null = null): void {
     const spec = getTrapById(trapItem.trapSpecId ?? '');
     if (!spec) return;
-    this.placing = { trapItem, baitItem, spec };
+    this.placing = { trapItem, baitItem, spec, sinker: trapNeedsSinker(spec) ? sinker : null };
     this.aimHold = -1;
     if (!this.previewG) this.previewG = this.host.scene.add.graphics().setDepth(48);
     this.host.floatingHint('통발 던지기');
@@ -329,7 +365,7 @@ export class TrapFieldSystem {
     const a = this.anchorPoint();
     const dx = wx - a.x, dy = wy - a.y, len = Math.hypot(dx, dy);
     if (len < 1) return null;
-    const plan = trapThrowPlan(holdSec, this.host.strength(), trapMassKg(this.placing.spec));
+    const plan = trapThrowPlan(holdSec, this.host.strength(), this.massOf(this.placing.spec, this.placing.sinker));
     const px = plan.distM / this.host.metersPerPx();
     const x = a.x + (dx / len) * px, y = a.y + (dy / len) * px;
     const tr = this.host.tr;
@@ -408,7 +444,7 @@ export class TrapFieldSystem {
     if (!land) return false;
     const chk = this.placeCheck(land.tx, land.ty);
     if (!chk.ok) { playSfx('deny'); this.host.floatingHint(chk.reason ?? '여기에는 던질 수 없다'); return false; }
-    const { spec, trapItem, baitItem } = this.placing;
+    const { spec, trapItem, baitItem, sinker } = this.placing;
     const tide = calculateTideInfo();
     const depthM = this.host.depthAtWaterTile(land.tx, land.ty);
     const v = validateTrapDeployment(spec.id, {
@@ -422,11 +458,15 @@ export class TrapFieldSystem {
       InventoryStore.recoverPlaceable(trapItem.id);
       this.host.floatingHint('미끼가 없습니다'); this.cancelPlacement(); return false;
     }
+    if (sinker && !InventoryStore.removeQty(trapSinkerOf(sinker).itemId, 1)) {
+      InventoryStore.recoverPlaceable(trapItem.id); InventoryStore.giveBack(baitItem, 1);
+      this.host.floatingHint('추가 없습니다'); this.cancelPlacement(); return false;
+    }
     const a = this.anchorPoint();
     const p = this.host.player();
     this.flight = {
       sx: p.x, sy: p.y - 18, ex: land.tx * this.host.tr + this.host.tr / 2, ey: land.ty * this.host.tr + this.host.tr / 2,
-      t: 0, dur: 0.45 + land.distM * 0.035, spec, trapItem, baitItem, tx: land.tx, ty: land.ty, distM: land.distM, ax: a.x, ay: a.y, depthM,
+      t: 0, dur: 0.45 + land.distM * 0.035, spec, trapItem, baitItem, sinker, tx: land.tx, ty: land.ty, distM: land.distM, ax: a.x, ay: a.y, depthM,
     };
     this.previewG?.clear();
     playSfx('item_move', { gain: 0.6 });
@@ -451,6 +491,7 @@ export class TrapFieldSystem {
     g.fillStyle(0x1e2a22, 1).fillRect(bx, by, 7, 5);
     g.fillStyle(0x4a7a5a, 1).fillRect(bx + 1, by + 1, 5, 3);
     g.fillStyle(0x1e2a22, 1).fillRect(bx + 3, by + 1, 1, 3);
+    if (f.sinker) g.fillStyle(0x1a1612, 1).fillRect(bx + 1, by + 5, 5, 3).fillStyle(TRAP_SINKER_COLOR[f.sinker], 1).fillRect(bx + 2, by + 5, 3, 2);
     g.fillStyle(0x000000, 0.25).fillRect(Math.round(f.sx + (f.ex - f.sx) * u) - 3, Math.round(f.sy + 20 + (f.ey - f.sy - 20) * u), 7, 2);
     if (u < 1) return;
     g.clear();
@@ -483,7 +524,7 @@ export class TrapFieldSystem {
       catchInside: [],
       isLostOrDamaged: false,
       depthM: f.depthM, lossRolled: false, durability: f.spec.durability,
-      anchorX: f.ax, anchorY: f.ay, distM: f.distM, bottom, ropeWear01: 0,
+      anchorX: f.ax, anchorY: f.ay, distM: f.distM, bottom, ropeWear01: 0, sinker: f.sinker, waveM: this.waveAt(f.ex, f.ey),
     };
     GameState.deployTrap(trap);
     GameState.markDirty();
@@ -497,6 +538,7 @@ export class TrapFieldSystem {
       GameState.removeTrap(trap.instanceId);
       InventoryStore.giveBack(f.trapItem, 1);
       InventoryStore.giveBack(f.baitItem, 1);
+      this.returnSinker(f.sinker);
       GameState.markDirty();
       this.renderAll();
       const why = r.reasonKo ?? '그 자리에는 놓을 수 없습니다.';
@@ -509,7 +551,7 @@ export class TrapFieldSystem {
     // 같은 통발 · 미끼가 남아 있으면 계속 던질 수 있다
     const remain = InventoryStore.find(f.trapItem.id);
     const bait = InventoryStore.find(f.baitItem.id);
-    if (!remain || remain.qty <= 0 || !bait || bait.qty <= 0) this.cancelPlacement();
+    if (!remain || remain.qty <= 0 || !bait || bait.qty <= 0 || (f.sinker && !InventoryStore.find(trapSinkerOf(f.sinker).itemId))) this.cancelPlacement();
   }
 
   /** dev · 하네스 — 그 자리로 끝까지 눌러 던진다(옛 클릭 놓기와 같은 이름) */
@@ -604,12 +646,14 @@ export class TrapFieldSystem {
     const tide = calculateTideInfo();
     const soak = this.soakOf(t);
     if (!t.lossRolled) {
-      const lost = rollTrapLoss(t, tide.currentStrength, soak.soakH, Math.random, GameState.skillMult('trap_loss'));   // 스킬 매듭법(122차)
+      const drift = this.driftOf(spec, t.sinker === undefined ? 'stone' : t.sinker, { bottom: t.bottom ?? 'sand', depthM: t.depthM ?? 5, waveM: Math.max(t.waveM ?? 0, this.waveAt(t.tileX * this.host.tr, t.tileY * this.host.tr)), fromMs: t.deployedAt.getTime(), toMs: Date.now() });
+      const lost = rollTrapLoss(t, tide.currentStrength, soak.soakH, drift, Math.random, GameState.skillMult('trap_loss'));   // 스킬 매듭법(122차)
       GameState.updateTrap(t.instanceId, { lossRolled: true, isLostOrDamaged: lost });
       if (lost) {
         this.dropTrap(t.instanceId); GameState.markDirty(); this.renderAll();
         shakeScreen(this.host.scene, 180, 0.005);
-        this.host.floatingHint('줄만 딸려 왔다…');
+        // 가벼워서 쓸려 갔으면 그렇게 말한다 — 다음에는 추를 달 까닭
+        this.host.floatingHint(drift > 0.2 ? (t.sinker ? '추째로 물살에 쓸려 갔다…' : '가벼워서 물살에 쓸려 갔다…') : '줄만 딸려 왔다…');
         this.host.pushLog(`[통발] ${spec.nameKo} 분실 — 조류 ${Math.round(tide.currentStrength * 100)}% · 침지 ${soak.soakH.toFixed(1)}h`);
         return;
       }
@@ -625,7 +669,7 @@ export class TrapFieldSystem {
     const a = this.anchorOf(t), tr = this.host.tr;
     const distM = t.distM ?? Math.hypot(t.tileX * tr + tr / 2 - a.x, t.tileY * tr + tr / 2 - a.y) * this.host.metersPerPx();
     const haul: TrapHaulInit = {
-      distM, depthM: t.depthM ?? 5, massKg: trapMassKg(spec),
+      distM, depthM: t.depthM ?? 5, massKg: this.massOf(spec, t.sinker),
       catchKg: caught.reduce((s2, i) => s2 + i.weightG, 0) / 1000,
       bottom: t.bottom ?? 'sand',
       lively: caught.reduce((m, i) => Math.max(m, i.lively), 0),
@@ -640,7 +684,7 @@ export class TrapFieldSystem {
       scene: this.host.scene, tr, player: this.host.player, floatingHint: this.host.floatingHint,
       setPose: (p) => this.host.setHaulPose(p),
     }, {
-      haul: core, spec, start: { x: t.tileX * tr + tr / 2, y: t.tileY * tr + tr / 2 }, catchKg: haul.catchKg, massKg: haul.massKg,
+      haul: core, spec, start: { x: t.tileX * tr + tr / 2, y: t.tileY * tr + tr / 2 }, catchKg: haul.catchKg, massKg: haul.massKg, sinker: t.sinker ?? null,
       onEnd: (outcome) => {
         if (outcome === 'quit') {
           this.haulF = null;
@@ -655,7 +699,7 @@ export class TrapFieldSystem {
         }
         // 발치에 올렸다 — 작은 창에서 돌려 보며 고른다. 창이 닫히면 발치 통발을 치운다
         const landed = this.haulF;
-        this.host.openPeek({ spec, catch: caught, regionId: this.host.regionId }, (r) => {
+        this.host.openPeek({ spec, catch: caught, regionId: this.host.regionId, sinker: t.sinker ?? null }, (r) => {
           landed?.destroy();
           if (this.haulF === landed) this.haulF = null;
           this.finishHaul(t, spec, soak.soakH, tide.currentStrength, { outcome: 'done', ...r, wear01: core.chafe01 });
@@ -797,7 +841,16 @@ export class TrapFieldSystem {
     if (stored.length) this.host.floatingHint(`${stored.length}마리 담음${coolerCount ? ` (${coolerCount} 쿨러)` : ''}`);
     // 거두기 · 다시 던지기 — 통발을 가방으로 돌리고, 미끼를 골랐으면 그 자리에서 곧장 다시 겨눈다
     const trapItem = this.returnTrapItem(spec, { ...t, durability: dur });
-    if (r.rebait && trapItem && InventoryStore.find(r.rebait.id)) this.startAim(trapItem, r.rebait);
+    const sinker = this.returnSinker(t.sinker);
+    if (r.rebait && trapItem && InventoryStore.find(r.rebait.id)) this.startAim(trapItem, r.rebait, sinker);
+  }
+
+  /** 묶었던 추를 푼다 — 가방이 가득하면 돌은 물가에 두고, 산 추는 집 우편함으로. 가방에 들었으면 그 추(다시 던질 때 그대로 묶는다) */
+  private returnSinker(id: TrapSinkerId | null | undefined): TrapSinkerId | null {
+    if (!id) return null;
+    const tpl = trapSinkerTemplate(id);
+    if (id === 'stone') return InventoryStore.addItem(tpl, 1, { silent: true }) ? id : null;
+    return addItemOrMail(tpl, 1, { from: '통발', title: `걷은 ${tpl.name}을(를) 집으로 보냈다`, body: '가방이 가득해 통발에 묶었던 추를 집 우편함으로 보냈다. 집 앞 우편함에서 받아 간다.' }) === 'bag' ? id : null;
   }
 
   /** 408 — 한 마리를 쿨러(살아 있는 채) · 가방에 — 잰 크기 · 무게 · 암수 그대로 */

@@ -12,7 +12,7 @@
  */
 
 import Phaser from 'phaser';
-import { type TrapHaul, type TrapSpec, trapWeightHint } from '@tra/core';
+import { type TrapHaul, type TrapSinkerId, type TrapSpec, trapWeightHint } from '@tra/core';
 import { Pix } from '../../ui/ForageBoardArt.js';
 import { playSfx } from '../../audio/SfxBank.js';
 import { shakeScreen } from '../../ui/ScreenShake.js';
@@ -35,16 +35,21 @@ export interface TrapHaulFieldOpts {
   start: { x: number; y: number };
   catchKg: number;
   massKg: number;
+  /** 409(13) 묶은 추 */
+  sinker: TrapSinkerId | null;
   /** 'done'이면 발치에 놓인 통발 자리 */
   onEnd: (outcome: 'quit' | 'snapped' | 'done', at: { x: number; y: number }) => void;
 }
 
 const FOOT = 9;
 
+/** 409(13) 추의 1px 색 */
+export const TRAP_SINKER_COLOR: Readonly<Record<TrapSinkerId, number>> = { stone: 0x9a9f9e, brick: 0xb8553a, lead: 0x6a727c };
+
 /** 통발 생김새 — 위에서 본 1px 그림(종류마다) */
-export function trapFieldTexture(scene: Phaser.Scene, spec: TrapSpec): string {
+export function trapFieldTexture(scene: Phaser.Scene, spec: TrapSpec, sinker: TrapSinkerId | null): string {
   const kind = spec.id === 'trap_octopus_earthen' ? 'pot' : spec.id === 'trap_octopus_pvc' ? 'pvc' : spec.id === 'trap_spring' ? 'spring' : spec.id === 'trap_crab_basic' ? 'drum' : spec.type;
-  const key = `trap_field_${kind}`;
+  const key = `trap_field_${kind}${sinker ? `_${sinker}` : ''}`;
   if (scene.textures.exists(key)) return key;
   let p: Pix;
   const OUT = 0x1a1612;
@@ -107,6 +112,18 @@ export function trapFieldTexture(scene: Phaser.Scene, spec: TrapSpec): string {
     // 양 끝에서 가운데로 좁아지는 입구 둘
     for (let i = 0; i < 3; i++) for (let y = 2 + i; y <= H - 3 - i; y++) { p.put(2 + i, y, i === 2 ? 0x0c120c : 0x5f9c6c); p.put(W - 3 - i, y, i === 2 ? 0x0c120c : 0x5f9c6c); }
   }
+  if (sinker) {
+    // 아래 테에 묶은 추 — 통발 그림 밑으로 두 칸 내려와 보인다(돌은 둥글고 벽돌은 길쭉하다)
+    const q = new Pix(p.w, p.h + 2), w = sinker === 'brick' ? 7 : 5, x0 = Math.floor((p.w - w) / 2), y0 = p.h - 2;
+    q.d.set(p.d);
+    for (let y = 0; y < 4; y++) for (let x = 0; x < w; x++) {
+      const edge = y === 0 || y === 3 || x === 0 || x === w - 1;
+      if (sinker === 'stone' && edge && (y === 0 || y === 3) && (x === 0 || x === w - 1)) continue;
+      q.put(x0 + x, y0 + y, edge ? OUT : TRAP_SINKER_COLOR[sinker]);
+    }
+    q.rect(x0 + (w >> 1), y0 - 1, 1, 4, 0xe2d6b6);
+    p = q;
+  }
   const tex = scene.textures.createCanvas(key, p.w, p.h);
   if (!tex) return key;
   const ctx = tex.getContext(), img = ctx.createImageData(p.w, p.h);
@@ -149,7 +166,7 @@ export class TrapHaulField {
     const sc = host.scene;
     this.g = sc.add.graphics().setDepth(6.6);
     this.gTop = sc.add.graphics();
-    this.trapImg = sc.add.image(o.start.x, o.start.y, trapFieldTexture(sc, o.spec)).setOrigin(0.5, 0.5).setDepth(6.6);
+    this.trapImg = sc.add.image(o.start.x, o.start.y, trapFieldTexture(sc, o.spec, o.sinker)).setOrigin(0.5, 0.5).setDepth(6.6);
     this.trapImg.setRotation(Math.atan2(this.dir.y, this.dir.x));
     host.setPose({ dx: this.dir.x, dy: this.dir.y, frame: this.frame });
     this.draw();

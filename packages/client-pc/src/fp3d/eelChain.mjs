@@ -25,6 +25,9 @@ export function createEelChain(o) {
     const m = Math.min(d, g.pull * h) / d;
     for (const A of calm ? [P, Q] : [P]) { A[a] += dx * m; A[a + 1] += dy * m; A[a + 2] += dz * m; }
   }
+  /** 409(13) 몸을 펴는 힘(0 ~ 1) — 제 몸에 말려 막힌 장어가 튕기듯 몸을 편다. 1이면 두 마디 · 여섯 마디 건너 점끼리 거의 곧은 거리까지 벌어진다 */
+  let straight = 0;
+  const straighten = (k) => { straight = k; };
   const floorAt = new Uint8Array(n);
   let cell = seg * 1.2;
   const hash = new Map();
@@ -98,7 +101,8 @@ export function createEelChain(o) {
       if (env.grip) floorAt.fill(0);
       for (let it = 0; it < 4; it++) {
         for (let i = 0; i < n - 1; i++) distance(i, i + 1, seg, i === 0 && head.pull > 0 && lead ? 0 : i === n - 2 && tailOn ? 1 : 0.5);   // 끄는 머리(꼬리)는 무게가 없다 — 몸이 따라온다
-        for (let i = 0; i < n - 2; i++) apart(i, i + 2, bendMin);
+        for (let i = 0; i < n - 2; i++) apart(i, i + 2, bendMin + (seg * 1.9 - bendMin) * straight);
+        if (straight) for (let i = 0; i < n - 6; i++) apart(i, i + 6, seg * 5 * straight);
         if (it === 3) selfCollide();
         for (const ob of others) for (let i = 0; i < n; i++) {
           const a = i * 3, dx = P[a] - ob.x, dy = P[a + 1] - ob.y, dz = P[a + 2] - ob.z, d = Math.hypot(dx, dy, dz), m = ob.r + R[i];
@@ -139,5 +143,5 @@ export function createEelChain(o) {
     for (const A of [P, Q]) { const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
       A[i * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; A[i * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; A[i * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14]; }
   }
-  return { n, seg, R, place, steer, steerTail, step, point, maxSpeed, carry };
+  return { n, seg, R, place, steer, steerTail, straighten, step, point, maxSpeed, carry };
 }

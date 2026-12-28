@@ -108,6 +108,7 @@ const ITEM_WEIGHT_G: Record<string, number> = {
   inv_headlamp: 110, qr_headlamp_trainee: 120, qr_headlamp_keeper: 180, inv_tongs: 250, inv_gaff: 350, inv_rake: 450,
   // 통발
   inv_trap_trap_crab_basic: 1500, inv_trap_trap_crab_pro: 3000, inv_trap_trap_shrimp_basic: 800, inv_trap_trap_eel_basic: 1200,
+  inv_trap_sinker_stone: 1200, inv_trap_sinker_brick: 2000, inv_trap_sinker_lead: 1500,   // 409(13) 통발 추
   inv_trap_trap_eel_pro: 3500, inv_trap_trap_octopus_earthen: 2500, inv_trap_trap_octopus_pvc: 700, inv_trap_trap_fish_net: 2000, inv_trap_trap_cuttle: 2600, inv_trap_trap_spring: 1400,
   // 재료
   inv_mat_tin: 500, inv_mat_mesh: 300, inv_mat_wire: 200, inv_mat_wood: 1500, inv_mat_blank: 150, inv_mat_gear: 120,

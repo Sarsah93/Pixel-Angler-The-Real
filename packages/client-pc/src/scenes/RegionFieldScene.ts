@@ -137,6 +137,7 @@ import { AmbientNpcSystem, StoryNpcActor, NPC_PACE, type NpcFieldHost } from './
 import { TrapFieldSystem, type TrapPeekResult } from './field/TrapFieldSystem.js';
 import { TrapPeekPanel } from '../ui/TrapPeekPanel.js';   // 408(2) — 걷어 올린 통발을 작은 3D 창에서 돌려 보며 고른다
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
+import { ShoreStones } from './field/ShoreStones.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
 import { RodHolderSystem, type ParkRequest } from './field/RodHolderSystem.js';
 import { RodHolderWindows, registerHolderSnap, type HolderSnap } from './field/RodHolderWindows.js';
@@ -569,6 +570,8 @@ export class RegionFieldScene extends Phaser.Scene {
   private forage?: ForageSystem;
   /** 356차 — 들꽃 군락(해마다 같은 자리 · [F] 꺾기) */
   private flora?: FloraSystem;
+  /** 409(13) 물가의 돌(통발 추) */
+  private shoreStones?: ShoreStones;
   /** 166차 — 퀘스트 없는 마을 사람(결정적 배치·자율 배회) */
   private ambientNpcs?: AmbientNpcSystem;
   private trapField?: TrapFieldSystem;
@@ -6795,6 +6798,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.farmField?.update(delta);   // 247차 — 텃밭 칸 겨누기 · 칸 정보 · 물 붓기
     this.forage?.update(delta);
     this.flora?.update(delta);   // 356차 — 들꽃
+    this.shoreStones?.update();
     this.trapField?.update(delta);
     this.stoveField?.update(delta);
     this.rodHolder?.update(delta);
@@ -10753,6 +10757,7 @@ export class RegionFieldScene extends Phaser.Scene {
       opts.push({ label: `${flowerName} ${verb}`, run: () => { this.flora?.pick(); } });
     }
     // ⑦ 채집 스팟 — **홀드 동작**이라 선택 창에서 고르면 다음 [F]로 넘긴다
+    if (!onCell && this.shoreStones?.hasNear) opts.push({ label: '돌 줍기', run: () => this.shoreStones?.pick(), action: 'pickup' });
     const forageName = onCell ? undefined : this.forage?.nearSpotNameKo;
     if (forageName) {
       opts.push({
@@ -11421,14 +11426,15 @@ export class RegionFieldScene extends Phaser.Scene {
       pushLog: common.pushLog, floatingHint: common.floatingHint,
       onFound: () => this.refreshQuestMarkers(true),
     });
+    this.shoreStones = new ShoreStones({ scene: this, tr: TR, cols: this.cols, rows: this.rows, mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint });
     this.trapField = new TrapFieldSystem({
       ...common,
       depthAtWaterTile: (c: number, r: number) => this.depthAtWaterTile(c, r),
       confirm: (message: string, onYes: () => void) => {
         this.openPopup((close) => new ConfirmDialog(this, message, () => { close(); onYes(); }, close));
       },
-      openDeployPanel: (onPick) => {
-        this.openPopup((close) => new TrapDeployPanel(this, GAME_WIDTH / 2 - 210, 110, { onClose: close, onPick }));
+      openDeployPanel: (onPick, gauge) => {
+        this.openPopup((close) => new TrapDeployPanel(this, GAME_WIDTH / 2 - 311, 110, { onClose: close, onPick, gauge }));
       },
       bankrupt: (fineWon) => this.beginBankruptcy(fineWon),
       // 408 — 던지기 · 당기기
@@ -11490,10 +11496,10 @@ export class RegionFieldScene extends Phaser.Scene {
       const st = this.forage.candidateStats();
       this.hud?.pushLog(`[dev] 채집 후보 갯바위 ${st.rock_shore} · 사석/TTP ${st.armor_foot} · 웅덩이 ${st.tidepool} · 안벽 ${st.harbor_wall} · 스팟 ${this.forage.allSpots().length} · 어장 ${farms.length}`);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (globalThis as any).__FIELD = { tide: TideForecastStore, forage: this.forage, flora: this.flora, floraStore: FloraStore, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
+      (globalThis as any).__FIELD = { tide: TideForecastStore, forage: this.forage, flora: this.flora, floraStore: FloraStore, shoreStones: this.shoreStones, trapField: this.trapField, stoveField: this.stoveField, rodHolder: this.rodHolder, farmField: this.farmField, scene: this, cooler: CoolerStore, tuning: TUNING, getTrapById };
     }
     const ownedForage = this.forage;
-    const ownedFlora = this.flora;
+    const ownedFlora = this.flora, ownedStones = this.shoreStones;
     const ownedTrapField = this.trapField;
     const ownedStoveField = this.stoveField;
     const ownedRodHolder = this.rodHolder;
@@ -11501,6 +11507,8 @@ export class RegionFieldScene extends Phaser.Scene {
       ownedForage?.destroy();
       ownedFlora?.destroy();
       if (this.flora === ownedFlora) this.flora = undefined;
+      ownedStones.destroy();
+      if (this.shoreStones === ownedStones) this.shoreStones = undefined;
       ownedTrapField?.destroy();
       ownedStoveField?.destroy();
       ownedRodHolder?.destroy();
