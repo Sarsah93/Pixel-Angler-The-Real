@@ -3048,7 +3048,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const lead = school.reduce((a, b) => (b.lengthCm > a.lengthCm ? b : a), school[0]);
     const imgScale = fishImageSizeScale(lead.speciesId, lead.lengthCm);
     this.coolerSwap = new CoolerSwapPanel(this, school.map((x) => ({
-      speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex,
+      speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex, catchMethod: 'rod' as const,
       iconTexture: resolveFishTexture(x.speciesId, x.lengthCm, x.sex), gaffMark: this.gaffMarkOf(x), originRegion: GameState.originRegionId, pers: this.persOf(x), hookPos: this.hposOf(x),
     })), {
       onDone: (r) => {

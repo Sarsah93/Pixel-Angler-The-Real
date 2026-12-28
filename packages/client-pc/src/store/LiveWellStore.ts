@@ -10,7 +10,7 @@
 
 import {
   addLiveBody, climatologySstC, createLiveWell, emptyLiveWell, fillLiveWell, liveAirMinutes, liveCount, liveLandCondition, liveLoadKg, liveWellBlock,
-  hungDepthShare, particle, stepLiveWell, sunShare, type LiveBody, type LiveTie, type LiveWellEnv, type LiveWellEvent, type LiveWellKind, type LiveWellState,
+  hungDepthShare, withParticle, stepLiveWell, sunShare, type LiveBody, type LiveTie, type LiveWellEnv, type LiveWellEvent, type LiveWellKind, type LiveWellState,
 } from '@tra/core';
 import type { CoolerFishInput } from './CoolerStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
@@ -106,9 +106,9 @@ class LiveWellStoreImpl {
   private note(w: LiveWell, e: LiveWellEvent, names: Record<string, CoolerFishInput>): void {
     if (w.state.kind === 'trap' && !w.hung) return;   // 던진 통발은 걷을 때 본다
     const who = names[e.uid]?.nameKo ?? '', at = w.state.kind === 'bakkan' ? '살림통' : w.state.kind === 'trap' ? '통발' : '살림망';
-    if (e.type === 'dead' && e.why) this.notes.push(`${at}의 ${particle(who, '이', '가')} ${WHY_DEAD[e.why] ?? '죽었다'}`);
-    else if (e.type === 'escaped') this.notes.push(`${particle(who, '이', '가')} 살림통을 넘어 달아났다`);
-    else if (e.type === 'eaten' && e.by) this.notes.push(`${particle(names[e.by]?.nameKo ?? '', '이', '가')} ${particle(who, '을', '를')} 잡아먹었다`);
+    if (e.type === 'dead' && e.why) this.notes.push(`${at}의 ${withParticle(who, '이', '가')} ${WHY_DEAD[e.why] ?? '죽었다'}`);
+    else if (e.type === 'escaped') this.notes.push(`${withParticle(who, '이', '가')} 살림통을 넘어 달아났다`);
+    else if (e.type === 'eaten' && e.by) this.notes.push(`${withParticle(names[e.by]?.nameKo ?? '', '이', '가')} ${withParticle(who, '을', '를')} 잡아먹었다`);
   }
   /** 바칸 · 담가 둔 망태기를 지금까지 흘린다 */
   sync(now = Date.now()): void {

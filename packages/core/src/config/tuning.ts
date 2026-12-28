@@ -1409,12 +1409,25 @@ export interface TuningConfig {
      */
     hydroPowerKrw: number;
     hydroPowerDays: number;
+    /** 412 — 보관 수조 전기료(원 · 대당). 450W 냉각기가 하루 절반을 돈다고 어림한 한 달 약 160kWh × 재배기 단가. 주기는 재배기와 한 고지서 */
+    tankPowerKrw: number;
     /**
      * 236차 — 농지 사용료(원 · 빌린 구획당) / 주기(일). 서울시 「동행서울 친환경농장」(2025) 1구획 16.5㎡
      * (배수로 빼면 경작 약 12㎡ = 게임 한 구획 4×3칸) 한 철(4~11월) 임차료 4~7만 원 → 달로 나눠 약 5,000원.
      */
     farmRentKrw: number;
     farmRentDays: number;
+  };
+  /** 412 — 보관 수조의 하루(가안 — 실플레이로 맞춘다) */
+  liveTank: {
+    /** 한 집에 놓을 수 있는 대수 */
+    maxPerHouse: number;
+    /** 넣을 수 있는 가장 낮은 기력 · 첫 밤이 안전한 기력 · 모자란 기력 1마다 죽을 확률 */
+    minVigor: number; safeVigor: number; riskPerVigor: number;
+    /** 하루에 돌아오는 기력 · 전기가 끊긴 날 빠지는 기력 */
+    recoverPerDay: number; darkPerDay: number;
+    /** 살이 그대로인 날 · 그 뒤 하루에 빠지는 몫 · 많아야 */
+    fleshGraceDays: number; fleshLossPerDay: number; fleshLossMax: number;
   };
   rep: {
     harborMax: number;
@@ -2024,8 +2037,13 @@ export const TUNING: TuningConfig = {
     vesselUpkeepKrw: 180_000, vesselUpkeepDays: 90,
     hygieneFeeKrw: 45_000, hygieneDays: 120, hygieneRetestKrw: 30_000,
     groundFeeMemberKrw: 1_000, groundFeeOutsiderKrw: 5_000,
-    hydroPowerKrw: 6_500, hydroPowerDays: 30,
+    hydroPowerKrw: 6_500, hydroPowerDays: 30, tankPowerKrw: 24_000,
     farmRentKrw: 5_000, farmRentDays: 30,
+  },
+  liveTank: {
+    maxPerHouse: 2,
+    minVigor: 25, safeVigor: 40, riskPerVigor: 0.02, recoverPerDay: 30, darkPerDay: 25,
+    fleshGraceDays: 3, fleshLossPerDay: 0.003, fleshLossMax: 0.12,
   },
   rep: {
     harborMax: 100, seaMin: -10, seaMax: 10,

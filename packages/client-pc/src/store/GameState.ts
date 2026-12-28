@@ -87,6 +87,7 @@ import {
 import { EnvironmentStore } from './EnvironmentStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
 import { CoolerStore, CoolerSaveState } from './CoolerStore.js';
+import { LiveTankStore, type LiveTankSaveState } from './LiveTankStore.js';
 import { LiveWellStore, type LiveWellSaveState } from './LiveWellStore.js';   // 410
 import { GroundItemStore, type GroundItemSaveState } from './GroundItemStore.js';
 import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory, type InvItem } from './InventoryStore.js';
@@ -260,6 +261,8 @@ interface SaveData {
   coolerBox?: CoolerSaveState;
   /** 410 살림통 · 담가 둔 살림망 · 통발에 맡긴 것 */
   liveWells?: LiveWellSaveState;
+  /** 412 — 마당 보관 수조 */
+  liveTanks?: LiveTankSaveState;
   /** 인벤토리 상태 (아이템/퀵슬롯/채비/편대/루어 모드) — 신선도는 lazy refresh로 실경과 반영 */
   inventoryStore?: InventorySaveState;
   /** 집 냉장고 보관 (냉동고 8칸 + 냉장고 16칸) */
@@ -472,6 +475,7 @@ export class GameStateManager {
 
     const saved = this.load();
     LedgerStore.coinsOf = () => this._player?.inventory.coins ?? 0;   // 211차 — 장부가 지금 가진 돈을 읽는다
+    LiveTankStore.host = { day: () => StoryStore.storyDay, powered: () => !this.powerCut(), placed: () => this.liveTankIds(), reportedFishery: () => this.hasLicense('reported_fishery') };
     LedgerStore.storyDayOf = () => StoryStore.storyDay;                 // 214차 — 장마다 이야기 날짜를 적는다(일지 「나날」)
     LedgerStore.suspend(true);   // 211차 — 불러오며 다시 쌓이는 발견 · 타이틀을 오늘 일로 적지 않는다
     if (saved) {
@@ -596,6 +600,7 @@ export class GameStateManager {
     this._drainBuff = db && db.leftMs > 0 && db.mult > 0 && db.mult < 1 ? { leftMs: db.leftMs, mult: db.mult } : null;
     // 134차 — 스토리 진행 (구세이브 = M1-01만 활성)
     StoryStore.deserialize(saved.story);
+    LiveTankStore.deserialize(saved.liveTanks);   // 412 — 이야기 날짜가 돌아온 뒤에
     // 188차 — 면허 id 분리: 구 'marine_tourism'은 선상콘도용 '해양관광사업 등록'과 Ch5 스토리 자격
     //   '해양관광업 등록'이 같은 id를 나눠 썼다. 스토리(M5-04)를 마치지 않았는데 들고 있다면
     //   면허사무소에서 산 선상콘도 쪽이다 → 새 id로 옮긴다(납부 이력 키도 함께).
@@ -1184,7 +1189,7 @@ export class GameStateManager {
     this.warmUp();   // 188차 — 이불 속에서 자고 나면 몸이 녹는다(오한 해제 + 보온)
     KarmaStore.onStoryDay(StoryStore.advanceDay());   // 356 C — 하룻밤 1/4씩 0으로 · 꽃병   // 134차 — 스토리 하루는 침대 수면으로만 간다 (D-180)
     this.applyUpkeepOverdue();  // 171차 — 연체 중인 정기 지출은 하루마다 평판을 깎는다
-    LedgerStore.closeForSleep(!opts.offline);   // 211차 — 잠들면 오늘 장을 닫는다(오프라인 잠은 다음 진입 때 「지난 하루」로)
+    LedgerStore.closeForSleep(!opts.offline, LiveTankStore.night());   // 211차 — 잠들면 오늘 장을 닫는다(오프라인 잠은 다음 진입 때 「지난 하루」로)
     this._awakeMs = 0;   // 213차 — 다 잔 잠은 깨어 있은 시간을 0으로
     this._lastSleepAtMs = Date.now();
     this.markDirty();
@@ -1835,8 +1840,8 @@ export class GameStateManager {
   upkeepItems(): UpkeepItem[] {
     // 222차 「장부 정리」 — 정기 지출 −8%/랭크(표시 · 납부가 같은 값을 쓴다)
     const m = this.skillMult('ledger_fees');
-    const racks = this.syncMeteredLedger(POWER_UPKEEP_KEY, HomeStore.placed.filter((f) => f.kind === 'hydro_rack').length,
-      TUNING.upkeep.hydroPowerDays);
+    const hydroRacks = HomeStore.placed.filter((f) => f.kind === 'hydro_rack').length, liveTanks = this.liveTankIds().length;
+    this.syncMeteredLedger(POWER_UPKEEP_KEY, hydroRacks + liveTanks, TUNING.upkeep.hydroPowerDays);   // 412 — 재배기와 수조는 한 고지서
     const rented = this.syncMeteredLedger(FARM_RENT_UPKEEP_KEY, rentedPlotCount(this.farmPlotIds().length),
       TUNING.upkeep.farmRentDays);
     return listUpkeep({
@@ -1844,7 +1849,7 @@ export class GameStateManager {
       heldLicenses: this._licenses.map((l) => l.type),
       licenseDef: (t) => getLicenseByType(t),
       ledger: this._upkeepLedger,
-      hydroRacks: racks,
+      hydroRacks, liveTanks,
       rentedPlots: rented,
     }).map((i) => (m === 1 ? i : { ...i, costKrw: Math.round(i.costKrw * m) }));
   }
@@ -1871,8 +1876,19 @@ export class GameStateManager {
     return count;
   }
 
-  /** 236차 — 전기료가 밀려 단전 중인가(수경 재배기가 꺼진다 — 텃밭이 묻는다) */
+  /** 236차 — 전기료가 밀려 단전 중인가(수경 재배기 · 보관 수조가 꺼진다) */
   powerCut(): boolean { return this.upkeepPenalty().powerCut; }
+
+  // ─── 보관 수조 — 412 ───────────────────────
+
+  /** 마당에 놓은 보관 수조 id */
+  liveTankIds(): string[] {
+    return this.getWorldObjects(HOMETOWN_MAP_GRAPH.entryMapId).placed.filter((o) => o.type === 'aquarium_live').map((o) => o.instanceId);
+  }
+  /** 설치물을 가진 수(가방 + 마당에 놓은 것) */
+  placeablesOwned(itemId: string): number {
+    return (InventoryStore.find(itemId)?.qty ?? 0) + this.getWorldObjects(HOMETOWN_MAP_GRAPH.entryMapId).placed.filter((o) => o.itemId === itemId).length;
+  }
 
   // ─── 텃밭 구획 — 236차 ───────────────────────
 
@@ -2033,6 +2049,7 @@ export class GameStateManager {
       lastHarborRegionId: this._lastHarborRegionId,
       coolerBox: CoolerStore.serialize(),
       liveWells: LiveWellStore.serialize(),
+      liveTanks: { ...LiveTankStore.serialize(), ownerHomeId: this._homeId || undefined },
       groundItems: GroundItemStore.serialize(),
       inventoryStore: InventoryStore.serialize(),
       fridge: FridgeStore.serialize(),
@@ -2228,7 +2245,7 @@ export class GameStateManager {
     if (this.getFlag('prologue.box')) room.placed = room.placed.filter((f) => f.id !== 'father_box');
     const best = [...this.player.caughtFishHistory].sort((a, b) => b.lengthCm - a.lengthCm)[0];
     const interior: MpHomeInteriorView = { ...room, ...(best ? { fishPrint: { speciesId: best.fishSpeciesId, lengthCm: best.lengthCm } } : {}) };
-    return { world, farm, mailboxFlag: MailboxStore.flagUp, interior, atMs: Date.now() };
+    return { world, farm, tanks: LiveTankStore.view(), ...(LiveTankStore.powered ? {} : { tanksDark: true }), mailboxFlag: MailboxStore.flagUp, interior, atMs: Date.now() };
   }
 
   /**
@@ -2280,7 +2297,7 @@ export class GameStateManager {
    */
   private claimHometownData(saved: SaveData): void {
     let restamped = 0;
-    for (const v of [saved.home?.ownerHomeId, saved.farm?.ownerHomeId, saved.mailbox?.ownerHomeId]) {
+    for (const v of [saved.home?.ownerHomeId, saved.farm?.ownerHomeId, saved.mailbox?.ownerHomeId, saved.liveTanks?.ownerHomeId]) {
       if (claimHometownOwner(v, this._homeId).restamped) restamped++;
     }
     for (const o of this.getWorldObjects(HOMETOWN_MAP_GRAPH.entryMapId).placed) {
@@ -2458,6 +2475,7 @@ export class GameStateManager {
     this._dirty = false;
     CoolerStore.resetAll();
     LiveWellStore.resetAll();
+    LiveTankStore.resetAll();
     InventoryStore.resetAll();
     InventoryStore.applyStaticBackfill();   // 188차 — 시드 소모품에도 효과 테이블(HP 회복 드링크 hpRestore 등)
     GroundItemStore.resetAll();

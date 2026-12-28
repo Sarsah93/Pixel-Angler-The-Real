@@ -283,7 +283,7 @@ export type { PotShakeTrap } from './rules/TrapHandling.js';   // 408(2) · 409
 export { blindSideStain } from './rules/BlindSideStain.js';   // 410(5) 넙치류 배의 얼룩
 // 410 살림통 · 살림망
 export {
-  LIVE_WELLS, liveKindOf, liveTraitsOf, oxygenSaturation, createLiveWell, liveLoadKg, liveCount, liveWellBlock, addLiveBody, fillLiveWell, emptyLiveWell,
+  LIVE_WELLS, liveKindOf, liveShapeOf, liveTraitsOf, oxygenSaturation, createLiveWell, liveLoadKg, liveCount, liveWellBlock, addLiveBody, fillLiveWell, emptyLiveWell,
   stepLiveWell, liveOxygenNeed, liveAirMinutes, vigorOnCatch, liveLandCondition, scuffSellMult, hungDepthShare, sunShare,
 } from './simulation/LiveWell.js';
 export type { LiveTie, LiveWellKind, LiveWellSpec, LiveDeathCause, LiveTraits, LiveBody, LiveWellState, LiveWellEnv, LiveWellEvent } from './simulation/LiveWell.js';
@@ -702,7 +702,7 @@ export {
 export type {
   MapObjectType, MapObjectInteract, MapObject, WorldObjectState,
   PlaceTerrain, PlacementRule, PlaceWorld, PlacementCheck, PlacementDef,
-  AquariumSpec, AquariumState, HouseTier, TransportProfile,
+  AquariumSpec, AquariumState, TankBody, TankLot, TankPlace, TankSide, HouseTier, TransportProfile,
 } from './types/HomeBase.js';
 export {
   createEmptyWorldObjectState, effectiveObjects, canPlaceAt,
@@ -905,7 +905,7 @@ export * from './db-schema/ClothingCatalog.js';   // 359(2) 주인공 겉옷 · 
 export { weatherWearOf, dressForWeather, WEATHER_WEARS, UMBRELLA_COLORS, UMBRELLA_WIND_MS, type WeatherWear, type WearWho } from './art/WeatherWear.js';
 export { CAST_TRAITS, CAST_OVERRIDE, characterOf, castWearWho, castIds, CAST_AGE_YEARS, CAST_BANK, castBankConfig, castBankConfigs, isAnonymousCastId } from './art/CharacterCast.js';
 // 211차 — 하루 기록 · 결산 카드
-export type { CoinReason, LedgerCatch, DayLedgerPage, LedgerCard, NextDayPlanKind, NextDayInput, NextDayPlan } from './types/DayLedger.js';
+export type { CoinReason, LedgerCatch, LedgerTankNight, DayLedgerPage, LedgerCard, NextDayPlanKind, NextDayInput, NextDayPlan } from './types/DayLedger.js';
 export { COIN_REASON_LABEL, newLedgerPage, normalizeLedgerPage, wonText, playTimeText, buildLedgerCards, josaWa, DAY_BOUNDARY_HOUR, logicalYmd, addYmd, nextDayOf, planNextDay, type LedgerNames } from './simulation/DayLedger.js';
 // 211차 — 대사 목소리(동물의 숲식 블립 — 인물별 음높이 · 모음 억양)
 export type { VoiceProfile, VoiceWave } from './types/Voice.js';
@@ -948,7 +948,7 @@ export type { SessionWeatherCard } from './rules/SessionWeather.js';
 export type { HomeId, HometownAction, HometownStay, HometownFallback } from './types/Multiplayer.js';
 export type { HometownStayContext } from './rules/HometownOwnership.js';
 // 306차 — 홈타운 방문(집 구경 청하기 · 들이기 · 주인 집 모습)
-export type { MpVisit, MpVisitStatus, MpHomeView, MpHomeInteriorView, MpHomeFurniture, MpRoomPos } from './types/Multiplayer.js';
+export type { MpVisit, MpVisitStatus, MpHomeView, MpHomeTankFish, MpHomeInteriorView, MpHomeFurniture, MpRoomPos } from './types/Multiplayer.js';
 export {
   MP_VISIT_PENDING_MS, MP_VISIT_KEEP_DONE_MS, MP_HOME_VIEW_MAX_JSON, MP_VISIT_MAX_PER_SESSION, MP_VISIT_REASON_KO, MP_ROOM_COORD_MAX,
 } from './types/Multiplayer.js';
@@ -1018,7 +1018,7 @@ export { FOOD_NUTRITION, DAILY_KCAL, DAILY_WATER_ML, restoreFromNutrition, foodN
   type FoodNutrition } from './db-schema/FoodNutrition.js';
 export { objectiveTarget, objectiveHowToKo, nextObjectiveIndex,
   type QuestGuideTarget, type QuestGuideTargetKind, type GuideNames } from './rules/QuestGuide.js';
-export { hasBatchim, particle, objectiveNominalKo, spokenProgressKo, spokenDoneKo, type SpokenObjective } from './rules/KoreanPhrase.js';
+export { hasBatchim, particle, withParticle, objectiveNominalKo, spokenProgressKo, spokenDoneKo, type SpokenObjective } from './rules/KoreanPhrase.js';
 // 237차 — 철 따라 다른 퀘스트 선물(N19-7 정옥선의 남는 모종 · 씨앗)
 export { okseonSpareGift, type OkseonSpareGift, type OkseonSpareHave, type QuestGiftItem } from './rules/QuestGifts.js';
 
@@ -1248,3 +1248,12 @@ export {
   chumSqueezeResult, chumMixProfile, CHUM_RECIPES,
   newZakoSwarm, zakoPresence, stepZakoSwarm, zakoStealHazard,
 } from './rules/ChumGear.js';
+// 412 — 잡은 것 한 마리의 꼴(통마다 같은 한 벌)
+export { catchTagsOf, catchFishOf } from './types/CatchFish.js';
+export type { CatchFish, CatchTags } from './types/CatchFish.js';
+// 412 — 보관 수조의 하루
+export {
+  LIVE_TANK_SPEC_ID, TANK_SIDES, tankSideCap, createTank, readTank, tankLoadKg, tankClashOn, tankBlock, pickTankSide, tankLotOf, addToTank, moveTankSide,
+  tankFleshLoss, tankWeightG, takeFromTank, firstNightRisk, advanceTank,
+} from './simulation/LiveTank.js';
+export type { TankBlock, TankNight } from './simulation/LiveTank.js';

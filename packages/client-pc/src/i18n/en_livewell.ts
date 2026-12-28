@@ -55,6 +55,24 @@ export const EN_LIVEWELL: Record<string, string> = {
   '기록지 — 살림통에 넣기 · 쿨러에 넣기 · 가방에 넣기 · 놓아주기 · 집으로 보내기(할 수 있는 것만)': 'Record card — live well · cooler · bag · release · send home (whatever is possible)',
   '사진 오른쪽에서 쿨러에 넣기 · 가방에 넣기 · 놓아주기(살림통에 물이 있으면 살림통에 넣기, 큰 고기는 집으로 보내기도)를 숫자 키나 클릭으로 고릅니다. 고르면 그 자리에 결과가 적히고 SPACE로 필드로 돌아갑니다.':
     'To the right of the photo, choose with a number key or a click: into the cooler, into the bag or release (also the live well when it holds water, and send home for big fish). The result is written there, and SPACE returns you to the field.',
+  // ── 412 활어 수조 ──
+  '활어 수조': 'Live Fish Tank', '산 고기': 'Live fish', '가진 것 가운데 산 고기가 없다': 'You have no live fish', '건너편으로': 'Other side', '전기료 내기': 'Pay power bill', '불이 들어왔다': 'The light is back on',
+  '전기가 끊겨 새로 넣을 수 없다': 'No power — nothing new can go in', '너무 지쳐 옮기면 죽는다': 'Too weak to move', '자리가 없다': 'No room', '무게가 넘친다': 'Over the weight limit', '함께 두면 다치는 사이다': 'These two would hurt each other', '첫 밤에 죽을 수 있다': 'May die on the first night',
+  '남의 집 수조다': 'Someone else\'s tank', '안에 든 고기부터 꺼낸다': 'Take the fish out first', '전기가 끊겨 수조가 멈췄다': 'The tank stopped — no power',
+  '눌러서 넣기': 'Click to put in', '잠을 자면\n여기도 하루가 간다': 'When you sleep\na day passes here too', '잠을 자면 하루': 'A day per sleep',
+  '활어 수조 전기료': 'Live fish tank electricity',
+  '집 마당에 놓는 횟집 수조. 여과기와 냉각기가 물을 14℃로 맞춰 산 고기를 오래 살려 둔다. 칸막이 양쪽에 여섯 마리씩 들어가고 전기료가 든다.': 'A sashimi-house tank for your yard. A filter and chiller hold the water at 14℃ and keep live fish going for a long time. Six fish on each side of the divider. Uses electricity.',
+  '활어 수조 — 산 고기를 오래': 'Live Fish Tank — keep fish alive for long', '활어 수조 — ① 물속 ② 양쪽 여섯 칸 · 남은 기운 ③ 넣을 수 있는 산 고기': 'Live Fish Tank — ① In the water ② Six slots a side · how lively ③ Live fish you can put in',
+  '활어 수조는 수산물 직판장에서 240,000원에 팝니다. 가방 우클릭 [설치하기]로 집 마당에 놓고 [F]로 엽니다. 한 집에 두 대까지 놓을 수 있고, 속이 비어야 [Shift+F]로 걷습니다.':
+    'The Live Fish Tank costs 240,000 won at the seafood market. Right-click it in the bag, choose [Place], set it in your yard and open it with [F]. You can have two per home, and it must be empty before you pack it up with [Shift+F].',
+  '여과기와 냉각기가 물을 14℃로 맞춥니다. 칸막이 양쪽에 여섯 마리씩, 모두 20kg까지, 몸길이 60cm까지 들어갑니다. 잡아먹거나 쪼는 사이는 저절로 건너편에 넣고, 양쪽 다 안 되면 이빨 그림이 뜹니다.':
+    'A filter and chiller keep the water at 14℃. Six fish go on each side of the divider, 20 kg in all, up to 60 cm long. Species that eat or nip each other are put on opposite sides, and if neither side works a teeth icon appears.',
+  '시간은 잠을 잘 때만 갑니다. 많이 지친 고기는 첫 밤에 죽을 수 있어 달 그림이 붙습니다. 첫 밤을 넘기면 날마다 기운을 차립니다. 나흘째부터는 굶어서 살이 조금씩 빠집니다. 죽은 고기도 「신선」으로 꺼내 쓸 수 있습니다.':
+    'Time passes only when you sleep. A badly tired fish may die on the first night, and is marked with a moon. After that it recovers day by day. From the fourth day it slowly loses weight without food. A dead fish can still be taken out as "Fresh".',
+  '전기료는 한 대에 24,000원이고 잠 30번마다 냅니다. 수경 재배기가 있으면 한 고지서로 나옵니다. 밀리면 불이 꺼져 새로 넣지 못하고 고기가 날마다 지칩니다. 수조 창이나 면허 창(L)에서 내면 바로 불이 들어옵니다.':
+    'Electricity is 24,000 won per tank every 30 sleeps, on the same bill as your hydroponic units. If it is overdue the light goes out, nothing new can go in and the fish weaken every day. Pay in the tank window or the License window (L) and the power is back at once.',
+  '낚싯대 그림은 내가 먹거나 두고 볼 고기, 가격표 그림은 팔 수 있는 고기입니다. 넣을 때 잡은 방법으로 정해집니다.':
+    'A rod icon marks fish to eat or keep, a price tag marks fish you may sell. It is decided by how the fish was caught when you put it in.',
   '거둔 살림망을 집으로 보냈다': 'Keep net sent home', '가방이 가득해 거둔 살림망을 집 우편함으로 보냈다. 집 앞 우편함에서 받아 간다.': 'Your bag was full, so the keep net was sent to the mailbox at home.',
 };
 
@@ -66,5 +84,11 @@ export const EN_LIVEWELL_RULES: Rule[] = [
   [/^(.+?)(?:이|가) (.+?)(?:을|를) 잡아먹었다$/, (m, tr) => `${tr(m[1]!)} ate the ${tr(m[2]!)}`],
   [/^(.+?)(?:을|를) 놓아주었다$/, (m, tr) => `Released the ${tr(m[1]!)}`],
   [/^(살림통|살림망|통발|쿨러)에 (\d+)마리 넣었다$/, (m, tr) => `Put ${m[2]} in the ${tr(m[1]!).toLowerCase()}`],
+  [/^(\d+) \/ (\d+)마리$/, (m) => `${m[1]} / ${m[2]} fish`],
+  [/^활어 수조 전기료 \((\d+)대\)$/, (m) => `Live fish tank electricity (${m[1]} units)`],
+  [/^전기료 \(수경 재배기 (\d+)대, 활어 수조 (\d+)대\)$/, (m) => `Electricity (hydroponic units: ${m[1]}, live tanks: ${m[2]})`],
+  [/^활어 수조는 (\d+)대까지 놓을 수 있다$/, (m) => `You can place up to ${m[1]} live fish tanks`],
+  [/^수조의 (\d+)마리가 잘 지냈다$/, (m) => `${m[1]} in the tank doing well`],
+  [/^수조의 (.+?)(?: 외 (\d+)마리)?(?:이|가) (죽었다|기운을 차렸다)$/, (m, tr) => `Tank: ${tr(m[1]!)}${m[2] ? ` +${m[2]}` : ''} ${m[3] === '죽었다' ? 'died' : 'recovered'}`],
   [/^맡긴 (.+?)(?:이|가) 죽어 있었다$/, (m, tr) => `The ${tr(m[1]!)} you left in the trap was dead`],
 ];

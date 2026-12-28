@@ -21,6 +21,7 @@
  */
 
 import Phaser from 'phaser';
+import type { CatchFish } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { CoolerStore, COOLER_CAPACITY, type CoolerFish } from '../store/CoolerStore.js';
 import { CONDITION_LABEL, CONDITION_COLOR } from '../store/InventoryStore.js';
@@ -30,24 +31,9 @@ import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
 import { maybeStartTour, type TourRect } from './GuideTour.js';
 import { ConfirmDialog } from './Dialogs.js';
 
-/** 방금 낚은 고기(1인칭 SpawnedFish에서 필요한 것만) */
-export interface SwapNewFish {
-  speciesId: string;
-  nameKo: string;
-  lengthCm: number;
-  weightG: number;
-  sex: 'M' | 'F';
-  iconTexture?: string;
-  /** 373 C 갸프 자국 */
-  gaffMark?: 'head' | 'body' | 'tail';
-  originRegion?: string;
-  pers?: string;
-  hookPos?: string;
-}
-
 export interface CoolerSwapResult {
   /** 쿨러에 넣은 새 고기 */
-  stored: SwapNewFish[];
+  stored: CatchFish[];
   /** 놓아준 새 고기 수 */
   releasedNew: number;
   /** 쿨러에서 꺼내 놓아준 고기 수 */
@@ -82,7 +68,7 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
 
   constructor(
     scene: Phaser.Scene,
-    private readonly fresh: SwapNewFish[],
+    private readonly fresh: CatchFish[],
     private readonly cbs: {
       onDone: (r: CoolerSwapResult) => void;
       /** 돌아가기 — 아직 남은 새 고기 번호(이미 놓아준 고기는 빠진다) */
@@ -293,13 +279,10 @@ export class CoolerSwapPanel extends Phaser.GameObjects.Container {
 
   /** 확정 — 넣어 둔 고기를 그 칸에 넣고 결과를 돌려준다 */
   private close(): void {
-    const stored: SwapNewFish[] = [];
+    const stored: CatchFish[] = [];
     for (const [slot, k] of this.placed) {
       const f = this.fresh[k];
-      const ok = CoolerStore.addAt(slot, {
-        speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm,
-        weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: 'rod', gaffMark: f.gaffMark, originRegion: f.originRegion, pers: f.pers, hookPos: f.hookPos,
-      });
+      const ok = CoolerStore.addAt(slot, f);
       if (ok) stored.push(f);
     }
     const releasedNew = this.fresh.length - stored.length;

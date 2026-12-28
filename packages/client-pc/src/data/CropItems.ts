@@ -136,7 +136,7 @@ export function localSeedEntries(regionId: string): CropShopEntry[] {
     return {
       ...localSeedTemplate(o), price: Math.round(o.start.cost * LOCAL_SEED_PRICE_MULT),
       maxPerPurchase: o.start.kind === 'seedling' ? Math.max(10, o.start.perCell * 4) : o.start.kind === 'seed' ? 12 : 8,
-      desc: `이 종묘사가 받아 둔 ${short} 씨다.\n${short} 밭에서 길러 거두면 ${particle(`「${o.spec.nameKo}」`, '이', '가')} 된다.`,
+      desc: `이 종묘사가 받아 둔 ${short} 씨다.\n${short} 밭에서 길러 거두면 「${o.spec.nameKo}」${particle(o.spec.nameKo, '이', '가')} 된다.`,
       ...(allYear || o.start.kind === 'seed' ? {} : { seasonMonths: o.start.months }),
       ...(o.crop.requires?.skill ? { requiresSkill: o.crop.requires.skill } : {}),
       ...gateFields(o.crop, o.start),

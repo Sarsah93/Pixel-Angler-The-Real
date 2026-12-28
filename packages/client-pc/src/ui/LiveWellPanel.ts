@@ -10,7 +10,7 @@
 
 import Phaser from 'phaser';
 import {
-  blindSideStain, LIVE_WELLS, liveAirMinutes, liveCount, liveOxygenNeed, liveTraitsOf, oxygenSaturation, particle, type LiveBody,
+  blindSideStain, LIVE_WELLS, liveAirMinutes, liveCount, liveOxygenNeed, liveTraitsOf, oxygenSaturation, withParticle, type LiveBody,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
@@ -24,11 +24,10 @@ import { CoolerStore } from '../store/CoolerStore.js';
 import { InventoryStore } from '../store/InventoryStore.js';
 import { TitleStore } from '../store/TitleStore.js';
 import { LiveWellStore, liveEnvOf, type LiveWell } from '../store/LiveWellStore.js';
-import { catchToItem, creatureIdOf, isFishId, liveTargets } from '../store/CatchTransfer.js';
+import { catchToItem, liveTargets } from '../store/CatchTransfer.js';
 import { TideForecastStore } from '../store/TideForecastStore.js';
-import { resolveFishTexture } from '../data/FishTextures.js';
-import { textureArtReader } from '../fp3d/textureArt.js';
-import type { LiveWell3d, LiveWellSpecies } from '../fp3d/liveWell3d.mjs';
+import type { LiveWell3d } from '../fp3d/liveWell3d.mjs';
+import { LiveView3d, liveSpeciesOf } from './LiveView3d.js';
 import { worldLabelStyle } from './WorldLabel.js';
 
 const FONT = '"Noto Sans KR", sans-serif';
@@ -57,7 +56,7 @@ const THERMO = ['...###...', '..#w.w#..', '..#wrw#..', '..#wrw#..', '..#wrw#..',
 const PAL: Readonly<Record<string, number>> = { '#': 0x0c1013, o: 0x5ab0e0, w: 0xe8f6ff, r: 0xd8583c };
 
 export class LiveWellPanel extends DraggablePanel {
-  private api: LiveWell3d | null = null;
+  private readonly view: LiveView3d;
   private readonly vy: number;
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly flash: Phaser.GameObjects.Text;
@@ -66,9 +65,6 @@ export class LiveWellPanel extends DraggablePanel {
   private readonly cells: Phaser.GameObjects.Container;
   private readonly buttons: Phaser.GameObjects.Container;
   private child?: Phaser.GameObjects.Container;
-  private readonly shown = new Set<string>();
-  private drag: { x: number; y: number; moved: number } | null = null;
-  private hover: string | null = null;
   private flashMs = 0;
   private slowMs = 0;
   private sig = '';
@@ -78,37 +74,36 @@ export class LiveWellPanel extends DraggablePanel {
   private noGl = false;
   /** 3D를 못 쓰는 기기에서 고른 칸 */
   private picked: string | null = null;
-  private readonly onMove = (p: Phaser.Input.Pointer): void => this.pointerMove(p);
-  private readonly onUp = (p: Phaser.Input.Pointer): void => this.pointerUp(p);
-  private readonly onWheel = (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number): void => { if (this.inView(p)) this.api?.zoom(Math.exp(dy * 0.001)); };
   private readonly onTick = (_t: number, d: number): void => this.tick(d);
 
   constructor(scene: Phaser.Scene, private readonly cfg: LiveWellPanelConfig) {
     super(scene, { x: Math.round((GAME_WIDTH - W) / 2), y: Math.round((GAME_HEIGHT - H) / 2) - 16, width: W, height: H, title: cfg.kind === 'net' ? '살림망' : cfg.kind === 'trap' ? '매단 통발' : '살림통', onClose: cfg.onClose, dim: false, depth: 800 });
     this.vy = this.contentTop + 6;
-    const tex = scene.textures.exists(TEX) ? scene.textures.get(TEX) as Phaser.Textures.CanvasTexture : scene.textures.createCanvas(TEX, VW, VH);
-    if (tex) { const c = tex.getContext(); c.fillStyle = '#1b2328'; c.fillRect(0, 0, VW, VH); tex.refresh(); }
-    const view = scene.add.image(VX, this.vy, TEX).setOrigin(0, 0);
-    const zone = scene.add.zone(VX, this.vy, VW, VH).setOrigin(0, 0).setInteractive({ useHandCursor: true });
-    zone.on('pointerdown', (p: Phaser.Input.Pointer) => { this.drag = { x: p.x, y: p.y, moved: 0 }; });
+    this.view = new LiveView3d(scene, this, {
+      x: VX, y: this.vy, w: VW, h: VH, key: TEX, kind: cfg.kind, form: this.form,
+      onPress: (uid, x, y) => { if (uid) this.grab(uid); else this.api?.scare(x, y, 30); },
+      onReady: (api) => {
+        const S = this.well?.state;
+        if (S) api.SP.waterY = S.filled ? api.SP.full * (cfg.kind === 'net' ? S.depth : 1) : 0;
+        this.maybeTour();
+      },
+      onFail: () => { this.noGl = true; this.say('그림을 그릴 수 없다', 1600); },
+    });
     this.g = scene.add.graphics();
     this.flash = scene.add.text(VX + VW / 2, this.vy + 12, '', worldLabelStyle(14)).setOrigin(0.5, 0).setVisible(false);
     this.tag = scene.add.text(0, 0, '', worldLabelStyle(12)).setOrigin(0.5, 1).setVisible(false);
     this.airText = scene.add.text(VX + 34, this.vy + 76, '', worldLabelStyle(11)).setOrigin(0.5, 0);
     this.cells = scene.add.container(0, this.vy + VH + 8);
     this.buttons = scene.add.container(0, H - BTN_H - 10);
-    this.add([view, zone, this.g, this.airText, this.tag, this.flash, this.cells, this.buttons]);
+    this.add([...this.view.parts, this.g, this.airText, this.tag, this.flash, this.cells, this.buttons]);
     LiveWellStore.watching = cfg.kind === 'bakkan';
     LiveWellStore.openTrap = cfg.trapId ?? null;
     LiveWellStore.sync(); LiveWellStore.takeEvents();
-    scene.input.on('pointermove', this.onMove);
-    scene.input.on('pointerup', this.onUp);
-    scene.input.on('wheel', this.onWheel);
     scene.events.on('update', this.onTick);
     this.refresh();
-    void this.boot();
   }
 
+  private get api(): LiveWell3d | null { return this.view.api; }
   private get well(): LiveWell | null { return this.cfg.kind === 'net' ? LiveWellStore.net : this.cfg.kind === 'trap' ? LiveWellStore.traps.get(this.cfg.trapId ?? '') ?? null : LiveWellStore.bakkan; }
   /** 3D 그릇의 모양 — 뜸 달린 망 · 통발은 묶은 자리대로(얕으면 바닥에 선다) */
   private get form(): 'float' | 'hang' | 'rock' | 'raft' | 'stand' | null {
@@ -118,22 +113,6 @@ export class LiveWellPanel extends DraggablePanel {
     return tie === 'raft' ? 'raft' : tie === 'shore' || (w.hung?.depthM ?? 9) < STAND_DEPTH_M ? 'stand' : tie === 'rock' ? 'rock' : 'hang';
   }
   private get heldId(): string | null { return this.api?.holding ?? this.picked; }
-
-  private async boot(): Promise<void> {
-    try {
-      const [THREE, mod] = await Promise.all([import('three'), import('../fp3d/liveWell3d.mjs')]);
-      if (!this.active) return;
-      this.api = mod.createLiveWell3d({ THREE, w: VW, h: VH, kind: this.cfg.kind, form: this.form, artOf: textureArtReader(this.scene), traitsOf: liveTraitsOf });
-      const S = this.well?.state;
-      if (S) this.api.SP.waterY = S.filled ? this.api.SP.full * (this.cfg.kind === 'net' ? S.depth : 1) : 0;
-      this.maybeTour();
-    } catch { this.noGl = true; this.say('그림을 그릴 수 없다', 1600); }
-  }
-
-  private speciesOf(b: LiveBody): LiveWellSpecies {
-    const f = this.well?.cargo[b.uid], id = creatureIdOf(b.id), isFish = isFishId(b.id), sex = f?.sex ?? 'F';
-    return { id, isFish, sex, flat: !!liveTraitsOf(b.id).flat, art: isFish ? resolveFishTexture(b.id, f?.lengthCm ?? b.cm, sex) ?? `fish_${b.id}` : `forage_${id}`, stain: f ? blindSideStain(f) : 0 };
-  }
 
   // ═══════════ 매 틀 ═══════════
   private tick(ms: number): void {
@@ -149,18 +128,10 @@ export class LiveWellPanel extends DraggablePanel {
       for (const e of LiveWellStore.takeEvents()) if (e.type === 'ink') { this.api?.ink(e.uid); this.say('먹물을 뿜었다'); }
       this.refresh();
     }
-    if (!this.api) return;
-    const S = w.state;
-    for (const b of S.bodies) if (!this.shown.has(b.uid)) { this.shown.add(b.uid); this.api.add(b, this.speciesOf(b)); }
-    for (const id of this.shown) if (!S.bodies.some((b) => b.uid === id)) { this.shown.delete(id); this.api.remove(id); }
-    const env = liveEnvOf(this.cfg.kind === 'net' ? LiveWellStore.net!.regionId : LiveWellStore.currentRegion());
-    if (this.api.render(Math.min(0.1, ms / 1000), { ...S, ...env, open: LIVE_WELLS[S.kind].open, flow: this.flow, dry: !S.filled, aerator: this.hasAerator })) {
-      const tex = this.scene.textures.get(TEX) as Phaser.Textures.CanvasTexture;
-      tex.getContext().drawImage(this.api.canvas, 0, 0); tex.refresh();
-    }
-    const at = !this.heldId && this.hover ? this.api.screenOf(this.hover) : null, body = at && LiveWellStore.body(w, this.hover!);
-    this.tag.setVisible(!!body);
-    if (at && body) this.tag.setText(this.nameOf(body)).setPosition(VX + Phaser.Math.Clamp(at.x, 50, VW - 50), this.vy + Math.max(22, at.y - 12));
+    const S = w.state, env = liveEnvOf(this.cfg.kind === 'net' ? LiveWellStore.net!.regionId : LiveWellStore.currentRegion());
+    this.view.render(ms, { ...S, ...env, open: LIVE_WELLS[S.kind].open, flow: this.flow, dry: !S.filled, aerator: this.hasAerator }, S.bodies,
+      (b) => { const f = w.cargo[b.uid]; return liveSpeciesOf(b, f, f ? blindSideStain(f) : 0); });
+    this.view.placeTag(this.tag, (uid) => { const b = LiveWellStore.body(w, uid); return b ? this.nameOf(b) : ''; });
   }
 
   private nameOf(b: LiveBody): string { const f = this.well?.cargo[b.uid]; return f ? `${t(f.nameKo)} ${f.lengthCm}cm` : ''; }
@@ -223,7 +194,7 @@ export class LiveWellPanel extends DraggablePanel {
       if (b.dead) icon.setAlpha(0.4);
       this.cells.add(icon);
       r.setInteractive({ useHandCursor: true });
-      r.on('pointerover', () => { this.hover = b.uid; }).on('pointerout', () => { if (this.hover === b.uid) this.hover = null; });
+      r.on('pointerover', () => { this.view.hover = b.uid; }).on('pointerout', () => { if (this.view.hover === b.uid) this.view.hover = null; });
       r.on('pointerdown', () => { if (this.heldId === b.uid) this.putBack(); else if (!this.heldId) this.grab(b.uid, true); });
     }
   }
@@ -287,13 +258,13 @@ export class LiveWellPanel extends DraggablePanel {
     const at = this.api.screenOf(uid);
     if (at) this.api.scare(at.x, at.y);
     if (!sure && !b.dead && b.kind !== 'snail' && b.kind !== 'other' && Math.random() < b.vigor / 100 * 0.55 - this.slips * 0.2) { this.slips++; playSfx('plop', { gain: 0.4, pitch: 1.4 }); this.say('빠져나갔다', 900); return; }
-    this.slips = 0; this.hover = null;
+    this.slips = 0; this.view.hover = null;
     if (!b.dead) b.vigor = Math.max(1, b.vigor - 2);
     this.api.hold(uid); playSfx('item_move', { gain: 0.5 });
     this.refresh();
   }
   private putBack(): void { this.api?.putBack(); this.picked = null; playSfx('plop', { gain: 0.5 }); this.refresh(); }
-  private gone(uid: string): void { this.shown.delete(uid); this.api?.remove(uid); this.picked = null; this.refresh(); }
+  private gone(uid: string): void { this.view.remove(uid); this.picked = null; this.refresh(); }
 
   private toBag(uid: string): void {
     const w = this.well, b = w && LiveWellStore.body(w, uid), f = w?.cargo[uid]; if (!w || !b || !f) return;
@@ -319,7 +290,7 @@ export class LiveWellPanel extends DraggablePanel {
     const w = this.well, got = w && LiveWellStore.take(w, uid); if (!got) return;
     if (!got.body.dead) { TitleStore.bump('release'); playRelease(); } else playSfx('plop', { gain: 0.6, pitch: 0.7 });
     this.gone(uid);
-    this.say(got.body.dead ? '바다에 버렸다' : `${particle(got.fish.nameKo, '을', '를')} 놓아주었다`);
+    this.say(got.body.dead ? '바다에 버렸다' : `${withParticle(got.fish.nameKo, '을', '를')} 놓아주었다`);
   }
   private detail(uid: string): void {
     const w = this.well, b = w && LiveWellStore.body(w, uid), f = w?.cargo[uid]; if (!b || !f) return;
@@ -330,20 +301,6 @@ export class LiveWellPanel extends DraggablePanel {
   }
 
   // ═══════════ 입력 ═══════════
-  private inView(p: Phaser.Input.Pointer): boolean { const x = p.x - this.x - VX, y = p.y - this.y - this.vy; return x >= 0 && y >= 0 && x < VW && y < VH; }
-  private pointerMove(p: Phaser.Input.Pointer): void {
-    if (!this.api) return;
-    const d = this.drag;
-    if (d) { const dx = p.x - d.x, dy = p.y - d.y; d.moved += Math.abs(dx) + Math.abs(dy); d.x = p.x; d.y = p.y; if (d.moved > 5) this.api.rotate(dx, dy); return; }
-    if (this.heldId || !this.inView(p)) return;
-    this.hover = this.api.pick(p.x - this.x - VX, p.y - this.y - this.vy);
-  }
-  private pointerUp(p: Phaser.Input.Pointer): void {
-    const d = this.drag; this.drag = null;
-    if (!d || d.moved > 5 || !this.api || this.heldId) return;
-    const x = p.x - this.x - VX, y = p.y - this.y - this.vy, id = this.api.pick(x, y);
-    if (id) this.grab(id); else this.api.scare(x, y, 30);
-  }
   /** ESC — 상세 창 → 든 것 도로 넣기 → 창 닫기 */
   onEscIntercept(): boolean {
     if (this.child) { this.child.destroy(); this.child = undefined; return true; }
@@ -376,19 +333,18 @@ export class LiveWellPanel extends DraggablePanel {
   }
 
   // ═══════════ dev · 검증 ═══════════
-  devState(): { held: string | null; shown: number; wall: number; gl: boolean; flash: string } { return { held: this.heldId, shown: this.shown.size, wall: this.api?.audit() ?? 0, gl: !!this.api, flash: this.flash.visible ? this.flash.text : '' }; }
+  devState(): { held: string | null; shown: number; wall: number; gl: boolean; flash: string } { return { held: this.heldId, shown: this.view.count, wall: this.api?.audit() ?? 0, gl: !!this.api, flash: this.flash.visible ? this.flash.text : '' }; }
   devGrab(uid: string): void { this.grab(uid, true); }
   devPress(label: string): boolean { for (const c of this.buttons.list as Phaser.GameObjects.Container[]) { const [r, tx] = c.list as [Phaser.GameObjects.Rectangle, Phaser.GameObjects.Text]; if (tx.text === t(label)) { r.emit('pointerdown'); return true; } } return false; }
 
   override destroy(fromScene?: boolean): void {
     if (this.scene) {
-      this.scene.input.off('pointermove', this.onMove); this.scene.input.off('pointerup', this.onUp); this.scene.input.off('wheel', this.onWheel);
       this.scene.events.off('update', this.onTick);
+      this.view.destroy();
     }
     LiveWellStore.watching = false; LiveWellStore.openTrap = null;
     if (this.cfg.kind === 'net' && LiveWellStore.netLifted) LiveWellStore.liftNet(false, this.cfg.netDepthM?.());   // 창을 닫으면 다시 물에 내린다
     this.child?.destroy();
-    this.api?.dispose(); this.api = null;
     super.destroy(fromScene);
   }
 }

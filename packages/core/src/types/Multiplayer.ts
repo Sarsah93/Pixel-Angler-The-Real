@@ -684,12 +684,18 @@ export interface MpHomeView {
   world: WorldObjectState;
   /** 텃밭 구획 id → 구획 상태 */
   farm: Record<string, unknown>;
+  /** 412 — 마당 보관 수조 id → 속의 고기(보기만) · 전기가 끊겼으면 tanksDark */
+  tanks?: Record<string, MpHomeTankFish[]>;
+  tanksDark?: boolean;
   /** 우편함 깃발(받을 것이 있다) */
   mailboxFlag: boolean;
   /** 307차 — 집 안(가구 배치 · 보기만). 없으면 손님은 집 안에 들어가지 못한다(옛 클라이언트) */
   interior?: MpHomeInteriorView;
   atMs: number;
 }
+
+/** 412 — 보관 수조 속 한 마리의 그림에 드러나는 것 */
+export interface MpHomeTankFish { speciesId: string; lengthCm: number; sex: 'M' | 'F'; side: 0 | 1; dead?: boolean }
 
 /** 307차 — 집 안 가구 한 점(종류 · 칸 · 바라보는 쪽 — 그림은 손님 클라이언트의 가구 표로 그린다) */
 export interface MpHomeFurniture {

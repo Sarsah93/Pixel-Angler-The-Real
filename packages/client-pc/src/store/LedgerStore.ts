@@ -12,7 +12,7 @@
 
 import {
   logicalYmd, newLedgerPage, normalizeLedgerPage,
-  type CoinReason, type DayLedgerPage, type LedgerCatch,
+  type CoinReason, type DayLedgerPage, type LedgerCatch, type LedgerTankNight,
 } from '@tra/core';
 
 const KEEP_PAGES = 14;
@@ -185,15 +185,17 @@ class LedgerStoreImpl {
   /**
    * 잠들었다 — 지금 장을 닫고 돌려준다(결산 화면이 그린다). 장이 비어 있어도 닫는다.
    * 213차 — 잠이 하루를 닫는다: 새벽 4시 경계를 넘긴 채 깨어 있다 잠들어도 그 장 전체를 잠으로 닫는다(빈 장을 하나 더 만들지 않는다).
+   * @param tank 412 — 그 밤 보관 수조(결산 한 줄)
    * @param shown false = 오프라인 잠(꺼 둔 사이) — 다음 진입 때 「지난 하루」로 보여 준다
    */
-  closeForSleep(shown = true): DayLedgerPage | null {
+  closeForSleep(shown = true, tank?: LedgerTankNight): DayLedgerPage | null {
     if (!this.recording) return null;
     if (!this.current) {
       this.current = newLedgerPage(++this.counter, this.ymd(), Date.now(), this.coinsOf());
       // 잠(`sleepRecover`)은 이야기 날짜를 먼저 넘기고 장을 닫는다 — 빈 장을 여기서 만들면 그 하루는 한 칸 앞이다
       this.current.storyDay = Math.max(0, this.storyDayOf() - 1);
     }
+    if (tank) this.current.tank = tank;
     const p = this.close('sleep');
     if (p && shown) this.shownNo = Math.max(this.shownNo, p.no);
     return p;

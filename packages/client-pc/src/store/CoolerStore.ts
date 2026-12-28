@@ -23,35 +23,13 @@
 import {
   InvCondition, CONDITION_NEXT, CONDITION_DURATION_MIN,
 } from './InventoryStore.js';
-import type { ChumTypeKey, CatchMethod } from '@tra/core';
+import type { CatchFish, ChumTypeKey } from '@tra/core';
 import { FORAGE_SPECIES_ALIAS, CHUM_LADLE_COST, chumTubLadles, chumDriedWater, CHUM_WATER_IDEAL, chumMixProfile, TUNING, type ChumMixState } from '@tra/core';
 import { migrateSpeciesId, migrateForageName } from '../data/SpeciesMigration.js';
 import { DiscoveryStore } from './DiscoveryStore.js';   // 295차
 
-/** 쿨러에 보관되는 어획 개체 (실측치 보존 — 인벤토리 이송 시 그대로 전달) */
-export interface CoolerFish {
-  speciesId: string;
-  nameKo: string;
-  lengthCm: number;
-  weightG: number;
-  sex: 'M' | 'F';
-  /** 실사 픽셀 생선 텍스처 키 (있으면 아이콘으로 사용) */
-  iconTexture?: string;
-  /** 어획 경로 (134차) — 인벤 이송 시 승계 */
-  catchMethod?: CatchMethod;
-  /** 229차 — 패류독소 채취 금지 기간에 캔 조개류(먹으면 식중독 확률) · 인벤 이송 시 승계 */
-  toxin?: boolean;
-  /** 294차 — 잡은 지역(지역 특산 판정 · 인벤 이송 시 승계). 없으면 옛 세이브 — 특산 없음 */
-  originRegion?: string;
-  /** 373 C 갸프 자국(값이 내린다) · 인벤 이송 시 승계 */
-  gaffMark?: 'head' | 'body' | 'tail';
-  /** 373 D 성향 · 바늘 걸린 자리 */
-  pers?: string;
-  hookPos?: string;
-  /** 410 살림망 · 살림통에서 비늘이 벗겨진 정도(남은 0~49 · 값이 내린다) · 인벤 이송 시 승계 */
-  scuff?: number;
-  /** 378 — 갯것으로 잡은 개체(조례상 팔 수 없음). 어종 id로 든 돌문어처럼 생물 id만으로는 가를 수 없을 때 · 인벤 이송 시 승계 */
-  forage?: boolean;
+/** 쿨러에 보관되는 어획 개체 (실측치 · 꼬리표는 `CatchFish` 한 벌 — 인벤토리 이송 시 그대로 전달) */
+export interface CoolerFish extends CatchFish {
   /** 현재 신선도 상태 (매질 규칙에 따라 진행) */
   condition: InvCondition;
   /** 현재 상태에서 누적된 경과 시간 (ms) — 일시정지 구간은 누적되지 않음 */
@@ -59,7 +37,7 @@ export interface CoolerFish {
 }
 
 /** add()에 넘기는 입력 — 신선도 필드는 스토어가 활어로 초기화 */
-export type CoolerFishInput = Omit<CoolerFish, 'condition' | 'stateElapsedMs'>;
+export type CoolerFishInput = CatchFish;
 
 /** 어창 최대 보관 수 (3x3) */
 export const COOLER_CAPACITY = 9;

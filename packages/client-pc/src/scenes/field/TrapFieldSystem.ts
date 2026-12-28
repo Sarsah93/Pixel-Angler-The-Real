@@ -29,7 +29,7 @@ import {
   trapSeasonViolations, rollEnforcement, GANGWON_FORAGE_ORDINANCE,
   calculateTideInfo, TUNING,
   trapThrowPlan, trapMassKg, trapBottomAt, trapSortMistakes, TrapHaul, type TrapHaulInit,
-  particle, trapSinkerOf, trapNeedsSinker, trapDriftShare, tideRegionFlowK, type TrapSinkerId, type BottomKind,
+  withParticle, trapSinkerOf, trapNeedsSinker, trapDriftShare, tideRegionFlowK, type TrapSinkerId, type BottomKind,
 } from '@tra/core';
 import { TrapHaulField, TRAP_SINKER_COLOR } from './TrapHaulField.js';
 import { GuideTour, tourSeen, guideTipsEnabled } from '../../ui/GuideTour.js';
@@ -880,7 +880,7 @@ export class TrapFieldSystem {
       if (placed !== 'none') DiscoveryStore.record(it.isFishSpecies ? 'fish' : 'creature', it.creatureId, 'trap');
     }
     const dead = this.storeDead(t.instanceId);
-    if (dead.length) { this.host.floatingHint(`맡긴 ${particle(dead[0]!, '이', '가')}${dead.length > 1 ? ` 등 ${dead.length}마리가` : ''} 죽어 있었다`); this.host.pushLog(`[통발] 맡긴 것 가운데 ${dead.join(', ')} — 죽어 있었다`); }
+    if (dead.length) { this.host.floatingHint(`맡긴 ${withParticle(dead.length > 1 ? `${dead[0]} 등 ${dead.length}마리` : dead[0]!, '이', '가')} 죽어 있었다`); this.host.pushLog(`[통발] 맡긴 것 가운데 ${dead.join(', ')} — 죽어 있었다`); }
     for (const it of r.released) DiscoveryStore.record(it.isFishSpecies ? 'fish' : 'creature', it.creatureId, 'trap');
     // 내구도 — 담근 시간 · 물살(옛 `harvestTrap`과 같은 식)
     const dur = Math.max(0, (t.durability ?? spec.durability) - Math.round((soakH / 24) * 5 + currentStrength * 10));

@@ -419,16 +419,7 @@ export class CoolerPanel extends DraggablePanel {
 
   /** 쿨러 개체 → 상세보기/아이콘용 임시 InvItem 뷰 모델 */
   private toInvItem(idx: number, f: CoolerFish): InvItem {
-    return {
-      id: `cooler_view_${idx}`,
-      name: `${f.nameKo} (${f.lengthCm}cm)`,
-      icon: '', iconTexture: f.iconTexture,
-      category: 'food', subCategory: '어획물', slot: 0, qty: 1,
-      basePrice: Math.max(2000, Math.round(f.weightG * 12)),
-      condition: f.condition, equippable: false,
-      originRegion: f.originRegion, speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod, gaffMark: f.gaffMark, pers: f.pers, hookPos: f.hookPos, scuff: f.scuff,
-      ...(f.toxin ? { toxin: true } : {}),   // 234차 — 상세보기에도 패류독소 행이 뜨게
-    };
+    return { ...catchToItem(f, f.condition, `cooler_view_${idx}`), slot: 0, qty: 1 };
   }
 
   // ── 컨텍스트 메뉴 (상세보기/인벤토리로 넣기/방생하기/손질하기) ─────────

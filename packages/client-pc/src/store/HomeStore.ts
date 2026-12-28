@@ -23,7 +23,7 @@ import {
   useSideOf, useSideWord, useCells, USE_SIDE_WORD,
   type FurnInstance, type FurnKind, type FurnDir,
 } from '../data/HomeFurniture.js';
-import type { CatchMethod, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetSpecies, PetState, StrayCatState, PetToiletState, RescueDogState } from '@tra/core';
+import type { CatchFish, MpHomeInteriorView, PetActivity, PetBreedId, PetHousehold, PetSpecies, PetState, StrayCatState, PetToiletState, RescueDogState } from '@tra/core';
 import {
   FORAGE_SPECIES_ALIAS,
   PET_BREEDS, createPet, petAgeMonths, tickPet, petMealGramsOf, kibbleFullGain, PET_FOOD_FULL, toiletAfterMeal, toiletMoodPenalty,
@@ -78,24 +78,8 @@ export const PLANT_DRY_MS = 3 * 24 * 3600 * 1000;
 export const TANK_SLOTS = 4;
 export const TANK_MAX_CM = 45;
 
-/** 관상 수조 속 물고기 (190차) — 쿨러 개체와 같은 실측치를 들고 있다가 꺼낼 때 그대로 돌려준다 */
-export interface TankFish {
-  speciesId: string;
-  nameKo: string;
-  lengthCm: number;
-  weightG: number;
-  sex: 'M' | 'F';
-  iconTexture?: string;
-  catchMethod?: CatchMethod;
-  /**
-   * 234차 — 패류독소 채취 금지 기간에 캔 조개(229차 표지). 수조를 거쳐도 **그대로 남는다**
-   * (구: 수조에 넣었다 빼면 표지가 사라져 먹어도 탈이 안 나는 「세탁」이 됐다).
-   */
-  toxin?: boolean;
-  /** 234차 — 거래로 받은 개체(233차 계보 표지) — 수조를 거쳐도 「직접 마련한 것만」 퀘스트에서 빠진다 */
-  traded?: boolean;
-  /** 378 — 갯것으로 잡은 개체(조례상 팔 수 없음) — 수조를 거쳐도 남는다 */
-  forage?: boolean;
+/** 관상 수조 속 물고기 (190차) — 꼬리표까지 `CatchFish` 한 벌을 들고 있다가 꺼낼 때 그대로 돌려준다 */
+export interface TankFish extends CatchFish {
   /** 넣은 시각 (ms) */
   addedMs: number;
 }
@@ -605,7 +589,7 @@ export class HomeStoreManager {
     return null;
   }
 
-  addToTank(id: string, fish: Omit<TankFish, 'addedMs'>, now = Date.now()): boolean {
+  addToTank(id: string, fish: CatchFish, now = Date.now()): boolean {
     if (this.tankReason(id, fish.lengthCm)) return false;
     this.tank(id).push({ ...fish, addedMs: now });
     return true;

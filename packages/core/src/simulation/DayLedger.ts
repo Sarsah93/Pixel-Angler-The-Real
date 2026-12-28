@@ -7,7 +7,8 @@
  * 비어 있는 카드는 만들지 않는다(낚시만 한 날은 낚시 · 돈 카드만 나온다).
  */
 
-import type { CoinReason, DayLedgerPage, LedgerCard, NextDayInput, NextDayPlan } from '../types/DayLedger.js';
+import type { CoinReason, DayLedgerPage, LedgerCard, LedgerTankNight, NextDayInput, NextDayPlan } from '../types/DayLedger.js';
+import { withParticle } from '../rules/KoreanPhrase.js';
 import { kstYmd } from '../utils/KstTime.js';
 
 export const COIN_REASON_LABEL: Record<CoinReason, string> = {
@@ -60,6 +61,15 @@ export function josaWa(name: string): string {
 
 function topEntries(rec: Record<string, number>, n: number): [string, number][] {
   return Object.entries(rec).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, n);
+}
+
+/** 결산의 수조 한 줄 — 가장 알아야 할 것 하나만(죽음 → 단전 → 기운 차림 → 무사) */
+export function tankNightLine(t: LedgerTankNight): string {
+  const who = (l: string[]): string => withParticle(l.length > 1 ? `${l[0]} 외 ${l.length - 1}마리` : l[0]!, '이', '가');
+  if (t.died.length) return `수조의 ${who(t.died)} 죽었다`;
+  if (t.dark) return '전기가 끊겨 수조가 멈췄다';
+  if (t.revived.length) return `수조의 ${who(t.revived)} 기운을 차렸다`;
+  return `수조의 ${t.alive}마리가 잘 지냈다`;
 }
 
 export interface LedgerNames {
@@ -163,7 +173,8 @@ export function buildLedgerCards(p: DayLedgerPage, names: LedgerNames): LedgerCa
   if (L.trap) lifeParts.push(`통발 걷기 ${L.trap}번`);
   if (L.forage) lifeParts.push(`채집 ${L.forage}번`);
   if (L.auctionLots) lifeParts.push(`위판 낙찰 ${L.auctionLots}건`);
-  if (lifeParts.length) cards.push({ key: 'life', titleKo: '생활', lines: lifeParts.slice(0, MAX) });
+  if (p.tank) lifeParts.unshift(tankNightLine(p.tank));   // 412
+  if (lifeParts.length) cards.push({ key: 'life', titleKo: '생활', lines: lifeParts.slice(0, MAX), ...(p.tank?.died.length ? { tone: 'bad' as const } : {}) });
 
   // ── 가방 ──
   const gTop = topEntries(p.gained, 3), uTop = topEntries(p.used, 2);

@@ -139,6 +139,9 @@ import { TrapPeekPanel } from '../ui/TrapPeekPanel.js';   // 408(2) — 걷어 �
 import { TrapDeployPanel } from '../ui/TrapDeployPanel.js';
 import { ShoreStones } from './field/ShoreStones.js';
 import { LiveNetField } from './field/LiveNetField.js';   // 410
+import { LiveTankField } from './field/LiveTankField.js';   // 412
+import { LiveTankPanel } from '../ui/LiveTankPanel.js';
+import { LiveTankStore } from '../store/LiveTankStore.js';
 import { LiveWellPanel } from '../ui/LiveWellPanel.js';
 import { LiveWellStore } from '../store/LiveWellStore.js';
 import { StoveFieldSystem } from './field/StoveFieldSystem.js';
@@ -577,6 +580,9 @@ export class RegionFieldScene extends Phaser.Scene {
   private shoreStones?: ShoreStones;
   /** 410 물에 담가 둔 살림망 */
   private liveNet?: LiveNetField;
+  /** 412 — 마당 보관 수조 그림 */
+  private liveTanks?: LiveTankField;
+  private tankAnimAt = 0;
   private wellPanel: LiveWellPanel | null = null;
   private wellTickMs = 0;
   /** 166차 — 퀘스트 없는 마을 사람(결정적 배치·자율 배회) */
@@ -874,6 +880,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.interiorAt = null;
     this.homeObjects = [];
     this.homeObjSprites = new Map();
+    this.liveTanks = undefined;   // 412
     this.mailFlag = undefined; this.mailMark = undefined;   // 296차
     this.stray = undefined;   // 365차
     this.nearObject = null;
@@ -7257,6 +7264,13 @@ export class RegionFieldScene extends Phaser.Scene {
   private renderHomeObjects(): void {
     this.homeObjSprites.forEach((objs) => objs.forEach((s) => s.destroy()));
     this.homeObjSprites.clear();
+    this.liveTanks?.clear();
+    this.liveTanks = new LiveTankField({
+      scene: this, tr: TR, depthAt: (y) => 14 + y * Y_SORT.k,
+      // 남의 집 구경 중이면 집주인이 보낸 고기(보기만)
+      fishOf: (id) => (GameState.visitingHometown ? GameState.visitView?.tanks?.[id] ?? [] : LiveTankStore.view()[id] ?? []),
+      lit: () => (GameState.visitingHometown ? !GameState.visitView?.tanksDark : LiveTankStore.powered),
+    });
     this.homeSway = [];
     this.homeTrees = [];
     this.clearFarmOverlays();
@@ -7527,6 +7541,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private renderHomeObject(o: MapObject): void {
     // 261차 — 집 문 · 보건소는 건물 단위가 그린다(386 — 구운 그림 `bld_home_*`). 상호작용은 그대로
     if (o.type === 'door' || o.type === 'clinic') { this.homeObjSprites.set(o.instanceId, []); return; }
+    if (o.type === 'aquarium_live' && this.liveTanks) { this.homeObjSprites.set(o.instanceId, this.liveTanks.build(o)); return; }   // 412
     const fw = o.fw ?? 1, fh = o.fh ?? 1;
     const cx = o.tx * TR + (fw * TR) / 2;
     const bottomY = o.ty * TR + fh * TR;
@@ -7762,15 +7777,6 @@ export class RegionFieldScene extends Phaser.Scene {
         for (let y = 4; y < 20; y += 2) { dot(2, y, 0x8a6a44); dot(4, y, 0x6f5233); dot(16, y, 0x8a6a44); dot(18, y, 0x6f5233); }
         for (let x = 0; x < TR; x += 2) { dot(x, 8, 0x8a6a44); dot(x, 10, 0x6f5233); dot(x, 14, 0x8a6a44); dot(x, 16, 0x6f5233); }
         groundShadow(TR / 2, 20, 8);
-        break;
-      }
-      case 'aquarium_live': {
-        w = fw * TR; h = fh * TR + 10;
-        for (let y = h - 8; y < h; y += 2) for (let x = 0; x < w; x += 2) dot(x, y, 0x2a3846);
-        for (let y = 4; y < h - 8; y += 2) for (let x = 2; x < w - 2; x += 2) dot(x, y, (y % 6 === 0) ? 0x8dbfd8 : 0x9ac8e0);
-        spec(2, 4, w - 4, h - 12, 0xc4e4f2, 0.1, 13);               // 물결·기포
-        for (let x = 0; x < w; x += 2) { dot(x, 2, 0xd8dde2); dot(x, h - 10, 0xb9c1c8); }
-        for (let y = 2; y < h - 8; y += 2) { dot(0, y, 0xd8dde2); dot(w - 2, y, 0xd8dde2); }
         break;
       }
       case 'aquarium_display': {
@@ -8656,6 +8662,7 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 341차 — 소품 움직임에 쓰는 바람(2초마다 다시 읽는다). dev에서는 `globalThis.__WIND = [m/s, 불어오는 쪽 도]`로 바꿔 본다 */
   private animWind = { at: -1e9, ms: 0, deg: 0 };
   private stepPropAnims(time: number): void {
+    this.liveTanks?.update(Math.min(100, time - this.tankAnimAt)); this.tankAnimAt = time;
     if (!this.chunks && this.homeSway.length === 0) return;
     if (time - this.animWind.at > 2000) {
       const kma = ExternalDataStore.getKmaWeather(this.region);
@@ -11072,6 +11079,8 @@ export class RegionFieldScene extends Phaser.Scene {
         const r = FarmStore.removePlot(o.instanceId);
         if (!r.ok) { this.floatingHint(r.message ?? '아직 걷을 수 없다'); return; }
       }
+      // 412 — 보관 수조는 비었을 때만 걷는다
+      if (o.type === 'aquarium_live' && !GameState.visitingHometown && !LiveTankStore.remove(o.instanceId)) { playSfx('deny'); this.floatingHint('안에 든 고기부터 꺼낸다'); return; }
       this.recoverPlacedObject(o); return;
     }
     switch (o.interact) {
@@ -11084,7 +11093,9 @@ export class RegionFieldScene extends Phaser.Scene {
       case 'well': this.drinkFromWell(); break;
       case 'mailbox': this.openMailbox(); break;   // 296차
       case 'aquarium':
-        this.floatingHint('수조는 아직 쓸 수 없습니다.');
+        if (o.type !== 'aquarium_live') this.floatingHint('수조는 아직 쓸 수 없습니다.');
+        else if (GameState.visitingHometown) this.floatingHint('남의 집 수조다');
+        else this.openPopup((close) => new LiveTankPanel(this, o.instanceId, close));   // 412
         break;
       case 'chop': this.floatingHint('벌목은 추후 — 도끼가 필요합니다'); break;
       case 'mine': this.floatingHint('채굴은 추후 — 곡괭이가 필요합니다'); break;
@@ -11242,6 +11253,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 236차 — 텃밭은 마당 두 구획까지, 그 너머는 농지 이용권으로 빌린다
     const farmWhy = def.key === 'farm_plot' ? this.farmPlotBlock() : null;
     if (farmWhy) { this.floatingHint(farmWhy); return; }
+    if (this.tankFull(def.key)) { playSfx('deny'); this.floatingHint(`활어 수조는 ${TUNING.liveTank.maxPerHouse}대까지 놓을 수 있다`); return; }
     this.placing = { def, itemId: item.id };
     if (!this.placeG) this.placeG = this.add.graphics().setDepth(48);
     this.hud?.pushLog(`[설치] ${def.label} — 클릭 = 설치 · 우클릭/ESC = 취소`);
@@ -11344,8 +11356,11 @@ export class RegionFieldScene extends Phaser.Scene {
     }
     // 같은 아이템이 남아 있으면 설치 모드 유지, 없으면 종료(텃밭은 상한에 닿아도 종료)
     const remain = InventoryStore.find(this.placing.itemId);
-    if (!remain || remain.qty <= 0 || (def.key === 'farm_plot' && this.farmPlotBlock())) this.cancelPlacement();
+    if (!remain || remain.qty <= 0 || (def.key === 'farm_plot' && this.farmPlotBlock()) || this.tankFull(def.key)) this.cancelPlacement();
   }
+
+  /** 412 — 보관 수조를 더 놓을 수 없는가 */
+  private tankFull(placeKey: string): boolean { return placeKey === 'aquarium_live' && GameState.liveTankIds().length >= TUNING.liveTank.maxPerHouse; }
 
   /**
    * 236차 — 텃밭 구획을 더 낼 수 없는 이유(낼 수 있으면 null).

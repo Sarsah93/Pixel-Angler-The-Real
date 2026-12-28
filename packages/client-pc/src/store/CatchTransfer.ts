@@ -3,7 +3,7 @@
  * @description 410 — 잡은 것 한 마리가 가방 · 어창 · 살림통 · 살림망 사이를 옮겨 갈 때의 꼴 바꾸기(한 곳).
  */
 
-import { FORAGE_SPECIES_ALIAS, getCreatureById, getFishById, liveKindOf, vigorOnCatch } from '@tra/core';
+import { catchFishOf, catchTagsOf, FORAGE_SPECIES_ALIAS, getCreatureById, getFishById, liveKindOf, vigorOnCatch, type CatchFish } from '@tra/core';
 import { CoolerStore, type CoolerFishInput } from './CoolerStore.js';
 import { InventoryStore, type InvCondition, type InvItem, type InvItemTemplate } from './InventoryStore.js';
 import { LIVE_PUT_WHY, LiveWellStore, type LivePutResult, type LiveWell } from './LiveWellStore.js';
@@ -14,19 +14,18 @@ export const creatureIdOf = (speciesId: string): string => CREATURE_OF[speciesId
 /** 어종 표의 고기인가(갯것이 아니라) */
 export const isFishId = (speciesId: string): boolean => !CREATURE_OF[speciesId] && !!getFishById(speciesId);
 
-/** 어창 · 살림통의 한 마리 → 가방 아이템 */
-export function catchToItem(f: CoolerFishInput, condition: InvCondition): InvItemTemplate {
+/** 어창 · 살림통 · 수조의 한 마리 → 가방 아이템. viewId = 가방에 넣지 않고 보여 주기만 할 때의 id */
+export function catchToItem(f: CoolerFishInput, condition: InvCondition, viewId?: string): InvItemTemplate {
   // 해루질·통발 생물(ShoreCreatureDatabase id)은 '채집물' — 조례상 판매 금지 플래그 (121차) · 378 — 어종 id로 든 갯것(돌문어)도 채집물
   const shore = getCreatureById(creatureIdOf(f.speciesId)), creature = f.forage || !!getCreatureById(f.speciesId);
   return {
-    id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
+    id: viewId ?? `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
     name: `${f.nameKo} (${f.lengthCm}cm)`,
     icon: '', iconTexture: f.iconTexture,
     category: 'food', subCategory: creature ? '채집물' : '어획물', ...(creature ? { forageCatch: true } : {}),
     basePrice: creature && shore ? Math.max(500, Math.round((f.weightG / 1000) * shore.marketValuePerKg)) : Math.max(2000, Math.round(f.weightG * 12)),
     condition, equippable: false,
-    originRegion: f.originRegion, speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod, gaffMark: f.gaffMark, pers: f.pers, hookPos: f.hookPos,
-    ...(f.scuff != null ? { scuff: f.scuff } : {}), ...(f.toxin ? { toxin: true } : {}),   // 229차 — 패류독소 표식 승계
+    speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, ...catchTagsOf(f),
   };
 }
 
@@ -35,8 +34,7 @@ export function liveItemToCatch(it: InvItem): CoolerFishInput | null {
   if (!it.speciesId || it.condition !== 'live' || (it.subCategory !== '어획물' && it.subCategory !== '채집물')) return null;
   return {
     speciesId: it.speciesId, nameKo: it.name.replace(/\s*\(\d+(?:\.\d+)?cm\)$/, ''), lengthCm: it.lengthCm ?? 0, weightG: it.weightG ?? 0, sex: it.sex ?? 'F', iconTexture: it.iconTexture,
-    catchMethod: it.catchMethod, originRegion: it.originRegion, gaffMark: it.gaffMark, pers: it.pers, hookPos: it.hookPos,
-    ...(it.scuff != null ? { scuff: it.scuff } : {}), ...(it.toxin ? { toxin: true } : {}), ...(it.forageCatch ? { forage: true } : {}),
+    ...(it.forageCatch ? { forage: true } : {}), ...catchTagsOf(it),
   };
 }
 
@@ -55,6 +53,38 @@ export function putLive(well: LiveWell, f: CoolerFishInput, airMin = 0): { ok: b
   const r: LivePutResult = LiveWellStore.put(well, f, vigorOnCatch({ swallowed: f.hookPos === 'throat', gaffed: !!f.gaffMark, airMin }));
   return r === 'ok' ? { ok: true } : { ok: false, why: LIVE_PUT_WHY[r] };
 }
+/** 가방에 든 산 것의 기력 — 물 밖에 있던 만큼 지쳐 있다 */
+const vigorOutOfWater = (f: CatchFish, outMs: number): number => vigorOnCatch({ swallowed: f.hookPos === 'throat', gaffed: !!f.gaffMark, airMin: Math.max(0, outMs) / 60_000 });
+
+/** 수조로 옮길 수 있는 산 것 한 마리 — 어디에 들었고 얼마나 기운이 남았나 */
+export interface LiveCatch {
+  from: 'bag' | 'cooler' | 'well';
+  /** 가방 아이템 id · 쿨러 칸 번호 · 살림통 uid */
+  ref: string | number;
+  fish: CatchFish;
+  vigor: number;
+}
+/** 가진 산 것 모두 — 가방 + 쿨러 + 물 채운 살림통 */
+export function liveCatches(now = Date.now()): LiveCatch[] {
+  const out: LiveCatch[] = [];
+  for (const it of InventoryStore.items) {
+    const fish = it.equipped ? null : liveItemToCatch(it);
+    if (fish) out.push({ from: 'bag', ref: it.id, fish, vigor: vigorOutOfWater(fish, now - (it.conditionSinceMs ?? now)) });
+  }
+  CoolerStore.sync();
+  CoolerStore.slots.forEach((f, idx) => {   // 칸 번호 그대로 — `all()`은 빈 칸을 걷어 번호가 밀려 다른 고기를 빼 갔다(410)
+    if (f?.condition === 'live') { const fish = catchFishOf(f); out.push({ from: 'cooler', ref: idx, fish, vigor: vigorOutOfWater(fish, f.stateElapsedMs) }); }
+  });
+  if (InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled) for (const { uid, body, fish } of LiveWellStore.livingIn(LiveWellStore.bakkan)) out.push({ from: 'well', ref: uid, fish, vigor: body.vigor });
+  return out;
+}
+/** 들었던 데서 꺼낸다 — 살림통에서 벗겨진 비늘까지 담아 돌려준다 */
+export function takeLiveCatch(c: LiveCatch): CatchFish | null {
+  if (c.from === 'bag') return InventoryStore.removeQty(String(c.ref), 1) ? c.fish : null;
+  if (c.from === 'cooler') return CoolerStore.removeAt(Number(c.ref)) ? c.fish : null;
+  return LiveWellStore.take(LiveWellStore.bakkan, String(c.ref))?.fish ?? null;
+}
+
 /** 가방의 한 마리를 통으로 */
 export function bagToWell(it: InvItem, well: LiveWell): { ok: boolean; why?: string } {
   const f = liveItemToCatch(it);
@@ -67,7 +97,7 @@ export function bagToWell(it: InvItem, well: LiveWell): { ok: boolean; why?: str
 export function coolerToWell(idx: number, well: LiveWell): { ok: boolean; why?: string } {
   const f = CoolerStore.get(idx);
   if (!f || f.condition !== 'live') return { ok: false, why: LIVE_PUT_WHY.weak };
-  const { condition: _c, stateElapsedMs, ...fish } = f, r = putLive(well, fish, stateElapsedMs / 60_000);
+  const r = putLive(well, catchFishOf(f), f.stateElapsedMs / 60_000);
   if (r.ok) CoolerStore.removeAt(idx);
   return r;
 }

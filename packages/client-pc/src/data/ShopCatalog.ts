@@ -16,7 +16,7 @@ import { dailyFarmEntries, nurseryFarmEntries, localSeedEntries, PRODUCE_SUB } f
 import { PROCESSED_SUB } from './ProcessedItems.js';   // 295차
 import { millShopEntries } from './MillItems.js';
 import { CURE_SUB } from './CureItems.js';
-import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand } from '@tra/core';   // 359(2) 겉옷 · 우산
+import { CLOTHING_BRANDS, clothingForShop, brandOfShopName, type ClothingSpec, type ClothingShop, type ClothingBrand, TUNING } from '@tra/core';   // 359(2) 겉옷 · 우산
 import { LANDING_NETS, GAFFS, type LandingGrade, CHUM_SCOOPS } from '@tra/core';   // 373 C 뜰채 · 갸프 · 405 밑밥 주걱
 import { trapSinkerOf, type TrapSinkerId, WEIGHT_SINKER_DB, TRAP_DATABASE, getLureSpec, ROD_SHOP, REEL_SHOP, BIG_GAME_ROD_SHOP, BIG_GAME_REEL_SHOP, isBigGameGear, itemBaseId, CRAFT_BLUEPRINTS, blueprintPaperId, produceUnitG, oilBottleDef } from '@tra/core';
 import { applyItemVitals } from './ItemVitals.js';
@@ -148,6 +148,8 @@ export interface ShopEntry extends InvItemTemplate {
    * 아이콘은 가구 그림을 구운 텍스처 `furn_<kind>`(`ensureFurnitureIcon` — BootScene에서 굽는다).
    */
   furnKind?: FurnKind;
+  /** 412 — 한 집에 둘 수 있는 수(가방 + 놓은 것). 다 가졌으면 진열하지 않는다 */
+  maxOwned?: number;
   /** 1회 구매 최대 수량 (1이면 단건 확인만) — 묶음 판매(`packQty`)면 묶음 수 */
   maxPerPurchase: number;
   /**
@@ -811,6 +813,8 @@ export const SHOP_CATALOG: Record<BuildingKind, ShopDef> = {
       { id: 'inv_mat_gear',  name: '정밀 기어 세트', icon: '', iconTexture: 'art_gear_set', category: 'etc', subCategory: '재료', basePrice: 48000, price: 58000, maxPerPurchase: 5,  equippable: false, craftMaterial: true, desc: '릴 튜닝용 기어 — 작업대에서 로드 빌딩 공구 세트로 쓴다.' },
       // 고급 제작대 (129차 P7) — 설치 후 근접 [F]로 고급 도면(루어·에기·통발·로드·릴)을 연다.
       { id: 'inv_place_workbench', name: '작업대', icon: '', iconTexture: 'art_workbench', category: 'etc', subCategory: '설치형', basePrice: 150000, price: 180000, maxPerPurchase: 1, equippable: false, placeKey: 'workbench', desc: '설치하면 봉돌 주조 · 찌 깎기 · 통발 · 도구 같은 작업대 도면이 열린다. 맨손으로 만드는 것은 설치 없이 U 창 제작 탭에서.' },
+      // 412 보관 수조 — 마당에 놓고 [F]. 한 집에 두 대까지
+      { id: 'inv_place_aq_live', name: '활어 수조 (업소용)', icon: '', iconTexture: 'art_aquarium_live', category: 'etc', subCategory: '설치형', basePrice: 200000, price: 240000, maxPerPurchase: 1, maxOwned: TUNING.liveTank.maxPerHouse, equippable: false, placeKey: 'aquarium_live', desc: '집 마당에 놓는 횟집 수조. 여과기와 냉각기가 물을 14℃로 맞춰 산 고기를 오래 살려 둔다. 칸막이 양쪽에 여섯 마리씩 들어가고 전기료가 든다.' },
       // 채비 코너 — 무게추 봉돌(원투)/찌/좁쌀봉돌 (추천 마크 연동)
       ...TACKLE_CORNER,
       // 채집·통발 코너 (121차)

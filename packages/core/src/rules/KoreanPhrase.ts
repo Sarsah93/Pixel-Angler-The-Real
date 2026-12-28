@@ -27,6 +27,9 @@ export function particle(s: string, withBatchim: string, without: string): strin
   return hasBatchim(s) ? withBatchim : without;
 }
 
+/** 낱말에 조사를 붙여 돌려준다 — 「넙치」 → 「넙치가」(`particle`은 조사만 돌려준다) */
+export const withParticle = (s: string, withBatchim: string, without: string): string => s + particle(s, withBatchim, without);
+
 /**
  * 할 일 서술을 명사형으로. 「사이소에서 저가 릴대를 산다」 → 「사이소에서 저가 릴대를 사는 것」.
  * 서술이 아니면(끝이 「다」가 아니면) 「전갱이 1마리」 → 「「전갱이 1마리」」.

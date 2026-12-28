@@ -38,6 +38,9 @@ export interface LedgerCatch {
   persLine?: string;
 }
 
+/** 그 밤 보관 수조 — 산 마릿수 · 기운을 차린 것 · 죽은 것(어종 이름) · 전기가 끊겼나 */
+export interface LedgerTankNight { alive: number; revived: string[]; died: string[]; dark?: boolean }
+
 /** 하루 한 장 */
 export interface DayLedgerPage {
   /** 장 번호(세이브 안에서 1부터 늘어난다) */
@@ -75,6 +78,8 @@ export interface DayLedgerPage {
   discoveries: { kind: string; name: string }[];
   /** 생활 — 요리 · 손질 · 회 · 제작 · 통발 · 채집 · 위판 낙찰 */
   life: { cook: number; butcher: number; sashimi: number; craft: number; trap: number; forage: number; auctionLots: number };
+  /** 412 — 이 장을 닫은 밤의 보관 수조(수조가 비었으면 없다) */
+  tank?: LedgerTankNight;
   /** 장비 고장 · 잃은 채비(문장) */
   gear: string[];
   /** 다닌 지역 id */

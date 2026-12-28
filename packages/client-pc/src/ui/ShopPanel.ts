@@ -930,6 +930,7 @@ export class ShopPanel extends DraggablePanel {
     const month = kstMonthOf(Date.now());
     return this.shop.sells.filter((e) => (!e.unlockKey || GameState.getFlag(`unlock.shop.${e.unlockKey}`))
       && !(e.blueprintId && CraftingStore.knows(e.blueprintId))   // 223차 — 아는 도면 종이는 안 판다
+      && !(e.maxOwned && GameState.placeablesOwned(e.id) >= e.maxOwned)   // 412 — 보관 수조는 한 집에 두 대
       && (!e.seasonMonths || e.seasonMonths.includes(month))      // 235차 — 모종 · 종구는 심는 철에만
       && (!e.requiresSkill || GameState.skillRank(e.requiresSkill) > 0)   // 235차 — 배워야 쓰는 것은 배운 뒤에
       // 237차 — 작물 난이도 단계: 레벨 · 자격을 갖춘 뒤에(잠금 표시 없음 — 레벨 알림 · 면허 창 · 도움말이 알려 준다)

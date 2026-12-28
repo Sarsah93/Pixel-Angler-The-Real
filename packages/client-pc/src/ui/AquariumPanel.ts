@@ -11,17 +11,16 @@
  */
 
 import Phaser from 'phaser';
-import { getCreatureById } from '@tra/core';
+import { catchFishOf } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { createItemIcon } from './ItemIcon.js';
 import { addPixelIcon } from './PixelIcon.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { enforceTextBounds } from './TextFit.js';
 import { GameState } from '../store/GameState.js';
-import { InventoryStore, type InvItem } from '../store/InventoryStore.js';
-import { CoolerStore } from '../store/CoolerStore.js';
-import { LiveWellStore } from '../store/LiveWellStore.js';
-import { HomeStore, TANK_SLOTS, type TankFish } from '../store/HomeStore.js';
+import { InventoryStore } from '../store/InventoryStore.js';
+import { catchToItem, liveCatches, takeLiveCatch, type LiveCatch } from '../store/CatchTransfer.js';
+import { HomeStore, TANK_SLOTS } from '../store/HomeStore.js';
 import { fitFishTexture, resolveFishTexture } from '../data/FishTextures.js';
 import { playSfx } from '../audio/SfxBank.js';
 
@@ -32,13 +31,6 @@ const TANK_W = 330;
 const TANK_H = 190;
 const ROW_H = 34;
 const LIST_W = 280;
-
-interface Candidate {
-  from: 'bag' | 'cooler' | 'well';
-  /** 가방 아이템 id · 쿨러 칸 번호 · 살림통 uid */
-  ref: string | number;
-  fish: Omit<TankFish, 'addedMs'>;
-}
 
 /** 수조 고기 → 텍스처 키 */
 export function tankFishTexture(
@@ -103,42 +95,8 @@ export class AquariumPanel extends DraggablePanel {
     return this.localRect(this.listX - 4, this.contentTop + 30, LIST_W + 8, this.visibleRows() * ROW_H + 8);
   }
 
-  /** 넣을 수 있는 살아 있는 고기 — 가방(활어) + 쿨러(활어) + 살림통 */
-  private candidates(): Candidate[] {
-    const out: Candidate[] = [];
-    for (const it of InventoryStore.items) {
-      if (!it.speciesId || it.condition !== 'live' || it.equipped) continue;
-      if (it.subCategory !== '어획물' && it.subCategory !== '채집물') continue;
-      out.push({ from: 'bag', ref: it.id, fish: this.fromItem(it) });
-    }
-    CoolerStore.sync();
-    CoolerStore.slots.forEach((f, idx) => {   // 칸 번호 그대로 — `all()`은 빈 칸을 걷어 번호가 밀려 다른 고기를 빼 갔다(410)
-      if (!f || f.condition !== 'live') return;
-      out.push({
-        from: 'cooler', ref: idx,
-        fish: {
-          speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: f.catchMethod,
-          ...(f.toxin ? { toxin: true } : {}), ...(f.forage ? { forage: true } : {}),   // 234차 — 표지는 수조를 거쳐도 남는다
-        },
-      });
-    });
-    // 410 — 물 채운 살림통
-    if (InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled) for (const { uid, body, fish: f } of LiveWellStore.livingIn(LiveWellStore.bakkan)) if (body.vigor >= 25) out.push({
-      from: 'well', ref: uid,
-      fish: { speciesId: f.speciesId, nameKo: f.nameKo, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, iconTexture: f.iconTexture, catchMethod: f.catchMethod, ...(f.toxin ? { toxin: true } : {}), ...(f.forage ? { forage: true } : {}) },
-    });
-    return out;
-  }
-
-  private fromItem(it: InvItem): Omit<TankFish, 'addedMs'> {
-    const nameKo = it.name.replace(/\s*\(\d+(?:\.\d+)?cm\)$/, '');
-    return {
-      speciesId: it.speciesId!, nameKo, lengthCm: it.lengthCm ?? 0, weightG: it.weightG ?? 0,
-      sex: it.sex ?? 'M', iconTexture: it.iconTexture, catchMethod: it.catchMethod,
-      // 234차 — 패류독소 · 거래품 표지를 수조로 옮긴다(꺼낼 때 그대로 돌려준다)
-      ...(it.toxin ? { toxin: true } : {}), ...(it.traded ? { traded: true } : {}), ...(it.forageCatch ? { forage: true } : {}),
-    };
-  }
+  /** 넣을 수 있는 살아 있는 고기 — 축 늘어진 살림통 고기는 뺀다 */
+  private candidates(): LiveCatch[] { return liveCatches().filter((c) => c.from !== 'well' || c.vigor >= 25); }
 
   private setStatus(msg: string, color = '#BABFC9'): void { this.statusText.setColor(color).setText(msg); }
 
@@ -223,7 +181,7 @@ export class AquariumPanel extends DraggablePanel {
       const icon = createItemIcon(scene, this.listX + 17, ry + (ROW_H - 4) / 2, { icon: '', iconTexture: tankFishTexture(c.fish, scene), name: c.fish.nameKo }, 24);
       const name = scene.add.text(this.listX + 34, ry + (ROW_H - 4) / 2, c.fish.nameKo, { fontFamily: FONT, fontSize: '12px', color: '#F0ECE1' }).setOrigin(0, 0.5);
       const len = scene.add.text(this.listX + LIST_W - 70, ry + (ROW_H - 4) / 2, `${c.fish.lengthCm} cm`, { fontFamily: FONT, fontSize: '11px', color: '#BABFC9' }).setOrigin(1, 0.5);
-      const src = scene.add.text(this.listX + LIST_W - 18, ry + (ROW_H - 4) / 2, c.from === 'bag' ? '가방' : '쿨러', { fontFamily: FONT, fontSize: '10px', color: '#8891A2' }).setOrigin(1, 0.5);
+      const src = scene.add.text(this.listX + LIST_W - 18, ry + (ROW_H - 4) / 2, { bag: '가방', cooler: '쿨러', well: '살림통' }[c.from], { fontFamily: FONT, fontSize: '10px', color: '#8891A2' }).setOrigin(1, 0.5);
       const hit = scene.add.rectangle(this.listX + (LIST_W - 10) / 2, ry + (ROW_H - 4) / 2, LIST_W - 10, ROW_H - 4, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
       hit.on('pointerdown', () => this.putIn(c));
       this.content.add([bg, icon, name, len, src, hit]);
@@ -254,13 +212,12 @@ export class AquariumPanel extends DraggablePanel {
 
   // ── 넣기 · 꺼내기 ────────────────────────────────────
 
-  private putIn(c: Candidate): void {
+  private putIn(c: LiveCatch): void {
     const why = HomeStore.tankReason(this.tankId, c.fish.lengthCm);
     if (why) { playSfx('deny'); this.setStatus(why, '#ff9a7a'); return; }
-    if (c.from === 'bag') {
-      if (!InventoryStore.removeQty(String(c.ref), 1)) return;
-    } else if (c.from === 'well' ? !LiveWellStore.take(LiveWellStore.bakkan, String(c.ref)) : !CoolerStore.removeAt(Number(c.ref))) return;
-    HomeStore.addToTank(this.tankId, c.fish);
+    const fish = takeLiveCatch(c);
+    if (!fish) return;
+    HomeStore.addToTank(this.tankId, fish);
     playSfx('trap_place', { pitch: 1.3, gain: 0.8 });
     this.puts++;
     GameState.markDirty();
@@ -274,16 +231,7 @@ export class AquariumPanel extends DraggablePanel {
     const f = HomeStore.tank(this.tankId)[i];
     if (!f) return;
     if (InventoryStore.freeSlotCount('food') <= 0) { playSfx('deny'); this.setStatus('가방(음식)에 빈 칸이 없다', '#ff9a7a'); return; }
-    const creature = f.forage || !!getCreatureById(f.speciesId);   // 378 — 어종 id로 든 갯것(돌문어)도 채집물
-    const ok = InventoryStore.addItem({
-      id: `inv_${creature ? 'forage' : 'catch'}_${f.speciesId}_${InventoryStore.nextCatchSeq()}`,
-      name: `${f.nameKo} (${f.lengthCm}cm)`, icon: '', iconTexture: tankFishTexture(f, this.scene),
-      category: 'food', subCategory: creature ? '채집물' : '어획물', ...(creature ? { forageCatch: true } : {}),
-      basePrice: Math.max(2000, Math.round(f.weightG * 12)),
-      condition: 'live', conditionSinceMs: Date.now(), equippable: false,
-      speciesId: f.speciesId, lengthCm: f.lengthCm, weightG: f.weightG, sex: f.sex, catchMethod: f.catchMethod,
-      ...(f.toxin ? { toxin: true } : {}), ...(f.traded ? { traded: true } : {}),
-    }, 1, { silent: true });
+    const ok = InventoryStore.addItem(catchToItem({ ...catchFishOf(f), iconTexture: tankFishTexture(f, this.scene) }, 'live'), 1, { silent: true });
     if (!ok) { this.setStatus('가방(음식)에 빈 칸이 없다', '#ff9a7a'); return; }
     HomeStore.takeFromTank(this.tankId, i);
     playSfx('rinse', { pitch: 1.3, gain: 0.7 });

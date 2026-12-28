@@ -13,6 +13,7 @@
  * 순수 TS — 렌더/브라우저 API 없음.
  */
 
+import type { CatchFish } from './CatchFish.js';
 import type { RegionTerrain } from './RegionMap.js';
 
 // ─────────────────────────────────────────────
@@ -207,7 +208,7 @@ export const PLACEMENT_DEFS: Record<string, PlacementDef> = {
 };
 
 // ─────────────────────────────────────────────
-// 수족관 2종 (rev3 — 스키마 스탠바이, 시뮬은 후속)
+// 수족관 2종 (rev3 · 412 보관 수조)
 // ─────────────────────────────────────────────
 
 export interface AquariumSpec {
@@ -216,28 +217,52 @@ export interface AquariumSpec {
   kind: 'live_commercial' | 'ornamental';
   placeable: ('interior' | 'exterior')[];
   sizeTiles: { w: number; h: number };
-  /** 수용 마릿수 (어체 크기 가중은 후속) */
+  /** 수용 마릿수 · 모두의 무게(kg) · 가장 긴 몸(cm) */
   capacity: number;
-  /** 활어 유지 — 신선도 감쇄 배율 (0.1 = 거의 활어 유지) */
-  freshnessMult: number;
+  maxKg: number;
+  maxCm: number;
 }
 
 export const AQUARIUM_SPECS: Record<string, AquariumSpec> = {
   aq_live_std: {
     id: 'aq_live_std', kind: 'live_commercial', placeable: ['interior', 'exterior'],
-    sizeTiles: { w: 3, h: 2 }, capacity: 6, freshnessMult: 0.1,
+    sizeTiles: { w: 3, h: 2 }, capacity: 12, maxKg: 20, maxCm: 60,
   },
   aq_display_std: {
     id: 'aq_display_std', kind: 'ornamental', placeable: ['interior'],
-    sizeTiles: { w: 2, h: 1 }, capacity: 3, freshnessMult: 0.0,
+    sizeTiles: { w: 2, h: 1 }, capacity: 3, maxKg: 6, maxCm: 45,
   },
 };
 
-/** 수조 내용물 — WorldObjectState 옆에 instanceId 키로 영속 (골격) */
+/** 수조가 놓인 곳 — 집 · 횟집 가게(나중) */
+export type TankPlace = 'home' | 'shop';
+/** 칸막이 왼쪽 · 오른쪽 */
+export type TankSide = 0 | 1;
+/** 장사 몫 · 내 몫 */
+export type TankLot = 'trade' | 'mine';
+
+/** 412 — 보관 수조 속 한 마리 */
+export interface TankBody {
+  uid: string;
+  side: TankSide;
+  /** 넣을 때의 고기(꼬리표까지) — 빠진 살은 꺼낼 때 던다 */
+  fish: CatchFish;
+  /** 기력 0 ~ 100 */
+  vigor: number;
+  /** 넘긴 밤 */
+  nights: number;
+  dead: boolean;
+  lot: TankLot;
+}
+
+/** 보관 수조 한 대 — 설치물 instanceId를 키로 저장한다. 규칙은 `simulation/LiveTank` */
 export interface AquariumState {
   specId: string;
-  /** 수용 개체 (CoolerFish 직렬화 형태 — 클라이언트 CoolerSlotItem 계열) */
-  fish: unknown[];
+  place: TankPlace;
+  /** 마지막으로 셈한 이야기 날짜 */
+  lastDay: number;
+  bodies: TankBody[];
+  nextUid: number;
 }
 
 // ─────────────────────────────────────────────

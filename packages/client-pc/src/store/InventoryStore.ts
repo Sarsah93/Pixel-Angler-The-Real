@@ -993,7 +993,7 @@ function createSeedItems(): InvItem[] {
     // ── 설치형 (HOMETOWN_HOME_SPEC — 홈타운 칸 단위 자유 배치. placeKey = core PLACEMENT_DEFS) ──
     { id: 'inv_place_farm',    name: '텃밭 개간 키트',       icon: '', iconTexture: 'art_farm_kit', category: 'etc', subCategory: '설치형', qty: 1, basePrice: 8000,  equippable: false, placeKey: 'farm_plot' },
     { id: 'inv_place_fence',   name: '울타리',              icon: '', iconTexture: 'art_fence', category: 'etc', subCategory: '설치형', qty: 6, basePrice: 1500,  equippable: false, placeKey: 'fence' },
-    { id: 'inv_place_aq_live', name: '활어 수조 (업소용)',   icon: '', iconTexture: 'art_aquarium_live', category: 'etc', subCategory: '설치형', qty: 1, basePrice: 120000, equippable: false, placeKey: 'aquarium_live' },
+    { id: 'inv_place_aq_live', name: '활어 수조 (업소용)',   icon: '', iconTexture: 'art_aquarium_live', category: 'etc', subCategory: '설치형', qty: 1, basePrice: 200000, equippable: false, placeKey: 'aquarium_live' },
     { id: 'inv_place_aq_disp', name: '관상용 수족관',        icon: '', iconTexture: 'art_aquarium_display', category: 'etc', subCategory: '설치형', qty: 1, basePrice: 60000, equippable: false, placeKey: 'aquarium_display' },
     // ── 불요리 (154차) — 코펠 1 + 스토브 1 + 캐니스터 2 + 양념·채소 한 벌 (조리 필드는 CookItems 테이블이 채운다) ──
     { id: 'cook_pot_camp', name: '코펠 냄비 (1.8L)', icon: '', iconTexture: 'art_pot_camp', category: 'etc', subCategory: '조리도구', qty: 1, basePrice: 18000, equippable: false },
@@ -2667,7 +2667,7 @@ class InventoryStoreManager {
   private static readonly PLACEABLE_TPL: Record<string, InvItemTemplate> = {
     inv_place_farm:    { id: 'inv_place_farm',    name: '텃밭 개간 키트',     icon: '', iconTexture: 'art_farm_kit', category: 'etc', subCategory: '설치형', basePrice: 8000,   equippable: false, placeKey: 'farm_plot' },
     inv_place_fence:   { id: 'inv_place_fence',   name: '울타리',            icon: '', iconTexture: 'art_fence', category: 'etc', subCategory: '설치형', basePrice: 1500,   equippable: false, placeKey: 'fence' },
-    inv_place_aq_live: { id: 'inv_place_aq_live', name: '활어 수조 (업소용)', icon: '', iconTexture: 'art_aquarium_live', category: 'etc', subCategory: '설치형', basePrice: 120000, equippable: false, placeKey: 'aquarium_live' },
+    inv_place_aq_live: { id: 'inv_place_aq_live', name: '활어 수조 (업소용)', icon: '', iconTexture: 'art_aquarium_live', category: 'etc', subCategory: '설치형', basePrice: 200000, equippable: false, placeKey: 'aquarium_live' },
     inv_place_aq_disp: { id: 'inv_place_aq_disp', name: '관상용 수족관',      icon: '', iconTexture: 'art_aquarium_display', category: 'etc', subCategory: '설치형', basePrice: 60000,  equippable: false, placeKey: 'aquarium_display' },
     inv_place_workbench: { id: 'inv_place_workbench', name: '작업대', icon: '', iconTexture: 'art_workbench', category: 'etc', subCategory: '설치형', basePrice: 180000, equippable: false, placeKey: 'workbench' },
   };

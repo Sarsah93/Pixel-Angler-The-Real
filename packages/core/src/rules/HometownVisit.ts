@@ -61,8 +61,16 @@ export function cleanHomeView(v: unknown): MpHomeView | null {
   if (!w.placed.every((o) => isObj(o) && isStr(o.instanceId) && isStr(o.type, 32) && isNum(o.tx) && isNum(o.ty))) return null;
   if (!isObj(v.farm) || Object.keys(v.farm).length > 32 || !Object.values(v.farm).every(isObj)) return null;
   if (typeof v.mailboxFlag !== 'boolean' || !isNum(v.atMs)) return null;
+  if (v.tanks !== undefined && !isTanksShape(v.tanks)) return null;
   if (v.interior !== undefined && !isInteriorShape(v.interior)) return null;
   return v as unknown as MpHomeView;
+}
+
+/** 412 — 마당 보관 수조(8대 × 고기 12) */
+function isTanksShape(t: unknown): boolean {
+  if (!isObj(t) || Object.keys(t).length > 8) return false;
+  return Object.values(t).every((l) => Array.isArray(l) && l.length <= 12
+    && l.every((x) => isObj(x) && isStr(x.speciesId) && isNum(x.lengthCm) && (x.sex === 'M' || x.sex === 'F') && (x.side === 0 || x.side === 1)));
 }
 
 const FURN_DIRS = ['down', 'left', 'up', 'right'];

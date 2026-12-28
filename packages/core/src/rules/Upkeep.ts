@@ -13,7 +13,7 @@
  *   ③ 어장 행사료 — 어촌계 어장에서 채취할 때 건당
  *   ④ 선박 유지비 — 보험·정기검사·계류비
  *   ⑤ 위생 점검 — 식당 영업의 정기 점검(불합격 시 재검사료)
- *   ⑥ 수경 재배기 전기료 — 집에 놓은 대수만큼(236차). 밀리면 단전 — 평판이 아니라 재배기가 멈춘다
+ *   ⑥ 전기료 — 집에 놓은 수경 재배기(236차)와 보관 수조(412) 대수만큼 한 고지서로. 밀리면 단전 — 평판이 아니라 재배기 · 수조가 멈춘다
  *   ⑦ 농지 사용료 — 마당 두 구획을 넘는(빌린) 텃밭 구획마다(236차). 밀리면 빌린 밭에 새로 못 심는다
  *
  * ⚖ **시계는 인게임 일자(StoryStore.day)** 다. 구현되어 있던 `HeldLicense.expiresAt`은
@@ -104,6 +104,8 @@ export interface UpkeepContext {
   ledger: UpkeepLedger;
   /** 236차 — 집에 놓인 수경 재배기 대수(없으면 0) */
   hydroRacks?: number;
+  /** 412 — 놓인 보관 수조 대수(없으면 0) */
+  liveTanks?: number;
   /** 236차 — 빌린 텃밭 구획 수(마당 구획을 넘는 것 — 없으면 0) */
   rentedPlots?: number;
 }
@@ -150,6 +152,13 @@ function mk(
   };
 }
 
+/** 전기료 고지서 이름 — 무엇이 전기를 먹는가 */
+function powerBillName(racks: number, tanks: number): [string, string] {
+  if (racks && tanks) return [`전기료 (수경 재배기 ${racks}대, 활어 수조 ${tanks}대)`, `Electricity (hydroponic units: ${racks}, live tanks: ${tanks})`];
+  const n = racks || tanks, [ko, en] = racks ? ['수경 재배기 전기료', 'Hydroponic unit electricity'] : ['활어 수조 전기료', 'Live fish tank electricity'];
+  return n > 1 ? [`${ko} (${n}대)`, `${en} (${n} units)`] : [ko, en];
+}
+
 /** 현재 걸려 있는 정기 지출 전체 (납부 예정일 순) */
 export function listUpkeep(ctx: UpkeepContext): UpkeepItem[] {
   const u = TUNING.upkeep;
@@ -184,12 +193,13 @@ export function listUpkeep(ctx: UpkeepContext): UpkeepItem[] {
       u.hygieneFeeKrw, u.hygieneDays, dueDayOf(ctx.ledger, 'hygiene_inspection', ctx.day, u.hygieneDays), ctx.day));
   }
 
-  // ⑤ 수경 재배기 전기료 — 놓인 대수만큼(236차). 기산일은 처음 놓은 날(GameState가 찍는다)
+  // ⑤ 전기료 — 놓인 수경 재배기(236차) · 보관 수조(412)를 한 고지서로. 기산일은 처음 놓은 날(GameState가 찍는다)
   const racks = Math.max(0, Math.floor(ctx.hydroRacks ?? 0));
-  if (racks > 0) {
-    out.push(mk('electricity', POWER_UPKEEP_KEY, racks > 1 ? `수경 재배기 전기료 (${racks}대)` : '수경 재배기 전기료',
-      racks > 1 ? `Hydroponic unit electricity (${racks} units)` : 'Hydroponic unit electricity',
-      u.hydroPowerKrw * racks, u.hydroPowerDays, dueDayOf(ctx.ledger, POWER_UPKEEP_KEY, ctx.day, u.hydroPowerDays), ctx.day));
+  const tanks = Math.max(0, Math.floor(ctx.liveTanks ?? 0));
+  if (racks + tanks > 0) {
+    const [ko, en] = powerBillName(racks, tanks);
+    out.push(mk('electricity', POWER_UPKEEP_KEY, ko, en,
+      u.hydroPowerKrw * racks + u.tankPowerKrw * tanks, u.hydroPowerDays, dueDayOf(ctx.ledger, POWER_UPKEEP_KEY, ctx.day, u.hydroPowerDays), ctx.day));
   }
 
   // ⑥ 농지 사용료 — 빌린 구획마다(236차). 기산일은 처음 빌린 날(GameState가 찍는다)
@@ -223,7 +233,7 @@ export interface UpkeepPenalty {
   enforceMult: number;
   /** 연체 중인 항목 이름 (안내문용) */
   overdueNames: string[];
-  /** 236차 — 전기료가 밀려 수경 재배기가 꺼졌는가 */
+  /** 236차 — 전기료가 밀려 단전인가(수경 재배기 · 보관 수조가 꺼진다) */
   powerCut: boolean;
   /** 236차 — 농지 사용료가 밀려 빌린 텃밭에 새로 심을 수 없는가 */
   rentOverdue: boolean;

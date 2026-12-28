@@ -19,7 +19,7 @@ const wide = (i, n) => (i === 0 ? 0.35 : i === n - 1 ? 0.25 : 1);
 /**
  * 몸 하나 = { f: { cm, vigor, dead, eaten }, T: { o2, bladder }, vox, root, node, kind: 'fish' | 'cuttle', len, t, h, dist, bottom, … } — 단위 m · 노드의 부모 좌표가 그릇 좌표다.
  * @param {object} env
- * @param {any} env.SP 그릇 안쪽 — sdf(안쪽이 +) · normal · box [반폭 x, 반폭 z] · waterY(물낯 · 5 이상이면 물속 깊은 곳)
+ * @param {any} env.SP 그릇 안쪽 — sdf(안쪽이 +) · normal · box [반폭 x, 반폭 z] · midX(가운데 x — 칸막이 수조의 한쪽) · waterY(물낯 · 5 이상이면 물속 깊은 곳)
  * @param {Map<string, any>} env.bodies 헤엄치는 것(다른 갈래가 섞여 있어도 된다)
  * @param {(c: any) => Iterable<{ x: number, z: number, r: number }>} env.ground 바닥을 차지한 것(넙치가 내려앉을 때 비킨다)
  * @param {(x: number, z: number) => number} env.floorAt 바닥 높이
@@ -31,7 +31,8 @@ const wide = (i, n) => (i === 0 ? 0.35 : i === n - 1 ? 0.25 : 1);
 export function createSwimBodies({ THREE, SP, rng, bodies, ground, floorAt, trough, ceil, roof = 9, onDie }) {
   const nrm = { x: 0, y: 0, z: 0 };
   const turnTo = (c, want, rate, dt) => { const d = wrap(want - c.h), s = clamp(d, -rate * dt, rate * dt); c.h += s; return Math.abs(s); };
-  function freeSpot(r, y) { for (let q = 0; q < 60; q++) { const x = (rng() * 2 - 1) * SP.box[0], z = (rng() * 2 - 1) * SP.box[1]; if (SP.sdf(x, y, z) > r) return [x, z]; } return [0, 0]; }
+  const midX = SP.midX ?? 0;
+  function freeSpot(r, y) { for (let q = 0; q < 60; q++) { const x = midX + (rng() * 2 - 1) * SP.box[0], z = (rng() * 2 - 1) * SP.box[1]; if (SP.sdf(x, y, z) > r) return [x, z]; } return [midX, 0]; }
   /** 손에 들린 몸 — 통발 창의 hold는 「붙어 버티는 힘」(숫자)이라 참일 때만 친다 */
   const inHand = (c) => c.hold === true;
   /** 지난 박자에 막아선 것들 */
@@ -177,7 +178,7 @@ export function createSwimBodies({ THREE, SP, rng, bodies, ground, floorAt, trou
   function settle(c, y0, y1) {
     const p = c.node.position; let best = 9;
     for (let q = 0; q < 80 && best > 0.001; q++) {
-      const x = (rng() * 2 - 1) * SP.box[0], z = (rng() * 2 - 1) * SP.box[1], y = y0 + rng() * (y1 - y0), h = rng() * TAU;
+      const x = midX + (rng() * 2 - 1) * SP.box[0], z = (rng() * 2 - 1) * SP.box[1], y = y0 + rng() * (y1 - y0), h = rng() * TAU;
       c.pts = [-0.42, -0.2, 0, 0.22, 0.45].map((k) => new THREE.Vector3(x + Math.sin(h) * c.len * k, y, z + Math.cos(h) * c.len * k));
       let b = buried(c, 0, 0, 0); for (const o of bodies.values()) if (o !== c && o.placed) for (const a of c.pts) for (const e of o.placed) b += Math.max(0, Math.max(c.ht, c.hd) + Math.max(o.ht, o.hd) - a.distanceTo(e)) * 0.5;
       if (b < best) { best = b; p.set(x, y, z); c.h = h; c.placed = c.pts; }

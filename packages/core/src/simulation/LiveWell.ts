@@ -101,6 +101,18 @@ export function liveTraitsOf(speciesId: string): LiveTraits {
   return T;
 }
 
+/** 함께 살 수 있나를 가르는 몸 */
+export interface LiveShape { id: string; kind: TrapCatchKind; cm: number }
+/** a가 b를 잡아먹는가 */
+function hunts(a: LiveShape, b: LiveShape): boolean {
+  const prey = liveTraitsOf(a.id).hunts;
+  return prey === 'crab' ? b.kind === 'crab' && b.cm < a.cm * 1.6 : prey === 'small' && b.kind === 'fish' && b.cm < a.cm * 0.22;
+}
+/** a가 b를 쪼는가 */
+const nips = (a: LiveShape, b: LiveShape): boolean => liveTraitsOf(a.id).nip > 0 && b.id !== a.id && b.kind !== 'octopus' && !liveTraitsOf(b.id).shell;
+/** 둘을 한 물에 두면 한쪽이 다친다 */
+export const liveClash = (a: LiveShape, b: LiveShape): boolean => hunts(a, b) || hunts(b, a) || nips(a, b) || nips(b, a);
+
 /** 물속 한 마리 */
 export interface LiveBody {
   uid: string;
@@ -169,8 +181,13 @@ export const liveCount = (S: LiveWellState): number => S.bodies.filter((b) => !b
 
 /** 문어는 낚은 것(다리까지 잰 길이)과 갯것(몸통 길이)의 자가 다르다 — 통 속에서는 몸통으로 본다 */
 const bodyCm = (kind: TrapCatchKind, cm: number): number => (kind === 'octopus' && cm > 20 ? cm * 0.33 : cm);
+/** 도감 길이 → 물속에서 보는 몸 */
+export function liveShapeOf(id: string, cm: number): LiveShape {
+  const kind = liveKindOf(id);
+  return { id, kind, cm: bodyCm(kind, cm) };
+}
 /** 몸이 접히는 것은 길어도 들어간다 */
-const bendCm = (kind: TrapCatchKind, cm: number): number => (kind === 'eel' ? cm * 0.5 : bodyCm(kind, cm));
+export const bendCm = (kind: TrapCatchKind, cm: number): number => (kind === 'eel' ? cm * 0.5 : bodyCm(kind, cm));
 /** 못 넣는 까닭(넣을 수 있으면 null) */
 export function liveWellBlock(S: LiveWellState, b: { id: string; cm: number; g: number }): 'dry' | 'full' | 'long' | 'heavy' | null {
   const V = LIVE_WELLS[S.kind];
@@ -183,8 +200,7 @@ export function liveWellBlock(S: LiveWellState, b: { id: string; cm: number; g: 
 
 /** 물에 넣는다. 넣을 수 있는지는 `liveWellBlock`으로 먼저 본다 */
 export function addLiveBody(S: LiveWellState, b: { id: string; cm: number; g: number; vigor: number; skin?: number }): LiveBody {
-  const kind = liveKindOf(b.id);
-  const body: LiveBody = { uid: `b${S.nextUid++}`, id: b.id, kind, cm: bodyCm(kind, b.cm), g: b.g, vigor: clamp(b.vigor, 1, 100), skin: b.skin ?? 100, dead: false, deadMin: 0, panic: 0 };
+  const body: LiveBody = { uid: `b${S.nextUid++}`, ...liveShapeOf(b.id, b.cm), g: b.g, vigor: clamp(b.vigor, 1, 100), skin: b.skin ?? 100, dead: false, deadMin: 0, panic: 0 };
   S.bodies.push(body);
   return body;
 }
@@ -264,11 +280,10 @@ function stepBetween(S: LiveWellState, env: LiveWellEnv, m: number, dens: number
     const T = liveTraitsOf(a.id);
     if (T.hunts) for (const b of S.bodies) {
       if (b === a || b.eaten) continue;
-      const prey = T.hunts === 'crab' ? b.kind === 'crab' && b.cm < a.cm * 1.6 : b.kind === 'fish' && b.cm < a.cm * 0.22;
-      if (prey && rng() < m / 9) { die(b, 'eaten', out, a.uid); a.fed = 6; break; }
+      if (hunts(a, b) && rng() < m / 9) { die(b, 'eaten', out, a.uid); a.fed = 6; break; }
     }
     if (T.nip && a.vigor > 30) for (const b of S.bodies) {
-      if (b === a || b.dead || b.kind === 'octopus' || b.id === a.id || liveTraitsOf(b.id).shell) continue;
+      if (b.dead || !nips(a, b)) continue;
       if (rng() < m * T.nip * (dens / 90) * (b.vigor < 40 ? 2 : 1) / 10) { b.skin = Math.max(0, b.skin - 7); b.vigor = Math.max(1, b.vigor - 3); out.push({ type: 'nip', uid: b.uid, id: b.id, by: a.uid }); }
     }
   }
