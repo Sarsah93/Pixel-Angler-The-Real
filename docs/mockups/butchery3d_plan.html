@@ -1,0 +1,132 @@
+<title>손질 3D 기획안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="생선 손질 화면을 평면에서 3D로 바꾸는 기획안. 생선 단면에서 칼의 각도와 깊이를 바꿔 뼈에 남는 살을 보는 작은 도구가 있고, 지금 구조, 그리는 법, 판정, 차수, 결정할 물음을 적었다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#11181c);--ink:light-dark(#17222a,#e8eef0);--sub:light-dark(#50616b,#a3b3ba);--steel:light-dark(#dfe8ec,#1d2a31);--deep:light-dark(#1f4557,#0c2029);--on:#f2f8fa;--red:light-dark(#c8332e,#ff7a70);--line:light-dark(#c6d3d9,#33454e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1080px;margin:auto}
+.top{background:var(--deep);color:var(--on);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.4rem)}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.12;margin:0 0 12px;font-weight:700;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,29px);line-height:1.25;margin:0 0 14px;font-weight:700;text-wrap:balance}
+p{margin:0 0 12px;max-width:68ch}.top p{color:#cfe0e6}
+.cut{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:24px;align-items:center;margin-top:22px}
+canvas{width:100%;image-rendering:pixelated;background:#0c1519;display:block}
+label{display:block;font-weight:500;margin-top:10px}input[type=range]{width:100%;height:44px;accent-color:#ff8b7d}
+output{font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:700;line-height:1.1}.say{min-height:3.2em;margin:8px 0 0}
+.steel{background:var(--steel)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}th{font-size:14px;color:var(--sub);font-weight:500}td:first-child{font-weight:500}
+ol.q{padding-left:1.3em;margin:0}ol.q>li{margin-bottom:20px;padding-left:6px}ol.q b{font-size:18px}
+.pick{color:var(--red);font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+h3{margin:0 0 8px;font-size:18px}.two+p{margin-top:20px}ul{padding-left:1.2em;margin:0 0 12px}li{margin-bottom:6px}
+.step{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:4px 16px;padding-block:14px;border-bottom:1px solid var(--line)}.step>b{font-size:20px;color:var(--red)}.step p{margin:0}
+small{color:var(--sub);font-size:14px}.top small{color:#a9c1ca}
+@media(max-width:720px){.cut,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td:first-child{font-size:16px}}
+</style>
+<header class="band top"><div class="in">
+<h1>손질은 3D로 가는 것이 맞습니다</h1>
+<p>손질의 솜씨는 칼이 얼마나 깊이, 어떤 각도로 뼈를 타는가에 있습니다. 평면 그림에는 그 둘이 없어서 지금은 선을 잘 따라 그었는지만 봅니다. 아래 단면에서 칼을 직접 움직여 보시면 무엇이 달라지는지 보입니다.</p>
+<div class="cut">
+<div><canvas id="cv" width="190" height="112" role="img" aria-label="도마에 누운 생선의 단면과 칼"></canvas><small>35cm 감성돔을 배 언저리에서 자른 모습입니다. 칸 하나가 1mm이고, 왼쪽이 등, 오른쪽이 배입니다.</small></div>
+<div>
+<label for="tilt">칼 기울기 <output id="oT"></output></label><input type="range" id="tilt" min="-8" max="24" value="11" step="1">
+<label for="deep">칼 깊이 <output id="oD"></output></label><input type="range" id="deep" min="0" max="75" value="58" step="1">
+<div class="big" id="left"></div><p class="say" id="say"></p>
+</div></div>
+</div></header>
+
+<section class="band"><div class="in"><h2>평면으로는 못 하던 것 다섯 가지</h2>
+<div class="two"><ul>
+<li><b>깊이.</b> 등지느러미 뿌리를 넘어 척추까지 닿았는지.</li>
+<li><b>기울기.</b> 뼈 쪽으로 살짝 눕혀 타면 살이 남지 않고, 들리면 뼈에 살이 남습니다.</li>
+<li><b>뼈의 굴곡.</b> 척추 마디를 넘고 갈빗대를 따라 휘어 내려가는 길.</li></ul><ul>
+<li><b>들어 올리는 손.</b> 떠진 살을 왼손으로 들어야 다음 칼이 보입니다.</li>
+<li><b>뒤집고 돌리기.</b> 그림을 바꿔 끼우는 것이 아니라 같은 몸이 돌아갑니다. 앞면에서 낸 칼집이 뒷면에서도 그대로 보입니다.</li></ul></div>
+<p>지금은 다섯 방향의 그림을 바꿔 끼우며 단계를 보여 줍니다. 그래서 어종마다 그림이 어긋나고, 뱃속과 등쪽 그림은 여러 어종이 하나를 나눠 씁니다. 3D로 가면 이 어긋남이 뿌리째 없어집니다.</p></div></section>
+
+<section class="band steel"><div class="in"><h2>공정은 그대로 두고, 그리는 법과 손맛을 바꿉니다</h2>
+<table class="stack"><thead><tr><th>지금 있는 것</th><th>어떻게 하나</th><th>까닭</th></tr></thead><tbody>
+<tr><td>48종, 공정 갈래 11, 단계 8 ~ 36</td><td>그대로 씁니다</td><td>차례와 이름, 부산물, 수율, 등급이 이미 맞물려 있습니다</td></tr>
+<tr><td>확정해 주신 칼선 30종</td><td>뼈 자리를 잡는 데 씁니다</td><td>머리 자르는 선, 척추, 꼬리 자루의 자리가 그 선에 들어 있습니다</td></tr>
+<tr><td>어종 그림(온마리, 필렛, 머리, 뼈)</td><td>껍질 무늬와 살빛으로 입힙니다</td><td>그 생선답게 보이는 힘은 여기서 나옵니다</td></tr>
+<tr><td>다섯 방향의 도마 그림</td><td>3D 몸 하나로 바꿉니다</td><td>돌리면 되니 따로 그릴 것이 없습니다</td></tr>
+<tr><td>지금의 평면 손질</td><td>3D를 못 쓰는 컴퓨터에 남깁니다</td><td>언제든 되돌아갈 길입니다</td></tr>
+</tbody></table></div></section>
+
+<section class="band"><div class="in"><h2>속까지 찬 몸을 만들고, 그은 자리를 실제로 파냅니다</h2>
+<p>통발과 수조의 고기는 겉만 있는 블록입니다. 자르면 속이 비어 보여 손질에는 못 씁니다. 손질용 몸은 0.5 ~ 1mm 칸으로 속까지 채우고 칸마다 껍질, 흰살, 붉은살, 뼈, 내장을 적습니다. 칸은 블록으로 그리지 않고 매끈한 면으로 이어 그립니다.</p>
+<div class="two"><div><h3>감당되는 양인가</h3><table><tbody>
+<tr><td>35cm 고기, 0.5mm 칸</td><td>2,000만 칸</td></tr><tr><td>한 프레임 칼질</td><td>0.4ms</td></tr><tr><td>살이 떨어졌는지 훑기</td><td>16ms, 한 칼이 끝날 때만</td></tr></tbody></table><small>자르는 계산만 이 작업 컴퓨터에서 쟀습니다. 화면에 그리는 비용은 아직 못 쟀고, 시안에서 쓰시는 컴퓨터로 재야 합니다.</small></div>
+<div><h3>들어가는 속 구조</h3><ul><li>척추 마디와 위아래 가시, 갈빗대, 지아이뼈</li><li>등살과 뱃살, 혈합육, W자 살결</li><li>간, 위, 창자, 부레, 핏줄, 철에 따라 알과 이리</li><li>크기와 살집은 그 고기의 길이와 무게대로</li></ul></div></div>
+<p>377차 시안이 별로였던 까닭도 여기 있습니다. 옆모습 그림을 부풀려 겉만 입혔더니 얼룩진 풍선이 되었습니다. 이번에는 속부터 만들고 그림은 껍질에만 씁니다.</p></div></section>
+
+<section class="band steel"><div class="in"><h2>칼과 손, 카메라</h2><div class="two">
+<div><ul><li><b>칼.</b> 마우스를 끄는 길이 칼길입니다. 휠로 기울입니다. 같은 자리를 다시 그으면 깊어지고, 뼈에 닿으면 멈추며 소리가 달라집니다.</li><li><b>유령 칼.</b> 처음에는 알맞은 자리와 기울기의 옅은 칼이 겹쳐 보입니다. 익숙해지면 끕니다.</li><li><b>왼손.</b> 떠진 살을 저절로 들어 줍니다. 뒤집기도 손이 합니다.</li></ul></div>
+<div><ul><li><b>작업 자리.</b> 단계마다 칼이 잘 보이는 자리로 눈이 옮겨 갑니다.</li><li><b>다가가기.</b> 칼끝 가까이 가면 살결 한 올이 1px보다 크게 보입니다.</li><li><b>자유 시점.</b> 이번에 수조에 넣은 카메라 단추를 그대로 씁니다. 칼을 쥔 동안에는 잠깁니다.</li></ul></div></div>
+<p><b>판정은 두 걸음으로 옮깁니다.</b> 먼저 지금의 「선을 따라 그었나」를 그대로 두고 살만 실제로 갈라지게 합니다. 손맛이 잡히면 칼 깊이, 뼈 닿음, 뼈에 남은 살로 수율을 매깁니다. 한꺼번에 바꾸면 무엇이 어색한지 가리기 어렵습니다.</p></div></section>
+
+<section class="band"><div class="in"><h2>차수를 나누는 법</h2>
+<div class="step"><b>415</b><p><strong>시안.</strong> 감성돔 한 마리를 머리 따기, 배 가르기, 한 면 뜨기까지 직접 해 보는 페이지입니다. 게임에는 아직 넣지 않습니다. 여기서 별로면 멈춥니다.</p></div>
+<div class="step"><b>416</b><p><strong>게임에 넣기.</strong> 감성돔 30단계를 처음부터 끝까지. 나오는 부산물과 값은 지금과 같아야 합니다.</p></div>
+<div class="step"><b>417</b><p><strong>같은 공정 어종.</strong> 돔, 볼락, 농어, 작은 방어류 26종과 고등어, 전갱이, 작은 생선 8종.</p></div>
+<div class="step"><b>418</b><p><strong>넙치류 5종.</strong> 다섯장뜨기와 엔가와. 납작한 몸이라 속 구조를 따로 짭니다.</p></div>
+<div class="step"><b>419</b><p><strong>장어류 3종과 큰 고기 해체.</strong> 참치, 새치, 대방어급, 대형 바리.</p></div>
+<div class="step"><b>420</b><p><strong>칼 깊이로 수율 매기기.</strong> 뼈에 남은 살이 그대로 줄어든 무게가 됩니다. 그다음 회썰기와 두족류로 넓힙니다.</p></div></div></section>
+
+<section class="band steel"><div class="in"><h2>정해 주실 것</h2>
+<ol class="q">
+<li><b>직접 손질하시면서 평면이 가장 아쉬웠던 대목은 어디입니까?</b><br>시안은 그 대목을 가장 먼저, 가장 정성껏 만들겠습니다. 손질하시는 사진이나 영상이 있으면 큰 도움이 됩니다.</li>
+<li><b>시안은 어떤 고기로 할까요?</b><br><span class="pick">추천</span> 감성돔 하나를 깊게. 26종이 같은 공정이라 되는지 안 되는지가 가장 빨리 드러납니다. 전에는 감성돔, 방어, 광어 셋으로 정하셨는데, 셋을 얕게 하면 손맛을 보기 어렵습니다.</li>
+<li><b>화면은 얼마나 곱게 할까요?</b><br><span class="pick">추천</span> 손질 화면만 모니터의 점 그대로. 수조의 1px보다 곱습니다. 도트 느낌을 지키고 싶으시면 1px로 두고 칼끝으로 다가가는 방법도 있습니다.</li>
+<li><b>창으로 할까요, 화면 전체로 할까요?</b><br><span class="pick">추천</span> 1인칭 낚시처럼 화면 전체. 도마와 손, 칼이 다 들어가려면 지금 창은 좁습니다.</li>
+<li><b>남은 18종의 칼선 확정은 멈춰도 될까요?</b><br><span class="pick">추천</span> 멈춥니다. 3D에서는 칼길이 뼈에서 나오므로 지금 하셔도 버려질 수 있습니다.</li>
+<li><b>피와 내장은 어디까지 보일까요?</b><br><span class="pick">추천</span> 배어 나와 도마에 번지고 물에 씻기는 정도. 튀는 피는 넣지 않습니다.</li>
+</ol></div></section>
+<script>{
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),$=(i)=>document.getElementById(i);
+const W=130,H=56,mid=27,sx=54,OX=36,OY=38; // 단면 칸(1mm) · 척추 자리
+const h2=(x,y)=>{const n=Math.sin(x*127.1+y*311.7)*43758.5;return n-Math.floor(n)};
+const cell=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const u=(x+.5)/W*2-1,half=26.5*Math.pow(1-Math.abs(u)**2.4,.62)*(u<0?.96:1),d=half-Math.abs(y-mid);
+  if(d<0)continue;
+  let k='meat';const v=Math.abs(y-mid);
+  const belly=Math.hypot((x-90)/25,(y-mid)/14);
+  if(d<1.1)k='skin';else if(Math.hypot(x-sx,y-mid)<6.2)k='bone';
+  else if(v<.8&&x>9&&x<sx)k='bone';else if(belly<.86)k='gut';else if(belly<.93)k='film';else if(belly<1.0&&x>sx+4&&x<112)k='bone';
+  else if(v<.8&&x>=112&&x<122)k='meat';
+  else if(Math.abs(x-sx-2)<9-Math.max(0,20-v)*.42&&v>9)k='red';else if(d<2.2)k='red2';
+  cell.push([x,y,k]);
+}
+const col={skin:['#5b6a72','#6d7d85'],meat:['#f1dcd6','#eacfc8'],red:['#b4493f','#a33d35'],red2:['#dba79d','#d39a90'],bone:['#fbf6e6','#ece3c8'],gut:['#7c4a3f','#8d5a45'],film:['#c9b9b4','#bda9a4']};
+const paint=(x,y,k)=>{const w=Math.abs((x*1.0+Math.abs(y-mid)*.8)%9);return k==='meat'?(w<1.2?'#ddb8b0':col.meat[h2(x,y)>.5?1:0]):k==='gut'?['#7c4a3f','#96604a','#6a5a3a'][Math.floor(h2(x>>2,y>>2)*3)]:col[k][h2(x,y)>.55?1:0]};
+function draw(){
+  const deg=+$('tilt').value,want=+$('deep').value,th=deg*Math.PI/180,ex=1,ey=mid-1.6;
+  const up=(x)=>ey-(x-ex)*Math.tan(th);           // 칼날 높이(위로 들리면 작아진다)
+  let tip=0,hit=false;const bone=new Set(cell.filter(c=>c[2]==='bone').map(c=>c[0]+','+c[1]));
+  for(let s=0;s<=want;s+=.5){const x=ex+s,y=up(x);if(bone.has(Math.round(x)+','+Math.round(y))){hit=true;break}tip=s}
+  const tx=ex+tip,over=(x,y)=>x<=tx&&y<up(x);
+  let left=0,all=0;for(const [x,y,k] of cell)if(k!=='bone'&&k!=='skin'&&y<mid-1&&x<sx-5){all++;if(!over(x,y)&&x<=tx)left++}
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#0f1b20';g.fillRect(0,0,190,112);
+  g.fillStyle='#c79a63';g.fillRect(6,OY+H-1,178,12);g.fillStyle='#a87c49';g.fillRect(6,OY+H+10,178,4);for(let i=0;i<40;i++){g.fillStyle='#b98b55';g.fillRect(Math.round(8+h2(i,3)*150),Math.round(OY+H+1+h2(i,5)*7),Math.round(8+h2(i,7)*16),1)}
+  for(const [x,y,k] of cell)if(!over(x,y)){g.fillStyle=paint(x,y,k);g.fillRect(OX+x,OY+y,1,1)}
+  // 들린 살
+  const open=Math.min(.42,tip/58*.42);g.setTransform(1,0,0,1,0,0);
+  const c=Math.cos(open),s=Math.sin(open),py=up(tx),seen=new Set();
+  for(const [x,y,k] of cell)if(over(x,y)){const dx=x-tx,dy=y-py,a=Math.round(OX+tx+dx*c-dy*s),b=Math.round(OY+py+dx*s+dy*c);g.fillStyle=paint(x,y,k);g.fillRect(a,b,1+(seen.has(a)?0:1),1);}
+  // 칼
+  const L=74;g.lineWidth=1;for(let q=0;q<L;q++){const x=tx-q,y=up(x);g.fillStyle=q>66?'#8b6a48':'#eef5f7';g.fillRect(Math.round(OX+x),Math.round(OY+y),1,1);if(q<67){g.fillStyle='#8fa5ae';g.fillRect(Math.round(OX+x),Math.round(OY+y)-1,1,1)}else{g.fillStyle='#6b4e33';g.fillRect(Math.round(OX+x),Math.round(OY+y)-2,1,4)}}
+  $('oT').textContent=deg+'도';$('oD').textContent=want+'mm';
+  const gr=Math.round(left*200/1000*1.05);
+  $('left').textContent='뼈에 남은 살 약 '+gr+'g';
+  const rest=gr<5?'남는 살이 거의 없습니다.':gr<20?'뼈 위에 살이 조금 남습니다.':'뼈 위에 살이 두껍게 남습니다.';
+  $('say').textContent=tip<6?(hit?'칼이 뼈를 파고듭니다. 조금 세워야 합니다.':'이제 막 껍질에 닿았습니다.'):hit&&tip<sx-9?'뼈에 걸려 더 들어가지 않습니다.':deg>6?'칼이 들렸습니다. '+rest:tip<sx-9?'뼈를 잘 타고 있습니다. 아직 척추까지 닿지 않았습니다.':'척추까지 들어갔습니다. '+rest;
+}
+$('tilt').oninput=$('deep').oninput=draw;draw();
+}</script>
