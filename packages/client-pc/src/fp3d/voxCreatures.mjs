@@ -574,7 +574,7 @@ export function createCreatureFactory(env) {
           const b = along(path, step * (i + 1)), hr = b[0] - a[0], hy = b[1] - a[1] + (up ? up * (Math.sin(Math.min(1, (i + 1) / GRIP) * Math.PI) - Math.sin(Math.min(1, i / GRIP) * Math.PI)) + (i >= GRIP ? up * 0.05 : 0) : 0), q = Math.hypot(hr, hy) || 1, R1 = hr / q, H1 = hy / q;
           gX.set(dx * R1, H1, dz * R1); gY.set(-dx * H1, R1, -dz * H1);
           // 팔끝은 말리고 온 팔이 천천히 굼실댄다(면 안에서만 도니 땅 · 벽을 떠나지 않는다)
-          const tip = Math.max(0, i - GRIP + 1), bend = Math.sin(i * 0.75 + A.k * 2.1 + t * 0.7) * 0.2 * Math.min(1, i / 3) + A.dir * tip * (0.34 + 0.12 * Math.sin(t * 0.9 + A.k)); 
+          const tip = Math.max(0, i - GRIP + 1), bend = Math.sin(i * 0.75 + A.k * 2.1 + t * 0.7) * 0.2 * Math.min(1, i / 3) + A.dir * tip * (0.34 + 0.12 * Math.sin(t * 0.9 + A.k));
           gX.applyQuaternion(gQ.setFromAxisAngle(gY, bend)); gZ.crossVectors(gX, gY);
           gQ.setFromRotationMatrix(gM.makeBasis(gX, gY, gZ));
           const ang = W[i].angleTo(gQ); W[i].rotateTowards(gQ, Math.min(ang * 14, 7 - i * 0.25) * dt);
