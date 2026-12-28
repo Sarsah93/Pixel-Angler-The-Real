@@ -2889,7 +2889,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         this.showPostDecisionPanel(`용달이 집 앞 우편함으로 실어다 준다 (요금 ${haulFee.toLocaleString()}원)`, '#ffe28a', fishTexture, imgScale, n);
       }),
     };
-    // 410 — 물 채운 살림통 · 가까이 드리운 살림망. 무리는 통째로 들어갈 때만
+    // 410 — 물 채운 살림통 · 가까이 담가 둔 살림망. 무리는 통째로 들어갈 때만
     const asCatch = (x: SpawnedFish): CoolerFishInput => ({
       speciesId: x.speciesId, nameKo: x.nameKo, lengthCm: x.lengthCm, weightG: x.weightG, sex: x.sex, iconTexture: texOf(x), catchMethod: 'rod', originRegion: GameState.originRegionId, gaffMark: this.gaffMarkOf(x), pers: this.persOf(x), hookPos: this.hposOf(x),
     });

@@ -626,7 +626,7 @@ const SINKER_STONE: InvItemTemplate = { id: 'inv_trap_sinker_stone', name: trapS
 const SINKER_BRICK: ShopEntry = { id: 'inv_trap_sinker_brick', name: trapSinkerOf('brick').nameKo, icon: '', iconTexture: 'art_trap_sinker_brick', category: 'etc', subCategory: '통발 추', basePrice: 500, price: 800, maxPerPurchase: 10, equippable: false, desc: '그물 통발 아래에 묶는다. 값은 싼데 무거워서 멀리 못 던진다.' };
 const SINKER_LEAD: ShopEntry = { id: 'inv_trap_sinker_lead', name: trapSinkerOf('lead').nameKo, icon: '', iconTexture: 'art_trap_sinker_lead', category: 'etc', subCategory: '통발 추', basePrice: 5000, price: 6500, maxPerPurchase: 5, equippable: false, desc: '작아도 물속에서 그대로 무겁다. 물살 센 날 그물 통발을 잡아 둔다.' };
 /** 410 살림 — 망태기 살림망 · 휴대용 기포기(살림 바칸 짝) */
-const LIVE_NET: ShopEntry = { id: 'inv_live_net', name: '망태기 살림망', icon: '', iconTexture: 'art_live_net', category: 'etc', subCategory: '낚시도구', basePrice: 15000, price: 18000, maxPerPurchase: 1, equippable: false, desc: '물에 드리워 잡은 것을 산 채로 둔다. 한 자리에서 낚시하는 동안 쓴다. 파도가 높으면 그물에 쓸린다.' };
+const LIVE_NET: ShopEntry = { id: 'inv_live_net', name: '망태기 살림망', icon: '', iconTexture: 'art_live_net', category: 'etc', subCategory: '낚시도구', basePrice: 15000, price: 18000, maxPerPurchase: 1, equippable: false, desc: '물에 담가 잡은 것을 산 채로 둔다. 한 자리에서 낚시하는 동안 쓴다. 파도가 높으면 그물에 쓸린다.' };
 const AERATOR: ShopEntry = { id: 'inv_aerator', name: '휴대용 기포기', icon: '', iconTexture: 'art_aerator', category: 'etc', subCategory: '낚시도구', basePrice: 10000, price: 12000, maxPerPurchase: 1, equippable: false, desc: '살림통 물에 공기를 넣는다. 켜 두면 고기가 오래 버틴다.' };
 /** 살림에 쓰는 것 — 낚시용품점이 직판장과 같은 정의로 판다 */
 const LIVE_GEAR_IDS: ReadonlySet<string> = new Set(['inv_bakkan', LIVE_NET.id, AERATOR.id]);

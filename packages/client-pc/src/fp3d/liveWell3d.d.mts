@@ -30,6 +30,7 @@ export interface LiveWell3d {
 }
 export function createLiveWell3d(o: {
   THREE: unknown; w: number; h: number; kind: LiveWellKind;
+  /** 망태기 'float' 뜸 달린 살림망 · 통발 'hang' 세워 매닮 · 'stand' 얕아서 바닥에 섬 */ form?: 'float' | 'hang' | 'stand' | null;
   artOf: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
   traitsOf: (speciesId: string) => LiveTraits;
   rng?: () => number; bare?: boolean;

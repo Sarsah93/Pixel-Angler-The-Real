@@ -258,7 +258,7 @@ interface SaveData {
   skillTree?: SkillRanks;
   /** 휴대 쿨러 상태 (어획/매질/밑밥) — 로드 시 실경과 시간만큼 신선도/매질 진행 */
   coolerBox?: CoolerSaveState;
-  /** 410 살림통 · 드리운 살림망 · 통발에 맡긴 것 */
+  /** 410 살림통 · 담가 둔 살림망 · 통발에 맡긴 것 */
   liveWells?: LiveWellSaveState;
   /** 인벤토리 상태 (아이템/퀵슬롯/채비/편대/루어 모드) — 신선도는 lazy refresh로 실경과 반영 */
   inventoryStore?: InventorySaveState;

@@ -1,6 +1,6 @@
 /**
  * @file LiveWellStore.ts
- * @description 410 살림 저장소 — 살림 바칸(들고 다니는 물통) · 망태기 살림망(한 자리에서 물에 드리운다) · 미끼 없이 던진 통발에 맡긴 것.
+ * @description 410 살림 저장소 — 살림 바칸(들고 다니는 물통) · 망태기 살림망(한 자리에서 물에 담가 둔다) · 미끼 없이 던진 통발에 맡긴 것.
  *
  * 물과 몸의 규칙은 core `simulation/LiveWell`이 맡고, 여기서는 어느 고기인지(크기표 · 산지)를 uid로 붙여 들고 실제 시간만큼 흘린다.
  *  - 바칸 · 망태기는 놀이 중 1초마다, 통발은 걷을 때 한 번에 흐른다(걷기 전에는 속을 볼 수 없다)
@@ -25,7 +25,7 @@ export interface LiveWell {
   /** 통발 — 제 발로 든 것을 이미 굴린 때(걷다 놓으면 그 뒤부터 다시 굴린다) */
   seenMs?: number;
 }
-/** 물에 드리운 망태기 */
+/** 물에 담가 둔 망태기 */
 export interface PlacedNet extends LiveWell {
   mapId: string; regionId: string; dataRegion: string;
   /** 줄을 묶은 자리(필드 px) · 망이 잠긴 자리 */
@@ -65,7 +65,7 @@ class LiveWellStoreImpl {
   readonly traps = new Map<string, LiveWell>();
   /** 지금 지역(GameState가 주입 — 순환 import 회피) */
   currentRegion: () => string = () => 'gangwon_sokcho';
-  /** 드리운 망태기가 손 닿는 데 있는가(필드가 매 틀 적는다) */
+  /** 담가 둔 망태기가 손 닿는 데 있는가(필드가 매 틀 적는다) */
   netNear = false;
   /** 창을 열어 보는 중 — 기어 나오지 않는다 */
   watching = false;
@@ -99,7 +99,7 @@ class LiveWellStoreImpl {
     else if (e.type === 'escaped') this.notes.push(`${particle(who, '이', '가')} 살림통을 넘어 달아났다`);
     else if (e.type === 'eaten' && e.by) this.notes.push(`${particle(names[e.by]?.nameKo ?? '', '이', '가')} ${particle(who, '을', '를')} 잡아먹었다`);
   }
-  /** 바칸 · 드리운 망태기를 지금까지 흘린다 */
+  /** 바칸 · 담가 둔 망태기를 지금까지 흘린다 */
   sync(now = Date.now()): void {
     if (this._bakkan?.state.filled) {
       const S = this._bakkan.state;

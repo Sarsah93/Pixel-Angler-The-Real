@@ -336,7 +336,7 @@ export function liveLandCondition(b: Pick<LiveBody, 'dead' | 'deadMin' | 'vigor'
 /** 비늘이 벗겨진 고기 값 배수 */
 export const scuffSellMult = (skin: number | undefined): number => (skin == null || skin >= 50 ? 1 : skin >= 25 ? 0.9 : 0.8);
 
-/** 줄에 매단 채 물이 빠졌을 때 망태기가 잠긴 몫. 드리운 자리 수심(m) · 그 뒤 내려간 물(m · 오르면 음수) */
+/** 줄에 매단 채 물이 빠졌을 때 망태기가 잠긴 몫. 담근 자리 수심(m) · 그 뒤 내려간 물(m · 오르면 음수) */
 export function netDepthShare(depthM: number, dropM: number): number { return clamp((depthM - Math.max(0, dropM)) / 0.84, 0.12, 1); }
 
 /** 그 시각 · 날씨의 볕 0 ~ 1(KST 시 · 0 ~ 24) */

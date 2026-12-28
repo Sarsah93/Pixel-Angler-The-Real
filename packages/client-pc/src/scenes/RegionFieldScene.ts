@@ -575,7 +575,7 @@ export class RegionFieldScene extends Phaser.Scene {
   private flora?: FloraSystem;
   /** 409(13) 물가의 돌(통발 추) */
   private shoreStones?: ShoreStones;
-  /** 410 물에 드리운 살림망 */
+  /** 410 물에 담가 둔 살림망 */
   private liveNet?: LiveNetField;
   private wellPanel: LiveWellPanel | null = null;
   private wellTickMs = 0;
@@ -3699,7 +3699,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // 인벤토리 '통발 놓기' (121차)
     this.events.off('trap-place-request');
     this.events.on('trap-place-request', (item: InvItem) => this.trapField?.openDeploy(item));
-    // 410 — 가방에서 살림통 열기 · 망태기 드리우기
+    // 410 — 가방에서 살림통 열기 · 망태기 담그기
     this.events.off('livewell-open-request').on('livewell-open-request', () => this.openLiveWell('bakkan'));
     this.events.off('livenet-place-request').on('livenet-place-request', (item: InvItem) => this.liveNet?.place(item));
     // 인벤토리 '화구 설치' (154차)
@@ -4140,7 +4140,7 @@ export class RegionFieldScene extends Phaser.Scene {
     );
   }
 
-  /** 410 — 살림통(바칸) · 드리운 살림망 속 */
+  /** 410 — 살림통(바칸) · 담가 둔 살림망 속 */
   private openLiveWell(kind: 'bakkan' | 'net'): void {
     if (this.wellPanel || (kind === 'net' && !LiveWellStore.net)) return;
     this.wellPanel = this.openPopup((close) => new LiveWellPanel(this, {
@@ -4155,10 +4155,10 @@ export class RegionFieldScene extends Phaser.Scene {
     LiveWellStore.sync();
     const [note] = LiveWellStore.takeNotes(); if (note) this.floatingHint(note);
   }
-  /** 드리운 살림망을 두고 떠나려 하면 막는다 */
+  /** 담가 둔 살림망을 두고 떠나려 하면 막는다 */
   private netHoldsHere(): boolean {
     if (!LiveWellStore.net || LiveWellStore.net.regionId !== this.region) return false;
-    playSfx('deny'); this.floatingHint('물에 드리운 살림망부터 거둔다');
+    playSfx('deny'); this.floatingHint('물에 담가 둔 살림망부터 거둔다');
     return true;
   }
 
@@ -11495,7 +11495,7 @@ export class RegionFieldScene extends Phaser.Scene {
         });
       },
     });
-    // 410 — 물에 드리우는 살림망
+    // 410 — 물에 담그는 살림망
     this.liveNet = new LiveNetField({
       scene: this, tr: TR, regionId: this.region, dataRegion: this.seamlessDef?.dataRegion ?? '', mapKey: common.mapKey, terrainAt: common.terrainAt, player: common.player, floatingHint: common.floatingHint,
       depthAtWaterTile: (c, r) => this.depthAtWaterTile(c, r), waveM: () => ExternalDataStore.getWaveHeightM(this.region) ?? 0.5,

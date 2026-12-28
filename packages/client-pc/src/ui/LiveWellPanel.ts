@@ -1,6 +1,6 @@
 /**
  * @file LiveWellPanel.ts
- * @description 410 살림 창 — 물 채운 살림 바칸 · 물에 드리운 망태기 속을 3D로 들여다본다(사용자 확정 시안 `docs/mockups/live_well_preview.html`).
+ * @description 410 살림 창 — 물 채운 살림 바칸 · 물에 담가 둔 망태기 속을 3D로 들여다본다(사용자 확정 시안 `docs/mockups/live_well_preview.html`).
  *
  * 3D(`fp3d/liveWell3d.mjs`)는 1px 그대로 옮긴다. 산소 · 수온 · 기력은 그림(물방울 · 온도계 · 칸 밑 막대)으로 보인다.
  *  - 끌면 돌고, 고기를 누르면 집어 올린다(팔팔한 놈은 손을 빠져나간다). 아래 칸을 눌러도 집는다

@@ -16,15 +16,24 @@ const HZ = 12, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const wrap = (a) => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 
-/** 그릇 안쪽 — sdf(안쪽이 +) · 법선 · 물낯 높이. 단위 m · 바닥 y = 0 */
-function vesselSpace(kind) {
+/** 세워 매단 통발의 키(m) */
+const TRAP_H = 0.6;
+/** 뜸 달린 살림망의 키 — 맨 윗테가 물낯에 뜬다 */
+const FLOAT_H = 0.52;
+/**
+ * 그릇 안쪽 — sdf(안쪽이 +) · 법선 · 물낯 높이. 단위 m · 바닥 y = 0
+ * form — 그릇의 갈래: 망태기 'float'(뜸 달린 살림망) · 통발 'hang'(세워 매단다) · 'stand'(얕아서 바닥에 선다) · 없으면 통발은 눕는다
+ */
+function vesselSpace(kind, form) {
   let sdf, box, full;
   if (kind === 'bakkan') {
     const hx = 0.215, hz = 0.14, rc = 0.04;   // 43 × 28cm · 모서리 둥글게
     sdf = (x, y, z) => { const qx = Math.abs(x) - (hx - rc), qz = Math.abs(z) - (hz - rc); return Math.min(y, rc - Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qz), 0)); };
     box = [hx, hz]; full = 0.17;
   } else if (kind === 'net') {
-    const R = 0.2; sdf = (x, y, z) => Math.min(y, R - Math.hypot(x, z)); box = [R, R]; full = 0.84;
+    const R = 0.2; sdf = (x, y, z) => Math.min(y, R - Math.hypot(x, z)); box = [R, R]; full = form === 'float' ? FLOAT_H - 0.01 : 0.84;
+  } else if (form) {
+    const R = 0.194; sdf = (x, y, z) => Math.min(y, TRAP_H - y, R - Math.hypot(x, z)); box = [R, R]; full = 9;
   } else {
     const L = 0.6, R = 0.2, S = makeTrapSpace({ type: 'tube', hx: L / 2 - 0.008, R: R - 0.006, cy: R, tipX: L / 2 - L * 0.22, coneLen: L * 0.22, coneR: R * 0.94, coneTip: 0.065, mesh: true });
     sdf = (x, y, z) => S.sdf(x, y, z); box = [L / 2, R]; full = 9;
@@ -43,7 +52,7 @@ function vesselSpace(kind) {
  * @param o.traitsOf 어종 id → 성질(core `liveTraitsOf`) — 숨 가쁜 선 · 부레 · 껍데기를 몸짓이 본다
  * @param o.bare 아이템 그림 찍기 — 그릇만 투명 바탕에
  */
-export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng = Math.random, bare = false }) {
+export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, traitsOf, rng = Math.random, bare = false }) {
   const renderer = new THREE.WebGLRenderer({ antialias: bare, alpha: bare, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.autoClear = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 12);
@@ -53,7 +62,11 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
   const sun = new THREE.DirectionalLight(0xfff2dc, 0.62); sun.position.set(0.5, 1.5, 0.7); scene.add(sun);
   if (sea) scene.background = new THREE.Color(0xaed3d4);
   if (sea) scene.fog = new THREE.Fog(0x2c6470, 1.6, 4.2);
-  const SP = vesselSpace(kind);
+  /** 누운 통발인가(바닥이 휘어 있다) · 세운 통발인가 */
+  const lying = kind === 'trap' && !form, upright = kind === 'trap' && !!form;
+  const SP = vesselSpace(kind, form);
+  /** 물낯이 보이는 높이 */
+  const skyline = () => (kind === 'net' ? SP.waterY : upright ? 0.95 : 1.15);
   const factory = createCreatureFactory({ THREE, artOf });
 
   // ── 그림 도우미 ──
@@ -142,7 +155,59 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     const t = near(new THREE.CanvasTexture(c)); t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
     const bg = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2.4, 40, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false })); world.add(bg); world.userData.bg = bg;
     const deep = new THREE.Mesh(new THREE.CircleGeometry(2.6, 40), new THREE.MeshBasicMaterial({ color: 0x1c424d, fog: false })); deep.rotation.x = -Math.PI / 2; deep.position.y = -1.2; bg.add(deep);
-    if (kind === 'net') {
+    /** 위에 보이는 물낯과 하늘 */
+    const seaTop = () => {
+      const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: surfW.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); surfW.tex.repeat.set(6, 6); sm.rotation.x = -Math.PI / 2; world.add(sm); surface = sm; surface.renderOrder = 5;
+      const sky = add(new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 1.6, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd6da, side: THREE.BackSide, fog: false }))); world.userData.sky = sky;
+    };
+    /** 모래 바닥과 돌 */
+    const seabed = () => {
+      const c2 = cv(64, 64), y = c2.getContext('2d');
+      for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) { const n = noise(i, j), b = noise(i >> 2, j >> 2), rip = Math.sin((j + Math.sin(i * 0.2) * 2) * 0.8) > 0.55; const v = (rip ? 14 : 0) + (n > 0.9 ? 16 : n < 0.08 ? -18 : 0) + (b > 0.8 ? -8 : 0); y.fillStyle = `rgb(${132 + v},${138 + v},${112 + v})`; y.fillRect(i, j, 1, 1); }
+      const st = near(new THREE.CanvasTexture(c2)); st.wrapS = st.wrapT = THREE.RepeatWrapping; st.repeat.set(9, 9);
+      add(new THREE.Mesh(new THREE.CircleGeometry(2.58, 40), new THREE.MeshLambertMaterial({ map: st })), 0, -0.012, 0).rotation.x = -Math.PI / 2;
+      caustic = add(new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: floorW.tex, transparent: true, depthWrite: false, opacity: 0.35 })), 0, -0.01, 0); caustic.rotation.x = -Math.PI / 2; floorW.tex.repeat.set(9, 9); caustic.renderOrder = 1;
+      for (let q = 0; q < 26; q++) { const a = noise(q, 20) * TAU, r = 0.5 + noise(q, 21) * 1.6, s = 0.03 + noise(q, 22) * 0.12; const m = add(new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), solid([0x5c6a62, 0x6b7568, 0x4c5b58][q % 3])), Math.cos(a) * r, s * 0.25, Math.sin(a) * r); m.rotation.set(q, q * 2, 0); }
+    };
+    /** 방파제 옆벽 — 뒤에 선 콘크리트. 물낯 둘레는 따개비 · 아래는 해조(뒤에서 보면 비친다) */
+    const quay = () => {
+      const qw = 128, qh = 96, c2 = cv(qw, qh), y = c2.getContext('2d');
+      for (let i = 0; i < qw; i++) for (let j = 0; j < qh; j++) { const n = noise(i, j), b = noise(i >> 3, j >> 3), joint = i % 64 < 1 || j % 48 < 1; let r = 120, g = 134, bl = 130; const v = (n > 0.85 ? 12 : n < 0.15 ? -12 : 0) + (b > 0.6 ? 6 : 0) - (joint ? 34 : 0) - j * 0.35; if (j > 16 && noise(i >> 1, (j >> 1) + 9) > 0.8 - j * 0.002) { r = 62; g = 96; bl = 72; } else if (j < 22 && noise(i >> 1, (j >> 1) + 77) > 0.82) { r = 176; g = 182; bl = 168; } y.fillStyle = `rgb(${r + v},${g + v},${bl + v})`; y.fillRect(i, j, 1, 1); }
+      const t2 = near(new THREE.CanvasTexture(c2)); t2.wrapS = THREE.RepeatWrapping; t2.repeat.set(2, 1);
+      add(new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), new THREE.MeshLambertMaterial({ map: t2 })), 0, 0.22, -0.62);
+    };
+    if (kind === 'net' && form === 'float') {
+      // 뜸 달린 살림망 — 파란 테 셋 · 청록 그물 · 맨 윗테에 노란 뜸 · 위는 졸라맨 고깔(사용자 사진)
+      const R = 0.2, H0 = FLOAT_H, ring = solid(0x2a4fae), net = grid('#1f9c86', 4), netB = grid('#3fc4aa', 4); net.repeat.set(6, 3); netB.repeat.set(6, 3);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, H0, 20, 1, true), new THREE.MeshLambertMaterial({ map: netB, transparent: true, alphaTest: 0.4, side: THREE.BackSide })), 0, H0 / 2, 0);
+      netFront = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R * 1.06, H0, 20, 1, true), new THREE.MeshLambertMaterial({ map: net, transparent: true, opacity: 0.45, side: THREE.FrontSide, depthWrite: false })), 0, H0 / 2, 0); netFront.renderOrder = 6;
+      const base = add(new THREE.Mesh(new THREE.CircleGeometry(R * 1.06, 20), new THREE.MeshLambertMaterial({ map: grid('#2fae97', 3), transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })), 0, 0.002, 0); base.rotation.x = -Math.PI / 2; base.material.map.repeat.set(3, 3);
+      for (const [y, k] of [[0.004, 1.06], [H0 * 0.52, 1.03], [H0, 1]]) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(R * k + 0.002, 0.0055, 4, 26), ring), 0, y, 0); r.rotation.x = Math.PI / 2; }
+      const buoy = solid(0xf2c21a), bead = (x, y, z, ry, k = 1) => { const m = add(new THREE.Mesh(new THREE.SphereGeometry(0.026 * k, 8, 6), buoy), x, y, z); m.scale.set(1.75, 1, 1); m.rotation.y = ry; return m; };
+      for (let q = 0; q < 12; q++) { const a = q / 12 * TAU; bead(Math.cos(a) * (R + 0.012), H0 + 0.012, Math.sin(a) * (R + 0.012), Math.PI / 2 - a); }
+      const cm = grid('#2fae97', 4); cm.repeat.set(6, 2); const cone = add(new THREE.Mesh(new THREE.CylinderGeometry(0.018, R, 0.2, 18, 1, true), new THREE.MeshLambertMaterial({ map: cm, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })), 0, H0 + 0.1, 0); cone.renderOrder = 6;
+      const top = bead(0, H0 + 0.225, 0, 0, 0.9); top.rotation.z = Math.PI / 2;
+      const cord = solid(0xeef2f0), rope = solid(0xf09a24); rod([0, H0 + 0.24, 0], [-0.1, H0 + 0.34, -0.06], 0.004, cord); rod([-0.1, H0 + 0.34, -0.06], [-0.3, H0 + 0.7, -0.5], 0.005, rope);
+      add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.028, 0.06), solid(0x6a7074)), 0, -0.018, 0);
+      seaTop();
+    } else if (upright) {
+      // 세워 매단 통발 — 두 입구를 끈으로 졸라매고, 윗테 세 곳에 줄을 걸어 위로 묶는다
+      const R = 0.2, rm = solid(0xa8c0b0), net = grid('#3c6a58', 4), netB = grid('#5c9480', 4); net.repeat.set(6, 3); netB.repeat.set(6, 3);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, TRAP_H, 18, 1, true), new THREE.MeshLambertMaterial({ map: netB, transparent: true, alphaTest: 0.4, side: THREE.BackSide })), 0, TRAP_H / 2, 0);
+      netFront = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, TRAP_H, 18, 1, true), new THREE.MeshLambertMaterial({ map: net, transparent: true, opacity: 0.4, side: THREE.FrontSide, depthWrite: false })), 0, TRAP_H / 2, 0); netFront.renderOrder = 6;
+      const knot = solid(0xe6dcc0);
+      for (const y of [0.002, TRAP_H]) {
+        const em = grid('#8cc8b0', 4); em.repeat.set(3, 3); const e = add(new THREE.Mesh(new THREE.CircleGeometry(R, 18), new THREE.MeshLambertMaterial({ map: em, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })), 0, y, 0); e.rotation.x = -Math.PI / 2;
+        for (let q = 0; q < 8; q++) { const a = q / 8 * TAU; rod([Math.cos(a) * R * 0.45, y, Math.sin(a) * R * 0.45], [0, y + 0.004, 0], 0.0022, rm); }   // 졸라맨 주름
+        add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.014, 0.03), knot), 0, y + 0.004, 0);
+      }
+      for (const y of [0, TRAP_H / 2, TRAP_H]) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.007, 4, 20), rm), 0, y, 0); r.rotation.x = Math.PI / 2; }
+      for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.5; rod([Math.cos(a) * R, 0, Math.sin(a) * R], [Math.cos(a) * R, TRAP_H, Math.sin(a) * R], 0.005, rm); }
+      const rope = solid(0xd8b448); for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.5; rod([Math.cos(a) * R, TRAP_H, Math.sin(a) * R], [0, TRAP_H + 0.2, 0], 0.004, rope); } rod([0, TRAP_H + 0.2, 0], [-0.03, 2, -0.56], 0.005, rope);
+      for (const a of [0.6, 0.6 + Math.PI]) add(new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 0.035), solid(0x8a8f92)), Math.cos(a) * 0.15, -0.018, Math.sin(a) * 0.15);
+      if (form === 'stand') seabed();
+      quay(); seaTop();
+    } else if (kind === 'net') {
       const R = 0.2, top = 0.95, rings = [0.012, 0.25, 0.48, 0.71, top], rm = solid(0x2c3338);
       const net = grid('#30484a', 4), netB = grid('#4b6f70', 4); net.repeat.set(6, 4.5); netB.repeat.set(6, 4.5);
       add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, top, 20, 1, true), new THREE.MeshLambertMaterial({ map: netB, transparent: true, alphaTest: 0.4, side: THREE.BackSide })), 0, top / 2, 0);
@@ -151,15 +216,9 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
       for (const y of rings) { const r = add(new THREE.Mesh(new THREE.TorusGeometry(R + 0.002, 0.005, 4, 24), rm), 0, y, 0); r.rotation.x = Math.PI / 2; }
       add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.05), solid(0x8a8f92)), 0, -0.02, 0);   // 밑추
       const rope = solid(0xd8b448); for (let q = 0; q < 3; q++) { const a = q * TAU / 3 + 0.4; rod([Math.cos(a) * R, top, Math.sin(a) * R], [0, top + 0.2, 0], 0.0035, rope); } rod([0, top + 0.2, 0], [-0.25, top + 0.75, -0.3], 0.005, rope);
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: surfW.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); surfW.tex.repeat.set(6, 6); sm.rotation.x = -Math.PI / 2; world.add(sm); surface = sm; surface.renderOrder = 5;
-      const sky = add(new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 1.6, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd6da, side: THREE.BackSide, fog: false }))); world.userData.sky = sky;
+      seaTop();
     } else {
-      const L = 0.6, R = 0.2, c2 = cv(64, 64), y = c2.getContext('2d');
-      for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) { const n = noise(i, j), b = noise(i >> 2, j >> 2), rip = Math.sin((j + Math.sin(i * 0.2) * 2) * 0.8) > 0.55; const v = (rip ? 14 : 0) + (n > 0.9 ? 16 : n < 0.08 ? -18 : 0) + (b > 0.8 ? -8 : 0); y.fillStyle = `rgb(${132 + v},${138 + v},${112 + v})`; y.fillRect(i, j, 1, 1); }
-      const st = near(new THREE.CanvasTexture(c2)); st.wrapS = st.wrapT = THREE.RepeatWrapping; st.repeat.set(9, 9);
-      add(new THREE.Mesh(new THREE.CircleGeometry(2.58, 40), new THREE.MeshLambertMaterial({ map: st })), 0, -0.012, 0).rotation.x = -Math.PI / 2;
-      caustic = add(new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: floorW.tex, transparent: true, depthWrite: false, opacity: 0.35 })), 0, -0.01, 0); caustic.rotation.x = -Math.PI / 2; floorW.tex.repeat.set(9, 9); caustic.renderOrder = 1;
-      for (let q = 0; q < 26; q++) { const a = noise(q, 20) * TAU, r = 0.5 + noise(q, 21) * 1.6, s = 0.03 + noise(q, 22) * 0.12; const m = add(new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), solid([0x5c6a62, 0x6b7568, 0x4c5b58][q % 3])), Math.cos(a) * r, s * 0.25, Math.sin(a) * r); m.rotation.set(q, q * 2, 0); }
+      const L = 0.6, R = 0.2; seabed();
       const net = grid('#3c6a58', 4), netB = grid('#5c9480', 4); net.repeat.set(6, 3); netB.repeat.set(6, 3);
       const tube = (map, side, o) => { const m = add(new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 18, 1, true), new THREE.MeshLambertMaterial({ map, transparent: true, side, ...o })), 0, R, 0); m.rotation.z = Math.PI / 2; return m; };
       tube(netB, THREE.BackSide, { alphaTest: 0.4 }); netFront = tube(net, THREE.FrontSide, { opacity: 0.4, depthWrite: false }); netFront.renderOrder = 6;
@@ -200,13 +259,13 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
     const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, wp: null, startle: 0, roll: 0, pitch: 0, rollSeed: rng() < 0.5 ? -1 : 1, scrapeLv: 0, len: f.cm / 100, pts: [] };
-    if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (kind === 'trap' ? 0.3 : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
+    if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
     else if (c.kind === 'cuttle') { c.hd = f.cm * 0.0018; c.ht = f.cm * 0.0032; node.position.set(...freeSpot(0.06, 0.08).flatMap((q, i) => (i ? [0.09, q] : [q]))); }
     else if (c.kind === 'eel') initEel(c);
     else { const r = c.kind === 'crab' ? f.cm * 0.0068 : c.kind === 'octopus' ? f.cm * 0.006 : f.cm * 0.005; c.r = r; const [x, z] = roomy(r); node.position.set(x, floorAt(x, z), z); try { if (c.kind !== 'snail') c.rig = makeColliderRig(THREE, vox, { stateful: vox.armRoots != null }); } catch { c.rig = null; } }
     crit.set(f.uid, c); tickOne(c, 1 / HZ, {}); return c;
   }
-  const floorAt = (x, z) => (kind === 'trap' ? Math.max(0.006, 0.2 - Math.sqrt(Math.max(0, 0.194 ** 2 - z * z))) : 0.001);
+  const floorAt = (x, z) => (lying ? Math.max(0.006, 0.2 - Math.sqrt(Math.max(0, 0.194 ** 2 - z * z))) : 0.001);
   const turnTo = (c, want, rate, dt) => { const d = wrap(want - c.h), s = clamp(d, -rate * dt, rate * dt); c.h += s; return Math.abs(s); };
 
   // ── 물고기 ──
@@ -223,7 +282,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     c.timer -= dt;
     if (c.timer <= 0 || !c.wp) {
       c.timer = (1.5 + rng() * 4) * (1 + tired);
-      const deep = c.bottom ? 0 : clamp(c.hd * 1.05 + (T.bladder ? rng() ** 1.4 : rng() ** 3 * 0.5) * Math.max(0, Math.min(top, kind === 'trap' ? 0.36 : top) - c.hd * 2.2) * (1 - tired * 0.8), c.hd, Math.max(c.hd, top - c.hd));
+      const deep = c.bottom ? 0 : clamp(c.hd * 1.05 + (T.bladder ? rng() ** 1.4 : rng() ** 3 * 0.5) * Math.max(0, Math.min(top, lying ? 0.36 : upright ? TRAP_H - 0.02 : top) - c.hd * 2.2) * (1 - tired * 0.8), c.hd, Math.max(c.hd, top - c.hd));
       const [x, z] = freeSpot(c.ht + 0.02, Math.max(0.04, deep)); c.wp = { x, y: deep, z };
       c.glide = rng() < 0.45 + tired * 0.4 ? 0 : 0.5 + rng() * 0.5;   // 0 = 제자리에 떠 있기
       c.lookA = rng() * TAU;
@@ -266,7 +325,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     if (c.bottom) return;
     const rT = float ? c.rollSeed * (Math.PI - 0.25) : c.rollSeed * Math.PI / 2;
     c.roll += clamp(rT - c.roll, -0.9 * dt, 0.9 * dt); c.pitch += (0 - c.pitch) * dt;
-    const yT = float ? SP.waterY - c.hd * 0.55 + Math.sin(c.t * 1.2) * 0.002 : lerp(c.hd, c.ht, Math.abs(c.roll) / (Math.PI / 2)) + (kind === 'trap' ? 0.03 : 0);
+    const yT = float ? SP.waterY - c.hd * 0.55 + Math.sin(c.t * 1.2) * 0.002 : lerp(c.hd, c.ht, Math.abs(c.roll) / (Math.PI / 2)) + (lying ? 0.03 : 0);
     if (c.deadT > 1) p.y += clamp(yT - p.y, -0.04 * dt, 0.03 * dt);
     if (float) c.h += Math.sin(c.t * 0.13 + c.rollSeed) * 0.02 * dt;
     if (c.vox.joints) for (const j of c.vox.joints) j.rotation.y *= Math.exp(-dt * 0.8);   // 굳으며 펴진다
@@ -329,11 +388,11 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     c.tr ??= c.h; const d = wrap(want - c.tr); c.tr += clamp(d, -1.4 * dt, 1.4 * dt);
     const nx = p.x + Math.sin(c.tr) * c.v * dt, nz = p.z + Math.cos(c.tr) * c.v * dt, m = c.r * (oct ? 0.9 : 1);
     let sd = SP.sdf(nx, 0.05, nz), ok = sd > m || sd > SP.sdf(p.x, 0.05, p.z);
-    if (kind === 'trap' && Math.abs(nz) > 0.09 && Math.abs(nz) > Math.abs(p.z)) ok = false;
+    if (lying && Math.abs(nz) > 0.09 && Math.abs(nz) > Math.abs(p.z)) ok = false;
     for (const o of crit.values()) if (o !== c && o.r && o !== prey && !o.f.eaten) { const q = o.node.position, dn = Math.hypot(q.x - nx, q.z - nz), dc = Math.hypot(q.x - p.x, q.z - p.z); if (dn < (c.r + o.r) * 0.9 && dn < dc) ok = false; }
     { const g1 = eelGap(nx, nz); if (g1 < c.r + 0.015 && g1 < eelGap(p.x, p.z)) ok = false; }
     if (ok) { c.dist += Math.hypot(nx - p.x, nz - p.z) * 100; p.x = nx; p.z = nz; } else { c.v = 0; if (!prey) { c.want = c.tr + 2 + rng(); c.timer = 1.5; } }
-    p.y = floorAt(p.x, p.z); if (kind === 'trap') c.node.rotation.z = 0;
+    p.y = floorAt(p.x, p.z); if (lying) c.node.rotation.z = 0;
     c.h = c.tr + (c.vox.sideways ? Math.PI / 2 : 0); c.node.rotation.set(0, c.h, 0);
     c.rig?.undo();
     const walking = c.v > 0.002;
@@ -346,7 +405,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
 
   // ── 장어 — 바닥 가까이 벽을 따라 돈다. 머리가 낸 길을 몸이 밟는다 ──
   function eelPath(s) {
-    if (kind === 'net') { const r = 0.135; return [Math.sin(s / r) * r, Math.cos(s / r) * r]; }
+    if (kind === 'net' || upright) { const r = 0.135; return [Math.sin(s / r) * r, Math.cos(s / r) * r]; }
     const a = kind === 'trap' ? 0.15 : 0.168, b = kind === 'trap' ? 0.075 : 0.093, rc = Math.min(b, 0.075), sx = 2 * (a - rc), sz = 2 * (b - rc), arc = Math.PI / 2 * rc, per = 2 * sx + 2 * sz + 4 * arc; let q = ((s % per) + per) % per;
     const seg = [[sx, (u) => [-(a - rc) + u, b]], [arc, (u) => [a - rc + Math.sin(u / rc) * rc, b - rc + Math.cos(u / rc) * rc]], [sz, (u) => [a, b - rc - u]], [arc, (u) => [a - rc + Math.cos(u / rc) * rc, -(b - rc) - Math.sin(u / rc) * rc]], [sx, (u) => [a - rc - u, -b]], [arc, (u) => [-(a - rc) - Math.sin(u / rc) * rc, -(b - rc) - Math.cos(u / rc) * rc]], [sz, (u) => [-a, -(b - rc) + u]], [arc, (u) => [-(a - rc) - Math.cos(u / rc) * rc, b - rc + Math.sin(u / rc) * rc]]];
     for (const [l, fn] of seg) { if (q <= l) return fn(q); q -= l; } return seg[0][1](0);
@@ -357,7 +416,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     c.node.position.set(A[0] - Math.sin(c.h) * hz, floorAt(A[0], A[1]) + r * 0.35, A[1] - Math.cos(c.h) * hz); c.node.rotation.set(0, c.h, 0);
   }
   /** 바닥에서 가장 넉넉한 자리(장어 · 넙치 · 다른 바닥 것에서 먼 곳) */
-  function roomy(r) { let best = [0, 0], bd = -9; for (let q = 0; q < 120; q++) { const [x, z] = freeSpot(r + 0.01, 0.04); if (kind === 'trap' && Math.abs(z) > 0.07) continue; let d = eelGap(x, z) - r; for (const o of crit.values()) if (o.r) d = Math.min(d, Math.hypot(o.node.position.x - x, o.node.position.z - z) - o.r - r); if (d > bd) { bd = d; best = [x, z]; } if (d > 0.03) break; } return best; }
+  function roomy(r) { let best = [0, 0], bd = -9; for (let q = 0; q < 120; q++) { const [x, z] = freeSpot(r + 0.01, 0.04); if (lying && Math.abs(z) > 0.07) continue; let d = eelGap(x, z) - r; for (const o of crit.values()) if (o.r) d = Math.min(d, Math.hypot(o.node.position.x - x, o.node.position.z - z) - o.r - r); if (d > bd) { bd = d; best = [x, z]; } if (d > 0.03) break; } return best; }
   /** 장어가 누운 자리에서 떨어진 거리 */
   const eelGap = (x, z) => { let d = 9; for (const e of crit.values()) if (e.kind === 'eel') for (let q = 0; q <= e.len + 0.02; q += 0.02) { const [a, b] = eelPath(e.s - q); d = Math.min(d, Math.hypot(a - x, b - z)); } return d; };
   function initEel(c) { c.s = rng() * 3; for (let q = 0; q < c.vox.track.len; q += 0.6) { c.s += 0.006; c.dist += 0.6; eelPut(c, 1 / 60, {}); } }
@@ -383,11 +442,12 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
   }
 
   // ── 카메라 ──
-  const VIEW = { bakkan: { yaw: 0.38, pitch: 0.95, d: 1.0, at: [0, 0.09, 0], p0: 0.35, p1: 1.4 }, net: { yaw: 0.5, pitch: 0.1, d: 1.85, at: [0, 0.44, 0], p0: 0.02, p1: 0.5 }, trap: { yaw: 0.35, pitch: 0.42, d: 1.32, at: [0, 0.19, 0], p0: 0.08, p1: 1.2 } }[kind];
+  const VIEW = { bakkan: { yaw: 0.38, pitch: 0.95, d: 1.0, at: [0, 0.09, 0], p0: 0.35, p1: 1.4 }, net: { yaw: 0.5, pitch: 0.1, d: 1.85, at: [0, 0.44, 0], p0: 0.02, p1: 0.5 }, trap: { yaw: 0.35, pitch: 0.42, d: 1.32, at: [0, 0.19, 0], p0: 0.08, p1: 1.2 },
+    float: { yaw: 0.45, pitch: 0.12, d: 1.62, at: [0, 0.36, 0], p0: 0.02, p1: 0.9 }, hang: { yaw: 0.3, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, stand: { yaw: 0.3, pitch: 0.16, d: 1.7, at: [0, 0.36, 0], p0: 0.04, p1: 0.8 } }[form ?? kind];
   const view = { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: 1 };
   const at = new THREE.Vector3(...VIEW.at);
   function placeCam() {
-    const up = kind === 'net' ? clamp((0.7 - SP.waterY) / 0.35, 0, 1) : 0, d = VIEW.d * view.zoom * (1 - up * 0.3), pit = Math.max(view.pitch, up * 0.62); at.set(...VIEW.at); at.y = lerp(at.y, 0.16, up);
+    const up = kind === 'net' ? clamp((SP.full * 0.83 - SP.waterY) / (SP.full * 0.42), 0, 1) : 0, d = VIEW.d * view.zoom * (1 - up * 0.3), pit = Math.max(view.pitch, up * 0.62); at.set(...VIEW.at); at.y = lerp(at.y, 0.16, up);
     cam.position.set(at.x + Math.sin(view.yaw) * Math.cos(pit) * d, at.y + Math.sin(pit) * d, at.z + Math.cos(view.yaw) * Math.cos(pit) * d); cam.lookAt(at); cam.updateMatrixWorld();
     for (const m of rimFade) { const u = m.userData, near = (u.x * Math.sin(view.yaw) / 0.232 + u.z * Math.cos(view.yaw) / 0.157) > 0.45; m.material = near ? u.ghost : u.solid; }
   }
@@ -425,9 +485,9 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     const lift = S.dry ? 0 : S.open ? S.depth : 1, target = SP.full * (S.dry || kind === 'net' ? lift : 1);
     if (drain > 0) { drain = Math.max(0, drain - dt * 0.7); const k = drain > 0.5 ? (drain - 0.5) * 2 : (0.5 - drain) * 2; SP.waterY = lerp(0.045, SP.full, k); } else if (SP.waterY < 5) SP.waterY += (target - SP.waterY) * (1 - Math.exp(-dt * 1.4));
     const wav = sea ? Math.sin(clock * 1.1) * 0.012 * (0.4 + S.waveM * 1.6) : 0;
-    if (surface) { surface.position.y = SP.waterY + wav; surface.visible = SP.waterY > 0.004 && !bare; if (inkBox) inkBox.visible = surface.visible; if (caustic && kind === 'bakkan') caustic.visible = surface.visible; }
+    if (surface) { surface.position.y = (upright ? skyline() : SP.waterY) + wav; surface.visible = SP.waterY > 0.004 && !bare; if (inkBox) inkBox.visible = surface.visible; if (caustic && kind === 'bakkan') caustic.visible = surface.visible; }
     if (inkBox) { inkBox.scale.y = SP.waterY; inkBox.material.opacity = 0.12 + S.ink * 0.72; inkBox.material.color.setHex(S.ink > 0.25 ? 0x1a1618 : 0x5f98a6); }
-    if (world.userData.bg) { world.userData.bg.position.y = (kind === 'net' ? SP.waterY : 1.15) - 1.2 + wav; if (world.userData.sky) world.userData.sky.position.y = SP.waterY + 0.8 + wav; }
+    if (world.userData.bg) { world.userData.bg.position.y = skyline() - 1.2 + wav; if (world.userData.sky) world.userData.sky.position.y = skyline() + 0.8 + wav; }
     const ik = clamp(S.ink, 0, 1), base = kind === 'bakkan' ? `rgba(${Math.round(lerp(120, 26, ik))},${Math.round(lerp(176, 20, ik))},${Math.round(lerp(190, 24, ik))},${(0.2 + ik * 0.72).toFixed(2)})` : `rgba(150,205,205,${SP.waterY < 0.6 ? 0.16 : 0.42})`;
     surfW.draw(clock * (S.bubbler ? 2.2 : 1), base, ik > 0.5 ? 'rgba(120,120,128,0.5)' : kind === 'bakkan' ? 'rgba(236,250,252,0.42)' : 'rgba(236,250,252,0.62)', 0.12, S.bubbler || sea ? 1.25 : 0.8);
     if (caustic) { floorW.draw(clock * 0.8 + 9, null, `rgba(240,255,250,${((kind === 'bakkan' ? 0.4 : 0.55) * (1 - ik)).toFixed(2)})`, 0.14); }
@@ -440,7 +500,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, artOf, traitsOf, rng
     // 기포
     const on = S.bubbler && kind === 'bakkan'; if (world.userData.air) world.userData.air.visible = !!S.aerator;
     bubbles.forEach((b, i) => { b.y += b.v * dt / Math.max(0.05, SP.waterY); if (b.y > 1) b.y = 0; const k = b.y; Mx.makeScale(on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0).setPosition(-0.165 + Math.sin(b.p + clock * 5 + k * 5) * 0.012 * (0.3 + k), 0.016 + k * (SP.waterY - 0.016), -0.1 + Math.cos(b.p * 2 + clock * 4) * 0.012 * (0.3 + k)); bubbleG.setMatrixAt(i, Mx); }); bubbleG.instanceMatrix.needsUpdate = true;
-    spk.forEach((q, i) => { q[0] += (0.02 + S.waveM * 0.02) * dt; if (q[0] > 0.8) q[0] = -0.8; Mx.makeTranslation(q[0], kind === 'net' ? q[1] * SP.waterY : q[1] * 0.7, q[2] + Math.sin(clock * 0.6 + q[3]) * 0.02); speck.setMatrixAt(i, Mx); }); if (sea) speck.instanceMatrix.needsUpdate = true;
+    spk.forEach((q, i) => { q[0] += (0.02 + S.waveM * 0.02) * dt; if (q[0] > 0.8) q[0] = -0.8; Mx.makeTranslation(q[0], kind === 'net' ? q[1] * SP.waterY : q[1] * (upright ? 0.9 : 0.7), q[2] + Math.sin(clock * 0.6 + q[3]) * 0.02); speck.setMatrixAt(i, Mx); }); if (sea) speck.instanceMatrix.needsUpdate = true;
     inkG.count = Math.min(inkN, inkP.length); inkP.forEach((q, i) => { q.t += dt; const k = 1 - Math.exp(-q.t * 1.2); Mx.makeScale(1 + k * 1.6, 1 + k * 1.6, 1 + k * 1.6).setPosition(clamp(q.x + q.vx * k, -SP.box[0] + 0.02, SP.box[0] - 0.02), clamp(q.y + q.vy * k, 0.01, Math.min(SP.waterY - 0.01, 0.9)), clamp(q.z + q.vz * k, -SP.box[1] + 0.02, SP.box[1] - 0.02)); inkG.setMatrixAt(i, Mx); }); inkG.instanceMatrix.needsUpdate = true; if (S.ink < 0.05) inkP.length = 0; inkG.material.opacity = 0.85 * clamp(S.ink * 1.5, 0, 1);
   }
   function render(dt, S) {

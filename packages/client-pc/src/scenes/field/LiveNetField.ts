@@ -1,8 +1,8 @@
 /**
  * @file LiveNetField.ts
- * @description 410 물에 드리운 망태기 살림망 — 물가에 줄을 묶고 망을 담근다. [F]로 속을 본다(`ui/LiveWellPanel`).
+ * @description 410 물에 담가 둔 망태기 살림망 — 물가에 줄을 묶고 망을 담근다. [F]로 속을 본다(`ui/LiveWellPanel`).
  *
- * 한 사람이 하나만 드리운다. 다른 지역으로 떠나려면 먼저 거둔다(사용자 결정 — 한 자리에서 낚시하는 동안의 통).
+ * 한 사람이 하나만 담근다. 다른 지역으로 떠나려면 먼저 거둔다(사용자 결정 — 한 자리에서 낚시하는 동안의 통).
  * 물이 빠지면 줄 길이가 그대로라 망이 얕게 뜬다 — 창의 「줄 내리기」로 다시 맞춘다.
  */
 
@@ -22,7 +22,7 @@ export interface LiveNetHost {
   depthAtWaterTile: (c: number, r: number) => number;
   player: () => { x: number; y: number };
   waveM: () => number;
-  /** 못 드리우는 곳이면 까닭 */
+  /** 못 담그는 곳이면 까닭 */
   banned: () => string | null;
   floatingHint: (msg: string) => void;
   open: () => void;
@@ -57,11 +57,11 @@ export class LiveNetField {
     return best;
   }
 
-  /** 가방의 망태기를 드리운다 */
+  /** 가방의 망태기를 물에 담근다 */
   place(item: InvItem): boolean {
     const no = (m: string): boolean => { playSfx('deny'); this.host.floatingHint(m); return false; };
     const why = this.host.banned(); if (why) return no(why);
-    if (LiveWellStore.net) return no('이미 드리운 살림망이 있다');
+    if (LiveWellStore.net) return no('이미 담가 둔 살림망이 있다');
     const at = this.spot(); if (!at) return no('물가에 바짝 서야 한다');
     if (!InventoryStore.removeQty(item.id, 1)) return false;
     const p = this.host.player();

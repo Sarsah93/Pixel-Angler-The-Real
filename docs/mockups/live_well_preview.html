@@ -41,6 +41,11 @@ canvas#lw{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:
 .acts button{background:#24333a;color:#f2ead2;border:1px solid #c8963c;border-radius:0;min-width:92px}.acts button[aria-pressed="true"]{background:#c8963c;color:#1a1408}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:720px;font-size:15px}th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}thead th{font:19px "Do Hyeon",sans-serif;font-weight:400}tbody th{font-weight:400;color:var(--mute);white-space:nowrap}
 .signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 26px}.signs div{display:flex;flex-direction:column;gap:3px}
+/* 옆에서 자른 그림 */
+.cuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px}.cuts figure{margin:0;display:flex;flex-direction:column;gap:8px}.cuts figure svg{display:block;width:100%;height:auto;background:#cfe0e4}
+.cuts figcaption{font-size:15px;line-height:1.5}.cuts figcaption b{display:block;font:19px "Do Hyeon",sans-serif;font-weight:400}
+.water{fill:#5f9fae}.sand{fill:#b9ad86}.wall{fill:#99a29f}.joint{stroke:#7f8986;fill:none}.rock{fill:#747b74}.stone{fill:#9a948a;stroke:#5d5a53}.lv{stroke:#f4fbfb;stroke-width:2}.low{stroke:#f4fbfb;stroke-dasharray:5 5;opacity:.75}
+.rope{stroke:#c98a1c;stroke-width:2;fill:none}.rail,.bol{stroke:#2f3a40;fill:none}.rail{stroke-width:3}.bol{stroke-width:8}.net1{fill:#2f6a55;fill-opacity:.5}.net2{fill:#2fae97;fill-opacity:.5;stroke:#1f8a77}.ring1{stroke:#e2efe6;stroke-width:3}.ring{stroke:#2a4fae;stroke-width:3}.buoy{fill:#f2c21a;stroke:#9a7608}.fish{fill:#22313a}.dim{stroke:#16262c;stroke-width:1.5}.cuts text{font:14px "Gowun Dodum",sans-serif;fill:#16262c}
 ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-width:72ch}
 .load{position:absolute;inset:0;display:grid;place-items:center;color:#cfe3e3}
 </style>
@@ -48,7 +53,7 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
 <div class="page">
 <header>
   <h1>살림통 살림망 시안</h1>
-  <p>잡은 것을 산 채로 두는 창입니다. 생물은 통발 창과 같은 3D 복셀이고, 산소와 수온은 실제 값으로 계산합니다. 410차에 게임에 들어갔습니다.</p>
+  <p>잡은 것을 산 채로 두는 창입니다. 생물은 통발 창과 같은 3D 복셀이고, 산소와 수온은 실제 값으로 계산합니다. 바칸과 망태기는 410차에 게임에 들어갔고, 뜸 달린 살림망과 세워 매단 통발은 확인받는 그림입니다.</p>
 </header>
 
 <section>
@@ -83,6 +88,38 @@ ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:10px;max-w
     <div><h3>쓸린 상처</h3><p class="mute">비늘이 벗겨진 자리가 붉게 드러납니다. 파도가 높거나 쥐치와 복어가 쪼면 생깁니다.</p></div>
     <div><h3>죽음</h3><p class="mute">배를 뒤집고 뜹니다. 부레가 없는 넙치와 쥐노래미는 가라앉습니다.</p></div>
   </div>
+</section>
+
+<section>
+  <h2>물속에 이렇게 놓입니다</h2>
+  <p>옆에서 자른 그림입니다. 위 실선이 지금 물 높이, 점선이 물이 빠졌을 때입니다.</p>
+  <div class="cuts">
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="뜸 달린 살림망이 물낯에 떠 있고 줄은 난간에 묶여 있다">
+      <use href="#cut-sea"/><use href="#cut-quay"/><path d="M52 44v-16M52 32h-24M28 44v-16" class="rail"/>
+      <path d="M50 34 Q92 34 122 58" class="rope"/>
+      <g transform="translate(122 72)"><path d="M-23 0 L0 -15 L23 0" class="net2"/><path d="M-23 0 h46 l2 52 h-50z" class="net2"/><path d="M-23 0h46M-24 26h48M-25 52h50" class="ring"/><g class="buoy"><circle cx="-23" cy="0" r="5"/><circle cx="-11.5" cy="1" r="5"/><circle cx="0" cy="1" r="5"/><circle cx="11.5" cy="1" r="5"/><circle cx="23" cy="0" r="5"/></g><path d="M-12 32l8 -4 8 4 -8 4z M4 18l7 -3 7 3 -7 3z" class="fish"/></g>
+    </svg><figcaption><b>뜸 달린 살림망</b>윗테가 물낯에 뜹니다. 물이 빠지면 함께 내려갑니다.</figcaption></figure>
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="통발을 세워 계선주에 묶고 바닥에 닿지 않게 매달았다">
+      <use href="#cut-sea"/><use href="#cut-quay"/><path d="M36 44v-12M30 32h12" class="bol"/>
+      <path d="M37 38 L78 42 L118 92" class="rope"/>
+      <g transform="translate(118 104)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z M-4 14l7 -3 7 3 -7 3z" class="fish"/></g>
+      <path d="M150 154v52" class="dim"/><path d="M146 154h8M146 206h8" class="dim"/><text x="158" y="184">바닥과 뜸</text>
+    </svg><figcaption><b>계선주에 매달기</b>통이 다 잠길 만큼만 내립니다. 물이 빠질 몫까지 여유를 둡니다.</figcaption></figure>
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="갯바위 가의 큰 돌에 줄을 묶어 통발을 매달았다">
+      <use href="#cut-sea"/><path d="M0 44 L46 40 L70 58 L84 92 L96 140 L104 206 L104 230 L0 230z" class="rock"/><path d="M14 42 q4 -18 20 -18 q16 2 17 18z" class="stone"/><path d="M19 32 q14 7 30 1" class="rope"/>
+      <path d="M49 34 L84 52 L138 92" class="rope"/>
+      <g transform="translate(138 104)"><path d="M0 -12 L-16 0 M0 -12 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z" class="fish"/></g>
+    </svg><figcaption><b>큰 돌에 묶기</b>계선주가 없는 갯바위에서는 큰 돌에 줄을 감습니다.</figcaption></figure>
+    <figure><svg viewBox="0 0 240 230" role="img" aria-label="얕은 물에서 통발이 바닥에 서 있다">
+      <use href="#cut-sea"/><path d="M0 118 L240 134 V230 H0z" class="sand"/><use href="#cut-quay"/><path d="M36 44v-12M30 32h12" class="bol"/>
+      <path d="M37 38 L80 46 L124 68" class="rope"/>
+      <g transform="translate(124 78)"><path d="M0 -10 L-16 0 M0 -10 L16 0" class="rope"/><rect x="-16" y="0" width="32" height="48" class="net1"/><path d="M-16 0h32M-16 24h32M-16 48h32" class="ring1"/><path d="M-9 34l7 -3 7 3 -7 3z" class="fish"/></g>
+    </svg><figcaption><b>얕은 물</b>매달 깊이가 안 되면 바닥에 세워 둡니다.</figcaption></figure>
+  </div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <g id="cut-sea"><rect x="0" y="70" width="240" height="160" class="water"/><rect x="0" y="206" width="240" height="24" class="sand"/><path d="M0 70h240" class="lv"/><path d="M0 92h240" class="low"/></g>
+    <g id="cut-quay"><path d="M0 44h68v186H0z" class="wall"/><path d="M0 90h68M0 136h68M0 182h68M34 90v46M34 182v46" class="joint"/></g>
+  </defs></svg>
 </section>
 
 <section>
@@ -144,7 +181,7 @@ const ART = {};
 await Promise.all([...new Set(Object.values(C).map((c) => c.art))].map((f) => new Promise((ok) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); ART[f] = { w: c.width, h: c.height, d: x.getImageData(0, 0, c.width, c.height).data }; ok(); }; im.onerror = ok; im.src = 'art/' + f + '.png'; })));
 const artOf = (k) => ART[k] ?? ART[k.replace(/^(forage_|fish_)/, '')] ?? null;
 
-const KIND = { bakkan: '살림 바칸', net: '망태기 살림망', trap: '통발을 살림망으로' };
+const KIND = { bakkan: '살림 바칸', net: '망태기 살림망', float: '뜸 달린 살림망', trap: '통발을 살림망으로' }, BASE = { float: 'net' };
 const SCENES = {
   bakkan: [
     ['알맞게', { list: ['gam', 'woo', 'file'], air: 1 }, '1kg쯤 넣고 기포기를 켰습니다. 오래 버팁니다.'],
@@ -160,8 +197,15 @@ const SCENES = {
     ['파도치는 날', { list: ['gam', 'gam', 'woo', 'woo', 'aji'], wave: 1.8, speed: 600 }, '그물에 쓸려 비늘이 벗겨집니다. 전갱이부터 상합니다.'],
     ['물이 빠질 때', { list: ['gam', 'gam', 'woo', 'woo', 'nor'], wave: 0.4, depth: 0.32 }, '줄을 그대로 두면 물이 빠지며 얕아져 비좁아집니다.'],
   ],
+  float: [
+    ['잔잔한 날', { form: 'float', list: ['gam', 'woo', 'file', 'nor'], wave: 0.3 }, '윗테의 노란 뜸이 물낯에 뜹니다. 물이 들고 빠져도 망이 함께 오르내려 늘 같은 깊이로 잠깁니다.'],
+    ['파도치는 날', { form: 'float', list: ['gam', 'gam', 'woo', 'aji'], wave: 1.8, speed: 600 }, '물낯에 떠 있어 파도를 그대로 탑니다. 그물에 더 쓸립니다.'],
+  ],
   trap: [
-    ['맡겨 두기', { list: ['gam', 'woo', 'nor'], wave: 0.4 }, '미끼통을 뺀 어류 그물 통발입니다. 걷기 전에는 속을 볼 수 없는데, 시안에서는 보여 드립니다.'],
+    ['세워 매달기', { form: 'hang', list: ['gam', 'woo', 'nor'], wave: 0.4 }, '두 입구를 끈으로 졸라매고, 줄을 계선주나 큰 돌에 묶어 통이 다 잠길 만큼만 내립니다. 바닥에는 닿지 않습니다.'],
+    ['얕은 물', { form: 'stand', list: ['gam', 'woo', 'flat'], wave: 0.4 }, '물이 얕은 곳에서는 바닥에 세워 둡니다.'],
+    ['게와 장어', { form: 'hang', list: ['crab', 'eel', 'woo'], wave: 0.4 }, '세워 두면 바닥이 둥근 그물이라 게와 장어가 그 위에 앉습니다.'],
+    ['눕혀 던지기', { list: ['gam', 'woo', 'nor'], wave: 0.4 }, '앞서 보여 드린 모습입니다. 바닥에 눕혀 던질 수도 있습니다.'],
     ['하룻밤 뒤', { list: ['gam', 'woo', 'woo', 'crab', 'dol'], wave: 0.4, warm: 480, speed: 120 }, '게가 제 발로 들어왔습니다. 그물코에 쓸린 고기를 쪼습니다.'],
     ['장어', { list: ['eel', 'woo', 'turbo'], wave: 0.3 }, '장어는 벽을 따라 돌고, 머리가 간 길을 몸이 밟습니다.'],
   ],
@@ -174,11 +218,12 @@ const spec = (k) => ({ id: C[k].id, isFish: !!C[k].isFish, art: C[k].art, sex: C
 function load() {
   const [, o, note] = SCENES[kind][scene];
   eng?.dispose(); names = {}; sel = null;
-  sim = createLiveWell(kind, { seaC: o.sea ?? 18, airC: o.airC ?? 21, sun: o.sun ?? 0, waveM: o.wave ?? 0.3 });
+  const base = BASE[kind] ?? kind;
+  sim = createLiveWell(base, { seaC: o.sea ?? 18, airC: o.airC ?? 21, sun: o.sun ?? 0, waveM: o.wave ?? 0.3 });
   sim.S.bubbler = !!o.air; sim.S.depth = o.depth ?? 1; speed = o.speed ?? 60;
   o.list.forEach((k) => put(k)); if (o.warm) sim.step(o.warm);
-  eng = createLiveWell3d({ THREE, w: 320, h: 220, kind, artOf, traitsOf: (id) => TRAITS[id] }); sim.S.aerator = true;
-  if (kind === 'net') eng.SP.waterY = eng.SP.full * sim.S.depth;
+  eng = createLiveWell3d({ THREE, w: 320, h: 220, kind: base, form: o.form, artOf, traitsOf: (id) => TRAITS[id] }); sim.S.aerator = true;
+  if (base === 'net') eng.SP.waterY = eng.SP.full * sim.S.depth;
   for (const f of sim.S.fish) eng.add(f, spec(names[f.uid]));
   if (o.ink) setTimeout(() => { const f = sim?.S.fish.find((q) => q.id === 'cuttlefish'); if (f && !f.inked) { f.inked = true; sim.S.ink = 1; eng.ink(f.uid); flash('먹물을 뿜었다'); } }, 2500);
   $('note').textContent = note; $('sea').value = sim.S.seaC; $('wav').value = sim.S.waveM; ui();
@@ -199,7 +244,7 @@ function acts() {
   if (h) { const out = (t) => () => { sim.remove(h); eng.remove(h); flash(t); sel = null; ui(); };
     a.replaceChildren(chip('어창으로', null, out('어창에 담았다')), chip('놓아주기', null, out('바다로 돌려보냈다')), chip('도로 넣기', null, () => { eng.putBack(); ui(); })); return; }
   if (kind === 'bakkan') a.replaceChildren(chip('물 갈기', null, () => { sim.changeWater(); eng.swapWater(); flash('새 물로 갈았다'); }), chip('기포기', S.bubbler, () => { S.bubbler = !S.bubbler; ui(); }), chip('뚜껑', S.lid, () => { S.lid = !S.lid; ui(); }));
-  else if (kind === 'net') a.replaceChildren(chip(S.depth < 0.6 ? '물에 내리기' : '들어 올리기', null, () => { S.depth = S.depth < 0.6 ? 1 : 0.32; ui(); }));
+  else if ((BASE[kind] ?? kind) === 'net') a.replaceChildren(chip(S.depth < 0.6 ? '물에 내리기' : '들어 올리기', null, () => { S.depth = S.depth < 0.6 ? 1 : 0.32; ui(); }));
   else a.replaceChildren(chip('걷어서 쏟기', null, () => { for (const f of sim.S.fish) if (!f.dead) f.vigor = Math.max(1, f.vigor - 12); flash('통발 창에서 바구니에 쏟는다'); }));
 }
 const barCol = (v) => (v > 60 ? '#6ac46a' : v > 30 ? '#e0b040' : '#d8583c');
