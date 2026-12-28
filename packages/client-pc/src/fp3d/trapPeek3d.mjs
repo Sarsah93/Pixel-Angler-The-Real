@@ -25,6 +25,8 @@ import { makeColliderRig, makeVoxGuard, outsideVoxels } from './creatureCollide.
 import { createFishFlop } from './fishFlop.mjs';
 import { createEelChain } from './eelChain.mjs';
 import { createBodyPile } from './bodyPile.mjs';
+import { SEA_LIGHT } from './seaKit.mjs';
+import { createTrapSea, swimsInTrap } from './trapSea3d.mjs';
 
 /**
  * @param {object} env
@@ -36,6 +38,7 @@ import { createBodyPile } from './bodyPile.mjs';
  * @param {(key: string) => ({ w: number, h: number, d: Uint8ClampedArray } | null)} [env.artOf]
  * @param {() => number} [env.rng]
  * @param {boolean} [env.bare]
+ * @param {boolean} [env.sea] 바닷속에 놓인 통발로 연다 — `haul()`로 걷어 올리면 'hauled'를 알린다(그 뒤는 sea 없이 새로 연다)
  */
 export function createTrapPeek(env) {
   const THREE = env.THREE, W = env.w, H = env.h, rng = env.rng ?? Math.random;
@@ -49,7 +52,7 @@ export function createTrapPeek(env) {
   renderer.setClearColor(0x1b2328, bare ? 0 : 1);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, W / H, 0.02, 20);
-  scene.add(new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85));
+  scene.add(env.sea ? new THREE.HemisphereLight(SEA_LIGHT.sky, SEA_LIGHT.ground, SEA_LIGHT.power) : new THREE.HemisphereLight(0xdfe8ee, 0x3a3428, 0.85));
   const sun = new THREE.DirectionalLight(0xfff2dc, 0.7);
   sun.position.set(0.6, 1.4, 0.8);
   scene.add(sun);
@@ -129,7 +132,7 @@ export function createTrapPeek(env) {
   const bar = (x, y, z, sx, sy, sz, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); trapBody.add(m); return m; };
   // ── 입구 — 넓은 쪽은 벽, 좁은 쪽은 안을 본다(들어오긴 쉽고 나가긴 어렵다). 그림 · 충돌(trapSpace)이 같은 표를 쓴다 ──
   /** 입구 그물 — 어두운 통발 그물 속에서도 모양이 읽히게 한 단 밝다 */
-  const gateNet = (col, step) => netMat(col, step, 1, 1);
+  const gateNet = (col, step) => { const m = netMat(col, step, 1, 1); m.userData.gate = true; return m; };
   const layRod = (m, a, b) => { const len = a.distanceTo(b); m.position.copy(a).add(b).multiplyScalar(0.5); m.scale.y = Math.max(1e-4, len); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), len > 1e-5 ? b.clone().sub(a).normalize() : new THREE.Vector3(0, 1, 0)); return m; };
   const rod = (a, b, r, mat, parent) => { const m = layRod(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 5), mat), a, b); parent.add(m); return m; };
   const gateRim = solid(0xc0ccac);
@@ -364,7 +367,7 @@ export function createTrapPeek(env) {
     trapBody.add(node);   // 단지 속도 입으로 들여다보면 보인다(사용자 결정)
     crit.set(it.id, {
       it, kind: it.kind, vox, node, top, under, alpha, rad: Math.max(0.02, Math.min(rad, 0.5)),
-      t: rng() * 3, hold: Math.max(0, it.hold ?? 0), inTrap: true, free: false, onTray: false, gone: false,
+      t: rng() * 3, hold: Math.max(0, it.hold ?? 0), inTrap: true, free: false, onTray: false, gone: false, swims: !!env.sea && !!vox && swimsInTrap(it.kind),
       vel: new THREE.Vector3(), spin: new THREE.Vector3(), dist: 0, heading: node.rotation.y,
       timer: rng() * 1.5, walk: 0, startle: 0, flick: 0, flipped: false, flipT: 0, esc: 0, escSec: it.escapeSec ?? 0,
       out: false, wanderDir: rng() < 0.5 ? -1 : 1, turn: 0,
@@ -915,7 +918,7 @@ export function createTrapPeek(env) {
   // 처음 자리 — 1.5초 미리 가라앉혀 둔다(쌓인 채로 열린다) · 모든 정의가 끝난 뒤(맨 끝)에서 부른다
   function initialSettle() {
     for (const c of crit.values()) if (c.chainInitPts) { initChain(c, c.chainInitPts); c.chainInitPts = null; }
-    const list = [...crit.values()].filter((c) => c.rig);
+    const list = [...crit.values()].filter((c) => c.rig && !c.swims);
     pushCap = 1;
     for (const c of list) if (c.kind === 'octopus') settleHider(c);
     pushCap = 1;
@@ -945,7 +948,7 @@ export function createTrapPeek(env) {
     return { w: cv.width, h: cv.height, a };
   }
 
-  if (bare) deck.visible = trayG.visible = false;
+  if (bare || env.sea) deck.visible = trayG.visible = false;
 
   // ── 판 · 보기 ──
   /** 'closed' 닫힌 통발 · 'pouring' 들어 기울임(흔들어 떼기) · 'tray' 바구니에서 고르기 */
@@ -967,11 +970,11 @@ export function createTrapPeek(env) {
     return Math.max(LIFT, 0.035 + (turnOut ? skirtOf(space.exit.L) : 0) - lowestCorner(TILT));
   }
   // 통발은 처음에 바구니 한가운데에 놓여 있다
-  trapG.position.set(0, TRAY.floor, 0);
+  trapG.position.set(0, env.sea ? 0 : TRAY.floor, 0);
   let wobMode = 'lateral';
   // 409(7) 검수 카메라(시안 · dev 전용 — 사용자 「카메라 자유도를 조금 더」) — 게임 창은 free가 꺼져 있어 예전 그대로다
-  const sideSinker = !!env.sinker && space?.spec.type !== 'tube', YAW0 = sideSinker ? -1.05 : 0.6;   // 추를 묶은 쪽(-x)이 앞에 보이게
-  const view = { yaw: YAW0, pitch: 0.95, zoom: 1, free: false, focus: null };
+  const sideSinker = !!env.sinker && space?.spec.type !== 'tube', YAW0 = sideSinker ? -1.05 : env.sea && isPot ? 1.2 : 0.6, PITCH0 = env.sea ? (isPot ? 0.2 : 0.3) : 0.95;   // 바닷속 단지는 입으로 들여다본다   // 추를 묶은 쪽(-x)이 앞에 보이게
+  const view = { yaw: YAW0, pitch: PITCH0, zoom: 1, free: false, focus: null };
   const panOff = new THREE.Vector3();
   const hold = { id: null, rx: 0, ry: 0, at: null };   // at = 든 것의 가운데(몸 좌표)와 보는 거리
   const hand = { pt: null, pt3: null };
@@ -991,14 +994,15 @@ export function createTrapPeek(env) {
   const nets = [];
   trapBody.traverse((o) => { if (o.isMesh && o.material?.map && o.material.transparent) { o.material = o.material.clone(); if (o.material.alphaTest > 0) o.material.alphaTest = 0.1; /* 문턱값은 셰이더를 만들 때 굳는다 — 0.4면 옅어진 그물(0.28 ~ 0.39)이 통째로 사라졌다 */ nets.push({ o, a: o.material.alphaTest, plane: o.geometry.type === 'PlaneGeometry' || o.geometry.type === 'CircleGeometry' || o.geometry.type === 'ShapeGeometry' }); } });
   function fadeNets() {
-    const on = phase === 'pouring' ? pourT : 0;
+    const on = sea ? 0.8 : phase === 'pouring' ? pourT : 0;   // 바닷속에서도 앞쪽 그물은 옅게
     trapBody.localToWorld(vA.set(0, trapH / 2, 0)); const mid = vA.distanceTo(camera.position);
     for (const n of nets) {
+      if (sea && n.o.material.userData.gate) continue;   // 입구 뿔대는 또렷하게
       const near = n.plane ? (n.o.getWorldPosition(vB).distanceTo(camera.position) < mid - 0.02 ? 1 : 0) : 0.85;
       const k = 1 - on * near * 0.72;
       n.o.material.opacity = k; n.o.material.depthWrite = k > 0.99 && n.a > 0;
     }
-    for (const m of rims) { m.transparent = on > 0; m.opacity = 1 - on * 0.7; }
+    if (!sea) for (const m of rims) { m.transparent = on > 0; m.opacity = 1 - on * 0.7; }
   }
 
   function placeCam() {
@@ -1011,8 +1015,8 @@ export function createTrapPeek(env) {
       return;
     }
     const fit = camK > 0 ? pourFrame() : null;
-    const d = (phase === 'closed' ? Math.max(0.95, trapH * 3.4) + (sideSinker ? 0.12 : 0) : fit ? 1.35 + (fit.d - 1.35) * camK : 1.35) * view.zoom;
-    target.set(fit ? fit.x * camK : 0, fit ? 0.06 + (fit.y - 0.06) * camK : 0.06, 0);
+    const d = (phase === 'closed' ? Math.max(sea ? 1.1 : 0.95, trapH * (sea ? 3 : 3.4)) + (sideSinker ? 0.12 : 0) : fit ? 1.35 + (fit.d - 1.35) * camK : 1.35) * view.zoom;
+    target.set(fit ? fit.x * camK : 0, sea ? trapH * 0.5 + 0.05 : fit ? 0.06 + (fit.y - 0.06) * camK : 0.06, 0);
     if (view.free) {
       const fc = view.focus ? crit.get(view.focus) : null;
       if (fc && !fc.gone) fc.node.getWorldPosition(target); else view.focus = null;
@@ -1029,7 +1033,7 @@ export function createTrapPeek(env) {
     viewEase = 0;
     if (hold.id) { hold.ry += dx * 0.018; hold.rx += dy * 0.018; return; }
     view.yaw -= dx * 0.012;
-    view.pitch = clamp(view.pitch + dy * 0.009, view.free ? 0.02 : 0.35, view.free ? 1.55 : 1.42);
+    view.pitch = clamp(view.pitch + dy * 0.009, view.free || sea ? 0.02 : 0.35, view.free ? 1.55 : 1.42);
   }
   /** 검수 카메라 — 켜면 확대 · 옮기기 · 따라보기 · 낮은 각도가 풀린다 */
   function freeCam(on) { view.free = !!on; if (!on) resetView(); }
@@ -1045,7 +1049,7 @@ export function createTrapPeek(env) {
   }
   /** 그 생물을 따라본다(null이면 통발 가운데로) */
   function focus(id) { if (!view.free) return; view.focus = id && crit.has(id) ? id : null; panOff.set(0, 0, 0); if (view.focus) view.zoom = Math.min(view.zoom, 0.35); }
-  function resetView() { view.yaw = YAW0; view.pitch = 0.95; view.zoom = 1; view.focus = null; panOff.set(0, 0, 0); }
+  function resetView() { view.yaw = YAW0; view.pitch = PITCH0; view.zoom = 1; view.focus = null; panOff.set(0, 0, 0); }
 
   const ray = new THREE.Raycaster();
   const ndc = (sx, sy) => new THREE.Vector2((sx / W) * 2 - 1, -(sy / H) * 2 + 1);
@@ -1157,7 +1161,7 @@ export function createTrapPeek(env) {
 
   /** 들어 기울인다 — 들어온 입구가 아래를 본다 */
   function pour() {
-    if (phase !== 'closed') return false;
+    if (phase !== 'closed' || sea) return false;
     phase = 'pouring'; pourT = 0; pourLift = liftForTilt(); viewEase = 1;
     for (const c of crit.values()) {
       c.vox?.releaseAll?.();
@@ -1521,9 +1525,10 @@ export function createTrapPeek(env) {
     if (inner?.type === 'tube') { g.position.z = 0; g.position.y = inner.cy - inner.R + 0.004; if (c.kind !== 'crab') g.rotation.y = c.heading = Math.round(c.heading / Math.PI) * Math.PI + Math.PI / 2; }
   }
 
-  /** @returns {{type:'escape'|'out'|'poured'|'slip', id:string}[]} */
+  /** @returns {{type:'escape'|'out'|'poured'|'slip'|'hauled', id:string}[]} */
   function step(dt) {
     const ev = [];
+    if (sea?.step(dt)) ev.push({ type: 'hauled', id: '' });
     // 통발 기울이기 · 치우기
     if (phase === 'pouring') {
       pourT = Math.min(1, pourT + dt / 0.9);
@@ -1547,7 +1552,7 @@ export function createTrapPeek(env) {
     const trayList = [...crit.values()].filter((c) => !c.gone && c.onTray);
     const inList = [];
     for (const c of crit.values()) {
-      if (c.gone || c.pb) continue;   // 더미 안의 몸은 pileStep이
+      if (c.gone || c.pb || c.swims) continue;   // 더미 안의 몸은 pileStep이 · 헤엄치는 몸은 바닷속 무대가
       c.t += dt;
       const g = c.node;
       c.startle = Math.max(0, c.startle - dt * 1.6);
@@ -1577,7 +1582,7 @@ export function createTrapPeek(env) {
             // 409(11) 놓아 둔 자세를 벽 지킴으로 틀마다 다시 밀지 않는다 — 벽에서 1.2cm를 벌리느라 눕힌 팔이 5.6 → 12.3cm로 들려 허공에 섰다
             continue;
           }
-          if (phase === 'closed' && !c.wall && !isPot && c.kind === 'crab') wanderRig(c, dt);   // 통 안에서 걷는 것은 게뿐(새우 · 물고기는 가만히)
+          if (phase === 'closed' && !c.wall && !isPot && (c.kind === 'crab' || (sea && c.kind === 'shrimp'))) wanderRig(c, dt);   // 통 안에서 걷는 것은 게뿐(새우 · 물고기는 가만히) — 물속에서는 새우도 걷는다
           if (c.walk) wake(c);
           if (c.sleep) continue;   // 자는 몸 — 자세 그대로(애니메이션도 돌리지 않는다)
           c.p0 = (c.p0 ?? new THREE.Vector3()).copy(c.node.position);
@@ -2249,7 +2254,9 @@ export function createTrapPeek(env) {
     return { out, total, per };
   }
 
+  const sea = env.sea ? createTrapSea({ THREE, scene, trapBody, space, trap: tr, crit, rng }) : null;
   initialSettle();
+  sea?.start();
 
   return {
     /** 409(10) 검수 — 걸린 발 수 · 엉킨 짝 · 더미 안 몸의 자리 */
@@ -2260,7 +2267,9 @@ export function createTrapPeek(env) {
     /** 복셀로 선 것의 수(검증) */
     voxCount: () => [...crit.values()].filter((c) => c.vox).length,
     get isPot() { return isPot; },
-    get phase() { return phase; },
+    /** 바닷속 통발을 걷어 올린다 */
+    haul: () => sea?.haul(),
+    get phase() { return sea ? 'sea' : phase; },
     get holding() { return hold.id; },
   };
 }

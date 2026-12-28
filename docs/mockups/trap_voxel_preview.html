@@ -39,10 +39,11 @@ button:disabled{opacity:.4;cursor:default}
 </section>
 
 <section class="band" id="trap">
-  <h2>통발 창 — 쏟아서 고르기</h2>
+  <h2>통발 — 바닷속에서 바구니까지</h2>
   <div class="stage">
     <div class="view" id="tv"><canvas class="px" id="tc" width="300" height="176"></canvas><div class="flash" id="tf"></div><div class="load" id="tl">그림을 싣는 중…</div></div>
     <div class="side">
+      <div class="box"><h3>보기</h3><div class="chips" id="placeChips"></div></div>
       <div class="box"><h3>통발</h3><div class="chips" id="trapChips"></div></div>
       <div class="box"><h3>묶은 추</h3><div class="chips" id="sinkChips"></div></div>
       <div class="box">
@@ -57,6 +58,8 @@ button:disabled{opacity:.4;cursor:default}
   <div class="box" style="margin-top:16px">
     <h3>해 볼 것</h3>
     <ul class="list">
+      <li>처음에는 바다 밑에 놓인 통발이 보입니다. 물고기는 등을 위로 하고 헤엄치고, 게와 새우는 바닥을 걷고, 문어는 구석에 숨습니다. 「걷어 올리기」를 누르면 물낯을 지나 올라와 쏟을 차례가 됩니다.</li>
+      <li>넙치는 바닥에 누워 쉬다가 몸을 위아래로 물결치며 떠올라 헤엄치고, 미끄러지듯 다시 내려앉습니다. 「어류 그물 통발」이나 아래 「생물 한 마리씩」의 「헤엄」에서 봅니다.</li>
       <li>끌면 통발이 돕니다. 「쏟기」를 누르면 들어온 입구가 아래로 가게 통발을 기울입니다.</li>
       <li>미끄러운 장어 · 물고기부터 쏟아집니다. 게 다리 · 문어 빨판 · 고둥 발로 붙은 것은 좌우로 세게 끌어 흔들면 떨어집니다.</li>
       <li>바구니 위에서 마우스를 게 쪽으로 가져가면 게가 그쪽으로 돌아 집게를 쳐듭니다. 등 쪽에서 재빨리 누르면 안전합니다.</li>
@@ -137,15 +140,16 @@ const C = {
   file: ['쥐치 (작음)', 'filefish', 1, 14, 'filefish', 'fish', 0],
   goby: ['문절망둑', 'yellowfin_goby', 1, 16, 'yellowfin_goby', 'fish', 0],
   flat: ['넙치', 'flatfish', 1, 35, 'halibut', 'fish', 0],
+  flatS: ['넙치 (작음)', 'flatfish', 1, 22, 'halibut', 'fish', 0],
 };
 const TRAPS = [
-  ['대형 게 통발', 'crab', ['crabF', 'crabM', 'dol', 'octo', 'turbo', 'conger', 'woo', 'nor']],
+  ['대형 게 통발', 'crab', ['crabF', 'crabM', 'dol', 'octo', 'turbo', 'conger', 'woo', 'ssom']],
   ['게만 가득한 통발 (엉킴 보기)', 'crab', ['crabM', 'crabM', 'crabM', 'crabF', 'crabF', 'dol', 'dol']],
   ['기본 게 통발', 'drum', ['crabM', 'dol', 'jjol', 'nakji', 'ssom']],
   ['원통 접이식 통발', 'spring', ['dol', 'shrimp', 'shrimp', 'nakji', 'goby', 'puffer']],
   ['새우 통발', 'shrimp', ['shrimp', 'shrimp', 'shrimp', 'slater']],
   ['장어 통발', 'eel', ['conger', 'hag', 'pike', 'dol']],
-  ['어류 그물 통발', 'fish', ['woo', 'nor', 'ssom', 'gam', 'file']],
+  ['어류 그물 통발', 'fish', ['woo', 'nor', 'ssom', 'file', 'flatS']],
   ['문어 단지', 'pot', ['octo']],
   ['문어 PVC 단지', 'pvc', ['nakji']],
   ['갑오징어 통발', 'cuttle', ['cuttle', 'cuttle', 'dol']],
@@ -156,15 +160,18 @@ const blank = () => { const c = document.createElement('canvas'); c.width = 8; c
 const tc = document.getElementById('tc'), tx = tc.getContext('2d'), flashEl = document.getElementById('tf');
 const SINKS = [[null, '안 단다'], ['stone', '묶음 돌'], ['brick', '벽돌'], ['lead', '통발 납추']], takesSink = (shape) => !['crab', 'cuttle', 'pot', 'pvc'].includes(shape);
 let sink = 'stone';
+/** 바닥 가까이 지내는 고기(부레가 없다) */
+const BENTHIC = new Set(['nor', 'ssom', 'goby', 'flat', 'flatS']);
+let place = 'sea';   // 'sea' 바다 밑 · 'deck' 걷어 올린 뒤
 let api = null, trapIdx = 0, items = [], byId = {}, kept = [], flashT = 0;
 const flash = (s) => { flashEl.textContent = s; flashT = 1.4; };
 function build() {
   api?.dispose();
   const [, shape, list] = TRAPS[trapIdx];
-  items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: (r[7] ?? 0) / (quick && r[5] !== 'octopus' ? 6 : 1), knot: r[1] === 'hagfish' ? { delaySec: 3.5, runSec: 4.2 } : null, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
+  items = list.map((k, i) => { const r = C[k]; return { id: k + i, kind: r[5], top: blank(), under: blank(), lenM: r[3] / 100, benthic: BENTHIC.has(k), flat: r[1] === 'flatfish', hold: r[6] * (shape === 'pot' || shape === 'pvc' ? 1.4 : 1), escapeSec: (r[7] ?? 0) / (quick && r[5] !== 'octopus' ? 6 : 1), knot: r[1] === 'hagfish' ? { delaySec: 3.5, runSec: 4.2 } : null, vox: { id: r[1], isFish: !!r[2], sizeCm: r[3], sex: r[8], berried: !!r[9], artKey: r[4] }, name: r[0] }; });
   byId = Object.fromEntries(items.map((i) => [i.id, i]));
   kept = [];
-  api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, sinker: takesSink(shape) ? sink : null, items, artOf });
+  api = createTrapPeek({ THREE, w: 300, h: 176, trap: shape, sinker: takesSink(shape) ? sink : null, items, artOf, sea: place === 'sea' });
   api.setDebug(dbgOn); api.freeCam(freeOn);
   renderUi();
 }
@@ -172,15 +179,19 @@ let dbgOn = false, dbgT = 0, freeOn = true, quick = false;   // quick = 게 · �
 const chip = (label, on, fn, cls = '') => { const b = document.createElement('button'); b.textContent = label; if (on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (cls) b.className = cls; b.onclick = fn; return b; };
 function renderUi() {
   const tcEl = document.getElementById('trapChips'); tcEl.replaceChildren(...TRAPS.map((t, i) => chip(t[0], i === trapIdx, () => { trapIdx = i; build(); })));
+  document.getElementById('placeChips').replaceChildren(...[['sea', '바닷속'], ['deck', '걷어 올린 뒤']].map(([k, n]) => chip(n, k === place, () => { place = k; build(); })));
   document.getElementById('sinkChips').replaceChildren(...(takesSink(TRAPS[trapIdx][1]) ? SINKS.map(([k, n]) => chip(n, k === sink, () => { sink = k; build(); })) : [Object.assign(document.createElement('span'), { className: 'mute', textContent: '제 무게로 가라앉습니다' })]));
   const acts = document.getElementById('acts'), hint = document.getElementById('hint');
   const held = api?.holding;
-  if (held) {
+  if (api?.phase === 'sea') {
+    acts.replaceChildren(chip('걷어 올리기', null, () => { api.haul(); acts.firstChild.disabled = true; }, 'act'));
+    hint.textContent = '끌어서 돌려 보기';
+  } else if (held) {
     acts.replaceChildren(chip('담기', null, () => { kept.push(byId[held].name); api.remove(held); renderUi(); }, 'act'), chip('놓아주기', null, () => { api.remove(held); flash('바다로'); renderUi(); }), chip('바구니에 도로', null, () => { api.putBack(); renderUi(); }));
     hint.textContent = byId[held].name + ' · ' + byId[held].vox.sizeCm + 'cm — 끌어서 돌려 보기';
   } else {
     const ph = api?.phase;
-    acts.replaceChildren(chip('쏟기', null, () => { api.pour(); renderUi(); }, 'act'), chip('다시 담기', null, () => build()));
+    acts.replaceChildren(chip('쏟기', null, () => { api.pour(); renderUi(); }, 'act'), chip('다시 담기', null, () => build()), chip('바다에 다시 넣기', null, () => { place = 'sea'; build(); }));
     acts.firstChild.disabled = ph !== 'closed';
     hint.textContent = ph === 'closed' ? '끌어서 돌려 보기' : ph === 'pouring' ? '좌우로 흔들기 · 위아래로 털기' : '눌러서 집기';
   }
@@ -274,7 +285,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; gt += dt;
   if (api) {
     const ev = api.render(dt);
-    for (const e of ev) { if (e.type === 'escape') flash('빠져나갔다'); if (e.type === 'poured') renderUi(); if (e.type === 'slip') { flash('매듭으로 빠져나갔다'); renderUi(); } }
+    for (const e of ev) { if (e.type === 'hauled') { place = 'deck'; build(); break; } if (e.type === 'escape') flash('빠져나갔다'); if (e.type === 'poured') renderUi(); if (e.type === 'slip') { flash('매듭으로 빠져나갔다'); renderUi(); } }
     tx.drawImage(api.canvas, 0, 0);
     dbgT -= dt;
     if (dbgT <= 0) { dbgT = 0.5; const st = api.outsideStats(); document.getElementById('dbgStat').textContent = `벽 밖 블록 ${st.out.toLocaleString()} / 전체 ${st.total.toLocaleString()}`; }
@@ -290,9 +301,10 @@ function frame(now) {
     const p = moving ? [Math.cos(ang) * R, 0, Math.sin(ang) * R] : [0, 0, 0];
     const tang = Math.atan2(-Math.sin(ang), Math.cos(ang));
     const water = swim || (C[gKey][5] === 'fish' && mode !== 'startle') ? 1 : 0;
-    cur.root.position.set(p[0], swim && cur.canSwim ? cur.rad * 0.01 * 0.6 : 0, p[2]);
+    const flat = C[gKey][1] === 'flatfish', rise = flat && swim ? 0.5 - 0.5 * Math.cos(gt * 0.9) : 0;   // 넙치는 떴다 가라앉았다 하며 난다
+    cur.root.position.set(p[0], flat ? rise * critR * 1.1 : swim && cur.canSwim ? cur.rad * 0.01 * 0.6 : 0, p[2]);
     cur.root.rotation.y = moving ? tang + (cur.sideways && !swim ? Math.PI / 2 : 0) + (cur.jet && swim ? Math.PI : 0) : 0.4;
-    cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: moving ? tang : 0, floorY: 0 }, dt);
+    cur.anim(gt, { walk: walk ? 1 : 0, swim: swim && cur.canSwim ? 1 : 0, startle: mode === 'startle' ? 1 : 0, water, dist, heading: moving ? tang : 0, floorY: 0, bed: flat ? 1 - Math.min(1, rise * 4) : 0 }, dt);
   }
   if (cur) {
     const moving = mode === 'walk' || mode === 'swim';

@@ -2,7 +2,7 @@
 /**
  * 살림 창 점검(410(3)) — 사용자 리포트 「넙치가 바닥을 뚫고 · 입 뻐끔뻐끔 안 하는데 · 뿔소라 눌렀을 때 너무 크게」를 숫자로 지킨다. 약 40초.
  *
- *   NODE_PATH=/opt/node-tools/node_modules node tools/live_well_audit.cjs [생물]
+ *   NODE_PATH=/opt/node-tools/node_modules node tools/live_well_audit.cjs [생물|-] [난수 씨]
  *
  *  - 뚫기: 30초 동안(5초마다 놀래킨다) 몸 칸이 통 바닥 · 벽 밖으로 나간 깊이(2cm 아래이고, 1cm 넘게 나간 때가 30초에 1초 아래 — 놀라 벽을 치는 순간만. 눕힌 그물 통발은 그물이 처지니 깊이만 · 놀란 문어의 무른 팔은 2.5cm)
  *  - 숨: 아래턱이 벌어졌다 닫히는가(10초에 4번 넘게) · 가슴지느러미가 젓는 각(25° 넘게)
@@ -11,9 +11,9 @@
  */
 const { runJobs } = require('./lib_trap_page.cjs');
 
-function live([kind, form, list]) {
+function live([kind, form, list, seed]) {
   const { C, artOf, THREE: T, createLiveWell3d, createLiveWell, TRAITS, spec } = window.__K, dt = 1 / 12;
-  let s = 7919; const real = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  let s = 7919 * seed; const real = Math.random; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const sim = createLiveWell(kind, { seaC: 18, airC: 21, sun: 0, waveM: 0.3 }); sim.S.bubbler = true; sim.S.depth = 1;
   const eng = createLiveWell3d({ THREE: T, w: 320, h: 220, kind, form, artOf, traitsOf: (id) => TRAITS[id] });
   const ks = list.split(','), fs = ks.map((k) => sim.add(C[k].id, { kind: C[k].kind, cm: C[k].cm, g: C[k].g, vigor: 90 }));
@@ -34,9 +34,9 @@ function live([kind, form, list]) {
 }
 
 (async () => {
-  const only = process.argv[2], jobs = [['bakkan', undefined, 'flat,crab,turbo'], ['bakkan', undefined, 'gam,woo,file'], ['bakkan', undefined, 'aji,nor,octo'], ['net', undefined, 'flat,gam,cut'], ['net', 'float', 'woo,file,aji'], ['trap', undefined, 'flat,nor,eel'], ['trap', 'hang', 'gam,flat,turbo']].filter((j) => !only || j[2].includes(only)); let bad = 0;
+  const only = process.argv[2] === '-' ? '' : process.argv[2], seed = +(process.argv[3] || 1), jobs = [['bakkan', undefined, 'flat,crab,turbo'], ['bakkan', undefined, 'gam,woo,file'], ['bakkan', undefined, 'aji,nor,octo'], ['net', undefined, 'flat,gam,cut'], ['net', 'float', 'woo,file,aji'], ['trap', undefined, 'flat,nor,eel'], ['trap', 'hang', 'gam,flat,turbo']].filter((j) => !only || j[2].includes(only)); let bad = 0;
   await runJobs(jobs, async (p, j) => {
-    for (const r of await p.evaluate(live, j)) {
+    for (const r of await p.evaluate(live, [...Object.assign(Array(3), j), seed])) {
       const why = [], fish = ['gam', 'woo', 'file', 'aji', 'nor', 'flat'].includes(r.k);
       if (r.deep > (r.k === 'octo' ? 2.5 : 2) || (r.long > 4 && r.k !== 'octo' && !(j[0] === 'trap' && !j[1]))) why.push('통을 뚫음'); if (fish && r.gulps < 12) why.push('입을 뻐끔거리지 않음'); if (fish && r.k !== 'flat' && !((r.fin[1] - r.fin[0]) * 57.3 > 25)) why.push('가슴지느러미가 젓지 않음');
       if (!(r.share > 0.25 && r.share < 0.95)) why.push('집어 든 크기');

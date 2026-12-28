@@ -3,14 +3,14 @@
  * @description 410 — 3D 살림 창(바칸 · 망태기 · 통발). 생물 몸은 통발 창과 같은 복셀(voxCreatures) · 그릇 안쪽 모양도 같은 방식(거리 장)이다.
  *
  * 움직임(스킬 creature-motion — 자리와 자세를 같은 12박자에):
- *  - 물고기: 머리 앞 거리만큼만 나아가고, 제자리에서 돌면 돈 만큼 간 거리로 쳐 몸이 머리를 따라 휜다. 등뼈 점마다 벽 · 물낯 · 다른 고기에서 밀려난다
- *  - 기력: 넉넉하면 천천히 돌고, 지치면 바닥에 가만히, 위태하면 중심을 잃고 기운다. 산소가 모자라면 물낯에 입을 대고 헐떡인다
- *  - 죽으면 배를 뒤집고 뜬다 — 부레 없는 고기(넙치 · 쥐노래미)는 가라앉아 옆으로 눕는다
+ *  - 물고기 · 넙치 · 갑오징어는 `swimBodies.mjs`가 헤엄친다
  *  - 게 · 문어는 바닥을 걷고(발 박기 legGait · 빨판), 벽에 닿은 마디는 접힌다. 장어는 머리가 낸 길을 몸이 밟는다
  */
 import { createCreatureFactory } from './voxCreatures.mjs';
 import { holdFrame } from './holdFrame.mjs';
 import { makeColliderRig } from './creatureCollide.mjs';
+import { SEA_LIGHT, createSeaKit } from './seaKit.mjs';
+import { createSwimBodies } from './swimBodies.mjs';
 import { makeTrapSpace } from './trapSpace.mjs';
 
 const HZ = 12, TAU = Math.PI * 2;
@@ -61,10 +61,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 12);
   const sea = kind !== 'bakkan';
   const world = new THREE.Group(); scene.add(world);
-  const hemi = new THREE.HemisphereLight(sea ? 0xbfe4ea : 0xe6eef2, sea ? 0x24424a : 0x5a5a50, sea ? 0.95 : 0.76); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(sea ? SEA_LIGHT.sky : 0xe6eef2, sea ? SEA_LIGHT.ground : 0x5a5a50, sea ? SEA_LIGHT.power : 0.76); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dc, 0.62); sun.position.set(0.5, 1.5, 0.7); scene.add(sun);
-  if (sea) scene.background = new THREE.Color(0xaed3d4);
-  if (sea) scene.fog = new THREE.Fog(0x2c6470, 1.6, 4.2);
+  if (sea) scene.background = new THREE.Color(SEA_LIGHT.clear);
+  if (sea) scene.fog = new THREE.Fog(SEA_LIGHT.fog, 1.6, 4.2);
   /** 누운 통발인가(바닥이 휘어 있다) · 세운 통발인가 */
   const lying = kind === 'trap' && !form, upright = kind === 'trap' && !!form;
   const SP = vesselSpace(kind, form);
@@ -73,27 +73,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const factory = createCreatureFactory({ THREE, artOf });
 
   // ── 그림 도우미 ──
-  const near = (t) => { t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
-  const cv = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
-  const solid = (c) => new THREE.MeshLambertMaterial({ color: c });
-  const noise = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const add = (m, x = 0, y = 0, z = 0, p = world) => { m.position.set(x, y, z); p.add(m); return m; };
-  const rod = (a, b, r, mat, p = world) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), l = A.distanceTo(B), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, l, 5), mat); m.position.copy(A).lerp(B, 0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.sub(A).normalize()); p.add(m); return m; };
-  const grid = (col, step, size = 32) => { const c = cv(size, size), x = c.getContext('2d'); x.fillStyle = col; for (let i = 0; i < size; i += step) { x.fillRect(i, 0, 1, size); x.fillRect(0, i, size, 1); } const t = near(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
-  /** 물결 무늬 — 밝은 선이 얽히며 흐른다(물낯 · 바닥 빛) */
-  function waves(size, px) {
-    const c = cv(size, size), x = c.getContext('2d'), t = near(new THREE.CanvasTexture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    return { tex: t, draw(time, base, line, a, amp = 1) {
-      x.clearRect(0, 0, size, size); if (base) { x.fillStyle = base; x.fillRect(0, 0, size, size); }
-      x.fillStyle = line; const k = TAU / size;
-      for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-        const u = i * k * px, v = j * k * px;
-        const f = Math.sin(u + Math.sin(v * 2 + time * 0.9) * 1.1 + time * 0.5) + Math.sin(v * 1 - Math.sin(u * 1 - time * 0.7) * 1.3 - time * 0.4);
-        if (Math.abs(f) < a * amp) x.fillRect(i, j, 1, 1);
-      }
-      t.needsUpdate = true;
-    } };
-  }
+  const kit = createSeaKit(THREE, world), { near, cv, solid, noise, add, rod, grid, waves } = kit;
   const floorW = waves(64, 2), surfW = waves(64, 2);
 
   // ── 그릇 그림 ──
@@ -148,30 +128,11 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     caustic = flat(P, 0.0012, new THREE.MeshBasicMaterial({ map: floorW.tex, transparent: true, depthWrite: false, opacity: 0.5 })); caustic.renderOrder = 1;
     inkBox = wallStrip(P, 0.001, 1, true, new THREE.MeshBasicMaterial({ color: 0x5f98a6, transparent: true, opacity: 0.12, depthWrite: false })); inkBox.renderOrder = 4;
   } else {
-    // 물속 배경 — 둘레 통(위는 밝고 아래로 어둡다 · 뒤쪽은 테트라포드 그늘)
-    const bw = 256, bh = 128, c = cv(bw, bh), x = c.getContext('2d'), ramp = ['#9fd0cf', '#7cbabf', '#5aa0aa', '#438894', '#34727f', '#2a5f6c', '#224f5b', '#1c424d'];
-    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const f = j / bh * (ramp.length - 1), k = Math.floor(f), d = f - k > ((i + j) % 2 ? 0.75 : 0.35) ? 1 : 0; x.fillStyle = ramp[Math.min(ramp.length - 1, k + d)]; x.fillRect(i, j, 1, 1); }
-    // 테트라포드 — 뿔 넷 덩이
-    const blob = (cx, cy, r, col) => { x.fillStyle = col; for (let a = 0; a < 4; a++) { const an = a * TAU / 4 + noise(cx, cy) * 3; for (let q = 0; q < r; q++) { const ww = Math.round(r * 0.42 * (1 - q / r * 0.35)); x.fillRect(Math.round(cx + Math.cos(an) * q - ww / 2), Math.round(cy + Math.sin(an) * q - ww / 2), ww, ww); } } };
-    for (let q = 0; q < 34; q++) blob(noise(q, 1) * bw, 26 + noise(q, 2) * 96 + 6, 12 + noise(q, 3) * 8, q % 3 ? '#2f6570' : '#28596a');
-    for (let q = 0; q < 16; q++) blob(noise(q, 7) * bw, 78 + noise(q, 8) * 48, 14 + noise(q, 9) * 9, q % 2 ? '#1d4650' : '#214e58');
-    const t = near(new THREE.CanvasTexture(c)); t.wrapS = THREE.RepeatWrapping; t.repeat.set(2, 1);
-    const bg = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 2.4, 40, 1, true), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false })); world.add(bg); world.userData.bg = bg;
-    const deep = new THREE.Mesh(new THREE.CircleGeometry(2.6, 40), new THREE.MeshBasicMaterial({ color: 0x1c424d, fog: false })); deep.rotation.x = -Math.PI / 2; deep.position.y = -1.2; bg.add(deep);
+    const backdrop = kit.backdrop(); world.userData.bg = backdrop;
     /** 위에 보이는 물낯과 하늘 */
-    const seaTop = () => {
-      const sm = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), new THREE.MeshBasicMaterial({ map: surfW.tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); surfW.tex.repeat.set(6, 6); sm.rotation.x = -Math.PI / 2; world.add(sm); surface = sm; surface.renderOrder = 5;
-      const sky = add(new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 1.6, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd6da, side: THREE.BackSide, fog: false }))); world.userData.sky = sky;
-    };
+    const seaTop = () => { const t = kit.seaTop(surfW); surface = t.surface; world.userData.sky = t.sky; };
     /** 모래 바닥과 돌 */
-    const seabed = () => {
-      const c2 = cv(64, 64), y = c2.getContext('2d');
-      for (let i = 0; i < 64; i++) for (let j = 0; j < 64; j++) { const n = noise(i, j), b = noise(i >> 2, j >> 2), rip = Math.sin((j + Math.sin(i * 0.2) * 2) * 0.8) > 0.55; const v = (rip ? 14 : 0) + (n > 0.9 ? 16 : n < 0.08 ? -18 : 0) + (b > 0.8 ? -8 : 0); y.fillStyle = `rgb(${132 + v},${138 + v},${112 + v})`; y.fillRect(i, j, 1, 1); }
-      const st = near(new THREE.CanvasTexture(c2)); st.wrapS = st.wrapT = THREE.RepeatWrapping; st.repeat.set(9, 9);
-      add(new THREE.Mesh(new THREE.CircleGeometry(2.58, 40), new THREE.MeshLambertMaterial({ map: st })), 0, -0.012, 0).rotation.x = -Math.PI / 2;
-      caustic = add(new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ map: floorW.tex, transparent: true, depthWrite: false, opacity: 0.35 })), 0, -0.01, 0); caustic.rotation.x = -Math.PI / 2; floorW.tex.repeat.set(9, 9); caustic.renderOrder = 1;
-      for (let q = 0; q < 26; q++) { const a = noise(q, 20) * TAU, r = 0.5 + noise(q, 21) * 1.6, s = 0.03 + noise(q, 22) * 0.12; const m = add(new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), solid([0x5c6a62, 0x6b7568, 0x4c5b58][q % 3])), Math.cos(a) * r, s * 0.25, Math.sin(a) * r); m.rotation.set(q, q * 2, 0); }
-    };
+    const seabed = () => { caustic = kit.seabed(floorW); };
     /** 방파제 옆벽 — 뒤에 선 콘크리트. 물낯 둘레는 따개비 · 아래는 해조(뒤에서 보면 비친다) */
     const quay = () => {
       const qw = 128, qh = 96, c2 = cv(qw, qh), y = c2.getContext('2d');
@@ -256,8 +217,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   }
   if (bare) { scene.background = scene.fog = null; renderer.setClearColor(0, 0); for (const m of world.children) if (m.geometry?.parameters?.width >= 2 || m === world.userData.bg || m === world.userData.sky) m.visible = false; }
   // 떠다니는 티(물속) · 먹물 알갱이
-  const speck = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.004, 0.004), new THREE.MeshBasicMaterial({ color: 0xd8ece8, transparent: true, opacity: 0.55, fog: false }), sea && !bare ? 46 : 0);
-  const spk = Array.from({ length: sea && !bare ? 46 : 0 }, () => [(rng() - 0.5) * 1.6, rng() * 1.0, (rng() - 0.5) * 1.2, rng() * TAU]); world.add(speck);
+  const motes = sea && !bare ? kit.motes(46, rng) : null;
   const NB = 26; bubbleG = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.85 }), NB); bubbleG.renderOrder = 4; world.add(bubbleG);
   for (let i = 0; i < NB; i++) bubbles.push({ y: rng(), p: rng() * TAU, s: 0.0035 + rng() * 0.0045, v: 0.13 + rng() * 0.09 });
   const inkN = 150, inkG = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.012, 0.012), new THREE.MeshBasicMaterial({ color: 0x141012, transparent: true, opacity: 0.85 }), inkN); inkG.renderOrder = 4; inkG.count = 0; world.add(inkG);
@@ -274,132 +234,22 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const col = new THREE.Color();
     c.root.traverse((m) => { if (!m.isInstancedMesh || !m.userData.cells) return; m.userData.cells.forEach(([i, j, k, hex], n) => { const a = noise(i >> 2, (j >> 2) + (k > 0 ? 40 : 0)) + noise(i, j + k * 0.3) * 0.12; m.setColorAt(n, a < lv * 0.045 ? RAW[(i + j) % 3 < 0 ? 0 : (i + j) % 3] : col.setHex(hex)); }); m.instanceColor.needsUpdate = true; });
   }
-  function freeSpot(r, y) { for (let q = 0; q < 60; q++) { const x = (rng() * 2 - 1) * SP.box[0], z = (rng() * 2 - 1) * SP.box[1]; if (SP.sdf(x, y, z) > r) return [x, z]; } return [0, 0]; }
+  const swim = createSwimBodies({ THREE, SP, rng, bodies: crit, trough: lying, roof: upright ? TRAP_H : 9, floorAt: (x, z) => floorAt(x, z), onDie: dieBody,
+    ground: function* (me) { for (const o of crit.values()) if (o !== me && o.r && !o.f.eaten) yield { x: o.node.position.x, z: o.node.position.z, r: o.r }; },
+    ceil: () => Math.min(SP.waterY, lying ? 0.36 : upright ? TRAP_H - 0.02 : 9) }), { freeSpot } = swim;
   function addCreature(f, spec) {
     const vox = factory.build({ id: spec.id, isFish: spec.isFish, sizeCm: f.cm, sex: spec.sex, artKey: spec.art, stepHz: 0 });
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
-    const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, wp: null, startle: 0, roll: 0, pitch: 0, rollSeed: rng() < 0.5 ? -1 : 1, scrapeLv: 0, len: f.cm / 100, pts: [] };
-    if (c.kind === 'fish') { c.bottom = !!(vox.halfDepth && vox.lie && spec.flat); c.hd = vox.halfDepth * 0.01; c.ht = vox.halfThick * 0.01; c.keel = c.bottom ? c.ht : Math.max(c.hd, vox.keel * 0.01); const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); if (c.bottom) c.r = c.len * 0.3; const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
-    else if (c.kind === 'cuttle') { c.hd = f.cm * 0.0018; c.ht = f.cm * 0.0032; node.position.set(...freeSpot(0.06, 0.08).flatMap((q, i) => (i ? [0.09, q] : [q]))); }
+    const c = { f, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, startle: 0, scrapeLv: 0, len: f.cm / 100 };
+    if (c.kind === 'fish' || c.kind === 'cuttle') swim.init(c, spec.flat);
+    if (c.kind === 'fish') { const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); const [x, z] = c.bottom ? roomy(c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
+    else if (c.kind === 'cuttle') { node.position.set(...freeSpot(0.06, 0.08).flatMap((q, i) => (i ? [0.09, q] : [q]))); }
     else if (c.kind === 'eel') initEel(c);
     else { const r = c.kind === 'crab' ? f.cm * 0.0068 : c.kind === 'octopus' ? f.cm * 0.006 : f.cm * 0.005; c.r = r; const [x, z] = roomy(r); node.position.set(x, floorAt(x, z), z); try { if (c.kind !== 'snail') c.rig = makeColliderRig(THREE, vox, { stateful: vox.armRoots != null }); } catch { c.rig = null; } }
     crit.set(f.uid, c); tickOne(c, 1 / HZ, {}); return c;
   }
   const floorAt = (x, z) => (lying ? Math.max(0.006, 0.2 - Math.sqrt(Math.max(0, 0.194 ** 2 - z * z))) : 0.001);
-  const turnTo = (c, want, rate, dt) => { const d = wrap(want - c.h), s = clamp(d, -rate * dt, rate * dt); c.h += s; return Math.abs(s); };
-
-  // ── 물고기 ──
-  /** 그 자리에서 가장 가까운 다른 고기 몸까지(같은 높이만) — 앞에 누가 있으면 멈추고 돈다 */
-  function othersAt(c, x, y, z) {
-    let d = 9; for (const o of crit.values()) { if (o === c || o.bottom || o.hold || !o.hd) continue; for (const q of o.pts) if (Math.abs(q.y - y) < (o.hd + c.hd) * 0.8) d = Math.min(d, Math.hypot(q.x - x, q.z - z) - o.ht - c.ht * 0.6); }
-    return d;
-  }
-  function fishStep(c, dt, S) {
-    const f = c.f, T = c.T, p = c.node.position, L = c.len, top = SP.waterY;
-    if (f.dead) return deadFish(c, dt);
-    const vig = f.vigor, gasp = S.o2 != null && S.o2 < T.o2 * 1.3 && top < 5, weak = clamp((28 - vig) / 28, 0, 1), tired = clamp((55 - vig) / 40, 0, 1);
-    c.startle = Math.max(0, c.startle - dt * 1.6);
-    c.timer -= dt;
-    if (c.timer <= 0 || !c.wp) {
-      c.timer = (1.5 + rng() * 4) * (1 + tired);
-      const deep = c.bottom ? 0 : clamp(c.hd * 1.05 + (T.bladder ? rng() ** 1.4 : rng() ** 3 * 0.5) * Math.max(0, Math.min(top, lying ? 0.36 : upright ? TRAP_H - 0.02 : top) - c.hd * 2.2) * (1 - tired * 0.8), c.keel, Math.max(c.keel, top - c.hd));
-      const [x, z] = freeSpot(c.bottom ? c.hd : c.ht + 0.02, Math.max(0.04, deep)); c.wp = { x, y: deep, z };
-      c.glide = rng() < 0.45 + tired * 0.4 ? 0 : 0.5 + rng() * 0.5;   // 0 = 제자리에 떠 있기
-      c.lookA = rng() * TAU;
-    }
-    let yT = c.wp.y, pitchT = 0;
-    if (gasp && !c.bottom) { yT = top - c.hd * 0.55; pitchT = -0.5; }   // 물낯에 입을 대고 헐떡인다
-    // 앞이 막혔나 — 머리 앞을 내다본다
-    const nose = L * 0.47, sx = Math.sin(c.h), sz = Math.cos(c.h), y = Math.max(0.03, p.y);
-    let ahead = SP.sdf(p.x + sx * (nose + 0.03), y, p.z + sz * (nose + 0.03));
-    ahead = Math.min(ahead, othersAt(c, p.x + sx * (nose + 0.02), y, p.z + sz * (nose + 0.02)));
-    let want = Math.atan2(c.wp.x - p.x, c.wp.z - p.z), dw = Math.hypot(c.wp.x - p.x, c.wp.z - p.z);
-    if (!c.glide && !c.startle) want = c.h + wrap(c.lookA - c.h) * 0.3 * (dw > 0 ? 1 : 0);
-    if (ahead < 0.012) {   // 벽 앞 — 넓은 쪽으로 돈다
-      const see = (a) => { const x = p.x + Math.sin(c.h + a) * nose, z = p.z + Math.cos(c.h + a) * nose; return Math.min(SP.sdf(x, y, z), othersAt(c, x, y, z)); }, l = see(0.9), r = see(-0.9);
-      if (!c.side || Math.abs(l - r) > 0.03) c.side = l > r ? 1 : -1;
-      want = c.h + c.side * 1.2;
-    } else if (ahead > 0.05) c.side = 0;
-    const turned = turnTo(c, want, (0.55 + c.startle * 6) * (1 - weak * 0.6), dt);
-    let vT = (c.glide * 0.32 * (1 - tired * 0.6) + c.startle * 2.4) * L * clamp((ahead + 0.02) * 12, 0, 1);
-    if (c.bottom) for (const o of crit.values()) if (o !== c && o.r && !o.f.eaten) { const q = o.node.position, n = Math.hypot(q.x - p.x - Math.sin(c.h) * 0.03, q.z - p.z - Math.cos(c.h) * 0.03); if (n < c.r + o.r && n < Math.hypot(q.x - p.x, q.z - p.z)) vT = 0; }
-    c.v += (vT - c.v) * (1 - Math.exp(-dt * (c.startle > 0.1 ? 9 : 2.2)));
-    p.x += Math.sin(c.h) * c.v * dt; p.z += Math.cos(c.h) * c.v * dt;
-    if (c.bottom) yT = restY(c);
-    p.y += clamp(yT - p.y, -0.05 * dt * (1 + c.startle * 4), 0.05 * dt * (1 + c.startle * 4));
-    if (weak > 0 && !c.bottom) p.y += Math.sin(c.t * 0.9) * 0.0006 * weak;
-    c.dist += (c.v * dt + turned * L * 0.28) * 100;   // 제자리에서 돈 몫도 간 거리로 — 몸이 머리를 따라 휜다
-    // 중심 — 위태하면 옆으로 기울었다 바로 섰다 한다
-    const rollT = c.bottom ? 0 : c.rollSeed * weak * (0.75 + 0.55 * Math.sin(c.t * 0.7)) + tired * 0.12 * Math.sin(c.t * 1.1) - clamp(wrap(want - c.h), -1, 1) * 0.1;
-    c.roll += (rollT - c.roll) * (1 - Math.exp(-dt * 2)); c.pitch += ((c.bottom ? 0 : pitchT + tired * 0.1) - c.pitch) * (1 - Math.exp(-dt * 1.6));
-    pose(c, dt, { swim: clamp(c.v / (L * 0.7), 0, 1), startle: clamp(c.startle * 0.7 + (gasp ? 0.18 : 0), 0, 1), gasp: gasp ? 1 : c.startle * 0.4, breath: breathHz(S.tempC, gasp) });
-  }
-  /** 숨 빠르기(1초에 몇 번) — 물이 10도 더우면 두 배 · 산소가 모자라면 더 빠르게 */
-  const breathHz = (tempC, gasp) => clamp(0.9 * 2 ** (((tempC ?? 18) - 18) / 10) + (gasp ? 0.9 : 0), 0.4, 2.6);
-  /** 바닥 고기가 눕는 높이 — 눕힌 통발은 바닥이 둥글어 몸 가장자리가 걸치는 높이에 뜬다 */
-  const restY = (c) => (lying ? floorAt(0, Math.min(0.17, Math.abs(c.node.position.z) + c.len * 0.42 * Math.abs(Math.cos(c.h)) + c.hd * Math.abs(Math.sin(c.h)))) : 0);
-  function pose(c, dt, m) {
-    // 가슴지느러미가 벽을 뚫지 않게 — 양옆 벽까지 남은 틈(cm)
-    const vox = c.vox, p = c.node.position, gx = Math.sin(c.h) * c.len * 0.2, gz = Math.cos(c.h) * c.len * 0.2, y = Math.max(0.03, p.y), gap = (sd) => Math.max(0, SP.sdf(p.x + gx + sd * Math.cos(c.h) * c.ht, y, p.z + gz - sd * Math.sin(c.h) * c.ht)) * 100;
-    vox.anim(c.t, { walk: 0, swim: 0, startle: 0, water: 1, dist: c.dist, heading: c.h, bed: c.bottom, room: c.bottom ? null : [gap(1), gap(-1)], ...m }, dt);
-    c.root.position.y = c.bottom ? 0 : -(vox.lie?.position.y ?? 0) * 0.01;
-    c.node.rotation.set(c.pitch, c.h, c.roll);
-  }
-  function deadFish(c, dt) {
-    const p = c.node.position, float = c.T.bladder && !c.bottom && SP.waterY < 5;
-    if (!c.deadT) { c.deadT = 0; dieBody(c); }
-    c.deadT += dt;
-    if (c.bottom) { pose(c, dt, { dead: true }); return; }
-    const rT = float ? c.rollSeed * (Math.PI - 0.25) : c.rollSeed * Math.PI / 2;
-    c.roll += clamp(rT - c.roll, -0.9 * dt, 0.9 * dt); c.pitch += (0 - c.pitch) * dt;
-    const yT = float ? SP.waterY - c.hd * 0.55 + Math.sin(c.t * 1.2) * 0.002 : lerp(c.hd, c.ht, Math.abs(c.roll) / (Math.PI / 2)) + (lying ? 0.03 : 0);
-    if (c.deadT > 1) p.y += clamp(yT - p.y, -0.04 * dt, 0.03 * dt);
-    if (float) c.h += Math.sin(c.t * 0.13 + c.rollSeed) * 0.02 * dt;
-    if (c.vox.joints) for (const j of c.vox.joints) j.rotation.y *= Math.exp(-dt * 0.8);   // 굳으며 펴진다
-    c.root.position.y = -(c.vox.lie?.position.y ?? 0) * 0.01; c.node.rotation.set(c.pitch, c.h, c.roll);
-  }
-  /** 등뼈 점(세상 자리) — 주둥이 · 마디 */
-  function spine(c) {
-    c.node.updateMatrixWorld(true); const P = c.pts; let n = 0; const put = (o) => { (P[n] ??= new THREE.Vector3()).setFromMatrixPosition(o.matrixWorld); n++; };
-    if (c.vox.joints && c.kind === 'fish') { put(c.vox.joints[0].parent); for (const j of c.vox.joints) put(j); } else { for (let q = 0; q < 3; q++) { const o = (q - 0.9) * c.len * 0.42; (P[n] ??= new THREE.Vector3()).set(c.node.position.x + Math.sin(c.h) * o, c.node.position.y, c.node.position.z + Math.cos(c.h) * o); n++; } }
-    P.length = n; return P;
-  }
-  const wide = (i, n) => (i === 0 ? 0.35 : i === n - 1 ? 0.25 : 1);
-  /** 벽 · 바닥 · 물낯 · 서로에게서 밀려난다 */
-  function separate(list) {
-    for (const c of list) { c.spun = 0; spine(c); }
-    for (let it = 0; it < 5; it++) {
-      for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
-        const A = list[a], B = list[b]; if (A.bottom || B.bottom) continue;
-        const ra = Math.abs(Math.sin(A.roll)), rb = Math.abs(Math.sin(B.roll)), PA = A.pts, PB = B.pts; let n = 0, bx = 0, by = 0, bz = 0, deep = 0;
-        PA.forEach((q, i) => PB.forEach((s, j) => {
-          const wa = wide(i, PA.length), wb = wide(j, PB.length), hh = lerp(A.ht, A.hd, ra) * wa + lerp(B.ht, B.hd, rb) * wb + 0.006, hv = (lerp(A.hd, A.ht, ra) * wa + lerp(B.hd, B.ht, rb) * wb) * 0.85;
-          const dx = q.x - s.x, dy = q.y - s.y, dz = q.z - s.z, dh = Math.hypot(dx, dz); if (dh >= hh || Math.abs(dy) >= hv) return;
-          const oh = hh - dh, ov = hv - Math.abs(dy), m = Math.min(oh, ov); n++; deep = Math.max(deep, m);
-          if (oh < ov) { const x = dx / (dh || 1) * oh, z = dz / (dh || 1) * oh; bx += x; bz += z; } else by += (dy >= 0 ? 1 : -1) * ov;
-        }));
-        if (!n) continue;
-        const k = 0.5 / n, mv = (c, sg) => { c.node.position.x += bx * k * sg; c.node.position.y += by * k * sg; c.node.position.z += bz * k * sg; for (const q of c.pts) { q.x += bx * k * sg; q.y += by * k * sg; q.z += bz * k * sg; } };
-        mv(A, 1); mv(B, -1);
-        // 엇갈려 포개진 몸은 나란히 돌며 벌어진다(통에 찬 고기가 한 방향으로 눕는 모양)
-        if (it === 0 && deep > 0.004) { let d = wrap(B.h - A.h); if (Math.abs(d) > Math.PI / 2) d = wrap(d + Math.PI); const t = clamp(d, -0.05, 0.05); if (!A.f.dead) { A.h += t; A.spun += t; } if (!B.f.dead) { B.h -= t; B.spun -= t; } const up = A.node.position.y >= B.node.position.y ? 1 : -1; if (A.wp && B.wp) { A.wp.y = clamp(A.wp.y + up * 0.004, A.hd, Math.max(A.hd, Math.min(SP.waterY, 0.34) - A.hd)); B.wp.y = clamp(B.wp.y - up * 0.004, B.hd, Math.max(B.hd, Math.min(SP.waterY, 0.34) - B.hd)); } }
-      }
-      for (const c of list) {
-        if (c.hold) continue;
-        const P = spine(c), rl = c.bottom ? 1 : Math.abs(Math.sin(c.roll)); let px = 0, py = 0, pz = 0, tw = 0;
-        P.forEach((q, i) => {
-          const w = wide(i, P.length), hv = lerp(c.hd, c.ht, rl) * w, hh = lerp(c.ht, c.hd, rl) * w; if (c.bottom) q.y = lying ? 0.2 : 0.1; else if (q.y < 0.001) q.y = 0.001;   // 바닥 고기는 벽만 본다(누운 높이는 restY)
-          SP.normal(q.x, q.y, q.z, false, nrm); const r = Math.abs(nrm.y) * hv + Math.sqrt(Math.max(0, 1 - nrm.y * nrm.y)) * hh, d = r - SP.sdf(q.x, q.y, q.z);
-          if (d > 0) { const kx = nrm.x * d, ky = nrm.y * d, kz = nrm.z * d; if (Math.abs(kx) > Math.abs(px)) px = kx; if (Math.abs(ky) > Math.abs(py)) py = ky; if (Math.abs(kz) > Math.abs(pz)) pz = kz; const ax = q.x - c.node.position.x, az = q.z - c.node.position.z; tw += (az * kx - ax * kz) / (c.len * c.len * 0.4); }
-          if (c.bottom) return;
-          const fy = lerp(c.keel * (i ? 1 : 0.5), c.ht * w, rl) - q.y; if (fy > py) py = fy;   // 지느러미 끝까지 바닥 위
-          if (SP.waterY < 5) { const over = q.y + hv * 0.5 - SP.waterY; if (over > 0 && py <= 0) py = Math.min(py, -over); }
-        });
-        if (c.bottom) py = 0; c.node.position.x += px; c.node.position.y += py; c.node.position.z += pz; const dh = clamp(tw, -0.1 - c.spun, 0.1 - c.spun); c.spun += dh; c.h += dh; c.node.rotation.y = c.h;
-      }
-    }
-  }
 
   // ── 바닥을 걷는 것 ──
   /** 빨판이 붙을 자리는 통 안쪽 면까지만(세상 자리) — 넘기지 않으면 문어가 벽 너머를 짚어 팔이 통을 뚫었다 */
@@ -433,6 +283,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const walking = c.v > 0.002;
     c.vox.anim(c.t, { walk: walking ? 1 : 0, swim: 0, startle: clamp(c.startle, 0, 1), water: 1, dist: c.dist, heading: c.h, floorY: p.y, grip: oct && !walking, coil: oct ? 0.5 : 0, surface: oct ? inside : undefined }, dt);
     if (c.rig) c.rig.solveLimbs(SP, world, false, null, oct ? 8 : 2, oct ? 0 : 0.35);   // 문어 팔은 늦추지 않는다 — 늦춘 몫만큼 벽 밖에 남았다
+    if (oct) for (let k = 0; k < 2 && c.rig?.bodyPush(SP, world, false, nrm); k++) { p.x += clamp(nrm.x, -0.01, 0.01); p.z += clamp(nrm.z, -0.01, 0.01); c.node.updateMatrixWorld(true); }   // 뒤로 길게 뻗은 몸통이 벽에 박히지 않게
   }
   function eatStep(c) {   // 먹힌 게 — 문어 몸 밑에 깔렸다가 빈 껍데기만 남는다
     const by = crit.get(c.f.by); if (by && by.f.fed > 0) { c.node.position.x += (by.node.position.x - c.node.position.x) * 0.3; c.node.position.z += (by.node.position.z - c.node.position.z) * 0.3; }
@@ -461,18 +312,9 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const v = ((c.go ? 0.05 : 0) + c.startle * 0.2) * clamp(c.f.vigor / 60, 0.25, 1) * ([...crit.values()].some((o) => { const [x, z] = eelPath(c.s + 0.045); return o.r && !o.f.eaten && Math.hypot(o.node.position.x - x, o.node.position.z - z) < o.r + 0.02; }) ? 0 : 1); c.v += (v - c.v) * (1 - Math.exp(-dt * 3));
     c.s += c.v * dt; c.dist += c.v * dt * 100; eelPut(c, dt, { walk: c.v > 0.004 ? 1 : 0, startle: c.startle * (lying ? 0.15 : 0.5) });
   }
-  // ── 갑오징어 — 떠서 지느러미로 천천히, 놀라면 뒤로 ──
-  function cuttleStep(c, dt, S) {
-    const p = c.node.position; if (c.f.dead) { if (!c.deadT) { c.deadT = 1; dieBody(c); } p.y += clamp(SP.waterY < 5 ? SP.waterY - 0.02 - p.y : 0.03 - p.y, -0.02 * dt, 0.02 * dt); c.roll += (2.7 - c.roll) * dt * 0.5; c.node.rotation.set(0, c.h, c.roll); return; }
-    c.startle = Math.max(0, c.startle - dt * 0.8); c.timer -= dt; if (c.timer <= 0) { c.timer = 2 + rng() * 3; const [x, z] = freeSpot(0.09, 0.08); c.wp = { x, z, y: 0.07 + rng() * 0.05 }; }
-    c.wp ??= { x: 0, y: 0.09, z: 0 }; const back = c.startle > 0.1, want = Math.atan2(c.wp.x - p.x, c.wp.z - p.z); turnTo(c, want, 0.8, dt);
-    const dir = back ? -1 : 1, nose = c.len * 0.75, room = SP.sdf(p.x + Math.sin(c.h) * nose * dir, 0.08, p.z + Math.cos(c.h) * nose * dir), v = clamp(room * 6, 0, 1) * (back ? 0.3 : 0.035); c.v += (v * dir - c.v) * (1 - Math.exp(-dt * 4));
-    p.x += Math.sin(c.h) * c.v * dt; p.z += Math.cos(c.h) * c.v * dt; p.y += clamp(Math.min(c.wp.y, SP.waterY - 0.05) - p.y, -0.03 * dt, 0.03 * dt);
-    c.vox.anim(c.t, { walk: 0, swim: 0.35 + c.startle * 0.6, startle: c.startle, water: 1 }, dt); c.root.position.y = -0.024 * (c.f.cm / 16); c.node.rotation.set(0, c.h, 0);
-  }
   function tickOne(c, dt, S) {
     c.t += dt; if (c.hold) return;
-    if (c.kind === 'fish') fishStep(c, dt, S); else if (c.kind === 'eel') eelStep(c, dt); else if (c.kind === 'cuttle') cuttleStep(c, dt, S); else { crawlStep(c, dt, S); if (c.f.eaten) eatStep(c); }
+    if (c.kind === 'fish' || c.kind === 'cuttle') swim.step(c, dt, S); else if (c.kind === 'eel') eelStep(c, dt); else { crawlStep(c, dt, S); if (c.f.eaten) eatStep(c); }
     if (c.f.skin != null && !c.T.shell && c.kind !== 'cuttle' && c.kind !== 'octopus') scrape(c, c.f.skin);
   }
 
@@ -503,7 +345,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const holdS = new THREE.Scene(), holdG = new THREE.Group(); holdS.add(holdG); holdS.add(new THREE.HemisphereLight(0xeef4f6, 0x4a463c, 0.95)); { const s2 = new THREE.DirectionalLight(0xfff2dc, 0.7); s2.position.set(0.5, 1.2, 0.9); holdS.add(s2); }
   const holdCam = new THREE.PerspectiveCamera(30, W / H, 0.01, 10); let held = null, frame = null, hyaw = 0.4, hpit = 0.2;
   const veilS = new THREE.Scene(), veilC = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); veilS.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ color: 0x0b1216, transparent: true, opacity: 0.62, depthTest: false })));
-  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; heldStep(1 / HZ); frame = c.kind === 'eel' ? { x: 0, y: 0, z: 0, d: c.len / 2 / Math.tan(holdCam.fov * Math.PI / 360) / 0.84 } : holdFrame(THREE, c.node, { fov: holdCam.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 }); }   // 매달린 장어는 흔들리므로 몸길이로
+  function hold(uid) { const c = crit.get(uid); if (!c || held) return; held = c; c.hold = true; c.back = c.node.position.clone(); holdG.add(c.node); c.node.position.set(0, 0, 0); c.node.rotation.set(0, c.kind === 'eel' ? 0.3 : Math.PI / 2, 0); c.rig?.undo(); hyaw = 0.35; hpit = c.r ? 0.6 : 0.15; if (c.kind === 'fish') c.vox.flex = c.vox.joints.map(() => 0); /* 펴고 잰다 — 헤엄치다 만 채로 재면 짧게 재어 화면을 넘는다 */ heldStep(1 / HZ); frame = c.kind === 'eel' ? { x: 0, y: 0, z: 0, d: c.len / 2 / Math.tan(holdCam.fov * Math.PI / 360) / 0.84 } : holdFrame(THREE, c.node, { fov: holdCam.fov, aspect: W / H, spread: c.kind === 'octopus' ? 1.35 : 1 }); if (c.kind === 'fish') c.vox.flex = null; }   // 매달린 장어는 흔들리므로 몸길이로
   function putBack() { if (!held) return; const c = held; held = null; c.hold = false; world.add(c.node); c.node.position.copy(c.back); c.v = 0; c.startle = c.f.dead ? 0 : 0.8; if (c.kind === 'eel') eelPut(c, 1 / 60, {}); }   // 매달렸던 몸을 곧바로 눕힌다(죽은 장어는 다시 움직이지 않아 선 채로 남았다)
   function heldStep(dt) {
     const c = held; c.t += dt; const vig = c.f.vigor / 100, burst = !c.f.dead && Math.sin(c.t * 1.7) > 0.2 ? vig : 0;
@@ -533,12 +375,12 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     if (world.userData.lid) { const l = world.userData.lid, k = S.lid ? 1 : 0; l.userData.k = (l.userData.k ?? 0) + (k - (l.userData.k ?? 0)) * (1 - Math.exp(-dt * 5)); l.rotation.x = lerp(-0.5, Math.PI - 0.28, l.userData.k) ; }
     // 생물
     for (const c of crit.values()) tickOne(c, dt, S);
-    separate([...crit.values()].filter((c) => (c.kind === 'fish' || c.kind === 'cuttle') && !c.hold));
+    swim.separate([...crit.values()].filter((c) => (c.kind === 'fish' || c.kind === 'cuttle') && !c.hold));
     if (held) heldStep(dt);
     // 기포
     const on = S.bubbler && kind === 'bakkan'; if (world.userData.air) world.userData.air.visible = !!S.aerator;
     bubbles.forEach((b, i) => { b.y += b.v * dt / Math.max(0.05, SP.waterY); if (b.y > 1) b.y = 0; const k = b.y; Mx.makeScale(on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0, on ? b.s * (0.7 + k * 0.6) : 0).setPosition(-0.165 + Math.sin(b.p + clock * 5 + k * 5) * 0.012 * (0.3 + k), 0.016 + k * (SP.waterY - 0.016), -0.1 + Math.cos(b.p * 2 + clock * 4) * 0.012 * (0.3 + k)); bubbleG.setMatrixAt(i, Mx); }); bubbleG.instanceMatrix.needsUpdate = true;
-    spk.forEach((q, i) => { q[0] += (0.02 + S.waveM * 0.02) * dt; if (q[0] > 0.8) q[0] = -0.8; Mx.makeTranslation(q[0], kind === 'net' ? q[1] * SP.waterY : q[1] * (upright ? 0.9 : 0.7), q[2] + Math.sin(clock * 0.6 + q[3]) * 0.02); speck.setMatrixAt(i, Mx); }); if (sea) speck.instanceMatrix.needsUpdate = true;
+    motes?.(clock, dt, 0.02 + S.waveM * 0.02, kind === 'net' ? SP.waterY : upright ? 0.9 : 0.7);
     inkG.count = Math.min(inkN, inkP.length); inkP.forEach((q, i) => { q.t += dt; const k = 1 - Math.exp(-q.t * 1.2); Mx.makeScale(1 + k * 1.6, 1 + k * 1.6, 1 + k * 1.6).setPosition(clamp(q.x + q.vx * k, -SP.box[0] + 0.02, SP.box[0] - 0.02), clamp(q.y + q.vy * k, 0.01, Math.min(SP.waterY - 0.01, 0.9)), clamp(q.z + q.vz * k, -SP.box[1] + 0.02, SP.box[1] - 0.02)); inkG.setMatrixAt(i, Mx); }); inkG.instanceMatrix.needsUpdate = true; if (S.ink < 0.05) inkP.length = 0; inkG.material.opacity = 0.85 * clamp(S.ink * 1.5, 0, 1);
   }
   function render(dt, S) {
@@ -560,10 +402,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     swapWater() { drain = 1; },
     ink(uid) { const c = crit.get(uid), p = c ? c.node.position : v1.set(0, 0.08, 0); if (c) c.startle = 1; for (let i = 0; i < 90; i++) inkP.push({ x: p.x, y: p.y, z: p.z, vx: (rng() - 0.5) * 0.4, vy: (rng() - 0.4) * 0.16, vz: (rng() - 0.5) * 0.26, t: 0 }); },
     screenOf(uid) { const c = crit.get(uid); if (!c || c.hold) return null; placeCam(); return toScreen(centre(c)); },
-    probe() { const o = {}; for (const c of crit.values()) if (c.kind === 'fish' || c.kind === 'cuttle') { const P = spine(c); o[c.f.uid] = { k: c.f.id, n: P.map((q) => [q.x, q.y, q.z]), hd: c.hd, ht: c.ht, roll: c.roll, bottom: !!c.bottom }; } else o[c.f.uid] = { k: c.f.id, n: [[c.node.position.x, c.node.position.y, c.node.position.z]] }; return o; },
+    probe() { const o = {}; for (const c of crit.values()) if (c.kind === 'fish' || c.kind === 'cuttle') { const P = swim.spine(c); o[c.f.uid] = { k: c.f.id, n: P.map((q) => [q.x, q.y, q.z]), hd: c.hd, ht: c.ht, roll: c.roll, bottom: !!c.bottom }; } else o[c.f.uid] = { k: c.f.id, n: [[c.node.position.x, c.node.position.y, c.node.position.z]] }; return o; },
     tick,
     /** 점검 — 벽 밖으로 나간 등뼈 점의 가장 큰 깊이(m) */
-    audit() { let worst = 0; for (const c of crit.values()) { if (c.kind !== 'fish' || c.hold || c.bottom) continue; for (const q of spine(c)) worst = Math.max(worst, -SP.sdf(q.x, Math.max(q.y, 0), q.z)); } return worst; },
+    audit() { let worst = 0; for (const c of crit.values()) { if (c.kind !== 'fish' || c.hold || c.bottom) continue; for (const q of swim.spine(c)) worst = Math.max(worst, -SP.sdf(q.x, Math.max(q.y, 0), q.z)); } return worst; },
     dispose() { renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

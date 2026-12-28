@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..'), SRC = path.resolve(process.env.FP3D_SRC
 const three = [path.join(ROOT, 'node_modules/.pnpm/node_modules/three/build/three.min.js'), path.join(ROOT, 'packages/client-pc/node_modules/three/build/three.min.js')].find((f) => fs.existsSync(f));
 /** 띄울 시안 — hook = 화면을 돌리는 시작 줄(지우고 엔진 함수를 내놓는다) */
 const PAGES = {
-  trap: { file: 'trap_voxel_preview.html', hook: "build(); pickCrit('crabF');", give: 'window.__K = { C, artOf, THREE, createTrapPeek, blank };' },
+  trap: { file: 'trap_voxel_preview.html', hook: "build(); pickCrit('crabF');", give: 'window.__K = { C, artOf, THREE, createTrapPeek, blank, TRAPS, BENTHIC };' },
   live: { file: 'live_well_preview.html', hook: "load(); $('ld').remove(); globalThis.__LW", give: 'window.__K = { C, artOf, THREE, createLiveWell3d, createLiveWell, TRAITS, spec }; // ' },
 };
 let show = PAGES.trap;

@@ -1021,8 +1021,10 @@ export function createCreatureFactory(env) {
         if (M.chain) { head.userData.aimed = true; head.position.y = headY0; slime.forEach((g, q) => g.scale.setScalar(Math.max(0.001, M.startle * (0.6 + 0.4 * h3(q, 5, 5))))); return; }
         if (M.track) {
           // 길 따라 눕기(통발 안) — 몸은 머리가 지나온 길을 그대로 밟는다. 쉬는 굽음 · 물결 · 굽힘 상한 없이(벽을 따라 꺾이는 길도 그대로)
+          // 물결은 「길에서 벗어난 방향」으로 걸고 마디는 그 차이만 꺾는다 — 마디 각에 바로 더하면 각이 쌓여 꼬리가 길 밖으로 4cm씩 쓸리며 그물을 뚫었다
+          const sway = (0.015 * (1 + thrash * 3) + mv * 0.05) * N / 9, off = (i) => Math.sin(ph - (i / N) * 9) * sway * Math.min(1, i / 3);
           joints.forEach((jt, i) => { const hi = headingAt(dist - (i + 1) * segL); const d = wrapPi(hi - prev); prev = hi;
-            jt.rotation.y = d + Math.sin(ph - (i / N) * 9) * (0.015 * (1 + thrash * 3) + mv * 0.05); jt.rotation.z = 0; });
+            jt.rotation.y = d + off(i + 1) - off(i); jt.rotation.z = 0; });
           head.rotation.set(0, Math.PI / 2, 0); head.position.copy(headP0);
           slime.forEach((g) => g.scale.setScalar(0.001));   // 가만히 누운 몸 — 점액 방울 없음
           return;
@@ -1235,6 +1237,8 @@ export function createCreatureFactory(env) {
       halfDepth: Math.max(VS, (AN.bb[Math.round(AN.x0 + AN.L * 0.35)] - AN.bt[Math.round(AN.x0 + AN.L * 0.35)]) / 2 * Kc),
       /** 몸 가운데에서 가장 낮은 지느러미 끝까지(cm) — 바로 선 몸이 바닥에 닿는 자리 */
       keel: Math.max(...pec.filter((q) => !q.row).map((q) => -q.p.position.y + Math.sin(q.down) * q.len), ...Array.from({ length: AN.ped - AN.x0 }, (_, q) => (AN.bot[AN.x0 + q] - AN.cy) * Kc)),
+      /** 몸 가운데에서 등지느러미 끝까지(cm) */
+      crest: Math.max(...Array.from({ length: AN.ped - AN.x0 }, (_, q) => (AN.cy - AN.top[AN.x0 + q]) * Kc)),
       /** 놀람 — 몸을 C자로 접었다 튕긴다 */
       cStart(dir) { cStart = 1; cDir = dir >= 0 ? 1 : -1; },
       /** 점검용 — 턱이 벌어진 각 · 가슴지느러미가 벌어진 각(rad) */
@@ -1256,13 +1260,13 @@ export function createCreatureFactory(env) {
         joints.forEach((jt, i) => {
           if (this.flex) { jt.rotation.y = this.flex[i] ?? 0; return; }
           const u = (i + 1) / N, env = F.envelope(u), hi = headingAt(dist - (i + 1) * segL), follow = F.bottom ? 0 : water * clamp(wrapPi(hi - prev), -0.6, 0.6); prev = hi;   // 누운 몸은 마디가 위아래로 접힌다 — 도는 쪽으로 휘면 제자리에서 돌 때마다 배가 바닥을 뚫었다
-          jt.rotation.y = Math.sin(ph - u * 3.5) * beat * env + follow + (F.bottom ? 1 : cDir) * c * 0.9 / N * (cStart > 0.5 ? 1 : -0.6); });
+          jt.rotation.y = Math.sin(ph - u * (F.wave ?? 3.5)) * beat * env + follow + (F.bottom ? 1 : cDir) * c * 0.9 / N * (cStart > 0.5 ? 1 : -0.6); });
         // 409(7) 누운 몸(넙치 · 가자미)의 물결은 위아래다 — 바닥에서는 내려가는 만큼 띄우고(뚫지 않게),
         // 헤엄칠 때는 휘어도 무게 가운데가 제자리에 있게 되민다(밖에서 미는 힘이 없으면 몸 가운데는 출렁이지 않는다)
         if (F.bottom && !this.flex) {
           let a = 0, y = 0, lo = 0, sum = 0;
           for (const jt of joints) { a += jt.rotation.y; y -= Math.sin(a) * segL; lo = Math.min(lo, y); sum += y; }
-          lie.position.y = this.halfThick - (M.bed ? lo : lerp(M.floorY != null ? lo : 0, sum / joints.length, clamp(M.swim * 2, 0, 1)));   // bed = 바닥에 붙어 지낸다(헤엄쳐도 바닥 위)
+          lie.position.y = this.halfThick - lerp(lerp(M.floorY != null ? lo : 0, sum / joints.length, clamp(M.swim * 2, 0, 1)), lo, +(M.bed ?? 0));   // bed = 바닥에 붙은 몫(1 = 헤엄쳐도 가장 낮은 마디가 바닥 위 · 떠오르며 0으로)
         }
         // 410(3) 숨 — 입을 벌려 물을 들이고, 입을 닫으며 아가미 뚜껑으로 내보낸다(뚜껑은 반 박자 늦다). 물 밖 · 산소가 모자랄 때는 크게 벌린다
         const gasp = Math.max(out, M.gasp ?? 0), air = airOsc(t, M.dead ? 0 : Math.PI * 2 * (M.breath ?? 1.1));
@@ -1286,7 +1290,8 @@ export function createCreatureFactory(env) {
     subcarangiform: { segs: 4, stride: 0.72, beat: 0.32, envelope: (u) => 0.15 + u * u * 0.8 },
     thunniform: { segs: 3, stride: 0.8, beat: 0.6, envelope: (u) => (u < 0.7 ? 0.03 : 1.0) },
     // 넙치 · 가자미 — 물속에서도 눈 있는 쪽을 위로 누워 지낸다(바닥에 붙고, 몸을 위아래로 물결쳐 헤엄친다) · 아래 면은 희다
-    flat: { segs: 3, stride: 0.75, beat: 0.5, envelope: (u) => 0.2 + u * 0.5, bottom: true },
+    // 물결 하나가 몸길이에 거의 다 들어가고(마디 여섯) 머리까지 함께 출렁인다
+    flat: { segs: 6, stride: 0.5, beat: 0.42, wave: 4.6, envelope: (u) => 0.45 + u * 0.55, bottom: true },
   };
   // 헤엄 방식 — 몸높이가 높은 돔 · 쥐치류는 앞몸이 뻣뻣하고 꼬리만(3마디) · 우럭 · 노래미는 뒤 절반(4마디) ·
   // 다랑어 · 방어 · 삼치는 꼬리자루만(초승달 꼬리) · 넙치 · 가자미는 누워서. 표에 없으면 4마디

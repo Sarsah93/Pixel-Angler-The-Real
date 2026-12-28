@@ -8,6 +8,9 @@ export interface TrapPeekItem {
   under: HTMLCanvasElement;
   /** 긴 변 몸길이(m) */
   lenM: number;
+  /** 바닷속(`sea`) — 바닥 가까이 지내는 고기 · 바닥에 눕는 넙적한 고기 */
+  benthic?: boolean;
+  flat?: boolean;
   /** 문어 — 바구니에서 빠져나가기까지(초) · 0이면 가만히 */
   escapeSec?: number;
   /** 먹장어 — 잡힌 뒤 매듭을 짓기까지 · 매듭이 머리까지 가는 시간(초 · core `hagfishKnot`) */
@@ -21,7 +24,7 @@ export interface TrapPeekItem {
 export type TrapPeekShape = 'crab' | 'drum' | 'spring' | 'shrimp' | 'eel' | 'fish' | 'pot' | 'pvc' | 'cuttle';
 export interface TrapPeekApi {
   canvas: HTMLCanvasElement;
-  render(dt: number): { type: 'escape' | 'out' | 'poured' | 'slip'; id: string }[];
+  render(dt: number): { type: 'escape' | 'out' | 'poured' | 'slip' | 'hauled'; id: string }[];
   rotate(dx: number, dy: number): void;
   /** 411 검수 카메라(시안 · dev) — 켜면 확대 · 옮기기 · 따라보기 · 낮은 각도 */
   freeCam(on: boolean): void;
@@ -55,7 +58,9 @@ export interface TrapPeekApi {
   outsideStats(): { out: number; total: number; per: { id: string; kind: string; out: number; total: number; wall: boolean; inTrap: boolean }[] };
   dispose(): void;
   readonly isPot: boolean;
-  readonly phase: 'closed' | 'pouring' | 'tray';
+  /** 바닷속 통발(`sea`)을 걷어 올린다 — 물 밖에 나오면 'hauled' */
+  haul(): void;
+  readonly phase: 'sea' | 'closed' | 'pouring' | 'tray';
   readonly holding: string | null;
 }
 export function createTrapPeek(env: {
@@ -68,4 +73,6 @@ export function createTrapPeek(env: {
   rng?: () => number;
   /** 통발만(투명 바탕) — 아이템 그림 찍기 */
   bare?: boolean;
+  /** 바닷속에 놓인 통발로 연다 */
+  sea?: boolean;
 }): TrapPeekApi;
