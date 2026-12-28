@@ -1253,7 +1253,7 @@ export { catchTagsOf, catchFishOf } from './types/CatchFish.js';
 export type { CatchFish, CatchTags } from './types/CatchFish.js';
 // 412 — 보관 수조의 하루
 export {
-  LIVE_TANK_SPEC_ID, TANK_SIDES, tankSideCap, createTank, readTank, tankLoadKg, tankClashOn, tankBlock, pickTankSide, tankLotOf, addToTank, moveTankSide,
+  LIVE_TANK_SPEC_ID, TANK_SIDES, tankSideCap, tankMaxCm, dividerOutBlock, dividerInBlock, takeDividerOut, putDividerIn, createTank, readTank, tankLoadKg, tankClashOn, tankBlock, pickTankSide, tankLotOf, addToTank, moveTankSide,
   tankFleshLoss, tankWeightG, takeFromTank, firstNightRisk, advanceTank,
 } from './simulation/LiveTank.js';
 export type { TankBlock, TankNight } from './simulation/LiveTank.js';

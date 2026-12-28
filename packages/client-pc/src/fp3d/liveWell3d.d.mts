@@ -26,6 +26,15 @@ export interface LiveWell3d {
   readonly holding: string | null;
   rotate(dx: number, dy: number): void;
   zoom(k: number): void;
+  /** 자유 시점 — 물속까지 들어가는 눈. 끄면 처음 자리로 */
+  setFree(on: boolean): void;
+  readonly free: boolean;
+  /** 자유 시점의 눈을 옮긴다(m) — 오른쪽 · 위 · 보는 쪽 앞으로 */
+  fly(right: number, up: number, ahead: number): void;
+  /** 보관 수조 칸막이 — body.side를 먼저 고치고 부른다 */
+  setDivider(on: boolean): void;
+  /** 가운데에서 떨어진 거리(왼쪽 −) */
+  xOf(uid: string): number | undefined;
   swapWater(): void;
   ink(uid: string): void;
   screenOf(uid: string): { x: number; y: number } | null;
@@ -35,6 +44,7 @@ export interface LiveWell3d {
 export function createLiveWell3d(o: {
   THREE: unknown; w: number; h: number; kind: LiveWellKind | 'tank';
   /** 망태기 'float' 뜸 달린 살림망 · 통발 'hang' 안벽에 붙음 · 'rock' 바위에 기댐 · 'raft' 뗏목 밑에 매달림 · 'stand' 얕아서 바닥에 섬 */ form?: 'float' | 'hang' | 'rock' | 'raft' | 'stand' | null;
+  /** 보관 수조 — 칸막이가 있나(기본 있음) */ divided?: boolean;
   artOf: (key: string) => { w: number; h: number; d: Uint8ClampedArray } | null;
   traitsOf: (speciesId: string) => LiveTraits;
   rng?: () => number; bare?: boolean;

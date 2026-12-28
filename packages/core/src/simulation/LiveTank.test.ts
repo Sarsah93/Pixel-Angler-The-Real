@@ -11,7 +11,7 @@ import { offlineCountsAsSleep } from './SleepRules.js';
 import { buildLedgerCards, newLedgerPage } from './DayLedger.js';
 import { addLiveBody, createLiveWell } from './LiveWell.js';
 import {
-  addToTank, advanceTank, createTank, firstNightRisk, moveTankSide, pickTankSide, readTank, takeFromTank, tankBlock, tankFleshLoss, tankLotOf,
+  addToTank, advanceTank, createTank, firstNightRisk, moveTankSide, pickTankSide, putDividerIn, readTank, takeDividerOut, takeFromTank, tankBlock, tankFleshLoss, tankLotOf,
 } from './LiveTank.js';
 
 const fish = (speciesId: string, lengthCm = 35, weightG = 700, more: Partial<CatchFish> = {}): CatchFish =>
@@ -191,4 +191,48 @@ describe('결산 한 줄', () => {
 it('살림통에 넣는 몸은 예전 그대로다(문어 길이 자)', () => {
   const S = createLiveWell('net', { seaC: 15, airC: 15, sun: 0, waveM: 0 });
   expect(addLiveBody(S, { id: 'octopus', cm: 60, g: 1500, vigor: 80 })).toMatchObject({ kind: 'octopus', cm: 19.8 });
+});
+
+describe('414 — 칸막이 빼고 끼우기', () => {
+  it('빼면 큰 고기 한 마리가 들어가고, 그 고기가 있는 동안은 다시 못 끼운다', () => {
+    const T = createTank(0), big = fish('yellowtail', 80, 6500), o = { fish: big, vigor: 80, powered: true };
+    expect(tankBlock(T, 0, o)).toBe('long');
+    expect(takeDividerOut(T)).toBeNull();
+    put(T, big);
+    expect(tankBlock(T, 0, { ...o, fish: fish('yellowtail', 95, 6500) })).toBe('long');
+    expect(putDividerIn(T)).toBe('long');
+    takeFromTank(T, 't1');
+    expect(putDividerIn(T)).toBeNull();
+    expect(tankBlock(T, 0, o)).toBe('long');
+  });
+
+  it('빼면 어느 쪽에 넣어도 열두 마리까지 한 물이다', () => {
+    const T = createTank(0); takeDividerOut(T);
+    for (let i = 0; i < 12; i++) addToTank(T, 0, { fish: fish('flatfish', 30, 300), vigor: 80, lot: 'mine' });
+    expect(tankBlock(T, 1, { fish: fish('flatfish', 30, 300), vigor: 80, powered: true })).toBe('full');
+  });
+
+  it('양쪽에 서로 다치는 사이가 있으면 못 뺀다 · 뺀 뒤에는 반대쪽 고기와도 다툰다', () => {
+    const T = createTank(0);
+    addToTank(T, 0, { fish: fish('octopus', 60, 1500), vigor: 80, lot: 'mine' });
+    addToTank(T, 1, { fish: fish('charybdis_japonica', 9, 180), vigor: 80, lot: 'mine' });
+    expect(takeDividerOut(T)).toBe('clash');
+    takeFromTank(T, 't2');
+    expect(takeDividerOut(T)).toBeNull();
+    expect(tankBlock(T, 1, { fish: fish('charybdis_japonica', 9, 180), vigor: 80, powered: true })).toBe('clash');
+  });
+
+  it('끼우면 헤엄치던 쪽에 남고, 넘치는 쪽은 가운데에 가까운 것부터 건너간다', () => {
+    const T = createTank(0); takeDividerOut(T);
+    for (let i = 0; i < 8; i++) addToTank(T, 0, { fish: fish('flatfish', 30, 300), vigor: 80, lot: 'mine' });
+    const at: Record<string, number> = { t1: -0.8, t2: -0.7, t3: -0.6, t4: -0.5, t5: -0.4, t6: -0.3, t7: -0.02, t8: 0.5 };
+    expect(putDividerIn(T, (uid) => at[uid])).toBeNull();
+    expect(T.bodies.filter((b) => b.side === 1).map((b) => b.uid)).toEqual(['t7', 't8']);
+  });
+
+  it('뺀 채로 저장해도 그대로 · 옛 저장은 칸막이가 있다', () => {
+    const T = createTank(3); takeDividerOut(T);
+    expect(readTank(JSON.parse(JSON.stringify(T)) as AquariumState, 3).open).toBe(true);
+    expect(readTank({ specId: 'aq_live_std', bodies: [] }, 3).open).toBeUndefined();
+  });
 });

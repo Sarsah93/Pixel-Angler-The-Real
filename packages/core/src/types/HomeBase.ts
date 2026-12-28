@@ -221,12 +221,14 @@ export interface AquariumSpec {
   capacity: number;
   maxKg: number;
   maxCm: number;
+  /** 414 — 칸막이를 뺀 채일 때 가장 긴 몸(cm). 없으면 칸막이가 없는 수조 */
+  openMaxCm?: number;
 }
 
 export const AQUARIUM_SPECS: Record<string, AquariumSpec> = {
   aq_live_std: {
     id: 'aq_live_std', kind: 'live_commercial', placeable: ['interior', 'exterior'],
-    sizeTiles: { w: 3, h: 2 }, capacity: 12, maxKg: 20, maxCm: 60,
+    sizeTiles: { w: 3, h: 2 }, capacity: 12, maxKg: 20, maxCm: 60, openMaxCm: 90,
   },
   aq_display_std: {
     id: 'aq_display_std', kind: 'ornamental', placeable: ['interior'],
@@ -263,6 +265,8 @@ export interface AquariumState {
   lastDay: number;
   bodies: TankBody[];
   nextUid: number;
+  /** 414 — 칸막이를 뺐다(한 통 — 큰 고기가 들어가고, 서로 다치는 사이는 함께 못 둔다). 없으면 칸막이가 있다 */
+  open?: true;
 }
 
 // ─────────────────────────────────────────────

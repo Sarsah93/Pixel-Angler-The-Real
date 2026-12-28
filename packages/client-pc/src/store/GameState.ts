@@ -2254,7 +2254,7 @@ export class GameStateManager {
     if (this.getFlag('prologue.box')) room.placed = room.placed.filter((f) => f.id !== 'father_box');
     const best = [...this.player.caughtFishHistory].sort((a, b) => b.lengthCm - a.lengthCm)[0];
     const interior: MpHomeInteriorView = { ...room, ...(best ? { fishPrint: { speciesId: best.fishSpeciesId, lengthCm: best.lengthCm } } : {}) };
-    return { world, farm, tanks: LiveTankStore.view(), ...(LiveTankStore.powered ? {} : { tanksDark: true }), mailboxFlag: MailboxStore.flagUp, interior, atMs: Date.now() };
+    return { world, farm, tanks: LiveTankStore.view(), tanksOpen: LiveTankStore.openIds(), ...(LiveTankStore.powered ? {} : { tanksDark: true }), mailboxFlag: MailboxStore.flagUp, interior, atMs: Date.now() };
   }
 
   /**

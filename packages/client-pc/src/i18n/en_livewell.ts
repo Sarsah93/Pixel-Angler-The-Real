@@ -56,6 +56,10 @@ export const EN_LIVEWELL: Record<string, string> = {
   '사진 오른쪽에서 쿨러에 넣기 · 가방에 넣기 · 놓아주기(살림통에 물이 있으면 살림통에 넣기, 큰 고기는 집으로 보내기도)를 숫자 키나 클릭으로 고릅니다. 고르면 그 자리에 결과가 적히고 SPACE로 필드로 돌아갑니다.':
     'To the right of the photo, choose with a number key or a click: into the cooler, into the bag or release (also the live well when it holds water, and send home for big fish). The result is written there, and SPACE returns you to the field.',
   // ── 412 활어 수조 ──
+  // 414 — 칸막이 · 자유 시점 · 지붕 뒤 설치
+  '칸막이 빼기': 'Remove divider', '칸막이 끼우기': 'Insert divider', '칸막이를 빼야 들어간다': 'Fits only without the divider',
+  '칸막이에 걸리는 긴 고기가 있다': 'A long fish is in the way', '함께 두면 다치는 사이가 있다': 'Some of them would hurt each other', '큰 고기는\n칸막이를 빼고': 'For big fish,\nremove the divider',
+  '끌어서 둘러보기': 'Drag to look around', '방향키로 다가가기': 'Arrow keys to move closer', '지붕에 가려 보이지 않는 자리다': 'The roof would hide it there',
   '활어 수조': 'Live Fish Tank', '산 고기': 'Live fish', '가진 것 가운데 산 고기가 없다': 'You have no live fish', '건너편으로': 'Other side', '전기료 내기': 'Pay power bill', '불이 들어왔다': 'The light is back on',
   '전기가 끊겨 새로 넣을 수 없다': 'No power — nothing new can go in', '너무 지쳐 옮기면 죽는다': 'Too weak to move', '자리가 없다': 'No room', '무게가 넘친다': 'Over the weight limit', '함께 두면 다치는 사이다': 'These two would hurt each other', '첫 밤에 죽을 수 있다': 'May die on the first night',
   '남의 집 수조다': 'Someone else\'s tank', '안에 든 고기부터 꺼낸다': 'Take the fish out first', '전기가 끊겨 수조가 멈췄다': 'The tank stopped — no power',
@@ -65,6 +69,10 @@ export const EN_LIVEWELL: Record<string, string> = {
   '활어 수조 — 산 고기를 오래': 'Live Fish Tank — keep fish alive for long', '활어 수조 — ① 물속 ② 양쪽 여섯 칸 · 남은 기운 ③ 넣을 수 있는 산 고기': 'Live Fish Tank — ① In the water ② Six slots a side · how lively ③ Live fish you can put in',
   '활어 수조는 수산물 직판장에서 240,000원에 팝니다. 가방 우클릭 [설치하기]로 집 마당에 놓고 [F]로 엽니다. 한 집에 두 대까지 놓을 수 있고, 속이 비어야 [Shift+F]로 걷습니다.':
     'The Live Fish Tank costs 240,000 won at the seafood market. Right-click it in the bag, choose [Place], set it in your yard and open it with [F]. You can have two per home, and it must be empty before you pack it up with [Shift+F].',
+  '[칸막이 빼기]를 누르면 한 통이 되어 90cm까지 들어갑니다. 대신 서로 다치는 사이는 함께 못 둡니다. 다시 끼우면 고기는 헤엄치던 쪽에 남습니다. 60cm가 넘는 고기가 있으면 끼울 수 없습니다.':
+    'Press [Remove divider] to make it one tank that takes fish up to 90 cm. Fish that would hurt each other can no longer share it. Put the divider back and each fish stays on the side it was swimming in. You cannot put it back while a fish over 60 cm is inside.',
+  '오른쪽 위 카메라 단추를 누르면 자유 시점이 됩니다. 끌어서 둘러보고, 방향키로 다가가고, 물속까지 들어갈 수 있습니다. 살림통과 살림망 창에도 있습니다.':
+    'The camera button at the top right switches to a free view. Drag to look around, use the arrow keys to move closer, and go right into the water. The live well and keep net windows have it too.',
   '여과기와 냉각기가 물을 14℃로 맞춥니다. 칸막이 양쪽에 여섯 마리씩, 모두 20kg까지, 몸길이 60cm까지 들어갑니다. 잡아먹거나 쪼는 사이는 저절로 건너편에 넣고, 양쪽 다 안 되면 이빨 그림이 뜹니다.':
     'A filter and chiller keep the water at 14℃. Six fish go on each side of the divider, 20 kg in all, up to 60 cm long. Species that eat or nip each other are put on opposite sides, and if neither side works a teeth icon appears.',
   '시간은 잠을 잘 때만 갑니다. 많이 지친 고기는 첫 밤에 죽을 수 있어 달 그림이 붙습니다. 첫 밤을 넘기면 날마다 기운을 차립니다. 나흘째부터는 굶어서 살이 조금씩 빠집니다. 죽은 고기도 「신선」으로 꺼내 쓸 수 있습니다.':

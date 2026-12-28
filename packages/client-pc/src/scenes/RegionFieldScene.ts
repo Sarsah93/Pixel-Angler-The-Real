@@ -335,6 +335,8 @@ const NUISANCE_SLOT_MS = 6 * 3_600_000;
  * 타일의 정수 2배 = 픽셀 보존. 사용자 결정 2026-08-28). init()에서 모드에 따라 확정한다.
  */
 let TR = 20;
+/** 문 앞으로 치는 좌우 폭의 절반(px) — 문짝 30px + 몸 14px */
+const DOOR_HALF_W = 26;
 /** 385 — 옛 칸 지도 둘레에 이어 칠하는 폭(px) — 지도가 화면보다 작을 때 가장자리 너머 */
 const LEGACY_MARGIN = 200;
 /** 386 — 홈타운 마당 나무의 구운 그림 종류(바닷가 쪽 열은 해송 · 안쪽은 넓은잎과 섞음) */
@@ -7276,6 +7278,7 @@ export class RegionFieldScene extends Phaser.Scene {
       // 남의 집 구경 중이면 집주인이 보낸 고기(보기만)
       fishOf: (id) => (GameState.visitingHometown ? GameState.visitView?.tanks?.[id] ?? [] : LiveTankStore.view()[id] ?? []),
       lit: () => (GameState.visitingHometown ? !GameState.visitView?.tanksDark : LiveTankStore.powered),
+      openOf: (id) => (GameState.visitingHometown ? !!GameState.visitView?.tanksOpen?.includes(id) : !!LiveTankStore.tank(id).open),
     });
     this.homeSway = [];
     this.homeTrees = [];
@@ -7814,10 +7817,10 @@ export class RegionFieldScene extends Phaser.Scene {
       if (!canInteract) continue;
       const fw = o.fw ?? 1, fh = o.fh ?? 1;
       const cx = o.tx * TR + (fw * TR) / 2, cy = o.ty * TR + (fh * TR) / 2;
-      // 386 — 보건소는 건물 한 채(7 × 4칸) — 문 앞에서만 들어간다(뒤 · 옆 벽에서 잡히지 않게)
-      if (o.type === 'clinic') {
-        const d = Math.hypot(cx - px, o.ty * TR + fh * TR + 10 - py);
-        if (d < bestDist) { bestDist = d; nearest = o; }
+      // 건물(집 · 보건소)은 문 앞에 섰을 때만 잡힌다 — 벽 너머 · 뒤 · 옆에서는 문까지 가까워도 열리지 않는다(386 · 414)
+      if (o.type === 'clinic' || o.type === 'door') {
+        const wallY = (o.ty + fh) * TR, d = Math.hypot(cx - px, wallY + 10 - py);
+        if (py > wallY && Math.abs(cx - px) < DOOR_HALF_W && d < bestDist) { bestDist = d; nearest = o; }
         continue;
       }
       const d = Math.hypot(cx - px, cy - py);
@@ -11302,6 +11305,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.placing.def.key === 'farm_plot') {
       for (const cell of check.cells) if (cell.ok && this.crownBlocksTile(cell.c, cell.r)) { cell.ok = false; check.ok = false; }
     }
+    for (const cell of check.cells) if (cell.ok && this.roofHidesTile(cell.c, cell.r)) { cell.ok = false; check.ok = false; }
     const g = this.placeG;
     g.clear();
     // 주변 타일 그리드 (가독)
@@ -11345,6 +11349,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (def.key === 'farm_plot' && check.cells.some((cl) => this.crownBlocksTile(cl.c, cl.r))) {
       playSfx('deny'); this.floatingHint('나무 그늘이 진 자리다'); return;
     }
+    if (check.cells.some((cl) => this.roofHidesTile(cl.c, cl.r))) { playSfx('deny'); this.floatingHint('지붕에 가려 보이지 않는 자리다'); return; }
     const farmWhy = def.key === 'farm_plot' ? this.farmPlotBlock() : null;
     if (farmWhy) { this.floatingHint(farmWhy); this.cancelPlacement(); return; }
 
@@ -11414,6 +11419,12 @@ export class RegionFieldScene extends Phaser.Scene {
   /** 402차 — 텃밭을 놓을 칸이 나무 갓 아래인가(칸 넓이의 30% 넘게) */
   private crownBlocksTile(c: number, r: number): boolean {
     return this.crownShadeOf(new Phaser.Geom.Rectangle(c * TR, r * TR, TR, TR)) > 0.3;
+  }
+
+  /** 414 — 칸이 건물 그림 뒤에 숨는가. 지붕은 벽 높이만큼 위로 솟아 그려져, 뒤뜰 몇 칸은 놓아도 보이지 않는다 */
+  private roofHidesTile(c: number, r: number): boolean {
+    const x = (c + 0.5) * TR, y = (r + 0.5) * TR;
+    return this.legacyBuildingImgs.some((im) => { const b = im.getBounds(); return x > b.x && x < b.right && y > b.y && y < (im.getData('bottomY') as number); });
   }
 
   private farmPlotBlock(): string | null {

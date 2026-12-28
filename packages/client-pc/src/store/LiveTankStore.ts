@@ -6,7 +6,7 @@
  */
 
 import {
-  addToTank, advanceTank, createTank, moveTankSide, pickTankSide, readTank, takeFromTank, tankLotOf,
+  addToTank, advanceTank, createTank, moveTankSide, pickTankSide, putDividerIn, readTank, takeDividerOut, takeFromTank, tankLotOf,
   type AquariumState, type CatchFish, type LedgerTankNight, type MpHomeTankFish, type TankBlock,
 } from '@tra/core';
 
@@ -40,6 +40,11 @@ class LiveTankStoreImpl {
   take(id: string, uid: string): ReturnType<typeof takeFromTank> { return takeFromTank(this.tank(id), uid); }
   move(id: string, uid: string): 'full' | 'clash' | null { return moveTankSide(this.tank(id), uid); }
 
+  /** 칸막이를 빼거나 끼운다. 못 하면 까닭 — atX는 고기가 가운데에서 떨어진 거리(3D 창이 안다) */
+  setDivider(id: string, on: boolean, atX?: (uid: string) => number | undefined): 'long' | 'clash' | null {
+    return on ? putDividerIn(this.tank(id), atX) : takeDividerOut(this.tank(id));
+  }
+
   /** 빈 수조를 거둔다 — 속이 차 있으면 false */
   remove(id: string): boolean {
     if (this.tank(id).bodies.length) return false;
@@ -65,6 +70,9 @@ class LiveTankStoreImpl {
       speciesId: b.fish.speciesId, lengthCm: b.fish.lengthCm, sex: b.fish.sex, side: b.side, ...(b.dead ? { dead: true } : {}),
     }))]));
   }
+
+  /** 칸막이를 뺀 수조 */
+  openIds(): string[] { return this.host.placed().filter((id) => this.tank(id).open); }
 
   serialize(): Omit<LiveTankSaveState, 'ownerHomeId'> { return { tanks: JSON.parse(JSON.stringify(Object.fromEntries(this.tanks))) as Record<string, AquariumState> }; }
   /** 이야기 날짜를 되살린 뒤에 부른다. 기록이 없던 옛 저장의 수조는 빈 수조로 시작한다 */

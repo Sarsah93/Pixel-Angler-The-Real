@@ -687,6 +687,8 @@ export interface MpHomeView {
   /** 412 — 마당 보관 수조 id → 속의 고기(보기만) · 전기가 끊겼으면 tanksDark */
   tanks?: Record<string, MpHomeTankFish[]>;
   tanksDark?: boolean;
+  /** 414 — 칸막이를 뺀 수조 id */
+  tanksOpen?: string[];
   /** 우편함 깃발(받을 것이 있다) */
   mailboxFlag: boolean;
   /** 307차 — 집 안(가구 배치 · 보기만). 없으면 손님은 집 안에 들어가지 못한다(옛 클라이언트) */

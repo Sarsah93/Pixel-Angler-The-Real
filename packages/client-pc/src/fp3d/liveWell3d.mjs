@@ -57,9 +57,10 @@ function vesselSpace(kind, form, half = 0) {
 
 /**
  * @param o.traitsOf 어종 id → 성질(core `liveTraitsOf`) — 숨 가쁜 선 · 부레 · 껍데기를 몸짓이 본다
+ * @param o.divided 보관 수조 — 칸막이가 있나
  * @param o.bare 아이템 그림 찍기 — 그릇만 투명 바탕에
  */
-export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, traitsOf, rng = Math.random, bare = false }) {
+export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, divided = true, artOf, traitsOf, rng = Math.random, bare = false }) {
   const renderer = new THREE.WebGLRenderer({ antialias: bare, alpha: bare, preserveDrawingBuffer: true });
   renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.autoClear = false;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.02, 12);
@@ -74,11 +75,14 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   const SP = vesselSpace(kind, form);
   /** 물낯이 보이는 높이 */
   const skyline = () => (kind === 'net' ? SP.waterY : upright ? 0.95 : 1.15);
-  /** 서로 닿지 않는 물 — 보관 수조는 칸막이 양쪽, 나머지는 하나 */
-  const pens = (tank ? [-1, 1] : [0]).map((half) => {
+  const makePen = (half) => {
     const S = half ? vesselSpace(kind, form, half) : SP; if (half) Object.defineProperty(S, 'waterY', { get: () => SP.waterY });
     return { SP: S, crit: new Map(), swim: null };
-  });
+  };
+  /** 서로 닿지 않는 물 — 보관 수조는 칸막이 양쪽(칸막이를 빼면 통째 하나), 나머지는 하나 */
+  const whole = makePen(0), halves = tank ? [makePen(-1), makePen(1)] : null;
+  let pens = halves && divided ? halves : [whole];
+  const penOf = (f) => pens[f.side ?? 0] ?? pens[0];
   const factory = createCreatureFactory({ THREE, artOf });
 
   // ── 그림 도우미 ──
@@ -116,7 +120,8 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     // 칸막이
     const holes = grid('#dcebed', 4); holes.repeat.set(4, 3);
     const wall = add(new THREE.Mesh(new THREE.PlaneGeometry(hz * 2, water + 0.05), new THREE.MeshLambertMaterial({ map: holes, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide })), 0, (water + 0.05) / 2, 0); wall.rotation.y = Math.PI / 2;
-    bar(0, water + 0.05, 0, 0.02, 0.016, hz * 2); bar(0, (water + 0.05) / 2, hz - 0.006, 0.02, water + 0.05, 0.012);
+    divider = { g: new THREE.Group(), up: divided ? 0 : 1 }; world.add(divider.g);
+    divider.g.add(wall, bar(0, water + 0.05, 0, 0.02, 0.016, hz * 2), bar(0, (water + 0.05) / 2, hz - 0.006, 0.02, water + 0.05, 0.012));
     // 뒤쪽 배관 · 공기돌
     air = [[-hx * 0.5, -hz + 0.07], [hx * 0.5, -hz + 0.07]]; airR = 0.03;
     for (const [x, z] of air) { rod([x + 0.2, 0.03, z - 0.03], [x + 0.2, top + 0.03, z - 0.03], 0.014, solid(0xe4e9ea)); add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.022, 0.03), solid(0x8a989c)), x, 0.011, z); }
@@ -128,7 +133,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   }
 
   /** 공기가 올라오는 자리 [x, z] · 물방울이 퍼지는 폭 */
-  let air = [[-0.165, -0.1]], airR = 0.012, glow = null;
+  let air = [[-0.165, -0.1]], airR = 0.012, glow = null, /** 보관 수조 칸막이 그림 · 들린 몫(0 끼움 ~ 1 뺌) */ divider = null;
   if (tank) glassTank();
   else if (kind === 'bakkan') {
     // 방파제 상판
@@ -277,14 +282,14 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     const col = new THREE.Color();
     c.root.traverse((m) => { if (!m.isInstancedMesh || !m.userData.cells) return; m.userData.cells.forEach(([i, j, k, hex], n) => { const a = noise(i >> 2, (j >> 2) + (k > 0 ? 40 : 0)) + noise(i, j + k * 0.3) * 0.12; m.setColorAt(n, a < lv * 0.045 ? RAW[(i + j) % 3 < 0 ? 0 : (i + j) % 3] : col.setHex(hex)); }); m.instanceColor.needsUpdate = true; });
   }
-  for (const pen of pens) pen.swim = createSwimBodies({ THREE, SP: pen.SP, rng, bodies: pen.crit, trough: lying, roof: upright ? TRAP_H : 9, floorAt: (x, z) => floorAt(x, z), onDie: dieBody,
+  for (const pen of halves ? [whole, ...halves] : [whole]) pen.swim = createSwimBodies({ THREE, SP: pen.SP, rng, bodies: pen.crit, trough: lying, roof: upright ? TRAP_H : 9, floorAt: (x, z) => floorAt(x, z), onDie: dieBody,
     ground: function* (me) { for (const o of pen.crit.values()) if (o !== me && o.r && !o.f.eaten) yield { x: o.node.position.x, z: o.node.position.z, r: o.r }; },
     ceil: () => Math.min(SP.waterY, lying ? 0.36 : upright ? TRAP_H - 0.02 : 9) });
   function addCreature(f, spec) {
     const vox = factory.build({ id: spec.id, isFish: spec.isFish, sizeCm: f.cm, sex: spec.sex, artKey: spec.art, stain: spec.stain, stepHz: 0 });
     if (!vox) return;
     const node = new THREE.Group(); node.rotation.order = 'YXZ'; node.add(vox.root); world.add(node);
-    const pen = pens[f.side ?? 0] ?? pens[0], { freeSpot } = pen.swim;
+    const pen = penOf(f), { freeSpot } = pen.swim;
     const c = { f, pen, T: traitsOf(f.id), vox, root: vox.root, node, kind: f.kind, t: rng() * 20, dist: 0, h: rng() * TAU, v: 0, timer: 0, startle: 0, scrapeLv: 0, len: f.cm / 100 };
     if (c.kind === 'fish' || c.kind === 'cuttle') pen.swim.init(c, spec.flat);
     if (c.kind === 'fish') { const y = c.bottom ? 0.004 : c.hd + rng() * Math.max(0.02, (lying ? 0.3 : upright ? TRAP_H : SP.waterY) - c.hd * 2); const [x, z] = c.bottom ? roomy(pen, c.r) : freeSpot(c.ht * 2, Math.max(0.03, y)); node.position.set(x, clamp(y, 0, SP.waterY - c.hd), z); }
@@ -370,10 +375,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   }
 
   // ── 장어 — 바닥 가까이 벽을 따라 돈다. 머리가 낸 길을 몸이 밟는다 ──
-  function eelPath(s, pen) { const at = eelLoop(s); at[0] += pen.SP.midX; return at; }
-  function eelLoop(s) {
+  function eelPath(s, pen) { const at = eelLoop(s, pen); at[0] += pen.SP.midX; return at; }
+  function eelLoop(s, pen) {
     if (kind === 'net' || upright) { const r = 0.135; return [Math.sin(s / r) * r, Math.cos(s / r) * r]; }
-    const [a, b] = tank ? [0.41, 0.34] : kind === 'trap' ? [0.15, 0.055] : [0.168, 0.093], rc = Math.min(b, tank ? 0.14 : 0.075), sx = 2 * (a - rc), sz = 2 * (b - rc), arc = Math.PI / 2 * rc, per = 2 * sx + 2 * sz + 4 * arc; let q = ((s % per) + per) % per;
+    const [a, b] = tank ? [pen.SP.box[0] - 0.059, 0.34] : kind === 'trap' ? [0.15, 0.055] : [0.168, 0.093], rc = Math.min(b, tank ? 0.14 : 0.075), sx = 2 * (a - rc), sz = 2 * (b - rc), arc = Math.PI / 2 * rc, per = 2 * sx + 2 * sz + 4 * arc; let q = ((s % per) + per) % per;
     const seg = [[sx, (u) => [-(a - rc) + u, b]], [arc, (u) => [a - rc + Math.sin(u / rc) * rc, b - rc + Math.cos(u / rc) * rc]], [sz, (u) => [a, b - rc - u]], [arc, (u) => [a - rc + Math.cos(u / rc) * rc, -(b - rc) - Math.sin(u / rc) * rc]], [sx, (u) => [a - rc - u, -b]], [arc, (u) => [-(a - rc) - Math.sin(u / rc) * rc, -(b - rc) - Math.cos(u / rc) * rc]], [sz, (u) => [-a, -(b - rc) + u]], [arc, (u) => [-(a - rc) - Math.cos(u / rc) * rc, b - rc + Math.sin(u / rc) * rc]]];
     for (const [l, fn] of seg) { if (q <= l) return fn(q); q -= l; } return seg[0][1](0);
   }
@@ -386,12 +391,27 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   function roomy(pen, r) { let best = [pen.SP.midX, 0], bd = -9; for (let q = 0; q < 120; q++) { const [x, z] = pen.swim.freeSpot(r + 0.01, wallY(r + 0.01)); if (lying && Math.abs(z) > 0.07) continue; let d = eelGap(pen, x, z) - r; for (const o of pen.crit.values()) if (o.r) d = Math.min(d, Math.hypot(o.node.position.x - x, o.node.position.z - z) - o.r - r); if (d > bd) { bd = d; best = [x, z]; } if (d > 0.03) break; } return best; }
   /** 장어가 누운 자리에서 떨어진 거리 */
   const eelGap = (pen, x, z) => { let d = 9; for (const e of pen.crit.values()) if (e.kind === 'eel') for (let q = 0; q <= e.len + 0.02; q += 0.02) { const [a, b] = eelPath(e.s - q, pen); d = Math.min(d, Math.hypot(a - x, b - z)); } return d; };
-  function initEel(c) { c.s = rng() * 3; for (let q = 0; q < c.vox.track.len; q += 0.6) { c.s += 0.006; c.dist += 0.6; eelPut(c, 1 / 60, {}); } }
+  function initEel(c) { eelLay(c, rng() * 3); }
+  function eelLay(c, s) { c.s = s; for (let q = 0; q < c.vox.track.len; q += 0.6) { c.s += 0.006; c.dist += 0.6; eelPut(c, 1 / 60, {}); } }
   function eelStep(c, dt) {
     if (c.f.dead) { if (!c.deadT) { c.deadT = 1; dieBody(c); } return; }
     c.startle = Math.max(0, c.startle - dt); c.timer -= dt; if (c.timer <= 0) { c.timer = 2 + rng() * 5; c.go = rng() < 0.55 ? 1 : 0; }
     const v = ((c.go ? 0.05 : 0) + c.startle * 0.2) * clamp(c.f.vigor / 60, 0.25, 1) * ([...c.pen.crit.values()].some((o) => { const [x, z] = eelPath(c.s + 0.045, c.pen); return o.r && !o.f.eaten && Math.hypot(o.node.position.x - x, o.node.position.z - z) < o.r + 0.02; }) ? 0 : 1); c.v += (v - c.v) * (1 - Math.exp(-dt * 3));
     c.s += c.v * dt; c.dist += c.v * dt * 100; eelPut(c, dt, { walk: c.v > 0.004 ? 1 : 0, startle: c.startle * (lying ? 0.15 : 0.5) });
+  }
+  /** 칸막이를 빼거나 끼운다 — 고기는 있던 자리에서 이어 헤엄치고, 건너편으로 갈 것 · 장어 · 새 물에 몸이 걸린 것만 자리를 새로 잡는다 */
+  function setDivider(on) {
+    if (!halves || on === (pens === halves)) return;
+    if (held) putBack();
+    pens = on ? halves : [whole];
+    for (const pen of [whole, ...halves]) pen.crit.clear();
+    for (const c of crit.values()) {
+      const pen = c.pen = penOf(c.f), p = c.node.position; pen.crit.set(c.f.uid, c); c.wp = null; c.goal = null; c.timer = 0;
+      if (c.kind === 'eel') { let best = 0, bd = 9; const [x, z] = [p.x, p.z]; for (let q = 0; q < 5; q += 0.05) { const [a, b] = eelPath(q, pen), d = Math.hypot(a - x, b - z); if (d < bd) { bd = d; best = q; } } eelLay(c, best); continue; }
+      if (pen.SP.sdf(p.x, Math.max(0.05, p.y), p.z) > (c.r ?? c.ht ?? 0.02)) continue;
+      const swims = c.kind === 'fish' || c.kind === 'cuttle', [x, z] = swims && !c.bottom ? pen.swim.freeSpot(c.ht * 2, Math.max(0.05, p.y)) : roomy(pen, c.r);
+      p.x = x; p.z = z; if (c.pts) c.pts = []; if (!swims) p.y = floorAt(x, z);
+    }
   }
   function tickOne(c, dt, S) {
     c.t += dt; if (c.hold) return;
@@ -404,13 +424,41 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     float: { yaw: 0.45, pitch: 0.12, d: 1.62, at: [0, 0.36, 0], p0: 0.02, p1: 0.9 }, hang: { yaw: 0.62, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, rock: { yaw: 0.55, pitch: 0.13, d: 1.95, at: [0, 0.42, 0], p0: 0.02, p1: 0.6 }, raft: { yaw: 0.5, pitch: 0.05, d: 2.1, at: [0, 0.52, 0], p0: 0.02, p1: 0.3 }, stand: { yaw: 0.3, pitch: 0.16, d: 1.7, at: [0, 0.36, 0], p0: 0.04, p1: 0.8 } }[form ?? kind];
   const view = { yaw: VIEW.yaw, pitch: VIEW.pitch, zoom: 1 };
   const at = new THREE.Vector3(...VIEW.at);
+  // 자유 시점 — 둘러보고(yaw · pitch) 걸어다니는 눈. 물속으로도 들어간다
+  const LENS = { orbit: 30, free: 52 };
+  let free = null, fov = LENS.orbit;
+  /** 눈이 갈 수 있는 데 — [왼쪽, 오른쪽, 아래, 위, 뒤, 앞] · 뒤판 · 안벽 너머로는 못 간다 */
+  const ROAM = tank ? [-1.8, 1.8, -0.2, 1.8, -TANK.hz + 0.03, 3] : kind === 'bakkan' ? [-1.1, 1.1, 0.015, 1.4, -1.1, 1.3]
+    : [-1.7, 1.7, upright ? -0.3 : 0.02, 1.35, world.userData.wall ? WALL_Z + 0.06 : -1.7, 1.9];
+  const fwd = new THREE.Vector3(), side = new THREE.Vector3();
+  const aim = () => fwd.set(Math.sin(free.yaw) * Math.cos(free.pitch), Math.sin(free.pitch), Math.cos(free.yaw) * Math.cos(free.pitch));
+  function setFree(on) {
+    if (on === !!free) return;
+    if (!on) { free = null; view.yaw = VIEW.yaw; view.pitch = VIEW.pitch; view.zoom = 1; return; }
+    placeCam(); const d = at.clone().sub(cam.position).normalize(), p = at.clone().lerp(cam.position, 1.2 * Math.tan(LENS.orbit * Math.PI / 360) / Math.tan(LENS.free * Math.PI / 360));   // 넓은 화각만큼 다가서서 비슷한 크기로 시작한다
+    free = { p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(d.y) }; fly(0, 0, 0);
+  }
+  /** 눈을 옮긴다(m) — 오른쪽 · 위 · 보는 쪽 앞으로 */
+  function fly(right, up, ahead) {
+    if (!free) return;
+    aim(); side.set(-Math.cos(free.yaw), 0, Math.sin(free.yaw)); const p = free.p;
+    p.addScaledVector(fwd, ahead).addScaledVector(side, right); p.y += up;
+    p.set(clamp(p.x, ROAM[0], ROAM[1]), clamp(p.y, ROAM[2], ROAM[3]), clamp(p.z, ROAM[4], ROAM[5]));
+  }
   function placeCam() {
+    const lens = free ? LENS.free : LENS.orbit; if (fov !== lens) { fov = lens; cam.fov = fov; cam.updateProjectionMatrix(); }
+    if (free) {
+      cam.position.copy(free.p); cam.lookAt(aim().add(free.p)); cam.updateMatrixWorld();
+      showRim(Math.atan2(free.p.x - at.x, free.p.z - at.z)); return;
+    }
     const up = kind === 'net' ? clamp((SP.full * 0.83 - SP.waterY) / (SP.full * 0.42), 0, 1) : 0, d = VIEW.d * view.zoom * (1 - up * 0.3), pit = Math.max(view.pitch, up * 0.62); at.set(...VIEW.at); at.y = lerp(at.y, 0.16, up);
     cam.position.set(at.x + Math.sin(view.yaw) * Math.cos(pit) * d, at.y + Math.sin(pit) * d, at.z + Math.cos(view.yaw) * Math.cos(pit) * d); cam.lookAt(at); cam.updateMatrixWorld();
-    for (const m of rimFade) { const u = m.userData, near = (u.x * Math.sin(view.yaw) / 0.232 + u.z * Math.cos(view.yaw) / 0.157) > 0.45; m.material = near ? u.ghost : u.solid; }
+    showRim(view.yaw);
   }
+  /** 보는 쪽 앞 테만 비치게 */
+  function showRim(yaw) { for (const m of rimFade) { const u = m.userData, near = (u.x * Math.sin(yaw) / 0.232 + u.z * Math.cos(yaw) / 0.157) > 0.45; m.material = near ? u.ghost : u.solid; } }
   const ray = new THREE.Raycaster();
-  function toScreen(v) { v2.copy(v).project(cam); return { x: (v2.x + 1) / 2 * W, y: (1 - v2.y) / 2 * H }; }
+  function toScreen(v) { v2.copy(v).project(cam); if (v2.z > 1) return { x: -1e4, y: -1e4 };   /* 눈 뒤 */ return { x: (v2.x + 1) / 2 * W, y: (1 - v2.y) / 2 * H }; }
   const centre = (c) => (c.kind === 'eel' ? v1.set(...(([x, z]) => [x, 0.03, z])(eelPath(c.s - c.len * 0.4, c.pen))) : v1.copy(c.node.position).setY(c.node.position.y + (c.r ? c.r * 0.5 : 0)));
   function pick(sx, sy) {
     placeCam(); ray.setFromCamera(new THREE.Vector2(sx / W * 2 - 1, 1 - sy / H * 2), cam); let best = null, bd = 1e9;
@@ -439,6 +487,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   let sig = '';
   function tick(dt, S) {
     clock += dt;
+    if (divider) { const to = pens === halves ? 0 : 1, D = divider; D.up += clamp(to - D.up, -dt * 1.6, dt * 1.6); D.g.position.y = D.up * D.up * 0.85; D.g.visible = D.up < 0.99; }
     // 물낯
     const lift = S.dry ? 0 : S.open ? S.depth : 1, target = SP.full * (S.dry || kind === 'net' ? lift : 1);
     if (drain > 0) { drain = Math.max(0, drain - dt * 0.7); const k = drain > 0.5 ? (drain - 0.5) * 2 : (0.5 - drain) * 2; SP.waterY = lerp(0.045, SP.full, k); } else if (SP.waterY < 5) SP.waterY += (target - SP.waterY) * (1 - Math.exp(-dt * 1.4));
@@ -471,7 +520,7 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
   }
   function render(dt, S) {
     acc = Math.min(acc + dt, 0.4); let moved = false; while (acc >= 1 / HZ) { acc -= 1 / HZ; tick(1 / HZ, S); moved = true; }
-    const s = `${view.yaw.toFixed(3)} ${view.pitch.toFixed(3)} ${view.zoom.toFixed(3)} ${hyaw.toFixed(3)} ${hpit.toFixed(3)} ${!!held}`; if (!moved && s === sig) return false; sig = s;
+    const s = `${view.yaw.toFixed(3)} ${view.pitch.toFixed(3)} ${view.zoom.toFixed(3)} ${hyaw.toFixed(3)} ${hpit.toFixed(3)} ${!!held} ${free ? [free.p.x, free.p.y, free.p.z, free.yaw, free.pitch].map((q) => q.toFixed(3)) : ''}`; if (!moved && s === sig) return false; sig = s;
     placeCam(); renderer.clear(); renderer.render(scene, cam);
     if (held) {
       renderer.render(veilS, veilC); renderer.clearDepth(); const { x, y, z, d } = frame;
@@ -483,8 +532,10 @@ export function createLiveWell3d({ THREE, w: W, h: H, kind, form = null, artOf, 
     canvas: renderer.domElement, holdCam, SP, crit, world, add: addCreature, render, pick, scare, hold, putBack,
     get holding() { return held?.f.uid ?? null; },
     remove(uid) { const c = crit.get(uid); if (!c) return; if (held === c) held = null; c.node.parent?.remove(c.node); crit.delete(uid); c.pen.crit.delete(uid); },
-    rotate(dx, dy) { if (held) { hyaw -= dx * 0.012; hpit = clamp(hpit + dy * 0.01, -1.3, 1.3); } else { view.yaw -= dx * 0.008; view.pitch = clamp(view.pitch + dy * 0.006, VIEW.p0, VIEW.p1); } },
-    zoom(k) { view.zoom = clamp(view.zoom * k, 0.4, 1.4); }, resetView() { view.yaw = VIEW.yaw; view.pitch = VIEW.pitch; view.zoom = 1; },
+    rotate(dx, dy) { if (held) { hyaw -= dx * 0.012; hpit = clamp(hpit + dy * 0.01, -1.3, 1.3); } else if (free) { free.yaw += dx * 0.005; free.pitch = clamp(free.pitch + dy * 0.005, -1.45, 1.45); } else { view.yaw -= dx * 0.008; view.pitch = clamp(view.pitch + dy * 0.006, VIEW.p0, VIEW.p1); } },
+    zoom(k) { if (free) { fly(0, 0, -Math.log(k) * 0.9); return; } view.zoom = clamp(view.zoom * k, 0.4, 1.4); }, resetView() { view.yaw = VIEW.yaw; view.pitch = VIEW.pitch; view.zoom = 1; },
+    /** 자유 시점(물속까지 들어가는 눈) — 끄면 처음 자리로 */ setFree, fly, get free() { return !!free; }, setDivider,
+    /** 가운데에서 떨어진 거리(칸막이를 끼울 때 어느 쪽인지) */ xOf(uid) { const c = crit.get(uid); return !c ? undefined : (c.kind === 'eel' ? centre(c).x : (c.hold ? c.back : c.node.position).x) || undefined; },
     swapWater() { drain = 1; },
     ink(uid) { const c = crit.get(uid), p = c ? c.node.position : v1.set(0, 0.08, 0); if (c) c.startle = 1; for (let i = 0; i < 90; i++) inkP.push({ x: p.x, y: p.y, z: p.z, vx: (rng() - 0.5) * 0.4, vy: (rng() - 0.4) * 0.16, vz: (rng() - 0.5) * 0.26, t: 0 }); },
     screenOf(uid) { const c = crit.get(uid); if (!c || c.hold) return null; placeCam(); return toScreen(centre(c)); },

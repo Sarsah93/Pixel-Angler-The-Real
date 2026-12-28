@@ -62,6 +62,7 @@ export function cleanHomeView(v: unknown): MpHomeView | null {
   if (!isObj(v.farm) || Object.keys(v.farm).length > 32 || !Object.values(v.farm).every(isObj)) return null;
   if (typeof v.mailboxFlag !== 'boolean' || !isNum(v.atMs)) return null;
   if (v.tanks !== undefined && !isTanksShape(v.tanks)) return null;
+  if (v.tanksOpen !== undefined && !(Array.isArray(v.tanksOpen) && v.tanksOpen.length <= 8 && v.tanksOpen.every((x) => isStr(x)))) return null;
   if (v.interior !== undefined && !isInteriorShape(v.interior)) return null;
   return v as unknown as MpHomeView;
 }

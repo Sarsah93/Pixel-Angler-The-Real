@@ -15,6 +15,8 @@ export interface LiveTankFieldHost {
   /** 그 수조에 보이는 고기 · 전기가 들어오는가 */
   fishOf: (id: string) => readonly MpHomeTankFish[];
   lit: () => boolean;
+  /** 칸막이를 뺐나 */
+  openOf: (id: string) => boolean;
   depthAt: (y: number) => number;
 }
 
@@ -22,8 +24,8 @@ export interface LiveTankFieldHost {
 const TOP = 16, GLASS = { y0: 21, y1: 44 }, PAD = 1, PX_PER_CM = 0.33;
 const BUBBLES = 4;
 
-/** 업소용 수조 — 위에서 비스듬히 본 물낯 + 앞 유리 + 받침. dark = 전기가 끊겼다 */
-function drawTank(w: number, h: number, dark: boolean): PixBuf {
+/** 업소용 수조 — 위에서 비스듬히 본 물낯 + 앞 유리 + 받침. dark = 전기가 끊겼다 · open = 칸막이를 뺐다 */
+function drawTank(w: number, h: number, dark: boolean, open: boolean): PixBuf {
   const b = new PixBuf(w + PAD * 2, h + PAD * 2), R = rng(412), dim = (c: number): number => (dark ? ((c >> 1) & 0x7f7f7f) - ((c >> 3) & 0x1f1f1f) : c);
   const set = (x: number, y: number, c: number): void => b.set(x + PAD, y + PAD, dim(c));
   const rect = (x: number, y: number, ww: number, hh: number, c: number): void => b.rect(x + PAD, y + PAD, ww, hh, dim(c));
@@ -39,7 +41,7 @@ function drawTank(w: number, h: number, dark: boolean): PixBuf {
   // 틀
   rect(0, y0 - 3, w, 3, steel); rect(0, y0 - 3, w, 1, steelLt); rect(0, y1, w, 2, steel); rect(0, y1, w, 1, steelLt);
   for (const x of [0, w - 2]) { rect(x, y0, 1, y1 - y0, steelLt); rect(x + 1, y0, 1, y1 - y0, steelDk); }
-  for (let y = 7; y < y1; y++) if (y < y0 - 3 || y >= y0) { set(mid, y, steelDk); if (y % 3) set(mid - 1, y, 0xd6e4e8); }   // 칸막이
+  if (!open) for (let y = 7; y < y1; y++) if (y < y0 - 3 || y >= y0) { set(mid, y, steelDk); if (y % 3) set(mid - 1, y, 0xd6e4e8); }   // 칸막이
   // 공기돌
   for (const x of [mid >> 1, mid + (mid >> 1)]) rect(x - 1, y1 - 2, 4, 1, 0x6d7b80);
   // 받침 — 냉각기 통풍구 · 전원 불
@@ -59,7 +61,7 @@ function drawShine(w: number, hh: number): PixBuf {
 interface Swimmer { img: Phaser.GameObjects.Image; x0: number; x1: number; y: number; v: number; ph: number; dead: boolean }
 interface Tank {
   o: MapObject; base: Phaser.GameObjects.Image; shine: Phaser.GameObjects.Image; bubbles: Phaser.GameObjects.Rectangle[];
-  fish: Swimmer[]; sig: string; lit: boolean; left: number; top: number; depth: number;
+  fish: Swimmer[]; sig: string; lit: boolean; open: boolean; left: number; top: number; depth: number;
 }
 
 export class LiveTankField {
@@ -71,24 +73,24 @@ export class LiveTankField {
 
   /** 수조 하나를 세운다 — 지우는 일은 설치물 그림과 함께(`renderHomeObjects`) */
   build(o: MapObject): Phaser.GameObjects.GameObject[] {
-    const { scene, tr } = this.host, w = (o.fw ?? 3) * tr, h = (o.fh ?? 2) * tr + TOP, left = o.tx * tr, bottom = (o.ty + (o.fh ?? 2)) * tr, top = bottom - h, depth = this.host.depthAt(bottom), lit = this.host.lit();
-    const base = scene.add.image(left - PAD, top - PAD, this.texture(w, h, lit)).setOrigin(0, 0).setDepth(depth);
+    const { scene, tr } = this.host, w = (o.fw ?? 3) * tr, h = (o.fh ?? 2) * tr + TOP, left = o.tx * tr, bottom = (o.ty + (o.fh ?? 2)) * tr, top = bottom - h, depth = this.host.depthAt(bottom), lit = this.host.lit(), open = this.host.openOf(o.instanceId);
+    const base = scene.add.image(left - PAD, top - PAD, this.texture(w, h, lit, open)).setOrigin(0, 0).setDepth(depth);
     const shine = scene.add.image(left + 2, top + GLASS.y0, bakeTexture(scene, `live_tank_shine_${w}`, () => drawShine(w - 4, GLASS.y1 - GLASS.y0))).setOrigin(0, 0).setDepth(depth + 0.0003);
     const bubbles = Array.from({ length: BUBBLES * 2 }, () => scene.add.rectangle(0, 0, 1, 1, 0xe8fbff, 0.85).setOrigin(0, 0).setDepth(depth + 0.0002));
-    const T: Tank = { o, base, shine, bubbles, fish: [], sig: '', lit, left, top, depth };
+    const T: Tank = { o, base, shine, bubbles, fish: [], sig: '', lit, open, left, top, depth };
     this.tanks.push(T);
     this.sync(T); this.step(T, 0);
     return [base, shine, ...bubbles];
   }
   clear(): void { for (const T of this.tanks) for (const f of T.fish) f.img.destroy(); this.tanks = []; }
 
-  private texture(w: number, h: number, lit: boolean): string { return bakeTexture(this.host.scene, `live_tank_${w}x${h}${lit ? '' : '_dark'}`, () => drawTank(w, h, !lit)); }
+  private texture(w: number, h: number, lit: boolean, open: boolean): string { return bakeTexture(this.host.scene, `live_tank_${w}x${h}${lit ? '' : '_dark'}${open ? '_open' : ''}`, () => drawTank(w, h, !lit, open)); }
 
-  /** 든 고기 · 전기가 바뀌었으면 맞춘다 */
+  /** 든 고기 · 전기 · 칸막이가 바뀌었으면 맞춘다 */
   private sync(T: Tank): void {
-    const lit = this.host.lit(), list = this.host.fishOf(T.o.instanceId), w = (T.o.fw ?? 3) * this.host.tr;
-    if (lit !== T.lit) { T.lit = lit; T.base.setTexture(this.texture(w, T.base.height - PAD * 2, lit)); }
-    const sig = `${lit}|${list.map((f) => `${f.speciesId}${f.lengthCm}${f.side}${f.dead ?? ''}`).join('|')}`;
+    const lit = this.host.lit(), open = this.host.openOf(T.o.instanceId), list = this.host.fishOf(T.o.instanceId), w = (T.o.fw ?? 3) * this.host.tr;
+    if (lit !== T.lit || open !== T.open) { T.lit = lit; T.open = open; T.base.setTexture(this.texture(w, T.base.height - PAD * 2, lit, open)); }
+    const sig = `${lit}|${open}|${list.map((f) => `${f.speciesId}${f.lengthCm}${f.side}${f.dead ?? ''}`).join('|')}`;
     if (sig === T.sig) return;
     T.sig = sig;
     for (const f of T.fish) f.img.destroy();
@@ -97,7 +99,7 @@ export class LiveTankField {
     list.forEach((f, i) => {
       const key = resolveFishTexture(f.speciesId, f.lengthCm, f.sex) ?? `forage_${f.speciesId}`;
       if (!scene.textures.exists(key)) return;
-      const fit = fitFishTexture(scene.textures, key, Phaser.Math.Clamp(Math.round(f.lengthCm * PX_PER_CM), 5, 20), 11), mid = w / 2, x0 = f.side ? mid + 1 : 2, x1 = f.side ? w - 2 : mid - 1;
+      const fit = fitFishTexture(scene.textures, key, Phaser.Math.Clamp(Math.round(f.lengthCm * PX_PER_CM), 5, open ? 30 : 20), 11), mid = w / 2, x0 = f.side && !open ? mid + 1 : 2, x1 = f.side || open ? w - 2 : mid - 1;
       const img = scene.add.image(0, 0, fit.key).setDisplaySize(fit.w, fit.h).setDepth(T.depth + 0.0001).setTint(lit ? 0xffffff : 0x6f7a80);
       const room = Math.max(1, GLASS.y1 - GLASS.y0 - 4 - fit.h), lane = GLASS.y0 + 1 + ((i * 5) % room), span = Math.max(0, x1 - x0 - fit.w);
       T.fish.push({ img, x0: x0 + fit.w / 2, x1: x1 - fit.w / 2, y: f.dead ? GLASS.y0 + 1 + fit.h / 2 : lane + fit.h / 2, v: f.dead || span < 2 ? 0 : (i % 2 ? -1 : 1) * (2 + (i % 3) * 1.2), ph: i * 1.7, dead: !!f.dead });

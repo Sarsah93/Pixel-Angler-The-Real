@@ -2,15 +2,15 @@
  * @file LiveTankPanel.ts
  * @description 412 보관 수조 창 — 마당의 업소용 활어 수조에 산 고기를 넣고 꺼낸다.
  *
- *  - 왼쪽: 칸막이 있는 3D 수조(`LiveView3d` — 살림 창과 같은 엔진) · 아래 양쪽 여섯 칸씩(기력 막대 · 몫 그림)
+ *  - 왼쪽: 3D 수조(`LiveView3d` — 살림 창과 같은 엔진) · 아래 양쪽 여섯 칸씩(기력 막대 · 몫 그림). 칸막이를 빼면 한 통 열두 칸(414 — 큰 고기 한 마리도)
  *  - 오른쪽: 가방 · 쿨러 · 살림통의 산 고기. 누르면 알맞은 쪽에 들어간다. 첫 밤이 위험한 고기와 함께 못 두는 고기는 그림으로 먼저 알린다
  *  - 시간은 잠잘 때만 간다(core `advanceTank`). 전기료가 밀리면 어두워지고 새로 넣지 못한다
  */
 
 import Phaser from 'phaser';
 import {
-  AQUARIUM_SPECS, blindSideStain, catchFishOf, firstNightRisk, liveShapeOf, pickTankSide, POWER_UPKEEP_KEY, tankLoadKg, tankSideCap, tankWeightG,
-  type AquariumState, type TankBody, type TankSide,
+  AQUARIUM_SPECS, blindSideStain, catchFishOf, firstNightRisk, liveShapeOf, pickTankSide, POWER_UPKEEP_KEY, tankBlock, tankLoadKg, tankSideCap, tankWeightG,
+  type AquariumState, type TankBlock, type TankBody, type TankSide,
 } from '@tra/core';
 import { DraggablePanel } from './DraggablePanel.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
@@ -68,7 +68,7 @@ export class LiveTankPanel extends DraggablePanel {
     super(scene, { x: Math.round((GAME_WIDTH - W) / 2), y: Math.round((GAME_HEIGHT - H) / 2) - 10, width: W, height: H, title: '활어 수조', onClose, dim: false, depth: 800 });
     this.vy = this.contentTop + 6;
     this.view = new LiveView3d(scene, this, {
-      x: X0, y: this.vy, w: VW, h: VH, key: 'live_tank_view', kind: 'tank',
+      x: X0, y: this.vy, w: VW, h: VH, key: 'live_tank_view', kind: 'tank', divided: !this.tank.open,
       onPress: (uid, x, y) => { if (uid) this.grab(uid); else this.view.api?.scare(x, y, 30); },
       onReady: () => maybeStartTour(this.scene, () => ({ id: 'live_tank', anchor: () => this.panelBounds(), alive: () => this.active, steps: this.tourSteps() })),
       onFail: () => { this.noGl = true; this.say('그림을 그릴 수 없다'); },
@@ -101,7 +101,7 @@ export class LiveTankPanel extends DraggablePanel {
   private bodyOf(b: TankBody): LiveWellBody {
     let v = this.bodies.get(b.uid);
     if (!v) this.bodies.set(b.uid, v = { uid: b.uid, ...liveShapeOf(b.fish.speciesId, b.fish.lengthCm), vigor: b.vigor, skin: b.fish.scuff ?? 100, dead: b.dead, side: b.side });
-    v.vigor = b.vigor; v.dead = b.dead;
+    v.vigor = b.vigor; v.dead = b.dead; v.side = b.side;
     return v;
   }
   private say(s: string, ms = 1600): void { this.flash.setText(t(s)).setVisible(true); this.flashMs = ms; }
@@ -111,7 +111,7 @@ export class LiveTankPanel extends DraggablePanel {
   /** 바뀐 것이 있을 때만 다시 짠다 */
   private refresh(): void {
     this.lit = LiveTankStore.powered;
-    const sig = [this.heldId, this.lit, LiveWellStore.bakkanFilled, ...this.tank.bodies.map((b) => `${b.uid}${b.side}${b.vigor}${b.dead}`), ...liveCatches().map((c) => `${c.from}${c.ref}${Math.round(c.vigor)}`)].join('|');
+    const sig = [this.heldId, this.lit, this.tank.open, LiveWellStore.bakkanFilled, ...this.tank.bodies.map((b) => `${b.uid}${b.side}${b.vigor}${b.dead}`), ...liveCatches().map((c) => `${c.from}${c.ref}${Math.round(c.vigor)}`)].join('|');
     if (sig !== this.sig) { this.sig = sig; this.build(); }
   }
   private build(): void {
@@ -130,11 +130,11 @@ export class LiveTankPanel extends DraggablePanel {
   private icon(key: string, x: number, y: number, size: number): void { const o = addPixelIcon(this.scene, key, x, y, size); if (o) this.ui.add(o); }
 
   private buildCells(): void {
-    const T = this.tank, cap = tankSideCap(T), y = this.vy + VH + 8, g = this.scene.add.graphics();
-    for (const side of [0, 1] as TankSide[]) {
-      const list = T.bodies.filter((b) => b.side === side);
+    const T = this.tank, cap = tankSideCap(T), step = CELL + CELL_GAP, y = this.vy + VH + 8, g = this.scene.add.graphics();
+    for (const side of (T.open ? [0] : [0, 1]) as TankSide[]) {
+      const list = T.bodies.filter((b) => T.open || b.side === side);
       for (let i = 0; i < cap; i++) {
-        const x = X0 + side * (cap * CELL + (cap - 1) * CELL_GAP + SIDE_GAP) + i * (CELL + CELL_GAP), b = list[i], on = !!b && b.uid === this.heldId;
+        const x = X0 + (T.open ? (SIDE_GAP - CELL_GAP) / 2 : side * (cap * step - CELL_GAP + SIDE_GAP)) + i * step, b = list[i], on = !!b && b.uid === this.heldId;
         const r = this.scene.add.rectangle(x, y, CELL, CELL, 0x20282d, 1).setOrigin(0, 0).setStrokeStyle(on ? 2 : 1, on ? 0xe5a93b : 0x3a464d);
         this.ui.add(r);
         if (!b) continue;
@@ -158,17 +158,19 @@ export class LiveTankPanel extends DraggablePanel {
       const dead = this.find(uid)?.dead;
       list.push({ label: '가방으로', run: () => this.toBag(uid) });
       if (!dead && InventoryStore.hasBakkan() && LiveWellStore.bakkanFilled) list.push({ label: '살림통으로', run: () => this.toWell(uid) });
-      list.push({ label: '건너편으로', run: () => this.cross(uid) }, { label: '자세히', run: () => this.detail(uid) }, { label: '도로 넣기', run: () => this.putBack() });
+      if (!this.tank.open) list.push({ label: '건너편으로', run: () => this.cross(uid) });
+      list.push({ label: '자세히', run: () => this.detail(uid) }, { label: '도로 넣기', run: () => this.putBack() });
     } else {
       const T = this.tank, S = AQUARIUM_SPECS[T.specId]!;
       const n = this.text(X0 + 2, y + 6, `${T.bodies.length} / ${S.capacity}마리`, 13);
-      this.text(n.x + n.width + 18, y + 6, `${tankLoadKg(T).toFixed(1)} / ${S.maxKg} kg`, 13);
-      if (this.lit) this.text(X0 + VW - 2, y + 6, `${WATER_C}℃`, 13, '#8ddcf5').setOrigin(1, 0);
+      const kg = this.text(n.x + n.width + 18, y + 6, `${tankLoadKg(T).toFixed(1)} / ${S.maxKg} kg`, 13);
+      if (this.lit) this.text(kg.x + kg.width + 18, y + 6, `${WATER_C}℃`, 13, '#8ddcf5');
       else list.push({ label: '전기료 내기', run: () => this.payPower() });
+      list.push({ label: T.open ? '칸막이 끼우기' : '칸막이 빼기', run: () => this.divide(!!T.open) });
     }
     const gap = 6, bw = 92;
     list.forEach((b, i) => {
-      const x = uid ? X0 + i * (bw + gap) : X0 + VW - bw;
+      const x = uid ? X0 + i * (bw + gap) : X0 + VW - (list.length - i) * (bw + gap) + gap;
       const r = this.scene.add.rectangle(x, y, bw, BTN_H, 0x2a3a42, 1).setOrigin(0, 0).setStrokeStyle(1, 0xc8963c).setInteractive({ useHandCursor: true });
       r.setName(b.label).on('pointerdown', b.run);
       this.ui.add(r);
@@ -186,7 +188,7 @@ export class LiveTankPanel extends DraggablePanel {
       const y = this.vy + 24 + i * ROW_H, f = c.fish, pick = pickTankSide(T, { fish: f, vigor: c.vigor, powered }), why = 'why' in pick ? pick.why : null, risk = firstNightRisk(c.vigor);
       const r = this.scene.add.rectangle(LIST_X, y, LIST_W, ROW_H - 4, 0x20282d, 1).setOrigin(0, 0).setStrokeStyle(1, 0x3a464d).setInteractive({ useHandCursor: true });
       r.setName(`row${i}`).on('pointerdown', () => this.putIn(c));
-      r.on('pointerover', () => { r.setStrokeStyle(1, 0xe5a93b); if (why) this.say(TANK_WHY[why]); else if (risk > 0) this.say('첫 밤에 죽을 수 있다'); }).on('pointerout', () => r.setStrokeStyle(1, 0x3a464d));
+      r.on('pointerover', () => { r.setStrokeStyle(1, 0xe5a93b); if (why) this.say(this.whyText(why, c)); else if (risk > 0) this.say('첫 밤에 죽을 수 있다'); }).on('pointerout', () => r.setStrokeStyle(1, 0x3a464d));
       this.ui.add(r);
       const icon = createItemIcon(this.scene, LIST_X + 19, y + 18, { id: 'live_view', name: f.nameKo, icon: '', iconTexture: f.iconTexture, speciesId: f.speciesId }, 28);
       this.ui.add(icon);
@@ -206,12 +208,16 @@ export class LiveTankPanel extends DraggablePanel {
   private putIn(c: LiveCatch): void {
     if (this.heldId) this.putBack();
     const pick = pickTankSide(this.tank, { fish: c.fish, vigor: c.vigor, powered: LiveTankStore.powered });
-    if ('why' in pick) { this.deny(TANK_WHY[pick.why]); return; }
+    if ('why' in pick) { this.deny(this.whyText(pick.why, c)); return; }
     const fish = takeLiveCatch(c);
     if (!fish) return;
     LiveTankStore.put(this.tankId, catchFishOf(fish), c.vigor);
     playSfx('plop', { gain: 0.7 }); this.puts++;
     this.changed();
+  }
+  private whyText(why: TankBlock, c: LiveCatch): string {
+    const T = this.tank;
+    return why === 'long' && !T.open && tankBlock({ ...T, open: true }, 0, { fish: c.fish, vigor: c.vigor, powered: true }) !== 'long' ? '칸막이를 빼야 들어간다' : TANK_WHY[why];
   }
   private grab(uid: string): void {
     if (this.noGl) this.picked = uid; else if (!this.view.api) return; else this.view.api.hold(uid);
@@ -240,6 +246,14 @@ export class LiveTankPanel extends DraggablePanel {
     if (why) { this.deny(TANK_WHY[why]); return; }
     playSfx('plop', { gain: 0.7 }); this.gone(uid);   // 건너편 물에서 새로 헤엄친다
   }
+  /** 칸막이를 끼우거나(on) 뺀다 — 고기는 헤엄치던 쪽에 남는다 */
+  private divide(on: boolean): void {
+    const api = this.view.api, why = LiveTankStore.setDivider(this.tankId, on, (uid) => api?.xOf(uid));
+    if (why) { this.deny(why === 'long' ? '칸막이에 걸리는 긴 고기가 있다' : '함께 두면 다치는 사이가 있다'); return; }
+    for (const b of this.tank.bodies) this.bodyOf(b);
+    this.view.setDivider(on);
+    playSfx(on ? 'trap_place' : 'rinse', { gain: 0.6 }); this.changed();
+  }
   private payPower(): void {
     const r = GameState.payUpkeep(POWER_UPKEEP_KEY);
     if (!r.ok) { this.deny(r.reason ?? '낼 수 없다'); return; }
@@ -264,6 +278,7 @@ export class LiveTankPanel extends DraggablePanel {
     return [
       { text: '눌러서 넣기', target: () => this.listRect(), skipIf: () => !liveCatches().length, wait: () => this.puts > 0 },
       { text: '고기마다 남은 기운', target: () => this.localRect(X0, this.vy + VH + 6, VW, CELL + 10) },
+      { text: '큰 고기는\n칸막이를 빼고', target: () => this.localRect(X0 + VW - 92, H - BTN_H - 10, 92, BTN_H), skipIf: () => !!this.tank.open },
       { text: '잠을 자면\n여기도 하루가 간다', target: () => this.localRect(X0, this.vy, VW, VH) },
     ];
   }
