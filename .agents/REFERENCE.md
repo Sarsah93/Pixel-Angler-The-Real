@@ -51,9 +51,9 @@
 | 회뜨기 수율 산출 (computeFilletYield — 양) + 회칼 3등급 DB | `core/src/simulation/ButcheryProcess.ts` · `core/src/db-schema/KnifeDatabase.ts` |
 | UI: 회 뜨기 미니게임 패널 (방향 렌더·가이드 트레이스·회칼 게이팅·수율 결과) | `client-pc/src/ui/ButcheryPanel.ts` |
 | 어종 실사 픽셀 이미지 에셋 (돌돔·용치놀래기 암/수 분기 포함 · 246차 57장 — 원본 `food assets/fish/` → 카드 · 아이콘) | `client-pc/public/fish/`(`tools/fish_cards.cjs` 생성물) · `data/FishTextures.ts` `FISH_IMAGE_FILES` · BootScene 표 반복 |
-| 쿨러 스토어 — 매질(해수/얼음)·개체별 신선도 엔진·세이브 직렬화 | `client-pc/src/store/CoolerStore.ts` |
+| 쿨러 스토어 — 매질(얼음 — 해수는 410부터 옛 세이브만)·개체별 신선도 엔진·세이브 직렬화 | `client-pc/src/store/CoolerStore.ts` |
 | 인벤토리 스토어 — 신선도 상태 그래프(8단계)·세이브 직렬화 | `client-pc/src/store/InventoryStore.ts` |
-| UI: 쿨러 패널 (매질 3버튼·실시간 타이틀·드래그 이송·인벤토리로 넣기) | `client-pc/src/ui/CoolerPanel.ts` |
+| UI: 쿨러 패널 (얼음 · 비우기 두 단추·실시간 타이틀·드래그 이송·인벤토리로 넣기) | `client-pc/src/ui/CoolerPanel.ts` |
 | 간이 SFX (WebAudio 합성 — 섭취음 등 오디오 에셋 전 플레이스홀더) | `client-pc/src/audio/Sfx.ts` |
 | 피딩타임 계산기 (계절 시간창×조류×날씨) | `core/src/simulation/FeedingTimeCalculator.ts` |
 | 보일링/스쿨링 필드 이벤트 (발생 롤·연출·착수 판정) | `client-pc/src/ui/FieldEventManager.ts` |
@@ -116,7 +116,7 @@
 | `I` / 벨트 가방 칸 | **가방 토글** — 쿨러 어획 드래그 이송 대상 + 슬롯 정리(사용/버리기) |
 | `S` | 상태 창 |
 | `U` | 활용 창 (`UtilizationPanel` — 채비 조립 등) |
-| `B` | 쿨러 |
+| `B` | 쿨러 → 살림통(바칸이 있으면 · 410) → 닫기 |
 | `T` | 통발 놓기 (121차 인-맵) |
 | `H` | **채비 거두기**(369 — 매달기 → 훅 키퍼 → 감아올리기 · 줄이 대 끝에 감기면 서서 풀기) |
 | `L` / `K` / `J` | 면허 · 허가 / 스킬 트리 / 일지 (122차) |
@@ -192,6 +192,7 @@ packages/client-pc/public/data/<region>/<mapId>.json
 | `마우스 휠` | **릴 드랙 노브**(371(6)) — 위로 조임 · 아래로 풂 · 12칸(제곱 눈금 · 릴 최대 드랙까지) · 릴마다 `dragNotch` 저장 · 싸움 중에도. 릴 앞 노브 옆에 칸 게이지 1.4초. 대를 든 필드에서도(머리 위 칸 게이지) |
 | `C` | 밑밥 투척 — 373 A부터 3D로 옮기는 동안 쉰다(`FP3D_PAUSED.chum`) |
 | `I` | **인벤토리 토글** — 쿨러 어획 드래그 이송 대상 + 슬롯 정리(사용/버리기). 파이팅/가이드 중 열림 불가 |
+| `V` | 살림통 · 살림망 들여다보기(410 — 벨트 칸 V) |
 | 벨트 어창 칸 클릭 | **어창 3x3 팝업**(373 D — 화면 아래 가운데 허리 벨트 오른쪽 끝 칸 · 옛 파란 상자 삭제) — 우클릭 메뉴: 상세보기/가방으로/놓아주기(확인창) · 패널 밖 드래그 = 가방 이송 |
 | `SPACE` | 잡은 고기(373 D) — 들어 보이기 건너뛰기 · 「다음」 · 기록지에서 고른 뒤 필드 복귀(고르기 전에는 나가지 않는다) |
 | `F1` / `/` | **조작 칩**(373 D) — 지금 쓸 수 있는 키를 대 끝 · 릴 · 아래 자리 옆 종이 키캡 칩 + 한 낱말로 4초(선 없음 · 상시 아님 · 낚시는 멈추지 않는다). 첫 입질 때 한 번 저절로 「우클릭 챔질」. `?` 단추 · 가이드 허브는 없다 |
