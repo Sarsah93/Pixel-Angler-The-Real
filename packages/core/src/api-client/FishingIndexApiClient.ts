@@ -12,6 +12,8 @@
  * API 실패/키 미설정 시 Mock 데이터 폴백 (개발 안정성).
  */
 
+import { kstYmd } from '../utils/KstTime.js';
+
 /** 낚시 장소 구분 */
 export type FishingIndexGubun = '갯바위' | '선상';
 
@@ -85,7 +87,7 @@ export class FishingIndexApiClient {
     reqDate?: string,
     placeName?: string,
   ): Promise<{ items: SeaFishingIndexInfo[]; isRealData: boolean }> {
-    const date = reqDate ?? formatYmd(new Date());
+    const date = reqDate ?? kstYmd(new Date());
     if (this.useMock) {
       return { items: getMockFishingIndex(gubun, date), isRealData: false };
     }
@@ -171,10 +173,7 @@ function levelToLabel(level: number): string {
   return ['', '매우나쁨', '나쁨', '보통', '좋음', '매우좋음'][level] ?? '보통';
 }
 
-/** Date → YYYYMMDD */
-export function formatYmd(d: Date): string {
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-}
+
 
 /** 공공데이터포털 공통 응답에서 item 배열 추출 (response.body.items.item 변형 대응) */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

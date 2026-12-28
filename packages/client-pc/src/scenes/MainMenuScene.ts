@@ -22,7 +22,7 @@ import { GameState, SAVE_SLOT_COUNT } from '../store/GameState.js';
 import { characterLook } from '../data/EquipOutfit.js';
 import { MultiplayerClient } from '../net/MultiplayerClient.js';
 import { ExternalDataStore } from '../store/ExternalDataStore.js';
-import { kstParts, climatologySstC } from '@tra/core';
+import { kstHm, kstHour, kstParts, climatologySstC } from '@tra/core';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { setLoadingStage, showLoadingThen } from '../ui/LoadingOverlay.js';
 import { ensureTitleLogo } from '../ui/TitleLogo.js';
@@ -36,6 +36,12 @@ import { UI } from '../ui/UiTheme.js';
 
 type MenuView = 'main' | 'mode' | 'start' | 'slots';
 type SlotMode = 'new' | 'load';
+
+/** 저장 시각 「2026.12.28 05:30」 — 게임 시계와 같은 한국 시각 */
+function savedAtLabel(at: Date): string {
+  const p = kstParts(at);
+  return `${p.y}.${p.mo.padStart(2, '0')}.${p.d.padStart(2, '0')} ${kstHm(at)}`;
+}
 
 interface MenuEntry {
   label: string;
@@ -159,7 +165,7 @@ export class MainMenuScene extends Phaser.Scene {
   // 배경 — 시간대 연동 바다 풍경
   // ═══════════════════════════════════════════════════
   private drawBackground(): void {
-    const hour = new Date().getHours();
+    const hour = kstHour();
     const isNight = hour >= 20 || hour < 5;
     const isDusk = (hour >= 17 && hour < 20) || (hour >= 5 && hour < 7);
 
@@ -559,7 +565,7 @@ export class MainMenuScene extends Phaser.Scene {
       const meta = GameState.getSlotMeta(s);
       if (meta.exists) {
         const when = meta.savedAt
-          ? `${meta.savedAt.getFullYear()}.${String(meta.savedAt.getMonth() + 1).padStart(2, '0')}.${String(meta.savedAt.getDate()).padStart(2, '0')} ${String(meta.savedAt.getHours()).padStart(2, '0')}:${String(meta.savedAt.getMinutes()).padStart(2, '0')}`
+          ? savedAtLabel(meta.savedAt)
           : '-';
         entries.push({
           label: `슬롯 ${s} — ${meta.nickname}`,
@@ -732,8 +738,7 @@ export class MainMenuScene extends Phaser.Scene {
       fontFamily: 'monospace', fontSize: '11px', color: '#F6D58A',
     }).setDepth(41);
     const tick = (): void => {
-      const now = new Date();
-      timeText.setText(`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`);
+      timeText.setText(`${kstHm()}:${kstParts().ss}`);
     };
     tick();
     this.time.addEvent({ delay: 1000, loop: true, callback: tick });

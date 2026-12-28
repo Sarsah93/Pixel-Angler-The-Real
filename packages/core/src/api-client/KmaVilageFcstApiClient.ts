@@ -24,6 +24,8 @@
  * 순수 TS — 렌더링/브라우저 API 없음.
  */
 
+import { kstHour, kstParts, kstYmd } from '../utils/KstTime.js';
+
 /** 하늘상태(SKY) 코드 — 맑음(1), 구름많음(3), 흐림(4) */
 export type SkyCode = 1 | 3 | 4;
 
@@ -217,19 +219,13 @@ export function summarizeDailyForecast(items: KmaFcstItem[], date: string): KmaD
   };
 }
 
-/** YYYYMMDD */
-function ymd(d: Date): string {
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-}
-
 /**
  * 초단기실황 base_date/base_time 산출.
  * 매시 정시 생성 + 10분 이후 제공 → 정각~10분 사이엔 이전 시각을 써야 한다.
  */
 export function ultraSrtNcstBase(now: Date): { baseDate: string; baseTime: string } {
-  const d = new Date(now);
-  if (d.getMinutes() < 10) d.setHours(d.getHours() - 1);
-  return { baseDate: ymd(d), baseTime: `${String(d.getHours()).padStart(2, '0')}00` };
+  const d = new Date(now.getTime() - 10 * 60_000);
+  return { baseDate: kstYmd(d), baseTime: `${kstParts(d).hh}00` };
 }
 
 /** 단기예보 발표시각 (1일 8회) */
@@ -240,18 +236,12 @@ const VILAGE_BASE_HOURS = [2, 5, 8, 11, 14, 17, 20, 23];
  * 발표시각 +10분 이후 제공 → 현재 시각보다 이전인 가장 최근 발표시각을 고른다.
  */
 export function vilageFcstBase(now: Date): { baseDate: string; baseTime: string } {
-  const d = new Date(now);
   // 제공 지연 10분을 빼서 판단 (02:05는 아직 02시 발표분이 없음 → 전날 23시)
-  d.setMinutes(d.getMinutes() - 10);
-  const h = d.getHours();
-  let pick = -1;
-  for (const bh of VILAGE_BASE_HOURS) if (bh <= h) pick = bh;
-  if (pick < 0) {
-    // 02시 이전 → 전날 23시 발표분
-    d.setDate(d.getDate() - 1);
-    pick = 23;
-  }
-  return { baseDate: ymd(d), baseTime: `${String(pick).padStart(2, '0')}00` };
+  const d = new Date(now.getTime() - 10 * 60_000), h = kstHour(d);
+  const pick = VILAGE_BASE_HOURS.filter((bh) => bh <= h).at(-1);
+  // 02시 이전 → 전날 23시 발표분
+  if (pick === undefined) return { baseDate: kstYmd(new Date(d.getTime() - 24 * 3600_000)), baseTime: '2300' };
+  return { baseDate: kstYmd(d), baseTime: `${String(pick).padStart(2, '0')}00` };
 }
 
 /**
@@ -389,14 +379,14 @@ export class KmaVilageFcstApiClient {
     info.kind = resolveWeatherKind(info.sky, info.pty);
     // 190차 — 내일 하루 요약 (집 라디오)
     if (fcstR.status === 'fulfilled') {
-      info.tomorrow = summarizeDailyForecast(fcstR.value, ymd(new Date(now.getTime() + 24 * 3600 * 1000)));
+      info.tomorrow = summarizeDailyForecast(fcstR.value, kstYmd(new Date(now.getTime() + 24 * 3600 * 1000)));
     }
     return info;
   }
 
   /** 예보 목록에서 현재 시각 이후 가장 이른 슬롯 (없으면 첫 슬롯) */
   private nearestSlot(items: KmaFcstItem[], now: Date): { date: string; time: string } {
-    const nowKey = `${ymd(now)}${String(now.getHours()).padStart(2, '0')}00`;
+    const nowKey = `${kstYmd(now)}${kstParts(now).hh}00`;
     const keys = [...new Set(items
       .filter((i) => i.fcstDate && i.fcstTime)
       .map((i) => `${i.fcstDate}${i.fcstTime}`))].sort();
@@ -406,10 +396,10 @@ export class KmaVilageFcstApiClient {
 
   /** 결정적 Mock — 격자+날짜 시드로 하루 동안 고정. 기온은 달별 평년 ± 5℃, 강수 형태는 그 기온을 따른다(256차) */
   private mock(grid: KmaGrid, now: Date): KmaWeatherInfo {
-    let h = (now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate()) >>> 0;
+    let h = Number(kstYmd(now));
     h = (h * 31 + grid.nx * 397 + grid.ny) >>> 0;
     const r = (n: number) => ((h = (h * 1664525 + 1013904223) >>> 0) % n);
-    const { sky, pty, baseC } = mockDayBase(r, now.getMonth());
+    const { sky, pty, baseC } = mockDayBase(r, Number(kstParts(now).mo) - 1);
     return {
       grid,
       observedAt: now,
@@ -430,14 +420,14 @@ export class KmaVilageFcstApiClient {
 
   /** 결정적 Mock 하루 요약 (190차) — 그날 날짜 시드라 오늘 본 「내일」과 내일 본 「오늘」의 계열이 같다 */
   private mockOutlook(grid: KmaGrid, day: Date): KmaDailyOutlook {
-    let h = (day.getFullYear() * 10000 + (day.getMonth() + 1) * 100 + day.getDate()) >>> 0;
+    let h = Number(kstYmd(day));
     h = (h * 31 + grid.nx * 397 + grid.ny) >>> 0;
     const r = (n: number) => ((h = (h * 1664525 + 1013904223) >>> 0) % n);
-    const { sky, pty, baseC } = mockDayBase(r, day.getMonth());
+    const { sky, pty, baseC } = mockDayBase(r, Number(kstParts(day).mo) - 1);
     const lo = baseC - 2 - r(30) / 10;
     const hi = baseC + 2 + r(30) / 10;
     return {
-      date: ymd(day), kind: resolveWeatherKind(sky, pty),
+      date: kstYmd(day), kind: resolveWeatherKind(sky, pty),
       tempMinC: Math.round(lo), tempMaxC: Math.round(hi),
       popMaxPct: pty === 0 ? r(40) : 60 + r(40), waveMaxM: (5 + r(25)) / 10,
     };

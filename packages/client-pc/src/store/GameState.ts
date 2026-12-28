@@ -820,7 +820,7 @@ export class GameStateManager {
     this.addProficiency('landing');   // 140차 — 챔질·파이팅 숙련
     this.addProficiency('fight');
     // 134차 — 퀘스트·조행록 어획 이벤트 (자가어획)
-    StoryStore.event({ kind: 'catch', speciesId, lengthCm, method, selfCaught: true, regionId: this.currentRegionId, month: new Date().getMonth() + 1, spotKind });
+    StoryStore.event({ kind: 'catch', speciesId, lengthCm, method, selfCaught: true, regionId: this.currentRegionId, month: Number(kstParts().mo), spotKind });
   }
 
   // ─── 플레이어 레벨 XP (124차 — core Progression 곡선 · MAX_LEVEL 200 캡) ───

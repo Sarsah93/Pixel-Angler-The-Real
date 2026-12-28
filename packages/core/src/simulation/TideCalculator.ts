@@ -11,6 +11,7 @@
  * 실제 서비스에서는 국립해양조사원 API 데이터를 우선 사용하세요.
  */
 
+import { kstStartOfDay, kstTime } from '../utils/KstTime.js';
 import type { TideInfo } from '../types/Environment.js';
 
 // ─────────────────────────────────────────────
@@ -20,7 +21,7 @@ import type { TideInfo } from '../types/Environment.js';
 /** 양력 날짜를 음력 날짜(일)로 근사 변환 */
 function getLunarDay(date: Date): number {
   // 음력 기준일: 2000년 1월 6일 = 음력 2000년 1월 1일 (삭일)
-  const LUNAR_EPOCH = new Date(2000, 0, 6).getTime();
+  const LUNAR_EPOCH = kstTime(2000, 1, 6).getTime();
   const LUNAR_MONTH_MS = 29.530588853 * 24 * 60 * 60 * 1000;
 
   const diff = date.getTime() - LUNAR_EPOCH;
@@ -85,8 +86,7 @@ function estimateTideTimes(date: Date, tidePhase: number): { highTides: Date[]; 
   // 실제로는 지역마다 다르므로 API 우선
   const phaseOffset = ((tidePhase - 8) / 15) * 6 * 60 * 60 * 1000;
 
-  const startOfDay = new Date(date);
-  startOfDay.setHours(0, 0, 0, 0);
+  const startOfDay = kstStartOfDay(date);
 
   const firstHighTide = new Date(startOfDay.getTime() + phaseOffset + 3 * 60 * 60 * 1000);
   const secondHighTide = new Date(firstHighTide.getTime() + HALF_TIDAL_PERIOD_MS);

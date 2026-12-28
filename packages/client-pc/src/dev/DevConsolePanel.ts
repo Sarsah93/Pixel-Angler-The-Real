@@ -17,7 +17,7 @@
  */
 
 import type Phaser from 'phaser';
-import { REGIONAL_SPECIALTIES, FISH_DATABASE, SHORE_CREATURE_DATABASE, STORY_QUESTS, FESTIVALS, festivalById, festivalPeriodLabel, festivalPhase, LATE_STORIES, PERMIT_STEPS, completePermitStep } from '@tra/core';
+import { kstParts, REGIONAL_SPECIALTIES, FISH_DATABASE, SHORE_CREATURE_DATABASE, STORY_QUESTS, FESTIVALS, festivalById, festivalPeriodLabel, festivalPhase, LATE_STORIES, PERMIT_STEPS, completePermitStep } from '@tra/core';
 import { devSetFestivalDate, festivalDevOverride } from '../data/FestivalClock.js';   // 298차
 import { getLicenseByType, type LicenseType } from '@tra/core';
 import { GameState } from '../store/GameState.js';
@@ -481,7 +481,7 @@ function buildMailSection(box: HTMLElement): void {
     const [id, ph] = festSel.value.split(':');
     const f = id ? festivalById(id) : undefined;
     if (!f) { devSetFestivalDate(null); festLabel.textContent = '축제 시계 (298)'; return; }
-    const y = new Date().getFullYear();
+    const y = Number(kstParts().y);
     const pad = (n: number): string => String(n).padStart(2, '0');
     let ymd = `${y}-${pad(f.peak.from[0])}-${pad(f.peak.from[1])}`;
     if (ph === 'month') {

@@ -10,6 +10,7 @@
 import {
   getRigRecommendation, RigRecommendation, RigRecoContext,
   REGION_AREA_NODES, getAreaNodeById, calculateTideInfo,
+  kstHour,
 } from '@tra/core';
 import { GameState } from './GameState.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
@@ -41,7 +42,7 @@ class RecommendationStoreManager {
     const snagRisk = area?.snagRisk ?? 'mid';
     const depthM = area?.depthRangeM ? (area.depthRangeM[0] + area.depthRangeM[1]) / 2 : 8;
     const tidePhase = calculateTideInfo().tidePhase;
-    const hour = new Date().getHours();
+    const hour = kstHour();
 
     // 대상어종: 지역 어획 가중 상위 (KOSIS/스폰 가중) — 없으면 지역 대표
     const weights = ExternalDataStore.getCatchWeights(regionId);

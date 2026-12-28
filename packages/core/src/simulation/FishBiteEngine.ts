@@ -12,6 +12,7 @@
  * 7. 포인트 보너스
  */
 
+import { kstHour, kstParts } from '../utils/KstTime.js';
 import type { TackleSetup, BaitCategory, RigType } from '../types/Gear.js';
 import type { FishingEnvironment, TideInfo, SpotType } from '../types/Environment.js';
 import type { FishingPoint } from '../types/Fishing.js';
@@ -68,7 +69,7 @@ function getBaitAffinity(speciesId: string, baitCategory: BaitCategory): number 
 
 /** 계절 활성도 및 영등철(2~3월) 저수온기 보정 */
 function getSeasonScore(profile: FishBehaviorProfile, currentTime: Date): number {
-  const month = currentTime.getMonth() + 1; // 1~12
+  const month = Number(kstParts(currentTime).mo); // 1~12
   let season: 'spring' | 'summer' | 'autumn' | 'winter';
   if (month >= 3 && month <= 5) season = 'spring';
   else if (month >= 6 && month <= 8) season = 'summer';
@@ -193,7 +194,7 @@ function getTempScore(species: FishSpecies, currentTempC: number): number {
 
 /** 시간대 점수 계산 */
 function getTimeScore(species: FishSpecies, currentTime: Date, isNighttime: boolean): number {
-  const hour = currentTime.getHours();
+  const hour = kstHour(currentTime);
 
   // 야행성 어종
   if (species.isNocturnal) {
@@ -220,7 +221,7 @@ function getWeatherScore(env: FishingEnvironment): number {
   if (weather.weatherCondition === 'rainy') return 0.7;
   if (weather.weatherCondition === 'cloudy') return 0.85;
   if (weather.weatherCondition === 'clear') {
-    const hour = env.currentTime.getHours();
+    const hour = kstHour(env.currentTime);
     if (hour >= 10 && hour <= 15) return 0.6;
     return 0.8;
   }
@@ -288,7 +289,7 @@ export function calculateBiteChance(
     } else {
       // 프로파일이 없을 시 기존 헬퍼 및 백업 수치로 연산
       tempScore = getTempScore(species, weather.seaSurfaceTempC);
-      seasonScore = species.peakSeasonMonths.includes(currentTime.getMonth() + 1) ? 1.0 : 0.4;
+      seasonScore = species.peakSeasonMonths.includes(Number(kstParts(currentTime).mo)) ? 1.0 : 0.4;
       tideTimingScore = tide.currentStrength;
       habitatScore = 1.0;
     }

@@ -28,6 +28,7 @@
  * 순수 TS — 렌더링/브라우저 API 없음.
  */
 
+import { kstTime, kstYmd } from '../utils/KstTime.js';
 import { MARINE_STATIONS, MMAF_OFFICES } from '../db-schema/MarineStations.js';
 
 /** API 원본 응답 행 (모든 값 문자열, dataType=1이면 결측 필드는 아예 없음) */
@@ -115,7 +116,7 @@ function num(v: string | undefined): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** YYYYMMDDHH24MISS → Date (KST 기준 로컬 시각으로 해석) */
+/** YYYYMMDDHH24MISS → Date (관측 시각은 KST) */
 export function parseNmpntDateTime(s: string | undefined): Date | undefined {
   if (!s || s.length < 14) return undefined;
   const y = Number(s.slice(0, 4));
@@ -125,7 +126,7 @@ export function parseNmpntDateTime(s: string | undefined): Date | undefined {
   const mi = Number(s.slice(10, 12));
   const se = Number(s.slice(12, 14));
   if (!Number.isFinite(y) || !Number.isFinite(mo) || !Number.isFinite(d)) return undefined;
-  return new Date(y, mo - 1, d, h, mi, se);
+  return kstTime(y, mo, d, h, mi, se);
 }
 
 /** 원본 행 → 정규화 (관측 시각이 없으면 버림) */
@@ -200,8 +201,7 @@ export class MarineWeatherApiClient {
    */
   async fetchByDate(mmaf: string, mmsiList: string[], date: Date): Promise<MarineWeatherInfo[]> {
     if (mmsiList.length === 0) return [];
-    const ymd = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
-    const rows = await this.call('openWeatherDate.do', { mmaf, mmsi: mmsiList.join(','), date: ymd });
+    const rows = await this.call('openWeatherDate.do', { mmaf, mmsi: mmsiList.join(','), date: kstYmd(date) });
     return rows.map(normalize).filter((r): r is MarineWeatherInfo => r !== undefined);
   }
 
@@ -245,7 +245,7 @@ export class MarineWeatherApiClient {
    */
   private mockAll(): MarineWeatherInfo[] {
     const now = new Date();
-    const daySeed = now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+    const daySeed = Number(kstYmd(now));
     return MARINE_STATIONS.map((st) => {
       let h = daySeed;
       for (let i = 0; i < st.mmsi.length; i++) h = (h * 31 + st.mmsi.charCodeAt(i)) >>> 0;

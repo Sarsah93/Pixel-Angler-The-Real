@@ -26,6 +26,7 @@ import {
   WORLD_NODE_DATABASE, REGION_AREA_NODES,
   mpRng, mpTimeSlot, SESSION_WEATHER_SLOT_MS, encodeWeatherCard, type SessionWeatherCard,
   isProduceMarketSnapshot, setProduceMarket,
+  kstHour,
 } from '@tra/core';
 
 /** 252차 — 어종 id → 도감 이름(한국어 원문 · 영어는 i18n 사전이 `nameEn`으로 바꾼다). 모르는 id면 null */
@@ -752,7 +753,7 @@ class ExternalDataStoreManager {
     const idx = this.getRegionFishingIndex(regionId);
     const idxMod = idx ? [0, 0.7, 0.85, 1.0, 1.2, 1.4][idx.indexLevel] ?? 1.0 : 1.0;
     const tide = calculateTideInfo(new Date());
-    const hour = new Date().getHours();
+    const hour = kstHour();
     const night = hour >= 20 || hour < 5;
 
     const ranked = Object.entries(weights)

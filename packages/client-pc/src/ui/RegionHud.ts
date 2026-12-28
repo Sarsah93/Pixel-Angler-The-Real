@@ -13,7 +13,7 @@ import Phaser from 'phaser';
 import { canvasContextOf, destroyCanvasTexture, refreshCanvasTexture } from './CanvasTextureGuard.js';
 import { MP_CHAT_MAX_LEN, type RegionTerrain, type WeatherKind, type StatusEffectId, type FoodEffectKind } from '@tra/core';
 import {
-  WEATHER_LABEL, kstParts, isNightHour,
+  WEATHER_LABEL, kstParts, kstHm, isNightHour,
   getStatusEffect, statusRemainMs, STATUS_CURE_LABEL, xpToNext, MAX_LEVEL,
 } from '@tra/core';
 import { GameState } from '../store/GameState.js';
@@ -2562,11 +2562,8 @@ export class RegionHud extends Phaser.GameObjects.Container {
   pushLog(message: string): void {
     // 252차 — 경고 · 안전 · 주의 · 치명 줄은 낮은 알림음(로그를 안 보고 있어도 알아챈다)
     if (/^\[(경고|안전|주의|치명)\]/.test(message)) playSfx('notice', { pitch: 0.75 });
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
     const { head, body } = splitLogMessage(message);
-    this.logLines.push({ time: `${hh}:${mm}`, head, body });
+    this.logLines.push({ time: kstHm(), head, body });
     if (this.logLines.length > 200) this.logLines.shift();
     if (!this.logText) return;
     // auto-stick: 하단(최신)에 있었으면 새 메시지로 자동 스크롤, 과거 열람 중이면 위치 유지

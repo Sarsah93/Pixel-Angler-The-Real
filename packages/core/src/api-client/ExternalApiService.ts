@@ -16,7 +16,8 @@
  * 순수 TS (fetch 표준 API만 사용) — 렌더링/DOM 없음.
  */
 
-import { FishingIndexApiClient, SeaFishingIndexInfo, FishingIndexGubun, formatYmd } from './FishingIndexApiClient.js';
+import { kstYmd } from '../utils/KstTime.js';
+import { FishingIndexApiClient, SeaFishingIndexInfo, FishingIndexGubun } from './FishingIndexApiClient.js';
 import { MafraAuctionApiClient } from './MafraAuctionApiClient.js';
 import { KosisCatchApiClient, RegionalCatchStat } from './KosisCatchApiClient.js';
 import type { WholesalePriceInfo } from '../types/Economy.js';
@@ -94,7 +95,7 @@ export class ExternalApiService {
   async fetchAll(): Promise<ExternalDataSnapshot> {
     const now = new Date();
     const [idx, prices, kosis] = await Promise.all([
-      this.fishingIndexClient.fetchFishingIndex('갯바위', formatYmd(now)),
+      this.fishingIndexClient.fetchFishingIndex('갯바위', kstYmd(now)),
       this.auctionClient.fetchSeafoodPrices(now),
       this.kosisClient.fetchRegionalCatch(),
     ]);

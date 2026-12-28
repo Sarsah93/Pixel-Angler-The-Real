@@ -54,6 +54,29 @@ export function kstHour(d: Date = new Date()): number {
   return toKstDate(d).getUTCHours();
 }
 
+/** KST 하루 안의 시각을 소수 시로(05:30 → 5.5) */
+export function kstHourFloat(d: Date = new Date()): number {
+  const k = toKstDate(d);
+  return k.getUTCHours() + k.getUTCMinutes() / 60;
+}
+
+/** KST 「05:30」 */
+export function kstHm(d: Date = new Date()): string {
+  const p = kstParts(d);
+  return `${p.hh}:${p.mi}`;
+}
+
+/** KST 벽시계 값 → 실제 순간. 날이나 시가 넘치면 이어서 센다(`Date.UTC`와 같다) */
+export function kstTime(y: number, mo: number, d: number, h = 0, mi = 0, s = 0): Date {
+  return new Date(Date.UTC(y, mo - 1, d, h - 9, mi, s));
+}
+
+/** 그 순간이 든 KST 날의 0시 */
+export function kstStartOfDay(d: Date = new Date()): Date {
+  const p = kstParts(d);
+  return kstTime(Number(p.y), Number(p.mo), Number(p.d));
+}
+
 /** KST 기준 YYYYMMDD (API base_date 등에 사용) */
 export function kstYmd(d: Date = new Date()): string {
   const k = toKstDate(d);

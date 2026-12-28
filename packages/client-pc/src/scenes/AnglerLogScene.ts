@@ -16,7 +16,8 @@ import {
   dishVariantKind, dishDiscoveryIdsFor,
   resolveLegal, formatSeasons,
   REGIONAL_SPECIALTIES, isRegionOpenAtChapter, type RegionalSpecialtyDef,   // 295차 — 특산 탭
-  festivalsOfSpecialty, festivalPeriodLabel,   // 298차 — 축제
+  festivalsOfSpecialty, festivalPeriodLabel,   // 298차 — 축제,
+  kstParts,
 } from '@tra/core';
 import { recipeKnown } from '../data/RecipeUnlock.js';   // 295차
 import { isAllRegionsOpen } from '../dev/DevMode.js';   // 295차 — 특산 탭도 dev 모든 지역 열기
@@ -363,9 +364,9 @@ export class AnglerLogScene extends Phaser.Scene {
   private discoveryLine(kind: DiscoveryKind, id: string): string | null {
     const e = DiscoveryStore.get(kind, id);
     if (!e) return null;
-    const d = new Date(e.firstAtMs);
+    const d = kstParts(new Date(e.firstAtMs));
     // 300차 — 「아이템 취득 · 11/4」(로그 말투)가 아니라 「11/4 · 처음 얻음」
-    return `${d.getMonth() + 1}/${d.getDate()} · ${DISCOVERY_SOURCE_LABEL[e.source]}`;
+    return `${d.mo}/${d.d} · ${DISCOVERY_SOURCE_LABEL[e.source]}`;
   }
 
   /**
@@ -1389,7 +1390,7 @@ export class AnglerLogScene extends Phaser.Scene {
         }
 
         // 장비, 미끼 정보 및 수온/물때 정보
-        const dateStr = new Date(log.caughtAt).toLocaleDateString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+        const dateStr = new Date(log.caughtAt).toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit' });
         const subTxt = `${spotName ?? '알 수 없는 낚시터'}  ·  ${log.tackleUsed.rigType.replace('_flowing', '').replace('_sinker', '')} (${log.baitUsed})  ·  수온 ${log.waterTempC}°C  ·  ${log.tidePhase}물  ·  ${dateStr}`;
         const subTextObj = clampTextWidth(this.add.text(60, itemY + 30, subTxt, {
           fontFamily: '"Noto Sans KR", sans-serif',

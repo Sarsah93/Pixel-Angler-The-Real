@@ -16,6 +16,7 @@
  * 차단될 수 있음 — 그 경우 개발 프록시/서버 경유 필요. 실패 시 Mock 폴백.
  */
 
+import { kstTime, kstYmd } from '../utils/KstTime.js';
 import { WholesalePriceInfo } from '../types/Economy.js';
 import { getMockWholesalePrices } from './AuctionPriceApiClient.js';
 
@@ -217,16 +218,12 @@ export function matchMafraSpecies(row: Pick<MafraFishPriceRow, 'MCLASSNAME' | 'S
 
 /** 현재 날짜 → 데이터셋 수록 연도(2023)의 같은 월/일 (계절성 유지) */
 export function mapToDatasetDate(now: Date): string {
-  const mm = String(now.getMonth() + 1).padStart(2, '0');
-  const dd = String(now.getDate()).padStart(2, '0');
-  return `${DATASET_LAST_YEAR}${mm}${dd}`;
+  return `${DATASET_LAST_YEAR}${kstYmd(now).slice(4)}`;
 }
 
 /** YYYYMMDD 하루 전 */
 function prevDay(ymd: string): string {
-  const d = new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8)));
-  d.setDate(d.getDate() - 1);
-  return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return kstYmd(kstTime(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)), Number(ymd.slice(6, 8)) - 1));
 }
 
 export class MafraAuctionApiClient {
@@ -281,7 +278,7 @@ export class MafraAuctionApiClient {
    * WholesalePriceInfo[]로 정규화한다. 실패/키 미설정 시 결정적 Mock 시세 폴백.
    */
   async fetchSeafoodPrices(now = new Date()): Promise<{ items: WholesalePriceInfo[]; isRealData: boolean; datasetDate?: string }> {
-    const todayYmd = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    const todayYmd = kstYmd(now);
     if (this.useMock) {
       return { items: getMockWholesalePrices(todayYmd), isRealData: false };
     }

@@ -76,6 +76,9 @@ the-real-angler/
 - 모든 interface/type은 `packages/core/src/types/`에 정의
 - export 누락 시 반드시 `packages/core/src/index.ts` 업데이트
 
+### 시각은 한국 시각 (410(6))
+- 달 · 날 · 시는 core `utils/KstTime`(`kstParts` · `kstHour` · `kstHm` · `kstTime` · `kstStartOfDay` · `kstYmd`)로만 읽는다. `getMonth()` · `getHours()` · `setHours()`는 기기 시간대다 — `KstTime.test.ts`가 막는다.
+
 ### TypeScript noUnusedLocals 정책
 - **빌드 설정에서 `noUnusedLocals: true`, `noUnusedParameters: true`로 설정됨**
 - 미사용 import/변수/파라미터는 반드시 제거하거나 `_` 접두사 사용
@@ -324,7 +327,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410(5) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 410(6) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -333,7 +336,13 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 17종**을 먼저 본다.
 
-**최근 변경 (2026-12-28 410(5)차) — 넙치류의 눈과 배 · 제자리에서 돌던 게 · 뜸 달린 살림망과 매단 통발**
+**최근 변경 (2026-12-28 410(6)차) — 해외 시간대 기기에서 어긋나던 달 · 날 · 물때 · 시계**
+
+- 사용자 「시간대는 바로 교정 요청 ㄱㄱ」(하모니 F-0110 · F-0111). 기기 시간대를 읽던 곳을 모두 `KstTime`으로 모았다.
+- 보고된 두 건 밖에 만조 · 간조 시각, 패류독소 금지일, 공공 데이터 요청 날짜도 어긋나 있었다. 지킴 시험을 넣었다.
+- 상세: [410(6) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-4106-kst-everywhere.md).
+
+**이전 변경 (2026-12-28 410(5)차) — 넙치류의 눈과 배 · 제자리에서 돌던 게 · 뜸 달린 살림망과 매단 통발**
 
 - 사용자 「넙치 눈이 왜...바닥에 있어?」 · 「왼쪽에 몰려 있으면 광어 … 오른쪽 … 도다리」 · 「양식 … 배가 … 얼룩」 · 「게는 왜 제자리에서 빙글빙글」 · 「살림망 게임에 넣어」.
 - 눈은 위 면에만 둘(`FLAT_EYES`) · 도다리와 문치가자미는 오른쪽 · 가게 활어 광어의 배는 얼룩(core `BlindSideStain` — 도마도).
@@ -348,10 +357,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 넙치는 눕고 쉬다가 물결치며 떠올라 높낮이를 바꿔 헤엄치고 내려앉는다(게임 살림 창도 함께). 문어 · 장어가 벽을 넘던 것도 줄였다.
 - 함정: 통발 창 `hold`는 숫자, 살림 창 `hold`는 참/거짓 · 움직임 점검은 난수 씨 둘 이상. 새 점검 `tools/trap_sea_audit.cjs`.
 - 상세: [410(4) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-4104-trap-in-sea.md).
-
-**이전 변경 (2026-12-28 410(3)차) — 바닥을 뚫던 넙치 · 숨 쉬는 물고기 · 집어 든 크기**
-
-- 사용자 「넙치가 바닥을 뚫고 있고, 생선들 입 뻐끔뻐끔 안 하는데? 그리고 뿔소라 눌렀을 때, 너무 크게 확대되서 나옴」.
-- 물고기에 아래턱 · 아가미 뚜껑 · 노 젓는 가슴지느러미(`fishFrom`) — 숨은 수온이 높고 산소가 모자랄수록 빠르다. 쥐치 · 복어는 등 · 뒷지느러미를 물결친다.
-- 누운 몸은 도는 쪽으로 휘지 않는다 · 든 것까지의 거리는 `holdFrame` 하나. 새 점검 `tools/live_well_audit.cjs`.
-- 상세: [410(3) 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-4103-fish-breath-flatfish.md).

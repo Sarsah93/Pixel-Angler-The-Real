@@ -96,7 +96,7 @@ import { RegionLight, RegionBuilding,
   RegionDepthProfile,
   depthAtDistance,
   findDepthAnchor,
-  kstHour,
+  kstHour, kstHourFloat,
   calculateTideInfo, mudShareOf, intertidalStepCap, intertidalSteps, tideExposureSteps, FALLBACK_TIDE_RANGE_CM,
   computeFeedingActivity,
   tideFlowStateAt,
@@ -4554,9 +4554,7 @@ export class RegionFieldScene extends Phaser.Scene {
    */
   private openConsignment(inputs: ConsignInput[]): void {
     if (inputs.length === 0) return;
-    const now = new Date();
-    const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60_000);
-    const h = kst.getHours(), m = kst.getMinutes(), wd = kst.getDay();
+    const kst = toKstDate(), h = kst.getUTCHours(), m = kst.getUTCMinutes(), wd = kst.getUTCDay();
 
     const openCat = (['fish_live', 'fish_fresh'] as const).find((c) => isConsignmentOpen(c, h, m, wd));
     // 213차 — 경매가 서지 않는 시간(또는 다른 카테고리)이면 위판장에 맡겨 두고 다음 회차에 올린다(R12 — 새벽에 못 오는 사람도 위판한다)
@@ -5665,7 +5663,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const d = new Date(atMs);
     const tide = calculateTideInfo(d);
     return computeFeedingActivity({
-      hour: kstHour(d) + d.getMinutes() / 60,
+      hour: kstHourFloat(d),
       month: Number(kstParts(d).mo),   // 234차 — KST(시간대가 다른 사람끼리 같은 달 · 공용 스케줄)
       tidePhase: tide.tidePhase,
       minutesToNextTide: tide.minutesToNextTide,
@@ -5686,7 +5684,7 @@ export class RegionFieldScene extends Phaser.Scene {
     const d = new Date(atMs);
     const tide = calculateTideInfo(d);
     const f = computeFeedingActivity({
-      hour: kstHour(d) + d.getMinutes() / 60,
+      hour: kstHourFloat(d),
       month: Number(kstParts(d).mo),
       tidePhase: tide.tidePhase,
       minutesToNextTide: tide.minutesToNextTide,
@@ -8621,7 +8619,7 @@ export class RegionFieldScene extends Phaser.Scene {
     if (this.devRoutineClock) return this.devRoutineClock;
     const k = kstParts(new Date());
     const wd = ['일', '월', '화', '수', '목', '금', '토'].indexOf(k.dow);
-    return { min: Number(k.hh) * 60 + Number(k.mi), wd: wd < 0 ? new Date().getDay() : wd };
+    return { min: Number(k.hh) * 60 + Number(k.mi), wd };
   }
 
   /**
@@ -8685,7 +8683,7 @@ export class RegionFieldScene extends Phaser.Scene {
     // PIXEL_GRID 6(3) — 밤 창 불: 분이 바뀔 때마다 시각을 알려 준다(켜진 창이 한 창씩 바뀐다)
     if (time >= this.winHourAt) {
       this.winHourAt = time + 15000;
-      const d = new Date(), h = kstHour(d) + d.getMinutes() / 60;
+      const h = kstHourFloat();
       this.chunks.setWindowHour(Math.round(h * 60) / 60);
     }
   }

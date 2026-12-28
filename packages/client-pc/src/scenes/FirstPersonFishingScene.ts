@@ -31,7 +31,7 @@
 import { HomeStore } from '../store/HomeStore.js';
 import Phaser from 'phaser';
 import { softBottomKindAt } from '@tra/core';   // 378차 — 바닥 질 셋
-import { isNightNow as isNightNowKst } from '@tra/core';
+import { isNightNow as isNightNowKst, kstHourFloat } from '@tra/core';
 import { presenceBiteRate } from '@tra/core';
 import {
   blindSideStain,
@@ -43,7 +43,7 @@ import {
   FLASHER_ONLY_BITE_MULT, FLASHER_TARGET_SPECIES,
   getAreaSnagRiskMult,
   BiteSequenceEngine, TidalCurrentEngine, TidalInfluence,
-  SeabedProfile, kstHour, kstParts,
+  SeabedProfile, kstParts,
   LureSpec, LureSinkProfile, getLureSinkProfile, jigHeadWeightById, lureBodyType,
   computeFeedingActivity, feedingRegionProfileOf, FeedingActivityResult,
   tideFlowStateAt, tideFlowSizeBias, type TideFlowState,
@@ -2114,7 +2114,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
    */
   private tideClockHours(): number {
     const now = new Date();
-    if (this.cfg.region === 'hometown') return now.getHours() + now.getMinutes() / 60;
+    if (this.cfg.region === 'hometown') return kstHourFloat(now);
     // 1분 캐시 — 매 프레임 극점 계산을 피한다
     if (!this.tideClock || now.getTime() - this.tideClock.at > 60_000) {
       const st = tideFlowStateAt(now);
@@ -2130,7 +2130,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   private refreshFeedingActivity(): void {
     const tide = calculateTideInfo();
     this.feeding = computeFeedingActivity({
-      hour: kstHour() + Number(kstParts().mi) / 60,   // 288차 — KST(입질 감사 F13)
+      hour: kstHourFloat(),   // 288차 — KST(입질 감사 F13)
       month: Number(kstParts().mo),
       tidePhase: tide.tidePhase,
       minutesToNextTide: tide.minutesToNextTide,
@@ -3513,7 +3513,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const waveM = ExternalDataStore.getWaveHeightM(region) ?? 0.5;
     const cs = calculateTideInfo().currentStrength;
     return {
-      hour: kstHour() + Number(kstParts().mi) / 60,
+      hour: kstHourFloat(),
       month: Number(kstParts().mo),
       weather: fp3dWeatherOf(ExternalDataStore.getWeatherKind(region)),
       wave: Phaser.Math.Clamp(waveM / 2, 0, 1.2),
@@ -3603,7 +3603,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     // 실시간 시계 — 1분마다 해 자리 · 하늘
     if (this.time.now - this.fp3dSkyAt > 60_000) {
       this.fp3dSkyAt = this.time.now;
-      api.O.hour = kstHour() + Number(kstParts().mi) / 60;
+      api.O.hour = kstHourFloat();
       api.applySky();
     }
     // 373 C 가이드 · 도움말이 열려 있으면 엔진을 멈춘다(373 A에서는 뒤에서 싸움이 계속 흘렀다)

@@ -4,14 +4,15 @@
  */
 
 import type { WeatherData } from '../../types/Environment.js';
+import { kstStartOfDay } from '../../utils/KstTime.js';
+
+/** 그날(KST) h시 mi분 */
+const todayAt = (now: Date, h: number, mi: number): Date => new Date(kstStartOfDay(now).getTime() + (h * 60 + mi) * 60_000);
 
 /** 거제 현재 날씨 Mock 데이터 */
 export function getMockWeatherData(overrides?: Partial<WeatherData>): WeatherData {
   const now = new Date();
-  const sunrise = new Date(now);
-  sunrise.setHours(5, 48, 0, 0);
-  const sunset = new Date(now);
-  sunset.setHours(19, 32, 0, 0);
+  const sunrise = todayAt(now, 5, 48), sunset = todayAt(now, 19, 32);
 
   return {
     temperatureC: 24,
@@ -42,13 +43,7 @@ export function getMockStormData(): WeatherData {
 
 /** 야간 Mock */
 export function getMockNightWeatherData(): WeatherData {
-  const now = new Date();
-  now.setHours(22, 0, 0, 0);
-  const sunrise = new Date(now);
-  sunrise.setDate(sunrise.getDate() + 1);
-  sunrise.setHours(5, 48, 0, 0);
-  const sunset = new Date(now);
-  sunset.setHours(19, 32, 0, 0);
+  const now = todayAt(new Date(), 22, 0), sunrise = todayAt(now, 24 + 5, 48), sunset = todayAt(now, 19, 32);
 
   return getMockWeatherData({
     temperatureC: 19,

@@ -8,6 +8,8 @@
  * FishBiteEngine.ts V2에서 이 데이터를 참조해 입질 확률을 계산합니다.
  */
 
+import { kstParts } from '../utils/KstTime.js';
+
 // ─────────────────────────────────────────────────────────
 // 어종 행동 프로파일 타입
 // ─────────────────────────────────────────────────────────
@@ -550,6 +552,5 @@ export function interpolateTempActivity(
  * 현재 날짜가 해당 어종의 금어기인지 판단
  */
 export function isClosedSeason(profile: FishBehaviorProfile, date: Date): boolean {
-  const month = date.getMonth() + 1; // 1~12
-  return profile.legalClosedMonths.includes(month);
+  return profile.legalClosedMonths.includes(Number(kstParts(date).mo));
 }

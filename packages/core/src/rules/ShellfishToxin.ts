@@ -9,6 +9,7 @@
  * 금어기와 다르게 **채취를 막지 않는다** — 금지 기간에 캔 홍합 · 바지락 · 굴에는 「독」 표시가 붙고,
  * 먹으면(익혀도) 식중독이 날 수 있다(사용자 결정 2026-10-07). 라디오 · 지역 채널이 발령을 알린다.
  */
+import { kstParts } from '../utils/KstTime.js';
 import type { ClosedSeason } from '../types/LegalSeason.js';
 import { isClosedOn, formatSeasons } from './ClosedSeason.js';
 
@@ -61,14 +62,13 @@ export function toxinBanWindows(regionId: string, year: number): ClosedSeason[] 
 
 /** 지금 그 지역에 패류독소 채취 금지가 내려져 있는가 */
 export function toxinBanActive(regionId: string, date: Date): boolean {
-  const w = toxinBanWindows(regionId, date.getFullYear());
-  return w.length > 0 && isClosedOn(w, date.getMonth() + 1, date.getDate());
+  return toxinBanCurrent(regionId, date) !== null;
 }
 
 /** 지금 내려진 창(없으면 null) */
 export function toxinBanCurrent(regionId: string, date: Date): ClosedSeason | null {
-  const m = date.getMonth() + 1, d = date.getDate();
-  for (const w of toxinBanWindows(regionId, date.getFullYear())) if (isClosedOn([w], m, d)) return w;
+  const p = kstParts(date);
+  for (const w of toxinBanWindows(regionId, Number(p.y))) if (isClosedOn([w], Number(p.mo), Number(p.d))) return w;
   return null;
 }
 

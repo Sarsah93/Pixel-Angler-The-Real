@@ -20,7 +20,7 @@
  */
 
 import Phaser from 'phaser';
-import { millService, cureRecipe, CURE_STATION_LABEL, FESTIVALS, festivalPhase, festivalPeriodLabel, kstYmdOf, isRegionOpenAtChapter, REGIONAL_SPECIALTIES, particle, type FestivalDef } from '@tra/core';
+import { kstHm, millService, cureRecipe, CURE_STATION_LABEL, FESTIVALS, festivalPhase, festivalPeriodLabel, kstYmdOf, isRegionOpenAtChapter, REGIONAL_SPECIALTIES, particle, type FestivalDef } from '@tra/core';
 import { festivalNow } from '../data/FestivalClock.js';   // 298차
 import { StoryStore } from '../store/StoryStore.js';
 import { prologueStepDone } from '../store/Prologue.js';   // 312차 — 집 안 튜토리얼 동안 축제 알림 미룸
@@ -172,9 +172,7 @@ export function pumpMillReady(scene: Phaser.Scene, opts: MillPumpOpts = {}): voi
 export function showWatchAlarm(scene: Phaser.Scene, lines: readonly string[]): Phaser.GameObjects.Container {
   if (active?.active) active.destroy();
   const padL = 64, padR = 16;
-  const d = new Date();
-  const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  const head = scene.add.text(padL, 12, `시계 알람 · ${hhmm}`, { fontFamily: FONT, fontSize: '11px', color: '#7ff0a8', fontStyle: 'bold' });
+  const head = scene.add.text(padL, 12, `시계 알람 · ${kstHm()}`, { fontFamily: FONT, fontSize: '11px', color: '#7ff0a8', fontStyle: 'bold' });
   clampTextWidth(head, W - padL - padR);
   const body = scene.add.text(padL, head.y + head.height + 4, lines.join('\n'), {
     fontFamily: FONT, fontSize: '13px', color: '#e8f4fd', lineSpacing: 3, wordWrap: { width: W - padL - padR },

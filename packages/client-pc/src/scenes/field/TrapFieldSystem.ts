@@ -33,7 +33,7 @@ import {
 } from '@tra/core';
 import { TrapHaulField, TRAP_SINKER_COLOR } from './TrapHaulField.js';
 import { GuideTour, tourSeen, guideTipsEnabled } from '../../ui/GuideTour.js';
-import { isHometownRegion, hometownBlockReasonKo, forageItemSpeciesId, type LiveTie } from '@tra/core';   // 305차
+import { kstHm, kstParts, isHometownRegion, hometownBlockReasonKo, forageItemSpeciesId, type LiveTie } from '@tra/core';   // 305차
 import { GameState } from '../../store/GameState.js';
 import { MultiplayerClient } from '../../net/MultiplayerClient.js';
 import { StoryStore } from '../../store/StoryStore.js';
@@ -452,9 +452,9 @@ export class TrapFieldSystem {
   /** 놓을 수 있는지(면허 · 수심 · 개수) 보고 통발 1 · 미끼 1 · 추 1을 가방에서 뺀다. 안 되면 까닭을 띄우고 뺀 것을 돌려놓는다 */
   private takeGear(spec: TrapSpec, trapItem: InvItem, baitItem: InvItem | null, sinker: TrapSinkerId | null, tx: number, ty: number, depthM: number): boolean {
     const no = (m: string): boolean => { this.host.floatingHint(m); return false; };
-    const tide = calculateTideInfo(), now = new Date();
+    const tide = calculateTideInfo(), today = kstParts();
     const v = validateTrapDeployment(spec.id, {
-      spotType: this.spotTypeAt(tx, ty), depthM, tide, month: now.getMonth() + 1, day: now.getDate(), regionId: this.host.regionId, currentStrength: tide.currentStrength,
+      spotType: this.spotTypeAt(tx, ty), depthM, tide, month: Number(today.mo), day: Number(today.d), regionId: this.host.regionId, currentStrength: tide.currentStrength,
     }, GameState.deployedTraps.filter((t) => !t.isLostOrDamaged).length, GameState.hasLicense('commercial_trap'), GameState.hasLicense('trap_advanced'));
     if (!v.valid) return no(v.reason ?? '설치 불가');
     if (!InventoryStore.removeQty(trapItem.id, 1)) return no('통발이 없습니다');
@@ -588,7 +588,7 @@ export class TrapFieldSystem {
     });
     const bottomKo = bottom === 'reef' ? '바위' : bottom === 'mud' ? '펄' : '모래';
     if (f.tie) this.host.pushLog(`[통발] ${f.spec.nameKo}에 ${f.keep.length}마리를 맡겨 발치에 매달았다 — 수심 ${f.depthM.toFixed(1)}m`);
-    else this.host.pushLog(`[통발] ${f.spec.nameKo}을(를) ${f.distM.toFixed(1)}m 던졌다 — 수심 ${f.depthM.toFixed(1)}m ${bottomKo} 바닥 · ${f.baitItem ? `미끼 ${f.baitItem.name}` : '미끼 없이'} · 걷기 좋은 때 ${getNextOptimalHarvestTime(trap).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}`);
+    else this.host.pushLog(`[통발] ${f.spec.nameKo}을(를) ${f.distM.toFixed(1)}m 던졌다 — 수심 ${f.depthM.toFixed(1)}m ${bottomKo} 바닥 · ${f.baitItem ? `미끼 ${f.baitItem.name}` : '미끼 없이'} · 걷기 좋은 때 ${kstHm(getNextOptimalHarvestTime(trap))}`);
     this.renderAll();
     // 같은 통발 · 미끼가 남아 있으면 계속 던질 수 있다
     const remain = InventoryStore.find(f.trapItem.id);
@@ -711,7 +711,7 @@ export class TrapFieldSystem {
     const tideMult = trapTideMult(averageTideFlow01(t.deployedAt.getTime(), Date.now()), tideRegionK(this.host.regionId));
     const ctx: TrapDeploymentContext = {
       spotType: this.spotTypeAt(t.tileX, t.tileY), depthM: t.depthM ?? 5, tide,
-      month: new Date().getMonth() + 1, day: new Date().getDate(), regionId: this.host.regionId, currentStrength: tide.currentStrength,
+      month: Number(kstParts().mo), day: Number(kstParts().d), regionId: this.host.regionId, currentStrength: tide.currentStrength,
       baitDurationMult: GameState.skillMult('trap_bait_duration'),   // 222차 「미끼 절약」
       extraAttempts: GameState.skillBonus('trap_attempts') + Math.round((tideMult - 1) * 10),   // 222차 「통발 운」
     };
@@ -845,7 +845,7 @@ export class TrapFieldSystem {
       return;
     }
     // 담은 것 → 쿨러(활어) 우선, 가득이면 가방
-    const month = new Date().getMonth() + 1;
+    const month = Number(kstParts().mo);
     const mistakes = trapSortMistakes(r.kept);
     const viol = trapSeasonViolations(r.kept.map((k) => ({ creatureId: k.creatureId, isFishSpecies: k.isFishSpecies })), month);
     let confiscated = new Set<TrapIndividual>();

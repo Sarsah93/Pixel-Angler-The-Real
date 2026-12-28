@@ -6,6 +6,7 @@
  * 참고: https://www.khoa.go.kr/oceangrid/khoa/apiService.do
  */
 
+import { kstYmd } from '../utils/KstTime.js';
 import type { TideInfo } from '../types/Environment.js';
 import { calculateTideInfo } from '../simulation/TideCalculator.js';
 
@@ -30,7 +31,7 @@ export class OceanApiClient {
       return calculateTideInfo(date);
     }
 
-    const dateStr = formatDate(date);
+    const dateStr = kstYmd(date);
     const url = new URL(this.baseUrl);
     url.searchParams.set('ServiceKey', this.apiKey);
     url.searchParams.set('ObsCode', stationCode);
@@ -54,14 +55,6 @@ export class OceanApiClient {
     // 국립해양조사원 응답 포맷에 맞게 구현 필요
     return calculateTideInfo(date);
   }
-}
-
-/** YYYYMMDD 포맷으로 날짜 변환 */
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}${m}${d}`;
 }
 
 /** 지역별 조위 관측소 코드 */

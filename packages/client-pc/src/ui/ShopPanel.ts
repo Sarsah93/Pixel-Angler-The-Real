@@ -18,7 +18,7 @@
 
 import { cv, cvText } from './ColorAssist.js';
 import Phaser from 'phaser';
-import { clothingSpecOf, clothingRepairFee, clothingDurabilityPct, brandOfShopName } from '@tra/core';   // 359(2) 옷 수선
+import { toKstDate, clothingSpecOf, clothingRepairFee, clothingDurabilityPct, brandOfShopName } from '@tra/core';   // 359(2) 옷 수선
 import { rareArrivalInDays, GEAR_FAULTS, gearRepairFee, affinityTier, AFFINITY_TIER_LABEL, getStoryNpc, type AffinityTier, type NpcShopTerms } from '@tra/core';
 import { GameState } from '../store/GameState.js';
 import { InventoryStore, InvItem, CATEGORY_LABEL, isSealedBaitBundle, condLabel, type InvCategory } from '../store/InventoryStore.js';
@@ -1184,16 +1184,12 @@ export class ShopPanel extends DraggablePanel {
    */
   /** 213차 — 지금 어느 위판이든 서 있는가(아니면 [출품하기]가 [맡겨 두기]가 된다) */
   private auctionOpenNow(): boolean {
-    const now = new Date();
-    const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60_000);
-    const h = kst.getHours(), m = kst.getMinutes(), wd = kst.getDay();
+    const kst = toKstDate(), h = kst.getUTCHours(), m = kst.getUTCMinutes(), wd = kst.getUTCDay();
     return isConsignmentOpen('fish_live', h, m, wd) || isConsignmentOpen('fish_fresh', h, m, wd);
   }
 
   private renderConsignHeader(count: number, crated: boolean): void {
-    const now = new Date();
-    const kst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60_000);
-    const h = kst.getHours(), m = kst.getMinutes(), wd = kst.getDay();
+    const kst = toKstDate(), h = kst.getUTCHours(), m = kst.getUTCMinutes(), wd = kst.getUTCDay();
     const liveOpen = isConsignmentOpen('fish_live', h, m, wd);
     const freshOpen = isConsignmentOpen('fish_fresh', h, m, wd);
     const fee = consignmentFeeRate(StoryStore.harborRep(GameState.currentRegionId), coopDuesFeeCut(GameState.coopDuesPaid()));
