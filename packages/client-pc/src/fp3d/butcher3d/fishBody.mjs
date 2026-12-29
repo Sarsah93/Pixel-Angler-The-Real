@@ -11,7 +11,12 @@ import { GLSL_SKIN, FINS, finGeometry, foldRays, skinTextures } from './fishSkin
 
 const NV = 128, NY = 64, Y0 = -6, Y1 = 7, BEND = 1.6, LAY = 0.0105, LAY_X = 17;
 const ix = (x) => clamp(Math.round(x / XMAX * (NX - 1)), 0, NX - 1), xOf = (i) => i / (NX - 1) * XMAX, yOf = (j) => lerp(Y0, Y1, j / (NY - 1));
-export const HEAD_LINE = (y) => lerp(8.95, 11.95, clamp((6.2 - y) / 11.3)) + 0.25 * Math.sin(clamp((6.2 - y) / 11.3) * Math.PI);
+/** 머리 절단선 — 곧은 선이다. 칼이 평평하므로 휘면 칼과 갈라진 자리가 어긋난다 */
+export const HEAD_LINE = (y) => lerp(8.95, 11.95, clamp((6.2 - y) / 11.3));
+/** 머리 칼면이 절단선을 지나는 높이(cm) — 칼을 눕히면 이 높이를 축으로 기운다 */
+const HEAD_Z = 2.2;
+/** 머리 칼면 한 장 — 칼도 살의 갈라진 면도 이 식 하나로 놓는다. off = 절단선에서 벗어난 몫 · tan = 머리 쪽으로 누운 기울기 */
+export const headPlane = (y, z, off, tan) => HEAD_LINE(y) + off - (HEAD_Z - z) * tan;
 export const layZ = (x) => LAY * Math.max(0, x - LAY_X) ** 2;
 
 const GLSL_CUT = /* glsl */`
@@ -59,8 +64,9 @@ const VERT = {
 };
 const FRAG = {
   skin: `vec4 c = skinCol(vQ, gH); gRough = .34 + .2 * gH;
-    { float v = (clamp((vQ.y - (${Y0}.)) / ${Y1 - Y0}., 0., 1.) * ${NY - 1}. + .5) / ${NY}.; float dp = texture2D(uHead, vec2(v, vQ.z > 0. ? .25 : .75)).a, dx = abs(vQ.x - headX(vQ.y, vQ.z)), wd = .03 + .05 * min(1., dp); float k = (1. - smoothstep(wd, wd + .05, dx)) * smoothstep(.02, .25, dp); c.rgb = mix(c.rgb, vec3(.16, .012, .012), k * .9); gH -= k * .06; }
-    { float g = uGuide.x * (1. - smoothstep(.05, .09, abs(guideD(vQ)))) * step(.5, fract((vQ.x + vQ.y) * .9 - uGuide.y)); c.rgb = mix(c.rgb, vec3(.55, .95, 1.), g * .75); }`,
+    float dp = texture2D(uHead, vec2((clamp((vQ.y - (${Y0}.)) / ${Y1 - Y0}., 0., 1.) * ${NY - 1}. + .5) / ${NY}., vQ.z > 0. ? .25 : .75)).a;
+    { float dx = abs(vQ.x - headX(vQ.y, vQ.z)), wd = .03 + .05 * min(1., dp); float k = (1. - smoothstep(wd, wd + .05, dx)) * smoothstep(.02, .25, dp); c.rgb = mix(c.rgb, vec3(.16, .012, .012), k * .9); gH -= k * .06; }
+    { float g = uGuide.x * (1. - smoothstep(.02, .15, dp)) /* 이미 벤 자리에는 안내선을 긋지 않는다 */ * (1. - smoothstep(.05, .09, abs(guideD(vQ)))) * step(.5, fract((vQ.x + vQ.y) * .9 - uGuide.y)); c.rgb = mix(c.rgb, vec3(.55, .95, 1.), g * .75); }`,
   // 필렛 안쪽 — 살. 뱃속 자리는 막과 갈빗대
   innerU: `if (surfZ(vQ.x, vQ.y) < .2) discard; float cv = cavZ(vQ.x, vQ.y); vec4 c; if (cv > .02) { float h3; vec4 f_ = flesh(vQ, h3); c = lining(vQ.xy, 0., gH); c = mix(f_, c, smoothstep(.02, .3, cv)); } else { vec4 sp = prof(vQ.x, 1.); float dy = vQ.y - sp.x, rr = sp.y * 1.12; c = flesh(vec3(vQ.xy, min(surfZ(vQ.x, vQ.y) - .09, max(max(vQ.z, .2), sqrt(max(0., rr * rr - dy * dy))))), gH); float h2; vec4 b = boneSheet(vQ.xy, h2); gH -= h2 * .5; }
     vec4 k_ = cutAt(vQ.x); gAo = mix(.42, 1., smoothstep(0., 1.0, max((vQ.y - k_.x) * min(1., k_.y * 2.5), (k_.z - vQ.y) * min(1., k_.w * 2.5)) + uFree * 3. + uFoldA.x * 2.));`,
@@ -145,12 +151,13 @@ export function createFishBody(THREE) {
 
   // ── 칼자국 표 ──
   const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), /** free = 접힌 금이 지나는 길이 — 그 뒤(꼬리 쪽)는 접기가 맡는다 */ lift: { x: 14, d: 0, v: 0, w: 7, free: 99, /** 뱃벽이 제자리로 내려와 덮인 몫 — 뜰 때는 아무도 배를 들지 않는다 */ shut: 0 }, kid: new Float32Array(NX),
-    head: [0, 1].map(() => ({ x: new Float32Array(NY), tan: new Float32Array(NY), deep: new Float32Array(NY), set: new Uint8Array(NY) })) };
+    head: [0, 1].map(() => ({ x: new Float32Array(NY), tan: new Float32Array(NY), deep: new Float32Array(NY) })) };
   const hingeD = new Float32Array(NX), angD = new Float32Array(NX), hingeV = new Float32Array(NX), angV = new Float32Array(NX), wedgeD = new Float32Array(NX), wedgeV = new Float32Array(NX);
   const yv = (i, j) => lerp(P.yB[i], P.yT[i], j / (NV - 1));
   function reset() {
     for (let i = 0; i < NX; i++) { const x = xOf(i); S.cD[i] = P.yT[i]; S.cV[i] = P.yB[i]; S.kid[i] = 1; for (let j = 0; j < NV; j++) S.H[j * NX + i] = boneZ(x, yv(i, j)) + 0.02; }
-    for (const h of S.head) for (let j = 0; j < NY; j++) { h.x[j] = HEAD_LINE(yOf(j)); h.tan[j] = 0; h.deep[j] = 0; h.set[j] = 0; }
+    for (const h of S.head) h.cut = null;
+    for (const h of S.head) for (let j = 0; j < NY; j++) { h.x[j] = HEAD_LINE(yOf(j)); h.tan[j] = 0; h.deep[j] = 0; }
     S.lift.d = S.lift.v = S.lift.shut = 0; wedgeD.fill(0); wedgeV.fill(0); S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
   }
   let dirtyH = true, dirtyHead = true, dirtyKid = true;
@@ -175,11 +182,11 @@ export function createFishBody(THREE) {
   const bendLen = (x, hy, up) => clamp(0.85 * Math.abs((up > 0 ? yTop(x) : yBot(x)) - hy), 0.35, BEND);
   /** 날이 밀어 올리는 몫 — top(x, y) = 그 자리에서 날 윗면의 높이(날이 없으면 -99). 자락 안쪽 면이 날 위로 올라올 때까지 연다 */
   function wedge(top, ups, dt) {
-    const fade = Math.exp(-dt * 7), shut = Math.exp(-dt * 16), st = 4; for (let i = 0; i < NX; i++) { wedgeD[i] *= fade; wedgeV[i] *= ups[0] === 1 ? fade : shut; } /* 배쪽은 칼이 지나가면 제 무게로 곧 덮인다 */ if (!top) return;
+    const st = 4, sag = Math.exp(-dt * (ups.length ? 0.06 : 1.6)); for (let i = 0; i < NX; i++) { wedgeD[i] *= sag; wedgeV[i] *= sag; } /* 한 번 벌어진 살은 그대로 버틴다 — 칼을 뗐다 다시 대는 동안에도. 그 일이 끝나야(ups가 비면) 내려앉는다. 지나간 자리마다 바로 덮으면 살이 물처럼 출렁인다 */ if (!top) return;
     for (const up of ups) for (let i = 0, R = up > 0 || ups.length > 1 ? 3 : 1, W = up > 0 ? wedgeD : wedgeV, F = up > 0 ? S.cD : S.cV; i < NX; i += st) {
       const x = xOf(i), hy = F[i], len = Math.abs((up > 0 ? P.yT[i] : P.yB[i]) - hy); if (len < 0.08 || x > X_TAIL) continue;
       const B = bendLen(x, hy, up), hz = boneZ(x, hy), lay = drop(x); let A = 0;
-      for (; A < 1.5; A += 0.07) { const k = Math.max(A, 1e-3) / B; let ok = true; for (const f of up > 0 ? [0.3, 0.6, 1] : [0.62, 1]) { /* 배쪽 자락은 칼등에 얹혀 덮인다 — 축 가까이까지 띄우면 통째로 솟는다 */ const s = len * f, a = k * Math.min(s, B), e = Math.max(0, s - B), sa = Math.sin(a), ca = Math.cos(a), t = Math.max(0, cavZ(x, hy + up * s) - hz); /* 뱃속 자리는 안벽이 이미 그만큼 위에 있다 */ if (hz + (1 - ca) / k + e * sa + t * ca - lay < top(x, hy + up * (sa / k + e * ca - t * sa)) + 0.04) { ok = false; break; } } if (ok) break; }
+      for (; A < 1.5; A += 0.02) { const k = Math.max(A, 1e-3) / B; let ok = true; for (const f of up > 0 ? [0.3, 0.6, 1] : [0.62, 1]) { /* 배쪽 자락은 칼등에 얹혀 덮인다 — 축 가까이까지 띄우면 통째로 솟는다 */ const s = len * f, a = k * Math.min(s, B), e = Math.max(0, s - B), sa = Math.sin(a), ca = Math.cos(a), t = Math.max(0, cavZ(x, hy + up * s) - hz); /* 뱃속 자리는 안벽이 이미 그만큼 위에 있다 */ if (hz + (1 - ca) / k + e * sa + t * ca - lay < top(x, hy + up * (sa / k + e * ca - t * sa)) + 0.04) { ok = false; break; } } if (ok) break; }
       if (A > 0.9) A = 0.9; if (A > 0) for (let j = Math.max(0, i - R * st); j <= Math.min(NX - 1, i + R * st); j++) W[j] = Math.max(W[j], A);
     }
   }

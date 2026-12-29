@@ -30,6 +30,8 @@ function skinNet(sdf, lo, hi, h) {
 const WRIST = 16, ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
+/** 위팔 · 아래팔 길이(cm) */
+const UPPER = 30, FORE = 26;
 /** 손 크기 */
 export const SCALE = 0.87;
 const TD = [0.70, 0.70, -0.14];
@@ -110,9 +112,36 @@ export function createHand(THREE, right) {
   apply();
   const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), ID = new THREE.Quaternion();
   group.scale.setScalar(SCALE);
+  const sh = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), e3 = new THREE.Vector3(), dir = new THREE.Vector3(), pick = new THREE.Vector3(), iq = new THREE.Quaternion(), bv = new THREE.Vector3(); let elb = null;
+  const ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), ew = new THREE.Vector3(), e4 = new THREE.Vector3(), eq = new THREE.Quaternion(), er = new THREE.Quaternion(), em = new THREE.Matrix4();
+  /** 두 마디 팔 — 어깨 · 손목이 정해지면 팔꿈치는 원 위의 한 점이다. 그 가운데 손목이 가장 덜 꺾이는 곳을 고른다(어깨는 똑바로 선 것 · 숙여 벌린 것 · 한 걸음 물러서거나 옆으로 옮긴 것). 고른 향은 pick에 */
+  function solve(w, quat, shoulders, clear, prev) {
+    let best = 1e9; shoulders.forEach((S, n) => {
+      sh.copy(S).sub(w); const far = sh.length(), d = Math.min(UPPER + FORE - 2, Math.max(16, far)), ca = (FORE * FORE + d * d - UPPER * UPPER) / (2 * FORE * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca)); sh.divideScalar(far); // 닿지 않으면 몸이 따라 숙는다
+      e1.set(0, -1, 0).addScaledVector(sh, sh.y).normalize(); e2.crossVectors(sh, e1);
+      for (let i = 0; i < 32; i++) {
+        const a = (i / 32) * Math.PI * 2; dir.copy(sh).multiplyScalar(ca).addScaledVector(e1, sa * Math.cos(a)).addScaledVector(e2, sa * Math.sin(a)); const [dev, flex] = bendOf(dir, quat), y = w.y + dir.y * FORE, cross = (w.x + dir.x * FORE - S.x) * s; // cross = 팔꿈치가 몸 가운데로 넘어온 몫
+        let c = (dev / (dev > 0 ? 24 : 15)) ** 2 + (flex / 38) ** 2 + (Math.max(0, (w.z + dir.z * FORE > 20 ? -4 : 5) - y) / 2) ** 2 + (Math.max(0, cross - 16) / 8) ** 2 + Math.min(1, n) * 0.3 + (prev ? 1.5 * (1 - dir.dot(prev)) : 0);
+        if (clear && c < best) for (const r of [9, 17]) c += Math.max(0, 3.4 - clear(e3.copy(w).addScaledVector(dir, r))) ** 2 * 0.5; if (c < best) { best = c; pick.copy(dir); }
+      }
+    }); return best;
+  }
+  /** 손목 → 팔꿈치 향(세상)일 때 손목이 꺾인 각 */
+  const bendOf = (d, quat = group.quaternion) => { bv.copy(d).multiplyScalar(-1).applyQuaternion(iq.copy(quat).invert()); return [Math.atan2(bv.x * s, bv.y) * 180 / Math.PI, Math.atan2(bv.z, bv.y) * 180 / Math.PI]; };
   return { group, mesh, arm, bones, cur, s, apply,
     /** 자세로 다가간다(k = 이번 틀에 다가갈 몫) */
     pose(p, k = 1) { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) cur.f[i][j] += (p.f[i][j] - cur.f[i][j]) * k; for (let j = 0; j < 5; j++) cur.t[j] += (p.t[j] - cur.t[j]) * k; apply(); },
-    /** 팔이 팔꿈치를 향하게(세상 자리) */
-    aim(elbow) { group.updateMatrixWorld(true); v.copy(elbow); group.worldToLocal(v).multiplyScalar(-1).normalize(); q.setFromUnitVectors(up, v); const a = q.angleTo(ID); if (a > 0.8) q.slerp(ID, 1 - 0.8 / a); arm.quaternion.copy(q); bones[WRIST].quaternion.copy(q); } };
+    /** 팔을 놓는다 — 팔꿈치 자리는 solve가 고른다. clear(점) = 막는 것까지 거리 · k = 이번 틀에 다가갈 몫 */
+    reach(shoulders, clear, k = 1) {
+      solve(group.position, group.quaternion, shoulders, clear, elb); if (!elb) elb = new THREE.Vector3().copy(pick); else elb.lerp(pick, k).normalize();
+      v.copy(elb).multiplyScalar(-1).applyQuaternion(iq.copy(group.quaternion).invert()); q.setFromUnitVectors(up, v); const a = q.angleTo(ID); if (a > 1.1) q.slerp(ID, 1 - 1.1 / a); arm.quaternion.copy(q); bones[WRIST].quaternion.copy(q);
+    },
+    /** 손목이 편해지게 손을 돌릴 각(rad) — 닿은 자리(pivot)를 축으로 손등 쪽 축(axis를 주면 그 축) 둘레로만 돌린다. now = 지금 돌려 놓은 각(자주 바꾸지 않는다) · gap(점) = 칼날까지 거리 — 손등 줄이 날을 넘지 않게. y · z = 손가락 · 손등 쪽 */
+    ease(pivot, p, y, z, shoulders, now = 0, axis = null, gap = null) {
+      ey.copy(y).normalize(); ez.copy(z).addScaledVector(ey, -z.dot(ey)).normalize(); ew.copy(p).sub(pivot); let best = 1e9, at = 0;
+      for (let i = -9; i <= 9; i++) { const a = i * 0.13; eq.setFromAxisAngle(axis ?? ez, a); ex.crossVectors(ey, ez); er.setFromRotationMatrix(em.makeBasis(ex, ey, ez)).premultiply(eq); let c = solve(e4.copy(ew).applyQuaternion(eq).add(pivot), er, shoulders, null, null) + (a / 0.75) ** 2 + ((a - now) / 0.45) ** 2 * 0.5; if (gap) for (const r of [0, 4, 8]) c += Math.max(0, 4.2 - gap(e3.set(0, r, 0).applyQuaternion(er).add(e4))) ** 2 * 0.6; if (c < best) { best = c; at = a; } }
+      return at;
+    },
+    /** 지금 손목 각(도) — [옆 꺾임(+ 새끼 쪽 · − 엄지 쪽), 숙임(+ 손바닥 쪽 · − 손등 쪽)] */
+    wrist: () => (elb ? bendOf(elb) : [0, 0]) };
 }
