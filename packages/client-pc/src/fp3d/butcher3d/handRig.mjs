@@ -72,6 +72,10 @@ export const POSE = {
   point: { f: [[0.12, 0.3, 0.2, 0.03], [0.12, 0.3, 0.2, 0], [0.5, 0.9, 0.5, 0], [0.7, 1.1, 0.6, 0.02]], t: [0.35, 0.1, 0.45, 0.3, 0.3] },
   /** 검지 · 중지로 걸어 당기고 나머지는 손바닥에 꼭 접는다 */
   hook: { f: [[0.12, 0.35, 0.25, 0.03], [0.12, 0.35, 0.25, 0], [1.25, 1.6, 0.9, 0], [1.35, 1.7, 1.0, 0.02]], t: [0.3, 0.1, 0.3, 0.25, 0.25] },
+  /** 손끝만 가볍게 얹은 손 — 검지 · 중지 · 약지 끝으로 누른다 */
+  tips: { f: [[0.25, 0.6, 0.4, -0.05], [0.25, 0.65, 0.42, 0], [0.4, 0.85, 0.5, 0.05], [0.8, 1.2, 0.7, 0.05]], t: [0.1, 0, 0.3, 0.2, 0.2] },
+  /** 엄지와 검지 옆으로 좁은 끝을 꼭 쥐고 나머지는 말아 쥔 손 */
+  key: { f: [[0.75, 1.1, 0.6, 0], [1.2, 1.45, 0.85, 0], [1.3, 1.55, 0.9, 0], [1.35, 1.6, 0.95, 0.02]], t: [0.35, 0.1, 0.5, 0.25, 0.25] },
   /** 자루를 감기 전 · 놓은 뒤 — 활짝 편 손 */
   open: { f: [[-0.1, 0.1, 0.06, -0.3], [0.1, 0.35, 0.2, 0.05], [0.12, 0.35, 0.2, 0.05], [0.15, 0.35, 0.2, 0.02]], t: [-0.45, 0.2, -0.1, 0.05, 0.05] },
   rest: { f: [[0.35, 0.45, 0.25, -0.05], [0.38, 0.5, 0.28, 0], [0.42, 0.52, 0.3, 0.04], [0.46, 0.55, 0.3, 0.1]], t: [0.2, 0, 0.15, 0.25, 0.2] },
@@ -90,7 +94,8 @@ export function createHand(THREE, right) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vR; float hh(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float nh(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(hh(i), hh(i + vec3(1,0,0)), f.x), mix(hh(i + vec3(0,1,0)), hh(i + vec3(1,1,0)), f.x), f.y), mix(mix(hh(i + vec3(0,0,1)), hh(i + vec3(1,0,1)), f.x), mix(hh(i + vec3(0,1,1)), hh(i + vec3(1,1,1)), f.x), f.y), f.z); }`)
-      .replace('#include <normal_fragment_maps>', `float wr = nh(vR * vec3(1.6, .8, 1.6)) * .07 + nh(vR * vec3(3.2, 7., 3.2)) * .012 + smoothstep(15.5, 17., vR.y) * smoothstep(.0, -.4, vR.z) * nh(vR * 9.) * .03; { vec2 dH = vec2(dFdx(wr), dFdy(wr)); vec3 sp = -vViewPosition, sx = dFdx(sp), sy = dFdy(sp), R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1) * (gl_FrontFacing ? 1. : -1.); normal = normalize(abs(det) * normal - sign(det) * (dH.x * R1 + dH.y * R2)); }`)
+      .replace('#include <normal_fragment_maps>', `{ vec3 vd = normalize(vViewPosition), gn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); normal = normalize(mix(normal, gn * sign(dot(gn, vd)), smoothstep(.02, -.2, dot(normal, vd)))); } // 꺾여 접힌 살의 뒤집힌 법선
+ float wr = nh(vR * vec3(1.6, .8, 1.6)) * .07 + nh(vR * vec3(3.2, 7., 3.2)) * .012 + smoothstep(15.5, 17., vR.y) * smoothstep(.0, -.4, vR.z) * nh(vR * 9.) * .03; { vec2 dH = vec2(dFdx(wr), dFdy(wr)); vec3 sp = -vViewPosition, sx = dFdx(sp), sy = dFdy(sp), R1 = cross(sy, normal), R2 = cross(normal, sx); float det = dot(sx, R1) * (gl_FrontFacing ? 1. : -1.); normal = normalize(abs(det) * normal - sign(det) * (dH.x * R1 + dH.y * R2)); }`)
       .replace('#include <map_fragment>', 'diffuseColor.rgb *= .86 + .28 * nh(vR * 1.3);');
   };
   const bones = B.bones.map(() => new THREE.Bone()); B.bones.forEach((b, i) => { const p = b.parent < 0 ? [0, 0, 0] : B.bones[b.parent].p; bones[i].position.set((b.p[0] - p[0]) * s, b.p[1] - p[1], b.p[2] - p[2]); if (b.parent >= 0) bones[b.parent].add(bones[i]); });

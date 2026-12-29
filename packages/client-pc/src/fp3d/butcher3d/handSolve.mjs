@@ -84,6 +84,11 @@ export function createHandSolver(THREE, hand) {
     let best = cost(); for (const st of sweeps) for (let k = 0; k < n; k++) { const v0 = A[k]; let v = v0; for (const d of [st, -st]) { A[k] = clamp(v0 + d, lo[k], hi[k]); const c = cost(); if (c < best - 1e-6) { best = c; v = A[k]; } } A[k] = v; }
     return best;
   }
+  /** 손끝 목표에 닿는 굽힘을 처음부터 찾는다 — 뿌리 · 가운데 굽힘과 벌림을 성기게 훑고 가장 나은 셋을 다듬는다 */
+  function reach(i, D, g) {
+    const best = []; for (let a = -0.3; a < 1.5; a += 0.22) for (let b = 0.05; b < 1.8; b += 0.29) for (const c of [-0.12, 0.12]) { const A = [a, b, b * 0.62, c], v = finger(i, A, D, g, []); best.push([v, A]); }
+    best.sort((x, y) => x[0] - y[0]); for (const o of best.slice(0, 3)) o[0] = finger(i, o[1], D, g, [0.11, 0.06, 0.03]); return best.slice(0, 3).sort((x, y) => x[0] - y[0])[0][1];
+  }
   /** 파고든 채 갇힌 손가락 — 편 자세 · 접은 자세에서 다시 풀어 가장 얕은 쪽으로(fold = 접은 손가락은 접은 채로만) */
   function free(i, A, D, g) {
     let best = [...A], m = depth(i, A, D); for (const st of g.fold ? [[...g.rest], [1.1, 1.3, 0.8, A[3]], [1.5, 1.8, 1.1, A[3]]] : i < 4 ? [[...g.rest], [-0.3, 0.05, 0.03, A[3]], [0.5, 0.3, 0.2, A[3]], [1.1, 1.3, 0.8, A[3]]] : [[...g.rest], [-0.5, 0, 0, 0.05, 0.05], [0.2, 0, 0.6, 0.1, 0.1], [0.9, 0.2, 0.4, 0.2, 0.2], [0.3, 0.5, -0.4, 0.3, 0.2]]) { st.forEach((v, k) => { A[k] = v; }); finger(i, A, D, { ...g, hold: 0.05 }, [0.25, 0.1, 0.04]); const d = depth(i, A, D); if (d < m - 0.02) { m = d; best = [...A]; } if (m < 0.05) break; } best.forEach((v, k) => { A[k] = v; }); return m;
@@ -94,5 +99,5 @@ export function createHandSolver(THREE, hand) {
   function seat(D, dir, { touch = false, maxDrop = 6, curl = null } = {}) {
     for (let it = 0; it < 8; it++) { let m = 9; palm((pt, r) => { m = Math.min(m, D(pt, -1, 0) - r); }); if (curl) for (let i = 0; i < 5; i++) walk(i, curl(i), (pt, r, k) => { m = Math.min(m, D(pt, i, k) - r); }); const mv = m < 0.18 ? 0.2 - m : touch && m > 0.3 ? -Math.min(m - 0.2, maxDrop) : 0; if (!mv) break; pos.addScaledVector(dir, mv); }
   }
-  return { walk, palm, finger, free, depth, seat };
+  return { walk, palm, finger, reach, free, depth, seat };
 }
