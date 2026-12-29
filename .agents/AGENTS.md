@@ -344,7 +344,8 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 415(2) — 두 손이 생선 · 칼 · 도마를 뚫지 않는다(`handSolve.mjs` · 점검 `tools/butcher_hand_audit.cjs`). 쥔 손 · 집은 손은 사진과 경계에 맞춰 푼 값이다.
 - 415(3) — 사용자가 준 손질 영상에 맞췄다: 배쪽 → 등쪽 → 꼬리부터 들어 떼기(`foldU` · `cutFree`), 생선은 비스듬히(`LIE`). 영상 자체는 저장소에 없다.
 - 415(4) — 왼손은 살 위에 얹어 뒤로 당긴다 · 칼은 윤곽을 따라 돌며 얕게 들어가 깊어진다 · 손가락은 풀이와 화면을 나눠 떨지 않는다. 점검이 날 겹침 · 떨림 · 마구 만지기까지 잰다.
-- 상세: [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
+- 415(5) — 가슴 · 배지느러미는 접어 머리 쪽으로 젖힌다 · 등뼈는 벌어진 골에 칼을 앉혀 끊는다 · 내장은 뱃살 밑으로 손을 넣어 걸고 꺼낸다 · 잡지 않은 뱃살은 칼을 덮는다.
+- 상세: [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
 
 **이전 변경 (2026-12-28 414차) — 문은 문 앞에서만 · 자유 시점 카메라 · 수조 칸막이 · 소식 대사 다시 쓰기**
 

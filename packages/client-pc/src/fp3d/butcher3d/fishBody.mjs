@@ -7,7 +7,7 @@
  * 화면과 손 · 칼이 같은 자리를 써야 하므로 휨 식은 셰이더(`bendU` · `foldU`)와 JS(`deform` · `unfold`)에 똑같이 둔다 — 한쪽을 고치면 다른 쪽도 고친다.
  */
 import { NX, XMAX, X_TAIL, X_VENT, GLSL_SHAPE, GLSL_FLESH, P, at, profileTexture, surfZ, cavZ, boneZ, yTop, yBot, spineY, spineR, clamp, lerp, smooth } from './fishAnatomy.mjs';
-import { GLSL_SKIN, FINS, finGeometry, skinTextures } from './fishSkin.mjs';
+import { GLSL_SKIN, FINS, finGeometry, finPoints, foldRays, skinTextures } from './fishSkin.mjs';
 
 const NV = 128, NY = 64, Y0 = -6, Y1 = 7, BEND = 1.6, LAY = 0.0105, LAY_X = 17;
 const ix = (x) => clamp(Math.round(x / XMAX * (NX - 1)), 0, NX - 1), xOf = (i) => i / (NX - 1) * XMAX, yOf = (j) => lerp(Y0, Y1, j / (NY - 1));
@@ -40,7 +40,7 @@ vec3 lay(vec3 q){ float d = max(0., q.x - ${LAY_X}.); q.z -= uLay * ${LAY} * d *
 `;
 const GLSL_BUMP = /* glsl */`
 uniform vec3 uGuide; float guideD(vec3 q){ return uGuide.z < .5 ? q.x - headX(q.y, q.z) : 9.; }
-float gH = 0.; float gRough = 1.; float gAo = 1.; varying vec3 vQ; varying vec2 vF;
+float gH = 0.; float gRough = 1.; float gAo = 1.; varying vec3 vQ; varying vec3 vF;
 vec3 bumpN(vec3 sp, vec3 N, float h, float face){ vec2 dH = vec2(dFdx(h), dFdy(h)); vec3 sx = dFdx(sp), sy = dFdy(sp), R1 = cross(sy, N), R2 = cross(N, sx); float det = dot(sx, R1) * face;
   return normalize(abs(det) * N - sign(det) * (dH.x * R1 + dH.y * R2)); }
 `;
@@ -71,9 +71,11 @@ const FRAG = {
   cross: (p) => `float Z = surfZ(vQ.x, vQ.y); if (abs(vQ.z) > Z || Z < .03) discard; float cv = cavZ(vQ.x, vQ.y);
     ${p === 'U' ? 'if (vQ.z < hU(vQ.x, vQ.y)) discard;' : p === 'L' ? 'if (vQ.z > hL(vQ.x, vQ.y) && cv > 0. || cv <= 0. && uOff > .5 && vQ.z > hL(vQ.x, vQ.y)) discard;' : p === 'T' ? 'if (vQ.z < hU(vQ.x, vQ.y)) discard;' : ''}
     vec4 c = flesh(vQ, gH); ${p === 'H' ? 'if (abs(vQ.z) < cv) { float n = fbm(vQ * 3.); c.rgb = mix(vec3(.30, .05, .05), vec3(.55, .16, .14), n); gH = n * .2; }' : ''}`,
-  fin: `float ray = abs(fract(vF.x + .5) - .5); float tip = .80 + .2 * smoothstep(.5, .0, ray) - .02; float a = 1. - smoothstep(tip - .02, tip, vF.y); if (a < .4) discard;
-    float bone = 1. - smoothstep(.05, .13, ray); float split = 1. - smoothstep(.02, .06, abs(ray - .16 * vF.y)); bone = max(bone * (1. - vF.y * .4), split * vF.y * .8);
-    vec4 c = vec4(mix(mix(vec3(.030, .035, .044), vec3(.085, .094, .108), fbm(vec3(vF * vec2(1.3, 5.), 1.))), vec3(.12, .125, .13), bone * .7), 1.); gH = bone * .03; gRough = .45;`,
+  // 가시 줄기는 막보다 솟고, 여린 줄기는 끝이 가지런하다. 멀어져 줄기가 한 점보다 가늘어지면 결을 지운다(자글거리지 않게)
+  fin: `float fw = fwidth(vF.x), ray = abs(fract(vF.x + .5) - .5), fine = 1. - smoothstep(.16, .5, fw);
+    float tip = mix(.78 + .2 * smoothstep(.5, .0, ray), .985 - .03 * smoothstep(.2, .5, ray) * fine - .02 * fbm(vec3(vF.x * 1.7, 0., 3.)), vF.z), ew = max(.02, fwidth(vF.y)); diffuseColor.a = 1. - smoothstep(tip - ew, tip, vF.y); if (diffuseColor.a < .04) discard;
+    float bone = 1. - smoothstep(.05, .13 + fw, ray), split = (1. - smoothstep(.02, .07 + fw, abs(ray - .16 * vF.y))) * vF.z; bone = max(bone * (1. - vF.y * .4 * vF.z), split * vF.y * .5) * fine;
+    vec4 c = vec4(mix(mix(vec3(.030, .035, .044), vec3(.085, .094, .108), fbm(vec3(vF.xy * vec2(1.3, 5.), 1.))), vec3(.12, .125, .13), bone * .6 + (1. - fine) * .2), 1.); gH = bone * .02; gRough = .62;`,
 };
 
 export function createFishBody(THREE) {
@@ -86,7 +88,7 @@ export function createFishBody(THREE) {
   /** 재질 — 물리 재질에 몸속 색과 가르기를 끼운다(그림자 깊이도 같은 가르기) */
   const hook = (part, vert, frag, bend, extra = '', depth = false) => (sh) => {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_SHAPE}${GLSL_CUT}varying vec3 vQ; varying vec2 vF; attribute vec2 fuv;`)
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_SHAPE}${GLSL_CUT}varying vec3 vQ; varying vec3 vF; attribute vec3 fuv;`)
       .replace('#include <beginnormal_vertex>', depth ? '' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = foldU(bendU(q, n0), n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 objectNormal = n0;`)
       .replace('#include <begin_vertex>', !depth ? 'vec3 transformed = q;' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = foldU(bendU(q, n0), n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 transformed = q;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uFree, uOff;\n${GLSL_SHAPE}${GLSL_CUT}${GLSL_FLESH}${GLSL_SKIN}${GLSL_BUMP}`)
@@ -101,12 +103,12 @@ export function createFishBody(THREE) {
   const make = (part, vert, frag, o = {}) => {
     const m = new THREE.MeshPhysicalMaterial({ roughness: 1, metalness: 0, side: o.side ?? THREE.DoubleSide, clearcoat: o.coat ?? 0.6, clearcoatRoughness: o.cr ?? 0.22, envMapIntensity: o.env ?? 0.9, reflectivity: 0.4 });
     const id = `b3d${key++}`, h = hook(part, vert, frag, o.bend, o.extra), hd = hook(part, vert, o.cut ? frag : 'vec4 c = vec4(1.);', o.bend, o.extra, true);
-    m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = { value: o.glow ?? 0 }; h(sh); }; m.customProgramCacheKey = () => id;
+    m.alphaToCoverage = !!o.a2c; m.onBeforeCompile = (sh) => { sh.uniforms.uGlow = { value: o.glow ?? 0 }; h(sh); }; m.customProgramCacheKey = () => id;
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     d.onBeforeCompile = (sh) => { sh.uniforms.uGlow = { value: 0 }; hd(sh); }; d.customProgramCacheKey = () => `${id}d`;
     return { m, d };
   };
-  const mesh = (geo, mat, parent) => { if (!geo.attributes.fuv) geo.setAttribute('fuv', geo.attributes.uv ?? new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); const o = new THREE.Mesh(geo, mat.m); o.customDepthMaterial = mat.d; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
+  const mesh = (geo, mat, parent) => { if (!geo.attributes.fuv) geo.setAttribute('fuv', new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2)); const o = new THREE.Mesh(geo, mat.m); o.customDepthMaterial = mat.d; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; parent.add(o); return o; };
 
   // 격자 — 옆면 두 장 · 갈라진 면
   const XS = 280, TS = 84, pos = [], nor = [], idx = [];
@@ -126,28 +128,31 @@ export function createFishBody(THREE) {
     inU: make('U', VERT.inner('hU'), FRAG.innerU, { bend: 1, glow: 0.05 }), inL: make('L', VERT.inner('hL'), FRAG.innerL, { glow: 0.05, extra: `if (vQ.x > ${X_TAIL}) discard;` }),
     crU: make('X', VERT.head('1.'), FRAG.cross('U'), { cut: 1, bend: 1, glow: 0.05 }), crL: make('X', VERT.head('1.'), FRAG.cross('L'), { cut: 1, glow: 0.05 }), crH: make('X', VERT.head('-1.'), FRAG.cross('H'), { cut: 1, glow: 0.05 }),
     taU: make('X', VERT.tail('1.'), FRAG.cross('T'), { cut: 1, bend: 1, glow: 0.05 }), taL: make('X', VERT.tail('-1.'), FRAG.cross('T'), { cut: 1, glow: 0.05 }),
-    finL: make('L', VERT.skin, FRAG.fin, { cut: 1, coat: 0.35 }), finH: make('X', VERT.skin, FRAG.fin, { cut: 1, coat: 0.35 }),
+    finL: make('L', VERT.skin, FRAG.fin, { cut: 1, coat: 0.12, a2c: 1 }), finH: make('X', VERT.skin, FRAG.fin, { cut: 1, coat: 0.12, a2c: 1 }),
   };
   mesh(top, M.skinU, upper); mesh(inner, M.inU, upper); mesh(sheet, M.crU, upper); mesh(sheet, M.taU, upper);
   mesh(bot, M.skinL, carcass); mesh(top, M.skinT, carcass); mesh(inner, M.inL, carcass); mesh(sheet, M.crL, carcass); const stub = mesh(sheet, M.taL, carcass); stub.visible = false;
   mesh(top, M.skinH, head); mesh(bot, M.skinH, head); mesh(sheet, M.crH, head);
-  for (const k of ['dorsal', 'anal', 'caudal']) mesh(finGeometry(THREE, FINS[k], (x, y, s, u) => (k === 'caudal' ? Math.sin(u * 0.9) * 0.05 * s : Math.sin(u * 1.7) * 0.05 * s)), M.finL, carcass);
-  // 가슴지느러미 — 머리 쪽에 붙는다(칼은 그 뒤로 지난다) · 젖혀 두는 축
-  const pecs = [1, -1].map((s) => { const piv = new THREE.Group(); piv.position.set(10.35, -0.4, s * surfZ(10.4, -0.4)); const g = finGeometry(THREE, FINS.pectoral.map((r) => [r[0] - 10.35, r[1] + 0.4, r[2] - 10.35, r[3] + 0.4, r[4]]), (x, y, t) => s * (0.05 + t * 0.5 - t * t * 0.55)); const o = mesh(g, M.finH, piv); o.castShadow = true; head.add(piv); return piv; });
-  for (const s of [1, -1]) mesh(finGeometry(THREE, FINS.pelvic, (x, y, t) => s * (0.55 + t * 0.7)), M.finH, head);
+  for (const k of ['dorsal', 'anal', 'caudal']) mesh(finGeometry(THREE, FINS[k], (x, y, s, u) => [x, y, (k === 'caudal' ? Math.sin(u * 0.9) : Math.sin(u * 1.7)) * 0.05 * s]), M.finL, carcass);
+  // 가슴 · 배지느러미 — 머리 쪽에 붙는다(칼은 그 뒤로 지난다). 껍질을 타고 눕고, 젖히는 동안만 뜬다
+  let finK = 0; const headFins = [1, -1].flatMap((s) => [
+    { rays: FINS.pectoral, to: Math.PI + 0.12, spread: 0.24, put: (x, y, t) => [x, y, s * (surfZ(Math.max(0.4, x), y) + 0.04 + 0.1 * Math.sin(t * 2.6) + t * 2.6 * Math.sin(finK * Math.PI))] },
+    { rays: FINS.pelvic, to: Math.PI - 0.1, spread: 0.12, put: (x, y, t) => [x, lerp(y, Math.min(y, yBot(x) + 0.12), finK), s * (0.45 + t * lerp(0.7, 0.25, finK))] }]).map((f) => ({ ...f, geo: mesh(finGeometry(THREE, f.rays, f.put), M.finH, head).geometry }));
+  /** 머리 지느러미를 접는 몫(0 쉼 ~ 1 주둥이 쪽으로 젖혀 눌림) */
+  function foldFins(k) { if (k === finK) return; finK = k; for (const f of headFins) { finPoints(foldRays(f.rays, k, f.to, f.spread), f.put, f.geo.attributes.position.array); f.geo.attributes.position.needsUpdate = true; f.geo.computeVertexNormals(); } }
   // 눈
   const eyeM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#15161a'; g.fillRect(0, 0, 256, 256); const r = g.createRadialGradient(128, 128, 40, 128, 128, 104); r.addColorStop(0, '#6a5120'); r.addColorStop(0.35, '#c39a3e'); r.addColorStop(0.8, '#8c6c2c'); r.addColorStop(1, '#22201c'); g.fillStyle = r; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.fill(); g.fillStyle = '#050608'; g.beginPath(); g.ellipse(124, 128, 52, 50, 0, 0, 7); g.fill(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })() });
   for (const s of [1, -1]) { const g = new THREE.SphereGeometry(0.92, 40, 20, 0, 7, 0, 1.25), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 1.84, 0.5 + p.getZ(i) / 1.84); const e = new THREE.Mesh(g, eyeM); e.rotation.x = s * Math.PI / 2; e.scale.y = 0.42; e.position.set(4.4, 1.6, s * (surfZ(4.4, 1.6) - 0.16)); const tilt = new THREE.Group(); tilt.add(e); head.add(tilt); e.castShadow = false; e.receiveShadow = true; }
 
   // ── 칼자국 표 ──
-  const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), /** free = 접힌 금이 지나는 길이 — 그 뒤(꼬리 쪽)는 접기가 맡는다 */ lift: { x: 14, d: 0, v: 0, w: 7, free: 99 }, kid: new Float32Array(NX),
+  const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), /** free = 접힌 금이 지나는 길이 — 그 뒤(꼬리 쪽)는 접기가 맡는다 */ lift: { x: 14, d: 0, v: 0, w: 7, free: 99, /** 뱃벽이 제자리로 내려와 덮인 몫 — 뜰 때는 아무도 배를 들지 않는다 */ shut: 0 }, kid: new Float32Array(NX),
     head: [0, 1].map(() => ({ x: new Float32Array(NY), tan: new Float32Array(NY), deep: new Float32Array(NY), set: new Uint8Array(NY) })) };
   const hingeD = new Float32Array(NX), angD = new Float32Array(NX), hingeV = new Float32Array(NX), angV = new Float32Array(NX), wedgeD = new Float32Array(NX), wedgeV = new Float32Array(NX);
   const yv = (i, j) => lerp(P.yB[i], P.yT[i], j / (NV - 1));
   function reset() {
     for (let i = 0; i < NX; i++) { const x = xOf(i); S.cD[i] = P.yT[i]; S.cV[i] = P.yB[i]; S.kid[i] = 1; for (let j = 0; j < NV; j++) S.H[j * NX + i] = boneZ(x, yv(i, j)) + 0.02; }
     for (const h of S.head) for (let j = 0; j < NY; j++) { h.x[j] = HEAD_LINE(yOf(j)); h.tan[j] = 0; h.deep[j] = 0; h.set[j] = 0; }
-    S.lift.d = S.lift.v = 0; wedgeD.fill(0); wedgeV.fill(0); S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
+    S.lift.d = S.lift.v = S.lift.shut = 0; wedgeD.fill(0); wedgeV.fill(0); S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
   }
   let dirtyH = true, dirtyHead = true, dirtyKid = true;
   const blur = (src, out, r) => { let s = 0; const n = src.length; for (let k = -r; k <= r; k++) s += src[clamp(k, 0, n - 1)]; for (let i = 0; i < n; i++) { out[i] = s / (2 * r + 1); s += src[Math.min(n - 1, i + r + 1)] - src[Math.max(0, i - r)]; } };
@@ -158,7 +163,7 @@ export function createFishBody(THREE) {
     blur(S.cD, t1, 7); blur(t1, hingeD, 5); blur(S.cV, t1, 7); blur(t1, hingeV, 5);
     for (let i = 0; i < NX; i++) {
       const x = xOf(i), g = 0.35 + 0.65 * Math.exp(-(((x - lx) / w) ** 2)), oD = clamp((P.yT[i] - S.cD[i]) / 2.4) * smooth(S.lift.free - 1.5, S.lift.free - 6, x), oV = clamp((S.cV[i] - P.yB[i]) / 2.4);
-      t1[i] = Math.max(oD * d * g, wedgeD[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x)); t2[i] = Math.max(oV * v * g, wedgeV[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x));
+      t1[i] = Math.max(oD * d * g, wedgeD[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x)); t2[i] = Math.max(oV * v * g * (1 - S.lift.shut * smooth(X_VENT + 3, X_VENT - 0.5, x)), wedgeV[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x));
     }
     blur(t1, angD, 9); blur(angD, t1, 7); angD.set(t1); blur(t2, angV, 9); blur(angV, t2, 7); angV.set(t2);
     for (let i = 0; i < NX; i++) { cutD[i * 4] = half(hingeD[i]); cutD[i * 4 + 1] = half(angD[i]); cutD[i * 4 + 2] = half(hingeV[i]); cutD[i * 4 + 3] = half(angV[i]); }
@@ -171,11 +176,11 @@ export function createFishBody(THREE) {
   const bendLen = (x, hy, up) => clamp(0.85 * Math.abs((up > 0 ? yTop(x) : yBot(x)) - hy), 0.35, BEND);
   /** 날이 밀어 올리는 몫 — top(x, y) = 그 자리에서 날 윗면의 높이(날이 없으면 -99). 자락 안쪽 면이 날 위로 올라올 때까지 연다 */
   function wedge(top, ups, dt) {
-    const fade = Math.exp(-dt * 7), st = 4, R = 3; for (let i = 0; i < NX; i++) { wedgeD[i] *= fade; wedgeV[i] *= fade; } if (!top) return;
-    for (const up of ups) for (let i = 0, W = up > 0 ? wedgeD : wedgeV, F = up > 0 ? S.cD : S.cV; i < NX; i += st) {
+    const fade = Math.exp(-dt * 7), shut = Math.exp(-dt * 16), st = 4; for (let i = 0; i < NX; i++) { wedgeD[i] *= fade; wedgeV[i] *= ups[0] === 1 ? fade : shut; } /* 배쪽은 칼이 지나가면 제 무게로 곧 덮인다 */ if (!top) return;
+    for (const up of ups) for (let i = 0, R = up > 0 || ups.length > 1 ? 3 : 1, W = up > 0 ? wedgeD : wedgeV, F = up > 0 ? S.cD : S.cV; i < NX; i += st) {
       const x = xOf(i), hy = F[i], len = Math.abs((up > 0 ? P.yT[i] : P.yB[i]) - hy); if (len < 0.08 || x > X_TAIL) continue;
       const B = bendLen(x, hy, up), hz = boneZ(x, hy), lay = drop(x); let A = 0;
-      for (; A < 1.5; A += 0.07) { const k = Math.max(A, 1e-3) / B; let ok = true; for (const f of [0.3, 0.6, 1]) { const s = len * f, a = k * Math.min(s, B), e = Math.max(0, s - B); if (hz + (1 - Math.cos(a)) / k + e * Math.sin(a) - lay < top(x, hy + up * (Math.sin(a) / k + e * Math.cos(a))) + 0.04) { ok = false; break; } } if (ok) break; }
+      for (; A < 1.5; A += 0.07) { const k = Math.max(A, 1e-3) / B; let ok = true; for (const f of up > 0 ? [0.3, 0.6, 1] : [0.62, 1]) { /* 배쪽 자락은 칼등에 얹혀 덮인다 — 축 가까이까지 띄우면 통째로 솟는다 */ const s = len * f, a = k * Math.min(s, B), e = Math.max(0, s - B), sa = Math.sin(a), ca = Math.cos(a), t = Math.max(0, cavZ(x, hy + up * s) - hz); /* 뱃속 자리는 안벽이 이미 그만큼 위에 있다 */ if (hz + (1 - ca) / k + e * sa + t * ca - lay < top(x, hy + up * (sa / k + e * ca - t * sa)) + 0.04) { ok = false; break; } } if (ok) break; }
       if (A > 0.9) A = 0.9; if (A > 0) for (let j = Math.max(0, i - R * st); j <= Math.min(NX - 1, i + R * st); j++) W[j] = Math.max(W[j], A);
     }
   }
@@ -203,7 +208,7 @@ export function createFishBody(THREE) {
   }
   reset(); sync();
   return {
-    group, head, upper, carcass, pecs, stub, U, S, sync, wedge, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
+    group, head, upper, carcass, foldFins, stub, U, S, sync, wedge, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
     mark: (k) => { if (k === 'H') dirtyH = true; else if (k === 'head') dirtyHead = true; else dirtyKid = true; },
     yIndex: (y) => clamp((y - Y0) / (Y1 - Y0) * (NY - 1), 0, NY - 1),
   };

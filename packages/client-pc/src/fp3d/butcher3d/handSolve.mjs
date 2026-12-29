@@ -23,7 +23,7 @@ export function polyDist(P, y, z) {
 const STEP = 0.5, J = 16;
 /** 생선 경계 — 틀마다 begin()으로 비우고, 물어본 길이의 단면만 그때 만든다 */
 export function createFishCollider(THREE, body) {
-  let memo = new Map(); const v = new THREE.Vector3(), mU = new THREE.Matrix4(), mL = new THREE.Matrix4(), mH = new THREE.Matrix4(); let headOn = true, headNear = true;
+  let memo = new Map(); const v = new THREE.Vector3(), mU = new THREE.Matrix4(), mL = new THREE.Matrix4(), mH = new THREE.Matrix4(); let headOn = true;
   const { S, NX, NV } = body, H = (x, y) => { const i = body.ix(x), b = yBot(x), t = yTop(x); return S.H[Math.round(clamp((y - b) / (t - b)) * (NV - 1)) * NX + i]; };
   /** 머리 칼면이 이 길이를 지나는 y — 이보다 위(등 쪽)가 몸, 아래가 머리 */
   const cutY = (x) => { if (x <= HEAD_LINE(7)) return 99; if (x >= HEAD_LINE(-6)) return -99; let a = 7, b = -6; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (HEAD_LINE(m) < x) a = m; else b = m; } return (a + b) / 2; };
@@ -39,7 +39,7 @@ export function createFishCollider(THREE, body) {
   }
   const one = (key, m, p) => { v.copy(p).applyMatrix4(m); if (key === 'U') body.unfold(v); const x = v.x; if (x < -1.5 || x > 30.5) return 9; const u = clamp(x, 0, 29.2) / STEP, k = Math.floor(u), t = u - k, a = slice(k)[key], b = slice(k + 1)[key]; const over = Math.max(0, -x, x - 29.2); if (!a && !b) return 9; const da = a ? polyDist(a, v.y, v.z) : null, db = b ? polyDist(b, v.y, v.z) : null; const d = da === null ? Math.hypot(Math.max(0, db), (1 - t) * STEP) : db === null ? Math.hypot(Math.max(0, da), t * STEP) : lerp(da, db, t); return over > 0 ? Math.hypot(Math.max(0, d), over) : d; };
   return {
-    begin() { memo = new Map(); mU.copy(body.upper.matrixWorld).invert(); mL.copy(body.carcass.matrixWorld).invert(); mH.copy(body.head.matrixWorld).invert(); headOn = true; },
+    begin() { memo = new Map(); mU.copy(body.upper.matrixWorld).invert(); mL.copy(body.carcass.matrixWorld).invert(); mH.copy(body.head.matrixWorld).invert(); headOn = body.head.visible; },
     /** 위 살 · 아래 몸 · 머리 가운데 가장 가까운 거리 */
     dist(p) { return Math.min(one('U', mU, p), one('L', mL, p), headOn ? one('G', mH, p) : 9); },
     upper: (p) => one('U', mU, p), lower: (p) => Math.min(one('L', mL, p), one('G', mH, p)),
@@ -84,9 +84,9 @@ export function createHandSolver(THREE, hand) {
     let best = cost(); for (const st of sweeps) for (let k = 0; k < n; k++) { const v0 = A[k]; let v = v0; for (const d of [st, -st]) { A[k] = clamp(v0 + d, lo[k], hi[k]); const c = cost(); if (c < best - 1e-6) { best = c; v = A[k]; } } A[k] = v; }
     return best;
   }
-  /** 파고든 채 갇힌 손가락 — 편 자세 · 접은 자세에서 다시 풀어 가장 얕은 쪽으로 */
+  /** 파고든 채 갇힌 손가락 — 편 자세 · 접은 자세에서 다시 풀어 가장 얕은 쪽으로(fold = 접은 손가락은 접은 채로만) */
   function free(i, A, D, g) {
-    let best = [...A], m = depth(i, A, D); for (const st of i < 4 ? [[...g.rest], [-0.3, 0.05, 0.03, A[3]], [0.5, 0.3, 0.2, A[3]], [1.1, 1.3, 0.8, A[3]]] : [[...g.rest], [-0.5, 0, 0, 0.05, 0.05], [0.2, 0, 0.6, 0.1, 0.1], [0.9, 0.2, 0.4, 0.2, 0.2], [0.3, 0.5, -0.4, 0.3, 0.2]]) { st.forEach((v, k) => { A[k] = v; }); finger(i, A, D, { ...g, hold: 0.05 }, [0.25, 0.1, 0.04]); const d = depth(i, A, D); if (d < m - 0.02) { m = d; best = [...A]; } if (m < 0.05) break; } best.forEach((v, k) => { A[k] = v; }); return m;
+    let best = [...A], m = depth(i, A, D); for (const st of g.fold ? [[...g.rest], [1.1, 1.3, 0.8, A[3]], [1.5, 1.8, 1.1, A[3]]] : i < 4 ? [[...g.rest], [-0.3, 0.05, 0.03, A[3]], [0.5, 0.3, 0.2, A[3]], [1.1, 1.3, 0.8, A[3]]] : [[...g.rest], [-0.5, 0, 0, 0.05, 0.05], [0.2, 0, 0.6, 0.1, 0.1], [0.9, 0.2, 0.4, 0.2, 0.2], [0.3, 0.5, -0.4, 0.3, 0.2]]) { st.forEach((v, k) => { A[k] = v; }); finger(i, A, D, { ...g, hold: 0.05 }, [0.25, 0.1, 0.04]); const d = depth(i, A, D); if (d < m - 0.02) { m = d; best = [...A]; } if (m < 0.05) break; } best.forEach((v, k) => { A[k] = v; }); return m;
   }
   /** 손가락 i가 가장 깊이 파고든 길이(cm) */
   const depth = (i, A, D) => { let m = 0; walk(i, A, (pt, r, k) => { m = Math.max(m, r - D(pt, i, k)); }); return m; };

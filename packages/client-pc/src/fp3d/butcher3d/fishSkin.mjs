@@ -76,13 +76,22 @@ export const FINS = {
   pectoral: fan(14, (t) => [10.35 + t * 0.35, lerp(0.35, -1.1, t), lerp(18.6, 12.4, t ** 0.75), lerp(0.55, -2.9, t ** 0.8), false]),
   pelvic: fan(7, (t, i) => [lerp(10.7, 11.5, t), yBot(11) + 0.15, lerp(14.2, 12.6, t), lerp(-7.2, -6.2, t), i === 0]),
 };
-/** 지느러미 한 장의 격자(줄기 사이 k칸 · 높이 v칸) — uv.x = 줄기 번호 · uv.y = 뿌리 0 ~ 끝 1 */
-export function finGeometry(THREE, rays, zOf = () => 0, k = 4, v = 10) {
-  const n = (rays.length - 1) * k + 1, pos = [], uv = [], idx = [];
-  for (let i = 0; i < n; i++) {
-    const u = i / k, a = Math.min(rays.length - 2, Math.floor(u)), t = u - a, r = [0, 1, 2, 3].map((q) => lerp(rays[a][q], rays[a + 1][q], t));
-    for (let j = 0; j <= v; j++) { const s = j / v, bow = Math.sin(s * Math.PI) * 0.06; const x = lerp(r[0], r[2], s) + bow * (r[3] - r[1]), y = lerp(r[1], r[3], s) - bow * (r[2] - r[0]); pos.push(x, y, zOf(x, y, s, u)); uv.push(u, s); }
+/** 머리에 붙은 지느러미를 접는다(k 0 쉼 ~ 1 접힘) — 줄기를 부채 접듯 모아 뿌리에서 주둥이 쪽(to rad)으로 젖힌다. 실제로 이렇게 젖혀 눌러 두고 그 뒤를 자른다 */
+export const foldRays = (rays, k, to, spread) => rays.map((r, i) => { const dx = r[2] - r[0], dy = r[3] - r[1], l = Math.hypot(dx, dy), a = lerp(Math.atan2(dy, dx), to + (0.5 - i / (rays.length - 1)) * spread, k); const m = (rays[0][1] + rays[rays.length - 1][1]) / 2, t = i / (rays.length - 1) * 2 - 1, x = r[0] + 0.45 * k * (1 - t * t), y = lerp(r[1], m, 0.3 * k); return [x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, r[4]]; });
+const FK = 4, FV = 10;
+/** 지느러미 격자의 점 자리(줄기 사이 FK칸 · 높이 FV칸) */
+export function finPoints(rays, put, out) {
+  const n = (rays.length - 1) * FK + 1;
+  for (let i = 0, o = 0; i < n; i++) {
+    const u = i / FK, a = Math.min(rays.length - 2, Math.floor(u)), t = u - a, r = [0, 1, 2, 3].map((q) => lerp(rays[a][q], rays[a + 1][q], t));
+    for (let j = 0; j <= FV; j++, o += 3) { const s = j / FV, bow = Math.sin(s * Math.PI) * 0.06, p = put(lerp(r[0], r[2], s) + bow * (r[3] - r[1]), lerp(r[1], r[3], s) - bow * (r[2] - r[0]), s, u); out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = p[2]; }
   }
-  for (let i = 0; i < n - 1; i++) for (let j = 0; j < v; j++) { const p = i * (v + 1) + j; idx.push(p, p + v + 1, p + 1, p + 1, p + v + 1, p + v + 2); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  return out;
+}
+/** 지느러미 한 장 — fuv.x = 줄기 번호 · fuv.y = 뿌리 0 ~ 끝 1 · fuv.z = 여린 줄기인가(0이면 가시) */
+export function finGeometry(THREE, rays, put) {
+  const n = (rays.length - 1) * FK + 1, uv = [], idx = [];
+  for (let i = 0; i < n; i++) { const u = i / FK, a = Math.min(rays.length - 2, Math.floor(u)); for (let j = 0; j <= FV; j++) uv.push(u, j / FV, lerp(+!rays[a][4], +!rays[a + 1][4], u - a)); }
+  for (let i = 0; i < n - 1; i++) for (let j = 0; j < FV; j++) { const p = i * (FV + 1) + j; idx.push(p, p + FV + 1, p + 1, p + 1, p + FV + 1, p + FV + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(finPoints(rays, put, new Float32Array(n * (FV + 1) * 3)), 3)); g.setAttribute('fuv', new THREE.Float32BufferAttribute(uv, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }

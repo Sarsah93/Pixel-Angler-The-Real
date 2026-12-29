@@ -51,7 +51,7 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
   <div id="tools" class="bar"></div>
   <aside id="info" hidden>
     <h2>이 시안에서 봐 주실 것</h2>
-    <ul><li>살을 뜰 때 왼손은 위쪽 껍질에 납작하게 얹혀, 칼 반대쪽으로 살을 밀어 당깁니다.</li><li>칼끝부터 얕게 들어가 그으면서 깊어집니다. 칼은 몸 윤곽을 따라 돌고, 살은 날 위로 떠밀려 벌어집니다.</li><li>칼은 절단선에 붙어 다닙니다.</li><li>칼을 눕히면 왼손은 새끼손가락 쪽을 누른 채 엄지 쪽만 살짝 듭니다.</li><li>손가락이 떨리거나 생선을 뚫는 곳이 보이면 알려 주세요.</li></ul>
+    <ul><li>가슴지느러미와 배지느러미는 접어서 머리 쪽으로 젖히고, 그 뒤를 자릅니다.</li><li>등뼈를 끊을 때 머리가 젖혀져 골이 벌어지고, 칼은 그 골에 앉아 무게만 싣습니다.</li><li>내장은 왼손이 든 뱃살 밑으로 두 손가락을 넣어, 안쪽에서 걸고 앞으로 끌어냅니다. 손가락에 눌린 내장은 비킵니다.</li><li>배쪽을 뜰 때 뱃살은 칼을 덮고 있습니다. 칼 두께만큼만 벌어집니다.</li></ul>
     <h3>이 컴퓨터에서 그리는 비용</h3>
     <table><tr><td>한 장면</td><td id="mMs">-</td></tr><tr><td>느린 장면</td><td id="mP">-</td></tr><tr><td>그래픽 카드가 쓴 시간</td><td id="mG">-</td></tr><tr><td>계산에 쓴 시간</td><td id="mC">-</td></tr><tr><td>화면 점</td><td id="mR">-</td></tr></table>
     <div class="chips" id="ratios"></div>
@@ -69,7 +69,7 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
   const views = VIEWS.map(([id, t]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => E.view(id); $('views').append(b); return [id, b]; });
   const tool = (t, fn, on) => { const b = document.createElement('button'); b.textContent = t; if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => fn(b); $('tools').append(b); return b; }, tog = (b) => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); return v; };
   const demoB = tool('시범 보기', () => E.demo(true), false); tool('유령 칼', (b) => E.ghost(tog(b)), true); tool('소리', (b) => E.mute(!tog(b)), true); tool('흔들림', (b) => E.shake(tog(b)), true); tool('시안 설명', (b) => { $('info').hidden = !tog(b); }, false);
-  const span = { head1: [0, 0.4], head2: [0.4, 0.85], spine: [0.85, 1], belly: [0, 0.4], gut: [0.4, 0.7], rinse: [0.7, 1], side: [0, 0.28], back: [0.28, 0.62], free: [0.62, 0.95], lift: [0.95, 1], done: [1, 1] }, sub = { head1: '아가미 뒤 비스듬히, 위에서 아래로 당깁니다', head2: '뒤집어서 한 번 더', spine: '칼날이 등뼈에 닿았습니다', belly: '왼쪽에서 오른쪽으로', gut: '등뼈 쪽 안쪽부터 바깥으로 짧게 여러 번. 빠르면 미끄러집니다', rinse: '왼쪽에서 오른쪽으로', side: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', back: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', free: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다' };
+  const span = { head1: [0, 0.4], head2: [0.4, 0.85], spine: [0.85, 1], belly: [0, 0.4], gut: [0.4, 0.7], rinse: [0.7, 1], side: [0, 0.28], back: [0.28, 0.62], free: [0.62, 0.95], lift: [0.95, 1], done: [1, 1] }, sub = { head1: '아가미 뒤 비스듬히, 위에서 아래로 당깁니다', head2: '뒤집어서 한 번 더', spine: '칼날이 등뼈에 닿았습니다', belly: '왼쪽에서 오른쪽으로', gut: '뱃살과 내장 사이로 넣어, 안쪽에서 앞으로 당깁니다', rinse: '왼쪽에서 오른쪽으로', side: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', back: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', free: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다' };
   let S = null, used = 0;
   function onState(s) {
     const ch = s.stage.ch, id = s.stage.id;
