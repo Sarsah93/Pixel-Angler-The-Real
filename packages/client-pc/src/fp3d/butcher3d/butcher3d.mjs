@@ -48,7 +48,7 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const L = { mode: 'rest', x: 14, pos: V3(-14, 6, 14), quat: new THREE.Quaternion(), k: 9 }, Rr = { g: 0, pos: V3(24, 5, 20), quat: new THREE.Quaternion() };
   const HEAD_Q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1), -0.5).multiply(TURN.flip), /** 떼어 낸 머리를 치우는 곳 — 화면 밖. 도마에 남기면 왼팔과 겹친다 */ HEAD_P = V3(-54, 5, -13), GUTS_P = V3(46, 13, 30), headGo = { slit: 0, off: 0, /** 머리가 등뼈를 축으로 젖혀진 각(− 앞면 쪽 · + 뒷면 쪽) */ open: 0, p: V3(), q: new THREE.Quaternion() }, guts = { pull: V3(), att: new Array(12).fill(1), ly: null, rub: 0, out: 0, /** 손가락이 내장 뒤로 내려가 건 몫 · 걸고 당긴 길이 · 꺼내기 시작한 자리 */ hook: 0, drag: 0, from: V3(), tip: V3() }, lift = { t: 0 }, /** 들어 떼기 — x = 등마루를 끊어 온 자리(꼬리 → 머리) · a = 접힌 각 */ fr = { x: X_TAIL + 0.6, a: 0 }, base = new Float32Array(body.NX), spineTicks = { u: 0 };
   let /** 둘째 면을 뜨는 중이면 1 */ half = 0; const stage = () => STAGES[X.i], kin = (s = STAGES[X.i]) => s.kin ?? s.id, /** 긋는 쪽(+1 = 머리에서 꼬리로). 둘째 면은 머리와 꼬리가 바뀌어 놓인다 */ way = (D) => (D ? -1 : 1) * (half ? -1 : 1), from = (D) => (way(D) > 0 ? (D ? 9.3 : X_BELLY) : X_TAIL), F2W = (x, y, z, o = V3()) => body.group.localToWorld(o.set(x, y, z)), W2F = (v) => body.group.worldToLocal(v);
-  const emit = () => onState({ second: act2.mirrored(), stage: stage(), index: X.i, tilt: X.tilt, ideal: IDEAL[kin()] ?? IDEAL_TILT, needTilt: ['back', 'side', 'free', 'head1', 'head2', 'rib', 'film', 'skin', 'slice'].includes(kin()), progress: progress(), press: X.press, bone: K.bone, depth: K.depth, cutting: K.cut, nick: X.nick, view: X.view, demo: !!X.demo, result: stage().id === 'done' ? result() : null });
+  const emit = () => onState({ second: act2.mirrored(), stage: stage(), index: X.i, tilt: X.tilt, thick: act2.A.thick, ideal: IDEAL[kin()] ?? IDEAL_TILT, needTilt: ['back', 'side', 'free', 'head1', 'head2', 'rib', 'film', 'skin', 'slice'].includes(kin()), progress: progress(), press: X.press, bone: K.bone, depth: K.depth, cutting: K.cut, nick: X.nick, view: X.view, demo: !!X.demo, result: stage().id === 'done' ? result() : null });
 
   const act2 = createFilletAct(THREE, scene, body.U, X, K, snd);
 
@@ -110,13 +110,13 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   }
   function result() {
     const b = cutLoss(), a = X.first ?? { left: 0, meat: 0 }, u = X.sum ?? { rib: 0, skin: 0, torn: 0, slices: 0 };
-    return { left: a.left + b.left, meat: a.meat + b.meat, second: act2.mirrored(), rib: u.rib + act2.ribLoss(), nick: X.nick, passes: X.passes, skin: u.skin + act2.skinLeft(), torn: u.torn + act2.A.torn, slices: u.slices + act2.A.n };
+    return { left: a.left + b.left, meat: a.meat + b.meat, second: act2.mirrored(), rib: u.rib + act2.ribLoss(), nick: X.nick, passes: X.passes, skin: u.skin + act2.skinLeft(), torn: u.torn + act2.A.torn, slices: u.slices + act2.A.n, waiting: act2.waiting() };
   }
 
   // ── 단계 드나들기 ──
   function enter(i, instant) {
-    const was2 = act2.on(); X.i = i; if (stage().half && !half) turnOver(instant); { const g = path(kin(), 0); if (g) X.pt = { x: g.x, y: g.y }; } /* 칼은 시작 자리에 미리 가 있다 */ X.t = 0; X.held = false; guts.ly = null; X.press = 0; X.idle = 0.4; K.on = 0; X.down = false; K.cut = 0; const id = kin(); body.U.uGuide.value.x = id.startsWith('head') ? 1 : 0;
-    turn.position.x = 0; /* 뼈를 치우다 건너뛰면 밀려난 자리가 남는다 */ X.bone = id === 'rib' && !instant && !act2.mirrored() ? 0.001 : 0; act2.enter(id, instant, X.bone ? landed() : null); body.upper.visible = !act2.on(); turn.visible = !act2.on() || X.bone > 0; if (act2.on()) { X.tilt = instant || !was2 ? 0 : X.tilt; emit(); return; }
+    const was2 = act2.on(); X.i = i; if (stage().half && !half) turnOver(instant); X.t = 0; X.held = false; guts.ly = null; X.press = 0; X.idle = 0.4; K.on = 0; X.down = false; K.cut = 0; const id = kin(); body.U.uGuide.value.x = id.startsWith('head') ? 1 : 0;
+    turn.position.x = 0; /* 뼈를 치우다 건너뛰면 밀려난 자리가 남는다 */ X.bone = id === 'rib' && !instant && !act2.mirrored() ? 0.001 : 0; act2.enter(id, instant, X.bone ? landed() : null); aim(); body.upper.visible = !act2.on(); turn.visible = !act2.on() || X.bone > 0; if (act2.on()) { X.tilt = id === 'slice' ? IDEAL.slice : instant || !was2 ? 0 : X.tilt; emit(); return; }
     if (id === 'head1' || id === 'spine') placeTurn(id === 'spine' ? 'flip' : 'base', instant); if (id === 'head2') placeTurn('flip', instant); if (id === 'side') placeTurn(half ? 'backB' : 'fil', instant); if (id === 'belly') placeTurn('tip', instant); if (id === 'gut' || id === 'rinse') placeTurn('open', instant); if (id === 'back') placeTurn(half ? 'filB' : 'back', instant); if (['free', 'lift', 'done'].includes(id)) placeTurn(half ? 'backB' : 'back', instant);
     setCenter(id.startsWith('head') || id === 'spine' ? 12 : id === 'belly' || id === 'gut' || id === 'rinse' ? 16.5 : 18.5);
     K.x = id === 'free' ? X_TAIL : id === 'back' || id === 'side' ? from(id === 'back') : 12; K.y = 0; base.set(id === 'side' ? S.cV : S.cD); K.dirty = true;
@@ -166,10 +166,21 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
     let x = 14, y = 0; for (let k = 0; k < 5; k++) { const z = chop ? sg * Math.max(0.6, surfZ(clamp(x, 0, 29), y)) : 0.2 - body.drop(clamp(x, 0, 30)) * body.U.uLay.value, t = (z - o1.z) / d1.z; x = o1.x + d1.x * t; y = o1.y + d1.y * t; } return { x, y };
   }
 
-  // ── 마우스 ── 칼은 마우스가 가리키는 자리가 아니라 「움직인 만큼」 간다. 화면을 당겨 보든 멀리서 보든 같은 만큼 — 손을 조금만 움직여도 끝까지 닿는다
-  const PT = { n: null, /** 가로로 화면 절반을 움직이면 가는 거리(cm) */ reach: 33 }, slide = (nx, ny) => {
-    const o = PT.n; PT.n = [nx, ny]; if (!o || !X.pt) return; const e = 0.02, c = pick(0, 0), u = pick(e, 0), v = pick(0, e), ux = (u.x - c.x) / e, uy = (u.y - c.y) / e, k = PT.reach / Math.max(1, Math.hypot(ux, uy)), dx = (nx - o[0]) * k, dy = (ny - o[1]) * k;
-    X.pt = { x: clamp(X.pt.x + dx * ux + dy * (v.x - c.x) / e, 8, 30), y: clamp(X.pt.y + dx * uy + dy * (v.y - c.y) / e, -7, 8) };
+  // ── 마우스 ── 칼은 마우스가 「움직인 만큼」 가되, 창 안쪽(COMFY)에서 언제나 길 끝까지 닿는다 — 남은 칼길이 남은 마우스 길보다 멀면 그만큼 더 간다
+  const PT = { n: null, /** 가로로 화면 절반을 움직이면 가는 거리(cm) */ reach: 33 }, COMFY = [0.7, 0.55], BOOST = 5, reachBox = { x: [8, 30], y: [-7, 8] };
+  /** 이 단계에서 칼이 갈 수 있는 곳 — 알맞은 길의 둘레. 그 밖까지 가면 돌아올 때 마우스가 헛돈다 */
+  const SPARE = { skin: [0.4, 3], gut: [3, 1], belly: [0.4, 1.5] }, aim = () => {
+    const id = kin(), g = path(id, 0); if (!g) return; X.pt = { x: g.x, y: g.y }; /* 칼은 시작 자리에 미리 가 있다 */ const [mx, my] = SPARE[id] ?? [0.4, 0.6]; let x0 = g.x, x1 = g.x, y0 = g.y, y1 = g.y;
+    for (let t = 0; t < 14; t += 0.04) { const q = path(id, t); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } reachBox.x = [x0 - mx, x1 + mx]; reachBox.y = [y0 - my, y1 + my];
+  };
+  const slide = (nx, ny) => {
+    const o = PT.n; PT.n = [nx, ny]; if (!o || !X.pt) return; const e = 0.02, c = pick(0, 0), u = pick(e, 0), v = pick(0, e), k0 = PT.reach / Math.max(1, Math.hypot(u.x - c.x, u.y - c.y) / e), to = {};
+    const m = [nx - o[0], ny - o[1]], far = Math.hypot(...m); if (!far) return; /** 이대로 움직이면 창 안쪽 끝까지 몇 번 더 갈 수 있나 */ const more = Math.max(0, Math.min(...m.map((q, i) => (Math.abs(q) < far * 0.35 ? 99 : (COMFY[i] - o[i] * Math.sign(q)) / Math.abs(q)))));
+    for (const a of ['x', 'y']) {
+      const d = (m[0] * (u[a] - c[a]) + m[1] * (v[a] - c[a])) / e, [lo, hi] = reachBox[a], left = d > 0 ? hi - X.pt[a] : X.pt[a] - lo;
+      to[a] = clamp(X.pt[a] + d * clamp(left / Math.max(Math.abs(d) * more, 1e-3), k0, k0 * BOOST), lo, hi);
+    }
+    X.pt = to;
   };
   // ── 칼길 ──
   const setTarget = (p) => { X.pt = p; };
@@ -484,7 +495,7 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
   return {
     start: () => { last = performance.now(); raf = requestAnimationFrame(loop); }, stop: () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); R.dispose(); },
     /** abs = 손가락(터치) — 닿은 자리로 바로 간다 */ down(nx, ny, abs) { if (X.demo) { X.demo = null; end(); } if (abs) { PT.n = [nx, ny]; setTarget(pick(nx, ny)); } else slide(nx, ny); begin(); }, move(nx, ny) { if (X.demo) PT.n = [nx, ny]; else slide(nx, ny); X.idle = Math.min(X.idle, 0.9 + (X.idle > 0.9 ? X.idle - 0.9 : 0)); }, up: end, /** 마우스 빠르기 */ reach: (v) => { PT.reach = v; }, /** 포인터가 화면을 떠났다 돌아왔다 — 뛴 거리는 버린다 */ leave: () => { PT.n = null; },
-    tilt: (d) => { turnTilt(X.tilt + d); X.idle = 0; emit(); }, setTilt: (v) => { turnTilt(v); emit(); }, view: (v) => { X.view = v; C.yaw = C.pit = 0; C.dist = 1; emit(); }, orbit, zoom, demo, jump, second, reset: () => jump('head1'), ghost: (v) => { X.ghostOn = v; }, mute: snd.mute, shake: (v) => { X.shakeOn = v; },
+    tilt: (d) => { turnTilt(X.tilt + d); X.idle = 0; emit(); }, setTilt: (v) => { turnTilt(v); emit(); }, /** 회 한 점의 두께(cm) — 다음 점부터 */ thick: (v) => { act2.A.thick = clamp(v, 0.2, 1.2); X.idle = 0; emit(); }, view: (v) => { X.view = v; C.yaw = C.pit = 0; C.dist = 1; emit(); }, orbit, zoom, demo, jump, second, reset: () => jump('head1'), ghost: (v) => { X.ghostOn = v; }, mute: snd.mute, shake: (v) => { X.shakeOn = v; },
     ratio: (r) => { R.setPixelRatio(r); size(); }, meter: () => { const s = [...X.cost].sort((a, b) => a - b), g = [...gpu].sort((a, b) => a - b); return { ms: s[s.length >> 1] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, gpu: g.length ? g[g.length >> 1] : null, cpu: X.cpu ?? 0, w: canvas.width, h: canvas.height, tri: R.info.render.triangles }; },
     /** 검사용 */ dev: { STAGES, enter, X, K, S, body, step, render, stage, progress, result, settle, begin, end, setTarget, path, cam, C, scene, lh, rh, knife, fish, edge, L, sL, PINCH, THREE, fill, act2 },
   };

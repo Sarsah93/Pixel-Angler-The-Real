@@ -30,13 +30,17 @@ const FRAG = /* glsl */`
     c = vec4(mix(mix(vec3(.55, .58, .60), vec3(.76, .74, .73), n), vec3(.80, .52, .46), left * step(2.001, vS)), 1.); gH = n * .02 + left * .05;
   } else if (vS > .5) c = skinCol(vQ, gH);
   else { c = flesh(vQ, gH);
+    // 껍질 밑 붉은 살 — 감성돔 회의 가장자리에 도는 붉은 띠. 옆줄 가까이는 두껍고 등 · 배 끝으로 얇아진다. 껍질 쪽이 짙고 속으로 옅어진다
+    { float dm = abs(vQ.y - prof(vQ.x, 1.).x), rd = mix(.30, .62, exp(-dm * dm * .45)) * (.8 + .4 * fbm(vQ * vec3(1.6, 1.6, 1.))), t = clamp((sk - .08) / rd, 0., 1.), on = step(.075, sk) * smoothstep(1., .35, t), fr = abs(fract(wPhase(vQ, prof(vQ.x, 0.), prof(vQ.x, 1.))) - .5) * 2.;
+      vec3 r_ = pow(mix(vec3(.50, .15, .10), vec3(.82, .60, .49), smoothstep(.12, 1., t)), vec3(2.2)); c.rgb = mix(c.rgb, r_, on * mix(.9, .45, smoothstep(.86, 1., fr))); }
     // 껍질을 벗긴 겉 — 살 마디마다 붉은빛이 비치고 막이 희게 가른다
     float o = smoothstep(.17, .10, sk), dy = abs(vQ.y - prof(vQ.x, 1.).x), ph = wPhase(vQ, prof(vQ.x, 0.), prof(vQ.x, 1.)), fr = abs(fract(ph) - .5) * 2.;
-    c.rgb = mix(c.rgb, mix(vec3(.56, .15, .14), vec3(.80, .46, .42), clamp(dy * .24 + fbm(vQ * 1.4) * .5, 0., 1.)), o * smoothstep(1., .62, fr) * .8); c.rgb = mix(c.rgb, vec3(.93, .87, .83), o * smoothstep(.72, .98, fr) * .7); }
+    c.rgb = mix(c.rgb, mix(vec3(.47, .15, .10), vec3(.74, .47, .37), clamp(dy * .24 + fbm(vQ * 1.4) * .5, 0., 1.)), o * smoothstep(1., .62, fr) * .8); c.rgb = mix(c.rgb, vec3(.90, .84, .76), o * smoothstep(.72, .98, fr) * .6);
+    float mb = o * smoothstep(.50, .62, fbm(vQ * vec3(1.1, 1.5, 1.) + 6.) + .18 * exp(-dy * dy * .8)); c.rgb = mix(c.rgb, vec3(.62, .60, .64), mb * .75); } // 껍질이 떨어진 자리에 남은 은백색 막
 `;
 /** 살 조각들이 함께 쓰는 재질 — U = 몸의 유니폼(치수 · 껍질 그림) */
 export function createFleshMaterial(THREE, bodyU) {
-  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2, envMapIntensity: 0.85, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.28, envMapIntensity: 0.6, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uProf: bodyU.uProf, uSkin: bodyU.uSkin, uSkinH: bodyU.uSkinH, uBlood: { value: 0.25 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aQ; attribute float aS; varying vec3 vQ; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ; vS = aS;');

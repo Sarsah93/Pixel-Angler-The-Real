@@ -112,12 +112,12 @@ float wPhase(vec3 q, vec4 p, vec4 s){
 vec4 flesh(vec3 q, out float hgt){
   vec4 p = prof(q.x, 0.), s = prof(q.x, 1.); float Z = surfZ(q.x, q.y), az = abs(q.z), sk = Z - az, dy = q.y - s.x, k = az / max(.05, Z);
   float n = fbm(q * vec3(1.7, 1.7, 2.2)), fine = ns(q * vec3(26., 9., 14.));
-  // 살 — 맑은 흰살에 옅은 분홍. 뼈 가까이는 조금 더 붉고 껍질 가까이는 희다
-  vec3 c = mix(vec3(.87, .69, .62), vec3(.95, .85, .78), smoothstep(.15, .85, k) * .7 + n * .35);
+  // 살 — 맑은 흰살에 옅은 노란빛. 뼈 가까이는 조금 더 붉다
+  vec3 c = mix(vec3(.77, .65, .53), vec3(.86, .80, .69), smoothstep(.15, .85, k) * .7 + n * .35);
   c *= .95 + .08 * fine;
   // 살결 — 근절막은 희고 얇다. 막과 막 사이 살은 살짝 볼록하다
   float ph = wPhase(q, p, s), fr = abs(fract(ph) - .5), mem = 1. - smoothstep(.0, .06 + fwidth(ph) * .8, .5 - fr);
-  c = mix(c, vec3(.99, .95, .91), mem * .40); hgt = (.5 - pow(max(0., fr * 2.), 5.) * .5) * .035 + fine * .004;
+  c = mix(c, vec3(.99, .95, .91), mem * .30); hgt = (.5 - pow(max(0., fr * 2.), 5.) * .5) * .035 + fine * .004;
   // 힘살 갈래를 가르는 막(등쪽 가운데 · 배쪽 가운데)
   float sep = max(ln(dy - (p.x - s.x) * .45 - az * .25, .025), ln(dy + (s.x - p.y) * .42 + az * .2, .025)); c = mix(c, vec3(.98, .94, .9), sep * .3);
   // 혈합육 — 옆줄 자리 껍질 밑에서 등뼈 쪽으로 뾰족하게
