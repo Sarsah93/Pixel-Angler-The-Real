@@ -515,6 +515,8 @@ inv_kama_       → sec_loin_trim(가마살 도려내기 하나 — 333 · 가�
   `drawFlatFish`의 오버레이 상수는 머리 왼쪽 자리로 두고 `side(x)`로만 뒤집는다. 새 오버레이를 더하면 `px`를 거친다. 이 어종의 F9 [확정]은 뒤집힌 그림 위 좌표 그대로 저장한다.
 - **3D 손질의 손은 경계에서 멈춘다**(415(2) — `fp3d/butcher3d/handSolve.mjs`). 손 · 칼 · 단계를 고치면 `NODE_PATH=/opt/node-tools/node_modules node tools/butcher_hand_audit.cjs`로 관통을 잰다.
   얇은 칼날은 깊이로 안 잡혀 「가름」으로 따로 잰다. 집은 엄지에는 「갇힌 손가락 풀기」를 쓰지 않는다.
-- **3D 손질 시안의 휨 식은 셰이더와 JS에 하나씩 있다**(415 — `fp3d/butcher3d/fishBody.mjs` `bendU` · `deform`) — 화면의 살과 손 · 칼이 같은 자리를 써야 해서다. 한쪽을 고치면 다른 쪽도 고친다.
+- **3D 손질 시안의 휨 식은 셰이더와 JS에 하나씩 있다**(415 — `fp3d/butcher3d/fishBody.mjs` `bendU` · `foldU` ↔ `bend` · `deform` · `unfold`) — 화면의 살과 손 · 칼이 같은 자리를 써야 해서다. 한쪽을 고치면 다른 쪽도 고친다.
   색 함수는 JS에 없고, 겉면 · 뼈 · 뱃속 높이(`surfZ` · `boneZ` · `cavZ`)만 양쪽에 있다. 시안을 고치면 `node tools/bundle_butcher3d.mjs` 뒤 같은 URL로 다시 올린다.
+- **3D 손질의 순서와 손은 실제 손질 영상을 따른다**(415(3)) — 배쪽 → 등쪽 → 꼬리부터 들어 떼기. 게임의 30단계는 아직 등쪽부터라 416에서 맞춘다.
+
 - **3D 몸의 껍질에 도감 그림을 입히지 않는다**(415 사용자 결정) — Gemini 그림은 아이템 사진이다. 색과 비율을 맞추는 참고로만 쓴다.

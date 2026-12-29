@@ -30,14 +30,14 @@ export function createFishCollider(THREE, body) {
   function slice(k) {
     let s = memo.get(k); if (s) return s; const x = clamp(k * STEP, 0.05, 29.2), c = cutY(x), T = yTop(x), B = yBot(x), U = [], L = [], G = []; const ys = (a, b) => Array.from({ length: J + 1 }, (_, j) => lerp(a, b, 0.5 - 0.5 * Math.cos(Math.PI * j / J)));
     if (c < T) { const Y = ys(Math.max(B, c), T), up = [], dn = []; const lay = body.U.uLay.value * layZ(x);
-      for (const y of Y) { const sz = surfZ(x, y), cv = cavZ(x, y), h = Math.min(H(x, y), Math.max(0, sz - 0.05)), p = body.deform(x, y, sz), q = body.deform(x, y, Math.max(h, cv)); up.push(p.y, p.z); dn.unshift(q.y, q.z); L.push(y, (cv > 0 ? -cv : h) - lay); }
+      for (const y of Y) { const sz = surfZ(x, y), cv = cavZ(x, y), h = Math.min(H(x, y), Math.max(0, sz - 0.05)), p = body.bend(x, y, sz), q = body.bend(x, y, Math.max(h, cv)); up.push(p.y, p.z - lay); dn.unshift(q.y, q.z - lay); L.push(y, (cv > 0 ? -cv : h) - lay); }
       U.push(...up); for (let i = 0; i < dn.length; i += 2) U.push(dn[i], dn[i + 1]); const bt = []; for (const y of Y) bt.unshift(y, -surfZ(x, y) - lay); // unshift는 (y, z) 짝을 지킨다
       L.push(...bt); }
     if (c > B) { const Y = ys(B, Math.min(T, c)), dn = []; for (const y of Y) { G.push(y, surfZ(x, y)); dn.unshift(y, -surfZ(x, y)); } G.push(...dn); }
     const box = (P) => { if (!P.length) return null; let a = 99, b = -99, c = 99, d = -99; for (let i = 0; i < P.length; i += 2) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); c = Math.min(c, P[i + 1]); d = Math.max(d, P[i + 1]); } P.box = [a, b, c, d]; return P; };
     s = { U: box(U), L: box(L), G: box(G) }; memo.set(k, s); return s;
   }
-  const one = (key, m, p) => { v.copy(p).applyMatrix4(m); const x = v.x; if (x < -1.5 || x > 30.5) return 9; const u = clamp(x, 0, 29.2) / STEP, k = Math.floor(u), t = u - k, a = slice(k)[key], b = slice(k + 1)[key]; const over = Math.max(0, -x, x - 29.2); if (!a && !b) return 9; const da = a ? polyDist(a, v.y, v.z) : null, db = b ? polyDist(b, v.y, v.z) : null; const d = da === null ? Math.hypot(Math.max(0, db), (1 - t) * STEP) : db === null ? Math.hypot(Math.max(0, da), t * STEP) : lerp(da, db, t); return over > 0 ? Math.hypot(Math.max(0, d), over) : d; };
+  const one = (key, m, p) => { v.copy(p).applyMatrix4(m); if (key === 'U') body.unfold(v); const x = v.x; if (x < -1.5 || x > 30.5) return 9; const u = clamp(x, 0, 29.2) / STEP, k = Math.floor(u), t = u - k, a = slice(k)[key], b = slice(k + 1)[key]; const over = Math.max(0, -x, x - 29.2); if (!a && !b) return 9; const da = a ? polyDist(a, v.y, v.z) : null, db = b ? polyDist(b, v.y, v.z) : null; const d = da === null ? Math.hypot(Math.max(0, db), (1 - t) * STEP) : db === null ? Math.hypot(Math.max(0, da), t * STEP) : lerp(da, db, t); return over > 0 ? Math.hypot(Math.max(0, d), over) : d; };
   return {
     begin() { memo = new Map(); mU.copy(body.upper.matrixWorld).invert(); mL.copy(body.carcass.matrixWorld).invert(); mH.copy(body.head.matrixWorld).invert(); headOn = true; },
     /** 위 살 · 아래 몸 · 머리 가운데 가장 가까운 거리 */

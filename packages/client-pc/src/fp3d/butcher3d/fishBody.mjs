@@ -3,7 +3,8 @@
  * @description 415 손질 3D — 자를 수 있는 감성돔 몸. 칼이 지나간 면을 표로 적고(머리 = 비스듬한 칼면 · 필렛 = 뼈 위 높이 지도),
  * 셰이더가 그 면에서 몸을 갈라 위 살(U) · 아래 몸(L) · 머리(H)로 그린다. 들린 살은 베인 끝을 축으로 둥글게 휜다.
  *
- * 화면과 손 · 칼이 같은 자리를 써야 하므로 휨 식은 셰이더(`bendU`)와 JS(`deform`)에 똑같이 둔다 — 한쪽을 고치면 다른 쪽도 고친다.
+ * 꼬리부터 떼어 들 때는 그 위에 접기 하나가 더해진다 — 비스듬한 접는 금(`fold`)을 넘은 쪽이 둥글게 말려 선다.
+ * 화면과 손 · 칼이 같은 자리를 써야 하므로 휨 식은 셰이더(`bendU` · `foldU`)와 JS(`deform` · `unfold`)에 똑같이 둔다 — 한쪽을 고치면 다른 쪽도 고친다.
  */
 import { NX, XMAX, X_TAIL, X_VENT, GLSL_SHAPE, GLSL_FLESH, P, at, profileTexture, surfZ, cavZ, boneZ, yTop, yBot, spineY, spineR, clamp, lerp, smooth } from './fishAnatomy.mjs';
 import { GLSL_SKIN, FINS, finGeometry, skinTextures } from './fishSkin.mjs';
@@ -27,6 +28,13 @@ vec3 bendU(vec3 q, inout vec3 n){
   float s = abs(q.y - hy), k = A / ${BEND}, a = k * min(s, ${BEND}), hz = boneZ(q.x, hy), t = q.z - hz, ca = cos(a), sa = sin(a);
   vec2 o = vec2(sa / k, (1. - ca) / k) + max(0., s - ${BEND}) * vec2(ca, sa) + t * vec2(-sa, ca);
   n = vec3(n.x, n.y * ca - up * n.z * sa, up * n.y * sa + n.z * ca); return vec3(q.x, hy + up * o.x, hz + o.y);
+}
+uniform vec4 uFold, uFoldA;
+vec3 foldU(vec3 q, inout vec3 n){
+  float A = uFoldA.x, B = uFoldA.y, s = dot(q.xy - uFold.xy, uFold.zw); if (A < .002 || s <= 0.) return q;
+  float k = A / B, a = k * min(s, B), t = q.z - uFoldA.z, ca = cos(a), sa = sin(a), e = max(0., s - B), m = dot(n.xy, uFold.zw);
+  n = vec3(n.xy + uFold.zw * (m * ca - n.z * sa - m), m * sa + n.z * ca);
+  return vec3(q.xy + uFold.zw * (sa / k + e * ca - t * sa - s), uFoldA.z + (1. - ca) / k + e * sa + t * ca);
 }
 vec3 lay(vec3 q){ float d = max(0., q.x - ${LAY_X}.); q.z -= uLay * ${LAY} * d * d; return q; }
 `;
@@ -55,11 +63,11 @@ const FRAG = {
     { float g = uGuide.x * (1. - smoothstep(.05, .09, abs(guideD(vQ)))) * step(.5, fract((vQ.x + vQ.y) * .9 - uGuide.y)); c.rgb = mix(c.rgb, vec3(.55, .95, 1.), g * .75); }`,
   // 필렛 안쪽 — 살. 뱃속 자리는 막과 갈빗대
   innerU: `if (surfZ(vQ.x, vQ.y) < .2) discard; float cv = cavZ(vQ.x, vQ.y); vec4 c; if (cv > .02) { float h3; vec4 f_ = flesh(vQ, h3); c = lining(vQ.xy, 0., gH); c = mix(f_, c, smoothstep(.02, .3, cv)); } else { vec4 sp = prof(vQ.x, 1.); float dy = vQ.y - sp.x, rr = sp.y * 1.12; c = flesh(vec3(vQ.xy, min(surfZ(vQ.x, vQ.y) - .09, max(max(vQ.z, .2), sqrt(max(0., rr * rr - dy * dy))))), gH); float h2; vec4 b = boneSheet(vQ.xy, h2); gH -= h2 * .5; }
-    vec4 k_ = cutAt(vQ.x); gAo = mix(.42, 1., smoothstep(0., 1.0, max((vQ.y - k_.x) * min(1., k_.y * 2.5), (k_.z - vQ.y) * min(1., k_.w * 2.5)) + uFree * 3.));`,
+    vec4 k_ = cutAt(vQ.x); gAo = mix(.42, 1., smoothstep(0., 1.0, max((vQ.y - k_.x) * min(1., k_.y * 2.5), (k_.z - vQ.y) * min(1., k_.w * 2.5)) + uFree * 3. + uFoldA.x * 2.));`,
   // 뼈 위 — 남은 살 두께만큼 뼈가 비친다
   innerL: `if (surfZ(vQ.x, vQ.y) < .2) discard; float cv = cavZ(vQ.x, vQ.y); vec4 c; if (cv > .02) { c = lining(vQ.xy, texture2D(uKid, vec2(vQ.x / ${XMAX}., .5)).r, gH); }
     else { float h2; float rs = hMap(vQ.x, vQ.y) - boneZ(vQ.x, vQ.y); vec4 b = boneSheet(vQ.xy, h2); c = flesh(vec3(vQ.xy, min(surfZ(vQ.x, vQ.y) - .09, max(vQ.z, .10))), gH); float see = exp(-max(0., rs - .012) / .045); c = mix(c, b, see); gH = mix(gH, h2, see); }
-    vec4 k_ = cutAt(vQ.x); gAo = mix(.42, 1., smoothstep(0., 1.0, max((vQ.y - k_.x) * min(1., k_.y * 2.5), (k_.z - vQ.y) * min(1., k_.w * 2.5)) + uFree * 3.));`,
+    vec4 k_ = cutAt(vQ.x); gAo = mix(.42, 1., smoothstep(0., 1.0, max((vQ.y - k_.x) * min(1., k_.y * 2.5), (k_.z - vQ.y) * min(1., k_.w * 2.5)) + uFree * 3. + uFoldA.x * 2.));`,
   cross: (p) => `float Z = surfZ(vQ.x, vQ.y); if (abs(vQ.z) > Z || Z < .03) discard; float cv = cavZ(vQ.x, vQ.y);
     ${p === 'U' ? 'if (vQ.z < hU(vQ.x, vQ.y)) discard;' : p === 'L' ? 'if (vQ.z > hL(vQ.x, vQ.y) && cv > 0. || cv <= 0. && uOff > .5 && vQ.z > hL(vQ.x, vQ.y)) discard;' : p === 'T' ? 'if (vQ.z < hU(vQ.x, vQ.y)) discard;' : ''}
     vec4 c = flesh(vQ, gH); ${p === 'H' ? 'if (abs(vQ.z) < cv) { float n = fbm(vQ * 3.); c.rgb = mix(vec3(.30, .05, .05), vec3(.55, .16, .14), n); gH = n * .2; }' : ''}`,
@@ -73,14 +81,14 @@ export function createFishBody(THREE) {
   const dt = (d, w, h, f) => { const t = new THREE.DataTexture(d, w, h, f, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   const cutD = new Uint16Array(NX * 4), hD = new Uint16Array(NX * NV), headD = new Uint16Array(NY * 2 * 4), kidD = new Uint16Array(NX);
   const U = { uProf: { value: profileTexture(THREE) }, uCut: { value: dt(cutD, NX, 1, THREE.RGBAFormat) }, uHm: { value: dt(hD, NX, NV, THREE.RedFormat) }, uHead: { value: dt(headD, NY, 2, THREE.RGBAFormat) }, uKid: { value: dt(kidD, NX, 1, THREE.RedFormat) },
-    uLay: { value: 1 }, uSkin: { value: tex.col }, uSkinH: { value: tex.hgt }, uBlood: { value: 1 }, uGuide: { value: new THREE.Vector3(0, 0, 0) }, uFree: { value: 0 }, uOff: { value: 0 } };
+    uLay: { value: 1 }, uSkin: { value: tex.col }, uSkinH: { value: tex.hgt }, uBlood: { value: 1 }, uGuide: { value: new THREE.Vector3(0, 0, 0) }, uFree: { value: 0 }, uOff: { value: 0 }, uFold: { value: new THREE.Vector4(99, 0, 1, 0) }, uFoldA: { value: new THREE.Vector4(0, 6, 0.5, 0) } };
 
   /** 재질 — 물리 재질에 몸속 색과 가르기를 끼운다(그림자 깊이도 같은 가르기) */
   const hook = (part, vert, frag, bend, extra = '', depth = false) => (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${GLSL_SHAPE}${GLSL_CUT}varying vec3 vQ; varying vec2 vF; attribute vec2 fuv;`)
-      .replace('#include <beginnormal_vertex>', depth ? '' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = bendU(q, n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 objectNormal = n0;`)
-      .replace('#include <begin_vertex>', !depth ? 'vec3 transformed = q;' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = bendU(q, n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 transformed = q;`);
+      .replace('#include <beginnormal_vertex>', depth ? '' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = foldU(bendU(q, n0), n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 objectNormal = n0;`)
+      .replace('#include <begin_vertex>', !depth ? 'vec3 transformed = q;' : `${vert} vQ = q; vF = fuv; ${bend ? 'q = foldU(bendU(q, n0), n0);' : ''} ${part === 'H' ? '' : 'q = lay(q);'} vec3 transformed = q;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uFree, uOff;\n${GLSL_SHAPE}${GLSL_CUT}${GLSL_FLESH}${GLSL_SKIN}${GLSL_BUMP}`)
       .replace('#include <map_fragment>', `${KEEP[part] ?? ''} ${extra} ${frag} diffuseColor.rgb = c.rgb * gAo;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = roughness * gRough;')
@@ -132,14 +140,14 @@ export function createFishBody(THREE) {
   for (const s of [1, -1]) { const g = new THREE.SphereGeometry(0.92, 40, 20, 0, 7, 0, 1.25), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 1.84, 0.5 + p.getZ(i) / 1.84); const e = new THREE.Mesh(g, eyeM); e.rotation.x = s * Math.PI / 2; e.scale.y = 0.42; e.position.set(4.4, 1.6, s * (surfZ(4.4, 1.6) - 0.16)); const tilt = new THREE.Group(); tilt.add(e); head.add(tilt); e.castShadow = false; e.receiveShadow = true; }
 
   // ── 칼자국 표 ──
-  const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), lift: { x: 14, d: 0, v: 0, w: 7 }, kid: new Float32Array(NX),
+  const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), /** free = 접힌 금이 지나는 길이 — 그 뒤(꼬리 쪽)는 접기가 맡는다 */ lift: { x: 14, d: 0, v: 0, w: 7, free: 99 }, kid: new Float32Array(NX),
     head: [0, 1].map(() => ({ x: new Float32Array(NY), tan: new Float32Array(NY), deep: new Float32Array(NY), set: new Uint8Array(NY) })) };
   const hingeD = new Float32Array(NX), angD = new Float32Array(NX), hingeV = new Float32Array(NX), angV = new Float32Array(NX);
   const yv = (i, j) => lerp(P.yB[i], P.yT[i], j / (NV - 1));
   function reset() {
     for (let i = 0; i < NX; i++) { const x = xOf(i); S.cD[i] = P.yT[i]; S.cV[i] = P.yB[i]; S.kid[i] = 1; for (let j = 0; j < NV; j++) S.H[j * NX + i] = boneZ(x, yv(i, j)) + 0.02; }
     for (const h of S.head) for (let j = 0; j < NY; j++) { h.x[j] = HEAD_LINE(yOf(j)); h.tan[j] = 0; h.deep[j] = 0; h.set[j] = 0; }
-    S.lift.d = S.lift.v = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
+    S.lift.d = S.lift.v = 0; S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
   }
   let dirtyH = true, dirtyHead = true, dirtyKid = true;
   const blur = (src, out, r) => { let s = 0; const n = src.length; for (let k = -r; k <= r; k++) s += src[clamp(k, 0, n - 1)]; for (let i = 0; i < n; i++) { out[i] = s / (2 * r + 1); s += src[Math.min(n - 1, i + r + 1)] - src[Math.max(0, i - r)]; } };
@@ -149,7 +157,7 @@ export function createFishBody(THREE) {
     const { x: lx, d, v, w } = S.lift;
     blur(S.cD, t1, 7); blur(t1, hingeD, 5); blur(S.cV, t1, 7); blur(t1, hingeV, 5);
     for (let i = 0; i < NX; i++) {
-      const x = xOf(i), g = 0.35 + 0.65 * Math.exp(-(((x - lx) / w) ** 2)), oD = clamp((P.yT[i] - S.cD[i]) / 2.4), oV = clamp((S.cV[i] - P.yB[i]) / 2.4);
+      const x = xOf(i), g = 0.35 + 0.65 * Math.exp(-(((x - lx) / w) ** 2)), oD = clamp((P.yT[i] - S.cD[i]) / 2.4) * smooth(S.lift.free - 1.5, S.lift.free - 6, x), oV = clamp((S.cV[i] - P.yB[i]) / 2.4);
       t1[i] = oD * d * g; t2[i] = oV * v * g;
     }
     blur(t1, angD, 9); blur(angD, t1, 7); angD.set(t1); blur(t2, angV, 9); blur(angV, t2, 7); angV.set(t2);
@@ -160,16 +168,30 @@ export function createFishBody(THREE) {
     if (dirtyHead) { S.head.forEach((h, r) => { for (let j = 0; j < NY; j++) { const o = (r * NY + j) * 4; headD[o] = half(h.x[j]); headD[o + 1] = half(h.tan[j]); headD[o + 2] = half(surfZ(h.x[j], yOf(j))); headD[o + 3] = half(h.deep[j]); } }); U.uHead.value.needsUpdate = true; dirtyHead = false; }
   }
   const rd = (A, x) => { const u = clamp(x / XMAX) * (NX - 1), i = Math.min(NX - 2, u | 0); return lerp(A[i], A[i + 1], u - i); };
-  /** 쉬는 자리 → 휜 자리(위 살) — bendU와 같은 식 */
-  function deform(x, y, z) {
+  /** 쉬는 자리 → 벌어진 자리(위 살, 접기와 누운 처짐은 뺀다) — bendU와 같은 식 */
+  function bend(x, y, z) {
     const cD = rd(hingeD, x), cV = rd(hingeV, x), up = y > cD ? 1 : y < cV ? -1 : 0, A = up > 0 ? rd(angD, x) : up < 0 ? rd(angV, x) : 0;
-    let Y = y, Z = z, a = 0;
-    if (up && A > 0.002) { const hy = up > 0 ? cD : cV, s = Math.abs(y - hy), k = A / BEND, hz = boneZ(x, hy), t = z - hz; a = k * Math.min(s, BEND); const ca = Math.cos(a), sa = Math.sin(a), e = Math.max(0, s - BEND); Y = hy + up * (sa / k + e * ca - t * sa); Z = hz + (1 - ca) / k + e * sa + t * ca; }
-    return { x, y: Y, z: Z - U.uLay.value * layZ(x), a: up * a };
+    if (!up || A <= 0.002) return { x, y, z };
+    const hy = up > 0 ? cD : cV, s = Math.abs(y - hy), k = A / BEND, hz = boneZ(x, hy), t = z - hz, a = k * Math.min(s, BEND), ca = Math.cos(a), sa = Math.sin(a), e = Math.max(0, s - BEND);
+    return { x, y: hy + up * (sa / k + e * ca - t * sa), z: hz + (1 - ca) / k + e * sa + t * ca };
+  }
+  const drop = (x) => U.uLay.value * layZ(x);
+  /** 쉬는 자리 → 화면에 보이는 자리(위 살) */
+  function deform(x, y, z) {
+    const p = bend(x, y, z), { x: fx, y: fy, z: nx, w: ny } = U.uFold.value, { x: A, y: B, z: hz } = U.uFoldA.value, s = (p.x - fx) * nx + (p.y - fy) * ny;
+    if (A > 0.002 && s > 0) { const k = A / B, a = k * Math.min(s, B), t = p.z - hz, ca = Math.cos(a), sa = Math.sin(a), e = Math.max(0, s - B), d = sa / k + e * ca - t * sa - s; p.x += nx * d; p.y += ny * d; p.z = hz + (1 - ca) / k + e * sa + t * ca; }
+    p.z -= drop(p.x); return p;
+  }
+  /** 보이는 자리의 점 하나를 접기 전 자리로 되돌린다(v를 바꾼다) — 손 경계는 접기 전 단면으로 잰다 */
+  function unfold(v) {
+    const { x: fx, y: fy, z: nx, w: ny } = U.uFold.value, { x: A, y: B, z: hz } = U.uFoldA.value; if (A <= 0.002) return;
+    const w = (v.x - fx) * nx + (v.y - fy) * ny, h = v.z + drop(v.x) - hz, r = B / A; let a = Math.atan2(w, r - h), s, t; if (a < 0 && h > r) a += 2 * Math.PI;
+    if (a <= 0) return; if (a < A) { s = a * r; t = r - Math.hypot(w, r - h); } else { const ca = Math.cos(A), sa = Math.sin(A), q = w - r * sa, u = h - r * (1 - ca); s = B + q * ca + u * sa; t = u * ca - q * sa; if (s < 0) return; }
+    v.x += nx * (s - w); v.y += ny * (s - w); v.z = hz + t - drop(v.x);
   }
   reset(); sync();
   return {
-    group, head, upper, carcass, pecs, stub, U, S, sync, deform, reset, ix, xOf, yOf, yv, NX, NV, NY,
+    group, head, upper, carcass, pecs, stub, U, S, sync, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
     mark: (k) => { if (k === 'H') dirtyH = true; else if (k === 'head') dirtyHead = true; else dirtyKid = true; },
     yIndex: (y) => clamp((y - Y0) / (Y1 - Y0) * (NY - 1), 0, NY - 1),
   };

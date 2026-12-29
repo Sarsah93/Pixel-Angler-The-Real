@@ -342,7 +342,8 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 몸은 칸(복셀) 대신 「이 점이 무엇인가」 함수 + 칼자국 표다. 휨 식은 셰이더 `bendU`와 JS `deform`에 하나씩 있다.
 - 어종 · 부산물 그림(Gemini)은 아이템 사진으로만 쓴다(사용자 결정). 3D 껍질은 새로 그린다.
 - 415(2) — 두 손이 생선 · 칼 · 도마를 뚫지 않는다(`handSolve.mjs` · 점검 `tools/butcher_hand_audit.cjs`). 쥔 손 · 집은 손은 사진과 경계에 맞춰 푼 값이다.
-- 상세: [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
+- 415(3) — 사용자가 준 손질 영상에 맞췄다: 배쪽 → 등쪽 → 꼬리부터 들어 떼기(`foldU` · `cutFree`), 생선은 비스듬히(`LIE`). 영상 자체는 저장소에 없다.
+- 상세: [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
 
 **이전 변경 (2026-12-28 414차) — 문은 문 앞에서만 · 자유 시점 카메라 · 수조 칸막이 · 소식 대사 다시 쓰기**
 
