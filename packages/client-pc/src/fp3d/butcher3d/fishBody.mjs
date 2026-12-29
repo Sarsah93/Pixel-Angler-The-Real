@@ -25,8 +25,8 @@ vec4 cutAt(float x){ return texture2D(uCut, vec2((clamp(x / ${XMAX}., 0., 1.) * 
 vec3 bendU(vec3 q, inout vec3 n){
   vec4 c = cutAt(q.x); float up = q.y > c.x ? 1. : q.y < c.z ? -1. : 0.; if (up == 0.) return q;
   float hy = up > 0. ? c.x : c.z, A = up > 0. ? c.y : c.w; if (A < .002) return q;
-  float s = abs(q.y - hy), k = A / ${BEND}, a = k * min(s, ${BEND}), hz = boneZ(q.x, hy), t = q.z - hz, ca = cos(a), sa = sin(a);
-  vec2 o = vec2(sa / k, (1. - ca) / k) + max(0., s - ${BEND}) * vec2(ca, sa) + t * vec2(-sa, ca);
+  vec4 pr = prof(q.x, 0.); float B = clamp(.85 * abs((up > 0. ? pr.x : pr.y) - hy), .35, ${BEND}), s = abs(q.y - hy), k = A / B, a = k * min(s, B), hz = boneZ(q.x, hy), t = q.z - hz, ca = cos(a), sa = sin(a);
+  vec2 o = vec2(sa / k, (1. - ca) / k) + max(0., s - B) * vec2(ca, sa) + t * vec2(-sa, ca);
   n = vec3(n.x, n.y * ca - up * n.z * sa, up * n.y * sa + n.z * ca); return vec3(q.x, hy + up * o.x, hz + o.y);
 }
 uniform vec4 uFold, uFoldA;
@@ -142,12 +142,12 @@ export function createFishBody(THREE) {
   // ── 칼자국 표 ──
   const S = { H: new Float32Array(NX * NV), cD: new Float32Array(NX), cV: new Float32Array(NX), /** free = 접힌 금이 지나는 길이 — 그 뒤(꼬리 쪽)는 접기가 맡는다 */ lift: { x: 14, d: 0, v: 0, w: 7, free: 99 }, kid: new Float32Array(NX),
     head: [0, 1].map(() => ({ x: new Float32Array(NY), tan: new Float32Array(NY), deep: new Float32Array(NY), set: new Uint8Array(NY) })) };
-  const hingeD = new Float32Array(NX), angD = new Float32Array(NX), hingeV = new Float32Array(NX), angV = new Float32Array(NX);
+  const hingeD = new Float32Array(NX), angD = new Float32Array(NX), hingeV = new Float32Array(NX), angV = new Float32Array(NX), wedgeD = new Float32Array(NX), wedgeV = new Float32Array(NX);
   const yv = (i, j) => lerp(P.yB[i], P.yT[i], j / (NV - 1));
   function reset() {
     for (let i = 0; i < NX; i++) { const x = xOf(i); S.cD[i] = P.yT[i]; S.cV[i] = P.yB[i]; S.kid[i] = 1; for (let j = 0; j < NV; j++) S.H[j * NX + i] = boneZ(x, yv(i, j)) + 0.02; }
     for (const h of S.head) for (let j = 0; j < NY; j++) { h.x[j] = HEAD_LINE(yOf(j)); h.tan[j] = 0; h.deep[j] = 0; h.set[j] = 0; }
-    S.lift.d = S.lift.v = 0; S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
+    S.lift.d = S.lift.v = 0; wedgeD.fill(0); wedgeV.fill(0); S.lift.free = 99; U.uFoldA.value.x = 0; U.uFree.value = U.uOff.value = 0; stub.visible = false; dirtyH = dirtyHead = dirtyKid = true;
   }
   let dirtyH = true, dirtyHead = true, dirtyKid = true;
   const blur = (src, out, r) => { let s = 0; const n = src.length; for (let k = -r; k <= r; k++) s += src[clamp(k, 0, n - 1)]; for (let i = 0; i < n; i++) { out[i] = s / (2 * r + 1); s += src[Math.min(n - 1, i + r + 1)] - src[Math.max(0, i - r)]; } };
@@ -158,7 +158,7 @@ export function createFishBody(THREE) {
     blur(S.cD, t1, 7); blur(t1, hingeD, 5); blur(S.cV, t1, 7); blur(t1, hingeV, 5);
     for (let i = 0; i < NX; i++) {
       const x = xOf(i), g = 0.35 + 0.65 * Math.exp(-(((x - lx) / w) ** 2)), oD = clamp((P.yT[i] - S.cD[i]) / 2.4) * smooth(S.lift.free - 1.5, S.lift.free - 6, x), oV = clamp((S.cV[i] - P.yB[i]) / 2.4);
-      t1[i] = oD * d * g; t2[i] = oV * v * g;
+      t1[i] = Math.max(oD * d * g, wedgeD[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x)); t2[i] = Math.max(oV * v * g, wedgeV[i] * smooth(S.lift.free + 0.5, S.lift.free - 2, x));
     }
     blur(t1, angD, 9); blur(angD, t1, 7); angD.set(t1); blur(t2, angV, 9); blur(angV, t2, 7); angV.set(t2);
     for (let i = 0; i < NX; i++) { cutD[i * 4] = half(hingeD[i]); cutD[i * 4 + 1] = half(angD[i]); cutD[i * 4 + 2] = half(hingeV[i]); cutD[i * 4 + 3] = half(angV[i]); }
@@ -167,12 +167,24 @@ export function createFishBody(THREE) {
     if (dirtyKid) { for (let i = 0; i < NX; i++) kidD[i] = half(S.kid[i]); U.uKid.value.needsUpdate = true; dirtyKid = false; }
     if (dirtyHead) { S.head.forEach((h, r) => { for (let j = 0; j < NY; j++) { const o = (r * NY + j) * 4; headD[o] = half(h.x[j]); headD[o + 1] = half(h.tan[j]); headD[o + 2] = half(surfZ(h.x[j], yOf(j))); headD[o + 3] = half(h.deep[j]); } }); U.uHead.value.needsUpdate = true; dirtyHead = false; }
   }
+  /** 살이 휘는 길이 — 얕게 벤 자락은 짧게 접힌다 */
+  const bendLen = (x, hy, up) => clamp(0.85 * Math.abs((up > 0 ? yTop(x) : yBot(x)) - hy), 0.35, BEND);
+  /** 날이 밀어 올리는 몫 — top(x, y) = 그 자리에서 날 윗면의 높이(날이 없으면 -99). 자락 안쪽 면이 날 위로 올라올 때까지 연다 */
+  function wedge(top, ups, dt) {
+    const fade = Math.exp(-dt * 7), st = 4, R = 3; for (let i = 0; i < NX; i++) { wedgeD[i] *= fade; wedgeV[i] *= fade; } if (!top) return;
+    for (const up of ups) for (let i = 0, W = up > 0 ? wedgeD : wedgeV, F = up > 0 ? S.cD : S.cV; i < NX; i += st) {
+      const x = xOf(i), hy = F[i], len = Math.abs((up > 0 ? P.yT[i] : P.yB[i]) - hy); if (len < 0.08 || x > X_TAIL) continue;
+      const B = bendLen(x, hy, up), hz = boneZ(x, hy), lay = drop(x); let A = 0;
+      for (; A < 1.5; A += 0.07) { const k = Math.max(A, 1e-3) / B; let ok = true; for (const f of [0.3, 0.6, 1]) { const s = len * f, a = k * Math.min(s, B), e = Math.max(0, s - B); if (hz + (1 - Math.cos(a)) / k + e * Math.sin(a) - lay < top(x, hy + up * (Math.sin(a) / k + e * Math.cos(a))) + 0.04) { ok = false; break; } } if (ok) break; }
+      if (A > 0.9) A = 0.9; if (A > 0) for (let j = Math.max(0, i - R * st); j <= Math.min(NX - 1, i + R * st); j++) W[j] = Math.max(W[j], A);
+    }
+  }
   const rd = (A, x) => { const u = clamp(x / XMAX) * (NX - 1), i = Math.min(NX - 2, u | 0); return lerp(A[i], A[i + 1], u - i); };
   /** 쉬는 자리 → 벌어진 자리(위 살, 접기와 누운 처짐은 뺀다) — bendU와 같은 식 */
   function bend(x, y, z) {
     const cD = rd(hingeD, x), cV = rd(hingeV, x), up = y > cD ? 1 : y < cV ? -1 : 0, A = up > 0 ? rd(angD, x) : up < 0 ? rd(angV, x) : 0;
     if (!up || A <= 0.002) return { x, y, z };
-    const hy = up > 0 ? cD : cV, s = Math.abs(y - hy), k = A / BEND, hz = boneZ(x, hy), t = z - hz, a = k * Math.min(s, BEND), ca = Math.cos(a), sa = Math.sin(a), e = Math.max(0, s - BEND);
+    const hy = up > 0 ? cD : cV, B = bendLen(x, hy, up), s = Math.abs(y - hy), k = A / B, hz = boneZ(x, hy), t = z - hz, a = k * Math.min(s, B), ca = Math.cos(a), sa = Math.sin(a), e = Math.max(0, s - B);
     return { x, y: hy + up * (sa / k + e * ca - t * sa), z: hz + (1 - ca) / k + e * sa + t * ca };
   }
   const drop = (x) => U.uLay.value * layZ(x);
@@ -191,7 +203,7 @@ export function createFishBody(THREE) {
   }
   reset(); sync();
   return {
-    group, head, upper, carcass, pecs, stub, U, S, sync, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
+    group, head, upper, carcass, pecs, stub, U, S, sync, wedge, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
     mark: (k) => { if (k === 'H') dirtyH = true; else if (k === 'head') dirtyHead = true; else dirtyKid = true; },
     yIndex: (y) => clamp((y - Y0) / (Y1 - Y0) * (NY - 1), 0, NY - 1),
   };

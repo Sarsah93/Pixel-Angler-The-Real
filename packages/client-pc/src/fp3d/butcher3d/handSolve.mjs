@@ -86,7 +86,7 @@ export function createHandSolver(THREE, hand) {
   }
   /** 파고든 채 갇힌 손가락 — 편 자세 · 접은 자세에서 다시 풀어 가장 얕은 쪽으로 */
   function free(i, A, D, g) {
-    let best = [...A], m = depth(i, A, D); for (const st of i < 4 ? [[-0.3, 0.05, 0.03, A[3]], [0.5, 0.3, 0.2, A[3]], [1.1, 1.3, 0.8, A[3]]] : [[-0.5, 0, 0, 0.05, 0.05], [0.2, 0, 0.6, 0.1, 0.1], [0.9, 0.2, 0.4, 0.2, 0.2], [0.3, 0.5, -0.4, 0.3, 0.2]]) { st.forEach((v, k) => { A[k] = v; }); finger(i, A, D, { ...g, hold: 0.05 }, [0.25, 0.1, 0.04]); const d = depth(i, A, D); if (d < m - 0.02) { m = d; best = [...A]; } if (m < 0.05) break; } best.forEach((v, k) => { A[k] = v; }); return m;
+    let best = [...A], m = depth(i, A, D); for (const st of i < 4 ? [[...g.rest], [-0.3, 0.05, 0.03, A[3]], [0.5, 0.3, 0.2, A[3]], [1.1, 1.3, 0.8, A[3]]] : [[...g.rest], [-0.5, 0, 0, 0.05, 0.05], [0.2, 0, 0.6, 0.1, 0.1], [0.9, 0.2, 0.4, 0.2, 0.2], [0.3, 0.5, -0.4, 0.3, 0.2]]) { st.forEach((v, k) => { A[k] = v; }); finger(i, A, D, { ...g, hold: 0.05 }, [0.25, 0.1, 0.04]); const d = depth(i, A, D); if (d < m - 0.02) { m = d; best = [...A]; } if (m < 0.05) break; } best.forEach((v, k) => { A[k] = v; }); return m;
   }
   /** 손가락 i가 가장 깊이 파고든 길이(cm) */
   const depth = (i, A, D) => { let m = 0; walk(i, A, (pt, r, k) => { m = Math.max(m, r - D(pt, i, k)); }); return m; };
