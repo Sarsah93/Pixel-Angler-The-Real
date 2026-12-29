@@ -8,7 +8,7 @@
 import { NX, XMAX, X_TAIL, X_VENT, GLSL_SHAPE, GLSL_FLESH, P, at, profileTexture, surfZ, cavZ, boneZ, yTop, yBot, spineY, spineR, clamp, lerp, smooth } from './fishAnatomy.mjs';
 import { GLSL_SKIN, FINS, finGeometry, skinTextures } from './fishSkin.mjs';
 
-const NV = 128, NY = 64, Y0 = -6, Y1 = 7, BEND = 2.7, LAY = 0.0105, LAY_X = 17;
+const NV = 128, NY = 64, Y0 = -6, Y1 = 7, BEND = 1.6, LAY = 0.0105, LAY_X = 17;
 const ix = (x) => clamp(Math.round(x / XMAX * (NX - 1)), 0, NX - 1), xOf = (i) => i / (NX - 1) * XMAX, yOf = (j) => lerp(Y0, Y1, j / (NY - 1));
 export const HEAD_LINE = (y) => lerp(8.95, 11.95, clamp((6.2 - y) / 11.3)) + 0.25 * Math.sin(clamp((6.2 - y) / 11.3) * Math.PI);
 export const layZ = (x) => LAY * Math.max(0, x - LAY_X) ** 2;

@@ -30,6 +30,12 @@ function skinNet(sdf, lo, hi, h) {
 const WRIST = 16, ss = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
+/** 손 크기 */
+export const SCALE = 0.87;
+const TD = [0.70, 0.70, -0.14];
+/** 마디 치수(왼손 기준) — 풀이가 그림과 같은 뼈대를 쓴다 */
+export const RIG = { fingers: [...F.map((f) => ({ base: [f.x, f.y, 0.1], seg: f.l.map((l) => [-Math.sin(f.s) * l, Math.cos(f.s) * l, 0]), r: f.r })), { base: TH.p, seg: TH.l.map((l) => TD.map((v) => v * l)), r: TH.r }] };
+
 let CACHE = null;
 /** 편 손의 그물 · 뼈마다의 무게(두 손이 함께 쓴다) */
 function build() {
@@ -37,7 +43,7 @@ function build() {
   // 뼈대(편 자세) — 0 손바닥 · 손가락 넷 × 3 · 엄지 3
   const bones = [{ p: [0, 0, 0], q: null, parent: -1 }], caps = [];
   F.forEach((f, i) => { let par = 0, base = [f.x, f.y, 0.1]; const d = [-Math.sin(f.s), Math.cos(f.s), 0]; f.l.forEach((l, k) => { const id = bones.length; bones.push({ p: base, parent: par, z: k === 0 ? f.s : 0 }); const e = [base[0] + d[0] * l, base[1] + d[1] * l, base[2]], ra = f.r[0] + (f.r[1] - f.r[0]) * k / 3, rb = f.r[0] + (f.r[1] - f.r[0]) * (k + 1) / 3; caps.push({ a: base, b: e, ra, rb, bone: id, f: i }); base = e; par = id; }); });
-  const td = [0.70, 0.70, -0.14]; { let par = 0, base = TH.p; TH.l.forEach((l, k) => { const id = bones.length; bones.push({ p: base, parent: par }); const e = base.map((v, q) => v + td[q] * l); caps.push({ a: base, b: e, ra: TH.r[0] + (TH.r[1] - TH.r[0]) * k / 3, rb: TH.r[0] + (TH.r[1] - TH.r[0]) * (k + 1) / 3, bone: id, f: 4 }); base = e; par = id; }); }
+  const td = TD; { let par = 0, base = TH.p; TH.l.forEach((l, k) => { const id = bones.length; bones.push({ p: base, parent: par }); const e = base.map((v, q) => v + td[q] * l); caps.push({ a: base, b: e, ra: TH.r[0] + (TH.r[1] - TH.r[0]) * k / 3, rb: TH.r[0] + (TH.r[1] - TH.r[0]) * (k + 1) / 3, bone: id, f: 4 }); base = e; par = id; }); }
   bones.push({ p: [0, 0.4, 0], parent: 0 }); // 16 = 손목(팔 쪽으로 꺾인다)
   const cap = (x, y, z, c) => { const bx = c.b[0] - c.a[0], by = c.b[1] - c.a[1], bz = c.b[2] - c.a[2], px = x - c.a[0], py = y - c.a[1], pz = z - c.a[2], t = Math.min(1, Math.max(0, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))); return [Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (c.ra + (c.rb - c.ra) * t), t]; };
   const palm = (x, y, z) => { // 손바닥 — 둥근 상자 + 엄지 두덩 + 손목
@@ -49,25 +55,27 @@ function build() {
   const lo = [-6, -4.2, -3.6], hi = [10.8, 21.5, 2.8], h = 0.24, { pos, idx } = skinNet(sdf, lo, hi, h), n = pos.length / 3, nor = new Float32Array(pos.length), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), e = 0.08;
   for (let v = 0; v < n; v++) {
     const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const g = [sdf(x + e, y, z) - sdf(x - e, y, z), sdf(x, y + e, z) - sdf(x, y - e, z), sdf(x, y, z + e) - sdf(x, y, z - e)], l = Math.hypot(...g) || 1; g.forEach((q, k) => { nor[v * 3 + k] = q / l; });
-    const W = [[0, Math.exp(-Math.max(0, palm(x, y, z)) * 3.2) * (1 - ss(8.4, 10.8, y)) * ss(-0.6, 1.6, y)], [WRIST, 1 - ss(-0.6, 1.6, y)]]; for (const c of caps) { const [d, t] = cap(x, y, z, c), near = Math.exp(-Math.max(0, d) * 6) * (t <= 0 ? 0.5 : 1); W.push([c.bone, near * (c.f === 4 ? (c.bone === 13 ? 0.12 + 0.88 * ss(0, 0.5, t) : 1) : ss(7.6, 10.2, y)) * ss(-0.6, 1.6, y)]); }
+    const W = [[0, Math.exp(-Math.max(0, palm(x, y, z)) * 3.2) * (1 - ss(8.4, 10.8, y)) * ss(-0.6, 1.6, y)], [WRIST, 1 - ss(-0.6, 1.6, y)]]; for (const c of caps) { const [d, t] = cap(x, y, z, c), near = Math.exp(-Math.max(0, d) * (c.f === 4 ? 2.4 : 6)) * (t <= 0 ? 0.5 : 1); W.push([c.bone, near * (c.f === 4 ? (c.bone === 13 ? 0.04 + 0.96 * ss(0, 0.75, t) : 1) : ss(7.6, 10.2, y)) * ss(-0.6, 1.6, y)]); }
     W.sort((a, b) => b[1] - a[1]); const s = W.slice(0, 4).reduce((a, b) => a + b[1], 0) || 1; for (let k = 0; k < 4; k++) { si[v * 4 + k] = W[k][0]; sw[v * 4 + k] = W[k][1] / s; }
   }
   return (CACHE = { pos, idx, nor, si, sw, bones });
 }
 
-/** 자세 — 손가락마다 [뿌리 · 가운데 · 끝 굽힘(rad), 벌림] · 엄지 [굽힘 셋, 벌림, 비틂] */
+/** 바라는 자세 — 손가락마다 [뿌리 · 가운데 · 끝 굽힘(rad), 벌림] · 엄지 [손바닥 쪽으로 숙임, 비틂, 검지 쪽으로 모음, 마디 굽힘 둘]. 실제 각은 handSolve가 닿는 데까지로 고친다 */
 export const POSE = {
-  /** 자루를 감아쥔다(집게손가락은 칼등 쪽으로 편다) */
-  grip: { f: [[1.05, 1.45, 0.8, 0.02], [1.25, 1.65, 0.95, 0], [1.30, 1.7, 1.0, -0.02], [1.35, 1.7, 1.0, -0.06]], t: [0.4, 0.6, 0.5, -0.38, 0.5] },
-  /** 펴서 누른다 */
-  press: { f: [[0.10, 0.22, 0.12, -0.08], [0.06, 0.2, 0.12, 0], [0.08, 0.22, 0.12, 0.06], [0.14, 0.26, 0.14, 0.14]], t: [0.05, 0.1, 0.1, 0.15, 0] },
-  /** 살을 든다 — 네 손가락은 살 밑, 엄지는 껍질 위 */
-  lift: { f: [[0.62, 0.35, 0.18, -0.04], [0.60, 0.36, 0.18, 0], [0.62, 0.36, 0.18, 0.03], [0.66, 0.38, 0.2, 0.08]], t: [0.35, 0.3, 0.15, -0.35, 0.5] },
-  /** 쥐어 옮긴다 */
-  hold: { f: [[0.75, 0.75, 0.4, -0.03], [0.75, 0.8, 0.42, 0], [0.8, 0.8, 0.42, 0.03], [0.85, 0.8, 0.42, 0.06]], t: [0.3, 0.45, 0.3, -0.4, 0.45] },
-  /** 힘 뺀 손 */
-  rest: { f: [[0.35, 0.45, 0.25, -0.05], [0.38, 0.5, 0.28, 0], [0.42, 0.52, 0.3, 0.04], [0.46, 0.55, 0.3, 0.1]], t: [0.15, 0.25, 0.2, -0.1, 0.2] },
+  press: { f: [[0.10, 0.22, 0.14, -0.06], [0.06, 0.2, 0.12, 0], [0.08, 0.22, 0.14, 0.05], [0.14, 0.26, 0.16, 0.1]], t: [0.1, 0, 0.05, 0.1, 0.1] },
+  /** 손가락을 모아 편다(칼등을 누를 때) */
+  flat: { f: [[0.0, 0.16, 0.12, 0.10], [-0.04, 0.16, 0.12, 0.03], [0.0, 0.16, 0.12, -0.05], [0.06, 0.18, 0.12, -0.14]], t: [0.15, 0, 0.3, 0.15, 0.15] },
+  /** 검지 · 중지로 문지르고 나머지는 접는다 */
+  point: { f: [[0.12, 0.3, 0.2, 0.03], [0.12, 0.3, 0.2, 0], [0.5, 0.9, 0.5, 0], [0.7, 1.1, 0.6, 0.02]], t: [0.35, 0.1, 0.45, 0.3, 0.3] },
+  /** 자루를 감기 전 · 놓은 뒤 — 활짝 편 손 */
+  open: { f: [[-0.1, 0.1, 0.06, -0.3], [0.1, 0.35, 0.2, 0.05], [0.12, 0.35, 0.2, 0.05], [0.15, 0.35, 0.2, 0.02]], t: [-0.45, 0.2, -0.1, 0.05, 0.05] },
+  rest: { f: [[0.35, 0.45, 0.25, -0.05], [0.38, 0.5, 0.28, 0], [0.42, 0.52, 0.3, 0.04], [0.46, 0.55, 0.3, 0.1]], t: [0.2, 0, 0.15, 0.25, 0.2] },
 };
+/** 칼 쥔 손(칼 자리에서) — 검지는 칼등을 따라 뻗고, 셋은 자루를 비스듬히 감고, 엄지는 반대쪽에서 받친다. 자루 · 칼날 경계에 맞춰 푼 값이다 */
+export const GRIP = { p: [-28.015, 7.617, -0.567], q: [0.1981, 0.3242, 0.8133, -0.4407], f: [[0.1, 0.02, 0, -0.42], [0.54, 1.56, 0.96, 0.16], [1.22, 1.5, 0.39, 0.15], [1.55, 1.52, 1.03, 0]], t: [-0.1, 0.5, 0.42, 0.07, 0.05] };
+/** 살 끝을 집은 왼손(끝선 자리에서 — +y = 살 안쪽 · +z = 껍질 쪽) — 네 손가락은 껍질 위, 엄지는 살 밑. tip = 손끝이 닿을 자리 [끝선 따라, 안으로] */
+export const PINCH = { p: [-2.657, -7.95, -2.095], q: [0.3599, 0.1019, -0.0846, 0.9235], f: [[0.05, 1.31, 0.87, 0.12], [0.09, 1.5, 0.84, 0.13], [0.2, 1.37, 0.91, -0.16], [0.45, 1.03, 0.75, -0.2]], t: [0.86, -0.08, 0.92, 0.15, 0], tip: [[1.7, 2.5], [0, 2.8], [-1.7, 2.5], [-3.2, 1.9], [1.3, 1.9]] };
 export function createHand(THREE, right) {
   const B = build(), s = right ? -1 : 1, g = new THREE.BufferGeometry(), flip = (a) => (!right ? a : a.map((v, i) => (i % 3 === 0 ? -v : v)));
   g.setAttribute('position', new THREE.Float32BufferAttribute(flip(B.pos), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(flip([...B.nor]), 3)); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(B.si, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(B.sw, 4));
@@ -89,13 +97,13 @@ export function createHand(THREE, right) {
   sl.position.y = -26.2; cuff.rotation.x = Math.PI / 2; cuff.position.y = -3.2; for (const m of [sl, cuff]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; arm.add(m); } group.add(arm);
   const cur = JSON.parse(JSON.stringify(POSE.rest)), e = new THREE.Euler(0, 0, 0, 'ZXY');
   const apply = () => { for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) { e.set(-cur.f[i][k], 0, k === 0 ? cur.f[i][3] * s : 0); bones[1 + i * 3 + k].quaternion.setFromEuler(e); }
-    for (let k = 0; k < 3; k++) { const a = cur.t[k]; e.set(-a * 0.55, k === 0 ? cur.t[4] * -s : 0, a * 0.85 * s + (k === 0 ? cur.t[3] * -s : 0)); bones[13 + k].quaternion.setFromEuler(e); } };
+    for (let k = 0; k < 3; k++) { if (k === 0) e.set(-cur.t[0], cur.t[1] * s, cur.t[2] * s); else { const v = cur.t[2 + k]; e.set(-v * 0.55, 0, v * 0.85 * s); } bones[13 + k].quaternion.setFromEuler(e); } };
   apply();
   const v = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), ID = new THREE.Quaternion();
-  group.scale.setScalar(0.87);
-  return { group, mesh, arm, bones, cur, s,
+  group.scale.setScalar(SCALE);
+  return { group, mesh, arm, bones, cur, s, apply,
     /** 자세로 다가간다(k = 이번 틀에 다가갈 몫) */
     pose(p, k = 1) { for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) cur.f[i][j] += (p.f[i][j] - cur.f[i][j]) * k; for (let j = 0; j < 5; j++) cur.t[j] += (p.t[j] - cur.t[j]) * k; apply(); },
     /** 팔이 팔꿈치를 향하게(세상 자리) */
-    aim(elbow) { group.updateMatrixWorld(true); v.copy(elbow); group.worldToLocal(v).multiplyScalar(-1).normalize(); q.setFromUnitVectors(up, v); const a = q.angleTo(ID); if (a > 0.95) q.slerp(ID, 1 - 0.95 / a); arm.quaternion.copy(q); bones[WRIST].quaternion.copy(q); } };
+    aim(elbow) { group.updateMatrixWorld(true); v.copy(elbow); group.worldToLocal(v).multiplyScalar(-1).normalize(); q.setFromUnitVectors(up, v); const a = q.angleTo(ID); if (a > 0.8) q.slerp(ID, 1 - 0.8 / a); arm.quaternion.copy(q); bones[WRIST].quaternion.copy(q); } };
 }

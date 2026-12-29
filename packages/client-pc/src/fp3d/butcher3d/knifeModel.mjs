@@ -8,6 +8,17 @@ export const BLADE = 16, HEEL_H = 4.4;
 export const spineAt = (u) => (u < 0.72 ? HEEL_H - u * 0.7 : (HEEL_H - 0.504) * (1 - ((u - 0.72) / 0.28) ** 1.7) + 0.02 * ((u - 0.72) / 0.28));
 export const edgeAt = (u) => 1.5 * Math.max(0, u - 0.55) ** 2;
 
+/** 팔각 자루 — 가운데 높이 · 반높이 · 반두께 · 모서리 깎임 · 앞뒤 끝. 그림과 손 경계가 함께 쓴다 */
+export const HANDLE = { y: 3.05, hy: 1.32, hz: 1.05, x0: -30.4, x1: -16.9, ch: 0.52 };
+export const handleTaper = (x) => 1 - 0.09 * Math.min(1, Math.max(0, (x + 30) / 13));
+/** 팔각 기둥 한 토막(x0 ~ x1) — 면마다 각이 서고 양 끝은 막힌다 */
+function octagon(THREE, x0, x1, grow = 0) {
+  const { y, hy, hz, ch } = HANDLE, ring = (x) => { const k = handleTaper(x), a = hy * k + grow, b = hz * k + grow, c = ch; return [[a, b - c], [a - c, b], [c - a, b], [-a, b - c], [-a, c - b], [c - a, -b], [a - c, -b], [a, c - b]].map(([p, q]) => [x, y + p, q]); };
+  const A = ring(x0), B = ring(x1), pos = [], uv = [], tri = (...p) => p.forEach((q) => { pos.push(...q); uv.push(q[0] * 0.075, (q[1] + q[2] * 1.7) * 0.16); });
+  for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; tri(A[i], B[i], B[j]); tri(A[i], B[j], A[j]); tri([x0, y, 0], A[i], A[j]); tri([x1, y, 0], B[j], B[i]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+
 export function createKnife(THREE, { ghost = false } = {}) {
   const g = new THREE.Group(), N = 90, V = [0, 0.012, 0.19, 0.55, 1], pos = [], uv = [], idx = [];
   // 옆면 두 장 — 날(0) · 간 면 끝(0.19) · 칼등(1)
@@ -35,11 +46,11 @@ export function createKnife(THREE, { ghost = false } = {}) {
         diffuseColor.rgb *= mix(.86 + br * .10, 1.08, bev); float film = smoothstep(.54, .70, nk(vK * vec2(9., 5.)) * .6 + nk(vK * vec2(26., 11.)) * .4 + (.35 - vK.y) * .5) * uWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .07, .06), film * .34); roughnessFactor = mix(roughnessFactor, .12, film);`);
   };
   const blade = new THREE.Mesh(flat, steel); blade.castShadow = blade.receiveShadow = true; g.add(blade);
-  // 슴베 테(검은 물소뿔) · 나무 자루(팔각)
-  const bol = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 1.05, 2.2, 8), new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0x1b1816).convertSRGBToLinear(), roughness: 0.32, clearcoat: 0.6 })); bol.rotation.set(0, 0, Math.PI / 2); bol.scale.z = 0.86; bol.position.set(-17.1, 2.5, 0);
-  const wood = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#c9a77a'; x.fillRect(0, 0, 512, 128); for (let i = 0; i < 260; i++) { x.strokeStyle = `rgba(${90 + Math.random() * 60},${60 + Math.random() * 40},30,${0.05 + Math.random() * 0.12})`; x.lineWidth = 0.5 + Math.random() * 1.6; const y = Math.random() * 128; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(170, y + Math.random() * 6 - 3, 340, y + Math.random() * 6 - 3, 512, y + Math.random() * 4 - 2); x.stroke(); } const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.rotation = Math.PI / 2; t.center.set(0.5, 0.5); return t; })();
-  const grip = new THREE.Mesh(new THREE.CylinderGeometry(1.16, 1.12, 11.5, 8), new THREE.MeshStandardMaterial({ map: wood, roughness: 0.62 })); grip.rotation.z = Math.PI / 2; grip.scale.z = 0.86; grip.position.set(-23.9, 2.5, 0);
-  for (const m of [bol, grip]) { m.castShadow = m.receiveShadow = true; g.add(m); }
+  // 칼목 · 팔각 자루 — 짙은 나무에 테 둘(뿔 · 은)
+  const neck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.1, 0.26), steel.clone()); neck.position.set(-16.45, 3.25, 0); g.add(neck);
+  const wood = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#4a3527'; x.fillRect(0, 0, 512, 128); for (let i = 0; i < 300; i++) { x.strokeStyle = Math.random() > 0.45 ? `rgba(20,12,8,${0.08 + Math.random() * 0.2})` : `rgba(142,104,72,${0.05 + Math.random() * 0.12})`; x.lineWidth = 0.5 + Math.random() * 1.6; const y = Math.random() * 128; x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(170, y + Math.random() * 6 - 3, 340, y + Math.random() * 6 - 3, 512, y + Math.random() * 4 - 2); x.stroke(); } const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.encoding = THREE.sRGBEncoding; return t; })();
+  const phys = (hex, o) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color(hex).convertSRGBToLinear(), ...o }), horn = phys(0x1c1917, { roughness: 0.28, clearcoat: 0.7 }), silver = phys(0xc9ced2, { metalness: 1, roughness: 0.3 }), { x0, x1 } = HANDLE;
+  for (const [a, b, m, w] of [[x0, x0 + 0.45, horn, 0], [x0 + 0.45, x0 + 0.62, silver, 0.012], [x0 + 0.62, x1 - 2.3, new THREE.MeshPhysicalMaterial({ map: wood, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }), 0], [x1 - 2.3, x1 - 2.13, silver, 0.012], [x1 - 2.13, x1, horn, 0]]) { const p = new THREE.Mesh(octagon(THREE, a, b, w), m); p.castShadow = p.receiveShadow = true; g.add(p); }
   g.traverse((o) => { o.frustumCulled = false; });
   return { group: g, wet, blade };
 }
