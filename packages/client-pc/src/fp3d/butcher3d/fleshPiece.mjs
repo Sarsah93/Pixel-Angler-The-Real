@@ -52,7 +52,7 @@ export function createFleshMaterial(THREE, bodyU) {
 }
 
 /**
- * 조각 하나. rest(u, v, w) = 쉬는 자리 [x, y, h](w 0 도마 쪽 ~ 1 위) · bend(p) = 지금 휘고 벌어진 자리로 옮긴다([x, y, h]를 바꾼다)
+ * 조각 하나. rest(u, v, w) = 쉬는 자리 [x, y, h](w 0 도마 쪽 ~ 1 위) · bend(p, u, v, w) = 지금 휘고 벌어진 자리로 옮긴다([x, y, h]를 바꾼다)
  * lo = 도마 쪽 면의 h=0이 살의 어디인가(껍질을 벗긴 살은 HIDE) · tag(면) = 0 살 · 1 껍질 겉 · 2 ~ 3 껍질 안쪽(소수 = 남은 살 몫)
  */
 export function createPiece(THREE, mat, { nu = 48, nv = 12, up = -1, rest, lo = 0, tag = () => 0 }) {
@@ -72,7 +72,7 @@ export function createPiece(THREE, mat, { nu = 48, nv = 12, up = -1, rest, lo = 
       Q.needsUpdate = G.needsUpdate = true; o.place();
     },
     /** 휜 자리로 옮겨 그린다 */
-    place() { const p = [0, 0, 0]; for (let k = 0; k < n; k++) { p[0] = R[k * 3]; p[1] = R[k * 3 + 1]; p[2] = R[k * 3 + 2]; if (o.bend) o.bend(p); pos[k * 3] = p[0] - CX; pos[k * 3 + 1] = p[1] - CY; pos[k * 3 + 2] = o.up * p[2]; } P.needsUpdate = true; g.computeVertexNormals(); },
+    place() { const p = [0, 0, 0]; for (let k = 0; k < n; k++) { p[0] = R[k * 3]; p[1] = R[k * 3 + 1]; p[2] = R[k * 3 + 2]; if (o.bend) o.bend(p, uvw[k * 3], uvw[k * 3 + 1], uvw[k * 3 + 2]); pos[k * 3] = p[0] - CX; pos[k * 3 + 1] = p[1] - CY; pos[k * 3 + 2] = o.up * p[2]; } P.needsUpdate = true; g.computeVertexNormals(); },
     /** 생선 자리(x, y, h) → 세상. bent = 휨까지 */
     world(x, y, h, out, bent = true) { const p = [x, y, h]; if (bent && o.bend) o.bend(p); return group.localToWorld(out.set(p[0] - CX, p[1] - CY, o.up * p[2])); },
   };

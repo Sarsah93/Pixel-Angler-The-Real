@@ -37,13 +37,14 @@ export function createKnife(THREE, { ghost = false } = {}) {
     g.traverse((o) => { o.frustumCulled = false; }); return { group: g, mats: [m, edge.material] };
   }
   // 쇠 — 길이 쪽 결 · 간 면 · 묻은 물기와 핏기
-  const steel = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xd2d6d9).convertSRGBToLinear(), metalness: 1, roughness: 0.27, envMapIntensity: 1.25, clearcoat: 0.25, clearcoatRoughness: 0.1 }), wet = { value: 0 };
+  const steel = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xd2d6d9).convertSRGBToLinear(), metalness: 1, roughness: 0.27, envMapIntensity: 0.85, clearcoat: 0.25, clearcoatRoughness: 0.1 }), wet = { value: 0 };
   steel.onBeforeCompile = (sh) => {
     sh.uniforms.uWet = wet; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vK;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvK = uv;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vK; uniform float uWet;
       float hk(vec2 p){ p = fract(p * vec2(123.3, 456.2)); p += dot(p, p + 45.3); return fract(p.x * p.y); } float nk(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + 1.), f.x), f.y); }`)
       .replace('#include <roughnessmap_fragment>', `float br = nk(vec2(vK.x * 5., vK.y * 46.)) * .6 + nk(vec2(vK.x * 14., vK.y * 90.)) * .4; float bev = smoothstep(.20, .17, vK.y); float roughnessFactor = mix(.22 + br * .10, .32 + br * .08, bev);
-        diffuseColor.rgb *= mix(.86 + br * .10, 1.08, bev); float film = smoothstep(.54, .70, nk(vK * vec2(9., 5.)) * .6 + nk(vK * vec2(26., 11.)) * .4 + (.35 - vK.y) * .5) * uWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .07, .06), film * .34); roughnessFactor = mix(roughnessFactor, .12, film);`);
+        diffuseColor.rgb *= mix(.86 + br * .10, 1.08, bev); float film = smoothstep(.54, .70, nk(vK * vec2(9., 5.)) * .6 + nk(vK * vec2(26., 11.)) * .4 + (.35 - vK.y) * .5) * uWet; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.36, .07, .06), film * .34); roughnessFactor = mix(roughnessFactor, .12, film);`)
+      .replace('#include <tonemapping_fragment>', '{ float hi = max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-4)); gl_FragColor.rgb *= .62 * (1. - exp(-hi / .62)) / hi; } // 등불을 통째로 비춰도 하얀 판이 되지 않게\n#include <tonemapping_fragment>');
   };
   const blade = new THREE.Mesh(flat, steel); blade.castShadow = blade.receiveShadow = true; g.add(blade);
   // 칼목 · 팔각 자루 — 짙은 나무에 테 둘(뿔 · 은)

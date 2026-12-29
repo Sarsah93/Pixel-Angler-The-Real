@@ -121,7 +121,7 @@ export function createHand(THREE, right) {
       e1.set(0, -1, 0).addScaledVector(sh, sh.y).normalize(); e2.crossVectors(sh, e1);
       for (let i = 0; i < 32; i++) {
         const a = (i / 32) * Math.PI * 2; dir.copy(sh).multiplyScalar(ca).addScaledVector(e1, sa * Math.cos(a)).addScaledVector(e2, sa * Math.sin(a)); const [dev, flex] = bendOf(dir, quat), y = w.y + dir.y * FORE, cross = (w.x + dir.x * FORE - S.x) * s; // cross = 팔꿈치가 몸 가운데로 넘어온 몫
-        let c = (dev / (dev > 0 ? 24 : 15)) ** 2 + (flex / 38) ** 2 + (Math.max(0, (w.z + dir.z * FORE > 20 ? -4 : 5) - y) / 2) ** 2 + (Math.max(0, cross - 16) / 8) ** 2 + Math.min(1, n) * 0.3 + (prev ? 1.5 * (1 - dir.dot(prev)) : 0);
+        let c = (dev / (dev > 0 ? 24 : 15)) ** 2 + (flex / 38) ** 2 + (Math.max(0, (w.z + dir.z * FORE > 20 ? -4 : 5) - y) / 2) ** 2 + (Math.max(0, cross - 16) / 8) ** 2 + (Math.max(0, 8 - dir.z * FORE) / 9) ** 2 + (Math.max(0, dir.y * FORE - 17) / 5) ** 2 + Math.min(1, n) * 0.3 + (prev ? 1.5 * (1 - dir.dot(prev)) : 0);
         if (clear && c < best) for (const r of [9, 17]) c += Math.max(0, 3.4 - clear(e3.copy(w).addScaledVector(dir, r))) ** 2 * 0.5; if (c < best) { best = c; pick.copy(dir); }
       }
     }); return best;
@@ -143,5 +143,6 @@ export function createHand(THREE, right) {
       return at;
     },
     /** 지금 손목 각(도) — [옆 꺾임(+ 새끼 쪽 · − 엄지 쪽), 숙임(+ 손바닥 쪽 · − 손등 쪽)] */
-    wrist: () => (elb ? bendOf(elb) : [0, 0]) };
+    wrist: () => (elb ? bendOf(elb) : [0, 0]), /** 손목 → 팔꿈치 향 */ elbow: () => elb,
+    /** 아래팔 뼈대까지 거리 — 다른 팔이 비켜 간다 */ toArm: (p) => { if (!elb) return 9; const t = Math.min(FORE, Math.max(0, bv.copy(p).sub(group.position).dot(elb))); return bv.copy(elb).multiplyScalar(t).add(group.position).distanceTo(p); } };
 }
