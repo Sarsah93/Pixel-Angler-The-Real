@@ -1040,6 +1040,12 @@ export const EN_HELP: Record<string, string> = {
     'Word gets around the harbor when you keep your first fish of a species, a fish as big as one in twenty of its kind, or, from the third one on, a fish that beats your own record. That day only the people who were out know. After one sleep the whole region does. In Sokcho, the people you know best each bring it up once when you talk to them.',
   '소식은 다섯 잠이면 식고, 한 지역에 셋까지 남습니다. 오래 떠나 있던 지역에서는 가장 큰 소식 하나를 기억해 줍니다. 사이가 냉담한 사람은 모른 척하고, 소식을 듣는 것만으로 우호도가 오르지는 않습니다.':
     'News cools after five sleeps, and a region holds three at most. A region you have been away from for a long time remembers the biggest one. People who are cold to you act as if they never heard, and hearing the news does not raise affinity.',
+  '큰 고기를 스스로 놓아주거나, 공동작업을 아주 잘하거나, 여러 번 던지고도 한 마리도 못 잡은 날이 있거나, 열 잠 넘게 비웠다 돌아와도 알아보는 사람이 있습니다.':
+    'People also notice when you let a big fish go, do very well at the community work, have a day of many casts and no fish, or come back after more than ten sleeps away.',
+  '도현수는 큰 고기나 새 기록 이야기를 들으면 내기를 걸어 옵니다. 세 잠 안에 그가 부른 크기를 넘기면, 그 고기에 대해 아는 것을 하나 알려 줍니다. 이기면 다음 크기가 커지고 지면 작아집니다. 져도 잃는 것은 없습니다.':
+    'When Do Hyeonsu hears about a big fish or a new record, he offers a bet. Beat the size he names within three sleeps, and he tells you one thing he knows about that fish. Win and the next size goes up. Lose and it comes down. Losing costs you nothing.',
+  '오세찬은 처음 잡은 어종 이야기를 들으면 세 마리를 재고 놓아 달라고 부탁합니다. 맡은 일은 일지 「나날」에 적히고, 한 지역에서 한 번에 하나만 맡습니다.':
+    'When Oh Sechan hears you caught a species for the first time, he asks you to measure three of them and let them go. What you take on is listed under Days in your journal, one at a time per region.',
   '곁을 지나는 사람도 가끔 그 이야기를 합니다. 설정 「놀이」의 「지나가는 말」에서 끌 수 있습니다.':
     'People passing by mention it now and then, too. Turn it off with "Passing remarks" in Settings, Play.',
   // 311차 — 산나물 캐기(299 — 본문 영문이 빠져 있었다) · 쑥(약초)

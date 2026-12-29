@@ -258,6 +258,9 @@ const LANDED_PULL_MPS = 6;
 
 // 어종 → 실사 픽셀 생선 이미지 텍스처 해소 (공용 모듈 — 인벤토리 폴백과 동일 소스)
 
+/** 마리 앞에 붙는 수 */
+const COUNT_KO = ['한', '두', '세', '네', '다섯'];
+
 export class FirstPersonFishingScene extends Phaser.Scene {
   private cfg!: FirstPersonFishingInit;
   private fpState: FpState = 'drift';
@@ -2716,6 +2719,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
       for (const x of school) {
         this.sessionCatch.push(`${x.nameKo} ${x.lengthCm}cm (${x.sex === 'M' ? '수컷' : '암컷'})`);
         this.catchMarks.set(x, GameState.addCaughtFish(x.speciesId, x.nameKo, x.lengthCm, x.weightG, 'rod', this.spotKind()));
+        TownNewsStore.noteCatch(this.cfg.region, x.speciesId, x.lengthCm, false);   // 413(2) 내기
         if (x === f) { const pe = fishPersonaOf(this.landedPers); if (pe) LedgerStore.persona(x.speciesId, pe.line); }   // 373 D 일지 한 줄
       }
       // 같이 물린 바늘의 미끼도 먹혔다(문 바늘은 챔질 때 이미 소모 · 반짝이 빈 바늘은 소모 없음)
@@ -2948,8 +2952,8 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         {
           label: '놓아주기', fill: 0x123a52, stroke: 0x5cd0ff, color: '#9fd0e4',
           // 198차 — 잘못 눌러 놓치지 않게 한 번 더 묻는다(사용자 지시)
-          onClick: () => this.confirmReleaseCatch(school, () => this.showPostDecisionPanel(
-            n > 1 ? `${n}마리를 모두 놓아주었다` : '놓아주었다', '#9fd0e4', fishTexture, imgScale, n)),
+          onClick: () => this.confirmReleaseCatch(school, (note) => this.showPostDecisionPanel(
+            [n > 1 ? `${n}마리를 모두 놓아주었다` : '놓아주었다', note].filter(Boolean).join('. '), '#9fd0e4', fishTexture, imgScale, n)),
         },
         ...(heavy ? [haulButton] : []),
     ];
@@ -2974,9 +2978,19 @@ export class FirstPersonFishingScene extends Phaser.Scene {
 
   /** 413 이번에 올라온 고기마다의 축하 표시(처음 만남 · 큰 고기 · 내 기록) */
   private readonly catchMarks = new WeakMap<SpawnedFish, CatchMark | null>();
-  /** 가져가기로 한 고기만 소식이 된다(놓아준 큰 고기는 2단계) */
+  /** 가져가기로 한 고기의 소식 */
   private spreadNews(kept: readonly SpawnedFish[]): void {
     for (const x of kept) TownNewsStore.add(this.catchMarks.get(x), this.spotKind());
+  }
+  /** 413(2) 살려서 놓아준 고기 — 큰 고기는 소식이 되고, 부탁받은 어종이면 한 마리로 센다. 재던 이야기를 돌려준다 */
+  private noteFreed(freed: readonly SpawnedFish[]): string {
+    let said = '';
+    for (const x of freed) {
+      TownNewsStore.add(this.catchMarks.get(x), this.spotKind(), true);
+      const r = TownNewsStore.noteCatch(this.cfg.region, x.speciesId, x.lengthCm, true);
+      if (r?.ask.kind === 'survey') said = r.state === 'done' ? '부탁받은 고기를 다 쟀다' : `부탁받은 고기를 ${COUNT_KO[r.ask.got - 1] ?? r.ask.got} 마리 쟀다`;
+    }
+    return said;
   }
   /** 기록지의 주인공 — 바늘에 걸린 고기 */
   private recordFish(school: SpawnedFish[]): SpawnedFish { return this.hookedFish && school.includes(this.hookedFish) ? this.hookedFish : school[0]; }
@@ -3027,6 +3041,12 @@ export class FirstPersonFishingScene extends Phaser.Scene {
     const m = this.catchMarks.get(f), stamp = catchStampOf(m);
     if (m && m.big > 0 && stamp !== 'big') rows.push({ label: '드묾', value: m.big === 2 ? '이만한 고기는 이백 마리에 하나' : '이만한 고기는 스무 마리에 하나' });
     if (m?.from !== undefined && stamp !== 'record') rows.push({ label: '내 기록', value: `${m.from.toFixed(1)} → ${f.lengthCm.toFixed(1)}cm` });
+    // 413(2) 맡은 부탁과 상관있는 고기
+    const asked = TownNewsStore.askFor(this.cfg.region, f.speciesId);
+    if (asked?.ask.kind === 'bet' && asked.state !== 'over') {
+      const short = asked.ask.goal - f.lengthCm;
+      rows.push({ label: '내기', value: short <= 0 ? `${asked.ask.goal}cm를 넘었다` : `${asked.ask.goal}cm에 ${Number(short.toFixed(1))}cm 모자라다` });
+    } else if (asked?.state === 'open') rows.push({ label: '부탁', value: `놓아주면 ${COUNT_KO[asked.ask.got] ?? asked.ask.got + 1} 마리째` });
     const pe = fishPersonaOf(this.persOf(f));
     if (pe) rows.push({ label: '성향', value: pe.line });
     const hp = hookPosOf(this.hposOf(f));
@@ -3057,14 +3077,14 @@ export class FirstPersonFishingScene extends Phaser.Scene {
   }
   /** 198차 — 방생 확인 창(이름·크기 목록 + 「방생하기」/「취소」) */
   private releaseConfirm: ConfirmDialog | null = null;
-  private confirmReleaseCatch(school: SpawnedFish[], onYes: () => void): void {
+  private confirmReleaseCatch(school: SpawnedFish[], onYes: (note: string) => void): void {
     if (this.releaseConfirm) return;
     const hurt = (x: SpawnedFish): string => x === this.hookedFish && this.landedGaffMark ? ' — 갸프 자국이 깊다' : this.hposOf(x) === 'throat' ? ' — 삼켰다' : '';
     const rows = school.map((x) => `${x.nameKo} ${x.lengthCm}cm${hurt(x)}`).join('\n');
     const weak = school.some((x) => hurt(x) !== '');   // 373 D 놓아줘도 살기 어렵다(삼킨 바늘 · 갸프 자국)
     const dlg = new ConfirmDialog(this,
       `${school.length > 1 ? `${school.length}마리를 모두` : '이 고기를'} 놓아줄까요?\n${rows}\n${weak ? '놓아줘도 살기 어렵다.\n' : ''}놓아준 고기는 되돌릴 수 없습니다.`,
-      () => { dlg.destroy(); this.releaseConfirm = null; TitleStore.bump('release', school.length); playRelease(); LedgerStore.released(school.length); onYes(); },
+      () => { dlg.destroy(); this.releaseConfirm = null; TitleStore.bump('release', school.length); playRelease(); LedgerStore.released(school.length); onYes(this.noteFreed(school.filter((x) => hurt(x) === ''))); },
       () => { dlg.destroy(); this.releaseConfirm = null; },
       { yes: '놓아주기', no: '취소', danger: true });
     this.add.existing(dlg);
@@ -3294,6 +3314,7 @@ export class FirstPersonFishingScene extends Phaser.Scene {
         this.sessionCatch.push(`${ef.nameKo} ${ef.lengthCm}cm`);
         const mark = GameState.addCaughtFish(ef.speciesId, ef.nameKo, ef.lengthCm, ef.weightG, 'rod', this.spotKind());
         if (where) TownNewsStore.add(mark, this.spotKind());
+        TownNewsStore.noteCatch(this.cfg.region, ef.speciesId, ef.lengthCm, false);
         if (baitItem) InventoryStore.consumeBaitNode(i);   // 해당 단 미끼 소모(두 미끼면 2개 · 남은 미끼가 있으면 다시 꿰어 둔다)
         extra.push(`${ef.nameKo} ${ef.lengthCm}cm${tag}`);
       }

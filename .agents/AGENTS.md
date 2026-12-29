@@ -327,7 +327,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-28 414 · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-29 413(2) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -351,6 +351,14 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 415(9) — 왼손 자리는 힘으로 정한다: 등살은 들지 않고 남는 살을 편 손으로 눌러 두세 번에 가르고(단계 `tear` 삭제), 껍질은 도마에 깔린 채 엄지 · 검지로 집어 왼쪽으로 당기며 칼은 지그재그로 민다.
 - 상세: [415(9)](../docs/wiki/03-WORKLOG/2026-12-29-415i-butchery-3d-grip-force.md) · [415(8)](../docs/wiki/03-WORKLOG/2026-12-29-415h-butchery-3d-three-piece.md) · [415(7)](../docs/wiki/03-WORKLOG/2026-12-29-415g-butchery-3d-plane-wrist.md) · [415(6)](../docs/wiki/03-WORKLOG/2026-12-29-415f-butchery-3d-fillet-act.md) · [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
 
+**이전 변경 (2026-12-29 413(2)차) — 주민 반응 2단계(내기 · 재고 놓아주기 · 소식 넷 · 평소 인사말)**
+
+- 소식을 들은 도현수가 크기로 내기를 걸고(상위 20 → 10 → 5%, 지면 한 단계 쉬워짐), 오세찬은 세 마리를 재고 놓아 달라고 부탁한다. 한 지역에 하나 · 끝나면 세 잠 쉰다.
+- 새 소식 넷 — 놓아준 큰 고기 · 공동작업 가장 좋은 등급 · 꽝 친 날 · 열 잠 만에 온 날. 뒤의 둘은 두 잠이면 식어 먼저 고른다.
+- 인물 45명 모두 평소 인사말이 있다(core `NpcIdleLines` — 새 인물을 더하면 한 줄 넣는다. 시험이 막는다).
+- 이기면 알려 주는 것은 게임에서 실제로 맞는 것(물때 → 바닥과 물층 → 미끼)이다. 지도 핀은 주지 않는다. 우호도 · 값은 움직이지 않는다.
+- 상세: [413(2) 워크로그](../docs/wiki/03-WORKLOG/2026-12-29-413b-town-asks.md).
+
 **이전 변경 (2026-12-28 414차) — 문은 문 앞에서만 · 자유 시점 카메라 · 수조 칸막이 · 소식 대사 다시 쓰기**
 
 - 집 · 보건소의 [F]는 벽 앞 · 문 폭 안에서만 잡힌다. 지붕에 가리는 칸에는 설치하지 못한다. 충돌은 이미 지붕 윤곽 넓이 그대로다(3,767채 비율 1.000).
@@ -358,10 +366,3 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 수조 칸막이를 빼면 한 통 열두 마리 · 90cm까지다(`AquariumState.open` — 뺀 동안 `side`는 뜻이 없다).
 - 소식 대사 61줄을 실제로 쓰는 말로 다시 썼다(STORY_SPEC §8-4 「실제로 입에서 나오는 말인가」).
 - 상세: [414 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-414-free-camera-divider.md).
-
-**이전 변경 (2026-12-28 413차) — 주민 반응 1단계(기록지 도장 · 소식 · 인사말 · 지나가는 말)**
-
-- 「주민 반응 시스템 기획안」 1단계. 낚은 고기가 「처음 만남」 · 큰 고기 · 내 기록이면 기록지에 도장 하나가 찍히고, 가져가면 항구에 소식이 된다.
-- 규칙은 core `TownNews`(날은 잠으로 센다), 대사는 `TownNewsLines`, 크기 기준은 `CatchRankTable`이다. 오라클의 크기 분포를 고치면 `tools/gen_catch_rank.mjs`를 다시 돌린다.
-- `addCaughtFish`가 축하 표시를 돌려준다. 정체를 숨긴 사람(`veil`)은 대사를 두 벌 둔다. 2 ~ 4단계는 사용자가 시작을 정한다.
-- 상세: [413 워크로그](../docs/wiki/03-WORKLOG/2026-12-28-413-town-news.md).

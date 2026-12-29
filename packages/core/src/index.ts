@@ -1260,6 +1260,12 @@ export type { TankBlock, TankNight } from './simulation/LiveTank.js';
 // 413 — 주민 반응 1단계: 크기 기준 · 기록지 도장 · 소식 장부 · 대사
 export { catchMark, catchStampOf, catchRankRow, sizeWordKo, type CatchMark, type CatchStamp } from './rules/CatchRank.js';
 export {
-  newTownNewsBook, readTownNewsBook, enterTown, newsOf, addNews, newsToTell, tellNews, streetNews, type TownNews, type TownNewsBook,
+  newTownNewsBook, readTownNewsBook, enterTown, newsOf, addNews, addDeed, noteCast, noteLanded, spokenFish, newsToTell, tellNews, streetNews, type TownNews, type TownNewsBook,
 } from './rules/TownNews.js';
 export { TOWN_NEWS_VOICES } from './db-schema/TownNewsLines.js';
+export {
+  newTownAskBook, readTownAskBook, offerAsk, answerAsk, noteAskCatch, closeAsk, askState, askSleepsLeft, askOfferLines, askRemindLines, askEndLine, fillAskLine, nextFishTip,
+  type TownAsk, type TownAskBook, type TownAskState,
+} from './rules/TownAsk.js';
+export { TOWN_ASKERS, type TownLine } from './db-schema/TownAskLines.js';
+export { NPC_IDLE } from './db-schema/NpcIdleLines.js';

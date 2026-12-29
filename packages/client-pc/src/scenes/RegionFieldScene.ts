@@ -5149,6 +5149,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.dismountBike();
       MultiplayerClient.setActivity('fishing');
       TitleStore.recordCast();   // 203차 — 새벽 첫 줄 · 출조 캐스팅
+      TownNewsStore.cast(this.region);   // 413(2) 꽝 친 날
       this.scene.pause();
       this.scene.launch('FirstPersonFishingScene', {
         zMaxM: hole.depthM,
@@ -5876,6 +5877,7 @@ export class RegionFieldScene extends Phaser.Scene {
       this.dismountBike();   // 낚시 진입 시 자동 하차
       MultiplayerClient.setActivity('fishing');   // 145차 — 이름표 옆 배지 + 밀어내기 제외
       TitleStore.recordCast();   // 203차 — 새벽 첫 줄 · 출조 캐스팅
+      TownNewsStore.cast(this.region);   // 413(2) 꽝 친 날
       return {
         zMaxM, castDistanceM, reefSeed, region: this.region, dataRegion: this.seamlessDef?.dataRegion, shoreKind, fieldEvent,   // 383 dataRegion = 조석 예보 · 지역 조류
         spotKind: this.standingSpotKind(),
@@ -8317,6 +8319,7 @@ export class RegionFieldScene extends Phaser.Scene {
     this.openPopup((close) => new CoopWorkPanel(this, (r) => { res = r; }, close), () => {
       const r = res as CoopWorkResult | null;
       if (!r || r.quit || !StoryStore.settlePlayJob(jobId, r)) return;
+      if (r.grade === 'good') TownNewsStore.addHandwork(job.regionId);   // 413(2)
       // 407 — 공동작업을 마치면 어촌계원이 잡어 피하는 배합을 일러 준다
       { const learned = learnChumRecipe('zako'); if (learned) this.time.delayedCall(1200, () => this.floatingHint(`배합 수첩 — 「${learned.nameKo}」`)); }
       this.time.delayedCall(140, () => this.openDialogue(job.npcId));

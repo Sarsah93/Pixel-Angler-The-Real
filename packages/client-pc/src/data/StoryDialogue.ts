@@ -7,6 +7,8 @@
  * 3톤 선택지(무뚝뚝/솔직/너스레)는 결과가 같고 호감도만 미세 차이(§5-1) — 지금은 표기만.
  */
 
+import { NPC_IDLE } from '@tra/core';
+
 export type Line = readonly [ko: string, en: string];
 
 export interface QuestDialogue {
@@ -22,21 +24,8 @@ export const TONE_CHOICES: Line[] = [
   ['제가 또 그런 건 잘하죠.', 'That happens to be my speciality.'],
 ];
 
-export const NPC_IDLE: Record<string, Line> = {
-  okseon: ['할 일 없으면 얼음이나 날라. 울 시간에.', 'If you\'ve nothing to do, haul ice. Instead of crying.'],
-  hyeonsu: ['굴러들어온 애가 아직도 있네.', 'The stray is still here.'],
-  coop: ['실습생은 공동작업 시간에 맞춰 오도록.', 'Trainees come on time for community work.'],
-  tak_mansu: ['대는 손에 맞아야 대다. 손을 보자.', 'A rod must fit the hand. Show me yours.'],
-  kang_ducheol: ['이 매듭이… 자꾸 풀리는데 말이지.', 'This knot… it keeps coming undone.'],
-  bae_nuri: ['낚으면 먹는다! 그게 우리 부 모토예요.', 'Catch it, eat it! That\'s our club motto.'],
-  baram: ['바람 부는 쪽으로 가면 돼.', 'Just go where the wind blows.'],
-  // 286차 — 서귀포 해녀 모녀
-  bu_sundeok: ['물질하는 사람한테 허리는 다라. 누워 있으니 바다가 더 멀어.', "For a diver, the back is everything. Lying here, the sea feels farther away."],
-  kang_haesol: ['물때표는 엄마보다 내가 더 잘 봐요. …그건 엄마도 알아요.', "I read the tide table better than Mom does. ...She knows it, too."],
-  // 254차 — N24 찌 가게 두 집
-  mun_pilgu: ['찌는 물에 세워 봐야 안다. 가게에서 들여다봐서는 몰라.', 'You only know a float once it\'s standing in the water. Peering at it in a shop tells you nothing.'],
-  cha_yeongbae: ['어서 와요. 찌는 잃어버리는 물건이니까, 싸고 잘 보이면 돼요.', 'Come on in. Floats are things you lose, so cheap and easy to see is what counts.'],
-};
+/** 평소 인사말 — 413(2)부터 core `db-schema/NpcIdleLines`(「…」만 하는 인물이 없는지 시험이 지킨다) */
+export { NPC_IDLE };
 
 /**
  * 214차 — 집에 있는 사람의 문을 두드렸을 때. [까닭] → 첫마디. 까닭: sleep(22~05시) · rest(일 끝나고) · dayoff(쉬는 날).

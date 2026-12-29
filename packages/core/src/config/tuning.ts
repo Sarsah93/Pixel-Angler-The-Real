@@ -1422,6 +1422,10 @@ export interface TuningConfig {
   townNews: {
     /** 이만큼 자고 나면 식는다 · 한 지역에 남는 장수 */
     coolSleeps: number; maxPerRegion: number;
+    /** 413(2) 그날의 인사(꽝 친 날 · 오랜만)가 식는 잠 · 이만큼 비우면 오랜만 · 이만큼 던지고 못 낚으면 꽝 */
+    softCoolSleeps: number; longAwaySleeps: number; blankCasts: number;
+    /** 413(2) 부탁 — 끝난 뒤 쉬는 잠 · 내기 기한(잠) · 재고 놓아주기 마릿수 · 기한(잠) · 바다 평판 */
+    askRestSleeps: number; betSleeps: number; surveyCount: number; surveySleeps: number; surveySeaRep: number;
     /** 지나가는 말 — 들어선 뒤 첫 마디까지(초) · 사이(초) · 한 번 들를 때 많아야 · 들리는 거리(px) */
     streetFirstSec: number; streetGapSec: number; streetMax: number; streetHearPx: number;
     /** 큰 고기를 들어 보이는 시간(초) */
@@ -2050,7 +2054,8 @@ export const TUNING: TuningConfig = {
     farmRentKrw: 5_000, farmRentDays: 30,
   },
   townNews: {
-    coolSleeps: 5, maxPerRegion: 3,
+    coolSleeps: 5, maxPerRegion: 3, softCoolSleeps: 2, longAwaySleeps: 10, blankCasts: 5,
+    askRestSleeps: 3, betSleeps: 3, surveyCount: 3, surveySleeps: 5, surveySeaRep: 1,
     streetFirstSec: 60, streetGapSec: 180, streetMax: 2, streetHearPx: 260,
     bigHoldSec: 4,
   },

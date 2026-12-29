@@ -4,17 +4,20 @@ import { getStoryNpc } from '../db-schema/StoryArcs.js';
 import { ORACLE_FISH_DB } from '../simulation/FishSpawningOracle.js';
 import { catchMark, catchRankRow, catchStampOf, sizeWordKo } from './CatchRank.js';
 import { playerAddressIssues } from './PlayerAddress.js';
-import { addNews, enterTown, fillNewsLine, newTownNewsBook, newsOf, newsToTell, readTownNewsBook, streetNews, tellNews, type TownNewsBook } from './TownNews.js';
+import { addNews, enterTown, fillNewsLine, newTownNewsBook, newsOf, newsToTell, readTownNewsBook, streetNews, tellNews, type FishNews, type TownNewsBook } from './TownNews.js';
 
 const R = 'gangwon_sokcho';
 const SIX = ['okseon', 'hyeonsu', 'kang_ducheol', 'tak_mansu', 'bae_nuri', 'baram'];
 const mark = (id: string, cm: number, prev?: number, count = prev === undefined ? 0 : 5) => catchMark(id, cm, R, prev, count)!;
 const put = (b: TownNewsBook, id: string, cm: number, day: number, prev?: number, out = SIX) => addNews(b, R, newsOf(mark(id, cm, prev), 'breakwater', day, out));
+const fishOf = (b: TownNewsBook): FishNews[] => b.towns[R].news.filter((n): n is FishNews => 'speciesId' in n);
 const say = (b: TownNewsBook, npcId: string, today: number, o: { veiled?: boolean; warm?: boolean } = {}) =>
   tellNews(b, { regionId: R, npcId, today, veiled: !!o.veiled, warm: !!o.warm });
-const allLines = (): { who: string; line: NewsLine }[] => [
-  ...Object.entries(TOWN_NEWS_VOICES).flatMap(([who, v]) => [...Object.values(v.lines).flat(), ...Object.values(v.veiled ?? {}).flat(), v.warm].map((line) => ({ who, line }))),
-  ...Object.values(STREET_NEWS_LINES).flat().map((line) => ({ who: 'street', line })),
+const DEEDS = ['handwork', 'blank', 'longtime'];
+const flat = (who: string, set: Readonly<Record<string, readonly NewsLine[]>>) => Object.entries(set).flatMap(([k, ls]) => ls.map((line) => ({ who, line, deed: DEEDS.includes(k) })));
+const allLines = (): { who: string; line: NewsLine; deed: boolean }[] => [
+  ...Object.entries(TOWN_NEWS_VOICES).flatMap(([who, v]) => [...flat(who, v.lines), ...flat(who, v.veiled ?? {}), { who, line: v.warm, deed: false }]),
+  ...flat('street', STREET_NEWS_LINES),
 ];
 
 describe('413 크기 기준 · 도장', () => {
@@ -68,7 +71,7 @@ describe('413 소식 장부', () => {
     const once = JSON.stringify(b);
     enterTown(b, R, 30);
     expect(JSON.stringify(b)).toBe(once);
-    expect(b.towns[R].news.map((n) => n.speciesId)).toEqual(['flatfish']);   // 오래 비우면 가장 센 한 장
+    expect(fishOf(b).map((n) => n.speciesId)).toEqual(['flatfish']);   // 오래 비우면 가장 센 한 장
     expect(say(b, 'okseon', 30)).not.toBeNull();
     enterTown(b, R, 35);
     expect(b.towns[R].news).toEqual([]);
@@ -84,13 +87,13 @@ describe('413 소식 장부', () => {
   it('석 장까지 — 약한 것부터 지우고, 같은 어종은 더 큰 것으로 바꾼다', () => {
     const b = newTownNewsBook();
     put(b, 'flatfish', 60, 10, 58); put(b, 'chub_mackerel', 34, 10); put(b, 'black_seabream', 55, 10, 40); put(b, 'flounder', 47, 10, 40);
-    expect(b.towns[R].news.map((n) => n.speciesId)).toEqual(['flounder', 'black_seabream', 'chub_mackerel']);
+    expect(fishOf(b).map((n) => n.speciesId)).toEqual(['flounder', 'black_seabream', 'chub_mackerel']);
     say(b, 'okseon', 10);
     put(b, 'flounder', 48, 11, 47);
-    expect(b.towns[R].news.filter((n) => n.speciesId === 'flounder').map((n) => n.lengthCm)).toEqual([48]);
+    expect(fishOf(b).filter((n) => n.speciesId === 'flounder').map((n) => n.lengthCm)).toEqual([48]);
     expect(b.towns[R].news[0].told).toEqual([]);
     put(b, 'flounder', 44, 11, 30);
-    expect(b.towns[R].news[0].lengthCm).toBe(48);
+    expect(fishOf(b)[0].lengthCm).toBe(48);
   });
   it('대사 틀은 다른 것을 다 쓴 뒤에야 다시 쓴다', () => {
     const b = newTownNewsBook(), said: string[] = [];
@@ -130,10 +133,11 @@ describe('413 대사', () => {
     for (const [id, v] of Object.entries(TOWN_NEWS_VOICES)) expect(!!v.veiled, id).toBe(!!getStoryNpc(id)?.veil);
   });
   it('모든 줄에 한국어와 영어가 있고, 어떤 고기를 넣어도 빈칸이 남지 않는다', () => {
-    for (const { who, line } of allLines()) {
+    for (const { who, line, deed } of allLines()) {
       expect(line.ko && line.en, who).toBeTruthy();
       expect(line.ko).not.toMatch(/ · /);
       expect(playerAddressIssues(line.ko), line.ko).toEqual([]);
+      if (deed) { expect(line.ko).not.toMatch(/\{(?!when\})/); continue; }
       for (const [id, cm, prev] of [['flatfish', 84, 72.1], ['blue_rockfish', 24, 23.8], ['bluefin_tuna', 213, 180]] as const) {
         const out = fillNewsLine(line, newsOf(mark(id, cm, prev), 'shore', 10, []), 12);
         expect(out.ko + out.en, line.ko).not.toMatch(/[{}()]|undefined|\b[Aa] (8\d |[aeio])|\b[Aa]n 7/);

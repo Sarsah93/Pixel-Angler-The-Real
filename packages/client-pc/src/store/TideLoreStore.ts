@@ -34,6 +34,14 @@ class TideLoreStoreImpl {
     return g;
   }
 
+  /** 413(2) — 들어서 알게 되었다(도현수 · 오세찬). 새로 알게 된 묶음을 돌려준다 */
+  learn(speciesId: string): TidePhasePrefGroup | null {
+    const g = tidePhasePrefGroupOf(speciesId);
+    if (!g || this.learned.has(g.id)) return null;
+    this.learned.add(g.id);
+    return g;
+  }
+
   /** 이 어종의 물때 기록을 알고 있나 */
   knows(speciesId: string): boolean {
     const g = tidePhasePrefGroupOf(speciesId);

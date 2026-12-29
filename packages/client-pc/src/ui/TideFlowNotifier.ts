@@ -89,6 +89,11 @@ export function queueTideLoreNote(noteKo: string): void {
   pending.push(`[물때 기록] ${noteKo}`);
 }
 
+/** 413(2) — 사람에게 들은 낚시 이야기 한 줄(대화창이 닫힌 뒤에도 지역 채널에 남는다) */
+export function queueHeardNote(line: string): void {
+  pending.push(`[들은 말] ${line}`);
+}
+
 /** 지금 물때 이름(스킬이 있을 때만 — 1인칭 수심 정보 줄) */
 export function tideSenseLabel(): string | null {
   if (!hasTideSense()) return null;

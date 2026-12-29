@@ -133,6 +133,7 @@
 | **바다마다 다른 크기**(오라클 `sizeBySea` · `fishSizeModeFor` — 참다랑어: 제주 · 남해 · 서해 50 ~ 125cm 평균 80 / 동해 · 울릉 130 ~ 270cm 평균 180) · **새 어종 3**(눈다랑어 · 황새치 · 청새치 — 어종군 `billfish` 4.5) | ✅ | **324** — [324](../03-WORKLOG/2026-11-13-324-big-game-tackle-carry-weight.md) |
 | **체급 싸움 보정**(순간 힘 `fightBurstMult` (기준 ÷ 체장)^1.5 — 참치류 110 · 새치류 170 · 방어류 120cm · 대응 몫 상한 `fightSubdueBonusCap` 100 × √(17 ÷ 풀) · 탈출 배수 `fightEscapeScale` · 안전대 하한 ≤ 릴 드랙 × 0.8 · 충격 임계 × √(줄 쪽 드랙 상한 ÷ 릴 드랙) · 큰 릴 회수 바닥 `reelFloorK`) | ✅ | **324** — 각본 손 111kg: 합사 12호 + 30000번 7 / 8 · 약 268초 |
 | **기록지 도장**(처음 만남 > 큰 고기 > 내 기록 하나만 · 도감 칸 [N] · 줄자 · 큰 고기는 4초 들어 보임 + 둘레 소리 1/4) · 크기 기준표 | ✅ | **413** — core `CatchRank` · `CatchRankTable`(`tools/gen_catch_rank.mjs`) · `fp3d/CatchStampArt.ts` · `addCaughtFish`가 표시를 돌려준다 |
+| 기록지 「내기」 · 「부탁」 줄 · 놓아준 뒤 한 줄(맡은 어종일 때만) | ✅ | **413(2)** — `TownNewsStore.askFor` · `noteFreed` |
 | **되살아남**(제압된 큰 고기가 끌려오다 다시 힘을 쓴다 — `secondWindCount`(풀 17 초과 · 1 ~ 3번) · `rollSecondWind`(제압 거리의 40 ~ 80% · 확률 0.9 · 0.65 · 0.4) · `FishFatigueModel.recover` 7% · `FightingPhase.revive`(대응 몫 −30 · 여 박기 · 횡이동) · 예고 0.8초(초릿대 · 글 · 소리)) | ✅ | **324** — 각본 손 111kg: 올린 판의 70% 이상에서 1 ~ 2번 · 한 번에 약 12초 · 랜딩 7 / 8 그대로 |
 | **줄 · 릴 · 바늘 한계**(권사량 `reelLineCapacityM` — 100m 미만이면 못 던짐 · 스풀 바닥(드랙 미끄럼으로 감긴 줄이 다 풀리면 0.8초 뒤 끊김) · 바늘 펴짐(`hookStrengthKgOf` 15 ~ 200kg · 0.6초) · 대 · 드랙 궁합 경고 `rodDragFit`) | ✅ | **324** |
 

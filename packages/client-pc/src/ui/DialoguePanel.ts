@@ -59,6 +59,8 @@ import { ensureFacePortrait } from './CharacterSprite.js';
 import { applyScreenFixed } from './DraggablePanel.js';
 import { t, getLocale } from '../i18n/I18n.js';
 import { TownNewsStore } from '../store/TownNewsStore.js';
+import { queueHeardNote, queueTideLoreNote } from './TideFlowNotifier.js';
+import { fillAskLine, TOWN_ASKERS, type TownAsk, type TownLine } from '@tra/core';
 import { applyPortraitMask, type PortraitMaskHandle } from './PortraitMask.js';
 import { PORTRAIT_LAYOUT } from './PortraitLayout.js';
 import { getDayJob, COOP_GO, dayJobSceneOf, type DayJobDef, type DayJobScene, type CoopLine, voiceOfNpc, paceSentences, quoteSpeech, SENTENCE_PAUSE_MS, particle, progressAskOf, PROGRESS_ASK_FALLBACK, fillPlayerName, GIFT_AGAIN_LINE, keeperOfNpc, PET_BREEDS, lateStoryOfNpc, waryNeighborLine, offerableScentJob, SCENT_JOBS, kstDayIndex, talksNear, type ProgressAskDef, type LateStoryDef, type ScentJobDef } from '@tra/core';
@@ -671,8 +673,10 @@ export class DialoguePanel extends DraggablePanel {
     } else if (greet && at && at !== 'inside') {
       paras.push(DOOR_NARR[at][0], `"${doorLineOf(this.npcId, at)[0]}"`);
     } else if (greet) {
+      // 413(2) — 맡은 부탁의 날이 지났으면 그 말부터
+      const past = TownNewsStore.askOf(this.npcId, this.regionId)?.state === 'over' ? TownNewsStore.close(this.regionId) : null;
       // 413 — 들은 소식이 있으면 첫마디가 그 이야기다(한 사람이 한 소식에 한 번). 끝낼 의뢰가 있으면 그쪽이 먼저
-      const news = completable.length ? null : TownNewsStore.greet(this.npcId, this.regionId);
+      const news = past?.lines[0] ?? (completable.length ? null : TownNewsStore.greet(this.npcId, this.regionId));
       if (news) GameState.markDirty();
       const [ko] = NPC_IDLE[this.npcId] ?? (['…', '…'] as const);
       paras.push(`"${news ? news[getLocale() === 'en' ? 'en' : 'ko'] : ko}"`);
@@ -733,6 +737,8 @@ export class DialoguePanel extends DraggablePanel {
     if (late) rows.push({ label: '무슨 일 있으세요?', hint: '사연', action: () => this.enterLateStory(late) });
     // 368차 — 냄새 일감: 이 사람이 잃은 물건(강아지가 온 지 이틀 뒤부터 · 하나씩) · 찾아 온 물건 돌려주기
     for (const r of this.scentJobRows()) rows.push(r);
+    // 413(2) — 소식을 듣고 꺼내는 부탁(도현수의 내기 · 오세찬의 재고 놓아주기). 자다 깬 사람 · 끝낼 의뢰가 있을 때는 꺼내지 않는다
+    if (at !== 'sleep' && !completable.length) for (const r of this.askRows()) rows.push(r);
     // 366차 — 맡아 주는 이웃(탁새벽네 · 해녀 모녀): 이동장에 넣어 온 아이를 맡기고, 맡긴 아이를 데려간다
     const keeper = keeperOfNpc(this.npcId);
     if (keeper) {
@@ -915,6 +921,54 @@ export class DialoguePanel extends DraggablePanel {
     GameState.markDirty();
     this.scene.events.emit('inventory-changed');
     this.play([{ cue: 'line', who: this.npcId, text: DialoguePanel.quote(j.thanksKo) }], [this.backRow(), this.exitRow()], true);
+  }
+
+  // ═══════════ 413(2) 소식을 듣고 꺼내는 부탁 ═══════════
+  private townText(l: TownLine): string { return getLocale() === 'en' ? l.en : l.ko; }
+  private townSay(lines: readonly TownLine[], rows: ChoiceRow[]): void {
+    this.play(lines.map((l) => ({ cue: 'line' as const, who: this.npcId, text: DialoguePanel.quote(this.townText(l)) })), rows, true);
+  }
+
+  private askRows(): ChoiceRow[] {
+    const asker = TOWN_ASKERS[this.npcId];
+    if (!asker) return [];
+    const cur = TownNewsStore.askOf(this.npcId, this.regionId);
+    if (cur) {
+      const row = cur.state === 'done' ? asker.rows.done : asker.rows.open;
+      return [{ label: this.townText(fillAskLine(row, cur.ask, StoryStore.storyDay)), action: () => (cur.state === 'open' ? this.remindAsk(cur.ask) : this.finishAsk()) }];
+    }
+    const made = TownNewsStore.offer(this.npcId, this.regionId);
+    return made ? [{ label: this.townText(asker.rows.offer), hint: this.townText(asker.rows.hint), action: () => this.enterAskOffer(made) }] : [];
+  }
+
+  private enterAskOffer(made: NonNullable<ReturnType<typeof TownNewsStore.offer>>): void {
+    const asker = TOWN_ASKERS[this.npcId];
+    const answer = (yes: boolean) => (): void => {
+      TownNewsStore.answer(made.offer, yes);
+      GameState.markDirty();
+      this.townSay([yes ? asker.accepted : asker.declined], [this.backRow(), this.exitRow()]);
+    };
+    this.townSay(made.lines, [
+      { label: this.townText(asker.answers.yes), action: answer(true) },
+      { label: this.townText(asker.answers.no), action: answer(false) },
+    ]);
+  }
+
+  private remindAsk(ask: TownAsk): void {
+    this.townSay(TownNewsStore.remind(ask), [
+      { label: this.townText(TOWN_ASKERS[this.npcId].answers.quit), action: () => this.finishAsk() },
+      this.backRow(), this.exitRow(),
+    ]);
+  }
+
+  /** 다 했다 · 날이 지났다 · 그만둔다 — 알려 준 것은 지역 채널에도 남는다 */
+  private finishAsk(): void {
+    const end = TownNewsStore.close(this.regionId);
+    if (!end) { this.enterMenu(false); return; }
+    if (end.tip?.tideNoteKo) queueTideLoreNote(end.tip.tideNoteKo);
+    else if (end.tip) queueHeardNote(this.townText(end.tip.line));
+    GameState.markDirty();
+    this.townSay(end.lines, [this.backRow(), this.exitRow()]);
   }
 
   // ═══════════ 366차 맡기기 ═══════════

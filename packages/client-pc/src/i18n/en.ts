@@ -947,6 +947,7 @@ export const EN_DICT: Record<string, string> = {
   '수첩': 'Notebook', '일지 — 수첩': 'Journal — Notebook',
   '아직 알게 된 것이 없다. 사람들에게 말을 걸어 보자.': 'Nothing learned yet. Try talking to people.',
   '아직 누구에게도 물어보지 않았다.': 'I have not asked anyone about this yet.',
+  '내기': 'Bet', '부탁': 'Favor', '말하러 가기': 'Go tell them', '날이 지남': 'Out of time', '부탁받은 고기를 다 쟀다': 'All three measured',
   '앞으로': 'Coming up', '실습 기한': 'Trainee deadline', '목록 보기': 'View list',
   '정해진 때가 있는 일이 없다.': 'Nothing with a set date.', '아직 지난 하루가 없다.': 'No past days yet.',
   '잠으로 마침': 'ended with sleep', '새벽 4시를 넘김': 'ran past 4 AM', '±0원': '±₩0',
@@ -1191,6 +1192,14 @@ export const EN_RULES: Rule[] = [
   [/^「맡겨 둔 물건 (\d+)건은 그때 올라가요\. 경매 전에 도로 가져가려면 창구로 가요\.」$/, (m) => `"Your ${m[1]} lot${m[1] === '1' ? '' : 's'} left here go${m[1] === '1' ? 'es' : ''} up then. To take ${m[1] === '1' ? 'it' : 'them'} back before the auction, go to the window."`],
   // 214차 — 나날 · 맡긴 물건
   [/^이야기 (\d+)번째$/, 'Story #$1'], [/^이야기 (\d+)번째까지$/, 'until Story #$1'],
+  // 413(2) 맡은 부탁 — 일지 「앞으로」 · 기록지
+  [/^(.+)[과와] 한 내기$/, (m, tr) => `Bet with ${tr(m[1])}`], [/^(.+)의 부탁$/, (m, tr) => `A favor for ${tr(m[1])}`],
+  [/^(.+)에서 (.+) (\d+)cm 넘기$/, (m, tr) => `${tr(m[1])}: ${tr(m[2])} over ${m[3]} cm`],
+  [/^(.+)에서 (.+) 재고 놓아주기, (\d+)마리 중 (\d+)마리$/, (m, tr) => `${tr(m[1])}: measure and release ${tr(m[2])}, ${m[4]} of ${m[3]}`],
+  [/^(\d+)cm를 넘었다$/, 'Over $1 cm'], [/^(\d+)cm에 ([\d.]+)cm 모자라다$/, '$2 cm short of $1 cm'],
+  [/^놓아주면 (한|두|세) 마리째$/, (m) => `Let it go for number ${{ 한: 1, 두: 2, 세: 3 }[m[1] as '한' | '두' | '세']}`],
+  [/^(.*놓아주었다)\. (부탁받은 고기를 .+)$/, (m, tr) => `${tr(m[1])}. ${tr(m[2])}`],
+  [/^부탁받은 고기를 (한|두) 마리 쟀다$/, (m) => `Measured ${m[1] === '한' ? 'one' : 'two'} of the three`],
   [/^잠 (\d+)번 남음$/, '$1 sleeps left'], [/^(\d+)번 지남$/, '$1 past'], [/^(\d+)번 밀림$/, '$1 overdue'],
   [/^어획 (\d+)$/, 'catch $1'], [/^외 (\d+)건$/, '+$1 more'],
   [/^위판장에 맡긴 물건 (\d+)개$/, '$1 item(s) left at the auction hall'],

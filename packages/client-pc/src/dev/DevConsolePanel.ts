@@ -39,7 +39,7 @@ import { HomeStore } from '../store/HomeStore.js';
 import { PET_ITEMS } from '../data/PetItems.js';   // 365차
 import { FarmStore } from '../store/FarmStore.js';   // 368차
 import { TownNewsStore } from '../store/TownNewsStore.js';   // 413차
-import { catchMark } from '@tra/core';
+import { catchMark, TUNING } from '@tra/core';
 import { SCENT_JOBS } from '@tra/core';
 
 let mounted = false;
@@ -461,6 +461,12 @@ function buildTownNewsSection(box: HTMLElement): void {
   btn('큰 고기 (광어 75cm)', () => { TownNewsStore.add(catchMark('flatfish', 75, region, 60, 5), 'breakwater'); return '올림'; });
   btn('처음 (고등어 36cm)', () => { TownNewsStore.add(catchMark('chub_mackerel', 36, region, undefined, 0), 'shore'); return '올림'; });
   btn('내 기록 (감성돔 45cm)', () => { TownNewsStore.add(catchMark('black_seabream', 45, region, 41, 5), 'breakwater'); return '올림'; });
+  btn('놓아준 큰 고기 (농어 85cm)', () => { TownNewsStore.add(catchMark('sea_bass', 85, region, 60, 5), 'breakwater', true); return '올림'; });
+  btn('공동작업 잘함', () => { TownNewsStore.addHandwork(region); return '올림'; });
+  btn('꽝 친 날', () => { for (let i = 0; i < TUNING.townNews.blankCasts; i++) TownNewsStore.cast(region); return '올림'; });
+  btn('맡은 부탁 채우기', () => (TownNewsStore.devFillAsk(region) ? '채움' : '맡은 부탁이 없다'));
+  btn('부탁 쉬는 날 지우기', () => { TownNewsStore.devSkipRest(); return '지움'; });
+  btn('열 잠 비우기', () => { for (let i = 0; i < TUNING.townNews.longAwaySleeps; i++) StoryStore.advanceDay(); TownNewsStore.enter(region); return '돌아왔다'; });
   btn('한 잠 넘기기', () => { const d = StoryStore.advanceDay(); TownNewsStore.enter(region); return `이야기 ${d}일`; });
   btn('지나가는 말 바로', () => { DevHooks.townTalkNow?.(); return DevHooks.townTalkNow ? '곧 나온다' : '필드에서만'; });
 }

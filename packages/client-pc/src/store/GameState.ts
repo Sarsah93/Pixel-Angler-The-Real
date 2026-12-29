@@ -34,7 +34,7 @@ import type {
   CaughtFishRecord,
 } from '@tra/core';
 import type { CoinReason } from '@tra/core';
-import { catchMark, type CatchMark, type TownNewsBook, type WorldObjectState, type CatchMethod, type StorySpotKind } from '@tra/core';
+import { catchMark, type CatchMark, type WorldObjectState, type CatchMethod, type StorySpotKind } from '@tra/core';
 import { type CharConfig, type CharSex, defaultAppearance, starterOutfit, PLAYER_CANON_AGE, playerAgeOf } from '@tra/core';
 import {   // 305차 — 홈타운 소유 · 머무는 집
   HOMETOWN_REGION_ID, newHomeId, isHomeId, hometownAllows, claimHometownOwner, resolveHometownStay,
@@ -88,7 +88,7 @@ import { EnvironmentStore } from './EnvironmentStore.js';
 import { ExternalDataStore } from './ExternalDataStore.js';
 import { CoolerStore, CoolerSaveState } from './CoolerStore.js';
 import { LiveTankStore, type LiveTankSaveState } from './LiveTankStore.js';
-import { TownNewsStore } from './TownNewsStore.js';
+import { TownNewsStore, type TownNewsSave } from './TownNewsStore.js';
 import { LiveWellStore, type LiveWellSaveState } from './LiveWellStore.js';   // 410
 import { GroundItemStore, type GroundItemSaveState } from './GroundItemStore.js';
 import { InventoryStore, InventorySaveState, setFreshnessMult, CATEGORY_LABEL, type InvCategory, type InvItem } from './InventoryStore.js';
@@ -265,7 +265,7 @@ interface SaveData {
   /** 412 — 마당 보관 수조 */
   liveTanks?: LiveTankSaveState;
   /** 413 — 주민 소식 장부(없으면 빈 장부) */
-  townNews?: TownNewsBook;
+  townNews?: TownNewsSave;
   /** 인벤토리 상태 (아이템/퀵슬롯/채비/편대/루어 모드) — 신선도는 lazy refresh로 실경과 반영 */
   inventoryStore?: InventorySaveState;
   /** 집 냉장고 보관 (냉동고 8칸 + 냉장고 16칸) */
@@ -819,6 +819,7 @@ export class GameStateManager {
       baitUsed: tackleSnapshot.bait.name,
     };
 
+    TownNewsStore.landed(this.currentRegionId);   // 413(2) 오늘은 꽝이 아니다
     this.player.inventory.livewell.push(record);
     this.player.caughtFishHistory.push(record);
 
@@ -908,6 +909,7 @@ export class GameStateManager {
     const fish = getFishById(speciesId);
     const avgCm = fish ? (fish.avgSizeRangeCm[0] + fish.avgSizeRangeCm[1]) / 2 : undefined;
     StoryStore.event({ kind: 'release', speciesId, lengthCm });
+    TownNewsStore.landed(this.currentRegionId);
     KarmaStore.add('release_small');   // 356 C — 작은 고기 · 알밴 고기를 놓아줌
     LedgerStore.fish({ speciesId, nameKo: fish?.nameKo ?? speciesId, lengthCm, weightG: 0, fate: 'lawful' });   // 211차
     return this.grantXp(catchXp(fish?.rarity ?? 'common', lengthCm, avgCm) * TUNING.xp.lawfulReleaseMult);

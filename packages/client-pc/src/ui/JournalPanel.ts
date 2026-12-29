@@ -32,6 +32,7 @@ import { GUIDE_NAMES as JOURNAL_GUIDE_NAMES } from '../data/QuestGuideNames.js';
 import { actionStepGuide } from '../data/ActionGuide.js';
 import { DraggablePanel, applyScreenFixed, restoreHandCursor } from './DraggablePanel.js';
 import { StoryStore } from '../store/StoryStore.js';
+import { TownNewsStore } from '../store/TownNewsStore.js';
 import { GAME_WIDTH, GAME_HEIGHT } from '../PhaserConfig.js';
 import { clampTextWidth, enforceTextBounds } from './TextFit.js';
 import { ensureFacePortrait } from './CharacterSprite.js';
@@ -45,7 +46,7 @@ import { getLocale, t } from '../i18n/I18n.js';
 import { maybeStartTour, type TourOptions } from './GuideTour.js';
 import { LedgerStore } from '../store/LedgerStore.js';
 import { ConsignQueue } from '../store/ConsignQueue.js';
-import { kstYmd, fillPlayerName, particle, GIFT_REACTION_LABEL, upcomingFestivals, festivalPeriodLabel, isRegionOpenAtChapter, regionalPlotOffer, plotRentStage, plotRentDryAtMs, plotRentSeizeAtMs, type DayLedgerPage, type InquiryTopicDef } from '@tra/core';
+import { getRegionById, spokenFish, kstYmd, fillPlayerName, particle, GIFT_REACTION_LABEL, upcomingFestivals, festivalPeriodLabel, isRegionOpenAtChapter, regionalPlotOffer, plotRentStage, plotRentDryAtMs, plotRentSeizeAtMs, type DayLedgerPage, type InquiryTopicDef } from '@tra/core';
 import { RegionalPlotStore } from '../store/RegionalPlotStore.js';   // 403차 — 빌린 밭 사용료
 import { festivalNow } from '../data/FestivalClock.js';   // 298차 — 축제
 import { isAllRegionsOpen } from '../dev/DevMode.js';
@@ -873,6 +874,16 @@ export class JournalPanel extends DraggablePanel {
         : stage === 'locked'
           ? { name: `${offer.nurseryKo} 밭 사용료`, sub: `물 끊기기까지 ${daysTo(plotRentDryAtMs(c))}일`, right: '밀림', color: '#ff8a7a' }
           : { name: `${offer.nurseryKo} 밭 사용료`, sub: `밭을 거둬 가기까지 ${daysTo(plotRentSeizeAtMs(c))}일`, right: '물 끊김', color: '#ff8a7a' });
+    }
+    // 413(2) — 맡은 부탁(도현수의 내기 · 오세찬의 재고 놓아주기)
+    for (const { ask, state, left: sleeps } of TownNewsStore.openAsks()) {
+      const who = getStoryNpc(ask.npcId)?.nameKo ?? '', fish = spokenFish(ask.speciesId).ko, at = getRegionById(ask.regionId)?.nameKo ?? '';
+      ahead.push({
+        name: ask.kind === 'bet' ? `${who}${particle(who, '과', '와')} 한 내기` : `${who}의 부탁`,
+        sub: ask.kind === 'bet' ? `${at}에서 ${fish} ${ask.goal}cm 넘기` : `${at}에서 ${fish} 재고 놓아주기, ${ask.goal}마리 중 ${ask.got}마리`,
+        right: state === 'done' ? '말하러 가기' : state === 'over' ? '날이 지남' : `잠 ${sleeps}번 남음`,
+        color: state === 'done' ? C_GOLD : state === 'over' ? '#ff8a7a' : sleeps <= 1 ? C_ACT : C_TEXT,
+      });
     }
     const pend = ConsignQueue.pending;
     if (pend.length) {
