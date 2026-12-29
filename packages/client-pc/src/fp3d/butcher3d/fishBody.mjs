@@ -7,7 +7,7 @@
  * 화면과 손 · 칼이 같은 자리를 써야 하므로 휨 식은 셰이더(`bendU` · `foldU`)와 JS(`deform` · `unfold`)에 똑같이 둔다 — 한쪽을 고치면 다른 쪽도 고친다.
  */
 import { NX, XMAX, X_TAIL, X_VENT, GLSL_SHAPE, GLSL_FLESH, P, at, profileTexture, surfZ, cavZ, boneZ, yTop, yBot, spineY, spineR, clamp, lerp, smooth } from './fishAnatomy.mjs';
-import { GLSL_SKIN, FINS, finGeometry, finPoints, foldRays, skinTextures } from './fishSkin.mjs';
+import { GLSL_SKIN, FINS, finGeometry, foldRays, skinTextures } from './fishSkin.mjs';
 
 const NV = 128, NY = 64, Y0 = -6, Y1 = 7, BEND = 1.6, LAY = 0.0105, LAY_X = 17;
 const ix = (x) => clamp(Math.round(x / XMAX * (NX - 1)), 0, NX - 1), xOf = (i) => i / (NX - 1) * XMAX, yOf = (j) => lerp(Y0, Y1, j / (NY - 1));
@@ -134,12 +134,11 @@ export function createFishBody(THREE) {
   mesh(bot, M.skinL, carcass); mesh(top, M.skinT, carcass); mesh(inner, M.inL, carcass); mesh(sheet, M.crL, carcass); const stub = mesh(sheet, M.taL, carcass); stub.visible = false;
   mesh(top, M.skinH, head); mesh(bot, M.skinH, head); mesh(sheet, M.crH, head);
   for (const k of ['dorsal', 'anal', 'caudal']) mesh(finGeometry(THREE, FINS[k], (x, y, s, u) => [x, y, (k === 'caudal' ? Math.sin(u * 0.9) : Math.sin(u * 1.7)) * 0.05 * s]), M.finL, carcass);
-  // 가슴 · 배지느러미 — 머리 쪽에 붙는다(칼은 그 뒤로 지난다). 껍질을 타고 눕고, 젖히는 동안만 뜬다
-  let finK = 0; const headFins = [1, -1].flatMap((s) => [
-    { rays: FINS.pectoral, to: Math.PI + 0.12, spread: 0.24, put: (x, y, t) => [x, y, s * (surfZ(Math.max(0.4, x), y) + 0.04 + 0.1 * Math.sin(t * 2.6) + t * 2.6 * Math.sin(finK * Math.PI))] },
-    { rays: FINS.pelvic, to: Math.PI - 0.1, spread: 0.12, put: (x, y, t) => [x, lerp(y, Math.min(y, yBot(x) + 0.12), finK), s * (0.45 + t * lerp(0.7, 0.25, finK))] }]).map((f) => ({ ...f, geo: mesh(finGeometry(THREE, f.rays, f.put), M.finH, head).geometry }));
-  /** 머리 지느러미를 접는 몫(0 쉼 ~ 1 주둥이 쪽으로 젖혀 눌림) */
-  function foldFins(k) { if (k === finK) return; finK = k; for (const f of headFins) { finPoints(foldRays(f.rays, k, f.to, f.spread), f.put, f.geo.attributes.position.array); f.geo.attributes.position.needsUpdate = true; f.geo.computeVertexNormals(); } }
+  // 가슴 · 배지느러미 — 머리 쪽에 붙는다. 처음부터 주둥이 쪽으로 젖혀 껍질을 타고 눕혀 둔다(왼손이 누르는 쪽 · 칼은 그 뒤로 지난다)
+  for (const s of [1, -1]) {
+    mesh(finGeometry(THREE, foldRays(FINS.pectoral, Math.PI + 0.12, 0.24), (x, y, t) => [x, y, s * (surfZ(Math.max(0.4, x), y) + 0.04 + 0.1 * Math.sin(t * 2.6))]), M.finH, head);
+    mesh(finGeometry(THREE, foldRays(FINS.pelvic, Math.PI - 0.1, 0.12), (x, y, t) => [x, Math.min(y, yBot(x) + 0.12), s * (0.45 + t * 0.25)]), M.finH, head);
+  }
   // 눈
   const eyeM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, map: (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#15161a'; g.fillRect(0, 0, 256, 256); const r = g.createRadialGradient(128, 128, 40, 128, 128, 104); r.addColorStop(0, '#6a5120'); r.addColorStop(0.35, '#c39a3e'); r.addColorStop(0.8, '#8c6c2c'); r.addColorStop(1, '#22201c'); g.fillStyle = r; g.beginPath(); g.arc(128, 128, 106, 0, 7); g.fill(); g.fillStyle = '#050608'; g.beginPath(); g.ellipse(124, 128, 52, 50, 0, 0, 7); g.fill(); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t; })() });
   for (const s of [1, -1]) { const g = new THREE.SphereGeometry(0.92, 40, 20, 0, 7, 0, 1.25), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 1.84, 0.5 + p.getZ(i) / 1.84); const e = new THREE.Mesh(g, eyeM); e.rotation.x = s * Math.PI / 2; e.scale.y = 0.42; e.position.set(4.4, 1.6, s * (surfZ(4.4, 1.6) - 0.16)); const tilt = new THREE.Group(); tilt.add(e); head.add(tilt); e.castShadow = false; e.receiveShadow = true; }
@@ -208,7 +207,7 @@ export function createFishBody(THREE) {
   }
   reset(); sync();
   return {
-    group, head, upper, carcass, foldFins, stub, U, S, sync, wedge, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
+    group, head, upper, carcass, stub, U, S, sync, wedge, bend, deform, unfold, reset, ix, xOf, yOf, yv, NX, NV, NY,
     mark: (k) => { if (k === 'H') dirtyH = true; else if (k === 'head') dirtyHead = true; else dirtyKid = true; },
     yIndex: (y) => clamp((y - Y0) / (Y1 - Y0) * (NY - 1), 0, NY - 1),
   };

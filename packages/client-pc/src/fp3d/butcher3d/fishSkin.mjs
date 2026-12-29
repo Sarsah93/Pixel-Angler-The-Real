@@ -76,11 +76,11 @@ export const FINS = {
   pectoral: fan(14, (t) => [10.35 + t * 0.35, lerp(0.35, -1.1, t), lerp(18.6, 12.4, t ** 0.75), lerp(0.55, -2.9, t ** 0.8), false]),
   pelvic: fan(7, (t, i) => [lerp(10.7, 11.5, t), yBot(11) + 0.15, lerp(14.2, 12.6, t), lerp(-7.2, -6.2, t), i === 0]),
 };
-/** 머리에 붙은 지느러미를 접는다(k 0 쉼 ~ 1 접힘) — 줄기를 부채 접듯 모아 뿌리에서 주둥이 쪽(to rad)으로 젖힌다. 실제로 이렇게 젖혀 눌러 두고 그 뒤를 자른다 */
-export const foldRays = (rays, k, to, spread) => rays.map((r, i) => { const dx = r[2] - r[0], dy = r[3] - r[1], l = Math.hypot(dx, dy), a = lerp(Math.atan2(dy, dx), to + (0.5 - i / (rays.length - 1)) * spread, k); const m = (rays[0][1] + rays[rays.length - 1][1]) / 2, t = i / (rays.length - 1) * 2 - 1, x = r[0] + 0.45 * k * (1 - t * t), y = lerp(r[1], m, 0.3 * k); return [x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, r[4]]; });
+/** 머리에 붙은 지느러미를 젖힌다 — 줄기를 부채 접듯 모아 뿌리에서 주둥이 쪽(to rad)으로 눕힌다. 실제로 이렇게 젖혀 눌러 두고 그 뒤를 자른다 */
+export const foldRays = (rays, to, spread) => rays.map((r, i) => { const t = i / (rays.length - 1), l = Math.hypot(r[2] - r[0], r[3] - r[1]), a = to + (0.5 - t) * spread, x = r[0] + 0.45 * (1 - (t * 2 - 1) ** 2), y = lerp(r[1], (rays[0][1] + rays[rays.length - 1][1]) / 2, 0.3); return [x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, r[4]]; });
 const FK = 4, FV = 10;
 /** 지느러미 격자의 점 자리(줄기 사이 FK칸 · 높이 FV칸) */
-export function finPoints(rays, put, out) {
+function finPoints(rays, put, out) {
   const n = (rays.length - 1) * FK + 1;
   for (let i = 0, o = 0; i < n; i++) {
     const u = i / FK, a = Math.min(rays.length - 2, Math.floor(u)), t = u - a, r = [0, 1, 2, 3].map((q) => lerp(rays[a][q], rays[a + 1][q], t));
