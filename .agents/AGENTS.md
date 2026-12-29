@@ -348,7 +348,8 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 415(6) — 한 면을 뜬 뒤가 이어진다: 등살 가르기 · 떼기 → 지아이 떼기 → 꼬리 손잡이 → 껍질 벗기기 → 회 17점(`filletAct.mjs` · `fleshPiece.mjs`). 살 조각은 언제나 왼손이 옮긴다.
 - 415(7) — 칼과 절단면은 한 평면(`headPlane`) · 벌어진 살은 버틴다 · 배쪽 뜨기는 뱃살 끝부터 · 팔은 어깨에서 풀어 손목이 꺾이지 않는다(`handRig.reach`).
 - 415(8) — 손으로 뒤집어 뒷면을 등쪽부터 뜬다 · 갈빗대와 막을 저며 낸다 · 둘째 장은 거울로 뒤집힌 짝(`E.second`) · 내장 자리는 뼈와 필렛이 `WALL` 한 표 · 들린 살은 `stiffen` · 회 써는 소리 `sashimi_slice`(게임에도).
-- 상세: [415(8)](../docs/wiki/03-WORKLOG/2026-12-29-415h-butchery-3d-three-piece.md) · [415(7)](../docs/wiki/03-WORKLOG/2026-12-29-415g-butchery-3d-plane-wrist.md) · [415(6)](../docs/wiki/03-WORKLOG/2026-12-29-415f-butchery-3d-fillet-act.md) · [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
+- 415(9) — 왼손 자리는 힘으로 정한다: 등살은 들지 않고 남는 살을 편 손으로 눌러 두세 번에 가르고(단계 `tear` 삭제), 껍질은 도마에 깔린 채 엄지 · 검지로 집어 왼쪽으로 당기며 칼은 지그재그로 민다.
+- 상세: [415(9)](../docs/wiki/03-WORKLOG/2026-12-29-415i-butchery-3d-grip-force.md) · [415(8)](../docs/wiki/03-WORKLOG/2026-12-29-415h-butchery-3d-three-piece.md) · [415(7)](../docs/wiki/03-WORKLOG/2026-12-29-415g-butchery-3d-plane-wrist.md) · [415(6)](../docs/wiki/03-WORKLOG/2026-12-29-415f-butchery-3d-fillet-act.md) · [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
 
 **이전 변경 (2026-12-28 414차) — 문은 문 앞에서만 · 자유 시점 카메라 · 수조 칸막이 · 소식 대사 다시 쓰기**
 
