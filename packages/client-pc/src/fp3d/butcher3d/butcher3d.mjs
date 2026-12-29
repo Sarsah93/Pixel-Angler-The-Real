@@ -1,0 +1,311 @@
+/**
+ * @file butcher3d.mjs
+ * @description 415 손질 3D 엔진 — 감성돔 한 마리를 머리 따기 · 배 가르기 · 한 면 뜨기까지. 화면 글 · 단추는 밖(onState)이 그린다.
+ *
+ * 칼 자세는 삼장뜨기 그대로다 — 오른손등이 위, 칼끝은 왼쪽 안으로 비스듬히, 왼쪽 → 오른쪽으로 당겨 긋는다.
+ *   배쪽 = 머리에서 꼬리로 · 등쪽 = 돌려 놓고 꼬리에서 머리로. 왼손은 칼이 지나간 뒤를 따라가며 살을 든다.
+ * 자리: 몸(fish) 자리 = fishAnatomy · 세상 = 도마 위 cm(x 오른쪽 · y 위 · z 손질하는 사람 쪽).
+ */
+import { X_TAIL, X_VENT, RIB_GAP, surfZ, boneZ, cavZ, yTop, yBot, spineY, spineR, jointDist, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
+import { createFishBody, HEAD_LINE, layZ } from './fishBody.mjs';
+import { createKnife, BLADE } from './knifeModel.mjs';
+import { createHand, POSE } from './handRig.mjs';
+import { createStage } from './scene.mjs';
+import { createOrgans } from './organs.mjs';
+import { createCutSound } from './cutSound.mjs';
+
+export const STAGES = [
+  { id: 'head1', ch: 0, name: '머리 앞면', cue: '아가미 뒤로 당겨 긋기' }, { id: 'head2', ch: 0, name: '머리 뒷면', cue: '뒷면도 똑같이' }, { id: 'spine', ch: 0, name: '등뼈 끊기', cue: '꾹 누르기', hold: 1 },
+  { id: 'belly', ch: 1, name: '배 가르기', cue: '얕게, 항문까지' }, { id: 'gut', ch: 1, name: '내장 빼기', cue: '잡고 당기기' }, { id: 'rinse', ch: 1, name: '핏줄 씻기', cue: '등뼈 밑을 문지르기' },
+  { id: 'back', ch: 2, name: '등쪽 뜨기', cue: '지느러미 위로, 뼈를 타고' }, { id: 'side', ch: 2, name: '배쪽 뜨기', cue: '갈빗대 뿌리를 끊으며 꼬리까지' }, { id: 'lift', ch: 2, name: '살 떼기', cue: '' }, { id: 'done', ch: 3, name: '다 떴다', cue: '' }];
+const PASS_D = 1.75, YAW = 36 * Math.PI / 180, REST_H = 2.66, IDEAL_TILT = 9;
+
+export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio = Math.min(2, window.devicePixelRatio || 1) }) {
+  const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) throw new Error('WebGL2가 없다'); R.setPixelRatio(pixelRatio); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.95; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+  const st = createStage(THREE, R), { scene } = st, cam = new THREE.PerspectiveCamera(30, 1, 0.5, 300), body = createFishBody(THREE), knife = createKnife(THREE), ghost = createKnife(THREE, { ghost: true }), organs = createOrgans(THREE), snd = createCutSound();
+  const rh = createHand(THREE, true), lh = createHand(THREE, false), turn = new THREE.Group(), pivot = new THREE.Group();
+  turn.add(pivot); pivot.add(body.group); body.group.add(organs.group); scene.add(turn, knife.group, ghost.group, rh.group, lh.group);
+  const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = body.S, Q0 = new THREE.Quaternion().setFromAxisAngle(V3(1), -Math.PI / 2);
+  const TURN = { base: Q0.clone(), flip: new THREE.Quaternion().setFromAxisAngle(V3(1), Math.PI).multiply(Q0), back: new THREE.Quaternion().setFromAxisAngle(V3(0, 1), Math.PI).multiply(Q0),
+    /** 배가 보이게 기울여 든 자세 — 가를 때 조금, 속을 볼 때 더 */ tip: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.32).multiply(Q0), open: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.72).multiply(Q0) }, TURN_H = { tip: 3.35, open: 4.7 };
+
+  // ── 물줄기 · 물방울 ──
+  const jetT = { value: 0 }, jet = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 1, 20, 24, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: jetT },
+    vertexShader: 'varying vec2 u; varying float f; uniform float t; void main(){ u = uv; vec3 p = position; float w = 1. + .16 * sin(uv.y * 26. + t * 40.) * (1. - uv.y); p.xz *= w; vec3 n = normalize(normalMatrix * normal); vec4 e = modelViewMatrix * vec4(p, 1.); f = abs(dot(n, normalize(-e.xyz))); gl_Position = projectionMatrix * e; }',
+    fragmentShader: 'varying vec2 u; varying float f; uniform float t; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9, 78.2))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), g = fract(p); g = g * g * (3. - 2. * g); return mix(mix(h(i), h(i + vec2(1, 0)), g.x), mix(h(i + vec2(0, 1)), h(i + 1.), g.x), g.y); } void main(){ float s = n(vec2(u.x * 14., u.y * 5. + t * 9.)) * .6 + n(vec2(u.x * 30., u.y * 9. + t * 14.)) * .4; float rim = 1. - f; vec3 c = mix(vec3(.55, .68, .74), vec3(1.), smoothstep(.45, .75, s) * .8 + rim * .4); gl_FragColor = vec4(c, clamp(.16 + rim * .5 + smoothstep(.55, .8, s) * .5, 0., .9)); }' })); jet.visible = false; scene.add(jet);
+  const DN = 90, drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshPhysicalMaterial({ color: 0xdff0f5, roughness: 0.03, transparent: true, opacity: 0.6, clearcoat: 1 }), DN), dp = Array.from({ length: DN }, () => ({ p: V3(0, -50), v: V3(), t: 0 })); drops.frustumCulled = false; scene.add(drops); let dn = 0; const mtx = new THREE.Matrix4();
+  const splash = (p, n, s = 9) => { for (let i = 0; i < n; i++) { const d = dp[dn++ % DN]; d.p.copy(p); d.v.set((Math.random() - 0.5) * s, Math.random() * s * 0.8 + 2, (Math.random() - 0.5) * s); d.t = 0.5; } };
+
+  // ── 상태 ──
+  const X = { i: 0, t: 0, tilt: 0, view: 'work', down: false, pt: null, idle: 0, demo: null, ghostOn: true, passes: 0, nick: 0, press: 0, busy: null, started: performance.now(), lastV: 0, cost: [] };
+  const K = { x: 12, y: 0, z: 0, vx: 0, on: 0, depth: 0, bone: 0, cut: 0, shake: 0, pos: V3(20, 9, 16), quat: new THREE.Quaternion(), draw: 0 };
+  const L = { mode: 'rest', x: 14, pos: V3(-14, 6, 14), quat: new THREE.Quaternion(), k: 9 }, Rr = { free: false, pos: V3(24, 5, 20), quat: new THREE.Quaternion() };
+  const HEAD_Q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1), -0.5).multiply(TURN.flip), HEAD_P = V3(-29.5, 2.35, -7.5), headGo = { slit: 0, off: 0, p: V3(), q: new THREE.Quaternion() }, guts = { pull: V3(), grab: false, out: 0 }, lift = { t: 0 }, base = new Float32Array(body.NX), spineTicks = { u: 0 };
+  const stage = () => STAGES[X.i], F2W = (x, y, z, o = V3()) => body.group.localToWorld(o.set(x, y, z)), W2F = (v) => body.group.worldToLocal(v);
+  const emit = () => onState({ stage: stage(), index: X.i, tilt: X.tilt, ideal: IDEAL_TILT, needTilt: ['back', 'side', 'head1', 'head2'].includes(stage().id), progress: progress(), press: X.press, bone: K.bone, depth: K.depth, cutting: K.cut, nick: X.nick, view: X.view, demo: !!X.demo, result: stage().id === 'done' ? result() : null });
+
+  // ── 자리 잡기 ──
+  let turnQ = 'base', centerX = 15.5, turnH = REST_H;
+  const placeTurn = (k, instant) => { turnQ = k; if (instant) { turn.quaternion.copy(TURN[k]); turnH = TURN_H[k] ?? REST_H; body.U.uLay.value = k === 'flip' ? -1 : 1; } };
+  const setCenter = (x) => { centerX = x; };
+
+  // ── 칼 자세 — 몸 자리에서 끝점 · 날 방향 · 베는 방향 ──
+  const m4 = new THREE.Matrix4(), a1 = V3(), a2 = V3(), a3 = V3(), qT = new THREE.Quaternion(), pT = V3();
+  const basis = (q, x, y) => { a1.copy(x).normalize(); a2.copy(y).addScaledVector(a1, -y.dot(a1)).normalize(); a3.crossVectors(a1, a2); return q.setFromRotationMatrix(m4.makeBasis(a1, a2, a3)); };
+  /** 옆으로 뜨는 칼(세상 자리) — tilt = 칼끝이 뼈로 숙은 각 */
+  function sidePose(tip, tiltDeg, q, p, wob = 0) {
+    const t = tiltDeg * Math.PI / 180, d = V3(-Math.cos(YAW), -Math.sin(t) * 1.0 + 0, -Math.sin(YAW)), e = V3(Math.sin(YAW), -Math.sin(t) * 0.9, -Math.cos(YAW)); d.y -= 0.03;
+    basis(q, d, e.multiplyScalar(-1)); p.copy(tip); p.y += wob; return q;
+  }
+  /** 내려 긋는 칼(머리) — s = 날의 어디가 닿았나(0 자루 쪽 ~ 1 끝) */
+  function chopPose(pt, tiltDeg, u, q, p, dir) {
+    const t = tiltDeg * Math.PI / 180, d = V3(dir.x, -0.10, dir.z).normalize(), side = V3(-1, 0, 0), e = V3(0, -1, 0).multiplyScalar(Math.cos(t)).addScaledVector(side, Math.sin(t)); basis(q, d, e.multiplyScalar(-1)); p.copy(pt).addScaledVector(d, BLADE * (1 - u)); return q;
+  }
+
+  // ── 진행 · 결과 ──
+  const headIdx = (side) => { const r = []; for (let j = 0; j < body.NY; j++) { const y = body.yOf(j), x = S.head[side].x[j]; if (y < yTop(x) - 0.35 && y > yBot(x) + 0.35) r.push(j); } return r; };
+  const headNeed = (side, j) => { const y = body.yOf(j), x = S.head[side].x[j], d = Math.abs(y - spineY(x)), r = spineR(x); return Math.max(0.25, surfZ(x, y) - (d < r ? Math.sqrt(r * r - d * d) : 0)); };
+  const cols = (x0, x1) => { const r = []; for (let i = body.ix(x0); i <= body.ix(x1); i++) r.push(i); return r; };
+  const neck = (y) => HEAD_LINE(y) + 0.25;
+  function progress() {
+    const id = stage().id;
+    if (id === 'head1' || id === 'head2') { const s = id === 'head1' ? 0 : 1, J = headIdx(s); let k = 0; for (const j of J) k += clamp(S.head[s].deep[j] / headNeed(s, j)); return k / J.length; }
+    if (id === 'spine') return X.press;
+    if (id === 'belly') { let k = 0, n = 0; for (const i of cols(12, X_VENT)) { k += clamp((S.cV[i] - body.yv(i, 0)) / 0.55); n++; } return k / n; }
+    if (id === 'gut') return guts.out;
+    if (id === 'rinse') { let k = 0, n = 0; for (const i of cols(11, X_VENT - 1)) { k += 1 - S.kid[i]; n++; } return k / n; }
+    if (id === 'back') { let k = 0, n = 0; for (const i of cols(9.6, X_TAIL)) { const x = body.xOf(i), T = body.yv(i, body.NV - 1), g = backLimit(x); k += clamp((T - S.cD[i]) / (T - g)); n++; } return k / n; }
+    if (id === 'side') { let k = 0, n = 0; for (const i of cols(11, X_TAIL)) { const s0 = sideStart(i); k += clamp((S.cV[i] - s0) / Math.max(0.05, S.cD[i] - s0)); n++; } return k / n; }
+    return 1;
+  }
+  const backLimit = (x) => spineY(x) - spineR(x) * 0.25, sideStart = (i) => { const x = body.xOf(i), h = at('cH', x); return h > 0.35 ? spineY(x) - spineR(x) - 0.06 : body.yv(i, 0); };
+  function result() {
+    let left = 0, meat = 0; const dx = 30 / (body.NX - 1); for (const i of cols(9.6, X_TAIL)) { const x = body.xOf(i), dy = (body.yv(i, body.NV - 1) - body.yv(i, 0)) / (body.NV - 1); for (let j = 0; j < body.NV; j++) { const y = body.yv(i, j), H = S.H[j * body.NX + i], b = boneZ(x, y) + 0.02, s = surfZ(x, y), c = cavZ(x, y); if (c > 0) { meat += Math.max(0, s - c) * dx * dy; continue; } left += Math.max(0, Math.min(H, s) - b) * dx * dy; meat += Math.max(0, s - Math.max(H, b)) * dx * dy; } }
+    return { left: left * 1.05, meat: meat * 1.05, nick: X.nick, passes: X.passes };
+  }
+
+  // ── 단계 드나들기 ──
+  function enter(i, instant) {
+    X.i = i; X.t = 0; X.press = 0; X.idle = 0.4; K.on = 0; X.down = false; K.cut = 0; const id = stage().id; body.U.uGuide.value.x = id.startsWith('head') ? 1 : 0;
+    if (id === 'head1' || id === 'spine') placeTurn(id === 'spine' ? 'flip' : 'base', instant); if (id === 'head2') placeTurn('flip', instant); if (id === 'side' || id === 'lift') placeTurn('base', instant); if (id === 'belly') placeTurn('tip', instant); if (id === 'gut' || id === 'rinse') placeTurn('open', instant); if (id === 'back') placeTurn('back', instant);
+    setCenter(id.startsWith('head') || id === 'spine' ? 12 : id === 'belly' || id === 'gut' || id === 'rinse' ? 16.5 : 18.5);
+    K.x = id === 'back' ? X_TAIL : 12; K.y = 0; base.set(id === 'side' ? S.cV : S.cD); K.dirty = true;
+    X.tilt = ['back', 'side'].includes(id) ? 0 : id.startsWith('head') ? 0 : 0; if (id === 'side') for (const j of cols(9.4, X_TAIL)) S.cV[j] = Math.max(S.cV[j], sideStart(j)); if (id === 'gut' || id === 'rinse') openWall(); base.set(id === 'side' ? S.cV : S.cD); emit();
+  }
+  /** 갈라진 배 벽 — 뱃속 위쪽까지 통째로 들린다 */
+  const openWall = () => { for (const i of cols(9.4, X_VENT)) { const x = body.xOf(i), h = at('cH', x); if (h > 0.3) S.cV[i] = Math.max(S.cV[i], lerp(body.yv(i, 0) + 0.7, at('cC', x) + h * 0.45, smooth(0.3, 1.2, h))); } };
+  /** 그 단계를 이미 마친 모습으로(건너뛰기) */
+  function fill(id) {
+    if (id === 'head1' || id === 'head2') { const s = id === 'head1' ? 0 : 1; for (const j of headIdx(s)) { S.head[s].deep[j] = headNeed(s, j) + 0.05; } for (let j = 0; j < body.NY; j++) S.head[s].tan[j] = 0.3; body.mark('head'); headGo.slit = s ? 1 : 0.5; }
+    if (id === 'spine') { headGo.slit = 1; headGo.off = 1; }
+    if (id === 'belly') { for (const i of cols(9.4, X_VENT)) S.cV[i] = Math.max(S.cV[i], body.yv(i, 0) + 0.7); }
+    if (id === 'gut') guts.out = 1; if (id === 'rinse') { S.kid.fill(0.03); body.mark('kid'); body.U.uBlood.value = 0.35; }
+    if (id === 'back') { for (const i of cols(9.2, X_TAIL + 0.2)) { S.cD[i] = backLimit(body.xOf(i)); } }
+    if (id === 'side') { for (const i of cols(9.2, X_TAIL + 0.2)) S.cV[i] = S.cD[i]; body.stub.visible = true; }
+    if (id === 'lift') { lift.t = 1; body.U.uFree.value = 1; }
+  }
+  function reset() { body.group.add(body.head); body.reset(); headGo.slit = headGo.off = 0; guts.out = 0; guts.pull.set(0, 0, 0); guts.grab = false; lift.t = 0; body.U.uBlood.value = 1; X.nick = 0; X.passes = 0; X.busy = null; st.clear(); knife.wet.value = 0; }
+  function jump(id) { X.demo = null; reset(); const n = STAGES.findIndex((s) => s.id === id); for (let i = 0; i < n; i++) fill(STAGES[i].id); enter(n, true); settle(); }
+  const next = (delay = 0.55) => { if (X.busy) return; X.busy = { t: delay }; X.down = false; };
+  /** 자세 셈을 바로 끝까지(건너뛴 직후 · 검사) */
+  const settle = () => { for (let i = 0; i < 50; i++) step(0.05, true); };
+
+  // ── 손가락(마우스)이 가리키는 몸 자리 ──
+  const ray = new THREE.Raycaster(), o1 = V3(), d1 = V3();
+  function pick(nx, ny) {
+    ray.setFromCamera({ x: nx, y: ny }, cam); const id = stage().id, chop = id.startsWith('head') || id === 'spine', sg = turnQ === 'flip' ? -1 : 1; o1.copy(ray.ray.origin); d1.copy(ray.ray.direction).add(ray.ray.origin); W2F(o1); W2F(d1); d1.sub(o1);
+    let x = 14, y = 0; for (let k = 0; k < 5; k++) { const z = chop ? sg * Math.max(0.6, surfZ(clamp(x, 0, 29), y)) : 0.2 - layZ(clamp(x, 0, 30)) * body.U.uLay.value, t = (z - o1.z) / d1.z; x = o1.x + d1.x * t; y = o1.y + d1.y * t; } return { x, y };
+  }
+
+  // ── 칼길 ──
+  const setTarget = (p) => { X.pt = p; };
+  const begin = () => { snd.start(); X.idle = 0; if (X.busy || stage().id === 'done') return; X.down = true; X.demo && !X.demo.run && (X.demo = null); const id = stage().id; K.fresh = true; base.set(id === 'side' || id === 'belly' ? S.cV : S.cD); K.first = true; };
+  const end = () => { if (X.down && K.made > 3) X.passes++; X.down = false; K.made = 0; guts.grab = false; };
+  function cutHead(dt) {
+    const s = stage().id === 'head1' ? 0 : 1, h = S.head[s], p = X.pt, sg = s ? -1 : 1; if (!p) return;
+    const tx = clamp(p.x, HEAD_LINE(p.y) - 1.3, HEAD_LINE(p.y) + 1.6), T = yTop(tx), B = yBot(tx), ty = clamp(p.y, B - 0.4, T + 0.4);
+    if (K.first) { K.y = s ? B : T; K.x = HEAD_LINE(K.y); K.y = clamp(ty, B, T); K.x = tx; K.first = false; snd.poke(); }
+    const toward = s ? 1 : -1; let dy = ty - K.y; const fwd = Math.sign(dy) === toward, j0 = Math.round(body.yIndex(K.y)), deep = h.deep[j0], need = headNeed(s, j0), stop = deep >= need - 0.02;
+    const vmax = (fwd ? 17 : 26) * (stop ? 1.1 : deep < 0.12 ? 0.75 : 1), mv = clamp(dy, -vmax * dt, vmax * dt); K.y += mv; K.x += clamp(tx - K.x, -9 * dt, 9 * dt); const v = Math.abs(mv) / Math.max(dt, 1e-4); K.made = (K.made || 0) + Math.abs(mv);
+    let bone = 0; if (v > 0.5) for (let j = 0; j < body.NY; j++) { const y = body.yOf(j), g = Math.exp(-(((y - K.y) / 0.95) ** 2)); if (g < 0.02) continue; const n = headNeed(s, j); if (!h.set[j]) { h.x[j] = lerp(h.x[j], K.x, Math.min(1, g * 1.4)); h.tan[j] = lerp(h.tan[j], Math.tan(X.tilt * Math.PI / 180), g); } if (h.deep[j] > 0.5) h.set[j] = 1; if (fwd) h.deep[j] = Math.min(n, h.deep[j] + g * Math.abs(mv) * 0.92 * (h.deep[j] < 0.1 ? 0.7 : 1)); if (j === j0 && h.deep[j] >= n - 0.02 && Math.abs(y - spineY(h.x[j])) < 0.7) bone = 1; }
+    for (const a of [h.x, h.tan]) for (let j = 1, p0 = a[0]; j < body.NY - 1; j++) { const v0 = a[j]; a[j] = (p0 + 2 * v0 + a[j + 1]) / 4; p0 = v0; } // 칼자국이 톱니가 되지 않게
+    body.mark('head'); K.depth = h.deep[j0]; K.bone = bone; K.cut = v > 0.5 && fwd ? 1 : 0; const sk = deep < 0.25 ? 1 : 0.15; snd.slice(v, fwd ? sk : 0.05, fwd ? (stop ? 0.25 : 1) : 0.2, bone); if (K.cut && Math.random() < 0.35) bleed(K.x, K.y);
+    if (progress() > 0.9) { snd.slice(0, 0, 0, 0); next(0.35); }
+  }
+  const bleed = (x, y, r = 1.1, a = 0.05) => { const w = F2W(x, y, 0); st.blood(w.x + (Math.random() - 0.5) * 1.6, w.z + 0.6 + Math.random() * 1.4, r * (0.5 + Math.random()), a * (0.5 + Math.random())); };
+  /** 옆으로 뜨기 — kind D(등) · V(배) · B(배 가르기) */
+  function cutSide(dt, kind) {
+    const p = X.pt; if (!p) return; const D = kind === 'D', A = D ? S.cD : S.cV, inw = D ? -1 : 1, dir = D ? -1 : 1, x0 = D ? X_TAIL + 0.1 : kind === 'B' ? 9.6 : 10.2, x1 = D ? 9.0 : kind === 'B' ? X_VENT + 0.1 : X_TAIL + 0.1;
+    const tx = clamp(p.x, Math.min(x0, x1), Math.max(x0, x1)), edge = (x) => (D ? yTop(x) : yBot(x));
+    if (K.first) { K.x = tx; K.y = A[body.ix(tx)] - inw * (Math.abs(A[body.ix(tx)] - edge(tx)) < 0.1 ? 0.5 : 0.05); K.first = false; snd.poke(); }
+    const i = body.ix(K.x), front = base[i], lim = D ? backLimit(K.x) : kind === 'B' ? yBot(K.x) + 1.9 : spineY(K.x) + spineR(K.x) * 1.1;
+    let ty = inw * Math.min(inw * p.y, inw * (front + inw * (kind === 'B' ? 1.2 : PASS_D)), inw * lim); ty = inw * Math.max(inw * ty, inw * (edge(K.x) - inw * 0.8)); // 한 번에 들어가는 깊이는 정해져 있다
+    const dx = tx - K.x, fwd = Math.sign(dx) === dir && Math.abs(dx) > 0.02, H0 = S.H[idx(K.x, K.y)], fresh = inw * (K.y - A[i]) > 0.02, tan = Math.tan(X.tilt * Math.PI / 180), dig = X.tilt > 17 && K.bone ? 0.55 : 1;
+    const v0 = !fwd ? 40 : (fresh ? (inw * (A[i] - edge(K.x)) < 0.15 ? 15 : 21) : 30) * dig * (fwd && Math.abs(ty - K.y) > 0.35 ? 0.22 : 1), mx = clamp(dx, -v0 * dt, v0 * dt), ox = K.x, oy = K.y; K.y += clamp(ty - K.y, -13 * dt, 13 * dt); K.x += mx; const v = Math.abs(mx) / Math.max(dt, 1e-4); K.made = (K.made || 0) + Math.abs(mx);
+    let bone = 0, cut = 0; K.depth = Math.max(0, inw * (K.y - edge(K.x)));
+    if (fwd && K.depth > 0.05) {
+      // 칼끝에서 앞쪽 날까지 — 날은 비스듬히 누워 앞쪽일수록 얕다
+      const a = body.ix(ox), slope = Math.tan(YAW), n = body.NX; for (let c = 0; c < n; c++) {
+        const x = body.xOf(c), ahead = (x - K.x) * dir, behind = (x - ox) * dir; if (behind < -0.13 || ahead > 9 || x > X_TAIL + 0.2 || (kind === 'B' && x > X_VENT)) continue; const f0 = A[c], e = edge(x), y = K.y - inw * Math.max(0, ahead) * slope; if (inw * (y - f0) <= 0.003) continue;
+        const lm = D ? backLimit(x) : kind === 'B' ? yBot(x) + 1.9 : spineY(x) + spineR(x) * 1.1, y1 = inw * Math.min(inw * y, inw * lm); if (kind !== 'B') carve(c, f0, y1, inw, tan, e); A[c] = y1; cut = 1;
+      }
+      const z = S.H[idx(K.x, K.y - inw * 0.06)], b = boneZ(K.x, K.y); bone = kind === 'B' ? 0 : clamp(1 - (z - b - 0.02) / 0.06); K.z = z;
+      if (a !== body.ix(K.x)) body.mark('H');
+      // 가시를 하나씩 넘는 결 · 갈빗대 뿌리
+      const u = Math.floor((K.x - Math.abs(K.y - spineY(K.x)) * 0.62) / RIB_GAP); if (u !== spineTicks.u) { spineTicks.u = u; const rib = kind === 'V' && at('cH', K.x) > 0.35; if (rib && cut) { snd.ribTick(1); K.shake = 0.12; } else if (bone > 0.3) { snd.spineTick(0.5 + 0.5 * bone); K.shake = 0.05 * bone; } }
+      if (kind === 'B') { const over = K.depth - 1.35; if (over > 0 && !K.nicked) { K.nicked = 1; X.nick++; snd.squish(); organs.gallMat.color.set(0x6d7a1e); for (let q = 0; q < 6; q++) bleed(K.x, K.y - 1, 1, 0.12); } }
+    } else K.z = Math.max(boneZ(K.x, K.y) + 0.02, Math.min(0.32, S.H[idx(K.x, K.y)]));
+    if (!K.cut && !cut) K.nicked = 0;
+    K.bone = bone; K.cut = cut; void oy; void H0; snd.slice(v, cut ? (K.depth < 0.9 ? 0.9 : 0.12) : 0.04, cut ? 1 - bone * 0.35 : 0.18, fwd ? bone : 0); if (cut && Math.random() < 0.2) bleed(K.x, edge(K.x), 0.9, 0.035); knife.wet.value = Math.min(1, knife.wet.value + cut * dt * 0.4);
+    const done = progress(); if (kind === 'B' ? done > 0.97 : done > 0.94) { fill(stage().id); snd.slice(0, 0, 0, 0); next(0.5); }
+  }
+  const idx = (x, y) => { const i = body.ix(x), b = body.yv(i, 0), t = body.yv(i, body.NV - 1); return Math.round(clamp((y - b) / (t - b)) * (body.NV - 1)) * body.NX + i; };
+  /** 한 세로줄을 앞선 f0에서 y1까지 벤다 — 칼 기울기만큼 뼈로 내려가고, 뼈에 닿으면 뼈를 탄다 */
+  const runD = new Float32Array(body.NX).fill(0.1), runV = new Float32Array(body.NX).fill(0.1); // 칸마다 지금 칼날의 높이
+  function carve(c, f0, y1, inw, tan, e) {
+    const x = body.xOf(c), n = body.NV, b = body.yv(c, 0), t = body.yv(c, n - 1), dy = (t - b) / (n - 1), sm = Math.max(0, inw * (f0 - e)); let j = Math.round((f0 - b) / dy), run = inw < 0 ? runD : runV, h = sm < 0.06 ? 0.34 : run[c]; const j1 = Math.round((y1 - b) / dy);
+    for (; inw > 0 ? j <= j1 : j >= j1; j += inw) { if (j < 0 || j >= n) continue; const bz = boneZ(x, b + j * dy) + 0.02; h = Math.max(bz, h - dy * tan); S.H[j * body.NX + c] = Math.min(h, Math.max(bz, surfZ(x, b + j * dy) - 0.15)); }
+    run[c] = h;
+  }
+
+  // ── 시범 — 알맞은 길 ──
+  function path(id, t) {
+    if (id === 'head1' || id === 'head2') { const s = id === 'head2', n = 0.95, u = clamp((t % n) / (n * 0.8)), k = smooth(0, 1, u), x0 = HEAD_LINE(0), T = yTop(x0) - 0.05, B = yBot(11.6) + 0.05, y = s ? lerp(B, T, k) : lerp(T, B, k); return { x: HEAD_LINE(y), y, down: u < 1, tilt: 18, len: n }; }
+    if (id === 'spine') return { x: HEAD_LINE(spineY(10)), y: spineY(10), down: true, tilt: 0, len: 9 };
+    if (id === 'belly') { const n = 1.7, u = clamp((t % n) / (n * 0.86)); const x = lerp(10.6, X_VENT + 0.2, u); return { x, y: yBot(x) + 0.85, down: u < 1, tilt: 0, len: n }; }
+    if (id === 'gut') { const n = 2.4, u = clamp((t % n) / (n * 0.8)); return { x: lerp(15, 14, u), y: lerp(-2.6, -15, smooth(0.15, 1, u)), down: u < 1, tilt: 0, len: n }; }
+    if (id === 'rinse') { const n = 2.4, u = clamp((t % n) / n), x = lerp(10.6, X_VENT, u); return { x, y: spineY(x) - spineR(x) - 0.5, down: true, tilt: 0, len: n }; }
+    if (id === 'back') { const n = 1.75, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.86)), x = lerp(X_TAIL, 9.0, u); return { x, y: lerp(yTop(x), backLimit(x), clamp((m + 1) / 3.0)) - (m > 2 ? 0.4 : 0), down: u < 1, tilt: IDEAL_TILT, len: n }; }
+    if (id === 'side') { const n = 1.75, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.86)), x = lerp(10.4, X_TAIL, u); return { x, y: lerp(Math.max(yBot(x), at('cH', x) > 0.35 ? spineY(x) - 1.5 : -9), spineY(x) + 0.5, clamp((m + 1) / 3)), down: u < 1, tilt: IDEAL_TILT, len: n }; }
+    return null;
+  }
+  const demo = (all) => { snd.start(); X.demo = X.demo ? null : { t: 0, all: !!all, run: true, stage: X.i }; X.down = false; emit(); };
+  function runDemo(dt) {
+    const d = X.demo; if (!d?.run || X.busy) return; if (d.stage !== X.i) { if (!d.all || stage().id === 'done') { X.demo = null; X.down = false; emit(); return; } d.stage = X.i; d.t = -0.35; X.down = false; }
+    d.t += dt; if (d.t < 0) return; const p = path(stage().id, d.t); if (!p) return; X.tilt += (p.tilt - X.tilt) * Math.min(1, dt * 9); setTarget(p); if (p.down && !X.down) { begin(); } else if (!p.down && X.down) end();
+  }
+
+  // ── 카메라 ──
+  const C = { pos: V3(0, 46, 24), look: V3(0, 1, 0), fov: 32, yaw: 0, pit: 0, dist: 1, fpos: V3(0, 20, 30), flook: V3(0, 2, 0) }, cT = V3(), lT = V3();
+  function camera(dt, hard) {
+    const id = stage().id, tip = K.pos; let fov = 32;
+    if (X.view === 'free') { cT.copy(C.fpos); lT.copy(C.flook); }
+    else {
+      const follow = clamp(tip.x, -9, 11);
+      if (X.view === 'top') { cT.set(1.5, 52, 3); lT.set(1.5, 0, 2.2); }
+      else if (X.view === 'tip') { const f = F2W(K.x, K.y, 0); if (id.startsWith('head') || id === 'spine') { cT.set(f.x - 6.5, 19, f.z - 0.5); lT.set(f.x + 0.5, 2.6, f.z - 0.4); } else if (id === 'done' || id === 'lift') { cT.set(-3, 17, 26); lT.set(0, 1.5, 4); } else { cT.set(f.x + 1.5, f.y + 9.5, f.z + 14); lT.set(f.x + 0.6, f.y + 0.2, f.z - 0.4); } fov = 34; }
+      else if (id.startsWith('head') || id === 'spine') { cT.set(5, 36, 27); lT.set(1.4, 1.6, 3.2); }
+      else if (id === 'belly' || id === 'gut' || id === 'rinse') { cT.set(-1 + follow * 0.12, 26, 31); lT.set(3.2 + follow * 0.15, 2.6, 3.4); fov = 35; }
+      else if (id === 'lift' || id === 'done') { cT.set(1.5, 44, 27); lT.set(0.2, 0.6, 5.2); }
+      else { cT.set(1 + follow * 0.2, 23, 35); lT.set(4.6 + follow * 0.2, 1.9, 3.8); fov = 35; }
+      // 둘러보기(오른쪽 단추) — 보는 자리를 축으로
+      const o = cT.clone().sub(lT), r = o.length() * C.dist, yaw = Math.atan2(o.x, o.z) + C.yaw, pit = clamp(Math.asin(o.y / o.length()) + C.pit, 0.05, 1.5); cT.set(lT.x + Math.sin(yaw) * Math.cos(pit) * r, lT.y + Math.sin(pit) * r, lT.z + Math.cos(yaw) * Math.cos(pit) * r);
+    }
+    const k = hard ? 1 : 1 - Math.exp(-dt * (X.view === 'free' ? 14 : X.view === 'tip' || id === 'lift' ? 5 : 3.2)); C.pos.lerp(cT, k); C.look.lerp(lT, k); C.fov += (fov - C.fov) * k; const narrow = cam.aspect < 1.3 ? 1.3 / cam.aspect : 1; cam.fov = 2 * Math.atan(Math.tan(C.fov * Math.PI / 360) * narrow) * 180 / Math.PI; cam.position.copy(C.pos); if (K.shake > 0.002 && X.shakeOn !== false) cam.position.y += (Math.random() - 0.5) * K.shake * 0.25; cam.lookAt(C.look); cam.updateProjectionMatrix();
+    C.fposSync = X.view !== 'free'; if (C.fposSync) { C.fpos.copy(C.pos); C.flook.copy(C.look); }
+  }
+  const orbit = (dx, dy, pan) => { if (X.view !== 'free') { C.yaw = clamp(C.yaw - dx * 0.006, -1.5, 1.5); C.pit = clamp(C.pit + dy * 0.005, -1.1, 1.1); return; } const o = C.fpos.clone().sub(C.flook), r = o.length(); if (pan) { const rt = V3().setFromMatrixColumn(cam.matrixWorld, 0), up = V3().setFromMatrixColumn(cam.matrixWorld, 1), m = rt.multiplyScalar(-dx * r * 0.0013).addScaledVector(up, dy * r * 0.0013); C.fpos.add(m); C.flook.add(m); return; } const yaw = Math.atan2(o.x, o.z) - dx * 0.006, pit = clamp(Math.asin(o.y / r) + dy * 0.006, -0.05, 1.52); C.fpos.set(C.flook.x + Math.sin(yaw) * Math.cos(pit) * r, Math.max(0.6, C.flook.y + Math.sin(pit) * r), C.flook.z + Math.cos(yaw) * Math.cos(pit) * r); };
+  const zoom = (k) => { if (X.view !== 'free') { C.dist = clamp(C.dist * k, 0.35, 1.7); return; } C.fpos.sub(C.flook).multiplyScalar(clamp(k, 0.5, 2)).clampLength(3, 90).add(C.flook); };
+
+  // ── 두 손 ──
+  const hq = new THREE.Quaternion(), hp = V3(), elbR = V3(), elbL = V3(), tmp = V3(), tmp2 = V3(), I = new THREE.Quaternion();
+  /** 칼 쥔 손 — 자루에 붙는다(엄지가 칼끝 쪽 · 손등이 칼 옆면 쪽) */
+  function rightOnKnife() {
+    const a = 0.42; hq.setFromRotationMatrix(m4.makeBasis(tmp.set(-Math.cos(a), -Math.sin(a), 0), tmp2.set(Math.sin(a), -Math.cos(a), 0), a3.set(0, 0, 1))); // 칼 자리에서: 엄지 쪽 = 칼끝, 손가락 쪽 = 날
+    rh.group.quaternion.copy(knife.group.quaternion).multiply(hq); tmp.set(0.1, 7.7, -2.35).multiplyScalar(0.87).applyQuaternion(rh.group.quaternion); hp.set(-22.9, 2.6, 0).applyQuaternion(knife.group.quaternion).add(knife.group.position); rh.group.position.copy(hp).sub(tmp); return rh.group.position;
+  }
+  const handTo = (h, st_, pos, y, z, dt, k = 11) => { a2.copy(y).normalize(); a3.copy(z).addScaledVector(a2, -z.dot(a2)).normalize(); a1.crossVectors(a2, a3); qT.setFromRotationMatrix(m4.makeBasis(a1, a2, a3)); const e = 1 - Math.exp(-dt * k); st_.pos.lerp(pos, e); st_.quat.slerp(qT, e); h.group.position.copy(st_.pos); h.group.quaternion.copy(st_.quat); };
+  function hands(dt, hard) {
+    const id = stage().id, k = hard ? 99 : 9, pk = hard ? 1 : 1 - Math.exp(-dt * 11);
+    // 왼손
+    let mode = 'press', px = -12, py = 5, pz = 6; const yv = V3(0.62, -0.1, -0.78), zv = V3(0, 1, 0);
+    if (id === 'head1' || id === 'head2') { const s = turnQ === 'flip' ? -1 : 1, w = F2W(5.6, 0.2 * s, s * surfZ(5.6, 0.2)); px = w.x - 8.4; py = w.y + 1.25; pz = w.z + 5.2; yv.set(0.80, -0.12, -0.58); zv.set(0.05, 1, 0.1); }
+    else if (id === 'spine') { if (!X.busy && headGo.off < 0.02) { const u = V3(-7.5, 4.2, 0).applyQuaternion(knife.group.quaternion).add(knife.group.position); px = u.x - 8.0; py = u.y + 1.1 - X.press * 0.4; pz = u.z + 1.0; yv.set(0.98, -0.05, -0.12); } else { const w = F2W(5.6, 0.2, -2.3); px = w.x - 5.5; py = w.y + 1.6; pz = w.z + 6.4; } }
+    else if (id === 'belly') { const x = clamp(K.x + 1, 13, 18), w = F2W(x, 3.6, surfZ(x, 3.6)); px = w.x - 9.6; py = w.y + 2.1; pz = w.z - 0.6; yv.set(0.98, -0.08, -0.16); zv.set(0, 0.95, -0.3); }
+    else if (id === 'gut' || id === 'rinse' || (id === 'side' && X.passes >= 0)) { mode = 'lift'; }
+    else if (id === 'back') { mode = progress() > 0.13 ? 'lift' : 'press'; if (mode === 'press') { const x = clamp(K.x + 5, 14, 26), w = F2W(x, 0, surfZ(x, 0) - layZ(x)); px = w.x - 6.2; py = w.y + 1.6; pz = w.z + 4.2; } }
+    else if (id === 'lift') { mode = 'carry'; } else if (id === 'done') { mode = 'rest'; px = -27; py = 3.5; pz = 21; yv.set(0.25, -0.1, -1); }
+    if (mode === 'lift') { // 칼이 지나간 뒤(왼쪽)에서 살 끝을 엄지로 들춘다
+      const D = id === 'back', open_ = id === 'gut' || id === 'rinse', gx = D ? clamp(K.x + 6.5, 12.5, 25.5) : id === 'side' ? clamp(K.x - 6.0, 12.3, 23.5) : 12.4; L.x += (gx - L.x) * (hard ? 1 : Math.min(1, dt * 5)); const ey = (D ? yTop(L.x) : yBot(L.x)) * 0.93, p = body.deform(L.x, ey, D || true ? Math.min(0.3, surfZ(L.x, ey)) : 0), w = F2W(p.x, p.y, p.z), ang = Math.abs(p.a);
+      S.lift.x = L.x; open_ ? yv.set(0.95, 0.12, -0.28) : yv.set(0.74, 0.06 + Math.sin(ang) * 0.3, -0.66); zv.set(0, 1, 0).applyAxisAngle(tmp.set(1, 0, 0), ang * 0.45); const yn = yv.clone().normalize(), xn = V3().crossVectors(yn, zv).normalize(); px = w.x - yn.x * 6.6 - xn.x * 2.4; py = w.y - yn.y * 6.6 - xn.y * 2.4 + 1.55; pz = w.z - yn.z * 6.6 - xn.z * 2.4 + 0.6;
+      // 들수록 칼길이 보인다 — 긋는 동안은 조금 더 든다
+      const want = id === 'gut' || id === 'rinse' ? 1.12 : 0.90 + 0.12 * (X.down ? 1 : 0) + 0.04 * Math.sin(X.t * 1.3); const e = hard ? 1 : Math.min(1, dt * 5); if (D) { S.lift.d += (want - S.lift.d) * e; S.lift.v *= 1 - e; } else { S.lift.v += (want - S.lift.v) * e; S.lift.d += (0.06 - S.lift.d) * e; }
+    } else { const e = hard ? 1 : Math.min(1, dt * 4), t = id === 'belly' ? 1.9 : id === 'back' ? 0.25 : 0; S.lift.d += ((id === 'back' ? t : 0) - S.lift.d) * e; S.lift.v += ((id === 'belly' ? t : 0) - S.lift.v) * e; }
+    if (mode === 'carry') { const c = body.upper.localToWorld(V3(11.2, 0.6, 1.0)); yv.set(0.94, 0.02, -0.30); px = c.x - 7.6; py = c.y + 1.3; pz = c.z + 3.6; }
+    lh.pose(mode === 'lift' ? POSE.lift : mode === 'carry' ? POSE.lift : mode === 'rest' ? POSE.rest : POSE.press, pk); handTo(lh, L, tmp2.set(px, Math.max(1.6, py), pz), yv, zv, hard ? 1 : dt, k); lh.aim(elbL.set(L.pos.x - 15, 13, L.pos.z + 30));
+    // 오른손 — 칼을 쥐거나, 빈손으로 내장을 잡는다
+    const bare = id === 'gut' || id === 'rinse' || id === 'lift' || id === 'done';
+    if (!bare) { rightOnKnife(); rh.pose(POSE.grip, pk); Rr.pos.copy(rh.group.position); Rr.quat.copy(rh.group.quaternion); }
+    else {
+      const p = X.pt && (X.down || id === 'rinse' || id === 'gut') ? X.pt : { x: 15.5, y: -5.5 }; const y = id === 'gut' || id === 'rinse' ? V3(-0.80, -0.42, -0.42) : V3(-0.62, -0.38, -0.68), z = V3(-0.1, 1, 0.25); let w;
+      if (id === 'gut') { w = organs.group.localToWorld(V3(15.9, -4.2, 0.9)); if (!X.down) w.set(w.x + 5.5, w.y + 3.0, w.z + 5.5); if (guts.out > 0) w.lerp(V3(25, 5, 19), smooth(0.7, 1, guts.out)); } else if (id === 'rinse') { w = F2W(clamp(p.x + 2.6, 13, 21), spineY(p.x) - 2.0, 0.2); if (!X.down) { w.y += 2.5; w.z += 3; } } else { w = V3(26, 4, 19); }
+      const yn = y.clone().normalize(); w.addScaledVector(yn, -13.2); w.y = Math.max(w.y + 1.6, 2.2); rh.pose(id === 'gut' && X.down ? POSE.hold : POSE.rest, pk); handTo(rh, Rr, w, y, z, hard ? 1 : dt, k);
+    }
+    rh.aim(elbR.set(rh.group.position.x + 13, 14, rh.group.position.z + 30));
+  }
+
+  // ── 칼 자리 ──
+  function moveKnife(dt, hard) {
+    const id = stage().id, act = X.down && !X.busy; K.on += ((act ? 1 : 0) - K.on) * (hard ? 1 : 1 - Math.exp(-dt * (act ? 22 : 7))); K.shake *= Math.exp(-dt * 16); const wob = (Math.random() - 0.5) * K.shake * 0.5; const g = path(id, 0); let q = qT.clone(), p = pT;
+    if (id === 'head1' || id === 'head2') {
+      const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, h = S.head[s], j = Math.round(body.yIndex(K.y)), y = act ? K.y : X.pt && !X.demo ? clamp(X.pt.y, -5, 6) : g.y, x = act ? K.x : HEAD_LINE(y), z = surfZ(x, y), dz = act ? h.deep[j] : -1.6, t = X.tilt, w = F2W(x - Math.tan(t * Math.PI / 180) * Math.max(0, dz), y, sg * (z - dz)), T = yTop(9), B = yBot(11.8), u = clamp(s ? (y - B) / (T - B) : (T - y) / (T - B)), a = F2W(HEAD_LINE(T), T, 0), b = F2W(HEAD_LINE(B), B, 0), dir = s ? b.clone().sub(a) : a.clone().sub(b); dir.y = 0; dir.normalize(); chopPose(w, t, lerp(0.97, 0.80, u), q, p, dir); p.y += wob;
+    } else if (id === 'spine') { const x = HEAD_LINE(spineY(10)), w = F2W(x, spineY(10), -(spineR(x) - 0.05) + X.press * 0.12); if (headGo.off > 0) w.y = Math.max(0.15, w.y - 4 * headGo.off); const a = F2W(HEAD_LINE(6), 6, 0), b = F2W(HEAD_LINE(-5), -5, 0), dir = b.sub(a); dir.y = 0; dir.normalize(); chopPose(w, 0, 0.5, q, p, dir); p.y += wob + (X.busy ? 6 * smooth(0.55, 1, headGo.off) : 0); }
+    else if (['belly', 'back', 'side'].includes(id)) {
+      const D = id === 'back', e = D ? 1 : -1; let x = K.x, y = K.y, z = K.z || 0.1; if (!act) { const gp = X.pt && !X.demo ? X.pt : g; x = clamp(gp.x, 9, X_TAIL); y = (D ? yTop(x) : yBot(x)) + e * 2.4; z = 1.2; }
+      if (id === 'belly') z = act ? 0 : 1.0; const w = F2W(x, y, z - layZ(x) * 1); if (act) K.draw = clamp(K.draw + X.lastDx * 0.0, -2, 2); sidePose(w, id === 'belly' ? 4 : X.tilt, q, p, wob);
+    } else { // 칼은 도마 오른쪽 위에 내려놓는다
+      basis(q, V3(-0.35, 0, -0.94), V3(0.94, 0.04, -0.35)); p.set(25.2, 0.2, -10.5); K.on = 0; }
+    const kk = hard ? 1 : 1 - Math.exp(-dt * (act ? 46 : 8)); K.pos.lerp(p, kk); K.quat.slerp(q, kk); knife.group.position.copy(K.pos); knife.group.quaternion.copy(K.quat);
+    // 유령 칼 — 알맞은 길을 되풀이해 보인다
+    const show = X.ghostOn && !X.down && !X.demo && !X.busy && X.idle > 0.9 && ['head1', 'head2', 'belly', 'back', 'side'].includes(id); ghost.group.visible = show; if (show) { const t = X.idle - 0.9, n = path(id, 0).len, off = id === 'back' ? (progress() > 0.62 ? 2 : progress() > 0.28 ? 1 : 0) : id === 'side' ? (progress() > 0.45 ? 2 : 1) : 0, a = path(id, off * n + (t % n)), f = smooth(0, 0.12, (t % n) / n) * smooth(1, 0.82, (t % n) / n); ghost.mats[0].opacity = 0.34 * f; ghost.mats[1].opacity = 0.95 * f; if (id.startsWith('head')) { const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, w = F2W(a.x, a.y, sg * (surfZ(a.x, a.y) - 0.5)), T = yTop(9), B = yBot(11.8), u = clamp(s ? (a.y - B) / (T - B) : (T - a.y) / (T - B)), A0 = F2W(HEAD_LINE(T), T, 0), B0 = F2W(HEAD_LINE(B), B, 0), dir = s ? B0.sub(A0) : A0.sub(B0); dir.y = 0; dir.normalize(); chopPose(w, a.tilt, lerp(0.97, 0.80, u), ghost.group.quaternion, ghost.group.position, dir); } else sidePose(F2W(a.x, a.y, boneZ(a.x, a.y) - layZ(a.x)), id === 'belly' ? 4 : IDEAL_TILT, ghost.group.quaternion, ghost.group.position); }
+  }
+
+  // ── 한 틀 ──
+  function step(dt, hard = false) {
+    X.t += dt; X.idle += dt; jetT.value = X.t; runDemo(dt); const id = stage().id;
+    // 몸 돌리기 · 눕는 자리
+    const e = hard ? 1 : 1 - Math.exp(-dt * 6), q = TURN[turnQ], ang = turn.quaternion.angleTo(q); turn.quaternion.slerp(q, hard ? 1 : Math.min(1, dt * (2.2 + 3 / Math.max(0.4, ang)))); const left = turn.quaternion.angleTo(q); body.U.uLay.value += ((turnQ === 'flip' ? -1 : 1) - body.U.uLay.value) * e; turnH += ((TURN_H[turnQ] ?? REST_H) - turnH) * e; turn.position.y = turnH + Math.sin(clamp(left / Math.PI) * Math.PI) * 5.5; pivot.position.x += (-centerX - pivot.position.x) * e; if (left < 0.06 && X.wasLeft >= 0.06) { snd.slap(); K.shake = 0.12; } X.wasLeft = left; scene.updateMatrixWorld(true); const ready = left < 0.12;
+    // 머리 — 벌어지고, 떨어져 나간다
+    const wantSlit = id === 'head1' ? progress() * 0.5 : id === 'head2' ? 0.5 + progress() * 0.5 : 1; headGo.slit += (wantSlit - headGo.slit) * e; const sgn = turnQ === 'flip' ? -1 : 1, o = headGo.off, m = smooth(0, 1, o); if (o <= 0) { body.head.position.set(-0.42 * headGo.slit, 0, 0); body.head.rotation.set(0, -sgn * 0.045 * headGo.slit, 0); } else { if (body.head.parent !== scene) { scene.attach(body.head); headGo.p.copy(body.head.position); headGo.q.copy(body.head.quaternion); } body.head.position.lerpVectors(headGo.p, HEAD_P, m); body.head.position.y += Math.sin(m * Math.PI) * 2.4; body.head.quaternion.copy(headGo.q).slerp(HEAD_Q, m); }
+    body.U.uGuide.value.x = id.startsWith('head') && !X.busy ? 1 - smooth(0.0, 0.08, progress()) : 0; body.U.uGuide.value.y = X.t * 0.8; body.pecs.forEach((p, i) => { const s = i ? -1 : 1; p.rotation.z += (((id === 'head1' && s > 0) || (id === 'head2' && s < 0) ? 2.3 : 0.9) - p.rotation.z) * e; p.rotation.y = s * -0.28; });
+    if (X.busy) { X.busy.t -= dt; if (X.busy.fn) X.busy.fn(dt); if (X.busy.t <= 0) { X.busy = null; enter(X.i + 1); } }
+    else if (ready || hard) {
+      if (X.down) {
+        if (id.startsWith('head')) cutHead(dt); else if (id === 'belly') cutSide(dt, 'B'); else if (id === 'back') cutSide(dt, 'D'); else if (id === 'side') cutSide(dt, 'V');
+        else if (id === 'spine') { const hard_ = lerp(0.55, 1.3, clamp(jointDist(HEAD_LINE(spineY(10))) / 0.42)); X.press = Math.min(1, X.press + dt / hard_); K.shake = 0.03 + X.press * 0.08; if (Math.random() < X.press * 0.35) snd.creak(X.press); if (X.press >= 1) { snd.crack(); K.shake = 0.7; for (let i = 0; i < 9; i++) bleed(10.5, (Math.random() - 0.5) * 7, 1.6, 0.13); X.busy = { t: 1.25, fn: (d) => { headGo.off = Math.min(1, headGo.off + d / 0.95); } }; X.down = false; } }
+        else if (id === 'gut') pullGuts(dt); else if (id === 'rinse') rinse(dt);
+      } else { snd.slice(0, 0, 0, 0); K.cut = 0; K.bone *= 0.8; if (id === 'spine') X.press = Math.max(0, X.press - dt * 1.5); if (id === 'gut' && guts.out === 0) guts.pull.multiplyScalar(Math.exp(-dt * 7)); }
+      if (id === 'lift') { const was = lift.t; lift.t = Math.min(1, lift.t + dt / 2.1); if (was === 0) snd.lift(); if (was < 0.93 && lift.t >= 0.93) { snd.slap(); K.shake = 0.1; } if (lift.t >= 1) { snd.done(); enter(X.i + 1); } }
+    }
+    if (id !== 'rinse') { jet.visible = false; snd.pour(0); }
+    // 내장 — 당기면 늘어지다가 한 덩이로 빠져나온다
+    { const g = organs.group, out = guts.out; if (out > 0 && out < 1) guts.out = Math.min(1, out + dt / 0.7); const l = W2F(V3(17.5, 1.2, 12.5)), c = 15.2; g.visible = !(id === 'lift' || id === 'done' || id === 'back' || id === 'side') || out < 1; g.position.copy(guts.pull); if (out > 0) { const k = smooth(0, 1, out); g.position.lerp(l.sub(V3(c, -2.5, 0)), k); g.position.z += Math.sin(k * Math.PI) * 3; } const s = 1 + Math.min(0.5, guts.pull.length() * 0.03); g.scale.set(1, out > 0 ? 1 : s, 1); if (out >= 1) { g.position.copy(W2F(V3(17.5, 1.2, 12.5)).sub(V3(c, -2.5, 0))); } g.visible = headGo.off > 0.5 || id !== 'head1'; if (['back'].includes(id) || turnQ === 'back') g.visible = false; if (['side', 'lift', 'done'].includes(id)) g.visible = false; }
+    // 떠낸 살 — 들어 올려 뒤집어 앞쪽에 눕힌다
+    { const u = body.upper, k = lift.t, h = smooth(0, 0.45, k), r = smooth(0.3, 0.85, k), d = smooth(0.55, 1, k); if (k > 0) { body.U.uFree.value = 1; S.lift.d *= 0.9; S.lift.v *= 0.9; if (k >= 0.5) S.lift.d = S.lift.v = 0; body.stub.visible = true; } else body.U.uFree.value = 0; u.rotation.set(r * Math.PI, 0, 0); u.position.set(0, lerp(0, -11.9, smooth(0.25, 0.95, k)), h * 4.4 * (1 - d) + d * 0.05); if (k > 0.5) body.U.uLay.value = lerp(1, 0.0, smooth(0.5, 0.95, k)); }
+    body.sync(); scene.updateMatrixWorld(true); moveKnife(dt, hard); hands(dt, hard); camera(dt, hard && X.view !== 'free');
+    for (let i = 0; i < DN; i++) { const d = dp[i]; if (d.t > 0) { d.t -= dt; d.v.y -= 60 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < 0.1) { d.t = 0; if (Math.random() < 0.4) st.water(d.p.x, d.p.z, 0.9, 0.08); } } const s = d.t > 0 ? 1 : 0; mtx.makeScale(s, s, s).setPosition(d.p); drops.setMatrixAt(i, mtx); } drops.instanceMatrix.needsUpdate = true;
+  }
+  function pullGuts(dt) {
+    const p = X.pt; if (!p) return; if (!guts.grab) { if (p.y > 1 || p.y < yBot(14) - 3) return; guts.grab = true; guts.x0 = p.x; guts.y0 = p.y; snd.squish(); }
+    const ty = clamp(p.y - guts.y0, -14, 0.4), tx = clamp((p.x - guts.x0) * 0.5, -3, 3), k = Math.min(1, dt * 7); guts.pull.x += (tx - guts.pull.x) * k; guts.pull.y += (ty * 0.62 - guts.pull.y) * k; guts.pull.z += ((-ty) * 0.10 - guts.pull.z) * k; if (Math.random() < 0.04) snd.squish();
+    if (guts.pull.y < -5.4) { snd.squish(); snd.lift(); guts.out = 0.001; for (let i = 0; i < 8; i++) bleed(12 + Math.random() * 6, -6 - Math.random() * 3, 1.5, 0.08); next(0.85); emit(); }
+  }
+  function rinse(dt) {
+    const p = X.pt; if (!p) return; const x = clamp(p.x, 9.8, X_VENT), w = F2W(x, spineY(x) - spineR(x) - 0.6, -0.4), jt = V3(w.x + 1.5, w.y + 17, w.z + 7); jet.visible = true; jet.position.copy(w).add(jt).multiplyScalar(0.5); jet.quaternion.setFromUnitVectors(tmp2.set(0, 1, 0), jt.clone().sub(w).normalize()); jet.scale.set(1 + Math.random() * 0.12, jt.distanceTo(w), 1); snd.pour(1); splash(w, 2, 7); st.water(w.x + (Math.random() - 0.5) * 6, w.z + 3 + Math.random() * 5, 2.4, 0.05); if (Math.random() < 0.3) st.rinse(0.02);
+    for (let i = 0; i < body.NX; i++) { const d = body.xOf(i) - x; S.kid[i] = Math.max(0.03, S.kid[i] - dt * 4.2 * Math.exp(-d * d / 0.8)); } body.mark('kid'); body.U.uBlood.value = lerp(1, 0.35, progress()); if (progress() > 0.92) { S.kid.fill(0.03); body.mark('kid'); st.rinse(0.6); knife.wet.value = 0; jet.visible = false; snd.pour(0); next(0.5); }
+  }
+
+  // ── 돌리기 ──
+  let raf = 0, last = 0, alive = true, eT = 0; const gl = R.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); let q0 = null; const gpu = [];
+  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; };
+  function render() { if (tq && !q0) { const q = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, q); R.render(scene, cam); gl.endQuery(tq.TIME_ELAPSED_EXT); q0 = q; } else R.render(scene, cam); if (q0 && gl.getQueryParameter(q0, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { gpu.push(gl.getQueryParameter(q0, gl.QUERY_RESULT) / 1e6); if (gpu.length > 60) gpu.shift(); } gl.deleteQuery(q0); q0 = null; } }
+  function loop(t) { if (!alive) return; raf = requestAnimationFrame(loop); const ms = t - last; last = t; if (ms > 0 && ms < 1000) { X.cost.push(ms); if (X.cost.length > 120) X.cost.shift(); } const c0 = performance.now(); step(Math.min(0.05, Math.max(0.001, ms / 1000))); X.cpu = lerp(X.cpu ?? 3, performance.now() - c0, 0.05); render(); eT += ms; if (eT > 60) { eT = 0; emit(); } }
+  const ro = new ResizeObserver(size); ro.observe(canvas); size(); enter(0, true); settle();
+  return {
+    start: () => { last = performance.now(); raf = requestAnimationFrame(loop); }, stop: () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); R.dispose(); },
+    down(nx, ny) { if (X.demo) { X.demo = null; end(); } setTarget(pick(nx, ny)); begin(); }, move(nx, ny) { if (!X.demo) setTarget(pick(nx, ny)); X.idle = Math.min(X.idle, 0.9 + (X.idle > 0.9 ? X.idle - 0.9 : 0)); }, up: end,
+    tilt: (d) => { X.tilt = clamp(X.tilt + d, -4, 26); X.idle = 0; emit(); }, setTilt: (v) => { X.tilt = clamp(v, -4, 26); emit(); }, view: (v) => { X.view = v; C.yaw = C.pit = 0; C.dist = 1; emit(); }, orbit, zoom, demo, jump, reset: () => jump('head1'), ghost: (v) => { X.ghostOn = v; }, mute: snd.mute, shake: (v) => { X.shakeOn = v; },
+    ratio: (r) => { R.setPixelRatio(r); size(); }, meter: () => { const s = [...X.cost].sort((a, b) => a - b), g = [...gpu].sort((a, b) => a - b); return { ms: s[s.length >> 1] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, gpu: g.length ? g[g.length >> 1] : null, cpu: X.cpu ?? 0, w: canvas.width, h: canvas.height, tri: R.info.render.triangles }; },
+    /** 검사용 */ dev: { X, K, S, body, step, render, stage, progress, result, settle, begin, end, setTarget, path, cam, C, scene, lh, rh, THREE, fill },
+  };
+}
