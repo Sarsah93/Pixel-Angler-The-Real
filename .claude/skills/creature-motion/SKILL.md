@@ -86,3 +86,6 @@ description: Pixel Angler 움직이는 몸(생물 · 반려동물 · 사람 · �
 사람 · 차 · 배 · 팔은 아직 저장소에 점검 도구가 없다 — 고칠 때 같은 꼴로 더한다.
 집어 든 장어류를 고치면 `node tools/trap_hold_audit.cjs`(약 15초) — 든 자세는 각도 합이 아니라 붙든 점(`eelChain` `pins`)이 있는 사슬이다(410(2)).
 살림 창 · 물고기 몸을 고치면 `node tools/live_well_audit.cjs [생물]`(약 1분). 누운 물고기는 마디 회전이 위아래 접힘이다(410(3)).
+
+**손질 3D의 두 손**(415(2))은 `node tools/butcher_hand_audit.cjs`로 잰다 — 살 · 칼날 · 자루 · 도마에 파고든 mm.
+얇은 것(3mm 칼날)은 깊이로 안 잡힌다. 뼈대가 그 면을 가로지르는지로 따로 잰다(「가름」).
