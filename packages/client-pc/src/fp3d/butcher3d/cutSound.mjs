@@ -43,6 +43,7 @@ export function createCutSound() {
     portion() { hit(430, 0.06, 0.55, 'lowpass', 0.8); tone(165, 108, 0.08, 0.18); hit(700, 0.09, 0.32, 'lowpass', 0.8, 0.09); },
     clink() { tone(3300, 3250, 0.35, 0.05); tone(5120, 5080, 0.22, 0.03); hit(500, 0.06, 0.4, 'lowpass', 1); },
     pour(k) { if (!ac) return; set(L.water.g.gain, 0.16 * k * (0.8 + Math.random() * 0.4), 0.06); if (k > 0.1 && Math.random() < 0.3) tone(500 + Math.random() * 900, 900 + Math.random() * 900, 0.05, 0.025); },
+    /** 튜브에서 짜여 나온다 */ squeeze(k) { if (ac && (k || this.sq)) { set(L.wet.g.gain, 0.13 * k * (0.6 + Math.random() * 0.8), 0.06); this.sq = k; } },
     done() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.5, 0.05, 'sine', i * 0.09)); },
   };
 }
