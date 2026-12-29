@@ -5,7 +5,7 @@
  * 경계는 모두 「그 점에서 가장 가까운 겉면까지 거리」(안이면 음수)로 답한다. 생선은 길이마다의 단면 다각형이다 —
  * 들려서 휜 살도 그 모양 그대로 경계가 된다. 손가락은 마디마다 구슬 셋으로 재고, 닿을 때까지 굽히되 파고들지 않는다.
  */
-import { surfZ, cavZ, boneZ, yTop, yBot, clamp, lerp } from './fishAnatomy.mjs';
+import { surfZ, boneZ, cavZ, yTop, yBot, clamp, lerp } from './fishAnatomy.mjs';
 import { HEAD_LINE, layZ } from './fishBody.mjs';
 import { RIG, SCALE } from './handRig.mjs';
 import { BLADE, HANDLE, handleTaper, spineAt, edgeAt } from './knifeModel.mjs';
@@ -31,7 +31,7 @@ export function createFishCollider(THREE, body) {
     let s = memo.get(k); if (s) return s; const x = clamp(k * STEP, 0.05, 29.2), c = cutY(x), T = yTop(x), B = yBot(x), U = [], L = [], G = []; const ys = (a, b) => Array.from({ length: J + 1 }, (_, j) => lerp(a, b, 0.5 - 0.5 * Math.cos(Math.PI * j / J)));
     if (c < T) { const Y = ys(Math.max(B, c), T), up = [], dn = []; const lay = body.U.uLay.value * layZ(x);
       for (const y of Y) { const sz = surfZ(x, y), cv = cavZ(x, y), h = Math.min(H(x, y), Math.max(0, sz - 0.05)), p = body.bend(x, y, sz), q = body.bend(x, y, Math.max(h, cv)); up.push(p.y, p.z - lay); dn.unshift(q.y, q.z - lay); L.push(y, (cv > 0 ? -cv : h) - lay); }
-      U.push(...up); for (let i = 0; i < dn.length; i += 2) U.push(dn[i], dn[i + 1]); const bt = []; for (const y of Y) bt.unshift(y, -surfZ(x, y) - lay); // unshift는 (y, z) 짝을 지킨다
+      U.push(...up); for (let i = 0; i < dn.length; i += 2) U.push(dn[i], dn[i + 1]); const bt = []; for (const y of Y) bt.unshift(y, -(body.U.uThin.value ? Math.min(surfZ(x, y), boneZ(x, y)) : surfZ(x, y)) - lay); // unshift는 (y, z) 짝을 지킨다
       L.push(...bt); }
     if (c > B) { const Y = ys(B, Math.min(T, c)), dn = []; for (const y of Y) { G.push(y, surfZ(x, y)); dn.unshift(y, -surfZ(x, y)); } G.push(...dn); }
     const box = (P) => { if (!P.length) return null; let a = 99, b = -99, c = 99, d = -99; for (let i = 0; i < P.length; i += 2) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); c = Math.min(c, P[i + 1]); d = Math.max(d, P[i + 1]); } P.box = [a, b, c, d]; return P; };

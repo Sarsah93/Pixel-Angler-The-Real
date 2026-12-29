@@ -4,22 +4,28 @@
  * 색은 몸속 색 함수(GLSL_FLESH)를 쉬는 자리로 물어 칠한다 — 어디를 어떻게 잘라도 그 자리의 결 · 혈합육 · 지아이뼈가 단면에 나온다.
  * 자리: 생선 자리(x 주둥이 → 꼬리 · y 등 쪽 +) + 도마에서 잰 높이 h. up = −1이면 살이 위(껍질이 도마), +1이면 껍질 쪽이 위.
  */
-import { GLSL_SHAPE, GLSL_FLESH, surfZ, cavZ, spineY, spineR, clamp, lerp } from './fishAnatomy.mjs';
+import { GLSL_SHAPE, GLSL_FLESH, surfZ, cavZ, spineY, spineR, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
 import { GLSL_SKIN } from './fishSkin.mjs';
 
 /** 조각 자리의 원점(생선 자리) */
 export const CX = 18.5, CY = 1;
 /** 껍질 두께 */
 export const HIDE = 0.08;
+/** 뱃속 깊이 — 살 조각에서는 가장자리를 둥글려 읽는다(곧추선 벽은 그물눈 사이로 톱니가 진다) */
+const hollow = (x, y) => { const c = cavZ(x, y), h = at('cH', x); return c > 0 ? c * smooth(0, 0.16, 1 - Math.abs(y - at('cC', x)) / h) : 0; };
 /** 살의 두께 — 겉면에서 뼈가 있던 자리까지(갈빗대는 발라 낸 뒤) */
 export function thick(x, y) {
-  const dy = y - spineY(x), r = spineR(x) * 1.12, c = cavZ(x, y);
-  return Math.max(0.02, surfZ(x, y) - Math.max(c > 0 ? c + 0.15 : 0, 0.11, Math.sqrt(Math.max(0, r * r - dy * dy))));
+  const dy = y - spineY(x), r = spineR(x) * 1.12, c = hollow(x, y);
+  return Math.max(0.02, surfZ(x, y) - Math.max(c + 0.15 * smooth(0, 0.4, c), 0.11, Math.sqrt(Math.max(0, r * r - dy * dy))));
 }
+/** 갈빗대와 막까지 붙은 두께 — 갓 떠낸 필렛 */
+export function wall(x, y) { const dy = y - spineY(x), r = spineR(x) * 1.12; return Math.max(thick(x, y), surfZ(x, y) - Math.max(hollow(x, y), 0.11, Math.sqrt(Math.max(0, r * r - dy * dy)))); }
 
 const FRAG = /* glsl */`
   float gH = 0.; vec4 c; float sk = surfZ(vQ.x, vQ.y) - abs(vQ.z);
-  if (vS > 1.5) { // 껍질 안쪽 — 은빛 막에 덜 떨어진 살이 얼룩으로 남는다
+  if (vS > 4.5) { float n = fbm(vec3(vQ.xy * 2.4, 2.)); c = vec4(pow(mix(vec3(.80, .70, .68), vec3(.90, .87, .85), n), vec3(2.2)), 1.); gH = n * .02; } // 배 쪽 막
+  else if (vS > 3.5) { float cv = cavZ(vQ.x, vQ.y), h3; vec4 f_ = flesh(vQ, h3); c = mix(f_, lining(vQ.xy, 0., gH), smoothstep(.0, .2, cv)); } // 뱃속 벽 — 갈빗대가 비친다
+  else if (vS > 1.5) { // 껍질 안쪽 — 은빛 막에 덜 떨어진 살이 얼룩으로 남는다
     float n = fbm(vQ * vec3(1.6, 1.6, 1.)), left = smoothstep(1. - (vS - 2.) * 1.15, 1.12 - (vS - 2.) * 1.15, fbm(vQ * vec3(2.6, 1.9, 1.) + 4.));
     c = vec4(mix(mix(vec3(.55, .58, .60), vec3(.76, .74, .73), n), vec3(.80, .52, .46), left * step(2.001, vS)), 1.); gH = n * .02 + left * .05;
   } else if (vS > .5) c = skinCol(vQ, gH);

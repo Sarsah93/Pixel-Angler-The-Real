@@ -730,7 +730,7 @@ export class SashimiPanel extends DraggablePanel {
       return;
     }
     this.qualities.push(r.quality);
-    playSfx('knife_cut', { pitch: 1.15 });
+    playSfx('sashimi_slice');
     this.playSliceFx(pathIdx);
     this.cutIdx++;
     this.refreshGuide();

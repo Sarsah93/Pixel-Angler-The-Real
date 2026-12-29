@@ -188,6 +188,17 @@ export const SFX_RECIPES = {
   // ── 손질 · 회 ───────────────────────────────────────────
   /** 칼질 한 번 끝 — 슥 + 도마 톡 */
   knife_cut: { layers: [noise('bandpass', 3200, 0.12, 0.07, { f1: 1600, q: 1.4, attack: 0.005 }), noise('lowpass', 700, 0.05, 0.06, { at: 0.09, attack: 0.001 }), tone(150, 0.06, 0.06, { wave: 'sine', f1: 90, at: 0.09, attack: 0.001 })], minGapMs: 80 },
+  /**
+   * 순살 회 한 점(415(8)) — 살이 갈리는 낮고 축축한 「스윽」 → 칼끝이 도마에 「톡」 → 저민 점이 찰싹 떨어진다.
+   * 높은 잡음(2kHz 위)을 넣지 않는다 — 스티로폼 긁는 소리가 된다(QA).
+   */
+  sashimi_slice: { layers: [
+    noise('lowpass', 900, 0.27, 0.105, { f1: 480, q: 0.5, attack: 0.06, hold: 0.07, am: [11, 0.22] }),
+    noise('bandpass', 1100, 0.2, 0.026, { f1: 700, q: 1.1, attack: 0.07, am: [27, 0.6] }),
+    tone(290, 0.045, 0.012, { wave: 'sine', f1: 470, at: 0.08, attack: 0.006 }), tone(240, 0.05, 0.011, { wave: 'sine', f1: 400, at: 0.17, attack: 0.006 }),
+    noise('lowpass', 460, 0.06, 0.07, { at: 0.25, attack: 0.002 }), tone(165, 0.08, 0.06, { wave: 'sine', f1: 108, at: 0.25, attack: 0.002 }),
+    noise('lowpass', 820, 0.09, 0.035, { f1: 280, at: 0.33, attack: 0.012 }),
+  ], jitter: 0.08, minGapMs: 120 },
   /** 비늘 긁기 — 짧은 사각(문지를 때마다) */
   knife_scale: { layers: [noise('highpass', 3800, 0.05, 0.05, { attack: 0.002 })], minGapMs: 70 },
   /** 내장 빼기 — 질척 */
