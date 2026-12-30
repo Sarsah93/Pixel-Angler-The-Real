@@ -34,12 +34,16 @@ export function createAnatomy(F) {
   const boneZ = (x, y) => { const d = y - spineY(x), r = at('rs', x) * (0.86 + 0.14 * Math.abs(Math.cos(Math.PI * x / F.ribGap))); return Math.max(0.055, Math.abs(d) < r ? Math.sqrt(r * r - d * d) : 0); };
   /** 살의 뼈 쪽 면 — 마디의 잘록함까지 따라가지 않고 고르게 지난다(칼이 지나간 자리) */
   const boneCut = (x, y) => { const d = y - spineY(x), r = at('rs', x); return Math.max(0.06, Math.abs(d) < r ? Math.sqrt(r * r - d * d) : 0); };
-  const headX = (y) => table(F.head, clamp(y, F.head[F.head.length - 1][0], F.head[0][0]), 1);
+  const { top: hT, corner: hC, bot: hB } = F.head, lineA = (y) => hC[0] + (y - hC[1]) * (hT[0] - hC[0]) / (hT[1] - hC[1]), lineB = (y) => hC[0] + (y - hC[1]) * (hB[0] - hC[0]) / (hB[1] - hC[1]);
+  /** 머리 칼선 — 곧은 두 줄 가운데 머리 쪽에 있는 것 */
+  const headX = (y) => { const a = lineA(y), b = lineB(y), h = Math.max(0.3 - Math.abs(a - b), 0) / 0.3; return Math.min(a, b) - h * h * 0.075; };
   /** 칼길이 지나는 살의 끝(h = +1 등 쪽 · −1 배 쪽) */
   const edgeY = (x, h) => (h > 0 ? at('yT', x) - RIM : at('yB', x) + RIM);
   /** 지느러미살과 등살(뱃살)의 경계 */
   const engawaY = (x, h) => edgeY(x, h) - h * at(h > 0 ? 'eT' : 'eB', x);
-  return { F, P, at, surf, boneZ, boneCut, headX, edgeY, engawaY, spineY, edgeT };
+  /** 몸은 얇고 물러 도마의 생김새대로 처진다 — 아래로 간 면이 도마에 앉는 만큼. down = +1 눈 없는 면이 아래 · −1 눈 있는 면이 아래 */
+  const W = { U: Math.max(...P.wU), D: Math.max(...P.wD) }, sag = (x, y, down) => { const w = down > 0 ? W.D : W.U, t = Math.min(1.25, edgeT(clamp(x, 0, F.xmax), y)); return 0.9 * (w - at(down > 0 ? 'wD' : 'wU', x) * (1 - 0.66 * Math.pow(Math.max(0, t), 2.5))); };
+  return { F, P, W, sag, at, surf, boneZ, boneCut, headX, edgeY, engawaY, spineY, edgeT };
 }
 
 export function profTexture(THREE, A) {
@@ -50,15 +54,18 @@ export function profTexture(THREE, A) {
 
 /** 셰이더 글 — 살(지느러미살 · 등살 · 근절막) · 뼈 판. 살빛은 게임의 광어 필렛 그림에서 읽었다(맑은 회백색 살 · 흰 지느러미살 · 그 사이 붉은 줄) */
 export const flatGlsl = (F) => /* glsl */`
-uniform sampler2D uProf; uniform float uBlood;
+uniform sampler2D uProf; uniform float uBlood; uniform vec2 uW;
 vec4 prof(float x, float row){ return texture2D(uProf, vec2((clamp(x / ${fl(F.xmax)}, 0., 1.) * ${NX - 1}. + .5) / ${NX}., (row + .5) / 2.)); }
+// 처짐 — 부호가 있는 세기(1 = 눈 없는 면이 아래)
+uniform float uSag; float sagZ(vec2 q){ if (abs(uSag) < .001) return 0.; float x = clamp(q.x, 0., ${fl(F.xmax)}); vec4 p = prof(x, 0.), s = prof(x, 1.); float t = min(1.25, q.y > s.x ? (q.y - s.x) / max(.05, p.x - s.x) : (s.x - q.y) / max(.05, s.x - p.y)), w = uSag > 0. ? p.w : p.z, m = uSag > 0. ? uW.y : uW.x; return uSag * .9 * (m - w * (1. - .66 * pow(max(0., t), 2.5))); }
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float h31(vec3 p){ p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float ns(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec3 p){ return ns(p) * .55 + ns(p * 2.03 + 7.1) * .3 + ns(p * 4.1 + 3.7) * .15; }
-float ln(float d, float w){ float a = fwidth(d) * .75; return 1. - smoothstep(w - a, w + a, abs(d)); }
 float surfZ(vec3 q){ vec4 p = prof(q.x, 0.), s = prof(q.x, 1.); float t = clamp(q.y > s.x ? (q.y - s.x) / max(.05, p.x - s.x) : (s.x - q.y) / max(.05, s.x - p.y), 0., 1.); return (q.z > 0. ? p.z : p.w) * pow(max(0., 1. - pow(t, 2.7)), .6); }
+// 여기부터 조각
+float ln(float d, float w){ float a = fwidth(d) * .75; return 1. - smoothstep(w - a, w + a, abs(d)); }
 vec4 flesh(vec3 q, out float hgt){
   vec4 p = prof(q.x, 0.), s = prof(q.x, 1.); float up = step(s.x, q.y), Z = surfZ(q), az = abs(q.z), sk = Z - az, dy = q.y - s.x, a = abs(dy), k = az / max(.05, Z);
   float lim = mix(s.x - p.y, p.x - s.x, up), eb = lim - ${fl(RIM)} - mix(s.w, s.z, up), n = fbm(q * vec3(1.5, 1.5, 2.)), fine = ns(q * vec3(26., 9., 14.));
