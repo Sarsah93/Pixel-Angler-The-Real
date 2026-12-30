@@ -4,13 +4,16 @@
  * 색은 몸속 색 함수(GLSL_FLESH)를 쉬는 자리로 물어 칠한다 — 어디를 어떻게 잘라도 그 자리의 결 · 혈합육 · 지아이뼈가 단면에 나온다.
  * 자리: 생선 자리(x 주둥이 → 꼬리 · y 등 쪽 +) + 도마에서 잰 높이 h. up = −1이면 살이 위(껍질이 도마), +1이면 껍질 쪽이 위.
  */
-import { GLSL_SHAPE, GLSL_FLESH, surfZ, cavZ, spineY, spineR, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
+import { GLSL_SHAPE, GLSL_FLESH, F, RX, RY, v3, onFish, fishKey, surfZ, cavZ, spineY, spineR, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
+import { FISH, REF } from './fishSpec.mjs';
 import { GLSL_SKIN } from './fishSkin.mjs';
 
-/** 조각 자리의 원점(생선 자리) */
-export const CX = 18.5, CY = 1;
-/** 껍질 두께 */
-export const HIDE = 0.08;
+/** 기준 생선의 조각 치수 — 원점(생선 자리) · 껍질 두께 · 껍질 밑 붉은 띠(껍질 쪽 · 속) · 껍질을 벗긴 겉의 붉은빛(짙은 · 옅은). fishSpec에 piece 묶음이 들어오면 그것을 쓴다 */
+const REF_PIECE = FISH[REF].piece;
+/** 조각 자리의 원점(생선 자리) · 껍질 두께 — 생선이 바뀌면 다시 읽는다 */
+export let CX, CY, HIDE;
+let FRAG;
+onFish(() => { const p = F.piece ?? {}; CX = p.cx ?? RX(REF_PIECE.cx); CY = p.cy ?? RY(REF_PIECE.cx, REF_PIECE.cy); HIDE = p.hide ?? REF_PIECE.hide; FRAG = frag(p.rim ?? REF_PIECE.rim, p.peel ?? REF_PIECE.peel); });
 /** 뱃속 깊이 — 살 조각에서는 가장자리를 둥글려 읽는다(곧추선 벽은 그물눈 사이로 톱니가 진다) */
 const hollow = (x, y) => { const c = cavZ(x, y), h = at('cH', x); return c > 0 ? c * smooth(0, 0.16, 1 - Math.abs(y - at('cC', x)) / h) : 0; };
 /** 살의 두께 — 겉면에서 뼈가 있던 자리까지(갈빗대는 발라 낸 뒤) */
@@ -21,7 +24,8 @@ export function thick(x, y) {
 /** 갈빗대와 막까지 붙은 두께 — 갓 떠낸 필렛 */
 export function wall(x, y) { const dy = y - spineY(x), r = spineR(x) * 1.12; return Math.max(thick(x, y), surfZ(x, y) - Math.max(hollow(x, y), 0.11, Math.sqrt(Math.max(0, r * r - dy * dy)))); }
 
-const FRAG = /* glsl */`
+/** 조각의 색 — rim = 껍질 밑 붉은 띠 · peel = 껍질을 벗긴 겉에 비치는 붉은빛(생선마다) */
+function frag(rim, peel) { return /* glsl */`
   float gH = 0.; vec4 c; float sk = surfZ(vQ.x, vQ.y) - abs(vQ.z);
   if (vS > 4.5) { float n = fbm(vec3(vQ.xy * 2.4, 2.)); c = vec4(pow(mix(vec3(.80, .70, .68), vec3(.90, .87, .85), n), vec3(2.2)), 1.); gH = n * .02; } // 배 쪽 막
   else if (vS > 3.5) { float cv = cavZ(vQ.x, vQ.y), h3; vec4 f_ = flesh(vQ, h3); c = mix(f_, lining(vQ.xy, 0., gH), smoothstep(.0, .2, cv)); } // 뱃속 벽 — 갈빗대가 비친다
@@ -30,21 +34,22 @@ const FRAG = /* glsl */`
     c = vec4(mix(mix(vec3(.55, .58, .60), vec3(.76, .74, .73), n), vec3(.80, .52, .46), left * step(2.001, vS)), 1.); gH = n * .02 + left * .05;
   } else if (vS > .5) c = skinCol(vQ, gH);
   else { c = flesh(vQ, gH);
-    // 껍질 밑 붉은 살 — 감성돔 회의 가장자리에 도는 붉은 띠. 옆줄 가까이는 두껍고 등 · 배 끝으로 얇아진다. 껍질 쪽이 짙고 속으로 옅어진다
+    // 껍질 밑 붉은 살 — 회의 가장자리에 도는 붉은 띠. 옆줄 가까이는 두껍고 등 · 배 끝으로 얇아진다. 껍질 쪽이 짙고 속으로 옅어진다
     { float dm = abs(vQ.y - prof(vQ.x, 1.).x), rd = mix(.30, .62, exp(-dm * dm * .45)) * (.8 + .4 * fbm(vQ * vec3(1.6, 1.6, 1.))), t = clamp((sk - .08) / rd, 0., 1.), on = step(.075, sk) * smoothstep(1., .35, t), fr = abs(fract(wPhase(vQ, prof(vQ.x, 0.), prof(vQ.x, 1.))) - .5) * 2.;
-      vec3 r_ = pow(mix(vec3(.50, .15, .10), vec3(.82, .60, .49), smoothstep(.12, 1., t)), vec3(2.2)); c.rgb = mix(c.rgb, r_, on * mix(.9, .45, smoothstep(.86, 1., fr))); }
+      vec3 r_ = pow(mix(${v3(rim[0])}, ${v3(rim[1])}, smoothstep(.12, 1., t)), vec3(2.2)); c.rgb = mix(c.rgb, r_, on * mix(.9, .45, smoothstep(.86, 1., fr))); }
     // 껍질을 벗긴 겉 — 살 마디마다 붉은빛이 비치고 막이 희게 가른다
     float o = smoothstep(.17, .10, sk), dy = abs(vQ.y - prof(vQ.x, 1.).x), ph = wPhase(vQ, prof(vQ.x, 0.), prof(vQ.x, 1.)), fr = abs(fract(ph) - .5) * 2.;
-    c.rgb = mix(c.rgb, mix(vec3(.47, .15, .10), vec3(.74, .47, .37), clamp(dy * .24 + fbm(vQ * 1.4) * .5, 0., 1.)), o * smoothstep(1., .62, fr) * .8); c.rgb = mix(c.rgb, vec3(.90, .84, .76), o * smoothstep(.72, .98, fr) * .6);
+    c.rgb = mix(c.rgb, mix(${v3(peel[0])}, ${v3(peel[1])}, clamp(dy * .24 + fbm(vQ * 1.4) * .5, 0., 1.)), o * smoothstep(1., .62, fr) * .8); c.rgb = mix(c.rgb, vec3(.90, .84, .76), o * smoothstep(.72, .98, fr) * .6);
     float mb = o * smoothstep(.50, .62, fbm(vQ * vec3(1.1, 1.5, 1.) + 6.) + .18 * exp(-dy * dy * .8)); c.rgb = mix(c.rgb, vec3(.62, .60, .64), mb * .75); } // 껍질이 떨어진 자리에 남은 은백색 막
-`;
-/** 살 조각들이 함께 쓰는 재질 — U = 몸의 유니폼(치수 · 껍질 그림) */
+`; }
+/** 살 조각들이 함께 쓰는 재질 — U = 몸의 유니폼(치수 · 껍질 그림). 셰이더 글은 만들 때의 생선 것이고, 열쇠에 생선을 넣어 다른 생선의 프로그램을 다시 쓰지 않는다 */
 export function createFleshMaterial(THREE, bodyU) {
   const m = new THREE.MeshPhysicalMaterial({ roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.28, envMapIntensity: 0.6, side: THREE.DoubleSide });
+  const head = `${GLSL_SHAPE}${GLSL_FLESH}${GLSL_SKIN}`, body = FRAG, key = `flesh:${fishKey()}`; m.customProgramCacheKey = () => key;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uProf: bodyU.uProf, uSkin: bodyU.uSkin, uSkinH: bodyU.uSkinH, uBlood: { value: 0.25 } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aQ; attribute float aS; varying vec3 vQ; varying float vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ = aQ; vS = aS;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vQ; varying float vS;\n${GLSL_SHAPE}${GLSL_FLESH}${GLSL_SKIN}`).replace('#include <map_fragment>', `${FRAG} diffuseColor.rgb = c.rgb;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vQ; varying float vS;\n${head}`).replace('#include <map_fragment>', `${body} diffuseColor.rgb = c.rgb;`)
       .replace('#include <normal_fragment_maps>', '{ vec3 sp = -vViewPosition, sx = dFdx(sp), sy = dFdy(sp), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a) * (gl_FrontFacing ? 1. : -1.); normal = normalize(abs(det) * normal - sign(det) * (dFdx(gH) * a + dFdy(gH) * b)); }')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * .06;');
   };
@@ -54,8 +59,9 @@ export function createFleshMaterial(THREE, bodyU) {
 /**
  * 조각 하나. rest(u, v, w) = 쉬는 자리 [x, y, h](w 0 도마 쪽 ~ 1 위) · bend(p, u, v, w) = 지금 휘고 벌어진 자리로 옮긴다([x, y, h]를 바꾼다)
  * lo = 도마 쪽 면의 h=0이 살의 어디인가(껍질을 벗긴 살은 HIDE) · tag(면) = 0 살 · 1 껍질 겉 · 2 ~ 3 껍질 안쪽(소수 = 남은 살 몫)
+ * real(y) = 쉬는 자리의 y가 몸의 어느 y인가 — 거울로 비춰 다루는 살(뱃살)은 색 · 두께를 제 자리에서 읽는다
  */
-export function createPiece(THREE, mat, { nu = 48, nv = 12, up = -1, rest, lo = 0, tag = () => 0 }) {
+export function createPiece(THREE, mat, { nu = 48, nv = 12, up = -1, rest, lo = 0, tag = () => 0, real = null }) {
   const F = [['top', nu, nv, (a, b) => [a, b, 1]], ['bot', nu, nv, (a, b) => [a, b, 0]], ['near', nu, 3, (a, b) => [a, 0, b]], ['far', nu, 3, (a, b) => [a, 1, b]], ['head', nv, 3, (a, b) => [0, a, b]], ['tail', nv, 3, (a, b) => [1, a, b]]];
   const n = F.reduce((s, f) => s + (f[1] + 1) * (f[2] + 1), 0), R = new Float32Array(n * 3), pos = new Float32Array(n * 3), q = new Float32Array(n * 3), tg = new Float32Array(n), idx = [], uvw = new Float32Array(n * 3);
   { let o = 0; for (const [name, a, b, f] of F) { const w = b + 1; for (let i = 0; i <= a; i++) for (let j = 0; j <= b; j++) { uvw.set(f(i / a, j / b), o * 3); if (i < a && j < b) idx.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); o++; } F[F.findIndex((k) => k[0] === name)].push(o); } }
@@ -66,8 +72,8 @@ export function createPiece(THREE, mat, { nu = 48, nv = 12, up = -1, rest, lo = 
     /** 쉬는 자리를 다시 읽는다(자른 면이 바뀌었을 때) */
     shape() {
       let k = 0; for (const [name, , , , end] of F) for (; k < end; k++) {
-        const p = o.rest(uvw[k * 3], uvw[k * 3 + 1], uvw[k * 3 + 2]), T = thick(p[0], p[1]); R.set(p, k * 3); const s = surfZ(p[0], p[1]), dy = p[1] - spineY(p[0]), rr = spineR(p[0]) * 1.12;
-        const depth = o.up < 0 ? p[2] + lo : T - p[2]; q[k * 3] = p[0]; q[k * 3 + 1] = p[1]; q[k * 3 + 2] = Math.max(s - Math.max(depth, lo ? HIDE + 0.01 : 0), Math.min(s, Math.sqrt(Math.max(0, rr * rr - dy * dy)))); tg[k] = tag(name, p[0], p[1]);
+        const p = o.rest(uvw[k * 3], uvw[k * 3 + 1], uvw[k * 3 + 2]), y = real ? real(p[1]) : p[1], T = thick(p[0], y); R.set(p, k * 3); const s = surfZ(p[0], y), dy = y - spineY(p[0]), rr = spineR(p[0]) * 1.12;
+        const depth = o.up < 0 ? p[2] + lo : T - p[2]; q[k * 3] = p[0]; q[k * 3 + 1] = y; q[k * 3 + 2] = Math.max(s - Math.max(depth, lo ? HIDE + 0.01 : 0), Math.min(s, Math.sqrt(Math.max(0, rr * rr - dy * dy)))); tg[k] = tag(name, p[0], p[1]);
       }
       Q.needsUpdate = G.needsUpdate = true; o.place();
     },

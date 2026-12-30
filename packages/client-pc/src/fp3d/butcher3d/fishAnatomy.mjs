@@ -1,23 +1,18 @@
 /**
  * @file fishAnatomy.mjs
- * @description 415 손질 3D — 감성돔의 속 구조. 몸 안 어느 점이든 「여기가 무엇인가」를 답하는 함수 한 벌.
+ * @description 415 손질 3D — 생선의 속 구조. 몸 안 어느 점이든 「여기가 무엇인가」를 답하는 함수 한 벌.
  *
  * 칸(복셀)을 쌓지 않는다. 겉면 · 뼈 · 뱃속을 길이(x)마다의 치수로 적고, 색은 셰이더가 그 점의 자리로 셈한다 —
  * 어디를 어떤 기울기로 잘라도 단면이 이어지고, 아무리 다가가도 칸이 보이지 않는다.
- * 자리: x = 주둥이(0) → 꼬리(29.2) · y = 등(+) 배(−) · z = 위로 누운 옆면(+). 단위 cm · 전장 35cm 감성돔.
+ * 자리: x = 주둥이(0) → 꼬리 · y = 등(+) 배(−) · z = 위로 누운 옆면(+). 단위 cm.
+ * 치수는 fishSpec의 생선 표에서 읽는다 — useFish(id)로 생선을 고르면 이 파일의 값이 그 생선 것으로 바뀐다.
  */
-export const NX = 256, XMAX = 30, X_TAIL = 28.1, X_VENT = 18.4, RIB_GAP = 0.84;
+import { FISH, REF } from './fishSpec.mjs';
 
-/** 길이마다 치수 — [x, 등 y, 배 y, 반두께, 가장 두꺼운 y] (도감 그림에서 잰 윤곽 · 지느러미 뺌) */
-const BODY = [
-  [0.0, -0.45, -1.35, 0.12, -0.9], [0.5, 0.35, -2.0, 0.6, -0.9], [1.1, 0.95, -2.35, 0.95, -0.8], [2.3, 2.2, -3.05, 1.45, -0.6],
-  [3.5, 3.4, -3.6, 1.8, -0.4], [4.8, 4.2, -3.85, 2.05, -0.2], [6.0, 5.15, -4.4, 2.25, 0], [7.2, 5.75, -4.65, 2.4, 0.1],
-  [8.6, 6.15, -4.8, 2.52, 0.2], [10.0, 6.38, -5.0, 2.6, 0.2], [12.0, 6.45, -5.1, 2.62, 0.2], [14.0, 6.25, -5.1, 2.55, 0.25],
-  [16.0, 5.75, -5.08, 2.4, 0.25], [18.0, 5.0, -4.85, 2.18, 0.25], [20.0, 4.2, -4.4, 1.9, 0.2], [22.0, 3.25, -3.5, 1.55, 0.1],
-  [24.0, 2.4, -2.5, 1.2, 0], [25.6, 1.72, -1.85, 0.92, -0.05], [27.0, 1.45, -1.6, 0.74, -0.05], [28.4, 1.4, -1.58, 0.56, -0.05],
-  [29.2, 1.5, -1.68, 0.4, -0.05], [30.0, 1.6, -1.8, 0.2, -0.05]];
-/** 등뼈 가운데 y · 마디 반지름 */
-const SPINE = [[6, 2.55, 0.5], [8, 2.45, 0.52], [10, 2.25, 0.52], [13, 1.85, 0.5], [16, 1.35, 0.47], [19, 0.85, 0.43], [22, 0.4, 0.37], [25, 0.05, 0.3], [30, -0.1, 0.22]];
+export const NX = 256;
+/** 지금 손질하는 생선의 값 — useFish가 바꾼다(가져다 쓰는 쪽은 부를 때마다 새 값을 읽는다) */
+export let XMAX, X_TAIL, X_VENT, RIB_GAP, /** 생선 표의 한 줄 */ F, /** 기준 생선에 견준 몸높이 · 두께의 비 */ KD = 1, KW = 1, GLSL_SHAPE, GLSL_FLESH;
+const R0 = FISH[REF];
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -30,27 +25,65 @@ function table(T, x, k) {
   const t2 = t * t, t3 = t2 * t;
   return (2 * t3 - 3 * t2 + 1) * p1[k] + (t3 - 2 * t2 + t) * h * m1 + (-2 * t3 + 3 * t2) * p2[k] + (t3 - t2) * h * m2;
 }
+const P = { yT: [], yB: [], w: [], ym: [], ys: [], rs: [], cC: [], cH: [], cW: [], /** 뼈만 남았을 때의 배 쪽 끝 */ be: [] };
+/** 기준 생선의 등선 · 배선(RY가 몫을 재는 자) */
+const REF_T = [], REF_B = [], REF_S = [], REF_W = [];
+for (let i = 0; i < NX; i++) { const x = i / (NX - 1) * R0.xmax; REF_T.push(table(R0.body, x, 1)); REF_B.push(table(R0.body, x, 2)); REF_S.push(table(R0.spine, x, 1)); REF_W.push(Math.max(0.03, table(R0.body, x, 3))); }
+const refAt = (A, x) => { const u = clamp(x / R0.xmax) * (NX - 1), i = Math.min(NX - 2, u | 0); return lerp(A[i], A[i + 1], u - i); };
+/** 기준 생선의 등뼈 가운데 · 배선 · 반두께 — 기준 생선 자리(x)로 묻는다. 기준 생선이면 spineY · yBot · at('w')와 같은 값이다 */
+export const refSpineY = (x) => refAt(REF_S, x), refBot = (x) => refAt(REF_B, x), refW = (x) => refAt(REF_W, x);
+const marks = (S) => [0, S.head.x0, S.head.x1, S.vent, S.tail, S.xmax];
+/**
+ * 기준 생선(감성돔)의 길이 자리 → 이 생선의 길이 자리. 주둥이 · 머리 칼선(등 끝 · 배 끝) · 항문 · 꼬리자루 · 몸 끝을 맞춰 그 사이를 고르게 늘인다.
+ * 손 · 칼 · 카메라가 쓰는 자리는 모두 기준 생선의 cm로 적고 이 함수로 옮긴다 — 긴 생선에서도 같은 부위에 앉는다.
+ */
+export function RX(x) {
+  if (F === R0) return x; const A = marks(R0), B = marks(F); if (x <= 0) return x; if (x >= A[5]) return x - A[5] + B[5];
+  let i = 0; while (x > A[i + 1]) i++; return B[i] + (x - A[i]) / (A[i + 1] - A[i]) * (B[i + 1] - B[i]);
+}
+/** 기준 생선의 (x, y) → 이 생선의 y. 등과 배 사이의 몫을 지킨다(몸 밖은 같은 비로 이어 간다) */
+export function RY(x, y) {
+  if (F === R0) return y; const T = refAt(REF_T, x), B = refAt(REF_B, x), X = RX(x), b = at('yB', X); return b + (y - B) / (T - B) * (at('yT', X) - b);
+}
+/** 생선 표에서 한 값을 읽는다 — 그 생선 줄에 없으면 기준 생선 것을 길이 자리로 옮겨 쓴다(axis 'x') · 그대로 쓴다(axis 없음) */
+export const mark = (group, key, axis) => { const v = F[group]?.[key]; if (v !== undefined) return v; const r = R0[group][key], m = (q) => (axis === 'x' ? RX(q) : q); return Array.isArray(r) ? r.map(m) : m(r); };
+/** 셰이더 글에 넣는 수 */
+export const fl = (v) => { const s = String(+(+v).toFixed(4)); return s.includes('.') ? s : s + '.'; }, v3 = (a) => `vec3(${a.map(fl).join(', ')})`;
+let wallX = 0;
 /**
  * 내장 자리 — 둥근 달걀 모양 공간 하나다. 위는 등뼈 밑에 붙고, 뒤는 둥글게 닫혀 뒷지느러미 바로 앞에서 끝난다.
  * 뼈에서는 이 자리가 텅 비고(등뼈 아래 앞쪽), 필렛에서는 같은 자리가 갈빗대가 붙은 얇은 뱃살이 된다 — 두 모양이 서로 맞물린다.
- * WALL = 천장이 등뼈 밑에서 내려온 깊이(cm). 뱃속이 끝난 뒤로는 뒷지느러미를 받치는 뼈의 앞 모서리로 이어진다.
+ * wall = 천장이 등뼈 밑에서 내려온 깊이(cm). 뱃속이 끝난 뒤로는 뒷지느러미를 받치는 뼈의 앞 모서리로 이어진다.
  */
-const WALL = [[8, 0.12], [10, 0.22], [11.5, 0.45], [13, 0.9], [14.3, 1.45], [15.5, 2.1], [16.5, 2.8], [17.4, 3.65], [18.1, 4.5], [18.6, 5.3], [18.9, 5.9]], wallDrop = (x) => table(WALL, Math.min(x, 18.9), 1);
-const P = { yT: [], yB: [], w: [], ym: [], ys: [], rs: [], cC: [], cH: [], cW: [], /** 뼈만 남았을 때의 배 쪽 끝 */ be: [] };
-for (let i = 0; i < NX; i++) {
-  const x = i / (NX - 1) * XMAX;
-  P.yT.push(table(BODY, x, 1)); P.yB.push(table(BODY, x, 2)); P.w.push(Math.max(0.03, table(BODY, x, 3))); P.ym.push(table(BODY, x, 4));
-  P.ys.push(table(SPINE, x, 1)); P.rs.push(table(SPINE, x, 2));
-  // 뱃속 — 등뼈 밑에서 배 벽 안까지. 뒤쪽 벽은 등뼈 밑에서 비스듬히 내려와 항문 쪽 배에서 끝난다(뒷지느러미를 받치는 뼈가 그 벽이다) — 꼬리 쪽으로 갈수록 배에 붙어 낮아진다
-  const f = smooth(5.2, 8, x), bot = P.yB[i] + 0.3 + 0.9 * smooth(15.6, 18.4, x) ** 1.5, top = Math.max(bot, P.ys[i] - P.rs[i] - wallDrop(x)), hh = Math.max(0.001, (top - bot) / 2 * f);
-  P.be.push(x > 18.9 ? P.yB[i] - 0.3 : Math.max(P.yB[i] - 0.3, P.ys[i] - P.rs[i] - wallDrop(x))); P.cC.push(top - hh); P.cH.push(hh); P.cW.push(Math.max(0, P.w[i] - 0.62) * smooth(0, 1.7, hh) * (1 - 0.55 * smooth(13.5, 17.8, x)));
+function build() {
+  for (const k in P) P[k] = []; const xs = Array.from({ length: NX }, (_, i) => i / (NX - 1) * XMAX), ref = F === R0;
+  for (const x of xs) { P.yT.push(table(F.body, x, 1)); P.yB.push(table(F.body, x, 2)); P.w.push(Math.max(0.03, table(F.body, x, 3))); P.ym.push(table(F.body, x, 4)); }
+  KD = ref ? 1 : Math.max(...P.yT.map((t, i) => t - P.yB[i])) / Math.max(...REF_T.map((t, i) => t - REF_B[i])); KW = ref ? 1 : Math.max(...P.w) / Math.max(...R0.body.map((r) => r[3]));
+  // 등뼈 · 뱃속 천장 — 그 생선 줄에 없으면 기준 생선 것을 제 몸에 맞춰 옮긴다
+  const SPINE = F.spine ?? R0.spine.map(([x, y, r]) => [RX(x), RY(x, y), r * KW]), WALL = F.wall ?? R0.wall.map(([x, d]) => [RX(x), d * KD]); wallX = WALL[WALL.length - 1][0]; const wallDrop = (x) => table(WALL, Math.min(x, wallX), 1);
+  for (const x of xs) { P.ys.push(table(SPINE, x, 1)); P.rs.push(table(SPINE, x, 2)); }
+  xs.forEach((x, i) => {
+    // 뱃속 — 등뼈 밑에서 배 벽 안까지. 뒤쪽 벽은 등뼈 밑에서 비스듬히 내려와 항문 쪽 배에서 끝난다(뒷지느러미를 받치는 뼈가 그 벽이다) — 꼬리 쪽으로 갈수록 배에 붙어 낮아진다
+    const f = smooth(RX(5.2), RX(8), x), bot = P.yB[i] + 0.3 + 0.9 * smooth(RX(15.6), X_VENT, x) ** 1.5, top = Math.max(bot, P.ys[i] - P.rs[i] - wallDrop(x)), hh = Math.max(0.001, (top - bot) / 2 * f);
+    P.be.push(x > wallX ? P.yB[i] - 0.3 : Math.max(P.yB[i] - 0.3, P.ys[i] - P.rs[i] - wallDrop(x))); P.cC.push(top - hh); P.cH.push(hh); P.cW.push(Math.max(0, P.w[i] - 0.62) * smooth(0, 1.7, hh) * (1 - 0.55 * smooth(RX(13.5), RX(17.8), x)));
+  });
 }
+const fishFns = []; let fishId = null;
+/** 생선이 바뀔 때마다 다시 셈할 것을 건다 — 걸자마자 한 번 돈다 */
+export const onFish = (fn) => { fishFns.push(fn); fn(); };
+/** 손질할 생선을 고른다(엔진을 만들기 전에). 한 번에 한 마리 — 엔진 둘을 다른 생선으로 함께 돌리지 않는다 */
+export function useFish(id = REF) {
+  if (id === fishId) return; if (!FISH[id]) throw new Error(`생선 표에 없다: ${id}`); fishId = id; F = FISH[id]; XMAX = F.xmax; X_TAIL = F.tail; X_VENT = F.vent; RIB_GAP = F.ribGap;
+  build(); GLSL_SHAPE = glslShape(); GLSL_FLESH = glslFlesh(); for (const fn of fishFns) fn();
+}
+export const fishKey = () => fishId;
 const at = (k, x) => { const u = clamp(x / XMAX) * (NX - 1), i = Math.min(NX - 2, u | 0); return lerp(P[k][i], P[k][i + 1], u - i); };
 export const yTop = (x) => at('yT', x), yBot = (x) => at('yB', x), spineY = (x) => at('ys', x), spineR = (x) => at('rs', x);
+const RND = () => F.round ?? R0.round;
 /** 겉면까지 반두께 */
 export function surfZ(x, y) {
   const ym = at('ym', x), up = y > ym, t = clamp(up ? (y - ym) / (at('yT', x) - ym) : (ym - y) / (ym - at('yB', x)));
-  return at('w', x) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), up ? 0.7 : 0.58);
+  return at('w', x) * Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), up ? RND()[0] : RND()[1]);
 }
 /** 뱃속까지 반두께(뱃속이 아니면 0) */
 export function cavZ(x, y) {
@@ -79,12 +112,13 @@ export function profileTexture(THREE) {
   t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
+const FL = () => F.flesh ?? R0.flesh;
 /** 셰이더 공용 — 치수 읽기 · 겉면 · 뱃속 · 무늬 잡음 */
-export const GLSL_SHAPE = /* glsl */`
+const glslShape = () => /* glsl */`
 uniform sampler2D uProf;
-vec4 prof(float x, float row){ return texture2D(uProf, vec2((clamp(x / ${XMAX}., 0., 1.) * ${NX - 1}. + .5) / ${NX}., (row + .5) / 3.)); }
+vec4 prof(float x, float row){ return texture2D(uProf, vec2((clamp(x / ${fl(XMAX)}, 0., 1.) * ${NX - 1}. + .5) / ${NX}., (row + .5) / 3.)); }
 float surfZ(float x, float y){ vec4 p = prof(x, 0.); bool up = y > p.w; float t = clamp(up ? (y - p.w) / (p.x - p.w) : (p.w - y) / (p.w - p.y), 0., 1.);
-  return p.z * pow(max(0., 1. - pow(t, 2.2)), up ? .7 : .58); }
+  return p.z * pow(max(0., 1. - pow(t, 2.2)), up ? ${fl(RND()[0])} : ${fl(RND()[1])}); }
 float cavZ(float x, float y){ vec4 s = prof(x, 1.); if (s.w < .01) return 0.; float t = (y - s.z) / s.w; if (abs(t) >= 1.) return 0.;
   return min(prof(x, 2.).x * pow(1. - t * t, .8), surfZ(x, y) - .4); }
 float boneZ(float x, float y){ vec4 s = prof(x, 1.); float d = y - s.x, r = s.y * (.86 + .14 * abs(cos(3.14159 * x / ${RIB_GAP}))); return max(.09, abs(d) < r ? sqrt(r * r - d * d) : 0.); }
@@ -100,20 +134,20 @@ float fbm(vec3 p){ return ns(p) * .55 + ns(p * 2.03 + 7.1) * .3 + ns(p * 4.1 + 3
  * 몸속 색 — flesh(q): 살 · 혈합육 · 껍질 단면 · 뼈 단면. boneSheet: 살을 다 걷은 뼈 판. lining: 뱃속 벽.
  * 돌려주는 것: rgb = 색 · a = 젖은 정도(반사). hgt = 잔 높낮이(빛 무늬)
  */
-export const GLSL_FLESH = /* glsl */`
+const glslFlesh = () => /* glsl */`
 uniform float uBlood;
 // 줄 하나 — 폭 w(cm)
 float ln(float d, float w){ float a = fwidth(d) * .75; return 1. - smoothstep(w - a, w + a, abs(d)); }
 float wPhase(vec3 q, vec4 p, vec4 s){
   float e = q.y > s.x ? (q.y - s.x) / max(.3, p.x - s.x) : (s.x - q.y) / max(.3, s.x - p.y);
   float tri = e < .42 ? e / .42 : 1. - (e - .42) / .58 * 1.15;
-  return (q.x - tri * 1.35 * min(1., (p.x - s.x) / 3.4) + abs(q.z) * .62 + .10 * sin(q.y * 2.1 + q.z)) / ${RIB_GAP};
+  return (q.x - tri * 1.35 * min(1., (p.x - s.x) / ${fl(3.4 * KD)}) + abs(q.z) * .62 + .10 * sin(q.y * 2.1 + q.z)) / ${RIB_GAP};
 }
 vec4 flesh(vec3 q, out float hgt){
   vec4 p = prof(q.x, 0.), s = prof(q.x, 1.); float Z = surfZ(q.x, q.y), az = abs(q.z), sk = Z - az, dy = q.y - s.x, k = az / max(.05, Z);
   float n = fbm(q * vec3(1.7, 1.7, 2.2)), fine = ns(q * vec3(26., 9., 14.));
   // 살 — 맑은 흰살에 옅은 노란빛. 뼈 가까이는 조금 더 붉다
-  vec3 c = mix(vec3(.77, .65, .53), vec3(.86, .80, .69), smoothstep(.15, .85, k) * .7 + n * .35);
+  vec3 c = mix(${v3(FL().deep)}, ${v3(FL().pale)}, smoothstep(.15, .85, k) * .7 + n * .35);
   c *= .95 + .08 * fine;
   // 살결 — 근절막은 희고 얇다. 막과 막 사이 살은 살짝 볼록하다
   float ph = wPhase(q, p, s), fr = abs(fract(ph) - .5), mem = 1. - smoothstep(.0, .06 + fwidth(ph) * .8, .5 - fr);
@@ -121,10 +155,10 @@ vec4 flesh(vec3 q, out float hgt){
   // 힘살 갈래를 가르는 막(등쪽 가운데 · 배쪽 가운데)
   float sep = max(ln(dy - (p.x - s.x) * .45 - az * .25, .025), ln(dy + (s.x - p.y) * .42 + az * .2, .025)); c = mix(c, vec3(.98, .94, .9), sep * .3);
   // 혈합육 — 옆줄 자리 껍질 밑에서 등뼈 쪽으로 뾰족하게
-  float red = exp(-pow(dy / (.10 + .62 * k * k), 2.)) * smoothstep(.18, .92, k); red = max(red, ln(dy, .035) * .5 * step(.1, k));
-  c = mix(c, mix(vec3(.50, .11, .10), vec3(.66, .22, .18), n), clamp(red * 1.15, 0., 1.) * .92);
+  float red = exp(-pow(dy / (.10 + ${fl(FL().redW)} * k * k), 2.)) * smoothstep(.18, .92, k); red = max(red, ln(dy, .035) * .5 * step(.1, k));
+  c = mix(c, mix(${v3(FL().red[0])}, ${v3(FL().red[1])}, n), clamp(red * 1.15, 0., 1.) * ${fl(FL().redK)});
   // 지아이뼈 — 등뼈 조금 위에서 살 속으로 비스듬히 나간 잔가시(앞 몸통)
-  float px = fract(q.x / ${RIB_GAP} - az * .35) - .5; float pin = smoothstep(.10, .06, length(vec2(px * ${RIB_GAP}, dy - .12 - az * .12))) * step(q.x, 19.) * smoothstep(.75, .6, k);
+  float px = fract(q.x / ${RIB_GAP} - az * .35) - .5; float pin = smoothstep(.10, .06, length(vec2(px * ${RIB_GAP}, dy - .12 - az * .12))) * step(q.x, ${fl(RX(19))}) * smoothstep(.75, .6, k);
   c = mix(c, vec3(.98, .96, .88), pin);
   // 껍질 밑 — 흰 지방 한 겹, 은빛 한 겹, 껍질
   c = mix(c, vec3(.97, .93, .88), smoothstep(.22, .10, sk) * .7); c = mix(c, vec3(.74, .76, .76), smoothstep(.10, .07, sk)); c = mix(c, vec3(.17, .19, .21), smoothstep(.055, .035, sk));
@@ -132,7 +166,7 @@ vec4 flesh(vec3 q, out float hgt){
   float r = length(vec2(dy, q.z)), rs = s.y * .93;
   float bone = smoothstep(rs + .015, rs - .015, r); vec3 bc = mix(vec3(.93, .89, .78), vec3(.80, .66, .55), smoothstep(.5, .0, abs(r / rs - .5))); bc = mix(bc, vec3(.93, .94, .92), smoothstep(.13, .09, r));
   // 등뼈가 붙어 있던 자국 — 마디마다 희고, 사이마다 핏빛이다
-  float seat = smoothstep(rs + .16, rs + .08, r) * (1. - bone), jt = abs(fract(q.x / ${RIB_GAP}) - .5) * 2.; c = mix(c, mix(vec3(.45, .07, .08), vec3(.95, .90, .82), smoothstep(.45, .62, jt)), seat * .6 * smoothstep(12.5, 14.5, q.x) * smoothstep(26.5, 25., q.x) * smoothstep(.20, .11, abs(dy)));
+  float seat = smoothstep(rs + .16, rs + .08, r) * (1. - bone), jt = abs(fract(q.x / ${RIB_GAP}) - .5) * 2.; c = mix(c, mix(vec3(.45, .07, .08), vec3(.95, .90, .82), smoothstep(.45, .62, jt)), seat * .6 * smoothstep(${fl(RX(12.5))}, ${fl(RX(14.5))}, q.x) * smoothstep(${fl(RX(26.5))}, ${fl(RX(25))}, q.x) * smoothstep(.20, .11, abs(dy)));
   c = mix(c, bc, bone);
   c = mix(c, vec3(.94, .90, .82), smoothstep(.20, .17, length(vec2(dy - s.y - .17, q.z)))); c = mix(c, vec3(.70, .28, .24), smoothstep(.11, .08, length(vec2(dy - s.y - .17, q.z))));
   c = mix(c, vec3(.36, .04, .05), smoothstep(.17, .13, length(vec2(dy + s.y + .12, q.z))) * step(s.w, 1.2));
@@ -161,7 +195,7 @@ vec4 boneSheet(vec2 q, out float hgt){
 /** 뱃속 벽 — 은회색 막 아래 갈빗대가 비친다. kid = 남은 핏덩이(콩팥) */
 vec4 lining(vec2 q, float kid, out float hgt){
   vec4 s = prof(q.x, 1.); float top = s.x - s.y, d = top - q.y, roof = s.z + s.w - q.y; float n = fbm(vec3(q * 2., 5.));
-  float u = (q.x - d * .72) / ${RIB_GAP}, rb = ln((fract(u) - .5) * ${RIB_GAP}, .085 - .008 * d) * smoothstep(5.8, 4.6, d) * smoothstep(${(X_VENT + 0.4).toFixed(2)}, ${(X_VENT - 1).toFixed(2)}, q.x);
+  float u = (q.x - d * .72) / ${RIB_GAP}, rb = ln((fract(u) - .5) * ${RIB_GAP}, .085 - .008 * d) * smoothstep(${fl(5.8 * KD)}, ${fl(4.6 * KD)}, d) * smoothstep(${(X_VENT + 0.4).toFixed(2)}, ${(X_VENT - 1).toFixed(2)}, q.x);
   vec3 c = mix(vec3(.76, .60, .57), vec3(.84, .74, .71), n); c = mix(c, vec3(.78, .76, .76), .30); c = mix(c, vec3(.93, .80, .74), smoothstep(.9, .2, min(roof, q.y - s.z + s.w)) * .6); c = mix(c, vec3(.96, .93, .87), rb * .8); hgt = rb * .06;
   c *= 1. - .08 * smoothstep(.62, .75, ns(vec3(q * 34., 1.)));
   c = mix(c, vec3(.42, .08, .09), smoothstep(.42, .08, roof + n * .16) * .7); // 갈빗대 뿌리를 따라 남은 핏줄
@@ -169,3 +203,5 @@ vec4 lining(vec2 q, float kid, out float hgt){
   return vec4(pow(c, vec3(2.2)), 1.);
 }
 `;
+
+useFish(REF);

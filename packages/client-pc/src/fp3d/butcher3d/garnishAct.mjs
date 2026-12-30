@@ -8,17 +8,17 @@
  */
 import { clamp, lerp, smooth } from './fishAnatomy.mjs';
 
-export const GARNISH_STAGES = [{ id: 'soy', garnish: 1, ch: 8, name: '간장 따르기', cue: '누르고 있는 동안 따르기' }, { id: 'wasabi', garnish: 1, ch: 8, name: '와사비 짜기', cue: '누르고 있는 동안 짜기' }];
+export const GARNISH_STAGES = [{ id: 'soy', garnish: 1, ch: 10, name: '간장 따르기', cue: '누르고 있는 동안 따르기' }, { id: 'wasabi', garnish: 1, ch: 10, name: '와사비 짜기', cue: '누르고 있는 동안 짜기' }];
 /** 접시 바깥 고리에서 와사비가 앉을 자리로 비워 두는 각(rad) */
 export const ROOM = 0.62;
 const BOWL_R = 3.3, BOWL_H = 2.15, /** 병 부리 · 튜브 꼭지의 자리(도구 자리의 y) */ SPOUT = 9.4, NOZZLE = -8.1, /** 아래팔이 뻗은 쪽 */ YAW = 0.585, G_ = 981;
 /** 이만큼은 담겨야 끝난다 · 넘치지 않게 저절로 멎는 자리 */
 const ENOUGH = { soy: 0.45, wasabi: 0.4 }, HOVER = { soy: 0.5, wasabi: -0.42 };
 
-export function createGarnishAct(THREE, parent, PLATE, X, snd) {
+export function createGarnishAct(THREE, parent, PLATE, X, snd, /** 와사비가 앉는 자리 — 접시 가운데에서(바깥 고리의 빈 자리) */ wasabiR = 7.1) {
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), rgb = (h) => new THREE.Color(h).convertSRGBToLinear(), group = new THREE.Group(); parent.add(group);
   const phys = (o) => new THREE.MeshPhysicalMaterial(o), lathe = (pts, m, n = 64) => { const o = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), n), m); o.castShadow = o.receiveShadow = true; return o; };
-  const BOWL_AT = V(-1.2, 0, 6.2), F_W = 1.46, WASABI_AT = V(PLATE.x + Math.cos(F_W) * 7.1, 0.3, PLATE.z + Math.sin(F_W) * 7.1), AWAY = V(47, 13, 31), BOWL_AWAY = V(-47, 9, 24);
+  const BOWL_AT = V(PLATE.x + 11.3, 0, PLATE.z + 11.4), F_W = 1.46, WASABI_AT = V(PLATE.x + Math.cos(F_W) * wasabiR, 0.3, PLATE.z + Math.sin(F_W) * wasabiR), AWAY = V(47, 13, 31), BOWL_AWAY = V(-47, 9, 24);
 
   // ── 종지 ── 안쪽이 흰 자기. 간장이 얕으면 바닥이 비친다
   const bowl = new THREE.Group(), inner = [[0, 0.42], [1.5, 0.5], [2.3, 0.85], [2.85, 1.4], [3.1, 2.0]], rAt = (h) => { let k = 1; while (k < inner.length - 1 && inner[k][1] < h) k++; const [a, b] = [inner[k - 1], inner[k]]; return lerp(a[0], b[0], clamp((h - a[1]) / (b[1] - a[1]))); };
@@ -124,7 +124,7 @@ export function createGarnishAct(THREE, parent, PLATE, X, snd) {
   const dist = (p) => { if (!bowl.visible || S.laid < 1) return 9; const r = Math.hypot(p.x - BOWL_AT.x, p.z - BOWL_AT.z) - BOWL_R, h = p.y - BOWL_H; return r > 0 || h > 0 ? Math.hypot(Math.max(r, 0), Math.max(h, 0)) : Math.max(r, h); };
   function view(cT, lT, tip) {
     if (S.id === 'soy') { cT.set(tip ? -7 : -8, tip ? 17 : 33, tip ? 25 : 29); lT.set(tip ? -0.5 : -4.6, tip ? 2.2 : 0.6, tip ? 5.6 : 0.4); return 33; }
-    cT.set(tip ? -15 : -14, tip ? 14 : 30, tip ? 15 : 25); lT.set(tip ? WASABI_AT.x : -7, tip ? 1.4 : 0.6, tip ? WASABI_AT.z : -2); return 33;
+    cT.set(tip ? WASABI_AT.x - 5.3 : PLATE.x - 3.5, tip ? 14 : 34, tip ? WASABI_AT.z + 15.5 : PLATE.z + 35); lT.set(tip ? WASABI_AT.x : PLATE.x + 3.5, tip ? 1.4 : 0.6, tip ? WASABI_AT.z : PLATE.z + 5.6); return 33;
   }
   reset(); return { S, on: () => !!S.id, enter, fill, reset, cut, rest, tick, right, left, dist, view, progress: () => clamp(amount() / ENOUGH[S.id]), /** 시범 — 넉넉히 담길 때까지 누른다 */ path: () => ({ x: 14, y: 0, down: amount() < 0.85, tilt: 0, len: 4 }), YQ, made: () => S.level > 0 && S.size > 0, hide: (h) => { group.visible = !h && (!!S.id || S.level > 0); } };
 }

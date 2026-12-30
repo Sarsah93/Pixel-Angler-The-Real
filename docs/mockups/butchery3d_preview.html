@@ -1,11 +1,14 @@
-<title>감성돔 손질 3D 시안</title>
+<title>손질 3D 시안</title>
+<meta name="claude:search" content="도마 위의 생선을 3D로 손질해 보는 시안 페이지입니다. 위의 탭에서 감성돔, 농어, 숭어, 우럭을 고르고 마우스로 칼을 그어 머리 따기부터 회 뜨기까지 해 봅니다. 두 손과 칼, 도마가 보이는 어두운 화면이며 시범 보기 단추가 있습니다.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Do+Hyeon&display=swap">
 <style>
 :root{--ground:#0b0f12;--panel:rgba(16,22,26,.84);--line:rgba(214,188,130,.28);--ink:#eef1ee;--mute:#a4b0b1;--brass:#d9b56a;--cut:#8fdcf2;--blood:#c8453d}
 html,body{height:100%;margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Gowun Dodum","Noto Sans KR",system-ui,sans-serif;overflow:hidden}
 *{box-sizing:border-box}[hidden]{display:none!important}
-#stage{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none}
-#c{width:100%;height:100%;display:block;cursor:none}#c.look{cursor:grab}#c.bare{cursor:pointer}
+#fish{position:fixed;left:0;right:0;top:0;height:46px;display:flex;align-items:stretch;gap:2px;padding:0 16px;background:#10161a;border-bottom:1px solid var(--line);overflow-x:auto}
+#fish button{font:400 18px/1 "Do Hyeon","Gowun Dodum",sans-serif;color:var(--mute);padding:6px 16px;border-radius:0;border-bottom:3px solid transparent;white-space:nowrap}#fish button[aria-selected="true"]{color:var(--brass);border-bottom-color:var(--brass)}
+#stage{position:fixed;inset:46px 0 0 0;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{width:100%;height:100%;display:block;cursor:crosshair}#c.look{cursor:grab}#c.bare{cursor:pointer}
 button{font:inherit;color:var(--ink);background:none;border:0;cursor:pointer;min-height:38px;padding:6px 12px;border-radius:4px}
 button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
 .bar{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:6px;display:flex;align-items:stretch}
@@ -36,8 +39,9 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
 @media(max-width:520px){#steps{left:16px;right:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:0}#steps button{padding:6px 2px 9px;font-size:15px}#views{top:164px}#bag{top:214px}#cue{top:270px}#info{top:170px;max-height:calc(100% - 280px)}}
 @media(prefers-reduced-motion:reduce){#hands{transition:none}}
 </style>
-<div id="stage">
-  <canvas id="c" aria-label="도마 위의 감성돔"></canvas>
+<div id="fish" role="tablist" aria-label="생선"></div>
+<div id="stage" role="tabpanel">
+  <canvas id="c"></canvas>
   <nav id="steps" class="bar" aria-label="손질 단계"></nav>
   <div id="views" class="bar" role="group" aria-label="보는 자리"></div>
   <div id="bag" class="bar" role="group" aria-label="가방" hidden><span>가방</span></div>
@@ -56,13 +60,13 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
   <div id="tools" class="bar"></div>
   <aside id="info" hidden>
     <h2>이 시안에서 봐 주실 것</h2>
-    <ul><li>둘째 장까지 다 썰면 종지에 간장을 따르고, 접시 앞쪽 빈자리에 와사비를 짭니다. 누르고 있는 만큼 나오고 손을 떼면 멎습니다. 점수는 없습니다.</li><li>오른쪽 위의 가방에서 종지, 회간장, 와사비 가운데 하나라도 끄면 이 단계가 열리지 않습니다.</li><li>생선을 뒤집고 돌리는 동안에도 왼손이 늘 생선을 쥐고 있고, 팔이 화면을 가리지 않습니다. 처음부터 이어서 해 보시면 가장 잘 보입니다.</li><li>반대쪽 머리를 칠 때는 생선을 비스듬히 돌려 놓아 두 팔이 겹치지 않습니다.</li><li>떼어 낸 살은 꼬리를 쥔 손이 손바닥을 돌려 뒤집습니다.</li><li>둘째 장의 갈빗대와 막은 왼쪽에서 얹은 손끝으로 눌러 떼어 냅니다.</li><li>둘째 장까지 썰면 작은 점 일곱을 말아 가운데에 꽃을 만듭니다.</li><li>마우스를 창 위쪽 끝까지 올리지 않아도 칼이 끝까지 갑니다. 단추 줄 아래에서 멈춥니다.</li><li>회를 저밀 때 날이 살 윗면에 닿아 들어가고, 도마까지 내려갑니다.</li><li>칼을 눕히면서 비스듬히 틀어, 한 점이 마름모꼴로 나옵니다. 껍질 쪽 가장자리에 붉은 살이 남습니다.</li><li>맨 처음 한 칼은 머리 쪽 끝을 다듬습니다. 접시에 담지 않습니다.</li><li>한 점의 두께를 2mm에서 12mm까지 바꿀 수 있습니다. Shift를 누른 채 휠을 굴려도 됩니다.</li><li>꼬리 쪽으로 가서 한 점이 작아지면 도마에 따로 빼 둡니다. 큰 점으로 바깥 테두리를 다 두른 뒤 안쪽에 담습니다.</li><li>얇게 뜰수록 점 수가 늘어 접시가 더 찹니다.</li><li>둘째 장은 돌려 놓고 꼬리 쪽부터 저밉니다.</li></ul>
-    <h3>마우스로 칼 움직이기</h3><p>칼은 마우스가 움직인 만큼 갑니다. 마우스가 창 끝에 가까울수록 조금 더 갑니다.</p>
+    <ul><li>맨 위의 탭에서 생선을 바꿉니다. 농어, 숭어, 우럭은 감성돔의 손질 순서에 몸 치수와 껍질, 지느러미, 살빛을 옮긴 첫 판입니다.</li><li>둘째 장까지 다 썰면 종지에 간장을 따르고, 접시 앞쪽 빈자리에 와사비를 짭니다. 누르고 있는 만큼 나오고 손을 떼면 멎습니다. 점수는 없습니다.</li><li>오른쪽 위의 가방에서 종지, 회간장, 와사비 가운데 하나라도 끄면 이 단계가 열리지 않습니다.</li><li>생선을 뒤집고 돌리는 동안에도 왼손이 늘 생선을 쥐고 있고, 팔이 화면을 가리지 않습니다. 처음부터 이어서 해 보시면 가장 잘 보입니다.</li><li>반대쪽 머리를 칠 때는 생선을 비스듬히 돌려 놓아 두 팔이 겹치지 않습니다.</li><li>떼어 낸 살은 꼬리를 쥔 손이 손바닥을 돌려 뒤집습니다.</li><li>둘째 장의 갈빗대와 막은 왼쪽에서 얹은 손끝으로 눌러 떼어 냅니다.</li><li>둘째 장까지 썰면 작은 점 일곱을 말아 가운데에 꽃을 만듭니다.</li><li>마우스를 창 위쪽 끝까지 올리지 않아도 칼이 끝까지 갑니다. 단추 줄 아래에서 멈춥니다.</li><li>회를 저밀 때 날이 살 윗면에 닿아 들어가고, 도마까지 내려갑니다.</li><li>칼을 눕히면서 비스듬히 틀어, 한 점이 마름모꼴로 나옵니다. 껍질 쪽 가장자리에 붉은 살이 남습니다.</li><li>맨 처음 한 칼은 머리 쪽 끝을 다듬습니다. 접시에 담지 않습니다.</li><li>한 점의 두께를 2mm에서 12mm까지 바꿀 수 있습니다. Shift를 누른 채 휠을 굴려도 됩니다.</li><li>꼬리 쪽으로 가서 한 점이 작아지면 도마에 따로 빼 둡니다. 큰 점으로 바깥 테두리를 다 두른 뒤 안쪽에 담습니다.</li><li>얇게 뜰수록 점 수가 늘어 접시가 더 찹니다.</li><li>둘째 장은 돌려 놓고 꼬리 쪽부터 저밉니다.</li></ul>
+    <h3>마우스로 칼 움직이기</h3><p>칼은 마우스가 움직인 만큼 갑니다. 창 높이의 3분의 1쯤 끌면 칼길 하나를 끝까지 긋습니다. 마우스 자리는 십자 표시로 보입니다.</p>
     <div class="chips" id="paces"></div>
     <h3>이 컴퓨터에서 그리는 비용</h3>
     <table><tr><td>한 장면</td><td id="mMs">-</td></tr><tr><td>느린 장면</td><td id="mP">-</td></tr><tr><td>그래픽 카드가 쓴 시간</td><td id="mG">-</td></tr><tr><td>계산에 쓴 시간</td><td id="mC">-</td></tr><tr><td>화면 점</td><td id="mR">-</td></tr></table>
     <div class="chips" id="ratios"></div>
-    <h3>아직 없는 것</h3><p>방혈, 비늘 치기, 지느러미 자르기, 꼬리 칼집, 뱃살 회. 게임에 넣을 때 지금의 30단계로 잇습니다.</p>
+    <h3>아직 없는 것</h3><p>방혈, 비늘 치기, 지느러미 자르기, 꼬리 칼집. 게임에 넣을 때 지금의 36단계로 잇습니다.</p>
   </aside>
   <section id="card" hidden><h2>회를 담았습니다</h2><dl><dt>저민 회</dt><dd id="rN"></dd><dt id="rMt"></dt><dd id="rM"></dd><dt>뼈에 남은 살</dt><dd id="rL"></dd><dt>갈빗대에 붙어 나간 살</dt><dd id="rR"></dd><dt>껍질에 남은 살</dt><dd id="rS"></dd></dl><p id="rW" hidden></p><p id="rK" hidden></p><p id="rT"></p><div class="chips" id="two"><button id="go2">둘째 장도 손질하기</button><button id="skip2">둘째 장은 바로 담기</button></div><div class="chips"><button id="again">처음부터</button><button id="again3">회만 다시</button></div></section>
 </div>
@@ -70,15 +74,15 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
 <script src="play/butcher3d.js"></script>
 <script>
 (() => {
-  const $ = (id) => document.getElementById(id), cv = $('c'), keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
-  let E; const CH = [['머리 따기', 'head1'], ['배 가르기', 'belly'], ['한 면 뜨기', 'side'], ['뒷면 뜨기', 'backB'], ['갈빗대 떼기', 'rib'], ['필렛 나누기', 'loin'], ['껍질 벗기기', 'grip'], ['회 뜨기', 'slice'], ['곁들이기', 'soy']], VIEWS = [['work', '작업 자리'], ['tip', '칼끝'], ['top', '위에서'], ['free', '자유']];
-  const steps = CH.map(([t, id]) => { const b = document.createElement('button'); b.textContent = t; const i = document.createElement('i'), f = document.createElement('b'); i.append(f); b.append(i); b.onclick = () => E.jump(id, !!S?.second && ['rib', 'loin', 'grip', 'slice'].includes(id) || id === 'soy'); $('steps').append(b); return { b, f }; });
+  let cv; const $ = (id) => document.getElementById(id), keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { return null; } };
+  let E; const CH = [['머리 따기', 'head1'], ['배 가르기', 'belly'], ['한 면 뜨기', 'side'], ['뒷면 뜨기', 'backB'], ['갈빗대 떼기', 'rib'], ['필렛 나누기', 'loin'], ['껍질 벗기기', 'grip'], ['등살 회', 'slice'], ['뱃살 껍질', 'gripV'], ['뱃살 회', 'sliceV'], ['곁들이기', 'soy']], VIEWS = [['work', '작업 자리'], ['tip', '칼끝'], ['top', '위에서'], ['free', '자유']];
+  const steps = CH.map(([t, id]) => { const b = document.createElement('button'); b.textContent = t; const i = document.createElement('i'), f = document.createElement('b'); i.append(f); b.append(i); b.onclick = () => E.jump(id, !!S?.second && ['rib', 'loin', 'grip', 'slice', 'gripV', 'sliceV'].includes(id) || id === 'soy'); $('steps').append(b); return { b, f }; });
   const views = VIEWS.map(([id, t]) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => E.view(id); $('views').append(b); return [id, b]; });
   const tool = (t, fn, on) => { const b = document.createElement('button'); b.textContent = t; if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => fn(b); $('tools').append(b); return b; }, tog = (b) => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); return v; };
-  const demoB = tool('시범 보기', () => E.demo(true), false); tool('유령 칼', (b) => E.ghost(tog(b)), true); tool('소리', (b) => E.mute(!tog(b)), true); tool('흔들림', (b) => E.shake(tog(b)), true); tool('시안 설명', (b) => { $('info').hidden = !tog(b); }, false);
-  const span = { head1: [0, 0.4], head2: [0.4, 0.85], spine: [0.85, 1], belly: [0, 0.4], gut: [0.4, 0.7], rinse: [0.7, 1], side: [0, 0.28], back: [0.28, 0.62], free: [0.62, 0.95], lift: [0.95, 1], backB: [0, 0.34], sideB: [0.34, 0.62], freeB: [0.62, 0.95], liftB: [0.95, 1], rib: [0, 0.6], film: [0.6, 1], loin: [0, 0.55], pin: [0.55, 1], grip: [0, 0.2], skin: [0.2, 1], slice: [0, 1], soy: [0, 0.5], wasabi: [0.5, 1], done: [1, 1] }, sub = { head1: '아가미 뒤 비스듬히, 위에서 아래로 당깁니다', head2: '뒤집어서 한 번 더', spine: '칼날이 등뼈에 닿았습니다', belly: '왼쪽에서 오른쪽으로', gut: '뱃살과 내장 사이로 넣어, 안쪽에서 앞으로 당깁니다', rinse: '왼쪽에서 오른쪽으로', side: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', back: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', free: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다', backB: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', sideB: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', freeB: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다', rib: '등뼈 쪽 뿌리에서 뱃살 끝으로, 조금씩 당겨 저밉니다', film: '한 번 더, 더 얇게 저밉니다', loin: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', pin: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', grip: '위에서 아래로, 껍질은 남깁니다', skin: '눕힌 칼을 위아래로 흔들며 오른쪽으로 밉니다', slice: '위에서 아래로, 한 번에 한 점', soy: '손을 떼면 멎습니다', wasabi: '손을 떼면 멎습니다' };
+  const on = (b) => b.getAttribute('aria-pressed') === 'true', demoB = tool('시범 보기', () => E.demo(true), false), ghostB = tool('유령 칼', (b) => E.ghost(tog(b)), true), sndB = tool('소리', (b) => E.mute(!tog(b)), true), shakeB = tool('흔들림', (b) => E.shake(tog(b)), true); tool('시안 설명', (b) => { $('info').hidden = !tog(b); }, false);
+  const span = { head1: [0, 0.4], head2: [0.4, 0.85], spine: [0.85, 1], belly: [0, 0.4], gut: [0.4, 0.7], rinse: [0.7, 1], side: [0, 0.28], back: [0.28, 0.62], free: [0.62, 0.95], lift: [0.95, 1], backB: [0, 0.34], sideB: [0.34, 0.62], freeB: [0.62, 0.95], liftB: [0.95, 1], rib: [0, 0.6], film: [0.6, 1], loin: [0, 0.55], pin: [0.55, 1], grip: [0, 0.2], skin: [0.2, 1], slice: [0, 1], gripV: [0, 0.2], skinV: [0.2, 1], sliceV: [0, 1], soy: [0, 0.5], wasabi: [0.5, 1], done: [1, 1] }, sub = { head1: '아가미 뒤 비스듬히, 위에서 아래로 당깁니다', head2: '뒤집어서 한 번 더', spine: '칼날이 등뼈에 닿았습니다', belly: '왼쪽에서 오른쪽으로', gut: '뱃살과 내장 사이로 넣어, 안쪽에서 앞으로 당깁니다', rinse: '왼쪽에서 오른쪽으로', side: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', back: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', free: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다', backB: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', sideB: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', freeB: '꼬리에서 머리 쪽으로 당깁니다. 끝에 갈빗대가 걸립니다', rib: '등뼈 쪽 뿌리에서 뱃살 끝으로, 조금씩 당겨 저밉니다', film: '한 번 더, 더 얇게 저밉니다', loin: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', pin: '왼쪽에서 오른쪽으로, 여러 번 그어 깊어집니다', grip: '위에서 아래로, 껍질은 남깁니다', skin: '눕힌 칼을 위아래로 흔들며 오른쪽으로 밉니다', slice: '위에서 아래로, 한 번에 한 점', gripV: '위에서 아래로, 껍질은 남깁니다', skinV: '눕힌 칼을 위아래로 흔들며 오른쪽으로 밉니다', sliceV: '위에서 아래로, 한 번에 한 점', soy: '손을 떼면 멎습니다', wasabi: '손을 떼면 멎습니다' };
   // 가방 — 셋이 다 있어야 곁들이기가 열린다(게임에서는 실제 가방을 본다)
-  const BAG = ['종지', '회간장', '와사비'].map((t) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', true); b.onclick = () => { tog(b); kit(); }; $('bag').append(b); return b; }), lack = () => BAG.filter((b) => b.getAttribute('aria-pressed') !== 'true').map((b) => b.textContent), kit = () => { const ok = !lack().length; E.kit(ok); steps[8].b.hidden = !ok; };
+  const BAG = ['종지', '회간장', '와사비'].map((t) => { const b = document.createElement('button'); b.textContent = t; b.setAttribute('aria-pressed', true); b.onclick = () => { tog(b); kit(); }; $('bag').append(b); return b; }), lack = () => BAG.filter((b) => b.getAttribute('aria-pressed') !== 'true').map((b) => b.textContent), kit = () => { const ok = !lack().length; E.kit(ok); steps[10].b.hidden = !ok; };
   let S = null, used = 0;
   function onState(s) {
     const ch = s.stage.ch, id = s.stage.id;
@@ -89,25 +93,38 @@ button:focus-visible{outline:2px solid var(--cut);outline-offset:1px}
     steps.forEach(({ b, f }, i) => { b.setAttribute('aria-current', i === ch); const [a, z] = span[id]; f.style.width = `${i < ch ? 100 : i > ch ? 0 : (a + (z - a) * s.progress) * 100}%`; });
     views.forEach(([v, b]) => b.setAttribute('aria-pressed', v === s.view)); if (s.stage.hold) $('ring').setAttribute('stroke-dashoffset', 289 * (1 - s.press));
     if (s.needTilt) { const ideal = id.startsWith('head') ? 18 : id.startsWith('free') ? 4 : s.ideal, t = s.tilt; $('deg').textContent = `${Math.round(t)}°`; if (document.activeElement !== $('tiltR')) $('tiltR').value = t; $('needle').setAttribute('transform', `translate(12 50) rotate(${-t * 1.35})`); const p = (d) => { const a = d * 1.35 * Math.PI / 180; return `${12 + Math.cos(a) * 128} ${50 - Math.sin(a) * 128}`; }; $('sweet').setAttribute('d', `M12 50L${p(ideal - 4)}L${p(ideal + 5)}Z`); }
-    $('bag').hidden = !['slice', 'soy', 'wasabi', 'done'].includes(id); const cut = id === 'slice'; $('thk').hidden = !cut;
+    $('bag').hidden = !['slice', 'sliceV', 'soy', 'wasabi', 'done'].includes(id); const cut = id === 'slice' || id === 'sliceV'; $('thk').hidden = !cut;
     if (cut) { const t = Math.round(s.thick * 10), h = t * 2; $('mm').textContent = `${t}mm`; if (document.activeElement !== $('thkR')) $('thkR').value = t; $('cutA').setAttribute('d', `M34 ${30 - h}h76l14 ${h}h-76z`); $('cutR').setAttribute('d', `M110 ${30 - h}h9l14 ${h}h-9z`); }
     S = s;
   }
-  try { E = BUTCHER3D.createButcher3d({ THREE: window.THREE, canvas: cv, onState }); } catch (err) { $('stage').innerHTML = '<div id="fail">이 브라우저에서는 3D 화면을 열 수 없습니다. 크롬이나 엣지 최신판에서 다시 열어 주세요.</div>'; console.error(err); return; }
-  window.E = E; kit(); E.start();
+  // 생선 탭 — 엔진은 한 번에 한 마리라, 바꾸면 멈추고 그 생선으로 다시 만든다. 켜 둔 단추와 고른 값은 그대로 잇는다
+  const { FISH, FISH_ORDER } = BUTCHER3D, set = { ratio: null, pace: null }; let now = null;
+  const tabs = FISH_ORDER.map((id) => { const b = document.createElement('button'); b.textContent = FISH[id].name; b.setAttribute('role', 'tab'); b.onclick = () => open(id); $('fish').append(b); return [id, b]; });
+  /* 접시 — 게임의 사시미 접시 소 · 중 · 대. 바꾸면 하던 단계에서 그 접시로 다시 연다 */
+  const DISH = { s: '소', m: '중', l: '대' }, dish = () => (DISH[keep('b3d_plate')] ? keep('b3d_plate') : 'm'), dishB = document.createElement('button'); dishB.textContent = `접시 ${DISH[dish()]}`; $('bag').append(dishB);
+  dishB.onclick = () => { const k = Object.keys(DISH), at = S && [S.stage.id, S.second], id = now; keep('b3d_plate', k[(k.indexOf(dish()) + 1) % k.length]); dishB.textContent = `접시 ${DISH[dish()]}`; now = null; if (open(id) && at) E.jump(at[0], at[1]); };
+  function open(id) {
+    if (id === now) return true; if (E) { E.mute(true); E.stop(); } S = null; /* 그리기 문맥은 캔버스에 묶여 있어, 생선마다 새 캔버스를 쓴다 */ const c = document.createElement('canvas'); c.id = 'c'; $('c').replaceWith(c); cv = c; wire();
+    try { E = BUTCHER3D.createButcher3d({ THREE: window.THREE, canvas: cv, fish: id, plate: dish(), onState }); } catch (err) { $('stage').innerHTML = '<div id="fail">이 브라우저에서는 3D 화면을 열 수 없습니다. 크롬이나 엣지 최신판에서 다시 열어 주세요.</div>'; console.error(err); return false; }
+    window.E = E; now = id; tabs.forEach(([k, b]) => b.setAttribute('aria-selected', k === id)); cv.setAttribute('aria-label', `도마 위의 ${FISH[id].name}`); keep('b3d_fish', id);
+    kit(); E.ghost(on(ghostB)); E.mute(!on(sndB)); E.shake(on(shakeB)); if (set.ratio !== null) E.ratio(set.ratio); if (set.pace !== null) E.reach(set.pace); E.start(); return true;
+  }
+  if (!open(FISH[keep('b3d_fish')] ? keep('b3d_fish') : FISH_ORDER[0])) return;
   // 마우스 · 손가락
   const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; }, P = new Map(); let look = null;
+  function wire() {
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, e); if (P.size === 2) { E.up(); look = null; return; } if (e.button === 2 || e.button === 1 || S?.view === 'free') { E.leave(); look = { x: e.clientX, y: e.clientY, pan: e.button !== 0 && S?.view === 'free' }; return; } E.down(...at(e), e.pointerType === 'touch'); used++; if (used > 3) $('hands').style.opacity = 0; });
   cv.addEventListener('pointermove', (e) => { if (P.size === 2 && P.has(e.pointerId)) { const o = [...P.values()], q = P.get(e.pointerId), b = o.find((x) => x.pointerId !== e.pointerId), d0 = Math.hypot(q.clientX - b.clientX, q.clientY - b.clientY), d1 = Math.hypot(e.clientX - b.clientX, e.clientY - b.clientY); E.zoom(d0 / Math.max(20, d1)); E.orbit((e.clientX - q.clientX) * 0.5, (e.clientY - q.clientY) * 0.5); P.set(e.pointerId, e); return; } if (look) { E.orbit(e.clientX - look.x, e.clientY - look.y, look.pan); look.x = e.clientX; look.y = e.clientY; return; } E.move(...at(e)); });
   const off = (e) => { P.delete(e.pointerId); if (look) { look = null; E.leave(); return; } E.up(); if (e.pointerType === 'touch') E.leave(); }; cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off);
   cv.addEventListener('pointerleave', () => E.leave());
-  cv.addEventListener('wheel', (e) => { e.preventDefault(); if (e.shiftKey && S?.stage.id === 'slice') E.thick(S.thick + ((e.deltaY || e.deltaX) > 0 ? -0.1 : 0.1)); else if (e.shiftKey || S?.view === 'free' || !S?.needTilt) E.zoom(Math.exp((e.deltaY || e.deltaX) * 0.0012)); else E.tilt(e.deltaY > 0 ? 1.5 : -1.5); }, { passive: false });
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); if (e.shiftKey && ['slice', 'sliceV'].includes(S?.stage.id)) E.thick(S.thick + ((e.deltaY || e.deltaX) > 0 ? -0.1 : 0.1)); else if (e.shiftKey || S?.view === 'free' || !S?.needTilt) E.zoom(Math.exp((e.deltaY || e.deltaX) * 0.0012)); else E.tilt(e.deltaY > 0 ? 1.5 : -1.5); }, { passive: false });
+  }
   $('tiltR').oninput = (e) => E.setTilt(+e.target.value); $('thkR').oninput = (e) => E.thick(+e.target.value / 10); for (const k of ['tiltR', 'thkR']) $(k).onchange = (e) => e.target.blur(); $('again').onclick = () => E.jump('head1'); $('again3').onclick = () => E.jump('slice', S.second); $('go2').onclick = () => E.second(false); $('skip2').onclick = () => E.second(true);
   addEventListener('keydown', (e) => { const v = VIEWS[+e.key - 1]; if (v) E.view(v[0]); });
-  const full = Math.min(2, devicePixelRatio || 1), RT = [['모니터 점 그대로', full], ['조금 가볍게', full * 0.75], ['절반', full * 0.5]], setR = (i) => { E.ratio(RT[i][1]); [...$('ratios').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); keep('b3d_ratio', i); };
+  const full = Math.min(2, devicePixelRatio || 1), RT = [['모니터 점 그대로', full], ['조금 가볍게', full * 0.75], ['절반', full * 0.5]], setR = (i) => { E.ratio(set.ratio = RT[i][1]); [...$('ratios').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); keep('b3d_ratio', i); };
   RT.forEach(([t], i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => setR(i); $('ratios').append(b); }); setR(Math.min(2, Math.max(0, +(keep('b3d_ratio') ?? 0) || 0)));
-  const PACE = [['느리게', 25], ['보통', 33], ['빠르게', 45]], setP = (i) => { E.reach(PACE[i][1]); [...$('paces').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); keep('b3d_pace', i); };
+  const PACE = [['느리게', 25], ['보통', 33], ['빠르게', 45]], setP = (i) => { E.reach(set.pace = PACE[i][1]); [...$('paces').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i)); keep('b3d_pace', i); };
   PACE.forEach(([t], i) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => setP(i); $('paces').append(b); }); setP(Math.min(2, Math.max(0, +(keep('b3d_pace') ?? 1))) || 0);
   setInterval(() => { if ($('info').hidden) return; const m = E.meter(), f = (v) => `${v.toFixed(1)}ms`; $('mMs').textContent = `${f(m.ms)} (1초에 ${Math.round(1000 / Math.max(1, m.ms))}장)`; $('mP').textContent = f(m.p95); $('mG').textContent = m.gpu ? f(m.gpu) : '이 브라우저는 알려 주지 않음'; $('mC').textContent = f(m.cpu); $('mR').textContent = `${m.w} × ${m.h}`; }, 500);
 })();

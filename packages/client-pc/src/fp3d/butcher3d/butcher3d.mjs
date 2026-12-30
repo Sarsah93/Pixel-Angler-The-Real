@@ -1,13 +1,15 @@
 /**
  * @file butcher3d.mjs
- * @description 415 손질 3D 엔진 — 감성돔 한 마리를 머리 따기 · 배 가르기 · 한 면 뜨기까지. 그 뒤(필렛 · 껍질 · 회)는 filletAct가 맡는다. 화면 글 · 단추는 밖(onState)이 그린다.
+ * @description 415 손질 3D 엔진 — 생선 한 마리를(fishSpec의 생선 표에서 고른다) 머리 따기 · 배 가르기 · 한 면 뜨기까지. 그 뒤(필렛 · 껍질 · 회)는 filletAct가 맡는다. 화면 글 · 단추는 밖(onState)이 그린다.
  *
  * 칼 자세는 삼장뜨기 그대로다 — 오른손등이 위, 칼끝은 왼쪽 안으로 비스듬히, 왼쪽 → 오른쪽으로 당겨 긋는다.
  *   생선도 비스듬히 놓아 날이 거의 몸 길이대로 눕는다 — 긴 날 전체로 긋는다(실제 손질 영상을 보고 맞춤).
  *   배쪽 먼저 = 머리 뗀 자리의 뱃살 끝에서 꼬리로 · 등쪽 = 돌려 놓고 꼬리에서 머리로 · 살 떼기 = 꼬리부터 들어 올리며 등마루와 갈빗대 뿌리를 끊는다.
+ * 손 · 칼이 짚는 몸 자리는 기준 생선(감성돔)의 cm로 적고 RX · RY로 옮긴다 — 길거나 머리가 큰 생선에서도 같은 부위에 앉는다.
  * 자리: 몸(fish) 자리 = fishAnatomy · 세상 = 도마 위 cm(x 오른쪽 · y 위 · z 손질하는 사람 쪽).
  */
-import { X_TAIL, X_VENT, RIB_GAP, surfZ, boneZ, cavZ, cavTop, yTop, yBot, spineY, spineR, jointDist, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
+import { FISH, REF, FISH_ORDER } from './fishSpec.mjs';
+import { X_TAIL, X_VENT, XMAX, RIB_GAP, F, KW, KD, RX, RY, useFish, fishKey, surfZ, boneZ, cavZ, cavTop, yTop, yBot, spineY, spineR, jointDist, at, clamp, lerp, smooth } from './fishAnatomy.mjs';
 import { createFishBody, HEAD_LINE, headPlane, layZ } from './fishBody.mjs';
 import { createKnife, BLADE, spineAt, edgeAt } from './knifeModel.mjs';
 import { createHand, POSE, GRIP, PINCH, SCALE } from './handRig.mjs';
@@ -23,19 +25,21 @@ export const STAGES = [
   { id: 'head1', ch: 0, name: '머리 앞면', cue: '아가미 뒤로 당겨 긋기' }, { id: 'head2', ch: 0, name: '머리 뒷면', cue: '뒷면도 똑같이' }, { id: 'spine', ch: 0, name: '등뼈 끊기', cue: '꾹 누르기', hold: 1 },
   { id: 'belly', ch: 1, name: '배 가르기', cue: '얕게, 항문까지' }, { id: 'gut', ch: 1, name: '내장 꺼내기', cue: '안쪽에서 앞으로 살살' }, { id: 'rinse', ch: 1, name: '핏줄 씻기', cue: '등뼈 밑을 문지르기' },
   { id: 'side', ch: 2, name: '배쪽 뜨기', cue: '뱃살 끝에서 꼬리까지, 뼈를 타고' }, { id: 'back', ch: 2, name: '등쪽 뜨기', cue: '지느러미 위로, 등뼈까지' }, { id: 'free', ch: 2, name: '들어 떼기', cue: '꼬리부터 들고 머리 쪽으로' }, { id: 'lift', ch: 2, name: '당겨 떼기', cue: '' },
-  /* 둘째 면 — 등쪽부터. kin = 같은 일을 하는 첫 면의 단계 */ { id: 'backB', kin: 'back', half: 1, ch: 3, name: '뒷면 등쪽', cue: '뒤집어서, 이번에는 등쪽부터' }, { id: 'sideB', kin: 'side', half: 1, ch: 3, name: '뒷면 배쪽', cue: '꼬리에서 뱃살 끝까지, 뼈를 타고' }, { id: 'freeB', kin: 'free', half: 1, ch: 3, name: '들어 떼기', cue: '꼬리부터 들고 머리 쪽으로' }, { id: 'liftB', kin: 'lift', half: 1, ch: 3, name: '당겨 떼기', cue: '' }, ...FILLET_STAGES, /* 접시를 다 채운 뒤 — 종지 · 회간장 · 와사비가 모두 있을 때만 */ ...GARNISH_STAGES, { id: 'done', ch: 9, name: '다 떴다', cue: '' }];
+  /* 둘째 면 — 등쪽부터. kin = 같은 일을 하는 첫 면의 단계 */ { id: 'backB', kin: 'back', half: 1, ch: 3, name: '뒷면 등쪽', cue: '뒤집어서, 이번에는 등쪽부터' }, { id: 'sideB', kin: 'side', half: 1, ch: 3, name: '뒷면 배쪽', cue: '꼬리에서 뱃살 끝까지, 뼈를 타고' }, { id: 'freeB', kin: 'free', half: 1, ch: 3, name: '들어 떼기', cue: '꼬리부터 들고 머리 쪽으로' }, { id: 'liftB', kin: 'lift', half: 1, ch: 3, name: '당겨 떼기', cue: '' }, ...FILLET_STAGES, /* 접시를 다 채운 뒤 — 종지 · 회간장 · 와사비가 모두 있을 때만 */ ...GARNISH_STAGES, { id: 'done', ch: 11, name: '다 떴다', cue: '' }];
 /** 오른손이 칼을 놓는 단계 */
 const BARE = new Set(['gut', 'rinse', 'lift', 'done', 'soy', 'wasabi']);
-const PASS_D = 1.35, /** 들린 살이 접히는 금의 방향 */ FOLD = 55 * Math.PI / 180, FOLD_A = 1.75, YAW = 36 * Math.PI / 180, /** 살을 뜰 때 생선을 도마에 비스듬히 놓는 각 — 날과 몸 길이의 사이가 12도로 좁아진다 */ LIE = 24 * Math.PI / 180, REST_H = 2.66, IDEAL_TILT = 9;
+const PASS_D = 1.35, /** 들린 살이 접히는 금의 방향 */ FOLD = 55 * Math.PI / 180, FOLD_A = 1.75, YAW = 36 * Math.PI / 180, /** 살을 뜰 때 생선을 도마에 비스듬히 놓는 각 — 날과 몸 길이의 사이가 12도로 좁아진다 */ LIE = 24 * Math.PI / 180, IDEAL_TILT = 9;
+export { FISH, FISH_ORDER }; export { PLATE_SIZES, plateFor } from './filletAct.mjs';
 
-export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio = Math.min(2, window.devicePixelRatio || 1) }) {
+export function createButcher3d({ THREE, canvas, /** 생선 표의 이름 */ fish: fishId = REF, /** 접시 크기(s · m · l) */ plate = 'm', onState = () => {}, pixelRatio = Math.min(2, window.devicePixelRatio || 1) }) {
+  useFish(fishId); const H0 = FISH[REF].rest, HK = F.rest ? 1 : KW, HR = F.rest ?? H0, /** 도마 위에 누운 높이 — 몸 두께를 따른다 */ REST_H = HR.h * HK;
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) throw new Error('WebGL2가 없다'); R.setPixelRatio(pixelRatio); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.95; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   const st = createStage(THREE, R), { scene } = st, cam = new THREE.PerspectiveCamera(30, 1, 0.5, 300), body = createFishBody(THREE), knife = createKnife(THREE), ghost = createKnife(THREE, { ghost: true }), organs = createOrgans(THREE), snd = createCutSound();
   const rh = createHand(THREE, true), lh = createHand(THREE, false), turn = new THREE.Group(), pivot = new THREE.Group();
   turn.add(pivot); pivot.add(body.group); body.group.add(organs.group); scene.add(turn, knife.group, ghost.group, rh.group, lh.group);
   const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), S = body.S, Q0 = new THREE.Quaternion().setFromAxisAngle(V3(1), -Math.PI / 2);
   const QL = new THREE.Quaternion().setFromAxisAngle(V3(0, 1), -LIE), TURN = { base: Q0.clone(), flip: new THREE.Quaternion().setFromAxisAngle(V3(1), Math.PI).multiply(Q0), fil: QL.clone().multiply(Q0), back: new THREE.Quaternion().setFromAxisAngle(V3(0, 1), Math.PI - LIE).multiply(Q0),
-    /** 배가 보이게 기울여 든 자세 — 가를 때 조금, 속을 볼 때 더 */ tip: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.32).multiply(Q0), open: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.72).multiply(Q0) }, TURN_H = { tip: 3.35, open: 4.7, filB: 0.56, backB: 0.56 }, TURN_LAY = { flip: -1, filB: 0, backB: 0 };
+    /** 배가 보이게 기울여 든 자세 — 가를 때 조금, 속을 볼 때 더 */ tip: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.32).multiply(Q0), open: new THREE.Quaternion().setFromAxisAngle(V3(1), -0.72).multiply(Q0) }, TURN_H = { tip: HR.tip * HK, open: HR.open * HK, filB: 0.56, backB: 0.56 }, TURN_LAY = { flip: -1, filB: 0, backB: 0 };
   /* 둘째 면 — 뒤집어 놓은 자세(머리 왼쪽 · 오른쪽). 떠낸 쪽은 뼈만 남아 도마에 납작하게 눕는다 */ TURN.filB = QL.clone().multiply(TURN.flip); TURN.backB = new THREE.Quaternion().setFromAxisAngle(V3(0, 1), Math.PI - LIE).multiply(TURN.flip);
   /* 뒤집으면 머리 칼선이 왼쪽으로 눕는다 — 그대로 그으면 오른팔이 왼팔을 넘어간다. 생선을 돌려 칼선이 몸 앞으로 오게 놓는다 */ TURN.flip.premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1), 0.62));
 
@@ -48,16 +52,16 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
 
   // ── 상태 ──
   const X = { i: 0, t: 0, tilt: 0, view: 'work', down: false, pt: null, idle: 0, demo: null, ghostOn: true, /** 가방에 종지 · 회간장 · 와사비가 모두 있나 */ kit: true, passes: 0, nick: 0, press: 0, busy: null, started: performance.now(), lastV: 0, cost: [] };
-  const K = { x: 12, y: 0, z: 0, vx: 0, on: 0, depth: 0, bone: 0, cut: 0, shake: 0, pos: V3(20, 9, 16), quat: new THREE.Quaternion(), draw: 0 };
-  const L = { mode: 'rest', x: 14, pos: V3(-14, 6, 14), quat: new THREE.Quaternion(), k: 9 }, Rr = { g: 0, pos: V3(24, 5, 20), quat: new THREE.Quaternion() };
+  const K = { x: RX(12), y: 0, z: 0, vx: 0, on: 0, depth: 0, bone: 0, cut: 0, shake: 0, pos: V3(20, 9, 16), quat: new THREE.Quaternion(), draw: 0 };
+  const L = { mode: 'rest', x: RX(14), pos: V3(-14, 6, 14), quat: new THREE.Quaternion(), k: 9 }, Rr = { g: 0, pos: V3(24, 5, 20), quat: new THREE.Quaternion() };
   X.hand = L; const HEAD_Q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1), -0.5).multiply(TURN.flip), /** 떼어 낸 머리를 치우는 곳 — 화면 밖. 도마에 남기면 왼팔과 겹친다 */ HEAD_P = V3(-54, 5, -13), GUTS_P = V3(46, 13, 30), headGo = { slit: 0, off: 0, /** 머리가 등뼈를 축으로 젖혀진 각(− 앞면 쪽 · + 뒷면 쪽) */ open: 0, p: V3(), q: new THREE.Quaternion() }, guts = { pull: V3(), att: new Array(12).fill(1), ly: null, rub: 0, out: 0, /** 손가락이 내장 뒤로 내려가 건 몫 · 걸고 당긴 길이 · 꺼내기 시작한 자리 */ hook: 0, drag: 0, from: V3(), tip: V3() }, lift = { t: 0 }, /** 들어 떼기 — x = 등마루를 끊어 온 자리(꼬리 → 머리) · a = 접힌 각 */ fr = { x: X_TAIL + 0.6, a: 0 }, base = new Float32Array(body.NX), spineTicks = { u: 0 };
-  let /** 둘째 면을 뜨는 중이면 1 */ half = 0; const stage = () => STAGES[X.i], kin = (s = STAGES[X.i]) => s.kin ?? s.id, /** 긋는 쪽(+1 = 머리에서 꼬리로). 둘째 면은 머리와 꼬리가 바뀌어 놓인다 */ way = (D) => (D ? -1 : 1) * (half ? -1 : 1), from = (D) => (way(D) > 0 ? (D ? 9.3 : X_BELLY) : X_TAIL), F2W = (x, y, z, o = V3()) => body.group.localToWorld(o.set(x, y, z)), W2F = (v) => body.group.worldToLocal(v);
+  let /** 둘째 면을 뜨는 중이면 1 */ half = 0; const stage = () => STAGES[X.i], kin = (s = STAGES[X.i]) => s.kin ?? s.id, /** 긋는 쪽(+1 = 머리에서 꼬리로). 둘째 면은 머리와 꼬리가 바뀌어 놓인다 */ way = (D) => (D ? -1 : 1) * (half ? -1 : 1), from = (D) => (way(D) > 0 ? (D ? RX(9.3) : X_BELLY) : X_TAIL), F2W = (x, y, z, o = V3()) => body.group.localToWorld(o.set(x, y, z)), W2F = (v) => body.group.worldToLocal(v);
   const emit = () => onState({ second: act2.mirrored(), stage: stage(), index: X.i, tilt: X.tilt, thick: act2.A.thick, ideal: IDEAL[kin()] ?? IDEAL_TILT, needTilt: ['back', 'side', 'free', 'head1', 'head2', 'rib', 'film', 'skin', 'slice'].includes(kin()), progress: progress(), press: X.press, bone: K.bone, depth: K.depth, cutting: K.cut, nick: X.nick, view: X.view, demo: !!X.demo, result: stage().id === 'done' ? result() : null });
 
-  const act2 = createFilletAct(THREE, scene, body.U, X, K, snd);
+  const act2 = createFilletAct(THREE, scene, body.U, X, K, snd, plate);
 
   // ── 자리 잡기 ──
-  let turnQ = 'base', centerX = 15.5, turnH = REST_H;
+  let turnQ = 'base', centerX = RX(15.5), turnH = REST_H;
   const placeTurn = (k, instant) => { turnQ = k; if (instant) { turn.quaternion.copy(TURN[k]); turnH = TURN_H[k] ?? REST_H; body.U.uLay.value = TURN_LAY[k] ?? 1; } };
   const setCenter = (x) => { centerX = x; };
 
@@ -66,16 +70,16 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const basis = (q, x, y) => { a1.copy(x).normalize(); a2.copy(y).addScaledVector(a1, -y.dot(a1)).normalize(); a3.crossVectors(a1, a2); return q.setFromRotationMatrix(m4.makeBasis(a1, a2, a3)); };
   /** 옆으로 뜨는 칼(세상 자리) — tilt = 날이 뼈로 숙은 각. 길이 쪽으로는 거의 숙이지 않는다(숙이면 자루 쪽 날이 뼈에서 떠 살 속을 지난다) */
   /** 날과 몸 길이의 사이각 — 칼은 윤곽을 따라 돈다. 앞쪽 날은 살 밖으로 빠져 있고 칼끝 쪽만 파고든다 */
-  const relYaw = (x, D) => { const x1 = way(D) < 0 ? Math.max(10.5, x - 6) : Math.min(28.5, x + 6), n = Math.max(1, Math.abs(x1 - x)); return clamp(Math.atan((D ? yTop(x1) - yTop(x) : yBot(x) - yBot(x1)) / n) + 0.24, 0.21, 0.62); };
+  const relYaw = (x, D) => { const x1 = way(D) < 0 ? Math.max(RX(10.5), x - 6) : Math.min(RX(28.5), x + 6), n = Math.max(1, Math.abs(x1 - x)); return clamp(Math.atan((D ? yTop(x1) - yTop(x) : yBot(x) - yBot(x1)) / n) + 0.24, 0.21, 0.62); };
   function sidePose(tip, tiltDeg, q, p, wob = 0, yaw = YAW) {
     const t = tiltDeg * Math.PI / 180, d = V3(-Math.cos(yaw), -0.015, -Math.sin(yaw)), e = V3(Math.sin(yaw), -Math.sin(t) * 0.9, -Math.cos(yaw)); d.y -= half ? 0.088 : 0.03; /* 둘째 면은 뼈가 도마에 붙어 낮다 — 자루를 조금 든다 */
     basis(q, d, e.multiplyScalar(-1)); p.copy(tip); p.y += wob; return q;
   }
   /** 들어 떼기에서 날과 몸 길이의 사이각 — 꼬리에서는 몸을 거의 가로지르고 머리 쪽으로 오며 눕는다. */
-  const freeYaw = (x) => lerp(0.66, 1.35 - LIE, smooth(17, 26, x));
+  const freeYaw = (x) => lerp(0.66, 1.35 - LIE, smooth(RX(17), RX(26), x));
   /** 등마루를 가로지르는 칼(들어 떼기) — x에서 등뼈를 지난다. 꼬리에서는 몸을 거의 직각으로 끊고 들어가, 머리 쪽으로 오며 눕는다 */
   function freePose(x, tiltDeg, q, p, up = 0, back = 0, wob = 0) {
-    const n = smooth(17, 26, x); sidePose(F2W(x, spineY(x), spineR(x) + 0.1 - body.drop(x) + up), tiltDeg, q, p, wob, LIE + freeYaw(x)); p.addScaledVector(tmp.set(1, 0, 0).applyQuaternion(q), lerp(5, 2.6, n) + back); return q;
+    const n = smooth(RX(17), RX(26), x); sidePose(F2W(x, spineY(x), spineR(x) + 0.1 - body.drop(x) + up), tiltDeg, q, p, wob, LIE + freeYaw(x)); p.addScaledVector(tmp.set(1, 0, 0).applyQuaternion(q), lerp(5, 2.6, n) + back); return q;
   }
   /** 날 두께의 절반 — 칼은 갈라진 면의 머리 쪽에 붙어 선다 */
   const EDGE_T = 0.13;
@@ -98,18 +102,18 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
     const id = kin(); if (act2.on()) return act2.progress();
     if (id === 'head1' || id === 'head2') { const s = id === 'head1' ? 0 : 1, J = headIdx(s); let k = 0; for (const j of J) k += clamp(S.head[s].deep[j] / headNeed(s, j)); return k / J.length; }
     if (id === 'spine') return X.press;
-    if (id === 'belly') { let k = 0, n = 0; for (const i of cols(12, X_VENT)) { k += clamp((S.cV[i] - body.yv(i, 0)) / 0.55); n++; } return k / n; }
+    if (id === 'belly') { let k = 0, n = 0; for (const i of cols(RX(12), X_VENT)) { k += clamp((S.cV[i] - body.yv(i, 0)) / 0.55); n++; } return k / n; }
     if (id === 'gut') return Math.max(guts.out > 0 ? 1 : 0, Math.min(1, gutLoose() / 0.93));
-    if (id === 'rinse') { let k = 0, n = 0; for (const i of cols(11, X_VENT - 1)) { k += 1 - S.kid[i]; n++; } return k / n; }
-    if (id === 'back') { let k = 0, n = 0; for (const i of cols(9.6, X_TAIL)) { const x = body.xOf(i), T = body.yv(i, body.NV - 1), g = backLimit(x); k += clamp((T - S.cD[i]) / (T - g)); n++; } return k / n; }
+    if (id === 'rinse') { let k = 0, n = 0; for (const i of cols(RX(11), X_VENT - 1)) { k += 1 - S.kid[i]; n++; } return k / n; }
+    if (id === 'back') { let k = 0, n = 0; for (const i of cols(RX(9.6), X_TAIL)) { const x = body.xOf(i), T = body.yv(i, body.NV - 1), g = backLimit(x); k += clamp((T - S.cD[i]) / (T - g)); n++; } return k / n; }
     if (id === 'side') { let k = 0, n = 0; for (const i of cols(X_BELLY + 0.6, X_TAIL)) { const s0 = sideStart(i), w = sideLimit(body.xOf(i)) - s0; if (w < 0.1) continue; k += clamp((S.cV[i] - s0) / w); n++; } return k / n; }
     if (id === 'free') return clamp((X_TAIL - fr.x) / (X_TAIL - FREE_END));
     return 1;
   }
-  const FREE_END = 9.8, backLimit = (x) => spineY(x) + spineR(x) * 0.3, /** 뱃속 자리는 갈빗대가 남는다 — 맨 끝에 살을 들고 끊는다 */ sideLimit = (x) => (at('cH', x) > 0.35 ? spineY(x) - spineR(x) - 0.06 : spineY(x) - spineR(x) * 0.7), /** 배쪽은 머리를 뗀 자리의 뱃살 끝에서 시작한다 — 뱃속 자리는 이미 갈린 배 끝부터 */ X_BELLY = 9.6, sideStart = (i) => body.yv(i, 0) + 0.35 * smooth(0, 0.35, at('cH', body.xOf(i)));
+  const FREE_END = RX(9.8), backLimit = (x) => spineY(x) + spineR(x) * 0.3, /** 뱃속 자리는 갈빗대가 남는다 — 맨 끝에 살을 들고 끊는다 */ sideLimit = (x) => (at('cH', x) > 0.35 ? spineY(x) - spineR(x) - 0.06 : spineY(x) - spineR(x) * 0.7), /** 배쪽은 머리를 뗀 자리의 뱃살 끝에서 시작한다 — 뱃속 자리는 이미 갈린 배 끝부터 */ X_BELLY = RX(9.6), sideStart = (i) => body.yv(i, 0) + 0.35 * smooth(0, 0.35, at('cH', body.xOf(i)));
   /** 이 면의 뼈에 남은 살 · 떠낸 살(g) */
   function cutLoss() {
-    let left = 0, meat = 0; const dx = 30 / (body.NX - 1); for (const i of cols(9.6, X_TAIL)) { const x = body.xOf(i), dy = (body.yv(i, body.NV - 1) - body.yv(i, 0)) / (body.NV - 1); for (let j = 0; j < body.NV; j++) { const y = body.yv(i, j), H = S.H[j * body.NX + i], b = boneZ(x, y) + 0.02, s = surfZ(x, y), c = cavZ(x, y); if (c > 0) { meat += Math.max(0, s - c) * dx * dy; continue; } left += Math.max(0, Math.min(H, s) - b) * dx * dy; meat += Math.max(0, s - Math.max(H, b)) * dx * dy; } }
+    let left = 0, meat = 0; const dx = XMAX / (body.NX - 1); for (const i of cols(RX(9.6), X_TAIL)) { const x = body.xOf(i), dy = (body.yv(i, body.NV - 1) - body.yv(i, 0)) / (body.NV - 1); for (let j = 0; j < body.NV; j++) { const y = body.yv(i, j), H = S.H[j * body.NX + i], b = boneZ(x, y) + 0.02, s = surfZ(x, y), c = cavZ(x, y); if (c > 0) { meat += Math.max(0, s - c) * dx * dy; continue; } left += Math.max(0, Math.min(H, s) - b) * dx * dy; meat += Math.max(0, s - Math.max(H, b)) * dx * dy; } }
     return { left: left * 1.05, meat: meat * 1.05 };
   }
   function result() {
@@ -120,10 +124,10 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   // ── 단계 드나들기 ──
   function enter(i, instant) {
     const was2 = act2.on(); X.i = i; if (stage().half && !half) turnOver(instant); X.t = 0; X.held = false; guts.ly = null; X.press = 0; X.idle = 0.4; K.on = 0; X.down = false; K.cut = 0; const id = kin(); body.U.uGuide.value.x = id.startsWith('head') ? 1 : 0;
-    turn.position.x = 0; /* 뼈를 치우다 건너뛰면 밀려난 자리가 남는다 */ X.bone = id === 'rib' && !instant && !act2.mirrored() ? 0.001 : 0; act2.enter(id, instant, X.bone ? landed() : null); aim(); body.upper.visible = !act2.on(); turn.visible = !act2.on() || X.bone > 0; if (act2.on()) { X.tilt = id === 'slice' ? IDEAL.slice : instant || !was2 ? 0 : X.tilt; emit(); return; }
+    turn.position.x = 0; /* 뼈를 치우다 건너뛰면 밀려난 자리가 남는다 */ X.bone = id === 'rib' && !instant && !act2.mirrored() ? 0.001 : 0; act2.enter(id, instant, X.bone ? landed() : null, stage().part); aim(); body.upper.visible = !act2.on(); turn.visible = !act2.on() || X.bone > 0; if (act2.on()) { X.tilt = id === 'slice' ? IDEAL.slice : instant || !was2 ? 0 : X.tilt; emit(); return; }
     if (id === 'head1' || id === 'spine') placeTurn(id === 'spine' ? 'flip' : 'base', instant); if (id === 'head2') placeTurn('flip', instant); if (id === 'side') placeTurn(half ? 'backB' : 'fil', instant); if (id === 'belly') placeTurn('tip', instant); if (id === 'gut' || id === 'rinse') placeTurn('open', instant); if (id === 'back') placeTurn(half ? 'filB' : 'back', instant); if (['free', 'lift', 'done'].includes(id)) placeTurn(half ? 'backB' : 'back', instant);
-    setCenter(id.startsWith('head') || id === 'spine' ? 12 : id === 'belly' || id === 'gut' || id === 'rinse' ? 16.5 : 18.5);
-    K.x = id === 'free' ? X_TAIL : id === 'back' || id === 'side' ? from(id === 'back') : 12; K.y = 0; base.set(id === 'side' ? S.cV : S.cD); K.dirty = true;
+    setCenter(RX(id.startsWith('head') || id === 'spine' ? 12 : id === 'belly' || id === 'gut' || id === 'rinse' ? 16.5 : 18.5));
+    K.x = id === 'free' ? X_TAIL : id === 'back' || id === 'side' ? from(id === 'back') : RX(12); K.y = 0; base.set(id === 'side' ? S.cV : S.cD); K.dirty = true;
     X.tilt = ['back', 'side'].includes(id) ? 0 : id.startsWith('head') ? 0 : 0; if (id === 'side' && instant) shutBelly(1); if (id === 'gut' || id === 'rinse') openWall(); base.set(id === 'side' ? S.cV : S.cD); emit();
   }
   /** 떠낸 한 장을 치우고 몸을 뒤집는다 */
@@ -131,25 +135,25 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const landed = () => { scene.updateMatrixWorld(true); const u = body.upper, o = u.localToWorld(V3(CX, CY, surfZ(CX, CY))), ex = u.localToWorld(V3(CX + 1, CY, surfZ(CX, CY))).sub(o).normalize(), ey = u.localToWorld(V3(CX, CY + 1, surfZ(CX, CY))).sub(o).multiplyScalar(half ? -1 : 1).normalize(); o.y = 0; return { p: o, q: new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(ex, ey, a3.crossVectors(ex, ey))) }; };
   const turnOver = (instant) => { X.first = cutLoss(); const land = instant ? null : landed(); half = 1; body.turnOver(); lift.t = 0; fr.x = X_TAIL + 0.6; fr.a = 0; act2.park(0, land); };
   /** 들었던 뱃벽을 내려 덮는다 — 배쪽 뜨기는 뱃살 끝에서 다시 시작한다 */
-  const shutBelly = (e) => { for (const i of cols(9.4, X_TAIL)) S.cV[i] += (sideStart(i) - S.cV[i]) * e; };
+  const shutBelly = (e) => { for (const i of cols(RX(9.4), X_TAIL)) S.cV[i] += (sideStart(i) - S.cV[i]) * e; };
   /** 갈라진 배 벽 — 뱃속 위쪽까지 통째로 들린다 */
-  const openWall = () => { for (const i of cols(9.4, X_VENT)) { const x = body.xOf(i), h = at('cH', x); if (h > 0.3) S.cV[i] = Math.max(S.cV[i], lerp(body.yv(i, 0) + 0.7, at('cC', x) + h * 0.45, smooth(0.3, 1.2, h))); } };
+  const openWall = () => { for (const i of cols(RX(9.4), X_VENT)) { const x = body.xOf(i), h = at('cH', x); if (h > 0.3) S.cV[i] = Math.max(S.cV[i], lerp(body.yv(i, 0) + 0.7, at('cC', x) + h * 0.45, smooth(0.3, 1.2, h))); } };
   /** 그 단계를 이미 마친 모습으로(건너뛰기) */
-  function fill(id) {
-    if ([...FILLET_STAGES, ...GARNISH_STAGES].some((s) => s.id === id)) { act2.fill(id); return; }
+  function fill(id, part) {
+    if ([...FILLET_STAGES, ...GARNISH_STAGES].some((s) => s.id === id)) { act2.fill(id, part); return; }
     if (id === 'head1' || id === 'head2') { const s = id === 'head1' ? 0 : 1; setHeadCut(s, 0, 0.3); for (const j of headIdx(s)) { S.head[s].deep[j] = headNeed(s, j) + 0.05; } headGo.slit = s ? 0.42 : 0.14; }
     if (id === 'spine') { headGo.slit = 1; headGo.off = 1; }
-    if (id === 'belly') { for (const i of cols(9.4, X_VENT)) S.cV[i] = Math.max(S.cV[i], body.yv(i, 0) + 0.7); }
+    if (id === 'belly') { for (const i of cols(RX(9.4), X_VENT)) S.cV[i] = Math.max(S.cV[i], body.yv(i, 0) + 0.7); }
     if (id === 'gut') guts.out = 1; if (id === 'rinse') { S.kid.fill(0.03); body.mark('kid'); body.U.uBlood.value = 0.35; }
-    if (id === 'back') { for (const i of cols(9.2, X_TAIL + 0.2)) S.cD[i] = Math.min(S.cD[i], backLimit(body.xOf(i))); }
-    if (id === 'side') { openWall(); for (const i of cols(9.2, X_TAIL + 0.2)) S.cV[i] = Math.max(S.cV[i], sideLimit(body.xOf(i))); }
+    if (id === 'back') { for (const i of cols(RX(9.2), X_TAIL + 0.2)) S.cD[i] = Math.min(S.cD[i], backLimit(body.xOf(i))); }
+    if (id === 'side') { openWall(); for (const i of cols(RX(9.2), X_TAIL + 0.2)) S.cV[i] = Math.max(S.cV[i], sideLimit(body.xOf(i))); }
     if (id === 'free') { fr.x = FREE_END; fr.a = 1; body.stub.visible = true; }
     if (id === 'lift') { lift.t = 1; body.U.uFree.value = 1; }
   }
   function reset() { half = 0; act2.reset(); body.group.add(body.head); body.reset(); headGo.slit = headGo.off = headGo.open = 0; guts.out = 0; guts.pull.set(0, 0, 0); guts.att.fill(1); guts.ly = null; guts.hook = guts.drag = 0; lift.t = 0; fr.x = X_TAIL + 0.6; fr.a = 0; body.U.uBlood.value = 1; X.nick = 0; X.passes = 0; X.first = X.sum = null; X.busy = null; st.clear(); knife.wet.value = 0; }
   /** 그 단계 첫 모습으로. again = 둘째 장의 그 단계로(첫 장은 다 손질한 셈) */
   function jump(id, again) {
-    X.demo = null; reset(); const n = STAGES.findIndex((s) => s.id === id), run = (a, b) => { for (let i = a; i < b; i++) { if (STAGES[i].garnish && !act2.mirrored()) continue; if (STAGES[i].half && !half) turnOver(true); fill(kin(STAGES[i])); } };
+    X.demo = null; reset(); const n = STAGES.findIndex((s) => s.id === id), run = (a, b) => { for (let i = a; i < b; i++) { if (STAGES[i].garnish && !act2.mirrored()) continue; if (STAGES[i].half && !half) turnOver(true); fill(kin(STAGES[i]), STAGES[i].part); } };
     if (again) { run(0, STAGES.length - 1); keepFirst(); run(STAGES.findIndex((s) => s.id === 'rib'), n); } else run(0, n); enter(n, true); settle();
   }
   /** 준비물이 없거나 접시가 덜 찼으면 마무리를 건너뛴다 */
@@ -159,7 +163,7 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   /** 둘째 장 — 직접 손질하거나(quick 아님), 알맞게 손질한 셈 치고 접시에 담는다 */
   function second(quick) {
     if (stage().id !== 'done' || act2.mirrored()) return; keepFirst(); const n = STAGES.findIndex((s) => s.id === 'rib');
-    if (quick) { const m = n + FILLET_STAGES.length; for (let i = n; i < m; i++) fill(STAGES[i].id); enter(after(m), false); snd.lift(); } else enter(n, false);
+    if (quick) { const m = n + FILLET_STAGES.length; for (let i = n; i < m; i++) fill(kin(STAGES[i]), STAGES[i].part); enter(after(m), false); snd.lift(); } else enter(n, false);
   }
   const next = (delay = 0.55) => { if (X.busy) return; X.busy = { t: delay }; X.down = false; };
   /** 자세 셈을 바로 끝까지(건너뛴 직후 · 검사) */
@@ -169,11 +173,11 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const ray = new THREE.Raycaster(), o1 = V3(), d1 = V3();
   function pick(nx, ny) {
     ray.setFromCamera({ x: nx, y: ny }, cam); if (act2.on()) return act2.pick(ray.ray.origin, ray.ray.direction); const id = kin(), chop = id.startsWith('head') || id === 'spine', sg = turnQ === 'flip' ? -1 : 1; o1.copy(ray.ray.origin); d1.copy(ray.ray.direction).add(ray.ray.origin); W2F(o1); W2F(d1); d1.sub(o1);
-    let x = 14, y = 0; for (let k = 0; k < 5; k++) { const z = chop ? sg * Math.max(0.6, surfZ(clamp(x, 0, 29), y)) : 0.2 - body.drop(clamp(x, 0, 30)) * body.U.uLay.value, t = (z - o1.z) / d1.z; x = o1.x + d1.x * t; y = o1.y + d1.y * t; } return { x, y };
+    let x = RX(14), y = 0; for (let k = 0; k < 5; k++) { const z = chop ? sg * Math.max(0.6, surfZ(clamp(x, 0, XMAX - 1), y)) : 0.2 - body.drop(clamp(x, 0, XMAX)) * body.U.uLay.value, t = (z - o1.z) / d1.z; x = o1.x + d1.x * t; y = o1.y + d1.y * t; } return { x, y };
   }
 
   // ── 마우스 ── 칼은 마우스가 「움직인 만큼」 가되, 창 안쪽(COMFY)에서 언제나 길 끝까지 닿는다 — 남은 칼길이 남은 마우스 길보다 멀면 그만큼 더 간다
-  const PT = { n: null, /** 가로로 화면 절반을 움직이면 가는 거리(cm) */ reach: 33 }, COMFY = [0.7, 0.55], BOOST = 5, reachBox = { x: [8, 30], y: [-7, 8] };
+  const PT = { n: null, /** 가로로 화면 절반을 움직이면 가는 거리(cm) */ reach: 33 }, COMFY = [0.7, 0.55], BOOST = 5, /** 칼길 하나를 끝까지 긋는 데 드는 마우스 길(창 높이를 1로 · 「보통」 빠르기) — 넓은 화면에서 창 끝까지 끌지 않게 한다 */ SPAN = 0.3, reachBox = { x: [RX(8), XMAX], y: [-7, 8] };
   /** 이 단계에서 칼이 갈 수 있는 곳 — 알맞은 길의 둘레. 그 밖까지 가면 돌아올 때 마우스가 헛돈다 */
   const SPARE = { skin: [0.4, 3], gut: [3, 1], belly: [0.4, 1.5] }, aim = () => {
     const id = kin(), g = path(id, 0); if (!g) return; X.pt = { x: g.x, y: g.y }; /* 칼은 시작 자리에 미리 가 있다 */ const [mx, my] = SPARE[id] ?? [0.4, 0.6]; let x0 = g.x, x1 = g.x, y0 = g.y, y1 = g.y;
@@ -182,9 +186,10 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const slide = (nx, ny) => {
     const o = PT.n; PT.n = [nx, ny]; if (!o || !X.pt) return; const e = 0.02, c = pick(0, 0), u = pick(e, 0), v = pick(0, e), k0 = PT.reach / Math.max(1, Math.hypot(u.x - c.x, u.y - c.y) / e), to = {};
     const m = [nx - o[0], ny - o[1]], far = Math.hypot(...m); if (!far) return; /** 이대로 움직이면 창 안쪽 끝까지 몇 번 더 갈 수 있나 */ const more = Math.max(0, Math.min(...m.map((q, i) => (Math.abs(q) < far * 0.35 ? 99 : (COMFY[i] - o[i] * Math.sign(q)) / Math.abs(q)))));
+    const D = { x: (m[0] * (u.x - c.x) + m[1] * (v.x - c.x)) / e, y: (m[0] * (u.y - c.y) + m[1] * (v.y - c.y)) / e }, big = Math.max(Math.abs(D.x), Math.abs(D.y)), /** 창 높이로 잰 마우스 길 — 가로로 넓은 창에서도 손이 간 거리는 같다 */ went = Math.hypot(m[0] * cam.aspect, m[1]) / 2, span = SPAN * 33 / PT.reach;
     for (const a of ['x', 'y']) {
-      const d = (m[0] * (u[a] - c[a]) + m[1] * (v[a] - c[a])) / e, [lo, hi] = reachBox[a], left = d > 0 ? hi - X.pt[a] : X.pt[a] - lo;
-      to[a] = clamp(X.pt[a] + d * clamp(left / Math.max(Math.abs(d) * more, 1e-3), k0, k0 * BOOST), lo, hi);
+      const d = D[a], [lo, hi] = reachBox[a], left = d > 0 ? hi - X.pt[a] : X.pt[a] - lo, /** 이 방향이 긋는 쪽이면 칼길 전체가 span 안에 들어오는 배율 */ full = Math.abs(d) > big * 0.5 ? (hi - lo) * went / (span * Math.abs(d)) : 0;
+      to[a] = clamp(X.pt[a] + d * Math.max(full, clamp(left / Math.max(Math.abs(d) * more, 1e-3), k0, k0 * BOOST)), lo, hi);
     }
     X.pt = to;
   };
@@ -205,13 +210,13 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   const bleed = (x, y, r = 1.1, a = 0.05) => { const w = F2W(x, y, 0); st.blood(w.x + (Math.random() - 0.5) * 1.6, w.z + 0.6 + Math.random() * 1.4, r * (0.5 + Math.random()), a * (0.5 + Math.random())); };
   /** 옆으로 뜨기 — kind D(등) · V(배) · B(배 가르기) */
   function cutSide(dt, kind) {
-    const p = X.pt; if (!p) return; const D = kind === 'D', A = D ? S.cD : S.cV, inw = D ? -1 : 1, dir = way(D), x0 = kind === 'B' ? 9.6 : dir < 0 ? X_TAIL + 0.1 : D ? 9.2 : X_BELLY, x1 = kind === 'B' ? X_VENT + 0.1 : dir > 0 ? X_TAIL + 0.1 : D ? 9.0 : 9.4;
+    const p = X.pt; if (!p) return; const D = kind === 'D', A = D ? S.cD : S.cV, inw = D ? -1 : 1, dir = way(D), x0 = kind === 'B' ? RX(9.6) : dir < 0 ? X_TAIL + 0.1 : D ? RX(9.2) : X_BELLY, x1 = kind === 'B' ? X_VENT + 0.1 : dir > 0 ? X_TAIL + 0.1 : D ? RX(9.0) : RX(9.4);
     const tx = clamp(p.x, Math.min(x0, x1), Math.max(x0, x1)), edge = (x) => (D ? yTop(x) : yBot(x));
     /** 이미 갈린 앞선 — 바로 앞 2cm에서 가장 얕은 곳. 뱃속처럼 깊이 열린 데서 시작해도 앞쪽 날이 안 갈린 살에 박히지 않는다 */
-    const frontAt = (x) => { let f = inw * 99; for (let q = 0; q <= 2.1; q += 0.7) f = inw * Math.min(inw * f, inw * base[body.ix(clamp(x + dir * q, 9, X_TAIL))]); return f; };
+    const frontAt = (x) => { let f = inw * 99; for (let q = 0; q <= 2.1; q += 0.7) f = inw * Math.min(inw * f, inw * base[body.ix(clamp(x + dir * q, RX(9), X_TAIL))]); return f; };
     if (K.first) { const f = frontAt(tx); K.x = tx; K.y = f - inw * (Math.abs(f - edge(tx)) < 0.1 ? 0.3 : 0.05); if (kind === 'V' && at('cH', tx) > 0.35) K.y = Math.max(K.y, Math.min(f + PASS_D, p.y, cavTop(tx) - 0.1)); /* 뱃속은 비어 있다 — 칼끝이 뱃벽 밑으로 들어간 자리에서 시작한다 */ K.z = Math.min(0.32, S.H[idx(K.x, K.y)]); K.first = false; K.wait = 1e-3; K.far = 9; }
     if (K.wait) { K.wait += dt; if ((K.far > 0.35 || (kind === 'V' && S.lift.v < 0.5)) && K.wait < 0.6) return; K.wait = 0; snd.poke(); } // 칼이 살에 닿은 뒤에야 긋기 시작한다
-    const i = body.ix(K.x), front = frontAt(K.x), lim = D ? backLimit(K.x) : kind === 'B' ? yBot(K.x) + 1.9 : sideLimit(K.x), /** 머리를 뗀 자리는 트여 있다 — 날이 제 깊이까지 들어간 뒤에 나아간다 */ openEnd = D && dir > 0 && K.x < 10;
+    const i = body.ix(K.x), front = frontAt(K.x), lim = D ? backLimit(K.x) : kind === 'B' ? yBot(K.x) + 1.9 : sideLimit(K.x), /** 머리를 뗀 자리는 트여 있다 — 날이 제 깊이까지 들어간 뒤에 나아간다 */ openEnd = D && dir > 0 && K.x < RX(10);
     let ty = inw * Math.min(inw * p.y, inw * (front + inw * Math.min(kind === 'B' ? 1.2 : PASS_D, (kind === 'V' && at('cH', K.x) > 0.35 || openEnd ? PASS_D : 0.2) + 0.6 * (K.made || 0))), inw * lim); ty = inw * Math.max(inw * ty, inw * (edge(K.x) - inw * 0.8)); // 껍질에서 얕게 들어가 그으면서 깊어진다 — 한 번에 들어가는 깊이는 정해져 있다
     const dx = tx - K.x, fwd = Math.sign(dx) === dir && Math.abs(dx) > 0.02, H0 = S.H[idx(K.x, K.y)], fresh = inw * (K.y - A[i]) > 0.02, tan = Math.tan(X.tilt * Math.PI / 180), dig = X.tilt > 17 && K.bone ? 0.55 : 1;
     const v0 = !fwd ? 40 : (fresh ? (inw * (A[i] - edge(K.x)) < 0.15 ? 15 : 21) : 30) * dig * (fwd && openEnd && Math.abs(ty - K.y) > 0.08 ? 0.02 : fwd && Math.abs(ty - K.y) > 0.35 ? 0.22 : 1), mx = clamp(dx, -v0 * dt, v0 * dt), ox = K.x, oy = K.y; K.y += clamp(ty - K.y, -7 * dt, 7 * dt); K.x += mx; const v = Math.abs(mx) / Math.max(dt, 1e-4); K.made = (K.made || 0) + Math.abs(mx);
@@ -252,12 +257,12 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
   // ── 시범 — 알맞은 길 ──
   function path(id, t) {
     if (act2.on()) return act2.path(id, t);
-    if (id === 'head1' || id === 'head2') { const s = id === 'head2', n = 1.25, u = clamp((t % n) / (n * 0.8)), k = smooth(0, 1, u), x0 = HEAD_LINE(0), T = yTop(x0) - 0.05, B = yBot(11.6) + 0.05, y = s ? lerp(B, T, k) : lerp(T, B, k); return { x: HEAD_LINE(y), y, down: u < 1, tilt: 18, len: n }; }
-    if (id === 'spine') return { x: HEAD_LINE(spineY(10)), y: spineY(10), down: true, tilt: 0, len: 9 };
-    if (id === 'belly') { const n = 2.6, u = clamp((t % n) / (n * 0.86)); const x = lerp(10.6, X_VENT + 0.2, u); return { x, y: yBot(x) + 0.85, down: u < 1, tilt: 0, len: n }; }
-    if (id === 'gut') { const n = 1.5, m = Math.floor(t / n), u = (t % n) / n, x = [13, 14.2, 13.6][m % 3], a = cavTop(x) - 0.75, b = yBot(x) - 0.2; return { x, y: u < 0.34 ? lerp(b, a, smooth(0, 0.3, u)) : lerp(a, b, smooth(0.44, 0.92, u)), down: u > 0.34 && u < 0.94, tilt: 0, len: n }; } // 위로 넘어 들어가고 · 걸고 · 당긴다
-    if (id === 'rinse') { const n = 2.4, u = clamp((t % n) / n), x = lerp(10.6, X_VENT - 0.6, u); return { x, y: cavTop(x) - 0.4, down: true, tilt: 0, len: n }; }
-    if (id === 'back') { const n = 2.7, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.86)), x = half ? lerp(9.3, X_TAIL, u) : lerp(X_TAIL, 9.0, u); return { x, y: lerp(yTop(x), backLimit(x), clamp((m + 1) / 4)) - (m > 3 ? 0.4 : 0), down: u < 1, tilt: IDEAL_TILT, len: n }; }
+    if (id === 'head1' || id === 'head2') { const s = id === 'head2', n = 1.25, u = clamp((t % n) / (n * 0.8)), k = smooth(0, 1, u), x0 = HEAD_LINE(RY(10.5, 0)), T = yTop(x0) - 0.05, B = yBot(RX(11.6)) + 0.05, y = s ? lerp(B, T, k) : lerp(T, B, k); return { x: HEAD_LINE(y), y, down: u < 1, tilt: 18, len: n }; }
+    if (id === 'spine') return { x: HEAD_LINE(spineY(RX(10))), y: spineY(RX(10)), down: true, tilt: 0, len: 9 };
+    if (id === 'belly') { const n = 2.6, u = clamp((t % n) / (n * 0.86)); const x = lerp(RX(10.6), X_VENT + 0.2, u); return { x, y: yBot(x) + 0.85, down: u < 1, tilt: 0, len: n }; }
+    if (id === 'gut') { const n = 1.5, m = Math.floor(t / n), u = (t % n) / n, x = RX([13, 14.2, 13.6][m % 3]), a = cavTop(x) - 0.75, b = yBot(x) - 0.2; return { x, y: u < 0.34 ? lerp(b, a, smooth(0, 0.3, u)) : lerp(a, b, smooth(0.44, 0.92, u)), down: u > 0.34 && u < 0.94, tilt: 0, len: n }; } // 위로 넘어 들어가고 · 걸고 · 당긴다
+    if (id === 'rinse') { const n = 2.4, u = clamp((t % n) / n), x = lerp(RX(10.6), X_VENT - 0.6, u); return { x, y: cavTop(x) - 0.4, down: true, tilt: 0, len: n }; }
+    if (id === 'back') { const n = 2.7, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.86)), x = half ? lerp(RX(9.3), X_TAIL, u) : lerp(X_TAIL, RX(9.0), u); return { x, y: lerp(yTop(x), backLimit(x), clamp((m + 1) / 4)) - (m > 3 ? 0.4 : 0), down: u < 1, tilt: IDEAL_TILT, len: n }; }
     if (id === 'side') { const n = 2.7, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.84)), x = half ? lerp(X_TAIL, X_BELLY - 0.2, u) : lerp(X_BELLY, X_TAIL, u); return { x, y: lerp(yBot(x), spineY(x) + 0.4, clamp((m + 1) / 4)), down: u < 1, tilt: IDEAL_TILT, len: n }; }
     if (id === 'free') { const n = 1.5, m = Math.floor(t / n), u = clamp((t % n) / (n * 0.8)), a = lerp(X_TAIL + 0.6, FREE_END, clamp(m / 5)), b = lerp(X_TAIL + 0.6, FREE_END - 0.2, clamp((m + 1) / 5)); return { x: lerp(Math.min(X_TAIL + 0.6, a + 1.6), b, u), y: 0, down: u < 1, tilt: 4, len: n }; }
     return null;
@@ -362,18 +367,18 @@ export function createButcher3d({ THREE, canvas, onState = () => {}, pixelRatio 
       rh.pose(tl.pose, hard || g.held ? 1 : Math.min(1, dt * 8));
       if (rh.raw) for (let i = 0; i < 5; i++) (i < 4 ? rh.cur.f[i] : rh.cur.t).forEach((v, n) => { (i < 4 ? rh.raw.f[i] : rh.raw.t)[n] = v; }); }
     else {
-      const p = X.pt ?? { x: 14.5, y: -5 }; let pose = POSE.rest, tips, touch = 0;
+      const p = X.pt ?? { x: RX(14.5), y: RY(14.5, -5) }; let pose = POSE.rest, tips, touch = 0;
       const wrist = (tip, o, yaw, tilt, kk) => { const y = a4.set(yaw, 1, tilt).normalize().applyQuaternion(o), z = V3(0, -0.1, 1).applyQuaternion(o); a2.copy(y); a3.copy(z).addScaledVector(a2, -z.dot(a2)).normalize(); a1.crossVectors(a2, a3); hq.setFromRotationMatrix(m4.makeBasis(a1, a2, a3)); toward(rh, Rr, hp.copy(POINT_TIP).applyQuaternion(hq).negate().add(tip), hq, hard ? 1 : dt, kk); return y; };
       if (id === 'rinse') { // 벌어진 배 쪽에서 두 벽 사이로 검지 · 중지를 넣어 등뼈 밑을 문지른다
-        const deep = (q) => cavTop(q) - 0.7, x = clamp(p.x + 1.5, 12.6, 14.2), o = body.group.getWorldQuaternion(qT), back = X.down ? 0 : -5, y = wrist(F2W(x, deep(x) + back, 0.35, tmp2), o, -0.32, 0.12, k);
+        const deep = (q) => cavTop(q) - 0.7, x = clamp(p.x + 1.5, RX(12.6), RX(14.2)), o = body.group.getWorldQuaternion(qT), back = X.down ? 0 : -5, y = wrist(F2W(x, deep(x) + back, 0.35, tmp2), o, -0.32, 0.12, k);
         for (const n of [0, 1]) { const q = x + n * 1.7; F2W(q, deep(q), 0.35, grab.tips[n]).addScaledVector(y, back); } tips = [grab.tips[0], grab.tips[1]]; pose = POSE.point; touch = 0.03;
       } else if (id === 'gut' && guts.out < 0.9) { // 왼손이 든 뱃살과 내장 사이로 두 손가락을 넣어, 내장 위를 넘어 등뼈 쪽에서 걸고 앞으로 끌어낸다
-        const tp = gutTip(p), x = clamp(tp.x, 12.8, 14), o = body.group.getWorldQuaternion(qT), out = guts.out > 0, at_ = (q, v) => F2W(q, tp.y, gutZ(q, tp.y), v);
+        const tp = gutTip(p), x = clamp(tp.x, RX(12.8), RX(14)), o = body.group.getWorldQuaternion(qT), out = guts.out > 0, at_ = (q, v) => F2W(q, tp.y, gutZ(q, tp.y), v);
         if (out) { a4.copy(organs.group.position).sub(guts.from); F2W(guts.tip.x + a4.x, guts.tip.y + a4.y, guts.tip.z + a4.z, tmp2); } else at_(x, tmp2);
         for (const n of [0, 1]) { if (out) grab.tips[n].copy(tmp2).add(e1.set(n * 1.7, 0, 0).applyQuaternion(o)); else at_(x + n * 1.5, grab.tips[n]); } tips = [grab.tips[0], grab.tips[1]];
         if (out) tips[4] = grab.tips[4].copy(tmp2).add(e1.set(1.2, -2.2, -0.5).applyQuaternion(o)); // 꺼낼 때는 엄지로 받쳐 쥔다
         wrist(out ? tmp2 : F2W(x, lerp(cavTop(x) - 0.75, tp.y, 0.8), gutZ(x, tp.y) + 0.5, tmp2), o, -0.24, 0.16 - 0.2 * guts.hook, out ? 40 : 13); pose = POSE.hook;
-      } else if (id === 'lift' && lift.t < 0.2) { const w = F2W(24.4, half ? -1.7 : 1.8, 0.4); handTo(rh, Rr, V3(w.x + 5.4, w.y + 1.6, w.z + 6.4), V3(-0.66, -0.08, -0.74), UP, hard ? 1 : dt, k * 0.8); pose = POSE.press; touch = 0.3; // 뼈를 눌러 잡고 왼손이 살을 당긴다
+      } else if (id === 'lift' && lift.t < 0.2) { const w = F2W(RX(24.4), RY(24.4, half ? -1.7 : 1.8), 0.4); handTo(rh, Rr, V3(w.x + 5.4, w.y + 1.6, w.z + 6.4), V3(-0.66, -0.08, -0.74), UP, hard ? 1 : dt, k * 0.8); pose = POSE.press; touch = 0.3; // 뼈를 눌러 잡고 왼손이 살을 당긴다
       } else if (id === 'lift' && lift.t < 0.36) handTo(rh, Rr, V3(9, 5.5, 26), V3(-0.62, -0.1, -0.78), UP, hard ? 1 : dt, k); // 뼈에서 손을 뗄 때는 몸 쪽으로 먼저 빼고 나서 오른쪽으로 — 선 살을 스치지 않는다
       else handTo(rh, Rr, V3(29.5, 4.5, 27), V3(-0.42, -0.2, -0.88), V3(-0.1, 1, 0.25), hard ? 1 : dt, k);
       seatSoft(rh, sR, Rr, DR, UP, {}, hard, dt); fit(rh, sR, DR, { pose, tips, touch, pull: 1.6, hold: tips ? 0.15 : 0.4, quick: 0.28, moving: !tips && Rr.far > 2.2 }, hard, dt);
@@ -384,20 +389,20 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
     // 왼손 — 누르거나(press) · 살 끝을 집어 든다(pinch) · 쉰다(rest)
     let roll = 0, mode = 'press', px = -12, py = 5, pz = 6; const yv = V3(0.62, -0.1, -0.78), zv = V3(0, 1, 0), pinch = (x, y, ix_, iy) => { mode = 'pinch'; edgeFrame(x, y, ix_, iy); };
     /** 꼬리자루를 위에서 쥔다 — 몸을 돌리거나 뼈를 치울 때. 생선이 혼자 움직이지 않는다 */
-    const tailHand = () => { F2W(27.6, 0, 0, tmp2); if (X.turning) { /* 꼬리가 오른쪽에 있으면 거기까지 건너가지 않는다 — 몸 가운데서 왼손에 가까운 쪽을 위에서 덮어 쥐고 돌린다 */ let best = 99; for (let q = 11; q <= 27.6; q += 0.8) { F2W(q, 0, 0, tmp); const c = Math.abs(tmp.x + 5); if (c < best) { best = c; e4.copy(tmp); } } tmp2.copy(e4); tmp2.y += 2.4; } yv.set(clamp(-tmp2.x / 14, -0.35, 0.75), -0.42, -0.62).normalize(); zv.set(0.1, 1, 0.3); mode = 'cup'; px = tmp2.x - yv.x * 8.2; py = tmp2.y + 4.6; pz = tmp2.z - yv.z * 8.2; };
+    const tailHand = () => { F2W(RX(27.6), RY(27.6, 0), 0, tmp2); if (X.turning) { /* 꼬리가 오른쪽에 있으면 거기까지 건너가지 않는다 — 몸 가운데서 왼손에 가까운 쪽을 위에서 덮어 쥐고 돌린다 */ let best = 99; for (let q = RX(11); q <= RX(27.6); q += 0.8) { F2W(q, 0, 0, tmp); const c = Math.abs(tmp.x + 5); if (c < best) { best = c; e4.copy(tmp); } } tmp2.copy(e4); tmp2.y += 2.4; } yv.set(clamp(-tmp2.x / 14, -0.35, 0.75), -0.42, -0.62).normalize(); zv.set(0.1, 1, 0.3); mode = 'cup'; px = tmp2.x - yv.x * 8.2; py = tmp2.y + 4.6; pz = tmp2.z - yv.z * 8.2; };
     let on2 = null; if (X.bone > 0 && X.bone < 1) tailHand(); else if (act2.on() || act2.parking()) { on2 = act2.on() ? act2.hand() : act2.moveHand(); mode = on2.mode; if (on2.edge) { edge.o.copy(on2.edge.o); edge.half = on2.edge.half; setEdge(on2.edge.inw, on2.edge.n); } else { px = on2.p.x; py = on2.p.y; pz = on2.p.z; yv.copy(on2.y); zv.copy(on2.z); } }
     else if (X.turning) tailHand();
     else if (id === 'head1' || id === 'head2' || (id === 'spine' && headGo.off < 0.9)) { // 머리를 덮어 잡는다 — 끊고 나면 그대로 들고 간다
-      const s = turnQ === 'flip' ? -1 : 1, w = body.head.localToWorld(V3(4.2, 0.6 * s, s * surfZ(4.2, 0.6))), go = headGo.off > 0 ? hq.copy(headGo.q).invert().premultiply(body.head.quaternion) : hq.identity(); yv.set(0.02, -0.14, -0.99).applyQuaternion(go); zv.set(-0.12, 1, 0.1).applyQuaternion(go); px = w.x - yv.x * 7.8 - 1.5; py = w.y + (s < 0 ? 2.5 : 2); pz = w.z - yv.z * 7.8; mode = 'cup'; roll = headGo.off > 0 ? 0 : clamp(X.tilt / 26) * 0.32; px -= roll * 2.4; }
-    else if (id === 'belly') { const x = clamp(K.x + 2, 15.5, 19), w = F2W(x, 2.2, surfZ(x, 2.2)); F2W(x, 2.2, surfZ(x, 2.2) + 1, zv).sub(w); yv.set(0.97, -0.05, -0.25); px = w.x - 8.2; py = w.y + 1.6; pz = w.z + 0.9; mode = 'hold'; const e = hard ? 1 : Math.min(1, dt * 4); S.lift.d *= 1 - e; S.lift.v += (0.55 - S.lift.v) * e; }
-    else if (id === 'gut' || id === 'rinse') { pinch(12.2, yBot(12.2) + 0.12, 0, 1); S.lift.x = 12.2; const e = hard ? 1 : Math.min(1, dt * 5); S.lift.v += (1.12 - S.lift.v) * e; S.lift.d += (0.06 - S.lift.d) * e; }
+      const s = turnQ === 'flip' ? -1 : 1, hx_ = RX(4.2), hy_ = RY(4.2, 0.6), w = body.head.localToWorld(V3(hx_, hy_ * s, s * surfZ(hx_, hy_))), go = headGo.off > 0 ? hq.copy(headGo.q).invert().premultiply(body.head.quaternion) : hq.identity(); yv.set(0.02, -0.14, -0.99).applyQuaternion(go); zv.set(-0.12, 1, 0.1).applyQuaternion(go); px = w.x - yv.x * 7.8 - 1.5; py = w.y + (s < 0 ? 2.5 : 2); pz = w.z - yv.z * 7.8; mode = 'cup'; roll = headGo.off > 0 ? 0 : clamp(X.tilt / 26) * 0.32; px -= roll * 2.4; }
+    else if (id === 'belly') { const x = clamp(K.x + 2, RX(15.5), RX(19)), y_ = RY(17, 2.2), w = F2W(x, y_, surfZ(x, y_)); F2W(x, y_, surfZ(x, y_) + 1, zv).sub(w); yv.set(0.97, -0.05, -0.25); px = w.x - 8.2; py = w.y + 1.6; pz = w.z + 0.9; mode = 'hold'; const e = hard ? 1 : Math.min(1, dt * 4); S.lift.d *= 1 - e; S.lift.v += (0.55 - S.lift.v) * e; }
+    else if (id === 'gut' || id === 'rinse') { pinch(RX(12.2), yBot(RX(12.2)) + 0.12, 0, 1); S.lift.x = RX(12.2); const e = hard ? 1 : Math.min(1, dt * 5); S.lift.v += (1.12 - S.lift.v) * e; S.lift.d += (0.06 - S.lift.d) * e; }
     else if (id === 'back' || id === 'side') { // 칼 반대쪽 — 위 살 껍질에 손을 납작하게 얹고 뒤로 당겨 칼길을 벌린다. 손은 껍질의 한 자리에 붙어 살과 함께 물러난다
-      const D = id === 'back', HR = way(D) < 0 /* 머리가 오른쪽 */, hx = HR ? 19 : 17, hy = (D ? -1 : 1) * (HR ? 1.2 : 0.9), w = skinFrame(hx, hy, zv), side_ = D ? 'd' : 'v', deep = clamp((D ? cutDepth(hx) : S.cV[body.ix(20)] - yBot(20)) / 2.2);
-      yv.set(0.96, D ? -0.08 : -0.24, HR ? 0.1 : -0.1).normalize(); /* 배쪽은 솟은 뱃살에서 꼬리로 내려가는 비탈을 따라 눕는다 */ px = w.x - yv.x * 8.6; py = w.y + 1.6; pz = w.z - yv.z * 8.6 - (D ? 0.8 : 0.2) * S.lift[side_]; zv.lerp(UP, 0.45); if (!D) zv.z -= 0.4; mode = 'hold'; X.held = D && cutDepth(19) > 2.2;
+      const D = id === 'back', HR = way(D) < 0 /* 머리가 오른쪽 */, hx = RX(HR ? 19 : 17), hy = RY(HR ? 19 : 17, (D ? -1 : 1) * (HR ? 1.2 : 0.9)), w = skinFrame(hx, hy, zv), side_ = D ? 'd' : 'v', deep = clamp((D ? cutDepth(hx) : S.cV[body.ix(RX(20))] - yBot(RX(20))) / 2.2);
+      yv.set(0.96, D ? -0.08 : -0.24, HR ? 0.1 : -0.1).normalize(); /* 배쪽은 솟은 뱃살에서 꼬리로 내려가는 비탈을 따라 눕는다 */ px = w.x - yv.x * 8.6; py = w.y + 1.6; pz = w.z - yv.z * 8.6 - (D ? 0.8 : 0.2) * S.lift[side_]; zv.lerp(UP, 0.45); if (!D) zv.z -= 0.4; mode = 'hold'; X.held = D && cutDepth(RX(19)) > 2.2;
       const on = hard || L.pos.distanceTo(tmp2.set(px, py, pz)) < 3 ? 1 : 0, want = on * (D ? lerp(0.35, 1.35, deep) : lerp(0.05, 0.2, deep)) /* 배쪽은 살이 칼을 덮고 있다 — 꼬리 쪽만 조금 벌어진다 */ /* 잡아 당긴 손은 칼을 뗄 때마다 놓지 않는다 */, e = hard ? 1 : Math.min(1, dt * 4);
-      S.lift.x = D ? hx : 24; S.lift[side_] += (want - S.lift[side_]) * e; S.lift[D ? 'v' : 'd'] *= 1 - e; }
-    else if (id === 'free' && (X.held ||= at3(26.4, spineY(26.4), 0.3, tmp).y > (half ? 1.5 : 2.7)) || id === 'lift' && lift.t < 0.86) pinch(26.4, spineY(26.4) + 0.2, -1, 0.05); // 떼어 낸 꼬리 끝을 잡아 세운다
-    else if (id === 'free') { const w = F2W(31.6, 0.2, 0.2 - body.drop(31.6)); yv.set(0.86, -0.12, -0.5).normalize(); px = w.x - yv.x * 12.6; py = w.y - yv.y * 12.6 + 1.0; pz = w.z - yv.z * 12.6; }
+      S.lift.x = D ? hx : RX(24); S.lift[side_] += (want - S.lift[side_]) * e; S.lift[D ? 'v' : 'd'] *= 1 - e; }
+    else if (id === 'free' && (X.held ||= at3(RX(26.4), spineY(RX(26.4)), 0.3, tmp).y > (half ? 1.5 : 2.7)) || id === 'lift' && lift.t < 0.86) pinch(RX(26.4), spineY(RX(26.4)) + 0.2, -1, 0.05); // 떼어 낸 꼬리 끝을 잡아 세운다
+    else if (id === 'free') { const w = F2W(RX(31.6), RY(30, 0.2), 0.2 - body.drop(RX(31.6))); yv.set(0.86, -0.12, -0.5).normalize(); px = w.x - yv.x * 12.6; py = w.y - yv.y * 12.6 + 1.0; pz = w.z - yv.z * 12.6; }
     else { mode = 'rest'; px = -27; py = 3.2; pz = 20; yv.set(0.25, -0.1, -1); }
     { const w = ['belly', 'gut', 'rinse'].includes(id) ? 0 : 1; S.lift.w += ((w ? 7 : 12) - S.lift.w) * (hard ? 1 : Math.min(1, dt * 5)); S.lift.shut += (w - S.lift.shut) * (hard ? 1 : Math.min(1, dt * 5)); }
     L.pin = mode === 'pinch'; X.handFar = L.far ?? 9; if (!hard && !on2 && !X.turning && X.wasLeft > 0.3) { mode = 'rest'; px = -25; py = 7; pz = 17; yv.set(0.4, -0.15, -0.9); zv.set(0, 1, 0); }
@@ -419,7 +424,7 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
   }
 
   /** 뒷면 칼자국이 등뼈에 닿은 자리 — 길이 · 높이 · 칼면이 누운 몫 */
-  function spineCut() { const y = spineY(10), h = S.head[1], j = Math.round(body.yIndex(y)); let tan = 0; for (let k = -6; k <= 6; k++) tan += h.tan[j + k] / 13; return { x: h.x[j] - tan * (surfZ(h.x[j], y) - spineR(h.x[j])), y, tan }; }
+  function spineCut() { const y = spineY(RX(10)), h = S.head[1], j = Math.round(body.yIndex(y)); let tan = 0; for (let k = -6; k <= 6; k++) tan += h.tan[j + k] / 13; return { x: h.x[j] - tan * (surfZ(h.x[j], y) - spineR(h.x[j])), y, tan }; }
 
   // ── 칼 자리 ──
   /** 날이 든 자리의 살을 날 위로 밀어 올린다 — 날을 몸 자리로 옮겨 그 윗면 높이를 알려 준다 */
@@ -431,11 +436,11 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
   function moveKnife(dt, hard) {
     const id = kin(), act = X.down && !X.busy; K.on += ((act ? 1 : 0) - K.on) * (hard ? 1 : 1 - Math.exp(-dt * (act ? 22 : 7))); K.shake *= Math.exp(-dt * 16); const wob = (Math.random() - 0.5) * K.shake * 0.5; const g = path(id, 0); let q = qT.clone(), p = pT;
     if (id === 'head1' || id === 'head2') {
-      const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, h = S.head[s], j = Math.round(body.yIndex(K.y)), y = act ? K.y : X.pt && !X.demo ? clamp(X.pt.y, -5, 6) : g.y, c = h.cut ?? { off: X.pt && !X.demo ? headOff(X.pt) : 0, tan: Math.tan(X.tilt * Math.PI / 180) }, z = surfZ(HEAD_LINE(y) + c.off, y) - (act ? h.deep[j] : -1.6), t = Math.atan(c.tan) * 180 / Math.PI, w = F2W(headPlane(y, z, c.off, c.tan) - EDGE_T, y, sg * z), T = yTop(9), B = yBot(11.8), u = clamp(s ? (y - B) / (T - B) : (T - y) / (T - B)), a = F2W(HEAD_LINE(T), T, 0), b = F2W(HEAD_LINE(B), B, 0), dir = s ? b.clone().sub(a) : a.clone().sub(b); dir.y = 0; dir.normalize(); chopPose(w, t, lerp(0.97, 0.80, u), q, p, dir); p.y += wob;
+      const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, h = S.head[s], j = Math.round(body.yIndex(K.y)), y = act ? K.y : X.pt && !X.demo ? clamp(X.pt.y, RY(10.5, -5), RY(10.5, 6)) : g.y, c = h.cut ?? { off: X.pt && !X.demo ? headOff(X.pt) : 0, tan: Math.tan(X.tilt * Math.PI / 180) }, z = surfZ(HEAD_LINE(y) + c.off, y) - (act ? h.deep[j] : -1.6), t = Math.atan(c.tan) * 180 / Math.PI, w = F2W(headPlane(y, z, c.off, c.tan) - EDGE_T, y, sg * z), T = yTop(RX(9)), B = yBot(RX(11.8)), u = clamp(s ? (y - B) / (T - B) : (T - y) / (T - B)), a = F2W(HEAD_LINE(T), T, 0), b = F2W(HEAD_LINE(B), B, 0), dir = s ? b.clone().sub(a) : a.clone().sub(b); dir.y = 0; dir.normalize(); chopPose(w, t, lerp(0.97, 0.80, u), q, p, dir); p.y += wob;
     } else if (id === 'spine') { // 두 면의 칼자국이 만난 골에 날을 세워 얹고 무게를 싣는다. 날은 몸통 쪽 칼면을 따라 눕는다 — 곧게 세우면 몸통 살을 뚫는다
-      const c = spineCut(), sink = 0.14 * X.press + 4 * smooth(0, 0.2, headGo.off), w = F2W(c.x - 0.13, c.y, -(spineR(c.x) - 0.02)); w.x -= sink * c.tan; w.y = Math.max(0.12, w.y - sink); const dir = F2W(HEAD_LINE(-5), -5, 0).sub(F2W(HEAD_LINE(6), 6, 0)); dir.y = 0; dir.normalize(); dir.y = 0.1; chopPose(w, Math.atan(c.tan) * 180 / Math.PI, 0.5, q, p, dir); p.y += wob + (X.busy ? 6 * smooth(0.55, 1, headGo.off) : 0); }
+      const c = spineCut(), sink = 0.14 * X.press + 4 * smooth(0, 0.2, headGo.off), w = F2W(c.x - 0.13, c.y, -(spineR(c.x) - 0.02)); w.x -= sink * c.tan; w.y = Math.max(0.12, w.y - sink); const dir = F2W(HEAD_LINE(RY(10.5, -5)), RY(10.5, -5), 0).sub(F2W(HEAD_LINE(RY(10.5, 6)), RY(10.5, 6), 0)); dir.y = 0; dir.normalize(); dir.y = 0.1; chopPose(w, Math.atan(c.tan) * 180 / Math.PI, 0.5, q, p, dir); p.y += wob + (X.busy ? 6 * smooth(0.55, 1, headGo.off) : 0); }
     else if (['belly', 'back', 'side'].includes(id)) {
-      const D = id === 'back', e = D ? 1 : -1; let x = K.x, y = K.y, z = K.z || 0.1; if (!act) { const gp = X.pt && !X.demo ? X.pt : g; x = id === 'belly' ? clamp(gp.x, 9.8, X_VENT) : clamp(gp.x, D ? 9.2 : X_BELLY, X_TAIL); y = (D ? yTop(x) : yBot(x)) + e * (D && X.held ? 5.2 : 3.2); z = D && X.held ? 0.1 : id === 'belly' ? 1.2 : D ? 0.5 : 0.1; /* 배쪽은 날을 든 채 빼지 않는다 — 덮인 살이 딸려 올라간다 */ } else if (K.wait) y += e * 1.4 * clamp((K.far - 0.8) / 2); // 든 손을 비켜 돌아온다
+      const D = id === 'back', e = D ? 1 : -1; let x = K.x, y = K.y, z = K.z || 0.1; if (!act) { const gp = X.pt && !X.demo ? X.pt : g; x = id === 'belly' ? clamp(gp.x, RX(9.8), X_VENT) : clamp(gp.x, D ? RX(9.2) : X_BELLY, X_TAIL); y = (D ? yTop(x) : yBot(x)) + e * (D && X.held ? 5.2 : 3.2); z = D && X.held ? 0.1 : id === 'belly' ? 1.2 : D ? 0.5 : 0.1; /* 배쪽은 날을 든 채 빼지 않는다 — 덮인 살이 딸려 올라간다 */ } else if (K.wait) y += e * 1.4 * clamp((K.far - 0.8) / 2); // 든 손을 비켜 돌아온다
       if (id === 'belly') z = act ? 0 : 1.0; const w = F2W(x, y, z - body.drop(x) * 1); if (act) K.draw = clamp(K.draw + X.lastDx * 0.0, -2, 2); sidePose(w, id === 'belly' ? 4 : X.tilt, q, p, wob, id === 'belly' ? YAW : LIE + relYaw(x, D));
     } else if (id === 'free') freePose(act ? K.x : Math.min(X_TAIL + 0.6, fr.x + 1.2), X.tilt, q, p, act ? 0 : 0.6, act ? (K.wait ? -5 * clamp((K.far - 0.8) / 2) : 0) : -8, wob); // 자루 쪽으로 빼 두었다가 등 쪽에서 밀어 넣는다
     else if (act2.on() && !BARE.has(id)) { const on = act || !!X.busy; /* 끝난 칼은 그 자리에서 든다 */ act2.knife(on ? { x: K.x, y: K.y } : X.pt && !X.demo ? X.pt : g, on && !K.wait, q, p); p.y += wob; }
@@ -448,7 +453,7 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
     if (act2.on()) { const show = X.ghostOn && !X.turning && !act2.parking() && !X.down && !X.demo && !X.busy && X.idle > 0.9 && !BARE.has(id), t = X.idle - 0.9; ghost.group.visible = show; if (show) { const n = path(id, 0).len, a = path(id, t % n), f = a.down ? smooth(0, 0.12, (t % n) / n) * smooth(1, 0.82, (t % n) / n) : 0; act2.knife(a, true, ghost.group.quaternion, ghost.group.position, a.tilt); ghost.mats[0].opacity = 0.34 * f; ghost.mats[1].opacity = 0.95 * f; } return; }
     wedgeFlesh(id, dt);
     // 유령 칼 — 알맞은 길을 되풀이해 보인다
-    const show = X.ghostOn && !X.turning && !act2.parking() && !X.down && !X.demo && !X.busy && X.idle > 0.9 && ['head1', 'head2', 'belly', 'back', 'side', 'free'].includes(id); ghost.group.visible = show; if (show) { const t = X.idle - 0.9, n = path(id, 0).len, off = id === 'back' || id === 'side' ? Math.min(3, Math.floor(progress() * 4)) : 0, a = id === 'free' ? { x: lerp(fr.x + 1.2, Math.max(FREE_END, fr.x - 4), smooth(0, 1, (t % n) / n)) } : path(id, off * n + (t % n)), f = smooth(0, 0.12, (t % n) / n) * smooth(1, 0.82, (t % n) / n); ghost.mats[0].opacity = 0.34 * f; ghost.mats[1].opacity = 0.95 * f; if (id.startsWith('head')) { const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, w = F2W(a.x, a.y, sg * (surfZ(a.x, a.y) - 0.5)), T = yTop(9), B = yBot(11.8), u = clamp(s ? (a.y - B) / (T - B) : (T - a.y) / (T - B)), A0 = F2W(HEAD_LINE(T), T, 0), B0 = F2W(HEAD_LINE(B), B, 0), dir = s ? B0.sub(A0) : A0.sub(B0); dir.y = 0; dir.normalize(); chopPose(w, a.tilt, lerp(0.97, 0.80, u), ghost.group.quaternion, ghost.group.position, dir); } else if (id === 'free') freePose(a.x, 4, ghost.group.quaternion, ghost.group.position); else sidePose(F2W(a.x, a.y, boneZ(a.x, a.y) - body.drop(a.x)), id === 'belly' ? 4 : IDEAL_TILT, ghost.group.quaternion, ghost.group.position, 0, id === 'belly' ? YAW : LIE + relYaw(a.x, id === 'back')); }
+    const show = X.ghostOn && !X.turning && !act2.parking() && !X.down && !X.demo && !X.busy && X.idle > 0.9 && ['head1', 'head2', 'belly', 'back', 'side', 'free'].includes(id); ghost.group.visible = show; if (show) { const t = X.idle - 0.9, n = path(id, 0).len, off = id === 'back' || id === 'side' ? Math.min(3, Math.floor(progress() * 4)) : 0, a = id === 'free' ? { x: lerp(fr.x + 1.2, Math.max(FREE_END, fr.x - 4), smooth(0, 1, (t % n) / n)) } : path(id, off * n + (t % n)), f = smooth(0, 0.12, (t % n) / n) * smooth(1, 0.82, (t % n) / n); ghost.mats[0].opacity = 0.34 * f; ghost.mats[1].opacity = 0.95 * f; if (id.startsWith('head')) { const s = id === 'head2' ? 1 : 0, sg = s ? -1 : 1, w = F2W(a.x, a.y, sg * (surfZ(a.x, a.y) - 0.5)), T = yTop(RX(9)), B = yBot(RX(11.8)), u = clamp(s ? (a.y - B) / (T - B) : (T - a.y) / (T - B)), A0 = F2W(HEAD_LINE(T), T, 0), B0 = F2W(HEAD_LINE(B), B, 0), dir = s ? B0.sub(A0) : A0.sub(B0); dir.y = 0; dir.normalize(); chopPose(w, a.tilt, lerp(0.97, 0.80, u), ghost.group.quaternion, ghost.group.position, dir); } else if (id === 'free') freePose(a.x, 4, ghost.group.quaternion, ghost.group.position); else sidePose(F2W(a.x, a.y, boneZ(a.x, a.y) - body.drop(a.x)), id === 'belly' ? 4 : IDEAL_TILT, ghost.group.quaternion, ghost.group.position, 0, id === 'belly' ? YAW : LIE + relYaw(a.x, id === 'back')); }
   }
 
   // ── 한 틀 ──
@@ -466,7 +471,7 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
     else if (ready || hard) {
       if (X.down) {
         if (act2.on()) { const r = act2.cut(dt); if (r && !X.busy) { X.busy = r; X.down = false; } } else if (id.startsWith('head')) cutHead(dt); else if (id === 'belly') cutSide(dt, 'B'); else if (id === 'back') cutSide(dt, 'D'); else if (id === 'side') cutSide(dt, 'V'); else if (id === 'free') cutFree(dt);
-        else if (id === 'spine') { const hard_ = lerp(0.55, 1.3, clamp(jointDist(HEAD_LINE(spineY(10))) / 0.42)); X.press = Math.min(1, X.press + dt / hard_); K.shake = 0.02 + X.press * 0.03; if (Math.random() < X.press * 0.35) snd.creak(X.press); if (X.press >= 1) { snd.crack(); K.shake = 0.7; for (let i = 0; i < 9; i++) bleed(10.5, (Math.random() - 0.5) * 7, 1.6, 0.13); X.busy = { t: 1.6, fn: (d) => { headGo.off = Math.min(1, headGo.off + d / 1.3); } }; X.down = false; } }
+        else if (id === 'spine') { const hard_ = lerp(0.55, 1.3, clamp(jointDist(HEAD_LINE(spineY(RX(10)))) / 0.42)); X.press = Math.min(1, X.press + dt / hard_); K.shake = 0.02 + X.press * 0.03; if (Math.random() < X.press * 0.35) snd.creak(X.press); if (X.press >= 1) { snd.crack(); K.shake = 0.7; for (let i = 0; i < 9; i++) bleed(RX(10.5), (Math.random() - 0.5) * 7, 1.6, 0.13); X.busy = { t: 1.6, fn: (d) => { headGo.off = Math.min(1, headGo.off + d / 1.3); } }; X.down = false; } }
         else if (id === 'gut') scrape(dt); else if (id === 'rinse') rinse(dt);
       } else { if (act2.on() && act2.G.on()) { const r = act2.G.rest(); if (r) X.busy = r; } snd.slice(0, 0, 0, 0); K.cut = 0; K.bone *= 0.8; if (id === 'spine') X.press = Math.max(0, X.press - dt * 1.5); guts.ly = null; guts.rub *= 0.85; if (!X.busy) guts.hook *= 1 - Math.min(1, dt * 7); }
       if (!X.down) guts.drag *= 1 - Math.min(1, dt * 2.5);
@@ -474,28 +479,28 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
     }
     if (id !== 'rinse') { jet.visible = false; if (id !== 'soy') snd.pour(0); }
     // 내장 — 당기면 늘어지다가 한 덩이로 빠져나온다
-    { const g = organs.group, out = guts.out, L_ = gutLoose(), hd = guts.att.slice(0, 5).reduce((a, b) => a + b, 0) / 5, tl = guts.att.slice(7).reduce((a, b) => a + b, 0) / 5; if (out > 0 && out < 1) guts.out = Math.min(1, out + dt / 1.25); if (out === 0) { const k = Math.min(1, dt * 6); guts.pull.x += ((id === 'gut' ? Math.sin(X.t * 23) * 0.05 * guts.rub : 0) - guts.pull.x) * k; guts.pull.y += (-2.0 * L_ ** 1.4 - guts.drag - guts.pull.y) * k; guts.pull.z += (0.5 * L_ - guts.pull.z) * k; g.rotation.z = lerp(g.rotation.z, (tl - hd) * 0.16, k); } const l = W2F(GUTS_P.clone()), c = 15.2; g.visible = !(id === 'lift' || id === 'done' || id === 'back' || id === 'side' || id === 'free') || out < 1; g.position.copy(guts.pull); if (out > 0) { const a = smooth(0, 0.42, out), k = smooth(0.34, 1, out); g.position.copy(guts.from).add(tmp.set(0, -5.2 * a, 2.0 * a)); g.position.lerp(l.sub(tmp.set(c, -2.5, 0)), k); g.position.z += Math.sin(k * Math.PI) * 3; } /* 앞으로 끌어내고 나서 옆으로 치운다 */ const s = 1 + Math.min(0.5, guts.pull.length() * 0.03); g.scale.set(1, out > 0 ? 1 : s, 1); if (out >= 1) { g.position.copy(W2F(GUTS_P.clone()).sub(V3(c, -2.5, 0))); } if (out >= 1 || (id === 'head1' && headGo.off <= 0.5)) g.visible = false; if (half || ['back'].includes(id) || turnQ === 'back') g.visible = false; if (['side', 'free', 'lift', 'done'].includes(id)) g.visible = false; }
+    { const g = organs.group, out = guts.out, L_ = gutLoose(), hd = guts.att.slice(0, 5).reduce((a, b) => a + b, 0) / 5, tl = guts.att.slice(7).reduce((a, b) => a + b, 0) / 5; if (out > 0 && out < 1) guts.out = Math.min(1, out + dt / 1.25); if (out === 0) { const k = Math.min(1, dt * 6); guts.pull.x += ((id === 'gut' ? Math.sin(X.t * 23) * 0.05 * guts.rub : 0) - guts.pull.x) * k; guts.pull.y += (-2.0 * L_ ** 1.4 - guts.drag - guts.pull.y) * k; guts.pull.z += (0.5 * L_ - guts.pull.z) * k; g.rotation.z = lerp(g.rotation.z, (tl - hd) * 0.16, k); } const l = W2F(GUTS_P.clone()), c = RX(15.2); g.visible = !(id === 'lift' || id === 'done' || id === 'back' || id === 'side' || id === 'free') || out < 1; g.position.copy(guts.pull); if (out > 0) { const a = smooth(0, 0.42, out), k = smooth(0.34, 1, out); g.position.copy(guts.from).add(tmp.set(0, -5.2 * a, 2.0 * a)); g.position.lerp(l.sub(tmp.set(c, -2.5, 0)), k); g.position.z += Math.sin(k * Math.PI) * 3; } /* 앞으로 끌어내고 나서 옆으로 치운다 */ const s = 1 + Math.min(0.5, guts.pull.length() * 0.03); g.scale.set(1, out > 0 ? 1 : s, 1); if (out >= 1) { g.position.copy(W2F(GUTS_P.clone()).sub(V3(c, -2.5, 0))); } if (out >= 1 || (id === 'head1' && headGo.off <= 0.5)) g.visible = false; if (half || ['back'].includes(id) || turnQ === 'back') g.visible = false; if (['side', 'free', 'lift', 'done'].includes(id)) g.visible = false; }
     // 떠낸 살 — 꼬리부터 비스듬히 접혀 서고(들어 떼기), 다 떨어지면 들고 가 뒤집어 눕힌다(당겨 떼기)
     { const u = body.upper, k = lift.t, F = body.U.uFold.value, A = body.U.uFoldA.value;
       const want = id === 'free' ? smooth(0.3, 5, X_TAIL - fr.x) : id === 'lift' ? 1 - smooth(0.16, 0.56, k) : 0; fr.a = id === 'free' ? fr.a + (want - fr.a) * (hard ? 1 : Math.min(1, dt * 7)) : want;
       const x = Math.min(fr.x, X_TAIL) + 0.3; F.set(x, spineY(x), Math.cos(FOLD), Math.sin(FOLD) * (half ? -1 : 1)); A.set(fr.a * FOLD_A, 5.2, spineR(x) + 0.15, 0); S.lift.free = fr.a > 0.02 ? x : 99; if (fr.a > 0.02) body.stub.visible = true;
       if (k > 0) { body.U.uFree.value = 1; S.lift.d *= 0.9; S.lift.v *= 0.9; if (k >= 0.5) S.lift.d = S.lift.v = 0; body.stub.visible = true; } else body.U.uFree.value = 0;
       // 뗀 살 뒤집기 — 꼬리를 든 손이 아래팔을 축으로 손바닥을 돌리면 살도 길이를 축으로 돈다(살 쪽이 사람을 지나 위로). 꼬리는 내내 왼쪽이라 팔이 몸 너머로 가지 않는다. 밑에 든 손가락을 뺄 만큼 꼬리를 띄워 두었다가 놓는다
-      const roll = Math.PI * smooth(0.3, 0.72, k), up = k > 0 ? 0.62 * smooth(0.02, 0.35, k) - 0.42 * smooth(0.55, 0.84, k) - 0.2 * smooth(0.87, 0.95, k) : 0, m = smooth(0.3, 0.8, k), sg = half ? -1 : 1, c = 11;
+      const roll = Math.PI * smooth(0.3, 0.72, k), up = k > 0 ? 0.62 * smooth(0.02, 0.35, k) - 0.42 * smooth(0.55, 0.84, k) - 0.2 * smooth(0.87, 0.95, k) : 0, m = smooth(0.3, 0.8, k), sg = half ? -1 : 1, c = RX(11);
       u.rotation.set(sg * roll, -up, 0, 'YXZ'); u.position.set(c - c * Math.cos(up) + (half ? -6 : 6) * m, -11 * m * sg, -c * Math.sin(up) + 5.8 * Math.sin(roll) + 1.6 * smooth(0.06, 0.3, k) * (1 - smooth(0.7, 0.86, k)) + (half ? REST_H - TURN_H.backB : 0) * m + 0.05 * m); if (k > 0 && !half) body.U.uLay.value = lerp(1, 0, smooth(0.3, 0.85, k)); }
     act2.tick(dt, hard); if (!act2.on()) body.sync(); scene.updateMatrixWorld(true); moveKnife(dt, hard); hands(dt, hard); camera(dt, hard && X.view !== 'free');
     for (let i = 0; i < DN; i++) { const d = dp[i]; if (d.t > 0) { d.t -= dt; d.v.y -= 60 * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < 0.1) { d.t = 0; if (Math.random() < 0.4) st.water(d.p.x, d.p.z, 0.9, 0.08); } } const s = d.t > 0 ? 1 : 0; mtx.makeScale(s, s, s).setPosition(d.p); drops.setMatrixAt(i, mtx); } drops.instanceMatrix.needsUpdate = true;
   }
   /** 내장 긁기 — 두 손가락을 등뼈 밑까지 넣어 바깥(배 쪽)으로 긁으면 그 자리의 막이 떨어진다. 빠르면 미끄러져 덜 떨어진다 */
-  const GUT_X = Array.from({ length: 12 }, (_, i) => 12.4 + i * 0.4), gutLoose = () => 1 - guts.att.reduce((a, b) => a + b, 0) / guts.att.length, gutTip = (p) => { const x = clamp(p.x, 11.2, 15.8); return { x, y: clamp(p.y, yBot(x) - 0.6, cavTop(x) - 0.65) }; };
+  const GUT_X = Array.from({ length: 12 }, (_, i) => RX(12.4 + i * 0.4)), /** 뱃속이 긴 생선은 한 번 긁어 떨어지는 폭도 그만큼 넓다 */ GUT_K = (RX(16.8) - RX(12.4)) / 4.4, gutLoose = () => 1 - guts.att.reduce((a, b) => a + b, 0) / guts.att.length, gutTip = (p) => { const x = clamp(p.x, RX(11.2), RX(15.8)); return { x, y: clamp(p.y, yBot(x) - 0.6, cavTop(x) - 0.65) }; };
   function scrape(dt) {
-    const p = X.pt; if (!p) return; const { x, y } = gutTip(p), dy = y - (guts.ly ?? y), out = Math.max(0, -dy), v = out / Math.max(dt, 1e-3), slip = v > 16 ? 16 / v : 1; guts.ly = y;
-    const on = dy < 1.5 * dt && (guts.hook > 0.3 || y > yBot(x) + 1.6) ? 1 : 0; guts.hook += (on - guts.hook) * Math.min(1, dt * 11); guts.rub = lerp(guts.rub, Math.min(1, v / 8) * guts.hook, Math.min(1, dt * 12)); // 안쪽으로 밀 때는 내장 위로 미끄러지고, 멈추거나 당기면 뒤로 내려가 건다
-    if (out > 0 && guts.hook > 0.3) { const was = gutLoose(), w = out * slip * guts.hook; guts.drag = Math.min(1.5, guts.drag + w * 0.32); guts.att.forEach((a, i) => { guts.att[i] = Math.max(0, a - w * 0.17 * Math.exp(-(((GUT_X[i] - x - 0.85) / 2) ** 2))); }); if (Math.random() < dt * 9) snd.squish(); if (Math.random() < dt * 3) bleed(x, yBot(x) + 0.4, 0.7, 0.05);
-      if (was < 0.93 && gutLoose() >= 0.93) { snd.squish(); snd.lift(); guts.out = 0.001; guts.from.copy(organs.group.position); guts.tip.set(clamp(x, 12.8, 14), y, gutZ(x, y)); for (let i = 0; i < 6; i++) bleed(12 + Math.random() * 5, -6 - Math.random() * 2, 1.3, 0.07); next(1.4); emit(); } }
+    const p = X.pt; if (!p) return; const { x, y } = gutTip(p), dy = y - (guts.ly ?? y), out = Math.max(0, -dy) / KD /* 몸이 낮은 생선은 한 번에 긁는 길이도 짧다 — 몸높이 몫으로 센다 */, v = out / Math.max(dt, 1e-3), slip = v > 16 ? 16 / v : 1; guts.ly = y;
+    const on = dy < 1.5 * dt && (guts.hook > 0.3 || y > yBot(x) + 1.6 * KD) ? 1 : 0; guts.hook += (on - guts.hook) * Math.min(1, dt * 11); guts.rub = lerp(guts.rub, Math.min(1, v / 8) * guts.hook, Math.min(1, dt * 12)); // 안쪽으로 밀 때는 내장 위로 미끄러지고, 멈추거나 당기면 뒤로 내려가 건다
+    if (out > 0 && guts.hook > 0.3) { const was = gutLoose(), w = out * slip * guts.hook; guts.drag = Math.min(1.5, guts.drag + w * 0.32); guts.att.forEach((a, i) => { guts.att[i] = Math.max(0, a - w * 0.17 * Math.exp(-((((GUT_X[i] - x) / GUT_K - 0.85) / 2) ** 2))); }); if (Math.random() < dt * 9) snd.squish(); if (Math.random() < dt * 3) bleed(x, yBot(x) + 0.4, 0.7, 0.05);
+      if (was < 0.93 && gutLoose() >= 0.93) { snd.squish(); snd.lift(); guts.out = 0.001; guts.from.copy(organs.group.position); guts.tip.set(clamp(x, RX(12.8), RX(14)), y, gutZ(x, y)); for (let i = 0; i < 6; i++) bleed(RX(12 + Math.random() * 5), RY(14, -6) - Math.random() * 2, 1.3, 0.07); next(1.4); emit(); } }
   }
   function rinse(dt) {
-    const p = X.pt; if (!p) return; const x = clamp(p.x, 9.8, X_VENT), w = F2W(x, cavTop(x) - 0.5, -0.4), jt = V3(w.x + 13, w.y + 30, w.z - 13) /* 화면 밖 수도꼭지에서 — 손 위 허공에서 물이 생겨나지 않게 */; jet.visible = true; jet.position.copy(w).add(jt).multiplyScalar(0.5); jet.quaternion.setFromUnitVectors(tmp2.set(0, 1, 0), jt.clone().sub(w).normalize()); jet.scale.set(1 + Math.random() * 0.12, jt.distanceTo(w), 1); snd.pour(1); splash(w, 2, 7); st.water(w.x + (Math.random() - 0.5) * 6, w.z + 3 + Math.random() * 5, 2.4, 0.05); if (Math.random() < 0.3) st.rinse(0.02);
+    const p = X.pt; if (!p) return; const x = clamp(p.x, RX(9.8), X_VENT), w = F2W(x, cavTop(x) - 0.5, -0.4), jt = V3(w.x + 13, w.y + 30, w.z - 13) /* 화면 밖 수도꼭지에서 — 손 위 허공에서 물이 생겨나지 않게 */; jet.visible = true; jet.position.copy(w).add(jt).multiplyScalar(0.5); jet.quaternion.setFromUnitVectors(tmp2.set(0, 1, 0), jt.clone().sub(w).normalize()); jet.scale.set(1 + Math.random() * 0.12, jt.distanceTo(w), 1); snd.pour(1); splash(w, 2, 7); st.water(w.x + (Math.random() - 0.5) * 6, w.z + 3 + Math.random() * 5, 2.4, 0.05); if (Math.random() < 0.3) st.rinse(0.02);
     for (let i = 0; i < body.NX; i++) { const d = body.xOf(i) - x; S.kid[i] = Math.max(0.03, S.kid[i] - dt * 4.2 * Math.exp(-d * d / 0.8)); } body.mark('kid'); body.U.uBlood.value = lerp(1, 0.35, progress()); if (progress() > 0.92) { S.kid.fill(0.03); body.mark('kid'); st.rinse(0.6); knife.wet.value = 0; jet.visible = false; snd.pour(0); next(0.5); }
   }
 
@@ -506,10 +511,10 @@ rh.reach(SHOULDER.r, armGap, hard ? 1 : 1 - Math.exp(-dt * 7));
   function loop(t) { if (!alive) return; raf = requestAnimationFrame(loop); const ms = t - last; last = t; if (ms > 0 && ms < 1000) { X.cost.push(ms); if (X.cost.length > 120) X.cost.shift(); } const c0 = performance.now(); step(Math.min(0.05, Math.max(0.001, ms / 1000))); X.cpu = lerp(X.cpu ?? 3, performance.now() - c0, 0.05); render(); eT += ms; if (eT > 60) { eT = 0; emit(); } }
   const ro = new ResizeObserver(size); ro.observe(canvas); size(); enter(0, true); settle();
   return {
-    start: () => { last = performance.now(); raf = requestAnimationFrame(loop); }, stop: () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); R.dispose(); },
+    start: () => { last = performance.now(); raf = requestAnimationFrame(loop); }, stop: () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); R.dispose(); R.forceContextLoss(); },
     /** abs = 손가락(터치) — 닿은 자리로 바로 간다 */ down(nx, ny, abs) { if (X.demo) { X.demo = null; end(); } if (abs) { PT.n = [nx, ny]; setTarget(pick(nx, ny)); } else slide(nx, ny); begin(); }, move(nx, ny) { if (X.demo) PT.n = [nx, ny]; else slide(nx, ny); X.idle = Math.min(X.idle, 0.9 + (X.idle > 0.9 ? X.idle - 0.9 : 0)); }, up: end, /** 마우스 빠르기 */ reach: (v) => { PT.reach = v; }, /** 포인터가 화면을 떠났다 돌아왔다 — 뛴 거리는 버린다 */ leave: () => { PT.n = null; },
     tilt: (d) => { turnTilt(X.tilt + d); X.idle = 0; emit(); }, setTilt: (v) => { turnTilt(v); emit(); }, /** 회 한 점의 두께(cm) — 다음 점부터 */ thick: (v) => { act2.A.thick = clamp(v, 0.2, 1.2); X.idle = 0; emit(); }, view: (v) => { X.view = v; C.yaw = C.pit = 0; C.dist = 1; emit(); }, orbit, zoom, demo, jump, second, reset: () => jump('head1'), ghost: (v) => { X.ghostOn = v; }, /** 준비물이 다 있나 */ kit: (v) => { if (X.kit !== v) { X.kit = v; act2.relay(); } }, mute: snd.mute, shake: (v) => { X.shakeOn = v; },
     ratio: (r) => { R.setPixelRatio(r); size(); }, meter: () => { const s = [...X.cost].sort((a, b) => a - b), g = [...gpu].sort((a, b) => a - b); return { ms: s[s.length >> 1] ?? 0, p95: s[Math.floor(s.length * 0.95)] ?? 0, gpu: g.length ? g[g.length >> 1] : null, cpu: X.cpu ?? 0, w: canvas.width, h: canvas.height, tri: R.info.render.triangles }; },
-    /** 검사용 */ dev: { STAGES, enter, X, K, S, body, step, render, stage, progress, result, settle, begin, end, setTarget, path, cam, C, scene, lh, rh, knife, fish, edge, L, sL, sR, PINCH, THREE, fill, act2 },
+    fish: fishKey(), /** 검사용 */ dev: { STAGES, enter, X, K, S, body, step, render, stage, progress, result, settle, begin, end, setTarget, path, cam, C, scene, lh, rh, knife, fish, edge, L, sL, sR, PINCH, THREE, fill, act2 },
   };
 }

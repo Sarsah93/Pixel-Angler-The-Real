@@ -327,7 +327,7 @@ npx pnpm --filter @tra/client-pc run dev
 ## 9. 빌드 상태 · 최근 변경
 
 ```
-npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-29 413(2) · map-builder 워크스페이스 제외)
+npx pnpm run build → ✅ 3/3 패키지 성공 (2026-12-30 415(13) · map-builder 워크스페이스 제외)
 npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 ```
 
@@ -336,7 +336,7 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 > 새 차수를 넣으면 가장 오래된 항목 하나를 지운다(워크로그에 이미 있다).
 > 작업 방법·함정은 히스토리가 아니라 **`.claude/skills/` 17종**을 먼저 본다.
 
-**최근 변경 (2026-12-29 415차) — 손질 3D 첫 시안(게임에는 아직 없음)**
+**최근 변경 (2026-12-30 415차) — 손질 3D 시안(게임에는 아직 없음 · 415(13) 생선 넷)**
 
 - 감성돔 한 마리를 머리 따기 · 배 가르기 · 한 면 뜨기까지 해 보는 페이지. 엔진은 `fp3d/butcher3d/`이고 게임은 아직 부르지 않는다.
 - 몸은 칸(복셀) 대신 「이 점이 무엇인가」 함수 + 칼자국 표다. 휨 식은 셰이더 `bendU`와 JS `deform`에 하나씩 있다.
@@ -352,7 +352,9 @@ npx pnpm --filter @tra/client-pc run typecheck → ✅ 0 오류
 - 415(10) — 회는 눕히면서 비스듬히 틀어 마름모꼴로 저민다. 두께 2 ~ 12mm · 두 장을 한 고리에 촘촘히 · 꼬리 쪽 작은 점은 빼 두었다가 가운데 · 마우스는 창 안에서 칼길 끝까지 닿는다.
 - 415(11) — 28단계와 단계 사이를 전수 검수했다. 팔꿈치는 늘 몸 쪽 · 돌릴 때 왼손은 가운데를 덮어 쥠 · 뗀 살은 손바닥을 돌려 뒤집음 · 가운데 꽃(`petal`). 점검에 팔 방향 · 「이어서」 구간을 더했다.
 - 415(12) — 접시를 다 채우면 종지에 간장을 따르고 와사비를 짠다(`garnishAct.mjs` · 종지 · 회간장 · 와사비가 모두 있을 때만). 병 · 튜브는 엄지가 앞에서 마주 물게 쥔다. 다른 생선은 PC에서 — 먼저 [`BUTCHERY_3D_SPEC.md`](BUTCHERY_3D_SPEC.md)를 읽는다.
-- 상세: [415(12)](../docs/wiki/03-WORKLOG/2026-12-29-415l-butchery-3d-garnish.md) · [415(11)](../docs/wiki/03-WORKLOG/2026-12-29-415k-butchery-3d-inspection.md) · [415(10)](../docs/wiki/03-WORKLOG/2026-12-29-415j-butchery-3d-sashimi.md) · [415(9)](../docs/wiki/03-WORKLOG/2026-12-29-415i-butchery-3d-grip-force.md) · [415(8)](../docs/wiki/03-WORKLOG/2026-12-29-415h-butchery-3d-three-piece.md) · [415(7)](../docs/wiki/03-WORKLOG/2026-12-29-415g-butchery-3d-plane-wrist.md) · [415(6)](../docs/wiki/03-WORKLOG/2026-12-29-415f-butchery-3d-fillet-act.md) · [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
+- 415(13) 덧붙임 — 뱃살도 껍질을 벗겨 회로 뜬다(단계 36 · 뱃살 = 비춘 등살 `B` · `H()`). 접시는 게임 접시와 짝인 소 · 중 · 대(`PLATE_SIZES`) · 점의 바깥 끝을 한 둘레에 맞춰 담는다.
+- 415(13) — 생선 값은 `fishSpec.mjs` 한 표(감성돔 = 기준 · 농어 · 숭어 · 우럭). 몸 자리는 감성돔 cm로 적고 `RX` · `RY`로 옮긴다. 엔진은 한 번에 한 마리(`createButcher3d({ fish })`) · 시안은 생선 탭. 점검은 `--fish=`.
+- 상세: [415(13)](../docs/wiki/03-WORKLOG/2026-12-30-415m-butchery-3d-long-body.md) · [415(12)](../docs/wiki/03-WORKLOG/2026-12-29-415l-butchery-3d-garnish.md) · [415(11)](../docs/wiki/03-WORKLOG/2026-12-29-415k-butchery-3d-inspection.md) · [415(10)](../docs/wiki/03-WORKLOG/2026-12-29-415j-butchery-3d-sashimi.md) · [415(9)](../docs/wiki/03-WORKLOG/2026-12-29-415i-butchery-3d-grip-force.md) · [415(8)](../docs/wiki/03-WORKLOG/2026-12-29-415h-butchery-3d-three-piece.md) · [415(7)](../docs/wiki/03-WORKLOG/2026-12-29-415g-butchery-3d-plane-wrist.md) · [415(6)](../docs/wiki/03-WORKLOG/2026-12-29-415f-butchery-3d-fillet-act.md) · [415(5)](../docs/wiki/03-WORKLOG/2026-12-29-415e-butchery-3d-fins-guts.md) · [415(4)](../docs/wiki/03-WORKLOG/2026-12-29-415d-butchery-3d-hold.md) · [415(3)](../docs/wiki/03-WORKLOG/2026-12-29-415c-butchery-3d-video.md) · [415](../docs/wiki/03-WORKLOG/2026-12-29-415-butchery-3d-preview.md) · [415(2)](../docs/wiki/03-WORKLOG/2026-12-29-415b-butchery-3d-hands.md) 워크로그.
 
 **이전 변경 (2026-12-29 413(2)차) — 주민 반응 2단계(내기 · 재고 놓아주기 · 소식 넷 · 평소 인사말)**
 

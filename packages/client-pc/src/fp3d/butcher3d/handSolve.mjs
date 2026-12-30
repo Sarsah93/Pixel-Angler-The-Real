@@ -5,7 +5,8 @@
  * 경계는 모두 「그 점에서 가장 가까운 겉면까지 거리」(안이면 음수)로 답한다. 생선은 길이마다의 단면 다각형이다 —
  * 들려서 휜 살도 그 모양 그대로 경계가 된다. 손가락은 마디마다 구슬 셋으로 재고, 닿을 때까지 굽히되 파고들지 않는다.
  */
-import { surfZ, boneZ, cavZ, yTop, yBot, clamp, lerp } from './fishAnatomy.mjs';
+import { surfZ, boneZ, cavZ, yTop, yBot, clamp, lerp, F, RX } from './fishAnatomy.mjs';
+import { FISH, REF } from './fishSpec.mjs';
 import { HEAD_LINE, layZ } from './fishBody.mjs';
 import { RIG, SCALE } from './handRig.mjs';
 import { BLADE, HANDLE, handleTaper, spineAt, edgeAt } from './knifeModel.mjs';
@@ -21,14 +22,16 @@ export function polyDist(P, y, z) {
   return inside ? -Math.sqrt(d) : Math.sqrt(d);
 }
 const STEP = 0.5, J = 16;
-/** 생선 경계 — 틀마다 begin()으로 비우고, 물어본 길이의 단면만 그때 만든다 */
+/** 생선 경계 — 틀마다 begin()으로 비우고, 물어본 길이의 단면만 그때 만든다. 몸 길이는 만들 때의 생선 것이다(생선을 바꾸면 엔진과 함께 다시 만든다) */
 export function createFishCollider(THREE, body) {
   let memo = new Map(); const v = new THREE.Vector3(), mU = new THREE.Matrix4(), mL = new THREE.Matrix4(), mH = new THREE.Matrix4(); let headOn = true;
+  /** 단면을 만드는 마지막 길이(꼬리 끝 가는 데는 뺀다) · 경계가 끝나는 길이 · 머리 칼면을 찾는 y 범위 */
+  const XE = RX(29.2), XO = RX(30.5), { y0: GY0, y1: GY1 } = F.grid ?? FISH[REF].grid;
   const { S, NX, NV } = body, H = (x, y) => { const i = body.ix(x), b = yBot(x), t = yTop(x); return S.H[Math.round(clamp((y - b) / (t - b)) * (NV - 1)) * NX + i]; };
   /** 머리 칼면이 이 길이를 지나는 y — 이보다 위(등 쪽)가 몸, 아래가 머리 */
-  const cutY = (x) => { if (x <= HEAD_LINE(7)) return 99; if (x >= HEAD_LINE(-6)) return -99; let a = 7, b = -6; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (HEAD_LINE(m) < x) a = m; else b = m; } return (a + b) / 2; };
+  const cutY = (x) => { if (x <= HEAD_LINE(GY1)) return 99; if (x >= HEAD_LINE(GY0)) return -99; let a = GY1, b = GY0; for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (HEAD_LINE(m) < x) a = m; else b = m; } return (a + b) / 2; };
   function slice(k) {
-    let s = memo.get(k); if (s) return s; const x = clamp(k * STEP, 0.05, 29.2), c = cutY(x), T = yTop(x), B = yBot(x), U = [], L = [], G = []; const ys = (a, b) => Array.from({ length: J + 1 }, (_, j) => lerp(a, b, 0.5 - 0.5 * Math.cos(Math.PI * j / J)));
+    let s = memo.get(k); if (s) return s; const x = clamp(k * STEP, 0.05, XE), c = cutY(x), T = yTop(x), B = yBot(x), U = [], L = [], G = []; const ys = (a, b) => Array.from({ length: J + 1 }, (_, j) => lerp(a, b, 0.5 - 0.5 * Math.cos(Math.PI * j / J)));
     if (c < T) { const Y = ys(Math.max(B, c), T), up = [], dn = []; const lay = body.U.uLay.value * layZ(x);
       for (const y of Y) { const sz = surfZ(x, y), cv = cavZ(x, y), h = Math.min(H(x, y), Math.max(0, sz - 0.05)), p = body.bend(x, y, sz), q = body.bend(x, y, Math.max(h, cv)); up.push(p.y, p.z - lay); dn.unshift(q.y, q.z - lay); L.push(y, (cv > 0 ? -cv : h) - lay); }
       U.push(...up); for (let i = 0; i < dn.length; i += 2) U.push(dn[i], dn[i + 1]); const bt = []; for (const y of Y) bt.unshift(y, -(body.U.uThin.value ? Math.min(surfZ(x, y), boneZ(x, y)) : surfZ(x, y)) - lay); // unshift는 (y, z) 짝을 지킨다
@@ -37,7 +40,7 @@ export function createFishCollider(THREE, body) {
     const box = (P) => { if (!P.length) return null; let a = 99, b = -99, c = 99, d = -99; for (let i = 0; i < P.length; i += 2) { a = Math.min(a, P[i]); b = Math.max(b, P[i]); c = Math.min(c, P[i + 1]); d = Math.max(d, P[i + 1]); } P.box = [a, b, c, d]; return P; };
     s = { U: box(U), L: box(L), G: box(G) }; memo.set(k, s); return s;
   }
-  const one = (key, m, p) => { v.copy(p).applyMatrix4(m); if (key === 'U') body.unfold(v); const x = v.x; if (x < -1.5 || x > 30.5) return 9; const u = clamp(x, 0, 29.2) / STEP, k = Math.floor(u), t = u - k, a = slice(k)[key], b = slice(k + 1)[key]; const over = Math.max(0, -x, x - 29.2); if (!a && !b) return 9; const da = a ? polyDist(a, v.y, v.z) : null, db = b ? polyDist(b, v.y, v.z) : null; const d = da === null ? Math.hypot(Math.max(0, db), (1 - t) * STEP) : db === null ? Math.hypot(Math.max(0, da), t * STEP) : lerp(da, db, t); return over > 0 ? Math.hypot(Math.max(0, d), over) : d; };
+  const one = (key, m, p) => { v.copy(p).applyMatrix4(m); if (key === 'U') body.unfold(v); const x = v.x; if (x < -1.5 || x > XO) return 9; const u = clamp(x, 0, XE) / STEP, k = Math.floor(u), t = u - k, a = slice(k)[key], b = slice(k + 1)[key]; const over = Math.max(0, -x, x - XE); if (!a && !b) return 9; const da = a ? polyDist(a, v.y, v.z) : null, db = b ? polyDist(b, v.y, v.z) : null; const d = da === null ? Math.hypot(Math.max(0, db), (1 - t) * STEP) : db === null ? Math.hypot(Math.max(0, da), t * STEP) : lerp(da, db, t); return over > 0 ? Math.hypot(Math.max(0, d), over) : d; };
   return {
     begin() { memo = new Map(); mU.copy(body.upper.matrixWorld).invert(); mL.copy(body.carcass.matrixWorld).invert(); mH.copy(body.head.matrixWorld).invert(); headOn = body.head.visible; },
     /** 위 살 · 아래 몸 · 머리 가운데 가장 가까운 거리 */
